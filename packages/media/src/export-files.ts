@@ -120,7 +120,7 @@ export const EXPORT_SPACE_NEEDS = {
   /** The copies of the originals in the export folder. */
   originals: true,
   /** The audio tracks in the working folder (the system's temp directory). */
-  workDir: true,
+  workFolder: true,
 } as const satisfies Record<string, true>;
 /** What an export needs disk space for (`EXPORT_SPACE_NEEDS`). */
 export type ExportSpaceNeed = keyof typeof EXPORT_SPACE_NEEDS;

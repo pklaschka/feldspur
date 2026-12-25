@@ -35,7 +35,7 @@ function RetryAfterFreeingSpaceButton(props: RemedyButtonProps & { spaceNeed: Ex
       variant={props.isMain ? "primary" : undefined}
       disabled={props.isExportBlocked}
       tooltip={
-        props.spaceNeed === "workDir"
+        props.spaceNeed === "workFolder"
           ? t`Wenn du auf dem Systemlaufwerk inzwischen Platz geschaffen hast`
           : t`Wenn du im Ausgabeordner inzwischen Platz geschaffen hast`
       }
@@ -104,10 +104,10 @@ export function RemedyButton({
   const { spaceNeed, smallerVideoHeight } = exportFailureDiagnosis;
   if (remedy === "showPathToFix")
     return <ShowPathToFixButton isMain={buttonProps.isMain} onShowPathToFix={onShowPathToFix} />;
-  if (remedy === "otherDir")
+  if (remedy === "otherFolder")
     return (
       <CommandButton
-        command={EXPORT_COMMANDS.chooseOneTimeExportDir}
+        command={EXPORT_COMMANDS.chooseOneTimeExportFolder}
         variant={buttonProps.isMain ? "primary" : undefined}
       />
     );

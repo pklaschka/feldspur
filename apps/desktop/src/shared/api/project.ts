@@ -12,7 +12,7 @@ import type { MethodsSessionSummary } from "@feldspur/media";
 /** Backups of the open project (“Sicherungen” dialog). */
 export interface BackupOverview {
   /** Folder next to the project file. */
-  dir: string;
+  folder: string;
   /** Neueste zuerst. */
   backups: ListedBackup[];
   /** So viele automatische Sicherungen bleiben liegen. */

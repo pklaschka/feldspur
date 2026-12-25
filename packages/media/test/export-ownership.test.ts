@@ -38,29 +38,30 @@ const createLastExport = (lastExport: Partial<ExportFolderState>): ExportFolderS
 });
 
 describe("Files of its own in an export folder", () => {
-  let outDir: string;
+  let outFolder: string;
   const writeFiles = (contentByFileName: Record<string, string>) => {
-    for (const [fileName, content] of Object.entries(contentByFileName)) writeFileSync(join(outDir, fileName), content);
+    for (const [fileName, content] of Object.entries(contentByFileName))
+      writeFileSync(join(outFolder, fileName), content);
   };
   const writeChecksumList = (listedFileNames: readonly string[]) =>
     writeFiles({ [MANIFEST_NAME]: listedFileNames.map((fileName) => `${CHECKSUM}  ${fileName}\n`).join("") });
   beforeEach(() => {
-    outDir = mkdtempSync(join(tmpdir(), "feldspur-ownership-"));
+    outFolder = mkdtempSync(join(tmpdir(), "feldspur-ownership-"));
   });
-  afterEach(() => rmSync(outDir, { recursive: true, force: true }));
+  afterEach(() => rmSync(outFolder, { recursive: true, force: true }));
 
   it("are the ones the record of the last export names, and no others with a name of the export", () => {
     // Given: a folder with a LIESMICH of the person next to an export without one
     writeFiles({ [VARIABLES_NAME]: "xlsx", [README_NAME]: GENERATOR_MARK });
     const lastExport = createLastExport({ files: [VARIABLES_NAME, VIDEO_NAME] });
     // Then: the record counts, also for a file that is gone; what a file says about itself does not
-    expect(getOwnFileNames(createExportNames(), outDir, lastExport)).toEqual([VARIABLES_NAME, VIDEO_NAME]);
+    expect(getOwnFileNames(createExportNames(), outFolder, lastExport)).toEqual([VARIABLES_NAME, VIDEO_NAME]);
   });
 
   it("are none after an export that ended before its first file", () => {
     writeFiles({ [VARIABLES_NAME]: "xlsx", [README_NAME]: GENERATOR_MARK });
     const lastExport = createLastExport({ isIncomplete: true });
-    expect(getOwnFileNames(createExportNames(), outDir, lastExport)).toEqual([]);
+    expect(getOwnFileNames(createExportNames(), outFolder, lastExport)).toEqual([]);
   });
 
   it.each`
@@ -74,12 +75,12 @@ describe("Files of its own in an export folder", () => {
       const listedFileNames = [VARIABLES_NAME, VIDEO_NAME, COPY_NAME, "Codierung.mx24"];
       writeChecksumList(listedFileNames);
       // Then: the copies only count if this export writes copies under these names
-      expect(getOwnFileNames(createExportNames(), outDir, lastExport)).toEqual([
+      expect(getOwnFileNames(createExportNames(), outFolder, lastExport)).toEqual([
         VARIABLES_NAME,
         VIDEO_NAME,
         MANIFEST_NAME,
       ]);
-      expect(getOwnFileNames(createExportNames([COPY_NAME]), outDir, lastExport)).toEqual([
+      expect(getOwnFileNames(createExportNames([COPY_NAME]), outFolder, lastExport)).toEqual([
         VARIABLES_NAME,
         VIDEO_NAME,
         COPY_NAME,
@@ -99,7 +100,7 @@ describe("Files of its own in an export folder", () => {
       [VIDEO_NAME]: "mp4",
     });
     // Then: the video and the person's LIESMICH and checksum list are not Feldspur's
-    expect(getOwnFileNames(createExportNames(), outDir, undefined)).toEqual([
+    expect(getOwnFileNames(createExportNames(), outFolder, undefined)).toEqual([
       VARIABLES_NAME,
       COMPANION_LOG_NAME,
       VIEWER_NAME,
@@ -108,7 +109,7 @@ describe("Files of its own in an export folder", () => {
 
   it("are told from the person's as the system compares names, and only where a file lies", () => {
     writeFiles({ [README_NAME]: "mine", [VIDEO_NAME]: "mp4" });
-    const isForeignFile = createForeignFileCheck(outDir, [VIDEO_NAME.toUpperCase()]);
+    const isForeignFile = createForeignFileCheck(outFolder, [VIDEO_NAME.toUpperCase()]);
     expect(isForeignFile(README_NAME)).toBe(true);
     expect(isForeignFile(VIDEO_NAME)).toBe(false);
     expect(isForeignFile(VIEWER_NAME)).toBe(false);

@@ -17,7 +17,7 @@ import {
   IPC,
   type ExportFileKind,
   type ImageRefJPEGFailure,
-  type OneTimeExportDirAnswer,
+  type OneTimeExportFolderAnswer,
   type ProjectExportRequest,
   type SessionExportRequest,
   type SessionExportOutcome,
@@ -36,12 +36,12 @@ import {
 import { getExportStatus } from "../export-settings.ts";
 import { showPathInFileManager } from "../export-path-to-fix.ts";
 import {
-  forgetOneTimeExportDir,
-  getOneTimeExportDir,
-  isProjectExportDir,
-  keepOneTimeExportDir,
-  takeUpOneTimeExportDir,
-} from "../one-time-export-dir.ts";
+  forgetOneTimeExportFolder,
+  getOneTimeExportFolder,
+  isProjectExportFolder,
+  keepOneTimeExportFolder,
+  takeUpOneTimeExportFolder,
+} from "../one-time-export-folder.ts";
 import { registerOverlayBridge } from "../export-renderer-bridge.ts";
 import { getSessionPreview, logImageRefJPEGFailure } from "../session-preview.ts";
 import { getSessionExportOverview } from "../session-export-overview.ts";
@@ -117,38 +117,38 @@ async function askForFolderToExportInto(
  *
  * @returns The defaults after the change; null if the dialog was cancelled.
  */
-async function askForExportDir(
+async function askForExportFolder(
   store: ProjectStore,
   buttonKey: "exportHere" | "useThisFolder",
 ): Promise<ProjectExportDefaults | null> {
-  const exportDir = await askForFolderToExportInto(
+  const exportFolder = await askForFolderToExportInto(
     "chooseProjectExportFolder",
     buttonKey,
-    getProjectExportDefaults(store).exportDir,
+    getProjectExportDefaults(store).exportFolder,
   );
-  if (!exportDir) return null;
+  if (!exportFolder) return null;
   return requireStillOpen(store).history.record(DEFAULTS_STEP_LABEL, () =>
-    setProjectExportDefaults(store, { exportDir }),
+    setProjectExportDefaults(store, { exportFolder }),
   );
 }
 
 /** The project's export folder; asks for it if none is chosen yet. null: the dialog was cancelled. */
-const getOrAskForExportDir = async (store: ProjectStore): Promise<string | null> =>
-  getProjectExportDefaults(store).exportDir ?? (await askForExportDir(store, "exportHere"))?.exportDir ?? null;
+const getOrAskForExportFolder = async (store: ProjectStore): Promise<string | null> =>
+  getProjectExportDefaults(store).exportFolder ?? (await askForExportFolder(store, "exportHere"))?.exportFolder ?? null;
 
 /**
- * Whether the main process itself knows `dir` as a folder the session's next export may go into: the project's export
- * folder, the one chosen for this one time, or the one its last export stopped in.
+ * Whether the main process itself knows `folder` as a folder the session's next export may go into: the project's
+ * export folder, the one chosen for this one time, or the one its last export stopped in.
  */
-function isKnownTargetExportDir(store: ProjectStore, sessionId: string, dir: string): boolean {
-  const oneTimeExportDir = getOneTimeExportDir(store, sessionId);
+function isKnownTargetExportFolder(store: ProjectStore, sessionId: string, folder: string): boolean {
+  const oneTimeExportFolder = getOneTimeExportFolder(store, sessionId);
   const sessionExportOutcome = getSessionExportOutcome(sessionId);
-  const stoppedInDir =
-    sessionExportOutcome && sessionExportOutcome.kind !== "written" ? sessionExportOutcome.targetExportDir : null;
+  const stoppedInFolder =
+    sessionExportOutcome && sessionExportOutcome.kind !== "written" ? sessionExportOutcome.targetExportFolder : null;
   return (
-    isProjectExportDir(store, dir) ||
-    (oneTimeExportDir !== null && isSamePath(oneTimeExportDir, dir)) ||
-    (stoppedInDir !== null && isSamePath(stoppedInDir, dir))
+    isProjectExportFolder(store, folder) ||
+    (oneTimeExportFolder !== null && isSamePath(oneTimeExportFolder, folder)) ||
+    (stoppedInFolder !== null && isSamePath(stoppedInFolder, folder))
   );
 }
 
@@ -159,41 +159,41 @@ function isKnownTargetExportDir(store: ProjectStore, sessionId: string, dir: str
  * @returns null: the folder dialog was cancelled.
  * @throws A bug error for a folder the main process does not know for this session.
  */
-async function getRequestedTargetExportDir(
+async function getRequestedTargetExportFolder(
   store: ProjectStore,
   sessionId: string,
   request: SessionExportRequest,
 ): Promise<string | null> {
-  if (!request.targetExportDir) return getOrAskForExportDir(store);
-  if (!isKnownTargetExportDir(store, sessionId, request.targetExportDir))
+  if (!request.targetExportFolder) return getOrAskForExportFolder(store);
+  if (!isKnownTargetExportFolder(store, sessionId, request.targetExportFolder))
     throw createBugError("main/ipc/export", "The UI asked for an export into a folder that was not chosen for it");
-  return request.targetExportDir;
+  return request.targetExportFolder;
 }
 
 /** “Einmalig in anderen Ordner ausgeben…”: asks for the folder of the session's next export; starts nothing. */
-async function askForOneTimeExportDir(sessionId: string): Promise<OneTimeExportDirAnswer> {
+async function askForOneTimeExportFolder(sessionId: string): Promise<OneTimeExportFolderAnswer> {
   const store = requireStore();
   requireNoExportRun();
-  const chosenDir = await askForFolderToExportInto(
+  const chosenFolder = await askForFolderToExportInto(
     "chooseOneTimeExportFolder",
     "useThisFolder",
-    getOneTimeExportDir(store, sessionId) ?? getProjectExportDefaults(store).exportDir,
+    getOneTimeExportFolder(store, sessionId) ?? getProjectExportDefaults(store).exportFolder,
   );
-  if (!chosenDir) return "cancelled";
+  if (!chosenFolder) return "cancelled";
   requireStillOpen(store);
-  if (isProjectExportDir(store, chosenDir)) {
-    forgetOneTimeExportDir(sessionId);
-    return "isExportDir";
+  if (isProjectExportFolder(store, chosenFolder)) {
+    forgetOneTimeExportFolder(sessionId);
+    return "isExportFolder";
   }
   // Chosen anew after an export there stopped: the room shows what the next one does, not how that one ended.
   const sessionExportOutcome = getSessionExportOutcome(sessionId);
   if (
     sessionExportOutcome &&
     sessionExportOutcome.kind !== "written" &&
-    isSamePath(sessionExportOutcome.targetExportDir, chosenDir)
+    isSamePath(sessionExportOutcome.targetExportFolder, chosenFolder)
   )
     forgetSessionExportOutcome(sessionId);
-  keepOneTimeExportDir(sessionId, chosenDir);
+  keepOneTimeExportFolder(sessionId, chosenFolder);
   return "chosen";
 }
 
@@ -213,14 +213,14 @@ async function exportSessionAsRequested(
   const store = requireStore();
   // Before a dialog asks for a folder nothing could be exported into right now.
   requireNoExportRun();
-  const targetExportDir = await getRequestedTargetExportDir(store, sessionId, request);
-  if (!targetExportDir) return null;
+  const targetExportFolder = await getRequestedTargetExportFolder(store, sessionId, request);
+  if (!targetExportFolder) return null;
   requireStillOpen(store);
   return runSessionExport({
     store,
     webContents: sender,
     sessionId,
-    targetExportDir,
+    targetExportFolder,
     options: {
       settings: { ...getProjectExportDefaults(store), ...request.overrides },
       overrides: request.overrides,
@@ -238,18 +238,18 @@ function registerProjectExportDefaultsIpc(): void {
   handleUndoableChange(IPC.setProjectExportDefaults, DEFAULTS_STEP_LABEL, (_event, patch) =>
     setProjectExportDefaults(requireStore(), patch),
   );
-  handle(IPC.chooseExportDir, () => askForExportDir(requireStore(), "useThisFolder"));
+  handle(IPC.chooseExportFolder, () => askForExportFolder(requireStore(), "useThisFolder"));
   handle(IPC.getMontageVideoBytesPerHour, () => {
     const montageFormat = getMontageFormat(getProjectExportDefaults(requireStore()));
     return estimateMontageBytesPerHour(montageFormat, getLearnedPictureSizeFactor(montageFormat.quality));
   });
 }
 
-/** The export of a session into the folder `dir`, as the project remembers it. */
-const findExportRecordOfDir = (sessionId: string, dir: string) =>
+/** The export of a session into `folder`, as the project remembers it. */
+const findExportRecordOfFolder = (sessionId: string, folder: string) =>
   requireStore()
     .listExportRecords(sessionId)
-    .find((exportRecord) => exportRecord.dir === dir);
+    .find((exportRecord) => exportRecord.folder === folder);
 
 /** One session: what the rooms show of it, the export itself and its files. */
 function registerSessionExportIpc(): void {
@@ -263,22 +263,22 @@ function registerSessionExportIpc(): void {
     getSessionExportOverview(requireStore(), sessionId),
   );
   handle(IPC.getExportStatus, (_event, sessionId: string) => getExportStatus(requireStore(), sessionId));
-  handle(IPC.openExportFile, async (_event, sessionId: string, dir: string, exportFileKind: ExportFileKind) => {
+  handle(IPC.openExportFile, async (_event, sessionId: string, folder: string, exportFileKind: ExportFileKind) => {
     // Only files that belong to an export: folder and name come from the export records, never a free path.
-    const exportRecord = findExportRecordOfDir(sessionId, dir);
+    const exportRecord = findExportRecordOfFolder(sessionId, folder);
     const fileName = exportRecord?.files.find((name) => getExportFileKind(name) === exportFileKind);
     if (!exportRecord || !fileName) return false;
-    const path = join(exportRecord.dir, fileName);
+    const path = join(exportRecord.folder, fileName);
     if (!existsSync(path)) return false;
     return (await shell.openPath(path)) === "";
   });
-  handle(IPC.showSessionExportDir, async (_event, sessionId: string, dir: string) => {
-    const exportRecord = findExportRecordOfDir(sessionId, dir);
-    if (!exportRecord || !existsSync(exportRecord.dir)) return false;
-    return (await shell.openPath(exportRecord.dir)) === "";
+  handle(IPC.showSessionExportFolder, async (_event, sessionId: string, folder: string) => {
+    const exportRecord = findExportRecordOfFolder(sessionId, folder);
+    if (!exportRecord || !existsSync(exportRecord.folder)) return false;
+    return (await shell.openPath(exportRecord.folder)) === "";
   });
-  handle(IPC.chooseOneTimeExportDir, (_event, sessionId: string) => askForOneTimeExportDir(sessionId));
-  handle(IPC.forgetOneTimeExportDir, (_event, sessionId: string) => forgetOneTimeExportDir(sessionId));
+  handle(IPC.chooseOneTimeExportFolder, (_event, sessionId: string) => askForOneTimeExportFolder(sessionId));
+  handle(IPC.forgetOneTimeExportFolder, (_event, sessionId: string) => forgetOneTimeExportFolder(sessionId));
   handle(IPC.showPathToFix, (_event, sessionId: string | null) => showPathToFix(sessionId));
   handle(IPC.exportSession, (event, sessionId: string, request: SessionExportRequest) =>
     exportSessionAsRequested(event.sender, sessionId, request),
@@ -292,7 +292,7 @@ function registerExportRunIpc(): void {
   handle(IPC.getSessionExportOutcome, (_event, sessionId: string) => getSessionExportOutcome(sessionId));
   handle(IPC.dismissSessionExportOutcome, (_event, sessionId: string) => {
     forgetSessionExportOutcome(sessionId);
-    takeUpOneTimeExportDir(sessionId);
+    takeUpOneTimeExportFolder(sessionId);
   });
   handle(IPC.getProjectExportOutcome, () => getProjectExportOutcome());
   handle(IPC.dismissProjectExportOutcome, () => keepProjectExportOutcome(null));
@@ -301,51 +301,51 @@ function registerExportRunIpc(): void {
 /** “Alle Einsätze ausgeben” (export all sessions) in the overview (issue #209), and the readme it writes. */
 function registerProjectExportIpc(): void {
   // The folder this run of the app exported the project into last; only it and its readme may be opened.
-  let lastProjectDir: string | null = null;
+  let lastProjectFolder: string | null = null;
   handle(IPC.getProjectExportOverview, () => getProjectExportOverview(requireStore()));
   handle(IPC.exportProject, async (event, request: ProjectExportRequest) => {
     const store = requireStore();
     requireNoExportRun();
-    const exportDir = await getOrAskForExportDir(store);
-    if (!exportDir) return null;
+    const exportFolder = await getOrAskForExportFolder(store);
+    if (!exportFolder) return null;
     requireStillOpen(store);
     const projectExportOutcome = await runWhileOpen(
       store,
-      runProjectExport(store, event.sender, exportDir, {
+      runProjectExport(store, event.sender, exportFolder, {
         settings: getProjectExportDefaults(store),
         sessionIds: request.sessionIds,
         acceptOriginalsSessionIds: request.acceptOriginalsSessionIds,
         ...getSoftwareInfo(),
       }),
     );
-    lastProjectDir = projectExportOutcome.dir;
+    lastProjectFolder = projectExportOutcome.folder;
     return projectExportOutcome;
   });
   handle(IPC.openProjectReadme, async () => {
-    const path = lastProjectDir && findProjectReadmePath(lastProjectDir);
+    const path = lastProjectFolder && findProjectReadmePath(lastProjectFolder);
     if (!path) return false;
     return (await shell.openPath(path)) === "";
   });
-  handle(IPC.showProjectExportDir, async () => {
-    if (!lastProjectDir || !existsSync(lastProjectDir)) return false;
-    return (await shell.openPath(lastProjectDir)) === "";
+  handle(IPC.showProjectExportFolder, async () => {
+    if (!lastProjectFolder || !existsSync(lastProjectFolder)) return false;
+    return (await shell.openPath(lastProjectFolder)) === "";
   });
 }
 
 /** “Prüfsummen einer Ausgabe prüfen…” (check folder, issue #208): needs no open project, read-only. */
 function registerExportFolderCheckIpc(): void {
   handle(IPC.getExportFolderCheckRun, () => getCurrentExportFolderCheckRun());
-  handle(IPC.checkExportFolder, async (_event, suggestedDir?: string) => {
+  handle(IPC.checkExportFolder, async (_event, suggestedFolder?: string) => {
     requireNoExportFolderCheck();
     const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
       title: getNativeText("checkExportFolder"),
       buttonLabel: getNativeText("checkThisFolder"),
-      defaultPath: typeof suggestedDir === "string" && existsSync(suggestedDir) ? suggestedDir : undefined,
+      defaultPath: typeof suggestedFolder === "string" && existsSync(suggestedFolder) ? suggestedFolder : undefined,
       properties: ["openDirectory"],
     });
-    const chosenDir = dialogResult.filePaths[0];
-    if (dialogResult.canceled || !chosenDir) return null;
-    return checkExportFolder(chosenDir);
+    const chosenFolder = dialogResult.filePaths[0];
+    if (dialogResult.canceled || !chosenFolder) return null;
+    return checkExportFolder(chosenFolder);
   });
   handle(IPC.cancelExportFolderCheck, () => cancelExportFolderCheck());
 }

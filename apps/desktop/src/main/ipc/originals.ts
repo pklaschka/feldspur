@@ -47,14 +47,14 @@ function registerSessionOriginalsIpc(): void {
       buttonLabel: getNativeText("searchHere"),
       properties: ["openDirectory"],
     });
-    const searchDir = dialogResult.filePaths[0];
-    if (dialogResult.canceled || !searchDir) return null;
+    const searchFolder = dialogResult.filePaths[0];
+    if (dialogResult.canceled || !searchFolder) return null;
     requireStillOpen(store);
     // The run starts once the folder is chosen: while the dialog is open, nothing runs yet.
     const originalsSearch = await trackFileCheckRun({ sessionId, task: "searching" }, (reportProgress) =>
       runWhileOpen(
         store,
-        searchOriginals(store, sessionId, searchDir, (done, phase, fileName) =>
+        searchOriginals(store, sessionId, searchFolder, (done, phase, fileName) =>
           reportProgress({ phase, done, total: 0, fileName }),
         ),
       ),
@@ -98,23 +98,23 @@ function registerProjectOriginalsIpc(): void {
   });
   handle(IPC.cancelFileCheckRun, () => cancelFileCheckRun());
 
-  handle(IPC.searchProjectOriginals, async (_event, dir?: string) => {
+  handle(IPC.searchProjectOriginals, async (_event, folder?: string) => {
     const store = requireStore();
     const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
       title: getNativeText("chooseOriginalsFolder"),
       buttonLabel: getNativeText("searchHere"),
-      defaultPath: dir,
+      defaultPath: folder,
       properties: ["openDirectory"],
     });
-    const chosenDir = dialogResult.filePaths[0];
-    if (dialogResult.canceled || !chosenDir) return null;
+    const chosenFolder = dialogResult.filePaths[0];
+    if (dialogResult.canceled || !chosenFolder) return null;
     requireStillOpen(store);
     // From a row of the table only the originals stored in that folder are meant.
-    const sources = getAllSources(store).filter((src) => dir === undefined || dirname(src.originalPath) === dir);
+    const sources = getAllSources(store).filter((src) => folder === undefined || dirname(src.originalPath) === folder);
     const result = await trackFileCheckRun({ sessionId: null, task: "searching" }, (reportProgress) =>
       runWhileOpen(
         store,
-        searchOriginalsAmong(store, sources, chosenDir, (done, phase, fileName) =>
+        searchOriginalsAmong(store, sources, chosenFolder, (done, phase, fileName) =>
           reportProgress({ phase, done, total: 0, fileName }),
         ),
       ),

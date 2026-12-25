@@ -11,7 +11,7 @@ import {
   type PlannedExportFile,
   type SessionTranscript,
 } from "@feldspur/media";
-import { findExportRecordInFolder, getSessionExportDir } from "./export-folder.ts";
+import { findExportRecordInFolder, getSessionExportFolder } from "./export-folder.ts";
 import { getExportSettings } from "./export-settings.ts";
 import { getExportWorkload, type ExportWorkload } from "./export-workload.ts";
 import { getExpectedOriginalStates } from "./originals.ts";
@@ -22,7 +22,7 @@ export interface SessionExportPlan {
   settings: ExportSettings;
   sessionTranscript: SessionTranscript;
   /** The session's folder in the export folder; null while no export folder is chosen. */
-  sessionExportDir: string | null;
+  sessionExportFolder: string | null;
   plannedExportFiles: PlannedExportFile[];
   exportWorkload: ExportWorkload;
 }
@@ -31,38 +31,38 @@ export interface SessionExportPlan {
  * Works out the next export of a session.
  *
  * @param options.chosenSettings The project's defaults, or them with a one-off deviation.
- * @param options.targetExportDir The export folder; null while none is chosen.
+ * @param options.targetExportFolder The export folder; null while none is chosen.
  * @param options.rewriteAll Also what could be kept is written.
  */
 export function planSessionExport(
   store: ProjectStore,
   sessionId: string,
-  options: { chosenSettings: ExportSettings; targetExportDir: string | null; rewriteAll?: boolean },
+  options: { chosenSettings: ExportSettings; targetExportFolder: string | null; rewriteAll?: boolean },
 ): SessionExportPlan {
   const settings = getExportSettings(store, sessionId, options.chosenSettings);
   const sessionTranscript = createSessionTranscriptForExport(store, sessionId, settings);
-  const { targetExportDir } = options;
-  const sessionExportDir =
-    targetExportDir === null
+  const { targetExportFolder } = options;
+  const sessionExportFolder =
+    targetExportFolder === null
       ? null
-      : getSessionExportDir(store, sessionId, targetExportDir, getBaseName(store, sessionTranscript));
+      : getSessionExportFolder(store, sessionId, targetExportFolder, getBaseName(store, sessionTranscript));
   const plannedExportFiles = planExportFiles(store, sessionId, {
     settings,
     lastExport:
-      targetExportDir === null || sessionExportDir === null
+      targetExportFolder === null || sessionExportFolder === null
         ? null
         : findExportRecordInFolder(store, sessionId, {
-            exportDir: targetExportDir,
-            getSessionExportDir: () => sessionExportDir,
+            exportFolder: targetExportFolder,
+            getSessionExportFolder: () => sessionExportFolder,
           }),
-    sessionExportDir,
+    sessionExportFolder,
     sessionTranscript,
     originalStates: getExpectedOriginalStates(sessionTranscript.input.sources),
   });
   return {
     settings,
     sessionTranscript,
-    sessionExportDir,
+    sessionExportFolder,
     plannedExportFiles,
     exportWorkload: getExportWorkload(sessionTranscript, settings, plannedExportFiles, options.rewriteAll),
   };

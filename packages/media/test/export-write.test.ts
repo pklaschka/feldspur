@@ -27,17 +27,17 @@ vi.mock("node:fs/promises", async (importOriginal) => {
 vi.mock("node:timers/promises", () => ({ setTimeout: vi.fn(async () => {}) }));
 
 describe("Writing via a part file", () => {
-  let dir: string;
+  let folder: string;
   let path: string;
   // Given: a file of the last export
   beforeEach(() => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-part-"));
-    path = join(dir, "Tag.docx");
+    folder = mkdtempSync(join(tmpdir(), "feldspur-part-"));
+    path = join(folder, "Tag.docx");
     writeFileSync(path, "alt");
     lock.refusalCount = 0;
     lock.code = "EPERM";
   });
-  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+  afterEach(() => rmSync(folder, { recursive: true, force: true }));
 
   it.each`
     path                | partPath
@@ -54,7 +54,7 @@ describe("Writing via a part file", () => {
       expect(readFileSync(path, "utf8")).toBe("alt");
     });
     expect(readFileSync(path, "utf8")).toBe("neu");
-    expect(readdirSync(dir)).toEqual(["Tag.docx"]);
+    expect(readdirSync(folder)).toEqual(["Tag.docx"]);
   });
 
   it("tries again for seconds if a virus scanner holds the file: what is written took hours", async () => {
@@ -78,7 +78,7 @@ describe("Writing via a part file", () => {
     await expect(writing).rejects.toThrow("changed");
     expect(beforeReplacing).toHaveBeenCalledTimes(2);
     expect(readFileSync(path, "utf8")).toBe("Notizen");
-    expect(readdirSync(dir)).toEqual(["Tag.docx"]);
+    expect(readdirSync(folder)).toEqual(["Tag.docx"]);
   });
 
   it.each(["EPERM", "EBUSY"])(
@@ -92,7 +92,7 @@ describe("Writing via a part file", () => {
       // Then: the message says which file to close; the old one is whole, no part file is left
       expect(error).toMatchObject({ code: "media/write-check.fileOpenElsewhere", params: { file: "Tag.docx" } });
       expect(readFileSync(path, "utf8")).toBe("alt");
-      expect(readdirSync(dir)).toEqual(["Tag.docx"]);
+      expect(readdirSync(folder)).toEqual(["Tag.docx"]);
     },
   );
 
@@ -120,7 +120,7 @@ describe("Writing via a part file", () => {
     });
     await expect(writing).rejects.toMatchObject({ name });
     expect(readFileSync(path, "utf8")).toBe("alt");
-    expect(readdirSync(dir)).toEqual(["Tag.docx"]);
+    expect(readdirSync(folder)).toEqual(["Tag.docx"]);
   });
 
   it.each`

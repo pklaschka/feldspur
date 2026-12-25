@@ -23,10 +23,10 @@ import type {
 } from "../shared/api.ts";
 import { getProjectExportDefaults } from "./project-export-defaults.ts";
 import { estimateMontageRenderDurationMs } from "./export-duration.ts";
-import { findExportRecordInFolder, getExportDirState, isFolder } from "./export-folder.ts";
+import { findExportRecordInFolder, getExportFolderReadiness, isFolder } from "./export-folder.ts";
 import { getStatusOfExport } from "./export-settings.ts";
 import { estimateExportDurationMs } from "./export-workload.ts";
-import { getOneTimeExportDir } from "./one-time-export-dir.ts";
+import { getOneTimeExportFolder } from "./one-time-export-folder.ts";
 import { estimateMontageSize } from "./montage-size.ts";
 import { planSessionExport, type SessionExportPlan } from "./session-export-plan.ts";
 
@@ -41,17 +41,17 @@ export interface NextSessionExport extends SessionExportPlan {
 /**
  * Works out the next export of a session: what it writes where, how large and how much there is to do.
  *
- * @param targetExportDir The export folder it goes into; null while none is chosen.
+ * @param targetExportFolder The export folder it goes into; null while none is chosen.
  */
 export function getNextSessionExport(
   store: ProjectStore,
   sessionId: string,
-  targetExportDir: string | null,
+  targetExportFolder: string | null,
 ): NextSessionExport {
   const projectExportDefaults = getProjectExportDefaults(store);
   const sessionExportPlan = planSessionExport(store, sessionId, {
     chosenSettings: projectExportDefaults,
-    targetExportDir,
+    targetExportFolder,
   });
   const { settings, sessionTranscript } = sessionExportPlan;
   const sizeEstimate = estimateMontageSize(sessionTranscript, getMontageFormat(settings));
@@ -91,9 +91,11 @@ export function findNothingToExportReason(
 }
 
 /** Size of a file of an export: as noted at the export, for older ones as it is now; 0 if neither is known. */
-function getExportFileSizeBytes({ dir, fileStamps }: ExportRecord, fileName: string): number {
+function getExportFileSizeBytes({ folder, fileStamps }: ExportRecord, fileName: string): number {
   return (
-    getSizeBytesFromStamp(fileStamps[fileName]) ?? statSync(join(dir, fileName), { throwIfNoEntry: false })?.size ?? 0
+    getSizeBytesFromStamp(fileStamps[fileName]) ??
+    statSync(join(folder, fileName), { throwIfNoEntry: false })?.size ??
+    0
   );
 }
 
@@ -136,7 +138,7 @@ function getLastSessionExport(
     .flatMap((fileName) => getExportFileKind(fileName) ?? []);
   return {
     exportedAt: lastExport.exportedAt,
-    dir: lastExport.dir,
+    folder: lastExport.folder,
     montageId: lastExport.montageId,
     fileCount: lastExport.files.length,
     totalSizeBytes: lastExport.files.reduce(
@@ -156,36 +158,36 @@ function getLastSessionExport(
  * The session's last export into the export folder, and its last one at all if that went elsewhere: a folder the person
  * chose anew holds nothing of the session yet, whatever lies in the one before.
  */
-function findLastExportRecords(store: ProjectStore, sessionId: string, sessionExportDir: string | null) {
+function findLastExportRecords(store: ProjectStore, sessionId: string, sessionExportFolder: string | null) {
   const newestRecord = store.getExportRecord(sessionId);
-  if (sessionExportDir === null) return { recordInFolder: newestRecord, recordElsewhere: null };
-  const exportDir = dirname(sessionExportDir);
+  if (sessionExportFolder === null) return { recordInFolder: newestRecord, recordElsewhere: null };
+  const exportFolder = dirname(sessionExportFolder);
   const recordInFolder = findExportRecordInFolder(store, sessionId, {
-    exportDir,
-    getSessionExportDir: () => sessionExportDir,
+    exportFolder,
+    getSessionExportFolder: () => sessionExportFolder,
   });
   const isElsewhere =
-    newestRecord !== null && !isSamePath(dirname(newestRecord.dir), exportDir) && isFolder(newestRecord.dir);
+    newestRecord !== null && !isSamePath(dirname(newestRecord.folder), exportFolder) && isFolder(newestRecord.folder);
   return { recordInFolder, recordElsewhere: isElsewhere ? newestRecord : null };
 }
 
 /** Everything the room “Ausgabe” shows of a session while no export of it runs. */
 export function getSessionExportOverview(store: ProjectStore, sessionId: string): SessionExportOverview {
-  const oneTimeExportDir = getOneTimeExportDir(store, sessionId);
-  const targetExportDir = oneTimeExportDir ?? getProjectExportDefaults(store).exportDir;
-  const nextSessionExport = getNextSessionExport(store, sessionId, targetExportDir);
-  const { settings, sessionTranscript, sessionExportDir, exportWorkload } = nextSessionExport;
+  const oneTimeExportFolder = getOneTimeExportFolder(store, sessionId);
+  const targetExportFolder = oneTimeExportFolder ?? getProjectExportDefaults(store).exportFolder;
+  const nextSessionExport = getNextSessionExport(store, sessionId, targetExportFolder);
+  const { settings, sessionTranscript, sessionExportFolder, exportWorkload } = nextSessionExport;
   const montageDurationMs = sessionTranscript.plan.durationMs;
   const montageFormat = getMontageFormat(settings);
   const { montageId } = sessionTranscript.header;
-  const { recordInFolder, recordElsewhere } = findLastExportRecords(store, sessionId, sessionExportDir);
+  const { recordInFolder, recordElsewhere } = findLastExportRecords(store, sessionId, sessionExportFolder);
   return {
     exportability: getSessionExportability(sessionTranscript),
-    oneTimeExportDir,
-    sessionExportDir: sessionExportDir
-      ? { parentDir: dirname(sessionExportDir), folderName: basename(sessionExportDir) }
+    oneTimeExportFolder,
+    sessionExportFolder: sessionExportFolder
+      ? { parentFolder: dirname(sessionExportFolder), folderName: basename(sessionExportFolder) }
       : null,
-    exportDirState: getExportDirState(sessionExportDir ? dirname(sessionExportDir) : null),
+    exportFolderReadiness: getExportFolderReadiness(sessionExportFolder ? dirname(sessionExportFolder) : null),
     montageId,
     plannedExportFiles: nextSessionExport.plannedExportFiles,
     montageDurationMs,

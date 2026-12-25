@@ -19,17 +19,17 @@ import {
 import { hasFFmpeg, hasX265, makeAudio, makeFieldDay, makeVideo } from "./fixtures.ts";
 
 describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
-  let dir: string;
+  let folder: string;
   let plan: ImportCandidate[];
   const findByName = (fileName: string) => plan.find((candidate) => candidate.fileName === fileName)!;
 
   // Given: an invented field day with recorder, two camera clips, two phones and a diary page
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-import-"));
-    makeFieldDay(dir);
-    plan = await scanPaths([dir]);
+    folder = mkdtempSync(join(tmpdir(), "feldspur-import-"));
+    makeFieldDay(folder);
+    plan = await scanPaths([folder]);
   });
-  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+  afterAll(() => rmSync(folder, { recursive: true, force: true }));
 
   it("finds all sources, skips sidecar files", () => {
     expect(plan.map((candidate) => candidate.fileName).sort()).toEqual([
@@ -122,7 +122,7 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
 
   it("reads the BWF recording time from recorders' WAV files", async () => {
     // Given: a WAV file with BWF recording start 11:02:03
-    const wav = join(dir, "ZOOM0005.WAV");
+    const wav = join(folder, "ZOOM0005.WAV");
     makeAudio(wav, { seconds: 1, bwf: { date: "2026-09-14", time: "11:02:03" } });
     const [candidate] = await scanPaths([wav]);
     // Then: it is read as time evidence
@@ -133,7 +133,7 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
 
   it("names what it could not find out about a file as a kind, not as a sentence", async () => {
     // Given: a photo whose name and metadata carry no time
-    const untimedFolder = join(dir, "untimed");
+    const untimedFolder = join(folder, "untimed");
     mkdirSync(untimedFolder);
     writeFileSync(join(untimedFolder, "Skizze.jpg"), "no image data");
     // When: it is read
@@ -144,7 +144,7 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
 
   it("reads creation_time with “Z” as UTC and converts to local time", async () => {
     // Given: a video with creation_time 11:29:15 Z
-    const utcFolder = join(dir, "utc");
+    const utcFolder = join(folder, "utc");
     mkdirSync(utcFolder);
     makeVideo(join(utcFolder, "MVI_0001.MP4"), { seconds: 1, creationTime: "2026-09-07T11:29:15.000000Z" });
     const cands = await scanPaths([utcFolder]);
@@ -161,7 +161,7 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
 
   it("recognizes devices that write local time with “Z” by the file name", async () => {
     // Given: two videos whose file name carries the same time of day as creation_time with “Z”
-    const plainDateTimeNamesFolder = join(dir, "ortszeit");
+    const plainDateTimeNamesFolder = join(folder, "ortszeit");
     mkdirSync(plainDateTimeNamesFolder);
     makeVideo(join(plainDateTimeNamesFolder, "VID_20260907_140003.mp4"), {
       seconds: 1,
@@ -190,21 +190,21 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
 });
 
 describe("Large folder: progress, cancellation, second attempt", () => {
-  let dir: string;
+  let folder: string;
   const FILES = 6;
 
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-folder-"));
+    folder = mkdtempSync(join(tmpdir(), "feldspur-folder-"));
     // Notes need no ffmpeg; 256 KB each, so there is something to read.
     for (let index = 1; index <= FILES; index++)
-      writeFileSync(join(dir, `Notiz_${index}.txt`), Buffer.alloc(256 * 1024, index));
+      writeFileSync(join(folder, `Notiz_${index}.txt`), Buffer.alloc(256 * 1024, index));
   });
-  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+  afterAll(() => rmSync(folder, { recursive: true, force: true }));
 
   it("reports count, current file and bytes read up to the end", async () => {
     // When: the folder with six notes is read
     const seen: ScanProgress[] = [];
-    await scanPaths([dir], { onProgress: (progress) => seen.push(progress) });
+    await scanPaths([folder], { onProgress: (progress) => seen.push(progress) });
     // Then: the progress names the file, and at the end count and bytes are right
     const readingProgress = seen.filter((progress) => progress.phase === "reading");
     expect(readingProgress.length).toBeGreaterThan(0);
@@ -232,7 +232,7 @@ describe("Large folder: progress, cancellation, second attempt", () => {
     const cache = new ScanCache();
     const controller = new AbortController();
     // When: cancelled after two files have been read
-    const cancelledScan = scanPaths([dir], {
+    const cancelledScan = scanPaths([folder], {
       cache,
       abortSignal: controller.signal,
       onProgress: (progress) => progress.phase === "reading" && progress.done >= 2 && controller.abort(),
@@ -245,28 +245,28 @@ describe("Large folder: progress, cancellation, second attempt", () => {
 
     // When: read once more, then what was read is taken over and the result is the same as without cancellation
     let last: ScanProgress | undefined;
-    const again = await scanPaths([dir], { cache, onProgress: (progress) => (last = progress) });
+    const again = await scanPaths([folder], { cache, onProgress: (progress) => (last = progress) });
     expect(again).toHaveLength(FILES);
     expect(last!.reused).toBeGreaterThanOrEqual(2);
-    expect(again).toEqual(await scanPaths([dir]));
+    expect(again).toEqual(await scanPaths([folder]));
     store.close();
   });
 
   it("a changed file is read anew on the second attempt", async () => {
     const cache = new ScanCache();
     // Given: a note has already been read once
-    const first = await scanPaths([join(dir, "Notiz_1.txt")], { cache });
+    const first = await scanPaths([join(folder, "Notiz_1.txt")], { cache });
     // When: it changes and is read once more
-    writeFileSync(join(dir, "Notiz_1.txt"), "anders");
-    const second = await scanPaths([join(dir, "Notiz_1.txt")], { cache });
+    writeFileSync(join(folder, "Notiz_1.txt"), "anders");
+    const second = await scanPaths([join(folder, "Notiz_1.txt")], { cache });
     // Then: it has a new checksum (restore afterwards)
     expect(second[0]!.sha256).not.toBe(first[0]!.sha256);
-    writeFileSync(join(dir, "Notiz_1.txt"), Buffer.alloc(256 * 1024, 1));
+    writeFileSync(join(folder, "Notiz_1.txt"), Buffer.alloc(256 * 1024, 1));
   });
 
   it("skips what is unreadable with a note instead of cancelling everything", async () => {
     // Given: a folder with one good file and a dead link
-    const brokenFolder = join(dir, "with-broken");
+    const brokenFolder = join(folder, "with-broken");
     mkdirSync(brokenFolder);
     writeFileSync(join(brokenFolder, "gut.txt"), "ok");
     symlinkSync(join(brokenFolder, "does-not-exist.mp4"), join(brokenFolder, "kaputt.mp4"));
@@ -292,7 +292,7 @@ describe("Large folder: progress, cancellation, second attempt", () => {
 
   it("takes over a photo in a format the app cannot show, with a note", async () => {
     // Given: a HEIC photo
-    const formatsFolder = join(dir, "formats");
+    const formatsFolder = join(folder, "formats");
     mkdirSync(formatsFolder);
     writeFileSync(join(formatsFolder, "IMG_0418.HEIC"), "heic");
     // When: it is read
@@ -312,25 +312,25 @@ describe("Large folder: progress, cancellation, second attempt", () => {
 });
 
 describe.skipIf(!hasFFmpeg())("Files Feldspur reads but does not take", () => {
-  let dir: string;
+  let folder: string;
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-import-skip-"));
+    folder = mkdtempSync(join(tmpdir(), "feldspur-import-skip-"));
   });
-  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+  afterAll(() => rmSync(folder, { recursive: true, force: true }));
 
   it("skips a video that ffprobe cannot read as damaged", async () => {
-    writeFileSync(join(dir, "DSC_0090.MOV"), Buffer.alloc(4096, 7));
+    writeFileSync(join(folder, "DSC_0090.MOV"), Buffer.alloc(4096, 7));
     const skipped: unknown[] = [];
-    const found = await scanPaths([dir], { onSkipped: (_path, error) => skipped.push(error) });
+    const found = await scanPaths([folder], { onSkipped: (_path, error) => skipped.push(error) });
     expect(found).toEqual([]);
     expect(skipped).toEqual([
       expect.objectContaining({ code: "media/import.fileDamaged", params: { fileName: "DSC_0090.MOV" } }),
     ]);
-    rmSync(join(dir, "DSC_0090.MOV"));
+    rmSync(join(folder, "DSC_0090.MOV"));
   });
 
   it.skipIf(!hasX265())("takes over an HEVC video without a note: macOS and Windows play it", async () => {
-    const path = join(dir, "PXL_20260914_101500.mp4");
+    const path = join(folder, "PXL_20260914_101500.mp4");
     makeVideo(path, { seconds: 1, codec: "hevc" });
     const skipped: unknown[] = [];
     const found = await scanPaths([path], { onSkipped: (_path, error) => skipped.push(error) });
@@ -339,7 +339,7 @@ describe.skipIf(!hasFFmpeg())("Files Feldspur reads but does not take", () => {
   });
 
   it("takes over a video whose codec the app cannot play, with a note", async () => {
-    const path = join(dir, "C0001.mov");
+    const path = join(folder, "C0001.mov");
     makeVideo(path, { seconds: 1, codec: "mpeg4" });
     const skipped: unknown[] = [];
     const found = await scanPaths([path], { onSkipped: (_path, error) => skipped.push(error) });

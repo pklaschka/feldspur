@@ -114,10 +114,10 @@ function ImportNote(props: { hasMontageVideo: boolean; actions: ExportRoomAction
  * The folder of an earlier export under another name that still lies beside this one, and a link that shows it. It
  * stands out: two folders of the same session side by side are easily mixed up when one is passed on.
  */
-function FormerExportDirNote(props: { formerSessionExportDir: string }) {
+function FormerExportFolderNote(props: { formerSessionExportFolder: string }) {
   const platform = usePlatform();
   const showErrorToast = useErrorToast();
-  const formerFolderName = props.formerSessionExportDir.split(/[\\/]/).at(-1);
+  const formerFolderName = props.formerSessionExportFolder.split(/[\\/]/).at(-1);
   return (
     <Note
       tone="warn"
@@ -132,7 +132,7 @@ function FormerExportDirNote(props: { formerSessionExportDir: string }) {
           <strong>{formerFolderName}</strong> enthält einen älteren Stand. Feldspur löscht ihn nicht. Wenn du ihn nicht
           mehr brauchst, kannst du ihn selbst löschen.
         </Trans>{" "}
-        <LinkButton onClick={() => void platform.showInFolder(props.formerSessionExportDir).catch(showErrorToast)}>
+        <LinkButton onClick={() => void platform.showInFolder(props.formerSessionExportFolder).catch(showErrorToast)}>
           <Trans comment="Room “Ausgabe”: link that shows the folder of an earlier export in the file manager">
             Früheren Ordner zeigen
           </Trans>
@@ -143,7 +143,7 @@ function FormerExportDirNote(props: { formerSessionExportDir: string }) {
 }
 
 /** That this export went into another folder than the export folder above, which stays what it is. */
-function ExportedElsewhereNote({ dir }: { dir: string }) {
+function ExportedElsewhereNote({ folder }: { folder: string }) {
   return (
     <Note
       title={
@@ -153,8 +153,8 @@ function ExportedElsewhereNote({ dir }: { dir: string }) {
       }
     >
       <p className={styles.noteText}>
-        <Trans comment="Room “Ausgabe”, note after an export into another folder this one time; {dir}: path of that folder">
-          Der Ordner: {dir}. Die nächste Ausgabe geht wieder in den Ausgabeordner oben.
+        <Trans comment="Room “Ausgabe”, note after an export into another folder this one time; {folder}: path of that folder">
+          Der Ordner: {folder}. Die nächste Ausgabe geht wieder in den Ausgabeordner oben.
         </Trans>
       </p>
     </Note>
@@ -192,14 +192,14 @@ function WhatNextNote(props: { hasReadme: boolean; isElsewhere: boolean }) {
  * says that this one went into another folder; the cross then closes the card, and the room is about the export
  * folder again.
  *
- * @param props.formerSessionExportDir The folder an earlier export left beside this one; `null`: none.
+ * @param props.formerSessionExportFolder The folder an earlier export left beside this one; `null`: none.
  * @param props.isElsewhere The export went into another folder than the export folder this one time.
  * @param props.citation The citation of a moment of the session.
  * @param props.citedMoment Which moment that is; `null`: the citation names none.
  */
 export function FinishedCard(props: {
   lastExport: LastSessionExport;
-  formerSessionExportDir: string | null;
+  formerSessionExportFolder: string | null;
   isElsewhere: boolean;
   citation: string;
   citedMoment: CitedMoment | null;
@@ -227,8 +227,10 @@ export function FinishedCard(props: {
       <div className={styles.figures}>
         <LastExportFigures lastExport={lastExport} />
       </div>
-      {props.isElsewhere && <ExportedElsewhereNote dir={lastExport.dir} />}
-      {props.formerSessionExportDir && <FormerExportDirNote formerSessionExportDir={props.formerSessionExportDir} />}
+      {props.isElsewhere && <ExportedElsewhereNote folder={lastExport.folder} />}
+      {props.formerSessionExportFolder && (
+        <FormerExportFolderNote formerSessionExportFolder={props.formerSessionExportFolder} />
+      )}
       <StatusCardSection
         caption={<Trans comment="Room “Ausgabe”: caption above the montage ID of the export">Montage-ID</Trans>}
       >
@@ -240,7 +242,7 @@ export function FinishedCard(props: {
       <CitationSection citation={props.citation} citedMoment={props.citedMoment} actions={actions} />
       <ImportNote hasMontageVideo={kindsInFolder.has("montageVideo")} actions={actions} />
       <StatusCardActions>
-        <CommandButton command={EXPORT_COMMANDS.showExportDir} variant="primary" icon="folder" />
+        <CommandButton command={EXPORT_COMMANDS.showExportFolder} variant="primary" icon="folder" />
         {kindsInFolder.has("viewer") && <CommandButton command={EXPORT_COMMANDS.openViewer} icon="eye" />}
       </StatusCardActions>
       <WhatNextNote hasReadme={kindsInFolder.has("readme")} isElsewhere={props.isElsewhere} />

@@ -20,7 +20,7 @@ import { applyImport, scanPaths } from "@feldspur/media";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { hasFFmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
 import { openExportWindow } from "./fake-webcontents.ts";
-import { createExportDir } from "./export-dir.ts";
+import { createExportFolder } from "./export-folder.ts";
 import { fakePowerSaveBlocker } from "./power-blocker.ts";
 
 const userData = mkdtempSync(join(tmpdir(), "feldspur-userdata-"));
@@ -34,15 +34,15 @@ const { abortExport, getCurrentExportRun, getProjectExportOutcome, getSessionExp
   await import("../src/main/export-run.ts");
 const { setProjectExportDefaults } = await import("../src/main/project-export-defaults.ts");
 const { runProjectExport } = await import("../src/main/project-export.ts");
-const { getOneTimeExportDir, keepOneTimeExportDir, takeUpOneTimeExportDir } =
-  await import("../src/main/one-time-export-dir.ts");
+const { getOneTimeExportFolder, keepOneTimeExportFolder, takeUpOneTimeExportFolder } =
+  await import("../src/main/one-time-export-folder.ts");
 const { getSessionExportOverview } = await import("../src/main/session-export-overview.ts");
 const { setWindow } = await import("../src/main/state.ts");
 
 const SETTINGS = ProjectExportDefaults.parse({ video: false, roCrate: true, originals: true });
 
 describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
-  let dir: string;
+  let folder: string;
   let raw: string;
   let out: string;
   let store: ProjectStore;
@@ -50,16 +50,17 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
   let projectCount = 0;
 
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-top-"));
-    raw = join(dir, "roh");
+    folder = mkdtempSync(join(tmpdir(), "feldspur-top-"));
+    raw = join(folder, "roh");
     mkdirSync(raw);
     makeSyncVideo(join(raw, "C0001.MP4"), { seconds: 2, creationTime: "2026-09-14T08:18:47.000000Z" });
   });
   afterAll(() => {
-    for (const path of [dir, userData]) rmSync(path, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    for (const path of [folder, userData])
+      rmSync(path, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
   beforeEach(async () => {
-    out = createExportDir(dir, `ausgabe-${++projectCount}`);
+    out = createExportFolder(folder, `ausgabe-${++projectCount}`);
     store = ProjectStore.open(":memory:");
     store.setMeta("name", "Marktstudie");
     sessionIds = [];
@@ -78,7 +79,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
       store: givenStore,
       webContents: openExportWindow(setWindow).webContents,
       sessionId,
-      targetExportDir: out,
+      targetExportFolder: out,
       options: { settings },
     });
   const TOP_FILES = ["LIESMICH.html", "ro-crate-metadata.json", "Marktstudie.feldspur"];
@@ -132,7 +133,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
     const outcome = await exportAll();
     expect(outcome).toMatchObject({
       isComplete: false,
-      exportDirError: { code: "main/project-export.foreignReadme" },
+      exportFolderError: { code: "main/project-export.foreignReadme" },
       pathToFix: join(out, fileName),
     });
     expect(outcome.sessions.map(({ outcome: { kind } }) => kind)).toEqual(["pending", "pending"]);
@@ -158,16 +159,16 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
     // When
     const outcome = await exportAll();
     // Then
-    expect(outcome.exportDirError).toMatchObject({
+    expect(outcome.exportFolderError).toMatchObject({
       code: "main/project-export.otherProjectInFolder",
-      params: { dir: out },
+      params: { folder: out },
     });
     expect(outcome.sessions.map(({ outcome: { kind } }) => kind)).toEqual(["pending", "pending"]);
     expect(readFileSync(join(out, "LIESMICH.html"), "utf8")).toBe(readmeHtml);
     // And: a single session goes next to it, and the other project can still renew its own
     expect(await exportOne(sessionIds[0]!)).toMatchObject({
       kind: "written",
-      dir: join(out, "2026-09-14_Wochenmarkt (2)"),
+      folder: join(out, "2026-09-14_Wochenmarkt (2)"),
     });
     expect(readFileSync(join(out, "LIESMICH.html"), "utf8")).toBe(readmeHtml);
     expect(await exportOther()).toMatchObject({ isComplete: true });
@@ -182,7 +183,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
 
     beforeEach(async () => {
       await exportAll();
-      linkedOut = join(dir, `verweis-${projectCount}`);
+      linkedOut = join(folder, `verweis-${projectCount}`);
       symlinkSync(out, linkedOut, "dir");
       projectFilePath = join(out, "Marktstudie.feldspur");
       openedStore = ProjectStore.open(projectFilePath);
@@ -197,7 +198,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
         store: openedStore,
         webContents: openExportWindow(setWindow).webContents,
         sessionId: sessionIds[0]!,
-        targetExportDir: linkedOut,
+        targetExportFolder: linkedOut,
         options: { settings: SETTINGS },
       });
       // Then: the file the app writes into is still the one in the folder
@@ -212,7 +213,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
         sessionIds,
       });
       // Then
-      expect(outcome.exportDirError).toMatchObject({ code: "main/project-export.projectFileInFolder" });
+      expect(outcome.exportFolderError).toMatchObject({ code: "main/project-export.projectFileInFolder" });
       expect(getTopFiles()).toEqual(TOP_FILES);
     });
   });
@@ -230,7 +231,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
     expect(outcome.isComplete).toBe(true);
     expect(readFileSync(join(out, "ro-crate-metadata.json"), "utf8")).toBe("vom Archiv");
     // And: with metadata of its own the export stops before it changes anything
-    expect((await exportAll()).exportDirError).toMatchObject({
+    expect((await exportAll()).exportFolderError).toMatchObject({
       code: "main/project-export.foreignReadme",
       params: { name: "ro-crate-metadata.json" },
     });
@@ -248,7 +249,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
     // Then
     expect(outcome.sessions.map(({ outcome: { kind } }) => kind)).toEqual(["written", "written"]);
     expect(outcome).toMatchObject({ isComplete: false, files: [] });
-    expect(outcome.exportDirError).not.toBeNull();
+    expect(outcome.exportFolderError).not.toBeNull();
     expect(getProjectExportOutcome()).toEqual(outcome);
   });
 
@@ -283,33 +284,35 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
 
   it("sets folders for one time aside while all sessions go into the export folder, and while a stop there is shown", async () => {
     // Given: in the first session's folder lies a file of the person with the name of a copy; both have a folder for one time
-    setProjectExportDefaults(store, { ...SETTINGS, exportDir: out });
+    setProjectExportDefaults(store, { ...SETTINGS, exportFolder: out });
     const [stoppedId, writtenId] = sessionIds as [string, string];
     const written = await exportOne(stoppedId);
     if (written.kind !== "written") throw new Error("no export");
     const copyName = store.getExportRecord(stoppedId)!.files.find((fileName) => fileName.startsWith("Originale/"))!;
     await exportOne(stoppedId, { ...SETTINGS, originals: false });
-    const ownPath = join(written.dir, copyName);
+    const ownPath = join(written.folder, copyName);
     mkdirSync(dirname(ownPath), { recursive: true });
     writeFileSync(ownPath, "my own");
-    const oneTimeDir = createExportDir(dir, `einmalig-${projectCount}`);
-    for (const sessionId of sessionIds) keepOneTimeExportDir(sessionId, oneTimeDir);
+    const oneTimeFolder = createExportFolder(folder, `einmalig-${projectCount}`);
+    for (const sessionId of sessionIds) keepOneTimeExportFolder(sessionId, oneTimeFolder);
     // When: all sessions are exported
-    const parentDirsWhileRunning = new Set<string | undefined>();
+    const parentFoldersWhileRunning = new Set<string | undefined>();
     const { webContents } = openExportWindow(setWindow, (exportRun) => {
       if (exportRun?.sessionId)
-        parentDirsWhileRunning.add(getSessionExportOverview(store, exportRun.sessionId).sessionExportDir?.parentDir);
+        parentFoldersWhileRunning.add(
+          getSessionExportOverview(store, exportRun.sessionId).sessionExportFolder?.parentFolder,
+        );
     });
     const { sessions } = await runProjectExport(store, webContents, out, { settings: SETTINGS, sessionIds });
     // Then: the room named the export folder all the time
-    expect([...parentDirsWhileRunning]).toEqual([out]);
+    expect([...parentFoldersWhileRunning]).toEqual([out]);
     expect(sessions.map(({ outcome: { kind } }) => kind).toSorted()).toEqual(["failed", "written"]);
     // And: it goes on doing so for the session that stopped, with the file to be shown; for the other one it is over
-    expect(getSessionExportOutcome(stoppedId)).toMatchObject({ targetExportDir: out, pathToFix: ownPath });
-    expect(getSessionExportOverview(store, stoppedId).oneTimeExportDir).toBeNull();
-    expect(getOneTimeExportDir(store, writtenId)).toBe(oneTimeDir);
+    expect(getSessionExportOutcome(stoppedId)).toMatchObject({ targetExportFolder: out, pathToFix: ownPath });
+    expect(getSessionExportOverview(store, stoppedId).oneTimeExportFolder).toBeNull();
+    expect(getOneTimeExportFolder(store, writtenId)).toBe(oneTimeFolder);
     // When, Then: the card about the stop is closed
-    takeUpOneTimeExportDir(stoppedId);
-    expect(getOneTimeExportDir(store, stoppedId)).toBe(oneTimeDir);
+    takeUpOneTimeExportFolder(stoppedId);
+    expect(getOneTimeExportFolder(store, stoppedId)).toBe(oneTimeFolder);
   });
 });

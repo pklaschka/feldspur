@@ -373,7 +373,7 @@ export const exportRecords = sqliteTable(
       .notNull()
       .references(() => sessions.id, { onDelete: "cascade" }),
     exportedAt: text("exported_at").notNull(),
-    dir: text("dir").notNull(),
+    folder: text("folder").notNull(),
     files: json<string[]>("files")
       .notNull()
       .default(sql`'[]'`),
@@ -395,5 +395,5 @@ export const exportRecords = sqliteTable(
       .default(sql`'{}'`),
     isIncomplete: bool("is_incomplete").notNull().default(false),
   },
-  (table) => [primaryKey({ columns: [table.sessionId, table.dir] })],
+  (table) => [primaryKey({ columns: [table.sessionId, table.folder] })],
 );

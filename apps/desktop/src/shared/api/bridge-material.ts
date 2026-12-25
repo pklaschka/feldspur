@@ -184,10 +184,10 @@ export interface MaterialApi {
   checkProjectOriginals(): Promise<ProjectOriginals>;
   /**
    * Choose a folder and search it for the project's missing or changed originals; linked only with a matching
-   * checksum. With `dir`, only originals stored in that folder are searched for, and the dialog starts there.
+   * checksum. With `folder`, only originals stored in that folder are searched for, and the dialog starts there.
    * null = cancelled.
    */
-  searchProjectOriginals(dir?: string): Promise<{ originals: ProjectOriginals; result: OriginalsSearch } | null>;
+  searchProjectOriginals(folder?: string): Promise<{ originals: ProjectOriginals; result: OriginalsSearch } | null>;
   /** The check or search of originals that runs right now; `null` while none runs. */
   getFileCheckRun(): Promise<FileCheckRun | null>;
   /** The check or search of originals in full, whenever it changes; `null` once it is over. */

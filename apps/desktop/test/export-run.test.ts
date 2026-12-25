@@ -34,8 +34,8 @@ const NEW_RUN = { kind: "session", sessionId: "s1", projectSessions: null } as c
 const CANCELLED: SessionExportOutcome = {
   kind: "cancelled",
   exportFiles: [],
-  targetExportDir: "/Ausgabe",
-  startDefaults: { exportDir: "/Ausgabe", videoHeight: 720 },
+  targetExportFolder: "/Ausgabe",
+  startDefaults: { exportFolder: "/Ausgabe", videoHeight: 720 },
 };
 
 beforeEach(() => void vi.useFakeTimers({ now: 1_000_000 }));

@@ -105,7 +105,7 @@ function addSessionFolders(
   const { add, getPersonNodes } = crateGraph;
   return folder.sessions.map((session) => {
     const numbers = session.numbers;
-    const dir = `${toCrateId(session.folder)}/`;
+    const sessionFolderId = `${toCrateId(session.folder)}/`;
     const files = session.files
       .filter((file) => !file.startsWith("Originale/"))
       .map((file) => {
@@ -114,7 +114,7 @@ function addSessionFolders(
         const role = getFileRole(file, session.montageFormat);
         const sizeBytes = getSizeBytesFromStamp(session.fileStamps[file]);
         return add({
-          "@id": dir + toCrateId(file),
+          "@id": sessionFolderId + toCrateId(file),
           "@type": "File",
           name: file,
           ...(role ? { description: role } : {}),
@@ -123,7 +123,7 @@ function addSessionFolders(
         });
       });
     return add({
-      "@id": dir,
+      "@id": sessionFolderId,
       "@type": "Dataset",
       name: `${numbers.title} · ${formatGermanDate(numbers.date)}`,
       description: `Ausgabe des Einsatzes, Montage-ID ${numbers.output.montageId} (${numbers.output.montageModeLabel})`,
@@ -135,7 +135,7 @@ function addSessionFolders(
       // A session folder with its own metadata is itself an RO-Crate (RO-Crate 1.2, “Referencing other RO-Crates”):
       // the folder's path as identifier, the general profile without version, plus the link to its metadata.
       ...(session.files.includes(RO_CRATE_NAME)
-        ? { conformsTo: toRef("https://w3id.org/ro/crate"), subjectOf: toRef(dir + RO_CRATE_NAME) }
+        ? { conformsTo: toRef("https://w3id.org/ro/crate"), subjectOf: toRef(sessionFolderId + RO_CRATE_NAME) }
         : {}),
       hasPart: files,
     });

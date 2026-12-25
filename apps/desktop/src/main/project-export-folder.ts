@@ -44,18 +44,18 @@ export interface ProjectFolderTopOptions {
   softwareRef?: { version: string; url: string };
 }
 
-/** The shared LIESMICH in `dir`; null if there is none, or one that Feldspur did not write for all sessions. */
-function findProjectReadmeHtml(dir: string): string | null {
+/** The shared LIESMICH in `folder`; null if there is none, or one that Feldspur did not write for all sessions. */
+function findProjectReadmeHtml(folder: string): string | null {
   try {
-    const html = readFileSync(join(dir, README_NAME), "utf8");
+    const html = readFileSync(join(folder, README_NAME), "utf8");
     return html.slice(0, 2000).includes(PROJECT_README_MARK) ? html : null;
   } catch {
     return null;
   }
 }
 
-/** Does `dir` contain the LIESMICH (readme) of an export of all sessions? */
-export const hasProjectReadme = (dir: string): boolean => findProjectReadmeHtml(dir) !== null;
+/** Does `folder` contain the LIESMICH (readme) of an export of all sessions? */
+export const hasProjectReadme = (folder: string): boolean => findProjectReadmeHtml(folder) !== null;
 
 /**
  * Whether a shared LIESMICH says that the file next to it (metadata, copy of the project file) comes from the same
@@ -72,35 +72,35 @@ const namesSessionFolder = (readmeHtml: string, folderNames: readonly string[]) 
 const SESSION_FOLDER_IN_README = />(?<baseName>[^<>/]+?)(?<number> \(\d+\))?\/</g;
 
 /**
- * Whether the shared LIESMICH in `dir` belongs to another project: its session folders hold exports, but none of a
+ * Whether the shared LIESMICH in `folder` belongs to another project: its session folders hold exports, but none of a
  * session of this one. A copy of a project file has the same sessions and counts as the same project, and so does an
  * export up to v0.5.0, which does not say what session it comes from.
  */
-export function isTopOfOtherProject(store: ProjectStore, dir: string): boolean {
-  const readmeHtml = findProjectReadmeHtml(dir);
+export function isTopOfOtherProject(store: ProjectStore, folder: string): boolean {
+  const readmeHtml = findProjectReadmeHtml(folder);
   if (readmeHtml === null) return false;
   const exportedSessionIds = [...readmeHtml.matchAll(SESSION_FOLDER_IN_README)].flatMap(({ groups }) => {
     const baseName = groups!.baseName!;
-    return [...getExportSessionIds(join(dir, `${baseName}${groups!.number ?? ""}`), baseName)];
+    return [...getExportSessionIds(join(folder, `${baseName}${groups!.number ?? ""}`), baseName)];
   });
   const ownSessionIds = new Set<string>(store.listSessions().map((session) => session.id));
   return exportedSessionIds.length > 0 && !exportedSessionIds.some((sessionId) => ownSessionIds.has(sessionId));
 }
 
 /**
- * What an export of all sessions would write at the top of `dir` but must not, because a file of that name lies there
- * that did not come from one: the person's own LIESMICH, metadata or copy of the project file.
+ * What an export of all sessions would write at the top of `folder` but must not, because a file of that name lies
+ * there that did not come from one: the person's own LIESMICH, metadata or copy of the project file.
  *
  * @returns The name of the first such file; null if the top is free or Feldspur's own.
  */
-export function findForeignTopFile(store: ProjectStore, dir: string, settings: ExportSettings): string | null {
-  const readmeHtml = findProjectReadmeHtml(dir);
-  if (readmeHtml === null && existsSync(join(dir, README_NAME))) return README_NAME;
+export function findForeignTopFile(store: ProjectStore, folder: string, settings: ExportSettings): string | null {
+  const readmeHtml = findProjectReadmeHtml(folder);
+  if (readmeHtml === null && existsSync(join(folder, README_NAME))) return README_NAME;
   const fileNamesNextToReadme = [
     ...(settings.roCrate ? [RO_CRATE_NAME] : []),
     ...(settings.originals ? [getProjectFileName(store)] : []),
   ];
-  const isForeignFile = (fileName: string) => !namesFile(readmeHtml, fileName) && existsSync(join(dir, fileName));
+  const isForeignFile = (fileName: string) => !namesFile(readmeHtml, fileName) && existsSync(join(folder, fileName));
   return fileNamesNextToReadme.find(isForeignFile) ?? null;
 }
 
@@ -109,18 +109,18 @@ export function findForeignTopFile(store: ProjectStore, dir: string, settings: E
  * no longer holds. Without such a top nothing happens; other files stay, and so does the open project file, also if
  * the folder is reached via a link. The LIESMICH goes last: it is what tells that the others are Feldspur's own.
  */
-export function removeProjectFolderTop(store: ProjectStore, dir: string): void {
-  const readmeHtml = findProjectReadmeHtml(dir);
+export function removeProjectFolderTop(store: ProjectStore, folder: string): void {
+  const readmeHtml = findProjectReadmeHtml(folder);
   if (readmeHtml === null) return;
   const projectFileName = getProjectFileName(store);
-  const projectFilePath = join(dir, projectFileName);
+  const projectFilePath = join(folder, projectFileName);
   try {
     if (namesFile(readmeHtml, projectFileName) && !isSameFile(projectFilePath, store.path))
       rmSync(projectFilePath, { force: true });
-    if (namesFile(readmeHtml, RO_CRATE_NAME)) rmSync(join(dir, RO_CRATE_NAME), { force: true });
-    rmSync(join(dir, README_NAME), { force: true });
+    if (namesFile(readmeHtml, RO_CRATE_NAME)) rmSync(join(folder, RO_CRATE_NAME), { force: true });
+    rmSync(join(folder, README_NAME), { force: true });
   } catch (error) {
-    throw toFriendlyWriteError(error, dir);
+    throw toFriendlyWriteError(error, folder);
   }
 }
 
@@ -132,20 +132,23 @@ interface ExportInFolder {
   sessionInFolder: ProjectFolder["sessions"][number] | null;
 }
 
-/** Whether a session's last export lies in `dir` and matches the session and the settings as they are now. */
+/** Whether a session's last export lies in `folder` and matches the session and the settings as they are now. */
 export function getExportInFolder(
   store: ProjectStore,
   session: FieldSession,
-  dir: string,
+  folder: string,
   settings: ExportSettings,
 ): ExportInFolder {
-  const { methodsSummary, lastExport } = getSessionExportSummary(store, session.id, { ...settings, exportDir: dir });
+  const { methodsSummary, lastExport } = getSessionExportSummary(store, session.id, {
+    ...settings,
+    exportFolder: folder,
+  });
   const isCurrent = lastExport !== null && methodsSummary.exported === "current";
   return {
     methodsSummary,
     sessionInFolder: isCurrent
       ? {
-          folder: basename(lastExport.dir),
+          folder: basename(lastExport.folder),
           numbers: methodsSummary,
           place: session.place ?? "",
           marks: methodsSummary.marks,
@@ -158,30 +161,31 @@ export function getExportInFolder(
   };
 }
 
-/** The sessions with an export in `dir`, whatever state it is in, each with its last one there. */
+/** The sessions with an export in `folder`, whatever state it is in, each with its last one there. */
 const getSessionsExportedInto = (
   store: ProjectStore,
-  dir: string,
+  folder: string,
   settings: ExportSettings,
 ): { session: FieldSession; exportRecord: ExportRecord }[] =>
   store.listSessions().flatMap((session) => {
-    const exportRecord = findLastExportRecord(store, session.id, { ...settings, exportDir: dir });
+    const exportRecord = findLastExportRecord(store, session.id, { ...settings, exportFolder: folder });
     return exportRecord ? [{ session, exportRecord }] : [];
   });
 
 /** Folders of other sessions from earlier runs: they stay, and the LIESMICH names them without describing them. */
 function getOtherSessionFolders(
   store: ProjectStore,
-  dir: string,
+  folder: string,
   settings: ExportSettings,
   sessionsInFolder: ProjectFolder["sessions"],
 ): string[] {
   const folderNames = new Set(sessionsInFolder.map((exportedSession) => exportedSession.folder.toLowerCase()));
-  return getSessionsExportedInto(store, dir, settings)
+  return getSessionsExportedInto(store, folder, settings)
     .filter(
-      ({ exportRecord }) => existsSync(exportRecord.dir) && !folderNames.has(basename(exportRecord.dir).toLowerCase()),
+      ({ exportRecord }) =>
+        existsSync(exportRecord.folder) && !folderNames.has(basename(exportRecord.folder).toLowerCase()),
     )
-    .map(({ exportRecord }) => basename(exportRecord.dir))
+    .map(({ exportRecord }) => basename(exportRecord.folder))
     .sort();
 }
 
@@ -194,7 +198,7 @@ function getOtherSessionFolders(
  */
 export async function writeProjectFolderTop(
   store: ProjectStore,
-  dir: string,
+  folder: string,
   sessionsInFolder: ProjectFolder["sessions"],
   { settings, software, softwareRef }: ProjectFolderTopOptions,
 ): Promise<string[]> {
@@ -209,33 +213,33 @@ export async function writeProjectFolderTop(
     sessions: sessionsInFolder,
     roCrate: settings.roCrate,
     software,
-    others: getOtherSessionFolders(store, dir, settings, sessionsInFolder),
+    others: getOtherSessionFolders(store, folder, settings, sessionsInFolder),
     ...(settings.originals ? { projectFile: projectFileName } : {}),
   };
   try {
     const writtenFiles = [README_NAME];
     const readmeHtml = formatProjectReadmeHtml(projectFolder);
-    await writeViaPartFile(join(dir, README_NAME), (partPath) => writeFile(partPath, readmeHtml, "utf8"));
+    await writeViaPartFile(join(folder, README_NAME), (partPath) => writeFile(partPath, readmeHtml, "utf8"));
     if (settings.originals) {
       // A self-consistent copy (VACUUM INTO) with the state the session folders show.
-      await writeViaPartFile(join(dir, projectFileName), async (partPath) => store.backupTo(partPath));
+      await writeViaPartFile(join(folder, projectFileName), async (partPath) => store.backupTo(partPath));
       writtenFiles.push(projectFileName);
     }
     if (projectFolder.roCrate) {
       // After the files it names with their size.
-      const sizes = new Map(writtenFiles.map((fileName) => [fileName, statSync(join(dir, fileName)).size]));
+      const sizes = new Map(writtenFiles.map((fileName) => [fileName, statSync(join(folder, fileName)).size]));
       const roCrateJson = createProjectRoCrateJson(projectFolder, {
         exportedAt: getNowIso(),
         sizes,
         software: softwareRef,
       });
-      await writeViaPartFile(join(dir, RO_CRATE_NAME), (partPath) => writeFile(partPath, roCrateJson, "utf8"));
+      await writeViaPartFile(join(folder, RO_CRATE_NAME), (partPath) => writeFile(partPath, roCrateJson, "utf8"));
       writtenFiles.push(RO_CRATE_NAME);
     }
     log("export", `project folder done: ${sessionsInFolder.length} sessions, ${writtenFiles.join(", ")}`);
     return writtenFiles;
   } catch (error) {
-    throw toFriendlyWriteError(error, dir);
+    throw toFriendlyWriteError(error, folder);
   }
 }
 
@@ -245,21 +249,23 @@ export async function writeProjectFolderTop(
  * Only a top that speaks for this project counts: two projects may share an export folder, and the LIESMICH of the
  * other one stays as it is.
  */
-export function createProjectFolderTopGuard(store: ProjectStore, dir: string, options: ProjectFolderTopOptions) {
+export function createProjectFolderTopGuard(store: ProjectStore, folder: string, options: ProjectFolderTopOptions) {
   let hadTop = false;
   return {
     /** Before the first file changes: takes the top away, if there is one. */
-    removeOutdatedTop: (sessionExportDir: string): void => {
-      const readmeHtml = findProjectReadmeHtml(dir);
+    removeOutdatedTop: (sessionExportFolder: string): void => {
+      const readmeHtml = findProjectReadmeHtml(folder);
       const ownFolderNames = [
-        basename(sessionExportDir),
-        ...getSessionsExportedInto(store, dir, options.settings).map(({ exportRecord }) => basename(exportRecord.dir)),
+        basename(sessionExportFolder),
+        ...getSessionsExportedInto(store, folder, options.settings).map(({ exportRecord }) =>
+          basename(exportRecord.folder),
+        ),
       ];
       if (readmeHtml === null || !namesSessionFolder(readmeHtml, ownFolderNames)) return;
-      if (isTopOfOtherProject(store, dir)) return;
+      if (isTopOfOtherProject(store, folder)) return;
       hadTop = true;
-      removeProjectFolderTop(store, dir);
-      log("export", `shared readme taken out of ${dir}: a session in it is exported anew`);
+      removeProjectFolderTop(store, folder);
+      log("export", `shared readme taken out of ${folder}: a session in it is exported anew`);
     },
     /**
      * After the export: writes the top anew if there was one and every session in the folder is current. What goes
@@ -269,15 +275,15 @@ export function createProjectFolderTopGuard(store: ProjectStore, dir: string, op
     restoreTop: async (): Promise<void> => {
       if (!hadTop) return;
       try {
-        const sessionsInFolder = getSessionsExportedInto(store, dir, options.settings).map(
-          ({ session }) => getExportInFolder(store, session, dir, options.settings).sessionInFolder,
+        const sessionsInFolder = getSessionsExportedInto(store, folder, options.settings).map(
+          ({ session }) => getExportInFolder(store, session, folder, options.settings).sessionInFolder,
         );
         if (sessionsInFolder.some((sessionInFolder) => sessionInFolder === null)) return;
-        const foreignFile = findForeignTopFile(store, dir, options.settings);
+        const foreignFile = findForeignTopFile(store, folder, options.settings);
         if (foreignFile) return log("export", `shared readme not written: ${foreignFile} is not from Feldspur`);
         await writeProjectFolderTop(
           store,
-          dir,
+          folder,
           sessionsInFolder.filter((sessionInFolder) => sessionInFolder !== null),
           options,
         );

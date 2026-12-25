@@ -243,7 +243,7 @@ export function LastExportCard(props: {
         <CommandButton command={EXPORT_COMMANDS.startExport} variant="primary">
           <Trans comment="Room “Ausgabe”: main button of a session that was exported before">Erneut ausgeben</Trans>
         </CommandButton>
-        <CommandButton command={EXPORT_COMMANDS.chooseOneTimeExportDir} />
+        <CommandButton command={EXPORT_COMMANDS.chooseOneTimeExportFolder} />
       </StatusCardActions>
       <ExportBlockedNote exportBlockedReason={props.exportBlockedReason} />
       {isOnlyTextChanged(lastExport) && isMontageVideoKept(sessionExportOverview) && (

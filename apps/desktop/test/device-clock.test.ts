@@ -15,15 +15,15 @@ import { getDeviceClockState } from "../src/renderer/platform/device-clock.ts";
 import { splitAheadOfReferenceMs } from "../src/renderer/rooms/timeline/deviceClockOffset.ts";
 import { getSessionView } from "../src/main/view.ts";
 
-let dir: string;
+let folder: string;
 let store: ProjectStore;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "feldspur-clock-"));
-  store = ProjectStore.create(join(dir, "t.feldspur"), { name: "Test" });
+  folder = mkdtempSync(join(tmpdir(), "feldspur-clock-"));
+  store = ProjectStore.create(join(folder, "t.feldspur"), { name: "Test" });
 });
 afterEach(() => {
   store.close();
-  rmSync(dir, { recursive: true, force: true });
+  rmSync(folder, { recursive: true, force: true });
 });
 
 /** A clip as collecting reads it: the name carries local time, the stamp the same moment in UTC. */

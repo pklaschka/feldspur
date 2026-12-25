@@ -5,7 +5,7 @@
 import type { FieldSession, ProjectStore } from "@feldspur/core";
 import type { ProjectExportState, ProjectExportOverview, SessionInProjectExportOverview } from "../shared/api.ts";
 import { getProjectExportDefaults } from "./project-export-defaults.ts";
-import { getExportDirState } from "./export-folder.ts";
+import { getExportFolderReadiness } from "./export-folder.ts";
 import { getSessionExportSummary } from "./export-settings.ts";
 import { estimateExportDurationMs } from "./export-workload.ts";
 import { findNothingToExportReason, getNextSessionExport, type NextSessionExport } from "./session-export-overview.ts";
@@ -29,15 +29,15 @@ function getDeletedBytes({ plannedExportFiles }: NextSessionExport): number | nu
 
 /** One session in the dialog. */
 function getSessionInProjectExportOverview(store: ProjectStore, session: FieldSession): SessionInProjectExportOverview {
-  const { exportDir } = getProjectExportDefaults(store);
-  const nextSessionExport = getNextSessionExport(store, session.id, exportDir);
+  const { exportFolder } = getProjectExportDefaults(store);
+  const nextSessionExport = getNextSessionExport(store, session.id, exportFolder);
   const nothingToExportReason = findNothingToExportReason(store, session.id, nextSessionExport.sessionTranscript);
   const isEmpty = nothingToExportReason !== null;
   const getExportState = (): ProjectExportState => {
     if (isEmpty) return "empty";
     const { exported } = getSessionExportSummary(store, session.id).methodsSummary;
     // While no export folder is chosen, starting asks for one, and into that one even a current export is written.
-    if (exported === "none" || (exported === "current" && !exportDir)) return "never";
+    if (exported === "none" || (exported === "current" && !exportFolder)) return "never";
     return exported === "current" ? "current" : "stale";
   };
   return {
@@ -54,10 +54,10 @@ function getSessionInProjectExportOverview(store: ProjectStore, session: FieldSe
 
 /** What the dialog “Alle Einsätze ausgeben” shows before it starts: every session of the project, by date. */
 export function getProjectExportOverview(store: ProjectStore): ProjectExportOverview {
-  const { exportDir } = getProjectExportDefaults(store);
+  const { exportFolder } = getProjectExportDefaults(store);
   return {
-    exportDir,
-    exportDirState: getExportDirState(exportDir),
+    exportFolder,
+    exportFolderReadiness: getExportFolderReadiness(exportFolder),
     sessions: store
       .listSessions()
       .toSorted((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title))

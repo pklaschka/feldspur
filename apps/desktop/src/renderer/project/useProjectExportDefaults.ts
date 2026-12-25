@@ -30,7 +30,7 @@ export interface ProjectExportDefaultsHandle {
   /** Changes some of the defaults. The main process keeps them in step (no viewer without the montage video). */
   changeProjectExportDefaults: (patch: Partial<ProjectExportDefaults>) => void;
   /** Asks for the export folder with the system's folder dialog. */
-  chooseExportDir: () => void;
+  chooseExportFolder: () => void;
 }
 
 /** Reads the project's defaults for the export and offers the calls that change them. */
@@ -54,6 +54,6 @@ export function useProjectExportDefaults(): ProjectExportDefaultsHandle {
     isChanging: changeMutation.isPending,
     changeProjectExportDefaults: (patch) =>
       changeMutation.mutate(({ setProjectExportDefaults }) => setProjectExportDefaults(patch)),
-    chooseExportDir: () => changeMutation.mutate(({ chooseExportDir }) => chooseExportDir()),
+    chooseExportFolder: () => changeMutation.mutate(({ chooseExportFolder }) => chooseExportFolder()),
   };
 }

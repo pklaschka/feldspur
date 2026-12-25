@@ -35,15 +35,16 @@ const ALL_FILES: ExportSettings = {
 };
 
 /** All files below a folder with their content, to compare before and after. */
-const readFolder = (dir: string) =>
+const readFolder = (folder: string) =>
   Object.fromEntries(
-    readdirSync(dir, { recursive: true, withFileTypes: true })
+    readdirSync(folder, { recursive: true, withFileTypes: true })
       .filter((entry) => entry.isFile())
       .map((entry) => join(entry.parentPath, entry.name))
       .toSorted()
       .map((path) => [path, readFileSync(path).toString("base64")]),
   );
-const findPartFiles = (dir: string) => Object.keys(readFolder(dir)).filter((path) => path.includes(".feldspur-teil"));
+const findPartFiles = (folder: string) =>
+  Object.keys(readFolder(folder)).filter((path) => path.includes(".feldspur-teil"));
 
 describe.skipIf(!hasFFmpeg())("A file of the last export that someone changed since", () => {
   let importedDay: ExportDay;
@@ -60,7 +61,7 @@ describe.skipIf(!hasFFmpeg())("A file of the last export that someone changed si
   afterAll(() => removeExportDay(importedDay));
   beforeEach(() => {
     const name = `Geaendert${++branchNumber}`;
-    day = { ...branchExportDay(importedDay, name), outDir: join(importedDay.dir, name) };
+    day = { ...branchExportDay(importedDay, name), outFolder: join(importedDay.folder, name) };
   });
   afterEach(() => day.store.close());
 
@@ -74,33 +75,33 @@ describe.skipIf(!hasFFmpeg())("A file of the last export that someone changed si
   const isDocx = (path: string) => readFileSync(path).subarray(0, 2).toString() === "PK";
   const getStopAt = (fileName: string) => ({
     code: "media/export.changedFileInFolder",
-    params: { folderName: basename(day.outDir), fileName },
+    params: { folderName: basename(day.outFolder), fileName },
   });
 
   it("stops the export before anything changes, until the file is out of the way", async () => {
     // Given: an export with LIESMICH; the person writes notes into the session transcript and a LIESMICH of their own
     const settings = { ...DAY_SETTINGS, video: false, readme: true };
     await exportDay(day, settings);
-    writeFileSync(join(day.outDir, TRANSCRIPT_NAME), "meine Notizen");
-    writeFileSync(join(day.outDir, README_FILE_NAME), "meine Fassung");
-    const folderBefore = readFolder(day.outDir);
+    writeFileSync(join(day.outFolder, TRANSCRIPT_NAME), "meine Notizen");
+    writeFileSync(join(day.outFolder, README_FILE_NAME), "meine Fassung");
+    const folderBefore = readFolder(day.outFolder);
     const recordBefore = getRecord();
     // When: exported without LIESMICH. Then: it stops at the file it would replace
     await expect(exportDay(day, { ...settings, readme: false })).rejects.toMatchObject(getStopAt(TRANSCRIPT_NAME));
-    expect(readFolder(day.outDir)).toEqual(folderBefore);
+    expect(readFolder(day.outFolder)).toEqual(folderBefore);
     expect(getRecord()).toEqual(recordBefore);
     // When: the person renames it. Then: it stops at the file it would take out
-    renameSync(join(day.outDir, TRANSCRIPT_NAME), join(day.outDir, "Meine Notizen.docx"));
-    const folderWithRenamedFile = readFolder(day.outDir);
+    renameSync(join(day.outFolder, TRANSCRIPT_NAME), join(day.outFolder, "Meine Notizen.docx"));
+    const folderWithRenamedFile = readFolder(day.outFolder);
     await expect(exportDay(day, { ...settings, readme: false })).rejects.toMatchObject(getStopAt(README_FILE_NAME));
-    expect(readFolder(day.outDir)).toEqual(folderWithRenamedFile);
+    expect(readFolder(day.outFolder)).toEqual(folderWithRenamedFile);
     expect(getRecord()).toEqual(recordBefore);
     // When: the person deletes that one. Then: the export goes through, and the renamed file is as it was
-    rmSync(join(day.outDir, README_FILE_NAME));
+    rmSync(join(day.outFolder, README_FILE_NAME));
     await exportDay(day, { ...settings, readme: false });
-    expect(isDocx(join(day.outDir, TRANSCRIPT_NAME))).toBe(true);
-    expect(readFileSync(join(day.outDir, "Meine Notizen.docx"), "utf8")).toBe("meine Notizen");
-    expect(readdirSync(day.outDir)).not.toContain(README_FILE_NAME);
+    expect(isDocx(join(day.outFolder, TRANSCRIPT_NAME))).toBe(true);
+    expect(readFileSync(join(day.outFolder, "Meine Notizen.docx"), "utf8")).toBe("meine Notizen");
+    expect(readdirSync(day.outFolder)).not.toContain(README_FILE_NAME);
     expect(getRecord().isIncomplete).toBe(false);
   });
 
@@ -108,23 +109,23 @@ describe.skipIf(!hasFFmpeg())("A file of the last export that someone changed si
     // Given
     const settings = { ...DAY_SETTINGS, video: false };
     await exportDay(day, settings);
-    writeFileSync(join(day.outDir, COMPANION_LOG_NAME), "von Hand");
+    writeFileSync(join(day.outFolder, COMPANION_LOG_NAME), "von Hand");
     // When, Then
     await expect(exportDay(day, settings, { rewriteAll: true })).rejects.toMatchObject(getStopAt(COMPANION_LOG_NAME));
-    expect(readFileSync(join(day.outDir, COMPANION_LOG_NAME), "utf8")).toBe("von Hand");
+    expect(readFileSync(join(day.outFolder, COMPANION_LOG_NAME), "utf8")).toBe("von Hand");
   });
 
   it("writes a file anew that someone deleted", async () => {
     // Given
     const settings = { ...DAY_SETTINGS, video: false, readme: true };
     await exportDay(day, settings);
-    rmSync(join(day.outDir, TRANSCRIPT_NAME));
-    rmSync(join(day.outDir, README_FILE_NAME));
+    rmSync(join(day.outFolder, TRANSCRIPT_NAME));
+    rmSync(join(day.outFolder, README_FILE_NAME));
     // When
     await exportDay(day, settings);
     // Then
-    expect(isDocx(join(day.outDir, TRANSCRIPT_NAME))).toBe(true);
-    expect(readdirSync(day.outDir)).toContain(README_FILE_NAME);
+    expect(isDocx(join(day.outFolder, TRANSCRIPT_NAME))).toBe(true);
+    expect(readdirSync(day.outFolder)).toContain(README_FILE_NAME);
   });
 
   it("takes a file for unchanged whose time is off by less than two seconds, as on a FAT drive", async () => {
@@ -132,12 +133,12 @@ describe.skipIf(!hasFFmpeg())("A file of the last export that someone changed si
     const settings = { ...DAY_SETTINGS, video: false };
     await exportDay(day, settings);
     // When: the drive reports the times coarser than they were set
-    shiftModifiedTime(join(day.outDir, TRANSCRIPT_NAME), 1900);
-    shiftModifiedTime(join(day.outDir, COMPANION_LOG_NAME), -1900);
+    shiftModifiedTime(join(day.outFolder, TRANSCRIPT_NAME), 1900);
+    shiftModifiedTime(join(day.outFolder, COMPANION_LOG_NAME), -1900);
     // Then
     await exportDay(day, settings);
     // When: a time is further off
-    shiftModifiedTime(join(day.outDir, TRANSCRIPT_NAME), 2500);
+    shiftModifiedTime(join(day.outFolder, TRANSCRIPT_NAME), 2500);
     // Then
     await expect(exportDay(day, settings)).rejects.toMatchObject(getStopAt(TRANSCRIPT_NAME));
   });
@@ -147,27 +148,27 @@ describe.skipIf(!hasFFmpeg())("A file of the last export that someone changed si
     const settings = { ...DAY_SETTINGS, video: false };
     await exportDay(day, settings);
     day.store.saveExportRecord({ ...getRecord(), fileStamps: {} });
-    writeFileSync(join(day.outDir, TRANSCRIPT_NAME), "meine Notizen");
+    writeFileSync(join(day.outFolder, TRANSCRIPT_NAME), "meine Notizen");
     // When
     await exportDay(day, settings);
     // Then
-    expect(isDocx(join(day.outDir, TRANSCRIPT_NAME))).toBe(true);
+    expect(isDocx(join(day.outFolder, TRANSCRIPT_NAME))).toBe(true);
   });
 
   it("stops at a copy of the project file someone went on working in", async () => {
     // Given: an export with originals
     const settings = { ...DAY_SETTINGS, video: false, originals: true, manifest: true };
     await exportDay(day, settings);
-    const projectCopyPath = join(day.outDir, "Test.feldspur");
+    const projectCopyPath = join(day.outFolder, "Test.feldspur");
     // When: someone goes on working in the copy of the project file
     const projectCopy = ProjectStore.open(projectCopyPath);
     projectCopy.addSession({ title: "Weitergearbeitet", date: "2026-09-15" });
     projectCopy.close();
     shiftModifiedTime(projectCopyPath, 60_000);
-    const folderBefore = readFolder(day.outDir);
+    const folderBefore = readFolder(day.outFolder);
     // Then: nothing in the folder changes, their work is still in the copy
     await expect(exportDay(day, settings)).rejects.toMatchObject(getStopAt("Test.feldspur"));
-    expect(readFolder(day.outDir)).toEqual(folderBefore);
+    expect(readFolder(day.outFolder)).toEqual(folderBefore);
     const projectCopyAfter = ProjectStore.open(projectCopyPath);
     expect(projectCopyAfter.listSessions()).toHaveLength(2);
     projectCopyAfter.close();
@@ -177,7 +178,7 @@ describe.skipIf(!hasFFmpeg())("A file of the last export that someone changed si
     // Given: an export with originals
     const settings = { ...DAY_SETTINGS, video: false, originals: true, manifest: true };
     await exportDay(day, settings);
-    const copyPaths = Object.keys(readFolder(join(day.outDir, "Originale")));
+    const copyPaths = Object.keys(readFolder(join(day.outFolder, "Originale")));
     const photoCopyPath = copyPaths.find((path) => path.endsWith(".jpg"))!;
     const soundCopyPath = copyPaths.find((path) => path.endsWith(".m4a"))!;
     // When: a copy is saved again with what it held
@@ -193,14 +194,14 @@ describe.skipIf(!hasFFmpeg())("A file of the last export that someone changed si
     const photoCopyName = `Originale/${basename(join(photoCopyPath, ".."))}/${basename(photoCopyPath)}`;
     await expect(exportDay(day, settings)).rejects.toMatchObject(getStopAt(photoCopyName));
     expect(readFileSync(photoCopyPath)).toEqual(changedContent);
-    expect(findPartFiles(day.outDir)).toEqual([]);
+    expect(findPartFiles(day.outFolder)).toEqual([]);
     expect(getRecord().isIncomplete).toBe(true);
     // When: the person moves it away
-    renameSync(photoCopyPath, join(day.dir, `${basename(day.outDir)}-mein-Foto.jpg`));
+    renameSync(photoCopyPath, join(day.folder, `${basename(day.outFolder)}-mein-Foto.jpg`));
     await exportDay(day, settings);
     // Then
     expect(readFileSync(photoCopyPath)).toEqual(content);
-    expect(await verifyFolder(day.outDir)).toMatchObject({ missingFileNames: [], changedFileNames: [] });
+    expect(await verifyFolder(day.outFolder)).toMatchObject({ missingFileNames: [], changedFileNames: [] });
     expect(getRecord().isIncomplete).toBe(false);
   });
 
@@ -209,7 +210,7 @@ describe.skipIf(!hasFFmpeg())("A file of the last export that someone changed si
     const settings = { ...DAY_SETTINGS, viewer: true };
     await exportDay(day, settings);
     changeSound();
-    const viewerPath = join(day.outDir, VIEWER_NAME);
+    const viewerPath = join(day.outFolder, VIEWER_NAME);
     // When: while the video is rendered, the person saves the viewer with something of their own
     let isChanged = false;
     const nextExport = exportDay(day, settings, {
@@ -222,14 +223,14 @@ describe.skipIf(!hasFFmpeg())("A file of the last export that someone changed si
     // Then
     await expect(nextExport).rejects.toMatchObject(getStopAt(VIEWER_NAME));
     expect(readFileSync(viewerPath, "utf8")).toBe("meine Fassung");
-    expect(findPartFiles(day.outDir)).toEqual([]);
+    expect(findPartFiles(day.outFolder)).toEqual([]);
     expect(getRecord().isIncomplete).toBe(true);
     // When: exported again. Then: it stops before anything changes
-    const folderBefore = readFolder(day.outDir);
+    const folderBefore = readFolder(day.outFolder);
     await expect(exportDay(day, settings)).rejects.toMatchObject(getStopAt(VIEWER_NAME));
-    expect(readFolder(day.outDir)).toEqual(folderBefore);
+    expect(readFolder(day.outFolder)).toEqual(folderBefore);
     // When: the file is out of the way. Then: the export goes through
-    renameSync(viewerPath, join(day.outDir, "Meine Fassung.html"));
+    renameSync(viewerPath, join(day.outFolder, "Meine Fassung.html"));
     await exportDay(day, settings);
     expect(readFileSync(viewerPath, "utf8")).toContain("<!doctype html>");
     expect(getRecord().isIncomplete).toBe(false);
@@ -248,15 +249,15 @@ describe.skipIf(!hasFFmpeg())("A file of the last export that someone changed si
       {
         onProgress: (step) => {
           if (step !== "stills" || folderBefore) return;
-          writeFileSync(join(day.outDir, README_FILE_NAME), "meine Fassung");
-          folderBefore = readFolder(day.outDir);
+          writeFileSync(join(day.outFolder, README_FILE_NAME), "meine Fassung");
+          folderBefore = readFolder(day.outFolder);
         },
       },
     );
     // Then
     await expect(nextExport).rejects.toMatchObject(getStopAt(README_FILE_NAME));
     expect(folderBefore).not.toBeNull();
-    expect(readFolder(day.outDir)).toEqual(folderBefore);
+    expect(readFolder(day.outFolder)).toEqual(folderBefore);
     expect(getRecord()).toEqual(recordBefore);
   });
 
@@ -264,7 +265,7 @@ describe.skipIf(!hasFFmpeg())("A file of the last export that someone changed si
     // Given: an export with LIESMICH
     const settings = { ...DAY_SETTINGS, video: false, readme: true };
     await exportDay(day, settings);
-    const readmePath = join(day.outDir, README_FILE_NAME);
+    const readmePath = join(day.outFolder, README_FILE_NAME);
     // When: exported again; once the old LIESMICH is taken out, the person saves one of their own under its name
     const nextExport = exportDay(day, settings, {
       onFolderStateChange: (folderState) => {
@@ -275,7 +276,7 @@ describe.skipIf(!hasFFmpeg())("A file of the last export that someone changed si
     // Then: it is theirs, although the last export had a file of that name
     await expect(nextExport).rejects.toMatchObject({
       code: "media/export.foreignFileInFolder",
-      params: { folderName: basename(day.outDir), fileName: README_FILE_NAME },
+      params: { folderName: basename(day.outFolder), fileName: README_FILE_NAME },
     });
     expect(readFileSync(readmePath, "utf8")).toBe("meine Fassung");
     // And: the next export stops at it as well
@@ -286,12 +287,12 @@ describe.skipIf(!hasFFmpeg())("A file of the last export that someone changed si
   it("stops at a file the person puts into a new folder right before the first file is written", async () => {
     // Given: nothing exported yet. When: the person saves their own LIESMICH there in the moment the export begins to write
     const settings = { ...DAY_SETTINGS, video: false, readme: true };
-    const readmePath = join(day.outDir, README_FILE_NAME);
+    const readmePath = join(day.outFolder, README_FILE_NAME);
     const firstExport = exportDay(day, settings, { onWriting: () => writeFileSync(readmePath, "meine Fassung") });
     // Then: it is neither taken out with the files that describe the folder nor replaced
     await expect(firstExport).rejects.toMatchObject({
       code: "media/export.foreignFileInFolder",
-      params: { folderName: basename(day.outDir), fileName: README_FILE_NAME },
+      params: { folderName: basename(day.outFolder), fileName: README_FILE_NAME },
     });
     expect(readFileSync(readmePath, "utf8")).toBe("meine Fassung");
   });
@@ -319,7 +320,7 @@ describe.skipIf(!hasFFmpeg())("A file of the last export that someone changed si
     // got its name yet (cancelled then; or the old one is open in Word, and Windows refuses to replace it)
     const settings = { ...DAY_SETTINGS, video: false };
     await exportDay(day, settings);
-    const transcriptPath = join(day.outDir, TRANSCRIPT_NAME);
+    const transcriptPath = join(day.outFolder, TRANSCRIPT_NAME);
     const transcriptOfFirstExport = readFileSync(transcriptPath);
     const controller = new AbortController();
     const cancelledExport = exportDay(day, settings, {
@@ -345,7 +346,7 @@ describe.skipIf(!hasFFmpeg())("A file of the last export that someone changed si
     // in the last moment, when its place is already claimed in the project file
     const settings = { ...DAY_SETTINGS, video: false };
     await exportDay(day, settings);
-    const transcriptPath = join(day.outDir, TRANSCRIPT_NAME);
+    const transcriptPath = join(day.outFolder, TRANSCRIPT_NAME);
     const stoppedExport = exportDay(day, settings, {
       onFolderStateChange: (folderState) => {
         day.store.saveExportRecord({ ...getRecord(), ...folderState, isIncomplete: true });
@@ -367,7 +368,7 @@ describe.skipIf(!hasFFmpeg())("A file of the last export that someone changed si
     renameSync(originalPath, `${originalPath}.weg`);
     // When: every file is written anew. Then: the copy from before still belongs to the export
     await exportDay(day, settings, { rewriteAll: true }).finally(() => renameSync(`${originalPath}.weg`, originalPath));
-    expect((await verifyFolder(day.outDir)).unlistedFileNames).toEqual([]);
+    expect((await verifyFolder(day.outFolder)).unlistedFileNames).toEqual([]);
     // When: exported again. Then: nothing is in the way
     await exportDay(day, settings);
     expect(getRecord().isIncomplete).toBe(false);

@@ -38,15 +38,15 @@ export function ensurePathLengths(paths: readonly string[], platform: NodeJS.Pla
  * Makes sure the export folder is there. An export never creates it: a missing one mostly means that a drive is not
  * connected, and a new folder of the same name would fill the wrong disk.
  *
- * @throws `media/export.exportDirMissing`
+ * @throws `media/export.exportFolderMissing`
  */
-export function requireExportDir(dir: string): void {
-  if (!statSync(dir, { throwIfNoEntry: false })?.isDirectory()) throw EXPORT_ERRORS.exportDirMissing({ dir });
+export function requireExportFolder(folder: string): void {
+  if (!statSync(folder, { throwIfNoEntry: false })?.isDirectory()) throw EXPORT_ERRORS.exportFolderMissing({ folder });
 }
 
 /** What `prepareFolder` checks. */
 export interface FolderChecks {
-  outDir: string;
+  outFolder: string;
   /** Names of the files this export writes; without the kept ones. */
   fileNamesToWrite: readonly string[];
   /** Names of the files it takes out. */
@@ -68,17 +68,17 @@ export interface FolderChecks {
 
 /** Throws if the export would overwrite the open project file or an original. */
 function ensureNothingProtectedOverwritten({
-  outDir,
+  outFolder,
   fileNamesToWrite,
   copies,
   projectFile,
   isProtected,
 }: FolderChecks): void {
-  if (projectFile.copyName && isSameFile(getOutPath(outDir, projectFile.copyName), projectFile.openPath))
+  if (projectFile.copyName && isSameFile(getOutPath(outFolder, projectFile.copyName), projectFile.openPath))
     throw EXPORT_ERRORS.projectFileInFolder();
   const sourceByCopyPath = new Map(copies.map((copy) => [copy.path, copy.source]));
   for (const fileName of fileNamesToWrite) {
-    const path = getOutPath(outDir, fileName);
+    const path = getOutPath(outFolder, fileName);
     if (!isProtected(path)) continue;
     // An original that lies in the place of its own copy is not written.
     const source = sourceByCopyPath.get(fileName);
@@ -88,14 +88,19 @@ function ensureNothingProtectedOverwritten({
 }
 
 /** Throws if a file the export would write lies there already and is the person's. */
-function ensureNothingForeignOverwritten({ outDir, fileNamesToWrite, ownFileNames, isProtected }: FolderChecks): void {
-  const isForeignFile = createForeignFileCheck(outDir, ownFileNames);
+function ensureNothingForeignOverwritten({
+  outFolder,
+  fileNamesToWrite,
+  ownFileNames,
+  isProtected,
+}: FolderChecks): void {
+  const isForeignFile = createForeignFileCheck(outFolder, ownFileNames);
   // An original in the place of its own copy is not written (`ensureNothingProtectedOverwritten`).
   const foreignFileName = fileNamesToWrite.find(
-    (fileName) => isForeignFile(fileName) && !isProtected(getOutPath(outDir, fileName)),
+    (fileName) => isForeignFile(fileName) && !isProtected(getOutPath(outFolder, fileName)),
   );
   if (foreignFileName)
-    throw EXPORT_ERRORS.foreignFileInFolder({ folderName: basename(outDir), fileName: foreignFileName });
+    throw EXPORT_ERRORS.foreignFileInFolder({ folderName: basename(outFolder), fileName: foreignFileName });
 }
 
 /** Whether a text is a checksum list and nothing else: every line of it states a checksum. */
@@ -139,13 +144,13 @@ interface UnprovenFiles {
  */
 async function findChangedFile(
   { offStamp, withoutStamp }: UnprovenFiles,
-  { outDir, ownFileNames, abortSignal, onStampCheckProgress }: FolderChecks,
+  { outFolder, ownFileNames, abortSignal, onStampCheckProgress }: FolderChecks,
 ): Promise<{ vouchedFileStamps: Map<string, string>; changedFileName: string | null }> {
   const vouchedFileStamps = new Map<string, string>();
   if (offStamp.length + withoutStamp.length === 0) return { vouchedFileStamps, changedFileName: null };
-  const listStampText = getFileStampText(getOutPath(outDir, MANIFEST_NAME));
+  const listStampText = getFileStampText(getOutPath(outFolder, MANIFEST_NAME));
   const listText = ownFileNames.includes(MANIFEST_NAME)
-    ? await readFile(getOutPath(outDir, MANIFEST_NAME), "utf8").catch(() => "")
+    ? await readFile(getOutPath(outFolder, MANIFEST_NAME), "utf8").catch(() => "")
     : "";
   const checksumByFileName = new Map(parseManifest(listText).map(({ sha, path }) => [path, sha]));
   const isUnlisted = (fileName: string) =>
@@ -160,7 +165,7 @@ async function findChangedFile(
       vouchedFileStamps.set(fileName, listStampText);
       continue;
     }
-    const path = getOutPath(outDir, fileName);
+    const path = getOutPath(outFolder, fileName);
     const stampText = getFileStampText(path);
     const checksum = await computeFileSha256(path, { abortSignal });
     // Saved while it was read: what was read is not what lies there now.
@@ -181,57 +186,57 @@ async function findChangedFile(
  * @returns The files whose stamp is off, but which are unchanged, for `ExportFolder`.
  */
 async function ensureNothingChangedLost(folderChecks: FolderChecks): Promise<VouchedFileStamps> {
-  const { outDir, fileNamesToWrite, fileNamesToRemove, fileStampsAtLastExport, isProtected } = folderChecks;
+  const { outFolder, fileNamesToWrite, fileNamesToRemove, fileStampsAtLastExport, isProtected } = folderChecks;
   const fileNamesInFolder = [...fileNamesToWrite, ...fileNamesToRemove].filter((fileName) => {
-    const path = getOutPath(outDir, fileName);
+    const path = getOutPath(outFolder, fileName);
     // An original or the open project file is neither replaced nor taken out.
     return !isProtected(path) && getFileStampText(path) !== MISSING_FILE_STAMP;
   });
   const unprovenFiles: UnprovenFiles = {
     offStamp: fileNamesInFolder.filter((fileName) =>
-      isFileChangedSince(getOutPath(outDir, fileName), fileStampsAtLastExport[fileName]),
+      isFileChangedSince(getOutPath(outFolder, fileName), fileStampsAtLastExport[fileName]),
     ),
     withoutStamp: fileNamesInFolder.filter((fileName) => fileStampsAtLastExport[fileName] === undefined),
   };
   const { vouchedFileStamps, changedFileName } = await findChangedFile(unprovenFiles, folderChecks);
   if (changedFileName !== null)
-    throw EXPORT_ERRORS.changedFileInFolder({ folderName: basename(outDir), fileName: changedFileName });
+    throw EXPORT_ERRORS.changedFileInFolder({ folderName: basename(outFolder), fileName: changedFileName });
   return vouchedFileStamps;
 }
 
 /** What `prepareFolder` leaves for the export that follows. */
 export interface PreparedFolder {
   /** Takes back a folder created here, as long as nothing lies in it; for an export that ends before writing. */
-  removeCreatedDirs: () => Promise<void>;
+  removeCreatedFolders: () => Promise<void>;
   vouchedFileStamps: VouchedFileStamps;
 }
 
 /** Runs all checks and creates the folder if it is missing. */
 export async function prepareFolder(folderChecks: FolderChecks): Promise<PreparedFolder> {
-  const { outDir, fileNamesToWrite, fileNamesToRemove, isProtected } = folderChecks;
+  const { outFolder, fileNamesToWrite, fileNamesToRemove, isProtected } = folderChecks;
   ensureNothingProtectedOverwritten(folderChecks);
   ensureNothingForeignOverwritten(folderChecks);
   const vouchedFileStamps = await ensureNothingChangedLost(folderChecks);
-  const pathsToWrite = fileNamesToWrite.map((fileName) => getOutPath(outDir, fileName));
+  const pathsToWrite = fileNamesToWrite.map((fileName) => getOutPath(outFolder, fileName));
   ensurePathLengths(pathsToWrite);
-  const parentDir = dirname(resolve(outDir));
-  requireExportDir(parentDir);
+  const parentFolder = dirname(resolve(outFolder));
+  requireExportFolder(parentFolder);
   await ensureSpace(folderChecks.spaceNeeds);
   // Report locked or read-only files (e.g. still open in Word) right away, not only after the video.
-  const pathsToRemove = fileNamesToRemove.map((fileName) => getOutPath(outDir, fileName));
+  const pathsToRemove = fileNamesToRemove.map((fileName) => getOutPath(outFolder, fileName));
   await ensureWritable([...pathsToWrite, ...pathsToRemove].filter((path) => !isProtected(path)));
-  const firstCreatedDir = await mkdir(outDir, { recursive: true });
-  const removeCreatedDirs = async () => {
-    if (firstCreatedDir === undefined) return;
+  const firstCreatedFolder = await mkdir(outFolder, { recursive: true });
+  const removeCreatedFolders = async () => {
+    if (firstCreatedFolder === undefined) return;
     // `rmdir` only removes empty folders.
-    await rmdir(outDir).catch(() => {});
-    if (resolve(firstCreatedDir) !== resolve(outDir)) await rmdir(firstCreatedDir).catch(() => {});
+    await rmdir(outFolder).catch(() => {});
+    if (resolve(firstCreatedFolder) !== resolve(outFolder)) await rmdir(firstCreatedFolder).catch(() => {});
   };
   try {
-    await ensureFolderWritable(outDir);
+    await ensureFolderWritable(outFolder);
   } catch (error) {
-    await removeCreatedDirs();
+    await removeCreatedFolders();
     throw error;
   }
-  return { removeCreatedDirs, vouchedFileStamps };
+  return { removeCreatedFolders, vouchedFileStamps };
 }

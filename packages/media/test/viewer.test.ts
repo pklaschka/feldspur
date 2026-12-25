@@ -30,7 +30,7 @@ describe("Viewer: script", () => {
 });
 
 describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
-  let dir: string;
+  let folder: string;
   let out: string;
   let store: ProjectStore;
   let sessionId: string;
@@ -40,8 +40,8 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
   // Given: an aligned market day with diary, photo, second video and a transcription line with HTML in it,
   // exported with device tracks and viewer
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-viewer-"));
-    const raw = join(dir, "roh");
+    folder = mkdtempSync(join(tmpdir(), "feldspur-viewer-"));
+    const raw = join(folder, "roh");
     makeSyncDay(raw);
     makeDiaryPage(join(raw, "Tagebuch_S01.jpg"), 1);
     makePhoto(join(raw, "IMG_20260914_101630.jpg"), "0x8a4fbf");
@@ -66,12 +66,12 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       speaker: "B1",
       text: "Wie lange schon? </script><b>",
     });
-    out = join(dir, "out");
+    out = join(folder, "out");
     files = (await exportSession(store, sessionId, out, { deviceTracks: true, viewer: true, format: SMALL })).files;
   }, 240_000);
   afterAll(() => {
     store?.close();
-    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("writes the HTML file next to video and session transcript", () => {

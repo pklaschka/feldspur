@@ -280,14 +280,14 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
     title: msg`Es wird schon ein Ausgabeordner geprüft.`,
     hint: msg`Warte, bis die Prüfung fertig ist, oder brich sie ab.`,
   },
-  "main/project-export.foreignReadme": ({ dir: folderPath, name: fileName }) => ({
+  "main/project-export.foreignReadme": ({ folder: folderPath, name: fileName }) => ({
     title: msg({
       comment: "{folderPath}: path of the folder; {fileName}: file name",
       message: `In ${folderPath} liegt schon eine ${fileName}, die nicht von Feldspur stammt.`,
     }),
     hint: msg`Wähle mit „Ausgabeordner ändern…“ einen anderen Ordner oder leg die Datei woandershin.`,
   }),
-  "main/project-export.otherProjectInFolder": ({ dir: folderPath }) => ({
+  "main/project-export.otherProjectInFolder": ({ folder: folderPath }) => ({
     title: msg({
       comment: "{folderPath}: path of the export folder",
       message: `In ${folderPath} liegt schon die Ausgabe eines anderen Projekts.`,

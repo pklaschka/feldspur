@@ -61,22 +61,22 @@ describe("Work log", () => {
 });
 
 describe.skipIf(!hasFFmpeg())("Work log when collecting and exporting", () => {
-  let dir: string;
+  let folder: string;
   let store: ProjectStore;
   let sessionId: string;
   let collect: string[];
 
   // Given: a small field day is collected, the log is running
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-log-"));
-    makeFieldDay(join(dir, "roh"));
+    folder = mkdtempSync(join(tmpdir(), "feldspur-log-"));
+    makeFieldDay(join(folder, "roh"));
     store = ProjectStore.open(":memory:");
     sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14" }).id;
-    collect = await recordLog(async () => applyImport(store, sessionId, await scanPaths([join(dir, "roh")])));
+    collect = await recordLog(async () => applyImport(store, sessionId, await scanPaths([join(folder, "roh")])));
   });
   afterAll(() => {
     store?.close();
-    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("names every file with path, kind, device and time evidence when collecting", () => {
@@ -97,7 +97,7 @@ describe.skipIf(!hasFFmpeg())("Work log when collecting and exporting", () => {
 
   it("names every written file with path and size when exporting", { timeout: 120_000 }, async () => {
     // When: exported without montage video
-    const out = join(dir, "out");
+    const out = join(folder, "out");
     const lines = await recordLog(() => exportSession(store, sessionId, out, { video: false }));
 
     // Then: start, every file and the end are in the log

@@ -13,7 +13,7 @@
  * - `export-clear.ts`: taking out what no longer belongs to the export
  * - `export-folder.ts`, `export-folder-inventory.ts`, `export-write.ts`: creating each file complete, the state of the
  *   folder, and the guard of what the person changed in it
- * - `export-work-dir.ts`: the folder for intermediate files
+ * - `export-work-folder.ts`: the folder for intermediate files
  * - `export-job.ts`, `export-writers.ts`, `export-checksums.ts`: what an export works with, one function per kind of
  *   file, and what the checksum list says; `companion-log.ts`, `document-variables.ts` and `export-stills.ts` make some
  *   of the content
@@ -43,7 +43,7 @@ import { getFileChoiceSettings, type ExportOptions, type ExportResult } from "./
 import { createProtectionCheck, type ProtectionCheck } from "./export-protection.ts";
 import { getChosenFileKinds } from "./export-settings.ts";
 import { renderExportStills } from "./export-stills.ts";
-import { createWorkDir, removeWorkDir } from "./export-work-dir.ts";
+import { createWorkFolder, removeWorkFolder } from "./export-work-folder.ts";
 import { EXPORT_FILE_WRITERS } from "./export-writers.ts";
 import { DEFAULT_FORMAT } from "./layout.ts";
 import { log, logSince } from "./log.ts";
@@ -52,16 +52,16 @@ import { toFriendlyWriteErrorIn } from "./write-check.ts";
 
 /** Writes all files into the prepared folder, one kind after the other. */
 async function writeFolder(exportJob: ExportJob, folderPlan: FolderPlan, isProtected: ProtectionCheck): Promise<void> {
-  const { options, folder, outDir } = exportJob;
-  const fileNamesToClear = getFileNamesToClear(outDir, folderPlan, folder, isProtected);
+  const { options, folder, outFolder } = exportJob;
+  const fileNamesToClear = getFileNamesToClear(outFolder, folderPlan, folder, isProtected);
   // Once more (`prepareFolder`): someone may have saved one while the stills were made. Nothing is changed yet.
   for (const fileName of fileNamesToClear) folder.requireUnchanged(fileName);
   options.onWriting?.();
   folder.reportFolderState();
-  await clearFolder(outDir, fileNamesToClear, folderPlan, folder);
+  await clearFolder(outFolder, fileNamesToClear, folderPlan, folder);
   folder.reportFolderState();
   // Once more, because someone may have opened and saved one of the files while the stills were made.
-  const kindsToKeep: ExportFileKind[] = getKindsToKeep(folderPlan, outDir);
+  const kindsToKeep: ExportFileKind[] = getKindsToKeep(folderPlan, outFolder);
   for (const kind of kindsToKeep) {
     log("export", `kept in the folder: ${folderPlan.exportNames.fileNamesByKind.get(kind)?.join(", ")}`);
     folder.finish(kind, "kept");
@@ -84,14 +84,14 @@ async function writeFolder(exportJob: ExportJob, folderPlan: FolderPlan, isProte
 function logStart(
   baseName: string,
   sessionTranscript: SessionTranscript,
-  outDir: string,
+  outFolder: string,
   options: ExportOptions,
 ): void {
   const chosenFileKinds = getChosenFileKinds(getFileChoiceSettings(options));
   const format = (kind: ExportFileKind) => (chosenFileKinds.has(kind) ? "yes" : "no");
   log(
     "export",
-    `starts ${baseName} to ${outDir} (montage video ${format("montageVideo")}, viewer ${format("viewer")}, originals ${format("originals")}, LIESMICH ${format("readme")}, metadata ${format("roCrate")}, change log ${format("changeLog")}, checksums ${format("checksumList")}, edit list ${format("editList")}, ${sessionTranscript.entries.length} entries, ${formatDuration(sessionTranscript.plan.durationMs)})`,
+    `starts ${baseName} to ${outFolder} (montage video ${format("montageVideo")}, viewer ${format("viewer")}, originals ${format("originals")}, LIESMICH ${format("readme")}, metadata ${format("roCrate")}, change log ${format("changeLog")}, checksums ${format("checksumList")}, edit list ${format("editList")}, ${sessionTranscript.entries.length} entries, ${formatDuration(sessionTranscript.plan.durationMs)})`,
   );
 }
 
@@ -99,16 +99,16 @@ function logStart(
  * What an error while writing means. If the folder itself is gone, that is what counts, not what the step at work then
  * stumbled over (ffmpeg only says that it cannot open a file).
  */
-function getErrorWhileWriting(exportError: unknown, outDir: string): unknown {
-  if (existsSync(outDir)) return exportError;
-  const exportDir = dirname(outDir);
-  return existsSync(exportDir)
-    ? EXPORT_ERRORS.sessionExportDirGone({ folderName: basename(outDir) }, { cause: exportError })
-    : EXPORT_ERRORS.exportDirMissing({ dir: exportDir }, { cause: exportError });
+function getErrorWhileWriting(exportError: unknown, outFolder: string): unknown {
+  if (existsSync(outFolder)) return exportError;
+  const exportFolder = dirname(outFolder);
+  return existsSync(exportFolder)
+    ? EXPORT_ERRORS.sessionExportFolderGone({ folderName: basename(outFolder) }, { cause: exportError })
+    : EXPORT_ERRORS.exportFolderMissing({ folder: exportFolder }, { cause: exportError });
 }
 
 /** What is known before an export looks at its folder. */
-type ExportJobBasis = Pick<ExportJob, "options" | "sessionTranscript" | "appliedVolumes" | "workDir">;
+type ExportJobBasis = Pick<ExportJob, "options" | "sessionTranscript" | "appliedVolumes" | "workFolder">;
 
 /**
  * Everything that comes before the first file: the plan which files are written and which are kept, all checks, the
@@ -116,42 +116,42 @@ type ExportJobBasis = Pick<ExportJob, "options" | "sessionTranscript" | "applied
  */
 async function prepareExportJob(
   store: ProjectStore,
-  outDir: string,
+  outFolder: string,
   exportJobBasis: ExportJobBasis,
 ): Promise<{ exportJob: ExportJob; folderPlan: FolderPlan; isProtected: ProtectionCheck }> {
-  const { options, sessionTranscript, appliedVolumes, workDir } = exportJobBasis;
+  const { options, sessionTranscript, appliedVolumes, workFolder } = exportJobBasis;
   const { abortSignal } = options;
   // Read before the first wait: what changes while the export runs belongs to the next one.
   const persons = store.listPersons();
   const analyses = store.listAudioAnalyses(sessionTranscript.input.session.id);
-  const folderPlan = planFolder(store, sessionTranscript, outDir, options, appliedVolumes);
+  const folderPlan = planFolder(store, sessionTranscript, outFolder, options, appliedVolumes);
   const { exportNames, keepableFiles, reusableState } = folderPlan;
   const isProtected = createProtectionCheck(store);
-  const fileNamesToWrite = getFileNamesToWrite(folderPlan, outDir);
-  const { removeCreatedDirs, vouchedFileStamps } = await prepareFolder({
-    outDir,
+  const fileNamesToWrite = getFileNamesToWrite(folderPlan, outFolder);
+  const { removeCreatedFolders, vouchedFileStamps } = await prepareFolder({
+    outFolder,
     fileNamesToWrite,
     fileNamesToRemove: folderPlan.leftoverFileNames,
     ownFileNames: folderPlan.ownFileNames,
     fileStampsAtLastExport: options.previousExport?.fileStamps ?? {},
     copies: exportNames.copies,
     projectFile: { copyName: exportNames.projectFileName, openPath: store.path },
-    spaceNeeds: await getSpaceNeeds(sessionTranscript, outDir, folderPlan, fileNamesToWrite, options),
+    spaceNeeds: await getSpaceNeeds(sessionTranscript, outFolder, folderPlan, fileNamesToWrite, options),
     isProtected,
     abortSignal,
     onStampCheckProgress: (doneCount, totalCount) => options.onProgress?.("checksumList", doneCount, totalCount),
   });
-  log("export", `target folder writable; working folder ${workDir}`);
+  log("export", `target folder writable; working folder ${workFolder}`);
   try {
     const stills = await renderExportStills(sessionTranscript, {
-      workDir,
+      workFolder,
       renderImage: options.renderImage,
       abortSignal,
       onProgress: (done, total) => options.onProgress?.("stills", done, total),
     });
     abortSignal?.throwIfAborted();
     const folder = new ExportFolder({
-      dir: outDir,
+      folder: outFolder,
       exportNames,
       reusableFileKeys: keepableFiles.reusableFileKeys,
       ownFileNames: folderPlan.ownFileNames,
@@ -164,14 +164,14 @@ async function prepareExportJob(
     const exportJob: ExportJob = {
       ...exportJobBasis,
       store,
-      outDir,
+      outFolder,
       format: options.format ?? DEFAULT_FORMAT,
       persons,
       analyses,
       exportNames,
       keepableFiles,
       reusableState,
-      knownChecksums: await getKnownChecksums(outDir, exportNames, reusableState),
+      knownChecksums: await getKnownChecksums(outFolder, exportNames, reusableState),
       stills,
       folder,
       montageResult: null,
@@ -180,17 +180,17 @@ async function prepareExportJob(
     };
     return { exportJob, folderPlan, isProtected };
   } catch (error) {
-    await removeCreatedDirs();
+    await removeCreatedFolders();
     throw error;
   }
 }
 
 /**
- * Export a session (`FieldSession`) to `outDir`. Up to and including the stills nothing in the folder changes: session
- * transcript, volume levels, the plan which files are written and which are kept, all checks. Then what does not belong
- * to this export is taken out, and the files follow one after the other (`EXPORT_FILE_NAME_BY_KIND`), LIESMICH,
- * metadata and checksum list last. An export that ends early leaves the files already finished, whole. A file of the
- * last export that someone changed since is never replaced or taken out: the export stops at it
+ * Export a session (`FieldSession`) to `outFolder`. Up to and including the stills nothing in the folder changes:
+ * session transcript, volume levels, the plan which files are written and which are kept, all checks. Then what does
+ * not belong to this export is taken out, and the files follow one after the other (`EXPORT_FILE_NAME_BY_KIND`),
+ * LIESMICH, metadata and checksum list last. An export that ends early leaves the files already finished, whole. A file
+ * of the last export that someone changed since is never replaced or taken out: the export stops at it
  * (`media/export.changedFileInFolder`), before the first change if it shows by then.
  *
  * Intermediate files live in a folder of their own in the temp directory, which disappears again at the end.
@@ -198,7 +198,7 @@ async function prepareExportJob(
 export async function exportSession(
   store: ProjectStore,
   sessionId: Id,
-  outDir: string,
+  outFolder: string,
   options: ExportOptions = {},
 ): Promise<ExportResult> {
   const { abortSignal } = options;
@@ -209,7 +209,7 @@ export async function exportSession(
     createSessionTranscript(store, sessionId, { montageMode: options.montageMode, episodes: options.episodes });
   if (sessionTranscript.plan.durationMs <= 0)
     throw sessionTranscript.context.length ? EXPORT_ERRORS.onlyContext() : EXPORT_ERRORS.nothingTimed();
-  logStart(getBaseName(store, sessionTranscript), sessionTranscript, outDir, options);
+  logStart(getBaseName(store, sessionTranscript), sessionTranscript, outFolder, options);
   // Levels are only measured for the montage video (decodes whole files); without video what has already been measured
   // applies. The app already measures before (`apps/desktop/src/main/export-preparation.ts`); only what was not
   // readable then remains here, and the step is reported a second time.
@@ -218,14 +218,14 @@ export async function exportSession(
     abortSignal,
     onProgress: (done, total) => options.onProgress?.("volumeLevelMeasurement", done, total),
   });
-  const workDir = await createWorkDir();
+  const workFolder = await createWorkFolder();
   let isWriting = false;
   try {
-    const { exportJob, folderPlan, isProtected } = await prepareExportJob(store, outDir, {
+    const { exportJob, folderPlan, isProtected } = await prepareExportJob(store, outFolder, {
       options,
       sessionTranscript,
       appliedVolumes,
-      workDir,
+      workFolder,
     });
     // From here on the folder belongs to this export, also if it ends early.
     isWriting = true;
@@ -234,7 +234,7 @@ export async function exportSession(
     const files = exportJob.folder.getFinishedFileNames();
     log("export", `done after ${logSince(started)}: ${files.join(", ")}`);
     return {
-      dir: outDir,
+      folder: outFolder,
       files,
       durationMs: sessionTranscript.plan.durationMs,
       montageId: sessionTranscript.header.montageId,
@@ -248,11 +248,11 @@ export async function exportSession(
       `cancelled after ${logSince(started)}: ${exportError instanceof Error ? exportError.message : String(exportError)}`,
     );
     throw toFriendlyWriteErrorIn(
-      isWriting && !abortSignal?.aborted ? getErrorWhileWriting(exportError, outDir) : exportError,
-      outDir,
+      isWriting && !abortSignal?.aborted ? getErrorWhileWriting(exportError, outFolder) : exportError,
+      outFolder,
     );
   } finally {
-    await removeWorkDir(workDir);
+    await removeWorkFolder(workFolder);
   }
 }
 

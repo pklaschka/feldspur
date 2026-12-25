@@ -257,7 +257,7 @@ export interface FindOptions {
  * only what the checksum confirms is taken over. That way a renamed file is found too, and a file with the same name
  * but different content is never taken over.
  */
-export async function findOriginals(sources: Source[], dir: string, options: FindOptions = {}): Promise<FindResult> {
+export async function findOriginals(sources: Source[], folder: string, options: FindOptions = {}): Promise<FindResult> {
   const cache = options.cache ?? new HashCache();
   const maxFiles = options.maxFiles ?? 50_000;
   const maxDepth = options.maxDepth ?? 8;
@@ -269,17 +269,17 @@ export async function findOriginals(sources: Source[], dir: string, options: Fin
   let truncated = false;
 
   // 1st pass, without reading a file: collect candidates of the same size and files with the same name.
-  const walk = async (folder: string, depth: number): Promise<void> => {
+  const walk = async (searchedFolder: string, depth: number): Promise<void> => {
     if (truncated) return;
     let entries;
     try {
-      entries = await readdir(folder, { withFileTypes: true });
+      entries = await readdir(searchedFolder, { withFileTypes: true });
     } catch {
       return; // unreadable subfolder: keep searching
     }
     for (const entry of entries) {
       if (entry.name.startsWith(".")) continue; // hidden folders and files (.git, .Trash, ._x)
-      const entryPath = join(folder, entry.name);
+      const entryPath = join(searchedFolder, entry.name);
       if (entry.isDirectory()) {
         if (depth < maxDepth) await walk(entryPath, depth + 1);
         continue;
@@ -298,7 +298,7 @@ export async function findOriginals(sources: Source[], dir: string, options: Fin
       bySize.set(stats.stamp.size, [...(bySize.get(stats.stamp.size) ?? []), stats.stamp]);
     }
   };
-  await walk(dir, 0);
+  await walk(folder, 0);
   if (truncated) scanned = maxFiles;
 
   // 2nd pass: check the candidates per source by checksum. A found file only counts for one source

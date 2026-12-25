@@ -22,7 +22,7 @@ import { join } from "node:path";
 import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
-  getBackupDir,
+  getBackupFolder,
   getBackupFileName,
   checkProjectFile,
   copyProjectFile,
@@ -34,13 +34,13 @@ import {
 } from "../src/index.ts";
 import { MIGRATIONS } from "../src/db/migrations.ts";
 
-let dir: string;
+let folder: string;
 let project: string;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "feldspur-backup-"));
-  project = join(dir, "Feldforschung.feldspur");
+  folder = mkdtempSync(join(tmpdir(), "feldspur-backup-"));
+  project = join(folder, "Feldforschung.feldspur");
 });
-afterEach(() => rmSync(dir, { recursive: true, force: true }));
+afterEach(() => rmSync(folder, { recursive: true, force: true }));
 
 function createSeededStore(): ProjectStore {
   const seededStore = ProjectStore.create(project, { name: "Feldforschung" });
@@ -50,7 +50,7 @@ function createSeededStore(): ProjectStore {
 
 describe("file names and folders", () => {
   it("puts backups next to the project, with local time and reason in the name", () => {
-    expect(getBackupDir(project)).toBe(join(dir, "Feldforschung-Sicherungen"));
+    expect(getBackupFolder(project)).toBe(join(folder, "Feldforschung-Sicherungen"));
     const at = new Temporal.PlainDateTime(2026, 11, 18, 16, 47, 5);
     expect(getBackupFileName(project, "automatic", at)).toBe("Feldforschung_2026-11-18_16-47-05_automatisch.feldspur");
   });
@@ -75,10 +75,10 @@ describe("file names and folders", () => {
   it("skips foreign files and backups of other projects in the folder", () => {
     // Given: the backup folder holds a backup, a note and a backup of another project
     const seededStore = createSeededStore();
-    seededStore.backupTo(join(getBackupDir(project), getBackupFileName(project, "automatic")));
+    seededStore.backupTo(join(getBackupFolder(project), getBackupFileName(project, "automatic")));
     seededStore.close();
-    writeFileSync(join(getBackupDir(project), "notiz.txt"), "x");
-    writeFileSync(join(getBackupDir(project), "Feldforschung_alt_2026-01-01_10-00-00_automatisch.feldspur"), "x");
+    writeFileSync(join(getBackupFolder(project), "notiz.txt"), "x");
+    writeFileSync(join(getBackupFolder(project), "Feldforschung_alt_2026-01-01_10-00-00_automatisch.feldspur"), "x");
     // Then: only the own backup counts
     expect(getBackups(project)).toHaveLength(1);
   });
@@ -86,11 +86,11 @@ describe("file names and folders", () => {
   it("recognizes German and English names, also in an English folder", () => {
     // Given: an English backup folder with English and German names, next to it the German one
     const seededStore = createSeededStore();
-    const en = join(dir, "Feldforschung-Backups");
+    const en = join(folder, "Feldforschung-Backups");
     seededStore.backupTo(join(en, "Feldforschung_2026-11-18_10-00-00_automatic.feldspur"));
     seededStore.backupTo(join(en, "Feldforschung_2026-11-18_10-01-00_before-update.feldspur"));
     seededStore.backupTo(join(en, "Feldforschung_2026-11-18_10-02-00_manuell.feldspur"));
-    seededStore.backupTo(join(getBackupDir(project), "Feldforschung_2026-11-18_10-03-00_manual.feldspur"));
+    seededStore.backupTo(join(getBackupFolder(project), "Feldforschung_2026-11-18_10-03-00_manual.feldspur"));
     seededStore.close();
     // Then: all four are listed with their reason, newest first
     expect(getBackups(project).map((backup) => backup.kind)).toEqual([
@@ -103,12 +103,12 @@ describe("file names and folders", () => {
 
   it("keeps using an existing English folder", () => {
     // Given: only the English folder exists
-    mkdirSync(join(dir, "Feldforschung-Backups"));
+    mkdirSync(join(folder, "Feldforschung-Backups"));
     // Then: new backups go there, and their file names stay German (#301)
-    expect(getBackupDir(project)).toBe(join(dir, "Feldforschung-Backups"));
+    expect(getBackupFolder(project)).toBe(join(folder, "Feldforschung-Backups"));
     const at = new Temporal.PlainDateTime(2026, 11, 18, 16, 47, 5);
     expect(getNextBackupPath(project, "manual", at)).toBe(
-      join(dir, "Feldforschung-Backups", "Feldforschung_2026-11-18_16-47-05_manuell.feldspur"),
+      join(folder, "Feldforschung-Backups", "Feldforschung_2026-11-18_16-47-05_manuell.feldspur"),
     );
   });
 
@@ -121,9 +121,9 @@ describe("file names and folders", () => {
   `("skips a file with an impossible point in time in its name ($reason) instead of failing", ({ name }) => {
     // Given: next to a real backup lies a file renamed by hand
     const seededStore = createSeededStore();
-    seededStore.backupTo(join(getBackupDir(project), getBackupFileName(project, "automatic")));
+    seededStore.backupTo(join(getBackupFolder(project), getBackupFileName(project, "automatic")));
     seededStore.close();
-    writeFileSync(join(getBackupDir(project), name), "x");
+    writeFileSync(join(getBackupFolder(project), name), "x");
     // Then: the list stays readable and counts only the real backup
     expect(getBackups(project)).toHaveLength(1);
   });
@@ -213,7 +213,7 @@ describe("backup before upgrading", () => {
     // Given: an older project file
     createOldProject(SCHEMA_VERSION - 1);
     // A file lies where the backup folder should go: creating it fails.
-    writeFileSync(getBackupDir(project), "not a folder");
+    writeFileSync(getBackupFolder(project), "not a folder");
     // Then: the project cannot be opened, and the file stays in its old state
     expect(() => ProjectStore.open(project, { backupBeforeMigration: true })).toThrow("core/db.migrationBackupFailed");
     const db = new Database(project, { readonly: true });
@@ -317,12 +317,12 @@ describe("open as copy", () => {
     seededStore.backupTo(backup);
     seededStore.close();
     // When: it is opened as a copy
-    const restoredPath = join(dir, "Wiederhergestellt.feldspur");
+    const restoredPath = join(folder, "Wiederhergestellt.feldspur");
     copyProjectFile(backup, restoredPath);
     // Then: the copy is a healthy project, cannot be copied onto itself, and the backup stays
     expect(checkProjectFile(restoredPath).ok).toBe(true);
     expect(() => copyProjectFile(restoredPath, restoredPath)).toThrow(/same file/);
-    expect(readdirSync(dir).sort()).toEqual([
+    expect(readdirSync(folder).sort()).toEqual([
       "Feldforschung-Sicherungen",
       "Feldforschung.feldspur",
       "Wiederhergestellt.feldspur",
@@ -335,7 +335,7 @@ describe("open as copy", () => {
     const backup = getNextAutomaticBackupPath("automatic");
     seededStore.backupTo(backup);
     seededStore.close();
-    const takenPath = join(dir, "Vergeben.feldspur");
+    const takenPath = join(folder, "Vergeben.feldspur");
     writeFileSync(takenPath, "andere Datei");
     // When / Then: the copy fails with the system's code, and the file there is unchanged
     expect(() => copyProjectFile(backup, takenPath, { exclusive: true })).toThrow(
@@ -350,7 +350,7 @@ describe("open as copy", () => {
     const backup = getNextAutomaticBackupPath("automatic");
     seededStore.backupTo(backup);
     seededStore.close();
-    const broken = join(dir, "Kaputt.feldspur");
+    const broken = join(folder, "Kaputt.feldspur");
     writeFileSync(broken, "kaputt");
     writeFileSync(`${broken}-wal`, "altes Journal");
     writeFileSync(`${broken}-shm`, "alter Index");
@@ -358,6 +358,6 @@ describe("open as copy", () => {
     copyProjectFile(backup, broken);
     // Then: it is healthy, and neither journal nor half file remain
     expect(checkProjectFile(broken).ok).toBe(true);
-    expect(readdirSync(dir).filter((fileName) => fileName.startsWith("Kaputt"))).toEqual(["Kaputt.feldspur"]);
+    expect(readdirSync(folder).filter((fileName) => fileName.startsWith("Kaputt"))).toEqual(["Kaputt.feldspur"]);
   });
 });

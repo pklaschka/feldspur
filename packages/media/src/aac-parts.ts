@@ -61,7 +61,7 @@ export interface AacPartsOptions {
   /** Fertige Tonspur (.m4a). */
   out: string;
   /** Working folder and name prefix for the intermediate files. */
-  dir: string;
+  folder: string;
   tag: string;
   /** Limits how many parts are encoded at the same time across all audio tracks (see `limiter`). */
   slot: <T>(work: () => Promise<T>) => Promise<T>;
@@ -143,8 +143,8 @@ export async function encodeAacParts(options: AacPartsOptions): Promise<void> {
         const lead = Math.min(LEAD, (partIndex * part) / BLOCK);
         const from = partIndex * part - lead * BLOCK;
         const to = last ? total : Math.min(total, (partIndex + 1) * part + TAIL * BLOCK);
-        const pcm = join(options.dir, `${options.tag}-teil${partIndex}.pcm`);
-        const aac = join(options.dir, `${options.tag}-teil${partIndex}.aac`);
+        const pcm = join(options.folder, `${options.tag}-teil${partIndex}.pcm`);
+        const aac = join(options.folder, `${options.tag}-teil${partIndex}.aac`);
         await copySamples(files, from, to, pcm);
         await run([
           "-f",
@@ -184,7 +184,7 @@ export async function encodeAacParts(options: AacPartsOptions): Promise<void> {
     throw createBugError("media/aac-parts", `Audio track ${options.tag}: ${found} instead of ${blocks} AAC blocks`);
   // Join, then wrap into .m4a without encoding. The bitstream filter sets the times as ffmpeg writes them when encoding
   // in one piece: the first block is the encoder's priming (lies before time 0), the last one ends with the audio.
-  const joined = join(options.dir, `${options.tag}.aac`);
+  const joined = join(options.folder, `${options.tag}.aac`);
   const target = createWriteStream(joined);
   try {
     for (const piece of pieces) {

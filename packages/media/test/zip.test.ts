@@ -25,13 +25,13 @@ describe("one file out of an archive", () => {
     { name: "erste.txt", data: Buffer.from("eins ".repeat(500)) },
     { name: "Ordner/Größe.txt", data: Buffer.from("zwei") },
   ];
-  let dir: string;
+  let folder: string;
   let path: string;
   beforeEach(() => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-zip-"));
-    path = join(dir, "archiv.zip");
+    folder = mkdtempSync(join(tmpdir(), "feldspur-zip-"));
+    path = join(folder, "archiv.zip");
   });
-  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+  afterEach(() => rmSync(folder, { recursive: true, force: true }));
 
   it.each(ENTRIES)("reads $name", ({ name, data }) => {
     writeFileSync(path, createZip(ENTRIES));
@@ -61,6 +61,6 @@ describe("one file out of an archive", () => {
   });
 
   it("finds nothing where there is no archive at all", () => {
-    expect(findZipEntry(join(dir, "gibt-es-nicht.zip"), "erste.txt")).toBeNull();
+    expect(findZipEntry(join(folder, "gibt-es-nicht.zip"), "erste.txt")).toBeNull();
   });
 });

@@ -12,27 +12,27 @@ import { applyImport, scanPaths } from "../src/import.ts";
 import { getH264Args, hasFFmpeg, makeSyncDay, runFFmpeg } from "./fixtures.ts";
 
 describe.skipIf(!hasFFmpeg())("Videos without an audio track", () => {
-  let dir: string;
+  let folder: string;
   let store: ProjectStore;
   let sessionId: string;
   let soundlessSourceId: string;
 
   // Given: a session that forms episodes, with the invented market day and a video that has no audio track
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-soundless-"));
-    makeSyncDay(dir);
-    mkdirSync(join(dir, "Actioncam"));
+    folder = mkdtempSync(join(tmpdir(), "feldspur-soundless-"));
+    makeSyncDay(folder);
+    mkdirSync(join(folder, "Actioncam"));
     const testPicture = "testsrc2=size=160x90:rate=10:duration=2";
-    runFFmpeg("-f", "lavfi", "-i", testPicture, ...getH264Args(), join(dir, "Actioncam", "STUMM.MP4"));
+    runFFmpeg("-f", "lavfi", "-i", testPicture, ...getH264Args(), join(folder, "Actioncam", "STUMM.MP4"));
     store = ProjectStore.open(":memory:");
     sessionId = store.addSession({ title: "Stumm", date: "2026-09-14" }).id;
     store.updateSession(sessionId, { episodes: true });
-    applyImport(store, sessionId, await scanPaths([dir]));
+    applyImport(store, sessionId, await scanPaths([folder]));
     soundlessSourceId = store.listSources(sessionId).find((source) => source.fileName === "STUMM.MP4")!.id;
   });
   afterAll(() => {
     store?.close();
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(folder, { recursive: true, force: true });
   });
 
   it("“Alle Dateien messen” leaves them out and reports no failure", async () => {

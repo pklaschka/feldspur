@@ -4,20 +4,20 @@ import type { SessionExportOverview } from "../../../shared/api.ts";
 import { useCommandInfo } from "../../commands/index.ts";
 import { getTooltipProps, Icon, LinkButton, Tooltip } from "../../ui/index.ts";
 import { EXPORT_COMMANDS } from "./commands.ts";
-import { getSessionDirPath } from "./sessionDirPath.ts";
-import styles from "./ExportDirBar.module.css";
+import { getSessionFolderPath } from "./sessionFolderPath.ts";
+import styles from "./ExportFolderBar.module.css";
 
 /** The last folder of a path, whichever separator the system uses. */
-const getLastFolderName = (dir: string) => dir.split(/[\\/]/).findLast((part) => part !== "") ?? dir;
+const getLastFolderName = (folder: string) => folder.split(/[\\/]/).findLast((part) => part !== "") ?? folder;
 
 /**
  * The path of the session's folder, shortened: “…/{export folder}/” muted, the session's subfolder in bold. A button,
  * so the whole path is at hand as its tooltip, with pointer and keyboard; pressing it does nothing.
  */
-function SessionDirPath(props: { sessionExportDir: NonNullable<SessionExportOverview["sessionExportDir"]> }) {
+function SessionFolderPath(props: { sessionExportFolder: NonNullable<SessionExportOverview["sessionExportFolder"]> }) {
   const { t } = useLingui();
   const tooltipId = useId();
-  const sessionDirPath = getSessionDirPath(props.sessionExportDir);
+  const sessionFolderPath = getSessionFolderPath(props.sessionExportFolder);
   return (
     <>
       <button
@@ -25,18 +25,18 @@ function SessionDirPath(props: { sessionExportDir: NonNullable<SessionExportOver
         className={styles.path}
         aria-label={t({
           comment:
-            "Room “Ausgabe”, read out for the shortened path of the export folder; {sessionDirPath}: the whole path",
-          message: `Ordner dieses Einsatzes: ${sessionDirPath}`,
+            "Room “Ausgabe”, read out for the shortened path of the export folder; {sessionFolderPath}: the whole path",
+          message: `Ordner dieses Einsatzes: ${sessionFolderPath}`,
         })}
         {...getTooltipProps(tooltipId)}
       >
         <Icon name="folder" />
         <span>
-          …/{getLastFolderName(props.sessionExportDir.parentDir)}/
-          <strong className={styles.sessionFolder}>{props.sessionExportDir.folderName}</strong>
+          …/{getLastFolderName(props.sessionExportFolder.parentFolder)}/
+          <strong className={styles.sessionFolder}>{props.sessionExportFolder.folderName}</strong>
         </span>
       </button>
-      <Tooltip id={tooltipId}>{sessionDirPath}</Tooltip>
+      <Tooltip id={tooltipId}>{sessionFolderPath}</Tooltip>
     </>
   );
 }
@@ -49,14 +49,14 @@ function SessionDirPath(props: { sessionExportDir: NonNullable<SessionExportOver
  * folder this one time, the bar is about that folder: “Einmaliger Ordner”, and the link leads back to the export folder.
  * The link is off while an export runs (the command does not apply then).
  */
-export function ExportDirBar(props: { sessionExportOverview: SessionExportOverview; headingId: string }) {
-  const changeExportDir = useCommandInfo(EXPORT_COMMANDS.changeExportDir);
-  const forgetOneTimeExportDir = useCommandInfo(EXPORT_COMMANDS.forgetOneTimeExportDir);
-  const { sessionExportDir, exportDirState, oneTimeExportDir } = props.sessionExportOverview;
-  const isOneTime = oneTimeExportDir !== null;
-  const folderCommand = isOneTime ? forgetOneTimeExportDir : changeExportDir;
+export function ExportFolderBar(props: { sessionExportOverview: SessionExportOverview; headingId: string }) {
+  const changeExportFolder = useCommandInfo(EXPORT_COMMANDS.changeExportFolder);
+  const forgetOneTimeExportFolder = useCommandInfo(EXPORT_COMMANDS.forgetOneTimeExportFolder);
+  const { sessionExportFolder, exportFolderReadiness, oneTimeExportFolder } = props.sessionExportOverview;
+  const isOneTime = oneTimeExportFolder !== null;
+  const folderCommand = isOneTime ? forgetOneTimeExportFolder : changeExportFolder;
   return (
-    <header className={styles.exportDirBar}>
+    <header className={styles.exportFolderBar}>
       <h2 id={props.headingId} className={styles.heading}>
         {isOneTime ? (
           <Trans comment="Room “Ausgabe”: heading of the bar while it shows the folder chosen for the next export only">
@@ -66,23 +66,23 @@ export function ExportDirBar(props: { sessionExportOverview: SessionExportOvervi
           <Trans comment="Room “Ausgabe”: heading of the bar with the export folder">Ausgabeordner</Trans>
         )}
       </h2>
-      {sessionExportDir ? (
-        <SessionDirPath sessionExportDir={sessionExportDir} />
+      {sessionExportFolder ? (
+        <SessionFolderPath sessionExportFolder={sessionExportFolder} />
       ) : (
-        <span className={styles.noDir}>
+        <span className={styles.noFolder}>
           <Trans comment="Room “Ausgabe”, bar at the top, while the project has no export folder">
             Noch kein Ausgabeordner gewählt.
           </Trans>
         </span>
       )}
-      {exportDirState === "missing" && (
+      {exportFolderReadiness === "missing" && (
         <strong className={styles.warning}>
           <Trans comment="Room “Ausgabe”, bar at the top: the export folder is not there (other computer, drive unplugged)">
             Feldspur findet diesen Ordner nicht.
           </Trans>
         </strong>
       )}
-      {exportDirState === "notWritable" && (
+      {exportFolderReadiness === "notWritable" && (
         <strong className={styles.warning}>
           <Trans comment="Room “Ausgabe”, bar at the top: the export folder cannot be written to">
             In diesen Ordner kann Feldspur nicht schreiben.
@@ -90,7 +90,7 @@ export function ExportDirBar(props: { sessionExportOverview: SessionExportOvervi
         </strong>
       )}
       <LinkButton className={styles.change} disabled={!folderCommand.active} onClick={folderCommand.run}>
-        {sessionExportDir ? (
+        {sessionExportFolder ? (
           folderCommand.label
         ) : (
           <Trans comment="Room “Ausgabe”, bar at the top: link that asks for the export folder while none is chosen">

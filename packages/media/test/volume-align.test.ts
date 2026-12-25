@@ -13,7 +13,7 @@ import { computeEnvelope, getAppliedVolumeFFmpegFilter } from "../src/audio.ts";
 import { hasFFmpeg } from "./fixtures.ts";
 
 const runFFmpeg = (...args: string[]) => execFileSync("ffmpeg", ["-v", "error", "-y", ...args]);
-let dir: string;
+let folder: string;
 
 /**
  * “Speech”: noise that swells and fades in irregular syllables (same random seed =
@@ -44,23 +44,23 @@ const describeWithFFmpeg = hasFFmpeg() ? describe : describe.skip;
 
 describeWithFFmpeg("Volume with FFmpeg", () => {
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-volume-"));
+    folder = mkdtempSync(join(tmpdir(), "feldspur-volume-"));
   });
-  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+  afterAll(() => rmSync(folder, { recursive: true, force: true }));
 
   it("raises a quiet recording to the target level", async () => {
     // Given: a recording 24 dB quieter than normal
-    const quiet = join(dir, "leise.wav");
+    const quiet = join(folder, "leise.wav");
     createSpeech(quiet, { volumeDb: -24 });
     const before = getVolumeLevelDb((await computeEnvelope(quiet)).db)!;
     expect(before).toBeLessThan(-30);
     // When: amplified without compressor, then it lies at −20 dB
-    const out = join(dir, "angeglichen.wav");
+    const out = join(folder, "angeglichen.wav");
     const gainDb = -20 - before;
     runFFmpeg("-i", quiet, "-af", getAppliedVolumeFFmpegFilter({ gainDb, isCompressed: false }), out);
     expect(getVolumeLevelDb((await computeEnvelope(out)).db)!).toBeCloseTo(-20, 0);
     // When: amplified with compressor, then it lies there to within 2 dB
-    const compressed = join(dir, "kompressor.wav");
+    const compressed = join(folder, "kompressor.wav");
     runFFmpeg("-i", quiet, "-af", getAppliedVolumeFFmpegFilter({ gainDb, isCompressed: true }), compressed);
     const after = getVolumeLevelDb((await computeEnvelope(compressed)).db)!;
     expect(Math.abs(after - -20)).toBeLessThan(2);
@@ -68,10 +68,10 @@ describeWithFFmpeg("Volume with FFmpeg", () => {
 
   it("limits peaks after strong amplification", async () => {
     // Given: a normally loud recording
-    const loud = join(dir, "laut.wav");
+    const loud = join(folder, "laut.wav");
     createSpeech(loud, { volumeDb: 0 });
     // When: it is amplified by 20 dB
-    const out = join(dir, "begrenzt.wav");
+    const out = join(folder, "begrenzt.wav");
     runFFmpeg("-i", loud, "-af", getAppliedVolumeFFmpegFilter({ gainDb: 20, isCompressed: false }), out);
     const envelope = await computeEnvelope(out);
     // Then: the peaks stay below −0.5 dB
@@ -81,14 +81,14 @@ describeWithFFmpeg("Volume with FFmpeg", () => {
 
 describeWithFFmpeg("Einrasten", () => {
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-align-"));
+    folder = mkdtempSync(join(tmpdir(), "feldspur-align-"));
   });
-  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+  afterAll(() => rmSync(folder, { recursive: true, force: true }));
 
   it("finds the exact position, even at a different level", async () => {
     // Given: the same event on two devices
-    const pathA = join(dir, "a.wav");
-    const pathB = join(dir, "b.wav");
+    const pathA = join(folder, "a.wav");
+    const pathB = join(folder, "b.wav");
     createSpeech(pathA);
     // The same event, 1.234 s later on the second device, 18 dB quieter.
     createSpeech(pathB, { delayMs: 1234, volumeDb: -18 });
@@ -109,8 +109,8 @@ describeWithFFmpeg("Einrasten", () => {
 
   it("copes close to the start of the file", async () => {
     // Given: the same event, in B only 0.2 s after the start of the file
-    const pathA = join(dir, "a2.wav");
-    const pathB = join(dir, "b2.wav");
+    const pathA = join(folder, "a2.wav");
+    const pathB = join(folder, "b2.wav");
     createSpeech(pathA, { delayMs: 3000 });
     createSpeech(pathB, { delayMs: 200 });
     // When: snapped with a large search window

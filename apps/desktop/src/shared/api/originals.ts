@@ -43,7 +43,7 @@ export interface OriginalAtRisk {
 /** A folder in which originals of the project lie, with how they stand. */
 export interface OriginalsFolder {
   /** The folder's path as stored at collecting (or at the last relinking). */
-  dir: string;
+  path: string;
   /** Ids of the sessions whose files lie here, in the order of the sessions. */
   sessionIds: string[];
   /** Files in the folder. */

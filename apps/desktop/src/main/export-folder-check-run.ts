@@ -44,15 +44,15 @@ export function requireNoExportFolderCheck(): void {
  * @returns What the check found; null if it was cancelled.
  * @throws `exportFolderCheckRunning` while another check is not over yet, or that the folder has no checksum list.
  */
-export async function checkExportFolder(dir: string): Promise<FolderCheck | null> {
+export async function checkExportFolder(folder: string): Promise<FolderCheck | null> {
   requireNoExportFolderCheck();
   const controller = new AbortController();
   currentController = controller;
-  currentRun = { dir, doneCount: 0, totalCount: 0, isCancelling: false };
+  currentRun = { folder, doneCount: 0, totalCount: 0, isCancelling: false };
   announceExportFolderCheckRun();
   let lastAnnouncedEpochMs = 0;
   try {
-    return await verifyFolder(dir, {
+    return await verifyFolder(folder, {
       abortSignal: controller.signal,
       onProgress: (doneCount, totalCount) => {
         if (currentRun) currentRun = { ...currentRun, doneCount, totalCount };

@@ -38,8 +38,8 @@ function probe(file: string) {
 }
 
 /** Overlay as a transparent PNG in the requested size; remembers which formats were requested. */
-function createTransparentPng(dir: string, width: number, height: number): Buffer {
-  const file = join(dir, `leer-${width}x${height}.png`);
+function createTransparentPng(folder: string, width: number, height: number): Buffer {
+  const file = join(folder, `leer-${width}x${height}.png`);
   execFileSync("ffmpeg", [
     "-v",
     "error",
@@ -56,13 +56,13 @@ function createTransparentPng(dir: string, width: number, height: number): Buffe
 }
 
 describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rate", () => {
-  let dir: string;
+  let folder: string;
   let store: ProjectStore;
   let sessionTranscript: SessionTranscript;
 
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-montage-format-"));
-    const raw = join(dir, "roh");
+    folder = mkdtempSync(join(tmpdir(), "feldspur-montage-format-"));
+    const raw = join(folder, "roh");
     mkdirSync(raw);
     // 5.5 s of audio; 2 s of video in the middle. Before and after it only the audio runs.
     makeAudio(join(raw, "ZOOM0001.m4a"), { seconds: 5.5, creationTime: "2026-09-14T08:15:00.000000Z" });
@@ -74,7 +74,7 @@ describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rat
   });
   afterAll(() => {
     store?.close();
-    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it.each`
@@ -94,13 +94,13 @@ describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rat
       const renderOverlay: OverlayRenderer = async (_head, frames, format) => {
         asked.push(format);
         const { width, height } = getMontageLayout(format);
-        return frames.map(() => createTransparentPng(dir, width, height));
+        return frames.map(() => createTransparentPng(folder, width, height));
       };
       // When: the montage video is created
-      const out = join(dir, `montage-${height}p${frames}.mp4`);
+      const out = join(folder, `montage-${height}p${frames}.mp4`);
       await renderMontage(sessionTranscript, out, {
-        workDir: join(dir, `arbeit-${height}`),
-        cacheDir: join(dir, `zwischenspeicher-${height}`),
+        workFolder: join(folder, `arbeit-${height}`),
+        cacheFolder: join(folder, `zwischenspeicher-${height}`),
         overlay: renderOverlay,
         format,
       });
@@ -136,19 +136,22 @@ describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rat
     { timeout: 120_000 },
     async () => {
       // Given: the same session was already exported in 1280 × 720
-      const cacheDir = join(dir, "zwischenspeicher-gemeinsam");
-      await renderMontage(sessionTranscript, join(dir, "standard.mp4"), { workDir: join(dir, "a1"), cacheDir });
-      const before = readdirSync(cacheDir).filter((fileName) => !fileName.startsWith("audio-"));
+      const cacheFolder = join(folder, "zwischenspeicher-gemeinsam");
+      await renderMontage(sessionTranscript, join(folder, "standard.mp4"), {
+        workFolder: join(folder, "a1"),
+        cacheFolder,
+      });
+      const before = readdirSync(cacheFolder).filter((fileName) => !fileName.startsWith("audio-"));
       // When: it is then exported in 640 × 360 at 25 frames/s (same frame boundaries, different size)
-      const out = join(dir, "klein.mp4");
+      const out = join(folder, "klein.mp4");
       await renderMontage(sessionTranscript, out, {
-        workDir: join(dir, "a2"),
-        cacheDir,
+        workFolder: join(folder, "a2"),
+        cacheFolder,
         format: { height: 360, fps: 25, quality: "balanced" },
       });
       // Then: the video has the new size, and none of the old segments was taken over
       expect([probe(out).width, probe(out).height]).toEqual([640, 360]);
-      const after = readdirSync(cacheDir).filter((fileName) => !fileName.startsWith("audio-"));
+      const after = readdirSync(cacheFolder).filter((fileName) => !fileName.startsWith("audio-"));
       expect(after.some((fileName) => before.includes(fileName))).toBe(false);
     },
   );
@@ -158,14 +161,14 @@ describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rat
     { timeout: 120_000 },
     async () => {
       // Given: the session was exported in low quality
-      const cacheDir = join(dir, "zwischenspeicher-qualitaet");
+      const cacheFolder = join(folder, "zwischenspeicher-qualitaet");
       const renderInQuality = (quality: MontageQuality) =>
-        renderMontage(sessionTranscript, join(dir, `${quality}.mp4`), {
-          workDir: join(dir, `arbeit-${quality}`),
-          cacheDir,
+        renderMontage(sessionTranscript, join(folder, `${quality}.mp4`), {
+          workFolder: join(folder, `arbeit-${quality}`),
+          cacheFolder,
           format: { height: 360, fps: 10, quality },
         });
-      const getSegmentNames = () => readdirSync(cacheDir).filter((fileName) => !fileName.startsWith("audio-"));
+      const getSegmentNames = () => readdirSync(cacheFolder).filter((fileName) => !fileName.startsWith("audio-"));
       const firstResult = await renderInQuality("small");
       const smallSegmentNames = getSegmentNames();
       // Then: everything was rendered, so its duration is known
@@ -177,7 +180,7 @@ describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rat
       expect((await renderInQuality("high")).renderDurationMs).toBeNull();
       expect(getSegmentNames().some((fileName) => smallSegmentNames.includes(fileName))).toBe(false);
       // And: the picture in high quality takes more space
-      expect(statSync(join(dir, "high.mp4")).size).toBeGreaterThan(statSync(join(dir, "small.mp4")).size);
+      expect(statSync(join(folder, "high.mp4")).size).toBeGreaterThan(statSync(join(folder, "small.mp4")).size);
     },
   );
 

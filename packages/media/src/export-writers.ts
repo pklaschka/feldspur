@@ -64,9 +64,9 @@ function writeMontageVideo(exportJob: ExportJob): Promise<void> {
   const { options, sessionTranscript, folder } = exportJob;
   return folder.writeFile("montageVideo", "montage video", async (partPath) => {
     exportJob.montageResult = await renderMontage(sessionTranscript, partPath, {
-      workDir: exportJob.workDir,
+      workFolder: exportJob.workFolder,
       overlay: options.overlay,
-      cacheDir: options.cacheDir,
+      cacheFolder: options.cacheFolder,
       audioMixSetting: options.audioMixSetting,
       deviceTracks: options.deviceTracks,
       format: exportJob.format,
@@ -119,12 +119,12 @@ async function writeOriginals(exportJob: ExportJob): Promise<void> {
   const { options, folder, store, reusableState, knownChecksums } = exportJob;
   const { copies, projectFileName } = exportJob.exportNames;
   folder.start("originals");
-  const copyResult = await copyOriginals(exportJob.outDir, copies, {
+  const copyResult = await copyOriginals(exportJob.outFolder, copies, {
     previousFiles: folder.getFolderState().files,
     copyAllAnew: reusableState === undefined,
     // Someone may have changed the copy while the montage video was rendered: then it is read.
     getKnownChecksum: (path) =>
-      reusableState && isFileUntouched(exportJob.outDir, path, reusableState) ? knownChecksums.get(path) : undefined,
+      reusableState && isFileUntouched(exportJob.outFolder, path, reusableState) ? knownChecksums.get(path) : undefined,
     abortSignal: options.abortSignal,
     onProgress: (done, total) => options.onProgress?.("originalsCopy", done, total),
     onCopyComplete: (path) => folder.claim(path),

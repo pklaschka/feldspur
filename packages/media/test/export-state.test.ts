@@ -75,7 +75,7 @@ describe("Settings compared", () => {
 });
 
 describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
-  let dir: string;
+  let folder: string;
   let raw: string;
   let out: string;
   let path: string;
@@ -87,7 +87,7 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
     store.saveExportRecord({
       sessionId,
       exportedAt: new Date().toISOString(),
-      dir: out,
+      folder: out,
       files: ["Feldtag.docx", "Feldtag_Begleitprotokoll.csv"],
       durationMs: 1000,
       options: settings,
@@ -101,22 +101,22 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
   };
 
   beforeEach(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-export-state-"));
-    raw = join(dir, "roh");
-    out = join(dir, "out");
+    folder = mkdtempSync(join(tmpdir(), "feldspur-export-state-"));
+    raw = join(folder, "roh");
+    out = join(folder, "out");
     mkdirSync(raw);
     mkdirSync(out);
     makePhoto(join(raw, "IMG_20260914_101630.jpg"), "0x8a4fbf");
     makePhoto(join(raw, "IMG_20260914_102000.jpg"), "0x2f6b3a");
     for (const fileName of ["Feldtag.docx", "Feldtag_Begleitprotokoll.csv"]) writeFileSync(join(out, fileName), "x");
-    path = join(dir, "Projekt.feldspur");
+    path = join(folder, "Projekt.feldspur");
     store = ProjectStore.create(path, { name: "Test" });
     sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14" }).id;
     applyImport(store, sessionId, await scanPaths([raw]));
   });
   afterEach(() => {
     store.close();
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(folder, { recursive: true, force: true });
   });
 
   it("unchanged data and the same settings stay current after the restart", () => {

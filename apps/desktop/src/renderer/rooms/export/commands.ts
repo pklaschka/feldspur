@@ -9,11 +9,11 @@ import { defineCommands } from "../../commands/index.ts";
 export const EXPORT_COMMANDS = defineCommands("rooms/export", {
   // lingui-set comment="Command in the room “Ausgabe” (output), on the sheet “Alle Tasten” and in the command search"
   startExport: { label: msg`Ausgeben`, keys: ["Mod+Enter"], ignoresKeyRepeat: true },
-  chooseOneTimeExportDir: { label: msg`Einmalig in anderen Ordner ausgeben…`, keys: [] },
-  forgetOneTimeExportDir: { label: msg`Doch in den Ausgabeordner`, keys: [] },
+  chooseOneTimeExportFolder: { label: msg`Einmalig in anderen Ordner ausgeben…`, keys: [] },
+  forgetOneTimeExportFolder: { label: msg`Doch in den Ausgabeordner`, keys: [] },
   cancelExport: { label: msg`Ausgabe abbrechen`, keys: [] },
-  changeExportDir: { label: msg`Ausgabeordner ändern…`, keys: [] },
-  showExportDir: { label: msg`Ordner zeigen`, keys: [] },
+  changeExportFolder: { label: msg`Ausgabeordner ändern…`, keys: [] },
+  showExportFolder: { label: msg`Ordner zeigen`, keys: [] },
   openViewer: { label: msg`Im Viewer ansehen`, keys: [] },
   copyMontageId: { label: msg`Montage-ID kopieren`, keys: [] },
   copyCitation: { label: msg`Zitat der Stelle kopieren`, keys: [] },

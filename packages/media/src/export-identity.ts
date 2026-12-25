@@ -46,10 +46,10 @@ export const hasSessionProperty = (path: string): boolean => findSessionId(path)
  *
  * @param baseName Common name prefix of the export's files (`getBaseName`).
  */
-export function getExportSessionIds(dir: string, baseName: string): Set<Id> {
+export function getExportSessionIds(folder: string, baseName: string): Set<Id> {
   const fileNames = [
     EXPORT_FILE_NAME_BY_KIND.sessionTranscript(baseName),
     EXPORT_FILE_NAME_BY_KIND.documentVariables(baseName),
   ];
-  return new Set(fileNames.flatMap((fileName) => findSessionId(join(dir, fileName)) ?? []));
+  return new Set(fileNames.flatMap((fileName) => findSessionId(join(folder, fileName)) ?? []));
 }

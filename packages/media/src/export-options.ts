@@ -55,7 +55,7 @@ export interface ExportOptions {
   /** Additionally an edit list for DaVinci Resolve (FCPXML); it names the originals where they lie on this computer. */
   resolve?: boolean;
   /** Cache for finished video segments (one folder of its own per session). */
-  cacheDir?: string;
+  cacheFolder?: string;
   /**
    * The session as it is exported, if the caller has built it already (`createSessionTranscript`); `montageMode` and
    * `episodes` then no longer matter.
@@ -114,14 +114,14 @@ export interface ExportOptions {
   renderImage?: (source: Source, ref: ImageRef) => Promise<Buffer | null>;
   /**
    * Cancel: exportSession then throws an AbortError (running ffmpeg processes are terminated).
-   * Finished video segments stay in cacheDir; individual files may be missing in the session's export folder.
+   * Finished video segments stay in cacheFolder; individual files may be missing in the session's export folder.
    */
   abortSignal?: AbortSignal;
 }
 
 export interface ExportResult {
-  dir: string;
-  /** Names of the written files, relative to `dir`, in the order of writing. */
+  folder: string;
+  /** Names of the written files, relative to `folder`, in the order of writing. */
   files: string[];
   /** Length of the montage in ms (also without montage video). */
   durationMs: number;

@@ -30,12 +30,12 @@ export interface FolderPlan {
 /** The files that are kept: nothing about them changed, and nobody touched them. */
 export function getKindsToKeep(
   { exportNames, keepableFiles, reusableState }: Pick<FolderPlan, "exportNames" | "keepableFiles" | "reusableState">,
-  outDir: string,
+  outFolder: string,
 ): (keyof ReusableFileKeys)[] {
   const { reusableFileKeys } = keepableFiles;
   return (Object.keys(reusableFileKeys) as (keyof ReusableFileKeys)[]).filter((kind) => {
     const [fileName] = exportNames.fileNamesByKind.get(kind) ?? [];
-    return fileName && canKeepFile(kind, fileName, outDir, reusableFileKeys, reusableState);
+    return fileName && canKeepFile(kind, fileName, outFolder, reusableFileKeys, reusableState);
   });
 }
 
@@ -43,7 +43,7 @@ export function getKindsToKeep(
 export function planFolder(
   store: ProjectStore,
   sessionTranscript: SessionTranscript,
-  outDir: string,
+  outFolder: string,
   options: ExportOptions,
   appliedVolumes: ExportJob["appliedVolumes"],
 ): FolderPlan {
@@ -69,19 +69,22 @@ export function planFolder(
     keepableFiles,
     reusableState: options.rewriteAll ? undefined : options.previousExport,
   };
-  const ownFileNames = getOwnFileNames(exportNames, outDir, options.previousExport);
+  const ownFileNames = getOwnFileNames(exportNames, outFolder, options.previousExport);
   return {
     ...basis,
-    kindsToKeep: getKindsToKeep(basis, outDir),
+    kindsToKeep: getKindsToKeep(basis, outFolder),
     ownFileNames,
     leftoverFileNames: getLeftoverFileNames(exportNames, ownFileNames),
   };
 }
 
 /** The names of the files an export creates anew, as far as that can be told before reading the copies. */
-export function getFileNamesToWrite({ exportNames, kindsToKeep, reusableState }: FolderPlan, outDir: string): string[] {
+export function getFileNamesToWrite(
+  { exportNames, kindsToKeep, reusableState }: FolderPlan,
+  outFolder: string,
+): string[] {
   const keptCopyPaths = new Set(
-    exportNames.copies.filter((copy) => isCopyInFolder(copy, outDir, reusableState)).map((copy) => copy.path),
+    exportNames.copies.filter((copy) => isCopyInFolder(copy, outFolder, reusableState)).map((copy) => copy.path),
   );
   return [...exportNames.fileNamesByKind]
     .filter(([kind]) => !(kindsToKeep as ExportFileKind[]).includes(kind))
@@ -92,7 +95,7 @@ export function getFileNamesToWrite({ exportNames, kindsToKeep, reusableState }:
 /** How much space the files need that are created anew. */
 export async function getSpaceNeeds(
   sessionTranscript: SessionTranscript,
-  outDir: string,
+  outFolder: string,
   { exportNames }: FolderPlan,
   fileNamesToWrite: readonly string[],
   options: ExportOptions,
@@ -103,13 +106,13 @@ export async function getSpaceNeeds(
     .filter((copy) => namesToWrite.has(copy.path))
     .reduce((byteSum, copy) => byteSum + copy.source.sizeBytes, 0);
   return [
-    getOtherFilesSpaceNeed(outDir),
-    { dir: outDir, bytes: copyBytes, forWhat: "originals" },
+    getOtherFilesSpaceNeed(outFolder),
+    { folder: outFolder, bytes: copyBytes, forWhat: "originals" },
     ...(isVideoWritten
-      ? await getMontageVideoSpaceNeeds(sessionTranscript, outDir, {
+      ? await getMontageVideoSpaceNeeds(sessionTranscript, outFolder, {
           format: options.format ?? DEFAULT_FORMAT,
           deviceTracks: options.deviceTracks === true,
-          cacheDir: options.cacheDir,
+          cacheFolder: options.cacheFolder,
           sizeFactor: options.montageSizeFactor ?? 1,
         })
       : []),

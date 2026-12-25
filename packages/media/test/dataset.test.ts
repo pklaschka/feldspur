@@ -203,15 +203,15 @@ describe("Dataset details", () => {
 });
 
 describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
-  let dir: string;
+  let folder: string;
   let store: ProjectStore;
   let sessionId: string;
   const createTestSessionTranscript = () => createSessionTranscript(store, sessionId);
 
   // Given: a session with two photos from a camera that belongs to Mara Beispiel
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-dataset-"));
-    const raw = join(dir, "roh");
+    folder = mkdtempSync(join(tmpdir(), "feldspur-dataset-"));
+    const raw = join(folder, "roh");
     mkdirSync(raw);
     makePhoto(join(raw, "IMG_20260914_101630.jpg"), "0x8a4fbf");
     makePhoto(join(raw, "IMG_20260914_102000.jpg"), "0x2f6b3a");
@@ -223,7 +223,7 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
   });
   afterAll(() => {
     store?.close();
-    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("without details prefills only title and authors, from session and researchers", () => {
@@ -248,7 +248,7 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
       ["IMG_20260914_101630.jpg", "Mara Beispiel", "2026-09-14T08:16:30.500Z"],
       ["IMG_20260914_102000.jpg", "Mara Beispiel", "2026-09-14T08:20:00.500Z"],
     ]);
-    expect(JSON.stringify(description)).not.toContain(dir);
+    expect(JSON.stringify(description)).not.toContain(folder);
   });
 
   it("shows only entered details in the LIESMICH, with line breaks", () => {
@@ -368,7 +368,7 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
 
   it("on request writes the metadata after the LIESMICH and before the checksum list", async () => {
     // When: exported with LIESMICH, metadata and checksum list
-    const out = join(dir, "voll");
+    const out = join(folder, "voll");
     const result = await exportSession(store, sessionId, out, {
       video: false,
       readme: true,
@@ -420,7 +420,7 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
     const source = crate["@graph"].find((node) => node.name === "IMG_20260914_101630.jpg")!;
     expect(String(source["@id"])).toMatch(/^#quelle-/);
     expect(source.sha256).toMatch(/^[0-9a-f]{64}$/);
-    expect(readFileSync(join(out, RO_CRATE_NAME), "utf8")).not.toContain(dir);
+    expect(readFileSync(join(out, RO_CRATE_NAME), "utf8")).not.toContain(folder);
     const recording = crate["@graph"].find((node) => node["@type"] === "CreateAction" && node["@id"] !== "#ausgabe")!;
     expect(recording.result).toContainEqual({ "@id": source["@id"] });
     // And: Mara Beispiel at the device is the same person as the author with ORCID iD
@@ -483,7 +483,7 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
   });
 
   it("leaves out the metadata when not requested", async () => {
-    const result = await exportSession(store, sessionId, join(dir, "schlicht"), { video: false, readme: true });
+    const result = await exportSession(store, sessionId, join(folder, "schlicht"), { video: false, readme: true });
     expect(result.files).not.toContain(RO_CRATE_NAME);
   });
 
@@ -535,7 +535,7 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
     ]);
     expect(sessionTranscript.header.montageId).not.toBe(id);
     expect(sessionTranscript.header.montageVideoId).toBe(id.slice(0, 12));
-    const out = join(dir, "kopf");
+    const out = join(folder, "kopf");
     const result = await exportSession(store, sessionId, out, { video: false });
     const docx = result.files.find((file) => file.endsWith(".docx"))!;
     const xml = unzip(readFileSync(join(out, docx)))["word/document.xml"]!;

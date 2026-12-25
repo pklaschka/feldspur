@@ -18,7 +18,7 @@ import {
   type SessionTranscript,
 } from "@feldspur/media";
 import type { OverviewSession } from "../shared/api.ts";
-import { findExportRecordInFolder, getSessionExportDir } from "./export-folder.ts";
+import { findExportRecordInFolder, getSessionExportFolder } from "./export-folder.ts";
 import { getChangeLogReasons } from "./stale-export-reasons.ts";
 import { getProjectExportDefaults } from "./project-export-defaults.ts";
 
@@ -59,19 +59,19 @@ export function getExportSettings(
 export function findLastExportRecord(
   store: ProjectStore,
   sessionId: string,
-  projectExportDefaults: ExportSettings & { exportDir: string | null } = getProjectExportDefaults(store),
+  projectExportDefaults: ExportSettings & { exportFolder: string | null } = getProjectExportDefaults(store),
 ): ExportRecord | null {
-  const { exportDir } = projectExportDefaults;
-  if (exportDir === null) return store.getExportRecord(sessionId);
+  const { exportFolder } = projectExportDefaults;
+  if (exportFolder === null) return store.getExportRecord(sessionId);
   return findExportRecordInFolder(store, sessionId, {
-    exportDir,
-    getSessionExportDir: () => {
+    exportFolder,
+    getSessionExportFolder: () => {
       const { realtime } = getExportSettings(store, sessionId, projectExportDefaults);
       const baseName = getBaseName(store, {
         input: { session: store.getSession(sessionId) },
         plan: { montageMode: realtime ? "realtime" : "episodes" },
       });
-      return getSessionExportDir(store, sessionId, exportDir, baseName);
+      return getSessionExportFolder(store, sessionId, exportFolder, baseName);
     },
   });
 }
@@ -128,7 +128,7 @@ export function getExportStatus(store: ProjectStore, sessionId: string): ExportS
 export function getSessionExportSummary(
   store: ProjectStore,
   sessionId: string,
-  projectExportDefaults: ExportSettings & { exportDir: string | null } = getProjectExportDefaults(store),
+  projectExportDefaults: ExportSettings & { exportFolder: string | null } = getProjectExportDefaults(store),
 ): { methodsSummary: MethodsSessionSummary; lastExport: ExportRecord | null } {
   const lastExport = findLastExportRecord(store, sessionId, projectExportDefaults);
   const settings = getExportSettings(store, sessionId, projectExportDefaults);

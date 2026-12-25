@@ -44,9 +44,9 @@ describe("size estimate learns from the last exports", () => {
 describe.skipIf(!hasFFmpeg())("size estimate after an export", () => {
   it("remembers how far off the estimate was and then hits the real size", async () => {
     // Given: a session with a short video, no remembered factors yet
-    const dir = mkdtempSync(join(tmpdir(), "feldspur-size-export-"));
+    const folder = mkdtempSync(join(tmpdir(), "feldspur-size-export-"));
     rmSync(sizeFactorPath, { force: true });
-    const raw = join(dir, "roh");
+    const raw = join(folder, "roh");
     mkdirSync(raw);
     makeSyncVideo(join(raw, "C0001.MP4"), { seconds: 8, creationTime: "2026-09-14T08:18:47.000000Z" });
     const store = ProjectStore.open(":memory:");
@@ -54,7 +54,7 @@ describe.skipIf(!hasFFmpeg())("size estimate after an export", () => {
     applyImport(store, sessionId, await scanPaths([raw]));
     const before = getSessionExportOverview(store, sessionId).montageVideoEstimate.sizeBytes;
     // When: the exported video is 1.7 times as big as estimated
-    const mp4 = join(dir, "Montage.mp4");
+    const mp4 = join(folder, "Montage.mp4");
     writeFileSync(mp4, Buffer.alloc(Math.round(before * 1.7)));
     learnMontageSize(createSessionTranscript(store, sessionId), mp4, true, DEFAULT_FORMAT);
     // Then: one factor is remembered, and the next estimate hits the real size
@@ -64,6 +64,6 @@ describe.skipIf(!hasFFmpeg())("size estimate after an export", () => {
       3,
     );
     store.close();
-    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 });

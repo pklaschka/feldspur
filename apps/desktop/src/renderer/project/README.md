@@ -54,7 +54,7 @@ Projekt ohne Einsatz.
   Unter der ersten steht, wer im Feld dabei war („Forschende im Feld“ der Einsätze), sobald jemand eingetragen ist.
 - **Alle Einsätze ausgeben** (`ProjectExportDialog.tsx`, Entwurf `alle-ausgeben`): Der Hauptknopf im Kopf öffnet eine
   Liste aller Einsätze, eine Zeile je Einsatz (`ProjectExportSessionRow.tsx`). Angehakt ist, was neu geschrieben werden muss; ein Einsatz ohne Material trägt ein Schloss.
-  Darunter der Ausgabeordner (`ExportDirControl.tsx`, derselbe Baustein wie auf der Seite „Vorgaben für die Ausgabe“)
+  Darunter der Ausgabeordner (`ExportFolderControl.tsx`, derselbe Baustein wie auf der Seite „Vorgaben für die Ausgabe“)
   und die Summe (`ProjectExportSummary.tsx`). Zustand und geschätzte Größe je Einsatz rechnet der Hauptprozess
   (`getProjectExportOverview`), die offenen Punkte zählt der Rahmen wie im Kopf eines Einsatzes und reicht sie herein.
   Der Lauf liegt in `platform` und übersteht den Wechsel der Seite; seinen Fortschritt zeigt die Leiste. Danach sagt

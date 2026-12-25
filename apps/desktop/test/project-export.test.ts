@@ -19,7 +19,7 @@ import { applyImport, scanPaths, setProjectDataset } from "@feldspur/media";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { hasFFmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
 import { openExportWindow } from "./fake-webcontents.ts";
-import { createExportDir } from "./export-dir.ts";
+import { createExportFolder } from "./export-folder.ts";
 import { fakePowerSaveBlocker } from "./power-blocker.ts";
 
 const userData = mkdtempSync(join(tmpdir(), "feldspur-userdata-"));
@@ -33,15 +33,15 @@ const { runProjectExport } = await import("../src/main/project-export.ts");
 const { setWindow } = await import("../src/main/state.ts");
 
 describe.skipIf(!hasFFmpeg())("export all sessions", () => {
-  let dir: string;
+  let folder: string;
   let callCount = 0;
   const OPTS = ProjectExportDefaults.parse({ video: false, roCrate: false });
 
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-project-folder-"));
+    folder = mkdtempSync(join(tmpdir(), "feldspur-project-folder-"));
   });
   afterAll(() => {
-    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     rmSync(userData, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
@@ -52,15 +52,15 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     const raw: string[] = [];
     const ids: string[] = [];
     for (const [index, title] of ["Wochenmarkt", "Flohmarkt"].entries()) {
-      const folder = join(dir, `roh-${++callCount}`);
-      mkdirSync(folder);
-      raw.push(join(folder, "C0001.MP4"));
+      const rawFolder = join(folder, `roh-${++callCount}`);
+      mkdirSync(rawFolder);
+      raw.push(join(rawFolder, "C0001.MP4"));
       makeSyncVideo(raw[index]!, { seconds: 2, creationTime: `2026-09-1${4 + index}T08:18:47.000000Z` });
       const id = store.addSession({ title, date: `2026-09-1${4 + index}`, place: "Südstadt", extra: {} }).id;
-      applyImport(store, id, await scanPaths([folder]));
+      applyImport(store, id, await scanPaths([rawFolder]));
       ids.push(id);
     }
-    return { store, ids, raw, out: createExportDir(dir, `out-${callCount}`) };
+    return { store, ids, raw, out: createExportFolder(folder, `out-${callCount}`) };
   };
   /** Exports the sessions into the folder, with a window that hears of it. */
   const exportAll = (
@@ -102,8 +102,10 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     expect(html).toContain("Feldspur 0.5.0");
     for (const id of ids) {
       const lastExport = store.getExportRecord(id)!;
-      expect(html).toContain(`${basename(lastExport.dir)}/LIESMICH.html`);
-      expect(html).toContain(readFileSync(join(lastExport.dir, "LIESMICH.html"), "utf8").match(/FS-\w+-\w+-\w+/)![0]);
+      expect(html).toContain(`${basename(lastExport.folder)}/LIESMICH.html`);
+      expect(html).toContain(
+        readFileSync(join(lastExport.folder, "LIESMICH.html"), "utf8").match(/FS-\w+-\w+-\w+/)![0],
+      );
     }
     // And: the metadata list both folders as parts of the dataset
     const crate = JSON.parse(readFileSync(join(out, "ro-crate-metadata.json"), "utf8")) as {
@@ -137,7 +139,7 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     for (const id of ids) {
       const lastExport = store.getExportRecord(id)!;
       expect(lastExport.files.some((file) => file.startsWith("Originale/"))).toBe(true);
-      expect(readdirSync(lastExport.dir).filter((fileName) => fileName.endsWith(".feldspur"))).toEqual([]);
+      expect(readdirSync(lastExport.folder).filter((fileName) => fileName.endsWith(".feldspur"))).toEqual([]);
     }
     // And: the copy can be opened and contains both sessions
     const exportedStore = ProjectStore.open(join(out, "Marktstudie.feldspur"));
@@ -154,7 +156,7 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
       const lastExport = store.getExportRecord(id)!;
       return statSync(
         join(
-          lastExport.dir,
+          lastExport.folder,
           lastExport.files.find((file) => file.endsWith(".docx"))!,
         ),
       ).mtimeMs;
@@ -217,7 +219,7 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     const { store, ids, out } = await createProject();
     rmSync(out, { recursive: true });
     const outcome = await exportAll(store, ids, out, OPTS);
-    expect(outcome.exportDirError?.code).toMatch(/^media\//);
+    expect(outcome.exportFolderError?.code).toMatch(/^media\//);
     expect(getProjectExportOutcome()).toEqual(outcome);
     store.close();
   });
@@ -226,11 +228,11 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     // Given: the target folder already holds the LIESMICH of a single session
     const { store, ids, out } = await createProject();
     await exportAll(store, [ids[0]!], out, OPTS);
-    const single = store.getExportRecord(ids[0]!)!.dir;
+    const single = store.getExportRecord(ids[0]!)!.folder;
     // When: this folder is to serve as the project folder, Feldspur refuses and leaves the file as it is
     const before = readFileSync(join(single, "LIESMICH.html"), "utf8");
     const refused = await exportAll(store, ids, single, OPTS);
-    expect(refused.exportDirError?.code).toBe("main/project-export.foreignReadme");
+    expect(refused.exportFolderError?.code).toBe("main/project-export.foreignReadme");
     expect(getOutcomes(refused)).toEqual(["pending", "pending"]);
     expect(readFileSync(join(single, "LIESMICH.html"), "utf8")).toBe(before);
     expect(isExportRunning()).toBe(false);

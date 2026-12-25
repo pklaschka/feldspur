@@ -48,7 +48,7 @@ export interface SessionExportRequest {
    * Into this folder instead of the project's export folder: the one chosen for this one time, or the one of the failed
    * or held export that is tried again. The main process takes no other folder than these.
    */
-  targetExportDir?: string;
+  targetExportFolder?: string;
   /** Skip findings about the originals (“Trotzdem ausgeben”); missing required originals still stop it. */
   acceptOriginals?: boolean;
   /** Write every file, also those that could stay in the folder (“Trotzdem alles neu schreiben”). */
@@ -85,19 +85,19 @@ const NOTHING_TO_EXPORT_REASONS = {
 export type NothingToExportReason = keyof typeof NOTHING_TO_EXPORT_REASONS;
 
 /** What came of asking for a folder for one export (“Einmalig in anderen Ordner ausgeben…”). */
-const ONE_TIME_EXPORT_DIR_ANSWERS = {
+const ONE_TIME_EXPORT_FOLDER_ANSWERS = {
   /** The session's next export goes there. */
   chosen: true,
   /** It is the project's export folder: there is nothing to do differently. */
-  isExportDir: true,
+  isExportFolder: true,
   /** The folder dialog was cancelled; everything stays as it was. */
   cancelled: true,
 } as const satisfies Record<string, true>;
-/** What came of asking for a folder for one export: a key of `ONE_TIME_EXPORT_DIR_ANSWERS`. */
-export type OneTimeExportDirAnswer = keyof typeof ONE_TIME_EXPORT_DIR_ANSWERS;
+/** What came of asking for a folder for one export: a key of `ONE_TIME_EXPORT_FOLDER_ANSWERS`. */
+export type OneTimeExportFolderAnswer = keyof typeof ONE_TIME_EXPORT_FOLDER_ANSWERS;
 
 /** How the project's export folder stands on this computer. */
-const EXPORT_DIR_STATES = {
+const EXPORT_FOLDER_READINESS = {
   ready: true,
   /** Not there: the project comes from another computer, or a drive is unplugged. */
   missing: true,
@@ -105,8 +105,8 @@ const EXPORT_DIR_STATES = {
   /** The project has no export folder yet; “Ausgeben” asks for one first. */
   notChosen: true,
 } as const satisfies Record<string, true>;
-/** How the project's export folder stands: a key of `EXPORT_DIR_STATES`. */
-export type ExportDirState = keyof typeof EXPORT_DIR_STATES;
+/** How the project's export folder stands: a key of `EXPORT_FOLDER_READINESS`. */
+export type ExportFolderReadiness = keyof typeof EXPORT_FOLDER_READINESS;
 
 /** Everything the room “Ausgabe” shows of a session while no export of it runs. */
 export interface SessionExportOverview {
@@ -116,13 +116,13 @@ export interface SessionExportOverview {
    * while an export of the session into the export folder runs or its stop is still shown. While there is one,
    * everything below that speaks of the export folder is about this folder.
    */
-  oneTimeExportDir: string | null;
+  oneTimeExportFolder: string | null;
   /**
    * The folder the next export writes: the export folder and the session's subfolder in it; null while no export folder
    * is chosen.
    */
-  sessionExportDir: { parentDir: string; folderName: string } | null;
-  exportDirState: ExportDirState;
+  sessionExportFolder: { parentFolder: string; folderName: string } | null;
+  exportFolderReadiness: ExportFolderReadiness;
   /** Montage ID of the state as it is now, all three blocks. */
   montageId: string;
   /** One entry per kind of file, in the order of the list. */
@@ -159,7 +159,7 @@ export interface LastSessionExport {
   /** ISO time (UTC). */
   exportedAt: string;
   /** The session's folder it was written into. */
-  dir: string;
+  folder: string;
   montageId: string;
   fileCount: number;
   totalSizeBytes: number;
@@ -233,14 +233,14 @@ export interface ExportRun {
  * they still say so: a new export folder is a new start.
  */
 export interface ExportStartDefaults {
-  exportDir: string | null;
+  exportFolder: string | null;
   videoHeight: number;
 }
 
 /** What a stopped export was asked for, so that the next attempt can ask for the same. */
 export interface StoppedExportTarget {
   /** The folder this export went into. */
-  targetExportDir: string;
+  targetExportFolder: string;
   /** What it did differently from the defaults (“Dieses Mal in 540p ausgeben”); missing: nothing. */
   overrides?: SessionExportOverrides;
 }
@@ -250,16 +250,16 @@ export type SessionExportOutcomeWithoutStartDefaults =
   | {
       /** Finished. */
       kind: "written";
-      dir: string;
+      folder: string;
       tookDurationMs: number;
       /** For the row “Originale geprüft”. */
       originalsCheckCounts: OriginalsCheckCounts | null;
       /**
-       * The folder of the session's export before this one, if that lies next to `dir` under another name and is still
-       * there: the session was renamed or got another date, or the folder has a name from before v0.6.0. Feldspur does
-       * not delete it. Null: there is none.
+       * The folder of the session's export before this one, if that lies next to `folder` under another name and is
+       * still there: the session was renamed or got another date, or the folder has a name from before v0.6.0. Feldspur
+       * does not delete it. Null: there is none.
        */
-      formerSessionExportDir: string | null;
+      formerSessionExportFolder: string | null;
     }
   /**
    * Cancelled; finished files stay in the folder. `exportFiles` is empty if it was cancelled before it was clear what
@@ -336,7 +336,7 @@ export interface SessionInProjectExportOutcome {
  */
 export interface ProjectExportOutcome {
   /** The project folder. */
-  dir: string;
+  folder: string;
   /** The chosen sessions, by date. */
   sessions: SessionInProjectExportOutcome[];
   /**
@@ -351,8 +351,8 @@ export interface ProjectExportOutcome {
    * begun: the folder is gone, not writable, or holds files that are not Feldspur's own. Otherwise the sessions stand
    * as they say, and only the shared LIESMICH and what belongs next to it could not be written.
    */
-  exportDirError: WireError | null;
-  /** For `exportDirError`: the file or folder in which the person can clear it (`showPathToFix`); otherwise null. */
+  exportFolderError: WireError | null;
+  /** For `exportFolderError`: the file or folder in which the person can clear it (`showPathToFix`); otherwise null. */
   pathToFix: string | null;
 }
 
@@ -401,8 +401,8 @@ export interface SessionInProjectExportOverview {
 /** What the dialog “Alle Einsätze ausgeben” shows before it starts. */
 export interface ProjectExportOverview {
   /** The project's export folder; null: none chosen yet. */
-  exportDir: string | null;
-  exportDirState: ExportDirState;
+  exportFolder: string | null;
+  exportFolderReadiness: ExportFolderReadiness;
   /** All sessions of the project, by date. */
   sessions: SessionInProjectExportOverview[];
 }
@@ -413,7 +413,7 @@ export interface ProjectExportOverview {
  * time.
  */
 export interface ExportFolderCheckRun {
-  dir: string;
+  folder: string;
   /** Files of the checksum list read so far, and how many it lists. */
   doneCount: number;
   totalCount: number;

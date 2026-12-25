@@ -14,15 +14,15 @@ import { getPartFilePath } from "../src/export-write.ts";
 const CHANGE_LOG_NAME = EXPORT_FILE_NAME_BY_KIND.changeLog("Tag");
 
 describe("A file saved in the moment an export puts its own in the same place", () => {
-  let dir: string;
+  let folder: string;
   beforeEach(() => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-stamps-"));
+    folder = mkdtempSync(join(tmpdir(), "feldspur-stamps-"));
   });
-  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+  afterEach(() => rmSync(folder, { recursive: true, force: true }));
 
   const createFolder = (options: Partial<ExportFolderOptions> = {}) =>
     new ExportFolder({
-      dir,
+      folder,
       exportNames: {
         base: "Tag",
         fileNamesByKind: new Map([["changeLog", [CHANGE_LOG_NAME]]]),
@@ -41,7 +41,7 @@ describe("A file saved in the moment an export puts its own in the same place", 
 
   it("stops the export if it is saved while the claim is noted in the project file", () => {
     // Given: the change log of the last export, and the new one complete under its part name
-    const path = join(dir, CHANGE_LOG_NAME);
+    const path = join(folder, CHANGE_LOG_NAME);
     writeFileSync(path, "Zeit;Was\r\n");
     writeFileSync(getPartFilePath(path), "Zeit;Was\r\nneu\r\n");
     const lastExportState = {
@@ -50,41 +50,41 @@ describe("A file saved in the moment an export puts its own in the same place", 
       fileStamps: { [CHANGE_LOG_NAME]: getFileStampText(path) },
     };
     // When: the person saves the old one while the project file is written
-    const folder = createFolder({
+    const exportFolder = createFolder({
       ownFileNames: [CHANGE_LOG_NAME],
       lastExportState,
       onFolderStateChange: () => writeFileSync(path, "Zeit;Was\r\nmeine Zeile\r\n"),
     });
     // Then
-    expect(() => folder.claim(CHANGE_LOG_NAME)).toThrow("media/export.changedFileInFolder");
+    expect(() => exportFolder.claim(CHANGE_LOG_NAME)).toThrow("media/export.changedFileInFolder");
     // And: once the export has ended there, the file has the stamp of the last export again and still counts as changed
-    folder.endEarly(false);
-    expect(folder.getFolderState().fileStamps).toEqual(lastExportState.fileStamps);
-    expect(folder.isChanged(CHANGE_LOG_NAME)).toBe(true);
+    exportFolder.endEarly(false);
+    expect(exportFolder.getFolderState().fileStamps).toEqual(lastExportState.fileStamps);
+    expect(exportFolder.isChanged(CHANGE_LOG_NAME)).toBe(true);
   });
 
   it("counts as changed if it is saved right after the new file got its name: its stamp is the one it was written with", () => {
     // Given: the change log lies complete under its part name, and gets its name
-    const folder = createFolder();
-    const path = join(dir, CHANGE_LOG_NAME);
+    const exportFolder = createFolder();
+    const path = join(folder, CHANGE_LOG_NAME);
     writeFileSync(getPartFilePath(path), "Zeit;Was\r\n");
-    folder.claim(CHANGE_LOG_NAME);
+    exportFolder.claim(CHANGE_LOG_NAME);
     renameSync(getPartFilePath(path), path);
     // When: the person saves it before the export has noted it as finished
     writeFileSync(path, "Zeit;Was\r\nmeine Zeile\r\n");
-    folder.finish("changeLog", "done");
+    exportFolder.finish("changeLog", "done");
     // Then: the export does not take their file for its own
-    expect(folder.isChanged(CHANGE_LOG_NAME)).toBe(true);
-    expect(() => folder.requireUnchanged(CHANGE_LOG_NAME)).toThrow("media/export.changedFileInFolder");
+    expect(exportFolder.isChanged(CHANGE_LOG_NAME)).toBe(true);
+    expect(() => exportFolder.requireUnchanged(CHANGE_LOG_NAME)).toThrow("media/export.changedFileInFolder");
   });
 
   it("leaves the new file its stamp if nobody touched it", () => {
-    const folder = createFolder();
-    const path = join(dir, CHANGE_LOG_NAME);
+    const exportFolder = createFolder();
+    const path = join(folder, CHANGE_LOG_NAME);
     writeFileSync(getPartFilePath(path), "Zeit;Was\r\n");
-    folder.claim(CHANGE_LOG_NAME);
+    exportFolder.claim(CHANGE_LOG_NAME);
     renameSync(getPartFilePath(path), path);
-    folder.finish("changeLog", "done");
-    expect(folder.isChanged(CHANGE_LOG_NAME)).toBe(false);
+    exportFolder.finish("changeLog", "done");
+    expect(exportFolder.isChanged(CHANGE_LOG_NAME)).toBe(false);
   });
 });

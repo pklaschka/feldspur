@@ -53,15 +53,16 @@ const ALL_FILES: ExportSettings = {
 };
 
 /** All files below a folder with their content, to compare before and after. */
-const readFolder = (dir: string) =>
+const readFolder = (folder: string) =>
   Object.fromEntries(
-    readdirSync(dir, { recursive: true, withFileTypes: true })
+    readdirSync(folder, { recursive: true, withFileTypes: true })
       .filter((entry) => entry.isFile())
       .map((entry) => join(entry.parentPath, entry.name))
       .toSorted()
       .map((path) => [path, readFileSync(path).toString("base64")]),
   );
-const findPartFiles = (dir: string) => Object.keys(readFolder(dir)).filter((path) => path.includes(".feldspur-teil"));
+const findPartFiles = (folder: string) =>
+  Object.keys(readFolder(folder)).filter((path) => path.includes(".feldspur-teil"));
 
 describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
   let importedDay: ExportDay;
@@ -83,7 +84,7 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
   afterAll(() => removeExportDay(importedDay));
   beforeEach(() => {
     const name = `Zweig${++branchNumber}`;
-    day = { ...branchExportDay(importedDay, name), outDir: join(importedDay.dir, name) };
+    day = { ...branchExportDay(importedDay, name), outFolder: join(importedDay.folder, name) };
     states = {};
   });
   afterEach(() => day.store.close());
@@ -112,15 +113,15 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
       "checksumList",
     ]);
     // Then: the folder holds exactly these files, all as the checksum list says
-    expect(findPartFiles(day.outDir)).toEqual([]);
-    expect(await verifyFolder(day.outDir)).toMatchObject({
+    expect(findPartFiles(day.outFolder)).toEqual([]);
+    expect(await verifyFolder(day.outFolder)).toMatchObject({
       unchangedFileCount: result.files.length - 1,
       missingFileNames: [],
       changedFileNames: [],
       unlistedFileNames: [],
     });
     // Then: the copy of the project file can be opened
-    const copy = ProjectStore.open(join(day.outDir, "Test.feldspur"));
+    const copy = ProjectStore.open(join(day.outFolder, "Test.feldspur"));
     expect(copy.listSessions()).toHaveLength(1);
     copy.close();
   });
@@ -128,7 +129,7 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
   it("keeps the old video whole when cancelled while rendering the new one", { timeout: 60_000 }, async () => {
     // Given: a finished export; afterwards the sound changes
     await exportDay(day);
-    const videoBefore = readFileSync(join(day.outDir, VIDEO_NAME));
+    const videoBefore = readFileSync(join(day.outFolder, VIDEO_NAME));
     changeSound();
     // When: cancelled in the middle of the video
     const controller = new AbortController();
@@ -139,8 +140,8 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
     });
     await expect(cancelledExport).rejects.toMatchObject({ name: "AbortError" });
     // Then: the old one is untouched, and no part file is left
-    expect(readFileSync(join(day.outDir, VIDEO_NAME))).toEqual(videoBefore);
-    expect(findPartFiles(day.outDir)).toEqual([]);
+    expect(readFileSync(join(day.outFolder, VIDEO_NAME))).toEqual(videoBefore);
+    expect(findPartFiles(day.outFolder)).toEqual([]);
     expect(states).toMatchObject({ companionLog: "done", montageVideo: "pending" });
     // Then: the project file knows what is there, and that the video is not of the new state
     expect(getRecord()).toMatchObject({ isIncomplete: true });
@@ -157,12 +158,12 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
       onProgress: (step) => step === "viewer" && controller.abort(),
     });
     await expect(cancelledExport).rejects.toMatchObject({ name: "AbortError" });
-    const inode = statSync(join(day.outDir, VIDEO_NAME)).ino;
+    const inode = statSync(join(day.outFolder, VIDEO_NAME)).ino;
     // When: exported again
     await exportDay(day, settings, { onFiles: noteStates });
     // Then: the video was not rendered a second time
     expect(states).toMatchObject({ montageVideo: "kept", documentVariables: "kept", viewer: "done" });
-    expect(statSync(join(day.outDir, VIDEO_NAME)).ino).toBe(inode);
+    expect(statSync(join(day.outFolder, VIDEO_NAME)).ino).toBe(inode);
     expect(getRecord().isIncomplete).toBe(false);
   });
 
@@ -174,7 +175,7 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
     {
       failure: "ffmpeg cannot read a recording",
       prepare: () => {
-        const damagedPath = join(day.dir, `kaputt${branchNumber}.MP4`);
+        const damagedPath = join(day.folder, `kaputt${branchNumber}.MP4`);
         writeFileSync(damagedPath, "kein Video");
         day.store.updateSource(findSource(day, "C0001.MP4").id, { originalPath: damagedPath });
         return {};
@@ -183,17 +184,17 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
   ])("keeps everything else if $failure", { timeout: 60_000 }, async ({ prepare }) => {
     // Given: a finished export; afterwards the sound changes
     await exportDay(day, { ...DAY_SETTINGS, manifest: true });
-    const videoBefore = readFileSync(join(day.outDir, VIDEO_NAME));
+    const videoBefore = readFileSync(join(day.outFolder, VIDEO_NAME));
     changeSound();
     // When: the next export fails in the middle of the video
     const failedExport = exportDay(day, { ...DAY_SETTINGS, manifest: true }, { ...prepare(), onFiles: noteStates });
     await expect(failedExport).rejects.toThrow();
     // Then: the video says so, the small files are new, the old video is whole
     expect(states).toMatchObject({ companionLog: "done", montageVideo: "failed", checksumList: "pending" });
-    expect(readFileSync(join(day.outDir, VIDEO_NAME))).toEqual(videoBefore);
-    expect(findPartFiles(day.outDir)).toEqual([]);
+    expect(readFileSync(join(day.outFolder, VIDEO_NAME))).toEqual(videoBefore);
+    expect(findPartFiles(day.outFolder)).toEqual([]);
     // Then: no checksum list of the earlier export stands next to newer files
-    expect(existsSync(join(day.outDir, "manifest-sha256.txt"))).toBe(false);
+    expect(existsSync(join(day.outFolder, "manifest-sha256.txt"))).toBe(false);
     expect(getRecord().files).not.toContain("manifest-sha256.txt");
   });
 
@@ -201,26 +202,26 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
     {
       what: "the folder is renamed while the video is rendered",
       step: "montageVideo",
-      move: ({ outDir }) => renameSync(outDir, `${outDir} umbenannt`),
-      error: { code: "media/export.sessionExportDirGone" },
+      move: ({ outFolder }) => renameSync(outFolder, `${outFolder} umbenannt`),
+      error: { code: "media/export.sessionExportFolderGone" },
     },
     {
       what: "the folder is deleted before the originals are copied",
       step: "originalsCopy",
-      move: ({ outDir }) => rmSync(outDir, { recursive: true }),
-      error: { code: "media/export.sessionExportDirGone" },
+      move: ({ outFolder }) => rmSync(outFolder, { recursive: true }),
+      error: { code: "media/export.sessionExportFolderGone" },
     },
     {
       what: "the drive with the export folder is unplugged",
       step: "montageVideo",
-      move: ({ outDir }) => renameSync(dirname(outDir), `${dirname(outDir)} weg`),
-      error: { code: "media/export.exportDirMissing" },
+      move: ({ outFolder }) => renameSync(dirname(outFolder), `${dirname(outFolder)} weg`),
+      error: { code: "media/export.exportFolderMissing" },
     },
   ])("says so if $what", { timeout: 60_000 }, async ({ step, move, error }) => {
     // Given
-    const exportDir = join(day.dir, `Ausgaben${branchNumber}`);
-    mkdirSync(exportDir);
-    const movedDay = { ...day, outDir: join(exportDir, BASE_NAME) };
+    const exportFolder = join(day.folder, `Ausgaben${branchNumber}`);
+    mkdirSync(exportFolder);
+    const movedDay = { ...day, outFolder: join(exportFolder, BASE_NAME) };
     let isMoved = false;
     // When
     const failedExport = exportDay(
@@ -238,7 +239,7 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
     // Then: the cause is named, no file counts as finished, and the folder does not come back half empty
     await expect(failedExport).rejects.toMatchObject(error);
     expect(Object.values(states)).not.toContain("done");
-    expect(existsSync(movedDay.outDir)).toBe(false);
+    expect(existsSync(movedDay.outFolder)).toBe(false);
   });
 
   it("cancels while copying originals and keeps the copies that are complete", { timeout: 60_000 }, async () => {
@@ -253,16 +254,16 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
     });
     await expect(cancelledExport).rejects.toMatchObject({ name: "AbortError" });
     // Then: the first is there, whole, and known; nothing else under Originale/
-    const copies = Object.keys(readFolder(join(day.outDir, "Originale")));
+    const copies = Object.keys(readFolder(join(day.outFolder, "Originale")));
     expect(copies.length).toBeGreaterThanOrEqual(1);
     expect(copies.length).toBeLessThan(day.store.listSources(day.sessionId).length);
     expect(readFileSync(copies[0]!)).toEqual(readFileSync(firstSource.originalPath));
     expect(getRecord().files.filter((fileName) => fileName.startsWith("Originale/"))).toHaveLength(copies.length);
-    expect(findPartFiles(day.outDir)).toEqual([]);
+    expect(findPartFiles(day.outFolder)).toEqual([]);
     // When: exported again without the originals
     await exportDay(day, { ...DAY_SETTINGS, video: false });
     // Then: the copies of the cancelled export are gone too
-    expect(existsSync(join(day.outDir, "Originale"))).toBe(false);
+    expect(existsSync(join(day.outFolder, "Originale"))).toBe(false);
   });
 
   it(
@@ -275,9 +276,9 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
       /** Exports the day in a folder of its own and cancels at the report of the files with this number. */
       const exportUntilReport = async (cancelAtReportNumber: number) => {
         const name = `Abbruch${branchNumber}-${cancelAtReportNumber}`;
-        const branch = { ...branchExportDay(importedDay, name), outDir: join(importedDay.dir, name) };
-        mkdirSync(branch.outDir);
-        writeFileSync(join(branch.outDir, ownFileName), "mine");
+        const branch = { ...branchExportDay(importedDay, name), outFolder: join(importedDay.folder, name) };
+        mkdirSync(branch.outFolder);
+        writeFileSync(join(branch.outFolder, ownFileName), "mine");
         const controller = new AbortController();
         let reportCount = 0;
         const countReport = () => {
@@ -300,16 +301,16 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
         // Then: either it was through already, or it says that it was cancelled
         if (error !== null) expect(error, `report ${reportNumber}`).toMatchObject({ name: "AbortError" });
         // Then: no part file, the person's file untouched, and the project file names exactly Feldspur's files
-        expect(findPartFiles(branch.outDir), `report ${reportNumber}`).toEqual([]);
-        expect(readFileSync(join(branch.outDir, ownFileName), "utf8")).toBe("mine");
-        const filesInFolder = Object.keys(readFolder(branch.outDir))
-          .map((path) => relative(branch.outDir, path).split(sep).join("/"))
+        expect(findPartFiles(branch.outFolder), `report ${reportNumber}`).toEqual([]);
+        expect(readFileSync(join(branch.outFolder, ownFileName), "utf8")).toBe("mine");
+        const filesInFolder = Object.keys(readFolder(branch.outFolder))
+          .map((path) => relative(branch.outFolder, path).split(sep).join("/"))
           .filter((fileName) => fileName !== ownFileName);
         const record = branch.store.getExportRecord(branch.sessionId);
         expect((record?.files ?? []).toSorted(), `report ${reportNumber}`).toEqual(filesInFolder.toSorted());
         // When: exported again, then the folder is complete and its checksum list holds
         await exportDay(branch, settings);
-        expect(await verifyFolder(branch.outDir), `report ${reportNumber}`).toMatchObject({
+        expect(await verifyFolder(branch.outFolder), `report ${reportNumber}`).toMatchObject({
           missingFileNames: [],
           changedFileNames: [],
           unlistedFileNames: [ownFileName],
@@ -323,7 +324,7 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
     // Given: a finished export, then a cancellation during the stills
     const settings = { ...DAY_SETTINGS, video: false };
     await exportDay(day, settings);
-    const folderBefore = readFolder(day.outDir);
+    const folderBefore = readFolder(day.outFolder);
     const recordBefore = getRecord();
     const controller = new AbortController();
     const options = {
@@ -332,21 +333,21 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
     };
     await expect(exportDay(day, settings, options)).rejects.toMatchObject({ name: "AbortError" });
     // Then: folder and record are as before
-    expect(readFolder(day.outDir)).toEqual(folderBefore);
+    expect(readFolder(day.outFolder)).toEqual(folderBefore);
     expect(getRecord()).toEqual(recordBefore);
     // Then: into a new folder, not even the folder is left
-    const newDay = { ...day, outDir: join(day.dir, "neu", "tief") };
-    mkdirSync(join(day.dir, "neu"));
+    const newDay = { ...day, outFolder: join(day.folder, "neu", "tief") };
+    mkdirSync(join(day.folder, "neu"));
     await expect(exportDay(newDay, settings, options)).rejects.toMatchObject({ name: "AbortError" });
-    expect(readdirSync(join(day.dir, "neu"))).toEqual([]);
-    rmSync(join(day.dir, "neu"), { recursive: true });
+    expect(readdirSync(join(day.folder, "neu"))).toEqual([]);
+    rmSync(join(day.folder, "neu"), { recursive: true });
   });
 
   it("writes nothing at all if the space does not suffice", async () => {
     // Given: a finished export; the video has to be rendered anew
     await exportDay(day);
     changeSound();
-    const folderBefore = readFolder(day.outDir);
+    const folderBefore = readFolder(day.outFolder);
     const recordBefore = getRecord();
     // When: exported with a video estimated larger than any drive
     const calls: string[] = [];
@@ -358,10 +359,10 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
     // Then: the error names it before anything changed
     await expect(failedExport).rejects.toMatchObject({
       code: "media/export.notEnoughSpace",
-      params: { missingBytes: expect.any(Number), forWhat: expect.stringMatching(/montageVideo|workDir/) },
+      params: { missingBytes: expect.any(Number), forWhat: expect.stringMatching(/montageVideo|workFolder/) },
     });
     expect(calls).toEqual([]);
-    expect(readFolder(day.outDir)).toEqual(folderBefore);
+    expect(readFolder(day.outFolder)).toEqual(folderBefore);
     expect(getRecord()).toEqual(recordBefore);
   });
 
@@ -375,18 +376,18 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
   it("clears away part files of a crashed export and leaves foreign files alone", async () => {
     // Given: a folder a crashed export left, with files of the user in it
     const settings = { ...DAY_SETTINGS, video: false, originals: true };
-    const deviceDir = join(day.outDir, "Originale", "Kamera");
-    mkdirSync(deviceDir, { recursive: true });
+    const deviceFolder = join(day.outFolder, "Originale", "Kamera");
+    mkdirSync(deviceFolder, { recursive: true });
     const leftFiles = [
-      join(day.outDir, `${BASE_NAME}.feldspur-teil.mp4`),
-      join(day.outDir, "Test.feldspur-teil.feldspur"),
-      join(deviceDir, "V-01_C0001.feldspur-teil.MP4"),
+      join(day.outFolder, `${BASE_NAME}.feldspur-teil.mp4`),
+      join(day.outFolder, "Test.feldspur-teil.feldspur"),
+      join(deviceFolder, "V-01_C0001.feldspur-teil.MP4"),
     ];
     const foreignFiles = [
-      join(day.outDir, "2026-09-14_Testmarkt (Kopie).docx"),
-      join(day.outDir, `${BASE_NAME}_Codierung.mx24`),
-      join(day.outDir, "Notiz zu feldspur-teil.txt"),
-      join(day.outDir, "Originale", "eigene Notiz.txt"),
+      join(day.outFolder, "2026-09-14_Testmarkt (Kopie).docx"),
+      join(day.outFolder, `${BASE_NAME}_Codierung.mx24`),
+      join(day.outFolder, "Notiz zu feldspur-teil.txt"),
+      join(day.outFolder, "Originale", "eigene Notiz.txt"),
     ];
     for (const path of [...leftFiles, ...foreignFiles]) writeFileSync(path, basename(path));
     // When: exported with, then without the originals
@@ -395,33 +396,33 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
     await exportDay(day, { ...settings, originals: false });
     // Then: the user's files are as they were, also next to the copies that were taken out
     for (const path of foreignFiles) expect(readFileSync(path, "utf8")).toBe(basename(path));
-    expect(readdirSync(join(day.outDir, "Originale"))).toEqual(["eigene Notiz.txt"]);
+    expect(readdirSync(join(day.outFolder, "Originale"))).toEqual(["eigene Notiz.txt"]);
   });
 
   it("does not overwrite an original that has the name of a file of the export", async () => {
     // Given: the video of an earlier export was collected as a source, and lies in the folder
-    mkdirSync(day.outDir);
-    const originalPath = join(day.outDir, VIDEO_NAME);
+    mkdirSync(day.outFolder);
+    const originalPath = join(day.outFolder, VIDEO_NAME);
     copyFileSync(findSource(day, "C0001.MP4").originalPath, originalPath);
     day.store.updateSource(findSource(day, "C0001.MP4").id, { originalPath });
-    const folderBefore = readFolder(day.outDir);
+    const folderBefore = readFolder(day.outFolder);
     // When: exported with video, then the export refuses before writing anything
     await expect(exportDay(day)).rejects.toMatchObject({
       code: "media/export.originalInFolder",
       params: { fileName: VIDEO_NAME },
     });
-    expect(readFolder(day.outDir)).toEqual(folderBefore);
+    expect(readFolder(day.outFolder)).toEqual(folderBefore);
     // When: exported without video, then the original is not cleared away as a leftover either
     expect(getNextActions(day, { ...DAY_SETTINGS, video: false }).montageVideo).toBe("none");
     await exportDay(day, { ...DAY_SETTINGS, video: false });
-    expect(readFolder(day.outDir)).toMatchObject(folderBefore);
+    expect(readFolder(day.outFolder)).toMatchObject(folderBefore);
   });
 
   it("does not overwrite a file the person puts into the folder while the export runs", async () => {
     // Given: an export without LIESMICH
     const settings = { ...DAY_SETTINGS, video: false };
     await exportDay(day, settings);
-    const ownPath = join(day.outDir, "LIESMICH.html");
+    const ownPath = join(day.outFolder, "LIESMICH.html");
     // When: exported with LIESMICH; meanwhile the person saves one of their own
     const cancelledRun = exportDay(
       day,
@@ -438,7 +439,7 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
       params: { fileName: "LIESMICH.html" },
     });
     expect(readFileSync(ownPath, "utf8")).toBe("my own");
-    expect(findPartFiles(day.outDir)).toEqual([]);
+    expect(findPartFiles(day.outFolder)).toEqual([]);
     expect(getRecord().files.toSorted()).toEqual(SMALL_FILE_NAMES.toSorted());
   });
 
@@ -450,20 +451,20 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
       // Given: an export with LIESMICH; the person moved two of its files elsewhere and left links in their places
       const settings = { ...DAY_SETTINGS, video: false, readme: true };
       await exportDay(day, settings);
-      const movedDir = join(day.dir, `Verschoben${branchNumber}`);
-      mkdirSync(movedDir);
+      const movedFolder = join(day.folder, `Verschoben${branchNumber}`);
+      mkdirSync(movedFolder);
       const linkedFileNames = [TRANSCRIPT_NAME, "LIESMICH.html"];
       for (const fileName of linkedFileNames) {
-        renameSync(join(day.outDir, fileName), join(movedDir, fileName));
-        symlinkSync(join(movedDir, fileName), join(day.outDir, fileName), "file");
+        renameSync(join(day.outFolder, fileName), join(movedFolder, fileName));
+        symlinkSync(join(movedFolder, fileName), join(day.outFolder, fileName), "file");
       }
-      const movedBefore = readFolder(movedDir);
+      const movedBefore = readFolder(movedFolder);
       // When: exported without LIESMICH: the session transcript is written anew, the LIESMICH taken out
       await exportDay(day, { ...settings, readme: false });
       // Then: the moved files are as they were; the folder has a new session transcript and no LIESMICH
-      expect(readFolder(movedDir)).toEqual(movedBefore);
-      expect(lstatSync(join(day.outDir, TRANSCRIPT_NAME)).isFile()).toBe(true);
-      expect(readdirSync(day.outDir)).not.toContain("LIESMICH.html");
+      expect(readFolder(movedFolder)).toEqual(movedBefore);
+      expect(lstatSync(join(day.outFolder, TRANSCRIPT_NAME)).isFile()).toBe(true);
+      expect(readdirSync(day.outFolder)).not.toContain("LIESMICH.html");
     },
   );
 
@@ -475,7 +476,7 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
       { ...DAY_SETTINGS, video: false },
       {
         onFolderStateChange: ({ files }) => {
-          if (!files.every((fileName) => existsSync(join(day.outDir, fileName)))) recordedFiles.push(files);
+          if (!files.every((fileName) => existsSync(join(day.outFolder, fileName)))) recordedFiles.push(files);
         },
       },
     );
@@ -485,37 +486,37 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
 
   it("does not replace the open project file by its copy, also via a link", async () => {
     // Given: the project was opened from the session's export folder; the folder is reached by another path
-    mkdirSync(day.outDir);
-    const openPath = join(day.outDir, "Test.feldspur");
+    mkdirSync(day.outFolder);
+    const openPath = join(day.outFolder, "Test.feldspur");
     day.store.backupTo(openPath);
     day.store.close();
     day.store = ProjectStore.open(openPath);
-    const linkedDir = join(day.dir, `Verweis${branchNumber}`);
-    symlinkSync(day.outDir, linkedDir, "junction");
+    const linkedFolder = join(day.folder, `Verweis${branchNumber}`);
+    symlinkSync(day.outFolder, linkedFolder, "junction");
     // When: exported with originals and project file, by both paths, then it refuses
-    for (const outDir of [day.outDir, linkedDir])
-      await expect(exportDay({ ...day, outDir }, { ...DAY_SETTINGS, originals: true })).rejects.toMatchObject({
+    for (const outFolder of [day.outFolder, linkedFolder])
+      await expect(exportDay({ ...day, outFolder }, { ...DAY_SETTINGS, originals: true })).rejects.toMatchObject({
         code: "media/export.projectFileInFolder",
       });
-    expect(readdirSync(day.outDir).filter((fileName) => !/-(wal|shm)$/.test(fileName))).toEqual(["Test.feldspur"]);
+    expect(readdirSync(day.outFolder).filter((fileName) => !/-(wal|shm)$/.test(fileName))).toEqual(["Test.feldspur"]);
   });
 
   it("says when the drive is not there instead of creating its folder", async () => {
     // Given: an export folder on a drive that is unplugged
-    const outDir = join(day.dir, "Laufwerk", "Ausgabe", "Testmarkt");
+    const outFolder = join(day.folder, "Laufwerk", "Ausgabe", "Testmarkt");
     // Then: the error names the folder, and nothing is created
-    await expect(exportDay({ ...day, outDir })).rejects.toMatchObject({
-      code: "media/export.exportDirMissing",
-      params: { dir: join(day.dir, "Laufwerk", "Ausgabe") },
+    await expect(exportDay({ ...day, outFolder })).rejects.toMatchObject({
+      code: "media/export.exportFolderMissing",
+      params: { folder: join(day.folder, "Laufwerk", "Ausgabe") },
     });
-    expect(existsSync(join(day.dir, "Laufwerk"))).toBe(false);
+    expect(existsSync(join(day.folder, "Laufwerk"))).toBe(false);
   });
 
   it("copies an original anew if its copy has the same size but other content", async () => {
     // Given: an export with originals and checksum list
     const settings = { ...DAY_SETTINGS, video: false, originals: true, manifest: true };
     await exportDay(day, settings);
-    const copyPath = Object.keys(readFolder(join(day.outDir, "Originale"))).find((path) => path.endsWith(".jpg"))!;
+    const copyPath = Object.keys(readFolder(join(day.outFolder, "Originale"))).find((path) => path.endsWith(".jpg"))!;
     const content = readFileSync(copyPath);
     const { atime, mtime } = statSync(copyPath);
     // When: a byte of a copy changes, with the same size and a time too close to tell that someone changed it
@@ -526,7 +527,7 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
     // Then: the copy is right again, and the list holds
     expect(readFileSync(copyPath)).toEqual(content);
     expect(states.originals).toBe("done");
-    expect(await verifyFolder(day.outDir)).toMatchObject({
+    expect(await verifyFolder(day.outFolder)).toMatchObject({
       missingFileNames: [],
       changedFileNames: [],
       unlistedFileNames: [],

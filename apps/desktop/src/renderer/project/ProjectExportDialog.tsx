@@ -7,12 +7,12 @@ import { msg } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import type { ExportDirState, SessionInProjectExportOverview } from "../../shared/api.ts";
+import type { ExportFolderReadiness, SessionInProjectExportOverview } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { formatBytes } from "../i18n/index.ts";
 import { getProjectExportOverviewQuery, usePlatform } from "../platform/index.ts";
 import { Button, Dialog, Field } from "../ui/index.ts";
-import { ExportDirControl } from "./ExportDirControl.tsx";
+import { ExportFolderControl } from "./ExportFolderControl.tsx";
 import { isSessionChoosable, ProjectExportSessionRow } from "./ProjectExportSessionRow.tsx";
 import { ProjectExportSummary } from "./ProjectExportSummary.tsx";
 import { useProjectExportDefaults } from "./useProjectExportDefaults.ts";
@@ -20,7 +20,7 @@ import { useIsExportRunning, useStartProjectExportFunction } from "./useProjectE
 import styles from "./ProjectExportDialog.module.css";
 
 /** What is wrong with the export folder on this computer; `null` where nothing is. */
-const EXPORT_DIR_PROBLEM = {
+const EXPORT_FOLDER_PROBLEM = {
   ready: null,
   missing: msg({
     comment: "Below the path of the export folder: it is not there (another computer, a drive is unplugged)",
@@ -32,7 +32,7 @@ const EXPORT_DIR_PROBLEM = {
   }),
   // The field itself says that none is chosen; starting asks for one first, so this does not hold it up.
   notChosen: null,
-} as const satisfies Record<ExportDirState, MessageDescriptor | null>;
+} as const satisfies Record<ExportFolderReadiness, MessageDescriptor | null>;
 
 /**
  * Which sessions are exported: all that can be, until the person takes one out.
@@ -75,7 +75,8 @@ export function ProjectExportDialog(props: {
   const { data: overview, error } = useQuery({ ...getProjectExportOverviewQuery(platform), enabled: props.open });
   const { chosenSessions, chooseSession, resetChoice } = useSessionChoice(overview?.sessions ?? []);
   const chosenCount = chosenSessions.length;
-  const hasExportDirProblem = overview !== undefined && EXPORT_DIR_PROBLEM[overview.exportDirState] !== null;
+  const hasExportFolderProblem =
+    overview !== undefined && EXPORT_FOLDER_PROBLEM[overview.exportFolderReadiness] !== null;
   const leave = () => {
     resetChoice();
     props.onClose();
@@ -103,7 +104,7 @@ export function ProjectExportDialog(props: {
           </Button>
           <Button
             variant="primary"
-            disabled={chosenCount === 0 || hasExportDirProblem || isExportRunning}
+            disabled={chosenCount === 0 || hasExportFolderProblem || isExportRunning}
             onClick={start}
           >
             <Plural
@@ -131,7 +132,12 @@ export function ProjectExportDialog(props: {
           ))}
         </ul>
         <DeletedFilesNote chosenSessions={chosenSessions} />
-        {overview && <ExportDirSection exportDir={overview.exportDir} exportDirState={overview.exportDirState} />}
+        {overview && (
+          <ExportFolderSection
+            exportFolder={overview.exportFolder}
+            exportFolderReadiness={overview.exportFolderReadiness}
+          />
+        )}
       </div>
     </Dialog>
   );
@@ -157,25 +163,25 @@ function DeletedFilesNote(props: { chosenSessions: readonly SessionInProjectExpo
 }
 
 /** The export folder with its button, and what holds for every session. */
-function ExportDirSection(props: { exportDir: string | null; exportDirState: ExportDirState }) {
+function ExportFolderSection(props: { exportFolder: string | null; exportFolderReadiness: ExportFolderReadiness }) {
   const { i18n } = useLingui();
-  const { error, isChanging, chooseExportDir } = useProjectExportDefaults();
-  const exportDirProblem = EXPORT_DIR_PROBLEM[props.exportDirState];
+  const { error, isChanging, chooseExportFolder } = useProjectExportDefaults();
+  const exportFolderProblem = EXPORT_FOLDER_PROBLEM[props.exportFolderReadiness];
   return (
-    <section className={styles.exportDirSection}>
+    <section className={styles.exportFolderSection}>
       <Field
         label={
-          <span className={styles.exportDirLabel}>
+          <span className={styles.exportFolderLabel}>
             <Trans comment="Dialog that exports all sessions: label of the export folder">Ausgabeordner</Trans>
           </span>
         }
-        error={exportDirProblem && i18n._(exportDirProblem)}
+        error={exportFolderProblem && i18n._(exportFolderProblem)}
       >
-        <ExportDirControl
+        <ExportFolderControl
           place="dialog"
-          exportDir={props.exportDir}
+          exportFolder={props.exportFolder}
           isChanging={isChanging}
-          onChoose={chooseExportDir}
+          onChoose={chooseExportFolder}
         />
       </Field>
       {error && <ErrorNote error={error} />}

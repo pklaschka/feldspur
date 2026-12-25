@@ -5,7 +5,7 @@ import type { BackupInfo, ChangeStep } from "@feldspur/core";
 import type { BackupOverview, ChangeLogStep, ListedBackup } from "../../shared/api.ts";
 import { SESSION_ID } from "./fixtures.ts";
 
-const DIR = "/Beispiel/Zoo-Sicherungen";
+const FOLDER = "/Beispiel/Zoo-Sicherungen";
 
 /**
  * A backup in the list.
@@ -23,7 +23,7 @@ function createListedBackup(
   const fileName = `Zoo_${createdAt.replaceAll(":", "-")}_${kind}.feldspur`;
   const copyPath = `/Beispiel/Zoo (Stand ${createdAt.replace("T", "_").replaceAll(":", "-")}).feldspur`;
   return {
-    path: `${DIR}/${fileName}`,
+    path: `${FOLDER}/${fileName}`,
     fileName,
     kind,
     createdAt,
@@ -121,7 +121,7 @@ export const CHANGE_LOG: ChangeLogStep[] = [
  * before it, and older ones from before the first step in the change log, more than the list shows at first.
  */
 export const BACKUPS: BackupOverview = {
-  dir: DIR,
+  folder: FOLDER,
   keepAutomatic: 10,
   lastAutomaticAt: "2026-11-30T14:02:00",
   lastError: null,

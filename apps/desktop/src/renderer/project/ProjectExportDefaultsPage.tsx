@@ -10,7 +10,7 @@ import { Button, Caption, Field, SavedMark, Sheet } from "../ui/index.ts";
 import { ProjectExportDefaultsFiles } from "./ProjectExportDefaultsFiles.tsx";
 import { ProjectExportDefaultsGroup } from "./ProjectExportDefaultsGroup.tsx";
 import { ProjectExportDefaultsVideo } from "./ProjectExportDefaultsVideo.tsx";
-import { ExportDirControl } from "./ExportDirControl.tsx";
+import { ExportFolderControl } from "./ExportFolderControl.tsx";
 import { useProjectExportDefaults, type ProjectExportDefaultsHandle } from "./useProjectExportDefaults.ts";
 import { WithAside } from "./WithAside.tsx";
 import styles from "./ProjectExportDefaultsPage.module.css";
@@ -46,7 +46,7 @@ export function ProjectExportDefaultsPart() {
         {error && <ErrorNote error={error} />}
         {projectExportDefaults && (
           <div className={styles.projectExportDefaultsPage}>
-            <ExportDirGroup projectExportDefaultsHandle={projectExportDefaultsHandle} />
+            <ExportFolderGroup projectExportDefaultsHandle={projectExportDefaultsHandle} />
             <ProjectExportDefaultsVideo
               projectExportDefaults={projectExportDefaults}
               onChange={changeProjectExportDefaults}
@@ -63,8 +63,8 @@ export function ProjectExportDefaultsPart() {
 }
 
 /** The group “Ausgabeordner”: the folder every session gets its subfolder in. */
-function ExportDirGroup(props: { projectExportDefaultsHandle: ProjectExportDefaultsHandle }) {
-  const { projectExportDefaults, isChanging, chooseExportDir } = props.projectExportDefaultsHandle;
+function ExportFolderGroup(props: { projectExportDefaultsHandle: ProjectExportDefaultsHandle }) {
+  const { projectExportDefaults, isChanging, chooseExportFolder } = props.projectExportDefaultsHandle;
   return (
     <ProjectExportDefaultsGroup
       heading={<Trans comment="Defaults for the export: heading of the group on the folder">Ausgabeordner</Trans>}
@@ -74,11 +74,11 @@ function ExportDirGroup(props: { projectExportDefaultsHandle: ProjectExportDefau
         label={<Trans comment="Defaults for the export: label of the export folder">Ordner</Trans>}
         hint={<Trans>Jeder Einsatz bekommt darin einen Unterordner mit Datum und Namen.</Trans>}
       >
-        <ExportDirControl
+        <ExportFolderControl
           place="page"
-          exportDir={projectExportDefaults?.exportDir ?? null}
+          exportFolder={projectExportDefaults?.exportFolder ?? null}
           isChanging={isChanging}
-          onChoose={chooseExportDir}
+          onChoose={chooseExportFolder}
         />
       </Field>
     </ProjectExportDefaultsGroup>

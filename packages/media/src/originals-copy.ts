@@ -36,7 +36,7 @@ const E = defineErrors("media/originals-copy", {
 export type OriginalsCopyErrors = ErrorsOf<typeof E>;
 
 /** Subfolder of the copies in the session's export folder. */
-export const ORIGINALS_DIR = "Originale";
+export const ORIGINALS_FOLDER = "Originale";
 
 /** Longest folder or file name, in characters and in bytes (Linux allows 255, the part file needs a few). */
 const MAX_PART_LENGTH = 120;
@@ -70,22 +70,22 @@ export interface OriginalCopy {
  * `Originale/Ohne_Gerät/`. Two devices with similar-sounding names get separate folders (“Kamera”, “Kamera_2”).
  */
 export function planOriginals(sources: readonly Source[], devices: readonly Device[]): OriginalCopy[] {
-  const folder = new Map<string | null, string>();
+  const folderNameByDeviceId = new Map<string | null, string>();
   const used = new Set<string>();
   const getDeviceFolder = (id: string | null) => {
-    if (!folder.has(id)) {
+    if (!folderNameByDeviceId.has(id)) {
       const label = id ? (devices.find((device) => device.id === id)?.label ?? "Gerät") : "Ohne Gerät";
       const base = toSafePathPart(label);
       let name = base;
       for (let suffix = 2; used.has(name.toLowerCase()); suffix++) name = `${base}_${suffix}`;
       used.add(name.toLowerCase());
-      folder.set(id, name);
+      folderNameByDeviceId.set(id, name);
     }
-    return folder.get(id)!;
+    return folderNameByDeviceId.get(id)!;
   };
   return sources.map((source) => ({
     source,
-    path: `${ORIGINALS_DIR}/${getDeviceFolder(source.deviceId)}/${toSafePathPart(`${source.label}_${source.fileName}`)}`,
+    path: `${ORIGINALS_FOLDER}/${getDeviceFolder(source.deviceId)}/${toSafePathPart(`${source.label}_${source.fileName}`)}`,
   }));
 }
 
@@ -126,18 +126,18 @@ export interface CopyOriginalsOptions {
 }
 
 /**
- * Copies one original to `dest` in the session's folder `outDir`, reads the copy again and checks it against the checksum
+ * Copies one original to `dest` in the session's folder `outFolder`, reads the copy again and checks it against the checksum
  * from collecting.
  */
 async function copyOriginal(
   source: Source,
-  outDir: string,
+  outFolder: string,
   dest: string,
   abortSignal: AbortSignal | undefined,
   { onBytes, onComplete }: { onBytes: (bytes: number) => void; onComplete: () => void },
 ): Promise<void> {
   // The folders below the session's are made as needed, but never that one: if it is gone, so are the files before.
-  await stat(outDir);
+  await stat(outFolder);
   await mkdir(dirname(dest), { recursive: true });
   let writtenBytes = 0;
   await writeViaPartFile(
@@ -166,11 +166,11 @@ async function copyOriginal(
 }
 
 /**
- * Copies the planned originals to `outDir`, which must exist. Progress in bytes: writing and re-checking each count the size once, so
+ * Copies the planned originals to `outFolder`, which must exist. Progress in bytes: writing and re-checking each count the size once, so
  * `total` is twice the originals. Cancel via `abortSignal`; a half-written copy is removed.
  */
 export async function copyOriginals(
-  outDir: string,
+  outFolder: string,
   plan: readonly OriginalCopy[],
   options: CopyOriginalsOptions = {},
 ): Promise<CopyResult> {
@@ -191,7 +191,7 @@ export async function copyOriginals(
   onProgress?.(done, total);
   for (const { source, path } of plan) {
     abortSignal?.throwIfAborted();
-    const dest = join(outDir, ...path.split("/"));
+    const dest = join(outFolder, ...path.split("/"));
     // The original itself lies at this place (project opened from the session's export folder and the copies linked as
     // originals): it is its own copy.
     const isOriginalItself = existsSync(dest) && isSameFile(source.originalPath, dest);
@@ -207,7 +207,7 @@ export async function copyOriginals(
       log("export", `original missing, no copy: ${source.label} ${source.originalPath}`);
       result.missing.push(source);
     } else {
-      await copyOriginal(source, outDir, dest, abortSignal, {
+      await copyOriginal(source, outFolder, dest, abortSignal, {
         onBytes: (bytes) => onProgress?.(done + bytes, total),
         onComplete: () => options.onCopyComplete?.(path),
       });
@@ -222,8 +222,8 @@ export async function copyOriginals(
 }
 
 /** Remove empty folders under `Originale/`, e.g. after old copies were dropped. */
-export async function pruneOriginalsDir(outDir: string): Promise<void> {
-  const root = join(outDir, ORIGINALS_DIR);
+export async function pruneOriginalsFolder(outFolder: string): Promise<void> {
+  const root = join(outFolder, ORIGINALS_FOLDER);
   if (!existsSync(root)) return;
   const walk = async (folder: string): Promise<boolean> => {
     let empty = true;
@@ -239,7 +239,7 @@ export async function pruneOriginalsDir(outDir: string): Promise<void> {
 
 /** Result of “Prüfsummen einer Ausgabe prüfen…” (check folder). */
 export interface FolderCheck {
-  dir: string;
+  folder: string;
   /** Number of files in the checksum list. */
   listedFileCount: number;
   /** Of those, unchanged. */
@@ -267,17 +267,17 @@ export function parseManifest(text: string): { sha: string; path: string }[] {
  *
  * @returns Checksum by path; empty without a list.
  */
-export async function readChecksumsInFolder(dir: string): Promise<Map<string, string>> {
-  const text = await readFile(join(dir, MANIFEST_NAME), "utf8").catch(() => "");
+export async function readChecksumsInFolder(folder: string): Promise<Map<string, string>> {
+  const text = await readFile(join(folder, MANIFEST_NAME), "utf8").catch(() => "");
   return new Map(parseManifest(text).map(({ sha, path }) => [path, sha]));
 }
 
-/** All files under `dir` as paths with “/”, relative to `dir`. */
-async function findFiles(dir: string): Promise<string[]> {
+/** All files under `folder` as paths with “/”, relative to `folder`. */
+async function findFiles(folder: string): Promise<string[]> {
   const out: string[] = [];
-  for (const entry of await readdir(dir, { withFileTypes: true, recursive: true })) {
+  for (const entry of await readdir(folder, { withFileTypes: true, recursive: true })) {
     if (!entry.isFile()) continue;
-    out.push(relative(dir, join(entry.parentPath, entry.name)).split(sep).join("/"));
+    out.push(relative(folder, join(entry.parentPath, entry.name)).split(sep).join("/"));
   }
   return out;
 }
@@ -295,19 +295,19 @@ const normalizePathForComparing = (path: string) => path.normalize("NFC");
  * @param options.onProgress How many of the listed files are through, and how many the list names.
  */
 export async function verifyFolder(
-  dir: string,
+  folder: string,
   options: { abortSignal?: AbortSignal; onProgress?: (doneCount: number, totalCount: number) => void } = {},
 ): Promise<FolderCheck> {
   let text: string;
   try {
-    text = await readFile(join(dir, MANIFEST_NAME), "utf8");
+    text = await readFile(join(folder, MANIFEST_NAME), "utf8");
   } catch {
     throw E.noManifest({ name: MANIFEST_NAME });
   }
   const entries = parseManifest(text);
   if (!entries.length) throw E.manifestEmpty({ name: MANIFEST_NAME });
   const folderCheck: FolderCheck = {
-    dir,
+    folder,
     listedFileCount: entries.length,
     unchangedFileCount: 0,
     missingFileNames: [],
@@ -315,7 +315,7 @@ export async function verifyFolder(
     unlistedFileNames: [],
   };
   options.onProgress?.(0, entries.length);
-  const filePaths = await findFiles(dir);
+  const filePaths = await findFiles(folder);
   const filePathByComparedPath = new Map(
     filePaths.map((filePath) => [normalizePathForComparing(filePath), filePath] as const),
   );
@@ -323,7 +323,7 @@ export async function verifyFolder(
     options.abortSignal?.throwIfAborted();
     // The name as the folder spells it; without one the listed path has to do (a link, or a drive that ignores case).
     const filePath = filePathByComparedPath.get(normalizePathForComparing(entry.path)) ?? entry.path;
-    const path = join(dir, ...filePath.split("/"));
+    const path = join(folder, ...filePath.split("/"));
     const stats = await stat(path).catch(() => null);
     if (!stats?.isFile()) folderCheck.missingFileNames.push(entry.path);
     else if ((await computeFileSha256(path, { abortSignal: options.abortSignal })) === entry.sha)
@@ -338,7 +338,7 @@ export async function verifyFolder(
   );
   log(
     "export",
-    `folder checked ${dir}: ${folderCheck.unchangedFileCount} of ${folderCheck.listedFileCount} unchanged, ${folderCheck.missingFileNames.length} missing, ${folderCheck.changedFileNames.length} changed, ${folderCheck.unlistedFileNames.length} added`,
+    `folder checked ${folder}: ${folderCheck.unchangedFileCount} of ${folderCheck.listedFileCount} unchanged, ${folderCheck.missingFileNames.length} missing, ${folderCheck.changedFileNames.length} changed, ${folderCheck.unlistedFileNames.length} added`,
   );
   return folderCheck;
 }

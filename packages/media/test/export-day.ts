@@ -37,37 +37,37 @@ export const DAY_SETTINGS: ExportSettings = {
 };
 
 export interface ExportDay {
-  dir: string;
+  folder: string;
   /** Folder with the originals. */
-  rawDir: string;
+  rawFolder: string;
   /** Folder the export goes to; created by the first one. */
-  outDir: string;
+  outFolder: string;
   projectPath: string;
   store: ProjectStore;
   sessionId: Id;
 }
 
 export async function createExportDay(): Promise<ExportDay> {
-  const dir = mkdtempSync(join(tmpdir(), "feldspur-export-day-"));
-  const rawDir = join(dir, "roh");
-  mkdirSync(rawDir);
-  makeSyncAudio(join(rawDir, "ZOOM0001.m4a"), {
+  const folder = mkdtempSync(join(tmpdir(), "feldspur-export-day-"));
+  const rawFolder = join(folder, "roh");
+  mkdirSync(rawFolder);
+  makeSyncAudio(join(rawFolder, "ZOOM0001.m4a"), {
     seconds: 6,
     creationTime: "2026-09-14T08:15:00.000000Z",
     talk: [[0, 5]],
   });
-  makeSyncVideo(join(rawDir, "C0001.MP4"), {
+  makeSyncVideo(join(rawFolder, "C0001.MP4"), {
     seconds: 3,
     creationTime: "2026-09-14T08:15:01.000000Z",
     talk: [[0, 2]],
   });
-  makePhoto(join(rawDir, "IMG_20260914_101503.jpg"), "0x8a4fbf");
-  makeDiaryPage(join(rawDir, "Tagebuch_S01.jpg"), 1);
-  const projectPath = join(dir, "Projekt.feldspur");
+  makePhoto(join(rawFolder, "IMG_20260914_101503.jpg"), "0x8a4fbf");
+  makeDiaryPage(join(rawFolder, "Tagebuch_S01.jpg"), 1);
+  const projectPath = join(folder, "Projekt.feldspur");
   const store = ProjectStore.create(projectPath, { name: "Test" });
   const sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14" }).id;
-  applyImport(store, sessionId, await scanPaths([rawDir]));
-  const day = { dir, rawDir, outDir: join(dir, "Ausgabe"), projectPath, store, sessionId };
+  applyImport(store, sessionId, await scanPaths([rawFolder]));
+  const day = { folder, rawFolder, outFolder: join(folder, "Ausgabe"), projectPath, store, sessionId };
   store.setReferenceDevice(findSource(day, "ZOOM0001.m4a").deviceId!);
   store.addDiaryEntry({
     sessionId,
@@ -81,7 +81,7 @@ export async function createExportDay(): Promise<ExportDay> {
 
 export function removeExportDay(day: ExportDay | undefined): void {
   day?.store.close();
-  if (day) rmSync(day.dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  if (day) rmSync(day.folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 }
 
 export const findSource = ({ store, sessionId }: ExportDay, fileName: string) =>
@@ -89,15 +89,15 @@ export const findSource = ({ store, sessionId }: ExportDay, fileName: string) =>
 
 /** The same day with a copy of the project file, so that a test can change it without the others noticing. */
 export function branchExportDay(day: ExportDay, name: string): ExportDay {
-  const projectPath = join(day.dir, `${name}.feldspur`);
+  const projectPath = join(day.folder, `${name}.feldspur`);
   day.store.backupTo(projectPath);
   return { ...day, projectPath, store: ProjectStore.open(projectPath) };
 }
 
 /** Another export folder with the same day, as if copied with everything in it. */
-export function copyFolder(fromDir: string, toDir: string): void {
-  mkdirSync(toDir, { recursive: true });
-  for (const fileName of readdirSync(fromDir)) copyFileSync(join(fromDir, fileName), join(toDir, fileName));
+export function copyFolder(fromFolder: string, toFolder: string): void {
+  mkdirSync(toFolder, { recursive: true });
+  for (const fileName of readdirSync(fromFolder)) copyFileSync(join(fromFolder, fileName), join(toFolder, fileName));
 }
 
 let transparentPng: Buffer | null = null;
@@ -120,8 +120,8 @@ export const drawNothing: OverlayRenderer = async (_header, frames, format) => {
 };
 
 /** The session's export into the folder of the day, as the app looks it up: every folder has its own record. */
-const findRecordOfOutDir = ({ store, sessionId, outDir }: ExportDay) =>
-  store.listExportRecords(sessionId).find(({ dir }) => dir === outDir) ?? null;
+const findRecordOfOutFolder = ({ store, sessionId, outFolder }: ExportDay) =>
+  store.listExportRecords(sessionId).find(({ folder }) => folder === outFolder) ?? null;
 
 /** Exports as the app does: options from the settings, with the session's last export in the same folder. */
 export async function exportDay(
@@ -129,8 +129,8 @@ export async function exportDay(
   settings: ExportSettings = DAY_SETTINGS,
   options: ExportOptions = {},
 ): Promise<ExportResult> {
-  const { store, sessionId, outDir } = day;
-  const lastExport = findRecordOfOutDir(day);
+  const { store, sessionId, outFolder } = day;
+  const lastExport = findRecordOfOutFolder(day);
   const fingerprint = getExportFingerprint(store, sessionId, settings);
   const saveRecord = (record: {
     files: string[];
@@ -140,7 +140,7 @@ export async function exportDay(
     store.saveExportRecord({
       sessionId,
       exportedAt: new Date().toISOString(),
-      dir: outDir,
+      folder: outFolder,
       durationMs: 1000,
       options: settings,
       fingerprint,
@@ -149,7 +149,7 @@ export async function exportDay(
       reusableFileKeys: record.reusableFileKeys,
       fileStamps: record.fileStamps,
     });
-  const result = await exportSession(store, sessionId, outDir, {
+  const result = await exportSession(store, sessionId, outFolder, {
     video: settings.video,
     viewer: settings.viewer,
     resolve: settings.resolve,
@@ -172,17 +172,17 @@ export async function exportDay(
     ...options,
   });
   saveRecord(result);
-  store.saveExportRecord({ ...findRecordOfOutDir(day)!, isIncomplete: false });
+  store.saveExportRecord({ ...findRecordOfOutFolder(day)!, isIncomplete: false });
   return result;
 }
 
 /** What the room “Ausgabe” announces for the next export, by kind. */
 export function getNextActions(day: ExportDay, settings: ExportSettings = DAY_SETTINGS) {
-  const { store, sessionId, outDir } = day;
+  const { store, sessionId, outFolder } = day;
   const plannedFiles = planExportFiles(store, sessionId, {
     settings,
-    lastExport: findRecordOfOutDir(day),
-    sessionExportDir: outDir,
+    lastExport: findRecordOfOutFolder(day),
+    sessionExportFolder: outFolder,
   });
   return Object.fromEntries(plannedFiles.map(({ kind, nextAction }) => [kind, nextAction]));
 }

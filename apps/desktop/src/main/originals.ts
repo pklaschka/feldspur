@@ -127,10 +127,10 @@ export async function relinkFile(store: ProjectStore, sourceId: Id, path: string
 export async function searchOriginals(
   store: ProjectStore,
   sessionId: Id,
-  dir: string,
+  folder: string,
   onProgress?: (scannedCount: number, phase: FileCheckPhase, fileName: string) => void,
 ): Promise<OriginalsSearch> {
-  return searchOriginalsAmong(store, store.listSources(sessionId), dir, onProgress);
+  return searchOriginalsAmong(store, store.listSources(sessionId), folder, onProgress);
 }
 
 /**
@@ -140,7 +140,7 @@ export async function searchOriginals(
 export async function searchOriginalsAmong(
   store: ProjectStore,
   sources: Source[],
-  dir: string,
+  folder: string,
   onProgress?: (scannedCount: number, phase: FileCheckPhase, fileName: string) => void,
 ): Promise<OriginalsSearch> {
   // First the quick check (missing, size differs), then the checksum for the rest: otherwise an original of the same
@@ -149,7 +149,7 @@ export async function searchOriginalsAmong(
   const needingRelink = new Set(checks.filter((check) => NEEDS_RELINK.has(check.state)).map((check) => check.sourceId));
   const wanted = sources.filter((source) => needingRelink.has(source.id));
   if (!wanted.length) return { relinked: [], rejected: [], stillMissing: [], scannedCount: 0, truncated: false };
-  const findOriginalsResult = await findOriginals(wanted, dir, { cache: hashCache, onProgress });
+  const findOriginalsResult = await findOriginals(wanted, folder, { cache: hashCache, onProgress });
   if (findOriginalsResult.found.length) {
     store.history.record(`${RELINK_STEP}: ${findOriginalsResult.found.length}`, () => {
       for (const found of findOriginalsResult.found) store.updateSource(found.sourceId, { originalPath: found.path });

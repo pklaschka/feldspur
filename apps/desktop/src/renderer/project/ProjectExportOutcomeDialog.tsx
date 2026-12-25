@@ -7,9 +7,9 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import type { ProjectExportOutcome } from "../../shared/api.ts";
-import { shortenHomeDir } from "../../shared/folder.ts";
+import { shortenHomeFolder } from "../../shared/folder.ts";
 import { ErrorNote } from "../errors/index.ts";
-import { EXPORT_DIR_GONE_TEXT } from "../i18n/index.ts";
+import { EXPORT_FOLDER_GONE_TEXT } from "../i18n/index.ts";
 import { usePlatform } from "../platform/index.ts";
 import { Button, Dialog, Note } from "../ui/index.ts";
 import { ProjectExportOutcomeRow } from "./ProjectExportOutcomeRow.tsx";
@@ -43,19 +43,19 @@ export function ProjectExportOutcomeDialog() {
 /** The ways into the folder. What fails there is said in the dialog, since messages wait while a dialog is open. */
 function useFolderLinks() {
   const platform = usePlatform();
-  const showDirMutation = useMutation({ mutationFn: () => platform.showProjectExportDir() });
+  const showFolderMutation = useMutation({ mutationFn: () => platform.showProjectExportFolder() });
   const openReadmeMutation = useMutation({ mutationFn: () => platform.openProjectReadme() });
   const showPathToFixMutation = useMutation({ mutationFn: () => platform.showPathToFix(null) });
   return {
-    showDir: () => showDirMutation.mutate(),
+    showFolder: () => showFolderMutation.mutate(),
     openReadme: () => openReadmeMutation.mutate(),
     /** Shows what is in the way of the export in the file manager, marked in its folder. */
     showPathToFix: () => showPathToFixMutation.mutate(),
     /** “LIESMICH öffnen” found no file: it was moved or deleted since the export. */
     isReadmeMissing: openReadmeMutation.data === false,
     /** “Ordner zeigen” or “Im Ordner zeigen” opened no folder: it was moved or deleted since the export. */
-    isDirMissing: showDirMutation.data === false || showPathToFixMutation.data === false,
-    error: showDirMutation.error ?? openReadmeMutation.error ?? showPathToFixMutation.error,
+    isFolderMissing: showFolderMutation.data === false || showPathToFixMutation.data === false,
+    error: showFolderMutation.error ?? openReadmeMutation.error ?? showPathToFixMutation.error,
   };
 }
 
@@ -72,9 +72,9 @@ function FolderLinksNotes(props: { folderLinks: ReturnType<typeof useFolderLinks
           </Trans>
         </Note>
       )}
-      {folderLinks.isDirMissing && (
+      {folderLinks.isFolderMissing && (
         <Note tone="warn" role="status">
-          {t(EXPORT_DIR_GONE_TEXT)}
+          {t(EXPORT_FOLDER_GONE_TEXT)}
         </Note>
       )}
       {folderLinks.error && <ErrorNote error={folderLinks.error} />}
@@ -89,30 +89,30 @@ function FolderLinksNotes(props: { folderLinks: ReturnType<typeof useFolderLinks
  *
  * @param props.onShowPathToFix Shows what is in the way; `null`: there is nothing to show.
  */
-function ExportDirErrorSection(props: { exportDirError: WireError; onShowPathToFix: (() => void) | null }) {
-  const { projectExportDefaults, savedAt, error, isChanging, chooseExportDir } = useProjectExportDefaults();
-  const newExportDir = savedAt > 0 ? projectExportDefaults?.exportDir : null;
-  const shownExportDir = newExportDir && shortenHomeDir(newExportDir);
+function ExportFolderErrorSection(props: { exportFolderError: WireError; onShowPathToFix: (() => void) | null }) {
+  const { projectExportDefaults, savedAt, error, isChanging, chooseExportFolder } = useProjectExportDefaults();
+  const newExportFolder = savedAt > 0 ? projectExportDefaults?.exportFolder : null;
+  const shownExportFolder = newExportFolder && shortenHomeFolder(newExportFolder);
   return (
     <>
-      {!shownExportDir && <ErrorNote error={restoreFromWire(props.exportDirError)} />}
+      {!shownExportFolder && <ErrorNote error={restoreFromWire(props.exportFolderError)} />}
       <p role="status">
-        {shownExportDir && (
-          <Trans comment="Result of exporting all sessions, after another export folder was chosen; {shownExportDir}: its path">
-            Der Ausgabeordner ist jetzt {shownExportDir}.
+        {shownExportFolder && (
+          <Trans comment="Result of exporting all sessions, after another export folder was chosen; {shownExportFolder}: its path">
+            Der Ausgabeordner ist jetzt {shownExportFolder}.
           </Trans>
         )}
       </p>
       {error && <ErrorNote error={error} />}
-      <div className={styles.exportDirErrorActions}>
-        {!shownExportDir && props.onShowPathToFix && (
+      <div className={styles.exportFolderErrorActions}>
+        {!shownExportFolder && props.onShowPathToFix && (
           <Button icon="folder" onClick={props.onShowPathToFix}>
             <Trans comment="Button in the result of exporting all sessions: shows the file that is in the way in the system's file manager">
               Im Ordner zeigen
             </Trans>
           </Button>
         )}
-        <Button icon="folder" disabled={isChanging} onClick={chooseExportDir}>
+        <Button icon="folder" disabled={isChanging} onClick={chooseExportFolder}>
           <Trans comment="Button in the result of exporting all sessions when the export folder could not be used: asks for another one">
             Ausgabeordner ändern…
           </Trans>
@@ -134,7 +134,7 @@ function OutcomeActions(props: {
   return (
     <>
       {!isNotBegun(projectExportOutcome) && (
-        <Button icon="folder" onClick={folderLinks.showDir}>
+        <Button icon="folder" onClick={folderLinks.showFolder}>
           <Trans comment="Button that shows the export folder in the file manager">Ordner zeigen</Trans>
         </Button>
       )}
@@ -160,7 +160,7 @@ function OutcomeActions(props: {
 /** What stands below the sessions about the readme they share; nothing where the folder's error says it already. */
 function ReadmeNote(props: { projectExportOutcome: ProjectExportOutcome }) {
   const { projectExportOutcome } = props;
-  if (projectExportOutcome.exportDirError) return null;
+  if (projectExportOutcome.exportFolderError) return null;
   if (!isReadmeWritten(projectExportOutcome) && projectExportOutcome.isComplete) return null;
   return (
     <p className={styles.readmeNote}>
@@ -180,7 +180,7 @@ function ReadmeNote(props: { projectExportOutcome: ProjectExportOutcome }) {
 function OutcomeDialog(props: { open: boolean; projectExportOutcome: ProjectExportOutcome; onClose: () => void }) {
   const { i18n } = useLingui();
   const { projectExportOutcome } = props;
-  const { exportDirError, sessions } = projectExportOutcome;
+  const { exportFolderError, sessions } = projectExportOutcome;
   const folderLinks = useFolderLinks();
   const startProjectExport = useStartProjectExportFunction();
   const isExportRunning = useIsExportRunning();
@@ -202,9 +202,9 @@ function OutcomeDialog(props: { open: boolean; projectExportOutcome: ProjectExpo
       }
     >
       <div className={styles.projectExportOutcomeDialog}>
-        {exportDirError && (
-          <ExportDirErrorSection
-            exportDirError={exportDirError}
+        {exportFolderError && (
+          <ExportFolderErrorSection
+            exportFolderError={exportFolderError}
             onShowPathToFix={projectExportOutcome.pathToFix === null ? null : folderLinks.showPathToFix}
           />
         )}

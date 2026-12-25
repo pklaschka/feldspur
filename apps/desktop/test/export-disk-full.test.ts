@@ -10,7 +10,7 @@ import { ProjectExportDefaults, ProjectStore } from "@feldspur/core";
 import { applyImport, scanPaths, type ExportFileProgress } from "@feldspur/media";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { hasFFmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
-import { createExportDir } from "./export-dir.ts";
+import { createExportFolder } from "./export-folder.ts";
 import { openExportWindow } from "./fake-webcontents.ts";
 import { fakePowerSaveBlocker } from "./power-blocker.ts";
 
@@ -27,9 +27,9 @@ vi.mock("node:fs/promises", async (importOriginal) => ({
 }));
 vi.mock("@feldspur/media", async (importOriginal) => {
   const media = await importOriginal<typeof import("@feldspur/media")>();
-  const exportSession: typeof media.exportSession = async (_store, _sessionId, outDir, options) => {
+  const exportSession: typeof media.exportSession = async (_store, _sessionId, outFolder, options) => {
     options?.onFiles?.(disk.exportFiles as ExportFileProgress[]);
-    throw media.toFriendlyWriteError(Object.assign(new Error("ENOSPC"), { code: "ENOSPC" }), outDir);
+    throw media.toFriendlyWriteError(Object.assign(new Error("ENOSPC"), { code: "ENOSPC" }), outFolder);
   };
   return { ...media, exportSession };
 });
@@ -37,12 +37,12 @@ const { runSessionExport } = await import("../src/main/export.ts");
 const { setWindow } = await import("../src/main/state.ts");
 
 describe.skipIf(!hasFFmpeg())("an export that filled up the drive", () => {
-  let dir: string;
+  let folder: string;
   let store: ProjectStore;
   let sessionId: string;
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-disk-full-"));
-    const raw = join(dir, "roh");
+    folder = mkdtempSync(join(tmpdir(), "feldspur-disk-full-"));
+    const raw = join(folder, "roh");
     mkdirSync(raw);
     makeSyncVideo(join(raw, "C0001.MP4"), { seconds: 2, creationTime: "2026-09-14T08:18:47.000000Z" });
     store = ProjectStore.open(":memory:");
@@ -51,7 +51,8 @@ describe.skipIf(!hasFFmpeg())("an export that filled up the drive", () => {
   });
   afterAll(() => {
     store.close();
-    for (const path of [dir, userData]) rmSync(path, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    for (const path of [folder, userData])
+      rmSync(path, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   /** The outcome with this much free space left afterwards, and the montage video in this state when it stopped. */
@@ -62,7 +63,7 @@ describe.skipIf(!hasFFmpeg())("an export that filled up the drive", () => {
       store,
       webContents: openExportWindow(setWindow).webContents,
       sessionId,
-      targetExportDir: createExportDir(dir, "ausgabe"),
+      targetExportFolder: createExportFolder(folder, "ausgabe"),
       options: { settings: ProjectExportDefaults.parse({ video: true }) },
     });
   };

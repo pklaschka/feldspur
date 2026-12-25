@@ -18,15 +18,15 @@ import { MIGRATIONS } from "../../../packages/core/src/db/migrations.ts";
 import { addTranscriptLine } from "../src/main/recording-transcript.ts";
 import { formatStepLabel, TABLE_LABEL } from "../src/shared/changelog.ts";
 
-let dir: string;
+let folder: string;
 let store: ProjectStore;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "feldspur-log-"));
-  store = ProjectStore.create(join(dir, "t.feldspur"), { name: "Test" });
+  folder = mkdtempSync(join(tmpdir(), "feldspur-log-"));
+  store = ProjectStore.create(join(folder, "t.feldspur"), { name: "Test" });
 });
 afterEach(() => {
   store.close();
-  rmSync(dir, { recursive: true, force: true });
+  rmSync(folder, { recursive: true, force: true });
 });
 
 /** Made-up session with a recorder and one audio recording, as one step in the history. */

@@ -12,25 +12,25 @@ import { planOriginals } from "../src/originals-copy.ts";
 /** Two drives: folders under /tmp lie on the system's drive, all others on the external one. */
 const createDrives =
   (freeBytes: { system: number; external: number }) =>
-  async (dir: string): Promise<DriveSpace> => {
-    const driveId = dir.startsWith("/tmp") ? "system" : "external";
+  async (folder: string): Promise<DriveSpace> => {
+    const driveId = folder.startsWith("/tmp") ? "system" : "external";
     return { driveId, freeBytes: freeBytes[driveId] };
   };
 
 describe("Space check", () => {
   const spaceNeeds: SpaceNeed[] = [
-    { dir: "/ziel", bytes: 50, forWhat: null },
-    { dir: "/ziel", bytes: 300, forWhat: "montageVideo" },
-    { dir: "/ziel", bytes: 500, forWhat: "originals" },
-    { dir: "/tmp/cache", bytes: 260, forWhat: "workDir" },
-    { dir: "/tmp", bytes: 40, forWhat: "workDir" },
+    { folder: "/ziel", bytes: 50, forWhat: null },
+    { folder: "/ziel", bytes: 300, forWhat: "montageVideo" },
+    { folder: "/ziel", bytes: 500, forWhat: "originals" },
+    { folder: "/tmp/cache", bytes: 260, forWhat: "workFolder" },
+    { folder: "/tmp", bytes: 40, forWhat: "workFolder" },
   ];
 
   it.each`
     external | system | params
     ${850}   | ${300} | ${null}
     ${849}   | ${300} | ${{ missingBytes: 1, forWhat: "originals" }}
-    ${850}   | ${200} | ${{ missingBytes: 100, forWhat: "workDir" }}
+    ${850}   | ${200} | ${{ missingBytes: 100, forWhat: "workFolder" }}
   `("adds up what goes onto the same drive ($external, $system)", async ({ external, system, params }) => {
     const check = ensureSpace(spaceNeeds, createDrives({ external, system }));
     if (params === null) await expect(check).resolves.toBeUndefined();
@@ -56,7 +56,7 @@ describe("Space check", () => {
   });
 
   it("asks the system, also for a folder that does not exist yet", async () => {
-    const needOf = (bytes: number): SpaceNeed[] => [{ dir: "/gibt/es/nicht", bytes, forWhat: "originals" }];
+    const needOf = (bytes: number): SpaceNeed[] => [{ folder: "/gibt/es/nicht", bytes, forWhat: "originals" }];
     await expect(ensureSpace(needOf(1000))).resolves.toBeUndefined();
     await expect(ensureSpace(needOf(1024 ** 6))).rejects.toMatchObject({ code: "media/export.notEnoughSpace" });
   });

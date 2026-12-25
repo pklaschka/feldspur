@@ -5,7 +5,7 @@
  */
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { CURRENT_OVERVIEW, EXPORT_DIR, EXPORT_RUN, WRITTEN } from "../src/renderer/gallery/export-fixture.ts";
+import { CURRENT_OVERVIEW, EXPORT_FOLDER, EXPORT_RUN, WRITTEN } from "../src/renderer/gallery/export-fixture.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { createExportStandIns, resetRoomStores } from "../src/renderer/platform/index.ts";
@@ -26,7 +26,7 @@ describe("the end of an export", () => {
   it("keeps the running card until the folder is known anew, then gives “Der Ordner steht.” the focus", async () => {
     // Given: a session that was never exported; the main process answers the overview late once the export is over
     const stand = createExportStandIns();
-    const startDefaults = { exportDir: EXPORT_DIR, videoHeight: 720 };
+    const startDefaults = { exportFolder: EXPORT_FOLDER, videoHeight: 720 };
     let announceExportRun: (exportRun: ExportRun | null) => void = () => {};
     let answerExport: (sessionExportOutcome: SessionExportOutcome) => void = () => {};
     let answerOverview: (sessionExportOverview: SessionExportOverview) => void = () => {};

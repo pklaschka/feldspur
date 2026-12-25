@@ -14,11 +14,11 @@ import styles from "./OneTimeExportCard.module.css";
  * into, that this holds for one export only and changed choices stay, an export of the session that lies there already
  * and what the next one deletes there; then “Ausgeben” and the way back, “Doch in den Ausgabeordner”.
  *
- * @param props.oneTimeExportDir The chosen folder; the session gets its subfolder in it, which the bar above names.
+ * @param props.oneTimeExportFolder The chosen folder; the session gets its subfolder in it, which the bar above names.
  * @param props.timelineOpenWorkNote the sentence about open work on the time axis; nothing while none are open.
  */
 export function OneTimeExportCard(props: {
-  oneTimeExportDir: string;
+  oneTimeExportFolder: string;
   sessionExportOverview: SessionExportOverview;
   includesVideo: boolean;
   /** Why “Ausgeben” is off while another session is being exported; `undefined`: it is not. */
@@ -27,7 +27,7 @@ export function OneTimeExportCard(props: {
   headingRef: Ref<HTMLHeadingElement>;
 }) {
   const { i18n } = useLingui();
-  const { oneTimeExportDir, sessionExportOverview } = props;
+  const { oneTimeExportFolder, sessionExportOverview } = props;
   const { lastExport } = sessionExportOverview;
   const exportedAtText = lastExport && formatDateTime(lastExport.exportedAt, i18n.locale);
   return (
@@ -41,8 +41,8 @@ export function OneTimeExportCard(props: {
       }
     >
       <p>
-        <Trans comment="Room “Ausgabe”, card about an export into another folder this one time; {oneTimeExportDir}: path of the chosen folder, set bold">
-          Die nächste Ausgabe geht nach <strong>{oneTimeExportDir}</strong>, die danach wieder in den Ausgabeordner.
+        <Trans comment="Room “Ausgabe”, card about an export into another folder this one time; {oneTimeExportFolder}: path of the chosen folder, set bold">
+          Die nächste Ausgabe geht nach <strong>{oneTimeExportFolder}</strong>, die danach wieder in den Ausgabeordner.
         </Trans>
       </p>
       {exportedAtText && (
@@ -60,7 +60,7 @@ export function OneTimeExportCard(props: {
       <DeletedFilesNote plannedExportFiles={sessionExportOverview.plannedExportFiles} />
       <StatusCardActions>
         <CommandButton command={EXPORT_COMMANDS.startExport} variant="primary" />
-        <CommandButton command={EXPORT_COMMANDS.forgetOneTimeExportDir} />
+        <CommandButton command={EXPORT_COMMANDS.forgetOneTimeExportFolder} />
       </StatusCardActions>
       <ExportBlockedNote exportBlockedReason={props.exportBlockedReason} />
       <NextExportDurationNote sessionExportOverview={sessionExportOverview} includesVideo={props.includesVideo} />

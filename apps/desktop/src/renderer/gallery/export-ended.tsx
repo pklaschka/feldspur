@@ -9,10 +9,10 @@ import {
   createWireError,
   createPlannedExportFiles,
   CURRENT_OVERVIEW,
-  EXPORT_DIR,
+  EXPORT_FOLDER,
   EXPORT_ELSEWHERE,
   HELD,
-  SESSION_EXPORT_DIR,
+  SESSION_EXPORT_FOLDER,
   WRITTEN,
 } from "./export-fixture.ts";
 import { SESSION_ID } from "./fixtures.ts";
@@ -38,7 +38,7 @@ export const ENDED_EXPORT_STATES: readonly GalleryState[] = [
       sessionExportOutcome: {
         kind: "cancelled",
         exportFiles: createExportFiles(3, "failed"),
-        targetExportDir: EXPORT_DIR,
+        targetExportFolder: EXPORT_FOLDER,
       },
     }),
   },
@@ -58,7 +58,7 @@ export const ENDED_EXPORT_STATES: readonly GalleryState[] = [
       sessionExportOutcome: {
         kind: "cancelled",
         exportFiles: createExportFiles(6, "failed"),
-        targetExportDir: EXPORT_DIR,
+        targetExportFolder: EXPORT_FOLDER,
       },
     }),
   },
@@ -68,7 +68,7 @@ export const ENDED_EXPORT_STATES: readonly GalleryState[] = [
     title: "Ausgabe: just finished into another folder this one time",
     render: showRoom({
       sessionExportOverview: { ...CURRENT_OVERVIEW, lastExport: null, lastExportElsewhere: EXPORT_ELSEWHERE },
-      sessionExportOutcome: { ...WRITTEN, dir: EXPORT_ELSEWHERE.dir },
+      sessionExportOutcome: { ...WRITTEN, folder: EXPORT_ELSEWHERE.folder },
     }),
   },
   {
@@ -78,9 +78,9 @@ export const ENDED_EXPORT_STATES: readonly GalleryState[] = [
     render: showRoom({
       sessionExportOutcome: {
         kind: "failed",
-        error: createWireError("media/export.notEnoughSpace", { missingBytes: 1.2e9, forWhat: "workDir" }),
+        error: createWireError("media/export.notEnoughSpace", { missingBytes: 1.2e9, forWhat: "workFolder" }),
         exportFiles: [],
-        targetExportDir: EXPORT_DIR,
+        targetExportFolder: EXPORT_FOLDER,
         overrides: { videoHeight: 540 },
         missingBytes: 1.2e9,
         pathToFix: null,
@@ -93,7 +93,10 @@ export const ENDED_EXPORT_STATES: readonly GalleryState[] = [
     title: "Ausgabe: just finished, the folder of an earlier export lies beside it",
     render: showRoom({
       sessionExportOverview: CURRENT_OVERVIEW,
-      sessionExportOutcome: { ...WRITTEN, formerSessionExportDir: `${EXPORT_DIR}/Feldtag_2026-09-14_Wochenmarkt` },
+      sessionExportOutcome: {
+        ...WRITTEN,
+        formerSessionExportFolder: `${EXPORT_FOLDER}/Feldtag_2026-09-14_Wochenmarkt`,
+      },
     }),
   },
   {
@@ -103,11 +106,11 @@ export const ENDED_EXPORT_STATES: readonly GalleryState[] = [
     render: showRoom({
       sessionExportOutcome: {
         kind: "failed",
-        error: createWireError("media/write-check.noWriteAccess", { dir: SESSION_EXPORT_DIR }),
+        error: createWireError("media/write-check.noWriteAccess", { folder: SESSION_EXPORT_FOLDER }),
         exportFiles: [],
-        targetExportDir: EXPORT_DIR,
+        targetExportFolder: EXPORT_FOLDER,
         missingBytes: null,
-        pathToFix: SESSION_EXPORT_DIR,
+        pathToFix: SESSION_EXPORT_FOLDER,
       },
     }),
   },
@@ -123,9 +126,9 @@ export const ENDED_EXPORT_STATES: readonly GalleryState[] = [
           fileName: "LIESMICH.html",
         }),
         exportFiles: [],
-        targetExportDir: EXPORT_DIR,
+        targetExportFolder: EXPORT_FOLDER,
         missingBytes: null,
-        pathToFix: `${SESSION_EXPORT_DIR}/LIESMICH.html`,
+        pathToFix: `${SESSION_EXPORT_FOLDER}/LIESMICH.html`,
       },
     }),
   },
@@ -142,9 +145,9 @@ export const ENDED_EXPORT_STATES: readonly GalleryState[] = [
           fileName: "2026-09-14_Wochenmarkt.docx",
         }),
         exportFiles: [],
-        targetExportDir: EXPORT_DIR,
+        targetExportFolder: EXPORT_FOLDER,
         missingBytes: null,
-        pathToFix: `${SESSION_EXPORT_DIR}/2026-09-14_Wochenmarkt.docx`,
+        pathToFix: `${SESSION_EXPORT_FOLDER}/2026-09-14_Wochenmarkt.docx`,
       },
     }),
   },
@@ -153,7 +156,7 @@ export const ENDED_EXPORT_STATES: readonly GalleryState[] = [
     group: "rooms/export",
     title: "Ausgabe: another folder chosen for the next export only, nothing started yet",
     render: showRoom({
-      sessionExportOverview: { ...CURRENT_OVERVIEW, oneTimeExportDir: "/Volumes/USB-Stick/Für das Archiv" },
+      sessionExportOverview: { ...CURRENT_OVERVIEW, oneTimeExportFolder: "/Volumes/USB-Stick/Für das Archiv" },
     }),
   },
   {
@@ -161,12 +164,12 @@ export const ENDED_EXPORT_STATES: readonly GalleryState[] = [
     group: "rooms/export",
     title: "Ausgabe: failed in the folder chosen for this one time",
     render: showRoom({
-      sessionExportOverview: { oneTimeExportDir: "/Volumes/USB-Stick/Für das Archiv" },
+      sessionExportOverview: { oneTimeExportFolder: "/Volumes/USB-Stick/Für das Archiv" },
       sessionExportOutcome: {
         kind: "failed",
         error: createWireError("media/write-check.fileOpenElsewhere", { file: "2026-09-14_Wochenmarkt.docx" }),
         exportFiles: [],
-        targetExportDir: "/Volumes/USB-Stick/Für das Archiv",
+        targetExportFolder: "/Volumes/USB-Stick/Für das Archiv",
         missingBytes: null,
         pathToFix: "/Volumes/USB-Stick/Für das Archiv/2026-09-14_Wochenmarkt/2026-09-14_Wochenmarkt.docx",
       },

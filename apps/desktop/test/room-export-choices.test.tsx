@@ -9,12 +9,12 @@ import {
   createExportFiles,
   createWireError,
   CURRENT_OVERVIEW,
-  EXPORT_DIR,
+  EXPORT_FOLDER,
   EXPORT_ELSEWHERE,
   EXPORT_RUN,
   HELD,
   NO_SPACE,
-  SESSION_EXPORT_DIR,
+  SESSION_EXPORT_FOLDER,
   WRITTEN,
 } from "../src/renderer/gallery/export-fixture.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
@@ -33,7 +33,7 @@ const CURRENT_EXPORT = CURRENT_OVERVIEW!.lastExport!;
 const CANCELLED: SessionExportOutcomeWithoutStartDefaults = {
   kind: "cancelled",
   exportFiles: createExportFiles(3, "failed"),
-  targetExportDir: EXPORT_DIR,
+  targetExportFolder: EXPORT_FOLDER,
 };
 
 /** Opens the room; `more` replaces calls of the stand-ins and gets them, for calls that build on another. */
@@ -200,16 +200,16 @@ describe("what stays open to change", () => {
 
 describe("another export folder", () => {
   it("starts anew: nothing lies there yet, the export before is named and can be shown", async () => {
-    const showSessionExportDir = vi.fn(async () => true);
+    const showSessionExportFolder = vi.fn(async () => true);
     await openRoom({ sessionExportOverview: { lastExport: null, lastExportElsewhere: EXPORT_ELSEWHERE } }, () => ({
-      showSessionExportDir,
+      showSessionExportFolder,
     }));
     expect(getMainText()).toContain("In diesen Ordner noch nicht ausgegeben.");
-    expect(getMainText()).toContain(EXPORT_ELSEWHERE.dir);
+    expect(getMainText()).toContain(EXPORT_ELSEWHERE.folder);
     expect(getButton("Ausgeben")?.disabled).toBe(false);
     expect(getBoxes()).toHaveLength(11);
     await click(getButton("Diesen Ordner zeigen"));
-    expect(showSessionExportDir).toHaveBeenCalledWith(SESSION_ID, EXPORT_ELSEWHERE.dir);
+    expect(showSessionExportFolder).toHaveBeenCalledWith(SESSION_ID, EXPORT_ELSEWHERE.folder);
   });
 
   it("says what it deletes in a folder that holds an export the project does not remember", async () => {
@@ -237,7 +237,7 @@ describe("another export folder", () => {
     async ({ sessionExportOutcome }) => {
       // Given: an export into the first folder stopped
       await openRoom({ sessionExportOutcome }, (stand) => ({
-        chooseExportDir: () => stand.setProjectExportDefaults({ exportDir: "/Volumes/Neu" }),
+        chooseExportFolder: () => stand.setProjectExportDefaults({ exportFolder: "/Volumes/Neu" }),
       }));
       expect(getMainText()).not.toContain("Noch nicht ausgegeben.");
       // When
@@ -260,14 +260,14 @@ describe("another export folder", () => {
     );
     await act(settle);
     await click(getButton("Platz geschaffen, erneut versuchen"));
-    expect(exportSession).toHaveBeenCalledWith(SESSION_ID, { targetExportDir: EXPORT_DIR, overrides: undefined });
+    expect(exportSession).toHaveBeenCalledWith(SESSION_ID, { targetExportFolder: EXPORT_FOLDER, overrides: undefined });
   });
 
   it("shows an export into another folder this one time until the card is closed", async () => {
     // Given: the export folder holds nothing, the export went elsewhere
     await openRoom({
       sessionExportOverview: { ...CURRENT_OVERVIEW, lastExport: null, lastExportElsewhere: EXPORT_ELSEWHERE },
-      sessionExportOutcome: { ...WRITTEN, dir: EXPORT_ELSEWHERE.dir },
+      sessionExportOutcome: { ...WRITTEN, folder: EXPORT_ELSEWHERE.folder },
     });
     expect(getMainText()).toContain("Der Ordner steht.");
     expect(getMainText()).toContain("in einem anderen Ordner");
@@ -279,20 +279,20 @@ describe("another export folder", () => {
   });
 
   it("opens the folder of the export it shows", async () => {
-    const showSessionExportDir = vi.fn(async () => true);
-    await openRoom({ sessionExportOverview: CURRENT_OVERVIEW }, () => ({ showSessionExportDir }));
+    const showSessionExportFolder = vi.fn(async () => true);
+    await openRoom({ sessionExportOverview: CURRENT_OVERVIEW }, () => ({ showSessionExportFolder }));
     await click(getButton("Ordner zeigen"));
-    expect(showSessionExportDir).toHaveBeenCalledWith(SESSION_ID, SESSION_EXPORT_DIR);
+    expect(showSessionExportFolder).toHaveBeenCalledWith(SESSION_ID, SESSION_EXPORT_FOLDER);
   });
 });
 
 describe("“Einmalig in anderen Ordner ausgeben…”", () => {
-  const OTHER_DIR = "/Volumes/USB";
+  const OTHER_FOLDER = "/Volumes/USB";
 
   it("starts nothing, shows the folder, leaves the choice open and exports there with “Ausgeben”", async () => {
     // Given
     const exportSession = vi.fn(async () => null);
-    await openRoom({ sessionExportOverview: CURRENT_OVERVIEW, chosenOneTimeExportDir: OTHER_DIR }, () => ({
+    await openRoom({ sessionExportOverview: CURRENT_OVERVIEW, chosenOneTimeExportFolder: OTHER_FOLDER }, () => ({
       exportSession,
     }));
     // When
@@ -301,7 +301,7 @@ describe("“Einmalig in anderen Ordner ausgeben…”", () => {
     // Then: nothing has started, the room is about the other folder
     expect(exportSession).not.toHaveBeenCalled();
     expect(getMainText()).toContain("Einmalig in einen anderen Ordner");
-    expect(getMainText()).toContain(OTHER_DIR);
+    expect(getMainText()).toContain(OTHER_FOLDER);
     expect(document.activeElement?.textContent).toBe("Einmalig in einen anderen Ordner");
     // And: files can still be chosen
     await click(getRow("LIESMICH")?.querySelector("input"));
@@ -309,12 +309,12 @@ describe("“Einmalig in anderen Ordner ausgeben…”", () => {
     expect(getRow("LIESMICH")?.querySelector("input")?.checked).toBe(false);
     // When, Then
     await click(getButton("Ausgeben"));
-    expect(exportSession).toHaveBeenCalledExactlyOnceWith(SESSION_ID, { targetExportDir: OTHER_DIR });
+    expect(exportSession).toHaveBeenCalledExactlyOnceWith(SESSION_ID, { targetExportFolder: OTHER_FOLDER });
   });
 
   it("goes back to the export folder without having written anything", async () => {
     // Given
-    await openRoom({ sessionExportOverview: CURRENT_OVERVIEW, chosenOneTimeExportDir: OTHER_DIR });
+    await openRoom({ sessionExportOverview: CURRENT_OVERVIEW, chosenOneTimeExportFolder: OTHER_FOLDER });
     await click(getButton("Einmalig in anderen Ordner ausgeben…"));
     await act(settle);
     // When
@@ -322,12 +322,12 @@ describe("“Einmalig in anderen Ordner ausgeben…”", () => {
     await act(settle);
     // Then
     expect(getMainText()).toContain("Der Ordner steht.");
-    expect(getMainText()).not.toContain(OTHER_DIR);
+    expect(getMainText()).not.toContain(OTHER_FOLDER);
     expect(getButton("Ausgabeordner ändern…")?.disabled).toBe(false);
   });
 
   it("says so when the chosen folder is the export folder already", async () => {
-    await openRoom({ sessionExportOverview: CURRENT_OVERVIEW, chosenOneTimeExportDir: EXPORT_DIR });
+    await openRoom({ sessionExportOverview: CURRENT_OVERVIEW, chosenOneTimeExportFolder: EXPORT_FOLDER });
     await click(getButton("Einmalig in anderen Ordner ausgeben…"));
     await act(settle);
     expect(getMainText()).toContain("Der Ordner steht.");
@@ -337,7 +337,9 @@ describe("“Einmalig in anderen Ordner ausgeben…”", () => {
   it("takes the same way out of a failed export", async () => {
     // Given: no space in the export folder
     const exportSession = vi.fn(async () => null);
-    await openRoom({ sessionExportOutcome: NO_SPACE, chosenOneTimeExportDir: OTHER_DIR }, () => ({ exportSession }));
+    await openRoom({ sessionExportOutcome: NO_SPACE, chosenOneTimeExportFolder: OTHER_FOLDER }, () => ({
+      exportSession,
+    }));
     // When
     await click(getButton("Einmalig in anderen Ordner ausgeben…"));
     await act(settle);
@@ -350,9 +352,12 @@ describe("“Einmalig in anderen Ordner ausgeben…”", () => {
   it("shows the prepared export when the folder of a failed one is chosen again", async () => {
     // Given
     await openRoom({
-      sessionExportOverview: { oneTimeExportDir: OTHER_DIR },
-      sessionExportOutcome: { ...NO_SPACE, targetExportDir: OTHER_DIR } as SessionExportOutcomeWithoutStartDefaults,
-      chosenOneTimeExportDir: OTHER_DIR,
+      sessionExportOverview: { oneTimeExportFolder: OTHER_FOLDER },
+      sessionExportOutcome: {
+        ...NO_SPACE,
+        targetExportFolder: OTHER_FOLDER,
+      } as SessionExportOutcomeWithoutStartDefaults,
+      chosenOneTimeExportFolder: OTHER_FOLDER,
     });
     expect(getMainText()).toContain("Die Ausgabe ist nicht fertig geworden.");
     // When
@@ -369,7 +374,7 @@ describe("“Einmalig in anderen Ordner ausgeben…”", () => {
     await openRoom({ sessionExportOutcome: NO_SPACE }, (stand) => ({
       getSessionExportOverview: async (sessionId) => ({
         ...(await stand.getSessionExportOverview(sessionId)),
-        oneTimeExportDir: isDismissed ? OTHER_DIR : null,
+        oneTimeExportFolder: isDismissed ? OTHER_FOLDER : null,
       }),
       dismissSessionExportOutcome: async () => void (isDismissed = true),
     }));
@@ -383,8 +388,8 @@ describe("“Einmalig in anderen Ordner ausgeben…”", () => {
 
   it("says after a failure there which folder it is about, and offers the way back", async () => {
     await openRoom({
-      sessionExportOverview: { oneTimeExportDir: OTHER_DIR },
-      sessionExportOutcome: { ...CANCELLED, targetExportDir: OTHER_DIR },
+      sessionExportOverview: { oneTimeExportFolder: OTHER_FOLDER },
+      sessionExportOutcome: { ...CANCELLED, targetExportFolder: OTHER_FOLDER },
     });
     expect(getMainText()).toContain("Ausgabe abgebrochen.");
     expect(getMainText()).toContain("Einmaliger Ordner");
@@ -408,7 +413,7 @@ describe("“Prüfsummen einer Ausgabe prüfen…”", () => {
     { state: "failed", options: { sessionExportOutcome: NO_SPACE } },
     { state: "held", options: { sessionExportOutcome: HELD } },
     { state: "nothing to export", options: { sessionExportOverview: { exportability: "nothingTimed" } } },
-    { state: "into another folder", options: { sessionExportOverview: { oneTimeExportDir: "/Volumes/USB" } } },
+    { state: "into another folder", options: { sessionExportOverview: { oneTimeExportFolder: "/Volumes/USB" } } },
   ])("can always be clicked: $state", async ({ options }) => {
     const checkExportFolder = vi.fn(async () => null);
     await openRoom(options, () => ({ checkExportFolder }));
@@ -425,14 +430,14 @@ describe("a file in the folder that stops the export", () => {
       fileName: "LIESMICH.html",
     }),
     exportFiles: [],
-    targetExportDir: EXPORT_DIR,
+    targetExportFolder: EXPORT_FOLDER,
     missingBytes: null,
     pathToFix,
   });
 
   it("can be shown in the file manager before trying again", async () => {
     const showPathToFix = vi.fn(async () => true);
-    await openRoom({ sessionExportOutcome: createFailure(`${SESSION_EXPORT_DIR}/LIESMICH.html`) }, () => ({
+    await openRoom({ sessionExportOutcome: createFailure(`${SESSION_EXPORT_FOLDER}/LIESMICH.html`) }, () => ({
       showPathToFix,
     }));
     await click(getButton("Im Ordner zeigen"));

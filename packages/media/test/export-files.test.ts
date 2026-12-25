@@ -36,7 +36,7 @@ describe("plan of the next export", () => {
     const plannedExportFiles = planExportFiles(store, sessionId, {
       settings: ProjectExportDefaults.parse(patch),
       lastExport: null,
-      sessionExportDir: null,
+      sessionExportFolder: null,
     });
     store.close();
     // Every kind has its row, in the order of the list

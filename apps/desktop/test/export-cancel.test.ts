@@ -12,7 +12,7 @@ import { applyImport, scanPaths } from "@feldspur/media";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { hasFFmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
 import { openExportWindow, reloadPage } from "./fake-webcontents.ts";
-import { createExportDir } from "./export-dir.ts";
+import { createExportFolder } from "./export-folder.ts";
 import { fakePowerSaveBlocker } from "./power-blocker.ts";
 import { IPC, type ExportRun } from "../src/shared/api.ts";
 
@@ -28,13 +28,13 @@ const { abortExport, getSessionExportOutcome, isExportRunning } = await import("
 const { setWindow } = await import("../src/main/state.ts");
 
 describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and errors", () => {
-  let dir: string;
+  let folder: string;
   let store: ProjectStore;
   let sessionId: string;
 
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-cancel-"));
-    const raw = join(dir, "roh");
+    folder = mkdtempSync(join(tmpdir(), "feldspur-cancel-"));
+    const raw = join(folder, "roh");
     mkdirSync(raw);
     makeSyncVideo(join(raw, "C0001.MP4"), { seconds: 20, creationTime: "2026-09-14T08:18:47.000000Z" });
     store = ProjectStore.open(":memory:");
@@ -43,7 +43,7 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
   });
   afterAll(() => {
     store?.close();
-    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     rmSync(userData, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
@@ -51,24 +51,24 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
   const openWindow = (...listeners: [((exportRun: ExportRun | null) => void)?, ((channel: string) => void)?]) =>
     openExportWindow(setWindow, ...listeners);
   const exportInto = (
-    targetExportDir: string,
+    targetExportFolder: string,
     { video = false, window = openWindow() }: { video?: boolean; window?: ExportWindow } = {},
   ) =>
     runSessionExport({
       store,
       webContents: window.webContents,
       sessionId,
-      targetExportDir,
+      targetExportFolder,
       options: { settings: ProjectExportDefaults.parse({ video }), overrides: { videoHeight: 540 } },
     });
   const isRenderingVideo = (exportRun: ExportRun | null) => exportRun?.exportProgress?.step === "montageVideo";
   /** A window in which the person cancels as soon as the montage video is rendered. */
   const openCancellingWindow = () => openWindow((exportRun) => void (isRenderingVideo(exportRun) && abortExport()));
-  const getFileNames = (dirName: string) => readdirSync(join(dirName, readdirSync(dirName)[0]!));
+  const getFileNames = (folderName: string) => readdirSync(join(folderName, readdirSync(folderName)[0]!));
 
   it("ends as cancelled and no longer counts the old export in the same folder as current", async () => {
     // Given: a finished export without video, recorded as the last state in the project file
-    const out = createExportDir(dir, "ausgabe");
+    const out = createExportFolder(folder, "ausgabe");
     expect(await exportInto(out)).toMatchObject({ kind: "written" });
     expect(store.getExportRecord(sessionId)).toMatchObject({ isIncomplete: false });
 
@@ -98,7 +98,7 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
 
   it("is incomplete from the first write on, so a crash does not leave a half one as current", async () => {
     // Given: a finished export in this folder
-    const out = createExportDir(dir, "absturz");
+    const out = createExportFolder(folder, "absturz");
     await exportInto(out);
     // When: exporting again with video, looking at the record during the video
     let recordDuringVideo: unknown = null;
@@ -114,10 +114,10 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
 
   it("leaves the record of an export into another folder alone when the new one is cancelled", async () => {
     // Given: a finished export elsewhere
-    await exportInto(createExportDir(dir, "woanders"));
+    await exportInto(createExportFolder(folder, "woanders"));
     const lastExport = store.getExportRecord(sessionId);
     // When
-    await exportInto(createExportDir(dir, "neuer-ort"), { video: true, window: openCancellingWindow() });
+    await exportInto(createExportFolder(folder, "neuer-ort"), { video: true, window: openCancellingWindow() });
     // Then: that folder is untouched and still what it was
     expect(store.getExportRecord(sessionId)).toEqual(lastExport);
   });
@@ -133,7 +133,7 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
         });
     });
     // When: exporting
-    await exportInto(createExportDir(dir, "wach"), { window });
+    await exportInto(createExportFolder(folder, "wach"), { window });
     // Then: the computer stays awake at every step and the window unthrottled; afterwards both are released
     expect(seen.length).toBeGreaterThan(0);
     expect(seen.every(({ types, throttling }) => types.join() === "prevent-app-suspension" && !throttling)).toBe(true);
@@ -142,13 +142,13 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
   });
 
   it("releases the computer also after a cancellation", async () => {
-    await exportInto(createExportDir(dir, "wach-abbruch"), { video: true, window: openCancellingWindow() });
+    await exportInto(createExportFolder(folder, "wach-abbruch"), { video: true, window: openCancellingWindow() });
     expect(power.blocker.active.size).toBe(0);
   });
 
   it("fails instead of hanging when the UI reloads during the overlays (issue #137)", async () => {
     // Given: a UI that gets the request for overlays, never answers and reloads instead
-    const out = createExportDir(dir, "reloaded");
+    const out = createExportFolder(folder, "reloaded");
     const window: ExportWindow = openWindow(undefined, (channel) => {
       if (channel === IPC.overlayRequest) queueMicrotask(() => reloadPage(window.webContents));
     });
@@ -157,7 +157,7 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
     // Then: the reason and the files are kept for the page that was loaded anew
     expect(outcome).toMatchObject({
       kind: "failed",
-      targetExportDir: out,
+      targetExportFolder: out,
       error: { code: "main/export-renderer-bridge.surfaceGone" },
     });
     expect(getSessionExportOutcome(sessionId)).toEqual(outcome);
@@ -172,7 +172,7 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
       if (exportRun?.exportProgress) reloadPage(window.webContents);
     });
     // When, Then
-    expect(await exportInto(createExportDir(dir, "neu-geladen"), { window })).toMatchObject({ kind: "written" });
+    expect(await exportInto(createExportFolder(folder, "neu-geladen"), { window })).toMatchObject({ kind: "written" });
   });
 
   it("does not take a frame that loads in the page, or a change of room, for a reload", async () => {
@@ -185,7 +185,7 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
       setTimeout(abortExport, 20);
     });
     // When, Then: it ran until then
-    expect(await exportInto(createExportDir(dir, "raumwechsel"), { video: true, window })).toMatchObject({
+    expect(await exportInto(createExportFolder(folder, "raumwechsel"), { video: true, window })).toMatchObject({
       kind: "cancelled",
     });
   });
@@ -193,19 +193,19 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
   it("keeps the state of the old export if the pre-check already fails", async () => {
     // Given: a finished export whose .docx is not writable (as if open in Word; as a folder, so that it also fails as
     // root)
-    const out = createExportDir(dir, "vorab");
+    const out = createExportFolder(folder, "vorab");
     await exportInto(out);
     const lastExport = store.getExportRecord(sessionId)!;
     const getPath = (extension: string) =>
       join(
-        lastExport.dir,
+        lastExport.folder,
         lastExport.files.find((fileName) => fileName.endsWith(extension))!,
       );
     rmSync(getPath(".docx"));
     mkdirSync(getPath(".docx"));
     // When
     store.updateSession(sessionId, { place: "Südstadt" });
-    expect(await exportInto(out)).toMatchObject({ kind: "failed", targetExportDir: out });
+    expect(await exportInto(out)).toMatchObject({ kind: "failed", targetExportFolder: out });
     // Then: nothing was written; state and “Erneut ausgeben” (export again) including the folder remain
     expect(store.getExportRecord(sessionId)).toEqual(lastExport);
     expect(existsSync(getPath(".xlsx"))).toBe(true);
@@ -214,11 +214,11 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
 
   it("creates nothing where the export folder and its drive are missing", async () => {
     // Given: a folder on a drive that is not connected
-    const missingDrive = join(dir, "laufwerk");
+    const missingDrive = join(folder, "laufwerk");
     // When
     const outcome = await exportInto(join(missingDrive, "Ausgabe"));
     // Then
-    expect(outcome).toMatchObject({ kind: "failed", error: { code: "media/export.exportDirMissing" } });
+    expect(outcome).toMatchObject({ kind: "failed", error: { code: "media/export.exportFolderMissing" } });
     expect(existsSync(missingDrive)).toBe(false);
   });
 });

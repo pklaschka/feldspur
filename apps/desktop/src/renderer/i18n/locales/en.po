@@ -2197,7 +2197,7 @@ msgid "Ändern"
 msgstr "Change"
 
 #. Button beside the export folder: opens the system's folder dialog
-#: apps/desktop/src/renderer/project/ExportDirControl.tsx
+#: apps/desktop/src/renderer/project/ExportFolderControl.tsx
 msgid "Ändern…"
 msgstr "Change…"
 
@@ -2746,7 +2746,7 @@ msgstr "Export of {exportDateText} is <0>out of date</0>"
 #. Room “Ausgabe”: heading of the bar with the export folder
 #: apps/desktop/src/renderer/project/ProjectExportDefaultsPage.tsx
 #: apps/desktop/src/renderer/project/ProjectExportDialog.tsx
-#: apps/desktop/src/renderer/rooms/export/ExportDirBar.tsx
+#: apps/desktop/src/renderer/rooms/export/ExportFolderBar.tsx
 msgid "Ausgabeordner"
 msgstr "Export folder"
 
@@ -2763,7 +2763,7 @@ msgid "Ausgabeordner wählen"
 msgstr "Choose export folder"
 
 #. Room “Ausgabe”, bar at the top: link that asks for the export folder while none is chosen
-#: apps/desktop/src/renderer/rooms/export/ExportDirBar.tsx
+#: apps/desktop/src/renderer/rooms/export/ExportFolderBar.tsx
 msgid "Ausgabeordner wählen…"
 msgstr "Choose export folder…"
 
@@ -2777,10 +2777,10 @@ msgstr "Export"
 msgid "Ausgeben geht trotzdem"
 msgstr "You can export anyway"
 
-#. Room “Ausgabe”, note on an export in another folder; {exportedAtText}: date and time; {dir}: path of the folder
+#. Room “Ausgabe”, note on an export in another folder; {exportedAtText}: date and time; {folder}: path of the folder
 #: apps/desktop/src/renderer/rooms/export/status/ExportElsewhereNote.tsx
-msgid "Ausgegeben am {exportedAtText} nach {dir}. Feldspur ändert dort nichts."
-msgstr "Exported on {exportedAtText} to {dir}. Feldspur changes nothing there."
+msgid "Ausgegeben am {exportedAtText} nach {folder}. Feldspur ändert dort nichts."
+msgstr "Exported on {exportedAtText} to {folder}. Feldspur changes nothing there."
 
 #. Name of the sidebar that shows the file selected on the time axis
 #: apps/desktop/src/renderer/rooms/timeline/FileInspector.tsx
@@ -3230,7 +3230,7 @@ msgstr "This is not a Feldspur project file, or its beginning is damaged."
 msgid "Das ist keine Tagebuchseite."
 msgstr "That is not a diary page."
 
-#: apps/desktop/src/renderer/rooms/export/useOneTimeExportDir.ts
+#: apps/desktop/src/renderer/rooms/export/useOneTimeExportFolder.ts
 msgid "Das ist schon dein Ausgabeordner. Die nächste Ausgabe geht wie immer dorthin."
 msgstr "That is already your export folder. The next export goes there as always."
 
@@ -3492,10 +3492,10 @@ msgstr "You can pass the folder on as it is."
 msgid "Der Anker bei {anchorPlainTimeString} sitzt dann auf zwei Hundertstelsekunden genau. Vorher lagen die Wellen {moveSeconds} s auseinander."
 msgstr "The anchor at {anchorPlainTimeString} will then be exact to two hundredths of a second. Before, the waves were {moveSeconds} s apart."
 
-#. Result of exporting all sessions, after another export folder was chosen; {shownExportDir}: its path
+#. Result of exporting all sessions, after another export folder was chosen; {shownExportFolder}: its path
 #: apps/desktop/src/renderer/project/ProjectExportOutcomeDialog.tsx
-msgid "Der Ausgabeordner ist jetzt {shownExportDir}."
-msgstr "The export folder is now {shownExportDir}."
+msgid "Der Ausgabeordner ist jetzt {shownExportFolder}."
+msgstr "The export folder is now {shownExportFolder}."
 
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Der Datenträger ist voll."
@@ -3549,10 +3549,10 @@ msgstr "The backup folder cannot be opened."
 msgid "Der Ordner steht."
 msgstr "The folder is ready."
 
-#. Room “Ausgabe”, note after an export into another folder this one time; {dir}: path of that folder
+#. Room “Ausgabe”, note after an export into another folder this one time; {folder}: path of that folder
 #: apps/desktop/src/renderer/rooms/export/status/FinishedCard.tsx
-msgid "Der Ordner: {dir}. Die nächste Ausgabe geht wieder in den Ausgabeordner oben."
-msgstr "The folder: {dir}. The next export goes to the export folder above again."
+msgid "Der Ordner: {folder}. Die nächste Ausgabe geht wieder in den Ausgabeordner oben."
+msgstr "The folder: {folder}. The next export goes to the export folder above again."
 
 #. Under the volume setting “automatisch” while the recording's volume level is not measured yet
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
@@ -3884,10 +3884,10 @@ msgstr "The README (LIESMICH) is no longer in the export folder."
 msgid "Die Montage-ID bleibt dieselbe."
 msgstr "The montage ID stays the same."
 
-#. Room “Ausgabe”, card about an export into another folder this one time; {oneTimeExportDir}: path of the chosen folder, set bold
+#. Room “Ausgabe”, card about an export into another folder this one time; {oneTimeExportFolder}: path of the chosen folder, set bold
 #: apps/desktop/src/renderer/rooms/export/status/OneTimeExportCard.tsx
-msgid "Die nächste Ausgabe geht nach <0>{oneTimeExportDir}</0>, die danach wieder in den Ausgabeordner."
-msgstr "The next export goes to <0>{oneTimeExportDir}</0>, the one after that to the export folder again."
+msgid "Die nächste Ausgabe geht nach <0>{oneTimeExportFolder}</0>, die danach wieder in den Ausgabeordner."
+msgstr "The next export goes to <0>{oneTimeExportFolder}</0>, the one after that to the export folder again."
 
 #. Room “Ausgabe”, above “Erneut ausgeben”: files of the last export whose tick was taken away; {deletedFileList}: names of files like “Montagevideo und Viewer”; {deletedSize}: like “2,1 GB”
 #: apps/desktop/src/renderer/rooms/export/status/DeletedFilesNote.tsx
@@ -4508,7 +4508,7 @@ msgid "Einmalig in einen anderen Ordner"
 msgstr "Into another folder, just once"
 
 #. Room “Ausgabe”: heading of the bar while it shows the folder chosen for the next export only
-#: apps/desktop/src/renderer/rooms/export/ExportDirBar.tsx
+#: apps/desktop/src/renderer/rooms/export/ExportFolderBar.tsx
 msgid "Einmaliger Ordner"
 msgstr "One-time folder"
 
@@ -5087,7 +5087,7 @@ msgstr "Feldspur cannot find the export folder {folderPath}."
 #. Below the path of the export folder: it is not there (another computer, a drive is unplugged)
 #. Room “Ausgabe”, bar at the top: the export folder is not there (other computer, drive unplugged)
 #: apps/desktop/src/renderer/project/ProjectExportDialog.tsx
-#: apps/desktop/src/renderer/rooms/export/ExportDirBar.tsx
+#: apps/desktop/src/renderer/rooms/export/ExportFolderBar.tsx
 msgid "Feldspur findet diesen Ordner nicht."
 msgstr "Feldspur cannot find this folder."
 
@@ -6142,7 +6142,7 @@ msgstr "Files are being collected into this field session right now."
 #. Below the path of the export folder
 #. Room “Ausgabe”, bar at the top: the export folder cannot be written to
 #: apps/desktop/src/renderer/project/ProjectExportDialog.tsx
-#: apps/desktop/src/renderer/rooms/export/ExportDirBar.tsx
+#: apps/desktop/src/renderer/rooms/export/ExportFolderBar.tsx
 msgid "In diesen Ordner kann Feldspur nicht schreiben."
 msgstr "Feldspur cannot write to this folder."
 
@@ -7362,7 +7362,7 @@ msgid "Noch hat keine Aufnahme eine abgeglichene Uhr. Nimm „Uhrzeit ist zu seh
 msgstr "No recording has a synced clock yet. Use “Time can be seen or heard”, sync a device with sound first, or use one as the reference clock."
 
 #. Room “Ausgabe”, bar at the top, while the project has no export folder
-#: apps/desktop/src/renderer/rooms/export/ExportDirBar.tsx
+#: apps/desktop/src/renderer/rooms/export/ExportFolderBar.tsx
 msgid "Noch kein Ausgabeordner gewählt."
 msgstr "No export folder chosen yet."
 
@@ -7425,7 +7425,7 @@ msgid "Noch keine Zeile"
 msgstr "No line yet"
 
 #. In the field of the export folder while the project has none
-#: apps/desktop/src/renderer/project/ExportDirControl.tsx
+#: apps/desktop/src/renderer/project/ExportFolderControl.tsx
 msgid "noch keiner gewählt"
 msgstr "none chosen yet"
 
@@ -7858,10 +7858,10 @@ msgstr "Folder"
 msgid "Ordner der Sicherungen:"
 msgstr "Backup folder:"
 
-#. Room “Ausgabe”, read out for the shortened path of the export folder; {sessionDirPath}: the whole path
-#: apps/desktop/src/renderer/rooms/export/ExportDirBar.tsx
-msgid "Ordner dieses Einsatzes: {sessionDirPath}"
-msgstr "Folder of this field session: {sessionDirPath}"
+#. Room “Ausgabe”, read out for the shortened path of the export folder; {sessionFolderPath}: the whole path
+#: apps/desktop/src/renderer/rooms/export/ExportFolderBar.tsx
+msgid "Ordner dieses Einsatzes: {sessionFolderPath}"
+msgstr "Folder of this field session: {sessionFolderPath}"
 
 #. Title of the system's open dialog that collects whole folders into the session
 #: apps/desktop/src/renderer/shell/nativeTexts.ts
@@ -9888,7 +9888,7 @@ msgid "wählen"
 msgstr "select"
 
 #. Button beside the export folder while none is chosen: opens the system's folder dialog
-#: apps/desktop/src/renderer/project/ExportDirControl.tsx
+#: apps/desktop/src/renderer/project/ExportFolderControl.tsx
 msgid "Wählen…"
 msgstr "Choose…"
 

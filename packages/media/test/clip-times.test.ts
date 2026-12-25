@@ -248,8 +248,8 @@ describe("Camera timecode", () => {
     ).toBeNull();
   });
 
-  const dir = mkdtempSync(join(tmpdir(), "feldspur-timecode-"));
-  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+  const folder = mkdtempSync(join(tmpdir(), "feldspur-timecode-"));
+  afterAll(() => rmSync(folder, { recursive: true, force: true }));
 
   it.skipIf(!hasFFmpeg())("places clips of a camera with free-running timecode frame-accurately", async () => {
     // Clock 10:18:27.4 / 10:25:03.9 / 10:40:12.62; timecode runs 0:16:12.16 ahead.
@@ -274,11 +274,11 @@ describe("Camera timecode", () => {
         "use_metadata_tags",
         "-metadata",
         `com.panasonic.Semi-Pro.metadata.xml=${xml}`,
-        join(dir, name),
+        join(folder, name),
       );
     }
     // When: the three clips are collected
-    const plan = await scanPaths([dir]);
+    const plan = await scanPaths([folder]);
     const store = ProjectStore.open(":memory:");
     const session = store.addSession({ title: "Test", date: "2026-09-14", timeZone: "UTC" });
     const result = applyImport(store, session.id, plan);

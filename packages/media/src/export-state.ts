@@ -255,6 +255,6 @@ export function compareExport(
   const removedCount = Object.keys(then.originals).filter((id) => !(id in now.originals)).length;
   if (then.version === now.version && (addedCount || removedCount))
     staleReasons.push({ kind: "sourcesAddedOrRemoved", addedCount, removedCount });
-  const missingFileNames = exportRecord.files.filter((file) => !existsSync(join(exportRecord.dir, file)));
+  const missingFileNames = exportRecord.files.filter((file) => !existsSync(join(exportRecord.folder, file)));
   return { record: exportRecord, staleReasons, missingFileNames };
 }

@@ -26,13 +26,13 @@ type ExportStandIns = Pick<
   Platform,
   | "getProjectExportDefaults"
   | "setProjectExportDefaults"
-  | "chooseExportDir"
+  | "chooseExportFolder"
   | "getMontageVideoBytesPerHour"
   | "getSessionExportOverview"
   | "openExportFile"
-  | "showSessionExportDir"
-  | "chooseOneTimeExportDir"
-  | "forgetOneTimeExportDir"
+  | "showSessionExportFolder"
+  | "chooseOneTimeExportFolder"
+  | "forgetOneTimeExportFolder"
   | "showPathToFix"
   | "exportSession"
   | "getSessionExportOutcome"
@@ -44,7 +44,7 @@ type ExportStandIns = Pick<
   | "getProjectExportOutcome"
   | "dismissProjectExportOutcome"
   | "openProjectReadme"
-  | "showProjectExportDir"
+  | "showProjectExportFolder"
   | "checkExportFolder"
   | "getExportFolderCheckRun"
   | "cancelExportFolderCheck"
@@ -62,7 +62,7 @@ export interface ExportStandInOptions {
   /** How the last export of all sessions ended; also what `exportProject` answers. */
   projectExportOutcome?: ProjectExportOutcome;
   /** The folder the person picks for one export; missing: the dialog is cancelled. */
-  chosenOneTimeExportDir?: string;
+  chosenOneTimeExportFolder?: string;
   /** The check of an export folder that runs. */
   exportFolderCheckRun?: ExportFolderCheckRun;
   /** What `checkExportFolder` answers. */
@@ -70,7 +70,7 @@ export interface ExportStandInOptions {
 }
 
 /** The folder of the designs. */
-const EXPORT_DIR = "/Volumes/Feld/Ausgabe";
+const EXPORT_FOLDER = "/Volumes/Feld/Ausgabe";
 const MONTAGE_VIDEO_BYTES = 2.1e9;
 
 /** A project's defaults as it is created, with the export folder of the designs. */
@@ -89,7 +89,7 @@ const PROJECT_EXPORT_DEFAULTS: ProjectExportDefaults = {
   videoHeight: 720,
   videoFps: 25,
   videoQuality: "balanced",
-  exportDir: EXPORT_DIR,
+  exportFolder: EXPORT_FOLDER,
   exportLanguage: "de",
 };
 
@@ -125,11 +125,11 @@ const createPlannedExportFiles = (projectExportDefaults: ProjectExportDefaults):
 /** A session with a montage of 3:45 hours that was never exported. */
 const createSessionExportOverview = (projectExportDefaults: ProjectExportDefaults): SessionExportOverview => ({
   exportability: "exportable",
-  oneTimeExportDir: null,
-  sessionExportDir: projectExportDefaults.exportDir
-    ? { parentDir: projectExportDefaults.exportDir, folderName: "2026-09-14_Wochenmarkt" }
+  oneTimeExportFolder: null,
+  sessionExportFolder: projectExportDefaults.exportFolder
+    ? { parentFolder: projectExportDefaults.exportFolder, folderName: "2026-09-14_Wochenmarkt" }
     : null,
-  exportDirState: projectExportDefaults.exportDir ? "ready" : "notChosen",
+  exportFolderReadiness: projectExportDefaults.exportFolder ? "ready" : "notChosen",
   montageId: "FS-53SQ-NM6H-V2K8",
   plannedExportFiles: createPlannedExportFiles(projectExportDefaults),
   montageDurationMs: toMilliseconds({ hours: 3, minutes: 45 }),
@@ -148,7 +148,7 @@ const createExportFolderCheckStandIns = (
 ): Pick<ExportStandIns, "checkExportFolder" | "getExportFolderCheckRun" | "cancelExportFolderCheck"> => ({
   checkExportFolder: async () =>
     options.folderCheck ?? {
-      dir: EXPORT_DIR,
+      folder: EXPORT_FOLDER,
       listedFileCount: 8,
       unchangedFileCount: 8,
       missingFileNames: [],
@@ -163,60 +163,60 @@ const createExportFolderCheckStandIns = (
  * The calls about the folder for one export, and what the overview says differently while there is one: another folder
  * holds nothing of the session yet.
  */
-function createOneTimeExportDirStandIns(
+function createOneTimeExportFolderStandIns(
   options: ExportStandInOptions,
   getProjectExportDefaults: () => ProjectExportDefaults,
-  onChosen: (oneTimeExportDir: string) => void,
+  onChosen: (oneTimeExportFolder: string) => void,
 ) {
-  let oneTimeExportDir = options.sessionExportOverview?.oneTimeExportDir ?? null;
-  const oneTimeExportDirStandIns: Pick<ExportStandIns, "chooseOneTimeExportDir" | "forgetOneTimeExportDir"> = {
-    chooseOneTimeExportDir: async () => {
-      const { chosenOneTimeExportDir } = options;
-      if (!chosenOneTimeExportDir) return "cancelled";
-      const isExportDir = chosenOneTimeExportDir === getProjectExportDefaults().exportDir;
-      oneTimeExportDir = isExportDir ? null : chosenOneTimeExportDir;
-      if (isExportDir) return "isExportDir";
-      onChosen(chosenOneTimeExportDir);
+  let oneTimeExportFolder = options.sessionExportOverview?.oneTimeExportFolder ?? null;
+  const oneTimeExportFolderStandIns: Pick<ExportStandIns, "chooseOneTimeExportFolder" | "forgetOneTimeExportFolder"> = {
+    chooseOneTimeExportFolder: async () => {
+      const { chosenOneTimeExportFolder } = options;
+      if (!chosenOneTimeExportFolder) return "cancelled";
+      const isExportFolder = chosenOneTimeExportFolder === getProjectExportDefaults().exportFolder;
+      oneTimeExportFolder = isExportFolder ? null : chosenOneTimeExportFolder;
+      if (isExportFolder) return "isExportFolder";
+      onChosen(chosenOneTimeExportFolder);
       return "chosen";
     },
-    forgetOneTimeExportDir: async () => {
-      oneTimeExportDir = null;
+    forgetOneTimeExportFolder: async () => {
+      oneTimeExportFolder = null;
     },
   };
   const getOneTimeOverview = (): Partial<SessionExportOverview> =>
-    oneTimeExportDir === null
-      ? { oneTimeExportDir }
+    oneTimeExportFolder === null
+      ? { oneTimeExportFolder }
       : {
-          oneTimeExportDir,
-          sessionExportDir: { parentDir: oneTimeExportDir, folderName: "2026-09-14_Wochenmarkt" },
+          oneTimeExportFolder,
+          sessionExportFolder: { parentFolder: oneTimeExportFolder, folderName: "2026-09-14_Wochenmarkt" },
           lastExport: null,
           plannedExportFiles: createPlannedExportFiles(getProjectExportDefaults()),
         };
-  return { oneTimeExportDirStandIns, getOneTimeOverview };
+  return { oneTimeExportFolderStandIns, getOneTimeOverview };
 }
 
 /** An export without anything said about how it ends. */
 const WRITTEN: SessionExportOutcomeWithoutStartDefaults = {
   kind: "written",
-  dir: `${EXPORT_DIR}/2026-09-14_Wochenmarkt`,
+  folder: `${EXPORT_FOLDER}/2026-09-14_Wochenmarkt`,
   tookDurationMs: toMilliseconds({ minutes: 19 }),
   originalsCheckCounts: null,
-  formerSessionExportDir: null,
+  formerSessionExportFolder: null,
 };
 
 /** How an export ended that started with these defaults. */
 const endExport = (
   outcomeWithoutStartDefaults: SessionExportOutcomeWithoutStartDefaults,
-  { exportDir, videoHeight }: ProjectExportDefaults,
-): SessionExportOutcome => ({ ...outcomeWithoutStartDefaults, startDefaults: { exportDir, videoHeight } });
+  { exportFolder, videoHeight }: ProjectExportDefaults,
+): SessionExportOutcome => ({ ...outcomeWithoutStartDefaults, startDefaults: { exportFolder, videoHeight } });
 
 /** Every file and folder that is opened is where the last export left it. */
 const FOUND_ON_OPENING = {
   openExportFile: async () => true,
-  showSessionExportDir: async () => true,
+  showSessionExportFolder: async () => true,
   showPathToFix: async () => true,
   openProjectReadme: async () => true,
-  showProjectExportDir: async () => true,
+  showProjectExportFolder: async () => true,
 } satisfies Partial<ExportStandIns>;
 
 /** The calls of “Alle Einsätze ausgeben”; without anything said, it ends well at once and with no sessions. */
@@ -230,18 +230,18 @@ function createProjectExportStandIns(
   let projectExportOutcome = options.projectExportOutcome ?? null;
   return {
     getProjectExportOverview: async () => ({
-      exportDir: getProjectExportDefaults().exportDir,
-      exportDirState: getProjectExportDefaults().exportDir ? "ready" : "notChosen",
+      exportFolder: getProjectExportDefaults().exportFolder,
+      exportFolderReadiness: getProjectExportDefaults().exportFolder ? "ready" : "notChosen",
       sessions: [],
       ...options.projectExportOverview,
     }),
     exportProject: async () => {
       projectExportOutcome = options.projectExportOutcome ?? {
-        dir: EXPORT_DIR,
+        folder: EXPORT_FOLDER,
         sessions: [],
         isComplete: true,
         files: [],
-        exportDirError: null,
+        exportFolderError: null,
         pathToFix: null,
       };
       return projectExportOutcome;
@@ -263,13 +263,13 @@ export function createExportStandIns(options: ExportStandInOptions = {}): Export
     ? endExport(options.sessionExportOutcome, projectExportDefaults)
     : null;
   const getDefaults = () => projectExportDefaults;
-  const { oneTimeExportDirStandIns, getOneTimeOverview } = createOneTimeExportDirStandIns(
+  const { oneTimeExportFolderStandIns, getOneTimeOverview } = createOneTimeExportFolderStandIns(
     options,
     getDefaults,
     // As the main process does: how an export into the same folder stopped is forgotten.
-    (oneTimeExportDir) => {
+    (oneTimeExportFolder) => {
       if (!sessionExportOutcome || sessionExportOutcome.kind === "written") return;
-      if (sessionExportOutcome.targetExportDir === oneTimeExportDir) sessionExportOutcome = null;
+      if (sessionExportOutcome.targetExportFolder === oneTimeExportFolder) sessionExportOutcome = null;
     },
   );
   const changeProjectExportDefaults = async (patch: Partial<ProjectExportDefaults>): Promise<ProjectExportDefaults> => {
@@ -281,14 +281,14 @@ export function createExportStandIns(options: ExportStandInOptions = {}): Export
   return {
     getProjectExportDefaults: async () => projectExportDefaults,
     setProjectExportDefaults: changeProjectExportDefaults,
-    chooseExportDir: () => changeProjectExportDefaults({ exportDir: EXPORT_DIR }),
+    chooseExportFolder: () => changeProjectExportDefaults({ exportFolder: EXPORT_FOLDER }),
     getMontageVideoBytesPerHour: async () => 0.6e9,
     getSessionExportOverview: async () => ({
       ...createSessionExportOverview(projectExportDefaults),
       ...options.sessionExportOverview,
       ...getOneTimeOverview(),
     }),
-    ...oneTimeExportDirStandIns,
+    ...oneTimeExportFolderStandIns,
     exportSession: async () => {
       sessionExportOutcome = endExport(options.sessionExportOutcome ?? WRITTEN, projectExportDefaults);
       return sessionExportOutcome;

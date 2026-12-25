@@ -21,7 +21,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { hasFFmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
 import type { ExportProgress } from "../src/shared/api.ts";
 import { openExportWindow } from "./fake-webcontents.ts";
-import { createExportDir } from "./export-dir.ts";
+import { createExportFolder } from "./export-folder.ts";
 import { fakePowerSaveBlocker } from "./power-blocker.ts";
 
 const userData = mkdtempSync(join(tmpdir(), "feldspur-userdata-"));
@@ -38,14 +38,14 @@ const { getExpectedOriginalStates } = await import("../src/main/originals.ts");
 const { setWindow } = await import("../src/main/state.ts");
 
 describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", () => {
-  let dir: string;
+  let folder: string;
   let video: string;
   let store: ProjectStore;
   let sessionId: string;
 
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-check-"));
-    const raw = join(dir, "roh");
+    folder = mkdtempSync(join(tmpdir(), "feldspur-check-"));
+    const raw = join(folder, "roh");
     mkdirSync(raw);
     video = join(raw, "C0001.MP4");
     makeSyncVideo(video, { seconds: 4, creationTime: "2026-09-14T08:18:47.000000Z" });
@@ -55,14 +55,14 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
   });
   afterAll(() => {
     store?.close();
-    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     rmSync(userData, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   const WITHOUT_VIDEO = ProjectExportDefaults.parse({ video: false });
   /** Exports into the folder; `steps` is the progress as the window heard it. */
   const exportInto = async (
-    targetExportDir: string,
+    targetExportFolder: string,
     { onStep = () => {}, ...options }: { video?: boolean; acceptOriginals?: boolean; onStep?: () => void } = {},
   ) => {
     const steps: ExportProgress[] = [];
@@ -73,13 +73,13 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
     });
     const settings = { ...WITHOUT_VIDEO, video: options.video ?? false };
     const { acceptOriginals } = options;
-    const job = { store, webContents, sessionId, targetExportDir, options: { settings, acceptOriginals } };
+    const job = { store, webContents, sessionId, targetExportFolder, options: { settings, acceptOriginals } };
     return { outcome: await runSessionExport(job), steps };
   };
 
   it("checks the originals first (progress in bytes) and then exports", async () => {
     // When: exporting
-    const { outcome, steps } = await exportInto(createExportDir(dir, "ok"));
+    const { outcome, steps } = await exportInto(createExportFolder(folder, "ok"));
     expect(outcome).toMatchObject({
       kind: "written",
       originalsCheckCounts: { unchangedCount: 1, missingCount: 0, changedCount: 0 },
@@ -100,11 +100,11 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
     writeSync(fd, Buffer.from("FELDSPUR"), 0, 8, 2000);
     closeSync(fd);
     // When: exporting, the export stops without creating the folder, and names it
-    const parent = createExportDir(dir, "veraendert");
+    const parent = createExportFolder(folder, "veraendert");
     const { outcome } = await exportInto(parent);
     expect(outcome).toMatchObject({
       kind: "held",
-      targetExportDir: parent,
+      targetExportFolder: parent,
       originalsCheck: { blocking: [], warnings: [expect.any(String)] },
     });
     expect(readdirSync(parent)).toEqual([]);
@@ -116,11 +116,11 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
     // Then: the companion log says so, and the next export would leave it in the folder
     const lastExport = store.getExportRecord(sessionId)!;
     const companionLogName = lastExport.files.find((fileName) => fileName.endsWith("_Begleitprotokoll.csv"))!;
-    expect(readFileSync(join(lastExport.dir, companionLogName), "utf8")).toContain(";geändert;");
+    expect(readFileSync(join(lastExport.folder, companionLogName), "utf8")).toContain(";geändert;");
     const plannedCompanionLog = planExportFiles(store, sessionId, {
       settings: getExportSettings(store, sessionId, WITHOUT_VIDEO),
       lastExport,
-      sessionExportDir: lastExport.dir,
+      sessionExportFolder: lastExport.folder,
       originalStates: getExpectedOriginalStates(store.listSources(sessionId)),
     }).find((plannedFile) => plannedFile.kind === "companionLog");
     expect(plannedCompanionLog?.nextAction).toBe("keep");
@@ -135,9 +135,9 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
     renameSync(video, away);
     try {
       // When: exporting anyway, the export stops without writing
-      const { outcome } = await exportInto(createExportDir(dir, "fehlt"), { video: true, acceptOriginals: true });
+      const { outcome } = await exportInto(createExportFolder(folder, "fehlt"), { video: true, acceptOriginals: true });
       expect(outcome).toMatchObject({ kind: "held", originalsCheck: { blocking: [expect.any(String)] } });
-      expect(readdirSync(join(dir, "fehlt"))).toEqual([]);
+      expect(readdirSync(join(folder, "fehlt"))).toEqual([]);
     } finally {
       renameSync(away, video);
     }
@@ -149,10 +149,10 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
     writeSync(fd, Buffer.from("feldspur"), 0, 8, 2000);
     closeSync(fd);
     // When: cancelled during the check
-    const { outcome } = await exportInto(createExportDir(dir, "abbruch"), { onStep: abortExport });
+    const { outcome } = await exportInto(createExportFolder(folder, "abbruch"), { onStep: abortExport });
     // Then: the app reports the cancellation and has written nothing
     expect(outcome).toMatchObject({ kind: "cancelled", exportFiles: [] });
-    expect(readdirSync(join(dir, "abbruch"))).toEqual([]);
+    expect(readdirSync(join(folder, "abbruch"))).toEqual([]);
     expect(isExportRunning()).toBe(false);
   });
 });

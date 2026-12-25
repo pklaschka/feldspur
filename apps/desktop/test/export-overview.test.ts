@@ -12,7 +12,7 @@ import { applyImport, createSessionTranscript, scanPaths } from "@feldspur/media
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { hasFFmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
 import { openExportWindow } from "./fake-webcontents.ts";
-import { createExportDir } from "./export-dir.ts";
+import { createExportFolder } from "./export-folder.ts";
 import { fakePowerSaveBlocker } from "./power-blocker.ts";
 
 const userData = mkdtempSync(join(tmpdir(), "feldspur-userdata-"));
@@ -56,14 +56,14 @@ describe("a session without anything to export", () => {
     // When, Then
     expect(getSessionExportOverview(store, sessionId)).toMatchObject({
       exportability: "nothingTimed",
-      sessionExportDir: null,
-      exportDirState: "notChosen",
+      sessionExportFolder: null,
+      exportFolderReadiness: "notChosen",
       montageDurationMs: 0,
       lastExport: null,
     });
     expect(getProjectExportOverview(store)).toEqual({
-      exportDir: null,
-      exportDirState: "notChosen",
+      exportFolder: null,
+      exportFolderReadiness: "notChosen",
       sessions: [
         {
           sessionId,
@@ -115,36 +115,37 @@ describe("a session without anything to export", () => {
 });
 
 describe.skipIf(!hasFFmpeg())("a session with a recording", () => {
-  let dir: string;
+  let folder: string;
   let raw: string;
   let out: string;
   let store: ProjectStore;
   let sessionId: string;
   let testCount = 0;
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-overview-"));
-    raw = join(dir, "roh");
+    folder = mkdtempSync(join(tmpdir(), "feldspur-overview-"));
+    raw = join(folder, "roh");
     mkdirSync(raw);
     makeSyncVideo(join(raw, "C0001.MP4"), { seconds: 2, creationTime: "2026-09-14T08:18:47.000000Z" });
   });
   afterAll(() => {
-    for (const path of [dir, userData]) rmSync(path, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    for (const path of [folder, userData])
+      rmSync(path, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
   beforeEach(async () => {
-    out = createExportDir(dir, `ausgabe-${++testCount}`);
+    out = createExportFolder(folder, `ausgabe-${++testCount}`);
     store = ProjectStore.open(":memory:");
     sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14", extra: {} }).id;
     applyImport(store, sessionId, await scanPaths([raw]));
     return () => store.close();
   });
-  const exportSession = async (targetExportDir = out) => {
+  const exportSession = async (targetExportFolder = out) => {
     const { webContents } = openExportWindow(setWindow);
     const settings = project.projectExportDefaults as ProjectExportDefaults;
     const outcome = await runSessionExport({
       store,
       webContents,
       sessionId,
-      targetExportDir,
+      targetExportFolder,
       options: { settings },
     });
     expect(outcome).toMatchObject({ kind: "written" });
@@ -152,14 +153,14 @@ describe.skipIf(!hasFFmpeg())("a session with a recording", () => {
 
   it("says where the export goes and estimates what it cannot measure", () => {
     // Given: originals chosen, montage video not
-    setDefaults({ exportDir: out, originals: true });
+    setDefaults({ exportFolder: out, originals: true });
     // When
     const overview = getSessionExportOverview(store, sessionId);
     // Then: the folder can be created, so it is ready
     expect(overview).toMatchObject({
       exportability: "exportable",
-      sessionExportDir: { parentDir: out, folderName: "2026-09-14_Testmarkt" },
-      exportDirState: "ready",
+      sessionExportFolder: { parentFolder: out, folderName: "2026-09-14_Testmarkt" },
+      exportFolderReadiness: "ready",
       lastExport: null,
       // The camera wrote 08:18:47 UTC, in Berlin two hours more
       firstSessionTranscriptLinePlainDateTimeMs: createPlainDateTimeMs(2026, 9, 14, 10, 18, 47),
@@ -178,7 +179,7 @@ describe.skipIf(!hasFFmpeg())("a session with a recording", () => {
 
   it("compares the last export with the session as it is now", async () => {
     // Given
-    setDefaults({ exportDir: out });
+    setDefaults({ exportFolder: out });
     await exportSession();
     const { montageId, lastExport } = getSessionExportOverview(store, sessionId);
     expect(lastExport).toMatchObject({
@@ -189,12 +190,12 @@ describe.skipIf(!hasFFmpeg())("a session with a recording", () => {
     });
     expect(lastExport!.fileKindsInFolder).toEqual(expect.arrayContaining(["sessionTranscript", "readme"]));
     const record = store.getExportRecord(sessionId)!;
-    expect(lastExport!.sizeBytesByKind.readme).toBe(statSync(join(record.dir, "LIESMICH.html")).size);
+    expect(lastExport!.sizeBytesByKind.readme).toBe(statSync(join(record.folder, "LIESMICH.html")).size);
     expect(lastExport!.totalSizeBytes).toBe(
-      record.files.reduce((byteSum, fileName) => byteSum + statSync(join(record.dir, fileName)).size, 0),
+      record.files.reduce((byteSum, fileName) => byteSum + statSync(join(record.folder, fileName)).size, 0),
     );
     // When: the LIESMICH is deleted by hand, and the session changes in one step
-    rmSync(join(record.dir, "LIESMICH.html"));
+    rmSync(join(record.folder, "LIESMICH.html"));
     store.history.record("Einsatz geändert", () => store.updateSession(sessionId, { place: "Nordstadt" }));
     // Then
     const changedExport = getSessionExportOverview(store, sessionId).lastExport!;
@@ -205,7 +206,7 @@ describe.skipIf(!hasFFmpeg())("a session with a recording", () => {
 
   it("is current, stale or never exported in the overview of all sessions", async () => {
     // Given
-    setDefaults({ exportDir: out });
+    setDefaults({ exportFolder: out });
     const getSession = () => getProjectExportOverview(store).sessions[0]!;
     expect(getSession()).toMatchObject({ exportState: "never", sizeBytes: null, exportDurationMs: 4000 });
     // When, Then: exported, then changed
@@ -217,63 +218,63 @@ describe.skipIf(!hasFFmpeg())("a session with a recording", () => {
 
   it("says how much the export of all sessions deletes once a file is no longer chosen", async () => {
     // Given
-    setDefaults({ exportDir: out });
+    setDefaults({ exportFolder: out });
     await exportSession();
     const getSession = () => getProjectExportOverview(store).sessions[0]!;
     expect(getSession().deletedSizeBytes).toBeNull();
     const record = store.getExportRecord(sessionId)!;
     // When
-    setDefaults({ exportDir: out, readme: false });
+    setDefaults({ exportFolder: out, readme: false });
     // Then
     expect(getSession()).toMatchObject({
       exportState: "stale",
-      deletedSizeBytes: statSync(join(record.dir, "LIESMICH.html")).size,
+      deletedSizeBytes: statSync(join(record.folder, "LIESMICH.html")).size,
     });
   });
 
   it("is not exported yet into an export folder chosen anew, whatever lies in the one before", async () => {
     // Given: an export in the first folder
-    setDefaults({ exportDir: out });
+    setDefaults({ exportFolder: out });
     await exportSession();
-    const firstDir = store.getExportRecord(sessionId)!.dir;
+    const firstFolder = store.getExportRecord(sessionId)!.folder;
     // When: another export folder is chosen
-    const anotherOut = createExportDir(dir, `anderswo-${testCount}`);
-    setDefaults({ exportDir: anotherOut, originals: true });
+    const anotherOut = createExportFolder(folder, `anderswo-${testCount}`);
+    setDefaults({ exportFolder: anotherOut, originals: true });
     // Then: nothing of the session lies there, and the export before is named as the one elsewhere
     expect(getSessionExportOverview(store, sessionId)).toMatchObject({
-      sessionExportDir: { parentDir: anotherOut },
+      sessionExportFolder: { parentFolder: anotherOut },
       lastExport: null,
-      lastExportElsewhere: { dir: firstDir },
+      lastExportElsewhere: { folder: firstFolder },
     });
     expect(getProjectExportOverview(store).sessions[0]).toMatchObject({
       exportState: "never",
       sizeBytes: statSync(join(raw, "C0001.MP4")).size,
     });
     // When: that folder is gone from the computer
-    rmSync(firstDir, { recursive: true });
+    rmSync(firstFolder, { recursive: true });
     // Then: there is nothing to point at
     expect(getSessionExportOverview(store, sessionId).lastExportElsewhere).toBeNull();
   });
 
   it("recognises what lies in an earlier export folder when it is chosen again", async () => {
     // Given: exports into two folders, the second one last
-    setDefaults({ exportDir: out });
+    setDefaults({ exportFolder: out });
     await exportSession();
-    const firstDir = store.getExportRecord(sessionId)!.dir;
-    const anotherOut = createExportDir(dir, `zweiter-${testCount}`);
-    setDefaults({ exportDir: anotherOut });
+    const firstFolder = store.getExportRecord(sessionId)!.folder;
+    const anotherOut = createExportFolder(folder, `zweiter-${testCount}`);
+    setDefaults({ exportFolder: anotherOut });
     await exportSession(anotherOut);
-    const secondDir = store.getExportRecord(sessionId)!.dir;
-    expect(secondDir).not.toBe(firstDir);
+    const secondFolder = store.getExportRecord(sessionId)!.folder;
+    expect(secondFolder).not.toBe(firstFolder);
     // When: back to the first one
-    setDefaults({ exportDir: out });
+    setDefaults({ exportFolder: out });
     // Then: the export there is current, and what can stay is kept
     const overview = getSessionExportOverview(store, sessionId);
-    expect(overview.lastExport).toMatchObject({ dir: firstDir, staleReasons: [], missingFileNames: [] });
-    expect(overview.lastExportElsewhere).toMatchObject({ dir: secondDir });
+    expect(overview.lastExport).toMatchObject({ folder: firstFolder, staleReasons: [], missingFileNames: [] });
+    expect(overview.lastExportElsewhere).toMatchObject({ folder: secondFolder });
     expect(getProjectExportOverview(store).sessions[0]).toMatchObject({ exportState: "current" });
     // When: a file is no longer chosen there
-    setDefaults({ exportDir: out, readme: false });
+    setDefaults({ exportFolder: out, readme: false });
     // Then: its removal is announced, for that folder
     const changedOverview = getSessionExportOverview(store, sessionId);
     expect(changedOverview.lastExport!.staleReasons).toEqual([expect.objectContaining({ kind: "settingChanged" })]);
@@ -284,16 +285,16 @@ describe.skipIf(!hasFFmpeg())("a session with a recording", () => {
 
   it("deletes nothing in the folder before when it exports into another one", async () => {
     // Given
-    setDefaults({ exportDir: out });
+    setDefaults({ exportFolder: out });
     await exportSession();
-    const firstDir = store.getExportRecord(sessionId)!.dir;
-    const fileNames = readdirSync(firstDir).sort();
+    const firstFolder = store.getExportRecord(sessionId)!.folder;
+    const fileNames = readdirSync(firstFolder).sort();
     // When: another folder, with fewer files
-    const anotherOut = createExportDir(dir, `weniger-${testCount}`);
-    setDefaults({ exportDir: anotherOut, readme: false });
+    const anotherOut = createExportFolder(folder, `weniger-${testCount}`);
+    setDefaults({ exportFolder: anotherOut, readme: false });
     await exportSession(anotherOut);
     // Then
-    expect(readdirSync(firstDir).sort()).toEqual(fileNames);
-    expect(store.listExportRecords(sessionId).map((exportRecord) => exportRecord.dir)).toContain(firstDir);
+    expect(readdirSync(firstFolder).sort()).toEqual(fileNames);
+    expect(store.listExportRecords(sessionId).map((exportRecord) => exportRecord.folder)).toContain(firstFolder);
   });
 });

@@ -44,28 +44,28 @@ export function createZip(entries: { name: string; data: Buffer }[]): Buffer {
     local.writeUInt16LE(0, 28);
     locals.push(local, name, packed);
 
-    const dir = Buffer.alloc(DIRECTORY_ENTRY_BYTES);
-    dir.writeUInt32LE(DIRECTORY_ENTRY_SIGNATURE, 0);
-    dir.writeUInt16LE(20, 4);
-    dir.writeUInt16LE(20, 6);
-    dir.writeUInt16LE(0x0800, 8);
-    dir.writeUInt16LE(METHOD_DEFLATED, 10);
-    dir.writeUInt16LE(time, 12);
-    dir.writeUInt16LE(date, 14);
-    dir.writeUInt32LE(crc, 16);
-    dir.writeUInt32LE(packed.length, 20);
-    dir.writeUInt32LE(entry.data.length, 24);
-    dir.writeUInt16LE(name.length, 28);
-    dir.writeUInt32LE(offset, 42);
-    central.push(dir, name);
+    const folder = Buffer.alloc(DIRECTORY_ENTRY_BYTES);
+    folder.writeUInt32LE(DIRECTORY_ENTRY_SIGNATURE, 0);
+    folder.writeUInt16LE(20, 4);
+    folder.writeUInt16LE(20, 6);
+    folder.writeUInt16LE(0x0800, 8);
+    folder.writeUInt16LE(METHOD_DEFLATED, 10);
+    folder.writeUInt16LE(time, 12);
+    folder.writeUInt16LE(date, 14);
+    folder.writeUInt32LE(crc, 16);
+    folder.writeUInt32LE(packed.length, 20);
+    folder.writeUInt32LE(entry.data.length, 24);
+    folder.writeUInt16LE(name.length, 28);
+    folder.writeUInt32LE(offset, 42);
+    central.push(folder, name);
     offset += local.length + name.length + packed.length;
   }
-  const dirSize = central.reduce((byteSum, entry) => byteSum + entry.length, 0);
+  const centralDirectorySize = central.reduce((byteSum, entry) => byteSum + entry.length, 0);
   const end = Buffer.alloc(DIRECTORY_END_BYTES);
   end.writeUInt32LE(DIRECTORY_END_SIGNATURE, 0);
   end.writeUInt16LE(entries.length, 8);
   end.writeUInt16LE(entries.length, 10);
-  end.writeUInt32LE(dirSize, 12);
+  end.writeUInt32LE(centralDirectorySize, 12);
   end.writeUInt32LE(offset, 16);
   return Buffer.concat([...locals, ...central, end]);
 }

@@ -8,7 +8,7 @@ import styles from "./ExportElsewhereNote.module.css";
 /** That the last export lies in another folder and stays there: when it was, where, and a link that shows the folder. */
 export function ExportElsewhereNote(props: { exportElsewhere: LastSessionExport; actions: ExportRoomActions }) {
   const { i18n } = useLingui();
-  const { dir, exportedAt } = props.exportElsewhere;
+  const { folder, exportedAt } = props.exportElsewhere;
   const exportedAtText = formatDateTime(exportedAt, i18n.locale);
   return (
     <Note
@@ -20,10 +20,10 @@ export function ExportElsewhereNote(props: { exportElsewhere: LastSessionExport;
       }
     >
       <p>
-        <Trans comment="Room “Ausgabe”, note on an export in another folder; {exportedAtText}: date and time; {dir}: path of the folder">
-          Ausgegeben am {exportedAtText} nach {dir}. Feldspur ändert dort nichts.
+        <Trans comment="Room “Ausgabe”, note on an export in another folder; {exportedAtText}: date and time; {folder}: path of the folder">
+          Ausgegeben am {exportedAtText} nach {folder}. Feldspur ändert dort nichts.
         </Trans>{" "}
-        <LinkButton onClick={() => props.actions.showSessionExportDir(dir)}>
+        <LinkButton onClick={() => props.actions.showSessionExportFolder(folder)}>
           <Trans comment="Room “Ausgabe”, note on an export in another folder: link that shows that folder in the file manager">
             Diesen Ordner zeigen
           </Trans>

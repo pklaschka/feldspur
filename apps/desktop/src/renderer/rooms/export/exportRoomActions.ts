@@ -9,10 +9,10 @@ import type { ProjectExportDefaults, SessionExportOutcome, SessionExportRequest 
  * (“Dieses Mal in 540p ausgeben”), unless another resolution was chosen since: the later choice counts.
  */
 export const getRepeatedRequest = (
-  { targetExportDir, overrides, startDefaults }: Exclude<SessionExportOutcome, { kind: "written" }>,
+  { targetExportFolder, overrides, startDefaults }: Exclude<SessionExportOutcome, { kind: "written" }>,
   { videoHeight }: ProjectExportDefaults,
 ): SessionExportRequest => ({
-  targetExportDir,
+  targetExportFolder,
   overrides: startDefaults.videoHeight === videoHeight ? overrides : undefined,
 });
 
@@ -23,7 +23,7 @@ export interface ExportRoomActions {
   /** Closes the card about a held, failed or cancelled export, or one into another folder this one time. */
   dismissOutcome: () => void;
   /** Shows the folder of an export of the session in the file manager. */
-  showSessionExportDir: (dir: string) => void;
+  showSessionExportFolder: (folder: string) => void;
   /** Shows in the file manager what the person has to clear after the session's export failed. */
   showPathToFix: () => void;
   /** Copies a text to the clipboard and says “Kopiert”. */

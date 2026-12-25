@@ -1,6 +1,6 @@
-/* The export folder as a field that only shows it, with its button beside it (`ExportDirControl.tsx`). */
+/* The export folder as a field that only shows it, with its button beside it (`ExportFolderControl.tsx`). */
 @layer app {
-  .exportDirControl {
+  .exportFolderControl {
     display: flex;
     align-items: center;
     gap: var(--space-2);

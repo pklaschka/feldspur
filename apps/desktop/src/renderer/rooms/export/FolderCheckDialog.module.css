@@ -6,7 +6,7 @@
     min-inline-size: 0;
   }
 
-  .dir {
+  .folderPath {
     color: var(--muted);
     font-size: var(--text-small);
     overflow-wrap: anywhere;

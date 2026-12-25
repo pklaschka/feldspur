@@ -13,7 +13,7 @@ import type {
   ProjectExportDefaults,
   ExportFolderCheckRun,
   ExportRun,
-  OneTimeExportDirAnswer,
+  OneTimeExportFolderAnswer,
   ProjectExportRequest,
   ProjectExportOutcome,
   ProjectExportOverview,
@@ -44,8 +44,8 @@ export interface ExportApi {
    * @returns The defaults after the change.
    */
   setProjectExportDefaults(patch: Partial<ProjectExportDefaults>): Promise<ProjectExportDefaults>;
-  /** The system's folder dialog, then `setProjectExportDefaults({ exportDir })`; null: the dialog was cancelled. */
-  chooseExportDir(): Promise<ProjectExportDefaults | null>;
+  /** The system's folder dialog, then `setProjectExportDefaults({ exportFolder })`; null: the dialog was cancelled. */
+  chooseExportFolder(): Promise<ProjectExportDefaults | null>;
   /**
    * How large the montage video becomes per hour with the defaults, in bytes (“etwa 0,6 GB je Stunde”), with what this
    * computer learned from earlier exports.
@@ -60,21 +60,21 @@ export interface ExportApi {
    */
   getExportStatus(sessionId: string): Promise<ExportStatus | null>;
   /**
-   * Open a file of the session's export into the folder `dir` with the default program (the viewer in the browser); false
+   * Open a file of the session's export into `folder` with the default program (the viewer in the browser); false
    * if it is not there, or if no export of the session went into that folder.
    */
-  openExportFile(sessionId: string, dir: string, exportFileKind: ExportFileKind): Promise<boolean>;
-  /** Show the folder `dir` of an export of the session in the file manager; false as for `openExportFile`. */
-  showSessionExportDir(sessionId: string, dir: string): Promise<boolean>;
+  openExportFile(sessionId: string, folder: string, exportFileKind: ExportFileKind): Promise<boolean>;
+  /** Show `folder`, that of an export of the session, in the file manager; false as for `openExportFile`. */
+  showSessionExportFolder(sessionId: string, folder: string): Promise<boolean>;
 
   /**
    * The system's folder dialog for a folder the session's next export goes into this one time; starts nothing. From then
-   * on `getSessionExportOverview` speaks of that folder, until an export into it is finished, `forgetOneTimeExportDir` or
+   * on `getSessionExportOverview` speaks of that folder, until an export into it is finished, `forgetOneTimeExportFolder` or
    * the project closes.
    */
-  chooseOneTimeExportDir(sessionId: string): Promise<OneTimeExportDirAnswer>;
+  chooseOneTimeExportFolder(sessionId: string): Promise<OneTimeExportFolderAnswer>;
   /** The session's next export goes into the project's export folder again. */
-  forgetOneTimeExportDir(sessionId: string): Promise<void>;
+  forgetOneTimeExportFolder(sessionId: string): Promise<void>;
   /**
    * Exports a session into its subfolder of the export folder; asks for the folder if none is chosen (and keeps it as
    * the default). Progress via `onExportRun`. Whatever goes wrong during the export is an outcome, not an error; only
@@ -108,7 +108,7 @@ export interface ExportApi {
    * Exports the chosen sessions into the export folder, one subfolder per session, with a shared LIESMICH (readme) on
    * top. Sessions already there in their current state stay untouched. Progress via `onExportRun`.
    *
-   * A folder that cannot be used is an outcome as well (`exportDirError`), not an error.
+   * A folder that cannot be used is an outcome as well (`exportFolderError`), not an error.
    *
    * @returns What became of each session, once it is over; null: the folder dialog was cancelled, nothing started.
    */
@@ -120,16 +120,16 @@ export interface ExportApi {
   /** Open the shared LIESMICH (readme) of the last export of all sessions in the browser; false if it is not there. */
   openProjectReadme(): Promise<boolean>;
   /** Show the export folder of the last export of all sessions in the file manager; false if it is not there. */
-  showProjectExportDir(): Promise<boolean>;
+  showProjectExportFolder(): Promise<boolean>;
 
   /**
    * “Prüfsummen einer Ausgabe prüfen…” (issue #208): choose a folder and check it against its manifest-sha256.txt. Needs no open
    * project. Progress via `onExportFolderCheckRun`; rejected if the folder has no checksum list.
    *
-   * @param suggestedDir Where the folder dialog starts.
+   * @param suggestedFolder Where the folder dialog starts.
    * @returns null: the dialog or the check was cancelled.
    */
-  checkExportFolder(suggestedDir?: string): Promise<FolderCheck | null>;
+  checkExportFolder(suggestedFolder?: string): Promise<FolderCheck | null>;
   /** The check of an export folder that runs right now; `null` while none runs. */
   getExportFolderCheckRun(): Promise<ExportFolderCheckRun | null>;
   /** The check of an export folder in full, whenever it changes; `null` once it is over. */

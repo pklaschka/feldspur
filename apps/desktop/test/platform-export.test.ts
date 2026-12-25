@@ -54,8 +54,8 @@ const EXPORT_RUN: ExportRun = {
 const CANCELLED: SessionExportOutcome = {
   kind: "cancelled",
   exportFiles: [],
-  targetExportDir: "/Ausgabe",
-  startDefaults: { exportDir: "/Volumes/Feld/Ausgabe", videoHeight: 720 },
+  targetExportFolder: "/Ausgabe",
+  startDefaults: { exportFolder: "/Volumes/Feld/Ausgabe", videoHeight: 720 },
 };
 
 /** A cache in which everything about the export of session `s1` was asked for once. */
@@ -276,7 +276,7 @@ describe("the check of an export folder in the cache", () => {
     await client.fetchQuery(getExportFolderCheckRunQuery(platform));
     followExportFolderCheckRun(platform, client);
     // When
-    const run: ExportFolderCheckRun = { dir: "/Ausgabe", doneCount: 2, totalCount: 8, isCancelling: false };
+    const run: ExportFolderCheckRun = { folder: "/Ausgabe", doneCount: 2, totalCount: 8, isCancelling: false };
     announce(run);
     // Then
     expect(client.getQueryData(getExportFolderCheckRunQuery(platform).queryKey)).toEqual(run);

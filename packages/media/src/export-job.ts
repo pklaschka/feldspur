@@ -18,7 +18,7 @@ import type { SessionTranscript } from "./session-transcript.ts";
 /** Everything the writers need: the state of the session at the start of the export, and where it goes. */
 export interface ExportJob {
   store: ProjectStore;
-  outDir: string;
+  outFolder: string;
   options: ExportOptions;
   /** The options with their defaults. */
   format: MontageFormat;
@@ -33,7 +33,7 @@ export interface ExportJob {
   /** Checksums of the last export's copies nobody touched since (`getKnownChecksums`). */
   knownChecksums: ReadonlyMap<string, string>;
   stills: ExportStills;
-  workDir: string;
+  workFolder: string;
   folder: ExportFolder;
   /** Set once the montage video is rendered; null while there is none or if it was kept in the folder. */
   montageResult: MontageResult | null;

@@ -56,9 +56,9 @@ const IS_RECOGNIZED_BY_KIND: Partial<Record<ExportFileKind, (path: string) => bo
 };
 
 /** The files the checksum list in a folder names, with the list itself; null without the list of an export. */
-function readListedFileNames(outDir: string, exportNames: ExportNames): string[] | null {
+function readListedFileNames(outFolder: string, exportNames: ExportNames): string[] | null {
   try {
-    const listedFileNames = parseManifest(readFileSync(getOutPath(outDir, MANIFEST_NAME), "utf8")).map(
+    const listedFileNames = parseManifest(readFileSync(getOutPath(outFolder, MANIFEST_NAME), "utf8")).map(
       ({ path }) => path,
     );
     // Every export contains them, so a list without them is not Feldspur's.
@@ -79,17 +79,17 @@ function readListedFileNames(outDir: string, exportNames: ExportNames): string[]
  */
 export function getOwnFileNames(
   exportNames: ExportNames,
-  outDir: string,
+  outFolder: string,
   lastExport: ExportFolderState | undefined,
 ): string[] {
   // A finished export without files is one from before the project remembered them.
   if (lastExport && (lastExport.files.length > 0 || lastExport.isIncomplete)) return lastExport.files;
   const singleFileKinds = EXPORT_FILE_KINDS_IN_WRITING_ORDER.filter((kind) => kind !== "originals");
-  const listedFileNames = readListedFileNames(outDir, exportNames);
+  const listedFileNames = readListedFileNames(outFolder, exportNames);
   if (listedFileNames === null)
     return singleFileKinds
       .filter((kind) =>
-        IS_RECOGNIZED_BY_KIND[kind]?.(getOutPath(outDir, EXPORT_FILE_NAME_BY_KIND[kind](exportNames.base))),
+        IS_RECOGNIZED_BY_KIND[kind]?.(getOutPath(outFolder, EXPORT_FILE_NAME_BY_KIND[kind](exportNames.base))),
       )
       .map((kind) => EXPORT_FILE_NAME_BY_KIND[kind](exportNames.base));
   const exportFileNames = new Set([
@@ -104,10 +104,10 @@ export function getOwnFileNames(
  *
  * @param ownFileNames `getOwnFileNames`; compared as the system does, which may not distinguish upper and lower case.
  */
-export function createForeignFileCheck(outDir: string, ownFileNames: readonly string[]) {
-  const ownPathKeys = new Set(ownFileNames.map((fileName) => toPathKey(getOutPath(outDir, fileName))));
+export function createForeignFileCheck(outFolder: string, ownFileNames: readonly string[]) {
+  const ownPathKeys = new Set(ownFileNames.map((fileName) => toPathKey(getOutPath(outFolder, fileName))));
   return (fileName: string): boolean => {
-    const path = getOutPath(outDir, fileName);
+    const path = getOutPath(outFolder, fileName);
     return !ownPathKeys.has(toPathKey(path)) && existsSync(path);
   };
 }

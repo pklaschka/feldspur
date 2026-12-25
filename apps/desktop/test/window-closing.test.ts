@@ -67,10 +67,10 @@ function createWindow({ isCrashed = false, isLoadingMainFrame = false } = {}) {
 
 /** An empty file with the ending of a project file; only that it is there counts. */
 function createProjectFile() {
-  const dir = mkdtempSync(join(tmpdir(), "feldspur-project-switch-"));
-  const path = join(dir, "Anderes.feldspur");
+  const folder = mkdtempSync(join(tmpdir(), "feldspur-project-switch-"));
+  const path = join(folder, "Anderes.feldspur");
   writeFileSync(path, "");
-  return { path, remove: () => rmSync(dir, { recursive: true }) };
+  return { path, remove: () => rmSync(folder, { recursive: true }) };
 }
 
 describe("closing the window", () => {

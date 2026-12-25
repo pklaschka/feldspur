@@ -187,7 +187,7 @@ describe.skipIf(!hasFFmpeg())("Files that stay in the folder", () => {
 
   it("writes video and variables anew for the montage by episodes", { timeout: 60_000 }, async () => {
     // Given: a session that forms episodes, exported in real time
-    day.outDir = join(day.dir, "episoden");
+    day.outFolder = join(day.folder, "episoden");
     day.store.updateSession(day.sessionId, { episodes: true });
     await exportDay(day);
     expect(getNextActions(day)).toMatchObject({ montageVideo: "keep", documentVariables: "keep" });
@@ -197,23 +197,26 @@ describe.skipIf(!hasFFmpeg())("Files that stay in the folder", () => {
     expect(nextActions).toMatchObject({ montageVideo: "write", documentVariables: "write" });
   });
 
-  it.each<{ incident: string; happen: (outDir: string) => unknown }>([
-    { incident: "is gone", happen: (outDir) => rmSync(join(outDir, VIDEO_NAME)) },
-    { incident: "was changed", happen: (outDir) => appendFileSync(join(outDir, VIDEO_NAME), "x") },
-    { incident: "has another date", happen: (outDir) => utimesSync(join(outDir, VIDEO_NAME), 1_000_000, 1_000_000) },
+  it.each<{ incident: string; happen: (outFolder: string) => unknown }>([
+    { incident: "is gone", happen: (outFolder) => rmSync(join(outFolder, VIDEO_NAME)) },
+    { incident: "was changed", happen: (outFolder) => appendFileSync(join(outFolder, VIDEO_NAME), "x") },
+    {
+      incident: "has another date",
+      happen: (outFolder) => utimesSync(join(outFolder, VIDEO_NAME), 1_000_000, 1_000_000),
+    },
   ])("writes the video anew if it $incident", ({ happen }) => {
     // Given: the export lies in a folder of its own, with the stamps of its files there
-    day.outDir = join(day.dir, `Ordner${branchNumber}`);
-    copyFolder(exportedDay.outDir, day.outDir);
+    day.outFolder = join(day.folder, `Ordner${branchNumber}`);
+    copyFolder(exportedDay.outFolder, day.outFolder);
     const record = day.store.getExportRecord(day.sessionId)!;
     for (const [fileName, stamp] of Object.entries(record.fileStamps)) {
       const modifiedAt = Number(stamp.split(":")[1]) / 1000;
-      utimesSync(join(day.outDir, fileName), modifiedAt, modifiedAt);
+      utimesSync(join(day.outFolder, fileName), modifiedAt, modifiedAt);
     }
-    day.store.saveExportRecord({ ...record, dir: day.outDir });
+    day.store.saveExportRecord({ ...record, folder: day.outFolder });
     expect(getNextActions(day).montageVideo).toBe("keep");
     // When: something happens to the video outside the app
-    happen(day.outDir);
+    happen(day.outFolder);
     // Then: only the video is written anew
     expect(getNextActions(day)).toMatchObject({ montageVideo: "write", companionLog: "keep" });
   });
@@ -230,7 +233,7 @@ describe.skipIf(!hasFFmpeg())("Files that stay in the folder", () => {
     expect(getNextActions(day)).toMatchObject(allWritten);
     // Then: another folder, and no export at all
     day.store.saveExportRecord(record);
-    expect(getNextActions({ ...day, outDir: join(day.dir, "woanders") })).toMatchObject(allWritten);
+    expect(getNextActions({ ...day, outFolder: join(day.folder, "woanders") })).toMatchObject(allWritten);
     day.store.deleteExportRecord(day.sessionId);
     expect(getNextActions(day)).toMatchObject(allWritten);
   });
@@ -250,9 +253,9 @@ describe.skipIf(!hasFFmpeg())("Files that stay in the folder", () => {
 
   it("really leaves the video when only text changed, and writes the viewer to it", { timeout: 60_000 }, async () => {
     // Given: a new transcription line
-    const videoBefore = statSync(join(day.outDir, VIDEO_NAME));
-    const variablesBefore = readFileSync(join(day.outDir, VARIABLES_NAME));
-    const transcriptBefore = readFileSync(join(day.outDir, `${BASE_NAME}.docx`));
+    const videoBefore = statSync(join(day.outFolder, VIDEO_NAME));
+    const variablesBefore = readFileSync(join(day.outFolder, VARIABLES_NAME));
+    const transcriptBefore = readFileSync(join(day.outFolder, `${BASE_NAME}.docx`));
     day.store.addTranscriptLine({
       sourceId: findSource(day, "ZOOM0001.m4a").id,
       atMediaMs: 1000,
@@ -275,25 +278,25 @@ describe.skipIf(!hasFFmpeg())("Files that stay in the folder", () => {
       viewer: "done",
       checksumList: "done",
     });
-    expect(statSync(join(day.outDir, VIDEO_NAME))).toMatchObject({
+    expect(statSync(join(day.outFolder, VIDEO_NAME))).toMatchObject({
       mtimeMs: videoBefore.mtimeMs,
       ino: videoBefore.ino,
     });
-    expect(readFileSync(join(day.outDir, VARIABLES_NAME))).not.toEqual(variablesBefore);
-    expect(readFileSync(join(day.outDir, `${BASE_NAME}.docx`))).not.toEqual(transcriptBefore);
+    expect(readFileSync(join(day.outFolder, VARIABLES_NAME))).not.toEqual(variablesBefore);
+    expect(readFileSync(join(day.outFolder, `${BASE_NAME}.docx`))).not.toEqual(transcriptBefore);
     // Then: the export counts all files as its own, the checksum list vouches for the ones that stayed too
     expect(result.files).toEqual(expect.arrayContaining([VIDEO_NAME, COMPANION_LOG_NAME]));
     expect(result.montageRenderDurationMs).toBeNull();
-    expect(readFileSync(join(day.outDir, "manifest-sha256.txt"), "utf8")).toContain(VIDEO_NAME);
+    expect(readFileSync(join(day.outFolder, "manifest-sha256.txt"), "utf8")).toContain(VIDEO_NAME);
     // Then: the viewer offers the audio tracks the video has
-    expect(readFileSync(join(day.outDir, `${BASE_NAME}.html`), "utf8")).toContain("Mischung aller Geräte");
+    expect(readFileSync(join(day.outFolder, `${BASE_NAME}.html`), "utf8")).toContain("Mischung aller Geräte");
   });
 
   it("writes every file if asked to, and one whose time is a little off in any case", { timeout: 60_000 }, async () => {
     // Given: a folder of its own with a finished export
-    day.outDir = join(day.dir, "alles-neu");
+    day.outFolder = join(day.folder, "alles-neu");
     await exportDay(day);
-    const readInode = (fileName: string) => statSync(join(day.outDir, fileName)).ino;
+    const readInode = (fileName: string) => statSync(join(day.outFolder, fileName)).ino;
     const inodesBefore = [VIDEO_NAME, COMPANION_LOG_NAME].map(readInode);
     // When: exported again with “alles neu schreiben”
     await exportDay(day, DAY_SETTINGS, { rewriteAll: true });
@@ -303,7 +306,7 @@ describe.skipIf(!hasFFmpeg())("Files that stay in the folder", () => {
     expect(inodesAfter[1]).not.toBe(inodesBefore[1]);
     // When: the time of the companion log is a little off (a drive that keeps it coarser) and it is exported without
     // that wish
-    const logPath = join(day.outDir, COMPANION_LOG_NAME);
+    const logPath = join(day.outFolder, COMPANION_LOG_NAME);
     const { atime, mtimeMs } = statSync(logPath);
     utimesSync(logPath, atime, new Date(mtimeMs + 1000));
     await exportDay(day);
@@ -314,7 +317,7 @@ describe.skipIf(!hasFFmpeg())("Files that stay in the folder", () => {
 
   it("writes the companion log anew when an original was changed, and says so", { timeout: 60_000 }, async () => {
     // Given: an export after a check that found every original unchanged
-    day.outDir = join(day.dir, "originale-geprueft");
+    day.outFolder = join(day.folder, "originale-geprueft");
     const photo = findSource(day, "IMG_20260914_101503.jpg");
     const getStates = (state: "ok" | "missing") => ({
       originalStates: new Map(
@@ -324,7 +327,7 @@ describe.skipIf(!hasFFmpeg())("Files that stay in the folder", () => {
       ),
     });
     await exportDay(day, DAY_SETTINGS, getStates("ok"));
-    const readInode = (fileName: string) => statSync(join(day.outDir, fileName)).ino;
+    const readInode = (fileName: string) => statSync(join(day.outFolder, fileName)).ino;
     const inodesBefore = [VIDEO_NAME, COMPANION_LOG_NAME].map(readInode);
     // When: exported again after the same finding, then after one that misses the photo
     await exportDay(day, DAY_SETTINGS, getStates("ok"));
@@ -332,7 +335,7 @@ describe.skipIf(!hasFFmpeg())("Files that stay in the folder", () => {
     await exportDay(day, DAY_SETTINGS, getStates("missing"));
     // Then: the log names it, the montage video stays
     expect(readInode(VIDEO_NAME)).toBe(inodesBefore[0]);
-    const photoRow = readFileSync(join(day.outDir, COMPANION_LOG_NAME), "utf8")
+    const photoRow = readFileSync(join(day.outFolder, COMPANION_LOG_NAME), "utf8")
       .split("\r\n")
       .find((row) => row.startsWith(`${photo.label};`));
     expect(photoRow).toContain(`;${photo.sha256};fehlt;`);
@@ -340,7 +343,7 @@ describe.skipIf(!hasFFmpeg())("Files that stay in the folder", () => {
 
   it("does not trust a stamp for a file that is saved while the stills are made", { timeout: 60_000 }, async () => {
     // Given: a finished export in a folder of its own
-    day.outDir = join(day.dir, "waehrenddessen");
+    day.outFolder = join(day.folder, "waehrenddessen");
     await exportDay(day);
     // When: during the next one, before anything is written, someone saves the companion log
     let isTouched = false;
@@ -348,7 +351,7 @@ describe.skipIf(!hasFFmpeg())("Files that stay in the folder", () => {
       onProgress: (step) => {
         if (step !== "stills" || isTouched) return;
         isTouched = true;
-        writeFileSync(join(day.outDir, COMPANION_LOG_NAME), "von Hand");
+        writeFileSync(join(day.outFolder, COMPANION_LOG_NAME), "von Hand");
       },
     });
     // Then: it is not kept as Feldspur's file, and not replaced either: the export stops at it
@@ -357,6 +360,6 @@ describe.skipIf(!hasFFmpeg())("Files that stay in the folder", () => {
       params: { fileName: COMPANION_LOG_NAME },
     });
     expect(isTouched).toBe(true);
-    expect(readFileSync(join(day.outDir, COMPANION_LOG_NAME), "utf8")).toBe("von Hand");
+    expect(readFileSync(join(day.outFolder, COMPANION_LOG_NAME), "utf8")).toBe("von Hand");
   });
 });

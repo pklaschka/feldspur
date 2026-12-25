@@ -15,7 +15,7 @@ const EXPORT_FAILURE_REMEDIES = {
   /** “Im Ordner zeigen”: the file or folder in the way, in the file manager; only where the main process knows it. */
   showPathToFix: true,
   /** “Einmalig in anderen Ordner ausgeben…”: chooses the folder, starts nothing. */
-  otherDir: true,
+  otherFolder: true,
   /** “Dieses Mal in 540p ausgeben”: the next smaller resolution, once. */
   smallerVideo: true,
 } as const satisfies Record<string, true>;
@@ -31,26 +31,26 @@ const SPACE_ERROR_CODES: ReadonlySet<string> = new Set([NOT_ENOUGH_SPACE_CODE, D
 
 /** The remedies per error code, the first being the main button; every other error offers only “Erneut versuchen”. */
 const REMEDIES_BY_CODE: Readonly<Record<string, readonly ExportFailureRemedy[]>> = {
-  [NOT_ENOUGH_SPACE_CODE]: ["otherDir", "retryAfterFreeingSpace", "smallerVideo"],
-  [DISK_FULL_CODE]: ["otherDir", "retryAfterFreeingSpace", "smallerVideo"],
-  "media/write-check.fileOpenElsewhere": ["retry", "showPathToFix", "otherDir"],
-  "media/write-check.someFileOpenElsewhere": ["retry", "showPathToFix", "otherDir"],
-  "media/write-check.noWriteAccess": ["otherDir", "showPathToFix", "retry"],
-  "media/write-check.fileWriteProtected": ["showPathToFix", "retry", "otherDir"],
-  "media/write-check.isFolder": ["showPathToFix", "retry", "otherDir"],
-  "media/export.pathTooLong": ["otherDir", "retry"],
-  "media/export.exportDirMissing": ["otherDir", "retry"],
-  "media/export.sessionExportDirGone": ["retry", "otherDir"],
-  "media/export.foreignFileInFolder": ["showPathToFix", "retry", "otherDir"],
-  "media/export.changedFileInFolder": ["showPathToFix", "retry", "otherDir"],
-  "media/export.originalInFolder": ["otherDir", "retry"],
-  "media/export.projectFileInFolder": ["otherDir", "retry"],
+  [NOT_ENOUGH_SPACE_CODE]: ["otherFolder", "retryAfterFreeingSpace", "smallerVideo"],
+  [DISK_FULL_CODE]: ["otherFolder", "retryAfterFreeingSpace", "smallerVideo"],
+  "media/write-check.fileOpenElsewhere": ["retry", "showPathToFix", "otherFolder"],
+  "media/write-check.someFileOpenElsewhere": ["retry", "showPathToFix", "otherFolder"],
+  "media/write-check.noWriteAccess": ["otherFolder", "showPathToFix", "retry"],
+  "media/write-check.fileWriteProtected": ["showPathToFix", "retry", "otherFolder"],
+  "media/write-check.isFolder": ["showPathToFix", "retry", "otherFolder"],
+  "media/export.pathTooLong": ["otherFolder", "retry"],
+  "media/export.exportFolderMissing": ["otherFolder", "retry"],
+  "media/export.sessionExportFolderGone": ["retry", "otherFolder"],
+  "media/export.foreignFileInFolder": ["showPathToFix", "retry", "otherFolder"],
+  "media/export.changedFileInFolder": ["showPathToFix", "retry", "otherFolder"],
+  "media/export.originalInFolder": ["otherFolder", "retry"],
+  "media/export.projectFileInFolder": ["otherFolder", "retry"],
 };
 
 /** What the space is missing for, as far as the error says. */
 function getSpaceNeed(error: WireError): ExportSpaceNeed | null {
   const { forWhat } = error.params;
-  return forWhat === "montageVideo" || forWhat === "originals" || forWhat === "workDir" ? forWhat : null;
+  return forWhat === "montageVideo" || forWhat === "originals" || forWhat === "workFolder" ? forWhat : null;
 }
 
 /** What the card of a failed export needs to know about its error. */
@@ -85,7 +85,7 @@ export function diagnoseExportFailure(
   const remedies = (REMEDIES_BY_CODE[error.code] ?? ["retry"]).filter(
     (remedy) =>
       (remedy !== "smallerVideo" || offersSmallerVideo) &&
-      (remedy !== "otherDir" || spaceNeed !== "workDir") &&
+      (remedy !== "otherFolder" || spaceNeed !== "workFolder") &&
       (remedy !== "showPathToFix" || hasPathToFix),
   );
   return { isAboutSpace, spaceNeed, remedies, smallerVideoHeight: offersSmallerVideo ? smallerVideoHeight : null };

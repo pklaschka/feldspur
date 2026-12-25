@@ -121,7 +121,7 @@ function StatusCardOfState(props: ExportStatusColumnProps) {
     case "stopped":
       return <StoppedCard {...props} sessionExportOutcome={exportRoomState.sessionExportOutcome} />;
     case "oneTime":
-      return <OneTimeExportCard {...nextExportProps} oneTimeExportDir={exportRoomState.oneTimeExportDir} />;
+      return <OneTimeExportCard {...nextExportProps} oneTimeExportFolder={exportRoomState.oneTimeExportFolder} />;
     case "neverExported":
       return <NeverExportedCard {...nextExportProps} actions={actions} />;
     case "stale":
@@ -142,7 +142,7 @@ function StatusCardOfState(props: ExportStatusColumnProps) {
         <FinishedCard
           lastExport={exportRoomState.lastExport}
           isElsewhere={exportRoomState.isElsewhere}
-          formerSessionExportDir={exportRoomState.writtenOutcome?.formerSessionExportDir ?? null}
+          formerSessionExportFolder={exportRoomState.writtenOutcome?.formerSessionExportFolder ?? null}
           citation={props.citation}
           citedMoment={props.citedMoment}
           actions={actions}
@@ -165,11 +165,11 @@ function LinksOfState(props: ExportStatusColumnProps) {
           {exportRoomState.lastExport.fileKindsInFolder.includes("viewer") && (
             <CommandLink command={EXPORT_COMMANDS.openViewer} icon="eye" />
           )}
-          <CommandLink command={EXPORT_COMMANDS.showExportDir} icon="folder" />
+          <CommandLink command={EXPORT_COMMANDS.showExportFolder} icon="folder" />
         </>
       )}
       <ExportFolderCheckLink exportFolderCheckRun={props.exportFolderCheckRun} onCancel={props.onCancelFolderCheck} />
-      {exportRoomState.kind === "current" && <CommandLink command={EXPORT_COMMANDS.chooseOneTimeExportDir} />}
+      {exportRoomState.kind === "current" && <CommandLink command={EXPORT_COMMANDS.chooseOneTimeExportFolder} />}
     </StatusLinks>
   );
 }

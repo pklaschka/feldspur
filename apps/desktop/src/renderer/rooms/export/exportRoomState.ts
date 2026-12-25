@@ -31,7 +31,7 @@ export type ExportRoomState =
    * The next export goes into another folder this one time; it has not started yet. `holdsExport`: an earlier export of
    * the session lies there already.
    */
-  | { kind: "oneTime"; oneTimeExportDir: string; holdsExport: boolean }
+  | { kind: "oneTime"; oneTimeExportFolder: string; holdsExport: boolean }
   /** Nothing of the session lies in the export folder yet; another folder may hold an earlier export. */
   | { kind: "neverExported" }
   /** The last export no longer matches, or files of it are missing in the folder. */
@@ -53,17 +53,17 @@ export type ExportRoomState =
  */
 const findStoppedOutcome = (
   sessionExportOutcome: SessionExportOutcome | null,
-  nextTargetExportDir: string | null,
+  nextTargetExportFolder: string | null,
 ): LastingSessionExportOutcome | null =>
   sessionExportOutcome &&
   sessionExportOutcome.kind !== "written" &&
-  sessionExportOutcome.targetExportDir === nextTargetExportDir
+  sessionExportOutcome.targetExportFolder === nextTargetExportFolder
     ? sessionExportOutcome
     : null;
 
 /** How the session's last export was written, as long as the project's export folder is the one it started with. */
-const findWrittenOutcome = (sessionExportOutcome: SessionExportOutcome | null, exportDir: string | null) =>
-  sessionExportOutcome?.kind === "written" && sessionExportOutcome.startDefaults.exportDir === exportDir
+const findWrittenOutcome = (sessionExportOutcome: SessionExportOutcome | null, exportFolder: string | null) =>
+  sessionExportOutcome?.kind === "written" && sessionExportOutcome.startDefaults.exportFolder === exportFolder
     ? sessionExportOutcome
     : null;
 
@@ -72,7 +72,7 @@ function findExportElsewhere(
   { lastExportElsewhere }: SessionExportOverview,
   writtenOutcome: Extract<SessionExportOutcome, { kind: "written" }> | null,
 ): LastSessionExport | null {
-  if (!lastExportElsewhere || lastExportElsewhere.dir !== writtenOutcome?.dir) return null;
+  if (!lastExportElsewhere || lastExportElsewhere.folder !== writtenOutcome?.folder) return null;
   return isExportCurrent(lastExportElsewhere) ? lastExportElsewhere : null;
 }
 
@@ -82,30 +82,30 @@ function findExportElsewhere(
  * @param sessionId The session the room shows; an export of another session leaves the room in its usual state.
  * @param exportRun The export that runs, of whichever session or of all; `null`: none.
  * @param sessionExportOutcome How the session's last export ended; `null`: nothing left to say.
- * @param exportDir The project's export folder as the defaults say it now.
+ * @param exportFolder The project's export folder as the defaults say it now.
  */
 export function getExportRoomState(
   sessionId: string,
   sessionExportOverview: SessionExportOverview,
   exportRun: ExportRun | null,
   sessionExportOutcome: SessionExportOutcome | null,
-  exportDir: string | null,
+  exportFolder: string | null,
 ): ExportRoomState {
-  const { exportability, lastExport, oneTimeExportDir } = sessionExportOverview;
+  const { exportability, lastExport, oneTimeExportFolder } = sessionExportOverview;
   // First of all: whatever happens to the session meanwhile, its running export must stay in sight and be cancellable.
   if (exportRun?.sessionId === sessionId) return { kind: "running", exportRun };
   if (exportability !== "exportable") return { kind: "nothingToExport", exportability };
-  const stoppedOutcome = findStoppedOutcome(sessionExportOutcome, oneTimeExportDir ?? exportDir);
+  const stoppedOutcome = findStoppedOutcome(sessionExportOutcome, oneTimeExportFolder ?? exportFolder);
   if (stoppedOutcome) return { kind: "stopped", sessionExportOutcome: stoppedOutcome };
-  if (oneTimeExportDir !== null) return { kind: "oneTime", oneTimeExportDir, holdsExport: lastExport !== null };
-  const lastWrittenOutcome = findWrittenOutcome(sessionExportOutcome, exportDir);
+  if (oneTimeExportFolder !== null) return { kind: "oneTime", oneTimeExportFolder, holdsExport: lastExport !== null };
+  const lastWrittenOutcome = findWrittenOutcome(sessionExportOutcome, exportFolder);
   const exportElsewhere = findExportElsewhere(sessionExportOverview, lastWrittenOutcome);
   if (exportElsewhere)
     return { kind: "current", lastExport: exportElsewhere, writtenOutcome: lastWrittenOutcome, isElsewhere: true };
   if (!lastExport) return { kind: "neverExported" };
   if (!isExportCurrent(lastExport)) return { kind: "stale", lastExport };
   // An outcome about another folder says nothing about this one.
-  const writtenOutcome = lastWrittenOutcome?.dir === lastExport.dir ? lastWrittenOutcome : null;
+  const writtenOutcome = lastWrittenOutcome?.folder === lastExport.folder ? lastWrittenOutcome : null;
   return { kind: "current", lastExport, writtenOutcome, isElsewhere: false };
 }
 

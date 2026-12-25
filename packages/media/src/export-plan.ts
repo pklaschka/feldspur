@@ -42,7 +42,7 @@ export interface ExportPlanOptions {
   /** The session's last export; null if there is none. */
   lastExport: ExportRecord | null;
   /** The session's folder the next export would write; null while no export folder is chosen. */
-  sessionExportDir: string | null;
+  sessionExportFolder: string | null;
   /** The session as the export with these settings would tell it, if the caller has it already. */
   sessionTranscript?: SessionTranscript;
   /** What the check of the originals before the export will probably find, for the companion log. */
@@ -111,19 +111,19 @@ function getFileSizeBytes(path: string): number | null {
 /** Whether a copy of the last export still counts, as far as can be told without reading it (see `copyOriginals`). */
 export function isCopyInFolder(
   { source, path }: { source: Pick<Source, "sizeBytes">; path: string },
-  outDir: string,
+  outFolder: string,
   lastExportState: ExportFolderState | undefined,
 ): boolean {
   return (
     lastExportState !== undefined &&
     lastExportState.files.includes(path) &&
-    getFileSizeBytes(getOutPath(outDir, path)) === source.sizeBytes
+    getFileSizeBytes(getOutPath(outFolder, path)) === source.sizeBytes
   );
 }
 
 /** The folder the next export would write, as the last one left it. */
 interface LastFolder {
-  dir: string;
+  folder: string;
   /** undefined: the last export went elsewhere, or there was none. */
   state: ExportFolderState | undefined;
   isProtected: ProtectionCheck;
@@ -135,17 +135,17 @@ function planChosenFile(
   fileNames: readonly string[],
   copies: readonly OriginalCopy[],
   reusableFileKeys: ReusableFileKeys,
-  { dir, state }: LastFolder,
+  { folder, state }: LastFolder,
 ): Pick<PlannedExportFile, "nextAction" | "sizeBytes"> {
   const sizes = fileNames.map((fileName) =>
-    state?.files.includes(fileName) ? getFileSizeBytes(getOutPath(dir, fileName)) : null,
+    state?.files.includes(fileName) ? getFileSizeBytes(getOutPath(folder, fileName)) : null,
   );
   const areAllThere = sizes.length > 0 && !sizes.includes(null);
   const canBeKept =
     kind === "originals"
-      ? copies.length > 0 && copies.every((copy) => isCopyInFolder(copy, dir, state))
+      ? copies.length > 0 && copies.every((copy) => isCopyInFolder(copy, folder, state))
       : kind in reusableFileKeys &&
-        canKeepFile(kind as keyof ReusableFileKeys, fileNames[0]!, dir, reusableFileKeys, state);
+        canKeepFile(kind as keyof ReusableFileKeys, fileNames[0]!, folder, reusableFileKeys, state);
   // A video or copies that are created anew can come out much larger or smaller than those in the folder: the caller
   // estimates them.
   const isSizeUnknown = !canBeKept && (kind === "montageVideo" || kind === "originals");
@@ -206,7 +206,7 @@ function getNextExport(
 export function planExportFiles(
   store: ProjectStore,
   sessionId: Id,
-  { settings, lastExport, sessionExportDir, sessionTranscript, originalStates }: ExportPlanOptions,
+  { settings, lastExport, sessionExportFolder, sessionTranscript, originalStates }: ExportPlanOptions,
 ): PlannedExportFile[] {
   const { exportNames, reusableFileKeys } = getNextExport(
     store,
@@ -215,15 +215,15 @@ export function planExportFiles(
     sessionTranscript,
   );
   const lastFolder: LastFolder | null =
-    sessionExportDir === null
+    sessionExportFolder === null
       ? null
       : {
-          dir: sessionExportDir,
-          state: lastExport && isSamePath(lastExport.dir, sessionExportDir) ? lastExport : undefined,
+          folder: sessionExportFolder,
+          state: lastExport && isSamePath(lastExport.folder, sessionExportFolder) ? lastExport : undefined,
           isProtected: createProtectionCheck(store),
         };
   const leftoverFileNames = lastFolder
-    ? getLeftoverFileNames(exportNames, getOwnFileNames(exportNames, lastFolder.dir, lastFolder.state))
+    ? getLeftoverFileNames(exportNames, getOwnFileNames(exportNames, lastFolder.folder, lastFolder.state))
     : [];
   const planFile = (kind: ExportFileKind): Pick<PlannedExportFile, "nextAction" | "sizeBytes"> => {
     const fileNames = exportNames.fileNamesByKind.get(kind);
@@ -231,7 +231,7 @@ export function planExportFiles(
     if (fileNames) return planChosenFile(kind, fileNames, exportNames.copies, reusableFileKeys, lastFolder);
     const leftoverPaths = leftoverFileNames
       .filter((fileName) => getExportFileKind(fileName) === kind)
-      .map((fileName) => getOutPath(lastFolder.dir, fileName));
+      .map((fileName) => getOutPath(lastFolder.folder, fileName));
     return planUnchosenFile(leftoverPaths, lastFolder.isProtected);
   };
   return (Object.keys(EXPORT_FILE_KINDS) as ExportFileKind[]).map((kind) => ({

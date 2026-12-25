@@ -17,17 +17,17 @@ const { cancelExportFolderCheck, checkExportFolder, getCurrentExportFolderCheckR
 const { setWindow } = await import("../src/main/state.ts");
 
 describe("the check of an export folder", () => {
-  let dir: string;
+  let folder: string;
   let checkRuns: (ExportFolderCheckRun | null)[] = [];
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-folder-check-"));
+    folder = mkdtempSync(join(tmpdir(), "feldspur-folder-check-"));
     const lines = ["a.txt", "b.txt"].map((fileName) => {
-      writeFileSync(join(dir, fileName), fileName);
+      writeFileSync(join(folder, fileName), fileName);
       return `${createHash("sha256").update(fileName).digest("hex")}  ${fileName}`;
     });
-    writeFileSync(join(dir, "manifest-sha256.txt"), `${lines.join("\n")}\n`);
+    writeFileSync(join(folder, "manifest-sha256.txt"), `${lines.join("\n")}\n`);
   });
-  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+  afterAll(() => rmSync(folder, { recursive: true, force: true }));
 
   /** A window that hears of the check. */
   const openWindow = (onCheckRun: (checkRun: ExportFolderCheckRun | null) => void = () => {}) => {
@@ -44,9 +44,9 @@ describe("the check of an export folder", () => {
     // Given
     openWindow();
     // When
-    const check = checkExportFolder(dir);
+    const check = checkExportFolder(folder);
     // Then
-    expect(getCurrentExportFolderCheckRun()).toEqual({ dir, doneCount: 0, totalCount: 0, isCancelling: false });
+    expect(getCurrentExportFolderCheckRun()).toEqual({ folder, doneCount: 0, totalCount: 0, isCancelling: false });
     expect(await check).toMatchObject({
       listedFileCount: 2,
       unchangedFileCount: 2,
@@ -60,8 +60,8 @@ describe("the check of an export folder", () => {
 
   it("admits no second check at the same time", async () => {
     openWindow();
-    const check = checkExportFolder(dir);
-    await expect(checkExportFolder(dir)).rejects.toThrow("main/export-folder-check-run.exportFolderCheckRunning");
+    const check = checkExportFolder(folder);
+    await expect(checkExportFolder(folder)).rejects.toThrow("main/export-folder-check-run.exportFolderCheckRunning");
     expect(await check).toMatchObject({ unchangedFileCount: 2 });
   });
 
@@ -69,14 +69,14 @@ describe("the check of an export folder", () => {
     // Given: cancelled once the first files are to be read
     openWindow((checkRun) => checkRun?.totalCount && cancelExportFolderCheck());
     // When, Then
-    expect(await checkExportFolder(dir)).toBeNull();
+    expect(await checkExportFolder(folder)).toBeNull();
     expect(checkRuns.at(-2)).toMatchObject({ isCancelling: true });
     expect(getCurrentExportFolderCheckRun()).toBeNull();
   });
 
   it("is over after an error, too", async () => {
     openWindow();
-    await expect(checkExportFolder(join(dir, "fehlt"))).rejects.toThrow("noManifest");
+    await expect(checkExportFolder(join(folder, "fehlt"))).rejects.toThrow("noManifest");
     expect(checkRuns.at(-1)).toBeNull();
     expect(getCurrentExportFolderCheckRun()).toBeNull();
   });

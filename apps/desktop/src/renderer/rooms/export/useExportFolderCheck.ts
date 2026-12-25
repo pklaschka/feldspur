@@ -23,7 +23,7 @@ export const countDeviatingFiles = (folderCheck: FolderCheck) =>
   folderCheck.changedFileNames.length + folderCheck.missingFileNames.length;
 
 /** By folder: takes the message about its last check away again; does nothing once that is closed. */
-const dismissCheckedToastByDir = new Map<string, () => void>();
+const dismissCheckedToastByFolder = new Map<string, () => void>();
 
 /**
  * The message after a check ended while the person was at another place: “Ordner geprüft: alle 8 Dateien unverändert.”
@@ -65,7 +65,7 @@ function showCheckedToast(folderCheck: FolderCheck, i18n: I18n, onShow: () => vo
     },
     persistent: true,
   });
-  dismissCheckedToastByDir.set(folderCheck.dir, dismissCheckedToast);
+  dismissCheckedToastByFolder.set(folderCheck.folder, dismissCheckedToast);
 }
 
 /** The address of a room “Ausgabe”; there a result always opens as a dialog. */
@@ -77,8 +77,8 @@ const isExportRoomPathname = (pathname: string) => /^\/session\/[^/]+\/export\/?
  * still at the place it was started from, or in a room “Ausgabe”. Whoever has gone on to other work gets a message
  * instead, whose “Ansehen” opens the dialog right there.
  *
- * @returns `startExportFolderCheck(suggestedDir?)` opens the system's folder dialog, at `suggestedDir` if given; it
- *   does nothing while `isExportFolderCheckBusy`, that is while a check runs or its folder is being asked for.
+ * @returns `startExportFolderCheck(suggestedFolder?)` opens the system's folder dialog, at `suggestedFolder` if given;
+ *   it does nothing while `isExportFolderCheckBusy`, that is while a check runs or its folder is being asked for.
  */
 export function useStartExportFolderCheckFunction() {
   const { i18n } = useLingui();
@@ -91,14 +91,16 @@ export function useStartExportFolderCheckFunction() {
   const getPathname = () => router.state.location.pathname;
   const checkMutation = useMutation({
     mutationKey: EXPORT_FOLDER_CHECK_MUTATION_KEY,
-    mutationFn: (job: { startPathname: string; suggestedDir: string | undefined }) =>
-      job.suggestedDir === undefined ? platform.checkExportFolder() : platform.checkExportFolder(job.suggestedDir),
+    mutationFn: (job: { startPathname: string; suggestedFolder: string | undefined }) =>
+      job.suggestedFolder === undefined
+        ? platform.checkExportFolder()
+        : platform.checkExportFolder(job.suggestedFolder),
     onMutate: () => setExportFolderCheckOutcome(queryClient, null),
     onSuccess: (folderCheck, job) => {
       // null: the folder dialog was cancelled, or the check itself.
       if (!folderCheck) return;
       // A message still standing about this folder tells what an earlier check found, which may no longer hold.
-      dismissCheckedToastByDir.get(folderCheck.dir)?.();
+      dismissCheckedToastByFolder.get(folderCheck.folder)?.();
       const showOutcome = () => setExportFolderCheckOutcome(queryClient, { kind: "checked", folderCheck });
       if (getPathname() === job.startPathname || isExportRoomPathname(getPathname())) showOutcome();
       else showCheckedToast(folderCheck, i18n, showOutcome);
@@ -111,10 +113,10 @@ export function useStartExportFolderCheckFunction() {
   });
   return {
     isExportFolderCheckBusy: exportFolderCheckRun !== null || startingCount > 0,
-    startExportFolderCheck: (suggestedDir?: string) => {
+    startExportFolderCheck: (suggestedFolder?: string) => {
       const isBusy =
         exportFolderCheckRun !== null || queryClient.isMutating({ mutationKey: EXPORT_FOLDER_CHECK_MUTATION_KEY }) > 0;
-      if (!isBusy) checkMutation.mutate({ startPathname: getPathname(), suggestedDir });
+      if (!isBusy) checkMutation.mutate({ startPathname: getPathname(), suggestedFolder });
     },
   };
 }

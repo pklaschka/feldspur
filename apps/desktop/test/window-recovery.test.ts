@@ -10,20 +10,20 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vite-
 
 const { app, logs } = await vi.hoisted(async () => {
   const { EventEmitter: Emitter } = await import("node:events");
-  const folder = { path: "" };
+  const logsFolder = { path: "" };
   const electronApp = Object.assign(new Emitter(), {
-    getPath: () => folder.path,
+    getPath: () => logsFolder.path,
     getVersion: () => "1.2.3",
     getAppMetrics: () => [{ type: "Tab", memory: { workingSetSize: 512 * 1024 } }],
   });
-  return { app: electronApp, logs: folder };
+  return { app: electronApp, logs: logsFolder };
 });
 vi.mock("electron", () => ({ app }));
 const { recoverWindow } = await import("../src/main/window-recovery.ts");
 
-const dir = mkdtempSync(join(tmpdir(), "feldspur-window-recovery-"));
-logs.path = join(dir, "logs");
-afterAll(() => rmSync(dir, { recursive: true }));
+const folder = mkdtempSync(join(tmpdir(), "feldspur-window-recovery-"));
+logs.path = join(folder, "logs");
+afterAll(() => rmSync(folder, { recursive: true }));
 
 /** A window whose page loads as soon as it is asked to. The answers of the person are given up front. */
 function createWindow({ mayLoadAgain = false, mayGiveUpHanging = false } = {}) {

@@ -55,8 +55,8 @@ export function getJpegSize(buffer: Buffer): { width: number; height: number } |
 export async function renderStill(
   source: Source,
   ref: ImageRef,
-  outDir: string,
-  /** `name`: file name without extension in `outDir` (the export's working folder). */
+  outFolder: string,
+  /** `name`: file name without extension in `outFolder` (the export's working folder). */
   options: { maxWidth?: number; name: string; abortSignal?: AbortSignal },
 ): Promise<Still | null> {
   if (!canRenderStill(source)) return null;
@@ -72,7 +72,7 @@ export async function renderStill(
   }
   // Never enlarge; even dimensions for later video use.
   filters.push(`scale='min(${maxW},iw)':-2`);
-  const out = join(outDir, `${options.name}.jpg`);
+  const out = join(outFolder, `${options.name}.jpg`);
   await runTool(
     "ffmpeg",
     [

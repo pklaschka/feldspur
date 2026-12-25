@@ -14,8 +14,8 @@ export const NOTHING_TO_EXPORT_TEXT = {
 } as const satisfies Record<NothingToExportReason, MessageDescriptor>;
 
 /** Whether the export folder could not be used at all, so that no session was begun. */
-export const isNotBegun = ({ exportDirError, sessions }: ProjectExportOutcome): boolean =>
-  exportDirError !== null && sessions.every(({ outcome }) => outcome.kind === "pending");
+export const isNotBegun = ({ exportFolderError, sessions }: ProjectExportOutcome): boolean =>
+  exportFolderError !== null && sessions.every(({ outcome }) => outcome.kind === "pending");
 
 /** What the export of all sessions came to, in one line, untranslated. */
 export function getProjectExportOutcomeTitle(projectExportOutcome: ProjectExportOutcome): MessageDescriptor {
@@ -30,7 +30,7 @@ export function getProjectExportOutcomeTitle(projectExportOutcome: ProjectExport
       message: "Die Ausgabe hat nicht begonnen",
     });
   // An error of the folder afterwards: only what stands on top of the sessions' folders is missing.
-  if (projectExportOutcome.exportDirError)
+  if (projectExportOutcome.exportFolderError)
     return msg({
       comment: "Heading of a dialog, and a message: all sessions are exported, but not the readme they share",
       message: "Die gemeinsame LIESMICH fehlt",

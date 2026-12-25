@@ -13,7 +13,7 @@ import { fakeWebContents } from "./fake-webcontents.ts";
  * with), the call afterwards does not continue with the closed project but says what happened. The same applies to
  * calls that compute for a long time and then save, and to collecting, whose run the main process ends with the project.
  */
-const dir = mkdtempSync(join(tmpdir(), "feldspur-switch-"));
+const folder = mkdtempSync(join(tmpdir(), "feldspur-switch-"));
 const electron = vi.hoisted(() => ({
   handlers: new Map<string, (...args: unknown[]) => unknown>(),
   dialog: null as null | ((dialogResult: { canceled: boolean; filePath?: string; filePaths: string[] }) => void),
@@ -24,10 +24,10 @@ const waitForDialog = () =>
   new Promise<{ canceled: boolean; filePath?: string; filePaths: string[] }>((res) => (electron.dialog = res));
 vi.mock("electron", () => ({
   app: {
-    getPath: () => dir,
+    getPath: () => folder,
     getVersion: () => "0.0.0",
     isPackaged: false,
-    getAppPath: () => dir,
+    getAppPath: () => folder,
     addRecentDocument: () => {},
   },
   ipcMain: {
@@ -90,12 +90,12 @@ let log: MockInstance<typeof console.error>;
 beforeEach(() => {
   electron.dialog = null;
   log = vi.spyOn(console, "error").mockImplementation(() => {});
-  openStore(join(dir, `Erstes-${++callCount}.feldspur`), { create: true });
+  openStore(join(folder, `Erstes-${++callCount}.feldspur`), { create: true });
 });
 afterEach(() => log.mockRestore());
 afterAll(() => {
   closeStore();
-  rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
 const SWITCHED = "main/state.projectSwitched";
@@ -106,12 +106,12 @@ describe("project switch during a file dialog", () => {
     ${"save change log"} | ${IPC.exportChangeLog} | ${[]}                       | ${"Protokoll.csv"}
     ${"export"}          | ${IPC.exportSession}   | ${["s1", { video: false }]} | ${"Ausgabe"}
   `("$call ends with an understandable message and writes nothing", async ({ channel, args, picked }) => {
-    const chosen = join(dir, `${callCount}-${picked}`);
+    const chosen = join(folder, `${callCount}-${picked}`);
     // Given: the dialog is open
     const pending = call(channel, ...args);
     await vi.waitFor(() => expect(electron.dialog).not.toBeNull());
     // When: meanwhile another project is opened and then something is chosen in the dialog
-    openStore(join(dir, `Zweites-${callCount}.feldspur`), { create: true });
+    openStore(join(folder, `Zweites-${callCount}.feldspur`), { create: true });
     await answerDialog(chosen);
     // Then: the call does not continue in the old, closed project
     await expect(pending).rejects.toThrow(SWITCHED);
@@ -134,7 +134,7 @@ describe("opening a backup as a copy", () => {
   it("leaves a file already under the copy's name as it is and says the name is taken", async () => {
     // Given: a backup, and a file under the name chosen for its copy
     const backupPath = (await call(IPC.createBackup)) as string;
-    const copyPath = join(dir, `Vergeben-${callCount}.feldspur`);
+    const copyPath = join(folder, `Vergeben-${callCount}.feldspur`);
     writeFileSync(copyPath, "andere Datei");
     // When
     const copying = call(IPC.openBackupCopy, { backupPath, copyPath });
@@ -169,7 +169,7 @@ describe("project switch while a call is computing", () => {
       deviceId: null,
       kind: "audio",
       fileName: "ZOOM0001.WAV",
-      originalPath: join(dir, "does-not-exist", "ZOOM0001.WAV"),
+      originalPath: join(folder, "does-not-exist", "ZOOM0001.WAV"),
       sizeBytes: 3,
       sha256: "0".repeat(64),
       durationMs: 1000,
@@ -177,7 +177,7 @@ describe("project switch while a call is computing", () => {
     });
     const pending = call(IPC.measureVolumeLevel, source.id);
     // When: meanwhile another project is opened
-    openStore(join(dir, `Zweites-${callCount}.feldspur`), { create: true });
+    openStore(join(folder, `Zweites-${callCount}.feldspur`), { create: true });
     // Then: the switch counts, not what goes wrong in the old project afterwards
     await expect(pending).rejects.toThrow(SWITCHED);
     expect(log).toHaveBeenCalledWith(`[fehler] ${IPC.measureVolumeLevel} main/state ${SWITCHED}`);
@@ -190,7 +190,7 @@ describe("while an export runs", () => {
     const store = requireStore();
     const addSession = (title: string) => store.addSession({ title, date: "2026-09-14", place: "", extra: {} }).id;
     const [exportedSessionId, otherSessionId] = [addSession("Wochenmarkt"), addSession("Hafen")];
-    const otherProjectPath = join(dir, `Zweites-${callCount}.feldspur`);
+    const otherProjectPath = join(folder, `Zweites-${callCount}.feldspur`);
     store.backupTo(otherProjectPath);
     setWindow({ isDestroyed: () => true, setTitle: () => {} } as unknown as BrowserWindow);
     let endExport = () => {};
@@ -236,10 +236,10 @@ describe("project switch while collecting", () => {
   it("cancels the reading, ends the run and names the switch, so the new project can collect at once", async () => {
     // Given: collecting into a session of the first project has started
     const sessionId = addTestSession();
-    const pending = call(IPC.importPaths, sessionId, [join(dir, "Rekorder")]);
+    const pending = call(IPC.importPaths, sessionId, [join(folder, "Rekorder")]);
     await vi.waitFor(async () => expect(await call(IPC.getCollecting)).toMatchObject({ sessionId }));
     // When: meanwhile another project is opened
-    openStore(join(dir, `Zweites-${callCount}.feldspur`), { create: true });
+    openStore(join(folder, `Zweites-${callCount}.feldspur`), { create: true });
     // Then: the reading is cancelled and the call names the switch, not a cancel the person did not ask for
     await expect(pending).rejects.toThrow(SWITCHED);
     expect(heldReading.wasCancelled).toBe(true);
@@ -249,7 +249,7 @@ describe("project switch while collecting", () => {
     // And: the new project has nothing of it and can start collecting right away
     expect(requireStore().listSessions()).toEqual([]);
     const sessionInNewProject = addTestSession();
-    const collectingAgain = call(IPC.importPaths, sessionInNewProject, [join(dir, "Rekorder")]);
+    const collectingAgain = call(IPC.importPaths, sessionInNewProject, [join(folder, "Rekorder")]);
     await vi.waitFor(async () =>
       expect(await call(IPC.getCollecting)).toMatchObject({ sessionId: sessionInNewProject }),
     );
@@ -278,7 +278,7 @@ describe("project switch while the originals of the project are checked", () => 
     const pending = call(IPC.checkProjectOriginals);
     await vi.waitFor(async () => expect(await call(IPC.getFileCheckRun)).toMatchObject({ task: "checking" }));
     // When: meanwhile another project is opened
-    openStore(join(dir, `Drittes-${callCount}.feldspur`), { create: true });
+    openStore(join(folder, `Drittes-${callCount}.feldspur`), { create: true });
     // Then: the reading is cancelled and the call names the switch
     await expect(pending).rejects.toThrow(SWITCHED);
     expect(heldReading.wasCancelled).toBe(true);

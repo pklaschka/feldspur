@@ -25,7 +25,7 @@ import { log, logSize } from "./log.ts";
 
 /** What `ExportFolder` needs to know and whom it tells. */
 export interface ExportFolderOptions {
-  dir: string;
+  folder: string;
   exportNames: ExportNames;
   /** Keys of the files as this export writes them. */
   reusableFileKeys: ReusableFileKeys;
@@ -55,7 +55,7 @@ export class ExportFolder {
     const { exportNames } = options;
     this.#stateByKind = new Map([...exportNames.fileNamesByKind.keys()].map((kind) => [kind, "pending"]));
     this.#inventory = new ExportFolderInventory({
-      dir: options.dir,
+      folder: options.folder,
       fileNamesOfExport: [...exportNames.fileNamesByKind.values()].flat(),
       reusableFileKeys: options.reusableFileKeys,
       ownFileNames: options.ownFileNames,
@@ -66,7 +66,7 @@ export class ExportFolder {
   }
 
   getPath(fileName: string): string {
-    return getOutPath(this.#options.dir, fileName);
+    return getOutPath(this.#options.folder, fileName);
   }
 
   /** The finished files of this export, in the order of writing. */
@@ -174,7 +174,7 @@ export class ExportFolder {
    */
   endEarly(isCancelled: boolean): void {
     this.#inventory.settleClaims();
-    if (existsSync(this.#options.dir)) this.reportFolderState();
+    if (existsSync(this.#options.folder)) this.reportFolderState();
     for (const [kind, state] of this.#stateByKind)
       if (state === "active") this.#setState(kind, isCancelled ? "pending" : "failed");
       else if (state !== "pending" && !this.#isInFolder(kind)) this.#setState(kind, "pending");

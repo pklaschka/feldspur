@@ -17,16 +17,16 @@ import {
   verifyOriginal,
 } from "../src/integrity.ts";
 
-let dir: string;
+let folder: string;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "feldspur-integrity-"));
+  folder = mkdtempSync(join(tmpdir(), "feldspur-integrity-"));
 });
-afterEach(() => rmSync(dir, { recursive: true, force: true }));
+afterEach(() => rmSync(folder, { recursive: true, force: true }));
 
 /** Create an invented file and describe it as a source, as collecting would. */
 function createSource(name: string, content: string, kind: Source["kind"] = "audio", subfolder = "aufnahmen"): Source {
-  mkdirSync(join(dir, subfolder), { recursive: true });
-  const path = join(dir, subfolder, name);
+  mkdirSync(join(folder, subfolder), { recursive: true });
+  const path = join(folder, subfolder, name);
   writeFileSync(path, content);
   return {
     id: `id-${name}`,
@@ -64,9 +64,9 @@ describe("Checking originals", () => {
     writeFileSync(grown.originalPath, "dddddd");
     const gone = createSource("weg.wav", "eeee");
     rmSync(gone.originalPath);
-    const folder = createSource("ordner.wav", "ffff");
-    rmSync(folder.originalPath);
-    mkdirSync(folder.originalPath);
+    const folderSource = createSource("ordner.wav", "ffff");
+    rmSync(folderSource.originalPath);
+    mkdirSync(folderSource.originalPath);
 
     // When: checked quickly (size only), then only the size change and the missing one stand out
     expect(getQuickFileCheck(ok).state).toBe("unchecked");
@@ -76,7 +76,7 @@ describe("Checking originals", () => {
 
     // When: checked with checksum, then every case is detected
     const cache = new HashCache();
-    const checks = await checkSources([ok, sameSize, grown, gone, folder], { cache });
+    const checks = await checkSources([ok, sameSize, grown, gone, folderSource], { cache });
     expect(checks.map((check) => check.state)).toEqual(["ok", "changed", "changed", "missing", "unreadable"]);
     expect(checks.map((check) => check.mismatch)).toEqual([
       null,
@@ -93,15 +93,15 @@ describe("Checking originals", () => {
   it("accepts a file only with a matching checksum", async () => {
     // Given: an original, a foreign file and a real copy
     const original = createSource("A.wav", "original");
-    writeFileSync(join(dir, "fremd.wav"), "anderer");
-    writeFileSync(join(dir, "kopie.wav"), "original");
+    writeFileSync(join(folder, "fremd.wav"), "anderer");
+    writeFileSync(join(folder, "kopie.wav"), "original");
     // Then: only the copy is accepted, a missing file is not
-    expect(await verifyOriginal(original, join(dir, "fremd.wav"))).toEqual({
+    expect(await verifyOriginal(original, join(folder, "fremd.wav"))).toEqual({
       ok: false,
       reason: { kind: "size", found: 7, expected: 8 },
     });
-    expect(await verifyOriginal(original, join(dir, "kopie.wav"))).toMatchObject({ ok: true });
-    expect(await verifyOriginal(original, join(dir, "gibtsnicht.wav"))).toEqual({
+    expect(await verifyOriginal(original, join(folder, "kopie.wav"))).toMatchObject({ ok: true });
+    expect(await verifyOriginal(original, join(folder, "gibtsnicht.wav"))).toEqual({
       ok: false,
       reason: { kind: "notFound" },
     });
@@ -114,22 +114,22 @@ describe("Finding moved originals again", () => {
     const moved = createSource("ZOOM0004.WAV", "ton-vom-markt");
     const renamed = createSource("C0012.MP4", "video-vom-markt");
     const wrong = createSource("IMG_0231.jpg", "foto-original", "photo");
-    mkdirSync(join(dir, "new", "tief"), { recursive: true });
-    renameSync(moved.originalPath, join(dir, "new", "zoom0004.wav"));
-    renameSync(renamed.originalPath, join(dir, "new", "tief", "Markt_Video.mp4"));
+    mkdirSync(join(folder, "new", "tief"), { recursive: true });
+    renameSync(moved.originalPath, join(folder, "new", "zoom0004.wav"));
+    renameSync(renamed.originalPath, join(folder, "new", "tief", "Markt_Video.mp4"));
     rmSync(wrong.originalPath);
-    writeFileSync(join(dir, "new", "IMG_0231.jpg"), "foto-bearbeit"); // same name, same size, different content
-    writeFileSync(join(dir, "new", ".versteckt"), "ton-vom-markt");
+    writeFileSync(join(folder, "new", "IMG_0231.jpg"), "foto-bearbeit"); // same name, same size, different content
+    writeFileSync(join(folder, "new", ".versteckt"), "ton-vom-markt");
 
     // When: the new folder is searched
-    const found = await findOriginals([moved, renamed, wrong], join(dir, "new"));
+    const found = await findOriginals([moved, renamed, wrong], join(folder, "new"));
     // Then: the first two are found, the one with the same name is rejected
     expect(found.found).toEqual([
-      { sourceId: moved.id, path: join(dir, "new", "zoom0004.wav") },
-      { sourceId: renamed.id, path: join(dir, "new", "tief", "Markt_Video.mp4") },
+      { sourceId: moved.id, path: join(folder, "new", "zoom0004.wav") },
+      { sourceId: renamed.id, path: join(folder, "new", "tief", "Markt_Video.mp4") },
     ]);
     expect(found.rejected).toEqual([
-      { sourceId: wrong.id, path: join(dir, "new", "IMG_0231.jpg"), reason: { kind: "checksum" } },
+      { sourceId: wrong.id, path: join(folder, "new", "IMG_0231.jpg"), reason: { kind: "checksum" } },
     ]);
     expect(found.truncated).toBe(false);
   });
@@ -140,15 +140,15 @@ describe("Finding moved originals again", () => {
     const sourceB = createSource("b.wav", "gleich", "audio", "y");
     rmSync(sourceA.originalPath);
     rmSync(sourceB.originalPath);
-    mkdirSync(join(dir, "new"));
-    writeFileSync(join(dir, "new", "a.wav"), "gleich");
+    mkdirSync(join(folder, "new"));
+    writeFileSync(join(folder, "new", "a.wav"), "gleich");
     // When: searched, then the file belongs to only one source
-    const found = await findOriginals([sourceA, sourceB], join(dir, "new"));
-    expect(found.found).toEqual([{ sourceId: sourceA.id, path: join(dir, "new", "a.wav") }]);
+    const found = await findOriginals([sourceA, sourceB], join(folder, "new"));
+    expect(found.found).toEqual([{ sourceId: sourceA.id, path: join(folder, "new", "a.wav") }]);
 
     // When: more files than maxFiles lie in the folder, then the search is reported as truncated
-    for (let index = 0; index < 5; index++) writeFileSync(join(dir, "new", `f${index}.txt`), "x");
-    expect((await findOriginals([sourceA], join(dir, "new"), { maxFiles: 3 })).truncated).toBe(true);
+    for (let index = 0; index < 5; index++) writeFileSync(join(folder, "new", `f${index}.txt`), "x");
+    expect((await findOriginals([sourceA], join(folder, "new"), { maxFiles: 3 })).truncated).toBe(true);
   });
 });
 

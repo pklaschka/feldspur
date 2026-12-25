@@ -11,7 +11,7 @@ import type { FolderPlan } from "./export-folder-plan.ts";
 import type { ProtectionCheck } from "./export-protection.ts";
 import { getOutPath, removeLeftPartFiles } from "./export-write.ts";
 import { log } from "./log.ts";
-import { ORIGINALS_DIR, pruneOriginalsDir } from "./originals-copy.ts";
+import { ORIGINALS_FOLDER, pruneOriginalsFolder } from "./originals-copy.ts";
 
 /**
  * The files `clearFolder` takes out: what does not belong to this export, and checksum list, LIESMICH and metadata also
@@ -19,7 +19,7 @@ import { ORIGINALS_DIR, pruneOriginalsDir } from "./originals-copy.ts";
  * person's, an original or the open project file (see `export-protection.ts`).
  */
 export function getFileNamesToClear(
-  outDir: string,
+  outFolder: string,
   { exportNames, leftoverFileNames }: FolderPlan,
   folder: ExportFolder,
   isProtected: ProtectionCheck,
@@ -30,7 +30,7 @@ export function getFileNamesToClear(
   return [...describingFileNames, ...leftoverFileNames].filter((fileName) => {
     // Not what the person puts there from now on either: only what lay there at the start is taken out.
     if (!folder.isOwnFileInFolder(fileName)) return false;
-    if (!isProtected(getOutPath(outDir, fileName))) return true;
+    if (!isProtected(getOutPath(outFolder, fileName))) return true;
     log("export", `stays because it is an original or the open project file: ${fileName}`);
     return false;
   });
@@ -38,19 +38,19 @@ export function getFileNamesToClear(
 
 /** Takes out of the folder what does not belong to this export, and what an unfinished one left. */
 export async function clearFolder(
-  outDir: string,
+  outFolder: string,
   fileNamesToClear: readonly string[],
   { leftoverFileNames }: FolderPlan,
   folder: ExportFolder,
 ): Promise<void> {
-  const hadOriginals = leftoverFileNames.some((fileName) => fileName.startsWith(`${ORIGINALS_DIR}/`));
+  const hadOriginals = leftoverFileNames.some((fileName) => fileName.startsWith(`${ORIGINALS_FOLDER}/`));
   for (const fileName of fileNamesToClear) {
     folder.requireUnchanged(fileName);
-    await rm(getOutPath(outDir, fileName), { force: true, maxRetries: 3, retryDelay: 100 });
+    await rm(getOutPath(outFolder, fileName), { force: true, maxRetries: 3, retryDelay: 100 });
     folder.forget(fileName);
   }
   log("export", `cleared away what is not included this time: ${leftoverFileNames.join(", ") || "nothing"}`);
-  await removeLeftPartFiles(outDir);
-  await removeLeftPartFiles(join(outDir, ORIGINALS_DIR), { recursive: true });
-  if (hadOriginals) await pruneOriginalsDir(outDir);
+  await removeLeftPartFiles(outFolder);
+  await removeLeftPartFiles(join(outFolder, ORIGINALS_FOLDER), { recursive: true });
+  if (hadOriginals) await pruneOriginalsFolder(outFolder);
 }

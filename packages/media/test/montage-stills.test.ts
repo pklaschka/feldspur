@@ -39,8 +39,8 @@ function probeVideoFrames(file: string): { at: number }[] {
 }
 
 /** Overlay as a plain grey image; the brightness stands for the second of the time of day. */
-function createGrayPng(dir: string, level: number): Buffer {
-  const file = join(dir, `grau-${level}.png`);
+function createGrayPng(folder: string, level: number): Buffer {
+  const file = join(folder, `grau-${level}.png`);
   const grayHex = level.toString(16).padStart(2, "0").repeat(3);
   execFileSync("ffmpeg", [
     "-v",
@@ -76,13 +76,13 @@ function measureBrightnessAt(file: string, at: number): number {
 }
 
 describe.skipIf(!hasFFmpeg())("Montage video without running video", () => {
-  let dir: string;
+  let folder: string;
   let store: ProjectStore;
   let sessionId: string;
 
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-montage-stills-"));
-    const raw = join(dir, "roh");
+    folder = mkdtempSync(join(tmpdir(), "feldspur-montage-stills-"));
+    const raw = join(folder, "roh");
     mkdirSync(raw);
     // 8.5 s of audio; 3 s of video in the middle. Before and after it only the audio runs.
     makeAudio(join(raw, "ZOOM0001.m4a"), { seconds: 8.5, creationTime: "2026-09-14T08:15:00.000000Z" });
@@ -93,7 +93,7 @@ describe.skipIf(!hasFFmpeg())("Montage video without running video", () => {
   });
   afterAll(() => {
     store?.close();
-    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("shows one frame per second and stays as long as the audio", { timeout: 120_000 }, async () => {
@@ -108,14 +108,14 @@ describe.skipIf(!hasFFmpeg())("Montage video without running video", () => {
     const renderOverlay: OverlayRenderer = async (_head, shown) =>
       shown.map((frame) => {
         const second = getSecond(frame.plainDateTimeMs);
-        if (!drawn.has(second)) drawn.set(second, createGrayPng(dir, getLevel(second)));
+        if (!drawn.has(second)) drawn.set(second, createGrayPng(folder, getLevel(second)));
         return drawn.get(second)!;
       });
     // When: the montage video is created
-    const out = join(dir, "montage.mp4");
+    const out = join(folder, "montage.mp4");
     await renderMontage(sessionTranscript, out, {
-      workDir: join(dir, "arbeit"),
-      cacheDir: join(dir, "zwischenspeicher"),
+      workFolder: join(folder, "arbeit"),
+      cacheFolder: join(folder, "zwischenspeicher"),
       overlay: renderOverlay,
     });
     // Then: without video one frame per started second, with video 25 per second

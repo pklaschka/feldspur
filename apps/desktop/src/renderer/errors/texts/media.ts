@@ -20,7 +20,7 @@ const NOT_ENOUGH_SPACE_TEXT = {
       comment: "The export stopped for lack of disk space; {missingSize}: how much is missing, e.g. “1,2 GB”",
       message: `Im Ausgabeordner fehlen ${missingSize} Platz für die Kopien der Originale.`,
     }),
-  workDir: (missingSize) =>
+  workFolder: (missingSize) =>
     msg({
       comment:
         "The export stopped for lack of disk space on the system's own drive, where it keeps audio tracks while it renders; {missingSize}: how much is missing, e.g. “1,2 GB”",
@@ -84,14 +84,14 @@ export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
     }),
     hint: msg`Feldspur überschreibt sie nicht. Benenne sie um, leg sie woandershin oder lösch sie und versuch es noch einmal.`,
   }),
-  "media/export.exportDirMissing": ({ dir: folderPath }) => ({
+  "media/export.exportFolderMissing": ({ folder: folderPath }) => ({
     title: msg({
       comment: "{folderPath}: path of the export folder",
       message: `Feldspur findet den Ausgabeordner ${folderPath} nicht.`,
     }),
     hint: msg`Vielleicht ist das Laufwerk nicht angeschlossen. Schließ es an oder wähle einen anderen Ordner.`,
   }),
-  "media/export.sessionExportDirGone": ({ folderName }) => ({
+  "media/export.sessionExportFolderGone": ({ folderName }) => ({
     title: msg({
       comment: "{folderName}: name of the folder of this session's export",
       message: `Der Ordner „${folderName}“ ist während der Ausgabe verschwunden.`,
@@ -176,7 +176,7 @@ export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
     hint: msg`Bitte dort schließen und erneut ausgeben.`,
   },
   "media/write-check.diskFull": { title: msg`Der Datenträger ist voll.` },
-  "media/write-check.noWriteAccess": ({ dir: folderPath }) => ({
+  "media/write-check.noWriteAccess": ({ folder: folderPath }) => ({
     title: msg({
       comment: "{folderPath}: path of the folder",
       message: `Keine Schreibrechte im Ordner „${folderPath}“.`,

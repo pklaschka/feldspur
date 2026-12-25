@@ -19,18 +19,18 @@ const lastCheckedAt = new WeakMap<ProjectStore, string>();
 /** The folders of the sources, each with its counts; sessions in their order, folders by path. */
 function groupByFolder(sources: Source[], checks: Map<Id, FileCheck>, sessions: FieldSession[]): OriginalsFolder[] {
   const order = new Map(sessions.map((session, index) => [session.id, index]));
-  const byDir = new Map<string, OriginalsFolder>();
+  const folderByPath = new Map<string, OriginalsFolder>();
   for (const source of sources) {
-    const dir = dirname(source.originalPath);
-    const folder = byDir.get(dir) ?? {
-      dir,
+    const path = dirname(source.originalPath);
+    const folder = folderByPath.get(path) ?? {
+      path,
       sessionIds: [],
       fileCount: 0,
       missingCount: 0,
       changedCount: 0,
       uncheckedCount: 0,
     };
-    byDir.set(dir, folder);
+    folderByPath.set(path, folder);
     if (!folder.sessionIds.includes(source.sessionId)) folder.sessionIds.push(source.sessionId);
     folder.fileCount++;
     const state = checks.get(source.id)?.state;
@@ -38,9 +38,9 @@ function groupByFolder(sources: Source[], checks: Map<Id, FileCheck>, sessions: 
     if (state === "changed") folder.changedCount++;
     if (state === "unchecked") folder.uncheckedCount++;
   }
-  const folders = [...byDir.values()];
+  const folders = [...folderByPath.values()];
   for (const folder of folders) folder.sessionIds.sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
-  return folders.toSorted((a, b) => a.dir.localeCompare(b.dir));
+  return folders.toSorted((a, b) => a.path.localeCompare(b.path));
 }
 
 /** The sources whose original is missing, unreadable or has changed, each with the reason. */

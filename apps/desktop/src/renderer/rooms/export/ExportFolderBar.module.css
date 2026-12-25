@@ -1,6 +1,6 @@
-/* The bar “Ausgabeordner” at the top of the room “Ausgabe” (`ExportDirBar.tsx`). */
+/* The bar “Ausgabeordner” at the top of the room “Ausgabe” (`ExportFolderBar.tsx`). */
 @layer app {
-  .exportDirBar {
+  .exportFolderBar {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
@@ -35,7 +35,7 @@
     font-weight: var(--weight-strong);
   }
 
-  .noDir {
+  .noFolder {
     color: var(--muted);
     font-size: var(--text-small);
   }

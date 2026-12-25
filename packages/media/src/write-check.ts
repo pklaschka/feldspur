@@ -16,7 +16,7 @@ const E = defineErrors("media/write-check", {
   fileOpenElsewhere: outside<{ file: string }>(),
   someFileOpenElsewhere: outside(),
   diskFull: outside(),
-  noWriteAccess: outside<{ dir: string }>(),
+  noWriteAccess: outside<{ folder: string }>(),
   /** One file that lies there must not be changed, while its folder may be. */
   fileWriteProtected: outside<{ file: string }>(),
   isFolder: outside<{ file: string }>(),
@@ -48,9 +48,9 @@ function isAboutWriteProtectedFile({ code, syscall, path }: NodeJS.ErrnoExceptio
 /**
  * Turns the known write errors (EBUSY/EPERM, ENOSPC, EACCES/EROFS, EISDIR) into an error with its own code, for which the
  * UI has an understandable text; the cause stays attached. Everything else comes back unchanged.
- * `fallbackDir` names the folder if the error carries no path.
+ * `fallbackFolder` names the folder if the error carries no path.
  */
-export function toFriendlyWriteError(failure: unknown, fallbackDir = ""): unknown {
+export function toFriendlyWriteError(failure: unknown, fallbackFolder = ""): unknown {
   if (failure instanceof ToolError && TOOL_DISK_FULL_MESSAGE.test(failure.stderr))
     return E.diskFull({}, { cause: failure });
   const error = failure as NodeJS.ErrnoException;
@@ -68,28 +68,28 @@ export function toFriendlyWriteError(failure: unknown, fallbackDir = ""): unknow
     case "SQLITE_FULL":
       return E.diskFull({}, { cause: failure });
     case "EISDIR":
-      return E.isFolder({ file: getShownFileName(path || fallbackDir) }, { cause: failure });
+      return E.isFolder({ file: getShownFileName(path || fallbackFolder) }, { cause: failure });
     case "EACCES":
     // A drive that can only be read, or that the system switched to that after an error.
     case "EROFS":
-      return E.noWriteAccess({ dir: path ? dirname(path) : fallbackDir }, { cause: failure });
+      return E.noWriteAccess({ folder: path ? dirname(path) : fallbackFolder }, { cause: failure });
     default:
       return failure;
   }
 }
 
 /**
- * like toFriendlyWriteError, but only for errors on files under `dir` (or without a path); a locked cache or working
+ * like toFriendlyWriteError, but only for errors on files under `folder` (or without a path); a locked cache or working
  * folder is not a problem of the session's export folder. A full disk stays understandable.
  */
-export function toFriendlyWriteErrorIn(failure: unknown, dir: string): unknown {
+export function toFriendlyWriteErrorIn(failure: unknown, folder: string): unknown {
   const error = failure as NodeJS.ErrnoException;
   if (typeof error?.path === "string" && error.code !== "ENOSPC") {
-    const root = resolve(dir);
+    const root = resolve(folder);
     const path = resolve(error.path);
     if (path !== root && !path.startsWith(root + sep)) return failure;
   }
-  return toFriendlyWriteError(failure, dir);
+  return toFriendlyWriteError(failure, folder);
 }
 
 /**
@@ -106,9 +106,9 @@ export async function ensureWritable(paths: string[]): Promise<void> {
       throw toFriendlyWriteError(error);
     }
     // On Windows a folder can be opened like this too; one in place of the target file is never writable.
-    const isDir = (await fileHandle.stat()).isDirectory();
+    const isFolder = (await fileHandle.stat()).isDirectory();
     await fileHandle.close();
-    if (isDir) throw E.isFolder({ file: basename(path) });
+    if (isFolder) throw E.isFolder({ file: basename(path) });
   }
 }
 
@@ -116,14 +116,14 @@ export async function ensureWritable(paths: string[]): Promise<void> {
  * Checks whether new files can be created in an existing folder, by creating one and removing it again: neither
  * permissions nor attributes say so reliably on Windows and network drives.
  */
-export async function ensureFolderWritable(dir: string): Promise<void> {
-  const probePath = getPartFilePath(join(dir, `${randomUUID()}.txt`));
+export async function ensureFolderWritable(folder: string): Promise<void> {
+  const probePath = getPartFilePath(join(folder, `${randomUUID()}.txt`));
   try {
     await (await open(probePath, "wx")).close();
   } catch (error) {
     // A missing permission is meant here, never a file someone has open: the file did not exist before.
     const { code } = error as NodeJS.ErrnoException;
-    throw code === "EPERM" ? E.noWriteAccess({ dir }, { cause: error }) : toFriendlyWriteError(error, dir);
+    throw code === "EPERM" ? E.noWriteAccess({ folder }, { cause: error }) : toFriendlyWriteError(error, folder);
   } finally {
     await rm(probePath, { force: true, maxRetries: 3, retryDelay: 100 }).catch(() => {});
   }

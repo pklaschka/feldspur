@@ -260,7 +260,7 @@ function BackupScheduleNote(props: { overview: BackupOverview }) {
               Ordner der Sicherungen:
             </Trans>
           </span>{" "}
-          {overview.dir}
+          {overview.folder}
         </p>
       </div>
     </Sheet>

@@ -20,8 +20,8 @@ describe("friendlyWriteError", () => {
     ${"EPERM"}  | ${"C:/x/Tag.docx"} | ${undefined} | ${`${KEY_PREFIX}.fileOpenElsewhere`}     | ${{ file: "Tag.docx" }}
     ${"EBUSY"}  | ${undefined}       | ${undefined} | ${`${KEY_PREFIX}.someFileOpenElsewhere`} | ${{}}
     ${"ENOSPC"} | ${"/x/a.mp4"}      | ${undefined} | ${`${KEY_PREFIX}.diskFull`}              | ${{}}
-    ${"EACCES"} | ${"/x/a.mp4"}      | ${undefined} | ${`${KEY_PREFIX}.noWriteAccess`}         | ${{ dir: "/x" }}
-    ${"EACCES"} | ${undefined}       | ${"/ziel"}   | ${`${KEY_PREFIX}.noWriteAccess`}         | ${{ dir: "/ziel" }}
+    ${"EACCES"} | ${"/x/a.mp4"}      | ${undefined} | ${`${KEY_PREFIX}.noWriteAccess`}         | ${{ folder: "/x" }}
+    ${"EACCES"} | ${undefined}       | ${"/ziel"}   | ${`${KEY_PREFIX}.noWriteAccess`}         | ${{ folder: "/ziel" }}
   `("$code at $path becomes $expected", ({ code, path, folder, expected, values }) => {
     const error = createErrnoError(code, path);
     // Then: the error carries the code, the values for the text and the cause
@@ -42,9 +42,9 @@ describe("friendlyWriteError", () => {
     ${"EROFS"}  | ${"open"}   | ${0o644} | ${`${KEY_PREFIX}.noWriteAccess`}      | ${"the whole drive can only be read"}
   `("$code on $syscall becomes $expected when $circumstance", ({ code, syscall, mode, expected }) => {
     // Given: a file of an earlier export
-    const dir = mkdtempSync(join(tmpdir(), "feldspur-write-protected-"));
-    onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
-    const path = join(dir, "Tag.docx");
+    const folder = mkdtempSync(join(tmpdir(), "feldspur-write-protected-"));
+    onTestFinished(() => rmSync(folder, { recursive: true, force: true }));
+    const path = join(folder, "Tag.docx");
     writeFileSync(path, "");
     chmodSync(path, mode);
     // When
@@ -55,9 +55,9 @@ describe("friendlyWriteError", () => {
   });
 
   it("names the file a part file would become, if that is what is write-protected", () => {
-    const dir = mkdtempSync(join(tmpdir(), "feldspur-write-protected-"));
-    onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
-    const partPath = join(dir, "Tag.feldspur-teil.docx");
+    const folder = mkdtempSync(join(tmpdir(), "feldspur-write-protected-"));
+    onTestFinished(() => rmSync(folder, { recursive: true, force: true }));
+    const partPath = join(folder, "Tag.feldspur-teil.docx");
     writeFileSync(partPath, "");
     const error = Object.assign(new Error("EACCES"), { code: "EACCES", syscall: "open", path: partPath });
     expect(toFriendlyWriteError(error)).toMatchObject({ params: { file: "Tag.docx" } });
@@ -89,15 +89,15 @@ describe("friendlyWriteErrorIn", () => {
 });
 
 describe("ensureWritable", () => {
-  const dir = mkdtempSync(join(tmpdir(), "feldspur-write-"));
-  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+  const folder = mkdtempSync(join(tmpdir(), "feldspur-write-"));
+  afterAll(() => rmSync(folder, { recursive: true, force: true }));
   it("accepts new and writable files", async () => {
-    const filePath = join(dir, "da.docx");
+    const filePath = join(folder, "da.docx");
     writeFileSync(filePath, "x");
-    await expect(ensureWritable([filePath, join(dir, "new.xlsx")])).resolves.toBeUndefined();
+    await expect(ensureWritable([filePath, join(folder, "new.xlsx")])).resolves.toBeUndefined();
   });
   it.skipIf(process.getuid?.() === 0 || process.platform === "win32")("reports a read-only file", async () => {
-    const filePath = join(dir, "geschuetzt.docx");
+    const filePath = join(folder, "geschuetzt.docx");
     writeFileSync(filePath, "x");
     chmodSync(filePath, 0o444);
     await expect(ensureWritable([filePath])).rejects.toMatchObject({

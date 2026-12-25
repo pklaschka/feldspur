@@ -31,15 +31,15 @@ describe("Time marks", () => {
 });
 
 describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
-  let dir: string;
+  let folder: string;
   let store: ProjectStore;
   let sessionId: string;
   const findSource = (fileName: string) => store.listSources(sessionId).find((source) => source.fileName === fileName)!;
 
   // Given: an aligned market day with diary entry (10:12), photo, second video and a transcription line
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-export-"));
-    const rawFolder = join(dir, "roh");
+    folder = mkdtempSync(join(tmpdir(), "feldspur-export-"));
+    const rawFolder = join(folder, "roh");
     makeSyncDay(rawFolder);
     makeDiaryPage(join(rawFolder, "Tagebuch_S01.jpg"), 1);
     makePhoto(join(rawFolder, "IMG_20260914_101630.jpg"), "0x8a4fbf");
@@ -69,7 +69,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
   });
   afterAll(() => {
     store?.close();
-    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("orders card, episodes, transcription and photos by time of day", () => {
@@ -117,7 +117,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
 
   it("writes video, session transcript and companion log", { timeout: 180_000 }, async () => {
     // When: exported with device tracks
-    const out = join(dir, "export");
+    const out = join(folder, "export");
     const result = await exportSession(store, sessionId, out, { deviceTracks: true, format: SMALL });
     // Then: four files; image and audio the same length; mix and one audio track per device; .docx, variables and log
     // readable
@@ -185,7 +185,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
 
   it("clears away video, viewer and edit list of an earlier export if they are missing this time (#227)", async () => {
     // Given: the folder contains video, viewer and edit list of an earlier export and a foreign file
-    const out = join(dir, "without-video");
+    const out = join(folder, "without-video");
     mkdirSync(out, { recursive: true });
     const earlierExportFiles = [
       "2026-09-14_Testmarkt.mp4",
@@ -227,7 +227,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
         store.addDiaryEntry({ sessionId, frames: [frame], ...texts, ...entry }),
       );
       const countImages = (xml: string) => xml.match(/<pic:pic\b/g)?.length ?? 0;
-      const out = join(dir, "formen");
+      const out = join(folder, "formen");
       const readDocx = (files: readonly string[]) =>
         unzip(
           readFileSync(
@@ -262,7 +262,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
   );
 
   it("reports the files in order, done only once they are in the folder (#199)", async () => {
-    const out = join(dir, "liste");
+    const out = join(folder, "liste");
     const seen: { name: string; state: string; there: boolean }[][] = [];
     // When: exported with montage video, LIESMICH and checksum list
     const result = await exportSession(store, sessionId, out, {
@@ -284,7 +284,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
 
   it("cancels with a abortSignal aborted beforehand, without writing anything", async () => {
     // When: exported with an already aborted signal
-    const out = join(dir, "abgebrochen");
+    const out = join(folder, "abgebrochen");
     await expect(exportSession(store, sessionId, out, { abortSignal: AbortSignal.abort() })).rejects.toMatchObject({
       name: "AbortError",
     });
@@ -293,20 +293,20 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
   });
 
   it("terminates ffmpeg on cancellation and keeps finished segments", { timeout: 180_000 }, async () => {
-    const out = join(dir, "mittendrin");
-    const cacheDir = join(dir, "zwischenspeicher");
+    const out = join(folder, "mittendrin");
+    const cacheFolder = join(folder, "zwischenspeicher");
     const controller = new AbortController();
     const chunk = /^[0-9a-f]{40}\.mp4$/;
     // When: cancelled as soon as the first segment is done
     const cancelledExport = exportSession(store, sessionId, out, {
-      cacheDir,
+      cacheFolder,
       abortSignal: controller.signal,
       // Cancel as soon as the first segment is done in the cache (the others are then still rendering).
       onProgress: (step) => {
         if (
           step === "montageVideo" &&
-          existsSync(cacheDir) &&
-          readdirSync(cacheDir).some((fileName) => chunk.test(fileName))
+          existsSync(cacheFolder) &&
+          readdirSync(cacheFolder).some((fileName) => chunk.test(fileName))
         )
           controller.abort();
       },
@@ -318,7 +318,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
       "2026-09-14_Testmarkt_Begleitprotokoll.csv",
       "2026-09-14_Testmarkt_Variablen.xlsx",
     ]);
-    expect(readdirSync(cacheDir).filter((fileName) => chunk.test(fileName)).length).toBeGreaterThan(0);
+    expect(readdirSync(cacheFolder).filter((fileName) => chunk.test(fileName)).length).toBeGreaterThan(0);
   });
 
   it("shows simultaneous videos side by side and mixes the audio of all devices", () => {
@@ -353,7 +353,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
 
   it("writes an edit list for DaVinci Resolve", async () => {
     // When: only the edit list for Resolve is exported by episodes
-    const out = join(dir, "resolve");
+    const out = join(folder, "resolve");
     const result = await exportSession(store, sessionId, out, { video: false, resolve: true, montageMode: "episodes" });
     // Then: gapless main track, transcription as markers, episodes as chapters, no stills
     expect(result.files).toContain("2026-09-14_Testmarkt_Episoden.docx");
@@ -385,7 +385,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
   `(
     "edit list at $height p with $frames frames/s: sequence in the same format, times in these frames",
     async ({ height, frames, format }: { height: number; frames: number; format: string }) => {
-      const out = join(dir, `resolve-${height}`);
+      const out = join(folder, `resolve-${height}`);
       const result = await exportSession(store, sessionId, out, {
         video: false,
         resolve: true,

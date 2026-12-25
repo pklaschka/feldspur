@@ -611,4 +611,26 @@ export const MIGRATIONS: readonly string[] = [
   `
   ALTER TABLE export_records ADD COLUMN newest_exported_step_number INTEGER;
   `,
+  // 35: A folder is called “folder” everywhere, no longer “dir” in some places: the column of the exports and the
+  // export folder in the defaults for the export, in the change log too. There the defaults are a text inside the JSON
+  // of a row; `'' ||` keeps them one.
+  // Only the names change, never a value; neither the montage ID nor the export fingerprint contains them.
+  `
+  ALTER TABLE export_records RENAME COLUMN dir TO folder;
+  UPDATE project_meta
+    SET value = json_set(json_remove(value, '$.exportDir'), '$.exportFolder', json_extract(value, '$.exportDir'))
+    WHERE key = 'export_defaults' AND json_valid(value) AND json_type(value, '$.exportDir') IS NOT NULL;
+  UPDATE change_log
+    SET before = json_set(before, '$.value', '' || json_set(json_remove(json_extract(before, '$.value'), '$.exportDir'),
+      '$.exportFolder', json_extract(json_extract(before, '$.value'), '$.exportDir')))
+    WHERE table_name = 'project_meta' AND json_valid(before) AND json_extract(before, '$.key') = 'export_defaults'
+      AND json_valid(json_extract(before, '$.value'))
+      AND json_type(json_extract(before, '$.value'), '$.exportDir') IS NOT NULL;
+  UPDATE change_log
+    SET after = json_set(after, '$.value', '' || json_set(json_remove(json_extract(after, '$.value'), '$.exportDir'),
+      '$.exportFolder', json_extract(json_extract(after, '$.value'), '$.exportDir')))
+    WHERE table_name = 'project_meta' AND json_valid(after) AND json_extract(after, '$.key') = 'export_defaults'
+      AND json_valid(json_extract(after, '$.value'))
+      AND json_type(json_extract(after, '$.value'), '$.exportDir') IS NOT NULL;
+  `,
 ];

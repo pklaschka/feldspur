@@ -23,7 +23,8 @@ const { getExportSettings } = await import("../src/main/export-settings.ts");
 const { getSessionExportOverview } = await import("../src/main/session-export-overview.ts");
 
 const STEP_LABEL = "Vorgaben für die Ausgabe geändert";
-const removeDir = (dir: string) => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+const removeFolder = (folder: string) =>
+  rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 
 describe("the project's defaults for the export", () => {
   let store: ProjectStore;
@@ -48,17 +49,17 @@ describe("the project's defaults for the export", () => {
       videoHeight: 720,
       videoFps: 25,
       videoQuality: "balanced",
-      exportDir: null,
+      exportFolder: null,
       exportLanguage: "de",
     });
   });
 
   it("stay in the project file and apply again after opening", () => {
     // Given: a project on disk with a chosen folder, format and switch
-    const dir = mkdtempSync(join(tmpdir(), "feldspur-export-defaults-project-"));
-    const path = join(dir, "Projekt.feldspur");
+    const folder = mkdtempSync(join(tmpdir(), "feldspur-export-defaults-project-"));
+    const path = join(folder, "Projekt.feldspur");
     const storeOnDisk = ProjectStore.create(path, { name: "Projekt" });
-    const chosen = { exportDir: "/Ausgabe", videoHeight: 360, videoQuality: "small", originals: true } as const;
+    const chosen = { exportFolder: "/Ausgabe", videoHeight: 360, videoQuality: "small", originals: true } as const;
     const projectExportDefaults = setProjectExportDefaults(storeOnDisk, chosen);
     storeOnDisk.close();
     // When: it is reopened
@@ -67,7 +68,7 @@ describe("the project's defaults for the export", () => {
     expect(getProjectExportDefaults(reopenedStore)).toEqual({ ...ProjectExportDefaults.parse({}), ...chosen });
     expect(getProjectExportDefaults(reopenedStore)).toEqual(projectExportDefaults);
     reopenedStore.close();
-    removeDir(dir);
+    removeFolder(folder);
   });
 
   it("can be undone and redone", () => {
@@ -124,7 +125,7 @@ describe("the project's defaults for the export", () => {
     ${"not JSON"}
     ${"[1, 2]"}
     ${"null"}
-    ${'{"videoHeight":480,"videoFps":60,"videoQuality":"best","exportDir":7,"video":"yes","exportLanguage":"en"}'}
+    ${'{"videoHeight":480,"videoFps":60,"videoQuality":"best","exportFolder":7,"video":"yes","exportLanguage":"en"}'}
   `("are those of a new project where $storedJson is stored", ({ storedJson }: { storedJson: string }) => {
     store.setMeta("export_defaults", storedJson);
     expect(getProjectExportDefaults(store)).toEqual(ProjectExportDefaults.parse({}));
@@ -162,8 +163,8 @@ describe("the project's defaults for the export", () => {
 describe.skipIf(!hasFFmpeg())("size estimate with the project's defaults", () => {
   it("estimates the video smaller in a smaller format and in lower quality", async () => {
     // Given: a session with a short video
-    const dir = mkdtempSync(join(tmpdir(), "feldspur-export-defaults-size-"));
-    const raw = join(dir, "roh");
+    const folder = mkdtempSync(join(tmpdir(), "feldspur-export-defaults-size-"));
+    const raw = join(folder, "roh");
     mkdirSync(raw);
     makeSyncVideo(join(raw, "C0001.MP4"), { seconds: 8, creationTime: "2026-09-14T08:18:47.000000Z" });
     const store = ProjectStore.open(":memory:");
@@ -179,6 +180,6 @@ describe.skipIf(!hasFFmpeg())("size estimate with the project's defaults", () =>
     expect(smallBytes).toBeLessThan(balancedBytes);
     expect(estimateVideoBytes()).toBeLessThan(smallBytes / 2);
     store.close();
-    removeDir(dir);
+    removeFolder(folder);
   });
 });

@@ -23,13 +23,13 @@ import { readChecksumsInFolder } from "./originals-copy.ts";
  * list nor the copy was touched since. Must be read before the export removes the list.
  */
 export async function getKnownChecksums(
-  outDir: string,
+  outFolder: string,
   { copies }: ExportNames,
   reusableState: ExportFolderState | undefined,
 ): Promise<Map<string, string>> {
-  if (!reusableState || !copies.length || !isFileUntouched(outDir, MANIFEST_NAME, reusableState)) return new Map();
-  const checksums = await readChecksumsInFolder(outDir);
-  return new Map([...checksums].filter(([path]) => isFileUntouched(outDir, path, reusableState)));
+  if (!reusableState || !copies.length || !isFileUntouched(outFolder, MANIFEST_NAME, reusableState)) return new Map();
+  const checksums = await readChecksumsInFolder(outFolder);
+  return new Map([...checksums].filter(([path]) => isFileUntouched(outFolder, path, reusableState)));
 }
 
 /** Notes the checksum of a file this export has just written from `data`, without reading the file. */

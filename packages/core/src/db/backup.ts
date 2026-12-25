@@ -87,7 +87,7 @@ export interface BackupInfo {
 const getProjectBaseName = (projectPath: string) => basename(projectPath).replace(/\.feldspur$/i, "");
 
 /** Possible backup folders of a project, the one in `NAME_LANGUAGE` first. */
-function getBackupDirs(projectPath: string): string[] {
+function getBackupFolders(projectPath: string): string[] {
   const order: BackupLanguage[] = [NAME_LANGUAGE, NAME_LANGUAGE === "de" ? "en" : "de"];
   return order.map((language) =>
     join(dirname(projectPath), `${getProjectBaseName(projectPath)}-${FOLDER_NAMES[language]}`),
@@ -98,9 +98,9 @@ function getBackupDirs(projectPath: string): string[] {
  * Folder for a project's backups: next to the project file. An existing folder is kept in its language; otherwise it
  * is named in `NAME_LANGUAGE`.
  */
-export function getBackupDir(projectPath: string): string {
-  const dirs = getBackupDirs(projectPath);
-  return dirs.find((dir) => existsSync(dir)) ?? dirs[0]!;
+export function getBackupFolder(projectPath: string): string {
+  const folders = getBackupFolders(projectPath);
+  return folders.find((folder) => existsSync(folder)) ?? folders[0]!;
 }
 
 const pad = (value: number, width = 2) => String(value).padStart(width, "0");
@@ -136,9 +136,9 @@ export function getBackupFileName(
 const NAME = /^_(\d{4})-(\d\d)-(\d\d)_(\d\d)-(\d\d)-(\d\d)(?:-(\d+))?_([A-Za-z-]+)\.feldspur$/;
 
 /** Files in a folder as `[folder, name]`; none if it does not exist. */
-function getFilesIn(dir: string): [string, string][] {
+function getFilesIn(folder: string): [string, string][] {
   try {
-    return readdirSync(dir).map((name) => [dir, name]);
+    return readdirSync(folder).map((name) => [folder, name]);
   } catch {
     return [];
   }
@@ -148,13 +148,13 @@ function getFilesIn(dir: string): [string, string][] {
 export function getBackups(projectPath: string): BackupInfo[] {
   const prefix = `${getProjectBaseName(projectPath)}_`;
   const out: (BackupInfo & { seq: number })[] = [];
-  for (const [dir, fileName] of getBackupDirs(projectPath).flatMap(getFilesIn)) {
+  for (const [folder, fileName] of getBackupFolders(projectPath).flatMap(getFilesIn)) {
     if (!fileName.startsWith(prefix)) continue;
     const match = NAME.exec(fileName.slice(prefix.length - 1));
     const kind = match && KIND_OF_NAME.get(match[8]!);
     if (!match || !kind) continue;
     const [, year, month, day, hour, minute, second, sequence] = match;
-    const path = join(dir, fileName);
+    const path = join(folder, fileName);
     let size = 0;
     try {
       size = statSync(path).size;
@@ -210,12 +210,12 @@ export function getNextBackupPath(
   kind: BackupKind,
   at: Temporal.PlainDateTime = Temporal.Now.plainDateTimeISO(),
 ): string {
-  const dir = getBackupDir(projectPath);
+  const folder = getBackupFolder(projectPath);
   const name = getBackupFileName(projectPath, kind, at);
-  let path = join(dir, name);
+  let path = join(folder, name);
   const suffix = KIND_NAMES[NAME_LANGUAGE][kind];
   for (let copyNumber = 2; existsSync(path); copyNumber++)
-    path = join(dir, name.replace(`_${suffix}.`, `-${copyNumber}_${suffix}.`));
+    path = join(folder, name.replace(`_${suffix}.`, `-${copyNumber}_${suffix}.`));
   return path;
 }
 

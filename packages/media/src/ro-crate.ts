@@ -162,7 +162,7 @@ function addFilesAndSources(
     }),
   );
   const copied = description.sources.filter((source) => source.copy).map((source) => sourceRef.get(source.id)!);
-  const originalsDir = copied.length
+  const originalsFolder = copied.length
     ? [
         add({
           "@id": "Originale/",
@@ -173,7 +173,7 @@ function addFilesAndSources(
         }),
       ]
     : [];
-  root.hasPart = [...outputs, ...originalsDir, ...sourceRef.values()];
+  root.hasPart = [...outputs, ...originalsFolder, ...sourceRef.values()];
 
   return { outputs, sourceRef };
 }

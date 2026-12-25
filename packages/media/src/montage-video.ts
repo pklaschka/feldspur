@@ -196,7 +196,7 @@ function getOverlayFrames(shot: MontageShot, fps: number): OverlayFrame[] {
 
 export interface MontageVideoOptions {
   /** Working folder of the export; renderMontage creates the subfolder `montage` for intermediate files in it. */
-  workDir: string;
+  workFolder: string;
   /** Draws the overlays; without it the video is created without text. */
   overlay?: OverlayRenderer;
   /**
@@ -210,7 +210,7 @@ export interface MontageVideoOptions {
    * Folder for finished segments. Whatever has not changed since the last export is
    * taken over instead of rendered again. Segments no longer needed are deleted afterwards.
    */
-  cacheDir?: string;
+  cacheFolder?: string;
   /** Audio: all running devices on top of each other (default) or only the main source. */
   audioMixSetting?: AudioMixSetting;
   /**
@@ -226,7 +226,7 @@ export interface MontageVideoOptions {
   appliedVolumes?: Map<string, AppliedVolume | null>;
   /**
    * Cancel: running ffmpeg processes are terminated, renderMontage throws an AbortError.
-   * Already finished segments stay in the cache (cacheDir) and are taken over next time.
+   * Already finished segments stay in the cache (cacheFolder) and are taken over next time.
    */
   abortSignal?: AbortSignal;
 }
@@ -404,8 +404,8 @@ export async function renderMontage(
     if (firstError === null && !outer?.aborted) firstError = error;
     inner.abort();
   };
-  const dir = join(options.workDir, "montage");
-  await mkdir(dir, { recursive: true });
+  const folder = join(options.workFolder, "montage");
+  await mkdir(folder, { recursive: true });
   // Shots for the audio (whole length), segments (`parts`, at most one minute) for the image.
   const format = options.format ?? DEFAULT_FORMAT;
   const fps = format.fps;
@@ -415,8 +415,8 @@ export async function renderMontage(
   const parts = splitIntoChunks(shots, fps);
   const header = getOverlayHeader(sessionTranscript);
   const enc = await findVideoEncoder(format);
-  const cacheDir = options.cacheDir ?? join(dir, "abschnitte");
-  await mkdir(cacheDir, { recursive: true });
+  const cacheFolder = options.cacheFolder ?? join(folder, "abschnitte");
+  await mkdir(cacheFolder, { recursive: true });
   // One core stays free for the UI and the audio. More than four at the same time brings nothing: by then at the latest
   // the encoder is saturated (measured for issue #249; with VideoToolbox already at three).
   const parallel = options.parallel ?? Math.max(1, Math.min(4, availableParallelism() - 1));
@@ -431,7 +431,7 @@ export async function renderMontage(
     return `${path}|${stats.size}|${stats.mtimeMs}`;
   };
 
-  const getPartPath = (partKey: string) => join(cacheDir, `${partKey}.mp4`);
+  const getPartPath = (partKey: string) => join(cacheFolder, `${partKey}.mp4`);
   // Key of a segment in the cache, from everything that determines its look.
   const getPartKey = async (part: MontageShot): Promise<string> => {
     const frameCount = part.endFrame - part.startFrame;
@@ -493,7 +493,7 @@ export async function renderMontage(
         ) + bitrate,
       )
       .digest("hex");
-    const cached = join(cacheDir, `audio-${audioKey}.m4a`);
+    const cached = join(cacheFolder, `audio-${audioKey}.m4a`);
     used.add(basename(cached));
     if (await isFilePresent(cached)) {
       log("montage", `audio from the cache: ${cached}`);
@@ -505,7 +505,7 @@ export async function renderMontage(
     for (const [shotIndex, shot] of shots.entries()) {
       abortSignal?.throwIfAborted();
       const durS = ((shot.endFrame - shot.startFrame) * oneFrameMs) / 1000;
-      const aOut = join(dir, `${tag}-${shotIndex}.pcm`);
+      const aOut = join(folder, `${tag}-${shotIndex}.pcm`);
       const samples = Math.round(durS * RATE);
       // Exactly as long as the shot's image to the sample: pad audio that is too short with silence, cut audio that is
       // too long.
@@ -543,8 +543,8 @@ export async function renderMontage(
       }
       aList.push(aOut);
     }
-    const m4a = join(dir, `${tag}.m4a`);
-    await encodeAacParts({ pcmFiles: aList, rate: RATE, bitrate, out: m4a, dir, tag, slot: audioSlot, abortSignal });
+    const m4a = join(folder, `${tag}.m4a`);
+    await encodeAacParts({ pcmFiles: aList, rate: RATE, bitrate, out: m4a, folder, tag, slot: audioSlot, abortSignal });
     await moveFile(m4a, cached);
     for (const pcmFile of aList) await rm(pcmFile, { force: true });
     return cached;
@@ -642,7 +642,7 @@ export async function renderMontage(
           `${what} is being rendered: ${part.videos.map((video) => video.source.originalPath).join(", ") || "overlays only"}`,
         );
         const partStarted = performance.now();
-        const pdir = join(dir, `p${partIndex}`);
+        const pdir = join(folder, `p${partIndex}`);
         await mkdir(pdir, { recursive: true });
         // Without video the image changes at most once per second (the time of day): then only one frame per second is
         // created too, which stands for one second in the finished video (issue #249). Encoding 24 of 25 frames that
@@ -753,7 +753,7 @@ export async function renderMontage(
     // The length is stated explicitly: the next segment begins exactly after `f1 - f0` frames, also where a segment
     // consists of stills or an encoder records the duration of the last frame differently.
     await writeFile(
-      join(dir, "v.txt"),
+      join(folder, "v.txt"),
       vFiles
         .map((videoFile, index) => {
           const durS = ((parts[index]!.endFrame - parts[index]!.startFrame) * oneFrameMs) / 1000;
@@ -761,7 +761,7 @@ export async function renderMontage(
         })
         .join("\n"),
     );
-    await writeFile(join(dir, "meta.txt"), formatChapterFile(sessionTranscript));
+    await writeFile(join(folder, "meta.txt"), formatChapterFile(sessionTranscript));
     log("montage", `segments done after ${logSince(started)}`);
     const audio = await audioDone;
     abortSignal?.throwIfAborted();
@@ -800,10 +800,10 @@ export async function renderMontage(
         "-safe",
         "0",
         "-i",
-        join(dir, "v.txt"),
+        join(folder, "v.txt"),
         ...tracks.flatMap((track) => ["-i", track.file]),
         "-i",
-        join(dir, "meta.txt"),
+        join(folder, "meta.txt"),
         "-map",
         "0:v",
         ...tracks.flatMap((_, trackIndex) => ["-map", `${trackIndex + 1}:a`]),
@@ -835,14 +835,14 @@ export async function renderMontage(
     });
     const renderDurationMs = isPartlyFromCache ? null : Math.round(performance.now() - started);
     // Clean up the cache: keep only what this export needed.
-    for (const fileName of await readdir(cacheDir)) {
+    for (const fileName of await readdir(cacheFolder)) {
       if (used.has(fileName)) continue;
-      log("montage", `cleans up cache: ${join(cacheDir, fileName)}`);
-      await rm(join(cacheDir, fileName), { force: true });
+      log("montage", `cleans up cache: ${join(cacheFolder, fileName)}`);
+      await rm(join(cacheFolder, fileName), { force: true });
     }
     // Last used: determines when pruneMontageCache removes the folder.
     const now = new Date();
-    await utimes(cacheDir, now, now);
+    await utimes(cacheFolder, now, now);
     return {
       audioTracks: [
         { title: tracks[0]!.title },
@@ -915,12 +915,12 @@ export async function pruneMontageCache(
   const removed: string[] = [];
   for (const entry of entries) {
     if (!entry.isDirectory()) continue;
-    const dir = join(root, entry.name);
-    const { mtimeMs } = await stat(dir);
+    const folder = join(root, entry.name);
+    const { mtimeMs } = await stat(folder);
     if (now - mtimeMs < maxAgeMs) continue;
-    log("montage", `removes old cache: ${dir}`);
-    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
-    removed.push(dir);
+    log("montage", `removes old cache: ${folder}`);
+    await rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    removed.push(folder);
   }
   return removed;
 }

@@ -7,7 +7,7 @@ import { ExportFileList } from "./ExportFileList.tsx";
 import { getExportFileListRows } from "./exportFileListRows.ts";
 import { MontageVideoSettings } from "./MontageVideoSettings.tsx";
 import { OriginalsCheckedRow } from "./OriginalsCheckedRow.tsx";
-import { ExportDirBar } from "./ExportDirBar.tsx";
+import { ExportFolderBar } from "./ExportFolderBar.tsx";
 import { getExportRoomState, getShownExport, type ExportRoomState } from "./exportRoomState.ts";
 import { ExportStatusColumn } from "./ExportStatusColumn.tsx";
 import { useFailureReason } from "./status/FailedCard.tsx";
@@ -131,7 +131,7 @@ function ExportRoomFileList(props: {
 export function ExportRoomContent(props: ExportRoomContentProps) {
   const { sessionView, sessionExportOverview } = props;
   const sessionId = sessionView.session.id;
-  const { projectExportDefaults, changeProjectExportDefaults, chooseExportDir } = useProjectExportDefaults();
+  const { projectExportDefaults, changeProjectExportDefaults, chooseExportFolder } = useProjectExportDefaults();
   const sessionExport = useSessionExport(sessionId);
   const exportFolderCheck = useExportFolderCheck();
   const { exportRun, sessionExportOutcome } = sessionExport;
@@ -140,7 +140,7 @@ export function ExportRoomContent(props: ExportRoomContentProps) {
     sessionExportOverview,
     exportRun,
     sessionExportOutcome,
-    projectExportDefaults.exportDir,
+    projectExportDefaults.exportFolder,
   );
   const shownExport = getShownExport(exportRoomState, sessionExportOverview);
   const { citation, citedMoment } = useCitation(sessionView, sessionExportOverview, shownExport);
@@ -153,7 +153,7 @@ export function ExportRoomContent(props: ExportRoomContentProps) {
     sessionExport,
     exportFolderCheck,
     citation,
-    chooseExportDir,
+    chooseExportFolder,
     onShowOpenWork: props.onShowOpenWork,
   });
   const headingRef = useFocusOnCardChange(exportRoomState);
@@ -161,7 +161,7 @@ export function ExportRoomContent(props: ExportRoomContentProps) {
   const exportBlockedReason = useExportBlockedReason(exportRoomState.kind === "running" ? null : exportRun);
   return (
     <>
-      <ExportDirBar sessionExportOverview={sessionExportOverview} headingId={props.headingId} />
+      <ExportFolderBar sessionExportOverview={sessionExportOverview} headingId={props.headingId} />
       <ExportRoomFileList
         exportRoomState={exportRoomState}
         sessionExportOverview={sessionExportOverview}

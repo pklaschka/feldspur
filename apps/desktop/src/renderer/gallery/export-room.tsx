@@ -15,7 +15,7 @@ import {
   NO_SPACE,
   EXPORT_ELSEWHERE,
   EXPORT_RUN,
-  SESSION_EXPORT_DIR,
+  SESSION_EXPORT_FOLDER,
   WRITTEN,
 } from "./export-fixture.ts";
 import { ENDED_EXPORT_STATES } from "./export-ended.tsx";
@@ -144,7 +144,7 @@ const FURTHER_STATES: readonly GalleryState[] = [
     group: "rooms/export",
     title: "Ausgabe: another export folder was chosen, nothing lies there yet",
     render: showRoom({
-      projectExportDefaults: { exportDir: "/Volumes/Feld/Abgabe" },
+      projectExportDefaults: { exportFolder: "/Volumes/Feld/Abgabe" },
       sessionExportOverview: { montageId: "FS-53SQ-NM6H-MSXX", lastExportElsewhere: EXPORT_ELSEWHERE },
     }),
   },
@@ -228,16 +228,16 @@ const FURTHER_STATES: readonly GalleryState[] = [
     render: showRoom({ sessionExportOverview: { exportability: "onlyPauses" } }),
   },
   {
-    id: "export-dir-not-chosen",
+    id: "export-folder-not-chosen",
     group: "rooms/export",
     title: "Ausgabe: no export folder chosen yet",
-    render: showRoom({ projectExportDefaults: { exportDir: null } }),
+    render: showRoom({ projectExportDefaults: { exportFolder: null } }),
   },
   {
-    id: "export-dir-missing",
+    id: "export-folder-missing",
     group: "rooms/export",
     title: "Ausgabe: the export folder is not reachable",
-    render: showRoom({ sessionExportOverview: { exportDirState: "missing" } }),
+    render: showRoom({ sessionExportOverview: { exportFolderReadiness: "missing" } }),
   },
   {
     id: "export-loading",
@@ -271,7 +271,7 @@ const FURTHER_STATES: readonly GalleryState[] = [
     title: "Ausgabe: the checksums of the export folder are being checked",
     render: showRoom({
       sessionExportOverview: CURRENT_OVERVIEW,
-      exportFolderCheckRun: { dir: SESSION_EXPORT_DIR, doneCount: 3, totalCount: 8, isCancelling: false },
+      exportFolderCheckRun: { folder: SESSION_EXPORT_FOLDER, doneCount: 3, totalCount: 8, isCancelling: false },
     }),
   },
   {
@@ -283,7 +283,7 @@ const FURTHER_STATES: readonly GalleryState[] = [
       showRoom({
         sessionExportOverview: CURRENT_OVERVIEW,
         folderCheck: {
-          dir: SESSION_EXPORT_DIR,
+          folder: SESSION_EXPORT_FOLDER,
           listedFileCount: 8,
           unchangedFileCount: 6,
           missingFileNames: ["Viewer.html"],

@@ -84,9 +84,9 @@ describe.skipIf(!hasFFmpeg())("runTool", () => {
 describe.skipIf(process.platform === "win32")("runTool on cancellation", () => {
   it("rejects only once the process has really ended", async () => {
     // Given: a stand-in ffmpeg that takes 0.3 s when terminating and then writes a marker
-    const dir = mkdtempSync(join(tmpdir(), "feldspur-process-"));
-    const marker = join(dir, "beendet");
-    const fake = join(dir, "langsam.sh");
+    const folder = mkdtempSync(join(tmpdir(), "feldspur-process-"));
+    const marker = join(folder, "beendet");
+    const fake = join(folder, "langsam.sh");
     writeFileSync(
       fake,
       `#!/bin/sh\ntrap 'sleep 0.3; echo x > "${marker}"; exit 143' TERM\nwhile :; do sleep 0.05; done\n`,

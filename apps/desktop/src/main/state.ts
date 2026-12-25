@@ -9,7 +9,7 @@ import { checkProjectFile, ProjectStore, type ProjectFileProblemValues } from "@
 import { findSaveFailure } from "@feldspur/core/save-failure";
 import { IPC, type ProjectInfo } from "../shared/api.ts";
 import { abortExport, forgetExportOutcomes, isExportRunning } from "./export-run.ts";
-import { forgetOneTimeExportDirs } from "./one-time-export-dir.ts";
+import { forgetOneTimeExportFolders } from "./one-time-export-folder.ts";
 import { cancelFileCheckRun } from "./file-check-run.ts";
 import { refreshLastPlace, rememberProject } from "./recent.ts";
 import { AutoBackup } from "./backup.ts";
@@ -156,7 +156,7 @@ export function closeStore(): void {
   cancelFileCheckRun();
   abortExport();
   forgetExportOutcomes();
-  forgetOneTimeExportDirs();
+  forgetOneTimeExportFolders();
   autoBackup.detach();
   refreshLastPlace(store);
   store.close();

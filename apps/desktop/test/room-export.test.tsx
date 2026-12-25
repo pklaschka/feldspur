@@ -40,7 +40,7 @@ const getOverview = async (more: Partial<SessionExportOverview> = {}): Promise<S
 
 const LAST_EXPORT: LastSessionExport = {
   exportedAt: "2026-09-16T16:20:00Z",
-  dir: "/Volumes/Feld/Ausgabe/2026-09-14_Wochenmarkt",
+  folder: "/Volumes/Feld/Ausgabe/2026-09-14_Wochenmarkt",
   montageId: "FS-53SQ-KK2P-9RTA",
   fileCount: 8,
   totalSizeBytes: 2.1e9,
@@ -73,12 +73,12 @@ const EXPORT_RUN: ExportRun = {
   projectSessions: null,
 };
 
-const EXPORT_DIR = "/Volumes/Feld/Ausgabe";
-const START_DEFAULTS = { exportDir: EXPORT_DIR, videoHeight: 720 };
+const EXPORT_FOLDER = "/Volumes/Feld/Ausgabe";
+const START_DEFAULTS = { exportFolder: EXPORT_FOLDER, videoHeight: 720 };
 const CANCELLED: SessionExportOutcome = {
   kind: "cancelled",
   exportFiles: [],
-  targetExportDir: EXPORT_DIR,
+  targetExportFolder: EXPORT_FOLDER,
   startDefaults: START_DEFAULTS,
 };
 
@@ -86,21 +86,23 @@ describe("the state of the room", () => {
   it("puts the running export first, then nothing to export, then one that stopped", async () => {
     const overview = await getOverview();
     const nothingTimed = { ...overview, exportability: "nothingTimed" as const };
-    expect(getExportRoomState(SESSION_ID, nothingTimed, EXPORT_RUN, CANCELLED, EXPORT_DIR).kind).toBe("running");
-    expect(getExportRoomState(SESSION_ID, nothingTimed, null, CANCELLED, EXPORT_DIR).kind).toBe("nothingToExport");
-    expect(getExportRoomState(SESSION_ID, overview, EXPORT_RUN, CANCELLED, EXPORT_DIR).kind).toBe("running");
-    expect(getExportRoomState(SESSION_ID, overview, null, CANCELLED, EXPORT_DIR).kind).toBe("stopped");
-    expect(getExportRoomState(SESSION_ID, overview, null, null, EXPORT_DIR).kind).toBe("neverExported");
+    expect(getExportRoomState(SESSION_ID, nothingTimed, EXPORT_RUN, CANCELLED, EXPORT_FOLDER).kind).toBe("running");
+    expect(getExportRoomState(SESSION_ID, nothingTimed, null, CANCELLED, EXPORT_FOLDER).kind).toBe("nothingToExport");
+    expect(getExportRoomState(SESSION_ID, overview, EXPORT_RUN, CANCELLED, EXPORT_FOLDER).kind).toBe("running");
+    expect(getExportRoomState(SESSION_ID, overview, null, CANCELLED, EXPORT_FOLDER).kind).toBe("stopped");
+    expect(getExportRoomState(SESSION_ID, overview, null, null, EXPORT_FOLDER).kind).toBe("neverExported");
   });
 
   it("stays in its usual state while another session is exported", async () => {
     const otherRun = { ...EXPORT_RUN, sessionId: "another" };
-    expect(getExportRoomState(SESSION_ID, await getOverview(), otherRun, null, EXPORT_DIR).kind).toBe("neverExported");
+    expect(getExportRoomState(SESSION_ID, await getOverview(), otherRun, null, EXPORT_FOLDER).kind).toBe(
+      "neverExported",
+    );
   });
 
   it("calls the last export stale once something changed or a file is gone, otherwise current", async () => {
     const getKind = async (lastExport: LastSessionExport) =>
-      getExportRoomState(SESSION_ID, await getOverview({ lastExport }), null, null, EXPORT_DIR).kind;
+      getExportRoomState(SESSION_ID, await getOverview({ lastExport }), null, null, EXPORT_FOLDER).kind;
     expect(await getKind(LAST_EXPORT)).toBe("current");
     expect(await getKind({ ...LAST_EXPORT, staleReasons: [{ kind: "contentChanged" }] })).toBe("stale");
     expect(await getKind({ ...LAST_EXPORT, missingFileNames: ["Viewer.html"] })).toBe("stale");
@@ -162,7 +164,7 @@ describe("the rows of the list of files", () => {
         { kind: "sessionTranscript", name: "a.docx", state: "done", sizeBytes: 18_000 },
         { kind: "montageVideo", name: "a.mp4", state: "failed", sizeBytes: null },
       ],
-      targetExportDir: EXPORT_DIR,
+      targetExportFolder: EXPORT_FOLDER,
       startDefaults: START_DEFAULTS,
     };
     const rows = getExportFileListRows({ kind: "stopped", sessionExportOutcome }, plannedExportFiles);
@@ -192,7 +194,7 @@ describe("what a failed export offers", () => {
       true,
     );
     expect(failure.isAboutSpace).toBe(true);
-    expect(failure.remedies).toEqual(["otherDir", "retryAfterFreeingSpace", "smallerVideo"]);
+    expect(failure.remedies).toEqual(["otherFolder", "retryAfterFreeingSpace", "smallerVideo"]);
     expect(failure.smallerVideoHeight).toBe(540);
   });
 
@@ -300,7 +302,7 @@ describe("the room against the main process", () => {
   });
 
   it("offers to choose an export folder while none is chosen, and leaves “Ausgeben” on", async () => {
-    await openRoom({ projectExportDefaults: { exportDir: null } });
+    await openRoom({ projectExportDefaults: { exportFolder: null } });
     expect(document.querySelector("main")?.textContent).toContain("Noch kein Ausgabeordner gewählt.");
     expect(getButton("Ausgabeordner wählen…")).toBeDefined();
     expect(getButton("Ausgeben")?.disabled).toBe(false);
@@ -364,7 +366,7 @@ describe("the room against the main process", () => {
         kind: "failed",
         error: { code: "media/somewhere.unknown", origin: "media", kind: "bug", params: {}, message: "" },
         exportFiles: [],
-        targetExportDir: "/Volumes/Feld/Ausgabe",
+        targetExportFolder: "/Volumes/Feld/Ausgabe",
         missingBytes: null,
         pathToFix: null,
       },
@@ -380,14 +382,14 @@ describe("the room against the main process", () => {
       sessionExportOutcome: {
         kind: "failed",
         error: {
-          code: "media/export.exportDirMissing",
+          code: "media/export.exportFolderMissing",
           origin: "media/export",
           kind: "missing",
-          params: { dir: "/Volumes/Feld/Ausgabe" },
+          params: { folder: "/Volumes/Feld/Ausgabe" },
           message: "",
         },
         exportFiles: [],
-        targetExportDir: "/Volumes/Feld/Ausgabe",
+        targetExportFolder: "/Volumes/Feld/Ausgabe",
         missingBytes: null,
         pathToFix: null,
       },
@@ -402,7 +404,7 @@ describe("the room against the main process", () => {
   it("says so when “Ordner zeigen” finds no folder", async () => {
     // Given
     const overview = await getOverview({ lastExport: LAST_EXPORT });
-    await openRoom({}, { getSessionExportOverview: async () => overview, showSessionExportDir: async () => false });
+    await openRoom({}, { getSessionExportOverview: async () => overview, showSessionExportFolder: async () => false });
     await act(settle);
 
     // When
@@ -427,7 +429,7 @@ describe("the room against the main process", () => {
             message: "",
           },
           exportFiles: [],
-          targetExportDir: "/Volumes/Feld/Ausgabe",
+          targetExportFolder: "/Volumes/Feld/Ausgabe",
           missingBytes: 1.2e9,
           pathToFix: null,
         },
@@ -441,7 +443,7 @@ describe("the room against the main process", () => {
     await click(getButton("Dieses Mal in 540p ausgeben"));
     expect(exportSession).toHaveBeenCalledWith(SESSION_ID, {
       overrides: { videoHeight: 540 },
-      targetExportDir: "/Volumes/Feld/Ausgabe",
+      targetExportFolder: "/Volumes/Feld/Ausgabe",
     });
   });
 
@@ -455,11 +457,11 @@ describe("the room against the main process", () => {
         code: "media/export.notEnoughSpace",
         origin: "media/export",
         kind: "outside",
-        params: { missingBytes: 1.2e9, forWhat: "workDir" },
+        params: { missingBytes: 1.2e9, forWhat: "workFolder" },
         message: "",
       },
       exportFiles: [],
-      targetExportDir: "/Volumes/Feld/Ausgabe",
+      targetExportFolder: "/Volumes/Feld/Ausgabe",
       missingBytes: 1.2e9,
       pathToFix: null,
       ...more,
@@ -484,13 +486,13 @@ describe("the room against the main process", () => {
     // When, Then
     await click(getButton("Dieses Mal in 360p ausgeben"));
     expect(exportSession).toHaveBeenLastCalledWith(SESSION_ID, {
-      targetExportDir: "/Volumes/Feld/Ausgabe",
+      targetExportFolder: "/Volumes/Feld/Ausgabe",
       overrides: { videoHeight: 360 },
     });
     await act(settle);
     await click(getButton("Platz geschaffen, erneut versuchen"));
     expect(exportSession).toHaveBeenLastCalledWith(SESSION_ID, {
-      targetExportDir: "/Volumes/Feld/Ausgabe",
+      targetExportFolder: "/Volumes/Feld/Ausgabe",
       overrides: { videoHeight: 540 },
     });
   });
@@ -499,15 +501,15 @@ describe("the room against the main process", () => {
     // Given: cancelled before the first file was finished, in a folder chosen for this one time
     const exportSession = vi.fn(async () => null);
     const exportFiles = [{ kind: "sessionTranscript", name: "a.docx", state: "pending", sizeBytes: null } as const];
-    const sessionExportOutcome = { kind: "cancelled", exportFiles, targetExportDir: "/Volumes/USB" } as const;
-    const sessionExportOverview = { oneTimeExportDir: "/Volumes/USB" };
+    const sessionExportOutcome = { kind: "cancelled", exportFiles, targetExportFolder: "/Volumes/USB" } as const;
+    const sessionExportOverview = { oneTimeExportFolder: "/Volumes/USB" };
     await openRoom({ sessionExportOutcome, sessionExportOverview }, { exportSession });
     await act(settle);
     expect(getMainText()).toContain("Es wurde noch nichts in den Ordner geschrieben.");
     // When
     await click(getButton("Erneut ausgeben"));
     // Then
-    expect(exportSession).toHaveBeenCalledWith(SESSION_ID, { targetExportDir: "/Volumes/USB" });
+    expect(exportSession).toHaveBeenCalledWith(SESSION_ID, { targetExportFolder: "/Volumes/USB" });
   });
 
   it("says what the next export deletes from the folder, and which files are gone from it", async () => {
@@ -576,14 +578,14 @@ describe("the room against the main process", () => {
 
   it("shows the folder of an earlier export that still lies beside the new one", async () => {
     // Given
-    const formerSessionExportDir = "/Volumes/Feld/Ausgabe/Feldtag_2026-09-14_Wochenmarkt";
+    const formerSessionExportFolder = "/Volumes/Feld/Ausgabe/Feldtag_2026-09-14_Wochenmarkt";
     const sessionExportOverview = await getOverview({ lastExport: LAST_EXPORT });
     const written = {
       kind: "written",
-      dir: LAST_EXPORT.dir,
+      folder: LAST_EXPORT.folder,
       tookDurationMs: 1,
       originalsCheckCounts: null,
-      formerSessionExportDir,
+      formerSessionExportFolder,
     } as const;
     const showInFolder = vi.fn(async () => {});
     await openRoom({ sessionExportOverview, sessionExportOutcome: written }, { showInFolder });
@@ -594,7 +596,7 @@ describe("the room against the main process", () => {
     // When
     await click(getButton("Früheren Ordner zeigen"));
     // Then
-    expect(showInFolder).toHaveBeenCalledExactlyOnceWith(formerSessionExportDir);
+    expect(showInFolder).toHaveBeenCalledExactlyOnceWith(formerSessionExportFolder);
   });
 
   /** A stale export: how the montage ID changed, and what the next export does with the files of these kinds. */

@@ -19,9 +19,9 @@ import { SESSION_ID, VIEW } from "./fixtures.ts";
 import { getSessionPlainDateTimeMs } from "./material-fixture.ts";
 
 /** The export folder of the project. */
-export const EXPORT_DIR = "/Volumes/Feld/Ausgabe";
+export const EXPORT_FOLDER = "/Volumes/Feld/Ausgabe";
 /** The folder of the session inside the export folder. */
-export const SESSION_EXPORT_DIR = `${EXPORT_DIR}/2026-09-14_Wochenmarkt`;
+export const SESSION_EXPORT_FOLDER = `${EXPORT_FOLDER}/2026-09-14_Wochenmarkt`;
 
 /** The sizes of the files as the design shows them. */
 const FILE_SIZE_BYTES: Record<ExportFileKind, number> = {
@@ -77,7 +77,7 @@ export const createExportFiles = (doneCount: number, nextState: ExportFileState)
 /** An export of two days after the session; a transcript was imported and a clock set since. */
 export const LAST_EXPORT: LastSessionExport = {
   exportedAt: "2026-09-16T16:20:00Z",
-  dir: SESSION_EXPORT_DIR,
+  folder: SESSION_EXPORT_FOLDER,
   montageId: "FS-53SQ-KK2P-9RTA",
   fileCount: 8,
   totalSizeBytes: 2.1e9,
@@ -147,10 +147,10 @@ export const createWireError = (code: string, params: WireError["params"]): Wire
 /** An export that just finished, with two originals missing. */
 export const WRITTEN: Extract<SessionExportOutcomeWithoutStartDefaults, { kind: "written" }> = {
   kind: "written",
-  dir: SESSION_EXPORT_DIR,
+  folder: SESSION_EXPORT_FOLDER,
   tookDurationMs: toMilliseconds({ minutes: 19 }),
   originalsCheckCounts: ORIGINALS_CHECK_COUNTS,
-  formerSessionExportDir: null,
+  formerSessionExportFolder: null,
 };
 
 /** An export that matches the session as it is. */
@@ -172,7 +172,7 @@ export const CURRENT_OVERVIEW: ExportStandInOptions["sessionExportOverview"] = {
 /** The export right now, in a folder that is not the project's export folder. */
 export const EXPORT_ELSEWHERE: LastSessionExport = {
   ...CURRENT_EXPORT,
-  dir: "/Volumes/Archiv/Weitergabe/2026-09-14_Wochenmarkt",
+  folder: "/Volumes/Archiv/Weitergabe/2026-09-14_Wochenmarkt",
 };
 
 /** An export that stopped at the montage video for lack of space; three files are written. */
@@ -180,7 +180,7 @@ export const NO_SPACE: Extract<SessionExportOutcomeWithoutStartDefaults, { kind:
   kind: "failed",
   error: createWireError("media/export.notEnoughSpace", { missingBytes: 1.2e9, forWhat: "montageVideo" }),
   exportFiles: createExportFiles(3, "failed"),
-  targetExportDir: EXPORT_DIR,
+  targetExportFolder: EXPORT_FOLDER,
   missingBytes: 1.2e9,
   pathToFix: null,
 };
@@ -190,7 +190,7 @@ const [FIRST_SOURCE, SECOND_SOURCE] = VIEW.sources;
 /** An export the originals check holds: one file is gone, one has changed. */
 export const HELD: SessionExportOutcomeWithoutStartDefaults = {
   kind: "held",
-  targetExportDir: EXPORT_DIR,
+  targetExportFolder: EXPORT_FOLDER,
   originalsCheck: {
     checks: [
       { sourceId: FIRST_SOURCE!.id, state: "missing", mismatch: { kind: "notFound" } },

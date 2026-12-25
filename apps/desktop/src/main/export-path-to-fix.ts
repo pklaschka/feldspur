@@ -12,9 +12,9 @@ import type { FeldspurError } from "@feldspur/core/errors";
 /** The folders an export was about when it stopped. */
 interface StoppedExportFolders {
   /** The export folder. */
-  targetExportDir: string;
+  targetExportFolder: string;
   /** The session's folder in it; null: it stopped before that was known, or was about the export folder itself. */
-  sessionExportDir: string | null;
+  sessionExportFolder: string | null;
 }
 
 /** The path of the file system error behind an error, if it says one. */
@@ -26,7 +26,7 @@ function getCausePath(error: FeldspurError): string | null {
 /** Where a file that an error names by its name lies: beside the path of the cause, which may be a part file. */
 function findNamedFile(error: FeldspurError, fileName: string, folders: StoppedExportFolders): string {
   const causePath = getCausePath(error);
-  return join(causePath ? dirname(causePath) : (folders.sessionExportDir ?? folders.targetExportDir), fileName);
+  return join(causePath ? dirname(causePath) : (folders.sessionExportFolder ?? folders.targetExportFolder), fileName);
 }
 
 /**
@@ -40,17 +40,17 @@ export function findPathToFix(error: FeldspurError, folders: StoppedExportFolder
     case "media/export.foreignFileInFolder":
     case "media/export.changedFileInFolder":
       // The name of a copy of an original leads into a subfolder: “Originale/V-01.MP4”.
-      return join(folders.targetExportDir, params.folderName!, params.fileName!);
+      return join(folders.targetExportFolder, params.folderName!, params.fileName!);
     case "main/project-export.foreignReadme":
-      return join(params.dir!, params.name!);
+      return join(params.folder!, params.name!);
     case "media/write-check.fileOpenElsewhere":
     case "media/write-check.fileWriteProtected":
     case "media/write-check.isFolder":
       return findNamedFile(error, params.file!, folders);
     case "media/write-check.someFileOpenElsewhere":
-      return folders.sessionExportDir ?? folders.targetExportDir;
+      return folders.sessionExportFolder ?? folders.targetExportFolder;
     case "media/write-check.noWriteAccess":
-      return params.dir || folders.targetExportDir;
+      return params.folder || folders.targetExportFolder;
     default:
       return null;
   }
@@ -67,6 +67,6 @@ export async function showPathInFileManager(path: string): Promise<boolean> {
     shell.showItemInFolder(path);
     return true;
   }
-  const dir = dirname(path);
-  return existsSync(dir) && (await shell.openPath(dir)) === "";
+  const folder = dirname(path);
+  return existsSync(folder) && (await shell.openPath(folder)) === "";
 }

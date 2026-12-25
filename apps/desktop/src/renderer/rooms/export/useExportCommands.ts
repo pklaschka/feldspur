@@ -5,11 +5,11 @@ import { EXPORT_COMMANDS } from "./commands.ts";
 /** What each command of the room does right now; `null`: the command does not apply (its button is greyed out). */
 export interface ExportCommandHandlers {
   startExport: (() => void) | null;
-  chooseOneTimeExportDir: (() => void) | null;
-  forgetOneTimeExportDir: (() => void) | null;
+  chooseOneTimeExportFolder: (() => void) | null;
+  forgetOneTimeExportFolder: (() => void) | null;
   cancelExport: (() => void) | null;
-  changeExportDir: (() => void) | null;
-  showExportDir: (() => void) | null;
+  changeExportFolder: (() => void) | null;
+  showExportFolder: (() => void) | null;
   openViewer: (() => void) | null;
   copyMontageId: (() => void) | null;
   copyCitation: (() => void) | null;
@@ -26,18 +26,26 @@ const doNothing = () => {};
 export function useExportCommands(handlers: ExportCommandHandlers): void {
   useCommand(EXPORT_COMMANDS.startExport, handlers.startExport ?? doNothing, handlers.startExport !== null);
   useCommand(
-    EXPORT_COMMANDS.chooseOneTimeExportDir,
-    handlers.chooseOneTimeExportDir ?? doNothing,
-    handlers.chooseOneTimeExportDir !== null,
+    EXPORT_COMMANDS.chooseOneTimeExportFolder,
+    handlers.chooseOneTimeExportFolder ?? doNothing,
+    handlers.chooseOneTimeExportFolder !== null,
   );
   useCommand(
-    EXPORT_COMMANDS.forgetOneTimeExportDir,
-    handlers.forgetOneTimeExportDir ?? doNothing,
-    handlers.forgetOneTimeExportDir !== null,
+    EXPORT_COMMANDS.forgetOneTimeExportFolder,
+    handlers.forgetOneTimeExportFolder ?? doNothing,
+    handlers.forgetOneTimeExportFolder !== null,
   );
   useCommand(EXPORT_COMMANDS.cancelExport, handlers.cancelExport ?? doNothing, handlers.cancelExport !== null);
-  useCommand(EXPORT_COMMANDS.changeExportDir, handlers.changeExportDir ?? doNothing, handlers.changeExportDir !== null);
-  useCommand(EXPORT_COMMANDS.showExportDir, handlers.showExportDir ?? doNothing, handlers.showExportDir !== null);
+  useCommand(
+    EXPORT_COMMANDS.changeExportFolder,
+    handlers.changeExportFolder ?? doNothing,
+    handlers.changeExportFolder !== null,
+  );
+  useCommand(
+    EXPORT_COMMANDS.showExportFolder,
+    handlers.showExportFolder ?? doNothing,
+    handlers.showExportFolder !== null,
+  );
   useCommand(EXPORT_COMMANDS.openViewer, handlers.openViewer ?? doNothing, handlers.openViewer !== null);
   useCommand(EXPORT_COMMANDS.copyMontageId, handlers.copyMontageId ?? doNothing, handlers.copyMontageId !== null);
   useCommand(EXPORT_COMMANDS.copyCitation, handlers.copyCitation ?? doNothing, handlers.copyCitation !== null);

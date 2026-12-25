@@ -12,14 +12,14 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { IPC, type IpcReply } from "../src/shared/api.ts";
 import { fakeWebContents } from "./fake-webcontents.ts";
 
-const dir = mkdtempSync(join(tmpdir(), "feldspur-not-saved-"));
+const folder = mkdtempSync(join(tmpdir(), "feldspur-not-saved-"));
 const electron = vi.hoisted(() => ({ handlers: new Map<string, (...args: unknown[]) => unknown>() }));
 vi.mock("electron", () => ({
   app: {
-    getPath: () => dir,
+    getPath: () => folder,
     getVersion: () => "0.0.0",
     isPackaged: false,
-    getAppPath: () => dir,
+    getAppPath: () => folder,
     addRecentDocument: () => {},
   },
   ipcMain: {
@@ -47,7 +47,7 @@ describe("a project file from an older version that may only be read", () => {
   it("says so on opening, and the open project stays open", () => {
     // Given: an open project, and another file SQLite refuses to update
     const openPath = requireStore().path;
-    const otherPath = join(dir, "Schreibgeschuetzt.feldspur");
+    const otherPath = join(folder, "Schreibgeschuetzt.feldspur");
     ProjectStore.create(otherPath, { name: "Alt" }).close();
     const refusal = Object.assign(new Error("attempt to write a readonly database"), { code: "SQLITE_READONLY" });
     const openMock = vi.spyOn(ProjectStore, "open").mockImplementationOnce(() => {
@@ -71,7 +71,7 @@ let sessionId = "";
 let deviceId = "";
 beforeEach(() => {
   closeStore();
-  projectPath = join(dir, `Projekt-${++projectCount}.feldspur`);
+  projectPath = join(folder, `Projekt-${++projectCount}.feldspur`);
   openStore(projectPath, { create: true });
   const store = requireStore();
   sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} }).id;
@@ -80,7 +80,7 @@ beforeEach(() => {
 
 afterAll(() => {
   closeStore();
-  rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
 describe("a change the project file does not take", () => {

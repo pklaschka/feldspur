@@ -28,7 +28,7 @@ const PCM_BYTES_PER_SECOND = 48_000 * 2 * 2;
 
 /** Something an export needs space for, and where. */
 export interface SpaceNeed {
-  dir: string;
+  folder: string;
   bytes: number;
   /** null: small files that nobody can do without; they are not named as the reason. */
   forWhat: ExportSpaceNeed | null;
@@ -41,8 +41,8 @@ export interface DriveSpace {
 }
 
 /** Drive and free space of a folder, or of the nearest existing one above it; null if the system does not tell. */
-async function readDriveSpace(dir: string): Promise<DriveSpace | null> {
-  let probe = resolve(dir);
+async function readDriveSpace(folder: string): Promise<DriveSpace | null> {
+  let probe = resolve(folder);
   while (!existsSync(probe) && dirname(probe) !== probe) probe = dirname(probe);
   try {
     const [stats, fileSystem] = await Promise.all([stat(probe), statfs(probe)]);
@@ -62,12 +62,12 @@ async function readDriveSpace(dir: string): Promise<DriveSpace | null> {
  */
 export async function ensureSpace(
   spaceNeeds: readonly SpaceNeed[],
-  getDriveSpace: (dir: string) => Promise<DriveSpace | null> = readDriveSpace,
+  getDriveSpace: (folder: string) => Promise<DriveSpace | null> = readDriveSpace,
 ): Promise<void> {
   const needsByDriveId = new Map<string, { freeBytes: number; spaceNeeds: SpaceNeed[] }>();
   for (const spaceNeed of spaceNeeds) {
     if (spaceNeed.bytes <= 0) continue;
-    const driveSpace = await getDriveSpace(spaceNeed.dir);
+    const driveSpace = await getDriveSpace(spaceNeed.folder);
     if (!driveSpace) continue;
     const { spaceNeeds: needsOnDrive } = needsByDriveId.get(driveSpace.driveId) ?? { spaceNeeds: [] };
     needsByDriveId.set(driveSpace.driveId, {
@@ -77,7 +77,7 @@ export async function ensureSpace(
   }
   for (const { freeBytes, spaceNeeds: needsOnDrive } of needsByDriveId.values()) {
     const neededBytes = needsOnDrive.reduce((byteSum, spaceNeed) => byteSum + spaceNeed.bytes, 0);
-    log("export", `space at ${needsOnDrive[0]!.dir}: needs ${logSize(neededBytes)}, free ${logSize(freeBytes)}`);
+    log("export", `space at ${needsOnDrive[0]!.folder}: needs ${logSize(neededBytes)}, free ${logSize(freeBytes)}`);
     if (neededBytes <= freeBytes) continue;
     const { forWhat } = needsOnDrive.toSorted((a, b) => b.bytes - a.bytes).find((spaceNeed) => spaceNeed.forWhat) ?? {};
     if (!forWhat) throw createDiskFullError();
@@ -86,11 +86,11 @@ export async function ensureSpace(
 }
 
 /** Sizes of the files in the video cache, and how many audio tracks are among them. */
-async function readCache(cacheDir: string | undefined): Promise<{ bytes: number; audioTrackCount: number }> {
-  if (!cacheDir || !existsSync(cacheDir)) return { bytes: 0, audioTrackCount: 0 };
-  const fileNames = await readdir(cacheDir);
+async function readCache(cacheFolder: string | undefined): Promise<{ bytes: number; audioTrackCount: number }> {
+  if (!cacheFolder || !existsSync(cacheFolder)) return { bytes: 0, audioTrackCount: 0 };
+  const fileNames = await readdir(cacheFolder);
   const sizes = await Promise.all(
-    fileNames.map(async (fileName) => (await stat(join(cacheDir, fileName)).catch(() => null))?.size ?? 0),
+    fileNames.map(async (fileName) => (await stat(join(cacheFolder, fileName)).catch(() => null))?.size ?? 0),
   );
   return {
     bytes: sizes.reduce((byteSum, size) => byteSum + size, 0),
@@ -107,8 +107,8 @@ async function readCache(cacheDir: string | undefined): Promise<{ bytes: number;
  */
 export async function getMontageVideoSpaceNeeds(
   sessionTranscript: SessionTranscript,
-  outDir: string,
-  options: { format: MontageFormat; deviceTracks: boolean; cacheDir: string | undefined; sizeFactor: number },
+  outFolder: string,
+  options: { format: MontageFormat; deviceTracks: boolean; cacheFolder: string | undefined; sizeFactor: number },
 ): Promise<SpaceNeed[]> {
   const shots = planShots(sessionTranscript, options.format.fps);
   const { sizeFactor } = options;
@@ -116,20 +116,20 @@ export async function getMontageVideoSpaceNeeds(
   const videoBytes = estimate.video + (options.deviceTracks ? estimate.deviceTracks : 0);
   const deviceTrackCount = options.deviceTracks ? getDeviceTracks(sessionTranscript, shots).length : 0;
   const trackCount = 1 + (deviceTrackCount >= 2 ? deviceTrackCount : 0);
-  const cache = await readCache(options.cacheDir);
+  const cache = await readCache(options.cacheFolder);
   const missingTrackCount = Math.max(0, trackCount - cache.audioTrackCount);
   return [
-    { dir: outDir, bytes: videoBytes * ESTIMATE_MARGIN_FACTOR, forWhat: "montageVideo" },
-    { dir: options.cacheDir ?? tmpdir(), bytes: videoBytes - cache.bytes, forWhat: "workDir" },
+    { folder: outFolder, bytes: videoBytes * ESTIMATE_MARGIN_FACTOR, forWhat: "montageVideo" },
+    { folder: options.cacheFolder ?? tmpdir(), bytes: videoBytes - cache.bytes, forWhat: "workFolder" },
     {
-      dir: tmpdir(),
+      folder: tmpdir(),
       bytes: missingTrackCount * (sessionTranscript.plan.durationMs / 1000) * PCM_BYTES_PER_SECOND,
-      forWhat: "workDir",
+      forWhat: "workFolder",
     },
   ];
 }
 
 /** What the files besides montage video and copies need, always. */
-export function getOtherFilesSpaceNeed(outDir: string): SpaceNeed {
-  return { dir: outDir, bytes: OTHER_FILES_BYTES, forWhat: null };
+export function getOtherFilesSpaceNeed(outFolder: string): SpaceNeed {
+  return { folder: outFolder, bytes: OTHER_FILES_BYTES, forWhat: null };
 }

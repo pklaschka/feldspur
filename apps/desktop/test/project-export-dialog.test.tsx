@@ -26,7 +26,7 @@ import { click, closeApps, getToasts, openApp, settle } from "./shell-app.tsx";
 beforeEach(() => setLocale("de"));
 afterEach(closeApps);
 
-const EXPORT_DIR = "/Volumes/Feld/Ausgabe";
+const EXPORT_FOLDER = "/Volumes/Feld/Ausgabe";
 
 const createOverviewSession = (
   part: Partial<SessionInProjectExportOverview> & { sessionId: string },
@@ -42,8 +42,8 @@ const createOverviewSession = (
 });
 
 const OVERVIEW: ProjectExportOverview = {
-  exportDir: EXPORT_DIR,
-  exportDirState: "ready",
+  exportFolder: EXPORT_FOLDER,
+  exportFolderReadiness: "ready",
   sessions: [
     createOverviewSession({ sessionId: "session-1", exportState: "current" }),
     createOverviewSession({ sessionId: "session-2", exportState: "never", sizeBytes: 0.9e9 }),
@@ -59,13 +59,13 @@ const OVERVIEW: ProjectExportOverview = {
 };
 
 const createResult = (part: Partial<ProjectExportOutcome> = {}): ProjectExportOutcome => ({
-  dir: EXPORT_DIR,
+  folder: EXPORT_FOLDER,
   sessions: [
     { sessionId: "session-2", title: "Zoo, zweiter Tag", plainDateString: "2026-09-15", outcome: { kind: "written" } },
   ],
   isComplete: true,
   files: ["LIESMICH.html"],
-  exportDirError: null,
+  exportFolderError: null,
   pathToFix: null,
   ...part,
 });
@@ -125,7 +125,7 @@ describe("the dialog “Alle Einsätze ausgeben”", () => {
       [false, true],
     ]);
     expect(getSummary()).toBe("2 Einsätze, etwa 3,4 GB, etwa 20 Min.");
-    expect(getDialog()?.querySelector<HTMLInputElement>("input[readonly]")?.value).toBe(EXPORT_DIR);
+    expect(getDialog()?.querySelector<HTMLInputElement>("input[readonly]")?.value).toBe(EXPORT_FOLDER);
   });
 
   it("follows the choice down to nothing, and forgets it when closed", async () => {
@@ -202,12 +202,12 @@ describe("the dialog “Alle Einsätze ausgeben”", () => {
 
   it("says when the folder is not there, and shows another one after it was chosen", async () => {
     // Given
-    let overview: ProjectExportOverview = { ...OVERVIEW, exportDirState: "missing" };
-    const chooseExportDir = async () => {
-      overview = { ...OVERVIEW, exportDir: "/Volumes/Neu" };
-      return { ...(await createExportStandIns().getProjectExportDefaults()), exportDir: "/Volumes/Neu" };
+    let overview: ProjectExportOverview = { ...OVERVIEW, exportFolderReadiness: "missing" };
+    const chooseExportFolder = async () => {
+      overview = { ...OVERVIEW, exportFolder: "/Volumes/Neu" };
+      return { ...(await createExportStandIns().getProjectExportDefaults()), exportFolder: "/Volumes/Neu" };
     };
-    await openDialog({ getProjectExportOverview: async () => overview, chooseExportDir });
+    await openDialog({ getProjectExportOverview: async () => overview, chooseExportFolder });
     expect(getDialog()?.textContent).toContain("Feldspur findet diesen Ordner nicht.");
     // And: nothing can start into it
     expect(getDialogButton("2 Einsätze ausgeben")?.disabled).toBe(true);
@@ -222,14 +222,17 @@ describe("the dialog “Alle Einsätze ausgeben”", () => {
   });
 
   it.each`
-    exportDirState   | isDisabled
-    ${"notWritable"} | ${true}
-    ${"notChosen"}   | ${false}
-  `("with the folder $exportDirState the main button is off: $isDisabled", async ({ exportDirState, isDisabled }) => {
-    // “notChosen” does not hold it up: the main process asks for a folder first.
-    await openDialog({}, { ...OVERVIEW, exportDirState });
-    expect(getDialogButton("2 Einsätze ausgeben")?.disabled).toBe(isDisabled);
-  });
+    exportFolderReadiness | isDisabled
+    ${"notWritable"}      | ${true}
+    ${"notChosen"}        | ${false}
+  `(
+    "with the folder $exportFolderReadiness the main button is off: $isDisabled",
+    async ({ exportFolderReadiness, isDisabled }) => {
+      // “notChosen” does not hold it up: the main process asks for a folder first.
+      await openDialog({}, { ...OVERVIEW, exportFolderReadiness });
+      expect(getDialogButton("2 Einsätze ausgeben")?.disabled).toBe(isDisabled);
+    },
+  );
 
   it("exports the chosen sessions, closes, and shows how it ended", async () => {
     // Given
@@ -347,27 +350,27 @@ describe("how “Alle Einsätze ausgeben” ended", () => {
     expect(getDialogButton("Erneut ausgeben")).toBeDefined();
   });
 
-  const exportDirError = toWire(
+  const exportFolderError = toWire(
     new FeldspurError({
-      code: "media/export.exportDirMissing",
+      code: "media/export.exportFolderMissing",
       origin: "media/export",
       kind: "missing",
-      params: { dir: EXPORT_DIR },
+      params: { folder: EXPORT_FOLDER },
     }),
   );
 
   it("says why nothing began when the export folder is gone, and lets choose another one", async () => {
     // Given
     const sessions = createResult().sessions.map((session) => ({ ...session, outcome: { kind: "pending" as const } }));
-    const projectExportOutcome = createResult({ isComplete: false, files: [], sessions, exportDirError });
+    const projectExportOutcome = createResult({ isComplete: false, files: [], sessions, exportFolderError });
     const standIns = createExportStandIns({ projectExportOutcome });
-    const chooseExportDir = async () => ({
+    const chooseExportFolder = async () => ({
       ...(await standIns.getProjectExportDefaults()),
-      exportDir: "/Volumes/Neu",
+      exportFolder: "/Volumes/Neu",
     });
-    await openApp("/overview", PROJECT, { ...standIns, chooseExportDir });
+    await openApp("/overview", PROJECT, { ...standIns, chooseExportFolder });
     expect(getDialog()?.querySelector("h1")?.textContent).toBe("Die Ausgabe hat nicht begonnen");
-    expect(getDialog()?.textContent).toContain(`Feldspur findet den Ausgabeordner ${EXPORT_DIR} nicht.`);
+    expect(getDialog()?.textContent).toContain(`Feldspur findet den Ausgabeordner ${EXPORT_FOLDER} nicht.`);
     expect(getRows()).toHaveLength(0);
     expect(getDialogButton("Ordner zeigen")).toBeUndefined();
 
@@ -387,10 +390,10 @@ describe("how “Alle Einsätze ausgeben” ended", () => {
           code,
           origin: "main/project-export",
           kind: "state",
-          params: { dir: EXPORT_DIR, name: "LIESMICH.html" },
+          params: { folder: EXPORT_FOLDER, name: "LIESMICH.html" },
         }),
       );
-      const projectExportOutcome = createResult({ isComplete: false, files: [], exportDirError: folderError });
+      const projectExportOutcome = createResult({ isComplete: false, files: [], exportFolderError: folderError });
       await openApp("/overview", PROJECT, createExportStandIns({ projectExportOutcome }));
       const namedButton = /„([^“]+…)“/.exec(getDialog()!.textContent)?.[1];
       expect(namedButton).toBe("Ausgabeordner ändern…");
@@ -399,7 +402,7 @@ describe("how “Alle Einsätze ausgeben” ended", () => {
   );
 
   it("says that only the shared readme is missing when the folder failed after the sessions", async () => {
-    const projectExportOutcome = createResult({ isComplete: false, files: [], exportDirError });
+    const projectExportOutcome = createResult({ isComplete: false, files: [], exportFolderError });
     await openApp("/overview", PROJECT, createExportStandIns({ projectExportOutcome }));
     expect(getDialog()?.querySelector("h1")?.textContent).toBe("Die gemeinsame LIESMICH fehlt");
     expect(getRows().map((row) => row.textContent)).toEqual(["15.09. Zoo, zweiter Tag neu geschrieben"]);
@@ -407,12 +410,12 @@ describe("how “Alle Einsätze ausgeben” ended", () => {
 
   it("shows the folder and the readme, and forgets the result when closed", async () => {
     // Given
-    const showProjectExportDir = vi.fn(async () => true);
+    const showProjectExportFolder = vi.fn(async () => true);
     const openProjectReadme = vi.fn(async () => false);
     const dismissProjectExportOutcome = vi.fn(async () => {});
     await openApp("/overview", PROJECT, {
       ...createExportStandIns({ projectExportOutcome: createResult() }),
-      showProjectExportDir,
+      showProjectExportFolder,
       openProjectReadme,
       dismissProjectExportOutcome,
     });
@@ -421,7 +424,7 @@ describe("how “Alle Einsätze ausgeben” ended", () => {
     await click(getDialogButton("Ordner zeigen"));
     await click(getDialogButton("LIESMICH öffnen"));
     // Then
-    expect(showProjectExportDir).toHaveBeenCalledOnce();
+    expect(showProjectExportFolder).toHaveBeenCalledOnce();
     expect(getDialog()?.textContent).toContain("Die LIESMICH liegt nicht mehr im Ausgabeordner.");
 
     // When
@@ -479,7 +482,7 @@ it("“Prüfsummen einer Ausgabe prüfen…” asks for a folder from anywhere, 
 
 describe("the result of “Prüfsummen einer Ausgabe prüfen…”", () => {
   const FOLDER_CHECK: FolderCheck = {
-    dir: "/Volumes/Feld/Ausgabe/2026-09-14_Wochenmarkt",
+    folder: "/Volumes/Feld/Ausgabe/2026-09-14_Wochenmarkt",
     listedFileCount: 8,
     unchangedFileCount: 7,
     changedFileNames: ["Begleitprotokoll.csv"],
@@ -563,12 +566,12 @@ describe("the result of “Prüfsummen einer Ausgabe prüfen…”", () => {
 
   it("keeps the message about another folder, which nothing else tells", async () => {
     // Given: a check ended while another page was open
-    let checkedDir = FOLDER_CHECK.dir;
+    let checkedFolder = FOLDER_CHECK.folder;
     const { history } = await openApp("/overview", PROJECT, {
       ...createExportStandIns(),
       checkExportFolder: async () => {
         await settle();
-        return { ...FOLDER_CHECK, dir: checkedDir };
+        return { ...FOLDER_CHECK, folder: checkedFolder };
       },
     });
     await act(async () => {
@@ -580,7 +583,7 @@ describe("the result of “Prüfsummen einer Ausgabe prüfen…”", () => {
     expect(getToasts()).toHaveLength(1);
 
     // When: another folder is checked, staying on the page
-    checkedDir = "/Volumes/Feld/Ausgabe/2026-09-15_Hafen";
+    checkedFolder = "/Volumes/Feld/Ausgabe/2026-09-15_Hafen";
     await act(async () => {
       runCommand(PROJECT_COMMANDS.checkExportFolder);
       await settle();
@@ -588,7 +591,7 @@ describe("the result of “Prüfsummen einer Ausgabe prüfen…”", () => {
     });
 
     // Then
-    expect(getDialog()?.textContent).toContain(checkedDir);
+    expect(getDialog()?.textContent).toContain(checkedFolder);
     expect(getToasts()).toHaveLength(1);
   });
 });

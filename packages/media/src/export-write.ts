@@ -34,10 +34,10 @@ const RENAME_ATTEMPT_COUNT = 10;
 const RENAME_RETRY_DURATION_MS = toMilliseconds({ milliseconds: 500 });
 
 /** Path of an export file in the target folder; aborts if a name would lead out of the folder after all. */
-export function getOutPath(outDir: string, name: string): string {
-  const dir = resolve(outDir);
-  const path = resolve(dir, name);
-  if (!path.startsWith(dir + sep)) throw createBugError("media/export", `Invalid file name for the export: ${name}`);
+export function getOutPath(outFolder: string, name: string): string {
+  const folder = resolve(outFolder);
+  const path = resolve(folder, name);
+  if (!path.startsWith(folder + sep)) throw createBugError("media/export", `Invalid file name for the export: ${name}`);
   return path;
 }
 
@@ -117,9 +117,9 @@ export async function writeViaPartFile(
 }
 
 /** Removes part files a crashed export left in a folder and, with `recursive`, in the folders below. */
-export async function removeLeftPartFiles(dir: string, options: { recursive?: boolean } = {}): Promise<void> {
-  if (!existsSync(dir)) return;
-  for (const entry of await readdir(dir, { withFileTypes: true, recursive: options.recursive ?? false })) {
+export async function removeLeftPartFiles(folder: string, options: { recursive?: boolean } = {}): Promise<void> {
+  if (!existsSync(folder)) return;
+  for (const entry of await readdir(folder, { withFileTypes: true, recursive: options.recursive ?? false })) {
     if (!entry.isFile() || !isPartFileName(entry.name)) continue;
     log("export", `removes part file of an unfinished export: ${entry.name}`);
     await removePartFile(join(entry.parentPath, entry.name));

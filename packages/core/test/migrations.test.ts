@@ -39,13 +39,13 @@ const FROZEN = [
 
 const getFingerprint = (sql: string) => createHash("sha256").update(sql).digest("hex").slice(0, 16);
 
-let dir: string;
+let folder: string;
 let file: string;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "feldspur-migrations-"));
-  file = join(dir, "Alt.feldspur");
+  folder = mkdtempSync(join(tmpdir(), "feldspur-migrations-"));
+  file = join(folder, "Alt.feldspur");
 });
-afterEach(() => rmSync(dir, { recursive: true, force: true }));
+afterEach(() => rmSync(folder, { recursive: true, force: true }));
 
 describe("migrations of the project file", () => {
   it("do not change a stage that is already published, and only append new ones", () => {
@@ -775,16 +775,22 @@ describe("migrations of the project file", () => {
     // When: Feldspur opens it, and an export goes into another folder
     const store = ProjectStore.open(file);
     const firstExport = store.getExportRecord("s1")!;
-    expect(firstExport).toMatchObject({ dir: "/Ausgabe/A", files: ["A.docx"], tookDurationMs: 5000 });
+    expect(firstExport).toMatchObject({ folder: "/Ausgabe/A", files: ["A.docx"], tookDurationMs: 5000 });
     // Which steps of the change log it holds was not kept yet (stage 34).
     expect(firstExport.newestExportedStepNumber).toBeNull();
-    store.saveExportRecord({ ...firstExport, dir: "/Ausgabe/B", exportedAt: "2026-09-17T09:00:00.000Z" });
+    store.saveExportRecord({ ...firstExport, folder: "/Ausgabe/B", exportedAt: "2026-09-17T09:00:00.000Z" });
     // Then: both are remembered, the newest is the last export
-    expect(store.listExportRecords("s1").map(({ dir }) => dir)).toEqual(["/Ausgabe/B", "/Ausgabe/A"]);
-    expect(store.getExportRecord("s1")!.dir).toBe("/Ausgabe/B");
+    expect(store.listExportRecords("s1").map((exportRecord) => exportRecord.folder)).toEqual([
+      "/Ausgabe/B",
+      "/Ausgabe/A",
+    ]);
+    expect(store.getExportRecord("s1")!.folder).toBe("/Ausgabe/B");
     // And: a new export into a folder replaces only the one there
     store.saveExportRecord({ ...firstExport, exportedAt: "2026-09-18T09:00:00.000Z" });
-    expect(store.listExportRecords("s1").map(({ dir }) => dir)).toEqual(["/Ausgabe/A", "/Ausgabe/B"]);
+    expect(store.listExportRecords("s1").map((exportRecord) => exportRecord.folder)).toEqual([
+      "/Ausgabe/A",
+      "/Ausgabe/B",
+    ]);
     // And: with the session they go
     store.deleteSession("s1");
     expect(store.listExportRecords("s1")).toEqual([]);
@@ -845,6 +851,58 @@ describe("migrations of the project file", () => {
     expect(store.getMeta("dataset")).toBe(projectDataset);
     expect(store.getSession("s1").dataset).toEqual({ contributors: "Toni Ost\nJo Muster", license: "CC0" });
     expect(store.getSession("s2").dataset).toEqual({});
+    store.close();
+  });
+
+  it("call the export folder “folder” in the exports, the defaults and the change log (stage 35)", () => {
+    // Given: a project file of stage 34 with an export, an export folder, and the step that chose it in the change log
+    const db = new Database(file);
+    for (let stage = 0; stage < 34; stage++) db.exec(MIGRATIONS[stage]!);
+    db.pragma("user_version = 34");
+    const storedDefaultsBefore = '{"video":true,"exportDir":null}';
+    const storedDefaults = '{"video":true,"exportDir":"/Ausgabe \\"A\\""}';
+    const insertMeta = db.prepare("INSERT INTO project_meta (key, value) VALUES (?, ?)");
+    insertMeta.run("name", "Alt");
+    insertMeta.run("export_defaults", storedDefaults);
+    db.exec(`
+      INSERT INTO sessions (id, title, date, time_zone, diary_lookback_ms)
+        VALUES ('s1', 'Wochenmarkt', '2026-09-14', 'Europe/Berlin', 600000);
+      INSERT INTO export_records (session_id, exported_at, dir, files, duration_ms, options, fingerprint)
+        VALUES ('s1', '2026-09-16T16:20:00.000Z', '/Ausgabe/A', '["A.docx"]', 1000, '{"video":false,"resolve":false,"mixAudio":true,"realtime":true}',
+          '{"version":9,"content":"c","originals":{}}');
+    `);
+    const insertLog = db.prepare(
+      "INSERT INTO change_log (step, at, label, table_name, op, row_key, before, after) VALUES (?, '2026-09-16T16:00:00.000Z', 'Vorgaben', 'project_meta', ?, '2', ?, ?)",
+    );
+    const toLoggedRow = (key: string, value: string) => JSON.stringify({ key, value });
+    insertLog.run(1, "insert", null, toLoggedRow("export_defaults", storedDefaultsBefore));
+    insertLog.run(
+      2,
+      "update",
+      toLoggedRow("export_defaults", storedDefaultsBefore),
+      toLoggedRow("export_defaults", storedDefaults),
+    );
+    // A row of another key stays as it is, also if its text looks alike.
+    insertLog.run(3, "insert", null, toLoggedRow("name", storedDefaults));
+    db.close();
+    // When: Feldspur opens it
+    const store = ProjectStore.open(file);
+    // Then: only the names changed
+    expect(store.getExportRecord("s1")).toMatchObject({ folder: "/Ausgabe/A", files: ["A.docx"] });
+    const renamedDefaults = { video: true, exportFolder: '/Ausgabe "A"' };
+    expect(JSON.parse(store.getMeta("export_defaults")!)).toEqual(renamedDefaults);
+    const parseLoggedValue = (row: Record<string, unknown> | null) => row && JSON.parse(row.value as string);
+    // Opening an old file adds a change of its own after these.
+    const loggedChanges = store.history.getLoggedChanges("project_meta").slice(0, 3);
+    expect(loggedChanges.map(({ before, after }) => [parseLoggedValue(before), parseLoggedValue(after)])).toEqual([
+      [null, { video: true, exportFolder: null }],
+      [{ video: true, exportFolder: null }, renamedDefaults],
+      [null, JSON.parse(storedDefaults)],
+    ]);
+    // And: undoing a later choice brings the renamed defaults back
+    store.history.record("Ausgabeordner", () => store.setMeta("export_defaults", '{"exportFolder":"/Ausgabe/B"}'));
+    store.history.undo();
+    expect(JSON.parse(store.getMeta("export_defaults")!)).toEqual(renamedDefaults);
     store.close();
   });
 

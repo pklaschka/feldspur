@@ -15,8 +15,8 @@ const CHANGE_MUTATION_KEY = ["rooms/export", "changeProjectExportDefaults"] as c
  * The defaults and the calls that change them.
  *
  * @returns `projectExportDefaults`: the defaults, with every change that is being saved already applied, so a video
- *   setting shows the choice at once; `changeProjectExportDefaults(patch)`: saves a change; `chooseExportDir()`: asks
- *   for the export folder with the system's dialog and keeps it as the default.
+ *   setting shows the choice at once; `changeProjectExportDefaults(patch)`: saves a change; `chooseExportFolder()`:
+ *   asks for the export folder with the system's dialog and keeps it as the default.
  */
 export function useProjectExportDefaults() {
   const platform = usePlatform();
@@ -29,8 +29,8 @@ export function useProjectExportDefaults() {
     onSuccess: (projectExportDefaults) => setProjectExportDefaultsInCache(queryClient, projectExportDefaults),
     onError: showErrorToast,
   });
-  const chooseExportDirMutation = useMutation({
-    mutationFn: () => platform.chooseExportDir(),
+  const chooseExportFolderMutation = useMutation({
+    mutationFn: () => platform.chooseExportFolder(),
     onSuccess: (projectExportDefaults) => {
       if (projectExportDefaults) setProjectExportDefaultsInCache(queryClient, projectExportDefaults);
     },
@@ -48,6 +48,6 @@ export function useProjectExportDefaults() {
   return {
     projectExportDefaults,
     changeProjectExportDefaults: (patch: Partial<ProjectExportDefaults>) => changeMutation.mutate(patch),
-    chooseExportDir: () => chooseExportDirMutation.mutate(),
+    chooseExportFolder: () => chooseExportFolderMutation.mutate(),
   };
 }

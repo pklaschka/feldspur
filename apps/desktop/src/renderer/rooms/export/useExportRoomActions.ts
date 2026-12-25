@@ -12,14 +12,14 @@ import type {
 } from "../../../shared/api.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { usePlatform } from "../../platform/index.ts";
-import { EXPORT_DIR_GONE_TEXT } from "../../i18n/index.ts";
+import { EXPORT_FOLDER_GONE_TEXT } from "../../i18n/index.ts";
 import { showToast } from "../../ui/index.ts";
-import { getSessionDirPath } from "./sessionDirPath.ts";
+import { getSessionFolderPath } from "./sessionFolderPath.ts";
 import { getRepeatedRequest, type ExportRoomActions } from "./exportRoomActions.ts";
 import type { ExportRoomState } from "./exportRoomState.ts";
 import { useExportCommands } from "./useExportCommands.ts";
 import type { useExportFolderCheck } from "./useExportFolderCheck.ts";
-import { useOneTimeExportDir } from "./useOneTimeExportDir.ts";
+import { useOneTimeExportFolder } from "./useOneTimeExportFolder.ts";
 import type { useSessionExport } from "./useSessionExport.ts";
 
 /** What the actions are built from. */
@@ -33,17 +33,17 @@ interface ExportRoomActionsInput {
   sessionExport: ReturnType<typeof useSessionExport>;
   exportFolderCheck: ReturnType<typeof useExportFolderCheck>;
   citation: string;
-  chooseExportDir: () => void;
+  chooseExportFolder: () => void;
   onShowOpenWork: () => void;
 }
 
 /** The folder the check offers first: the one of the export shown, otherwise the one the next export writes. */
-function getSuggestedCheckDir(
-  { sessionExportDir }: SessionExportOverview,
+function getSuggestedCheckFolder(
+  { sessionExportFolder }: SessionExportOverview,
   shownExport: LastSessionExport | null,
 ): string | undefined {
-  if (shownExport) return shownExport.dir;
-  return sessionExportDir ? getSessionDirPath(sessionExportDir) : undefined;
+  if (shownExport) return shownExport.folder;
+  return sessionExportFolder ? getSessionFolderPath(sessionExportFolder) : undefined;
 }
 
 /** What “Ausgeben” asks for: the stopped export again, the folder chosen for this one time, or simply the defaults. */
@@ -54,7 +54,7 @@ function getNextRequest(
   if (exportRoomState.kind === "stopped")
     return getRepeatedRequest(exportRoomState.sessionExportOutcome, projectExportDefaults);
   // The folder the room shows, named outright: whatever happens meanwhile, the export goes nowhere else.
-  return exportRoomState.kind === "oneTime" ? { targetExportDir: exportRoomState.oneTimeExportDir } : {};
+  return exportRoomState.kind === "oneTime" ? { targetExportFolder: exportRoomState.oneTimeExportFolder } : {};
 }
 
 /** Opens what an export of a session left on the computer; what is not there any more is said in a message. */
@@ -62,12 +62,12 @@ function useOpenExportFunctions(sessionId: string) {
   const { t } = useLingui();
   const platform = usePlatform();
   const showErrorToast = useErrorToast();
-  const showSessionExportDir = (dir: string) =>
-    void platform.showSessionExportDir(sessionId, dir).then((isOpened) => {
-      if (!isOpened) showToast({ tone: "bad", text: t(EXPORT_DIR_GONE_TEXT) });
+  const showSessionExportFolder = (folder: string) =>
+    void platform.showSessionExportFolder(sessionId, folder).then((isOpened) => {
+      if (!isOpened) showToast({ tone: "bad", text: t(EXPORT_FOLDER_GONE_TEXT) });
     }, showErrorToast);
-  const openViewer = (dir: string) =>
-    void platform.openExportFile(sessionId, dir, "viewer").then((isOpened) => {
+  const openViewer = (folder: string) =>
+    void platform.openExportFile(sessionId, folder, "viewer").then((isOpened) => {
       if (!isOpened)
         showToast({
           tone: "bad",
@@ -76,9 +76,9 @@ function useOpenExportFunctions(sessionId: string) {
     }, showErrorToast);
   const showPathToFix = () =>
     void platform.showPathToFix(sessionId).then((isShown) => {
-      if (!isShown) showToast({ tone: "bad", text: t(EXPORT_DIR_GONE_TEXT) });
+      if (!isShown) showToast({ tone: "bad", text: t(EXPORT_FOLDER_GONE_TEXT) });
     }, showErrorToast);
-  return { showSessionExportDir, showPathToFix, openViewer };
+  return { showSessionExportFolder, showPathToFix, openViewer };
 }
 
 /**
@@ -92,8 +92,8 @@ export function useExportRoomActions(input: ExportRoomActionsInput): ExportRoomA
   const platform = usePlatform();
   const showErrorToast = useErrorToast();
   const { sessionId, exportRoomState, sessionExportOverview, shownExport, sessionExport, exportFolderCheck } = input;
-  const { chooseOneTimeExportDir, forgetOneTimeExportDir } = useOneTimeExportDir(sessionId);
-  const { showSessionExportDir, showPathToFix, openViewer } = useOpenExportFunctions(sessionId);
+  const { chooseOneTimeExportFolder, forgetOneTimeExportFolder } = useOneTimeExportFolder(sessionId);
+  const { showSessionExportFolder, showPathToFix, openViewer } = useOpenExportFunctions(sessionId);
   const isExportBlocked = sessionExport.exportRun !== null || sessionExport.isStarting;
   const stoppedOutcome = exportRoomState.kind === "stopped" ? exportRoomState.sessionExportOutcome : null;
   const canExport =
@@ -103,7 +103,7 @@ export function useExportRoomActions(input: ExportRoomActionsInput): ExportRoomA
       exportRoomState.kind === "stale" ||
       stoppedOutcome?.kind === "cancelled" ||
       stoppedOutcome?.kind === "failed");
-  const isExportDirUsed = sessionExportOverview.oneTimeExportDir === null;
+  const isExportFolderUsed = sessionExportOverview.oneTimeExportFolder === null;
   const canExportElsewhere = canExport || (!isExportBlocked && exportRoomState.kind === "current");
   const copyText = (text: string) =>
     void platform.copyText(text).then(
@@ -117,24 +117,24 @@ export function useExportRoomActions(input: ExportRoomActionsInput): ExportRoomA
     startExport: canExport
       ? () => sessionExport.startExport(getNextRequest(exportRoomState, input.projectExportDefaults))
       : null,
-    chooseOneTimeExportDir: canExportElsewhere ? chooseOneTimeExportDir : null,
-    forgetOneTimeExportDir: isExportBlocked || isExportDirUsed ? null : forgetOneTimeExportDir,
+    chooseOneTimeExportFolder: canExportElsewhere ? chooseOneTimeExportFolder : null,
+    forgetOneTimeExportFolder: isExportBlocked || isExportFolderUsed ? null : forgetOneTimeExportFolder,
     cancelExport:
       exportRoomState.kind === "running" && !exportRoomState.exportRun.isCancelling ? sessionExport.cancelExport : null,
     // While another folder counts this one time, the bar is about that one and offers the way back instead.
-    changeExportDir: isExportBlocked || !isExportDirUsed ? null : input.chooseExportDir,
-    showExportDir: shownExport ? () => showSessionExportDir(shownExport.dir) : null,
-    openViewer: shownExport?.fileKindsInFolder.includes("viewer") ? () => openViewer(shownExport.dir) : null,
+    changeExportFolder: isExportBlocked || !isExportFolderUsed ? null : input.chooseExportFolder,
+    showExportFolder: shownExport ? () => showSessionExportFolder(shownExport.folder) : null,
+    openViewer: shownExport?.fileKindsInFolder.includes("viewer") ? () => openViewer(shownExport.folder) : null,
     copyMontageId: () => copyText(sessionExportOverview.montageId),
     copyCitation: exportRoomState.kind === "current" ? () => copyText(input.citation) : null,
     checkExportFolder: exportFolderCheck.isExportFolderCheckBusy
       ? null
-      : () => exportFolderCheck.startExportFolderCheck(getSuggestedCheckDir(sessionExportOverview, shownExport)),
+      : () => exportFolderCheck.startExportFolderCheck(getSuggestedCheckFolder(sessionExportOverview, shownExport)),
   });
   return {
     startExport: sessionExport.startExport,
     dismissOutcome: sessionExport.dismissOutcome,
-    showSessionExportDir,
+    showSessionExportFolder,
     showPathToFix,
     copyText,
     openHandbookSection: (anchor) =>

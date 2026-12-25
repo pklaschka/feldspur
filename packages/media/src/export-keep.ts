@@ -150,10 +150,10 @@ function getMontageVideoKey(
 }
 
 /** Whether a file of the last export still lies in the folder exactly as that export left it. */
-export function isFileUntouched(outDir: string, fileName: string, lastExportState: ExportFolderState): boolean {
+export function isFileUntouched(outFolder: string, fileName: string, lastExportState: ExportFolderState): boolean {
   const stampAtExport = lastExportState.fileStamps[fileName];
   if (!stampAtExport || stampAtExport === MISSING_FILE_STAMP || !lastExportState.files.includes(fileName)) return false;
-  return getFileStampText(getOutPath(outDir, fileName)) === stampAtExport;
+  return getFileStampText(getOutPath(outFolder, fileName)) === stampAtExport;
 }
 
 /**
@@ -165,13 +165,13 @@ export function isFileUntouched(outDir: string, fileName: string, lastExportStat
 export function canKeepFile(
   kind: keyof ReusableFileKeys,
   fileName: string,
-  outDir: string,
+  outFolder: string,
   reusableFileKeys: ReusableFileKeys,
   lastExportState: ExportFolderState | undefined,
 ): boolean {
   const key = reusableFileKeys[kind];
   if (key === null || !lastExportState || lastExportState.reusableFileKeys[kind] !== key) return false;
-  return isFileUntouched(outDir, fileName, lastExportState);
+  return isFileUntouched(outFolder, fileName, lastExportState);
 }
 
 /** The three files that can be kept: their keys, and the content of the two that are ready at once. */

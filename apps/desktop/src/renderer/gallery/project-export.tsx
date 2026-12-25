@@ -18,12 +18,12 @@ import type { GalleryState } from "./states.tsx";
 const DEFAULTS_PAGE = "/project/export";
 
 /** The export folder of the design, in the home folder of a made-up person. */
-const EXPORT_DIR = "/Users/testperson/Forschung/Stadtteilmärkte-Ausgabe";
+const EXPORT_FOLDER = "/Users/testperson/Forschung/Stadtteilmärkte-Ausgabe";
 
 /** The sessions of the design, one in each state an export can find them in. */
 const EXPORT_OVERVIEW: ProjectExportOverview = {
-  exportDir: EXPORT_DIR,
-  exportDirState: "ready",
+  exportFolder: EXPORT_FOLDER,
+  exportFolderReadiness: "ready",
   sessions: [
     {
       sessionId: "session-1",
@@ -93,7 +93,7 @@ export const PROJECT_EXPORT_GALLERY_STATES: readonly GalleryState[] = [
     design: "projekt-vorgaben",
     group: "project",
     title: "Defaults for the export: as a project is created, with an export folder",
-    render: showApp(DEFAULTS_PAGE, createExportStandIns({ projectExportDefaults: { exportDir: EXPORT_DIR } })),
+    render: showApp(DEFAULTS_PAGE, createExportStandIns({ projectExportDefaults: { exportFolder: EXPORT_FOLDER } })),
   },
   {
     id: "project-export-defaults-no-folder",
@@ -102,7 +102,7 @@ export const PROJECT_EXPORT_GALLERY_STATES: readonly GalleryState[] = [
     render: showApp(
       DEFAULTS_PAGE,
       createExportStandIns({
-        projectExportDefaults: { exportDir: null, video: false, viewer: false, realtime: false },
+        projectExportDefaults: { exportFolder: null, video: false, viewer: false, realtime: false },
       }),
     ),
   },
@@ -127,8 +127,8 @@ export const PROJECT_EXPORT_GALLERY_STATES: readonly GalleryState[] = [
     group: "project",
     title: "Export all sessions: no folder yet, no duration learned, a long title",
     render: showExportDialog({
-      exportDir: null,
-      exportDirState: "notChosen",
+      exportFolder: null,
+      exportFolderReadiness: "notChosen",
       sessions: [
         { ...EXPORT_OVERVIEW.sessions[1]!, exportDurationMs: null },
         {
@@ -144,7 +144,7 @@ export const PROJECT_EXPORT_GALLERY_STATES: readonly GalleryState[] = [
     group: "project",
     title: "Export all sessions: the folder is not there, nothing to write",
     render: showExportDialog({
-      exportDirState: "missing",
+      exportFolderReadiness: "missing",
       sessions: [EXPORT_OVERVIEW.sessions[0]!, EXPORT_OVERVIEW.sessions[3]!],
     }),
   },
@@ -166,9 +166,9 @@ export const PROJECT_EXPORT_GALLERY_STATES: readonly GalleryState[] = [
       "/overview",
       createExportStandIns({
         projectExportOutcome: {
-          dir: EXPORT_DIR,
+          folder: EXPORT_FOLDER,
           isComplete: true,
-          exportDirError: null,
+          exportFolderError: null,
           pathToFix: null,
           files: ["LIESMICH.html"],
           sessions: [createExportSession(1), createExportSession(2)],
@@ -184,9 +184,9 @@ export const PROJECT_EXPORT_GALLERY_STATES: readonly GalleryState[] = [
       "/overview",
       createExportStandIns({
         projectExportOutcome: {
-          dir: EXPORT_DIR,
+          folder: EXPORT_FOLDER,
           isComplete: false,
-          exportDirError: null,
+          exportFolderError: null,
           pathToFix: null,
           files: [],
           sessions: [
@@ -210,9 +210,9 @@ export const PROJECT_EXPORT_GALLERY_STATES: readonly GalleryState[] = [
       "/overview",
       createExportStandIns({
         projectExportOutcome: {
-          dir: EXPORT_DIR,
+          folder: EXPORT_FOLDER,
           isComplete: false,
-          exportDirError: createWireError("media/export.exportDirMissing", { dir: EXPORT_DIR }),
+          exportFolderError: createWireError("media/export.exportFolderMissing", { folder: EXPORT_FOLDER }),
           pathToFix: null,
           files: [],
           sessions: [createExportSession(1, { kind: "pending" }), createExportSession(2, { kind: "pending" })],
@@ -228,10 +228,10 @@ export const PROJECT_EXPORT_GALLERY_STATES: readonly GalleryState[] = [
       "/overview",
       createExportStandIns({
         projectExportOutcome: {
-          dir: EXPORT_DIR,
+          folder: EXPORT_FOLDER,
           isComplete: false,
-          exportDirError: createWireError("media/write-check.noWriteAccess", { dir: EXPORT_DIR }),
-          pathToFix: EXPORT_DIR,
+          exportFolderError: createWireError("media/write-check.noWriteAccess", { folder: EXPORT_FOLDER }),
+          pathToFix: EXPORT_FOLDER,
           files: [],
           sessions: [createExportSession(1), createExportSession(2)],
         },
@@ -246,13 +246,13 @@ export const PROJECT_EXPORT_GALLERY_STATES: readonly GalleryState[] = [
       "/overview",
       createExportStandIns({
         projectExportOutcome: {
-          dir: EXPORT_DIR,
+          folder: EXPORT_FOLDER,
           isComplete: false,
-          exportDirError: createWireError("main/project-export.foreignReadme", {
-            dir: EXPORT_DIR,
+          exportFolderError: createWireError("main/project-export.foreignReadme", {
+            folder: EXPORT_FOLDER,
             name: "LIESMICH.html",
           }),
-          pathToFix: `${EXPORT_DIR}/LIESMICH.html`,
+          pathToFix: `${EXPORT_FOLDER}/LIESMICH.html`,
           files: [],
           sessions: [createExportSession(1, { kind: "pending" }), createExportSession(2, { kind: "pending" })],
         },

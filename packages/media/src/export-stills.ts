@@ -19,7 +19,7 @@ export interface ExportStills {
 }
 
 export interface ExportStillsOptions {
-  workDir: string;
+  workFolder: string;
   /** Draws images ffmpeg cannot read (PDF pages); in the app the UI does it. */
   renderImage: ((source: Source, ref: ImageRef) => Promise<Buffer | null>) | undefined;
   abortSignal: AbortSignal | undefined;
@@ -32,11 +32,11 @@ async function getStill(
   source: Source,
   ref: ImageRef,
   name: string,
-  { workDir, renderImage, abortSignal }: ExportStillsOptions,
+  { workFolder, renderImage, abortSignal }: ExportStillsOptions,
 ): Promise<Still | null> {
   if (canRenderStill(source)) {
     log("export", `still ${name} from ${source.originalPath}`);
-    return renderStill(source, ref, workDir, { name, abortSignal });
+    return renderStill(source, ref, workFolder, { name, abortSignal });
   }
   if (!renderImage) {
     log("export", `no still for ${source.originalPath} (format without preview)`);

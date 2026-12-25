@@ -14,11 +14,11 @@ import { createXlsx } from "../src/xlsx.ts";
 
 describe("which session an export comes from", () => {
   const BASE_NAME = "2026-09-14_Wochenmarkt";
-  let dir: string;
+  let folder: string;
   beforeEach(() => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-identity-"));
+    folder = mkdtempSync(join(tmpdir(), "feldspur-identity-"));
   });
-  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+  afterEach(() => rmSync(folder, { recursive: true, force: true }));
 
   it("stands in the session transcript, without anything about the persons", async () => {
     // Given
@@ -31,35 +31,35 @@ describe("which session an export comes from", () => {
     });
     store.close();
     // When
-    writeFileSync(join(dir, `${BASE_NAME}.docx`), docx);
+    writeFileSync(join(folder, `${BASE_NAME}.docx`), docx);
     // Then
-    expect(getExportSessionIds(dir, BASE_NAME)).toEqual(new Set([sessionId]));
+    expect(getExportSessionIds(folder, BASE_NAME)).toEqual(new Set([sessionId]));
   });
 
   it("stands in the document variables", () => {
     writeFileSync(
-      join(dir, `${BASE_NAME}_Variablen.xlsx`),
+      join(folder, `${BASE_NAME}_Variablen.xlsx`),
       createXlsx([["Ort"]], "Tabelle1", [getSessionProperty("s-1")]),
     );
-    expect(getExportSessionIds(dir, BASE_NAME)).toEqual(new Set(["s-1"]));
+    expect(getExportSessionIds(folder, BASE_NAME)).toEqual(new Set(["s-1"]));
   });
 
   it("names both sessions if the files come from different ones", () => {
     // Given: document variables of one session, and a document of another under the same name
     const createFile = (sessionId: string) => createXlsx([["Ort"]], "Tabelle1", [getSessionProperty(sessionId)]);
-    writeFileSync(join(dir, `${BASE_NAME}_Variablen.xlsx`), createFile("s-1"));
-    writeFileSync(join(dir, `${BASE_NAME}.docx`), createFile("s-2"));
+    writeFileSync(join(folder, `${BASE_NAME}_Variablen.xlsx`), createFile("s-1"));
+    writeFileSync(join(folder, `${BASE_NAME}.docx`), createFile("s-2"));
     // Then
-    expect(getExportSessionIds(dir, BASE_NAME)).toEqual(new Set(["s-1", "s-2"]));
+    expect(getExportSessionIds(folder, BASE_NAME)).toEqual(new Set(["s-1", "s-2"]));
   });
 
   it("is unknown for files of an export up to v0.5.0 and for files with other names", () => {
     // Given: a file without the property, and one with it that belongs to something else
-    writeFileSync(join(dir, `${BASE_NAME}_Variablen.xlsx`), createXlsx([["Ort"]]));
-    const otherPath = join(dir, "Notizen.docx");
+    writeFileSync(join(folder, `${BASE_NAME}_Variablen.xlsx`), createXlsx([["Ort"]]));
+    const otherPath = join(folder, "Notizen.docx");
     writeFileSync(otherPath, createXlsx([["Ort"]], "Tabelle1", [getSessionProperty("s-1")]));
-    copyFileSync(otherPath, join(dir, "Notizen_Variablen.xlsx"));
+    copyFileSync(otherPath, join(folder, "Notizen_Variablen.xlsx"));
     // Then
-    expect(getExportSessionIds(dir, BASE_NAME)).toEqual(new Set());
+    expect(getExportSessionIds(folder, BASE_NAME)).toEqual(new Set());
   });
 });

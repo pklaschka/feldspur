@@ -609,7 +609,7 @@ export const ProjectExportDefaults = ExportSettings.extend({
   changeLog: z.boolean().default(true),
   manifest: z.boolean().default(true),
   /** The export folder; each session gets a subfolder in it. null: none chosen yet. */
-  exportDir: z.string().nullable().default(null),
+  exportFolder: z.string().nullable().default(null),
   /** Language of the exported texts; there is only German so far. */
   exportLanguage: z.literal("de").default("de"),
 });
@@ -646,7 +646,7 @@ export const ExportRecord = z.object({
   sessionId: Id,
   exportedAt: z.iso.datetime(),
   /** Folder that was exported into. */
-  dir: z.string(),
+  folder: z.string(),
   /** File names in the folder, without path. */
   files: z.array(z.string()),
   /** Length of the montage in ms. */

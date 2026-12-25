@@ -19,7 +19,7 @@ import { basename, dirname, join } from "node:path";
 import {
   BACKUP_KEEP,
   formatFileStamp,
-  getBackupDir,
+  getBackupFolder,
   getBackups,
   getNextBackupPath,
   rotateBackups,
@@ -52,9 +52,9 @@ export function getBackupCopyPath(projectPath: string | null, backupPath: string
   const projectName = basename(projectPath ?? backupPath)
     .replace(/\.feldspur$/i, "")
     .replace(/_\d{4}-\d\d-\d\d_.*$/, "");
-  const copyDir = projectPath ? dirname(projectPath) : dirname(dirname(backupPath));
+  const copyFolder = projectPath ? dirname(projectPath) : dirname(dirname(backupPath));
   const getNumberedPath = (copyNumber: number) =>
-    join(copyDir, `${projectName} (Stand ${fileStamp})${copyNumber > 1 ? ` ${copyNumber}` : ""}.feldspur`);
+    join(copyFolder, `${projectName} (Stand ${fileStamp})${copyNumber > 1 ? ` ${copyNumber}` : ""}.feldspur`);
   let copyNumber = 1;
   while (existsSync(getNumberedPath(copyNumber))) copyNumber += 1;
   return getNumberedPath(copyNumber);
@@ -117,7 +117,7 @@ export class AutoBackup {
     const store = this.store;
     if (!store) return null;
     return {
-      dir: getBackupDir(store.path),
+      folder: getBackupFolder(store.path),
       backups: getListedBackups(store),
       keepAutomatic: BACKUP_KEEP.automatic ?? 0,
       lastAutomaticAt: this.lastBackupEpochMs

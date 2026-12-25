@@ -45,7 +45,7 @@ export const STALE_EXPORT: ExportStatus = {
   record: {
     sessionId: SESSION_ID,
     exportedAt: "2026-09-16T15:00:00.000Z",
-    dir: "/Volumes/Feld/Ausgabe",
+    folder: "/Volumes/Feld/Ausgabe",
     files: [],
     durationMs: 0,
     options: {

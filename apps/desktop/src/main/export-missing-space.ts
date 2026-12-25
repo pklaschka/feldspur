@@ -23,7 +23,7 @@ import { getLearnedPictureSizeFactor } from "./montage-size.ts";
 interface StoppedSessionExport {
   store: ProjectStore;
   sessionId: string;
-  targetExportDir: string;
+  targetExportFolder: string;
   /** The project's defaults, or them with a one-off deviation. */
   chosenSettings: ExportSettings;
 }
@@ -43,7 +43,7 @@ function getStatedMissingBytes(error: FeldspurError): number | null {
  */
 export async function getMissingBytes(
   error: FeldspurError,
-  { store, sessionId, targetExportDir, chosenSettings }: StoppedSessionExport,
+  { store, sessionId, targetExportFolder, chosenSettings }: StoppedSessionExport,
   exportFiles: readonly ExportFileProgress[],
 ): Promise<number | null> {
   if (error.code !== "media/write-check.diskFull") return getStatedMissingBytes(error);
@@ -57,11 +57,11 @@ export async function getMissingBytes(
     const settings = getExportSettings(store, sessionId, chosenSettings);
     const spaceNeeds = await getMontageVideoSpaceNeeds(
       createSessionTranscriptForExport(store, sessionId, settings),
-      targetExportDir,
+      targetExportFolder,
       {
         format: getMontageFormat(settings),
         deviceTracks: settings.deviceTracks,
-        cacheDir: join(getMontageCacheRoot(), sessionId),
+        cacheFolder: join(getMontageCacheRoot(), sessionId),
         sizeFactor: getLearnedPictureSizeFactor(settings.videoQuality),
       },
     );

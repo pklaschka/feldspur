@@ -7,7 +7,7 @@
 import { basename } from "node:path";
 import { README_NAME, RO_CRATE_NAME, MANIFEST_NAME } from "./dataset.ts";
 import type { ExportFileKind } from "./export-files.ts";
-import { ORIGINALS_DIR } from "./originals-copy.ts";
+import { ORIGINALS_FOLDER } from "./originals-copy.ts";
 import { escapeReservedName, getNameStart } from "./safe-name.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
 import type { FieldSession, Id, ProjectStore } from "@feldspur/core";
@@ -65,10 +65,10 @@ const FOLDER_NAME_REST = /^(?<sessionSuffix>-\d+)?(?:_episoden)?(?: \(\d+\))?$/;
 
 /** The stem a session's last export used, as its folder says; null without one, or if date or title changed since. */
 function findRememberedStem(store: ProjectStore, session: FieldSession): string | null {
-  const lastExportDir = store.getExportRecord(session.id)?.dir;
-  if (!lastExportDir) return null;
+  const lastExportFolder = store.getExportRecord(session.id)?.folder;
+  if (!lastExportFolder) return null;
   const plainStem = getPlainStem(session);
-  const folderNameKey = toNameKey(basename(lastExportDir));
+  const folderNameKey = toNameKey(basename(lastExportFolder));
   if (!folderNameKey.startsWith(toNameKey(plainStem))) return null;
   const rest = FOLDER_NAME_REST.exec(folderNameKey.slice(toNameKey(plainStem).length));
   return rest ? `${plainStem}${rest.groups?.sessionSuffix ?? ""}` : null;
@@ -138,7 +138,7 @@ export const EXPORT_FILE_NAME_BY_KIND = {
   montageVideo: (base) => `${base}.mp4`,
   viewer: (base) => `${base}.html`,
   editList: (base) => `${base}_Resolve.fcpxml`,
-  originals: () => `${ORIGINALS_DIR}/`,
+  originals: () => `${ORIGINALS_FOLDER}/`,
   changeLog: (base) => `${base}_Aenderungsprotokoll.csv`,
   readme: () => README_NAME,
   roCrate: () => RO_CRATE_NAME,

@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { PROJECT } from "../src/renderer/gallery/fixtures.ts";
 import { formatExportSize, setLocale } from "../src/renderer/i18n/index.ts";
 import { createExportStandIns, type ExportStandInOptions } from "../src/renderer/platform/index.ts";
-import { shortenHomeDir } from "../src/shared/folder.ts";
+import { shortenHomeFolder } from "../src/shared/folder.ts";
 import { click, closeApps, openApp } from "./shell-app.tsx";
 
 beforeEach(() => setLocale("de"));
@@ -38,7 +38,7 @@ async function openPage(options: ExportStandInOptions = {}, calls: Parameters<ty
 describe("the page “Vorgaben für die Ausgabe”", () => {
   it("shows the project's defaults: folder, montage video, files", async () => {
     // When
-    await openPage({ projectExportDefaults: { exportDir: "/Users/testperson/Forschung/Ausgabe" } });
+    await openPage({ projectExportDefaults: { exportFolder: "/Users/testperson/Forschung/Ausgabe" } });
 
     // Then
     expect(getMain().querySelector("h2")?.textContent).toBe("Vorgaben für die Ausgabe");
@@ -100,12 +100,12 @@ describe("the page “Vorgaben für die Ausgabe”", () => {
 
   it("asks for a folder while none is chosen; a cancelled dialog changes nothing", async () => {
     // Given
-    const standIns = createExportStandIns({ projectExportDefaults: { exportDir: null } });
-    const chooseExportDir = vi
+    const standIns = createExportStandIns({ projectExportDefaults: { exportFolder: null } });
+    const chooseExportFolder = vi
       .fn()
       .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ ...(await standIns.getProjectExportDefaults()), exportDir: "/Volumes/Feld" });
-    await openPage({ projectExportDefaults: { exportDir: null } }, { chooseExportDir });
+      .mockResolvedValueOnce({ ...(await standIns.getProjectExportDefaults()), exportFolder: "/Volumes/Feld" });
+    await openPage({ projectExportDefaults: { exportFolder: null } }, { chooseExportFolder });
     expect(getFolderField().value).toBe("");
     expect(getFolderField().placeholder).toBe("noch keiner gewählt");
 
@@ -178,7 +178,7 @@ it.each`
   ${"/Volumes/Feld/Ausgabe"}       | ${"/Volumes/Feld/Ausgabe"}
   ${"C:\\Users\\testperson\\Feld"} | ${"C:\\Users\\testperson\\Feld"}
 `("shows the folder $path as $shown", ({ path, shown }) => {
-  expect(shortenHomeDir(path)).toBe(shown);
+  expect(shortenHomeFolder(path)).toBe(shown);
 });
 
 it.each`

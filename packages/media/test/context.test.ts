@@ -32,7 +32,7 @@ const getPlainDateTimeMsAt = (hours: number, minutes: number, seconds = 0) =>
   Date.UTC(2026, 8, 14, hours, minutes, seconds);
 
 describe("Context in the session transcript (issue #108)", () => {
-  let dir: string;
+  let folder: string;
   let store: ProjectStore;
   let sessionId: string;
   let ids: { audio: string; photo: string; page: string; note: string; d1: string };
@@ -40,7 +40,7 @@ describe("Context in the session transcript (issue #108)", () => {
   // Given: recorder from 10:15, a photo from 9:41, a diary page with a map as context (on the evening before)
   // and a dated entry at 10:24, plus a text file
   beforeEach(() => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-context-"));
+    folder = mkdtempSync(join(tmpdir(), "feldspur-context-"));
     store = ProjectStore.open(":memory:");
     sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14" }).id;
     const person = store.addPerson({ name: "Testperson A" });
@@ -59,7 +59,7 @@ describe("Context in the session transcript (issue #108)", () => {
         sessionId,
         deviceId,
         kind,
-        originalPath: join(dir, fileName),
+        originalPath: join(folder, fileName),
         fileName,
         sizeBytes: 1,
         sha256: fakeSha256(seedNumber),
@@ -68,7 +68,7 @@ describe("Context in the session transcript (issue #108)", () => {
     const audio = addTestSource("audio", recorder.id, "ZOOM0001.m4a", 1, 30 * 60_000);
     const photo = addTestSource("photo", handy.id, "IMG_0007.jpg", 2);
     const page = addTestSource("diary", diary.id, "Tagebuch_S03.jpg", 3);
-    writeFileSync(join(dir, "zusammenfassung.txt"), "Zwischenstand\r\nerste Runde");
+    writeFileSync(join(folder, "zusammenfassung.txt"), "Zwischenstand\r\nerste Runde");
     const note = addTestSource("note", diary.id, "zusammenfassung.txt", 4);
     store.addEvidence({
       sourceId: audio,
@@ -108,7 +108,7 @@ describe("Context in the session transcript (issue #108)", () => {
   });
   afterEach(() => {
     store.close();
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(folder, { recursive: true, force: true });
   });
 
   const mapKey = () =>

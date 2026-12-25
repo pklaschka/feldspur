@@ -20,7 +20,7 @@ import {
 } from "./dataset.ts";
 import type { MontageFormat } from "./layout.ts";
 import { MONTAGE_MODE_EXPLANATIONS } from "./montage-mode-explanation.ts";
-import { ORIGINALS_DIR } from "./originals-copy.ts";
+import { ORIGINALS_FOLDER } from "./originals-copy.ts";
 import {
   getMaterialTable,
   getOutputTable,
@@ -135,9 +135,9 @@ function formatDatasetHtml(description: ExportDescription, crate: boolean): stri
  * number, not each one individually: the checksum list and metadata list the individual files.
  */
 function formatFileList(files: string[], role: (fileName: string) => string, missing: string[]): string {
-  const copies = files.filter((file) => file.startsWith(`${ORIGINALS_DIR}/`));
+  const copies = files.filter((file) => file.startsWith(`${ORIGINALS_FOLDER}/`));
   const rows = files
-    .filter((file) => !file.startsWith(`${ORIGINALS_DIR}/`))
+    .filter((file) => !file.startsWith(`${ORIGINALS_FOLDER}/`))
     .map((file) => `<dt>${esc(file)}</dt><dd>${esc(role(file))}</dd>`);
   if (copies.length) {
     const originalsText = copies.length === 1 ? "eine Originaldatei" : `${copies.length} Originaldateien`;
@@ -149,7 +149,7 @@ function formatFileList(files: string[], role: (fileName: string) => string, mis
     rows.splice(
       at < 0 ? rows.length : at,
       0,
-      `<dt>${ORIGINALS_DIR}/</dt><dd>${esc(`Kopien der Originale: ${originalsText}, je Gerät ein Ordner. Jeder Name beginnt mit dem Kurzzeichen aus dem Begleitprotokoll; jede Kopie wurde beim Ausgeben gegen die Prüfsumme vom Einsammeln geprüft.${gone}`)}</dd>`,
+      `<dt>${ORIGINALS_FOLDER}/</dt><dd>${esc(`Kopien der Originale: ${originalsText}, je Gerät ein Ordner. Jeder Name beginnt mit dem Kurzzeichen aus dem Begleitprotokoll; jede Kopie wurde beim Ausgeben gegen die Prüfsumme vom Einsammeln geprüft.${gone}`)}</dd>`,
     );
   }
   return rows.join("\n");

@@ -11,7 +11,7 @@ den laufenden Schritt als Schlüssel (`ExportProgress.step`, Liste `EXPORT_STEPS
 `packages/media/src/export-steps.ts`); den Namen schreibt die Oberfläche.
 
 **Aufbau:** `Room.tsx` lädt die Übersicht (`SessionExportOverview`) und zeigt Gerippe oder Fehler; `ExportRoomContent`
-setzt Leiste (`ExportDirBar`), Liste der Dateien (`ExportFileList`) und Statusspalte (`ExportStatusColumn`) zusammen.
+setzt Leiste (`ExportFolderBar`), Liste der Dateien (`ExportFileList`) und Statusspalte (`ExportStatusColumn`) zusammen.
 In welchem Zustand der Raum ist, rechnet `exportRoomState.ts` aus Übersicht, laufender Ausgabe und letztem Ausgang; was
 jede Zeile der Liste zeigt, rechnet `exportFileListRows.ts`. Beides ist rein und einzeln getestet
 (`apps/desktop/test/room-export.test.tsx`). Die Karten der Statusspalte liegen in `status/`, eine je Zustand.
@@ -31,13 +31,13 @@ wieder aktuell.
 letzte Ausgabe je Ordner (`ExportRecord`, Schlüssel aus Einsatz und Ordner). Ein neuer Ausgabeordner ist ein neuer
 Anfang (`SessionExportOverview.lastExport` ist leer); wo die letzte Ausgabe liegt, sagt `lastExportElsewhere`. Zurück
 im früheren Ordner gilt wieder, was dort liegt. Auch das Ende einer angehaltenen Ausgabe gilt nur für den Ordner, mit
-dem sie begann. Nennt die Oberfläche beim Ausgeben einen Ordner (`targetExportDir`), nimmt der Hauptprozess nur einen,
+dem sie begann. Nennt die Oberfläche beim Ausgeben einen Ordner (`targetExportFolder`), nimmt der Hauptprozess nur einen,
 den er für diesen Einsatz kennt: den Ausgabeordner, den einmalig gewählten oder den, in dem die letzte Ausgabe anhielt
-(`isKnownTargetExportDir` in `main/ipc/export.ts`).
+(`isKnownTargetExportFolder` in `main/ipc/export.ts`).
 
 **Einmalig in einen anderen Ordner:** „Einmalig in anderen Ordner ausgeben…“ wählt nur den Ordner und startet nichts.
-Der Hauptprozess merkt ihn sich je Einsatz (`main/one-time-export-dir.ts`), und die Übersicht spricht ab dann von diesem
-Ordner: Pfad, Dateiliste, Größen, was dort schon liegt und was gelöscht würde (`oneTimeExportDir`). Der Raum zeigt
+Der Hauptprozess merkt ihn sich je Einsatz (`main/one-time-export-folder.ts`), und die Übersicht spricht ab dann von diesem
+Ordner: Pfad, Dateiliste, Größen, was dort schon liegt und was gelöscht würde (`oneTimeExportFolder`). Der Raum zeigt
 `OneTimeExportCard` mit „Ausgeben“ und „Doch in den Ausgabeordner“; Letzteres steht auch oben in der Leiste, damit es
 nach einem Fehler oder Abbruch erreichbar ist. Verbraucht ist der Ordner, sobald eine Ausgabe dorthin fertig ist. Nach
 Fehler, Abbruch, Raum- oder Einsatzwechsel und Neuladen gilt er weiter; mit dem Projekt wird er vergessen. „Alle Einsätze
@@ -56,7 +56,7 @@ Videoeinstellungen sind die Vorgaben des Projekts (`ProjectExportDefaults`) und 
 | `Room.tsx`, `ExportRoomContent.tsx`                                                                                   | lädt, setzt zusammen und gibt der Karte den Fokus, wenn eine Ausgabe beginnt oder endet      |
 | `exportRoomState.ts`                                                                                                  | der eine Zustand des Raums                                                                   |
 | `exportFileListRows.ts`, `exportFileRows.ts`                                                                          | was jede Zeile zeigt; die elf Zeilen mit Gruppe, Zeichen, Name und Zweck                     |
-| `ExportDirBar.tsx`, `sessionDirPath.ts`                                                                               | Leiste mit dem Ordner des Einsatzes, sein ganzer Pfad, „Ausgabeordner ändern…“               |
+| `ExportFolderBar.tsx`, `sessionFolderPath.ts`                                                                         | Leiste mit dem Ordner des Einsatzes, sein ganzer Pfad, „Ausgabeordner ändern…“               |
 | `ExportFileList.tsx`, `ExportFileRow.tsx`, `ExportFilePurpose.tsx`, `ExportFileProgressMarkSign.tsx`                  | Liste, Zeile, Zweck mit Zahlen, Zeichen für den Stand einer Datei                            |
 | `MontageVideoSettings.tsx`, `MontageAudioMenu.tsx`                                                                    | Auflösung, Bilder je Sekunde, Qualität, Schnitt und Ton an der Zeile „Montagevideo“          |
 | `OriginalsCheckedRow.tsx`                                                                                             | die Zeile „Originale geprüft“ während und direkt nach einer Ausgabe                          |
@@ -66,7 +66,7 @@ Videoeinstellungen sind die Vorgaben des Projekts (`ProjectExportDefaults`) und 
 | `exportTexts.ts`, `exportStepText.ts`                                                                                 | geschätzte und gebrauchte Dauer, Videoeinstellungen, Namen der Arbeitsschritte               |
 | `useSessionExport.ts`                                                                                                 | eine Ausgabe starten, verfolgen, abbrechen, ihr Ende schließen                               |
 | `useExportRoomActions.ts`, `exportRoomActions.ts`, `useExportCommands.ts`, `commands.ts`                              | was Knöpfe, Verweise und Tasten tun, je nach Zustand                                         |
-| `useOneTimeExportDir.ts`                                                                                              | den Ordner für die nächste Ausgabe wählen und wieder aufgeben                                |
+| `useOneTimeExportFolder.ts`                                                                                           | den Ordner für die nächste Ausgabe wählen und wieder aufgeben                                |
 | `useProjectExportDefaults.ts`                                                                                         | die Vorgaben des Projekts zeigen und ändern                                                  |
 | `useExportFolderCheck.ts`, `ExportFolderCheckLink.tsx`, `FolderCheckDialog.tsx`, `ExportFolderCheckOutcomeDialog.tsx` | „Prüfsummen einer Ausgabe prüfen…“, im Raum immer da, dazu im Hilfe-Menü und im Menü „Datei“ |
 | `ExportRunCard.tsx`                                                                                                   | Karte der laufenden Ausgabe in der Leiste                                                    |

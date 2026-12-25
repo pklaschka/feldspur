@@ -21,7 +21,7 @@ describe("sessions with the same date and title", () => {
     store.saveExportRecord({
       sessionId: id,
       exportedAt: "2026-09-20T10:00:00.000Z",
-      dir: `/ausgabe/${folderName}`,
+      folder: `/ausgabe/${folderName}`,
       files: [],
       durationMs: 0,
       options: ProjectExportDefaults.parse({}),

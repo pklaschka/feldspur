@@ -25,7 +25,7 @@ import { toPathKey } from "./same-path.ts";
 
 /** What `ExportFolderInventory` starts from, and whom it tells. */
 export interface ExportFolderInventoryOptions {
-  dir: string;
+  folder: string;
   /** The names of all files this export writes or keeps. */
   fileNamesOfExport: readonly string[];
   /** Keys of the files as this export writes them. */
@@ -76,8 +76,8 @@ export class ExportFolderInventory {
 
   constructor(options: ExportFolderInventoryOptions) {
     this.#options = options;
-    const { dir, ownFileNames, lastExportState } = options;
-    this.#isForeignSinceStart = createForeignFileCheck(dir, ownFileNames);
+    const { folder, ownFileNames, lastExportState } = options;
+    this.#isForeignSinceStart = createForeignFileCheck(folder, ownFileNames);
     this.#freePlacePathKeys = new Set(
       options.fileNamesOfExport
         .map((fileName) => this.#getPath(fileName))
@@ -109,7 +109,7 @@ export class ExportFolderInventory {
   }
 
   #getPath(fileName: string): string {
-    return getOutPath(this.#options.dir, fileName);
+    return getOutPath(this.#options.folder, fileName);
   }
 
   /** What lies in the folder now: finished files of this export, and those of the last one not replaced yet. */
@@ -155,7 +155,7 @@ export class ExportFolderInventory {
    */
   requireUnchanged(fileName: string): void {
     if (this.isChanged(fileName))
-      throw EXPORT_ERRORS.changedFileInFolder({ folderName: basename(this.#options.dir), fileName });
+      throw EXPORT_ERRORS.changedFileInFolder({ folderName: basename(this.#options.folder), fileName });
   }
 
   /**
@@ -173,7 +173,7 @@ export class ExportFolderInventory {
     // person may have saved the file another program held.
     const stampNow = getFileStampText(this.#getPath(fileName));
     if (stampNow === stampThen || stampNow === MISSING_FILE_STAMP) return;
-    const folderName = basename(this.#options.dir);
+    const folderName = basename(this.#options.folder);
     throw stampThen === MISSING_FILE_STAMP
       ? EXPORT_ERRORS.foreignFileInFolder({ folderName, fileName })
       : EXPORT_ERRORS.changedFileInFolder({ folderName, fileName });
@@ -188,7 +188,7 @@ export class ExportFolderInventory {
     const path = this.#getPath(fileName);
     const stampThen = getFileStampText(path);
     if (this.#isForeign(fileName))
-      throw EXPORT_ERRORS.foreignFileInFolder({ folderName: basename(this.#options.dir), fileName });
+      throw EXPORT_ERRORS.foreignFileInFolder({ folderName: basename(this.#options.folder), fileName });
     this.requireUnchanged(fileName);
     const isNoted = this.#stampByFileName.has(fileName);
     const notedStamp = this.#stampByFileName.get(fileName);

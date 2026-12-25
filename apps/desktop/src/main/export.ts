@@ -22,7 +22,7 @@ import {
   getExportFingerprint,
   exportSession,
   log,
-  requireExportDir,
+  requireExportFolder,
   type ExportFileProgress,
   type ExportResult,
   type SessionTranscript,
@@ -36,7 +36,7 @@ import type {
 } from "../shared/api.ts";
 import { getExportContents } from "./export-contents.ts";
 import { learnMontageRenderDuration } from "./export-duration.ts";
-import { findFormerSessionExportDir, getSessionExportDir, getMontageCacheRoot } from "./export-folder.ts";
+import { findFormerSessionExportFolder, getSessionExportFolder, getMontageCacheRoot } from "./export-folder.ts";
 import { getMissingBytes } from "./export-missing-space.ts";
 import { findPathToFix } from "./export-path-to-fix.ts";
 import { allowShowingInFolder } from "./paths-to-show.ts";
@@ -58,7 +58,7 @@ import {
 } from "./export-run.ts";
 import { getProjectExportDefaults } from "./project-export-defaults.ts";
 import { learnMontageSize } from "./montage-size.ts";
-import { setAsideOneTimeExportDirs, useUpOneTimeExportDir } from "./one-time-export-dir.ts";
+import { setAsideOneTimeExportFolders, useUpOneTimeExportFolder } from "./one-time-export-folder.ts";
 import { createProjectFolderTopGuard } from "./project-export-folder.ts";
 import { planSessionExport } from "./session-export-plan.ts";
 
@@ -85,7 +85,7 @@ interface ExportTrace {
   /** For the files with their state, and to stop it; null until there is one. */
   exportProgress: ExportProgressReporter | null;
   /** The session's folder; null before the check of the originals is over. */
-  sessionExportDir: string | null;
+  sessionExportFolder: string | null;
 }
 
 /** One export of a session: the project, whose window page draws, which session, into which folder. */
@@ -95,7 +95,7 @@ export interface SessionExportJob {
   webContents: WebContents;
   sessionId: string;
   /** The export folder; the session gets a subfolder in it. */
-  targetExportDir: string;
+  targetExportFolder: string;
   options: SessionExportOptions;
 }
 
@@ -103,7 +103,7 @@ export interface SessionExportJob {
 interface SessionExportSurroundings {
   runStretch?: ExportRunStretch;
   /** The session's folder, right before the first file is written. */
-  onWriting?: (sessionExportDir: string) => void;
+  onWriting?: (sessionExportFolder: string) => void;
 }
 
 /** Lets the estimates of size and duration learn from the montage video, if this export wrote one. */
@@ -117,7 +117,12 @@ function learnFromMontageVideo(
   const montageFormat = getMontageFormat(settings);
   const montageFileName = exportResult.files.find((fileName) => getExportFileKind(fileName) === "montageVideo");
   if (montageFileName)
-    learnMontageSize(sessionTranscript, join(exportResult.dir, montageFileName), settings.deviceTracks, montageFormat);
+    learnMontageSize(
+      sessionTranscript,
+      join(exportResult.folder, montageFileName),
+      settings.deviceTracks,
+      montageFormat,
+    );
   if (exportResult.montageRenderDurationMs !== null)
     learnMontageRenderDuration(
       getMontageRenderWorkMs(sessionTranscript, montageFormat),
@@ -134,16 +139,16 @@ function learnFromMontageVideo(
  */
 async function writeSessionExport(
   exportRunReporter: ExportRunReporter,
-  { store, webContents, sessionId, targetExportDir, options }: SessionExportJob,
+  { store, webContents, sessionId, targetExportFolder, options }: SessionExportJob,
   { runStretch = WHOLE_EXPORT_RUN, onWriting }: SessionExportSurroundings,
   exportTrace: ExportTrace,
 ): Promise<SessionExportOutcomeWithoutStartDefaults> {
   const { abortSignal, changeExportRun } = exportRunReporter;
   const startedEpochMs = Date.now();
-  requireExportDir(targetExportDir);
+  requireExportFolder(targetExportFolder);
   const { settings, exportWorkload } = planSessionExport(store, sessionId, {
     chosenSettings: options.settings,
-    targetExportDir,
+    targetExportFolder,
     rewriteAll: options.rewriteAll,
   });
   const progress = createExportProgress(exportRunReporter, exportWorkload, runStretch);
@@ -155,25 +160,25 @@ async function writeSessionExport(
     progress,
   );
   const originalsCheckCounts = countOriginalsCheck(originalsCheck);
-  if (isHeld) return { kind: "held", originalsCheck, targetExportDir, overrides: options.overrides };
+  if (isHeld) return { kind: "held", originalsCheck, targetExportFolder, overrides: options.overrides };
   changeExportRun({ originalsCheckCounts });
   // State at the start: whatever changes during the export goes into the next one (and makes this one stale).
   const sessionTranscript = createSessionTranscriptForExport(store, sessionId, settings);
-  const dir = getSessionExportDir(store, sessionId, targetExportDir, getBaseName(store, sessionTranscript));
-  exportTrace.sessionExportDir = dir;
-  const formerSessionExportDir = findFormerSessionExportDir(store, sessionId, dir);
+  const folder = getSessionExportFolder(store, sessionId, targetExportFolder, getBaseName(store, sessionTranscript));
+  exportTrace.sessionExportFolder = folder;
+  const formerSessionExportFolder = findFormerSessionExportFolder(store, sessionId, folder);
   // The card of the finished export offers to show it (“Früheren Ordner zeigen”).
-  if (formerSessionExportDir !== null) allowShowingInFolder(formerSessionExportDir);
+  if (formerSessionExportFolder !== null) allowShowingInFolder(formerSessionExportFolder);
   const exportRecordSaver = createExportRecordSaver(store, {
     sessionId,
-    dir,
+    folder,
     settings,
     fingerprint: getExportFingerprint(store, sessionId, settings, sessionTranscript),
     montageId: sessionTranscript.header.montageId,
     montageDurationMs: sessionTranscript.plan.durationMs,
     newestExportedStepNumber: store.history.getNewestLoggedStepNumber(),
   });
-  const exportResult = await exportSession(store, sessionId, dir, {
+  const exportResult = await exportSession(store, sessionId, folder, {
     ...getExportContents(store, sessionId, settings),
     sessionTranscript,
     originalStates: new Map(originalsCheck.checks.map((fileCheck) => [fileCheck.sourceId, fileCheck.state])),
@@ -183,7 +188,7 @@ async function writeSessionExport(
     software: options.software,
     softwareRef: options.softwareRef,
     projectFile: options.projectFile,
-    cacheDir: join(getMontageCacheRoot(), sessionId),
+    cacheFolder: join(getMontageCacheRoot(), sessionId),
     onProgress: progress.reportStep,
     onFiles: progress.reportFiles,
     onMontagePosition: progress.noteMontagePosition,
@@ -191,14 +196,20 @@ async function writeSessionExport(
     rewriteAll: options.rewriteAll,
     onWriting: () => {
       exportRecordSaver.noteWriting();
-      onWriting?.(dir);
+      onWriting?.(folder);
     },
     onFolderStateChange: exportRecordSaver.noteFolderState,
   });
   const tookDurationMs = Date.now() - startedEpochMs;
   exportRecordSaver.saveFinished(exportResult, tookDurationMs);
   learnFromMontageVideo(sessionTranscript, settings, exportResult, progress.getExportFiles());
-  return { kind: "written", dir: exportResult.dir, tookDurationMs, originalsCheckCounts, formerSessionExportDir };
+  return {
+    kind: "written",
+    folder: exportResult.folder,
+    tookDurationMs,
+    originalsCheckCounts,
+    formerSessionExportFolder,
+  };
 }
 
 /**
@@ -214,16 +225,16 @@ export async function exportSessionInRun(
 ): Promise<SessionExportOutcome> {
   const {
     sessionId,
-    targetExportDir,
+    targetExportFolder,
     options: { overrides },
   } = sessionExportJob;
   const { abortSignal, changeExportRun } = exportRunReporter;
-  const exportTrace: ExportTrace = { exportProgress: null, sessionExportDir: null };
+  const exportTrace: ExportTrace = { exportProgress: null, sessionExportFolder: null };
   const getExportFiles = (): ExportFileProgress[] => exportTrace.exportProgress?.getExportFiles() ?? [];
   forgetSessionExportOutcome(sessionId);
   changeExportRun({ sessionId, exportProgress: null, originalsCheckCounts: null });
-  const { exportDir, videoHeight } = getProjectExportDefaults(sessionExportJob.store);
-  const startDefaults: ExportStartDefaults = { exportDir, videoHeight };
+  const { exportFolder, videoHeight } = getProjectExportDefaults(sessionExportJob.store);
+  const startDefaults: ExportStartDefaults = { exportFolder, videoHeight };
   const outcomeWithoutStartDefaults = await writeSessionExport(
     exportRunReporter,
     sessionExportJob,
@@ -233,16 +244,27 @@ export async function exportSessionInRun(
     .finally(() => exportTrace.exportProgress?.stop())
     .catch(async (failure: unknown): Promise<SessionExportOutcomeWithoutStartDefaults> => {
       if (abortSignal.aborted) {
-        return { kind: "cancelled", exportFiles: getExportFiles(), targetExportDir, overrides };
+        return { kind: "cancelled", exportFiles: getExportFiles(), targetExportFolder, overrides };
       }
       const error = toFeldspurError(failure, "main/export");
       log("export", `failed: ${error.code}`);
       const exportFiles = getExportFiles();
       const { store, options } = sessionExportJob;
-      const stoppedExport = { store, sessionId, targetExportDir, chosenSettings: options.settings };
+      const stoppedExport = { store, sessionId, targetExportFolder, chosenSettings: options.settings };
       const missingBytes = await getMissingBytes(error, stoppedExport, exportFiles);
-      const pathToFix = findPathToFix(error, { targetExportDir, sessionExportDir: exportTrace.sessionExportDir });
-      return { kind: "failed", error: toWire(error), exportFiles, targetExportDir, overrides, missingBytes, pathToFix };
+      const pathToFix = findPathToFix(error, {
+        targetExportFolder,
+        sessionExportFolder: exportTrace.sessionExportFolder,
+      });
+      return {
+        kind: "failed",
+        error: toWire(error),
+        exportFiles,
+        targetExportFolder,
+        overrides,
+        missingBytes,
+        pathToFix,
+      };
     });
   const sessionExportOutcome: SessionExportOutcome = { ...outcomeWithoutStartDefaults, startDefaults };
   keepSessionExportOutcome(sessionId, sessionExportOutcome);
@@ -258,21 +280,21 @@ export async function exportSessionInRun(
  * @throws `main/export-run.exportRunning` while another export runs.
  */
 export async function runSessionExport(sessionExportJob: SessionExportJob): Promise<SessionExportOutcome> {
-  const { store, webContents, sessionId, targetExportDir, options } = sessionExportJob;
+  const { store, webContents, sessionId, targetExportFolder, options } = sessionExportJob;
   return trackExportRun(
     { kind: "session", sessionId, projectSessions: null },
     webContents,
     async (exportRunReporter) => {
       // What the last export of all sessions said about each session no longer holds once one of them is exported.
       keepProjectExportOutcome(null);
-      const projectFolderTopGuard = createProjectFolderTopGuard(store, targetExportDir, options);
-      const takeUpOneTimeExportDirs = setAsideOneTimeExportDirs([sessionId], targetExportDir);
+      const projectFolderTopGuard = createProjectFolderTopGuard(store, targetExportFolder, options);
+      const takeUpOneTimeExportFolders = setAsideOneTimeExportFolders([sessionId], targetExportFolder);
       const sessionExportOutcome = await exportSessionInRun(exportRunReporter, sessionExportJob, {
-        onWriting: (sessionExportDir) => projectFolderTopGuard.removeOutdatedTop(sessionExportDir),
+        onWriting: (sessionExportFolder) => projectFolderTopGuard.removeOutdatedTop(sessionExportFolder),
       });
-      takeUpOneTimeExportDirs();
+      takeUpOneTimeExportFolders();
       if (sessionExportOutcome.kind === "written") {
-        useUpOneTimeExportDir(sessionId, targetExportDir);
+        useUpOneTimeExportFolder(sessionId, targetExportFolder);
         await projectFolderTopGuard.restoreTop();
       }
       return sessionExportOutcome;

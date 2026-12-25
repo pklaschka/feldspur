@@ -667,7 +667,7 @@ export class ProjectStore {
     this.db
       .insert(schema.exportRecords)
       .values(exportRecord)
-      .onConflictDoUpdate({ target: [schema.exportRecords.sessionId, schema.exportRecords.dir], set: exportRecord })
+      .onConflictDoUpdate({ target: [schema.exportRecords.sessionId, schema.exportRecords.folder], set: exportRecord })
       .run();
     return exportRecord;
   }

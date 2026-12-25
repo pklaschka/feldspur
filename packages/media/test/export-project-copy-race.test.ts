@@ -32,7 +32,7 @@ describe.skipIf(!hasFFmpeg())("A copy of the project file saved right before the
     // Given: an export with the originals and the copy of the project file
     const settings = { ...DAY_SETTINGS, video: false, originals: true };
     await exportDay(day, settings);
-    const copyPath = join(day.outDir, PROJECT_COPY_NAME);
+    const copyPath = join(day.outFolder, PROJECT_COPY_NAME);
     // When: exported again, and the person saves the copy while the export clears away what SQLite left next to it
     fileSystem.beforeRemoving = (path) => {
       if (path !== `${copyPath}-wal`) return;
@@ -42,7 +42,7 @@ describe.skipIf(!hasFFmpeg())("A copy of the project file saved right before the
     // Then
     await expect(exportDay(day, settings)).rejects.toMatchObject({
       code: "media/export.changedFileInFolder",
-      params: { folderName: basename(day.outDir), fileName: PROJECT_COPY_NAME },
+      params: { folderName: basename(day.outFolder), fileName: PROJECT_COPY_NAME },
     });
     expect(fileSystem.beforeRemoving).toBeNull();
     expect(readFileSync(copyPath, "utf8")).toBe("meine Arbeit");

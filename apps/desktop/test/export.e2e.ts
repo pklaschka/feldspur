@@ -53,15 +53,15 @@ const SHORT_MONTAGE_SECONDS = 12;
  */
 const LONG_MONTAGE_SECONDS = 280;
 
-const exportDir = mkdtempSync(join(tmpdir(), "feldspur-e2e-export-"));
+const exportFolder = mkdtempSync(join(tmpdir(), "feldspur-e2e-export-"));
 /** Another folder, for a single export. */
-const otherDir = mkdtempSync(join(tmpdir(), "feldspur-e2e-anderswo-"));
+const otherFolder = mkdtempSync(join(tmpdir(), "feldspur-e2e-anderswo-"));
 /** Where the export folder stands while the walk has it moved away. */
-const movedDir = `${exportDir}-weg`;
+const movedFolder = `${exportFolder}-weg`;
 const FIRST_FOLDER_NAME = `${TODAY}_Testmarkt`;
 const SECOND_FOLDER_NAME = `${TODAY}_Langer-Tag`;
-const firstDir = join(exportDir, FIRST_FOLDER_NAME);
-const secondDir = join(exportDir, SECOND_FOLDER_NAME);
+const firstFolder = join(exportFolder, FIRST_FOLDER_NAME);
+const secondFolder = join(exportFolder, SECOND_FOLDER_NAME);
 
 const runningApp = await launch();
 const { app, page } = runningApp;
@@ -81,20 +81,20 @@ const openSession = (title: string) =>
     .click();
 
 /** Lets the system's folder dialog answer with a folder from now on. */
-const answerFolderDialog = (dir: string) =>
+const answerFolderDialog = (folder: string) =>
   app.evaluate(({ dialog }, filePath) => {
     dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [filePath] });
-  }, dir);
+  }, folder);
 
 /** The files of a folder that the export was still writing. */
-const getPartFiles = (dir: string) => readdirSync(dir).filter((fileName) => fileName.includes(".feldspur-teil"));
+const getPartFiles = (folder: string) => readdirSync(folder).filter((fileName) => fileName.includes(".feldspur-teil"));
 
 let shotCount = 0;
 /** Stores a picture of the window as it is, where the call asks for pictures. */
 async function shoot(name: string): Promise<void> {
-  const shotsDir = process.env.FELDSPUR_EXPORT_SHOTS;
-  if (!shotsDir) return;
-  mkdirSync(shotsDir, { recursive: true });
+  const shotsFolder = process.env.FELDSPUR_EXPORT_SHOTS;
+  if (!shotsFolder) return;
+  mkdirSync(shotsFolder, { recursive: true });
   shotCount += 1;
   // Dialogs and messages fade in; the running spinner never ends, so only finite animations count.
   await page.evaluate(() =>
@@ -105,7 +105,7 @@ async function shoot(name: string): Promise<void> {
         .map(({ finished }) => finished),
     ).then(() => {}),
   );
-  await page.screenshot({ path: join(shotsDir, `app-${String(shotCount).padStart(2, "0")}-${name}.png`) });
+  await page.screenshot({ path: join(shotsFolder, `app-${String(shotCount).padStart(2, "0")}-${name}.png`) });
 }
 
 /** Adds a line to the transcript of the open session's first recording, past the room “Transkription”. */
@@ -153,7 +153,7 @@ try {
       `Window and main area scroll by ${overflowPxs.join(" and ")} px`,
     );
     await page.setViewportSize({ width: 1440, height: 900 });
-    await answerFolderDialog(exportDir);
+    await answerFolderDialog(exportFolder);
 
     // When
     await getMainButton("Ausgeben").click();
@@ -161,11 +161,11 @@ try {
     await shoot("fertig");
 
     // Then: the folder is named by day and title, and so are its files
-    const fileNames = readdirSync(firstDir);
+    const fileNames = readdirSync(firstFolder);
     for (const fileEnding of [".docx", ".mp4", ".html", "_Variablen.xlsx", "_Begleitprotokoll.csv"])
       expectThat(fileNames.includes(`${FIRST_FOLDER_NAME}${fileEnding}`), `${fileEnding} in ${fileNames.join(", ")}`);
     expectThat(fileNames.includes("LIESMICH.html"), `LIESMICH in ${fileNames.join(", ")}`);
-    expectThat(getPartFiles(firstDir).length === 0, `Part files: ${getPartFiles(firstDir).join(", ")}`);
+    expectThat(getPartFiles(firstFolder).length === 0, `Part files: ${getPartFiles(firstFolder).join(", ")}`);
     // And: the video is as long as the session
     const probedSeconds = Number(
       execFileSync(
@@ -177,7 +177,7 @@ try {
           "format=duration",
           "-of",
           "csv=p=0",
-          join(firstDir, `${FIRST_FOLDER_NAME}.mp4`),
+          join(firstFolder, `${FIRST_FOLDER_NAME}.mp4`),
         ],
         { encoding: "utf8" },
       ),
@@ -189,8 +189,8 @@ try {
 
   await step("A new line writes the texts anew and leaves the montage video", async () => {
     // Given
-    const videoPath = join(firstDir, `${FIRST_FOLDER_NAME}.mp4`);
-    const transcriptPath = join(firstDir, `${FIRST_FOLDER_NAME}.docx`);
+    const videoPath = join(firstFolder, `${FIRST_FOLDER_NAME}.mp4`);
+    const transcriptPath = join(firstFolder, `${FIRST_FOLDER_NAME}.docx`);
     const videoBefore = statSync(videoPath);
     const transcriptBefore = statSync(transcriptPath);
     await addLine("Drei Euro das Kilo.");
@@ -226,27 +226,27 @@ try {
     .getByRole("listitem")
     .filter({ has: page.getByText("LIESMICH", { exact: true }) })
     .getByRole("checkbox");
-  const chooseOtherDir = async () => {
-    await answerFolderDialog(otherDir);
+  const chooseOtherFolder = async () => {
+    await answerFolderDialog(otherFolder);
     await getMainButton("Einmalig in anderen Ordner ausgeben…").click();
     await getCardHeading("Einmalig in einen anderen Ordner").waitFor();
   };
 
   await step("Another folder for one export: nothing starts before “Ausgeben”, and it can be given up", async () => {
     // When: another folder is chosen
-    await chooseOtherDir();
+    await chooseOtherFolder();
 
     // Then: the room is about it, and it stays empty
-    await main.getByText(otherDir, { exact: true }).waitFor();
+    await main.getByText(otherFolder, { exact: true }).waitFor();
     await shoot("einmalig");
-    expectThat(readdirSync(otherDir).length === 0, "Something was written before “Ausgeben”");
+    expectThat(readdirSync(otherFolder).length === 0, "Something was written before “Ausgeben”");
 
     // When, Then: given up
     await getMainButton("Doch in den Ausgabeordner").first().click();
     await getCardHeading("Der Ordner steht.").waitFor();
 
     // When, Then: chosen again, it outlives another room and a reload
-    await chooseOtherDir();
+    await chooseOtherFolder();
     await openRoom("Zeitachse");
     await openRoom("Ausgabe");
     await getCardHeading("Einmalig in einen anderen Ordner").waitFor();
@@ -260,7 +260,7 @@ try {
     // Then: the export lies there without it, and the next one goes into the export folder again
     await main.getByText("Diese Ausgabe liegt in einem anderen Ordner").waitFor({ timeout: EXPORT_TIMEOUT_MS });
     await shoot("einmalig-fertig");
-    const fileNames = readdirSync(join(otherDir, FIRST_FOLDER_NAME));
+    const fileNames = readdirSync(join(otherFolder, FIRST_FOLDER_NAME));
     expectThat(fileNames.includes(`${FIRST_FOLDER_NAME}.mp4`), `No video in ${fileNames.join(", ")}`);
     expectThat(!fileNames.includes("LIESMICH.html"), `LIESMICH in ${fileNames.join(", ")}`);
     await main.getByRole("heading", { name: "Ausgabeordner", exact: true }).waitFor();
@@ -268,9 +268,9 @@ try {
 
   await step("A file of the person's own in the way can be shown, and then the export goes on", async () => {
     // Given: the person put a LIESMICH of their own there, and the export would write one
-    const ownPath = join(otherDir, FIRST_FOLDER_NAME, "LIESMICH.html");
+    const ownPath = join(otherFolder, FIRST_FOLDER_NAME, "LIESMICH.html");
     writeFileSync(ownPath, "my own");
-    await chooseOtherDir();
+    await chooseOtherFolder();
     await readmeBox.click();
     await noteShownPaths();
 
@@ -296,7 +296,7 @@ try {
   });
 
   const checkFolder = async () => {
-    await answerFolderDialog(firstDir);
+    await answerFolderDialog(firstFolder);
     await getMainButton(/^Prüfsummen/).click();
     const dialog = page.getByRole("dialog", { name: "Ordner geprüft" });
     await dialog.waitFor();
@@ -312,8 +312,8 @@ try {
 
     // Given: someone edits one file and deletes another
     const companionLogName = `${FIRST_FOLDER_NAME}_Begleitprotokoll.csv`;
-    appendFileSync(join(firstDir, companionLogName), "von Hand ergänzt\n");
-    rmSync(join(firstDir, "LIESMICH.html"));
+    appendFileSync(join(firstFolder, companionLogName), "von Hand ergänzt\n");
+    rmSync(join(firstFolder, "LIESMICH.html"));
 
     // When, Then
     await checkFolder();
@@ -335,7 +335,7 @@ try {
     await getMainButton("Ordner zeigen").click();
     const getOpenedPaths = () =>
       app.evaluate(() => (globalThis as unknown as { openedPaths: string[] }).openedPaths.join());
-    await waitUntil(async () => (await getOpenedPaths()) === firstDir, "“Ordner zeigen” opens the folder");
+    await waitUntil(async () => (await getOpenedPaths()) === firstFolder, "“Ordner zeigen” opens the folder");
   });
 
   /** Waits until the running export writes the montage video. */
@@ -388,7 +388,7 @@ try {
     // Then
     await getCardHeading("Die Ausgabe ist nicht fertig geworden.").waitFor({ timeout: EXPORT_TIMEOUT_MS });
     await shoot("neu-geladen");
-    expectThat(getPartFiles(secondDir).length === 0, `Part files: ${getPartFiles(secondDir).join(", ")}`);
+    expectThat(getPartFiles(secondFolder).length === 0, `Part files: ${getPartFiles(secondFolder).join(", ")}`);
     // When: it is tried again
     await getMainButton("Erneut versuchen").click();
     await waitForMontageVideo();
@@ -417,9 +417,9 @@ try {
     await getMainButton("Abbrechen").click();
     await getCardHeading("Ausgabe abgebrochen.").waitFor({ timeout: 30_000 });
     await shoot("abgebrochen");
-    const fileNames = readdirSync(secondDir);
+    const fileNames = readdirSync(secondFolder);
     expectThat(!fileNames.some((fileName) => fileName.endsWith(".mp4")), `A video in ${fileNames.join(", ")}`);
-    expectThat(getPartFiles(secondDir).length === 0, `Part files: ${getPartFiles(secondDir).join(", ")}`);
+    expectThat(getPartFiles(secondFolder).length === 0, `Part files: ${getPartFiles(secondFolder).join(", ")}`);
     // And: the state survives a reload
     await page.reload();
     await getCardHeading("Ausgabe abgebrochen.").waitFor();
@@ -437,7 +437,7 @@ try {
     await getCardHeading("Der Ordner steht.").waitFor({ timeout: EXPORT_TIMEOUT_MS });
 
     // Then
-    const fileNames = readdirSync(secondDir);
+    const fileNames = readdirSync(secondFolder);
     expectThat(fileNames.includes(`${SECOND_FOLDER_NAME}.docx`), `No transcript in ${fileNames.join(", ")}`);
     expectThat(
       !fileNames.some((name) => name.endsWith(".mp4") || name === `${SECOND_FOLDER_NAME}.html`),
@@ -458,8 +458,8 @@ try {
 
   await step("“Alle Einsätze ausgeben” stops at a file changed by hand, which can be shown and stays", async () => {
     // Given: the first session's companion log was changed by hand, and the video is no longer part of the export
-    const companionLogPath = join(firstDir, `${FIRST_FOLDER_NAME}_Begleitprotokoll.csv`);
-    const filesBefore = readdirSync(firstDir).join();
+    const companionLogPath = join(firstFolder, `${FIRST_FOLDER_NAME}_Begleitprotokoll.csv`);
+    const filesBefore = readdirSync(firstFolder).join();
 
     // When
     await exportAllSessions();
@@ -469,7 +469,10 @@ try {
     await outcomeDialog.waitFor({ timeout: EXPORT_TIMEOUT_MS });
     await outcomeDialog.getByText(/wurde seit der letzten Ausgabe geändert/).waitFor();
     await shoot("alle-einsaetze-geaenderte-datei");
-    expectThat(readdirSync(firstDir).join() === filesBefore, `The folder changed: ${readdirSync(firstDir).join(", ")}`);
+    expectThat(
+      readdirSync(firstFolder).join() === filesBefore,
+      `The folder changed: ${readdirSync(firstFolder).join(", ")}`,
+    );
     expectThat(
       readFileSync(companionLogPath, "utf8").endsWith("von Hand ergänzt\n"),
       "The companion log changed by hand was replaced",
@@ -493,8 +496,8 @@ try {
   await step("Once the changed file is renamed, “Alle Einsätze ausgeben” writes what is stale", async () => {
     // Given
     const companionLogName = `${FIRST_FOLDER_NAME}_Begleitprotokoll.csv`;
-    const renamedPath = join(firstDir, "Mein Begleitprotokoll.csv");
-    renameSync(join(firstDir, companionLogName), renamedPath);
+    const renamedPath = join(firstFolder, "Mein Begleitprotokoll.csv");
+    renameSync(join(firstFolder, companionLogName), renamedPath);
     // The overview still says how the last export of all sessions ended, until that is closed.
     await openOverview();
     const stoppedDialog = page.getByRole("dialog", { name: "Nicht alle Einsätze sind fertig geworden" });
@@ -508,13 +511,13 @@ try {
     const outcomeDialog = page.getByRole("dialog", { name: /Einsätze? ausgegeben|ausgegeben/ });
     await outcomeDialog.waitFor({ timeout: EXPORT_TIMEOUT_MS });
     await shoot("alle-einsaetze-fertig");
-    const fileNames = readdirSync(exportDir);
+    const fileNames = readdirSync(exportFolder);
     for (const name of [FIRST_FOLDER_NAME, SECOND_FOLDER_NAME])
       expectThat(fileNames.includes(name), `${name} in ${fileNames.join(", ")}`);
-    expectThat(existsSync(join(firstDir, "LIESMICH.html")), "The deleted LIESMICH was not written again");
+    expectThat(existsSync(join(firstFolder, "LIESMICH.html")), "The deleted LIESMICH was not written again");
     // Then: the companion log is Feldspur's again, and the renamed one is as the person left it
     expectThat(
-      !readFileSync(join(firstDir, companionLogName), "utf8").includes("von Hand"),
+      !readFileSync(join(firstFolder, companionLogName), "utf8").includes("von Hand"),
       "The companion log in the folder was not written anew",
     );
     expectThat(
@@ -528,7 +531,7 @@ try {
     // Given: the drive with the export folder is unplugged
     await openSession("Testmarkt");
     await addLine("Bis nächste Woche.");
-    renameSync(exportDir, movedDir);
+    renameSync(exportFolder, movedFolder);
     await openRoom("Vorschau");
     await openRoom("Ausgabe");
     await main.getByText("Feldspur findet diesen Ordner nicht.").waitFor();
@@ -543,10 +546,10 @@ try {
       .getByText(/Feldspur findet den Ausgabeordner/)
       .waitFor();
     await shoot("ordner-weg");
-    expectThat(!existsSync(exportDir), "The missing folder was made anew");
+    expectThat(!existsSync(exportFolder), "The missing folder was made anew");
 
     // When: the drive is back, then “Erneut versuchen” writes into the same folder
-    renameSync(movedDir, exportDir);
+    renameSync(movedFolder, exportFolder);
     await getMainButton("Erneut versuchen").click();
     await getCardHeading("Der Ordner steht.").waitFor({ timeout: EXPORT_TIMEOUT_MS });
   });
@@ -557,8 +560,8 @@ try {
     await step("A folder without write access stops the export", async () => {
       // Given
       await addLine("Noch eine Zeile.");
-      chmodSync(firstDir, 0o555);
-      chmodSync(exportDir, 0o555);
+      chmodSync(firstFolder, 0o555);
+      chmodSync(exportFolder, 0o555);
       await openRoom("Vorschau");
       await openRoom("Ausgabe");
       await main.getByText("In diesen Ordner kann Feldspur nicht schreiben.").waitFor();
@@ -582,9 +585,10 @@ try {
   if (consoleErrors.length) console.error(`Konsole:\n${consoleErrors.join("\n")}`);
   await app.close();
   removeFiles();
-  for (const dir of [exportDir, movedDir, otherDir].filter(existsSync)) {
-    for (const lockedDir of [dir, join(dir, FIRST_FOLDER_NAME)].filter(existsSync)) chmodSync(lockedDir, 0o755);
-    rmSync(dir, { recursive: true, force: true });
+  for (const folder of [exportFolder, movedFolder, otherFolder].filter(existsSync)) {
+    for (const lockedFolder of [folder, join(folder, FIRST_FOLDER_NAME)].filter(existsSync))
+      chmodSync(lockedFolder, 0o755);
+    rmSync(folder, { recursive: true, force: true });
   }
 }
 process.exit(failed ? 1 : 0);
