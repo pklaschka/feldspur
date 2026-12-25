@@ -27,7 +27,10 @@ export const EXPORT_STEPS = {
   viewer: true,
   /** Copies of the originals into `Originale/`; counts bytes copied. */
   originalsCopy: true,
-  /** The checksum list (`manifest-sha256.txt`); counts files. */
+  /**
+   * The checksum list (`manifest-sha256.txt`); counts files. Also before anything is written, while files of the last
+   * export whose stamp is off are read against the list in the folder (`findChangedFile` in `export-check.ts`).
+   */
   checksumList: true,
   /** Everything is written; 1 of 1. */
   finished: true,

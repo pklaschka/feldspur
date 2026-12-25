@@ -35,7 +35,7 @@ export interface ExportOptions {
    * which files Feldspur wrote (`getOwnFileNames`, `export-ownership.ts`). All other files in the folder stay untouched,
    * also those with a name of this export: then the export refuses (`media/export.foreignFileInFolder`). It
    * refuses as well before it replaces or removes one of its files that someone changed since, as far as the stamps
-   * here tell (`media/export.changedFileInFolder`).
+   * here and the checksum list in the folder tell (`media/export.changedFileInFolder`).
    */
   previousExport?: ExportFolderState;
   /** Write every file, also those that could be kept in the folder. */

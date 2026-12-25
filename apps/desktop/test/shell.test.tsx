@@ -240,6 +240,25 @@ describe("UI shell", () => {
     expect(document.activeElement).toBe(host.querySelector("main"));
   });
 
+  it("keeps the focus where it is when the key leads to the place that is open already", async () => {
+    // Given: the focus on a link of the bar and then on the tab of the open room
+    const { host } = await openShell("/session/s1/material");
+    const overviewLink = host.querySelector<HTMLElement>('nav[aria-label="Projekt"] a[href="/overview"]')!;
+    const openTab = host.querySelector<HTMLElement>('nav[aria-label="Räume"] [aria-current="page"]')!;
+    openTab.focus();
+    // When: the key of the open room
+    await press({ key: "1", code: "Digit1", ctrlKey: true });
+    // Then: nothing went away, so the focus has not moved
+    expect(document.activeElement).toBe(openTab);
+    // When, Then: the same on the overview with its key
+    await press({ key: "0", code: "Digit0", ctrlKey: true });
+    const linkOnOverview = host.querySelector<HTMLElement>('nav[aria-label="Projekt"] a[href="/overview"]')!;
+    expect(linkOnOverview).toBe(overviewLink);
+    linkOnOverview.focus();
+    await press({ key: "0", code: "Digit0", ctrlKey: true });
+    expect(document.activeElement).toBe(linkOnOverview);
+  });
+
   it("jumps with Ctrl, Shift and M to the newest message and says so when there is none", async () => {
     const { host } = await openShell("/overview");
     // When: there is no message

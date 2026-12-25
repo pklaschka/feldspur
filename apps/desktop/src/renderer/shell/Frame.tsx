@@ -61,8 +61,8 @@ export function Frame(props: { project: ProjectInfo; children: ReactNode }) {
               project={props.project}
               width={railWidth}
               onOverview={() => {
-                leaveFocusedField();
-                void navigate({ to: "/overview" });
+                const returnFocus = leaveFocusedField();
+                void navigate({ to: "/overview" }).then(returnFocus);
               }}
               edge={
                 <Resizer

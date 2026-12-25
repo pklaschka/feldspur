@@ -138,8 +138,8 @@ function RoomTab(props: { sessionId: string; roomId: string; command: Command })
   const tooltipId = useId();
   const roomLinkTarget = getRoomAddress(props.sessionId, props.roomId);
   useCommand(props.command, () => {
-    leaveFocusedField();
-    void navigate(roomLinkTarget);
+    const returnFocus = leaveFocusedField();
+    void navigate(roomLinkTarget).then(returnFocus);
   });
   const commandInfo = useCommandInfo(props.command);
   const { i18n } = useLingui();

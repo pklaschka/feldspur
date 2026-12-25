@@ -227,7 +227,7 @@ describe("Metadata from what the project knows", () => {
   it.each`
     license                                              | description
     ${"cc by-nc 4.0"}                                    | ${"Creative Commons Namensnennung – Nicht kommerziell 4.0 International"}
-    ${"https://creativecommons.org/licenses/by-sa/4.0/"} | ${"Creative Commons Namensnennung – Weitergabe unter gleichen Bedingungen 4.0 International"}
+    ${"https://creativecommons.org/licenses/by-sa/4.0/"} | ${"Creative Commons Namensnennung – Share Alike 4.0 International"}
     ${"Alle Rechte vorbehalten"}                         | ${undefined}
     ${"https://example.org/lizenz"}                      | ${undefined}
   `(

@@ -3,7 +3,17 @@
  * put into a folder stays, what lies in other export folders stays, and every place of the UI speaks of the same last
  * export. Needs ffmpeg, otherwise skipped.
  */
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { ProjectExportDefaults, ProjectStore } from "@feldspur/core";
@@ -220,6 +230,32 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
     expect(await exportTo(out)).toBe(sessionExportDir);
     expect(readFileSync(transcriptPath).subarray(0, 2).toString()).toBe("PK");
     expect(readFileSync(renamedPath, "utf8")).toBe("meine Notizen");
+  });
+
+  it("does not stop at files that only have another time, and says that it reads them", async () => {
+    // Given: an export with checksum list; the folder was copied without the times of its files
+    const sessionExportDir = await exportTo(out);
+    expect(readdirSync(sessionExportDir)).toContain("manifest-sha256.txt");
+    const dayAgo = new Date(Date.now() - 24 * 3_600_000);
+    for (const path of Object.keys(readFolder(sessionExportDir))) utimesSync(path, dayAgo, dayAgo);
+    store.updateSession(sessionId, { place: "Nordstadt" });
+    // When: exported again
+    const { webContents, exportRuns } = openExportWindow(setWindow);
+    const outcome = await runSessionExport({
+      store,
+      webContents,
+      sessionId,
+      targetExportDir: out,
+      options: { settings: SETTINGS },
+    });
+    // Then: it goes through; before the first file the window was told the step and how many files are read
+    expect(outcome).toMatchObject({ kind: "written", dir: sessionExportDir });
+    const stepsBeforeWriting = exportRuns.flatMap((exportRun) =>
+      exportRun?.exportProgress && exportRun.exportProgress.exportFiles === null ? [exportRun.exportProgress] : [],
+    );
+    expect(stepsBeforeWriting).toContainEqual(expect.objectContaining({ step: "checksumList", done: 0 }));
+    expect(stepsBeforeWriting.find(({ step }) => step === "checksumList")!.total).toBeGreaterThan(1);
+    expect(store.getExportRecord(sessionId)).toMatchObject({ isIncomplete: false });
   });
 
   it("never stops on the way through export, export again, cancelled export, renamed session, export again", async () => {

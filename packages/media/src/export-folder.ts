@@ -22,6 +22,7 @@ import type { ExportNames } from "./export-plan.ts";
 import { createForeignFileCheck } from "./export-ownership.ts";
 import { getOutPath, writeViaPartFile } from "./export-write.ts";
 import { EXPORT_ERRORS } from "./export-errors.ts";
+import type { VouchedFileStamps } from "./export-check.ts";
 import { log, logSize } from "./log.ts";
 
 /** What `ExportFolder` needs to know and whom it tells. */
@@ -34,6 +35,11 @@ export interface ExportFolderOptions {
   ownFileNames: readonly string[];
   /** What the last export left in this folder; undefined if there was none. */
   lastExportState: ExportFolderState | undefined;
+  /**
+   * Files whose stamp is off from the last export's, but which the checksum list vouched for, with the stamp they had
+   * then (`prepareFolder`).
+   */
+  vouchedFileStamps: VouchedFileStamps;
   onFiles: ((exportFiles: ExportFileProgress[]) => void) | undefined;
   onFolderStateChange: ((exportFolderState: ExportFolderState) => void) | undefined;
   signal: AbortSignal | undefined;
@@ -50,6 +56,8 @@ export class ExportFolder {
   readonly #finishedNamesByKind = new Map<ExportFileKind, readonly string[]>();
   /** Files in the folder that belong to this or the last export, with their stamps (undefined: none known). */
   readonly #stampByFileName: Map<string, string | undefined>;
+  /** The stamps `claim` took back, by file name: of files of the last export whose place this one was about to take. */
+  readonly #stampTakenBackByFileName = new Map<string, string>();
   readonly #keysInFolder: ReusableFileKeys;
   readonly #isForeignSinceStart: (fileName: string) => boolean;
 
@@ -66,6 +74,20 @@ export class ExportFolder {
     this.#keysInFolder = lastExportState
       ? { ...lastExportState.reusableFileKeys }
       : { montageVideo: null, documentVariables: null, companionLog: null };
+    for (const [fileName, fileStamp] of options.vouchedFileStamps) this.#noteVouchedFile(fileName, fileStamp);
+  }
+
+  /**
+   * A file the checksum list vouched for lies there as an export wrote it: from now on its stamp is the one it had
+   * when it was read, so that it does not look changed again if this export ends before it is replaced (the list is
+   * gone by then). Which export wrote it is not known, maybe one the project file does not remember: its key goes, so
+   * that no later export keeps it for the file its record describes.
+   */
+  #noteVouchedFile(fileName: string, fileStamp: string): void {
+    if (!this.#stampByFileName.has(fileName)) return;
+    this.#stampByFileName.set(fileName, fileStamp);
+    const kind = getExportFileKind(fileName);
+    if (hasKey(kind, this.#keysInFolder)) this.#keysInFolder[kind] = null;
   }
 
   getPath(fileName: string): string {
@@ -121,7 +143,8 @@ export class ExportFolder {
   /**
    * To be called before a file of the last export is replaced or taken out. Such a file holds work of the person's if
    * someone changed it since (`isFileChangedSince`), and stays as it is. A file without a stamp is replaced as it
-   * always was: nothing tells whether it was changed.
+   * always was: nothing tells whether it was changed. Nothing is read here: a file the checksum list vouched for
+   * before the export began counts by the stamp it had then.
    *
    * @throws `media/export.changedFileInFolder`
    */
@@ -142,9 +165,11 @@ export class ExportFolder {
     if (this.isForeign(fileName))
       throw EXPORT_ERRORS.foreignFileInFolder({ folderName: basename(this.#options.dir), fileName });
     this.requireUnchanged(fileName);
-    if (this.#stampByFileName.has(fileName) && this.#stampByFileName.get(fileName) === undefined) return;
+    const stampAtLastExport = this.#stampByFileName.get(fileName);
+    if (this.#stampByFileName.has(fileName) && stampAtLastExport === undefined) return;
     // The stamp of the file that lay there no longer holds: after a crash between renaming and `finish` it would make
     // Feldspur's new file look like one someone changed.
+    if (stampAtLastExport !== undefined) this.#stampTakenBackByFileName.set(fileName, stampAtLastExport);
     this.#stampByFileName.set(fileName, undefined);
     this.reportFolderState();
   }
@@ -196,13 +221,25 @@ export class ExportFolder {
    * finished files are only there if the folder still is.
    */
   endEarly(isCancelled: boolean): void {
-    // Claimed, but then not renamed.
     for (const [fileName, fileStamp] of this.#stampByFileName)
-      if (fileStamp === undefined && !existsSync(this.getPath(fileName))) this.forget(fileName);
+      if (fileStamp === undefined) this.#settleClaimedFile(fileName);
     if (existsSync(this.#options.dir)) this.reportFolderState();
     for (const [kind, state] of this.#stateByKind)
       if (state === "active") this.#setState(kind, isCancelled ? "pending" : "failed");
       else if (state !== "pending" && !this.#isInFolder(kind)) this.#setState(kind, "pending");
+  }
+
+  /**
+   * A file whose place was claimed, but which was then not noted as finished: mostly the new file never got its name
+   * (cancelled, or the old one is held by another program). If nothing lies there, the file is forgotten. If the file
+   * of the last export still lies there as it was, it has its stamp again: without it the next export would replace
+   * it also after someone changed it.
+   */
+  #settleClaimedFile(fileName: string): void {
+    const path = this.getPath(fileName);
+    if (!existsSync(path)) this.forget(fileName);
+    else if (getFileStampText(path) === this.#stampTakenBackByFileName.get(fileName))
+      this.#stampByFileName.set(fileName, this.#stampTakenBackByFileName.get(fileName));
   }
 
   /** Whether all finished files of a kind lie in the folder. */

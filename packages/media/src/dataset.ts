@@ -240,7 +240,11 @@ export function toKeywordList(text: string | undefined): string[] {
   ];
 }
 
-/** Known licences: short name (as typed), address and full German name. Case does not matter. */
+/**
+ * Known licences: short name (as typed), address and full German name. Case does not matter. The names are those of the
+ * German licence texts (`<address>legalcode.de`, “Creative Commons … Public License”): since 4.0 it is “Share Alike”
+ * there, no longer “Weitergabe unter gleichen Bedingungen”.
+ */
 const LICENSES: { pattern: RegExp; url: string; fullName: string }[] = [
   {
     pattern: /^cc[\s-]*by[\s-]*4\.0$/i,
@@ -250,7 +254,7 @@ const LICENSES: { pattern: RegExp; url: string; fullName: string }[] = [
   {
     pattern: /^cc[\s-]*by[\s-]*sa[\s-]*4\.0$/i,
     url: "https://creativecommons.org/licenses/by-sa/4.0/",
-    fullName: "Creative Commons Namensnennung – Weitergabe unter gleichen Bedingungen 4.0 International",
+    fullName: "Creative Commons Namensnennung – Share Alike 4.0 International",
   },
   {
     pattern: /^cc[\s-]*by[\s-]*nc[\s-]*4\.0$/i,
@@ -260,8 +264,7 @@ const LICENSES: { pattern: RegExp; url: string; fullName: string }[] = [
   {
     pattern: /^cc[\s-]*by[\s-]*nc[\s-]*sa[\s-]*4\.0$/i,
     url: "https://creativecommons.org/licenses/by-nc-sa/4.0/",
-    fullName:
-      "Creative Commons Namensnennung – Nicht kommerziell – Weitergabe unter gleichen Bedingungen 4.0 International",
+    fullName: "Creative Commons Namensnennung – Nicht kommerziell – Share Alike 4.0 International",
   },
   {
     pattern: /^cc[\s-]*by[\s-]*nd[\s-]*4\.0$/i,

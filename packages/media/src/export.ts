@@ -91,8 +91,7 @@ async function clearFolder(
 async function writeFolder(exportJob: ExportJob, folderPlan: FolderPlan, isProtected: ProtectionCheck): Promise<void> {
   const { options, folder, outDir } = exportJob;
   const fileNamesToClear = getFileNamesToClear(outDir, folderPlan, folder, isProtected);
-  // Once more (`prepareFolder`), because someone may have saved one of them while the stills were made: nothing is
-  // changed yet.
+  // Once more (`prepareFolder`): someone may have saved one while the stills were made. Nothing is changed yet.
   for (const fileName of fileNamesToClear) folder.requireUnchanged(fileName);
   options.onWriting?.();
   folder.reportFolderState();
@@ -165,7 +164,7 @@ async function prepareExportJob(
   const { exportNames, keepableFiles, reusableState } = folderPlan;
   const isProtected = createProtectionCheck(store);
   const fileNamesToWrite = getFileNamesToWrite(folderPlan, outDir);
-  const removeCreatedDirs = await prepareFolder({
+  const { removeCreatedDirs, vouchedFileStamps } = await prepareFolder({
     outDir,
     fileNamesToWrite,
     fileNamesToRemove: folderPlan.leftoverFileNames,
@@ -175,6 +174,8 @@ async function prepareExportJob(
     projectFile: { copyName: exportNames.projectFileName, openPath: store.path },
     spaceNeeds: await getSpaceNeeds(sessionTranscript, outDir, folderPlan, fileNamesToWrite, options),
     isProtected,
+    signal,
+    onStampCheckProgress: (doneCount, totalCount) => options.onProgress?.("checksumList", doneCount, totalCount),
   });
   log("export", `target folder writable; working folder ${workDir}`);
   try {
@@ -191,6 +192,7 @@ async function prepareExportJob(
       reusableFileKeys: keepableFiles.reusableFileKeys,
       ownFileNames: folderPlan.ownFileNames,
       lastExportState: options.previousExport,
+      vouchedFileStamps,
       onFiles: options.onFiles,
       onFolderStateChange: options.onFolderStateChange,
       signal,

@@ -278,6 +278,32 @@ describe.skipIf(!hasFFmpeg())("A file of the last export that someone changed si
     expect(getRecord().isIncomplete).toBe(false);
   });
 
+  it("still stops at a file changed after an export ended just before replacing it", async () => {
+    // Given: a finished export, and one after it that ends when the new session transcript is complete but has not
+    // got its name yet (cancelled then; or the old one is open in Word, and Windows refuses to replace it)
+    const settings = { ...DAY_SETTINGS, video: false };
+    await exportDay(day, settings);
+    const transcriptPath = join(day.outDir, TRANSCRIPT_NAME);
+    const transcriptOfFirstExport = readFileSync(transcriptPath);
+    const controller = new AbortController();
+    const cancelledExport = exportDay(day, settings, {
+      rewriteAll: true,
+      signal: controller.signal,
+      onFolderStateChange: (folderState) => {
+        day.store.saveExportRecord({ ...getRecord(), ...folderState, isIncomplete: true });
+        if (folderState.files.includes(TRANSCRIPT_NAME) && !(TRANSCRIPT_NAME in folderState.fileStamps))
+          controller.abort();
+      },
+    });
+    await expect(cancelledExport).rejects.toMatchObject({ name: "AbortError" });
+    expect(readFileSync(transcriptPath)).toEqual(transcriptOfFirstExport);
+    // When: the person writes notes into the file that is still the first export's
+    writeFileSync(transcriptPath, "meine Notizen");
+    // Then
+    await expect(exportDay(day, settings)).rejects.toMatchObject(getStopAt(TRANSCRIPT_NAME));
+    expect(readFileSync(transcriptPath, "utf8")).toBe("meine Notizen");
+  });
+
   it(
     "never stops on the way through export, export again, cancelled export, export again",
     { timeout: 180_000 },
