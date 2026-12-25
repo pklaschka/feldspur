@@ -21,7 +21,7 @@ import { formatShortOriginalPath } from "./original-path.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
 
 /** The kind of one file, in words; the methods section (`methods-table.ts`) names the kinds of many. */
-const KIND_NAMES = {
+const SOURCE_KIND_NAMES = {
   audio: "Audio",
   video: "Video",
   photo: "Foto",
@@ -151,7 +151,7 @@ function getCompanionLogTable(
     const montageStartMs = placement ? plan.toMontageMs(placement.startPlainDateTimeMs, source.id) : null;
     return [
       source.label,
-      KIND_NAMES[source.kind],
+      SOURCE_KIND_NAMES[source.kind],
       source.fileName,
       formatShortOriginalPath(source.originalPath),
       source.sha256,

@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 import { app } from "electron";
 import type { ExportRecord, ProjectStore } from "@feldspur/core";
 import {
-  EXPORT_FILE_NAME_BY_KIND,
+  FILE_NAME_BY_EXPORT_FILE_KIND,
   getExportSessionIds,
   getFileStampText,
   isSamePath,
@@ -77,8 +77,8 @@ function isForeignFolder(sessionFolder: SessionFolder): boolean {
   if (!fileNames.length) return false;
   const pathKeysInFolder = new Set(fileNames.map((fileName) => toPathKey(join(folder, fileName))));
   const isExport = [
-    EXPORT_FILE_NAME_BY_KIND.documentVariables(baseName),
-    EXPORT_FILE_NAME_BY_KIND.companionLog(baseName),
+    FILE_NAME_BY_EXPORT_FILE_KIND.documentVariables(baseName),
+    FILE_NAME_BY_EXPORT_FILE_KIND.companionLog(baseName),
   ].some((fileName) => pathKeysInFolder.has(toPathKey(join(folder, fileName))));
   return !isExport || isOfOtherSession(sessionFolder);
 }

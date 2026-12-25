@@ -80,7 +80,7 @@ const showExportDialog = (part: Partial<ProjectExportOverview> = {}) =>
 /** A session in the result, with its place among those of the design (0 for the first). */
 const createExportSession = (
   index: number,
-  outcome: ProjectExportSessionOutcome = { kind: "written" },
+  outcome: ProjectExportSessionOutcome = { outcomeKind: "written" },
 ): SessionInProjectExportOutcome => {
   const { sessionId, title, plainDateString } = EXPORT_OVERVIEW.sessions[index]!;
   return { sessionId, title, plainDateString, outcome };
@@ -190,13 +190,13 @@ export const PROJECT_EXPORT_GALLERY_STATES: readonly GalleryState[] = [
           pathToFix: null,
           files: [],
           sessions: [
-            createExportSession(0, { kind: "held", blockingOriginalCount: 0, warningOriginalCount: 3 }),
+            createExportSession(0, { outcomeKind: "held", blockingOriginalCount: 0, warningOriginalCount: 3 }),
             createExportSession(1, {
-              kind: "failed",
+              outcomeKind: "failed",
               error: toWire(createFailure("main/state.cannotOpen", "outside")),
             }),
-            createExportSession(2, { kind: "cancelled" }),
-            createExportSession(3, { kind: "pending" }),
+            createExportSession(2, { outcomeKind: "cancelled" }),
+            createExportSession(3, { outcomeKind: "pending" }),
           ],
         },
       }),
@@ -215,7 +215,10 @@ export const PROJECT_EXPORT_GALLERY_STATES: readonly GalleryState[] = [
           exportFolderError: createWireError("media/export.exportFolderMissing", { folder: EXPORT_FOLDER }),
           pathToFix: null,
           files: [],
-          sessions: [createExportSession(1, { kind: "pending" }), createExportSession(2, { kind: "pending" })],
+          sessions: [
+            createExportSession(1, { outcomeKind: "pending" }),
+            createExportSession(2, { outcomeKind: "pending" }),
+          ],
         },
       }),
     ),
@@ -254,7 +257,10 @@ export const PROJECT_EXPORT_GALLERY_STATES: readonly GalleryState[] = [
           }),
           pathToFix: `${EXPORT_FOLDER}/LIESMICH.html`,
           files: [],
-          sessions: [createExportSession(1, { kind: "pending" }), createExportSession(2, { kind: "pending" })],
+          sessions: [
+            createExportSession(1, { outcomeKind: "pending" }),
+            createExportSession(2, { outcomeKind: "pending" }),
+          ],
         },
       }),
     ),

@@ -24,12 +24,12 @@ export function createMomentFormatter(
     year: "numeric",
     timeZoneName: "short",
   });
-  return ({ kind, plainDateTimeMs }) => {
+  return ({ kind: montageShotKind, plainDateTimeMs }) => {
     const dateTimeParts = dateTimeFormat.formatToParts(convertPlainDateTimeMsToEpochMs(plainDateTimeMs, timeZone));
     const getPart = (type: Intl.DateTimeFormatPartTypes) =>
       dateTimeParts.find((dateTimePart) => dateTimePart.type === type)?.value ?? "";
     const plainTimeText =
-      kind === "card"
+      montageShotKind === "card"
         ? `≈ ${toPlainTimeString(plainDateTimeMs, { smallestUnit: "minute" })}`
         : toPlainTimeString(plainDateTimeMs);
     return `${getPart("day")}.${getPart("month")}.${getPart("year")}, ${plainTimeText}${clockWord} ${getPart("timeZoneName")}`;

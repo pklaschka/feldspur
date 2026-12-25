@@ -30,7 +30,7 @@ function countNextExportFiles(sessionExportOverview: SessionExportOverview) {
 function StaleReasonList(props: { lastExport: LastSessionExport; sessionId: string }) {
   const { i18n } = useLingui();
   const { staleReasons, missingFileNames } = props.lastExport;
-  const hasMoreSteps = staleReasons.some((staleReason) => staleReason.kind === "moreChangeLogSteps");
+  const hasMoreSteps = staleReasons.some((staleReason) => staleReason.staleReasonKind === "moreChangeLogSteps");
   return (
     <ul className={styles.changeReasonList}>
       {staleReasons.map((staleReason, reasonIndex) => (
@@ -55,7 +55,7 @@ function StaleReasonList(props: { lastExport: LastSessionExport; sessionId: stri
 /** Whether the next export leaves the montage video of the last one in the folder. */
 const isMontageVideoKept = (sessionExportOverview: SessionExportOverview): boolean =>
   sessionExportOverview.plannedExportFiles.some(
-    ({ kind, nextAction }) => kind === "montageVideo" && nextAction === "keep",
+    ({ exportFileKind, nextAction }) => exportFileKind === "montageVideo" && nextAction === "keep",
   );
 
 /** What the difference between the last montage ID and the one now says; an export up to v0.5.0 has no last one. */
@@ -77,7 +77,7 @@ function MontageIdDifferenceSentence(props: { lastExport: LastSessionExport }) {
         <Trans comment="Room “Ausgabe”, below the montage ID when only its third block changed">
           Nur Text hat sich geändert, also nur der dritte Block.
         </Trans>
-      ) : staleReasons.some(({ kind }) => kind === "deviceClockChanged") ? (
+      ) : staleReasons.some(({ staleReasonKind }) => staleReasonKind === "deviceClockChanged") ? (
         <Trans comment="Room “Ausgabe”, below the montage ID when its video part changed after a device clock was set anew">
           Eine Uhr wurde korrigiert, Aufnahmen liegen jetzt anders.
         </Trans>
@@ -99,7 +99,7 @@ function NextExportScopeSentence(props: {
   const { lastExport, sessionExportOverview } = props;
   const { fileCount, writtenFileCount } = countNextExportFiles(sessionExportOverview);
   const isMontageVideoWritten = sessionExportOverview.plannedExportFiles.some(
-    ({ kind, nextAction }) => kind === "montageVideo" && nextAction === "write",
+    ({ exportFileKind, nextAction }) => exportFileKind === "montageVideo" && nextAction === "write",
   );
   if (
     lastExport.montageId !== "" &&

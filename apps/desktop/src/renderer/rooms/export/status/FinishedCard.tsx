@@ -207,7 +207,7 @@ export function FinishedCard(props: {
   headingRef: Ref<HTMLHeadingElement>;
 }) {
   const { lastExport, actions } = props;
-  const kindsInFolder = new Set(lastExport.fileKindsInFolder);
+  const exportFileKindsInFolder = new Set(lastExport.exportFileKindsInFolder);
   return (
     <StatusCard
       className={styles.finishedCard}
@@ -240,12 +240,12 @@ export function FinishedCard(props: {
         </div>
       </StatusCardSection>
       <CitationSection citation={props.citation} citedMoment={props.citedMoment} actions={actions} />
-      <ImportNote hasMontageVideo={kindsInFolder.has("montageVideo")} actions={actions} />
+      <ImportNote hasMontageVideo={exportFileKindsInFolder.has("montageVideo")} actions={actions} />
       <StatusCardActions>
         <CommandButton command={EXPORT_COMMANDS.showExportFolder} variant="primary" icon="folder" />
-        {kindsInFolder.has("viewer") && <CommandButton command={EXPORT_COMMANDS.openViewer} icon="eye" />}
+        {exportFileKindsInFolder.has("viewer") && <CommandButton command={EXPORT_COMMANDS.openViewer} icon="eye" />}
       </StatusCardActions>
-      <WhatNextNote hasReadme={kindsInFolder.has("readme")} isElsewhere={props.isElsewhere} />
+      <WhatNextNote hasReadme={exportFileKindsInFolder.has("readme")} isElsewhere={props.isElsewhere} />
     </StatusCard>
   );
 }

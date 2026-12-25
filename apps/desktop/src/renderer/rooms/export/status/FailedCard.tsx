@@ -11,7 +11,7 @@ import { diagnoseExportFailure, DISK_FULL_CODE, NOT_ENOUGH_SPACE_CODE } from "./
 import { ExportBlockedNote, StatusCard, StatusCardActions, StatusCardNote } from "./StatusCard.tsx";
 
 /** The export that failed, as the main process answered it. */
-type FailedOutcome = Extract<SessionExportOutcome, { kind: "failed" }>;
+type FailedOutcome = Extract<SessionExportOutcome, { outcomeKind: "failed" }>;
 
 /**
  * The sentence of a failure about space, in the words of `errors/texts`. A drive that filled up while the montage video
@@ -117,7 +117,7 @@ export function FailedCard(props: {
 /** In a few words why a file was not written, for the list of files: “1,2 GB Platz fehlen”; `null`: nothing to add. */
 export function useFailureReason(sessionExportOutcome: SessionExportOutcome | null): string | null {
   const { i18n, t } = useLingui();
-  if (sessionExportOutcome?.kind !== "failed" || sessionExportOutcome.missingBytes === null) return null;
+  if (sessionExportOutcome?.outcomeKind !== "failed" || sessionExportOutcome.missingBytes === null) return null;
   const missingSize = formatBytes(sessionExportOutcome.missingBytes, i18n.locale);
   return t({
     comment: "Room “Ausgabe”, list of files, behind “nicht geschrieben”; {missingSize}: like “1,2 GB”",

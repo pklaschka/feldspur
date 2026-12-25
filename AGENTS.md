@@ -291,6 +291,7 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   `data`, `items`): der Name nennt die Sache. Eine Konstante mit einem Selektor heißt `…_SELECTOR`, nicht wie das
   Element, das er findet. Ein Name muss an der Stelle verständlich sein, wo er benutzt wird, nicht nur
   neben seiner Erklärung: `getContextChoice(source, sessionView)` statt `contextOffer`, `newDeviceName` statt `name`,
+  `exportFileKind` oder `outcomeKind` statt `kind` (eine Art wovon?, #421),
   `submitTried` statt `checked`, `DifferenceSentence` statt `Difference` für eine Komponente, die immer einen ganzen
   Satz liefert (dann liest sich auch der Text drumherum). Eine Sammlung von Kennungen nennt, was die Eigenschaft hat,
   sonst klingt es, als hätten sie die Kennungen selbst: `uncertainPlacementSourceIds` statt `uncertainSourceIds`,

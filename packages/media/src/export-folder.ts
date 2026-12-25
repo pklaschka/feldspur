@@ -18,7 +18,7 @@ import {
 } from "./export-files.ts";
 import { ExportFolderInventory } from "./export-folder-inventory.ts";
 import type { ExportFolderState } from "./export-keep.ts";
-import { EXPORT_FILE_NAME_BY_KIND } from "./export-names.ts";
+import { FILE_NAME_BY_EXPORT_FILE_KIND } from "./export-names.ts";
 import type { ExportNames } from "./export-plan.ts";
 import { getOutPath, writeViaPartFile } from "./export-write.ts";
 import { log, logSize } from "./log.ts";
@@ -45,18 +45,20 @@ export interface ExportFolderOptions {
 
 export class ExportFolder {
   readonly #options: ExportFolderOptions;
-  readonly #stateByKind: Map<ExportFileKind, ExportFileState>;
-  /** The names of the finished kinds; those of the originals are only known once they are copied. */
-  readonly #finishedNamesByKind = new Map<ExportFileKind, readonly string[]>();
+  readonly #stateByExportFileKind: Map<ExportFileKind, ExportFileState>;
+  /** The names of the finished kinds of files; those of the originals are only known once they are copied. */
+  readonly #finishedNamesByExportFileKind = new Map<ExportFileKind, readonly string[]>();
   readonly #inventory: ExportFolderInventory;
 
   constructor(options: ExportFolderOptions) {
     this.#options = options;
     const { exportNames } = options;
-    this.#stateByKind = new Map([...exportNames.fileNamesByKind.keys()].map((kind) => [kind, "pending"]));
+    this.#stateByExportFileKind = new Map(
+      [...exportNames.fileNamesByExportFileKind.keys()].map((exportFileKind) => [exportFileKind, "pending"]),
+    );
     this.#inventory = new ExportFolderInventory({
       folder: options.folder,
-      fileNamesOfExport: [...exportNames.fileNamesByKind.values()].flat(),
+      fileNamesOfExport: [...exportNames.fileNamesByExportFileKind.values()].flat(),
       reusableFileKeys: options.reusableFileKeys,
       ownFileNames: options.ownFileNames,
       lastExportState: options.lastExportState,
@@ -71,7 +73,9 @@ export class ExportFolder {
 
   /** The finished files of this export, in the order of writing. */
   getFinishedFileNames(): string[] {
-    return [...this.#stateByKind.keys()].flatMap((kind) => this.#finishedNamesByKind.get(kind) ?? []);
+    return [...this.#stateByExportFileKind.keys()].flatMap(
+      (exportFileKind) => this.#finishedNamesByExportFileKind.get(exportFileKind) ?? [],
+    );
   }
 
   /** What lies in the folder now: finished files of this export, and those of the last one not replaced yet. */
@@ -85,18 +89,20 @@ export class ExportFolder {
 
   reportFiles(): void {
     this.#options.onFiles?.(
-      [...this.#stateByKind].map(([kind, state]) => ({
-        kind,
-        name: EXPORT_FILE_NAME_BY_KIND[kind](this.#options.exportNames.base),
+      [...this.#stateByExportFileKind].map(([exportFileKind, state]) => ({
+        exportFileKind,
+        name: FILE_NAME_BY_EXPORT_FILE_KIND[exportFileKind](this.#options.exportNames.base),
         state,
-        sizeBytes: isExportFileInFolder({ state }) ? this.#getSizeBytes(kind) : null,
+        sizeBytes: isExportFileInFolder({ state }) ? this.#getSizeBytes(exportFileKind) : null,
       })),
     );
   }
 
   /** Size of the finished files of a kind, from the stamps they were noted with. */
-  #getSizeBytes(kind: ExportFileKind): number | null {
-    const sizes = (this.#finishedNamesByKind.get(kind) ?? []).map((fileName) => this.#inventory.getSizeBytes(fileName));
+  #getSizeBytes(exportFileKind: ExportFileKind): number | null {
+    const sizes = (this.#finishedNamesByExportFileKind.get(exportFileKind) ?? []).map((fileName) =>
+      this.#inventory.getSizeBytes(fileName),
+    );
     const knownSizes = sizes.filter((sizeBytes) => sizeBytes !== null);
     if (sizes.length === 0 || knownSizes.length < sizes.length) return null;
     return knownSizes.reduce((byteSum, sizeBytes) => byteSum + sizeBytes, 0);
@@ -133,8 +139,8 @@ export class ExportFolder {
   }
 
   /** The export begins to create a kind of file. */
-  start(kind: ExportFileKind): void {
-    this.#setState(kind, "active");
+  start(exportFileKind: ExportFileKind): void {
+    this.#setState(exportFileKind, "active");
   }
 
   /**
@@ -143,15 +149,15 @@ export class ExportFolder {
    * @param fileNames Which ones; by default the planned ones.
    */
   finish(
-    kind: ExportFileKind,
+    exportFileKind: ExportFileKind,
     state: "done" | "kept",
-    fileNames: readonly string[] = this.#options.exportNames.fileNamesByKind.get(kind) ?? [],
+    fileNames: readonly string[] = this.#options.exportNames.fileNamesByExportFileKind.get(exportFileKind) ?? [],
   ): void {
-    this.#finishedNamesByKind.set(kind, fileNames);
-    this.#inventory.noteFinished(kind, fileNames);
+    this.#finishedNamesByExportFileKind.set(exportFileKind, fileNames);
+    this.#inventory.noteFinished(exportFileKind, fileNames);
     // First the project file, then the UI: what counts as being in the folder is remembered.
     this.reportFolderState();
-    this.#setState(kind, state);
+    this.#setState(exportFileKind, state);
   }
 
   /**
@@ -175,36 +181,38 @@ export class ExportFolder {
   endEarly(isCancelled: boolean): void {
     this.#inventory.settleClaims();
     if (existsSync(this.#options.folder)) this.reportFolderState();
-    for (const [kind, state] of this.#stateByKind)
-      if (state === "active") this.#setState(kind, isCancelled ? "pending" : "failed");
-      else if (state !== "pending" && !this.#isInFolder(kind)) this.#setState(kind, "pending");
+    for (const [exportFileKind, state] of this.#stateByExportFileKind)
+      if (state === "active") this.#setState(exportFileKind, isCancelled ? "pending" : "failed");
+      else if (state !== "pending" && !this.#isInFolder(exportFileKind)) this.#setState(exportFileKind, "pending");
   }
 
   /** Whether all finished files of a kind lie in the folder. */
-  #isInFolder(kind: ExportFileKind): boolean {
-    return (this.#finishedNamesByKind.get(kind) ?? []).every((fileName) => existsSync(this.getPath(fileName)));
+  #isInFolder(exportFileKind: ExportFileKind): boolean {
+    return (this.#finishedNamesByExportFileKind.get(exportFileKind) ?? []).every((fileName) =>
+      existsSync(this.getPath(fileName)),
+    );
   }
 
   /** Writes the file of a kind via its part file; `what` names it in the log. */
   async writeFile(
-    kind: ExportFileKind,
+    exportFileKind: ExportFileKind,
     what: string,
     writePartFile: (partPath: string) => Promise<void>,
   ): Promise<void> {
-    const [fileName] = this.#options.exportNames.fileNamesByKind.get(kind) ?? [];
-    if (!fileName) throw createBugError("media/export", `File that is not part of the export: ${kind}`);
-    this.start(kind);
+    const [fileName] = this.#options.exportNames.fileNamesByExportFileKind.get(exportFileKind) ?? [];
+    if (!fileName) throw createBugError("media/export", `File that is not part of the export: ${exportFileKind}`);
+    this.start(exportFileKind);
     const path = this.getPath(fileName);
     await writeViaPartFile(path, writePartFile, {
       abortSignal: this.#options.abortSignal,
       beforeReplacing: () => this.claim(fileName),
     });
     log("export", `writes ${what} ${path} (${logSize((await stat(path)).size)})`);
-    this.finish(kind, "done");
+    this.finish(exportFileKind, "done");
   }
 
-  #setState(kind: ExportFileKind, state: ExportFileState): void {
-    this.#stateByKind.set(kind, state);
+  #setState(exportFileKind: ExportFileKind, state: ExportFileState): void {
+    this.#stateByExportFileKind.set(exportFileKind, state);
     this.reportFiles();
   }
 }

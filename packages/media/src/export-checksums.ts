@@ -11,7 +11,7 @@ import { MANIFEST_NAME } from "./dataset.ts";
 import type { ExportFileKind } from "./export-files.ts";
 import type { ExportJob } from "./export-job.ts";
 import { isFileUntouched, type ExportFolderState } from "./export-keep.ts";
-import { EXPORT_FILE_NAME_BY_KIND } from "./export-names.ts";
+import { FILE_NAME_BY_EXPORT_FILE_KIND } from "./export-names.ts";
 import type { ExportNames } from "./export-plan.ts";
 import { isSameFile } from "./export-protection.ts";
 import { computeFileSha256 } from "./hash.ts";
@@ -35,19 +35,19 @@ export async function getKnownChecksums(
 /** Notes the checksum of a file this export has just written from `data`, without reading the file. */
 export function noteWrittenChecksum(
   { exportNames, checksumByFileName }: ExportJob,
-  kind: ExportFileKind,
+  exportFileKind: ExportFileKind,
   data: string | Uint8Array,
 ): void {
   checksumByFileName.set(
-    EXPORT_FILE_NAME_BY_KIND[kind](exportNames.base),
+    FILE_NAME_BY_EXPORT_FILE_KIND[exportFileKind](exportNames.base),
     createHash("sha256").update(data).digest("hex"),
   );
 }
 
 /** Notes the checksum of a file kept in the folder while it is still as it was recognized; not of the montage video. */
-export async function noteKeptChecksum(exportJob: ExportJob, kind: ExportFileKind): Promise<void> {
-  if (kind === "montageVideo" || !exportJob.exportNames.fileNamesByKind.has("checksumList")) return;
-  const fileName = EXPORT_FILE_NAME_BY_KIND[kind](exportJob.exportNames.base);
+export async function noteKeptChecksum(exportJob: ExportJob, exportFileKind: ExportFileKind): Promise<void> {
+  if (exportFileKind === "montageVideo" || !exportJob.exportNames.fileNamesByExportFileKind.has("checksumList")) return;
+  const fileName = FILE_NAME_BY_EXPORT_FILE_KIND[exportFileKind](exportJob.exportNames.base);
   const { folder, options, checksumByFileName } = exportJob;
   const checksum = await computeFileSha256(folder.getPath(fileName), { abortSignal: options.abortSignal });
   if (!folder.isChanged(fileName)) checksumByFileName.set(fileName, checksum);

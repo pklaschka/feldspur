@@ -9,7 +9,7 @@ import { ExportBlockedNote, StatusCard, StatusCardActions, StatusCardNote } from
 import styles from "./HeldCard.module.css";
 
 /** The export the originals check stopped, as the main process answered it. */
-type HeldOutcome = Extract<SessionExportOutcome, { kind: "held" }>;
+type HeldOutcome = Extract<SessionExportOutcome, { outcomeKind: "held" }>;
 
 /**
  * A bold caption (`children`) and below it the originals with a finding, one per line: short label, file name and

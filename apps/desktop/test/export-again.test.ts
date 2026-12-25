@@ -69,7 +69,7 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     const { webContents } = openExportWindow(setWindow);
     const job = { store, webContents, sessionId: id, targetExportFolder: out, options: { settings } };
     const outcome = await runSessionExport(job);
-    if (outcome.kind !== "written") throw new Error(`no export: ${JSON.stringify(outcome)}`);
+    if (outcome.outcomeKind !== "written") throw new Error(`no export: ${JSON.stringify(outcome)}`);
     const { folder: sessionExportFolder, formerSessionExportFolder } = outcome;
     return { folder: sessionExportFolder, formerSessionExportFolder, files: store.getExportRecord(id)!.files };
   };
@@ -109,7 +109,7 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     });
     const settings = { ...ALL, video: true };
     const job = { store, webContents, sessionId: id, targetExportFolder: out, options: { settings } };
-    expect(await runSessionExport(job)).toMatchObject({ kind: "cancelled", targetExportFolder: out });
+    expect(await runSessionExport(job)).toMatchObject({ outcomeKind: "cancelled", targetExportFolder: out });
     expect(store.getExportRecord(id)).toMatchObject({ isIncomplete: true });
     // When: afterwards exported without LIESMICH and checksum list
     const again = await exportTo(id, out, { ...ALL, readme: false, manifest: false });
@@ -153,7 +153,7 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     });
     colleagueStore.close();
     const colleagueFolder = join(out, "2026-09-23_Gemeinsam");
-    expect(colleagueOutcome).toMatchObject({ kind: "written", folder: colleagueFolder });
+    expect(colleagueOutcome).toMatchObject({ outcomeKind: "written", folder: colleagueFolder });
     const readFolder = () =>
       Object.fromEntries(
         readdirSync(colleagueFolder).map((name) => [name, readFileSync(join(colleagueFolder, name), "hex")]),

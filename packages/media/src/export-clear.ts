@@ -25,7 +25,7 @@ export function getFileNamesToClear(
   isProtected: ProtectionCheck,
 ): string[] {
   const describingFileNames = (["checksumList", "readme", "roCrate"] as const).flatMap(
-    (kind) => exportNames.fileNamesByKind.get(kind) ?? [],
+    (exportFileKind) => exportNames.fileNamesByExportFileKind.get(exportFileKind) ?? [],
   );
   return [...describingFileNames, ...leftoverFileNames].filter((fileName) => {
     // Not what the person puts there from now on either: only what lay there at the start is taken out.

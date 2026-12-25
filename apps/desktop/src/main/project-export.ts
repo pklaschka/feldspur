@@ -108,15 +108,15 @@ function getRunStretch(chosenSessions: readonly ChosenSession[], sessionIndex: n
 
 /** How the export of a session ended, as the result of all sessions names it. */
 function toProjectExportSessionOutcome(sessionExportOutcome: SessionExportOutcome): ProjectExportSessionOutcome {
-  switch (sessionExportOutcome.kind) {
+  switch (sessionExportOutcome.outcomeKind) {
     case "written":
     case "cancelled":
-      return { kind: sessionExportOutcome.kind };
+      return { outcomeKind: sessionExportOutcome.outcomeKind };
     case "failed":
-      return { kind: "failed", error: sessionExportOutcome.error };
+      return { outcomeKind: "failed", error: sessionExportOutcome.error };
     case "held": {
       const { blocking, warnings } = sessionExportOutcome.originalsCheck;
-      return { kind: "held", blockingOriginalCount: blocking.length, warningOriginalCount: warnings.length };
+      return { outcomeKind: "held", blockingOriginalCount: blocking.length, warningOriginalCount: warnings.length };
     }
   }
 }
@@ -150,9 +150,9 @@ async function exportSessionIntoFolder(
         getExportSettings(store, session.id, options.settings),
       );
       const nothingToExportReason = findNothingToExportReason(store, session.id, sessionTranscript);
-      return { kind: "empty", nothingToExportReason: nothingToExportReason ?? "noMaterial" };
+      return { outcomeKind: "empty", nothingToExportReason: nothingToExportReason ?? "noMaterial" };
     }
-    if (sessionInFolder) return { kind: "unchanged" };
+    if (sessionInFolder) return { outcomeKind: "unchanged" };
     const sessionExportOutcome = await exportSessionInRun(
       exportRunReporter,
       {
@@ -174,7 +174,7 @@ async function exportSessionIntoFolder(
     );
     return toProjectExportSessionOutcome(sessionExportOutcome);
   } catch (error) {
-    return { kind: "failed", error: toWire(toFeldspurError(error, "main/project-export")) };
+    return { outcomeKind: "failed", error: toWire(toFeldspurError(error, "main/project-export")) };
   }
 }
 
@@ -198,7 +198,7 @@ function checkSessionsInFolder(
   const sessionsInFolder: ProjectFolder["sessions"] = [];
   let unfinishedCount = 0;
   const checkedSessions = projectSessions.map((projectSession) => {
-    if (projectSession.outcome.kind === "empty") return projectSession;
+    if (projectSession.outcome.outcomeKind === "empty") return projectSession;
     const session = sessionById.get(projectSession.sessionId);
     const sessionInFolder = session && getExportInFolder(store, session, folder, options.settings).sessionInFolder;
     if (sessionInFolder) {
@@ -206,11 +206,12 @@ function checkSessionsInFolder(
       return projectSession;
     }
     unfinishedCount++;
-    const wasInFolder = projectSession.outcome.kind === "written" || projectSession.outcome.kind === "unchanged";
+    const wasInFolder =
+      projectSession.outcome.outcomeKind === "written" || projectSession.outcome.outcomeKind === "unchanged";
     return wasInFolder
       ? {
           ...projectSession,
-          outcome: { kind: "failed" as const, error: toWire(E.sessionChangedDuringExport()) },
+          outcome: { outcomeKind: "failed" as const, error: toWire(E.sessionChangedDuringExport()) },
         }
       : projectSession;
   });
@@ -284,7 +285,7 @@ const getPendingSessions = (chosenSessions: readonly ChosenSession[]): SessionIn
     sessionId: session.id,
     title: session.title,
     plainDateString: session.date,
-    outcome: { kind: "pending" },
+    outcome: { outcomeKind: "pending" },
   }));
 
 /** The whole export of all sessions within its run. A folder that cannot be used is an outcome, too. */
@@ -328,7 +329,7 @@ export async function runProjectExport(
     .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title))
     .map((session) => ({ session, exportWorkload: getWorkloadInFolder(store, session, folder, options) }));
   return trackExportRun(
-    { kind: "project", sessionId: null, projectSessions: getPendingSessions(chosenSessions) },
+    { exportRunKind: "project", sessionId: null, projectSessions: getPendingSessions(chosenSessions) },
     webContents,
     async (exportRunReporter) => {
       keepProjectExportOutcome(null);

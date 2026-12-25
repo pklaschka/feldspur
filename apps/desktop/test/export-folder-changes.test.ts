@@ -88,7 +88,7 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
       targetExportFolder,
       options: { settings },
     });
-    if (outcome.kind !== "written") throw new Error(`no export: ${JSON.stringify(outcome)}`);
+    if (outcome.outcomeKind !== "written") throw new Error(`no export: ${JSON.stringify(outcome)}`);
     return outcome.folder;
   };
 
@@ -102,7 +102,7 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
       targetExportFolder: out,
       options: { settings },
     });
-    return outcome.kind === "failed" ? outcome.error : outcome;
+    return outcome.outcomeKind === "failed" ? outcome.error : outcome;
   };
 
   /** What the room “Ausgabe”, “Offen”, the project overview and “Alle Einsätze ausgeben” say of the last export. */
@@ -148,7 +148,11 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
     changePlace("Nach der Ausgabe", "Nordstadt");
     // Then
     expect(getSessionExportOverview(store, sessionId).lastExport!.staleReasons).toEqual([
-      { kind: "changeLogSteps", newestStep: expect.objectContaining({ label: "Nach der Ausgabe" }), stepCount: 1 },
+      {
+        staleReasonKind: "changeLogSteps",
+        newestStep: expect.objectContaining({ label: "Nach der Ausgabe" }),
+        stepCount: 1,
+      },
     ]);
   });
 
@@ -221,7 +225,7 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
     });
     expect(readFolder(sessionExportFolder)).toEqual(filesBefore);
     // And: the main process knows which file to show
-    expect(getSessionExportOutcome(sessionId)).toMatchObject({ kind: "failed", pathToFix: ownPath });
+    expect(getSessionExportOutcome(sessionId)).toMatchObject({ outcomeKind: "failed", pathToFix: ownPath });
     // When: without LIESMICH, then it stays; once it is put away, everything goes on as usual
     await exportTo(out, settings);
     expect(readFileSync(ownPath, "hex")).toBe(filesBefore[ownPath]);
@@ -246,7 +250,7 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
     });
     expect(readFolder(sessionExportFolder)).toEqual(filesBefore);
     expect(store.getExportRecord(sessionId)).toEqual(recordBefore);
-    expect(getSessionExportOutcome(sessionId)).toMatchObject({ kind: "failed", pathToFix: transcriptPath });
+    expect(getSessionExportOutcome(sessionId)).toMatchObject({ outcomeKind: "failed", pathToFix: transcriptPath });
     // And: “Alle Einsätze ausgeben” leaves the session alone while its export is current, and stops at the file in the
     // same way once it would write the session
     const { exportFolder: _exportFolder, ...settings } = getProjectExportDefaults(store);
@@ -254,10 +258,10 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
       const { webContents } = openExportWindow(setWindow);
       return (await runProjectExport(store, webContents, out, { settings, sessionIds: [sessionId] })).sessions;
     };
-    expect(await exportAllSessions()).toMatchObject([{ outcome: { kind: "unchanged" } }]);
+    expect(await exportAllSessions()).toMatchObject([{ outcome: { outcomeKind: "unchanged" } }]);
     store.updateSession(sessionId, { place: "Nordstadt" });
     expect(await exportAllSessions()).toMatchObject([
-      { outcome: { kind: "failed", error: { code: "media/export.changedFileInFolder" } } },
+      { outcome: { outcomeKind: "failed", error: { code: "media/export.changedFileInFolder" } } },
     ]);
     expect(readFolder(sessionExportFolder)).toEqual(filesBefore);
     // When: the person renames the file
@@ -287,7 +291,7 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
       options: { settings: SETTINGS },
     });
     // Then: it goes through; before the first file the window was told the step and how many files are read
-    expect(outcome).toMatchObject({ kind: "written", folder: sessionExportFolder });
+    expect(outcome).toMatchObject({ outcomeKind: "written", folder: sessionExportFolder });
     const stepsBeforeWriting = exportRuns.flatMap((exportRun) =>
       exportRun?.exportProgress && exportRun.exportProgress.exportFiles === null ? [exportRun.exportProgress] : [],
     );
@@ -310,12 +314,12 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
         targetExportFolder: out,
         options: { settings },
       });
-      expect(outcome.kind).toBe("cancelled");
+      expect(outcome.outcomeKind).toBe("cancelled");
     };
-    const exportAllSessions = async (kind: "written" | "unchanged") => {
+    const exportAllSessions = async (outcomeKind: "written" | "unchanged") => {
       const { webContents } = openExportWindow(setWindow);
       const { sessions } = await runProjectExport(store, webContents, out, { settings, sessionIds: [sessionId] });
-      expect(sessions).toMatchObject([{ outcome: { kind } }]);
+      expect(sessions).toMatchObject([{ outcome: { outcomeKind } }]);
     };
     // The whole way twice: the second round starts from a folder that has been through everything. Any file taken for
     // changed would stop an export, and `exportTo` would throw.
@@ -436,7 +440,7 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
     const { exportFolder: _exportFolder, ...settings } = getProjectExportDefaults(store);
     const { webContents } = openExportWindow(setWindow);
     const { sessions } = await runProjectExport(store, webContents, out, { settings, sessionIds: [sessionId] });
-    expect(sessions).toMatchObject([{ outcome: { kind: "written" } }]);
+    expect(sessions).toMatchObject([{ outcome: { outcomeKind: "written" } }]);
     expect(getLastExports()).toMatchObject({
       isStaleInRoom: false,
       isStaleInOpenWork: false,
@@ -473,7 +477,9 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
       exportFolderReadiness: "ready",
       lastExport: { folder: otherFolder },
     });
-    expect(overview.plannedExportFiles.find(({ kind }) => kind === "readme")?.nextAction).toBe("remove");
+    expect(overview.plannedExportFiles.find(({ exportFileKind }) => exportFileKind === "readme")?.nextAction).toBe(
+      "remove",
+    );
     // And: “Alle Einsätze ausgeben” stays with the export folder
     expect(getProjectExportOverview(store).exportFolder).toBe(out);
     // When: exported there

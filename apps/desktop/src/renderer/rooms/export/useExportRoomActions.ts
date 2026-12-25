@@ -51,10 +51,10 @@ function getNextRequest(
   exportRoomState: ExportRoomState,
   projectExportDefaults: ProjectExportDefaults,
 ): SessionExportRequest {
-  if (exportRoomState.kind === "stopped")
+  if (exportRoomState.roomStateKind === "stopped")
     return getRepeatedRequest(exportRoomState.sessionExportOutcome, projectExportDefaults);
   // The folder the room shows, named outright: whatever happens meanwhile, the export goes nowhere else.
-  return exportRoomState.kind === "oneTime" ? { targetExportFolder: exportRoomState.oneTimeExportFolder } : {};
+  return exportRoomState.roomStateKind === "oneTime" ? { targetExportFolder: exportRoomState.oneTimeExportFolder } : {};
 }
 
 /** Opens what an export of a session left on the computer; what is not there any more is said in a message. */
@@ -95,16 +95,16 @@ export function useExportRoomActions(input: ExportRoomActionsInput): ExportRoomA
   const { chooseOneTimeExportFolder, forgetOneTimeExportFolder } = useOneTimeExportFolder(sessionId);
   const { showSessionExportFolder, showPathToFix, openViewer } = useOpenExportFunctions(sessionId);
   const isExportBlocked = sessionExport.exportRun !== null || sessionExport.isStarting;
-  const stoppedOutcome = exportRoomState.kind === "stopped" ? exportRoomState.sessionExportOutcome : null;
+  const stoppedOutcome = exportRoomState.roomStateKind === "stopped" ? exportRoomState.sessionExportOutcome : null;
   const canExport =
     !isExportBlocked &&
-    (exportRoomState.kind === "neverExported" ||
-      exportRoomState.kind === "oneTime" ||
-      exportRoomState.kind === "stale" ||
-      stoppedOutcome?.kind === "cancelled" ||
-      stoppedOutcome?.kind === "failed");
+    (exportRoomState.roomStateKind === "neverExported" ||
+      exportRoomState.roomStateKind === "oneTime" ||
+      exportRoomState.roomStateKind === "stale" ||
+      stoppedOutcome?.outcomeKind === "cancelled" ||
+      stoppedOutcome?.outcomeKind === "failed");
   const isExportFolderUsed = sessionExportOverview.oneTimeExportFolder === null;
-  const canExportElsewhere = canExport || (!isExportBlocked && exportRoomState.kind === "current");
+  const canExportElsewhere = canExport || (!isExportBlocked && exportRoomState.roomStateKind === "current");
   const copyText = (text: string) =>
     void platform.copyText(text).then(
       () =>
@@ -120,13 +120,15 @@ export function useExportRoomActions(input: ExportRoomActionsInput): ExportRoomA
     chooseOneTimeExportFolder: canExportElsewhere ? chooseOneTimeExportFolder : null,
     forgetOneTimeExportFolder: isExportBlocked || isExportFolderUsed ? null : forgetOneTimeExportFolder,
     cancelExport:
-      exportRoomState.kind === "running" && !exportRoomState.exportRun.isCancelling ? sessionExport.cancelExport : null,
+      exportRoomState.roomStateKind === "running" && !exportRoomState.exportRun.isCancelling
+        ? sessionExport.cancelExport
+        : null,
     // While another folder counts this one time, the bar is about that one and offers the way back instead.
     changeExportFolder: isExportBlocked || !isExportFolderUsed ? null : input.chooseExportFolder,
     showExportFolder: shownExport ? () => showSessionExportFolder(shownExport.folder) : null,
-    openViewer: shownExport?.fileKindsInFolder.includes("viewer") ? () => openViewer(shownExport.folder) : null,
+    openViewer: shownExport?.exportFileKindsInFolder.includes("viewer") ? () => openViewer(shownExport.folder) : null,
     copyMontageId: () => copyText(sessionExportOverview.montageId),
-    copyCitation: exportRoomState.kind === "current" ? () => copyText(input.citation) : null,
+    copyCitation: exportRoomState.roomStateKind === "current" ? () => copyText(input.citation) : null,
     checkExportFolder: exportFolderCheck.isExportFolderCheckBusy
       ? null
       : () => exportFolderCheck.startExportFolderCheck(getSuggestedCheckFolder(sessionExportOverview, shownExport)),

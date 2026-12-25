@@ -89,7 +89,7 @@ export function RunningCard(props: { exportRun: ExportRun; headingRef: Ref<HTMLH
       <div className={styles.cancel}>
         <CommandButton
           command={EXPORT_COMMANDS.cancelExport}
-          detail={exportRun.kind === "project" ? t`Bricht alle Einsätze ab.` : undefined}
+          detail={exportRun.exportRunKind === "project" ? t`Bricht alle Einsätze ab.` : undefined}
         >
           <Trans comment="Room “Ausgabe”, card “Ausgabe läuft”: button that cancels the export">Abbrechen</Trans>
         </CommandButton>

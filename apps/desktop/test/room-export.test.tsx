@@ -44,16 +44,16 @@ const LAST_EXPORT: LastSessionExport = {
   montageId: "FS-53SQ-KK2P-9RTA",
   fileCount: 8,
   totalSizeBytes: 2.1e9,
-  sizeBytesByKind: { sessionTranscript: 18_000 },
+  sizeBytesByExportFileKind: { sessionTranscript: 18_000 },
   tookDurationMs: 19 * 60_000,
-  fileKindsInFolder: ["sessionTranscript", "documentVariables", "companionLog"],
+  exportFileKindsInFolder: ["sessionTranscript", "documentVariables", "companionLog"],
   missingFileNames: [],
   staleReasons: [],
   montageIdChange: { videoBlocks: false, textBlock: false },
 };
 
 const EXPORT_RUN: ExportRun = {
-  kind: "session",
+  exportRunKind: "session",
   sessionId: SESSION_ID,
   isCancelling: false,
   exportProgress: {
@@ -61,9 +61,9 @@ const EXPORT_RUN: ExportRun = {
     done: 1,
     total: 4,
     exportFiles: [
-      { kind: "sessionTranscript", name: "a.docx", state: "done", sizeBytes: 18_000 },
-      { kind: "montageVideo", name: "a.mp4", state: "active", sizeBytes: null },
-      { kind: "viewer", name: "a.html", state: "pending", sizeBytes: null },
+      { exportFileKind: "sessionTranscript", name: "a.docx", state: "done", sizeBytes: 18_000 },
+      { exportFileKind: "montageVideo", name: "a.mp4", state: "active", sizeBytes: null },
+      { exportFileKind: "viewer", name: "a.html", state: "pending", sizeBytes: null },
     ],
     montagePosition: null,
   },
@@ -76,7 +76,7 @@ const EXPORT_RUN: ExportRun = {
 const EXPORT_FOLDER = "/Volumes/Feld/Ausgabe";
 const START_DEFAULTS = { exportFolder: EXPORT_FOLDER, videoHeight: 720 };
 const CANCELLED: SessionExportOutcome = {
-  kind: "cancelled",
+  outcomeKind: "cancelled",
   exportFiles: [],
   targetExportFolder: EXPORT_FOLDER,
   startDefaults: START_DEFAULTS,
@@ -86,26 +86,34 @@ describe("the state of the room", () => {
   it("puts the running export first, then nothing to export, then one that stopped", async () => {
     const overview = await getOverview();
     const nothingTimed = { ...overview, exportability: "nothingTimed" as const };
-    expect(getExportRoomState(SESSION_ID, nothingTimed, EXPORT_RUN, CANCELLED, EXPORT_FOLDER).kind).toBe("running");
-    expect(getExportRoomState(SESSION_ID, nothingTimed, null, CANCELLED, EXPORT_FOLDER).kind).toBe("nothingToExport");
-    expect(getExportRoomState(SESSION_ID, overview, EXPORT_RUN, CANCELLED, EXPORT_FOLDER).kind).toBe("running");
-    expect(getExportRoomState(SESSION_ID, overview, null, CANCELLED, EXPORT_FOLDER).kind).toBe("stopped");
-    expect(getExportRoomState(SESSION_ID, overview, null, null, EXPORT_FOLDER).kind).toBe("neverExported");
+    expect(getExportRoomState(SESSION_ID, nothingTimed, EXPORT_RUN, CANCELLED, EXPORT_FOLDER).roomStateKind).toBe(
+      "running",
+    );
+    expect(getExportRoomState(SESSION_ID, nothingTimed, null, CANCELLED, EXPORT_FOLDER).roomStateKind).toBe(
+      "nothingToExport",
+    );
+    expect(getExportRoomState(SESSION_ID, overview, EXPORT_RUN, CANCELLED, EXPORT_FOLDER).roomStateKind).toBe(
+      "running",
+    );
+    expect(getExportRoomState(SESSION_ID, overview, null, CANCELLED, EXPORT_FOLDER).roomStateKind).toBe("stopped");
+    expect(getExportRoomState(SESSION_ID, overview, null, null, EXPORT_FOLDER).roomStateKind).toBe("neverExported");
   });
 
   it("stays in its usual state while another session is exported", async () => {
     const otherRun = { ...EXPORT_RUN, sessionId: "another" };
-    expect(getExportRoomState(SESSION_ID, await getOverview(), otherRun, null, EXPORT_FOLDER).kind).toBe(
+    expect(getExportRoomState(SESSION_ID, await getOverview(), otherRun, null, EXPORT_FOLDER).roomStateKind).toBe(
       "neverExported",
     );
   });
 
   it("calls the last export stale once something changed or a file is gone, otherwise current", async () => {
-    const getKind = async (lastExport: LastSessionExport) =>
-      getExportRoomState(SESSION_ID, await getOverview({ lastExport }), null, null, EXPORT_FOLDER).kind;
-    expect(await getKind(LAST_EXPORT)).toBe("current");
-    expect(await getKind({ ...LAST_EXPORT, staleReasons: [{ kind: "contentChanged" }] })).toBe("stale");
-    expect(await getKind({ ...LAST_EXPORT, missingFileNames: ["Viewer.html"] })).toBe("stale");
+    const getRoomStateKind = async (lastExport: LastSessionExport) =>
+      getExportRoomState(SESSION_ID, await getOverview({ lastExport }), null, null, EXPORT_FOLDER).roomStateKind;
+    expect(await getRoomStateKind(LAST_EXPORT)).toBe("current");
+    expect(await getRoomStateKind({ ...LAST_EXPORT, staleReasons: [{ staleReasonKind: "contentChanged" }] })).toBe(
+      "stale",
+    );
+    expect(await getRoomStateKind({ ...LAST_EXPORT, missingFileNames: ["Viewer.html"] })).toBe("stale");
   });
 
   it("knows a change of text alone by the third block of the montage ID", () => {
@@ -118,28 +126,28 @@ describe("the state of the room", () => {
 describe("the rows of the list of files", () => {
   it("lists every kind before the first export, with the choice and without an estimated video size", async () => {
     const { plannedExportFiles } = await getOverview();
-    const rows = getExportFileListRows({ kind: "neverExported" }, plannedExportFiles);
+    const rows = getExportFileListRows({ roomStateKind: "neverExported" }, plannedExportFiles);
     expect(rows).toHaveLength(plannedExportFiles.length);
     expect(rows.every((row) => row.exportFileProgressMark === null && row.announcedNextAction === null)).toBe(true);
-    expect(rows.find((row) => row.kind === "montageVideo")?.sizeBytes).toBeNull();
-    expect(rows.find((row) => row.kind === "roCrate")?.isChosen).toBe(false);
+    expect(rows.find((row) => row.exportFileKind === "montageVideo")?.sizeBytes).toBeNull();
+    expect(rows.find((row) => row.exportFileKind === "roCrate")?.isChosen).toBe(false);
   });
 
   it("says what the next export does with each chosen file while the last one is stale", async () => {
     const { plannedExportFiles } = await getOverview();
     const planned = plannedExportFiles.map((file) =>
-      file.kind === "montageVideo" ? { ...file, nextAction: "keep" as const } : file,
+      file.exportFileKind === "montageVideo" ? { ...file, nextAction: "keep" as const } : file,
     );
-    const rows = getExportFileListRows({ kind: "stale", lastExport: LAST_EXPORT }, planned);
-    expect(rows.find((row) => row.kind === "montageVideo")?.announcedNextAction).toBe("keep");
-    expect(rows.find((row) => row.kind === "viewer")?.announcedNextAction).toBe("write");
-    expect(rows.find((row) => row.kind === "roCrate")?.announcedNextAction).toBeNull();
+    const rows = getExportFileListRows({ roomStateKind: "stale", lastExport: LAST_EXPORT }, planned);
+    expect(rows.find((row) => row.exportFileKind === "montageVideo")?.announcedNextAction).toBe("keep");
+    expect(rows.find((row) => row.exportFileKind === "viewer")?.announcedNextAction).toBe("write");
+    expect(rows.find((row) => row.exportFileKind === "roCrate")?.announcedNextAction).toBeNull();
   });
 
   it("shows only the files of a running export, each with its mark", async () => {
     const { plannedExportFiles } = await getOverview();
-    const rows = getExportFileListRows({ kind: "running", exportRun: EXPORT_RUN }, plannedExportFiles);
-    expect(rows.map((row) => [row.kind, row.exportFileProgressMark])).toEqual([
+    const rows = getExportFileListRows({ roomStateKind: "running", exportRun: EXPORT_RUN }, plannedExportFiles);
+    expect(rows.map((row) => [row.exportFileKind, row.exportFileProgressMark])).toEqual([
       ["sessionTranscript", "inFolder"],
       ["montageVideo", "beingWritten"],
       ["viewer", "notYetWritten"],
@@ -151,7 +159,7 @@ describe("the rows of the list of files", () => {
     const { plannedExportFiles } = await getOverview();
     const planned = plannedExportFiles.map((file) => ({ ...file, sizeBytes: 5, isSizeEstimated: false }));
     // When
-    const rows = getExportFileListRows({ kind: "running", exportRun: EXPORT_RUN }, planned);
+    const rows = getExportFileListRows({ roomStateKind: "running", exportRun: EXPORT_RUN }, planned);
     // Then: the file being written has none
     expect(rows.map((row) => row.sizeBytes)).toEqual([18_000, null, 5]);
   });
@@ -159,19 +167,21 @@ describe("the rows of the list of files", () => {
   it("marks the file a failed export stopped at as not written", async () => {
     const { plannedExportFiles } = await getOverview();
     const sessionExportOutcome: SessionExportOutcome = {
-      kind: "cancelled",
+      outcomeKind: "cancelled",
       exportFiles: [
-        { kind: "sessionTranscript", name: "a.docx", state: "done", sizeBytes: 18_000 },
-        { kind: "montageVideo", name: "a.mp4", state: "failed", sizeBytes: null },
+        { exportFileKind: "sessionTranscript", name: "a.docx", state: "done", sizeBytes: 18_000 },
+        { exportFileKind: "montageVideo", name: "a.mp4", state: "failed", sizeBytes: null },
       ],
       targetExportFolder: EXPORT_FOLDER,
       startDefaults: START_DEFAULTS,
     };
-    const rows = getExportFileListRows({ kind: "stopped", sessionExportOutcome }, plannedExportFiles);
+    const rows = getExportFileListRows({ roomStateKind: "stopped", sessionExportOutcome }, plannedExportFiles);
     // Then: every kind can still be chosen, and the two the export handled say what became of them
     expect(rows).toHaveLength(plannedExportFiles.length);
     expect(rows.every((row) => row.isChoosable)).toBe(true);
-    expect(rows.filter((row) => row.describesOutcome).map((row) => [row.kind, row.exportFileProgressMark])).toEqual([
+    expect(
+      rows.filter((row) => row.describesOutcome).map((row) => [row.exportFileKind, row.exportFileProgressMark]),
+    ).toEqual([
       ["sessionTranscript", "inFolder"],
       ["montageVideo", "failedToWrite"],
     ]);
@@ -241,8 +251,8 @@ describe("the citation of a moment", () => {
 
 describe("“Seitdem geändert”", () => {
   const getText = (staleReason: StaleExportReason) => formatStaleReason(staleReason, i18n).replace(/\s/g, " ");
-  const LINES = { kind: "transcriptLinesChanged", sourceLabel: "V-02" } as const;
-  const CLOCK = { kind: "deviceClockChanged", deviceLabel: "Kamera Stativ" } as const;
+  const LINES = { staleReasonKind: "transcriptLinesChanged", sourceLabel: "V-02" } as const;
+  const CLOCK = { staleReasonKind: "deviceClockChanged", deviceLabel: "Kamera Stativ" } as const;
 
   it("counts what became of the lines of a transcript", () => {
     expect(getText({ ...LINES, addedLineCount: 12, changedLineCount: 0, removedLineCount: 0 })).toBe(
@@ -363,7 +373,7 @@ describe("the room against the main process", () => {
   it("is one alert for any failure, with the remedies inside it", async () => {
     await openRoom({
       sessionExportOutcome: {
-        kind: "failed",
+        outcomeKind: "failed",
         error: { code: "media/somewhere.unknown", origin: "media", kind: "bug", params: {}, message: "" },
         exportFiles: [],
         targetExportFolder: "/Volumes/Feld/Ausgabe",
@@ -380,7 +390,7 @@ describe("the room against the main process", () => {
   it("says what went wrong in the words of the error, not that it was unexpected", async () => {
     await openRoom({
       sessionExportOutcome: {
-        kind: "failed",
+        outcomeKind: "failed",
         error: {
           code: "media/export.exportFolderMissing",
           origin: "media/export",
@@ -420,7 +430,7 @@ describe("the room against the main process", () => {
     await openRoom(
       {
         sessionExportOutcome: {
-          kind: "failed",
+          outcomeKind: "failed",
           error: {
             code: "media/export.notEnoughSpace",
             origin: "media/export",
@@ -449,10 +459,10 @@ describe("the room against the main process", () => {
 
   /** An export that failed for lack of space, with what the case says differently. */
   const createSpaceFailure = (
-    more: Partial<Extract<SessionExportOutcomeWithoutStartDefaults, { kind: "failed" }>> = {},
+    more: Partial<Extract<SessionExportOutcomeWithoutStartDefaults, { outcomeKind: "failed" }>> = {},
   ) =>
     ({
-      kind: "failed",
+      outcomeKind: "failed",
       error: {
         code: "media/export.notEnoughSpace",
         origin: "media/export",
@@ -500,8 +510,10 @@ describe("the room against the main process", () => {
   it("exports again into the folder of the cancelled export, and says that nothing was written", async () => {
     // Given: cancelled before the first file was finished, in a folder chosen for this one time
     const exportSession = vi.fn(async () => null);
-    const exportFiles = [{ kind: "sessionTranscript", name: "a.docx", state: "pending", sizeBytes: null } as const];
-    const sessionExportOutcome = { kind: "cancelled", exportFiles, targetExportFolder: "/Volumes/USB" } as const;
+    const exportFiles = [
+      { exportFileKind: "sessionTranscript", name: "a.docx", state: "pending", sizeBytes: null } as const,
+    ];
+    const sessionExportOutcome = { outcomeKind: "cancelled", exportFiles, targetExportFolder: "/Volumes/USB" } as const;
     const sessionExportOverview = { oneTimeExportFolder: "/Volumes/USB" };
     await openRoom({ sessionExportOutcome, sessionExportOverview }, { exportSession });
     await act(settle);
@@ -521,7 +533,7 @@ describe("the room against the main process", () => {
       sessionExportOverview: {
         ...overview,
         plannedExportFiles: plannedExportFiles.map((plannedExportFile) =>
-          plannedExportFile.kind === "montageVideo"
+          plannedExportFile.exportFileKind === "montageVideo"
             ? { ...plannedExportFile, isChosen: false, nextAction: "remove", sizeBytes: 2.1e9, isSizeEstimated: false }
             : plannedExportFile,
         ),
@@ -538,15 +550,15 @@ describe("the room against the main process", () => {
 
   it("names every file the next export deletes, however many: the copies of the originals are among the last", async () => {
     // Given: five kinds of files of the last export are no longer chosen
-    const deletedKinds = ["montageVideo", "viewer", "readme", "changeLog", "originals"];
+    const deletedExportFileKinds = ["montageVideo", "viewer", "readme", "changeLog", "originals"];
     const { plannedExportFiles, ...overview } = await getOverview({
-      lastExport: { ...LAST_EXPORT, staleReasons: [{ kind: "contentChanged" }] },
+      lastExport: { ...LAST_EXPORT, staleReasons: [{ staleReasonKind: "contentChanged" }] },
     });
     await openRoom({
       sessionExportOverview: {
         ...overview,
         plannedExportFiles: plannedExportFiles.map((plannedExportFile) =>
-          deletedKinds.includes(plannedExportFile.kind)
+          deletedExportFileKinds.includes(plannedExportFile.exportFileKind)
             ? { ...plannedExportFile, isChosen: false, nextAction: "remove", sizeBytes: 1e9, isSizeEstimated: false }
             : plannedExportFile,
         ),
@@ -581,7 +593,7 @@ describe("the room against the main process", () => {
     const formerSessionExportFolder = "/Volumes/Feld/Ausgabe/Feldtag_2026-09-14_Wochenmarkt";
     const sessionExportOverview = await getOverview({ lastExport: LAST_EXPORT });
     const written = {
-      kind: "written",
+      outcomeKind: "written",
       folder: LAST_EXPORT.folder,
       tookDurationMs: 1,
       originalsCheckCounts: null,
@@ -602,7 +614,7 @@ describe("the room against the main process", () => {
   /** A stale export: how the montage ID changed, and what the next export does with the files of these kinds. */
   const openStaleRoom = async (
     lastExport: Partial<LastSessionExport>,
-    keptKinds: readonly string[],
+    keptExportFileKinds: readonly string[],
     hasVideo = true,
   ) => {
     const { plannedExportFiles } = await getOverview();
@@ -610,11 +622,14 @@ describe("the room against the main process", () => {
       sessionExportOverview: {
         plannedExportFiles: plannedExportFiles.map((plannedFile) => {
           if (!plannedFile.isChosen) return plannedFile;
-          if (plannedFile.kind === "montageVideo" && !hasVideo)
+          if (plannedFile.exportFileKind === "montageVideo" && !hasVideo)
             return { ...plannedFile, isChosen: false, nextAction: "none" };
-          return { ...plannedFile, nextAction: keptKinds.includes(plannedFile.kind) ? "keep" : "write" };
+          return {
+            ...plannedFile,
+            nextAction: keptExportFileKinds.includes(plannedFile.exportFileKind) ? "keep" : "write",
+          };
         }),
-        lastExport: { ...LAST_EXPORT, staleReasons: [{ kind: "contentChanged" }], ...lastExport },
+        lastExport: { ...LAST_EXPORT, staleReasons: [{ staleReasonKind: "contentChanged" }], ...lastExport },
       },
     });
     await act(settle);
@@ -623,14 +638,14 @@ describe("the room against the main process", () => {
   const ONLY_TEXT_CHANGED = { videoBlocks: false, textBlock: true };
 
   it.each`
-    situation                                    | lastExport                                                | keptKinds           | hasVideo | says
+    situation                                    | lastExport                                                | keptExportFileKinds | hasVideo | says
     ${"recordings moved"}                        | ${{ montageIdChange: EVERYTHING_CHANGED }}                | ${[]}               | ${true}  | ${"Bisher FS-53SQ-KK2P-9RTA. Aufnahmen liegen jetzt anders. Deshalb werden alle 8 Dateien neu geschrieben, auch das Montagevideo."}
     ${"recordings moved, but there is no video"} | ${{ montageIdChange: EVERYTHING_CHANGED }}                | ${[]}               | ${false} | ${"Aufnahmen liegen jetzt anders. 7 von 7 Dateien werden neu geschrieben."}
     ${"only text changed"}                       | ${{ montageIdChange: ONLY_TEXT_CHANGED }}                 | ${["montageVideo"]} | ${true}  | ${"nur der dritte Block. 7 von 8 Dateien werden neu geschrieben, das Montagevideo bleibt liegen."}
     ${"the title changed, so every name does"}   | ${{ montageIdChange: ONLY_TEXT_CHANGED }}                 | ${[]}               | ${true}  | ${"nur der dritte Block. 8 von 8 Dateien werden neu geschrieben."}
     ${"the last export is from v0.5.0, no ID"}   | ${{ montageId: "", montageIdChange: EVERYTHING_CHANGED }} | ${[]}               | ${true}  | ${"8 von 8 Dateien werden neu geschrieben."}
-  `("says what the next export writes: $situation", async ({ lastExport, keptKinds, hasVideo, says }) => {
-    await openStaleRoom(lastExport, keptKinds, hasVideo);
+  `("says what the next export writes: $situation", async ({ lastExport, keptExportFileKinds, hasVideo, says }) => {
+    await openStaleRoom(lastExport, keptExportFileKinds, hasVideo);
     expect(getMainText()).toContain(says);
     // Then: nothing is said about recordings while no ID tells, and a video that is written anew cannot be forced
     expect(getMainText().includes("Aufnahmen liegen jetzt anders")).toBe(

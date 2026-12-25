@@ -25,7 +25,7 @@ const CHECKSUM = "0".repeat(64);
 /** The names of the next export into the folder; only what `getOwnFileNames` reads of them. */
 const createExportNames = (originalsNames: readonly string[] = []): ExportNames => ({
   base: BASE_NAME,
-  fileNamesByKind: new Map(originalsNames.length ? [["originals", originalsNames]] : []),
+  fileNamesByExportFileKind: new Map(originalsNames.length ? [["originals", originalsNames]] : []),
   copies: [],
   projectFileName: null,
 });

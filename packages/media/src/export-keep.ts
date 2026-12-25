@@ -136,16 +136,18 @@ function getMontageVideoKey(
           ...getDeviceTracks(sessionTranscript, shots).map(({ deviceId, title }) => [deviceId, title]),
         ]
       : null,
-    shots: shots.map(({ startFrame, endFrame, kind, startPlainDateTimeMs, title, body, videos, audios }) => [
-      [startFrame, endFrame, kind, startPlainDateTimeMs, title, body],
-      videos.map(getMediaRefParts),
-      audios.map((audio) => [
-        ...getMediaRefParts(audio),
-        audio.source.kind,
-        audio.source.deviceId,
-        appliedVolumes.get(audio.source.id) ?? null,
-      ]),
-    ]),
+    shots: shots.map(
+      ({ startFrame, endFrame, kind: montageShotKind, startPlainDateTimeMs, title, body, videos, audios }) => [
+        [startFrame, endFrame, montageShotKind, startPlainDateTimeMs, title, body],
+        videos.map(getMediaRefParts),
+        audios.map((audio) => [
+          ...getMediaRefParts(audio),
+          audio.source.kind,
+          audio.source.deviceId,
+          appliedVolumes.get(audio.source.id) ?? null,
+        ]),
+      ],
+    ),
   });
 }
 
@@ -163,14 +165,14 @@ export function isFileUntouched(outFolder: string, fileName: string, lastExportS
  * @param lastExportState What the last export left in this folder; undefined if there was none.
  */
 export function canKeepFile(
-  kind: keyof ReusableFileKeys,
+  exportFileKind: keyof ReusableFileKeys,
   fileName: string,
   outFolder: string,
   reusableFileKeys: ReusableFileKeys,
   lastExportState: ExportFolderState | undefined,
 ): boolean {
-  const key = reusableFileKeys[kind];
-  if (key === null || !lastExportState || lastExportState.reusableFileKeys[kind] !== key) return false;
+  const key = reusableFileKeys[exportFileKind];
+  if (key === null || !lastExportState || lastExportState.reusableFileKeys[exportFileKind] !== key) return false;
   return isFileUntouched(outFolder, fileName, lastExportState);
 }
 

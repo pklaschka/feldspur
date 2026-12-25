@@ -10,7 +10,7 @@ import { getPictureScale, log, type MontageFormat } from "@feldspur/media";
 import { getLearnedRatio, learnRatio } from "./learned-ratios.ts";
 
 /** Under which name the ratios of a format are kept: how the time grows with the picture differs per computer. */
-const getMontageKind = ({ height, fps }: MontageFormat) => `${height}p${fps}`;
+const getMontageVideoKind = ({ height, fps }: MontageFormat) => `${height}p${fps}`;
 
 /**
  * How long rendering a montage video takes.
@@ -19,7 +19,7 @@ const getMontageKind = ({ height, fps }: MontageFormat) => `${height}p${fps}`;
  * @returns null while this computer has not rendered one yet.
  */
 export function estimateMontageRenderDurationMs(renderWorkMs: number, montageFormat: MontageFormat): number | null {
-  const learnedRatio = getLearnedRatio("montageRenderDuration", getMontageKind(montageFormat));
+  const learnedRatio = getLearnedRatio("montageRenderDuration", getMontageVideoKind(montageFormat));
   if (learnedRatio === null) return null;
   return Math.round(renderWorkMs * getPictureScale(montageFormat) * learnedRatio);
 }
@@ -37,7 +37,7 @@ export function learnMontageRenderDuration(
   if (renderWorkMs <= 0 || renderDurationMs <= 0) return;
   try {
     const ratio = renderDurationMs / renderWorkMs / getPictureScale(montageFormat);
-    learnRatio("montageRenderDuration", getMontageKind(montageFormat), ratio);
+    learnRatio("montageRenderDuration", getMontageVideoKind(montageFormat), ratio);
     log(
       "export",
       `montage video took ${renderDurationMs} ms for ${Math.round(renderWorkMs)} ms of work, ratio ${ratio.toFixed(3)}`,

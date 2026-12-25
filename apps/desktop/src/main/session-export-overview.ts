@@ -59,12 +59,12 @@ export function getNextSessionExport(
   const montageVideoBytes = sizeEstimate.video + (projectExportDefaults.deviceTracks ? sizeEstimate.deviceTracks : 0);
   const originalsBytes = countOriginalsBytes(sessionTranscript.input.sources);
   // The plan knows what lies in the folder; what does not lie there yet is estimated here.
-  const estimatedBytes: Partial<Record<PlannedExportFile["kind"], number>> = {
+  const estimatedBytes: Partial<Record<PlannedExportFile["exportFileKind"], number>> = {
     montageVideo: montageVideoBytes,
     originals: originalsBytes,
   };
   const plannedExportFiles = sessionExportPlan.plannedExportFiles.map((plannedFile): PlannedExportFile => {
-    const sizeBytes = estimatedBytes[plannedFile.kind];
+    const sizeBytes = estimatedBytes[plannedFile.exportFileKind];
     if (plannedFile.sizeBytes !== null || sizeBytes === undefined) return plannedFile;
     return { ...plannedFile, sizeBytes, isSizeEstimated: true };
   });
@@ -114,13 +114,15 @@ export function getMontageIdChange(exportedMontageId: string, montageId: string)
 }
 
 /** Size of an export per kind of file. */
-function getSizeBytesByKind(exportRecord: ExportRecord): LastSessionExport["sizeBytesByKind"] {
-  const sizeBytesByKind: LastSessionExport["sizeBytesByKind"] = {};
+function getSizeBytesByExportFileKind(exportRecord: ExportRecord): LastSessionExport["sizeBytesByExportFileKind"] {
+  const sizeBytesByExportFileKind: LastSessionExport["sizeBytesByExportFileKind"] = {};
   for (const fileName of exportRecord.files) {
-    const kind = getExportFileKind(fileName);
-    if (kind) sizeBytesByKind[kind] = (sizeBytesByKind[kind] ?? 0) + getExportFileSizeBytes(exportRecord, fileName);
+    const exportFileKind = getExportFileKind(fileName);
+    if (exportFileKind)
+      sizeBytesByExportFileKind[exportFileKind] =
+        (sizeBytesByExportFileKind[exportFileKind] ?? 0) + getExportFileSizeBytes(exportRecord, fileName);
   }
-  return sizeBytesByKind;
+  return sizeBytesByExportFileKind;
 }
 
 /** An export of a session as the room shows it; null for none. */
@@ -133,7 +135,7 @@ function getLastSessionExport(
   const exportStatus = getStatusOfExport(store, sessionId, sessionTranscript, exportRecord);
   if (!exportStatus) return null;
   const { record: lastExport, staleReasons, missingFileNames } = exportStatus;
-  const kindsInFolder = lastExport.files
+  const exportFileKindsInFolder = lastExport.files
     .filter((fileName) => !missingFileNames.includes(fileName))
     .flatMap((fileName) => getExportFileKind(fileName) ?? []);
   return {
@@ -145,9 +147,9 @@ function getLastSessionExport(
       (byteSum, fileName) => byteSum + getExportFileSizeBytes(lastExport, fileName),
       0,
     ),
-    sizeBytesByKind: getSizeBytesByKind(lastExport),
+    sizeBytesByExportFileKind: getSizeBytesByExportFileKind(lastExport),
     tookDurationMs: lastExport.tookDurationMs,
-    fileKindsInFolder: [...new Set(kindsInFolder)],
+    exportFileKindsInFolder: [...new Set(exportFileKindsInFolder)],
     missingFileNames,
     staleReasons,
     montageIdChange: getMontageIdChange(lastExport.montageId, sessionTranscript.header.montageId),

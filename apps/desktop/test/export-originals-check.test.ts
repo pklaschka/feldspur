@@ -81,7 +81,7 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
     // When: exporting
     const { outcome, steps } = await exportInto(createExportFolder(folder, "ok"));
     expect(outcome).toMatchObject({
-      kind: "written",
+      outcomeKind: "written",
       originalsCheckCounts: { unchangedCount: 1, missingCount: 0, changedCount: 0 },
     });
     // Then: the check is the first step and counts the file's bytes
@@ -103,7 +103,7 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
     const parent = createExportFolder(folder, "veraendert");
     const { outcome } = await exportInto(parent);
     expect(outcome).toMatchObject({
-      kind: "held",
+      outcomeKind: "held",
       targetExportFolder: parent,
       originalsCheck: { blocking: [], warnings: [expect.any(String)] },
     });
@@ -112,7 +112,7 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
 
     // When: “Trotzdem ausgeben” (export anyway) is chosen, the export follows after the same check
     const { outcome: acceptedOutcome } = await exportInto(parent, { acceptOriginals: true });
-    expect(acceptedOutcome).toMatchObject({ kind: "written", originalsCheckCounts: { changedCount: 1 } });
+    expect(acceptedOutcome).toMatchObject({ outcomeKind: "written", originalsCheckCounts: { changedCount: 1 } });
     // Then: the companion log says so, and the next export would leave it in the folder
     const lastExport = store.getExportRecord(sessionId)!;
     const companionLogName = lastExport.files.find((fileName) => fileName.endsWith("_Begleitprotokoll.csv"))!;
@@ -122,7 +122,7 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
       lastExport,
       sessionExportFolder: lastExport.folder,
       originalStates: getExpectedOriginalStates(store.listSources(sessionId)),
-    }).find((plannedFile) => plannedFile.kind === "companionLog");
+    }).find((plannedFile) => plannedFile.exportFileKind === "companionLog");
     expect(plannedCompanionLog?.nextAction).toBe("keep");
     // Then: the export counts as current (the check changes nothing in the state)
     const settings = getExportSettings(store, sessionId, WITHOUT_VIDEO);
@@ -136,7 +136,7 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
     try {
       // When: exporting anyway, the export stops without writing
       const { outcome } = await exportInto(createExportFolder(folder, "fehlt"), { video: true, acceptOriginals: true });
-      expect(outcome).toMatchObject({ kind: "held", originalsCheck: { blocking: [expect.any(String)] } });
+      expect(outcome).toMatchObject({ outcomeKind: "held", originalsCheck: { blocking: [expect.any(String)] } });
       expect(readdirSync(join(folder, "fehlt"))).toEqual([]);
     } finally {
       renameSync(away, video);
@@ -151,7 +151,7 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
     // When: cancelled during the check
     const { outcome } = await exportInto(createExportFolder(folder, "abbruch"), { onStep: abortExport });
     // Then: the app reports the cancellation and has written nothing
-    expect(outcome).toMatchObject({ kind: "cancelled", exportFiles: [] });
+    expect(outcome).toMatchObject({ outcomeKind: "cancelled", exportFiles: [] });
     expect(readdirSync(join(folder, "abbruch"))).toEqual([]);
     expect(isExportRunning()).toBe(false);
   });

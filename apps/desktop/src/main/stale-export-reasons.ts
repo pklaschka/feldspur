@@ -68,7 +68,7 @@ function getTranscriptReason(sourceLabel: string, lineChanges: readonly NetRowCh
       Object.keys(after).some((column) => column !== READ_COLUMN && before[column] !== after[column]),
   ).length;
   if (addedLineCount + changedLineCount + removedLineCount === 0) return null;
-  return { kind: "transcriptLinesChanged", sourceLabel, addedLineCount, changedLineCount, removedLineCount };
+  return { staleReasonKind: "transcriptLinesChanged", sourceLabel, addedLineCount, changedLineCount, removedLineCount };
 }
 
 /** The offset of a clock set by hand; null for any other clock, whose offset the row does not tell. */
@@ -101,7 +101,7 @@ function getReasonsByOutcomeKey(store: ProjectStore, sessionId: string, steps: r
       `devices ${device.id}`,
       beforeOffsetMs === nowOffsetMs
         ? null
-        : { kind: "deviceClockChanged", deviceLabel: device.label, beforeOffsetMs, nowOffsetMs },
+        : { staleReasonKind: "deviceClockChanged", deviceLabel: device.label, beforeOffsetMs, nowOffsetMs },
     );
   }
   return reasons;
@@ -132,7 +132,7 @@ function getChangeGroups(store: ProjectStore, sessionId: string, steps: readonly
   );
   const labelGroups = [...stepsByLabel.values()].map((labelSteps): ChangeGroup => ({
     steps: labelSteps,
-    staleReason: { kind: "changeLogSteps", newestStep: labelSteps[0]!, stepCount: labelSteps.length },
+    staleReason: { staleReasonKind: "changeLogSteps", newestStep: labelSteps[0]!, stepCount: labelSteps.length },
   }));
   const getNewestStepNumber = (group: ChangeGroup) => group.steps[0]?.step ?? 0;
   return [...outcomeGroups, ...labelGroups].toSorted((a, b) => getNewestStepNumber(b) - getNewestStepNumber(a));
@@ -178,6 +178,6 @@ export function getChangeLogReasons(
   const unnamedSteps = new Set(changeGroups.flatMap((group) => group.steps).filter((step) => !namedSteps.has(step)));
   return [
     ...changeGroups.filter((group) => namedGroups.has(group)).map((group) => group.staleReason),
-    ...(unnamedSteps.size ? [{ kind: "moreChangeLogSteps" as const, stepCount: unnamedSteps.size }] : []),
+    ...(unnamedSteps.size ? [{ staleReasonKind: "moreChangeLogSteps" as const, stepCount: unnamedSteps.size }] : []),
   ];
 }

@@ -13,7 +13,7 @@ import type {
 } from "../../../shared/api.ts";
 
 /** The outcomes of an export the room keeps showing until the next one or until they are closed. */
-type LastingSessionExportOutcome = Exclude<SessionExportOutcome, { kind: "written" }>;
+type LastingSessionExportOutcome = Exclude<SessionExportOutcome, { outcomeKind: "written" }>;
 
 /**
  * The state of the room “Ausgabe” of a session, each with what its card shows. In the order they win over each other:
@@ -22,28 +22,28 @@ type LastingSessionExportOutcome = Exclude<SessionExportOutcome, { kind: "writte
  */
 export type ExportRoomState =
   /** Why, the exportability says. */
-  | { kind: "nothingToExport"; exportability: Exclude<SessionExportability, "exportable"> }
+  | { roomStateKind: "nothingToExport"; exportability: Exclude<SessionExportability, "exportable"> }
   /** The export of this session runs. */
-  | { kind: "running"; exportRun: ExportRun }
+  | { roomStateKind: "running"; exportRun: ExportRun }
   /** The originals check found something, the export failed, or it was cancelled. */
-  | { kind: "stopped"; sessionExportOutcome: LastingSessionExportOutcome }
+  | { roomStateKind: "stopped"; sessionExportOutcome: LastingSessionExportOutcome }
   /**
    * The next export goes into another folder this one time; it has not started yet. `holdsExport`: an earlier export of
    * the session lies there already.
    */
-  | { kind: "oneTime"; oneTimeExportFolder: string; holdsExport: boolean }
+  | { roomStateKind: "oneTime"; oneTimeExportFolder: string; holdsExport: boolean }
   /** Nothing of the session lies in the export folder yet; another folder may hold an earlier export. */
-  | { kind: "neverExported" }
+  | { roomStateKind: "neverExported" }
   /** The last export no longer matches, or files of it are missing in the folder. */
-  | { kind: "stale"; lastExport: LastSessionExport }
+  | { roomStateKind: "stale"; lastExport: LastSessionExport }
   /**
    * The last export matches (“Der Ordner steht.”); `writtenOutcome` is there directly after an export, for the row
    * “Originale geprüft”. `isElsewhere`: the export went into another folder than the export folder this one time.
    */
   | {
-      kind: "current";
+      roomStateKind: "current";
       lastExport: LastSessionExport;
-      writtenOutcome: Extract<SessionExportOutcome, { kind: "written" }> | null;
+      writtenOutcome: Extract<SessionExportOutcome, { outcomeKind: "written" }> | null;
       isElsewhere: boolean;
     };
 
@@ -56,21 +56,21 @@ const findStoppedOutcome = (
   nextTargetExportFolder: string | null,
 ): LastingSessionExportOutcome | null =>
   sessionExportOutcome &&
-  sessionExportOutcome.kind !== "written" &&
+  sessionExportOutcome.outcomeKind !== "written" &&
   sessionExportOutcome.targetExportFolder === nextTargetExportFolder
     ? sessionExportOutcome
     : null;
 
 /** How the session's last export was written, as long as the project's export folder is the one it started with. */
 const findWrittenOutcome = (sessionExportOutcome: SessionExportOutcome | null, exportFolder: string | null) =>
-  sessionExportOutcome?.kind === "written" && sessionExportOutcome.startDefaults.exportFolder === exportFolder
+  sessionExportOutcome?.outcomeKind === "written" && sessionExportOutcome.startDefaults.exportFolder === exportFolder
     ? sessionExportOutcome
     : null;
 
 /** An export into another folder this one time, right after it and while it matches; `null`: there is none. */
 function findExportElsewhere(
   { lastExportElsewhere }: SessionExportOverview,
-  writtenOutcome: Extract<SessionExportOutcome, { kind: "written" }> | null,
+  writtenOutcome: Extract<SessionExportOutcome, { outcomeKind: "written" }> | null,
 ): LastSessionExport | null {
   if (!lastExportElsewhere || lastExportElsewhere.folder !== writtenOutcome?.folder) return null;
   return isExportCurrent(lastExportElsewhere) ? lastExportElsewhere : null;
@@ -93,20 +93,26 @@ export function getExportRoomState(
 ): ExportRoomState {
   const { exportability, lastExport, oneTimeExportFolder } = sessionExportOverview;
   // First of all: whatever happens to the session meanwhile, its running export must stay in sight and be cancellable.
-  if (exportRun?.sessionId === sessionId) return { kind: "running", exportRun };
-  if (exportability !== "exportable") return { kind: "nothingToExport", exportability };
+  if (exportRun?.sessionId === sessionId) return { roomStateKind: "running", exportRun };
+  if (exportability !== "exportable") return { roomStateKind: "nothingToExport", exportability };
   const stoppedOutcome = findStoppedOutcome(sessionExportOutcome, oneTimeExportFolder ?? exportFolder);
-  if (stoppedOutcome) return { kind: "stopped", sessionExportOutcome: stoppedOutcome };
-  if (oneTimeExportFolder !== null) return { kind: "oneTime", oneTimeExportFolder, holdsExport: lastExport !== null };
+  if (stoppedOutcome) return { roomStateKind: "stopped", sessionExportOutcome: stoppedOutcome };
+  if (oneTimeExportFolder !== null)
+    return { roomStateKind: "oneTime", oneTimeExportFolder, holdsExport: lastExport !== null };
   const lastWrittenOutcome = findWrittenOutcome(sessionExportOutcome, exportFolder);
   const exportElsewhere = findExportElsewhere(sessionExportOverview, lastWrittenOutcome);
   if (exportElsewhere)
-    return { kind: "current", lastExport: exportElsewhere, writtenOutcome: lastWrittenOutcome, isElsewhere: true };
-  if (!lastExport) return { kind: "neverExported" };
-  if (!isExportCurrent(lastExport)) return { kind: "stale", lastExport };
+    return {
+      roomStateKind: "current",
+      lastExport: exportElsewhere,
+      writtenOutcome: lastWrittenOutcome,
+      isElsewhere: true,
+    };
+  if (!lastExport) return { roomStateKind: "neverExported" };
+  if (!isExportCurrent(lastExport)) return { roomStateKind: "stale", lastExport };
   // An outcome about another folder says nothing about this one.
   const writtenOutcome = lastWrittenOutcome?.folder === lastExport.folder ? lastWrittenOutcome : null;
-  return { kind: "current", lastExport, writtenOutcome, isElsewhere: false };
+  return { roomStateKind: "current", lastExport, writtenOutcome, isElsewhere: false };
 }
 
 /** The export a state of the room is about: what its card shows, otherwise the last one into the export folder. */

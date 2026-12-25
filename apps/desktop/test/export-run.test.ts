@@ -30,9 +30,9 @@ const { askRendererForOverlays, askRendererForStills, registerOverlayBridge } =
   await import("../src/main/export-renderer-bridge.ts");
 const { setWindow } = await import("../src/main/state.ts");
 
-const NEW_RUN = { kind: "session", sessionId: "s1", projectSessions: null } as const;
+const NEW_RUN = { exportRunKind: "session", sessionId: "s1", projectSessions: null } as const;
 const CANCELLED: SessionExportOutcome = {
-  kind: "cancelled",
+  outcomeKind: "cancelled",
   exportFiles: [],
   targetExportFolder: "/Ausgabe",
   startDefaults: { exportFolder: "/Ausgabe", videoHeight: 720 },
@@ -175,8 +175,8 @@ describe("how far an export is", () => {
     montageVideo: { renderWorkMs: toMilliseconds({ minutes: 10 }), montageFormat: DEFAULT_FORMAT },
   };
   const createFiles = (montageVideo: ExportFileProgress["state"]): ExportFileProgress[] => [
-    { kind: "sessionTranscript", name: "Einsatz.docx", state: "done", sizeBytes: 18_000 },
-    { kind: "montageVideo", name: "Einsatz.mp4", state: montageVideo, sizeBytes: null },
+    { exportFileKind: "sessionTranscript", name: "Einsatz.docx", state: "done", sizeBytes: 18_000 },
+    { exportFileKind: "montageVideo", name: "Einsatz.mp4", state: montageVideo, sizeBytes: null },
   ];
   const HALF_RENDERED: ExportProgress = {
     step: "montageVideo",
@@ -230,7 +230,7 @@ describe("how far an export is", () => {
     const exportRunReporter = { abortSignal: new AbortController().signal, changeExportRun };
     const progress = createExportProgress(exportRunReporter, { ...WORKLOAD, imageCount: 20 }, WHOLE_EXPORT_RUN);
     const getRemainingDurationMs = () => changeExportRun.mock.lastCall![0].remainingDurationMs;
-    progress.reportFiles([{ kind: "montageVideo", name: "Einsatz.mp4", state: "active", sizeBytes: null }]);
+    progress.reportFiles([{ exportFileKind: "montageVideo", name: "Einsatz.mp4", state: "active", sizeBytes: null }]);
     progress.reportStep("montageVideo", 100, 100);
     expect(getRemainingDurationMs()).toBe(8000);
     // When, Then: a few seconds later without a report

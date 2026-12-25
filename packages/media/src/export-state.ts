@@ -150,14 +150,14 @@ export function getExportFingerprint(
  */
 export type StaleExportReason =
   /** Exported by a version of Feldspur that exported differently. */
-  | { kind: "olderVersion" }
+  | { staleReasonKind: "olderVersion" }
   /** The last export was not finished (`ExportRecord.isIncomplete`). */
-  | { kind: "incomplete" }
+  | { staleReasonKind: "incomplete" }
   /** Steps of the change log since the export, grouped by name; `newestStep` stands for the group. */
-  | { kind: "changeLogSteps"; newestStep: ChangeStep; stepCount: number }
+  | { staleReasonKind: "changeLogSteps"; newestStep: ChangeStep; stepCount: number }
   /** Lines of the transcript of a recording, as they came out since the export, however many steps it took. */
   | {
-      kind: "transcriptLinesChanged";
+      staleReasonKind: "transcriptLinesChanged";
       /** Short label of the recording. */
       sourceLabel: string;
       addedLineCount: number;
@@ -165,20 +165,20 @@ export type StaleExportReason =
       removedLineCount: number;
     }
   /** The clock of a device was set by hand then and is now; positive offsets run ahead of the reference clock. */
-  | { kind: "deviceClockChanged"; deviceLabel: string; beforeOffsetMs: number; nowOffsetMs: number }
+  | { staleReasonKind: "deviceClockChanged"; deviceLabel: string; beforeOffsetMs: number; nowOffsetMs: number }
   /** Further steps beyond the groups listed. */
-  | { kind: "moreChangeLogSteps"; stepCount: number }
+  | { staleReasonKind: "moreChangeLogSteps"; stepCount: number }
   /** The content differs, and no step of the change log explains it. */
-  | { kind: "contentChanged" }
+  | { staleReasonKind: "contentChanged" }
   | ExportSettingChange
   /** Originals that changed or went missing since, by short label. */
-  | { kind: "originalsChanged" | "originalsMissing"; sourceLabels: string[] }
-  | { kind: "sourcesAddedOrRemoved"; addedCount: number; removedCount: number };
+  | { staleReasonKind: "originalsChanged" | "originalsMissing"; sourceLabels: string[] }
+  | { staleReasonKind: "sourcesAddedOrRemoved"; addedCount: number; removedCount: number };
 
 /** One setting that was different at the last export; a reason of `StaleExportReason`. */
 export type ExportSettingChange = {
   [Setting in keyof ExportSettings]: {
-    kind: "settingChanged";
+    staleReasonKind: "settingChanged";
     setting: Setting;
     before: ExportSettings[Setting];
     now: ExportSettings[Setting];
@@ -214,7 +214,7 @@ export function getSettingChanges(before: ExportSettings, now: ExportSettings): 
       (setting) =>
         // The setting's name and its two values belong together; TypeScript cannot follow that through the variable.
         ({
-          kind: "settingChanged",
+          staleReasonKind: "settingChanged",
           setting,
           before: completeBefore[setting],
           now: now[setting],
@@ -233,10 +233,10 @@ export function compareExport(
   now: ExportFingerprint = getExportFingerprint(store, exportRecord.sessionId, settings),
 ): ExportStatus {
   const staleReasons: StaleExportReason[] = [];
-  if (exportRecord.isIncomplete) staleReasons.push({ kind: "incomplete" });
+  if (exportRecord.isIncomplete) staleReasons.push({ staleReasonKind: "incomplete" });
   const then = exportRecord.fingerprint;
-  if (then.version !== now.version) staleReasons.push({ kind: "olderVersion" });
-  else if (then.content !== now.content) staleReasons.push({ kind: "contentChanged" });
+  if (then.version !== now.version) staleReasons.push({ staleReasonKind: "olderVersion" });
+  else if (then.content !== now.content) staleReasons.push({ staleReasonKind: "contentChanged" });
   staleReasons.push(...getSettingChanges(exportRecord.options, settings));
   // Originals: size and modification time per source, compared with the state at export.
   const sources = new Map<Id, Source>(store.listSources(exportRecord.sessionId).map((source) => [source.id, source]));
@@ -249,12 +249,14 @@ export function compareExport(
     if (stamp === MISSING_FILE_STAMP && before !== MISSING_FILE_STAMP) missing.push(id);
     else if (stamp !== MISSING_FILE_STAMP && stamp !== before) changed.push(id);
   }
-  if (changed.length) staleReasons.push({ kind: "originalsChanged", sourceLabels: changed.map(getSourceLabel) });
-  if (missing.length) staleReasons.push({ kind: "originalsMissing", sourceLabels: missing.map(getSourceLabel) });
+  if (changed.length)
+    staleReasons.push({ staleReasonKind: "originalsChanged", sourceLabels: changed.map(getSourceLabel) });
+  if (missing.length)
+    staleReasons.push({ staleReasonKind: "originalsMissing", sourceLabels: missing.map(getSourceLabel) });
   const addedCount = Object.keys(now.originals).filter((id) => !(id in then.originals)).length;
   const removedCount = Object.keys(then.originals).filter((id) => !(id in now.originals)).length;
   if (then.version === now.version && (addedCount || removedCount))
-    staleReasons.push({ kind: "sourcesAddedOrRemoved", addedCount, removedCount });
+    staleReasons.push({ staleReasonKind: "sourcesAddedOrRemoved", addedCount, removedCount });
   const missingFileNames = exportRecord.files.filter((file) => !existsSync(join(exportRecord.folder, file)));
   return { record: exportRecord, staleReasons, missingFileNames };
 }

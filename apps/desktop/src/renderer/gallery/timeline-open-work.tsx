@@ -72,7 +72,7 @@ export const STALE_EXPORT: ExportStatus = {
     fileStamps: {},
     isIncomplete: false,
   },
-  staleReasons: [{ kind: "contentChanged" }],
+  staleReasons: [{ staleReasonKind: "contentChanged" }],
   missingFileNames: [],
 };
 

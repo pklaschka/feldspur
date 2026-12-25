@@ -113,7 +113,7 @@ function learnFromMontageVideo(
   exportResult: ExportResult,
   exportFiles: readonly ExportFileProgress[],
 ): void {
-  if (!exportFiles.some(({ kind, state }) => kind === "montageVideo" && state === "done")) return;
+  if (!exportFiles.some(({ exportFileKind, state }) => exportFileKind === "montageVideo" && state === "done")) return;
   const montageFormat = getMontageFormat(settings);
   const montageFileName = exportResult.files.find((fileName) => getExportFileKind(fileName) === "montageVideo");
   if (montageFileName)
@@ -160,7 +160,7 @@ async function writeSessionExport(
     progress,
   );
   const originalsCheckCounts = countOriginalsCheck(originalsCheck);
-  if (isHeld) return { kind: "held", originalsCheck, targetExportFolder, overrides: options.overrides };
+  if (isHeld) return { outcomeKind: "held", originalsCheck, targetExportFolder, overrides: options.overrides };
   changeExportRun({ originalsCheckCounts });
   // State at the start: whatever changes during the export goes into the next one (and makes this one stale).
   const sessionTranscript = createSessionTranscriptForExport(store, sessionId, settings);
@@ -204,7 +204,7 @@ async function writeSessionExport(
   exportRecordSaver.saveFinished(exportResult, tookDurationMs);
   learnFromMontageVideo(sessionTranscript, settings, exportResult, progress.getExportFiles());
   return {
-    kind: "written",
+    outcomeKind: "written",
     folder: exportResult.folder,
     tookDurationMs,
     originalsCheckCounts,
@@ -244,7 +244,7 @@ export async function exportSessionInRun(
     .finally(() => exportTrace.exportProgress?.stop())
     .catch(async (failure: unknown): Promise<SessionExportOutcomeWithoutStartDefaults> => {
       if (abortSignal.aborted) {
-        return { kind: "cancelled", exportFiles: getExportFiles(), targetExportFolder, overrides };
+        return { outcomeKind: "cancelled", exportFiles: getExportFiles(), targetExportFolder, overrides };
       }
       const error = toFeldspurError(failure, "main/export");
       log("export", `failed: ${error.code}`);
@@ -257,7 +257,7 @@ export async function exportSessionInRun(
         sessionExportFolder: exportTrace.sessionExportFolder,
       });
       return {
-        kind: "failed",
+        outcomeKind: "failed",
         error: toWire(error),
         exportFiles,
         targetExportFolder,
@@ -282,7 +282,7 @@ export async function exportSessionInRun(
 export async function runSessionExport(sessionExportJob: SessionExportJob): Promise<SessionExportOutcome> {
   const { store, webContents, sessionId, targetExportFolder, options } = sessionExportJob;
   return trackExportRun(
-    { kind: "session", sessionId, projectSessions: null },
+    { exportRunKind: "session", sessionId, projectSessions: null },
     webContents,
     async (exportRunReporter) => {
       // What the last export of all sessions said about each session no longer holds once one of them is exported.
@@ -293,7 +293,7 @@ export async function runSessionExport(sessionExportJob: SessionExportJob): Prom
         onWriting: (sessionExportFolder) => projectFolderTopGuard.removeOutdatedTop(sessionExportFolder),
       });
       takeUpOneTimeExportFolders();
-      if (sessionExportOutcome.kind === "written") {
+      if (sessionExportOutcome.outcomeKind === "written") {
         useUpOneTimeExportFolder(sessionId, targetExportFolder);
         await projectFolderTopGuard.restoreTop();
       }

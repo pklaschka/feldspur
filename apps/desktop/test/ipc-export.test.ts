@@ -90,7 +90,7 @@ describe("exporting over IPC", () => {
       canceled: electron.chosenFolder === null,
       filePaths: electron.chosenFolder === null ? [] : [electron.chosenFolder],
     }));
-    work.runSessionExport.mockResolvedValue({ kind: "cancelled", exportFiles: [] });
+    work.runSessionExport.mockResolvedValue({ outcomeKind: "cancelled", exportFiles: [] });
     work.runProjectExport.mockImplementation(async (_store, _page, folder: string) => ({ folder, sessions: [] }));
     setWindow({ isDestroyed: () => true, setTitle: () => {} } as never);
     openStore(join(userData, `Projekt-${++projectCount}.feldspur`), { create: true });
@@ -161,17 +161,23 @@ describe("exporting over IPC", () => {
     await invoke(IPC.exportSession, "s1", { targetExportFolder: DEFAULT_FOLDER });
     expect(getLastJob()).toMatchObject({ sessionId: "s1", targetExportFolder: DEFAULT_FOLDER });
     const archiveFolder = join(userData, "Archiv");
-    keepSessionExportOutcome("s1", { kind: "failed", targetExportFolder: archiveFolder } as SessionExportOutcome);
+    keepSessionExportOutcome("s1", {
+      outcomeKind: "failed",
+      targetExportFolder: archiveFolder,
+    } as SessionExportOutcome);
     await invoke(IPC.exportSession, "s1", { targetExportFolder: archiveFolder });
     expect(getLastJob()).toMatchObject({ sessionId: "s1", targetExportFolder: archiveFolder });
     // When, Then: a finished export elsewhere is no reason to write there again
-    keepSessionExportOutcome("s1", { kind: "written", folder: join(archiveFolder, "Einsatz") } as SessionExportOutcome);
+    keepSessionExportOutcome("s1", {
+      outcomeKind: "written",
+      folder: join(archiveFolder, "Einsatz"),
+    } as SessionExportOutcome);
     await expect(invoke(IPC.exportSession, "s1", { targetExportFolder: archiveFolder })).rejects.toThrow("unexpected");
   });
 
   it("forgets how an export stopped when the same folder is chosen again, not when it is another one", async () => {
     // Given: an export into the folder for one time failed
-    keepSessionExportOutcome("s1", { kind: "failed", targetExportFolder: OTHER_FOLDER } as SessionExportOutcome);
+    keepSessionExportOutcome("s1", { outcomeKind: "failed", targetExportFolder: OTHER_FOLDER } as SessionExportOutcome);
     // When, Then
     electron.chosenFolder = join(userData, "Archiv");
     await invoke(IPC.chooseOneTimeExportFolder, "s1");
@@ -224,7 +230,7 @@ describe("exporting over IPC", () => {
     const ownPath = join(userData, "LIESMICH.html");
     writeFileSync(ownPath, "my own");
     const keepFailure = (sessionId: string, pathToFix: string | null) =>
-      keepSessionExportOutcome(sessionId, { kind: "failed", pathToFix } as SessionExportOutcome);
+      keepSessionExportOutcome(sessionId, { outcomeKind: "failed", pathToFix } as SessionExportOutcome);
     keepFailure("s1", ownPath);
     keepFailure("s2", null);
     // When, Then

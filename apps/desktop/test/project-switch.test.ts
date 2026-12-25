@@ -195,7 +195,7 @@ describe("while an export runs", () => {
     setWindow({ isDestroyed: () => true, setTitle: () => {} } as unknown as BrowserWindow);
     let endExport = () => {};
     const exportRun = trackExportRun(
-      { kind: "session", sessionId: exportedSessionId, projectSessions: null },
+      { exportRunKind: "session", sessionId: exportedSessionId, projectSessions: null },
       fakeWebContents(),
       () => new Promise<void>((resolve) => (endExport = resolve)),
     );

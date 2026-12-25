@@ -69,7 +69,7 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
   it("ends as cancelled and no longer counts the old export in the same folder as current", async () => {
     // Given: a finished export without video, recorded as the last state in the project file
     const out = createExportFolder(folder, "ausgabe");
-    expect(await exportInto(out)).toMatchObject({ kind: "written" });
+    expect(await exportInto(out)).toMatchObject({ outcomeKind: "written" });
     expect(store.getExportRecord(sessionId)).toMatchObject({ isIncomplete: false });
 
     // When: exporting with video into the same folder and cancelling during the video
@@ -77,13 +77,15 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
     const outcome = await exportInto(out, { video: true, window });
 
     // Then: the list of files says which are there, and the half-written video is gone
-    expect(outcome).toMatchObject({ kind: "cancelled", overrides: { videoHeight: 540 } });
-    const exportFiles = outcome.kind === "cancelled" ? outcome.exportFiles : [];
-    expect(exportFiles.find(({ kind }) => kind === "montageVideo")).toMatchObject({ state: "pending" });
+    expect(outcome).toMatchObject({ outcomeKind: "cancelled", overrides: { videoHeight: 540 } });
+    const exportFiles = outcome.outcomeKind === "cancelled" ? outcome.exportFiles : [];
+    expect(exportFiles.find(({ exportFileKind }) => exportFileKind === "montageVideo")).toMatchObject({
+      state: "pending",
+    });
     expect(exportFiles.some(({ state }) => state === "active")).toBe(false);
     // And: what is finished has the size it has in the folder
     const transcriptName = getFileNames(out).find((fileName) => fileName.endsWith(".docx"))!;
-    expect(exportFiles.find(({ kind }) => kind === "sessionTranscript")?.sizeBytes).toBe(
+    expect(exportFiles.find(({ exportFileKind }) => exportFileKind === "sessionTranscript")?.sizeBytes).toBe(
       statSync(join(out, readdirSync(out)[0]!, transcriptName)).size,
     );
     expect(getFileNames(out).filter((fileName) => fileName.includes(".mp4"))).toEqual([]);
@@ -156,14 +158,14 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
     const outcome = await exportInto(out, { video: true, window });
     // Then: the reason and the files are kept for the page that was loaded anew
     expect(outcome).toMatchObject({
-      kind: "failed",
+      outcomeKind: "failed",
       targetExportFolder: out,
       error: { code: "main/export-renderer-bridge.surfaceGone" },
     });
     expect(getSessionExportOutcome(sessionId)).toEqual(outcome);
     expect(isExportRunning()).toBe(false);
     // And: the next export is possible again
-    expect(await exportInto(out)).toMatchObject({ kind: "written" });
+    expect(await exportInto(out)).toMatchObject({ outcomeKind: "written" });
   });
 
   it("goes on without a montage video when the UI reloads", async () => {
@@ -172,7 +174,9 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
       if (exportRun?.exportProgress) reloadPage(window.webContents);
     });
     // When, Then
-    expect(await exportInto(createExportFolder(folder, "neu-geladen"), { window })).toMatchObject({ kind: "written" });
+    expect(await exportInto(createExportFolder(folder, "neu-geladen"), { window })).toMatchObject({
+      outcomeKind: "written",
+    });
   });
 
   it("does not take a frame that loads in the page, or a change of room, for a reload", async () => {
@@ -186,7 +190,7 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
     });
     // When, Then: it ran until then
     expect(await exportInto(createExportFolder(folder, "raumwechsel"), { video: true, window })).toMatchObject({
-      kind: "cancelled",
+      outcomeKind: "cancelled",
     });
   });
 
@@ -205,7 +209,7 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
     mkdirSync(getPath(".docx"));
     // When
     store.updateSession(sessionId, { place: "Südstadt" });
-    expect(await exportInto(out)).toMatchObject({ kind: "failed", targetExportFolder: out });
+    expect(await exportInto(out)).toMatchObject({ outcomeKind: "failed", targetExportFolder: out });
     // Then: nothing was written; state and “Erneut ausgeben” (export again) including the folder remain
     expect(store.getExportRecord(sessionId)).toEqual(lastExport);
     expect(existsSync(getPath(".xlsx"))).toBe(true);
@@ -218,7 +222,7 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
     // When
     const outcome = await exportInto(join(missingDrive, "Ausgabe"));
     // Then
-    expect(outcome).toMatchObject({ kind: "failed", error: { code: "media/export.exportFolderMissing" } });
+    expect(outcome).toMatchObject({ outcomeKind: "failed", error: { code: "media/export.exportFolderMissing" } });
     expect(existsSync(missingDrive)).toBe(false);
   });
 });

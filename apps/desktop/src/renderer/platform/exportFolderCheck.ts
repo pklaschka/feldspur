@@ -10,9 +10,9 @@ import type { Platform } from "./platform.ts";
 /** How the last check of an export folder ended, as far as it still has something to say. */
 export type ExportFolderCheckOutcome =
   /** Every file of the checksum list was read; the answer says which ones differ. */
-  | { kind: "checked"; folderCheck: FolderCheck }
+  | { outcomeKind: "checked"; folderCheck: FolderCheck }
   /** The check failed as a whole, for example because the folder has no checksum list. */
-  | { kind: "failed"; error: unknown };
+  | { outcomeKind: "failed"; error: unknown };
 
 const RUN_KEY = ["exportFolderCheck", "run"] as const;
 const OUTCOME_KEY = ["exportFolderCheck", "outcome"] as const;

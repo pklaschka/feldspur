@@ -94,7 +94,7 @@ function keepAwake(webContents: WebContents): () => void {
  * @throws `exportRunning` while another export is not over yet.
  */
 export async function trackExportRun<T>(
-  newRun: Pick<ExportRun, "kind" | "sessionId" | "projectSessions">,
+  newRun: Pick<ExportRun, "exportRunKind" | "sessionId" | "projectSessions">,
   webContents: WebContents,
   work: (exportRunReporter: ExportRunReporter) => Promise<T>,
 ): Promise<T> {

@@ -65,7 +65,7 @@ function hasStoppedIn(sessionId: string, folder: string): boolean {
   const sessionExportOutcome = getSessionExportOutcome(sessionId);
   return (
     sessionExportOutcome !== null &&
-    sessionExportOutcome.kind !== "written" &&
+    sessionExportOutcome.outcomeKind !== "written" &&
     isSamePath(sessionExportOutcome.targetExportFolder, folder)
   );
 }

@@ -71,7 +71,7 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
   /** State per kind of file as last reported. */
   let states: Record<string, string>;
   const noteStates = (list: ExportFileProgress[]) => {
-    states = Object.fromEntries(list.map((file) => [file.kind, file.state]));
+    states = Object.fromEntries(list.map((file) => [file.exportFileKind, file.state]));
   };
   const getRecord = () => day.store.getExportRecord(day.sessionId)!;
   /** Makes the next export render the video anew. */
@@ -95,7 +95,7 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
     const result = await exportDay(day, ALL_FILES, {
       onFiles: (list) => {
         const active = list.find((file) => file.state === "active");
-        if (active && started.at(-1) !== active.kind) started.push(active.kind);
+        if (active && started.at(-1) !== active.exportFileKind) started.push(active.exportFileKind);
       },
     });
     // Then: what is quick and always included comes before the video, the checksum list last

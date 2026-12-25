@@ -58,7 +58,7 @@ describe.skipIf(!hasFFmpeg())("an export that filled up the drive", () => {
   /** The outcome with this much free space left afterwards, and the montage video in this state when it stopped. */
   const getOutcome = (freeBytes: number, videoState: ExportFileProgress["state"]) => {
     disk.freeBytes = freeBytes;
-    disk.exportFiles = [{ kind: "montageVideo", name: "a.mp4", state: videoState, sizeBytes: null }];
+    disk.exportFiles = [{ exportFileKind: "montageVideo", name: "a.mp4", state: videoState, sizeBytes: null }];
     return runSessionExport({
       store,
       webContents: openExportWindow(setWindow).webContents,
@@ -69,7 +69,7 @@ describe.skipIf(!hasFFmpeg())("an export that filled up the drive", () => {
   };
 
   it("says how much the montage video still needs, less by what was freed", async () => {
-    const failed = { kind: "failed", error: { code: "media/write-check.diskFull" } };
+    const failed = { outcomeKind: "failed", error: { code: "media/write-check.diskFull" } };
     // When: no space at all, then 1000 bytes
     const onFullDisk = await getOutcome(0, "active");
     const afterFreeing = await getOutcome(1000, "active");
@@ -83,12 +83,12 @@ describe.skipIf(!hasFFmpeg())("an export that filled up the drive", () => {
     { situation: "the video is finished", freeBytes: 0, videoState: "done" },
     { situation: "enough space is free again", freeBytes: 1e12, videoState: "active" },
   ])("names no number if $situation", async ({ freeBytes, videoState }) => {
-    expect(await getOutcome(freeBytes, videoState)).toMatchObject({ kind: "failed", missingBytes: null });
+    expect(await getOutcome(freeBytes, videoState)).toMatchObject({ outcomeKind: "failed", missingBytes: null });
   });
 });
 
 /** What the outcome says is missing; it must be a failure that says it. */
 function getMissingBytes(outcome: Awaited<ReturnType<typeof runSessionExport>>): number {
-  if (outcome.kind !== "failed" || outcome.missingBytes === null) throw new Error("nothing said to be missing");
+  if (outcome.outcomeKind !== "failed" || outcome.missingBytes === null) throw new Error("nothing said to be missing");
   return outcome.missingBytes;
 }

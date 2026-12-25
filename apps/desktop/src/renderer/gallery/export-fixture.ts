@@ -39,7 +39,7 @@ const FILE_SIZE_BYTES: Record<ExportFileKind, number> = {
 };
 
 /** The eight files a project exports as it is created. */
-const CHOSEN_FILE_KINDS: readonly ExportFileKind[] = [
+const CHOSEN_EXPORT_FILE_KINDS: readonly ExportFileKind[] = [
   "sessionTranscript",
   "documentVariables",
   "companionLog",
@@ -50,28 +50,28 @@ const CHOSEN_FILE_KINDS: readonly ExportFileKind[] = [
   "checksumList",
 ];
 
-const ALL_FILE_KINDS = Object.keys(EXPORT_FILE_KINDS) as ExportFileKind[];
+const ALL_EXPORT_FILE_KINDS = Object.keys(EXPORT_FILE_KINDS) as ExportFileKind[];
 
 /** The list of files of a session that was exported: `keptKinds` still match, every other chosen file is rewritten. */
-export const createPlannedExportFiles = (keptKinds: readonly ExportFileKind[]): PlannedExportFile[] =>
-  ALL_FILE_KINDS.map((kind) => {
-    const isChosen = CHOSEN_FILE_KINDS.includes(kind);
+export const createPlannedExportFiles = (keptExportFileKinds: readonly ExportFileKind[]): PlannedExportFile[] =>
+  ALL_EXPORT_FILE_KINDS.map((exportFileKind) => {
+    const isChosen = CHOSEN_EXPORT_FILE_KINDS.includes(exportFileKind);
     return {
-      kind,
+      exportFileKind,
       isChosen,
-      nextAction: !isChosen ? "none" : keptKinds.includes(kind) ? "keep" : "write",
-      sizeBytes: FILE_SIZE_BYTES[kind],
+      nextAction: !isChosen ? "none" : keptExportFileKinds.includes(exportFileKind) ? "keep" : "write",
+      sizeBytes: FILE_SIZE_BYTES[exportFileKind],
       isSizeEstimated: !isChosen,
     };
   });
 
 /** The files of a running or ended export: the first `doneCount` lie in the folder, the next has `nextState`. */
 export const createExportFiles = (doneCount: number, nextState: ExportFileState): ExportFileProgress[] =>
-  CHOSEN_FILE_KINDS.map((kind, index) => ({
-    kind,
-    name: kind,
+  CHOSEN_EXPORT_FILE_KINDS.map((exportFileKind, index) => ({
+    exportFileKind,
+    name: exportFileKind,
     state: index < doneCount ? "done" : index === doneCount ? nextState : "pending",
-    sizeBytes: index < doneCount ? FILE_SIZE_BYTES[kind] : null,
+    sizeBytes: index < doneCount ? FILE_SIZE_BYTES[exportFileKind] : null,
   }));
 
 /** An export of two days after the session; a transcript was imported and a clock set since. */
@@ -81,20 +81,22 @@ export const LAST_EXPORT: LastSessionExport = {
   montageId: "FS-53SQ-KK2P-9RTA",
   fileCount: 8,
   totalSizeBytes: 2.1e9,
-  sizeBytesByKind: Object.fromEntries(CHOSEN_FILE_KINDS.map((kind) => [kind, FILE_SIZE_BYTES[kind]])),
+  sizeBytesByExportFileKind: Object.fromEntries(
+    CHOSEN_EXPORT_FILE_KINDS.map((exportFileKind) => [exportFileKind, FILE_SIZE_BYTES[exportFileKind]]),
+  ),
   tookDurationMs: toMilliseconds({ minutes: 19 }),
-  fileKindsInFolder: [...CHOSEN_FILE_KINDS],
+  exportFileKindsInFolder: [...CHOSEN_EXPORT_FILE_KINDS],
   missingFileNames: [],
   staleReasons: [
     {
-      kind: "transcriptLinesChanged",
+      staleReasonKind: "transcriptLinesChanged",
       sourceLabel: "V-02",
       addedLineCount: 12,
       changedLineCount: 0,
       removedLineCount: 0,
     },
     {
-      kind: "deviceClockChanged",
+      staleReasonKind: "deviceClockChanged",
       deviceLabel: "Kamera Stativ",
       beforeOffsetMs: toMilliseconds({ minutes: 2, seconds: 45 }),
       nowOffsetMs: toMilliseconds({ minutes: 2, seconds: 47 }),
@@ -114,7 +116,7 @@ const ORIGINALS_CHECK_COUNTS = { unchangedCount: 21, missingCount: 2, changedCou
 
 /** An export of this session at the montage video, with three files in the folder. */
 export const EXPORT_RUN: ExportRun = {
-  kind: "session",
+  exportRunKind: "session",
   sessionId: SESSION_ID,
   isCancelling: false,
   exportProgress: {
@@ -145,8 +147,8 @@ export const createWireError = (code: string, params: WireError["params"]): Wire
 });
 
 /** An export that just finished, with two originals missing. */
-export const WRITTEN: Extract<SessionExportOutcomeWithoutStartDefaults, { kind: "written" }> = {
-  kind: "written",
+export const WRITTEN: Extract<SessionExportOutcomeWithoutStartDefaults, { outcomeKind: "written" }> = {
+  outcomeKind: "written",
   folder: SESSION_EXPORT_FOLDER,
   tookDurationMs: toMilliseconds({ minutes: 19 }),
   originalsCheckCounts: ORIGINALS_CHECK_COUNTS,
@@ -165,7 +167,7 @@ const CURRENT_EXPORT: LastSessionExport = {
 /** The session as it is right after an export: everything lies in the folder and matches. */
 export const CURRENT_OVERVIEW: ExportStandInOptions["sessionExportOverview"] = {
   montageId: "FS-53SQ-NM6H-MSXX",
-  plannedExportFiles: createPlannedExportFiles(CHOSEN_FILE_KINDS),
+  plannedExportFiles: createPlannedExportFiles(CHOSEN_EXPORT_FILE_KINDS),
   lastExport: CURRENT_EXPORT,
 };
 
@@ -176,8 +178,8 @@ export const EXPORT_ELSEWHERE: LastSessionExport = {
 };
 
 /** An export that stopped at the montage video for lack of space; three files are written. */
-export const NO_SPACE: Extract<SessionExportOutcomeWithoutStartDefaults, { kind: "failed" }> = {
-  kind: "failed",
+export const NO_SPACE: Extract<SessionExportOutcomeWithoutStartDefaults, { outcomeKind: "failed" }> = {
+  outcomeKind: "failed",
   error: createWireError("media/export.notEnoughSpace", { missingBytes: 1.2e9, forWhat: "montageVideo" }),
   exportFiles: createExportFiles(3, "failed"),
   targetExportFolder: EXPORT_FOLDER,
@@ -189,7 +191,7 @@ const [FIRST_SOURCE, SECOND_SOURCE] = VIEW.sources;
 
 /** An export the originals check holds: one file is gone, one has changed. */
 export const HELD: SessionExportOutcomeWithoutStartDefaults = {
-  kind: "held",
+  outcomeKind: "held",
   targetExportFolder: EXPORT_FOLDER,
   originalsCheck: {
     checks: [

@@ -184,5 +184,5 @@ export function getNextActions(day: ExportDay, settings: ExportSettings = DAY_SE
     lastExport: findRecordOfOutFolder(day),
     sessionExportFolder: outFolder,
   });
-  return Object.fromEntries(plannedFiles.map(({ kind, nextAction }) => [kind, nextAction]));
+  return Object.fromEntries(plannedFiles.map(({ exportFileKind, nextAction }) => [exportFileKind, nextAction]));
 }

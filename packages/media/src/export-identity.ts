@@ -10,7 +10,7 @@
  */
 import { join } from "node:path";
 import type { Id } from "@feldspur/core";
-import { EXPORT_FILE_NAME_BY_KIND } from "./export-names.ts";
+import { FILE_NAME_BY_EXPORT_FILE_KIND } from "./export-names.ts";
 import { findZipEntry } from "./zip.ts";
 
 /** Name of the custom document property that holds the session's id. */
@@ -48,8 +48,8 @@ export const hasSessionProperty = (path: string): boolean => findSessionId(path)
  */
 export function getExportSessionIds(folder: string, baseName: string): Set<Id> {
   const fileNames = [
-    EXPORT_FILE_NAME_BY_KIND.sessionTranscript(baseName),
-    EXPORT_FILE_NAME_BY_KIND.documentVariables(baseName),
+    FILE_NAME_BY_EXPORT_FILE_KIND.sessionTranscript(baseName),
+    FILE_NAME_BY_EXPORT_FILE_KIND.documentVariables(baseName),
   ];
   return new Set(fileNames.flatMap((fileName) => findSessionId(join(folder, fileName)) ?? []));
 }

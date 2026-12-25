@@ -110,11 +110,11 @@ const IS_FILE_CHOSEN = {
 
 /** The list of files before the first export: everything chosen is written, only the video's size is estimated. */
 const createPlannedExportFiles = (projectExportDefaults: ProjectExportDefaults): PlannedExportFile[] =>
-  (Object.keys(EXPORT_FILE_KINDS) as ExportFileKind[]).map((kind) => {
-    const isChosen = IS_FILE_CHOSEN[kind](projectExportDefaults);
-    const isSizeEstimated = kind === "montageVideo";
+  (Object.keys(EXPORT_FILE_KINDS) as ExportFileKind[]).map((exportFileKind) => {
+    const isChosen = IS_FILE_CHOSEN[exportFileKind](projectExportDefaults);
+    const isSizeEstimated = exportFileKind === "montageVideo";
     return {
-      kind,
+      exportFileKind,
       isChosen,
       nextAction: isChosen ? "write" : "none",
       sizeBytes: isSizeEstimated ? MONTAGE_VIDEO_BYTES : null,
@@ -197,7 +197,7 @@ function createOneTimeExportFolderStandIns(
 
 /** An export without anything said about how it ends. */
 const WRITTEN: SessionExportOutcomeWithoutStartDefaults = {
-  kind: "written",
+  outcomeKind: "written",
   folder: `${EXPORT_FOLDER}/2026-09-14_Wochenmarkt`,
   tookDurationMs: toMilliseconds({ minutes: 19 }),
   originalsCheckCounts: null,
@@ -268,7 +268,7 @@ export function createExportStandIns(options: ExportStandInOptions = {}): Export
     getDefaults,
     // As the main process does: how an export into the same folder stopped is forgotten.
     (oneTimeExportFolder) => {
-      if (!sessionExportOutcome || sessionExportOutcome.kind === "written") return;
+      if (!sessionExportOutcome || sessionExportOutcome.outcomeKind === "written") return;
       if (sessionExportOutcome.targetExportFolder === oneTimeExportFolder) sessionExportOutcome = null;
     },
   );

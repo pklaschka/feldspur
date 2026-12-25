@@ -25,11 +25,11 @@ describe("Companion log", () => {
   afterEach(() => store.close());
 
   let sourceCount = 0;
-  const addSource = (kind: Source["kind"], deviceId: string, more: Partial<Source> = {}) =>
+  const addSource = (sourceKind: Source["kind"], deviceId: string, more: Partial<Source> = {}) =>
     store.addSource({
       sessionId,
       deviceId,
-      kind,
+      kind: sourceKind,
       fileName: `Datei-${++sourceCount}`,
       originalPath: "/x",
       sizeBytes: 1,
@@ -38,10 +38,10 @@ describe("Companion log", () => {
       durationMs: null,
       ...more,
     });
-  const addTime = (source: Source, plainDateTimeMs: number, kind: "metadata" | "filename" = "metadata") =>
+  const addTime = (source: Source, plainDateTimeMs: number, evidenceKind: "metadata" | "filename" = "metadata") =>
     store.addEvidence({
       sourceId: source.id,
-      kind,
+      kind: evidenceKind,
       clock: "device",
       uncertaintyMs: 1000,
       detail: "Metadaten",
@@ -133,10 +133,12 @@ describe("Companion log", () => {
   });
 
   it("names the kinds of files in German", () => {
-    const kinds = (["audio", "video", "photo", "diary", "note"] as const).map((kind) => addSource(kind, recorderId));
+    const sources = (["audio", "video", "photo", "diary", "note"] as const).map((sourceKind) =>
+      addSource(sourceKind, recorderId),
+    );
     expect(getColumn("Art")).toEqual(
       Object.fromEntries(
-        ["Audio", "Video", "Foto", "Tagebuch", "Notiz"].map((name, index) => [kinds[index]!.label, name]),
+        ["Audio", "Video", "Foto", "Tagebuch", "Notiz"].map((name, index) => [sources[index]!.label, name]),
       ),
     );
   });

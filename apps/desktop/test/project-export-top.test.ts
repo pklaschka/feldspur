@@ -90,7 +90,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
     await exportAll();
     store.updateSession(sessionIds[0]!, { place: "Nordstadt" });
     // When
-    expect(await exportOne(sessionIds[0]!)).toMatchObject({ kind: "written" });
+    expect(await exportOne(sessionIds[0]!)).toMatchObject({ outcomeKind: "written" });
     // Then
     expect(getTopFiles()).toEqual(TOP_FILES);
     expect(readFileSync(join(out, "LIESMICH.html"), "utf8")).toContain("Nordstadt");
@@ -107,7 +107,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
   });
 
   it("is never created by the export of a single session", async () => {
-    for (const sessionId of sessionIds) expect(await exportOne(sessionId)).toMatchObject({ kind: "written" });
+    for (const sessionId of sessionIds) expect(await exportOne(sessionId)).toMatchObject({ outcomeKind: "written" });
     expect(getTopFiles()).toEqual([]);
   });
 
@@ -119,7 +119,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
     const otherStore = ProjectStore.open(":memory:");
     const otherSessionId = otherStore.addSession({ title: "Hafen", date: "2026-10-01", extra: {} }).id;
     applyImport(otherStore, otherSessionId, await scanPaths([raw]));
-    expect(await exportOne(otherSessionId, SETTINGS, otherStore)).toMatchObject({ kind: "written" });
+    expect(await exportOne(otherSessionId, SETTINGS, otherStore)).toMatchObject({ outcomeKind: "written" });
     otherStore.close();
     // Then
     expect(getTopFiles()).toEqual(TOP_FILES);
@@ -136,7 +136,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
       exportFolderError: { code: "main/project-export.foreignReadme" },
       pathToFix: join(out, fileName),
     });
-    expect(outcome.sessions.map(({ outcome: { kind } }) => kind)).toEqual(["pending", "pending"]);
+    expect(outcome.sessions.map(({ outcome: { outcomeKind } }) => outcomeKind)).toEqual(["pending", "pending"]);
     expect(getProjectExportOutcome()).toEqual(outcome);
     await exportOne(sessionIds[0]!);
     expect(readFileSync(join(out, fileName), "utf8")).toBe("eigene Datei");
@@ -163,11 +163,11 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
       code: "main/project-export.otherProjectInFolder",
       params: { folder: out },
     });
-    expect(outcome.sessions.map(({ outcome: { kind } }) => kind)).toEqual(["pending", "pending"]);
+    expect(outcome.sessions.map(({ outcome: { outcomeKind } }) => outcomeKind)).toEqual(["pending", "pending"]);
     expect(readFileSync(join(out, "LIESMICH.html"), "utf8")).toBe(readmeHtml);
     // And: a single session goes next to it, and the other project can still renew its own
     expect(await exportOne(sessionIds[0]!)).toMatchObject({
-      kind: "written",
+      outcomeKind: "written",
       folder: join(out, "2026-09-14_Wochenmarkt (2)"),
     });
     expect(readFileSync(join(out, "LIESMICH.html"), "utf8")).toBe(readmeHtml);
@@ -202,7 +202,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
         options: { settings: SETTINGS },
       });
       // Then: the file the app writes into is still the one in the folder
-      expect(outcome).toMatchObject({ kind: "written" });
+      expect(outcome).toMatchObject({ outcomeKind: "written" });
       expect(statSync(projectFilePath).ino).toBe(fileIdBefore);
     });
 
@@ -241,13 +241,13 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
   it("cannot be written: the sessions are exported all the same, and the outcome says why the LIESMICH is missing", async () => {
     // Given: once the last session is written, the person puts a LIESMICH folder in the way
     const { webContents } = openExportWindow(setWindow, (exportRun) => {
-      if (exportRun?.projectSessions?.at(-1)?.outcome.kind === "written")
+      if (exportRun?.projectSessions?.at(-1)?.outcome.outcomeKind === "written")
         mkdirSync(join(out, "LIESMICH.html", "eigenes"), { recursive: true });
     });
     // When
     const outcome = await runProjectExport(store, webContents, out, { settings: SETTINGS, sessionIds });
     // Then
-    expect(outcome.sessions.map(({ outcome: { kind } }) => kind)).toEqual(["written", "written"]);
+    expect(outcome.sessions.map(({ outcome: { outcomeKind } }) => outcomeKind)).toEqual(["written", "written"]);
     expect(outcome).toMatchObject({ isComplete: false, files: [] });
     expect(outcome.exportFolderError).not.toBeNull();
     expect(getProjectExportOutcome()).toEqual(outcome);
@@ -256,13 +256,13 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
   it("is missing after a cancel in the middle, and the result says how far it came", async () => {
     // Given: an export of all sessions, cancelled once the first one is done
     const { webContents, exportRuns } = openExportWindow(setWindow, (exportRun) => {
-      if (exportRun?.projectSessions?.[0]?.outcome.kind === "written") abortExport();
+      if (exportRun?.projectSessions?.[0]?.outcome.outcomeKind === "written") abortExport();
     });
     // When
     const result = await runProjectExport(store, webContents, out, { settings: SETTINGS, sessionIds });
     // Then
     expect(result).toMatchObject({ isComplete: false });
-    expect(result.sessions.map(({ outcome: { kind } }) => kind)).toEqual(["written", "pending"]);
+    expect(result.sessions.map(({ outcome: { outcomeKind } }) => outcomeKind)).toEqual(["written", "pending"]);
     expect(getTopFiles()).toEqual([]);
     // And: the window was told session by session, the bar only went forward, and a reloaded one can ask for the result
     const doneFractions = exportRuns.flatMap((exportRun) => exportRun?.doneFraction ?? []);
@@ -274,10 +274,10 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
     // Given: an export of all sessions that stopped at its folder; its result is not closed (the person is in a room)
     writeFileSync(join(out, "LIESMICH.html"), "eigene Datei");
     const outcome = await exportAll();
-    expect(outcome.sessions.map(({ outcome: { kind } }) => kind)).toEqual(["pending", "pending"]);
+    expect(outcome.sessions.map(({ outcome: { outcomeKind } }) => outcomeKind)).toEqual(["pending", "pending"]);
     expect(getProjectExportOutcome()).toEqual(outcome);
     // When
-    expect(await exportOne(sessionIds[0]!)).toMatchObject({ kind: "written" });
+    expect(await exportOne(sessionIds[0]!)).toMatchObject({ outcomeKind: "written" });
     // Then: the overview has no result to show whose rows no longer hold
     expect(getProjectExportOutcome()).toBeNull();
   });
@@ -287,7 +287,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
     setProjectExportDefaults(store, { ...SETTINGS, exportFolder: out });
     const [stoppedId, writtenId] = sessionIds as [string, string];
     const written = await exportOne(stoppedId);
-    if (written.kind !== "written") throw new Error("no export");
+    if (written.outcomeKind !== "written") throw new Error("no export");
     const copyName = store.getExportRecord(stoppedId)!.files.find((fileName) => fileName.startsWith("Originale/"))!;
     await exportOne(stoppedId, { ...SETTINGS, originals: false });
     const ownPath = join(written.folder, copyName);
@@ -306,7 +306,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
     const { sessions } = await runProjectExport(store, webContents, out, { settings: SETTINGS, sessionIds });
     // Then: the room named the export folder all the time
     expect([...parentFoldersWhileRunning]).toEqual([out]);
-    expect(sessions.map(({ outcome: { kind } }) => kind).toSorted()).toEqual(["failed", "written"]);
+    expect(sessions.map(({ outcome: { outcomeKind } }) => outcomeKind).toSorted()).toEqual(["failed", "written"]);
     // And: it goes on doing so for the session that stopped, with the file to be shown; for the other one it is over
     expect(getSessionExportOutcome(stoppedId)).toMatchObject({ targetExportFolder: out, pathToFix: ownPath });
     expect(getSessionExportOverview(store, stoppedId).oneTimeExportFolder).toBeNull();

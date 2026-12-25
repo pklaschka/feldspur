@@ -42,7 +42,7 @@ import type { ExportFolderCheckRun, ExportRun, SessionExportOutcome } from "../s
 import { createSessionView } from "./shell-app.tsx";
 
 const EXPORT_RUN: ExportRun = {
-  kind: "session",
+  exportRunKind: "session",
   sessionId: "s1",
   isCancelling: false,
   exportProgress: null,
@@ -52,7 +52,7 @@ const EXPORT_RUN: ExportRun = {
   projectSessions: null,
 };
 const CANCELLED: SessionExportOutcome = {
-  kind: "cancelled",
+  outcomeKind: "cancelled",
   exportFiles: [],
   targetExportFolder: "/Ausgabe",
   startDefaults: { exportFolder: "/Volumes/Feld/Ausgabe", videoHeight: 720 },
@@ -112,7 +112,7 @@ describe("the cached answers about the export", () => {
     expect(getOutdated()).toEqual(["bytesPerHour", "exportStatus", "sessionExportOverview", "projectExportOverview"]);
     // And: the next overview no longer chooses either file
     const { plannedExportFiles } = await client.fetchQuery(queries.sessionExportOverview);
-    expect(plannedExportFiles.filter(({ isChosen }) => isChosen).map(({ kind }) => kind)).toEqual([
+    expect(plannedExportFiles.filter(({ isChosen }) => isChosen).map(({ exportFileKind }) => exportFileKind)).toEqual([
       "sessionTranscript",
       "documentVariables",
       "companionLog",
@@ -283,7 +283,7 @@ describe("the check of an export folder in the cache", () => {
     // When: it is over and the asking part puts in the answer
     announce(null);
     const folderCheck = await platform.checkExportFolder();
-    const exportFolderCheckOutcome: ExportFolderCheckOutcome = { kind: "checked", folderCheck: folderCheck! };
+    const exportFolderCheckOutcome: ExportFolderCheckOutcome = { outcomeKind: "checked", folderCheck: folderCheck! };
     setExportFolderCheckOutcome(client, exportFolderCheckOutcome);
     // Then
     expect(client.getQueryData(getExportFolderCheckRunQuery(platform).queryKey)).toBeNull();

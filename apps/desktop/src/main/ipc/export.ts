@@ -144,7 +144,9 @@ function isKnownTargetExportFolder(store: ProjectStore, sessionId: string, folde
   const oneTimeExportFolder = getOneTimeExportFolder(store, sessionId);
   const sessionExportOutcome = getSessionExportOutcome(sessionId);
   const stoppedInFolder =
-    sessionExportOutcome && sessionExportOutcome.kind !== "written" ? sessionExportOutcome.targetExportFolder : null;
+    sessionExportOutcome && sessionExportOutcome.outcomeKind !== "written"
+      ? sessionExportOutcome.targetExportFolder
+      : null;
   return (
     isProjectExportFolder(store, folder) ||
     (oneTimeExportFolder !== null && isSamePath(oneTimeExportFolder, folder)) ||
@@ -189,7 +191,7 @@ async function askForOneTimeExportFolder(sessionId: string): Promise<OneTimeExpo
   const sessionExportOutcome = getSessionExportOutcome(sessionId);
   if (
     sessionExportOutcome &&
-    sessionExportOutcome.kind !== "written" &&
+    sessionExportOutcome.outcomeKind !== "written" &&
     isSamePath(sessionExportOutcome.targetExportFolder, chosenFolder)
   )
     forgetSessionExportOutcome(sessionId);

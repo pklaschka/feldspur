@@ -2,7 +2,7 @@
  * The files an export consists of: their kinds, their state while an export runs, and what the next export does with
  * each. Without Node dependencies, so the UI can use the lists (`@feldspur/media/export-files`).
  *
- * Context: the room “Ausgabe” shows one row per kind. `export.ts` reports the kinds while writing, `export-plan.ts`
+ * Context: the room “Ausgabe” shows one row per kind of file. `export.ts` reports the kinds while writing, `export-plan.ts`
  * plans them, `apps/desktop/src/main/` hands both to the UI (`shared/api/export.ts`).
  */
 
@@ -34,8 +34,8 @@ export const EXPORT_FILE_KINDS = {
 /** Kind of a file of an export (`EXPORT_FILE_KINDS`). */
 export type ExportFileKind = keyof typeof EXPORT_FILE_KINDS;
 
-/** Endings of the file names per kind; the first one that matches decides. */
-const KIND_BY_NAME_PATTERN: readonly [RegExp, ExportFileKind][] = [
+/** Endings of the file names per kind of file; the first one that matches decides. */
+const EXPORT_FILE_KIND_BY_NAME_PATTERN: readonly [RegExp, ExportFileKind][] = [
   [/^Originale\/|\.feldspur$/, "originals"],
   [/^LIESMICH\.html$/, "readme"],
   [/^manifest-sha256\.txt$/, "checksumList"],
@@ -55,7 +55,7 @@ const KIND_BY_NAME_PATTERN: readonly [RegExp, ExportFileKind][] = [
  * @returns null for a name no export writes.
  */
 export function getExportFileKind(fileName: string): ExportFileKind | null {
-  return KIND_BY_NAME_PATTERN.find(([pattern]) => pattern.test(fileName))?.[1] ?? null;
+  return EXPORT_FILE_KIND_BY_NAME_PATTERN.find(([pattern]) => pattern.test(fileName))?.[1] ?? null;
 }
 
 /** States of a file while an export runs, and at its end. */
@@ -80,7 +80,7 @@ export const isExportFileInFolder = (exportFile: { state: ExportFileState }): bo
 
 /** A file of the running (or just ended) export with its state. */
 export interface ExportFileProgress {
-  kind: ExportFileKind;
+  exportFileKind: ExportFileKind;
   /** Name in the session's export folder; `Originale/` for all copies of the originals together. */
   name: string;
   state: ExportFileState;
@@ -104,7 +104,7 @@ export type ExportFileNextAction = keyof typeof EXPORT_FILE_NEXT_ACTIONS;
 
 /** One row of the list in the room “Ausgabe”: a kind of file and what the next export does with it. */
 export interface PlannedExportFile {
-  kind: ExportFileKind;
+  exportFileKind: ExportFileKind;
   /** Whether the defaults include it; session transcript, document variables and companion log always. */
   isChosen: boolean;
   nextAction: ExportFileNextAction;

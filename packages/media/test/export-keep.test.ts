@@ -267,7 +267,7 @@ describe.skipIf(!hasFFmpeg())("Files that stay in the folder", () => {
     const result = await exportDay(
       day,
       { ...DAY_SETTINGS, viewer: true, manifest: true },
-      { onFiles: (list) => list.forEach((file) => (states[file.kind] = file.state)) },
+      { onFiles: (list) => list.forEach((file) => (states[file.exportFileKind] = file.state)) },
     );
     // Then: video and companion log are the same files as before, the rest is new
     expect(states).toEqual({

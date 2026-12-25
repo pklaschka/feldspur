@@ -101,13 +101,13 @@ export function useStartExportFolderCheckFunction() {
       if (!folderCheck) return;
       // A message still standing about this folder tells what an earlier check found, which may no longer hold.
       dismissCheckedToastByFolder.get(folderCheck.folder)?.();
-      const showOutcome = () => setExportFolderCheckOutcome(queryClient, { kind: "checked", folderCheck });
+      const showOutcome = () => setExportFolderCheckOutcome(queryClient, { outcomeKind: "checked", folderCheck });
       if (getPathname() === job.startPathname || isExportRoomPathname(getPathname())) showOutcome();
       else showCheckedToast(folderCheck, i18n, showOutcome);
     },
     onError: (error, job) => {
       if (getPathname() === job.startPathname || isExportRoomPathname(getPathname()))
-        setExportFolderCheckOutcome(queryClient, { kind: "failed", error });
+        setExportFolderCheckOutcome(queryClient, { outcomeKind: "failed", error });
       else showErrorToast(error);
     },
   });

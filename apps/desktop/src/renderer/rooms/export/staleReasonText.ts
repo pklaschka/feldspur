@@ -57,14 +57,15 @@ function formatSettingChange(settingChange: ExportSettingChange, i18n: I18n): st
   );
 }
 
-/** The reasons a kind can stand for; two kinds share one shape (`originalsChanged`, `originalsMissing`). */
-type StaleReasonOfKind<Kind extends StaleExportReason["kind"]> = StaleExportReason extends infer Reason
-  ? Reason extends { kind: infer ReasonKind }
-    ? Kind extends ReasonKind
-      ? Reason
+/** The shape of a reason by its `staleReasonKind`; two kinds share one (`originalsChanged`, `originalsMissing`). */
+type StaleReasonOfKind<StaleReasonKind extends StaleExportReason["staleReasonKind"]> =
+  StaleExportReason extends infer Reason
+    ? Reason extends { staleReasonKind: infer ReasonKind }
+      ? StaleReasonKind extends ReasonKind
+        ? Reason
+        : never
       : never
-    : never
-  : never;
+    : never;
 
 /** How many lines of a transcript are new, changed and gone: “12 Zeilen neu, 1 Zeile geändert”. */
 function formatLineCounts(
@@ -232,13 +233,16 @@ const REASON_TEXT = {
     return countTexts.flatMap((countText) => (countText ? [i18n._(countText)] : [])).join(", ");
   },
 } as const satisfies {
-  [Kind in StaleExportReason["kind"]]: (reason: StaleReasonOfKind<Kind>, i18n: I18n) => string;
+  [StaleReasonKind in StaleExportReason["staleReasonKind"]]: (
+    reason: StaleReasonOfKind<StaleReasonKind>,
+    i18n: I18n,
+  ) => string;
 };
 
 /** The line of one reason below “Seitdem geändert”. */
 export function formatStaleReason(staleReason: StaleExportReason, i18n: I18n): string {
-  // The table holds one function per kind; TypeScript cannot follow the kind through the lookup.
-  const formatReason = REASON_TEXT[staleReason.kind] as (reason: StaleExportReason, i18n: I18n) => string;
+  // The table holds one function per kind of reason; TypeScript cannot follow it through the lookup.
+  const formatReason = REASON_TEXT[staleReason.staleReasonKind] as (reason: StaleExportReason, i18n: I18n) => string;
   return formatReason(staleReason, i18n);
 }
 

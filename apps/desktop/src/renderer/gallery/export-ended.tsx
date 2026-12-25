@@ -36,7 +36,7 @@ export const ENDED_EXPORT_STATES: readonly GalleryState[] = [
     title: "Ausgabe: cancelled, three files stay in the folder",
     render: showRoom({
       sessionExportOutcome: {
-        kind: "cancelled",
+        outcomeKind: "cancelled",
         exportFiles: createExportFiles(3, "failed"),
         targetExportFolder: EXPORT_FOLDER,
       },
@@ -50,13 +50,13 @@ export const ENDED_EXPORT_STATES: readonly GalleryState[] = [
       projectExportDefaults: { readme: false },
       sessionExportOverview: {
         plannedExportFiles: createPlannedExportFiles([]).map((plannedExportFile) =>
-          plannedExportFile.kind === "readme"
+          plannedExportFile.exportFileKind === "readme"
             ? { ...plannedExportFile, isChosen: false, nextAction: "remove" }
             : plannedExportFile,
         ),
       },
       sessionExportOutcome: {
-        kind: "cancelled",
+        outcomeKind: "cancelled",
         exportFiles: createExportFiles(6, "failed"),
         targetExportFolder: EXPORT_FOLDER,
       },
@@ -77,7 +77,7 @@ export const ENDED_EXPORT_STATES: readonly GalleryState[] = [
     title: "Ausgabe: failed in 540p, space is missing on the system drive",
     render: showRoom({
       sessionExportOutcome: {
-        kind: "failed",
+        outcomeKind: "failed",
         error: createWireError("media/export.notEnoughSpace", { missingBytes: 1.2e9, forWhat: "workFolder" }),
         exportFiles: [],
         targetExportFolder: EXPORT_FOLDER,
@@ -105,7 +105,7 @@ export const ENDED_EXPORT_STATES: readonly GalleryState[] = [
     title: "Ausgabe: failed for a reason other than space",
     render: showRoom({
       sessionExportOutcome: {
-        kind: "failed",
+        outcomeKind: "failed",
         error: createWireError("media/write-check.noWriteAccess", { folder: SESSION_EXPORT_FOLDER }),
         exportFiles: [],
         targetExportFolder: EXPORT_FOLDER,
@@ -120,7 +120,7 @@ export const ENDED_EXPORT_STATES: readonly GalleryState[] = [
     title: "Ausgabe: stopped before writing, because a file of the person's own has the name of one it would write",
     render: showRoom({
       sessionExportOutcome: {
-        kind: "failed",
+        outcomeKind: "failed",
         error: createWireError("media/export.foreignFileInFolder", {
           folderName: "2026-09-14_Wochenmarkt",
           fileName: "LIESMICH.html",
@@ -139,7 +139,7 @@ export const ENDED_EXPORT_STATES: readonly GalleryState[] = [
       "Ausgabe: stopped before writing, because the person changed a file of the last export that it would replace",
     render: showRoom({
       sessionExportOutcome: {
-        kind: "failed",
+        outcomeKind: "failed",
         error: createWireError("media/export.changedFileInFolder", {
           folderName: "2026-09-14_Wochenmarkt",
           fileName: "2026-09-14_Wochenmarkt.docx",
@@ -166,7 +166,7 @@ export const ENDED_EXPORT_STATES: readonly GalleryState[] = [
     render: showRoom({
       sessionExportOverview: { oneTimeExportFolder: "/Volumes/USB-Stick/Für das Archiv" },
       sessionExportOutcome: {
-        kind: "failed",
+        outcomeKind: "failed",
         error: createWireError("media/write-check.fileOpenElsewhere", { file: "2026-09-14_Wochenmarkt.docx" }),
         exportFiles: [],
         targetExportFolder: "/Volumes/USB-Stick/Für das Archiv",

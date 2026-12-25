@@ -158,7 +158,7 @@ export function formatF4Title(title: string): string {
   return singleLineTitle.includes(":") ? `Einsatz: ${singleLineTitle}` : singleLineTitle;
 }
 
-/** The labels Feldspur writes at the beginning of a line below the first one, per kind. */
+/** The labels Feldspur writes at the beginning of a line below the first one, per kind of line. */
 const LABEL_PATTERN: Partial<Record<SessionTranscriptEntry["kind"], RegExp>> = {
   photo: /^(?:Stapel aus \d+ Fotos, weitere|Bildbeschreibung): /,
   diary: /^Randnotiz: /,
@@ -166,8 +166,8 @@ const LABEL_PATTERN: Partial<Record<SessionTranscriptEntry["kind"], RegExp>> = {
 
 /** Head and text of a transcript line: the speaker stands at the front of `body`, the recording in `head`. */
 function getHeadAndText(entry: SessionTranscriptEntry) {
-  const { kind, head, body, speaker, diaryDeviceAndPersonName } = entry;
-  if (kind === "line")
+  const { head, body, speaker, diaryDeviceAndPersonName } = entry;
+  if (entry.kind === "line")
     return speaker
       ? { head: speaker, text: body.slice(`${speaker}: `.length) }
       : { head: HEAD_WITHOUT_SPEAKER, text: body };
@@ -185,7 +185,7 @@ function getHeadAndText(entry: SessionTranscriptEntry) {
 export const getF4SpeakerHeads = (entries: readonly SessionTranscriptEntry[]): ReadonlySet<string> =>
   new Set(
     entries
-      .filter(({ kind, speaker }) => kind === "line" && speaker)
+      .filter((entry) => entry.kind === "line" && entry.speaker)
       .map((entry) => toF4Head(getHeadAndText(entry).head, HEAD_WITHOUT_SPEAKER)),
   );
 

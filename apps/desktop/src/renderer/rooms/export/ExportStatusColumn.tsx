@@ -60,7 +60,7 @@ function CommandLink(props: { command: Command; icon?: IconName }) {
 /** The card of an export that stopped: held by the check of the originals, failed, or cancelled. */
 function StoppedCard(
   props: ExportStatusColumnProps & {
-    sessionExportOutcome: Extract<ExportRoomState, { kind: "stopped" }>["sessionExportOutcome"];
+    sessionExportOutcome: Extract<ExportRoomState, { roomStateKind: "stopped" }>["sessionExportOutcome"];
   },
 ) {
   const { sessionExportOutcome, projectExportDefaults, exportBlockedReason, actions, headingRef } = props;
@@ -70,7 +70,7 @@ function StoppedCard(
     headingRef,
     deletedFilesNote: <DeletedFilesNote plannedExportFiles={props.sessionExportOverview.plannedExportFiles} />,
   };
-  if (sessionExportOutcome.kind === "held")
+  if (sessionExportOutcome.outcomeKind === "held")
     return (
       <HeldCard
         {...sharedProps}
@@ -80,7 +80,7 @@ function StoppedCard(
         isExportBlocked={props.isExportBlocked}
       />
     );
-  if (sessionExportOutcome.kind === "failed")
+  if (sessionExportOutcome.outcomeKind === "failed")
     return (
       <FailedCard
         {...sharedProps}
@@ -107,7 +107,7 @@ function StatusCardOfState(props: ExportStatusColumnProps) {
     timelineOpenWorkNote,
     headingRef,
   };
-  switch (exportRoomState.kind) {
+  switch (exportRoomState.roomStateKind) {
     case "nothingToExport":
       return (
         <NothingToExportCard
@@ -160,16 +160,18 @@ function LinksOfState(props: ExportStatusColumnProps) {
   const { exportRoomState } = props;
   return (
     <StatusLinks>
-      {exportRoomState.kind === "stale" && (
+      {exportRoomState.roomStateKind === "stale" && (
         <>
-          {exportRoomState.lastExport.fileKindsInFolder.includes("viewer") && (
+          {exportRoomState.lastExport.exportFileKindsInFolder.includes("viewer") && (
             <CommandLink command={EXPORT_COMMANDS.openViewer} icon="eye" />
           )}
           <CommandLink command={EXPORT_COMMANDS.showExportFolder} icon="folder" />
         </>
       )}
       <ExportFolderCheckLink exportFolderCheckRun={props.exportFolderCheckRun} onCancel={props.onCancelFolderCheck} />
-      {exportRoomState.kind === "current" && <CommandLink command={EXPORT_COMMANDS.chooseOneTimeExportFolder} />}
+      {exportRoomState.roomStateKind === "current" && (
+        <CommandLink command={EXPORT_COMMANDS.chooseOneTimeExportFolder} />
+      )}
     </StatusLinks>
   );
 }

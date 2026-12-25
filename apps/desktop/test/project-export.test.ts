@@ -70,8 +70,8 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     settings: ProjectExportDefaults,
     more: { software?: string; acceptOriginalsSessionIds?: string[] } = {},
   ) => runProjectExport(store, openExportWindow(setWindow).webContents, out, { settings, sessionIds, ...more });
-  const getOutcomes = (projectExport: { sessions: { outcome: { kind: string } }[] }) =>
-    projectExport.sessions.map(({ outcome }) => outcome.kind);
+  const getOutcomes = (projectExport: { sessions: { outcome: { outcomeKind: string } }[] }) =>
+    projectExport.sessions.map(({ outcome }) => outcome.outcomeKind);
 
   it("writes one folder per session and above it a LIESMICH with all montage IDs", async () => {
     // Given: two sessions and a title for the dataset

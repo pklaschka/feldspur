@@ -64,7 +64,13 @@ describe("what changed since the last export", () => {
 
     // Then
     expect(reasons).toEqual([
-      { kind: "transcriptLinesChanged", sourceLabel, addedLineCount: 1, changedLineCount: 1, removedLineCount: 1 },
+      {
+        staleReasonKind: "transcriptLinesChanged",
+        sourceLabel,
+        addedLineCount: 1,
+        changedLineCount: 1,
+        removedLineCount: 1,
+      },
     ]);
   });
 
@@ -75,8 +81,13 @@ describe("what changed since the last export", () => {
       record("Uhr gestellt", () => setDeviceOffsetByHand(store, deviceId, 167_000));
     });
     expect(reasons).toEqual([
-      { kind: "deviceClockChanged", deviceLabel: "Kamera Stativ", beforeOffsetMs: 165_000, nowOffsetMs: 167_000 },
-      expect.objectContaining({ kind: "transcriptLinesChanged", addedLineCount: 1 }),
+      {
+        staleReasonKind: "deviceClockChanged",
+        deviceLabel: "Kamera Stativ",
+        beforeOffsetMs: 165_000,
+        nowOffsetMs: 167_000,
+      },
+      expect.objectContaining({ staleReasonKind: "transcriptLinesChanged", addedLineCount: 1 }),
     ]);
   });
 
@@ -85,7 +96,11 @@ describe("what changed since the last export", () => {
       record("Uhr gestellt", () => setDeviceOffsetByHand(store, deviceId, null));
     });
     expect(reasons).toEqual([
-      { kind: "changeLogSteps", newestStep: expect.objectContaining({ label: "Uhr gestellt" }), stepCount: 1 },
+      {
+        staleReasonKind: "changeLogSteps",
+        newestStep: expect.objectContaining({ label: "Uhr gestellt" }),
+        stepCount: 1,
+      },
     ]);
   });
 
@@ -96,7 +111,10 @@ describe("what changed since the last export", () => {
         store.updateSession(sessionId, { place: "Nordstadt" });
       });
     });
-    expect(reasons.map(({ kind }) => kind).toSorted()).toEqual(["changeLogSteps", "transcriptLinesChanged"]);
+    expect(reasons.map(({ staleReasonKind }) => staleReasonKind).toSorted()).toEqual([
+      "changeLogSteps",
+      "transcriptLinesChanged",
+    ]);
   });
 
   it("finds nothing to say where everything was taken back", () => {
@@ -113,7 +131,7 @@ describe("what changed since the last export", () => {
         record(`Ort ${place}`, () => store.updateSession(sessionId, { place }));
     });
     expect(reasons).toHaveLength(5);
-    expect(reasons.at(-1)).toEqual({ kind: "moreChangeLogSteps", stepCount: 2 });
+    expect(reasons.at(-1)).toEqual({ staleReasonKind: "moreChangeLogSteps", stepCount: 2 });
   });
 
   it.each`
@@ -128,7 +146,11 @@ describe("what changed since the last export", () => {
     const reasons = getReasonsAfter(changePlace, { exportedAt });
     // Then only the step after it is named
     expect(reasons).toEqual([
-      { kind: "changeLogSteps", newestStep: expect.objectContaining({ label: "Ort geändert" }), stepCount: 1 },
+      {
+        staleReasonKind: "changeLogSteps",
+        newestStep: expect.objectContaining({ label: "Ort geändert" }),
+        stepCount: 1,
+      },
     ]);
   });
 

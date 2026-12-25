@@ -164,11 +164,11 @@ export interface LastSessionExport {
   fileCount: number;
   totalSizeBytes: number;
   /** Size per kind of file, as exported; kinds it did not hold are missing. */
-  sizeBytesByKind: Partial<Record<ExportFileKind, number>>;
+  sizeBytesByExportFileKind: Partial<Record<ExportFileKind, number>>;
   /** How long it took; null for exports from before v0.6.0. */
   tookDurationMs: number | null;
   /** Kinds of the files that lie in the folder now, for the links to them (viewer, checksum list, LIESMICH). */
-  fileKindsInFolder: ExportFileKind[];
+  exportFileKindsInFolder: ExportFileKind[];
   /** Files of it that are no longer in the folder. */
   missingFileNames: string[];
   /** Empty: the folder matches the session and the defaults (“aktuell”), unless files are missing. */
@@ -211,7 +211,7 @@ export interface OriginalsCheckCounts {
  * (`onExportRun`, `getExportRun`); at most one runs at a time.
  */
 export interface ExportRun {
-  kind: ExportRunKind;
+  exportRunKind: ExportRunKind;
   /** The session being exported right now; null between two sessions and while the shared files are written. */
   sessionId: string | null;
   /** “Abbrechen” was asked for and the run is winding down. */
@@ -224,7 +224,7 @@ export interface ExportRun {
   doneFraction: number;
   /** Null while it cannot be said. */
   remainingDurationMs: number | null;
-  /** Only for kind `project`: the chosen sessions in order and how each ended so far (`pending`: not yet). */
+  /** Only for the run of all sessions (`project`): the chosen sessions in order and how each ended so far (`pending`: not yet). */
   projectSessions: SessionInProjectExportOutcome[] | null;
 }
 
@@ -249,7 +249,7 @@ export interface StoppedExportTarget {
 export type SessionExportOutcomeWithoutStartDefaults =
   | {
       /** Finished. */
-      kind: "written";
+      outcomeKind: "written";
       folder: string;
       tookDurationMs: number;
       /** For the row “Originale geprüft”. */
@@ -265,11 +265,11 @@ export type SessionExportOutcomeWithoutStartDefaults =
    * Cancelled; finished files stay in the folder. `exportFiles` is empty if it was cancelled before it was clear what
    * would be written.
    */
-  | ({ kind: "cancelled"; exportFiles: ExportFileProgress[] } & StoppedExportTarget)
+  | ({ outcomeKind: "cancelled"; exportFiles: ExportFileProgress[] } & StoppedExportTarget)
   /** The originals check found something; nothing has been written. */
-  | ({ kind: "held"; originalsCheck: OriginalsCheck } & StoppedExportTarget)
+  | ({ outcomeKind: "held"; originalsCheck: OriginalsCheck } & StoppedExportTarget)
   | ({
-      kind: "failed";
+      outcomeKind: "failed";
       error: WireError;
       /** Empty if it failed before writing. */
       exportFiles: ExportFileProgress[];
@@ -312,15 +312,15 @@ export type ProjectExportSessionOutcomeKind = keyof typeof PROJECT_EXPORT_SESSIO
 /** How the export of one session ended, with what the UI says about it. */
 export type ProjectExportSessionOutcome =
   | {
-      kind: "held";
+      outcomeKind: "held";
       /** Originals that are missing or unreadable and needed: “Trotzdem ausgeben” (export anyway) does not help. */
       blockingOriginalCount: number;
       /** Originals that are changed or missing in a way that “Trotzdem ausgeben” may accept. */
       warningOriginalCount: number;
     }
-  | { kind: "failed"; error: WireError }
-  | { kind: "empty"; nothingToExportReason: NothingToExportReason }
-  | { kind: Exclude<ProjectExportSessionOutcomeKind, "held" | "failed" | "empty"> };
+  | { outcomeKind: "failed"; error: WireError }
+  | { outcomeKind: "empty"; nothingToExportReason: NothingToExportReason }
+  | { outcomeKind: Exclude<ProjectExportSessionOutcomeKind, "held" | "failed" | "empty"> };
 
 /** A session in the result of “Alle Einsätze ausgeben…” (export all sessions, issue #209). */
 export interface SessionInProjectExportOutcome {

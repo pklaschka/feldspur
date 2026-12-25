@@ -148,7 +148,7 @@ describe.skipIf(!hasFFmpeg())("a session with a recording", () => {
       targetExportFolder,
       options: { settings },
     });
-    expect(outcome).toMatchObject({ kind: "written" });
+    expect(outcome).toMatchObject({ outcomeKind: "written" });
   };
 
   it("says where the export goes and estimates what it cannot measure", () => {
@@ -165,8 +165,8 @@ describe.skipIf(!hasFFmpeg())("a session with a recording", () => {
       // The camera wrote 08:18:47 UTC, in Berlin two hours more
       firstSessionTranscriptLinePlainDateTimeMs: createPlainDateTimeMs(2026, 9, 14, 10, 18, 47),
     });
-    const getPlannedFile = (kind: string) =>
-      overview.plannedExportFiles.find((plannedFile) => plannedFile.kind === kind);
+    const getPlannedFile = (exportFileKind: string) =>
+      overview.plannedExportFiles.find((plannedFile) => plannedFile.exportFileKind === exportFileKind);
     expect(getPlannedFile("originals")).toMatchObject({
       isChosen: true,
       sizeBytes: statSync(join(raw, "C0001.MP4")).size,
@@ -188,9 +188,9 @@ describe.skipIf(!hasFFmpeg())("a session with a recording", () => {
       staleReasons: [],
       montageIdChange: { videoBlocks: false, textBlock: false },
     });
-    expect(lastExport!.fileKindsInFolder).toEqual(expect.arrayContaining(["sessionTranscript", "readme"]));
+    expect(lastExport!.exportFileKindsInFolder).toEqual(expect.arrayContaining(["sessionTranscript", "readme"]));
     const record = store.getExportRecord(sessionId)!;
-    expect(lastExport!.sizeBytesByKind.readme).toBe(statSync(join(record.folder, "LIESMICH.html")).size);
+    expect(lastExport!.sizeBytesByExportFileKind.readme).toBe(statSync(join(record.folder, "LIESMICH.html")).size);
     expect(lastExport!.totalSizeBytes).toBe(
       record.files.reduce((byteSum, fileName) => byteSum + statSync(join(record.folder, fileName)).size, 0),
     );
@@ -200,8 +200,10 @@ describe.skipIf(!hasFFmpeg())("a session with a recording", () => {
     // Then
     const changedExport = getSessionExportOverview(store, sessionId).lastExport!;
     expect(changedExport.missingFileNames).toEqual(["LIESMICH.html"]);
-    expect(changedExport.fileKindsInFolder).not.toContain("readme");
-    expect(changedExport.staleReasons).toEqual([expect.objectContaining({ kind: "changeLogSteps", stepCount: 1 })]);
+    expect(changedExport.exportFileKindsInFolder).not.toContain("readme");
+    expect(changedExport.staleReasons).toEqual([
+      expect.objectContaining({ staleReasonKind: "changeLogSteps", stepCount: 1 }),
+    ]);
   });
 
   it("is current, stale or never exported in the overview of all sessions", async () => {
@@ -277,8 +279,10 @@ describe.skipIf(!hasFFmpeg())("a session with a recording", () => {
     setDefaults({ exportFolder: out, readme: false });
     // Then: its removal is announced, for that folder
     const changedOverview = getSessionExportOverview(store, sessionId);
-    expect(changedOverview.lastExport!.staleReasons).toEqual([expect.objectContaining({ kind: "settingChanged" })]);
-    expect(changedOverview.plannedExportFiles.find(({ kind }) => kind === "readme")).toMatchObject({
+    expect(changedOverview.lastExport!.staleReasons).toEqual([
+      expect.objectContaining({ staleReasonKind: "settingChanged" }),
+    ]);
+    expect(changedOverview.plannedExportFiles.find(({ exportFileKind }) => exportFileKind === "readme")).toMatchObject({
       nextAction: "remove",
     });
   });

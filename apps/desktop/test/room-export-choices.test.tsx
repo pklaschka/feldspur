@@ -31,7 +31,7 @@ afterEach(() => {
 
 const CURRENT_EXPORT = CURRENT_OVERVIEW!.lastExport!;
 const CANCELLED: SessionExportOutcomeWithoutStartDefaults = {
-  kind: "cancelled",
+  outcomeKind: "cancelled",
   exportFiles: createExportFiles(3, "failed"),
   targetExportFolder: EXPORT_FOLDER,
 };
@@ -151,7 +151,9 @@ describe("what stays open to change", () => {
     // Given: a current export; the main process compares it with the defaults
     const getLastExport = (isReadmeChosen: boolean): LastSessionExport => ({
       ...CURRENT_EXPORT,
-      staleReasons: isReadmeChosen ? [] : [{ kind: "settingChanged", setting: "readme", before: true, now: false }],
+      staleReasons: isReadmeChosen
+        ? []
+        : [{ staleReasonKind: "settingChanged", setting: "readme", before: true, now: false }],
     });
     await openRoom({ sessionExportOverview: CURRENT_OVERVIEW, sessionExportOutcome: WRITTEN }, (stand) => ({
       getSessionExportOverview: async () => {
@@ -161,7 +163,9 @@ describe("what stays open to change", () => {
           ...overview,
           lastExport: getLastExport(readme),
           plannedExportFiles: overview.plannedExportFiles.map((file) =>
-            file.kind === "readme" && !readme ? { ...file, isChosen: false, nextAction: "remove" as const } : file,
+            file.exportFileKind === "readme" && !readme
+              ? { ...file, isChosen: false, nextAction: "remove" as const }
+              : file,
           ),
         };
       },
@@ -182,13 +186,13 @@ describe("what stays open to change", () => {
 
   it("says after a failure what became of each file, and what a choice changed since deletes", async () => {
     // Given: three files are written, the video is not; the companion viewer was taken out since
-    const { plannedExportFiles } = CURRENT_OVERVIEW as { plannedExportFiles: { kind: string }[] };
+    const { plannedExportFiles } = CURRENT_OVERVIEW as { plannedExportFiles: { exportFileKind: string }[] };
     await openRoom({
       sessionExportOutcome: { ...CANCELLED, exportFiles: createExportFiles(6, "failed") },
       projectExportDefaults: { readme: false },
       sessionExportOverview: {
         plannedExportFiles: plannedExportFiles.map((file) =>
-          file.kind === "readme" ? { ...file, isChosen: false, nextAction: "remove" } : file,
+          file.exportFileKind === "readme" ? { ...file, isChosen: false, nextAction: "remove" } : file,
         ) as never,
       },
     });
@@ -214,14 +218,14 @@ describe("another export folder", () => {
 
   it("says what it deletes in a folder that holds an export the project does not remember", async () => {
     // Given: Feldspur's files lie in the folder without a record, for example from before it kept one per folder
-    const { plannedExportFiles } = CURRENT_OVERVIEW as { plannedExportFiles: { kind: string }[] };
+    const { plannedExportFiles } = CURRENT_OVERVIEW as { plannedExportFiles: { exportFileKind: string }[] };
     await openRoom({
       projectExportDefaults: { readme: false },
       sessionExportOverview: {
         lastExport: null,
         lastExportElsewhere: EXPORT_ELSEWHERE,
         plannedExportFiles: plannedExportFiles.map((file) =>
-          file.kind === "readme"
+          file.exportFileKind === "readme"
             ? { ...file, isChosen: false, nextAction: "remove" }
             : { ...file, nextAction: "write" },
         ) as never,
@@ -233,7 +237,7 @@ describe("another export folder", () => {
   });
 
   it.each([{ sessionExportOutcome: NO_SPACE }, { sessionExportOutcome: CANCELLED }, { sessionExportOutcome: HELD }])(
-    "leaves an export that stopped behind ($sessionExportOutcome.kind)",
+    "leaves an export that stopped behind ($sessionExportOutcome.outcomeKind)",
     async ({ sessionExportOutcome }) => {
       // Given: an export into the first folder stopped
       await openRoom({ sessionExportOutcome }, (stand) => ({
@@ -400,7 +404,9 @@ describe("“Einmalig in anderen Ordner ausgeben…”", () => {
 describe("“Prüfsummen einer Ausgabe prüfen…”", () => {
   const WITHOUT_CHECKSUM_LIST: LastSessionExport = {
     ...CURRENT_EXPORT,
-    fileKindsInFolder: CURRENT_EXPORT.fileKindsInFolder.filter((kind) => kind !== "checksumList"),
+    exportFileKindsInFolder: CURRENT_EXPORT.exportFileKindsInFolder.filter(
+      (exportFileKind) => exportFileKind !== "checksumList",
+    ),
   };
   it.each<{ state: string; options: ExportStandInOptions }>([
     { state: "never exported", options: {} },
@@ -424,7 +430,7 @@ describe("“Prüfsummen einer Ausgabe prüfen…”", () => {
 
 describe("a file in the folder that stops the export", () => {
   const createFailure = (pathToFix: string | null): SessionExportOutcomeWithoutStartDefaults => ({
-    kind: "failed",
+    outcomeKind: "failed",
     error: createWireError("media/export.foreignFileInFolder", {
       folderName: "2026-09-14_Wochenmarkt",
       fileName: "LIESMICH.html",

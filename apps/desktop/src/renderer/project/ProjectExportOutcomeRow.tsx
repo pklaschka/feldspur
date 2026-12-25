@@ -30,7 +30,7 @@ const OUTCOME_SIGN = {
 type PlainOutcome = Exclude<
   ProjectExportSessionOutcome,
   { error: unknown } | { blockingOriginalCount: number } | { nothingToExportReason: unknown }
->["kind"];
+>["outcomeKind"];
 
 /** The words for every end that has nothing more to say. */
 const OUTCOME_TEXT = {
@@ -57,8 +57,8 @@ export function ProjectExportOutcomeRow(props: {
   const { session } = props;
   const { outcome } = session;
   return (
-    <li className={styles.projectExportOutcomeRow} data-outcome={outcome.kind}>
-      <Icon name={OUTCOME_SIGN[outcome.kind]} />
+    <li className={styles.projectExportOutcomeRow} data-outcome={outcome.outcomeKind}>
+      <Icon name={OUTCOME_SIGN[outcome.outcomeKind]} />
       <p className={styles.sentence}>
         <strong>
           {formatDay(session.plainDateString, i18n.locale)} {session.title}
@@ -66,7 +66,7 @@ export function ProjectExportOutcomeRow(props: {
         <span className={styles.outcome}>
           <OutcomeText session={session} />
         </span>
-        {outcome.kind === "held" && outcome.blockingOriginalCount === 0 && (
+        {outcome.outcomeKind === "held" && outcome.blockingOriginalCount === 0 && (
           <>
             {/* The dot stays at the link before it where the line breaks. */}
             {"\u00a0· "}
@@ -86,7 +86,7 @@ export function ProjectExportOutcomeRow(props: {
 function OutcomeText(props: { session: SessionInProjectExportOutcome }) {
   const { i18n } = useLingui();
   const { sessionId, outcome } = props.session;
-  if (outcome.kind === "held") {
+  if (outcome.outcomeKind === "held") {
     const affectedCount = outcome.blockingOriginalCount + outcome.warningOriginalCount;
     return (
       <>
@@ -100,7 +100,7 @@ function OutcomeText(props: { session: SessionInProjectExportOutcome }) {
       </>
     );
   }
-  if (outcome.kind === "failed") {
+  if (outcome.outcomeKind === "failed") {
     const errorText = formatErrorLine(restoreFromWire(outcome.error), i18n);
     return (
       <>
@@ -111,8 +111,8 @@ function OutcomeText(props: { session: SessionInProjectExportOutcome }) {
       </>
     );
   }
-  if (outcome.kind === "empty") return i18n._(NOTHING_TO_EXPORT_TEXT[outcome.nothingToExportReason]);
-  return i18n._(OUTCOME_TEXT[outcome.kind]);
+  if (outcome.outcomeKind === "empty") return i18n._(NOTHING_TO_EXPORT_TEXT[outcome.nothingToExportReason]);
+  return i18n._(OUTCOME_TEXT[outcome.outcomeKind]);
 }
 
 /** “Zum Einsatz”: the room “Ausgabe” of the session, which says what can be done. */

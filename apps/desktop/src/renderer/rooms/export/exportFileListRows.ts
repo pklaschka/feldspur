@@ -42,7 +42,7 @@ const MARK_RANK: readonly ExportFileProgressMark[] = ["failedToWrite", "beingWri
 
 /** One row of the list of files as a state of the room shows it. */
 export interface ExportFileListRow {
-  kind: ExportFileKind;
+  exportFileKind: ExportFileKind;
   /** Whether the defaults include the file. */
   isChosen: boolean;
   /** A checkbox stands in front of the row; otherwise, while an export runs, the mark. */
@@ -60,10 +60,10 @@ export interface ExportFileListRow {
 /** The mark of a kind of file from the files an export reports; `null` if it reports none of that kind. */
 function getExportFileProgressMark(
   exportFiles: readonly ExportFileProgress[],
-  kind: ExportFileKind,
+  exportFileKind: ExportFileKind,
 ): ExportFileProgressMark | null {
   const marks = exportFiles
-    .filter((exportFile) => exportFile.kind === kind)
+    .filter((exportFile) => exportFile.exportFileKind === exportFileKind)
     .map((exportFile) => MARK_BY_FILE_STATE[exportFile.state]);
   return MARK_RANK.find((mark) => marks.includes(mark)) ?? null;
 }
@@ -72,8 +72,8 @@ function getExportFileProgressMark(
  * The size for the right column. The estimated size of the montage video is left out there: the video settings
  * say it (“ergibt etwa 2,1 GB”), and a video that is not chosen says what leaving it out saves.
  */
-const getShownSizeBytes = ({ kind, sizeBytes, isSizeEstimated }: PlannedExportFile) =>
-  kind === "montageVideo" && isSizeEstimated ? null : sizeBytes;
+const getShownSizeBytes = ({ exportFileKind, sizeBytes, isSizeEstimated }: PlannedExportFile) =>
+  exportFileKind === "montageVideo" && isSizeEstimated ? null : sizeBytes;
 
 /**
  * The rows while files can be chosen, which is always but during an export.
@@ -85,7 +85,7 @@ function getChoiceRows(plannedExportFiles: readonly PlannedExportFile[], hasLast
     const { nextAction } = plannedExportFile;
     const announcedNextAction = hasLastExport && nextAction !== "none" ? nextAction : null;
     return {
-      kind: plannedExportFile.kind,
+      exportFileKind: plannedExportFile.exportFileKind,
       isChosen: plannedExportFile.isChosen,
       isChoosable: true,
       exportFileProgressMark: null,
@@ -104,16 +104,18 @@ function getRunningRows(
   return plannedExportFiles
     .filter((plannedExportFile) =>
       exportFiles?.length
-        ? exportFiles.some((exportFile) => exportFile.kind === plannedExportFile.kind)
+        ? exportFiles.some((exportFile) => exportFile.exportFileKind === plannedExportFile.exportFileKind)
         : plannedExportFile.isChosen,
     )
     .map((plannedExportFile) => {
       const exportFileProgressMark =
-        getExportFileProgressMark(exportFiles ?? [], plannedExportFile.kind) ?? "notYetWritten";
+        getExportFileProgressMark(exportFiles ?? [], plannedExportFile.exportFileKind) ?? "notYetWritten";
       // What the export has just written counts; the plan still knows the file of the export before.
-      const writtenSizeBytes = exportFiles?.find(({ kind }) => kind === plannedExportFile.kind)?.sizeBytes;
+      const writtenSizeBytes = exportFiles?.find(
+        ({ exportFileKind }) => exportFileKind === plannedExportFile.exportFileKind,
+      )?.sizeBytes;
       return {
-        kind: plannedExportFile.kind,
+        exportFileKind: plannedExportFile.exportFileKind,
         isChosen: true,
         isChoosable: false,
         exportFileProgressMark,
@@ -134,11 +136,11 @@ function getStoppedRows(
   exportFiles: readonly ExportFileProgress[],
 ): ExportFileListRow[] {
   return getChoiceRows(plannedExportFiles, false).map((choiceRow, rowIndex) => {
-    const { kind, nextAction, isChosen } = plannedExportFiles[rowIndex]!;
-    const exportFileProgressMark = getExportFileProgressMark(exportFiles, kind);
+    const { exportFileKind, nextAction, isChosen } = plannedExportFiles[rowIndex]!;
+    const exportFileProgressMark = getExportFileProgressMark(exportFiles, exportFileKind);
     const isDeleted = nextAction === "remove";
     const isInFolder = exportFileProgressMark === "inFolder";
-    const writtenSizeBytes = exportFiles.find((exportFile) => exportFile.kind === kind)?.sizeBytes;
+    const writtenSizeBytes = exportFiles.find((exportFile) => exportFile.exportFileKind === exportFileKind)?.sizeBytes;
     // That a file taken out of the choice was not written says nothing any more.
     const describesOutcome = exportFileProgressMark !== null && (isChosen || isInFolder);
     return {
@@ -154,10 +156,12 @@ function getStoppedRows(
 /** The rows while the last export matches: what lies in the folder with its size, and what could be added. */
 const getCurrentRows = (
   plannedExportFiles: readonly PlannedExportFile[],
-  { sizeBytesByKind }: LastSessionExport,
+  { sizeBytesByExportFileKind }: LastSessionExport,
 ): ExportFileListRow[] =>
   getChoiceRows(plannedExportFiles, false).map((choiceRow) =>
-    choiceRow.isChosen ? { ...choiceRow, sizeBytes: sizeBytesByKind[choiceRow.kind] ?? null } : choiceRow,
+    choiceRow.isChosen
+      ? { ...choiceRow, sizeBytes: sizeBytesByExportFileKind[choiceRow.exportFileKind] ?? null }
+      : choiceRow,
   );
 
 /**
@@ -176,15 +180,17 @@ export function getExportFileListRows(
   exportRoomState: ExportRoomState,
   plannedExportFiles: readonly PlannedExportFile[],
 ): ExportFileListRow[] {
-  const kinds = Object.keys(EXPORT_FILE_KINDS);
-  const orderedFiles = plannedExportFiles.toSorted((a, b) => kinds.indexOf(a.kind) - kinds.indexOf(b.kind));
-  switch (exportRoomState.kind) {
+  const exportFileKinds = Object.keys(EXPORT_FILE_KINDS);
+  const orderedFiles = plannedExportFiles.toSorted(
+    (a, b) => exportFileKinds.indexOf(a.exportFileKind) - exportFileKinds.indexOf(b.exportFileKind),
+  );
+  switch (exportRoomState.roomStateKind) {
     case "running":
       return getRunningRows(orderedFiles, exportRoomState.exportRun.exportProgress?.exportFiles ?? null);
     case "stopped": {
       const { sessionExportOutcome } = exportRoomState;
       // Held: nothing was written, so there is nothing to say about the files.
-      const exportFiles = sessionExportOutcome.kind === "held" ? [] : sessionExportOutcome.exportFiles;
+      const exportFiles = sessionExportOutcome.outcomeKind === "held" ? [] : sessionExportOutcome.exportFiles;
       return getStoppedRows(orderedFiles, exportFiles);
     }
     case "current":

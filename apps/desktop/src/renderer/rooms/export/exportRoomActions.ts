@@ -9,7 +9,7 @@ import type { ProjectExportDefaults, SessionExportOutcome, SessionExportRequest 
  * (“Dieses Mal in 540p ausgeben”), unless another resolution was chosen since: the later choice counts.
  */
 export const getRepeatedRequest = (
-  { targetExportFolder, overrides, startDefaults }: Exclude<SessionExportOutcome, { kind: "written" }>,
+  { targetExportFolder, overrides, startDefaults }: Exclude<SessionExportOutcome, { outcomeKind: "written" }>,
   { videoHeight }: ProjectExportDefaults,
 ): SessionExportRequest => ({
   targetExportFolder,

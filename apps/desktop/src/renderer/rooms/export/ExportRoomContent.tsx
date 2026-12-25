@@ -37,17 +37,17 @@ interface ExportRoomContentProps {
  */
 function useFocusOnCardChange(exportRoomState: ExportRoomState) {
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const { kind } = exportRoomState;
+  const { roomStateKind } = exportRoomState;
   // Every other state counts as one: a change of the choice must not take the focus from the checkbox.
-  const focusedKind = kind === "running" || kind === "oneTime" ? kind : null;
-  const previousFocusedKindRef = useRef(focusedKind);
+  const focusedRoomStateKind = roomStateKind === "running" || roomStateKind === "oneTime" ? roomStateKind : null;
+  const previousFocusedRoomStateKindRef = useRef(focusedRoomStateKind);
   // Syncs the focus with the room's state: when “running” or “oneTime” begins or ends, the card's heading takes the
   // focus. An effect, because the new card must be in the page before it can be focused.
   useEffect(() => {
-    if (previousFocusedKindRef.current === focusedKind) return;
-    previousFocusedKindRef.current = focusedKind;
+    if (previousFocusedRoomStateKindRef.current === focusedRoomStateKind) return;
+    previousFocusedRoomStateKindRef.current = focusedRoomStateKind;
     headingRef.current?.focus();
-  }, [focusedKind]);
+  }, [focusedRoomStateKind]);
   return headingRef;
 }
 
@@ -72,13 +72,13 @@ function useExportBlockedReason(otherExportRun: ExportRun | null): string | unde
 
 /** The row “Originale geprüft” of the list, while an export runs and directly after it; nothing otherwise. */
 function getOriginalsCheckedRow(exportRoomState: ExportRoomState) {
-  if (exportRoomState.kind === "running") {
+  if (exportRoomState.roomStateKind === "running") {
     const { originalsCheckCounts, exportProgress } = exportRoomState.exportRun;
     if (!originalsCheckCounts && exportProgress?.step !== "originalsCheck") return undefined;
     return <OriginalsCheckedRow originalsCheckCounts={originalsCheckCounts} exportProgress={exportProgress} />;
   }
   const originalsCheckCounts =
-    exportRoomState.kind === "current" ? (exportRoomState.writtenOutcome?.originalsCheckCounts ?? null) : null;
+    exportRoomState.roomStateKind === "current" ? (exportRoomState.writtenOutcome?.originalsCheckCounts ?? null) : null;
   return originalsCheckCounts ? (
     <OriginalsCheckedRow originalsCheckCounts={originalsCheckCounts} exportProgress={null} />
   ) : undefined;
@@ -95,7 +95,7 @@ function ExportRoomFileList(props: {
 }) {
   const { exportRoomState, sessionExportOverview, projectExportDefaults } = props;
   const failureReason = useFailureReason(
-    exportRoomState.kind === "stopped" ? exportRoomState.sessionExportOutcome : null,
+    exportRoomState.roomStateKind === "stopped" ? exportRoomState.sessionExportOutcome : null,
   );
   return (
     <ExportFileList
@@ -105,11 +105,11 @@ function ExportRoomFileList(props: {
       isRealtime={projectExportDefaults.realtime || !sessionExportOverview.formsEpisodes}
       montagePosition={props.exportRun?.exportProgress?.montagePosition ?? null}
       failureReason={failureReason}
-      isChoiceDisabled={exportRoomState.kind === "nothingToExport" || props.isStarting}
+      isChoiceDisabled={exportRoomState.roomStateKind === "nothingToExport" || props.isStarting}
       onChangeProjectExportDefaults={props.onChangeProjectExportDefaults}
       originalsCheckedRow={getOriginalsCheckedRow(exportRoomState)}
       montageVideoSettings={
-        exportRoomState.kind === "nothingToExport" ? undefined : (
+        exportRoomState.roomStateKind === "nothingToExport" ? undefined : (
           <MontageVideoSettings
             projectExportDefaults={projectExportDefaults}
             montageVideoSizeBytes={sessionExportOverview.montageVideoEstimate.sizeBytes}
@@ -158,7 +158,7 @@ export function ExportRoomContent(props: ExportRoomContentProps) {
   });
   const headingRef = useFocusOnCardChange(exportRoomState);
   const isExportBlocked = exportRun !== null || sessionExport.isStarting;
-  const exportBlockedReason = useExportBlockedReason(exportRoomState.kind === "running" ? null : exportRun);
+  const exportBlockedReason = useExportBlockedReason(exportRoomState.roomStateKind === "running" ? null : exportRun);
   return (
     <>
       <ExportFolderBar sessionExportOverview={sessionExportOverview} headingId={props.headingId} />

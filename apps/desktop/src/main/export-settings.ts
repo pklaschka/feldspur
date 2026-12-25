@@ -100,7 +100,7 @@ export function getStatusOfExport(
   return {
     ...exportStatus,
     staleReasons: exportStatus.staleReasons.flatMap((staleReason) => {
-      if (staleReason.kind !== "contentChanged") return [staleReason];
+      if (staleReason.staleReasonKind !== "contentChanged") return [staleReason];
       const changeLogReasons = getChangeLogReasons(store, sessionId, lastExport);
       return changeLogReasons.length ? changeLogReasons : [staleReason];
     }),

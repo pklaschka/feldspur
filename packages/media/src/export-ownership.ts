@@ -16,7 +16,7 @@ import { MANIFEST_NAME } from "./dataset.ts";
 import type { ExportFileKind } from "./export-files.ts";
 import { hasSessionProperty } from "./export-identity.ts";
 import type { ExportFolderState } from "./export-keep.ts";
-import { EXPORT_FILE_KINDS_IN_WRITING_ORDER, EXPORT_FILE_NAME_BY_KIND } from "./export-names.ts";
+import { EXPORT_FILE_KINDS_IN_WRITING_ORDER, FILE_NAME_BY_EXPORT_FILE_KIND } from "./export-names.ts";
 import type { ExportNames } from "./export-plan.ts";
 import { getOutPath } from "./export-write.ts";
 import { parseManifest } from "./originals-copy.ts";
@@ -45,7 +45,7 @@ const hasGeneratorMark = (path: string) => readFileStart(path).includes('<meta n
  * Whether a file itself says that Feldspur wrote it. Kinds that are missing here do not say so in their first lines;
  * without record and checksum list they count as the person's.
  */
-const IS_RECOGNIZED_BY_KIND: Partial<Record<ExportFileKind, (path: string) => boolean>> = {
+const IS_RECOGNIZED_BY_EXPORT_FILE_KIND: Partial<Record<ExportFileKind, (path: string) => boolean>> = {
   sessionTranscript: hasSessionProperty,
   // By this name alone the app already takes a folder for an export (`isForeignFolder` in
   // `apps/desktop/src/main/export-folder.ts`): up to v0.5.0 the file does not say whose it is.
@@ -62,7 +62,7 @@ function readListedFileNames(outFolder: string, exportNames: ExportNames): strin
       ({ path }) => path,
     );
     // Every export contains them, so a list without them is not Feldspur's.
-    const isOfExport = listedFileNames.includes(EXPORT_FILE_NAME_BY_KIND.documentVariables(exportNames.base));
+    const isOfExport = listedFileNames.includes(FILE_NAME_BY_EXPORT_FILE_KIND.documentVariables(exportNames.base));
     return isOfExport ? [...listedFileNames, MANIFEST_NAME] : null;
   } catch {
     return null;
@@ -84,17 +84,19 @@ export function getOwnFileNames(
 ): string[] {
   // A finished export without files is one from before the project remembered them.
   if (lastExport && (lastExport.files.length > 0 || lastExport.isIncomplete)) return lastExport.files;
-  const singleFileKinds = EXPORT_FILE_KINDS_IN_WRITING_ORDER.filter((kind) => kind !== "originals");
+  const singleFileKinds = EXPORT_FILE_KINDS_IN_WRITING_ORDER.filter((exportFileKind) => exportFileKind !== "originals");
   const listedFileNames = readListedFileNames(outFolder, exportNames);
   if (listedFileNames === null)
     return singleFileKinds
-      .filter((kind) =>
-        IS_RECOGNIZED_BY_KIND[kind]?.(getOutPath(outFolder, EXPORT_FILE_NAME_BY_KIND[kind](exportNames.base))),
+      .filter((exportFileKind) =>
+        IS_RECOGNIZED_BY_EXPORT_FILE_KIND[exportFileKind]?.(
+          getOutPath(outFolder, FILE_NAME_BY_EXPORT_FILE_KIND[exportFileKind](exportNames.base)),
+        ),
       )
-      .map((kind) => EXPORT_FILE_NAME_BY_KIND[kind](exportNames.base));
+      .map((exportFileKind) => FILE_NAME_BY_EXPORT_FILE_KIND[exportFileKind](exportNames.base));
   const exportFileNames = new Set([
-    ...singleFileKinds.map((kind) => EXPORT_FILE_NAME_BY_KIND[kind](exportNames.base)),
-    ...(exportNames.fileNamesByKind.get("originals") ?? []),
+    ...singleFileKinds.map((exportFileKind) => FILE_NAME_BY_EXPORT_FILE_KIND[exportFileKind](exportNames.base)),
+    ...(exportNames.fileNamesByExportFileKind.get("originals") ?? []),
   ]);
   return listedFileNames.filter((fileName) => exportFileNames.has(fileName));
 }

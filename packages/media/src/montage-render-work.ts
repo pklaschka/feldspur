@@ -74,10 +74,10 @@ export function createRenderWorkProgress(segmentsToRender: readonly MontageShot[
     /** Notes that a segment is finished, and how long it took. */
     noteFinished: (segment: MontageShot, durationMs: number) => {
       doneFrameCounts.set(segment, countFrames(segment));
-      const finishedKind = segment.videos.length ? finished.withVideo : finished.withoutVideo;
-      finishedKind.segmentCount++;
-      finishedKind.workMs += getShotRenderWorkMs(segment, countFrames(segment), fps, 1);
-      finishedKind.durationMs += durationMs;
+      const finishedSegments = segment.videos.length ? finished.withVideo : finished.withoutVideo;
+      finishedSegments.segmentCount++;
+      finishedSegments.workMs += getShotRenderWorkMs(segment, countFrames(segment), fps, 1);
+      finishedSegments.durationMs += durationMs;
     },
     /** The work done and the whole work; 0 of 0 if there is nothing to render. */
     getWorkMs: (): { done: number; total: number } => {

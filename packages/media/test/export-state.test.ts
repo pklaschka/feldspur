@@ -33,7 +33,7 @@ describe("Settings compared", () => {
     // Same settings: no difference; only without video: exactly this one
     expect(getSettingChanges(SETTINGS, SETTINGS)).toEqual([]);
     expect(getSettingChanges(SETTINGS, { ...SETTINGS, video: false })).toEqual([
-      { kind: "settingChanged", setting: "video", before: true, now: false },
+      { staleReasonKind: "settingChanged", setting: "video", before: true, now: false },
     ]);
   });
 
@@ -42,15 +42,15 @@ describe("Settings compared", () => {
     const { deviceTracks: _d, ...older } = SETTINGS;
     // Then: it counts as “without”, compared with “with” and with “without”
     expect(getSettingChanges(older as ExportSettings, SETTINGS)).toEqual([
-      { kind: "settingChanged", setting: "deviceTracks", before: false, now: true },
+      { staleReasonKind: "settingChanged", setting: "deviceTracks", before: false, now: true },
     ]);
     expect(getSettingChanges(older as ExportSettings, { ...SETTINGS, deviceTracks: false })).toEqual([]);
   });
 
   it("names a different resolution, frame rate or quality of the video with both values", () => {
     expect(getSettingChanges(SETTINGS, { ...SETTINGS, videoHeight: 360, videoFps: 10 })).toEqual([
-      { kind: "settingChanged", setting: "videoHeight", before: 720, now: 360 },
-      { kind: "settingChanged", setting: "videoFps", before: 25, now: 10 },
+      { staleReasonKind: "settingChanged", setting: "videoHeight", before: 720, now: 360 },
+      { staleReasonKind: "settingChanged", setting: "videoFps", before: 25, now: 10 },
     ]);
   });
 
@@ -58,13 +58,13 @@ describe("Settings compared", () => {
     const { videoHeight: _h, videoFps: _f, videoQuality: _q, ...older } = SETTINGS;
     expect(getSettingChanges(older as ExportSettings, SETTINGS)).toEqual([]);
     expect(getSettingChanges(older as ExportSettings, { ...SETTINGS, videoFps: 30 })).toEqual([
-      { kind: "settingChanged", setting: "videoFps", before: 25, now: 30 },
+      { staleReasonKind: "settingChanged", setting: "videoFps", before: 25, now: 30 },
     ]);
   });
 
   it("names the device tracks only if a video is included then and now, since they are tracks of the video", () => {
     expect(getSettingChanges(SETTINGS, { ...SETTINGS, video: false, deviceTracks: false })).toEqual([
-      { kind: "settingChanged", setting: "video", before: true, now: false },
+      { staleReasonKind: "settingChanged", setting: "video", before: true, now: false },
     ]);
   });
 
@@ -136,7 +136,7 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
     store.updateSession(sessionId, { place: "Marktplatz" });
     restart();
     // Then: the export is outdated (content)
-    expect(getStatus().staleReasons.map((staleReason) => staleReason.kind)).toEqual(["contentChanged"]);
+    expect(getStatus().staleReasons.map((staleReason) => staleReason.staleReasonKind)).toEqual(["contentChanged"]);
   });
 
   it("once undone it is current again", () => {
@@ -174,7 +174,9 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
     // When: it is now to be exported without montage video
     const exportStatus = getStatus({ ...SETTINGS, video: false });
     // Then: it is outdated and the difference is named
-    expect(exportStatus.staleReasons).toEqual([{ kind: "settingChanged", setting: "video", before: true, now: false }]);
+    expect(exportStatus.staleReasons).toEqual([
+      { staleReasonKind: "settingChanged", setting: "video", before: true, now: false },
+    ]);
   });
 
   it("names changed and missing originals with short labels", () => {
@@ -187,8 +189,8 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
     const exportStatus = getStatus();
     // Then: both are named with short labels
     expect(exportStatus.staleReasons).toEqual([
-      { kind: "originalsChanged", sourceLabels: [changedSource!.label] },
-      { kind: "originalsMissing", sourceLabels: [deletedSource!.label] },
+      { staleReasonKind: "originalsChanged", sourceLabels: [changedSource!.label] },
+      { staleReasonKind: "originalsMissing", sourceLabels: [deletedSource!.label] },
     ]);
   });
 
@@ -198,10 +200,10 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
     // When: another photo is collected
     makePhoto(join(raw, "IMG_20260914_103000.jpg"), "0x112233");
     applyImport(store, sessionId, await scanPaths([join(raw, "IMG_20260914_103000.jpg")]));
-    const kinds = getStatus().staleReasons.map((staleReason) => staleReason.kind);
+    const staleReasonKinds = getStatus().staleReasons.map((staleReason) => staleReason.staleReasonKind);
     // Then: it is outdated (content and sources)
-    expect(kinds).toContain("contentChanged");
-    expect(kinds).toContain("sourcesAddedOrRemoved");
+    expect(staleReasonKinds).toContain("contentChanged");
+    expect(staleReasonKinds).toContain("sourcesAddedOrRemoved");
   });
 
   it("a fingerprint from an older version never counts as current", () => {
@@ -212,7 +214,7 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
       fingerprint: { ...lastExport.fingerprint, version: FINGERPRINT_VERSION - 1 },
     });
     // Then: it counts as outdated (version)
-    expect(getStatus().staleReasons.map((staleReason) => staleReason.kind)).toEqual(["olderVersion"]);
+    expect(getStatus().staleReasons.map((staleReason) => staleReason.staleReasonKind)).toEqual(["olderVersion"]);
   });
 
   it("an export that was not finished never counts as current", () => {
@@ -220,7 +222,7 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
     store.saveExportRecord({ ...saveLastExport(), isIncomplete: true });
     // Then: the record says so, also after the restart
     restart();
-    expect(getStatus().staleReasons).toEqual([{ kind: "incomplete" }]);
+    expect(getStatus().staleReasons).toEqual([{ staleReasonKind: "incomplete" }]);
   });
 
   it("reports files missing in the session's export folder", () => {

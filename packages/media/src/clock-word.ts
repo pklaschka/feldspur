@@ -26,7 +26,7 @@ export function toTextWithClockWord(text: string, place: ClockWordPlace): string
 }
 
 /**
- * Where Feldspur itself writes times of day into the text of a line, per kind. The text also holds what people wrote
+ * Where Feldspur itself writes times of day into the text of a line, per kind of line. The text also holds what people wrote
  * (file names, notes, reasons), so each pattern names the words around the time.
  */
 const PLAIN_TIMES_IN_TEXT_PATTERN: Partial<Record<SessionTranscriptEntry["kind"], RegExp>> = {
@@ -41,10 +41,10 @@ const PLAIN_TIMES_IN_TEXT_PATTERN: Partial<Record<SessionTranscriptEntry["kind"]
 
 /** The text of a line with “Uhr” behind the times of day that Feldspur wrote into it. */
 export function toLineTextWithClockWord(
-  { kind, body }: Pick<SessionTranscriptEntry, "kind" | "body">,
+  { kind: sessionTranscriptKind, body }: Pick<SessionTranscriptEntry, "kind" | "body">,
   place: ClockWordPlace,
 ): string {
-  const plainTimesPattern = PLAIN_TIMES_IN_TEXT_PATTERN[kind];
+  const plainTimesPattern = PLAIN_TIMES_IN_TEXT_PATTERN[sessionTranscriptKind];
   return plainTimesPattern
     ? body.replace(plainTimesPattern, (plainTimesText) => toTextWithClockWord(plainTimesText, place))
     : body;

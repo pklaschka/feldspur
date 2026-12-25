@@ -17,8 +17,8 @@ export type FileChoiceSettings = Pick<
 >;
 
 /** The kinds of files these settings include; the viewer only with the montage video it plays. */
-export function getChosenFileKinds(settings: FileChoiceSettings): Set<ExportFileKind> {
-  const isChosenByKind = {
+export function getChosenExportFileKinds(settings: FileChoiceSettings): Set<ExportFileKind> {
+  const isChosenByExportFileKind = {
     sessionTranscript: true,
     documentVariables: true,
     companionLog: true,
@@ -31,7 +31,11 @@ export function getChosenFileKinds(settings: FileChoiceSettings): Set<ExportFile
     roCrate: settings.roCrate,
     checksumList: settings.manifest,
   } satisfies Record<ExportFileKind, boolean>;
-  return new Set((Object.keys(isChosenByKind) as ExportFileKind[]).filter((kind) => isChosenByKind[kind]));
+  return new Set(
+    (Object.keys(isChosenByExportFileKind) as ExportFileKind[]).filter(
+      (exportFileKind) => isChosenByExportFileKind[exportFileKind],
+    ),
+  );
 }
 
 /** The format that an export with these settings renders. */

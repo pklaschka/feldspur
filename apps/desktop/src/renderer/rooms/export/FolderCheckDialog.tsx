@@ -93,8 +93,8 @@ export function FolderCheckDialog(props: {
         </Button>
       }
     >
-      {exportFolderCheckOutcome?.kind === "failed" && <ErrorNote error={exportFolderCheckOutcome.error} />}
-      {exportFolderCheckOutcome?.kind === "checked" && (
+      {exportFolderCheckOutcome?.outcomeKind === "failed" && <ErrorNote error={exportFolderCheckOutcome.error} />}
+      {exportFolderCheckOutcome?.outcomeKind === "checked" && (
         <div className={styles.folderCheckDialog}>
           <p className={styles.folderPath}>{exportFolderCheckOutcome.folderCheck.folder}</p>
           <FolderCheckResult folderCheck={exportFolderCheckOutcome.folderCheck} />

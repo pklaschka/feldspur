@@ -171,7 +171,7 @@ describe("the row “Episoden” before the sound tracks are measured", () => {
   it("offers nothing to measure in a session without recordings", async () => {
     await openTimeline({
       ...VIEW_BEFORE,
-      sources: VIEW.sources.filter(({ kind }) => kind !== "audio" && kind !== "video"),
+      sources: VIEW.sources.filter((source) => source.kind !== "audio" && source.kind !== "video"),
     });
     expect(getMain().textContent).toContain("Episoden entstehen aus Ton- und Videoaufnahmen.");
     expect(getMeasureButton()).toBeUndefined();

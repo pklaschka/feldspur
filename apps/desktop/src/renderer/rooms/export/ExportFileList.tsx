@@ -47,10 +47,10 @@ export interface ExportFileListProps {
 }
 
 /** The change of the defaults behind a tick: the viewer brings the montage video along, the video takes the viewer with it. */
-function getChoicePatch(kind: ExportFileKind, isChosen: boolean): Partial<ProjectExportDefaults> {
-  if (kind === "viewer" && isChosen) return { video: true, viewer: true };
-  if (kind === "montageVideo" && !isChosen) return { video: false, viewer: false };
-  const { defaultsKey } = EXPORT_FILE_ROWS[kind];
+function getChoicePatch(exportFileKind: ExportFileKind, isChosen: boolean): Partial<ProjectExportDefaults> {
+  if (exportFileKind === "viewer" && isChosen) return { video: true, viewer: true };
+  if (exportFileKind === "montageVideo" && !isChosen) return { video: false, viewer: false };
+  const { defaultsKey } = EXPORT_FILE_ROWS[exportFileKind];
   return defaultsKey ? { [defaultsKey]: isChosen } : {};
 }
 
@@ -90,12 +90,12 @@ function ExportFileOutcome(props: { exportFileListRow: ExportFileListRow; failur
 function ExportFilePurposeOfRow(props: ExportFileListProps & { exportFileListRow: ExportFileListRow }) {
   const { t } = useLingui();
   const { exportFileListRow, sessionExportOverview, projectExportDefaults } = props;
-  const { kind } = exportFileListRow;
+  const { exportFileKind } = exportFileListRow;
   if (exportFileListRow.describesOutcome)
     return <ExportFileOutcome exportFileListRow={exportFileListRow} failureReason={props.failureReason} />;
-  if (kind === "sessionTranscript")
+  if (exportFileKind === "sessionTranscript")
     return <SessionTranscriptPurpose sessionTranscriptLineCount={sessionExportOverview.sessionTranscriptLineCount} />;
-  if (kind === "montageVideo")
+  if (exportFileKind === "montageVideo")
     return (
       <MontageVideoPurpose
         sessionExportOverview={sessionExportOverview}
@@ -106,14 +106,14 @@ function ExportFilePurposeOfRow(props: ExportFileListProps & { exportFileListRow
         isInFolder={exportFileListRow.exportFileProgressMark === "inFolder"}
       />
     );
-  if (kind === "viewer" && !projectExportDefaults.video && exportFileListRow.isChoosable)
+  if (exportFileKind === "viewer" && !projectExportDefaults.video && exportFileListRow.isChoosable)
     return (
       <ViewerNeedsVideoNote
         isDisabled={props.isChoiceDisabled}
         onChooseBoth={() => props.onChangeProjectExportDefaults(getChoicePatch("viewer", true))}
       />
     );
-  const { purpose } = EXPORT_FILE_ROWS[kind];
+  const { purpose } = EXPORT_FILE_ROWS[exportFileKind];
   return purpose ? t(purpose) : null;
 }
 
@@ -121,10 +121,10 @@ function ExportFilePurposeOfRow(props: ExportFileListProps & { exportFileListRow
 function ExportFileListRowItem(props: ExportFileListProps & { exportFileListRow: ExportFileListRow }) {
   const { i18n, t } = useLingui();
   const { exportFileListRow } = props;
-  const { kind, exportFileProgressMark, isChosen, isChoosable } = exportFileListRow;
-  const rowText = EXPORT_FILE_ROWS[kind];
+  const { exportFileKind, exportFileProgressMark, isChosen, isChoosable } = exportFileListRow;
+  const rowText = EXPORT_FILE_ROWS[exportFileKind];
   const name = t(rowText.name);
-  const showsSettings = kind === "montageVideo" && isChosen && isChoosable;
+  const showsSettings = exportFileKind === "montageVideo" && isChosen && isChoosable;
   return (
     <ExportFileRow
       lead={
@@ -136,7 +136,7 @@ function ExportFileListRowItem(props: ExportFileListProps & { exportFileListRow:
             checked={isChosen}
             locked={rowText.defaultsKey === null}
             disabled={props.isChoiceDisabled}
-            onChange={(isChecked) => props.onChangeProjectExportDefaults(getChoicePatch(kind, isChecked))}
+            onChange={(isChecked) => props.onChangeProjectExportDefaults(getChoicePatch(exportFileKind, isChecked))}
           >
             {name}
           </Checkbox>
@@ -168,7 +168,9 @@ export function ExportFileList(props: ExportFileListProps) {
     <Sheet flush className={styles.exportFileList}>
       {props.originalsCheckedRow && <ul className={styles.rows}>{props.originalsCheckedRow}</ul>}
       {groups.map((group) => {
-        const rowsOfGroup = props.exportFileListRows.filter((row) => EXPORT_FILE_ROWS[row.kind].group === group);
+        const rowsOfGroup = props.exportFileListRows.filter(
+          (row) => EXPORT_FILE_ROWS[row.exportFileKind].group === group,
+        );
         if (rowsOfGroup.length === 0) return null;
         return (
           <section key={group} className={styles.group}>
@@ -185,7 +187,11 @@ export function ExportFileList(props: ExportFileListProps) {
             </header>
             <ul className={styles.rows}>
               {rowsOfGroup.map((exportFileListRow) => (
-                <ExportFileListRowItem key={exportFileListRow.kind} {...props} exportFileListRow={exportFileListRow} />
+                <ExportFileListRowItem
+                  key={exportFileListRow.exportFileKind}
+                  {...props}
+                  exportFileListRow={exportFileListRow}
+                />
               ))}
             </ul>
           </section>

@@ -24,15 +24,20 @@ describe("“Uhr” behind times of day", () => {
   });
 
   it.each`
-    kind         | body                                                               | screenText
-    ${"line"}    | ${"B1: Um 11:00 kommt sie, 10:30 war es leer."}                    | ${"B1: Um 11:00 kommt sie, 10:30 war es leer."}
-    ${"diary"}   | ${"Volltext: 11:00 Fütterung"}                                     | ${"Volltext: 11:00 Fütterung"}
-    ${"card"}    | ${"42:00 ohne Episode. Prüfhinweis: laut um 10:41:09, 10:42:10"}   | ${"42:00 ohne Episode. Prüfhinweis: laut um 10:41:09, 10:42:10 Uhr"}
-    ${"episode"} | ${"10:41:00–10:55:00, Quellen: A-01"}                              | ${"10:41:00–10:55:00 Uhr, Quellen: A-01"}
-    ${"photo"}   | ${"um 10:40.jpg. Zeit: Entschieden: Metadaten gelten (10:41:09)."} | ${"um 10:40.jpg. Zeit: Entschieden: Metadaten gelten (10:41:09 Uhr)."}
-  `("a line of the kind $kind keeps what people wrote and reads “$screenText”", ({ kind, body, screenText }) => {
-    expect(toTextWithOrdinarySpaces(toLineTextWithClockWord({ kind, body }, "screen"))).toBe(screenText);
-  });
+    sessionTranscriptKind | body                                                               | screenText
+    ${"line"}             | ${"B1: Um 11:00 kommt sie, 10:30 war es leer."}                    | ${"B1: Um 11:00 kommt sie, 10:30 war es leer."}
+    ${"diary"}            | ${"Volltext: 11:00 Fütterung"}                                     | ${"Volltext: 11:00 Fütterung"}
+    ${"card"}             | ${"42:00 ohne Episode. Prüfhinweis: laut um 10:41:09, 10:42:10"}   | ${"42:00 ohne Episode. Prüfhinweis: laut um 10:41:09, 10:42:10 Uhr"}
+    ${"episode"}          | ${"10:41:00–10:55:00, Quellen: A-01"}                              | ${"10:41:00–10:55:00 Uhr, Quellen: A-01"}
+    ${"photo"}            | ${"um 10:40.jpg. Zeit: Entschieden: Metadaten gelten (10:41:09)."} | ${"um 10:40.jpg. Zeit: Entschieden: Metadaten gelten (10:41:09 Uhr)."}
+  `(
+    "a line of the kind $sessionTranscriptKind keeps what people wrote and reads “$screenText”",
+    ({ sessionTranscriptKind, body, screenText }) => {
+      expect(toTextWithOrdinarySpaces(toLineTextWithClockWord({ kind: sessionTranscriptKind, body }, "screen"))).toBe(
+        screenText,
+      );
+    },
+  );
 
   it("stands in the details of a context item only behind the times at their end", () => {
     const details = " · Plan von 10:00 · notiert 10:05 · erwähnt um 10:24, 10:30";

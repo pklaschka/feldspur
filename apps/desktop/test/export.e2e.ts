@@ -110,7 +110,7 @@ async function shoot(name: string): Promise<void> {
 
 /** Adds a line to the transcript of the open session's first recording, past the room “Transkription”. */
 async function addLine(text: string): Promise<void> {
-  const recording = (await readSessionView(page)).sources.find(({ kind }) => kind === "audio")!;
+  const recording = (await readSessionView(page)).sources.find((source) => source.kind === "audio")!;
   await page.evaluate(
     ([sourceId, lineText]) =>
       (window as unknown as { feldspur: FeldspurApi }).feldspur.addTranscriptLine(sourceId!, {

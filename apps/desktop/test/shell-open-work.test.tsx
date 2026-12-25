@@ -92,9 +92,9 @@ describe("the list “Offen”", () => {
 
   it.each`
     difference                          | comparison
-    ${"the project's defaults changed"} | ${{ staleReasons: [{ kind: "settingChanged", setting: "readme", before: true, now: false }] }}
-    ${"the last export did not finish"} | ${{ staleReasons: [{ kind: "incomplete" }] }}
-    ${"an original changed"}            | ${{ staleReasons: [{ kind: "originalsChanged", sourceLabels: ["V-01"] }] }}
+    ${"the project's defaults changed"} | ${{ staleReasons: [{ staleReasonKind: "settingChanged", setting: "readme", before: true, now: false }] }}
+    ${"the last export did not finish"} | ${{ staleReasons: [{ staleReasonKind: "incomplete" }] }}
+    ${"an original changed"}            | ${{ staleReasons: [{ staleReasonKind: "originalsChanged", sourceLabels: ["V-01"] }] }}
     ${"files are gone from the folder"} | ${{ staleReasons: [], missingFileNames: ["LIESMICH.html"] }}
   `("names a stale export like the room “Ausgabe” when $difference", async ({ comparison }) => {
     // When

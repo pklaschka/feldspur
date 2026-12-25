@@ -50,7 +50,7 @@ export async function getMissingBytes(
   // The disk filled up although the check before had found enough. Now that the unfinished montage video is gone, the
   // same check says what it would still need.
   const isMontageVideoOpen = exportFiles.some(
-    (exportFile) => exportFile.kind === "montageVideo" && !isExportFileInFolder(exportFile),
+    (exportFile) => exportFile.exportFileKind === "montageVideo" && !isExportFileInFolder(exportFile),
   );
   if (!isMontageVideoOpen) return null;
   try {

@@ -8,7 +8,7 @@ import { canKeepFile, getKeepableFiles, type ExportFolderState, type KeepableFil
 import { getFileChoiceSettings, type ExportOptions } from "./export-options.ts";
 import { getOwnFileNames } from "./export-ownership.ts";
 import { getExportNames, getLeftoverFileNames, isCopyInFolder, type ExportNames } from "./export-plan.ts";
-import { getChosenFileKinds } from "./export-settings.ts";
+import { getChosenExportFileKinds } from "./export-settings.ts";
 import { getMontageVideoSpaceNeeds, getOtherFilesSpaceNeed, type SpaceNeed } from "./export-space.ts";
 import type { ExportJob } from "./export-job.ts";
 import { DEFAULT_FORMAT } from "./layout.ts";
@@ -21,21 +21,21 @@ export interface FolderPlan {
   /** The last export in this folder, as far as its files may be kept; undefined with `rewriteAll`. */
   reusableState: ExportFolderState | undefined;
   /** Of the files that can be kept (`KeepableFiles`), those that are. */
-  kindsToKeep: (keyof ReusableFileKeys)[];
+  exportFileKindsToKeep: (keyof ReusableFileKeys)[];
   /** The files in the folder that Feldspur wrote (`getOwnFileNames`): only they may be replaced or taken out. */
   ownFileNames: string[];
   leftoverFileNames: string[];
 }
 
 /** The files that are kept: nothing about them changed, and nobody touched them. */
-export function getKindsToKeep(
+export function getExportFileKindsToKeep(
   { exportNames, keepableFiles, reusableState }: Pick<FolderPlan, "exportNames" | "keepableFiles" | "reusableState">,
   outFolder: string,
 ): (keyof ReusableFileKeys)[] {
   const { reusableFileKeys } = keepableFiles;
-  return (Object.keys(reusableFileKeys) as (keyof ReusableFileKeys)[]).filter((kind) => {
-    const [fileName] = exportNames.fileNamesByKind.get(kind) ?? [];
-    return fileName && canKeepFile(kind, fileName, outFolder, reusableFileKeys, reusableState);
+  return (Object.keys(reusableFileKeys) as (keyof ReusableFileKeys)[]).filter((exportFileKind) => {
+    const [fileName] = exportNames.fileNamesByExportFileKind.get(exportFileKind) ?? [];
+    return fileName && canKeepFile(exportFileKind, fileName, outFolder, reusableFileKeys, reusableState);
   });
 }
 
@@ -47,15 +47,20 @@ export function planFolder(
   options: ExportOptions,
   appliedVolumes: ExportJob["appliedVolumes"],
 ): FolderPlan {
-  const exportNames = getExportNames(store, sessionTranscript, getChosenFileKinds(getFileChoiceSettings(options)), {
-    hasProjectFile: options.projectFile !== false,
-  });
+  const exportNames = getExportNames(
+    store,
+    sessionTranscript,
+    getChosenExportFileKinds(getFileChoiceSettings(options)),
+    {
+      hasProjectFile: options.projectFile !== false,
+    },
+  );
   const keepableFiles = getKeepableFiles(
     store,
     sessionTranscript,
     exportNames.base,
     { appliedVolumes, originalStates: options.originalStates },
-    exportNames.fileNamesByKind.has("montageVideo")
+    exportNames.fileNamesByExportFileKind.has("montageVideo")
       ? {
           format: options.format ?? DEFAULT_FORMAT,
           audioMixSetting: options.audioMixSetting ?? "all",
@@ -72,7 +77,7 @@ export function planFolder(
   const ownFileNames = getOwnFileNames(exportNames, outFolder, options.previousExport);
   return {
     ...basis,
-    kindsToKeep: getKindsToKeep(basis, outFolder),
+    exportFileKindsToKeep: getExportFileKindsToKeep(basis, outFolder),
     ownFileNames,
     leftoverFileNames: getLeftoverFileNames(exportNames, ownFileNames),
   };
@@ -80,14 +85,14 @@ export function planFolder(
 
 /** The names of the files an export creates anew, as far as that can be told before reading the copies. */
 export function getFileNamesToWrite(
-  { exportNames, kindsToKeep, reusableState }: FolderPlan,
+  { exportNames, exportFileKindsToKeep, reusableState }: FolderPlan,
   outFolder: string,
 ): string[] {
   const keptCopyPaths = new Set(
     exportNames.copies.filter((copy) => isCopyInFolder(copy, outFolder, reusableState)).map((copy) => copy.path),
   );
-  return [...exportNames.fileNamesByKind]
-    .filter(([kind]) => !(kindsToKeep as ExportFileKind[]).includes(kind))
+  return [...exportNames.fileNamesByExportFileKind]
+    .filter(([exportFileKind]) => !(exportFileKindsToKeep as ExportFileKind[]).includes(exportFileKind))
     .flatMap(([, fileNames]) => fileNames)
     .filter((fileName) => !keptCopyPaths.has(fileName));
 }
@@ -101,7 +106,9 @@ export async function getSpaceNeeds(
   options: ExportOptions,
 ): Promise<SpaceNeed[]> {
   const namesToWrite = new Set(fileNamesToWrite);
-  const isVideoWritten = exportNames.fileNamesByKind.get("montageVideo")?.some((name) => namesToWrite.has(name));
+  const isVideoWritten = exportNames.fileNamesByExportFileKind
+    .get("montageVideo")
+    ?.some((name) => namesToWrite.has(name));
   const copyBytes = exportNames.copies
     .filter((copy) => namesToWrite.has(copy.path))
     .reduce((byteSum, copy) => byteSum + copy.source.sizeBytes, 0);

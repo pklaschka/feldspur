@@ -9,7 +9,7 @@ import { planExportFiles } from "../src/export-plan.ts";
 
 describe("kinds of the files of an export", () => {
   it.each`
-    fileName                                          | kind
+    fileName                                          | exportFileKind
     ${"2026-09-14_Testmarkt.docx"}                    | ${"sessionTranscript"}
     ${"2026-09-14_Testmarkt_Variablen.xlsx"}          | ${"documentVariables"}
     ${"2026-09-14_Testmarkt_Begleitprotokoll.csv"}    | ${"companionLog"}
@@ -24,13 +24,13 @@ describe("kinds of the files of an export", () => {
     ${"Marktstudie.feldspur"}                         | ${"originals"}
     ${"2026-09-14_Testmarkt_Resolve.fcpxml"}          | ${"editList"}
     ${"eigene-notiz.txt"}                             | ${null}
-  `("$fileName is $kind", ({ fileName, kind }) => {
-    expect(getExportFileKind(fileName)).toBe(kind);
+  `("$fileName is $exportFileKind", ({ fileName, exportFileKind }) => {
+    expect(getExportFileKind(fileName)).toBe(exportFileKind);
   });
 });
 
 describe("plan of the next export", () => {
-  const getChosenFileKinds = (patch: Partial<ProjectExportDefaults> = {}) => {
+  const getChosenExportFileKinds = (patch: Partial<ProjectExportDefaults> = {}) => {
     const store = ProjectStore.open(":memory:");
     const sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14" }).id;
     const plannedExportFiles = planExportFiles(store, sessionId, {
@@ -40,12 +40,14 @@ describe("plan of the next export", () => {
     });
     store.close();
     // Every kind has its row, in the order of the list
-    expect(plannedExportFiles.map((plannedFile) => plannedFile.kind)).toEqual(Object.keys(EXPORT_FILE_KINDS));
-    return plannedExportFiles.filter((plannedFile) => plannedFile.isChosen).map((plannedFile) => plannedFile.kind);
+    expect(plannedExportFiles.map((plannedFile) => plannedFile.exportFileKind)).toEqual(Object.keys(EXPORT_FILE_KINDS));
+    return plannedExportFiles
+      .filter((plannedFile) => plannedFile.isChosen)
+      .map((plannedFile) => plannedFile.exportFileKind);
   };
 
   it("contains by default everything except metadata, originals and edit list", () => {
-    expect(getChosenFileKinds()).toEqual([
+    expect(getChosenExportFileKinds()).toEqual([
       "sessionTranscript",
       "documentVariables",
       "companionLog",
@@ -58,7 +60,7 @@ describe("plan of the next export", () => {
   });
 
   it("leaves out the viewer together with the montage video", () => {
-    expect(getChosenFileKinds({ video: false, readme: false, changeLog: false, manifest: false })).toEqual([
+    expect(getChosenExportFileKinds({ video: false, readme: false, changeLog: false, manifest: false })).toEqual([
       "sessionTranscript",
       "documentVariables",
       "companionLog",

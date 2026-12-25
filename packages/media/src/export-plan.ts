@@ -17,7 +17,7 @@ import { EXPORT_FILE_KINDS, getExportFileKind, type ExportFileKind, type Planned
 import { canKeepFile, getKeepableFiles, type ExportFolderState } from "./export-keep.ts";
 import {
   EXPORT_FILE_KINDS_IN_WRITING_ORDER,
-  EXPORT_FILE_NAME_BY_KIND,
+  FILE_NAME_BY_EXPORT_FILE_KIND,
   getBaseName,
   getProjectFileName,
 } from "./export-names.ts";
@@ -26,7 +26,7 @@ import { createProtectionCheck, type ProtectionCheck } from "./export-protection
 import {
   createSessionTranscriptForExport,
   getAudioMixSetting,
-  getChosenFileKinds,
+  getChosenExportFileKinds,
   getMontageFormat,
 } from "./export-settings.ts";
 import { getOutPath } from "./export-write.ts";
@@ -53,8 +53,8 @@ export interface ExportPlanOptions {
 export interface ExportNames {
   /** Common name prefix (`getBaseName`), also the document name in MAXQDA. */
   base: string;
-  /** Names per kind, only of the kinds that are part of the export, in the order of writing. */
-  fileNamesByKind: ReadonlyMap<ExportFileKind, readonly string[]>;
+  /** Names per kind of file, only of the kinds that are part of the export, in the order of writing. */
+  fileNamesByExportFileKind: ReadonlyMap<ExportFileKind, readonly string[]>;
   /** The copies of the originals; empty without them. */
   copies: OriginalCopy[];
   /** Name of the project file's copy; null without it. */
@@ -65,11 +65,11 @@ export interface ExportNames {
 export function getExportNames(
   store: ProjectStore,
   sessionTranscript: SessionTranscript,
-  chosenFileKinds: ReadonlySet<ExportFileKind>,
+  chosenExportFileKinds: ReadonlySet<ExportFileKind>,
   options: { hasProjectFile: boolean },
 ): ExportNames {
   const base = getBaseName(store, sessionTranscript);
-  const hasOriginals = chosenFileKinds.has("originals");
+  const hasOriginals = chosenExportFileKinds.has("originals");
   // Copies of the originals (issue #208): all sources of the session, as in the companion log.
   const copies = hasOriginals ? planOriginals(sessionTranscript.input.sources, sessionTranscript.input.devices) : [];
   // With the originals also the project file (Zuri 27.11.2026): raw material and working state then lie together.
@@ -79,11 +79,13 @@ export function getExportNames(
     base,
     copies,
     projectFileName,
-    fileNamesByKind: new Map(
-      EXPORT_FILE_KINDS_IN_WRITING_ORDER.filter((kind) => chosenFileKinds.has(kind)).map((kind) => [
-        kind,
-        kind === "originals" ? originalsNames : [EXPORT_FILE_NAME_BY_KIND[kind](base)],
-      ]),
+    fileNamesByExportFileKind: new Map(
+      EXPORT_FILE_KINDS_IN_WRITING_ORDER.filter((exportFileKind) => chosenExportFileKinds.has(exportFileKind)).map(
+        (exportFileKind) => [
+          exportFileKind,
+          exportFileKind === "originals" ? originalsNames : [FILE_NAME_BY_EXPORT_FILE_KIND[exportFileKind](base)],
+        ],
+      ),
     ),
   };
 }
@@ -94,7 +96,7 @@ export function getExportNames(
  * @param ownFileNames The files in the folder that Feldspur wrote (`getOwnFileNames`).
  */
 export function getLeftoverFileNames(exportNames: ExportNames, ownFileNames: readonly string[]): string[] {
-  const plannedFileNames = new Set([...exportNames.fileNamesByKind.values()].flat());
+  const plannedFileNames = new Set([...exportNames.fileNamesByExportFileKind.values()].flat());
   return ownFileNames.filter((fileName) => !plannedFileNames.has(fileName));
 }
 
@@ -131,7 +133,7 @@ interface LastFolder {
 
 /** What the next export does with a chosen kind of file, and how large it is in the folder. */
 function planChosenFile(
-  kind: ExportFileKind,
+  exportFileKind: ExportFileKind,
   fileNames: readonly string[],
   copies: readonly OriginalCopy[],
   reusableFileKeys: ReusableFileKeys,
@@ -142,13 +144,13 @@ function planChosenFile(
   );
   const areAllThere = sizes.length > 0 && !sizes.includes(null);
   const canBeKept =
-    kind === "originals"
+    exportFileKind === "originals"
       ? copies.length > 0 && copies.every((copy) => isCopyInFolder(copy, folder, state))
-      : kind in reusableFileKeys &&
-        canKeepFile(kind as keyof ReusableFileKeys, fileNames[0]!, folder, reusableFileKeys, state);
+      : exportFileKind in reusableFileKeys &&
+        canKeepFile(exportFileKind as keyof ReusableFileKeys, fileNames[0]!, folder, reusableFileKeys, state);
   // A video or copies that are created anew can come out much larger or smaller than those in the folder: the caller
   // estimates them.
-  const isSizeUnknown = !canBeKept && (kind === "montageVideo" || kind === "originals");
+  const isSizeUnknown = !canBeKept && (exportFileKind === "montageVideo" || exportFileKind === "originals");
   return {
     nextAction: canBeKept ? "keep" : "write",
     sizeBytes: areAllThere && !isSizeUnknown ? sizes.reduce<number>((byteSum, size) => byteSum + (size ?? 0), 0) : null,
@@ -176,7 +178,9 @@ function getNextExport(
   { settings, originalStates }: Pick<ExportPlanOptions, "settings" | "originalStates">,
   sessionTranscript: SessionTranscript = createSessionTranscriptForExport(store, sessionId, settings),
 ) {
-  const exportNames = getExportNames(store, sessionTranscript, getChosenFileKinds(settings), { hasProjectFile: true });
+  const exportNames = getExportNames(store, sessionTranscript, getChosenExportFileKinds(settings), {
+    hasProjectFile: true,
+  });
   // The app always has the overlays drawn.
   const montageVideoOptions = settings.video
     ? {
@@ -225,19 +229,19 @@ export function planExportFiles(
   const leftoverFileNames = lastFolder
     ? getLeftoverFileNames(exportNames, getOwnFileNames(exportNames, lastFolder.folder, lastFolder.state))
     : [];
-  const planFile = (kind: ExportFileKind): Pick<PlannedExportFile, "nextAction" | "sizeBytes"> => {
-    const fileNames = exportNames.fileNamesByKind.get(kind);
+  const planFile = (exportFileKind: ExportFileKind): Pick<PlannedExportFile, "nextAction" | "sizeBytes"> => {
+    const fileNames = exportNames.fileNamesByExportFileKind.get(exportFileKind);
     if (!lastFolder) return { nextAction: fileNames ? "write" : "none", sizeBytes: null };
-    if (fileNames) return planChosenFile(kind, fileNames, exportNames.copies, reusableFileKeys, lastFolder);
+    if (fileNames) return planChosenFile(exportFileKind, fileNames, exportNames.copies, reusableFileKeys, lastFolder);
     const leftoverPaths = leftoverFileNames
-      .filter((fileName) => getExportFileKind(fileName) === kind)
+      .filter((fileName) => getExportFileKind(fileName) === exportFileKind)
       .map((fileName) => getOutPath(lastFolder.folder, fileName));
     return planUnchosenFile(leftoverPaths, lastFolder.isProtected);
   };
-  return (Object.keys(EXPORT_FILE_KINDS) as ExportFileKind[]).map((kind) => ({
-    kind,
-    isChosen: exportNames.fileNamesByKind.has(kind),
-    ...planFile(kind),
+  return (Object.keys(EXPORT_FILE_KINDS) as ExportFileKind[]).map((exportFileKind) => ({
+    exportFileKind,
+    isChosen: exportNames.fileNamesByExportFileKind.has(exportFileKind),
+    ...planFile(exportFileKind),
     isSizeEstimated: false,
   }));
 }

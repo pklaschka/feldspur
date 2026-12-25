@@ -126,7 +126,7 @@ const FURTHER_STATES: readonly GalleryState[] = [
       sessionExportOverview: {
         montageId: LAST_EXPORT.montageId,
         plannedExportFiles: createPlannedExportFiles(["documentVariables"]).map((plannedExportFile) =>
-          plannedExportFile.kind === "montageVideo" || plannedExportFile.kind === "viewer"
+          plannedExportFile.exportFileKind === "montageVideo" || plannedExportFile.exportFileKind === "viewer"
             ? { ...plannedExportFile, isChosen: false, nextAction: "remove" }
             : plannedExportFile,
         ),
@@ -166,13 +166,17 @@ const FURTHER_STATES: readonly GalleryState[] = [
       sessionExportOverview: {
         ...CURRENT_OVERVIEW,
         plannedExportFiles: CURRENT_OVERVIEW?.plannedExportFiles?.map((plannedExportFile) =>
-          plannedExportFile.kind === "checksumList" ? { ...plannedExportFile, isChosen: false } : plannedExportFile,
+          plannedExportFile.exportFileKind === "checksumList"
+            ? { ...plannedExportFile, isChosen: false }
+            : plannedExportFile,
         ),
         lastExport: {
           ...LAST_EXPORT,
           ...CURRENT_OVERVIEW?.lastExport,
           fileCount: 7,
-          fileKindsInFolder: LAST_EXPORT.fileKindsInFolder.filter((kind) => kind !== "checksumList"),
+          exportFileKindsInFolder: LAST_EXPORT.exportFileKindsInFolder.filter(
+            (exportFileKind) => exportFileKind !== "checksumList",
+          ),
         },
       },
     }),

@@ -32,7 +32,7 @@ import type { ExportFileKind } from "./export-files.ts";
 import {
   getFileNamesToWrite,
   getSpaceNeeds,
-  getKindsToKeep,
+  getExportFileKindsToKeep,
   planFolder,
   type FolderPlan,
 } from "./export-folder-plan.ts";
@@ -41,7 +41,7 @@ import type { ExportJob } from "./export-job.ts";
 import { getBaseName } from "./export-names.ts";
 import { getFileChoiceSettings, type ExportOptions, type ExportResult } from "./export-options.ts";
 import { createProtectionCheck, type ProtectionCheck } from "./export-protection.ts";
-import { getChosenFileKinds } from "./export-settings.ts";
+import { getChosenExportFileKinds } from "./export-settings.ts";
 import { renderExportStills } from "./export-stills.ts";
 import { createWorkFolder, removeWorkFolder } from "./export-work-folder.ts";
 import { EXPORT_FILE_WRITERS } from "./export-writers.ts";
@@ -50,7 +50,7 @@ import { log, logSince } from "./log.ts";
 import { createSessionTranscript, type SessionTranscript } from "./session-transcript.ts";
 import { toFriendlyWriteErrorIn } from "./write-check.ts";
 
-/** Writes all files into the prepared folder, one kind after the other. */
+/** Writes all files into the prepared folder, one kind of file after the other. */
 async function writeFolder(exportJob: ExportJob, folderPlan: FolderPlan, isProtected: ProtectionCheck): Promise<void> {
   const { options, folder, outFolder } = exportJob;
   const fileNamesToClear = getFileNamesToClear(outFolder, folderPlan, folder, isProtected);
@@ -61,18 +61,23 @@ async function writeFolder(exportJob: ExportJob, folderPlan: FolderPlan, isProte
   await clearFolder(outFolder, fileNamesToClear, folderPlan, folder);
   folder.reportFolderState();
   // Once more, because someone may have opened and saved one of the files while the stills were made.
-  const kindsToKeep: ExportFileKind[] = getKindsToKeep(folderPlan, outFolder);
-  for (const kind of kindsToKeep) {
-    log("export", `kept in the folder: ${folderPlan.exportNames.fileNamesByKind.get(kind)?.join(", ")}`);
-    folder.finish(kind, "kept");
-    await noteKeptChecksum(exportJob, kind);
+  const exportFileKindsToKeep: ExportFileKind[] = getExportFileKindsToKeep(folderPlan, outFolder);
+  for (const exportFileKind of exportFileKindsToKeep) {
+    log(
+      "export",
+      `kept in the folder: ${folderPlan.exportNames.fileNamesByExportFileKind.get(exportFileKind)?.join(", ")}`,
+    );
+    folder.finish(exportFileKind, "kept");
+    await noteKeptChecksum(exportJob, exportFileKind);
   }
   folder.reportFiles();
-  const kindsToWrite = [...folderPlan.exportNames.fileNamesByKind.keys()].filter((kind) => !kindsToKeep.includes(kind));
+  const exportFileKindsToWrite = [...folderPlan.exportNames.fileNamesByExportFileKind.keys()].filter(
+    (exportFileKind) => !exportFileKindsToKeep.includes(exportFileKind),
+  );
   try {
-    for (const kind of kindsToWrite) {
+    for (const exportFileKind of exportFileKindsToWrite) {
       options.abortSignal?.throwIfAborted();
-      await EXPORT_FILE_WRITERS[kind](exportJob);
+      await EXPORT_FILE_WRITERS[exportFileKind](exportJob);
     }
   } catch (error) {
     folder.endEarly(options.abortSignal?.aborted === true);
@@ -87,8 +92,8 @@ function logStart(
   outFolder: string,
   options: ExportOptions,
 ): void {
-  const chosenFileKinds = getChosenFileKinds(getFileChoiceSettings(options));
-  const format = (kind: ExportFileKind) => (chosenFileKinds.has(kind) ? "yes" : "no");
+  const chosenExportFileKinds = getChosenExportFileKinds(getFileChoiceSettings(options));
+  const format = (exportFileKind: ExportFileKind) => (chosenExportFileKinds.has(exportFileKind) ? "yes" : "no");
   log(
     "export",
     `starts ${baseName} to ${outFolder} (montage video ${format("montageVideo")}, viewer ${format("viewer")}, originals ${format("originals")}, LIESMICH ${format("readme")}, metadata ${format("roCrate")}, change log ${format("changeLog")}, checksums ${format("checksumList")}, edit list ${format("editList")}, ${sessionTranscript.entries.length} entries, ${formatDuration(sessionTranscript.plan.durationMs)})`,
@@ -188,7 +193,7 @@ async function prepareExportJob(
 /**
  * Export a session (`FieldSession`) to `outFolder`. Up to and including the stills nothing in the folder changes:
  * session transcript, volume levels, the plan which files are written and which are kept, all checks. Then what does
- * not belong to this export is taken out, and the files follow one after the other (`EXPORT_FILE_NAME_BY_KIND`),
+ * not belong to this export is taken out, and the files follow one after the other (`FILE_NAME_BY_EXPORT_FILE_KIND`),
  * LIESMICH, metadata and checksum list last. An export that ends early leaves the files already finished, whole. A file
  * of the last export that someone changed since is never replaced or taken out: the export stops at it
  * (`media/export.changedFileInFolder`), before the first change if it shows by then.

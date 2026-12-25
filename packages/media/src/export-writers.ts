@@ -1,5 +1,5 @@
 /**
- * Writes the files of an export, one function per kind (`EXPORT_FILE_WRITERS`). Each creates its file completely in the
+ * Writes the files of an export, one function per kind of file (`EXPORT_FILE_WRITERS`). Each creates its file completely in the
  * export folder (`export-folder.ts`); in which order is told by `EXPORT_FILE_KINDS_IN_WRITING_ORDER`.
  *
  * Context: called by `exportSession` (`export.ts`) with what the export works with (`ExportJob` in `export-job.ts`). The
@@ -15,7 +15,7 @@ import type { ExportFileKind } from "./export-files.ts";
 import { getSessionProperty } from "./export-identity.ts";
 import type { ExportJob } from "./export-job.ts";
 import { isFileUntouched } from "./export-keep.ts";
-import { EXPORT_FILE_NAME_BY_KIND } from "./export-names.ts";
+import { FILE_NAME_BY_EXPORT_FILE_KIND } from "./export-names.ts";
 import { writeViaPartFile } from "./export-write.ts";
 import { createMontageFcpxml } from "./fcpxml.ts";
 import { log } from "./log.ts";
@@ -27,18 +27,19 @@ import { createRoCrateJson } from "./ro-crate.ts";
 import { formatSessionTranscriptHtml } from "./viewer/html.ts";
 import { createXlsx } from "./xlsx.ts";
 
-/** Writes text or bytes as the file of a kind. */
+/** Writes text or bytes as the file of this kind of export file. */
 async function writeData(
   exportJob: ExportJob,
-  kind: ExportFileKind,
+  exportFileKind: ExportFileKind,
   what: string,
   data: string | Uint8Array,
 ): Promise<void> {
-  await exportJob.folder.writeFile(kind, what, (partPath) => writeFile(partPath, data));
-  noteWrittenChecksum(exportJob, kind, data);
+  await exportJob.folder.writeFile(exportFileKind, what, (partPath) => writeFile(partPath, data));
+  noteWrittenChecksum(exportJob, exportFileKind, data);
 }
 
-const getMontageVideoName = ({ exportNames }: ExportJob) => EXPORT_FILE_NAME_BY_KIND.montageVideo(exportNames.base);
+const getMontageVideoName = ({ exportNames }: ExportJob) =>
+  FILE_NAME_BY_EXPORT_FILE_KIND.montageVideo(exportNames.base);
 
 async function writeSessionTranscript(exportJob: ExportJob): Promise<void> {
   exportJob.options.onProgress?.("sessionTranscript", 0, 1);
@@ -165,7 +166,7 @@ async function writeChangeLog(exportJob: ExportJob): Promise<void> {
  */
 function getExportDescriptionForJob(exportJob: ExportJob): ExportDescription {
   const { options, exportNames, copyResult, folder } = exportJob;
-  const { copies, fileNamesByKind } = exportNames;
+  const { copies, fileNamesByExportFileKind } = exportNames;
   return getExportDescription(exportJob.sessionTranscript, {
     copies: new Map(
       copies.filter((copy) => copyResult.files.includes(copy.path)).map((copy) => [copy.source.id, copy.path] as const),
@@ -175,8 +176,8 @@ function getExportDescriptionForJob(exportJob: ExportJob): ExportDescription {
     presentPersons: options.presentPersons,
     files: [
       ...folder.getFinishedFileNames().filter((fileName) => fileName !== README_NAME),
-      ...(fileNamesByKind.get("readme") ?? []),
-      ...(fileNamesByKind.get("checksumList") ?? []),
+      ...(fileNamesByExportFileKind.get("readme") ?? []),
+      ...(fileNamesByExportFileKind.get("checksumList") ?? []),
     ],
     format: exportJob.format,
   });
@@ -188,8 +189,8 @@ function writeReadme(exportJob: ExportJob): Promise<void> {
     files: [
       ...folder.getFinishedFileNames(),
       README_NAME,
-      ...(exportNames.fileNamesByKind.get("roCrate") ?? []),
-      ...(exportNames.fileNamesByKind.get("checksumList") ?? []),
+      ...(exportNames.fileNamesByExportFileKind.get("roCrate") ?? []),
+      ...(exportNames.fileNamesByExportFileKind.get("checksumList") ?? []),
     ],
     video: options.video !== false,
     format: exportJob.format,

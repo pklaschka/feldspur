@@ -367,7 +367,7 @@ describe.skipIf(!hasFFmpeg())("Export with originals", () => {
       video: false,
       originals: true,
       previousExport: first,
-      onFiles: (list) => (originalsState = list.find((file) => file.kind === "originals")!.state),
+      onFiles: (list) => (originalsState = list.find((file) => file.exportFileKind === "originals")!.state),
     });
     // Then: its stamp is that of the new copy, not of the one it replaced
     expect(originalsState).toBe("kept");

@@ -21,7 +21,9 @@ export function DeletedFilesNote(props: { plannedExportFiles: readonly PlannedEx
   if (deletedFiles.length === 0) return null;
   // Every one by name, however many: `formatLabelList` cuts after the third, and the copies of the originals come late.
   const deletedFileList = new Intl.ListFormat(toIntlLocale(i18n.locale), { type: "conjunction" }).format(
-    deletedFiles.map(({ kind }) => t(kind === "originals" ? COPIES_OF_ORIGINALS_TEXT : EXPORT_FILE_ROWS[kind].name)),
+    deletedFiles.map(({ exportFileKind }) =>
+      t(exportFileKind === "originals" ? COPIES_OF_ORIGINALS_TEXT : EXPORT_FILE_ROWS[exportFileKind].name),
+    ),
   );
   const deletedSize = formatBytes(
     deletedFiles.reduce((byteSum, { sizeBytes }) => byteSum + (sizeBytes ?? 0), 0),

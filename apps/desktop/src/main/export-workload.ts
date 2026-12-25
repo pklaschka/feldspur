@@ -65,10 +65,12 @@ export function getExportWorkload(
   plannedExportFiles: readonly PlannedExportFile[],
   rewriteAll = false,
 ): ExportWorkload {
-  const isWritten = (kind: PlannedExportFile["kind"]) =>
+  const isWritten = (exportFileKind: PlannedExportFile["exportFileKind"]) =>
     plannedExportFiles.some(
       (plannedFile) =>
-        plannedFile.kind === kind && plannedFile.isChosen && (rewriteAll || plannedFile.nextAction === "write"),
+        plannedFile.exportFileKind === exportFileKind &&
+        plannedFile.isChosen &&
+        (rewriteAll || plannedFile.nextAction === "write"),
     );
   const originalsBytes = countOriginalsBytes(sessionTranscript.input.sources);
   const montageFormat = getMontageFormat(settings);
@@ -142,12 +144,14 @@ function getPartFractions(exportProgress: ExportProgress): Record<ExportPart, nu
   const { step, done, total, exportFiles } = exportProgress;
   // A montage video whose segments all come from the cache is 0 of 0: nothing is left to render.
   const stepFraction = total > 0 ? Math.min(1, done / total) : step === "montageVideo" ? 1 : 0;
-  const getFileFraction = (kind: "originals" | "montageVideo", ownStep: ExportProgress["step"]) => {
-    const filesOfKind = exportFiles?.filter((exportFile) => exportFile.kind === kind) ?? [];
-    if (filesOfKind.length > 0 && filesOfKind.every(isExportFileInFolder)) return 1;
+  const getFileFraction = (exportFileKind: "originals" | "montageVideo", ownStep: ExportProgress["step"]) => {
+    const matchingExportFiles = exportFiles?.filter((exportFile) => exportFile.exportFileKind === exportFileKind) ?? [];
+    if (matchingExportFiles.length > 0 && matchingExportFiles.every(isExportFileInFolder)) return 1;
     return step === ownStep ? stepFraction : 0;
   };
-  const otherFiles = exportFiles?.filter(({ kind }) => kind !== "originals" && kind !== "montageVideo") ?? [];
+  const otherFiles =
+    exportFiles?.filter(({ exportFileKind }) => exportFileKind !== "originals" && exportFileKind !== "montageVideo") ??
+    [];
   return {
     originalsCheck: step === "originalsCheck" ? stepFraction : 1,
     originalsCopy: getFileFraction("originals", "originalsCopy"),

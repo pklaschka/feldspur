@@ -131,7 +131,7 @@ export function getProjectFileName(store: ProjectStore): string {
  * files that describe all others. `Originale/` stands for all copies of the originals and the project file next to
  * them.
  */
-export const EXPORT_FILE_NAME_BY_KIND = {
+export const FILE_NAME_BY_EXPORT_FILE_KIND = {
   sessionTranscript: (base) => `${base}.docx`,
   documentVariables: (base) => `${base}_Variablen.xlsx`,
   companionLog: (base) => `${base}_Begleitprotokoll.csv`,
@@ -145,5 +145,5 @@ export const EXPORT_FILE_NAME_BY_KIND = {
   checksumList: () => MANIFEST_NAME,
 } as const satisfies Record<ExportFileKind, (base: string) => string>;
 
-/** The kinds of files in the order the export writes them (`EXPORT_FILE_NAME_BY_KIND`). */
-export const EXPORT_FILE_KINDS_IN_WRITING_ORDER = Object.keys(EXPORT_FILE_NAME_BY_KIND) as ExportFileKind[];
+/** The kinds of files in the order the export writes them (`FILE_NAME_BY_EXPORT_FILE_KIND`). */
+export const EXPORT_FILE_KINDS_IN_WRITING_ORDER = Object.keys(FILE_NAME_BY_EXPORT_FILE_KIND) as ExportFileKind[];

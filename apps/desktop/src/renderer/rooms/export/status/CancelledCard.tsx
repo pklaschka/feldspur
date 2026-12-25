@@ -13,7 +13,7 @@ import { ExportBlockedNote, StatusCard, StatusCardActions, StatusCardNote } from
  * cross closes the card.
  */
 export function CancelledCard(props: {
-  cancelledOutcome: Extract<SessionExportOutcome, { kind: "cancelled" }>;
+  cancelledOutcome: Extract<SessionExportOutcome, { outcomeKind: "cancelled" }>;
   /** Why no export can start while another session is being exported; `undefined`: none is. */
   exportBlockedReason: string | undefined;
   /** What the next attempt deletes from the folder; nothing while it deletes nothing. */
@@ -24,7 +24,7 @@ export function CancelledCard(props: {
   const { exportFiles } = props.cancelledOutcome;
   const fileCount = exportFiles.length;
   const writtenFileCount = exportFiles.filter(isExportFileInFolder).length;
-  const includesVideo = exportFiles.some(({ kind }) => kind === "montageVideo");
+  const includesVideo = exportFiles.some(({ exportFileKind }) => exportFileKind === "montageVideo");
   return (
     <StatusCard
       headingRef={props.headingRef}

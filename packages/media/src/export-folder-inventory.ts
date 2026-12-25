@@ -44,8 +44,10 @@ export interface ExportFolderInventoryOptions {
 }
 
 /** Whether a kind of file has a key under which it can be kept in the folder. */
-const hasKey = (kind: ExportFileKind | null, keys: ReusableFileKeys): kind is keyof ReusableFileKeys =>
-  kind !== null && kind in keys;
+const hasKey = (
+  exportFileKind: ExportFileKind | null,
+  keys: ReusableFileKeys,
+): exportFileKind is keyof ReusableFileKeys => exportFileKind !== null && exportFileKind in keys;
 
 /** What lay in the place of a file when `claim` was called for it first. */
 interface FileClaim {
@@ -104,8 +106,8 @@ export class ExportFolderInventory {
   #noteVouchedFile(fileName: string, fileStamp: string): void {
     if (!this.#stampByFileName.has(fileName)) return;
     this.#stampByFileName.set(fileName, fileStamp);
-    const kind = getExportFileKind(fileName);
-    if (hasKey(kind, this.#keysInFolder)) this.#keysInFolder[kind] = null;
+    const exportFileKind = getExportFileKind(fileName);
+    if (hasKey(exportFileKind, this.#keysInFolder)) this.#keysInFolder[exportFileKind] = null;
   }
 
   #getPath(fileName: string): string {
@@ -203,11 +205,12 @@ export class ExportFolderInventory {
    * All files of a kind lie complete in the folder. A kept file has the stamp it was recognized by, a copy the one from
    * when it was complete (`noteCopy`); a new one would vouch for a change the person made since.
    */
-  noteFinished(kind: ExportFileKind, fileNames: readonly string[]): void {
+  noteFinished(exportFileKind: ExportFileKind, fileNames: readonly string[]): void {
     for (const fileName of fileNames)
       if (this.#stampByFileName.get(fileName) === undefined)
         this.#stampByFileName.set(fileName, this.#getStampAsInFolder(fileName));
-    if (hasKey(kind, this.#keysInFolder)) this.#keysInFolder[kind] = this.#options.reusableFileKeys[kind];
+    if (hasKey(exportFileKind, this.#keysInFolder))
+      this.#keysInFolder[exportFileKind] = this.#options.reusableFileKeys[exportFileKind];
   }
 
   /** One copy lies complete in the folder, newly made or kept: its stamp is noted anew in either case. */
@@ -230,8 +233,8 @@ export class ExportFolderInventory {
     const path = this.#getPath(fileName);
     if (!existsSync(path)) this.#freePlacePathKeys.add(toPathKey(path));
     if (!this.#stampByFileName.delete(fileName)) return;
-    const kind = getExportFileKind(fileName);
-    if (hasKey(kind, this.#keysInFolder)) this.#keysInFolder[kind] = null;
+    const exportFileKind = getExportFileKind(fileName);
+    if (hasKey(exportFileKind, this.#keysInFolder)) this.#keysInFolder[exportFileKind] = null;
   }
 
   /** The export ends before its time: every file whose place was claimed but which was not noted as finished is settled. */
