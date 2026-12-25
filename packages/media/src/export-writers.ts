@@ -67,11 +67,11 @@ function writeMontageVideo(exportJob: ExportJob): Promise<void> {
       workDir: exportJob.workDir,
       overlay: options.overlay,
       cacheDir: options.cacheDir,
-      audioMix: options.audioMix,
+      audioMixSetting: options.audioMixSetting,
       deviceTracks: options.deviceTracks,
       format: exportJob.format,
       appliedVolumes: exportJob.appliedVolumes,
-      signal: options.signal,
+      abortSignal: options.abortSignal,
       onProgress: (done, total) => options.onProgress?.("montageVideo", done, total),
       onPosition: options.onMontagePosition,
     });
@@ -86,10 +86,10 @@ async function writeViewer(exportJob: ExportJob): Promise<void> {
   const audioTracks =
     exportJob.montageResult?.audioTracks ??
     (await planMontageAudioTracks(sessionTranscript, {
-      audioMix: options.audioMix,
+      audioMixSetting: options.audioMixSetting,
       deviceTracks: options.deviceTracks,
       format,
-      signal: options.signal,
+      abortSignal: options.abortSignal,
     }));
   const html = formatSessionTranscriptHtml(sessionTranscript, {
     mediaFileName: getMontageVideoName(exportJob),
@@ -108,7 +108,7 @@ function writeEditList(exportJob: ExportJob): Promise<void> {
   const { options, sessionTranscript, format, exportNames } = exportJob;
   const xml = createMontageFcpxml(sessionTranscript, planShots(sessionTranscript, format.fps), {
     projectName: exportNames.base,
-    audioMix: options.audioMix,
+    audioMixSetting: options.audioMixSetting,
     format,
   });
   return writeData(exportJob, "editList", "edit list", xml);
@@ -125,7 +125,7 @@ async function writeOriginals(exportJob: ExportJob): Promise<void> {
     // Someone may have changed the copy while the montage video was rendered: then it is read.
     getKnownChecksum: (path) =>
       reusableState && isFileUntouched(exportJob.outDir, path, reusableState) ? knownChecksums.get(path) : undefined,
-    signal: options.signal,
+    abortSignal: options.abortSignal,
     onProgress: (done, total) => options.onProgress?.("originalsCopy", done, total),
     onCopyComplete: (path) => folder.claim(path),
     onCopyInFolder: (path) => folder.addCopy(path),
@@ -134,7 +134,7 @@ async function writeOriginals(exportJob: ExportJob): Promise<void> {
   if (projectFileName) {
     const path = folder.getPath(projectFileName);
     await writeViaPartFile(path, async (partPath) => store.backupTo(partPath), {
-      signal: options.signal,
+      abortSignal: options.abortSignal,
       beforeReplacing: async () => {
         folder.claim(projectFileName);
         // Someone may have opened the earlier copy: SQLite would take the journals it left for part of the new one.
@@ -163,7 +163,7 @@ async function writeChangeLog(exportJob: ExportJob): Promise<void> {
  * LIESMICH and metadata describe the same export from one data object (issue #206). Both come after all content, so
  * they name every file of the export, including themselves and the checksum list.
  */
-function getDescription(exportJob: ExportJob): ExportDescription {
+function getExportDescriptionForJob(exportJob: ExportJob): ExportDescription {
   const { options, exportNames, copyResult, folder } = exportJob;
   const { copies, fileNamesByKind } = exportNames;
   return getExportDescription(exportJob.sessionTranscript, {
@@ -194,7 +194,7 @@ function writeReadme(exportJob: ExportJob): Promise<void> {
     video: options.video !== false,
     format: exportJob.format,
     software: options.software,
-    description: getDescription(exportJob),
+    description: getExportDescriptionForJob(exportJob),
     missingOriginals: copyResult.missing.map((source) => source.label),
   });
   return writeData(exportJob, "readme", "LIESMICH (readme)", html);
@@ -206,7 +206,7 @@ async function writeRoCrate(exportJob: ExportJob): Promise<void> {
   const sizes = new Map<string, number>();
   for (const fileName of folder.getFinishedFileNames())
     sizes.set(fileName, (await stat(folder.getPath(fileName))).size);
-  const json = createRoCrateJson(getDescription(exportJob), {
+  const json = createRoCrateJson(getExportDescriptionForJob(exportJob), {
     exportedAt: options.exportedAt ?? getNowIso(),
     sizes,
     software: options.softwareRef,

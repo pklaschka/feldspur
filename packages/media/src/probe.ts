@@ -49,12 +49,12 @@ export function parseFrameRate(text: string | undefined): { num: number; den: nu
 }
 
 /** Starts ffprobe for a file. Throws a `ToolError` if the file is not readable or not media. */
-export async function probeMedia(path: string, options: { signal?: AbortSignal } = {}): Promise<MediaProbe> {
+export async function probeMedia(path: string, options: { abortSignal?: AbortSignal } = {}): Promise<MediaProbe> {
   const stdout = await runTool(
     "ffprobe",
     ["-v", "error", "-print_format", "json", "-show_format", "-show_streams", path],
     {
-      signal: options.signal,
+      abortSignal: options.abortSignal,
       timeoutMs: PROBE_TIMEOUT_MS,
     },
   );

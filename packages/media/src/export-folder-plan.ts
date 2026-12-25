@@ -8,7 +8,7 @@ import { canKeepFile, getKeepableFiles, type ExportFolderState, type KeepableFil
 import { getFileChoiceSettings, type ExportOptions } from "./export-options.ts";
 import { getOwnFileNames } from "./export-ownership.ts";
 import { getExportNames, getLeftoverFileNames, isCopyInFolder, type ExportNames } from "./export-plan.ts";
-import { getChosenKinds } from "./export-settings.ts";
+import { getChosenFileKinds } from "./export-settings.ts";
 import { getMontageVideoSpaceNeeds, getOtherFilesSpaceNeed, type SpaceNeed } from "./export-space.ts";
 import type { ExportJob } from "./export-job.ts";
 import { DEFAULT_FORMAT } from "./layout.ts";
@@ -47,7 +47,7 @@ export function planFolder(
   options: ExportOptions,
   appliedVolumes: ExportJob["appliedVolumes"],
 ): FolderPlan {
-  const exportNames = getExportNames(store, sessionTranscript, getChosenKinds(getFileChoiceSettings(options)), {
+  const exportNames = getExportNames(store, sessionTranscript, getChosenFileKinds(getFileChoiceSettings(options)), {
     hasProjectFile: options.projectFile !== false,
   });
   const keepableFiles = getKeepableFiles(
@@ -58,7 +58,7 @@ export function planFolder(
     exportNames.fileNamesByKind.has("montageVideo")
       ? {
           format: options.format ?? DEFAULT_FORMAT,
-          audioMix: options.audioMix ?? "all",
+          audioMixSetting: options.audioMixSetting ?? "all",
           deviceTracks: options.deviceTracks === true,
           hasOverlays: options.overlay !== undefined,
         }

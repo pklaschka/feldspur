@@ -12,7 +12,14 @@
  */
 import { type MontageShot } from "./montage-shots.ts";
 import { pathToFileURL } from "node:url";
-import { DEFAULT_FORMAT, getMontageLayout, getVideoTiles, type Box, type MontageFormat } from "./layout.ts";
+import {
+  DEFAULT_FORMAT,
+  getMontageLayout,
+  getVideoTiles,
+  type Box,
+  type MontageFormat,
+  type AudioMixSetting,
+} from "./layout.ts";
 import { formatEntryText, type SessionTranscript } from "./session-transcript.ts";
 import { escapeXml } from "./xml.ts";
 
@@ -28,7 +35,7 @@ const formatName = (format: MontageFormat) =>
 export interface FcpxmlOptions {
   projectName: string;
   /** Audio as in the montage video: all running devices (default) or only the main source. */
-  audioMix?: "all" | "main";
+  audioMixSetting?: AudioMixSetting;
   /**
    * Resolution and frame rate of the sequence, as for the montage video; `shots` must be planned with the same frame
    * rate.
@@ -109,7 +116,7 @@ export function createMontageFcpxml(
       );
     });
     // Audio of every running source on its own track, so it can be adjusted individually in Resolve.
-    const sounds = options.audioMix === "main" ? shot.audios.slice(0, 1) : shot.audios;
+    const sounds = options.audioMixSetting === "main" ? shot.audios.slice(0, 1) : shot.audios;
     sounds.forEach((audio, index) => {
       const source = audio.source;
       const id = getAssetId(

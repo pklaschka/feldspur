@@ -112,8 +112,8 @@ describe("the running export", () => {
   it("says that it is being cancelled until it is over", async () => {
     // Given: work that ends a moment after the signal
     const { webContents, exportRuns } = openExportWindow(setWindow);
-    const run = exportRunModule.trackExportRun(NEW_RUN, webContents, async ({ signal }) => {
-      await new Promise<void>((done) => signal.addEventListener("abort", () => setTimeout(done, 500)));
+    const run = exportRunModule.trackExportRun(NEW_RUN, webContents, async ({ abortSignal }) => {
+      await new Promise<void>((done) => abortSignal.addEventListener("abort", () => setTimeout(done, 500)));
     });
     // When: cancelled twice
     exportRunModule.abortExport();
@@ -130,8 +130,8 @@ describe("the running export", () => {
     // Given
     const { webContents } = openExportWindow(setWindow);
     await exportRunModule.waitForExportRunEnd();
-    const run = exportRunModule.trackExportRun(NEW_RUN, webContents, async ({ signal }) => {
-      await new Promise<void>((done) => signal.addEventListener("abort", () => setTimeout(done, 500)));
+    const run = exportRunModule.trackExportRun(NEW_RUN, webContents, async ({ abortSignal }) => {
+      await new Promise<void>((done) => abortSignal.addEventListener("abort", () => setTimeout(done, 500)));
     });
     // When
     const onEnd = vi.fn();
@@ -226,7 +226,7 @@ describe("how far an export is", () => {
   it("counts down between two reports, and names no time any more once only the sound is missing", () => {
     // Given: the last segment is rendered
     const changeExportRun = vi.fn();
-    const exportRunReporter = { signal: new AbortController().signal, changeExportRun };
+    const exportRunReporter = { abortSignal: new AbortController().signal, changeExportRun };
     const progress = createExportProgress(exportRunReporter, { ...WORKLOAD, imageCount: 20 }, WHOLE_EXPORT_RUN);
     const getRemainingDurationMs = () => changeExportRun.mock.lastCall![0].remainingDurationMs;
     progress.reportFiles([{ kind: "montageVideo", name: "Einsatz.mp4", state: "active", sizeBytes: null }]);
@@ -248,7 +248,7 @@ describe("how far an export is", () => {
   it("starts no countdown for a report that arrives after it was stopped", () => {
     // Given: an export that ended before its first report, as when it is cancelled at once
     const changeExportRun = vi.fn();
-    const exportRunReporter = { signal: new AbortController().signal, changeExportRun };
+    const exportRunReporter = { abortSignal: new AbortController().signal, changeExportRun };
     const progress = createExportProgress(exportRunReporter, WORKLOAD, WHOLE_EXPORT_RUN);
     progress.stop();
     // When: the check of the originals still reports what it had read
@@ -263,7 +263,7 @@ describe("how far an export is", () => {
     // Given: an export that is expected to render for 200 s
     learned.renderDurationMs = 200_000;
     const changeExportRun = vi.fn();
-    const exportRunReporter = { signal: new AbortController().signal, changeExportRun };
+    const exportRunReporter = { abortSignal: new AbortController().signal, changeExportRun };
     const progress = createExportProgress(exportRunReporter, WORKLOAD, WHOLE_EXPORT_RUN);
     progress.reportFiles(createFiles("active"));
     progress.reportStep("sessionTranscript", 0, 1);
@@ -286,7 +286,7 @@ describe("how far an export is", () => {
     // Given: the second half of the run, with 40 s after it
     learned.renderDurationMs = 200_000;
     const changeExportRun = vi.fn();
-    const exportRunReporter = { signal: new AbortController().signal, changeExportRun };
+    const exportRunReporter = { abortSignal: new AbortController().signal, changeExportRun };
     const runStretch = { startFraction: 0.5, lengthFraction: 0.5, remainingAfterwardsDurationMs: 40_000 };
     const progress = createExportProgress(exportRunReporter, WORKLOAD, runStretch);
     // When: half the montage video is rendered, as fast as learned
@@ -307,7 +307,7 @@ describe("how far an export is", () => {
   it("names the position in the montage only while the montage video is rendered", () => {
     // Given
     const changeExportRun = vi.fn();
-    const exportRunReporter = { signal: new AbortController().signal, changeExportRun };
+    const exportRunReporter = { abortSignal: new AbortController().signal, changeExportRun };
     const progress = createExportProgress(exportRunReporter, WORKLOAD, WHOLE_EXPORT_RUN);
     const montagePosition = { segmentIndex: 1 } as never;
     const getPosition = () => changeExportRun.mock.lastCall![0].exportProgress.montagePosition;

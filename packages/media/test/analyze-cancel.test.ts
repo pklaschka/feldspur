@@ -36,7 +36,7 @@ describe.skipIf(!hasFFmpeg())("Cancelling analysis and level measurement", () =>
     const controller = new AbortController();
     const levels = getSessionAppliedVolumes(store, sessionId, {
       measureMissing: true,
-      signal: controller.signal,
+      abortSignal: controller.signal,
       onProgress: (done, total) => {
         if (done === 0 && total > 0) queueMicrotask(() => controller.abort());
       },
@@ -87,7 +87,7 @@ describe.skipIf(!hasFFmpeg())("Cancelling analysis and level measurement", () =>
     // When: the analysis is cancelled as soon as the first file is running
     const controller = new AbortController();
     const analysis = analyzeSession(store, sessionId, {
-      signal: controller.signal,
+      abortSignal: controller.signal,
       // Cancel as soon as the first file is running.
       onProgress: (done, total) => {
         if (done === 0 && total > 0) queueMicrotask(() => controller.abort());

@@ -23,7 +23,12 @@ import {
 } from "./export-names.ts";
 import { getOwnFileNames } from "./export-ownership.ts";
 import { createProtectionCheck, type ProtectionCheck } from "./export-protection.ts";
-import { createSessionTranscriptForExport, getAudioMix, getChosenKinds, getMontageFormat } from "./export-settings.ts";
+import {
+  createSessionTranscriptForExport,
+  getAudioMixSetting,
+  getChosenFileKinds,
+  getMontageFormat,
+} from "./export-settings.ts";
 import { getOutPath } from "./export-write.ts";
 import type { FileState } from "./integrity.ts";
 import { isSamePath } from "./same-path.ts";
@@ -60,11 +65,11 @@ export interface ExportNames {
 export function getExportNames(
   store: ProjectStore,
   sessionTranscript: SessionTranscript,
-  chosenKinds: ReadonlySet<ExportFileKind>,
+  chosenFileKinds: ReadonlySet<ExportFileKind>,
   options: { hasProjectFile: boolean },
 ): ExportNames {
   const base = getBaseName(store, sessionTranscript);
-  const hasOriginals = chosenKinds.has("originals");
+  const hasOriginals = chosenFileKinds.has("originals");
   // Copies of the originals (issue #208): all sources of the session, as in the companion log.
   const copies = hasOriginals ? planOriginals(sessionTranscript.input.sources, sessionTranscript.input.devices) : [];
   // With the originals also the project file (Zuri 27.11.2026): raw material and working state then lie together.
@@ -75,7 +80,7 @@ export function getExportNames(
     copies,
     projectFileName,
     fileNamesByKind: new Map(
-      EXPORT_FILE_KINDS_IN_WRITING_ORDER.filter((kind) => chosenKinds.has(kind)).map((kind) => [
+      EXPORT_FILE_KINDS_IN_WRITING_ORDER.filter((kind) => chosenFileKinds.has(kind)).map((kind) => [
         kind,
         kind === "originals" ? originalsNames : [EXPORT_FILE_NAME_BY_KIND[kind](base)],
       ]),
@@ -171,12 +176,12 @@ function getNextExport(
   { settings, originalStates }: Pick<ExportPlanOptions, "settings" | "originalStates">,
   sessionTranscript: SessionTranscript = createSessionTranscriptForExport(store, sessionId, settings),
 ) {
-  const exportNames = getExportNames(store, sessionTranscript, getChosenKinds(settings), { hasProjectFile: true });
+  const exportNames = getExportNames(store, sessionTranscript, getChosenFileKinds(settings), { hasProjectFile: true });
   // The app always has the overlays drawn.
   const montageVideoOptions = settings.video
     ? {
         format: getMontageFormat(settings),
-        audioMix: getAudioMix(settings),
+        audioMixSetting: getAudioMixSetting(settings),
         deviceTracks: settings.deviceTracks,
         hasOverlays: true,
       }

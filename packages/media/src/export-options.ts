@@ -7,7 +7,7 @@ import type { ExportFolderState } from "./export-keep.ts";
 import type { FileChoiceSettings } from "./export-settings.ts";
 import type { ExportStep } from "./export-steps.ts";
 import type { FileState } from "./integrity.ts";
-import type { MontageFormat } from "./layout.ts";
+import type { MontageFormat, AudioMixSetting } from "./layout.ts";
 import type { MontagePosition, OverlayRenderer } from "./montage-video.ts";
 import type { ImageRef, SessionTranscript } from "./session-transcript.ts";
 
@@ -66,7 +66,7 @@ export interface ExportOptions {
   /** Name episodes in real time too (see SessionTranscriptOptions.episodes). */
   episodes?: boolean;
   /** Audio of all running devices on top of each other (default) or only the main source. */
-  audioMix?: "all" | "main";
+  audioMixSetting?: AudioMixSetting;
   /** After the mix, one audio track of its own per device in the montage video (from two devices with audio). */
   deviceTracks?: boolean;
   /** Resolution and frame rate of the montage video (issue #250); also applies to edit list and viewer. */
@@ -116,7 +116,7 @@ export interface ExportOptions {
    * Cancel: exportSession then throws an AbortError (running ffmpeg processes are terminated).
    * Finished video segments stay in cacheDir; individual files may be missing in the session's export folder.
    */
-  signal?: AbortSignal;
+  abortSignal?: AbortSignal;
 }
 
 export interface ExportResult {

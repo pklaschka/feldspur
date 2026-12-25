@@ -71,27 +71,27 @@ function watchWindowPage(webContents: WebContents): number {
  */
 function askRenderer<T>(
   webContents: WebContents,
-  signal: AbortSignal,
+  abortSignal: AbortSignal,
   expectedReply: string,
   send: (requestId: number) => void,
   timeoutDurationMs = BRIDGE_TIMEOUT_DURATION_MS,
 ): Promise<T> {
   return new Promise<T>((resolve, reject) => {
-    if (signal.aborted) return reject(signal.reason);
+    if (abortSignal.aborted) return reject(abortSignal.reason);
     if (webContents.isDestroyed()) return reject(E.surfaceGone());
     watchWindowPage(webContents);
     const requestId = nextRequestId++;
     const cleanUp = () => {
       pendingRequests.delete(requestId);
       clearTimeout(timeoutTimer);
-      signal.removeEventListener("abort", onAbort);
+      abortSignal.removeEventListener("abort", onAbort);
       windowPageGoneListeners.delete(onGone);
     };
     const fail = (error: unknown) => {
       cleanUp();
       reject(error);
     };
-    const onAbort = () => fail(signal.reason);
+    const onAbort = () => fail(abortSignal.reason);
     const onGone = (goneWebContents: WebContents) => {
       if (goneWebContents === webContents) fail(E.surfaceGone());
     };
@@ -112,7 +112,7 @@ function askRenderer<T>(
       },
       reject: fail,
     });
-    signal.addEventListener("abort", onAbort, { once: true });
+    abortSignal.addEventListener("abort", onAbort, { once: true });
     windowPageGoneListeners.add(onGone);
     send(requestId);
   });
@@ -122,11 +122,11 @@ function askRenderer<T>(
  * Has the UI draw an image section as JPEG (ffmpeg cannot read PDF pages). A page that is loaded anew meanwhile is
  * asked again: an export without montage video goes on through a reload and must not lose a picture to it.
  */
-export function askRendererForStills(webContents: WebContents, signal: AbortSignal) {
+export function askRendererForStills(webContents: WebContents, abortSignal: AbortSignal) {
   const askForStill = (source: { fileName: string }, imageRef: ImageRef, timeoutDurationMs?: number) =>
     askRenderer<Buffer | null>(
       webContents,
-      signal,
+      abortSignal,
       "a still",
       (requestId) => webContents.send(IPC.stillRequest, requestId, imageRef, /\.pdf$/i.test(source.fileName)),
       timeoutDurationMs,
@@ -140,7 +140,7 @@ export function askRendererForStills(webContents: WebContents, signal: AbortSign
         return await askForStill(source, imageRef, hasPageGone() ? RELOADED_PAGE_TIMEOUT_DURATION_MS : undefined);
       } catch (error) {
         const isTooLate = Date.now() - startedEpochMs > BRIDGE_TIMEOUT_DURATION_MS;
-        if (signal.aborted || webContents.isDestroyed() || !hasPageGone() || isTooLate) throw error;
+        if (abortSignal.aborted || webContents.isDestroyed() || !hasPageGone() || isTooLate) throw error;
       }
     }
   };
@@ -164,9 +164,9 @@ export function registerOverlayBridge(): void {
  * video ends with `surfaceGone`, also if nothing was asked of it at that moment: a page that has just been loaded anew
  * may not listen yet, and the request would wait for nothing.
  */
-export function askRendererForOverlays(webContents: WebContents, signal: AbortSignal): OverlayRenderer {
+export function askRendererForOverlays(webContents: WebContents, abortSignal: AbortSignal): OverlayRenderer {
   const askForChunk = (overlayHeader: OverlayHeader, frames: OverlayFrame[], format: MontageFormat) =>
-    askRenderer<Buffer[]>(webContents, signal, "the overlays", (requestId) =>
+    askRenderer<Buffer[]>(webContents, abortSignal, "the overlays", (requestId) =>
       webContents.send(IPC.overlayRequest, requestId, overlayHeader, frames, format),
     );
   const goneCountBefore = watchWindowPage(webContents);

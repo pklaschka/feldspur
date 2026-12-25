@@ -41,7 +41,7 @@ import type { ExportJob } from "./export-job.ts";
 import { getBaseName } from "./export-names.ts";
 import { getFileChoiceSettings, type ExportOptions, type ExportResult } from "./export-options.ts";
 import { createProtectionCheck, type ProtectionCheck } from "./export-protection.ts";
-import { getChosenKinds } from "./export-settings.ts";
+import { getChosenFileKinds } from "./export-settings.ts";
 import { renderExportStills } from "./export-stills.ts";
 import { createWorkDir, removeWorkDir } from "./export-work-dir.ts";
 import { EXPORT_FILE_WRITERS } from "./export-writers.ts";
@@ -71,11 +71,11 @@ async function writeFolder(exportJob: ExportJob, folderPlan: FolderPlan, isProte
   const kindsToWrite = [...folderPlan.exportNames.fileNamesByKind.keys()].filter((kind) => !kindsToKeep.includes(kind));
   try {
     for (const kind of kindsToWrite) {
-      options.signal?.throwIfAborted();
+      options.abortSignal?.throwIfAborted();
       await EXPORT_FILE_WRITERS[kind](exportJob);
     }
   } catch (error) {
-    folder.endEarly(options.signal?.aborted === true);
+    folder.endEarly(options.abortSignal?.aborted === true);
     throw error;
   }
 }
@@ -87,8 +87,8 @@ function logStart(
   outDir: string,
   options: ExportOptions,
 ): void {
-  const chosenKinds = getChosenKinds(getFileChoiceSettings(options));
-  const format = (kind: ExportFileKind) => (chosenKinds.has(kind) ? "yes" : "no");
+  const chosenFileKinds = getChosenFileKinds(getFileChoiceSettings(options));
+  const format = (kind: ExportFileKind) => (chosenFileKinds.has(kind) ? "yes" : "no");
   log(
     "export",
     `starts ${baseName} to ${outDir} (montage video ${format("montageVideo")}, viewer ${format("viewer")}, originals ${format("originals")}, LIESMICH ${format("readme")}, metadata ${format("roCrate")}, change log ${format("changeLog")}, checksums ${format("checksumList")}, edit list ${format("editList")}, ${sessionTranscript.entries.length} entries, ${formatDuration(sessionTranscript.plan.durationMs)})`,
@@ -120,7 +120,7 @@ async function prepareExportJob(
   exportJobBasis: ExportJobBasis,
 ): Promise<{ exportJob: ExportJob; folderPlan: FolderPlan; isProtected: ProtectionCheck }> {
   const { options, sessionTranscript, appliedVolumes, workDir } = exportJobBasis;
-  const { signal } = options;
+  const { abortSignal } = options;
   // Read before the first wait: what changes while the export runs belongs to the next one.
   const persons = store.listPersons();
   const analyses = store.listAudioAnalyses(sessionTranscript.input.session.id);
@@ -138,7 +138,7 @@ async function prepareExportJob(
     projectFile: { copyName: exportNames.projectFileName, openPath: store.path },
     spaceNeeds: await getSpaceNeeds(sessionTranscript, outDir, folderPlan, fileNamesToWrite, options),
     isProtected,
-    signal,
+    abortSignal,
     onStampCheckProgress: (doneCount, totalCount) => options.onProgress?.("checksumList", doneCount, totalCount),
   });
   log("export", `target folder writable; working folder ${workDir}`);
@@ -146,10 +146,10 @@ async function prepareExportJob(
     const stills = await renderExportStills(sessionTranscript, {
       workDir,
       renderImage: options.renderImage,
-      signal,
+      abortSignal,
       onProgress: (done, total) => options.onProgress?.("stills", done, total),
     });
-    signal?.throwIfAborted();
+    abortSignal?.throwIfAborted();
     const folder = new ExportFolder({
       dir: outDir,
       exportNames,
@@ -159,7 +159,7 @@ async function prepareExportJob(
       vouchedFileStamps,
       onFiles: options.onFiles,
       onFolderStateChange: options.onFolderStateChange,
-      signal,
+      abortSignal,
     });
     const exportJob: ExportJob = {
       ...exportJobBasis,
@@ -201,8 +201,8 @@ export async function exportSession(
   outDir: string,
   options: ExportOptions = {},
 ): Promise<ExportResult> {
-  const { signal } = options;
-  signal?.throwIfAborted();
+  const { abortSignal } = options;
+  abortSignal?.throwIfAborted();
   const started = performance.now();
   const sessionTranscript =
     options.sessionTranscript ??
@@ -215,7 +215,7 @@ export async function exportSession(
   // readable then remains here, and the step is reported a second time.
   const appliedVolumes = await getSessionAppliedVolumes(store, sessionId, {
     measureMissing: options.video !== false,
-    signal,
+    abortSignal,
     onProgress: (done, total) => options.onProgress?.("volumeLevelMeasurement", done, total),
   });
   const workDir = await createWorkDir();
@@ -248,7 +248,7 @@ export async function exportSession(
       `cancelled after ${logSince(started)}: ${exportError instanceof Error ? exportError.message : String(exportError)}`,
     );
     throw toFriendlyWriteErrorIn(
-      isWriting && !signal?.aborted ? getErrorWhileWriting(exportError, outDir) : exportError,
+      isWriting && !abortSignal?.aborted ? getErrorWhileWriting(exportError, outDir) : exportError,
       outDir,
     );
   } finally {

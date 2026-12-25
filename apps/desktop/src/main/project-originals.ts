@@ -76,13 +76,13 @@ export async function checkProjectOriginals(
   store: ProjectStore,
   options: {
     onProgress?: (done: number, total: number, sessionId: string, fileName: string) => void;
-    signal?: AbortSignal;
+    abortSignal?: AbortSignal;
   } = {},
 ): Promise<ProjectOriginals> {
   const sources = getAllSources(store);
   await checkSources(sources, {
     cache: hashCache,
-    signal: options.signal,
+    abortSignal: options.abortSignal,
     onProgress: (done, total, fileName) => options.onProgress?.(done, total, sources[done]?.sessionId ?? "", fileName),
   });
   lastCheckedAt.set(store, getNowIso());

@@ -65,7 +65,7 @@ export interface AacPartsOptions {
   tag: string;
   /** Limits how many parts are encoded at the same time across all audio tracks (see `limiter`). */
   slot: <T>(work: () => Promise<T>) => Promise<T>;
-  signal?: AbortSignal | undefined;
+  abortSignal?: AbortSignal | undefined;
   /** Length of a part in blocks; shorter only for tests. */
   partBlocks?: number;
 }
@@ -122,8 +122,9 @@ function findAdtsBlockStarts(data: Buffer): number[] {
 
 /** Encodes the pieces of an audio track to AAC in parts at the same time and writes them as .m4a to `out`. */
 export async function encodeAacParts(options: AacPartsOptions): Promise<void> {
-  const { signal } = options;
-  const run = (args: string[]) => runTool("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", ...args], { signal });
+  const { abortSignal } = options;
+  const run = (args: string[]) =>
+    runTool("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", ...args], { abortSignal });
   const files = await Promise.all(
     options.pcmFiles.map(async (path) => ({ path, samples: Math.floor((await stat(path)).size / BYTES) })),
   );
@@ -136,7 +137,7 @@ export async function encodeAacParts(options: AacPartsOptions): Promise<void> {
   const pieces = await Promise.all(
     Array.from({ length: count }, (_, partIndex) =>
       options.slot(async () => {
-        signal?.throwIfAborted();
+        abortSignal?.throwIfAborted();
         const last = partIndex === count - 1;
         // Lead-in: the same audio as at the end of the previous part, at most back to the start of the track.
         const lead = Math.min(LEAD, (partIndex * part) / BLOCK);
@@ -177,7 +178,7 @@ export async function encodeAacParts(options: AacPartsOptions): Promise<void> {
       }),
     ),
   );
-  signal?.throwIfAborted();
+  abortSignal?.throwIfAborted();
   const found = pieces.reduce((blockSum, piece) => blockSum + piece.blocks, 0);
   if (found !== blocks)
     throw createBugError("media/aac-parts", `Audio track ${options.tag}: ${found} instead of ${blocks} AAC blocks`);

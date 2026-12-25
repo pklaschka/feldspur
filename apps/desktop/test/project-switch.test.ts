@@ -46,21 +46,21 @@ vi.mock("electron", () => ({
  */
 const heldReading = vi.hoisted(() => ({ isHeld: false, wasCancelled: false }));
 /** Reading that waits until its signal is cancelled, then notes that and fails with the signal's reason. */
-const holdUntilCancelled = (signal: AbortSignal | undefined) =>
+const holdUntilCancelled = (abortSignal: AbortSignal | undefined) =>
   new Promise<never>((_resolve, reject) =>
-    signal?.addEventListener("abort", () => {
+    abortSignal?.addEventListener("abort", () => {
       heldReading.wasCancelled = true;
-      reject(signal.reason);
+      reject(abortSignal.reason);
     }),
   );
 vi.mock("@feldspur/media", async (importOriginal) => {
   const media = await importOriginal<typeof import("@feldspur/media")>();
   return {
     ...media,
-    scanPaths: (paths: string[], options: { signal?: AbortSignal }) =>
-      heldReading.isHeld ? holdUntilCancelled(options.signal) : media.scanPaths(paths, options),
+    scanPaths: (paths: string[], options: { abortSignal?: AbortSignal }) =>
+      heldReading.isHeld ? holdUntilCancelled(options.abortSignal) : media.scanPaths(paths, options),
     checkSources: (...args: Parameters<typeof media.checkSources>) =>
-      heldReading.isHeld ? holdUntilCancelled(args[1]?.signal) : media.checkSources(...args),
+      heldReading.isHeld ? holdUntilCancelled(args[1]?.abortSignal) : media.checkSources(...args),
   };
 });
 const { registerIpc } = await import("../src/main/ipc/index.ts");

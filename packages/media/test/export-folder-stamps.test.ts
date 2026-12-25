@@ -35,7 +35,7 @@ describe("A file saved in the moment an export puts its own in the same place", 
       vouchedFileStamps: new Map(),
       onFiles: undefined,
       onFolderStateChange: undefined,
-      signal: undefined,
+      abortSignal: undefined,
       ...options,
     });
 

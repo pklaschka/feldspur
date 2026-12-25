@@ -62,7 +62,9 @@ const call = async (channel: string, ...args: unknown[]) => {
 
 /** A comparing that waits until it is stopped, as `analyzeSession` does when its signal is aborted. */
 const waitForStop: typeof analyzeSession = (_store, _sessionId, options) =>
-  new Promise((_resolve, reject) => options?.signal?.addEventListener("abort", () => reject(options.signal?.reason)));
+  new Promise((_resolve, reject) =>
+    options?.abortSignal?.addEventListener("abort", () => reject(options.abortSignal?.reason)),
+  );
 
 const FINISHED = { analyzed: 2, total: 2, failed: [], proposals: [] };
 

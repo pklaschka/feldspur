@@ -51,7 +51,7 @@ import { availableParallelism } from "node:os";
 import { basename, join } from "node:path";
 import { toPlainTimeString, getSessionSegments, type AppliedVolume, type Id, type Source } from "@feldspur/core";
 import type { SessionTranscript } from "./session-transcript.ts";
-import { DEFAULT_FORMAT, getMontageLayout, getVideoTiles, type MontageFormat } from "./layout.ts";
+import { DEFAULT_FORMAT, getMontageLayout, getVideoTiles, type MontageFormat, type AudioMixSetting } from "./layout.ts";
 import { encodeAacParts, createLimiter } from "./aac-parts.ts";
 import { getAppliedVolumeFFmpegFilter } from "./audio.ts";
 import { log, logSince } from "./log.ts";
@@ -128,11 +128,11 @@ const removeHwaccel = (args: string[]) =>
 async function runFFmpegWithProgress(
   args: string[],
   onWrittenMs: (writtenMs: number) => void,
-  signal?: AbortSignal,
+  abortSignal?: AbortSignal,
 ): Promise<void> {
   let buffer = "";
   await runTool("ffmpeg", ["-hide_banner", "-loglevel", "error", "-nostats", "-progress", "pipe:1", "-y", ...args], {
-    signal,
+    abortSignal,
     // ffmpeg reports progress about every half second; if it stops, the process is hanging.
     idleTimeoutMs: STALL_MS,
     onStdout: (chunk) => {
@@ -148,13 +148,13 @@ async function runFFmpegWithProgress(
 }
 
 /** ffmpeg without progress, for the short runs (audio per shot, joining). */
-async function runFFmpeg(args: string[], signal?: AbortSignal): Promise<void> {
-  await runTool("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", ...args], { signal });
+async function runFFmpeg(args: string[], abortSignal?: AbortSignal): Promise<void> {
+  await runTool("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", ...args], { abortSignal });
 }
 
 /** Name of the first audio track, depending on the mix. */
-export function formatMixTrackTitle(audioMix: "all" | "main" = "all"): string {
-  return audioMix === "main" ? "Hauptquelle" : "Mischung aller Geräte";
+export function formatMixTrackTitle(audioMixSetting: AudioMixSetting = "all"): string {
+  return audioMixSetting === "main" ? "Hauptquelle" : "Mischung aller Geräte";
 }
 
 /** Header of the overlays; the montage ID in short form, as it appears in the video (`montageVideoId`). */
@@ -212,7 +212,7 @@ export interface MontageVideoOptions {
    */
   cacheDir?: string;
   /** Audio: all running devices on top of each other (default) or only the main source. */
-  audioMix?: "all" | "main";
+  audioMixSetting?: AudioMixSetting;
   /**
    * Additionally one audio track of its own per device after the mix (see deviceTracks). Only if at least two devices
    * have audio; otherwise the device track would be the same as track 1.
@@ -228,7 +228,7 @@ export interface MontageVideoOptions {
    * Cancel: running ffmpeg processes are terminated, renderMontage throws an AbortError.
    * Already finished segments stay in the cache (cacheDir) and are taken over next time.
    */
-  signal?: AbortSignal;
+  abortSignal?: AbortSignal;
 }
 
 /**
@@ -278,14 +278,14 @@ async function runInPool<T>(
   items: T[],
   limit: number,
   work: (item: T, index: number) => Promise<void>,
-  signal?: AbortSignal,
+  abortSignal?: AbortSignal,
   onError?: (failure: unknown) => void,
 ): Promise<void> {
   let next = 0;
   let failed = false;
   const workers = Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, async () => {
     while (next < items.length && !failed) {
-      signal?.throwIfAborted();
+      abortSignal?.throwIfAborted();
       const index = next++;
       await work(items[index]!, index).catch((failure: unknown) => {
         failed = true;
@@ -327,17 +327,17 @@ export interface MontageResult {
 }
 
 /** Tells whether a source has sound: checked once per file; a file that cannot be read counts as without. */
-function createSoundCheck(signal?: AbortSignal): (source: Source) => Promise<boolean> {
+function createSoundCheck(abortSignal?: AbortSignal): (source: Source) => Promise<boolean> {
   const soundCheckByOriginalPath = new Map<string, Promise<boolean>>();
   return (source) => {
     if (source.kind === "audio") return Promise.resolve(true);
     let soundCheck = soundCheckByOriginalPath.get(source.originalPath);
     if (!soundCheck) {
-      soundCheck = probeMedia(source.originalPath, { signal }).then(
+      soundCheck = probeMedia(source.originalPath, { abortSignal }).then(
         (mediaProbe) => mediaProbe.hasAudio,
         (error: unknown) => {
           // Not readable: continue without audio. Cancelled: do not remember as “without audio”, but cancel.
-          if (signal?.aborted) throw error;
+          if (abortSignal?.aborted) throw error;
           return false;
         },
       );
@@ -366,12 +366,12 @@ function filterDeviceTracksWithSound(deviceTracks: DeviceTrack[], soundsByShot: 
  */
 export async function planMontageAudioTracks(
   sessionTranscript: SessionTranscript,
-  options: Pick<MontageVideoOptions, "audioMix" | "deviceTracks" | "format" | "signal">,
+  options: Pick<MontageVideoOptions, "audioMixSetting" | "deviceTracks" | "format" | "abortSignal">,
 ): Promise<MontageResult["audioTracks"]> {
-  const mixTrack = { title: formatMixTrackTitle(options.audioMix) };
+  const mixTrack = { title: formatMixTrackTitle(options.audioMixSetting) };
   if (!options.deviceTracks) return [mixTrack];
   const shots = planShots(sessionTranscript, (options.format ?? DEFAULT_FORMAT).fps);
-  const hasSound = createSoundCheck(options.signal);
+  const hasSound = createSoundCheck(options.abortSignal);
   const soundsByShot = await Promise.all(
     shots.map(async (shot) => {
       const areSounding = await Promise.all(shot.audios.map((audio) => hasSound(audio.source)));
@@ -392,13 +392,13 @@ export async function renderMontage(
   outFile: string,
   options: MontageVideoOptions,
 ): Promise<MontageResult> {
-  const outer = options.signal;
+  const outer = options.abortSignal;
   outer?.throwIfAborted();
   const started = performance.now();
   // If a part fails (a segment or the audio), `inner` terminates all other ffmpeg processes
   // instead of letting them finish (issue #136). The first real error is reported.
   const inner = new AbortController();
-  const signal = outer ? AbortSignal.any([outer, inner.signal]) : inner.signal;
+  const abortSignal = outer ? AbortSignal.any([outer, inner.signal]) : inner.signal;
   let firstError: unknown = null;
   const fail = (error: unknown) => {
     if (firstError === null && !outer?.aborted) firstError = error;
@@ -461,9 +461,9 @@ export async function renderMontage(
 
   // Which audio sources per shot: all running ones on top of each other or only the main source.
   // Videos without an audio track drop out (checked once per file).
-  const hasSound = createSoundCheck(signal);
+  const hasSound = createSoundCheck(abortSignal);
   const getShotAudio = async (shot: MontageShot) => {
-    const wanted = options.audioMix === "main" ? shot.audios.slice(0, 1) : shot.audios;
+    const wanted = options.audioMixSetting === "main" ? shot.audios.slice(0, 1) : shot.audios;
     const ok = await Promise.all(wanted.map((audio) => hasSound(audio.source)));
     return wanted.filter((_, index) => ok[index]);
   };
@@ -503,7 +503,7 @@ export async function renderMontage(
     log("montage", `mixes audio anew: ${cached}`);
     const aList: string[] = [];
     for (const [shotIndex, shot] of shots.entries()) {
-      signal?.throwIfAborted();
+      abortSignal?.throwIfAborted();
       const durS = ((shot.endFrame - shot.startFrame) * oneFrameMs) / 1000;
       const aOut = join(dir, `${tag}-${shotIndex}.pcm`);
       const samples = Math.round(durS * RATE);
@@ -514,7 +514,7 @@ export async function renderMontage(
       if (!source.length) {
         await runFFmpeg(
           ["-f", "lavfi", "-i", `anullsrc=r=${RATE}:cl=stereo`, "-af", `atrim=end_sample=${samples}`, ...RAW, aOut],
-          signal,
+          abortSignal,
         );
       } else {
         // Several devices on top of each other: added at equal loudness, a limiter catches peaks.
@@ -539,12 +539,12 @@ export async function renderMontage(
             ? `${source.map((_, audioIndex) => `[a${audioIndex}]`).join("")}amix=inputs=${source.length}:normalize=0:duration=longest,alimiter=limit=0.95,`
             : "[a0]";
         filters.push(`${mix}aformat=sample_fmts=s16:channel_layouts=stereo,${fit}[out]`);
-        await runFFmpeg([...args, "-filter_complex", filters.join(";"), "-map", "[out]", ...RAW, aOut], signal);
+        await runFFmpeg([...args, "-filter_complex", filters.join(";"), "-map", "[out]", ...RAW, aOut], abortSignal);
       }
       aList.push(aOut);
     }
     const m4a = join(dir, `${tag}.m4a`);
-    await encodeAacParts({ pcmFiles: aList, rate: RATE, bitrate, out: m4a, dir, tag, slot: audioSlot, signal });
+    await encodeAacParts({ pcmFiles: aList, rate: RATE, bitrate, out: m4a, dir, tag, slot: audioSlot, abortSignal });
     await moveFile(m4a, cached);
     for (const pcmFile of aList) await rm(pcmFile, { force: true });
     return cached;
@@ -678,7 +678,7 @@ export async function renderMontage(
         }
         if (options.overlay && frames) {
           const pngs = await options.overlay(header, frames, format);
-          signal?.throwIfAborted();
+          abortSignal?.throwIfAborted();
           await Promise.all(
             pngs.map((png, pngIndex) => writeFile(join(pdir, `o${String(pngIndex).padStart(5, "0")}.png`), png)),
           );
@@ -724,16 +724,16 @@ export async function renderMontage(
         // Several segments run at the same time: each remembers whether it started with hardware decoding.
         const withHwaccel = hwaccel && part.videos.length > 0;
         try {
-          await runFFmpegWithProgress(withHwaccel ? full : removeHwaccel(full), reportProgress, signal);
+          await runFFmpegWithProgress(withHwaccel ? full : removeHwaccel(full), reportProgress, abortSignal);
         } catch (error) {
           // Cancelled (also because another segment or the audio failed) or without anyway: report the error.
-          if (!withHwaccel || signal?.aborted || !(error instanceof ToolError)) throw error;
+          if (!withHwaccel || abortSignal?.aborted || !(error instanceof ToolError)) throw error;
           // Otherwise once without hardware decoding, also after a stall (hanging driver). If that was not the cause,
           // this run fails too, and its error names the reason without the drivers' messages.
           log("montage", `${what}: failed with hardware decoding (${error.message}), rendering again without`);
           noteDoneFrames(part, partIndex, 0);
           report();
-          await runFFmpegWithProgress(removeHwaccel(full), reportProgress, signal);
+          await runFFmpegWithProgress(removeHwaccel(full), reportProgress, abortSignal);
           if (hwaccel) log("montage", "hardware decoding does not work here, switched off until restart");
           hwaccel = false;
         }
@@ -746,7 +746,7 @@ export async function renderMontage(
         renderWorkProgress.noteFinished(part, performance.now() - partStarted);
         report();
       },
-      signal,
+      abortSignal,
       fail,
     );
 
@@ -764,10 +764,10 @@ export async function renderMontage(
     await writeFile(join(dir, "meta.txt"), formatChapterFile(sessionTranscript));
     log("montage", `segments done after ${logSince(started)}`);
     const audio = await audioDone;
-    signal?.throwIfAborted();
+    abortSignal?.throwIfAborted();
     // Track 1 carries the mix and is the default; the device tracks follow, not marked as default.
     const tracks = [
-      { file: audio.mix, title: formatMixTrackTitle(options.audioMix) },
+      { file: audio.mix, title: formatMixTrackTitle(options.audioMixSetting) },
       ...audio.perDevice.map((deviceAudio) => ({ file: deviceAudio.file, title: deviceAudio.track.title })),
     ];
     const meta = 1 + tracks.length;
@@ -826,7 +826,7 @@ export async function renderMontage(
         "+faststart",
         outFile,
       ],
-      signal,
+      abortSignal,
     ).catch(async (error: unknown) => {
       // On Windows the ffmpeg process that just ended still keeps the file open briefly: try several times,
       // and a cleanup error must not mask the actual error (e.g. the cancellation).

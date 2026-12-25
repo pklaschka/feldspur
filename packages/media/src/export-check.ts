@@ -61,7 +61,7 @@ export interface FolderChecks {
   spaceNeeds: readonly SpaceNeed[];
   isProtected: ProtectionCheck;
   /** Cancels reading the files whose stamp is off (`findChangedFile`). */
-  signal: AbortSignal | undefined;
+  abortSignal: AbortSignal | undefined;
   /** How many of the files whose stamp is off are read, and how many there are. */
   onStampCheckProgress: ((doneCount: number, totalCount: number) => void) | undefined;
 }
@@ -139,7 +139,7 @@ interface UnprovenFiles {
  */
 async function findChangedFile(
   { offStamp, withoutStamp }: UnprovenFiles,
-  { outDir, ownFileNames, signal, onStampCheckProgress }: FolderChecks,
+  { outDir, ownFileNames, abortSignal, onStampCheckProgress }: FolderChecks,
 ): Promise<{ vouchedFileStamps: Map<string, string>; changedFileName: string | null }> {
   const vouchedFileStamps = new Map<string, string>();
   if (offStamp.length + withoutStamp.length === 0) return { vouchedFileStamps, changedFileName: null };
@@ -162,7 +162,7 @@ async function findChangedFile(
     }
     const path = getOutPath(outDir, fileName);
     const stampText = getFileStampText(path);
-    const checksum = await computeFileSha256(path, { signal });
+    const checksum = await computeFileSha256(path, { abortSignal });
     // Saved while it was read: what was read is not what lies there now.
     if (checksum !== checksumByFileName.get(fileName) || getFileStampText(path) !== stampText)
       return { vouchedFileStamps, changedFileName: fileName };

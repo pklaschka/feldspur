@@ -40,7 +40,7 @@ function announceRun(next: FileCheckRun | null): void {
  */
 export async function trackFileCheckRun<T>(
   newRun: Pick<FileCheckRun, "sessionId" | "task">,
-  work: (reportProgress: (progress: FileCheckProgress) => void, signal: AbortSignal) => Promise<T>,
+  work: (reportProgress: (progress: FileCheckProgress) => void, abortSignal: AbortSignal) => Promise<T>,
 ): Promise<T> {
   if (currentRun) throw E.fileCheckRunning();
   const controller = new AbortController();

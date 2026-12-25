@@ -119,11 +119,11 @@ describe("recoverWindow", () => {
     let answer: (isGivenUp: boolean) => void = () => {};
     mayGiveUpHanging.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
     window.emit("unresponsive");
-    const signal = mayGiveUpHanging.mock.calls[0]![0];
-    expect(signal.aborted).toBe(false);
+    const abortSignal = mayGiveUpHanging.mock.calls[0]![0];
+    expect(abortSignal.aborted).toBe(false);
     // When: the page answers again, and the closing question still says yes
     window.emit("responsive");
-    expect(signal.aborted).toBe(true);
+    expect(abortSignal.aborted).toBe(true);
     answer(true);
     await settle();
     // Then: the page stays, and the next time it hangs the person is asked again

@@ -53,7 +53,7 @@ export async function checkExportFolder(dir: string): Promise<FolderCheck | null
   let lastAnnouncedEpochMs = 0;
   try {
     return await verifyFolder(dir, {
-      signal: controller.signal,
+      abortSignal: controller.signal,
       onProgress: (doneCount, totalCount) => {
         if (currentRun) currentRun = { ...currentRun, doneCount, totalCount };
         const nowEpochMs = Date.now();

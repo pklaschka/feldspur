@@ -45,7 +45,7 @@ export interface AnalyzeOptions extends IdleOptions {
   /** Sources that cannot be read (e.g. original file missing), with error: appear under failed. */
   skip?: Map<Id, FeldspurError>;
   /** Cancel: analyzeSession throws an AbortError; already analysed sources stay stored. */
-  signal?: AbortSignal;
+  abortSignal?: AbortSignal;
 }
 
 /** Store a source's envelope, idle gaps and volume level in the project file (analysis and loudness measurement). */
@@ -94,7 +94,7 @@ export async function analyzeSession(
   let analyzed = 0;
 
   for (const [index, source] of sources.entries()) {
-    options.signal?.throwIfAborted();
+    options.abortSignal?.throwIfAborted();
     options.onProgress?.(index, sources.length, source.fileName);
     const cached = existing.get(source.id);
     if (cached && cached.version === ANALYSIS_VERSION) {
@@ -111,16 +111,16 @@ export async function analyzeSession(
       continue;
     }
     try {
-      const envelope = await computeEnvelope(source.originalPath, { signal: options.signal });
+      const envelope = await computeEnvelope(source.originalPath, { abortSignal: options.abortSignal });
       saveAnalysis(store, source.id, envelope, detectIdle(envelope, options));
       envelopes.set(source.id, envelope);
       analyzed++;
     } catch (error) {
-      if (options.signal?.aborted) throw error;
+      if (options.abortSignal?.aborted) throw error;
       failed.push({ sourceId: source.id, error: E.sourceUnreadable({ fileName: source.fileName }, { cause: error }) });
     }
   }
-  options.signal?.throwIfAborted();
+  options.abortSignal?.throwIfAborted();
   options.onProgress?.(sources.length, sources.length, "");
 
   const input = store.loadResolveInput(sessionId);
@@ -212,7 +212,7 @@ export function getVolumeLevels(
 export async function measureSource(
   store: ProjectStore,
   sourceId: Id,
-  options: { signal?: AbortSignal } = {},
+  options: { abortSignal?: AbortSignal } = {},
 ): Promise<number | null> {
   const source = store.getSource(sourceId);
   const envelope = await computeEnvelope(source.originalPath, options);
@@ -232,7 +232,7 @@ export async function measureSource(
 export async function measureMissingVolumeLevels(
   store: ProjectStore,
   sessionId: Id,
-  options: { signal?: AbortSignal; onProgress?: (done: number, total: number, fileName: string) => void } = {},
+  options: { abortSignal?: AbortSignal; onProgress?: (done: number, total: number, fileName: string) => void } = {},
 ): Promise<{ total: number; errors: FeldspurError[] }> {
   const volumeLevelDbBySourceId = getVolumeLevels(store, sessionId);
   const formsEpisodes = store.getSession(sessionId).episodes;
@@ -243,12 +243,12 @@ export async function measureMissingVolumeLevels(
     .filter((source) => !volumeLevelDbBySourceId.has(source.id));
   const errors: FeldspurError[] = [];
   for (const [index, source] of unmeasuredSources.entries()) {
-    options.signal?.throwIfAborted();
+    options.abortSignal?.throwIfAborted();
     options.onProgress?.(index, unmeasuredSources.length, source.fileName);
     try {
-      await measureSource(store, source.id, { signal: options.signal });
+      await measureSource(store, source.id, { abortSignal: options.abortSignal });
     } catch (error) {
-      if (options.signal?.aborted) throw error;
+      if (options.abortSignal?.aborted) throw error;
       errors.push(E.sourceUnreadable({ fileName: source.fileName }, { cause: error }));
     }
   }
@@ -264,7 +264,11 @@ export async function measureMissingVolumeLevels(
 export async function getSessionAppliedVolumes(
   store: ProjectStore,
   sessionId: Id,
-  options: { measureMissing?: boolean; onProgress?: (done: number, total: number) => void; signal?: AbortSignal } = {},
+  options: {
+    measureMissing?: boolean;
+    onProgress?: (done: number, total: number) => void;
+    abortSignal?: AbortSignal;
+  } = {},
 ): Promise<Map<Id, AppliedVolume | null>> {
   const sources = store.listSources(sessionId).filter((source) => source.kind === "audio" || source.kind === "video");
   const volumeLevelDbBySourceId = getVolumeLevels(store, sessionId);
@@ -276,12 +280,12 @@ export async function getSessionAppliedVolumes(
         !volumeLevelDbBySourceId.has(source.id),
     );
     for (const [index, source] of unmeasuredSources.entries()) {
-      options.signal?.throwIfAborted();
+      options.abortSignal?.throwIfAborted();
       options.onProgress?.(index, unmeasuredSources.length);
       // Unreadable files stay unchanged; the montage video does not fail because of them. A cancellation does.
-      const volumeLevelDb = await measureSource(store, source.id, { signal: options.signal }).catch(
+      const volumeLevelDb = await measureSource(store, source.id, { abortSignal: options.abortSignal }).catch(
         (error: unknown) => {
-          if (options.signal?.aborted) throw error;
+          if (options.abortSignal?.aborted) throw error;
           return null;
         },
       );

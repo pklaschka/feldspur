@@ -70,7 +70,7 @@ function replayFieldDay(): { elapsedSeconds: number; shownSeconds: number | null
   );
   const changeExportRun = vi.fn();
   const progress = createExportProgress(
-    { signal: new AbortController().signal, changeExportRun },
+    { abortSignal: new AbortController().signal, changeExportRun },
     {
       checkedBytes: 0,
       copiedBytes: 0,

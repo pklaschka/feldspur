@@ -165,7 +165,7 @@ export async function checkSources(
      */
     onBytes?: (done: number, total: number, fileName: string) => void;
     /** Aborts the check, also in the middle of a file (throws an AbortError). */
-    signal?: AbortSignal;
+    abortSignal?: AbortSignal;
   } = {},
 ): Promise<FileCheck[]> {
   const cache = options.cache ?? new HashCache();
@@ -173,7 +173,7 @@ export async function checkSources(
   const totalBytes = sources.reduce((byteSum, source) => byteSum + source.sizeBytes, 0);
   let before = 0;
   for (const [index, source] of sources.entries()) {
-    options.signal?.throwIfAborted();
+    options.abortSignal?.throwIfAborted();
     options.onProgress?.(index, sources.length, source.fileName);
     options.onBytes?.(before, totalBytes, source.fileName);
     const stats = await statLater(source.originalPath);
@@ -182,12 +182,12 @@ export async function checkSources(
     if (stats.ok && stats.stamp.size === source.sizeBytes) {
       try {
         hash = await cache.hash(stats.stamp, {
-          signal: options.signal,
+          abortSignal: options.abortSignal,
           onBytes:
             options.onBytes && ((bytesRead) => options.onBytes!(before + bytesRead, totalBytes, source.fileName)),
         });
       } catch (error) {
-        if (options.signal?.aborted) throw error;
+        if (options.abortSignal?.aborted) throw error;
         const bad = toErrorStat(error);
         log("check", `${source.label} ${source.originalPath}: ${logText(bad.mismatch)}`);
         out.push({ sourceId: source.id, state: bad.state, mismatch: bad.mismatch });

@@ -234,7 +234,7 @@ describe("Large folder: progress, cancellation, second attempt", () => {
     // When: cancelled after two files have been read
     const cancelledScan = scanPaths([dir], {
       cache,
-      signal: controller.signal,
+      abortSignal: controller.signal,
       onProgress: (progress) => progress.phase === "reading" && progress.done >= 2 && controller.abort(),
     });
     // Then: the scan ends with cancellation, nothing in the project, what was read is in the cache

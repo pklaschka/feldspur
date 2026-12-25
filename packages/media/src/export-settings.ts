@@ -7,7 +7,7 @@
  */
 import type { ExportSettings, Id, MontageMode, ProjectStore } from "@feldspur/core";
 import type { ExportFileKind } from "./export-files.ts";
-import { toValidMontageFormat, type MontageFormat } from "./layout.ts";
+import { toValidMontageFormat, type MontageFormat, type AudioMixSetting } from "./layout.ts";
 import { createSessionTranscript, getSessionTranscriptOptions, type SessionTranscript } from "./session-transcript.ts";
 
 /** The settings that say whether a file is written. */
@@ -17,7 +17,7 @@ export type FileChoiceSettings = Pick<
 >;
 
 /** The kinds of files these settings include; the viewer only with the montage video it plays. */
-export function getChosenKinds(settings: FileChoiceSettings): Set<ExportFileKind> {
+export function getChosenFileKinds(settings: FileChoiceSettings): Set<ExportFileKind> {
   const isChosenByKind = {
     sessionTranscript: true,
     documentVariables: true,
@@ -38,8 +38,8 @@ export function getChosenKinds(settings: FileChoiceSettings): Set<ExportFileKind
 export const getMontageFormat = (settings: ExportSettings): MontageFormat =>
   toValidMontageFormat({ height: settings.videoHeight, fps: settings.videoFps, quality: settings.videoQuality });
 
-/** Whether the sound of all devices is mixed or only the main source is heard. */
-export const getAudioMix = (settings: Pick<ExportSettings, "mixAudio">): "all" | "main" =>
+/** What an export with these settings lets people hear, as the exporter takes it. */
+export const getAudioMixSetting = (settings: Pick<ExportSettings, "mixAudio">): AudioMixSetting =>
   settings.mixAudio ? "all" : "main";
 
 /** The kind of montage these settings ask for; a session without episodes stays in real time all the same. */

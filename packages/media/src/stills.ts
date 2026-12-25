@@ -57,7 +57,7 @@ export async function renderStill(
   ref: ImageRef,
   outDir: string,
   /** `name`: file name without extension in `outDir` (the export's working folder). */
-  options: { maxWidth?: number; name: string; signal?: AbortSignal },
+  options: { maxWidth?: number; name: string; abortSignal?: AbortSignal },
 ): Promise<Still | null> {
   if (!canRenderStill(source)) return null;
   const maxW = options.maxWidth ?? 1000;
@@ -90,7 +90,7 @@ export async function renderStill(
       "3",
       out,
     ],
-    { signal: options.signal, timeoutMs: STILL_TIMEOUT_MS },
+    { abortSignal: options.abortSignal, timeoutMs: STILL_TIMEOUT_MS },
   );
   const data = await readFile(out);
   const size = getJpegSize(data);

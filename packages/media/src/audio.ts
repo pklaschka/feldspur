@@ -35,7 +35,7 @@ export interface Envelope {
 }
 
 /** Compute the envelope of an audio or video file (first audio track, mixed to mono). */
-export async function computeEnvelope(path: string, options: { signal?: AbortSignal } = {}): Promise<Envelope> {
+export async function computeEnvelope(path: string, options: { abortSignal?: AbortSignal } = {}): Promise<Envelope> {
   const out: number[] = [];
   let carry: Buffer = Buffer.alloc(0);
   let sumOfSquares = 0;
@@ -60,7 +60,7 @@ export async function computeEnvelope(path: string, options: { signal?: AbortSig
       "-",
     ],
     {
-      signal: options.signal,
+      abortSignal: options.abortSignal,
       // Decodes continuously; if the output stalls for this long, ffmpeg is hanging (e.g. on a sleeping network drive).
       idleTimeoutMs: STALL_MS,
       onStdout: (chunk) => {

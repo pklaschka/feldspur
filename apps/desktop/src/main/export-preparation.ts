@@ -28,27 +28,27 @@ export function countOriginalsCheck({ checks }: OriginalsCheck): OriginalsCheckC
 export async function prepareExport(
   store: ProjectStore,
   sessionId: string,
-  options: { video: boolean; acceptOriginals: boolean; signal: AbortSignal },
+  options: { video: boolean; acceptOriginals: boolean; abortSignal: AbortSignal },
   progress: ExportProgressReporter,
 ): Promise<{ originalsCheck: OriginalsCheck; isHeld: boolean }> {
-  const { video, acceptOriginals, signal } = options;
+  const { video, acceptOriginals, abortSignal } = options;
   // First step of the export, only after the folder has been chosen (issue #116): check originals with a checksum.
   // For large sessions this takes minutes; the app remembers files already checked.
   const originalsCheck = await checkOriginals(store, sessionId, {
     video,
-    signal,
+    abortSignal,
     onBytes: (done, total) => progress.reportStep("originalsCheck", done, total),
   });
-  signal.throwIfAborted();
+  abortSignal.throwIfAborted();
   if (originalsCheck.blocking.length || (originalsCheck.warnings.length && !acceptOriginals))
     return { originalsCheck, isHeld: true };
   // Measure missing volume levels first: they are part of the export's state (loudness in the video, companion log).
   // Measured only during the export, a fresh export would immediately show as “Veraltet” (stale).
   await getSessionAppliedVolumes(store, sessionId, {
     measureMissing: video,
-    signal,
+    abortSignal,
     onProgress: (done, total) => progress.reportStep("volumeLevelMeasurement", done, total),
   });
-  signal.throwIfAborted();
+  abortSignal.throwIfAborted();
   return { originalsCheck, isHeld: false };
 }

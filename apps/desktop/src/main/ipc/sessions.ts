@@ -132,7 +132,7 @@ async function scanForImport(sessionId: string, paths: string[], timeZone: strin
   try {
     const plan = await scanPaths(paths, {
       timeZone,
-      signal: controller.signal,
+      abortSignal: controller.signal,
       cache: scanCache,
       onSkipped: (path, error) => {
         skipped.push(error);

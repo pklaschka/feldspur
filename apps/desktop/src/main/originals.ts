@@ -80,7 +80,7 @@ export async function checkOriginals(
     video: boolean;
     onProgress?: (done: number, total: number, fileName: string) => void;
     onBytes?: (done: number, total: number, fileName: string) => void;
-    signal?: AbortSignal;
+    abortSignal?: AbortSignal;
   },
 ): Promise<OriginalsCheck> {
   const sources = store.listSources(sessionId);

@@ -209,7 +209,7 @@ describe.skipIf(!hasFFmpeg())("A file of the last export whose stamp is off", ()
     const controller = new AbortController();
     const cancelledExport = exportDay(day, settings, {
       rewriteAll: true,
-      signal: controller.signal,
+      abortSignal: controller.signal,
       onProgress: (step) => step === "montageVideo" && controller.abort(),
     });
     await expect(cancelledExport).rejects.toMatchObject({ name: "AbortError" });
@@ -329,7 +329,7 @@ describe.skipIf(!hasFFmpeg())("A file of the last export whose stamp is off", ()
     // When
     const controller = new AbortController();
     const cancelledExport = exportDay(day, WITH_LIST, {
-      signal: controller.signal,
+      abortSignal: controller.signal,
       onProgress: (step) => step === "checksumList" && controller.abort(),
     });
     // Then

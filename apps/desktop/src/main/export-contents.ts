@@ -3,7 +3,7 @@
  * the change log, the dataset and the persons present as they are at the start of the export.
  */
 import type { ExportSettings, ProjectStore } from "@feldspur/core";
-import { getAudioMix, getMontageFormat, getPresentPersons, getSessionDataset } from "@feldspur/media";
+import { getAudioMixSetting, getMontageFormat, getPresentPersons, getSessionDataset } from "@feldspur/media";
 import { formatSessionChangeLogCsv } from "./changelog.ts";
 import { getSizeFactor } from "./montage-size.ts";
 
@@ -12,7 +12,7 @@ export function getExportContents(store: ProjectStore, sessionId: string, settin
   return {
     video: settings.video,
     resolve: settings.resolve,
-    audioMix: getAudioMix(settings),
+    audioMixSetting: getAudioMixSetting(settings),
     deviceTracks: settings.deviceTracks,
     viewer: settings.viewer,
     format: getMontageFormat(settings),

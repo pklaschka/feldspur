@@ -9,7 +9,7 @@ import { createReadStream } from "node:fs";
 
 export interface HashOptions {
   /** Aborts reading (throws an AbortError); needed for videos several hours long. */
-  signal?: AbortSignal;
+  abortSignal?: AbortSignal;
   /** Bytes read so far, for progress displays. */
   onBytes?: (bytes: number) => void;
 }
@@ -18,8 +18,8 @@ export interface HashOptions {
 export async function computeFileSha256(path: string, options: HashOptions = {}): Promise<string> {
   const hash = createHash("sha256");
   let bytes = 0;
-  options.signal?.throwIfAborted();
-  for await (const chunk of createReadStream(path, { highWaterMark: 1 << 20, signal: options.signal })) {
+  options.abortSignal?.throwIfAborted();
+  for await (const chunk of createReadStream(path, { highWaterMark: 1 << 20, signal: options.abortSignal })) {
     hash.update(chunk as Buffer);
     bytes += (chunk as Buffer).length;
     options.onBytes?.(bytes);

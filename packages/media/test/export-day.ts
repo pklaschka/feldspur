@@ -158,7 +158,7 @@ export async function exportDay(
     roCrate: settings.roCrate,
     originals: settings.originals,
     changeLog: settings.changeLog ? "Zeit;Was\r\n" : undefined,
-    audioMix: settings.mixAudio ? "all" : "main",
+    audioMixSetting: settings.mixAudio ? "all" : "main",
     deviceTracks: settings.deviceTracks,
     format: toValidMontageFormat({
       height: settings.videoHeight,

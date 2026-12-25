@@ -115,7 +115,9 @@ describe("Writing via a part file", () => {
     },
   ])("leaves the old file and no part file after $end", async ({ write, name }) => {
     const controller = new AbortController();
-    const writing = writeViaPartFile(path, (partPath) => write(partPath, controller), { signal: controller.signal });
+    const writing = writeViaPartFile(path, (partPath) => write(partPath, controller), {
+      abortSignal: controller.signal,
+    });
     await expect(writing).rejects.toMatchObject({ name });
     expect(readFileSync(path, "utf8")).toBe("alt");
     expect(readdirSync(dir)).toEqual(["Tag.docx"]);

@@ -64,13 +64,13 @@ describe("a run on originals", () => {
   it("passes a request to stop on to the work and says that it stops", async () => {
     sent.length = 0;
     let finish: () => void = () => {};
-    let signal: AbortSignal | undefined;
+    let abortSignal: AbortSignal | undefined;
     const trackedRun = trackFileCheckRun({ sessionId: null, task: "checking" }, (_reportProgress, given) => {
-      signal = given;
+      abortSignal = given;
       return new Promise<void>((done) => (finish = done));
     });
     cancelFileCheckRun();
-    expect(signal?.aborted).toBe(true);
+    expect(abortSignal?.aborted).toBe(true);
     expect(getCurrentFileCheckRun()?.cancelling).toBe(true);
     cancelFileCheckRun();
     expect(sent).toHaveLength(2);

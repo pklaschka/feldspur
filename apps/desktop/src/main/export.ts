@@ -138,7 +138,7 @@ async function writeSessionExport(
   { runStretch = WHOLE_EXPORT_RUN, onWriting }: SessionExportSurroundings,
   exportTrace: ExportTrace,
 ): Promise<SessionExportEnd> {
-  const { signal, changeExportRun } = exportRunReporter;
+  const { abortSignal, changeExportRun } = exportRunReporter;
   const startedEpochMs = Date.now();
   requireExportDir(targetExportDir);
   const { settings, exportWorkload } = planSessionExport(store, sessionId, {
@@ -151,7 +151,7 @@ async function writeSessionExport(
   const { originalsCheck, isHeld } = await prepareExport(
     store,
     sessionId,
-    { video: settings.video, acceptOriginals: options.acceptOriginals === true, signal },
+    { video: settings.video, acceptOriginals: options.acceptOriginals === true, abortSignal },
     progress,
   );
   const originalsCheckCounts = countOriginalsCheck(originalsCheck);
@@ -177,9 +177,9 @@ async function writeSessionExport(
     ...getExportContents(store, sessionId, settings),
     sessionTranscript,
     originalStates: new Map(originalsCheck.checks.map((fileCheck) => [fileCheck.sourceId, fileCheck.state])),
-    signal,
-    overlay: askRendererForOverlays(webContents, signal),
-    renderImage: askRendererForStills(webContents, signal),
+    abortSignal,
+    overlay: askRendererForOverlays(webContents, abortSignal),
+    renderImage: askRendererForStills(webContents, abortSignal),
     software: options.software,
     softwareRef: options.softwareRef,
     projectFile: options.projectFile,
@@ -217,7 +217,7 @@ export async function exportSessionInRun(
     targetExportDir,
     options: { overrides },
   } = sessionExportJob;
-  const { signal, changeExportRun } = exportRunReporter;
+  const { abortSignal, changeExportRun } = exportRunReporter;
   const exportTrace: ExportTrace = { exportProgress: null, sessionExportDir: null };
   const getExportFiles = (): ExportFileProgress[] => exportTrace.exportProgress?.getExportFiles() ?? [];
   forgetSessionExportOutcome(sessionId);
@@ -227,7 +227,7 @@ export async function exportSessionInRun(
   const sessionExportEnd = await writeSessionExport(exportRunReporter, sessionExportJob, surroundings, exportTrace)
     .finally(() => exportTrace.exportProgress?.stop())
     .catch(async (failure: unknown): Promise<SessionExportEnd> => {
-      if (signal.aborted) {
+      if (abortSignal.aborted) {
         return { kind: "cancelled", exportFiles: getExportFiles(), targetExportDir, overrides };
       }
       const error = toFeldspurError(failure, "main/export");

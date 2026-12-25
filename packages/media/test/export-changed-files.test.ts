@@ -324,7 +324,7 @@ describe.skipIf(!hasFFmpeg())("A file of the last export that someone changed si
     const controller = new AbortController();
     const cancelledExport = exportDay(day, settings, {
       rewriteAll: true,
-      signal: controller.signal,
+      abortSignal: controller.signal,
       onFolderStateChange: (folderState) => {
         day.store.saveExportRecord({ ...getRecord(), ...folderState, isIncomplete: true });
         if (folderState.files.includes(TRANSCRIPT_NAME) && !(TRANSCRIPT_NAME in folderState.fileStamps))
@@ -381,7 +381,7 @@ describe.skipIf(!hasFFmpeg())("A file of the last export that someone changed si
         const controller = new AbortController();
         const cancelledExport = exportDay(day, ALL_FILES, {
           ...options,
-          signal: controller.signal,
+          abortSignal: controller.signal,
           onProgress: (step, done) => step === cancelStep && done > 0 && controller.abort(),
         });
         await expect(cancelledExport).rejects.toMatchObject({ name: "AbortError" });

@@ -58,7 +58,7 @@ function announceExportRun(exportRun: ExportRun | null): void {
 /** What the work of an export is given to report how far it is, and to learn that it should stop. */
 export interface ExportRunReporter {
   /** Aborted once the export is cancelled. */
-  signal: AbortSignal;
+  abortSignal: AbortSignal;
   /**
    * Changes the run and tells the window. `doneFraction` never goes back, whatever is reported. Once the run is over,
    * nothing changes and nothing is told any more.
@@ -128,7 +128,7 @@ export async function trackExportRun<T>(
   try {
     sleepAgain = keepAwake(webContents);
     announceExportRun(startedRun.exportRun);
-    return await work({ signal: controller.signal, changeExportRun });
+    return await work({ abortSignal: controller.signal, changeExportRun });
   } finally {
     sleepAgain();
     activeRun = null;

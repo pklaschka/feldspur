@@ -14,7 +14,7 @@ import { toMilliseconds } from "@feldspur/core/time";
 import { formatCompanionLogCsv, type CompanionLogDetails } from "./companion-log.ts";
 import { getDocumentVariables } from "./document-variables.ts";
 import { getOutPath } from "./export-write.ts";
-import type { MontageFormat } from "./layout.ts";
+import type { MontageFormat, AudioMixSetting } from "./layout.ts";
 import { getDeviceTracks, planShots, type MediaRef } from "./montage-shots.ts";
 import { DEVICE_TRACK_KBPS, MIX_KBPS } from "./montage-size.ts";
 import { formatChapterFile, formatMixTrackTitle, getOverlayHeader, LOOK_VERSION } from "./montage-video.ts";
@@ -96,7 +96,7 @@ const toKey = (content: unknown) =>
 /** What determines the montage video besides the session transcript. */
 interface MontageVideoKeyOptions {
   format: MontageFormat;
-  audioMix: "all" | "main";
+  audioMixSetting: AudioMixSetting;
   /** Whether each device gets an audio track of its own after the mix. */
   deviceTracks: boolean;
   /** What is done to the sound per source, as for `renderMontage`. */
@@ -114,7 +114,7 @@ interface MontageVideoKeyOptions {
  */
 function getMontageVideoKey(
   sessionTranscript: SessionTranscript,
-  { format, audioMix, deviceTracks, appliedVolumes, hasOverlays }: MontageVideoKeyOptions,
+  { format, audioMixSetting, deviceTracks, appliedVolumes, hasOverlays }: MontageVideoKeyOptions,
 ): string {
   const shots = planShots(sessionTranscript, format.fps);
   const stampBySourceId = new Map<Id, string>();
@@ -129,7 +129,7 @@ function getMontageVideoKey(
     chapters: formatChapterFile(sessionTranscript),
     format: [format.height, format.fps, format.quality],
     hasOverlays,
-    mix: [audioMix, formatMixTrackTitle(audioMix), MIX_KBPS],
+    mix: [audioMixSetting, formatMixTrackTitle(audioMixSetting), MIX_KBPS],
     deviceTracks: deviceTracks
       ? [
           DEVICE_TRACK_KBPS,

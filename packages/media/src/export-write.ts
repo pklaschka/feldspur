@@ -48,19 +48,20 @@ export function getOutPath(outDir: string, name: string): string {
 async function replaceFile(
   partPath: string,
   path: string,
-  { signal, beforeReplacing }: WriteViaPartFileOptions,
+  { abortSignal, beforeReplacing }: WriteViaPartFileOptions,
 ): Promise<void> {
   for (let attempt = 1; ; attempt++) {
-    signal?.throwIfAborted();
+    abortSignal?.throwIfAborted();
     await beforeReplacing?.();
     // Cancelled just now: the old file stays.
-    signal?.throwIfAborted();
+    abortSignal?.throwIfAborted();
     try {
       await rename(partPath, path);
       return;
     } catch (error) {
       const isLocked = LOCKED_FILE_ERROR_CODES.has((error as NodeJS.ErrnoException).code);
-      if (isLocked && attempt < RENAME_ATTEMPT_COUNT) await wait(RENAME_RETRY_DURATION_MS, undefined, { signal });
+      if (isLocked && attempt < RENAME_ATTEMPT_COUNT)
+        await wait(RENAME_RETRY_DURATION_MS, undefined, { signal: abortSignal });
       else throw Object.assign(error as Error, { path });
     }
   }
@@ -86,7 +87,7 @@ async function removePartFile(partPath: string): Promise<void> {
 
 /** What `writeViaPartFile` minds besides the content. */
 interface WriteViaPartFileOptions {
-  signal?: AbortSignal;
+  abortSignal?: AbortSignal;
   /**
    * Called when the part file is complete and lies on the drive, right before each attempt to give it its name; what
    * throws here keeps it from that. Between two attempts the person may have saved the file that lies there.

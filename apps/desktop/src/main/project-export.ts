@@ -234,10 +234,10 @@ async function exportSessionsIntoFolder(
   projectExportJob: ProjectExportJob,
 ): Promise<ProjectExportOutcome> {
   const { store, dir, options, chosenSessions } = projectExportJob;
-  const { signal, changeExportRun } = exportRunReporter;
+  const { abortSignal, changeExportRun } = exportRunReporter;
   let projectSessions = getPendingSessions(chosenSessions);
   for (const [sessionIndex] of chosenSessions.entries()) {
-    if (signal.aborted) break;
+    if (abortSignal.aborted) break;
     const sessionResult = await exportSessionIntoFolder(exportRunReporter, projectExportJob, sessionIndex);
     projectSessions = projectSessions.map((projectSession, index) =>
       index === sessionIndex ? { ...projectSession, ...sessionResult } : projectSession,
@@ -248,7 +248,7 @@ async function exportSessionsIntoFolder(
     projectExportJob,
     projectSessions,
   );
-  const isComplete = sessionsInFolder.length > 0 && unfinishedCount === 0 && !signal.aborted;
+  const isComplete = sessionsInFolder.length > 0 && unfinishedCount === 0 && !abortSignal.aborted;
   const projectExportOutcome = { dir, sessions: checkedSessions };
   if (!isComplete)
     return { ...projectExportOutcome, isComplete: false, files: [], exportDirError: null, pathToFix: null };

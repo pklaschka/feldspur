@@ -282,10 +282,10 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     }
   });
 
-  it("cancels with a signal aborted beforehand, without writing anything", async () => {
+  it("cancels with a abortSignal aborted beforehand, without writing anything", async () => {
     // When: exported with an already aborted signal
     const out = join(dir, "abgebrochen");
-    await expect(exportSession(store, sessionId, out, { signal: AbortSignal.abort() })).rejects.toMatchObject({
+    await expect(exportSession(store, sessionId, out, { abortSignal: AbortSignal.abort() })).rejects.toMatchObject({
       name: "AbortError",
     });
     // Then: cancellation, and the folder is not created at all
@@ -300,7 +300,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     // When: cancelled as soon as the first segment is done
     const cancelledExport = exportSession(store, sessionId, out, {
       cacheDir,
-      signal: controller.signal,
+      abortSignal: controller.signal,
       // Cancel as soon as the first segment is done in the cache (the others are then still rendering).
       onProgress: (step) => {
         if (

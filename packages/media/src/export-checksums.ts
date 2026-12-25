@@ -49,7 +49,7 @@ export async function noteKeptChecksum(exportJob: ExportJob, kind: ExportFileKin
   if (kind === "montageVideo" || !exportJob.exportNames.fileNamesByKind.has("checksumList")) return;
   const fileName = EXPORT_FILE_NAME_BY_KIND[kind](exportJob.exportNames.base);
   const { folder, options, checksumByFileName } = exportJob;
-  const checksum = await computeFileSha256(folder.getPath(fileName), { signal: options.signal });
+  const checksum = await computeFileSha256(folder.getPath(fileName), { abortSignal: options.abortSignal });
   if (!folder.isChanged(fileName)) checksumByFileName.set(fileName, checksum);
 }
 
@@ -71,7 +71,8 @@ export async function getChecksumListText(exportJob: ExportJob): Promise<string>
   for (const [index, fileName] of fileNames.entries()) {
     options.onProgress?.("checksumList", index, fileNames.length);
     const knownChecksum = checkedChecksums.get(fileName) ?? checksumByFileName.get(fileName);
-    const checksum = knownChecksum ?? (await computeFileSha256(folder.getPath(fileName), { signal: options.signal }));
+    const checksum =
+      knownChecksum ?? (await computeFileSha256(folder.getPath(fileName), { abortSignal: options.abortSignal }));
     // The montage video or the copy of the project file, saved by someone while this export went on: what Feldspur
     // wrote is gone, and the list must not vouch for what lies there now (`checksumByFileName`).
     if (knownChecksum === undefined && folder.isChanged(fileName))

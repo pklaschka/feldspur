@@ -22,7 +22,7 @@ export interface ExportStillsOptions {
   workDir: string;
   /** Draws images ffmpeg cannot read (PDF pages); in the app the UI does it. */
   renderImage: ((source: Source, ref: ImageRef) => Promise<Buffer | null>) | undefined;
-  signal: AbortSignal | undefined;
+  abortSignal: AbortSignal | undefined;
   /** Lines with images that are through, and how many there are. */
   onProgress: (done: number, total: number) => void;
 }
@@ -32,11 +32,11 @@ async function getStill(
   source: Source,
   ref: ImageRef,
   name: string,
-  { workDir, renderImage, signal }: ExportStillsOptions,
+  { workDir, renderImage, abortSignal }: ExportStillsOptions,
 ): Promise<Still | null> {
   if (canRenderStill(source)) {
     log("export", `still ${name} from ${source.originalPath}`);
-    return renderStill(source, ref, workDir, { name, signal });
+    return renderStill(source, ref, workDir, { name, abortSignal });
   }
   if (!renderImage) {
     log("export", `no still for ${source.originalPath} (format without preview)`);
@@ -57,7 +57,7 @@ export async function renderExportStills(
   const sources = new Map(sessionTranscript.input.sources.map((source) => [source.id, source]));
   let stillCount = 0;
   const renderImages = async (images: readonly ImageRef[]) => {
-    options.signal?.throwIfAborted();
+    options.abortSignal?.throwIfAborted();
     const list: (Still | null)[] = [];
     for (const ref of images) {
       const source = sources.get(ref.sourceId);

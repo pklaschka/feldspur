@@ -133,7 +133,7 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
     // When: cancelled in the middle of the video
     const controller = new AbortController();
     const cancelledExport = exportDay(day, DAY_SETTINGS, {
-      signal: controller.signal,
+      abortSignal: controller.signal,
       onFiles: noteStates,
       onProgress: (step, done) => step === "montageVideo" && done > 0 && controller.abort(),
     });
@@ -153,7 +153,7 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
     const controller = new AbortController();
     const settings = { ...DAY_SETTINGS, viewer: true, manifest: true };
     const cancelledExport = exportDay(day, settings, {
-      signal: controller.signal,
+      abortSignal: controller.signal,
       onProgress: (step) => step === "viewer" && controller.abort(),
     });
     await expect(cancelledExport).rejects.toMatchObject({ name: "AbortError" });
@@ -248,7 +248,7 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
     const firstSource = day.store.listSources(day.sessionId)[0]!;
     // When: cancelled as soon as bytes of the second copy are written
     const cancelledExport = exportDay(day, settings, {
-      signal: controller.signal,
+      abortSignal: controller.signal,
       onProgress: (step, done) => step === "originalsCopy" && done > 2 * firstSource.sizeBytes && controller.abort(),
     });
     await expect(cancelledExport).rejects.toMatchObject({ name: "AbortError" });
@@ -283,7 +283,7 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
         const countReport = () => {
           if (++reportCount === cancelAtReportNumber) controller.abort();
         };
-        const run = exportDay(branch, settings, { signal: controller.signal, onFiles: countReport });
+        const run = exportDay(branch, settings, { abortSignal: controller.signal, onFiles: countReport });
         return { branch, run, getReportCount: () => reportCount };
       };
       const whole = await exportUntilReport(Number.POSITIVE_INFINITY);
@@ -327,7 +327,7 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
     const recordBefore = getRecord();
     const controller = new AbortController();
     const options = {
-      signal: controller.signal,
+      abortSignal: controller.signal,
       onProgress: (step: string) => void (step === "stills" && controller.abort()),
     };
     await expect(exportDay(day, settings, options)).rejects.toMatchObject({ name: "AbortError" });

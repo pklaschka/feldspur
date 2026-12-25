@@ -40,7 +40,7 @@ export interface ExportFolderOptions {
   vouchedFileStamps: VouchedFileStamps;
   onFiles: ((exportFiles: ExportFileProgress[]) => void) | undefined;
   onFolderStateChange: ((exportFolderState: ExportFolderState) => void) | undefined;
-  signal: AbortSignal | undefined;
+  abortSignal: AbortSignal | undefined;
 }
 
 export class ExportFolder {
@@ -196,7 +196,7 @@ export class ExportFolder {
     this.start(kind);
     const path = this.getPath(fileName);
     await writeViaPartFile(path, writePartFile, {
-      signal: this.#options.signal,
+      abortSignal: this.#options.abortSignal,
       beforeReplacing: () => this.claim(fileName),
     });
     log("export", `writes ${what} ${path} (${logSize((await stat(path)).size)})`);

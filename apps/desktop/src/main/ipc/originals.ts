@@ -82,16 +82,16 @@ function registerProjectOriginalsIpc(): void {
 
   handle(IPC.checkProjectOriginals, async () => {
     const store = requireStore();
-    return trackFileCheckRun({ sessionId: null, task: "checking" }, async (reportProgress, signal) => {
+    return trackFileCheckRun({ sessionId: null, task: "checking" }, async (reportProgress, abortSignal) => {
       const checkRun = checkProjectOriginals(store, {
-        signal,
+        abortSignal,
         onProgress: (done, total, _sessionId, fileName) => reportProgress({ phase: "checking", done, total, fileName }),
       });
       try {
         return await runWhileOpen(store, checkRun);
       } catch (error) {
         // Stopped with “Abbrechen”: what was read so far counts, the rest stays as it was.
-        if (signal.aborted) return getProjectOriginals(requireStillOpen(store));
+        if (abortSignal.aborted) return getProjectOriginals(requireStillOpen(store));
         throw error;
       }
     });

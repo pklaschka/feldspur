@@ -114,7 +114,7 @@ export interface CopyOriginalsOptions {
    * it is the copy's turn: hours may have passed since the export began.
    */
   getKnownChecksum?: (path: string) => string | undefined;
-  signal?: AbortSignal;
+  abortSignal?: AbortSignal;
   onProgress?: (done: number, total: number) => void;
   /**
    * A copy is complete and checked, and gets its name next; what throws here keeps it from that. Called again before
@@ -133,7 +133,7 @@ async function copyOriginal(
   source: Source,
   outDir: string,
   dest: string,
-  signal: AbortSignal | undefined,
+  abortSignal: AbortSignal | undefined,
   { onBytes, onComplete }: { onBytes: (bytes: number) => void; onComplete: () => void },
 ): Promise<void> {
   // The folders below the session's are made as needed, but never that one: if it is gone, so are the files before.
@@ -153,25 +153,28 @@ async function copyOriginal(
           },
         }),
         createWriteStream(partPath),
-        { signal },
+        { signal: abortSignal },
       );
-      const checksum = await computeFileSha256(partPath, { signal, onBytes: (bytes) => onBytes(writtenBytes + bytes) });
+      const checksum = await computeFileSha256(partPath, {
+        abortSignal,
+        onBytes: (bytes) => onBytes(writtenBytes + bytes),
+      });
       if (checksum !== source.sha256) throw E.copyMismatch({ label: source.label, fileName: source.fileName });
     },
-    { signal, beforeReplacing: onComplete },
+    { abortSignal, beforeReplacing: onComplete },
   );
 }
 
 /**
  * Copies the planned originals to `outDir`, which must exist. Progress in bytes: writing and re-checking each count the size once, so
- * `total` is twice the originals. Cancel via `signal`; a half-written copy is removed.
+ * `total` is twice the originals. Cancel via `abortSignal`; a half-written copy is removed.
  */
 export async function copyOriginals(
   outDir: string,
   plan: readonly OriginalCopy[],
   options: CopyOriginalsOptions = {},
 ): Promise<CopyResult> {
-  const { signal, onProgress } = options;
+  const { abortSignal, onProgress } = options;
   const previous = new Set(options.previousFiles ?? []);
   const total = plan.reduce((byteSum, copy) => byteSum + 2 * copy.source.sizeBytes, 0);
   let done = 0;
@@ -181,11 +184,13 @@ export async function copyOriginals(
     const stats = await stat(dest).catch(() => null);
     if (!stats?.isFile() || stats.size !== source.sizeBytes || !previous.has(path)) return false;
     const onBytes = (bytes: number) => onProgress?.(done + bytes, total);
-    return (options.getKnownChecksum?.(path) ?? (await computeFileSha256(dest, { signal, onBytes }))) === source.sha256;
+    return (
+      (options.getKnownChecksum?.(path) ?? (await computeFileSha256(dest, { abortSignal, onBytes }))) === source.sha256
+    );
   };
   onProgress?.(done, total);
   for (const { source, path } of plan) {
-    signal?.throwIfAborted();
+    abortSignal?.throwIfAborted();
     const dest = join(outDir, ...path.split("/"));
     // The original itself lies at this place (project opened from the session's export folder and the copies linked as
     // originals): it is its own copy.
@@ -202,7 +207,7 @@ export async function copyOriginals(
       log("export", `original missing, no copy: ${source.label} ${source.originalPath}`);
       result.missing.push(source);
     } else {
-      await copyOriginal(source, outDir, dest, signal, {
+      await copyOriginal(source, outDir, dest, abortSignal, {
         onBytes: (bytes) => onProgress?.(done + bytes, total),
         onComplete: () => options.onCopyComplete?.(path),
       });
@@ -291,7 +296,7 @@ const normalizePathForComparing = (path: string) => path.normalize("NFC");
  */
 export async function verifyFolder(
   dir: string,
-  options: { signal?: AbortSignal; onProgress?: (doneCount: number, totalCount: number) => void } = {},
+  options: { abortSignal?: AbortSignal; onProgress?: (doneCount: number, totalCount: number) => void } = {},
 ): Promise<FolderCheck> {
   let text: string;
   try {
@@ -315,13 +320,13 @@ export async function verifyFolder(
     filePaths.map((filePath) => [normalizePathForComparing(filePath), filePath] as const),
   );
   for (const [index, entry] of entries.entries()) {
-    options.signal?.throwIfAborted();
+    options.abortSignal?.throwIfAborted();
     // The name as the folder spells it; without one the listed path has to do (a link, or a drive that ignores case).
     const filePath = filePathByComparedPath.get(normalizePathForComparing(entry.path)) ?? entry.path;
     const path = join(dir, ...filePath.split("/"));
     const stats = await stat(path).catch(() => null);
     if (!stats?.isFile()) folderCheck.missingFileNames.push(entry.path);
-    else if ((await computeFileSha256(path, { signal: options.signal })) === entry.sha)
+    else if ((await computeFileSha256(path, { abortSignal: options.abortSignal })) === entry.sha)
       folderCheck.unchangedFileCount++;
     else folderCheck.changedFileNames.push(entry.path);
     options.onProgress?.(index + 1, entries.length);
