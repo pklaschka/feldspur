@@ -15,14 +15,14 @@ import { ExportBlockedNote, StatusCard, StatusCardActions, StatusCardNote, Statu
  * or for a folder chosen anew “In diesen Ordner noch nicht ausgegeben.” with where the last export lies; then what the list on
  * the left means, the montage ID of the state as it is, the main button “Ausgeben” and how long it takes.
  *
- * @param props.openPointsNote The sentence about open points of the time axis; nothing while none are open.
+ * @param props.timelineOpenWorkNote the sentence about open work on the time axis; nothing while none are open.
  */
 export function NeverExportedCard(props: {
   sessionExportOverview: SessionExportOverview;
   includesVideo: boolean;
   /** Why “Ausgeben” is off while another session is being exported; `undefined`: it is not. */
   exportBlockedReason: string | undefined;
-  openPointsNote: ReactNode;
+  timelineOpenWorkNote: ReactNode;
   actions: ExportRoomActions;
   headingRef: Ref<HTMLHeadingElement>;
 }) {
@@ -69,7 +69,7 @@ export function NeverExportedCard(props: {
       </StatusCardActions>
       <ExportBlockedNote exportBlockedReason={props.exportBlockedReason} />
       <NextExportDurationNote sessionExportOverview={props.sessionExportOverview} includesVideo={props.includesVideo} />
-      {props.openPointsNote}
+      {props.timelineOpenWorkNote}
     </StatusCard>
   );
 }

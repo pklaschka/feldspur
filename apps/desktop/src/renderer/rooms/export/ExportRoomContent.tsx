@@ -24,7 +24,7 @@ interface ExportRoomContentProps {
   /** Id for the heading “Ausgabeordner”, which names the room. */
   headingId: string;
   /** Open work items of the time axis. */
-  openPointCount: number;
+  timelineOpenWorkCount: number;
   onShowOpenWork: () => void;
 }
 
@@ -179,7 +179,7 @@ export function ExportRoomContent(props: ExportRoomContentProps) {
         exportBlockedReason={exportBlockedReason}
         citation={citation}
         citedMoment={citedMoment}
-        openPointCount={props.openPointCount}
+        timelineOpenWorkCount={props.timelineOpenWorkCount}
         exportFolderCheckRun={exportFolderCheck.exportFolderCheckRun}
         onCancelFolderCheck={exportFolderCheck.cancelExportFolderCheck}
         actions={actions}

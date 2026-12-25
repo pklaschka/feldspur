@@ -25,7 +25,7 @@ import {
   type ProjectStore,
   type Source,
 } from "@feldspur/core";
-import { getOpenPointTexts } from "./open-points.ts";
+import { getOpenWorkTexts } from "./open-work.ts";
 import { getFileStampText, MISSING_FILE_STAMP } from "./export-keep.ts";
 import { getBaseName } from "./export-names.ts";
 import { formatCompanionLogForFingerprint } from "./companion-log.ts";
@@ -86,7 +86,7 @@ function getContentHash(store: ProjectStore, sessionId: Id, sessionTranscript: S
   const presentPersonIds = persons
     .filter((person) => presentSessionIdsByPerson.get(person.id)?.includes(sessionId))
     .map((person) => person.id);
-  const openPointTexts = getOpenPointTexts(store, sessionTranscript);
+  const openWorkTexts = getOpenWorkTexts(store, sessionTranscript);
   return getSha256(
     toStableJson({
       base: getBaseName(store, sessionTranscript),
@@ -121,8 +121,8 @@ function getContentHash(store: ProjectStore, sessionId: Id, sessionTranscript: S
       // state of the originals via their stamps.
       protocol: formatCompanionLogForFingerprint(store, sessionTranscript),
       variables: getDocumentVariables(sessionTranscript, getBaseName(store, sessionTranscript)),
-      // Open points only if there are some, so that the fingerprint of a finished session stays as before.
-      ...(openPointTexts.size ? { openPoints: openPointTexts } : {}),
+      // Open work only if there is some, so that the fingerprint of a finished session stays as before.
+      ...(openWorkTexts.size ? { openWork: openWorkTexts } : {}),
       ...(Object.keys(dataset).length ? { dataset } : {}),
       ...(presentPersonIds.length ? { present: presentPersonIds } : {}),
     }),

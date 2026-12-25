@@ -1,8 +1,8 @@
 /**
- * What counts as open on the time axis (`packages/core/src/open-points.ts`).
+ * What counts as open on the time axis (`packages/core/src/open-work.ts`).
  */
 import { describe, expect, it } from "vite-plus/test";
-import { findOpenPointKind, isScanPageOpen } from "../src/open-points.ts";
+import { findOpenTimeWorkKind, hasOpenWorkOnScanPage } from "../src/open-work.ts";
 
 describe("what is open about the time of a file", () => {
   const CERTAIN_FILE = {
@@ -14,7 +14,7 @@ describe("what is open about the time of a file", () => {
   } as const;
 
   it.each`
-    situation                                      | file                                                                      | openPointKind
+    situation                                      | file                                                                      | openTimeWorkKind
     ${"a certain place"}                           | ${{}}                                                                     | ${null}
     ${"no time"}                                   | ${{ status: "unplaced" }}                                                 | ${"untimed"}
     ${"context, deliberately without a time"}      | ${{ status: "context" }}                                                  | ${null}
@@ -27,8 +27,8 @@ describe("what is open about the time of a file", () => {
     ${"a decided contradiction"}                   | ${{ conflictState: "decided" }}                                           | ${null}
     ${"a diary scan without a time"}               | ${{ kind: "diary", status: "unplaced" }}                                  | ${null}
     ${"a further image of a stack without a time"} | ${{ mainImageId: "photo-1", status: "unplaced" }}                         | ${null}
-  `("$situation: $openPointKind", ({ file, openPointKind }) => {
-    expect(findOpenPointKind({ ...CERTAIN_FILE, ...file })).toBe(openPointKind);
+  `("$situation: $openTimeWorkKind", ({ file, openTimeWorkKind }) => {
+    expect(findOpenTimeWorkKind({ ...CERTAIN_FILE, ...file })).toBe(openTimeWorkKind);
   });
 });
 
@@ -41,6 +41,6 @@ describe("a scan page not yet sorted", () => {
     ${"an entry begins on it without its time"}    | ${false}        | ${[{ beginsHere: true, lacksTime: false }, { beginsHere: true, lacksTime: true }]} | ${true}
     ${"an entry without its time began before it"} | ${false}        | ${[{ beginsHere: false, lacksTime: true }]}                                        | ${false}
   `("$situation: open $isOpen", ({ hasNoDiaryEntry, diaryEntries, isOpen }) => {
-    expect(isScanPageOpen(hasNoDiaryEntry, diaryEntries)).toBe(isOpen);
+    expect(hasOpenWorkOnScanPage(hasNoDiaryEntry, diaryEntries)).toBe(isOpen);
   });
 });

@@ -1,14 +1,14 @@
 /**
  * What is still open about each file of a session, in words for the companion log (`companion-log.ts`): the same open
- * points the app counts (`packages/core/src/open-points.ts`), so that whoever receives the export sees which times
+ * work the app counts (`packages/core/src/open-work.ts`), so that whoever receives the export sees which times
  * nobody has decided yet.
  */
 import {
-  findOpenPointKind,
+  findOpenTimeWorkKind,
   formatDuration,
   getDiaryEntryKind,
   getScanPageCount,
-  isScanPageOpen,
+  hasOpenWorkOnScanPage,
   type Id,
   type Placement,
   type ProjectStore,
@@ -17,10 +17,10 @@ import {
 import type { SessionTranscript } from "./session-transcript.ts";
 
 /** What is open about the time of a file, in words; "" if nothing is. */
-function formatOpenPointText(source: Source, isContext: boolean, { input, resolvedTimeline }: SessionTranscript) {
+function formatOpenTimeWorkText(source: Source, isContext: boolean, { input, resolvedTimeline }: SessionTranscript) {
   const placement = resolvedTimeline.placements.get(source.id);
   const device = input.devices.find((candidate) => candidate.id === source.deviceId);
-  const openPointKind = findOpenPointKind({
+  const openTimeWorkKind = findOpenTimeWorkKind({
     kind: source.kind,
     mainImageId: source.mainImageId,
     status: isContext ? "context" : (placement?.status ?? "unplaced"),
@@ -31,7 +31,7 @@ function formatOpenPointText(source: Source, isContext: boolean, { input, resolv
       !device.isReference &&
       (resolvedTimeline.deviceClocks.get(device.id)?.offsetMs ?? null) === null,
   });
-  switch (openPointKind) {
+  switch (openTimeWorkKind) {
     case null:
       return "";
     case "conflict":
@@ -70,7 +70,7 @@ function getOpenScanPageCounts(store: ProjectStore, { input }: SessionTranscript
     lacksTime: getDiaryEntryKind(diaryEntry) === "timed" && diaryEntry.notedAtPlainDateTimeMs === null,
   }));
   const isOpen = (pageKey: string) =>
-    isScanPageOpen(
+    hasOpenWorkOnScanPage(
       emptyPageKeys.has(pageKey),
       diaryEntries
         .filter(({ pageKeys }) => pageKeys.includes(pageKey))
@@ -92,15 +92,15 @@ function getOpenScanPageCounts(store: ProjectStore, { input }: SessionTranscript
 /**
  * What is open about each file of a session, in words, by the id of the file; without the files nothing is open about.
  */
-export function getOpenPointTexts(store: ProjectStore, sessionTranscript: SessionTranscript): Map<Id, string> {
+export function getOpenWorkTexts(store: ProjectStore, sessionTranscript: SessionTranscript): Map<Id, string> {
   const openScanPageCounts = getOpenScanPageCounts(store, sessionTranscript);
-  const openPointTexts = new Map<Id, string>();
+  const openWorkTexts = new Map<Id, string>();
   for (const source of sessionTranscript.input.sources) {
     const openScanPageCount = openScanPageCounts.get(source.id) ?? 0;
-    const openPointText = openScanPageCount
+    const openWorkText = openScanPageCount
       ? `${openScanPageCount} ${openScanPageCount === 1 ? "Scanseite" : "Scanseiten"} nicht eingeordnet`
-      : formatOpenPointText(source, source.role === "context", sessionTranscript);
-    if (openPointText) openPointTexts.set(source.id, openPointText);
+      : formatOpenTimeWorkText(source, source.role === "context", sessionTranscript);
+    if (openWorkText) openWorkTexts.set(source.id, openWorkText);
   }
-  return openPointTexts;
+  return openWorkTexts;
 }

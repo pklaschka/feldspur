@@ -15,7 +15,7 @@ import styles from "./OneTimeExportCard.module.css";
  * and what the next one deletes there; then “Ausgeben” and the way back, “Doch in den Ausgabeordner”.
  *
  * @param props.oneTimeExportDir The chosen folder; the session gets its subfolder in it, which the bar above names.
- * @param props.openPointsNote The sentence about open points of the time axis; nothing while none are open.
+ * @param props.timelineOpenWorkNote the sentence about open work on the time axis; nothing while none are open.
  */
 export function OneTimeExportCard(props: {
   oneTimeExportDir: string;
@@ -23,7 +23,7 @@ export function OneTimeExportCard(props: {
   includesVideo: boolean;
   /** Why “Ausgeben” is off while another session is being exported; `undefined`: it is not. */
   exportBlockedReason: string | undefined;
-  openPointsNote: ReactNode;
+  timelineOpenWorkNote: ReactNode;
   headingRef: Ref<HTMLHeadingElement>;
 }) {
   const { i18n } = useLingui();
@@ -64,7 +64,7 @@ export function OneTimeExportCard(props: {
       </StatusCardActions>
       <ExportBlockedNote exportBlockedReason={props.exportBlockedReason} />
       <NextExportDurationNote sessionExportOverview={sessionExportOverview} includesVideo={props.includesVideo} />
-      {props.openPointsNote}
+      {props.timelineOpenWorkNote}
     </StatusCard>
   );
 }

@@ -4,7 +4,7 @@
  * and the list “Offen” of the session. Pure functions over the session's view (after v0.5 `inspector/status.ts`).
  */
 import type { ConflictGroupView, DeviceView, SessionView, SourceView } from "../../../../shared/api.ts";
-import { findOpenPointKind, type OpenPointKind } from "@feldspur/core/open-points";
+import { findOpenTimeWorkKind, type OpenTimeWorkKind } from "@feldspur/core/open-work";
 import { findUnsyncedDeviceOf } from "../../../session/index.ts";
 import type { DecisionPointFilter } from "./decisionsTaskSearch.ts";
 
@@ -57,22 +57,22 @@ export type DecisionPoint =
 export type FileDecisionPoint = Exclude<DecisionPoint, { kind: "waitsForClock" }>;
 
 /** The files with something open about their time, by what it is; the companion log of an export says the same. */
-function getSourcesByOpenPointKind(sessionView: SessionView): Record<OpenPointKind, SourceView[]> {
-  const sourcesByOpenPointKind: Record<OpenPointKind, SourceView[]> = {
+function getSourcesByOpenTimeWorkKind(sessionView: SessionView): Record<OpenTimeWorkKind, SourceView[]> {
+  const sourcesByOpenTimeWorkKind: Record<OpenTimeWorkKind, SourceView[]> = {
     conflict: [],
     untimed: [],
     uncertain: [],
     waitsForClock: [],
   };
   for (const source of sessionView.sources) {
-    const openPointKind = findOpenPointKind({
+    const openTimeWorkKind = findOpenTimeWorkKind({
       ...source,
       conflictState: source.conflict.state,
       followsUnsyncedClock: findUnsyncedDeviceOf(source, sessionView) !== null,
     });
-    if (openPointKind) sourcesByOpenPointKind[openPointKind].push(source);
+    if (openTimeWorkKind) sourcesByOpenTimeWorkKind[openTimeWorkKind].push(source);
   }
-  return sourcesByOpenPointKind;
+  return sourcesByOpenTimeWorkKind;
 }
 
 function getConflictDecisionPoints(conflictSources: readonly SourceView[], sessionView: SessionView): DecisionPoint[] {
@@ -144,26 +144,26 @@ function getWaitingDecisionPoints(sources: readonly SourceView[], sessionView: S
  *   what counts.
  */
 export function getDecisionPoints(sessionView: SessionView): DecisionPoint[] {
-  const sourcesByOpenPointKind = getSourcesByOpenPointKind(sessionView);
-  const untimedDecisionPoints = sourcesByOpenPointKind.untimed.map((source): DecisionPoint => ({
+  const sourcesByOpenTimeWorkKind = getSourcesByOpenTimeWorkKind(sessionView);
+  const untimedDecisionPoints = sourcesByOpenTimeWorkKind.untimed.map((source): DecisionPoint => ({
     kind: "untimed",
     id: source.id,
     source,
   }));
-  const uncertainDecisionPoints: DecisionPoint[] = sourcesByOpenPointKind.uncertain
+  const uncertainDecisionPoints: DecisionPoint[] = sourcesByOpenTimeWorkKind.uncertain
     .toSorted((a, b) => (a.startPlainDateTimeMs ?? 0) - (b.startPlainDateTimeMs ?? 0))
     .map((source) => ({ kind: "uncertain", id: source.id, source }));
   const decidedDecisionPoints: DecisionPoint[] = sessionView.sources
     // Diary scans belong to the task “Tagebuch”, further images follow their page.
     .filter((source) => source.kind !== "diary" && !source.mainImageId)
-    .filter((source) => source.decision !== null && !sourcesByOpenPointKind.conflict.includes(source))
+    .filter((source) => source.decision !== null && !sourcesByOpenTimeWorkKind.conflict.includes(source))
     .toSorted((first, second) => (second.decision?.at ?? "").localeCompare(first.decision?.at ?? ""))
     .map((source) => ({ kind: "decided", id: source.id, source }));
   return [
-    ...getConflictDecisionPoints(sourcesByOpenPointKind.conflict, sessionView),
+    ...getConflictDecisionPoints(sourcesByOpenTimeWorkKind.conflict, sessionView),
     ...untimedDecisionPoints.toSorted(compareByLabel),
     ...uncertainDecisionPoints,
-    ...getWaitingDecisionPoints(sourcesByOpenPointKind.waitsForClock, sessionView),
+    ...getWaitingDecisionPoints(sourcesByOpenTimeWorkKind.waitsForClock, sessionView),
     ...decidedDecisionPoints,
   ];
 }

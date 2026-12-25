@@ -199,7 +199,7 @@ function MontageIdSection(props: { sessionExportOverview: SessionExportOverview;
  * Ordner ausgeben…”;
  * when only text changed and the montage video stays, also “Trotzdem alles neu schreiben”.
  *
- * @param props.openPointsNote The sentence about open points of the time axis; nothing while none are open.
+ * @param props.timelineOpenWorkNote the sentence about open work on the time axis; nothing while none are open.
  */
 export function LastExportCard(props: {
   sessionId: string;
@@ -209,7 +209,7 @@ export function LastExportCard(props: {
   isExportBlocked: boolean;
   /** Why “Erneut ausgeben” is off while another session is being exported; `undefined`: it is not. */
   exportBlockedReason: string | undefined;
-  openPointsNote: ReactNode;
+  timelineOpenWorkNote: ReactNode;
   headingRef: Ref<HTMLHeadingElement>;
 }) {
   const { i18n } = useLingui();
@@ -255,7 +255,7 @@ export function LastExportCard(props: {
           />
         </StatusCardNote>
       )}
-      {props.openPointsNote}
+      {props.timelineOpenWorkNote}
     </StatusCard>
   );
 }

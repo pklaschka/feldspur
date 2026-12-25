@@ -74,7 +74,7 @@ Videoeinstellungen sind die Vorgaben des Projekts (`ProjectExportDefaults`) und 
 
 In `status/` steht je Zustand eine Karte: `NothingToExportCard`, `NeverExportedCard`, `OneTimeExportCard`, `RunningCard`, `HeldCard`,
 `FailedCard`, `CancelledCard`, `LastExportCard` (veraltet) und `FinishedCard` (aktuell). `StatusCard.tsx` ist ihr
-gemeinsamer Rahmen, `OpenPointsNote.tsx` der Satz zu offenen Punkten der Zeitachse, `DeletedFilesNote.tsx` der zu
+gemeinsamer Rahmen, `TimelineOpenWorkNote.tsx` der Satz zu offenen Punkten der Zeitachse, `DeletedFilesNote.tsx` der zu
 Dateien, die die nächste Ausgabe löscht.
 
 **Die Restzeit** steht in `RunningCard` in der Zeile mit der Zahl der fertigen Dateien. Sie kommt fertig aus dem

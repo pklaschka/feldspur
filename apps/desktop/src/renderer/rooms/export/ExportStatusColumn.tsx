@@ -21,7 +21,7 @@ import { LastExportCard } from "./status/LastExportCard.tsx";
 import { NeverExportedCard } from "./status/NeverExportedCard.tsx";
 import { NothingToExportCard } from "./status/NothingToExportCard.tsx";
 import { OneTimeExportCard } from "./status/OneTimeExportCard.tsx";
-import { OpenPointsNote } from "./status/OpenPointsNote.tsx";
+import { TimelineOpenWorkNote } from "./status/TimelineOpenWorkNote.tsx";
 import { RunningCard } from "./status/RunningCard.tsx";
 import { StatusLinks } from "./status/StatusCard.tsx";
 import styles from "./ExportStatusColumn.module.css";
@@ -38,7 +38,7 @@ export interface ExportStatusColumnProps {
   exportBlockedReason: string | undefined;
   citation: string;
   citedMoment: CitedMoment | null;
-  openPointCount: number;
+  timelineOpenWorkCount: number;
   exportFolderCheckRun: ExportFolderCheckRun | null;
   onCancelFolderCheck: () => void;
   actions: ExportRoomActions;
@@ -96,13 +96,15 @@ function StoppedCard(
 function StatusCardOfState(props: ExportStatusColumnProps) {
   const { exportRoomState, sessionExportOverview, actions, headingRef } = props;
   const sessionId = props.sessionView.session.id;
-  const openPointsNote = <OpenPointsNote openPointCount={props.openPointCount} onShowOpenWork={actions.showOpenWork} />;
+  const timelineOpenWorkNote = (
+    <TimelineOpenWorkNote timelineOpenWorkCount={props.timelineOpenWorkCount} onShowOpenWork={actions.showOpenWork} />
+  );
   // For the cards that are about an export into a folder that has not begun.
   const nextExportProps = {
     sessionExportOverview,
     includesVideo: props.projectExportDefaults.video,
     exportBlockedReason: props.exportBlockedReason,
-    openPointsNote,
+    timelineOpenWorkNote,
     headingRef,
   };
   switch (exportRoomState.kind) {
@@ -131,7 +133,7 @@ function StatusCardOfState(props: ExportStatusColumnProps) {
           actions={actions}
           isExportBlocked={props.isExportBlocked}
           exportBlockedReason={props.exportBlockedReason}
-          openPointsNote={openPointsNote}
+          timelineOpenWorkNote={timelineOpenWorkNote}
           headingRef={headingRef}
         />
       );

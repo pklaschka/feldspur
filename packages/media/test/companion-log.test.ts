@@ -70,9 +70,9 @@ describe("Companion log", () => {
     addTime(waiting, getPlainDateTimeMsAt(10, 5));
     const context = addSource("photo", recorderId, { role: "context" });
     // When
-    const openPoints = getColumn("Offene Punkte");
+    const openWork = getColumn("Offene Punkte");
     // Then
-    expect(openPoints).toEqual({
+    expect(openWork).toEqual({
       [certain.label]: "",
       [contradictory.label]: "Widerspruch zwischen Zeitbelegen, größter Abstand 1:00:00",
       [untimed.label]: "keine Uhrzeit",
@@ -104,7 +104,7 @@ describe("Companion log", () => {
     expect(getColumn("Offene Punkte")).toEqual({ [scan.label]: "1 Scanseite nicht eingeordnet" });
   });
 
-  it("makes an export outdated when an open point is settled", () => {
+  it("makes an export outdated when open work is settled", () => {
     // Given: a scan page without an entry
     const scan = addSource("diary", recorderId, { fileName: "Tagebuch.jpg" });
     const getContent = () =>

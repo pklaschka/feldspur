@@ -63,7 +63,7 @@ export function ExportRoom(props: ExportRoomProps) {
         sessionView={sessionView}
         sessionExportOverview={overviewQuery.data}
         headingId={headingId}
-        openPointCount={props.openWorkCountByRoomId?.timeline ?? 0}
+        timelineOpenWorkCount={props.openWorkCountByRoomId?.timeline ?? 0}
         onShowOpenWork={props.onShowOpenWork ?? (() => {})}
       />
     </section>

@@ -15,7 +15,7 @@ import {
 import { formatAppliedVolumeText } from "./analyze.ts";
 import { formatExcelCsv } from "./csv.ts";
 import type { FileState } from "./integrity.ts";
-import { getOpenPointTexts } from "./open-points.ts";
+import { getOpenWorkTexts } from "./open-work.ts";
 import { formatHms } from "./methods-table.ts";
 import { formatShortOriginalPath } from "./original-path.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
@@ -49,7 +49,7 @@ export interface CompanionLogDetails {
 }
 
 /** Columns that say how the session stood at the export, not where a file comes from. */
-const EXPORT_STATE_COLUMNS = { originalState: "Original bei der Ausgabe", openPoints: "Offene Punkte" } as const;
+const EXPORT_STATE_COLUMNS = { originalState: "Original bei der Ausgabe", openWork: "Offene Punkte" } as const;
 
 /** The columns every companion log has, in their order. */
 const COLUMN_NAMES = [
@@ -66,7 +66,7 @@ const COLUMN_NAMES = [
   "Unsicherheit (h:mm:ss)",
   "Zeit stammt aus",
   "Uhrkorrektur (h:mm:ss)",
-  EXPORT_STATE_COLUMNS.openPoints,
+  EXPORT_STATE_COLUMNS.openWork,
   "Im Montagevideo ab (h:mm:ss)",
   "Teil von",
   "setzt fort",
@@ -146,7 +146,7 @@ function getCompanionLogTable(
   const devices = new Map(input.devices.map((device) => [device.id, device]));
   const personNames = new Map(store.listPersons().map((person) => [person.id, person.name]));
   const sourceLabels = new Map(input.sources.map((source) => [source.id, source.label]));
-  const openPointTexts = getOpenPointTexts(store, sessionTranscript);
+  const openWorkTexts = getOpenWorkTexts(store, sessionTranscript);
   const rows = input.sources.map((source) => {
     const originalState = originalStates.get(source.id);
     const placement = resolvedTimeline.placements.get(source.id);
@@ -168,7 +168,7 @@ function getCompanionLogTable(
       placement ? `± ${formatHms(placement.uncertaintyMs)}` : "",
       formatTimeOrigin(source, sessionTranscript),
       placement && placement.deviceCorrectionMs ? formatDeviceCorrection(placement.deviceCorrectionMs) : "",
-      openPointTexts.get(source.id) ?? "",
+      openWorkTexts.get(source.id) ?? "",
       montageStartMs === null ? "" : formatHms(montageStartMs),
       source.mainImageId ? (sourceLabels.get(source.mainImageId) ?? "") : "",
       source.continuesSourceId ? (sourceLabels.get(source.continuesSourceId) ?? "") : "",
@@ -192,7 +192,7 @@ export const formatCompanionLogCsv = (
 /**
  * The companion log as it goes into the fingerprint (`export-state.ts`): with the kinds as they are stored and without
  * the columns on the state at the export, so that the fingerprint of a session stays what it was before they came. The
- * fingerprint takes in the open points and the originals on its own.
+ * fingerprint takes in the open work and the originals on its own.
  */
 export function formatCompanionLogForFingerprint(store: ProjectStore, sessionTranscript: SessionTranscript): string {
   const [head = [], ...rows] = getCompanionLogTable(store, sessionTranscript);

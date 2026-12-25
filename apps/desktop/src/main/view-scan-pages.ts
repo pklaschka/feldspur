@@ -2,7 +2,7 @@
  * The session's scan pages (= „Scanseiten“) in its view (`view.ts`): every image or PDF page of every diary scan with
  * its label, what is entered for it, the entries framed on it and whether it is still open in the task “Tagebuch”.
  */
-import { isScanPageOpen } from "@feldspur/core";
+import { hasOpenWorkOnScanPage } from "@feldspur/core";
 import type { DiaryEntryView, ScanPageView } from "../shared/api.ts";
 import { getLabelledScanPageOf, type SessionViewBasis } from "./view-basis.ts";
 
@@ -47,7 +47,7 @@ export function getScanPageViews(basis: SessionViewBasis, diaryEntryViews: reado
         continuedDiaryEntryIds: diaryEntriesHere
           .filter((diaryEntry) => !beginsHere(diaryEntry))
           .map((diaryEntry) => diaryEntry.id),
-        state: isScanPageOpen(
+        state: hasOpenWorkOnScanPage(
           hasNoDiaryEntry,
           diaryEntriesHere.map((diaryEntry) => ({
             beginsHere: beginsHere(diaryEntry),

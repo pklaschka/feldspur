@@ -2,14 +2,14 @@
  * What is still open on the time axis: contradictions between time evidence, files without a time, uncertain
  * positions, scan pages not yet sorted. Decided here once, so that the numbers in the app (task “Zu entscheiden”, list
  * “Offen”; `apps/desktop/src/renderer/rooms/timeline/decisions/decisionPoints.ts`,
- * `apps/desktop/src/main/view-scan-pages.ts`) and the companion log of an export (`packages/media/src/open-points.ts`)
+ * `apps/desktop/src/main/view-scan-pages.ts`) and the companion log of an export (`packages/media/src/open-work.ts`)
  * say the same. Pure functions without Node, for the UI too.
  */
 import type { SourceKind } from "./model.ts";
 import type { ConflictState, PlacementStatus } from "./resolve.ts";
 
 /** What can be open about the time of a file. */
-const OPEN_POINT_KINDS = {
+const OPEN_TIME_WORK_KINDS = {
   /** Time evidence of the file names different times, or did so anew since a decision. */
   conflict: true,
   /** The file has no time of day. */
@@ -19,11 +19,11 @@ const OPEN_POINT_KINDS = {
   /** The file's place is uncertain until its device's clock is synced. */
   waitsForClock: true,
 } as const satisfies Record<string, true>;
-/** A kind of open point: the keys of `OPEN_POINT_KINDS`. */
-export type OpenPointKind = keyof typeof OPEN_POINT_KINDS;
+/** A kind of open work on the time of a file: the keys of `OPEN_TIME_WORK_KINDS`. */
+export type OpenTimeWorkKind = keyof typeof OPEN_TIME_WORK_KINDS;
 
 /** What decides whether something is open about the time of a file. */
-export interface OpenPointInput {
+export interface OpenTimeWorkInput {
   kind: SourceKind;
   /** Set for a further image, which follows its main image. */
   mainImageId: string | null;
@@ -35,12 +35,12 @@ export interface OpenPointInput {
 }
 
 /**
- * What is open about the time of a file. Diary scans are not asked for a time but for their pages (`isScanPageOpen`),
+ * What is open about the time of a file. Diary scans are not asked for a time but for their pages (`hasOpenWorkOnScanPage`),
  * and further images follow their main image.
  *
  * @returns null if nothing is open.
  */
-export function findOpenPointKind(file: OpenPointInput): OpenPointKind | null {
+export function findOpenTimeWorkKind(file: OpenTimeWorkInput): OpenTimeWorkKind | null {
   if (file.kind === "diary" || file.mainImageId) return null;
   if (file.conflictState === "open" || file.conflictState === "stale") return "conflict";
   if (file.status === "unplaced") return "untimed";
@@ -60,7 +60,7 @@ export interface DiaryEntryOnScanPage {
  * Whether a scan page is not yet sorted: no entry is framed on it and it is not marked as empty, or an entry with a
  * time begins on it and has no time yet.
  */
-export const isScanPageOpen = (
+export const hasOpenWorkOnScanPage = (
   hasNoDiaryEntry: boolean,
   diaryEntriesOnPage: readonly DiaryEntryOnScanPage[],
 ): boolean =>
