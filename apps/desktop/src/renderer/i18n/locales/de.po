@@ -3094,13 +3094,6 @@ msgstr "CITATION.cff zeigen"
 msgid "da, noch nicht geprüft"
 msgstr "da, noch nicht geprüft"
 
-#. Change log: name of the area of the project a change was made in
-#. Session details: label of the researchers who were present at the session
-#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
-#: apps/desktop/src/renderer/project/PresentResearchers.tsx
-msgid "Dabei waren"
-msgstr "Dabei waren"
-
 #: apps/desktop/src/renderer/project/FirstSession.tsx
 msgid "Danach führen fünf Räume durch den Einsatz"
 msgstr "Danach führen fünf Räume durch den Einsatz"
@@ -5280,6 +5273,13 @@ msgstr "Forschende des Projekts"
 #: apps/desktop/src/renderer/rooms/material/DevicePerson.tsx
 msgid "Forschende eintragen und bearbeiten"
 msgstr "Forschende eintragen und bearbeiten"
+
+#. Change log: name of the area of the project a change was made in
+#. Session details: label of the researchers who were present at the session
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
+#: apps/desktop/src/renderer/project/PresentResearchers.tsx
+msgid "Forschende im Feld"
+msgstr "Forschende im Feld"
 
 #. Button in the sheet “Seitenzählung”: empties every label but the first, so all pages count on from it; {firstDiaryPageLabel}: the first page's label, such as 2
 #: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingSheetFooter.tsx

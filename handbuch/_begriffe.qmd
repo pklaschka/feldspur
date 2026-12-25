@@ -24,10 +24,6 @@ Bezugszeitraum
 Chronologie
 : Der Teil des Einsatztranskripts mit Zeitmarken, in zeitlicher Reihenfolge. Steht nach dem Kontext.
 
-Dabei waren
-: Die Forschenden im Feld, auch wer kein eigenes Gerät hatte. Nicht gemeint sind die Menschen, die in den Aufnahmen
-  sprechen.
-
 Dokumentvariablen
 : Tabelle (.xlsx) mit Angaben zum Einsatz, die MAXQDA dem Einsatztranskript zuordnet.
 
@@ -43,6 +39,10 @@ Episode
 
 Folgeaufnahme
 : Datei, die die vorige Datei desselben Geräts ohne Lücke fortsetzt.
+
+Forschende im Feld
+: Die Forschenden, die beim Einsatz vor Ort waren, auch wer kein eigenes Gerät hatte. Nicht gemeint sind die
+  Menschen, die in den Aufnahmen sprechen.
 
 Gerät
 : Alles mit einer eigenen Uhr: Kamera, Rekorder, Handy, aber auch das Tagebuch.

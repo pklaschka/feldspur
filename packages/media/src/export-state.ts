@@ -80,7 +80,7 @@ function getContentHash(store: ProjectStore, sessionId: Id, sessionTranscript: S
     .map((analysis) => [analysis.sourceId, analysis.volumeLevelDb, analysis.version]);
   // Dataset details (issue #206) only if some are entered: that way the fingerprint otherwise stays as before.
   const dataset = getSessionDataset(store, sessionId);
-  // Who was present (= „Dabei waren“) stands in LIESMICH and metadata; only if someone is entered, as with the dataset.
+  // Who was present (= „Forschende im Feld“) stands in LIESMICH and metadata; only if someone is entered, as with the dataset.
   const presentSessionIdsByPerson = store.getPresentSessionIdsByPerson();
   const persons = store.listPersons();
   const presentPersonIds = persons

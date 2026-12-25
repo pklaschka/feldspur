@@ -1,6 +1,6 @@
 /**
  * The menu that adds a person from the project's researchers (“Forschende”): below the people of a dataset
- * (`PeopleField.tsx`), where someone else can also be typed in freely, and in a session's “Dabei waren”
+ * (`PeopleField.tsx`), where someone else can also be typed in freely, and in a session's “Forschende im Feld”
  * (`PresentResearchers.tsx`).
  */
 import { Trans } from "@lingui/react/macro";

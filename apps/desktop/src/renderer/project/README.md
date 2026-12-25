@@ -32,7 +32,7 @@ Strg+Umschalt+N, Einsatzdaten, Umbenennen mit F2, Löschen) hängen dort.
   die fünf Räume als Ausblick (#196).
 - **Einsatzdaten** (`SessionDetails.tsx`, das Formular `SessionDetailsForm.tsx`, Entwurf und Speichern in
   `sessionDetailsDraft.ts`, `ExtraFields.tsx`; Zeitzonen aus `i18n`): Ein Feld wird gespeichert, wenn man es
-  verlässt; der Fuß sagt „Gespeichert“. „Dabei waren“ (`PresentResearchers.tsx`) wählt aus den Forschenden des Projekts
+  verlässt; der Fuß sagt „Gespeichert“. „Forschende im Feld“ (`PresentResearchers.tsx`) wählt aus den Forschenden des Projekts
   und speichert jede Wahl sofort; wer dabei war, steht bei den Forschenden (`presentSessionIds`). „Änderungen verwerfen“ stellt den Stand vom Öffnen wieder her. Was sich nicht
   speichern lässt (kein Name), sagt das Feld. Jedes Speichern ist ein Schritt im Verlauf.
 - **Umbenennen** (`SessionName.tsx`): Der Name im Kopf wird zum Feld. Enter oder Verlassen speichert, Esc und ein leeres
@@ -51,7 +51,7 @@ Projekt ohne Einsatz.
   gespeicherte Grafik eingeht. Die Arten unterscheiden sich in der Form (Balken, Raute, Strich), nicht nur in der Farbe.
 - **Kennwerte** (`Metrics.tsx`): zwei Tabellen zum Kopieren in den Methodenteil, als Tabelle für Word oder als
   Markdown. Die Tabellen baut `shared/methods-table.ts`; ihr Wortlaut ist deutsch, bis die Stufe „Englisch“ kommt.
-  Unter der ersten steht, wer im Feld dabei war („Dabei waren“ der Einsätze), sobald jemand eingetragen ist.
+  Unter der ersten steht, wer im Feld dabei war („Forschende im Feld“ der Einsätze), sobald jemand eingetragen ist.
 - **Alle Einsätze ausgeben** (`ProjectExportDialog.tsx`, Entwurf `alle-ausgeben`): Der Hauptknopf im Kopf öffnet eine
   Liste aller Einsätze, eine Zeile je Einsatz (`ProjectExportSessionRow.tsx`). Angehakt ist, was neu geschrieben werden muss; ein Einsatz ohne Material trägt ein Schloss.
   Darunter der Ausgabeordner (`ExportDirControl.tsx`, derselbe Baustein wie auf der Seite „Vorgaben für die Ausgabe“)

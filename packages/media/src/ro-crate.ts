@@ -4,7 +4,7 @@
  *
  * The profile is deliberately small and described in the handbook (section “Metadaten (RO-Crate)”, `PROFILE_URL`):
  * - The folder is the dataset (`Dataset`) with the researchers' details, period, place and montage ID. Who was present
- *   in the field (= „Dabei waren“) is an `attendee` of the session's event, and a `contributor` unless already an author.
+ *   in the field (= „Forschende im Feld“) is an `attendee` of the session's event, and a `contributor` unless already an author.
  *   A contributor's role is a `Role` with `roleName` between the dataset and the person (`getContributorNodes`).
  * - Each file of the export is a `File` with purpose, format and size.
  * - Each source is a `File` with its own identifier `#quelle-…`: it is not in the folder, but carries file name,
@@ -87,7 +87,7 @@ function setSessionDatasetFields(
   root.identifier = addMontageIdNode(crateGraph, session.montageId);
   const authors = description.creators.map(getPersonNode);
   root.author = authors;
-  // Whoever was present in the field contributed too (= „Dabei waren“). Authors are not named a second time; that they
+  // Whoever was present in the field contributed too (= „Forschende im Feld“). Authors are not named a second time; that they
   // were present says the event below.
   const contributors = getContributorNodes([...description.contributors, ...description.presentPersons], authors);
   if (contributors.length) root.contributor = contributors;

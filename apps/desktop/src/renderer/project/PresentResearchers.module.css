@@ -1,5 +1,5 @@
 /*
- * The field “Dabei waren” in a session's details (`PresentResearchers.tsx`): the researchers who were present as chips
+ * The field “Forschende im Feld” in a session's details (`PresentResearchers.tsx`): the researchers who were present as chips
  * in one line that wraps, the button that adds one after them.
  */
 @layer app {

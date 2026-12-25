@@ -148,7 +148,7 @@ function formatSessionsDateRange(sessions: MethodsNumbers[]): string {
 }
 
 /**
- * Line below the input: who was in the field (= „Dabei waren“). One session names people in full, several list the
+ * Line below the input: who was in the field (= „Forschende im Feld“). One session names people in full, several list the
  * short labels per session; sessions without an entry are left out.
  *
  * @returns No line if nobody is entered in any session.
@@ -156,7 +156,7 @@ function formatSessionsDateRange(sessions: MethodsNumbers[]): string {
 function getPresentPersonsFootnotes(sessions: MethodsNumbers[]): string[] {
   if (sessions.length === 1) {
     const names = formatPresentPersonNames(sessions[0]!.presentPersons);
-    return names ? [`Im Feld dabei: ${names}`] : [];
+    return names ? [`Forschende im Feld: ${names}`] : [];
   }
   const allPresentPersons = sessions.flatMap((session) => session.presentPersons);
   const isInOneYear = new Set(sessions.map((session) => session.date.slice(0, 4))).size === 1;
@@ -174,7 +174,7 @@ function getPresentPersonsFootnotes(sessions: MethodsNumbers[]): string[] {
       (session) =>
         `${formatSessionLabel(session)}: ${formatPresentPersonShorts(session.presentPersons, allPresentPersons)}`,
     );
-  return presentShortsBySession.length ? [`Im Feld dabei: ${presentShortsBySession.join("; ")}`] : [];
+  return presentShortsBySession.length ? [`Forschende im Feld: ${presentShortsBySession.join("; ")}`] : [];
 }
 
 /** Input: what went in, per kind and device across all selected sessions. */

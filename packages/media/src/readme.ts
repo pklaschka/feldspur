@@ -110,14 +110,14 @@ th:last-child, td:last-child { padding-right: 0; }
 
 /**
  * Section “Angaben zum Datensatz” (dataset details): only what is entered (not prefilled values), multi-line fields
- * with their line breaks, and who was present in the field (= „Dabei waren“). Without details the section is left out,
+ * with their line breaks, and who was present in the field (= „Forschende im Feld“). Without details the section is left out,
  * unless the metadata is included: then it says where it is.
  */
 function formatDatasetHtml(description: ExportDescription, crate: boolean): string {
   const presentPersonNames = formatPresentPersonNames(description.presentPersons);
   const details = [
     ...description.entered,
-    ...(presentPersonNames ? [["Dabei waren", presentPersonNames] as const] : []),
+    ...(presentPersonNames ? [["Forschende im Feld", presentPersonNames] as const] : []),
   ];
   if (!details.length && !crate) return "";
   const formatMultilineHtml = (text: string) => esc(text).replace(/\r?\n/g, "<br>");

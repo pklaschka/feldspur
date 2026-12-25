@@ -145,7 +145,7 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
     });
   });
 
-  it("names who was present in the field (= „Dabei waren“), with the initials where no short label is entered", () => {
+  it("names who was present in the field (= „Forschende im Feld“), with the initials where no short label is entered", () => {
     expect(getSummary().presentPersons).toEqual([]);
     // When: two of three researchers were present, one of them with a short label and an ORCID iD of her own
     const mara = store.addPerson({ name: "Mara Beispiel", short: "Ma", orcid: "0000-0002-1825-0097" });

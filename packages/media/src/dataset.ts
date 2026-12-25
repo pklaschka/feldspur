@@ -396,7 +396,7 @@ export interface ExportDescription {
   creators: DatasetPerson[];
   creatorsEntered: boolean;
   contributors: DatasetContributor[];
-  /** The people entered as present in the field (= „Dabei waren“); empty: nobody entered. */
+  /** The people entered as present in the field (= „Forschende im Feld“); empty: nobody entered. */
   presentPersons: PresentPerson[];
   description: string | null;
   keywords: string[];
@@ -428,7 +428,7 @@ export interface DescribeOptions {
   dataset?: DatasetInfo;
   /** People of the project, to assign devices to their researchers. */
   persons?: readonly Person[];
-  /** People entered as present in the field at the session (= „Dabei waren“, `getPresentPersons`). */
+  /** People entered as present in the field at the session (= „Forschende im Feld“, `getPresentPersons`). */
   presentPersons?: readonly Person[];
   /** Files of the export in the folder, in the order they were written. */
   files: string[];

@@ -143,7 +143,7 @@ describe("identifiers that leave the app", () => {
     );
   });
 
-  it("keep the montage ID when someone is entered as present in the field (= „Dabei waren“)", () => {
+  it("keep the montage ID when someone is entered as present in the field (= „Forschende im Feld“)", () => {
     store.setPersonPresent(SESSION_ID, "person-1", true);
     const sessionTranscript = createSessionTranscript(store, SESSION_ID, { montageMode: "realtime", episodes: false });
     expect(sessionTranscript.header.montageId).toBe("FS-7UWC-EXRN-KU5Z");

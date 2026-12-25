@@ -36,7 +36,7 @@ export const TABLE_LABEL = {
   /** Episode boundaries moved by hand. */
   episode_edits: "Episoden-Anpassung",
   /** Which researchers were present at a session. */
-  session_persons: "Dabei waren",
+  session_persons: "Forschende im Feld",
   /** What is entered for a scan page of a diary scan: its label, double page, no entry, turn. */
   scan_pages: "Scanseite",
 } as const satisfies Record<string, string>;

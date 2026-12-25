@@ -296,7 +296,7 @@ export class ProjectStore {
   }
 
   /**
-   * Ids of the sessions at which each person was present (= „Dabei waren“), by person id; absent persons are missing.
+   * Ids of the sessions at which each person was present (= „Forschende im Feld“), by person id; absent persons are missing.
    */
   getPresentSessionIdsByPerson(): Map<Id, Id[]> {
     const presence = new Map<Id, Id[]>();
@@ -306,7 +306,7 @@ export class ProjectStore {
   }
 
   /**
-   * Notes that a person was present at a session (= „Dabei waren“), or takes that back.
+   * Notes that a person was present at a session (= „Forschende im Feld“), or takes that back.
    *
    * @param present `true` adds the person to the session, `false` removes them; either is a no-op if already so.
    */

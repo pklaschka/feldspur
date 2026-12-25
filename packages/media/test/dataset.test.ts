@@ -269,7 +269,7 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
     expect(text).not.toContain("<dt>Lizenz</dt>");
   });
 
-  describe("who was present in the field (= „Dabei waren“)", () => {
+  describe("who was present in the field (= „Forschende im Feld“)", () => {
     // Given: Mara, who carries the camera, has an ORCID iD now; she and Jo <Ost>, who carries nothing, were present
     beforeEach(() => {
       const mara = store.listPersons()[0]!;
@@ -296,13 +296,13 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
     it("stands in the LIESMICH among the details and below the input table, only if someone is entered", () => {
       const formatHtml = (description = getDescription()) =>
         formatReadmeHtml(createTestSessionTranscript(), { files: ["Feldtag.docx"], video: false, description });
-      expect(formatHtml()).toContain("<dt>Dabei waren</dt><dd>Mara Beispiel (MB), Jo &lt;Ost&gt; (JO)</dd>");
-      expect(formatHtml()).toContain('<p class="note">Im Feld dabei: Mara Beispiel (MB), Jo &lt;Ost&gt; (JO)</p>');
+      expect(formatHtml()).toContain("<dt>Forschende im Feld</dt><dd>Mara Beispiel (MB), Jo &lt;Ost&gt; (JO)</dd>");
+      expect(formatHtml()).toContain('<p class="note">Forschende im Feld: Mara Beispiel (MB), Jo &lt;Ost&gt; (JO)</p>');
       // And: neither who was absent nor the project's remark on a person leaves the project
       expect(formatHtml()).not.toMatch(/Kim Abwesend|nur vormittags/);
       // When: nobody is entered, then neither line is there, nor the section
       const htmlWithoutPresentPersons = formatHtml({ ...getDescription(), presentPersons: [] });
-      expect(htmlWithoutPresentPersons).not.toMatch(/Dabei waren|Im Feld dabei|Angaben zum Datensatz/);
+      expect(htmlWithoutPresentPersons).not.toMatch(/Forschende im Feld|Forschende im Feld|Angaben zum Datensatz/);
     });
 
     it("is in the metadata at the event and as contributors next to the entered ones, each person once", () => {

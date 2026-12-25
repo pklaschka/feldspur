@@ -65,7 +65,7 @@ const createProjectFolder = (patch: Partial<ProjectFolder> = {}): ProjectFolder 
   ...patch,
 });
 
-/** The same session with people entered as present in the field (= „Dabei waren“). */
+/** The same session with people entered as present in the field (= „Forschende im Feld“). */
 const createSessionWithPresentPersons = (dayNumber: number, presentPersons: PresentPerson[]) => {
   const session = createSession(dayNumber);
   return { ...session, numbers: { ...session.numbers, presentPersons } };
@@ -82,7 +82,7 @@ describe("Project folder LIESMICH", () => {
   });
 
   it("says per session who was present, with full names, and leaves the column out if nobody is entered", () => {
-    expect(formatProjectReadmeHtml(createProjectFolder())).not.toContain("Dabei waren");
+    expect(formatProjectReadmeHtml(createProjectFolder())).not.toContain("Forschende im Feld");
     // Given: two people on the first day, nobody entered on the second
     const html = formatProjectReadmeHtml(
       createProjectFolder({
@@ -97,12 +97,12 @@ describe("Project folder LIESMICH", () => {
     );
     // Then: the column stands after the folder, and the second day has a dash in it
     expect(html).toContain(
-      '<th scope="col">Ordner</th><th scope="col">Dabei waren</th><th scope="col">Montage-ID</th>',
+      '<th scope="col">Ordner</th><th scope="col">Forschende im Feld</th><th scope="col">Montage-ID</th>',
     );
     expect(html).toContain('Markt 1/</a></td><td>Testperson A (TA), Testperson B (T&lt;B)</td><td class="nw">');
     expect(html).toContain('Markt 2/</a></td><td>–</td><td class="nw">');
     // And: the table for the methods section says it below the input
-    expect(html).toContain('<p class="note">Im Feld dabei: 14.09.: TA, T&lt;B</p>');
+    expect(html).toContain('<p class="note">Forschende im Feld: 14.09.: TA, T&lt;B</p>');
   });
 
   it("combines the methods section tables across all sessions and shows the field calendar", () => {

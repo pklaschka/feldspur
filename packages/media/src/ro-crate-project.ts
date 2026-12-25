@@ -95,7 +95,7 @@ function setProjectDatasetFields(
 
 /**
  * Adds each session folder as a part of its own (`Dataset`) with its files and who was present in the field (=
- * „Dabei waren“); the copies of originals stay out.
+ * „Forschende im Feld“); the copies of originals stay out.
  */
 function addSessionFolders(
   folder: ProjectFolder,

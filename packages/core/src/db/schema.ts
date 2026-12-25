@@ -7,7 +7,7 @@
  * the fields of the same name in `packages/core/src/model.ts`; here they are camelCase, in the file snake_case. Tables:
  * `sessions` = Einsätze, `sources` = Quellen, `devices` = Geräte, `time_evidence` = Zeitbelege, `sync_anchors` = Anker,
  * `diary_entries` = Tagebucheinträge, `transcript_lines` = Mitschrift, `source_notes` = working notes (Arbeitsnotizen),
- * `episode_edits` = episodes by hand, `session_persons` = who was present at a session (= „Dabei waren“),
+ * `episode_edits` = episodes by hand, `session_persons` = who was present at a session (= „Forschende im Feld“),
  * `scan_pages` = scan pages (= „Scanseiten“) of diary scans, `scan_page_counts` = PDF page counts (cache).
  */
 import { sql } from "drizzle-orm";
@@ -60,7 +60,7 @@ export const persons = sqliteTable("persons", {
   orcid: text("orcid").notNull().default(""),
 });
 
-/** Who was present at a session (= „Dabei waren“): researchers of the project, chosen per session. */
+/** Who was present at a session (= „Forschende im Feld“): researchers of the project, chosen per session. */
 export const sessionPersons = sqliteTable(
   "session_persons",
   {

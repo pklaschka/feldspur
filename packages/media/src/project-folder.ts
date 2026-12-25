@@ -123,7 +123,7 @@ function formatFolderTableHtml(sessions: readonly ProjectFolderSession[]): strin
   return (
     `<p class="cap" id="ordner">Einsätze in diesem Ordner</p>` +
     `<div class="scroll"><table aria-labelledby="ordner">` +
-    `<thead><tr><th scope="col">Einsatz</th><th scope="col">Ordner</th>${hasPresentPersons ? '<th scope="col">Dabei waren</th>' : ""}<th scope="col">Montage-ID</th><th scope="col">Ausgegeben am</th></tr></thead>` +
+    `<thead><tr><th scope="col">Einsatz</th><th scope="col">Ordner</th>${hasPresentPersons ? '<th scope="col">Forschende im Feld</th>' : ""}<th scope="col">Montage-ID</th><th scope="col">Ausgegeben am</th></tr></thead>` +
     `<tbody>${rows.join("")}</tbody></table></div>`
   );
 }

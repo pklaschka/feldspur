@@ -35,7 +35,7 @@ const TABLE_TEXT = {
   transcript_lines: msg`Mitschrift`,
   source_notes: msg`Notiz`,
   episode_edits: msg`Episoden-Anpassung`,
-  session_persons: msg`Dabei waren`,
+  session_persons: msg`Forschende im Feld`,
   scan_pages: msg`Scanseite`,
   // lingui-reset
 } as const satisfies Record<LoggedTable, MessageDescriptor>;

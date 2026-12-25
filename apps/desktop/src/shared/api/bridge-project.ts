@@ -61,7 +61,7 @@ export interface ProjectApi {
   /** Removes a researcher; their devices stay and belong to nobody. An undo step. Reply: all researchers. */
   removeResearcher(id: string): Promise<ResearcherView[]>;
   /**
-   * Notes that a researcher was present at a session (= „Dabei waren“ in the session's details), or takes that back.
+   * Notes that a researcher was present at a session (= „Forschende im Feld“ in the session's details), or takes that back.
    * An undo step. Reply: all researchers.
    */
   setResearcherPresent(researcherId: string, sessionId: string, present: boolean): Promise<ResearcherView[]>;

@@ -194,7 +194,7 @@ export interface ResearcherView {
   note: string;
   /** Whether the dataset names this person among its “Urheber*innen” (entered there, or by default). */
   creator: boolean;
-  /** Ids of the sessions at which the researcher was present (= „Dabei waren“ in the session's details). */
+  /** Ids of the sessions at which the researcher was present (= „Forschende im Feld“ in the session's details). */
   presentSessionIds: string[];
   /**
    * The devices the researcher carried. A device exists once per session; those with the same name and kind are one

@@ -141,7 +141,7 @@ describe("input across several sessions", () => {
   });
 });
 
-describe("who was in the field (= „Dabei waren“), below the input", () => {
+describe("who was in the field (= „Forschende im Feld“), below the input", () => {
   const TA = { name: "Testperson A", short: "TA" };
   const TB = { name: "Testperson B", short: "TB" };
 
@@ -150,12 +150,12 @@ describe("who was in the field (= „Dabei waren“), below the input", () => {
     ${"nobody entered"}                       | ${[createSession(1)]}                                                                                                                | ${[]}
     ${"nobody entered in any of several"}     | ${[createSession(1), createSession(2)]}                                                                                              | ${[]}
     ${"no session chosen"}                    | ${[]}                                                                                                                                | ${[]}
-    ${"one session"}                          | ${[createSession(1, { presentPersons: [TA, TB] })]}                                                                                  | ${["Im Feld dabei: Testperson A (TA), Testperson B (TB)"]}
-    ${"several, by date"}                     | ${[createSession(2, { presentPersons: [TA] }), createSession(1, { presentPersons: [TA, TB] })]}                                      | ${["Im Feld dabei: 14.09.: TA, TB; 15.09.: TA"]}
-    ${"several, one without an entry"}        | ${[createSession(1), createSession(2, { presentPersons: [TB] })]}                                                                    | ${["Im Feld dabei: 15.09.: TB"]}
-    ${"two on one day"}                       | ${[createSession(1, { presentPersons: [TA] }), createSession(2, { date: "2026-09-14", presentPersons: [TB] })]}                      | ${["Im Feld dabei: 14.09.2026 Testmarkt 1: TA; 14.09.2026 Testmarkt 2: TB"]}
-    ${"over the turn of the year"}            | ${[createSession(1, { presentPersons: [TA] }), createSession(2, { date: "2027-01-02", presentPersons: [TB] })]}                      | ${["Im Feld dabei: 14.09.2026: TA; 02.01.2027: TB"]}
-    ${"two people with the same short label"} | ${[createSession(1, { presentPersons: [TA, TB] }), createSession(2, { presentPersons: [{ name: "Toni Ahorn", short: "TA" }, TB] })]} | ${["Im Feld dabei: 14.09.: Testperson A, TB; 15.09.: Toni Ahorn, TB"]}
+    ${"one session"}                          | ${[createSession(1, { presentPersons: [TA, TB] })]}                                                                                  | ${["Forschende im Feld: Testperson A (TA), Testperson B (TB)"]}
+    ${"several, by date"}                     | ${[createSession(2, { presentPersons: [TA] }), createSession(1, { presentPersons: [TA, TB] })]}                                      | ${["Forschende im Feld: 14.09.: TA, TB; 15.09.: TA"]}
+    ${"several, one without an entry"}        | ${[createSession(1), createSession(2, { presentPersons: [TB] })]}                                                                    | ${["Forschende im Feld: 15.09.: TB"]}
+    ${"two on one day"}                       | ${[createSession(1, { presentPersons: [TA] }), createSession(2, { date: "2026-09-14", presentPersons: [TB] })]}                      | ${["Forschende im Feld: 14.09.2026 Testmarkt 1: TA; 14.09.2026 Testmarkt 2: TB"]}
+    ${"over the turn of the year"}            | ${[createSession(1, { presentPersons: [TA] }), createSession(2, { date: "2027-01-02", presentPersons: [TB] })]}                      | ${["Forschende im Feld: 14.09.2026: TA; 02.01.2027: TB"]}
+    ${"two people with the same short label"} | ${[createSession(1, { presentPersons: [TA, TB] }), createSession(2, { presentPersons: [{ name: "Toni Ahorn", short: "TA" }, TB] })]} | ${["Forschende im Feld: 14.09.: Testperson A, TB; 15.09.: Toni Ahorn, TB"]}
   `("$scenario: $footnotes", ({ sessions, footnotes }) => {
     expect(getMaterialTable(sessions).footnotes).toEqual(footnotes);
   });
@@ -203,7 +203,7 @@ describe("For copying", () => {
       caption: "Eingang",
       head: ["Eingang", "Gerät"],
       rows: [["Video", "Kamera A|B"]],
-      footnotes: ["Im Feld dabei: Jo <Ost>"],
+      footnotes: ["Forschende im Feld: Jo <Ost>"],
     },
     { caption: "Ausgabe", head: ["Einsatz"], rows: [["Markt <Ost> & West"]], footnotes: [] },
   ];
@@ -227,7 +227,7 @@ describe("For copying", () => {
         "| --- | --- |",
         "| Video | Kamera A\\|B |",
         "",
-        "Im Feld dabei: Jo <Ost>",
+        "Forschende im Feld: Jo <Ost>",
         "",
         "**Ausgabe**",
         "",
@@ -245,14 +245,14 @@ describe("For copying", () => {
     const html = formatMethodsHtml(tables, software);
     expect(html.match(/<table/g)).toHaveLength(2);
     expect(html).toContain("<p><b>Eingang</b></p>");
-    expect(html).toContain("</table>\n<p>Im Feld dabei: Jo &lt;Ost&gt;</p>\n<p><b>Ausgabe</b></p>");
+    expect(html).toContain("</table>\n<p>Forschende im Feld: Jo &lt;Ost&gt;</p>\n<p><b>Ausgabe</b></p>");
     expect(html).toContain(">Markt &lt;Ost&gt; &amp; West</td>");
     expect(html).not.toContain("<Ost>");
   });
 
   it("Text: columns separated by tabs", () => {
     expect(formatMethodsPlainText(tables, software)).toBe(
-      `Eingang\nEingang\tGerät\nVideo\tKamera A|B\nIm Feld dabei: Jo <Ost>\n\nAusgabe\nEinsatz\nMarkt <Ost> & West\n\n${software}\n`,
+      `Eingang\nEingang\tGerät\nVideo\tKamera A|B\nForschende im Feld: Jo <Ost>\n\nAusgabe\nEinsatz\nMarkt <Ost> & West\n\n${software}\n`,
     );
   });
 });

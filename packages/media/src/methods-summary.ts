@@ -86,7 +86,7 @@ export interface MethodsSessionSummary {
   exported: "current" | "stale" | "missing" | "none";
   /** Time of the last export; null as for “none”. */
   exportedAt: string | null;
-  /** The people entered as present in the field (= „Dabei waren“), with their short label; empty: nobody entered. */
+  /** The people entered as present in the field (= „Forschende im Feld“), with their short label; empty: nobody entered. */
   presentPersons: PresentPerson[];
   /** Marks for the field calendar (issue #205). */
   marks: CalendarMark[];

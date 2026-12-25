@@ -382,7 +382,7 @@ export const MIGRATIONS: readonly string[] = [
       json_extract(after, '$.level_compress'))
     WHERE table_name = 'sources' AND json_valid(after) AND json_type(after, '$.level_compress') IS NOT NULL;
   `,
-  // 21: who was present at a session (= „Dabei waren“ in the session's details): researchers of the project, chosen
+  // 21: who was present at a session (= „Forschende im Feld“ in the session's details): researchers of the project, chosen
   // per session. Deleting a session or a person deletes these rows explicitly first (`ProjectStore`), so the history
   // logs every deletion; the foreign keys only guard against rows without their session or person.
   `
