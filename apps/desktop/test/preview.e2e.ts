@@ -404,6 +404,8 @@ try {
     // When: the preview has gone elsewhere meanwhile, and Alt+Enter shows the hit in it, twice
     await page.keyboard.press("Escape");
     for (const attempt of ["first", "second"]) {
+      // A search that is still closing swallows Ctrl+K, and its field would be filled just before it goes.
+      await searchField.waitFor({ state: "hidden" });
       await goToPlainTime(frame, "10:00:00");
       await page.keyboard.press("Control+k");
       await searchField.fill("Kilo");
