@@ -56,7 +56,7 @@ release. Add a tool name to select part of the graph. For example, run
   `transcript_lines.is_unread_import`). Sie stehen in `WORK_STATE_COLUMNS` (`history.ts`) und werden mit
   `History.saveWorkState` gespeichert: kein Schritt, kein Eintrag im Änderungsprotokoll, der Verlauf bleibt, und
   Rückgängig lässt sie, wie sie sind. Was jemand festgehalten hat oder was die Ausgabe ändert, gehört nicht dazu.
-- ffmpeg/ffprobe nur über `runTool` (`packages/media/src/process.ts`) starten und das `signal` immer durchreichen; eine
+- ffmpeg/ffprobe nur über `runTool` (`packages/media/src/process.ts`) starten und das Abbruchsignal (`abortSignal`) immer durchreichen; eine
   Lint-Regel sperrt `node:child_process` in `src`. Keine eigenen Promise-Hüllen um Prozesse und kein Effect
   (bewusst entschieden am 20.11.2026, Issue #134).
 - Zeiten: mit `Temporal` rechnen, nicht mit `Date` (`packages/core/src/time.ts` zeigt die Muster; Node 26, Electron 45).
@@ -244,7 +244,10 @@ Ergebnis ändert, den Fingerabdruck nachziehen.
 
 Was Zuri in einem Review anmerkt, gilt selten nur für die eine Stelle. Wer ein Review einarbeitet, sucht dieselbe
 Sache im ganzen Stapel, behebt sie dort mit und trägt die verallgemeinerte Regel im selben PR hier ein. Lässt sie sich
-maschinell prüfen, wird sie zusätzlich eine Lint-Regel (`scripts/lint/feldspur.mjs`). Jedes Review, auch das eigene
+maschinell prüfen, wird sie schon beim ersten Kommentar zusätzlich eine Lint-Regel (`scripts/lint/feldspur.mjs`), im
+selben PR: Regeln, die nur hier standen, wurden weiter verletzt, solche mit Lint-Regel nicht mehr. Nach jedem Review von
+Zuri wird gezählt, welche Kommentare eine Regel treffen, die es schon gab; für diese wird die Prüfung verstärkt, nicht
+der Text. Jedes Review, auch das eigene
 vor dem Öffnen eines PRs, geht diese Liste durch:
 
 - **Dateien, die nur zusammensetzen, bleiben dünn.** Ein Router nennt Adressen und Seiten, eine `index.ts` nennt
@@ -425,6 +428,13 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   keine einzelne Sache reserviert, stehen aber nie allein: Der Name sagt, was für ein Offset es ist
   (`anchorOffsetMs` aus den zwei Stellen eines Ankers, `refinementOffsetMs` aus dem Feinabgleich). Ein zweites Wort
   zu erfinden (`shift`, `nudge`), nur um `offset` nicht doppelt zu vergeben, ist der falsche Ausweg. (#394)
+  `feldspur/generic-names` meldet solche Wörter, wenn sie allein als Feld, Typ oder Name auf oberster Ebene stehen, auch
+  `signal` (`abortSignal`). Wörter wie `name` oder `state` meldet sie nur in Props, Optionen und Parametern: Neben
+  ihrem Besitzer (`device.name`) sind sie klar, herausgelöst nicht. `kind` und `type` bleiben als Feld, das die Fälle
+  eines Typs unterscheidet. Schreibt ein Format oder eine Bibliothek den Namen vor, steht `// generic: <Grund>` darüber.
+- **Entschiedene Wörter kommen nicht zurück.** Lehnt Zuri ein Wort ab, in einem Review oder in der Namens-App, kommt es im
+  selben PR mit seinem Ersatz in `RETIRED_WORDS` (`scripts/lint/feldspur.mjs`). `feldspur/retired-words` meldet es dann
+  in Namen und Dateinamen. Meint das Wort an einer Stelle etwas anderes, steht `// retired: <Grund>` darüber.
 - **Parameter so eng wie die Werte, die eine Funktion versteht.** Nimmt eine Funktion nur bestimmte Werte (Tasten,
   Arten), ist der Parameter ein Typ aus der Werteliste (`ItemMoveKey`), und der Aufrufer prüft vorher mit einem Type
   Guard (`isItemMoveKey(event.key)`), statt dass die Funktion beliebige Strings annimmt und `null` für Fremdes
@@ -476,7 +486,9 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   Anordnung. (#343) Jedes `<div>` und `<span>` im Diff wird vor dem Commit einzeln geprüft: Gibt es ein Element mit
   Bedeutung? Etwa `<p>` für einen Satz, `<aside>` für Nebeninhalt, `<ul>`/`<li>` für Aufzählungen, `<strong>` für das
   Hervorgehobene, `<time dateTime>` für Datum und Uhrzeit. `<div>`/`<span>` bleiben nur für Anordnung oder Aussehen,
-  und mit `role` nur, wo kein Element passt (dann mit Grund am Code). (#359)
+  und mit `role` nur, wo kein Element passt (dann mit Grund am Code). (#359) `feldspur/semantic-elements` meldet `<div>`
+  und `<span>`, in denen direkt Text oder ein Wert steht; passt wirklich kein Element, steht `{/* plain: <Grund> */}`
+  davor. Text nur für Screenreader oder nur fürs Auge ist ausgenommen.
 - **Eine Spalte wächst nicht mit fremdem Text.** Spalten für beliebigen Inhalt sind `minmax(0, 1fr)`, Text mit
   Pfaden oder Adressen bricht mit `overflow-wrap: anywhere`. Sonst schiebt eine lange Fehlermeldung ihr Formular
   unter die Spalte daneben (Galerie „Übersicht ohne Einsätze“, Regel in `styles/README.md`).
@@ -497,6 +509,24 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   Grenzen, Schritte, Wartezeiten und Toleranzen sind benannte Konstanten aus `toMilliseconds({ minutes: 5 })`, auch die
   kurzen; prüft `feldspur/duration-with-unit`. `SECOND_DURATION_MS` ist zum Umrechnen da, nicht als Schrittweite. Gespeichert und über IPC
   gereicht wird weiter `PlainDateTimeMs`. Ausnahmen (Viewer, `utimes`) stehen oben unter den Arbeitsregeln. (#351)
+
+## Namens-Durchgang
+
+Über die Hälfte von Zuris Kommentaren betrifft Namen. Wer einen Namen vergibt, kennt seine Bedeutung schon und bemerkt
+nicht, dass er sie nicht sagt. Darum liest vor Zuris Review jemand nur die Namen: ein eigener Durchgang nach der letzten
+Änderung am Code, von einem Hilfsagenten, der keinen dieser Namen vergeben hat.
+
+1. `vpx scripts/names-for-review.ts <Ordner>` schreibt `names.md` (jeder neue Name an einer Stelle, die ihn benutzt, ohne
+   Definition und Kommentar) und `definitions.md` (wo er definiert ist).
+2. Der Reviewer liest nur `names.md` und schreibt zu jedem Namen auf, was er darunter versteht: Was liefert die Funktion,
+   was steht in dem Feld, wovon?
+3. Erst danach öffnet er die Definitionen und vergleicht. Trifft die Vermutung nicht zu oder ließ der Name mehrere zu,
+   wird er umbenannt. Beispiel: `getAudioMix()` lieferte die gewählte Einstellung, nicht den Mix.
+4. Begriffe, die mehrere Dateien teilen, gehen in die Namens-App.
+
+Kein Name ist ausgenommen, weil er neu, gerade umbenannt oder schon einmal geprüft ist; nur Namen, die Zuri selbst
+gewählt hat, bleiben. Ein zweiter, kleiner Durchgang prüft Doku-Kommentare (versteht man sie ohne den Code darunter?)
+und Typen (erlauben sie Kombinationen, die es nicht gibt?).
 
 ## Tests lesbar schreiben
 

@@ -56,7 +56,11 @@ export default defineConfig({
         // Names say what something is, single letters only where a convention makes them clear (AGENTS.md, “Namen
         // sagen, was etwas ist”).
         files: ["packages/**", "apps/**", "scripts/**", "handbuch/*.ts"],
-        rules: { "feldspur/no-single-letter-names": "error", "feldspur/uppercase-abbreviations": "error" },
+        rules: {
+          "feldspur/no-single-letter-names": "error",
+          "feldspur/uppercase-abbreviations": "error",
+          "feldspur/retired-words": "error",
+        },
       },
       {
         // A number is not a discriminator: cases get names from a list of values (AGENTS.md, “Eine Zahl ist kein
@@ -68,7 +72,7 @@ export default defineConfig({
         // Spans of time have a unit: `toMilliseconds({ seconds: 2 })` instead of `2000` (AGENTS.md, “Mit der Zeit rechnet
         // Temporal, nicht die Hand”).
         files: ["packages/*/src/**", "apps/*/src/**"],
-        rules: { "feldspur/duration-with-unit": "error" },
+        rules: { "feldspur/duration-with-unit": "error", "feldspur/generic-names": "error" },
       },
       {
         // The export's viewer runs as a program of its own without the core; the gallery's example data are points in
@@ -121,6 +125,7 @@ export default defineConfig({
           "feldspur/export-docs": "error",
           "feldspur/key-names": "error",
           "feldspur/effect-comment": "error",
+          "feldspur/semantic-elements": "error",
         },
       },
       {

@@ -120,6 +120,51 @@ function reason(comment, word) {
   return reasonMatch ? reasonMatch[1].trim() : null;
 }
 
+/** Whether `// <word>: <why>` stands above the node or above something that holds it, up to the statement. */
+function isExplainedAbove(sourceCode, node, word) {
+  for (let ancestor = node; ancestor && ancestor.type !== "Program"; ancestor = ancestor.parent) {
+    if (sourceCode.getCommentsBefore(ancestor).some((comment) => reason(comment, word))) return true;
+    if (/(?:Statement|Declaration)$/.test(ancestor.type) && !ancestor.parent?.type.startsWith("Export")) return false;
+  }
+  return false;
+}
+
+/**
+ * Words that Zuri turned down in a review or in the naming proposals, with what stands for them now. A new decision
+ * against a word is a new line here, in the same PR. Written in camel case; other spellings (`OpenPoints`,
+ * `open-points`, `OPEN_POINTS`) are found as well.
+ */
+const RETIRED_WORDS = {
+  span: "`…Range` for from–to, `…DurationMs` for a length of time (#365, #385)",
+  share: "a fraction that names its whole: `axisFraction` (#385)",
+  thumb: "`thumbnail`; a thumb is the handle of a slider (#408)",
+  heft: "`diary` (#415)",
+  openPoint: "`decisionPoint`, `openWork` (#413)",
+  openPoints: "`decisionPoints`, `openWork` (#413)",
+  timeOfDay: "`plainTime`, as in Temporal (#376)",
+  localMs: "`plainDateTimeMs` (#368)",
+  piece: "`montageShot` (#369, #375)",
+  indexes: "`indices` (#366)",
+};
+
+/** The words of a name in lower case: `openPointsSheet`, `open-points-sheet` and `OPEN_POINTS` start alike. */
+const wordsOf = (name) =>
+  name
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+
+/** Checks a name for retired words; returns the message text, or null if it is fine. */
+export function retiredWordProblem(name) {
+  const text = ` ${wordsOf(name).join(" ")} `;
+  for (const [word, replacement] of Object.entries(RETIRED_WORDS)) {
+    if (text.includes(` ${wordsOf(word).join(" ")} `))
+      return `\`${name}\` uses “${word}”, which was turned down. Now: ${replacement}. If the word means something else here, say so above it: \`// retired: <why>\` (AGENTS.md, “Entschiedene Wörter kommen nicht zurück”).`;
+  }
+  return null;
+}
+
 const inRenderer = (context) => context.filename.replaceAll("\\", "/").includes(RENDERER);
 
 const rules = {
@@ -858,6 +903,147 @@ const rules = {
       };
     },
   },
+
+  "generic-names": {
+    meta: { type: "suggestion", schema: [] },
+    create(context) {
+      const sourceCode = context.sourceCode ?? context.getSourceCode();
+      const check = (identifier, declaration, hasOwner) => {
+        if (identifier?.type !== "Identifier") return;
+        const name = identifier.name.toLowerCase();
+        if (!GENERIC_NAMES.has(name) && (hasOwner || !GENERIC_NAMES_WITHOUT_OWNER.has(name))) return;
+        if (isExplainedAbove(sourceCode, declaration, "generic")) return;
+        context.report({
+          node: identifier,
+          message: `\`${identifier.name}\` alone does not say of what. Someone who reads it where it is used sees neither its declaration nor its comment: name the thing it belongs to (\`abortSignal\`, \`exportFileState\`, \`diaryEntryNumber\`). If a format or a library prescribes the name, say so above it: \`// generic: <why>\` (AGENTS.md, “Allgemeine Wörter immer näher bestimmen”).`,
+        });
+      };
+      /** `kind: "diary"`: the field that tells the cases of a union apart; the type around it says of what. */
+      const isDiscriminator = (node) =>
+        (node.key.name === "kind" || node.key.name === "type") &&
+        node.typeAnnotation?.typeAnnotation?.type === "TSLiteralType";
+      /** Whether the field is read beside a name that says of what (`device.name`), not taken out of props. */
+      const hasOwner = (node) => {
+        let holder = node.parent;
+        while (holder && !/^TS(?:Interface|TypeAlias)Declaration$/.test(holder.type)) {
+          if (/Function/.test(holder.type) && holder.type !== "TSFunctionType") return false;
+          holder = holder.parent;
+        }
+        return !holder || !TAKEN_APART.test(holder.id.name);
+      };
+      const isAtModuleLevel = (node) =>
+        node.parent?.type === "Program" || node.parent?.type === "ExportNamedDeclaration";
+      const checkDeclaration = (node) => {
+        if (isAtModuleLevel(node)) check(node.id, node, false);
+      };
+      return {
+        TSPropertySignature(node) {
+          if (!node.computed && !isDiscriminator(node)) check(node.key, node, hasOwner(node));
+        },
+        FunctionDeclaration: checkDeclaration,
+        ClassDeclaration: checkDeclaration,
+        TSInterfaceDeclaration: checkDeclaration,
+        TSTypeAliasDeclaration: checkDeclaration,
+        VariableDeclaration(node) {
+          if (isAtModuleLevel(node)) for (const declarator of node.declarations) check(declarator.id, node, false);
+        },
+      };
+    },
+  },
+
+  "retired-words": {
+    meta: { type: "suggestion", schema: [] },
+    create(context) {
+      const sourceCode = context.sourceCode ?? context.getSourceCode();
+      const check = (identifier) => {
+        if (identifier?.type !== "Identifier") return;
+        const problem = retiredWordProblem(identifier.name);
+        if (!problem || isExplainedAbove(sourceCode, identifier, "retired")) return;
+        context.report({ node: identifier, message: problem });
+      };
+      const checkPattern = (pattern) => {
+        if (pattern?.type === "Identifier") check(pattern);
+        else if (pattern?.type === "AssignmentPattern") checkPattern(pattern.left);
+        else if (pattern?.type === "RestElement") checkPattern(pattern.argument);
+        else if (pattern?.type === "ArrayPattern") pattern.elements.forEach(checkPattern);
+        else if (pattern?.type === "ObjectPattern")
+          for (const property of pattern.properties)
+            // `{ span }` takes over the name of a field, which is reported where it is declared.
+            if (property.type === "RestElement" || !property.shorthand)
+              checkPattern(property.type === "RestElement" ? property.argument : property.value);
+      };
+      const checkFunction = (node) => {
+        check(node.id);
+        for (const param of node.params ?? []) checkPattern(param);
+      };
+      const checkNamed = (node) => check(node.id);
+      return {
+        Program(node) {
+          const fileName = context.filename.replaceAll("\\", "/").split("/").at(-1);
+          const problem = retiredWordProblem(fileName.replace(/\..*$/, ""));
+          if (problem) context.report({ node, loc: { line: 1, column: 0 }, message: `File name: ${problem}` });
+        },
+        VariableDeclarator: (node) => checkPattern(node.id),
+        FunctionDeclaration: checkFunction,
+        FunctionExpression: checkFunction,
+        ArrowFunctionExpression: checkFunction,
+        ClassDeclaration: checkNamed,
+        TSInterfaceDeclaration: checkNamed,
+        TSTypeAliasDeclaration: checkNamed,
+        TSPropertySignature: (node) => check(node.key),
+        TSMethodSignature: (node) => check(node.key),
+        PropertyDefinition: (node) => check(node.key),
+        MethodDefinition: (node) => check(node.key),
+      };
+    },
+  },
+
+  "semantic-elements": {
+    meta: { type: "suggestion", schema: [] },
+    create(context) {
+      if (!inRenderer(context)) return {};
+      const sourceCode = context.sourceCode ?? context.getSourceCode();
+      /** Content that is text or may be: what an expression holds is not known here, only that it is no element. */
+      const isText = (child) => {
+        if (child.type === "JSXText") return child.value.trim() !== "";
+        if (child.type === "JSXElement") return MACRO_ELEMENTS.has(child.openingElement.name.name);
+        return child.type === "JSXExpressionContainer" && !holdsElements(child.expression);
+      };
+      const holdsElements = (expression) =>
+        expression.type === "JSXEmptyExpression" ||
+        /(?:^|\.)(?:children|icon)$/.test(sourceCode.getText(expression)) ||
+        /<[A-Za-z>]/.test(sourceCode.getText(expression)) ||
+        /^render[A-Z]/.test(expression.callee?.name ?? "");
+      /** `{/* plain: … *\/}` as the sibling before the element, or a comment right above it. */
+      const isPlainOnPurpose = (node) => {
+        if (sourceCode.getCommentsBefore(node).some((comment) => reason(comment, "plain"))) return true;
+        const siblings = (node.parent.children ?? []).filter(
+          (sibling) => sibling.type !== "JSXText" || sibling.value.trim() !== "",
+        );
+        const before = siblings[siblings.indexOf(node) - 1];
+        return (
+          before?.type === "JSXExpressionContainer" &&
+          before.expression.type === "JSXEmptyExpression" &&
+          /\/[/*]\s*plain:\s*\S/.test(sourceCode.getText(before))
+        );
+      };
+      return {
+        JSXElement(node) {
+          const tag = node.openingElement.name.name;
+          if ((tag !== "div" && tag !== "span") || !node.children.some(isText)) return;
+          // Read out only, or for the eye only: neither has an element of its own.
+          const isForOneSense = node.openingElement.attributes.some((attribute) =>
+            ["data-visually-hidden", "aria-hidden"].includes(attribute.name?.name),
+          );
+          if (isForOneSense || isPlainOnPurpose(node)) return;
+          context.report({
+            node: node.openingElement,
+            message: `\`<${tag}>\` with text or a value in it. Look for the element that says what the text is: \`<p>\` for a sentence, \`<strong>\` for what stands out, \`<time>\` for a time, \`<li>\`, \`<dt>\`/\`<dd>\`, \`<small>\`, \`<output>\`. If it only serves the look and none fits, say so right above it: \`{/* plain: <why> */}\` (AGENTS.md, “Elemente nach ihrer Bedeutung”).`,
+          });
+        },
+      };
+    },
+  },
 };
 
 /** German test structure markers at the start of a comment (`// Wenn: …`). */
@@ -872,6 +1058,24 @@ const UMLAUT = /[äöüßÄÖÜ]/;
  */
 const QUANTITY_NAME =
   /^count|(Count|Degrees|Index|Factor|Ms|Seconds|Minutes|Pixels|Percent|Width|Height|Size|Length)$|^(degrees|index|factor|seconds|minutes|pixels|percent|width|height|size|length)$/;
+
+/** Words that say nothing about what they belong to when they stand alone as the name of a field or an export. */
+const GENERIC_NAMES = new Set(
+  [
+    ["kinds", "types", "mode", "step"],
+    ["signal", "event", "handler", "callback", "options", "settings", "setting", "config", "params", "props"],
+    ["number", "numbers", "values", "data", "info", "result", "results", "item", "items", "list"],
+    ["entry", "entries", "record", "records", "row", "rows", "line", "lines", "page", "pages", "point", "points"],
+    ["part", "parts", "view", "views", "range", "ranges", "offset", "position", "input", "output", "target"],
+  ].flat(),
+);
+
+/**
+ * Names that are clear beside their owner (`device.name`, `exportFile.state`) but not once they stand alone. Reported
+ * only in types whose fields are taken apart where they are used: props, options, parameters.
+ */
+const GENERIC_NAMES_WITHOUT_OWNER = new Set(["kind", "type", "name", "status", "state"]);
+const TAKEN_APART = /(Props|Options|Params|Input)$/;
 
 /** Lingui macros in which text may appear. */
 const MACRO_ELEMENTS = new Set(["Trans", "Plural", "Select", "SelectOrdinal"]);
