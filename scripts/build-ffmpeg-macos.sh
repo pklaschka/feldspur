@@ -22,7 +22,6 @@ shasum -a 256 "$work/src.tar.xz" | tee "$work/sha256.txt"
 tar -xf "$work/src.tar.xz" -C "$work"
 cd "$work/ffmpeg-${line}"
 
-# nasm only speeds up x86; not needed on Apple Silicon.
 config=(
   --prefix="$work/install"
   --disable-gpl --disable-nonfree --disable-version3
@@ -37,8 +36,6 @@ config=(
   --enable-static --disable-shared
   --extra-cflags="-mmacosx-version-min=12.0" --extra-ldflags="-mmacosx-version-min=12.0"
 )
-if [[ "$(uname -m)" == "x86_64" ]] && ! command -v nasm >/dev/null; then config+=(--disable-x86asm); fi
-
 ./configure "${config[@]}"
 make -j"$(sysctl -n hw.ncpu)"
 
