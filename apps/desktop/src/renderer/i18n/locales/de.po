@@ -32,6 +32,11 @@ msgstr "„{fileName}“ ist ein Ordner, keine Datei."
 msgid "„{fileName}“ ist noch in einem anderen Programm geöffnet (z. B. Word, Excel oder MAXQDA)."
 msgstr "„{fileName}“ ist noch in einem anderen Programm geöffnet (z. B. Word, Excel oder MAXQDA)."
 
+#. {fileName}: name of a file from an earlier export that the system does not let Feldspur change
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "„{fileName}“ ist schreibgeschützt und kann nicht ersetzt werden."
+msgstr "„{fileName}“ ist schreibgeschützt und kann nicht ersetzt werden."
+
 #. {fileName}: name of the transcript file to be imported
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "„{fileName}“ lässt sich nicht lesen."
@@ -3723,6 +3728,11 @@ msgstr "Die Bildbeschreibung zu {imageLabel} ist nicht gespeichert."
 msgid "Die Bilder gehören zu verschiedenen Einsätzen."
 msgstr "Die Bilder gehören zu verschiedenen Einsätzen."
 
+#. {folderName}: name of the folder of this session's export; {fileName}: name of a file Feldspur wrote there at the last export and would now replace or remove, but someone edited it since
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Die Datei „{fileName}“ im Ordner „{folderName}“ wurde seit der letzten Ausgabe geändert."
+msgstr "Die Datei „{fileName}“ im Ordner „{folderName}“ wurde seit der letzten Ausgabe geändert."
+
 #. Entering a time by hand: what follows for a recording or other file; {plainTimeString}: time of day, {uncertainty}: e.g. “5 Min.”
 #: apps/desktop/src/renderer/files/TimeEntry.tsx
 msgid "Die Datei beginnt dann um <0>{plainTimeString}</0> auf der Zeitachse, als „von Hand, ± {uncertainty}“. So steht es auch im Begleitprotokoll."
@@ -5164,6 +5174,10 @@ msgstr "Feldspur sucht Dateien."
 msgid "Feldspur überschreibt sie nicht. Benenne sie um oder leg sie woandershin und versuch es noch einmal."
 msgstr "Feldspur überschreibt sie nicht. Benenne sie um oder leg sie woandershin und versuch es noch einmal."
 
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Feldspur überschreibt sie nicht. Benenne sie um, leg sie woandershin oder lösch sie und versuch es noch einmal."
+msgstr "Feldspur überschreibt sie nicht. Benenne sie um, leg sie woandershin oder lösch sie und versuch es noch einmal."
+
 #. Tooltip of the button “Vorschläge aus den Tonspuren suchen”
 #: apps/desktop/src/renderer/rooms/timeline/AnalysisSearch.tsx
 msgid "Feldspur vergleicht die Tonspuren und schlägt vor, wie weit jede Uhr abweicht."
@@ -5767,6 +5781,10 @@ msgstr "Hängt an {marginNoteTargetLabel} und steht im Einsatztranskript als Zus
 #: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/EmptyRecordingTranscriptMessage.tsx
 msgid "Hast du schon ein Transkript, etwa aus Whisper (SRT, VTT)? <0>Transkript importieren…</0> Feldspur selbst transkribiert nicht."
 msgstr "Hast du schon ein Transkript, etwa aus Whisper (SRT, VTT)? <0>Transkript importieren…</0> Feldspur selbst transkribiert nicht."
+
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Heb den Schreibschutz auf oder benenne die Datei um und versuch es noch einmal."
+msgstr "Heb den Schreibschutz auf oder benenne die Datei um und versuch es noch einmal."
 
 #. Room “Ausgabe”, list of files: what the companion log holds
 #: apps/desktop/src/renderer/rooms/export/exportFileRows.ts

@@ -14,7 +14,7 @@
  *
  * Who uses it: `ProjectStore` creates a `History` when opening (`packages/core/src/db/store.ts`). The main process
  * registers every modifying IPC call as a step via `undoable` (`apps/desktop/src/main/ipc/undoable.ts`); undo, redo and
- * the log reach the UI via `apps/desktop/src/main/ipc/project.ts` (`apps/desktop/src/renderer/ChangeLog.tsx`).
+ * the log reach the UI via `apps/desktop/src/main/ipc/project.ts` (`apps/desktop/src/renderer/project/ChangeLog.tsx`).
  */
 import type Database from "better-sqlite3";
 import { createBugError } from "../errors.ts";

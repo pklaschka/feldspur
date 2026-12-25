@@ -8,6 +8,18 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { createZip, findZipEntry } from "../src/zip.ts";
 
+/**
+ * An archive whose directory gives its first file a size no archive of this length can hold: what a broken or hostile
+ * file may claim.
+ */
+function getArchiveWithImpossibleFileSize(entries: { name: string; data: Buffer }[]): Buffer {
+  const archive = createZip(entries);
+  const directoryOffset = archive.readUInt32LE(archive.length - 6);
+  // Packed size of the first directory entry (offset 20 in it).
+  archive.writeUInt32LE(0x7fffffff, directoryOffset + 20);
+  return archive;
+}
+
 describe("one file out of an archive", () => {
   const ENTRIES = [
     { name: "erste.txt", data: Buffer.from("eins ".repeat(500)) },
@@ -36,15 +48,19 @@ describe("one file out of an archive", () => {
   });
 
   it.each`
-    situation                    | content
-    ${"no such file in it"}      | ${createZip(ENTRIES)}
-    ${"an empty file"}           | ${Buffer.alloc(0)}
-    ${"no archive"}              | ${Buffer.from("just text")}
-    ${"an archive cut short"}    | ${createZip(ENTRIES).subarray(0, 60)}
-    ${"a directory that is off"} | ${createZip(ENTRIES).subarray(20)}
-  `("finds nothing: $situation", ({ content }) => {
+    situation                    | content                                      | entryName
+    ${"no such file in it"}      | ${createZip(ENTRIES)}                        | ${"fehlt.txt"}
+    ${"an empty file"}           | ${Buffer.alloc(0)}                           | ${"erste.txt"}
+    ${"no archive"}              | ${Buffer.from("just text")}                  | ${"erste.txt"}
+    ${"an archive cut short"}    | ${createZip(ENTRIES).subarray(0, 60)}        | ${"erste.txt"}
+    ${"a directory that is off"} | ${createZip(ENTRIES).subarray(20)}           | ${"erste.txt"}
+    ${"a file larger than it"}   | ${getArchiveWithImpossibleFileSize(ENTRIES)} | ${"erste.txt"}
+  `("finds nothing: $situation", ({ content, entryName }: { content: Buffer; entryName: string }) => {
     writeFileSync(path, content);
-    expect(findZipEntry(path, "fehlt.txt")).toBeNull();
+    expect(findZipEntry(path, entryName)).toBeNull();
+  });
+
+  it("finds nothing where there is no archive at all", () => {
     expect(findZipEntry(join(dir, "gibt-es-nicht.zip"), "erste.txt")).toBeNull();
   });
 });

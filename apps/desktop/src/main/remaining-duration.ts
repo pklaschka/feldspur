@@ -18,24 +18,30 @@ const CLEARLY_LARGER_DURATION_MS = toMilliseconds({ seconds: 5 });
  * @returns Takes every new estimate (null: unknown) with the time it was made, and returns what to show; null while the
  *   estimate is unknown. The first known estimate is shown as it is.
  */
-export function createRemainingDurationCountdown(): (estimateMs: number | null, nowEpochMs: number) => number | null {
-  let shown: { remainingDurationMs: number; epochMs: number } | null = null;
-  return (estimateMs, nowEpochMs) => {
-    if (estimateMs === null) {
-      shown = null;
+export function createRemainingDurationCountdown(): (
+  estimatedDurationMs: number | null,
+  nowEpochMs: number,
+) => number | null {
+  /** What was shown last, and when; null while nothing is shown. */
+  let shownCountdown: { remainingDurationMs: number; epochMs: number } | null = null;
+  return (estimatedDurationMs, nowEpochMs) => {
+    if (estimatedDurationMs === null) {
+      shownCountdown = null;
       return null;
     }
-    if (shown === null) {
-      shown = { remainingDurationMs: estimateMs, epochMs: nowEpochMs };
-      return estimateMs;
+    if (shownCountdown === null) {
+      shownCountdown = { remainingDurationMs: estimatedDurationMs, epochMs: nowEpochMs };
+      return estimatedDurationMs;
     }
-    const passedDurationMs = nowEpochMs - shown.epochMs;
-    const countedDownMs = Math.max(0, shown.remainingDurationMs - passedDurationMs);
-    const isTooLow = estimateMs > countedDownMs * CLEARLY_LARGER_FACTOR + CLEARLY_LARGER_DURATION_MS;
-    const drift = 1 - Math.exp(-passedDurationMs / DRIFT_DURATION_MS);
+    const passedDurationMs = nowEpochMs - shownCountdown.epochMs;
+    const countedDownDurationMs = Math.max(0, shownCountdown.remainingDurationMs - passedDurationMs);
+    const isTooLow = estimatedDurationMs > countedDownDurationMs * CLEARLY_LARGER_FACTOR + CLEARLY_LARGER_DURATION_MS;
+    const driftedFraction = 1 - Math.exp(-passedDurationMs / DRIFT_DURATION_MS);
     const remainingDurationMs =
-      estimateMs < countedDownMs || isTooLow ? countedDownMs + (estimateMs - countedDownMs) * drift : countedDownMs;
-    shown = { remainingDurationMs, epochMs: nowEpochMs };
+      estimatedDurationMs < countedDownDurationMs || isTooLow
+        ? countedDownDurationMs + (estimatedDurationMs - countedDownDurationMs) * driftedFraction
+        : countedDownDurationMs;
+    shownCountdown = { remainingDurationMs, epochMs: nowEpochMs };
     return Math.round(remainingDurationMs);
   };
 }

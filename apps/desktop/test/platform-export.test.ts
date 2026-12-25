@@ -4,7 +4,8 @@
  * `exportRun.ts`, `exportFolderCheck.ts`): what is asked for again after a change and after a run, and what stays.
  * The stand-ins of `fakeExport.ts` answer for the main process.
  */
-import { describe, expect, it } from "vite-plus/test";
+import { QueryObserver } from "@tanstack/react-query";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
 import { followExportFolderCheckRun } from "../src/renderer/platform/exportFolderCheck.ts";
 import { followExportRun } from "../src/renderer/platform/exportRun.ts";
@@ -165,6 +166,8 @@ describe("the running export in the cache", () => {
     // Then: the run is in, and what depends on the export folder is asked for again, with its undo step
     const outdatedAtStart = ["projectExportDefaults", "bytesPerHour", "exportStatus"];
     outdatedAtStart.push("sessionExportOverview", "projectExportOverview");
+    // And: how the last export of all sessions ended, which the export of one session makes the main process forget
+    outdatedAtStart.push("projectExportOutcome");
     expect(client.getQueryData(queries.exportRun.queryKey)).toEqual(EXPORT_RUN);
     expect(getOutdated()).toEqual(outdatedAtStart);
     expect(client.getQueryState(historyQuery.queryKey)?.isInvalidated).toBe(true);
@@ -176,8 +179,65 @@ describe("the running export in the cache", () => {
     // When: it is over
     announce(null);
     // Then
-    expect(client.getQueryData(queries.exportRun.queryKey)).toBeNull();
     expect(getOutdated()).toEqual(Object.keys(queries).filter((name) => name !== "exportRun"));
+    await vi.waitFor(() => expect(client.getQueryData(queries.exportRun.queryKey)).toBeNull());
+  });
+
+  it("keeps the run until what it changed for the sessions is answered, unless another one has started", async () => {
+    // Given: a cache that listens, and a room that shows the overview of the session
+    let announce: (exportRun: ExportRun | null) => void = () => {};
+    let isOverviewHeldBack = false;
+    const heldBackOverviewAnswers: (() => void)[] = [];
+    const stand = createExportStandIns();
+    const { client, platform, queries } = await createFilledCache(
+      {},
+      {
+        onExportRun: (callback) => {
+          announce = callback;
+          return () => {};
+        },
+        getHistoryState: async () => ({ undo: null, redo: null, serial: 0 }),
+        getSessionExportOverview: async (sessionId) => {
+          if (isOverviewHeldBack) await new Promise<void>((resolve) => heldBackOverviewAnswers.push(resolve));
+          return stand.getSessionExportOverview(sessionId);
+        },
+      },
+    );
+    const historyQuery = getHistoryQuery(platform);
+    await client.fetchQuery(historyQuery);
+    const stopObserving = new QueryObserver(client, queries.sessionExportOverview).subscribe(() => {});
+    followExportRun(platform, client);
+    const getRun = () => client.getQueryData(queries.exportRun.queryKey);
+    const answerOverviews = () => heldBackOverviewAnswers.splice(0).forEach((answer) => answer());
+    announce(EXPORT_RUN);
+
+    // When: the run is over, but the main process has not said yet what lies in the folder now
+    isOverviewHeldBack = true;
+    announce(null);
+    await vi.waitFor(() => expect(heldBackOverviewAnswers).toHaveLength(1));
+    // Then: the run still stands as it was said last
+    expect(getRun()).toEqual(EXPORT_RUN);
+    // When: the answer is there, Then: the run is gone
+    answerOverviews();
+    await vi.waitFor(() => expect(getRun()).toBeNull());
+
+    // When: a run ends and the next one starts before the answer is there
+    isOverviewHeldBack = false;
+    announce(EXPORT_RUN);
+    await client.fetchQuery(historyQuery);
+    isOverviewHeldBack = true;
+    announce(null);
+    const nextRun = { ...EXPORT_RUN, doneFraction: 0 };
+    announce(nextRun);
+    await vi.waitFor(() => expect(heldBackOverviewAnswers.length).toBeGreaterThan(0));
+    answerOverviews();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    answerOverviews();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    // Then: the new run stays, and its start asked for the history again
+    expect(getRun()).toEqual(nextRun);
+    expect(client.getQueryState(historyQuery.queryKey)?.isInvalidated).toBe(true);
+    stopObserving();
   });
 
   it("keeps how the exports ended until it is put in anew", async () => {

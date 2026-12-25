@@ -51,6 +51,7 @@ const createSession = (dayNumber: number, patch: Partial<ProjectFolderSession> =
   exportedAt: "2026-09-20T08:00:00.000Z",
   montageFormat: { height: 360, fps: 25, quality: "balanced" },
   files: [`Feldtag_${dayNumber}.docx`, `Feldtag_${dayNumber}.mp4`, "LIESMICH.html", "manifest-sha256.txt"],
+  fileStamps: {},
   ...patch,
 });
 
@@ -136,7 +137,9 @@ describe("Project folder LIESMICH", () => {
   it("does not call itself “Projektordner”, a word the app no longer has", () => {
     const folder = createProjectFolder();
     expect(formatProjectReadmeHtml(folder)).not.toContain("Projektordner");
-    expect(createProjectRoCrateJson(folder, { exportedAt: "2026-09-20T08:00:00Z" })).not.toContain("Projektordner");
+    expect(createProjectRoCrateJson(folder, { exportedAt: "2026-09-20T08:00:00Z", sizes: new Map() })).not.toContain(
+      "Projektordner",
+    );
   });
 
   it("gets by without script and without links to files outside", () => {
@@ -183,7 +186,7 @@ describe("Project folder LIESMICH", () => {
 describe("Project folder metadata", () => {
   const getGraph = (folder: ProjectFolder) =>
     (
-      JSON.parse(createProjectRoCrateJson(folder, { exportedAt: "2026-09-20T08:00:00Z" })) as {
+      JSON.parse(createProjectRoCrateJson(folder, { exportedAt: "2026-09-20T08:00:00Z", sizes: new Map() })) as {
         "@graph": (Record<string, unknown> & { "@id": string })[];
       }
     )["@graph"];
@@ -197,8 +200,8 @@ describe("Project folder metadata", () => {
     expect(root).toMatchObject({
       name: "Marktgespräche",
       temporalCoverage: "2026-09-14/2026-09-15",
-      author: [{ "@id": "https://orcid.org/0000-0002-1825-0097" }],
-      contentLocation: [{ "@id": "#ort-sudstadt" }],
+      author: { "@id": "https://orcid.org/0000-0002-1825-0097" },
+      contentLocation: { "@id": "#ort-sudstadt" },
     });
     expect(root.hasPart).toEqual([
       { "@id": "LIESMICH.html" },
@@ -211,7 +214,7 @@ describe("Project folder metadata", () => {
     const folder = findNode(createProjectFolder(), "2026-09-14_Markt%201/");
     expect(folder).toMatchObject({
       "@type": "Dataset",
-      identifier: "FS-AAA1-BBB1-CCC1",
+      identifier: { "@id": "#montage-id-fs-aaa1-bbb1-ccc1" },
       datePublished: "2026-09-20T08:00:00.000Z",
       temporalCoverage: "2026-09-14",
     });
@@ -277,15 +280,15 @@ describe("Project folder metadata", () => {
     // Then: each session folder names its own people
     const maraRef = { "@id": "https://orcid.org/0000-0002-1825-0097" };
     expect(findNode(folder, "2026-09-14_Markt%201/").contributor).toEqual([maraRef, { "@id": "#person-jo-muster" }]);
-    expect(findNode(folder, "2026-09-15_Markt%202/").contributor).toEqual([maraRef]);
+    expect(findNode(folder, "2026-09-15_Markt%202/").contributor).toEqual(maraRef);
     expect(findNode(folder, "2026-09-16_Markt%203/")).not.toHaveProperty("contributor");
     // And: the project itself names only its entered contributors, and Mara as author is the same person
     expect(findNode(folder, "./")).not.toHaveProperty("contributor");
-    expect(findNode(folder, "./").author).toEqual([maraRef]);
+    expect(findNode(folder, "./").author).toEqual(maraRef);
     expect(getGraph(folder).filter((node) => node["@type"] === "Person")).toHaveLength(2);
   });
 
   it("takes the researchers at the devices as authors as long as none are entered", () => {
-    expect(findNode(createProjectFolder(), "./").author).toEqual([{ "@id": "#person-mara-beispiel" }]);
+    expect(findNode(createProjectFolder(), "./").author).toEqual({ "@id": "#person-mara-beispiel" });
   });
 });

@@ -93,8 +93,8 @@ export function createRenderWorkProgress(segmentsToRender: readonly MontageShot[
           workSeconds + getShotRenderWorkSeconds(segment, frameCount, fps, stillRenderWork),
         0,
       );
-      const doneFraction = measuredTotal > 0 ? Math.min(1, measuredDone / measuredTotal) : 0;
-      return { done: totalWorkSeconds * doneFraction, total: totalWorkSeconds };
+      const doneRenderWorkFraction = measuredTotal > 0 ? Math.min(1, measuredDone / measuredTotal) : 0;
+      return { done: totalWorkSeconds * doneRenderWorkFraction, total: totalWorkSeconds };
     },
   };
 }

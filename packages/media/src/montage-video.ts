@@ -247,7 +247,7 @@ export interface MontagePosition {
 /** Longer shots are split into segments of this length (in seconds): renderable in parallel, fine progress. */
 const CHUNK_S = 60;
 /** Increase when the look or structure of the segments changes, so old ones are not reused. */
-export const LOOK_VERSION = 8;
+export const LOOK_VERSION = 9;
 
 /** Splits shots into segments of at most `CHUNK_S` seconds; time of day and positions in the files move along. */
 function splitIntoChunks(shots: MontageShot[], fps: number): MontageShot[] {
@@ -328,22 +328,22 @@ export interface MontageResult {
 
 /** Tells whether a source has sound: checked once per file; a file that cannot be read counts as without. */
 function createSoundCheck(signal?: AbortSignal): (source: Source) => Promise<boolean> {
-  const soundCache = new Map<string, Promise<boolean>>();
+  const soundCheckByOriginalPath = new Map<string, Promise<boolean>>();
   return (source) => {
     if (source.kind === "audio") return Promise.resolve(true);
-    let got = soundCache.get(source.originalPath);
-    if (!got) {
-      got = probeMedia(source.originalPath, { signal }).then(
-        (pr) => pr.hasAudio,
+    let soundCheck = soundCheckByOriginalPath.get(source.originalPath);
+    if (!soundCheck) {
+      soundCheck = probeMedia(source.originalPath, { signal }).then(
+        (mediaProbe) => mediaProbe.hasAudio,
         (error: unknown) => {
           // Not readable: continue without audio. Cancelled: do not remember as “without audio”, but cancel.
           if (signal?.aborted) throw error;
           return false;
         },
       );
-      soundCache.set(source.originalPath, got);
+      soundCheckByOriginalPath.set(source.originalPath, soundCheck);
     }
-    return got;
+    return soundCheck;
   };
 }
 

@@ -4,9 +4,9 @@
  * as before. With real FFmpeg.
  */
 import {
-  appendFileSync,
   copyFileSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -14,9 +14,10 @@ import {
   rmSync,
   statSync,
   symlinkSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, relative, sep } from "node:path";
 import { ProjectStore, type ExportSettings } from "@feldspur/core";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
 import type { ExportFileProgress } from "../src/export-files.ts";
@@ -264,6 +265,60 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
     expect(existsSync(join(day.outDir, "Originale"))).toBe(false);
   });
 
+  it(
+    "leaves whole files only and nothing unknown, at whatever step it is cancelled",
+    { timeout: 180_000 },
+    async () => {
+      // Given: an export of every kind of file but the video, into a folder with a file of the person
+      const settings = { ...ALL_FILES, video: false, viewer: false };
+      const ownFileName = "eigene Notiz.txt";
+      /** Exports the day in a folder of its own and cancels at the report of the files with this number. */
+      const exportUntilReport = async (cancelAtReportNumber: number) => {
+        const name = `Abbruch${branchNumber}-${cancelAtReportNumber}`;
+        const branch = { ...branchExportDay(importedDay, name), outDir: join(importedDay.dir, name) };
+        mkdirSync(branch.outDir);
+        writeFileSync(join(branch.outDir, ownFileName), "mine");
+        const controller = new AbortController();
+        let reportCount = 0;
+        const countReport = () => {
+          if (++reportCount === cancelAtReportNumber) controller.abort();
+        };
+        const run = exportDay(branch, settings, { signal: controller.signal, onFiles: countReport });
+        return { branch, run, getReportCount: () => reportCount };
+      };
+      const whole = await exportUntilReport(Number.POSITIVE_INFINITY);
+      await whole.run;
+      whole.branch.store.close();
+      expect(whole.getReportCount()).toBeGreaterThan(15);
+      for (let reportNumber = 1; reportNumber <= whole.getReportCount(); reportNumber++) {
+        // When: cancelled at this report
+        const { branch, run } = await exportUntilReport(reportNumber);
+        const error = await run.then(
+          () => null,
+          (exportError: unknown) => exportError,
+        );
+        // Then: either it was through already, or it says that it was cancelled
+        if (error !== null) expect(error, `report ${reportNumber}`).toMatchObject({ name: "AbortError" });
+        // Then: no part file, the person's file untouched, and the project file names exactly Feldspur's files
+        expect(findPartFiles(branch.outDir), `report ${reportNumber}`).toEqual([]);
+        expect(readFileSync(join(branch.outDir, ownFileName), "utf8")).toBe("mine");
+        const filesInFolder = Object.keys(readFolder(branch.outDir))
+          .map((path) => relative(branch.outDir, path).split(sep).join("/"))
+          .filter((fileName) => fileName !== ownFileName);
+        const record = branch.store.getExportRecord(branch.sessionId);
+        expect((record?.files ?? []).toSorted(), `report ${reportNumber}`).toEqual(filesInFolder.toSorted());
+        // When: exported again, then the folder is complete and its checksum list holds
+        await exportDay(branch, settings);
+        expect(await verifyFolder(branch.outDir), `report ${reportNumber}`).toMatchObject({
+          missingFileNames: [],
+          changedFileNames: [],
+          unlistedFileNames: [ownFileName],
+        });
+        branch.store.close();
+      }
+    },
+  );
+
   it("changes nothing as long as the stills are being made", async () => {
     // Given: a finished export, then a cancellation during the stills
     const settings = { ...DAY_SETTINGS, video: false };
@@ -387,6 +442,31 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
     expect(getRecord().files.toSorted()).toEqual(SMALL_FILE_NAMES.toSorted());
   });
 
+  // Not on Windows: a link to a file needs a permission there that test runs do not always have.
+  const itWithFileLinks = it.skipIf(process.platform === "win32");
+  itWithFileLinks(
+    "replaces or removes a link in the place of one of its files, never the file it leads to",
+    async () => {
+      // Given: an export with LIESMICH; the person moved two of its files elsewhere and left links in their places
+      const settings = { ...DAY_SETTINGS, video: false, readme: true };
+      await exportDay(day, settings);
+      const movedDir = join(day.dir, `Verschoben${branchNumber}`);
+      mkdirSync(movedDir);
+      const linkedFileNames = [TRANSCRIPT_NAME, "LIESMICH.html"];
+      for (const fileName of linkedFileNames) {
+        renameSync(join(day.outDir, fileName), join(movedDir, fileName));
+        symlinkSync(join(movedDir, fileName), join(day.outDir, fileName), "file");
+      }
+      const movedBefore = readFolder(movedDir);
+      // When: exported without LIESMICH: the session transcript is written anew, the LIESMICH taken out
+      await exportDay(day, { ...settings, readme: false });
+      // Then: the moved files are as they were; the folder has a new session transcript and no LIESMICH
+      expect(readFolder(movedDir)).toEqual(movedBefore);
+      expect(lstatSync(join(day.outDir, TRANSCRIPT_NAME)).isFile()).toBe(true);
+      expect(readdirSync(day.outDir)).not.toContain("LIESMICH.html");
+    },
+  );
+
   it("knows a file as its own even if the app crashed right after the file got its name", async () => {
     // Given: the first export; the last state it recorded before each file got its name
     const recordedFiles: string[][] = [];
@@ -437,8 +517,11 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
     await exportDay(day, settings);
     const copyPath = Object.keys(readFolder(join(day.outDir, "Originale"))).find((path) => path.endsWith(".jpg"))!;
     const content = readFileSync(copyPath);
-    // When: a byte of a copy changes and it is exported again
+    const { atime, mtime } = statSync(copyPath);
+    // When: a byte of a copy changes, with the same size and a time too close to tell that someone changed it
+    // (`isFileChangedSince`), and it is exported again
     writeFileSync(copyPath, Buffer.concat([content.subarray(0, -1), Buffer.from([content.at(-1)! ^ 1])]));
+    utimesSync(copyPath, atime, new Date(mtime.getTime() + 1000));
     await exportDay(day, settings, { onFiles: noteStates });
     // Then: the copy is right again, and the list holds
     expect(readFileSync(copyPath)).toEqual(content);
@@ -459,7 +542,6 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
     const settings = { ...DAY_SETTINGS, video: false, manifest: true };
     const recordedFiles: string[][] = [];
     await exportDay(day, settings);
-    appendFileSync(join(day.outDir, TRANSCRIPT_NAME), "x");
     await exportDay(day, settings, {
       onFiles: () => recordedFiles.push(getRecord().files),
       overlay: drawNothing,

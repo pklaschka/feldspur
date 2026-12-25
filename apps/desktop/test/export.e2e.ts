@@ -445,16 +445,64 @@ try {
     );
   });
 
-  await step("“Alle Einsätze ausgeben” writes what is stale and a shared LIESMICH", async () => {
-    // Given: the first session's files were changed by hand, and the video is no longer part of the export
-    await page.getByRole("navigation", { name: "Projekt" }).getByRole("link", { name: "Übersicht" }).click();
+  const openOverview = () =>
+    page.getByRole("navigation", { name: "Projekt" }).getByRole("link", { name: "Übersicht" }).click();
+  const exportAllSessions = async () => {
+    await openOverview();
     await page.getByRole("button", { name: "Alle Einsätze ausgeben…" }).click();
     const dialog = page.getByRole("dialog", { name: "Alle Einsätze ausgeben" });
     await dialog.getByText("Langer Tag").waitFor();
     await shoot("alle-einsaetze");
+    await dialog.getByRole("button", { name: "Einen Einsatz ausgeben" }).click();
+  };
+
+  await step("“Alle Einsätze ausgeben” stops at a file changed by hand, which can be shown and stays", async () => {
+    // Given: the first session's companion log was changed by hand, and the video is no longer part of the export
+    const companionLogPath = join(firstDir, `${FIRST_FOLDER_NAME}_Begleitprotokoll.csv`);
+    const filesBefore = readdirSync(firstDir).join();
 
     // When
-    await dialog.getByRole("button", { name: "Einen Einsatz ausgeben" }).click();
+    await exportAllSessions();
+
+    // Then: the session is not written, and nothing in its folder changed
+    const outcomeDialog = page.getByRole("dialog", { name: "Nicht alle Einsätze sind fertig geworden" });
+    await outcomeDialog.waitFor({ timeout: EXPORT_TIMEOUT_MS });
+    await outcomeDialog.getByText(/wurde seit der letzten Ausgabe geändert/).waitFor();
+    await shoot("alle-einsaetze-geaenderte-datei");
+    expectThat(readdirSync(firstDir).join() === filesBefore, `The folder changed: ${readdirSync(firstDir).join(", ")}`);
+    expectThat(
+      readFileSync(companionLogPath, "utf8").endsWith("von Hand ergänzt\n"),
+      "The companion log changed by hand was replaced",
+    );
+
+    // When: the person follows the link to the session
+    await noteShownPaths();
+    await outcomeDialog.getByRole("link", { name: "Zum Einsatz" }).click();
+
+    // Then: the room says the same and shows the file
+    await getCardHeading("Die Ausgabe ist nicht fertig geworden.").waitFor();
+    await main.getByText(/wurde seit der letzten Ausgabe geändert/).waitFor();
+    await shoot("geaenderte-datei");
+    await getMainButton("Im Ordner zeigen").click();
+    await waitUntil(
+      async () => (await getShownPaths()) === companionLogPath,
+      "“Im Ordner zeigen” shows the changed file",
+    );
+  });
+
+  await step("Once the changed file is renamed, “Alle Einsätze ausgeben” writes what is stale", async () => {
+    // Given
+    const companionLogName = `${FIRST_FOLDER_NAME}_Begleitprotokoll.csv`;
+    const renamedPath = join(firstDir, "Mein Begleitprotokoll.csv");
+    renameSync(join(firstDir, companionLogName), renamedPath);
+    // The overview still says how the last export of all sessions ended, until that is closed.
+    await openOverview();
+    const stoppedDialog = page.getByRole("dialog", { name: "Nicht alle Einsätze sind fertig geworden" });
+    await stoppedDialog.getByRole("button", { name: "Schließen" }).last().click();
+    await stoppedDialog.waitFor({ state: "hidden" });
+
+    // When
+    await exportAllSessions();
 
     // Then
     const outcomeDialog = page.getByRole("dialog", { name: /Einsätze? ausgegeben|ausgegeben/ });
@@ -464,6 +512,15 @@ try {
     for (const name of [FIRST_FOLDER_NAME, SECOND_FOLDER_NAME])
       expectThat(fileNames.includes(name), `${name} in ${fileNames.join(", ")}`);
     expectThat(existsSync(join(firstDir, "LIESMICH.html")), "The deleted LIESMICH was not written again");
+    // Then: the companion log is Feldspur's again, and the renamed one is as the person left it
+    expectThat(
+      !readFileSync(join(firstDir, companionLogName), "utf8").includes("von Hand"),
+      "The companion log in the folder was not written anew",
+    );
+    expectThat(
+      readFileSync(renamedPath, "utf8").endsWith("von Hand ergänzt\n"),
+      "The renamed companion log is not the one changed by hand",
+    );
     await outcomeDialog.getByRole("button", { name: "Schließen" }).last().click();
   });
 

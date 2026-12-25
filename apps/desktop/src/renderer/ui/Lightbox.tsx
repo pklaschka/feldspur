@@ -59,7 +59,7 @@ export interface LightboxProps {
  * key for it) the caller gives as `controls` and `onKeyDown`.
  */
 export function Lightbox(props: LightboxProps) {
-  const { open, onClose, isMagnifiable = false } = props;
+  const { open, onClose, isMagnifiable } = props;
   const { t } = useLingui();
   const lightbox = useRef<HTMLDialogElement>(null);
   const titleId = useId();

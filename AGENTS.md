@@ -385,7 +385,7 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   `deleteSessionDialog`), damit am Aufruf klar ist, dass ein Dialog gemeint ist; die Tabelle dieser Schlüssel heißt
   `…_DIALOG_KEYS`, nicht wie die Dialoge selbst. (#347, #364)
   Das gilt auch für Funktionen, die nur einen Wert liefern: der Name beginnt mit einem Verb. `get…` für alles,
-  was etwas liefert, ohne etwas zu ändern (`getProjectInfo()`, `getProjectFormat()`, `getResearchers()`), auch
+  was etwas liefert, ohne etwas zu ändern (`getProjectInfo()`, `getMontageFormat()`, `getResearchers()`), auch
   wenn es dafür liest, rechnet oder zusammensetzt; `find…` für eine Suche, die leer ausgehen kann
   (`findUnreachableSourcesForAnalysis()`); `format…` für Text für Menschen oder für das Stylesheet; `to…` nur für
   Umwandlungen in eine Form, die sich zurücklesen lässt oder einer Norm folgt (`toValidMontageFormat()`,
@@ -632,6 +632,10 @@ Für die neue Oberfläche (#251) gelten drei Leitplanken.
   `tabIndex`), steht darüber `// eslint-disable-next-line jsx-a11y/<regel> -- <warum>` (unter JSX-Kindern in
   `{/* … */}`).
 - **Der React Compiler ist eingeschaltet** (`scripts/renderer-plugins.ts`): kein `useMemo`/`useCallback` von Hand.
+  Kann er eine Komponente oder einen Hook nicht übersetzen, bricht der Bau (und jeder Test, der die Datei einbindet) mit
+  seiner Meldung ab, statt sie still auszulassen (`panicThreshold`). Bekannter Fall: ein Vorgabewert im zerlegten Objekt.
+  Statt `const { data: run = null } = useQuery(…)` also `const run = useQuery(…).data ?? null`, statt `{ size = "md" }`
+  im Parameter `props.size ?? "md"` an der Stelle, die ihn braucht. (#421)
   Die Zeile einer langen Liste liest selbst aus dem Store und steht in `memo`; das ersetzt der Compiler nicht
   (Messung in `apps/desktop/src/renderer/README.md`).
 

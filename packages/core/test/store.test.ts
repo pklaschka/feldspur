@@ -302,6 +302,84 @@ describe("Project file", () => {
     store.close();
   });
 
+  it("lists the sessions of one day in the order they were created", () => {
+    const store = ProjectStore.open(":memory:");
+    for (const title of ["Nachmittag", "Abend", "Vormittag"]) store.addSession({ title, date: "2026-09-15" });
+    store.addSession({ title: "Vortag", date: "2026-09-14" });
+    expect(store.listSessions().map((session) => session.title)).toEqual([
+      "Vortag",
+      "Nachmittag",
+      "Abend",
+      "Vormittag",
+    ]);
+    store.close();
+  });
+
+  describe("the last export of a session", () => {
+    const EXPORT = {
+      files: ["a.docx"],
+      durationMs: 1000,
+      options: { video: false, resolve: false, mixAudio: true, realtime: true },
+      fingerprint: { version: 7, content: "x", originals: {} },
+    };
+
+    it.each`
+      situation                           | exports                                                                                     | lastExportDir
+      ${"never exported"}                 | ${[]}                                                                                       | ${null}
+      ${"two folders, both finished"}     | ${[{ dir: "/A", day: 16 }, { dir: "/B", day: 17 }]}                                         | ${"/B"}
+      ${"the newer one was not finished"} | ${[{ dir: "/A", day: 16 }, { dir: "/B", day: 17, isIncomplete: true }]}                     | ${"/A"}
+      ${"none was finished"}              | ${[{ dir: "/A", day: 16, isIncomplete: true }, { dir: "/B", day: 17, isIncomplete: true }]} | ${"/B"}
+    `(
+      "is the newest finished one, otherwise the newest: $situation",
+      ({
+        exports,
+        lastExportDir,
+      }: {
+        exports: { dir: string; day: number; isIncomplete?: boolean }[];
+        lastExportDir: string | null;
+      }) => {
+        const store = ProjectStore.open(":memory:");
+        const session = store.addSession({ title: "Testmarkt", date: "2026-09-14" });
+        for (const { dir: exportDir, day, isIncomplete = false } of exports)
+          store.saveExportRecord({
+            ...EXPORT,
+            sessionId: session.id,
+            dir: exportDir,
+            exportedAt: `2026-09-${day}T09:00:00.000Z`,
+            isIncomplete,
+          });
+        expect(store.getExportRecord(session.id)?.dir ?? null).toBe(lastExportDir);
+        store.close();
+      },
+    );
+
+    it("leaves out an export whose stored state cannot be read, and keeps the others", () => {
+      // Given: two exports, one of them with a fingerprint no version of Feldspur wrote
+      const file = join(dir, "a.feldspur");
+      const store = ProjectStore.create(file, { name: "A" });
+      const session = store.addSession({ title: "Testmarkt", date: "2026-09-14" });
+      for (const [exportDir, day] of [
+        ["/A", 16],
+        ["/B", 17],
+      ] as const)
+        store.saveExportRecord({
+          ...EXPORT,
+          sessionId: session.id,
+          dir: exportDir,
+          exportedAt: `2026-09-${day}T09:00:00.000Z`,
+        });
+      store.close();
+      const db = new Database(file);
+      db.prepare("UPDATE export_records SET fingerprint = '[]' WHERE dir = '/B'").run();
+      db.close();
+      // Then: the readable one is the last export
+      const reopenedStore = ProjectStore.open(file);
+      expect(reopenedStore.listExportRecords(session.id).map((exportRecord) => exportRecord.dir)).toEqual(["/A"]);
+      expect(reopenedStore.getExportRecord(session.id)?.dir).toBe("/A");
+      reopenedStore.close();
+    });
+  });
+
   it("does not open a file from a newer version", () => {
     // Given: a file whose schema is one version newer
     const file = join(dir, "new.feldspur");

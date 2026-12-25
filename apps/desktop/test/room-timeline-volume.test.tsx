@@ -357,6 +357,28 @@ describe("“Pegel messen” in the sidebar of a recording", () => {
     expect(document.activeElement?.textContent).toContain("Gilt beim Anhören und im Montagevideo.");
   });
 
+  it("leaves the focus alone when the person went on working outside the sidebar while it measured", async () => {
+    // Given: a measurement that runs, and the focus moved on to a control of the time axis
+    const measurement = holdMeasurement();
+    await openApp(`${ROOM}?source=v2`, PROJECT, {
+      getSession: async () => VIEW_BEFORE_MEASURING,
+      measureVolumeLevel: () => measurement.promise,
+    });
+    getMeasureButton()!.focus();
+    await click(getMeasureButton());
+    const controlOutside = [...document.querySelectorAll<HTMLElement>("main button")].find(
+      (button) => !getInspector().contains(button),
+    )!;
+    controlOutside.focus();
+
+    // When: the level is there
+    await settleAfter(() => measurement.resolve(VIEW_AFTER_MEASURING));
+
+    // Then
+    expect(getMeasureButton()).toBeUndefined();
+    expect(document.activeElement).toBe(controlOutside);
+  });
+
   it("still knows that it measures when the sidebar was closed and opened again meanwhile", async () => {
     // Given: a measurement under way
     const measurement = holdMeasurement();

@@ -80,7 +80,7 @@ export function showAfterSteps(steps: readonly Step[], render: () => ReactNode):
         if (!step) return clearInterval(timer);
         const target = document.querySelector<HTMLElement>(getStepSelector(step));
         if (!target) return;
-        nextStepIndex++;
+        nextStepIndex += 1;
         markWaitingStep();
         if ("click" in step) return target.click();
         if ("leave" in step) return void target.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));

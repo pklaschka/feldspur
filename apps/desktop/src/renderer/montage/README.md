@@ -25,8 +25,8 @@ Tonquellen ohne eigenes Bild, in ganzen Sekunden ab Beginn des Abschnitts wie im
 **Leisten des Montagevideos:** `renderMontageOverlayPNGs(overlayHeader, overlayFrames, montageFormat)` lädt zuerst die
 Schrift (ein Canvas wartet nicht auf sie) und zeichnet dann Tag, Uhrzeit und Zeitzone, Episode, Einsatz, Montage-ID, die
 Herkunft je Videofeld und die Tonquellen; die Fläche der Videos bleibt durchsichtig. Der Tag kommt aus dem Moment, nicht
-aus dem Einsatz, stimmt also auch nach Mitternacht. Wird es eng, entfällt zuerst der Name des Geräts; Kurzzeichen und
-Stelle im Original bleiben immer, oben ebenso Montage-ID und „Echtzeit“ oder „Episoden“ (gekürzt wird nur der Titel). Die Worte sind deutsch und die Farben (`--montage-overlay-…`) hell wie dunkel dieselben,
+aus dem Einsatz, stimmt also auch nach Mitternacht. Wird es eng, entfällt zuerst der Name des Geräts, dann wird der Name der Datei gekürzt; Kurzzeichen und
+Stelle im Original bleiben immer (in der Tonleiste teilen sich die Quellen die Zeile, erst ab etwa zehn Tonquellen ohne Bild reicht sie auch dafür nicht), oben ebenso Montage-ID und „Echtzeit“ oder „Episoden“ (gekürzt wird nur der Titel). Die Worte sind deutsch und die Farben (`--montage-overlay-…`) hell wie dunkel dieselben,
 denn beides wird Teil des Videos. Wer das Aussehen ändert, erhöht `LOOK_VERSION` (`packages/media/src/montage-video.ts`),
 sonst nimmt die nächste Ausgabe alte Abschnitte aus dem Zwischenspeicher. Angefragt werden die Leisten vom Hauptprozess,
 `MontageVideoImageRenderer` (`platform`) antwortet; `shell/App.tsx` verbindet beide.

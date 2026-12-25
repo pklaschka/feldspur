@@ -16,7 +16,7 @@ import {
   type ExportFileProgress,
   type ExportFileState,
 } from "./export-files.ts";
-import { getFileStampText, getSizeBytesFromStamp, type ExportFolderState } from "./export-keep.ts";
+import { getFileStampText, getSizeBytesFromStamp, isFileChangedSince, type ExportFolderState } from "./export-keep.ts";
 import { EXPORT_FILE_NAME_BY_KIND } from "./export-names.ts";
 import type { ExportNames } from "./export-plan.ts";
 import { createForeignFileCheck } from "./export-ownership.ts";
@@ -119,15 +119,32 @@ export class ExportFolder {
   }
 
   /**
+   * To be called before a file of the last export is replaced or taken out. Such a file holds work of the person's if
+   * someone changed it since (`isFileChangedSince`), and stays as it is. A file without a stamp is replaced as it
+   * always was: nothing tells whether it was changed.
+   *
+   * @throws `media/export.changedFileInFolder`
+   */
+  requireUnchanged(fileName: string): void {
+    if (isFileChangedSince(this.getPath(fileName), this.#stampByFileName.get(fileName)))
+      throw EXPORT_ERRORS.changedFileInFolder({ folderName: basename(this.#options.dir), fileName });
+  }
+
+  /**
    * To be called when a file is complete, right before it gets its name. From then on it counts as Feldspur's own, so
    * that a crash the moment after does not leave one that nobody owns up to.
    *
    * @throws `media/export.foreignFileInFolder` if the person has put a file of that name there meanwhile.
+   * @throws `media/export.changedFileInFolder` if they changed the one of the last export that lies there, before or
+   *   while this export ran (a copy of an original with the size of its original only shows when it is read).
    */
   claim(fileName: string): void {
     if (this.isForeign(fileName))
       throw EXPORT_ERRORS.foreignFileInFolder({ folderName: basename(this.#options.dir), fileName });
-    if (this.#stampByFileName.has(fileName)) return;
+    this.requireUnchanged(fileName);
+    if (this.#stampByFileName.has(fileName) && this.#stampByFileName.get(fileName) === undefined) return;
+    // The stamp of the file that lay there no longer holds: after a crash between renaming and `finish` it would make
+    // Feldspur's new file look like one someone changed.
     this.#stampByFileName.set(fileName, undefined);
     this.reportFolderState();
   }
@@ -158,7 +175,10 @@ export class ExportFolder {
     this.#setState(kind, state);
   }
 
-  /** One of the originals' copies lies in the folder, while others are still missing. */
+  /**
+   * One file of the kind “originals” lies complete in the folder, while others are still missing: a copy of an original,
+   * or the copy of the project file. Its stamp is the one it has now, also if the kind then counts as kept.
+   */
   addCopy(fileName: string): void {
     this.#stampByFileName.set(fileName, getFileStampText(this.getPath(fileName)));
     this.reportFolderState();

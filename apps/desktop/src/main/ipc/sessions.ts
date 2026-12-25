@@ -4,7 +4,7 @@
  *
  * Counterparts in the UI (`apps/desktop/src/renderer/`): collecting in the room “Material”
  * (`rooms/material/collect.ts`), the menu on a file there (`rooms/material/FileMenu.tsx`) and the sessions of the
- * project (`project/useSessions.ts`, `project/SessionDetails.tsx`). The actual work is done by
+ * project (`project/useSessionMutations.ts`, `project/SessionDetails.tsx`). The actual work is done by
  * `scanPaths`/`applyImport` from `packages/media` and `../sources.ts`, `../session.ts`.
  */
 import { dialog } from "electron";

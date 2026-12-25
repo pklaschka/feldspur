@@ -46,7 +46,7 @@ export type SessionExportOverrides = Partial<Pick<ExportSettings, "videoHeight">
 export interface SessionExportRequest {
   /**
    * Into this folder instead of the project's export folder: the one chosen for this one time, or the one of the failed
-   * or held export that is tried again.
+   * or held export that is tried again. The main process takes no other folder than these.
    */
   targetExportDir?: string;
   /** Skip findings about the originals (“Trotzdem ausgeben”); missing required originals still stop it. */

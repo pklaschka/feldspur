@@ -55,7 +55,10 @@ export function createExportProgress(
   let montageVideoRenderedEpochMs: number | null = null;
   let countdownTimer: ReturnType<typeof setInterval> | null = null;
   let countDown = createRemainingDurationCountdown();
+  let isStopped = false;
   const report = (change: Partial<ExportProgress>, options: { canWait: boolean }) => {
+    // A report after the end, from work that is still winding down, would start the countdown again, for good.
+    if (isStopped) return;
     exportProgress = { ...exportProgress, ...change };
     countdownTimer ??= setInterval(() => report({}, { canWait: true }), COUNTDOWN_INTERVAL_DURATION_MS);
     const nowEpochMs = Date.now();
@@ -96,6 +99,7 @@ export function createExportProgress(
   return {
     /** The export is over, however it ended: nothing is reported any more. */
     stop: () => {
+      isStopped = true;
       if (countdownTimer !== null) clearInterval(countdownTimer);
     },
     /** Start and end of a step reach the window at once, what lies between them only now and then. */

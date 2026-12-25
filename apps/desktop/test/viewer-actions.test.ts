@@ -10,9 +10,11 @@
  */
 import { ProjectStore } from "@feldspur/core";
 import { createSessionTranscript, getViewerParts, type getViewerData } from "@feldspur/media";
+import { CLOCK_WORD_ON_SCREEN } from "@feldspur/media/clock-word";
 import { runViewer, type ViewerHandle, type ViewerHost, type ViewerViewState } from "@feldspur/media/viewer-runtime";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi, type MockInstance } from "vite-plus/test";
 import { readMp4Audio } from "../../../packages/media/src/viewer/mp4-audio.ts";
+import { isKeyOfferedToApp } from "../src/renderer/rooms/preview/embeddedViewer/page/keyForwarding.ts";
 import { formatSessionEdges } from "../../../packages/media/src/viewer/viewer-data.ts";
 import { getHighlightedTexts, stubHighlights } from "./stand-in-highlights.ts";
 
@@ -615,6 +617,13 @@ describe("Viewer: “Uhr” behind the time of day", () => {
     expect(getElement("back-text").textContent).toBe("· 10:05:00\u00a0Uhr");
   });
 
+  it("is written by the script as the page's HTML writes it (`CLOCK_WORD_ON_SCREEN`)", () => {
+    // The script is embedded in the HTML file by its source text and cannot import the word: it carries a copy.
+    const { viewer } = showViewer();
+    viewer.seek(450);
+    expect(getElement("back-text").textContent).toBe(`· 10:05:00${CLOCK_WORD_ON_SCREEN}`);
+  });
+
   it("stands in the copied position, behind a plain space", async () => {
     const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
     onTestFinished(() => {
@@ -914,10 +923,14 @@ describe("Viewer: space on a control", () => {
     else pressKey("Tab");
     control.focus();
     // When
+    let isOfferedToApp: boolean | undefined;
+    control.addEventListener("keydown", (event) => (isOfferedToApp = isKeyOfferedToApp(event)), { once: true });
     const isTaken = pressKey(" ");
     // Then: the video has the key, or it is left to the browser, which presses the control
     expect(!video.paused).toBe(isPlaying);
     expect(isTaken).toBe(isPlaying);
+    // And: the page around the viewer in the app reads the script's note of what brought the focus the same way
+    expect(isOfferedToApp).toBe(isPlaying);
     // And: Firefox presses a button only when the key comes up
     const keyUp = new KeyboardEvent("keyup", { key: " ", bubbles: true, cancelable: true });
     control.dispatchEvent(keyUp);

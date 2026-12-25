@@ -5,7 +5,7 @@
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, describe, expect, it } from "vite-plus/test";
+import { afterAll, describe, expect, it, onTestFinished } from "vite-plus/test";
 import { ensureWritable, toFriendlyWriteError, toFriendlyWriteErrorIn } from "../src/write-check.ts";
 
 const createErrnoError = (code: string, path?: string) =>
@@ -31,6 +31,36 @@ describe("friendlyWriteError", () => {
       params: values,
       cause: error,
     });
+  });
+
+  it.each`
+    code        | syscall     | mode     | expected                              | circumstance
+    ${"EACCES"} | ${"open"}   | ${0o644} | ${`${KEY_PREFIX}.fileWriteProtected`} | ${"a file that is there could not be opened for writing"}
+    ${"EPERM"}  | ${"open"}   | ${0o444} | ${`${KEY_PREFIX}.fileWriteProtected`} | ${"Windows refuses a file marked read-only"}
+    ${"EPERM"}  | ${"open"}   | ${0o644} | ${`${KEY_PREFIX}.fileOpenElsewhere`}  | ${"a writable file is held by another program"}
+    ${"EACCES"} | ${"rename"} | ${0o644} | ${`${KEY_PREFIX}.noWriteAccess`}      | ${"nothing may be replaced in the folder"}
+    ${"EROFS"}  | ${"open"}   | ${0o644} | ${`${KEY_PREFIX}.noWriteAccess`}      | ${"the whole drive can only be read"}
+  `("$code on $syscall becomes $expected when $circumstance", ({ code, syscall, mode, expected }) => {
+    // Given: a file of an earlier export
+    const dir = mkdtempSync(join(tmpdir(), "feldspur-write-protected-"));
+    onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+    const path = join(dir, "Tag.docx");
+    writeFileSync(path, "");
+    chmodSync(path, mode);
+    // When
+    const friendly = toFriendlyWriteError(Object.assign(new Error(code), { code, syscall, path }));
+    // Then: only the write-protected file is named as such
+    expect(friendly).toMatchObject({ code: expected });
+    if (expected.endsWith("fileWriteProtected")) expect(friendly).toMatchObject({ params: { file: "Tag.docx" } });
+  });
+
+  it("names the file a part file would become, if that is what is write-protected", () => {
+    const dir = mkdtempSync(join(tmpdir(), "feldspur-write-protected-"));
+    onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+    const partPath = join(dir, "Tag.feldspur-teil.docx");
+    writeFileSync(partPath, "");
+    const error = Object.assign(new Error("EACCES"), { code: "EACCES", syscall: "open", path: partPath });
+    expect(toFriendlyWriteError(error)).toMatchObject({ params: { file: "Tag.docx" } });
   });
 
   it("leaves other errors unchanged", () => {
@@ -70,6 +100,9 @@ describe("ensureWritable", () => {
     const filePath = join(dir, "geschuetzt.docx");
     writeFileSync(filePath, "x");
     chmodSync(filePath, 0o444);
-    await expect(ensureWritable([filePath])).rejects.toMatchObject({ code: "media/write-check.noWriteAccess" });
+    await expect(ensureWritable([filePath])).rejects.toMatchObject({
+      code: "media/write-check.fileWriteProtected",
+      params: { file: "geschuetzt.docx" },
+    });
   });
 });

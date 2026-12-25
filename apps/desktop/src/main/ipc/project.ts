@@ -28,6 +28,7 @@ import {
 import { formatChangeLogCsv, getChangeLogSteps } from "../changelog.ts";
 import { setAppMenu } from "../menu.ts";
 import { getOverviewSessions } from "../export-settings.ts";
+import { allowShowingInFolder, showAllowedPathInFolder } from "../paths-to-show.ts";
 import { getSessionView } from "../view.ts";
 import { findHistoryTarget } from "../history-target.ts";
 import { switchProject } from "../project-switch.ts";
@@ -168,13 +169,15 @@ function registerOverviewIpc(): void {
     });
     if (dialogResult.canceled || !dialogResult.filePath) return null;
     await writeFile(dialogResult.filePath, createFieldCalendarSvg(days), "utf8");
+    // “Im Ordner zeigen” next to “Gespeichert als …” asks for exactly this path.
+    allowShowingInFolder(dialogResult.filePath);
     return dialogResult.filePath;
   });
 }
 
 /**
- * Everything around the project that the app itself provides: “Feldspur zitieren” (cite Feldspur), the clipboard, the
- * application menu, the texts of native windows and undo in text fields.
+ * Everything around the project that the app itself provides: “Feldspur zitieren” (cite Feldspur), the clipboard,
+ * showing a file in the file manager, the application menu, the texts of native windows and undo in text fields.
  */
 function registerAppIpc(): void {
   handle(IPC.getCitationInfo, () => getCitationInfo());
@@ -187,6 +190,7 @@ function registerAppIpc(): void {
   handle(IPC.openCitationLink, async (_event, url: string) => {
     if (isCitationLink(String(url))) await shell.openExternal(String(url));
   });
+  handle(IPC.showInFolder, (_event, path: string) => showAllowedPathInFolder(String(path)));
   // Application menu: built by the UI from its commands (`renderer/shell/menu.ts`).
   handle(IPC.setMenu, (_event, menus: AppMenu[]) => setAppMenu(menus));
   // Texts of the operating system's own windows, in the UI's language (`shared/native-texts.ts`).

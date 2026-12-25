@@ -8,7 +8,7 @@
  * The person chose this folder, so other things may lie in it. Feldspur recognises its own top by the LIESMICH and
  * touches nothing that the LIESMICH does not speak for.
  */
-import { existsSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, statSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import type { ExportRecord, ExportSettings, FieldSession, ProjectStore } from "@feldspur/core";
@@ -18,7 +18,7 @@ import {
   PROJECT_README_MARK,
   getExportSessionIds,
   getMontageFormat,
-  isSamePath,
+  isSameFile,
   getProjectDataset,
   getProjectFileName,
   formatProjectReadmeHtml,
@@ -106,8 +106,8 @@ export function findForeignTopFile(store: ProjectStore, dir: string, settings: E
 
 /**
  * Takes the top of an earlier export of all sessions out of the folder, because from now on the folder changes and it
- * no longer holds. Without such a top nothing happens; other files stay. The LIESMICH goes last: it is what tells that
- * the others are Feldspur's own.
+ * no longer holds. Without such a top nothing happens; other files stay, and so does the open project file, also if
+ * the folder is reached via a link. The LIESMICH goes last: it is what tells that the others are Feldspur's own.
  */
 export function removeProjectFolderTop(store: ProjectStore, dir: string): void {
   const readmeHtml = findProjectReadmeHtml(dir);
@@ -115,7 +115,7 @@ export function removeProjectFolderTop(store: ProjectStore, dir: string): void {
   const projectFileName = getProjectFileName(store);
   const projectFilePath = join(dir, projectFileName);
   try {
-    if (namesFile(readmeHtml, projectFileName) && !isSamePath(projectFilePath, store.path))
+    if (namesFile(readmeHtml, projectFileName) && !isSameFile(projectFilePath, store.path))
       rmSync(projectFilePath, { force: true });
     if (namesFile(readmeHtml, RO_CRATE_NAME)) rmSync(join(dir, RO_CRATE_NAME), { force: true });
     rmSync(join(dir, README_NAME), { force: true });
@@ -151,6 +151,7 @@ export function getExportInFolder(
           marks: methodsSummary.marks,
           exportedAt: lastExport.exportedAt,
           files: lastExport.files,
+          fileStamps: lastExport.fileStamps,
           montageFormat: getMontageFormat(lastExport.options),
         }
       : null,
@@ -215,15 +216,21 @@ export async function writeProjectFolderTop(
     const writtenFiles = [README_NAME];
     const readmeHtml = formatProjectReadmeHtml(projectFolder);
     await writeViaPartFile(join(dir, README_NAME), (partPath) => writeFile(partPath, readmeHtml, "utf8"));
-    if (projectFolder.roCrate) {
-      const roCrateJson = createProjectRoCrateJson(projectFolder, { exportedAt: getNowIso(), software: softwareRef });
-      await writeViaPartFile(join(dir, RO_CRATE_NAME), (partPath) => writeFile(partPath, roCrateJson, "utf8"));
-      writtenFiles.push(RO_CRATE_NAME);
-    }
     if (settings.originals) {
       // A self-consistent copy (VACUUM INTO) with the state the session folders show.
       await writeViaPartFile(join(dir, projectFileName), async (partPath) => store.backupTo(partPath));
       writtenFiles.push(projectFileName);
+    }
+    if (projectFolder.roCrate) {
+      // After the files it names with their size.
+      const sizes = new Map(writtenFiles.map((fileName) => [fileName, statSync(join(dir, fileName)).size]));
+      const roCrateJson = createProjectRoCrateJson(projectFolder, {
+        exportedAt: getNowIso(),
+        sizes,
+        software: softwareRef,
+      });
+      await writeViaPartFile(join(dir, RO_CRATE_NAME), (partPath) => writeFile(partPath, roCrateJson, "utf8"));
+      writtenFiles.push(RO_CRATE_NAME);
     }
     log("export", `project folder done: ${sessionsInFolder.length} sessions, ${writtenFiles.join(", ")}`);
     return writtenFiles;

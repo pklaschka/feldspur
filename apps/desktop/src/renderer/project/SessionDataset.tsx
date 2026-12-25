@@ -29,7 +29,7 @@ export function SessionDataset(props: {
   savedAt: number;
   onChange: (changedDataset: DatasetInfo, isComplete: boolean) => void;
 }) {
-  const { dataset: projectDataset = {} } = useProjectDataset();
+  const projectDataset = useProjectDataset().dataset ?? {};
   const hasOwnDetails = Object.keys(cleanDataset(props.sessionDataset)).length > 0;
   // Open from the start when the session already says something of its own.
   const [areFieldsOpen, setAreFieldsOpen] = useState(hasOwnDetails);

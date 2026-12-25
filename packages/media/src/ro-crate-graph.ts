@@ -4,10 +4,12 @@
  * under construction with its head, and the software that made it.
  */
 
-import type { DatasetContributor, DatasetPerson } from "./dataset.ts";
+import { findLicenseDescription, type DatasetContributor, type DatasetPerson } from "./dataset.ts";
 
+/** Feldspur's project page, the `url` in CITATION.cff. RO-Crate requires a `url` even if the identifier is a DOI. */
+const SOFTWARE_PAGE_URL = "https://purl.archive.org/feldspur";
 /** Address of the profile: the handbook section that describes it (persistent address). */
-export const PROFILE_URL = "https://purl.archive.org/feldspur#sec-ro-crate";
+export const PROFILE_URL = `${SOFTWARE_PAGE_URL}#sec-ro-crate`;
 /** Version of the profile; increases when what Feldspur writes into it changes. */
 const PROFILE_VERSION = "1.2";
 
@@ -19,8 +21,10 @@ export const NO_LICENSE = "Keine Lizenz eingetragen.";
 
 /** A node of the graph: an object with its identifier. */
 export type Node = Record<string, unknown> & { "@id": string };
+/** What stands in a node for another one: only its identifier. */
+export type NodeRef = { "@id": string };
 /** A reference to the node with identifier `id`. */
-export const toRef = (id: string) => ({ "@id": id });
+export const toRef = (id: string): NodeRef => ({ "@id": id });
 
 /** File format by extension (IANA media type). */
 const MEDIA_TYPE: [RegExp, string][] = [
@@ -42,17 +46,22 @@ const MEDIA_TYPE: [RegExp, string][] = [
   [/\.mov$/i, "video/quicktime"],
   [/\.gpx$/i, "application/gpx+xml"],
   [/\.md$/i, "text/markdown"],
+  // A project file is an SQLite database.
+  [/\.feldspur$/i, "application/vnd.sqlite3"],
 ];
 /** The IANA media type of a file by its name; undefined for an unknown extension. */
 export const findMediaType = (name: string) => MEDIA_TYPE.find(([pattern]) => pattern.test(name))?.[1];
 
 /**
  * Identifier of a file in the folder: its path as a URI, each piece encoded on its own. `encodeURI` would leave “#” and
- * “?”,
- * and everything after them would no longer count as part of the name (“Markt_#2.docx”).
+ * “?”, and everything after them would no longer count as part of the name (“Markt_#2.docx”). Letters beyond ASCII stay
+ * as they are, as RO-Crate 1.2 recommends (“Straßenfest.docx”).
  */
 export function toCrateId(path: string): string {
-  return path.split("/").map(encodeURIComponent).join("/");
+  return path
+    .split("/")
+    .map((pathPiece) => encodeURIComponent(pathPiece).replace(/(?:%[89A-F][0-9A-F])+/g, decodeURIComponent))
+    .join("/");
 }
 
 /** Identifier in the graph from a text: lower-case letters, digits and hyphens. */
@@ -167,24 +176,67 @@ export function addCrateHead(add: (node: Node) => unknown, metadataFileName: str
   add({ "@id": PROFILE_URL, "@type": ["CreativeWork", "Profile"], name: "Feldspur-Ausgabe", version: PROFILE_VERSION });
 }
 
+/**
+ * The license as entered. A known one carries its address as identifier and its full name as description; about any
+ * other Feldspur knows nothing but the text.
+ *
+ * @param license Null as long as none is entered.
+ */
+export function addLicenseNode(
+  add: (node: Node) => NodeRef,
+  license: { name: string; url: string | null } | null,
+): NodeRef | typeof NO_LICENSE {
+  if (!license) return NO_LICENSE;
+  const description = findLicenseDescription(license.url);
+  return add({
+    "@id": license.url ?? "#lizenz",
+    "@type": "CreativeWork",
+    name: license.name,
+    ...(description ? { description } : {}),
+  });
+}
+
+/**
+ * The montage ID as identifier of a dataset. RO-Crate 1.2 wants a node of its own that says what kind of identifier it
+ * is, not the bare text.
+ */
+export function addMontageIdNode({ add, getFreeId }: ReturnType<typeof createGraph>, montageId: string): NodeRef {
+  return add({
+    "@id": getFreeId(`#montage-id-${toSlug(montageId)}`),
+    "@type": "PropertyValue",
+    name: "Montage-ID",
+    value: montageId,
+  });
+}
+
 /** The node for Feldspur itself, with version and address if known. */
 export function addSoftwareNode(
-  add: (node: Node) => { "@id": string },
+  add: (node: Node) => NodeRef,
   software: { version: string; url: string } | undefined,
-): { "@id": string } {
+): NodeRef {
   return add({
     "@id": software?.url ?? "https://purl.archive.org/feldspur/repo",
     "@type": "SoftwareApplication",
     name: "Feldspur",
+    url: SOFTWARE_PAGE_URL,
     ...(software ? { version: software.version } : {}),
   });
 }
+
+/** A node as RO-Crate 1.2 wants it written: a list with a single entry stands there as the entry itself. */
+const getNodeWithoutSingleEntryLists = (node: Node) =>
+  Object.fromEntries(
+    Object.entries(node).map(([property, value]) => [
+      property,
+      Array.isArray(value) && value.length === 1 ? (value[0] as unknown) : value,
+    ]),
+  );
 
 /** The finished graph as JSON text (two spaces indentation, line ending at the end). */
 export function formatCrateJson(graph: Node[]): string {
   const crate = {
     "@context": ["https://w3id.org/ro/crate/1.2/context", { sha256: "https://w3id.org/ro/terms/workflow-run#sha256" }],
-    "@graph": graph,
+    "@graph": graph.map(getNodeWithoutSingleEntryLists),
   };
   return JSON.stringify(crate, null, 2) + "\n";
 }

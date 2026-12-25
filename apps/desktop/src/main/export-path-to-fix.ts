@@ -1,6 +1,6 @@
 /**
- * What the person has to look at in the folder after an export stopped: a file of their own in the way, one that is
- * open in another program, a file or folder that must not be changed. The card of the failed export and the result of “Alle
+ * What the person has to look at in the folder after an export stopped: a file of their own in the way, one of the
+ * export that they changed, one that is open in another program, a file or folder that must not be changed. The card of the failed export and the result of “Alle
  * Einsätze ausgeben” offer to show it (“Im Ordner zeigen”). The path comes from the error and the folders of the export
  * alone, never from the UI.
  */
@@ -23,16 +23,6 @@ function getCausePath(error: FeldspurError): string | null {
   return typeof path === "string" && path !== "" ? path : null;
 }
 
-/**
- * The file that must not be changed itself, while its folder may be: an existing one that could not even be opened. A
- * drive that can only be read (`EROFS`), or a file that could not be created or replaced, is about the folder.
- */
-function findWriteProtectedFile(error: FeldspurError): string | null {
-  const { code, syscall } = (error.cause ?? {}) as NodeJS.ErrnoException;
-  const causePath = getCausePath(error);
-  return code === "EACCES" && syscall === "open" && causePath && existsSync(causePath) ? causePath : null;
-}
-
 /** Where a file that an error names by its name lies: beside the path of the cause, which may be a part file. */
 function findNamedFile(error: FeldspurError, fileName: string, folders: StoppedExportFolders): string {
   const causePath = getCausePath(error);
@@ -48,17 +38,19 @@ export function findPathToFix(error: FeldspurError, folders: StoppedExportFolder
   const params = error.params as Record<string, string>;
   switch (error.code) {
     case "media/export.foreignFileInFolder":
+    case "media/export.changedFileInFolder":
       // The name of a copy of an original leads into a subfolder: “Originale/V-01.MP4”.
       return join(folders.targetExportDir, params.folderName!, params.fileName!);
     case "main/project-export.foreignReadme":
       return join(params.dir!, params.name!);
     case "media/write-check.fileOpenElsewhere":
+    case "media/write-check.fileWriteProtected":
     case "media/write-check.isFolder":
       return findNamedFile(error, params.file!, folders);
     case "media/write-check.someFileOpenElsewhere":
       return folders.sessionExportDir ?? folders.targetExportDir;
     case "media/write-check.noWriteAccess":
-      return findWriteProtectedFile(error) || params.dir || folders.targetExportDir;
+      return params.dir || folders.targetExportDir;
     default:
       return null;
   }

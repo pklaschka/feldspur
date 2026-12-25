@@ -88,6 +88,11 @@ Werte, Funktionen und JSX innerhalb einer Komponente von selbst. Daraus folgt:
 
 - Kein `useMemo` und kein `useCallback` von Hand. Die Lint-Regeln `react-compiler/*` melden Code, den der Compiler
   nicht übersetzen kann (etwa Schreiben auf Äußeres während des Zeichnens).
+- **Was der Compiler nicht übersetzen kann, bricht Bau und Tests ab** (`panicThreshold` in `scripts/renderer-plugins.ts`),
+  auch wenn der Code richtig ist und die Lint-Regeln nichts finden. Meist hilft eine kleine Umstellung: kein
+  Vorgabewert im zerlegten Objekt (`useQuery(…).data ?? null`, `props.size ?? "md"`), eine Zwischenbedingung mit
+  eigenem Namen statt `&&` oder `?.` in der Bedingung. Muss eine Funktion unübersetzt bleiben (eine Testhilfe, die ihre
+  Zeichnungen zählt), steht darin `"use no memo"` mit dem Grund.
 - **Die Zeile einer langen Liste liest selbst aus dem Store, was nur sie betrifft** (gewählt, aufgeklappt), und
   steht in `memo`. Beides bleibt Handarbeit, der Compiler ersetzt es nicht: Er merkt sich nichts je Durchlauf
   einer Schleife.

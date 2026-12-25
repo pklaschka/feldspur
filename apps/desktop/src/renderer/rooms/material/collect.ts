@@ -42,7 +42,7 @@ export function useCollect() {
   const queryClient = useQueryClient();
   const { i18n } = useLingui();
   const showErrorToast = useErrorToast();
-  const { data: collectingRun = null } = useQuery(getCollectingQuery(platform));
+  const collectingRun = useQuery(getCollectingQuery(platform)).data ?? null;
   const collectMutation = useMutation({
     mutationKey: COLLECT_KEY,
     mutationFn: (job: { sessionId: string; paths: string[] }) => platform.importPaths(job.sessionId, job.paths),

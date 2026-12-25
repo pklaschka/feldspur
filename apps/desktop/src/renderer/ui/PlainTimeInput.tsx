@@ -59,8 +59,8 @@ function useCaretAfterMask(value: string) {
 /** A field for a time of day with a mask. */
 export function PlainTimeInput(props: PlainTimeInputProps) {
   const { t } = useLingui();
-  const { value, onChange, onCommit, seconds = false, className, ...rest } = props;
-  const options = { seconds };
+  const { value, onChange, onCommit, seconds, className, ...rest } = props;
+  const options = { seconds: seconds ?? false };
   const valid = normalizePlainTimeString(value, options) !== null;
   const field = useFieldAttributes({ "aria-invalid": !valid || undefined });
   const { inputRef, caretRef } = useCaretAfterMask(value);

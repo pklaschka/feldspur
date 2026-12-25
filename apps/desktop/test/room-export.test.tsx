@@ -532,6 +532,29 @@ describe("the room against the main process", () => {
     expect(getMainText()).toContain("Im Ordner fehlt eine Datei der letzten Ausgabe: 2026-09-14_Wochenmarkt.docx");
   });
 
+  it("names every file the next export deletes, however many: the copies of the originals are among the last", async () => {
+    // Given: five kinds of files of the last export are no longer chosen
+    const deletedKinds = ["montageVideo", "viewer", "readme", "changeLog", "originals"];
+    const { plannedExportFiles, ...overview } = await getOverview({
+      lastExport: { ...LAST_EXPORT, staleReasons: [{ kind: "contentChanged" }] },
+    });
+    await openRoom({
+      sessionExportOverview: {
+        ...overview,
+        plannedExportFiles: plannedExportFiles.map((plannedExportFile) =>
+          deletedKinds.includes(plannedExportFile.kind)
+            ? { ...plannedExportFile, isChosen: false, nextAction: "remove", sizeBytes: 1e9, isSizeEstimated: false }
+            : plannedExportFile,
+        ),
+      },
+    });
+    await act(settle);
+    // Then
+    expect(getMainText()).toContain(
+      "die kein Häkchen mehr haben: Montagevideo, Viewer, LIESMICH, Änderungsprotokoll und Kopien der Originale und der Projektdatei (5 GB).",
+    );
+  });
+
   it("says at “Ändern” which settings it changes, also when read out alone", async () => {
     await openRoom({
       sessionExportOverview: await getOverview({ lastExport: { ...LAST_EXPORT, missingFileNames: ["a.docx"] } }),

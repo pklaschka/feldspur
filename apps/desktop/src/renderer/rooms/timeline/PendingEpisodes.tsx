@@ -1,9 +1,11 @@
 import { restoreFromWire } from "@feldspur/core/errors";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
+import { useRef } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { areEpisodesProvisional, isRecording } from "../../files/index.ts";
 import { announce, Button } from "../../ui/index.ts";
+import { isFocusElsewhere } from "./isFocusElsewhere.ts";
 import { useAllVolumeLevelsMeasureMutation } from "./useVolumeLevelMeasureMutation.ts";
 import { VolumeLevelsMeasurementProgress } from "./VolumeLevelsMeasurementProgress.tsx";
 import styles from "./PendingEpisodes.module.css";
@@ -15,13 +17,15 @@ import styles from "./PendingEpisodes.module.css";
  * episodes, and once nothing is missing this goes. What could not be measured is said in a message and keeps this
  * standing. A session without recordings has nothing to measure.
  *
- * @param props.onMeasured Everything is measured, so this goes: the focus the button held needs another place.
+ * @param props.onMeasured Everything is measured, so this goes: the focus the button held needs another place. Not
+ *   called when the person has gone on working elsewhere meanwhile: measuring takes minutes, and their focus stays.
  */
 export function PendingEpisodes(props: { sessionView: SessionView; onMeasured: () => void }) {
   const { t } = useLingui();
   const showErrorToast = useErrorToast();
   const sessionId = props.sessionView.session.id;
   const { measureAllMutation, isMeasuringAll } = useAllVolumeLevelsMeasureMutation(sessionId);
+  const pendingEpisodesRef = useRef<HTMLDivElement>(null);
   if (!props.sessionView.sources.some(isRecording))
     return (
       <p className={styles.pendingEpisodes}>
@@ -42,13 +46,13 @@ export function PendingEpisodes(props: { sessionView: SessionView; onMeasured: (
             message: "Alle Tonspuren gemessen, die Episoden sind da.",
           }),
         );
-        props.onMeasured();
+        if (!isFocusElsewhere(pendingEpisodesRef.current)) props.onMeasured();
       },
       onError: showErrorToast,
     });
   };
   return (
-    <div className={styles.pendingEpisodes}>
+    <div ref={pendingEpisodesRef} className={styles.pendingEpisodes}>
       {isMeasuringAll ? (
         <VolumeLevelsMeasurementProgress sessionId={sessionId} />
       ) : (

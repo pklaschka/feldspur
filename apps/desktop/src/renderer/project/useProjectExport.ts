@@ -60,7 +60,7 @@ export function useProjectExportOutcome() {
   const platform = usePlatform();
   const queryClient = useQueryClient();
   const showErrorToast = useErrorToast();
-  const { data: projectExportOutcome = null } = useQuery(getProjectExportOutcomeQuery(platform));
+  const projectExportOutcome = useQuery(getProjectExportOutcomeQuery(platform)).data ?? null;
   return {
     projectExportOutcome,
     dismissOutcome: () => {

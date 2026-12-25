@@ -1,12 +1,13 @@
 /**
  * The stage of the montage player: the cells the videos run in, and the tags over the picture (design: `.frame .tag`):
  * day, time of day and time zone at the top left, the montage ID at the top right, and at the bottom left of each cell
- * the recording that runs there. Videos beyond the last cell, which are only heard, are named where the cells meet. Where no picture
- * runs, the stage says why in the same words everywhere: only sound, the card of a skipped gap, an original that is
- * not at its place or does not play.
+ * the recording that runs there. Videos beyond the last cell, which are only heard, are named where the cells meet.
+ * Where no picture runs, the stage says why in the same words everywhere: only sound, the card of a skipped gap, an
+ * original that is not at its place or does not play.
  *
  * The tags are elements of the page, not part of the picture: they keep one size for reading, however large the
- * picture is, also in full screen. Their look stands in `stageTags.css`.
+ * picture is, also in full screen. Their look stands with the viewer's
+ * (`packages/media/src/viewer/style/stageTags.css`).
  */
 import { CLOCK_WORD_ON_SCREEN, toLineTextWithClockWord, toTextWithClockWord } from "@feldspur/media/clock-word";
 import { getMontageLayout, getVideoTiles, MAX_TILES, type Box, type MontageLayout } from "@feldspur/media/layout";

@@ -11,7 +11,8 @@ const OVERVIEW_PATHNAME = "/overview";
 
 /**
  * Shows a message when an export of all sessions ends while another page than the overview is open, with “Ansehen”,
- * which leads to the overview and so to the dialog. Call it once, in the frame.
+ * which leads to the overview and so to the dialog. The message goes once the overview shows that dialog or the result
+ * is forgotten (the dialog was closed, another export started). Call it once, in the frame.
  */
 export function useProjectExportMessage(): void {
   const { t, i18n } = useLingui();
@@ -25,12 +26,19 @@ export function useProjectExportMessage(): void {
     comment: "Button of a message on how an export ended: leads to the overview, where a dialog says more",
     message: "Ansehen",
   });
+  // Takes the message about the result away again; `null` while none stands.
+  const dismissMessageRef = useRef<(() => void) | null>(null);
   // Syncs the messages with how the last export of all sessions ended.
   useEffect(() => {
+    // Its “Ansehen” would lead nowhere new: the dialog is open already, or there is nothing left to show.
+    if (!projectExportOutcome || isOnOverview) {
+      dismissMessageRef.current?.();
+      dismissMessageRef.current = null;
+    }
     if (!projectExportOutcome || projectExportOutcome === toldOutcomeRef.current) return;
     toldOutcomeRef.current = projectExportOutcome;
     if (isOnOverview || !outcomeTitle) return;
-    showToast({
+    dismissMessageRef.current = showToast({
       tone: projectExportOutcome.isComplete ? "good" : "bad",
       text: `${outcomeTitle}.`,
       action: { label: showLabel, run: () => void navigate({ to: OVERVIEW_PATHNAME }) },

@@ -200,7 +200,7 @@ export interface ViewerHandle {
  * the other hand ms.
  */
 export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void {
-  // ───── Hilfen ─────
+  // ───── Helpers ─────
   const getElement = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
   const createElement = (tag: string, className?: string, text?: string | number) => {
     const node = document.createElement(tag);
@@ -292,9 +292,9 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   const transcriptList = getElement("transcript");
   const scroller = getElement("scroll");
 
-  // ───── Zustand ─────
+  // ───── State ─────
   const state = {
-    // Aktuelle Stelle in Sekunden Videozeit.
+    // Current position in seconds of video time.
     time: 0,
     isPlaying: false,
     rate: 1,
@@ -354,7 +354,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     };
   });
   const hiddenKinds = new Set<string>();
-  // Start of a recording, sync note and card share one toggle (“Beginn, Sync, Leerlauf”).
+  // Start of a recording, sync note and card share one toggle (“Aufnahmebeginn, Uhrenabgleich, Zwischenzeiten”).
   const GROUP_OF: Record<string, string> = { start: "tech", sync: "tech", card: "tech" };
   const isVisible = (entry: Entry) => !hiddenKinds.has(GROUP_OF[entry.kind] ?? entry.kind);
   entries.forEach((entry, entryIndex) =>
@@ -371,7 +371,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
 
   /**
    * A text as the search compares it: without case and accents, “ß” as “ss” (as the searches of the app do), the space
-   * that does not break before “Uhr” as the one people type. One letter can become two or none, so `starts` and `ends` say for each character where its letter stands in the text.
+   * that does not break before “Uhr” as the one people type. One letter can become two or none, so `starts` and `ends`
+   * say for each character where its letter stands in the text.
    */
   interface SearchableText {
     folded: string;
@@ -500,7 +501,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     search();
   });
 
-  // ───── Kontext ─────
+  // ───── Context ─────
   const contextButton = document.getElementById("context-button");
   const contextItems = [...document.querySelectorAll<HTMLElement>(".context-item")].map((item) => {
     const body = item.querySelector<HTMLElement>(".body");
@@ -598,7 +599,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   };
   getElement("keyboard-shortcuts-button").addEventListener("click", showKeyboardShortcuts);
 
-  // ───── Zeitleiste ─────
+  // ───── Timeline ─────
   const timeline = getElement("timeline");
   const episodeTrack = getElement("episodes");
   for (const segment of viewerData.segments) {
@@ -743,7 +744,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   seekSlider.max = String(Math.floor(DURATION_SECONDS));
   seekSlider.addEventListener("input", () => seek(Number(seekSlider.value)));
 
-  // Zoom: visible section v0…v1 (s). The lanes only shift their content (.zin).
+  // Zoom: visible section `viewFrom`…`viewTo` (s). The lanes only shift their content (`.zoom-inner`).
   const MIN_VIEW_LENGTH = Math.min(DURATION_SECONDS, 20);
   function setView(fromSeconds: number, toSeconds: number) {
     const viewLength = Math.min(DURATION_SECONDS, Math.max(MIN_VIEW_LENGTH, toSeconds - fromSeconds));
@@ -2120,7 +2121,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     return true;
   }
 
-  // Assistent „Erweiterte Tonspurkontrolle“
+  // The wizard “Erweiterte Tonspurkontrolle” (advanced audio track control)
   const trackControlDialog = getElement<HTMLDialogElement>("track-control");
   function setTrackControl(mode: "mix" | "known" | "free") {
     state.trackControl = mode;
@@ -2310,6 +2311,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     setTrackControl("free");
     return true;
   }
+  /** The file behind a remembered access; `null` when it is no longer there (moved, renamed or deleted since). */
+  const getFileOfHandle = (handle: { getFile: () => Promise<File> }) => handle.getFile().catch(() => null);
   async function grantTracksAndShow(file: File, handle: FileSystemFileHandle | null) {
     if (await grantTracks(file, handle)) openTrackControlDialog(3);
   }
@@ -2344,7 +2347,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     if (!handle?.requestPermission) return;
     const permission = await handle.requestPermission({ mode: "read" }).catch(() => "denied");
     if (permission !== "granted") return;
-    if (await grantTracks(await handle.getFile(), state.knownHandle, true))
+    const file = await getFileOfHandle(handle);
+    if (file && (await grantTracks(file, state.knownHandle, true)))
       showToast("Einzelspuren sind wieder frei. S und M stehen an den Gerätespuren.");
     else openTrackControlDialog(2);
   });
@@ -2370,7 +2374,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     });
   }
 
-  // ───── Suche ─────
+  // ───── Search ─────
   function search() {
     state.searchText = getElement<HTMLInputElement>("search-query").value;
     state.query = toSearchableText(state.searchText.trim()).folded;
@@ -2403,8 +2407,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     )
       ? "none"
       : "block";
-    // Invalid value, so `update` determines the current line anew (visibility may have changed). It no longer knows the
-    // line that was current: that one gives up the mark here.
+    // Invalid value, so `updateForPosition` determines the current line anew (visibility may have changed). It no
+    // longer knows the line that was current: that one gives up the mark here.
     entries[state.currentIndex]?.item.removeAttribute("aria-current");
     state.currentIndex = -2;
     updateForPosition();
@@ -2660,15 +2664,16 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   });
 
   // ───── Start ─────
+  // An address with “#t=seconds” opens at this position (the button “Stelle kopieren” (copy position) sets it). Before
+  // the video is asked: it is put there with its metadata.
+  const match = /^#t=(\d+)/.exec(location.hash);
+  if (match) state.time = clamp(Number(match[1]));
   // A long page is read more slowly than the head of the video beside it: its events are over by now.
   if (video.error) setMissing(true);
   else if (!host && video.readyState >= HTMLMediaElement.HAVE_METADATA) takeVideoMetadata();
   // The search takes both keys; the list of the keys names the one of this computer.
   const searchModifierKey = document.getElementById("search-modifier-key");
   if (searchModifierKey && /^(Mac|iP)/.test(navigator.platform)) searchModifierKey.textContent = "⌘";
-  // An address with “#t=seconds” opens at this position (the button “Stelle kopieren” (copy position) sets it).
-  const match = /^#t=(\d+)/.exec(location.hash);
-  if (match) state.time = clamp(Number(match[1]));
   getElement("video-duration").textContent = ` von ${formatVideoTime(DURATION_SECONDS)}`;
   layoutTimeline();
   setView(0, DURATION_SECONDS);
@@ -2696,7 +2701,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       const permission = queryPermission
         ? await queryPermission.call(handle, { mode: "read" }).catch(() => "prompt")
         : "prompt";
-      if (permission === "granted" && (await grantTracks(await handle.getFile(), handle, true))) return;
+      const file = permission === "granted" ? await getFileOfHandle(handle) : null;
+      if (file && (await grantTracks(file, handle, true))) return;
       setTrackControl("known");
     });
   // For tests and for looking things up in the console.

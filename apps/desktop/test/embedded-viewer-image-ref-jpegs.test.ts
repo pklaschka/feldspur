@@ -32,16 +32,17 @@ const moveOutOfSight = (imageRefIndex: number) => reportImageSight(imageRefIndex
 function startPage() {
   document.body.innerHTML = `<div id="transcript">${[0, 1]
     .map((index) => `<button class="image"><img data-img="${index}"></button>`)
-    .join("")}</div><dialog id="lightbox"></dialog>`;
+    .join(
+      "",
+    )}</div><dialog id="lightbox"><div id="lightbox-image"></div><p id="lightbox-status" role="status"></p></dialog>`;
   const messages: EmbeddedViewerToRoomMessage[] = [];
   return { messages, ...requestImageRefJPEGsInSight(document, (message) => messages.push(message)) };
 }
 
 /** Opens the dialog with a copy of the picture, as the viewer's script does on a click. */
 function enlargeImage(imageRefIndex: number): void {
-  const dialog = document.querySelector("dialog")!;
-  dialog.replaceChildren(getImage(imageRefIndex)!.cloneNode());
-  dialog.setAttribute("open", "");
+  document.getElementById("lightbox-image")!.replaceChildren(getImage(imageRefIndex)!.cloneNode());
+  document.querySelector("dialog")!.setAttribute("open", "");
 }
 
 const needed = (imageRefIndex: number, isOverdue = false) => ({ type: "imageRefJPEGNeeded", imageRefIndex, isOverdue });
@@ -109,6 +110,23 @@ describe("page of the embedded viewer: the pictures", () => {
     showImageRefJPEG(1, null);
     expect(document.querySelectorAll(".no-image")).toHaveLength(2);
     expect(document.querySelectorAll("[data-img='1']")).toHaveLength(0);
+    // And: whoever has the dialog read out hears it, having heard before that the picture is still loading
+    expect(document.getElementById("lightbox-status")!.textContent).toBe(
+      "[Bild lässt sich hier nicht zeigen, siehe Originaldatei]",
+    );
+  });
+
+  it.each`
+    enlargedImageRefIndex | circumstance
+    ${null}               | ${"no picture is enlarged"}
+    ${1}                  | ${"another picture is enlarged"}
+  `("announces nothing in the dialog for a picture that fails while $circumstance", ({ enlargedImageRefIndex }) => {
+    const { showImageRefJPEG } = startPage();
+    moveIntoSight(0);
+    if (enlargedImageRefIndex !== null) enlargeImage(enlargedImageRefIndex as number);
+    showImageRefJPEG(0, null);
+    expect(document.querySelectorAll(".no-image")).toHaveLength(1);
+    expect(document.getElementById("lightbox-status")!.textContent).toBe("");
   });
 
   it("asks for nothing any more once the page goes away", () => {

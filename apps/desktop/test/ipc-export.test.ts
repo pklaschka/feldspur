@@ -146,6 +146,29 @@ describe("exporting over IPC", () => {
     expect(await getExportDir()).toBe(DEFAULT_DIR);
   });
 
+  it("exports only into a folder the person chose: export folder, folder for one time, folder of a stopped export", async () => {
+    // Given: an export folder, and a folder for one time of another session
+    electron.chosenDir = DEFAULT_DIR;
+    await invoke(IPC.chooseExportDir);
+    electron.chosenDir = OTHER_DIR;
+    await invoke(IPC.chooseOneTimeExportDir, "s2");
+    // When, Then: a path of the UI's own, or the folder of another session, starts nothing
+    await expect(invoke(IPC.exportSession, "s1", { targetExportDir: tmpdir() })).rejects.toThrow("unexpected");
+    await expect(invoke(IPC.exportSession, "s1", { targetExportDir: OTHER_DIR })).rejects.toThrow("unexpected");
+    expect(work.runSessionExport).not.toHaveBeenCalled();
+    expect(electron.showOpenDialog).toHaveBeenCalledTimes(2);
+    // When, Then: the export folder named outright, and the folder an export stopped in, are taken
+    await invoke(IPC.exportSession, "s1", { targetExportDir: DEFAULT_DIR });
+    expect(getLastJob()).toMatchObject({ sessionId: "s1", targetExportDir: DEFAULT_DIR });
+    const archiveDir = join(userData, "Archiv");
+    keepSessionExportOutcome("s1", { kind: "failed", targetExportDir: archiveDir } as SessionExportOutcome);
+    await invoke(IPC.exportSession, "s1", { targetExportDir: archiveDir });
+    expect(getLastJob()).toMatchObject({ sessionId: "s1", targetExportDir: archiveDir });
+    // When, Then: a finished export elsewhere is no reason to write there again
+    keepSessionExportOutcome("s1", { kind: "written", dir: join(archiveDir, "Einsatz") } as SessionExportOutcome);
+    await expect(invoke(IPC.exportSession, "s1", { targetExportDir: archiveDir })).rejects.toThrow("unexpected");
+  });
+
   it("forgets how an export stopped when the same folder is chosen again, not when it is another one", async () => {
     // Given: an export into the folder for one time failed
     keepSessionExportOutcome("s1", { kind: "failed", targetExportDir: OTHER_DIR } as SessionExportOutcome);

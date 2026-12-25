@@ -52,8 +52,10 @@ import { formatEntryText, type SessionTranscript } from "./session-transcript.ts
  * the form is new; the montage video, whose key does not contain this number, stays in the folder.
  * 7: in the .docx no line reads as a false speaker in f4: the first time mark has a line of its own (“Beginn”), and the
  * head of a line stands once more after a line break. Again only the form is new.
+ * 8: the metadata (RO-Crate) follows the recommendations of RO-Crate 1.2: address of Feldspur, montage ID as a node,
+ * size of every source, links from the dataset to recordings and export. Again only the form is new.
  */
-export const FINGERPRINT_VERSION = 7;
+export const FINGERPRINT_VERSION = 8;
 
 /** JSON with Maps as sorted entries and without functions, so the same state yields the same text. */
 function toStableJson(value: unknown): string {

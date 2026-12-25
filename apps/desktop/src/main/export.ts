@@ -6,7 +6,8 @@
  * calls `exportSessionInRun` once per session. This file connects the parts: the steps before writing
  * (`export-preparation.ts`), the session's folder (`export-folder.ts`), montage video, session transcript and companion
  * log from `packages/media` (`exportSession`), the progress (`export-progress.ts`), the record of the last export in
- * the project file (`export-record.ts`) and the estimates that learn from it. Overlays and stills from PDFs are drawn
+ * the project file (`export-record.ts`), the estimates that learn from it, and how much space a stopped export lacks
+ * (`export-missing-space.ts`). Overlays and stills from PDFs are drawn
  * by the UI (`export-renderer-bridge.ts`).
  */
 import { join } from "node:path";
@@ -17,18 +18,16 @@ import {
   createSessionTranscriptForExport,
   getMontageFormat,
   getMontageRenderWorkSeconds,
-  isExportFileInFolder,
+  getExportFileKind,
   getExportFingerprint,
-  ensureSpace,
   exportSession,
-  getMontageVideoSpaceNeeds,
   log,
   requireExportDir,
   type ExportFileProgress,
   type ExportResult,
   type SessionTranscript,
 } from "@feldspur/media";
-import { toFeldspurError, toWire, type FeldspurError } from "@feldspur/core/errors";
+import { toFeldspurError, toWire } from "@feldspur/core/errors";
 import type {
   ExportStartDefaults,
   SessionExportEnd,
@@ -38,7 +37,9 @@ import type {
 import { getExportContents } from "./export-contents.ts";
 import { learnMontageRenderDuration } from "./export-duration.ts";
 import { findFormerSessionExportDir, getSessionExportDir, getMontageCacheRoot } from "./export-folder.ts";
+import { getMissingBytes } from "./export-missing-space.ts";
 import { findPathToFix } from "./export-path-to-fix.ts";
+import { allowShowingInFolder } from "./paths-to-show.ts";
 import { countOriginalsCheck, prepareExport } from "./export-preparation.ts";
 import {
   createExportProgress,
@@ -50,13 +51,13 @@ import { createExportRecordSaver } from "./export-record.ts";
 import { askRendererForOverlays, askRendererForStills } from "./export-renderer-bridge.ts";
 import {
   forgetSessionExportOutcome,
+  keepProjectExportOutcome,
   keepSessionExportOutcome,
   trackExportRun,
   type ExportRunReporter,
 } from "./export-run.ts";
-import { getExportSettings } from "./export-settings.ts";
 import { getProjectExportDefaults } from "./project-export-defaults.ts";
-import { getSizeFactor, learnMontageSize } from "./montage-size.ts";
+import { learnMontageSize } from "./montage-size.ts";
 import { setAsideOneTimeExportDirs, useUpOneTimeExportDir } from "./one-time-export-dir.ts";
 import { createProjectFolderTopGuard } from "./project-export-folder.ts";
 import { planSessionExport } from "./session-export-plan.ts";
@@ -114,7 +115,7 @@ function learnFromMontageVideo(
 ): void {
   if (!exportFiles.some(({ kind, state }) => kind === "montageVideo" && state === "done")) return;
   const montageFormat = getMontageFormat(settings);
-  const montageFileName = exportResult.files.find((fileName) => fileName.endsWith(".mp4"));
+  const montageFileName = exportResult.files.find((fileName) => getExportFileKind(fileName) === "montageVideo");
   if (montageFileName)
     learnMontageSize(sessionTranscript, join(exportResult.dir, montageFileName), settings.deviceTracks, montageFormat);
   if (exportResult.montageRenderDurationMs !== null)
@@ -161,6 +162,8 @@ async function writeSessionExport(
   const dir = getSessionExportDir(store, sessionId, targetExportDir, getBaseName(store, sessionTranscript));
   exportTrace.sessionExportDir = dir;
   const formerSessionExportDir = findFormerSessionExportDir(store, sessionId, dir);
+  // The card of the finished export offers to show it (“Früheren Ordner zeigen”).
+  if (formerSessionExportDir !== null) allowShowingInFolder(formerSessionExportDir);
   const exportRecordSaver = createExportRecordSaver(store, {
     sessionId,
     dir,
@@ -197,50 +200,6 @@ async function writeSessionExport(
   return { kind: "written", dir: exportResult.dir, tookDurationMs, originalsCheckCounts, formerSessionExportDir };
 }
 
-/** How much space `media/export.notEnoughSpace` says is missing, in bytes; null for any other error. */
-function getStatedMissingBytes(error: FeldspurError): number | null {
-  if (error.code !== "media/export.notEnoughSpace") return null;
-  const { missingBytes } = error.params as { missingBytes?: unknown };
-  return typeof missingBytes === "number" ? missingBytes : null;
-}
-
-/**
- * How much space is missing for an export that stopped for lack of it, in bytes.
- *
- * @param exportFiles The files of the export with their state when it stopped.
- * @returns null if the error is about something else, or if nothing useful can be said.
- */
-async function getMissingBytes(
-  error: FeldspurError,
-  { store, sessionId, targetExportDir, options }: SessionExportJob,
-  exportFiles: readonly ExportFileProgress[],
-): Promise<number | null> {
-  if (error.code !== "media/write-check.diskFull") return getStatedMissingBytes(error);
-  // The disk filled up although the check before had found enough. Now that the unfinished montage video is gone, the
-  // same check says what it would still need.
-  const isMontageVideoOpen = exportFiles.some(
-    (exportFile) => exportFile.kind === "montageVideo" && !isExportFileInFolder(exportFile),
-  );
-  if (!isMontageVideoOpen) return null;
-  try {
-    const settings = getExportSettings(store, sessionId, options.settings);
-    const spaceNeeds = await getMontageVideoSpaceNeeds(
-      createSessionTranscriptForExport(store, sessionId, settings),
-      targetExportDir,
-      {
-        format: getMontageFormat(settings),
-        deviceTracks: settings.deviceTracks,
-        cacheDir: join(getMontageCacheRoot(), sessionId),
-        sizeFactor: getSizeFactor(settings.videoQuality),
-      },
-    );
-    await ensureSpace(spaceNeeds);
-    return null;
-  } catch (spaceError) {
-    return getStatedMissingBytes(toFeldspurError(spaceError, "main/export"));
-  }
-}
-
 /**
  * Exports one session within a run, from the check of the originals to the record in the project file. Never throws:
  * however it ends is the answer, and it is kept for a window that asks later (`getSessionExportOutcome`).
@@ -273,7 +232,9 @@ export async function exportSessionInRun(
       const error = toFeldspurError(failure, "main/export");
       log("export", `failed: ${error.code}`);
       const exportFiles = getExportFiles();
-      const missingBytes = await getMissingBytes(error, sessionExportJob, exportFiles);
+      const { store, options } = sessionExportJob;
+      const stoppedExport = { store, sessionId, targetExportDir, chosenSettings: options.settings };
+      const missingBytes = await getMissingBytes(error, stoppedExport, exportFiles);
       const pathToFix = findPathToFix(error, { targetExportDir, sessionExportDir: exportTrace.sessionExportDir });
       return { kind: "failed", error: toWire(error), exportFiles, targetExportDir, overrides, missingBytes, pathToFix };
     });
@@ -296,6 +257,8 @@ export async function runSessionExport(sessionExportJob: SessionExportJob): Prom
     { kind: "session", sessionId, projectSessions: null },
     webContents,
     async (exportRunReporter) => {
+      // What the last export of all sessions said about each session no longer holds once one of them is exported.
+      keepProjectExportOutcome(null);
       const projectFolderTopGuard = createProjectFolderTopGuard(store, targetExportDir, options);
       const takeUpOneTimeExportDirs = setAsideOneTimeExportDirs([sessionId], targetExportDir);
       const sessionExportOutcome = await exportSessionInRun(exportRunReporter, sessionExportJob, {

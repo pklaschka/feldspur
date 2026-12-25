@@ -20,6 +20,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { copyOriginals, parseManifest, planOriginals, verifyFolder } from "../src/originals-copy.ts";
 import { MANIFEST_NAME, README_NAME, RO_CRATE_NAME } from "../src/dataset.ts";
 import { exportSession } from "../src/export.ts";
+import { getFileStampText } from "../src/export-keep.ts";
 import { getProjectFileName } from "../src/export-names.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { hasFFmpeg, makePhoto } from "./fixtures.ts";
@@ -350,6 +351,25 @@ describe.skipIf(!hasFFmpeg())("Export with originals", () => {
     expect(second.files.some((file) => file.startsWith("Originale/"))).toBe(false);
     expect(existsSync(join(out, "Originale"))).toBe(false);
     expect(existsSync(join(out, getProjectFileName(store)))).toBe(false);
+  });
+
+  it("notes the project file's copy as it lies there now, also when all copies of the originals stay", async () => {
+    // Given: exported with originals and the project file
+    const out = createOutDir("projektdatei-stempel");
+    const projectFileName = getProjectFileName(store);
+    const first = await exportSession(store, sessionId, out, { video: false, originals: true });
+    // When: exported again; the copies stay, the project file is copied anew
+    let originalsState = "";
+    const second = await exportSession(store, sessionId, out, {
+      video: false,
+      originals: true,
+      previousExport: first,
+      onFiles: (list) => (originalsState = list.find((file) => file.kind === "originals")!.state),
+    });
+    // Then: its stamp is that of the new copy, not of the one it replaced
+    expect(originalsState).toBe("kept");
+    expect(second.fileStamps[projectFileName]).toBe(getFileStampText(join(out, projectFileName)));
+    expect(second.fileStamps[projectFileName]).not.toBe(first.fileStamps[projectFileName]);
   });
 
   it("leaves out the project file when the project folder stores it once for all", async () => {

@@ -95,8 +95,8 @@ Offene Entscheidung
   zu entscheiden ist (@sec-widersprueche). Die Oberfläche zählt sie als Punkte ("10 Punkte offen", "Nächster Punkt").
 
 Prüfsummenliste
-: Die Datei `manifest-sha256.txt` mit der Prüfsumme jeder ausgegebenen Datei. Mit ihr stellt "Ordner prüfen" fest, ob
-  sich etwas geändert hat oder fehlt.
+: Die Datei `manifest-sha256.txt` mit der Prüfsumme jeder ausgegebenen Datei. Mit ihr stellt "Prüfsummen einer Ausgabe
+  prüfen" fest, ob sich etwas geändert hat oder fehlt.
 
 Quelle
 : Eine Originaldatei mit Prüfsumme und Kurzzeichen (`V-01`, `A-01`, `F-001`, `T-01`).

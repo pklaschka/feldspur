@@ -93,7 +93,8 @@ export function Field(props: FieldProps) {
   const errorElement = useAnnouncedError(Boolean(props.error));
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
-  const describedBy = [props.error && errorId, props.hint && hintId].filter(Boolean).join(" ") || undefined;
+  const describingIds = [props.error && errorId, props.hint && hintId].filter(Boolean).join(" ");
+  const describedBy = describingIds || undefined;
   return (
     <div className={cx(styles.field, LAYOUTS[props.layout ?? "stack"], props.className)}>
       <label htmlFor={id} className={styles.label}>

@@ -316,7 +316,7 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
       const maraRef = { "@id": "https://orcid.org/0000-0002-1825-0097" };
       // Then: whoever was present contributed, but Mara is an author already and is not named twice
       expect(root.contributor).toEqual([{ "@id": "#person-jo-ost" }, { "@id": "#person-toni-muster" }]);
-      expect(root.author).toEqual([maraRef]);
+      expect(root.author).toEqual(maraRef);
       // And: that she was present too says the event
       expect(crate["@graph"].find((node) => node["@id"] === "#einsatz")!.attendee).toEqual([
         maraRef,
@@ -399,12 +399,16 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
       name: "Marktstudie",
       datePublished: "2026-11-27T20:00:00.000Z",
       conformsTo: { "@id": PROFILE_URL },
-      identifier: createTestSessionTranscript().header.montageId,
-      author: [{ "@id": "https://orcid.org/0000-0002-1825-0097" }],
+      author: { "@id": "https://orcid.org/0000-0002-1825-0097" },
       license: { "@id": "https://creativecommons.org/licenses/by/4.0/" },
       temporalCoverage: "2026-09-14T08:16:30.500Z/2026-09-14T08:20:00.500Z",
     });
     expect(root).not.toHaveProperty("conditionsOfAccess");
+    // And: the montage ID stands there as a node of its own
+    expect(findNode((root.identifier as { "@id": string })["@id"])).toMatchObject({
+      "@type": "PropertyValue",
+      value: createTestSessionTranscript().header.montageId,
+    });
     // And: every file in the folder except the metadata itself is listed in it, with size as far as it was already
     // written
     const parts = (root.hasPart as { "@id": string }[]).map((part) => part["@id"]);

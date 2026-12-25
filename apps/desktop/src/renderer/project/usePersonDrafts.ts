@@ -94,8 +94,8 @@ export function usePersonDrafts(
   // The row being typed in: its message waits until the row is left.
   const [typedRowIndex, setTypedRowIndex] = useState<number | null>(null);
   const { peopleFieldRef, focusTargetRef } = useFocusAfterDrawing();
-  const applyPersonListChange = ({ changedPersonDrafts, isComplete = false, focusTarget }: PersonListChange) => {
-    if (changedPersonDrafts) updatePersonDrafts(changedPersonDrafts, isComplete);
+  const applyPersonListChange = ({ changedPersonDrafts, isComplete, focusTarget }: PersonListChange) => {
+    if (changedPersonDrafts) updatePersonDrafts(changedPersonDrafts, isComplete ?? false);
     if (focusTarget !== undefined) focusTargetRef.current = focusTarget;
   };
   // A role stands in parentheses, as in the preview: read as people only, it would look like a part of the name.

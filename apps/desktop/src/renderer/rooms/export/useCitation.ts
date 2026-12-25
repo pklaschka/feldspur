@@ -23,9 +23,8 @@ export function useCitation(
 ) {
   const platform = usePlatform();
   const { session } = sessionView;
-  const { data: lastViewedInPreviewPlainDateTimeMs = null } = useQuery(
-    getLastViewedInPreviewPlainDateTimeMsQuery(session.id),
-  );
+  const lastViewedInPreviewPlainDateTimeMs =
+    useQuery(getLastViewedInPreviewPlainDateTimeMsQuery(session.id)).data ?? null;
   const { data: projectOverview } = useQuery(getProjectOverviewQuery(platform));
   const { firstSessionTranscriptLinePlainDateTimeMs } = sessionExportOverview;
   const citation = formatMomentCitation({

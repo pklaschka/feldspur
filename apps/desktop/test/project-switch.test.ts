@@ -65,6 +65,7 @@ vi.mock("@feldspur/media", async (importOriginal) => {
 });
 const { registerIpc } = await import("../src/main/ipc/index.ts");
 const { closeStore, openStore, requireStore, setWindow } = await import("../src/main/state.ts");
+const { trackExportRun } = await import("../src/main/export-run.ts");
 registerIpc();
 // Otherwise set by the build (vite.config.ts); the export names the release date in the LIESMICH.
 vi.stubGlobal("__FELDSPUR_RELEASED__", "2026-01-01");
@@ -180,6 +181,37 @@ describe("project switch while a call is computing", () => {
     // Then: the switch counts, not what goes wrong in the old project afterwards
     await expect(pending).rejects.toThrow(SWITCHED);
     expect(log).toHaveBeenCalledWith(`[fehler] ${IPC.measureVolumeLevel} main/state ${SWITCHED}`);
+  });
+});
+
+describe("while an export runs", () => {
+  it("opens no other project and does not delete the session that is exported", async () => {
+    // Given: the export of one of two sessions, whose work is still going on
+    const store = requireStore();
+    const addSession = (title: string) => store.addSession({ title, date: "2026-09-14", place: "", extra: {} }).id;
+    const [exportedSessionId, otherSessionId] = [addSession("Wochenmarkt"), addSession("Hafen")];
+    const otherProjectPath = join(dir, `Zweites-${callCount}.feldspur`);
+    store.backupTo(otherProjectPath);
+    setWindow({ isDestroyed: () => true, setTitle: () => {} } as unknown as BrowserWindow);
+    let endExport = () => {};
+    const exportRun = trackExportRun(
+      { kind: "session", sessionId: exportedSessionId, projectSessions: null },
+      fakeWebContents(),
+      () => new Promise<void>((resolve) => (endExport = resolve)),
+    );
+    // When, Then: the project stays, with the session that is exported
+    await expect(call(IPC.openRecent, otherProjectPath)).rejects.toThrow("main/state.openDuringExport");
+    await expect(call(IPC.deleteSession, exportedSessionId)).rejects.toThrow("main/ipc/sessions.deleteWhileExport");
+    expect(requireStore()).toBe(store);
+    expect(store.listSessions().map((session) => session.id)).toContain(exportedSessionId);
+    // And: a session the export is not about can go
+    await call(IPC.deleteSession, otherSessionId);
+    // When, Then: once it is over, both work again
+    endExport();
+    await exportRun;
+    await call(IPC.deleteSession, exportedSessionId);
+    await call(IPC.openRecent, otherProjectPath);
+    expect(requireStore().path).toBe(otherProjectPath);
   });
 });
 

@@ -141,7 +141,10 @@ export interface ProjectApi {
   setProjectDataset(dataset: DatasetInfo): Promise<DatasetInfo>;
   /** Save the field calendar of the chosen days as an SVG graphic (dialog); path or null on cancel. */
   saveFieldCalendar(days: CalendarDay[]): Promise<string | null>;
-  /** Show a file in the file manager. */
+  /**
+   * Show a file or folder in the file manager: only a path the main process named itself (the field calendar just
+   * saved, `formerSessionExportDir`), passed back as it came; any other path is rejected.
+   */
   showInFolder(path: string): Promise<void>;
   /** Path of a file dropped via drag & drop. No IPC: the bridge answers this itself (`webUtils`). */
   getPathForFile(file: File): string;

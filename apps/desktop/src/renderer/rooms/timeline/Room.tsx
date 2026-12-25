@@ -58,9 +58,8 @@ function TimelineRoomContent({ sessionView }: { sessionView: SessionView }) {
   const platform = usePlatform();
   // Not through Suspense: the curves are a picture on top, the axis does not wait for them. Should they fail to come,
   // the bars stay without them; nothing the room needs is lost.
-  const { data: envelopes = NO_ENVELOPES } = useQuery(
-    getEnvelopesQuery(platform, sessionView.session.id, sessionView.analyzedCount ?? 0),
-  );
+  const envelopes =
+    useQuery(getEnvelopesQuery(platform, sessionView.session.id, sessionView.analyzedCount ?? 0)).data ?? NO_ENVELOPES;
   const timelineId = useId();
   const contentRange = getContentRange(sessionView) ?? axisRange;
   useTimelinePlayback(sessionView, contentRange);

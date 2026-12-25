@@ -22,9 +22,13 @@ import { showToast } from "../../ui/index.ts";
 export const countDeviatingFiles = (folderCheck: FolderCheck) =>
   folderCheck.changedFileNames.length + folderCheck.missingFileNames.length;
 
+/** By folder: takes the message about its last check away again; does nothing once that is closed. */
+const dismissCheckedToastByDir = new Map<string, () => void>();
+
 /**
  * The message after a check ended while the person was at another place: “Ordner geprüft: alle 8 Dateien unverändert.”
- * or how many differ, with “Ansehen”. It stays until it is closed: nothing else holds the result.
+ * or how many differ, with “Ansehen”. It stays until it is closed or the same folder has been
+ * checked anew: nothing else holds the result.
  *
  * @param onShow Opens the result as a dialog.
  */
@@ -47,7 +51,7 @@ function showCheckedToast(folderCheck: FolderCheck, i18n: I18n, onShow: () => vo
             other: "Ordner geprüft: alle # Dateien unverändert.",
           }),
         });
-  showToast({
+  const dismissCheckedToast = showToast({
     tone: deviatingFileCount > 0 ? "bad" : "good",
     text: i18n._(text),
     action: {
@@ -61,6 +65,7 @@ function showCheckedToast(folderCheck: FolderCheck, i18n: I18n, onShow: () => vo
     },
     persistent: true,
   });
+  dismissCheckedToastByDir.set(folderCheck.dir, dismissCheckedToast);
 }
 
 /** The address of a room “Ausgabe”; there a result always opens as a dialog. */
@@ -81,7 +86,7 @@ export function useStartExportFolderCheckFunction() {
   const queryClient = useQueryClient();
   const router = useRouter();
   const showErrorToast = useErrorToast();
-  const { data: exportFolderCheckRun = null } = useQuery(getExportFolderCheckRunQuery(platform));
+  const exportFolderCheckRun = useQuery(getExportFolderCheckRunQuery(platform)).data ?? null;
   const startingCount = useIsMutating({ mutationKey: EXPORT_FOLDER_CHECK_MUTATION_KEY });
   const getPathname = () => router.state.location.pathname;
   const checkMutation = useMutation({
@@ -92,6 +97,8 @@ export function useStartExportFolderCheckFunction() {
     onSuccess: (folderCheck, job) => {
       // null: the folder dialog was cancelled, or the check itself.
       if (!folderCheck) return;
+      // A message still standing about this folder tells what an earlier check found, which may no longer hold.
+      dismissCheckedToastByDir.get(folderCheck.dir)?.();
       const showOutcome = () => setExportFolderCheckOutcome(queryClient, { kind: "checked", folderCheck });
       if (getPathname() === job.startPathname || isExportRoomPathname(getPathname())) showOutcome();
       else showCheckedToast(folderCheck, i18n, showOutcome);
@@ -121,7 +128,7 @@ export function useStartExportFolderCheckFunction() {
 export function useExportFolderCheck() {
   const platform = usePlatform();
   const showErrorToast = useErrorToast();
-  const { data: exportFolderCheckRun = null } = useQuery(getExportFolderCheckRunQuery(platform));
+  const exportFolderCheckRun = useQuery(getExportFolderCheckRunQuery(platform)).data ?? null;
   return {
     ...useStartExportFolderCheckFunction(),
     exportFolderCheckRun,

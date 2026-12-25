@@ -14,6 +14,7 @@ import { getSessionViewQuery, usePlatform } from "../platform/index.ts";
 import { SESSION_COMMANDS, SessionName, useSessionActions } from "../project/index.ts";
 import { Button, CommandButton, Kbd, Tooltip, getTooltipProps } from "../ui/index.ts";
 import { ROOM_COMMANDS } from "./commands.ts";
+import { leaveFocusedField } from "./leaveFocusedField.ts";
 import { HeaderTools } from "./PageHead.tsx";
 import { findRoom, findRoomAfter, getRoomAddress, ROOMS, type OnwardButtonText } from "./rooms.ts";
 import styles from "./SessionHead.module.css";
@@ -136,7 +137,10 @@ function RoomTab(props: { sessionId: string; roomId: string; command: Command })
   const navigate = useNavigate();
   const tooltipId = useId();
   const roomLinkTarget = getRoomAddress(props.sessionId, props.roomId);
-  useCommand(props.command, () => void navigate(roomLinkTarget));
+  useCommand(props.command, () => {
+    leaveFocusedField();
+    void navigate(roomLinkTarget);
+  });
   const commandInfo = useCommandInfo(props.command);
   const { i18n } = useLingui();
   const workSummary = findRoom(props.roomId)?.workSummary;

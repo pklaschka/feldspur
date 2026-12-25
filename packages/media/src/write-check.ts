@@ -5,6 +5,7 @@
  * mainly about: an earlier export in the same folder is still open in Word, Excel or MAXQDA.
  */
 import { randomUUID } from "node:crypto";
+import { statSync } from "node:fs";
 import { open, rm } from "node:fs/promises";
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { defineErrors, type ErrorsOf, outside } from "@feldspur/core/errors";
@@ -16,6 +17,8 @@ const E = defineErrors("media/write-check", {
   someFileOpenElsewhere: outside(),
   diskFull: outside(),
   noWriteAccess: outside<{ dir: string }>(),
+  /** One file that lies there must not be changed, while its folder may be. */
+  fileWriteProtected: outside<{ file: string }>(),
   isFolder: outside<{ file: string }>(),
 });
 /** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
@@ -27,6 +30,21 @@ export const createDiskFullError = () => E.diskFull();
 /** What ffmpeg reports about a full drive, on Linux and macOS and on Windows. */
 const TOOL_DISK_FULL_MESSAGE = /No space left on device|not enough space on the disk/i;
 
+/** The permission bits that let anyone write a file; Windows clears them all for a file marked read-only. */
+const WRITE_PERMISSION_BITS = 0o222;
+
+/**
+ * Whether an error says that one existing file is write-protected: it lies there and could not even be opened. A file
+ * that could not be created or replaced is about the folder. Windows reports a read-only file like one that another
+ * program holds (`EPERM`); there the file's attribute tells them apart.
+ */
+function isAboutWriteProtectedFile({ code, syscall, path }: NodeJS.ErrnoException): boolean {
+  if (syscall !== "open" || typeof path !== "string") return false;
+  const stats = statSync(path, { throwIfNoEntry: false });
+  if (!stats?.isFile()) return false;
+  return code === "EACCES" || (code === "EPERM" && (stats.mode & WRITE_PERMISSION_BITS) === 0);
+}
+
 /**
  * Turns the known write errors (EBUSY/EPERM, ENOSPC, EACCES/EROFS, EISDIR) into an error with its own code, for which the
  * UI has an understandable text; the cause stays attached. Everything else comes back unchanged.
@@ -37,6 +55,8 @@ export function toFriendlyWriteError(failure: unknown, fallbackDir = ""): unknow
     return E.diskFull({}, { cause: failure });
   const error = failure as NodeJS.ErrnoException;
   const path = typeof error?.path === "string" ? error.path : "";
+  if (error && isAboutWriteProtectedFile(error))
+    return E.fileWriteProtected({ file: getShownFileName(path) }, { cause: failure });
   switch (error?.code) {
     case "EBUSY":
     case "EPERM":

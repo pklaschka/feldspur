@@ -39,7 +39,7 @@ function useOriginalsRuns() {
   const platform = usePlatform();
   const queryClient = useQueryClient();
   const showErrorToast = useErrorToast();
-  const { data: currentRun = null } = useQuery(getFileCheckRunQuery(platform));
+  const currentRun = useQuery(getFileCheckRunQuery(platform)).data ?? null;
   // On the mutations, not on the calls: they also run when the page has been left meanwhile.
   const checkOriginalsMutation = useMutation({
     mutationKey: FILE_CHECK_MUTATION_KEY,

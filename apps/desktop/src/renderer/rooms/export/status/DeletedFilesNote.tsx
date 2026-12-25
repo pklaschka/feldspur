@@ -1,7 +1,7 @@
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { PlannedExportFile } from "../../../../shared/api.ts";
-import { formatBytes, formatLabelList } from "../../../i18n/index.ts";
+import { formatBytes, toIntlLocale } from "../../../i18n/index.ts";
 import { EXPORT_FILE_ROWS } from "../exportFileRows.ts";
 import styles from "./DeletedFilesNote.module.css";
 
@@ -12,16 +12,16 @@ const COPIES_OF_ORIGINALS_TEXT = msg({
 });
 
 /**
- * What the next export deletes from the folder because its tick is gone, with its size, above the button that does it;
- * nothing while it deletes nothing.
+ * What the next export deletes from the folder because its tick is gone, each kind of file by name and their size
+ * together, above the button that does it; nothing while it deletes nothing.
  */
 export function DeletedFilesNote(props: { plannedExportFiles: readonly PlannedExportFile[] }) {
   const { i18n, t } = useLingui();
   const deletedFiles = props.plannedExportFiles.filter(({ nextAction }) => nextAction === "remove");
   if (deletedFiles.length === 0) return null;
-  const deletedFileList = formatLabelList(
+  // Every one by name, however many: `formatLabelList` cuts after the third, and the copies of the originals come late.
+  const deletedFileList = new Intl.ListFormat(toIntlLocale(i18n.locale), { type: "conjunction" }).format(
     deletedFiles.map(({ kind }) => t(kind === "originals" ? COPIES_OF_ORIGINALS_TEXT : EXPORT_FILE_ROWS[kind].name)),
-    i18n.locale,
   );
   const deletedSize = formatBytes(
     deletedFiles.reduce((byteSum, { sizeBytes }) => byteSum + (sizeBytes ?? 0), 0),

@@ -22,7 +22,10 @@ const getSessionOutcomeKey = (sessionId: string) => [SESSION_KEY, sessionId, SES
  */
 export const EXPORT_RUN_MUTATION_KEY = ["exportRun", "start"] as const;
 
-/** The export that runs, of a session or of all; `null` while none runs. Asked once, then kept in step. */
+/**
+ * The export that runs, of a session or of all; `null` while none runs. Asked once, then kept in step. After its end it
+ * stays a moment longer, until what it changed is answered (`followExportRun`).
+ */
 export function getExportRunQuery(platform: Platform) {
   return queryOptions({ queryKey: RUN_KEY, queryFn: () => platform.getExportRun(), staleTime: Infinity });
 }
@@ -30,23 +33,50 @@ export function getExportRunQuery(platform: Platform) {
 /**
  * Listens to what the main process says about the running export and puts it into the cache, whichever part of the app
  * started it. When it starts, the project's defaults and the history are asked for again: the first export asks for the
- * export folder and keeps it as the default (an undo step) before it starts, but is answered only at its end. Once it
+ * export folder and keeps it as the default (an undo step) before it starts, but is answered only at its end. How the
+ * last export of all sessions ended is asked for again as well, because the export of one session makes the main
+ * process forget it, and its dialog must not stay open over the run. Once it
  * is over, everything it changed is asked for again: how it ended, how each session's export compares with the session,
  * and the project's figures. Called once for the app (`PlatformProvider`).
+ *
+ * The run stays in the cache as it was said last until how it ended and how the sessions' exports compare now are
+ * answered. Otherwise the room “Ausgabe” would show for a moment what it knew before the export (“Noch nicht
+ * ausgegeben.” with a button that starts another one), give that card the focus and lose it with the card.
  *
  * @returns Stops listening.
  */
 export function followExportRun(platform: Platform, client: QueryClient): () => void {
+  /** Counts what the main process said, so that an end still waiting for its answers notices a run started since. */
+  let announcementCount = 0;
+  let isEndWaitingForAnswers = false;
   return platform.onExportRun((exportRun) => {
-    const isNewRun = exportRun !== null && !client.getQueryData(RUN_KEY);
-    client.setQueryData(RUN_KEY, exportRun);
-    if (exportRun && !isNewRun) return;
-    invalidateExportComparisons(client);
+    announcementCount += 1;
+    if (exportRun) {
+      const isNewRun = isEndWaitingForAnswers || !client.getQueryData(RUN_KEY);
+      isEndWaitingForAnswers = false;
+      client.setQueryData(RUN_KEY, exportRun);
+      if (!isNewRun) return;
+      void invalidateExportComparisons(client);
+      void client.invalidateQueries({ queryKey: OVERVIEW_KEY });
+      // The main process forgets how “Alle Einsätze ausgeben” ended as soon as one session is exported alone.
+      void client.invalidateQueries({ queryKey: PROJECT_OUTCOME_KEY });
+      invalidateHistory(client);
+      return;
+    }
+    const endAnnouncementCount = announcementCount;
+    isEndWaitingForAnswers = true;
     void client.invalidateQueries({ queryKey: OVERVIEW_KEY });
-    if (isNewRun) return invalidateHistory(client);
     void client.invalidateQueries({ queryKey: PROJECT_OUTCOME_KEY });
-    void client.invalidateQueries({
-      predicate: ({ queryKey }) => queryKey[0] === SESSION_KEY && queryKey[2] === SESSION_OUTCOME,
+    const sessionAnswers = [
+      invalidateExportComparisons(client),
+      client.invalidateQueries({
+        predicate: ({ queryKey }) => queryKey[0] === SESSION_KEY && queryKey[2] === SESSION_OUTCOME,
+      }),
+    ];
+    void Promise.allSettled(sessionAnswers).then(() => {
+      if (announcementCount !== endAnnouncementCount) return;
+      isEndWaitingForAnswers = false;
+      client.setQueryData(RUN_KEY, null);
     });
   });
 }

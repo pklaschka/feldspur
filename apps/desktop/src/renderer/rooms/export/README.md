@@ -17,10 +17,10 @@ jede Zeile der Liste zeigt, rechnet `exportFileListRows.ts`. Beides ist rein und
 (`apps/desktop/test/room-export.test.tsx`). Die Karten der Statusspalte liegen in `status/`, eine je Zustand.
 
 **Zustände** (`ExportRoomState`), in dieser Rangfolge: Ausgabe läuft, nichts auszugeben, Ausgabe hat angehalten
-(Originalprüfung, Fehler, abgebrochen), ein Ordner nur für die nächste Ausgabe gewählt, gerade in einen anderen Ordner ausgegeben, in diesen Ordner noch nicht
-ausgegeben, veraltet, aktuell. Dazu: Ordner nicht gewählt, Ordner
-fehlt oder ist nicht beschreibbar, Prüfung des Ordners läuft, Übersicht lädt oder lässt sich nicht laden. Alle stehen
-in der Galerie (`gallery/exportStates.tsx`, `endedExportStates.tsx`, Kennungen `export-…`).
+(Originalprüfung, Fehler, abgebrochen), ein Ordner nur für die nächste Ausgabe gewählt, gerade in einen anderen Ordner
+ausgegeben, in diesen Ordner noch nicht ausgegeben, veraltet, aktuell. Dazu: Ordner nicht gewählt, Ordner fehlt oder
+ist nicht beschreibbar, Prüfung des Ordners läuft, Übersicht lädt oder lässt sich nicht laden. Alle stehen in der
+Galerie (`gallery/export-room.tsx`, `gallery/export-ended.tsx`, Kennungen `export-…`).
 
 **Was sich ändern lässt:** Dateien, Videoeinstellungen und Ausgabeordner bleiben in jedem Zustand änderbar, auch nach
 „Der Ordner steht.“; gesperrt ist nur während einer laufenden Ausgabe. Weicht die Wahl vom Ordner ab, meldet der
@@ -31,7 +31,9 @@ wieder aktuell.
 letzte Ausgabe je Ordner (`ExportRecord`, Schlüssel aus Einsatz und Ordner). Ein neuer Ausgabeordner ist ein neuer
 Anfang (`SessionExportOverview.lastExport` ist leer); wo die letzte Ausgabe liegt, sagt `lastExportElsewhere`. Zurück
 im früheren Ordner gilt wieder, was dort liegt. Auch das Ende einer angehaltenen Ausgabe gilt nur für den Ordner, mit
-dem sie begann.
+dem sie begann. Nennt die Oberfläche beim Ausgeben einen Ordner (`targetExportDir`), nimmt der Hauptprozess nur einen,
+den er für diesen Einsatz kennt: den Ausgabeordner, den einmalig gewählten oder den, in dem die letzte Ausgabe anhielt
+(`isKnownTargetExportDir` in `main/ipc/export.ts`).
 
 **Einmalig in einen anderen Ordner:** „Einmalig in anderen Ordner ausgeben…“ wählt nur den Ordner und startet nichts.
 Der Hauptprozess merkt ihn sich je Einsatz (`main/one-time-export-dir.ts`), und die Übersicht spricht ab dann von diesem

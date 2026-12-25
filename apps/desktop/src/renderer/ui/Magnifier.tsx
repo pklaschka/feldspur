@@ -84,7 +84,9 @@ function drawLens(
  * Mount it only while it is switched on.
  */
 export function Magnifier(props: MagnifierProps) {
-  const { getMagnifiedElement, restingPoint, rotationDegrees = 0, magnification = 2 } = props;
+  const { getMagnifiedElement, restingPoint } = props;
+  const rotationDegrees = props.rotationDegrees ?? 0;
+  const magnification = props.magnification ?? 2;
   const lens = useRef<HTMLCanvasElement>(null);
   const restingX = restingPoint?.x ?? null;
   const restingY = restingPoint?.y ?? null;

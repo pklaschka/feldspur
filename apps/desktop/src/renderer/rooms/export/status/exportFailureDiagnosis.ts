@@ -36,11 +36,13 @@ const REMEDIES_BY_CODE: Readonly<Record<string, readonly ExportFailureRemedy[]>>
   "media/write-check.fileOpenElsewhere": ["retry", "showPathToFix", "otherDir"],
   "media/write-check.someFileOpenElsewhere": ["retry", "showPathToFix", "otherDir"],
   "media/write-check.noWriteAccess": ["otherDir", "showPathToFix", "retry"],
+  "media/write-check.fileWriteProtected": ["showPathToFix", "retry", "otherDir"],
   "media/write-check.isFolder": ["showPathToFix", "retry", "otherDir"],
   "media/export.pathTooLong": ["otherDir", "retry"],
   "media/export.exportDirMissing": ["otherDir", "retry"],
   "media/export.sessionExportDirGone": ["retry", "otherDir"],
   "media/export.foreignFileInFolder": ["showPathToFix", "retry", "otherDir"],
+  "media/export.changedFileInFolder": ["showPathToFix", "retry", "otherDir"],
   "media/export.originalInFolder": ["otherDir", "retry"],
   "media/export.projectFileInFolder": ["otherDir", "retry"],
 };

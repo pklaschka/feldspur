@@ -20,7 +20,7 @@ import {
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { createExportStandIns, resetRoomStores, type ExportStandInOptions } from "../src/renderer/platform/index.ts";
-import type { LastSessionExport, SessionExportEnd } from "../src/shared/api.ts";
+import type { ExportRun, LastSessionExport, SessionExportEnd } from "../src/shared/api.ts";
 import { click, closeApps, openApp, settle } from "./shell-app.tsx";
 
 beforeEach(() => setLocale("de"));
@@ -68,11 +68,83 @@ describe("what stays open to change", () => {
     expect(getButton("Ausgabeordner ändern…")?.disabled).toBe(false);
   });
 
+  it("keeps every video setting chosen while several are being saved, and takes back only the one that fails", async () => {
+    // Given: the main process answers each change when the test says so
+    const answers: { save: () => void; fail: () => void }[] = [];
+    await openRoom({}, (stand) => ({
+      setProjectExportDefaults: (patch) =>
+        new Promise((resolve, reject) => {
+          answers.push({
+            save: () => resolve(stand.setProjectExportDefaults(patch)),
+            fail: () => reject(createWireError("main/project.noProject", {})),
+          });
+        }),
+    }));
+    const getSettings = () =>
+      [...document.querySelectorAll<HTMLElement>('main li [role="radiogroup"]')]
+        .slice(0, 3)
+        .map((group) => group.querySelector("input:checked")?.closest("label")?.textContent);
+    const choose = (label: string) =>
+      click(
+        [...document.querySelectorAll<HTMLElement>("main li [role=radiogroup] label")]
+          .find((choice) => choice.textContent === label)
+          ?.querySelector("input"),
+      );
+    const answer = (callIndex: number, outcome: "save" | "fail") =>
+      act(async () => {
+        answers[callIndex]?.[outcome]();
+        await settle();
+      });
+    expect(getSettings()).toEqual(["720p", "25", "Ausgewogen"]);
+
+    // When: three settings are changed faster than the first change is saved
+    await choose("1080p");
+    await choose("30");
+    await choose("Hoch");
+    // Then: none of them jumps back
+    expect(getSettings()).toEqual(["1080p", "30", "Hoch"]);
+
+    // When: the first is saved, the second fails, the third is still on its way
+    await answer(0, "save");
+    await answer(1, "fail");
+    // Then
+    expect(getSettings()).toEqual(["1080p", "25", "Hoch"]);
+
+    // When: the third is saved
+    await answer(2, "save");
+    // Then
+    expect(getSettings()).toEqual(["1080p", "25", "Hoch"]);
+  });
+
   it("locks everything while the export runs", async () => {
     await openRoom({ exportRun: EXPORT_RUN });
     expect(getBoxes()).toHaveLength(0);
     expect(getRow("Montagevideo")?.querySelector("button[aria-expanded]")).toBeNull();
     expect(getButton("Ausgabeordner ändern…")?.disabled).toBe(true);
+  });
+
+  it("leaves the files of this session open to change while another session, started from here, is exported", async () => {
+    // Given: the main process answers an export only at its end
+    let announceExportRun: (exportRun: ExportRun | null) => void = () => {};
+    const otherSession = PROJECT.sessions.find((session) => session.id !== SESSION_ID)!;
+    await openRoom({}, () => ({
+      onExportRun: (listener) => {
+        announceExportRun = listener;
+        return () => {};
+      },
+      exportSession: () => new Promise(() => {}),
+    }));
+    // When: an export was asked for, Then: until it runs nothing can be changed
+    await click(getButton("Ausgeben"));
+    expect(getBoxes().filter((box) => !box.disabled && box.getAttribute("aria-disabled") !== "true")).toHaveLength(0);
+    // When: it runs, and the room shows a session it is not about
+    await act(async () => {
+      announceExportRun({ ...EXPORT_RUN, sessionId: otherSession.id });
+      await settle();
+    });
+    // Then: the files can be chosen like the video settings beside them; only another export cannot start
+    expect(getBoxes().filter((box) => !box.disabled && box.getAttribute("aria-disabled") !== "true")).toHaveLength(8);
+    expect(getButton("Ausgeben")?.disabled).toBe(true);
   });
 
   it("offers “Erneut ausgeben” once a choice after an export differs from what lies in the folder", async () => {

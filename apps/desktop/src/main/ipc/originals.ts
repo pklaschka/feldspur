@@ -6,7 +6,7 @@
  */
 import { existsSync } from "node:fs";
 import { dirname } from "node:path";
-import { dialog, shell } from "electron";
+import { dialog } from "electron";
 import { IPC } from "../../shared/api.ts";
 import {
   acceptNewVersion,
@@ -29,7 +29,7 @@ export function registerOriginalsIpc(): void {
   registerProjectOriginalsIpc();
 }
 
-/** The originals of one session: check, search in a folder, relink one by one, show one in its folder. */
+/** The originals of one session: check, search in a folder, relink one by one. */
 function registerSessionOriginalsIpc(): void {
   handle(IPC.getFileCheckRun, () => getCurrentFileCheckRun());
   handle(IPC.checkOriginals, (_event, sessionId: string, video: boolean) =>
@@ -74,7 +74,6 @@ function registerSessionOriginalsIpc(): void {
     const sessionId = await runWhileOpen(store, relinkFile(requireStillOpen(store), sourceId, path));
     return getSessionView(store, sessionId);
   });
-  handle(IPC.showInFolder, (_event, path: string) => shell.showItemInFolder(path));
 }
 
 /** The originals of the whole project, and a changed file taken as the new original. */

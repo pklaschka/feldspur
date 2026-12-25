@@ -76,6 +76,14 @@ export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
     }),
     hint: msg`Feldspur überschreibt sie nicht. Benenne sie um oder leg sie woandershin und versuch es noch einmal.`,
   }),
+  "media/export.changedFileInFolder": ({ folderName, fileName }) => ({
+    title: msg({
+      comment:
+        "{folderName}: name of the folder of this session's export; {fileName}: name of a file Feldspur wrote there at the last export and would now replace or remove, but someone edited it since",
+      message: `Die Datei „${fileName}“ im Ordner „${folderName}“ wurde seit der letzten Ausgabe geändert.`,
+    }),
+    hint: msg`Feldspur überschreibt sie nicht. Benenne sie um, leg sie woandershin oder lösch sie und versuch es noch einmal.`,
+  }),
   "media/export.exportDirMissing": ({ dir: folderPath }) => ({
     title: msg({
       comment: "{folderPath}: path of the export folder",
@@ -173,6 +181,13 @@ export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
       comment: "{folderPath}: path of the folder",
       message: `Keine Schreibrechte im Ordner „${folderPath}“.`,
     }),
+  }),
+  "media/write-check.fileWriteProtected": ({ file: fileName }) => ({
+    title: msg({
+      comment: "{fileName}: name of a file from an earlier export that the system does not let Feldspur change",
+      message: `„${fileName}“ ist schreibgeschützt und kann nicht ersetzt werden.`,
+    }),
+    hint: msg`Heb den Schreibschutz auf oder benenne die Datei um und versuch es noch einmal.`,
   }),
   "media/write-check.isFolder": ({ file: fileName }) => ({
     title: msg({ comment: "{fileName}: the name given", message: `„${fileName}“ ist ein Ordner, keine Datei.` }),

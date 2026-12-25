@@ -153,6 +153,38 @@ describe("the main area and the bar at the bottom", () => {
   });
 
   it.each`
+    situation                    | wholeFileNames                      | fileNames
+    ${"many sources"}            | ${[]}                               | ${["ZOOM0001.WAV", "ZOOM0002.WAV", "ZOOM0003.WAV", "ZOOM0004.WAV", "ZOOM0005.WAV"]}
+    ${"long names of the files"} | ${[]}                               | ${[1, 2, 3].map((part) => `2026-09-14_Wochenmarkt_Interview_Standbetreiberin_Teil-${part}_final.wav`)}
+    ${"one long name"}           | ${["ZOOM0001.WAV", "ZOOM0003.WAV"]} | ${["ZOOM0001.WAV", `${"Marktplatz_".repeat(12)}.wav`, "ZOOM0003.WAV"]}
+  `(
+    "keeps short label and position of every audio source where the bar is too narrow for $situation",
+    ({ fileNames, wholeFileNames }: { fileNames: string[]; wholeFileNames: string[] }) => {
+      // Given: more than the bar holds, also without the devices
+      const sounds = fileNames.map((fileName, soundIndex) => ({
+        label: `A-0${soundIndex + 1} Rekorder`,
+        fileName,
+        atMediaMs: (soundIndex + 1) * 60_000,
+      }));
+      const roomWidth = LAYOUT.bottom.width - 16 - 52;
+      const shortTextLength = sounds.map(({ fileName }) => `A-01 · ${fileName} · 0:01:00`).join("   ·   ").length;
+      expect(shortTextLength * CHARACTER_WIDTH).toBeGreaterThan(roomWidth);
+      // When
+      const soundsText = getTexts({ sounds }).find((text) => text.startsWith("A-01"))!;
+      // Then: only names of files are cut off, and the line fits
+      const soundTexts = soundsText.split("   ·   ");
+      expect(soundTexts).toHaveLength(sounds.length);
+      for (const [soundIndex, soundText] of soundTexts.entries()) {
+        expect(soundText.startsWith(`A-0${soundIndex + 1} · `)).toBe(true);
+        expect(soundText.endsWith(` · 0:0${soundIndex + 1}:00`)).toBe(true);
+      }
+      expect(soundsText.length * CHARACTER_WIDTH).toBeLessThanOrEqual(roomWidth);
+      // Then: a name that fits into its share of the line stays whole
+      for (const fileName of wholeFileNames) expect(soundsText).toContain(` · ${fileName} · `);
+    },
+  );
+
+  it.each`
     situation                     | overlayFrame                               | message             | soundText
     ${"only sound runs"}          | ${{ sounds: [RECORDER] }}                  | ${"Nur Ton"}        | ${"A-01 Rekorder · ZOOM0001.WAV · 1:00:00"}
     ${"nothing runs"}             | ${{ kind: "gap" }}                         | ${"Keine Aufnahme"} | ${"Kein Ton"}

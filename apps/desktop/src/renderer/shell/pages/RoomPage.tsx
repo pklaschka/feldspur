@@ -19,7 +19,7 @@ import { NotFound } from "./NotFound.tsx";
  * (`?source=…&at=…`, `?plainDateTimeMs=…`, `?episode=…`) moves the shared playback there.
  */
 export function RoomPage() {
-  const { sessionId = "" } = useParams({ strict: false });
+  const sessionId = useParams({ strict: false }).sessionId ?? "";
   const Component = findRoom(useOpenRoomId() ?? "")?.Component;
   useSeekToJumpTarget(sessionId, Component !== undefined);
   // Rooms do not bind `shell`: what is open in the other rooms and the way to the list “Offen” are handed in.

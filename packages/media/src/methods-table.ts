@@ -5,7 +5,7 @@
  * same texts. Only counted and measured values, no judgement.
  *
  * Context: the numbers come from `packages/media/src/methods-summary.ts`. The overview shows and copies the tables
- * (`apps/desktop/src/renderer/overview/Metrics.tsx`, via `apps/desktop/src/shared/methods-table.ts`), and the export's
+ * (`apps/desktop/src/renderer/project/Metrics.tsx`, via `apps/desktop/src/shared/methods-table.ts`), and the export's
  * LIESMICH (`packages/media/src/readme.ts`) inserts them for a single session.
  */
 import type { SourceKind } from "@feldspur/core";

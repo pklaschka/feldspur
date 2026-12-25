@@ -9,6 +9,7 @@ import { ProjectStore } from "@feldspur/core";
 import { createSessionTranscript, getViewerParts } from "@feldspur/media";
 import { runViewer } from "@feldspur/media/viewer-runtime";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+import { getViewerScript } from "../../../packages/media/src/viewer/html.ts";
 import type { Mp4AudioInfo, Mp4AudioTrack } from "../../../packages/media/src/viewer/mp4-audio.ts";
 import { stubHighlights } from "./stand-in-highlights.ts";
 
@@ -37,6 +38,7 @@ function getPageHtml(): string {
 
 interface ViewerWindow {
   feldspur: {
+    state: { knownHandle: unknown };
     grant: (file: File, handle: null) => Promise<boolean>;
     setTrackControl: (mode: "mix" | "free") => void;
   };
@@ -101,6 +103,22 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
+describe("Viewer: the script as the HTML file embeds it", () => {
+  it("runs from its source text alone, with nothing of the modules it was written in", async () => {
+    // Given: the page, and no viewer from a test before
+    document.body.innerHTML = getPageHtml();
+    Reflect.deleteProperty(window, "feldspur");
+    // When: the text between the page's script tags runs, where only the browser's globals exist. A name taken from
+    // the module around `runViewer`, `readMp4Audio` or `attachTooltips` would be unknown here.
+    new Function(getViewerScript())();
+    // Then: the viewer stands
+    expect(document.getElementById("video-duration")!.textContent).toBe(" von 0:00:00");
+    // And: it reads a file with the reader embedded beside it
+    expect(await getViewer().grant(new File(["no video"], "Markt.mp4"), null)).toBe(false);
+    expect(getText("track-control-chosen-file")).toBe("Markt.mp4 · kein MP4-Video");
+  });
+});
+
 describe("Viewer: which video “Erweiterte Tonspurkontrolle” takes", () => {
   it.each`
     video                               | comment                                                                | seconds | isTaken
@@ -125,6 +143,52 @@ describe("Viewer: which video “Erweiterte Tonspurkontrolle” takes", () => {
     expect(getText("track-control-expected-file")).toBe(
       "Wochenmarkt.mp4 · 0:01:00 · 2 Tonspuren · Montage-ID FS-AAAA-BBBB",
     );
+  });
+});
+
+describe("Viewer: an address with a position (“Stelle kopieren”)", () => {
+  it.each`
+    video                                         | readyState
+    ${"had its metadata before the script began"} | ${1}
+    ${"gets its metadata later"}                  | ${0}
+  `("puts a video that $video at the position, so it plays from there", ({ readyState }: { readyState: number }) => {
+    // Given: the address names second 30
+    location.hash = "#t=30";
+    // The DOM stand-in does not know the constant the script compares `readyState` with.
+    Object.assign(HTMLMediaElement, { HAVE_METADATA: 1 });
+    onTestFinished(() => {
+      location.hash = "";
+      Reflect.deleteProperty(HTMLMediaElement, "HAVE_METADATA");
+    });
+    // When: the page opens
+    showPage({ durationSeconds: 60, trackCount: 2, comment: "", audio: [AUDIO_TRACK] }, (video) => {
+      Object.defineProperty(video, "readyState", { configurable: true, value: readyState });
+      Object.defineProperty(video, "currentTime", { configurable: true, writable: true, value: 0 });
+    });
+    const video = document.querySelector("video")!;
+    if (readyState === 0) {
+      Object.defineProperty(video, "readyState", { configurable: true, value: 1 });
+      video.dispatchEvent(new Event("loadedmetadata"));
+    }
+    // Then
+    expect(video.currentTime).toBe(30);
+  });
+});
+
+describe("Viewer: a video the browser remembers (“Erneut freigeben”)", () => {
+  it("asks for the video anew when the remembered one is no longer at its place", async () => {
+    // Given: access is allowed again, but the file was moved since
+    showPage({ durationSeconds: 60, trackCount: 3, comment: "", audio: [AUDIO_TRACK, AUDIO_TRACK] });
+    getViewer().state.knownHandle = {
+      requestPermission: () => Promise.resolve("granted"),
+      getFile: () => Promise.reject(new DOMException("moved", "NotFoundError")),
+    };
+    // When
+    document.getElementById("track-control-allow-again")!.click();
+    // Then: the wizard stands at the step that grants a video
+    const wizard = document.querySelector<HTMLDialogElement>("#track-control")!;
+    await vi.waitFor(() => expect(wizard.open).toBe(true));
+    expect(wizard.dataset.at).toBe("2");
   });
 });
 

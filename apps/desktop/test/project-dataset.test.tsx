@@ -10,7 +10,7 @@ import { RESEARCHERS } from "../src/renderer/gallery/researchers.tsx";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { isSameDataset } from "../src/renderer/project/DatasetFields.tsx";
 import type { ProjectOverview } from "../src/shared/api.ts";
-import { click, closeApps, leave, openApp, type } from "./shell-app.tsx";
+import { click, closeApps, leave, openApp, press, type } from "./shell-app.tsx";
 
 beforeEach(() => setLocale("de"));
 afterEach(closeApps);
@@ -81,6 +81,20 @@ describe("“Projekt und Datensatz”", () => {
     // Leaving again without a change saves nothing.
     await leave(getField("Titel des Datensatzes"));
     expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("saves what was typed when a key leads to another page before the field was left", async () => {
+    // Given: a title typed, the focus still in its field
+    const save = await openPage();
+    await type(getField("Titel des Datensatzes"), "Zoobesuche");
+    expect(save).not.toHaveBeenCalled();
+
+    // When: the key for the overview takes the page away
+    await press({ key: "0", code: "Digit0", ctrlKey: true });
+
+    // Then: the page is gone, and the title is on its way to the project
+    expect(getField("Titel des Datensatzes")).toBeNull();
+    expect(save).toHaveBeenCalledExactlyOnceWith({ title: "Zoobesuche" });
   });
 
   it("offers the project's name as the title", async () => {

@@ -29,10 +29,13 @@ export interface ExportOptions {
   /** All checks are done; the first change in the target folder is about to be made. */
   onWriting?: () => void;
   /**
-   * This session's last export in the same folder (#227). Whatever of its files is not created this time (such as the
-   * montage video or the checksum list if they are deselected) is removed before writing, so the folder does not mix
-   * two versions. Without it, or if it did not finish, the same applies to all names an export with this file name
-   * could write. Other files in the folder stay untouched.
+   * This session's last export in the same folder (#227), finished or not. Its files are the ones this export may
+   * replace. Whatever of them is not created this time (such as the montage video or the checksum list if they are
+   * deselected) is removed before writing, so the folder does not mix two versions. Without it the folder has to tell
+   * which files Feldspur wrote (`getOwnFileNames`, `export-ownership.ts`). All other files in the folder stay untouched,
+   * also those with a name of this export: then the export refuses (`media/export.foreignFileInFolder`). It
+   * refuses as well before it replaces or removes one of its files that someone changed since, as far as the stamps
+   * here tell (`media/export.changedFileInFolder`).
    */
   previousExport?: ExportFolderState;
   /** Write every file, also those that could be kept in the folder. */
@@ -49,7 +52,7 @@ export interface ExportOptions {
    * that ends early, also after a crash.
    */
   onFolderStateChange?: (exportFolderState: ExportFolderState) => void;
-  /** Additionally an edit list for DaVinci Resolve (FCPXML) with stills next to it. */
+  /** Additionally an edit list for DaVinci Resolve (FCPXML); it names the originals where they lie on this computer. */
   resolve?: boolean;
   /** Cache for finished video segments (one folder of its own per session). */
   cacheDir?: string;

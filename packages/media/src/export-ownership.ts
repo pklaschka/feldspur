@@ -6,7 +6,8 @@
  * Context: the record of the last export into the folder says it (`ExportRecord.files`, kept file by file, also by an
  * export that ends early). Where the project remembers no export (it was opened from an older backup), the folder has
  * to tell: by its checksum list, or by what Feldspur writes into its files. `export-plan.ts` asks for the files to take
- * out, `export-check.ts` for those an export must not replace.
+ * out, `export-check.ts` for those an export must not replace. One of its own files that someone changed since is not
+ * replaced or taken out either (`isFileChangedSince` in `export-keep.ts`): the export stops at it.
  */
 import { closeSync, existsSync, openSync, readFileSync, readSync } from "node:fs";
 import { COMPANION_LOG_START } from "./companion-log.ts";

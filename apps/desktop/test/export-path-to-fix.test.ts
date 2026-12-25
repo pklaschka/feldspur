@@ -23,14 +23,15 @@ const createWriteError = (code: string, path?: string) =>
   toFriendlyWriteError(Object.assign(new Error(code), { code, path }), SESSION_DIR) as FeldspurError;
 
 it.each`
-  incident                                          | error                                                                                                          | path
-  ${"a file is open in another program"}            | ${createWriteError("EBUSY", join(SESSION_DIR, "Tag.docx"))}                                                    | ${join(SESSION_DIR, "Tag.docx")}
-  ${"a copy of an original is locked"}              | ${createWriteError("EPERM", join(SESSION_DIR, "Originale", "V-01.MP4"))}                                       | ${join(SESSION_DIR, "Originale", "V-01.MP4")}
-  ${"some file is open in another program"}         | ${createWriteError("EBUSY")}                                                                                   | ${SESSION_DIR}
-  ${"a folder has the name of a file"}              | ${createWriteError("EISDIR", join(SESSION_DIR, "Tag.docx"))}                                                   | ${join(SESSION_DIR, "Tag.docx")}
-  ${"the session's folder must not be changed"}     | ${createWriteError("EACCES", join(SESSION_DIR, "Tag.docx"))}                                                   | ${SESSION_DIR}
-  ${"the person's file has the name of a copy"}     | ${EXPORT_ERRORS.foreignFileInFolder({ folderName: "2026-09-14_Wochenmarkt", fileName: "Originale/V-01.MP4" })} | ${join(SESSION_DIR, "Originale", "V-01.MP4")}
-  ${"the drive is full: nothing to clear in there"} | ${createDiskFullError()}                                                                                       | ${null}
+  incident                                          | error                                                                                                               | path
+  ${"a file is open in another program"}            | ${createWriteError("EBUSY", join(SESSION_DIR, "Tag.docx"))}                                                         | ${join(SESSION_DIR, "Tag.docx")}
+  ${"a copy of an original is locked"}              | ${createWriteError("EPERM", join(SESSION_DIR, "Originale", "V-01.MP4"))}                                            | ${join(SESSION_DIR, "Originale", "V-01.MP4")}
+  ${"some file is open in another program"}         | ${createWriteError("EBUSY")}                                                                                        | ${SESSION_DIR}
+  ${"a folder has the name of a file"}              | ${createWriteError("EISDIR", join(SESSION_DIR, "Tag.docx"))}                                                        | ${join(SESSION_DIR, "Tag.docx")}
+  ${"the session's folder must not be changed"}     | ${createWriteError("EACCES", join(SESSION_DIR, "Tag.docx"))}                                                        | ${SESSION_DIR}
+  ${"the person's file has the name of a copy"}     | ${EXPORT_ERRORS.foreignFileInFolder({ folderName: "2026-09-14_Wochenmarkt", fileName: "Originale/V-01.MP4" })}      | ${join(SESSION_DIR, "Originale", "V-01.MP4")}
+  ${"the person changed a file of the last export"} | ${EXPORT_ERRORS.changedFileInFolder({ folderName: "2026-09-14_Wochenmarkt", fileName: "Originale/Test.feldspur" })} | ${join(SESSION_DIR, "Originale", "Test.feldspur")}
+  ${"the drive is full: nothing to clear in there"} | ${createDiskFullError()}                                                                                            | ${null}
 `("knows what to show when $incident", ({ error, path }) => {
   expect(findPathToFix(error, FOLDERS)).toBe(path);
 });

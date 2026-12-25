@@ -24,7 +24,7 @@ export function setProjectExportDefaultsInCache(
   projectExportDefaults: ProjectExportDefaults,
 ): void {
   client.setQueryData(DEFAULTS_KEY, projectExportDefaults);
-  invalidateExportComparisons(client);
+  void invalidateExportComparisons(client);
   void client.invalidateQueries({
     queryKey: OVERVIEW_KEY,
     predicate: ({ queryKey }) => queryKey[1] !== DEFAULTS_KEY[1],

@@ -60,6 +60,7 @@ import { getCitationInfo } from "../citation.ts";
 import { formatSoftwareLine } from "../../shared/methods-table.ts";
 import { ALL_VERSIONS_DOI } from "../../shared/citation.ts";
 import { getParentWindow, requireStore, requireStillOpen, runWhileOpen } from "../state.ts";
+import { createBugError } from "@feldspur/core/errors";
 
 /**
  * Software line for the LIESMICH (readme) and its reference for the metadata: as in “Feldspur zitieren” (cite
@@ -135,10 +136,38 @@ async function askForExportDir(
 const getOrAskForExportDir = async (store: ProjectStore): Promise<string | null> =>
   getProjectExportDefaults(store).exportDir ?? (await askForExportDir(store, "exportHere"))?.exportDir ?? null;
 
-/** The folder a session's export goes into, as the request names it; null: the folder dialog was cancelled. */
-async function getRequestedTargetExportDir(store: ProjectStore, request: SessionExportRequest): Promise<string | null> {
-  if (request.targetExportDir) return request.targetExportDir;
-  return getOrAskForExportDir(store);
+/**
+ * Whether the main process itself knows `dir` as a folder the session's next export may go into: the project's export
+ * folder, the one chosen for this one time, or the one its last export stopped in.
+ */
+function isKnownTargetExportDir(store: ProjectStore, sessionId: string, dir: string): boolean {
+  const oneTimeExportDir = getOneTimeExportDir(store, sessionId);
+  const sessionExportOutcome = getSessionExportOutcome(sessionId);
+  const stoppedInDir =
+    sessionExportOutcome && sessionExportOutcome.kind !== "written" ? sessionExportOutcome.targetExportDir : null;
+  return (
+    isProjectExportDir(store, dir) ||
+    (oneTimeExportDir !== null && isSamePath(oneTimeExportDir, dir)) ||
+    (stoppedInDir !== null && isSamePath(stoppedInDir, dir))
+  );
+}
+
+/**
+ * The folder a session's export goes into, as the request names it. The request only says which of the folders the
+ * person chose in a dialog is meant: an export writes and deletes there, so the UI never names a path of its own.
+ *
+ * @returns null: the folder dialog was cancelled.
+ * @throws A bug error for a folder the main process does not know for this session.
+ */
+async function getRequestedTargetExportDir(
+  store: ProjectStore,
+  sessionId: string,
+  request: SessionExportRequest,
+): Promise<string | null> {
+  if (!request.targetExportDir) return getOrAskForExportDir(store);
+  if (!isKnownTargetExportDir(store, sessionId, request.targetExportDir))
+    throw createBugError("main/ipc/export", "The UI asked for an export into a folder that was not chosen for it");
+  return request.targetExportDir;
 }
 
 /** “Einmalig in anderen Ordner ausgeben…”: asks for the folder of the session's next export; starts nothing. */
@@ -184,7 +213,7 @@ async function exportSessionAsRequested(
   const store = requireStore();
   // Before a dialog asks for a folder nothing could be exported into right now.
   requireNoExportRun();
-  const targetExportDir = await getRequestedTargetExportDir(store, request);
+  const targetExportDir = await getRequestedTargetExportDir(store, sessionId, request);
   if (!targetExportDir) return null;
   requireStillOpen(store);
   return runSessionExport({

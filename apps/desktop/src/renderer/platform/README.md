@@ -60,7 +60,9 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
   Stunde wird.
 - `getExportRunQuery()`: die laufende Ausgabe, eines Einsatzes oder aller, wie der Hauptprozess sie ansagt;
   `followExportRun()` hält sie aktuell, fragt an ihrem Beginn Vorgaben und Verlauf neu (der erste Lauf merkt sich den
-  gewählten Ordner) und an ihrem Ende alles, was sie geändert hat (`PlatformProvider`).
+  gewählten Ordner) und an ihrem Ende alles, was sie geändert hat (`PlatformProvider`). Bis Ausgang und Vergleich der Einsätze neu
+  beantwortet sind, bleibt der Lauf so stehen, wie er zuletzt angesagt war: Sonst zeigte der Raum „Ausgabe“ kurz den
+  Stand von vor der Ausgabe.
   `getSessionExportOutcomeQuery()`, `setSessionExportOutcome()` und `getProjectExportOutcomeQuery()`,
   `setProjectExportOutcome()`: wie die letzte Ausgabe ausging. Anders als bei den Originalen merkt sich das auch der
   Hauptprozess, damit ein neu geladenes Fenster es erfährt.

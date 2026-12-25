@@ -130,6 +130,25 @@ export const ENDED_EXPORT_STATES: readonly GalleryState[] = [
     }),
   },
   {
+    id: "export-failed-changed-file",
+    group: "rooms/export",
+    title:
+      "Ausgabe: stopped before writing, because the person changed a file of the last export that it would replace",
+    render: showRoom({
+      sessionExportOutcome: {
+        kind: "failed",
+        error: createWireError("media/export.changedFileInFolder", {
+          folderName: "2026-09-14_Wochenmarkt",
+          fileName: "2026-09-14_Wochenmarkt.docx",
+        }),
+        exportFiles: [],
+        targetExportDir: EXPORT_DIR,
+        missingBytes: null,
+        pathToFix: `${SESSION_EXPORT_DIR}/2026-09-14_Wochenmarkt.docx`,
+      },
+    }),
+  },
+  {
     id: "export-one-time-folder",
     group: "rooms/export",
     title: "Ausgabe: another folder chosen for the next export only, nothing started yet",

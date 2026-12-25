@@ -39,7 +39,8 @@ function getRecordingPlayerSession(sessionView: SessionView, source: SourceView)
 export function useRecordingPlayer(sessionView: SessionView, source: SourceView | null): RecordingPlayer | null {
   const getMediaAddress = useMediaAddress();
   const [held, setHeld] = useState<{ sourceId: string; player: RecordingMediaPlayer } | null>(null);
-  let player = held?.sourceId === source?.id ? (held?.player ?? null) : null;
+  const isPlayerOfSource = held?.sourceId === source?.id;
+  let player = isPlayerOfSource ? (held?.player ?? null) : null;
   if (source && !player) {
     const createAudioSourceSound = (recording: PlayableRecording): AudioSourceSound => {
       const audioSourceSound = new Audio();

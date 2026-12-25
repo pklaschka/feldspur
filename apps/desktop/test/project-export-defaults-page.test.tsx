@@ -136,6 +136,33 @@ describe("the page “Vorgaben für die Ausgabe”", () => {
     expect(getMain().textContent).not.toContain("Gespeichert");
   });
 
+  it("follows when undo takes a choice back", async () => {
+    // Given: the project keeps what was chosen, and undo restores what was there before
+    const standIns = createExportStandIns();
+    const defaultsAtOpening = await standIns.getProjectExportDefaults();
+    let isUndone = false;
+    await openPage(
+      {},
+      {
+        ...standIns,
+        getProjectExportDefaults: async () => (isUndone ? defaultsAtOpening : standIns.getProjectExportDefaults()),
+        getHistoryState: async () => ({ undo: "Vorgaben für die Ausgabe geändert", redo: null, serial: 1 }),
+        undo: async () => {
+          isUndone = true;
+          return { label: "Vorgaben für die Ausgabe geändert", project: PROJECT, sessionView: null, target: null };
+        },
+      },
+    );
+    await click(getInput("LIESMICH"));
+    expect(getInput("LIESMICH").checked).toBe(false);
+
+    // When
+    await click(document.querySelector('button[aria-label="Rückgängig"]'));
+
+    // Then
+    expect(getInput("LIESMICH").checked).toBe(true);
+  });
+
   it("leads to the overview, where all sessions are exported at once", async () => {
     const { history } = await openApp("/project/export", PROJECT, createExportStandIns());
     await click(getButton("Zur Übersicht"));

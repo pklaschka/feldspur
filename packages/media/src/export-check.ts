@@ -1,5 +1,6 @@
 /**
- * Checks before an export writes anything: names, protected files, files of the person, path length, drive, space, locked files,
+ * Checks before an export writes anything: names, protected files, files of the person, files of the last export that
+ * someone changed since, path length, drive, space, locked files,
  * permissions. If one fails, the folder and what lies in it are as before.
  *
  * Context: `exportSession` (`export.ts`) runs them once it knows which files it writes and which ones it keeps.
@@ -8,6 +9,7 @@ import { statSync } from "node:fs";
 import { mkdir, rmdir } from "node:fs/promises";
 import { basename, dirname, resolve } from "node:path";
 import { EXPORT_ERRORS } from "./export-errors.ts";
+import { isFileChangedSince } from "./export-keep.ts";
 import { isSameFile, type ProtectionCheck } from "./export-protection.ts";
 import { ensureSpace, type SpaceNeed } from "./export-space.ts";
 import { createForeignFileCheck } from "./export-ownership.ts";
@@ -49,6 +51,8 @@ export interface FolderChecks {
   fileNamesToRemove: readonly string[];
   /** The files in the folder that Feldspur wrote (`getOwnFileNames`). */
   ownFileNames: readonly string[];
+  /** The stamps the last export noted for its files (`ExportRecord.fileStamps`); empty if there was none. */
+  fileStampsAtLastExport: Readonly<Record<string, string>>;
   copies: readonly OriginalCopy[];
   /** Name of the project file's copy and path of the open project file. */
   projectFile: { copyName: string | null; openPath: string };
@@ -89,6 +93,27 @@ function ensureNothingForeignOverwritten({ outDir, fileNamesToWrite, ownFileName
 }
 
 /**
+ * Throws if the export would replace or take out one of Feldspur's files that someone changed since the last export:
+ * it holds work of the person's. A copy of an original with the size of its original only shows when it is read
+ * (`ExportFolder.claim`).
+ */
+function ensureNothingChangedLost({
+  outDir,
+  fileNamesToWrite,
+  fileNamesToRemove,
+  fileStampsAtLastExport,
+  isProtected,
+}: FolderChecks): void {
+  const changedFileName = [...fileNamesToWrite, ...fileNamesToRemove].find((fileName) => {
+    const path = getOutPath(outDir, fileName);
+    // An original or the open project file is neither replaced nor taken out.
+    return !isProtected(path) && isFileChangedSince(path, fileStampsAtLastExport[fileName]);
+  });
+  if (changedFileName)
+    throw EXPORT_ERRORS.changedFileInFolder({ folderName: basename(outDir), fileName: changedFileName });
+}
+
+/**
  * Runs all checks and creates the folder if it is missing.
  *
  * @returns Takes back a folder created here, as long as nothing lies in it; for an export that ends before writing.
@@ -97,6 +122,7 @@ export async function prepareFolder(folderChecks: FolderChecks): Promise<() => P
   const { outDir, fileNamesToWrite, fileNamesToRemove, isProtected } = folderChecks;
   ensureNothingProtectedOverwritten(folderChecks);
   ensureNothingForeignOverwritten(folderChecks);
+  ensureNothingChangedLost(folderChecks);
   const pathsToWrite = fileNamesToWrite.map((fileName) => getOutPath(outDir, fileName));
   ensurePathLengths(pathsToWrite);
   const parentDir = dirname(resolve(outDir));

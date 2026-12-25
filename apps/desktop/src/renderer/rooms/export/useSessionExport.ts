@@ -19,17 +19,18 @@ import {
  * The running export, how the session's last one ended, and the calls of the room.
  *
  * @returns `exportRun`: the export that runs, of whichever session (`null`: none); `sessionExportOutcome`: how this
- *   session's last export ended; `isStarting`: an export was asked for and the main process has not said yet that it
- *   runs; `startExport` (does nothing while one runs), `cancelExport`, `dismissOutcome`.
+ *   session's last export ended; `isStarting`: an export was asked for, of a session or of all, and the main process
+ *   has not said yet that it runs (or has said that it is over, but not yet how it ended); `startExport` (does nothing
+ *   while one runs), `cancelExport`, `dismissOutcome`.
  */
 export function useSessionExport(sessionId: string) {
   const platform = usePlatform();
   const queryClient = useQueryClient();
   const showErrorToast = useErrorToast();
-  const { data: exportRun = null } = useQuery(getExportRunQuery(platform));
-  const outcomeQuery = getSessionExportOutcomeQuery(platform, sessionId);
-  const { data: sessionExportOutcome = null } = useQuery(outcomeQuery);
-  const isStarting = useIsMutating({ mutationKey: EXPORT_RUN_MUTATION_KEY }) > 0;
+  const exportRun = useQuery(getExportRunQuery(platform)).data ?? null;
+  const sessionExportOutcome = useQuery(getSessionExportOutcomeQuery(platform, sessionId)).data ?? null;
+  // The main process answers a started export only at its end, so the question stays open for the whole run.
+  const isStarting = useIsMutating({ mutationKey: EXPORT_RUN_MUTATION_KEY }) > 0 && exportRun === null;
   const exportMutation = useMutation({
     mutationKey: EXPORT_RUN_MUTATION_KEY,
     mutationFn: (job: { sessionId: string; request: SessionExportRequest }) =>

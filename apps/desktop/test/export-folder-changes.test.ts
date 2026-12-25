@@ -3,7 +3,7 @@
  * put into a folder stays, what lies in other export folders stays, and every place of the UI speaks of the same last
  * export. Needs ffmpeg, otherwise skipped.
  */
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { ProjectExportDefaults, ProjectStore } from "@feldspur/core";
@@ -21,7 +21,7 @@ vi.mock("electron", () => ({
   powerSaveBlocker: fakePowerSaveBlocker(),
 }));
 const { runSessionExport } = await import("../src/main/export.ts");
-const { getSessionExportOutcome } = await import("../src/main/export-run.ts");
+const { abortExport, getSessionExportOutcome } = await import("../src/main/export-run.ts");
 const { getOneTimeExportDir, keepOneTimeExportDir } = await import("../src/main/one-time-export-dir.ts");
 const { setWindow } = await import("../src/main/state.ts");
 const { getExportStatus, getOverviewSessions } = await import("../src/main/export-settings.ts");
@@ -180,6 +180,90 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
     rmSync(ownPath);
     expect(await exportTo(out)).toBe(sessionExportDir);
     expect(await exportTo(out)).toBe(sessionExportDir);
+  });
+
+  it("stops at a file of its last export that the person changed, until it is out of the way", async () => {
+    // Given: an export; the person writes notes into the session transcript
+    const sessionExportDir = await exportTo(out);
+    const transcriptPath = join(sessionExportDir, "2026-09-14_Wochenmarkt.docx");
+    writeFileSync(transcriptPath, "meine Notizen");
+    const filesBefore = readFolder(sessionExportDir);
+    const recordBefore = store.getExportRecord(sessionId);
+    // When
+    const error = await failToExport(SETTINGS);
+    // Then: it names the file, nothing changed, and the main process knows which file to show
+    expect(error).toMatchObject({
+      code: "media/export.changedFileInFolder",
+      params: { folderName: "2026-09-14_Wochenmarkt", fileName: "2026-09-14_Wochenmarkt.docx" },
+    });
+    expect(readFolder(sessionExportDir)).toEqual(filesBefore);
+    expect(store.getExportRecord(sessionId)).toEqual(recordBefore);
+    expect(getSessionExportOutcome(sessionId)).toMatchObject({ kind: "failed", pathToFix: transcriptPath });
+    // And: “Alle Einsätze ausgeben” leaves the session alone while its export is current, and stops at the file in the
+    // same way once it would write the session
+    const { exportDir: _exportDir, ...settings } = getProjectExportDefaults(store);
+    const exportAllSessions = async () => {
+      const { webContents } = openExportWindow(setWindow);
+      return (await runProjectExport(store, webContents, out, { settings, sessionIds: [sessionId] })).sessions;
+    };
+    expect(await exportAllSessions()).toMatchObject([{ outcome: "unchanged" }]);
+    store.updateSession(sessionId, { place: "Nordstadt" });
+    expect(await exportAllSessions()).toMatchObject([
+      { outcome: "failed", error: { code: "media/export.changedFileInFolder" } },
+    ]);
+    expect(readFolder(sessionExportDir)).toEqual(filesBefore);
+    // When: the person renames the file
+    const renamedPath = join(sessionExportDir, "Meine Notizen.docx");
+    renameSync(transcriptPath, renamedPath);
+    // Then: the export goes on in the same folder, twice, and the renamed file stays
+    expect(await exportTo(out)).toBe(sessionExportDir);
+    expect(await exportTo(out)).toBe(sessionExportDir);
+    expect(readFileSync(transcriptPath).subarray(0, 2).toString()).toBe("PK");
+    expect(readFileSync(renamedPath, "utf8")).toBe("meine Notizen");
+  });
+
+  it("never stops on the way through export, export again, cancelled export, renamed session, export again", async () => {
+    const settings = { ...SETTINGS, originals: true, roCrate: true };
+    /** Cancels once the first file of the export lies in the folder. */
+    const cancelExport = async () => {
+      const { webContents } = openExportWindow(setWindow, (exportRun) => {
+        if (exportRun?.exportProgress?.exportFiles?.some(({ state }) => state === "done")) abortExport();
+      });
+      const outcome = await runSessionExport({
+        store,
+        webContents,
+        sessionId,
+        targetExportDir: out,
+        options: { settings },
+      });
+      expect(outcome.kind).toBe("cancelled");
+    };
+    const exportAllSessions = async (outcome: "written" | "unchanged") => {
+      const { webContents } = openExportWindow(setWindow);
+      const { sessions } = await runProjectExport(store, webContents, out, { settings, sessionIds: [sessionId] });
+      expect(sessions).toMatchObject([{ outcome }]);
+    };
+    // The whole way twice: the second round starts from a folder that has been through everything. Any file taken for
+    // changed would stop an export, and `exportTo` would throw.
+    for (const round of [1, 2]) {
+      await exportTo(out, settings);
+      await exportTo(out, settings);
+      store.updateSession(sessionId, { place: `Nordstadt ${round}` });
+      await cancelExport();
+      await exportTo(out, settings);
+      // Fewer files: the copies of the originals and the metadata are taken out.
+      await exportTo(out, SETTINGS);
+      // Another name and back: each folder keeps its own export.
+      store.updateSession(sessionId, { title: "Flohmarkt" });
+      await exportTo(out, settings);
+      await cancelExport();
+      store.updateSession(sessionId, { title: "Wochenmarkt" });
+      await exportTo(out, settings);
+      store.updateSession(sessionId, { place: `Südstadt ${round}` });
+      await exportAllSessions("written");
+      await exportAllSessions("unchanged");
+    }
+    expect(store.getExportRecord(sessionId)).toMatchObject({ isIncomplete: false });
   });
 
   it.each`

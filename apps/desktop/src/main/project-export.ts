@@ -17,7 +17,7 @@ import type { FieldSession, ProjectStore } from "@feldspur/core";
 import {
   createSessionTranscriptForExport,
   getProjectFileName,
-  isSamePath,
+  isSameFile,
   log,
   README_NAME,
   requireExportDir,
@@ -221,7 +221,7 @@ function checkSessionsInFolder(
 function prepareProjectFolder(store: ProjectStore, dir: string, options: ProjectExportOptions): void {
   requireExportDir(dir);
   const { settings } = options;
-  if (settings.originals && isSamePath(join(dir, getProjectFileName(store)), store.path)) throw E.projectFileInFolder();
+  if (settings.originals && isSameFile(join(dir, getProjectFileName(store)), store.path)) throw E.projectFileInFolder();
   if (isTopOfOtherProject(store, dir)) throw E.otherProjectInFolder({ dir });
   const foreignFile = findForeignTopFile(store, dir, settings);
   if (foreignFile) throw E.foreignReadme({ dir, name: foreignFile });

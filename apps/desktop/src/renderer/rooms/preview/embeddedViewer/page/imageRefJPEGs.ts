@@ -22,7 +22,7 @@ const NO_PICTURE_TEXT = "[Bild lässt sich hier nicht zeigen, siehe Originaldate
 export interface ImageRefJPEGs {
   /**
    * Shows a picture the room delivered, or the note that it cannot be shown (`jpegBytes: null`), at its line and in the
-   * dialog that enlarges it, if that is open.
+   * dialog that enlarges it, if that is open; there the note is also announced to screen readers.
    */
   showImageRefJPEG: (imageRefIndex: number, jpegBytes: ArrayBuffer | null) => void;
   /** Lets go of all pictures, as the page goes away. */
@@ -90,6 +90,11 @@ export function requestImageRefJPEGsInSight(frameDocument: Document, sendToRoom:
       if (images.length === 0) return;
       for (const image of images) sightObserver.unobserve(image);
       if (!jpegBytes) {
+        // Screen readers have read in the dialog that the picture is still loading (`runtime.ts`), and would not
+        // learn that the note has taken its place.
+        const lightboxStatus = frameDocument.getElementById("lightbox-status");
+        if (lightboxStatus && images.some((image) => image.closest("dialog[open]")))
+          lightboxStatus.textContent = NO_PICTURE_TEXT;
         for (const image of images) (image.closest(".image") ?? image).replaceWith(createNoPictureNote());
         return;
       }

@@ -20,8 +20,10 @@ vi.mock("electron", () => ({
   app: { getPath: () => userData },
   ipcMain: { on: () => {}, handle: () => {} },
   powerSaveBlocker: fakePowerSaveBlocker(),
+  shell: { showItemInFolder: () => {} },
 }));
 const { runSessionExport } = await import("../src/main/export.ts");
+const { showAllowedPathInFolder } = await import("../src/main/paths-to-show.ts");
 const { abortExport } = await import("../src/main/export-run.ts");
 const { setWindow } = await import("../src/main/state.ts");
 const { getExportSettings } = await import("../src/main/export-settings.ts");
@@ -211,6 +213,8 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     expect(readdirSync(oldDir).sort()).toEqual(oldFileNames);
     // And: the outcome names the old folder, once
     expect(again.formerSessionExportDir).toBe(oldDir);
+    expect(() => showAllowedPathInFolder(oldDir)).not.toThrow();
+    expect(() => showAllowedPathInFolder(out)).toThrow("unexpected");
     expect((await exportTo(id, out, ALL)).formerSessionExportDir).toBeNull();
     // And: a folder chosen for one time leaves nothing next to it
     const otherOut = createExportDir(dir, "frueher-anderswo");

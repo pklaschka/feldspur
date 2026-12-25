@@ -175,7 +175,7 @@ svg.no-shrink {
   border-radius: 6px;
 }
 
-/* ───── Aufbau ───── */
+/* ───── Layout ───── */
 .app {
   display: grid;
   grid-template-columns: minmax(400px, 46fr) minmax(0, 54fr);
@@ -185,7 +185,7 @@ svg.no-shrink {
   grid-template-columns: minmax(380px, 40fr) minmax(0, 36fr) minmax(320px, 24fr);
 }
 
-/* ───── Bühne: oben der Projektor in Umbra, darunter der Tisch in Salbei ───── */
+/* ───── Stage: the projector in umber at the top, below it the table in sage ───── */
 .stage {
   display: flex;
   flex-direction: column;
@@ -361,7 +361,7 @@ svg.no-shrink {
   white-space: nowrap;
   overflow: hidden;
 }
-/* Uhrzeit: ein Feld zum Tippen („1305“, Enter), das wie die laufende Uhrzeit aussieht */
+/* Time of day: a field to type into (“1305”, Enter) that looks like the running time of day */
 #current-plain-time {
   box-sizing: content-box;
   width: 8ch;
@@ -407,7 +407,7 @@ svg.no-shrink {
   width: 64px;
 }
 
-/* Tisch: Punktraster wie im Feldbuch, darauf das Blatt mit den Bahnen */
+/* Table: a grid of dots as in the field book, on it the sheet with the tracks */
 .controls {
   flex: 1 0 auto;
   display: flex;
@@ -419,7 +419,7 @@ svg.no-shrink {
   background-size: 14px 14px;
   position: relative;
 }
-/* Schattenkante des Projektors auf dem Tisch (eigener Streifen, keine Kartenfläche) */
+/* The projector's edge of shadow on the table (a strip of its own, not the face of a card) */
 .controls::before {
   content: "";
   position: absolute;
@@ -430,7 +430,7 @@ svg.no-shrink {
   background: linear-gradient(rgb(0 0 0 / 0.16), transparent);
   pointer-events: none;
 }
-/* Zeitleiste = Blatt aus dem App-Symbol. Beschriftung so breit wie der längste Gerätename. */
+/* Timeline = the sheet from the app's symbol. The labels are as wide as the longest device name. */
 .timeline {
   position: relative;
   display: grid;
@@ -500,7 +500,7 @@ svg.no-shrink {
   position: relative;
   height: 26px;
 }
-/* Raster: Uhrzeiten oben, feine Linien durch alle Bahnen (wie in „Durchsehen“) */
+/* Grid: times of day at the top, fine lines through all tracks (as on the app's time axis) */
 .grid {
   position: absolute;
   left: var(--label-width);
@@ -580,7 +580,7 @@ svg.no-shrink {
   bottom: 5px;
   background-image: repeating-linear-gradient(135deg, var(--line-2) 0 3px, transparent 3px 7px);
 }
-/* Zeit, auf die sich ein Tagebucheintrag bezieht: läuft zum Anfang hin aus */
+/* The time a diary entry refers to: fades out towards its start */
 .diary-entry-referred-range {
   position: absolute;
   top: 3px;
@@ -715,7 +715,7 @@ svg.no-shrink {
 .app:not([data-track-control="free"]) .track-button {
   display: none;
 }
-/* Zeitzeiger: die Fahne aus dem Symbol, ragt über das Blatt hinaus */
+/* Playhead: the flag from the symbol, reaches beyond the sheet */
 .playhead {
   position: absolute;
   top: -9px;
@@ -757,7 +757,7 @@ svg.no-shrink {
   display: none;
   z-index: 3;
 }
-/* Die Tooltips der Seite (tooltips.ts): dunkel auf Hell und umgekehrt, wie in der App. */
+/* The page's tooltips (tooltips.ts): dark on light and the other way round, as in the app. */
 .title-tooltip {
   position: fixed;
   inset: auto;
@@ -774,7 +774,7 @@ svg.no-shrink {
   overflow-wrap: break-word;
   box-shadow: 0 10px 30px -8px rgb(var(--shadow) / 0.4);
 }
-/* Eine Taste im dunklen Tooltip ist hell gezeichnet. */
+/* A key in the dark tooltip is drawn light. */
 .title-tooltip kbd {
   padding: 1px 5px;
   border-color: color-mix(in srgb, var(--panel) 40%, transparent);
@@ -814,7 +814,7 @@ svg.no-shrink {
   border-radius: 999px;
   pointer-events: none;
 }
-/* Tonspuren: Standard ist die Mischung. Die Einzelspuren öffnet ein ruhiger Knopf. */
+/* Audio tracks: the mix by default. A quiet button opens the individual tracks. */
 #mix-state {
   white-space: nowrap;
   overflow: hidden;
@@ -951,7 +951,7 @@ svg.no-shrink {
   letter-spacing: 0.04em;
 }
 
-/* ───── Blatt: Einsatztranskript ───── */
+/* ───── Sheet: session transcript ───── */
 .sheet {
   background: var(--panel);
   display: flex;
@@ -1191,7 +1191,7 @@ svg.no-shrink {
   margin: 0;
   padding: 0 0 40vh;
 }
-/* Randspalte: Uhrzeit, dann das Zeichen der Zeilenart (Linien-Icons der Marke) */
+/* Margin column: time of day, then the icon of the line kind (the brand's line icons) */
 .transcript-line {
   display: grid;
   grid-template-columns: var(--time-column-width, calc(72px * var(--font-scale))) 20px minmax(0, 68ch);
@@ -1333,7 +1333,7 @@ svg.no-shrink {
   border-radius: 4px;
   background-image: repeating-linear-gradient(135deg, var(--line-2) 0 3px, transparent 3px 7px);
 }
-/* Episode: Kopf bleibt stehen; rechts die Lage der Episode im Einsatz */
+/* Episode: its head stays in place; at the right, where the episode lies in the session */
 .kind-episode {
   position: sticky;
   top: 0;
@@ -1398,7 +1398,7 @@ svg.no-shrink {
 .where i.on {
   background: var(--accent);
 }
-/* Tagebuch: ein Zettel aus dem Feldbuch, in Serifenschrift */
+/* Diary: a slip of paper from the field book, in the serif typeface */
 .kind-diary {
   padding-block: 8px;
 }
@@ -1441,7 +1441,7 @@ svg.no-shrink {
   gap: 10px;
   margin: 8px 0 6px;
 }
-/* Fotos: Abzüge mit weißem Rand. Im Tagebuchzettel ohne eigenen Rahmen: der Ausschnitt gehört zum Zettel. */
+/* Photos: prints with a white border. In the diary's slip without a frame of their own: the cut belongs to the slip. */
 .kind-diary .image,
 .kind-diary .image:hover {
   padding: 0;
@@ -1584,7 +1584,7 @@ svg.no-shrink {
   opacity: 1;
 }
 
-/* ───── Kontext ───── */
+/* ───── Context ───── */
 .context {
   background: var(--panel-2);
   border-left: 1px solid var(--line);
@@ -1687,7 +1687,7 @@ svg.no-shrink {
   margin-top: 6px;
 }
 
-/* ───── Dialoge ───── */
+/* ───── Dialogs ───── */
 dialog {
   border: none;
   border-radius: 12px;
@@ -1758,7 +1758,7 @@ kbd {
   text-align: center;
 }
 
-/* Assistent „Erweiterte Tonspurkontrolle“ */
+/* The wizard “Erweiterte Tonspurkontrolle” (advanced audio track control) */
 .wizard {
   width: min(92vw, 600px);
   overflow: hidden;
@@ -1779,7 +1779,7 @@ kbd {
   font-size: 1.3rem;
   flex: 1;
 }
-/* Schritte als Wegstrecke: Punkte auf einer Linie, die Fahne steht am aktuellen */
+/* The steps as a route: dots on a line, the flag stands at the current one */
 .steps {
   list-style: none;
   display: grid;
@@ -2040,7 +2040,7 @@ kbd {
   display: flex;
 }
 
-/* ───── Schmaler ───── */
+/* ───── Narrower ───── */
 @media (max-width: 1180px) {
   .app,
   .app[data-context="open"] {
@@ -2242,7 +2242,7 @@ kbd {
   }
 }
 
-/* ───── Ergänzungen zum Entwurf ───── */
+/* ───── Additions to the design ───── */
 .video video {
   position: absolute;
   inset: 0;
@@ -2284,13 +2284,13 @@ kbd {
 .warn-bar svg {
   color: var(--warn);
 }
-/* Lange Einsätze: nur Zeilen im Blick zeichnen. Der Episodenkopf klebt und bleibt deshalb außen vor.
-   Textknoten solcher Zeilen nie austauschen, sonst kann Chromium abstürzen: siehe findMatches in runtime.ts. */
+/* Long sessions: only lines in sight are drawn. The head of an episode sticks and is therefore left out.
+   Never replace text nodes of such lines, or Chromium can crash: see findMatches in runtime.ts. */
 .transcript-line:not(.kind-episode) {
   content-visibility: auto;
   contain-intrinsic-size: auto 2.6em;
 }
-/* Zoom der Zeitleiste: der Inhalt jeder Bahn sitzt in .zin, das breiter ist als die Bahn und verschoben wird. */
+/* Zoom of the timeline: the content of each track sits in .zoom-inner, which is wider than the track and is shifted. */
 .timeline-track {
   overflow: clip;
   overflow-clip-margin: 2px;
@@ -2322,7 +2322,7 @@ kbd {
 .timeline.panning .timeline-track {
   cursor: grabbing;
 }
-/* Die Knöpfe dazu sitzen im leeren Feld links von Lineal und Marken und brauchen keine eigene Zeilenhöhe. */
+/* Its buttons sit in the empty field left of ruler and marks and need no row height of their own. */
 .timeline-row.ruler .timeline-label {
   position: relative;
   align-self: stretch;
@@ -2367,7 +2367,7 @@ kbd {
 .timeline[data-zoom="1"] #zoom-all {
   visibility: hidden;
 }
-/* Vollbild: Bild und Steuerleiste, sonst nichts */
+/* Full screen: picture and playback bar, nothing else */
 .video-stage:fullscreen {
   justify-content: center;
   padding: 14px 24px;
@@ -2394,7 +2394,7 @@ kbd {
 .video-stage {
   container: video-stage / inline-size;
 }
-/* Der Vollbild-Knopf braucht Platz: erst wird der Lautstärkeregler kürzer, dann fällt die Videozeit weg. „Uhr“ bleibt. */
+/* The full screen button needs room: first the volume slider gets shorter, then the video time goes. “Uhr” stays. */
 #current-plain-time {
   flex: none;
 }
@@ -2418,7 +2418,7 @@ kbd {
     display: none;
   }
 }
-/* Am Handy: Die Uhrzeit bleibt ganz lesbar, die Wörter „Tonspuren“ und „Tempo“ hört nur noch der Screenreader. */
+/* On a phone: the time of day stays readable in full; the words “Tonspuren” and “Tempo” only screen readers hear. */
 @container video-stage (max-width: 440px) {
   .transport .narrow-hidden {
     position: absolute;
@@ -2436,7 +2436,7 @@ kbd {
     font-size: 0.8rem;
   }
 }
-/* Hochformate (ganze Tagebuchseiten, Handyfotos) nicht über die halbe Spalte ziehen. */
+/* Upright pictures (whole diary pages, phone photos) are not drawn over half the column. */
 .image img {
   width: auto;
   max-width: 100%;

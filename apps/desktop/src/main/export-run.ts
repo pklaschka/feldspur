@@ -60,7 +60,8 @@ export interface ExportRunReporter {
   /** Aborted once the export is cancelled. */
   signal: AbortSignal;
   /**
-   * Changes the run and tells the window. `doneFraction` never goes back, whatever is reported.
+   * Changes the run and tells the window. `doneFraction` never goes back, whatever is reported. Once the run is over,
+   * nothing changes and nothing is told any more.
    *
    * @param options.canWait The change is one of many that follow quickly: it reaches the window only if the last one
    *   was not just sent. Whoever asks for the run gets it in any case.
@@ -113,6 +114,8 @@ export async function trackExportRun<T>(
   };
   activeRun = startedRun;
   const changeExportRun: ExportRunReporter["changeExportRun"] = (change, { canWait = false } = {}) => {
+    // A report that arrives late, from work that is still winding down: the window has been told that the run is over.
+    if (activeRun !== startedRun) return;
     const { exportRun } = startedRun;
     const doneFraction = Math.max(exportRun.doneFraction, change.doneFraction ?? 0);
     startedRun.exportRun = { ...exportRun, ...change, doneFraction };
@@ -169,7 +172,10 @@ export function forgetSessionExportOutcome(sessionId: string): void {
 /** How the last export of all sessions ended; null: nothing left to say. */
 export const getProjectExportOutcome = (): ProjectExportOutcome | null => lastProjectExportOutcome;
 
-/** Keeps how the export of all sessions ended; null: a new one starts, or the dialog about it was closed. */
+/**
+ * Keeps how the export of all sessions ended; null: a new export starts, of all sessions or of one, or the dialog about
+ * it was closed.
+ */
 export function keepProjectExportOutcome(projectExportOutcome: ProjectExportOutcome | null): void {
   lastProjectExportOutcome = projectExportOutcome;
 }

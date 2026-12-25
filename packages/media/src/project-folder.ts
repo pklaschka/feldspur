@@ -46,6 +46,8 @@ export interface ProjectFolderSession {
   exportedAt: string;
   /** Files in the subfolder, relative to it. */
   files: string[];
+  /** Size and time of these files as the export left them (`getFileStampText`), by name; the metadata names the size. */
+  fileStamps: Readonly<Record<string, string>>;
   /** Format the montage video was exported in. */
   montageFormat: MontageFormat;
 }

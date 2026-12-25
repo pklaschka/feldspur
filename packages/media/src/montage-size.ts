@@ -10,7 +10,8 @@ import { type SessionTranscript } from "./session-transcript.ts";
 
 /**
  * Image with running video, kbit/s, for the size estimate: a medium value. The encoders aim for quality, not a bit rate
- * (see `encoders`); calm images lie below, busy ones above. The learned factor in the app evens out the rest.
+ * (see `getEncoderCandidates` in `montage-encoder.ts`); calm images lie below, busy ones above. The learned factor in
+ * the app evens out the rest.
  */
 const VIDEO_KBPS = 3000;
 /**

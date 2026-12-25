@@ -289,7 +289,7 @@ describe.skipIf(!hasFFmpeg())("Files that stay in the folder", () => {
     expect(readFileSync(join(day.outDir, `${BASE_NAME}.html`), "utf8")).toContain("Mischung aller Geräte");
   });
 
-  it("writes every file if asked to, and a touched one in any case", { timeout: 60_000 }, async () => {
+  it("writes every file if asked to, and one whose time is a little off in any case", { timeout: 60_000 }, async () => {
     // Given: a folder of its own with a finished export
     day.outDir = join(day.dir, "alles-neu");
     await exportDay(day);
@@ -301,11 +301,14 @@ describe.skipIf(!hasFFmpeg())("Files that stay in the folder", () => {
     const inodesAfter = [VIDEO_NAME, COMPANION_LOG_NAME].map(readInode);
     expect(inodesAfter[0]).not.toBe(inodesBefore[0]);
     expect(inodesAfter[1]).not.toBe(inodesBefore[1]);
-    // When: someone saved the companion log in Excel and it is exported without that wish
-    writeFileSync(join(day.outDir, COMPANION_LOG_NAME), "von Hand");
+    // When: the time of the companion log is a little off (a drive that keeps it coarser) and it is exported without
+    // that wish
+    const logPath = join(day.outDir, COMPANION_LOG_NAME);
+    const { atime, mtimeMs } = statSync(logPath);
+    utimesSync(logPath, atime, new Date(mtimeMs + 1000));
     await exportDay(day);
-    // Then: the log is Feldspur's again, the video stays
-    expect(readFileSync(join(day.outDir, COMPANION_LOG_NAME), "utf8")).toContain("Kurzzeichen;Art;Datei");
+    // Then: the log is written anew, because nothing proves it is the same; the video stays
+    expect(readInode(COMPANION_LOG_NAME)).not.toBe(inodesAfter[1]);
     expect(readInode(VIDEO_NAME)).toBe(inodesAfter[0]);
   });
 
@@ -335,21 +338,25 @@ describe.skipIf(!hasFFmpeg())("Files that stay in the folder", () => {
     expect(photoRow).toContain(`;${photo.sha256};fehlt;`);
   });
 
-  it("does not trust a stamp for a file that is touched while the stills are made", { timeout: 60_000 }, async () => {
+  it("does not trust a stamp for a file that is saved while the stills are made", { timeout: 60_000 }, async () => {
     // Given: a finished export in a folder of its own
     day.outDir = join(day.dir, "waehrenddessen");
     await exportDay(day);
     // When: during the next one, before anything is written, someone saves the companion log
     let isTouched = false;
-    await exportDay(day, DAY_SETTINGS, {
+    const nextExport = exportDay(day, DAY_SETTINGS, {
       onProgress: (step) => {
         if (step !== "stills" || isTouched) return;
         isTouched = true;
         writeFileSync(join(day.outDir, COMPANION_LOG_NAME), "von Hand");
       },
     });
-    // Then: it was written anew
+    // Then: it is not kept as Feldspur's file, and not replaced either: the export stops at it
+    await expect(nextExport).rejects.toMatchObject({
+      code: "media/export.changedFileInFolder",
+      params: { fileName: COMPANION_LOG_NAME },
+    });
     expect(isTouched).toBe(true);
-    expect(readFileSync(join(day.outDir, COMPANION_LOG_NAME), "utf8")).toContain("Kurzzeichen;Art;Datei");
+    expect(readFileSync(join(day.outDir, COMPANION_LOG_NAME), "utf8")).toBe("von Hand");
   });
 });

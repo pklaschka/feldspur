@@ -29,7 +29,14 @@ const getRatioFilePath = (learnedEstimate: LearnedEstimate) =>
 
 const isRatio = (value: unknown): value is number => typeof value === "number" && value > 0;
 
-/** The kept ratios per kind of montage video, most recent last; empty if the file is missing or unreadable. */
+/**
+ * The kept ratios per kind of montage video, most recent last; empty if the file is missing or unreadable.
+ *
+ * Read from the file each time: it holds a few hundred bytes. A running export asks twice with every report of its
+ * progress (`getExportTimeProgress`), which during the check of the originals is once per megabyte read, so some 20,000
+ * small reads for 10 GB that take a minute to check. Should that ever show, the parsed file belongs into a variable
+ * that `learnRatio` renews.
+ */
 function getStoredRatiosByKind(learnedEstimate: LearnedEstimate): Record<string, number[]> {
   try {
     const { ratiosByKind } = JSON.parse(readFileSync(getRatioFilePath(learnedEstimate), "utf8")) as {

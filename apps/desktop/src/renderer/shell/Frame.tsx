@@ -12,6 +12,7 @@ import { SessionActionsProvider, useProjectExportMessage } from "../project/inde
 import { Resizer } from "../ui/index.ts";
 import { NAV_COMMANDS } from "./commands.ts";
 import { History } from "./History.tsx";
+import { leaveFocusedField } from "./leaveFocusedField.ts";
 import { RAIL_WIDTH, getStoredRailWidth, storeRailWidth } from "./place.ts";
 import { useReportedPlace } from "./useReportedPlace.ts";
 import { Rail } from "./Rail.tsx";
@@ -59,7 +60,10 @@ export function Frame(props: { project: ProjectInfo; children: ReactNode }) {
             <Rail
               project={props.project}
               width={railWidth}
-              onOverview={() => void navigate({ to: "/overview" })}
+              onOverview={() => {
+                leaveFocusedField();
+                void navigate({ to: "/overview" });
+              }}
               edge={
                 <Resizer
                   label={t({

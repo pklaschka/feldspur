@@ -41,6 +41,11 @@ const VIEW_AFTER: SessionView = {
 const getMain = () => document.querySelector("main")!;
 const getMeasureButton = () =>
   [...getMain().querySelectorAll("button")].find((button) => button.textContent === "Alle Dateien messen");
+/** Clicks “Alle Dateien messen” as a person does: the button takes the focus, which `click()` alone does not move. */
+async function clickMeasureButton() {
+  getMeasureButton()?.focus();
+  await click(getMeasureButton());
+}
 
 /** Opens the time axis with a measurement that ends and reports when the test says so. */
 async function openTimeline(sessionView = VIEW_BEFORE) {
@@ -74,7 +79,7 @@ describe("the row “Episoden” before the sound tracks are measured", () => {
     expect(getMain().textContent).toContain("Für die Episoden misst Feldspur zuerst alle Tonspuren.");
 
     // When
-    await click(getMeasureButton());
+    await clickMeasureButton();
 
     // Then: it measures this session and says where it is
     expect(measureVolumeLevels).toHaveBeenCalledExactlyOnceWith(SESSION_ID);
@@ -107,7 +112,7 @@ describe("the row “Episoden” before the sound tracks are measured", () => {
       expect(getMain().querySelector('[aria-label*="Episode 1"]')).not.toBeNull();
       expect(getMain().textContent).toContain(sentence);
       // When: the rest is measured, then: the offer goes, the episodes stay
-      await click(getMeasureButton());
+      await clickMeasureButton();
       expect(measureVolumeLevels).toHaveBeenCalledExactlyOnceWith(SESSION_ID);
       await finish({ sessionView: VIEW_AFTER, failed: null });
       expect(getMeasureButton()).toBeUndefined();
@@ -116,6 +121,24 @@ describe("the row “Episoden” before the sound tracks are measured", () => {
       expect(document.activeElement?.textContent).toBe("Episoden");
     },
   );
+
+  it("leaves the focus alone when the person went on working elsewhere while it measured", async () => {
+    // Given: measuring runs, and the focus has moved on to another control of the room
+    const { finish } = await openTimeline();
+    await clickMeasureButton();
+    const otherControl = [...getMain().querySelectorAll<HTMLElement>("button, input")].find(
+      (control) => !control.matches("[data-measure-all]"),
+    )!;
+    otherControl.focus();
+    expect(document.activeElement).toBe(otherControl);
+
+    // When: it is done
+    await finish({ sessionView: VIEW_AFTER, failed: null });
+
+    // Then: the episodes are there, and the focus stayed where the person works
+    expect(getMain().querySelector('[aria-label*="Episode 1"]')).not.toBeNull();
+    expect(document.activeElement).toBe(otherControl);
+  });
 
   it("keeps the offer, and the focus on it, when a file could not be read although there are episodes", async () => {
     const { finish } = await openTimeline();

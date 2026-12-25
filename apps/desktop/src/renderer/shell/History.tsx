@@ -62,7 +62,7 @@ export function History() {
   const platform = usePlatform();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const { sessionId = null } = useParams({ strict: false });
+  const sessionId = useParams({ strict: false }).sessionId ?? null;
   const { data: history } = useQuery(getHistoryQuery(platform));
   const { showStepToast, closeStepToast } = useStepToast();
   const undoLabel = t({ comment: "Button in a message: takes the step back", message: "Rückgängig" });

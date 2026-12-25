@@ -38,6 +38,7 @@ export { getFileStampText, getSizeBytesFromStamp, type ExportFolderState } from 
 export { getExportSessionIds } from "./export-identity.ts";
 export { ensureSpace, getMontageVideoSpaceNeeds } from "./export-space.ts";
 export { requireExportDir } from "./export-check.ts";
+export { isSameFile } from "./export-protection.ts";
 export { writeViaPartFile } from "./export-write.ts";
 export * from "./export-steps.ts";
 export { removeOutdatedWorkDirs } from "./export-work-dir.ts";

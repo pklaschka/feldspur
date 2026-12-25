@@ -73,7 +73,7 @@ const KIND_OF_NAME = new Map<string, BackupKind>(
 /** Language of new backup folders and file names; following the project language is issue #301. */
 const NAME_LANGUAGE: BackupLanguage = "de";
 
-/** A found backup, as the UI lists it (`apps/desktop/src/renderer/Backups.tsx`). */
+/** A found backup, as the UI lists it (`apps/desktop/src/renderer/project/Backups.tsx`). */
 export interface BackupInfo {
   path: string;
   fileName: string;

@@ -26,7 +26,7 @@ import {
 export function useFileCheck(sessionId: string) {
   const platform = usePlatform();
   const queryClient = useQueryClient();
-  const { data: currentRun = null } = useQuery(getFileCheckRunQuery(platform));
+  const currentRun = useQuery(getFileCheckRunQuery(platform)).data ?? null;
   const { data: outcome } = useQuery(getFileCheckOutcomeQuery(sessionId));
   // On the mutations, not on the calls: they also run when the room has been left meanwhile.
   const rememberFailure = (error: unknown, failedSessionId: string) =>

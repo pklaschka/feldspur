@@ -20,7 +20,8 @@ import styles from "./PresentResearchers.module.css";
  */
 export function PresentResearchers(props: { sessionId: string }) {
   const { t } = useLingui();
-  const { researchers = [], presenceMutation } = useResearchers();
+  const { researchers: readResearchers, presenceMutation } = useResearchers();
+  const researchers = readResearchers ?? [];
   const presentResearchers = researchers.filter((researcher) => researcher.presentSessionIds.includes(props.sessionId));
   const absentResearchers = researchers.filter((researcher) => !researcher.presentSessionIds.includes(props.sessionId));
   const setPresence = (researcherId: string, isPresent: boolean) =>

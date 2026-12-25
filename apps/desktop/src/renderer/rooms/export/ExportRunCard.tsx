@@ -42,7 +42,7 @@ function ExportRunTitle(props: { exportRun: ExportRun }) {
 export function ExportRunCard(props: { sessions: ProjectInfo["sessions"] }) {
   const { i18n, t } = useLingui();
   const platform = usePlatform();
-  const { data: exportRun = null } = useQuery(getExportRunQuery(platform));
+  const exportRun = useQuery(getExportRunQuery(platform)).data ?? null;
   if (!exportRun) return null;
   const session = props.sessions.find((projectSession) => projectSession.id === exportRun.sessionId);
   const stepName = exportRun.exportProgress ? t(EXPORT_STEP_TEXT[exportRun.exportProgress.step]) : null;

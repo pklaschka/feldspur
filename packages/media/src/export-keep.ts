@@ -10,6 +10,7 @@
 import { createHash } from "node:crypto";
 import { statSync } from "node:fs";
 import type { AppliedVolume, ExportRecord, Id, ReusableFileKeys, ProjectStore } from "@feldspur/core";
+import { toMilliseconds } from "@feldspur/core/time";
 import { formatCompanionLogCsv, type CompanionLogDetails } from "./companion-log.ts";
 import { getDocumentVariables } from "./document-variables.ts";
 import { getOutPath } from "./export-write.ts";
@@ -45,6 +46,40 @@ export function getFileStampText(path: string): string {
   } catch {
     return MISSING_FILE_STAMP;
   }
+}
+
+/**
+ * How far the time of a file may be off from its stamp while it still counts as the same: drives with FAT keep it to two
+ * seconds, and some report the coarser value only once they are plugged in again.
+ */
+const FILE_STAMP_TOLERANCE_DURATION_MS = toMilliseconds({ seconds: 2 });
+
+/** Size and time of the last change from a stamp (`getFileStampText`); null without a stamp, or for a missing file. */
+function parseFileStamp(fileStamp: string | undefined): { sizeBytes: number; modifiedEpochMs: number } | null {
+  const [sizeBytes, modifiedEpochMs] = (fileStamp ?? "").split(":").map(Number);
+  return Number.isFinite(sizeBytes) && Number.isFinite(modifiedEpochMs)
+    ? { sizeBytes: sizeBytes!, modifiedEpochMs: modifiedEpochMs! }
+    : null;
+}
+
+/**
+ * Whether someone changed a file since an export wrote it: it is there, with another size or another time than its
+ * stamp says. Such a file holds work of the person's (notes in the session transcript, a copy of the project file they
+ * went on working in): an export does not replace or remove it, it stops (`media/export.changedFileInFolder`). Stricter
+ * than `isFileUntouched` in what it takes for a change: a time that is only a little off makes the export write a file
+ * anew, but does not make it the person's.
+ *
+ * @param stampAtExport The stamp the export noted; undefined if it noted none, and then nothing can be said.
+ * @returns false also for a file that is gone.
+ */
+export function isFileChangedSince(path: string, stampAtExport: string | undefined): boolean {
+  const stampedFile = parseFileStamp(stampAtExport);
+  const fileNow = parseFileStamp(getFileStampText(path));
+  if (!stampedFile || !fileNow) return false;
+  return (
+    fileNow.sizeBytes !== stampedFile.sizeBytes ||
+    Math.abs(fileNow.modifiedEpochMs - stampedFile.modifiedEpochMs) > FILE_STAMP_TOLERANCE_DURATION_MS
+  );
 }
 
 /** The size of a file in bytes as its stamp says (`getFileStampText`); null if the file was missing or has no stamp. */

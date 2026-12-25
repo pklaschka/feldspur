@@ -240,15 +240,44 @@ export function toKeywordList(text: string | undefined): string[] {
   ];
 }
 
-/** Known licences: short name (as typed) and their address. Case does not matter. */
-const LICENSES: [RegExp, string][] = [
-  [/^cc[\s-]*by[\s-]*4\.0$/i, "https://creativecommons.org/licenses/by/4.0/"],
-  [/^cc[\s-]*by[\s-]*sa[\s-]*4\.0$/i, "https://creativecommons.org/licenses/by-sa/4.0/"],
-  [/^cc[\s-]*by[\s-]*nc[\s-]*4\.0$/i, "https://creativecommons.org/licenses/by-nc/4.0/"],
-  [/^cc[\s-]*by[\s-]*nc[\s-]*sa[\s-]*4\.0$/i, "https://creativecommons.org/licenses/by-nc-sa/4.0/"],
-  [/^cc[\s-]*by[\s-]*nd[\s-]*4\.0$/i, "https://creativecommons.org/licenses/by-nd/4.0/"],
-  [/^cc[\s-]*by[\s-]*nc[\s-]*nd[\s-]*4\.0$/i, "https://creativecommons.org/licenses/by-nc-nd/4.0/"],
-  [/^cc0(?:[\s-]*1\.0)?$/i, "https://creativecommons.org/publicdomain/zero/1.0/"],
+/** Known licences: short name (as typed), address and full German name. Case does not matter. */
+const LICENSES: { pattern: RegExp; url: string; fullName: string }[] = [
+  {
+    pattern: /^cc[\s-]*by[\s-]*4\.0$/i,
+    url: "https://creativecommons.org/licenses/by/4.0/",
+    fullName: "Creative Commons Namensnennung 4.0 International",
+  },
+  {
+    pattern: /^cc[\s-]*by[\s-]*sa[\s-]*4\.0$/i,
+    url: "https://creativecommons.org/licenses/by-sa/4.0/",
+    fullName: "Creative Commons Namensnennung – Weitergabe unter gleichen Bedingungen 4.0 International",
+  },
+  {
+    pattern: /^cc[\s-]*by[\s-]*nc[\s-]*4\.0$/i,
+    url: "https://creativecommons.org/licenses/by-nc/4.0/",
+    fullName: "Creative Commons Namensnennung – Nicht kommerziell 4.0 International",
+  },
+  {
+    pattern: /^cc[\s-]*by[\s-]*nc[\s-]*sa[\s-]*4\.0$/i,
+    url: "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    fullName:
+      "Creative Commons Namensnennung – Nicht kommerziell – Weitergabe unter gleichen Bedingungen 4.0 International",
+  },
+  {
+    pattern: /^cc[\s-]*by[\s-]*nd[\s-]*4\.0$/i,
+    url: "https://creativecommons.org/licenses/by-nd/4.0/",
+    fullName: "Creative Commons Namensnennung – Keine Bearbeitungen 4.0 International",
+  },
+  {
+    pattern: /^cc[\s-]*by[\s-]*nc[\s-]*nd[\s-]*4\.0$/i,
+    url: "https://creativecommons.org/licenses/by-nc-nd/4.0/",
+    fullName: "Creative Commons Namensnennung – Nicht kommerziell – Keine Bearbeitungen 4.0 International",
+  },
+  {
+    pattern: /^cc0(?:[\s-]*1\.0)?$/i,
+    url: "https://creativecommons.org/publicdomain/zero/1.0/",
+    fullName: "Creative Commons CC0 1.0 Universell",
+  },
 ];
 
 /** Suggestions for the field “Lizenz” (licence) (without preselection). */
@@ -277,8 +306,12 @@ export const ACCESS_SUGGESTIONS = [
 export function findLicenseUrl(text: string | undefined): string | null {
   const trimmed = (text ?? "").trim();
   if (/^https?:\/\/\S+$/.test(trimmed)) return trimmed;
-  return LICENSES.find(([pattern]) => pattern.test(trimmed))?.[1] ?? null;
+  return LICENSES.find(({ pattern }) => pattern.test(trimmed))?.url ?? null;
 }
+
+/** What a known licence is called in full, by its address (`findLicenseUrl`); null for every other one. */
+export const findLicenseDescription = (licenseUrl: string | null): string | null =>
+  LICENSES.find(({ url }) => url === licenseUrl)?.fullName ?? null;
 
 /** What a file of the export is for, recognized by the end of its name. Order matters: specific before general. */
 const FILE_ROLE: [RegExp, string][] = [

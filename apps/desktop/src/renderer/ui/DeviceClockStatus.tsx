@@ -19,7 +19,7 @@ export interface DeviceClockStatusProps {
  * the clock is not synced yet. Shows nothing for a device that needs no sync (a diary, notes). One component for both
  * rooms, so the words and their translations exist once.
  */
-export function DeviceClockStatus({ deviceClockState, showAnchorIcon = false }: DeviceClockStatusProps) {
+export function DeviceClockStatus({ deviceClockState, showAnchorIcon }: DeviceClockStatusProps) {
   const { i18n } = useLingui();
   const { kind, anchorCount } = deviceClockState;
   const aheadOfReferenceMs = deviceClockState.aheadOfReferenceMs ?? 0;

@@ -48,29 +48,37 @@ import { createSessionTranscript, type SessionTranscript } from "./session-trans
 import { toFriendlyWriteErrorIn } from "./write-check.ts";
 
 /**
- * Takes out of the folder what does not belong to this export, and what an unfinished one left. Checksum list,
- * LIESMICH and metadata go also if they are written again, and come last: until then they would describe a folder of two
- * exports.
+ * The files `clearFolder` takes out: what does not belong to this export, and checksum list, LIESMICH and metadata also
+ * if they are written again, because until then they would describe a folder of two exports. Never a file of the
+ * person's, an original or the open project file (see `export-protection.ts`).
  */
-async function clearFolder(
+function getFileNamesToClear(
   outDir: string,
   { exportNames, leftoverFileNames }: FolderPlan,
   folder: ExportFolder,
   isProtected: ProtectionCheck,
-): Promise<void> {
-  const hadOriginals = leftoverFileNames.some((fileName) => fileName.startsWith(`${ORIGINALS_DIR}/`));
+): string[] {
   const describingFileNames = (["checksumList", "readme", "roCrate"] as const).flatMap(
     (kind) => exportNames.fileNamesByKind.get(kind) ?? [],
   );
-  for (const fileName of [...describingFileNames, ...leftoverFileNames]) {
-    if (folder.isForeign(fileName)) continue;
-    const path = getOutPath(outDir, fileName);
-    // What lies in the folder can itself be an original or the open project file (see `export-protection.ts`).
-    if (isProtected(path)) {
-      log("export", `stays because it is an original or the open project file: ${fileName}`);
-      continue;
-    }
-    await rm(path, { force: true, maxRetries: 3, retryDelay: 100 });
+  return [...describingFileNames, ...leftoverFileNames].filter((fileName) => {
+    if (folder.isForeign(fileName)) return false;
+    if (!isProtected(getOutPath(outDir, fileName))) return true;
+    log("export", `stays because it is an original or the open project file: ${fileName}`);
+    return false;
+  });
+}
+
+/** Takes out of the folder what does not belong to this export, and what an unfinished one left. */
+async function clearFolder(
+  outDir: string,
+  fileNamesToClear: readonly string[],
+  { leftoverFileNames }: FolderPlan,
+  folder: ExportFolder,
+): Promise<void> {
+  const hadOriginals = leftoverFileNames.some((fileName) => fileName.startsWith(`${ORIGINALS_DIR}/`));
+  for (const fileName of fileNamesToClear) {
+    await rm(getOutPath(outDir, fileName), { force: true, maxRetries: 3, retryDelay: 100 });
     folder.forget(fileName);
   }
   log("export", `cleared away what is not included this time: ${leftoverFileNames.join(", ") || "nothing"}`);
@@ -82,9 +90,13 @@ async function clearFolder(
 /** Writes all files into the prepared folder, one kind after the other. */
 async function writeFolder(exportJob: ExportJob, folderPlan: FolderPlan, isProtected: ProtectionCheck): Promise<void> {
   const { options, folder, outDir } = exportJob;
+  const fileNamesToClear = getFileNamesToClear(outDir, folderPlan, folder, isProtected);
+  // Once more (`prepareFolder`), because someone may have saved one of them while the stills were made: nothing is
+  // changed yet.
+  for (const fileName of fileNamesToClear) folder.requireUnchanged(fileName);
   options.onWriting?.();
   folder.reportFolderState();
-  await clearFolder(outDir, folderPlan, folder, isProtected);
+  await clearFolder(outDir, fileNamesToClear, folderPlan, folder);
   folder.reportFolderState();
   // Once more, because someone may have opened and saved one of the files while the stills were made.
   const kindsToKeep: ExportFileKind[] = getKindsToKeep(folderPlan, outDir);
@@ -158,6 +170,7 @@ async function prepareExportJob(
     fileNamesToWrite,
     fileNamesToRemove: folderPlan.leftoverFileNames,
     ownFileNames: folderPlan.ownFileNames,
+    fileStampsAtLastExport: options.previousExport?.fileStamps ?? {},
     copies: exportNames.copies,
     projectFile: { copyName: exportNames.projectFileName, openPath: store.path },
     spaceNeeds: await getSpaceNeeds(sessionTranscript, outDir, folderPlan, fileNamesToWrite, options),
@@ -209,7 +222,9 @@ async function prepareExportJob(
  * Export a session (`FieldSession`) to `outDir`. Up to and including the stills nothing in the folder changes: session
  * transcript, volume levels, the plan which files are written and which are kept, all checks. Then what does not belong
  * to this export is taken out, and the files follow one after the other (`EXPORT_FILE_NAME_BY_KIND`), LIESMICH,
- * metadata and checksum list last. An export that ends early leaves the files already finished, whole.
+ * metadata and checksum list last. An export that ends early leaves the files already finished, whole. A file of the
+ * last export that someone changed since is never replaced or taken out: the export stops at it
+ * (`media/export.changedFileInFolder`), before the first change if it shows by then.
  *
  * Intermediate files live in a folder of their own in the temp directory, which disappears again at the end.
  */

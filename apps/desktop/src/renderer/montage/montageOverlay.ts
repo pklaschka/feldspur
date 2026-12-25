@@ -171,6 +171,33 @@ function drawMessageWithoutVideo(pen: OverlayPen, overlayFrame: OverlayFrame): v
   context2D.textAlign = "left";
 }
 
+/**
+ * The audio sources in one line no wider than `maxWidth`: whole if they fit, otherwise without the devices. If that is
+ * still too long, the names of the files are cut off, so that short label and position of every source stay: each
+ * source gets the same share of the line, and what a short one leaves goes to the longer ones.
+ */
+function getSoundsText(context2D: OverlayContext2D, sounds: readonly OverlayMedia[], maxWidth: number): string {
+  const getWidth = (text: string) => context2D.measureText(text).width;
+  const wholeText = sounds.map(formatOverlayMedia).join(SOUND_SEPARATOR);
+  if (getWidth(wholeText) <= maxWidth) return wholeText;
+  const soundTexts = sounds.map((overlayMedia) => getShortOverlayMediaText(context2D, overlayMedia, maxWidth));
+  if (getWidth(soundTexts.join(SOUND_SEPARATOR)) > maxWidth) {
+    let roomWidth = maxWidth - (sounds.length - 1) * getWidth(SOUND_SEPARATOR);
+    const soundIndexesByWidth = soundTexts
+      .map((soundText, soundIndex) => ({ soundIndex, width: getWidth(soundText) }))
+      .toSorted((a, b) => a.width - b.width);
+    for (const [doneCount, { soundIndex, width }] of soundIndexesByWidth.entries()) {
+      // Whole pixels, so that sums of rounded widths do not push the line over its edge.
+      const shareWidth = Math.floor(roomWidth / (sounds.length - doneCount));
+      if (width > shareWidth)
+        soundTexts[soundIndex] = getShortOverlayMediaText(context2D, sounds[soundIndex]!, shareWidth);
+      roomWidth -= getWidth(soundTexts[soundIndex]!);
+    }
+  }
+  // Only with so many sources that not even their short labels and positions fit, the end is cut off.
+  return truncateText(context2D, soundTexts.join(SOUND_SEPARATOR), maxWidth);
+}
+
 /** The running audio sources without a picture of their own, or where the sound comes from otherwise. */
 function drawBottomBar(pen: OverlayPen, overlayFrame: OverlayFrame): void {
   const { context2D, montageLayout, overlayStyle, toPx, setFont } = pen;
@@ -191,15 +218,8 @@ function drawBottomBar(pen: OverlayPen, overlayFrame: OverlayFrame): void {
   context2D.fillText("Ton", textX, middleY);
   const soundsX = bottom.x + toPx(52);
   const maxSoundsWidth = bottom.x + bottom.width - toPx(BAR_PADDING) - soundsX;
-  const wholeSoundsText = overlayFrame.sounds.map(formatOverlayMedia).join(SOUND_SEPARATOR);
-  const soundsText =
-    context2D.measureText(wholeSoundsText).width <= maxSoundsWidth
-      ? wholeSoundsText
-      : overlayFrame.sounds
-          .map((overlayMedia) => getShortOverlayMediaText(context2D, overlayMedia, maxSoundsWidth))
-          .join(SOUND_SEPARATOR);
   context2D.fillStyle = overlayStyle.inkColor;
-  context2D.fillText(truncateText(context2D, soundsText, maxSoundsWidth), soundsX, middleY);
+  context2D.fillText(getSoundsText(context2D, overlayFrame.sounds, maxSoundsWidth), soundsX, middleY);
 }
 
 /**

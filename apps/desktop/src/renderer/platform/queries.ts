@@ -50,7 +50,7 @@ export function setProject(client: QueryClient, project: ProjectInfo | null): vo
   // The overview counts what the sessions hold; a changed project is counted anew.
   void client.invalidateQueries({ queryKey: OVERVIEW_KEY });
   // Names, dataset details and defaults belong to what is exported, and undo may have changed any of them.
-  invalidateExportComparisons(client);
+  void invalidateExportComparisons(client);
 }
 
 /** Key of the project's figures; what is asked again with them (undo, redo) lies below it. */
@@ -184,9 +184,11 @@ export const getExportComparisonKey = (sessionId: string) => [SESSION_KEY, sessi
 /**
  * Marks as out of date how the last exports of all sessions compare with the project, for steps that reach beyond one
  * session: changed defaults, details of the project, undo and redo, a finished export.
+ *
+ * @returns Settles once those that are shown right now are answered anew, also when an answer fails.
  */
-export function invalidateExportComparisons(client: QueryClient): void {
-  void client.invalidateQueries({
+export function invalidateExportComparisons(client: QueryClient): Promise<void> {
+  return client.invalidateQueries({
     predicate: ({ queryKey }) => queryKey[0] === SESSION_KEY && queryKey[2] === EXPORT_COMPARISON,
   });
 }

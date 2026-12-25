@@ -3,7 +3,16 @@
  * of a single session into the same folder keeps it honest, and nothing that Feldspur did not write is touched. Needs
  * ffmpeg for the test recordings, otherwise skipped.
  */
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { ProjectExportDefaults, ProjectStore } from "@feldspur/core";
@@ -165,6 +174,49 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
     otherStore.close();
   });
 
+  // A link to a folder needs a right of its own on Windows.
+  describe.skipIf(process.platform === "win32")("reached via a link, with its copy of the project file open", () => {
+    let linkedOut: string;
+    let openedStore: ProjectStore;
+    let projectFilePath: string;
+
+    beforeEach(async () => {
+      await exportAll();
+      linkedOut = join(dir, `verweis-${projectCount}`);
+      symlinkSync(out, linkedOut, "dir");
+      projectFilePath = join(out, "Marktstudie.feldspur");
+      openedStore = ProjectStore.open(projectFilePath);
+      return () => openedStore.close();
+    });
+
+    it("keeps the open project file when a single session is exported", async () => {
+      // Given
+      const fileIdBefore = statSync(projectFilePath).ino;
+      // When
+      const outcome = await runSessionExport({
+        store: openedStore,
+        webContents: openExportWindow(setWindow).webContents,
+        sessionId: sessionIds[0]!,
+        targetExportDir: linkedOut,
+        options: { settings: SETTINGS },
+      });
+      // Then: the file the app writes into is still the one in the folder
+      expect(outcome).toMatchObject({ kind: "written" });
+      expect(statSync(projectFilePath).ino).toBe(fileIdBefore);
+    });
+
+    it("refuses an export of all sessions that would replace the open project file", async () => {
+      // When
+      const outcome = await runProjectExport(openedStore, openExportWindow(setWindow).webContents, linkedOut, {
+        settings: SETTINGS,
+        sessionIds,
+      });
+      // Then
+      expect(outcome.exportDirError).toMatchObject({ code: "main/project-export.projectFileInFolder" });
+      expect(getTopFiles()).toEqual(TOP_FILES);
+    });
+  });
+
   it("leaves metadata alone that someone put next to a shared LIESMICH without metadata", async () => {
     // Given: an export of all sessions without metadata; afterwards an archive adds its own
     const settings = { ...SETTINGS, roCrate: false };
@@ -215,6 +267,18 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
     const doneFractions = exportRuns.flatMap((exportRun) => exportRun?.doneFraction ?? []);
     expect(doneFractions).toEqual(doneFractions.toSorted((a, b) => a - b));
     expect(getProjectExportOutcome()).toEqual(result);
+  });
+
+  it("forgets how the export of all sessions ended once a single session is exported after it", async () => {
+    // Given: an export of all sessions that stopped at its folder; its result is not closed (the person is in a room)
+    writeFileSync(join(out, "LIESMICH.html"), "eigene Datei");
+    const outcome = await exportAll();
+    expect(outcome.sessions.map((session) => session.outcome)).toEqual(["pending", "pending"]);
+    expect(getProjectExportOutcome()).toEqual(outcome);
+    // When
+    expect(await exportOne(sessionIds[0]!)).toMatchObject({ kind: "written" });
+    // Then: the overview has no result to show whose rows no longer hold
+    expect(getProjectExportOutcome()).toBeNull();
   });
 
   it("sets folders for one time aside while all sessions go into the export folder, and while a stop there is shown", async () => {

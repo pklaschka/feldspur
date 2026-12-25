@@ -8,6 +8,7 @@ import type { VolumeView } from "../../../shared/api.ts";
 import { ErrorNote, useErrorToast } from "../../errors/index.ts";
 import { announce, Button, Segmented, Slider, Switch } from "../../ui/index.ts";
 import { formatGainDb, getVolumeSettingWith } from "./fileInspector.ts";
+import { isFocusElsewhere } from "./isFocusElsewhere.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import { useAllVolumeLevelsMeasureMutation, useVolumeLevelMeasureMutation } from "./useVolumeLevelMeasureMutation.ts";
 import { VolumeLevelsMeasurementProgress } from "./VolumeLevelsMeasurementProgress.tsx";
@@ -54,11 +55,12 @@ export function VolumeControl({ sourceId, sessionId, volume }: VolumeControlProp
     setting,
   );
   const explanation = useRef<HTMLParagraphElement>(null);
+  const volumeControlRef = useRef<HTMLDivElement>(null);
   // Here, not in the measurement below: that one goes once this recording has its level, its note about other files
   // that failed must stay.
   const measureAll = useAllVolumeLevelsMeasureMutation(sessionId);
   return (
-    <div className={styles.volumeControl}>
+    <div ref={volumeControlRef} className={styles.volumeControl}>
       <Segmented
         size="sm"
         fill
@@ -87,9 +89,12 @@ export function VolumeControl({ sourceId, sessionId, volume }: VolumeControlProp
         <VolumeLevelMeasurement
           sourceId={sourceId}
           sessionId={sessionId}
-          // The button goes with the measurement; the focus it held moves to the sentence that now says the result.
           measureAll={measureAll}
-          onMeasured={() => explanation.current?.focus()}
+          // The button goes with the measurement; the focus it held moves to the sentence that now says the result.
+          // Measuring takes a while: whoever went on working elsewhere meanwhile keeps the focus there.
+          onMeasured={() => {
+            if (!isFocusElsewhere(volumeControlRef.current)) explanation.current?.focus();
+          }}
         />
       )}
       {measureAll.error && !measureAll.isMeasuringAll && <ErrorNote error={measureAll.error} />}

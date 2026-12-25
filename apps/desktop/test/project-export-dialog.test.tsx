@@ -445,6 +445,19 @@ describe("how “Alle Einsätze ausgeben” ended", () => {
     expect(history.location.pathname).toBe("/overview");
     expect(getDialog()?.querySelector("h1")?.textContent).toBe("Alle Einsätze ausgegeben");
   });
+
+  it("takes the message away once the overview shows the dialog, however the person got there", async () => {
+    // Given: the export ended while the defaults were open
+    await openApp("/project/export", PROJECT, createExportStandIns({ projectExportOutcome: createResult() }));
+    expect(getToasts()).toEqual([expect.stringContaining("Alle Einsätze ausgegeben.")]);
+
+    // When: the person goes to the overview without the message
+    await click([...document.querySelectorAll("button")].find((button) => button.textContent === "Zur Übersicht"));
+
+    // Then: the dialog says it, and no “Ansehen” is left that would lead nowhere
+    expect(getDialog()?.querySelector("h1")?.textContent).toBe("Alle Einsätze ausgegeben");
+    expect(getToasts()).toEqual([]);
+  });
 });
 
 it("“Prüfsummen einer Ausgabe prüfen…” asks for a folder from anywhere, also without a project", async () => {
@@ -522,5 +535,58 @@ describe("the result of “Prüfsummen einer Ausgabe prüfen…”", () => {
     );
     expect(getDialog()?.querySelector("h1")?.textContent).toBe("Ordner geprüft");
     expect(history.location.pathname).toBe("/project/export");
+    expect(getToasts()).toEqual([]);
+  });
+
+  it("replaces the message about an earlier check of the same folder, which would say what no longer holds", async () => {
+    // Given: a check ended while another page was open, and nobody touched its message
+    const { history, finish } = await startCheck();
+    await act(async () => {
+      history.push("/project/export");
+      await settle();
+    });
+    await finish();
+    expect(getToasts()).toHaveLength(1);
+
+    // When: checked again, this time staying on the page
+    await act(async () => {
+      runCommand(PROJECT_COMMANDS.checkExportFolder);
+      await settle();
+    });
+
+    // Then
+    expect(getDialog()?.querySelector("h1")?.textContent).toBe("Ordner geprüft");
+    expect(getToasts()).toEqual([]);
+  });
+
+  it("keeps the message about another folder, which nothing else tells", async () => {
+    // Given: a check ended while another page was open
+    let checkedDir = FOLDER_CHECK.dir;
+    const { history } = await openApp("/overview", PROJECT, {
+      ...createExportStandIns(),
+      checkExportFolder: async () => {
+        await settle();
+        return { ...FOLDER_CHECK, dir: checkedDir };
+      },
+    });
+    await act(async () => {
+      runCommand(PROJECT_COMMANDS.checkExportFolder);
+      history.push("/project/export");
+      await settle();
+      await settle();
+    });
+    expect(getToasts()).toHaveLength(1);
+
+    // When: another folder is checked, staying on the page
+    checkedDir = "/Volumes/Feld/Ausgabe/2026-09-15_Hafen";
+    await act(async () => {
+      runCommand(PROJECT_COMMANDS.checkExportFolder);
+      await settle();
+      await settle();
+    });
+
+    // Then
+    expect(getDialog()?.textContent).toContain(checkedDir);
+    expect(getToasts()).toHaveLength(1);
   });
 });

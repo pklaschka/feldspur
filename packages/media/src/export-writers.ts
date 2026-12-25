@@ -179,6 +179,8 @@ async function writeOriginals(exportJob: ExportJob): Promise<void> {
       },
       options.signal,
     );
+    // Written anew every time, also when all copies stay: its stamp must not be the one of the copy it replaced.
+    folder.addCopy(projectFileName);
     log("export", `project file copied: ${projectFileName}`);
   }
   // “Unverändert übernommen” (kept unchanged) only if copies really lie there and none was newly copied.

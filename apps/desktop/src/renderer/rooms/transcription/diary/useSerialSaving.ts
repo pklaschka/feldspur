@@ -69,7 +69,9 @@ export function useSerialSaving(sessionId: string): SerialSaving {
         setState({ status: "saved", savedAt: sentAt, error: null });
         return true;
       } catch (error) {
-        setState((previous) => ({ ...previous, status: "failed", error }));
+        // A name of its own: the React Compiler skips a function in which a callback uses the variable of a `catch`.
+        const savingError = error;
+        setState((previous) => ({ ...previous, status: "failed", error: savingError }));
         return false;
       }
     });

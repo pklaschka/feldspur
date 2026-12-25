@@ -18,7 +18,7 @@ import {
   SESSION_EXPORT_DIR,
   WRITTEN,
 } from "./export-fixture.ts";
-import { ENDED_EXPORT_STATES } from "./endedExportStates.tsx";
+import { ENDED_EXPORT_STATES } from "./export-ended.tsx";
 import type { GalleryState } from "./states.tsx";
 
 const ROOM = `/session/${SESSION_ID}/export`;
@@ -109,7 +109,7 @@ const DESIGN_STATES: readonly GalleryState[] = [
   },
 ];
 
-/** What the design has no screen of, besides the ways an export can end (`endedExportStates.tsx`). */
+/** What the design has no screen of, besides the ways an export can end (`export-ended.tsx`). */
 const FURTHER_STATES: readonly GalleryState[] = [
   {
     id: "export-current",

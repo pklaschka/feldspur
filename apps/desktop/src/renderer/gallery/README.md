@@ -23,9 +23,9 @@ Baustein oder einen Zustand eines Raums baut, trägt ihn dort im selben PR ein. 
 `createFakePlatform` mit Beispieldaten aus `fixtures.ts`; die Daten sind erfunden und bleiben klein und fest, damit
 Bilder vergleichbar bleiben.
 
-Zur Ausgabe gehören `exportStates.tsx` (die Bildschirme `ordner*` und was der Entwurf nicht zeigt),
-`endedExportStates.tsx` (wie eine Ausgabe enden kann), `projectExportStates.tsx` (Vorgaben und „Alle Einsätze
-ausgeben“) und `montageOverlayStates.tsx` (die Leisten des Montagevideos); ihre Beispieldaten stehen in
+Zur Ausgabe gehören `export-room.tsx` (die Bildschirme `ordner*` und was der Entwurf nicht zeigt),
+`export-ended.tsx` (wie eine Ausgabe enden kann), `project-export.tsx` (Vorgaben und „Alle Einsätze
+ausgeben“) und `montage-overlay.tsx` (die Leisten des Montagevideos); ihre Beispieldaten stehen in
 `export-fixture.ts`.
 
 Setzt ein Zustand einen Bildschirm des Entwurfs um, nennt `design` ihn (`docs/redesign/entwurf/mock.html?s=<design>`).

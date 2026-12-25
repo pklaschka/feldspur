@@ -76,6 +76,24 @@ describe("the running export", () => {
     });
   });
 
+  it("says nothing more about a run that is over, whatever its work still reports", async () => {
+    // Given: work that keeps the way to report beyond its end
+    const { webContents, exportRuns } = openExportWindow(setWindow);
+    let changeEndedRun: (change: { doneFraction: number }) => void = () => {};
+    await exportRunModule.trackExportRun(NEW_RUN, webContents, async ({ changeExportRun }) => {
+      changeEndedRun = changeExportRun;
+    });
+    expect(exportRuns.at(-1)).toBeNull();
+    // When: a late report, also while the next export runs
+    changeEndedRun({ doneFraction: 0.9 });
+    await exportRunModule.trackExportRun({ ...NEW_RUN, sessionId: "s2" }, webContents, async () => {
+      changeEndedRun({ doneFraction: 0.9 });
+      // Then: the window hears only of the run that runs
+      expect(exportRunModule.getCurrentExportRun()).toMatchObject({ sessionId: "s2", doneFraction: 0 });
+    });
+    expect(exportRuns.map((exportRun) => exportRun?.sessionId ?? null)).toEqual(["s1", null, "s2", null]);
+  });
+
   it("admits no second export and is free again after an error", async () => {
     const { webContents, exportRuns } = openExportWindow(setWindow);
     // Given: an export that fails, during which another one is asked for
@@ -225,6 +243,20 @@ describe("how far an export is", () => {
     const callCount = changeExportRun.mock.calls.length;
     vi.advanceTimersByTime(5000);
     expect(changeExportRun.mock.calls.length).toBe(callCount);
+  });
+
+  it("starts no countdown for a report that arrives after it was stopped", () => {
+    // Given: an export that ended before its first report, as when it is cancelled at once
+    const changeExportRun = vi.fn();
+    const exportRunReporter = { signal: new AbortController().signal, changeExportRun };
+    const progress = createExportProgress(exportRunReporter, WORKLOAD, WHOLE_EXPORT_RUN);
+    progress.stop();
+    // When: the check of the originals still reports what it had read
+    progress.reportStep("originalsCheck", 1, 2);
+    vi.advanceTimersByTime(5000);
+    // Then
+    expect(changeExportRun).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("says at once how little is left when the montage video turns out to be cached", () => {

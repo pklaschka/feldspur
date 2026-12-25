@@ -2,7 +2,7 @@
  * Checksum (SHA-256) of a file. It proves that a source is still the same original file.
  *
  * Context: computed when collecting (`packages/media/src/import.ts`), when checking and finding originals again
- * (`packages/media/src/integrity.ts`) and for the export's checksum list (`packages/media/src/export.ts`).
+ * (`packages/media/src/integrity.ts`) and for the export's checksum list (`packages/media/src/export-writers.ts`).
  */
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
