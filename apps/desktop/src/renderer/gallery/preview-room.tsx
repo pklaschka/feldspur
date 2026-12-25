@@ -29,12 +29,12 @@ import {
 import type { GalleryState } from "./states.tsx";
 // A `data:` address, as the frame's media elements are loaded with CORS and a file of the gallery has no origin.
 import STILL_VIDEO_ADDRESS from "./recording-still.webm?inline";
+// `picture.svg` as pixels: the room decodes every photo as a bitmap, which Chromium does not do with an SVG.
+import PICTURE_ADDRESS from "./picture.webp?inline";
 import { getSilentRecordingAddress } from "./timeline-media.tsx";
 
 const ROOM = `/session/${SESSION_ID}/preview`;
 
-/** The gallery's picture, in place of every photo and scan. */
-const PICTURE_ADDRESS = new URL("./picture.svg", import.meta.url).href;
 /** The kind of each recording of the session of the designs, by its id: the embedded viewer plays them. */
 const RECORDING_KIND_BY_ID = new Map(
   PREVIEW_VIEW.sources
@@ -284,7 +284,7 @@ export const PREVIEW_ROOM_STATES: GalleryState[] = [
     title: "Photos and scans cannot be drawn: a note stands in the place of each picture",
     render: showPreviewRoom(
       PREVIEW_VIEW,
-      SESSION_PREVIEW_STAND_INS,
+      { ...SESSION_PREVIEW_STAND_INS, logImageRefJPEGFailure: async () => {} },
       ROOM_AT_DESIGN_TIME,
       getAddressWithUnreadablePictures,
     ),
