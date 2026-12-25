@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useState } from "react";
 import type { SourceView, TranscriptLineView } from "../../../../shared/api.ts";
-import { setSessionViewThen } from "../../../platform/index.ts";
+import { setSessionView } from "../../../platform/index.ts";
 import { transcription } from "../store.ts";
 import type { ChangeTranscriptLines } from "./editedTranscriptLineActions.ts";
 import { reopenTranscriptLineEditor, setEditedTranscriptLineDraft } from "./transcriptLineEdit.ts";
@@ -59,7 +59,7 @@ export function useTranscriptLineDraft(
       // Run again by “Erneut versuchen” after a newer edit: that one stands, this one must not come over it.
       if (!isLatestEdit()) return platform.getSession(sessionId);
       const sessionView = await platform.updateTranscriptLine(transcriptLine.id, patch);
-      await setSessionViewThen(queryClient, sessionId, sessionView, () => {
+      await setSessionView(queryClient, sessionId, sessionView, () => {
         if (isLatestEdit()) forgetUnsavedTranscriptLineEdit(transcriptLine.id);
       });
       return sessionView;

@@ -29,7 +29,7 @@ export function OneTimeExportCard(props: {
   const { i18n } = useLingui();
   const { oneTimeExportFolder, sessionExportOverview } = props;
   const { lastExport } = sessionExportOverview;
-  const exportedAtText = lastExport && formatDateTime(lastExport.exportedAt, i18n.locale);
+  const exportedAtText = lastExport ? formatDateTime(lastExport.exportedAt, i18n.locale) : "";
   return (
     <StatusCard
       className={styles.oneTimeExportCard}
@@ -45,10 +45,11 @@ export function OneTimeExportCard(props: {
           Die nächste Ausgabe geht nach <strong>{oneTimeExportFolder}</strong>, die danach wieder in den Ausgabeordner.
         </Trans>
       </p>
-      {exportedAtText && (
+      {lastExport && (
         <p>
           <Trans comment="Room “Ausgabe”, card about an export into another folder this one time: an earlier export of the session lies there; {exportedAtText}: date and time">
-            Dort liegt schon deine Ausgabe vom {exportedAtText}. Feldspur bringt sie auf den jetzigen Stand.
+            Dort liegt schon deine Ausgabe vom <time dateTime={lastExport.exportedAt}>{exportedAtText}</time>. Feldspur
+            bringt sie auf den jetzigen Stand.
           </Trans>
         </p>
       )}

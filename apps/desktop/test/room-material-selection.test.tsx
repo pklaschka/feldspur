@@ -27,7 +27,7 @@ afterEach(() => {
 const getFileRow = (id: string) => document.querySelector(`main #file-${id}`)!;
 const getCheckbox = (id: string) => getFileRow(id).querySelector<HTMLInputElement>('input[type="checkbox"]')!;
 const getBar = () => document.querySelector('main section[aria-label="Auswahl"]');
-const count = () => getBar()?.querySelector('[role="status"]')?.textContent;
+const count = () => getBar()?.querySelector("output")?.textContent;
 const getBarButton = (text: string) =>
   [...getBar()!.querySelectorAll("button")].find((button) => button.textContent.startsWith(text));
 const openRoom = (calls: Parameters<typeof openApp>[2] = {}) =>

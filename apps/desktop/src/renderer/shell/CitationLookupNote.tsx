@@ -2,7 +2,7 @@
  * The note under the citation in “Feldspur zitieren” (`Citation.tsx`): which DOI the citation carries, and the lookup of
  * the DOI of this version on Zenodo with each of its outcomes.
  */
-import { useLingui } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import type { UseMutationResult } from "@tanstack/react-query";
 import type { CitationInfo, CitationLookup } from "../../shared/api.ts";
 import { ErrorNote, useErrorToast } from "../errors/index.ts";
@@ -73,8 +73,11 @@ function VersionDoiNote(props: {
   const { versionNumber } = props;
   const { url, checkedAt } = props.versionDoi;
   // Stored as a moment in UTC; the day is the one on this computer's calendar at that moment.
-  const checkedPlainDate = Temporal.Instant.from(checkedAt).toZonedDateTimeISO(Temporal.Now.timeZoneId()).toPlainDate();
-  const checkedDayText = formatDate(checkedPlainDate.toString(), i18n.locale);
+  const checkedPlainDateString = Temporal.Instant.from(checkedAt)
+    .toZonedDateTimeISO(Temporal.Now.timeZoneId())
+    .toPlainDate()
+    .toString();
+  const checkedDayText = formatDate(checkedPlainDateString, i18n.locale);
   return (
     <Note
       tone="good"
@@ -92,10 +95,10 @@ function VersionDoiNote(props: {
         </Button>
       }
     >
-      {t({
-        comment: "{checkedDayText}: a calendar day, already formatted",
-        message: `Nachgeschlagen am ${checkedDayText}. Feldspur merkt sie sich und fragt Zenodo nicht noch einmal.`,
-      })}
+      <Trans comment="{checkedDayText}: a calendar day, already formatted">
+        Nachgeschlagen am <time dateTime={checkedPlainDateString}>{checkedDayText}</time>. Feldspur merkt sie sich und
+        fragt Zenodo nicht noch einmal.
+      </Trans>
     </Note>
   );
 }

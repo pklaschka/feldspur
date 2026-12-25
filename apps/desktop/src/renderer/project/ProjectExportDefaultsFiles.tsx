@@ -1,6 +1,12 @@
 /**
  * The group “Was in den Ordner kommt” of the page “Vorgaben für die Ausgabe”: which files every export writes. The room
  * “Ausgabe” offers the same choice with a purpose and a size for each file.
+ *
+ * The checkboxes are not written one by one in the JSX: they come from the table `FILE_LABEL`, which maps each setting
+ * to its label and whose order is the order of the list. The type `FileChoice` makes sure that the table leaves out
+ * none of the settings it names, but it names them by hand: a new file has to be added to the type and to the table, no
+ * type error asks for it. The session transcript and the companion log are no settings, since every export writes them;
+ * they stand in front of the list as one checkbox that is locked.
  */
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";

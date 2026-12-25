@@ -8,8 +8,8 @@
   }
 
   .personFields {
-    /* What name and role need at least; where that does not fit beside the iD (the dialog “Einsatzdaten”), the iD and
-       the button move to a second line. */
+    /* What name and role need at least; where that does not fit beside the ORCID iD (the dialog “Einsatzdaten”), the
+       ORCID iD and the button move to a second line. */
     --text-input-min-width: 7rem;
 
     display: flex;
@@ -56,7 +56,7 @@
     color: var(--bad);
     font-size: var(--text-small);
 
-    /* A check digit that does not fit is a hint, not an error: the iD is still taken over. */
+    /* A check digit that does not fit is a hint, not an error: the ORCID iD is still taken over. */
     &[data-problem="checksum"] {
       color: var(--warn);
     }

@@ -105,7 +105,9 @@ function SessionList(props: { sessions: ProjectInfo["sessions"] }) {
             className={styles.entry}
           >
             <span className={styles.session}>
-              <span className={styles.date}>{formatDate(session.date, i18n.locale)}</span>
+              <time className={styles.date} dateTime={session.date}>
+                {formatDate(session.date, i18n.locale)}
+              </time>
               <span>{session.title}</span>
             </span>
           </Link>

@@ -219,7 +219,7 @@ describe("cite Feldspur", () => {
     await click(getButton(buttonName));
     // Then
     expect(copyText).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(copied));
-    expect(openDialog()?.querySelector('[role="status"]')?.textContent).toBe("Kopiert");
+    expect(openDialog()?.querySelector("output")?.textContent).toBe("Kopiert");
   });
 
   it("shows the file CITATION.cff on request, and folds it away again", async () => {

@@ -89,7 +89,7 @@ function useSessionOptions(sessionId: string) {
     .map((otherSession) => ({
       value: otherSession.id,
       label: otherSession.title,
-      description: formatDate(otherSession.date, i18n.locale),
+      description: <time dateTime={otherSession.date}>{formatDate(otherSession.date, i18n.locale)}</time>,
     }));
   const newSessionOption = {
     value: NEW_SESSION_CHOICE,

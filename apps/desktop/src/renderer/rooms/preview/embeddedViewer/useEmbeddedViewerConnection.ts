@@ -93,7 +93,7 @@ function useArrival(
  *
  * @returns The session time of the place seen; `null` for a montage without shots.
  */
-function rememberSeenView(
+function recordViewerState(
   shownSessionPreview: SessionPreview,
   message: Extract<EmbeddedViewerToRoomMessage, { type: "viewChanged" }>,
 ): PlainDateTimeMs | null {
@@ -138,7 +138,7 @@ export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput
     if (message.type === "viewChanged") {
       markAsLoaded();
       // The room “Ausgabe” cites the moment looked at last.
-      const seenPlainDateTimeMs = rememberSeenView(shownSessionPreview, message);
+      const seenPlainDateTimeMs = recordViewerState(shownSessionPreview, message);
       if (seenPlainDateTimeMs !== null)
         setLastViewedInPreviewPlainDateTimeMs(queryClient, sessionId, seenPlainDateTimeMs);
     } else if (message.type === "imageRefJPEGNeeded")

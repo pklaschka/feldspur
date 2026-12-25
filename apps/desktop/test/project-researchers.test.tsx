@@ -85,20 +85,20 @@ describe("adding and changing a researcher", () => {
   });
 
   it("stays open and says why when the main process rejects the ORCID iD", async () => {
-    // Given: a main process that rejects the iD
+    // Given: a main process that rejects the ORCID iD
     const given = "0000-0002-1825-0098";
     await openPage({
       addResearcher: async () => {
         throw createFailure("main/researchers.orcidInvalid", "input", { given });
       },
     });
-    // When: a person with this iD is sent
+    // When: a person with this ORCID iD is sent
     await click(getMain().querySelector("section header button"));
     await type(getFields()[0]!, "Testperson D");
     await type(getFields()[2]!, given);
     await submit();
     await settle();
-    // Then: the dialog is still there and names the iD
+    // Then: the dialog is still there and names the ORCID iD
     expect(getOpenDialog().querySelector('[role="alert"]')?.textContent).toContain(
       `„${given}“ ist keine gültige ORCID iD.`,
     );

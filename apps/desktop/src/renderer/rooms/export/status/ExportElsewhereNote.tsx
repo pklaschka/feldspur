@@ -21,7 +21,7 @@ export function ExportElsewhereNote(props: { exportElsewhere: LastSessionExport;
     >
       <p>
         <Trans comment="Room “Ausgabe”, note on an export in another folder; {exportedAtText}: date and time; {folder}: path of the folder">
-          Ausgegeben am {exportedAtText} nach {folder}. Feldspur ändert dort nichts.
+          Ausgegeben am <time dateTime={exportedAt}>{exportedAtText}</time> nach {folder}. Feldspur ändert dort nichts.
         </Trans>{" "}
         <LinkButton onClick={() => props.actions.showSessionExportFolder(folder)}>
           <Trans comment="Room “Ausgabe”, note on an export in another folder: link that shows that folder in the file manager">

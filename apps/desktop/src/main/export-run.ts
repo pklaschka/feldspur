@@ -76,10 +76,10 @@ export interface ExportRunReporter {
  */
 function keepAwake(webContents: WebContents): () => void {
   const blocker = powerSaveBlocker.start("prevent-app-suspension");
-  const endFullSpeed = keepAtFullSpeed(webContents);
+  const stopKeepingAtFullSpeed = keepAtFullSpeed(webContents);
   return () => {
     if (powerSaveBlocker.isStarted(blocker)) powerSaveBlocker.stop(blocker);
-    endFullSpeed();
+    stopKeepingAtFullSpeed();
   };
 }
 

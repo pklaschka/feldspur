@@ -200,7 +200,45 @@ export function invalidateExportComparisons(client: QueryClient): Promise<void> 
  *
  * @param sessionId The session the view belongs to.
  */
-export function setSessionView(client: QueryClient, sessionId: string, sessionView: SessionView): void {
+export function setSessionView(client: QueryClient, sessionId: string, sessionView: SessionView): void;
+/**
+ * Inserts the view of a session and runs `onShown` in the same moment in which the components hear of it: they hear of
+ * a new answer a moment later, and what stood in for it (a draft, a text on its way) must neither go before nor stay
+ * behind.
+ *
+ * @param sessionId The session the view belongs to.
+ * @returns Resolves once `onShown` has run.
+ */
+export function setSessionView(
+  client: QueryClient,
+  sessionId: string,
+  sessionView: SessionView,
+  onShown: () => void,
+): Promise<void>;
+/**
+ * Both forms in one. Without `onShown` there is no promise: mutations return this call from their `onSuccess` and would
+ * wait for it.
+ */
+export function setSessionView(
+  client: QueryClient,
+  sessionId: string,
+  sessionView: SessionView,
+  onShown?: () => void,
+): void | Promise<void> {
+  if (!onShown) return insertSessionView(client, sessionId, sessionView);
+  return new Promise((resolve) =>
+    notifyManager.batch(() => {
+      insertSessionView(client, sessionId, sessionView);
+      notifyManager.schedule(() => {
+        onShown();
+        resolve();
+      });
+    }),
+  );
+}
+
+/** Puts the view into the cache and brings along what depends on it: comparisons, preview, the list of sessions. */
+function insertSessionView(client: QueryClient, sessionId: string, sessionView: SessionView): void {
   client.setQueryData(getSessionViewKey(sessionId), sessionView);
   // Any change of the session can make its last export stale, or current again after undo.
   void client.invalidateQueries({ queryKey: getExportComparisonKey(sessionId) });
@@ -215,30 +253,6 @@ export function setSessionView(client: QueryClient, sessionId: string, sessionVi
       .map((session) => (session === listedSession ? sessionView.session : session))
       .toSorted((a, b) => a.date.localeCompare(b.date)),
   });
-}
-
-/**
- * Inserts the view of a session like `setSessionView` and runs `onShown` in the same moment in which the components
- * hear of it: they hear of a new answer a moment later, and what stood in for it (a draft, a text on its way) must
- * neither go before nor stay behind.
- *
- * @returns Resolves once `onShown` has run.
- */
-export function setSessionViewThen(
-  client: QueryClient,
-  sessionId: string,
-  sessionView: SessionView,
-  onShown: () => void,
-): Promise<void> {
-  return new Promise((resolve) =>
-    notifyManager.batch(() => {
-      setSessionView(client, sessionId, sessionView);
-      notifyManager.schedule(() => {
-        onShown();
-        resolve();
-      });
-    }),
-  );
 }
 
 const getSessionViewKey = (sessionId: string) => [SESSION_KEY, sessionId, "view"] as const;

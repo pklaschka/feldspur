@@ -29,7 +29,8 @@ function NotedAtDetail({ diaryEntry }: { diaryEntry: DiaryEntryView }) {
   const lookbackEndPlainTimeString = toHourMinutePlainTimeString(lookbackRange.endPlainDateTimeMs);
   return (
     <Trans comment="Bar above the diary transcription sheet of the room “Transkription”, beside a large time like 10:56: this is when the open diary entry was noted, and which stretch of the day it tells about; both are times like 10:41">
-      Notierzeit, bezieht sich auf {lookbackStartPlainTimeString} – {lookbackEndPlainTimeString}
+      Notierzeit, bezieht sich auf <time dateTime={lookbackStartPlainTimeString}>{lookbackStartPlainTimeString}</time> –{" "}
+      <time dateTime={lookbackEndPlainTimeString}>{lookbackEndPlainTimeString}</time>
     </Trans>
   );
 }

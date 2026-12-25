@@ -135,8 +135,8 @@ function ContributorRoleInput(props: {
 /**
  * The field for a person's ORCID iD, named with the person's place in the list.
  *
- * @param props.isInvalid Whether the iD does not have the form of one; a wrong check digit is only a hint.
- * @param props.problemId The id of the sentence below the row that concerns the iD, if there is one.
+ * @param props.isInvalid Whether the ORCID iD does not have the form of one; a wrong check digit is only a hint.
+ * @param props.problemId The id of the sentence below the row that concerns the ORCID iD, if there is one.
  */
 function OrcidInput(props: {
   personNumber: number;

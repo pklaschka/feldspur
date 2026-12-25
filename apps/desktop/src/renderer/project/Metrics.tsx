@@ -201,8 +201,7 @@ function MetricsFooter() {
 function CopyStatus(props: { copyOutcome: CopyOutcome }) {
   const { copyOutcome } = props;
   return (
-    <p
-      role="status"
+    <output
       className={cx(copyOutcome && styles.copyStatus)}
       data-failed={copyOutcome === "failed" || undefined}
       data-visually-hidden={!copyOutcome || undefined}
@@ -214,7 +213,7 @@ function CopyStatus(props: { copyOutcome: CopyOutcome }) {
       {copyOutcome === "failed" && (
         <Trans>Kopieren hat nicht geklappt. Markiere die Tabellen und kopiere sie von Hand.</Trans>
       )}
-    </p>
+    </output>
   );
 }
 

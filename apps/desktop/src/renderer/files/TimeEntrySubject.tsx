@@ -53,7 +53,7 @@ function CurrentPlacementSentence(props: { deviceName: string; currentTime: stri
   const { deviceName, currentTime } = props;
   return (
     <Trans comment="Entering a time by hand, below the file name; {deviceName}: name of the device, {currentTime}: time of day">
-      {deviceName} · liegt bisher bei {currentTime}
+      {deviceName} · liegt bisher bei <time dateTime={currentTime}>{currentTime}</time>
     </Trans>
   );
 }
@@ -69,21 +69,23 @@ function NeighbourTimes(props: { source: SourceView; sessionView: SessionView })
   if (before && after) {
     return (
       <Trans>
-        Davor liegt {beforeLabel} um {beforeTime}, danach {afterLabel} um {afterTime}.
+        Davor liegt {beforeLabel} um <time dateTime={beforeTime}>{beforeTime}</time>, danach {afterLabel} um{" "}
+        <time dateTime={afterTime}>{afterTime}</time>.
       </Trans>
     );
   }
   if (before) {
     return (
       <Trans>
-        Davor liegt {beforeLabel} um {beforeTime}, danach nichts mehr von diesem Gerät.
+        Davor liegt {beforeLabel} um <time dateTime={beforeTime}>{beforeTime}</time>, danach nichts mehr von diesem
+        Gerät.
       </Trans>
     );
   }
   if (after) {
     return (
       <Trans>
-        Danach liegt {afterLabel} um {afterTime}, davor nichts von diesem Gerät.
+        Danach liegt {afterLabel} um <time dateTime={afterTime}>{afterTime}</time>, davor nichts von diesem Gerät.
       </Trans>
     );
   }

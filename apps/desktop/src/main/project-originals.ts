@@ -19,28 +19,29 @@ const lastCheckedAt = new WeakMap<ProjectStore, string>();
 /** The folders of the sources, each with its counts; sessions in their order, folders by path. */
 function groupByFolder(sources: Source[], checks: Map<Id, FileCheck>, sessions: FieldSession[]): OriginalsFolder[] {
   const order = new Map(sessions.map((session, index) => [session.id, index]));
-  const folderByPath = new Map<string, OriginalsFolder>();
+  const folderSummaryByPath = new Map<string, OriginalsFolder>();
   for (const source of sources) {
-    const path = dirname(source.originalPath);
-    const folder = folderByPath.get(path) ?? {
-      path,
+    const folderPath = dirname(source.originalPath);
+    const folderSummary = folderSummaryByPath.get(folderPath) ?? {
+      path: folderPath,
       sessionIds: [],
       fileCount: 0,
       missingCount: 0,
       changedCount: 0,
       uncheckedCount: 0,
     };
-    folderByPath.set(path, folder);
-    if (!folder.sessionIds.includes(source.sessionId)) folder.sessionIds.push(source.sessionId);
-    folder.fileCount++;
+    folderSummaryByPath.set(folderPath, folderSummary);
+    if (!folderSummary.sessionIds.includes(source.sessionId)) folderSummary.sessionIds.push(source.sessionId);
+    folderSummary.fileCount++;
     const state = checks.get(source.id)?.state;
-    if (state === "missing" || state === "unreadable") folder.missingCount++;
-    if (state === "changed") folder.changedCount++;
-    if (state === "unchecked") folder.uncheckedCount++;
+    if (state === "missing" || state === "unreadable") folderSummary.missingCount++;
+    if (state === "changed") folderSummary.changedCount++;
+    if (state === "unchecked") folderSummary.uncheckedCount++;
   }
-  const folders = [...folderByPath.values()];
-  for (const folder of folders) folder.sessionIds.sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
-  return folders.toSorted((a, b) => a.path.localeCompare(b.path));
+  const folderSummaries = [...folderSummaryByPath.values()];
+  for (const folderSummary of folderSummaries)
+    folderSummary.sessionIds.sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
+  return folderSummaries.toSorted((a, b) => a.path.localeCompare(b.path));
 }
 
 /** The sources whose original is missing, unreadable or has changed, each with the reason. */

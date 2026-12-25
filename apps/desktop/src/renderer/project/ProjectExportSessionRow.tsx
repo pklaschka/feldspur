@@ -54,7 +54,7 @@ export function ProjectExportSessionRow(props: {
         onChange={props.onChosenChange}
       >
         <strong className={styles.title}>
-          {formatDay(plainDateString, i18n.locale)} {title}
+          <time dateTime={plainDateString}>{formatDay(plainDateString, i18n.locale)}</time> {title}
         </strong>{" "}
         <span className={styles.state}>
           {i18n._(

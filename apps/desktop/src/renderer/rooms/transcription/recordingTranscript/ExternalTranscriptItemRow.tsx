@@ -1,8 +1,9 @@
 import { toPlainTimeString } from "@feldspur/core/time";
 import { useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import type { SourceView } from "../../../../shared/api.ts";
+import { RecordingPointTime } from "../RecordingPointTime.tsx";
 import { transcription } from "../store.ts";
 import { formatTranscriptLineTime } from "./transcriptLines.ts";
 import type { ExternalTranscriptItem } from "./externalTranscriptItems.ts";
@@ -88,7 +89,11 @@ export const ExternalTranscriptItemRow = memo(function ExternalTranscriptItemRow
         }}
       >
         <ExternalTranscriptItemCells
-          time={formatTranscriptLineTime(source, externalTranscriptItem.atMediaMs)}
+          time={
+            <RecordingPointTime source={source}>
+              {formatTranscriptLineTime(source, externalTranscriptItem.atMediaMs)}
+            </RecordingPointTime>
+          }
           label={externalTranscriptItem.source.label}
           kind={externalTranscriptItem.source.kind}
           text={transcriptLine.speaker ? `${transcriptLine.speaker}: ${transcriptLine.text}` : transcriptLine.text}
@@ -99,7 +104,12 @@ export const ExternalTranscriptItemRow = memo(function ExternalTranscriptItemRow
 }, isSameExternalTranscriptItemRow);
 
 /** What stands in every such row: its time, the short label of where it comes from in that kind's colour, its text. */
-function ExternalTranscriptItemCells(props: { time: string; label: string; kind: SourceView["kind"]; text: string }) {
+function ExternalTranscriptItemCells(props: {
+  time: ReactNode;
+  label: string;
+  kind: SourceView["kind"];
+  text: string;
+}) {
   return (
     <>
       <span className={styles.time}>{props.time}</span>
@@ -130,7 +140,11 @@ function RecordingStartRow(props: {
         onClick={() => rememberJumpOrigin(props.source)}
       >
         <ExternalTranscriptItemCells
-          time={formatTranscriptLineTime(props.source, props.atMediaMs)}
+          time={
+            <RecordingPointTime source={props.source}>
+              {formatTranscriptLineTime(props.source, props.atMediaMs)}
+            </RecordingPointTime>
+          }
           label={startingSource.label}
           kind={startingSource.kind}
           text={t({
@@ -153,6 +167,8 @@ function DiaryEntryRow(props: {
   const { t } = useLingui();
   const { diaryEntry } = props.externalTranscriptItem;
   const notedAtPlainDateTimeMs = diaryEntry.lookbackRange?.endPlainDateTimeMs;
+  const notedAtPlainTimeString =
+    notedAtPlainDateTimeMs === undefined ? null : toPlainTimeString(notedAtPlainDateTimeMs, { smallestUnit: "minute" });
   return (
     <li className={styles.externalTranscriptItemRow}>
       <Link
@@ -164,9 +180,7 @@ function DiaryEntryRow(props: {
       >
         <ExternalTranscriptItemCells
           time={
-            notedAtPlainDateTimeMs === undefined
-              ? ""
-              : toPlainTimeString(notedAtPlainDateTimeMs, { smallestUnit: "minute" })
+            notedAtPlainTimeString !== null && <time dateTime={notedAtPlainTimeString}>{notedAtPlainTimeString}</time>
           }
           label={diaryEntry.label}
           kind="diary"
@@ -200,7 +214,11 @@ function PhotoRow(props: { sessionId: string; source: SourceView; photo: SourceV
         onClick={() => rememberJumpOrigin(props.source)}
       >
         <ExternalTranscriptItemCells
-          time={formatTranscriptLineTime(props.source, props.atMediaMs)}
+          time={
+            <RecordingPointTime source={props.source}>
+              {formatTranscriptLineTime(props.source, props.atMediaMs)}
+            </RecordingPointTime>
+          }
           label={photo.label}
           kind="photo"
           text={

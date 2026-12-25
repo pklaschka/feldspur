@@ -97,7 +97,7 @@ const getDialogButton = (name: string | RegExp) =>
   );
 const getRows = () => [...(getDialog()?.querySelectorAll("li") ?? [])];
 const getBox = (rowIndex: number) => getRows()[rowIndex]!.querySelector("input")!;
-const getSummary = () => normalizeSpaces(getDialog()!.querySelector('[role="status"]')!.textContent);
+const getSummary = () => normalizeSpaces(getDialog()!.querySelector("output")!.textContent);
 
 /** Opens the overview with the stand-ins and, on it, the dialog. */
 async function openDialog(calls: Parameters<typeof openApp>[2] = {}, overview = OVERVIEW) {

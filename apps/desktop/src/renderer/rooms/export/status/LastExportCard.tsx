@@ -227,7 +227,9 @@ export function LastExportCard(props: {
         </Badge>
       }
     >
-      <StatusCardNote>{formatDateTime(lastExport.exportedAt, i18n.locale)}</StatusCardNote>
+      <StatusCardNote>
+        <time dateTime={lastExport.exportedAt}>{formatDateTime(lastExport.exportedAt, i18n.locale)}</time>
+      </StatusCardNote>
       <StatusCardSection
         caption={
           <Trans comment="Room “Ausgabe”: caption above the list of what changed since the last export">

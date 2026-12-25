@@ -58,7 +58,7 @@ export function CalendarRow(props: CalendarRowProps) {
       <Link to="/session/$sessionId" params={{ sessionId: session.sessionId }} className={styles.session}>
         <span className={styles.title}>{session.title}</span>
         <span className={styles.day}>
-          {sessionDateText}
+          <time dateTime={session.date}>{sessionDateText}</time>
           {session.place && ` · ${session.place}`}
         </span>
       </Link>

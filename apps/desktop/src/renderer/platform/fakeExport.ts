@@ -1,4 +1,6 @@
 /**
+ * MOCK FUNCTIONS ONLY, FOR TESTS AND THE STATE GALLERY. NOTHING HERE RUNS IN THE REAL APP, SO IT NEED NOT BE REVIEWED.
+ *
  * Stand-ins for the calls of the room “Ausgabe”, the page “Vorgaben für die Ausgabe” and “Alle Einsätze ausgeben”, for
  * tests and the state gallery. They answer with a session that was never exported, and defaults that can be changed;
  * a case says only what differs. The rules of the main process are not repeated here, except the one the list of

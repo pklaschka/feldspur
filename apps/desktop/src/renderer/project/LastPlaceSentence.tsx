@@ -3,7 +3,7 @@
  * `start`): “zuletzt: 14.09. Wochenmarkt · Transkription von V-02”.
  */
 import type { MessageDescriptor } from "@lingui/core";
-import { useLingui } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import type { LastPlace } from "../../shared/api.ts";
 import { formatDay } from "../i18n/index.ts";
 import { findProjectPartLabel } from "./ProjectSettings.tsx";
@@ -46,18 +46,17 @@ export function LastPlaceSentence(props: { lastPlace: LastPlace; findRoomPlaceLa
           message: "zuletzt: Projekt und Datensatz",
         });
   }
-  const sessionDayText = formatDay(lastPlace.sessionPlainDateString, i18n.locale);
-  const { sessionTitle } = lastPlace;
+  const { sessionPlainDateString, sessionTitle } = lastPlace;
+  const sessionDayText = formatDay(sessionPlainDateString, i18n.locale);
   const roomLabel = props.findRoomPlaceLabel(lastPlace.room, lastPlace.sourceLabel, lastPlace.task);
   const roomName = roomLabel ? i18n._(roomLabel) : "";
-  return roomName
-    ? t({
-        comment:
-          "Recent projects: work last stopped in a session; {sessionDayText}: its day like 14.09.; {roomName}: the room, such as “Zeitachse”, “Zeitachse · Tagebuch” or “Transkription von V-02”",
-        message: `zuletzt: ${sessionDayText} ${sessionTitle} · ${roomName}`,
-      })
-    : t({
-        comment: "Recent projects: work last stopped in a session; {sessionDayText}: its day like 14.09.",
-        message: `zuletzt: ${sessionDayText} ${sessionTitle}`,
-      });
+  return roomName ? (
+    <Trans comment="Recent projects: work last stopped in a session; {sessionDayText}: its day like 14.09.; {roomName}: the room, such as “Zeitachse”, “Zeitachse · Tagebuch” or “Transkription von V-02”">
+      zuletzt: <time dateTime={sessionPlainDateString}>{sessionDayText}</time> {sessionTitle} · {roomName}
+    </Trans>
+  ) : (
+    <Trans comment="Recent projects: work last stopped in a session; {sessionDayText}: its day like 14.09.">
+      zuletzt: <time dateTime={sessionPlainDateString}>{sessionDayText}</time> {sessionTitle}
+    </Trans>
+  );
 }

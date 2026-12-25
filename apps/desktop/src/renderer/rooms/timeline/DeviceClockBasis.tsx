@@ -59,7 +59,10 @@ export function DeviceClockBasis(props: DeviceClockBasisProps) {
           {anchors.map((anchor) => (
             <li key={anchor.id} className={styles.anchor}>
               <Icon name="anchor" />
-              <AnchorSentence anchor={anchor} sessionView={sessionView} />
+              {/* One element, so the mark's gap does not part the words. */}
+              <span>
+                <AnchorSentence anchor={anchor} sessionView={sessionView} />
+              </span>
             </li>
           ))}
         </ul>
@@ -194,7 +197,7 @@ function AnchorSentence({ anchor, sessionView }: { anchor: AnchorView; sessionVi
     const plainTimeString = toPlainTimeString(sourceA.startPlainDateTimeMs + anchor.a.atMediaMs);
     return (
       <Trans comment="Mark of an anchor in the table of clocks: the same moment in two files ({firstFileLabel}, {secondFileLabel}: short names like A-01), at a time of day">
-        {firstFileLabel} = {secondFileLabel} bei {plainTimeString}
+        {firstFileLabel} = {secondFileLabel} bei <time dateTime={plainTimeString}>{plainTimeString}</time>
       </Trans>
     );
   }

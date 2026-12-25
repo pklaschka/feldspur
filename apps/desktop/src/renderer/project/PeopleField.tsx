@@ -5,7 +5,7 @@
  * with one person per line (`formatContributors` writes it, `parseContributors` reads it, both in `packages/media/src/dataset.ts`);
  * rows without a name are dropped.
  *
- * The ORCID iD is optional. If its form does not fit, the row says so once it is left, and the iD stays out of the
+ * The ORCID iD is optional. If its form does not fit, the row says so once it is left, and the ORCID iD stays out of the
  * text instead of ending up as part of the name in the export.
  */
 import { msg } from "@lingui/core/macro";

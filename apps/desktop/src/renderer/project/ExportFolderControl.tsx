@@ -7,8 +7,8 @@ import { shortenHomeFolder } from "../../shared/folder.ts";
 import { Button, cx, Icon, TextInput } from "../ui/index.ts";
 import styles from "./ExportFolderControl.module.css";
 
-/** The places the control stands in, each with the size of its button and whether it shows the folder's icon. */
-const EXPORT_FOLDER_PLACES = {
+/** How the control looks in each place it stands in: the size of its button and whether it shows the folder's icon. */
+const APPEARANCE_BY_PLACE = {
   /** The page “Vorgaben für die Ausgabe”. */
   page: { buttonSize: "md", hasIcon: true },
   /** The dialog “Alle Einsätze ausgeben”, where the folder steps back behind the sessions. */
@@ -19,18 +19,18 @@ const EXPORT_FOLDER_PLACES = {
  * The path of the export folder and “Ändern…” beside it; without a folder “noch keiner gewählt” and “Wählen…”.
  *
  * @param props.exportFolder The folder, `null` while none is chosen.
- * @param props.place Where the control stands (`EXPORT_FOLDER_PLACES`).
+ * @param props.place Where the control stands (`APPEARANCE_BY_PLACE`).
  * @param props.isChanging Whether the folder is being chosen or saved right now: the button is off.
  * @param props.onChoose Opens the system's folder dialog.
  */
 export function ExportFolderControl(props: {
   exportFolder: string | null;
-  place: keyof typeof EXPORT_FOLDER_PLACES;
+  place: keyof typeof APPEARANCE_BY_PLACE;
   isChanging: boolean;
   onChoose: () => void;
 }) {
   const { t } = useLingui();
-  const { buttonSize, hasIcon } = EXPORT_FOLDER_PLACES[props.place];
+  const { buttonSize, hasIcon } = APPEARANCE_BY_PLACE[props.place];
   const { exportFolder } = props;
   return (
     <div className={styles.exportFolderControl}>

@@ -3,6 +3,7 @@ import type { SourceView, TranscriptLineView } from "../../../../shared/api.ts";
 import { HELP_COMMANDS, useCommandInfo, type Command } from "../../../commands/index.ts";
 import { Kbd, LinkButton } from "../../../ui/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
+import { RecordingPointTime } from "../RecordingPointTime.tsx";
 import { transcription } from "../store.ts";
 import { formatTranscriptLineTime } from "./transcriptLines.ts";
 import styles from "./RecordingTranscriptKeyBar.module.css";
@@ -37,6 +38,7 @@ export function RecordingTranscriptKeyBar(props: {
       <div className={styles.keys}>
         {editedTranscriptLine ? (
           <EditedTranscriptLineKeys
+            source={props.source}
             transcriptLineTime={formatTranscriptLineTime(props.source, editedTranscriptLine.atMediaMs)}
           />
         ) : (
@@ -78,17 +80,15 @@ export function RecordingTranscriptKeyBar(props: {
 }
 
 /** What the key bar shows while a line is edited: which line, and the keys that act on it. */
-function EditedTranscriptLineKeys(props: { transcriptLineTime: string }) {
+function EditedTranscriptLineKeys(props: { source: SourceView; transcriptLineTime: string }) {
   const { t } = useLingui();
   const { transcriptLineTime } = props;
   return (
     <>
       <b>
-        {t({
-          comment:
-            "Key bar below the transcript while a transcript line is being edited; {transcriptLineTime}: the line's time, such as 10:40:25",
-          message: `Zeile ${transcriptLineTime} in Arbeit`,
-        })}
+        <Trans comment="Key bar below the transcript while a transcript line is being edited; {transcriptLineTime}: the line's time, such as 10:40:25">
+          Zeile <RecordingPointTime source={props.source}>{transcriptLineTime}</RecordingPointTime> in Arbeit
+        </Trans>
       </b>
       <span>
         <CommandKey command={TRANSCRIPTION_COMMANDS.splitTranscriptLine} />{" "}

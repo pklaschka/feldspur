@@ -36,7 +36,7 @@ export function formatRecordingTag(montagePreviewMediaLabel: string): string {
  * The text on the card of a skipped gap, with “Uhr” behind its times of day: “10:58:00–11:40:00 Uhr” in its first line,
  * below it what the session transcript says about the gap, durations among it.
  */
-function formatCardText(cardBody: string): string {
+function formatSkippedGapCardText(cardBody: string): string {
   const [plainTimesText = "", ...gapTextLines] = cardBody.split("\n");
   return [
     toTextWithClockWord(plainTimesText, "screen"),
@@ -214,7 +214,12 @@ export class MontageStage {
     if (montagePreviewShot.kind === "card") {
       messageElement.append(
         this.#createElement(frameDocument, "b", "stage-message-title", montagePreviewShot.title),
-        this.#createElement(frameDocument, "span", "stage-message-text", formatCardText(montagePreviewShot.body)),
+        this.#createElement(
+          frameDocument,
+          "span",
+          "stage-message-text",
+          formatSkippedGapCardText(montagePreviewShot.body),
+        ),
       );
       return [messageElement];
     }

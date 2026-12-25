@@ -150,7 +150,7 @@ describe("strip with a session past midnight", () => {
       "Der Einsatz reicht von 14.09.\u00a012:29 bis 15.09.\u00a012:29",
     );
     expect(mounted.host.querySelector('[role="slider"]')!.getAttribute("aria-valuetext")).toBe("15.09.\u00a001:00");
-    const tickTexts = [...mounted.host.querySelectorAll('[role="slider"] [aria-hidden] > span')].map(
+    const tickTexts = [...mounted.host.querySelectorAll('[role="slider"] [aria-hidden] > time')].map(
       (tick) => tick.textContent,
     );
     expect(tickTexts).toContain("15.09.");

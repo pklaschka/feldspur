@@ -251,45 +251,44 @@ export async function writeProjectFolderTop(
  */
 export function createProjectFolderTopGuard(store: ProjectStore, folder: string, options: ProjectFolderTopOptions) {
   let hadTop = false;
-  return {
-    /** Before the first file changes: takes the top away, if there is one. */
-    removeOutdatedTop: (sessionExportFolder: string): void => {
-      const readmeHtml = findProjectReadmeHtml(folder);
-      const ownFolderNames = [
-        basename(sessionExportFolder),
-        ...getSessionsExportedInto(store, folder, options.settings).map(({ exportRecord }) =>
-          basename(exportRecord.folder),
-        ),
-      ];
-      if (readmeHtml === null || !namesSessionFolder(readmeHtml, ownFolderNames)) return;
-      if (isTopOfOtherProject(store, folder)) return;
-      hadTop = true;
-      removeProjectFolderTop(store, folder);
-      log("export", `shared readme taken out of ${folder}: a session in it is exported anew`);
-    },
-    /**
-     * After the export: writes the top anew if there was one and every session in the folder is current. What goes
-     * wrong here does not make the session's export fail; the folder then has no shared LIESMICH, like after an export
-     * of all sessions that did not finish.
-     */
-    restoreTop: async (): Promise<void> => {
-      if (!hadTop) return;
-      try {
-        const sessionsInFolder = getSessionsExportedInto(store, folder, options.settings).map(
-          ({ session }) => getExportInFolder(store, session, folder, options.settings).sessionInFolder,
-        );
-        if (sessionsInFolder.some((sessionInFolder) => sessionInFolder === null)) return;
-        const foreignFile = findForeignTopFile(store, folder, options.settings);
-        if (foreignFile) return log("export", `shared readme not written: ${foreignFile} is not from Feldspur`);
-        await writeProjectFolderTop(
-          store,
-          folder,
-          sessionsInFolder.filter((sessionInFolder) => sessionInFolder !== null),
-          options,
-        );
-      } catch (error) {
-        log("export", `shared readme not written: ${error instanceof Error ? error.message : String(error)}`);
-      }
-    },
+  /** Before the first file changes: takes the top away, if there is one. */
+  const removeOutdatedTop = (sessionExportFolder: string): void => {
+    const readmeHtml = findProjectReadmeHtml(folder);
+    const ownFolderNames = [
+      basename(sessionExportFolder),
+      ...getSessionsExportedInto(store, folder, options.settings).map(({ exportRecord }) =>
+        basename(exportRecord.folder),
+      ),
+    ];
+    if (readmeHtml === null || !namesSessionFolder(readmeHtml, ownFolderNames)) return;
+    if (isTopOfOtherProject(store, folder)) return;
+    hadTop = true;
+    removeProjectFolderTop(store, folder);
+    log("export", `shared readme taken out of ${folder}: a session in it is exported anew`);
   };
+  /**
+   * After the export: writes the top anew if there was one and every session in the folder is current. What goes
+   * wrong here does not make the session's export fail; the folder then has no shared LIESMICH, like after an export
+   * of all sessions that did not finish.
+   */
+  const restoreTop = async (): Promise<void> => {
+    if (!hadTop) return;
+    try {
+      const sessionsInFolder = getSessionsExportedInto(store, folder, options.settings).map(
+        ({ session }) => getExportInFolder(store, session, folder, options.settings).sessionInFolder,
+      );
+      if (sessionsInFolder.some((sessionInFolder) => sessionInFolder === null)) return;
+      const foreignFile = findForeignTopFile(store, folder, options.settings);
+      if (foreignFile) return log("export", `shared readme not written: ${foreignFile} is not from Feldspur`);
+      await writeProjectFolderTop(
+        store,
+        folder,
+        sessionsInFolder.filter((sessionInFolder) => sessionInFolder !== null),
+        options,
+      );
+    } catch (error) {
+      log("export", `shared readme not written: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  };
+  return { removeOutdatedTop, restoreTop };
 }

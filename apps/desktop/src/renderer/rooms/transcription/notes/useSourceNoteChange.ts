@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { SessionView } from "../../../../shared/api.ts";
 import { useErrorToast } from "../../../errors/index.ts";
 import { useSessionChangeMutation } from "../../../files/index.ts";
-import { setSessionViewThen, type Platform } from "../../../platform/index.ts";
+import { setSessionView, type Platform } from "../../../platform/index.ts";
 
 /**
  * Changes the notes of a session, for fields whose draft lives in a store.
@@ -25,7 +25,7 @@ export function useSourceNoteChange(sessionId: string) {
       .mutateAsync(async (platform) => {
         const sessionView = await call(platform);
         // The next change runs after both.
-        await setSessionViewThen(queryClient, sessionId, sessionView, () => onStored(sessionView));
+        await setSessionView(queryClient, sessionId, sessionView, () => onStored(sessionView));
         return sessionView;
       })
       .catch(showErrorToast);

@@ -62,7 +62,8 @@ export function MontageVideoPurpose(props: {
     const plainTimeString = toPlainTimeString(props.montagePosition.plainDateTimeMs, { smallestUnit: "minute" });
     return (
       <Trans comment="Room “Ausgabe”, row of the montage video while it is rendered; {segmentNumber}, {segmentCount}: numbers; {plainTimeString}: time of day in the session (not now, not the remaining time) up to which the video is rendered, like 10:41">
-        Abschnitt {segmentNumber} von {segmentCount} · Stelle im Einsatztag: {plainTimeString} Uhr
+        Abschnitt {segmentNumber} von {segmentCount} · Stelle im Einsatztag:{" "}
+        <time dateTime={plainTimeString}>{plainTimeString}</time> Uhr
       </Trans>
     );
   }

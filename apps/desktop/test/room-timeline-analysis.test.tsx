@@ -66,7 +66,7 @@ async function openSearchingApp(calls: Partial<Platform> = {}) {
     getButton: (name: string) =>
       [...getRoom().querySelectorAll("button")].find((button) => button.textContent === name),
     getProgressBar: () => getRoom().querySelector("progress"),
-    getSearchStatus: () => getRoom().querySelector('[role="status"]'),
+    getSearchStatus: () => getRoom().querySelector("output"),
     reportProgress: (done: number, total: number, fileName: string) =>
       settleAfter(() => announceRun(currentRun && { ...currentRun, done, total, fileName })),
     endSearch: (result: AnalysisResult) =>

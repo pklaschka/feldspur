@@ -96,13 +96,13 @@ function ExportFolderErrorSection(props: { exportFolderError: WireError; onShowP
   return (
     <>
       {!shownExportFolder && <ErrorNote error={restoreFromWire(props.exportFolderError)} />}
-      <p role="status">
+      <output>
         {shownExportFolder && (
           <Trans comment="Result of exporting all sessions, after another export folder was chosen; {shownExportFolder}: its path">
             Der Ausgabeordner ist jetzt {shownExportFolder}.
           </Trans>
         )}
-      </p>
+      </output>
       {error && <ErrorNote error={error} />}
       <div className={styles.exportFolderErrorActions}>
         {!shownExportFolder && props.onShowPathToFix && (

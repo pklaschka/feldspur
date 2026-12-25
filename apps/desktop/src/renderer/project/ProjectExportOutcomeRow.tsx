@@ -15,8 +15,8 @@ import { Icon, LinkButton, type IconName } from "../ui/index.ts";
 import { NOTHING_TO_EXPORT_TEXT } from "./projectExportTexts.ts";
 import styles from "./ProjectExportOutcomeRow.module.css";
 
-/** How a session can end, each with its sign. */
-const OUTCOME_SIGN = {
+/** How a session can end, each with its icon. */
+const OUTCOME_ICON = {
   written: "check",
   unchanged: "check",
   empty: "info",
@@ -58,10 +58,11 @@ export function ProjectExportOutcomeRow(props: {
   const { outcome } = session;
   return (
     <li className={styles.projectExportOutcomeRow} data-outcome={outcome.outcomeKind}>
-      <Icon name={OUTCOME_SIGN[outcome.outcomeKind]} />
+      <Icon name={OUTCOME_ICON[outcome.outcomeKind]} />
       <p className={styles.sentence}>
         <strong>
-          {formatDay(session.plainDateString, i18n.locale)} {session.title}
+          <time dateTime={session.plainDateString}>{formatDay(session.plainDateString, i18n.locale)}</time>{" "}
+          {session.title}
         </strong>{" "}
         <span className={styles.outcome}>
           <OutcomeText session={session} />

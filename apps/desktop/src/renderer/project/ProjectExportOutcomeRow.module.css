@@ -1,8 +1,8 @@
 /* What became of one session in “Alle Einsätze ausgeben” (`ProjectExportOutcomeRow.tsx`). */
 @layer app {
   .projectExportOutcomeRow {
-    /* How far the sign moves down to stand on the first line of the sentence. */
-    --sign-drop: 3px;
+    /* How far the icon moves down to stand on the first line of the sentence. */
+    --icon-drop: 3px;
 
     display: flex;
     align-items: flex-start;
@@ -13,7 +13,7 @@
 
     & > svg {
       flex: none;
-      margin-block-start: var(--sign-drop);
+      margin-block-start: var(--icon-drop);
     }
 
     &:is([data-outcome="written"], [data-outcome="unchanged"]) > svg {

@@ -37,9 +37,7 @@ export function AnalysisSearch({ sessionId, currentRun, onStart, onCancel }: Ana
   return (
     <div ref={analysisSearchRef} className={styles.analysisSearch}>
       {/* Drawn also while empty: a live region that comes with its text is often not read out. */}
-      <span className={styles.progressText} role="status">
-        {ownRun && <RunText run={ownRun} />}
-      </span>
+      <output className={styles.progressText}>{ownRun && <RunText run={ownRun} />}</output>
       {ownRun ? (
         <RunControls run={ownRun} onCancel={onCancel} />
       ) : (

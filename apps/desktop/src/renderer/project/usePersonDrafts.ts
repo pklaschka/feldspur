@@ -1,7 +1,13 @@
-import { formatContributors, normalizeOrcid, parseContributors, parsePeople } from "@feldspur/media/dataset";
+import {
+  formatContributors,
+  normalizeOrcid,
+  parseContributors,
+  parsePeople,
+  type DatasetContributor,
+} from "@feldspur/media/dataset";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
-/** A person as typed in a row; the iD is brought into the usual notation only when the row is left. */
+/** A person as typed in a row; the ORCID iD is brought into the usual notation only when the row is left. */
 export interface PersonDraft {
   name: string;
   orcid: string;
@@ -16,7 +22,7 @@ const BLANK_PERSON: PersonDraft = { name: "", orcid: "", contributorRole: "" };
 export const isBlankPerson = (personDraft: PersonDraft) =>
   !personDraft.name.trim() && !personDraft.orcid.trim() && !personDraft.contributorRole.trim();
 
-/** The rows for the saved text: one per person, iD and role empty where there is none. */
+/** The rows for the saved text: one per person, ORCID iD and role empty where there is none. */
 const toPersonDrafts = (peopleText: string | undefined): PersonDraft[] =>
   parseContributors(peopleText).map((person) => ({
     name: person.name,
@@ -25,20 +31,17 @@ const toPersonDrafts = (peopleText: string | undefined): PersonDraft[] =>
   }));
 
 /**
- * The rows as the text that is saved. An iD typed into the name counts like one in its own field, so tidying a row
- * up when it is left changes how it looks and not what is saved.
+ * The people the rows stand for, one per row. An ORCID iD typed into the name counts like one in its own field, so
+ * tidying a row up when it is left changes how it looks and not what is saved.
  */
-function toPeopleText(personDrafts: readonly PersonDraft[]): string {
-  return formatContributors(
-    personDrafts.map((personDraft) => {
-      const { name, contributorRole } = personDraft;
-      const orcid = normalizeOrcid(personDraft.orcid);
-      if (orcid) return { name, orcid, contributorRole };
-      const personInName = personDraft.orcid.trim() ? undefined : parsePeople(name)[0];
-      return { ...(personInName ?? { name }), contributorRole };
-    }),
-  );
-}
+const toContributors = (personDrafts: readonly PersonDraft[]): DatasetContributor[] =>
+  personDrafts.map((personDraft) => {
+    const { name, contributorRole } = personDraft;
+    const orcid = normalizeOrcid(personDraft.orcid);
+    if (orcid) return { name, orcid, contributorRole };
+    const personInName = personDraft.orcid.trim() ? undefined : parsePeople(name)[0];
+    return { ...(personInName ?? { name }), contributorRole };
+  });
 
 /** The area below the rows; after a row is removed, focus goes to its first button, the menu. */
 const ADD_PERSON_SELECTOR = "[data-add] button";
@@ -66,7 +69,8 @@ function useReportedPersonDrafts(
   }
   const updatePersonDrafts = (changedPersonDrafts: PersonDraft[], isComplete = false) => {
     setPersonDrafts(changedPersonDrafts);
-    const changedPeopleText = toPeopleText(changedPersonDrafts);
+    const changedContributors = toContributors(changedPersonDrafts);
+    const changedPeopleText = formatContributors(changedContributors);
     setReportedPeopleText(changedPeopleText);
     onChange(changedPeopleText, isComplete);
   };
@@ -179,7 +183,7 @@ function getEditedPeople(
   };
 }
 
-/** On leaving a row: the iD in the usual notation, an iD in the name field moved to its own field. */
+/** On leaving a row: the ORCID iD in the usual notation, an ORCID iD in the name field moved to its own field. */
 function getTidiedPeople(shownPersonDrafts: readonly PersonDraft[], personIndex: number): PersonListChange {
   const personDraft = shownPersonDrafts[personIndex];
   if (!personDraft) return {};
@@ -214,8 +218,8 @@ function getEnterChange(shownPersonDrafts: readonly PersonDraft[], personIndex: 
 }
 
 /**
- * Adds a person: a researcher with name and iD fills the first blank row or comes last, and focus goes on to “Person
- * hinzufügen”; without one, focus goes to the first blank row, or a blank row comes last to type into.
+ * Adds a person: a researcher with name and ORCID iD fills the first blank row or comes last, and focus goes on to
+ * “Person hinzufügen”; without one, focus goes to the first blank row, or a blank row comes last to type into.
  */
 function getPeopleWithAdded(
   shownPersonDrafts: readonly PersonDraft[],

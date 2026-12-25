@@ -36,8 +36,16 @@ export function OtherDays(props: {
           <Plural
             comment="Note after collecting; #: how many files; {dayText}: a calendar day other than the session's"
             value={fileCount}
-            one={`# der neuen Dateien stammt vom ${dayText}.`}
-            other={`# der neuen Dateien stammen vom ${dayText}.`}
+            one={
+              <Trans>
+                # der neuen Dateien stammt vom <time dateTime={otherDay.plainDateString}>{dayText}</time>.
+              </Trans>
+            }
+            other={
+              <Trans>
+                # der neuen Dateien stammen vom <time dateTime={otherDay.plainDateString}>{dayText}</time>.
+              </Trans>
+            }
           />
         }
         actions={
@@ -57,7 +65,8 @@ export function OtherDays(props: {
       >
         <p>
           <Trans comment="Note about files of another day; {sessionDateText}: the session's calendar day">
-            Dieser Einsatz ist vom {sessionDateText}. Gehören sie in einen eigenen Einsatz?
+            Dieser Einsatz ist vom <time dateTime={props.sessionPlainDateString}>{sessionDateText}</time>. Gehören sie
+            in einen eigenen Einsatz?
           </Trans>
         </p>
       </Note>

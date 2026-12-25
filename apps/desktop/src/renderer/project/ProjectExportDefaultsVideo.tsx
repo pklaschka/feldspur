@@ -74,13 +74,13 @@ function VideoSizePerHour() {
   // Stays when the size arrives, so that a changed quality has its size announced.
   const sizeText = bytesPerHour === undefined ? undefined : formatExportSize(bytesPerHour, i18n.locale);
   return (
-    <span role="status" className={styles.sizePerHour}>
+    <output className={styles.sizePerHour}>
       {sizeText && (
         <Trans comment="How large the montage video becomes; {sizeText}: such as “0,6 GB”">
           etwa {sizeText} je Stunde
         </Trans>
       )}
-    </span>
+    </output>
   );
 }
 

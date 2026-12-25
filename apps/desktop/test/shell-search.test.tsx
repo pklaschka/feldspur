@@ -290,7 +290,7 @@ describe("search dialog", () => {
       "A-0110:00:05S1Wir treffen uns am Brunnen.",
       "T-01 · 210:30:00Gespräch über Brunnenfest",
     ]);
-    expect(dialog.querySelector('[role="status"]')?.textContent).toBe("2 Treffer.");
+    expect(dialog.querySelector("output")?.textContent).toBe("2 Treffer.");
     expect(dialog.querySelector("mark")?.textContent).toBe("Brunnen");
     // Then: the field names the first hit as the active one
     expect(field.getAttribute("aria-activedescendant")).toBe(options()[0]!.id);
@@ -369,7 +369,7 @@ describe("search dialog", () => {
   `("says for “$query” at $at what was searched: $said", async ({ query, at, said }) => {
     const { dialog, type, field } = await openSearch(at);
     await type(query);
-    expect(dialog.querySelector('[role="status"]')?.textContent).toBe(said);
+    expect(dialog.querySelector("output")?.textContent).toBe(said);
     expect(dialog.textContent).toContain(
       at === "/overview" ? "Episoden aller 2 Einsätze." : "Episoden dieses Einsatzes.",
     );
@@ -380,11 +380,11 @@ describe("search dialog", () => {
     const { dialog, type } = await openSearch("/session/s2/material");
     // Given: the status says how many hits there are
     await type("brunnen");
-    const status = dialog.querySelector('[role="status"]');
+    const status = dialog.querySelector("output");
     // When: the query no longer finds anything
     await type("brunnenx");
     // Then: the same element now says so
-    expect(dialog.querySelector('[role="status"]')).toBe(status);
+    expect(dialog.querySelector("output")).toBe(status);
     expect(status?.textContent).toBe("Nichts gefunden für „brunnenx“.");
   });
 

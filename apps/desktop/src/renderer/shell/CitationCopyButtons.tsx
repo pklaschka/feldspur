@@ -93,9 +93,9 @@ export function CitationCopyButtons({
           })}
         </Button>
         {/* Always there, so screen readers announce the message; only the text changes. */}
-        <span role="status" data-failed={copyOutcome === "failed" || undefined} className={styles.copyOutcome}>
+        <output data-failed={copyOutcome === "failed" || undefined} className={styles.copyOutcome}>
           {copyOutcome && t(COPY_OUTCOME_TEXTS[copyOutcome])}
-        </span>
+        </output>
       </div>
       {isFileShown && (
         <pre

@@ -55,8 +55,9 @@ function StampIsEndCause(props: LikelyCauseNoteProps & { cause: Extract<LikelyCa
     <>
       <p>
         <Trans comment="Sidebar of a contradiction: the probable cause; {startText}, {endText}: times like 10:24:12; {durationText}: a length like 7:28">
-          <b>Wahrscheinliche Ursache:</b> Die Metadaten nennen das Ende der Aufnahme. {startText} plus {durationText}{" "}
-          Länge ergibt genau {endText}.
+          <b>Wahrscheinliche Ursache:</b> Die Metadaten nennen das Ende der Aufnahme.{" "}
+          <time dateTime={startText}>{startText}</time> plus {durationText} Länge ergibt genau{" "}
+          <time dateTime={endText}>{endText}</time>.
         </Trans>
       </p>
       <Button

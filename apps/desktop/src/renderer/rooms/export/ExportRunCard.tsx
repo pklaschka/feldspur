@@ -46,15 +46,22 @@ export function ExportRunCard(props: { sessions: ProjectInfo["sessions"] }) {
   if (!exportRun) return null;
   const session = props.sessions.find((projectSession) => projectSession.id === exportRun.sessionId);
   const stepName = exportRun.exportProgress ? t(EXPORT_STEP_TEXT[exportRun.exportProgress.step]) : null;
-  const sessionAndStep = [session && `${formatDay(session.date, i18n.locale)} ${session.title}`, stepName]
-    .filter(Boolean)
-    .join(" · ");
   const content: ReactNode = (
     <>
       <strong>
         <ExportRunTitle exportRun={exportRun} />
       </strong>
-      {sessionAndStep && <span className={styles.sessionAndStep}>{sessionAndStep}</span>}
+      {(session || stepName) && (
+        <span className={styles.sessionAndStep}>
+          {session && (
+            <>
+              <time dateTime={session.date}>{formatDay(session.date, i18n.locale)}</time> {session.title}
+            </>
+          )}
+          {session && stepName && " · "}
+          {stepName}
+        </span>
+      )}
       <Progress label={t`Fortschritt der Ausgabe`} value={exportRun.doneFraction} className={styles.progressBar} />
     </>
   );

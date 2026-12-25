@@ -14,6 +14,11 @@
       font-size: var(--text-label);
     }
 
+    /* An `<output>`, inline by itself. */
+    & .status {
+      display: block;
+    }
+
     & .hit {
       flex-direction: column;
       align-items: stretch;

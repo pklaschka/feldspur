@@ -98,7 +98,7 @@ const DEFAULTS_STEP_LABEL = "Vorgaben für die Ausgabe geändert";
  * @param defaultPath Where the dialog starts, if that folder is there.
  * @returns null if it was cancelled.
  */
-async function askForFolderToExportInto(
+async function showExportFolderDialog(
   titleKey: "chooseOneTimeExportFolder" | "chooseProjectExportFolder",
   buttonKey: "exportHere" | "useThisFolder",
   defaultPath: string | null,
@@ -113,28 +113,38 @@ async function askForFolderToExportInto(
 }
 
 /**
- * Asks for the project's export folder and keeps it as the default, as an undo step.
+ * The project's export folder. Shows the dialog if none is chosen yet; what is chosen there is kept as the default, as
+ * an undo step.
  *
- * @returns The defaults after the change; null if the dialog was cancelled.
+ * @param options.choosesAnew Show the dialog even if a folder is chosen already: the person wants another one, and
+ *   nothing is exported afterwards. Default: false, an export follows.
+ * @returns null if the dialog was cancelled.
  */
-async function askForExportFolder(
+async function getOrChooseExportFolder(
   store: ProjectStore,
-  buttonKey: "exportHere" | "useThisFolder",
-): Promise<ProjectExportDefaults | null> {
-  const exportFolder = await askForFolderToExportInto(
+  options: { choosesAnew?: boolean } = {},
+): Promise<string | null> {
+  const { choosesAnew = false } = options;
+  const currentExportFolder = getProjectExportDefaults(store).exportFolder;
+  if (currentExportFolder && !choosesAnew) return currentExportFolder;
+  const chosenFolder = await showExportFolderDialog(
     "chooseProjectExportFolder",
-    buttonKey,
-    getProjectExportDefaults(store).exportFolder,
+    choosesAnew ? "useThisFolder" : "exportHere",
+    currentExportFolder,
   );
-  if (!exportFolder) return null;
-  return requireStillOpen(store).history.record(DEFAULTS_STEP_LABEL, () =>
-    setProjectExportDefaults(store, { exportFolder }),
+  if (!chosenFolder) return null;
+  requireStillOpen(store).history.record(DEFAULTS_STEP_LABEL, () =>
+    setProjectExportDefaults(store, { exportFolder: chosenFolder }),
   );
+  return chosenFolder;
 }
 
-/** The project's export folder; asks for it if none is chosen yet. null: the dialog was cancelled. */
-const getOrAskForExportFolder = async (store: ProjectStore): Promise<string | null> =>
-  getProjectExportDefaults(store).exportFolder ?? (await askForExportFolder(store, "exportHere"))?.exportFolder ?? null;
+/** Has the person choose the project's export folder anew. null: the dialog was cancelled. */
+async function chooseExportFolder(): Promise<ProjectExportDefaults | null> {
+  const store = requireStore();
+  const chosenFolder = await getOrChooseExportFolder(store, { choosesAnew: true });
+  return chosenFolder === null ? null : getProjectExportDefaults(requireStillOpen(store));
+}
 
 /**
  * Whether the main process itself knows `folder` as a folder the session's next export may go into: the project's
@@ -166,17 +176,17 @@ async function getRequestedTargetExportFolder(
   sessionId: string,
   request: SessionExportRequest,
 ): Promise<string | null> {
-  if (!request.targetExportFolder) return getOrAskForExportFolder(store);
+  if (!request.targetExportFolder) return getOrChooseExportFolder(store);
   if (!isKnownTargetExportFolder(store, sessionId, request.targetExportFolder))
     throw createBugError("main/ipc/export", "The UI asked for an export into a folder that was not chosen for it");
   return request.targetExportFolder;
 }
 
 /** “Einmalig in anderen Ordner ausgeben…”: asks for the folder of the session's next export; starts nothing. */
-async function askForOneTimeExportFolder(sessionId: string): Promise<OneTimeExportFolderAnswer> {
+async function chooseOneTimeExportFolder(sessionId: string): Promise<OneTimeExportFolderAnswer> {
   const store = requireStore();
   requireNoExportRun();
-  const chosenFolder = await askForFolderToExportInto(
+  const chosenFolder = await showExportFolderDialog(
     "chooseOneTimeExportFolder",
     "useThisFolder",
     getOneTimeExportFolder(store, sessionId) ?? getProjectExportDefaults(store).exportFolder,
@@ -240,7 +250,7 @@ function registerProjectExportDefaultsIpc(): void {
   handleUndoableChange(IPC.setProjectExportDefaults, DEFAULTS_STEP_LABEL, (_event, patch) =>
     setProjectExportDefaults(requireStore(), patch),
   );
-  handle(IPC.chooseExportFolder, () => askForExportFolder(requireStore(), "useThisFolder"));
+  handle(IPC.chooseExportFolder, () => chooseExportFolder());
   handle(IPC.getMontageVideoBytesPerHour, () => {
     const montageFormat = getMontageFormat(getProjectExportDefaults(requireStore()));
     return estimateMontageBytesPerHour(montageFormat, getLearnedPictureSizeFactor(montageFormat.quality));
@@ -279,7 +289,7 @@ function registerSessionExportIpc(): void {
     if (!exportRecord || !existsSync(exportRecord.folder)) return false;
     return (await shell.openPath(exportRecord.folder)) === "";
   });
-  handle(IPC.chooseOneTimeExportFolder, (_event, sessionId: string) => askForOneTimeExportFolder(sessionId));
+  handle(IPC.chooseOneTimeExportFolder, (_event, sessionId: string) => chooseOneTimeExportFolder(sessionId));
   handle(IPC.forgetOneTimeExportFolder, (_event, sessionId: string) => forgetOneTimeExportFolder(sessionId));
   handle(IPC.showPathToFix, (_event, sessionId: string | null) => showPathToFix(sessionId));
   handle(IPC.exportSession, (event, sessionId: string, request: SessionExportRequest) =>
@@ -308,7 +318,7 @@ function registerProjectExportIpc(): void {
   handle(IPC.exportProject, async (event, request: ProjectExportRequest) => {
     const store = requireStore();
     requireNoExportRun();
-    const exportFolder = await getOrAskForExportFolder(store);
+    const exportFolder = await getOrChooseExportFolder(store);
     if (!exportFolder) return null;
     requireStillOpen(store);
     const projectExportOutcome = await runWhileOpen(

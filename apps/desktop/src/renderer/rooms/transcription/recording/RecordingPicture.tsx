@@ -88,10 +88,11 @@ function PositionText({ source, player }: RecordingPictureProps) {
     </Trans>
   );
   if (source.startPlainDateTimeMs === null) return <strong className={styles.leading}>{pointInFile}</strong>;
+  const plainTimeString = toPlainTimeString(source.startPlainDateTimeMs + positionSeconds * SECOND_DURATION_MS);
   return (
     <>
       <strong className={styles.leading}>
-        {toPlainTimeString(source.startPlainDateTimeMs + positionSeconds * SECOND_DURATION_MS)}
+        <time dateTime={plainTimeString}>{plainTimeString}</time>
       </strong>{" "}
       <span>{pointInFile}</span>
     </>

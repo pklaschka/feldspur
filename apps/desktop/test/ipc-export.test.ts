@@ -125,6 +125,21 @@ describe("exporting over IPC", () => {
     expect(await invoke(IPC.getProjectExportDefaults)).toMatchObject({ videoHeight: 720 });
   });
 
+  it("asks for another export folder although one is chosen, and answers with all defaults", async () => {
+    // Given: a first export asked for the folder
+    electron.chosenFolder = DEFAULT_FOLDER;
+    await invoke(IPC.exportSession, "s1", {});
+    expect(electron.showOpenDialog.mock.lastCall![1]).toMatchObject({ buttonLabel: "exportHere" });
+    // When
+    electron.chosenFolder = OTHER_FOLDER;
+    const projectExportDefaults = await invoke(IPC.chooseExportFolder);
+    // Then: nothing is exported by it, and its button says so
+    expect(electron.showOpenDialog).toHaveBeenCalledTimes(2);
+    expect(electron.showOpenDialog.mock.lastCall![1]).toMatchObject({ buttonLabel: "useThisFolder" });
+    expect(projectExportDefaults).toEqual(ProjectExportDefaults.parse({ exportFolder: OTHER_FOLDER }));
+    expect(work.runSessionExport).toHaveBeenCalledOnce();
+  });
+
   it("chooses another folder for one export without starting it or changing the export folder", async () => {
     // Given
     electron.chosenFolder = DEFAULT_FOLDER;

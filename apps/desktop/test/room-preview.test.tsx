@@ -700,6 +700,25 @@ describe("room “Vorschau”: the pictures for the frame", () => {
       { type: "imageRefJPEG", imageRefIndex: 0, jpegBytes: expect.any(ArrayBuffer) },
     ]);
   });
+
+  it("draws a picture anew when the frame asks for it again: the bytes of the first one were handed over", async () => {
+    // Given: a frame that takes what it is handed, as `postMessage` does with a transfer
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response("photo"));
+    putDrawingStandIns();
+    const { frameStandIn } = await openRoomWithFrame();
+    const receivedByteCounts: number[] = [];
+    frameStandIn.postMessage.mockImplementation(((message, _targetOrigin, transfer) => {
+      const receivedMessage = structuredClone(message, { transfer });
+      if (receivedMessage.type === "imageRefJPEG") receivedByteCounts.push(receivedMessage.jpegBytes!.byteLength);
+    }) as (message: RoomToEmbeddedViewerMessage, targetOrigin?: string, transfer?: Transferable[]) => void);
+    // When: the frame asks twice for the same picture
+    await sayFromFrame(frameStandIn, { type: "imageRefJPEGNeeded", imageRefIndex: 0, isOverdue: false });
+    await sayFromFrame(frameStandIn, { type: "imageRefJPEGNeeded", imageRefIndex: 0, isOverdue: false });
+    // Then: both arrive whole
+    expect(receivedByteCounts).toHaveLength(2);
+    expect(receivedByteCounts[0]).toBeGreaterThan(0);
+    expect(receivedByteCounts[1]).toBe(receivedByteCounts[0]);
+  });
 });
 
 /** Lets the pictures be drawn without a canvas; what `fetch` answers is up to the test. */
@@ -709,11 +728,11 @@ function putDrawingStandIns(): void {
 }
 
 describe("room “Vorschau”: a picture that fails", () => {
-  /** Lets the waits between two attempts (1 s and 4 s) pass at once; everything shorter takes its time. */
+  /** Lets the waits between two attempts (1 s and 2 s) pass at once; everything shorter takes its time. */
   function skipRetryDelays(): void {
     const startTimer = globalThis.setTimeout;
     vi.spyOn(globalThis, "setTimeout").mockImplementation(((handler: () => void, delayMs = 0) =>
-      startTimer(handler, delayMs === 1000 || delayMs === 4000 ? 0 : delayMs)) as typeof setTimeout);
+      startTimer(handler, delayMs === 1000 || delayMs === 2000 ? 0 : delayMs)) as typeof setTimeout);
   }
   /** Says that the frame needs picture 0. */
   const askForPicture = (frameStandIn: FrameStandIn, isOverdue = false) =>
@@ -758,6 +777,49 @@ describe("room “Vorschau”: a picture that fails", () => {
     // When: its line is back in sight
     fetchOriginal.mockResolvedValue(new Response("photo"));
     await askForPicture(frameStandIn);
+    expect(getSentImageRefJPEGs(frameStandIn)).toMatchObject([{ jpegBytes: expect.any(ArrayBuffer) }]);
+  });
+
+  it("is not tried again once the frame shows another document", async () => {
+    // Given: the first attempt has failed, and the next one waits for its time
+    const fetchOriginal = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 404 }));
+    const { frameStandIn, history } = await openRoomWithFrame(ROOM, {
+      logImageRefJPEGFailure: async () => {},
+      getSession: async (sessionId) => ({ ...PREVIEW_VIEW, session: { ...PREVIEW_VIEW.session, id: sessionId } }),
+      getSessionPreview: (sessionId) =>
+        sessionId === SESSION_ID ? Promise.resolve(SESSION_PREVIEW) : new Promise(() => {}),
+    });
+    await askForPicture(frameStandIn);
+    // When: another session opens in the same room, and the frame is started anew
+    await act(async () => {
+      history.push("/session/session-2/preview");
+      await settle();
+    });
+    expect(frameStandIn.location.reload).toHaveBeenCalledTimes(1);
+    await new Promise((resolve) => setTimeout(resolve, toMilliseconds({ milliseconds: 1200 })));
+    // Then
+    expect(fetchOriginal).toHaveBeenCalledTimes(1);
+    expect(getSentImageRefJPEGs(frameStandIn)).toEqual([]);
+  });
+
+  it("waits for its next attempt while the window is hidden, and is drawn once it can be seen", async () => {
+    // Given: a hidden window, in which the first attempt fails
+    const visibilityState = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    const fetchOriginal = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(null, { status: 404 }));
+    fetchOriginal.mockResolvedValue(new Response("photo"));
+    putDrawingStandIns();
+    const { frameStandIn } = await openRoomWithFrame(ROOM, { logImageRefJPEGFailure: async () => {} });
+    skipRetryDelays();
+    await askForPicture(frameStandIn);
+    expect(fetchOriginal).toHaveBeenCalledTimes(1);
+    expect(getSentImageRefJPEGs(frameStandIn)).toEqual([]);
+    // When
+    visibilityState.mockReturnValue("visible");
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
+      await settle();
+    });
+    // Then
     expect(getSentImageRefJPEGs(frameStandIn)).toMatchObject([{ jpegBytes: expect.any(ArrayBuffer) }]);
   });
 

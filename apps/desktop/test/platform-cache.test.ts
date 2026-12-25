@@ -73,6 +73,24 @@ describe("the cache after a step that moves a session's date", () => {
   });
 });
 
+describe("inserting the view of a session", () => {
+  it("runs `onShown` once the view is in the cache, and gives nothing to wait for without it", async () => {
+    // Given
+    const client = createQueryClient();
+    const sessionViewKey = getSessionViewQuery(createFakePlatform(), "s1").queryKey;
+    const sessionView = createSessionView("s1");
+    // When, Then: a mutation that returns this call has nothing to wait for
+    expect(setSessionView(client, "s1", createSessionView("s1"))).toBeUndefined();
+    // When
+    let sessionViewWhenShown: unknown;
+    await setSessionView(client, "s1", sessionView, () => {
+      sessionViewWhenShown = client.getQueryData(sessionViewKey);
+    });
+    // Then
+    expect(sessionViewWhenShown).toEqual(sessionView);
+  });
+});
+
 describe("the cached preview of a session", () => {
   it.each`
     step                                   | takeStep

@@ -232,13 +232,14 @@ function Ruler({ axisRange, viewport, focus }: Pick<TimelineProps, "axisRange" |
         </h2>
         <div className={styles.times} aria-hidden="true">
           {tickPlainDateTimeMsList.map((tickPlainDateTimeMs) => (
-            <span
+            <time
               key={tickPlainDateTimeMs}
               className={styles.time}
+              dateTime={toHourMinutePlainTimeString(tickPlainDateTimeMs)}
               style={toCSSVars({ "axis-fraction": formatPercent(getAxisFraction(axisRange, tickPlainDateTimeMs)) })}
             >
               {toHourMinutePlainTimeString(tickPlainDateTimeMs)}
-            </span>
+            </time>
           ))}
         </div>
       </div>
@@ -272,8 +273,12 @@ function VisibleRange({ axisRange, viewport }: Pick<TimelineProps, "axisRange" |
     );
   });
   return (
-    <Trans comment="Head of the ruler while the task “Tagebuch” is open: the stretch of time in sight on the axis, as “10:00 – 11:00”">
-      {startPlainTimeString} – {endPlainTimeString}
-    </Trans>
+    // One element, so that the times and the dash stay one line of text in the flex row of the ruler's head.
+    <span>
+      <Trans comment="Head of the ruler while the task “Tagebuch” is open: the stretch of time in sight on the axis, as “10:00 – 11:00”">
+        <time dateTime={startPlainTimeString}>{startPlainTimeString}</time> –{" "}
+        <time dateTime={endPlainTimeString}>{endPlainTimeString}</time>
+      </Trans>
+    </span>
   );
 }

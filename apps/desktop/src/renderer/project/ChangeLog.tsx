@@ -10,6 +10,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { keepPreviousData, useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
+import { Fragment } from "react";
 import type { ChangeLogStep, ProjectSession } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { formatDateTime, formatDay, formatStepName } from "../i18n/index.ts";
@@ -181,16 +182,24 @@ function ChangeLogPurposeNote() {
  * the whole project.
  */
 function SessionNames(props: { sessionIds: readonly string[]; sessions: readonly ProjectSession[] }) {
-  const { i18n, t } = useLingui();
+  const { i18n } = useLingui();
   if (props.sessionIds.length === 0)
     return <Trans comment="Change log: the step concerns the whole project, not one session">Projekt</Trans>;
-  const sessionNames = props.sessionIds.map((sessionId) => {
+  return props.sessionIds.map((sessionId, sessionIndex) => {
     const session = props.sessions.find((candidate) => candidate.id === sessionId);
-    if (!session)
-      return t({ comment: "Change log: the step concerns a session deleted since", message: "gelöschter Einsatz" });
-    return `${formatDay(session.date, i18n.locale)} ${session.title}`;
+    return (
+      <Fragment key={sessionId}>
+        {sessionIndex > 0 && ", "}
+        {session ? (
+          <>
+            <time dateTime={session.date}>{formatDay(session.date, i18n.locale)}</time> {session.title}
+          </>
+        ) : (
+          <Trans comment="Change log: the step concerns a session deleted since">gelöschter Einsatz</Trans>
+        )}
+      </Fragment>
+    );
   });
-  return sessionNames.join(", ");
 }
 
 /** One step as a row of the table; the last cell opens to show what the step changed. */
@@ -200,7 +209,7 @@ function ChangeLogStepRow(props: { step: ChangeLogStep; sessions: readonly Proje
   return (
     <tr>
       <th scope="row" className={styles.stepTime}>
-        {formatDateTime(step.at, i18n.locale, true)}
+        <time dateTime={step.at}>{formatDateTime(step.at, i18n.locale, true)}</time>
       </th>
       <td className={styles.session}>
         <SessionNames sessionIds={step.sessionIds} sessions={props.sessions} />

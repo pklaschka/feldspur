@@ -19,9 +19,9 @@ export function ProjectExportSummary(props: {
   chosenSessions: readonly SessionInProjectExportOverview[];
   isExportRunning: boolean;
 }) {
-  // The paragraph stays and only its text changes, so screen readers announce the new sum.
+  // The element stays and only its text changes, so screen readers announce the new sum.
   return (
-    <p role="status" className={styles.projectExportSummary}>
+    <output className={styles.projectExportSummary}>
       {props.isExportRunning ? (
         <Trans comment="Dialog that exports all sessions: why the main button is off">
           Es läuft schon eine Ausgabe.
@@ -29,7 +29,7 @@ export function ProjectExportSummary(props: {
       ) : (
         props.chosenSessions.length > 0 && <ChosenSum chosenSessions={props.chosenSessions} />
       )}
-    </p>
+    </output>
   );
 }
 

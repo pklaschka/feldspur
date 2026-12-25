@@ -1,4 +1,4 @@
-import { toMilliseconds } from "@feldspur/core/time";
+import { formatPlainDateTimeMs, toMilliseconds } from "@feldspur/core/time";
 import { useLingui } from "@lingui/react/macro";
 import { memo, type PointerEvent, type ReactNode } from "react";
 import { Icon, toCSSVars } from "../ui/index.ts";
@@ -94,7 +94,11 @@ export function Minimap(props: MinimapProps) {
             message: `Der Einsatz reicht von ${startMoment} bis ${endMoment}`,
           })}
         </span>
-        <span aria-hidden="true">{`${startMoment}\u00a0– ${endMoment}`}</span>
+        <span aria-hidden="true">
+          <time dateTime={formatPlainDateTimeMs(fromPlainDateTimeMs)}>{startMoment}</time>
+          {"\u00a0– "}
+          <time dateTime={formatPlainDateTimeMs(toPlainDateTimeMs)}>{endMoment}</time>
+        </span>
       </p>
       {onSeek ? (
         <SeekableMinimapLine
@@ -129,15 +133,16 @@ const MinimapMarks = memo(function MinimapMarks({
   return (
     <div className={styles.marks} aria-hidden="true">
       {getTickPlainDateTimeMsList(axisRange, getOverviewTickStepDurationMs(axisRange)).map((tickPlainDateTimeMs) => (
-        <span
+        <time
           key={tickPlainDateTimeMs}
           className={styles.tick}
+          dateTime={formatPlainDateTimeMs(tickPlainDateTimeMs)}
           style={toCSSVars({ "axis-fraction": formatPercent(getAxisFraction(axisRange, tickPlainDateTimeMs)) })}
         >
           {tickPlainDateTimeMs % DAY_DURATION_MS === 0
             ? formatDayOfMoment(tickPlainDateTimeMs, i18n.locale)
             : toHourMinutePlainTimeString(tickPlainDateTimeMs)}
-        </span>
+        </time>
       ))}
       {bars.map((bar) => {
         const startAxisFraction = getAxisFraction(axisRange, bar.startPlainDateTimeMs);

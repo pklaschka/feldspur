@@ -9,6 +9,7 @@ import {
   SET_TRANSCRIPT_LINE_TIME_TO_POSITION_ATTRIBUTE,
 } from "../focusTargets.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
+import { RecordingPointTime } from "../RecordingPointTime.tsx";
 import { transcription } from "../store.ts";
 import { editTranscriptLine, keepTranscriptLineInWorkOnPress } from "./transcriptLineEdit.ts";
 import { formatTranscriptLineTime } from "./transcriptLines.ts";
@@ -83,6 +84,7 @@ export const TranscriptLineRow = memo(function TranscriptLineRow(props: Transcri
         <UnreadImportMark sessionId={props.sessionId} transcriptLineId={transcriptLine.id} />
       )}
       <TranscriptLineTimeButton
+        source={source}
         transcriptLineTime={transcriptLineTime}
         onSeek={() => player.seek(transcriptLine.atMediaMs)}
       />
@@ -103,7 +105,7 @@ export const TranscriptLineRow = memo(function TranscriptLineRow(props: Transcri
 });
 
 /** The time in front of a line, a button: moves the playback to the line's point without starting it. */
-function TranscriptLineTimeButton(props: { transcriptLineTime: string; onSeek: () => void }) {
+function TranscriptLineTimeButton(props: { source: SourceView; transcriptLineTime: string; onSeek: () => void }) {
   const { t } = useLingui();
   return (
     <button
@@ -115,7 +117,7 @@ function TranscriptLineTimeButton(props: { transcriptLineTime: string; onSeek: (
       })}
       onClick={props.onSeek}
     >
-      {props.transcriptLineTime}
+      <RecordingPointTime source={props.source}>{props.transcriptLineTime}</RecordingPointTime>
     </button>
   );
 }

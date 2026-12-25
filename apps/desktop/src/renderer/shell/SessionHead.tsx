@@ -40,7 +40,11 @@ export function SessionHead(props: { session: ProjectSession; room: string }) {
         {/* Date, name, place and “Einsatzdaten …” stand on one baseline of text, whatever their sizes
             (Zuri, 15 Dec). */}
         <div className={styles.sessionIdentity}>
-          {!isNaming && <p className={styles.sessionDate}>{formatDate(session.date, i18n.locale)}</p>}
+          {!isNaming && (
+            <p className={styles.sessionDate}>
+              <time dateTime={session.date}>{formatDate(session.date, i18n.locale)}</time>
+            </p>
+          )}
           <SessionName session={session} />
           {!isNaming && session.place && <p className={styles.sessionPlace}>{session.place}</p>}
           {!isNaming && (

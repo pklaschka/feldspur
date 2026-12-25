@@ -29,7 +29,11 @@ export interface SheetBarProps {
 export function SheetBar(props: SheetBarProps) {
   return (
     <div className={styles.sheetBar}>
-      {props.plainTimeString !== null && <strong className={styles.plainTime}>{props.plainTimeString}</strong>}
+      {props.plainTimeString !== null && (
+        <strong className={styles.plainTime}>
+          <time dateTime={props.plainTimeString}>{props.plainTimeString}</time>
+        </strong>
+      )}
       <div className={styles.name}>
         <b className={styles.label} data-kind={props.kind}>
           {props.label}

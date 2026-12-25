@@ -207,7 +207,7 @@ function BackupRow(props: { backup: ListedBackup }) {
   return (
     <tr className={styles.backupRow}>
       <th scope="row" className={styles.createdAt}>
-        {formatDateTime(backup.createdAt, i18n.locale)}
+        <time dateTime={backup.createdAt}>{formatDateTime(backup.createdAt, i18n.locale)}</time>
       </th>
       <td>
         <Badge tone={backup.kind === "manual" ? "good" : "plain"}>{i18n._(BACKUP_REASON[backup.kind])}</Badge>
@@ -230,7 +230,7 @@ function BackupScheduleNote(props: { overview: BackupOverview }) {
   const { i18n } = useLingui();
   const { overview } = props;
   const keptCount = overview.keepAutomatic;
-  const lastBackupDateTime = overview.lastAutomaticAt && formatDateTime(overview.lastAutomaticAt, i18n.locale);
+  const lastBackupDateTime = overview.lastAutomaticAt ? formatDateTime(overview.lastAutomaticAt, i18n.locale) : "";
   return (
     <Sheet quiet heading={<Trans comment="Heading of the note on how backups work">So sichert Feldspur</Trans>}>
       <div className={styles.backupSchedule}>
@@ -245,10 +245,10 @@ function BackupScheduleNote(props: { overview: BackupOverview }) {
             Die letzten {keptCount} automatischen Sicherungen bleiben, von Hand angelegte immer.
           </Trans>
         </p>
-        {lastBackupDateTime && (
+        {overview.lastAutomaticAt && (
           <p className={styles.lastAutomaticBackup}>
             <Trans comment="Backups: {lastBackupDateTime}: date and time of the last automatic backup">
-              Zuletzt automatisch gesichert: {lastBackupDateTime}
+              Zuletzt automatisch gesichert: <time dateTime={overview.lastAutomaticAt}>{lastBackupDateTime}</time>
             </Trans>
           </p>
         )}

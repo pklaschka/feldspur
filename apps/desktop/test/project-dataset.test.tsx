@@ -195,7 +195,7 @@ describe("“Projekt und Datensatz”", () => {
     expect(notify.mock.calls.map((call) => call[0])).toContainEqual(expect.stringContaining("16 Zeichen"));
     expect(getNamedInput("Person 1: ORCID iD").getAttribute("aria-invalid")).toBe("true");
     expect(save).toHaveBeenLastCalledWith({ creators: "Jo Muster" });
-    // A wrong check digit is a hint: the iD is taken over all the same.
+    // A wrong check digit is a hint: the ORCID iD is taken over all the same.
     await type(getNamedInput("Person 1: ORCID iD"), "0000-0002-1825-0098");
     await leave(getNamedInput("Person 1: ORCID iD"));
     expect(getScope().querySelector('[data-problem="checksum"]')?.textContent).toContain("Prüfziffer");

@@ -28,7 +28,7 @@ function LastExportFigures(props: { lastExport: LastSessionExport }) {
   const tookDuration = lastExport.tookDurationMs === null ? null : formatTookDuration(lastExport.tookDurationMs, i18n);
   return (
     <StatusCardNote>
-      {exportedAtText} ·{" "}
+      <time dateTime={lastExport.exportedAt}>{exportedAtText}</time> ·{" "}
       <Plural
         comment="Room “Ausgabe”, card “Der Ordner steht.”: number of files of the last export"
         value={fileCount}

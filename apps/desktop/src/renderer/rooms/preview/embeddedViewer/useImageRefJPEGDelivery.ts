@@ -1,10 +1,13 @@
 /**
  * The pictures of the session transcript and the context, drawn by the room for the frame: the page inside asks for
  * each as it comes into sight (`imageRefJPEGNeeded`), since it can neither read originals nor paint PDF pages.
+ *
+ * Each picture is a query of TanStack Query while it is drawn. Query tries again after a failure, waits with that while
+ * the window is hidden (pdf.js draws only in a window that can be seen), and gives up a picture whose query is removed.
  */
 import { createBugError } from "@feldspur/core/errors";
 import { toMilliseconds } from "@feldspur/core/time";
-import { useRef } from "react";
+import { CancelledError, useQueryClient } from "@tanstack/react-query";
 import type { SessionPreview } from "../../../../shared/api.ts";
 import { renderImageRefJPEG, useMediaAddress, usePDFPagePainter, usePlatform } from "../../../platform/index.ts";
 import type { EmbeddedViewerToRoomMessage } from "./messages.ts";
@@ -23,62 +26,10 @@ const IMAGE_REF_JPEG_MAX_WIDTH_PX = 2000;
  */
 const DRAWING_TIME_LIMIT_DURATION_MS = toMilliseconds({ seconds: 30 });
 
-/** How long to wait after each failed attempt before the next one; after the last the picture is given up. */
-const RETRY_DELAY_DURATIONS_MS = [toMilliseconds({ seconds: 1 }), toMilliseconds({ seconds: 4 })];
-const ATTEMPT_LIMIT_COUNT = RETRY_DELAY_DURATIONS_MS.length + 1;
+/** So often a picture is tried in all; then it is given up. */
+const ATTEMPT_LIMIT_COUNT = 3;
 
-/** Waits; rejects with the signal's reason if that comes first. */
-const wait = (durationMs: number, signal: AbortSignal): Promise<void> =>
-  new Promise((resolve, reject) => {
-    const stopWaiting = () => {
-      clearTimeout(waitTimer);
-      reject(signal.reason);
-    };
-    const waitTimer = setTimeout(() => {
-      signal.removeEventListener("abort", stopWaiting);
-      resolve();
-    }, durationMs);
-    signal.addEventListener("abort", stopWaiting, { once: true });
-  });
-
-/** Waits until the window can be seen; rejects with the signal's reason if that comes first. */
-const waitUntilWindowIsVisible = (signal: AbortSignal): Promise<void> =>
-  new Promise((resolve, reject) => {
-    if (document.visibilityState === "visible") return resolve();
-    document.addEventListener("visibilitychange", () => resolve(), { once: true, signal });
-    signal.addEventListener("abort", () => reject(signal.reason), { once: true });
-  });
-
-/**
- * Tries to draw a picture until it succeeds, a few times at most.
- *
- * @param noteFailure Told of every failed attempt, counted from 1.
- * @returns The picture; `null` when every attempt failed.
- * @throws The signal's reason, once it is aborted.
- */
-async function drawWithRetries(
-  drawPicture: () => Promise<Uint8Array<ArrayBuffer>>,
-  noteFailure: (attemptNumber: number, error: unknown) => void,
-  signal: AbortSignal,
-): Promise<Uint8Array<ArrayBuffer> | null> {
-  for (let attemptNumber = 1; ;) {
-    try {
-      return await drawPicture();
-    } catch (error) {
-      signal.throwIfAborted();
-      if (document.visibilityState === "hidden") {
-        // pdf.js draws only while the window can be seen: the time ran out for that, not for the picture.
-        await waitUntilWindowIsVisible(signal);
-        continue;
-      }
-      noteFailure(attemptNumber, error);
-      const retryDelayDurationMs = RETRY_DELAY_DURATIONS_MS[attemptNumber - 1];
-      if (retryDelayDurationMs === undefined) return null;
-      await wait(retryDelayDurationMs, signal);
-      attemptNumber++;
-    }
-  }
-}
+const getImageRefJPEGQueryKey = (imageRefIndex: number) => ["imageRefJPEG", imageRefIndex] as const;
 
 /** Delivers pictures to the frame, one call per message of its page. */
 interface ImageRefJPEGDelivery {
@@ -101,10 +52,12 @@ interface ImageRefJPEGDelivery {
 /** The pictures for the frame: drawn when its page asks for them, given up when it no longer needs them. */
 export function useImageRefJPEGDelivery(sendToEmbeddedViewer: SendToEmbeddedViewer): ImageRefJPEGDelivery {
   const platform = usePlatform();
+  const queryClient = useQueryClient();
   const getMediaAddress = useMediaAddress();
   const paintPDFPage = usePDFPagePainter();
-  /** What ends each delivery under way, by `imageRefIndex`. */
-  const deliveryControllers = useRef(new Map<number, AbortController>());
+
+  const stopImageRefJPEGDelivery = (imageRefIndex: number) =>
+    queryClient.removeQueries({ queryKey: getImageRefJPEGQueryKey(imageRefIndex) });
 
   const deliverImageRefJPEG: ImageRefJPEGDelivery["deliverImageRefJPEG"] = async (
     sessionPreview,
@@ -125,31 +78,40 @@ export function useImageRefJPEGDelivery(sendToEmbeddedViewer: SendToEmbeddedView
         .catch(() => undefined);
     if (isOverdue) noteFailure(1, createBugError("rooms/preview", "asked for and never delivered; starting over"));
 
-    deliveryControllers.current.get(imageRefIndex)?.abort();
-    const deliveryController = new AbortController();
-    deliveryControllers.current.set(imageRefIndex, deliveryController);
-    const signal = AbortSignal.any([reloadSignal, deliveryController.signal]);
-    const drawPicture = () =>
-      renderImageRefJPEG(imageRef, {
-        isPDF: imageRef.isPDF,
-        mediaAddress: getMediaAddress(imageRef.sourceId),
-        paintPDFPage,
-        maxWidthPx: IMAGE_REF_JPEG_MAX_WIDTH_PX,
-        signal,
-        timeLimitDurationMs: DRAWING_TIME_LIMIT_DURATION_MS,
-      });
-    // `null`, or aborted: nothing to show. Which of the two, the signal says.
-    const jpegBytes = await drawWithRetries(drawPicture, noteFailure, signal).catch(() => null);
-    if (signal.aborted) return;
-    deliveryControllers.current.delete(imageRefIndex);
-    // `null`: the frame shows its placeholder (“Bild lässt sich hier nicht zeigen”).
-    if (jpegBytes)
-      sendToEmbeddedViewer({ type: "imageRefJPEG", imageRefIndex, jpegBytes: jpegBytes.buffer }, [jpegBytes.buffer]);
-    else sendToEmbeddedViewer({ type: "imageRefJPEG", imageRefIndex, jpegBytes: null });
+    // Also drops a finished picture: its bytes were handed over to the frame and are gone here.
+    stopImageRefJPEGDelivery(imageRefIndex);
+    reloadSignal.addEventListener("abort", () => stopImageRefJPEGDelivery(imageRefIndex), { once: true });
+    const pictureQuery = queryClient.fetchQuery({
+      queryKey: getImageRefJPEGQueryKey(imageRefIndex),
+      queryFn: ({ signal }) =>
+        renderImageRefJPEG(imageRef, {
+          isPDF: imageRef.isPDF,
+          mediaAddress: getMediaAddress(imageRef.sourceId),
+          paintPDFPage,
+          maxWidthPx: IMAGE_REF_JPEG_MAX_WIDTH_PX,
+          signal,
+          timeLimitDurationMs: DRAWING_TIME_LIMIT_DURATION_MS,
+        }),
+      // Query asks this after every failed attempt, also the last, but not once the picture is given up.
+      retry: (earlierFailureCount, error) => {
+        const attemptNumber = earlierFailureCount + 1;
+        noteFailure(attemptNumber, error);
+        return attemptNumber < ATTEMPT_LIMIT_COUNT;
+      },
+      // The originals lie on this computer: being offline must not keep a picture waiting.
+      networkMode: "always",
+      gcTime: 0,
+    });
+    await pictureQuery.then(
+      ({ buffer }) => sendToEmbeddedViewer({ type: "imageRefJPEG", imageRefIndex, jpegBytes: buffer }, [buffer]),
+      (error: unknown) => {
+        // Given up because it is no longer needed; otherwise the frame shows its placeholder (“Bild lässt sich hier
+        // nicht zeigen”).
+        if (error instanceof CancelledError) return;
+        sendToEmbeddedViewer({ type: "imageRefJPEG", imageRefIndex, jpegBytes: null });
+      },
+    );
   };
 
-  return {
-    deliverImageRefJPEG,
-    stopImageRefJPEGDelivery: (imageRefIndex) => deliveryControllers.current.get(imageRefIndex)?.abort(),
-  };
+  return { deliverImageRefJPEG, stopImageRefJPEGDelivery };
 }

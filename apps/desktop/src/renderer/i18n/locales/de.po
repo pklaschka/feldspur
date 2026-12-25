@@ -138,8 +138,8 @@ msgstr "{basisKindName} gilt"
 
 #. Heading in the sidebar of a decided decision point; {basisKindName}: kind of time evidence like “Dateiname”; {startText}: like 10:24:12
 #: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictInspector.tsx
-msgid "{basisKindName} gilt: Beginn {startText}."
-msgstr "{basisKindName} gilt: Beginn {startText}."
+msgid "{basisKindName} gilt: Beginn <0>{startText}</0>."
+msgstr "{basisKindName} gilt: Beginn <0>{startText}</0>."
 
 #. Room “Ausgabe”, card “Die Ausgabe hält an.”; #: number of original files that are missing
 #: apps/desktop/src/renderer/rooms/export/status/HeldCard.tsx
@@ -400,8 +400,8 @@ msgstr "{deviceName} · keine lesbare Uhrzeit in der Datei"
 
 #. Entering a time by hand, below the file name; {deviceName}: name of the device, {currentTime}: time of day
 #: apps/desktop/src/renderer/files/TimeEntrySubject.tsx
-msgid "{deviceName} · liegt bisher bei {currentTime}"
-msgstr "{deviceName} · liegt bisher bei {currentTime}"
+msgid "{deviceName} · liegt bisher bei <0>{currentTime}</0>"
+msgstr "{deviceName} · liegt bisher bei <0>{currentTime}</0>"
 
 #. First part of the tally below the diary transcription sheet once the diary is typed up; followed by “, 7 mit Text, 2 als Scan”
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionTally.tsx
@@ -582,8 +582,8 @@ msgstr "{fileCount, plural, one {# Datei} other {# Dateien}}"
 
 #. Note after collecting; #: how many files; {dayText}: a calendar day other than the session's
 #: apps/desktop/src/renderer/rooms/material/OtherDays.tsx
-msgid "{fileCount, plural, one {# der neuen Dateien stammt vom {dayText}.} other {# der neuen Dateien stammen vom {dayText}.}}"
-msgstr "{fileCount, plural, one {# der neuen Dateien stammt vom {dayText}.} other {# der neuen Dateien stammen vom {dayText}.}}"
+msgid "{fileCount, plural, one {# der neuen Dateien stammt vom <0>{dayText}</0>.} other {# der neuen Dateien stammen vom <1>{dayText}</1>.}}"
+msgstr "{fileCount, plural, one {# der neuen Dateien stammt vom <0>{dayText}</0>.} other {# der neuen Dateien stammen vom <1>{dayText}</1>.}}"
 
 #. A count of files of one kind, one item of a list of such counts (“2 Videos, 5 Fotos”)
 #: apps/desktop/src/renderer/i18n/kinds.ts
@@ -775,15 +775,10 @@ msgstr "{fileName}: Die Tonspur ließ sich nicht lesen."
 msgid "{fileName}: Dieses Format lässt sich nicht anzeigen."
 msgstr "{fileName}: Dieses Format lässt sich nicht anzeigen."
 
-#. Range of the project's sessions, first to last day: 07.09.2026 bis 19.09.2026
-#: apps/desktop/src/renderer/project/SessionDateRange.tsx
-msgid "{firstDayText} bis {lastDayText}"
-msgstr "{firstDayText} bis {lastDayText}"
-
 #. Mark of an anchor in the table of clocks: the same moment in two files ({firstFileLabel}, {secondFileLabel}: short names like A-01), at a time of day
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockBasis.tsx
-msgid "{firstFileLabel} = {secondFileLabel} bei {plainTimeString}"
-msgstr "{firstFileLabel} = {secondFileLabel} bei {plainTimeString}"
+msgid "{firstFileLabel} = {secondFileLabel} bei <0>{plainTimeString}</0>"
+msgstr "{firstFileLabel} = {secondFileLabel} bei <0>{plainTimeString}</0>"
 
 #. Mark of an anchor in the table of clocks: the same moment in two files ({firstFileLabel}, {secondFileLabel}: short names like A-01), each at a point from the file's start (m:ss)
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockBasis.tsx
@@ -824,11 +819,6 @@ msgstr "{formatName}, {transcriptLineCount, plural, one {# Zeile} other {# Zeile
 #: apps/desktop/src/renderer/project/OriginalFolders.tsx
 msgid "{foundCount} von {fileCount}"
 msgstr "{foundCount} von {fileCount}"
-
-#. Span of time of a work note in a recording, such as 10:47 – 10:52
-#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteRow.tsx
-msgid "{fromText} – {toText}"
-msgstr "{fromText} – {toText}"
 
 #. Search: beside a session's name above its hits; #: how many hits it has
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
@@ -872,8 +862,8 @@ msgstr "{kindName} weicht jetzt um {currentText} ab statt um {decidedText}."
 
 #. A choice in the sidebar of a contradiction; {kindName}: kind of time evidence like “Dateiname”; {timeText}: a time like 10:24:12
 #: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictChoiceLabel.tsx
-msgid "{kindName}: Beginn {timeText}"
-msgstr "{kindName}: Beginn {timeText}"
+msgid "{kindName}: Beginn <0>{timeText}</0>"
+msgstr "{kindName}: Beginn <0>{timeText}</0>"
 
 #. Tooltip of a control in the room “Vorschau”; {label}: what it does, such as “Zur vorigen Zeile”; {keys}: its key as printed on the keyboard, such as “↑” or “S”
 #: apps/desktop/src/renderer/rooms/preview/useViewerTooltips.ts
@@ -1309,18 +1299,6 @@ msgstr "{spanMinutes} min"
 msgid "{spanSeconds} s"
 msgstr "{spanSeconds} s"
 
-#. A range on the timeline; {startPlainTimeString}, {endPlainTimeString}: times of day as hh:mm:ss
-#. Head of the ruler while the task “Tagebuch” is open: the stretch of time in sight on the axis, as “10:00 – 11:00”
-#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
-#: apps/desktop/src/renderer/rooms/timeline/Timeline.tsx
-msgid "{startPlainTimeString} – {endPlainTimeString}"
-msgstr "{startPlainTimeString} – {endPlainTimeString}"
-
-#. On the card of an item of the time axis; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm:ss; {durationText}: its length as m:ss or h:mm:ss
-#: apps/desktop/src/renderer/rooms/timeline/TimelineItemHoverCard.tsx
-msgid "{startPlainTimeString} – {endPlainTimeString} · {durationText}"
-msgstr "{startPlainTimeString} – {endPlainTimeString} · {durationText}"
-
 #. Room “Ausgabe”, “Seitdem geändert”: last line when there are more changes than listed
 #: apps/desktop/src/renderer/rooms/export/staleReasonText.ts
 msgid "{stepCount, plural, one {und # weitere Änderung} other {und # weitere Änderungen}}"
@@ -1531,15 +1509,37 @@ msgstr "<0>{deviceName}</0>: Vorschlag {clockOffsetDigits} vor"
 msgid "<0>{fileLabel} · {fileName}</0>:"
 msgstr "<0>{fileLabel} · {fileName}</0>:"
 
+#. Range of the project's sessions, first to last day: 07.09.2026 bis 19.09.2026
+#: apps/desktop/src/renderer/project/SessionDateRange.tsx
+msgid "<0>{firstDayText}</0> bis <1>{lastDayText}</1>"
+msgstr "<0>{firstDayText}</0> bis <1>{lastDayText}</1>"
+
 #. Room “Ausgabe”, note on the folder of an earlier export; {formerFolderName}: like “2026-09-14_Wochenmarkt”, set bold
 #: apps/desktop/src/renderer/rooms/export/status/FinishedCard.tsx
 msgid "<0>{formerFolderName}</0> enthält einen älteren Stand. Feldspur löscht ihn nicht. Wenn du ihn nicht mehr brauchst, kannst du ihn selbst löschen."
 msgstr "<0>{formerFolderName}</0> enthält einen älteren Stand. Feldspur löscht ihn nicht. Wenn du ihn nicht mehr brauchst, kannst du ihn selbst löschen."
 
+#. Span of time of a work note in a recording, such as 10:47 – 10:52
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteRow.tsx
+msgid "<0>{fromText}</0> – <1>{toText}</1>"
+msgstr "<0>{fromText}</0> – <1>{toText}</1>"
+
 #. Hint in the bar of chosen files; {shiftKey}: name of the Shift key
 #: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
 msgid "<0>{shiftKey}</0> + Klick wählt einen Bereich. Zieh Dateien auf ein anderes Gerät."
 msgstr "<0>{shiftKey}</0> + Klick wählt einen Bereich. Zieh Dateien auf ein anderes Gerät."
+
+#. A range on the timeline; {startPlainTimeString}, {endPlainTimeString}: times of day as hh:mm:ss
+#. Head of the ruler while the task “Tagebuch” is open: the stretch of time in sight on the axis, as “10:00 – 11:00”
+#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+#: apps/desktop/src/renderer/rooms/timeline/Timeline.tsx
+msgid "<0>{startPlainTimeString}</0> – <1>{endPlainTimeString}</1>"
+msgstr "<0>{startPlainTimeString}</0> – <1>{endPlainTimeString}</1>"
+
+#. On the card of an item of the time axis; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm:ss; {durationText}: its length as m:ss or h:mm:ss
+#: apps/desktop/src/renderer/rooms/timeline/TimelineItemHoverCard.tsx
+msgid "<0>{startPlainTimeString}</0> – <1>{endPlainTimeString}</1> · {durationText}"
+msgstr "<0>{startPlainTimeString}</0> – <1>{endPlainTimeString}</1> · {durationText}"
 
 #. Open work item in the list “Offen”: one group of similar contradictions; {fileCountText}: a count like “40 Videos”; {deviceLabel}: name of the device; <0>…</0> is bold
 #: apps/desktop/src/renderer/rooms/timeline/openWork.ts
@@ -1593,8 +1593,8 @@ msgstr "<0>Wahrscheinliche Ursache:</0> Der Abstand ist ein glatter Betrag von S
 
 #. Sidebar of a contradiction: the probable cause; {startText}, {endText}: times like 10:24:12; {durationText}: a length like 7:28
 #: apps/desktop/src/renderer/rooms/timeline/decisions/LikelyCauseNote.tsx
-msgid "<0>Wahrscheinliche Ursache:</0> Die Metadaten nennen das Ende der Aufnahme. {startText} plus {durationText} Länge ergibt genau {endText}."
-msgstr "<0>Wahrscheinliche Ursache:</0> Die Metadaten nennen das Ende der Aufnahme. {startText} plus {durationText} Länge ergibt genau {endText}."
+msgid "<0>Wahrscheinliche Ursache:</0> Die Metadaten nennen das Ende der Aufnahme. <1>{startText}</1> plus {durationText} Länge ergibt genau <2>{endText}</2>."
+msgstr "<0>Wahrscheinliche Ursache:</0> Die Metadaten nennen das Ende der Aufnahme. <1>{startText}</1> plus {durationText} Länge ergibt genau <2>{endText}</2>."
 
 #. Sidebar of a contradiction: the probable cause
 #: apps/desktop/src/renderer/rooms/timeline/decisions/LikelyCauseNote.tsx
@@ -1760,8 +1760,8 @@ msgstr "Abgleich"
 
 #. Room “Ausgabe”, row of the montage video while it is rendered; {segmentNumber}, {segmentCount}: numbers; {plainTimeString}: time of day in the session (not now, not the remaining time) up to which the video is rendered, like 10:41
 #: apps/desktop/src/renderer/rooms/export/ExportFilePurpose.tsx
-msgid "Abschnitt {segmentNumber} von {segmentCount} · Stelle im Einsatztag: {plainTimeString} Uhr"
-msgstr "Abschnitt {segmentNumber} von {segmentCount} · Stelle im Einsatztag: {plainTimeString} Uhr"
+msgid "Abschnitt {segmentNumber} von {segmentCount} · Stelle im Einsatztag: <0>{plainTimeString}</0> Uhr"
+msgstr "Abschnitt {segmentNumber} von {segmentCount} · Stelle im Einsatztag: <0>{plainTimeString}</0> Uhr"
 
 #. Button above the time axis: plays all recordings under the playhead together
 #. Main button below the waveform in the room “Transkription”: plays the open recording
@@ -2120,8 +2120,8 @@ msgstr "älter als das Änderungsprotokoll"
 
 #. Entering a time by hand, beside the time field: the day of the session; {sessionDateText}: a date
 #: apps/desktop/src/renderer/files/TimeEntry.tsx
-msgid "am {sessionDateText}"
-msgstr "am {sessionDateText}"
+msgid "am <0>{sessionDateText}</0>"
+msgstr "am <0>{sessionDateText}</0>"
 
 #. Tooltip of the flag on a frame around a diary entry: how the frame is moved, resized and removed
 #: apps/desktop/src/renderer/session/scan/DiaryEntryFrameOutline.tsx
@@ -2512,8 +2512,8 @@ msgstr "Auf ein anderes Foto stapeln…"
 
 #. After “Danach:” below the diary transcription sheet, behind a diary entry's short label like T-02 · 3; {diaryPageLabel}: page of the notebook, {notedAtPlainTimeString}: a time like 11:52
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionFooter.tsx
-msgid "auf S. {diaryPageLabel}, notiert {notedAtPlainTimeString}"
-msgstr "auf S. {diaryPageLabel}, notiert {notedAtPlainTimeString}"
+msgid "auf S. {diaryPageLabel}, notiert <0>{notedAtPlainTimeString}</0>"
+msgstr "auf S. {diaryPageLabel}, notiert <0>{notedAtPlainTimeString}</0>"
 
 #. After “Danach:” below the diary transcription sheet, behind the short label of a diary entry without a time; {diaryPageLabel}: page of the notebook
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionFooter.tsx
@@ -2552,8 +2552,8 @@ msgstr "Aufgabe „Zu entscheiden“"
 
 #. After “Danach:” below the photo subject sheet, behind a photo's short label like F-004; {takenAtPlainTimeString}: a time like 10:52
 #: apps/desktop/src/renderer/rooms/transcription/photo/PhotoSubjectFooter.tsx
-msgid "aufgenommen {takenAtPlainTimeString}"
-msgstr "aufgenommen {takenAtPlainTimeString}"
+msgid "aufgenommen <0>{takenAtPlainTimeString}</0>"
+msgstr "aufgenommen <0>{takenAtPlainTimeString}</0>"
 
 #. Montage video: label of the choice from 360p to 1080p
 #. Room “Ausgabe”, video settings: caption of a choice
@@ -2778,8 +2778,8 @@ msgstr "Ausgeben geht trotzdem"
 
 #. Room “Ausgabe”, note on an export in another folder; {exportedAtText}: date and time; {folder}: path of the folder
 #: apps/desktop/src/renderer/rooms/export/status/ExportElsewhereNote.tsx
-msgid "Ausgegeben am {exportedAtText} nach {folder}. Feldspur ändert dort nichts."
-msgstr "Ausgegeben am {exportedAtText} nach {folder}. Feldspur ändert dort nichts."
+msgid "Ausgegeben am <0>{exportedAtText}</0> nach {folder}. Feldspur ändert dort nichts."
+msgstr "Ausgegeben am <0>{exportedAtText}</0> nach {folder}. Feldspur ändert dort nichts."
 
 #. Name of the sidebar that shows the file selected on the time axis
 #: apps/desktop/src/renderer/rooms/timeline/FileInspector.tsx
@@ -3100,8 +3100,8 @@ msgstr "Danach führen fünf Räume durch den Einsatz"
 
 #. Entering a time by hand: files of the same device around this one; {beforeLabel}, {afterLabel}: short labels, {beforeTime}, {afterTime}: times of day
 #: apps/desktop/src/renderer/files/TimeEntrySubject.tsx
-msgid "Danach liegt {afterLabel} um {afterTime}, davor nichts von diesem Gerät."
-msgstr "Danach liegt {afterLabel} um {afterTime}, davor nichts von diesem Gerät."
+msgid "Danach liegt {afterLabel} um <0>{afterTime}</0>, davor nichts von diesem Gerät."
+msgstr "Danach liegt {afterLabel} um <0>{afterTime}</0>, davor nichts von diesem Gerät."
 
 #. Label below the diary transcription sheet, before the next two diary entries or context items in the order of typing up
 #. Label below the photo subject sheet, before the next photo subject
@@ -3189,8 +3189,8 @@ msgstr "Das Fenster wurde während der Ausgabe neu geladen oder geschlossen."
 
 #. Entering a time by hand: what follows for a photo; {plainTimeString}: time of day, {uncertainty}: e.g. “5 Min.”
 #: apps/desktop/src/renderer/files/TimeEntry.tsx
-msgid "Das Foto liegt dann bei <0>{plainTimeString}</0> auf der Zeitachse, als „von Hand, ± {uncertainty}“. So steht es auch im Begleitprotokoll."
-msgstr "Das Foto liegt dann bei <0>{plainTimeString}</0> auf der Zeitachse, als „von Hand, ± {uncertainty}“. So steht es auch im Begleitprotokoll."
+msgid "Das Foto liegt dann bei <0><1>{plainTimeString}</1></0> auf der Zeitachse, als „von Hand, ± {uncertainty}“. So steht es auch im Begleitprotokoll."
+msgstr "Das Foto liegt dann bei <0><1>{plainTimeString}</1></0> auf der Zeitachse, als „von Hand, ± {uncertainty}“. So steht es auch im Begleitprotokoll."
 
 #. In “Anker setzen” above the time the device's clock showed when a photo was taken
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockPointPane.tsx
@@ -3438,13 +3438,13 @@ msgstr "Dauert etwa {estimatedDuration}, vor allem wegen des Montagevideos. Du k
 
 #. Entering a time by hand: files of the same device around this one; {beforeLabel}, {afterLabel}: short labels, {beforeTime}, {afterTime}: times of day
 #: apps/desktop/src/renderer/files/TimeEntrySubject.tsx
-msgid "Davor liegt {beforeLabel} um {beforeTime}, danach {afterLabel} um {afterTime}."
-msgstr "Davor liegt {beforeLabel} um {beforeTime}, danach {afterLabel} um {afterTime}."
+msgid "Davor liegt {beforeLabel} um <0>{beforeTime}</0>, danach {afterLabel} um <1>{afterTime}</1>."
+msgstr "Davor liegt {beforeLabel} um <0>{beforeTime}</0>, danach {afterLabel} um <1>{afterTime}</1>."
 
 #. Entering a time by hand: files of the same device around this one; {beforeLabel}, {afterLabel}: short labels, {beforeTime}, {afterTime}: times of day
 #: apps/desktop/src/renderer/files/TimeEntrySubject.tsx
-msgid "Davor liegt {beforeLabel} um {beforeTime}, danach nichts mehr von diesem Gerät."
-msgstr "Davor liegt {beforeLabel} um {beforeTime}, danach nichts mehr von diesem Gerät."
+msgid "Davor liegt {beforeLabel} um <0>{beforeTime}</0>, danach nichts mehr von diesem Gerät."
+msgstr "Davor liegt {beforeLabel} um <0>{beforeTime}</0>, danach nichts mehr von diesem Gerät."
 
 #. Import dialog, choice: the lines of the file join those the recording has, by time
 #: apps/desktop/src/renderer/rooms/transcription/import/RecordingTranscriptImportForm.tsx
@@ -3488,8 +3488,8 @@ msgstr "Den Ordner kannst du so weitergeben."
 
 #. Below the result of fine alignment; {anchorPlainTimeString}: time of day, hh:mm:ss; {moveSeconds}: seconds with two decimals
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
-msgid "Der Anker bei {anchorPlainTimeString} sitzt dann auf zwei Hundertstelsekunden genau. Vorher lagen die Wellen {moveSeconds} s auseinander."
-msgstr "Der Anker bei {anchorPlainTimeString} sitzt dann auf zwei Hundertstelsekunden genau. Vorher lagen die Wellen {moveSeconds} s auseinander."
+msgid "Der Anker bei <0>{anchorPlainTimeString}</0> sitzt dann auf zwei Hundertstelsekunden genau. Vorher lagen die Wellen {moveSeconds} s auseinander."
+msgstr "Der Anker bei <0>{anchorPlainTimeString}</0> sitzt dann auf zwei Hundertstelsekunden genau. Vorher lagen die Wellen {moveSeconds} s auseinander."
 
 #. Result of exporting all sessions, after another export folder was chosen; {shownExportFolder}: its path
 #: apps/desktop/src/renderer/project/ProjectExportOutcomeDialog.tsx
@@ -3631,18 +3631,18 @@ msgstr "Derselbe Moment mit bekannter Uhrzeit"
 
 #. On the card of an anchor: when its moment is, how the anchor was found and how exactly; {plainTimeString}: time of day, hh:mm:ss, set bold; {anchorPrecision}: a short length with its unit, like 0,1 s
 #: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
-msgid "Derselbe Moment um <0>{plainTimeString}</0>, am Klatschen erkannt, auf {anchorPrecision} genau."
-msgstr "Derselbe Moment um <0>{plainTimeString}</0>, am Klatschen erkannt, auf {anchorPrecision} genau."
+msgid "Derselbe Moment um <0><1>{plainTimeString}</1></0>, am Klatschen erkannt, auf {anchorPrecision} genau."
+msgstr "Derselbe Moment um <0><1>{plainTimeString}</1></0>, am Klatschen erkannt, auf {anchorPrecision} genau."
 
 #. On the card of an anchor: when its moment is, how the anchor was found and how exactly; {plainTimeString}: time of day, hh:mm:ss, set bold; {anchorPrecision}: a short length with its unit, like 0,1 s
 #: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
-msgid "Derselbe Moment um <0>{plainTimeString}</0>, über die Tonspur gefunden, auf {anchorPrecision} genau."
-msgstr "Derselbe Moment um <0>{plainTimeString}</0>, über die Tonspur gefunden, auf {anchorPrecision} genau."
+msgid "Derselbe Moment um <0><1>{plainTimeString}</1></0>, über die Tonspur gefunden, auf {anchorPrecision} genau."
+msgstr "Derselbe Moment um <0><1>{plainTimeString}</1></0>, über die Tonspur gefunden, auf {anchorPrecision} genau."
 
 #. On the card of an anchor: when its moment is, how the anchor was found and how exactly; {plainTimeString}: time of day, hh:mm:ss, set bold; {anchorPrecision}: a short length with its unit, like 0,1 s
 #: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
-msgid "Derselbe Moment um <0>{plainTimeString}</0>, von Hand gezeigt, auf {anchorPrecision} genau."
-msgstr "Derselbe Moment um <0>{plainTimeString}</0>, von Hand gezeigt, auf {anchorPrecision} genau."
+msgid "Derselbe Moment um <0><1>{plainTimeString}</1></0>, von Hand gezeigt, auf {anchorPrecision} genau."
+msgstr "Derselbe Moment um <0><1>{plainTimeString}</1></0>, von Hand gezeigt, auf {anchorPrecision} genau."
 
 #. {manifestFileName}: file name
 #: apps/desktop/src/renderer/errors/texts/media.ts
@@ -3728,8 +3728,8 @@ msgstr "Die Datei „{fileName}“ im Ordner „{folderName}“ wurde seit der l
 
 #. Entering a time by hand: what follows for a recording or other file; {plainTimeString}: time of day, {uncertainty}: e.g. “5 Min.”
 #: apps/desktop/src/renderer/files/TimeEntry.tsx
-msgid "Die Datei beginnt dann um <0>{plainTimeString}</0> auf der Zeitachse, als „von Hand, ± {uncertainty}“. So steht es auch im Begleitprotokoll."
-msgstr "Die Datei beginnt dann um <0>{plainTimeString}</0> auf der Zeitachse, als „von Hand, ± {uncertainty}“. So steht es auch im Begleitprotokoll."
+msgid "Die Datei beginnt dann um <0><1>{plainTimeString}</1></0> auf der Zeitachse, als „von Hand, ± {uncertainty}“. So steht es auch im Begleitprotokoll."
+msgstr "Die Datei beginnt dann um <0><1>{plainTimeString}</1></0> auf der Zeitachse, als „von Hand, ± {uncertainty}“. So steht es auch im Begleitprotokoll."
 
 #. {backupFailureReason}: finished sentence or system message, not translated; keep unchanged
 #: apps/desktop/src/renderer/errors/texts/core.ts
@@ -4184,8 +4184,8 @@ msgstr "Dieser Einsatz hat nur Kontext, nichts auf der Zeitachse."
 
 #. Note about files of another day; {sessionDateText}: the session's calendar day
 #: apps/desktop/src/renderer/rooms/material/OtherDays.tsx
-msgid "Dieser Einsatz ist vom {sessionDateText}. Gehören sie in einen eigenen Einsatz?"
-msgstr "Dieser Einsatz ist vom {sessionDateText}. Gehören sie in einen eigenen Einsatz?"
+msgid "Dieser Einsatz ist vom <0>{sessionDateText}</0>. Gehören sie in einen eigenen Einsatz?"
+msgstr "Dieser Einsatz ist vom <0>{sessionDateText}</0>. Gehören sie in einen eigenen Einsatz?"
 
 #: apps/desktop/src/renderer/errors/texts/core.ts
 msgid "Dieser Eintrag ist nicht mehr da."
@@ -4245,8 +4245,8 @@ msgstr "Dort läuft keine Aufnahme."
 
 #. Room “Ausgabe”, card about an export into another folder this one time: an earlier export of the session lies there; {exportedAtText}: date and time
 #: apps/desktop/src/renderer/rooms/export/status/OneTimeExportCard.tsx
-msgid "Dort liegt schon deine Ausgabe vom {exportedAtText}. Feldspur bringt sie auf den jetzigen Stand."
-msgstr "Dort liegt schon deine Ausgabe vom {exportedAtText}. Feldspur bringt sie auf den jetzigen Stand."
+msgid "Dort liegt schon deine Ausgabe vom <0>{exportedAtText}</0>. Feldspur bringt sie auf den jetzigen Stand."
+msgstr "Dort liegt schon deine Ausgabe vom <0>{exportedAtText}</0>. Feldspur bringt sie auf den jetzigen Stand."
 
 #: apps/desktop/src/renderer/errors/texts/core.ts
 msgid "Dort liegt schon ein Feldspur-Projekt."
@@ -4254,8 +4254,8 @@ msgstr "Dort liegt schon ein Feldspur-Projekt."
 
 #. Heading in the sidebar of a decided decision point: the researcher confirmed where the file lies; {startText}: like 10:24:12
 #: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictInspector.tsx
-msgid "Du hast die Lage bestätigt: Beginn {startText}."
-msgstr "Du hast die Lage bestätigt: Beginn {startText}."
+msgid "Du hast die Lage bestätigt: Beginn <0>{startText}</0>."
+msgstr "Du hast die Lage bestätigt: Beginn <0>{startText}</0>."
 
 #. Sidebar of a file on the time axis, below its time: why the file lies there
 #: apps/desktop/src/renderer/rooms/timeline/FilePlacement.tsx
@@ -4289,8 +4289,8 @@ msgstr "E"
 
 #. Written on an episode's bar on the time axis; E is short for Episode; {episodeNumber}: its number; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm
 #: apps/desktop/src/renderer/rooms/timeline/EpisodeTrackItem.tsx
-msgid "E{episodeNumber} · {startPlainTimeString} – {endPlainTimeString}"
-msgstr "E{episodeNumber} · {startPlainTimeString} – {endPlainTimeString}"
+msgid "E{episodeNumber} · <0>{startPlainTimeString}</0> – <1>{endPlainTimeString}</1>"
+msgstr "E{episodeNumber} · <0>{startPlainTimeString}</0> – <1>{endPlainTimeString}</1>"
 
 #. In the table of clocks after the anchor of a clock whose anchor was set by hand a moment ago
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockBasis.tsx
@@ -4767,8 +4767,8 @@ msgstr "Entschieden"
 
 #. Sidebar of a decided decision point; {decidedAtText}: day and time of the decision
 #: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictInspector.tsx
-msgid "Entschieden am {decidedAtText}"
-msgstr "Entschieden am {decidedAtText}"
+msgid "Entschieden am <0>{decidedAtText}</0>"
+msgstr "Entschieden am <0>{decidedAtText}</0>"
 
 #. Label of a field of a context item in its sheet: when or how the thing came about, in free words
 #: apps/desktop/src/renderer/rooms/transcription/context/ContextFileSheet.tsx
@@ -5584,13 +5584,13 @@ msgstr "Gerät aus dem Einsatz nehmen"
 
 #. Below a piece of time evidence read off a device clock: the time the device shows, and how far its clock runs behind; {clockOffsetDigits}: like 2:47
 #: apps/desktop/src/renderer/rooms/timeline/EvidenceListItem.tsx
-msgid "Gerät sagt {observedPlainTimeString}, es geht {clockOffsetDigits} nach"
-msgstr "Gerät sagt {observedPlainTimeString}, es geht {clockOffsetDigits} nach"
+msgid "Gerät sagt <0>{observedPlainTimeString}</0>, es geht {clockOffsetDigits} nach"
+msgstr "Gerät sagt <0>{observedPlainTimeString}</0>, es geht {clockOffsetDigits} nach"
 
 #. Below a piece of time evidence read off a device clock: the time the device shows, and how far its clock runs ahead; {clockOffsetDigits}: like 2:47
 #: apps/desktop/src/renderer/rooms/timeline/EvidenceListItem.tsx
-msgid "Gerät sagt {observedPlainTimeString}, es geht {clockOffsetDigits} vor"
-msgstr "Gerät sagt {observedPlainTimeString}, es geht {clockOffsetDigits} vor"
+msgid "Gerät sagt <0>{observedPlainTimeString}</0>, es geht {clockOffsetDigits} vor"
+msgstr "Gerät sagt <0>{observedPlainTimeString}</0>, es geht {clockOffsetDigits} vor"
 
 #. Heading of the column with the devices in front of the time axis
 #: apps/desktop/src/renderer/rooms/timeline/Timeline.tsx
@@ -5793,8 +5793,8 @@ msgstr "Herkunft, Prüfsumme und Zeitbeleg jeder Datei"
 
 #. Recent projects: opened today at {openedText} (time of day, hh:mm)
 #: apps/desktop/src/renderer/project/Recent.tsx
-msgid "heute, {openedText}"
-msgstr "heute, {openedText}"
+msgid "heute, <0>{openedText}</0>"
+msgstr "heute, <0>{openedText}</0>"
 
 #. Placeholder of a time field: hours, minutes
 #: apps/desktop/src/renderer/ui/PlainTimeInput.tsx
@@ -6847,8 +6847,8 @@ msgstr "Min. davor"
 
 #. After the number field “Bezieht sich auf” on the card of a diary entry: the number counts minutes before the noted time; {lookbackStart} is the time of day at which that stretch begins, such as “10:41”
 #: apps/desktop/src/renderer/rooms/timeline/diary/LookbackInput.tsx
-msgid "Min. davor, ab {lookbackStart}"
-msgstr "Min. davor, ab {lookbackStart}"
+msgid "Min. davor, ab <0>{lookbackStart}</0>"
+msgstr "Min. davor, ab <0>{lookbackStart}</0>"
 
 #. Entry in the menu of the row “Episoden” on the time axis
 #: apps/desktop/src/renderer/rooms/timeline/EpisodeMenu.tsx
@@ -7009,8 +7009,8 @@ msgstr "Nach dem Erscheinen einer Version dauert das einige Minuten."
 
 #. Wrong date of a device's clock; {clockDayText}: the day its clock shows for the earliest file
 #: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
-msgid "Nach der Geräteuhr beginnt die erste Datei am <0>{clockDayText}</0>."
-msgstr "Nach der Geräteuhr beginnt die erste Datei am <0>{clockDayText}</0>."
+msgid "Nach der Geräteuhr beginnt die erste Datei am <0><1>{clockDayText}</1></0>."
+msgstr "Nach der Geräteuhr beginnt die erste Datei am <0><1>{clockDayText}</1></0>."
 
 #. Room “Ausgabe”, video settings: the montage skips the time between episodes
 #: apps/desktop/src/renderer/rooms/export/exportTexts.ts
@@ -7039,8 +7039,8 @@ msgstr "Nach Seite ordnen"
 
 #. {checkedDayText}: a calendar day, already formatted
 #: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
-msgid "Nachgeschlagen am {checkedDayText}. Feldspur merkt sie sich und fragt Zenodo nicht noch einmal."
-msgstr "Nachgeschlagen am {checkedDayText}. Feldspur merkt sie sich und fragt Zenodo nicht noch einmal."
+msgid "Nachgeschlagen am <0>{checkedDayText}</0>. Feldspur merkt sie sich und fragt Zenodo nicht noch einmal."
+msgstr "Nachgeschlagen am <0>{checkedDayText}</0>. Feldspur merkt sie sich und fragt Zenodo nicht noch einmal."
 
 #. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
 #: apps/desktop/src/renderer/rooms/preview/commands.ts
@@ -7124,8 +7124,8 @@ msgstr "Nein, der Eintrag endet hier"
 
 #. Below a piece of time evidence: the time it names, hh:mm:ss
 #: apps/desktop/src/renderer/rooms/timeline/EvidenceListItem.tsx
-msgid "nennt {observedPlainTimeString}"
-msgstr "nennt {observedPlainTimeString}"
+msgid "nennt <0>{observedPlainTimeString}</0>"
+msgstr "nennt <0>{observedPlainTimeString}</0>"
 
 #. Result of exporting all sessions, after a session's name: what became of it
 #: apps/desktop/src/renderer/project/ProjectExportOutcomeRow.tsx
@@ -7496,22 +7496,25 @@ msgstr "noch offen"
 msgid "Noch ohne Uhrzeit. Die Datei liegt deshalb nicht auf der Zeitachse."
 msgstr "Noch ohne Uhrzeit. Die Datei liegt deshalb nicht auf der Zeitachse."
 
-#. After the label of a diary entry in the list of a scan page; {notedAt} is the time of day at which it was noted
-#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryRow.tsx
-msgid "notiert {notedAt}"
-msgstr "notiert {notedAt}"
-
-#. After the label of a diary entry in the list of a scan page; {notedAt} is the time of day at which it was noted, {lookbackStart} and {lookbackEnd} the stretch of time it is about
-#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryRow.tsx
-msgid "notiert {notedAt} · bezieht sich auf {lookbackStart} – {lookbackEnd}"
-msgstr "notiert {notedAt} · bezieht sich auf {lookbackStart} – {lookbackEnd}"
-
-#. After “Danach:” below the diary transcription sheet, behind the short label of a diary entry without a page number; {notedAtPlainTimeString}: a time like 11:52
 #. On a chip under “Erwähnt in”, after the diary entry's short label: when the entry was noted; {notedAtPlainTimeString}: a time like 10:56
-#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionFooter.tsx
 #: apps/desktop/src/renderer/rooms/transcription/diary/ReferenceLine.tsx
 msgid "notiert {notedAtPlainTimeString}"
 msgstr "notiert {notedAtPlainTimeString}"
+
+#. After the label of a diary entry in the list of a scan page; {notedAt} is the time of day at which it was noted
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryRow.tsx
+msgid "notiert <0>{notedAt}</0>"
+msgstr "notiert <0>{notedAt}</0>"
+
+#. After the label of a diary entry in the list of a scan page; {notedAt} is the time of day at which it was noted, {lookbackStart} and {lookbackEnd} the stretch of time it is about
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryRow.tsx
+msgid "notiert <0>{notedAt}</0> · bezieht sich auf <1>{lookbackStart}</1> – <2>{lookbackEnd}</2>"
+msgstr "notiert <0>{notedAt}</0> · bezieht sich auf <1>{lookbackStart}</1> – <2>{lookbackEnd}</2>"
+
+#. After “Danach:” below the diary transcription sheet, behind the short label of a diary entry without a page number; {notedAtPlainTimeString}: a time like 11:52
+#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionFooter.tsx
+msgid "notiert <0>{notedAtPlainTimeString}</0>"
+msgstr "notiert <0>{notedAtPlainTimeString}</0>"
 
 #. Label of the field on the card of a diary entry: the time of day at which the entry was written down
 #: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryTimeFields.tsx
@@ -7530,8 +7533,8 @@ msgstr "Notierzeit im Tagebuch"
 
 #. Bar above the diary transcription sheet of the room “Transkription”, beside a large time like 10:56: this is when the open diary entry was noted, and which stretch of the day it tells about; both are times like 10:41
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionBar.tsx
-msgid "Notierzeit, bezieht sich auf {lookbackStartPlainTimeString} – {lookbackEndPlainTimeString}"
-msgstr "Notierzeit, bezieht sich auf {lookbackStartPlainTimeString} – {lookbackEndPlainTimeString}"
+msgid "Notierzeit, bezieht sich auf <0>{lookbackStartPlainTimeString}</0> – <1>{lookbackEndPlainTimeString}</1>"
+msgstr "Notierzeit, bezieht sich auf <0>{lookbackStartPlainTimeString}</0> – <1>{lookbackEndPlainTimeString}</1>"
 
 #. Button in the sidebar of a recording on the time axis: opens it in the room “Transkription” with the fields for a new work note at the point under the playhead
 #. Change log: name of the area of the project a change was made in
@@ -8537,8 +8540,8 @@ msgstr "Seit deiner Entscheidung hat sich etwas geändert:"
 
 #. Sidebar of a contradiction whose decision needs a second look; {decidedAtText}: day and time of the decision
 #: apps/desktop/src/renderer/rooms/timeline/decisions/StaleDecisionNote.tsx
-msgid "Seit deiner Entscheidung vom {decidedAtText} hat sich etwas geändert:"
-msgstr "Seit deiner Entscheidung vom {decidedAtText} hat sich etwas geändert:"
+msgid "Seit deiner Entscheidung vom <0>{decidedAtText}</0> hat sich etwas geändert:"
+msgstr "Seit deiner Entscheidung vom <0>{decidedAtText}</0> hat sich etwas geändert:"
 
 #. Below the folders of originals, before the first full check since Feldspur started
 #: apps/desktop/src/renderer/project/Originals.tsx
@@ -8647,8 +8650,8 @@ msgstr "Sicherung vom {backupDateTime} als Kopie öffnen"
 
 #. Backups: heading of the sheet that opens a backup as a copy; {backupDateTime}: date and time of the backup
 #: apps/desktop/src/renderer/project/BackupCopy.tsx
-msgid "Sicherung vom {backupDateTime} öffnen"
-msgstr "Sicherung vom {backupDateTime} öffnen"
+msgid "Sicherung vom <0>{backupDateTime}</0> öffnen"
+msgstr "Sicherung vom <0>{backupDateTime}</0> öffnen"
 
 #. Heading of the list of backups of a project
 #. Part of “Projekt und Datensatz”
@@ -10288,8 +10291,8 @@ msgstr "Zeile"
 
 #. Key bar below the transcript while a transcript line is being edited; {transcriptLineTime}: the line's time, such as 10:40:25
 #: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/RecordingTranscriptKeyBar.tsx
-msgid "Zeile {transcriptLineTime} in Arbeit"
-msgstr "Zeile {transcriptLineTime} in Arbeit"
+msgid "Zeile <0>{transcriptLineTime}</0> in Arbeit"
+msgstr "Zeile <0>{transcriptLineTime}</0> in Arbeit"
 
 #. Button of the row for a new transcript line in the room “Transkription”; the key Enter follows
 #: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/NewTranscriptLineRow.tsx
@@ -10597,8 +10600,8 @@ msgstr "Zugang"
 
 #. Backups: {lastBackupDateTime}: date and time of the last automatic backup
 #: apps/desktop/src/renderer/project/Backups.tsx
-msgid "Zuletzt automatisch gesichert: {lastBackupDateTime}"
-msgstr "Zuletzt automatisch gesichert: {lastBackupDateTime}"
+msgid "Zuletzt automatisch gesichert: <0>{lastBackupDateTime}</0>"
+msgstr "Zuletzt automatisch gesichert: <0>{lastBackupDateTime}</0>"
 
 #. Heading above the list of recently opened projects
 #: apps/desktop/src/renderer/project/Recent.tsx
@@ -10612,13 +10615,13 @@ msgstr "Zuletzt vollständig geprüft: <0>{checkedAtText}</0>"
 
 #. Recent projects: work last stopped in a session; {sessionDayText}: its day like 14.09.
 #: apps/desktop/src/renderer/project/LastPlaceSentence.tsx
-msgid "zuletzt: {sessionDayText} {sessionTitle}"
-msgstr "zuletzt: {sessionDayText} {sessionTitle}"
+msgid "zuletzt: <0>{sessionDayText}</0> {sessionTitle}"
+msgstr "zuletzt: <0>{sessionDayText}</0> {sessionTitle}"
 
 #. Recent projects: work last stopped in a session; {sessionDayText}: its day like 14.09.; {roomName}: the room, such as “Zeitachse”, “Zeitachse · Tagebuch” or “Transkription von V-02”
 #: apps/desktop/src/renderer/project/LastPlaceSentence.tsx
-msgid "zuletzt: {sessionDayText} {sessionTitle} · {roomName}"
-msgstr "zuletzt: {sessionDayText} {sessionTitle} · {roomName}"
+msgid "zuletzt: <0>{sessionDayText}</0> {sessionTitle} · {roomName}"
+msgstr "zuletzt: <0>{sessionDayText}</0> {sessionTitle} · {roomName}"
 
 #. Recent projects: work last stopped in “Projekt und Datensatz”
 #: apps/desktop/src/renderer/project/LastPlaceSentence.tsx
@@ -10751,8 +10754,8 @@ msgstr "Zurück in die Chronologie"
 
 #. Link above the lines of a recording or a diary entry after a jump from another recording: leads back there; {jumpOriginLabel}: that recording's short label like A-01, {positionText}: where its playback stood, a time of day like 10:41:34 or a point in the file like 8:22
 #: apps/desktop/src/renderer/rooms/transcription/JumpOriginBar.tsx
-msgid "Zurück zu {jumpOriginLabel} bei {positionText}"
-msgstr "Zurück zu {jumpOriginLabel} bei {positionText}"
+msgid "Zurück zu {jumpOriginLabel} bei <0>{positionText}</0>"
+msgstr "Zurück zu {jumpOriginLabel} bei <0>{positionText}</0>"
 
 #. Main button in the head of the task “Tagebuch” after coming from typing up: leads back to the room “Transkription”, to the entry being typed up
 #: apps/desktop/src/renderer/rooms/timeline/diary/DiaryTask.tsx

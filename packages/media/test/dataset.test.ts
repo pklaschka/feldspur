@@ -85,7 +85,7 @@ describe("Dataset details", () => {
   });
 
   it("keeps a contributor's role apart from the name, and leaves contributors without a role as they were", () => {
-    // Given: contributors from the UI, one with iD and role, one with a role that holds a tab, one without a role
+    // Given: contributors from the UI, one with ORCID iD and role, one with a role that holds a tab, one without a role
     const contributors = [
       { name: "Jo Muster", orcid: "0000-0002-1825-0097", contributorRole: " Seminarleitung " },
       { name: "Kim Beispiel", contributorRole: "Dozentin\tEthnologie" },

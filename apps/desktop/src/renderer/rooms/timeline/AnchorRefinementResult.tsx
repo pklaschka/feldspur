@@ -121,8 +121,8 @@ function OutcomeSentences(props: AnchorRefinementResultProps) {
       </p>
       <p className={styles.consequence}>
         <Trans comment="Below the result of fine alignment; {anchorPlainTimeString}: time of day, hh:mm:ss; {moveSeconds}: seconds with two decimals">
-          Der Anker bei {anchorPlainTimeString} sitzt dann auf zwei Hundertstelsekunden genau. Vorher lagen die Wellen{" "}
-          {moveSeconds} s auseinander.
+          Der Anker bei <time dateTime={anchorPlainTimeString}>{anchorPlainTimeString}</time> sitzt dann auf zwei
+          Hundertstelsekunden genau. Vorher lagen die Wellen {moveSeconds} s auseinander.
         </Trans>
       </p>
     </>

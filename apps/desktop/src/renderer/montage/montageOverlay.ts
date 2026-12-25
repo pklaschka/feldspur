@@ -21,28 +21,77 @@ interface OverlayPen {
   context2D: OverlayContext2D;
   montageLayout: MontageLayout;
   overlayStyle: OverlayStyle;
-  /** A length in the frame of 1280 × 720, in which the measures here are written, in pixels of this format. */
-  toPx: (length: number) => number;
-  /** Sets the size of the text (as for `toPx`) and its weight. */
-  setFont: (size: number, weight?: number) => void;
+  /** Pixels in the frame of 1280 × 720, in which the measures here are written, as pixels of this format. */
+  toPx: (lengthAt720pPx: number) => number;
+  /** Sets the size of the text (as for `toPx`) and its weight; without one it is `REGULAR_WEIGHT`. */
+  setFont: (fontSizeAt720pPx: number, weight?: number) => void;
   /** Day, time of day and time zone of a moment (`createMomentFormatter`). */
   formatMoment: ReturnType<typeof createMomentFormatter>;
 }
 
+// Every measure called `…_AT_720P_PX` is in pixels of a frame of 1280 × 720. `toPx` and `setFont` turn it into pixels
+// of the format that is drawn; only those may go to the canvas.
+
+const REGULAR_WEIGHT = 400;
+const MEDIUM_WEIGHT = 500;
+const STRONG_WEIGHT = 600;
+const BOLD_WEIGHT = 700;
+
 /** Distance of the text in the bars from the edge of the frame. */
-const BAR_PADDING = 16;
+const BAR_PADDING_AT_720P_PX = 16;
+
+// The bar at the top.
+const MONTAGE_ID_FONT_SIZE_AT_720P_PX = 14;
+const MOMENT_FONT_SIZE_AT_720P_PX = 28;
+const EPISODE_TITLE_FONT_SIZE_AT_720P_PX = 15;
+const SESSION_FONT_SIZE_AT_720P_PX = 14;
+/** Between day and time of day and the title of the episode. */
+const MOMENT_GAP_AT_720P_PX = 18;
+/** At least this much between the title of the episode and the session, and between the session and the montage ID. */
+const SESSION_GAP_AT_720P_PX = 14;
+/** Less room than this holds no word of the session's title: an “…” alone would say nothing. */
+const MIN_SESSION_TITLE_WIDTH_AT_720P_PX = 40;
+
+// The label of a video, a box at the bottom left of its cell.
+const TILE_LABEL_FONT_SIZE_AT_720P_PX = 14;
+const TILE_LABEL_HEIGHT_AT_720P_PX = 26;
+/** Between the text of the label and the left and right edge of its box. */
+const TILE_LABEL_PADDING_AT_720P_PX = 8;
+/** Between the box and the left edge of the cell. */
+const TILE_LABEL_MARGIN_LEFT_AT_720P_PX = 6;
+/** Between the box and the bottom of the cell. */
+const TILE_LABEL_MARGIN_BOTTOM_AT_720P_PX = 8;
+/** Between the text of the label and the left edge of the cell; the longest label keeps as much at the right. */
+const TILE_LABEL_TEXT_INSET_AT_720P_PX = TILE_LABEL_MARGIN_LEFT_AT_720P_PX + TILE_LABEL_PADDING_AT_720P_PX;
+
+// The main area while no video runs.
+const CARD_TITLE_FONT_SIZE_AT_720P_PX = 30;
+/** The title of a card stands this far above the first line of its text. */
+const CARD_TITLE_DISTANCE_AT_720P_PX = 50;
+const CARD_TEXT_FONT_SIZE_AT_720P_PX = 20;
+const CARD_LINE_HEIGHT_AT_720P_PX = 30;
+/** Kept free beside the text of a card, left and right together. */
+const CARD_SIDE_SPACE_AT_720P_PX = 240;
+/** Kept free below the text of a card. */
+const CARD_BOTTOM_SPACE_AT_720P_PX = 16;
 /** A card shows at most this many lines of text, fewer where the main area is lower. */
 const MAX_CARD_LINES = 6;
-const CARD_LINE_HEIGHT = 30;
-const STRONG_WEIGHT = 600;
-/** Between the audio sources in the bar at the bottom. */
+const NO_VIDEO_FONT_SIZE_AT_720P_PX = 22;
+
+// The bar at the bottom.
+const BOTTOM_BAR_FONT_SIZE_AT_720P_PX = 13;
+/** The line that parts the bar from the main area. */
+const BOTTOM_BAR_LINE_WIDTH_AT_720P_PX = 1;
+/** Where the audio sources begin, from the left edge of the frame: behind the word “Ton”. */
+const SOUNDS_INSET_AT_720P_PX = 52;
+/** Between two audio sources. */
 const SOUND_SEPARATOR = "   ·   ";
 
 function createOverlayPen(context2D: OverlayContext2D, montageLayout: MontageLayout, timeZone: string): OverlayPen {
   const overlayStyle = getOverlayStyle();
-  const toPx = (length: number) => length * montageLayout.unit;
-  const setFont = (size: number, weight = 400) => {
-    context2D.font = `${weight} ${toPx(size)}px ${overlayStyle.fontFamily}`;
+  const toPx = (lengthAt720pPx: number) => lengthAt720pPx * montageLayout.unit;
+  const setFont = (fontSizeAt720pPx: number, weight = REGULAR_WEIGHT) => {
+    context2D.font = `${weight} ${toPx(fontSizeAt720pPx)}px ${overlayStyle.fontFamily}`;
   };
   return { context2D, montageLayout, overlayStyle, toPx, setFont, formatMoment: createMomentFormatter(timeZone) };
 }
@@ -66,9 +115,6 @@ function getShortOverlayMediaText(context2D: OverlayContext2D, overlayMedia: Ove
   return truncateText(context2D, `${shortLabel} · ${overlayMedia.fileName}`, roomWidth) + positionText;
 }
 
-/** Less room than this holds no word of the session's title: an “…” alone would say nothing. */
-const MIN_SESSION_TITLE_WIDTH = 40;
-
 /**
  * “Wochenmarkt · Echtzeit” as far as it fits. Only the title is cut off or left out: whether the montage is in real
  * time or cut by episodes decides what a position in the video means.
@@ -76,7 +122,7 @@ const MIN_SESSION_TITLE_WIDTH = 40;
 function getSessionText({ context2D, toPx }: OverlayPen, overlayHeader: OverlayHeader, maxWidth: number): string {
   const { title, montageModeLabel } = overlayHeader;
   const titleRoomWidth = maxWidth - context2D.measureText(` · ${montageModeLabel}`).width;
-  if (context2D.measureText(title).width > titleRoomWidth && titleRoomWidth < toPx(MIN_SESSION_TITLE_WIDTH))
+  if (context2D.measureText(title).width > titleRoomWidth && titleRoomWidth < toPx(MIN_SESSION_TITLE_WIDTH_AT_720P_PX))
     return montageModeLabel;
   return `${truncateText(context2D, title, titleRoomWidth)} · ${montageModeLabel}`;
 }
@@ -92,29 +138,33 @@ function drawTopBar(pen: OverlayPen, overlayHeader: OverlayHeader, overlayFrame:
   context2D.fillStyle = overlayStyle.barColor;
   context2D.fillRect(top.x, top.y, top.width, top.height);
 
-  setFont(14, STRONG_WEIGHT);
+  setFont(MONTAGE_ID_FONT_SIZE_AT_720P_PX, STRONG_WEIGHT);
   const { montageId } = overlayHeader;
-  const montageIdX = top.x + top.width - toPx(BAR_PADDING) - context2D.measureText(montageId).width;
+  const montageIdX = top.x + top.width - toPx(BAR_PADDING_AT_720P_PX) - context2D.measureText(montageId).width;
   context2D.fillStyle = overlayStyle.inkColor;
   context2D.fillText(montageId, montageIdX, middleY);
 
-  setFont(28, STRONG_WEIGHT);
-  const momentX = top.x + toPx(BAR_PADDING);
+  setFont(MOMENT_FONT_SIZE_AT_720P_PX, STRONG_WEIGHT);
+  const momentX = top.x + toPx(BAR_PADDING_AT_720P_PX);
   const momentText = formatMoment(overlayFrame);
   context2D.fillText(momentText, momentX, middleY);
-  const titleX = momentX + context2D.measureText(momentText).width + toPx(18);
+  const titleX = momentX + context2D.measureText(momentText).width + toPx(MOMENT_GAP_AT_720P_PX);
 
-  setFont(14);
-  const sessionEndX = montageIdX - toPx(14);
+  setFont(SESSION_FONT_SIZE_AT_720P_PX);
+  const sessionEndX = montageIdX - toPx(SESSION_GAP_AT_720P_PX);
   const montageModeWidth = context2D.measureText(overlayHeader.montageModeLabel).width;
-  setFont(15, STRONG_WEIGHT);
-  const title = truncateText(context2D, overlayFrame.title, sessionEndX - montageModeWidth - toPx(14) - titleX);
+  setFont(EPISODE_TITLE_FONT_SIZE_AT_720P_PX, STRONG_WEIGHT);
+  const title = truncateText(
+    context2D,
+    overlayFrame.title,
+    sessionEndX - montageModeWidth - toPx(SESSION_GAP_AT_720P_PX) - titleX,
+  );
   context2D.fillStyle = overlayFrame.kind === "episode" ? overlayStyle.episodeColor : overlayStyle.mutedColor;
   context2D.fillText(title, titleX, middleY);
   const titleEndX = titleX + context2D.measureText(title).width;
 
-  setFont(14);
-  const sessionText = getSessionText(pen, overlayHeader, sessionEndX - titleEndX - toPx(14));
+  setFont(SESSION_FONT_SIZE_AT_720P_PX);
+  const sessionText = getSessionText(pen, overlayHeader, sessionEndX - titleEndX - toPx(SESSION_GAP_AT_720P_PX));
   context2D.fillStyle = overlayStyle.mutedColor;
   context2D.fillText(sessionText, sessionEndX - context2D.measureText(sessionText).width, middleY);
 }
@@ -122,11 +172,11 @@ function drawTopBar(pen: OverlayPen, overlayHeader: OverlayHeader, overlayFrame:
 /** Where each running video comes from, at the bottom left of its cell. */
 function drawTileLabels(pen: OverlayPen, tiles: readonly OverlayMedia[]): void {
   const { context2D, montageLayout, overlayStyle, toPx, setFont } = pen;
-  setFont(14, STRONG_WEIGHT);
+  setFont(TILE_LABEL_FONT_SIZE_AT_720P_PX, STRONG_WEIGHT);
   for (const [tileIndex, tileBox] of getVideoTiles(tiles.length, montageLayout).entries()) {
     const overlayMedia = tiles[tileIndex];
     if (!overlayMedia) continue;
-    const maxLabelWidth = tileBox.width - toPx(28);
+    const maxLabelWidth = tileBox.width - toPx(2 * TILE_LABEL_TEXT_INSET_AT_720P_PX);
     const wholeLabel = formatOverlayMedia(overlayMedia);
     const label =
       context2D.measureText(wholeLabel).width <= maxLabelWidth
@@ -135,13 +185,17 @@ function drawTileLabels(pen: OverlayPen, tiles: readonly OverlayMedia[]): void {
     const tileBottomY = tileBox.y + tileBox.height;
     context2D.fillStyle = overlayStyle.barColor;
     context2D.fillRect(
-      tileBox.x + toPx(6),
-      tileBottomY - toPx(34),
-      context2D.measureText(label).width + toPx(16),
-      toPx(26),
+      tileBox.x + toPx(TILE_LABEL_MARGIN_LEFT_AT_720P_PX),
+      tileBottomY - toPx(TILE_LABEL_MARGIN_BOTTOM_AT_720P_PX + TILE_LABEL_HEIGHT_AT_720P_PX),
+      context2D.measureText(label).width + toPx(2 * TILE_LABEL_PADDING_AT_720P_PX),
+      toPx(TILE_LABEL_HEIGHT_AT_720P_PX),
     );
     context2D.fillStyle = overlayStyle.inkColor;
-    context2D.fillText(label, tileBox.x + toPx(14), tileBottomY - toPx(21));
+    context2D.fillText(
+      label,
+      tileBox.x + toPx(TILE_LABEL_TEXT_INSET_AT_720P_PX),
+      tileBottomY - toPx(TILE_LABEL_MARGIN_BOTTOM_AT_720P_PX + TILE_LABEL_HEIGHT_AT_720P_PX / 2),
+    );
   }
 }
 
@@ -153,18 +207,24 @@ function drawMessageWithoutVideo(pen: OverlayPen, overlayFrame: OverlayFrame): v
   const centerY = main.y + main.height / 2;
   context2D.textAlign = "center";
   if (overlayFrame.kind === "card") {
-    setFont(30, 700);
+    setFont(CARD_TITLE_FONT_SIZE_AT_720P_PX, BOLD_WEIGHT);
     context2D.fillStyle = overlayStyle.inkColor;
-    context2D.fillText(overlayFrame.title, centerX, centerY - toPx(50));
-    setFont(20);
+    context2D.fillText(overlayFrame.title, centerX, centerY - toPx(CARD_TITLE_DISTANCE_AT_720P_PX));
+    setFont(CARD_TEXT_FONT_SIZE_AT_720P_PX);
     context2D.fillStyle = overlayStyle.mutedColor;
-    const roomHeight = main.y + main.height - centerY - toPx(16);
-    const lineCount = Math.max(1, Math.min(MAX_CARD_LINES, Math.floor(roomHeight / toPx(CARD_LINE_HEIGHT)) + 1));
-    const lines = getTextLines(context2D, overlayFrame.body, main.width - toPx(240)).slice(0, lineCount);
+    const roomHeight = main.y + main.height - centerY - toPx(CARD_BOTTOM_SPACE_AT_720P_PX);
+    const lineCount = Math.max(
+      1,
+      Math.min(MAX_CARD_LINES, Math.floor(roomHeight / toPx(CARD_LINE_HEIGHT_AT_720P_PX)) + 1),
+    );
+    const lines = getTextLines(context2D, overlayFrame.body, main.width - toPx(CARD_SIDE_SPACE_AT_720P_PX)).slice(
+      0,
+      lineCount,
+    );
     for (const [lineIndex, line] of lines.entries())
-      context2D.fillText(line, centerX, centerY + lineIndex * toPx(CARD_LINE_HEIGHT));
+      context2D.fillText(line, centerX, centerY + lineIndex * toPx(CARD_LINE_HEIGHT_AT_720P_PX));
   } else {
-    setFont(22, 500);
+    setFont(NO_VIDEO_FONT_SIZE_AT_720P_PX, MEDIUM_WEIGHT);
     context2D.fillStyle = overlayStyle.mutedColor;
     context2D.fillText(overlayFrame.sounds.length > 0 ? "Nur Ton" : "Keine Aufnahme", centerX, centerY);
   }
@@ -172,43 +232,60 @@ function drawMessageWithoutVideo(pen: OverlayPen, overlayFrame: OverlayFrame): v
 }
 
 /**
- * The audio sources in one line no wider than `maxWidth`: whole if they fit, otherwise without the devices. If that is
- * still too long, the names of the files are cut off, so that short label and position of every source stay: each
- * source gets the same share of the line, and what a short one leaves goes to the longer ones.
+ * The audio sources without the devices, the names of the files cut off so far that together they fit into one line no
+ * wider than `maxWidth`: each source gets the same share of the line, and what a short one leaves goes to the longer
+ * ones.
+ *
+ * @returns One text per source, in the order of `sounds`.
+ */
+function shortenFileNamesToFit(
+  context2D: OverlayContext2D,
+  sounds: readonly OverlayMedia[],
+  maxWidth: number,
+): string[] {
+  const getWidth = (text: string) => context2D.measureText(text).width;
+  const getWidthWithoutDevice = (sound: OverlayMedia) => getWidth(getShortOverlayMediaText(context2D, sound, maxWidth));
+  const soundsFromShortest = sounds.toSorted((a, b) => getWidthWithoutDevice(a) - getWidthWithoutDevice(b));
+  let roomWidth = maxWidth - (sounds.length - 1) * getWidth(SOUND_SEPARATOR);
+  const textBySound = new Map<OverlayMedia, string>();
+  for (const sound of soundsFromShortest) {
+    // Whole pixels, so that sums of rounded widths do not push the line over its edge.
+    const shareWidth = Math.floor(roomWidth / (sounds.length - textBySound.size));
+    const soundText = getShortOverlayMediaText(context2D, sound, shareWidth);
+    textBySound.set(sound, soundText);
+    roomWidth -= getWidth(soundText);
+  }
+  return sounds.map((sound) => textBySound.get(sound)!);
+}
+
+/**
+ * The audio sources in one line no wider than `maxWidth`: whole if they fit, otherwise without the devices, and if
+ * that is still too long, with the names of the files cut off, so that short label and position of every source stay.
  */
 function getSoundsText(context2D: OverlayContext2D, sounds: readonly OverlayMedia[], maxWidth: number): string {
-  const getWidth = (text: string) => context2D.measureText(text).width;
+  const fits = (text: string) => context2D.measureText(text).width <= maxWidth;
   const wholeText = sounds.map(formatOverlayMedia).join(SOUND_SEPARATOR);
-  if (getWidth(wholeText) <= maxWidth) return wholeText;
-  const soundTexts = sounds.map((overlayMedia) => getShortOverlayMediaText(context2D, overlayMedia, maxWidth));
-  if (getWidth(soundTexts.join(SOUND_SEPARATOR)) > maxWidth) {
-    let roomWidth = maxWidth - (sounds.length - 1) * getWidth(SOUND_SEPARATOR);
-    const soundIndexesByWidth = soundTexts
-      .map((soundText, soundIndex) => ({ soundIndex, width: getWidth(soundText) }))
-      .toSorted((a, b) => a.width - b.width);
-    for (const [doneCount, { soundIndex, width }] of soundIndexesByWidth.entries()) {
-      // Whole pixels, so that sums of rounded widths do not push the line over its edge.
-      const shareWidth = Math.floor(roomWidth / (sounds.length - doneCount));
-      if (width > shareWidth)
-        soundTexts[soundIndex] = getShortOverlayMediaText(context2D, sounds[soundIndex]!, shareWidth);
-      roomWidth -= getWidth(soundTexts[soundIndex]!);
-    }
-  }
+  if (fits(wholeText)) return wholeText;
+  const textWithoutDevices = sounds
+    .map((sound) => getShortOverlayMediaText(context2D, sound, maxWidth))
+    .join(SOUND_SEPARATOR);
+  if (fits(textWithoutDevices)) return textWithoutDevices;
+  const textWithShortenedFileNames = shortenFileNamesToFit(context2D, sounds, maxWidth).join(SOUND_SEPARATOR);
   // Only with so many sources that not even their short labels and positions fit, the end is cut off.
-  return truncateText(context2D, soundTexts.join(SOUND_SEPARATOR), maxWidth);
+  return truncateText(context2D, textWithShortenedFileNames, maxWidth);
 }
 
 /** The running audio sources without a picture of their own, or where the sound comes from otherwise. */
 function drawBottomBar(pen: OverlayPen, overlayFrame: OverlayFrame): void {
   const { context2D, montageLayout, overlayStyle, toPx, setFont } = pen;
   const { bottom } = montageLayout;
-  const textX = bottom.x + toPx(BAR_PADDING);
+  const textX = bottom.x + toPx(BAR_PADDING_AT_720P_PX);
   const middleY = bottom.y + bottom.height / 2;
   context2D.fillStyle = overlayStyle.barColor;
   context2D.fillRect(bottom.x, bottom.y, bottom.width, bottom.height);
   context2D.fillStyle = overlayStyle.lineColor;
-  context2D.fillRect(bottom.x, bottom.y, bottom.width, Math.max(1, Math.round(toPx(1))));
-  setFont(13);
+  context2D.fillRect(bottom.x, bottom.y, bottom.width, Math.max(1, Math.round(toPx(BOTTOM_BAR_LINE_WIDTH_AT_720P_PX))));
+  setFont(BOTTOM_BAR_FONT_SIZE_AT_720P_PX);
   if (overlayFrame.sounds.length === 0) {
     context2D.fillStyle = overlayStyle.mutedColor;
     context2D.fillText(overlayFrame.tiles.length > 0 ? "Ton aus den Videos" : "Kein Ton", textX, middleY);
@@ -216,8 +293,8 @@ function drawBottomBar(pen: OverlayPen, overlayFrame: OverlayFrame): void {
   }
   context2D.fillStyle = overlayStyle.audioColor;
   context2D.fillText("Ton", textX, middleY);
-  const soundsX = bottom.x + toPx(52);
-  const maxSoundsWidth = bottom.x + bottom.width - toPx(BAR_PADDING) - soundsX;
+  const soundsX = bottom.x + toPx(SOUNDS_INSET_AT_720P_PX);
+  const maxSoundsWidth = bottom.x + bottom.width - toPx(BAR_PADDING_AT_720P_PX) - soundsX;
   context2D.fillStyle = overlayStyle.inkColor;
   context2D.fillText(getSoundsText(context2D, overlayFrame.sounds, maxSoundsWidth), soundsX, middleY);
 }

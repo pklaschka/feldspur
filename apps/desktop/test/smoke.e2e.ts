@@ -297,7 +297,7 @@ try {
     await form.getByRole("textbox", { name: "Person 1: ORCID iD" }).first().fill("0000 0002 1825 0097");
     await form.getByRole("textbox", { name: "Titel des Datensatzes" }).focus();
     await page.getByText("Testperson A (ORCID 0000-0002-1825-0097)", { exact: true }).waitFor();
-    // Then: undo takes the last step back (the iD; the name was saved when its field was left), the form shows it
+    // Then: undo takes the last step back (the ORCID iD; the name was saved when its field was left), the form shows it
     // (the button, because in a text field the key belongs to the field's own typing)
     await page.getByRole("banner").getByRole("button", { name: "Rückgängig" }).click();
     await page.getByText("Testperson A (ORCID 0000-0002-1825-0097)", { exact: true }).waitFor({ state: "detached" });

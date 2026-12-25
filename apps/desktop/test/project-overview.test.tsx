@@ -44,7 +44,9 @@ const getSectionByHeading = (heading: string) =>
 const getButton = (name: string) =>
   [...document.querySelectorAll("main button")].find((button) => button.textContent === name);
 const getStatuses = () =>
-  [...document.querySelectorAll('main [role="status"]')].map((status) => status.textContent).filter(Boolean);
+  [...document.querySelectorAll('main :is(output, [role="status"])')]
+    .map((status) => status.textContent)
+    .filter(Boolean);
 
 describe("arithmetic of the field calendar", () => {
   it("groups the sessions by place, in the order of each place's first day, those without a place last", () => {

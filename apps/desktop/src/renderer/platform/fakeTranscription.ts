@@ -1,4 +1,6 @@
 /**
+ * MOCK FUNCTIONS ONLY, FOR TESTS AND THE STATE GALLERY. NOTHING HERE RUNS IN THE REAL APP, SO IT NEED NOT BE REVIEWED.
+ *
  * Stand-ins for the calls of the room “Transkription” that split, import and mark, for tests and the state gallery.
  * They answer with the session as it is after the change, so a case shows the result without a main process. The rules
  * of the main process (`apps/desktop/src/main/recording-transcript.ts`) are not repeated here: nothing fails, nothing is trimmed.

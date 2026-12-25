@@ -1,4 +1,4 @@
-import { useLingui } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { toCSSVars } from "../../ui/index.ts";
 import type { EpisodeEdge } from "../../../shared/api.ts";
@@ -52,11 +52,10 @@ export function EpisodeTrackItem(props: EpisodeTrackItemProps) {
         handlers={getGripHandlers("start")}
       />
       <span className={styles.label} aria-hidden="true">
-        {t({
-          comment:
-            "Written on an episode's bar on the time axis; E is short for Episode; {episodeNumber}: its number; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm",
-          message: `E${episodeNumber} · ${startPlainTimeString} – ${endPlainTimeString}`,
-        })}
+        <Trans comment="Written on an episode's bar on the time axis; E is short for Episode; {episodeNumber}: its number; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm">
+          E{episodeNumber} · <time dateTime={startPlainTimeString}>{startPlainTimeString}</time> –{" "}
+          <time dateTime={endPlainTimeString}>{endPlainTimeString}</time>
+        </Trans>
       </span>
       <EdgeGrip
         edge="end"

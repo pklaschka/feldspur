@@ -23,7 +23,7 @@ export type ResearchersErrors = ErrorsOf<typeof E>;
  *
  * @returns The values as they are stored: trimmed, the short label filled from the name when left empty, the ORCID iD
  *   in four blocks.
- * @throws `nameMissing` without a name, `orcidInvalid` if the iD has the wrong form or check digit.
+ * @throws `nameMissing` without a name, `orcidInvalid` if the ORCID iD has the wrong form or check digit.
  */
 export function cleanResearcher(given: ResearcherInput): ResearcherInput {
   const name = given.name.trim();
