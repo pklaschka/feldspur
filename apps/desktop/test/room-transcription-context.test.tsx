@@ -4,6 +4,7 @@
  * empty text that is removed when it is left, “Text löschen…”, the sheet of a file kept as context, and dragging a
  * row of the list by its handle.
  */
+import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { PROJECT, SESSION_ID } from "../src/renderer/gallery/fixtures.ts";
 import {
@@ -222,7 +223,7 @@ describe("room “Transkription”: dragging a context item by its handle", () =
     await firePointer(handle, "pointermove", 2 * ROW_HEIGHT_PX - 5);
     await fire(window, new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     await firePointer(handle, "pointerup", 2 * ROW_HEIGHT_PX - 5);
-    await settle();
+    await act(settle);
     // Then nothing moved
     expect(moveContext).not.toHaveBeenCalled();
   });

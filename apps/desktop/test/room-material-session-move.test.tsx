@@ -4,6 +4,7 @@
  *
  * @vitest-environment happy-dom
  */
+import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { ImportResult, SessionMoved } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
@@ -67,7 +68,7 @@ describe("moving chosen files into another session", () => {
     await click(getButton(getBar()!, "Anderer Einsatz"));
     await click(getRadioButtons()[0]);
     await submit();
-    await settle();
+    await act(settle);
     expect(moveSourcesToSession).toHaveBeenCalledWith(["v1", "v2"], "session-2");
     expect(getOpenDialog()).toBeNull();
     expect(getBar()).toBeNull();
@@ -96,7 +97,7 @@ describe("moving one file from its menu", () => {
     expect(getOpenDialog()!.textContent).toContain("Gib dem neuen Einsatz einen Namen.");
     await type(getNewSessionNameField()!, "Zoo, Abendrunde");
     await submit();
-    await settle();
+    await act(settle);
     expect(moveSourcesToSession).toHaveBeenCalledWith(["v2"], { newTitle: "Zoo, Abendrunde" });
   });
 
@@ -109,7 +110,7 @@ describe("moving one file from its menu", () => {
     await click(getFileRow("v2").querySelector('[role="menuitem"]:nth-last-of-type(2)'));
     await click(getRadioButtons()[0]);
     await submit();
-    await settle();
+    await act(settle);
     expect(getOpenDialog()).not.toBeNull();
     expect(getOpenDialog()!.querySelector('[role="alert"]')).not.toBeNull();
   });
@@ -141,7 +142,7 @@ describe("files of another day after collecting", () => {
       ...calls,
     });
     await click(getButton(document.querySelector("main")!, "Dateien einsammeln"));
-    await settle();
+    await act(settle);
   };
 
   it("asks whether they belong into a session of their own", async () => {
@@ -164,7 +165,7 @@ describe("files of another day after collecting", () => {
     expect(getRadioButtons().at(-1)!.checked).toBe(true);
     expect(getNewSessionNameField()!.value).toBe("Zoo, erster Tag");
     await submit();
-    await settle();
+    await act(settle);
     expect(moveSourcesToSession).toHaveBeenCalledWith(["f9", "f10"], { newTitle: "Zoo, erster Tag" });
     expect(getOtherDayNote()).toBeUndefined();
   });

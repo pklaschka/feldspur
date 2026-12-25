@@ -4,6 +4,7 @@
  * is still to be done (`RoomEntry.getOpenWorkGroups`), the header counts it, and each open work item leads to its
  * place. Also the end of the time axis, “Die Zeitachse steht.”, which needs all three of its tasks done.
  */
+import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { PROJECT, SESSION_ID } from "../src/renderer/gallery/fixtures.ts";
 import {
@@ -53,7 +54,7 @@ describe("the list “Offen”", () => {
       getSession: async () => VIEW_WITH_OPEN_WORK,
       getExportStatus: async () => STALE_EXPORT,
     });
-    await settle();
+    await act(settle);
 
     // Then
     expect(getOpenWorkButton().textContent).toBe("10 offen");
@@ -102,7 +103,7 @@ describe("the list “Offen”", () => {
       getSession: async () => VIEW_WITH_NOTHING_OPEN,
       getExportStatus: async () => ({ ...STALE_EXPORT, ...comparison }),
     });
-    await settle();
+    await act(settle);
     // Then
     expect(getOpenWorkButton().textContent).toBe("1 offen");
     expect(getGroups()).toContainEqual({
@@ -114,7 +115,7 @@ describe("the list “Offen”", () => {
   it("names a group of similar contradictions like its row in “Zu entscheiden”, with the count of its files", async () => {
     // Given
     const { history } = await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_GROUP });
-    await settle();
+    await act(settle);
 
     // Then
     expect(getGroups().find((group) => group.heading === "Zeitachse · Zu entscheiden")?.rows).toEqual([
@@ -141,7 +142,7 @@ describe("the list “Offen”", () => {
   `("leads from “$openWorkItem” to its place", async ({ openWorkItem, address }) => {
     // Given
     const { history } = await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_OPEN_WORK });
-    await settle();
+    await act(settle);
     const row = [...getSheet().querySelectorAll("li")].find((candidate) =>
       candidate.textContent.startsWith(openWorkItem),
     )!;
@@ -156,7 +157,7 @@ describe("the list “Offen”", () => {
   it("opens and closes the list with F6, but not while a dialog is open", async () => {
     // Given: happy-dom has no popovers; the test counts the toggles of the list
     await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_OPEN_WORK });
-    await settle();
+    await act(settle);
     const togglePopover = vi.spyOn(getSheet(), "togglePopover").mockReturnValue(true);
 
     // When
@@ -179,7 +180,7 @@ describe("the list “Offen”", () => {
       ...createExportStandIns(),
       getSession: async () => VIEW_WITH_OPEN_WORK,
     });
-    await settle();
+    await act(settle);
     const main = document.querySelector("main")!;
     const togglePopover = vi.spyOn(getSheet(), "togglePopover").mockReturnValue(true);
 
@@ -197,7 +198,7 @@ describe("the list “Offen”", () => {
     // Given
     const updateSourceNote = vi.fn(async () => VIEW_WITH_OPEN_WORK);
     await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_OPEN_WORK, updateSourceNote });
-    await settle();
+    await act(settle);
     const noteBox = getSheet().querySelector<HTMLInputElement>('li input[type="checkbox"]')!;
 
     // When
@@ -211,7 +212,7 @@ describe("the list “Offen”", () => {
   it("leads with “Öffnen” to a note in “Transkription” and puts the focus on its box there", async () => {
     // Given
     const { history } = await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_OPEN_WORK });
-    await settle();
+    await act(settle);
     const noteRow = [...getSheet().querySelectorAll("li")].find((row) => row.textContent.startsWith("A-01 ab 12:30"))!;
 
     // When
@@ -228,7 +229,7 @@ describe("the list “Offen”", () => {
     // Given: the project file does not take the change
     const updateSourceNote = vi.fn().mockRejectedValue(new Error("not stored"));
     await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_OPEN_WORK, updateSourceNote });
-    await settle();
+    await act(settle);
     const getNoteBox = () => getSheet().querySelector<HTMLInputElement>('li input[type="checkbox"]')!;
 
     // When
@@ -243,7 +244,7 @@ describe("the list “Offen”", () => {
   it("says “Nichts offen” when no room names anything, and leads on to the export", async () => {
     // Given
     const { history } = await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_NOTHING_OPEN });
-    await settle();
+    await act(settle);
 
     // Then
     expect(getOpenWorkButton().textContent).toBe("Nichts offen");

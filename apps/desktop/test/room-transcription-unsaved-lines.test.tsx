@@ -55,7 +55,7 @@ describe("room “Transkription”: typed text the project did not take", () => 
   beforeEach(() => standInForPlayersAndWebAudio());
   afterEach(async () => {
     closeApps();
-    await settle();
+    await act(settle);
     resetRoomStores();
     forgetTypedTranscriptText();
     vi.unstubAllGlobals();
@@ -341,7 +341,7 @@ describe("room “Transkription”: typed text the project did not take", () => 
     await type(getNewTranscriptLineField(), "Angefangen");
     // When the project's page is opened and the recording again
     closeApps();
-    await settle();
+    await act(settle);
     resetRoomStores();
     await openRecording();
     // Then it is still there

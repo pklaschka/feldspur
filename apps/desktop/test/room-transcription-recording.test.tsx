@@ -6,6 +6,7 @@
  * follows the player and steps across a stretch without recordings.
  */
 import type { VolumeSetting } from "@feldspur/core/volume";
+import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { PROJECT, SESSION_ID } from "../src/renderer/gallery/fixtures.ts";
 import { getSessionPlainDateTimeMs } from "../src/renderer/gallery/material-fixture.ts";
@@ -394,12 +395,12 @@ describe("room “Transkription”: playback column", () => {
       const { history } = await openRoom("source=a1&at=8910000");
       // When → asks for a minute later
       await fire(getMinimap(), new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
-      await settle();
+      await act(settle);
       // Then A-02 is open at its start
       expect(history.location.search).toBe("?source=a2&at=0");
       // When ← steps back from there
       await fire(getMinimap(), new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
-      await settle();
+      await act(settle);
       // Then A-01 is open a minute before its end
       expect(history.location.search).toBe("?source=a1&at=8880000");
     });
