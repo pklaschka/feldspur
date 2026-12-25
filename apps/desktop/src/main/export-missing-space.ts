@@ -29,7 +29,7 @@ interface StoppedSessionExport {
 }
 
 /** How much space `media/export.notEnoughSpace` says is missing, in bytes; null for any other error. */
-function getStatedMissingBytes(error: FeldspurError): number | null {
+function getMissingBytesNamedInError(error: FeldspurError): number | null {
   if (error.code !== "media/export.notEnoughSpace") return null;
   const { missingBytes } = error.params as { missingBytes?: unknown };
   return typeof missingBytes === "number" ? missingBytes : null;
@@ -46,7 +46,7 @@ export async function getMissingBytes(
   { store, sessionId, targetExportFolder, chosenSettings }: StoppedSessionExport,
   exportFiles: readonly ExportFileProgress[],
 ): Promise<number | null> {
-  if (error.code !== "media/write-check.diskFull") return getStatedMissingBytes(error);
+  if (error.code !== "media/write-check.diskFull") return getMissingBytesNamedInError(error);
   // The disk filled up although the check before had found enough. Now that the unfinished montage video is gone, the
   // same check says what it would still need.
   const isMontageVideoOpen = exportFiles.some(
@@ -68,6 +68,6 @@ export async function getMissingBytes(
     await ensureSpace(spaceNeeds);
     return null;
   } catch (spaceError) {
-    return getStatedMissingBytes(toFeldspurError(spaceError, "main/export"));
+    return getMissingBytesNamedInError(toFeldspurError(spaceError, "main/export"));
   }
 }

@@ -152,5 +152,5 @@ export interface ExportApi {
    * The UI draws pictures that ffmpeg cannot read (PDF pages) as JPEG; null if it cannot either, then the export goes
    * on without the picture.
    */
-  onStillRequest(render: (imageRef: ImageRef, isPDF: boolean) => Promise<Uint8Array | null>): () => void;
+  onImageRefJPEGRequest(render: (imageRef: ImageRef, isPDF: boolean) => Promise<Uint8Array | null>): () => void;
 }

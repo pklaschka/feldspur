@@ -1,7 +1,7 @@
 /**
- * The one place where the main process asks the UI, not the other way round: an export needs overlays and stills from
+ * The one place where the main process asks the UI, not the other way round: an export needs overlays and pictures from
  * PDFs, and only the UI draws them. A request goes out with a number (`askRenderer`); the reply comes back over
- * `registerOverlayBridge`, and the counterpart in the UI is `onOverlayRequest`/`onStillRequest` in
+ * `registerOverlayBridge`, and the counterpart in the UI is `onOverlayRequest`/`onImageRefJPEGRequest` in
  * `apps/desktop/src/preload/preload.ts`.
  */
 import { ipcMain, type WebContents } from "electron";
@@ -22,15 +22,15 @@ const OVERLAYS_PER_REQUEST = 60;
 let nextRequestId = 1;
 
 /**
- * Requests to the UI (overlays, stills) still waiting for a reply. Each ends at the latest on cancel, timeout or when
+ * Requests to the UI (overlays, pictures) still waiting for a reply. Each ends at the latest on cancel, timeout or when
  * the UI reloads or crashes (issue #137); otherwise the export would hang and block every further one until restart.
  */
 const pendingRequests = new Map<number, { resolve: (value: unknown) => void; reject: (error: unknown) => void }>();
-/** How long the UI may take for a chunk of overlays or a still, in minutes. */
+/** How long the UI may take for a chunk of overlays or a picture, in minutes. */
 const BRIDGE_TIMEOUT_MINUTES = 2;
 /** The same as a duration. */
 const BRIDGE_TIMEOUT_DURATION_MS = toMilliseconds({ minutes: BRIDGE_TIMEOUT_MINUTES });
-/** How long a page that was just loaded anew may take for a still before it is asked again: it may not listen yet. */
+/** How long a page that was just loaded anew may take for a picture before it is asked again: it may not listen yet. */
 const RELOADED_PAGE_TIMEOUT_DURATION_MS = toMilliseconds({ seconds: 10 });
 
 /** Pages that went away, per window: each entry counts how often its page crashed, was reloaded or closed. */
@@ -62,7 +62,7 @@ function watchWindowPage(webContents: WebContents): number {
 
 /**
  * Send a request to the UI (`send` gets the number) and wait for its reply. The reply arrives in
- * `registerOverlayBridge`; the counterpart is `onOverlayRequest`/`onStillRequest` in
+ * `registerOverlayBridge`; the counterpart is `onOverlayRequest`/`onImageRefJPEGRequest` in
  * `apps/desktop/src/preload/preload.ts`.
  *
  * @param expectedReply Names what is expected, for the error message.
@@ -122,13 +122,13 @@ function askRenderer<T>(
  * Has the UI draw an image section as JPEG (ffmpeg cannot read PDF pages). A page that is loaded anew meanwhile is
  * asked again: an export without montage video goes on through a reload and must not lose a picture to it.
  */
-export function askRendererForStills(webContents: WebContents, abortSignal: AbortSignal) {
-  const askForStill = (source: { fileName: string }, imageRef: ImageRef, timeoutDurationMs?: number) =>
+export function askRendererForImageRefJPEGs(webContents: WebContents, abortSignal: AbortSignal) {
+  const askForImageRefJPEG = (source: { fileName: string }, imageRef: ImageRef, timeoutDurationMs?: number) =>
     askRenderer<Buffer | null>(
       webContents,
       abortSignal,
-      "a still",
-      (requestId) => webContents.send(IPC.stillRequest, requestId, imageRef, /\.pdf$/i.test(source.fileName)),
+      "a picture",
+      (requestId) => webContents.send(IPC.imageRefJPEGRequest, requestId, imageRef, /\.pdf$/i.test(source.fileName)),
       timeoutDurationMs,
     );
   return async (source: { id: string; fileName: string }, imageRef: ImageRef): Promise<Buffer | null> => {
@@ -137,7 +137,11 @@ export function askRendererForStills(webContents: WebContents, abortSignal: Abor
     const startedEpochMs = Date.now();
     for (;;) {
       try {
-        return await askForStill(source, imageRef, hasPageGone() ? RELOADED_PAGE_TIMEOUT_DURATION_MS : undefined);
+        return await askForImageRefJPEG(
+          source,
+          imageRef,
+          hasPageGone() ? RELOADED_PAGE_TIMEOUT_DURATION_MS : undefined,
+        );
       } catch (error) {
         const isTooLate = Date.now() - startedEpochMs > BRIDGE_TIMEOUT_DURATION_MS;
         if (abortSignal.aborted || webContents.isDestroyed() || !hasPageGone() || isTooLate) throw error;
@@ -148,7 +152,7 @@ export function askRendererForStills(webContents: WebContents, abortSignal: Abor
 
 /** Accept the UI's replies to `askRenderer`; registered once at startup (`ipc/export.ts`). */
 export function registerOverlayBridge(): void {
-  ipcMain.on(IPC.stillReply, (_event, requestId: number, jpeg: Uint8Array | null) => {
+  ipcMain.on(IPC.imageRefJPEGReply, (_event, requestId: number, jpeg: Uint8Array | null) => {
     pendingRequests.get(requestId)?.resolve(jpeg ? Buffer.from(jpeg) : null);
   });
   ipcMain.on(IPC.overlayReply, (_event, requestId: number, pngs: Uint8Array[], error: string | null) => {

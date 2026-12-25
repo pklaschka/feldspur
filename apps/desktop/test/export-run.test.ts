@@ -26,7 +26,7 @@ vi.mock("../src/main/export-duration.ts", () => ({
 const exportRunModule = await import("../src/main/export-run.ts");
 const { createExportProgress, WHOLE_EXPORT_RUN } = await import("../src/main/export-progress.ts");
 const { estimateExportDurationMs, getExportTimeProgress } = await import("../src/main/export-workload.ts");
-const { askRendererForOverlays, askRendererForStills, registerOverlayBridge } =
+const { askRendererForOverlays, askRendererForImageRefJPEGs, registerOverlayBridge } =
   await import("../src/main/export-renderer-bridge.ts");
 const { setWindow } = await import("../src/main/state.ts");
 
@@ -327,32 +327,33 @@ describe("asking the window for pictures", () => {
   const JPEG = new Uint8Array([1, 2, 3]);
   registerOverlayBridge();
 
-  it("asks for a still again when the page was reloaded meanwhile", async () => {
+  it("asks for a picture again when the page was reloaded meanwhile", async () => {
     // Given: a page that reloads at the first request, does not listen at the second yet and answers the third
     let requestCount = 0;
     const { webContents } = openExportWindow(setWindow, undefined, (channel, ...[requestId]) => {
-      if (channel !== IPC.stillRequest) return;
+      if (channel !== IPC.imageRefJPEGRequest) return;
       requestCount++;
       if (requestCount === 1) queueMicrotask(() => reloadPage(webContents));
-      if (requestCount === 3) queueMicrotask(() => electron.listeners.get(IPC.stillReply)!(null, requestId, JPEG));
+      if (requestCount === 3)
+        queueMicrotask(() => electron.listeners.get(IPC.imageRefJPEGReply)!(null, requestId, JPEG));
     });
     // When
-    const still = askRendererForStills(webContents, new AbortController().signal)(PDF, {} as never);
+    const imageRefJPEG = askRendererForImageRefJPEGs(webContents, new AbortController().signal)(PDF, {} as never);
     await vi.advanceTimersByTimeAsync(15_000);
     // Then
-    expect(await still).toEqual(Buffer.from(JPEG));
+    expect(await imageRefJPEG).toEqual(Buffer.from(JPEG));
   });
 
-  it("gives up on a still when nobody answers, and at once on a cancel", async () => {
+  it("gives up on a picture when nobody answers, and at once on a cancel", async () => {
     const { webContents } = openExportWindow(setWindow);
     const controller = new AbortController();
-    const askForStill = askRendererForStills(webContents, controller.signal);
+    const askForImageRefJPEG = askRendererForImageRefJPEGs(webContents, controller.signal);
     // When: no answer for two minutes
-    const unanswered = expect(askForStill(PDF, {} as never)).rejects.toThrow("did not deliver a still");
+    const unanswered = expect(askForImageRefJPEG(PDF, {} as never)).rejects.toThrow("did not deliver a picture");
     await vi.advanceTimersByTimeAsync(121_000);
     await unanswered;
     // When: cancelled after a reload
-    const cancelled = expect(askForStill(PDF, {} as never)).rejects.toThrow("stop");
+    const cancelled = expect(askForImageRefJPEG(PDF, {} as never)).rejects.toThrow("stop");
     reloadPage(webContents);
     await vi.advanceTimersByTimeAsync(0);
     controller.abort(new Error("stop"));

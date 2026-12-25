@@ -36,7 +36,7 @@ export type IpcReply<R> = { ok: true; value: R } | { ok: false; error: WireError
  *   `file-check:`
  *
  * Channels ending in `…:progress`, `…:state` and `…-state` are messages from the main process to the UI, not calls.
- * `overlay:` and `still:` are request and reply when drawing for the montage video (`registerOverlayBridge`,
+ * `overlay:` and `image-ref-jpeg:` are request and reply when drawing for the montage video (`registerOverlayBridge`,
  * `apps/desktop/src/main/export-renderer-bridge.ts`), `window:` likewise when the window closes
  * (`apps/desktop/src/main/window-closing.ts`). The order of the entries has no meaning.
  */
@@ -197,8 +197,8 @@ export const IPC = {
   showProjectExportFolder: "export:project-show-folder",
   overlayRequest: "overlay:request",
   overlayReply: "overlay:reply",
-  stillRequest: "still:request",
-  stillReply: "still:reply",
+  imageRefJPEGRequest: "image-ref-jpeg:request",
+  imageRefJPEGReply: "image-ref-jpeg:reply",
   showInFolder: "shell:show-in-folder",
   checkOriginals: "originals:check",
   searchOriginals: "originals:search",

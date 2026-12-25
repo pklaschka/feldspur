@@ -89,7 +89,7 @@ function keepAwake(webContents: WebContents): () => void {
  * asks for it as soon as it hears that the run is over.
  *
  * @param newRun What is exported.
- * @param webContents The window page that draws overlays and stills.
+ * @param webContents The window page that draws overlays and pictures.
  * @param work The export itself.
  * @throws `exportRunning` while another export is not over yet.
  */

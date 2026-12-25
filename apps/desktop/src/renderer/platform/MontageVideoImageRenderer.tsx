@@ -42,7 +42,7 @@ export function MontageVideoImageRenderer(props: {
 
   // Syncs the main process with the function that draws the pictures of the session transcript FFmpeg cannot read.
   useEffect(() => {
-    const renderStill = (imageRef: ImageRef, isPDF: boolean) =>
+    const renderExportImage = (imageRef: ImageRef, isPDF: boolean) =>
       renderImageRefJPEG(imageRef, {
         isPDF,
         mediaAddress: getMediaAddress(imageRef.sourceId),
@@ -51,7 +51,7 @@ export function MontageVideoImageRenderer(props: {
         timeLimitDurationMs: EXPORT_IMAGE_TIME_LIMIT_DURATION_MS,
         // `null`: the original is gone or damaged; the export notes it and goes on without this picture.
       }).catch(() => null);
-    return platform.onStillRequest(renderStill);
+    return platform.onImageRefJPEGRequest(renderExportImage);
   }, [platform, getMediaAddress, paintPDFPage]);
 
   return null;

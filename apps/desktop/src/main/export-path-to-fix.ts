@@ -24,7 +24,7 @@ function getCausePath(error: FeldspurError): string | null {
 }
 
 /** Where a file that an error names by its name lies: beside the path of the cause, which may be a part file. */
-function findNamedFile(error: FeldspurError, fileName: string, folders: StoppedExportFolders): string {
+function getPathOfFileNamedInError(error: FeldspurError, fileName: string, folders: StoppedExportFolders): string {
   const causePath = getCausePath(error);
   return join(causePath ? dirname(causePath) : (folders.sessionExportFolder ?? folders.targetExportFolder), fileName);
 }
@@ -46,7 +46,7 @@ export function findPathToFix(error: FeldspurError, folders: StoppedExportFolder
     case "media/write-check.fileOpenElsewhere":
     case "media/write-check.fileWriteProtected":
     case "media/write-check.isFolder":
-      return findNamedFile(error, params.file!, folders);
+      return getPathOfFileNamedInError(error, params.file!, folders);
     case "media/write-check.someFileOpenElsewhere":
       return folders.sessionExportFolder ?? folders.targetExportFolder;
     case "media/write-check.noWriteAccess":

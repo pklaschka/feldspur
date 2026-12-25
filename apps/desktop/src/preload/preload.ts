@@ -252,15 +252,15 @@ const api: FeldspurApi = {
     ipcRenderer.on(IPC.overlayRequest, listener);
     return () => ipcRenderer.removeListener(IPC.overlayRequest, listener);
   },
-  onStillRequest: (render) => {
+  onImageRefJPEGRequest: (render) => {
     const listener = (_event: unknown, requestId: number, imageRef: ImageRef, isPDF: boolean) => {
       render(imageRef, isPDF).then(
-        (jpeg) => ipcRenderer.send(IPC.stillReply, requestId, jpeg),
-        () => ipcRenderer.send(IPC.stillReply, requestId, null),
+        (jpeg) => ipcRenderer.send(IPC.imageRefJPEGReply, requestId, jpeg),
+        () => ipcRenderer.send(IPC.imageRefJPEGReply, requestId, null),
       );
     };
-    ipcRenderer.on(IPC.stillRequest, listener);
-    return () => ipcRenderer.removeListener(IPC.stillRequest, listener);
+    ipcRenderer.on(IPC.imageRefJPEGRequest, listener);
+    return () => ipcRenderer.removeListener(IPC.imageRefJPEGRequest, listener);
   },
   showInFolder: (path) => call(IPC.showInFolder, path),
   checkOriginals: (id, video) => call(IPC.checkOriginals, id, video),

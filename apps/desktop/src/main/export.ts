@@ -7,7 +7,7 @@
  * (`export-preparation.ts`), the session's folder (`export-folder.ts`), montage video, session transcript and companion
  * log from `packages/media` (`exportSession`), the progress (`export-progress.ts`), the record of the last export in
  * the project file (`export-record.ts`), the estimates that learn from it, and how much space a stopped export lacks
- * (`export-missing-space.ts`). Overlays and stills from PDFs are drawn
+ * (`export-missing-space.ts`). Overlays and pictures from PDFs are drawn
  * by the UI (`export-renderer-bridge.ts`).
  */
 import { join } from "node:path";
@@ -48,7 +48,7 @@ import {
   type ExportRunStretch,
 } from "./export-progress.ts";
 import { createExportRecordSaver } from "./export-record.ts";
-import { askRendererForOverlays, askRendererForStills } from "./export-renderer-bridge.ts";
+import { askRendererForOverlays, askRendererForImageRefJPEGs } from "./export-renderer-bridge.ts";
 import {
   forgetSessionExportOutcome,
   setProjectExportOutcome,
@@ -91,7 +91,7 @@ interface ExportTrace {
 /** One export of a session: the project, whose window page draws, which session, into which folder. */
 export interface SessionExportJob {
   store: ProjectStore;
-  /** The window page that draws overlays and stills. */
+  /** The window page that draws overlays and pictures. */
   webContents: WebContents;
   sessionId: string;
   /** The export folder; the session gets a subfolder in it. */
@@ -184,7 +184,7 @@ async function writeSessionExport(
     originalStates: new Map(originalsCheck.checks.map((fileCheck) => [fileCheck.sourceId, fileCheck.state])),
     abortSignal,
     overlay: askRendererForOverlays(webContents, abortSignal),
-    renderImage: askRendererForStills(webContents, abortSignal),
+    renderImage: askRendererForImageRefJPEGs(webContents, abortSignal),
     software: options.software,
     softwareRef: options.softwareRef,
     projectFile: options.projectFile,
