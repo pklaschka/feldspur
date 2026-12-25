@@ -248,10 +248,10 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
       const { webContents } = openExportWindow(setWindow);
       return (await runProjectExport(store, webContents, out, { settings, sessionIds: [sessionId] })).sessions;
     };
-    expect(await exportAllSessions()).toMatchObject([{ outcome: "unchanged" }]);
+    expect(await exportAllSessions()).toMatchObject([{ outcome: { kind: "unchanged" } }]);
     store.updateSession(sessionId, { place: "Nordstadt" });
     expect(await exportAllSessions()).toMatchObject([
-      { outcome: "failed", error: { code: "media/export.changedFileInFolder" } },
+      { outcome: { kind: "failed", error: { code: "media/export.changedFileInFolder" } } },
     ]);
     expect(readFolder(sessionExportDir)).toEqual(filesBefore);
     // When: the person renames the file
@@ -306,10 +306,10 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
       });
       expect(outcome.kind).toBe("cancelled");
     };
-    const exportAllSessions = async (outcome: "written" | "unchanged") => {
+    const exportAllSessions = async (kind: "written" | "unchanged") => {
       const { webContents } = openExportWindow(setWindow);
       const { sessions } = await runProjectExport(store, webContents, out, { settings, sessionIds: [sessionId] });
-      expect(sessions).toMatchObject([{ outcome }]);
+      expect(sessions).toMatchObject([{ outcome: { kind } }]);
     };
     // The whole way twice: the second round starts from a folder that has been through everything. Any file taken for
     // changed would stop an export, and `exportTo` would throw.
@@ -430,7 +430,7 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
     const { exportDir: _exportDir, ...settings } = getProjectExportDefaults(store);
     const { webContents } = openExportWindow(setWindow);
     const { sessions } = await runProjectExport(store, webContents, out, { settings, sessionIds: [sessionId] });
-    expect(sessions).toMatchObject([{ outcome: "written" }]);
+    expect(sessions).toMatchObject([{ outcome: { kind: "written" } }]);
     expect(getLastExports()).toMatchObject({
       isStaleInRoom: false,
       isStaleInOpenWork: false,
