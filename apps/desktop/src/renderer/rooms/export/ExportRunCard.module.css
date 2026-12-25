@@ -20,6 +20,7 @@
   .sessionAndStep {
     color: var(--rail-muted);
     overflow-wrap: anywhere;
+    text-wrap: wrap;
   }
 
   /* On the dark bar the track is the bar's own lightest tone and the fill its ink. */

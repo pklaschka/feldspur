@@ -66,8 +66,12 @@ export function RunningCard(props: { exportRun: ExportRun; headingRef: Ref<HTMLH
   const remainingDuration =
     exportRun.remainingDurationMs === null ? null : formatEstimatedDuration(exportRun.remainingDurationMs, i18n);
   return (
-    <StatusCard headingRef={props.headingRef} heading={<RunningHeading exportRun={exportRun} />}>
-      <div className={styles.runningCard}>
+    <StatusCard
+      className={styles.runningCard}
+      headingRef={props.headingRef}
+      heading={<RunningHeading exportRun={exportRun} />}
+    >
+      <div className={styles.progress}>
         <Progress label={t`Fortschritt der Ausgabe`} value={exportRun.doneFraction} />
         <div className={styles.runningFigures}>
           <StatusCardNote>

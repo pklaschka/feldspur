@@ -68,6 +68,12 @@ describe("what stays open to change", () => {
     expect(getButton("Ausgabeordner ändern…")?.disabled).toBe(false);
   });
 
+  it("names each group of video settings, without the explanation behind its caption", async () => {
+    await openRoom({});
+    const groupNames = [...document.querySelectorAll("main li fieldset > legend")].map((legend) => legend.textContent);
+    expect(groupNames).toEqual(["Auflösung", "Bilder je Sekunde", "Qualität", "Schnitt"]);
+  });
+
   it("keeps every video setting chosen while several are being saved, and takes back only the one that fails", async () => {
     // Given: the main process answers each change when the test says so
     const answers: { save: () => void; fail: () => void }[] = [];

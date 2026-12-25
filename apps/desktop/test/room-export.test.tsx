@@ -18,6 +18,7 @@ import type {
   StaleExportReason,
   LastSessionExport,
   ExportRun,
+  OutcomeMatchedExport,
   SessionExportOutcomeWithoutStartDefaults,
   SessionExportOutcome,
   SessionExportOverview,
@@ -79,41 +80,92 @@ const CANCELLED: SessionExportOutcome = {
   outcomeKind: "cancelled",
   exportFiles: [],
   targetExportFolder: EXPORT_FOLDER,
+  outcomeId: "cancelled-outcome",
   startDefaults: START_DEFAULTS,
 };
 
 describe("the state of the room", () => {
   it("puts the running export first, then nothing to export, then one that stopped", async () => {
-    const overview = await getOverview();
+    const overview = await getOverview({
+      outcomeMatch: { matchedOutcomeId: CANCELLED.outcomeId, matchedExport: "nextExport" },
+    });
     const nothingTimed = { ...overview, exportability: "nothingTimed" as const };
-    expect(getExportRoomState(SESSION_ID, nothingTimed, EXPORT_RUN, CANCELLED, EXPORT_FOLDER).roomStateKind).toBe(
-      "running",
-    );
-    expect(getExportRoomState(SESSION_ID, nothingTimed, null, CANCELLED, EXPORT_FOLDER).roomStateKind).toBe(
-      "nothingToExport",
-    );
-    expect(getExportRoomState(SESSION_ID, overview, EXPORT_RUN, CANCELLED, EXPORT_FOLDER).roomStateKind).toBe(
-      "running",
-    );
-    expect(getExportRoomState(SESSION_ID, overview, null, CANCELLED, EXPORT_FOLDER).roomStateKind).toBe("stopped");
-    expect(getExportRoomState(SESSION_ID, overview, null, null, EXPORT_FOLDER).roomStateKind).toBe("neverExported");
+    expect(getExportRoomState(SESSION_ID, nothingTimed, EXPORT_RUN, CANCELLED).roomStateKind).toBe("running");
+    expect(getExportRoomState(SESSION_ID, nothingTimed, null, CANCELLED).roomStateKind).toBe("nothingToExport");
+    expect(getExportRoomState(SESSION_ID, overview, EXPORT_RUN, CANCELLED).roomStateKind).toBe("running");
+    expect(getExportRoomState(SESSION_ID, overview, null, CANCELLED).roomStateKind).toBe("stopped");
+    expect(getExportRoomState(SESSION_ID, overview, null, null).roomStateKind).toBe("neverExported");
   });
 
   it("stays in its usual state while another session is exported", async () => {
     const otherRun = { ...EXPORT_RUN, sessionId: "another" };
-    expect(getExportRoomState(SESSION_ID, await getOverview(), otherRun, null, EXPORT_FOLDER).roomStateKind).toBe(
-      "neverExported",
-    );
+    expect(getExportRoomState(SESSION_ID, await getOverview(), otherRun, null).roomStateKind).toBe("neverExported");
   });
 
   it("calls the last export stale once something changed or a file is gone, otherwise current", async () => {
     const getRoomStateKind = async (lastExport: LastSessionExport) =>
-      getExportRoomState(SESSION_ID, await getOverview({ lastExport }), null, null, EXPORT_FOLDER).roomStateKind;
+      getExportRoomState(SESSION_ID, await getOverview({ lastExport }), null, null).roomStateKind;
     expect(await getRoomStateKind(LAST_EXPORT)).toBe("current");
     expect(await getRoomStateKind({ ...LAST_EXPORT, staleReasons: [{ staleReasonKind: "contentChanged" }] })).toBe(
       "stale",
     );
     expect(await getRoomStateKind({ ...LAST_EXPORT, missingFileNames: ["Viewer.html"] })).toBe("stale");
+  });
+
+  it("shows that an export stopped only while the overview says that it is about the next export", async () => {
+    // Given: a folder for one time, so that the folders in the overview are not those of the outcome
+    const oneTimeExportFolder = "/Volumes/USB-Stick";
+    const getRoomStateKind = async (outcomeMatch: SessionExportOverview["outcomeMatch"]) =>
+      getExportRoomState(SESSION_ID, await getOverview({ oneTimeExportFolder, outcomeMatch }), null, CANCELLED)
+        .roomStateKind;
+    // Then: the overview decides, no comparison of paths in the UI
+    expect(await getRoomStateKind({ matchedOutcomeId: CANCELLED.outcomeId, matchedExport: "nextExport" })).toBe(
+      "stopped",
+    );
+    expect(await getRoomStateKind(null)).toBe("oneTime");
+    // And: an overview that still speaks of an earlier outcome says nothing about this one
+    expect(await getRoomStateKind({ matchedOutcomeId: "earlier-outcome", matchedExport: "nextExport" })).toBe(
+      "oneTime",
+    );
+  });
+
+  it("shows how an export was written with the export the overview says it is about", async () => {
+    // Given: an export in the export folder and one elsewhere, both current
+    const lastExportElsewhere = { ...LAST_EXPORT, folder: "/Volumes/Archiv/2026-09-14_Wochenmarkt" };
+    const written: SessionExportOutcome = {
+      outcomeKind: "written",
+      folder: "/volumes/feld/ausgabe/2026-09-14_wochenmarkt",
+      tookDurationMs: 1000,
+      originalsCheckCounts: null,
+      formerSessionExportFolder: null,
+      outcomeId: "written-outcome",
+      startDefaults: START_DEFAULTS,
+    };
+    const getState = async (matchedExport: OutcomeMatchedExport | null) =>
+      getExportRoomState(
+        SESSION_ID,
+        await getOverview({
+          lastExport: LAST_EXPORT,
+          lastExportElsewhere,
+          outcomeMatch: matchedExport && { matchedOutcomeId: written.outcomeId, matchedExport },
+        }),
+        null,
+        written,
+      );
+    // Then
+    expect(await getState("lastExport")).toEqual({
+      roomStateKind: "current",
+      lastExport: LAST_EXPORT,
+      writtenOutcome: written,
+      isElsewhere: false,
+    });
+    expect(await getState("lastExportElsewhere")).toEqual({
+      roomStateKind: "current",
+      lastExport: lastExportElsewhere,
+      writtenOutcome: written,
+      isElsewhere: true,
+    });
+    expect(await getState(null)).toMatchObject({ lastExport: LAST_EXPORT, writtenOutcome: null, isElsewhere: false });
   });
 
   it("knows a change of text alone by the third block of the montage ID", () => {
@@ -173,6 +225,7 @@ describe("the rows of the list of files", () => {
         { exportFileKind: "montageVideo", name: "a.mp4", state: "failed", sizeBytes: null },
       ],
       targetExportFolder: EXPORT_FOLDER,
+      outcomeId: "cancelled-outcome",
       startDefaults: START_DEFAULTS,
     };
     const rows = getExportFileListRows({ roomStateKind: "stopped", sessionExportOutcome }, plannedExportFiles);
@@ -287,6 +340,11 @@ describe("the room against the main process", () => {
     expect(document.querySelector("main")?.textContent).toContain("Noch nicht ausgegeben.");
     expect(document.querySelectorAll('main li input[type="checkbox"]').length).toBe(11);
     expect(getButton("Ausgeben")?.disabled).toBe(false);
+  });
+
+  it("says while it loads that it does", async () => {
+    await openApp(ROOM, PROJECT, { ...createExportStandIns(), getSessionExportOverview: () => new Promise(() => {}) });
+    expect(document.querySelector("main output")!.textContent).toBe("Die Ausgabe wird geladen.");
   });
 
   it("saves a choice into the defaults at once, and takes the viewer along with the montage video", async () => {

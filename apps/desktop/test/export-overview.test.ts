@@ -30,6 +30,9 @@ const { runSessionExport } = await import("../src/main/export.ts");
 const { getMontageIdChange, getSessionExportability, getSessionExportOverview } =
   await import("../src/main/session-export-overview.ts");
 const { getProjectExportOverview } = await import("../src/main/project-export-overview.ts");
+const { forgetExportOutcomes, getSessionExportOutcome, setSessionExportOutcome } =
+  await import("../src/main/export-run.ts");
+const { forgetOneTimeExportFolders, setOneTimeExportFolder } = await import("../src/main/one-time-export-folder.ts");
 const { setWindow } = await import("../src/main/state.ts");
 
 const setDefaults = (projectExportDefaults: Partial<ProjectExportDefaults>) =>
@@ -111,6 +114,65 @@ describe("a session without anything to export", () => {
       }),
     ).toBe("onlyPauses");
     store.close();
+  });
+});
+
+describe("whether an export that stopped is about the next one", () => {
+  const EXPORT_FOLDER = join(tmpdir(), "Ausgabe für das Archiv");
+  let store: ProjectStore;
+  let sessionId: string;
+  beforeEach(() => {
+    setDefaults({ exportFolder: EXPORT_FOLDER });
+    store = ProjectStore.open(":memory:");
+    sessionId = store.addSession({ title: "Wochenmarkt", date: "2026-09-14", extra: {} }).id;
+    return () => {
+      forgetExportOutcomes();
+      forgetOneTimeExportFolders();
+      store.close();
+    };
+  });
+  const stopExportIn = (targetExportFolder: string) =>
+    setSessionExportOutcome(sessionId, {
+      outcomeKind: "cancelled",
+      exportFiles: [],
+      targetExportFolder,
+      outcomeId: "outcome-1",
+      startDefaults: { exportFolder: EXPORT_FOLDER, videoHeight: 720 },
+    });
+  const getOutcomeMatch = () => getSessionExportOverview(store, sessionId).outcomeMatch;
+  const NEXT_EXPORT = { matchedOutcomeId: "outcome-1", matchedExport: "nextExport" };
+
+  it.each`
+    spelling                         | stoppedInFolder
+    ${"the same spelling"}           | ${EXPORT_FOLDER}
+    ${"other upper and lower case"}  | ${EXPORT_FOLDER.toUpperCase()}
+    ${"an umlaut of two characters"} | ${EXPORT_FOLDER.normalize("NFD")}
+    ${"a separator at the end"}      | ${join(EXPORT_FOLDER, "/")}
+  `("recognises the folder in $spelling", ({ stoppedInFolder }) => {
+    // Given: as the project's export folder
+    expect(getOutcomeMatch()).toBeNull();
+    stopExportIn(stoppedInFolder);
+    expect(getOutcomeMatch()).toEqual(NEXT_EXPORT);
+    // When: it is the folder for this one time instead
+    setDefaults({ exportFolder: join(tmpdir(), "Ausgabe") });
+    setOneTimeExportFolder(sessionId, EXPORT_FOLDER);
+    // Then
+    expect(getOutcomeMatch()).toEqual(NEXT_EXPORT);
+  });
+
+  it("follows the folder the next export goes into", () => {
+    // Given
+    stopExportIn(EXPORT_FOLDER);
+    // When: another folder is chosen for one time, then given up again
+    setOneTimeExportFolder(sessionId, join(tmpdir(), "USB-Stick"));
+    expect(getOutcomeMatch()).toBeNull();
+    forgetOneTimeExportFolders();
+    expect(getOutcomeMatch()).toEqual(NEXT_EXPORT);
+    // When: another export folder for good, then none
+    setDefaults({ exportFolder: join(tmpdir(), "Abgabe") });
+    expect(getOutcomeMatch()).toBeNull();
+    setDefaults({ exportFolder: null });
+    expect(getOutcomeMatch()).toBeNull();
   });
 });
 
@@ -204,6 +266,29 @@ describe.skipIf(!hasFFmpeg())("a session with a recording", () => {
     expect(changedExport.staleReasons).toEqual([
       expect.objectContaining({ staleReasonKind: "changeLogSteps", stepCount: 1 }),
     ]);
+  });
+
+  it("says which export was just written, however its folders are spelled", async () => {
+    // Given: an export into the export folder, its outcome with other upper and lower case
+    setDefaults({ exportFolder: out });
+    await exportSession();
+    const respellOutcome = () => {
+      const outcome = getSessionExportOutcome(sessionId)!;
+      if (outcome.outcomeKind !== "written") throw new Error("not written");
+      const startDefaults = { ...outcome.startDefaults, exportFolder: out.toUpperCase() };
+      setSessionExportOutcome(sessionId, { ...outcome, folder: outcome.folder.toUpperCase(), startDefaults });
+      return outcome.outcomeId;
+    };
+    const getOutcomeMatch = () => getSessionExportOverview(store, sessionId).outcomeMatch;
+    // Then
+    expect(getOutcomeMatch()).toEqual({ matchedOutcomeId: respellOutcome(), matchedExport: "lastExport" });
+    // When: exported into another folder this one time
+    await exportSession(createExportFolder(folder, `einmalig-${testCount}`));
+    // Then
+    expect(getOutcomeMatch()).toEqual({ matchedOutcomeId: respellOutcome(), matchedExport: "lastExportElsewhere" });
+    // When: another export folder is chosen, then the outcome says nothing any more
+    setDefaults({ exportFolder: createExportFolder(folder, `danach-${testCount}`) });
+    expect(getOutcomeMatch()).toBeNull();
   });
 
   it("is current, stale or never exported in the overview of all sessions", async () => {

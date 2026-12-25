@@ -6,8 +6,11 @@
     letter-spacing: 0.04em;
     overflow-wrap: anywhere;
     user-select: text;
+  }
 
-    & > [data-changed] {
+  /* One block with the hyphen before it. */
+  .montageIdBlock {
+    &[data-changed] {
       color: var(--accent);
     }
   }

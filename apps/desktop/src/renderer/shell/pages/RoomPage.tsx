@@ -6,6 +6,7 @@
 import { useParams } from "@tanstack/react-router";
 import { runCommand } from "../../commands/index.ts";
 import { ErrorNote } from "../../errors/index.ts";
+import { SessionOpenWorkProvider } from "../../platform/index.ts";
 import { MessagePage } from "../../ui/index.ts";
 import { NAV_COMMANDS } from "../commands.ts";
 import { findRoom } from "../rooms.ts";
@@ -16,21 +17,21 @@ import { NotFound } from "./NotFound.tsx";
 
 /**
  * The room the address names, or the message that there is no such room. A jump target in the address
- * (`?source=…&at=…`, `?plainDateTimeMs=…`, `?episode=…`) moves the shared playback there.
+ * (`?source=…&at=…`, `?plainDateTimeMs=…`, `?episode=…`) moves the shared playback there. Provides what is open in the
+ * session's rooms (`SessionOpenWorkProvider`).
  */
 export function RoomPage() {
   const sessionId = useParams({ strict: false }).sessionId ?? "";
   const Component = findRoom(useOpenRoomId() ?? "")?.Component;
   useSeekToJumpTarget(sessionId, Component !== undefined);
-  // Rooms do not bind `shell`: what is open in the other rooms and the way to the list “Offen” are handed in.
-  const openWorkCountByRoomId = useOpenWork(sessionId)?.openCountByRoomId;
+  const openCountByRoomId = useOpenWork(sessionId)?.openCountByRoomId ?? {};
   if (!Component) return <NotFound inFrame />;
   return (
-    <Component
-      sessionId={sessionId}
-      openWorkCountByRoomId={openWorkCountByRoomId}
-      onShowOpenWork={() => void runCommand(NAV_COMMANDS.toggleOpenWorkSheet)}
-    />
+    <SessionOpenWorkProvider
+      value={{ openCountByRoomId, showOpenWork: () => void runCommand(NAV_COMMANDS.toggleOpenWorkSheet) }}
+    >
+      <Component sessionId={sessionId} />
+    </SessionOpenWorkProvider>
   );
 }
 

@@ -48,11 +48,13 @@ export function ExportRunCard(props: { sessions: ProjectInfo["sessions"] }) {
   const stepName = exportRun.exportProgress ? t(EXPORT_STEP_TEXT[exportRun.exportProgress.step]) : null;
   const content: ReactNode = (
     <>
-      <strong>
-        <ExportRunTitle exportRun={exportRun} />
-      </strong>
+      <p>
+        <strong>
+          <ExportRunTitle exportRun={exportRun} />
+        </strong>
+      </p>
       {(session || stepName) && (
-        <span className={styles.sessionAndStep}>
+        <p className={styles.sessionAndStep}>
           {session && (
             <>
               <time dateTime={session.date}>{formatDay(session.date, i18n.locale)}</time> {session.title}
@@ -60,7 +62,7 @@ export function ExportRunCard(props: { sessions: ProjectInfo["sessions"] }) {
           )}
           {session && stepName && " · "}
           {stepName}
-        </span>
+        </p>
       )}
       <Progress label={t`Fortschritt der Ausgabe`} value={exportRun.doneFraction} className={styles.progressBar} />
     </>

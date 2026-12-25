@@ -22,7 +22,7 @@ import {
   useSavingOnLeaving,
   type DraftMemory,
 } from "./useDiaryEntryDraftSaves.ts";
-import { useSerialSaving, type SerialSaving } from "./useSerialSaving.ts";
+import { useSessionSaveQueue, type SessionSaveQueue } from "./useSessionSaveQueue.ts";
 
 /** How long after the last key press the text saves itself, in ms: one burst of typing is one step for “Rückgängig”. */
 export const TYPING_PAUSE_DURATION_MS = toMilliseconds({ milliseconds: 800 });
@@ -51,7 +51,7 @@ export interface DiaryEntryDraftHandle {
   isTranscribedAfterSaving: boolean;
   /** Whether something typed is not on its way to the project yet. */
   hasUnsavedChange: boolean;
-  saving: SerialSaving;
+  saveQueue: SessionSaveQueue;
   /** Reads the draft outside rendering: for what happens when the sheet is left. */
   getCurrentDraft: () => DiaryEntryDraft;
   /** From now on nothing is saved any more: the entry was deleted. */
@@ -101,7 +101,7 @@ function useProjectChangeAdoption(
  * is left.
  */
 export function useDiaryEntryDraft(sessionId: string, diaryEntry: DiaryEntryView): DiaryEntryDraftHandle {
-  const saving = useSerialSaving(sessionId);
+  const saveQueue = useSessionSaveQueue(sessionId);
   const [unsavedDraft] = useState(() => findUnsavedDiaryEntryDraft(diaryEntry));
   const [draft, setDraft] = useState<DiaryEntryDraft>(
     unsavedDraft?.draft ?? { ...getSavedDiaryEntryDraft(diaryEntry), mode: getShownDiaryMode(diaryEntry) },
@@ -121,7 +121,7 @@ export function useDiaryEntryDraft(sessionId: string, diaryEntry: DiaryEntryView
     setDraft(nextDraft);
     setHasUnsavedChange(isUnsaved);
   };
-  const { saveNow, saveAndConfirm } = useDiaryEntryDraftSaves(diaryEntry.id, memoryRef, saving, (sentDraft) => {
+  const { saveNow, saveAndConfirm } = useDiaryEntryDraftSaves(diaryEntry.id, memoryRef, saveQueue, (sentDraft) => {
     // Typed on while the save waited for its turn: that part is still unsaved.
     if (memoryRef.current.draft === sentDraft) setHasUnsavedChange(false);
   });
@@ -143,7 +143,7 @@ export function useDiaryEntryDraft(sessionId: string, diaryEntry: DiaryEntryView
     saveAndConfirm,
     isTranscribedAfterSaving: isTranscribedAfterSaving(draft, diaryEntry),
     hasUnsavedChange,
-    saving,
+    saveQueue,
     getCurrentDraft: () => memoryRef.current.draft,
     stopSaving: () => {
       memoryRef.current.isSavingStopped = true;

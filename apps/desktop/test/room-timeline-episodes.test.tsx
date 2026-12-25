@@ -92,9 +92,13 @@ describe("the row “Episoden” before the sound tracks are measured", () => {
     await finish({ sessionView: VIEW_AFTER, failed: null });
     expect(getMain().querySelector("progress")).toBeNull();
     expect(getMain().textContent).not.toContain("Für die Episoden misst");
-    expect(getMain().querySelector('[aria-label*="Episode 1"]')).not.toBeNull();
+    expect(getMain().querySelector('ul > li > [aria-label*="Episode 1"]')).not.toBeNull();
     expect(getToasts()).toEqual([]);
     expect(document.activeElement?.textContent).toBe("Episoden");
+    // And: the heading that has the focus names the row
+    expect(document.activeElement!.closest("section")!.getAttribute("aria-labelledby")).toBe(
+      document.activeElement!.id,
+    );
   });
 
   it.each`

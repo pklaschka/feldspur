@@ -55,9 +55,14 @@
     min-inline-size: 0;
   }
 
-  .sectionCaption {
+  .sectionHeader {
     color: var(--muted);
     font-size: var(--text-small);
+  }
+
+  /* Runs on into the detail behind it. */
+  .sectionHeading {
+    display: inline;
   }
 
   .captionDetail {

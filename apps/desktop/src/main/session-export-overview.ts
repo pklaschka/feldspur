@@ -19,10 +19,12 @@ import type {
   LastSessionExport,
   NothingToExportReason,
   SessionExportability,
+  SessionExportOutcomeMatch,
   SessionExportOverview,
 } from "../shared/api.ts";
 import { getProjectExportDefaults } from "./project-export-defaults.ts";
 import { estimateMontageRenderDurationMs } from "./export-duration.ts";
+import { getSessionExportOutcome } from "./export-run.ts";
 import { findExportRecordInFolder, getExportFolderReadiness, isFolder } from "./export-folder.ts";
 import { getExportStatus } from "./export-settings.ts";
 import { estimateExportDurationMs } from "./export-workload.ts";
@@ -173,11 +175,46 @@ function findLastExportRecords(store: ProjectStore, sessionId: string, sessionEx
   return { recordInFolder, recordElsewhere: isElsewhere ? newestRecord : null };
 }
 
+/** Whether two folders are the same one, however they are spelled; two that are not chosen (null) are the same too. */
+const isSameFolder = (folderA: string | null, folderB: string | null): boolean =>
+  folderA === null || folderB === null ? folderA === folderB : isSamePath(folderA, folderB);
+
+/**
+ * Which export of the overview how the session's last export ended is about, by the folders. An export that stopped is
+ * about the next one as long as that goes into the same folder: another folder is a new start, whether chosen for good
+ * or for this one time. One that was written is about the last export as long as the project's export folder is the one
+ * it started with.
+ */
+function findOutcomeMatch(
+  sessionId: string,
+  folders: {
+    projectExportFolder: string | null;
+    targetExportFolder: string | null;
+    lastExportFolder: string | null;
+    lastExportElsewhereFolder: string | null;
+  },
+): SessionExportOutcomeMatch | null {
+  const sessionExportOutcome = getSessionExportOutcome(sessionId);
+  if (!sessionExportOutcome) return null;
+  const { outcomeId: matchedOutcomeId, startDefaults } = sessionExportOutcome;
+  if (sessionExportOutcome.outcomeKind !== "written")
+    return isSameFolder(sessionExportOutcome.targetExportFolder, folders.targetExportFolder)
+      ? { matchedOutcomeId, matchedExport: "nextExport" }
+      : null;
+  if (!isSameFolder(startDefaults.exportFolder, folders.projectExportFolder)) return null;
+  if (isSameFolder(sessionExportOutcome.folder, folders.lastExportFolder))
+    return { matchedOutcomeId, matchedExport: "lastExport" };
+  if (isSameFolder(sessionExportOutcome.folder, folders.lastExportElsewhereFolder))
+    return { matchedOutcomeId, matchedExport: "lastExportElsewhere" };
+  return null;
+}
+
 /** Everything the room “Ausgabe” shows of a session while no export of it runs. */
 export function getSessionExportOverview(store: ProjectStore, sessionId: string): SessionExportOverview {
   // 1. Determine the target folder: the one chosen for this one time, otherwise the project's export folder.
   const oneTimeExportFolder = getOneTimeExportFolder(store, sessionId);
-  const targetExportFolder = oneTimeExportFolder ?? getProjectExportDefaults(store).exportFolder;
+  const projectExportFolder = getProjectExportDefaults(store).exportFolder;
+  const targetExportFolder = oneTimeExportFolder ?? projectExportFolder;
 
   // 2. Plan the next export into it: its settings, files and sizes.
   const nextSessionExport = getNextSessionExport(store, sessionId, targetExportFolder);
@@ -215,5 +252,11 @@ export function getSessionExportOverview(store: ProjectStore, sessionId: string)
     nextExportDurationMs: estimateExportDurationMs(exportWorkload),
     lastExport: getLastSessionExport(store, sessionId, sessionTranscript, recordInFolder),
     lastExportElsewhere: getLastSessionExport(store, sessionId, sessionTranscript, recordElsewhere),
+    outcomeMatch: findOutcomeMatch(sessionId, {
+      projectExportFolder,
+      targetExportFolder,
+      lastExportFolder: recordInFolder?.folder ?? null,
+      lastExportElsewhereFolder: recordElsewhere?.folder ?? null,
+    }),
   };
 }

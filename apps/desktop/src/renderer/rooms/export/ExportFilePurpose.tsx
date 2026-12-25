@@ -23,6 +23,73 @@ export function SessionTranscriptPurpose(props: { sessionTranscriptLineCount: nu
   );
 }
 
+/** “nicht gewählt · spart etwa 2,1 GB und 19 Minuten”: what leaving the montage video out saves. */
+function SavingsWithoutMontageVideo(props: { montageVideoEstimate: SessionExportOverview["montageVideoEstimate"] }) {
+  const { i18n } = useLingui();
+  const { sizeBytes, renderDurationMs } = props.montageVideoEstimate;
+  const savedSize = formatBytes(sizeBytes, i18n.locale);
+  if (renderDurationMs === null)
+    return (
+      <Trans comment="Room “Ausgabe”, row of the montage video while it is not chosen; {savedSize}: like “2,1 GB”">
+        nicht gewählt · spart etwa {savedSize}
+      </Trans>
+    );
+  const savedDuration = formatEstimatedDuration(renderDurationMs, i18n);
+  return (
+    <Trans comment="Room “Ausgabe”, row of the montage video while it is not chosen; {savedSize}: like “2,1 GB”; {savedDuration}: like “19 Minuten”">
+      nicht gewählt · spart etwa {savedSize} und {savedDuration}
+    </Trans>
+  );
+}
+
+/** “Abschnitt 2 von 5 · Stelle im Einsatztag: 10:41 Uhr”: how far the rendering of the montage video is. */
+function MontagePositionText(props: { montagePosition: MontagePosition }) {
+  const { part: segmentNumber, parts: segmentCount, plainDateTimeMs } = props.montagePosition;
+  const plainTimeString = toPlainTimeString(plainDateTimeMs, { smallestUnit: "minute" });
+  return (
+    <Trans comment="Room “Ausgabe”, row of the montage video while it is rendered; {segmentNumber}, {segmentCount}: numbers; {plainTimeString}: time of day in the session (not now, not the remaining time) up to which the video is rendered, like 10:41">
+      Abschnitt {segmentNumber} von {segmentCount} · Stelle im Einsatztag:{" "}
+      <time dateTime={plainTimeString}>{plainTimeString}</time> Uhr
+    </Trans>
+  );
+}
+
+/** Length, cut and format of the montage video that lies in the folder. */
+function WrittenMontageVideoText(props: {
+  montageDurationMs: number;
+  exportSettings: ExportSettings;
+  isRealtime: boolean;
+}) {
+  const { i18n } = useLingui();
+  const montageDuration = formatDurationShort(props.montageDurationMs, i18n.locale);
+  const videoHeightName = formatVideoHeight(props.exportSettings.videoHeight);
+  const { videoFps } = props.exportSettings;
+  return props.isRealtime ? (
+    <Trans comment="Room “Ausgabe”, row of the montage video that lies in the folder; {montageDuration}: like “3 Std., 45 Min.”; {videoHeightName}: like 720p; {videoFps}: a number">
+      {montageDuration}, ungeschnitten · {videoHeightName}, {videoFps} Bilder je Sekunde
+    </Trans>
+  ) : (
+    <Trans comment="Room “Ausgabe”, row of the montage video that lies in the folder, cut by episodes; {montageDuration}: like “1 Std., 20 Min.”; {videoHeightName}: like 720p; {videoFps}: a number">
+      {montageDuration}, nach Episoden geschnitten · {videoHeightName}, {videoFps} Bilder je Sekunde
+    </Trans>
+  );
+}
+
+/** Length and cut of the montage video the next export writes. */
+function PlannedMontageVideoText(props: { montageDurationMs: number; isRealtime: boolean }) {
+  const { i18n } = useLingui();
+  const montageDuration = formatDurationShort(props.montageDurationMs, i18n.locale);
+  return props.isRealtime ? (
+    <Trans comment="Room “Ausgabe”, row of the montage video; {montageDuration}: like “3 Std., 45 Min.”">
+      {montageDuration}, ungeschnitten, so lang wie der Einsatz
+    </Trans>
+  ) : (
+    <Trans comment="Room “Ausgabe”, row of the montage video cut by episodes; {montageDuration}: like “1 Std., 20 Min.”">
+      {montageDuration}, nach Episoden geschnitten, ohne Zwischenzeiten
+    </Trans>
+  );
+}
+
 /**
  * What the row of the montage video says: its length and cut; while it is being rendered, the segment and the time
  * of day the montage has reached; once it lies in the folder, also its format; while it is not chosen, what leaving it
@@ -40,56 +107,19 @@ export function MontageVideoPurpose(props: {
   montagePosition: MontagePosition | null;
   isInFolder: boolean;
 }) {
-  const { i18n } = useLingui();
-  const { montageDurationMs, montageVideoEstimate } = props.sessionExportOverview;
-  if (!props.isChosen) {
-    const savedSize = formatBytes(montageVideoEstimate.sizeBytes, i18n.locale);
-    if (montageVideoEstimate.renderDurationMs === null)
-      return (
-        <Trans comment="Room “Ausgabe”, row of the montage video while it is not chosen; {savedSize}: like “2,1 GB”">
-          nicht gewählt · spart etwa {savedSize}
-        </Trans>
-      );
-    const savedDuration = formatEstimatedDuration(montageVideoEstimate.renderDurationMs, i18n);
+  const { sessionExportOverview, exportSettings, isRealtime } = props;
+  const { montageDurationMs, montageVideoEstimate } = sessionExportOverview;
+  if (!props.isChosen) return <SavingsWithoutMontageVideo montageVideoEstimate={montageVideoEstimate} />;
+  if (props.montagePosition) return <MontagePositionText montagePosition={props.montagePosition} />;
+  if (props.isInFolder)
     return (
-      <Trans comment="Room “Ausgabe”, row of the montage video while it is not chosen; {savedSize}: like “2,1 GB”; {savedDuration}: like “19 Minuten”">
-        nicht gewählt · spart etwa {savedSize} und {savedDuration}
-      </Trans>
+      <WrittenMontageVideoText
+        montageDurationMs={montageDurationMs}
+        exportSettings={exportSettings}
+        isRealtime={isRealtime}
+      />
     );
-  }
-  if (props.montagePosition) {
-    const { part: segmentNumber, parts: segmentCount } = props.montagePosition;
-    const plainTimeString = toPlainTimeString(props.montagePosition.plainDateTimeMs, { smallestUnit: "minute" });
-    return (
-      <Trans comment="Room “Ausgabe”, row of the montage video while it is rendered; {segmentNumber}, {segmentCount}: numbers; {plainTimeString}: time of day in the session (not now, not the remaining time) up to which the video is rendered, like 10:41">
-        Abschnitt {segmentNumber} von {segmentCount} · Stelle im Einsatztag:{" "}
-        <time dateTime={plainTimeString}>{plainTimeString}</time> Uhr
-      </Trans>
-    );
-  }
-  const montageDuration = formatDurationShort(montageDurationMs, i18n.locale);
-  if (props.isInFolder) {
-    const videoHeightName = formatVideoHeight(props.exportSettings.videoHeight);
-    const { videoFps } = props.exportSettings;
-    return props.isRealtime ? (
-      <Trans comment="Room “Ausgabe”, row of the montage video that lies in the folder; {montageDuration}: like “3 Std., 45 Min.”; {videoHeightName}: like 720p; {videoFps}: a number">
-        {montageDuration}, ungeschnitten · {videoHeightName}, {videoFps} Bilder je Sekunde
-      </Trans>
-    ) : (
-      <Trans comment="Room “Ausgabe”, row of the montage video that lies in the folder, cut by episodes; {montageDuration}: like “1 Std., 20 Min.”; {videoHeightName}: like 720p; {videoFps}: a number">
-        {montageDuration}, nach Episoden geschnitten · {videoHeightName}, {videoFps} Bilder je Sekunde
-      </Trans>
-    );
-  }
-  return props.isRealtime ? (
-    <Trans comment="Room “Ausgabe”, row of the montage video; {montageDuration}: like “3 Std., 45 Min.”">
-      {montageDuration}, ungeschnitten, so lang wie der Einsatz
-    </Trans>
-  ) : (
-    <Trans comment="Room “Ausgabe”, row of the montage video cut by episodes; {montageDuration}: like “1 Std., 20 Min.”">
-      {montageDuration}, nach Episoden geschnitten, ohne Zwischenzeiten
-    </Trans>
-  );
+  return <PlannedMontageVideoText montageDurationMs={montageDurationMs} isRealtime={isRealtime} />;
 }
 
 /**

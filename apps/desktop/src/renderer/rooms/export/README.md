@@ -31,7 +31,8 @@ wieder aktuell.
 letzte Ausgabe je Ordner (`ExportRecord`, Schlüssel aus Einsatz und Ordner). Ein neuer Ausgabeordner ist ein neuer
 Anfang (`SessionExportOverview.lastExport` ist leer); wo die letzte Ausgabe liegt, sagt `lastExportElsewhere`. Zurück
 im früheren Ordner gilt wieder, was dort liegt. Auch das Ende einer angehaltenen Ausgabe gilt nur für den Ordner, mit
-dem sie begann. Nennt die Oberfläche beim Ausgeben einen Ordner (`targetExportFolder`), nimmt der Hauptprozess nur einen,
+dem sie begann: Welche Ausgabe der Übersicht das Ende meint, sagt der Hauptprozess mit ihr zusammen (`outcomeMatch`),
+weil nur er Ordner unabhängig von der Schreibweise vergleicht (`isSamePath`). Nennt die Oberfläche beim Ausgeben einen Ordner (`targetExportFolder`), nimmt der Hauptprozess nur einen,
 den er für diesen Einsatz kennt: den Ausgabeordner, den einmalig gewählten oder den, in dem die letzte Ausgabe anhielt
 (`isKnownTargetExportFolder` in `main/ipc/export.ts`).
 
@@ -56,7 +57,7 @@ Videoeinstellungen sind die Vorgaben des Projekts (`ProjectExportDefaults`) und 
 | `Room.tsx`, `ExportRoomContent.tsx`                                                                                   | lädt, setzt zusammen und gibt der Karte den Fokus, wenn eine Ausgabe beginnt oder endet      |
 | `exportRoomState.ts`                                                                                                  | der eine Zustand des Raums                                                                   |
 | `exportFileListRows.ts`, `exportFileRows.ts`                                                                          | was jede Zeile zeigt; die elf Zeilen mit Gruppe, Zeichen, Name und Zweck                     |
-| `ExportFolderBar.tsx`, `sessionFolderPath.ts`                                                                         | Leiste mit dem Ordner des Einsatzes, sein ganzer Pfad, „Ausgabeordner ändern…“               |
+| `ExportFolderBar.tsx`, `sessionExportFolderPath.ts`                                                                   | Leiste mit dem Ordner des Einsatzes, sein ganzer Pfad, „Ausgabeordner ändern…“               |
 | `ExportFileList.tsx`, `ExportFileRow.tsx`, `ExportFilePurpose.tsx`, `ExportFileProgressMarkSign.tsx`                  | Liste, Zeile, Zweck mit Zahlen, Zeichen für den Stand einer Datei                            |
 | `MontageVideoSettings.tsx`, `MontageAudioMenu.tsx`                                                                    | Auflösung, Bilder je Sekunde, Qualität, Schnitt und Ton an der Zeile „Montagevideo“          |
 | `OriginalsCheckedRow.tsx`                                                                                             | die Zeile „Originale geprüft“ während und direkt nach einer Ausgabe                          |
@@ -66,7 +67,7 @@ Videoeinstellungen sind die Vorgaben des Projekts (`ProjectExportDefaults`) und 
 | `exportTexts.ts`, `exportStepText.ts`                                                                                 | geschätzte und gebrauchte Dauer, Videoeinstellungen, Namen der Arbeitsschritte               |
 | `useSessionExport.ts`                                                                                                 | eine Ausgabe starten, verfolgen, abbrechen, ihr Ende schließen                               |
 | `useExportRoomActions.ts`, `exportRoomActions.ts`, `useExportCommands.ts`, `commands.ts`                              | was Knöpfe, Verweise und Tasten tun, je nach Zustand                                         |
-| `useOneTimeExportFolder.ts`                                                                                           | den Ordner für die nächste Ausgabe wählen und wieder aufgeben                                |
+| `useOneTimeExportFolderActions.ts`                                                                                    | den Ordner für die nächste Ausgabe wählen und wieder aufgeben                                |
 | `useProjectExportDefaults.ts`                                                                                         | die Vorgaben des Projekts zeigen und ändern                                                  |
 | `useExportFolderCheck.ts`, `ExportFolderCheckLink.tsx`, `FolderCheckDialog.tsx`, `ExportFolderCheckOutcomeDialog.tsx` | „Prüfsummen einer Ausgabe prüfen…“, im Raum immer da, dazu im Hilfe-Menü und im Menü „Datei“ |
 | `ExportRunCard.tsx`                                                                                                   | Karte der laufenden Ausgabe in der Leiste                                                    |
@@ -74,7 +75,8 @@ Videoeinstellungen sind die Vorgaben des Projekts (`ProjectExportDefaults`) und 
 
 In `status/` steht je Zustand eine Karte: `NothingToExportCard`, `NeverExportedCard`, `OneTimeExportCard`, `RunningCard`, `HeldCard`,
 `FailedCard`, `CancelledCard`, `LastExportCard` (veraltet) und `FinishedCard` (aktuell). `StatusCard.tsx` ist ihr
-gemeinsamer Rahmen, `TimelineOpenWorkNote.tsx` der Satz zu offenen Punkten der Zeitachse, `DeletedFilesNote.tsx` der zu
+gemeinsamer Rahmen, `OriginalsFinding.tsx` eine Gruppe von Originalen in `HeldCard`, `ExportAgainButton.tsx` der Knopf
+„Erneut ausgeben“, `TimelineOpenWorkNote.tsx` der Satz zu offenen Punkten der Zeitachse, `DeletedFilesNote.tsx` der zu
 Dateien, die die nächste Ausgabe löscht.
 
 **Die Restzeit** steht in `RunningCard` in der Zeile mit der Zahl der fertigen Dateien. Sie kommt fertig aus dem

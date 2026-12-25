@@ -30,6 +30,4 @@ export interface ExportRoomActions {
   copyText: (text: string) => void;
   /** Opens a section of the handbook in the browser, by the id of its heading. */
   openHandbookSection: (anchor: string) => void;
-  /** Opens the list “Offen” in the header. */
-  showOpenWork: () => void;
 }

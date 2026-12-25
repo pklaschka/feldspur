@@ -1,6 +1,6 @@
 /**
- * Saving from the diary transcription sheet: one change after the other, with the state the sheet shows beside the text
- * (“Speichert…”, “✓ Gespeichert”, or the error with “Noch einmal”).
+ * Saving from the diary transcription sheet and from the description of an image: one change after the other, with the
+ * state shown beside the text (“Speichert…”, “✓ Gespeichert”, or the error with “Noch einmal”).
  */
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -8,7 +8,7 @@ import type { SessionView } from "../../../../shared/api.ts";
 import { setSessionView } from "../../../platform/index.ts";
 import { createSerialQueue } from "../serialQueue.ts";
 
-/** How the last save of the sheet stands. */
+/** How the last save of the queue stands. */
 const SAVING_STATUSES = {
   /** Nothing was saved since the sheet opened. */
   idle: true,
@@ -23,8 +23,8 @@ const SAVING_STATUSES = {
 /** The state of the last save: a key of `SAVING_STATUSES`. */
 type SavingStatus = keyof typeof SAVING_STATUSES;
 
-/** What `useSerialSaving` gives the sheet. */
-export interface SerialSaving {
+/** The queue of changes to a session that `useSessionSaveQueue` holds, with the state of its last save. */
+export interface SessionSaveQueue {
   status: SavingStatus;
   /** When the last save that arrived was sent (ms since 1970); 0 before the first. */
   savedAt: number;
@@ -45,7 +45,7 @@ export interface SerialSaving {
  * the save before it. Each reply goes straight into the cache, also after the sheet was left (a text saved while
  * leaving still arrives).
  */
-export function useSerialSaving(sessionId: string): SerialSaving {
+export function useSessionSaveQueue(sessionId: string): SessionSaveQueue {
   const queryClient = useQueryClient();
   const [state, setState] = useState<{ status: SavingStatus; savedAt: number; error: unknown }>({
     status: "idle",

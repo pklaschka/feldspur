@@ -24,15 +24,14 @@
   }
 
   .caption {
+    /* A legend that floats takes a cell of the grid; otherwise the browser draws it into the fieldset's border. */
+    float: inline-start;
     color: var(--muted);
     font-size: var(--text-label);
   }
 
   /* A caption that explains its choice in a tooltip: dotted below, like an abbreviation. */
-  .captionWithHint {
-    border: 0;
-    padding: 0;
-    background: none;
+  .hintButton {
     text-decoration: underline dotted;
     text-underline-offset: 0.2em;
     cursor: help;

@@ -198,7 +198,7 @@ export function getExportFileListRows(
     case "stale":
       return getChoiceRows(orderedFiles, true);
     case "oneTime":
-      return exportRoomState.holdsExport ? getChoiceRows(orderedFiles, true) : getFirstExportRows(orderedFiles);
+      return exportRoomState.hasEarlierExport ? getChoiceRows(orderedFiles, true) : getFirstExportRows(orderedFiles);
     case "neverExported":
       return getFirstExportRows(orderedFiles);
     case "nothingToExport":

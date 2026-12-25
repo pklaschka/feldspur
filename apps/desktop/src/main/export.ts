@@ -10,6 +10,7 @@
  * (`export-missing-space.ts`). Overlays and pictures from PDFs are drawn
  * by the UI (`export-renderer-bridge.ts`).
  */
+import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import type { WebContents } from "electron";
 import type { ExportSettings, ProjectStore } from "@feldspur/core";
@@ -266,7 +267,11 @@ export async function exportSessionInRun(
         pathToFix,
       };
     });
-  const sessionExportOutcome: SessionExportOutcome = { ...outcomeWithoutStartDefaults, startDefaults };
+  const sessionExportOutcome: SessionExportOutcome = {
+    ...outcomeWithoutStartDefaults,
+    outcomeId: randomUUID(),
+    startDefaults,
+  };
   setSessionExportOutcome(sessionId, sessionExportOutcome);
   return sessionExportOutcome;
 }

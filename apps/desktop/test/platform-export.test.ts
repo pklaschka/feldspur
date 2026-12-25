@@ -55,6 +55,7 @@ const CANCELLED: SessionExportOutcome = {
   outcomeKind: "cancelled",
   exportFiles: [],
   targetExportFolder: "/Ausgabe",
+  outcomeId: "outcome-1",
   startDefaults: { exportFolder: "/Volumes/Feld/Ausgabe", videoHeight: 720 },
 };
 
@@ -247,7 +248,10 @@ describe("the running export in the cache", () => {
       sessionExportOutcome: CANCELLED,
     });
     expect(client.getQueryData(queries.exportRun.queryKey)).toEqual(EXPORT_RUN);
-    expect(client.getQueryData(queries.sessionExportOutcome.queryKey)).toEqual(CANCELLED);
+    expect(client.getQueryData(queries.sessionExportOutcome.queryKey)).toEqual({
+      ...CANCELLED,
+      outcomeId: expect.any(String),
+    });
     // When: the note is closed, and all sessions are exported
     setSessionExportOutcome(client, "s1", null);
     setProjectExportOutcome(client, await platform.exportProject({ sessionIds: ["s1"] }));

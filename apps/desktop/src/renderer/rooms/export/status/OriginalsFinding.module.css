@@ -1,0 +1,23 @@
+/* One group of originals the check found something about (`OriginalsFinding.tsx`): a heading with the list below it. */
+@layer app {
+  .originalsFinding {
+    display: grid;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+
+  /* A sentence that heads a list, so in the face of the text around it, not in the serif of the headings. */
+  .heading {
+    font-family: var(--font-ui);
+    font-weight: bolder;
+    letter-spacing: normal;
+    text-wrap: pretty;
+  }
+
+  .findingList {
+    display: grid;
+    gap: var(--space-1);
+    font-size: var(--text-small);
+    overflow-wrap: anywhere;
+  }
+}

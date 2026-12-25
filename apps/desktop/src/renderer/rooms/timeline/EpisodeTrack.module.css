@@ -58,7 +58,10 @@
     flex-direction: column;
   }
 
-  /* One line for the episodes; what is still to measure stands in a second one below. */
+  /*
+   * One line for the episodes; what is still to measure stands in a second one below. Gaps, episodes and marks are all
+   * placed by their fraction of this line, so nothing between it and them may be positioned (the list of episodes is not).
+   */
   .episodes {
     position: relative;
     flex: none;

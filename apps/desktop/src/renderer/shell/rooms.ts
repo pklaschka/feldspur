@@ -65,15 +65,10 @@ export interface RoomEntry {
    */
   keySheetHint?: { keys: MessageDescriptor; label: MessageDescriptor };
   /**
-   * The room's page, below the session's header; it loads the session's view itself. The frame also hands it how many
-   * work items are open per room (by the room's id) and the way to the list “Offen” in the header, since rooms do not
-   * bind `shell`; the room “Ausgabe” says with them what is still open before exporting.
+   * The room's page, below the session's header; it loads the session's view itself. What is open in the other rooms
+   * it reads with `useSessionOpenWork` (`platform`).
    */
-  Component: ComponentType<{
-    sessionId: string;
-    openWorkCountByRoomId?: Readonly<Record<string, number>>;
-    onShowOpenWork?: () => void;
-  }>;
+  Component: ComponentType<{ sessionId: string }>;
 }
 
 /** The five rooms in the order of the header; the position also determines the digit key. */

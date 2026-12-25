@@ -3,7 +3,9 @@
  * side by side. The room scrolls as a whole; the status column stays in view.
  */
 @layer app {
-  .room {
+  /* The room and its placeholder share the width of the status column, so nothing jumps once the room has loaded. */
+  .room,
+  .skeleton {
     /* The status column: 26 % of the window, between the narrowest card that still reads and the widest that helps. */
     --status-column-min-width: 340px;
     --status-column-max-width: 480px;
@@ -13,6 +15,9 @@
       var(--status-column-share),
       var(--status-column-max-width)
     );
+  }
+
+  .room {
     /* The list of files grows with the window up to here. */
     --file-list-max-width: 1200px;
 
@@ -36,14 +41,6 @@
 
   /* The placeholder: the same columns, filled with muted surfaces. */
   .skeleton {
-    --status-column-min-width: 340px;
-    --status-column-max-width: 480px;
-    --status-column-share: 26vw;
-    --status-column-width: clamp(
-      var(--status-column-min-width),
-      var(--status-column-share),
-      var(--status-column-max-width)
-    );
     --sheet-height: 60vh;
     --card-height: 30vh;
 
@@ -52,17 +49,21 @@
     align-items: start;
     gap: var(--space-5);
     padding: var(--space-8) var(--space-6) var(--space-6);
-  }
 
-  .skeletonSheet {
-    block-size: var(--sheet-height);
-    border-radius: var(--radius-surface);
-    background-color: var(--sunken);
-  }
+    /* The two surfaces, the list of files and the status card. */
+    &::before,
+    &::after {
+      content: "";
+      border-radius: var(--radius-surface);
+      background-color: var(--sunken);
+    }
 
-  .skeletonCard {
-    block-size: var(--card-height);
-    border-radius: var(--radius-surface);
-    background-color: var(--sunken);
+    &::before {
+      block-size: var(--sheet-height);
+    }
+
+    &::after {
+      block-size: var(--card-height);
+    }
   }
 }

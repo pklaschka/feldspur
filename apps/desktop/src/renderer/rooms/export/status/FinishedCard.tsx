@@ -27,7 +27,7 @@ function LastExportFigures(props: { lastExport: LastSessionExport }) {
   const totalSize = formatBytes(lastExport.totalSizeBytes, i18n.locale);
   const tookDuration = lastExport.tookDurationMs === null ? null : formatTookDuration(lastExport.tookDurationMs, i18n);
   return (
-    <StatusCardNote>
+    <StatusCardNote className={styles.figures}>
       <time dateTime={lastExport.exportedAt}>{exportedAtText}</time> ·{" "}
       <Plural
         comment="Room “Ausgabe”, card “Der Ordner steht.”: number of files of the last export"
@@ -87,7 +87,7 @@ function CitationSection(props: { citation: string; citedMoment: CitedMoment | n
 /** Set off with a line: how the session transcript gets into f4 and MAXQDA, and the link into the handbook. */
 function ImportNote(props: { hasMontageVideo: boolean; actions: ExportRoomActions }) {
   return (
-    <div className={styles.importNote}>
+    <aside className={styles.importNote}>
       <StatusCardNote>
         <Trans comment="Room “Ausgabe”, card “Der Ordner steht.”: how the session transcript gets into f4 (German transcription software) and MAXQDA; the names in quotation marks are menu entries of MAXQDA">
           Das Einsatztranskript öffnest du direkt in f4 oder importierst es in MAXQDA unter „Transkripte“ als
@@ -106,7 +106,7 @@ function ImportNote(props: { hasMontageVideo: boolean; actions: ExportRoomAction
           </Trans>
         </LinkButton>
       </StatusCardNote>
-    </div>
+    </aside>
   );
 }
 
@@ -224,9 +224,7 @@ export function FinishedCard(props: {
         </Badge>
       }
     >
-      <div className={styles.figures}>
-        <LastExportFigures lastExport={lastExport} />
-      </div>
+      <LastExportFigures lastExport={lastExport} />
       {props.isElsewhere && <ExportedElsewhereNote folder={lastExport.folder} />}
       {props.formerSessionExportFolder && (
         <FormerExportFolderNote formerSessionExportFolder={props.formerSessionExportFolder} />

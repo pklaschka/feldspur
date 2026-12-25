@@ -10,12 +10,12 @@ import { getSessionExportOutcomeQuery, getSessionExportOverviewQuery, usePlatfor
 import { showToast } from "../../ui/index.ts";
 
 /**
- * The two calls of the room.
+ * What the room does with the folder for one time: choosing it and giving it up again.
  *
  * @returns `chooseOneTimeExportFolder()` opens the system's folder dialog and starts no export;
  *   `forgetOneTimeExportFolder()` lets the next export go into the export folder again.
  */
-export function useOneTimeExportFolder(sessionId: string) {
+export function useOneTimeExportFolderActions(sessionId: string) {
   const { t } = useLingui();
   const platform = usePlatform();
   const queryClient = useQueryClient();

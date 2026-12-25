@@ -13,27 +13,16 @@ import { MessagePage } from "../../ui/index.ts";
 import { ExportRoomContent } from "./ExportRoomContent.tsx";
 import styles from "./Room.module.css";
 
-/** What the frame hands to the room besides the session: the open work items, and the way to the list “Offen”. */
-export interface ExportRoomProps {
-  sessionId: string;
-  /** How many work items are open per room of the session, by the room's id; the room reads `timeline`. */
-  openWorkCountByRoomId?: Readonly<Record<string, number>>;
-  /** Opens the list “Offen” in the header. */
-  onShowOpenWork?: () => void;
-}
-
 /** The placeholder while the room asks what it shows of the session: the two columns as muted surfaces. */
 function ExportRoomSkeleton() {
   return (
-    <div className={styles.skeleton}>
-      <p role="status" data-visually-hidden>
+    <section className={styles.skeleton}>
+      <output data-visually-hidden>
         <Trans comment="Room “Ausgabe”, read out only, while the room asks what lies in the export folder">
           Die Ausgabe wird geladen.
         </Trans>
-      </p>
-      <div className={styles.skeletonSheet} />
-      <div className={styles.skeletonCard} />
-    </div>
+      </output>
+    </section>
   );
 }
 
@@ -43,9 +32,8 @@ function ExportRoomSkeleton() {
  * defaults, and each time it opens, since the folder changes without Feldspur). Reads the session's view itself; the
  * route has loaded it.
  */
-export function ExportRoom(props: ExportRoomProps) {
+export function ExportRoom({ sessionId }: { sessionId: string }) {
   const platform = usePlatform();
-  const { sessionId } = props;
   const { data: sessionView } = useSuspenseQuery(getSessionViewQuery(platform, sessionId));
   const overviewQuery = useQuery(getSessionExportOverviewQuery(platform, sessionId));
   const headingId = useId();
@@ -59,13 +47,7 @@ export function ExportRoom(props: ExportRoomProps) {
     );
   return (
     <section className={styles.room} aria-labelledby={headingId}>
-      <ExportRoomContent
-        sessionView={sessionView}
-        sessionExportOverview={overviewQuery.data}
-        headingId={headingId}
-        timelineOpenWorkCount={props.openWorkCountByRoomId?.timeline ?? 0}
-        onShowOpenWork={props.onShowOpenWork ?? (() => {})}
-      />
+      <ExportRoomContent sessionView={sessionView} sessionExportOverview={overviewQuery.data} headingId={headingId} />
     </section>
   );
 }

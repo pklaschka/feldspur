@@ -77,6 +77,9 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
   sagt nur, was abweicht.
 - `OpenWorkItem`, `OpenWorkGroup`, `OpenWorkContext`, `countOpenWork()`: die Form, in der jeder Raum seine offenen
   Aufgaben für die Liste „Offen“ meldet (`shell`, `RoomEntry.getOpenWorkGroups`).
+- `useSessionOpenWork()`, `SessionOpenWorkProvider`: der Rückweg dazu. Wie viel je Raum im offenen Einsatz noch offen ist
+  und die Funktion, die die Liste „Offen“ öffnet; `shell` (`pages/RoomPage.tsx`) setzt beides, weil Räume `shell` nicht
+  einbinden. Ohne Provider gilt nichts als offen.
 - `getRecentProjectsQuery()`, `getCitationQuery()`: zuletzt geöffnete Projekte und die Version der laufenden App.
 - `readStored()`, `writeStored()`: was sich die Oberfläche auf diesem Rechner merkt (`localStorage`); ohne Speicher
   gelten die Vorgaben und Gemerktes hält bis zum Neustart.

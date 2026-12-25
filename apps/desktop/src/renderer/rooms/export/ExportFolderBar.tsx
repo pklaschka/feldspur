@@ -4,7 +4,7 @@ import type { SessionExportOverview } from "../../../shared/api.ts";
 import { useCommandInfo } from "../../commands/index.ts";
 import { getTooltipProps, Icon, LinkButton, Tooltip } from "../../ui/index.ts";
 import { EXPORT_COMMANDS } from "./commands.ts";
-import { getSessionFolderPath } from "./sessionFolderPath.ts";
+import { getSessionExportFolderPath } from "./sessionExportFolderPath.ts";
 import styles from "./ExportFolderBar.module.css";
 
 /** The last folder of a path, whichever separator the system uses. */
@@ -14,10 +14,12 @@ const getLastFolderName = (folder: string) => folder.split(/[\\/]/).findLast((pa
  * The path of the session's folder, shortened: “…/{export folder}/” muted, the session's subfolder in bold. A button,
  * so the whole path is at hand as its tooltip, with pointer and keyboard; pressing it does nothing.
  */
-function SessionFolderPath(props: { sessionExportFolder: NonNullable<SessionExportOverview["sessionExportFolder"]> }) {
+function SessionExportFolderPath(props: {
+  sessionExportFolder: NonNullable<SessionExportOverview["sessionExportFolder"]>;
+}) {
   const { t } = useLingui();
   const tooltipId = useId();
-  const sessionFolderPath = getSessionFolderPath(props.sessionExportFolder);
+  const sessionFolderPath = getSessionExportFolderPath(props.sessionExportFolder);
   return (
     <>
       <button
@@ -67,7 +69,7 @@ export function ExportFolderBar(props: { sessionExportOverview: SessionExportOve
         )}
       </h2>
       {sessionExportFolder ? (
-        <SessionFolderPath sessionExportFolder={sessionExportFolder} />
+        <SessionExportFolderPath sessionExportFolder={sessionExportFolder} />
       ) : (
         <span className={styles.noFolder}>
           <Trans comment="Room “Ausgabe”, bar at the top, while the project has no export folder">

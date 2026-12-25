@@ -2,9 +2,8 @@ import { isExportFileInFolder } from "@feldspur/media/export-files";
 import { Plural, Trans } from "@lingui/react/macro";
 import type { ReactNode, Ref } from "react";
 import type { SessionExportOutcome } from "../../../../shared/api.ts";
-import { CommandButton } from "../../../ui/index.ts";
-import { EXPORT_COMMANDS } from "../commands.ts";
 import type { ExportRoomActions } from "../exportRoomActions.ts";
+import { ExportAgainButton } from "./ExportAgainButton.tsx";
 import { ExportBlockedNote, StatusCard, StatusCardActions, StatusCardNote } from "./StatusCard.tsx";
 
 /**
@@ -54,9 +53,7 @@ export function CancelledCard(props: {
       )}
       {props.deletedFilesNote}
       <StatusCardActions>
-        <CommandButton command={EXPORT_COMMANDS.startExport} variant="primary">
-          <Trans comment="Room “Ausgabe”: main button of a session that was exported before">Erneut ausgeben</Trans>
-        </CommandButton>
+        <ExportAgainButton />
       </StatusCardActions>
       <ExportBlockedNote exportBlockedReason={props.exportBlockedReason} />
     </StatusCard>

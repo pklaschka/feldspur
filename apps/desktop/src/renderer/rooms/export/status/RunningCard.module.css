@@ -3,7 +3,10 @@
   .runningCard {
     /* Holds the longest remaining time (“noch etwa 40 Sekunden”). */
     --remaining-duration-width: 10.5em;
+  }
 
+  /* The bar, close to the line of figures it belongs to. */
+  .progress {
     display: grid;
     gap: var(--space-2);
   }

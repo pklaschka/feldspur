@@ -2,34 +2,43 @@
  * Small texts of the room “Ausgabe” that several of its parts write alike: an estimated duration, how long an
  * export took, the settings of the montage video as one line, and the name of each setting.
  */
-import { roundToMultiple } from "@feldspur/core/round";
 import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
-import { MINUTE_DURATION_MS, SECOND_DURATION_MS } from "@feldspur/core/time";
+import { toMilliseconds } from "@feldspur/core/time";
 import type { ExportSettings, MontageQuality } from "../../../shared/api.ts";
 import { formatDurationShort, formatVideoHeight } from "../../i18n/index.ts";
 
-/** Seconds are estimates too: they are given in steps of this many, and never fewer. */
+/** Seconds are estimates too: they are given in steps of this many. */
 const ESTIMATED_SECONDS_STEP = 5;
-const SECONDS_PER_MINUTE = MINUTE_DURATION_MS / SECOND_DURATION_MS;
+/** Nothing is estimated shorter than this. */
+const SHORTEST_ESTIMATED_DURATION = Temporal.Duration.from({ seconds: 5 });
+/** What was needed is never said to be shorter than this. */
+const SHORTEST_TOOK_DURATION_MS = toMilliseconds({ seconds: 1 });
+
+/** The longer of two durations. */
+const getLongerDuration = (durationA: Temporal.Duration, durationB: Temporal.Duration): Temporal.Duration =>
+  Temporal.Duration.compare(durationA, durationB) < 0 ? durationB : durationA;
 
 /**
  * An estimated duration: from a minute on in whole minutes (“1 Minute”, “20 Minuten”), below in seconds in steps of five
  * (“40 Sekunden”). The sentence around it says “etwa”.
  */
 export function formatEstimatedDuration(durationMs: number, i18n: I18n): string {
-  const secondCount = Math.max(
-    ESTIMATED_SECONDS_STEP,
-    roundToMultiple(durationMs / SECOND_DURATION_MS, ESTIMATED_SECONDS_STEP),
+  const duration = Temporal.Duration.from({ milliseconds: Math.round(durationMs) });
+  const roundedToSeconds = getLongerDuration(
+    SHORTEST_ESTIMATED_DURATION,
+    duration.round({ largestUnit: "second", smallestUnit: "second", roundingIncrement: ESTIMATED_SECONDS_STEP }),
   );
-  if (secondCount < SECONDS_PER_MINUTE)
+  if (Temporal.Duration.compare(roundedToSeconds, { minutes: 1 }) < 0) {
+    const secondCount = roundedToSeconds.seconds;
     return i18n._(
       msg({
         comment: "Room “Ausgabe”: an estimated duration below a minute, inside a sentence like “Dauert etwa {…}”",
         message: plural(secondCount, { one: "# Sekunde", other: "# Sekunden" }),
       }),
     );
-  const minuteCount = Math.max(1, Math.round(durationMs / MINUTE_DURATION_MS));
+  }
+  const minuteCount = duration.round({ largestUnit: "minute", smallestUnit: "minute" }).minutes;
   return i18n._(
     msg({
       comment: "Room “Ausgabe”: an estimated duration in whole minutes, inside a sentence like “Dauert etwa {…}”",
@@ -40,7 +49,7 @@ export function formatEstimatedDuration(durationMs: number, i18n: I18n): string 
 
 /** A duration that was needed, with short units: “13 Sek.”, “19 Min.”, “1 Std., 5 Min.”; at least a second. */
 export const formatTookDuration = (durationMs: number, i18n: I18n): string =>
-  formatDurationShort(Math.max(SECOND_DURATION_MS, durationMs), i18n.locale);
+  formatDurationShort(Math.max(SHORTEST_TOOK_DURATION_MS, durationMs), i18n.locale);
 
 /** The quality levels in the middle of a line, lower case: “720p · 25 Bilder je Sekunde · ausgewogen”. */
 const MONTAGE_QUALITY_INLINE_TEXT = {

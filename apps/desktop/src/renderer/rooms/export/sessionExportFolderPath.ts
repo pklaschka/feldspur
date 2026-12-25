@@ -5,7 +5,7 @@
 import type { SessionExportOverview } from "../../../shared/api.ts";
 
 /** The whole path of the session's folder, with the separator the parent folder uses. */
-export function getSessionFolderPath(
+export function getSessionExportFolderPath(
   sessionExportFolder: NonNullable<SessionExportOverview["sessionExportFolder"]>,
 ): string {
   const { parentFolder, folderName } = sessionExportFolder;

@@ -40,24 +40,20 @@ export function ExportFileRow(props: {
 }) {
   return (
     <li className={styles.exportFileRow} data-not-chosen={props.isNotChosen || undefined}>
-      <span className={styles.lead}>{props.lead}</span>
-      <span className={styles.icon}>
-        <Icon name={props.icon} />
-      </span>
+      {props.lead}
+      <Icon name={props.icon} className={styles.icon} />
       <p className={styles.text}>
         <strong className={styles.name}>{props.name}</strong>
         {props.fileEnding && (
           <>
             {" "}
-            <span className={styles.fileEnding}>
-              <FileEndingAnnouncement fileEnding={props.fileEnding} />
-              {props.fileEnding}
-            </span>
+            <FileEndingAnnouncement fileEnding={props.fileEnding} />
+            <code className={styles.fileEnding}>{props.fileEnding}</code>
           </>
         )}{" "}
         <span className={styles.purpose}>{props.purpose}</span>
       </p>
-      <span className={styles.aside}>{props.aside}</span>
+      {props.aside && <p className={styles.aside}>{props.aside}</p>}
       {props.children && <div className={styles.below}>{props.children}</div>}
     </li>
   );

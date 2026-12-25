@@ -76,20 +76,27 @@ export function StatusCard({
 }
 
 /** A paragraph of a status card in the small, muted type: what explains, below what counts. */
-export function StatusCardNote(props: { children: ReactNode }) {
-  return <p className={styles.note}>{props.children}</p>;
+export function StatusCardNote(props: { className?: string; children: ReactNode }) {
+  return <p className={cx(styles.note, props.className)}>{props.children}</p>;
 }
 
-/** A small caption inside a status card (“Montage-ID dieses Stands”, “Seitdem geändert”), with what follows it. */
+/**
+ * A section of a status card with a small heading (`<h3>`, “Montage-ID dieses Stands”, “Seitdem geändert”) and what
+ * follows it.
+ *
+ * @param props.captionDetail Stands behind the heading in the same line, set off with a dot; not part of the heading.
+ */
 export function StatusCardSection(props: { caption: ReactNode; captionDetail?: ReactNode; children: ReactNode }) {
   return (
-    <div className={styles.section}>
-      <p className={styles.sectionCaption}>
-        <Caption as="span">{props.caption}</Caption>
+    <section className={styles.section}>
+      <header className={styles.sectionHeader}>
+        <Caption as="h3" className={styles.sectionHeading}>
+          {props.caption}
+        </Caption>
         {props.captionDetail && <span className={styles.captionDetail}> · {props.captionDetail}</span>}
-      </p>
+      </header>
       {props.children}
-    </div>
+    </section>
   );
 }
 

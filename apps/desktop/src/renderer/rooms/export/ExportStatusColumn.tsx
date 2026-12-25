@@ -38,7 +38,6 @@ export interface ExportStatusColumnProps {
   exportBlockedReason: string | undefined;
   citation: string;
   citedMoment: CitedMoment | null;
-  timelineOpenWorkCount: number;
   exportFolderCheckRun: ExportFolderCheckRun | null;
   onCancelFolderCheck: () => void;
   actions: ExportRoomActions;
@@ -96,9 +95,7 @@ function StoppedCard(
 function StatusCardOfState(props: ExportStatusColumnProps) {
   const { exportRoomState, sessionExportOverview, actions, headingRef } = props;
   const sessionId = props.sessionView.session.id;
-  const timelineOpenWorkNote = (
-    <TimelineOpenWorkNote timelineOpenWorkCount={props.timelineOpenWorkCount} onShowOpenWork={actions.showOpenWork} />
-  );
+  const timelineOpenWorkNote = <TimelineOpenWorkNote />;
   // For the cards that are about an export into a folder that has not begun.
   const nextExportProps = {
     sessionExportOverview,

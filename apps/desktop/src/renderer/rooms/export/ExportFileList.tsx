@@ -54,16 +54,16 @@ function getChoicePatch(exportFileKind: ExportFileKind, isChosen: boolean): Part
   return defaultsKey ? { [defaultsKey]: isChosen } : {};
 }
 
-/** The right column of a row: what the next export does with the file, or its size. */
-function ExportFileAside(props: { exportFileListRow: ExportFileListRow; i18n: I18n }) {
-  const { announcedNextAction, sizeBytes } = props.exportFileListRow;
+/** The right column of a row: what the next export does with the file, or its size; `null`: neither is known. */
+function getExportFileAside(exportFileListRow: ExportFileListRow, i18n: I18n): ReactNode {
+  const { announcedNextAction, sizeBytes } = exportFileListRow;
   if (announcedNextAction)
     return (
       <span className={styles.nextAction} data-next-action={announcedNextAction}>
-        {props.i18n._(NEXT_ACTION_TEXT[announcedNextAction])}
+        {i18n._(NEXT_ACTION_TEXT[announcedNextAction])}
       </span>
     );
-  return sizeBytes === null ? null : formatBytes(sizeBytes, props.i18n.locale);
+  return sizeBytes === null ? null : formatBytes(sizeBytes, i18n.locale);
 }
 
 /** What stands behind the name of a row whose export stopped: what became of the file, with its mark. */
@@ -146,7 +146,7 @@ function ExportFileListRowItem(props: ExportFileListProps & { exportFileListRow:
       name={name}
       fileEnding={rowText.fileEnding}
       purpose={<ExportFilePurposeOfRow {...props} />}
-      aside={<ExportFileAside exportFileListRow={exportFileListRow} i18n={i18n} />}
+      aside={getExportFileAside(exportFileListRow, i18n)}
       isNotChosen={!isChosen}
     >
       {showsSettings ? props.montageVideoSettings : undefined}

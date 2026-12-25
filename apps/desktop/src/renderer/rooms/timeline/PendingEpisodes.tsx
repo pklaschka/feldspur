@@ -1,4 +1,4 @@
-import { restoreFromWire } from "@feldspur/core/errors";
+import { restoreFromWire, type WireError } from "@feldspur/core/errors";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useRef } from "react";
 import type { SessionView } from "../../../shared/api.ts";
@@ -34,22 +34,22 @@ export function PendingEpisodes(props: { sessionView: SessionView; onMeasured: (
         </Trans>
       </p>
     );
+  const announceEpisodesAndPassFocus = () => {
+    announce(
+      t({
+        comment: "Read out by screen readers once “Alle Dateien messen” in the row “Episoden” brought the episodes",
+        message: "Alle Tonspuren gemessen, die Episoden sind da.",
+      }),
+    );
+    if (!isFocusElsewhere(pendingEpisodesRef.current)) props.onMeasured();
+  };
+  const handleMeasurementReply = ({ sessionView, failed }: { sessionView: SessionView; failed: WireError | null }) => {
+    if (failed) showErrorToast(restoreFromWire(failed));
+    if (!areEpisodesProvisional(sessionView)) announceEpisodesAndPassFocus();
+  };
   const measureAll = () => {
     if (isMeasuringAll) return;
-    measureAllMutation.mutate(sessionId, {
-      onSuccess: ({ sessionView, failed }) => {
-        if (failed) showErrorToast(restoreFromWire(failed));
-        if (areEpisodesProvisional(sessionView)) return;
-        announce(
-          t({
-            comment: "Read out by screen readers once “Alle Dateien messen” in the row “Episoden” brought the episodes",
-            message: "Alle Tonspuren gemessen, die Episoden sind da.",
-          }),
-        );
-        if (!isFocusElsewhere(pendingEpisodesRef.current)) props.onMeasured();
-      },
-      onError: showErrorToast,
-    });
+    measureAllMutation.mutate(sessionId, { onSuccess: handleMeasurementReply, onError: showErrorToast });
   };
   return (
     <div ref={pendingEpisodesRef} className={styles.pendingEpisodes}>

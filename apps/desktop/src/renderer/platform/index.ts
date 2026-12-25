@@ -85,6 +85,7 @@ export { getHighlightedParts, normalizeForComparing, splitNormalizedWords } from
 export { createRoomStore, resetRoomStores } from "./roomStore.ts";
 export { setPendingUndoMessageText, takePendingUndoMessageText, type UndoMessageText } from "./undoMessageText.ts";
 export { countOpenWork, type OpenWorkItem, type OpenWorkContext, type OpenWorkGroup } from "./openWork.ts";
+export { SessionOpenWorkProvider, useSessionOpenWork } from "./sessionOpenWork.ts";
 export { askBeforeLosingText, PROJECT_SWITCH_META, useSaveBeforeWindowCloses } from "./windowClosing.ts";
 export { readStored, writeStored } from "./stored.ts";
 export { resetOneTimeHints, useOneTimeHint } from "./oneTimeHint.ts";

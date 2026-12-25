@@ -14,12 +14,12 @@ import { useErrorToast } from "../../errors/index.ts";
 import { usePlatform } from "../../platform/index.ts";
 import { EXPORT_FOLDER_GONE_TEXT } from "../../i18n/index.ts";
 import { showToast } from "../../ui/index.ts";
-import { getSessionFolderPath } from "./sessionFolderPath.ts";
+import { getSessionExportFolderPath } from "./sessionExportFolderPath.ts";
 import { getRepeatedRequest, type ExportRoomActions } from "./exportRoomActions.ts";
 import type { ExportRoomState } from "./exportRoomState.ts";
 import { useExportCommands } from "./useExportCommands.ts";
 import type { useExportFolderCheck } from "./useExportFolderCheck.ts";
-import { useOneTimeExportFolder } from "./useOneTimeExportFolder.ts";
+import { useOneTimeExportFolderActions } from "./useOneTimeExportFolderActions.ts";
 import type { useSessionExport } from "./useSessionExport.ts";
 
 /** What the actions are built from. */
@@ -34,7 +34,6 @@ interface ExportRoomActionsInput {
   exportFolderCheck: ReturnType<typeof useExportFolderCheck>;
   citation: string;
   chooseExportFolder: () => void;
-  onShowOpenWork: () => void;
 }
 
 /** The folder the check offers first: the one of the export shown, otherwise the one the next export writes. */
@@ -43,7 +42,7 @@ function getSuggestedCheckFolder(
   shownExport: LastSessionExport | null,
 ): string | undefined {
   if (shownExport) return shownExport.folder;
-  return sessionExportFolder ? getSessionFolderPath(sessionExportFolder) : undefined;
+  return sessionExportFolder ? getSessionExportFolderPath(sessionExportFolder) : undefined;
 }
 
 /** What “Ausgeben” asks for: the stopped export again, the folder chosen for this one time, or simply the defaults. */
@@ -92,7 +91,7 @@ export function useExportRoomActions(input: ExportRoomActionsInput): ExportRoomA
   const platform = usePlatform();
   const showErrorToast = useErrorToast();
   const { sessionId, exportRoomState, sessionExportOverview, shownExport, sessionExport, exportFolderCheck } = input;
-  const { chooseOneTimeExportFolder, forgetOneTimeExportFolder } = useOneTimeExportFolder(sessionId);
+  const { chooseOneTimeExportFolder, forgetOneTimeExportFolder } = useOneTimeExportFolderActions(sessionId);
   const { showSessionExportFolder, showPathToFix, openViewer } = useOpenExportFunctions(sessionId);
   const isExportBlocked = sessionExport.exportRun !== null || sessionExport.isStarting;
   const stoppedOutcome = exportRoomState.roomStateKind === "stopped" ? exportRoomState.sessionExportOutcome : null;
@@ -141,6 +140,5 @@ export function useExportRoomActions(input: ExportRoomActionsInput): ExportRoomA
     copyText,
     openHandbookSection: (anchor) =>
       void platform.openCitationLink(getHandbookSectionUrl(anchor)).catch(showErrorToast),
-    showOpenWork: input.onShowOpenWork,
   };
 }

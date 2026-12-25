@@ -135,6 +135,8 @@ Aufgaben selbst über `RoomEntry.getOpenWorkGroups(sessionView, context)` in `ro
   (`ToOptions`). Was im Satz fett steht, ist mit `<0>…</0>` markiert. Gruppen (`OpenWorkGroup`) tragen die Rubrik
   („Zeitachse · Uhren“).
 - Gezählt wird `count` jeder offenen Aufgabe (`countOpenWork`). Ausgeben geht trotzdem: die Liste sperrt nichts.
+- Ein Raum erfährt über `useSessionOpenWork()` (`platform`), wie viel je Raum offen ist, und kann die Liste öffnen:
+  `RoomPage` setzt dafür `SessionOpenWorkProvider`. Die Ausgabe sagt damit, was auf der Zeitachse noch offen ist.
 - Material meldet fehlende Originale, die Zeitachse Uhren ohne Abgleich, nicht eingeordnete Scanseiten und offene
   Entscheidungspunkte von „Zu entscheiden“, die Ausgabe eine letzte Ausgabe, die nicht mehr aktuell
   ist (`getExportStatusQuery`), nach derselben Regel wie Raum, Übersicht und „Alle Einsätze ausgeben“ (`isExportCurrent`).

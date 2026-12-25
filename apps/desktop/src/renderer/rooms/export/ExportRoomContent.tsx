@@ -23,9 +23,6 @@ interface ExportRoomContentProps {
   sessionExportOverview: SessionExportOverview;
   /** Id for the heading “Ausgabeordner”, which names the room. */
   headingId: string;
-  /** Open work items of the time axis. */
-  timelineOpenWorkCount: number;
-  onShowOpenWork: () => void;
 }
 
 /**
@@ -135,13 +132,7 @@ export function ExportRoomContent(props: ExportRoomContentProps) {
   const sessionExport = useSessionExport(sessionId);
   const exportFolderCheck = useExportFolderCheck();
   const { exportRun, sessionExportOutcome } = sessionExport;
-  const exportRoomState = getExportRoomState(
-    sessionId,
-    sessionExportOverview,
-    exportRun,
-    sessionExportOutcome,
-    projectExportDefaults.exportFolder,
-  );
+  const exportRoomState = getExportRoomState(sessionId, sessionExportOverview, exportRun, sessionExportOutcome);
   const shownExport = getShownExport(exportRoomState, sessionExportOverview);
   const { citation, citedMoment } = useCitation(sessionView, sessionExportOverview, shownExport);
   const actions = useExportRoomActions({
@@ -154,7 +145,6 @@ export function ExportRoomContent(props: ExportRoomContentProps) {
     exportFolderCheck,
     citation,
     chooseExportFolder,
-    onShowOpenWork: props.onShowOpenWork,
   });
   const headingRef = useFocusOnCardChange(exportRoomState);
   const isExportBlocked = exportRun !== null || sessionExport.isStarting;
@@ -179,7 +169,6 @@ export function ExportRoomContent(props: ExportRoomContentProps) {
         exportBlockedReason={exportBlockedReason}
         citation={citation}
         citedMoment={citedMoment}
-        timelineOpenWorkCount={props.timelineOpenWorkCount}
         exportFolderCheckRun={exportFolderCheck.exportFolderCheckRun}
         onCancelFolderCheck={exportFolderCheck.cancelExportFolderCheck}
         actions={actions}

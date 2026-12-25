@@ -108,6 +108,25 @@ const EXPORT_FOLDER_READINESS = {
 /** How the project's export folder stands: a key of `EXPORT_FOLDER_READINESS`. */
 export type ExportFolderReadiness = keyof typeof EXPORT_FOLDER_READINESS;
 
+/** The exports of an overview that how the session's last export ended (`SessionExportOutcome`) can be about. */
+const OUTCOME_MATCHED_EXPORTS = {
+  /** It stopped (held, failed or cancelled), and the next export goes into the same folder. */
+  nextExport: true,
+  /** It was written, and it is `lastExport`. */
+  lastExport: true,
+  /** It was written, and it is `lastExportElsewhere`. */
+  lastExportElsewhere: true,
+} as const satisfies Record<string, true>;
+/** Which export of the overview an outcome is about: a key of `OUTCOME_MATCHED_EXPORTS`. */
+export type OutcomeMatchedExport = keyof typeof OUTCOME_MATCHED_EXPORTS;
+
+/** Which export of the overview the outcome kept in the main process is about. */
+export interface SessionExportOutcomeMatch {
+  /** The outcome that was compared (`SessionExportOutcome.outcomeId`); nothing is said about any other. */
+  matchedOutcomeId: string;
+  matchedExport: OutcomeMatchedExport;
+}
+
 /** Everything the room “Ausgabe” shows of a session while no export of it runs. */
 export interface SessionExportOverview {
   exportability: SessionExportability;
@@ -152,6 +171,13 @@ export interface SessionExportOverview {
    * or the export went elsewhere one time. Null: there is none.
    */
   lastExportElsewhere: LastSessionExport | null;
+  /**
+   * Which of the exports named here how the last one ended is about. The main process compares their folders, because
+   * only it can tell two spellings of one folder from two folders (`isSamePath` needs Node); and it says so together
+   * with the folders, so the comparison never belongs to a folder chosen before. Null: about none of them, for example
+   * because another folder has been chosen since, or there is no outcome.
+   */
+  outcomeMatch: SessionExportOutcomeMatch | null;
 }
 
 /** The last export of a session into a folder, compared with the session and the defaults as they are now. */
@@ -245,7 +271,7 @@ export interface StoppedExportTarget {
   overrides?: SessionExportOverrides;
 }
 
-/** How an export of a session ended, before `SessionExportOutcome` adds what the defaults said at its start. */
+/** How an export of a session ended, before `SessionExportOutcome` adds its id and what the defaults said at its start. */
 export type SessionExportOutcomeWithoutStartDefaults =
   | {
       /** Finished. */
@@ -286,7 +312,11 @@ export type SessionExportOutcomeWithoutStartDefaults =
  * How the last export of a session ended, as far as the room still has something to say. The main process keeps it
  * until the next export of the session, `dismissSessionExportOutcome` or the project closes.
  */
-export type SessionExportOutcome = SessionExportOutcomeWithoutStartDefaults & { startDefaults: ExportStartDefaults };
+export type SessionExportOutcome = SessionExportOutcomeWithoutStartDefaults & {
+  /** Tells this outcome from every other one, so that `SessionExportOverview.outcomeMatch` can name it. */
+  outcomeId: string;
+  startDefaults: ExportStartDefaults;
+};
 
 /** How the export of one session ended in “Alle Einsätze ausgeben…” (export all sessions). */
 const PROJECT_EXPORT_SESSION_OUTCOME_KINDS = {

@@ -3230,7 +3230,7 @@ msgstr "This is not a Feldspur project file, or its beginning is damaged."
 msgid "Das ist keine Tagebuchseite."
 msgstr "That is not a diary page."
 
-#: apps/desktop/src/renderer/rooms/export/useOneTimeExportFolder.ts
+#: apps/desktop/src/renderer/rooms/export/useOneTimeExportFolderActions.ts
 msgid "Das ist schon dein Ausgabeordner. Die nächste Ausgabe geht wie immer dorthin."
 msgstr "That is already your export folder. The next export goes there as always."
 
@@ -4861,11 +4861,9 @@ msgstr "Done: {sourceNoteText}"
 #. Button in the result of exporting all sessions: exports once more what is not finished
 #. Link at an open work item in the list “Offen”: leads to the room “Ausgabe”
 #. Room “Ausgabe”: main button of a session that was exported before
-#. Room “Ausgabe”: main button of a session that was exported before
 #: apps/desktop/src/renderer/project/ProjectExportOutcomeDialog.tsx
 #: apps/desktop/src/renderer/rooms/export/openWork.ts
-#: apps/desktop/src/renderer/rooms/export/status/CancelledCard.tsx
-#: apps/desktop/src/renderer/rooms/export/status/LastExportCard.tsx
+#: apps/desktop/src/renderer/rooms/export/status/ExportAgainButton.tsx
 msgid "Erneut ausgeben"
 msgstr "Export again"
 

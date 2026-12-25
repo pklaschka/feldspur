@@ -120,9 +120,12 @@ function compareByLabel(a: DecisionPoint, b: DecisionPoint): number {
   return LABEL_ORDER.compare(getLabel(a), getLabel(b));
 }
 
-function getWaitingDecisionPoints(sources: readonly SourceView[], sessionView: SessionView): DecisionPoint[] {
+function getWaitsForClockDecisionPoints(
+  waitsForClockSources: readonly SourceView[],
+  sessionView: SessionView,
+): DecisionPoint[] {
   const sourcesByDevice = new Map<DeviceView, SourceView[]>();
-  for (const source of sources) {
+  for (const source of waitsForClockSources) {
     const device = findUnsyncedDeviceOf(source, sessionView);
     if (!device) continue;
     sourcesByDevice.set(device, [...(sourcesByDevice.get(device) ?? []), source]);
@@ -163,7 +166,7 @@ export function getDecisionPoints(sessionView: SessionView): DecisionPoint[] {
     ...getConflictDecisionPoints(sourcesByOpenTimeWorkKind.conflict, sessionView),
     ...untimedDecisionPoints.toSorted(compareByLabel),
     ...uncertainDecisionPoints,
-    ...getWaitingDecisionPoints(sourcesByOpenTimeWorkKind.waitsForClock, sessionView),
+    ...getWaitsForClockDecisionPoints(sourcesByOpenTimeWorkKind.waitsForClock, sessionView),
     ...decidedDecisionPoints,
   ];
 }

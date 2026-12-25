@@ -12,6 +12,7 @@ import type { ExportRoomActions } from "../exportRoomActions.ts";
 import { isOnlyTextChanged } from "../exportRoomState.ts";
 import { formatEstimatedDuration } from "../exportTexts.ts";
 import { DeletedFilesNote } from "./DeletedFilesNote.tsx";
+import { ExportAgainButton } from "./ExportAgainButton.tsx";
 import { ExportBlockedNote, StatusCard, StatusCardActions, StatusCardNote, StatusCardSection } from "./StatusCard.tsx";
 import styles from "./LastExportCard.module.css";
 
@@ -242,9 +243,7 @@ export function LastExportCard(props: {
       <MontageIdSection sessionExportOverview={sessionExportOverview} lastExport={lastExport} />
       <DeletedFilesNote plannedExportFiles={sessionExportOverview.plannedExportFiles} />
       <StatusCardActions>
-        <CommandButton command={EXPORT_COMMANDS.startExport} variant="primary">
-          <Trans comment="Room “Ausgabe”: main button of a session that was exported before">Erneut ausgeben</Trans>
-        </CommandButton>
+        <ExportAgainButton />
         <CommandButton command={EXPORT_COMMANDS.chooseOneTimeExportFolder} />
       </StatusCardActions>
       <ExportBlockedNote exportBlockedReason={props.exportBlockedReason} />

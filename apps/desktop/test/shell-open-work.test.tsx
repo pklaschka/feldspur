@@ -13,7 +13,7 @@ import {
   VIEW_WITH_TIMELINE_DONE,
 } from "../src/renderer/gallery/timeline-open-work.tsx";
 import { VIEW_WITH_GROUP } from "../src/renderer/gallery/timeline-decisions-fixture.ts";
-import { resetRoomStores } from "../src/renderer/platform/index.ts";
+import { createExportStandIns, resetRoomStores } from "../src/renderer/platform/index.ts";
 import { isTimelineWorkDone } from "../src/renderer/rooms/timeline/index.ts";
 import { click, closeApps, getToasts, openApp, press, settle } from "./shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
@@ -171,6 +171,26 @@ describe("the list “Offen”", () => {
     // Then
     expect(togglePopover).toHaveBeenCalledTimes(1);
     dialog.remove();
+  });
+
+  it("tells the room “Ausgabe” what is open on the time axis, and opens from there", async () => {
+    // Given
+    await openApp(`/session/${SESSION_ID}/export`, PROJECT, {
+      ...createExportStandIns(),
+      getSession: async () => VIEW_WITH_OPEN_WORK,
+    });
+    await settle();
+    const main = document.querySelector("main")!;
+    const togglePopover = vi.spyOn(getSheet(), "togglePopover").mockReturnValue(true);
+
+    // Then: only the work items of the time axis count, not the missing originals
+    expect(main.textContent).toContain("7 Punkte auf der Zeitachse sind noch offen.");
+
+    // When
+    await click([...main.querySelectorAll("button")].find((button) => button.textContent === "Offene Punkte zeigen"));
+
+    // Then
+    expect(togglePopover).toHaveBeenCalledTimes(1);
   });
 
   it("marks a note done with its box, which does not change the count", async () => {

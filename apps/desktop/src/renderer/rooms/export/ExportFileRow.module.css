@@ -15,19 +15,18 @@
     padding: var(--space-1) var(--space-4);
     min-block-size: calc(var(--target) + 2 * var(--space-1));
 
+    /* The checkbox or the mark in front (`lead`) comes from outside and carries no class of this file. */
+    & > :first-child {
+      justify-self: center;
+    }
+
     &[data-not-chosen] .name {
       color: var(--ink-2);
     }
   }
 
-  .lead {
-    display: grid;
-    place-items: center;
-  }
-
   .icon {
-    display: grid;
-    place-items: center;
+    justify-self: center;
     color: var(--muted);
   }
 

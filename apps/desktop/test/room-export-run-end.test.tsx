@@ -10,7 +10,7 @@ import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { createExportStandIns, resetRoomStores } from "../src/renderer/platform/index.ts";
 import type { ExportRun, SessionExportOutcome, SessionExportOverview } from "../src/shared/api.ts";
-import { click, closeApps, openApp, settle } from "./shell-app.tsx";
+import { click, closeApps, openApp, settle, settleAfter } from "./shell-app.tsx";
 
 beforeEach(() => setLocale("de"));
 afterEach(() => {
@@ -54,7 +54,7 @@ describe("the end of an export", () => {
     isExportOver = true;
     await act(async () => {
       announceExportRun(null);
-      answerExport({ ...WRITTEN, startDefaults });
+      answerExport({ ...WRITTEN, outcomeId: "outcome-1", startDefaults });
       await settle();
     });
     // Then: the room does not fall back to what it knew before the export
@@ -71,5 +71,53 @@ describe("the end of an export", () => {
     // Then: the card of the finished export stands and has the focus
     expect(getMainText()).not.toContain("Ausgabe läuft");
     expect(document.activeElement?.textContent).toBe("Der Ordner steht.");
+  });
+
+  it("shows how the export stopped at once on coming back to a room left during it", async () => {
+    // Given: a running export, and the person goes to another room
+    const stand = createExportStandIns({
+      sessionExportOutcome: { outcomeKind: "cancelled", exportFiles: [], targetExportFolder: EXPORT_FOLDER },
+    });
+    let announceExportRun: (exportRun: ExportRun | null) => void = () => {};
+    let answerExport: () => void = () => {};
+    let isExportOver = false;
+    let isOverviewHeldBack = false;
+    const { history } = await openApp(`/session/${SESSION_ID}/export`, PROJECT, {
+      getSession: async () => VIEW,
+      ...stand,
+      // Until the export ends there is no outcome.
+      getSessionExportOutcome: async () => null,
+      onExportRun: (listener) => {
+        announceExportRun = listener;
+        return () => {};
+      },
+      exportSession: async (sessionId, request) => {
+        await new Promise<void>((resolve) => (answerExport = resolve));
+        return stand.exportSession(sessionId, request);
+      },
+      getSessionExportOverview: async (sessionId) => {
+        if (isOverviewHeldBack) return new Promise(() => {});
+        return {
+          ...(await stand.getSessionExportOverview(sessionId)),
+          ...(isExportOver ? {} : { outcomeMatch: null }),
+        };
+      },
+    });
+    await act(settle);
+    await click(getButton("Ausgeben"));
+    await settleAfter(() => announceExportRun(EXPORT_RUN));
+    await settleAfter(() => history.push(`/session/${SESSION_ID}/material`));
+    // When: it is cancelled meanwhile
+    isExportOver = true;
+    await settleAfter(() => {
+      announceExportRun(null);
+      answerExport();
+    });
+    // And: the person comes back, and the main process has not answered the room's own question yet
+    isOverviewHeldBack = true;
+    await settleAfter(() => history.push(`/session/${SESSION_ID}/export`));
+    // Then
+    expect(getMainText()).toContain("abgebrochen");
+    expect(getMainText()).not.toContain("Noch nicht ausgegeben.");
   });
 });

@@ -4,7 +4,7 @@ import { MONTAGE_QUALITIES } from "@feldspur/core/montage";
 import { FRAME_RATES, RESOLUTIONS } from "@feldspur/media/layout";
 import type { ProjectExportDefaults, MontageQuality } from "../../../shared/api.ts";
 import { formatBytes, formatVideoHeight, MONTAGE_QUALITY_TEXT } from "../../i18n/index.ts";
-import { cx, getInvokerProps, getTooltipProps, LinkButton, Segmented, Tooltip } from "../../ui/index.ts";
+import { getInvokerProps, getTooltipProps, LinkButton, Segmented, Tooltip } from "../../ui/index.ts";
 import { MontageAudioMenu } from "./MontageAudioMenu.tsx";
 import { formatMontageAudio, formatMontageCut, formatMontageVideoSettings } from "./exportTexts.ts";
 import styles from "./MontageVideoSettings.module.css";
@@ -32,34 +32,35 @@ export interface MontageVideoSettingsProps {
 }
 
 /**
- * One choice of the settings with its small caption above. With a hint the caption is a button that shows it as a
- * tooltip, on hovering, on focus and on a press; otherwise the choice alone carries the caption as its name.
+ * One choice of the settings with its small caption above, which names the group (`<fieldset>` with its `<legend>`).
+ * With a hint the caption is a button that shows it as a tooltip, on hovering, on focus and on a press.
  */
 function SettingGroup(props: { caption: string; hint?: string; children: ReactNode }) {
   const tooltipId = useId();
   return (
-    <div className={styles.settingGroup}>
-      {props.hint ? (
-        <span>
+    <fieldset className={styles.settingGroup}>
+      <legend className={styles.caption}>
+        {props.hint ? (
           <button
             type="button"
-            className={cx(styles.caption, styles.captionWithHint)}
+            className={styles.hintButton}
             {...getTooltipProps(tooltipId, true)}
             {...getInvokerProps(tooltipId, "toggle-popover")}
           >
             {props.caption}
           </button>
-          <Tooltip id={tooltipId} describes>
-            {props.hint}
-          </Tooltip>
-        </span>
-      ) : (
-        <span className={styles.caption} aria-hidden="true">
-          {props.caption}
-        </span>
+        ) : (
+          props.caption
+        )}
+      </legend>
+      {/* Outside the legend: while it shows, its text would otherwise become part of the group's name. */}
+      {props.hint && (
+        <Tooltip id={tooltipId} describes>
+          {props.hint}
+        </Tooltip>
       )}
       {props.children}
-    </div>
+    </fieldset>
   );
 }
 
@@ -150,7 +151,7 @@ function OpenSettings(props: MontageVideoSettingsProps) {
         />
       </SettingGroup>
       <CutChoice {...props} caption={captions.cut} />
-      <span className={styles.estimate}>
+      <output className={styles.estimate}>
         {!projectExportDefaults.realtime && !formsEpisodes && (
           <>
             <Trans comment="Room “Ausgabe”, video settings: the project's default is “Nach Episoden”, but this session forms none and gets real time">
@@ -159,9 +160,9 @@ function OpenSettings(props: MontageVideoSettingsProps) {
           </>
         )}
         <EstimatedSize montageVideoSizeBytes={props.montageVideoSizeBytes} />
-      </span>
+      </output>
       <div className={styles.audio}>
-        <span>{formatMontageAudio(projectExportDefaults, i18n)}</span>
+        <p>{formatMontageAudio(projectExportDefaults, i18n)}</p>
         <MontageAudioMenu
           projectExportDefaults={projectExportDefaults}
           onChangeProjectExportDefaults={props.onChangeProjectExportDefaults}
@@ -186,18 +187,18 @@ export function MontageVideoSettings(props: MontageVideoSettingsProps) {
   const { projectExportDefaults } = props;
   if (props.isAlwaysOpen)
     return (
-      <div className={styles.montageVideoSettings}>
+      <section className={styles.montageVideoSettings}>
         <OpenSettings {...props} />
         <p className={styles.appliesToAll}>
           <Trans comment="Room “Ausgabe”, below the open video settings before the first export">
             Was du hier einstellst, gilt ab jetzt für alle Einsätze des Projekts.
           </Trans>
         </p>
-      </div>
+      </section>
     );
   const isRealtime = projectExportDefaults.realtime || !props.formsEpisodes;
   return (
-    <div className={styles.montageVideoSettings}>
+    <section className={styles.montageVideoSettings}>
       <p className={styles.summary}>
         <span id={summaryId}>{formatMontageVideoSettings(projectExportDefaults, isRealtime, i18n)}</span>
         <LinkButton
@@ -226,6 +227,6 @@ export function MontageVideoSettings(props: MontageVideoSettingsProps) {
       <div id={settingsId} hidden={!isOpenedByChange}>
         {isOpenedByChange && <OpenSettings {...props} />}
       </div>
-    </div>
+    </section>
   );
 }

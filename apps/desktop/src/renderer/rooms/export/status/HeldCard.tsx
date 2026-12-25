@@ -1,70 +1,35 @@
-import { Plural, Trans, useLingui } from "@lingui/react/macro";
+import { Plural, Trans } from "@lingui/react/macro";
 import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode, Ref } from "react";
 import type { ProjectExportDefaults, SessionExportOutcome, SessionView } from "../../../../shared/api.ts";
-import { getMismatchText } from "../../../errors/index.ts";
 import { Button } from "../../../ui/index.ts";
 import { getRepeatedRequest, type ExportRoomActions } from "../exportRoomActions.ts";
+import { OriginalsFinding } from "./OriginalsFinding.tsx";
 import { ExportBlockedNote, StatusCard, StatusCardActions, StatusCardNote } from "./StatusCard.tsx";
-import styles from "./HeldCard.module.css";
 
 /** The export the originals check stopped, as the main process answered it. */
 type HeldOutcome = Extract<SessionExportOutcome, { outcomeKind: "held" }>;
 
-/**
- * A bold caption (`children`) and below it the originals with a finding, one per line: short label, file name and
- * what is wrong.
- */
-function OriginalsFindingSection(props: {
-  sourceIds: readonly string[];
-  heldOutcome: HeldOutcome;
-  sessionView: SessionView;
-  children: ReactNode;
-}) {
-  const { t } = useLingui();
-  return (
-    <div className={styles.heldCard}>
-      <p>
-        <strong>{props.children}</strong>
-      </p>
-      <ul className={styles.findingList}>
-        {props.sourceIds.map((sourceId) => {
-          const source = props.sessionView.sources.find(({ id }) => id === sourceId);
-          const mismatch = props.heldOutcome.originalsCheck.checks.find(
-            (check) => check.sourceId === sourceId,
-          )?.mismatch;
-          return (
-            <li key={sourceId}>
-              <strong>{source?.label ?? sourceId}</strong> {source?.fileName}
-              {mismatch && `: ${t(getMismatchText(mismatch))}`}
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
-
 /** The originals without which the export does not work, then the ones that are merely conspicuous. */
 function OriginalsFindingSections(props: { heldOutcome: HeldOutcome; sessionView: SessionView }) {
-  const { heldOutcome } = props;
-  const { blocking, warnings } = heldOutcome.originalsCheck;
+  const { originalsCheck } = props.heldOutcome;
+  const { blocking, warnings } = originalsCheck;
   const blockingCount = blocking.length;
   const isBlocked = blockingCount > 0;
   return (
     <>
       {isBlocked && (
-        <OriginalsFindingSection sourceIds={blocking} heldOutcome={heldOutcome} sessionView={props.sessionView}>
+        <OriginalsFinding sourceIds={blocking} originalsCheck={originalsCheck} sessionView={props.sessionView}>
           <Plural
             comment="Room “Ausgabe”, card “Die Ausgabe hält an.”; #: number of original files that are missing"
             value={blockingCount}
             one="Feldspur findet eine Originaldatei nicht, ohne sie geht die Ausgabe nicht"
             other="Feldspur findet # Originaldateien nicht, ohne sie geht die Ausgabe nicht"
           />
-        </OriginalsFindingSection>
+        </OriginalsFinding>
       )}
       {warnings.length > 0 && (
-        <OriginalsFindingSection sourceIds={warnings} heldOutcome={heldOutcome} sessionView={props.sessionView}>
+        <OriginalsFinding sourceIds={warnings} originalsCheck={originalsCheck} sessionView={props.sessionView}>
           {isBlocked ? (
             <Trans comment="Room “Ausgabe”, card “Die Ausgabe hält an.”: caption of the second list, of merely conspicuous originals">
               Außerdem
@@ -74,7 +39,7 @@ function OriginalsFindingSections(props: { heldOutcome: HeldOutcome; sessionView
               Auffällig, die Ausgabe geht trotzdem
             </Trans>
           )}
-        </OriginalsFindingSection>
+        </OriginalsFinding>
       )}
     </>
   );

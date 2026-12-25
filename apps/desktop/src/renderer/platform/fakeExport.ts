@@ -142,6 +142,7 @@ const createSessionExportOverview = (projectExportDefaults: ProjectExportDefault
   nextExportDurationMs: null,
   lastExport: null,
   lastExportElsewhere: null,
+  outcomeMatch: null,
 });
 
 /** The calls of the check of an export folder; without anything said, all eight files are unchanged. */
@@ -210,7 +211,30 @@ const WRITTEN: SessionExportOutcomeWithoutStartDefaults = {
 const endExport = (
   outcomeWithoutStartDefaults: SessionExportOutcomeWithoutStartDefaults,
   { exportFolder, videoHeight }: ProjectExportDefaults,
-): SessionExportOutcome => ({ ...outcomeWithoutStartDefaults, startDefaults: { exportFolder, videoHeight } });
+): SessionExportOutcome => ({
+  ...outcomeWithoutStartDefaults,
+  outcomeId: crypto.randomUUID(),
+  startDefaults: { exportFolder, videoHeight },
+});
+
+/** Which export of the overview an outcome is about, as the main process says it; here every folder has one spelling. */
+function findOutcomeMatch(
+  sessionExportOutcome: SessionExportOutcome | null,
+  { oneTimeExportFolder, lastExport, lastExportElsewhere }: SessionExportOverview,
+  { exportFolder }: ProjectExportDefaults,
+): SessionExportOverview["outcomeMatch"] {
+  if (!sessionExportOutcome) return null;
+  const { outcomeId: matchedOutcomeId, startDefaults } = sessionExportOutcome;
+  if (sessionExportOutcome.outcomeKind !== "written")
+    return sessionExportOutcome.targetExportFolder === (oneTimeExportFolder ?? exportFolder)
+      ? { matchedOutcomeId, matchedExport: "nextExport" }
+      : null;
+  if (startDefaults.exportFolder !== exportFolder) return null;
+  if (sessionExportOutcome.folder === lastExport?.folder) return { matchedOutcomeId, matchedExport: "lastExport" };
+  if (sessionExportOutcome.folder === lastExportElsewhere?.folder)
+    return { matchedOutcomeId, matchedExport: "lastExportElsewhere" };
+  return null;
+}
 
 /** Every file and folder that is opened is where the last export left it. */
 const FOUND_ON_OPENING = {
@@ -285,11 +309,17 @@ export function createExportStandIns(options: ExportStandInOptions = {}): Export
     setProjectExportDefaults: changeProjectExportDefaults,
     chooseExportFolder: () => changeProjectExportDefaults({ exportFolder: EXPORT_FOLDER }),
     getMontageVideoBytesPerHour: async () => 0.6e9,
-    getSessionExportOverview: async () => ({
-      ...createSessionExportOverview(projectExportDefaults),
-      ...options.sessionExportOverview,
-      ...getOneTimeOverview(),
-    }),
+    getSessionExportOverview: async () => {
+      const sessionExportOverview = {
+        ...createSessionExportOverview(projectExportDefaults),
+        ...options.sessionExportOverview,
+        ...getOneTimeOverview(),
+      };
+      return {
+        ...sessionExportOverview,
+        outcomeMatch: findOutcomeMatch(sessionExportOutcome, sessionExportOverview, projectExportDefaults),
+      };
+    },
     ...oneTimeExportFolderStandIns,
     exportSession: async () => {
       sessionExportOutcome = endExport(options.sessionExportOutcome ?? WRITTEN, projectExportDefaults);

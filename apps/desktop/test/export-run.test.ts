@@ -35,6 +35,7 @@ const CANCELLED: SessionExportOutcome = {
   outcomeKind: "cancelled",
   exportFiles: [],
   targetExportFolder: "/Ausgabe",
+  outcomeId: "outcome-1",
   startDefaults: { exportFolder: "/Ausgabe", videoHeight: 720 },
 };
 
