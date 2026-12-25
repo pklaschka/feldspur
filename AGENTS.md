@@ -372,6 +372,11 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   bleiben, wie sie sind. Marken stehen wie die Marke (`runFFmpeg`). `Id` ist dagegen ein gekürztes Wort (identifier)
   und bleibt `sourceId`. Die Lint-Regel `feldspur/uppercase-abbreviations` meldet `Ui`, `Pdf`, `Utc` und `Js`. (#408,
   #413)
+- **Ein Ordner heißt in Namen `folder`.** `exportFolder`, `getBackupFolder`, `EXPORT_FOLDER`, nie `Dir`/`dir`/`DIR`;
+  heißt am selben Ort schon etwas anderes `folder`, sagt der Name, was der Ordner dort ist (`path`, `folderName`,
+  `rawFolder`). Das gilt auch für Spalten, IPC-Kanäle und Platzhalter in übersetzten Texten (`{folder}`). Namen aus
+  fremden Schnittstellen bleiben (`mkdirSync`, `outDir` von Vite). Die Lint-Regel `feldspur/folder-not-dir` meldet, was
+  der Code selbst so benennt. (#421)
 - **Kürzel, die ein anderes Wort sind, werden ausgeschrieben.** `thumbnail`, nicht `thumb` (ein `thumb` ist der Griff
   eines Schiebereglers); `normalize…` für das Angleichen von Text vor dem Vergleichen, nicht `fold…`. (#408)
 - **Wahrheitswerte sind kein Befehl.** Ein Schalter heißt nach dem Zustand (`isCompressed`), nicht nach dem Verb

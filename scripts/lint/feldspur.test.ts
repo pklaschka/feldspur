@@ -77,7 +77,7 @@ describe("Classes of a stylesheet", () => {
 describe("Run in Oxlint", () => {
   const plugin = join(dirname(fileURLToPath(import.meta.url)), "feldspur.mjs");
   const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
-  let dir: string;
+  let folder: string;
   let output: string;
 
   const createLongBody = (lineCount: number) =>
@@ -88,7 +88,7 @@ describe("Run in Oxlint", () => {
   ).join("");
 
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-lint-"));
+    folder = mkdtempSync(join(tmpdir(), "feldspur-lint-"));
     const files: Record<string, string> = {
       "rooms/a/across.ts": `import "../b/index.ts";\n`,
       "rooms/b/index.ts": `export {};\n`,
@@ -119,6 +119,22 @@ describe("Run in Oxlint", () => {
       "ui/Flags.tsx": `export const A = (p: { on: boolean }) => <p data-hidden="" data-on={p.on ? "" : undefined} data-x={p.on || undefined} data-y />;\n`,
       "ui/keys-named.ts": `declare const RUN: string[];\ndeclare const RUN_KEY: string[];\ndeclare const runKey: () => string[];\ndeclare const query: { queryKey: string[] };\nexport const a = { mutationKey: RUN };\nexport const b = { mutationKey: RUN_KEY, queryKey: runKey() };\nexport const c = { queryKey: query.queryKey };\n`,
       "ui/Borrowed.tsx": `import styles from "./Fine.module.css";\nexport const A = () => <p className={styles.fine} />;\n`,
+      // Reported: the alias, the variable, the constant, the type, its member, the function, the parameter and the key
+      // of an own object. Allowed: names of other packages, settings of tools, a member taken out of an object under
+      // another name, “direction”.
+      "folders.ts": `import { mkdirSync, readdirSync } from "node:fs";
+import { rootDir } from "./tool.ts";
+import { base as baseDir } from "./tool.ts";
+const sessionDir = rootDir;
+const EXPORT_DIRS = [baseDir];
+type BackupDirState = { dir: string; direction: number };
+function findDir(outDir: string, { dir: folder }: BackupDirState) {
+  mkdirSync(folder);
+  return { exportDir: readdirSync(outDir), sessionDir };
+}
+/** Doc. */
+export const settings = { outDir: "out", projectDir: "stage", findDir, EXPORT_DIRS };
+`,
       // Reported: the seven names with “Ui”, “Pdf”, “Utc” or “Js” (one finding per name, also for two in one). Allowed:
       // the capitals, the lowercase start of a name (`pdfPages`, `utcOffset`) and words that merely contain the letters
       // (`equilibrium`, `Uint8Buffer`, `toJson`).
@@ -226,7 +242,7 @@ export function useTitle(title: string, onShown: () => void) {
 ${big}`,
     };
     for (const [name, text] of Object.entries(files)) {
-      const path = join(dir, "apps/desktop/src/renderer", name);
+      const path = join(folder, "apps/desktop/src/renderer", name);
       mkdirSync(dirname(path), { recursive: true });
       writeFileSync(path, text);
     }
@@ -250,12 +266,13 @@ ${big}`,
       "key-names",
       "no-single-letter-names",
       "uppercase-abbreviations",
+      "folder-not-dir",
       "no-number-enum",
       "duration-with-unit",
       "effect-comment",
     ];
     writeFileSync(
-      join(dir, "lint.json"),
+      join(folder, "lint.json"),
       JSON.stringify({
         jsPlugins: [{ name: "feldspur", specifier: plugin }],
         rules: Object.fromEntries(rules.map((rule) => [`feldspur/${rule}`, "error"])),
@@ -266,7 +283,7 @@ ${big}`,
       // `CLAUDECODE`); without one, Oxlint draws each finding over several lines, with the file apart from the rule.
       output = execFileSync(
         join(root, "node_modules/.bin/vp"),
-        ["lint", "-c", join(dir, "lint.json"), "--format", "json", dir],
+        ["lint", "-c", join(folder, "lint.json"), "--format", "json", folder],
         {
           cwd: root,
           encoding: "utf8",
@@ -279,7 +296,7 @@ ${big}`,
     }
   }, 60_000);
 
-  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+  afterAll(() => rmSync(folder, { recursive: true, force: true }));
 
   /** The findings Oxlint reports, by the file's name and the rule. */
   const findHits = (file: string, rule: string) =>
@@ -314,6 +331,7 @@ ${big}`,
     ${"keys-named.ts"}           | ${"key-names"}               | ${1}
     ${"names.ts"}                | ${"no-single-letter-names"}  | ${8}
     ${"ui-case.ts"}              | ${"uppercase-abbreviations"} | ${7}
+    ${"folders.ts"}              | ${"folder-not-dir"}          | ${8}
     ${"number-cases.ts"}         | ${"no-number-enum"}          | ${4}
     ${"durations.ts"}            | ${"duration-with-unit"}      | ${7}
     ${"effects.ts"}              | ${"effect-comment"}          | ${3}
