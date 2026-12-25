@@ -57,12 +57,18 @@ Im Ordner liegen vielleicht auch Dateien der Forschenden. Diese Regeln binden je
   Eine Datei, für die die Liste gebürgt hat und die danach noch gespeichert wird, hält an. Für eine verbürgte Datei
   gilt von da an der Stempel, den sie beim Lesen hatte (`ExportFolder`), damit sie nach einem Abbruch nicht wieder
   als geändert gilt: Die Liste ist dann schon entfernt. Verbürgte Dateien werden trotzdem neu geschrieben und
-  verlieren ihren Schlüssel zum Liegenlassen: Die Liste sagt nicht, aus welchem Stand des Projekts sie stammen. Eine Kopie eines Originals mit gleicher Größe und eine Datei, die während der Ausgabe geändert
+  verlieren ihren Schlüssel zum Liegenlassen: Die Liste sagt nicht, aus welchem Stand des Projekts sie stammen. Kennt der Stand
+  für eine Datei gar keinen Stempel (Projekt aus der Zeit vor der Ausgabe), nennt die Liste sie aber mit einer anderen
+  Prüfsumme, gilt sie ebenfalls als geändert. Damit die Liste nie für die Arbeit eines Menschen bürgt, steht darin,
+  was Feldspur geschrieben hat, nicht, was am Ende daliegt: Wer Notizen ins Einsatztranskript speichert, während noch
+  das Montagevideo entsteht, dessen Datei meldet die Prüfung als geändert (`ExportJob.checksumByFileName`).
+  Montagevideo und Kopie der Projektdatei fehlen in diesem Fall in der Liste. Einer Liste, die nicht von der Ausgabe
+  stammt, glaubt Feldspur nicht. Eine Kopie eines Originals mit gleicher Größe und eine Datei, die während der Ausgabe geändert
   wird, zeigen sich erst, unmittelbar bevor ihr Platz belegt würde (`ExportFolder.claim`): Dann endet die Ausgabe
   dort unvollständig, die Datei bleibt, wie sie ist. Eine gelöschte Datei hält nicht an, sie wird neu geschrieben;
   ebenso wenig eine Datei, die ohnehin liegen bleibt (eine Kopie eines Originals mit neuer Änderungszeit und gleichem
   Inhalt).
-- **Grenze:** Ohne Stempel lässt sich nichts erkennen (Stand aus einer älteren Version; Datei, deren Platz eine
+- **Grenze:** Ohne Stempel und ohne Prüfsummenliste lässt sich nichts erkennen (Stand aus einer älteren Version; Datei, deren Platz eine
   abgestürzte Ausgabe schon belegt hatte: `claim` nimmt den alten Stempel zurück, damit Feldspurs neue Datei nach
   einem Absturz nicht als geändert gilt); eine solche Datei wird wie bisher neu geschrieben oder entfernt. Endet die
   Ausgabe ohne Absturz zwischen `claim` und dem Umbenennen (abgebrochen; alte Datei in einem anderen Programm

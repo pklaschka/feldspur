@@ -65,6 +65,22 @@ describe("Writing via a part file", () => {
     expect(wait).toHaveBeenCalledWith(500, undefined, expect.anything());
   });
 
+  it("asks before every attempt, and leaves a file that was saved while another program held it", async () => {
+    // Given: the file is open in Word; the person saves it there after the first attempt
+    lock.refusalCount = 1;
+    const beforeReplacing = vi.fn(() => {
+      if (readFileSync(path, "utf8") !== "alt") throw new TypeError("changed");
+      writeFileSync(path, "Notizen");
+    });
+    // When
+    const writing = writeViaPartFile(path, (partPath) => writeFile(partPath, "neu"), { beforeReplacing });
+    // Then
+    await expect(writing).rejects.toThrow("changed");
+    expect(beforeReplacing).toHaveBeenCalledTimes(2);
+    expect(readFileSync(path, "utf8")).toBe("Notizen");
+    expect(readdirSync(dir)).toEqual(["Tag.docx"]);
+  });
+
   it.each(["EPERM", "EBUSY"])(
     "gives up after ten attempts and names the file, not the part file (%s)",
     async (code) => {
@@ -99,7 +115,7 @@ describe("Writing via a part file", () => {
     },
   ])("leaves the old file and no part file after $end", async ({ write, name }) => {
     const controller = new AbortController();
-    const writing = writeViaPartFile(path, (partPath) => write(partPath, controller), controller.signal);
+    const writing = writeViaPartFile(path, (partPath) => write(partPath, controller), { signal: controller.signal });
     await expect(writing).rejects.toMatchObject({ name });
     expect(readFileSync(path, "utf8")).toBe("alt");
     expect(readdirSync(dir)).toEqual(["Tag.docx"]);

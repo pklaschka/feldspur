@@ -39,7 +39,7 @@ import { createProtectionCheck, type ProtectionCheck } from "./export-protection
 import { getChosenKinds } from "./export-settings.ts";
 import { renderExportStills } from "./export-stills.ts";
 import { createWorkDir, removeWorkDir } from "./export-work-dir.ts";
-import { EXPORT_FILE_WRITERS, getKnownChecksums, type ExportJob } from "./export-writers.ts";
+import { EXPORT_FILE_WRITERS, getKnownChecksums, noteKeptChecksum, type ExportJob } from "./export-writers.ts";
 import { getOutPath, removeLeftPartFiles } from "./export-write.ts";
 import { DEFAULT_FORMAT } from "./layout.ts";
 import { log, logSince } from "./log.ts";
@@ -78,6 +78,7 @@ async function clearFolder(
 ): Promise<void> {
   const hadOriginals = leftoverFileNames.some((fileName) => fileName.startsWith(`${ORIGINALS_DIR}/`));
   for (const fileName of fileNamesToClear) {
+    folder.requireUnchanged(fileName);
     await rm(getOutPath(outDir, fileName), { force: true, maxRetries: 3, retryDelay: 100 });
     folder.forget(fileName);
   }
@@ -102,6 +103,7 @@ async function writeFolder(exportJob: ExportJob, folderPlan: FolderPlan, isProte
   for (const kind of kindsToKeep) {
     log("export", `kept in the folder: ${folderPlan.exportNames.fileNamesByKind.get(kind)?.join(", ")}`);
     folder.finish(kind, "kept");
+    await noteKeptChecksum(exportJob, kind);
   }
   folder.reportFiles();
   const kindsToWrite = [...folderPlan.exportNames.fileNamesByKind.keys()].filter((kind) => !kindsToKeep.includes(kind));
@@ -212,6 +214,7 @@ async function prepareExportJob(
       folder,
       montageResult: null,
       copyResult: { files: [], kept: [], missing: [] },
+      checksumByFileName: new Map(),
     };
     return { exportJob, folderPlan, isProtected };
   } catch (error) {

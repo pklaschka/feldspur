@@ -45,8 +45,16 @@ export function getOutPath(outDir: string, name: string): string {
  * Puts a complete file in the place of another, in one step. A file someone holds is tried again for a while; if that
  * does not help, the error names the file in its place, not the part file.
  */
-async function replaceFile(partPath: string, path: string, signal: AbortSignal | undefined): Promise<void> {
+async function replaceFile(
+  partPath: string,
+  path: string,
+  { signal, beforeReplacing }: WriteViaPartFileOptions,
+): Promise<void> {
   for (let attempt = 1; ; attempt++) {
+    signal?.throwIfAborted();
+    await beforeReplacing?.();
+    // Cancelled just now: the old file stays.
+    signal?.throwIfAborted();
     try {
       await rename(partPath, path);
       return;
@@ -76,6 +84,16 @@ async function removePartFile(partPath: string): Promise<void> {
   );
 }
 
+/** What `writeViaPartFile` minds besides the content. */
+interface WriteViaPartFileOptions {
+  signal?: AbortSignal;
+  /**
+   * Called when the part file is complete and lies on the drive, right before each attempt to give it its name; what
+   * throws here keeps it from that. Between two attempts the person may have saved the file that lies there.
+   */
+  beforeReplacing?: () => void | Promise<void>;
+}
+
 /**
  * Creates a file via its part file. If `writePartFile` fails or is cancelled, what lay at `path` before stays as it was
  * and no part file is left.
@@ -83,15 +101,14 @@ async function removePartFile(partPath: string): Promise<void> {
 export async function writeViaPartFile(
   path: string,
   writePartFile: (partPath: string) => Promise<void>,
-  signal?: AbortSignal,
+  options: WriteViaPartFileOptions = {},
 ): Promise<void> {
   const partPath = getPartFilePath(path);
   try {
     await rm(partPath, { force: true });
     await writePartFile(partPath);
     await flushFile(partPath);
-    signal?.throwIfAborted();
-    await replaceFile(partPath, path, signal);
+    await replaceFile(partPath, path, options);
   } catch (error) {
     await removePartFile(partPath);
     throw error;

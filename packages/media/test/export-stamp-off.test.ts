@@ -4,6 +4,7 @@
  * Without the list, without the file in it, or with another checksum it stops as for any changed file
  * (`export-changed-files.test.ts`). With real FFmpeg.
  */
+import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { ProjectStore, type ExportSettings } from "@feldspur/core";
@@ -220,6 +221,103 @@ describe.skipIf(!hasFFmpeg())("A file of the last export whose stamp is off", ()
     expect(actionsOfNextExport.montageVideo).toBe("write");
     expect(getRecord().isIncomplete).toBe(false);
     expect(await verifyFolder(day.outDir)).toMatchObject({ missingFileNames: [], changedFileNames: [] });
+  });
+
+  it.each`
+    fileName                               | savedAtStep        | what
+    ${TRANSCRIPT_NAME}                     | ${"originalsCopy"} | ${"a file written before"}
+    ${`${BASE_NAME}_Begleitprotokoll.csv`} | ${"originalsCopy"} | ${"a file kept in the folder"}
+    ${PROJECT_COPY_NAME}                   | ${"checksumList"}  | ${"the copy of the project file"}
+  `(
+    "stops the next export at $what that someone saves while this one goes on",
+    async ({ fileName, savedAtStep }: { fileName: string; savedAtStep: string }) => {
+      // Given: an export, and one after it during which the person writes into a file that is already finished
+      await exportDay(day, WITH_LIST);
+      const path = join(day.outDir, fileName);
+      let isSaved = false;
+      await exportDay(day, WITH_LIST, {
+        onProgress: (step) => {
+          if (step !== savedAtStep || isSaved) return;
+          isSaved = true;
+          writeFileSync(path, "meine Notizen");
+        },
+      });
+      // Then: it went through and left the file; its checksum list does not vouch for it
+      expect(isSaved).toBe(true);
+      expect(readFileSync(path, "utf8")).toBe("meine Notizen");
+      const { changedFileNames, unlistedFileNames } = await verifyFolder(day.outDir);
+      expect([...changedFileNames, ...unlistedFileNames]).toEqual([fileName]);
+      // When: exported again. Then
+      await expect(exportDay(day, WITH_LIST)).rejects.toMatchObject(getStopAt(fileName));
+      expect(readFileSync(path, "utf8")).toBe("meine Notizen");
+    },
+  );
+
+  it("stops the next export at a copy of an original that someone changes while the others are copied", async () => {
+    // Given: an export during which the person draws on the copy of the photo, once it lies there
+    let photoCopyName: string | undefined;
+    await exportDay(day, WITH_LIST, {
+      onFolderStateChange: (folderState) => {
+        const copyName = folderState.files.find((fileName) => fileName.endsWith(".jpg"));
+        if (photoCopyName || !copyName || !folderState.fileStamps[copyName]) return;
+        photoCopyName = copyName;
+        writeFileSync(join(day.outDir, copyName), "meine Zeichnung");
+      },
+    });
+    expect(photoCopyName).toBeDefined();
+    // When, Then
+    await expect(exportDay(day, WITH_LIST)).rejects.toMatchObject(getStopAt(photoCopyName!));
+    expect(readFileSync(join(day.outDir, photoCopyName!), "utf8")).toBe("meine Zeichnung");
+  });
+
+  it("stops at a copy of an original that someone changes before it is its turn to be checked", async () => {
+    // Given: an export whose list knows the copy, which therefore need not be read
+    await exportDay(day, WITH_LIST);
+    const photoCopyName = getRecord().files.find((fileName) => fileName.endsWith(".jpg"))!;
+    const photoCopyPath = join(day.outDir, photoCopyName);
+    // When: the next one is under way, and the person changes a byte of it
+    let isChanged = false;
+    const nextExport = exportDay(day, WITH_LIST, {
+      onProgress: (step) => {
+        if (step !== "sessionTranscript" || isChanged) return;
+        isChanged = true;
+        const content = readFileSync(photoCopyPath);
+        writeFileSync(photoCopyPath, Buffer.concat([content.subarray(0, -1), Buffer.from([content.at(-1)! ^ 1])]));
+        shiftModifiedTime(photoCopyPath, 60_000);
+      },
+    });
+    // Then
+    await expect(nextExport).rejects.toMatchObject(getStopAt(photoCopyName));
+    expect(isChanged).toBe(true);
+  });
+
+  it("stops at a changed file also if the project knows nothing of the export, as long as the list does", async () => {
+    // Given: an export, and the project from before it (a backup)
+    await exportDay(day, WITH_LIST);
+    day.store.deleteExportRecord(day.sessionId);
+    const transcriptPath = join(day.outDir, TRANSCRIPT_NAME);
+    writeFileSync(transcriptPath, "meine Notizen");
+    const folderBefore = readFolder(day.outDir);
+    // Then
+    await expect(exportDay(day, WITH_LIST)).rejects.toMatchObject(getStopAt(TRANSCRIPT_NAME));
+    expect(readFolder(day.outDir)).toEqual(folderBefore);
+    // When: the file is out of the way. Then: the unchanged ones do not stop it
+    rmSync(transcriptPath);
+    await exportDay(day, WITH_LIST);
+    expect(getRecord().isIncomplete).toBe(false);
+  });
+
+  it("does not believe a checksum list that the export did not write", async () => {
+    // Given: an export without the list; the person changes a file and makes a list of their own afterwards
+    const settings = { ...WITH_LIST, manifest: false };
+    await exportDay(day, settings);
+    const transcriptPath = join(day.outDir, TRANSCRIPT_NAME);
+    writeFileSync(transcriptPath, "meine Notizen");
+    const checksum = createHash("sha256").update("meine Notizen").digest("hex");
+    writeFileSync(join(day.outDir, MANIFEST_NAME), `${checksum}  ${TRANSCRIPT_NAME}\n`);
+    // Then
+    await expect(exportDay(day, settings)).rejects.toMatchObject(getStopAt(TRANSCRIPT_NAME));
+    expect(readFileSync(transcriptPath, "utf8")).toBe("meine Notizen");
   });
 
   it("can be cancelled while it reads the files, and has changed nothing then", async () => {

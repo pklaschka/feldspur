@@ -16,7 +16,13 @@ import {
   type ExportFileProgress,
   type ExportFileState,
 } from "./export-files.ts";
-import { getFileStampText, getSizeBytesFromStamp, isFileChangedSince, type ExportFolderState } from "./export-keep.ts";
+import {
+  getFileStampText,
+  getSizeBytesFromStamp,
+  isFileChangedSince,
+  MISSING_FILE_STAMP,
+  type ExportFolderState,
+} from "./export-keep.ts";
 import { EXPORT_FILE_NAME_BY_KIND } from "./export-names.ts";
 import type { ExportNames } from "./export-plan.ts";
 import { createForeignFileCheck } from "./export-ownership.ts";
@@ -49,6 +55,14 @@ export interface ExportFolderOptions {
 const hasKey = (kind: ExportFileKind | null, keys: ReusableFileKeys): kind is keyof ReusableFileKeys =>
   kind !== null && kind in keys;
 
+/** What lay in the place of a file when `claim` was called for it first. */
+interface FileClaim {
+  /** The stamp noted for the file until then, which `claim` took back; undefined if none was known. */
+  notedStamp: string | undefined;
+  /** The stamp it really had (`getFileStampText`); “missing” if the place was free. */
+  stampThen: string;
+}
+
 export class ExportFolder {
   readonly #options: ExportFolderOptions;
   readonly #stateByKind: Map<ExportFileKind, ExportFileState>;
@@ -56,8 +70,8 @@ export class ExportFolder {
   readonly #finishedNamesByKind = new Map<ExportFileKind, readonly string[]>();
   /** Files in the folder that belong to this or the last export, with their stamps (undefined: none known). */
   readonly #stampByFileName: Map<string, string | undefined>;
-  /** The stamps `claim` took back, by file name: of files of the last export whose place this one was about to take. */
-  readonly #stampTakenBackByFileName = new Map<string, string>();
+  /** The files whose place this export was about to take (`claim`), by name. */
+  readonly #claimByFileName = new Map<string, FileClaim>();
   readonly #keysInFolder: ReusableFileKeys;
   readonly #isForeignSinceStart: (fileName: string) => boolean;
 
@@ -140,6 +154,11 @@ export class ExportFolder {
     return !this.#stampByFileName.has(fileName) && this.#isForeignSinceStart(fileName);
   }
 
+  /** Whether someone changed a file since it was noted, by this export or the last one (`isFileChangedSince`). */
+  isChanged(fileName: string): boolean {
+    return isFileChangedSince(this.getPath(fileName), this.#stampByFileName.get(fileName));
+  }
+
   /**
    * To be called before a file of the last export is replaced or taken out. Such a file holds work of the person's if
    * someone changed it since (`isFileChangedSince`), and stays as it is. A file without a stamp is replaced as it
@@ -149,27 +168,37 @@ export class ExportFolder {
    * @throws `media/export.changedFileInFolder`
    */
   requireUnchanged(fileName: string): void {
-    if (isFileChangedSince(this.getPath(fileName), this.#stampByFileName.get(fileName)))
+    if (this.isChanged(fileName))
       throw EXPORT_ERRORS.changedFileInFolder({ folderName: basename(this.#options.dir), fileName });
   }
 
   /**
-   * To be called when a file is complete, right before it gets its name. From then on it counts as Feldspur's own, so
-   * that a crash the moment after does not leave one that nobody owns up to.
+   * To be called when a file is complete, right before it gets its name, and again before each further attempt. From
+   * then on it counts as Feldspur's own, so that a crash the moment after does not leave one that nobody owns up to.
    *
    * @throws `media/export.foreignFileInFolder` if the person has put a file of that name there meanwhile.
    * @throws `media/export.changedFileInFolder` if they changed the one of the last export that lies there, before or
    *   while this export ran (a copy of an original with the size of its original only shows when it is read).
    */
   claim(fileName: string): void {
-    if (this.isForeign(fileName))
-      throw EXPORT_ERRORS.foreignFileInFolder({ folderName: basename(this.#options.dir), fileName });
+    const folderName = basename(this.#options.dir);
+    const stampNow = getFileStampText(this.getPath(fileName));
+    const earlierClaim = this.#claimByFileName.get(fileName);
+    if (earlierClaim) {
+      // Another program held the file, and the person saved it there before letting go.
+      if (stampNow === earlierClaim.stampThen || stampNow === MISSING_FILE_STAMP) return;
+      throw earlierClaim.stampThen === MISSING_FILE_STAMP
+        ? EXPORT_ERRORS.foreignFileInFolder({ folderName, fileName })
+        : EXPORT_ERRORS.changedFileInFolder({ folderName, fileName });
+    }
+    if (this.isForeign(fileName)) throw EXPORT_ERRORS.foreignFileInFolder({ folderName, fileName });
     this.requireUnchanged(fileName);
-    const stampAtLastExport = this.#stampByFileName.get(fileName);
-    if (this.#stampByFileName.has(fileName) && stampAtLastExport === undefined) return;
+    const isNoted = this.#stampByFileName.has(fileName);
+    const notedStamp = this.#stampByFileName.get(fileName);
+    this.#claimByFileName.set(fileName, { notedStamp, stampThen: stampNow });
+    if (isNoted && notedStamp === undefined) return;
     // The stamp of the file that lay there no longer holds: after a crash between renaming and `finish` it would make
     // Feldspur's new file look like one someone changed.
-    if (stampAtLastExport !== undefined) this.#stampTakenBackByFileName.set(fileName, stampAtLastExport);
     this.#stampByFileName.set(fileName, undefined);
     this.reportFolderState();
   }
@@ -190,9 +219,10 @@ export class ExportFolder {
     fileNames: readonly string[] = this.#options.exportNames.fileNamesByKind.get(kind) ?? [],
   ): void {
     this.#finishedNamesByKind.set(kind, fileNames);
-    // A kept file has the stamp it was recognized by; a new one would vouch for a change made just now.
+    // A kept file has the stamp it was recognized by, a copy the one from when it was complete (`addCopy`); a new one
+    // would vouch for a change the person made since.
     for (const fileName of fileNames)
-      if (state === "done" || !this.#stampByFileName.has(fileName))
+      if (this.#stampByFileName.get(fileName) === undefined)
         this.#stampByFileName.set(fileName, getFileStampText(this.getPath(fileName)));
     if (hasKey(kind, this.#keysInFolder)) this.#keysInFolder[kind] = this.#options.reusableFileKeys[kind];
     // First the project file, then the UI: what counts as being in the folder is remembered.
@@ -231,15 +261,17 @@ export class ExportFolder {
 
   /**
    * A file whose place was claimed, but which was then not noted as finished: mostly the new file never got its name
-   * (cancelled, or the old one is held by another program). If nothing lies there, the file is forgotten. If the file
-   * of the last export still lies there as it was, it has its stamp again: without it the next export would replace
-   * it also after someone changed it.
+   * (cancelled, or the old one is held by another program). If nothing lies there, the file is forgotten. The file of
+   * the last export has its stamp again, as it is or changed since: without it the next export would replace it
+   * although it holds work of the person's. A file whose stamp was never known is forgotten if it changed since the
+   * claim: then it is the person's.
    */
   #settleClaimedFile(fileName: string): void {
-    const path = this.getPath(fileName);
-    if (!existsSync(path)) this.forget(fileName);
-    else if (getFileStampText(path) === this.#stampTakenBackByFileName.get(fileName))
-      this.#stampByFileName.set(fileName, this.#stampTakenBackByFileName.get(fileName));
+    const claim = this.#claimByFileName.get(fileName);
+    const stampNow = getFileStampText(this.getPath(fileName));
+    if (stampNow === MISSING_FILE_STAMP) this.forget(fileName);
+    else if (claim?.notedStamp !== undefined) this.#stampByFileName.set(fileName, claim.notedStamp);
+    else if (claim && claim.stampThen !== stampNow) this.forget(fileName);
   }
 
   /** Whether all finished files of a kind lie in the folder. */
@@ -257,14 +289,10 @@ export class ExportFolder {
     if (!fileName) throw createBugError("media/export", `File that is not part of the export: ${kind}`);
     this.start(kind);
     const path = this.getPath(fileName);
-    await writeViaPartFile(
-      path,
-      async (partPath) => {
-        await writePartFile(partPath);
-        this.claim(fileName);
-      },
-      this.#options.signal,
-    );
+    await writeViaPartFile(path, writePartFile, {
+      signal: this.#options.signal,
+      beforeReplacing: () => this.claim(fileName),
+    });
     log("export", `writes ${what} ${path} (${logSize((await stat(path)).size)})`);
     this.finish(kind, "done");
   }

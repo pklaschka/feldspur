@@ -173,6 +173,9 @@ describe("Copying", () => {
     // When: exported again, then the copy still counts
     const result = await copyOriginals(out, plan, { previousFiles: [plan[0]!.path] });
     expect(result).toEqual({ files: [plan[0]!.path], kept: [plan[0]!.path], missing: [] });
+    // When: every copy is to be made anew. Then: this one cannot be, and still counts
+    const resultOfRewriting = await copyOriginals(out, plan, { previousFiles: [plan[0]!.path], copyAllAnew: true });
+    expect(resultOfRewriting).toEqual(result);
   });
 
   it("skips a missing original and names it", async () => {

@@ -304,6 +304,42 @@ describe.skipIf(!hasFFmpeg())("A file of the last export that someone changed si
     expect(readFileSync(transcriptPath, "utf8")).toBe("meine Notizen");
   });
 
+  it("still stops at a file changed while an export was trying to replace it", async () => {
+    // Given: a finished export, and one after it that finds the session transcript held by Word: the person saves
+    // their notes there and cancels
+    const settings = { ...DAY_SETTINGS, video: false };
+    await exportDay(day, settings);
+    const transcriptPath = join(day.outDir, TRANSCRIPT_NAME);
+    const controller = new AbortController();
+    const cancelledExport = exportDay(day, settings, {
+      signal: controller.signal,
+      onFolderStateChange: (folderState) => {
+        day.store.saveExportRecord({ ...getRecord(), ...folderState, isIncomplete: true });
+        if (!folderState.files.includes(TRANSCRIPT_NAME) || TRANSCRIPT_NAME in folderState.fileStamps) return;
+        writeFileSync(transcriptPath, "meine Notizen");
+        controller.abort();
+      },
+    });
+    await expect(cancelledExport).rejects.toMatchObject({ name: "AbortError" });
+    // Then
+    await expect(exportDay(day, settings)).rejects.toMatchObject(getStopAt(TRANSCRIPT_NAME));
+    expect(readFileSync(transcriptPath, "utf8")).toBe("meine Notizen");
+  });
+
+  it("does not stop at a copy whose original was missing while every file was written anew", async () => {
+    // Given: an export with originals; the drive with the sound is unplugged
+    const settings = { ...DAY_SETTINGS, video: false, originals: true, manifest: true };
+    await exportDay(day, settings);
+    const { originalPath } = findSource(day, "ZOOM0001.m4a");
+    renameSync(originalPath, `${originalPath}.weg`);
+    // When: every file is written anew. Then: the copy from before still belongs to the export
+    await exportDay(day, settings, { rewriteAll: true }).finally(() => renameSync(`${originalPath}.weg`, originalPath));
+    expect((await verifyFolder(day.outDir)).unlistedFileNames).toEqual([]);
+    // When: exported again. Then: nothing is in the way
+    await exportDay(day, settings);
+    expect(getRecord().isIncomplete).toBe(false);
+  });
+
   it(
     "never stops on the way through export, export again, cancelled export, export again",
     { timeout: 180_000 },

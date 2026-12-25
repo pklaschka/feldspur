@@ -107,11 +107,19 @@ export interface CopyResult {
 export interface CopyOriginalsOptions {
   /** Copies of the last export in the same folder: with the same content they stay. */
   previousFiles?: readonly string[];
-  /** Checksums known for copies in the folder, so that they need not be read again (`readChecksumsInFolder`). */
-  knownChecksums?: ReadonlyMap<string, string>;
+  /** Make every copy anew, also one that could stay; one whose original is missing stays all the same. */
+  copyAllAnew?: boolean;
+  /**
+   * The checksum known for a copy in the folder, so that it need not be read again (`readChecksumsInFolder`). Asked when
+   * it is the copy's turn: hours may have passed since the export began.
+   */
+  getKnownChecksum?: (path: string) => string | undefined;
   signal?: AbortSignal;
   onProgress?: (done: number, total: number) => void;
-  /** A copy is complete and checked, and gets its name next; what throws here keeps it from that. */
+  /**
+   * A copy is complete and checked, and gets its name next; what throws here keeps it from that. Called again before
+   * each further attempt if another program holds the file in its place.
+   */
   onCopyComplete?: (path: string) => void;
   /** A copy lies in the folder, complete and checked. */
   onCopyInFolder?: (path: string) => void;
@@ -149,9 +157,8 @@ async function copyOriginal(
       );
       const checksum = await computeFileSha256(partPath, { signal, onBytes: (bytes) => onBytes(writtenBytes + bytes) });
       if (checksum !== source.sha256) throw E.copyMismatch({ label: source.label, fileName: source.fileName });
-      onComplete();
     },
-    signal,
+    { signal, beforeReplacing: onComplete },
   );
 }
 
@@ -174,9 +181,7 @@ export async function copyOriginals(
     const stats = await stat(dest).catch(() => null);
     if (!stats?.isFile() || stats.size !== source.sizeBytes || !previous.has(path)) return false;
     const onBytes = (bytes: number) => onProgress?.(done + bytes, total);
-    return (
-      (options.knownChecksums?.get(path) ?? (await computeFileSha256(dest, { signal, onBytes }))) === source.sha256
-    );
+    return (options.getKnownChecksum?.(path) ?? (await computeFileSha256(dest, { signal, onBytes }))) === source.sha256;
   };
   onProgress?.(done, total);
   for (const { source, path } of plan) {
@@ -185,7 +190,10 @@ export async function copyOriginals(
     // The original itself lies at this place (project opened from the session's export folder and the copies linked as
     // originals): it is its own copy.
     const isOriginalItself = existsSync(dest) && isSameFile(source.originalPath, dest);
-    if (isOriginalItself || (await isCopyOf(source, path, dest))) {
+    // Without its original a copy cannot be made anew. Left out, it would lie in the folder as a file nobody knows,
+    // and stop every later export.
+    const canStay = !options.copyAllAnew || !existsSync(source.originalPath);
+    if (isOriginalItself || (canStay && (await isCopyOf(source, path, dest)))) {
       log("export", `copy stays: ${path}`);
       result.files.push(path);
       result.kept.push(path);

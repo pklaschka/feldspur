@@ -10,7 +10,7 @@ import { mkdir, readFile, rmdir } from "node:fs/promises";
 import { basename, dirname, resolve } from "node:path";
 import { MANIFEST_NAME } from "./dataset.ts";
 import { EXPORT_ERRORS } from "./export-errors.ts";
-import { getFileStampText, isFileChangedSince } from "./export-keep.ts";
+import { getFileStampText, isFileChangedSince, MISSING_FILE_STAMP } from "./export-keep.ts";
 import { isSameFile, type ProtectionCheck } from "./export-protection.ts";
 import { ensureSpace, type SpaceNeed } from "./export-space.ts";
 import { createForeignFileCheck } from "./export-ownership.ts";
@@ -110,6 +110,14 @@ function isChecksumListOnly(text: string): boolean {
  */
 export type VouchedFileStamps = ReadonlyMap<string, string>;
 
+/** Files the export would replace or take out, and of which the stamps leave open whether someone changed them. */
+interface UnprovenFiles {
+  /** The stamp is off from the one the last export noted (`isFileChangedSince`). */
+  offStamp: readonly string[];
+  /** The project file knows no stamp: it is from before the export in the folder (opened from an older backup). */
+  withoutStamp: readonly string[];
+}
+
 /**
  * Sorts files whose stamp is off from the last export's: someone changed them, or they only look like it. The checksum
  * list in the folder tells: a file it names with the checksum the file has now lies there as an export wrote it. It only
@@ -119,27 +127,33 @@ export type VouchedFileStamps = ReadonlyMap<string, string>;
  * same. The list itself is not in it, and holds only what is derived from the other files: it counts as long as it is
  * nothing but a checksum list.
  *
+ * A file without a stamp counts as changed if the list names it with another checksum. If the list says nothing about
+ * it, nobody knows, and it is replaced as it always was. A list that is not the export's own (`ownFileNames`) says
+ * nothing at all: someone may have made it after changing the files.
+ *
  * Reads each of the files completely, also a montage video of several GB. Hence nothing is read if the list is missing
  * or does not name one of them: then that one counts as changed.
  *
- * @param fileNames The files whose stamp is off (`isFileChangedSince`).
  * @returns `vouchedFileStamps`: the stamp each file had when it was read and found unchanged, by its name;
  *   `changedFileName`: the first file nothing vouches for, null if there is none.
  */
 async function findChangedFile(
-  outDir: string,
-  fileNames: readonly string[],
-  { signal, onStampCheckProgress }: Pick<FolderChecks, "signal" | "onStampCheckProgress">,
+  { offStamp, withoutStamp }: UnprovenFiles,
+  { outDir, ownFileNames, signal, onStampCheckProgress }: FolderChecks,
 ): Promise<{ vouchedFileStamps: Map<string, string>; changedFileName: string | null }> {
   const vouchedFileStamps = new Map<string, string>();
-  if (fileNames.length === 0) return { vouchedFileStamps, changedFileName: null };
+  if (offStamp.length + withoutStamp.length === 0) return { vouchedFileStamps, changedFileName: null };
   const listStampText = getFileStampText(getOutPath(outDir, MANIFEST_NAME));
-  const listText = await readFile(getOutPath(outDir, MANIFEST_NAME), "utf8").catch(() => "");
+  const listText = ownFileNames.includes(MANIFEST_NAME)
+    ? await readFile(getOutPath(outDir, MANIFEST_NAME), "utf8").catch(() => "")
+    : "";
   const checksumByFileName = new Map(parseManifest(listText).map(({ sha, path }) => [path, sha]));
-  const unlistedFileName = fileNames.find((fileName) =>
-    fileName === MANIFEST_NAME ? !isChecksumListOnly(listText) : !checksumByFileName.has(fileName),
-  );
+  const isUnlisted = (fileName: string) =>
+    fileName === MANIFEST_NAME ? !isChecksumListOnly(listText) : !checksumByFileName.has(fileName);
+  const unlistedFileName =
+    offStamp.find(isUnlisted) ?? withoutStamp.find((fileName) => fileName === MANIFEST_NAME && isUnlisted(fileName));
   if (unlistedFileName !== undefined) return { vouchedFileStamps, changedFileName: unlistedFileName };
+  const fileNames = [...offStamp, ...withoutStamp.filter((fileName) => !isUnlisted(fileName))];
   for (const [index, fileName] of fileNames.entries()) {
     onStampCheckProgress?.(index, fileNames.length);
     if (fileName === MANIFEST_NAME) {
@@ -168,12 +182,18 @@ async function findChangedFile(
  */
 async function ensureNothingChangedLost(folderChecks: FolderChecks): Promise<VouchedFileStamps> {
   const { outDir, fileNamesToWrite, fileNamesToRemove, fileStampsAtLastExport, isProtected } = folderChecks;
-  const fileNamesOffStamp = [...fileNamesToWrite, ...fileNamesToRemove].filter((fileName) => {
+  const fileNamesInFolder = [...fileNamesToWrite, ...fileNamesToRemove].filter((fileName) => {
     const path = getOutPath(outDir, fileName);
     // An original or the open project file is neither replaced nor taken out.
-    return !isProtected(path) && isFileChangedSince(path, fileStampsAtLastExport[fileName]);
+    return !isProtected(path) && getFileStampText(path) !== MISSING_FILE_STAMP;
   });
-  const { vouchedFileStamps, changedFileName } = await findChangedFile(outDir, fileNamesOffStamp, folderChecks);
+  const unprovenFiles: UnprovenFiles = {
+    offStamp: fileNamesInFolder.filter((fileName) =>
+      isFileChangedSince(getOutPath(outDir, fileName), fileStampsAtLastExport[fileName]),
+    ),
+    withoutStamp: fileNamesInFolder.filter((fileName) => fileStampsAtLastExport[fileName] === undefined),
+  };
+  const { vouchedFileStamps, changedFileName } = await findChangedFile(unprovenFiles, folderChecks);
   if (changedFileName !== null)
     throw EXPORT_ERRORS.changedFileInFolder({ folderName: basename(outDir), fileName: changedFileName });
   return vouchedFileStamps;
