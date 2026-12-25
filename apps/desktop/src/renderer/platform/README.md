@@ -15,7 +15,8 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
   Mutation neu gefragt, weil keine Antwort es mitbringt. `getSessionViewQuery()` holt die Ansicht eines Einsatzes,
   `setSessionView()` setzt sie ein. Die Ansicht ist immer die letzte Antwort: was sich an ihr gegenüber früher
   geändert hat (`placementsBeforeChange`), sagt der Hauptprozess selbst; niemand vergleicht dafür mit einer älteren
-  Ansicht aus dem Zwischenspeicher.
+  Ansicht aus dem Zwischenspeicher. `setSessionViewThen()` räumt im selben Moment weg, was bis zur Antwort an ihrer
+  Stelle stand (ein Entwurf, ein Text auf dem Weg).
 - `getSessionPreviewQuery()`: was der Raum „Vorschau“ von einem Einsatz zeigt (Viewer und Montage zum Abspielen aus den
   Originalen), je eine Antwort mit und ohne Zwischenzeiten. Veraltet mit jeder neuen Ansicht des Einsatzes
   (`setSessionView()`) und mit neuen Hüllkurven (`invalidateEnvelopes()`); solange neu gefragt wird, bleibt die alte

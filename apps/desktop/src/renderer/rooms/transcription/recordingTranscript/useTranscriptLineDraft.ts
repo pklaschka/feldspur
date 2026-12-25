@@ -1,5 +1,7 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useState } from "react";
 import type { SourceView, TranscriptLineView } from "../../../../shared/api.ts";
+import { setSessionViewThen } from "../../../platform/index.ts";
 import { transcription } from "../store.ts";
 import type { ChangeTranscriptLines } from "./editedTranscriptLineActions.ts";
 import { reopenTranscriptLineEditor, setEditedTranscriptLineDraft } from "./transcriptLineEdit.ts";
@@ -8,6 +10,7 @@ import {
   findUnsavedTranscriptLineEdit,
   forgetUnsavedTranscriptLineEdit,
   keepUnsavedTranscriptLineEdit,
+  refuseUnsavedTranscriptLineEdit,
 } from "./unsavedTranscriptLineEdits.ts";
 import { useUnsavedTranscriptLineToast } from "./useUnsavedTranscriptLineToast.ts";
 
@@ -38,6 +41,7 @@ export function useTranscriptLineDraft(
   transcriptLine: TranscriptLineView,
   changeTranscriptLines: ChangeTranscriptLines,
 ): TranscriptLineDraft {
+  const queryClient = useQueryClient();
   const [unsavedEdit] = useState(() => findUnsavedTranscriptLineEdit(transcriptLine.id));
   const [speaker, setSpeaker] = useState(unsavedEdit?.speaker ?? transcriptLine.speaker);
   const [text, setText] = useState(unsavedEdit?.text ?? transcriptLine.text);
@@ -55,11 +59,13 @@ export function useTranscriptLineDraft(
       // Run again by “Erneut versuchen” after a newer edit: that one stands, this one must not come over it.
       if (!isLatestEdit()) return platform.getSession(sessionId);
       const sessionView = await platform.updateTranscriptLine(transcriptLine.id, patch);
-      if (isLatestEdit()) forgetUnsavedTranscriptLineEdit(transcriptLine.id);
+      await setSessionViewThen(queryClient, sessionId, sessionView, () => {
+        if (isLatestEdit()) forgetUnsavedTranscriptLineEdit(transcriptLine.id);
+      });
       return sessionView;
     }).catch((saveError: unknown) => {
       if (!isLatestEdit()) return;
-      keptEdit.error = saveError;
+      refuseUnsavedTranscriptLineEdit(keptEdit, saveError);
       // Taken up again before the answer came: its editor is open already and does not say why.
       const isEditedAgain = transcription.get().editedTranscriptLineId === transcriptLine.id;
       if (isEditedAgain || !reopenTranscriptLineEditor(source.id, transcriptLine.id))

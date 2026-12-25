@@ -78,6 +78,7 @@ export {
   setProjectOriginals,
   setResearchers,
   setSessionView,
+  setSessionViewThen,
   invalidateOtherSessionViews,
   removeSessionQueries,
 } from "./queries.ts";

@@ -131,6 +131,21 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
     expect(readFolder(sessionExportDir)).toEqual(ownFiles);
   });
 
+  it("names exactly the steps after the export, also when the clock was set back since", async () => {
+    // Given: a step, an export, and a clock that has been set back since
+    const changePlace = (label: string, place: string) =>
+      store.history.record(label, () => store.updateSession(sessionId, { place }));
+    changePlace("Vor der Ausgabe", "Südstadt");
+    await exportTo(out);
+    store.saveExportRecord({ ...store.getExportRecord(sessionId)!, exportedAt: "2100-01-01T00:00:00.000Z" });
+    // When
+    changePlace("Nach der Ausgabe", "Nordstadt");
+    // Then
+    expect(getSessionExportOverview(store, sessionId).lastExport!.staleReasons).toEqual([
+      { kind: "changeLogSteps", newestStep: expect.objectContaining({ label: "Nach der Ausgabe" }), stepCount: 1 },
+    ]);
+  });
+
   it("writes where its record says, after a rename in upper and lower case only and the person's own folder", async () => {
     // Given: an export, the session renamed in case only and exported again, then the folder made the person's own
     const sessionExportDir = await exportTo(out);

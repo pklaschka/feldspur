@@ -386,6 +386,7 @@ export const exportRecords = sqliteTable(
       .default(sql`'{}'`),
     montageId: text("montage_id").notNull().default(""),
     tookDurationMs: integer("took_duration_ms"),
+    newestExportedStepNumber: integer("newest_exported_step_number"),
     reusableFileKeys: json<ReusableFileKeys>("reusable_file_keys")
       .notNull()
       .default(sql`'{}'`),

@@ -36,6 +36,7 @@ describe("the record of an export that writes", () => {
       fingerprint: { version: 1, content: "", originals: {} } as never,
       montageId: "FS-AAAA-BBBB-CCCC",
       montageDurationMs: 60_000,
+      newestExportedStepNumber: 0,
     });
   /** A finished export of montage video and session transcript in the folder `dirName`. */
   const finishExport = (dirName: string) => {

@@ -657,6 +657,11 @@ export const ExportRecord = z.object({
   montageId: z.string().default(""),
   /** How long the export took; null for exports from before v0.6.0. */
   tookDurationMs: z.number().int().nonnegative().nullable().default(null),
+  /**
+   * Number of the newest step of the change log the exported state holds, 0 if there was none; every later step is not
+   * in the export. null for exports from before the project file kept it.
+   */
+  newestExportedStepNumber: z.number().int().nonnegative().nullable().default(null),
   /** Keys of the files that can stay in the folder at the next export. */
   reusableFileKeys: ReusableFileKeys.default(ReusableFileKeys.parse({})),
   /** “size:modification time” per file name of `files` at the export; tells whether someone touched a file since. */

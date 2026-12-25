@@ -776,6 +776,8 @@ describe("migrations of the project file", () => {
     const store = ProjectStore.open(file);
     const firstExport = store.getExportRecord("s1")!;
     expect(firstExport).toMatchObject({ dir: "/Ausgabe/A", files: ["A.docx"], tookDurationMs: 5000 });
+    // Which steps of the change log it holds was not kept yet (stage 34).
+    expect(firstExport.newestExportedStepNumber).toBeNull();
     store.saveExportRecord({ ...firstExport, dir: "/Ausgabe/B", exportedAt: "2026-09-17T09:00:00.000Z" });
     // Then: both are remembered, the newest is the last export
     expect(store.listExportRecords("s1").map(({ dir }) => dir)).toEqual(["/Ausgabe/B", "/Ausgabe/A"]);

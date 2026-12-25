@@ -67,6 +67,7 @@ export const STALE_EXPORT: ExportStatus = {
     fingerprint: { version: 1, content: "", originals: {} },
     montageId: "",
     tookDurationMs: null,
+    newestExportedStepNumber: 0,
     reusableFileKeys: { montageVideo: null, documentVariables: null, companionLog: null },
     fileStamps: {},
     isIncomplete: false,

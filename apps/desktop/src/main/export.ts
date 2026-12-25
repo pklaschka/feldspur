@@ -171,6 +171,7 @@ async function writeSessionExport(
     fingerprint: getExportFingerprint(store, sessionId, settings, sessionTranscript),
     montageId: sessionTranscript.header.montageId,
     montageDurationMs: sessionTranscript.plan.durationMs,
+    newestExportedStepNumber: store.history.getNewestLoggedStepNumber(),
   });
   const exportResult = await exportSession(store, sessionId, dir, {
     ...getExportContents(store, sessionId, settings),

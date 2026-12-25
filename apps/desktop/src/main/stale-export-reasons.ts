@@ -7,7 +7,7 @@ import type { ChangeEntry, ExportRecord, ProjectStore } from "@feldspur/core";
 import type { StaleExportReason } from "@feldspur/media";
 import type { ChangeLogStep } from "../shared/api.ts";
 import { formatStepLabel, getFieldChanges } from "../shared/changelog.ts";
-import { getSessionStepsSince } from "./changelog.ts";
+import { getSessionStepsAfter } from "./changelog.ts";
 
 /** This many groups of changes are named; the steps of the rest are only counted. */
 const NAMED_GROUP_COUNT = 4;
@@ -139,6 +139,22 @@ function getChangeGroups(store: ProjectStore, sessionId: string, steps: readonly
 }
 
 /**
+ * The newest step of the change log that is in an export. Its record says so since v0.6.0; an older one says only when
+ * it ended and how long it took.
+ */
+function getNewestExportedStepNumber(store: ProjectStore, lastExport: ExportRecord): number {
+  if (lastExport.newestExportedStepNumber !== null) return lastExport.newestExportedStepNumber;
+  // Exported is the state from the start; steps from during the export are not in it.
+  const exportStartedAt = Temporal.Instant.from(lastExport.exportedAt).subtract({
+    milliseconds: lastExport.tookDurationMs ?? 0,
+  });
+  const newestStepBefore = store.history
+    .getLoggedStepTimes()
+    .findLast(({ at }) => Temporal.Instant.compare(at, exportStartedAt) < 0);
+  return newestStepBefore?.step ?? 0;
+}
+
+/**
  * What changed in a session since its last export: the groups with the most steps, newest first, and how many further
  * steps there are.
  *
@@ -149,11 +165,12 @@ export function getChangeLogReasons(
   sessionId: string,
   lastExport: ExportRecord,
 ): StaleExportReason[] {
-  // Exported is the state from the start; steps from during the export are not in it.
-  const exportStartedAt = Temporal.Instant.from(lastExport.exportedAt)
-    .subtract({ milliseconds: lastExport.tookDurationMs ?? 0 })
-    .toString();
-  const changeGroups = getChangeGroups(store, sessionId, getSessionStepsSince(store, sessionId, exportStartedAt));
+  const newestExportedStepNumber = getNewestExportedStepNumber(store, lastExport);
+  const changeGroups = getChangeGroups(
+    store,
+    sessionId,
+    getSessionStepsAfter(store, sessionId, newestExportedStepNumber),
+  );
   const namedGroups = new Set(
     changeGroups.toSorted((a, b) => b.steps.length - a.steps.length).slice(0, NAMED_GROUP_COUNT),
   );

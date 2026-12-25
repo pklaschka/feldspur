@@ -213,17 +213,16 @@ export function getChangeLogSteps(store: ProjectStore, request: ChangeLogRequest
 }
 
 /**
- * The steps that concern a session since a moment, newest first (“Seitdem geändert” in the room “Ausgabe”).
+ * The steps that concern a session after a step, newest first (“Seitdem geändert” in the room “Ausgabe”).
  *
- * @param sinceIso ISO time (UTC); a step from exactly then counts.
+ * @param stepNumber Number of the last step that does not count; 0 for all steps.
  */
-export function getSessionStepsSince(store: ProjectStore, sessionId: string, sinceIso: string): ChangeLogStep[] {
-  const isSince = (step: ChangeLogStep) => Temporal.Instant.compare(step.at, sinceIso) >= 0;
+export function getSessionStepsAfter(store: ProjectStore, sessionId: string, stepNumber: number): ChangeLogStep[] {
   const sessionSteps: ChangeLogStep[] = [];
   for (let before: number | undefined; ;) {
     const steps = getChangeLogSteps(store, { limit: STEPS_PER_ROUND, sessionId, before });
-    sessionSteps.push(...steps.filter(isSince));
-    if (steps.length < STEPS_PER_ROUND || !isSince(steps.at(-1)!)) return sessionSteps;
+    sessionSteps.push(...steps.filter((step) => step.step > stepNumber));
+    if (steps.length < STEPS_PER_ROUND || steps.at(-1)!.step <= stepNumber) return sessionSteps;
     before = steps.at(-1)!.step;
   }
 }

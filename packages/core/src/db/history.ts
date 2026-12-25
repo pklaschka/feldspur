@@ -204,11 +204,14 @@ export class History {
     return (this.sqlite.prepare(`SELECT coalesce(max(id), 0) FROM main.${LOG_TABLE}`).pluck().get() as number) ?? 0;
   }
 
+  private maxLoggedStepNumber(): number {
+    return this.sqlite.prepare(`SELECT coalesce(max(step), 0) FROM main.${LOG_TABLE}`).pluck().get() as number;
+  }
+
   /** Label the log rows after `after` as one step. Without rows no step is created. */
   private labelLog(after: number, label: string | null): void {
     if (!this.logging) return;
-    const next =
-      ((this.sqlite.prepare(`SELECT coalesce(max(step), 0) FROM main.${LOG_TABLE}`).pluck().get() as number) ?? 0) + 1;
+    const next = this.maxLoggedStepNumber() + 1;
     this.sqlite
       .prepare(`UPDATE main.${LOG_TABLE} SET step = ?, label = ? WHERE id > ? AND step IS NULL`)
       .run(next, label, after);
@@ -251,6 +254,13 @@ export class History {
         after: parseLoggedRow(row.after),
       });
     return [...stepByNumber.values()];
+  }
+
+  /** Number of the newest step in the permanent log; 0 if it holds none. */
+  getNewestLoggedStepNumber(): number {
+    if (!this.logging) return 0;
+    this.settle();
+    return this.maxLoggedStepNumber();
   }
 
   /**

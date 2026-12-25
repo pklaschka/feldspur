@@ -1,8 +1,9 @@
 /**
  * Edits of transcript lines the project does not hold (yet): on their way, or refused. Kept outside the components,
  * because a line is left before its change has come back, and by then the whole recording may be closed: what was typed
- * must not be lost, and a line taken up again must show it rather than its old text.
+ * must not be lost, and the line must show it rather than its old text, closed and taken up again alike.
  */
+import { useSyncExternalStore } from "react";
 import type { TranscriptLineView } from "../../../../shared/api.ts";
 import { askBeforeLosingText } from "../../../platform/index.ts";
 import { getTranscriptLinePatch } from "./transcriptLines.ts";
@@ -18,6 +19,13 @@ export interface UnsavedTranscriptLineEdit {
 const unsavedEditByTranscriptLineId = new Map<string, UnsavedTranscriptLineEdit>();
 askBeforeLosingText(() => unsavedEditByTranscriptLineId.size > 0);
 
+const listeners = new Set<() => void>();
+const notifyListeners = () => listeners.forEach((listener) => listener());
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
 /** Keeps what was typed into a line until it is stored; takes the place of an earlier edit of the line. */
 export function keepUnsavedTranscriptLineEdit(
   transcriptLineId: string,
@@ -25,7 +33,14 @@ export function keepUnsavedTranscriptLineEdit(
 ): UnsavedTranscriptLineEdit {
   const unsavedEdit = { speaker, text, error: null };
   unsavedEditByTranscriptLineId.set(transcriptLineId, unsavedEdit);
+  notifyListeners();
   return unsavedEdit;
+}
+
+/** The project did not take an edit; it stays until it is stored or given up. */
+export function refuseUnsavedTranscriptLineEdit(unsavedEdit: UnsavedTranscriptLineEdit, error: unknown): void {
+  unsavedEdit.error = error;
+  notifyListeners();
 }
 
 /** The latest edit of a line that is not stored (yet); `null` when the project holds what was typed. */
@@ -35,7 +50,20 @@ export function findUnsavedTranscriptLineEdit(transcriptLineId: string): Unsaved
 
 /** The edit of a line is stored, or no longer wanted. */
 export function forgetUnsavedTranscriptLineEdit(transcriptLineId: string): void {
-  unsavedEditByTranscriptLineId.delete(transcriptLineId);
+  if (unsavedEditByTranscriptLineId.delete(transcriptLineId)) notifyListeners();
+}
+
+/**
+ * A line as it is to be read: with what was just typed into it while that is on its way into the project, so its old
+ * text does not come back for a moment. A refused edit does not count, the project goes on holding the old text.
+ */
+export function useTranscriptLineWithEditOnItsWay(transcriptLine: TranscriptLineView): TranscriptLineView {
+  const editOnItsWay = useSyncExternalStore(subscribe, () => {
+    const unsavedEdit = findUnsavedTranscriptLineEdit(transcriptLine.id);
+    return unsavedEdit?.error === null ? unsavedEdit : null;
+  });
+  const patch = editOnItsWay && getTranscriptLinePatch(transcriptLine, editOnItsWay);
+  return patch ? { ...transcriptLine, ...patch } : transcriptLine;
 }
 
 /**

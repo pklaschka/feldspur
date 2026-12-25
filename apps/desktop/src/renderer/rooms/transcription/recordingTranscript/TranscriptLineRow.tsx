@@ -13,6 +13,7 @@ import { transcription } from "../store.ts";
 import { editTranscriptLine, keepTranscriptLineInWorkOnPress } from "./transcriptLineEdit.ts";
 import { formatTranscriptLineTime } from "./transcriptLines.ts";
 import { TranscriptLineEditor } from "./TranscriptLineEditor.tsx";
+import { useTranscriptLineWithEditOnItsWay } from "./unsavedTranscriptLineEdits.ts";
 import { useTranscriptLineChangeFunction } from "./useTranscriptLineChangeFunction.ts";
 import styles from "./TranscriptLineRow.module.css";
 
@@ -51,6 +52,7 @@ function findClickedCaretIndex(event: MouseEvent<HTMLElement>): number | null {
  */
 export const TranscriptLineRow = memo(function TranscriptLineRow(props: TranscriptLineRowProps) {
   const { transcriptLine, source, player } = props;
+  const shownTranscriptLine = useTranscriptLineWithEditOnItsWay(transcriptLine);
   const isEdited = transcription.useValue((state) => state.editedTranscriptLineId === transcriptLine.id);
   const isHighlighted = transcription.useValue(
     (state) => state.highlight?.kind === "transcriptLine" && state.highlight.transcriptLineId === transcriptLine.id,
@@ -72,9 +74,9 @@ export const TranscriptLineRow = memo(function TranscriptLineRow(props: Transcri
       data-highlighted={isHighlighted || undefined}
       data-being-created={props.isBeingCreated || undefined}
       aria-label={
-        transcriptLine.speaker
-          ? `${transcriptLineTime}, ${transcriptLine.speaker}: ${transcriptLine.text}`
-          : `${transcriptLineTime}, ${transcriptLine.text}`
+        shownTranscriptLine.speaker
+          ? `${transcriptLineTime}, ${shownTranscriptLine.speaker}: ${shownTranscriptLine.text}`
+          : `${transcriptLineTime}, ${shownTranscriptLine.text}`
       }
     >
       {transcriptLine.isUnreadImport && (
@@ -94,7 +96,7 @@ export const TranscriptLineRow = memo(function TranscriptLineRow(props: Transcri
           nextAtMediaMs={props.nextAtMediaMs}
         />
       ) : (
-        <ClosedTranscriptLine {...props} transcriptLineTime={transcriptLineTime} />
+        <ClosedTranscriptLine {...props} transcriptLine={shownTranscriptLine} transcriptLineTime={transcriptLineTime} />
       )}
     </li>
   );

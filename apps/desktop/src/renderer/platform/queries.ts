@@ -7,7 +7,7 @@
  * so only what really changed re-renders.
  */
 import type { MontageMode } from "@feldspur/core/montage";
-import { infiniteQueryOptions, MutationCache, QueryClient, queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, MutationCache, notifyManager, QueryClient, queryOptions } from "@tanstack/react-query";
 import type { ProjectInfo, ProjectOriginals, ResearcherView, SessionView } from "../../shared/api.ts";
 import type { Platform } from "./platform.ts";
 
@@ -215,6 +215,30 @@ export function setSessionView(client: QueryClient, sessionId: string, sessionVi
       .map((session) => (session === listedSession ? sessionView.session : session))
       .toSorted((a, b) => a.date.localeCompare(b.date)),
   });
+}
+
+/**
+ * Inserts the view of a session like `setSessionView` and runs `onShown` in the same moment in which the components
+ * hear of it: they hear of a new answer a moment later, and what stood in for it (a draft, a text on its way) must
+ * neither go before nor stay behind.
+ *
+ * @returns Resolves once `onShown` has run.
+ */
+export function setSessionViewThen(
+  client: QueryClient,
+  sessionId: string,
+  sessionView: SessionView,
+  onShown: () => void,
+): Promise<void> {
+  return new Promise((resolve) =>
+    notifyManager.batch(() => {
+      setSessionView(client, sessionId, sessionView);
+      notifyManager.schedule(() => {
+        onShown();
+        resolve();
+      });
+    }),
+  );
 }
 
 const getSessionViewKey = (sessionId: string) => [SESSION_KEY, sessionId, "view"] as const;

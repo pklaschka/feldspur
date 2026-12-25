@@ -606,4 +606,9 @@ export const MIGRATIONS: readonly string[] = [
   DROP TABLE export_records;
   ALTER TABLE export_records_by_dir RENAME TO export_records;
   `,
+  // 34: An export remembers up to which step of the change log it holds the project; before, only its time said so, and
+  // the clock of a computer can be set back. Exports from before have no number (null).
+  `
+  ALTER TABLE export_records ADD COLUMN newest_exported_step_number INTEGER;
+  `,
 ];

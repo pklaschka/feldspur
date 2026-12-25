@@ -18,6 +18,8 @@ export interface ExportStart {
   fingerprint: ReturnType<typeof getExportFingerprint>;
   montageId: string;
   montageDurationMs: number;
+  /** The newest step of the change log this state holds (`ExportRecord`). */
+  newestExportedStepNumber: number;
 }
 
 /** What a folder without an earlier export holds before the first file. */
@@ -34,7 +36,7 @@ const EMPTY_FOLDER_STATE: ExportFolderState = {
  * they were (`getExportRecord` goes on naming the last finished one).
  */
 export function createExportRecordSaver(store: ProjectStore, exportStart: ExportStart) {
-  const { sessionId, dir, settings, fingerprint, montageId, montageDurationMs } = exportStart;
+  const { sessionId, dir, settings, fingerprint, montageId, montageDurationMs, newestExportedStepNumber } = exportStart;
   const previousExport =
     store.listExportRecords(sessionId).find((exportRecord) => isSamePath(exportRecord.dir, dir)) ?? null;
   const saveRecord = (
@@ -50,6 +52,7 @@ export function createExportRecordSaver(store: ProjectStore, exportStart: Export
       options: settings,
       fingerprint,
       montageId,
+      newestExportedStepNumber,
       ...rest,
       // Exactly these fields: a result of the exporter says more than belongs into the project file.
       files: exportFolderState.files,
