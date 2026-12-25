@@ -2,6 +2,7 @@
  * Small texts of the room “Ausgabe” that several of its parts write alike: an estimated duration, how long an
  * export took, the settings of the montage video as one line, and the name of each setting.
  */
+import { roundToMultiple } from "@feldspur/core/round";
 import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import { MINUTE_DURATION_MS, SECOND_DURATION_MS } from "@feldspur/core/time";
@@ -19,7 +20,7 @@ const SECONDS_PER_MINUTE = MINUTE_DURATION_MS / SECOND_DURATION_MS;
 export function formatEstimatedDuration(durationMs: number, i18n: I18n): string {
   const secondCount = Math.max(
     ESTIMATED_SECONDS_STEP,
-    Math.round(durationMs / SECOND_DURATION_MS / ESTIMATED_SECONDS_STEP) * ESTIMATED_SECONDS_STEP,
+    roundToMultiple(durationMs / SECOND_DURATION_MS, ESTIMATED_SECONDS_STEP),
   );
   if (secondCount < SECONDS_PER_MINUTE)
     return i18n._(

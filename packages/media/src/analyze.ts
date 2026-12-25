@@ -9,6 +9,7 @@
  * other functions read the stored results back: episodes and volume level for the view
  * (`apps/desktop/src/main/view.ts`), the session transcript and the export.
  */
+import { roundToDecimals } from "@feldspur/core/round";
 import {
   computeEpisodes,
   resolveTimeline,
@@ -136,9 +137,10 @@ export async function analyzeSession(
       // Claps are sharper than comparing whole audio tracks.
       // Confidence: “high” lands in 0.5 … 1, everything else in 0 … 0.5.
       uncertaintyMs: proposal.method === "clap" ? 20 : 50,
-      confidence:
-        Math.round(Math.min(1, proposal.confidence === "high" ? 0.5 + proposal.score / 2 : proposal.score / 2) * 100) /
-        100,
+      confidence: roundToDecimals(
+        Math.min(1, proposal.confidence === "high" ? 0.5 + proposal.score / 2 : proposal.score / 2),
+        2,
+      ),
       // Values, no sentence: the card of the anchor words how it was found in the language of the UI. The note stays
       // for what the researcher writes.
       matchingClapCount: proposal.method === "clap" ? proposal.votes : null,

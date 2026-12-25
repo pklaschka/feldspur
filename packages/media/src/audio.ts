@@ -13,6 +13,7 @@
  * and `packages/media/src/montage-video.ts` (filter chain of the volume). The core computes the episodes
  * from the idle gaps (`packages/core/src/episodes.ts`).
  */
+import { roundToDecimals } from "@feldspur/core/round";
 import { COMPRESSOR, toGain, LIMIT_DB, type AppliedVolume } from "@feldspur/core";
 import { runTool, STALL_MS } from "./process.ts";
 import { createBugError } from "@feldspur/core/errors";
@@ -223,7 +224,7 @@ export function detectIdle(envelope: Envelope, options: IdleOptions = {}): IdleA
       } else frame++;
     }
   }
-  return { noiseFloorDb: Math.round(floor * 10) / 10, idle, loudInIdle };
+  return { noiseFloorDb: roundToDecimals(floor, 1), idle, loudInIdle };
 }
 
 // ── Versatz per Kreuzkorrelation ─────────────────────────────────────────
@@ -403,8 +404,8 @@ export function estimateOffset(
   const score = Math.max(0, values[best]!);
   return {
     lagMs: Math.round(lagFrames * frameMs),
-    score: Math.round(score * 1000) / 1000,
-    distinctness: second > 0 ? Math.round((score / second) * 100) / 100 : 99,
+    score: roundToDecimals(score, 3),
+    distinctness: second > 0 ? roundToDecimals(score / second, 2) : 99,
   };
 }
 

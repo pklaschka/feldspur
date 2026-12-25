@@ -3,6 +3,7 @@
  * encloses, also from a page of a PDF. The preview needs it for the pictures inside the embedded viewer, the export for
  * PDF pages, which FFmpeg cannot read (`packages/media/src/stills.ts` draws everything else there).
  */
+import { roundToMultiple } from "@feldspur/core/round";
 import { createBugError } from "@feldspur/core/errors";
 import type { ImageRef } from "@feldspur/media";
 import type { PaintPDFPage } from "./pdfPages.tsx";
@@ -102,7 +103,7 @@ async function drawPDFPage(
 }
 
 /** Even, so the picture can also go into a video; never 0, however flat the frame is. */
-const toEvenPx = (sizePx: number) => Math.max(2, Math.round(sizePx / 2) * 2);
+const toEvenPx = (sizePx: number) => Math.max(2, roundToMultiple(sizePx, 2));
 
 /** Copies a part of a picture onto a canvas of its own, on white, at most `maxWidthPx` wide. */
 function copyImagePart(picture: LoadedPicture, imagePart: ImagePart, maxWidthPx: number): OffscreenCanvas {

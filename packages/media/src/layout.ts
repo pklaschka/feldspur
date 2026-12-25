@@ -14,6 +14,7 @@
  * Resolution, frame rate and quality are selectable (issue #250, `MontageFormat`): all dimensions derive from
  * `getMontageLayout`.
  */
+import { roundToMultiple } from "@feldspur/core/round";
 import { isMontageQuality, type MontageQuality } from "@feldspur/core/montage";
 export { MONTAGE_QUALITIES, type MontageQuality } from "@feldspur/core/montage";
 
@@ -54,7 +55,7 @@ export function toValidMontageFormat(value: unknown): MontageFormat {
 }
 
 /** Width for a frame height (16:9, even). */
-export const getWidthFor = (height: number): number => Math.round((height * 16) / 9 / 2) * 2;
+export const getWidthFor = (height: number): number => roundToMultiple((height * 16) / 9, 2);
 
 /** How `formatText` names the quality levels; the balanced one goes without saying. */
 const QUALITY_TEXT = {
@@ -97,7 +98,7 @@ export interface MontageLayout {
 
 /** Smallest scale for text and bars: at 640 × 360 the montage ID is still a good 11 pixels high with it. */
 const MIN_U = 0.8;
-const roundToEven = (size: number) => Math.round(size / 2) * 2;
+const roundToEven = (size: number) => roundToMultiple(size, 2);
 
 /** Layout of the montage frame in format `format`; in the default format exactly as before issue #250. */
 export function getMontageLayout(format: MontageFormat = DEFAULT_FORMAT): MontageLayout {

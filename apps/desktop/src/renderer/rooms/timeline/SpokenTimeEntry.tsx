@@ -1,3 +1,4 @@
+import { roundToMultiple } from "@feldspur/core/round";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { toMilliseconds } from "@feldspur/core/time";
@@ -167,9 +168,7 @@ function SpokenTimeEntryButtons({ isReady, onClose }: { isReady: boolean; onClos
 function EvidencePointSentence({ source }: { source: SourceView }) {
   const atMediaMs = usePlayback((state) => {
     const mediaMs = findMediaMsAtPlayhead(source, state.positionPlainDateTimeMs);
-    return mediaMs === null
-      ? null
-      : Math.round(mediaMs / SENTENCE_UPDATE_INTERVAL_DURATION_MS) * SENTENCE_UPDATE_INTERVAL_DURATION_MS;
+    return mediaMs === null ? null : roundToMultiple(mediaMs, SENTENCE_UPDATE_INTERVAL_DURATION_MS);
   });
   const { i18n } = useLingui();
   const positionInRecording = formatDurationWithUnit(atMediaMs ?? 0, i18n);

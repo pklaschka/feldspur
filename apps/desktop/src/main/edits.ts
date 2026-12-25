@@ -7,6 +7,7 @@
  * suggestions in `anchors.ts`.
  * Almost all functions return the session id so the caller can build the new view (`handleSessionChange`).
  */
+import { roundToDecimals } from "@feldspur/core/round";
 import {
   combineUncertainty,
   findDeviceClockEvidence,
@@ -141,7 +142,7 @@ export function setVolumeSetting(store: ProjectStore, sourceId: Id, volumeSettin
   store.updateSource(sourceId, {
     volumeMode: volumeSetting.mode,
     // Stored to a tenth of a decibel; finer steps cannot be heard.
-    volumeManualGainDb: Math.round(manualGainDb * 10) / 10,
+    volumeManualGainDb: roundToDecimals(manualGainDb, 1),
     isVolumeCompressed: volumeSetting.isCompressed,
   });
   return source.sessionId;
