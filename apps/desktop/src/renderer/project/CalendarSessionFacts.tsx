@@ -7,9 +7,9 @@ import styles from "./CalendarSessionFacts.module.css";
 
 /**
  * The facts of a session: how many sources and lines of session transcript it has, then badges for what needs attention
- * (clocks not synced, sources far from the date) and for the state of the last export, each followed by a link to the
- * room that deals with it. A session without material only says so and links to collecting. Stands in the column
- * `facts` of a row of the field calendar (`CalendarRow`).
+ * (clocks not synced, sources far from the date) and for the state of the last export. The badges only say it, as in
+ * the design: the row's track and name lead into the session. A session without material only says so and links to
+ * collecting. Stands in the column `facts` of a row of the field calendar (`CalendarRow`).
  */
 export function CalendarSessionFacts(props: { session: OverviewSession }) {
   const { session } = props;
@@ -20,7 +20,7 @@ export function CalendarSessionFacts(props: { session: OverviewSession }) {
           <Trans>Noch kein Material</Trans>
         </p>
         <p>
-          <Link {...getRoomLinkTarget(session.sessionId, "material")}>
+          <Link to="/session/$sessionId/$room" params={{ sessionId: session.sessionId, room: "material" }}>
             <Trans>Material einsammeln</Trans>
           </Link>
         </p>
@@ -49,19 +49,14 @@ export function CalendarSessionFacts(props: { session: OverviewSession }) {
       <div className={styles.sessionBadges}>
         <AttentionBadges session={session} />
         <ExportStateBadge session={session} />
-        {session.exported !== "current" && session.expectedExportOutput.durationMs > 0 && (
-          <Link {...getRoomLinkTarget(session.sessionId, "export")}>
-            <Trans>Zur Ausgabe</Trans>
-          </Link>
-        )}
       </div>
     </div>
   );
 }
 
 /**
- * What in a session needs a look on its time axis, as badges (clocks not synced, sources far from the date), followed
- * by the link to the time axis; nothing when all is well.
+ * What in a session needs a look on its time axis, as badges (clocks not synced, sources far from the date); nothing
+ * when all is well.
  */
 function AttentionBadges(props: { session: OverviewSession }) {
   const { session } = props;
@@ -91,10 +86,6 @@ function AttentionBadges(props: { session: OverviewSession }) {
           />
         </Badge>
       )}
-      {/* The clocks are the first task of the time axis, and the badges are about them. */}
-      <Link to="/session/$sessionId/timeline/clocks" params={{ sessionId: session.sessionId }}>
-        <Trans>Zur Zeitachse</Trans>
-      </Link>
     </>
   );
 }
@@ -127,9 +118,4 @@ function ExportStateBadge(props: { session: OverviewSession }) {
         </Badge>
       );
   }
-}
-
-/** Where a link to one of the session's rooms leads. */
-function getRoomLinkTarget(sessionId: string, room: string) {
-  return { to: "/session/$sessionId/$room", params: { sessionId, room } } as const;
 }

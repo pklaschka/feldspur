@@ -74,14 +74,23 @@ describe("field calendar", () => {
     expect(getCalendarRows().map((row) => row.textContent)).toEqual([
       expect.stringMatching(/Zoo, erster Tag14\.09\.2026 · Zoo8 Quellen · 96 ZeilenAusgabe aktuell$/),
       expect.stringMatching(
-        /Zoo, zweiter Tag15\.09\.2026 · Zoo23 Quellen · 412 Zeilen2 Uhren ohne AbgleichZur ZeitachseAusgabe veraltetZur Ausgabe$/,
+        /Zoo, zweiter Tag15\.09\.2026 · Zoo23 Quellen · 412 Zeilen2 Uhren ohne AbgleichAusgabe veraltet$/,
       ),
       expect.stringMatching(
         /21\.09\.2026 · ElefantenhausNoch nichts auf der ZeitachseNoch kein MaterialMaterial einsammeln$/,
       ),
+      "Neuer Einsatz",
     ]);
+    // And: beside the badges no links into the rooms, only the session's name leads into it
     const links = [...getCalendarRows()[1]!.querySelectorAll("a")].map((link) => link.getAttribute("href"));
-    expect(links).toEqual(["/session/session-2", "/session/session-2/timeline/clocks", "/session/session-2/export"]);
+    expect(links).toEqual(["/session/session-2"]);
+  });
+
+  it("offers “Neuer Einsatz” below the last session, which creates one like the key does", async () => {
+    const createSession = vi.fn(async () => PROJECT);
+    await openPage({ createSession });
+    await click(getButton("Neuer Einsatz"));
+    expect(createSession).toHaveBeenCalledWith({ title: "Neuer Einsatz", plainDateString: null, place: "" });
   });
 
   it("draws the marks of a day into its track", async () => {
@@ -107,7 +116,7 @@ describe("field calendar", () => {
     await openPage();
     await click(document.querySelector('main [role="switch"]'));
     const placeCaptions = getCalendarRows()
-      .filter((li) => !li.querySelector("a"))
+      .filter((li) => !li.querySelector("a, button"))
       .map((li) => li.textContent);
     expect(placeCaptions).toEqual(["Zoo2 Einsätze", "Elefantenhaus1 Einsatz"]);
     closeApps();
@@ -138,6 +147,11 @@ describe("key figures", () => {
     const metrics = getSectionByHeading("Kennwerte für den Methodenteil");
     expect(metrics.textContent).toContain("zu allen 3 Einsätzen");
     expect(metrics.querySelectorAll("table")).toHaveLength(2);
+    // And: the captions name the tables without standing between them, and sound is “Ton”
+    expect(
+      [...metrics.querySelectorAll("caption")].map((caption) => caption.hasAttribute("data-visually-hidden")),
+    ).toEqual([true, true]);
+    expect([...metrics.querySelectorAll("tbody td:first-child")].map((cell) => cell.textContent)).toContain("Ton");
     expect(metrics.textContent).toContain("FS-RBAV-DDHU-CP6G");
     expect(metrics.textContent).toContain("Zusammengeführt und ausgegeben mit Feldspur, Version 0.6.0");
   });
@@ -197,7 +211,10 @@ describe("overview while counting", () => {
 function openPage(calls: Parameters<typeof openApp>[2] = {}) {
   return openApp("/overview", PROJECT, { getProjectOverview: async () => OVERVIEW, ...calls });
 }
-/** The rows of the field calendar: the items of the first list on the page (the legend's list comes after it). */
+/**
+ * The rows of the field calendar: the items of the first list on the page (the legend's list comes after it), the
+ * entry “Neuer Einsatz” at its end included.
+ */
 function getCalendarRows() {
   return [
     ...(document.querySelector("main ul")?.querySelectorAll<HTMLElement>(":scope > li:not([aria-hidden])") ?? []),

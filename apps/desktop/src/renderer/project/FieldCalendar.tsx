@@ -5,7 +5,8 @@
  *
  * **Structure:** a list (`<ul>`) whose grid sets the columns for all rows (`.days` in `FieldCalendar.module.css`).
  * Its first item is the row of hours above the tracks (`AxisRow`), then per place a caption (only when grouped) and
- * one `CalendarRow` per session. Below the list the legend of the kinds.
+ * one `CalendarRow` per session, and last the link “Neuer Einsatz” (`NewSessionEntry`). Below the list the legend of
+ * the kinds.
  *
  * **The axis** is computed once over all sessions (`getCalendarAxis`): clock times as ms since midnight of each session's
  * own date, from the full hour before the earliest mark to the one after the latest. It does not change when ticks are
@@ -21,9 +22,10 @@ import { useMutation } from "@tanstack/react-query";
 import { getCalendarAxis, formatHourLabel } from "@feldspur/media/field-calendar";
 import { useRef, useState, type RefObject } from "react";
 import type { OverviewSession } from "../../shared/api.ts";
+import { useCommandInfo } from "../commands/index.ts";
 import { ErrorNote, useErrorToast } from "../errors/index.ts";
 import { readStored, usePlatform, writeStored } from "../platform/index.ts";
-import { Button, toCSSVars, Sheet, Switch } from "../ui/index.ts";
+import { Button, Icon, LinkButton, toCSSVars, Sheet, Switch } from "../ui/index.ts";
 import {
   getCalendarDays,
   formatFromDayStartMsLabel,
@@ -32,6 +34,7 @@ import {
   type Axis,
 } from "./calendar.ts";
 import { CalendarRow } from "./CalendarRow.tsx";
+import { SESSION_COMMANDS } from "./commands.ts";
 import { FieldCalendarLegend } from "./FieldCalendarLegend.tsx";
 import styles from "./FieldCalendar.module.css";
 
@@ -40,7 +43,7 @@ const BY_PLACE_KEY = "feldspur.overview-by-place";
 
 /**
  * The sheet “Feldkalender”: the switch “Nach Ort gruppieren”, the button that saves the graphic, the list of rows on
- * the shared axis and the legend.
+ * the shared axis with the link “Neuer Einsatz” below the last session, and the legend.
  *
  * @param props.sessions All sessions, by date.
  * @param props.skippedSessionIds Ids of the sessions without a tick: they do not count in key figures and graphic.
@@ -103,7 +106,8 @@ export function FieldCalendar(props: {
 }
 
 /**
- * The list of days: the row of hours, then one row per session, under a heading per place when grouped by place.
+ * The list of days: the row of hours, then one row per session, under a heading per place when grouped by place, and
+ * last the link that creates a session.
  *
  * @param props.ref The list, on which the line under the pointer is drawn (`usePointerLine`).
  * @param props.onHover Called with the place of the pointer on the axis (0 to 1), `null` once it leaves a track.
@@ -148,7 +152,29 @@ function CalendarDays({
           />
         )),
       ])}
+      <NewSessionEntry />
     </ul>
+  );
+}
+
+/**
+ * The last entry of the list of days: the link “Neuer Einsatz” below the last session, in the column of the days, as
+ * in the design (`uebersicht`). It runs the command, so it does what the key and the bar's button do.
+ */
+function NewSessionEntry() {
+  const newSessionCommand = useCommandInfo(SESSION_COMMANDS.newSession);
+  return (
+    <li className={styles.newSessionEntry}>
+      <LinkButton
+        className={styles.newSessionLink}
+        disabled={!newSessionCommand.active}
+        aria-keyshortcuts={newSessionCommand.ariaKeys}
+        onClick={newSessionCommand.run}
+      >
+        <Icon name="plus" />
+        {newSessionCommand.label}
+      </LinkButton>
+    </li>
   );
 }
 

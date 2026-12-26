@@ -49,7 +49,7 @@ export function Start(props: { findRoomPlaceLabel: FindRoomPlaceLabel }) {
         </div>
         <div className={styles.projectWays}>
           <CommandButton command={PROJECT_COMMANDS.newProject} variant="primary" className={styles.projectWay} />
-          <CommandButton command={PROJECT_COMMANDS.openProject} className={styles.projectWay} />
+          <CommandButton command={PROJECT_COMMANDS.openProject} className={styles.projectWay} showsKeys />
         </div>
         {error && <ErrorNote error={error} />}
         <Recent onOpen={openRecent} findRoomPlaceLabel={props.findRoomPlaceLabel} />

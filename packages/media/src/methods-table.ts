@@ -32,9 +32,10 @@ export interface MethodsTable {
 /** Section of the manual with the template text that explains what montage video and session transcript are. */
 export const METHODS_HANDBOOK_URL = "https://purl.archive.org/feldspur#sec-methodenteil";
 
+/** The kinds of material as the first column names them; sound is “Ton”, as everywhere in the UI and in the design. */
 const SOURCE_KIND_TEXT: Record<SourceKind, string> = {
   video: "Video",
-  audio: "Audio",
+  audio: "Ton",
   photo: "Fotos",
   diary: "Tagebuch",
   note: "Notizen",
