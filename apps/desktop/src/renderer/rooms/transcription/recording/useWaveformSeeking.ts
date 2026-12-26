@@ -40,10 +40,10 @@ interface SeekDrag {
  * a point of the whole file, a press on the band of a note also points the note out. ← and → go a second, with Shift
  * five, Home and End to the ends.
  *
- * @param spanDurationMs How much time the waveform shows.
+ * @param waveformWindowDurationMs How much time the waveform shows.
  * @returns The handlers for the slider element.
  */
-export function useWaveformSeeking(player: RecordingPlayer, spanDurationMs: number) {
+export function useWaveformSeeking(player: RecordingPlayer, waveformWindowDurationMs: number) {
   const seekDrag = useRef<SeekDrag | null>(null);
   const seekToPointer = (event: PointerEvent<HTMLElement>) => {
     const drag = seekDrag.current;
@@ -59,7 +59,7 @@ export function useWaveformSeeking(player: RecordingPlayer, spanDurationMs: numb
     const overview = event.target.closest(`[${WAVEFORM_OVERVIEW_ATTRIBUTE}]`);
     seekDrag.current = overview
       ? { fromMediaMs: 0, toMediaMs: durationMs, element: overview }
-      : { ...getWaveformWindow(positionMediaMs, spanDurationMs, durationMs), element: event.currentTarget };
+      : { ...getWaveformWindow(positionMediaMs, waveformWindowDurationMs, durationMs), element: event.currentTarget };
     event.currentTarget.setPointerCapture(event.pointerId);
     seekToPointer(event);
     const sourceNoteId = event.target

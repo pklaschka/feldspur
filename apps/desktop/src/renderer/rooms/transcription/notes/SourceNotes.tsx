@@ -5,7 +5,7 @@ import { Caption } from "../../../ui/index.ts";
 import { focusByAttribute } from "../focusTargets.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { sourceNoteEdits } from "./sourceNoteEdits.ts";
-import { getSourceNotesOfRecording } from "./sourceNoteSpan.ts";
+import { getSourceNotesOfRecording } from "./sourceNoteRange.ts";
 import { NEW_SOURCE_NOTE_LINK_ATTRIBUTE, NewSourceNote } from "./NewSourceNote.tsx";
 import { SOURCE_NOTES_ATTRIBUTE, SourceNoteEditor } from "./SourceNoteEditor.tsx";
 import { SourceNoteRow } from "./SourceNoteRow.tsx";
@@ -17,13 +17,13 @@ export interface SourceNotesProps {
   sessionView: SessionView;
   /** The recording whose notes are shown. */
   source: SourceView;
-  /** Its player, for “Von: hier” and jumping to a note's span. */
+  /** Its player, for “Von: hier” and jumping to a note's range. */
   player: RecordingPlayer;
 }
 
 /**
  * “Notizen zur Datei” in the playback column: the notes of the recording with their checkboxes, and the link that adds
- * one, with a span of time if wished. Opens the new note the store asks for (`newNoteRequestSourceId`) and points out
+ * one, with a time range if wished. Opens the new note the store asks for (`newNoteRequestSourceId`) and points out
  * the note the store highlights.
  */
 export function SourceNotes(props: SourceNotesProps): ReactNode {

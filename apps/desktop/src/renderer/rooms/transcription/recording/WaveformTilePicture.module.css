@@ -1,5 +1,5 @@
 /*
- * One tile of the waveform (`WaveformTilePicture.tsx`): a picture one span wide, `--tile-index` spans from the start
+ * One tile of the waveform (`WaveformTilePicture.tsx`): a picture one window wide, `--tile-index` tiles from the start
  * of the film it lies in. Its text colour is the colour the sound is painted in.
  */
 @layer app {

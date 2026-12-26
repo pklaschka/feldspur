@@ -97,7 +97,7 @@ export const TRANSCRIPTION_NOTES_STATES: readonly GalleryState[] = [
   {
     id: "transcription-notes-default",
     group: "rooms/transcription",
-    title: "Notes on a recording: one with a span, one done",
+    title: "Notes on a recording: one with a range, one done",
     design: "text-mitschreiben",
     render: showNotes(withNotes(NOTES)),
   },
@@ -114,7 +114,7 @@ export const TRANSCRIPTION_NOTES_STATES: readonly GalleryState[] = [
   {
     id: "transcription-notes-editing",
     group: "rooms/transcription",
-    title: "A note being changed, with both ends of its span",
+    title: "A note being changed, with both ends of its range",
     render: showNotes(withNotes(NOTES), [OPEN_FIRST_NOTE]),
   },
   {
@@ -126,7 +126,7 @@ export const TRANSCRIPTION_NOTES_STATES: readonly GalleryState[] = [
   {
     id: "transcription-notes-many",
     group: "rooms/transcription",
-    title: "Many notes, some long, single points and spans within a minute",
+    title: "Many notes, some long, single points and ranges within a minute",
     render: showNotes(withNotes(MANY_NOTES)),
   },
   {

@@ -68,16 +68,16 @@ einer Lücke springen ← und → der Tagesleiste zur nächsten Aufnahme in der 
 
 ### Notizen zur Datei (`notes/`)
 
-| Datei                                              | Was sie tut                                                                                                                                                                           |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SourceNotes.tsx`                                  | Abschnitt in der Wiedergabespalte: Notizen der offenen Aufnahme, die gerade geänderten als Felder, Link für eine neue, Hinweis                                                        |
-| `SourceNoteRow.tsx`                                | eine Notiz zum Lesen: abhaken, Klick auf die Zeitspanne spult an ihren Anfang, Klick auf den Text öffnet die Felder                                                                   |
-| `SourceNoteEditor.tsx`, `useSourceNoteEditing.ts`  | eine Notiz als Felder: Enter speichert, Esc verwirft, Verlassen speichert; offen bleibt sie, solange der Fokus in der Wiedergabespalte ist                                            |
-| `sourceNoteEdits.ts`                               | Store der Notizen, die als Felder stehen: Was getippt ist, bleibt, bis das Projekt es hat, auch wenn das Speichern scheitert und inzwischen eine andere Notiz oder Aufnahme offen ist |
-| `useSourceNoteChange.ts`                           | Notizen ändern; was danach mit den Feldern geschieht, gehört zur Änderung und läuft auch nach „Erneut versuchen“ des Bands „Nicht gespeichert“                                        |
-| `NewSourceNote.tsx`, `newSourceNoteDrafts.ts`      | neue Notiz, auch über den Befehl `addNote` und von der Zeitachse; der Entwurf bleibt je Aufnahme, bis er angelegt oder abgebrochen ist; schließt das Fenster vorher, wird gefragt     |
-| `SourceNoteFields.tsx`, `SourceNoteSpanFields.tsx` | die gemeinsamen Felder: Text, „Von: hier“, „Bis: hier“. Esc im Text bricht ab, auf den Knöpfen spielt es ab wie überall                                                               |
-| `sourceNoteSpan.ts`                                | reine Rechnung: Zeitspanne setzen und tauschen, Uhrzeit oder Stelle, Reihenfolge                                                                                                      |
+| Datei                                               | Was sie tut                                                                                                                                                                           |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SourceNotes.tsx`                                   | Abschnitt in der Wiedergabespalte: Notizen der offenen Aufnahme, die gerade geänderten als Felder, Link für eine neue, Hinweis                                                        |
+| `SourceNoteRow.tsx`                                 | eine Notiz zum Lesen: abhaken, Klick auf die Zeitspanne spult an ihren Anfang, Klick auf den Text öffnet die Felder                                                                   |
+| `SourceNoteEditor.tsx`, `useSourceNoteEditing.ts`   | eine Notiz als Felder: Enter speichert, Esc verwirft, Verlassen speichert; offen bleibt sie, solange der Fokus in der Wiedergabespalte ist                                            |
+| `sourceNoteEdits.ts`                                | Store der Notizen, die als Felder stehen: Was getippt ist, bleibt, bis das Projekt es hat, auch wenn das Speichern scheitert und inzwischen eine andere Notiz oder Aufnahme offen ist |
+| `useSourceNoteChange.ts`                            | Notizen ändern; was danach mit den Feldern geschieht, gehört zur Änderung und läuft auch nach „Erneut versuchen“ des Bands „Nicht gespeichert“                                        |
+| `NewSourceNote.tsx`, `newSourceNoteDrafts.ts`       | neue Notiz, auch über den Befehl `addNote` und von der Zeitachse; der Entwurf bleibt je Aufnahme, bis er angelegt oder abgebrochen ist; schließt das Fenster vorher, wird gefragt     |
+| `SourceNoteFields.tsx`, `SourceNoteRangeFields.tsx` | die gemeinsamen Felder: Text, „Von: hier“, „Bis: hier“. Esc im Text bricht ab, auf den Knöpfen spielt es ab wie überall                                                               |
+| `sourceNoteRange.ts`                                | reine Rechnung: Zeitspanne setzen und tauschen, Uhrzeit oder Stelle, Reihenfolge                                                                                                      |
 
 ### Abtippen (`diary/`)
 

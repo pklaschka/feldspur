@@ -4,7 +4,7 @@ import type { SourceView } from "../../../../shared/api.ts";
 import { TextArea } from "../../../ui/index.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import type { SourceNoteDraft } from "./newSourceNoteDrafts.ts";
-import { SourceNoteSpanFields } from "./SourceNoteSpanFields.tsx";
+import { SourceNoteRangeFields } from "./SourceNoteRangeFields.tsx";
 import styles from "./SourceNoteFields.module.css";
 
 /** Properties of `SourceNoteFields`. */
@@ -20,14 +20,14 @@ interface SourceNoteFieldsProps {
   /** The text field takes the focus as it appears. */
   takesFocus: boolean;
   textFieldRef?: Ref<HTMLTextAreaElement>;
-  /** The buttons at the end of the row with the span. */
+  /** The buttons at the end of the row with the range. */
   children: ReactNode;
 }
 
 /**
- * The fields of a note, new or being changed: its text, and below it the span of time. In the text field Enter stores
+ * The fields of a note, new or being changed: its text, and below it the time range. In the text field Enter stores
  * and Esc gives up; there Esc does not reach the playback. On the buttons Esc plays and pauses as everywhere in the
- * room, so a span can be set by ear without the mouse.
+ * room, so a range can be set by ear without the mouse.
  */
 export function SourceNoteFields({ textFieldRef, ...props }: SourceNoteFieldsProps) {
   const { t } = useLingui();
@@ -61,11 +61,11 @@ export function SourceNoteFields({ textFieldRef, ...props }: SourceNoteFieldsPro
         onChange={(event) => props.onDraftChange({ ...draft, text: event.target.value })}
         onKeyDown={handleKeys}
       />
-      <SourceNoteSpanFields
+      <SourceNoteRangeFields
         source={props.source}
         player={props.player}
-        sourceNoteSpan={draft}
-        onSourceNoteSpanChange={(sourceNoteSpan) => props.onDraftChange({ ...draft, ...sourceNoteSpan })}
+        sourceNoteRange={draft}
+        onSourceNoteRangeChange={(sourceNoteRange) => props.onDraftChange({ ...draft, ...sourceNoteRange })}
       />
       <div className={styles.actions}>{props.children}</div>
     </div>

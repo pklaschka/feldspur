@@ -12,7 +12,7 @@ export interface NewTranscriptLineMarkProps {
   /** The time marks of the recording's lines, in ms from the start of the file, in order. */
   transcriptLineAtMediaMsList: readonly number[];
   /** How much time the waveform shows, in ms. */
-  spanDurationMs: number;
+  waveformWindowDurationMs: number;
 }
 
 /**
@@ -22,7 +22,7 @@ export interface NewTranscriptLineMarkProps {
  * time shown in that row (`getNewTranscriptLineAtMediaMs`), which is what a screen reader gets.
  */
 export function NewTranscriptLineMark(props: NewTranscriptLineMarkProps) {
-  const { sourceId, player, transcriptLineAtMediaMsList, spanDurationMs } = props;
+  const { sourceId, player, transcriptLineAtMediaMsList, waveformWindowDurationMs } = props;
   const settledAtMediaMs = transcription.useValue(
     (state) => state.newTranscriptLineDraftBySourceId[sourceId]?.atMediaMs ?? null,
   );
@@ -34,11 +34,11 @@ export function NewTranscriptLineMark(props: NewTranscriptLineMarkProps) {
     const transcriptLines = transcriptLineAtMediaMsList.map((atMediaMs) => ({ atMediaMs }));
     const writePlace = () => {
       const atMediaMs = settledAtMediaMs ?? getNewTranscriptLineAtMediaMs(player.getSnapshot(), transcriptLines);
-      markRef.current?.style.setProperty("--mark-start-spans", String(atMediaMs / spanDurationMs));
+      markRef.current?.style.setProperty("--mark-start-tiles", String(atMediaMs / waveformWindowDurationMs));
     };
     writePlace();
     return player.subscribe(writePlace);
-  }, [player, settledAtMediaMs, transcriptLineAtMediaMsList, spanDurationMs]);
+  }, [player, settledAtMediaMs, transcriptLineAtMediaMsList, waveformWindowDurationMs]);
   return (
     <i
       hidden={isEditingTranscriptLine}

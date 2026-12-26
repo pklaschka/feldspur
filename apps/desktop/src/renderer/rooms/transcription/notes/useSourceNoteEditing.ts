@@ -74,7 +74,7 @@ function useSourceNoteStoring(sessionId: string, sourceNote: SourceNoteView) {
  * has it, and a stored value from elsewhere (undo) takes the draft's place. What is not stored when the fields
  * disappear with their recording is stored then.
  *
- * @returns The draft and its setter; `saveSourceNote`, which stores text and span in one step of the history (nothing
+ * @returns The draft and its setter; `saveSourceNote`, which stores text and range in one step of the history (nothing
  *   if nothing changed; an emptied text counts as not changed) and then does with the fields what it was told;
  *   `deleteOpenSourceNote`, which deletes at once and then calls `onDeleted`. Each waits for the one before it. If one
  *   of them fails, a message says why and the fields stay open with the draft.

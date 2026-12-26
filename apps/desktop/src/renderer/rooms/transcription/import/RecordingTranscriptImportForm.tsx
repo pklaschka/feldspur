@@ -54,7 +54,7 @@ export function RecordingTranscriptImportForm(props: RecordingTranscriptImportFo
   );
 }
 
-/** The chosen file with its format, number of lines and span, and the button for another one. */
+/** The chosen file with its format, number of lines and time range, and the button for another one. */
 function ChosenFile(props: { preview: RecordingTranscriptImportPreview; isBusy: boolean; onChooseFile: () => void }) {
   const { i18n } = useLingui();
   return (

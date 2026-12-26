@@ -248,7 +248,7 @@ describe("room “Transkription”: playback column", () => {
       expect(getPositionMediaMs()).toBe(V2_DURATION_MS / 4);
     });
 
-    it("fetches the peaks in tiles of the chosen span, and anew for another span", async () => {
+    it("fetches the peaks in tiles of the chosen window duration, and anew for another one", async () => {
       await openRoom("source=v2&at=502000");
       // 8:22 with 30 s shown lies in the tile from 8:00 to 8:30; the neighbours are fetched too
       const getRequestedTiles = () =>

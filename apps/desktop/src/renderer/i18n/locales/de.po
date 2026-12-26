@@ -1289,16 +1289,6 @@ msgstr "{sourceLabel} ist keine Ton- oder Videoaufnahme."
 msgid "{sourceLabel}: Diese Datei ist nicht das Original."
 msgstr "{sourceLabel}: Diese Datei ist nicht das Original."
 
-#. Choice “Ausschnitt” above the waveform in the room “Transkription”: how much time the waveform shows, in minutes
-#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPane.tsx
-msgid "{spanMinutes} min"
-msgstr "{spanMinutes} min"
-
-#. Choice “Ausschnitt” above the waveform in the room “Transkription”: how much time the waveform shows, in seconds
-#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPane.tsx
-msgid "{spanSeconds} s"
-msgstr "{spanSeconds} s"
-
 #. Room “Ausgabe”, “Seitdem geändert”: last line when there are more changes than listed
 #: apps/desktop/src/renderer/rooms/export/staleReasonText.ts
 msgid "{stepCount, plural, one {und # weitere Änderung} other {und # weitere Änderungen}}"
@@ -1419,6 +1409,16 @@ msgstr "{videoFps} Bilder je Sekunde"
 msgid "{warnedFileCount, plural, one {Bei einer Datei fehlt noch etwas.} other {Bei # Dateien fehlt noch etwas.}}"
 msgstr "{warnedFileCount, plural, one {Bei einer Datei fehlt noch etwas.} other {Bei # Dateien fehlt noch etwas.}}"
 
+#. Choice “Ausschnitt” above the waveform in the room “Transkription”: how much time the waveform shows, in minutes
+#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPane.tsx
+msgid "{waveformWindowMinutes} min"
+msgstr "{waveformWindowMinutes} min"
+
+#. Choice “Ausschnitt” above the waveform in the room “Transkription”: how much time the waveform shows, in seconds
+#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPane.tsx
+msgid "{waveformWindowSeconds} s"
+msgstr "{waveformWindowSeconds} s"
+
 #. Switch above the recordings in the room “Transkription”; #: how many recordings have no transcript line yet. Pressing it shows only those
 #: apps/desktop/src/renderer/rooms/transcription/list/RecordingSection.tsx
 msgid "{withoutTranscriptLinesCount, plural, one {# noch ohne Zeilen} other {# noch ohne Zeilen}}"
@@ -1519,7 +1519,7 @@ msgstr "<0>{firstDayText}</0> bis <1>{lastDayText}</1>"
 msgid "<0>{formerFolderName}</0> enthält einen älteren Stand. Feldspur löscht ihn nicht. Wenn du ihn nicht mehr brauchst, kannst du ihn selbst löschen."
 msgstr "<0>{formerFolderName}</0> enthält einen älteren Stand. Feldspur löscht ihn nicht. Wenn du ihn nicht mehr brauchst, kannst du ihn selbst löschen."
 
-#. Span of time of a work note in a recording, such as 10:47 – 10:52
+#. Time range of a work note in a recording, such as 10:47 – 10:52
 #: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteRow.tsx
 msgid "<0>{fromText}</0> – <1>{toText}</1>"
 msgstr "<0>{fromText}</0> – <1>{toText}</1>"
@@ -2486,7 +2486,7 @@ msgid "Auf der Zeitachse prüfen"
 msgstr "Auf der Zeitachse prüfen"
 
 #. Tooltip of “Von 10:47” and “Bis 10:52” at a work note: pressing sets the point again
-#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteRangeFields.tsx
 msgid "Auf die gehörte Stelle setzen"
 msgstr "Auf die gehörte Stelle setzen"
 
@@ -2984,12 +2984,12 @@ msgid "Bilder je Sekunde"
 msgstr "Bilder je Sekunde"
 
 #. Button at a work note: until when the note applies; {toText}: 10:52, or a point like 9:10
-#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteRangeFields.tsx
 msgid "Bis {toText}"
 msgstr "Bis {toText}"
 
-#. Button at a work note: the note's span ends at the point of the recording heard right now
-#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
+#. Button at a work note: the note's range ends at the point of the recording heard right now
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteRangeFields.tsx
 msgid "Bis: hier"
 msgstr "Bis: hier"
 
@@ -4678,7 +4678,7 @@ msgid "Ende"
 msgstr "Ende"
 
 #. Name of the button × behind “Bis 10:52”: the note then applies to a single point
-#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteRangeFields.tsx
 msgid "Ende der Zeitspanne entfernen"
 msgstr "Ende der Zeitspanne entfernen"
 
@@ -7565,7 +7565,7 @@ msgstr "Notiz löschen"
 msgid "Notiz zur Datei anlegen"
 msgstr "Notiz zur Datei anlegen"
 
-#. Link below the work notes on a recording: opens the fields for a new note, which can carry a span of time
+#. Link below the work notes on a recording: opens the fields for a new note, which can carry a time range
 #: apps/desktop/src/renderer/rooms/transcription/notes/NewSourceNote.tsx
 msgid "Notiz, auf Wunsch mit Zeitspanne"
 msgstr "Notiz, auf Wunsch mit Zeitspanne"
@@ -7754,7 +7754,7 @@ msgid "Ohne beide Aufnahmen lässt sich nichts anhören. Die Wellen kannst du tr
 msgstr "Ohne beide Aufnahmen lässt sich nichts anhören. Die Wellen kannst du trotzdem übereinanderlegen."
 
 #. Below the two switched-off buttons “Von: hier” and “Bis: hier” of a work note, while the recording's original file is missing
-#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteRangeFields.tsx
 msgid "Ohne das Original gibt es keine Stelle zu hören."
 msgstr "Ohne das Original gibt es keine Stelle zu hören."
 
@@ -9667,7 +9667,7 @@ msgid "von {deviceLabel}: {otherKindName} und {usedKindName} nennen verschiedene
 msgstr "von {deviceLabel}: {otherKindName} und {usedKindName} nennen verschiedene Uhrzeiten"
 
 #. Button at a work note: from when on the note applies; {fromText}: 10:47, or a point like 8:22
-#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteRangeFields.tsx
 msgid "Von {fromText}"
 msgstr "Von {fromText}"
 
@@ -9711,8 +9711,8 @@ msgstr "Von Hand eingetragen"
 msgid "Von Seite {linkedFileLabel} lösen"
 msgstr "Von Seite {linkedFileLabel} lösen"
 
-#. Button at a work note: the note's span starts at the point of the recording heard right now
-#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
+#. Button at a work note: the note's range starts at the point of the recording heard right now
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteRangeFields.tsx
 msgid "Von: hier"
 msgstr "Von: hier"
 
@@ -10416,12 +10416,12 @@ msgid "Zeitmarke der neuen Zeile: kurz vor der Stelle, die du gerade hörst"
 msgstr "Zeitmarke der neuen Zeile: kurz vor der Stelle, die du gerade hörst"
 
 #. Label in front of the two buttons that set from where to where in the recording a work note applies
-#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteRangeFields.tsx
 msgid "Zeitspanne"
 msgstr "Zeitspanne"
 
 #. Name of the button × behind “Von 10:47”: the note then applies to the whole file
-#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteRangeFields.tsx
 msgid "Zeitspanne entfernen"
 msgstr "Zeitspanne entfernen"
 

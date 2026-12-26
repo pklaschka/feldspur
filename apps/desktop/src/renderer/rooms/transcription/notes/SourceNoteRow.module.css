@@ -1,11 +1,11 @@
 /*
- * A note to be read (`SourceNoteRow.tsx`): the box, then span and text as one running paragraph. A button cannot flow
- * into the lines of another, so the text keeps the width of the span free on its first line (`.spanSpace`, invisible)
- * and the button with the span lies on top of that place.
+ * A note to be read (`SourceNoteRow.tsx`): the box, then range and text as one running paragraph. A button cannot flow
+ * into the lines of another, so the text keeps the width of the range free on its first line
+ * (`.sourceNoteRangeSpace`, invisible) and the button with the range lies on top of that place.
  */
 @layer app {
   .sourceNoteRow {
-    --word-space: 0.5ch; /* between the span and the text */
+    --word-space: 0.5ch; /* between the range and the text */
 
     display: flex;
     align-items: center;
@@ -23,21 +23,21 @@
       line-height: var(--leading-body);
     }
 
-    & .span,
+    & .sourceNoteRange,
     & .text {
       border-radius: var(--radius-row);
       padding-block: calc((var(--target) - 1lh) / 2);
       text-align: start;
     }
 
-    & .span,
-    & .spanSpace {
+    & .sourceNoteRange,
+    & .sourceNoteRangeSpace {
       font-weight: var(--weight-strong);
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
 
-    & .span {
+    & .sourceNoteRange {
       position: absolute;
       inset-block-start: 0;
       inset-inline-start: 0;
@@ -49,7 +49,7 @@
       }
     }
 
-    & .spanSpace {
+    & .sourceNoteRangeSpace {
       visibility: hidden;
       margin-inline-end: var(--word-space);
     }
@@ -64,13 +64,13 @@
     &[data-done] {
       color: var(--muted);
 
-      & .span,
+      & .sourceNoteRange,
       & .text {
         text-decoration: line-through;
       }
 
-      & .spanSpace {
-        /* Without this the line through the text would run under the span as well. */
+      & .sourceNoteRangeSpace {
+        /* Without this the line through the text would run under the range as well. */
         display: inline-block;
       }
     }

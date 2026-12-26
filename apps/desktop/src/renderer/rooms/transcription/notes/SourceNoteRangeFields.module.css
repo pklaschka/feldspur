@@ -1,9 +1,9 @@
 /*
- * The span of a work note (`SourceNoteSpanFields.tsx`): the label and the two ends in a row that wraps in the narrow
+ * The range of a work note (`SourceNoteRangeFields.tsx`): the label and the two ends in a row that wraps in the narrow
  * column.
  */
 @layer app {
-  .sourceNoteSpanFields {
+  .sourceNoteRangeFields {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
