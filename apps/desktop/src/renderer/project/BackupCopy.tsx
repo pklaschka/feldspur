@@ -9,12 +9,13 @@ import type { BackupCopyRequest, ListedBackup } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { formatDateTime } from "../i18n/index.ts";
 import { getRecentProjectsQuery, PROJECT_SWITCH_META, setProject, usePlatform } from "../platform/index.ts";
-import { Button, Field, TextInput } from "../ui/index.ts";
+import { Button, Field, LinkButton, TextInput } from "../ui/index.ts";
 import styles from "./BackupCopy.module.css";
 import { getInvokerProps } from "../ui/index.ts";
 
 /**
- * A backup row's button “Als Kopie öffnen” and the sheet it opens below the row: what opening a copy means, where the
+ * A backup row's button “Als Kopie öffnen”, which reads as a link (it stays a button, since it opens something on
+ * this page), and the sheet it opens below the row: what opening a copy means, where the
  * copy goes (“Speicherort ändern…” asks the system's save dialog), “Abbrechen” and “Kopie öffnen”. The sheet is a
  * `<dialog popover="auto">` anchored at the button: opening moves the focus onto the sheet, Esc or a click elsewhere
  * closes it, and focus returns to the button.
@@ -26,8 +27,7 @@ export function BackupCopy(props: { backup: ListedBackup }) {
   const backupDateTime = formatDateTime(props.backup.createdAt, i18n.locale);
   return (
     <>
-      <Button
-        size="sm"
+      <LinkButton
         {...getInvokerProps(sheetId, "show-popover")}
         aria-label={t({
           comment:
@@ -36,7 +36,7 @@ export function BackupCopy(props: { backup: ListedBackup }) {
         })}
       >
         <Trans comment="Backups: button of one row; a sheet asks where the copy goes">Als Kopie öffnen</Trans>
-      </Button>
+      </LinkButton>
       <dialog
         id={sheetId}
         ref={sheetRef}
