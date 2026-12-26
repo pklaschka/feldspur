@@ -24,7 +24,7 @@ export interface DialogProps {
   title: ReactNode;
   /** One or two sentences under the heading, read together with the name. */
   description?: ReactNode;
-  /** Buttons at the lower right; the one that goes on stands last. */
+  /** Buttons at the lower right, in a foot with a surface of its own below a line; the one that goes on stands last. */
   actions?: ReactNode;
   /**
    * `any` (default): Esc or a click beside the dialog. `esc`: Esc only, for forms a stray click should not lose.
