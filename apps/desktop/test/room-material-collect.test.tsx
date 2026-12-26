@@ -177,6 +177,21 @@ describe("collecting in the app", () => {
     expect(main.importPaths).not.toHaveBeenCalled();
   });
 
+  it("offers an entry without a scan for a diary that was not scanned, and opens it in the task “Tagebuch”", async () => {
+    // Given: the empty room, and a main process that creates the entry
+    const createDiaryEntryWithoutScan = vi.fn(async () => ({ sessionView: NO_FILES, diaryEntryId: "entry-new" }));
+    const { button, room, history } = await openCollectingApp(NO_FILES, { createDiaryEntryWithoutScan });
+    expect(room().textContent).toContain("Welche Formate gehen? · Tagebuch nicht gescannt? Eintrag ohne Scan anlegen");
+
+    // When
+    await click(button("Eintrag ohne Scan anlegen"));
+
+    // Then: the entry is created in this session, and the time axis opens at it
+    expect(createDiaryEntryWithoutScan).toHaveBeenCalledWith(SESSION_ID);
+    expect(history.location.pathname).toBe(`/session/${SESSION_ID}/timeline/diary`);
+    expect(history.location.search).toBe("?diaryEntry=entry-new");
+  });
+
   it("says so when the dialog itself fails, and starts nothing", async () => {
     // Given
     const pickFiles = async () => Promise.reject(new TypeError("no window"));

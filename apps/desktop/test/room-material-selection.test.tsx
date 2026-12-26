@@ -51,7 +51,7 @@ describe("choosing files in the list", () => {
     expect(getBar()).toBeNull();
     await click(getCheckbox("v1"));
     expect(count()).toBe("1 Datei gewählt");
-    expect(document.querySelector('main [role="radiogroup"]')?.closest("[inert]")).not.toBeNull();
+    expect(document.querySelector("main fieldset")!.closest("[inert]")).not.toBeNull();
     expect(getFileRow("v1").hasAttribute("data-chosen")).toBe(true);
   });
 
@@ -109,6 +109,29 @@ describe("choosing files in the list", () => {
     // When: the dialog is closed and Esc is pressed again
     await settleAfter(() => document.querySelector<HTMLDialogElement>("dialog[open]")!.close());
     await press({ key: "Escape", code: "Escape" });
+    expect(getBar()).toBeNull();
+  });
+
+  it("closes the larger preview of a photo with Esc before it lets the chosen files go", async () => {
+    // Given: a photo is chosen and its preview open; happy-dom has no top layer, so the question is answered here
+    await openRoom();
+    await click(getCheckbox("f14"));
+    const querySelector = document.querySelector.bind(document);
+    let isPreviewOpen = true;
+    vi.spyOn(document, "querySelector").mockImplementation((selector: string) =>
+      selector === "[data-own-escape]:popover-open" && isPreviewOpen ? document.body : querySelector(selector),
+    );
+
+    // When: Esc, which the browser closes the preview on
+    await press({ key: "Escape", code: "Escape" });
+    // Then
+    expect(count()).toBe("1 Datei gewählt");
+
+    // When: Esc again
+    isPreviewOpen = false;
+    await press({ key: "Escape", code: "Escape" });
+    // Then
+    vi.restoreAllMocks();
     expect(getBar()).toBeNull();
   });
 
@@ -264,15 +287,89 @@ describe("dragging the chosen files", () => {
     await click(getCheckbox("v1"));
     await click(getCheckbox("v2"));
 
-    // When: they hover over the recorder (the first device)
+    // When: they are dragged over the recorder (the first device)
+    await drag(getFileRow("v1"), "dragstart", []);
     await drag(getDevice(1), "dragover", CHOSEN);
     // Then
-    expect(getDevice(1).textContent).toContain("Loslassen legt 2 Dateien zu diesem Gerät.");
+    expect(getDevice(1).textContent).toContain("Loslassen legt die 2 Videos zu diesem Gerät. Sie bekommen seine Uhr.");
 
     // When: dropped
     await drag(getDevice(1), "drop", CHOSEN);
     expect(moveSources).toHaveBeenCalledWith(["v1", "v2"], "recorder");
     expect(getBar()).toBeNull();
+  });
+
+  it("folds the files of devices that hold none of the dragged files, and unfolds them when the drag ends", async () => {
+    // Given: a video of the tripod's camera (the second device) is chosen
+    await openRoom();
+    await click(getCheckbox("v1"));
+    const getFoldedDevicePositions = () =>
+      [1, 2, 3].filter((position) => getDevice(position).querySelector("table")!.closest("[inert]") !== null);
+    expect(getFoldedDevicePositions()).toEqual([]);
+
+    // When: the drag starts
+    await drag(getFileRow("v1"), "dragstart", []);
+    // Then: the recorder and the phone fold their files and say what they hold; the camera keeps its own in sight
+    expect(getFoldedDevicePositions()).toEqual([1, 3]);
+    expect(getDevice(1).textContent).toContain("2 Tonaufnahmen zeigen");
+    expect(getDevice(2).textContent).not.toContain("zeigen");
+
+    // When: the drag is given up
+    await drag(getFileRow("v1"), "dragend", []);
+    // Then: everything is as before
+    expect(getFoldedDevicePositions()).toEqual([]);
+    expect(getDevice(1).textContent).not.toContain("2 Tonaufnahmen zeigen");
+  });
+
+  it("takes back what letting go would do when the drag is given up over a device", async () => {
+    // Given: a drag that hovers over the recorder
+    await openRoom();
+    await click(getCheckbox("v1"));
+    await drag(getFileRow("v1"), "dragstart", []);
+    await drag(getDevice(1), "dragover", CHOSEN);
+    expect(getDevice(1).textContent).toContain("Loslassen legt die Datei zu diesem Gerät.");
+
+    // When: Esc ends it, and the browser tells only the row
+    await drag(getFileRow("v1"), "dragend", []);
+
+    // Then: also when the next drag starts
+    expect(getDevice(1).textContent).not.toContain("Loslassen");
+    await drag(getFileRow("v1"), "dragstart", []);
+    expect(getDevice(1).textContent).not.toContain("Loslassen");
+  });
+
+  it("unfolds the devices with the next move of the pointer when the browser never ended the drag", async () => {
+    // Given
+    await openRoom();
+    await click(getCheckbox("v1"));
+    await drag(getFileRow("v1"), "dragstart", []);
+    expect(getDevice(1).querySelector("[inert]")).not.toBeNull();
+
+    // When: no `dragend` came, and the pointer moves
+    await act(async () => {
+      window.dispatchEvent(new PointerEvent("pointermove", { bubbles: true }));
+    });
+
+    // Then
+    expect(getDevice(1).querySelector("[inert]")).toBeNull();
+  });
+
+  it("scrolls the list back to where it was as the drag began, once the devices have unfolded", async () => {
+    // Given: a list scrolled down; happy-dom lays nothing out, so its heights are given here
+    await openRoom();
+    const scrollArea = document.querySelector("main")!;
+    scrollArea.style.overflowY = "auto";
+    vi.spyOn(scrollArea, "scrollHeight", "get").mockReturnValue(2000);
+    vi.spyOn(scrollArea, "clientHeight", "get").mockReturnValue(500);
+    scrollArea.scrollTop = 338;
+    await drag(getFileRow("v1"), "dragstart", []);
+
+    // When: the folded list was shorter, and the drag ends
+    scrollArea.scrollTop = 0;
+    await drag(getFileRow("v1"), "dragend", []);
+
+    // Then
+    await vi.waitFor(() => expect(scrollArea.scrollTop).toBe(338));
   });
 
   it("takes no drop on the device that holds all chosen files, and none of files from the system", async () => {

@@ -3,11 +3,10 @@
  * disagree (`ConflictSentence`, a part of the row only).
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { formatDurationWithUnit } from "../../../../i18n/index.ts";
+import { formatDurationWithUnit, formatFileCount } from "../../../../i18n/index.ts";
 import { Badge } from "../../../../ui/index.ts";
 import { getEvidenceKindName } from "../../evidenceKindText.ts";
 import { getConflictChoices } from "../conflictChoices.ts";
-import { formatFileCount } from "../decisionPointText.ts";
 import type { RowProps } from "./DecisionPointRow.tsx";
 import { DecisionPointSubject } from "./DecisionPointSubject.tsx";
 import { OpenMark, RowActionLink, RowActions } from "./RowActions.tsx";

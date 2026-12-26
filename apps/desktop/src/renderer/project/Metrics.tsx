@@ -188,7 +188,9 @@ function CopyStatus(props: { copyOutcome: CopyOutcome }) {
 function MethodsTableView(props: { methodsTable: MethodsTable }) {
   const { methodsTable } = props;
   return (
-    <Table caption={methodsTable.caption} dense>
+    // The caption (“Eingang: Aufzeichnungen aus …”) names the table for screen readers and stands in every copied
+    // version; on the page the two tables follow each other without a line between, as in the design.
+    <Table caption={methodsTable.caption} captionHidden dense>
       <thead>
         <tr>
           {methodsTable.head.map((columnHeading) => (

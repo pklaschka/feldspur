@@ -1,0 +1,55 @@
+/**
+ * What a module says about its commands for the sheet “Alle Tasten” (all keys), beyond name and key: which commands
+ * share a row, and under which heading the commands of one of its parts stand. Only the shapes live here, so that a
+ * room can declare them without knowing `shell`, which draws the sheet (`shell/KeySheet.tsx`).
+ */
+import type { MessageDescriptor } from "@lingui/core";
+import type { Command, CommandScope } from "./define.ts";
+
+/**
+ * A row of the sheet that tells of several commands at once (“← → 1 s zurück, vor”), or of one in other words than
+ * its name. A command that stands in no such row gets a row of its own, with its name.
+ */
+export interface KeySheetRow {
+  /** The commands whose keys the row shows, in this order. */
+  commands: readonly Command[];
+  /**
+   * Commands the row's words tell of without showing their keys (“Mit Umschalt 10 s”); they get no row of their own.
+   */
+  coveredCommands?: readonly Command[];
+  /**
+   * What the row says the keys do; without it the names of the commands, with commas between. The sheet fills in
+   * `{shiftKey}`: the Shift key as it is printed on this keyboard (“Umschalt”, on the Mac “⇧”).
+   */
+  label?: MessageDescriptor;
+  /**
+   * The commands are a series of like keys (Mod 1 to Mod 5): the row shows the first and the last with “…” between.
+   */
+  isKeySeries?: boolean;
+}
+
+/**
+ * A section of the sheet as a room declares it: a part of the room with a scope of its own (a task, a sheet), and the
+ * heading its commands stand under. The sheet makes a `KeySheetSection` of it (`shell/help.ts`).
+ */
+export interface KeySheetSectionInput {
+  scope: CommandScope;
+  heading: MessageDescriptor;
+}
+
+/** What a room says about its keys for the sheet; what it leaves out follows from its registered commands. */
+export interface RoomKeySheetInput {
+  /** The rows that tell of several commands of the room at once, or of one in other words than its name. */
+  sharedKeySheetRows?: readonly KeySheetRow[];
+  /**
+   * The parts of the room whose commands have a scope of their own, in the order of their sections on the sheet.
+   * Commands of a scope that is not named here are not listed.
+   */
+  sectionInputs?: readonly KeySheetSectionInput[];
+  /**
+   * What the keyboard does in the room that no row can tell: without a command of the registry behind it (typing
+   * anywhere lands in the row for new lines), or on a series of keys (`CommandInput.isOneOfKeySeries`). It closes the
+   * section “In diesem Raum”; `keys` stands where the keys would.
+   */
+  hint?: { keys: MessageDescriptor; label: MessageDescriptor };
+}

@@ -20,8 +20,12 @@ const NAMES: Record<string, MessageDescriptor> = {
   PageUp: msg`Bild auf`,
   PageDown: msg`Bild ab`,
   "␣": msg`Leertaste`,
+  "⇥": msg`Tab`,
   // lingui-reset
 };
+
+/** The hyphen a key types, written as the minus sign it stands for beside `+`. */
+const MINUS_SIGN_BY_HYPHEN: Readonly<Record<string, string>> = { "-": "−" };
 
 /** `Strg+Umschalt+Z`, on the Mac `⇧⌘Z`: the keys as one text, such as for the application menu. */
 export function formatKeyLabel(key: string, platform: KeyPlatform, layout: LayoutMap, i18n: I18n): string {
@@ -32,6 +36,7 @@ export function formatKeyLabel(key: string, platform: KeyPlatform, layout: Layou
 export function getKeyLabelParts(key: string, platform: KeyPlatform, layout: LayoutMap, i18n: I18n): string[] {
   return getKeyParts(key, platform, layout).map((part) => {
     const name = NAMES[part];
-    return name ? i18n._(name) : part.length === 1 ? part.toUpperCase() : part;
+    if (name) return i18n._(name);
+    return part.length === 1 ? (MINUS_SIGN_BY_HYPHEN[part] ?? part.toUpperCase()) : part;
   });
 }

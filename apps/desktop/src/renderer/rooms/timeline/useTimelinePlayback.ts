@@ -1,14 +1,16 @@
 import type { SessionView } from "../../../shared/api.ts";
 import { useCommand } from "../../commands/index.ts";
 import { playback } from "../../platform/index.ts";
-import { getPlayableRecordings, type AxisRange } from "../../session/index.ts";
-import { TIMELINE_COMMANDS } from "./commands.ts";
+import { clampToRange, getPlayableRecordings, type AxisRange } from "../../session/index.ts";
+import { FAR_SKIP_DURATION_MS, SKIP_DURATION_MS, TIMELINE_COMMANDS } from "./commands.ts";
 import { hasNoRecordingToPlay, timeline } from "./store.ts";
 import { usePlayer } from "./usePlayer.ts";
 
 /**
  * The playback of the room “Zeitachse”: the axis plays its recordings through the shared playback (`usePlayer`), and
- * the command `togglePlayback` (“Abspielen”, Space) starts and pauses it while there is something to hear.
+ * the command `togglePlayback` (“Abspielen”, Space) starts and pauses it while there is something to hear. The arrow
+ * keys move the playhead by a second, with Shift by ten, within what the session holds; not while a flow of the task
+ * panel has players of its own.
  *
  * @param contentRange From when to when the session's content reaches; `null` while nothing has a position, and then
  *   the axis stays silent.
@@ -27,4 +29,14 @@ export function useTimelinePlayback(sessionView: SessionView, contentRange: Axis
     },
     isPlaybackAvailable,
   );
+  const skipBy = (durationMs: number) => {
+    if (!contentRange) return;
+    const positionPlainDateTimeMs = playback.get().positionPlainDateTimeMs ?? contentRange.startPlainDateTimeMs;
+    playback.seek(clampToRange(contentRange, positionPlainDateTimeMs + durationMs));
+  };
+  const canSkip = contentRange !== null && !hasOwnPlayers;
+  useCommand(TIMELINE_COMMANDS.skipBack, () => skipBy(-SKIP_DURATION_MS), canSkip);
+  useCommand(TIMELINE_COMMANDS.skipForward, () => skipBy(SKIP_DURATION_MS), canSkip);
+  useCommand(TIMELINE_COMMANDS.skipFarBack, () => skipBy(-FAR_SKIP_DURATION_MS), canSkip);
+  useCommand(TIMELINE_COMMANDS.skipFarForward, () => skipBy(FAR_SKIP_DURATION_MS), canSkip);
 }

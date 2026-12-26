@@ -1,11 +1,11 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { DeviceView, SessionView } from "../../../../shared/api.ts";
 import { isRecording } from "../../../files/index.ts";
-import { formatDurationDigits } from "../../../i18n/index.ts";
+import { formatDurationDigits, formatFileCount } from "../../../i18n/index.ts";
 import { Button, LinkButton, Note } from "../../../ui/index.ts";
 import type { SessionChange } from "../useSessionChangeMutation.ts";
 import type { LikelyCause } from "./conflictChoices.ts";
-import { formatFileCount, toPlainTimeStringWithSeconds } from "./decisionPointText.ts";
+import { toPlainTimeStringWithSeconds } from "./decisionPointText.ts";
 import styles from "./LikelyCauseNote.module.css";
 
 /** Properties of `LikelyCauseNote`. */

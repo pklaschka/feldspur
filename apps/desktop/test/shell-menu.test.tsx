@@ -36,6 +36,8 @@ describe("key notation of the menu", () => {
     ${"Alt+[KeyG]"}    | ${"Alt+G"}
     ${"Mod+[Equal]"}   | ${"CmdOrCtrl+="}
     ${"Mod+[Slash]"}   | ${"CmdOrCtrl+/"}
+    ${"+"}             | ${"Plus"}
+    ${"-"}             | ${"-"}
     ${"F1"}            | ${"F1"}
     ${"Escape"}        | ${"Esc"}
     ${"Alt+ArrowLeft"} | ${"Alt+Left"}

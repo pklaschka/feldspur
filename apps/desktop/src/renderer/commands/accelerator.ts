@@ -17,6 +17,7 @@ const PUNCTUATION = {
 
 /** Named keys the menu calls differently. */
 const NAMED = {
+  "+": "Plus",
   Escape: "Esc",
   ArrowUp: "Up",
   ArrowDown: "Down",
@@ -27,11 +28,13 @@ const NAMED = {
 /**
  * Translates a key from a command's registration into the menu's notation.
  *
- * @param key As registered: `Mod+Shift+Z` (a character) or `Mod+[Digit1]` (a position).
+ * @param key As registered: `Mod+Shift+Z`, `+` (a character) or `Mod+[Digit1]` (a position).
  * @returns Such as `CmdOrCtrl+Shift+Z` or `CmdOrCtrl+1`. A position is shown with the character of the US layout;
  *   the menu cannot ask the keyboard layout.
  */
 export function toAccelerator(key: string): string {
+  // The sign itself, not two empty parts around it.
+  if (key === "+") return NAMED[key];
   const parts = key.split("+");
   const last = parts.pop() ?? "";
   const position = /^\[(?:Key|Digit)?(.+)\]$/.exec(last)?.[1];

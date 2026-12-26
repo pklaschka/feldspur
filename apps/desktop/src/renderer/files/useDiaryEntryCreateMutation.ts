@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { SessionView } from "../../../../shared/api.ts";
-import { setSessionView, usePlatform, type Platform } from "../../../platform/index.ts";
+import type { SessionView } from "../../shared/api.ts";
+import { setSessionView, usePlatform, type Platform } from "../platform/index.ts";
 
 /** A call that creates a diary entry: it answers with the session's new view and the id of the new entry. */
 export type DiaryEntryCreation = (platform: Platform) => Promise<{ sessionView: SessionView; diaryEntryId: string }>;

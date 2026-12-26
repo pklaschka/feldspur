@@ -3,7 +3,7 @@
 **Wofür:** Die Sprache der Oberfläche. Deutsch ist die Quelle, Englisch die Übersetzung. Die Bibliothek ist Lingui
 (entschieden am 02.12.2026 nach einem Vergleich mit Paraglide).
 
-**Nach außen** (`index.ts`): `I18nRoot` (stellt den Katalog bereit), `setLocale`, `LOCALES`, `LOCALE_NAME`, `Locale`,
+**Nach außen** (`index.ts`): `I18nRoot` (stellt den Katalog bereit), `setLocale`, `LOCALES`, `Locale`,
 `APP_NAME` für Namen, die nie übersetzt werden, `SOURCE_KIND_COUNT` und `SOURCE_KINDS` für die Zählwörter der Arten von Dateien
 („5 Fotos“), die mehrere Module gleich schreiben (das Symbol je Art ist `SOURCE_KIND_ICON` in `platform`), die Wörter
 des Änderungsprotokolls aus `changeLogTexts.ts` (`formatStepName`, `formatRowChange`, `formatFieldName`,
@@ -17,8 +17,9 @@ ist, schreibt nur `uncertainty.ts`: `formatUncertainty` für ein ± mit Einheit 
 `formatPrecisionChoice`/`getPrecisionChoices` für die Wahl der Genauigkeit („auf 1 s“, „auf 5 Min.“), gleich in
 Material und Zeitachse.
 
-Ohne eigene Wahl startet die Oberfläche deutsch, gleich welche Sprache das System hat; Englisch gibt es über das
-Hilfe-Menü, die Wahl merkt sich der Rechner (Entscheidung vom 13.12.2026).
+Die Oberfläche startet vorerst immer deutsch, gleich welche Sprache das System hat. Eine Sprachwahl bietet die App
+derzeit nicht an, und nichts wird gemerkt: Ein gemerktes „Englisch“ ließe ohne Wahl keinen Weg zurück. Die englischen
+Texte bleiben vollständig, nur Galerie und Tests schalten um (`setLocale`).
 
 Native Datumsfelder (`<input type="date">`) schreiben das Datum in der Sprache, mit der Chromium startet („14.09.2026“
 statt „09/14/2026“), nicht nach `lang`. Darum meldet die Oberfläche ihre Sprache dem Hauptprozess (`NativeMenu` in

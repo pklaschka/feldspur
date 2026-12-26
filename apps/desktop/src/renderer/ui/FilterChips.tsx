@@ -3,7 +3,8 @@
  * choices that narrows a list, of which one is chosen. For screen readers and the keyboard they are native radio
  * buttons in a `<fieldset>` (Modern Web Guidance, “forms”): one tab stop, arrow keys change the choice. Unlike
  * `Segmented`, the chips stand apart and wrap onto further lines, so the row may hold as many choices as the list has
- * kinds (one per session).
+ * kinds (one per session). A chip that stands for a state rather than a kind may carry a tone (design: “ohne Uhrzeit”
+ * and “Original fehlt” above the files of a session).
  */
 import { useId } from "react";
 import { cx } from "./cx.ts";
@@ -24,7 +25,23 @@ export interface FilterChipsProps<T extends string> {
 interface FilterChip<T extends string> {
   value: T;
   label: string;
+  /**
+   * Colours the chip while it is not chosen, for a filter that shows what needs attention. The label still has to say
+   * it: the tone only repeats it, and the chosen chip is dark like every other.
+   */
+  tone?: FilterChipTone;
 }
+
+/** The tones a chip can have, each with its class in `FilterChips.module.css`, set beside `.chip`. */
+const TONES = {
+  /** Waits for a look or a decision (“ohne Uhrzeit”). */
+  warn: styles.warn,
+  /** Failed or missing (“Original fehlt”). */
+  bad: styles.bad,
+} as const satisfies Record<string, string>;
+
+/** Tone of a filter chip: what kind of state its filter shows. */
+export type FilterChipTone = keyof typeof TONES;
 
 /** A row of chips that narrows a list, one of them chosen; the row wraps when the chips do not fit. */
 export function FilterChips<T extends string>(props: FilterChipsProps<T>) {
@@ -33,7 +50,7 @@ export function FilterChips<T extends string>(props: FilterChipsProps<T>) {
     <fieldset className={cx(styles.filterChips, props.className)}>
       <legend data-visually-hidden>{props.label}</legend>
       {props.chips.map((chip) => (
-        <label key={chip.value} className={styles.chip}>
+        <label key={chip.value} className={cx(styles.chip, chip.tone && TONES[chip.tone])}>
           <input
             type="radio"
             data-visually-hidden

@@ -111,6 +111,18 @@ export function useKeyLabels(command: Command): string[][] {
 }
 
 /**
+ * The keys of a shortcut one by one, as printed on the person's keyboard, for a key no command has: what the browser or
+ * a control does with it (`Shift+Tab`, `Escape`, `Shift` with a click). For `<Kbd keys>`.
+ *
+ * @param key Written as in a registration (`define.ts`), or `Shift` alone.
+ */
+export function useKeyLabelParts(key: string): string[] {
+  const { i18n } = useLingui();
+  const layout = useSyncExternalStore(subscribeLayout, getCurrentLayout);
+  return getKeyLabelParts(key, getCurrentPlatform(), layout, i18n);
+}
+
+/**
  * Which of the commands currently apply; for something that shows many commands at once, such as the application menu.
  *
  * @returns The ids of the applying commands, joined with `|`: a text, so that it only changes when the set does.

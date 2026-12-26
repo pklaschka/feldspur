@@ -4,7 +4,13 @@
  * once (`App.tsx`) and the layout test (`apps/desktop/test/commands-layouts.test.ts`) sees all of them.
  */
 import { msg } from "@lingui/core/macro";
-import { defineCommands, HELP_COMMANDS, type Command } from "../commands/index.ts";
+import {
+  defineCommands,
+  HELP_COMMANDS,
+  type Command,
+  type IntendedKeySharing,
+  type KeySheetRow,
+} from "../commands/index.ts";
 import { PROJECT_COMMANDS, SESSION_COMMANDS } from "../project/index.ts";
 import { MATERIAL_COMMANDS } from "../rooms/material/index.ts";
 import { EXPORT_COMMANDS } from "../rooms/export/index.ts";
@@ -72,6 +78,22 @@ export const NAV_COMMANDS = defineCommands("app", {
   },
 });
 
+/**
+ * How the commands that apply everywhere stand on the sheet “Alle Tasten”: the five rooms in one row (Mod 1 … Mod 5),
+ * undo and redo in one, and the sheet itself as “Diese Übersicht”.
+ */
+export const SHARED_APP_KEY_SHEET_ROWS: readonly KeySheetRow[] = [
+  { commands: Object.values(ROOM_COMMANDS), isKeySeries: true },
+  { commands: [EDIT_COMMANDS.undo, EDIT_COMMANDS.redo] },
+  {
+    commands: [HELP_COMMANDS.keys],
+    label: msg({
+      comment: "Sheet “Alle Tasten”, after the key F1, which opens this very sheet",
+      message: "Diese Übersicht",
+    }),
+  },
+];
+
 /** All registered commands of the app. When a module registers commands, its list is added here. */
 export const ALL_COMMANDS: readonly Command[] = [
   ...Object.values(EDIT_COMMANDS),
@@ -85,4 +107,43 @@ export const ALL_COMMANDS: readonly Command[] = [
   ...Object.values(TRANSCRIPTION_COMMANDS),
   ...Object.values(PREVIEW_COMMANDS),
   ...Object.values(EXPORT_COMMANDS),
+];
+
+/**
+ * The commands that share a key with a command of the room they are a part of. `findConflicts` reports every other such
+ * pair (`commands-layouts.test.ts`).
+ */
+export const INTENDED_KEY_SHARINGS: readonly IntendedKeySharing[] = [
+  {
+    commands: [TIMELINE_COMMANDS.zoomIn, TIMELINE_COMMANDS.zoomScanPageIn],
+    reason: "`TimelineToolbar`, which zooms the axis, is not there while “Tagebuch” is open",
+  },
+  {
+    commands: [TIMELINE_COMMANDS.zoomOut, TIMELINE_COMMANDS.zoomScanPageOut],
+    reason: "`TimelineToolbar`, which zooms the axis, is not there while “Tagebuch” is open",
+  },
+  {
+    commands: [TRANSCRIPTION_COMMANDS.togglePlayback, TRANSCRIPTION_COMMANDS.finishTranscriptLineEdit],
+    reason: "`togglePlayback` leaves Esc alone while a line is edited",
+  },
+  {
+    commands: [TRANSCRIPTION_COMMANDS.showPreviousTranscriptLine, TRANSCRIPTION_COMMANDS.moveContextUp],
+    reason: "each does nothing unless the focus is in its part, the transcript or the list",
+  },
+  {
+    commands: [TRANSCRIPTION_COMMANDS.showNextTranscriptLine, TRANSCRIPTION_COMMANDS.moveContextDown],
+    reason: "each does nothing unless the focus is in its part, the transcript or the list",
+  },
+  {
+    commands: [TRANSCRIPTION_COMMANDS.showNextDiaryEntry, TRANSCRIPTION_COMMANDS.showNextPhotoSubject],
+    reason: "only one sheet is open at a time, for a diary entry or for a photo",
+  },
+  {
+    commands: [TRANSCRIPTION_COMMANDS.showFollowingDiaryEntry, TRANSCRIPTION_COMMANDS.showNextPhotoSubject],
+    reason: "only one sheet is open at a time, for a diary entry or for a photo",
+  },
+  {
+    commands: [TRANSCRIPTION_COMMANDS.showPreviousDiaryEntry, TRANSCRIPTION_COMMANDS.showPreviousPhotoSubject],
+    reason: "only one sheet is open at a time, for a diary entry or for a photo",
+  },
 ];

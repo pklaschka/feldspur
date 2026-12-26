@@ -1,27 +1,36 @@
 /*
- * The bar shown while files are chosen (`SelectionBar.tsx`): `.selectionBar` is the soft strip with the count, the
- * buttons, the hint and “Auswahl aufheben” in one line. Where it stands and that it sticks is the room's business
+ * The bar shown while files are chosen (`SelectionBar.tsx`): `.selectionBar` is the soft band with the count, the
+ * buttons, “Auswahl aufheben” and the hint in one line. Where it stands and that it sticks is the room's business
  * (`.selectionBarPlace` in `Room.module.css`, which is also the container `selection-bar` asked below).
  */
 @layer app {
   .selectionBar {
+    /* How far the band's ground reaches past the room's column on either side: to the edges of any window. */
+    --bleed-width: 100vw;
+    --band-line-color: color-mix(in oklab, var(--accent) 30%, transparent);
+
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2);
-    border: var(--hairline) solid color-mix(in oklab, var(--accent) 30%, transparent);
-    border-radius: var(--radius-control);
-    padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
-    background-color: var(--accent-soft);
-    transition: box-shadow var(--motion-fast) var(--ease-out);
-
-    /* Once the list scrolls beneath it, the bar lifts off the page. */
-    @container selection-bar scroll-state(stuck: block-start) {
-      box-shadow: var(--shadow-sheet);
-    }
+    align-content: center;
+    /* Lines close together: two of them are no higher than the two lines of filters in the same narrow room, so the
+       list below stays where it is. */
+    gap: var(--space-1) var(--space-2);
+    padding-block: var(--space-2);
+    /*
+     * The band runs from edge to edge of the room, as in the design, with a line below it. Drawn as a border image
+     * that reaches out sideways: it takes no room, so the content keeps the column of the sheets below.
+     */
+    border-image: linear-gradient(to bottom, var(--accent-soft) calc(100% - var(--hairline)), var(--band-line-color) 0)
+      fill 0 / 0 / 0 var(--bleed-width);
 
     @media (forced-colors: active) {
-      border-color: CanvasText;
+      border-block-end: var(--hairline) solid CanvasText;
+    }
+
+    /* In the narrowest window everything moves closer, so “Auswahl aufheben” still fits on the line of the buttons. */
+    @container selection-bar (inline-size < 42rem) {
+      column-gap: var(--space-1);
     }
   }
 
@@ -29,9 +38,14 @@
     margin-inline-end: var(--space-2);
     font-weight: var(--weight-strong);
     font-variant-numeric: tabular-nums;
+
+    @container selection-bar (inline-size < 42rem) {
+      margin-inline-end: 0;
+      font-size: var(--text-small);
+    }
   }
 
-  /* After the buttons, as far to the end as there is room; where the bar is narrow it gives way. */
+  /* After the link, as far to the end as there is room; where the bar is narrow it gives way. */
   .hint {
     flex: 1;
     min-inline-size: 0;
@@ -47,9 +61,14 @@
     }
   }
 
-  /* “Auswahl aufheben” stands at the end of the line, also where the hint gives way. */
-  .letGo {
-    margin-inline-start: auto;
+  /* “Auswahl aufheben”, a small link after the buttons. */
+  .chooseNoneLink {
+    margin-inline-start: var(--space-1);
+    font-size: var(--text-small);
+
+    @container selection-bar (inline-size < 42rem) {
+      margin-inline-start: 0;
+    }
   }
 
   /* The picture of a drag: drawn where nobody sees it, because the browser can only copy what is laid out. */

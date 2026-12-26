@@ -36,6 +36,7 @@ export function Researchers() {
       {/* Above the sheet, not inside it: a message is a box of its own. */}
       {shownError && <ErrorNote error={shownError} />}
       <WithAside
+        asideLayout="belowTable"
         aside={<WhereNamesShowNote />}
         note={
           <Trans>

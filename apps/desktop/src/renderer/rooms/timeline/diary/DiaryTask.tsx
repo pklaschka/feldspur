@@ -19,7 +19,7 @@ import { ScanPageDiaryEntryList } from "./ScanPageDiaryEntryList.tsx";
 import { ScanPageList } from "./ScanPageList.tsx";
 import { getDiaryEntriesAtPlace, getDiaryEntriesWithoutScan, getScanGroups } from "./scanPages.ts";
 import { ShownDiaryPlace } from "./ShownDiaryPlace.tsx";
-import { useDiaryEntryCreateMutation } from "./useDiaryEntryCreateMutation.ts";
+import { useDiaryEntryCreateMutation } from "../../../files/index.ts";
 import { useDiaryPlace, type DiaryPlaceInAddress } from "./useDiaryPlace.ts";
 import { useExtraFrame } from "./useExtraFrame.ts";
 import styles from "./DiaryTask.module.css";

@@ -8,6 +8,9 @@ import { ANCHORS, DEVICES, PROPOSALS } from "./material-devices-fixture.ts";
 import { getSessionPlainDateTimeMs, SOURCES } from "./material-fixture.ts";
 import { toMilliseconds } from "@feldspur/core/time";
 
+/** The time of day at which the first recent project was opened today, as the design shows it. */
+const OPENED_TODAY_PLAIN_TIME = Temporal.PlainTime.from("14:02");
+
 /** Id of the session on which the rooms' states are shown. */
 export const SESSION_ID = "session-1";
 
@@ -26,10 +29,14 @@ export const PROJECT: ProjectInfo = {
   ],
 };
 
-/** Recently opened projects: the open one first, two others and one whose file is gone. */
+/**
+ * Recently opened projects: the open one first, opened today (“heute, 14:02”, whatever day the gallery runs on), two
+ * others opened on an earlier day and one whose file is gone.
+ */
 export const RECENT: readonly RecentProject[] = [
   {
     ...createRecentProject("Zoo"),
+    openedAt: Temporal.Now.zonedDateTimeISO().withPlainTime(OPENED_TODAY_PLAIN_TIME).toInstant().toString(),
     lastPlace: {
       kind: "session",
       sessionId: SESSION_ID,

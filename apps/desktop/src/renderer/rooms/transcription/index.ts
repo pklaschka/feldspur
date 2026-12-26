@@ -4,4 +4,5 @@
  */
 export { TranscriptionRoom } from "./Room.tsx";
 export { TRANSCRIPTION_COMMANDS } from "./commands.ts";
+export { TRANSCRIPTION_KEY_SHEET } from "./keySheet.ts";
 export { isTranscriptionWorkDone } from "./diary/diaryTranscriptionOrder.ts";

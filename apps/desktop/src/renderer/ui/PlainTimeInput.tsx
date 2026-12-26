@@ -7,7 +7,7 @@
  * with `onCommit`; an entry that is no time stays as typed and is marked invalid, and nothing is committed.
  */
 import { useLingui } from "@lingui/react/macro";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, type RefObject } from "react";
 import {
   getPlainTimeStringLength,
   maskPlainTimeString,
@@ -28,6 +28,8 @@ export interface PlainTimeInputProps {
    * returns the promise of a save, a failed one lets the same time be committed again; the caller shows the error.
    */
   onCommit?: (value: string) => void | Promise<unknown>;
+  /** The field's element, for a caller that puts the focus into it. */
+  ref?: RefObject<HTMLInputElement | null>;
   /** Seconds allowed (“hh:mm:ss”). */
   seconds?: boolean;
   disabled?: boolean;
@@ -41,11 +43,11 @@ export interface PlainTimeInputProps {
 /** A field for a time of day with a mask. */
 export function PlainTimeInput(props: PlainTimeInputProps) {
   const { t } = useLingui();
-  const { value, onChange, onCommit, seconds, className, ...rest } = props;
+  const { value, onChange, onCommit, seconds, className, ref, ...rest } = props;
   const options = { seconds: seconds ?? false };
   const valid = normalizePlainTimeString(value, options) !== null;
   const field = useFieldAttributes({ "aria-invalid": !valid || undefined });
-  const { inputRef, caretRef } = useCaretAfterMask(value);
+  const { inputRef, caretRef } = useCaretAfterMask(value, ref);
   // What Enter already reported, so leaving the field afterwards does not report the same time again.
   const reportedTimeRef = useRef<string | null>(null);
   const commit = () => {
@@ -104,17 +106,19 @@ export function PlainTimeInput(props: PlainTimeInputProps) {
 /**
  * Puts the caret where the typing happened after the mask changed the value, instead of at the end.
  *
+ * @param callerRef The ref the caller gave for the field; without one the field gets its own.
  * @returns The ref for the field, and `caretRef`: set its `current` to the caret's place before the value changes (`null`:
  *   nothing to do).
  */
-function useCaretAfterMask(value: string) {
-  const inputRef = useRef<HTMLInputElement>(null);
+function useCaretAfterMask(value: string, callerRef: RefObject<HTMLInputElement | null> | undefined) {
+  const ownRef = useRef<HTMLInputElement>(null);
+  const inputRef = callerRef ?? ownRef;
   const caretRef = useRef<number | null>(null);
   // Syncs the caret of the field with the masked value before the page is painted, so it does not jump to the end.
   useLayoutEffect(() => {
     if (caretRef.current === null || document.activeElement !== inputRef.current) return;
     inputRef.current!.setSelectionRange(caretRef.current, caretRef.current);
     caretRef.current = null;
-  }, [value]);
+  }, [value, inputRef]);
   return { inputRef, caretRef };
 }

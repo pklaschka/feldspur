@@ -138,6 +138,22 @@ geladen ist. Ohne Messung und bei „unverändert“ läuft der Ton an der Kette
 **Leertaste** (`spaceKey.ts`): Welches fokussierte Bedienelement die Leertaste behält, entscheidet die Bindung ans
 Fenster. Auf den Dingen der Spuren und auf „Abspielen“ spielt sie trotzdem ab; Enter drückt sie.
 
+## Tasten des Raums
+
+Die Befehle stehen in `commands.ts`, in vier Bereichen: `rooms/timeline` für den ganzen Raum und je einer für die
+drei Aufgaben (`rooms/timeline/clocks`, `…/diary`, `…/decisions`). Das Blatt „Alle Tasten“ gliedert danach
+(`keySheet.ts`: gemeinsame Zeilen und die Überschriften der Aufgaben, Entwurf `tasten`).
+
+- **Abspielmarke:** ← und → rücken sie um 1 s, mit Umschalt um 10 s, innerhalb dessen, was der Einsatz enthält
+  (`useTimelinePlayback`); nicht, solange ein Ablauf im Arbeitsbereich eigene Player hat. Steht der Fokus auf einem
+  Kasten der Spuren oder auf dem Rahmen der Tagesleiste, gehören die Pfeile diesem (`OWN_ARROW_KEYS_PROPS`). `G`
+  setzt den Fokus ins Feld mit der Uhrzeit und markiert sie (`PlaybackTimeField`); „1432“ und Enter springt dorthin.
+- **Zoom:** `+` und `−` rücken den Regler um ein Zehntel (`ZoomSlider` in `TimelineToolbar.tsx`). In der Aufgabe
+  „Tagebuch“ fehlt die Leiste, dort zoomen dieselben Tasten die Scanseite.
+- **Uhren** (`useDeviceClockCommands`, solange die Tabelle zu sehen ist): Enter übernimmt den Vorschlag der ersten
+  Zeile, deren Vorschlag wartet, `H` hört ihn an, `A` öffnet „Anker setzen“ für die erste Uhr ohne Abgleich (eine ohne
+  Vorschlag vor einer mit). Nach Enter bleibt der Fokus, wo er war, damit das nächste Enter die nächste Zeile trifft.
+
 ## Hüllkurven, Karte, Doppelklick
 
 Die Hüllkurven aller Tonspuren kommen in **einer** Abfrage (`getEnvelopesQuery`, neu geladen nach jeder Auswertung

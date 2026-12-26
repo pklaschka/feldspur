@@ -10,7 +10,7 @@
 import { contextKey, type Device, type ProjectStore, type Source } from "@feldspur/core";
 import { defineErrors, type ErrorsOf, defineInputError, defineStateError } from "@feldspur/core/errors";
 import { dropRefsTo } from "./context.ts";
-import { updateSessionDateFromMaterial } from "./material-date.ts";
+import { changeWithDateFromMaterial, updateSessionDateFromMaterial } from "./material-date.ts";
 import { getSessionOfSources } from "./sources.ts";
 
 /** Where moved files go: a session id, or `{ newTitle }` for a new session that is created for them. */
@@ -45,30 +45,31 @@ export function moveSourcesToSession(
     const toSessionId = findOrCreateTargetSession(store, fromSessionId, target);
     const duplicate = sources.find((source) => store.findSourceBySha(toSessionId, source.sha256));
     if (duplicate) throw E.alreadyThere({ fileName: duplicate.fileName });
-    cutTiesToStayingFiles(store, fromSessionId, toSessionId, sessionSources, movedIds);
-    const targetDeviceIds = new Map<string, string>();
-    for (const source of sources) {
-      const device = source.deviceId ? store.getDevice(source.deviceId) : null;
-      if (device && !targetDeviceIds.has(device.id))
-        targetDeviceIds.set(device.id, findOrCreateDeviceIn(store, toSessionId, device));
-      store.rehomeSource(source.id, toSessionId, device ? targetDeviceIds.get(device.id)! : null);
-    }
-    const movedDiaryEntryKeys = moveDiaryEntries(store, fromSessionId, toSessionId, movedIds);
-    dropRefsTo(store, fromSessionId, [
-      ...sources.map((source) => contextKey.source(source.id)),
-      ...movedDiaryEntryKeys,
-    ]);
-    dropRefsTo(
-      store,
-      toSessionId,
-      sessionSources
-        .filter((sessionSource) => !movedIds.has(sessionSource.id))
-        .map((sessionSource) => contextKey.source(sessionSource.id)),
-    );
-    for (const id of targetDeviceIds.keys()) store.deleteDeviceIfEmpty(id);
-    // Either side may have lost or gained its earliest recording.
+    // Either side may lose or gain its earliest recording.
+    changeWithDateFromMaterial(store, toSessionId, () => {
+      cutTiesToStayingFiles(store, fromSessionId, toSessionId, sessionSources, movedIds);
+      const targetDeviceIds = new Map<string, string>();
+      for (const source of sources) {
+        const device = source.deviceId ? store.getDevice(source.deviceId) : null;
+        if (device && !targetDeviceIds.has(device.id))
+          targetDeviceIds.set(device.id, findOrCreateDeviceIn(store, toSessionId, device));
+        store.rehomeSource(source.id, toSessionId, device ? targetDeviceIds.get(device.id)! : null);
+      }
+      const movedDiaryEntryKeys = moveDiaryEntries(store, fromSessionId, toSessionId, movedIds);
+      dropRefsTo(store, fromSessionId, [
+        ...sources.map((source) => contextKey.source(source.id)),
+        ...movedDiaryEntryKeys,
+      ]);
+      dropRefsTo(
+        store,
+        toSessionId,
+        sessionSources
+          .filter((sessionSource) => !movedIds.has(sessionSource.id))
+          .map((sessionSource) => contextKey.source(sessionSource.id)),
+      );
+      for (const id of targetDeviceIds.keys()) store.deleteDeviceIfEmpty(id);
+    });
     updateSessionDateFromMaterial(store, fromSessionId);
-    updateSessionDateFromMaterial(store, toSessionId);
     return { fromSessionId, toSessionId };
   });
 }

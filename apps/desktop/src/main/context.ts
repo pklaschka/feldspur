@@ -25,6 +25,7 @@ import {
 import type { ContextDetails } from "../shared/api.ts";
 import { releaseMarginNotes } from "./margin-notes.ts";
 import { createBugError, defineErrors, type ErrorsOf, defineStateError } from "@feldspur/core/errors";
+import { changeWithDateFromMaterial } from "./material-date.ts";
 
 /** What a context key names: a source or a diary entry. */
 type ContextTarget = { kind: "source"; source: Source } | { kind: "diaryEntry"; diaryEntry: DiaryEntry };
@@ -81,7 +82,10 @@ export function setContext(store: ProjectStore, key: string, isContext: boolean)
   store.transaction(() => {
     if (AUDIO_VIDEO_KINDS.has(target.source.sourceKind)) throw E.avNotContext();
     if ((target.source.role === "context") === isContext) return;
-    store.updateSource(target.source.id, { role: isContext ? "context" : "timeline" });
+    // A photo that comes back can be the first recording with a place.
+    changeWithDateFromMaterial(store, sessionId, () =>
+      store.updateSource(target.source.id, { role: isContext ? "context" : "timeline" }),
+    );
     renumberContext(store, sessionId, isContext ? toCanonicalKey(target) : null, target.source.contextOrder);
   });
   return sessionId;

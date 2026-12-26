@@ -183,7 +183,7 @@ Die Tasten gehören den Befehlen des Raums (`commands.ts`), nicht der Seite: die
 Rahmen verbraucht. Was beim Tippen im Suchfeld, an Knöpfen und Reglern im Rahmen bleibt, steht dort als Regel. Am Mac
 kommen Menükürzel nicht als Taste, sondern als gewählter Menüeintrag an; `getMenuAction` (`shell/menu.ts`) schaut
 dafür in den Rahmen hinein. Die Ziffern `1` bis `9` und `0` sind zehn Befehle, stehen im Tastenblatt aber als eine
-Zeile (`keySheetHint` in `shell/rooms.ts`, `isOneOfKeySeries` an den Befehlen).
+Zeile (`keySheet.hint` in `shell/rooms.ts`, `isOneOfKeySeries` an den Befehlen).
 
 ## Näher am Entwurf als der ausgegebene Viewer
 

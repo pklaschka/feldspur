@@ -34,6 +34,7 @@ export function Index() {
                     type="button"
                     data-state={state.id}
                     data-design={state.design}
+                    data-shows-loading-placeholder={state.showsLoadingPlaceholder || undefined}
                     aria-pressed={state.id === id}
                     className={styles.state}
                     onClick={() => setId(state.id)}

@@ -37,7 +37,7 @@ Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehl
 | „Gespeichert“           | `SavedMark`, `SAVED`                                         | Wort mit Haken neben einem Formular, das von selbst speichert; setzt sich bei jedem Speichern                                                         |
 | Feld                    | `Field`, `FieldGroup`, `TextInput`, `TextArea`, `Select`     | Beschriftung, Hilfe und Fehlerzeile um ein Eingabeelement                                                                                             |
 | Auswahl                 | `Checkbox`, `RadioGroup`                                     | Mehrere aus einigen (`locked`: fest an oder aus, mit Schloss); eine aus wenigen, die untereinander stehen (`appearance="cards"`: jede Wahl als Karte) |
-| Filter (Chips)          | `FilterChips`                                                | Eine Wahl, die eine Liste eingrenzt, aus beliebig vielen; die Reihe bricht um                                                                         |
+| Filter (Chips)          | `FilterChips`                                                | Eine Wahl, die eine Liste eingrenzt, aus beliebig vielen; die Reihe bricht um. `tone` (`warn`, `bad`) tönt einen Chip, der einen Zustand filtert      |
 | Uhrzeitfeld             | `PlainTimeInput`                                             | Uhrzeit als Maske: Ziffern tippen, die Doppelpunkte kommen von selbst                                                                                 |
 | Schlagwortfeld          | `TagInput`                                                   | Schlagworte als Marken; Komma oder Eingabetaste schließt eines ab                                                                                     |
 | Regler                  | `Slider`                                                     | Ein Wert auf einer Strecke, mit Zeiger oder Pfeiltasten: Zoom, Stelle, Lautstärke                                                                     |
@@ -81,7 +81,8 @@ Tastatur), mit `null` ist sie verborgen. Sie kopiert aus dem Element, das `getMa
 ## Knopf und Befehl
 
 Knöpfe für eine Handlung, die auch eine Taste hat, nehmen den Befehl: `<CommandButton command={…} />`. Name, Taste
-und „gilt gerade“ kommen dann aus `commands`, Knopf und Taste rufen dasselbe. `Button` mit `onClick` ist für
+und „gilt gerade“ kommen dann aus `commands`, Knopf und Taste rufen dasselbe. Die Taste steht im Tooltip,
+mit `showsKeys` auf dem Knopf selbst. `Button` mit `onClick` ist für
 Handlungen ohne Befehl (Dialog schließen, Datei wählen).
 
 ## Tooltip
@@ -112,10 +113,11 @@ Alle drei liegen in der obersten Ebene des Browsers und brauchen keinen `z-index
   Inhalt) steht im Kopf „Lupe“ (Taste L): Die Lightbox zieht das Bild dann auf die größte Fläche in seinen
   Proportionen und legt den `Magnifier` darüber; ohne Zeiger steht die Linse in der Mitte. Die Taste hört die
   Lightbox selbst, denn solange ein Dialog offen ist, warten die Tasten der Befehle (`commands/binding.ts`).
-- **`MenuGroup`** fasst Einträge unter einer kleinen Überschrift zusammen (die Sprachen im Hilfe-Menü).
 - **`MenuButton`** öffnet ein `popover="auto"` über `commandfor`; Lage am Knopf und Ausweichen am Fensterrand macht
   die Anker-Positionierung. Die Pfeiltasten stehen im Baustein, bis `focusgroup` in Electron ankommt. Einträge für
   Befehle nehmen `CommandMenuItem`. Keine Untermenüs. `detail` zeigt am rechten Rand, was gerade gilt („TB“).
+  `isDestructive` färbt einen Eintrag, der etwas entfernt. `note` am `MenuButton` ist ein Satz unter den Einträgen, der
+  vor der Wahl sagt, was einer davon bedeutet („Löschen nimmt den Einsatz aus dem Projekt. …“).
 - **`showToast({ text, action })`** zeigt eine Meldung, `ToastRegion` (einmal, am Ende der App) zeichnet sie. Nur
   für das, was man verpassen darf: Die Meldung geht nach acht Sekunden, außer Zeiger oder Fokus ruhen auf ihr. Was
   jemand zum Weitermachen braucht, ist ein `Note` in der Seite. Die Handlung in der Meldung muss es auch anderswo

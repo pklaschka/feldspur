@@ -12,8 +12,6 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { ErrorNote } from "../errors/index.ts";
 import { getProjectOverviewQuery, usePlatform } from "../platform/index.ts";
-import { CommandButton } from "../ui/index.ts";
-import { SESSION_COMMANDS } from "./commands.ts";
 import { FieldCalendar } from "./FieldCalendar.tsx";
 import { Metrics } from "./Metrics.tsx";
 import { FirstSession, type RoomOutlook } from "./FirstSession.tsx";
@@ -72,9 +70,6 @@ export function Overview(props: { rooms: readonly RoomOutlook[] }) {
           })
         }
       />
-      <div>
-        <CommandButton size="sm" icon="plus" command={SESSION_COMMANDS.newSession} />
-      </div>
       <Metrics
         sessionCount={sessions.length}
         chosenSessions={sessions.filter((session) => !skippedSessionIds.has(session.sessionId))}

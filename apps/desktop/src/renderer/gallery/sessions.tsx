@@ -58,6 +58,7 @@ const DATASET_STATES: readonly GalleryState[] = [
   },
   {
     id: "project-settings-saved",
+    design: "projekt",
     group: "project",
     title: "“Projekt und Datensatz”: a choice just saved, an ORCID iD that does not fit",
     render: showAfterSteps(

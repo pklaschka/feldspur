@@ -1,6 +1,8 @@
 /*
  * Field (`Field.tsx`): a label, its control, and below it the error and the hint. Stacked by default; with
  * `.row` beside `.field` the label stands to the left in a fixed column, as in the forms of “Projekt und Datensatz”.
+ * On a page that names itself as the container `form-page` (`WithAside.module.css`) it moves above the control where
+ * the page is too narrow for both.
  */
 @layer ui {
   .field {
@@ -24,6 +26,16 @@
       /* On the first line of the control beside it. */
       & > .label {
         padding-block-start: var(--label-drop);
+      }
+
+      /* Below this the longest button of the forms (“Person aus „Forschende“ hinzufügen”) has no room beside a label. */
+      @container form-page (inline-size < 32rem) {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: var(--space-1);
+
+        & > .label {
+          padding-block-start: 0;
+        }
       }
     }
   }

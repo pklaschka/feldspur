@@ -87,7 +87,7 @@ export function Timeline(props: TimelineProps) {
       <div ref={scroller} id={props.id} className={styles.scroller} onClick={seekToPointer}>
         <RowsAboveTracks {...props} />
         {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- keys and focus of the items inside are handled once for the list (roving tabindex, useItemFocus) */}
-        <ul ref={trackElements} className={styles.tracks} onKeyDown={itemFocus.onKeyDown} onFocus={itemFocus.onFocus}>
+        <ul ref={trackElements} className={styles.tracks} {...itemFocus.trackListProps}>
           {tracks.map((track) => {
             const hasOpenAnchor = track.anchorPointPlacements.some(({ anchor }) => anchor.id === openAnchorId);
             const holdsDiary = track.device?.sourceKind === "diary";

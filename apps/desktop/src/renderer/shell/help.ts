@@ -3,14 +3,34 @@
  * Feldspur) opens for the place at hand, and how the commands are sorted on the “Alle Tasten” (all keys) sheet.
  */
 import { getHandbookSectionUrl } from "../../shared/handbook.ts";
-import type { Command } from "../commands/index.ts";
-import type { RoomId } from "./rooms.ts";
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import type { Command, CommandScope, KeySheetRow, RoomKeySheetInput } from "../commands/index.ts";
+import type { RoomEntry, RoomId } from "./rooms.ts";
 
-/** A group on the “Alle Tasten” sheet: the commands of the open room, or those that apply everywhere. */
-export interface KeySection {
-  id: KeySectionId;
-  commands: readonly Command[];
+/** A section of the “Alle Tasten” sheet: the keys of one scope under their heading. */
+export interface KeySheetSection {
+  /** The open room, a part of it (a task of “Zeitachse”), or `app`. */
+  scope: CommandScope;
+  heading: MessageDescriptor;
+  /**
+   * The rows in the order the commands are registered in; a row of several commands stands where its first one does.
+   */
+  rows: readonly KeySheetRow[];
+  /** What closes the section without being a row of commands; only the open room's own section has it. */
+  hint?: RoomKeySheetInput["hint"];
 }
+
+/** The sections of the sheet, as its two columns show them. */
+export interface KeySheetSections {
+  /** The open room and its parts; empty outside a room and in a room without keys. */
+  roomSections: readonly KeySheetSection[];
+  /** What applies everywhere. */
+  appSection: KeySheetSection;
+}
+
+/** What the sheet needs to know of the open room. */
+type KeySheetRoom = Pick<RoomEntry, "id" | "keySheet">;
 
 /** Anchor of the handbook's beginning; where it opens outside a room. */
 const HANDBOOK_START_ANCHOR = "sec-handbuch";
@@ -27,21 +47,14 @@ const ROOM_HANDBOOK_ANCHOR = {
   export: "sec-ausgeben",
 } as const satisfies Record<RoomId, string>;
 
-/**
- * The groups on the “Alle Tasten” sheet in their order, each with the scope its commands are registered under.
- *
- * @param roomId Id of the open room; `undefined` outside a session.
- * @returns The scope, or `null` when the group has no commands here.
- */
-const KEY_SECTION_SCOPES = {
-  /** The commands of the open room; outside a session there are none. */
-  room: (roomId) => (roomId ? `rooms/${roomId}` : null),
-  /** The commands that apply everywhere. */
-  app: () => "app",
-} as const satisfies Record<string, (roomId: string | undefined) => string | null>;
-
-/** Which group on the “Alle Tasten” sheet a section is. */
-type KeySectionId = keyof typeof KEY_SECTION_SCOPES;
+const ROOM_HEADING = msg({
+  comment: "Heading on the sheet with all keys: keys of the open room",
+  message: "In diesem Raum",
+});
+const APP_HEADING = msg({
+  comment: "Heading on the sheet with all keys: keys that work everywhere in the app",
+  message: "Überall",
+});
 
 /**
  * Address at which the handbook opens: at the section for the open room, otherwise at its beginning.
@@ -55,21 +68,63 @@ export function getHandbookUrl(roomId: string | undefined): string {
 }
 
 /**
- * Sorts the registered commands for the “Alle Tasten” sheet: first those of the open room, then those that apply
- * everywhere. Commands without a key, those of other rooms and those their room tells of in a row of its own
- * (`isOneOfKeySeries`) are left out, and so is a group that would be empty.
+ * Sorts the registered commands for the “Alle Tasten” sheet: those of the open room and of its parts under their
+ * headings, and those that apply everywhere. Commands that share a row (`KeySheetRow`) stand in it once. Commands
+ * without a key, those of other rooms, those of a scope the room names no heading for, and those their room tells of in
+ * its hint (`isOneOfKeySeries`) are left out, and so is a section of the room that would be empty.
  *
  * @param commands All registered commands (`ALL_COMMANDS`).
- * @param roomId Id of the open room; its commands are registered under the scope `rooms/<id>`.
+ * @param room The open room, whose commands are registered under the scope `rooms/<id>`; `undefined` outside a
+ *   session.
+ * @param sharedAppKeySheetRows The rows shared by commands that apply everywhere (`SHARED_APP_KEY_SHEET_ROWS`).
  */
-export function getKeySections(commands: readonly Command[], roomId: string | undefined): KeySection[] {
+export function getKeySheetSections(
+  commands: readonly Command[],
+  room: KeySheetRoom | undefined,
+  sharedAppKeySheetRows: readonly KeySheetRow[] = [],
+): KeySheetSections {
   const commandsWithKey = commands.filter((command) => command.keys.length > 0 && !command.isOneOfKeySeries);
-  const keySections = (Object.keys(KEY_SECTION_SCOPES) as KeySectionId[]).map((sectionId): KeySection => {
-    const scope = KEY_SECTION_SCOPES[sectionId](roomId);
-    return {
-      id: sectionId,
-      commands: scope === null ? [] : commandsWithKey.filter((command) => command.scope === scope),
+  const getRowsOfScope = (scope: CommandScope, sharedKeySheetRows: readonly KeySheetRow[] = []) =>
+    getKeySheetRows(
+      commandsWithKey.filter((command) => command.scope === scope),
+      sharedKeySheetRows,
+    );
+  const roomSections: KeySheetSection[] = room
+    ? [
+        { scope: `rooms/${room.id}`, heading: ROOM_HEADING, hint: room.keySheet?.hint },
+        ...(room.keySheet?.sectionInputs ?? []),
+      ]
+        .map((sectionInput) => ({
+          ...sectionInput,
+          rows: getRowsOfScope(sectionInput.scope, room.keySheet?.sharedKeySheetRows),
+        }))
+        .filter((keySheetSection) => keySheetSection.rows.length > 0)
+    : [];
+  return {
+    roomSections,
+    appSection: { scope: "app", heading: APP_HEADING, rows: getRowsOfScope("app", sharedAppKeySheetRows) },
+  };
+}
+
+/** Every command a row tells of: those whose keys it shows and those its words cover. */
+export function getCommandsToldByKeySheetRow(row: KeySheetRow): readonly Command[] {
+  return [...row.commands, ...(row.coveredCommands ?? [])];
+}
+
+/** The rows for the commands of one section: a shared row where one tells of the command, else a row of its own. */
+function getKeySheetRows(
+  commands: readonly Command[],
+  sharedKeySheetRows: readonly KeySheetRow[],
+): readonly KeySheetRow[] {
+  const rows: KeySheetRow[] = [];
+  const toldCommands = new Set<Command>();
+  for (const command of commands) {
+    if (toldCommands.has(command)) continue;
+    const row = sharedKeySheetRows.find((sharedRow) => getCommandsToldByKeySheetRow(sharedRow).includes(command)) ?? {
+      commands: [command],
     };
-  });
-  return keySections.filter((keySection) => keySection.commands.length > 0);
+    for (const toldCommand of getCommandsToldByKeySheetRow(row)) toldCommands.add(toldCommand);
+    rows.push(row);
+  }
+  return rows;
 }

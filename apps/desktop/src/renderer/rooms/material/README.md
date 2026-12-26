@@ -10,12 +10,13 @@ aller Befehle in `shell`) und `CollectingCard`, die Karte „Einsammeln läuft�
 | Datei                                                              | Aufgabe                                                                               |
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
 | `Room.tsx`                                                         | setzt zusammen: Filter, je Gerät eine Karte; folgt `?source=` aus Suche und „Zeigen“  |
-| `Filters.tsx`, `filter.ts`                                         | Filter über der Liste; `FILTERS` ist die Werteliste, aus der `FilterId` entsteht      |
+| `Filters.tsx`, `filter.ts`                                         | Filter als Chips über der Liste; `FILTERS` ist die Werteliste für `FilterId`          |
 | `DeviceCard.tsx`, `DeviceTally.tsx`, `FoldLabel.tsx`, `devices.ts` | ein Gerät mit Kopf und Tabelle; Gruppieren, Falten langer Fotoreihen, Stand der Uhr   |
 | `DeviceMenu.tsx`, `DeviceName.tsx`                                 | Menü „⋯“ am Gerät; Umbenennen an Ort und Stelle                                       |
 | `DevicePerson.tsx`, `DeviceClock.tsx`, `DeviceMerge.tsx`           | die Dialoge des Menüs: Person, Zeitzone/UTC/Lesart, zusammenlegen                     |
 | `DeviceDate.tsx`                                                   | Dialog „Datum der Geräteuhr war falsch“: alle Dateien des Geräts um ganze Tage        |
 | `FileRow.tsx`                                                      | eine Datei: Kurzzeichen, Länge, Lage, Zeitbeleg, Zustand des Originals                |
+| `FileNameWithPicturePreview.tsx`                                   | Dateiname eines Fotos oder Bildscans mit größerer Vorschau beim Überfahren und Fokus  |
 | `collect.ts`, `collectText.ts`                                     | Einsammeln starten, verfolgen, abbrechen (`useCollect`); die Sätze dazu               |
 | `DropZone.tsx`, `Empty.tsx`                                        | der ganze Raum nimmt abgelegte Dateien; Einladung im leeren Einsatz                   |
 | `Collecting.tsx`, `Collected.tsx`                                  | Fortschritt im Raum; was nach dem Einsammeln noch einen Blick braucht                 |
@@ -30,7 +31,7 @@ aller Befehle in `shell`) und `CollectingCard`, die Karte „Einsammeln läuft�
 
 **Zustände** (Galerie, Gruppe `rooms/material`): Liste, gefiltert, Fotos aufgeklappt, Datei aus der Adresse markiert,
 leer, Einsammeln (sucht, liest), eingesammelt mit Hinweisen, eingesammelt mit Dateien eines anderen Tages,
-abgebrochen; Menü eines Geräts, Umbenennen, Person
+abgebrochen; Vorschau eines Fotos am Dateinamen; Auswahl, Ziehen (Beginn, über einem Gerät); Menü eines Geräts, Umbenennen, Person
 zuordnen (mit und ohne Forschende), Zeitzone und Lesart der Zeitstempel, falsches Datum, Zusammenlegen; Menü einer Datei (Foto, Aufnahme), anderes Gerät, Seite
 wählen, Fortsetzung wählen, in anderen Einsatz legen; Originale fehlen und verändert, Prüfen läuft, alle da,
 Ergebnis einer Suche.
@@ -58,6 +59,16 @@ Ergebnis einer Suche.
   (`SelectionBar`) und läuft im Hauptprozess als ein Schritt (`moveSources`, `removeSources`, `setSourcesKind`).
   Ziehen auf ein Gerät ist dasselbe wie „Anderes Gerät“ in der Leiste; ohne Zeiger geht alles über die Leiste.
   Esc hebt die Auswahl auf (Befehl `chooseNone`), solange kein Dialog und kein Menü darüber liegt.
+- Während die Auswahl gezogen wird, klappen Geräte, die keine der gezogenen Dateien enthalten, ihre Dateien auf eine
+  Zeile ein („4 Videos zeigen“), damit jedes Gerät in Reichweite des Zeigers liegt; endet das Ziehen (abgelegt oder
+  abgebrochen), klappen sie wieder auf. Die Zeilen bleiben dabei im Dokument (`inert`, Höhe 0): Eine gezogene Zeile,
+  die verschwände, bekäme ihr `dragend` nie; kommt es trotzdem nicht, beendet die nächste Zeigerbewegung das Ziehen
+  (`useEndLostDrag`). Danach steht die Liste wieder da, wo sie beim Losziehen stand (`drag.ts`). Die Höhe läuft über `interpolate-size` (`DeviceCard.module.css`).
+- Der Dateiname eines Fotos oder Bildscans zeigt das Bild größer, solange der Zeiger darauf ruht oder die Tastatur auf
+  dem Auswahlkästchen der Zeile steht (`interestfor` und `popover="hint"` wie `Tooltip`). Esc schließt erst die Vorschau (`OWN_ESCAPE_PROPS`), das
+  nächste hebt die Auswahl auf. Geladen wird das Bild erst, wenn die Vorschau aufgeht; fehlt das Original, gibt es
+  keine. Der Name ist kein eigener Halt für Tab, denn wählen kann man mit dem Kästchen. Ein Druck auf den Namen wählt die Datei wie ein Klick in die Zeile. PDF-Scans und Videos haben
+  keine Vorschau hier; ihre Großansicht ist auf der Zeitachse.
 - Eine Datei, die neu in der Liste steht (nach dem Einsammeln, nach „Rückgängig“), rollt in den Blick
   (`useScrollToNewFile`); beim Öffnen des Raums und beim Wechsel des Einsatzes bewegt sich nichts.
 - „Uhrzeit eintragen“ (`TimeEntry` aus dem Modul `files`, weil die Zeitachse denselben Dialog zeigt; von dort

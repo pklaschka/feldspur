@@ -3,6 +3,7 @@
  * Room “Material” (`apps/desktop/src/renderer/rooms/material`): how a session's files are grouped, filtered and
  * folded, what a device's head says about its clock, and the room as the user meets it.
  */
+import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
@@ -282,7 +283,7 @@ describe("the room in the app", () => {
     [...host.querySelectorAll("main section h2")].map((heading) => heading.textContent);
   const getFiles = (host: Element) => [...host.querySelectorAll("main tbody th")].map((th) => th.textContent);
   const filter = (host: Element, name: string) =>
-    [...host.querySelectorAll<HTMLInputElement>('main [role="radiogroup"] label')]
+    [...host.querySelectorAll<HTMLInputElement>("main fieldset label")]
       .find((label) => label.textContent.startsWith(name))!
       .querySelector("input");
 
@@ -308,6 +309,55 @@ describe("the room in the app", () => {
     expect([getDevices(host), getFiles(host)]).toEqual([["Fotos Gehege"], ["F-014"]]);
   });
 
+  it("offers the filters as chips, each with the count of its files", async () => {
+    const { host } = await openRoom();
+    const chipLabels = [...host.querySelectorAll("main fieldset label")].map((label) => label.textContent);
+    expect(chipLabels.slice(0, 3)).toEqual(["Alle 24", "Video 5", "Ton 2"]);
+    expect(chipLabels).toContain("Original fehlt 2");
+  });
+
+  it("shows a photo's name as a button that takes a larger preview and chooses the file, a recording's as text", async () => {
+    // Given: the camera's photos are folded but for F-014, the videos have plain names
+    const { host } = await openRoom();
+
+    // Then: only the image offers a preview, and it is a hint, not loaded before it opens; Tab passes the name by
+    expect(getNameButton(host, "v1")).toBeNull();
+    const photoNameButton = getNameButton(host, "f14")!;
+    expect(photoNameButton.textContent).toBe("IMG_0234.jpg");
+    expect(photoNameButton.tabIndex).toBe(-1);
+    const picturePreview = getPicturePreview(photoNameButton);
+    expect(picturePreview.getAttribute("popover")).toBe("hint");
+    expect(picturePreview.querySelector("img")).toBeNull();
+
+    // When: the name is pressed, then the file is chosen like by a click in its row
+    await click(photoNameButton);
+    expect(host.querySelector("#file-f14")?.hasAttribute("data-chosen")).toBe(true);
+  });
+
+  it("offers no larger preview of a photo whose original is missing, and says so when the picture fails to load", async () => {
+    // Given: F-014 can be shown, the original of F-002 is not at its place
+    const { host } = await openRoom(ROOM, {
+      ...sessionView,
+      sources: sessionView.sources
+        .filter(({ sourceKind, id }) => sourceKind !== "photo" || ["f14", "f2"].includes(id))
+        .map((source) => (source.id === "f2" ? { ...source, file: "missing" as const } : source)),
+    });
+    expect(getNameButton(host, "f2")).toBeNull();
+
+    // When: the preview opens and its picture cannot be read
+    const picturePreview = getPicturePreview(getNameButton(host, "f14")!);
+    await act(async () => {
+      picturePreview.dispatchEvent(Object.assign(new Event("toggle"), { newState: "open" }));
+    });
+    await act(async () => {
+      picturePreview.querySelector("img")!.dispatchEvent(new Event("error"));
+    });
+
+    // Then
+    expect(picturePreview.querySelector("img")).toBeNull();
+    expect(picturePreview.textContent).toContain("Das Bild lässt sich gerade nicht anzeigen.");
+  });
+
   it("unfolds a device's photos on request and folds them again", async () => {
     // Given
     const { host } = await openRoom();
@@ -331,6 +381,15 @@ describe("the room in the app", () => {
     expect(host.querySelector('main tr[aria-current="true"] th')?.textContent).toBe("F-012");
   });
 });
+
+/** The button a photo's name is while a larger preview can be shown; `null` for a name that is plain text. */
+function getNameButton(host: HTMLElement, sourceId: string) {
+  return host.querySelector<HTMLButtonElement>(`#file-${sourceId} button[interestfor^="picture-preview-"]`);
+}
+
+function getPicturePreview(nameButton: HTMLElement) {
+  return document.getElementById(nameButton.getAttribute("interestfor")!)!;
+}
 
 function getDevice(label: string) {
   return sessionView.allDevices.find((device) => device.label === label)!;

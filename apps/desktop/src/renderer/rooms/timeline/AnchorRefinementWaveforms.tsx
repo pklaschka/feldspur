@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { WaveformScale } from "@feldspur/core/waveform";
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
+import { OWN_ARROW_KEYS_PROPS } from "../../commands/index.ts";
 import { formatSecondsDigits } from "../../i18n/index.ts";
 import { Icon, toCSSVars } from "../../ui/index.ts";
 import { formatPercent, Playhead, type AxisRange } from "../../session/index.ts";
@@ -221,6 +222,8 @@ function useWaveformDragHandlers(
     onPointerUp: () => setDragStart(null),
     onPointerCancel: () => setDragStart(null),
     onLostPointerCapture: () => setDragStart(null),
+    // The arrow keys move the curve; the room's commands on them wait while the focus is here.
+    ...OWN_ARROW_KEYS_PROPS,
     onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => {
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       event.preventDefault();

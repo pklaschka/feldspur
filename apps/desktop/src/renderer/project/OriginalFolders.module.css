@@ -20,6 +20,11 @@
       flex: none;
       color: var(--muted);
       align-self: center;
+
+      /* On a narrow page (the container is `.originals`) the path needs the icon's room. */
+      @container (inline-size < 32rem) {
+        display: none;
+      }
     }
   }
 

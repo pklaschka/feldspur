@@ -6,7 +6,7 @@
     font-family: var(--font-ui);
     font-size: var(--text-label);
     font-weight: var(--weight-strong);
-    letter-spacing: 0.06em;
+    letter-spacing: var(--tracking-capitals);
     text-transform: uppercase;
   }
 }

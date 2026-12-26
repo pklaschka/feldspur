@@ -48,7 +48,7 @@ const FieldContext = createContext<FieldConnection | null>(null);
 const LAYOUTS = {
   /** The label above its control: the layout of `.field` itself. */
   stack: undefined,
-  /** The label to the left in a fixed column. */
+  /** The label to the left in a fixed column; above the control on a page too narrow for both (`WithAside`). */
   row: styles.row,
 } as const satisfies Record<string, string | undefined>;
 

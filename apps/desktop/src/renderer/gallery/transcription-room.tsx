@@ -16,6 +16,7 @@ export const TRANSCRIPTION_ROOM_STATES: readonly GalleryState[] = [
     id: "transcription-room-loading",
     group: "rooms/transcription",
     title: "Room “Transkription” while the session is still being read",
+    showsLoadingPlaceholder: true,
     render: showApp(ROOM, { getSession: () => new Promise(() => {}) }),
   },
   {

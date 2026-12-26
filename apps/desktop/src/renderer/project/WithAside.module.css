@@ -1,34 +1,56 @@
 /*
- * A main sheet with a narrow explaining column beside it (`WithAside.tsx`). The block measures itself: only where it
- * is wide enough do the two stand side by side.
+ * A main sheet with an explaining box and a sentence (`WithAside.tsx`): beside a form as a narrow column, below a
+ * table as a row. The block measures itself: only where it is wide enough do form and column stand side by side.
  */
 @layer app {
   .withAside {
-    container-type: inline-size;
+    /* The name is asked by the fields of a form (`ui/Field.module.css`): on a narrow page their labels move up. */
+    container: form-page / inline-size;
   }
 
-  .asideColumns {
-    /* Beside the content, in a wide view: the column of the aside. */
-    --aside-width: 20rem;
+  .mainAndAside {
+    /* The column of the box beside a form. */
+    --aside-column-width: 20rem;
+    /* A form beside the box: no wider than its fields read well. */
+    --narrow-form-max-width: 40rem;
+    /* Below a table: the box as a card at the left, and the sentence beside it. */
+    --aside-card-max-width: 26rem;
+    --aside-note-max-width: 20rem;
 
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-items: start;
     gap: var(--space-4);
 
-    @container (inline-size >= 62rem) {
-      grid-template-columns: minmax(0, 1fr) var(--aside-width);
+    /* As in the design, already in a window of 1440 px. */
+    @container (inline-size >= 58rem) {
+      &.asideBesideForm {
+        grid-template-columns: minmax(0, 1fr) var(--aside-column-width);
+      }
+
+      &.asideBesideNarrowForm {
+        grid-template-columns: minmax(0, var(--narrow-form-max-width)) var(--aside-column-width);
+      }
     }
 
-    /* Beside a form without a table: as in the design, already in a window of 1440 px. */
-    &[data-main-narrow] {
-      @container (inline-size >= 58rem) {
-        grid-template-columns: minmax(0, 1fr) var(--aside-width);
+    /* The card and the sentence side by side; in a narrow window the sentence stays below the card. */
+    @container (inline-size >= 40rem) {
+      &.asideBelowTable > .aside {
+        grid-template-columns: minmax(0, var(--aside-card-max-width)) minmax(0, var(--aside-note-max-width));
+        align-items: start;
+        gap: var(--space-4);
+
+        /* The sentence starts at the height of the card's heading. */
+        & > .asideNote {
+          padding-block-start: var(--space-4);
+        }
       }
     }
   }
 
-  .asideColumn {
+  .aside {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
   }
 

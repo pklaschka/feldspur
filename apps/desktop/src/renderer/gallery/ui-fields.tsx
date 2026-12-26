@@ -110,6 +110,7 @@ function Choices() {
           />
         </Column>
       </StageRow>
+      <TonedFilterChips />
       <StageRow label="Checkbox: on, off, always on, always off, not available" column>
         <Checkbox checked={viewer} onChange={setViewer}>
           Viewer
@@ -146,6 +147,26 @@ function Choices() {
 }
 
 /** `RadioGroup` with `appearance="cards"`: each choice framed, the chosen one tinted. */
+/** Filter chips of which two carry a tone, as above the files in the room “Material”. */
+function TonedFilterChips() {
+  const [fileFilter, setFileFilter] = useState("all");
+  return (
+    <StageRow label="Filter chips with tones: a state that waits for a look, one that failed" column>
+      <FilterChips
+        label="Dateien filtern"
+        value={fileFilter}
+        onChange={setFileFilter}
+        chips={[
+          { value: "all", label: "Alle 24" },
+          { value: "photo", label: "Fotos 14" },
+          { value: "untimed", label: "ohne Uhrzeit 1", tone: "warn" },
+          { value: "originalMissing", label: "Original fehlt 2", tone: "bad" },
+        ]}
+      />
+    </StageRow>
+  );
+}
+
 function CardChoices() {
   const [cut, setCut] = useState("realtime");
   return (

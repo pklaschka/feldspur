@@ -14,6 +14,12 @@ import { Badge, Checkbox, Icon, LinkButton, NoValue, type BadgeTone } from "../.
 import { getPlacementBasisText } from "./placementBasisText.ts";
 import { endChosenDrag, startChosenDrag } from "./drag.ts";
 import { FileMenu } from "./FileMenu.tsx";
+import {
+  canShowPicturePreview,
+  FileNameWithPicturePreview,
+  hidePicturePreview,
+  showPicturePreview,
+} from "./FileNameWithPicturePreview.tsx";
 import { OtherEvidence } from "./OtherEvidence.tsx";
 import { needsRelink, useRelink } from "./relink.ts";
 import styles from "./FileRow.module.css";
@@ -34,8 +40,8 @@ export interface FileRowProps {
   /** The file is among the chosen ones. */
   isChosen: boolean;
   /**
-   * The file was clicked to be chosen or let go (its box or anywhere else in the row); `extendRange` (Shift) asks for
-   * everything from the file chosen last up to this one.
+   * The file was clicked to be chosen, or no longer (its box or anywhere else in the row); `extendRange` (Shift) asks
+   * for everything from the file chosen last up to this one.
    */
   onToggleChosen: (sourceId: string, extendRange: boolean) => void;
 }
@@ -60,10 +66,12 @@ const ORIGINAL_STATE = {
 } as const satisfies Record<SourceView["file"], { text: MessageDescriptor; tone: BadgeTone | undefined }>;
 
 /**
- * One row of a device's table of files: a box to choose it, short label, file name, length, position on the timeline,
- * what that position rests on, how the original stands, and the file's menu (`FileMenu`). A file without a time of day
- * and one whose time evidence is in conflict say so with a badge; the one without a time also offers what to do about
- * it (`UntimedLinks`). Use it inside the `<tbody>` of the table in `DeviceCard`; the columns are fixed there.
+ * One row of a device's table of files: a box to choose it, short label, file name (for a photo or an image scan with
+ * a larger preview while the pointer rests on it or the keyboard is on the box, `FileNameWithPicturePreview`), length,
+ * position on the timeline, what that position rests on, how the original stands, and the file's menu (`FileMenu`). A
+ * file without a time of day and one whose time evidence is in conflict say so with a badge; the one without a time
+ * also offers what to do about it (`UntimedLinks`). Use it inside the `<tbody>` of the table in `DeviceCard`; the
+ * columns are fixed there.
  */
 export const FileRow = memo(function FileRow(props: FileRowProps) {
   const { source } = props;
@@ -89,28 +97,16 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
         if (event.shiftKey) event.preventDefault();
       }}
       onClick={(event) => {
-        // A click anywhere in the row chooses the file or lets it go, Shift a range; controls keep their own click.
+        // A click anywhere in the row chooses the file, or no longer, Shift a range; controls keep their own click.
         if ((event.target as Element).closest("button, a, input, label")) return;
         props.onToggleChosen(source.id, event.shiftKey);
       }}
     >
-      <td className={styles.chooseCell}>
-        <Checkbox
-          labelHidden
-          checked={props.isChosen}
-          onChange={(_chosen, extendRange) => props.onToggleChosen(source.id, extendRange)}
-        >
-          <Trans comment="Name of the box that chooses a file for a step on several; {fileLabel}: the file's short label">
-            {fileLabel} auswählen
-          </Trans>
-        </Checkbox>
-      </td>
+      <ChooseCell source={source} isChosen={props.isChosen} onToggleChosen={props.onToggleChosen} />
       <th scope="row" className={styles.fileLabel} data-kind={sourceKind} data-nested={props.isNested || undefined}>
         {fileLabel}
       </th>
-      <td className={styles.fileName} title={source.fileName}>
-        {source.fileName}
-      </td>
+      <FileNameCell source={source} onToggleChosen={(extendRange) => props.onToggleChosen(source.id, extendRange)} />
       <td data-align="end">
         <Duration durationMs={source.durationMs} />
       </td>
@@ -133,6 +129,55 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
 /** Id of a file's row in the document, so the room can scroll it into view. */
 export function getFileRowId(sourceId: string) {
   return `file-${sourceId}`;
+}
+
+/**
+ * The column with the box that chooses the file. While the keyboard is on the box of a photo or an image scan, the
+ * image is shown larger, as it is while the pointer rests on the name (`FileNameWithPicturePreview`).
+ */
+function ChooseCell(props: Pick<FileRowProps, "source" | "isChosen" | "onToggleChosen">) {
+  const { source } = props;
+  const fileLabel = source.label;
+  return (
+    <td
+      className={styles.chooseCell}
+      onFocus={(event) => {
+        if (canShowPicturePreview(source) && event.target.matches(":focus-visible")) showPicturePreview(source.id);
+      }}
+      onBlur={() => hidePicturePreview(source.id)}
+    >
+      <Checkbox
+        labelHidden
+        checked={props.isChosen}
+        onChange={(_chosen, extendRange) => props.onToggleChosen(source.id, extendRange)}
+      >
+        <Trans comment="Name of the box that chooses a file for a step on several; {fileLabel}: the file's short label">
+          {fileLabel} auswählen
+        </Trans>
+      </Checkbox>
+    </td>
+  );
+}
+
+/**
+ * The column “Datei”: the file's name, cut where it is too long. The name of a photo or an image scan shows the image
+ * larger while the pointer rests on it (`FileNameWithPicturePreview`); every other name has the whole name as its
+ * tooltip.
+ */
+function FileNameCell(props: { source: SourceView; onToggleChosen: (extendRange: boolean) => void }) {
+  const { source } = props;
+  if (!canShowPicturePreview(source)) {
+    return (
+      <td className={styles.fileName} title={source.fileName}>
+        {source.fileName}
+      </td>
+    );
+  }
+  return (
+    <td>
+      <FileNameWithPicturePreview source={source} onToggleChosen={props.onToggleChosen} />
+    </td>
+  );
 }
 
 /**
