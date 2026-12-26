@@ -11,12 +11,6 @@
     font-size: var(--text-small);
   }
 
-  /* The description keeps the distance it has in every dialog, although the parts below it stand closer. */
-  .lead {
-    display: block;
-    margin-block-end: var(--space-1);
-  }
-
   .deletedFilesNote {
     color: var(--warn);
     font-weight: var(--weight-strong);

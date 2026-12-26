@@ -12,7 +12,7 @@
     --bare-margin-top: 12vh;
 
     --width: 32rem;
-    /* Between the description and the parts of the content; a caller sets it with its class. */
+    /* Between the parts of the content; a caller sets it with its class. */
     --content-gap: var(--space-3);
 
     flex-direction: column;
@@ -131,6 +131,8 @@
   }
 
   .description {
+    /* As far from the content in every dialog, however close the parts of the content stand. */
+    margin-block-end: calc(var(--space-3) - var(--content-gap));
     color: var(--ink-2);
   }
 
