@@ -12,8 +12,6 @@
     --opening-slide: 4px;
     /* An entry's height, so entries with and without an icon line up. */
     --item-height: 30px;
-    /* Room below the small heading of a group, less than a step of the grid. */
-    --label-gap: 2px;
 
     position-area: block-end span-inline-end;
     position-try-fallbacks:
@@ -98,6 +96,11 @@
       outline-offset: calc(-1 * var(--focus-width));
     }
 
+    /* An entry that removes something. */
+    &[data-destructive] {
+      color: var(--bad);
+    }
+
     &:disabled {
       color: var(--muted);
     }
@@ -125,16 +128,13 @@
     font-size: var(--text-small);
   }
 
-  .group {
-    /* A fieldset is by default at least as wide as its widest entry. */
-    min-inline-size: 0;
-  }
-
-  /* The small heading of a group of entries. */
-  .label {
-    padding: var(--space-1) var(--space-2) var(--label-gap);
+  /* A sentence below the entries that explains one of them; it wraps, so it does not widen the list. */
+  .note {
+    inline-size: 0;
+    min-inline-size: 100%;
+    padding: var(--space-1) var(--space-2);
     color: var(--muted);
-    font-size: var(--text-label);
+    font-size: var(--text-small);
   }
 
   .separator {

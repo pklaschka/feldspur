@@ -9,7 +9,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { toExtraRecord } from "../src/renderer/project/ExtraFields.tsx";
 import { getSessionPatch } from "../src/renderer/project/sessionDetailsDraft.ts";
 import { setLocale, getTimeZones, formatUTCOffset } from "../src/renderer/i18n/index.ts";
-import { getToday } from "../src/renderer/project/today.ts";
 import { findAddedSessionId, useSessionMutations } from "../src/renderer/project/useSessionMutations.ts";
 import {
   createFakePlatform,
@@ -28,7 +27,7 @@ import {
 import { mount, interact } from "./ui-render.tsx";
 import { showsUndoMessage } from "../src/renderer/shell/history.ts";
 import type { ProjectInfo, ProjectSession } from "../src/shared/api.ts";
-import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
+import { createProjectSession, SESSION_VIEW as GALLERY_SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { RESEARCHERS } from "../src/renderer/gallery/researchers.tsx";
 import { click, closeApps, createSessionView, leave, openApp, press, settle, getToasts, type } from "./shell-app.tsx";
 
@@ -136,7 +135,10 @@ describe("new session", () => {
     expect(findAddedSessionId(PROJECT, PROJECT)).toBeUndefined();
   });
 
-  const S3 = { ...createSessionAt("s3", "Neuer Einsatz", getToday()), isDateFollowingMaterial: true };
+  const S3 = {
+    ...createSessionAt("s3", "Neuer Einsatz", Temporal.Now.plainDateISO().toString()),
+    isDateFollowingMaterial: true,
+  };
   const getHeaderField = (name: string) => document.querySelector<HTMLInputElement>(`header input[name="${name}"]`)!;
   /** Creates a session with the key and opens it, as the project with the new session `S3`. */
   async function createWithKey(calls: Parameters<typeof openApp>[2] = {}) {
@@ -270,6 +272,32 @@ describe("new session", () => {
     expect(createSession).toHaveBeenCalledTimes(1);
     expect(history.location.pathname).toBe("/session/s1/material");
   });
+
+  it("asks for no date in the form for the first session: it comes from the material unless one is typed", async () => {
+    // Given: the form of a project without a session, its date field empty and saying where the date comes from
+    const createSession = vi.fn(async () => createProjectWith(S1));
+    await openApp("/overview", createProjectWith(), { createSession });
+    expect(getField("Datum").value).toBe("");
+    expect(getField("Datum").nextElementSibling?.textContent).toBe("aus dem Material");
+    // When: only a name is typed and the form is sent
+    await type(getField("Name"), "Zoo, erster Tag");
+    await click(
+      [...document.querySelectorAll("main button")].find((button) => button.textContent === "Einsatz anlegen"),
+    );
+    // Then: the session is created without a date, so its date follows the material
+    expect(createSession).toHaveBeenCalledWith({ title: "Zoo, erster Tag", plainDateString: null, place: "" });
+  });
+
+  it("creates the first session on the day typed into the form", async () => {
+    const createSession = vi.fn(async () => createProjectWith(S1));
+    await openApp("/overview", createProjectWith(), { createSession });
+    await type(getField("Name"), "Zoo, erster Tag");
+    await type(getField("Datum"), "2026-09-14");
+    await click(
+      [...document.querySelectorAll("main button")].find((button) => button.textContent === "Einsatz anlegen"),
+    );
+    expect(createSession).toHaveBeenCalledWith({ title: "Zoo, erster Tag", plainDateString: "2026-09-14", place: "" });
+  });
 });
 
 describe("renaming a session", () => {
@@ -318,7 +346,12 @@ describe("renaming a session", () => {
   it("opens another session first when its menu in the bar asks to rename it", async () => {
     const { history } = await openApp("/session/s1/timeline", PROJECT, { getSession: async () => createView(S2) });
     const menus = document.querySelectorAll('nav [role="menu"]');
-    expect(menus[2]?.textContent).toBe("Einsatzdaten…UmbenennenF2Einsatz löschen…");
+    expect(menus[2]?.textContent).toBe("Einsatzdaten…Datum, Ort, ZeitzoneUmbenennenF2Einsatz löschen…");
+    // And: deleting is set off as a warning, and the menu says what it does before anyone chooses it
+    expect(menus[2]?.querySelector("[data-destructive]")?.textContent).toBe("Einsatz löschen…");
+    expect(document.getElementById(menus[2]!.getAttribute("aria-describedby")!)?.textContent).toBe(
+      "Löschen nimmt den Einsatz aus dem Projekt. Die Originaldateien bleiben, wo sie sind.",
+    );
     await click(
       [...menus[2]!.querySelectorAll('[role="menuitem"]')].find((menuItem) => menuItem.textContent.startsWith("Umb")),
     );
@@ -358,6 +391,23 @@ describe("session details", () => {
     ]);
     expect(getDialogButton("Änderungen verwerfen")?.disabled).toBe(true);
   });
+
+  it.each`
+    isDateFollowingMaterial | sources                         | dateOrigin
+    ${false}                | ${[]}                           | ${"Von Hand eingetragen."}
+    ${true}                 | ${[]}                           | ${"Wird aus dem Material gelesen, sobald eine Datei eine Uhrzeit hat."}
+    ${true}                 | ${GALLERY_SESSION_VIEW.sources} | ${"Aus dem Material gelesen: erste Datei um 10:02."}
+  `(
+    "says below the date where it comes from: “$dateOrigin”",
+    async ({ isDateFollowingMaterial, sources, dateOrigin }) => {
+      const session = { ...S1, isDateFollowingMaterial };
+      await openPage({ getSession: async () => ({ ...createView(session), sources }) });
+      const dateHint = document.getElementById(getField("Datum").getAttribute("aria-describedby")!);
+      expect(dateHint?.textContent).toBe(
+        `${dateOrigin} Ein anderer Tag nimmt von Hand eingetragene Uhrzeiten mit, Zeiten aus Dateien bleiben.`,
+      );
+    },
+  );
 
   it("saves a field when it is left, says so, and can restore what was there on opening", async () => {
     const after = { ...S1, place: "Gehege" };
