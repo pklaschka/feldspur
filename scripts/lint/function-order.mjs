@@ -34,10 +34,10 @@ export function findMisplacedFunctions(sourceCode, fileName) {
 function findMainFunction(exportedFunctions, fileName) {
   const namesake = exportedFunctions.find(({ name }) => toComparableName(name) === toComparableName(fileName));
   if (namesake) return namesake;
-  const functionsOnAllOthers = exportedFunctions.filter((exportedFunction) =>
+  const exportsBuiltOnAllOthers = exportedFunctions.filter((exportedFunction) =>
     exportedFunctions.every((otherFunction) => usesIndirectly(exportedFunction, otherFunction)),
   );
-  return functionsOnAllOthers.length === 1 ? functionsOnAllOthers[0] : undefined;
+  return exportsBuiltOnAllOthers.length === 1 ? exportsBuiltOnAllOthers[0] : undefined;
 }
 
 /** What is wrong with the place of an exported function, or null. */
