@@ -17,10 +17,12 @@ const AMBIGUOUS_START = /^(?:\{|function\b|class\b|async\s+function\b|let\s*\[)/
  */
 export function findModuleFunctionConstants(sourceCode) {
   return sourceCode.ast.body.flatMap((statement) => {
-    const declaration = statement.type === "ExportNamedDeclaration" ? statement.declaration : statement;
+    const isExport = statement.type === "ExportNamedDeclaration";
+    const declaration = isExport ? statement.declaration : statement;
     if (!isFunctionConstant(declaration)) return [];
     const [{ id: nameNode }] = declaration.declarations;
-    return [{ nameNode, declaration, replacement: getFunctionDeclarationText(sourceCode, declaration) }];
+    const replacement = getFunctionDeclarationText(sourceCode, declaration);
+    return [{ nameNode, declaration, replacement }];
   });
 }
 
@@ -39,7 +41,8 @@ export function isFunctionConstant(declaration) {
 
 /** The value without what TypeScript writes around it: `… satisfies Handler`, `… as Handler`. */
 function getBareValue(value) {
-  return ["TSAsExpression", "TSSatisfiesExpression"].includes(value?.type) ? getBareValue(value.expression) : value;
+  const isWrapped = ["TSAsExpression", "TSSatisfiesExpression"].includes(value?.type);
+  return isWrapped ? getBareValue(value.expression) : value;
 }
 
 /** The constant as a `function`, or null where that would lose a type, a comment or the meaning of `this`. */
@@ -54,8 +57,9 @@ function getFunctionDeclarationText(sourceCode, declaration) {
   const signature = getSignatureText(text, functionNode);
   if (signature === null) return null;
   const body = isArrow ? getArrowBodyText(text, functionNode) : text.slice(...functionNode.body.range);
-  const start = `${functionNode.async ? "async " : ""}function${functionNode.generator ? "*" : ""}`;
-  return `${start} ${nameNode.name}${signature} ${body}`;
+  const asyncText = functionNode.async ? "async " : "";
+  const generatorSign = functionNode.generator ? "*" : "";
+  return `${asyncText}function${generatorSign} ${nameNode.name}${signature} ${body}`;
 }
 
 function isFunctionExpression(value) {
@@ -75,7 +79,7 @@ function getSignatureText(text, functionNode) {
   const { typeParameters, params, body } = functionNode;
   const isArrow = functionNode.type === "ArrowFunctionExpression";
   const end = isArrow ? getArrowPosition(text, functionNode) : body.range[0];
-  if (/\/[/*]/.test(text.slice(getSignatureEnd(functionNode), end))) return null;
+  if (hasComment(text.slice(getSignatureEnd(functionNode), end))) return null;
   const signature = text
     .slice(functionNode.id?.range[1] ?? functionNode.range[0], end)
     .replace(/^\s*(?:async\b\s*)?(?:function\b\s*\*?\s*)?/, "")
@@ -102,18 +106,27 @@ function getArrowPosition(text, arrowFunction) {
 /** The body as a block: `=> value` returns the value, `=> void run()` only runs it. */
 function getArrowBodyText(text, arrowFunction) {
   const { body, range } = arrowFunction;
-  if (body.type === "BlockStatement") return text.slice(...body.range);
+  const bodyText = text.slice(...body.range);
+  if (body.type === "BlockStatement") return bodyText;
   const bodyStart = getArrowPosition(text, arrowFunction) + "=>".length;
   const beforeBody = text.slice(bodyStart, body.range[0]);
-  const isInParentheses = beforeBody.replaceAll(/\/\/.*|\/\*[\s\S]*?\*\//g, "").includes("(");
-  const hasComment =
-    /\/[/*]/.test(beforeBody) || (isInParentheses && /\/[/*]/.test(text.slice(body.range[1], range[1])));
+  const behindBody = text.slice(body.range[1], range[1]);
+  const isInParentheses = removeComments(beforeBody).includes("(");
+  if (isInParentheses && (hasComment(beforeBody) || hasComment(behindBody)))
+    return `{\nreturn ${text.slice(bodyStart, range[1]).trim()};\n}`;
   // Without parentheses a comment would end the `return` at its line, so it stands above.
-  if (hasComment && !isInParentheses) return `{\n${beforeBody.trim()}\nreturn ${text.slice(...body.range)};\n}`;
-  if (hasComment) return `{\nreturn ${text.slice(bodyStart, range[1]).trim()};\n}`;
+  if (hasComment(beforeBody)) return `{\n${beforeBody.trim()}\nreturn ${bodyText};\n}`;
   if (body.type === "UnaryExpression" && body.operator === "void") {
     const run = text.slice(...body.argument.range);
     return `{\n${AMBIGUOUS_START.test(run) ? `(${run})` : run};\n}`;
   }
-  return `{\nreturn ${text.slice(...body.range)};\n}`;
+  return `{\nreturn ${bodyText};\n}`;
+}
+
+function hasComment(text) {
+  return /\/[/*]/.test(text);
+}
+
+function removeComments(text) {
+  return text.replaceAll(/\/\/.*|\/\*[\s\S]*?\*\//g, "");
 }
