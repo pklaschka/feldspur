@@ -2,9 +2,9 @@
  * The frame of the card in the right column of the room “Ausgabe”, and the small parts its cards are made of. One
  * card stands there at a time and says how the export of the session stands; which one, the room's state decides.
  */
-import { useLingui } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import type { ReactNode, Ref } from "react";
-import { Caption, cx, IconButton, Sheet } from "../../../ui/index.ts";
+import { Button, Caption, cx, IconButton, Sheet } from "../../../ui/index.ts";
 import styles from "./StatusCard.module.css";
 
 /** How a card looks, each with its class in `StatusCard.module.css`. */
@@ -23,7 +23,9 @@ const STATUS_CARD_TONES = {
  * ends (`headingRef`, `tabIndex={-1}`).
  *
  * @param props.role `alert` for a card that reports a failure or asks for a decision; it is read out when it appears.
- * @param props.onDismiss Shows a cross at the top right that closes the card's state.
+ * @param props.onDismiss Shows a cross at the top right that closes the card's state: only for “Der Ordner steht.”
+ *   after an export into another folder. A card that asks what to do next has the button “Abbrechen” among its
+ *   actions instead (`DismissOutcomeButton`).
  */
 export function StatusCard({
   heading,
@@ -61,7 +63,7 @@ export function StatusCard({
               size="sm"
               variant="ghost"
               label={t({
-                comment: "Room “Ausgabe”: closes the card about a failed or held export",
+                comment: "Room “Ausgabe”: closes the card about a finished export into another folder",
                 message: "Schließen",
               })}
               className={styles.dismiss}
@@ -103,6 +105,21 @@ export function StatusCardSection(props: { caption: ReactNode; captionDetail?: R
 /** The buttons of a status card, one below the other and as wide as the card; the first is the main button. */
 export function StatusCardActions(props: { children: ReactNode }) {
   return <div className={styles.actions}>{props.children}</div>;
+}
+
+/**
+ * “Abbrechen”, the last of the actions of a card about an export that failed, was cancelled or was held: closes the
+ * card without exporting anything, and the room shows the last export of the session again. It stands in the place of
+ * a cross at the card's corner (Zuri, 26.12.2026).
+ */
+export function DismissOutcomeButton(props: { onDismiss: () => void }) {
+  return (
+    <Button onClick={props.onDismiss}>
+      <Trans comment="Room “Ausgabe”, last button of the card of an export that failed, was cancelled or waits for a decision: closes the card, nothing is exported">
+        Abbrechen
+      </Trans>
+    </Button>
+  );
 }
 
 /** Below the buttons of a card: why none of them can start an export right now; nothing while they can. */

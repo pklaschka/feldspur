@@ -235,7 +235,7 @@ function WhatNextNote(props: { hasReadme: boolean; isElsewhere: boolean }) {
       {props.hasReadme && (
         <>
           <Trans comment="Room “Ausgabe”, card “Der Ordner steht.”, when the folder has a readme that explains it">
-            Den Ordner kannst du so weitergeben.
+            Den Ordner kannst du so weitergeben – er ist selbsterklärend.
           </Trans>{" "}
         </>
       )}

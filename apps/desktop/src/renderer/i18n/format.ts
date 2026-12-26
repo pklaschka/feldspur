@@ -26,6 +26,9 @@ const SMALLEST_EXPORT_IN_GIGABYTES = 1e8;
 /** How many short labels a list names before it stops with “…”: a row of the list “Offen” stays one line. */
 const MAX_NAMED_LABELS = 3;
 
+/** The units `formatDurationShort` names, largest first. */
+const SHORT_DURATION_UNITS = ["hours", "minutes", "seconds"] as const;
+
 /**
  * The language tag `Intl` formats with: British English for English, so the day comes before the month as in German
  * and times read 14:02, not 02:02 PM.
@@ -229,19 +232,25 @@ export function formatDurationWithDaysAndUnit(durationMs: number, i18n: I18n): s
 }
 
 /**
- * Formats a duration with short unit names, for summaries: “3 Std., 4 Min.” in German, “3 hr, 4 min” in English.
- * Rounded to whole minutes; a duration under one minute is given in seconds.
+ * Formats a duration with short unit names, for summaries: “3 Std. 4 Min.” in German, “3 hr 4 min” in English, with a
+ * space and no comma between the units (design, room “Ausgabe”; Zuri, 26.12.2026). Rounded to whole minutes; a duration
+ * under one minute is given in seconds.
  *
  * @param durationMs The duration in milliseconds.
  * @param locale The UI language (`i18n.locale`).
  */
 export function formatDurationShort(durationMs: number, locale: string): string {
   const wholeSeconds = Temporal.Duration.from({ seconds: Math.round(durationMs / SECOND_DURATION_MS) });
-  const parts =
+  const duration =
     Temporal.Duration.compare(wholeSeconds, { minutes: 1 }) < 0
       ? wholeSeconds
       : wholeSeconds.round({ largestUnit: "hour", smallestUnit: "minute" });
-  return new Intl.DurationFormat(toIntlLocale(locale), { style: "short" }).format(parts);
+  const durationFormat = new Intl.DurationFormat(toIntlLocale(locale), { style: "short" });
+  // Unit by unit: formatted as one duration, the units come as a list with commas (“3 Std., 4 Min.”).
+  const unitTexts = SHORT_DURATION_UNITS.filter((unit) => duration[unit] !== 0).map((unit) =>
+    durationFormat.format({ [unit]: duration[unit] }),
+  );
+  return unitTexts.length ? unitTexts.join(" ") : durationFormat.format(duration);
 }
 
 /**

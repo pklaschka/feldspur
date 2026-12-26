@@ -8,7 +8,13 @@ import { formatBytes } from "../../../i18n/index.ts";
 import { getRepeatedRequest, type ExportRoomActions } from "../exportRoomActions.ts";
 import { RemedyButton } from "./RemedyButton.tsx";
 import { diagnoseExportFailure, DISK_FULL_CODE, NOT_ENOUGH_SPACE_CODE } from "./exportFailureDiagnosis.ts";
-import { ExportBlockedNote, StatusCard, StatusCardActions, StatusCardNote } from "./StatusCard.tsx";
+import {
+  DismissOutcomeButton,
+  ExportBlockedNote,
+  StatusCard,
+  StatusCardActions,
+  StatusCardNote,
+} from "./StatusCard.tsx";
 
 /** The export that failed, as the main process answered it. */
 type FailedOutcome = Extract<SessionExportOutcome, { outcomeKind: "failed" }>;
@@ -17,7 +23,7 @@ type FailedOutcome = Extract<SessionExportOutcome, { outcomeKind: "failed" }>;
  * The card of a failed export (design `ordner-fehler`), with a border in the bad colour and read out when it appears:
  * “Die Ausgabe ist nicht fertig geworden.”, the reason in the words of the error (for lack of space only the sentence,
  * otherwise also its details), how many files already lie in the folder, and the ways out one below the other, which
- * depend on the reason. The cross closes the card.
+ * depend on the reason. Last of them is “Abbrechen”, which closes the card.
  */
 export function FailedCard(props: {
   failedOutcome: FailedOutcome;
@@ -44,7 +50,6 @@ export function FailedCard(props: {
       tone="bad"
       role="alert"
       headingRef={props.headingRef}
-      onDismiss={props.actions.dismissOutcome}
       heading={
         <Trans comment="Room “Ausgabe”: heading of the card of a failed export">
           Die Ausgabe ist nicht fertig geworden.
@@ -72,6 +77,7 @@ export function FailedCard(props: {
             onShowPathToFix={props.actions.showPathToFix}
           />
         ))}
+        <DismissOutcomeButton onDismiss={props.actions.dismissOutcome} />
       </StatusCardActions>
       <ExportBlockedNote exportBlockedReason={props.exportBlockedReason} />
     </StatusCard>

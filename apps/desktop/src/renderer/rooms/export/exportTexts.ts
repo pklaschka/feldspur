@@ -52,7 +52,7 @@ export function formatEstimatedDuration(durationMs: number, i18n: I18n): string 
   );
 }
 
-/** A duration that was needed, with short units: “13 Sek.”, “19 Min.”, “1 Std., 5 Min.”; at least a second. */
+/** A duration that was needed, with short units: “13 Sek.”, “19 Min.”, “1 Std. 5 Min.”; at least a second. */
 export function formatTookDuration(durationMs: number, i18n: I18n): string {
   return formatDurationShort(Math.max(SHORTEST_TOOK_DURATION_MS, durationMs), i18n.locale);
 }

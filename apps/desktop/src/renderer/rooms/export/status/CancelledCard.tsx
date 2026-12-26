@@ -4,12 +4,18 @@ import type { ReactNode, Ref } from "react";
 import type { SessionExportOutcome } from "../../../../shared/api.ts";
 import type { ExportRoomActions } from "../exportRoomActions.ts";
 import { ExportAgainButton } from "./ExportAgainButton.tsx";
-import { ExportBlockedNote, StatusCard, StatusCardActions, StatusCardNote } from "./StatusCard.tsx";
+import {
+  DismissOutcomeButton,
+  ExportBlockedNote,
+  StatusCard,
+  StatusCardActions,
+  StatusCardNote,
+} from "./StatusCard.tsx";
 
 /**
  * The card of a cancelled export: “Ausgabe abgebrochen.”, how many files lie in the folder already, with a
- * montage video also that rendered segments are kept for the next time, and the main button “Erneut ausgeben”. The
- * cross closes the card.
+ * montage video also that rendered segments are kept for the next time, the main button “Erneut ausgeben” and below
+ * it “Abbrechen”, which closes the card.
  */
 export function CancelledCard(props: {
   cancelledOutcome: Extract<SessionExportOutcome, { outcomeKind: "cancelled" }>;
@@ -27,7 +33,6 @@ export function CancelledCard(props: {
   return (
     <StatusCard
       headingRef={props.headingRef}
-      onDismiss={props.actions.dismissOutcome}
       heading={<Trans comment="Room “Ausgabe”: heading of the card of a cancelled export">Ausgabe abgebrochen.</Trans>}
     >
       <p>
@@ -54,6 +59,7 @@ export function CancelledCard(props: {
       {props.deletedFilesNote}
       <StatusCardActions>
         <ExportAgainButton />
+        <DismissOutcomeButton onDismiss={props.actions.dismissOutcome} />
       </StatusCardActions>
       <ExportBlockedNote exportBlockedReason={props.exportBlockedReason} />
     </StatusCard>

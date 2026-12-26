@@ -5,7 +5,13 @@ import type { ProjectExportDefaults, SessionExportOutcome, SessionView } from ".
 import { Button } from "../../../ui/index.ts";
 import { getRepeatedRequest, type ExportRoomActions } from "../exportRoomActions.ts";
 import { OriginalsFinding } from "./OriginalsFinding.tsx";
-import { ExportBlockedNote, StatusCard, StatusCardActions, StatusCardNote } from "./StatusCard.tsx";
+import {
+  DismissOutcomeButton,
+  ExportBlockedNote,
+  StatusCard,
+  StatusCardActions,
+  StatusCardNote,
+} from "./StatusCard.tsx";
 
 /** The export the originals check stopped, as the main process answered it. */
 type HeldOutcome = Extract<SessionExportOutcome, { outcomeKind: "held" }>;
@@ -14,7 +20,7 @@ type HeldOutcome = Extract<SessionExportOutcome, { outcomeKind: "held" }>;
  * The card of an export the check of the originals stopped before anything was written, with a border in the warning
  * colour and read out when it appears: “Die Ausgabe hält an.”, the originals without which it does not work, the ones
  * that are merely conspicuous, and the ways on: “Originale suchen…” (to the page “Originaldateien”), “Trotzdem
- * ausgeben” (only while nothing required is missing) and “Nicht ausgeben”, which closes the card.
+ * ausgeben” (only while nothing required is missing) and “Abbrechen”, which closes the card.
  */
 export function HeldCard(props: {
   heldOutcome: HeldOutcome;
@@ -99,7 +105,7 @@ function OriginalsFindingSections(props: { heldOutcome: HeldOutcome; sessionView
 
 /**
  * The ways on from a held export: “Originale suchen…” (the main button while something required is missing),
- * “Trotzdem ausgeben” (the main button otherwise, and only then), and “Nicht ausgeben”.
+ * “Trotzdem ausgeben” (the main button otherwise, and only then), and “Abbrechen”, as in the design.
  */
 function HeldCardActions(props: {
   isBlocked: boolean;
@@ -118,11 +124,7 @@ function HeldCardActions(props: {
         </Button>
       )}
       {!props.isBlocked && <SearchOriginalsButton />}
-      <Button onClick={props.onDismiss}>
-        <Trans comment="Room “Ausgabe”, card “Die Ausgabe hält an.”: closes the card, nothing is exported">
-          Nicht ausgeben
-        </Trans>
-      </Button>
+      <DismissOutcomeButton onDismiss={props.onDismiss} />
     </StatusCardActions>
   );
 }

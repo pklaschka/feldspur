@@ -115,11 +115,11 @@ function WrittenMontageVideoText(props: {
   const videoHeightName = formatVideoHeight(props.exportSettings.videoHeight);
   const { videoFps } = props.exportSettings;
   return props.isRealtime ? (
-    <Trans comment="Room “Ausgabe”, row of the montage video that lies in the folder; {montageDuration}: like “3 Std., 45 Min.”; {videoHeightName}: like 720p; {videoFps}: a number">
+    <Trans comment="Room “Ausgabe”, row of the montage video that lies in the folder; {montageDuration}: like “3 Std. 45 Min.”; {videoHeightName}: like 720p; {videoFps}: a number">
       {montageDuration}, ungeschnitten · {videoHeightName}, {videoFps} Bilder je Sekunde
     </Trans>
   ) : (
-    <Trans comment="Room “Ausgabe”, row of the montage video that lies in the folder, cut by episodes; {montageDuration}: like “1 Std., 20 Min.”; {videoHeightName}: like 720p; {videoFps}: a number">
+    <Trans comment="Room “Ausgabe”, row of the montage video that lies in the folder, cut by episodes; {montageDuration}: like “1 Std. 20 Min.”; {videoHeightName}: like 720p; {videoFps}: a number">
       {montageDuration}, nach Episoden geschnitten · {videoHeightName}, {videoFps} Bilder je Sekunde
     </Trans>
   );
@@ -130,11 +130,11 @@ function PlannedMontageVideoText(props: { montageDurationMs: number; isRealtime:
   const { i18n } = useLingui();
   const montageDuration = formatDurationShort(props.montageDurationMs, i18n.locale);
   return props.isRealtime ? (
-    <Trans comment="Room “Ausgabe”, row of the montage video; {montageDuration}: like “3 Std., 45 Min.”">
+    <Trans comment="Room “Ausgabe”, row of the montage video; {montageDuration}: like “3 Std. 45 Min.”">
       {montageDuration}, ungeschnitten, so lang wie der Einsatz
     </Trans>
   ) : (
-    <Trans comment="Room “Ausgabe”, row of the montage video cut by episodes; {montageDuration}: like “1 Std., 20 Min.”">
+    <Trans comment="Room “Ausgabe”, row of the montage video cut by episodes; {montageDuration}: like “1 Std. 20 Min.”">
       {montageDuration}, nach Episoden geschnitten, ohne Zwischenzeiten
     </Trans>
   );

@@ -16,6 +16,8 @@ describe("durations of an export", () => {
     ${58}   | ${"1 Minute"}    | ${"1 minute"}    | ${"58 Sek."}
     ${89}   | ${"1 Minute"}    | ${"1 minute"}    | ${"1 Min."}
     ${1140} | ${"19 Minuten"}  | ${"19 minutes"}  | ${"19 Min."}
+    ${3600} | ${"60 Minuten"}  | ${"60 minutes"}  | ${"1 Std."}
+    ${3900} | ${"65 Minuten"}  | ${"65 minutes"}  | ${"1 Std. 5 Min."}
   `("$seconds s are estimated as “$estimated” and took “$took”", ({ seconds, estimated, estimatedEnglish, took }) => {
     setLocale("de");
     expect(formatEstimatedDuration(seconds * 1000, i18n)).toBe(estimated);

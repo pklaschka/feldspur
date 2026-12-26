@@ -942,22 +942,22 @@ msgstr "{missingSize} Platz fehlen"
 msgid "{mix}, dazu eine Tonspur je Gerät"
 msgstr "{mix}, dazu eine Tonspur je Gerät"
 
-#. Room “Ausgabe”, row of the montage video that lies in the folder, cut by episodes; {montageDuration}: like “1 Std., 20 Min.”; {videoHeightName}: like 720p; {videoFps}: a number
+#. Room “Ausgabe”, row of the montage video that lies in the folder, cut by episodes; {montageDuration}: like “1 Std. 20 Min.”; {videoHeightName}: like 720p; {videoFps}: a number
 #: apps/desktop/src/renderer/rooms/export/ExportFilePurpose.tsx
 msgid "{montageDuration}, nach Episoden geschnitten · {videoHeightName}, {videoFps} Bilder je Sekunde"
 msgstr "{montageDuration}, nach Episoden geschnitten · {videoHeightName}, {videoFps} Bilder je Sekunde"
 
-#. Room “Ausgabe”, row of the montage video cut by episodes; {montageDuration}: like “1 Std., 20 Min.”
+#. Room “Ausgabe”, row of the montage video cut by episodes; {montageDuration}: like “1 Std. 20 Min.”
 #: apps/desktop/src/renderer/rooms/export/ExportFilePurpose.tsx
 msgid "{montageDuration}, nach Episoden geschnitten, ohne Zwischenzeiten"
 msgstr "{montageDuration}, nach Episoden geschnitten, ohne Zwischenzeiten"
 
-#. Room “Ausgabe”, row of the montage video that lies in the folder; {montageDuration}: like “3 Std., 45 Min.”; {videoHeightName}: like 720p; {videoFps}: a number
+#. Room “Ausgabe”, row of the montage video that lies in the folder; {montageDuration}: like “3 Std. 45 Min.”; {videoHeightName}: like 720p; {videoFps}: a number
 #: apps/desktop/src/renderer/rooms/export/ExportFilePurpose.tsx
 msgid "{montageDuration}, ungeschnitten · {videoHeightName}, {videoFps} Bilder je Sekunde"
 msgstr "{montageDuration}, ungeschnitten · {videoHeightName}, {videoFps} Bilder je Sekunde"
 
-#. Room “Ausgabe”, row of the montage video; {montageDuration}: like “3 Std., 45 Min.”
+#. Room “Ausgabe”, row of the montage video; {montageDuration}: like “3 Std. 45 Min.”
 #: apps/desktop/src/renderer/rooms/export/ExportFilePurpose.tsx
 msgid "{montageDuration}, ungeschnitten, so lang wie der Einsatz"
 msgstr "{montageDuration}, ungeschnitten, so lang wie der Einsatz"
@@ -1749,6 +1749,7 @@ msgstr "5 Sekunden zurück"
 #. Button: stops the running lookup on Zenodo
 #. Link in the sentence about a further frame of a diary entry: the next frame drawn is a new entry again
 #. Room “Ausgabe”, card “Ausgabe läuft”: button that cancels the export
+#. Room “Ausgabe”, last button of the card of an export that failed, was cancelled or waits for a decision: closes the card, nothing is exported
 #. Room “Ausgabe”: cancels the running check of a folder
 #: apps/desktop/src/renderer/files/TimeEntry.tsx
 #: apps/desktop/src/renderer/project/BackupCopy.tsx
@@ -1758,6 +1759,7 @@ msgstr "5 Sekunden zurück"
 #: apps/desktop/src/renderer/project/ResearcherDialog.tsx
 #: apps/desktop/src/renderer/rooms/export/ExportFolderCheckLink.tsx
 #: apps/desktop/src/renderer/rooms/export/status/RunningCard.tsx
+#: apps/desktop/src/renderer/rooms/export/status/StatusCard.tsx
 #: apps/desktop/src/renderer/rooms/material/ChoiceDialog.tsx
 #: apps/desktop/src/renderer/rooms/material/Collecting.tsx
 #: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx
@@ -3595,8 +3597,8 @@ msgstr "Dem Muster „{fileNamePattern}“ fehlt {missingPlaceholder}."
 
 #. Room “Ausgabe”, card “Der Ordner steht.”, when the folder has a readme that explains it
 #: apps/desktop/src/renderer/rooms/export/status/FinishedCard.tsx
-msgid "Den Ordner kannst du so weitergeben."
-msgstr "Den Ordner kannst du so weitergeben."
+msgid "Den Ordner kannst du so weitergeben – er ist selbsterklärend."
+msgstr "Den Ordner kannst du so weitergeben – er ist selbsterklärend."
 
 #. Below the result of fine alignment; {anchorPlainTimeString}: time of day, hh:mm:ss; {moveSeconds}: seconds with two decimals
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
@@ -7132,8 +7134,8 @@ msgstr "Montagevideo"
 
 #. Room “Ausgabe”, list of files: what the viewer is
 #: apps/desktop/src/renderer/rooms/export/exportFileRows.ts
-msgid "Montagevideo und Einsatztranskript zusammen im Browser · braucht das Video"
-msgstr "Montagevideo und Einsatztranskript zusammen im Browser · braucht das Video"
+msgid "Montagevideo und Einsatztranskript zusammen im Browser · braucht das Montagevideo"
+msgstr "Montagevideo und Einsatztranskript zusammen im Browser · braucht das Montagevideo"
 
 #. Bar above the photo subject sheet of the room “Transkription”: which of the session's photo subjects is open; a subject (= “Motiv”) is a single photo or a stack of photos that show the same
 #: apps/desktop/src/renderer/rooms/transcription/photo/PhotoSubjectBar.tsx
@@ -7381,11 +7383,6 @@ msgstr "Nicht alle Einsätze sind fertig geworden"
 #: apps/desktop/src/renderer/shell/nativeTexts.ts
 msgid "Nicht alles Getippte ist gespeichert."
 msgstr "Nicht alles Getippte ist gespeichert."
-
-#. Room “Ausgabe”, card “Die Ausgabe hält an.”: closes the card, nothing is exported
-#: apps/desktop/src/renderer/rooms/export/status/HeldCard.tsx
-msgid "Nicht ausgeben"
-msgstr "Nicht ausgeben"
 
 #. Result of fine alignment, said as the lower waveform is moved
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
@@ -8633,7 +8630,7 @@ msgstr "Schlagworte"
 #. Name of the button that closes the card of an anchor
 #. Name of the button that closes the legend of the time axis
 #. Name of the button that closes the short explanation of a task of the time axis
-#. Room “Ausgabe”: closes the card about a failed or held export
+#. Room “Ausgabe”: closes the card about a finished export into another folder
 #: apps/desktop/src/renderer/project/ProjectExportOutcomeDialog.tsx
 #: apps/desktop/src/renderer/rooms/export/FolderCheckDialog.tsx
 #: apps/desktop/src/renderer/rooms/export/status/StatusCard.tsx
