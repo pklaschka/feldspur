@@ -321,6 +321,34 @@ describe("“Seitdem geändert”", () => {
       "Uhr von Kamera Stativ (0:10 vor statt richtig)",
     );
   });
+
+  it("says where a clock is set by hand only now, or not any more", () => {
+    expect(getText({ ...CLOCK, beforeOffsetMs: null, nowOffsetMs: 167_000 })).toBe(
+      "Uhr von Kamera Stativ (jetzt von Hand gestellt: 2:47 vor)",
+    );
+    expect(getText({ ...CLOCK, beforeOffsetMs: 165_000, nowOffsetMs: null })).toBe(
+      "Uhr von Kamera Stativ (nicht mehr von Hand gestellt)",
+    );
+  });
+
+  it("counts what became of the anchors that set a clock", () => {
+    const anchors = { staleReasonKind: "deviceClockAnchorsChanged", deviceLabel: "Kamera Stativ" } as const;
+    expect(getText({ ...anchors, addedAnchorCount: 2, changedAnchorCount: 0, removedAnchorCount: 1 })).toBe(
+      "Uhr von Kamera Stativ (2 Anker neu, 1 Anker gelöscht)",
+    );
+  });
+
+  it.each`
+    sessionPart             | addedRowCount | changedRowCount | removedRowCount | text
+    ${"timeEvidence"}       | ${2}          | ${1}            | ${0}            | ${"Zeitbelege (2 neu, 1 geändert)"}
+    ${"diaryEntries"}       | ${0}          | ${3}            | ${1}            | ${"Tagebucheinträge (3 geändert, 1 entfernt)"}
+    ${"researchersInField"} | ${1}          | ${0}            | ${0}            | ${"Forschende im Feld (1 neu)"}
+    ${"files"}              | ${0}          | ${2}            | ${0}            | ${"Dateien (2 geändert)"}
+    ${"sessionDetails"}     | ${0}          | ${1}            | ${0}            | ${"Einsatzdaten (geändert)"}
+    ${"episodes"}           | ${3}          | ${0}            | ${0}            | ${"Episoden (von Hand angepasst)"}
+  `("says of $sessionPart what came of the changes, never the name of a step: $text", ({ text, ...partChange }) => {
+    expect(getText({ staleReasonKind: "sessionPartChanged", ...partChange })).toBe(text);
+  });
 });
 
 describe("the room against the main process", () => {

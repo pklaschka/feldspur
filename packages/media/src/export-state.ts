@@ -18,7 +18,6 @@ import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import {
-  type ChangeStep,
   type ExportFingerprint,
   type ExportRecord,
   ExportSettings,
@@ -36,17 +35,16 @@ import { formatEntryText, type SessionTranscript } from "./session-transcript.ts
 
 /**
  * Why the last export no longer matches the session and the chosen settings, as keys and values; the UI writes the
- * sentence. `compareExport` finds all but what the change log tells: `changeLogSteps`, `transcriptLinesChanged`,
- * `deviceClockChanged` and `moreChangeLogSteps` take the place of `contentChanged` in the app, which knows which steps
- * concern a session (`apps/desktop/src/main/stale-export-reasons.ts`).
+ * sentence. `compareExport` finds all but what the change log tells: `transcriptLinesChanged`, `deviceClockChanged`,
+ * `deviceClockAnchorsChanged`, `sessionPartChanged` and `moreChangeLogSteps` take the place of `contentChanged` in the
+ * app, which knows which steps concern a session (`apps/desktop/src/main/stale-export-reasons.ts`). All of them say what
+ * came of the changes, however many steps it took; none names a step.
  */
 export type StaleExportReason =
   /** Exported by a version of Feldspur that exported differently. */
   | { staleReasonKind: "olderVersion" }
   /** The last export was not finished (`ExportRecord.isIncomplete`). */
   | { staleReasonKind: "incomplete" }
-  /** Steps of the change log since the export, grouped by name; `newestStep` stands for the group. */
-  | { staleReasonKind: "changeLogSteps"; newestStep: ChangeStep; stepCount: number }
   /** Lines of the transcript of a recording, as they came out since the export, however many steps it took. */
   | {
       staleReasonKind: "transcriptLinesChanged";
@@ -56,11 +54,35 @@ export type StaleExportReason =
       changedLineCount: number;
       removedLineCount: number;
     }
-  /** The clock of a device was set by hand then and is now; positive offsets run ahead of the reference clock. */
-  | { staleReasonKind: "deviceClockChanged"; deviceLabel: string; beforeOffsetMs: number; nowOffsetMs: number }
-  /** Further steps beyond the groups listed. */
+  /**
+   * The clock of a device is set by hand differently than at the export; positive offsets run ahead of the reference
+   * clock. `null`: not set by hand then (`beforeOffsetMs`) or now (`nowOffsetMs`); never both.
+   */
+  | {
+      staleReasonKind: "deviceClockChanged";
+      deviceLabel: string;
+      beforeOffsetMs: number | null;
+      nowOffsetMs: number | null;
+    }
+  /** The anchors that set the clock of a device, as they came out since the export. */
+  | {
+      staleReasonKind: "deviceClockAnchorsChanged";
+      deviceLabel: string;
+      addedAnchorCount: number;
+      changedAnchorCount: number;
+      removedAnchorCount: number;
+    }
+  /** Rows of another part of the session, as they came out since the export. */
+  | {
+      staleReasonKind: "sessionPartChanged";
+      sessionPart: ChangedSessionPart;
+      addedRowCount: number;
+      changedRowCount: number;
+      removedRowCount: number;
+    }
+  /** Further steps beyond the changes listed. */
   | { staleReasonKind: "moreChangeLogSteps"; stepCount: number }
-  /** The content differs, and no step of the change log explains it. */
+  /** The content differs, and nothing above explains it. */
   | { staleReasonKind: "contentChanged" }
   | ExportSettingChange
   /** Originals that changed or went missing since, by short label. */
@@ -86,6 +108,41 @@ export interface ExportStatus {
   /** Files of the export that are no longer in the folder. */
   missingFileNames: string[];
 }
+
+/**
+ * The parts of a session whose changes since the last export are counted by rows (`sessionPartChanged`), each with the
+ * table of the project file that holds it. Transcript lines and the clocks of the devices are not among them: they are
+ * said with what came of them (`transcriptLinesChanged`, `deviceClockChanged`, `deviceClockAnchorsChanged`).
+ */
+export const CHANGED_SESSION_PART_TABLE = {
+  /** Name and settings of the project, the fields of the dataset. */
+  projectDetails: "project_meta",
+  /** Title, date, place and the further details of the session. */
+  sessionDetails: "sessions",
+  /** The researchers of the project. */
+  researchers: "persons",
+  /** Who was in the field at this session (= „Forschende im Feld“). */
+  researchersInField: "session_persons",
+  /** The devices: name, time zone, how their time stamps read, which one is the reference clock. */
+  devices: "devices",
+  /** What is entered for a file: its kind, its device, volume, whether it is context. Files that came or went are told
+   * by `sourcesAddedOrRemoved`. */
+  files: "sources",
+  /** Times entered or decided for a file (= „Zeitbelege“). */
+  timeEvidence: "time_evidence",
+  /** Anchors that no device clock of the session can be named for; the others: `deviceClockAnchorsChanged`. */
+  anchors: "sync_anchors",
+  diaryEntries: "diary_entries",
+  /** What is entered for the scan pages of a diary scan: label, double page, no entry, turn. */
+  scanPages: "scan_pages",
+  /** Working notes at files. */
+  notes: "source_notes",
+  /** Episode boundaries moved by hand. */
+  episodes: "episode_edits",
+} as const satisfies Record<string, string>;
+
+/** A part of a session that “Seitdem geändert” counts by rows: a key of `CHANGED_SESSION_PART_TABLE`. */
+export type ChangedSessionPart = keyof typeof CHANGED_SESSION_PART_TABLE;
 
 /**
  * Method of the fingerprint. Increase when what goes into an export changes, or when field names that go into the hash

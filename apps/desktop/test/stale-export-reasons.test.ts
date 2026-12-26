@@ -1,6 +1,6 @@
 /**
- * What changed in a session since its last export (`apps/desktop/src/main/stale-export-reasons.ts`): transcripts and
- * clocks set by hand with what came of them, everything else as the steps of the change log.
+ * What changed in a session since its last export (`apps/desktop/src/main/stale-export-reasons.ts`): transcripts,
+ * clocks and every other part of the session with what came of the changes, never as the names of steps.
  */
 import { type ExportRecord, ProjectStore } from "@feldspur/core";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
@@ -11,6 +11,9 @@ import { addTranscriptLine } from "../src/main/recording-transcript.ts";
 /** The times of an export; which steps it holds says its number, whatever the clock said. */
 const LAST_EXPORT = { exportedAt: "2020-01-01T00:00:00Z", tookDurationMs: 0 } as ExportRecord;
 
+/** The counts of a part of the session of which one row differs. */
+const ONE_ROW_CHANGED = { addedRowCount: 0, changedRowCount: 1, removedRowCount: 0 };
+
 let store: ProjectStore;
 let sessionId: string;
 let sourceId: string;
@@ -20,17 +23,7 @@ beforeEach(() => {
   store = ProjectStore.open(":memory:");
   sessionId = store.addSession({ title: "Wochenmarkt", date: "2026-09-14", extra: {} }).id;
   deviceId = store.addDevice({ sessionId, label: "Kamera Stativ", offsetBasis: "manual", clockOffsetMs: 165_000 }).id;
-  sourceId = store.addSource({
-    sessionId,
-    deviceId,
-    originalPath: "/x",
-    sizeBytes: 1,
-    metadata: {},
-    sourceKind: "video",
-    fileName: "C0001.MP4",
-    sha256: "1".padStart(64, "0"),
-    durationMs: 600_000,
-  }).id;
+  sourceId = addSource(deviceId, "C0001.MP4");
   return () => store.close();
 });
 
@@ -87,20 +80,81 @@ describe("what changed since the last export", () => {
     ]);
   });
 
-  it("names the step where a clock was not set by hand before or is not any more", () => {
+  it("says of a clock that it is not set by hand any more", () => {
     const reasons = getReasonsAfter(() => {
       record("Uhr gestellt", () => setDeviceOffsetByHand(store, deviceId, null));
     });
     expect(reasons).toEqual([
       {
-        staleReasonKind: "changeLogSteps",
-        newestStep: expect.objectContaining({ label: "Uhr gestellt" }),
-        stepCount: 1,
+        staleReasonKind: "deviceClockChanged",
+        deviceLabel: "Kamera Stativ",
+        beforeOffsetMs: 165_000,
+        nowOffsetMs: null,
       },
     ]);
   });
 
-  it("names a step that did something else besides", () => {
+  it("counts the anchors that set a device clock as they came out, under that device", () => {
+    // Given: a recorder that is the reference clock, and a recording of it
+    const recorderId = store.addDevice({ sessionId, label: "Rekorder", isReference: true }).id;
+    const recordingId = addSource(recorderId, "ZOOM0001.WAV");
+    const addAnchor = (aAtMediaMs: number) =>
+      store.addAnchor({
+        sessionId,
+        kind: "manual",
+        a: { sourceId, atMediaMs: aAtMediaMs },
+        b: { sourceId: recordingId, atMediaMs: 0 },
+        uncertaintyMs: 100,
+      });
+    // When: two anchors are set and one of them is deleted again
+    const reasons = getReasonsAfter(() => {
+      record("Anker gesetzt", () => addAnchor(1_000));
+      const passingAnchor = record("Anker gesetzt", () => addAnchor(2_000));
+      record("Anker gelöscht", () => store.deleteAnchor(passingAnchor.id));
+    });
+    // Then: one line for the camera's clock; the reference clock is set by nothing
+    expect(reasons).toEqual([
+      {
+        staleReasonKind: "deviceClockAnchorsChanged",
+        deviceLabel: "Kamera Stativ",
+        addedAnchorCount: 1,
+        changedAnchorCount: 0,
+        removedAnchorCount: 0,
+      },
+    ]);
+  });
+
+  it("counts the rows of every other part of the session, however many steps it took", () => {
+    const reasons = getReasonsAfter(() => {
+      record("Ort geändert", () => store.updateSession(sessionId, { place: "Nordstadt" }));
+      record("Ort geändert", () => store.updateSession(sessionId, { place: "Südstadt" }));
+      record("Gerät umbenannt", () => store.updateDevice(deviceId, { label: "Kamera" }));
+    });
+    expect(reasons).toEqual([
+      { staleReasonKind: "sessionPartChanged", sessionPart: "devices", ...ONE_ROW_CHANGED },
+      { staleReasonKind: "sessionPartChanged", sessionPart: "sessionDetails", ...ONE_ROW_CHANGED },
+    ]);
+  });
+
+  it("leaves what came with a new file to the count of files", () => {
+    const reasons = getReasonsAfter(() => {
+      record("Dateien eingesammelt", () => {
+        const newSourceId = addSource(deviceId, "C0002.MP4");
+        store.addEvidence({
+          sourceId: newSourceId,
+          evidenceKind: "manual",
+          clock: "device",
+          plainDateTimeMs: 0,
+          atMediaMs: 0,
+          uncertaintyMs: 0,
+          detail: "",
+        });
+      });
+    });
+    expect(reasons).toEqual([]);
+  });
+
+  it("says a step that changed several parts under each of them", () => {
     const reasons = getReasonsAfter(() => {
       record("Mitschrift eingelesen", () => {
         addTranscriptLine(store, sourceId, { atMediaMs: 1_000, speaker: "", text: "Äpfel" });
@@ -108,7 +162,7 @@ describe("what changed since the last export", () => {
       });
     });
     expect(reasons.map(({ staleReasonKind }) => staleReasonKind).toSorted()).toEqual([
-      "changeLogSteps",
+      "sessionPartChanged",
       "transcriptLinesChanged",
     ]);
   });
@@ -123,11 +177,16 @@ describe("what changed since the last export", () => {
 
   it("names the four largest groups and counts the steps of the rest", () => {
     const reasons = getReasonsAfter(() => {
-      for (const place of ["A", "B", "C", "D", "E", "F"])
-        record(`Ort ${place}`, () => store.updateSession(sessionId, { place }));
+      addLine("Kirschen");
+      record("Uhr gestellt", () => setDeviceOffsetByHand(store, deviceId, 170_000));
+      record("Ort geändert", () => store.updateSession(sessionId, { place: "Nordstadt" }));
+      record("Ort geändert", () => store.updateSession(sessionId, { place: "Südstadt" }));
+      const personId = record("Person hinzugefügt", () => store.addPerson({ name: "Ada" })).id;
+      record("Gerät umbenannt", () => store.updateDevice(deviceId, { label: "Kamera" }));
+      record("Person eingetragen", () => store.setPersonPresent(sessionId, personId, true));
     });
     expect(reasons).toHaveLength(5);
-    expect(reasons.at(-1)).toEqual({ staleReasonKind: "moreChangeLogSteps", stepCount: 2 });
+    expect(reasons.at(-1)).toEqual({ staleReasonKind: "moreChangeLogSteps", stepCount: 1 });
   });
 
   it.each`
@@ -140,31 +199,41 @@ describe("what changed since the last export", () => {
     // When
     const changePlace = () => record("Ort geändert", () => store.updateSession(sessionId, { place: "Nordstadt" }));
     const reasons = getReasonsAfter(changePlace, { exportedAt });
-    // Then only the step after it is named
+    // Then only what the step after it changed is said
     expect(reasons).toEqual([
-      {
-        staleReasonKind: "changeLogSteps",
-        newestStep: expect.objectContaining({ label: "Ort geändert" }),
-        stepCount: 1,
-      },
+      { staleReasonKind: "sessionPartChanged", sessionPart: "sessionDetails", ...ONE_ROW_CHANGED },
     ]);
   });
 
   it.each`
-    exportedAt                    | tookDurationMs               | reasonCount
-    ${"2000-01-01T00:00:00.000Z"} | ${null}                      | ${2}
-    ${"2100-01-01T00:00:00.000Z"} | ${null}                      | ${0}
-    ${"2100-01-01T00:00:00.000Z"} | ${100 * 366 * 24 * 3600_000} | ${2}
+    exportedAt                    | tookDurationMs               | isAnythingSaid
+    ${"2000-01-01T00:00:00.000Z"} | ${null}                      | ${true}
+    ${"2100-01-01T00:00:00.000Z"} | ${null}                      | ${false}
+    ${"2100-01-01T00:00:00.000Z"} | ${100 * 366 * 24 * 3600_000} | ${true}
   `(
     "goes by when an export from before began that does not say its steps: $exportedAt, took $tookDurationMs ms",
-    ({ exportedAt, tookDurationMs, reasonCount }) => {
+    ({ exportedAt, tookDurationMs, isAnythingSaid }) => {
       // Two steps: the set-up above and this one.
       addLine("Äpfel");
       const lastExport = { exportedAt, tookDurationMs, newestExportedStepNumber: null } as ExportRecord;
-      expect(getChangeLogReasons(store, sessionId, lastExport)).toHaveLength(reasonCount);
+      expect(getChangeLogReasons(store, sessionId, lastExport).length > 0).toBe(isAnythingSaid);
     },
   );
 });
+
+function addSource(ofDeviceId: string, fileName: string): string {
+  return store.addSource({
+    sessionId,
+    deviceId: ofDeviceId,
+    originalPath: `/x/${fileName}`,
+    sizeBytes: 1,
+    metadata: {},
+    sourceKind: "video",
+    fileName,
+    sha256: Buffer.from(fileName).toString("hex").padStart(64, "0"),
+    durationMs: 600_000,
+  }).id;
+}
 
 function addLine(text: string) {
   return record("Zeile angelegt", () => addTranscriptLine(store, sourceId, { atMediaMs: 1_000, speaker: "", text }));

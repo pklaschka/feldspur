@@ -261,7 +261,7 @@ describe.skipIf(!hasFFmpeg())("a session with a recording", () => {
     expect(changedExport.missingFileNames).toEqual(["LIESMICH.html"]);
     expect(changedExport.exportFileKindsInFolder).not.toContain("readme");
     expect(changedExport.staleReasons).toEqual([
-      expect.objectContaining({ staleReasonKind: "changeLogSteps", stepCount: 1 }),
+      expect.objectContaining({ staleReasonKind: "sessionPartChanged", sessionPart: "sessionDetails" }),
     ]);
   });
 

@@ -20,6 +20,7 @@ import type { OriginalsCheck } from "./originals.ts";
 
 export type { ProjectExportDefaults, ExportSettings } from "@feldspur/core";
 export type {
+  ChangedSessionPart,
   StaleExportReason,
   ExportFileKind,
   ExportFileNextAction,

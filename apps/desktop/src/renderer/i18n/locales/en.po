@@ -97,15 +97,25 @@ msgstr "(not typed yet)"
 msgid "(Vorgabe: nach Episoden)"
 msgstr "(default: by episodes)"
 
+#. Room “Ausgabe”, “Seitdem geändert”: anchors added for a device clock, inside brackets
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
+msgid "{addedAnchorCount, plural, one {# Anker neu} other {# Anker neu}}"
+msgstr "{addedAnchorCount, plural, one {# new anchor} other {# new anchors}}"
+
 #. Room “Ausgabe”, “Seitdem geändert”: files came into the session since the last export
 #: apps/desktop/src/renderer/rooms/export/staleReasonText.ts
 msgid "{addedCount, plural, one {# Datei dazugekommen} other {# Dateien dazugekommen}}"
 msgstr "{addedCount, plural, one {# file added} other {# files added}}"
 
 #. Room “Ausgabe”, “Seitdem geändert”: lines added to a transcript, inside brackets
-#: apps/desktop/src/renderer/rooms/export/staleReasonText.ts
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
 msgid "{addedLineCount, plural, one {# Zeile neu} other {# Zeilen neu}}"
 msgstr "{addedLineCount, plural, one {# new line} other {# new lines}}"
+
+#. Room “Ausgabe”, “Seitdem geändert”: how many things of a part of the session, inside brackets after its name like “Zeitbelege” or “Notizen”
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
+msgid "{addedRowCount} neu"
+msgstr "{addedRowCount} new"
 
 #. Result of exporting all sessions: the check of the originals stopped this one before writing
 #: apps/desktop/src/renderer/project/ProjectExportOutcomeRow.tsx
@@ -142,6 +152,11 @@ msgstr "{blockingCount, plural, one {Feldspur cannot find one original file, and
 msgid "{changeCount, plural, one {# Änderung} other {# Änderungen}}"
 msgstr "{changeCount, plural, one {# change} other {# changes}}"
 
+#. Room “Ausgabe”, “Seitdem geändert”: anchors of a device clock that changed, inside brackets
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
+msgid "{changedAnchorCount, plural, one {# Anker geändert} other {# Anker geändert}}"
+msgstr "{changedAnchorCount, plural, one {# anchor changed} other {# anchors changed}}"
+
 #. Room “Ausgabe”, row “Originale geprüft”, continues “21 Dateien unverändert”; #: number of original files
 #: apps/desktop/src/renderer/rooms/export/OriginalsCheckedRow.tsx
 msgid "{changedCount, plural, one {, # geändert und steht so im Begleitprotokoll} other {, # geändert und stehen so im Begleitprotokoll}}"
@@ -173,9 +188,14 @@ msgid "{changedCount} geändert, {missingCount, plural, one {# fehlt} other {# f
 msgstr "{changedCount} changed, {missingCount, plural, other {# missing}}, {okCount} unchanged."
 
 #. Room “Ausgabe”, “Seitdem geändert”: lines of a transcript that changed, inside brackets
-#: apps/desktop/src/renderer/rooms/export/staleReasonText.ts
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
 msgid "{changedLineCount, plural, one {# Zeile geändert} other {# Zeilen geändert}}"
 msgstr "{changedLineCount, plural, one {# line changed} other {# lines changed}}"
+
+#. Room “Ausgabe”, “Seitdem geändert”: how many things of a part of the session, inside brackets after its name like “Zeitbelege” or “Notizen”
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
+msgid "{changedRowCount} geändert"
+msgstr "{changedRowCount} changed"
 
 #. Entry in a device's menu: removes the mark “geprüft” from its files; {checkedCount}: how many files carry it
 #: apps/desktop/src/renderer/rooms/material/DeviceMenu.tsx
@@ -223,12 +243,12 @@ msgid "{chosenCountText}, etwa {sizeText}, etwa {durationText}"
 msgstr "{chosenCountText}, about {sizeText}, about {durationText}"
 
 #. Room “Ausgabe”, “Seitdem geändert”: a clock runs behind by {clockOffsetDigits} (m:ss)
-#: apps/desktop/src/renderer/rooms/export/staleReasonText.ts
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
 msgid "{clockOffsetDigits} nach"
 msgstr "{clockOffsetDigits} behind"
 
 #. Room “Ausgabe”, “Seitdem geändert”: a clock runs ahead by {clockOffsetDigits} (m:ss)
-#: apps/desktop/src/renderer/rooms/export/staleReasonText.ts
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
 msgid "{clockOffsetDigits} vor"
 msgstr "{clockOffsetDigits} ahead"
 
@@ -973,6 +993,11 @@ msgstr "{moreCount, plural, one {{stepLabel} and # more change} other {{stepLabe
 msgid "{moveSeconds} s"
 msgstr "{moveSeconds} s"
 
+#. Room “Ausgabe”, “Seitdem geändert”, inside brackets after “Uhr von Kamera Stativ”: how far the clock is off now and was at the last export; {nowOffset}: like “2:47 vor”; {beforeOffset}: like “2:45” or “0:10 nach”
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
+msgid "{nowOffset} statt {beforeOffset}"
+msgstr "{nowOffset} instead of {beforeOffset}"
+
 #. Backups: button below the list that shows the older backups; # is how many there are
 #: apps/desktop/src/renderer/project/Backups.tsx
 msgid "{olderCount, plural, one {# ältere Sicherung zeigen} other {# ältere Sicherungen zeigen}}"
@@ -1135,15 +1160,25 @@ msgstr "{relinkedCount, plural, one {# missing original is back.} other {# missi
 msgid "{relinkedCount, plural, one {# Original wieder verknüpft: {relinkedLabelsText}.} other {# Originale wieder verknüpft: {relinkedLabelsText}.}}"
 msgstr "{relinkedCount, plural, one {# original linked again: {relinkedLabelsText}.} other {# originals linked again: {relinkedLabelsText}.}}"
 
+#. Room “Ausgabe”, “Seitdem geändert”: anchors of a device clock that were deleted, inside brackets
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
+msgid "{removedAnchorCount, plural, one {# Anker gelöscht} other {# Anker gelöscht}}"
+msgstr "{removedAnchorCount, plural, one {# anchor deleted} other {# anchors deleted}}"
+
 #. Room “Ausgabe”, “Seitdem geändert”: files left the session since the last export
 #: apps/desktop/src/renderer/rooms/export/staleReasonText.ts
 msgid "{removedCount, plural, one {# Datei entfernt} other {# Dateien entfernt}}"
 msgstr "{removedCount, plural, one {# file removed} other {# files removed}}"
 
 #. Room “Ausgabe”, “Seitdem geändert”: lines deleted from a transcript, inside brackets
-#: apps/desktop/src/renderer/rooms/export/staleReasonText.ts
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
 msgid "{removedLineCount, plural, one {# Zeile gelöscht} other {# Zeilen gelöscht}}"
 msgstr "{removedLineCount, plural, one {# line deleted} other {# lines deleted}}"
+
+#. Room “Ausgabe”, “Seitdem geändert”: how many things of a part of the session, inside brackets after its name like “Zeitbelege” or “Notizen”
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
+msgid "{removedRowCount} entfernt"
+msgstr "{removedRowCount} removed"
 
 #. Screen reader: {removedTag} is the tag just removed
 #: apps/desktop/src/renderer/ui/TagInput.tsx
@@ -1216,6 +1251,11 @@ msgstr "{sessionLabel}: Nothing on the timeline yet, open timeline"
 #: apps/desktop/src/renderer/project/CalendarRow.tsx
 msgid "{sessionLabel}: Zeitachse an der angeklickten Uhrzeit öffnen"
 msgstr "{sessionLabel}: open the timeline at the clicked time"
+
+#. Room “Ausgabe”, “Seitdem geändert”: a part of the session changed; {sessionPartName}: like “Zeitbelege” or “Notizen”; {rowCountText}: like “2 neu, 1 geändert”
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
+msgid "{sessionPartName} ({rowCountText})"
+msgstr "{sessionPartName} ({rowCountText})"
 
 #. Room “Ausgabe”, list of files: what the session transcript is for; #: number of its lines
 #: apps/desktop/src/renderer/rooms/export/ExportFilePurpose.tsx
@@ -1301,11 +1341,6 @@ msgstr "{sourceLabel}: This file is not the original."
 #: apps/desktop/src/renderer/rooms/export/staleReasonText.ts
 msgid "{stepCount, plural, one {und # weitere Änderung} other {und # weitere Änderungen}}"
 msgstr "{stepCount, plural, one {and # more change} other {and # more changes}}"
-
-#. Room “Ausgabe”, “Seitdem geändert”: a kind of change that happened several times; {stepName}: its name as in the change log; {stepCount}: how often
-#: apps/desktop/src/renderer/rooms/export/staleReasonText.ts
-msgid "{stepName} ({stepCount}-mal)"
-msgstr "{stepName} ({stepCount} times)"
 
 #. Room “Ausgabe”, card “Ausgabe läuft”, before files are written; {stepName}: like “Originale prüfen”; {doneText}, {totalText}: sizes or counts
 #: apps/desktop/src/renderer/rooms/export/status/RunningCard.tsx
@@ -2324,6 +2359,11 @@ msgstr "Statement"
 msgid "Angaben zum Datensatz"
 msgstr "Dataset details"
 
+#. Room “Ausgabe”, “Seitdem geändert”: a part of the session that changed since the last export, with what came of it in brackets
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
+msgid "Angaben zum Projekt (geändert)"
+msgstr "Project details (changed)"
+
 #: apps/desktop/src/renderer/project/ProjectExportDialog.tsx
 msgid "Angehakt ist, was neu geschrieben werden muss. Jeder Einsatz bekommt einen eigenen Unterordner."
 msgstr "The ticked field sessions need to be written again. Each one gets its own subfolder."
@@ -2385,6 +2425,12 @@ msgstr "Listen: {leftLabel} left ear, {rightLabel} right"
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
 msgid "Anker"
 msgstr "Anchor"
+
+#. Room “Ausgabe”, “Seitdem geändert”: name of a part of the session, in the plural, in front of counts in brackets like “(2 neu, 1 geändert)”
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
+msgctxt "several anchors"
+msgid "Anker"
+msgstr "Anchors"
 
 #. Entry in a device's menu in the table of clocks in the room “Zeitachse”
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockMenu.tsx
@@ -3445,8 +3491,10 @@ msgstr "File and checksum"
 msgid "Datei wählen…"
 msgstr "Choose file…"
 
+#. Room “Ausgabe”, “Seitdem geändert”: name of a part of the session, in the plural, in front of counts in brackets like “(2 neu, 1 geändert)”
 #. Table of folders with originals: column with the count of files
 #: apps/desktop/src/renderer/project/OriginalFolders.tsx
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
 msgid "Dateien"
 msgstr "Files"
 
@@ -4699,6 +4747,11 @@ msgstr "Rename field session"
 msgid "Einsatzdaten"
 msgstr "Field session details"
 
+#. Room “Ausgabe”, “Seitdem geändert”: a part of the session that changed since the last export, with what came of it in brackets
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
+msgid "Einsatzdaten (geändert)"
+msgstr "Field session details (changed)"
+
 #. Command, button and menu entry: opens the dialog with a session's date, place and time zone
 #: apps/desktop/src/renderer/project/commands.ts
 msgid "Einsatzdaten…"
@@ -4919,6 +4972,11 @@ msgstr "Episode {episodeNumber}, {startPlainTimeString} to {endPlainTimeString}"
 #: apps/desktop/src/renderer/rooms/timeline/EpisodeTrack.tsx
 msgid "Episoden"
 msgstr "Episodes"
+
+#. Room “Ausgabe”, “Seitdem geändert”: a part of the session that changed since the last export, with what came of it in brackets
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
+msgid "Episoden (von Hand angepasst)"
+msgstr "Episodes (adjusted by hand)"
 
 #. In the row “Episoden” of the time axis of a session without sound or video recordings
 #: apps/desktop/src/renderer/rooms/timeline/PendingEpisodes.tsx
@@ -5383,7 +5441,9 @@ msgid "Forschende"
 msgstr "Researchers"
 
 #. Researchers: name of the table for screen readers
+#. Room “Ausgabe”, “Seitdem geändert”: name of a part of the session, in the plural, in front of counts in brackets like “(2 neu, 1 geändert)”
 #: apps/desktop/src/renderer/project/Researchers.tsx
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
 msgid "Forschende des Projekts"
 msgstr "Researchers of the project"
 
@@ -5393,9 +5453,11 @@ msgid "Forschende eintragen und bearbeiten"
 msgstr "Enter and edit researchers"
 
 #. Change log: name of the area of the project a change was made in
+#. Room “Ausgabe”, “Seitdem geändert”: name of a part of the session, in the plural, in front of counts in brackets like “(2 neu, 1 geändert)”
 #. Session details: label of the researchers who were present at the session
 #: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 #: apps/desktop/src/renderer/project/PresentResearchers.tsx
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
 msgid "Forschende im Feld"
 msgstr "Researchers in the field"
 
@@ -5714,6 +5776,11 @@ msgstr "Device says <0>{observedPlainTimeString}</0>, it runs {clockOffsetDigits
 #: apps/desktop/src/renderer/rooms/timeline/Timeline.tsx
 msgid "Gerät und Uhr"
 msgstr "Device and clock"
+
+#. Room “Ausgabe”, “Seitdem geändert”: name of a part of the session, in the plural, in front of counts in brackets like “(2 neu, 1 geändert)”
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
+msgid "Geräte"
+msgstr "Devices"
 
 #. Half a sentence after a room's name on what happens there
 #: apps/desktop/src/renderer/shell/rooms.ts
@@ -6359,6 +6426,11 @@ msgstr "Check now"
 #: apps/desktop/src/renderer/project/Backups.tsx
 msgid "Jetzt sichern"
 msgstr "Back up now"
+
+#. Room “Ausgabe”, “Seitdem geändert”, inside brackets after “Uhr von Kamera Stativ”: the clock is set by hand now and was not at the last export; {nowOffset}: like “2:47 vor”
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
+msgid "jetzt von Hand gestellt: {nowOffset}"
+msgstr "now set by hand: {nowOffset}"
 
 #: apps/desktop/src/renderer/project/Metrics.tsx
 msgid "Kein Einsatz hat ein Häkchen. Setz oben im Feldkalender eines, dann stehen hier die Kennwerte."
@@ -7440,6 +7512,11 @@ msgstr "not begun"
 msgid "Nicht mehr Fortsetzung von {linkedFileLabel}"
 msgstr "No longer continues {linkedFileLabel}"
 
+#. Room “Ausgabe”, “Seitdem geändert”, inside brackets after “Uhr von Kamera Stativ”: the clock was set by hand at the last export and follows its time evidence again
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
+msgid "nicht mehr von Hand gestellt"
+msgstr "no longer set by hand"
+
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Nichts auszugeben: Dieser Einsatz hat nur Kontext, nichts auf der Zeitachse."
 msgstr "Nothing to export: this field session has only context, nothing on the timeline."
@@ -7741,6 +7818,11 @@ msgstr "Add a note on the file"
 #: apps/desktop/src/renderer/rooms/transcription/notes/NewSourceNote.tsx
 msgid "Notiz, auf Wunsch mit Zeitspanne"
 msgstr "Note, with a time span if you like"
+
+#. Room “Ausgabe”, “Seitdem geändert”: name of a part of the session, in the plural, in front of counts in brackets like “(2 neu, 1 geändert)”
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
+msgid "Notizen"
+msgstr "Notes"
 
 #. Below the work notes on a recording
 #: apps/desktop/src/renderer/rooms/transcription/notes/SourceNotes.tsx
@@ -8480,7 +8562,7 @@ msgid "Restzeit noch unbekannt"
 msgstr "Time left not known yet"
 
 #. Room “Ausgabe”, “Seitdem geändert”: a clock that shows the right time, as in “2:47 vor statt richtig”
-#: apps/desktop/src/renderer/rooms/export/staleReasonText.ts
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
 msgid "richtig"
 msgstr "correct"
 
@@ -8609,6 +8691,8 @@ msgid "Scanseite {scanPageNumber} von {scanPageCount} · der Eintrag ist umrahmt
 msgstr "Scan page {scanPageNumber} of {scanPageCount} · the entry is framed"
 
 #. Name of the list at the left of the task “Tagebuch”: all scanned pages of the field diary
+#. Room “Ausgabe”, “Seitdem geändert”: name of a part of the session, in the plural, in front of counts in brackets like “(2 neu, 1 geändert)”
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
 #: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageList.tsx
 msgid "Scanseiten"
 msgstr "Scan pages"
@@ -9211,6 +9295,11 @@ msgstr "Diary reaches back"
 msgid "Tagebucheintrag"
 msgstr "Diary entry"
 
+#. Room “Ausgabe”, “Seitdem geändert”: name of a part of the session, in the plural, in front of counts in brackets like “(2 neu, 1 geändert)”
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
+msgid "Tagebucheinträge"
+msgstr "Diary entries"
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Tagebuchseiten bekommen ihre Zeit über die Notierzeit ihrer Einträge."
 msgstr "Diary pages get their time from the time noted of their entries."
@@ -9404,7 +9493,7 @@ msgid "Transkript importieren…"
 msgstr "Import transcript…"
 
 #. Room “Ausgabe”, “Seitdem geändert”: the transcript of a recording changed; {sourceLabel}: its short label like V-02; {lineCountText}: like “12 Zeilen neu, 1 Zeile geändert”
-#: apps/desktop/src/renderer/rooms/export/staleReasonText.ts
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
 msgid "Transkript von {sourceLabel} ({lineCountText})"
 msgstr "Transcript of {sourceLabel} ({lineCountText})"
 
@@ -9516,10 +9605,15 @@ msgstr "Clock not synced"
 msgid "Uhr stimmt"
 msgstr "Clock is right"
 
-#. Room “Ausgabe”, “Seitdem geändert”: the clock of a device was set anew; {deviceLabel}: like “Kamera Stativ”; {nowOffset}: like “2:47 vor”; {beforeOffset}: like “2:45” or “0:10 nach”
-#: apps/desktop/src/renderer/rooms/export/staleReasonText.ts
-msgid "Uhr von {deviceLabel} ({nowOffset} statt {beforeOffset})"
-msgstr "Clock of {deviceLabel} ({nowOffset} instead of {beforeOffset})"
+#. Room “Ausgabe”, “Seitdem geändert”: the anchors that set the clock of a device changed; {deviceLabel}: like “Kamera Stativ”; {anchorCountText}: like “2 Anker neu, 1 Anker gelöscht”
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
+msgid "Uhr von {deviceLabel} ({anchorCountText})"
+msgstr "Clock of {deviceLabel} ({anchorCountText})"
+
+#. Room “Ausgabe”, “Seitdem geändert”: the clock of a device was set anew by hand; {deviceLabel}: like “Kamera Stativ”; {clockChangeText}: like “2:47 vor statt 2:45”
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
+msgid "Uhr von {deviceLabel} ({clockChangeText})"
+msgstr "Clock of {deviceLabel} ({clockChangeText})"
 
 #. Button in the list of decision points: this device's clock showed the right time; {deviceLabel}: name of the device
 #: apps/desktop/src/renderer/rooms/timeline/decisions/rows/WaitingRow.tsx
@@ -10608,6 +10702,8 @@ msgid "Zeitbeleg"
 msgstr "Time evidence"
 
 #. Heading in the sidebar of a file: everything that names a time for the file
+#. Room “Ausgabe”, “Seitdem geändert”: name of a part of the session, in the plural, in front of counts in brackets like “(2 neu, 1 geändert)”
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
 #: apps/desktop/src/renderer/rooms/timeline/FileInspector.tsx
 msgid "Zeitbelege"
 msgstr "Time evidence"

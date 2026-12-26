@@ -128,7 +128,7 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
     expect(readFolder(sessionExportFolder)).toEqual(ownFiles);
   });
 
-  it("names exactly the steps after the export, also when the clock was set back since", async () => {
+  it("says exactly what changed after the export, also when the clock was set back since", async () => {
     // Given: a step, an export, and a clock that has been set back since
     const changePlace = (label: string, place: string) =>
       store.history.record(label, () => store.updateSession(sessionId, { place }));
@@ -140,9 +140,11 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
     // Then
     expect(getSessionExportOverview(store, sessionId).lastExport!.staleReasons).toEqual([
       {
-        staleReasonKind: "changeLogSteps",
-        newestStep: expect.objectContaining({ label: "Nach der Ausgabe" }),
-        stepCount: 1,
+        staleReasonKind: "sessionPartChanged",
+        sessionPart: "sessionDetails",
+        addedRowCount: 0,
+        changedRowCount: 1,
+        removedRowCount: 0,
       },
     ]);
   });
