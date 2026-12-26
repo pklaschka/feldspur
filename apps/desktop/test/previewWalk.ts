@@ -73,8 +73,6 @@ let pictureCount = 0;
 mkdirSync(materialFolder);
 const sandbox = process.env.CI || process.getuid?.() === 0 ? ["--no-sandbox"] : [];
 
-// ───── Files ─────
-
 /**
  * H.264 encoder for the generated videos: libx264 where ffmpeg has it; the LGPL build the CI and the package use has
  * libopenh264 instead.
@@ -198,8 +196,6 @@ export function createPDF(fileName: string, scanPageTexts: string[]): string {
   return path;
 }
 
-// ───── The session ─────
-
 /** The bar with the five rooms. */
 export function getRooms(page: Page) {
   return page.getByRole("navigation", { name: "Räume" });
@@ -251,8 +247,6 @@ export async function waitUntil(isReached: () => Promise<boolean>, reachedWhat: 
 export function waitForSession(page: Page, isReached: (sessionView: SessionView) => boolean, reachedWhat: string) {
   return waitUntil(async () => isReached(await readSessionView(page)), reachedWhat);
 }
-
-// ───── The embedded viewer ─────
 
 /** Opens the room through the bar and waits until its frame shows the preview. */
 export async function openPreview(page: Page): Promise<Frame> {
@@ -373,8 +367,6 @@ function runFFmpeg(args: string[]) {
 function toEpochSeconds(plainDateTimeString: string) {
   return Temporal.PlainDateTime.from(plainDateTimeString).toZonedDateTime(FIELD_TIME_ZONE).epochMilliseconds / 1000;
 }
-
-// ───── Sound ─────
 
 /**
  * Runs in every page before its own scripts: whatever is connected to the loudspeakers in Web Audio also reaches a

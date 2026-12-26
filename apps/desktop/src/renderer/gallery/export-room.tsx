@@ -3,7 +3,7 @@
  * export, the export folder not chosen or gone, the check of the folder, and the card of a running export in the rail.
  */
 import { toMilliseconds } from "@feldspur/core/time";
-import { createExportStandIns, type ExportStandInOptions } from "../platform/index.ts";
+import { createExportStandIns } from "../platform/index.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
 import { createFailure } from "./errors.tsx";
 import { SESSION_ID } from "./fixtures.ts";
@@ -16,6 +16,7 @@ import {
   EXPORT_ELSEWHERE,
   EXPORT_RUN,
   SESSION_EXPORT_FOLDER,
+  showExportRoom,
   WRITTEN,
 } from "./export-fixture.ts";
 import { ENDED_EXPORT_STATES } from "./export-ended.tsx";
@@ -30,14 +31,14 @@ const DESIGN_STATES: readonly GalleryState[] = [
     design: "ordner-erste",
     group: "rooms/export",
     title: "Ausgabe: never exported, video settings open",
-    render: showRoom({ sessionExportOverview: { montageId: "FS-53SQ-NM6H-MSXX" } }),
+    render: showExportRoom({ sessionExportOverview: { montageId: "FS-53SQ-NM6H-MSXX" } }),
   },
   {
     id: "export-stale",
     design: "ordner",
     group: "rooms/export",
     title: "Ausgabe: last export outdated, everything is rewritten",
-    render: showRoom({
+    render: showExportRoom({
       sessionExportOverview: {
         montageId: "FS-53SQ-NM6H-MSXX",
         plannedExportFiles: createPlannedExportFiles([]),
@@ -52,7 +53,7 @@ const DESIGN_STATES: readonly GalleryState[] = [
     design: "ordner-laeuft",
     group: "rooms/export",
     title: "Ausgabe: an export runs, the montage video is being written",
-    render: showRoom({
+    render: showExportRoom({
       exportRun: EXPORT_RUN,
       sessionExportOverview: { plannedExportFiles: createPlannedExportFiles([]) },
     }),
@@ -61,7 +62,7 @@ const DESIGN_STATES: readonly GalleryState[] = [
     id: "export-running-last-seconds",
     group: "rooms/export",
     title: "Ausgabe: an export runs, less than a minute remains",
-    render: showRoom({
+    render: showExportRoom({
       exportRun: { ...EXPORT_RUN, doneFraction: 0.93, remainingDurationMs: toMilliseconds({ seconds: 40 }) },
     }),
   },
@@ -70,21 +71,21 @@ const DESIGN_STATES: readonly GalleryState[] = [
     design: "ordner-fertig",
     group: "rooms/export",
     title: "Ausgabe: just finished, “Der Ordner steht.”",
-    render: showRoom({ sessionExportOverview: CURRENT_OVERVIEW, sessionExportOutcome: WRITTEN }),
+    render: showExportRoom({ sessionExportOverview: CURRENT_OVERVIEW, sessionExportOutcome: WRITTEN }),
   },
   {
     id: "export-no-space",
     design: "ordner-fehler",
     group: "rooms/export",
     title: "Ausgabe: failed, space is missing for the montage video",
-    render: showRoom({ sessionExportOutcome: NO_SPACE }),
+    render: showExportRoom({ sessionExportOutcome: NO_SPACE }),
   },
   {
     id: "export-only-text",
     design: "ordner-nur-text",
     group: "rooms/export",
     title: "Ausgabe: only text changed, the montage video stays",
-    render: showRoom({
+    render: showExportRoom({
       sessionExportOverview: {
         montageId: "FS-53SQ-KK2P-MSXX",
         plannedExportFiles: createPlannedExportFiles(["documentVariables", "companionLog", "montageVideo"]),
@@ -99,7 +100,7 @@ const DESIGN_STATES: readonly GalleryState[] = [
     design: "ordner-ohne-video",
     group: "rooms/export",
     title: "Ausgabe: never exported, montage video not chosen",
-    render: showRoom({
+    render: showExportRoom({
       projectExportDefaults: { video: false, viewer: false },
       sessionExportOverview: { montageId: "FS-53SQ-NM6H-MSXX", nextExportDurationMs: toMilliseconds({ minutes: 1 }) },
     }),
@@ -112,13 +113,13 @@ const FURTHER_STATES: readonly GalleryState[] = [
     id: "export-current",
     group: "rooms/export",
     title: "Ausgabe: exported and still current, opened later",
-    render: showRoom({ sessionExportOverview: CURRENT_OVERVIEW }),
+    render: showExportRoom({ sessionExportOverview: CURRENT_OVERVIEW }),
   },
   {
     id: "export-stale-deletes",
     group: "rooms/export",
     title: "Ausgabe: outdated, files are gone from the folder and others will be deleted",
-    render: showRoom({
+    render: showExportRoom({
       projectExportDefaults: { video: false, viewer: false },
       sessionExportOverview: {
         montageId: LAST_EXPORT.montageId,
@@ -140,7 +141,7 @@ const FURTHER_STATES: readonly GalleryState[] = [
     id: "export-new-folder",
     group: "rooms/export",
     title: "Ausgabe: another export folder was chosen, nothing lies there yet",
-    render: showRoom({
+    render: showExportRoom({
       projectExportDefaults: { exportFolder: "/Volumes/Feld/Abgabe" },
       sessionExportOverview: { montageId: "FS-53SQ-NM6H-MSXX", lastExportElsewhere: EXPORT_ELSEWHERE },
     }),
@@ -151,14 +152,14 @@ const FURTHER_STATES: readonly GalleryState[] = [
     title: "Ausgabe: current, video settings opened with “Ändern”",
     render: showAfterSteps(
       [{ click: "main button[aria-expanded][aria-controls]" }],
-      showRoom({ sessionExportOverview: CURRENT_OVERVIEW }),
+      showExportRoom({ sessionExportOverview: CURRENT_OVERVIEW }),
     ),
   },
   {
     id: "export-current-without-checksums",
     group: "rooms/export",
     title: "Ausgabe: current, exported without a checksum list",
-    render: showRoom({
+    render: showExportRoom({
       projectExportDefaults: { manifest: false },
       sessionExportOverview: {
         ...CURRENT_OVERVIEW,
@@ -182,13 +183,13 @@ const FURTHER_STATES: readonly GalleryState[] = [
     id: "export-cancelling",
     group: "rooms/export",
     title: "Ausgabe: an export is being cancelled",
-    render: showRoom({ exportRun: { ...EXPORT_RUN, isCancelling: true } }),
+    render: showExportRoom({ exportRun: { ...EXPORT_RUN, isCancelling: true } }),
   },
   {
     id: "export-checking-originals",
     group: "rooms/export",
     title: "Ausgabe: an export starts, the originals are being checked",
-    render: showRoom({
+    render: showExportRoom({
       exportRun: {
         ...EXPORT_RUN,
         exportProgress: {
@@ -208,37 +209,37 @@ const FURTHER_STATES: readonly GalleryState[] = [
     id: "export-other-session-running",
     group: "rooms/export",
     title: "Ausgabe: another session is being exported",
-    render: showRoom({ exportRun: { ...EXPORT_RUN, sessionId: "another-session" } }),
+    render: showExportRoom({ exportRun: { ...EXPORT_RUN, sessionId: "another-session" } }),
   },
   {
     id: "export-nothing-timed",
     group: "rooms/export",
     title: "Ausgabe: nothing to export, no file has a time of day",
-    render: showRoom({ sessionExportOverview: { exportability: "nothingTimed" } }),
+    render: showExportRoom({ sessionExportOverview: { exportability: "nothingTimed" } }),
   },
   {
     id: "export-only-context",
     group: "rooms/export",
     title: "Ausgabe: nothing to export, only context material",
-    render: showRoom({ sessionExportOverview: { exportability: "onlyContext" } }),
+    render: showExportRoom({ sessionExportOverview: { exportability: "onlyContext" } }),
   },
   {
     id: "export-only-pauses",
     group: "rooms/export",
     title: "Ausgabe: nothing to export, every episode was taken out by hand",
-    render: showRoom({ sessionExportOverview: { exportability: "onlyPauses" } }),
+    render: showExportRoom({ sessionExportOverview: { exportability: "onlyPauses" } }),
   },
   {
     id: "export-folder-not-chosen",
     group: "rooms/export",
     title: "Ausgabe: no export folder chosen yet",
-    render: showRoom({ projectExportDefaults: { exportFolder: null } }),
+    render: showExportRoom({ projectExportDefaults: { exportFolder: null } }),
   },
   {
     id: "export-folder-missing",
     group: "rooms/export",
     title: "Ausgabe: the export folder is not reachable",
-    render: showRoom({ sessionExportOverview: { exportFolderReadiness: "missing" } }),
+    render: showExportRoom({ sessionExportOverview: { exportFolderReadiness: "missing" } }),
   },
   {
     id: "export-loading",
@@ -261,7 +262,7 @@ const FURTHER_STATES: readonly GalleryState[] = [
     title: "Ausgabe: outdated, video settings opened with “Ändern”",
     render: showAfterSteps(
       [{ click: "main button[aria-expanded][aria-controls]" }],
-      showRoom({
+      showExportRoom({
         sessionExportOverview: { plannedExportFiles: createPlannedExportFiles([]), lastExport: LAST_EXPORT },
       }),
     ),
@@ -270,7 +271,7 @@ const FURTHER_STATES: readonly GalleryState[] = [
     id: "export-folder-check-running",
     group: "rooms/export",
     title: "Ausgabe: the checksums of the export folder are being checked",
-    render: showRoom({
+    render: showExportRoom({
       sessionExportOverview: CURRENT_OVERVIEW,
       exportFolderCheckRun: { folder: SESSION_EXPORT_FOLDER, doneCount: 3, totalCount: 8, isCancelling: false },
     }),
@@ -281,7 +282,7 @@ const FURTHER_STATES: readonly GalleryState[] = [
     title: "Ausgabe: the check of the export folder found deviations",
     render: showAfterSteps(
       [{ click: "main button[data-export-folder-check]" }],
-      showRoom({
+      showExportRoom({
         sessionExportOverview: CURRENT_OVERVIEW,
         folderCheck: {
           folder: SESSION_EXPORT_FOLDER,
@@ -298,7 +299,7 @@ const FURTHER_STATES: readonly GalleryState[] = [
     id: "export-rail-card",
     group: "rooms/export",
     title: "Rail: card of a running export, seen from another room",
-    render: showRoom({ exportRun: EXPORT_RUN }, `/session/${SESSION_ID}/timeline`),
+    render: showExportRoom({ exportRun: EXPORT_RUN }, `/session/${SESSION_ID}/timeline`),
   },
 ];
 
@@ -308,8 +309,3 @@ export const EXPORT_GALLERY_STATES: readonly GalleryState[] = [
   ...ENDED_EXPORT_STATES,
   ...FURTHER_STATES,
 ];
-
-/** The room with what the main process would answer in this case. */
-function showRoom(options: ExportStandInOptions = {}, at = ROOM) {
-  return showApp(at, createExportStandIns(options));
-}

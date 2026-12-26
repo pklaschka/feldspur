@@ -14,7 +14,8 @@ import type {
   PlannedExportFile,
   SessionExportOutcomeWithoutStartDefaults,
 } from "../../shared/api.ts";
-import type { ExportStandInOptions } from "../platform/index.ts";
+import { createExportStandIns, type ExportStandInOptions } from "../platform/index.ts";
+import { showApp } from "./acting.tsx";
 import { SESSION_ID, SESSION_VIEW } from "./fixtures.ts";
 import { getSessionPlainDateTimeMs } from "./material-fixture.ts";
 
@@ -205,4 +206,9 @@ export function createWireError(code: string, params: WireError["params"]): Wire
     params,
     message: `${code} ${JSON.stringify(params)}`,
   };
+}
+
+/** Shows the room with what the main process would answer in this case. */
+export function showExportRoom(options: ExportStandInOptions = {}, at = `/session/${SESSION_ID}/export`) {
+  return showApp(at, createExportStandIns(options));
 }

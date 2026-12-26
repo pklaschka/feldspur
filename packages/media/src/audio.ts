@@ -27,8 +27,6 @@ export interface Envelope {
   db: Float32Array;
 }
 
-// ── Idle gaps and loud passages ──────────────────────────────────────────
-
 /** Range within a file, in ms from the start of the file (not time of day). */
 export interface MediaRange {
   startMediaMs: number;
@@ -79,8 +77,6 @@ export interface OffsetOptions {
   /** Search only ± this far around the expected offset. */
   searchDurationMs?: number;
 }
-
-// ── Sync-Signale (Klatschen, Klappe) ─────────────────────────────────────
 
 export interface Transient {
   /** Peak, in ms from the start of the file. */
@@ -246,8 +242,6 @@ export function detectIdle(envelope: Envelope, options: IdleOptions = {}): IdleA
   return { noiseFloorDb: roundToDecimals(floor, 1), idle, loudInIdle };
 }
 
-// ── Versatz per Kreuzkorrelation ─────────────────────────────────────────
-
 /**
  * Onset strength: how strongly the level rises compared with shortly before.
  * Claps, syllable onsets and doors give sharp peaks; steady
@@ -368,8 +362,6 @@ export function detectTransients(
   }
   return out;
 }
-
-// ── Volume ──────────────────────────────────────────────────────────────
 
 /**
  * The matching FFmpeg filter chain, with the same values as when listening in the app (Web Audio):
