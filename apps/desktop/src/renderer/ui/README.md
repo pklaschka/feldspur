@@ -81,7 +81,8 @@ Tastatur), mit `null` ist sie verborgen. Sie kopiert aus dem Element, das `getMa
 ## Knopf und Befehl
 
 Knöpfe für eine Handlung, die auch eine Taste hat, nehmen den Befehl: `<CommandButton command={…} />`. Name, Taste
-und „gilt gerade“ kommen dann aus `commands`, Knopf und Taste rufen dasselbe. `Button` mit `onClick` ist für
+und „gilt gerade“ kommen dann aus `commands`, Knopf und Taste rufen dasselbe. Die Taste steht im Tooltip,
+mit `showsKeys` auf dem Knopf selbst. `Button` mit `onClick` ist für
 Handlungen ohne Befehl (Dialog schließen, Datei wählen).
 
 ## Tooltip
@@ -115,6 +116,8 @@ Alle drei liegen in der obersten Ebene des Browsers und brauchen keinen `z-index
 - **`MenuButton`** öffnet ein `popover="auto"` über `commandfor`; Lage am Knopf und Ausweichen am Fensterrand macht
   die Anker-Positionierung. Die Pfeiltasten stehen im Baustein, bis `focusgroup` in Electron ankommt. Einträge für
   Befehle nehmen `CommandMenuItem`. Keine Untermenüs. `detail` zeigt am rechten Rand, was gerade gilt („TB“).
+  `isDestructive` färbt einen Eintrag, der etwas entfernt. `note` am `MenuButton` ist ein Satz unter den Einträgen, der
+  vor der Wahl sagt, was einer davon bedeutet („Löschen nimmt den Einsatz aus dem Projekt. …“).
 - **`showToast({ text, action })`** zeigt eine Meldung, `ToastRegion` (einmal, am Ende der App) zeichnet sie. Nur
   für das, was man verpassen darf: Die Meldung geht nach acht Sekunden, außer Zeiger oder Fokus ruhen auf ihr. Was
   jemand zum Weitermachen braucht, ist ein `Note` in der Seite. Die Handlung in der Meldung muss es auch anderswo

@@ -11,8 +11,9 @@ import { messages as en } from "./locales/en.po";
 export { i18n };
 
 /**
- * Languages the UI is available in, each named in its own language, so a choice of language can list them for someone
- * who cannot read the one shown. The first one is the source.
+ * Languages the UI is available in, each named in its own language. The first one is the source. Only the codes are used
+ * now; the names wait for a choice of language in the app, which can then list them for someone who cannot read the
+ * language shown.
  */
 const LOCALE_NAME = {
   /** German, the source of every text. */

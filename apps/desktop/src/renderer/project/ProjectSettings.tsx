@@ -37,9 +37,9 @@ export type ProjectPart = keyof typeof PROJECT_PART_LABEL;
 /** The icon before the name of each part in the navigation, as in the design. */
 const PROJECT_PART_ICON = {
   dataset: "box",
-  researchers: "users",
+  researchers: "people",
   export: "video",
-  backups: "save",
+  backups: "disk",
   log: "history",
   originals: "folder",
 } as const satisfies Record<ProjectPart, IconName>;

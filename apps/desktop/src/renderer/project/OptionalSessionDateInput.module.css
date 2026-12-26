@@ -1,9 +1,9 @@
 /*
- * A date field that may stay empty (`DateFromMaterialInput.tsx`): the field and the words shown in it while it is
+ * A date field that may stay empty (`OptionalSessionDateInput.tsx`): the field and the words shown in it while it is
  * empty lie on top of each other; the wider one sets the width, so the field does not jump when it is focused.
  */
 @layer app {
-  .dateFromMaterialInput {
+  .optionalSessionDateInput {
     display: grid;
     flex: none;
     align-items: center;

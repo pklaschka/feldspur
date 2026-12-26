@@ -1,8 +1,7 @@
 /**
  * The form that creates the first session: name, date and place, and what sending it does. The date may stay empty:
- * Feldspur then reads it from the material, as for every later session. The overview of a project
- * without sessions (`FirstSession`) shows it; every later session is named in its own header (`NewSessionFields`).
- * After creating, the new session opens in its first room.
+ * Feldspur then reads it from the material, as for every later session. The overview of a project without sessions
+ * (`FirstSession`) shows it; every later session is named in its own header (`NewSessionFields`). After creating, the new session opens in its first room.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useNavigate } from "@tanstack/react-router";
@@ -10,7 +9,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import type { NewSessionInput } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { Button, Field, TextInput } from "../ui/index.ts";
-import { DateFromMaterialInput } from "./DateFromMaterialInput.tsx";
+import { HalfTypedDateError, OptionalSessionDateInput } from "./OptionalSessionDateInput.tsx";
 import { useProject } from "./useProject.ts";
 import { findAddedSessionId, useSessionMutations } from "./useSessionMutations.ts";
 import styles from "./NewSessionForm.module.css";
@@ -51,7 +50,8 @@ export function CreateSessionButton(props: { formId?: string; disabled?: boolean
  * The form's state and what sending it does.
  *
  * @returns The `draft` with `changeDraft`, `submitForm` for the form, `hasTriedSubmit` (true once sending was tried, so
- *   missing fields show their error) and the call's `createError` and `isPending`.
+ *   missing fields show their error), `isDateHalfTyped` with its setter (the date is typed only in part, which holds
+ *   sending back) and the call's `createError` and `isPending`.
  */
 export function useNewSessionForm() {
   const navigate = useNavigate();
@@ -60,9 +60,12 @@ export function useNewSessionForm() {
   // No date: Feldspur reads it from the material, unless one is typed (design, `neu`).
   const [draft, setDraft] = useState<NewSessionInput>({ title: "", plainDateString: null, place: "" });
   const [hasTriedSubmit, setHasTriedSubmit] = useState(false);
-  const submitForm = (event: FormEvent) => {
+  const [isDateHalfTyped, setIsDateHalfTyped] = useState(false);
+  const submitForm = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setHasTriedSubmit(true);
+    // The draft knows nothing of a date typed only in part; asked here, the field says so itself.
+    if (!event.currentTarget.checkValidity()) return;
     // A second press while the first is on its way would create the session twice.
     if (!draft.title.trim() || createSessionMutation.isPending) return;
     createSessionMutation.mutate(
@@ -81,6 +84,8 @@ export function useNewSessionForm() {
     changeDraft: (draftChange: Partial<NewSessionInput>) => setDraft({ ...draft, ...draftChange }),
     submitForm,
     hasTriedSubmit,
+    isDateHalfTyped,
+    setIsDateHalfTyped,
     createError: createSessionMutation.error,
     isPending: createSessionMutation.isPending,
   };
@@ -89,7 +94,7 @@ export function useNewSessionForm() {
 /** Name, date and place of the session to create. */
 function NewSessionFormFields(props: { form: NewSessionFormState }) {
   const { t } = useLingui();
-  const { draft, changeDraft, hasTriedSubmit } = props.form;
+  const { draft, changeDraft, hasTriedSubmit, isDateHalfTyped, setIsDateHalfTyped } = props.form;
   return (
     <>
       <Field
@@ -107,8 +112,11 @@ function NewSessionFormFields(props: { form: NewSessionFormState }) {
         />
       </Field>
       <div className={styles.dayAndPlace}>
-        <Field label={t({ comment: "New session: label of the field for the day in the field", message: "Datum" })}>
-          <DateFromMaterialInput
+        <Field
+          label={t({ comment: "New session: label of the field for the day in the field", message: "Datum" })}
+          error={isDateHalfTyped && <HalfTypedDateError />}
+        >
+          <OptionalSessionDateInput
             value={draft.plainDateString ?? ""}
             emptyText={t({
               comment:
@@ -116,6 +124,7 @@ function NewSessionFormFields(props: { form: NewSessionFormState }) {
               message: "aus dem Material",
             })}
             onChange={(event) => changeDraft({ plainDateString: event.target.value || null })}
+            onHalfTypedChange={setIsDateHalfTyped}
           />
         </Field>
         <Field label={t({ comment: "New session: label of the field for the place", message: "Ort" })}>

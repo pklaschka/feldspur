@@ -15,10 +15,10 @@ import { getInvokerProps } from "../ui/index.ts";
 
 /**
  * A backup row's button “Als Kopie öffnen”, which reads as a link (it stays a button, since it opens something on
- * this page), and the sheet it opens below the row: what opening a copy means, where the
- * copy goes (“Speicherort ändern…” asks the system's save dialog), “Abbrechen” and “Kopie öffnen”. The sheet is a
- * `<dialog popover="auto">` anchored at the button: opening moves the focus onto the sheet, Esc or a click elsewhere
- * closes it, and focus returns to the button.
+ * this page), and the sheet it opens below the row: what opening a copy means, where the copy goes (“Speicherort
+ * ändern…” asks the system's save dialog), “Abbrechen” and “Kopie öffnen”. The sheet is a `<dialog popover="auto">`
+ * anchored at the button: opening moves the focus onto the sheet, Esc or a click elsewhere closes it, and focus returns
+ * to the button.
  */
 export function BackupCopy(props: { backup: ListedBackup }) {
   const { i18n, t } = useLingui();

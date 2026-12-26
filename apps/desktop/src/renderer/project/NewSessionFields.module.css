@@ -53,4 +53,15 @@
       display: none;
     }
   }
+
+  /* Stands in the hint's place, also in a narrow window. */
+  .dateError {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: var(--space-1);
+    min-inline-size: 0;
+    color: var(--bad);
+    font-size: var(--text-small);
+  }
 }

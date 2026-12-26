@@ -3,17 +3,17 @@
  * fields in the header itself, instead of a dialog in front of it. The date stays empty while it follows the material.
  */
 import { useLingui } from "@lingui/react/macro";
-import type { FocusEvent, KeyboardEvent } from "react";
+import { useId, useState, type FocusEvent, type KeyboardEvent } from "react";
 import type { ProjectSession, SessionPatch } from "../../shared/api.ts";
-import { TextInput } from "../ui/index.ts";
-import { DateFromMaterialInput } from "./DateFromMaterialInput.tsx";
+import { Icon, TextInput } from "../ui/index.ts";
+import { HalfTypedDateError, OptionalSessionDateInput } from "./OptionalSessionDateInput.tsx";
 import { useSessionActions } from "./SessionActions.tsx";
 import styles from "./NewSessionFields.module.css";
 
 /**
  * Name, date and place of a session just created, as fields in its header, with the name chosen to be typed over.
  * Enter or leaving the fields saves what changed, as one step; Esc keeps the session as it was created. Either way the
- * header turns back into its plain form. Shown by `SessionName` while `useSessionActions().newSessionId` names the
+ * header turns back into its plain form. While the date is typed only in part, the fields stay and say so. Shown by `SessionName` while `useSessionActions().newSessionId` names the
  * session.
  *
  * @param props.onFinishedByKey Called before the fields go because of Enter or Esc, so the heading that takes their
@@ -22,6 +22,8 @@ import styles from "./NewSessionFields.module.css";
 export function NewSessionFields(props: { session: ProjectSession; onFinishedByKey: () => void }) {
   const { t } = useLingui();
   const { session } = props;
+  const errorId = useId();
+  const [isDateHalfTyped, setIsDateHalfTyped] = useState(false);
   const { handleKeyDown, handleBlur } = useFinishNaming(session, props.onFinishedByKey);
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Enter, Escape and leaving the form finish the naming; the fields inside take the keys
@@ -49,13 +51,16 @@ export function NewSessionFields(props: { session: ProjectSession; onFinishedByK
         defaultValue={session.title}
         onFocus={(event) => event.currentTarget.select()}
       />
-      <DateFromMaterialInput
+      <OptionalSessionDateInput
         name="date"
         aria-label={t({
           comment: "New session in the header: name of the field for the day in the field",
           message: "Datum",
         })}
         defaultValue={session.isDateFollowingMaterial ? "" : session.date}
+        aria-invalid={isDateHalfTyped}
+        aria-errormessage={isDateHalfTyped ? errorId : undefined}
+        onHalfTypedChange={setIsDateHalfTyped}
         emptyText={t({
           comment:
             "New session in the header: shown in the empty date field; the date will be read from the collected files",
@@ -72,16 +77,36 @@ export function NewSessionFields(props: { session: ProjectSession; onFinishedByK
           message: "Ort, freiwillig",
         })}
       />
-      <p className={styles.namingHint}>
-        {t`Gib dem Einsatz einen Namen. Alles andere kannst du später unter „Einsatzdaten“ nachtragen.`}
-      </p>
+      <NamingHint dateErrorId={isDateHalfTyped ? errorId : null} />
     </form>
   );
 }
 
 /**
+ * The end of the line: that a name is enough for now, or, while the date is typed only in part, the error about it.
+ *
+ * @param props.dateErrorId Id of the error, which the date field names as its own; `null` while there is none.
+ */
+function NamingHint({ dateErrorId }: { dateErrorId: string | null }) {
+  const { t } = useLingui();
+  if (dateErrorId !== null) {
+    return (
+      <p id={dateErrorId} role="alert" className={styles.dateError}>
+        <Icon name="warning" />
+        <HalfTypedDateError />
+      </p>
+    );
+  }
+  return (
+    <p className={styles.namingHint}>
+      {t`Gib dem Einsatz einen Namen. Alles andere kannst du später unter „Einsatzdaten“ nachtragen.`}
+    </p>
+  );
+}
+
+/**
  * How naming a session just created ends: Enter or leaving the fields saves what changed, as one step; Esc keeps the
- * session as it was created.
+ * session as it was created. A date typed only in part keeps the fields, so it is not lost.
  *
  * @param onFinishedByKey Called before the fields go because of Enter or Esc.
  * @returns The form's key and blur handlers.
@@ -93,12 +118,14 @@ function useFinishNaming(session: ProjectSession, onFinishedByKey: () => void) {
   const handleKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
     if (event.nativeEvent.isComposing || (event.key !== "Enter" && event.key !== "Escape")) return;
     event.preventDefault();
+    if (event.key === "Enter" && !event.currentTarget.checkValidity()) return;
     onFinishedByKey();
     finishNaming(event.key === "Enter" ? event.currentTarget : null);
   };
   // Moving between the fields keeps them; only leaving all of them saves.
   const handleBlur = (event: FocusEvent<HTMLFormElement>) => {
-    if (!event.currentTarget.contains(event.relatedTarget)) finishNaming(event.currentTarget);
+    if (event.currentTarget.contains(event.relatedTarget) || !event.currentTarget.checkValidity()) return;
+    finishNaming(event.currentTarget);
   };
   return { handleKeyDown, handleBlur };
 }

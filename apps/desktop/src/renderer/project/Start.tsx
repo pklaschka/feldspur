@@ -57,8 +57,10 @@ export function Start(props: { findRoomPlaceLabel: FindRoomPlaceLabel }) {
           <Trans comment="Start page, followed by the links “Sicherung als Kopie öffnen…” and “Handbuch”">
             Lässt sich ein Projekt nicht öffnen?
           </Trans>{" "}
-          <LinkButton onClick={openBackup}>{t(PROJECT_COMMANDS.openBackup.label)}</LinkButton>
-          <span aria-hidden> · </span>
+          <LinkButton onClick={openBackup}>{t(PROJECT_COMMANDS.openBackup.label)}</LinkButton>{" "}
+          <span aria-hidden="true" className={styles.linkSeparator}>
+            ·
+          </span>{" "}
           <LinkButton onClick={() => platform.openCitationLink(HANDBOOK_FIRST_STEPS).catch(showErrorToast)}>
             {t({
               comment: "Link on the start page: opens the handbook at “Erste Schritte” in the system's browser",

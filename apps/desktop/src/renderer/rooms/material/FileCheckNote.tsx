@@ -16,9 +16,9 @@ import styles from "./FileCheckNote.module.css";
 
 /**
  * The note about the session's originals: while some are missing or changed, one line that says so and offers
- * “Originale suchen…”;
- * after a check that found everything in order, that it did; after a search, what it linked, what it passed over and
- * why, and what is still open; after a failure, the error. Shows nothing when there is nothing to say.
+ * “Originale suchen…”; after a check that found everything in order, that it did; after a search, what it linked, what
+ * it passed over and why, and what is still open; after a failure, the error. Shows nothing when there is nothing to
+ * say.
  *
  * @param props.sources All files of the session; their `file` says how each original stands.
  * @param props.outcome How the last check or search ended; `null` when it was read or nothing ran.

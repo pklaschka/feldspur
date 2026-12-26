@@ -68,4 +68,9 @@
     color: var(--muted);
     font-size: var(--text-small);
   }
+
+  /* The dot between the two links; it is no part of what someone copies. */
+  .linkSeparator {
+    user-select: none;
+  }
 }

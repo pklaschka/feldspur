@@ -5,7 +5,7 @@
  *
  * **Structure:** a list (`<ul>`) whose grid sets the columns for all rows (`.days` in `FieldCalendar.module.css`).
  * Its first item is the row of hours above the tracks (`AxisRow`), then per place a caption (only when grouped) and
- * one `CalendarRow` per session, and last the link “Neuer Einsatz” (`NewSessionEntry`). Below the list the legend of
+ * one `CalendarRow` per session, and last the link “Neuer Einsatz” (`NewSessionLinkItem`). Below the list the legend of
  * the kinds.
  *
  * **The axis** is computed once over all sessions (`getCalendarAxis`): clock times as ms since midnight of each session's
@@ -152,7 +152,7 @@ function CalendarDays({
           />
         )),
       ])}
-      <NewSessionEntry />
+      <NewSessionLinkItem />
     </ul>
   );
 }
@@ -161,18 +161,18 @@ function CalendarDays({
  * The last entry of the list of days: the link “Neuer Einsatz” below the last session, in the column of the days, as
  * in the design (`uebersicht`). It runs the command, so it does what the key and the bar's button do.
  */
-function NewSessionEntry() {
-  const newSessionCommand = useCommandInfo(SESSION_COMMANDS.newSession);
+function NewSessionLinkItem() {
+  const newSessionCommandInfo = useCommandInfo(SESSION_COMMANDS.newSession);
   return (
-    <li className={styles.newSessionEntry}>
+    <li className={styles.newSessionLinkItem}>
       <LinkButton
         className={styles.newSessionLink}
-        disabled={!newSessionCommand.active}
-        aria-keyshortcuts={newSessionCommand.ariaKeys}
-        onClick={newSessionCommand.run}
+        disabled={!newSessionCommandInfo.active}
+        aria-keyshortcuts={newSessionCommandInfo.ariaKeys}
+        onClick={newSessionCommandInfo.run}
       >
         <Icon name="plus" />
-        {newSessionCommand.label}
+        {newSessionCommandInfo.label}
       </LinkButton>
     </li>
   );

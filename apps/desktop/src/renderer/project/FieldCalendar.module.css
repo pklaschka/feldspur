@@ -130,7 +130,7 @@
   }
 
   /* The link “Neuer Einsatz” below the last session, in the column of the days. */
-  .newSessionEntry {
+  .newSessionLinkItem {
     display: grid;
     grid-template-columns: subgrid;
     border-block-start: var(--hairline) solid var(--line);

@@ -24,12 +24,16 @@ Strg+Umschalt+N, Einsatzdaten, Umbenennen mit F2, Löschen) hängen dort.
 - **Neuer Einsatz** (`SessionActions.tsx`, `NewSessionFields.tsx`; Entwurf `neu`): Der Befehl legt den Einsatz sofort
   an, als „Neuer Einsatz“ ohne Datum, und öffnet ihn im Material. Sein Datum folgt dann dem Material: Bis eine Aufnahme
   liegt, trägt er den Tag des Anlegens, danach den Tag der frühesten Aufnahme (`FieldSession.isDateFollowingMaterial`,
-  gesetzt im Hauptprozess, `main/material-date.ts`). Im Kopf stehen dann Name (markiert zum Überschreiben), Datum und
+  gesetzt im Hauptprozess, `main/material-date.ts`). Uhrzeiten, die vor der ersten Aufnahme eingetragen wurden
+  (Eintrag ohne Scan), ziehen beim ersten Mal mit. Im Kopf stehen dann Name (markiert zum Überschreiben), Datum und
   Ort als Felder; das Datum bleibt leer und zeigt „aus dem Material“. Enter oder Verlassen speichert, was sich geändert
   hat; ein eingetipptes Datum (hier oder in „Einsatzdaten“) gilt als von Hand gesetzt und folgt dem Material nicht
-  mehr. Esc lässt den Einsatz, wie er angelegt wurde. Rückgängig nimmt den ganzen Einsatz zurück. Im leeren Projekt steht stattdessen das
-  Formular `NewSessionForm.tsx` direkt in der Übersicht (`FirstSession.tsx`), daneben die Vorschau der Kopfzeile und
-  die fünf Räume als Ausblick (#196).
+  mehr. Esc lässt den Einsatz, wie er angelegt wurde. Rückgängig nimmt den ganzen Einsatz zurück.
+  In der Übersicht steht „Neuer Einsatz“ als letzter Eintrag des Feldkalenders (`FieldCalendar.tsx`). Im leeren Projekt
+  steht stattdessen das Formular `NewSessionForm.tsx` direkt in der Übersicht (`FirstSession.tsx`), daneben die Vorschau
+  der Kopfzeile und die fünf Räume als Ausblick (#196). Auch dort darf das Datum leer bleiben. Ein nur halb getipptes
+  Datum hält beide Formulare auf und sagt es (`OptionalSessionDateInput.tsx`), weil der Browser es wie ein leeres Feld
+  meldet.
 - **Einsatzdaten** (`SessionDetails.tsx`, das Formular `SessionDetailsForm.tsx`, Entwurf und Speichern in
   `sessionDetailsDraft.ts`, `ExtraFields.tsx`; Zeitzonen aus `i18n`): Ein Feld wird gespeichert, wenn man es
   verlässt; der Fuß sagt „Gespeichert“. „Forschende im Feld“ (`PresentResearchers.tsx`) wählt aus den Forschenden des Projekts
@@ -67,8 +71,8 @@ Projekt ohne Einsatz.
 
 **Projekt und Datensatz** (`ProjectSettings.tsx`, Entwurf `projekt`): sechs Teile mit eigener Adresse unter
 `/project` (`/project/dataset`, `/project/researchers`, `/project/export`, `/project/backups`, `/project/log`,
-`/project/originals`); `/project` allein führt zu den Angaben zum Datensatz. Die Teile stehen wie im Entwurf links in einer Spalte; die Zeichen des
-Entwurfs vor den Einträgen fehlen, weil `ui` sie nicht hat (Abweichung).
+`/project/originals`); `/project` allein führt zu den Angaben zum Datensatz. Die Teile stehen wie im Entwurf links in
+einer Spalte, jeder mit seinem Zeichen (`PROJECT_PART_ICON`).
 
 - **Forschende** (`Researchers.tsx`, `ResearcherDialog.tsx`, `useResearchers.ts`): wer im Feld war, mit Kürzel, ORCID iD
   und den geführten Geräten. Ein Gerät gibt es je Einsatz neu; gleiche Geräte (Name und Art) fasst der Hauptprozess zu

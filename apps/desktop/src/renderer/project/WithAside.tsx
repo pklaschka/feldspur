@@ -8,7 +8,7 @@ import { cx } from "../ui/index.ts";
 import styles from "./WithAside.module.css";
 
 /** Where the explaining box and its sentence stand, each with its class in `WithAside.module.css`. */
-const ASIDE_PLACES = {
+const ASIDE_LAYOUTS = {
   /**
    * In a narrow column beside a form that is itself kept narrow, as wide as a form reads well: the two stand side by
    * side already in a window of 1440 px (design screen `projekt`).
@@ -28,18 +28,18 @@ const ASIDE_PLACES = {
  *
  * @param props.aside The box, usually a quiet `Sheet`. Without it the box is left out, together with its note.
  * @param props.note One sentence beside or below the box, in small muted type.
- * @param props.asidePlace Where box and sentence stand: beside the main sheet (a form) or below it (a table).
+ * @param props.asideLayout Where box and sentence stand: beside the main sheet (a form) or below it (a table).
  * @param props.children The main sheet.
  */
 export function WithAside(props: {
   aside: ReactNode;
   note: ReactNode;
-  asidePlace: keyof typeof ASIDE_PLACES;
+  asideLayout: keyof typeof ASIDE_LAYOUTS;
   children: ReactNode;
 }) {
   return (
     <div className={styles.withAside}>
-      <div className={cx(styles.mainAndAside, ASIDE_PLACES[props.asidePlace])}>
+      <div className={cx(styles.mainAndAside, ASIDE_LAYOUTS[props.asideLayout])}>
         {props.children}
         {props.aside && (
           <aside className={styles.aside}>

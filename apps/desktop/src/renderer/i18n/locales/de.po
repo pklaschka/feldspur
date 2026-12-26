@@ -3229,6 +3229,11 @@ msgstr "Das Bild lässt sich gerade nicht anzeigen."
 msgid "Das Bild zeigt dasselbe wie {linkedFileLabel} und liegt mit ihm."
 msgstr "Das Bild zeigt dasselbe wie {linkedFileLabel} und liegt mit ihm."
 
+#. New session: error at the field “Datum” when only a part of a date is typed, such as day and month without a year
+#: apps/desktop/src/renderer/project/OptionalSessionDateInput.tsx
+msgid "Das Datum ist nicht vollständig. Ergänz es oder lösch es."
+msgstr "Das Datum ist nicht vollständig. Ergänz es oder lösch es."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Das Datum liegt zu weit vom Datum der Geräteuhr entfernt."
 msgstr "Das Datum liegt zu weit vom Datum der Geräteuhr entfernt."
@@ -5199,7 +5204,7 @@ msgstr "Feldspur kann dieses Format nicht zeigen oder abspielen, nimmt die Datei
 msgid "Feldspur legt eine Kopie an und öffnet sie an Stelle deines Projekts. Dein Projekt bleibt unverändert und steht weiter unter „Zuletzt geöffnet“. Willst du bei diesem Stand weitermachen, arbeite in der Kopie weiter."
 msgstr "Feldspur legt eine Kopie an und öffnet sie an Stelle deines Projekts. Dein Projekt bleibt unverändert und steht weiter unter „Zuletzt geöffnet“. Willst du bei diesem Stand weitermachen, arbeite in der Kopie weiter."
 
-#: apps/desktop/src/renderer/project/DateFromMaterialInput.tsx
+#: apps/desktop/src/renderer/project/OptionalSessionDateInput.tsx
 msgid "Feldspur liest das Datum aus dem Material. Du kannst es hier schon eintragen."
 msgstr "Feldspur liest das Datum aus dem Material. Du kannst es hier schon eintragen."
 

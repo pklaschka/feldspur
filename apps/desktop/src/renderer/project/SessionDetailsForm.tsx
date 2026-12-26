@@ -101,6 +101,8 @@ function TitleAndDayFields(props: {
 }) {
   const { t } = useLingui();
   const { draft, isFieldLeft } = props;
+  const firstRecordingStartPlainDateTimeMs =
+    getRecordingsPlainDateTimeRange(props.sources)?.startPlainDateTimeMs ?? null;
   return (
     <>
       <Field
@@ -122,9 +124,7 @@ function TitleAndDayFields(props: {
           <>
             <DateOriginSentence
               isDateFollowingMaterial={draft.isDateFollowingMaterial}
-              firstRecordingStartPlainDateTimeMs={
-                getRecordingsPlainDateTimeRange(props.sources)?.startPlainDateTimeMs ?? null
-              }
+              firstRecordingStartPlainDateTimeMs={firstRecordingStartPlainDateTimeMs}
             />{" "}
             <Trans comment="Session details, below the date, after the sentence on where the date comes from: what changing the day does">
               Ein anderer Tag nimmt von Hand eingetragene Uhrzeiten mit, Zeiten aus Dateien bleiben.

@@ -161,7 +161,7 @@ describe("new session", () => {
     // And: the date is empty and says it comes from the material, the tooltip that it can be typed all the same
     expect(getHeaderField("date").value).toBe("");
     expect(getHeaderField("date").getAttribute("aria-label")).toBe("Datum");
-    expect(getHeaderField("date").nextElementSibling?.textContent).toBe("Datum: aus dem Material");
+    expect(getHeaderField("date").closest("form")?.textContent).toContain("Datum: aus dem Material");
     expect(document.getElementById(getHeaderField("date").getAttribute("aria-describedby")!)?.textContent).toBe(
       "Feldspur liest das Datum aus dem Material. Du kannst es hier schon eintragen.",
     );
@@ -266,9 +266,7 @@ describe("new session", () => {
       "4Vorschau · das Ergebnis abspielen, bevor es ausgegeben wird",
       "5Ausgabe · Einsatztranskript und Montagevideo erstellen",
     ]);
-    await click(
-      [...document.querySelectorAll("main button")].find((button) => button.textContent === "Einsatz anlegen"),
-    );
+    await submitFirstSessionForm();
     expect(createSession).toHaveBeenCalledTimes(1);
     expect(history.location.pathname).toBe("/session/s1/material");
   });
@@ -278,25 +276,96 @@ describe("new session", () => {
     const createSession = vi.fn(async () => createProjectWith(S1));
     await openApp("/overview", createProjectWith(), { createSession });
     expect(getField("Datum").value).toBe("");
-    expect(getField("Datum").nextElementSibling?.textContent).toBe("aus dem Material");
+    expect(getEmptyDateText()).toBe("aus dem Material");
     // When: only a name is typed and the form is sent
     await type(getField("Name"), "Zoo, erster Tag");
-    await click(
-      [...document.querySelectorAll("main button")].find((button) => button.textContent === "Einsatz anlegen"),
-    );
+    await submitFirstSessionForm();
     // Then: the session is created without a date, so its date follows the material
     expect(createSession).toHaveBeenCalledWith({ title: "Zoo, erster Tag", plainDateString: null, place: "" });
   });
 
   it("creates the first session on the day typed into the form", async () => {
+    // Given
     const createSession = vi.fn(async () => createProjectWith(S1));
     await openApp("/overview", createProjectWith(), { createSession });
+    // When
     await type(getField("Name"), "Zoo, erster Tag");
     await type(getField("Datum"), "2026-09-14");
-    await click(
-      [...document.querySelectorAll("main button")].find((button) => button.textContent === "Einsatz anlegen"),
-    );
+    await submitFirstSessionForm();
+    // Then
     expect(createSession).toHaveBeenCalledWith({ title: "Zoo, erster Tag", plainDateString: "2026-09-14", place: "" });
+  });
+
+  describe("a date typed only in part", () => {
+    const HALF_TYPED_DATE_ERROR = "Das Datum ist nicht vollständig. Ergänz es oder lösch es.";
+
+    it("holds the form for the first session back, stays in sight and says so, until it is complete", async () => {
+      // Given
+      const createSession = vi.fn(async () => createProjectWith(S1));
+      await openApp("/overview", createProjectWith(), { createSession });
+      await type(getField("Name"), "Zoo, erster Tag");
+
+      // When: day and month are typed, and the field is left
+      const setHalfTyped = typeHalfADate(getField("Datum"));
+      await leaveField(getField("Datum"));
+      // Then: the words of the empty field no longer cover it
+      const getFormText = () => getField("Datum").closest("form")?.textContent;
+      expect(getFormText()).toContain(HALF_TYPED_DATE_ERROR);
+      expect(getEmptyDateText()).toBeUndefined();
+
+      // When: the form is sent all the same
+      await submitFirstSessionForm();
+      // Then
+      expect(createSession).not.toHaveBeenCalled();
+
+      // When: the year is typed too
+      setHalfTyped(false);
+      await type(getField("Datum"), "2026-09-12");
+      expect(getFormText()).not.toContain(HALF_TYPED_DATE_ERROR);
+      await submitFirstSessionForm();
+      // Then
+      expect(createSession).toHaveBeenCalledWith({
+        title: "Zoo, erster Tag",
+        plainDateString: "2026-09-12",
+        place: "",
+      });
+    });
+
+    it("keeps the fields in the header of a new session open on Enter, but not on Esc", async () => {
+      // Given
+      const updateSession = vi.fn(() => Promise.reject(new Error("not to be called")));
+      await createWithKey({ updateSession });
+      typeHalfADate(getHeaderField("date"));
+
+      // When
+      await pressKey(getHeaderField("date"), "Enter");
+      // Then
+      expect(document.querySelector("header form")?.textContent).toContain(HALF_TYPED_DATE_ERROR);
+      expect(getHeaderField("date").getAttribute("aria-invalid")).toBe("true");
+
+      // When
+      await pressKey(getHeaderField("date"), "Escape");
+      // Then
+      expect(document.querySelector("header form")).toBeNull();
+      expect(updateSession).not.toHaveBeenCalled();
+    });
+
+    /**
+     * Leaves the date field as Chromium does while only a part of a date stands in it: no value, and `badInput`. happy-dom
+     * does not know that state. The function returned ends it.
+     */
+    function typeHalfADate(dateInput: HTMLInputElement): (isHalfTyped: boolean) => void {
+      let isHalfTyped = true;
+      vi.spyOn(dateInput.validity, "badInput", "get").mockImplementation(() => isHalfTyped);
+      return (nextIsHalfTyped) => (isHalfTyped = nextIsHalfTyped);
+    }
+
+    async function leaveField(input: HTMLInputElement) {
+      await act(async () => {
+        input.focus();
+        input.blur();
+      });
+    }
   });
 });
 
@@ -657,6 +726,18 @@ function getDialogButton(name: string) {
 
 function openDialog() {
   return document.querySelector<HTMLDialogElement>("dialog[open]");
+}
+
+/** The words that lie over the date field of the form for the first session while it is empty. */
+function getEmptyDateText() {
+  const dateInput = getField("Datum");
+  return [...dateInput.parentElement!.querySelectorAll("[aria-hidden='true']")].find((element) => element !== dateInput)
+    ?.textContent;
+}
+
+/** Presses “Einsatz anlegen” below the form for the first session. */
+async function submitFirstSessionForm() {
+  await click([...document.querySelectorAll("main button")].find((button) => button.textContent === "Einsatz anlegen"));
 }
 
 function getField(label: string) {
