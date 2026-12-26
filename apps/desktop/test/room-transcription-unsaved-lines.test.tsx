@@ -278,6 +278,31 @@ describe("room “Transkription”: typed text the project did not take", () => 
     expect(backend.updateTranscriptLine).toHaveBeenCalledExactlyOnceWith("second", { text: "Kurz vor dem Schließen." });
   });
 
+  it("stores the line in work as the window goes to the background and keeps it in work", async () => {
+    // Given a changed line in work
+    const backend = createTranscriptLineBackend();
+    await openRecording("v2", backend);
+    await click(getTranscriptLineText("second"));
+    await type(getEditedTextField(), "Getippt, dann das Fenster gewechselt.");
+    // When the window loses the focus to another one
+    vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    await settleAfter(() => window.dispatchEvent(new Event("blur")));
+    // Then the text is in the project, and the line is still in work with what was typed
+    expect(backend.updateTranscriptLine).toHaveBeenCalledExactlyOnceWith("second", {
+      text: "Getippt, dann das Fenster gewechselt.",
+    });
+    expect(transcription.get().editedTranscriptLineId).toBe("second");
+    expect(getEditedTextField().value).toBe("Getippt, dann das Fenster gewechselt.");
+    // When the window is hidden without anything new typed, then nothing is stored again
+    await settleAfter(() => window.dispatchEvent(new Event("blur")));
+    expect(backend.updateTranscriptLine).toHaveBeenCalledTimes(1);
+    // When one comes back, types on and leaves the line, then only the newer text is stored
+    await type(getEditedTextField(), "Und weitergetippt.");
+    await pressKey({ key: "Escape" });
+    expect(backend.updateTranscriptLine).toHaveBeenCalledTimes(2);
+    expect(backend.updateTranscriptLine).toHaveBeenLastCalledWith("second", { text: "Und weitergetippt." });
+  });
+
   it("stores what the band holds before the window closes, and says so while that fails", async () => {
     // Given a changed line the storage has refused, so the band holds it
     const backend = createTranscriptLineBackend();

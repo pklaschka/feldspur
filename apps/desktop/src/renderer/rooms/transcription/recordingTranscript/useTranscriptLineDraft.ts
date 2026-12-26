@@ -13,6 +13,7 @@ import {
   refuseUnsavedTranscriptLineEdit,
 } from "./unsavedTranscriptLineEdits.ts";
 import { useUnsavedTranscriptLineToast } from "./useUnsavedTranscriptLineToast.ts";
+import { useSavingEditedTranscriptLineInBackground } from "./useSavingEditedTranscriptLineInBackground.ts";
 
 /** What `useTranscriptLineDraft` gives the editor of a line. */
 export interface TranscriptLineDraft {
@@ -30,7 +31,8 @@ export interface TranscriptLineDraft {
  * (`editTranscriptLine` in `transcriptLineEdit.ts`), exactly the fields that changed are stored. If that fails, the
  * line opens again with what stood in its fields and the reason; where it cannot (another recording is open, another
  * line is in work), a message leads back to it, and it opens with its recording. An imported line that was taken up
- * counts as read, also unchanged.
+ * counts as read, also unchanged. While the line stays in work, what changed so far can be stored too
+ * (`saveEditedTranscriptLineChangesSoFar`, as the window goes to the background); a failure then says so in a message.
  *
  * @param sessionId The session of the recording.
  * @param source The recording of the line.
@@ -82,12 +84,22 @@ export function useTranscriptLineDraft(
     if (transcriptLine.isUnreadImport)
       void changeTranscriptLines((platform) => platform.markTranscriptLinesRead([transcriptLine.id])).catch(() => {});
   });
+  // Stores what changed so far and leaves the line as it is: in work, and an imported one unread.
+  const saveChangesSoFar = useEffectEvent(() => {
+    const patch = findPatch();
+    if (patch) storePatch(patch);
+  });
   // Whether leaving the line now would change it, asked by the module below before it moves on.
   const hasChanges = useEffectEvent(() => findPatch() !== null);
   // Syncs the module that moves from line to line (outside React) with this editor: leaving the line stores this draft.
   useEffect(() => {
-    setEditedTranscriptLineDraft({ save: () => saveDraft(), hasChanges: () => hasChanges() });
+    setEditedTranscriptLineDraft({
+      save: () => saveDraft(),
+      saveChangesSoFar: () => saveChangesSoFar(),
+      hasChanges: () => hasChanges(),
+    });
   }, [transcriptLine.id]);
+  useSavingEditedTranscriptLineInBackground();
   // “Erneut versuchen” in the band stored the refused edit meanwhile: the project holds it, the reason no longer
   // applies.
   const isRefusedEditStored =

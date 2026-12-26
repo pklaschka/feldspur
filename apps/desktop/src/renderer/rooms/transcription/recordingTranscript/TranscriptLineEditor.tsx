@@ -34,8 +34,8 @@ export interface TranscriptLineEditorProps {
  * The fields and buttons of the transcript line being edited (“Zeile in Arbeit”), in the place of its speaker and
  * text: the speaker label, the text with the cursor where the line was clicked, and below them “Zeit hierher” (sets
  * the time mark to the point heard), “Hier teilen” (splits at the cursor) and “Zeile löschen”. What changed is stored
- * as the line is left (Esc, Enter, Alt + arrow, a click elsewhere); the time mark never changes by itself, and the
- * playback does not jump. Attaches the commands of the edited line while it is open. Only for the one line whose id
+ * as the line is left (Esc, Enter, Alt + arrow, a click elsewhere) and, with the line staying in work, as the window
+ * goes to the background; the time mark never changes by itself, and the playback does not jump. Attaches the commands of the edited line while it is open. Only for the one line whose id
  * the room's store names as edited.
  */
 export function TranscriptLineEditor(props: TranscriptLineEditorProps) {
@@ -198,7 +198,10 @@ function moveOnWithEnter(event: KeyboardEvent<HTMLElement>, nextTranscriptLineId
   else finishTranscriptLineEdit();
 }
 
-/** A click elsewhere finishes the line: the focus left the row, and not because the window lost it. */
+/**
+ * A click elsewhere finishes the line: the focus left the row, and not because the window lost it. A window in the
+ * background keeps the line in work and stores what it holds (`useSavingEditedTranscriptLineInBackground`).
+ */
 function finishWhenFocusLeavesRow(event: FocusEvent<HTMLElement>): void {
   // The row's time is a button too: pressing it moves the playback and keeps the line in work.
   if (event.currentTarget.closest("li")?.contains(event.relatedTarget) || !document.hasFocus()) return;

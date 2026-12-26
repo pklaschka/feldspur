@@ -1,7 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
+import { useId } from "react";
 import type { SourceView, TranscriptLineView } from "../../../../shared/api.ts";
 import { ErrorNote } from "../../../errors/index.ts";
-import { Button, Kbd, TextArea } from "../../../ui/index.ts";
+import { Button, Kbd, TextArea, Tooltip, useFieldTooltipProps } from "../../../ui/index.ts";
 import { NEW_TRANSCRIPT_LINE_TEXT_FIELD_ATTRIBUTE } from "../focusTargets.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { RecordingPointTime } from "../RecordingPointTime.tsx";
@@ -52,15 +53,7 @@ export function NewTranscriptLineRow(props: NewTranscriptLineRowProps) {
           <ErrorNote error={props.creationError} />
         </div>
       )}
-      <span
-        className={styles.time}
-        title={t({
-          comment: "Tooltip of the time in front of the row for a new transcript line in the room “Transkription”",
-          message: "Zeitmarke der neuen Zeile: kurz vor der Stelle, die du gerade hörst",
-        })}
-      >
-        <RecordingPointTime source={source}>{transcriptLineTime}</RecordingPointTime>
-      </span>
+      <NewTranscriptLineTime source={source} transcriptLineTime={transcriptLineTime} />
       <TranscriptLineSpeakerInput
         className={styles.speaker}
         speaker={newTranscriptLineDraft.speaker}
@@ -86,6 +79,35 @@ export function NewTranscriptLineRow(props: NewTranscriptLineRowProps) {
       />
       <CreateTranscriptLineButton disabled={isOriginalMissing} onClick={createTranscriptLine} />
     </div>
+  );
+}
+
+/**
+ * The time the new line will get, in front of its fields. What it means stands in a tooltip while the pointer rests
+ * on it, and is the description of the time for screen readers.
+ */
+function NewTranscriptLineTime(props: { source: SourceView; transcriptLineTime: string }) {
+  const { t } = useLingui();
+  const tooltipId = useId();
+  const { onPointerEnter, onPointerLeave } = useFieldTooltipProps(tooltipId);
+  return (
+    <>
+      {/* plain: the time of the new line; the `<time>` inside says what it is */}
+      <span
+        className={styles.time}
+        aria-describedby={tooltipId}
+        onPointerEnter={onPointerEnter}
+        onPointerLeave={onPointerLeave}
+      >
+        <RecordingPointTime source={props.source}>{props.transcriptLineTime}</RecordingPointTime>
+      </span>
+      <Tooltip id={tooltipId} describes>
+        {t({
+          comment: "Tooltip of the time in front of the row for a new transcript line in the room “Transkription”",
+          message: "Zeitmarke der neuen Zeile: kurz vor der Stelle, die du gerade hörst",
+        })}
+      </Tooltip>
+    </>
   );
 }
 

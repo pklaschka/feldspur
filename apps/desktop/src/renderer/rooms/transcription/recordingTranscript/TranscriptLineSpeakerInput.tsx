@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import { TextInput } from "../../../ui/index.ts";
+import { useId } from "react";
+import { TextInput, Tooltip, useFieldTooltipProps } from "../../../ui/index.ts";
 
 /** Properties of `TranscriptLineSpeakerInput`. */
 export interface TranscriptLineSpeakerInputProps {
@@ -10,22 +11,32 @@ export interface TranscriptLineSpeakerInputProps {
   placeholder?: string;
 }
 
-/** The narrow field for who speaks, in the row for a new line and in the line being edited. */
+/**
+ * The narrow field for who speaks, in the row for a new line and in the line being edited. Its name stands in a
+ * tooltip, which appears when the pointer rests on the field or the keyboard reaches it, and goes with the first
+ * character typed.
+ */
 export function TranscriptLineSpeakerInput(props: TranscriptLineSpeakerInputProps) {
   const { t } = useLingui();
+  const tooltipId = useId();
+  const fieldTooltipProps = useFieldTooltipProps(tooltipId);
   const speakerLabel = t({
     comment: "Name and tooltip of the field for who speaks, at a transcript line",
     message: "Sprecherkürzel",
   });
   return (
-    <TextInput
-      className={props.className}
-      value={props.speaker}
-      disabled={props.disabled}
-      aria-label={speakerLabel}
-      title={speakerLabel}
-      placeholder={props.placeholder}
-      onChange={(event) => props.setSpeaker(event.target.value)}
-    />
+    <>
+      <TextInput
+        className={props.className}
+        value={props.speaker}
+        disabled={props.disabled}
+        aria-label={speakerLabel}
+        placeholder={props.placeholder}
+        onChange={(event) => props.setSpeaker(event.target.value)}
+        {...fieldTooltipProps}
+      />
+      {/* It repeats the field's name: hidden from screen readers. */}
+      <Tooltip id={tooltipId}>{speakerLabel}</Tooltip>
+    </>
   );
 }

@@ -14,6 +14,7 @@ import { transcription } from "../store.ts";
 import { editTranscriptLine, keepTranscriptLineInWorkOnPress } from "./transcriptLineEdit.ts";
 import { formatTranscriptLineTime } from "./transcriptLines.ts";
 import { TranscriptLineEditor } from "./TranscriptLineEditor.tsx";
+import { getTranscriptLineTooltipProps } from "./TranscriptLineTooltips.tsx";
 import { useTranscriptLineWithEditOnItsWay } from "./unsavedTranscriptLineEdits.ts";
 import { useTranscriptLineChangeFunction } from "./useTranscriptLineChangeFunction.ts";
 import styles from "./TranscriptLineRow.module.css";
@@ -31,6 +32,8 @@ export interface TranscriptLineRowProps {
   nextAtMediaMs: number | null;
   /** The line was typed a moment ago and is on its way into the project: shown, not to be changed yet. */
   isBeingCreated: boolean;
+  /** The `idPrefix` of the list's `TranscriptLineTooltips`, which the row's controls name as their tooltips. */
+  tooltipIdPrefix: string;
   /** “Zeit hierher” on the closed line: sets its time mark to the point heard. */
   onSetTranscriptLineTimeToPosition: (transcriptLineId: string) => void;
 }
@@ -73,11 +76,16 @@ export const TranscriptLineRow = memo(function TranscriptLineRow(props: Transcri
       }
     >
       {transcriptLine.isUnreadImport && (
-        <UnreadImportMark sessionId={props.sessionId} transcriptLineId={transcriptLine.id} />
+        <UnreadImportMark
+          sessionId={props.sessionId}
+          transcriptLineId={transcriptLine.id}
+          tooltipIdPrefix={props.tooltipIdPrefix}
+        />
       )}
       <TranscriptLineTimeButton
         source={source}
         transcriptLineTime={transcriptLineTime}
+        tooltipIdPrefix={props.tooltipIdPrefix}
         onSeek={() => player.seek(transcriptLine.atMediaMs)}
       />
       {isEdited ? (
@@ -96,17 +104,21 @@ export const TranscriptLineRow = memo(function TranscriptLineRow(props: Transcri
   );
 });
 
-/** The time in front of a line, a button: moves the playback to the line's point without starting it. */
-function TranscriptLineTimeButton(props: { source: SourceView; transcriptLineTime: string; onSeek: () => void }) {
-  const { t } = useLingui();
+/**
+ * The time in front of a line, a button: moves the playback to the line's point without starting it. Its tooltip is
+ * the list's shared one.
+ */
+function TranscriptLineTimeButton(props: {
+  source: SourceView;
+  transcriptLineTime: string;
+  tooltipIdPrefix: string;
+  onSeek: () => void;
+}) {
   return (
     <button
       type="button"
       className={styles.time}
-      title={t({
-        comment: "Tooltip of the time in front of a transcript line, a button, in the room “Transkription”",
-        message: "An diese Stelle springen",
-      })}
+      {...getTranscriptLineTooltipProps(props.tooltipIdPrefix, "seekToTranscriptLine")}
       onClick={props.onSeek}
     >
       <RecordingPointTime source={props.source}>{props.transcriptLineTime}</RecordingPointTime>
@@ -125,6 +137,7 @@ function ClosedTranscriptLine(props: TranscriptLineRowProps & { transcriptLineTi
       {props.source.file !== "missing" && !props.isBeingCreated && (
         <SetTranscriptLineTimeToPositionButton
           transcriptLineTime={props.transcriptLineTime}
+          tooltipIdPrefix={props.tooltipIdPrefix}
           onSetTranscriptLineTimeToPosition={() => props.onSetTranscriptLineTimeToPosition(transcriptLine.id)}
         />
       )}
@@ -144,11 +157,12 @@ function ClosedTranscriptLine(props: TranscriptLineRowProps & { transcriptLineTi
 
 /**
  * “Zeit hierher” on a closed line, an icon beside its time: sets the time mark to the point heard without taking the
- * line up. Pressing it while another line is in work leaves that one open. A plain button with a `title`, not
- * `IconButton`: there are thousands of rows, and each tooltip of ours is an element of its own.
+ * line up. Pressing it while another line is in work leaves that one open. A plain button with the list's shared
+ * tooltip, not `IconButton`: there are thousands of rows, and each `IconButton` brings a tooltip of its own.
  */
 function SetTranscriptLineTimeToPositionButton(props: {
   transcriptLineTime: string;
+  tooltipIdPrefix: string;
   onSetTranscriptLineTimeToPosition: () => void;
 }) {
   const { t } = useLingui();
@@ -163,10 +177,7 @@ function SetTranscriptLineTimeToPositionButton(props: {
           "Name of the icon button beside the time of a transcript line that is not being edited: sets its time mark to the point of the recording heard right now; {transcriptLineTime}: the line's time so far, such as 10:40:25",
         message: `Zeit hierher, Zeile ${transcriptLineTime}`,
       })}
-      title={t({
-        comment: "Tooltip of the icon button beside the time of a transcript line that is not being edited",
-        message: "Zeit hierher: setzt die Zeitmarke dieser Zeile auf die Stelle, die du gerade hörst",
-      })}
+      {...getTranscriptLineTooltipProps(props.tooltipIdPrefix, "setTranscriptLineTimeToPosition")}
       onMouseDown={keepTranscriptLineInWorkOnPress}
       // The focus goes on to the next line: Enter held down would run through line after line.
       onKeyDown={(event) => event.repeat && event.preventDefault()}
@@ -178,10 +189,10 @@ function SetTranscriptLineTimeToPositionButton(props: {
 }
 
 /**
- * The stripe at the left edge of an imported line that is not read yet: a button that marks the line as read. For
- * screen readers the line says “importiert, noch nicht gelesen”.
+ * The stripe at the left edge of an imported line that is not read yet: a button that marks the line as read, with the
+ * list's shared tooltip. For screen readers the line says “importiert, noch nicht gelesen”.
  */
-function UnreadImportMark(props: { sessionId: string; transcriptLineId: string }) {
+function UnreadImportMark(props: { sessionId: string; transcriptLineId: string; tooltipIdPrefix: string }) {
   const { t } = useLingui();
   const changeTranscriptLines = useTranscriptLineChangeFunction(props.sessionId);
   const showErrorToast = useErrorToast();
@@ -201,10 +212,7 @@ function UnreadImportMark(props: { sessionId: string; transcriptLineId: string }
             "Name of the stripe at the left edge of an imported transcript line, a button: takes the mark “not read yet” off this line",
           message: "Als gelesen markieren",
         })}
-        title={t({
-          comment: "Tooltip of the stripe at the left edge of an imported transcript line that was not looked at yet",
-          message: "Importiert, noch nicht gelesen. Klick: als gelesen markieren",
-        })}
+        {...getTranscriptLineTooltipProps(props.tooltipIdPrefix, "markTranscriptLineRead")}
         onClick={() =>
           void changeTranscriptLines((platform) => platform.markTranscriptLinesRead([props.transcriptLineId])).catch(
             showErrorToast,
