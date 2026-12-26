@@ -1,6 +1,7 @@
 /*
  * Filter chips (`FilterChips.tsx`): round choices side by side that wrap. `.filterChips` is the row, each choice a
- * `.chip` (the label around its radio button, which itself is not drawn).
+ * `.chip` (the label around its radio button, which itself is not drawn). A tone (`.warn`, `.bad`, beside `.chip`)
+ * colours a chip that is not chosen.
  */
 @layer ui {
   .filterChips {
@@ -13,12 +14,17 @@
     min-inline-size: 0;
   }
 
-  /* Not by colour alone: the chosen chip is dark and semibold. */
+  /* Not by colour alone: the chosen chip is dark and semibold, whatever its tone. */
   .chip {
+    /* Ground and text of a chip that is not chosen, and its ground under the pointer; a tone sets its own. */
+    --chip-ground-color: var(--sunken);
+    --chip-text-color: var(--ink-2);
+    --chip-hover-ground-color: var(--line);
+
     border-radius: var(--radius-round);
     padding-inline: var(--space-3);
-    background-color: var(--sunken);
-    color: var(--ink-2);
+    background-color: var(--chip-ground-color);
+    color: var(--chip-text-color);
     font-size: var(--text-small);
     line-height: var(--chip-line-height);
     white-space: nowrap;
@@ -27,8 +33,21 @@
     transition-duration: var(--motion-fast);
     transition-timing-function: var(--ease-out);
 
+    /* The tones of `Badge`: soft ground, text in the full colour; under the pointer the ground takes some of it. */
+    &.warn {
+      --chip-ground-color: var(--warn-soft);
+      --chip-text-color: var(--warn);
+      --chip-hover-ground-color: color-mix(in oklab, var(--warn-soft), var(--warn) 18%);
+    }
+
+    &.bad {
+      --chip-ground-color: var(--bad-soft);
+      --chip-text-color: var(--bad);
+      --chip-hover-ground-color: color-mix(in oklab, var(--bad-soft), var(--bad) 18%);
+    }
+
     &:hover:not(:has(:checked)) {
-      background-color: var(--line);
+      background-color: var(--chip-hover-ground-color);
       color: var(--ink);
     }
 

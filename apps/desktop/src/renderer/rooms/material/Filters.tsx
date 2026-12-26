@@ -1,7 +1,7 @@
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { FilterChips } from "../../ui/index.ts";
+import { FilterChips, type FilterChipTone } from "../../ui/index.ts";
 import { getOfferedFilters, type FilterId } from "./filter.ts";
 import { material } from "./store.ts";
 import styles from "./Filters.module.css";
@@ -20,10 +20,17 @@ const FILTER_LABEL = {
   // lingui-reset
 } as const satisfies Record<FilterId, MessageDescriptor>;
 
+/** The filters that show what needs attention, each with the tone of its chip (design: `material`). */
+const FILTER_TONE: Partial<Record<FilterId, FilterChipTone>> = {
+  untimed: "warn",
+  originalMissing: "bad",
+  originalChanged: "warn",
+};
+
 /**
  * The filters above the list of files in the room “Material”, as a row of chips (design: `material`): all files, one
  * kind of file, files without a time of day, and files whose original is not at its place, each with its count
- * (“Fotos 14”). Only filters that have a file are offered. Choosing one narrows every device's table; the choice is
+ * (“Fotos 14”). “ohne Uhrzeit” and the filters for originals are tinted like the badges in the rows they find. Only filters that have a file are offered. Choosing one narrows every device's table; the choice is
  * kept in the room's store until the session switches. The row takes the room the buttons beside it leave and wraps
  * its chips where that is narrow.
  *
@@ -41,6 +48,7 @@ export function Filters(props: { counts: Record<FilterId, number> }) {
       chips={getOfferedFilters(props.counts, chosenFilterId).map((filterId) => ({
         value: filterId,
         label: `${i18n._(FILTER_LABEL[filterId])} ${props.counts[filterId]}`,
+        tone: FILTER_TONE[filterId],
       }))}
     />
   );
