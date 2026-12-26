@@ -84,12 +84,17 @@ interface ChosenSession {
 function getWorkloadInFolder(
   store: ProjectStore,
   session: FieldSession,
-  folder: string,
+  targetExportFolder: string,
   options: ProjectExportOptions,
 ): ExportWorkload | null {
-  const { methodsSummary, sessionInFolder } = getExportInFolder(store, session, folder, options.exportSettings);
+  const { methodsSummary, sessionInFolder } = getExportInFolder(
+    store,
+    session,
+    targetExportFolder,
+    options.exportSettings,
+  );
   if (sessionInFolder || methodsSummary.expectedExportOutput.durationMs <= 0) return null;
-  return planSessionExport(store, session.id, { chosenSettings: options.exportSettings, targetExportFolder: folder })
+  return planSessionExport(store, session.id, { chosenSettings: options.exportSettings, targetExportFolder })
     .exportWorkload;
 }
 
@@ -334,20 +339,20 @@ export async function runProjectExport(
   store: ProjectStore,
   webContents: WebContents,
   folder: string,
-  options: ProjectExportOptions,
+  projectExportOptions: ProjectExportOptions,
 ): Promise<ProjectExportOutcome> {
   const chosenSessions = store
     .listSessions()
-    .filter((session) => options.sessionIds.includes(session.id))
+    .filter((session) => projectExportOptions.sessionIds.includes(session.id))
     .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title))
-    .map((session) => ({ session, exportWorkload: getWorkloadInFolder(store, session, folder, options) }));
+    .map((session) => ({ session, exportWorkload: getWorkloadInFolder(store, session, folder, projectExportOptions) }));
   return trackExportRun(
     { exportRunKind: "project", sessionId: null, projectSessions: getPendingSessions(chosenSessions) },
     webContents,
     async (exportRunReporter) => {
       setProjectExportOutcome(null);
-      const takeUpOneTimeExportFolders = setAsideOneTimeExportFolders(options.sessionIds, folder);
-      const projectExportJob = { store, webContents, folder, projectExportOptions: options, chosenSessions };
+      const takeUpOneTimeExportFolders = setAsideOneTimeExportFolders(projectExportOptions.sessionIds, folder);
+      const projectExportJob = { store, webContents, folder, projectExportOptions, chosenSessions };
       const projectExportOutcome = await exportProjectInRun(exportRunReporter, projectExportJob).finally(
         takeUpOneTimeExportFolders,
       );

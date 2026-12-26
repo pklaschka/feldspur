@@ -31,22 +31,22 @@ export interface ExportStillsOptions {
 async function getStill(
   source: Source,
   ref: ImageRef,
-  name: string,
+  stillName: string,
   { workFolder, renderImage, abortSignal }: ExportStillsOptions,
 ): Promise<Still | null> {
   if (canRenderStill(source)) {
-    log("export", `still ${name} from ${source.originalPath}`);
-    return renderStill(source, ref, workFolder, { stillName: name, abortSignal });
+    log("export", `still ${stillName} from ${source.originalPath}`);
+    return renderStill(source, ref, workFolder, { stillName, abortSignal });
   }
   if (!renderImage) {
     log("export", `no still for ${source.originalPath} (format without preview)`);
     return null;
   }
-  log("export", `still ${name} from ${source.originalPath} via the UI`);
-  const data = await renderImage(source, ref).catch(() => null);
-  const size = data && getJpegSize(data);
-  if (!data || !size) log("export", `  still ${name} failed`);
-  return data && size ? { jpegData: data, ...size } : null;
+  log("export", `still ${stillName} from ${source.originalPath} via the UI`);
+  const jpegData = await renderImage(source, ref).catch(() => null);
+  const size = jpegData && getJpegSize(jpegData);
+  if (!jpegData || !size) log("export", `  still ${stillName} failed`);
+  return jpegData && size ? { jpegData, ...size } : null;
 }
 
 /** Makes the stills of all lines and context items. */

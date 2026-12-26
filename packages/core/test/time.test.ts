@@ -188,21 +188,21 @@ describe("what a time typed for a point is near", () => {
   /** The session's files: a recording into the night, a photo, and a diary page placed far away by a typed time. */
   const PLACED_FILES = [
     {
-      kind: "video",
+      sourceKind: "video",
       startPlainDateTimeMs: getPlainDateTimeMsOn(14, 22, 0),
       endPlainDateTimeMs: getPlainDateTimeMsOn(15, 0, 40),
     },
     {
-      kind: "photo",
+      sourceKind: "photo",
       startPlainDateTimeMs: getPlainDateTimeMsOn(14, 21, 30),
       endPlainDateTimeMs: getPlainDateTimeMsOn(14, 21, 30),
     },
     {
-      kind: "diary",
+      sourceKind: "diary",
       startPlainDateTimeMs: getPlainDateTimeMsOn(13, 8, 0),
       endPlainDateTimeMs: getPlainDateTimeMsOn(13, 8, 0),
     },
-    { kind: "audio", startPlainDateTimeMs: null, endPlainDateTimeMs: null },
+    { sourceKind: "audio", startPlainDateTimeMs: null, endPlainDateTimeMs: null },
   ] as const;
 
   it.each`

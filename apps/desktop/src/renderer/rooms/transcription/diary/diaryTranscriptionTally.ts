@@ -42,7 +42,7 @@ export function getDiaryTranscriptionTally(
 ): DiaryTranscriptionTally {
   const ownDiaryEntries = sessionView.diaryEntries.filter((diaryEntry) => !isContextDiaryEntry(diaryEntry));
   const countedDiaryEntries = ownDiaryEntries.filter((diaryEntry) => isInSessionTranscript(sessionView, diaryEntry));
-  const scanOnlyCount = countedDiaryEntries.filter((diaryEntry) => diaryEntry.diaryMode === "scan").length;
+  const scanOnlyCount = countedDiaryEntries.filter((diaryEntry) => diaryEntry.diaryEntryMode === "scan").length;
   return {
     diaryEntryCount: countedDiaryEntries.length,
     withTextCount: countedDiaryEntries.length - scanOnlyCount,

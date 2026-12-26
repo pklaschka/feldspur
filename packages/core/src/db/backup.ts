@@ -34,7 +34,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import Database from "better-sqlite3";
 import { MIGRATIONS } from "./migrations.ts";
 import { createBugError } from "../errors.ts";
-import { findSaveFailure } from "./save-failure.ts";
+import { findSaveFailureReason } from "./save-failure.ts";
 
 /** Schema version this version writes (stored in the file as `PRAGMA user_version`). */
 export const SCHEMA_VERSION = MIGRATIONS.length;
@@ -361,12 +361,13 @@ export function checkProjectFile(path: string, options: { nativeBinding?: string
     );
     const format = meta.get("format");
     if (format !== undefined && format !== FILE_FORMAT) return fail("notFeldspur", `format ${format}`);
-    return { ok: true, name: meta.get("name") ?? null, schemaVersion: version };
+    // Files from before migration 36 have the project's name under the key `name`; checking does not migrate them.
+    return { ok: true, name: meta.get("project_name") ?? meta.get("name") ?? null, schemaVersion: version };
   } catch (error) {
     const code = (error as { code?: string }).code ?? "";
     if (code === "SQLITE_NOTADB" || code === "SQLITE_CORRUPT") return fail("damaged", code);
     if (code === "SQLITE_BUSY" || code === "SQLITE_LOCKED") return fail("locked", code);
-    if (findSaveFailure(error) === "readOnly") return fail("readOnly", code);
+    if (findSaveFailureReason(error) === "readOnly") return fail("readOnly", code);
     return fail("cannotOpen", (error as Error).message);
   } finally {
     db?.close();

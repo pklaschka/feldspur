@@ -45,11 +45,11 @@ async function mountSeekableMinimap(positionPlainDateTimeMs?: number | null) {
 describe("marks of the strip with the whole session", () => {
   it("draws a bar for a file with a length and a dot for one at a moment, and leaves out the rest", () => {
     const { bars, dots } = getMinimapMarks([
-      { id: "sound", kind: "audio", startPlainDateTimeMs: at(0), endPlainDateTimeMs: at(5) },
-      { id: "photo", kind: "photo", startPlainDateTimeMs: at(1), endPlainDateTimeMs: null },
-      { id: "empty", kind: "video", startPlainDateTimeMs: at(2), endPlainDateTimeMs: at(2) },
-      { id: "scan", kind: "diary", startPlainDateTimeMs: at(3), endPlainDateTimeMs: null },
-      { id: "untimed", kind: "photo", startPlainDateTimeMs: null, endPlainDateTimeMs: null },
+      { id: "sound", sourceKind: "audio", startPlainDateTimeMs: at(0), endPlainDateTimeMs: at(5) },
+      { id: "photo", sourceKind: "photo", startPlainDateTimeMs: at(1), endPlainDateTimeMs: null },
+      { id: "empty", sourceKind: "video", startPlainDateTimeMs: at(2), endPlainDateTimeMs: at(2) },
+      { id: "scan", sourceKind: "diary", startPlainDateTimeMs: at(3), endPlainDateTimeMs: null },
+      { id: "untimed", sourceKind: "photo", startPlainDateTimeMs: null, endPlainDateTimeMs: null },
     ]);
     expect(bars).toEqual([{ id: "sound", kind: "audio", startPlainDateTimeMs: at(0), endPlainDateTimeMs: at(5) }]);
     expect(dots.map((dot) => dot.id)).toEqual(["photo", "empty"]);

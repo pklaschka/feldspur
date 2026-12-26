@@ -57,7 +57,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
       sessionId,
       frames: [{ sourceId: findSource("Tagebuch_S01.jpg").id, scanPageIndex: 0, x: 0, y: 0, width: 1, height: 0.5 }],
       notedAtPlainDateTimeMs: Date.UTC(2026, 8, 14, 10, 12),
-      mode: "short",
+      diaryEntryMode: "short",
       shortText: "Ankunft, Stände bauen auf",
     });
     store.addTranscriptLine({
@@ -218,10 +218,10 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
       const notedAtPlainDateTimeMs = Date.UTC(2026, 8, 14, 10, 13);
       const texts = { shortText: "Die Kurzfassung", fullText: "Der ganze Wortlaut" };
       const added = [
-        { mode: "scan", notedAtPlainDateTimeMs },
-        { mode: "short", notedAtPlainDateTimeMs },
-        { mode: "full", notedAtPlainDateTimeMs },
-        { mode: "full", notedAtPlainDateTimeMs: null, fullText: "Nie notiert, wann" },
+        { diaryEntryMode: "scan", notedAtPlainDateTimeMs },
+        { diaryEntryMode: "short", notedAtPlainDateTimeMs },
+        { diaryEntryMode: "full", notedAtPlainDateTimeMs },
+        { diaryEntryMode: "full", notedAtPlainDateTimeMs: null, fullText: "Nie notiert, wann" },
       ] as const;
       const diaryEntries = added.map((entry) =>
         store.addDiaryEntry({ sessionId, frames: [frame], ...texts, ...entry }),

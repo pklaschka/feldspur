@@ -16,7 +16,7 @@ export const PDF_SCAN_ID = "t2";
 /** What every entry of the fixture has in common: nothing typed up, no context details, nothing confirmed. */
 const DIARY_ENTRY_BASE = {
   lookbackMinutes: null,
-  diaryMode: "scan",
+  diaryEntryMode: "scan",
   shortText: "",
   fullText: "",
   role: "timeline",
@@ -221,7 +221,7 @@ export const DIARY_VIEW: SessionView = {
   ...SESSION_VIEW,
   sources: SESSION_VIEW.sources.map((source) =>
     source.id in SCAN_FILE_NAMES
-      ? { ...source, fileName: SCAN_FILE_NAMES[source.id]!, previewable: true, status: "ok", role: "timeline" }
+      ? { ...source, fileName: SCAN_FILE_NAMES[source.id]!, previewable: true, placementStatus: "ok", role: "timeline" }
       : source,
   ),
   diaryEntries: [

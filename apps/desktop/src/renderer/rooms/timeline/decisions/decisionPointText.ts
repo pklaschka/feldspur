@@ -12,10 +12,10 @@ import { KIND_COUNT } from "../../../i18n/index.ts";
  *
  * @param sources The files counted; at least one.
  */
-export function formatFileCount(sources: readonly Pick<SourceView, "kind">[], i18n: I18n): string {
+export function formatFileCount(sources: readonly Pick<SourceView, "sourceKind">[], i18n: I18n): string {
   const fileCount = sources.length;
-  const firstKind = sources[0]?.kind;
-  if (firstKind !== undefined && sources.every((source) => source.kind === firstKind))
+  const firstKind = sources[0]?.sourceKind;
+  if (firstKind !== undefined && sources.every((source) => source.sourceKind === firstKind))
     return i18n._(KIND_COUNT[firstKind](fileCount));
   return i18n._(
     msg({

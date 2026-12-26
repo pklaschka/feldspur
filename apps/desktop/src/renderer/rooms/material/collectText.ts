@@ -14,8 +14,8 @@ export const FORMATS_HANDBOOK_ANCHOR = "sec-formate";
 
 /** What was read, per kind, as a list in the reader's language: “2 Videos, 1 Tonaufnahme und 14 Fotos”. */
 export function formatTallyList(found: ScanTally, i18n: I18n): string {
-  const kindCounts = SOURCE_KINDS.filter((kind) => (found.fileCountByKind[kind] ?? 0) > 0).map((kind) =>
-    i18n._(KIND_COUNT[kind](found.fileCountByKind[kind] ?? 0)),
+  const kindCounts = SOURCE_KINDS.filter((sourceKind) => (found.fileCountByKind[sourceKind] ?? 0) > 0).map(
+    (sourceKind) => i18n._(KIND_COUNT[sourceKind](found.fileCountByKind[sourceKind] ?? 0)),
   );
   return new Intl.ListFormat(i18n.locale, { type: "conjunction" }).format(kindCounts);
 }

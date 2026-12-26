@@ -3,10 +3,11 @@
  * text itself. The main process stores it (`main/diary.ts`), and the diary transcription sheet and the stand-ins of
  * gallery and tests foresee it with the same rule.
  */
-import type { DiaryEntryView, DiaryPatch } from "./api.ts";
+import type { DiaryEntry } from "@feldspur/core/model";
+import type { DiaryPatch } from "./api.ts";
 
 /** What of an entry decides whether it counts as typed up. */
-export type DiaryEntryForm = Pick<DiaryEntryView, "diaryMode" | "shortText" | "fullText" | "isTranscribed">;
+export type DiaryEntryForm = Pick<DiaryEntry, "diaryEntryMode" | "shortText" | "fullText" | "isTranscribed">;
 
 /**
  * Whether an entry counts as typed up once a patch is applied. “Nur Scan” (`scan`) chosen makes it so, and so does
@@ -16,12 +17,12 @@ export type DiaryEntryForm = Pick<DiaryEntryView, "diaryMode" | "shortText" | "f
  * @param diaryEntry The entry before the patch.
  */
 export function isTranscribedAfterPatch(diaryEntry: DiaryEntryForm, patch: DiaryPatch): boolean {
-  if (patch.diaryMode === undefined && patch.shortText === undefined && patch.fullText === undefined)
+  if (patch.diaryEntryMode === undefined && patch.shortText === undefined && patch.fullText === undefined)
     return diaryEntry.isTranscribed;
-  const diaryMode = patch.diaryMode ?? diaryEntry.diaryMode;
-  if (diaryMode === "scan") return patch.diaryMode === "scan" || diaryEntry.isTranscribed;
+  const diaryEntryMode = patch.diaryEntryMode ?? diaryEntry.diaryEntryMode;
+  if (diaryEntryMode === "scan") return patch.diaryEntryMode === "scan" || diaryEntry.isTranscribed;
   const text =
-    diaryMode === "short" ? (patch.shortText ?? diaryEntry.shortText) : (patch.fullText ?? diaryEntry.fullText);
+    diaryEntryMode === "short" ? (patch.shortText ?? diaryEntry.shortText) : (patch.fullText ?? diaryEntry.fullText);
   if (text.trim() !== "") return true;
-  return diaryEntry.isTranscribed && diaryMode === diaryEntry.diaryMode;
+  return diaryEntry.isTranscribed && diaryEntryMode === diaryEntry.diaryEntryMode;
 }

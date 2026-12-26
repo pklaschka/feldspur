@@ -368,7 +368,7 @@ export function getFileRole(name: string, format: MontageFormat | undefined): st
 export interface DescribedSource {
   id: Id;
   label: string;
-  kind: SourceKind;
+  sourceKind: SourceKind;
   fileName: string;
   sha256: string;
   device: string | null;
@@ -482,7 +482,7 @@ export function getExportDescription(
       return {
         id: source.id,
         label: source.label,
-        kind: source.kind,
+        sourceKind: source.sourceKind,
         fileName: source.fileName,
         sha256: source.sha256,
         device: source.deviceId ? (devices.get(source.deviceId)?.label ?? null) : null,

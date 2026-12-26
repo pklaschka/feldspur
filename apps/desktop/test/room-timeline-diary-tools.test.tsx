@@ -98,7 +98,7 @@ describe("task “Tagebuch”: around the scan", () => {
     // Given: a session with only the diary and photos
     const viewWithoutRecordings: SessionView = {
       ...DIARY_VIEW,
-      sources: DIARY_VIEW.sources.filter((source) => source.kind !== "audio" && source.kind !== "video"),
+      sources: DIARY_VIEW.sources.filter((source) => source.sourceKind !== "audio" && source.sourceKind !== "video"),
     };
 
     // When

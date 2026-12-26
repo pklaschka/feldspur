@@ -12,7 +12,7 @@ import { getSessionPlainDateTimeMs } from "./material-fixture.ts";
 const MARKET_STALL_CAMERA_ID = "camera";
 
 const isMarketStallPhoto = (source: SourceView) =>
-  source.kind === "photo" && source.deviceId === MARKET_STALL_CAMERA_ID;
+  source.sourceKind === "photo" && source.deviceId === MARKET_STALL_CAMERA_ID;
 
 /** A photo of “Fotos Marktstand” as the designs show it: lying where its unsynced clock puts it, so only assumed. */
 function getUncertainMarketStallPhoto(source: SourceView): SourceView {
@@ -20,7 +20,7 @@ function getUncertainMarketStallPhoto(source: SourceView): SourceView {
     ...source,
     deviceLabel: "Fotos Marktstand",
     file: "ok",
-    status: "check",
+    placementStatus: "check",
     placementClock: "device",
     startPlainDateTimeMs: source.startPlainDateTimeMs ?? getSessionPlainDateTimeMs(13, 20),
   };
@@ -28,7 +28,7 @@ function getUncertainMarketStallPhoto(source: SourceView): SourceView {
 
 /** A file of the session as the designs show it: its original at its place, and its place certain. */
 function getCertainSource(source: SourceView): SourceView {
-  return { ...source, file: "ok", status: source.status === "check" ? "ok" : source.status };
+  return { ...source, file: "ok", placementStatus: source.placementStatus === "check" ? "ok" : source.placementStatus };
 }
 
 /**
@@ -69,7 +69,9 @@ export const PREVIEW_VIEW: SessionView = {
 /** The same session with every place certain: the lead shows no note. */
 export const PREVIEW_VIEW_ALL_CERTAIN: SessionView = {
   ...PREVIEW_VIEW,
-  sources: PREVIEW_VIEW.sources.map((source) => (source.status === "check" ? { ...source, status: "ok" } : source)),
+  sources: PREVIEW_VIEW.sources.map((source) =>
+    source.placementStatus === "check" ? { ...source, placementStatus: "ok" } : source,
+  ),
 };
 
 /** The same session with the originals of two recordings gone from their place. */

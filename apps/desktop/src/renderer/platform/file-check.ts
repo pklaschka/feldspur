@@ -9,7 +9,7 @@
  * asking mutation puts it in with `setFileCheckOutcome`, as it does with the session's new view.
  */
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
-import type { FileCheckRun, OriginalsSearch } from "../../shared/api.ts";
+import type { FileCheckRun, OriginalsSearchResult } from "../../shared/api.ts";
 import type { Platform } from "./platform.ts";
 import { SESSION_KEY } from "./queries.ts";
 
@@ -18,7 +18,7 @@ export type FileCheckOutcome =
   /** Every original was read again; the session's view now knows each state. */
   | { kind: "checked" }
   /** A folder was searched; what was found is already linked. */
-  | { kind: "searched"; originalsSearch: OriginalsSearch }
+  | { kind: "searched"; originalsSearchResult: OriginalsSearchResult }
   /** The run failed as a whole. */
   | { kind: "failed"; error: unknown };
 

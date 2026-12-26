@@ -38,7 +38,7 @@ function seed() {
   const base = {
     sessionId: session.id,
     deviceId: device.id,
-    kind: "diary" as const,
+    sourceKind: "diary" as const,
     originalPath: "/x",
     sizeBytes: 1,
     metadata: {},

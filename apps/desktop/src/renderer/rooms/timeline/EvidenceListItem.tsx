@@ -22,7 +22,7 @@ export interface EvidenceListItemProps {
  */
 export function EvidenceListItem({ evidence, onEnabledChange }: EvidenceListItemProps) {
   const { i18n } = useLingui();
-  const kindName = getEvidenceKindName(evidence.kind, i18n);
+  const kindName = getEvidenceKindName(evidence.evidenceKind, i18n);
   const uncertainty = formatUncertainty(evidence.uncertaintyMs, i18n);
   return (
     <li className={styles.evidenceListItem}>

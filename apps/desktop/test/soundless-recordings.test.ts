@@ -23,7 +23,7 @@ function addVideo(label: string, hasAudio: boolean) {
   const sourceId = store.addSource({
     sessionId,
     deviceId: store.addDevice({ sessionId, label }).id,
-    kind: "video",
+    sourceKind: "video",
     fileName: `${label}.MP4`,
     originalPath: `/raw/${label}.MP4`,
     sizeBytes: 1,
@@ -33,7 +33,7 @@ function addVideo(label: string, hasAudio: boolean) {
   }).id;
   store.addEvidence({
     sourceId,
-    kind: "manual",
+    evidenceKind: "manual",
     clock: "reference",
     plainDateTimeMs: createPlainDateTimeMs(2026, 9, 14, 10, 0),
     uncertaintyMs: 1000,

@@ -305,7 +305,7 @@ async function main() {
   const placementB = createSessionTranscript(store, sessionId).resolvedTimeline.placements.get(videoB.id)!;
   store.addEvidence({
     sourceId: videoB.id,
-    kind: "manual",
+    evidenceKind: "manual",
     clock: "reference",
     atMediaMs: 0,
     plainDateTimeMs: placementB.startPlainDateTimeMs + 40,

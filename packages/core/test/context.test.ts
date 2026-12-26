@@ -19,7 +19,7 @@ function createMarketWithMap() {
     frames: [{ sourceId: "Tagebuch_S01.jpg", scanPageIndex: 0, x: 0, y: 0, width: 1, height: 0.4 }],
     notedAtPlainDateTimeMs: null,
     lookbackMs: null,
-    mode: "short",
+    diaryEntryMode: "short",
     shortText: "Standplan",
     fullText: "",
     ...CONTEXT_DEFAULTS,
@@ -74,7 +74,7 @@ describe("context: deliberately without time of day", () => {
     input.evidence.push({
       ...input.evidence.find((evidence) => evidence.sourceId === "IMG_0231.jpg")!,
       id: "x",
-      kind: "filename",
+      evidenceKind: "filename",
       plainDateTimeMs: getPlainDateTimeMsAt(9, 0),
     });
     input.sources.find((source) => source.id === "IMG_0231.jpg")!.role = "context";
@@ -148,7 +148,7 @@ describe("context: deliberately without time of day", () => {
       frames: [],
       notedAtPlainDateTimeMs: null,
       lookbackMs: null,
-      mode: "full",
+      diaryEntryMode: "full",
       shortText: "",
       fullText: "Zwischenstand",
       ...CONTEXT_DEFAULTS,

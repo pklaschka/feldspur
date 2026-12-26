@@ -18,11 +18,11 @@ import { formatGermanDate } from "./methods-table.ts";
 import { escapeHtml } from "./xml.ts";
 import { getDayStartPlainDateTimeMs, toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
 
-export type CalendarKind = "audio" | "video" | "photo" | "diary";
+export type CalendarMarkKind = "audio" | "video" | "photo" | "diary";
 
 /** A mark: recording (range), photo or diary entry (point in time). */
 export interface CalendarMark {
-  kind: CalendarKind;
+  calendarMarkKind: CalendarMarkKind;
   /** For a point in time `startPlainDateTimeMs` and `endPlainDateTimeMs` are equal. */
   startPlainDateTimeMs: PlainDateTimeMs;
   endPlainDateTimeMs: PlainDateTimeMs;
@@ -38,8 +38,8 @@ export interface CalendarDay {
 }
 
 /** Kinds in the order of their tracks within a row (top to bottom) and of the legend. */
-export const CALENDAR_KINDS: CalendarKind[] = ["audio", "video", "photo", "diary"];
-export const CALENDAR_LABEL: Record<CalendarKind, string> = {
+export const CALENDAR_MARK_KINDS: CalendarMarkKind[] = ["audio", "video", "photo", "diary"];
+export const CALENDAR_MARK_KIND_LABEL: Record<CalendarMarkKind, string> = {
   audio: "Ton",
   video: "Video",
   photo: "Fotos",
@@ -102,18 +102,23 @@ export function getCalendarMarks(sessionTranscript: SessionTranscript): Calendar
         ];
   const marks: CalendarMark[] = [];
   for (const source of timelineInput.sources) {
-    if (source.mainImageId || (source.kind !== "audio" && source.kind !== "video" && source.kind !== "photo")) continue;
+    if (
+      source.mainImageId ||
+      (source.sourceKind !== "audio" && source.sourceKind !== "video" && source.sourceKind !== "photo")
+    )
+      continue;
     const placement = resolvedTimeline.placements.get(source.id);
     if (placement)
       marks.push({
-        kind: source.kind,
+        calendarMarkKind: source.sourceKind,
         startPlainDateTimeMs: placement.startPlainDateTimeMs,
-        endPlainDateTimeMs: source.kind === "photo" ? placement.startPlainDateTimeMs : placement.endPlainDateTimeMs,
+        endPlainDateTimeMs:
+          source.sourceKind === "photo" ? placement.startPlainDateTimeMs : placement.endPlainDateTimeMs,
       });
   }
   for (const diaryPlacement of resolvedTimeline.diary.values())
     marks.push({
-      kind: "diary",
+      calendarMarkKind: "diary",
       startPlainDateTimeMs: diaryPlacement.notedAtPlainDateTimeMs,
       endPlainDateTimeMs: diaryPlacement.notedAtPlainDateTimeMs,
     });
@@ -183,7 +188,7 @@ export function formatHourLabel(fromDayStartMs: number): string {
 }
 
 /** Colours of the kinds as in the app (light theme), for a graphic on a white background. */
-const KIND_FILL: Record<CalendarKind, string> = {
+const CALENDAR_MARK_KIND_FILL: Record<CalendarMarkKind, string> = {
   video: "#3b5d85",
   audio: "#44692f",
   photo: "#7e4877",
@@ -211,7 +216,7 @@ export function createFieldCalendarSvg(days: CalendarDay[]): string {
   const RIGHT = 28;
   const TOP = 44;
   const LANE = 7;
-  const ROW = CALENDAR_KINDS.length * LANE + 18;
+  const ROW = CALENDAR_MARK_KINDS.length * LANE + 18;
   const LEGEND = 30;
   const HEIGHT = TOP + days.length * ROW + LEGEND;
   const toX = (fromDayStartMs: number) =>
@@ -220,7 +225,7 @@ export function createFieldCalendarSvg(days: CalendarDay[]): string {
       (WIDTH - LEFT - RIGHT);
   /** Diamond for a photo, around (cx, cy). */
   const formatDiamondSvg = (centerX: number, centerY: number) =>
-    `<rect x="${(centerX - 3).toFixed(1)}" y="${(centerY - 3).toFixed(1)}" width="6" height="6" transform="rotate(45 ${centerX.toFixed(1)} ${centerY.toFixed(1)})" fill="${KIND_FILL.photo}"/>`;
+    `<rect x="${(centerX - 3).toFixed(1)}" y="${(centerY - 3).toFixed(1)}" width="6" height="6" transform="rotate(45 ${centerX.toFixed(1)} ${centerY.toFixed(1)})" fill="${CALENDAR_MARK_KIND_FILL.photo}"/>`;
   const font = `font-family="system-ui, -apple-system, 'Segoe UI', sans-serif"`;
   const out: string[] = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" ${font} font-size="12">`,
@@ -243,31 +248,31 @@ export function createFieldCalendarSvg(days: CalendarDay[]): string {
       `<text x="16" y="${rowTop + 30}" fill="#5b5d53">${esc(fit(day.place ? `${formatGermanDate(day.date)} · ${day.place}` : formatGermanDate(day.date), MAX_CHARS))}</text>`,
     );
     for (const calendarMark of day.marks) {
-      const lane = CALENDAR_KINDS.indexOf(calendarMark.kind);
+      const lane = CALENDAR_MARK_KINDS.indexOf(calendarMark.calendarMarkKind);
       const laneY = rowTop + 9 + lane * LANE;
       const startX = toX(getFromDayStartMs(day.date, calendarMark.startPlainDateTimeMs));
       const endX = toX(getFromDayStartMs(day.date, calendarMark.endPlainDateTimeMs));
       out.push(
-        calendarMark.kind === "photo"
+        calendarMark.calendarMarkKind === "photo"
           ? formatDiamondSvg(startX, laneY + (LANE - 1) / 2)
           : calendarMark.startPlainDateTimeMs === calendarMark.endPlainDateTimeMs
-            ? `<rect x="${(startX - 1).toFixed(1)}" y="${laneY - 1}" width="2" height="${LANE + 1}" fill="${KIND_FILL[calendarMark.kind]}"/>`
-            : `<rect x="${startX.toFixed(1)}" y="${laneY}" width="${Math.max(2, endX - startX).toFixed(1)}" height="${LANE - 1}" rx="1" fill="${KIND_FILL[calendarMark.kind]}"/>`,
+            ? `<rect x="${(startX - 1).toFixed(1)}" y="${laneY - 1}" width="2" height="${LANE + 1}" fill="${CALENDAR_MARK_KIND_FILL[calendarMark.calendarMarkKind]}"/>`
+            : `<rect x="${startX.toFixed(1)}" y="${laneY}" width="${Math.max(2, endX - startX).toFixed(1)}" height="${LANE - 1}" rx="1" fill="${CALENDAR_MARK_KIND_FILL[calendarMark.calendarMarkKind]}"/>`,
       );
     }
   });
   let legendX = LEFT;
   const legendY = TOP + days.length * ROW + 20;
-  for (const kind of CALENDAR_KINDS) {
+  for (const calendarMarkKind of CALENDAR_MARK_KINDS) {
     out.push(
-      kind === "photo"
+      calendarMarkKind === "photo"
         ? formatDiamondSvg(legendX + 6, legendY - 4)
-        : kind === "diary"
-          ? `<rect x="${legendX + 5}" y="${legendY - 10}" width="2" height="11" fill="${KIND_FILL[kind]}"/>`
-          : `<rect x="${legendX}" y="${legendY - 7}" width="14" height="6" rx="1" fill="${KIND_FILL[kind]}"/>`,
-      `<text x="${legendX + 19}" y="${legendY}" fill="#26241f">${CALENDAR_LABEL[kind]}</text>`,
+        : calendarMarkKind === "diary"
+          ? `<rect x="${legendX + 5}" y="${legendY - 10}" width="2" height="11" fill="${CALENDAR_MARK_KIND_FILL[calendarMarkKind]}"/>`
+          : `<rect x="${legendX}" y="${legendY - 7}" width="14" height="6" rx="1" fill="${CALENDAR_MARK_KIND_FILL[calendarMarkKind]}"/>`,
+      `<text x="${legendX + 19}" y="${legendY}" fill="#26241f">${CALENDAR_MARK_KIND_LABEL[calendarMarkKind]}</text>`,
     );
-    legendX += 17 + CALENDAR_LABEL[kind].length * 7 + 22;
+    legendX += 17 + CALENDAR_MARK_KIND_LABEL[calendarMarkKind].length * 7 + 22;
   }
   out.push("</svg>");
   return out.join("\n") + "\n";

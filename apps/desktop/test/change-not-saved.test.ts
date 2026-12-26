@@ -97,7 +97,7 @@ describe("a change the project file does not take", () => {
       expect.objectContaining({
         code: "core/db/save.changeNotSaved",
         kind: "outside",
-        params: { stepLabel: "Gerät umbenannt", path: projectPath, failure: "readOnly" },
+        params: { stepLabel: "Gerät umbenannt", path: projectPath, reason: "readOnly" },
       }),
     );
     // And: the development log names it like any error from outside

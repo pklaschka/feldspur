@@ -130,7 +130,7 @@ function getDiaryEntryLocation(store: ProjectStore, diaryEntry: DiaryEntry): str
 export function setContext(store: ProjectStore, key: string, isContext: boolean): Id {
   const target = parseContextKey(store, key);
   const sessionId = getTargetSessionId(target);
-  if (target.kind === "source" && target.source.kind === "diary") {
+  if (target.kind === "source" && target.source.sourceKind === "diary") {
     if (isContext) return makeScanContext(store, target.source.id);
     store.transaction(() => {
       for (const diaryEntry of findDiaryEntriesOnScan(store, target.source))
@@ -146,7 +146,7 @@ export function setContext(store: ProjectStore, key: string, isContext: boolean)
     return sessionId;
   }
   store.transaction(() => {
-    if (AUDIO_VIDEO_KINDS.has(target.source.kind)) throw E.avNotContext();
+    if (AUDIO_VIDEO_KINDS.has(target.source.sourceKind)) throw E.avNotContext();
     if ((target.source.role === "context") === isContext) return;
     store.updateSource(target.source.id, { role: isContext ? "context" : "timeline" });
     renumberContext(store, sessionId, isContext ? toCanonicalKey(target) : null, target.source.contextOrder);
@@ -216,7 +216,7 @@ function findDiaryEntriesOnScan(store: ProjectStore, scan: Source): DiaryEntry[]
 function makeScanContext(store: ProjectStore, sourceId: Id): Id {
   let scan = store.getSource(sourceId);
   if (scan.mainImageId) scan = store.getSource(scan.mainImageId);
-  if (scan.kind !== "diary") throw E.notDiaryScan();
+  if (scan.sourceKind !== "diary") throw E.notDiaryScan();
   const diaryEntries = findDiaryEntriesOnScan(store, scan);
   if (diaryEntries.some((diaryEntry) => diaryEntry.role === "timeline" && diaryEntry.notedAtPlainDateTimeMs !== null))
     throw E.diaryScanHasDiaryEntriesWithTime();
@@ -227,7 +227,7 @@ function makeScanContext(store: ProjectStore, sourceId: Id): Id {
         sessionId: scan.sessionId,
         frames: [{ sourceId: scan.id }],
         notedAtPlainDateTimeMs: null,
-        mode: "scan",
+        diaryEntryMode: "scan",
         role: "context",
         contextOrder: orderedCount + 1,
       });
@@ -318,7 +318,7 @@ export function createContextText(store: ProjectStore, sessionId: Id, input: { t
       sessionId,
       frames: [],
       notedAtPlainDateTimeMs: null,
-      mode: "full",
+      diaryEntryMode: "full",
       fullText: input.text,
       isTranscribed: true,
       role: "context",

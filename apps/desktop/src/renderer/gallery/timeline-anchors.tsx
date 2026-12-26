@@ -47,7 +47,7 @@ const VIEW_WITH_ANCHOR_ON_ONE_TRACK: SessionView = {
 const VIEW_WITH_PHONE_VIDEO_FIRST: SessionView = {
   ...SESSION_VIEW,
   sources: SESSION_VIEW.sources.map((source) =>
-    source.deviceId === "phone" && source.kind === "photo"
+    source.deviceId === "phone" && source.sourceKind === "photo"
       ? { ...source, deviceClockStartPlainDateTimeMs: null }
       : source,
   ),

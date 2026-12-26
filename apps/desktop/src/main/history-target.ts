@@ -42,7 +42,7 @@ export function findHistoryTarget(rows: TouchedRow[], sessionView: SessionView):
   // A decision (confirmation evidence, kind “checked”): shown at its point in the task “Zu entscheiden”.
   for (const { table, row } of rows) {
     const sourceId = toStringOrNull(row.source_id);
-    if (table === "time_evidence" && row.kind === "checked" && sourceId && known.has(sourceId))
+    if (table === "time_evidence" && row.evidence_kind === "checked" && sourceId && known.has(sourceId))
       return { kind: "decision", sourceId };
   }
   // Otherwise the source concerned (time evidence, anchors, episode adjustments, the source itself).

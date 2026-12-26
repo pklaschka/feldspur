@@ -204,30 +204,33 @@ export async function exportSession(
   store: ProjectStore,
   sessionId: Id,
   outFolder: string,
-  options: ExportOptions = {},
+  exportOptions: ExportOptions = {},
 ): Promise<ExportResult> {
-  const { abortSignal } = options;
+  const { abortSignal } = exportOptions;
   abortSignal?.throwIfAborted();
   const started = performance.now();
   const sessionTranscript =
-    options.sessionTranscript ??
-    createSessionTranscript(store, sessionId, { montageMode: options.montageMode, episodes: options.episodes });
+    exportOptions.sessionTranscript ??
+    createSessionTranscript(store, sessionId, {
+      montageMode: exportOptions.montageMode,
+      episodes: exportOptions.episodes,
+    });
   if (sessionTranscript.plan.durationMs <= 0)
     throw sessionTranscript.context.length ? EXPORT_ERRORS.onlyContext() : EXPORT_ERRORS.nothingTimed();
-  logStart(getBaseName(store, sessionTranscript), sessionTranscript, outFolder, options);
+  logStart(getBaseName(store, sessionTranscript), sessionTranscript, outFolder, exportOptions);
   // Levels are only measured for the montage video (decodes whole files); without video what has already been measured
   // applies. The app already measures before (`apps/desktop/src/main/export-preparation.ts`); only what was not
   // readable then remains here, and the step is reported a second time.
   const appliedVolumes = await getSessionAppliedVolumes(store, sessionId, {
-    measureMissing: options.video !== false,
+    measureMissing: exportOptions.video !== false,
     abortSignal,
-    onProgress: (done, total) => options.onProgress?.("volumeLevelMeasurement", done, total),
+    onProgress: (done, total) => exportOptions.onProgress?.("volumeLevelMeasurement", done, total),
   });
   const workFolder = await createWorkFolder();
   let isWriting = false;
   try {
     const { exportJob, folderPlan, isProtected } = await prepareExportJob(store, outFolder, {
-      exportOptions: options,
+      exportOptions,
       sessionTranscript,
       appliedVolumes,
       workFolder,
@@ -235,7 +238,7 @@ export async function exportSession(
     // From here on the folder belongs to this export, also if it ends early.
     isWriting = true;
     await writeFolder(exportJob, folderPlan, isProtected);
-    options.onProgress?.("finished", 1, 1);
+    exportOptions.onProgress?.("finished", 1, 1);
     const files = exportJob.folder.getFinishedFileNames();
     log("export", `done after ${logSince(started)}: ${files.join(", ")}`);
     return {

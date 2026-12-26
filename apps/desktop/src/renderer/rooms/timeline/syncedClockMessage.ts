@@ -101,12 +101,12 @@ function formatMovedFilesSentence({ files, placementChangeDurationMs }: MovedFil
   // a sentence.
   const roundedPlacementChangeDurationMs = roundToMultiple(Math.abs(placementChangeDurationMs), SECOND_DURATION_MS);
   if (files.length === 0 || roundedPlacementChangeDurationMs === 0) return "";
-  const kindCounts = SOURCE_KINDS.map((kind) => ({
-    kind,
-    count: files.filter((source) => source.kind === kind).length,
+  const kindCounts = SOURCE_KINDS.map((sourceKind) => ({
+    sourceKind,
+    count: files.filter((source) => source.sourceKind === sourceKind).length,
   }))
     .filter(({ count }) => count > 0)
-    .map(({ kind, count }) => i18n._(KIND_COUNT[kind](count)));
+    .map(({ sourceKind, count }) => i18n._(KIND_COUNT[sourceKind](count)));
   const fileList = new Intl.ListFormat(i18n.locale, { type: "conjunction" }).format(kindCounts);
   const placementChangeDuration = formatDurationWithDaysAndUnit(placementChangeDurationMs, i18n);
   const fileCount = files.length;

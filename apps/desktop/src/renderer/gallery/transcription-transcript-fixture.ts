@@ -137,7 +137,7 @@ function createViewWithVideoTranscriptLines(videoTranscriptLines: readonly Trans
       if (source.id === "f10") return { ...source, startPlainDateTimeMs: getSessionPlainDateTimeMs(10, 41, 0) };
       if (PHOTO_IDS_AFTER_VIDEO.has(source.id))
         return { ...source, startPlainDateTimeMs: source.startPlainDateTimeMs! + 15 * 60_000 };
-      if (source.kind === "video" || source.kind === "audio") return { ...source, volume: DESIGN_VOLUME };
+      if (source.sourceKind === "video" || source.sourceKind === "audio") return { ...source, volume: DESIGN_VOLUME };
       return source;
     }),
     sourceNotes: DESIGN_NOTES,

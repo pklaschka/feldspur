@@ -22,7 +22,7 @@ const NO_CONFLICT: SourceView["conflict"] = {
 
 /** A file with everything the view carries; `given` says what differs from an unremarkable recording. */
 export function createSourceView(
-  given: Partial<SourceView> & Pick<SourceView, "id" | "label" | "kind" | "fileName">,
+  given: Partial<SourceView> & Pick<SourceView, "id" | "label" | "sourceKind" | "fileName">,
 ): SourceView {
   const timed = given.startPlainDateTimeMs !== undefined && given.startPlainDateTimeMs !== null;
   const correctionMs = given.correctionMs ?? 0;
@@ -52,9 +52,9 @@ export function createSourceView(
     idle: [],
     loudAtPlainDateTimeMs: [],
     imageDescription: "",
-    previewable: given.kind === "photo",
+    previewable: given.sourceKind === "photo",
     isPDF: false,
-    status: timed ? "ok" : "unplaced",
+    placementStatus: timed ? "ok" : "unplaced",
     role: "timeline",
     diaryEntryCount: 0,
     conflict: NO_CONFLICT,
@@ -65,20 +65,24 @@ export function createSourceView(
 }
 
 /** A piece of time evidence the position does not rest on, as the view lists it beside the one used. */
-const createUnusedEvidence = (id: string, kind: EvidenceView["kind"], uncertaintyMs: number): EvidenceView => ({
+const createUnusedEvidence = (
+  id: string,
+  evidenceKind: EvidenceView["evidenceKind"],
+  uncertaintyMs: number,
+): EvidenceView => ({
   id,
-  kind,
+  evidenceKind,
   raw: "",
   chosen: false,
   enabled: true,
-  own: kind === "spoken",
+  own: evidenceKind === "spoken",
   derived: false,
   uncertaintyMs,
   compare: null,
 });
 
 const createRecording = (
-  given: Pick<SourceView, "id" | "label" | "kind" | "fileName"> & Partial<SourceView>,
+  given: Pick<SourceView, "id" | "label" | "sourceKind" | "fileName"> & Partial<SourceView>,
   from: number,
   to: number,
 ) => createSourceView({ startPlainDateTimeMs: from, endPlainDateTimeMs: to, durationMs: to - from, ...given });
@@ -93,7 +97,7 @@ const createPhoto = (number: number, at: number | null, device: typeof PHONE | t
   createSourceView({
     id: `f${number}`,
     label: `F-${String(number).padStart(3, "0")}`,
-    kind: "photo",
+    sourceKind: "photo",
     fileName: name,
     startPlainDateTimeMs: at,
     sizeBytes: 4_200_000,
@@ -103,12 +107,12 @@ const createPhoto = (number: number, at: number | null, device: typeof PHONE | t
 /** The files of the sample session, in the order of the timeline, files without a time of day last. */
 export const SOURCES: SourceView[] = [
   createRecording(
-    { id: "a1", label: "A-01", kind: "audio", fileName: "ZOOM0001.WAV", ...RECORDER },
+    { id: "a1", label: "A-01", sourceKind: "audio", fileName: "ZOOM0001.WAV", ...RECORDER },
     getSessionPlainDateTimeMs(10, 2),
     getSessionPlainDateTimeMs(12, 31),
   ),
   createRecording(
-    { id: "v1", label: "V-01", kind: "video", fileName: "C0001.MP4", ...TRIPOD },
+    { id: "v1", label: "V-01", sourceKind: "video", fileName: "C0001.MP4", ...TRIPOD },
     getSessionPlainDateTimeMs(10, 8, 10),
     getSessionPlainDateTimeMs(10, 21, 12),
   ),
@@ -125,9 +129,9 @@ export const SOURCES: SourceView[] = [
     {
       id: "v3",
       label: "V-03",
-      kind: "video",
+      sourceKind: "video",
       fileName: "PXL_20260914_102412.mp4",
-      status: "check",
+      placementStatus: "check",
       conflict: { state: "open", severity: "strong", worstDifferenceMs: 448_000, count: 1, staleBecause: [] },
       ...PHONE,
     },
@@ -135,7 +139,7 @@ export const SOURCES: SourceView[] = [
     getSessionPlainDateTimeMs(10, 31, 40),
   ),
   createRecording(
-    { id: "v2", label: "V-02", kind: "video", fileName: "C0002.MP4", ...TRIPOD },
+    { id: "v2", label: "V-02", sourceKind: "video", fileName: "C0002.MP4", ...TRIPOD },
     getSessionPlainDateTimeMs(10, 33, 12),
     getSessionPlainDateTimeMs(10, 52, 16),
   ),
@@ -151,7 +155,7 @@ export const SOURCES: SourceView[] = [
     {
       id: "v4",
       label: "V-04",
-      kind: "video",
+      sourceKind: "video",
       fileName: "C0003.MP4",
       file: "missing",
       ...TRIPOD,
@@ -163,7 +167,7 @@ export const SOURCES: SourceView[] = [
     {
       id: "v5",
       label: "V-05",
-      kind: "video",
+      sourceKind: "video",
       fileName: "C0004.MP4",
       file: "missing",
       continuesSourceId: "v4",
@@ -179,14 +183,14 @@ export const SOURCES: SourceView[] = [
     getSessionPlainDateTimeMs(12, 28, 10),
   ),
   createRecording(
-    { id: "a2", label: "A-02", kind: "audio", fileName: "ZOOM0002.WAV", ...RECORDER },
+    { id: "a2", label: "A-02", sourceKind: "audio", fileName: "ZOOM0002.WAV", ...RECORDER },
     getSessionPlainDateTimeMs(13, 5),
     getSessionPlainDateTimeMs(13, 40),
   ),
   createSourceView({
     id: "t1",
     label: "T-01",
-    kind: "diary",
+    sourceKind: "diary",
     fileName: "Heft_Seite_1.jpg",
     startPlainDateTimeMs: getSessionPlainDateTimeMs(10, 41),
     endPlainDateTimeMs: getSessionPlainDateTimeMs(10, 56),
@@ -200,7 +204,7 @@ export const SOURCES: SourceView[] = [
   createSourceView({
     id: "t1b",
     label: "T-01b",
-    kind: "diary",
+    sourceKind: "diary",
     fileName: "Heft_Seite_1_Ausschnitt.jpg",
     startPlainDateTimeMs: getSessionPlainDateTimeMs(10, 41),
     endPlainDateTimeMs: getSessionPlainDateTimeMs(10, 56),
@@ -215,9 +219,9 @@ export const SOURCES: SourceView[] = [
   createSourceView({
     id: "t2",
     label: "T-02",
-    kind: "diary",
+    sourceKind: "diary",
     fileName: "Heft.pdf",
-    status: "context",
+    placementStatus: "context",
     role: "context",
     isPDF: true,
     ...DIARY,

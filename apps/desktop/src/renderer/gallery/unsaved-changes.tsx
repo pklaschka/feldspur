@@ -14,7 +14,7 @@ const createChangeNotSavedError = () =>
   createFailure("core/db/save.changeNotSaved", "outside", {
     step: "Gerät umbenannt",
     path: PROJECT.path,
-    failure: "unreachable",
+    reason: "unreachable",
   });
 
 const RENAMING_FIELD_SELECTOR = "main section:nth-of-type(3) h2 input";

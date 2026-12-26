@@ -152,7 +152,7 @@ function getDiaryEntryView(
         }
       : null,
     lookbackMinutes: diaryEntry.lookbackMs === null ? null : getLookbackMinutes(diaryEntry.lookbackMs),
-    diaryMode: diaryEntry.mode,
+    diaryEntryMode: diaryEntry.diaryEntryMode,
     shortText: diaryEntry.shortText,
     fullText: diaryEntry.fullText,
     frames: diaryEntry.frames.map((frame) => {
@@ -206,7 +206,8 @@ export function getDiaryEntryViews(basis: SessionViewBasis): DiaryEntryView[] {
 function findContextThumbnail(basis: SessionViewBasis, labelledItem: LabelledContextItem): ContextView["thumbnail"] {
   const firstFrame = labelledItem.diaryEntry?.frames[0];
   const thumbnailSource = labelledItem.source ?? (firstFrame ? basis.sourceById.get(firstFrame.sourceId) : undefined);
-  if (!thumbnailSource || (thumbnailSource.kind !== "photo" && thumbnailSource.kind !== "diary")) return null;
+  if (!thumbnailSource || (thumbnailSource.sourceKind !== "photo" && thumbnailSource.sourceKind !== "diary"))
+    return null;
   return {
     sourceId: thumbnailSource.id,
     frame: firstFrame
@@ -244,10 +245,10 @@ export function getContextViews(basis: SessionViewBasis, diaryEntryViews: readon
     contextPosition: labelledItem.item.contextPosition,
     diaryEntryId: labelledItem.diaryEntry?.id ?? null,
     sourceId: labelledItem.source?.id ?? null,
-    kind: labelledItem.kind,
+    sourceKind: labelledItem.sourceKind,
     title: labelledItem.title,
     personName: labelledItem.person,
-    diaryMode: labelledItem.diaryMode,
+    contextMode: labelledItem.contextMode,
     text: labelledItem.text,
     textEditable: !!labelledItem.diaryEntry,
     made: labelledItem.made,

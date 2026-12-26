@@ -123,7 +123,7 @@ export interface DeviceView {
   id: string;
   label: string;
   /** Predominant source kind, for icon and colour. */
-  kind: SourceKind;
+  sourceKind: SourceKind;
   /** The researcher who carried the device; null if nobody is named. */
   personId: string | null;
   personName: string;

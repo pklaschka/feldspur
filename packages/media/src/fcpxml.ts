@@ -122,7 +122,7 @@ export function createMontageFcpxml(
       const id = getAssetId(
         source.originalPath,
         source.fileName,
-        source.kind === "video" ? "av" : "audio",
+        source.sourceKind === "video" ? "av" : "audio",
         source.durationMs,
       );
       children.push(

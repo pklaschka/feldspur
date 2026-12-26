@@ -91,7 +91,7 @@ interface Lookup {
 
 /** Whether “Transkription” has a sheet for the image: a photo, or an image kept as context, but no diary scan. */
 const isDescribable = (sessionView: SessionView, image: SessionView["sources"][number]) =>
-  image.kind === "photo" || sessionView.context.some((context) => context.sourceId === image.id);
+  image.sourceKind === "photo" || sessionView.context.some((context) => context.sourceId === image.id);
 
 /** Per kind, how its entries are read out of a session's view. A new kind of jump target needs its finder here. */
 const HIT_FINDERS: { [K in JumpTargetKind]: (sessionView: SessionView, lookup: Lookup) => HitOf<K>[] } = {

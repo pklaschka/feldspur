@@ -125,7 +125,7 @@ export function getBaseName(
  * `Originale/` by their checksum.
  */
 export function getProjectFileName(store: ProjectStore): string {
-  return `${toSafeName(store.getMeta("name") || "Projekt")}.feldspur`;
+  return `${toSafeName(store.getMeta("project_name") || "Projekt")}.feldspur`;
 }
 
 /**

@@ -51,7 +51,8 @@ export function clearDeviceChecks(store: ProjectStore, deviceId: Id): Id {
   );
   store.transaction(() => {
     for (const evidence of store.listEvidence(device.sessionId))
-      if (evidence.kind === "checked" && deviceSourceIds.has(evidence.sourceId)) store.deleteEvidence(evidence.id);
+      if (evidence.evidenceKind === "checked" && deviceSourceIds.has(evidence.sourceId))
+        store.deleteEvidence(evidence.id);
   });
   return device.sessionId;
 }
@@ -59,7 +60,7 @@ export function clearDeviceChecks(store: ProjectStore, deviceId: Id): Id {
 /** Remove confirmations (“geprüft”, checked) of a source; at most one applies per source. */
 export function dropChecks(store: ProjectStore, sessionId: Id, sourceId: Id): void {
   for (const evidence of store.listEvidence(sessionId))
-    if (evidence.sourceId === sourceId && evidence.kind === "checked") store.deleteEvidence(evidence.id);
+    if (evidence.sourceId === sourceId && evidence.evidenceKind === "checked") store.deleteEvidence(evidence.id);
 }
 
 /**
@@ -109,9 +110,9 @@ function formatDecisionSentence(
   return [
     `Entschieden: ${formatKindHolds(basisKind)} (${toPlainTimeString(startPlainDateTimeMs)}).`,
     ...contradictingEvidence.map((seenEvidence) => {
-      const differs = getKindVerb(seenEvidence.kind, "weicht", "weichen");
+      const differs = getKindVerb(seenEvidence.evidenceKind, "weicht", "weichen");
       const differenceText = formatDuration(seenEvidence.differenceMs, { sign: true });
-      return `${getKindName(seenEvidence.kind)} ${differs} ab (${differenceText}).`;
+      return `${getKindName(seenEvidence.evidenceKind)} ${differs} ab (${differenceText}).`;
     }),
     reasonSentence,
   ]
@@ -126,7 +127,7 @@ function formatDecisionSentence(
  */
 export function decidePlacement(store: ProjectStore, input: DecideInput): Id {
   const source = store.getSource(input.sourceId);
-  if (source.kind === "diary") throw E.diaryTimeFromNote();
+  if (source.sourceKind === "diary") throw E.diaryTimeFromNote();
   if (source.mainImageId) throw E.timeFromMainImage();
   const session = store.getSession(source.sessionId);
   const currentPlacement = resolveTimeline(store.loadResolveInput(session.id)).placements.get(source.id);
@@ -140,26 +141,26 @@ export function decidePlacement(store: ProjectStore, input: DecideInput): Id {
   const uncertaintyMs = chosenComparison?.uncertaintyMs ?? currentPlacement.uncertaintyMs;
   // An earlier decision does not count as evidence of its own: the comparison is with what it displaced.
   const seen = currentPlacement.comparison
-    .filter((comparison) => comparison.kind !== "checked" && comparison.enabled)
+    .filter((comparison) => comparison.evidenceKind !== "checked" && comparison.enabled)
     .map((comparison) => ({
       id: comparison.evidenceId,
-      kind: comparison.kind,
+      evidenceKind: comparison.evidenceKind,
       differenceMs: comparison.startPlainDateTimeMs - startPlainDateTimeMs,
     }));
   // The kind of the chosen evidence; for an earlier decision, that of the evidence it followed.
   const { basis } = currentPlacement;
   const priorDecision = basis.kind === "checked" ? store.getEvidence(basis.evidenceId!).decision : null;
-  const followsPriorDecision = chosenComparison?.kind === "checked";
+  const followsPriorDecision = chosenComparison?.evidenceKind === "checked";
   const basisKind = followsPriorDecision
     ? (priorDecision?.basisKind ?? "checked")
-    : (chosenComparison?.kind ?? basis.kind);
+    : (chosenComparison?.evidenceKind ?? basis.kind);
   const basisId = followsPriorDecision ? (priorDecision?.basisId ?? null) : (chosenComparison?.evidenceId ?? null);
   const decision: Decision = { at: getNowIso(), basisId, basisKind, reason: input.reason.trim(), seen };
   const sentence = formatDecisionSentence(currentPlacement, decision, startPlainDateTimeMs);
   dropChecks(store, session.id, source.id);
   store.addEvidence({
     sourceId: source.id,
-    kind: "checked",
+    evidenceKind: "checked",
     clock: "reference",
     atMediaMs: 0,
     plainDateTimeMs: startPlainDateTimeMs,
@@ -182,7 +183,7 @@ export function decideMany(store: ProjectStore, input: DecideManyInput): Id {
     sessionId = source.sessionId;
     const placement = resolveTimeline(store.loadResolveInput(source.sessionId)).placements.get(sourceId);
     const comparison = placement?.comparison.find(
-      (candidate) => candidate.kind === input.evidenceKind && candidate.enabled,
+      (candidate) => candidate.evidenceKind === input.evidenceKind && candidate.enabled,
     );
     if (!placement || !comparison) continue;
     decidePlacement(store, {

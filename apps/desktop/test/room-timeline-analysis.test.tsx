@@ -22,7 +22,7 @@ const WITHOUT_MATCH: SessionView = {
   ...BEFORE_SEARCH,
   sources: SESSION_VIEW.sources.map((source) => ({
     ...source,
-    hasAudioAnalysis: source.kind === "audio" || source.kind === "video",
+    hasAudioAnalysis: source.sourceKind === "audio" || source.sourceKind === "video",
   })),
 };
 

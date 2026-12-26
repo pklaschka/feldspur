@@ -24,7 +24,12 @@ beforeEach(() => {
 afterEach(() => rmSync(folder, { recursive: true, force: true }));
 
 /** Create an invented file and describe it as a source, as collecting would. */
-function createSource(name: string, content: string, kind: Source["kind"] = "audio", subfolder = "aufnahmen"): Source {
+function createSource(
+  name: string,
+  content: string,
+  sourceKind: Source["sourceKind"] = "audio",
+  subfolder = "aufnahmen",
+): Source {
   mkdirSync(join(folder, subfolder), { recursive: true });
   const path = join(folder, subfolder, name);
   writeFileSync(path, content);
@@ -33,7 +38,7 @@ function createSource(name: string, content: string, kind: Source["kind"] = "aud
     sessionId: "s",
     deviceId: null,
     label: name.slice(0, 4),
-    kind,
+    sourceKind,
     title: "",
     originalPath: path,
     fileName: name,

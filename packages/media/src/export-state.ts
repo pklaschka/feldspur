@@ -54,8 +54,10 @@ import { formatEntryText, type SessionTranscript } from "./session-transcript.ts
  * 8: the metadata (RO-Crate) follows the recommendations of RO-Crate 1.2: address of Feldspur, montage ID as a node,
  * size of every source, links from the dataset to recordings and export. Again only the form is new.
  * 9: the companion log goes into the hash as it is written, with its open work, no longer in the form it had before 4.
+ * 10: fields renamed along with migration 36: `sourceKind`, `evidenceKind`, `diaryEntryMode`, in the context items
+ * `contextMode` and `contextPosition`, in the pages `diaryPageNumber`. Same content, new field names.
  */
-export const FINGERPRINT_VERSION = 9;
+export const FINGERPRINT_VERSION = 10;
 
 /** JSON with Maps as sorted entries and without functions, so the same state yields the same text. */
 function toStableJson(value: unknown): string {
@@ -209,16 +211,16 @@ export function getSettingChanges(before: ExportSettings, now: ExportSettings): 
   // Older exports did not know every setting; the model says what a missing one meant.
   const completeBefore = ExportSettings.parse(before);
   return (Object.keys(ExportSettings.shape) as (keyof ExportSettings)[])
-    .filter((setting) => completeBefore[setting] !== now[setting])
-    .filter((setting) => !VIDEO_DETAIL_SETTINGS.has(setting) || (completeBefore.video && now.video))
+    .filter((settingKey) => completeBefore[settingKey] !== now[settingKey])
+    .filter((settingKey) => !VIDEO_DETAIL_SETTINGS.has(settingKey) || (completeBefore.video && now.video))
     .map(
-      (setting) =>
+      (settingKey) =>
         // The setting's name and its two values belong together; TypeScript cannot follow that through the variable.
         ({
           staleReasonKind: "settingChanged",
-          settingKey: setting,
-          before: completeBefore[setting],
-          now: now[setting],
+          settingKey,
+          before: completeBefore[settingKey],
+          now: now[settingKey],
         }) as ExportSettingChange,
     );
 }
@@ -238,7 +240,7 @@ export function compareExport(
   const then = exportRecord.fingerprint;
   if (then.version !== now.version) staleReasons.push({ staleReasonKind: "olderVersion" });
   else if (then.content !== now.content) staleReasons.push({ staleReasonKind: "contentChanged" });
-  staleReasons.push(...getSettingChanges(exportRecord.options, settings));
+  staleReasons.push(...getSettingChanges(exportRecord.exportSettings, settings));
   // Originals: size and modification time per source, compared with the state at export.
   const sources = new Map<Id, Source>(store.listSources(exportRecord.sessionId).map((source) => [source.id, source]));
   const getSourceLabel = (id: Id) => sources.get(id)?.label ?? "?";

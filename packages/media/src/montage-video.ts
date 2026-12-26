@@ -330,7 +330,7 @@ export interface MontageResult {
 function createSoundCheck(abortSignal?: AbortSignal): (source: Source) => Promise<boolean> {
   const soundCheckByOriginalPath = new Map<string, Promise<boolean>>();
   return (source) => {
-    if (source.kind === "audio") return Promise.resolve(true);
+    if (source.sourceKind === "audio") return Promise.resolve(true);
     let soundCheck = soundCheckByOriginalPath.get(source.originalPath);
     if (!soundCheck) {
       soundCheck = probeMedia(source.originalPath, { abortSignal }).then(

@@ -4,6 +4,7 @@
  * points are handed to the main process. The time of the moment may also be read or heard in the device's own file
  * (“Uhrzeit ist zu sehen oder zu hören”): then the typed time takes the place of the second point.
  */
+import type { SourceKind } from "@feldspur/core";
 import {
   getPlainDateTimeMsNear,
   getPlainDateTimeRangeNearPoint,
@@ -72,11 +73,11 @@ export const SMALLEST_SHOWN_ANCHOR_OFFSET_MS = toMilliseconds({ milliseconds: 50
 export type AnchorPrecision = keyof typeof ANCHOR_PRECISION_UNCERTAINTY_MS;
 
 /** Kinds of files that run in time, so a point in them can be searched. */
-const RECORDING_KINDS: ReadonlySet<SourceView["kind"]> = new Set(["audio", "video"]);
+const RECORDING_KINDS: ReadonlySet<SourceKind> = new Set(["audio", "video"]);
 
 /** Whether a file runs in time (a recording) rather than showing one moment (a photo). */
 export function isRecording(source: SourceView): boolean {
-  return RECORDING_KINDS.has(source.kind);
+  return RECORDING_KINDS.has(source.sourceKind);
 }
 
 /**
@@ -208,7 +209,7 @@ export type ObservedTimeSense = keyof typeof OBSERVED_TIME_SENSES;
  * @returns `null` for a video, where either can be true and the flow asks (`chosenObservedTimeSense`).
  */
 export function findObservedTimeSenseOfFile(source: SourceView): ObservedTimeSense | null {
-  if (source.kind === "video") return null;
+  if (source.sourceKind === "video") return null;
   return isRecording(source) ? "heard" : "seen";
 }
 

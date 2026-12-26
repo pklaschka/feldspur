@@ -1,3 +1,4 @@
+import type { SourceKind } from "@feldspur/core";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
@@ -95,7 +96,7 @@ export const ExternalTranscriptItemRow = memo(function ExternalTranscriptItemRow
             </RecordingPointTime>
           }
           label={externalTranscriptItem.source.label}
-          sourceKind={externalTranscriptItem.source.kind}
+          sourceKind={externalTranscriptItem.source.sourceKind}
           text={transcriptLine.speaker ? `${transcriptLine.speaker}: ${transcriptLine.text}` : transcriptLine.text}
         />
       </Link>
@@ -104,12 +105,7 @@ export const ExternalTranscriptItemRow = memo(function ExternalTranscriptItemRow
 }, isSameExternalTranscriptItemRow);
 
 /** What stands in every such row: its time, the short label of where it comes from in that kind's colour, its text. */
-function ExternalTranscriptItemCells(props: {
-  time: ReactNode;
-  label: string;
-  sourceKind: SourceView["kind"];
-  text: string;
-}) {
+function ExternalTranscriptItemCells(props: { time: ReactNode; label: string; sourceKind: SourceKind; text: string }) {
   return (
     <>
       {/* plain: only the column; `props.time` brings its own `<time>` if it is a time of day */}
@@ -148,7 +144,7 @@ function RecordingStartRow(props: {
             </RecordingPointTime>
           }
           label={startingSource.label}
-          sourceKind={startingSource.kind}
+          sourceKind={startingSource.sourceKind}
           text={t({
             comment:
               "Row between the transcript lines at the time another recording (sound or video) begins, behind its short label like V-01, room “Transkription”",

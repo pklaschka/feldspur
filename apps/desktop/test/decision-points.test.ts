@@ -24,10 +24,10 @@ const createConflictVideo = (number: number, differenceMs: number, more: Partial
   createSourceView({
     id: `c${number}`,
     label: `V-${10 + number}`,
-    kind: "video",
+    sourceKind: "video",
     fileName: `clip${number}.mp4`,
     startPlainDateTimeMs: getSessionPlainDateTimeMs(11, number),
-    status: "check",
+    placementStatus: "check",
     placementClock: "reference",
     conflict: { state: "open", severity: "strong", worstDifferenceMs: differenceMs, count: 1, staleBecause: [] },
     ...PHONE,
@@ -56,7 +56,9 @@ describe("decision points of “Zu entscheiden”", () => {
     // Given: the photos of the unsynced camera lie uncertain, as the main process marks them
     const sessionView = createView(
       SESSION_VIEW.sources.map((source) =>
-        source.deviceId === "camera" && source.startPlainDateTimeMs !== null ? { ...source, status: "check" } : source,
+        source.deviceId === "camera" && source.startPlainDateTimeMs !== null
+          ? { ...source, placementStatus: "check" }
+          : source,
       ),
     );
 
@@ -108,7 +110,7 @@ describe("decision points of “Zu entscheiden”", () => {
   it("keeps a group whose files are decided but one as a single decision point of that file", () => {
     const videos = [
       createConflictVideo(1, 7_200_000, {
-        status: "ok",
+        placementStatus: "ok",
         conflict: { state: "decided", severity: "strong", worstDifferenceMs: 7_200_000, count: 1, staleBecause: [] },
         decision: createDecision("2026-09-15T10:00:00"),
       }),
@@ -148,7 +150,7 @@ describe("decision points of “Zu entscheiden”", () => {
     const source = createSourceView({
       id: "x",
       label: "F-001",
-      kind: "photo",
+      sourceKind: "photo",
       fileName: "x.jpg",
       startPlainDateTimeMs: getSessionPlainDateTimeMs(11, 0),
       ...given,
@@ -159,11 +161,11 @@ describe("decision points of “Zu entscheiden”", () => {
   it("shows under each filter its kind, under “Alle” everything not decided, and counts decisions apart", () => {
     const sessionView = createView([
       createConflictVideo(1, 60_000),
-      createSourceView({ id: "u", label: "F-002", kind: "photo", fileName: "u.jpg" }),
+      createSourceView({ id: "u", label: "F-002", sourceKind: "photo", fileName: "u.jpg" }),
       createSourceView({
         id: "d",
         label: "F-003",
-        kind: "photo",
+        sourceKind: "photo",
         fileName: "d.jpg",
         startPlainDateTimeMs: getSessionPlainDateTimeMs(11, 30),
         decision: createDecision("2026-09-15T10:00:00"),
@@ -184,7 +186,7 @@ describe("“Nächster Punkt”", () => {
   const sessionView = createView([
     createConflictVideo(1, 300_000),
     createConflictVideo(2, 200_000),
-    createSourceView({ id: "u", label: "F-002", kind: "photo", fileName: "u.jpg" }),
+    createSourceView({ id: "u", label: "F-002", sourceKind: "photo", fileName: "u.jpg" }),
   ]);
   const decisionPoints = getDecisionPoints(sessionView);
 

@@ -37,7 +37,7 @@ export interface RecordingPlayerSnapshot {
    */
   activeMediaMs: number;
   /** Length of the recording in ms. */
-  durationMs: number;
+  recordingDurationMs: number;
   isPlaying: boolean;
   /** Tempo: one of `PLAYBACK_RATES` (`transcriptionSettings.ts`). */
   playbackRate: number;

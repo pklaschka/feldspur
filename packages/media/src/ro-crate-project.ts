@@ -104,7 +104,7 @@ function addSessionFolders(
 ): NodeRef[] {
   const { add, getPersonNodes } = crateGraph;
   return folder.sessions.map((session) => {
-    const numbers = session.methodsNumbers;
+    const methodsNumbers = session.methodsNumbers;
     const sessionFolderId = `${toCrateId(session.folder)}/`;
     const files = session.files
       .filter((file) => !file.startsWith("Originale/"))
@@ -125,13 +125,13 @@ function addSessionFolders(
     return add({
       "@id": sessionFolderId,
       "@type": "Dataset",
-      name: `${numbers.title} · ${formatGermanDate(numbers.date)}`,
-      description: `Ausgabe des Einsatzes, Montage-ID ${numbers.expectedExportOutput.montageId} (${numbers.expectedExportOutput.montageModeLabel})`,
-      identifier: addMontageIdNode(crateGraph, numbers.expectedExportOutput.montageId),
+      name: `${methodsNumbers.title} · ${formatGermanDate(methodsNumbers.date)}`,
+      description: `Ausgabe des Einsatzes, Montage-ID ${methodsNumbers.expectedExportOutput.montageId} (${methodsNumbers.expectedExportOutput.montageModeLabel})`,
+      identifier: addMontageIdNode(crateGraph, methodsNumbers.expectedExportOutput.montageId),
       datePublished: session.exportedAt,
-      temporalCoverage: numbers.date,
+      temporalCoverage: methodsNumbers.date,
       ...(session.place ? { contentLocation: placeRef.get(session.place) } : {}),
-      ...(numbers.presentPersons.length ? { contributor: getPersonNodes(numbers.presentPersons) } : {}),
+      ...(methodsNumbers.presentPersons.length ? { contributor: getPersonNodes(methodsNumbers.presentPersons) } : {}),
       // A session folder with its own metadata is itself an RO-Crate (RO-Crate 1.2, “Referencing other RO-Crates”):
       // the folder's path as identifier, the general profile without version, plus the link to its metadata.
       ...(session.files.includes(RO_CRATE_NAME)

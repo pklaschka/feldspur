@@ -111,7 +111,7 @@ describe("what the sidebar hands on", () => {
 
   it("enters a time said in a recording at its point, and a time read off a photo for the photo alone", () => {
     // Given: a recording and a photo
-    const photo: SourceView = { ...VIDEO, id: "p1", kind: "photo", durationMs: null };
+    const photo: SourceView = { ...VIDEO, id: "p1", sourceKind: "photo", durationMs: null };
 
     // When: a time is entered for each
     const spoken = createTimeEvidenceInput(VIDEO, 12_000, " 10:35:20 ", "exact");
@@ -130,19 +130,19 @@ describe("what the sidebar hands on", () => {
 
   it("takes no time for a diary page or a further image of a page", () => {
     expect(acceptsTimeEvidence(VIDEO)).toBe(true);
-    expect(acceptsTimeEvidence({ kind: "diary", mainImageId: null })).toBe(false);
-    expect(acceptsTimeEvidence({ kind: "photo", mainImageId: "t1" })).toBe(false);
+    expect(acceptsTimeEvidence({ sourceKind: "diary", mainImageId: null })).toBe(false);
+    expect(acceptsTimeEvidence({ sourceKind: "photo", mainImageId: "t1" })).toBe(false);
   });
 
   it("changes one part of the volume setting and writes a gain with its sign", () => {
     // Given: the automatic setting
-    const setting = { volumeMode: "auto", manualGainDb: 0, isCompressed: false } as const;
+    const setting = { volumeMode: "auto", volumeManualGainDb: 0, isVolumeCompressed: false } as const;
 
     // Then: a change keeps the other parts; gains carry their sign
-    expect(getVolumeSettingWith(setting, { isCompressed: true })).toEqual({
+    expect(getVolumeSettingWith(setting, { isVolumeCompressed: true })).toEqual({
       volumeMode: "auto",
-      manualGainDb: 0,
-      isCompressed: true,
+      volumeManualGainDb: 0,
+      isVolumeCompressed: true,
     });
     expect(formatGainDb(4.5, "de")).toBe("+4,5 dB");
     expect(formatGainDb(0, "de")).toBe("0 dB");
@@ -358,7 +358,7 @@ describe("the sidebar of the selected file", () => {
 
   it("offers no “Mitschreiben” for a photo", async () => {
     // Given: a photo of the session
-    const photo = SESSION_VIEW.sources.find((source) => source.kind === "photo")!;
+    const photo = SESSION_VIEW.sources.find((source) => source.sourceKind === "photo")!;
 
     // When: the address selects it
     await openApp(`${ROOM}?source=${photo.id}`, PROJECT, { getSession: async () => SESSION_VIEW });
@@ -417,8 +417,8 @@ describe("the sidebar of the selected file", () => {
     // Then: the room asks to store that, with the other parts as they were
     expect(setVolumeSetting).toHaveBeenCalledExactlyOnceWith("v2", {
       volumeMode: "manual",
-      manualGainDb: 0,
-      isCompressed: false,
+      volumeManualGainDb: 0,
+      isVolumeCompressed: false,
     });
   });
 
@@ -521,8 +521,8 @@ describe("the sidebar of the selected file", () => {
     // Then: the room asks to store the new gain, with the other parts as they were
     expect(setVolumeSetting).toHaveBeenCalledExactlyOnceWith("v2", {
       volumeMode: "manual",
-      manualGainDb: 0.5,
-      isCompressed: false,
+      volumeManualGainDb: 0.5,
+      isVolumeCompressed: false,
     });
   });
 

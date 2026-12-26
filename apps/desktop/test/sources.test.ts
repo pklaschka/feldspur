@@ -43,7 +43,14 @@ function seed() {
   const gopro = store.addDevice({ sessionId: session.id, label: "GoPro" });
   const base = { sessionId: session.id, originalPath: "/x", sizeBytes: 1, metadata: {} };
   const addAudio = (fileName: string, durationMs: number) =>
-    store.addSource({ ...base, deviceId: rec.id, kind: "audio", fileName, sha256: createNextSha256(), durationMs });
+    store.addSource({
+      ...base,
+      deviceId: rec.id,
+      sourceKind: "audio",
+      fileName,
+      sha256: createNextSha256(),
+      durationMs,
+    });
   const a1 = addAudio("REC001.WAV", 3_600_000);
   const a2 = addAudio("REC002.WAV", 3_600_000);
   const a3 = addAudio("REC003.WAV", 1_200_000);
@@ -55,7 +62,7 @@ function seed() {
   ] as const) {
     store.addEvidence({
       sourceId: src.id,
-      kind: "metadata",
+      evidenceKind: "metadata",
       clock: "device",
       plainDateTimeMs: Date.UTC(2026, 8, 14, Math.floor(hours), (hours % 1) * 60),
       uncertaintyMs: 1000,
@@ -63,13 +70,13 @@ function seed() {
     });
   }
   const addPage = (fileName: string, deviceId: string) =>
-    store.addSource({ ...base, deviceId, kind: "diary", fileName, sha256: createNextSha256(), durationMs: null });
+    store.addSource({ ...base, deviceId, sourceKind: "diary", fileName, sha256: createNextSha256(), durationMs: null });
   const p1 = addPage("S01.jpg", diaryA.id);
   const p1b = addPage("Scan_0007.jpg", diaryB.id);
   const g1 = store.addSource({
     ...base,
     deviceId: gopro.id,
-    kind: "video",
+    sourceKind: "video",
     fileName: "GX010042.MP4",
     sha256: createNextSha256(),
     durationMs: 500_000,
@@ -77,7 +84,7 @@ function seed() {
   const g2 = store.addSource({
     ...base,
     deviceId: gopro.id,
-    kind: "video",
+    sourceKind: "video",
     fileName: "GX020042.MP4",
     sha256: createNextSha256(),
     durationMs: 200_000,
@@ -195,7 +202,7 @@ describe("Maintaining sources", () => {
     const extra = store.addSource({
       sessionId: session.id,
       deviceId: diaryA.id,
-      kind: "diary",
+      sourceKind: "diary",
       fileName: "S01b.jpg",
       originalPath: "/x",
       sizeBytes: 1,
@@ -270,7 +277,7 @@ describe("Maintaining sources", () => {
     const otherPage = store.addSource({
       sessionId: session.id,
       deviceId: diaryA.id,
-      kind: "diary",
+      sourceKind: "diary",
       fileName: "S02.jpg",
       originalPath: "/x",
       sizeBytes: 1,
@@ -292,7 +299,7 @@ describe("Maintaining sources", () => {
     const file = store.addSource({
       sessionId: session.id,
       deviceId: photos.id,
-      kind: "photo",
+      sourceKind: "photo",
       originalPath: "/x",
       fileName: "IMG_0001.jpg",
       sizeBytes: 1,
@@ -350,13 +357,13 @@ describe("treating an image as a diary page or a photo", () => {
     const photo = store.addSource({
       ...base,
       deviceId: phone.id,
-      kind: "photo",
+      sourceKind: "photo",
       fileName: "IMG_1.jpg",
       sha256: createNextSha256(),
     });
     store.addEvidence({
       sourceId: photo.id,
-      kind: "metadata",
+      evidenceKind: "metadata",
       clock: "device",
       plainDateTimeMs: Date.UTC(2026, 8, 14, 10, 12, 34),
       uncertaintyMs: 1000,
@@ -365,7 +372,7 @@ describe("treating an image as a diary page or a photo", () => {
     const part = store.addSource({
       ...base,
       deviceId: phone.id,
-      kind: "photo",
+      sourceKind: "photo",
       fileName: "IMG_2.jpg",
       sha256: createNextSha256(),
     });
@@ -401,7 +408,7 @@ describe("treating an image as a diary page or a photo", () => {
     const other = store.addSource({
       ...base,
       deviceId: phone.id,
-      kind: "photo",
+      sourceKind: "photo",
       fileName: "IMG_3.jpg",
       sha256: createNextSha256(),
     });
@@ -410,7 +417,7 @@ describe("treating an image as a diary page or a photo", () => {
     setSourcesKind(store, [photo.id, part.id, other.id], "diary");
 
     // Then: all three are diary pages
-    for (const id of [photo.id, part.id, other.id]) expect(store.getSource(id).kind).toBe("diary");
+    for (const id of [photo.id, part.id, other.id]) expect(store.getSource(id).sourceKind).toBe("diary");
   });
 
   it("uses an existing diary device", () => {
@@ -460,7 +467,7 @@ describe("treating an image as a diary page or a photo", () => {
     const scan = store.addSource({
       sessionId: session.id,
       deviceId: diaryA.id,
-      kind: "diary",
+      sourceKind: "diary",
       originalPath: "/x",
       fileName: "pics_20260914_101500.png",
       sizeBytes: 1,
@@ -476,7 +483,7 @@ describe("treating an image as a diary page or a photo", () => {
     expect(store.getDevice(source.deviceId!).label).toMatch(/^Fotos/);
     expect(store.getDevice(diaryA.id).id).toBe(diaryA.id); // still has S01.jpg
     const evidences = store.listEvidence(session.id).filter((evidence) => evidence.sourceId === scan.id);
-    expect(evidences.map((evidence) => evidence.kind)).toEqual(["filename"]);
+    expect(evidences.map((evidence) => evidence.evidenceKind)).toEqual(["filename"]);
   });
 
   it("only photos and diary pages can be switched", () => {

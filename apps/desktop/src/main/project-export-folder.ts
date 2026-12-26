@@ -155,7 +155,7 @@ export function getExportInFolder(
           exportedAt: lastExport.exportedAt,
           files: lastExport.files,
           fileStamps: lastExport.fileStamps,
-          montageFormat: getMontageFormat(lastExport.options),
+          montageFormat: getMontageFormat(lastExport.exportSettings),
         }
       : null,
   };
@@ -207,7 +207,7 @@ export async function writeProjectFolderTop(
     store.listSessions().flatMap((session) => store.listDevices(session.id).map((device) => device.personId)),
   );
   const projectFolder: ProjectFolder = {
-    name: store.getMeta("name") || "Projekt",
+    name: store.getMeta("project_name") || "Projekt",
     dataset: getProjectDataset(store),
     researchers: store.listPersons().flatMap((person) => (usedPersonIds.has(person.id) ? [person.name] : [])),
     sessions: sessionsInFolder,

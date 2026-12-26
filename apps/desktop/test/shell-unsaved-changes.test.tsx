@@ -27,7 +27,7 @@ const createChangeNotSavedError = (path = PROJECT.path) =>
   createFailure("core/db/save.changeNotSaved", "outside", {
     stepLabel: "Gerät umbenannt",
     path,
-    failure: "unreachable",
+    reason: "unreachable",
   });
 
 const getBand = () => document.querySelector("[data-unsaved-changes-band]");

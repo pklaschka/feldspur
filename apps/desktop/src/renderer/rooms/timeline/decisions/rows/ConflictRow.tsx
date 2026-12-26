@@ -65,8 +65,8 @@ function ConflictSentence({ decisionPoint }: { decisionPoint: RowProps<"conflict
   const { i18n } = useLingui();
   const choices = getConflictChoices(decisionPoint.source);
   const [usedChoice, otherChoice] = choices;
-  const usedKindName = usedChoice ? getEvidenceKindName(usedChoice.kind, i18n) : "";
-  const otherKindName = otherChoice ? getEvidenceKindName(otherChoice.kind, i18n) : "";
+  const usedKindName = usedChoice ? getEvidenceKindName(usedChoice.evidenceKind, i18n) : "";
+  const otherKindName = otherChoice ? getEvidenceKindName(otherChoice.evidenceKind, i18n) : "";
   const deviceLabel = decisionPoint.group?.deviceLabel ?? "";
   if (decisionPoint.group)
     return (

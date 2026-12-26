@@ -52,7 +52,7 @@ const CONTEXT_TEXT_ID = "e-context-text";
 
 const CONTEXT_BASE = {
   sourceId: null,
-  kind: "diary",
+  sourceKind: "diary",
   personName: "TA",
   made: "",
   notedAtPlainTimeString: null,
@@ -67,7 +67,7 @@ const CONTEXT: ContextView[] = [
     contextPosition: 1,
     diaryEntryId: CONTEXT_TEXT_ID,
     title: "Zwischenstand",
-    diaryMode: "full",
+    contextMode: "full",
     text: "Nach dem zweiten Besuch: Die Enge am Durchgang ist das Thema fast aller Gespräche.",
     textEditable: true,
     canReturn: false,
@@ -79,7 +79,7 @@ const CONTEXT: ContextView[] = [
     contextPosition: 2,
     diaryEntryId: CONTEXT_DIARY_ENTRY_ON_SCAN_SPREAD.id,
     title: "Lageplan",
-    diaryMode: "scan",
+    contextMode: "scan",
     text: "",
     textEditable: false,
     canReturn: true,
@@ -108,7 +108,7 @@ export const TRANSCRIPTION_VIEW: SessionView = {
   diaryEntries: [
     ...DIARY_VIEW.diaryEntries.map((diaryEntry) =>
       TRANSCRIBED_DIARY_ENTRY_IDS.has(diaryEntry.id)
-        ? { ...diaryEntry, isTranscribed: true, diaryMode: "full" as const, fullText: SPOKEN_TEXTS[2]! }
+        ? { ...diaryEntry, isTranscribed: true, diaryEntryMode: "full" as const, fullText: SPOKEN_TEXTS[2]! }
         : diaryEntry,
     ),
     {
@@ -118,7 +118,7 @@ export const TRANSCRIPTION_VIEW: SessionView = {
       label: "K 1",
       title: "Zwischenstand",
       contextPosition: 1,
-      diaryMode: "full",
+      diaryEntryMode: "full",
       fullText: CONTEXT[0]!.text,
       frames: [],
     },

@@ -6,7 +6,7 @@
 import { plural } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
-import type { OriginalsSearch, SourceView } from "../../../shared/api.ts";
+import type { OriginalsSearchResult, SourceView } from "../../../shared/api.ts";
 import { ErrorNote, getMismatchText } from "../../errors/index.ts";
 import type { FileCheckOutcome } from "../../platform/index.ts";
 import { CommandButton, Icon, LinkButton, Note } from "../../ui/index.ts";
@@ -48,7 +48,9 @@ export function FileCheckNote(props: {
     );
   }
   const searchFindings =
-    outcome?.kind === "searched" ? <OriginalsSearchFindings originalsSearch={outcome.originalsSearch} /> : null;
+    outcome?.kind === "searched" ? (
+      <OriginalsSearchFindings originalsSearchResult={outcome.originalsSearchResult} />
+    ) : null;
   if (missingCount + changedCount > 0) {
     return (
       <NotAtPlaceNote
@@ -180,11 +182,11 @@ function NotAtPlaceDetail(props: { missingCount: number; changedCount: number })
 }
 
 /** What a search in a folder came to: linked, passed over (with the reason), stopped early. */
-function OriginalsSearchFindings(props: { originalsSearch: OriginalsSearch }) {
-  const { relinked, rejected, truncated } = props.originalsSearch;
+function OriginalsSearchFindings(props: { originalsSearchResult: OriginalsSearchResult }) {
+  const { relinked, rejected, truncated } = props.originalsSearchResult;
   const relinkedCount = relinked.length;
   const relinkedLabelsText = relinked.map((relinkedFile) => relinkedFile.label).join(", ");
-  const scannedCount = props.originalsSearch.scannedCount;
+  const scannedCount = props.originalsSearchResult.scannedCount;
   return (
     <div className={styles.searchFindings}>
       <p className={relinkedCount > 0 ? styles.relinkedLine : undefined}>
@@ -219,7 +221,7 @@ function OriginalsSearchFindings(props: { originalsSearch: OriginalsSearch }) {
 }
 
 /** A file of the same name that a search passed over, with the reason. */
-function RejectedFile(props: { file: OriginalsSearch["rejected"][number] }) {
+function RejectedFile(props: { file: OriginalsSearchResult["rejected"][number] }) {
   const { i18n } = useLingui();
   const { label: fileLabel, path: filePath, reason } = props.file;
   return (

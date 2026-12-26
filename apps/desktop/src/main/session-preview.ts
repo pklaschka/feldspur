@@ -106,7 +106,9 @@ export function logImageRefJPEGFailure(store: ProjectStore, imageRefJPEGFailure:
 function getUncertainPlacementSourceIds({ timelineInput, resolvedTimeline }: SessionTranscript): Set<Id> {
   return new Set(
     timelineInput.sources
-      .filter((source) => source.kind !== "diary" && resolvedTimeline.placements.get(source.id)?.status === "check")
+      .filter(
+        (source) => source.sourceKind !== "diary" && resolvedTimeline.placements.get(source.id)?.status === "check",
+      )
       .map((source) => source.id),
   );
 }

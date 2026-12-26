@@ -51,14 +51,14 @@ export interface SessionViewBasis {
 
 /** Loads a session and resolves its timeline once, for all parts of its view. */
 export function getSessionViewBasis(store: ProjectStore, sessionId: Id): SessionViewBasis {
-  const input = store.loadResolveInput(sessionId);
-  const resolvedTimeline = resolveTimeline(input);
+  const timelineInput = store.loadResolveInput(sessionId);
+  const resolvedTimeline = resolveTimeline(timelineInput);
   const persons = store.listPersons();
   const analyses = store.listAudioAnalyses(sessionId);
   const scanPages = store.listScanPages(sessionId);
   const scanPageCounts = store.getScanPageCounts(sessionId);
   const labelledScanPagesBySourceId = new Map(
-    getDiaryScansInListOrder(input.sources).map((scan) => [
+    getDiaryScansInListOrder(timelineInput.sources).map((scan) => [
       scan.id,
       getLabelledScanPages(
         scanPages.filter((scanPage) => scanPage.sourceId === scan.id),
@@ -67,7 +67,7 @@ export function getSessionViewBasis(store: ProjectStore, sessionId: Id): Session
     ]),
   );
   const evidenceBySourceId = new Map<Id, TimeEvidence[]>();
-  for (const evidenceItem of [...input.evidence, ...resolvedTimeline.derivedEvidence]) {
+  for (const evidenceItem of [...timelineInput.evidence, ...resolvedTimeline.derivedEvidence]) {
     evidenceBySourceId.set(evidenceItem.sourceId, [
       ...(evidenceBySourceId.get(evidenceItem.sourceId) ?? []),
       evidenceItem,
@@ -76,14 +76,14 @@ export function getSessionViewBasis(store: ProjectStore, sessionId: Id): Session
   return {
     store,
     sessionId,
-    timelineInput: input,
+    timelineInput,
     resolvedTimeline,
     analyses,
     analysisBySourceId: new Map(analyses.map((analysis) => [analysis.sourceId, analysis])),
     persons,
     personNameById: new Map(persons.map((person) => [person.id, person.name])),
-    sourceById: new Map(input.sources.map((source) => [source.id, source])),
-    deviceById: new Map(input.devices.map((device) => [device.id, device])),
+    sourceById: new Map(timelineInput.sources.map((source) => [source.id, source])),
+    deviceById: new Map(timelineInput.devices.map((device) => [device.id, device])),
     evidenceBySourceId,
     scanPages,
     labelledScanPagesBySourceId,

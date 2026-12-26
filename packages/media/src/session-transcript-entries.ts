@@ -83,7 +83,7 @@ const findIdleSources = (
     const placement = resolvedTimeline.placements.get(source.id);
     return (
       placement &&
-      (source.kind === "audio" || source.kind === "video") &&
+      (source.sourceKind === "audio" || source.sourceKind === "video") &&
       placement.startPlainDateTimeMs < segment.endPlainDateTimeMs &&
       placement.endPlainDateTimeMs > segment.startPlainDateTimeMs
     );
@@ -165,8 +165,13 @@ export function createSourceDrafts(basis: SessionTranscriptEntryBasis): SessionT
   const { drafts, push } = createDraftList();
   for (const source of timelineInput.sources) {
     const placement = resolvedTimeline.placements.get(source.id);
-    const isPhoto = source.kind === "photo";
-    if (!placement || source.mainImageId || (!isPhoto && source.kind !== "audio" && source.kind !== "video")) continue;
+    const isPhoto = source.sourceKind === "photo";
+    if (
+      !placement ||
+      source.mainImageId ||
+      (!isPhoto && source.sourceKind !== "audio" && source.sourceKind !== "video")
+    )
+      continue;
     const { startPlainDateTimeMs } = placement;
     const montageMs = plan.toMontageMs(startPlainDateTimeMs, isPhoto ? source.id : undefined);
     if (montageMs === null) continue;
@@ -199,7 +204,7 @@ export function createSourceDrafts(basis: SessionTranscriptEntryBasis): SessionT
       {
         ...shared,
         kind: "start",
-        head: `${source.kind === "video" ? "Video" : "Audio"} ${source.label} beginnt`,
+        head: `${source.sourceKind === "video" ? "Video" : "Audio"} ${source.label} beginnt`,
         body: `${fileAndPerson}${continuationText}. ${timeBasisText}`,
       },
       startPlainDateTimeMs,
@@ -236,10 +241,14 @@ function getReferredRange(
 /** The text of a diary entry as the session transcript writes it: its form, and its text if it is typed up. */
 function formatDiaryEntryText(diaryEntry: DiaryEntry): string {
   const text =
-    diaryEntry.mode === "full" ? diaryEntry.fullText : diaryEntry.mode === "short" ? diaryEntry.shortText : "";
-  const diaryModeLabel =
-    diaryEntry.mode === "full" ? "Volltext" : diaryEntry.mode === "short" ? "Kurzform" : "nur Scan";
-  return text ? `${diaryModeLabel}: ${text}` : diaryModeLabel;
+    diaryEntry.diaryEntryMode === "full"
+      ? diaryEntry.fullText
+      : diaryEntry.diaryEntryMode === "short"
+        ? diaryEntry.shortText
+        : "";
+  const contextModeLabel =
+    diaryEntry.diaryEntryMode === "full" ? "Volltext" : diaryEntry.diaryEntryMode === "short" ? "Kurzform" : "nur Scan";
+  return text ? `${contextModeLabel}: ${text}` : contextModeLabel;
 }
 
 /** Margin notes (= „Randnotizen“) by the diary entry they belong to: they have no position of their own. */

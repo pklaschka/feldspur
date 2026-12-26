@@ -3,7 +3,7 @@
  * caller assembles it again.
  */
 import { useLingui } from "@lingui/react";
-import { findChangeNotSavedValues } from "@feldspur/core/save-failure";
+import { findSaveFailure } from "@feldspur/core/save-failure";
 import { use } from "react";
 import { showToast, type ToastInput } from "../ui/index.ts";
 import { formatErrorLine } from "./describe.ts";
@@ -40,7 +40,7 @@ export function useErrorToast(options: ErrorToastOptions = {}): (error: unknown)
   // Depends only on the catalog, the band and the options, so the React Compiler keeps the same function from one
   // render to the next and an effect that lists it runs again only when the language changes.
   return (error) => {
-    if (isReportedInBand && findChangeNotSavedValues(error)) return;
+    if (isReportedInBand && findSaveFailure(error)) return;
     showToast({
       tone: "bad",
       text: formatErrorLine(error, i18n),

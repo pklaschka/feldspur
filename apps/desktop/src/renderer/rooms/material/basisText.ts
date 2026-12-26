@@ -43,11 +43,11 @@ const getStackedPhotoBasisText = (linkedFileLabel: string) =>
 
 /** What the position of a file rests on, in words; `null` for a file without one. */
 export function getBasisText(
-  { basisKind, kind }: Pick<SourceView, "basisKind" | "kind">,
+  { basisKind, sourceKind }: Pick<SourceView, "basisKind" | "sourceKind">,
   linkedFileLabel: string,
 ): MessageDescriptor | null {
   if (basisKind === null) return null;
-  if (basisKind === "mainImage" && kind === "photo") return getStackedPhotoBasisText(linkedFileLabel);
+  if (basisKind === "mainImage" && sourceKind === "photo") return getStackedPhotoBasisText(linkedFileLabel);
   return BASIS_TEXT[basisKind](linkedFileLabel);
 }
 
@@ -64,8 +64,8 @@ const isBasisKind = (kind: string): kind is BasisKind => Object.hasOwn(BASIS_TEX
  */
 export function getOtherBasisKinds(source: SourceView): BasisKind[] {
   const evidenceKinds = source.evidence
-    .filter((evidence) => evidence.enabled && !evidence.chosen && evidence.kind !== "checked")
-    .map((evidence) => evidence.kind)
+    .filter((evidence) => evidence.enabled && !evidence.chosen && evidence.evidenceKind !== "checked")
+    .map((evidence) => evidence.evidenceKind)
     .filter(isBasisKind);
   const continuesOther = source.continuesSourceId !== null && source.basisKind !== "follows";
   const kinds = continuesOther ? ["follows" as const, ...evidenceKinds] : evidenceKinds;

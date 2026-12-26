@@ -182,7 +182,7 @@ function getLanes(
       const device = audio.source.deviceId;
       if (!device) continue;
       if (!kinds.has(device)) kinds.set(device, new Set());
-      kinds.get(device)!.add(audio.source.kind);
+      kinds.get(device)!.add(audio.source.sourceKind);
       const list = clips.get(device) ?? [];
       clips.set(device, list);
       // If the montage shot follows the previous one of the same source without a gap, they become one continuous bar.

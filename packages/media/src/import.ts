@@ -52,7 +52,7 @@ export interface ImportCandidate {
   fileName: string;
   sizeBytes: number;
   sha256: string;
-  kind: SourceKind;
+  sourceKind: SourceKind;
   /** Length in ms; null for everything except audio and video or if it was not readable. */
   durationMs: number | null;
   /** Raw metadata: `media` (ffprobe, `MediaProbe`) and/or `exif` (`ImageExif`). */
@@ -169,14 +169,14 @@ export function tallyCandidates(candidates: readonly ImportCandidate[], timeZone
   const local = new Set(
     timeZone ? [...groups].filter(([, own]) => isLocalStampLikely(own, timeZone)).map(([key]) => key) : [],
   );
-  const kinds: Partial<Record<SourceKind, number>> = {};
+  const fileCountByKind: Partial<Record<SourceKind, number>> = {};
   const devices = new Set<string>();
   let startPlainDateTimeMs: number | null = null;
   let endPlainDateTimeMs: number | null = null;
   let durationMs = 0;
   for (const candidate of refined) {
-    kinds[candidate.kind] = (kinds[candidate.kind] ?? 0) + 1;
-    if (DEVICE_KINDS.has(candidate.kind)) devices.add(candidate.deviceKey);
+    fileCountByKind[candidate.sourceKind] = (fileCountByKind[candidate.sourceKind] ?? 0) + 1;
+    if (DEVICE_KINDS.has(candidate.sourceKind)) devices.add(candidate.deviceKey);
     durationMs += candidate.durationMs ?? 0;
     const candidateRange = getCandidatePlainDateTimeRange(candidate, timeZone, local.has(candidate.deviceKey));
     if (candidateRange) {
@@ -184,7 +184,7 @@ export function tallyCandidates(candidates: readonly ImportCandidate[], timeZone
       endPlainDateTimeMs = Math.max(endPlainDateTimeMs ?? -Infinity, candidateRange.endPlainDateTimeMs);
     }
   }
-  return { fileCountByKind: kinds, devices: devices.size, startPlainDateTimeMs, endPlainDateTimeMs, durationMs };
+  return { fileCountByKind, devices: devices.size, startPlainDateTimeMs, endPlainDateTimeMs, durationMs };
 }
 
 const EMPTY_TALLY: ScanTally = {
@@ -343,11 +343,11 @@ function getFamilyPrefix(family: string): string {
 /** Device guess as when collecting: model from the metadata, otherwise file name family; diary its own device. */
 export function guessDevice(
   fileName: string,
-  kind: SourceKind,
+  sourceKind: SourceKind,
   exif: ImageExif | null,
   probe: MediaProbe | null,
 ): { key: string; label: string } {
-  if (kind === "diary") return { key: "diary", label: "Tagebuch" };
+  if (sourceKind === "diary") return { key: "diary", label: "Tagebuch" };
   const make = exif?.make ?? probe?.tags["com.apple.quicktime.make"] ?? probe?.tags["make"];
   const model = exif?.model ?? probe?.tags["com.apple.quicktime.model"] ?? probe?.tags["model"];
   if (model) {
@@ -356,7 +356,7 @@ export function guessDevice(
   }
   const family = getFilenameFamily(fileName);
   const prefix = getFamilyPrefix(family);
-  const base = KIND_DEVICE[kind] ?? "Gerät";
+  const base = KIND_DEVICE[sourceKind] ?? "Gerät";
   return { key: `family:${family.toLowerCase()}`, label: prefix ? `${base} ${prefix}` : base };
 }
 
@@ -377,16 +377,16 @@ export async function inspectFile(
   const fileName = basename(path);
   const stats = await stat(path);
   const warnings: ImportWarning[] = [];
-  let kind = classify(fileName);
+  let sourceKind = classify(fileName);
   if (!isShownInApp(fileName)) warnings.push("notShownInApp");
   let probe: MediaProbe | null = null;
   let exif: ImageExif | null = null;
 
-  if (kind === "video" || kind === "audio") {
+  if (sourceKind === "video" || sourceKind === "audio") {
     try {
       probe = await probeMedia(path, { abortSignal: options.abortSignal });
       // Video extension, but only an audio track: treat as an audio recording.
-      if (kind === "video" && !probe.hasVideo && probe.hasAudio) kind = "audio";
+      if (sourceKind === "video" && !probe.hasVideo && probe.hasAudio) sourceKind = "audio";
       if (probe.durationMs === null) warnings.push("durationUnreadable");
     } catch (error) {
       options.abortSignal?.throwIfAborted();
@@ -395,20 +395,20 @@ export async function inspectFile(
       if (error instanceof FeldspurError && error.code === "media/process.toolNotStarted") throw error;
       throw E.fileDamaged({ fileName }, { cause: error });
     }
-    if (kind === "video" && !isVideoCodecShownInApp(probe.videoCodec) && !warnings.includes("notShownInApp")) {
+    if (sourceKind === "video" && !isVideoCodecShownInApp(probe.videoCodec) && !warnings.includes("notShownInApp")) {
       warnings.push("notShownInApp");
     }
-  } else if (kind === "photo" || kind === "diary") {
+  } else if (sourceKind === "photo" || sourceKind === "diary") {
     exif = await readImageExif(path);
     // Second estimate, now with EXIF: an image with camera data is a photo, even if the name sounds like a scan.
-    kind = classify(fileName, { hasCameraExif: !!(exif?.model || exif?.dateTimeOriginal) });
+    sourceKind = classify(fileName, { hasCameraExif: !!(exif?.model || exif?.dateTimeOriginal) });
   }
 
   const pdfPageCount = isPDFName(fileName) ? await findPDFPageCount(path) : null;
-  const evidence = isEvidenceUsefulFor(kind) ? getTimeEvidence(fileName, probe, exif) : [];
-  if (isEvidenceUsefulFor(kind) && evidence.length === 0) warnings.push("noTime");
+  const evidence = isEvidenceUsefulFor(sourceKind) ? getTimeEvidence(fileName, probe, exif) : [];
+  if (isEvidenceUsefulFor(sourceKind) && evidence.length === 0) warnings.push("noTime");
 
-  const device = guessDevice(fileName, kind, exif, probe);
+  const device = guessDevice(fileName, sourceKind, exif, probe);
   const metadata: Record<string, unknown> = {};
   if (probe) metadata.media = probe;
   if (exif) metadata.exif = exif;
@@ -418,8 +418,8 @@ export async function inspectFile(
     fileName,
     sizeBytes: stats.size,
     sha256: await computeFileSha256(path, options),
-    kind,
-    durationMs: kind === "video" || kind === "audio" ? (probe?.durationMs ?? null) : null,
+    sourceKind,
+    durationMs: sourceKind === "video" || sourceKind === "audio" ? (probe?.durationMs ?? null) : null,
     metadata,
     deviceKey: device.key,
     deviceLabel: device.label,
@@ -442,11 +442,11 @@ async function findPDFPageCount(path: string): Promise<number | null> {
 /** One line for the log: what came out of reading a file. */
 function formatCandidate(candidate: ImportCandidate): string {
   const times =
-    candidate.evidence.map((evidence) => `${evidence.kind} ${evidence.detail}`.trim()).join("; ") || "no time";
+    candidate.evidence.map((evidence) => `${evidence.evidenceKind} ${evidence.detail}`.trim()).join("; ") || "no time";
   const warn = candidate.warnings.length
     ? `, notes: ${candidate.warnings.map((warning) => IMPORT_WARNINGS[warning]).join("; ")}`
     : "";
-  return `${candidate.kind}, device “${candidate.deviceLabel}”, SHA-256 ${candidate.sha256.slice(0, 12)}…, time: ${times}${warn}`;
+  return `${candidate.sourceKind}, device “${candidate.deviceLabel}”, SHA-256 ${candidate.sha256.slice(0, 12)}…, time: ${times}${warn}`;
 }
 
 /**
@@ -554,11 +554,11 @@ export function isLocalStampLikely(candidates: ImportCandidate[], timeZone: stri
   let local = 0;
   let utc = 0;
   for (const candidate of candidates) {
-    const named = candidate.evidence.find((evidence) => evidence.kind === "filename");
+    const named = candidate.evidence.find((evidence) => evidence.evidenceKind === "filename");
     // A name in UTC (Pixel) is no good as a local-time comparison.
     if (!named || (named.epochMs !== null && named.epochMs !== undefined)) continue;
     for (const evidence of candidate.evidence) {
-      if (evidence.kind !== "metadata" || evidence.epochMs === null || evidence.epochMs === undefined) continue;
+      if (evidence.evidenceKind !== "metadata" || evidence.epochMs === null || evidence.epochMs === undefined) continue;
       // The start is compared: a stamp at the end of recording (see clip-times.ts) computed back by the length.
       const atMediaMs = evidence.atMediaMs ?? 0;
       const asWritten = Math.abs(evidence.plainDateTimeMs - atMediaMs - named.plainDateTimeMs);
@@ -582,7 +582,7 @@ export function isCameraZoneDifferent(candidates: ImportCandidate[], timeZone: s
   return candidates.some((candidate) =>
     candidate.evidence.some(
       (evidence) =>
-        evidence.kind === "metadata" &&
+        evidence.evidenceKind === "metadata" &&
         evidence.detail.includes("Kamera-XML") &&
         evidence.epochMs != null &&
         evidence.plainDateTimeMs - evidence.epochMs !==
@@ -657,7 +657,7 @@ export function applyImport(
       const source = store.addSource({
         sessionId,
         deviceId: device.id,
-        kind: candidate.kind,
+        sourceKind: candidate.sourceKind,
         title: candidate.fileName,
         originalPath: candidate.path,
         fileName: candidate.fileName,
@@ -704,12 +704,14 @@ export async function rereadSource(
 ): Promise<SourceFileMetadata> {
   let probe: MediaProbe | null = null;
   let exif: ImageExif | null = null;
-  if (source.kind === "video" || source.kind === "audio") probe = await probeMedia(source.originalPath, options);
-  else if (source.kind === "photo" || source.kind === "diary") exif = await readImageExif(source.originalPath);
+  if (source.sourceKind === "video" || source.sourceKind === "audio")
+    probe = await probeMedia(source.originalPath, options);
+  else if (source.sourceKind === "photo" || source.sourceKind === "diary")
+    exif = await readImageExif(source.originalPath);
   const metadata: Record<string, unknown> = { ...source.metadata };
   if (probe) metadata.media = probe;
   if (exif) metadata.exif = exif;
-  const evidence = isEvidenceUsefulFor(source.kind) ? getTimeEvidence(source.fileName, probe, exif) : [];
+  const evidence = isEvidenceUsefulFor(source.sourceKind) ? getTimeEvidence(source.fileName, probe, exif) : [];
   return { source, metadata, evidence };
 }
 
@@ -718,7 +720,7 @@ const READ_KINDS = new Set(["metadata", "filename"]);
 /** Two pieces of evidence with the same key count as the same (comparison old against freshly read). */
 const getEvidenceKey = (evidence: EvidenceDraft) =>
   [
-    evidence.kind,
+    evidence.evidenceKind,
     evidence.clock,
     evidence.atMediaMs,
     evidence.plainDateTimeMs,
@@ -782,7 +784,7 @@ const toCandidate = (
   fileName: fileMetadata.source.fileName,
   sizeBytes: fileMetadata.source.sizeBytes,
   sha256: fileMetadata.source.sha256,
-  kind: fileMetadata.source.kind,
+  sourceKind: fileMetadata.source.sourceKind,
   durationMs: fileMetadata.source.durationMs,
   metadata: fileMetadata.metadata,
   deviceKey,
@@ -813,7 +815,7 @@ function rereadPlan(store: ProjectStore, sessionId: Id, fileMetadataList: Source
  * Only for audio and video with a stored media probe; otherwise `null`.
  */
 function getStoredFileMetadata(source: Source): SourceFileMetadata | null {
-  if (source.kind !== "audio" && source.kind !== "video") return null;
+  if (source.sourceKind !== "audio" && source.sourceKind !== "video") return null;
   const probe = source.metadata.media as MediaProbe | undefined;
   if (!probe) return null;
   return { source, metadata: source.metadata, evidence: getTimeEvidence(source.fileName, probe, null) };
@@ -832,7 +834,7 @@ function findEarlierClips(
 ): { fileMetadata: SourceFileMetadata; candidate: ImportCandidate }[] {
   const keys = new Set(
     candidates
-      .filter((candidate) => candidate.kind === "audio" || candidate.kind === "video")
+      .filter((candidate) => candidate.sourceKind === "audio" || candidate.sourceKind === "video")
       .map((candidate) => candidate.deviceKey),
   );
   const shas = new Set(candidates.map((candidate) => candidate.sha256));
@@ -842,7 +844,7 @@ function findEarlierClips(
     const device = devices.get(key);
     if (!device) continue;
     const own = sources.filter(
-      (source) => source.deviceId === device.id && (source.kind === "audio" || source.kind === "video"),
+      (source) => source.deviceId === device.id && (source.sourceKind === "audio" || source.sourceKind === "video"),
     );
     const fileMetadataList = own.flatMap((source) => getStoredFileMetadata(source) ?? []);
     if (!fileMetadataList.length || fileMetadataList.length !== own.length) continue;
@@ -869,7 +871,9 @@ function planReplacements(
   const all = store.listEvidence(sessionId);
   return fileMetadataList.map((fileMetadata, index) => {
     const fresh = freshAll[index]!;
-    const old = all.filter((evidence) => evidence.sourceId === fileMetadata.source.id && READ_KINDS.has(evidence.kind));
+    const old = all.filter(
+      (evidence) => evidence.sourceId === fileMetadata.source.id && READ_KINDS.has(evidence.evidenceKind),
+    );
     const freshKeys = new Set(fresh.map(getEvidenceKey));
     const oldKeys = new Set(old.map(getEvidenceKey));
     return {

@@ -26,7 +26,7 @@ const KIND_RANK = ["video", "audio", "photo", "diary", "gps", "note", "other"] a
  * @param kinds The kinds of the device's sources; `other` for a device without sources.
  */
 export function findDominantKind(kinds: readonly SourceKind[]): SourceKind {
-  return KIND_RANK.find((kind) => kinds.includes(kind)) ?? "other";
+  return KIND_RANK.find((sourceKind) => kinds.includes(sourceKind)) ?? "other";
 }
 
 /**
@@ -36,7 +36,9 @@ export function findDominantKind(kinds: readonly SourceKind[]): SourceKind {
  * @returns `null` if none of the evidence is a creation time.
  */
 function findDetectedStampMeaning(evidence: readonly TimeEvidence[]): Exclude<StampMeaning, "auto"> | null {
-  const stamps = evidence.filter((stamp) => stamp.kind === "metadata" && stamp.raw.startsWith("creation_time="));
+  const stamps = evidence.filter(
+    (stamp) => stamp.evidenceKind === "metadata" && stamp.raw.startsWith("creation_time="),
+  );
   if (stamps.length === 0) return null;
   return stamps.some((stamp) => stamp.atMediaMs > 0) ? "end" : "start";
 }
@@ -52,7 +54,7 @@ function getDeviceView(basis: SessionViewBasis, device: Device): DeviceView {
   return {
     id: device.id,
     label: device.label,
-    kind: findDominantKind(ownSources.map((source) => source.kind)),
+    sourceKind: findDominantKind(ownSources.map((source) => source.sourceKind)),
     personId: device.personId,
     personName: getPersonNameOfDevice(basis, device),
     personShort: person ? getPersonShort(person) : "",
@@ -62,7 +64,7 @@ function getDeviceView(basis: SessionViewBasis, device: Device): DeviceView {
     sourceCount: ownSources.length,
     hasUTCStamps: ownEvidence.some((evidence) => evidence.epochMs !== null),
     checkedCount: new Set(
-      ownEvidence.filter((evidence) => evidence.kind === "checked").map((evidence) => evidence.sourceId),
+      ownEvidence.filter((evidence) => evidence.evidenceKind === "checked").map((evidence) => evidence.sourceId),
     ).size,
     timestampsAreUTC: device.timestampsAreUTC,
     timeZone: device.timeZone,
@@ -89,7 +91,7 @@ export function getDevicesWithClock(basis: SessionViewBasis, deviceViews: readon
     return ownSources.length > 0 && ownSources.every((source) => source.role === "context");
   };
   return deviceViews.filter(
-    (device) => device.kind !== "diary" && device.kind !== "note" && !holdsOnlyContext(device.id),
+    (device) => device.sourceKind !== "diary" && device.sourceKind !== "note" && !holdsOnlyContext(device.id),
   );
 }
 
@@ -121,7 +123,7 @@ function isSameConflict(first: ConflictCase, other: ConflictCase): boolean {
   if (
     first.deviceId !== other.deviceId ||
     first.usedKind !== other.usedKind ||
-    firstContradiction.kind !== otherContradiction.kind
+    firstContradiction.evidenceKind !== otherContradiction.evidenceKind
   )
     return false;
   if (firstContradiction.cause && firstContradiction.cause === otherContradiction.cause) return true;
@@ -136,11 +138,11 @@ function getConflictGroupView(basis: SessionViewBasis, cases: readonly ConflictC
   const firstCase = cases[0]!;
   const firstContradiction = firstCase.strongestContradiction;
   return {
-    key: `${firstCase.deviceId}:${firstCase.usedKind}:${firstContradiction.kind}:${firstCase.sourceId}`,
+    key: `${firstCase.deviceId}:${firstCase.usedKind}:${firstContradiction.evidenceKind}:${firstCase.sourceId}`,
     deviceId: firstCase.deviceId,
     deviceLabel: basis.deviceById.get(firstCase.deviceId)?.label ?? "",
     usedKind: firstCase.usedKind,
-    otherKind: firstContradiction.kind,
+    otherKind: firstContradiction.evidenceKind,
     sourceIds: cases.map((conflictCase) => conflictCase.sourceId),
     differenceMs: firstContradiction.differenceMs,
     severity: cases.some((conflictCase) => conflictCase.strongestContradiction.severity === "strong")

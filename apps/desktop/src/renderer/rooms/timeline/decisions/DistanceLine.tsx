@@ -18,7 +18,7 @@ export function DistanceLine({ source, choices }: { source: SourceView; choices:
         <Trans comment="Sidebar of a contradiction, below the band of times; {distanceText}: like 7:28 Min.">
           Abstand {distanceText}
         </Trans>
-      ) : source.kind === "video" ? (
+      ) : source.sourceKind === "video" ? (
         <Trans comment="Sidebar of a contradiction of a video, below the band of times; {distanceText}, {lengthText}: like 7:28 Min.">
           Abstand {distanceText} · das Video ist {lengthText} lang
         </Trans>

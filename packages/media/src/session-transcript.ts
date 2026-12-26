@@ -157,8 +157,8 @@ export interface SessionTranscriptHeader {
 export interface SessionTranscriptContext {
   /** Key of the context item; diary entries refer to it through this (`contextRefs`). */
   key: string;
-  // generic: the context goes into the fingerprint of an export with its field names (`export-state.ts`).
-  position: number;
+  /** 1 … n in the order of the context items. */
+  contextPosition: number;
   /**
    * Bold: “Kontext · Karte 2: Standplan”. The wording “Kontext · ” at the beginning is fixed: it goes into the montage ID.
    * The document writes “Kontext: Karte 2: Standplan”, as the diary entries that refer to it do (`f4-transcript.ts`).
@@ -244,23 +244,25 @@ export function createSessionTranscript(
   sessionId: Id,
   options: SessionTranscriptOptions = {},
 ): SessionTranscript {
-  const input = store.loadResolveInput(sessionId);
-  const resolvedTimeline = resolveTimeline(input);
+  const timelineInput = store.loadResolveInput(sessionId);
+  const resolvedTimeline = resolveTimeline(timelineInput);
   const analyses = store.listAudioAnalyses(sessionId);
   const loudEventsBySourceId = new Map(analyses.map((analysis) => [analysis.sourceId, analysis.loudInIdle]));
   const { episodeResult, hasOnlyPauses } = getMontageEpisodes(store, sessionId, {
-    timelineInput: input,
+    timelineInput,
     resolvedTimeline,
     analyses,
   });
   const photos = new Set(
-    input.sources.filter((source) => source.kind === "photo" && !source.mainImageId).map((source) => source.id),
+    timelineInput.sources
+      .filter((source) => source.sourceKind === "photo" && !source.mainImageId)
+      .map((source) => source.id),
   );
   // Last event (photos, scans, diary entries by their noted-at time, as in `computeEpisodes`): after it
   // the video runs one more minute, so its position surely lies in the video.
   const events = [
-    ...input.sources
-      .filter((source) => source.kind !== "audio" && source.kind !== "video")
+    ...timelineInput.sources
+      .filter((source) => source.sourceKind !== "audio" && source.sourceKind !== "video")
       .map((source) => resolvedTimeline.placements.get(source.id)?.startPlainDateTimeMs),
     ...[...resolvedTimeline.diary.values()].map((diaryPlacement) => diaryPlacement.notedAtPlainDateTimeMs),
   ].filter((plainDateTimeMs): plainDateTimeMs is number => plainDateTimeMs !== undefined);
@@ -281,8 +283,8 @@ export function createSessionTranscript(
   );
   const areEpisodesNamed = !hasOnlyPauses && (plan.montageMode === "episodes" || options.episodes === true);
 
-  const sourceById = new Map(input.sources.map((source) => [source.id, source]));
-  const devices = new Map(input.devices.map((device) => [device.id, device]));
+  const sourceById = new Map(timelineInput.sources.map((source) => [source.id, source]));
+  const devices = new Map(timelineInput.devices.map((device) => [device.id, device]));
   const persons = new Map(store.listPersons().map((person) => [person.id, person.name]));
   const getPersonName = (source: Source) => {
     const device = source.deviceId ? devices.get(source.deviceId) : undefined;
@@ -293,10 +295,10 @@ export function createSessionTranscript(
 
   // Context: before the chronology, without time mark (issue #108).
   const scanPages = store.listScanPages(sessionId);
-  const labelledItems = getLabelledContextItems(input, resolvedTimeline, persons, scanPages);
+  const labelledItems = getLabelledContextItems(timelineInput, resolvedTimeline, persons, scanPages);
   const context: SessionTranscriptContext[] = labelledItems.map((contextItem) => ({
     key: contextItem.item.key,
-    position: contextItem.item.contextPosition,
+    contextPosition: contextItem.item.contextPosition,
     head: `Kontext · ${contextItem.name}`,
     details: formatContextHeadDetails(contextItem),
     body: formatContextBody(contextItem),
@@ -304,7 +306,7 @@ export function createSessionTranscript(
   }));
 
   const basis: SessionTranscriptEntryBasis = {
-    timelineInput: input,
+    timelineInput,
     resolvedTimeline,
     plan,
     sourceById,
@@ -356,29 +358,29 @@ export function createSessionTranscript(
 
   const researchers = [
     ...new Set(
-      input.devices.flatMap((device) =>
+      timelineInput.devices.flatMap((device) =>
         device.personId && persons.get(device.personId) ? [persons.get(device.personId)!] : [],
       ),
     ),
   ];
-  const ref = input.devices.find((device) => device.isReference);
+  const ref = timelineInput.devices.find((device) => device.isReference);
   const dataset = getDatasetLines(getSessionDataset(store, sessionId));
   const stated = {
-    title: input.session.title,
-    date: input.session.date,
-    place: input.session.place,
+    title: timelineInput.session.title,
+    date: timelineInput.session.date,
+    place: timelineInput.session.place,
     researchers,
     reference: ref ? ref.label : null,
-    sources: input.sources
+    sources: timelineInput.sources
       .filter(
         (source) => !source.mainImageId && (resolvedTimeline.placements.has(source.id) || isContextSource(source.id)),
       )
       .map((source) => source.label),
-    extra: input.session.extra,
+    extra: timelineInput.session.extra,
     ...(dataset.length ? { dataset } : {}),
   };
   // First the montage's identifier, then the block for the text: the video carries only the first (`montageVideoId`).
-  const montageVideoId = getMontageId(sessionId, plan, areEpisodesNamed, input.sources, resolvedTimeline);
+  const montageVideoId = getMontageId(sessionId, plan, areEpisodesNamed, timelineInput.sources, resolvedTimeline);
   // Images via the file's checksum, not via the source's internal identifier.
   const toImageKey = (imageRef: ImageRef) => [
     sourceById.get(imageRef.sourceId)?.sha256 ?? imageRef.sourceId,
@@ -411,7 +413,7 @@ export function createSessionTranscript(
     episodes: areEpisodesNamed,
     entries,
     context,
-    timelineInput: input,
+    timelineInput,
     resolvedTimeline,
   };
 }

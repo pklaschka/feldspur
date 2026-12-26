@@ -2,6 +2,7 @@
  * What the strip with the whole session (`Minimap`) draws of the files: a bar per recording, a dot per file at one
  * moment. Pure calculation, tested in `apps/desktop/test/session-minimap.test.tsx`.
  */
+import type { SourceKind } from "@feldspur/core";
 import type { SourceView } from "../../shared/api.ts";
 
 /** A thing with a length on the strip. */
@@ -9,7 +10,7 @@ export interface MinimapBar {
   /** Unique among the bars, such as the id of the file. */
   id: string;
   /** Decides row and colour. */
-  kind: SourceView["kind"];
+  sourceKind: SourceKind;
   startPlainDateTimeMs: number;
   endPlainDateTimeMs: number;
 }
@@ -27,14 +28,14 @@ export interface MinimapDot {
  * dots for them.
  */
 export function getMinimapMarks(
-  sources: readonly Pick<SourceView, "id" | "kind" | "startPlainDateTimeMs" | "endPlainDateTimeMs">[],
+  sources: readonly Pick<SourceView, "id" | "sourceKind" | "startPlainDateTimeMs" | "endPlainDateTimeMs">[],
 ): { bars: MinimapBar[]; dots: MinimapDot[] } {
   const bars: MinimapBar[] = [];
   const dots: MinimapDot[] = [];
-  for (const { id, kind, startPlainDateTimeMs, endPlainDateTimeMs } of sources) {
-    if (startPlainDateTimeMs === null || kind === "diary") continue;
+  for (const { id, sourceKind, startPlainDateTimeMs, endPlainDateTimeMs } of sources) {
+    if (startPlainDateTimeMs === null || sourceKind === "diary") continue;
     if (endPlainDateTimeMs !== null && endPlainDateTimeMs > startPlainDateTimeMs) {
-      bars.push({ id, kind, startPlainDateTimeMs, endPlainDateTimeMs });
+      bars.push({ id, sourceKind, startPlainDateTimeMs, endPlainDateTimeMs });
     } else {
       dots.push({ id, plainDateTimeMs: startPlainDateTimeMs });
     }

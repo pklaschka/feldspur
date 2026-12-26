@@ -135,7 +135,7 @@ const onMeasuredNoOp = () => {};
 const isImage = (source: SourceView) => source.previewable && !source.isPDF;
 
 /** Whether a file has a picture the sheet can show: an image, or the first page of a PDF scan. */
-const hasPicture = (source: SourceView) => (source.isPDF ? source.kind === "diary" : source.previewable);
+const hasPicture = (source: SourceView) => (source.isPDF ? source.sourceKind === "diary" : source.previewable);
 
 /**
  * The picture of the file (an image, or the first page of a PDF scan) with the way to see it large under the

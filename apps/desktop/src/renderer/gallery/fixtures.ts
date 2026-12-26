@@ -63,7 +63,7 @@ export const RECENT: readonly RecentProject[] = [
       sourceLabel: "V-01",
     },
   },
-  { ...createRecentProject("Otter-Test"), lastPlace: { kind: "project", part: "log" } },
+  { ...createRecentProject("Otter-Test"), lastPlace: { kind: "project", projectPart: "log" } },
   { ...createRecentProject("Lehrforschung Sommersemester"), lastPlace: { kind: "overview" } },
   createRecentProject("Verschwunden", true),
 ];
@@ -72,7 +72,9 @@ export const RECENT: readonly RecentProject[] = [
 export const CITATION: CitationInfo = { version: "0.6.0", releasePlainDateString: "2026-12-01", versionDoi: null };
 
 /** The sample session's sound and video recordings: all of them analysed. */
-const RECORDING_COUNT = SOURCES.filter((source) => source.kind === "audio" || source.kind === "video").length;
+const RECORDING_COUNT = SOURCES.filter(
+  (source) => source.sourceKind === "audio" || source.sourceKind === "video",
+).length;
 
 /**
  * What a session holds, complete as the main process answers it (`getSessionView`): devices and files from
@@ -85,7 +87,7 @@ export const SESSION_VIEW: SessionView = {
   recordingWithSoundCount: RECORDING_COUNT,
   sources: SOURCES,
   allDevices: DEVICES,
-  devices: DEVICES.filter((device) => device.kind !== "diary"),
+  devices: DEVICES.filter((device) => device.sourceKind !== "diary"),
   anchors: ANCHORS,
   placementsBeforeChange: [],
   proposals: PROPOSALS,
@@ -124,7 +126,7 @@ export const SESSION_VIEW: SessionView = {
         endPlainDateTimeMs: getSessionPlainDateTimeMs(10, 56),
       },
       lookbackMinutes: null,
-      diaryMode: "short",
+      diaryEntryMode: "short",
       frames: [{ sourceId: "t2", diaryPageNumber: 2, diaryPageLabel: "2", x: 0.1, y: 0.2, width: 0.8, height: 0.3 }],
       role: "timeline",
       title: "",
@@ -165,7 +167,7 @@ const ENVELOPE_RATE = 4;
  * The same for every run, so pictures of the gallery do not differ.
  */
 export const ENVELOPES = Object.fromEntries(
-  SOURCES.filter((source) => (source.kind === "audio" || source.kind === "video") && source.durationMs).map(
+  SOURCES.filter((source) => (source.sourceKind === "audio" || source.sourceKind === "video") && source.durationMs).map(
     (source, rowIndex) => {
       const loudnessValues = Uint8Array.from(
         { length: Math.round((source.durationMs! / 1000) * ENVELOPE_RATE) },

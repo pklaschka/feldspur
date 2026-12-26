@@ -13,7 +13,7 @@ import { CLOCK_WORD_ON_SCREEN, toLineTextWithClockWord, toTextWithClockWord } fr
 import type { SessionTranscript, SessionTranscriptEntry } from "../session-transcript.ts";
 
 /** What a short label names: a recording (“A-01”, “V-02”), a photo (“F-010”) or a diary entry (“T-02 · 2”). */
-type ShortLabelKind = Extract<Source["kind"], "audio" | "video" | "photo" | "diary">;
+type ShortLabelKind = Extract<Source["sourceKind"], "audio" | "video" | "photo" | "diary">;
 
 /** A line of the session transcript in its short form. */
 export interface ShortLine {
@@ -114,8 +114,9 @@ export function getShortLine(
     origin && origin.kind !== "episode"
       ? sessionTranscript.timelineInput.sources.find(({ id }) => id === origin.id)
       : undefined;
-  if (!source || (source.kind !== "audio" && source.kind !== "video" && source.kind !== "photo")) return null;
-  const shortLabel = { text: source.label, kind: source.kind };
+  if (!source || (source.sourceKind !== "audio" && source.sourceKind !== "video" && source.sourceKind !== "photo"))
+    return null;
+  const shortLabel = { text: source.label, kind: source.sourceKind };
   if (entry.kind === "line") {
     const deviceLabel = sessionTranscript.timelineInput.devices.find((device) => device.id === source.deviceId)?.label;
     return {
@@ -138,7 +139,7 @@ export function getShortLine(
   if (entry.kind === "start")
     return {
       shortLabel,
-      title: `${source.kind === "video" ? "Video" : "Audio"} ${source.fileName} beginnt`,
+      title: `${source.sourceKind === "video" ? "Video" : "Audio"} ${source.fileName} beginnt`,
       details: lineText,
       body: "",
     };

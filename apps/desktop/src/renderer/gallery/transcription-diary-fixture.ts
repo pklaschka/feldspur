@@ -58,7 +58,7 @@ export function getViewWithChangedDiaryEntries(
 export const DIARY_TRANSCRIPTION_VIEW: SessionView = {
   ...getViewWithChangedDiaryEntries(TRANSCRIPTION_VIEW, {
     [OPEN_DIARY_ENTRY_ID]: {
-      diaryMode: "full",
+      diaryEntryMode: "full",
       fullText: OPEN_DIARY_ENTRY_FULL_TEXT,
       isTranscribed: true,
       continuation: null,
@@ -66,7 +66,7 @@ export const DIARY_TRANSCRIPTION_VIEW: SessionView = {
       refs: [FRAMED_CONTEXT_KEY],
     },
     [WAITING_DIARY_ENTRY_ID]: {
-      diaryMode: "scan",
+      diaryEntryMode: "scan",
       fullText: "",
       isTranscribed: false,
       notedAtPlainTimeString: "11:52",
@@ -111,15 +111,15 @@ type DiaryStandIns = Pick<
 
 /** A context text as `createContextText` makes it, at the end of the context items. */
 function createContextTextEntry(sessionView: SessionView, diaryEntryId: string, title: string, text: string) {
-  const position = sessionView.context.length + 1;
+  const contextPosition = sessionView.context.length + 1;
   const diaryEntry: DiaryEntryView = {
     ...CONTEXT_DIARY_ENTRY_ON_SCAN_SPREAD,
     id: diaryEntryId,
     diaryEntryNumberInSession: sessionView.diaryEntries.length + 1,
-    label: `K ${position}`,
+    label: `K ${contextPosition}`,
     title,
-    contextPosition: position,
-    diaryMode: "full",
+    contextPosition,
+    diaryEntryMode: "full",
     fullText: text,
     isTranscribed: true,
     frames: [],
@@ -127,11 +127,11 @@ function createContextTextEntry(sessionView: SessionView, diaryEntryId: string, 
   const context: ContextView = {
     ...sessionView.context[0]!,
     key: `entry:${diaryEntryId}`,
-    contextPosition: position,
+    contextPosition,
     diaryEntryId,
     sourceId: null,
     title,
-    diaryMode: "full",
+    contextMode: "full",
     text,
     textEditable: true,
     canReturn: false,
@@ -151,9 +151,9 @@ const PHOTO_CONTEXT: ContextView = {
   contextPosition: 3,
   diaryEntryId: null,
   sourceId: CONTEXT_PHOTO_ID,
-  kind: "photo",
+  sourceKind: "photo",
   title: "Aushang am Eingang",
-  diaryMode: "scan",
+  contextMode: "scan",
   text: "",
   textEditable: false,
   made: "hängt seit dem Frühjahr, fotografiert beim ersten Besuch",

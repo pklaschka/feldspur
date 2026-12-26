@@ -1669,7 +1669,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       input.accept = "video/mp4,.mp4";
       input.addEventListener("change", () => {
         const file = input.files?.[0];
-        resolve(file ? { file: file, handle: null } : null);
+        resolve(file ? { file, handle: null } : null);
       });
       input.addEventListener("cancel", () => resolve(null));
       input.click();
@@ -1720,7 +1720,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     mp4AudioInfo: Mp4AudioInfo;
     audioContext: AudioContext;
     master: GainNode;
-    /** One gain node per audio track of the file (index like `info.audio`). */
+    /** One gain node per audio track of the file (index like `mp4AudioInfo.audio`). */
     gains: GainNode[];
     /** Measures what the device tracks really give (`checkIsAudible`). */
     meter: AnalyserNode;
@@ -1770,22 +1770,22 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
    * devices every choice is one of them or both, which the browser plays by itself.
    */
   const canVideoFileBeNeeded = () => hasBrowserTracks() && controllable.length > 2 && canUseEngine();
-  function createEngine(file: File, info: Mp4AudioInfo): Engine {
+  function createEngine(file: File, mp4AudioInfo: Mp4AudioInfo): Engine {
     const audioContext = new AudioContext({ latencyHint: "playback" });
     const master = audioContext.createGain();
     master.connect(audioContext.destination);
     // Before the volume: a volume of zero is not a fault.
     const meter = audioContext.createAnalyser();
     meter.connect(master);
-    const gains = info.audio.map(() => {
+    const gains = mp4AudioInfo.audio.map(() => {
       const gain = audioContext.createGain();
       gain.connect(meter);
       return gain;
     });
     return {
       file,
-      mp4AudioInfo: info,
-      audioContext: audioContext,
+      mp4AudioInfo,
+      audioContext,
       master,
       meter,
       gains,
@@ -2244,12 +2244,12 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
    * Whether this is the montage video the page belongs to. Length and number of audio tracks alone do not tell: another
    * session can have the same, and its sound would then play to this picture.
    */
-  function isExpectedVideo(info: Mp4AudioInfo): boolean {
-    const montageVideoId = findMontageVideoId(info);
+  function isExpectedVideo(mp4AudioInfo: Mp4AudioInfo): boolean {
+    const montageVideoId = findMontageVideoId(mp4AudioInfo);
     return (
       (montageVideoId === undefined || montageVideoId === videoKey) &&
-      info.audio.length === viewerData.audio.length &&
-      Math.abs(info.durationSeconds - DURATION_SECONDS) <= 2
+      mp4AudioInfo.audio.length === viewerData.audio.length &&
+      Math.abs(mp4AudioInfo.durationSeconds - DURATION_SECONDS) <= 2
     );
   }
 
@@ -2281,27 +2281,32 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   async function grantTracks(file: File, handle: FileSystemFileHandle | null, quiet = false): Promise<boolean> {
     getElement("track-control-wait").hidden = quiet;
     getElement("track-control-error").hidden = true;
-    let info: Mp4AudioInfo | null = null;
+    let mp4AudioInfo: Mp4AudioInfo | null = null;
     try {
-      info = await readMp4(
+      mp4AudioInfo = await readMp4(
         async (offset, length) => new Uint8Array(await file.slice(offset, offset + length).arrayBuffer()),
         file.size,
       );
     } catch {
-      info = null;
+      mp4AudioInfo = null;
     }
     getElement("track-control-wait").hidden = true;
-    if (!info || !isExpectedVideo(info)) {
+    if (!mp4AudioInfo || !isExpectedVideo(mp4AudioInfo)) {
       if (!quiet)
         showTrackControlError(
           "Das ist ein anderes Video.",
-          info
-            ? formatVideoFacts(file.name, info.durationSeconds, info.audio.length, findMontageVideoId(info))
+          mp4AudioInfo
+            ? formatVideoFacts(
+                file.name,
+                mp4AudioInfo.durationSeconds,
+                mp4AudioInfo.audio.length,
+                findMontageVideoId(mp4AudioInfo),
+              )
             : `${file.name} · kein MP4-Video`,
         );
       return false;
     }
-    const track = info.audio[1] ?? info.audio[0]!;
+    const track = mp4AudioInfo.audio[1] ?? mp4AudioInfo.audio[0]!;
     const support = await AudioDecoder.isConfigSupported({
       codec: track.codec,
       sampleRate: track.sampleRate,
@@ -2316,7 +2321,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       stopEngine();
       void engine.audioContext.close().catch(() => {});
     }
-    engine = createEngine(file, info);
+    engine = createEngine(file, mp4AudioInfo);
     if (handle) await requestVideoStore("readwrite", (store) => store.put(handle, videoKey));
     setTrackControl("free");
     return true;
@@ -2390,9 +2395,9 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     state.query = toSearchableText(state.searchText.trim()).folded;
     state.hits = entries
       .filter(isVisible)
-      .flatMap((entry) =>
-        entry.bodies.flatMap((body) =>
-          findMatches(body.node, body.text).map((match) => ({ transcriptEntry: entry, match })),
+      .flatMap((transcriptEntry) =>
+        transcriptEntry.bodies.flatMap((body) =>
+          findMatches(body.node, body.text).map((match) => ({ transcriptEntry, match })),
         ),
       );
     const contextMatches = contextItems.flatMap((item) => (item.body ? findMatches(item.body, item.text) : []));

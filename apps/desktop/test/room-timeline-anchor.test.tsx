@@ -308,7 +308,7 @@ describe("“Anker setzen” in the task panel", () => {
       ...SESSION_VIEW,
       sources: SESSION_VIEW.sources.map((source) => ({
         ...source,
-        hasAudioAnalysis: source.kind === "audio" || source.kind === "video",
+        hasAudioAnalysis: source.sourceKind === "audio" || source.sourceKind === "video",
       })),
       proposals: [],
     };
@@ -565,7 +565,7 @@ describe("“Anker setzen” in the task panel", () => {
     const sessionView: SessionView = {
       ...SESSION_VIEW,
       sources: SESSION_VIEW.sources.map((source) =>
-        source.deviceId === "phone" && source.kind === "photo"
+        source.deviceId === "phone" && source.sourceKind === "photo"
           ? { ...source, deviceClockStartPlainDateTimeMs: null }
           : source,
       ),
@@ -616,7 +616,7 @@ describe("“Anker setzen” in the task panel", () => {
     const sessionView: SessionView = {
       ...SESSION_VIEW,
       sources: SESSION_VIEW.sources.map((source) =>
-        source.deviceId === "phone" && source.kind === "photo"
+        source.deviceId === "phone" && source.sourceKind === "photo"
           ? { ...source, deviceClockStartPlainDateTimeMs: null }
           : source,
       ),
@@ -723,7 +723,7 @@ describe("the space bar in “Anker setzen”", () => {
   const VIEW_WITH_PHONE_VIDEO: SessionView = {
     ...SESSION_VIEW,
     sources: SESSION_VIEW.sources.map((source) =>
-      source.deviceId === "phone" && source.kind === "photo"
+      source.deviceId === "phone" && source.sourceKind === "photo"
         ? { ...source, deviceClockStartPlainDateTimeMs: null }
         : source,
     ),

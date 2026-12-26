@@ -47,7 +47,7 @@ function StaleChangeSentence(props: { change: SourceView["conflict"]["staleBecau
   const { i18n } = useLingui();
   // The view sends the evidence of every change along; without it the general name “Zeitbeleg” stands.
   const evidence = source.evidence.find((candidate) => candidate.id === change.evidenceId);
-  const kindName = getEvidenceKindName(evidence?.kind ?? "", i18n);
+  const kindName = getEvidenceKindName(evidence?.evidenceKind ?? "", i18n);
   if (change.decidedDifferenceMs === null) {
     const timeText = evidence?.compare ? toPlainTimeStringWithSeconds(evidence.compare.startPlainDateTimeMs) : "–";
     return (

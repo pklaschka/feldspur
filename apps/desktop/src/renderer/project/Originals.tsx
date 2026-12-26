@@ -7,7 +7,7 @@
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
-import type { FileCheckRun, OriginalsSearch, ProjectOriginals } from "../../shared/api.ts";
+import type { FileCheckRun, OriginalsSearchResult, ProjectOriginals } from "../../shared/api.ts";
 import { ErrorNote, getMismatchText } from "../errors/index.ts";
 import { formatDateTime } from "../i18n/index.ts";
 import { Button, FileCheckRunHeadline, LinkButton, Note, Progress, Sheet } from "../ui/index.ts";
@@ -193,7 +193,7 @@ function RunProgress(props: { activeRun: FileCheckRun; onCancel: () => void }) {
 }
 
 /** What the last search came to: linked again, passed over with the reason, stopped early. */
-function OriginalsSearchNote(props: { searchResult: OriginalsSearch; onDismiss: () => void }) {
+function OriginalsSearchNote(props: { searchResult: OriginalsSearchResult; onDismiss: () => void }) {
   const { relinked, rejected, truncated } = props.searchResult;
   const relinkedCount = relinked.length;
   const scannedCount = props.searchResult.scannedCount;
@@ -242,7 +242,7 @@ function OriginalsSearchNote(props: { searchResult: OriginalsSearch; onDismiss: 
 }
 
 /** A file of the same name that a search passed over, with the reason. */
-function RejectedFile(props: { file: OriginalsSearch["rejected"][number] }) {
+function RejectedFile(props: { file: OriginalsSearchResult["rejected"][number] }) {
   const { i18n } = useLingui();
   const { label: fileLabel, path: filePath, reason } = props.file;
   return (

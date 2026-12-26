@@ -6,8 +6,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useEffectEvent, useRef } from "react";
 import type { DiaryEntryView } from "../../../../shared/api.ts";
 import { Field, TextArea, TextInput } from "../../../ui/index.ts";
-import { TEXT_FIELD_BY_DIARY_MODE } from "./diaryEntryDraft.ts";
-import { DiaryModeChoice } from "./DiaryModeChoice.tsx";
+import { TEXT_FIELD_BY_DIARY_ENTRY_MODE } from "./diaryEntryDraft.ts";
+import { DiaryEntryModeChoice } from "./DiaryEntryModeChoice.tsx";
 import { isContextDiaryEntry, isContextTextWithoutScan } from "./diaryTranscriptionOrder.ts";
 import type { DiaryEntryDraftHandle } from "./useDiaryEntryDraft.ts";
 import styles from "./DiaryEntryTextFields.module.css";
@@ -54,7 +54,7 @@ export function DiaryEntryTextFields(props: DiaryEntryTextFieldsProps) {
   const { draft } = draftHandle;
   const isContext = isContextDiaryEntry(diaryEntry);
   const isTextOnly = isContextTextWithoutScan(diaryEntry);
-  const textField = TEXT_FIELD_BY_DIARY_MODE[isTextOnly ? "full" : draft.diaryMode];
+  const textField = TEXT_FIELD_BY_DIARY_ENTRY_MODE[isTextOnly ? "full" : draft.diaryEntryMode];
   const { titleRef, textRef } = useFocusOnOpening(diaryEntry);
   const textLabel = isContext
     ? t({ comment: "Name of the text field of a context item in its sheet, read out only", message: "Text" })
@@ -76,11 +76,11 @@ export function DiaryEntryTextFields(props: DiaryEntryTextFieldsProps) {
         </Field>
       )}
       {!isTextOnly && (
-        <DiaryModeChoice
-          diaryMode={draft.diaryMode}
+        <DiaryEntryModeChoice
+          diaryEntryMode={draft.diaryEntryMode}
           isInSessionTranscript={props.isInSessionTranscript}
           hasScanFrame={diaryEntry.frames.length > 0}
-          onChoose={draftHandle.chooseMode}
+          onChoose={draftHandle.chooseDiaryEntryMode}
         />
       )}
       {textField === null ? (

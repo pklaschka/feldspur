@@ -82,7 +82,7 @@ export function getStereoPairSide(source: SourceView, startMediaMs: number): Ste
     sourceId: source.id,
     label: source.label,
     deviceLabel: source.deviceLabel,
-    isVideo: source.kind === "video",
+    isVideo: source.sourceKind === "video",
     startMediaMs,
     startPlainDateTimeMs: source.startPlainDateTimeMs,
     appliedVolume: getAppliedVolumeOfSource(source),

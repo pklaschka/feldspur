@@ -81,8 +81,8 @@ export function DeviceCard(props: DeviceCardProps) {
       sectionProps={dropTarget.targetProps}
       className={styles.deviceCard}
       heading={
-        <span className={styles.deviceName} data-kind={device?.kind ?? "other"}>
-          <Icon name={KIND_ICON[device?.kind ?? "other"]} />
+        <span className={styles.deviceName} data-kind={device?.sourceKind ?? "other"}>
+          <Icon name={KIND_ICON[device?.sourceKind ?? "other"]} />
           <DeviceName deviceLabel={deviceLabel} renaming={isRenaming} onDone={finishRenaming} />
         </span>
       }

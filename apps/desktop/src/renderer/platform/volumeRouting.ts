@@ -48,8 +48,8 @@ export interface VolumeRouting {
  * @param appliedVolume What is done to the sound at first (`getAppliedVolume`); `null` passes it through unchanged.
  */
 export function createVolumeRouting(audioContext: AudioContext, appliedVolume: AppliedVolume | null): VolumeRouting {
-  const input = new GainNode(audioContext);
-  const output = new GainNode(audioContext);
+  const inputNode = new GainNode(audioContext);
+  const outputNode = new GainNode(audioContext);
   // Web Audio adds the makeup gain itself (`COMPRESSOR.makeupDb` is its formula), FFmpeg gets it spelled out.
   const compressor = new DynamicsCompressorNode(audioContext, {
     threshold: COMPRESSOR.thresholdDb,
@@ -70,18 +70,18 @@ export function createVolumeRouting(audioContext: AudioContext, appliedVolume: A
     const isSame =
       currentAppliedVolume !== undefined &&
       currentAppliedVolume?.gainDb === nextAppliedVolume?.gainDb &&
-      currentAppliedVolume?.isCompressed === nextAppliedVolume?.isCompressed;
+      currentAppliedVolume?.isVolumeCompressed === nextAppliedVolume?.isVolumeCompressed;
     if (isSame) return;
     currentAppliedVolume = nextAppliedVolume;
-    for (const node of [input, compressor, limiter]) node.disconnect();
-    input.gain.value = nextAppliedVolume ? toGain(nextAppliedVolume.gainDb) : 1;
+    for (const node of [inputNode, compressor, limiter]) node.disconnect();
+    inputNode.gain.value = nextAppliedVolume ? toGain(nextAppliedVolume.gainDb) : 1;
     // Unchanged means untouched: no limiter either, as the montage applies no filter then.
-    if (!nextAppliedVolume) input.connect(output);
-    else if (nextAppliedVolume.isCompressed) input.connect(compressor).connect(limiter).connect(output);
-    else input.connect(limiter).connect(output);
+    if (!nextAppliedVolume) inputNode.connect(outputNode);
+    else if (nextAppliedVolume.isVolumeCompressed) inputNode.connect(compressor).connect(limiter).connect(outputNode);
+    else inputNode.connect(limiter).connect(outputNode);
   };
   setAppliedVolume(appliedVolume);
-  return { inputNode: input, outputNode: output, setAppliedVolume };
+  return { inputNode, outputNode, setAppliedVolume };
 }
 
 /** One audio context for every player routed by `applyVolume`, made when the first one needs it. */

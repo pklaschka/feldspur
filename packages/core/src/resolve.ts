@@ -101,7 +101,7 @@ export type ConflictCause = "utc" | "hours" | "clock";
 /** A piece of time evidence compared with the position used: one row of the evidence list in the inspector. */
 export interface EvidenceComparison {
   evidenceId: Id;
-  kind: EvidenceKind;
+  evidenceKind: EvidenceKind;
   /** Start of the source if this evidence applied (`PlainDateTimeMs`, device clock corrected). */
   startPlainDateTimeMs: PlainDateTimeMs;
   uncertaintyMs: number;
@@ -416,7 +416,7 @@ export function getEffectivePlainDateTimeMs(
 export function findDeviceClockEvidence(evidence: readonly TimeEvidence[]): TimeEvidence | undefined {
   return evidence
     .filter((evidenceItem) => evidenceItem.enabled && evidenceItem.clock === "device")
-    .toSorted((a, b) => a.uncertaintyMs - b.uncertaintyMs || KIND_RANK[a.kind] - KIND_RANK[b.kind])[0];
+    .toSorted((a, b) => a.uncertaintyMs - b.uncertaintyMs || KIND_RANK[a.evidenceKind] - KIND_RANK[b.evidenceKind])[0];
 }
 
 /**
@@ -482,7 +482,7 @@ function getCandidates(
  */
 function followBasis(candidates: Candidate[]): Candidate[] {
   return candidates.map((candidate) => {
-    const decision = candidate.evidence.kind === "checked" ? candidate.evidence.decision : null;
+    const decision = candidate.evidence.evidenceKind === "checked" ? candidate.evidence.decision : null;
     if (!decision?.basisId) return candidate;
     const basis = candidates.find(
       (basisCandidate) =>
@@ -510,13 +510,13 @@ function followBasis(candidates: Candidate[]): Candidate[] {
 function pickBest(candidates: Candidate[]): Candidate | undefined {
   return candidates.toSorted((candidateA, candidateB) => {
     // Confirmed before by hand: a new manual entry removes the confirmation (apps/desktop/src/main/edits.ts).
-    for (const kind of ["checked", "manual"] as const)
-      if ((candidateA.evidence.kind === kind) !== (candidateB.evidence.kind === kind))
-        return candidateA.evidence.kind === kind ? -1 : 1;
+    for (const evidenceKind of ["checked", "manual"] as const)
+      if ((candidateA.evidence.evidenceKind === evidenceKind) !== (candidateB.evidence.evidenceKind === evidenceKind))
+        return candidateA.evidence.evidenceKind === evidenceKind ? -1 : 1;
     if (candidateA.trusted !== candidateB.trusted) return candidateA.trusted ? -1 : 1;
     if (candidateA.uncertaintyMs !== candidateB.uncertaintyMs)
       return candidateA.uncertaintyMs - candidateB.uncertaintyMs;
-    return KIND_RANK[candidateA.evidence.kind] - KIND_RANK[candidateB.evidence.kind];
+    return KIND_RANK[candidateA.evidence.evidenceKind] - KIND_RANK[candidateB.evidence.evidenceKind];
   })[0];
 }
 
@@ -534,23 +534,23 @@ const formatDate = (plainDateString: string) => {
 
 /** Why exactly this evidence applies, as part of a sentence (“genaueste Angabe (sekundengenau statt nur Minute)”). */
 function formatChoiceReason(best: Candidate, candidates: Candidate[]): string {
-  if (best.evidence.kind === "checked")
+  if (best.evidence.evidenceKind === "checked")
     return best.evidence.decision
       ? `deine Entscheidung vom ${formatDate(best.evidence.decision.at)}`
       : "von dir geprüft";
   const others = candidates.filter((candidate) => candidate !== best);
   if (!others.length) return "einziger Zeitbeleg";
-  if (best.evidence.kind === "manual") return "von Hand eingetragen, das geht vor gelesenen Zeiten";
+  if (best.evidence.evidenceKind === "manual") return "von Hand eingetragen, das geht vor gelesenen Zeiten";
   const next = pickBest(others)!;
   if (best.trusted && !next.trusted) return "einzige Angabe, die nicht an einer unabgeglichenen Uhr hängt";
   if (best.uncertaintyMs < next.uncertaintyMs) {
     const [bestPrecision, nextPrecision] = [formatPrecision(best.uncertaintyMs), formatPrecision(next.uncertaintyMs)];
     return bestPrecision === nextPrecision
-      ? `etwas genauer als ${KIND_SENTENCE[next.evidence.kind]}`
+      ? `etwas genauer als ${KIND_SENTENCE[next.evidence.evidenceKind]}`
       : `genaueste Angabe (${bestPrecision} statt ${nextPrecision})`;
   }
-  if (best.evidence.kind !== next.evidence.kind)
-    return `bei gleicher Genauigkeit gehen ${KIND_SENTENCE[best.evidence.kind]} vor ${KIND_SENTENCE[next.evidence.kind]}`;
+  if (best.evidence.evidenceKind !== next.evidence.evidenceKind)
+    return `bei gleicher Genauigkeit gehen ${KIND_SENTENCE[best.evidence.evidenceKind]} vor ${KIND_SENTENCE[next.evidence.evidenceKind]}`;
   return "erste von gleich guten Angaben";
 }
 
@@ -576,7 +576,7 @@ function compareEvidence(
   const out = all.map((candidate): EvidenceComparison => {
     const base = {
       evidenceId: candidate.evidence.id,
-      kind: candidate.evidence.kind,
+      evidenceKind: candidate.evidence.evidenceKind,
       startPlainDateTimeMs: candidate.startPlainDateTimeMs,
       uncertaintyMs: candidate.uncertaintyMs,
       evidencePlainDateTimeMs: candidate.evidence.plainDateTimeMs,
@@ -614,7 +614,7 @@ function compareEvidence(
 /** Summarize contradictions and check a decision (“geprüft” evidence) against today's state. */
 function summarizeConflicts(best: Candidate, comparison: EvidenceComparison[]): ConflictSummary {
   const live = comparison.filter((liveComparison) => liveComparison.enabled && liveComparison.verdict === "conflict");
-  const checked = best.evidence.kind === "checked";
+  const checked = best.evidence.evidenceKind === "checked";
   const decision = checked ? best.evidence.decision : null;
   const staleBecause: ConflictSummary["staleBecause"] = [];
   if (decision) {
@@ -652,7 +652,7 @@ function placeDiaryPages(input: ResolveInput, diary: Map<Id, DiaryPlacement>, pl
   // Frames on further images of a page count for its main image.
   const mainImageIdBySourceId = new Map(input.sources.map((source) => [source.id, source.mainImageId ?? source.id]));
   for (const source of input.sources) {
-    if (source.kind !== "diary" || source.mainImageId) continue;
+    if (source.sourceKind !== "diary" || source.mainImageId) continue;
     // Context entries and margin notes do not fix a page and are not missing either: they do not belong in the
     // chronology on their own.
     const diaryEntries = input.diaryEntries.filter(
@@ -726,7 +726,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
     placements = new Map();
     candidates = new Map();
     for (const source of input.sources) {
-      if (source.kind === "diary") continue;
+      if (source.sourceKind === "diary") continue;
       const device = source.deviceId ? deviceById.get(source.deviceId) : undefined;
       const clock = source.deviceId ? clocks.get(source.deviceId) : undefined;
       const evidence = [
@@ -756,7 +756,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
         notes.push(`Widerspruch ${formatDuration(conflictItem.differenceMs, { sign: true })}`);
       if (conflict.state === "stale") notes.unshift("Entscheidung neu prüfen");
       // Checked means: the researcher has seen the position and found it correct. Notes stay.
-      const checked = best.evidence.kind === "checked";
+      const checked = best.evidence.evidenceKind === "checked";
       if (checked) notes.unshift("geprüft");
       const ok =
         (checked && conflict.state !== "stale") ||
@@ -767,7 +767,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
         endPlainDateTimeMs: best.startPlainDateTimeMs + (source.durationMs ?? 0),
         uncertaintyMs: best.uncertaintyMs,
         basis: {
-          kind: best.evidence.kind,
+          kind: best.evidence.evidenceKind,
           evidenceId: best.evidence.id,
           detail: best.evidence.detail,
           reason: formatChoiceReason(best, enabledCandidates),
@@ -789,7 +789,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
   const chainTrusted = new Set<Id>();
   const applyFollowUpChain = () => {
     chainTrusted.clear();
-    const pending = input.sources.filter((source) => source.continuesSourceId && source.kind !== "diary");
+    const pending = input.sources.filter((source) => source.continuesSourceId && source.sourceKind !== "diary");
     for (let round = 0; round < pending.length; round++) {
       let changed = false;
       for (const source of pending) {
@@ -850,7 +850,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
     if (!clock || clock.offsetMs !== null) continue;
     const enabledEvidence = (evidenceBySource.get(unsyncedSource.id) ?? []).filter((evidence) => evidence.enabled);
     const spoken = enabledEvidence
-      .filter((evidence) => evidence.kind === "spoken" && evidence.clock === "reference")
+      .filter((evidence) => evidence.evidenceKind === "spoken" && evidence.clock === "reference")
       .sort((a, b) => a.uncertaintyMs - b.uncertaintyMs)[0];
     const device = deviceById.get(unsyncedSource.deviceId!);
     const deviceClockEvidence = findDeviceClockEvidence(enabledEvidence);
@@ -924,7 +924,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
           ? otherCands.find((otherCandidate) => otherCandidate.evidence.id === otherPlacement.basis.evidenceId)
               ?.evidence
           : undefined;
-        const followedId = usedEv?.kind === "checked" ? usedEv.decision?.basisId : undefined;
+        const followedId = usedEv?.evidenceKind === "checked" ? usedEv.decision?.basisId : undefined;
         const onDeviceClock =
           usedEv?.clock === "device" ||
           (!!followedId &&
@@ -1003,7 +1003,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
           derived.push({
             id,
             sourceId: other.sourceId,
-            kind: "anchor",
+            evidenceKind: "anchor",
             clock: "reference",
             atMediaMs: other.atMediaMs,
             plainDateTimeMs: moment,
@@ -1065,7 +1065,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
   const wouldStart = new Map<Id, PlainDateTimeMs>();
   for (const placedSource of input.sources) {
     const main = placedSource.mainImageId ? sourceById.get(placedSource.mainImageId) : placedSource;
-    if (main?.role !== "context" || main.kind === "diary") continue;
+    if (main?.role !== "context" || main.sourceKind === "diary") continue;
     const mainPlacement = placements.get(placedSource.id);
     if (mainPlacement && !placedSource.mainImageId) wouldStart.set(placedSource.id, mainPlacement.startPlainDateTimeMs);
     placements.delete(placedSource.id);
@@ -1153,7 +1153,7 @@ export function getContextItems(
   type Raw = Omit<ContextItem, "contextPosition" | "mentionedBy"> & { order: number | null; location: ContextLocation };
   const raw: Raw[] = [];
   for (const source of input.sources) {
-    if (source.role !== "context" || source.mainImageId || source.kind === "diary") continue;
+    if (source.role !== "context" || source.mainImageId || source.sourceKind === "diary") continue;
     const item = { key: contextKey.source(source.id), sourceId: source.id };
     raw.push({
       ...item,

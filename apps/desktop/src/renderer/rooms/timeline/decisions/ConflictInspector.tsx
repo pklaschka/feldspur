@@ -62,7 +62,7 @@ export function ConflictInspector({ decisionPoint, sessionView, onClose }: Confl
     >
       <div className={styles.head}>
         <StateBadge decisionPoint={decisionPoint} />
-        <strong className={styles.label} data-kind={source.kind}>
+        <strong className={styles.label} data-kind={source.sourceKind}>
           {source.label}
         </strong>
         <code className={styles.fileName} title={source.fileName}>
@@ -196,7 +196,7 @@ function DecidedConflict({ decisionPoint, choices, sessionView }: DecisionPointB
           </Trans>
         </p>
       )}
-      {choices.length > 1 && <EvidenceBand choices={choices} sourceKind={source.kind} />}
+      {choices.length > 1 && <EvidenceBand choices={choices} sourceKind={source.sourceKind} />}
       {reason !== "" && (
         <p className={styles.reason}>
           <Trans comment="Sidebar of a decided decision point: the reason the researcher wrote down; {reason}: their words">

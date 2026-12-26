@@ -1,5 +1,5 @@
+import type { SourceKind } from "@feldspur/core";
 import { useLingui } from "@lingui/react/macro";
-import type { SourceView } from "../../../../shared/api.ts";
 import { toCSSVars } from "../../../ui/index.ts";
 import { getEvidenceKindName } from "../evidenceKindText.ts";
 import type { ConflictChoice } from "./conflictChoices.ts";
@@ -22,7 +22,7 @@ export interface EvidenceBandProps {
   /** The pieces of evidence that name different times; at least two for the band to say anything. */
   choices: readonly ConflictChoice[];
   /** The kind of the file: the mark of the piece its place rests on bears that colour. */
-  sourceKind: SourceView["kind"];
+  sourceKind: SourceKind;
 }
 
 /**
@@ -49,7 +49,7 @@ export function EvidenceBand({ choices, sourceKind }: EvidenceBandProps) {
           >
             {/* plain: one element, so the mark's gap does not part the words */}
             <span>
-              {getEvidenceKindName(choice.kind, i18n)}{" "}
+              {getEvidenceKindName(choice.evidenceKind, i18n)}{" "}
               <time dateTime={startPlainTimeString}>{startPlainTimeString}</time>
             </span>
           </li>

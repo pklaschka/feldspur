@@ -109,18 +109,18 @@ export const TimelineTrack = memo(function TimelineTrack(props: TimelineTrackPro
  */
 function TimelineTrackHeader(props: { track: Track; scanPageCount: number; openScanPageCount: number }) {
   const { device, deviceClockState } = props.track;
-  const kind = device?.kind ?? "other";
+  const sourceKind = device?.sourceKind ?? "other";
   return (
     <div className={styles.trackHeader} {...{ [TRACK_HEADER_ATTRIBUTE]: true }}>
-      <span className={styles.kindIcon} data-kind={kind}>
-        <Icon name={KIND_ICON[kind]} />
+      <span className={styles.kindIcon} data-kind={sourceKind}>
+        <Icon name={KIND_ICON[sourceKind]} />
       </span>
       <div className={styles.headerText}>
         <h3 className={styles.deviceName}>
           {device?.label ?? <Trans comment="Name of the track for files that belong to no device">Ohne Gerät</Trans>}
         </h3>
         <div className={styles.deviceClock}>
-          {kind === "diary" ? (
+          {sourceKind === "diary" ? (
             <DiaryTrackSummary {...props} />
           ) : (
             deviceClockState && <DeviceClockStatus deviceClockState={deviceClockState} showAnchorIcon />

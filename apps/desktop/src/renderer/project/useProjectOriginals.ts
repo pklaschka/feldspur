@@ -60,7 +60,7 @@ function useOriginalsRuns() {
     checkError: checkOriginalsMutation.error,
     startSearch: (folderPath?: string) => !isBusyNow() && searchOriginalsMutation.mutate(folderPath),
     searchError: searchOriginalsMutation.error,
-    searchResult: searchOriginalsMutation.data?.originalsSearch ?? null,
+    searchResult: searchOriginalsMutation.data?.originalsSearchResult ?? null,
     dismissSearchResult: () => searchOriginalsMutation.reset(),
     cancelRun: () => platform.cancelFileCheckRun().catch(showErrorToast),
   };

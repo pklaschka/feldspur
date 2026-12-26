@@ -101,7 +101,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
     expect(patchDiaryEntry).not.toHaveBeenCalled();
     await waitForTypingPause();
     expect(patchDiaryEntry).toHaveBeenCalledExactlyOnceWith(OPEN_DIARY_ENTRY_ID, {
-      diaryMode: "full",
+      diaryEntryMode: "full",
       fullText: "Neuer Text",
     });
     expect(getSheet().textContent).toContain("Gespeichert");
@@ -113,7 +113,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
     await type(getTextField()!, "Neuer Text");
     await leave(getTextField()!);
     expect(patchDiaryEntry).toHaveBeenCalledExactlyOnceWith(OPEN_DIARY_ENTRY_ID, {
-      diaryMode: "full",
+      diaryEntryMode: "full",
       fullText: "Neuer Text",
     });
   });
@@ -124,7 +124,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
     await click(findModeButton("Kurzform"));
     expect(patchDiaryEntry).toHaveBeenLastCalledWith(
       OPEN_DIARY_ENTRY_ID,
-      expect.objectContaining({ diaryMode: "short" }),
+      expect.objectContaining({ diaryEntryMode: "short" }),
     );
     expect(getTextField()!.value).toBe("");
     expect(getSheet().textContent).toContain("Die Kurzform steht im Einsatztranskript, der Scan dazu.");
@@ -168,7 +168,10 @@ describe("room “Transkription”: typing up a diary entry", () => {
     expect(document.activeElement).toBe(getTiles()[2]);
     await click(getTiles()[0]!);
     // Then the text is stored and the first entry is open
-    expect(patchDiaryEntry).toHaveBeenCalledWith(OPEN_DIARY_ENTRY_ID, { diaryMode: "full", fullText: "Neuer Text" });
+    expect(patchDiaryEntry).toHaveBeenCalledWith(OPEN_DIARY_ENTRY_ID, {
+      diaryEntryMode: "full",
+      fullText: "Neuer Text",
+    });
     expect(getSheet().textContent).toContain("Eintrag 1 von 3");
     expect(getTiles()[0]!.getAttribute("aria-current")).toBe("true");
   });
@@ -193,7 +196,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
   it("counts “Nur Scan” as typed up once it is chosen on purpose", async () => {
     const { patchDiaryEntry } = await openSheet(WAITING_DIARY_ENTRY_ID);
     await click(findModeButton("Nur Scan"));
-    expect(patchDiaryEntry).toHaveBeenCalledExactlyOnceWith(WAITING_DIARY_ENTRY_ID, { diaryMode: "scan" });
+    expect(patchDiaryEntry).toHaveBeenCalledExactlyOnceWith(WAITING_DIARY_ENTRY_ID, { diaryEntryMode: "scan" });
     expect(await patchDiaryEntry.mock.results[0]!.value).toMatchObject({
       diaryEntries: expect.arrayContaining([
         expect.objectContaining({ id: WAITING_DIARY_ENTRY_ID, isTranscribed: true }),
@@ -210,7 +213,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
     await type(getTextField()!, "Neuer Text");
     await goOn();
     expect(patchDiaryEntry).toHaveBeenCalledExactlyOnceWith(OPEN_DIARY_ENTRY_ID, {
-      diaryMode: "full",
+      diaryEntryMode: "full",
       fullText: "Neuer Text",
     });
     expect(history.location.search).toBe(`?diaryEntry=${WAITING_DIARY_ENTRY_ID}`);
@@ -228,7 +231,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
     await type(getTextField()!, "Neuer Text");
     await press({ key: "PageDown", code: "PageDown" });
     expect(patchDiaryEntry).toHaveBeenCalledExactlyOnceWith(OPEN_DIARY_ENTRY_ID, {
-      diaryMode: "full",
+      diaryEntryMode: "full",
       fullText: "Neuer Text",
     });
     expect(history.location.search).toBe(`?diaryEntry=${WAITING_DIARY_ENTRY_ID}`);
@@ -341,7 +344,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
     await act(settle);
     // Then the text is saved, and the diary task opens at the entry and knows where to return
     expect(patchDiaryEntry).toHaveBeenCalledExactlyOnceWith(OPEN_DIARY_ENTRY_ID, {
-      diaryMode: "full",
+      diaryEntryMode: "full",
       fullText: "Noch nicht gespeichert",
     });
     expect(history.location.pathname).toBe(`/session/${SESSION_ID}/timeline/diary`);
@@ -396,7 +399,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
   });
 
   it("shows an entry framed on a further image of a page", async () => {
-    const [scan] = DIARY_TRANSCRIPTION_VIEW.sources.filter((source) => source.kind === "diary" && !source.isPDF);
+    const [scan] = DIARY_TRANSCRIPTION_VIEW.sources.filter((source) => source.sourceKind === "diary" && !source.isPDF);
     const withFurtherImage: SessionView = {
       ...getViewWithChangedDiaryEntries(DIARY_TRANSCRIPTION_VIEW, {
         [OPEN_DIARY_ENTRY_ID]: {

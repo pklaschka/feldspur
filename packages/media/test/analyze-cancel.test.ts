@@ -110,7 +110,7 @@ describe.skipIf(!hasFFmpeg())("Cancelling analysis and level measurement", () =>
     applyImport(fresh, id, await scanPaths([folder]));
     const [gone, skipped] = fresh
       .listSources(id)
-      .filter((source) => source.kind === "audio" || source.kind === "video");
+      .filter((source) => source.sourceKind === "audio" || source.sourceKind === "video");
     fresh.updateSource(gone!.id, { originalPath: join(folder, "does-not-exist.wav") });
     const reason = new FeldspurError({
       code: "main/originals.originalUnreachable",

@@ -10,12 +10,12 @@ import { getDeviceTally } from "./devices.ts";
  */
 export function DeviceTally(props: { sources: readonly SourceView[] }) {
   const { i18n } = useLingui();
-  const { fileCounts, durationMs } = getDeviceTally(props.sources);
+  const { sourceKindCounts, durationMs } = getDeviceTally(props.sources);
   return (
     <>
-      {fileCounts.map(({ kind, count }) => (
+      {sourceKindCounts.map(({ sourceKind, count }) => (
         // plain: one of several facts in a line; the CSS sets a dot between them
-        <span key={kind}>{i18n._(KIND_COUNT[kind](count))}</span>
+        <span key={sourceKind}>{i18n._(KIND_COUNT[sourceKind](count))}</span>
       ))}
       {durationMs > 0 && (
         // plain: one of several facts in a line; the CSS sets a dot between them

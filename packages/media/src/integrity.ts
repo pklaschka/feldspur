@@ -353,7 +353,7 @@ export function getExportVerdict(
   checks: FileCheck[],
   options: { video: boolean },
 ): { blocking: FileCheck[]; warnings: FileCheck[] } {
-  const kind = new Map(sources.map((source) => [source.id, source.kind]));
+  const kind = new Map(sources.map((source) => [source.id, source.sourceKind]));
   const blocking: FileCheck[] = [];
   const warnings: FileCheck[] = [];
   for (const fileCheck of checks) {

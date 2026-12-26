@@ -40,7 +40,7 @@ function clip(fileName: string, durationMs: number, creationTime: string): Impor
     fileName,
     sizeBytes: 1,
     sha256: createHash("sha256").update(fileName).digest("hex"),
-    kind: "video",
+    sourceKind: "video",
     durationMs,
     metadata: { media },
     deviceKey: "model:kamera",
@@ -90,7 +90,7 @@ describe("setDeviceDateShift", () => {
     const at = toPlainDateTimeMs(Temporal.PlainDateTime.from("2026-09-14T11:00"));
     store.addEvidence({
       sourceId: source!.id,
-      kind: "manual",
+      evidenceKind: "manual",
       clock: "reference",
       plainDateTimeMs: at,
       uncertaintyMs: 0,

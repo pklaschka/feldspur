@@ -91,14 +91,14 @@ const TRACK_RANK_BY_KIND = {
   note: 4,
   gps: 5,
   other: 6,
-} as const satisfies Record<DeviceView["kind"], number>;
+} as const satisfies Record<DeviceView["sourceKind"], number>;
 
 /**
  * A file as an item of its track; `null` for files without a position, for diary scans (their entries stand in) and for
  * the further images of a stack of photos, which lie exactly where the one on top lies.
  */
 function toTimelineItem(source: SourceView, axisRange: AxisRange): TimelineItem | null {
-  if (source.startPlainDateTimeMs === null || source.kind === "diary" || source.mainImageId !== null) return null;
+  if (source.startPlainDateTimeMs === null || source.sourceKind === "diary" || source.mainImageId !== null) return null;
   const startAxisFraction = getAxisFraction(axisRange, source.startPlainDateTimeMs);
   const hasLength = source.endPlainDateTimeMs !== null && source.endPlainDateTimeMs > source.startPlainDateTimeMs;
   if (!hasLength) return { kind: "moment", id: source.id, source, startAxisFraction };
@@ -164,11 +164,13 @@ const getEndAxisFraction = (diaryItem: DiaryEntryItem) => diaryItem.startAxisFra
  */
 export function getTracks(sessionView: SessionView, axisRange: AxisRange): Track[] {
   const devices = sessionView.allDevices.toSorted(
-    (a, b) => Number(b.isReference) - Number(a.isReference) || TRACK_RANK_BY_KIND[a.kind] - TRACK_RANK_BY_KIND[b.kind],
+    (a, b) =>
+      Number(b.isReference) - Number(a.isReference) ||
+      TRACK_RANK_BY_KIND[a.sourceKind] - TRACK_RANK_BY_KIND[b.sourceKind],
   );
   // Entries without a scan belong to no file: they lie in the track of the (first) diary, or, in a session without a
   // diary device, in the track of the files without a device, which then shows even without files.
-  const diaryDeviceId = devices.find((device) => device.kind === "diary")?.id ?? null;
+  const diaryDeviceId = devices.find((device) => device.sourceKind === "diary")?.id ?? null;
   const getTrack = (device: DeviceView | null): Track => {
     const sources = sessionView.sources.filter((source) => source.deviceId === (device?.id ?? null));
     const fileItems = sources.flatMap((source) => toTimelineItem(source, axisRange) ?? []);

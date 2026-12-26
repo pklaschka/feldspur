@@ -57,7 +57,7 @@ export const TRANSCRIPT_LINES: TranscriptLineView[] = [
 /** Without photos and diary entries: the rows of those are the business of the test of the list items. */
 export const VIEW: SessionView = {
   ...TRANSCRIPTION_VIEW,
-  sources: TRANSCRIPTION_VIEW.sources.filter((source) => source.kind !== "photo"),
+  sources: TRANSCRIPTION_VIEW.sources.filter((source) => source.sourceKind !== "photo"),
   diaryEntries: [],
   transcriptLines: TRANSCRIPT_LINES,
 };

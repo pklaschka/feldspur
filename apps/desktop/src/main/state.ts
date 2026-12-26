@@ -6,7 +6,7 @@ import { existsSync } from "node:fs";
 import { basename, join } from "node:path";
 import { app, type BrowserWindow } from "electron";
 import { checkProjectFile, ProjectStore, type ProjectFileProblemValues } from "@feldspur/core";
-import { findSaveFailure } from "@feldspur/core/save-failure";
+import { findSaveFailureReason } from "@feldspur/core/save-failure";
 import { IPC, type ProjectInfo } from "../shared/api.ts";
 import { abortExport, forgetExportOutcomes, isExportRunning } from "./export-run.ts";
 import { forgetOneTimeExportFolders } from "./one-time-export-folder.ts";
@@ -106,7 +106,7 @@ export function requireProjectInfo(): ProjectInfo {
   const projectStore = requireStore();
   return {
     path: projectStore.path,
-    name: projectStore.getMeta("name") ?? basename(projectStore.path),
+    name: projectStore.getMeta("project_name") ?? basename(projectStore.path),
     sessions: projectStore.listSessions(),
   };
 }
@@ -171,7 +171,7 @@ function openExistingStore(projectFilePath: string): ProjectStore {
   try {
     return ProjectStore.open(projectFilePath, { ...getBindingOptions(), backupBeforeMigration: true });
   } catch (error) {
-    if (findSaveFailure(error) !== "readOnly") throw error;
+    if (findSaveFailureReason(error) !== "readOnly") throw error;
     lastFailedPath = projectFilePath;
     throw E.cannotOpen({ file: basename(projectFilePath), problem: "readOnly" }, { cause: error });
   }

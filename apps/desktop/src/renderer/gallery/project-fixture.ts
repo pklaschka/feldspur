@@ -95,7 +95,7 @@ export const CHANGE_LOG: ChangeLogStep[] = [
         op: "insert",
         rowKey: "v2",
         before: null,
-        after: { label: "V-02", kind: "video", file_name: "C0002.MP4" },
+        after: { label: "V-02", source_kind: "video", file_name: "C0002.MP4" },
       },
     ],
   },

@@ -33,7 +33,7 @@ export type MethodsBasis = PlacementBasis["kind"] | "context" | "none";
 
 /** One “Eingang” (input) row: all files of one kind from one device. */
 export interface MethodsMaterialRow {
-  kind: SourceKind;
+  sourceKind: SourceKind;
   /** Label of the device; empty without a device and for the diary (entries do not depend on a device). */
   device: string;
   /** Number of files. */
@@ -104,7 +104,7 @@ export function getMethodsNumbers(
   const rows = new Map<string, MethodsMaterialRow>();
   /** Context is a source in this role or a diary page whose entries are all context. */
   const isContext = (main: Source): boolean => {
-    if (main.kind !== "diary") return main.role === "context";
+    if (main.sourceKind !== "diary") return main.role === "context";
     const imageIds = new Set([
       main.id,
       ...timelineInput.sources.filter((source) => source.mainImageId === main.id).map((source) => source.id),
@@ -115,16 +115,16 @@ export function getMethodsNumbers(
     return diaryEntries.length > 0 && diaryEntries.every((diaryEntry) => diaryEntry.role === "context");
   };
   for (const source of timelineInput.sources) {
-    const diary = source.kind === "diary";
+    const diary = source.sourceKind === "diary";
     const device = diary ? "" : ((source.deviceId && devices.get(source.deviceId)) ?? "");
-    const key = `${source.kind}\n${device}`;
+    const key = `${source.sourceKind}\n${device}`;
     let row = rows.get(key);
     if (!row) {
-      row = { kind: source.kind, device, files: 0, durationMs: 0, basis: {}, correctionsMs: [] };
+      row = { sourceKind: source.sourceKind, device, files: 0, durationMs: 0, basis: {}, correctionsMs: [] };
       rows.set(key, row);
     }
     row.files++;
-    if (source.kind === "audio" || source.kind === "video") row.durationMs += source.durationMs ?? 0;
+    if (source.sourceKind === "audio" || source.sourceKind === "video") row.durationMs += source.durationMs ?? 0;
     const placement = resolvedTimeline.placements.get(source.id);
     const main = source.mainImageId
       ? timelineInput.sources.find((inputSource) => inputSource.id === source.mainImageId)
@@ -141,12 +141,20 @@ export function getMethodsNumbers(
   );
   if (diaryEntries.length) {
     const key = "diary\n";
-    const row = rows.get(key) ?? { kind: "diary", device: "", files: 0, durationMs: 0, basis: {}, correctionsMs: [] };
+    const row = rows.get(key) ?? {
+      sourceKind: "diary",
+      device: "",
+      files: 0,
+      durationMs: 0,
+      basis: {},
+      correctionsMs: [],
+    };
     row.diaryEntries = diaryEntries.length;
     rows.set(key, row);
   }
   const material = [...rows.values()].sort(
-    (a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.device.localeCompare(b.device, "de"),
+    (a, b) =>
+      KIND_ORDER.indexOf(a.sourceKind) - KIND_ORDER.indexOf(b.sourceKind) || a.device.localeCompare(b.device, "de"),
   );
   for (const materialRow of material) materialRow.correctionsMs.sort((a, b) => a - b);
   return {
@@ -159,7 +167,8 @@ export function getMethodsNumbers(
     unsynced: timelineInput.devices.filter((listedDevice) => {
       const own = timelineInput.sources.filter((source) => source.deviceId === listedDevice.id && !source.mainImageId);
       const hasClock = own.some(
-        (ownSource) => ownSource.kind !== "diary" && ownSource.kind !== "note" && ownSource.role !== "context",
+        (ownSource) =>
+          ownSource.sourceKind !== "diary" && ownSource.sourceKind !== "note" && ownSource.role !== "context",
       );
       return (
         hasClock &&

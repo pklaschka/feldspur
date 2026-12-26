@@ -33,7 +33,7 @@ export function LastPlaceSentence(props: { lastPlace: LastPlace; findRoomPlaceLa
   if (lastPlace.kind === "overview")
     return t({ comment: "Recent projects: work last stopped on the overview", message: "zuletzt: Übersicht" });
   if (lastPlace.kind === "project") {
-    const partLabel = findProjectPartLabel(lastPlace.part);
+    const partLabel = findProjectPartLabel(lastPlace.projectPart);
     const partName = partLabel ? i18n._(partLabel) : "";
     return partName
       ? t({

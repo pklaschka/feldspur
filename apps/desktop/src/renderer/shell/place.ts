@@ -91,7 +91,7 @@ export function toPlaceInProject(place: Place): PlaceInProject {
     const task = findTimelineTaskOfPath(place.to);
     return { kind: "session", sessionId: place.params.sessionId, room: "timeline", ...(task && { task }) };
   }
-  return { kind: "project", part: place.to.slice("/project/".length) };
+  return { kind: "project", projectPart: place.to.slice("/project/".length) };
 }
 
 /** Whether a word in an address names a task of the room “Zeitachse”. */
@@ -107,7 +107,7 @@ function findTimelineTaskOfPath(path: string): TimelineTaskId | undefined {
 /** The address of a place the main process kept, such as `/session/s1/transcription?source=v2`. */
 function getLastPlaceAddress(lastPlace: LastPlace): AddressInFrame {
   if (lastPlace.kind === "overview") return { pathname: "/overview", search: {} };
-  if (lastPlace.kind === "project") return { pathname: `/project/${lastPlace.part}`, search: {} };
+  if (lastPlace.kind === "project") return { pathname: `/project/${lastPlace.projectPart}`, search: {} };
   const taskPath = lastPlace.task === undefined ? "" : `/${lastPlace.task}`;
   return {
     pathname: `/session/${lastPlace.sessionId}/${lastPlace.room}${taskPath}`,

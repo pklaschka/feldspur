@@ -12,17 +12,17 @@ export const FILTERS = {
   /** Every file of the session. */
   all: () => true,
   /** Video recordings. */
-  video: (source) => source.kind === "video",
+  video: (source) => source.sourceKind === "video",
   /** Audio recordings. */
-  audio: (source) => source.kind === "audio",
+  audio: (source) => source.sourceKind === "audio",
   /** Photos. */
-  photo: (source) => source.kind === "photo",
+  photo: (source) => source.sourceKind === "photo",
   /** Scans of the field diary. */
-  diary: (source) => source.kind === "diary",
+  diary: (source) => source.sourceKind === "diary",
   /** Everything else: notes, GPS tracks, files Feldspur only lists. */
-  other: (source) => source.kind === "note" || source.kind === "gps" || source.kind === "other",
+  other: (source) => source.sourceKind === "note" || source.sourceKind === "gps" || source.sourceKind === "other",
   /** Files without a time of day, so without a place on the timeline; context is without one on purpose. */
-  untimed: (source) => source.status === "unplaced",
+  untimed: (source) => source.placementStatus === "unplaced",
   /** Files whose original Feldspur does not find or cannot read; either way it does not get at the file. */
   originalMissing: (source) => source.file === "missing" || source.file === "unreadable",
   /** Files whose original is there but no longer the file that was collected. */

@@ -43,7 +43,7 @@ const AFTER_ACCEPTING: SessionView = {
           startPlainDateTimeMs: source.startPlainDateTimeMs - 12_000,
           endPlainDateTimeMs: source.endPlainDateTimeMs! - 12_000,
           correctionMs: -12_000,
-          status: "ok",
+          placementStatus: "ok",
         }
       : source,
   ),

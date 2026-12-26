@@ -63,7 +63,7 @@ function cleanDiaryEntryFrame(frame: DiaryEntryFrame): Required<DiaryEntryFrame>
 
 function requireDiaryScanFile(store: ProjectStore, sourceId: Id) {
   const source = store.getSource(sourceId);
-  if (source.kind !== "diary") throw E.diaryEntryFrameNeedsDiaryScan();
+  if (source.sourceKind !== "diary") throw E.diaryEntryFrameNeedsDiaryScan();
   return source;
 }
 
@@ -95,12 +95,12 @@ export function createDiaryEntry(
   const cleaned = cleanDiaryEntryFrame(frame);
   if (cleaned.width < 0.01 || cleaned.height < 0.01) throw E.diaryEntryFrameTooSmall();
   // listDiaryEntries returns entries in creation order.
-  const typed = store.listDiaryEntries(source.sessionId).filter((earlier) => earlier.mode !== "scan");
+  const typed = store.listDiaryEntries(source.sessionId).filter((earlier) => earlier.diaryEntryMode !== "scan");
   const diaryEntry = store.addDiaryEntry({
     sessionId: source.sessionId,
     frames: [{ sourceId, ...cleaned }],
     notedAtPlainDateTimeMs: null,
-    mode: typed.at(-1)?.mode ?? "scan",
+    diaryEntryMode: typed.at(-1)?.diaryEntryMode ?? "scan",
   });
   clearNoDiaryEntryMark(store, source, cleaned.scanPageIndex);
   return { sessionId: source.sessionId, diaryEntry };
@@ -221,10 +221,10 @@ export function patchDiaryEntry(store: ProjectStore, diaryEntryId: Id, patch: Di
     next.lookbackMs = lookbackDurationMs;
   }
   if (patch.title !== undefined) next.title = patch.title.trim();
-  if (patch.diaryMode !== undefined) next.mode = patch.diaryMode;
+  if (patch.diaryEntryMode !== undefined) next.diaryEntryMode = patch.diaryEntryMode;
   if (patch.shortText !== undefined) next.shortText = patch.shortText;
   if (patch.fullText !== undefined) next.fullText = patch.fullText;
-  next.isTranscribed = isTranscribedAfterPatch({ ...diaryEntry, diaryMode: diaryEntry.mode }, patch);
+  next.isTranscribed = isTranscribedAfterPatch(diaryEntry, patch);
   store.updateDiaryEntry(diaryEntryId, next);
   return diaryEntry.sessionId;
 }
@@ -236,12 +236,12 @@ export function patchDiaryEntry(store: ProjectStore, diaryEntryId: Id, patch: Di
  */
 export function createDiaryEntryWithoutScan(store: ProjectStore, sessionId: Id): DiaryEntry {
   store.getSession(sessionId);
-  const typed = store.listDiaryEntries(sessionId).filter((diaryEntry) => diaryEntry.mode !== "scan");
+  const typed = store.listDiaryEntries(sessionId).filter((diaryEntry) => diaryEntry.diaryEntryMode !== "scan");
   return store.addDiaryEntry({
     sessionId,
     frames: [],
     notedAtPlainDateTimeMs: null,
-    mode: typed.at(-1)?.mode ?? "full",
+    diaryEntryMode: typed.at(-1)?.diaryEntryMode ?? "full",
   });
 }
 

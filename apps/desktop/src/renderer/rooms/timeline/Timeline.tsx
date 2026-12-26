@@ -58,7 +58,7 @@ export interface TimelineProps {
  * `getTracks`), else the axis would show none of the entries.
  */
 const isDiaryTrack = (track: Track) =>
-  track.device?.kind === "diary" ||
+  track.device?.sourceKind === "diary" ||
   (track.device === null && track.timelineItems.some((timelineItem) => timelineItem.kind === "diaryEntry"));
 
 /** The id of the selected item as the address names it: a file by `source`, a diary entry by `diaryEntry`. */
@@ -157,8 +157,8 @@ export function Timeline(props: TimelineProps) {
         <ul ref={trackElements} className={styles.tracks} onKeyDown={itemFocus.onKeyDown} onFocus={itemFocus.onFocus}>
           {tracks.map((track) => {
             const hasOpenAnchor = track.anchorPointPlacements.some(({ anchor }) => anchor.id === openAnchorId);
-            const scanPageCounts =
-              track.device?.kind === "diary" ? getScanPageCounts(sessionView.scanPages, track.sources) : undefined;
+            const holdsDiary = track.device?.sourceKind === "diary";
+            const scanPageCounts = holdsDiary ? getScanPageCounts(sessionView.scanPages, track.sources) : undefined;
             return (
               <TimelineTrack
                 key={track.device?.id ?? "withoutDevice"}

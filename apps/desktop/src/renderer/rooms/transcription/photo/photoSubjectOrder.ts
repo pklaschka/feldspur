@@ -16,7 +16,9 @@ export const hasImageDescription = (photo: Pick<SourceView, "imageDescription">)
 export function getPhotoSubjects(sessionView: Pick<SessionView, "sources" | "context">): SourceView[] {
   const contextSourceIds = new Set(sessionView.context.map((context) => context.sourceId));
   return sessionView.sources
-    .filter((source) => source.kind === "photo" && source.mainImageId === null && !contextSourceIds.has(source.id))
+    .filter(
+      (source) => source.sourceKind === "photo" && source.mainImageId === null && !contextSourceIds.has(source.id),
+    )
     .toSorted(
       (a, b) =>
         (a.startPlainDateTimeMs ?? Number.POSITIVE_INFINITY) - (b.startPlainDateTimeMs ?? Number.POSITIVE_INFINITY) ||

@@ -37,7 +37,7 @@ type DeviceId = keyof typeof CLOCK_OFFSET_MS;
 /** Adds a file whose device's clock showed `startPlainTimeString` plus the clock's offset. */
 export function addFile(
   store: ProjectStore,
-  file: Pick<Source, "id" | "label" | "kind" | "fileName"> &
+  file: Pick<Source, "id" | "label" | "sourceKind" | "fileName"> &
     Partial<Pick<Source, "mainImageId" | "imageDescription">> & { deviceId: DeviceId | "diary" },
   startPlainTimeString: string | null,
   endPlainTimeString?: string,
@@ -55,7 +55,7 @@ export function addFile(
   store.addEvidence({
     id: `evidence-${file.id}`,
     sourceId: file.id,
-    kind: "metadata",
+    evidenceKind: "metadata",
     clock: "device",
     plainDateTimeMs: at(startPlainTimeString) + CLOCK_OFFSET_MS[file.deviceId],
     uncertaintyMs: toMilliseconds({ seconds: 1 }),
@@ -169,7 +169,7 @@ export function addDevices(store: ProjectStore): void {
 function addRecordings(store: ProjectStore): void {
   addRecording(
     store,
-    { id: "a1", label: "A-01", kind: "audio", fileName: "ZOOM0001.WAV", deviceId: "recorder" },
+    { id: "a1", label: "A-01", sourceKind: "audio", fileName: "ZOOM0001.WAV", deviceId: "recorder" },
     "10:02",
     "12:31",
     // Ten seconds of padding on both sides belong to the episodes: they end at 10:58 and begin at 11:40.
@@ -177,7 +177,7 @@ function addRecordings(store: ProjectStore): void {
   );
   addRecording(
     store,
-    { id: "a2", label: "A-02", kind: "audio", fileName: "ZOOM0002.WAV", deviceId: "recorder" },
+    { id: "a2", label: "A-02", sourceKind: "audio", fileName: "ZOOM0002.WAV", deviceId: "recorder" },
     "13:05",
     "13:40",
   );
@@ -189,7 +189,7 @@ function addRecordings(store: ProjectStore): void {
     ["v5", "V-05", "C0004.MP4", "tripod", "13:12", "13:30"],
   ] as const;
   for (const [id, label, fileName, deviceId, start, end] of videos)
-    addRecording(store, { id, label, kind: "video", fileName, deviceId }, start, end);
+    addRecording(store, { id, label, sourceKind: "video", fileName, deviceId }, start, end);
   store.addAnchor({
     id: "anchor-clap",
     sessionId: SESSION_ID,
@@ -223,7 +223,7 @@ function addPhotos(store: ProjectStore): void {
   const getPhotoFile = (photoNumber: number) => ({
     id: `f${photoNumber}`,
     label: `F-${String(photoNumber).padStart(3, "0")}`,
-    kind: "photo" as const,
+    sourceKind: "photo" as const,
     fileName: `IMG_${String(220 + photoNumber).padStart(4, "0")}.jpg`,
     deviceId: "camera" as const,
   });
@@ -237,8 +237,16 @@ function addPhotos(store: ProjectStore): void {
 
 /** The two diary scans, the entries with a time and a margin note, and the two context items K 1 and K 2. */
 function addDiary(store: ProjectStore): void {
-  addFile(store, { id: "t1", label: "T-01", kind: "diary", fileName: "Tagebuch_S1.jpg", deviceId: "diary" }, null);
-  addFile(store, { id: "t2", label: "T-02", kind: "diary", fileName: "Tagebuch_Markt.pdf", deviceId: "diary" }, null);
+  addFile(
+    store,
+    { id: "t1", label: "T-01", sourceKind: "diary", fileName: "Tagebuch_S1.jpg", deviceId: "diary" },
+    null,
+  );
+  addFile(
+    store,
+    { id: "t2", label: "T-02", sourceKind: "diary", fileName: "Tagebuch_Markt.pdf", deviceId: "diary" },
+    null,
+  );
   const createFrame = (sourceId: string, scanPageIndex: number, topFraction: number) => ({
     sourceId,
     scanPageIndex,
@@ -254,7 +262,7 @@ function addDiary(store: ProjectStore): void {
     frames: [createFrame("t1", 0, 0.1)],
     notedAtPlainDateTimeMs: at("10:23"),
     lookbackMs: toMilliseconds({ minutes: 8 }),
-    mode: "short",
+    diaryEntryMode: "short",
     shortText: "Erste Runde über den Markt, viele Stände stehen anders als letzte Woche.",
   });
   store.addDiaryEntry({
@@ -263,7 +271,7 @@ function addDiary(store: ProjectStore): void {
     frames: [createFrame("t1", 0, 0.5)],
     notedAtPlainDateTimeMs: null,
     marginNoteOfDiaryEntryId: "e-spread-1",
-    mode: "full",
+    diaryEntryMode: "full",
     fullText: "Standplan besorgen!",
   });
   store.addDiaryEntry({
@@ -271,7 +279,7 @@ function addDiary(store: ProjectStore): void {
     id: "e2",
     frames: [createFrame("t2", 0, 0.1)],
     notedAtPlainDateTimeMs: at("10:56"),
-    mode: "full",
+    diaryEntryMode: "full",
     fullText: "Gespräch mit Testperson B über den neuen Standplan. Sie zeigt auf die Ecke am Brunnen …",
     contextRefs: ["entry:e-spread-context"],
   });
@@ -291,7 +299,7 @@ function addDiary(store: ProjectStore): void {
     contextOrder: 0,
     title: "Zwischenstand",
     contextMade: "am Vorabend",
-    mode: "full",
+    diaryEntryMode: "full",
     fullText: "Notiz vom Vorabend: Was beim ersten Besuch offen blieb, und worauf ich diesmal achten will.",
   });
   store.addDiaryEntry({

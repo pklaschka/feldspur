@@ -22,7 +22,7 @@ function addPhotos(...imageDescriptions: string[]): string[] {
     const photo = store.addSource({
       sessionId,
       deviceId: device.id,
-      kind: "photo",
+      sourceKind: "photo",
       fileName: `IMG_${photoIndex + 1}.jpg`,
       originalPath: `/x/${photoIndex}`,
       sizeBytes: 1,
@@ -32,7 +32,7 @@ function addPhotos(...imageDescriptions: string[]): string[] {
     store.updateSource(photo.id, { imageDescription });
     store.addEvidence({
       sourceId: photo.id,
-      kind: "metadata",
+      evidenceKind: "metadata",
       clock: "device",
       uncertaintyMs: 1000,
       detail: "Metadaten",
@@ -89,7 +89,7 @@ describe("photo stacks", () => {
     stackPhotos(store, [first, second]);
     store.addEvidence({
       sourceId: first,
-      kind: "manual",
+      evidenceKind: "manual",
       clock: "reference",
       uncertaintyMs: 0,
       detail: "",
@@ -114,7 +114,7 @@ describe("photo stacks", () => {
     const page = store.addSource({
       sessionId,
       deviceId: null,
-      kind: "diary",
+      sourceKind: "diary",
       fileName: "S01.jpg",
       originalPath: "/x/page",
       sizeBytes: 1,

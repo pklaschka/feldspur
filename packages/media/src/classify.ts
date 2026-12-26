@@ -98,9 +98,9 @@ export function isIgnored(fileName: string): boolean {
  * after import this can be switched in the source menu (“Als Tagebuchseite/Foto behandeln”, treat as diary page/photo).
  */
 export function classify(fileName: string, options: { hasCameraExif?: boolean } = {}): SourceKind {
-  const kind = EXT[getExtension(fileName)] ?? "other";
-  if (kind === "photo" && !options.hasCameraExif && DIARY_HINT.test(fileName)) return "diary";
-  return kind;
+  const sourceKind = EXT[getExtension(fileName)] ?? "other";
+  if (sourceKind === "photo" && !options.hasCameraExif && DIARY_HINT.test(fileName)) return "diary";
+  return sourceKind;
 }
 
 /**

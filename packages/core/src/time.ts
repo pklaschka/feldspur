@@ -120,7 +120,7 @@ const RECORDINGS_RANGE_SOURCE_KINDS: ReadonlySet<SourceKind> = new Set(["audio",
 
 /** A file with its place on the timeline, as far as the day of a typed time needs it; `null`: no place yet. */
 export interface PlacedFile {
-  kind: SourceKind;
+  sourceKind: SourceKind;
   startPlainDateTimeMs: PlainDateTimeMs | null;
   endPlainDateTimeMs: PlainDateTimeMs | null;
 }
@@ -134,7 +134,7 @@ export function getRecordingsPlainDateTimeRange(placedFiles: Iterable<PlacedFile
   let startPlainDateTimeMs = Infinity;
   let endPlainDateTimeMs = -Infinity;
   for (const placedFile of placedFiles) {
-    if (!RECORDINGS_RANGE_SOURCE_KINDS.has(placedFile.kind) || placedFile.startPlainDateTimeMs === null) continue;
+    if (!RECORDINGS_RANGE_SOURCE_KINDS.has(placedFile.sourceKind) || placedFile.startPlainDateTimeMs === null) continue;
     startPlainDateTimeMs = Math.min(startPlainDateTimeMs, placedFile.startPlainDateTimeMs);
     endPlainDateTimeMs = Math.max(endPlainDateTimeMs, placedFile.endPlainDateTimeMs ?? placedFile.startPlainDateTimeMs);
   }

@@ -91,7 +91,7 @@ export function combineMaterial(sessions: MethodsNumbers[], options: { byKind?: 
   const rows = new Map<string, MethodsMaterialRow>();
   for (const session of sessions) {
     for (const row of session.material) {
-      const key = options.byKind ? row.kind : `${row.kind}\n${row.device}`;
+      const key = options.byKind ? row.sourceKind : `${row.sourceKind}\n${row.device}`;
       const sum = rows.get(key);
       if (!sum) {
         rows.set(key, {
@@ -112,7 +112,8 @@ export function combineMaterial(sessions: MethodsNumbers[], options: { byKind?: 
     }
   }
   return [...rows.values()].sort(
-    (a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.device.localeCompare(b.device, "de"),
+    (a, b) =>
+      KIND_ORDER.indexOf(a.sourceKind) - KIND_ORDER.indexOf(b.sourceKind) || a.device.localeCompare(b.device, "de"),
   );
 }
 
@@ -126,7 +127,7 @@ export function formatBasisText(row: MethodsMaterialRow): string {
     used.length === 1
       ? used[0]![1]
       : used.map(([basis, label]) => `${label} (${row.basis[basis]})`).join(", ") ||
-        (row.kind === "diary" ? "notierte Uhrzeit" : "–");
+        (row.sourceKind === "diary" ? "notierte Uhrzeit" : "–");
   const corrections = [...row.correctionsMs].sort((a, b) => a - b);
   if (corrections.length === 1) text += `; Uhr um ${formatCorrection(corrections[0]!)} korrigiert`;
   else if (corrections.length > 1)
@@ -135,7 +136,7 @@ export function formatBasisText(row: MethodsMaterialRow): string {
 }
 
 function countText(row: MethodsMaterialRow): string {
-  if (row.kind !== "diary" || row.diaryEntries === undefined) return String(row.files);
+  if (row.sourceKind !== "diary" || row.diaryEntries === undefined) return String(row.files);
   const diaryEntries = count(row.diaryEntries, "Eintrag", "Einträge");
   return row.files ? `${diaryEntries}, ${count(row.files, "Datei", "Dateien")}` : diaryEntries;
 }
@@ -189,10 +190,10 @@ export function getMaterialTable(sessions: MethodsNumbers[]): MethodsTable {
     caption: `Eingang: Aufzeichnungen aus ${formatSessionsDateRange(sessions)}`,
     head: ["Eingang", ...(several ? [] : ["Gerät"]), "Anzahl", "Dauer (h:mm:ss)", "Zeitbeleg"],
     rows: combineMaterial(sessions, { byKind: several }).map((row) => [
-      KIND_TEXT[row.kind],
+      KIND_TEXT[row.sourceKind],
       ...(several ? [] : [row.device || "–"]),
       countText(row),
-      row.kind === "audio" || row.kind === "video" ? formatHms(row.durationMs) : "–",
+      row.sourceKind === "audio" || row.sourceKind === "video" ? formatHms(row.durationMs) : "–",
       formatBasisText(row),
     ]),
     footnotes: getPresentPersonsFootnotes(sessions),

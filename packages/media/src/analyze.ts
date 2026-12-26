@@ -88,7 +88,9 @@ export async function analyzeSession(
   sessionId: Id,
   options: AnalyzeOptions = {},
 ): Promise<AnalyzeResult> {
-  const sources = store.listSources(sessionId).filter((source) => source.kind === "audio" || source.kind === "video");
+  const sources = store
+    .listSources(sessionId)
+    .filter((source) => source.sourceKind === "audio" || source.sourceKind === "video");
   const existing = new Map(store.listAudioAnalyses(sessionId).map((analysis) => [analysis.sourceId, analysis]));
   const envelopes = new Map<Id, Envelope>();
   const failed: AnalyzeResult["failed"] = [];
@@ -158,11 +160,11 @@ export function getSessionEpisodes(
   sessionId: Id,
   known: { timelineInput?: ResolveInput; resolvedTimeline?: ResolveResult; analyses?: AudioAnalysis[] } = {},
 ): EpisodeResult {
-  const input = known.timelineInput ?? store.loadResolveInput(sessionId);
-  const resolvedTimeline = known.resolvedTimeline ?? resolveTimeline(input);
+  const timelineInput = known.timelineInput ?? store.loadResolveInput(sessionId);
+  const resolvedTimeline = known.resolvedTimeline ?? resolveTimeline(timelineInput);
   const analyses = known.analyses ?? store.listAudioAnalyses(sessionId);
   const idle = new Map<Id, MediaRange[]>(analyses.map((analysis) => [analysis.sourceId, analysis.idle]));
-  return computeEpisodes(input.sources, resolvedTimeline, idle, { edits: store.listEpisodeEdits(sessionId) });
+  return computeEpisodes(timelineInput.sources, resolvedTimeline, idle, { edits: store.listEpisodeEdits(sessionId) });
 }
 
 /** The episodes a montage is planned from (`getMontageEpisodes`). */
@@ -272,7 +274,9 @@ export async function getSessionAppliedVolumes(
     abortSignal?: AbortSignal;
   } = {},
 ): Promise<Map<Id, AppliedVolume | null>> {
-  const sources = store.listSources(sessionId).filter((source) => source.kind === "audio" || source.kind === "video");
+  const sources = store
+    .listSources(sessionId)
+    .filter((source) => source.sourceKind === "audio" || source.sourceKind === "video");
   const volumeLevelDbBySourceId = getVolumeLevels(store, sessionId);
   if (options.measureMissing) {
     const unmeasuredSources = sources.filter(
@@ -313,7 +317,9 @@ function toAppliedVolumes(
 
 /** Like `getSessionAppliedVolumes` without measuring: with the volume levels known so far, at once. */
 export function getKnownAppliedVolumes(store: ProjectStore, sessionId: Id): Map<Id, AppliedVolume | null> {
-  const sources = store.listSources(sessionId).filter((source) => source.kind === "audio" || source.kind === "video");
+  const sources = store
+    .listSources(sessionId)
+    .filter((source) => source.sourceKind === "audio" || source.sourceKind === "video");
   return toAppliedVolumes(sources, getVolumeLevels(store, sessionId));
 }
 
@@ -322,5 +328,5 @@ export function formatAppliedVolumeText(appliedVolume: AppliedVolume | null | un
   if (!appliedVolume) return "unverändert";
   const { gainDb } = appliedVolume;
   const db = `${gainDb >= 0 ? "Anhebung" : "Absenkung"} ${Math.abs(gainDb).toFixed(1).replace(".", ",")} dB`;
-  return appliedVolume.isCompressed ? `${db}, Kompressor` : db;
+  return appliedVolume.isVolumeCompressed ? `${db}, Kompressor` : db;
 }

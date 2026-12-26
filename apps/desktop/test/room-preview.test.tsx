@@ -142,29 +142,29 @@ describe("room “Vorschau”: the lead", () => {
   it.each<{ files: string; sources: Parameters<typeof createSourceView>[0][]; badge: string }>([
     {
       files: "one photo",
-      sources: [{ id: "f1", label: "F-01", kind: "photo", fileName: "1.jpg" }],
+      sources: [{ id: "f1", label: "F-01", sourceKind: "photo", fileName: "1.jpg" }],
       badge: "1 Foto liegt noch unsicher",
     },
     {
       files: "two recordings",
       sources: [
-        { id: "v1", label: "V-01", kind: "video", fileName: "1.mp4" },
-        { id: "a1", label: "A-01", kind: "audio", fileName: "1.wav" },
+        { id: "v1", label: "V-01", sourceKind: "video", fileName: "1.mp4" },
+        { id: "a1", label: "A-01", sourceKind: "audio", fileName: "1.wav" },
       ],
       badge: "2 Aufnahmen liegen noch unsicher",
     },
     {
       files: "a photo and a recording",
       sources: [
-        { id: "f1", label: "F-01", kind: "photo", fileName: "1.jpg" },
-        { id: "v1", label: "V-01", kind: "video", fileName: "1.mp4" },
+        { id: "f1", label: "F-01", sourceKind: "photo", fileName: "1.jpg" },
+        { id: "v1", label: "V-01", sourceKind: "video", fileName: "1.mp4" },
       ],
       badge: "2 Dateien liegen noch unsicher",
     },
   ])("notes $files that lie uncertain", async ({ sources, badge }) => {
     // Given: files whose place follows the unsynced clock of “Fotos Marktstand”
     const uncertainSources = sources.map((source) =>
-      createSourceView({ ...source, deviceId: "camera", startPlainDateTimeMs: 1000, status: "check" }),
+      createSourceView({ ...source, deviceId: "camera", startPlainDateTimeMs: 1000, placementStatus: "check" }),
     );
     await openRoomWithFrame(ROOM, {}, { ...PREVIEW_VIEW_ALL_CERTAIN, sources: uncertainSources });
     // Then: the badge counts them, and the link leads to the clock
@@ -191,12 +191,12 @@ describe("room “Vorschau”: the lead", () => {
     const uncertainRecording = createSourceView({
       id: "a9",
       label: "A-09",
-      kind: "audio",
+      sourceKind: "audio",
       fileName: "9.wav",
       deviceId: "recorder",
       startPlainDateTimeMs: Date.UTC(2026, 8, 14, 10, 30),
       placementClock: "reference",
-      status: "check",
+      placementStatus: "check",
     });
     const { history } = await openRoomWithFrame(
       ROOM,
@@ -481,17 +481,17 @@ describe("room “Vorschau”: the embedded viewer", () => {
 
   it("starts the frame anew when the volume of a recording changes while the preview's content stays", async () => {
     // Given: a session whose first recording is raised by hand, open in the room
-    const createViewWithGain = (manualGainDb: number): SessionView => ({
+    const createViewWithGain = (volumeManualGainDb: number): SessionView => ({
       ...PREVIEW_VIEW,
       sources: PREVIEW_VIEW.sources.map((source) =>
         source.id === "a1"
           ? {
               ...source,
               volume: {
-                volumeSetting: { volumeMode: "manual", manualGainDb, isCompressed: false },
+                volumeSetting: { volumeMode: "manual", volumeManualGainDb, isVolumeCompressed: false },
                 volumeLevelDb: null,
                 isVolumeLevelMeasured: false,
-                appliedGainDb: manualGainDb,
+                appliedGainDb: volumeManualGainDb,
               },
             }
           : source,
@@ -510,7 +510,10 @@ describe("room “Vorschau”: the embedded viewer", () => {
       },
       createViewWithGain(12),
     );
-    expect(getLoadMessages(frameStandIn)[0]!.appliedVolumeBySourceId.a1).toEqual({ gainDb: 12, isCompressed: false });
+    expect(getLoadMessages(frameStandIn)[0]!.appliedVolumeBySourceId.a1).toEqual({
+      gainDb: 12,
+      isVolumeCompressed: false,
+    });
     // When: undo brings another gain back
     await press({ key: "z", code: "KeyZ", ctrlKey: true });
     await sayFromFrame(frameStandIn, { type: "ready" });

@@ -179,15 +179,15 @@ function useEarVolumes(
 ): void {
   // By value: every new view of the session brings new objects with the same numbers.
   const leftGainDb = pair.left.appliedVolume?.gainDb ?? null;
-  const isLeftCompressed = pair.left.appliedVolume?.isCompressed ?? false;
+  const isLeftCompressed = pair.left.appliedVolume?.isVolumeCompressed ?? false;
   const rightGainDb = pair.right.appliedVolume?.gainDb ?? null;
-  const isRightCompressed = pair.right.appliedVolume?.isCompressed ?? false;
+  const isRightCompressed = pair.right.appliedVolume?.isVolumeCompressed ?? false;
   // Syncs the volume in each ear with the one set for its recording.
   useEffect(() => {
     if (!leftPlayer || !rightPlayer) return;
     setEarVolumes(leftPlayer, rightPlayer, {
-      left: leftGainDb === null ? null : { gainDb: leftGainDb, isCompressed: isLeftCompressed },
-      right: rightGainDb === null ? null : { gainDb: rightGainDb, isCompressed: isRightCompressed },
+      left: leftGainDb === null ? null : { gainDb: leftGainDb, isVolumeCompressed: isLeftCompressed },
+      right: rightGainDb === null ? null : { gainDb: rightGainDb, isVolumeCompressed: isRightCompressed },
     });
   }, [leftPlayer, rightPlayer, leftGainDb, isLeftCompressed, rightGainDb, isRightCompressed]);
 }

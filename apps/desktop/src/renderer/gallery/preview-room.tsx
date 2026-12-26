@@ -38,8 +38,8 @@ const ROOM = `/session/${SESSION_ID}/preview`;
 /** The kind of each recording of the session of the designs, by its id: the embedded viewer plays them. */
 const RECORDING_KIND_BY_ID = new Map(
   PREVIEW_VIEW.sources
-    .filter((source) => source.kind === "audio" || source.kind === "video")
-    .map(({ id, kind }) => [id, kind]),
+    .filter((source) => source.sourceKind === "audio" || source.sourceKind === "video")
+    .map(({ id, sourceKind }) => [id, sourceKind]),
 );
 /**
  * Something playable in place of every recording: a still picture of 40 minutes as each video
@@ -165,29 +165,39 @@ const showParallelVideosRoom = (hours: number, minutes: number) =>
   );
 
 /** A file whose place follows the unsynced clock of “Fotos Marktstand”, so it lies uncertain. */
-const createUncertainSource = (given: Pick<SourceView, "id" | "label" | "kind" | "fileName">) =>
+const createUncertainSource = (given: Pick<SourceView, "id" | "label" | "sourceKind" | "fileName">) =>
   createSourceView({
     ...given,
     deviceId: "camera",
     deviceLabel: "Fotos Marktstand",
     startPlainDateTimeMs: getSessionPlainDateTimeMs(10, 30),
-    status: "check",
+    placementStatus: "check",
   });
 
-const UNCERTAIN_PHOTO = createUncertainSource({ id: "f1", label: "F-001", kind: "photo", fileName: "IMG_0221.jpg" });
-const UNCERTAIN_VIDEO = createUncertainSource({ id: "v1", label: "V-01", kind: "video", fileName: "C0001.MP4" });
-const UNCERTAIN_AUDIO = createUncertainSource({ id: "a1", label: "A-01", kind: "audio", fileName: "ZOOM0001.WAV" });
+const UNCERTAIN_PHOTO = createUncertainSource({
+  id: "f1",
+  label: "F-001",
+  sourceKind: "photo",
+  fileName: "IMG_0221.jpg",
+});
+const UNCERTAIN_VIDEO = createUncertainSource({ id: "v1", label: "V-01", sourceKind: "video", fileName: "C0001.MP4" });
+const UNCERTAIN_AUDIO = createUncertainSource({
+  id: "a1",
+  label: "A-01",
+  sourceKind: "audio",
+  fileName: "ZOOM0001.WAV",
+});
 /** A recording to decide on whose time is reference time already: no clock to sync, the time axis decides. */
 const RECORDING_TO_DECIDE = createSourceView({
   id: "a1",
   label: "A-01",
-  kind: "audio",
+  sourceKind: "audio",
   fileName: "ZOOM0001.WAV",
   deviceId: "recorder",
   deviceLabel: "Rekorder",
   startPlainDateTimeMs: getSessionPlainDateTimeMs(10, 2),
   placementClock: "reference",
-  status: "check",
+  placementStatus: "check",
 });
 
 /** The session of the designs with only these files uncertain; the others keep their certain place. */

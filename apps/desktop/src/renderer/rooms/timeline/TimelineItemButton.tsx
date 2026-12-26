@@ -101,7 +101,7 @@ export const TimelineItemButton = memo(function TimelineItemButton(props: Timeli
       type="button"
       className={styles.timelineItemButton}
       data-shape={timelineItem.kind}
-      data-kind={timelineItem.kind === "diaryEntry" ? "diary" : timelineItem.source.kind}
+      data-kind={timelineItem.kind === "diaryEntry" ? "diary" : timelineItem.source.sourceKind}
       data-uncertain={(timelineItem.source && isPlacementUncertain(timelineItem.source)) || undefined}
       aria-label={accessibleName}
       data-moving-into-place={previousStartAxisFraction !== undefined || undefined}

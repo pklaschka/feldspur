@@ -62,20 +62,14 @@ export type VolumeMode = Source["volumeMode"];
 export interface VolumeSetting {
   volumeMode: VolumeMode;
   /** The gain by hand, in dB. Only counts for “manual”, but is kept in the other modes. */
-  manualGainDb: number;
+  volumeManualGainDb: number;
   /** Whether the compressor raises quiet passages. */
-  isCompressed: boolean;
+  isVolumeCompressed: boolean;
 }
 
-/** The volume setting of a source, from its three saved fields. */
-export function getVolumeSetting(
-  source: Pick<Source, "volumeMode" | "volumeManualGainDb" | "isVolumeCompressed">,
-): VolumeSetting {
-  return {
-    volumeMode: source.volumeMode,
-    manualGainDb: source.volumeManualGainDb,
-    isCompressed: source.isVolumeCompressed,
-  };
+/** The volume setting of a source: only its three fields, without the rest of the source. */
+export function getVolumeSetting({ volumeMode, volumeManualGainDb, isVolumeCompressed }: VolumeSetting): VolumeSetting {
+  return { volumeMode, volumeManualGainDb, isVolumeCompressed };
 }
 
 /** Below this level (dBFS) the envelope is silence or noise and does not count for the volume level. */
@@ -121,7 +115,7 @@ export function getAppliedGainDb(volumeSetting: VolumeSetting, volumeLevelDb: nu
   if (volumeSetting.volumeMode === "off") return 0;
   if (volumeSetting.volumeMode === "manual") {
     const [minDb, maxDb] = VOLUME_MANUAL_RANGE_DB;
-    return Math.min(maxDb, Math.max(minDb, volumeSetting.manualGainDb));
+    return Math.min(maxDb, Math.max(minDb, volumeSetting.volumeManualGainDb));
   }
   // Automatic, but not measured yet: change nothing until the analysis has run.
   if (volumeLevelDb === null) return 0;
@@ -131,14 +125,14 @@ export function getAppliedGainDb(volumeSetting: VolumeSetting, volumeLevelDb: nu
 
 /** Whether processing happens at all (otherwise pass the audio through unchanged). */
 function isVolumeApplied(volumeSetting: VolumeSetting, appliedGainDb: number): boolean {
-  return volumeSetting.volumeMode !== "off" && (appliedGainDb !== 0 || volumeSetting.isCompressed);
+  return volumeSetting.volumeMode !== "off" && (appliedGainDb !== 0 || volumeSetting.isVolumeCompressed);
 }
 
 /** What is done to a source's sound, in the montage video and when listening in the app alike. */
 export interface AppliedVolume {
   gainDb: number;
   /** Whether the compressor (`COMPRESSOR`) raises quiet passages. */
-  isCompressed: boolean;
+  isVolumeCompressed: boolean;
 }
 
 /**
@@ -150,7 +144,9 @@ export interface AppliedVolume {
  */
 export function getAppliedVolume(volumeSetting: VolumeSetting, volumeLevelDb: number | null): AppliedVolume | null {
   const gainDb = getAppliedGainDb(volumeSetting, volumeLevelDb);
-  return isVolumeApplied(volumeSetting, gainDb) ? { gainDb, isCompressed: volumeSetting.isCompressed } : null;
+  return isVolumeApplied(volumeSetting, gainDb)
+    ? { gainDb, isVolumeCompressed: volumeSetting.isVolumeCompressed }
+    : null;
 }
 
 /** dB → factor for the amplitude (+6 dB ≈ double). */

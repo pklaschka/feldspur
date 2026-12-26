@@ -108,15 +108,15 @@ const toFolderFileHref = (folder: string, file: string) => `${encodeURIComponent
 function formatFolderTableHtml(sessions: readonly ProjectFolderSession[]): string {
   const hasPresentPersons = sessions.some((session) => session.methodsNumbers.presentPersons.length > 0);
   const rows = sessions.map((session) => {
-    const numbers = session.methodsNumbers;
+    const methodsNumbers = session.methodsNumbers;
     const name = session.files.includes(README_NAME)
       ? `<a href="${esc(toFolderFileHref(session.folder, README_NAME))}">${esc(session.folder)}/</a>`
       : `${esc(session.folder)}/`;
     return (
-      `<tr><td>${esc(formatGermanDate(numbers.date))} ${esc(numbers.title)}${session.place ? `<br><span class="sub">${esc(session.place)}</span>` : ""}</td>` +
+      `<tr><td>${esc(formatGermanDate(methodsNumbers.date))} ${esc(methodsNumbers.title)}${session.place ? `<br><span class="sub">${esc(session.place)}</span>` : ""}</td>` +
       `<td>${name}</td>` +
-      (hasPresentPersons ? `<td>${esc(formatPresentPersonNames(numbers.presentPersons)) || "–"}</td>` : "") +
-      `<td class="nw"><span class="id">${esc(numbers.expectedExportOutput.montageId)}</span></td>` +
+      (hasPresentPersons ? `<td>${esc(formatPresentPersonNames(methodsNumbers.presentPersons)) || "–"}</td>` : "") +
+      `<td class="nw"><span class="id">${esc(methodsNumbers.expectedExportOutput.montageId)}</span></td>` +
       `<td class="nw">${esc(formatExportTime(session.exportedAt))}</td></tr>`
     );
   });

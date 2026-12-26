@@ -110,7 +110,7 @@ export async function countMissingScanPages(
   const scanPageCounts = store.getScanPageCounts(sessionId);
   const uncountedScans = store
     .listSources(sessionId)
-    .filter((source) => source.kind === "diary" && isPDFName(source.fileName))
+    .filter((source) => source.sourceKind === "diary" && isPDFName(source.fileName))
     .filter((source) => !scanPageCounts.has(source.id) && !skipSha256.has(source.sha256));
   let counted = 0;
   for (const scan of uncountedScans) {

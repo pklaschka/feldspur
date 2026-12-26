@@ -8,7 +8,7 @@ import type { Source } from "../src/model.ts";
 import type { ResolveResult } from "../src/resolve.ts";
 
 const MIN = 60_000;
-const audio = { id: "a", kind: "audio" } as Source;
+const audio = { id: "a", sourceKind: "audio" } as Source;
 // Recording 10:00–11:00 (here 0–60 min), silence from minute 10 to 50.
 const resolvedTimeline = {
   placements: new Map([["a", { startPlainDateTimeMs: 0, endPlainDateTimeMs: 60 * MIN }]]),

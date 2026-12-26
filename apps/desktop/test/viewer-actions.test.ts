@@ -165,7 +165,7 @@ function getAppBodyHtml(): string {
     notedAtPlainDateTimeMs: null,
     role: "context",
     title: "Lageplan",
-    mode: "short",
+    diaryEntryMode: "short",
     shortText: "Plan des Markts",
   });
   const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode: "realtime" });

@@ -24,7 +24,7 @@ const OTHER_RECORDING: PlayableRecording = {
   appliedVolume: null,
 };
 const SESSION: RecordingPlayerSession = {
-  durationMs: DURATION_MS,
+  recordingDurationMs: DURATION_MS,
   startPlainDateTimeMs: START_PLAIN_DATE_TIME_MS,
   isOriginalMissing: false,
   appliedVolume: null,
@@ -60,8 +60,8 @@ class StandInMedium extends EventTarget {
     this.dispatchEvent(new Event("loadedmetadata"));
   }
   /** The medium plays on by itself for a while. */
-  advance(durationMs: number): void {
-    this.currentTime += durationMs / 1000;
+  advance(recordingDurationMs: number): void {
+    this.currentTime += recordingDurationMs / 1000;
   }
 }
 
@@ -172,11 +172,11 @@ describe("player of the open recording", () => {
     });
 
     it("takes the length from the medium where the session does not know it", () => {
-      const { player, medium } = createPlayer({ session: { ...SESSION, durationMs: null } });
-      expect(player.getSnapshot().durationMs).toBe(0);
+      const { player, medium } = createPlayer({ session: { ...SESSION, recordingDurationMs: null } });
+      expect(player.getSnapshot().recordingDurationMs).toBe(0);
       player.attach(asMediaElement(medium));
       medium.becomeReady();
-      expect(player.getSnapshot().durationMs).toBe(DURATION_MS);
+      expect(player.getSnapshot().recordingDurationMs).toBe(DURATION_MS);
     });
 
     it("stops and is loading again once the medium is taken away, and can be attached again", () => {

@@ -22,7 +22,7 @@ function createComparedEvidence(
   const differenceMs = given.startPlainDateTimeMs - source.startPlainDateTimeMs!;
   return {
     id: given.id,
-    kind: given.evidenceKind,
+    evidenceKind: given.evidenceKind,
     raw: "",
     chosen,
     enabled: true,
@@ -31,7 +31,7 @@ function createComparedEvidence(
     uncertaintyMs: toMilliseconds({ seconds: 1 }),
     compare: {
       evidenceId: given.id,
-      kind: given.evidenceKind,
+      evidenceKind: given.evidenceKind,
       startPlainDateTimeMs: given.startPlainDateTimeMs,
       uncertaintyMs: toMilliseconds({ seconds: 1 }),
       evidencePlainDateTimeMs: given.startPlainDateTimeMs,
@@ -94,7 +94,8 @@ export const VIEW_TO_DECIDE: SessionView = {
         basisKind: "filename",
         evidence: createFileNameAndMetadata(source),
       };
-    if (source.deviceId === "camera" && source.startPlainDateTimeMs !== null) return { ...source, status: "check" };
+    if (source.deviceId === "camera" && source.startPlainDateTimeMs !== null)
+      return { ...source, placementStatus: "check" };
     const confirmedIndex = CONFIRMED_PHOTO_IDS.indexOf(source.id);
     if (confirmedIndex >= 0)
       return {
@@ -117,7 +118,7 @@ export const VIEW_DECIDED: SessionView = {
     source.id === "v3"
       ? {
           ...source,
-          status: "ok",
+          placementStatus: "ok",
           basisKind: "checked",
           conflict: { ...source.conflict, state: "decided" },
           decision: {
@@ -139,7 +140,7 @@ export const VIEW_STALE: SessionView = {
     source.id === "v3"
       ? {
           ...source,
-          status: "check",
+          placementStatus: "check",
           conflict: {
             ...source.conflict,
             state: "stale",
@@ -174,7 +175,7 @@ const GROUP_VIDEOS: SourceView[] = Array.from({ length: GROUP_SIZE }, (_, videoI
   const video = createSourceView({
     id: `g${videoIndex + 1}`,
     label: `V-${String(videoIndex + 10).padStart(2, "0")}`,
-    kind: "video",
+    sourceKind: "video",
     fileName: `GX01${String(videoIndex + 1).padStart(4, "0")}.MP4`,
     deviceId: "phone",
     deviceLabel: "Handy Testperson A",
@@ -183,7 +184,7 @@ const GROUP_VIDEOS: SourceView[] = Array.from({ length: GROUP_SIZE }, (_, videoI
     durationMs: toMilliseconds({ seconds: 40 }),
     placementClock: "reference",
     basisKind: "filename",
-    status: "check",
+    placementStatus: "check",
     conflict: {
       state: "open",
       severity: "strong",
@@ -235,8 +236,8 @@ export const VIEW_WITH_GROUP: SessionView = {
 export const VIEW_NOTHING_TO_DECIDE: SessionView = {
   ...SESSION_VIEW,
   sources: SESSION_VIEW.sources
-    .filter((source) => source.status !== "unplaced")
+    .filter((source) => source.placementStatus !== "unplaced")
     .map((source) =>
-      source.id === "v3" ? { ...source, status: "ok", conflict: SESSION_VIEW.sources[0]!.conflict } : source,
+      source.id === "v3" ? { ...source, placementStatus: "ok", conflict: SESSION_VIEW.sources[0]!.conflict } : source,
     ),
 };

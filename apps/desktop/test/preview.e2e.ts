@@ -123,11 +123,11 @@ try {
         await feldspur.patchDiaryEntry(diaryEntryId, {
           notedAtPlainTimeString: "10:20",
           lookbackMinutes: 10,
-          diaryMode: "full",
+          diaryEntryMode: "full",
           fullText: texts.diary,
         });
         const marginNote = await feldspur.createDiaryEntryWithoutScan(sessionId);
-        await feldspur.patchDiaryEntry(marginNote.diaryEntryId, { diaryMode: "full", fullText: texts.marginNote });
+        await feldspur.patchDiaryEntry(marginNote.diaryEntryId, { diaryEntryMode: "full", fullText: texts.marginNote });
         await feldspur.setDiaryEntryKind(marginNote.diaryEntryId, "marginNote", diaryEntryId);
         await feldspur.stackPhotos([ids.photo, ids.stackedPhoto]);
         await feldspur.setImageDescription(ids.photo, texts.photoDescription);
@@ -536,7 +536,7 @@ try {
       await gainSlider.blur();
       await waitForSession(
         page,
-        ({ sources }) => sources.some(({ volume }) => volume?.volumeSetting.manualGainDb === 15),
+        ({ sources }) => sources.some(({ volume }) => volume?.volumeSetting.volumeManualGainDb === 15),
         "the raised volume is stored",
       );
       await getRooms(page).getByRole("link", { name: "Vorschau" }).click();

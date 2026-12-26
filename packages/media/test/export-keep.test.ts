@@ -69,7 +69,7 @@ describe.skipIf(!hasFFmpeg())("Files that stay in the folder", () => {
       apply: () =>
         day.store.addEvidence({
           sourceId: findSource(day, "C0001.MP4").id,
-          kind: "manual",
+          evidenceKind: "manual",
           clock: "reference",
           plainDateTimeMs: Date.UTC(2026, 8, 14, 10, 15, 3),
           uncertaintyMs: 500,

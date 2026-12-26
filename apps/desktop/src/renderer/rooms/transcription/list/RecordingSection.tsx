@@ -59,8 +59,8 @@ export function RecordingSection(props: { sessionView: SessionView; openSourceId
           search={{ source: recordingListItem.source.id }}
           isOpen={recordingListItem.source.id === props.openSourceId}
         >
-          <KindMark sourceKind={recordingListItem.source.kind} />
-          <b className={styles.label} data-kind={recordingListItem.source.kind}>
+          <KindMark sourceKind={recordingListItem.source.sourceKind} />
+          <b className={styles.label} data-kind={recordingListItem.source.sourceKind}>
             {recordingListItem.source.label}
           </b>
           <span className={styles.name} title={recordingListItem.source.fileName}>

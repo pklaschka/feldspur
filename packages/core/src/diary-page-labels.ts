@@ -105,8 +105,8 @@ type NextDiaryPage = { prefix: string; diaryPageNumber: number } | null;
 
 /** The label of a counted scan page: one number, or two for a double page (the prefix before both). */
 function formatCountedLabel(nextDiaryPage: NonNullable<NextDiaryPage>, isScanSpread: boolean): string {
-  const { prefix, diaryPageNumber: number } = nextDiaryPage;
-  return isScanSpread ? `${prefix}${number}–${prefix}${number + 1}` : `${prefix}${number}`;
+  const { prefix, diaryPageNumber } = nextDiaryPage;
+  return isScanSpread ? `${prefix}${diaryPageNumber}–${prefix}${diaryPageNumber + 1}` : `${prefix}${diaryPageNumber}`;
 }
 
 /** Where counting goes on after an entered label. */

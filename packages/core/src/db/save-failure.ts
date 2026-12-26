@@ -17,7 +17,7 @@ import { defineErrors, FeldspurError, defineOutsideError, type ErrorsOf } from "
  * their extended codes such as `SQLITE_IOERR_WRITE`). Checked in this order: `SQLITE_READONLY_DBMOVED` (the file was
  * moved or deleted while open) is a gone file, not a read-only one.
  */
-const SAVE_FAILURE_CODES = {
+const SAVE_FAILURE_REASON_CODES = {
   /** The drive or the file cannot be reached: unplugged, network share lost, file moved or deleted. */
   unreachable: ["SQLITE_IOERR", "SQLITE_CANTOPEN", "SQLITE_READONLY_DBMOVED"],
   /** The file or its folder may only be read. */
@@ -28,20 +28,20 @@ const SAVE_FAILURE_CODES = {
   locked: ["SQLITE_BUSY", "SQLITE_LOCKED"],
 } as const satisfies Record<string, readonly string[]>;
 
-/** Why the storage refused a change: a key of `SAVE_FAILURE_CODES`. */
-export type SaveFailure = keyof typeof SAVE_FAILURE_CODES;
+/** Why the storage refused a change: a key of `SAVE_FAILURE_REASON_CODES`. */
+export type SaveFailureReason = keyof typeof SAVE_FAILURE_REASON_CODES;
 
 /** What the error `changeNotSaved` carries (a type, not an interface, so it counts as `ErrorParams`). */
-export type ChangeNotSavedValues = {
+export type SaveFailure = {
   /** Label of the step that was not saved, as the history names it (“Gerät umbenannt”). */
   stepLabel: string;
   /** Path of the project file. */
   path: string;
-  failure: SaveFailure;
+  reason: SaveFailureReason;
 };
 
 const E = defineErrors("core/db/save", {
-  changeNotSaved: defineOutsideError<ChangeNotSavedValues>(),
+  changeNotSaved: defineOutsideError<SaveFailure>(),
 });
 /** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
 export type SaveErrors = ErrorsOf<typeof E>;
@@ -52,11 +52,11 @@ function isAmong(code: string, primaryCodes: readonly string[]): boolean {
 }
 
 /** Why the storage refused a write, read from the error SQLite threw; null for any other error. */
-export function findSaveFailure(error: unknown): SaveFailure | null {
+export function findSaveFailureReason(error: unknown): SaveFailureReason | null {
   const code = (error as { code?: unknown } | null)?.code;
   if (typeof code !== "string") return null;
-  for (const [failure, primaryCodes] of Object.entries(SAVE_FAILURE_CODES)) {
-    if (isAmong(code, primaryCodes)) return failure as SaveFailure;
+  for (const [reason, primaryCodes] of Object.entries(SAVE_FAILURE_REASON_CODES)) {
+    if (isAmong(code, primaryCodes)) return reason as SaveFailureReason;
   }
   return null;
 }
@@ -66,21 +66,21 @@ export function findSaveFailure(error: unknown): SaveFailure | null {
  * step, the file and the reason as values and SQLite's error as the cause; any other error as it is.
  *
  * @param thrown What the step threw.
- * @param step Label of the step.
+ * @param stepLabel Label of the step.
  * @param path Path of the project file.
  */
-export function getStepError(thrown: unknown, step: string, path: string): unknown {
+export function getStepError(thrown: unknown, stepLabel: string, path: string): unknown {
   if (thrown instanceof FeldspurError) return thrown;
-  const failure = findSaveFailure(thrown);
-  return failure ? E.changeNotSaved({ stepLabel: step, path, failure }, { cause: thrown }) : thrown;
+  const reason = findSaveFailureReason(thrown);
+  return reason ? E.changeNotSaved({ stepLabel, path, reason }, { cause: thrown }) : thrown;
 }
 
 /**
  * The values of a change the project file did not take, if `error` reports one (also after the trip over IPC); null
  * for any other error.
  */
-export function findChangeNotSavedValues(error: unknown): ChangeNotSavedValues | null {
+export function findSaveFailure(error: unknown): SaveFailure | null {
   if (!E.changeNotSaved.is(error)) return null;
-  const { stepLabel, path, failure } = error.params;
-  return { stepLabel: String(stepLabel), path: String(path), failure: failure as SaveFailure };
+  const { stepLabel, path, reason } = error.params;
+  return { stepLabel: String(stepLabel), path: String(path), reason: reason as SaveFailureReason };
 }

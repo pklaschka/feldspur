@@ -175,13 +175,13 @@ describe("Session transcript in f4", () => {
     const contextItems: SessionTranscriptContext[] = [
       {
         key: "plan",
-        position: 1,
+        contextPosition: 1,
         head: "Kontext · Plan\nvon 10:00",
         details: " · Text ohne Scan · entstanden: gegen\n9:30 · notiert 13:05 · erwähnt um 10:24, 10:30",
         body: "Volltext: Treffen\n10:15 am Brunnen\nMitbringen:\nObst",
         images: [],
       },
-      { key: "scan", position: 2, head: "Kontext · Standplan", details: "", body: "nur Scan", images: [] },
+      { key: "scan", contextPosition: 2, head: "Kontext · Standplan", details: "", body: "nur Scan", images: [] },
     ];
     const sessionTranscript = createFakeSessionTranscript([createLine(0, "B1", "Ja."), END], contextItems);
     Object.assign(sessionTranscript.header, {

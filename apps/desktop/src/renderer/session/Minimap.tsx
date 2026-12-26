@@ -151,7 +151,7 @@ const MinimapMarks = memo(function MinimapMarks({
           <span
             key={bar.id}
             className={styles.bar}
-            data-kind={bar.kind}
+            data-kind={bar.sourceKind}
             style={toCSSVars({
               "axis-fraction": formatPercent(startAxisFraction),
               "length-axis-fraction": formatPercent(lengthAxisFraction),

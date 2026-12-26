@@ -31,7 +31,7 @@ function findRunningRecordingsWithAudio(store: ProjectStore, sessionId: Id, sear
   const input = store.loadResolveInput(sessionId);
   const resolvedTimeline = resolveTimeline(input);
   return input.sources.flatMap((source) => {
-    if (source.kind !== "audio" && source.kind !== "video") return [];
+    if (source.sourceKind !== "audio" && source.sourceKind !== "video") return [];
     const placement = resolvedTimeline.placements.get(source.id);
     if (
       !placement ||

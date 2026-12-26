@@ -12,7 +12,7 @@ import { toPlainTimeStringWithSeconds } from "./decisionPointText.ts";
  */
 export function ConflictChoiceLabel({ choice }: { choice: ConflictChoice }) {
   const { i18n } = useLingui();
-  const kindName = getEvidenceKindName(choice.kind, i18n);
+  const kindName = getEvidenceKindName(choice.evidenceKind, i18n);
   const timeText = toPlainTimeStringWithSeconds(choice.startPlainDateTimeMs);
   return (
     <strong>

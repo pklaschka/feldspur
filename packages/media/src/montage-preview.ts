@@ -54,7 +54,7 @@ const toMontagePreviewMedia = (mediaRef: MediaRef): MontagePreviewMedia => ({
   fromMediaMs: mediaRef.fromMediaMs,
   label: mediaRef.label,
   fileName: mediaRef.source.fileName,
-  kind: mediaRef.source.kind === "video" ? "video" : "audio",
+  kind: mediaRef.source.sourceKind === "video" ? "video" : "audio",
 });
 
 const toMontagePreviewShot = (shot: MontageShot, fps: number): MontagePreviewShot => ({

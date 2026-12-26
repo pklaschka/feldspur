@@ -48,7 +48,7 @@ export const STALE_EXPORT: ExportStatus = {
     folder: "/Volumes/Feld/Ausgabe",
     files: [],
     durationMs: 0,
-    options: {
+    exportSettings: {
       video: true,
       resolve: false,
       mixAudio: true,
@@ -91,7 +91,7 @@ export const VIEW_WITH_TIMELINE_DONE: SessionView = getViewWithNothingToDecide(
     ...VIEW_WITH_EVERY_CLOCK_SYNCED,
     // The diary's scans as the diary shows them.
     sources: VIEW_WITH_EVERY_CLOCK_SYNCED.sources.map((source) =>
-      source.kind === "diary"
+      source.sourceKind === "diary"
         ? (DIARY_VIEW.sources.find((diarySource) => diarySource.id === source.id) ?? source)
         : source,
     ),

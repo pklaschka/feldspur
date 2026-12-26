@@ -48,7 +48,7 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
   /** A made-up project “Marktstudie” with two sessions, each with its own short video. */
   const createProject = async () => {
     const store = ProjectStore.open(":memory:");
-    store.setMeta("name", "Marktstudie");
+    store.setMeta("project_name", "Marktstudie");
     const raw: string[] = [];
     const ids: string[] = [];
     for (const [index, title] of ["Wochenmarkt", "Flohmarkt"].entries()) {
@@ -67,11 +67,11 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     store: ProjectStore,
     sessionIds: string[],
     out: string,
-    settings: ProjectExportDefaults,
+    exportSettings: ProjectExportDefaults,
     more: { software?: string; acceptOriginalsSessionIds?: string[] } = {},
   ) =>
     runProjectExport(store, openExportWindow(setWindow).webContents, out, {
-      exportSettings: settings,
+      exportSettings,
       sessionIds,
       ...more,
     });

@@ -31,8 +31,12 @@ const GALLERY_FOLDER = join(import.meta.dirname, "../apps/desktop/src/renderer/g
 function createUndatedStore(): ProjectStore {
   const store = createMarketStore(false);
   addDevices(store);
-  addFile(store, { id: "a1", label: "A-01", kind: "audio", fileName: "ZOOM0001.WAV", deviceId: "recorder" }, null);
-  addFile(store, { id: "f1", label: "F-001", kind: "photo", fileName: "IMG_0221.jpg", deviceId: "camera" }, null);
+  addFile(
+    store,
+    { id: "a1", label: "A-01", sourceKind: "audio", fileName: "ZOOM0001.WAV", deviceId: "recorder" },
+    null,
+  );
+  addFile(store, { id: "f1", label: "F-001", sourceKind: "photo", fileName: "IMG_0221.jpg", deviceId: "camera" }, null);
   return store;
 }
 
@@ -42,7 +46,7 @@ function createOneDeviceStore(): ProjectStore {
   store.addDevice({ sessionId: SESSION_ID, ...RECORDER });
   addRecording(
     store,
-    { id: "a1", label: "A-01", kind: "audio", fileName: "ZOOM0001.WAV", deviceId: "recorder" },
+    { id: "a1", label: "A-01", sourceKind: "audio", fileName: "ZOOM0001.WAV", deviceId: "recorder" },
     "10:02",
     "10:20",
   );
@@ -75,12 +79,18 @@ const PARALLEL_VIDEOS = [
 function createParallelVideosStore(): ProjectStore {
   const store = createMarketStore(false);
   addDevices(store);
-  const recorder = { id: "a1", label: "A-01", kind: "audio", fileName: "ZOOM0001.WAV", deviceId: "recorder" } as const;
+  const recorder = {
+    id: "a1",
+    label: "A-01",
+    sourceKind: "audio",
+    fileName: "ZOOM0001.WAV",
+    deviceId: "recorder",
+  } as const;
   addRecording(store, recorder, "23:30", "00:30+1");
   for (const [id, fileName, deviceId, deviceLabel, start, end] of PARALLEL_VIDEOS) {
     if (deviceLabel)
       store.addDevice({ sessionId: SESSION_ID, id: deviceId, label: deviceLabel, offsetBasis: "manual" });
-    addRecording(store, { id, label: id.replace("v", "V-0"), kind: "video", fileName, deviceId }, start, end);
+    addRecording(store, { id, label: id.replace("v", "V-0"), sourceKind: "video", fileName, deviceId }, start, end);
   }
   return store;
 }

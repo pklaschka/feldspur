@@ -97,7 +97,7 @@ export function getViewWithCameraAnchored(sessionView: SessionView, isAnswerToCh
             endPlainDateTimeMs: source.endPlainDateTimeMs! - CAMERA_ANCHOR_OFFSET_MS,
             correctionMs: -CAMERA_ANCHOR_OFFSET_MS,
             basisKind: "anchor",
-            status: "ok",
+            placementStatus: "ok",
           }
         : source,
     ),
@@ -116,7 +116,9 @@ export const VIEW_WITH_EVERY_CLOCK_SYNCED: SessionView = getViewWithCameraAnchor
     ...VIEW_WITH_ACCEPTED_PROPOSAL,
     // Its suggestion accepted, the phone's video lies where its clock says, no longer to be checked.
     sources: VIEW_WITH_ACCEPTED_PROPOSAL.sources.map((source) =>
-      source.deviceId === "phone" ? { ...source, status: "ok", conflict: SESSION_VIEW.sources[0]!.conflict } : source,
+      source.deviceId === "phone"
+        ? { ...source, placementStatus: "ok", conflict: SESSION_VIEW.sources[0]!.conflict }
+        : source,
     ),
     placementsBeforeChange: [],
   },
@@ -138,8 +140,11 @@ export function getViewWithNothingToDecide(sessionView: SessionView): SessionVie
     ...sessionView,
     sources: sessionView.sources.map((source) => ({
       ...source,
-      ...(source.conflict.state === "open" && { conflict: SESSION_VIEW.sources[0]!.conflict, status: "ok" as const }),
-      ...(source.status === "unplaced" && { status: "context" as const, role: "context" as const }),
+      ...(source.conflict.state === "open" && {
+        conflict: SESSION_VIEW.sources[0]!.conflict,
+        placementStatus: "ok" as const,
+      }),
+      ...(source.placementStatus === "unplaced" && { placementStatus: "context" as const, role: "context" as const }),
       ...(DECIDED_SOURCE_IDS.has(source.id) && {
         decision: {
           evidenceId: `checked-${source.id}`,

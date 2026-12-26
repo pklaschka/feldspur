@@ -4,6 +4,7 @@
  * (`FileDialogs.tsx`) only show what these return. What the room “Zeitachse” asks of a file as well (may it leave the
  * chronology, does it take a time by hand) lives in `files`.
  */
+import type { SourceKind } from "@feldspur/core";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { isRecording } from "../../files/index.ts";
 
@@ -15,22 +16,26 @@ const IMAGE_KIND_SWITCHES = {
   photo: "diary",
   /** A scanned diary page becomes a photo. */
   diary: "photo",
-} as const satisfies Record<string, SourceView["kind"]>;
+} as const satisfies Record<string, SourceKind>;
 
 /** A kind of image: a photo or a scanned diary page. */
 type ImageKind = keyof typeof IMAGE_KIND_SWITCHES;
 
 /** Whether a file is an image: a photo or a scanned diary page. Only images join to pages. */
-export const isImage = (source: SourceView) => Object.hasOwn(IMAGE_KIND_SWITCHES, source.kind);
+export const isImage = (source: SourceView) => Object.hasOwn(IMAGE_KIND_SWITCHES, source.sourceKind);
 
 /** The pages an image can be a further image of: other diary pages that are not themselves a further image. */
 export function getPages(source: SourceView, sessionView: SessionView): SourceView[] {
-  return sessionView.sources.filter((other) => other.id !== source.id && other.kind === "diary" && !other.mainImageId);
+  return sessionView.sources.filter(
+    (other) => other.id !== source.id && other.sourceKind === "diary" && !other.mainImageId,
+  );
 }
 
 /** The photos a photo can be stacked onto: all others that are not themselves a further image of a stack. */
 export function getPhotosToStackOnto(source: SourceView, sessionView: SessionView): SourceView[] {
-  return sessionView.sources.filter((other) => other.id !== source.id && other.kind === "photo" && !other.mainImageId);
+  return sessionView.sources.filter(
+    (other) => other.id !== source.id && other.sourceKind === "photo" && !other.mainImageId,
+  );
 }
 
 /**
@@ -39,7 +44,7 @@ export function getPhotosToStackOnto(source: SourceView, sessionView: SessionVie
  * chosen, or when they are one stack already.
  */
 export function getChosenPhotoStack(sources: readonly SourceView[]): SourceView[] | null {
-  if (sources.length < 2 || !sources.every((source) => source.kind === "photo")) return null;
+  if (sources.length < 2 || !sources.every((source) => source.sourceKind === "photo")) return null;
   const getStartOrLast = (source: SourceView) => source.startPlainDateTimeMs ?? Number.POSITIVE_INFINITY;
   const [mainImage] = sources
     .filter((source) => !source.mainImageId)
@@ -75,8 +80,8 @@ export function getChosenSources(sessionView: SessionView, chosenSourceIds: read
  */
 export function getKindToSwitchAllTo(sources: readonly SourceView[]): ImageKind | null {
   const pageSources = sources.filter((source) => !source.mainImageId);
-  const firstKind = pageSources[0]?.kind;
+  const firstKind = pageSources[0]?.sourceKind;
   if (!firstKind || !Object.hasOwn(IMAGE_KIND_SWITCHES, firstKind)) return null;
-  if (!pageSources.every((source) => source.kind === firstKind)) return null;
+  if (!pageSources.every((source) => source.sourceKind === firstKind)) return null;
   return IMAGE_KIND_SWITCHES[firstKind as ImageKind];
 }

@@ -48,7 +48,7 @@ function clampAt(store: ProjectStore, sourceId: string, atMediaMs: number): numb
 /** The recording with this id; fails for anything that is neither audio nor video. */
 function getRecording(store: ProjectStore, sourceId: string): Source {
   const source = store.getSource(sourceId);
-  if (!AUDIO_VIDEO_KINDS.has(source.kind)) throw E.notAv({ label: source.label });
+  if (!AUDIO_VIDEO_KINDS.has(source.sourceKind)) throw E.notAv({ label: source.label });
   return source;
 }
 

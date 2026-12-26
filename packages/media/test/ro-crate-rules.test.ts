@@ -18,7 +18,7 @@ const SOFTWARE = { version: "0.6.0", url: "https://doi.org/10.5281/zenodo.242899
 const createSource = (sourceNumber: number, copy: string | null = null): ExportDescription["sources"][number] => ({
   id: `source-${sourceNumber}`,
   label: `F-00${sourceNumber}`,
-  kind: "photo",
+  sourceKind: "photo",
   fileName: `IMG_${sourceNumber}.jpg`,
   sha256: String(sourceNumber).repeat(64),
   device: "Kamera",

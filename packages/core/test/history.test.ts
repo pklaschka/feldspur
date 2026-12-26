@@ -19,7 +19,7 @@ function setup() {
   const source = store.addSource({
     sessionId: session.id,
     deviceId: device.id,
-    kind: "audio",
+    sourceKind: "audio",
     fileName: "ZOOM0001.m4a",
     originalPath: "/x",
     sizeBytes: 1,
@@ -29,7 +29,7 @@ function setup() {
   });
   store.addEvidence({
     sourceId: source.id,
-    kind: "metadata",
+    evidenceKind: "metadata",
     clock: "device",
     plainDateTimeMs: getPlainDateTimeMsAt(10, 15),
     uncertaintyMs: 1000,
@@ -226,7 +226,7 @@ describe("undo and redo", () => {
       folder: "/out",
       files: ["a.docx"],
       durationMs: 1000,
-      options: { video: false, resolve: false, mixAudio: true, realtime: true, deviceTracks: false },
+      exportSettings: { video: false, resolve: false, mixAudio: true, realtime: true, deviceTracks: false },
       fingerprint: { version: 1, content: "x", originals: {} },
     });
     // Then: A can still be undone, without a new entry in the log, and the export state stays
@@ -262,7 +262,7 @@ describe("undo and redo", () => {
       expect.objectContaining({
         code: "core/db/save.changeNotSaved",
         kind: "outside",
-        params: { stepLabel: "Gerät umbenannt", path: ":memory:", failure: "readOnly" },
+        params: { stepLabel: "Gerät umbenannt", path: ":memory:", reason: "readOnly" },
       }),
     );
     // And: nothing was kept, and there is no step to undo
@@ -272,7 +272,7 @@ describe("undo and redo", () => {
   });
 
   it.each`
-    sqliteCode                     | failure
+    sqliteCode                     | reason
     ${"SQLITE_IOERR_WRITE"}        | ${"unreachable"}
     ${"SQLITE_CANTOPEN"}           | ${"unreachable"}
     ${"SQLITE_READONLY_DBMOVED"}   | ${"unreachable"}
@@ -280,17 +280,14 @@ describe("undo and redo", () => {
     ${"SQLITE_FULL"}               | ${"diskFull"}
     ${"SQLITE_BUSY"}               | ${"locked"}
     ${"SQLITE_LOCKED_SHAREDCACHE"} | ${"locked"}
-  `(
-    "SQLite's $sqliteCode while writing a step is a change not saved because of $failure",
-    ({ sqliteCode, failure }) => {
-      const { store } = setup();
-      const refusedWrite = () =>
-        store.history.record("Notiz geändert", () => {
-          throw Object.assign(new Error("refused"), { code: sqliteCode });
-        });
-      expect(refusedWrite).toThrow(expect.objectContaining({ params: expect.objectContaining({ failure }) }));
-    },
-  );
+  `("SQLite's $sqliteCode while writing a step is a change not saved because of $reason", ({ sqliteCode, reason }) => {
+    const { store } = setup();
+    const refusedWrite = () =>
+      store.history.record("Notiz geändert", () => {
+        throw Object.assign(new Error("refused"), { code: sqliteCode });
+      });
+    expect(refusedWrite).toThrow(expect.objectContaining({ params: expect.objectContaining({ reason }) }));
+  });
 
   it("lets an error that is not about the storage through as it is", () => {
     const { store } = setup();
@@ -497,7 +494,7 @@ describe("deleting a session", () => {
     const video = store.addSource({
       sessionId: session.id,
       deviceId: cam.id,
-      kind: "video",
+      sourceKind: "video",
       fileName: "C0001.MP4",
       originalPath: "/v",
       sizeBytes: 1,
@@ -508,7 +505,7 @@ describe("deleting a session", () => {
     const page = store.addSource({
       sessionId: session.id,
       deviceId: null,
-      kind: "diary",
+      sourceKind: "diary",
       fileName: "Tagebuch_S01.jpg",
       originalPath: "/t",
       sizeBytes: 1,
@@ -529,7 +526,7 @@ describe("deleting a session", () => {
       frames: [{ sourceId: page.id }],
       notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 12),
       lookbackMs: 60_000,
-      mode: "short",
+      diaryEntryMode: "short",
       shortText: "Ankunft",
     });
     store.addTranscriptLine({ sourceId: source.id, atMediaMs: 1000, speaker: "A", text: "Hallo" });
@@ -551,7 +548,7 @@ describe("deleting a session", () => {
       folder: "/out",
       files: ["a.docx"],
       durationMs: 1000,
-      options: { video: false, resolve: false, mixAudio: true, realtime: true, deviceTracks: false },
+      exportSettings: { video: false, resolve: false, mixAudio: true, realtime: true, deviceTracks: false },
       fingerprint: { version: 1, content: "x", originals: {} },
     });
     const other = store.addSession({ title: "Anderer Tag", date: "2026-09-15", place: "", extra: {} });

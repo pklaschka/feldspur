@@ -465,7 +465,7 @@ export function detectTransients(
 export function getAppliedVolumeFFmpegFilter(appliedVolume: AppliedVolume | null): string {
   if (!appliedVolume) return "";
   const parts = [`volume=${appliedVolume.gainDb.toFixed(1)}dB`];
-  if (appliedVolume.isCompressed) {
+  if (appliedVolume.isVolumeCompressed) {
     const compressor = COMPRESSOR;
     parts.push(
       `acompressor=threshold=${toGain(compressor.thresholdDb).toFixed(5)}:ratio=${compressor.ratio}:knee=${toGain(compressor.kneeDb).toFixed(3)}` +

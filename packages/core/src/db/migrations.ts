@@ -633,4 +633,61 @@ export const MIGRATIONS: readonly string[] = [
       AND json_valid(json_extract(after, '$.value'))
       AND json_type(json_extract(after, '$.value'), '$.exportDir') IS NOT NULL;
   `,
+  // 36: The project file names what the code names, word for word: the kind of a source and of a time evidence (also in
+  // what a decision weighed), how much of a diary entry stands as text, the settings of an export, the number of a step
+  // and the name of the project. A bare “kind”, “mode” or “name” does not say of what. The change log gets the same new
+  // names. Only names change, never a value; the montage ID contains none of them, the export fingerprint does
+  // (`FINGERPRINT_VERSION` 10 in `packages/media/src/export-state.ts`).
+  `
+  ALTER TABLE sources RENAME COLUMN kind TO source_kind;
+  ALTER TABLE time_evidence RENAME COLUMN kind TO evidence_kind;
+  ALTER TABLE diary_entries RENAME COLUMN mode TO diary_entry_mode;
+  ALTER TABLE export_records RENAME COLUMN options TO export_settings;
+  ALTER TABLE change_log RENAME COLUMN step TO step_number;
+  UPDATE change_log
+    SET before = json_set(json_remove(before, '$.kind'), '$.source_kind', json_extract(before, '$.kind'))
+    WHERE table_name = 'sources' AND json_valid(before) AND json_type(before, '$.kind') IS NOT NULL;
+  UPDATE change_log
+    SET after = json_set(json_remove(after, '$.kind'), '$.source_kind', json_extract(after, '$.kind'))
+    WHERE table_name = 'sources' AND json_valid(after) AND json_type(after, '$.kind') IS NOT NULL;
+  UPDATE change_log
+    SET before = json_set(json_remove(before, '$.kind'), '$.evidence_kind', json_extract(before, '$.kind'))
+    WHERE table_name = 'time_evidence' AND json_valid(before) AND json_type(before, '$.kind') IS NOT NULL;
+  UPDATE change_log
+    SET after = json_set(json_remove(after, '$.kind'), '$.evidence_kind', json_extract(after, '$.kind'))
+    WHERE table_name = 'time_evidence' AND json_valid(after) AND json_type(after, '$.kind') IS NOT NULL;
+  UPDATE change_log
+    SET before = json_set(json_remove(before, '$.mode'), '$.diary_entry_mode', json_extract(before, '$.mode'))
+    WHERE table_name = 'diary_entries' AND json_valid(before) AND json_type(before, '$.mode') IS NOT NULL;
+  UPDATE change_log
+    SET after = json_set(json_remove(after, '$.mode'), '$.diary_entry_mode', json_extract(after, '$.mode'))
+    WHERE table_name = 'diary_entries' AND json_valid(after) AND json_type(after, '$.mode') IS NOT NULL;
+  UPDATE time_evidence SET decision = json_set(decision, '$.seen', json((
+      SELECT json_group_array(json(CASE WHEN json_type(value, '$.kind') IS NULL THEN value
+        ELSE json_set(json_remove(value, '$.kind'), '$.evidenceKind', json_extract(value, '$.kind')) END) ORDER BY key)
+      FROM json_each(decision, '$.seen')
+    )))
+    WHERE json_valid(decision) AND json_type(decision, '$.seen') = 'array';
+  UPDATE change_log
+    SET before = json_set(before, '$.decision', '' || json_set(json_extract(before, '$.decision'), '$.seen', json((
+      SELECT json_group_array(json(CASE WHEN json_type(value, '$.kind') IS NULL THEN value
+        ELSE json_set(json_remove(value, '$.kind'), '$.evidenceKind', json_extract(value, '$.kind')) END) ORDER BY key)
+      FROM json_each(json_extract(before, '$.decision'), '$.seen')
+    ))))
+    WHERE table_name = 'time_evidence' AND json_valid(before) AND json_type(before, '$.decision') = 'text'
+      AND json_valid(json_extract(before, '$.decision')) AND json_type(json_extract(before, '$.decision'), '$.seen') = 'array';
+  UPDATE change_log
+    SET after = json_set(after, '$.decision', '' || json_set(json_extract(after, '$.decision'), '$.seen', json((
+      SELECT json_group_array(json(CASE WHEN json_type(value, '$.kind') IS NULL THEN value
+        ELSE json_set(json_remove(value, '$.kind'), '$.evidenceKind', json_extract(value, '$.kind')) END) ORDER BY key)
+      FROM json_each(json_extract(after, '$.decision'), '$.seen')
+    ))))
+    WHERE table_name = 'time_evidence' AND json_valid(after) AND json_type(after, '$.decision') = 'text'
+      AND json_valid(json_extract(after, '$.decision')) AND json_type(json_extract(after, '$.decision'), '$.seen') = 'array';
+  UPDATE project_meta SET key = 'project_name' WHERE key = 'name';
+  UPDATE change_log SET before = json_set(before, '$.key', 'project_name')
+    WHERE table_name = 'project_meta' AND json_valid(before) AND json_extract(before, '$.key') = 'name';
+  UPDATE change_log SET after = json_set(after, '$.key', 'project_name')
+    WHERE table_name = 'project_meta' AND json_valid(after) AND json_extract(after, '$.key') = 'name';
+  `,
 ];

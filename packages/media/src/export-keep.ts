@@ -142,7 +142,7 @@ function getMontageVideoKey(
         videos.map(getMediaRefParts),
         audios.map((audio) => [
           ...getMediaRefParts(audio),
-          audio.source.kind,
+          audio.source.sourceKind,
           audio.source.deviceId,
           appliedVolumes.get(audio.source.id) ?? null,
         ]),

@@ -71,9 +71,9 @@ export function useDiaryEntryFrameEditing(
   return {
     getCurrentShownDiaryEntryFrameBox,
     isDragging: draggedFrame !== null,
-    startDrag: (frameKey, mode, startPoint, savedBox) => {
+    startDrag: (frameKey, editMode, startPoint, savedBox) => {
       const startBox = getCurrentShownDiaryEntryFrameBox(frameKey, savedBox);
-      setDraggedFrame({ frameKey, editMode: mode, startPoint, startBox, box: startBox });
+      setDraggedFrame({ frameKey, editMode, startPoint, startBox, box: startBox });
     },
     moveDrag: (point) => {
       if (!draggedFrame) return;

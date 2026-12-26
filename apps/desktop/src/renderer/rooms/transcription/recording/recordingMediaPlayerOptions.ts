@@ -5,7 +5,7 @@ import type { AudioSourcePlayerOptions, AudioSourceSound } from "./audioSourcePl
 /** What the player needs to know of the session; handed anew whenever the session's view changes. */
 export interface RecordingPlayerSession {
   /** Length of the open recording in ms; `null` while only the file itself can tell. */
-  durationMs: number | null;
+  recordingDurationMs: number | null;
   /** Where the open recording starts on the time axis; `null` without a place there. */
   startPlainDateTimeMs: number | null;
   /** The original file is not at its place: nothing can play. */

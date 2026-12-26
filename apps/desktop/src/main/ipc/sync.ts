@@ -56,8 +56,8 @@ function getEvidenceLabel(
   const evidence = store.getEvidence(evidenceId);
   return {
     source: store.getSource(evidence.sourceId).label,
-    evidenceKindName: getKindName(evidence.kind),
-    checked: evidence.kind === "checked",
+    evidenceKindName: getKindName(evidence.evidenceKind),
+    checked: evidence.evidenceKind === "checked",
   };
 }
 
@@ -175,12 +175,14 @@ function getConflictDecidedLabel(store: ProjectStore, decideInput: DecideInput):
   const chosenEvidence = decideInput.evidenceId ? store.getEvidence(decideInput.evidenceId) : null;
   const holdsText = chosenEvidence
     ? formatKindHolds(
-        chosenEvidence.kind === "checked" ? (chosenEvidence.decision?.basisKind ?? "checked") : chosenEvidence.kind,
+        chosenEvidence.evidenceKind === "checked"
+          ? (chosenEvidence.decision?.basisKind ?? "checked")
+          : chosenEvidence.evidenceKind,
       )
     : "Lage passt";
   const isDecidedAgain = store
     .listEvidence(source.sessionId)
-    .some((evidence) => evidence.sourceId === source.id && evidence.kind === "checked" && evidence.decision);
+    .some((evidence) => evidence.sourceId === source.id && evidence.evidenceKind === "checked" && evidence.decision);
   const step = isDecidedAgain ? NOTIFYING_STEP.conflictDecidedAgain : NOTIFYING_STEP.conflictDecided;
   return `${step}: ${source.label}, ${holdsText}`;
 }

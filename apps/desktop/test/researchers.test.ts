@@ -27,7 +27,7 @@ function seed() {
     store.addSource({
       sessionId: session.id,
       deviceId: phone.id,
-      kind: "video",
+      sourceKind: "video",
       fileName: `${title}.mp4`,
       originalPath: "/x",
       sizeBytes: 1,

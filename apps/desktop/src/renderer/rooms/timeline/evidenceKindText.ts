@@ -24,7 +24,7 @@ const isNamedEvidenceKind = (kind: string): kind is EvidenceKind => Object.hasOw
  * The name of a kind of time evidence in the language of the UI (“Metadaten”, “Dateiname”); “Zeitbeleg” for a kind
  * Feldspur has no name for.
  *
- * @param kind The kind as the view gives it (`EvidenceView.kind`, `ConflictGroupView.usedKind`).
+ * @param kind The kind as the view gives it (`EvidenceView.evidenceKind`, `ConflictGroupView.usedKind`).
  */
 export function getEvidenceKindName(kind: string, i18n: I18n): string {
   return isNamedEvidenceKind(kind)

@@ -70,7 +70,7 @@ export const getFileRowId = (sourceId: string) => `file-${sourceId}`;
  */
 export const FileRow = memo(function FileRow(props: FileRowProps) {
   const { source } = props;
-  const fileLabel = source.label;
+  const { label: fileLabel, sourceKind } = source;
   return (
     <tr
       id={getFileRowId(source.id)}
@@ -108,7 +108,7 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
           </Trans>
         </Checkbox>
       </td>
-      <th scope="row" className={styles.fileLabel} data-kind={source.kind} data-nested={props.isNested || undefined}>
+      <th scope="row" className={styles.fileLabel} data-kind={sourceKind} data-nested={props.isNested || undefined}>
         {fileLabel}
       </th>
       <td className={styles.fileName} title={source.fileName}>
@@ -142,7 +142,7 @@ function BasisCell(props: { source: SourceView; linkedFileLabel: string; session
   const basisText = getBasisText(source, props.linkedFileLabel);
   return (
     <>
-      {source.startPlainDateTimeMs === null && source.status !== "context" && (
+      {source.startPlainDateTimeMs === null && source.placementStatus !== "context" && (
         <span className={styles.untimed}>
           <UntimedLinks source={source} sessionView={props.sessionView} />
         </span>
@@ -190,8 +190,8 @@ function OriginalState(props: { source: SourceView; sessionId: string }) {
 
 /** Where the file lies on the timeline: a time of day, a range, or why it has none. */
 function PlacementCell(props: { source: SourceView }) {
-  const { status, startPlainDateTimeMs, endPlainDateTimeMs } = props.source;
-  if (status === "context") {
+  const { placementStatus, startPlainDateTimeMs, endPlainDateTimeMs } = props.source;
+  if (placementStatus === "context") {
     return (
       <Badge>
         <Trans comment="Badge on a file kept without a time of day on purpose, beside the chronology">Kontext</Trans>

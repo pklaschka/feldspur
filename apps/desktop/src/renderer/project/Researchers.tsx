@@ -192,11 +192,11 @@ function CarriedDevices(props: { devices: ResearcherView["devices"] }) {
   }
   return (
     <ul className={styles.carriedDevices}>
-      {props.devices.map(({ label: deviceLabel, kind, sessions }) => {
+      {props.devices.map(({ label: deviceLabel, sourceKind, sessions }) => {
         const sessionCount = sessions.length;
         return (
-          <li key={`${kind} ${deviceLabel}`}>
-            <Badge icon={KIND_ICON[kind]}>
+          <li key={`${sourceKind} ${deviceLabel}`}>
+            <Badge icon={KIND_ICON[sourceKind]}>
               {sessionCount === 1
                 ? deviceLabel
                 : t({

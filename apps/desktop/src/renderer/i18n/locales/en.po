@@ -2429,6 +2429,8 @@ msgid "Arbeitsbereich einklappen"
 msgstr "Collapse work area"
 
 #. Change log: name of a changed field, in front of its value before and after
+#. Change log: name of a changed field, in front of its value before and after
+#. Change log: name of a changed field, in front of its value before and after
 #: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "Art"
 msgstr "Kind"
@@ -3516,12 +3518,12 @@ msgid "Der ganze Einsatz. Ein Klick springt an die Uhrzeit."
 msgstr "The whole field session. A click jumps to that time."
 
 #. Sentence behind the choice “Volltext” in the diary transcription sheet
-#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryModeChoice.tsx
+#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryEntryModeChoice.tsx
 msgid "Der ganze Text steht im Einsatztranskript, dazu der Scan-Ausschnitt."
 msgstr "The whole text is in the session transcript, along with the framed part of the scan."
 
 #. Sentence behind the choice “Volltext” in the diary transcription sheet, for a diary entry that is not framed on a scan
-#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryModeChoice.tsx
+#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryEntryModeChoice.tsx
 msgid "Der ganze Text steht im Einsatztranskript."
 msgstr "The whole text is in the session transcript."
 
@@ -3842,7 +3844,7 @@ msgid "Die Kopie von {sourceLabel} ({fileName}) stimmt nicht mit der Prüfsumme 
 msgstr "The copy of {sourceLabel} ({fileName}) does not match the checksum from collecting."
 
 #. Sentence behind the choice “Kurzform” in the diary transcription sheet
-#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryModeChoice.tsx
+#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryEntryModeChoice.tsx
 msgid "Die Kurzform steht im Einsatztranskript, der Scan dazu."
 msgstr "The short form is in the session transcript, along with the scan."
 
@@ -5927,7 +5929,7 @@ msgid "Im Einsatz hat sich etwas geändert."
 msgstr "Something has changed in the field session."
 
 #. Sentence behind the choice “Nur Scan” in the diary transcription sheet
-#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryModeChoice.tsx
+#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryEntryModeChoice.tsx
 msgid "Im Einsatztranskript steht nur der Scan."
 msgstr "Only the scan is in the session transcript."
 
@@ -6486,8 +6488,8 @@ msgstr "Short label"
 
 #. Choice under “Wie viel tippst du ab?” in the diary transcription sheet: a summary of the diary entry is typed
 #. Strip of diary entries above the diary transcription sheet, state of an entry: typed up as a summary
+#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryEntryModeChoice.tsx
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryEntryTileStrip.tsx
-#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryModeChoice.tsx
 msgid "Kurzform"
 msgstr "Short form"
 
@@ -7642,8 +7644,8 @@ msgstr "Only needed if this field session should say something different from th
 
 #. Choice under “Wie viel tippst du ab?” in the diary transcription sheet: the diary entry stays a scan, no text
 #. Strip of diary entries above the diary transcription sheet, state of an entry: deliberately left as its scan
+#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryEntryModeChoice.tsx
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryEntryTileStrip.tsx
-#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryModeChoice.tsx
 msgid "Nur Scan"
 msgstr "Scan only"
 
@@ -7836,7 +7838,7 @@ msgid "ohne Uhrzeit · {fileName}"
 msgstr "no time · {fileName}"
 
 #. Sentence behind the choice “Nur Scan”, “Kurzform”, “Volltext” in the diary transcription sheet, for a diary entry that has no time of day
-#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryModeChoice.tsx
+#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryEntryModeChoice.tsx
 msgid "Ohne Uhrzeit fehlt der Eintrag im Einsatztranskript."
 msgstr "Without a time, the entry is missing from the session transcript."
 
@@ -9657,8 +9659,8 @@ msgstr "Full screen on, off"
 
 #. Choice under “Wie viel tippst du ab?” in the diary transcription sheet: the whole diary entry is typed up
 #. Strip of diary entries above the diary transcription sheet, state of an entry: typed up as its whole text
+#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryEntryModeChoice.tsx
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryEntryTileStrip.tsx
-#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryModeChoice.tsx
 msgid "Volltext"
 msgstr "Full text"
 
@@ -10144,7 +10146,7 @@ msgid "Wie im Projekt: {projectDatasetText}"
 msgstr "As in the project: {projectDatasetText}"
 
 #. Question above the text field of the diary transcription sheet, before the choice “Nur Scan”, “Kurzform”, “Volltext”
-#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryModeChoice.tsx
+#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryEntryModeChoice.tsx
 msgid "Wie viel tippst du ab?"
 msgstr "How much do you type up?"
 

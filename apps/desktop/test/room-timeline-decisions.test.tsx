@@ -442,7 +442,7 @@ describe("task “Zu entscheiden”", () => {
       withSyncedCamera({
         ...VIEW_TO_DECIDE,
         sources: VIEW_TO_DECIDE.sources.map((source) =>
-          sourceIds.includes(source.id) ? { ...source, status: "ok" } : source,
+          sourceIds.includes(source.id) ? { ...source, placementStatus: "ok" } : source,
         ),
       });
     const confirmPlacement = vi

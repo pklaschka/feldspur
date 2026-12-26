@@ -14,16 +14,16 @@ import {
 } from "../src/renderer/rooms/transcription/subject.ts";
 
 /** The photo F-001 of the sample session, kept as context. */
-const PHOTO_ID = SESSION_VIEW.sources.find((source) => source.kind === "photo")!.id;
+const PHOTO_ID = SESSION_VIEW.sources.find((source) => source.sourceKind === "photo")!.id;
 const PHOTO_CONTEXT: ContextView = {
   key: `source:${PHOTO_ID}`,
   contextPosition: 1,
   diaryEntryId: null,
   sourceId: PHOTO_ID,
-  kind: "photo",
+  sourceKind: "photo",
   title: "Lageplan",
   personName: "",
-  diaryMode: "scan",
+  contextMode: "scan",
   text: "",
   textEditable: false,
   made: "",
@@ -114,7 +114,7 @@ describe("where the room “Transkription” opens without a subject in the addr
   });
 
   it("opens the first diary entry in a session without recordings", () => {
-    const sources = SESSION_VIEW.sources.filter((source) => source.kind === "diary");
+    const sources = SESSION_VIEW.sources.filter((source) => source.sourceKind === "diary");
     expect(findDefaultSubjectSearch({ ...SESSION_VIEW, sources }, null)).toEqual({ diaryEntry: "e2" });
   });
 

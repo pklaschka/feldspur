@@ -48,7 +48,7 @@ export function planShots(sessionTranscript: SessionTranscript, fps: number = DE
   const devices = new Map(timelineInput.devices.map((device) => [device.id, device]));
   const place = (id: Id) => resolvedTimeline.placements.get(id);
   const recordings = timelineInput.sources.filter(
-    (source) => (source.kind === "audio" || source.kind === "video") && place(source.id),
+    (source) => (source.sourceKind === "audio" || source.sourceKind === "video") && place(source.id),
   );
   const refDevice = timelineInput.devices.find((device) => device.isReference)?.id;
   const toFrame = (montageMs: number) => Math.round(montageMs / getFrameDurationMs(fps));
@@ -104,17 +104,19 @@ export function planShots(sessionTranscript: SessionTranscript, fps: number = DE
       const mid = (cutPlainDateTimeMs + nextCutPlainDateTimeMs) / 2;
       const running = recordings.filter((recording) => isCovering(recording, mid));
       const videos = running
-        .filter((recording) => recording.kind === "video")
+        .filter((recording) => recording.sourceKind === "video")
         .sort((a, b) => place(a.id)!.startPlainDateTimeMs - place(b.id)!.startPlainDateTimeMs)
         .slice(0, MAX_TILES);
-      const audioOnly = running.filter((recording) => recording.kind === "audio");
+      const audioOnly = running.filter((recording) => recording.sourceKind === "audio");
       // Main source: the audio recording of the reference device, otherwise the longest audio recording, otherwise the
       // first video.
       const mainAudio =
         audioOnly.find((recording) => recording.deviceId === refDevice) ??
         audioOnly.toSorted((a, b) => getPlacementLength(place(b.id)!) - getPlacementLength(place(a.id)!))[0] ??
         videos[0];
-      const sounding = running.filter((recording) => recording.kind === "audio" || recording.kind === "video");
+      const sounding = running.filter(
+        (recording) => recording.sourceKind === "audio" || recording.sourceKind === "video",
+      );
       const audios = mainAudio ? [mainAudio, ...sounding.filter((recording) => recording !== mainAudio)] : sounding;
       const toMediaRef = (source: Source): MediaRef => ({
         source,

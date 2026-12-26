@@ -30,7 +30,7 @@ import { toMilliseconds } from "@feldspur/core/time";
  * without a time of day, stands before the chronology (issue #108). Context is not an open issue.
  */
 // union: the states of the time resolution (`PlacementStatus`), plus the one state only the view knows
-type SourceStatus = PlacementStatus | "context";
+type SourcePlacementStatus = PlacementStatus | "context";
 
 /**
  * A source (`Source`) in the view: the file with its computed position on the timeline, all time evidence
@@ -40,7 +40,7 @@ export interface SourceView {
   id: string;
   /** Short label, e.g. “V-01”. */
   label: string;
-  kind: SourceKind;
+  sourceKind: SourceKind;
   /** Further image of a page or a photo stack: id of its main image; null = stands for itself. */
   mainImageId: string | null;
   /** Ids of the further images of this page or photo stack. */
@@ -98,7 +98,7 @@ export interface SourceView {
   previewable: boolean;
   /** PDF file (scan), displayed with pdf.js. */
   isPDF: boolean;
-  status: SourceStatus;
+  placementStatus: SourcePlacementStatus;
   /** Role of the source itself (diary pages: always “timeline”; they become context through their entries). */
   role: Role;
   /** Diary pages: this many entries the page has in total. */
@@ -184,7 +184,7 @@ export interface DecideManyInput {
 export interface EvidenceView {
   id: string;
   /** Where the time comes from; “checked” is „geprüft“ in the UI. */
-  kind: EvidenceKind;
+  evidenceKind: EvidenceKind;
   /** Raw value as read or entered. */
   raw: string;
   /** The position rests on this evidence. */

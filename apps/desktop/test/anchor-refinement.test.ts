@@ -57,7 +57,7 @@ describe("an anchor as fine alignment sees it", () => {
 
   it("finds nothing to align when a file is gone or is no recording", () => {
     // Given
-    const photo = SESSION_VIEW.sources.find((source) => source.kind === "photo")!;
+    const photo = SESSION_VIEW.sources.find((source) => source.sourceKind === "photo")!;
 
     // Then
     expect(

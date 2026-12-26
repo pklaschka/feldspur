@@ -45,7 +45,7 @@ function seed(title: string, checksum: string) {
       originalPath: "/x",
       sizeBytes: 1,
       metadata: {},
-      kind: "audio",
+      sourceKind: "audio",
       fileName: `${title}.m4a`,
       sha256: checksum.padStart(64, "0"),
       durationMs: 600_000,

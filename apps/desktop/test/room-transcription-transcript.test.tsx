@@ -127,7 +127,7 @@ describe("room “Transkription”: the lines of a recording", () => {
     await openRecording("v2", createTranscriptLineBackend(), "&at=502000");
     const getMark = () => document.querySelector<HTMLElement>("[class*=newTranscriptLineMark]")!;
     const markStart = getMark().style.getPropertyValue("--mark-start-tiles");
-    expect(Number(markStart) * transcriptionSettings.get().waveformSpanDurationMs).toBeCloseTo(502_000);
+    expect(Number(markStart) * transcriptionSettings.get().waveformWindowDurationMs).toBeCloseTo(502_000);
     // When typing begins and the playback goes on
     await type(getNewTranscriptLineField(), "Die");
     await pressKey({ key: "F9" });

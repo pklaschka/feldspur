@@ -187,7 +187,7 @@ export const Source = z.object({
   deviceId: Id.nullable(),
   /** Short label in the source citation: V-01, A-01, F-001, T-01. */
   label: z.string().min(1),
-  kind: SourceKind,
+  sourceKind: SourceKind,
   title: z.string().default(""),
   /** Path of the original file at import time. Originals are never changed. */
   originalPath: z.string(),
@@ -258,7 +258,7 @@ export const Decision = z.object({
   basisKind: z.string().default(""),
   reason: z.string().default(""),
   /** State at decision time: offset of each piece of evidence from the decided position. */
-  seen: z.array(z.object({ id: Id, kind: z.string(), differenceMs: z.number().int() })).default([]),
+  seen: z.array(z.object({ id: Id, evidenceKind: z.string(), differenceMs: z.number().int() })).default([]),
 });
 export type Decision = z.infer<typeof Decision>;
 
@@ -287,7 +287,7 @@ export type EvidenceClock = z.infer<typeof EvidenceClock>;
 export const TimeEvidence = z.object({
   id: Id,
   sourceId: Id,
-  kind: EvidenceKind,
+  evidenceKind: EvidenceKind,
   /**
    * Which clock the time was read from (`EvidenceClock`). Diary pages get no time evidence: their position follows from
    * the entries (`DiaryEntry.notedAtPlainDateTimeMs`), because one page can carry several times of day.
@@ -344,8 +344,14 @@ export const SyncAnchor = z.object({
 export type SyncAnchor = z.infer<typeof SyncAnchor>;
 
 /** How far a diary entry is typed up: “scan” = scan only, “short” = short form, “full” = full text. */
-export const DiaryMode = z.enum(["scan", "short", "full"]);
-export type DiaryMode = z.infer<typeof DiaryMode>;
+export const DiaryEntryMode = z.enum(["scan", "short", "full"]);
+export type DiaryEntryMode = z.infer<typeof DiaryEntryMode>;
+
+/**
+ * How much text a context item brings (`ContextView`, `LabelledContextItem`): the same three forms as a diary entry.
+ * Photos count as “scan”, note files as “full”.
+ */
+export type ContextMode = DiaryEntryMode;
 
 /**
  * A diary entry (= „Tagebucheintrag“). Scan pages and diary entries are two different things: a diary entry lies as one
@@ -377,7 +383,7 @@ export const DiaryEntry = z.object({
   notedAtPlainDateTimeMs: PlainDateTimeMs.nullable(),
   /** Different lookback for this entry; null = the session's default. */
   lookbackMs: z.number().int().nonnegative().nullable().default(null),
-  mode: DiaryMode.default("scan"),
+  diaryEntryMode: DiaryEntryMode.default("scan"),
   shortText: z.string().default(""),
   fullText: z.string().default(""),
   /** Chronology or context (see Role). A context entry without a frame is a text without a scan. */
@@ -399,7 +405,7 @@ export const DiaryEntry = z.object({
   /** The researcher said the entry ends on its page (= „Nein, der Eintrag endet hier“): no continuation is asked. */
   isEndConfirmed: z.boolean().default(false),
   /**
-   * It is decided how much of the entry stands as text (= „abgetippt“): its form was chosen or its text typed. `mode`
+   * It is decided how much of the entry stands as text (= „abgetippt“): its form was chosen or its text typed. `diaryEntryMode`
    * alone cannot say it, because “scan” is also the default of an entry nobody has looked at yet. Work state only: it
    * is not part of the export.
    */
@@ -651,7 +657,7 @@ export const ExportRecord = z.object({
   files: z.array(z.string()),
   /** Length of the montage in ms. */
   durationMs: z.number().int().nonnegative(),
-  options: ExportSettings,
+  exportSettings: ExportSettings,
   fingerprint: ExportFingerprint,
   /** Montage ID of the exported state, all three blocks; empty for exports from before v0.6.0. */
   montageId: z.string().default(""),

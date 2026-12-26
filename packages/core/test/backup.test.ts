@@ -140,7 +140,7 @@ describe("Creating a backup", () => {
     // Then: the backup contains the state from before, readable on its own
     const reopenedBackup = ProjectStore.open(dest);
     expect(reopenedBackup.listSessions().map((session) => session.title)).toEqual(["Testmarkt"]);
-    expect(reopenedBackup.getMeta("name")).toBe("Feldforschung");
+    expect(reopenedBackup.getMeta("project_name")).toBe("Feldforschung");
     reopenedBackup.close();
   });
 

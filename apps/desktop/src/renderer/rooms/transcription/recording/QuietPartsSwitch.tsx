@@ -26,17 +26,17 @@ export function QuietPartsSwitch({ sessionView, player }: QuietPartsSwitchProps)
     snapshot.isAudioSourceCovering ? snapshot.audioSourceId : snapshot.sourceId,
   );
   const volumeSetting = sessionView.sources.find((source) => source.id === audibleSourceId)?.volume?.volumeSetting;
-  const setIsCompressed = (isCompressed: boolean) => {
+  const setIsCompressed = (isVolumeCompressed: boolean) => {
     // A second change while the first is on its way would start from the setting as it was and undo the first.
     if (!volumeSetting || sessionChangeMutation.isPending) return;
     sessionChangeMutation.mutate(
-      (platform) => platform.setVolumeSetting(audibleSourceId, { ...volumeSetting, isCompressed }),
+      (platform) => platform.setVolumeSetting(audibleSourceId, { ...volumeSetting, isVolumeCompressed }),
       { onError: showErrorToast },
     );
   };
   return (
     <Switch
-      checked={volumeSetting !== undefined && volumeSetting.volumeMode !== "off" && volumeSetting.isCompressed}
+      checked={volumeSetting !== undefined && volumeSetting.volumeMode !== "off" && volumeSetting.isVolumeCompressed}
       disabled={volumeSetting === undefined || volumeSetting.volumeMode === "off"}
       onChange={setIsCompressed}
     >

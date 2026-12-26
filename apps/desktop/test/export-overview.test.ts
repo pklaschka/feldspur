@@ -89,7 +89,7 @@ describe("a session without anything to export", () => {
     const store = ProjectStore.open(":memory:");
     store.addSession({ title: "Leer", date: "2026-09-15", extra: {} });
     const sessionId = store.addSession({ title: "Tagebuch", date: "2026-09-16", extra: {} }).id;
-    store.addDiaryEntry({ sessionId, notedAtPlainDateTimeMs: null, mode: "short", shortText: "Ankunft" });
+    store.addDiaryEntry({ sessionId, notedAtPlainDateTimeMs: null, diaryEntryMode: "short", shortText: "Ankunft" });
     // When, Then
     expect(getProjectExportOverview(store).sessions.map((session) => session.nothingToExportReason)).toEqual([
       "noMaterial",
@@ -202,13 +202,13 @@ describe.skipIf(!hasFFmpeg())("a session with a recording", () => {
   });
   const exportSession = async (targetExportFolder = out) => {
     const { webContents } = openExportWindow(setWindow);
-    const settings = project.projectExportDefaults as ProjectExportDefaults;
+    const exportSettings = project.projectExportDefaults as ProjectExportDefaults;
     const outcome = await runSessionExport({
       store,
       webContents,
       sessionId,
       targetExportFolder,
-      sessionExportOptions: { exportSettings: settings },
+      sessionExportOptions: { exportSettings },
     });
     expect(outcome).toMatchObject({ outcomeKind: "written" });
   };

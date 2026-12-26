@@ -369,7 +369,7 @@ describe("a note whose change does not arrive at once", () => {
     const notSaved = createFailure("core/db/save.changeNotSaved", "outside", {
       stepLabel: "Notiz geändert",
       path: PROJECT.path,
-      failure: "unreachable",
+      reason: "unreachable",
     });
     const { updateSourceNote, addSourceNote } = await openNotes([createNote()]);
     updateSourceNote.mockRejectedValueOnce(notSaved);

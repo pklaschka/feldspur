@@ -3,19 +3,19 @@
  * export, one that still needs something, one without material.
  */
 import { toPlainDateTimeMs, toMilliseconds } from "@feldspur/core/time";
-import type { CalendarKind, CalendarMark } from "@feldspur/media/field-calendar";
+import type { CalendarMarkKind, CalendarMark } from "@feldspur/media/field-calendar";
 import type { DatasetInfo } from "@feldspur/core/model";
 import type { OverviewSession, ProjectOverview } from "../../shared/api.ts";
 import { CITATION, PROJECT } from "./fixtures.ts";
 
-type CalendarMarkTimes = [kind: CalendarKind, from: [number, number], to?: [number, number]];
+type CalendarMarkTimes = [kind: CalendarMarkKind, from: [number, number], to?: [number, number]];
 
 /** Marks of one day from clock times (hours, minutes); a mark without an end is a point in time. */
 function createCalendarMarks(date: string, markTimes: readonly CalendarMarkTimes[]): CalendarMark[] {
   const getPlainDateTimeMsAt = ([hour, minute]: [number, number]) =>
     toPlainDateTimeMs(Temporal.PlainDate.from(date).toPlainDateTime({ hour, minute }));
-  return markTimes.map(([kind, from, to]) => ({
-    kind,
+  return markTimes.map(([calendarMarkKind, from, to]) => ({
+    calendarMarkKind,
     startPlainDateTimeMs: getPlainDateTimeMsAt(from),
     endPlainDateTimeMs: getPlainDateTimeMsAt(to ?? from),
   }));
@@ -75,7 +75,7 @@ export const OVERVIEW: ProjectOverview = {
       sources: 8,
       material: [
         {
-          kind: "video",
+          sourceKind: "video",
           device: "Kamera Stativ",
           files: 1,
           durationMs: toMilliseconds({ minutes: 10 }),
@@ -83,16 +83,16 @@ export const OVERVIEW: ProjectOverview = {
           correctionsMs: [],
         },
         {
-          kind: "audio",
+          sourceKind: "audio",
           device: "Rekorder",
           files: 2,
           durationMs: toMilliseconds({ minutes: 100 }),
           basis: { metadata: 2 },
           correctionsMs: [],
         },
-        { kind: "photo", device: "Telefon", files: 4, durationMs: 0, basis: { metadata: 4 }, correctionsMs: [] },
+        { sourceKind: "photo", device: "Telefon", files: 4, durationMs: 0, basis: { metadata: 4 }, correctionsMs: [] },
         {
-          kind: "diary",
+          sourceKind: "diary",
           device: "",
           files: 1,
           diaryEntries: 3,
@@ -125,7 +125,7 @@ export const OVERVIEW: ProjectOverview = {
       unsynced: 2,
       material: [
         {
-          kind: "video",
+          sourceKind: "video",
           device: "Kamera Stativ",
           files: 4,
           durationMs: toMilliseconds({ minutes: 76 }),
@@ -133,14 +133,21 @@ export const OVERVIEW: ProjectOverview = {
           correctionsMs: [-90_000],
         },
         {
-          kind: "audio",
+          sourceKind: "audio",
           device: "Rekorder",
           files: 2,
           durationMs: toMilliseconds({ minutes: 184 }),
           basis: { metadata: 2 },
           correctionsMs: [],
         },
-        { kind: "photo", device: "Telefon", files: 15, durationMs: 0, basis: { metadata: 15 }, correctionsMs: [] },
+        {
+          sourceKind: "photo",
+          device: "Telefon",
+          files: 15,
+          durationMs: 0,
+          basis: { metadata: 15 },
+          correctionsMs: [],
+        },
       ],
       expectedExportOutput: {
         ...SHARED_EXPORT_OUTPUT,

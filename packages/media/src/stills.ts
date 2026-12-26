@@ -92,8 +92,8 @@ export async function renderStill(
     ],
     { abortSignal: options.abortSignal, timeoutMs: STILL_TIMEOUT_MS },
   );
-  const data = await readFile(out);
-  const size = getJpegSize(data);
+  const jpegData = await readFile(out);
+  const size = getJpegSize(jpegData);
   if (!size) throw E.stillUnreadable({ fileName: source.fileName });
-  return { jpegData: data, ...size };
+  return { jpegData, ...size };
 }

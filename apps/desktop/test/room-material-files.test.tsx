@@ -204,7 +204,9 @@ describe("the dialogs of a file", () => {
       getSession: async () => ({
         ...VIEW_WITH_PHOTO_STACK,
         // Without the many other photos, so the device's list is not folded.
-        sources: VIEW_WITH_PHOTO_STACK.sources.filter(({ id, kind }) => kind !== "photo" || ["f2", "f3"].includes(id)),
+        sources: VIEW_WITH_PHOTO_STACK.sources.filter(
+          ({ id, sourceKind }) => sourceKind !== "photo" || ["f2", "f3"].includes(id),
+        ),
       }),
       setMainImage,
     });

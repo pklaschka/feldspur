@@ -48,7 +48,7 @@ export function RecordingPane({ sessionView, source, player }: RecordingPaneProp
   return (
     <section
       className={styles.recordingPane}
-      data-kind={source.kind}
+      data-kind={source.sourceKind}
       aria-label={t({
         comment: "Name of the column of the room “Transkription” that plays the open recording, read out only",
         message: "Wiedergabe",
@@ -116,7 +116,7 @@ function RecordingTranscriptImportOffer() {
 function RecordingPaneHeader({ source }: { source: SourceView }) {
   return (
     <header className={styles.header}>
-      <strong className={styles.label} data-kind={source.kind}>
+      <strong className={styles.label} data-kind={source.sourceKind}>
         {source.label}
       </strong>
       <h3 className={styles.fileName} title={source.fileName}>
@@ -133,7 +133,7 @@ function RecordingPaneHeader({ source }: { source: SourceView }) {
 function WaveformWindowDurationChoice() {
   const { t } = useLingui();
   const formatWaveformWindowDuration = useFormatWaveformWindowDurationFunction();
-  const waveformWindowDurationMs = transcriptionSettings.useValue((settings) => settings.waveformSpanDurationMs);
+  const waveformWindowDurationMs = transcriptionSettings.useValue((settings) => settings.waveformWindowDurationMs);
   const label = t({
     comment:
       "Label and name of the choice above the waveform in the room “Transkription”: how much time the waveform shows (10 s, 30 s, 2 min)",

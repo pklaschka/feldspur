@@ -130,11 +130,11 @@ export class ProjectStore {
   /** Create a new project file. Fails if the file already is a project. */
   static create(path: string, options: { projectName: string } & OpenOptions): ProjectStore {
     const store = ProjectStore.open(path, options);
-    if (store.getMeta("name") !== undefined) {
+    if (store.getMeta("project_name") !== undefined) {
       store.close();
       throw E.projectExists({ path });
     }
-    store.setMeta("name", options.projectName);
+    store.setMeta("project_name", options.projectName);
     store.setMeta("created_at", getNowIso());
     return store;
   }
@@ -178,7 +178,7 @@ export class ProjectStore {
   }
 
   /**
-   * Read a detail of the project file (table `project_meta`): `name`, `format`, `created_at`, after “Als Kopie öffnen”
+   * Read a detail of the project file (table `project_meta`): `project_name`, `format`, `created_at`, after “Als Kopie öffnen”
    * (open as copy) also `restored_from` and `restored_at`.
    */
   getMeta(key: string): string | undefined {
@@ -384,8 +384,8 @@ export class ProjectStore {
   // ── Sources ──────────────────────────────────────────────────────────────
 
   /** Next free short label in the session: V-03, F-012 … */
-  nextLabel(sessionId: Id, kind: SourceKind): string {
-    const { prefix, digits } = LABEL_PREFIX[kind];
+  nextLabel(sessionId: Id, sourceKind: SourceKind): string {
+    const { prefix, digits } = LABEL_PREFIX[sourceKind];
     const used = this.db
       .select({ label: schema.sources.label })
       .from(schema.sources)
@@ -406,7 +406,7 @@ export class ProjectStore {
     const source = Source.parse({
       ...input,
       id: input.id ?? randomUUID(),
-      label: input.label ?? this.nextLabel(input.sessionId, input.kind),
+      label: input.label ?? this.nextLabel(input.sessionId, input.sourceKind),
       importedAt: input.importedAt ?? getNowIso(),
     });
     this.db.insert(schema.sources).values(source).run();
@@ -446,7 +446,7 @@ export class ProjectStore {
       Pick<
         Source,
         | "deviceId"
-        | "kind"
+        | "sourceKind"
         | "title"
         | "label"
         | "mainImageId"
@@ -499,7 +499,7 @@ export class ProjectStore {
    */
   rehomeSource(id: Id, sessionId: Id, deviceId: Id | null): Source {
     const source = this.getSource(id);
-    const label = this.nextLabel(sessionId, source.kind);
+    const label = this.nextLabel(sessionId, source.sourceKind);
     this.db.update(schema.sources).set({ sessionId, deviceId, label }).where(eq(schema.sources.id, id)).run();
     return this.getSource(id);
   }
