@@ -15,7 +15,7 @@ import {
 /**
  * The card of a cancelled export: “Ausgabe abgebrochen.”, how many files lie in the folder already, with a
  * montage video also that rendered segments are kept for the next time, the main button “Erneut ausgeben” and below
- * it “Abbrechen”, which closes the card.
+ * it “Schließen”, which closes the card.
  */
 export function CancelledCard(props: {
   cancelledOutcome: Extract<SessionExportOutcome, { outcomeKind: "cancelled" }>;
@@ -59,7 +59,7 @@ export function CancelledCard(props: {
       {props.deletedFilesNote}
       <StatusCardActions>
         <ExportAgainButton />
-        <DismissOutcomeButton onDismiss={props.actions.dismissOutcome} />
+        <DismissOutcomeButton isAlreadyCancelled onDismiss={props.actions.dismissOutcome} />
       </StatusCardActions>
       <ExportBlockedNote exportBlockedReason={props.exportBlockedReason} />
     </StatusCard>

@@ -1787,7 +1787,7 @@ msgstr "5 seconds back"
 #. Button: stops the running lookup on Zenodo
 #. Link in the sentence about a further frame of a diary entry: the next frame drawn is a new entry again
 #. Room “Ausgabe”, card “Ausgabe läuft”: button that cancels the export
-#. Room “Ausgabe”, last button of the card of an export that failed, was cancelled or waits for a decision: closes the card, nothing is exported
+#. Room “Ausgabe”, last button of the card of an export that failed or waits for a decision: closes the card, nothing is exported
 #. Room “Ausgabe”: cancels the running check of a folder
 #: apps/desktop/src/renderer/files/TimeEntry.tsx
 #: apps/desktop/src/renderer/project/BackupCopy.tsx
@@ -8729,6 +8729,7 @@ msgstr "Keywords"
 #. Name of the button that closes the card of an anchor
 #. Name of the button that closes the legend of the time axis
 #. Name of the button that closes the short explanation of a task of the time axis
+#. Room “Ausgabe”, last button of the card of an export that was cancelled: closes the card, nothing is exported
 #. Room “Ausgabe”: closes the card about a finished export into another folder
 #: apps/desktop/src/renderer/project/ProjectExportOutcomeDialog.tsx
 #: apps/desktop/src/renderer/rooms/export/FolderCheckDialog.tsx

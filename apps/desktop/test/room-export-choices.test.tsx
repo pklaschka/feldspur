@@ -243,22 +243,22 @@ describe("another export folder", () => {
   );
 
   it.each`
-    outcomeKind    | sessionExportOutcome | heading                                     | mainButton
-    ${"failed"}    | ${NO_SPACE}          | ${"Die Ausgabe ist nicht fertig geworden."} | ${"Einmalig in anderen Ordner ausgeben…"}
-    ${"cancelled"} | ${CANCELLED}         | ${"Ausgabe abgebrochen."}                   | ${"Erneut ausgeben"}
-    ${"held"}      | ${HELD}              | ${"Die Ausgabe hält an."}                   | ${null}
+    outcomeKind    | sessionExportOutcome | heading                                     | mainButton                                | lastButton
+    ${"failed"}    | ${NO_SPACE}          | ${"Die Ausgabe ist nicht fertig geworden."} | ${"Einmalig in anderen Ordner ausgeben…"} | ${"Abbrechen"}
+    ${"cancelled"} | ${CANCELLED}         | ${"Ausgabe abgebrochen."}                   | ${"Erneut ausgeben"}                      | ${"Schließen"}
+    ${"held"}      | ${HELD}              | ${"Die Ausgabe hält an."}                   | ${null}                                   | ${"Abbrechen"}
   `(
-    "closes the card of a $outcomeKind export with “Abbrechen”, the last of its buttons, not with a cross",
-    async ({ sessionExportOutcome, heading, mainButton }) => {
+    "closes the card of a $outcomeKind export with “$lastButton”, the last of its buttons, not with a cross",
+    async ({ sessionExportOutcome, heading, mainButton, lastButton }) => {
       await openRoom({ sessionExportOutcome });
       expect(getMainText()).toContain(heading);
-      // Then: no cross, the way on comes first, “Abbrechen” last and never as the main button
+      // Then: no cross, the way on comes first, the closing button last and never as the main button
       expect(document.querySelector('main aside button[aria-label="Schließen"]')).toBeNull();
       const cardButtonTexts = getCardButtonTexts();
       if (mainButton !== null) expect(cardButtonTexts[0]).toBe(mainButton);
-      expect(cardButtonTexts.at(-1)).toBe("Abbrechen");
+      expect(cardButtonTexts.at(-1)).toBe(lastButton);
       // When
-      await click(getButton("Abbrechen"));
+      await click(getButton(lastButton));
       await act(settle);
       // Then
       expect(getMainText()).not.toContain(heading);

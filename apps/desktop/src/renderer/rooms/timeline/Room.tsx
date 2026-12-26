@@ -82,6 +82,7 @@ function TimelineRoomContent({ sessionView }: { sessionView: SessionView }) {
           tracks={axis.tracks}
           axisRange={axis.axisRange}
           contentRange={contentRange ?? axis.axisRange}
+          episodes={sessionView.episodes}
           viewport={axis.viewport}
           timelineId={timelineId}
         />

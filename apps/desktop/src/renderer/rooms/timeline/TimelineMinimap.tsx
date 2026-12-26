@@ -1,4 +1,5 @@
 import type { PointerEvent } from "react";
+import type { EpisodeView } from "../../../shared/api.ts";
 import { Minimap, getMinimapMarks, type AxisRange } from "../../session/index.ts";
 import { MinimapFrame } from "./MinimapFrame.tsx";
 import { startMinimapFrameDrag } from "./minimapFrameDrag.ts";
@@ -11,6 +12,8 @@ export interface TimelineMinimapProps {
   axisRange: AxisRange;
   /** From when to when the session's content reaches, for the times in front of the strip. */
   contentRange: AxisRange;
+  /** The session's episodes, each a stroke along the lower edge; `null`: the session forms none. */
+  episodes: readonly EpisodeView[] | null;
   viewport: TimelineViewport;
   /** Id of the scrolling element of the tracks, which the frame moves. */
   timelineId: string;
@@ -18,8 +21,8 @@ export interface TimelineMinimapProps {
 
 /**
  * The minimap above the time axis: the strip with the whole session (`Minimap`), a thin bar per recording and a diamond
- * per photo, the hours as ticks and, in front, from when to when the session reaches. A frame marks the part
- * the tracks below show; dragging it, clicking beside it or the arrow keys on it scroll the tracks (it is their
+ * per photo, a stroke along the lower edge per episode, the hours as ticks and, in front, from when to when the session
+ * reaches. A frame marks the part the tracks below show; dragging it, clicking beside it or the arrow keys on it scroll the tracks (it is their
  * scrollbar).
  */
 export function TimelineMinimap(props: TimelineMinimapProps) {
@@ -34,6 +37,7 @@ export function TimelineMinimap(props: TimelineMinimapProps) {
       toPlainDateTimeMs={props.contentRange.endPlainDateTimeMs}
       bars={bars}
       dots={dots}
+      episodes={props.episodes ?? undefined}
       onLinePointerDown={onLinePointerDown}
     >
       <MinimapFrame axisRange={props.axisRange} viewport={viewport} timelineId={props.timelineId} />
