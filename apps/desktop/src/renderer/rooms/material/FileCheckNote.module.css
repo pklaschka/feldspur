@@ -5,6 +5,26 @@
     gap: var(--space-2);
   }
 
+  /*
+   * The note while originals are missing or changed is one line (design: `material`): icon, sentence and button stand
+   * on the baseline of the sentence, also when the sentence wraps or a search's findings follow below it. `Note` itself
+   * centres the button on the whole box, which left it a little below a single line of text.
+   */
+  .notAtPlaceNote {
+    /* How far the icon reaches below the baseline, so it stands in the middle of the line of text. */
+    --icon-descent: 3px;
+
+    align-items: baseline;
+
+    & > svg {
+      margin-block: 0 calc(-1 * var(--icon-descent));
+    }
+
+    & > :last-child {
+      align-self: auto;
+    }
+  }
+
   /* The sentence that counts the originals, set off from the addition that follows it in the same line. */
   .notAtPlaceSummary {
     font-weight: var(--weight-strong);

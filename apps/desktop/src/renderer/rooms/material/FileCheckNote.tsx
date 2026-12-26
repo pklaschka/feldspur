@@ -98,6 +98,7 @@ function NotAtPlaceNote(props: {
   const { missingCount, changedCount } = props;
   return (
     <Note
+      className={styles.notAtPlaceNote}
       tone="bad"
       actions={!props.isBusy && <CommandButton command={MATERIAL_COMMANDS.searchOriginals} size="sm" icon="folder" />}
     >

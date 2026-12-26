@@ -58,7 +58,8 @@ export function DeviceClockStatus({ deviceClockState, showAnchorIcon }: DeviceCl
       {anchorCount > 0 && (
         // plain: holds the anchor and the number close together within the wider gaps of the line
         <span className={styles.anchors}>
-          {showAnchorIcon ? <Icon name="anchor" /> : "·"}
+          {/* The dot and the number are one run of text, so the space between them stands here. */}
+          {showAnchorIcon ? <Icon name="anchor" /> : "· "}
           <Plural
             comment="How many anchors tie a device's recordings to other recordings"
             value={anchorCount}
