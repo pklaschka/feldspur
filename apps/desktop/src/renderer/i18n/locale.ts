@@ -11,10 +11,10 @@ import { messages as en } from "./locales/en.po";
 export { i18n };
 
 /**
- * Languages the UI is available in, each named in its own language, so it can be found even by someone who cannot
- * read the one shown. The first one is the source.
+ * Languages the UI is available in, each named in its own language, so a choice of language can list them for someone
+ * who cannot read the one shown. The first one is the source.
  */
-export const LOCALE_NAME = {
+const LOCALE_NAME = {
   /** German, the source of every text. */
   de: "Deutsch",
   /** English, translated from German. */
@@ -46,7 +46,7 @@ export function setLocale(locale: Locale): void {
 
 /**
  * Remembered choice, otherwise German, whatever the system language is: German is the main language, English only on
- * request (Help menu). Without storage the choice lasts until restart.
+ * request (`setLocale`; no menu offers the choice for now). Without storage the choice lasts until restart.
  */
 function getInitialLocale(): Locale {
   try {

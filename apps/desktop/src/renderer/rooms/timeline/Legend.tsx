@@ -115,6 +115,9 @@ function LegendEntries() {
         }
         legendTerm={t`Anker`}
       >{t`Derselbe Moment in zwei Quellen. Die Linie verbindet beide.`}</LegendEntry>
+      <LegendEntry sample={<i className={styles.conflictSample}>≠</i>} legendTerm={t`Widerspruch`}>
+        {t`Zwei Zeitbelege nennen verschiedene Uhrzeiten. Steht unter „Zu entscheiden“.`}
+      </LegendEntry>
       <LegendEntry sample={<i className={styles.playheadSample} />} legendTerm={t`Abspielmarke`}>
         {t`Ein Klick in die Zeitachse setzt sie.`}
       </LegendEntry>
