@@ -17,8 +17,9 @@ ist, schreibt nur `uncertainty.ts`: `formatUncertainty` für ein ± mit Einheit 
 `formatPrecisionChoice`/`getPrecisionChoices` für die Wahl der Genauigkeit („auf 1 s“, „auf 5 Min.“), gleich in
 Material und Zeitachse.
 
-Ohne eigene Wahl startet die Oberfläche deutsch, gleich welche Sprache das System hat; Englisch gibt es über das
-Hilfe-Menü, die Wahl merkt sich der Rechner (Entscheidung vom 13.12.2026).
+Die Oberfläche startet vorerst immer deutsch, gleich welche Sprache das System hat. Eine Sprachwahl bietet die App
+derzeit nicht an, und nichts wird gemerkt: Ein gemerktes „Englisch“ ließe ohne Wahl keinen Weg zurück. Die englischen
+Texte bleiben vollständig, nur Galerie und Tests schalten um (`setLocale`).
 
 Native Datumsfelder (`<input type="date">`) schreiben das Datum in der Sprache, mit der Chromium startet („14.09.2026“
 statt „09/14/2026“), nicht nach `lang`. Darum meldet die Oberfläche ihre Sprache dem Hauptprozess (`NativeMenu` in

@@ -25,8 +25,8 @@ const PDF_SCAN_PAGE_COUNT = 12;
 
 /** The heading of the room “Vorschau” (its beginning). */
 const PREVIEW_HEADING = "Hier kommt alles zusammen";
-/** Where the app stores the chosen language (`src/renderer/i18n/locale.ts`). */
-const LANGUAGE_STORAGE_KEY = "feldspur.language";
+/** Where earlier versions stored the chosen language; the app no longer reads it. */
+const FORMER_LANGUAGE_STORAGE_KEY = "feldspur.language";
 // FELDSPUR_E2E_APP=<executable> checks the finished package instead of the development state.
 const packaged = process.env.FELDSPUR_E2E_APP;
 const sandbox = process.env.CI || process.getuid?.() === 0 ? ["--no-sandbox"] : [];
@@ -121,19 +121,10 @@ try {
     await page.getByRole("heading", { name: PREVIEW_HEADING }).waitFor();
   });
 
-  await step("A language chosen in an earlier version still applies, and without one the UI is German", async () => {
-    // Given: “English” is stored; the app itself offers no choice of language at the moment
-    await page.evaluate((key) => localStorage.setItem(key, "en"), LANGUAGE_STORAGE_KEY);
+  await step("A language chosen in an earlier version no longer applies: the UI starts in German", async () => {
+    // Given: “English” is stored from a version that offered the choice; the app offers none at the moment
+    await page.evaluate((key) => localStorage.setItem(key, "en"), FORMER_LANGUAGE_STORAGE_KEY);
     // When
-    await page.reload();
-    // Then
-    await page.getByRole("heading", { name: "Here everything comes together" }).waitFor();
-    await page.getByRole("navigation", { name: "Rooms" }).getByRole("link", { name: "Timeline" }).waitFor();
-    if (process.env.FELDSPUR_SCREENSHOT) {
-      await page.screenshot({ path: process.env.FELDSPUR_SCREENSHOT.replace(/\.png$/, "-en.png") });
-    }
-    // When: nothing is stored any more
-    await page.evaluate((key) => localStorage.removeItem(key), LANGUAGE_STORAGE_KEY);
     await page.reload();
     // Then
     await page.getByRole("heading", { name: PREVIEW_HEADING }).waitFor();
