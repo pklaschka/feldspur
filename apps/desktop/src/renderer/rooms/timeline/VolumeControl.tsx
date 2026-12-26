@@ -14,6 +14,14 @@ import { useAllVolumeLevelsMeasureMutation, useVolumeLevelMeasureMutation } from
 import { VolumeLevelsMeasurementProgress } from "./VolumeLevelsMeasurementProgress.tsx";
 import styles from "./VolumeControl.module.css";
 
+/** Properties of `VolumeControl`. */
+export interface VolumeControlProps {
+  sourceId: string;
+  sessionId: string;
+  /** The recording's volume setting, what was measured and the gain that applies. */
+  volume: VolumeView;
+}
+
 /** The ways a recording's volume is set (`VolumeMode`), in the words of the sidebar. */
 export const VOLUME_MODE_TEXT = {
   // lingui-set comment="Sidebar of a recording, “Lautstärke im Montagevideo”: how its volume is set"
@@ -28,14 +36,6 @@ const VOLUME_MODES = Object.keys(VOLUME_MODE_TEXT) as VolumeMode[];
 
 /** The smallest step of the gain by hand, in dB. */
 const MANUAL_GAIN_STEP_DB = 0.5;
-
-/** Properties of `VolumeControl`. */
-export interface VolumeControlProps {
-  sourceId: string;
-  sessionId: string;
-  /** The recording's volume setting, what was measured and the gain that applies. */
-  volume: VolumeView;
-}
 
 /**
  * “Lautstärke im Montagevideo”, unfolded: whether the recording is brought to the same volume level as the others
@@ -240,6 +240,38 @@ function AllVolumeLevelsMeasurementButton(props: {
   );
 }
 
+/** One sentence on what the setting does to this recording right now. */
+function VolumeEffectSentence({ volume }: { volume: VolumeView }) {
+  const { i18n } = useLingui();
+  const appliedGainText = formatGainDb(volume.appliedGainDb, i18n.locale);
+  if (volume.volumeSetting.volumeMode === "off") {
+    return <Trans comment="Under the volume setting “unverändert”">Der Ton klingt genau wie in der Datei.</Trans>;
+  }
+  if (volume.volumeSetting.volumeMode === "manual") {
+    return <Trans comment="Under the volume setting “von Hand”">Gilt beim Anhören und im Montagevideo.</Trans>;
+  }
+  if (!volume.isVolumeLevelMeasured) {
+    return (
+      <Trans comment="Under the volume setting “automatisch” while the recording's volume level is not measured yet">
+        Der Pegel ist noch nicht gemessen. Bis dahin wird die Aufnahme weder lauter noch leiser gestellt. Feldspur misst
+        ihn von selbst vor dem Ausgeben und beim Suchen nach Vorschlägen aus den Tonspuren.
+      </Trans>
+    );
+  }
+  if (volume.volumeLevelDb === null) {
+    return (
+      <Trans comment="Under the volume setting “automatisch” for a recording that is silent">
+        In dieser Aufnahme ist kein hörbarer Ton, deshalb bleibt sie unverändert.
+      </Trans>
+    );
+  }
+  return (
+    <Trans comment="Under the volume setting “automatisch”; {appliedGainText}: a gain like “+4,5 dB”">
+      Die Aufnahme wird auf den Pegel der anderen gebracht: {appliedGainText}. Gilt beim Anhören und im Montagevideo.
+    </Trans>
+  );
+}
+
 /**
  * Changes a recording's volume setting one part at a time, and holds the slider's draft of the gain by hand until it
  * is saved. A change is not sent while another one is on its way (see `VolumeControl`).
@@ -274,36 +306,4 @@ function useVolumeChange(sourceId: string, sessionId: string, setting: VolumeSet
     else changeVolumeSetting({ volumeManualGainDb: draftGainDb });
   };
   return { volumeManualGainDb, changeVolumeSetting, setDraftGainDb, saveDraftGain };
-}
-
-/** One sentence on what the setting does to this recording right now. */
-function VolumeEffectSentence({ volume }: { volume: VolumeView }) {
-  const { i18n } = useLingui();
-  const appliedGainText = formatGainDb(volume.appliedGainDb, i18n.locale);
-  if (volume.volumeSetting.volumeMode === "off") {
-    return <Trans comment="Under the volume setting “unverändert”">Der Ton klingt genau wie in der Datei.</Trans>;
-  }
-  if (volume.volumeSetting.volumeMode === "manual") {
-    return <Trans comment="Under the volume setting “von Hand”">Gilt beim Anhören und im Montagevideo.</Trans>;
-  }
-  if (!volume.isVolumeLevelMeasured) {
-    return (
-      <Trans comment="Under the volume setting “automatisch” while the recording's volume level is not measured yet">
-        Der Pegel ist noch nicht gemessen. Bis dahin wird die Aufnahme weder lauter noch leiser gestellt. Feldspur misst
-        ihn von selbst vor dem Ausgeben und beim Suchen nach Vorschlägen aus den Tonspuren.
-      </Trans>
-    );
-  }
-  if (volume.volumeLevelDb === null) {
-    return (
-      <Trans comment="Under the volume setting “automatisch” for a recording that is silent">
-        In dieser Aufnahme ist kein hörbarer Ton, deshalb bleibt sie unverändert.
-      </Trans>
-    );
-  }
-  return (
-    <Trans comment="Under the volume setting “automatisch”; {appliedGainText}: a gain like “+4,5 dB”">
-      Die Aufnahme wird auf den Pegel der anderen gebracht: {appliedGainText}. Gilt beim Anhören und im Montagevideo.
-    </Trans>
-  );
 }

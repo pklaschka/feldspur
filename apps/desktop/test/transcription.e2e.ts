@@ -15,24 +15,19 @@ import { step } from "./step.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "feldspur-e2e-transcription-"));
 const materialFolder = join(folder, "Material");
+const logs: string[] = [];
+
+/** How far the sound recording starts before the video, in seconds. */
+const SOUND_LEAD_SECONDS = 10;
+/** How far the other recording's sound may be from where the picture puts it (`MAX_DRIFT_SECONDS` plus a frame). */
+const MAX_SOUND_OFFSET_SECONDS = 0.3;
+const DIARY_ENTRY_TEXT = "Am Stand war es voll, die Händlerin kennt jeden beim Vornamen.";
+
+let failed = false;
+
 mkdirSync(materialFolder);
 const sandbox = process.env.CI || process.getuid?.() === 0 ? ["--no-sandbox"] : [];
 const env = { ...process.env, FELDSPUR_USER_DATA: join(folder, "Benutzerordner"), LANG: "de_DE.UTF-8", LANGUAGE: "de" };
-const logs: string[] = [];
-
-/** Starts the app with the test's project; called again for the restart. */
-async function launch(): Promise<{ app: ElectronApplication; page: Page }> {
-  const startedApp = await electron.launch({
-    args: [".", join(folder, "Test.feldspur"), ...sandbox],
-    cwd: join(import.meta.dirname, ".."),
-    env,
-  });
-  const window = await startedApp.firstWindow();
-  window.on("console", (message) => message.type() === "error" && logs.push(message.text()));
-  window.on("pageerror", (error) => logs.push(String(error)));
-  await window.setViewportSize({ width: 1280, height: 800 });
-  return { app: startedApp, page: window };
-}
 
 /**
  * H.264 encoder for the generated video: libx264 where ffmpeg has it; the LGPL build the CI and the package use has
@@ -42,93 +37,11 @@ const H264_ARGS = / libx264 /.test(execFileSync("ffmpeg", ["-hide_banner", "-enc
   ? ["-c:v", "libx264", "-preset", "ultrafast"]
   : ["-c:v", "libopenh264"];
 
-/** Lets the system's file dialog answer with these files. */
-async function answerFileDialogWith(startedApp: ElectronApplication, filePaths: string[]): Promise<void> {
-  await startedApp.evaluate(({ dialog }, paths) => {
-    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: paths });
-  }, filePaths);
-}
-
-/**
- * A real recording made by ffmpeg: a tone, with a test picture for a video. Its metadata and file date say when it
- * was recorded, so collecting places it on the time axis.
- *
- * @param startsAt Local date and time of the first sample, as ISO text.
- */
-function createRecording(fileName: string, startsAt: string, durationSeconds: number, hasPicture: boolean): string {
-  const path = join(materialFolder, fileName);
-  const start = Temporal.PlainDateTime.from(startsAt).toZonedDateTime(Temporal.Now.timeZoneId());
-  const picture = hasPicture ? ["-f", "lavfi", "-i", `testsrc=size=320x240:rate=25:duration=${durationSeconds}`] : [];
-  const tone = ["-f", "lavfi", "-i", `sine=frequency=${hasPicture ? 440 : 660}:duration=${durationSeconds}`];
-  const pictureCoding = hasPicture ? [...H264_ARGS, "-pix_fmt", "yuv420p"] : [];
-  const metadata = ["-metadata", `creation_time=${start.toInstant().toString()}`];
-  execFileSync("ffmpeg", [
-    "-loglevel",
-    "error",
-    "-y",
-    ...picture,
-    ...tone,
-    ...metadata,
-    ...pictureCoding,
-    "-c:a",
-    "aac",
-    path,
-  ]);
-  const endEpochSeconds = start.epochMilliseconds / 1000 + durationSeconds;
-  utimesSync(path, endEpochSeconds, endEpochSeconds);
-  return path;
-}
-
-/** A diary scan: one picture, drawn by ffmpeg. */
-function createDiaryScan(fileName: string): string {
-  const path = join(materialFolder, fileName);
-  execFileSync("ffmpeg", [
-    "-loglevel",
-    "error",
-    "-y",
-    "-f",
-    "lavfi",
-    "-i",
-    "testsrc=size=600x800:duration=1",
-    "-frames:v",
-    "1",
-    path,
-  ]);
-  return path;
-}
-
-/** An SRT file with two lines inside the video and one behind its end. */
-function createSRT(fileName: string): string {
-  const path = join(materialFolder, fileName);
-  const cues = [
-    ["00:00:04,000 --> 00:00:07,000", "Was kosten die Tomaten?"],
-    ["00:00:20,500 --> 00:00:24,000", "Drei Euro das Kilo."],
-    ["00:02:00,000 --> 00:02:03,000", "Hinter dem Ende."],
-    ["00:0O:30,000 --> 00:00:33,000", "Ohne lesbare Zeit."],
-  ];
-  writeFileSync(path, cues.map(([cueRange, text], cueIndex) => `${cueIndex + 1}\n${cueRange}\n${text}\n`).join("\n"));
-  return path;
-}
-
 /** The day of the recordings: the day the session is created, so collecting asks nothing about other days. */
 const TODAY = Temporal.Now.plainDateISO().toString();
-/** How far the sound recording starts before the video, in seconds. */
-const SOUND_LEAD_SECONDS = 10;
-/** How far the other recording's sound may be from where the picture puts it (`MAX_DRIFT_SECONDS` plus a frame). */
-const MAX_SOUND_OFFSET_SECONDS = 0.3;
-const DIARY_ENTRY_TEXT = "Am Stand war es voll, die Händlerin kennt jeden beim Vornamen.";
-
-/** The time of day at which the session starts, as the minimap's label names it (“12:29 – 12:31”). */
-async function readSessionStartTime(window: Page): Promise<string> {
-  const range = await window
-    .getByText(/^Der Einsatz reicht von \d\d:\d\d bis/)
-    .first()
-    .textContent();
-  return /von (\d\d:\d\d)/.exec(range ?? "")?.[1] ?? "";
-}
 
 let { app, page } = await launch();
-let failed = false;
+
 try {
   await step("Two overlapping recordings and a diary scan are collected into a new session", async () => {
     await page.getByRole("heading", { name: "Noch kein Einsatz" }).waitFor();
@@ -432,3 +345,94 @@ try {
   rmSync(folder, { recursive: true, force: true });
 }
 process.exit(failed ? 1 : 0);
+
+/** Starts the app with the test's project; called again for the restart. */
+async function launch(): Promise<{ app: ElectronApplication; page: Page }> {
+  const startedApp = await electron.launch({
+    args: [".", join(folder, "Test.feldspur"), ...sandbox],
+    cwd: join(import.meta.dirname, ".."),
+    env,
+  });
+  const window = await startedApp.firstWindow();
+  window.on("console", (message) => message.type() === "error" && logs.push(message.text()));
+  window.on("pageerror", (error) => logs.push(String(error)));
+  await window.setViewportSize({ width: 1280, height: 800 });
+  return { app: startedApp, page: window };
+}
+
+/** Lets the system's file dialog answer with these files. */
+async function answerFileDialogWith(startedApp: ElectronApplication, filePaths: string[]): Promise<void> {
+  await startedApp.evaluate(({ dialog }, paths) => {
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: paths });
+  }, filePaths);
+}
+
+/**
+ * A real recording made by ffmpeg: a tone, with a test picture for a video. Its metadata and file date say when it
+ * was recorded, so collecting places it on the time axis.
+ *
+ * @param startsAt Local date and time of the first sample, as ISO text.
+ */
+function createRecording(fileName: string, startsAt: string, durationSeconds: number, hasPicture: boolean): string {
+  const path = join(materialFolder, fileName);
+  const start = Temporal.PlainDateTime.from(startsAt).toZonedDateTime(Temporal.Now.timeZoneId());
+  const picture = hasPicture ? ["-f", "lavfi", "-i", `testsrc=size=320x240:rate=25:duration=${durationSeconds}`] : [];
+  const tone = ["-f", "lavfi", "-i", `sine=frequency=${hasPicture ? 440 : 660}:duration=${durationSeconds}`];
+  const pictureCoding = hasPicture ? [...H264_ARGS, "-pix_fmt", "yuv420p"] : [];
+  const metadata = ["-metadata", `creation_time=${start.toInstant().toString()}`];
+  execFileSync("ffmpeg", [
+    "-loglevel",
+    "error",
+    "-y",
+    ...picture,
+    ...tone,
+    ...metadata,
+    ...pictureCoding,
+    "-c:a",
+    "aac",
+    path,
+  ]);
+  const endEpochSeconds = start.epochMilliseconds / 1000 + durationSeconds;
+  utimesSync(path, endEpochSeconds, endEpochSeconds);
+  return path;
+}
+
+/** A diary scan: one picture, drawn by ffmpeg. */
+function createDiaryScan(fileName: string): string {
+  const path = join(materialFolder, fileName);
+  execFileSync("ffmpeg", [
+    "-loglevel",
+    "error",
+    "-y",
+    "-f",
+    "lavfi",
+    "-i",
+    "testsrc=size=600x800:duration=1",
+    "-frames:v",
+    "1",
+    path,
+  ]);
+  return path;
+}
+
+/** An SRT file with two lines inside the video and one behind its end. */
+function createSRT(fileName: string): string {
+  const path = join(materialFolder, fileName);
+  const cues = [
+    ["00:00:04,000 --> 00:00:07,000", "Was kosten die Tomaten?"],
+    ["00:00:20,500 --> 00:00:24,000", "Drei Euro das Kilo."],
+    ["00:02:00,000 --> 00:02:03,000", "Hinter dem Ende."],
+    ["00:0O:30,000 --> 00:00:33,000", "Ohne lesbare Zeit."],
+  ];
+  writeFileSync(path, cues.map(([cueRange, text], cueIndex) => `${cueIndex + 1}\n${cueRange}\n${text}\n`).join("\n"));
+  return path;
+}
+
+/** The time of day at which the session starts, as the minimap's label names it (“12:29 – 12:31”). */
+async function readSessionStartTime(window: Page): Promise<string> {
+  const range = await window
+    .getByText(/^Der Einsatz reicht von \d\d:\d\d bis/)
+    .first()
+    .textContent();
+  return /von (\d\d:\d\d)/.exec(range ?? "")?.[1] ?? "";
+}

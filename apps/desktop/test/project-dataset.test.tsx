@@ -12,27 +12,10 @@ import { isSameDataset } from "../src/renderer/project/DatasetFields.tsx";
 import type { ProjectOverview } from "../src/shared/api.ts";
 import { click, closeApps, leave, openApp, press, type } from "./shell-app.tsx";
 
+type Dataset = ProjectOverview["dataset"];
+
 beforeEach(() => setLocale("de"));
 afterEach(closeApps);
-
-type Dataset = ProjectOverview["dataset"];
-const getScope = () => document.querySelector("dialog[open]") ?? document.querySelector("main")!;
-const getField = (label: string) => {
-  const found = [...getScope().querySelectorAll("label")].find((labelElement) => labelElement.textContent === label);
-  return document.getElementById(found?.htmlFor ?? "") as HTMLInputElement;
-};
-const getNamedInput = (name: string) => getScope().querySelector<HTMLInputElement>(`[aria-label="${name}"]`)!;
-const getButton = (name: string) =>
-  [...getScope().querySelectorAll("button")].find((button) => button.textContent.trim() === name);
-/** An entry of the menu “Person aus „Forschende“ hinzufügen”, by its name (the short label stands after it). */
-const getMenuItem = (name: string) =>
-  [...getScope().querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((item) =>
-    item.textContent.startsWith(name),
-  );
-const preview = () =>
-  [...getScope().querySelectorAll("dl > div")].map(
-    (line) => `${line.querySelector("dt")?.textContent}: ${line.querySelector("dd")?.textContent}`,
-  );
 
 describe("comparing dataset details", () => {
   it("ignores blanks and empty fields", () => {
@@ -286,3 +269,30 @@ describe("dataset details of one session", () => {
     });
   });
 });
+
+function getField(label: string) {
+  const found = [...getScope().querySelectorAll("label")].find((labelElement) => labelElement.textContent === label);
+  return document.getElementById(found?.htmlFor ?? "") as HTMLInputElement;
+}
+
+function getScope() {
+  return document.querySelector("dialog[open]") ?? document.querySelector("main")!;
+}
+
+function getNamedInput(name: string) {
+  return getScope().querySelector<HTMLInputElement>(`[aria-label="${name}"]`)!;
+}
+function getButton(name: string) {
+  return [...getScope().querySelectorAll("button")].find((button) => button.textContent.trim() === name);
+}
+/** An entry of the menu “Person aus „Forschende“ hinzufügen”, by its name (the short label stands after it). */
+function getMenuItem(name: string) {
+  return [...getScope().querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((item) =>
+    item.textContent.startsWith(name),
+  );
+}
+function preview() {
+  return [...getScope().querySelectorAll("dl > div")].map(
+    (line) => `${line.querySelector("dt")?.textContent}: ${line.querySelector("dd")?.textContent}`,
+  );
+}

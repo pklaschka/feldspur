@@ -23,42 +23,6 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(folder, { recursive: true, force: true }));
 
-/** Create an invented file and describe it as a source, as collecting would. */
-function createSource(
-  name: string,
-  content: string,
-  sourceKind: Source["sourceKind"] = "audio",
-  subfolder = "aufnahmen",
-): Source {
-  mkdirSync(join(folder, subfolder), { recursive: true });
-  const path = join(folder, subfolder, name);
-  writeFileSync(path, content);
-  return {
-    id: `id-${name}`,
-    sessionId: "s",
-    deviceId: null,
-    label: name.slice(0, 4),
-    sourceKind,
-    title: "",
-    originalPath: path,
-    fileName: name,
-    sizeBytes: Buffer.byteLength(content),
-    sha256: createHash("sha256").update(content).digest("hex"),
-    durationMs: null,
-    metadata: {},
-    importedAt: new Date().toISOString(),
-    mainImageId: null,
-    continuesSourceId: null,
-    volumeMode: "auto",
-    volumeManualGainDb: 0,
-    isVolumeCompressed: true,
-    role: "timeline",
-    contextOrder: null,
-    contextMade: "",
-    imageDescription: "",
-  };
-}
-
 describe("Checking originals", () => {
   it("distinguishes unchanged, changed, missing and not checkable", async () => {
     // Given: five originals: unchanged, same size with different content, longer, deleted, replaced by a folder
@@ -181,3 +145,39 @@ describe("Check before the export", () => {
     expect(getExportVerdict(all, missingPhoto, { video: false }).blocking).toHaveLength(1);
   });
 });
+
+/** Create an invented file and describe it as a source, as collecting would. */
+function createSource(
+  name: string,
+  content: string,
+  sourceKind: Source["sourceKind"] = "audio",
+  subfolder = "aufnahmen",
+): Source {
+  mkdirSync(join(folder, subfolder), { recursive: true });
+  const path = join(folder, subfolder, name);
+  writeFileSync(path, content);
+  return {
+    id: `id-${name}`,
+    sessionId: "s",
+    deviceId: null,
+    label: name.slice(0, 4),
+    sourceKind,
+    title: "",
+    originalPath: path,
+    fileName: name,
+    sizeBytes: Buffer.byteLength(content),
+    sha256: createHash("sha256").update(content).digest("hex"),
+    durationMs: null,
+    metadata: {},
+    importedAt: new Date().toISOString(),
+    mainImageId: null,
+    continuesSourceId: null,
+    volumeMode: "auto",
+    volumeManualGainDb: 0,
+    isVolumeCompressed: true,
+    role: "timeline",
+    contextOrder: null,
+    contextMade: "",
+    imageDescription: "",
+  };
+}

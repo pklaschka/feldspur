@@ -20,13 +20,8 @@ let currentRun: FileCheckRun | null = null;
 let currentController: AbortController | null = null;
 
 /** The check or search that runs right now; `null` while none runs. */
-export const getCurrentFileCheckRun = (): FileCheckRun | null => currentRun;
-
-/** Remembers the running check or search and tells the window. */
-function announceRun(next: FileCheckRun | null): void {
-  currentRun = next;
-  const contents = getMainWindow()?.webContents;
-  if (contents && !contents.isDestroyed()) contents.send(IPC.fileCheckRun, currentRun);
+export function getCurrentFileCheckRun(): FileCheckRun | null {
+  return currentRun;
 }
 
 /**
@@ -59,4 +54,11 @@ export function cancelFileCheckRun(): void {
   if (!currentRun || !currentController || currentRun.cancelling) return;
   currentController.abort();
   announceRun({ ...currentRun, cancelling: true });
+}
+
+/** Remembers the running check or search and tells the window. */
+function announceRun(next: FileCheckRun | null): void {
+  currentRun = next;
+  const contents = getMainWindow()?.webContents;
+  if (contents && !contents.isDestroyed()) contents.send(IPC.fileCheckRun, currentRun);
 }

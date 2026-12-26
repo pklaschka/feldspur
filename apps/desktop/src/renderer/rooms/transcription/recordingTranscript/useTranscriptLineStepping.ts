@@ -6,11 +6,6 @@ import { TRANSCRIPT_LINE_ROW_ATTRIBUTE } from "../focusTargets.ts";
 import { transcription } from "../store.ts";
 import { editTranscriptLine, finishTranscriptLineEdit } from "./transcriptLineEdit.ts";
 
-/** The id of the own line whose row in the list holds the keyboard focus right now; `null` for none. */
-const getFocusedTranscriptLineId = (): string | null =>
-  document.activeElement?.closest(`[${TRANSCRIPT_LINE_ROW_ATTRIBUTE}]`)?.getAttribute(TRANSCRIPT_LINE_ROW_ATTRIBUTE) ??
-  null;
-
 /**
  * Attaches “Vorige Zeile” and “Nächste Zeile” (Alt + ↑/↓) while the keyboard focus is in the transcript: from the row
  * for new lines up into the last line, from a line that is edited or has the focus to the one before or after, and
@@ -41,4 +36,13 @@ export function useTranscriptLineStepping(
     if (nextTranscriptLine) editTranscriptLine(nextTranscriptLine.id);
     else finishTranscriptLineEdit();
   });
+}
+
+/** The id of the own line whose row in the list holds the keyboard focus right now; `null` for none. */
+function getFocusedTranscriptLineId(): string | null {
+  return (
+    document.activeElement
+      ?.closest(`[${TRANSCRIPT_LINE_ROW_ATTRIBUTE}]`)
+      ?.getAttribute(TRANSCRIPT_LINE_ROW_ATTRIBUTE) ?? null
+  );
 }

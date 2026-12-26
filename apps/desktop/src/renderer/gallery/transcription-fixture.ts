@@ -24,26 +24,6 @@ const SPOKEN_TEXTS = [
 ];
 const SPEAKERS = ["TB", "B1", "B2"];
 
-/** Evenly spread lines of one recording, the same for every run. */
-function createTranscriptLines(
-  source: { id: string; startPlainDateTimeMs: number | null; durationMs: number | null },
-  transcriptLineCount: number,
-): TranscriptLineView[] {
-  const gapMediaMs = (source.durationMs ?? 0) / (transcriptLineCount + 1);
-  return Array.from({ length: transcriptLineCount }, (_, transcriptLineIndex) => {
-    const atMediaMs = Math.round(gapMediaMs * (transcriptLineIndex + 1));
-    return {
-      id: `line-${source.id}-${transcriptLineIndex}`,
-      sourceId: source.id,
-      atMediaMs,
-      plainDateTimeMs: (source.startPlainDateTimeMs ?? 0) + atMediaMs,
-      speaker: SPEAKERS[transcriptLineIndex % SPEAKERS.length]!,
-      text: SPOKEN_TEXTS[transcriptLineIndex % SPOKEN_TEXTS.length]!,
-      isUnreadImport: false,
-    };
-  });
-}
-
 /** How many lines each recording of the design has. */
 const TRANSCRIPT_LINE_COUNT_BY_SOURCE_ID: Record<string, number> = { a1: 360, v1: 14, v2: 38 };
 
@@ -132,3 +112,23 @@ export const TRANSCRIPTION_VIEW_WITHOUT_CONTEXT: SessionView = {
   diaryEntries: TRANSCRIPTION_VIEW.diaryEntries.filter((diaryEntry) => diaryEntry.diaryEntryKind !== "context"),
   context: [],
 };
+
+/** Evenly spread lines of one recording, the same for every run. */
+function createTranscriptLines(
+  source: { id: string; startPlainDateTimeMs: number | null; durationMs: number | null },
+  transcriptLineCount: number,
+): TranscriptLineView[] {
+  const gapMediaMs = (source.durationMs ?? 0) / (transcriptLineCount + 1);
+  return Array.from({ length: transcriptLineCount }, (_, transcriptLineIndex) => {
+    const atMediaMs = Math.round(gapMediaMs * (transcriptLineIndex + 1));
+    return {
+      id: `line-${source.id}-${transcriptLineIndex}`,
+      sourceId: source.id,
+      atMediaMs,
+      plainDateTimeMs: (source.startPlainDateTimeMs ?? 0) + atMediaMs,
+      speaker: SPEAKERS[transcriptLineIndex % SPEAKERS.length]!,
+      text: SPOKEN_TEXTS[transcriptLineIndex % SPOKEN_TEXTS.length]!,
+      isUnreadImport: false,
+    };
+  });
+}

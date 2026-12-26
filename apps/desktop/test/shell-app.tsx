@@ -11,10 +11,9 @@ import { createFakePlatform, createExportStandIns, type Platform } from "../src/
 import { App } from "../src/renderer/shell/index.ts";
 import type { ProjectInfo, ProjectOverview, SessionView } from "../src/shared/api.ts";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+const mounted: (() => void)[] = [];
 
-/** Lets router, queries and effects come to rest. */
-export const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 /** What the main process answers unless a test says otherwise. */
 const REPLIES: Partial<Platform> = {
@@ -33,6 +32,22 @@ const REPLIES: Partial<Platform> = {
   setNativeTexts: async () => {},
   rememberUILocale: async () => {},
 };
+
+/**
+ * happy-dom loads no pages into frames and writes an error with a long stack for every `<iframe>` (the room
+ * “Vorschau” has one, and more than one file of tests opens it). No test needs the page, so that one error is left
+ * out; everything else is written as before. happy-dom writes to Node's own console, not to the one of the test.
+ */
+const writeConsoleError = nodeConsole.error.bind(nodeConsole);
+nodeConsole.error = (...values: unknown[]) => {
+  if (String(values[0]).includes("Iframe page loading is disabled")) return;
+  writeConsoleError(...values);
+};
+
+/** Lets router, queries and effects come to rest. */
+export function settle() {
+  return new Promise((resolve) => setTimeout(resolve, 50));
+}
 
 /**
  * The view of a session in which nothing has been collected, with what a test fills in on top. Every room reads its
@@ -153,19 +168,6 @@ export async function openApp(
   return { host, history };
 }
 
-/**
- * happy-dom loads no pages into frames and writes an error with a long stack for every `<iframe>` (the room
- * “Vorschau” has one, and more than one file of tests opens it). No test needs the page, so that one error is left
- * out; everything else is written as before. happy-dom writes to Node's own console, not to the one of the test.
- */
-const writeConsoleError = nodeConsole.error.bind(nodeConsole);
-nodeConsole.error = (...values: unknown[]) => {
-  if (String(values[0]).includes("Iframe page loading is disabled")) return;
-  writeConsoleError(...values);
-};
-
-const mounted: (() => void)[] = [];
-
 /** Closes every message showing at the edge of the page with its close button (the last button of each). */
 export function closeToasts(): void {
   act(() => {
@@ -199,7 +201,9 @@ export async function click(element: Element | null | undefined): Promise<void> 
 }
 
 /** The messages showing at the upper edge, as text with the names of their buttons. */
-export const getToasts = () => [...document.querySelectorAll("[data-toast]")].map((toast) => toast.textContent);
+export function getToasts() {
+  return [...document.querySelectorAll("[data-toast]")].map((toast) => toast.textContent);
+}
 
 /** Types into a field the way React sees it. */
 export async function type(input: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement, text: string) {

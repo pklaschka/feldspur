@@ -20,10 +20,18 @@ const unsavedEditByTranscriptLineId = new Map<string, UnsavedTranscriptLineEdit>
 askBeforeLosingText(() => unsavedEditByTranscriptLineId.size > 0);
 
 const listeners = new Set<() => void>();
-const notifyListeners = () => listeners.forEach((listener) => listener());
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
+
+/**
+ * A line as it is to be read: with what was just typed into it while that is on its way into the project, so its old
+ * text does not come back for a moment. A refused edit does not count, the project goes on holding the old text.
+ */
+export function useTranscriptLineWithEditOnItsWay(transcriptLine: TranscriptLineView): TranscriptLineView {
+  const editOnItsWay = useSyncExternalStore(subscribe, () => {
+    const unsavedEdit = findUnsavedTranscriptLineEdit(transcriptLine.id);
+    return unsavedEdit?.error === null ? unsavedEdit : null;
+  });
+  const patch = editOnItsWay && getTranscriptLinePatch(transcriptLine, editOnItsWay);
+  return patch ? { ...transcriptLine, ...patch } : transcriptLine;
 }
 
 /** Keeps what was typed into a line until it is stored; takes the place of an earlier edit of the line. */
@@ -54,19 +62,6 @@ export function forgetUnsavedTranscriptLineEdit(transcriptLineId: string): void 
 }
 
 /**
- * A line as it is to be read: with what was just typed into it while that is on its way into the project, so its old
- * text does not come back for a moment. A refused edit does not count, the project goes on holding the old text.
- */
-export function useTranscriptLineWithEditOnItsWay(transcriptLine: TranscriptLineView): TranscriptLineView {
-  const editOnItsWay = useSyncExternalStore(subscribe, () => {
-    const unsavedEdit = findUnsavedTranscriptLineEdit(transcriptLine.id);
-    return unsavedEdit?.error === null ? unsavedEdit : null;
-  });
-  const patch = editOnItsWay && getTranscriptLinePatch(transcriptLine, editOnItsWay);
-  return patch ? { ...transcriptLine, ...patch } : transcriptLine;
-}
-
-/**
  * The first of these lines whose last edit was refused, for opening it again. An edit the line shows by now (it was
  * stored with “Erneut versuchen”) is forgotten along the way.
  */
@@ -80,4 +75,12 @@ export function findTranscriptLineWithRefusedEdit(
     forgetUnsavedTranscriptLineEdit(transcriptLine.id);
   }
   return null;
+}
+
+function notifyListeners() {
+  return listeners.forEach((listener) => listener());
+}
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
 }

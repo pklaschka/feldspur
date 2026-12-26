@@ -14,9 +14,6 @@ import {
 } from "../platform/index.ts";
 import { announce, SAVED } from "../ui/index.ts";
 
-/** A call that changes the defaults; it answers the changed ones, or `null` if its dialog was cancelled. */
-type ProjectExportDefaultsChange = (platform: Platform) => Promise<ProjectExportDefaults | null>;
-
 /** The project's defaults and how to change them, as `useProjectExportDefaults` returns them. */
 export interface ProjectExportDefaultsHandle {
   /** `undefined` until they are read. */
@@ -32,6 +29,9 @@ export interface ProjectExportDefaultsHandle {
   /** Asks for the export folder with the system's folder dialog. */
   chooseExportFolder: () => void;
 }
+
+/** A call that changes the defaults; it answers the changed ones, or `null` if its dialog was cancelled. */
+type ProjectExportDefaultsChange = (platform: Platform) => Promise<ProjectExportDefaults | null>;
 
 /** Reads the project's defaults for the export and offers the calls that change them. */
 export function useProjectExportDefaults(): ProjectExportDefaultsHandle {

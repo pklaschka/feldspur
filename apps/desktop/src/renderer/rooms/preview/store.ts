@@ -50,33 +50,6 @@ const MONTAGE_MODE_STORAGE_KEY = "feldspur.preview.montageMode";
 const CONTEXT_STORAGE_KEY = "feldspur.preview.isShowingContext";
 const STORED_TRUE = "true";
 
-/** The kind of montage chosen last on this machine; real time when nothing (known) is stored. */
-function getStoredMontageMode(): MontageMode {
-  const storedMontageMode = readStored(MONTAGE_MODE_STORAGE_KEY);
-  return storedMontageMode !== null && isMontageMode(storedMontageMode) ? storedMontageMode : "realtime";
-}
-
-/** The next state of the room after an event. */
-function applyPreviewEvent(state: PreviewState, event: PreviewEvent): PreviewState {
-  if (event.type === "rememberView") return { ...state, rememberedPreviewView: event.rememberedPreviewView };
-  if (event.type === "rememberPlaybackSettings")
-    return { ...state, viewerPlaybackSettings: event.viewerPlaybackSettings };
-  if (event.type === "switchMontageMode")
-    // The other montage has another length: the section zoomed in on would be another one there, and back again.
-    return {
-      ...state,
-      montageMode: event.montageMode,
-      rememberedPreviewView: state.rememberedPreviewView && {
-        ...state.rememberedPreviewView,
-        visibleTimelineRange: null,
-      },
-    };
-  if (event.type === "showContext") return { ...state, isShowingContext: true };
-  if (event.type === "hideContext") return { ...state, isShowingContext: false };
-  if (event.type === "leaveToEdit") return { ...state, isAwayEditing: true };
-  return { ...state, isAwayEditing: false };
-}
-
 /**
  * The room's store. A session switch forgets what was seen and which device tracks are solo or mute; the two settings of
  * the view, the speed and the volume stay.
@@ -109,3 +82,30 @@ preview.subscribe((state, previousState) => {
   if (state.isShowingContext !== previousState.isShowingContext)
     writeStored(CONTEXT_STORAGE_KEY, String(state.isShowingContext));
 });
+
+/** The kind of montage chosen last on this machine; real time when nothing (known) is stored. */
+function getStoredMontageMode(): MontageMode {
+  const storedMontageMode = readStored(MONTAGE_MODE_STORAGE_KEY);
+  return storedMontageMode !== null && isMontageMode(storedMontageMode) ? storedMontageMode : "realtime";
+}
+
+/** The next state of the room after an event. */
+function applyPreviewEvent(state: PreviewState, event: PreviewEvent): PreviewState {
+  if (event.type === "rememberView") return { ...state, rememberedPreviewView: event.rememberedPreviewView };
+  if (event.type === "rememberPlaybackSettings")
+    return { ...state, viewerPlaybackSettings: event.viewerPlaybackSettings };
+  if (event.type === "switchMontageMode")
+    // The other montage has another length: the section zoomed in on would be another one there, and back again.
+    return {
+      ...state,
+      montageMode: event.montageMode,
+      rememberedPreviewView: state.rememberedPreviewView && {
+        ...state.rememberedPreviewView,
+        visibleTimelineRange: null,
+      },
+    };
+  if (event.type === "showContext") return { ...state, isShowingContext: true };
+  if (event.type === "hideContext") return { ...state, isShowingContext: false };
+  if (event.type === "leaveToEdit") return { ...state, isAwayEditing: true };
+  return { ...state, isAwayEditing: false };
+}

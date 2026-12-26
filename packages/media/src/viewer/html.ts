@@ -54,24 +54,6 @@ export const VIEWER_CSP =
   "default-src 'none'; img-src data: blob:; media-src 'self' file: blob: data:; style-src 'unsafe-inline'; " +
   "script-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'";
 
-/** `@font-face` rules with the fonts from `packages/media/src/viewer/fonts.ts` as `data:` addresses. */
-function formatFontCSS(): string {
-  return VIEWER_FONTS.map(
-    (font) =>
-      `@font-face{font-family:"${font.family}";font-weight:${font.weight};font-style:${font.style};font-display:swap;src:url(data:font/woff2;base64,${font.woff2}) format("woff2")}`,
-  ).join("\n");
-}
-
-/**
- * The script: helper functions as source text, without references to the outside (see runtime.ts).
- * `runViewer` gets `readMp4Audio` as an argument, because there is no shared module in the browser.
- */
-export function getViewerScript(): string {
-  const script = `"use strict";\n(${attachTooltips.toString()})();\n(${runViewer.toString()})(${readMp4Audio.toString()});`;
-  // A “</script” in the source text would end the script element.
-  return script.replace(/<\/(script)/gi, "<\\/$1");
-}
-
 /**
  * The whole page: head with CSS and fonts, video, control bar and timeline on the left, the
  * session transcript on the right, plus context window and dialogs, data and script at the end. The IDs in the skeleton
@@ -102,43 +84,14 @@ ${getViewerScript()}
 `;
 }
 
-/** The facts of the session as label and value, as they stand below the timeline. */
-function getFacts(
-  { header, plan }: SessionTranscript,
-  { app: isApp, mediaFileName }: ViewerOptions,
-): [string, string][] {
-  const { montageId, montageModeLabel } = header;
-  const montageIdHint = "im Bild stehen die ersten beiden Blöcke";
-  const facts: [string, string][] = [
-    ["Forschende", header.researchers.join(", ")],
-    ["Referenzuhr", header.reference ?? ""],
-    ["Mediendatei", isApp ? "" : mediaFileName],
-    [
-      "Montage",
-      isApp
-        ? `${montageId} · ${montageModeLabel} · ${montageIdHint}`
-        : // Whoever only has the file does not know the words of Feldspur.
-          `${montageId} (${montageIdHint}) · ${montageModeLabel} (${MONTAGE_MODE_EXPLANATIONS[plan.montageMode]})`,
-    ],
-    ["Quellen", header.sources.join(", ")],
-    ...Object.entries(header.extra).filter(([label]) => label.trim()),
-  ];
-  return [...facts.filter(([, value]) => value.trim()), ...(header.dataset ?? [])];
-}
-
-/** What stands above the first line, one sentence each: day and facts. */
-function getMeta({ header }: SessionTranscript, facts: readonly [string, string][], isApp: boolean): string[] {
-  const { place, contextCount } = header;
-  return [
-    `Feldtag: ${formatDisplayDate(header.date)}${place ? `, ${place}` : ""}`,
-    ...facts.map(([label, value]) => `${label}: ${value}`),
-    contextCount
-      ? `Kontext: ${contextCount} ${contextCount === 1 ? "Stück" : "Stücke"} ohne Zeitmarke, unter „Kontext“.`
-      : "",
-    isApp
-      ? "Das ist eine Vorschau aus den Originalen. Zitiert wird aus der Ausgabe: Erst sie hält diesen Stand fest."
-      : "",
-  ].filter(Boolean);
+/**
+ * The script: helper functions as source text, without references to the outside (see runtime.ts).
+ * `runViewer` gets `readMp4Audio` as an argument, because there is no shared module in the browser.
+ */
+export function getViewerScript(): string {
+  const script = `"use strict";\n(${attachTooltips.toString()})();\n(${runViewer.toString()})(${readMp4Audio.toString()});`;
+  // A “</script” in the source text would end the script element.
+  return script.replace(/<\/(script)/gi, "<\\/$1");
 }
 
 /**
@@ -192,4 +145,51 @@ ${formatDialogsHtml({ mediaFileName: options.mediaFileName, hasContext: contextI
     images: imageRefsToLoad,
     origins: isApp ? sessionTranscript.entries.map((entry) => entry.origin ?? null) : [],
   };
+}
+
+/** `@font-face` rules with the fonts from `packages/media/src/viewer/fonts.ts` as `data:` addresses. */
+function formatFontCSS(): string {
+  return VIEWER_FONTS.map(
+    (font) =>
+      `@font-face{font-family:"${font.family}";font-weight:${font.weight};font-style:${font.style};font-display:swap;src:url(data:font/woff2;base64,${font.woff2}) format("woff2")}`,
+  ).join("\n");
+}
+
+/** The facts of the session as label and value, as they stand below the timeline. */
+function getFacts(
+  { header, plan }: SessionTranscript,
+  { app: isApp, mediaFileName }: ViewerOptions,
+): [string, string][] {
+  const { montageId, montageModeLabel } = header;
+  const montageIdHint = "im Bild stehen die ersten beiden Blöcke";
+  const facts: [string, string][] = [
+    ["Forschende", header.researchers.join(", ")],
+    ["Referenzuhr", header.reference ?? ""],
+    ["Mediendatei", isApp ? "" : mediaFileName],
+    [
+      "Montage",
+      isApp
+        ? `${montageId} · ${montageModeLabel} · ${montageIdHint}`
+        : // Whoever only has the file does not know the words of Feldspur.
+          `${montageId} (${montageIdHint}) · ${montageModeLabel} (${MONTAGE_MODE_EXPLANATIONS[plan.montageMode]})`,
+    ],
+    ["Quellen", header.sources.join(", ")],
+    ...Object.entries(header.extra).filter(([label]) => label.trim()),
+  ];
+  return [...facts.filter(([, value]) => value.trim()), ...(header.dataset ?? [])];
+}
+
+/** What stands above the first line, one sentence each: day and facts. */
+function getMeta({ header }: SessionTranscript, facts: readonly [string, string][], isApp: boolean): string[] {
+  const { place, contextCount } = header;
+  return [
+    `Feldtag: ${formatDisplayDate(header.date)}${place ? `, ${place}` : ""}`,
+    ...facts.map(([label, value]) => `${label}: ${value}`),
+    contextCount
+      ? `Kontext: ${contextCount} ${contextCount === 1 ? "Stück" : "Stücke"} ohne Zeitmarke, unter „Kontext“.`
+      : "",
+    isApp
+      ? "Das ist eine Vorschau aus den Originalen. Zitiert wird aus der Ausgabe: Erst sie hält diesen Stand fest."
+      : "",
+  ].filter(Boolean);
 }

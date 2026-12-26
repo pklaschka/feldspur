@@ -23,29 +23,13 @@ const STILL_RENDER_WORK = 0.05;
  */
 const FURTHER_VIDEO_RENDER_WORK = 0.5;
 
-/** Work of rendering `frameCount` frames of a shot, in milliseconds of montage with one running video. */
-function getShotRenderWorkMs(
-  shot: MontageShot,
-  frameCount: number,
-  fps: number,
-  stillRenderWork = STILL_RENDER_WORK,
-): number {
-  const videoCount = shot.videos.length;
-  const renderWorkPerMs = videoCount === 0 ? stillRenderWork : 1 + (videoCount - 1) * FURTHER_VIDEO_RENDER_WORK;
-  return frameCount * getFrameDurationMs(fps) * renderWorkPerMs;
-}
-
-const countFrames = (shot: MontageShot) => shot.endFrame - shot.startFrame;
-
-const sumRenderWorkMs = (shots: readonly MontageShot[], fps: number, stillRenderWork?: number) =>
-  shots.reduce((workMs, shot) => workMs + getShotRenderWorkMs(shot, countFrames(shot), fps, stillRenderWork), 0);
-
-/** Work of rendering the whole montage video, in milliseconds of montage with one running video. */
-export const getMontageRenderWorkMs = (sessionTranscript: SessionTranscript, { fps }: MontageFormat): number =>
-  sumRenderWorkMs(planShots(sessionTranscript, fps), fps);
-
 /** From this many finished segments with and as many without video on, their own times say how they compare. */
 const MEASURED_FROM_SEGMENT_COUNT = 3;
+
+/** Work of rendering the whole montage video, in milliseconds of montage with one running video. */
+export function getMontageRenderWorkMs(sessionTranscript: SessionTranscript, { fps }: MontageFormat): number {
+  return sumRenderWorkMs(planShots(sessionTranscript, fps), fps);
+}
 
 /**
  * Follows how much of the rendering is done while `renderMontage` runs. How a second without video compares with one
@@ -91,4 +75,24 @@ export function createRenderWorkProgress(segmentsToRender: readonly MontageShot[
       return { done: totalWorkMs * doneRenderWorkFraction, total: totalWorkMs };
     },
   };
+}
+
+function sumRenderWorkMs(shots: readonly MontageShot[], fps: number, stillRenderWork?: number) {
+  return shots.reduce((workMs, shot) => workMs + getShotRenderWorkMs(shot, countFrames(shot), fps, stillRenderWork), 0);
+}
+
+/** Work of rendering `frameCount` frames of a shot, in milliseconds of montage with one running video. */
+function getShotRenderWorkMs(
+  shot: MontageShot,
+  frameCount: number,
+  fps: number,
+  stillRenderWork = STILL_RENDER_WORK,
+): number {
+  const videoCount = shot.videos.length;
+  const renderWorkPerMs = videoCount === 0 ? stillRenderWork : 1 + (videoCount - 1) * FURTHER_VIDEO_RENDER_WORK;
+  return frameCount * getFrameDurationMs(fps) * renderWorkPerMs;
+}
+
+function countFrames(shot: MontageShot) {
+  return shot.endFrame - shot.startFrame;
 }

@@ -9,9 +9,6 @@ import { LONGEST_LOOKBACK_DURATION } from "../../shared/lookback.ts";
 import { isSameDataset } from "./DatasetFields.tsx";
 import { toExtraRecord, type ExtraPair } from "./ExtraFields.tsx";
 
-/** Most minutes a diary entry may reach back (`LONGEST_LOOKBACK_DURATION`). */
-const LOOKBACK_MAX_MINUTES = LONGEST_LOOKBACK_DURATION.total("minutes");
-
 /** What the form holds while it is open. Texts as typed; `getSessionPatch` turns them into what is saved. */
 export interface SessionDetailsDraft {
   title: string;
@@ -27,6 +24,9 @@ export interface SessionDetailsDraft {
   /** Dataset details that hold for this session only; an empty field counts as in the project. */
   dataset: DatasetInfo;
 }
+
+/** Most minutes a diary entry may reach back (`LONGEST_LOOKBACK_DURATION`). */
+const LOOKBACK_MAX_MINUTES = LONGEST_LOOKBACK_DURATION.total("minutes");
 
 /** The form's fields filled with what the project holds for the session, the diary lookback as text for its field. */
 export function toSessionDetailsDraft(sessionView: SessionView): SessionDetailsDraft {

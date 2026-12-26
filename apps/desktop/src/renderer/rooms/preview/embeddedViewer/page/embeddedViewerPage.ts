@@ -20,13 +20,24 @@ import {
 import { forwardKeysToApp, leaveFullscreenOnEscape } from "./keyForwarding.ts";
 import { loadEmbeddedViewer, type LoadedEmbeddedViewer } from "./loadEmbeddedViewer.ts";
 
-const sendToRoom = (message: EmbeddedViewerToRoomMessage) =>
-  window.parent.postMessage(message, getMessageTargetOrigin());
-
 /** The viewer once `load` arrived; `null` before. A document takes one `load`. */
 let loadedEmbeddedViewer: LoadedEmbeddedViewer | null = null;
 /** Whether the column “Kontext” shall be open, said by the room before the viewer stood; `null`: not said. */
 let isContextWanted: boolean | null = null;
+
+// First of all: a key the app takes closes an open tooltip too.
+attachTooltips();
+// Before the viewer's script attaches its own listeners: the app is asked first about every key.
+forwardKeysToApp(window, window.parent as Window & typeof globalThis);
+leaveFullscreenOnEscape(window);
+window.addEventListener("message", (event: MessageEvent<RoomToEmbeddedViewerMessage>) => {
+  if (event.source !== window.parent || !isMessageFromOwnOrigin(event)) return;
+  handleRoomMessage(event.data);
+});
+// The room is left, or the frame starts anew: the playback ends here. Without this every visit's videos would also stay
+// in memory for a while.
+window.addEventListener("pagehide", () => loadedEmbeddedViewer?.release());
+sendToRoom({ type: "ready" });
 
 /** Does what a message of the room asks for. */
 function handleRoomMessage(message: RoomToEmbeddedViewerMessage): void {
@@ -45,16 +56,6 @@ function handleRoomMessage(message: RoomToEmbeddedViewerMessage): void {
     loadedEmbeddedViewer?.showImageRefJPEG(message.imageRefIndex, message.jpegBytes);
 }
 
-// First of all: a key the app takes closes an open tooltip too.
-attachTooltips();
-// Before the viewer's script attaches its own listeners: the app is asked first about every key.
-forwardKeysToApp(window, window.parent as Window & typeof globalThis);
-leaveFullscreenOnEscape(window);
-window.addEventListener("message", (event: MessageEvent<RoomToEmbeddedViewerMessage>) => {
-  if (event.source !== window.parent || !isMessageFromOwnOrigin(event)) return;
-  handleRoomMessage(event.data);
-});
-// The room is left, or the frame starts anew: the playback ends here. Without this every visit's videos would also stay
-// in memory for a while.
-window.addEventListener("pagehide", () => loadedEmbeddedViewer?.release());
-sendToRoom({ type: "ready" });
+function sendToRoom(message: EmbeddedViewerToRoomMessage) {
+  return window.parent.postMessage(message, getMessageTargetOrigin());
+}

@@ -57,11 +57,21 @@ const DAY = toMilliseconds({ hours: 24 });
 const NEAR_FROM = toMilliseconds({ hours: -12 });
 const NEAR_TO = toMilliseconds({ hours: 36 });
 
+/** Colours of the kinds as in the app (light theme), for a graphic on a white background. */
+const CALENDAR_MARK_KIND_FILL: Record<CalendarMarkKind, string> = {
+  video: "#3b5d85",
+  audio: "#44692f",
+  photo: "#7e4877",
+  diary: "#8e5524",
+};
+
+const esc = escapeHtml;
+
 /** Does the time point (`plainDateTimeMs`) lie on the session's day or in the night before or after? */
-export const isNearDay = (plainDateString: string, plainDateTimeMs: PlainDateTimeMs): boolean => {
+export function isNearDay(plainDateString: string, plainDateTimeMs: PlainDateTimeMs): boolean {
   const fromDayStartMs = getFromDayStartMs(plainDateString, plainDateTimeMs);
   return fromDayStartMs >= NEAR_FROM && fromDayStartMs <= NEAR_TO;
-};
+}
 
 /** Sources on the timeline that lie far from the session's date (diary entries count with their page). */
 export function countFarFromDate(sessionTranscript: SessionTranscript): number {
@@ -133,11 +143,14 @@ export function getCalendarMarks(sessionTranscript: SessionTranscript): Calendar
 }
 
 /** Midnight of the date as `plainDateTimeMs`. */
-export const getDayStart = (plainDateString: string): PlainDateTimeMs => getDayStartPlainDateTimeMs(plainDateString);
+export function getDayStart(plainDateString: string): PlainDateTimeMs {
+  return getDayStartPlainDateTimeMs(plainDateString);
+}
 
 /** Milliseconds from midnight of the date to the time point (more than 24 h past midnight, negative before it). */
-export const getFromDayStartMs = (plainDateString: string, plainDateTimeMs: PlainDateTimeMs): number =>
-  plainDateTimeMs - getDayStart(plainDateString);
+export function getFromDayStartMs(plainDateString: string, plainDateTimeMs: PlainDateTimeMs): number {
+  return plainDateTimeMs - getDayStart(plainDateString);
+}
 
 /**
  * Axis for all days, in ms from midnight of each day: full hours around the earliest and latest mark, at least two
@@ -186,19 +199,6 @@ export function formatHourLabel(fromDayStartMs: number): string {
   const hours = Math.floor((fromDayStartMs - days * DAY) / HOUR);
   return `${days > 0 ? `+${days} ` : days < 0 ? `${days} ` : ""}${String(hours).padStart(2, "0")}`;
 }
-
-/** Colours of the kinds as in the app (light theme), for a graphic on a white background. */
-const CALENDAR_MARK_KIND_FILL: Record<CalendarMarkKind, string> = {
-  video: "#3b5d85",
-  audio: "#44692f",
-  photo: "#7e4877",
-  diary: "#8e5524",
-};
-
-/** Shorten text to a number of characters; SVG does not wrap and knows no font width. */
-const fit = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
-
-const esc = escapeHtml;
 
 /**
  * The field calendar as an SVG graphic, e.g. for the methods section: time-of-day axis at the top, one row per day with
@@ -276,4 +276,9 @@ export function createFieldCalendarSvg(days: CalendarDay[]): string {
   }
   out.push("</svg>");
   return out.join("\n") + "\n";
+}
+
+/** Shorten text to a number of characters; SVG does not wrap and knows no font width. */
+function fit(text: string, max: number) {
+  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }

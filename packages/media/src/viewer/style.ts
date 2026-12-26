@@ -46,20 +46,6 @@ const DESIGN_CSS_FILES = [
   STANDALONE_CSS,
 ];
 
-/**
- * Takes out of a stylesheet what only its writers read: comments, indentation, line breaks and the space behind a
- * property's colon. Every exported file carries the text. No rule of the viewer holds a comment sign inside a string.
- */
-function compactCSS(css: string): string {
-  return css
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .split("\n")
-    .map((line) => line.trim().replace(/^([a-z-]+): /, "$1:"))
-    .filter(Boolean)
-    .map((line) => (/[{};,]$/.test(line) ? line : `${line} `))
-    .join("");
-}
-
 /** The rules of the viewer, both layers; the tokens they name are not in it. */
 export const VIEWER_CSS = compactCSS(
   `@layer skeleton, design;\n@layer skeleton {\n${SKELETON_CSS}\n}\n${DESIGN_CSS_FILES.join("\n")}`,
@@ -71,16 +57,8 @@ const DARK_TOKENS_PATTERN = /@media \(prefers-color-scheme: dark\) \{\s*:root \{
 /** The first block of the app's tokens: every value, with the light colours. */
 const LIGHT_TOKENS_PATTERN = /^:root \{([\s\S]*?)^\}/m;
 
-/** The declarations of a block, “name: value” each, without the comments between them. */
-const getDeclarations = (block: string): string[] =>
-  block
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .split(";")
-    .map((declaration) => declaration.trim())
-    .filter(Boolean);
-
-/** The property a declaration sets. */
-const getDeclaredName = (declaration: string): string => declaration.slice(0, declaration.indexOf(":")).trim();
+/** The tokens as the HTML file carries them, before `VIEWER_CSS`. */
+export const STANDALONE_VIEWER_TOKENS_CSS = formatStandaloneTokensCSS();
 
 /**
  * The tokens for the HTML file. Two things differ from the app: the dark colours also follow the choice in the menu
@@ -110,5 +88,30 @@ function formatStandaloneTokensCSS(): string {
 }`);
 }
 
-/** The tokens as the HTML file carries them, before `VIEWER_CSS`. */
-export const STANDALONE_VIEWER_TOKENS_CSS = formatStandaloneTokensCSS();
+/**
+ * Takes out of a stylesheet what only its writers read: comments, indentation, line breaks and the space behind a
+ * property's colon. Every exported file carries the text. No rule of the viewer holds a comment sign inside a string.
+ */
+function compactCSS(css: string): string {
+  return css
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .split("\n")
+    .map((line) => line.trim().replace(/^([a-z-]+): /, "$1:"))
+    .filter(Boolean)
+    .map((line) => (/[{};,]$/.test(line) ? line : `${line} `))
+    .join("");
+}
+
+/** The declarations of a block, “name: value” each, without the comments between them. */
+function getDeclarations(block: string): string[] {
+  return block
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .split(";")
+    .map((declaration) => declaration.trim())
+    .filter(Boolean);
+}
+
+/** The property a declaration sets. */
+function getDeclaredName(declaration: string): string {
+  return declaration.slice(0, declaration.indexOf(":")).trim();
+}

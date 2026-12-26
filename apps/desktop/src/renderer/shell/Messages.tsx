@@ -15,26 +15,6 @@ import { announce, focusToasts, ToastRegion } from "../ui/index.ts";
 import { NAV_COMMANDS } from "./commands.ts";
 
 /**
- * Shows, as a message that stays, why a project opened from outside the UI (double click, “Open with”, the Dock) did
- * not open: the main process keeps the error and says when there is one; the sentence is written here. Asks once on
- * start too, for an error from before the window was there.
- */
-function useExternalOpenErrors() {
-  const showLastingErrorToast = useErrorToast({ persistent: true });
-  const platform = usePlatform();
-  // A failed question is not shown: the next failed opening asks again.
-  const { mutate: showOpenError } = useMutation({
-    mutationFn: () => platform.takePendingExternalOpenError(),
-    onSuccess: (openError) => openError && showLastingErrorToast(restoreFromWire(openError)),
-  });
-  // Syncs the messages with projects opened from outside that did not open: before the UI was there, and from now on.
-  useEffect(() => {
-    showOpenError();
-    return platform.onExternalOpenFailed(() => showOpenError());
-  }, [platform, showOpenError]);
-}
-
-/**
  * The place where the short messages at the upper edge of the page appear (such as “Quelle entfernt” with
  * “Rückgängig”), and the key that jumps to them (Ctrl+Shift+M): it moves focus to the button of the newest message,
  * or says that there is none. Also shows why a project opened from outside the UI did not open. Mount it exactly once
@@ -55,4 +35,24 @@ export function Messages() {
     }
   });
   return <ToastRegion />;
+}
+
+/**
+ * Shows, as a message that stays, why a project opened from outside the UI (double click, “Open with”, the Dock) did
+ * not open: the main process keeps the error and says when there is one; the sentence is written here. Asks once on
+ * start too, for an error from before the window was there.
+ */
+function useExternalOpenErrors() {
+  const showLastingErrorToast = useErrorToast({ persistent: true });
+  const platform = usePlatform();
+  // A failed question is not shown: the next failed opening asks again.
+  const { mutate: showOpenError } = useMutation({
+    mutationFn: () => platform.takePendingExternalOpenError(),
+    onSuccess: (openError) => openError && showLastingErrorToast(restoreFromWire(openError)),
+  });
+  // Syncs the messages with projects opened from outside that did not open: before the UI was there, and from now on.
+  useEffect(() => {
+    showOpenError();
+    return platform.onExternalOpenFailed(() => showOpenError());
+  }, [platform, showOpenError]);
 }

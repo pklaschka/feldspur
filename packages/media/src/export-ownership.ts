@@ -25,22 +25,6 @@ import { toPathKey } from "./same-path.ts";
 /** This much of a file is read to recognize it; the marks stand in its first lines. */
 const FILE_START_BYTES = 4096;
 
-/** The beginning of a file as text; empty if it is not there or cannot be read. */
-function readFileStart(path: string): string {
-  let fileDescriptor: number | null = null;
-  try {
-    fileDescriptor = openSync(path, "r");
-    const chunk = Buffer.alloc(FILE_START_BYTES);
-    return chunk.toString("utf8", 0, readSync(fileDescriptor, chunk, 0, FILE_START_BYTES, 0));
-  } catch {
-    return "";
-  } finally {
-    if (fileDescriptor !== null) closeSync(fileDescriptor);
-  }
-}
-
-const hasGeneratorMark = (path: string) => readFileStart(path).includes('<meta name="generator" content="Feldspur">');
-
 /**
  * Whether a file itself says that Feldspur wrote it. Kinds that are missing here do not say so in their first lines;
  * without record and checksum list they count as the person's.
@@ -54,20 +38,6 @@ const IS_RECOGNIZED_BY_EXPORT_FILE_KIND: Partial<Record<ExportFileKind, (path: s
   viewer: hasGeneratorMark,
   readme: hasGeneratorMark,
 };
-
-/** The files the checksum list in a folder names, with the list itself; null without the list of an export. */
-function readListedFileNames(outFolder: string, exportNames: ExportNames): string[] | null {
-  try {
-    const listedFileNames = parseManifest(readFileSync(getOutPath(outFolder, MANIFEST_NAME), "utf8")).map(
-      ({ path }) => path,
-    );
-    // Every export contains them, so a list without them is not Feldspur's.
-    const isOfExport = listedFileNames.includes(FILE_NAME_BY_EXPORT_FILE_KIND.documentVariables(exportNames.base));
-    return isOfExport ? [...listedFileNames, MANIFEST_NAME] : null;
-  } catch {
-    return null;
-  }
-}
 
 /**
  * The files in a folder that Feldspur wrote.
@@ -112,4 +82,36 @@ export function createForeignFileCheck(outFolder: string, ownFileNames: readonly
     const path = getOutPath(outFolder, fileName);
     return !ownPathKeys.has(toPathKey(path)) && existsSync(path);
   };
+}
+
+function hasGeneratorMark(path: string) {
+  return readFileStart(path).includes('<meta name="generator" content="Feldspur">');
+}
+
+/** The beginning of a file as text; empty if it is not there or cannot be read. */
+function readFileStart(path: string): string {
+  let fileDescriptor: number | null = null;
+  try {
+    fileDescriptor = openSync(path, "r");
+    const chunk = Buffer.alloc(FILE_START_BYTES);
+    return chunk.toString("utf8", 0, readSync(fileDescriptor, chunk, 0, FILE_START_BYTES, 0));
+  } catch {
+    return "";
+  } finally {
+    if (fileDescriptor !== null) closeSync(fileDescriptor);
+  }
+}
+
+/** The files the checksum list in a folder names, with the list itself; null without the list of an export. */
+function readListedFileNames(outFolder: string, exportNames: ExportNames): string[] | null {
+  try {
+    const listedFileNames = parseManifest(readFileSync(getOutPath(outFolder, MANIFEST_NAME), "utf8")).map(
+      ({ path }) => path,
+    );
+    // Every export contains them, so a list without them is not Feldspur's.
+    const isOfExport = listedFileNames.includes(FILE_NAME_BY_EXPORT_FILE_KIND.documentVariables(exportNames.base));
+    return isOfExport ? [...listedFileNames, MANIFEST_NAME] : null;
+  } catch {
+    return null;
+  }
 }

@@ -12,9 +12,6 @@ import { toPlainTimeString, type Id, type Source } from "@feldspur/core";
 import { CLOCK_WORD_ON_SCREEN, toLineTextWithClockWord, toTextWithClockWord } from "../clock-word.ts";
 import type { SessionTranscript, SessionTranscriptEntry } from "../session-transcript.ts";
 
-/** What a short label names: a recording (“A-01”, “V-02”), a photo (“F-010”) or a diary entry (“T-02 · 2”). */
-type ShortLabelKind = Extract<Source["sourceKind"], "audio" | "video" | "photo" | "diary">;
-
 /** A line of the session transcript in its short form. */
 export interface ShortLine {
   /** The short label at the front, with what it names; `null`: the line has none (episode, gap). */
@@ -27,48 +24,8 @@ export interface ShortLine {
   body: string;
 }
 
-/** A time of day to the minute, “10:41”. */
-const toMinuteString = (plainDateTimeMs: number) => toPlainTimeString(plainDateTimeMs, { smallestUnit: "minute" });
-
-/**
- * “notiert 10:56 Uhr, bezieht sich auf 10:41 – 10:56 Uhr” from the time text of a diary line (“10:56 (notiert, bezieht
- * sich auf ca. 10:41–10:56)”); the text as it is where it reads otherwise.
- */
-function getDiaryTimesText(plainTimeString: string): string {
-  const match = /^(\S+) \(notiert, bezieht sich auf ca\. (\S+)–(\S+)\)$/.exec(plainTimeString);
-  return match
-    ? `notiert ${match[1]}${CLOCK_WORD_ON_SCREEN}, bezieht sich auf ${match[2]} – ${match[3]}${CLOCK_WORD_ON_SCREEN}`
-    : toTextWithClockWord(plainTimeString, "screen");
-}
-
-/**
- * The text of a diary line or a context item without the word “Volltext: ”: the full text is what one expects, so only
- * what differs is said (“Kurzform: …”, “nur Scan”, “Randnotiz: …”). Every entry and margin note begins its own line
- * with its form.
- */
-export const omitFullTextLabel = (body: string): string =>
-  body.replace(/^Volltext: /, "").replace(/^(Randnotiz: )Volltext: /gm, "$1");
-
-/**
- * “Ende Episode 1 · Zwischenzeit bis 11:40 Uhr” for the line of a gap: which episode ended, and until when nothing
- * follows. Before the first episode and after the last there is nothing to end or to wait for, so the words differ.
- */
-function getGapTitle({ plan }: SessionTranscript, entry: SessionTranscriptEntry): string {
-  const segmentIndex = plan.segments.findIndex(
-    (segment) => segment.kind === "card" && segment.montageStartMs === entry.montageMs,
-  );
-  const gapSegment = plan.segments[segmentIndex];
-  if (!gapSegment || gapSegment.endPlainDateTimeMs <= gapSegment.startPlainDateTimeMs) return entry.head;
-  const episodeBefore = plan.segments.slice(0, segmentIndex).findLast((segment) => segment.kind === "episode");
-  const hasEpisodeAfter = plan.segments.slice(segmentIndex + 1).some((segment) => segment.kind === "episode");
-  // “Leerlauf”: the session forms no episodes, the line then says only that a recording ran on.
-  const gapWord =
-    entry.head === "Leerlauf" ? entry.head : !episodeBefore ? "Vorlauf" : hasEpisodeAfter ? "Zwischenzeit" : "Nachlauf";
-  const until = `${gapWord} bis ${toMinuteString(gapSegment.endPlainDateTimeMs)}${CLOCK_WORD_ON_SCREEN}`;
-  return episodeBefore?.kind === "episode" && entry.head !== "Leerlauf"
-    ? `Ende Episode ${episodeBefore.episode.index} · ${until}`
-    : until;
-}
+/** What a short label names: a recording (“A-01”, “V-02”), a photo (“F-010”) or a diary entry (“T-02 · 2”). */
+type ShortLabelKind = Extract<Source["sourceKind"], "audio" | "video" | "photo" | "diary">;
 
 /**
  * The short form of a line.
@@ -144,4 +101,50 @@ export function getShortLine(
       body: "",
     };
   return null;
+}
+
+/**
+ * The text of a diary line or a context item without the word “Volltext: ”: the full text is what one expects, so only
+ * what differs is said (“Kurzform: …”, “nur Scan”, “Randnotiz: …”). Every entry and margin note begins its own line
+ * with its form.
+ */
+export function omitFullTextLabel(body: string): string {
+  return body.replace(/^Volltext: /, "").replace(/^(Randnotiz: )Volltext: /gm, "$1");
+}
+
+/**
+ * “notiert 10:56 Uhr, bezieht sich auf 10:41 – 10:56 Uhr” from the time text of a diary line (“10:56 (notiert, bezieht
+ * sich auf ca. 10:41–10:56)”); the text as it is where it reads otherwise.
+ */
+function getDiaryTimesText(plainTimeString: string): string {
+  const match = /^(\S+) \(notiert, bezieht sich auf ca\. (\S+)–(\S+)\)$/.exec(plainTimeString);
+  return match
+    ? `notiert ${match[1]}${CLOCK_WORD_ON_SCREEN}, bezieht sich auf ${match[2]} – ${match[3]}${CLOCK_WORD_ON_SCREEN}`
+    : toTextWithClockWord(plainTimeString, "screen");
+}
+
+/**
+ * “Ende Episode 1 · Zwischenzeit bis 11:40 Uhr” for the line of a gap: which episode ended, and until when nothing
+ * follows. Before the first episode and after the last there is nothing to end or to wait for, so the words differ.
+ */
+function getGapTitle({ plan }: SessionTranscript, entry: SessionTranscriptEntry): string {
+  const segmentIndex = plan.segments.findIndex(
+    (segment) => segment.kind === "card" && segment.montageStartMs === entry.montageMs,
+  );
+  const gapSegment = plan.segments[segmentIndex];
+  if (!gapSegment || gapSegment.endPlainDateTimeMs <= gapSegment.startPlainDateTimeMs) return entry.head;
+  const episodeBefore = plan.segments.slice(0, segmentIndex).findLast((segment) => segment.kind === "episode");
+  const hasEpisodeAfter = plan.segments.slice(segmentIndex + 1).some((segment) => segment.kind === "episode");
+  // “Leerlauf”: the session forms no episodes, the line then says only that a recording ran on.
+  const gapWord =
+    entry.head === "Leerlauf" ? entry.head : !episodeBefore ? "Vorlauf" : hasEpisodeAfter ? "Zwischenzeit" : "Nachlauf";
+  const until = `${gapWord} bis ${toMinuteString(gapSegment.endPlainDateTimeMs)}${CLOCK_WORD_ON_SCREEN}`;
+  return episodeBefore?.kind === "episode" && entry.head !== "Leerlauf"
+    ? `Ende Episode ${episodeBefore.episode.index} · ${until}`
+    : until;
+}
+
+/** A time of day to the minute, “10:41”. */
+function toMinuteString(plainDateTimeMs: number) {
+  return toPlainTimeString(plainDateTimeMs, { smallestUnit: "minute" });
 }

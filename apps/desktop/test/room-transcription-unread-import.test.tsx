@@ -19,17 +19,6 @@ import type { TranscriptLineView } from "../src/shared/api.ts";
 import { createSessionView, settle } from "./shell-app.tsx";
 import { interact, mount } from "./ui-render.tsx";
 
-/** A line of the recording V-02, named by its id. */
-const createTranscriptLine = (id: string, isUnreadImport: boolean): TranscriptLineView => ({
-  id,
-  sourceId: "v2",
-  atMediaMs: 1000,
-  plainDateTimeMs: null,
-  speaker: "",
-  text: id,
-  isUnreadImport,
-});
-
 const TRANSCRIPT_LINES = [
   createTranscriptLine("own", false),
   createTranscriptLine("unread-1", true),
@@ -105,3 +94,16 @@ describe("bar of the unread imported lines", () => {
     expect(markTranscriptLinesRead).toHaveBeenCalledExactlyOnceWith(["unread-1", "unread-2"]);
   });
 });
+
+/** A line of the recording V-02, named by its id. */
+function createTranscriptLine(id: string, isUnreadImport: boolean): TranscriptLineView {
+  return {
+    id,
+    sourceId: "v2",
+    atMediaMs: 1000,
+    plainDateTimeMs: null,
+    speaker: "",
+    text: id,
+    isUnreadImport,
+  };
+}

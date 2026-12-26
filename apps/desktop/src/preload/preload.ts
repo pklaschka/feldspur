@@ -26,20 +26,6 @@ import {
   type VolumeLevelsMeasurement,
 } from "../shared/api.ts";
 
-/**
- * A call to the main process, typed by its channel against the method of `FeldspurApi` that sends on it (as the handler
- * in `apps/desktop/src/main/ipc/` is). The reply comes in an envelope (`IpcReply`); an error in it is thrown here. Only
- * the text of an error survives `contextBridge`, so it travels packed inside it (`encodeWire`) and becomes a
- * `FeldspurError` again in `apps/desktop/src/renderer/platform/bridge.ts`.
- */
-async function call<C extends CallChannel>(channel: C, ...args: CallArgs<C>): Promise<CallReply<C>> {
-  // What arrives over IPC is untyped; the handler replied with the same `CallReply<C>` (`handle` in
-  // main/ipc/handle.ts).
-  const reply = (await ipcRenderer.invoke(channel, ...args)) as IpcReply<CallReply<C>>;
-  if (reply.ok) return reply.value;
-  throw new Error(encodeWire(reply.error));
-}
-
 const api: FeldspurApi = {
   newProject: () => call(IPC.newProject),
   openProject: () => call(IPC.openProject),
@@ -289,3 +275,17 @@ const api: FeldspurApi = {
 };
 
 contextBridge.exposeInMainWorld("feldspur", api);
+
+/**
+ * A call to the main process, typed by its channel against the method of `FeldspurApi` that sends on it (as the handler
+ * in `apps/desktop/src/main/ipc/` is). The reply comes in an envelope (`IpcReply`); an error in it is thrown here. Only
+ * the text of an error survives `contextBridge`, so it travels packed inside it (`encodeWire`) and becomes a
+ * `FeldspurError` again in `apps/desktop/src/renderer/platform/bridge.ts`.
+ */
+async function call<C extends CallChannel>(channel: C, ...args: CallArgs<C>): Promise<CallReply<C>> {
+  // What arrives over IPC is untyped; the handler replied with the same `CallReply<C>` (`handle` in
+  // main/ipc/handle.ts).
+  const reply = (await ipcRenderer.invoke(channel, ...args)) as IpcReply<CallReply<C>>;
+  if (reply.ok) return reply.value;
+  throw new Error(encodeWire(reply.error));
+}

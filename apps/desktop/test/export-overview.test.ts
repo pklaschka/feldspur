@@ -26,7 +26,7 @@ vi.mock("electron", () => ({
 vi.mock("../src/main/project-export-defaults.ts", () => ({
   getProjectExportDefaults: () => project.projectExportDefaults,
 }));
-const { runSessionExport } = await import("../src/main/export.ts");
+const { runSessionExport } = await import("../src/main/session-export.ts");
 const { getMontageIdChange, getSessionExportability, getSessionExportOverview } =
   await import("../src/main/session-export-overview.ts");
 const { getProjectExportOverview } = await import("../src/main/project-export-overview.ts");
@@ -34,9 +34,6 @@ const { forgetExportOutcomes, getSessionExportOutcome, setSessionExportOutcome }
   await import("../src/main/export-run.ts");
 const { forgetOneTimeExportFolders, setOneTimeExportFolder } = await import("../src/main/one-time-export-folder.ts");
 const { setWindow } = await import("../src/main/state.ts");
-
-const setDefaults = (projectExportDefaults: Partial<ProjectExportDefaults>) =>
-  (project.projectExportDefaults = ProjectExportDefaults.parse({ video: false, ...projectExportDefaults }));
 
 describe("the part of a montage ID that changed", () => {
   it.each`
@@ -387,3 +384,7 @@ describe.skipIf(!hasFFmpeg())("a session with a recording", () => {
     expect(store.listExportRecords(sessionId).map((exportRecord) => exportRecord.folder)).toContain(firstFolder);
   });
 });
+
+function setDefaults(projectExportDefaults: Partial<ProjectExportDefaults>) {
+  return (project.projectExportDefaults = ProjectExportDefaults.parse({ video: false, ...projectExportDefaults }));
+}

@@ -20,14 +20,14 @@ export interface Peaks {
   rms: Float32Array;
 }
 
+/** Height of the peaks: “linear” = as measured, “log” = in dB, so quiet parts stay visible. */
+export type WaveformScale = "linear" | "log";
+
 /**
  * At most this many bins per request for peaks: what `readPeaks` cuts a request down to, and so the widest a picture
  * of a waveform is drawn (five views of fine alignment on a screen 3200 device pixels wide).
  */
 export const MAX_PEAK_BUCKETS = 16_384;
-
-/** Height of the peaks: “linear” = as measured, “log” = in dB, so quiet parts stay visible. */
-export type WaveformScale = "linear" | "log";
 
 /** Lower bound of the logarithmic scale: quieter than this counts as silence. */
 export const WAVEFORM_FLOOR_DB = -60;

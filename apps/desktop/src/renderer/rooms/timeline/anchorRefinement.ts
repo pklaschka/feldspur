@@ -14,6 +14,22 @@ import type { DevicePixelSize } from "./devicePixelSize.ts";
 import { isRecording, toMediaPosition, type AnchorPoint } from "./anchorPoints.ts";
 import { getStereoPairSide, type StereoPair } from "./stereoPair.ts";
 
+/** An anchor (or a suggestion for one) as fine alignment sees it. */
+export interface AnchorRefinement {
+  anchorId: string;
+  /** The point in the recording whose time is known: its waveform stands still. */
+  referencePoint: AnchorPoint;
+  /** The point in the recording of the device whose clock the anchor sets: its waveform is moved. */
+  deviceClockPoint: AnchorPoint;
+  /** Which of the anchor's two ends the device's point is; the refined anchor keeps the order of the ends. */
+  deviceClockEndName: AnchorEndName;
+  /** The device whose clock the anchor sets. */
+  device: DeviceView;
+  /** How far the device's clock is off as the anchor stands, before any move; `null` if that is not known. */
+  previousAnchorOffsetMs: number | null;
+  note: string;
+}
+
 /** How much time the waveforms show from edge to edge, per choice of “Ausschnitt”, the closest first. */
 export const VISIBLE_DURATIONS_MS = {
   fifthOfASecond: toMilliseconds({ milliseconds: 200 }),
@@ -46,26 +62,6 @@ const UNMEASURED_PICTURE_HEIGHT_PX = 160;
  */
 const VISIBLE_COLUMN_COUNT_STEP = 256;
 
-/**
- * How many pixels the picture of a waveform has, so that it is as sharp as the screen: a column for every device pixel
- * of the area (rounded up to the next `VISIBLE_COLUMN_COUNT_STEP`), times `WAVEFORM_PICTURE_OVERSCAN_FACTOR`, and the
- * area's height.
- *
- * @param areaSize The size of the area the waveforms lie in, in device pixels; `null` or zeros while it is not known.
- * @returns `columnCount`: the picture's width, at most `MAX_PEAK_BUCKETS`, since each column asks for a peak of its
- *   own; `heightPx`: its height.
- */
-export function getWaveformPictureSize(areaSize: DevicePixelSize | null) {
-  const visibleColumnCount =
-    areaSize && areaSize.widthPx > 0
-      ? Math.ceil(areaSize.widthPx / VISIBLE_COLUMN_COUNT_STEP) * VISIBLE_COLUMN_COUNT_STEP
-      : UNMEASURED_VISIBLE_COLUMN_COUNT;
-  return {
-    columnCount: Math.min(MAX_PEAK_BUCKETS, visibleColumnCount * WAVEFORM_PICTURE_OVERSCAN_FACTOR),
-    heightPx: areaSize && areaSize.heightPx > 0 ? Math.round(areaSize.heightPx) : UNMEASURED_PICTURE_HEIGHT_PX,
-  };
-}
-
 /** How exactly a finely aligned anchor hits the moment: the “two hundredths of a second” the result names. */
 const REFINED_UNCERTAINTY_MS = toMilliseconds({ milliseconds: 20 });
 
@@ -77,22 +73,6 @@ const LISTEN_MARGIN_DURATION_MS = toMilliseconds({ milliseconds: 1500 });
 
 /** How long the two recordings sound for one listen: the margin before the moment and the same after it. */
 export const LISTEN_DURATION_MS = 2 * LISTEN_MARGIN_DURATION_MS;
-
-/** An anchor (or a suggestion for one) as fine alignment sees it. */
-export interface AnchorRefinement {
-  anchorId: string;
-  /** The point in the recording whose time is known: its waveform stands still. */
-  referencePoint: AnchorPoint;
-  /** The point in the recording of the device whose clock the anchor sets: its waveform is moved. */
-  deviceClockPoint: AnchorPoint;
-  /** Which of the anchor's two ends the device's point is; the refined anchor keeps the order of the ends. */
-  deviceClockEndName: AnchorEndName;
-  /** The device whose clock the anchor sets. */
-  device: DeviceView;
-  /** How far the device's clock is off as the anchor stands, before any move; `null` if that is not known. */
-  previousAnchorOffsetMs: number | null;
-  note: string;
-}
 
 /**
  * What fine alignment needs to know of an anchor or a suggestion.
@@ -120,6 +100,26 @@ export function findAnchorRefinement(
     device,
     previousAnchorOffsetMs,
     note: anchor.note,
+  };
+}
+
+/**
+ * How many pixels the picture of a waveform has, so that it is as sharp as the screen: a column for every device pixel
+ * of the area (rounded up to the next `VISIBLE_COLUMN_COUNT_STEP`), times `WAVEFORM_PICTURE_OVERSCAN_FACTOR`, and the
+ * area's height.
+ *
+ * @param areaSize The size of the area the waveforms lie in, in device pixels; `null` or zeros while it is not known.
+ * @returns `columnCount`: the picture's width, at most `MAX_PEAK_BUCKETS`, since each column asks for a peak of its
+ *   own; `heightPx`: its height.
+ */
+export function getWaveformPictureSize(areaSize: DevicePixelSize | null) {
+  const visibleColumnCount =
+    areaSize && areaSize.widthPx > 0
+      ? Math.ceil(areaSize.widthPx / VISIBLE_COLUMN_COUNT_STEP) * VISIBLE_COLUMN_COUNT_STEP
+      : UNMEASURED_VISIBLE_COLUMN_COUNT;
+  return {
+    columnCount: Math.min(MAX_PEAK_BUCKETS, visibleColumnCount * WAVEFORM_PICTURE_OVERSCAN_FACTOR),
+    heightPx: areaSize && areaSize.heightPx > 0 ? Math.round(areaSize.heightPx) : UNMEASURED_PICTURE_HEIGHT_PX,
   };
 }
 

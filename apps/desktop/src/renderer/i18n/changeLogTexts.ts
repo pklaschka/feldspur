@@ -101,10 +101,6 @@ const EVIDENCE_KIND_TEXT = {
   // lingui-reset
 } as const satisfies Record<EvidenceKind, MessageDescriptor>;
 
-/** Is the stored kind one of the kinds with a name? Older files may hold others. */
-const isNamedEvidenceKind = (evidenceKind: string): evidenceKind is EvidenceKind =>
-  Object.hasOwn(EVIDENCE_KIND_TEXT, evidenceKind);
-
 /** The name of a step: the label it was recorded with, or the name for what it changed. */
 export function formatStepName(step: Pick<ChangeStep, "label" | "changes">, i18n: I18n): string {
   return step.label || i18n._(UNLABELLED_STEP_TEXT[getUnlabelledStepKind(step.changes)]);
@@ -121,10 +117,34 @@ export function formatFieldName(field: string, i18n: I18n): string {
   return isLabelledField(field) ? i18n._(FIELD_TEXT[field]) : field;
 }
 
-/** A duration with its sign, as a decision lists how far a time evidence lay off: “+0:04”, “−1 Tag 0:12”, “±0”. */
-function formatSignedDuration(durationMs: number, locale: string): string {
-  if (durationMs === 0) return "±0";
-  return `${durationMs < 0 ? "−" : "+"}${formatDurationDigitsWithDays(durationMs, locale)}`;
+/** A value of the log in the UI's language (see `getChangeLogValue`); empty as “—”. */
+export function formatChangeLogValue(shownValue: ChangeLogValue, i18n: I18n): string {
+  switch (shownValue.kind) {
+    case "empty":
+      return "—";
+    case "plainDateTime":
+      return shownValue.dateTimeString;
+    case "utcDateTime": {
+      const { dateTimeString } = shownValue;
+      return i18n._(
+        msg({ comment: "Change log: a moment in UTC, like 2026-09-14 08:40:50", message: `${dateTimeString} UTC` }),
+      );
+    }
+    case "uncertainty": {
+      const seconds = formatSecondsDigits(shownValue.durationMs, i18n.locale);
+      return i18n._(msg({ comment: "Change log: how exact a time is, in seconds", message: `± ${seconds} s` }));
+    }
+    case "mediaPosition": {
+      const seconds = formatSecondsDigits(shownValue.atMediaMs, i18n.locale);
+      return i18n._(
+        msg({ comment: "Change log: a position in a file, in seconds from its start", message: `${seconds} s` }),
+      );
+    }
+    case "decision":
+      return formatDecision(shownValue.decision, i18n);
+    case "text":
+      return shownValue.text;
+  }
 }
 
 /** A decision: what was weighed, each with how far it lay off, and the reason, if one was typed. */
@@ -162,32 +182,13 @@ function formatDecision(decision: StoredDecision, i18n: I18n): string {
       );
 }
 
-/** A value of the log in the UI's language (see `getChangeLogValue`); empty as “—”. */
-export function formatChangeLogValue(shownValue: ChangeLogValue, i18n: I18n): string {
-  switch (shownValue.kind) {
-    case "empty":
-      return "—";
-    case "plainDateTime":
-      return shownValue.dateTimeString;
-    case "utcDateTime": {
-      const { dateTimeString } = shownValue;
-      return i18n._(
-        msg({ comment: "Change log: a moment in UTC, like 2026-09-14 08:40:50", message: `${dateTimeString} UTC` }),
-      );
-    }
-    case "uncertainty": {
-      const seconds = formatSecondsDigits(shownValue.durationMs, i18n.locale);
-      return i18n._(msg({ comment: "Change log: how exact a time is, in seconds", message: `± ${seconds} s` }));
-    }
-    case "mediaPosition": {
-      const seconds = formatSecondsDigits(shownValue.atMediaMs, i18n.locale);
-      return i18n._(
-        msg({ comment: "Change log: a position in a file, in seconds from its start", message: `${seconds} s` }),
-      );
-    }
-    case "decision":
-      return formatDecision(shownValue.decision, i18n);
-    case "text":
-      return shownValue.text;
-  }
+/** Is the stored kind one of the kinds with a name? Older files may hold others. */
+function isNamedEvidenceKind(evidenceKind: string): evidenceKind is EvidenceKind {
+  return Object.hasOwn(EVIDENCE_KIND_TEXT, evidenceKind);
+}
+
+/** A duration with its sign, as a decision lists how far a time evidence lay off: “+0:04”, “−1 Tag 0:12”, “±0”. */
+function formatSignedDuration(durationMs: number, locale: string): string {
+  if (durationMs === 0) return "±0";
+  return `${durationMs < 0 ? "−" : "+"}${formatDurationDigitsWithDays(durationMs, locale)}`;
 }

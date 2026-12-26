@@ -57,21 +57,6 @@ export interface ReadmeOptions {
 
 const esc = escapeHtml;
 
-/**
- * Table with heading and the lines that belong below it. The heading stands above the scroll area so it stays in place
- * on narrow screens; short cells (numbers, extensions, montage ID) never wrap.
- */
-export function formatTableHtml(table: MethodsTable, id: string): string {
-  const formatCell = (text: string) => `<td${text.length <= 24 ? ' class="nw"' : ""}>${esc(text)}</td>`;
-  return (
-    `<p class="cap" id="${id}">${esc(table.caption)}</p>` +
-    `<div class="scroll"><table aria-labelledby="${id}">` +
-    `<thead><tr>${table.head.map((heading) => `<th scope="col">${esc(heading)}</th>`).join("")}</tr></thead>` +
-    `<tbody>${table.rows.map((row) => `<tr>${row.map(formatCell).join("")}</tr>`).join("")}</tbody></table></div>` +
-    table.footnotes.map((footnote) => `<p class="note">${esc(footnote)}</p>`).join("")
-  );
-}
-
 /** Styling of the LIESMICH; the project folder's LIESMICH (`project-folder.ts`) uses the same. */
 export const README_CSS = `
 :root { --background: #fcfbf7; --ink: #26241f; --muted: #5b5d53; --line: #d7dccf; --accent: #a4441f; --soft: #f4f5ef; }
@@ -107,53 +92,6 @@ th:last-child, td:last-child { padding-right: 0; }
   a { color: inherit; }
 }
 `;
-
-/**
- * Section “Angaben zum Datensatz” (dataset details): only what is entered (not prefilled values), multi-line fields
- * with their line breaks, and who was present in the field (= „Forschende im Feld“). Without details the section is left out,
- * unless the metadata is included: then it says where it is.
- */
-function formatDatasetHtml(description: ExportDescription, crate: boolean): string {
-  const presentPersonNames = formatPresentPersonNames(description.presentPersons);
-  const details = [
-    ...description.entered,
-    ...(presentPersonNames ? [["Forschende im Feld", presentPersonNames] as const] : []),
-  ];
-  if (!details.length && !crate) return "";
-  const formatMultilineHtml = (text: string) => esc(text).replace(/\r?\n/g, "<br>");
-  const list = details.length
-    ? `<dl>\n${details.map(([label, text]) => `<dt>${esc(label)}</dt><dd>${formatMultilineHtml(text)}</dd>`).join("\n")}\n</dl>`
-    : `<p class="note">Zu diesem Datensatz sind keine Angaben eingetragen.</p>`;
-  const json = crate
-    ? `\n<p class="note">Dieselben Angaben stehen maschinenlesbar in <code>${RO_CRATE_NAME}</code> (RO-Crate 1.2), dazu Geräte, Personen, Zeiten und die Prüfsummen der Originale.</p>`
-    : "";
-  return `<h2>Angaben zum Datensatz</h2>\n${list}${json}\n`;
-}
-
-/**
- * The files of the folder as a list. Copies of the originals (issue #208) appear as one entry `Originale/` with their
- * number, not each one individually: the checksum list and metadata list the individual files.
- */
-function formatFileList(files: string[], role: (fileName: string) => string, missing: string[]): string {
-  const copies = files.filter((file) => file.startsWith(`${ORIGINALS_FOLDER}/`));
-  const rows = files
-    .filter((file) => !file.startsWith(`${ORIGINALS_FOLDER}/`))
-    .map((file) => `<dt>${esc(file)}</dt><dd>${esc(role(file))}</dd>`);
-  if (copies.length) {
-    const originalsText = copies.length === 1 ? "eine Originaldatei" : `${copies.length} Originaldateien`;
-    const gone = missing.length ? ` Nicht dabei, weil das Original beim Ausgeben fehlte: ${missing.join(", ")}.` : "";
-    // Directly after the contents, before LIESMICH and checksum list.
-    const at = rows.findIndex(
-      (row) => row.startsWith(`<dt>${README_NAME}<`) || row.startsWith(`<dt>${MANIFEST_NAME}<`),
-    );
-    rows.splice(
-      at < 0 ? rows.length : at,
-      0,
-      `<dt>${ORIGINALS_FOLDER}/</dt><dd>${esc(`Kopien der Originale: ${originalsText}, je Gerät ein Ordner. Jeder Name beginnt mit dem Kurzzeichen aus dem Begleitprotokoll; jede Kopie wurde beim Ausgeben gegen die Prüfsumme vom Einsammeln geprüft.${gone}`)}</dd>`,
-    );
-  }
-  return rows.join("\n");
-}
 
 /**
  * How the session transcript gets into f4 and MAXQDA, for both LIESMICH files. “Transkripte mit Zeitmarken” is named
@@ -226,4 +164,66 @@ ${options.software ? `<p>${esc(options.software)}</p>` : ""}
 </body>
 </html>
 `;
+}
+
+/**
+ * Table with heading and the lines that belong below it. The heading stands above the scroll area so it stays in place
+ * on narrow screens; short cells (numbers, extensions, montage ID) never wrap.
+ */
+export function formatTableHtml(table: MethodsTable, id: string): string {
+  const formatCell = (text: string) => `<td${text.length <= 24 ? ' class="nw"' : ""}>${esc(text)}</td>`;
+  return (
+    `<p class="cap" id="${id}">${esc(table.caption)}</p>` +
+    `<div class="scroll"><table aria-labelledby="${id}">` +
+    `<thead><tr>${table.head.map((heading) => `<th scope="col">${esc(heading)}</th>`).join("")}</tr></thead>` +
+    `<tbody>${table.rows.map((row) => `<tr>${row.map(formatCell).join("")}</tr>`).join("")}</tbody></table></div>` +
+    table.footnotes.map((footnote) => `<p class="note">${esc(footnote)}</p>`).join("")
+  );
+}
+
+/**
+ * Section “Angaben zum Datensatz” (dataset details): only what is entered (not prefilled values), multi-line fields
+ * with their line breaks, and who was present in the field (= „Forschende im Feld“). Without details the section is left out,
+ * unless the metadata is included: then it says where it is.
+ */
+function formatDatasetHtml(description: ExportDescription, crate: boolean): string {
+  const presentPersonNames = formatPresentPersonNames(description.presentPersons);
+  const details = [
+    ...description.entered,
+    ...(presentPersonNames ? [["Forschende im Feld", presentPersonNames] as const] : []),
+  ];
+  if (!details.length && !crate) return "";
+  const formatMultilineHtml = (text: string) => esc(text).replace(/\r?\n/g, "<br>");
+  const list = details.length
+    ? `<dl>\n${details.map(([label, text]) => `<dt>${esc(label)}</dt><dd>${formatMultilineHtml(text)}</dd>`).join("\n")}\n</dl>`
+    : `<p class="note">Zu diesem Datensatz sind keine Angaben eingetragen.</p>`;
+  const json = crate
+    ? `\n<p class="note">Dieselben Angaben stehen maschinenlesbar in <code>${RO_CRATE_NAME}</code> (RO-Crate 1.2), dazu Geräte, Personen, Zeiten und die Prüfsummen der Originale.</p>`
+    : "";
+  return `<h2>Angaben zum Datensatz</h2>\n${list}${json}\n`;
+}
+
+/**
+ * The files of the folder as a list. Copies of the originals (issue #208) appear as one entry `Originale/` with their
+ * number, not each one individually: the checksum list and metadata list the individual files.
+ */
+function formatFileList(files: string[], role: (fileName: string) => string, missing: string[]): string {
+  const copies = files.filter((file) => file.startsWith(`${ORIGINALS_FOLDER}/`));
+  const rows = files
+    .filter((file) => !file.startsWith(`${ORIGINALS_FOLDER}/`))
+    .map((file) => `<dt>${esc(file)}</dt><dd>${esc(role(file))}</dd>`);
+  if (copies.length) {
+    const originalsText = copies.length === 1 ? "eine Originaldatei" : `${copies.length} Originaldateien`;
+    const gone = missing.length ? ` Nicht dabei, weil das Original beim Ausgeben fehlte: ${missing.join(", ")}.` : "";
+    // Directly after the contents, before LIESMICH and checksum list.
+    const at = rows.findIndex(
+      (row) => row.startsWith(`<dt>${README_NAME}<`) || row.startsWith(`<dt>${MANIFEST_NAME}<`),
+    );
+    rows.splice(
+      at < 0 ? rows.length : at,
+      0,
+      `<dt>${ORIGINALS_FOLDER}/</dt><dd>${esc(`Kopien der Originale: ${originalsText}, je Gerät ein Ordner. Jeder Name beginnt mit dem Kurzzeichen aus dem Begleitprotokoll; jede Kopie wurde beim Ausgeben gegen die Prüfsumme vom Einsammeln geprüft.${gone}`)}</dd>`,
+    );
+  }
+  return rows.join("\n");
 }

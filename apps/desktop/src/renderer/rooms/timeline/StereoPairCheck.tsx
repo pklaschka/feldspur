@@ -10,9 +10,6 @@ import { TaskPanelFlowHeader } from "./TaskPanelFlowHeader.tsx";
 import type { useStereoPairPlayer } from "./useStereoPairPlayer.ts";
 import styles from "./StereoPairCheck.module.css";
 
-/** What `useStereoPairPlayer` hands to the pane that shows its two players. */
-type StereoPairPlayer = ReturnType<typeof useStereoPairPlayer>;
-
 /** Properties of `StereoPairCheck`. */
 export interface StereoPairCheckProps {
   /** The two recordings that sound together. */
@@ -28,6 +25,17 @@ export interface StereoPairCheckProps {
   /** The buttons of the flow, below the two lines that say which recording sounds in which ear. */
   children: ReactNode;
 }
+
+/** What `useStereoPairPlayer` hands to the pane that shows its two players. */
+type StereoPairPlayer = ReturnType<typeof useStereoPairPlayer>;
+
+/** Where each recording of the pair sounds, in the words of the list below the hint. */
+const EAR_TEXTS = {
+  // lingui-set comment="In the pane “Zur Kontrolle anhören” next to a recording: where it sounds"
+  left: msg`im linken Ohr`,
+  right: msg`im rechten Ohr`,
+  // lingui-reset
+} as const satisfies Record<keyof StereoPair, MessageDescriptor>;
 
 /**
  * The pane “Zur Kontrolle anhören” in the task panel, as `ProposalCheckFlow` (a suggestion) and `AnchorCheckFlow` (a
@@ -86,6 +94,27 @@ export function ListenAgainButton({ pairPlayer }: { pairPlayer: StereoPairPlayer
 }
 
 /**
+ * The title in the head of the task panel while this pane is shown, for both flows (`ProposalCheckFlow`,
+ * `AnchorCheckFlow`). Drawn by `TaskPanel`, which owns the head.
+ */
+export function StereoPairCheckHeader() {
+  return (
+    <TaskPanelFlowHeader
+      title={
+        <Trans comment="Title in the head of the task panel while the two recordings of a suggestion or of a set anchor sound together">
+          Zur Kontrolle anhören
+        </Trans>
+      }
+      hint={
+        <Trans comment="Next to the title “Zur Kontrolle anhören”: the red line is the playhead of the time axis">
+          2 Aufnahmen an der roten Linie
+        </Trans>
+      }
+    />
+  );
+}
+
+/**
  * The two players of the pane, one per recording of the pair. The reference only sounds; the other recording shows its
  * picture when it is a video, with its name in a corner. Both allow `crossOrigin`, so each can be routed to one ear.
  */
@@ -121,14 +150,6 @@ function StereoPairCheckPlayers(props: {
   );
 }
 
-/** Where each recording of the pair sounds, in the words of the list below the hint. */
-const EAR_TEXTS = {
-  // lingui-set comment="In the pane “Zur Kontrolle anhören” next to a recording: where it sounds"
-  left: msg`im linken Ohr`,
-  right: msg`im rechten Ohr`,
-  // lingui-reset
-} as const satisfies Record<keyof StereoPair, MessageDescriptor>;
-
 /**
  * A line of the list below the hint, one per recording of the pair: its label and device on the left, on the right
  * the ear it sounds in (“im linken Ohr”, “im rechten Ohr”).
@@ -140,26 +161,5 @@ function EarLine({ recording, ear }: { recording: StereoPairSide; ear: keyof Ste
       {recording.label} · {recording.deviceLabel}
       <small className={styles.side}>{i18n._(EAR_TEXTS[ear])}</small>
     </li>
-  );
-}
-
-/**
- * The title in the head of the task panel while this pane is shown, for both flows (`ProposalCheckFlow`,
- * `AnchorCheckFlow`). Drawn by `TaskPanel`, which owns the head.
- */
-export function StereoPairCheckHeader() {
-  return (
-    <TaskPanelFlowHeader
-      title={
-        <Trans comment="Title in the head of the task panel while the two recordings of a suggestion or of a set anchor sound together">
-          Zur Kontrolle anhören
-        </Trans>
-      }
-      hint={
-        <Trans comment="Next to the title “Zur Kontrolle anhören”: the red line is the playhead of the time axis">
-          2 Aufnahmen an der roten Linie
-        </Trans>
-      }
-    />
   );
 }

@@ -4,6 +4,14 @@
  */
 import type { ScanPageView, SessionView, SourceView } from "../../../../shared/api.ts";
 
+/** How many scan pages the scans of one diary have, and how many of them are still open. */
+export interface ScanPageCounts {
+  /** All scan pages of the scans. */
+  scanPageCount: number;
+  /** Those not yet sorted (`ScanPageView.state` `open`). */
+  openScanPageCount: number;
+}
+
 /**
  * Whether a scan page (“Scanseite”) is not yet sorted: it has no frame and is not marked as empty, or an entry with a
  * time starts on it and has no time yet (`ScanPageView.state` `open`, decided by the main process).
@@ -19,14 +27,6 @@ export function isOpenScanPage(scanPage: ScanPageView): boolean {
  */
 export function countOpenScanPages(sessionView: SessionView): number {
   return sessionView.scanPages.filter(isOpenScanPage).length;
-}
-
-/** How many scan pages the scans of one diary have, and how many of them are still open. */
-export interface ScanPageCounts {
-  /** All scan pages of the scans. */
-  scanPageCount: number;
-  /** Those not yet sorted (`ScanPageView.state` `open`). */
-  openScanPageCount: number;
 }
 
 /**

@@ -20,25 +20,6 @@ import styles from "./FileRow.module.css";
 import { material } from "./store.ts";
 import { UntimedLinks } from "./UntimedLinks.tsx";
 
-/**
- * How an original stands, in words, and whether that is worth a badge. The quick check knows no more than this; the
- * full check with checksums is the button “Originale prüfen”.
- */
-const ORIGINAL_STATE = {
-  // lingui-set comment="Column “Original” of the files' table: how the original file stands"
-  /** There, and size and checksum are those from collecting. */
-  ok: { text: msg`unverändert`, tone: undefined },
-  /** There with the right size; the checksum has not been computed again. */
-  unchecked: { text: msg`da, noch nicht geprüft`, tone: undefined },
-  /** There, but no longer the file that was collected. */
-  changed: { text: msg`verändert`, tone: "warn" },
-  /** Not at its place; often only the disk is not attached. */
-  missing: { text: msg`fehlt`, tone: "bad" },
-  /** At its place, but Feldspur may not read it. */
-  unreadable: { text: msg`nicht lesbar`, tone: "bad" },
-  // lingui-reset
-} as const satisfies Record<SourceView["file"], { text: MessageDescriptor; tone: BadgeTone | undefined }>;
-
 /** Properties of `FileRow`. */
 export interface FileRowProps {
   source: SourceView;
@@ -59,8 +40,24 @@ export interface FileRowProps {
   onToggleChosen: (sourceId: string, extendRange: boolean) => void;
 }
 
-/** Id of a file's row in the document, so the room can scroll it into view. */
-export const getFileRowId = (sourceId: string) => `file-${sourceId}`;
+/**
+ * How an original stands, in words, and whether that is worth a badge. The quick check knows no more than this; the
+ * full check with checksums is the button “Originale prüfen”.
+ */
+const ORIGINAL_STATE = {
+  // lingui-set comment="Column “Original” of the files' table: how the original file stands"
+  /** There, and size and checksum are those from collecting. */
+  ok: { text: msg`unverändert`, tone: undefined },
+  /** There with the right size; the checksum has not been computed again. */
+  unchecked: { text: msg`da, noch nicht geprüft`, tone: undefined },
+  /** There, but no longer the file that was collected. */
+  changed: { text: msg`verändert`, tone: "warn" },
+  /** Not at its place; often only the disk is not attached. */
+  missing: { text: msg`fehlt`, tone: "bad" },
+  /** At its place, but Feldspur may not read it. */
+  unreadable: { text: msg`nicht lesbar`, tone: "bad" },
+  // lingui-reset
+} as const satisfies Record<SourceView["file"], { text: MessageDescriptor; tone: BadgeTone | undefined }>;
 
 /**
  * One row of a device's table of files: a box to choose it, short label, file name, length, position on the timeline,
@@ -132,6 +129,11 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
     </tr>
   );
 });
+
+/** Id of a file's row in the document, so the room can scroll it into view. */
+export function getFileRowId(sourceId: string) {
+  return `file-${sourceId}`;
+}
 
 /**
  * The column “Zeitbeleg”: what the file's position rests on, whether the device's clock was corrected for it, how

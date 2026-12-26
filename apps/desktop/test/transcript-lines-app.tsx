@@ -15,18 +15,6 @@ import type { SessionView, TranscriptLineView } from "../src/shared/api.ts";
 import { openApp, settle } from "./shell-app.tsx";
 
 const ROOM = `/session/${SESSION_ID}/transcription`;
-const getSource = (sourceId: string) => TRANSCRIPTION_VIEW.sources.find((source) => source.id === sourceId)!;
-
-function createTranscriptLine(
-  sourceId: string,
-  transcriptLineId: string,
-  plainDateTimeMs: number,
-  speaker: string,
-  text: string,
-) {
-  const atMediaMs = plainDateTimeMs - getSource(sourceId).startPlainDateTimeMs!;
-  return { id: transcriptLineId, sourceId, atMediaMs, plainDateTimeMs, speaker, text, isUnreadImport: false };
-}
 
 /** V-02 with three lines, a line of the recorder A-01 between them, and V-04 (original missing) with one. */
 export const TRANSCRIPT_LINES: TranscriptLineView[] = [
@@ -126,29 +114,45 @@ export function createTranscriptLineBackend(startView: SessionView = VIEW) {
 }
 
 /** The column with the lines. */
-export const getRecordingTranscript = () => document.querySelector('main section[aria-label="Mitschrift"]')!;
+export function getRecordingTranscript() {
+  return document.querySelector('main section[aria-label="Mitschrift"]')!;
+}
 /** The rows of the list, other tracks included. */
-export const getRows = () => [...getRecordingTranscript().querySelectorAll('ul[aria-label="Zeilen"] > li')];
+export function getRows() {
+  return [...getRecordingTranscript().querySelectorAll('ul[aria-label="Zeilen"] > li')];
+}
 /** The rows as text. */
-export const getRowTexts = () => getRows().map((row) => row.textContent);
+export function getRowTexts() {
+  return getRows().map((row) => row.textContent);
+}
 /** The text of an own line, which a click takes up. */
-export const getTranscriptLineText = (transcriptLineId: string) =>
-  getRecordingTranscript().querySelector<HTMLButtonElement>(`[data-transcript-line-text="${transcriptLineId}"]`)!;
+export function getTranscriptLineText(transcriptLineId: string) {
+  return getRecordingTranscript().querySelector<HTMLButtonElement>(
+    `[data-transcript-line-text="${transcriptLineId}"]`,
+  )!;
+}
 /** The text field of the row for new lines. */
-export const getNewTranscriptLineField = () =>
-  getRecordingTranscript().querySelector<HTMLTextAreaElement>("[data-new-transcript-line-text-field]")!;
+export function getNewTranscriptLineField() {
+  return getRecordingTranscript().querySelector<HTMLTextAreaElement>("[data-new-transcript-line-text-field]")!;
+}
 /** The speaker field of the row for new lines. */
-export const getNewTranscriptLineSpeakerField = () =>
-  getNewTranscriptLineField().parentElement!.querySelector<HTMLInputElement>("input")!;
+export function getNewTranscriptLineSpeakerField() {
+  return getNewTranscriptLineField().parentElement!.querySelector<HTMLInputElement>("input")!;
+}
 /** The row being edited, `null` for none. */
-export const getEditedRow = () => getRecordingTranscript().querySelector("li[data-edited]");
+export function getEditedRow() {
+  return getRecordingTranscript().querySelector("li[data-edited]");
+}
 /** The text field of the row being edited. */
-export const getEditedTextField = () => getEditedRow()!.querySelector("textarea")!;
+export function getEditedTextField() {
+  return getEditedRow()!.querySelector("textarea")!;
+}
 /** A button of the column by its text or name. */
-export const getButton = (name: string) =>
-  [...getRecordingTranscript().querySelectorAll("button")].find(
+export function getButton(name: string) {
+  return [...getRecordingTranscript().querySelectorAll("button")].find(
     (button) => button.textContent === name || button.getAttribute("aria-label") === name,
   )!;
+}
 
 /**
  * Presses a key in the element that has the focus. happy-dom answers `getModifierState("AltGraph")` with yes whenever
@@ -168,16 +172,6 @@ export async function pressKey(init: KeyboardEventInit): Promise<void> {
   });
 }
 
-/** Silence for the waveform of the playback column beside the lines. */
-const getWaveformPeaks: Platform["getWaveformPeaks"] = async (_sourceId, fromMediaMs, toMediaMs, bucketCount) => ({
-  fromMediaMs,
-  toMediaMs,
-  bucketMs: (toMediaMs - fromMediaMs) / bucketCount,
-  min: new Float32Array(bucketCount),
-  max: new Float32Array(bucketCount),
-  rms: new Float32Array(bucketCount),
-});
-
 /** Opens the room at a recording, with a backend for its lines. */
 export async function openRecording(
   sourceId = "v2",
@@ -195,4 +189,31 @@ export function forgetTypedTranscriptText(): void {
   for (const { id } of TRANSCRIPT_LINES) forgetUnsavedTranscriptLineEdit(id);
   for (const { id: sourceId } of VIEW.sources)
     transcription.send({ type: "setNewTranscriptLineDraft", sourceId, newTranscriptLineDraft: null });
+}
+
+function createTranscriptLine(
+  sourceId: string,
+  transcriptLineId: string,
+  plainDateTimeMs: number,
+  speaker: string,
+  text: string,
+) {
+  const atMediaMs = plainDateTimeMs - getSource(sourceId).startPlainDateTimeMs!;
+  return { id: transcriptLineId, sourceId, atMediaMs, plainDateTimeMs, speaker, text, isUnreadImport: false };
+}
+
+function getSource(sourceId: string) {
+  return TRANSCRIPTION_VIEW.sources.find((source) => source.id === sourceId)!;
+}
+
+/** Silence for the waveform of the playback column beside the lines. */
+async function getWaveformPeaks(_sourceId: string, fromMediaMs: number, toMediaMs: number, bucketCount: number) {
+  return {
+    fromMediaMs,
+    toMediaMs,
+    bucketMs: (toMediaMs - fromMediaMs) / bucketCount,
+    min: new Float32Array(bucketCount),
+    max: new Float32Array(bucketCount),
+    rms: new Float32Array(bucketCount),
+  };
 }

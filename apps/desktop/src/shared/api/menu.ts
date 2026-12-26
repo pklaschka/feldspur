@@ -5,6 +5,28 @@
  * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api.ts`. Everything here must
  * be transferable via IPC (JSON-like data only).
  */
+/** One entry of the application menu: a command of the UI, something the system does itself, or a line. */
+export type MenuEntry =
+  | {
+      kind: "command";
+      /** Id of the command (`<scope>.<name>`); the main process reports it back when the entry is chosen. */
+      id: string;
+      label: string;
+      /** Key as Electron writes it (`CmdOrCtrl+Shift+Z`); shown in the menu. */
+      accelerator?: string;
+      enabled: boolean;
+    }
+  | { kind: "role"; role: MenuRole; label: string }
+  | { kind: "separator" };
+
+/** One menu of the menu bar with its entries, texts already in the UI language. */
+export interface AppMenu {
+  label: string;
+  /** Tells macOS which menu this is, so the system adds what belongs there (window list, search in the help menu). */
+  role?: SubmenuRole;
+  entries: MenuEntry[];
+}
+
 /**
  * What the operating system's own menu items can do by themselves (Electron calls these roles); the UI only names
  * them, the main process accepts no others. The keys are Electron's role names.
@@ -73,25 +95,3 @@ export const TEXT_EDITS = {
 
 /** An action on the typing of a text field: the keys of `TEXT_EDITS`. */
 export type TextEdit = keyof typeof TEXT_EDITS;
-
-/** One entry of the application menu: a command of the UI, something the system does itself, or a line. */
-export type MenuEntry =
-  | {
-      kind: "command";
-      /** Id of the command (`<scope>.<name>`); the main process reports it back when the entry is chosen. */
-      id: string;
-      label: string;
-      /** Key as Electron writes it (`CmdOrCtrl+Shift+Z`); shown in the menu. */
-      accelerator?: string;
-      enabled: boolean;
-    }
-  | { kind: "role"; role: MenuRole; label: string }
-  | { kind: "separator" };
-
-/** One menu of the menu bar with its entries, texts already in the UI language. */
-export interface AppMenu {
-  label: string;
-  /** Tells macOS which menu this is, so the system adds what belongs there (window list, search in the help menu). */
-  role?: SubmenuRole;
-  entries: MenuEntry[];
-}

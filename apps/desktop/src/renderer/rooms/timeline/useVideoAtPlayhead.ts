@@ -2,14 +2,14 @@ import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import { useEffect, type RefObject } from "react";
 import { onPosition, playback, usePlayback } from "../../platform/index.ts";
 
-/** A picture further than this from the playhead is set anew; below it, the eye does not notice. */
-const MAX_DRIFT_SECONDS = 0.25;
-
 /** Where a recording lies on the time axis (`PlainDateTimeMs`). */
 interface RecordingRange {
   startPlainDateTimeMs: number;
   endPlainDateTimeMs: number;
 }
+
+/** A picture further than this from the playhead is set anew; below it, the eye does not notice. */
+const MAX_DRIFT_SECONDS = 0.25;
 
 /**
  * Keeps a silent video in step with the playhead of the time axis (concept stage 5, §9): it shows the frame under the

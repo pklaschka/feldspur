@@ -25,10 +25,6 @@ const COMMANDS = defineCommands("test/overlays", {
 });
 
 let mounted: Awaited<ReturnType<typeof mount>> | undefined;
-const show = async (element: Parameters<typeof mount>[0]) => (mounted = await mount(element)).host;
-
-const press = (target: Element, key: string) =>
-  interact(() => target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })));
 
 beforeEach(() => setLocale("de"));
 afterEach(() => {
@@ -293,3 +289,11 @@ describe("Messages after an action", () => {
     await interact(() => closeCalls.forEach((dismiss) => dismiss()));
   });
 });
+
+async function show(element: Parameters<typeof mount>[0]) {
+  return (mounted = await mount(element)).host;
+}
+
+function press(target: Element, key: string) {
+  return interact(() => target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })));
+}

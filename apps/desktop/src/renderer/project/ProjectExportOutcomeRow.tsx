@@ -15,6 +15,12 @@ import { Icon, LinkButton, type IconName } from "../ui/index.ts";
 import { NOTHING_TO_EXPORT_TEXT } from "./projectExportTexts.ts";
 import styles from "./ProjectExportOutcomeRow.module.css";
 
+/** The ends that come with nothing but their name. */
+type PlainOutcome = Exclude<
+  ProjectExportSessionOutcome,
+  { error: unknown } | { blockingOriginalCount: number } | { nothingToExportReason: unknown }
+>["outcomeKind"];
+
 /** How a session can end, each with its icon. */
 const OUTCOME_ICON = {
   written: "check",
@@ -25,12 +31,6 @@ const OUTCOME_ICON = {
   cancelled: "close",
   pending: "info",
 } as const satisfies Record<ProjectExportSessionOutcomeKind, IconName>;
-
-/** The ends that come with nothing but their name. */
-type PlainOutcome = Exclude<
-  ProjectExportSessionOutcome,
-  { error: unknown } | { blockingOriginalCount: number } | { nothingToExportReason: unknown }
->["outcomeKind"];
 
 /** The words for every end that has nothing more to say. */
 const OUTCOME_TEXT = {

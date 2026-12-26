@@ -17,6 +17,27 @@ import {
 } from "../../i18n/index.ts";
 import { getDeviceClockState, setPendingUndoMessageText, type UndoMessageText } from "../../platform/index.ts";
 
+/** The files of a device that lie elsewhere after a change, and how far they moved (later is positive). */
+interface MovedFiles {
+  files: readonly SourceView[];
+  placementChangeDurationMs: number;
+}
+
+/**
+ * Leaves the sentences about a clock that was just synced for the message with “Rückgängig” that follows the step
+ * (`setPendingUndoMessageText`). Called as the change succeeds, with the view it answered. Parameters as in
+ * `getSyncedClockUndoMessageText`.
+ */
+export function setSyncedClockUndoMessageText(
+  stepName: string,
+  deviceId: string,
+  sessionView: SessionView,
+  i18n: I18n,
+): void {
+  const undoMessageText = getSyncedClockUndoMessageText(stepName, deviceId, sessionView, i18n);
+  if (undoMessageText) setPendingUndoMessageText(undoMessageText);
+}
+
 /**
  * What to say after the clock of a device was synced.
  *
@@ -41,21 +62,6 @@ export function getSyncedClockUndoMessageText(
   };
 }
 
-/**
- * Leaves the sentences about a clock that was just synced for the message with “Rückgängig” that follows the step
- * (`setPendingUndoMessageText`). Called as the change succeeds, with the view it answered. Parameters as in
- * `getSyncedClockUndoMessageText`.
- */
-export function setSyncedClockUndoMessageText(
-  stepName: string,
-  deviceId: string,
-  sessionView: SessionView,
-  i18n: I18n,
-): void {
-  const undoMessageText = getSyncedClockUndoMessageText(stepName, deviceId, sessionView, i18n);
-  if (undoMessageText) setPendingUndoMessageText(undoMessageText);
-}
-
 /** “Handy Testperson A geht 0:12 vor.” */
 function formatClockSentence(deviceLabel: string, aheadOfReferenceMs: number, i18n: I18n): string {
   const clockOffsetDigits = formatDurationDigitsWithDays(aheadOfReferenceMs, i18n.locale);
@@ -65,12 +71,6 @@ function formatClockSentence(deviceLabel: string, aheadOfReferenceMs: number, i1
     ? i18n._(msg`${deviceLabel} geht ${clockOffsetDigits} nach.`)
     : i18n._(msg`${deviceLabel} geht ${clockOffsetDigits} vor.`);
   /* lingui-reset */
-}
-
-/** The files of a device that lie elsewhere after a change, and how far they moved (later is positive). */
-interface MovedFiles {
-  files: readonly SourceView[];
-  placementChangeDurationMs: number;
 }
 
 /**

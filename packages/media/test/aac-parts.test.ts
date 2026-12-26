@@ -16,49 +16,6 @@ const RATE = 48_000;
 /** Parts of 300 blocks (6.4 s) instead of two minutes, so the test has several seams with little audio. */
 const PART_BLOCKS = 300;
 
-/**
- * Times and sizes of all AAC blocks of a file, one line each "start,duration,size". The last block has no duration:
- * depending on the ffmpeg version, encoded in one piece it ends with the audio or only with the full block; the track's
- * length
- * is checked by `duration`.
- */
-function probePackets(file: string): string[] {
-  const lines = execFileSync("ffprobe", [
-    "-v",
-    "error",
-    "-show_entries",
-    "packet=pts,duration,size",
-    "-of",
-    "csv=p=0",
-    file,
-  ])
-    .toString()
-    .trim()
-    .split(/\r?\n/);
-  const last = lines.pop()!.split(",");
-  return [...lines, `${last[0]},,${last[2]}`];
-}
-
-/** Duration of the audio track in seconds, as players read it. */
-function probeDuration(file: string): number {
-  return Number(
-    execFileSync("ffprobe", ["-v", "error", "-show_entries", "stream=duration", "-of", "csv=p=0", file]).toString(),
-  );
-}
-
-/** Decoded audio as samples (16 bit, stereo, channels interleaved). */
-function decode(file: string): Int16Array {
-  const raw = execFileSync("ffmpeg", ["-v", "error", "-i", file, "-f", "s16le", "-"], { maxBuffer: 1 << 28 });
-  return new Int16Array(raw.buffer, raw.byteOffset, raw.length / 2);
-}
-
-/** Mean deviation of two audio sequences in AAC block `block` (1024 samples, stereo). */
-function getDeviation(samplesA: Int16Array, samplesB: Int16Array, block: number): number {
-  let sum = 0;
-  for (let index = block * 2048; index < (block + 1) * 2048; index++) sum += (samplesA[index]! - samplesB[index]!) ** 2;
-  return Math.sqrt(sum / 2048);
-}
-
 describe.skipIf(!hasFFmpeg())("Tonspur in Teilen kodieren", () => {
   let folder: string;
   /** Raw audio of the whole track and the same audio in two pieces of unequal length, as the montage delivers them. */
@@ -137,3 +94,46 @@ describe.skipIf(!hasFFmpeg())("Tonspur in Teilen kodieren", () => {
     }
   });
 });
+
+/**
+ * Times and sizes of all AAC blocks of a file, one line each "start,duration,size". The last block has no duration:
+ * depending on the ffmpeg version, encoded in one piece it ends with the audio or only with the full block; the track's
+ * length
+ * is checked by `duration`.
+ */
+function probePackets(file: string): string[] {
+  const lines = execFileSync("ffprobe", [
+    "-v",
+    "error",
+    "-show_entries",
+    "packet=pts,duration,size",
+    "-of",
+    "csv=p=0",
+    file,
+  ])
+    .toString()
+    .trim()
+    .split(/\r?\n/);
+  const last = lines.pop()!.split(",");
+  return [...lines, `${last[0]},,${last[2]}`];
+}
+
+/** Duration of the audio track in seconds, as players read it. */
+function probeDuration(file: string): number {
+  return Number(
+    execFileSync("ffprobe", ["-v", "error", "-show_entries", "stream=duration", "-of", "csv=p=0", file]).toString(),
+  );
+}
+
+/** Decoded audio as samples (16 bit, stereo, channels interleaved). */
+function decode(file: string): Int16Array {
+  const raw = execFileSync("ffmpeg", ["-v", "error", "-i", file, "-f", "s16le", "-"], { maxBuffer: 1 << 28 });
+  return new Int16Array(raw.buffer, raw.byteOffset, raw.length / 2);
+}
+
+/** Mean deviation of two audio sequences in AAC block `block` (1024 samples, stereo). */
+function getDeviation(samplesA: Int16Array, samplesB: Int16Array, block: number): number {
+  let sum = 0;
+  for (let index = block * 2048; index < (block + 1) * 2048; index++) sum += (samplesA[index]! - samplesB[index]!) ** 2;
+  return Math.sqrt(sum / 2048);
+}

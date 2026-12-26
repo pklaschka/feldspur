@@ -15,36 +15,6 @@ import { describe, expect, it } from "vite-plus/test";
 import { MIGRATIONS } from "../src/db/migrations.ts";
 import * as schema from "../src/db/schema.ts";
 
-const db = new Database(":memory:");
-for (const migrationSql of MIGRATIONS) db.exec(migrationSql);
-
-/**
- * Deliberate differences in the default value, per column with reason. Drizzle writes its default itself on inserts;
- * the file's default only applies to raw SQL.
- */
-const DEFAULT_EXCEPTIONS: Record<string, { drizzle: string; file: string; why: string }> = {
-  "devices.timestamps_are_utc": {
-    drizzle: "1",
-    file: "0",
-    why: "Drizzle inserts should write “true” like Zod; “false” would read UTC timestamps as local time",
-  },
-};
-
-const tables = (Object.values(schema) as unknown[]).filter((value): value is SQLiteTable => is(value, SQLiteTable));
-
-/** Default value as SQLite names it in PRAGMA table_info. */
-function getDrizzleDefault(col: ReturnType<typeof getTableConfig>["columns"][number]): string | null {
-  if (!col.hasDefault || col.default === undefined) return null;
-  const defaultValue = col.default as unknown;
-  if (is(defaultValue, SQL))
-    return (defaultValue.queryChunks as { value?: string[] }[])
-      .map((queryChunk) => queryChunk.value?.join("") ?? "")
-      .join("");
-  if (typeof defaultValue === "boolean") return defaultValue ? "1" : "0";
-  if (typeof defaultValue === "number") return String(defaultValue);
-  return `'${String(defaultValue)}'`;
-}
-
 interface Info {
   name: string;
   type: string;
@@ -63,6 +33,24 @@ interface Idx {
   unique: number;
   origin: string;
 }
+
+const db = new Database(":memory:");
+
+/**
+ * Deliberate differences in the default value, per column with reason. Drizzle writes its default itself on inserts;
+ * the file's default only applies to raw SQL.
+ */
+const DEFAULT_EXCEPTIONS: Record<string, { drizzle: string; file: string; why: string }> = {
+  "devices.timestamps_are_utc": {
+    drizzle: "1",
+    file: "0",
+    why: "Drizzle inserts should write “true” like Zod; “false” would read UTC timestamps as local time",
+  },
+};
+
+for (const migrationSql of MIGRATIONS) db.exec(migrationSql);
+
+const tables = (Object.values(schema) as unknown[]).filter((value): value is SQLiteTable => is(value, SQLiteTable));
 
 describe("schema of the project file", () => {
   it("knows the same tables as the migrations", () => {
@@ -153,3 +141,16 @@ describe("schema of the project file", () => {
     });
   });
 });
+
+/** Default value as SQLite names it in PRAGMA table_info. */
+function getDrizzleDefault(col: ReturnType<typeof getTableConfig>["columns"][number]): string | null {
+  if (!col.hasDefault || col.default === undefined) return null;
+  const defaultValue = col.default as unknown;
+  if (is(defaultValue, SQL))
+    return (defaultValue.queryChunks as { value?: string[] }[])
+      .map((queryChunk) => queryChunk.value?.join("") ?? "")
+      .join("");
+  if (typeof defaultValue === "boolean") return defaultValue ? "1" : "0";
+  if (typeof defaultValue === "number") return String(defaultValue);
+  return `'${String(defaultValue)}'`;
+}

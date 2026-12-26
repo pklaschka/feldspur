@@ -23,6 +23,25 @@ import type {
 } from "../../shared/api.ts";
 import type { Platform } from "./platform.ts";
 
+/** What a case says about the export; everything missing is as before the first export. */
+export interface ExportStandInOptions {
+  projectExportDefaults?: Partial<ProjectExportDefaults>;
+  sessionExportOverview?: Partial<SessionExportOverview>;
+  projectExportOverview?: Partial<ProjectExportOverview>;
+  /** The export that runs. */
+  exportRun?: ExportRun;
+  /** How the last export of every session ended, started with the first defaults; also what `exportSession` answers. */
+  sessionExportOutcome?: SessionExportOutcomeWithoutStartDefaults;
+  /** How the last export of all sessions ended; also what `exportProject` answers. */
+  projectExportOutcome?: ProjectExportOutcome;
+  /** The folder the person picks for one export; missing: the dialog is cancelled. */
+  chosenOneTimeExportFolder?: string;
+  /** The check of an export folder that runs. */
+  exportFolderCheckRun?: ExportFolderCheckRun;
+  /** What `checkExportFolder` answers. */
+  folderCheck?: FolderCheck;
+}
+
 /** The calls `createExportStandIns` answers. */
 type ExportStandIns = Pick<
   Platform,
@@ -51,25 +70,6 @@ type ExportStandIns = Pick<
   | "getExportFolderCheckRun"
   | "cancelExportFolderCheck"
 >;
-
-/** What a case says about the export; everything missing is as before the first export. */
-export interface ExportStandInOptions {
-  projectExportDefaults?: Partial<ProjectExportDefaults>;
-  sessionExportOverview?: Partial<SessionExportOverview>;
-  projectExportOverview?: Partial<ProjectExportOverview>;
-  /** The export that runs. */
-  exportRun?: ExportRun;
-  /** How the last export of every session ended, started with the first defaults; also what `exportSession` answers. */
-  sessionExportOutcome?: SessionExportOutcomeWithoutStartDefaults;
-  /** How the last export of all sessions ended; also what `exportProject` answers. */
-  projectExportOutcome?: ProjectExportOutcome;
-  /** The folder the person picks for one export; missing: the dialog is cancelled. */
-  chosenOneTimeExportFolder?: string;
-  /** The check of an export folder that runs. */
-  exportFolderCheckRun?: ExportFolderCheckRun;
-  /** What `checkExportFolder` answers. */
-  folderCheck?: FolderCheck;
-}
 
 /** The folder of the designs. */
 const EXPORT_FOLDER = "/Volumes/Feld/Ausgabe";
@@ -110,94 +110,6 @@ const IS_FILE_CHOSEN = {
   editList: ({ resolve }) => resolve,
 } as const satisfies Record<ExportFileKind, (projectExportDefaults: ProjectExportDefaults) => boolean>;
 
-/** The list of files before the first export: everything chosen is written, only the video's size is estimated. */
-const createPlannedExportFiles = (projectExportDefaults: ProjectExportDefaults): PlannedExportFile[] =>
-  (Object.keys(EXPORT_FILE_KINDS) as ExportFileKind[]).map((exportFileKind) => {
-    const isChosen = IS_FILE_CHOSEN[exportFileKind](projectExportDefaults);
-    const isSizeEstimated = exportFileKind === "montageVideo";
-    return {
-      exportFileKind,
-      isChosen,
-      nextAction: isChosen ? "write" : "none",
-      sizeBytes: isSizeEstimated ? MONTAGE_VIDEO_BYTES : null,
-      isSizeEstimated,
-    };
-  });
-
-/** A session with a montage of 3:45 hours that was never exported. */
-const createSessionExportOverview = (projectExportDefaults: ProjectExportDefaults): SessionExportOverview => ({
-  exportability: "exportable",
-  oneTimeExportFolder: null,
-  sessionExportFolder: projectExportDefaults.exportFolder
-    ? { parentFolder: projectExportDefaults.exportFolder, folderName: "2026-09-14_Wochenmarkt" }
-    : null,
-  exportFolderReadiness: projectExportDefaults.exportFolder ? "ready" : "notChosen",
-  montageId: "FS-53SQ-NM6H-V2K8",
-  plannedExportFiles: createPlannedExportFiles(projectExportDefaults),
-  montageDurationMs: toMilliseconds({ hours: 3, minutes: 45 }),
-  formsEpisodes: true,
-  sessionTranscriptLineCount: 240,
-  firstSessionTranscriptLinePlainDateTimeMs: createPlainDateTimeMs(2026, 9, 14, 9, 57, 12),
-  montageVideoEstimate: { sizeBytes: MONTAGE_VIDEO_BYTES, renderDurationMs: null },
-  nextExportDurationMs: null,
-  lastExport: null,
-  lastExportElsewhere: null,
-  outcomeMatch: null,
-});
-
-/** The calls of the check of an export folder; without anything said, all eight files are unchanged. */
-const createExportFolderCheckStandIns = (
-  options: ExportStandInOptions,
-): Pick<ExportStandIns, "checkExportFolder" | "getExportFolderCheckRun" | "cancelExportFolderCheck"> => ({
-  checkExportFolder: async () =>
-    options.folderCheck ?? {
-      folder: EXPORT_FOLDER,
-      listedFileCount: 8,
-      unchangedFileCount: 8,
-      missingFileNames: [],
-      changedFileNames: [],
-      unlistedFileNames: [],
-    },
-  getExportFolderCheckRun: async () => options.exportFolderCheckRun ?? null,
-  cancelExportFolderCheck: async () => {},
-});
-
-/**
- * The calls about the folder for one export, and what the overview says differently while there is one: another folder
- * holds nothing of the session yet.
- */
-function createOneTimeExportFolderStandIns(
-  options: ExportStandInOptions,
-  getProjectExportDefaults: () => ProjectExportDefaults,
-  onChosen: (oneTimeExportFolder: string) => void,
-) {
-  let oneTimeExportFolder = options.sessionExportOverview?.oneTimeExportFolder ?? null;
-  const oneTimeExportFolderStandIns: Pick<ExportStandIns, "chooseOneTimeExportFolder" | "forgetOneTimeExportFolder"> = {
-    chooseOneTimeExportFolder: async () => {
-      const { chosenOneTimeExportFolder } = options;
-      if (!chosenOneTimeExportFolder) return "cancelled";
-      const isExportFolder = chosenOneTimeExportFolder === getProjectExportDefaults().exportFolder;
-      oneTimeExportFolder = isExportFolder ? null : chosenOneTimeExportFolder;
-      if (isExportFolder) return "isExportFolder";
-      onChosen(chosenOneTimeExportFolder);
-      return "chosen";
-    },
-    forgetOneTimeExportFolder: async () => {
-      oneTimeExportFolder = null;
-    },
-  };
-  const getOneTimeOverview = (): Partial<SessionExportOverview> =>
-    oneTimeExportFolder === null
-      ? { oneTimeExportFolder }
-      : {
-          oneTimeExportFolder,
-          sessionExportFolder: { parentFolder: oneTimeExportFolder, folderName: "2026-09-14_Wochenmarkt" },
-          lastExport: null,
-          plannedExportFiles: createPlannedExportFiles(getProjectExportDefaults()),
-        };
-  return { oneTimeExportFolderStandIns, getOneTimeOverview };
-}
-
 /** An export without anything said about how it ends. */
 const WRITTEN: SessionExportOutcomeWithoutStartDefaults = {
   outcomeKind: "written",
@@ -207,35 +119,6 @@ const WRITTEN: SessionExportOutcomeWithoutStartDefaults = {
   formerSessionExportFolder: null,
 };
 
-/** How an export ended that started with these defaults. */
-const endExport = (
-  outcomeWithoutStartDefaults: SessionExportOutcomeWithoutStartDefaults,
-  { exportFolder, videoHeight }: ProjectExportDefaults,
-): SessionExportOutcome => ({
-  ...outcomeWithoutStartDefaults,
-  outcomeId: crypto.randomUUID(),
-  startDefaults: { exportFolder, videoHeight },
-});
-
-/** Which export of the overview an outcome is about, as the main process says it; here every folder has one spelling. */
-function findOutcomeMatch(
-  sessionExportOutcome: SessionExportOutcome | null,
-  { oneTimeExportFolder, lastExport, lastExportElsewhere }: SessionExportOverview,
-  { exportFolder }: ProjectExportDefaults,
-): SessionExportOverview["outcomeMatch"] {
-  if (!sessionExportOutcome) return null;
-  const { outcomeId: matchedOutcomeId, startDefaults } = sessionExportOutcome;
-  if (sessionExportOutcome.outcomeKind !== "written")
-    return sessionExportOutcome.targetExportFolder === (oneTimeExportFolder ?? exportFolder)
-      ? { matchedOutcomeId, matchedExport: "nextExport" }
-      : null;
-  if (startDefaults.exportFolder !== exportFolder) return null;
-  if (sessionExportOutcome.folder === lastExport?.folder) return { matchedOutcomeId, matchedExport: "lastExport" };
-  if (sessionExportOutcome.folder === lastExportElsewhere?.folder)
-    return { matchedOutcomeId, matchedExport: "lastExportElsewhere" };
-  return null;
-}
-
 /** Every file and folder that is opened is where the last export left it. */
 const FOUND_ON_OPENING = {
   openExportFile: async () => true,
@@ -244,40 +127,6 @@ const FOUND_ON_OPENING = {
   openProjectReadme: async () => true,
   showProjectExportFolder: async () => true,
 } satisfies Partial<ExportStandIns>;
-
-/** The calls of “Alle Einsätze ausgeben”; without anything said, it ends well at once and with no sessions. */
-function createProjectExportStandIns(
-  options: ExportStandInOptions,
-  getProjectExportDefaults: () => ProjectExportDefaults,
-): Pick<
-  ExportStandIns,
-  "getProjectExportOverview" | "exportProject" | "getProjectExportOutcome" | "dismissProjectExportOutcome"
-> {
-  let projectExportOutcome = options.projectExportOutcome ?? null;
-  return {
-    getProjectExportOverview: async () => ({
-      exportFolder: getProjectExportDefaults().exportFolder,
-      exportFolderReadiness: getProjectExportDefaults().exportFolder ? "ready" : "notChosen",
-      sessions: [],
-      ...options.projectExportOverview,
-    }),
-    exportProject: async () => {
-      projectExportOutcome = options.projectExportOutcome ?? {
-        folder: EXPORT_FOLDER,
-        sessions: [],
-        isComplete: true,
-        files: [],
-        exportFolderError: null,
-        pathToFix: null,
-      };
-      return projectExportOutcome;
-    },
-    getProjectExportOutcome: async () => projectExportOutcome,
-    dismissProjectExportOutcome: async () => {
-      projectExportOutcome = null;
-    },
-  };
-}
 
 /**
  * Builds the stand-ins, to be spread into `createFakePlatform`: `createFakePlatform({ ...createExportStandIns(), … })`.
@@ -334,5 +183,163 @@ export function createExportStandIns(options: ExportStandInOptions = {}): Export
     ...createProjectExportStandIns(options, getDefaults),
     ...FOUND_ON_OPENING,
     ...createExportFolderCheckStandIns(options),
+  };
+}
+
+/** A session with a montage of 3:45 hours that was never exported. */
+function createSessionExportOverview(projectExportDefaults: ProjectExportDefaults): SessionExportOverview {
+  return {
+    exportability: "exportable",
+    oneTimeExportFolder: null,
+    sessionExportFolder: projectExportDefaults.exportFolder
+      ? { parentFolder: projectExportDefaults.exportFolder, folderName: "2026-09-14_Wochenmarkt" }
+      : null,
+    exportFolderReadiness: projectExportDefaults.exportFolder ? "ready" : "notChosen",
+    montageId: "FS-53SQ-NM6H-V2K8",
+    plannedExportFiles: createPlannedExportFiles(projectExportDefaults),
+    montageDurationMs: toMilliseconds({ hours: 3, minutes: 45 }),
+    formsEpisodes: true,
+    sessionTranscriptLineCount: 240,
+    firstSessionTranscriptLinePlainDateTimeMs: createPlainDateTimeMs(2026, 9, 14, 9, 57, 12),
+    montageVideoEstimate: { sizeBytes: MONTAGE_VIDEO_BYTES, renderDurationMs: null },
+    nextExportDurationMs: null,
+    lastExport: null,
+    lastExportElsewhere: null,
+    outcomeMatch: null,
+  };
+}
+
+/** The list of files before the first export: everything chosen is written, only the video's size is estimated. */
+function createPlannedExportFiles(projectExportDefaults: ProjectExportDefaults): PlannedExportFile[] {
+  return (Object.keys(EXPORT_FILE_KINDS) as ExportFileKind[]).map((exportFileKind) => {
+    const isChosen = IS_FILE_CHOSEN[exportFileKind](projectExportDefaults);
+    const isSizeEstimated = exportFileKind === "montageVideo";
+    return {
+      exportFileKind,
+      isChosen,
+      nextAction: isChosen ? "write" : "none",
+      sizeBytes: isSizeEstimated ? MONTAGE_VIDEO_BYTES : null,
+      isSizeEstimated,
+    };
+  });
+}
+
+/** The calls of the check of an export folder; without anything said, all eight files are unchanged. */
+function createExportFolderCheckStandIns(
+  options: ExportStandInOptions,
+): Pick<ExportStandIns, "checkExportFolder" | "getExportFolderCheckRun" | "cancelExportFolderCheck"> {
+  return {
+    checkExportFolder: async () =>
+      options.folderCheck ?? {
+        folder: EXPORT_FOLDER,
+        listedFileCount: 8,
+        unchangedFileCount: 8,
+        missingFileNames: [],
+        changedFileNames: [],
+        unlistedFileNames: [],
+      },
+    getExportFolderCheckRun: async () => options.exportFolderCheckRun ?? null,
+    cancelExportFolderCheck: async () => {},
+  };
+}
+
+/**
+ * The calls about the folder for one export, and what the overview says differently while there is one: another folder
+ * holds nothing of the session yet.
+ */
+function createOneTimeExportFolderStandIns(
+  options: ExportStandInOptions,
+  getProjectExportDefaults: () => ProjectExportDefaults,
+  onChosen: (oneTimeExportFolder: string) => void,
+) {
+  let oneTimeExportFolder = options.sessionExportOverview?.oneTimeExportFolder ?? null;
+  const oneTimeExportFolderStandIns: Pick<ExportStandIns, "chooseOneTimeExportFolder" | "forgetOneTimeExportFolder"> = {
+    chooseOneTimeExportFolder: async () => {
+      const { chosenOneTimeExportFolder } = options;
+      if (!chosenOneTimeExportFolder) return "cancelled";
+      const isExportFolder = chosenOneTimeExportFolder === getProjectExportDefaults().exportFolder;
+      oneTimeExportFolder = isExportFolder ? null : chosenOneTimeExportFolder;
+      if (isExportFolder) return "isExportFolder";
+      onChosen(chosenOneTimeExportFolder);
+      return "chosen";
+    },
+    forgetOneTimeExportFolder: async () => {
+      oneTimeExportFolder = null;
+    },
+  };
+  const getOneTimeOverview = (): Partial<SessionExportOverview> =>
+    oneTimeExportFolder === null
+      ? { oneTimeExportFolder }
+      : {
+          oneTimeExportFolder,
+          sessionExportFolder: { parentFolder: oneTimeExportFolder, folderName: "2026-09-14_Wochenmarkt" },
+          lastExport: null,
+          plannedExportFiles: createPlannedExportFiles(getProjectExportDefaults()),
+        };
+  return { oneTimeExportFolderStandIns, getOneTimeOverview };
+}
+
+/** How an export ended that started with these defaults. */
+function endExport(
+  outcomeWithoutStartDefaults: SessionExportOutcomeWithoutStartDefaults,
+  { exportFolder, videoHeight }: ProjectExportDefaults,
+): SessionExportOutcome {
+  return {
+    ...outcomeWithoutStartDefaults,
+    outcomeId: crypto.randomUUID(),
+    startDefaults: { exportFolder, videoHeight },
+  };
+}
+
+/** Which export of the overview an outcome is about, as the main process says it; here every folder has one spelling. */
+function findOutcomeMatch(
+  sessionExportOutcome: SessionExportOutcome | null,
+  { oneTimeExportFolder, lastExport, lastExportElsewhere }: SessionExportOverview,
+  { exportFolder }: ProjectExportDefaults,
+): SessionExportOverview["outcomeMatch"] {
+  if (!sessionExportOutcome) return null;
+  const { outcomeId: matchedOutcomeId, startDefaults } = sessionExportOutcome;
+  if (sessionExportOutcome.outcomeKind !== "written")
+    return sessionExportOutcome.targetExportFolder === (oneTimeExportFolder ?? exportFolder)
+      ? { matchedOutcomeId, matchedExport: "nextExport" }
+      : null;
+  if (startDefaults.exportFolder !== exportFolder) return null;
+  if (sessionExportOutcome.folder === lastExport?.folder) return { matchedOutcomeId, matchedExport: "lastExport" };
+  if (sessionExportOutcome.folder === lastExportElsewhere?.folder)
+    return { matchedOutcomeId, matchedExport: "lastExportElsewhere" };
+  return null;
+}
+
+/** The calls of “Alle Einsätze ausgeben”; without anything said, it ends well at once and with no sessions. */
+function createProjectExportStandIns(
+  options: ExportStandInOptions,
+  getProjectExportDefaults: () => ProjectExportDefaults,
+): Pick<
+  ExportStandIns,
+  "getProjectExportOverview" | "exportProject" | "getProjectExportOutcome" | "dismissProjectExportOutcome"
+> {
+  let projectExportOutcome = options.projectExportOutcome ?? null;
+  return {
+    getProjectExportOverview: async () => ({
+      exportFolder: getProjectExportDefaults().exportFolder,
+      exportFolderReadiness: getProjectExportDefaults().exportFolder ? "ready" : "notChosen",
+      sessions: [],
+      ...options.projectExportOverview,
+    }),
+    exportProject: async () => {
+      projectExportOutcome = options.projectExportOutcome ?? {
+        folder: EXPORT_FOLDER,
+        sessions: [],
+        isComplete: true,
+        files: [],
+        exportFolderError: null,
+        pathToFix: null,
+      };
+      return projectExportOutcome;
+    },
+    getProjectExportOutcome: async () => projectExportOutcome,
+    dismissProjectExportOutcome: async () => {
+      projectExportOutcome = null;
+    },
   };
 }

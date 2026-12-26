@@ -5,6 +5,14 @@
 import { inflateRawSync } from "node:zlib";
 import type { SessionTranscript, SessionTranscriptContext, SessionTranscriptEntry } from "../src/session-transcript.ts";
 
+export const END = createEntry({
+  montageMs: 60_000,
+  kind: "end",
+  plainTimeString: "",
+  head: "Ende",
+  body: "Ende der Montage",
+});
+
 /** Only the part of SessionTranscript that createSessionTranscriptDocx reads. */
 export function createFakeSessionTranscript(
   entries: SessionTranscriptEntry[],
@@ -51,8 +59,8 @@ export function getDocumentXml(buffer: Buffer): string {
 }
 
 /** The paragraphs of the document as text, soft line breaks as “\n”, images as “[Bild]”; without empty paragraphs. */
-export const getParagraphTexts = (xml: string): string[] =>
-  xml
+export function getParagraphTexts(xml: string): string[] {
+  return xml
     .split("</w:p>")
     .map((paragraphXml) =>
       paragraphXml
@@ -63,26 +71,24 @@ export const getParagraphTexts = (xml: string): string[] =>
         .replaceAll("&amp;", "&"),
     )
     .filter(Boolean);
+}
 
-export const createEntry = (entry: Partial<SessionTranscriptEntry>): SessionTranscriptEntry => ({
-  montageMs: 0,
-  kind: "line",
-  plainTimeString: "10:41:09",
-  head: "",
-  body: "",
-  images: [],
-  ...entry,
-});
-export const createLine = (
+export function createEntry(entry: Partial<SessionTranscriptEntry>): SessionTranscriptEntry {
+  return {
+    montageMs: 0,
+    kind: "line",
+    plainTimeString: "10:41:09",
+    head: "",
+    body: "",
+    images: [],
+    ...entry,
+  };
+}
+export function createLine(
   montageMs: number,
   speaker: string,
   text: string,
   entry: Partial<SessionTranscriptEntry> = {},
-) => createEntry({ montageMs, head: "A-01", body: speaker ? `${speaker}: ${text}` : text, speaker, ...entry });
-export const END = createEntry({
-  montageMs: 60_000,
-  kind: "end",
-  plainTimeString: "",
-  head: "Ende",
-  body: "Ende der Montage",
-});
+) {
+  return createEntry({ montageMs, head: "A-01", body: speaker ? `${speaker}: ${text}` : text, speaker, ...entry });
+}

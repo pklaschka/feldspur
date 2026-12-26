@@ -6,6 +6,17 @@
 import { toMilliseconds } from "@feldspur/core/time";
 import type { SendToRoom } from "./viewerPage.ts";
 
+/** Takes the room's answers to `imageRefJPEGNeeded`. */
+export interface ImageRefJPEGs {
+  /**
+   * Shows a picture the room delivered, or the note that it cannot be shown (`jpegBytes: null`), at its line and in the
+   * dialog that enlarges it, if that is open; there the note is also announced to screen readers.
+   */
+  showImageRefJPEG: (imageRefIndex: number, jpegBytes: ArrayBuffer | null) => void;
+  /** Lets go of all pictures, as the page goes away. */
+  releaseImageRefJPEGs: () => void;
+}
+
 /** A picture is asked for this far before it scrolls into sight, in px. */
 const SIGHT_MARGIN_PX = 400;
 /**
@@ -17,17 +28,6 @@ const OVERDUE_DURATION_MS = toMilliseconds({ minutes: 1 });
 const OVERDUE_LIMIT_COUNT = 2;
 /** What stands in place of a picture the room could not draw. */
 const NO_PICTURE_TEXT = "[Bild lässt sich hier nicht zeigen, siehe Originaldatei]";
-
-/** Takes the room's answers to `imageRefJPEGNeeded`. */
-export interface ImageRefJPEGs {
-  /**
-   * Shows a picture the room delivered, or the note that it cannot be shown (`jpegBytes: null`), at its line and in the
-   * dialog that enlarges it, if that is open; there the note is also announced to screen readers.
-   */
-  showImageRefJPEG: (imageRefIndex: number, jpegBytes: ArrayBuffer | null) => void;
-  /** Lets go of all pictures, as the page goes away. */
-  releaseImageRefJPEGs: () => void;
-}
 
 /**
  * Asks the room for each picture of the skeleton while it is in sight, until it comes: not for one that was scrolled

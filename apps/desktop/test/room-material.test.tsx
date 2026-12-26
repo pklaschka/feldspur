@@ -16,9 +16,6 @@ import { click, closeApps, openApp } from "./shell-app.tsx";
 
 const sessionView = SESSION_VIEW;
 const ROOM = `/session/${SESSION_ID}/material`;
-const getDevice = (label: string) => sessionView.allDevices.find((device) => device.label === label)!;
-const getLabels = (group: { shownFiles: { source: { label: string } }[] }) =>
-  group.shownFiles.map((file) => file.source.label);
 
 describe("filters of the list", () => {
   it("count the files each filter lets through", () => {
@@ -334,3 +331,10 @@ describe("the room in the app", () => {
     expect(host.querySelector('main tr[aria-current="true"] th')?.textContent).toBe("F-012");
   });
 });
+
+function getDevice(label: string) {
+  return sessionView.allDevices.find((device) => device.label === label)!;
+}
+function getLabels(group: { shownFiles: { source: { label: string } }[] }) {
+  return group.shownFiles.map((file) => file.source.label);
+}

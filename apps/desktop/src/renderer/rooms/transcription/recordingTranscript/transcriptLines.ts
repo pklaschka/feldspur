@@ -7,12 +7,28 @@ import { toPlainTimeString, toMilliseconds } from "@feldspur/core/time";
 import type { SourceView, TranscriptLineSplit, TranscriptLineView } from "../../../../shared/api.ts";
 import { formatDurationDigits } from "../../../i18n/index.ts";
 
+/** What `splitTranscriptLineText` needs to know besides the line. */
+export interface TranscriptLineSplitSurroundings {
+  /**
+   * The point heard right now, in ms from the start of the file; `null` when there is none to go by (the original is
+   * missing), so the time mark is always guessed.
+   */
+  positionMediaMs: number | null;
+  /** The time mark of the next line of the recording, in ms from the start of the file; `null` after the last line. */
+  nextAtMediaMs: number | null;
+}
+
 /**
  * A speaker label in front of a sentence (“B1: Und dann …”): a letter, then up to five letters or digits, a colon and
  * white space. It starts with a letter so a time such as “10: ” stays text. The colon alone (“: Türknallen”) is the
  * empty label: nobody speaks.
  */
 const LEADING_SPEAKER_PATTERN = /^\s*((?:\p{L}[\p{L}\d]{0,5})?):\s+(.*)$/su;
+
+/** How many characters of a text are spoken in a second, roughly; for guessing a time mark. */
+const SPOKEN_CHARACTERS_PER_SECOND = 15;
+/** How long a character takes to say, not rounded: a time mark is rounded once it is reckoned. */
+const SPOKEN_CHARACTER_DURATION_MS = toMilliseconds({ seconds: 1 }) / SPOKEN_CHARACTERS_PER_SECOND;
 
 /**
  * Reads a speaker label typed in front of a text and parts it from the text (“B1: Kommen Sie …” → “B1” and “Kommen Sie …”), as soon as white
@@ -28,22 +44,6 @@ export function parseLeadingSpeaker(text: string): { speaker: string; text: stri
 /** Turns line breaks (from pasting, say) into single spaces: a transcript line is one paragraph. */
 export function toOneParagraph(text: string): string {
   return text.replace(/\s*[\r\n]+\s*/g, " ");
-}
-
-/** How many characters of a text are spoken in a second, roughly; for guessing a time mark. */
-const SPOKEN_CHARACTERS_PER_SECOND = 15;
-/** How long a character takes to say, not rounded: a time mark is rounded once it is reckoned. */
-const SPOKEN_CHARACTER_DURATION_MS = toMilliseconds({ seconds: 1 }) / SPOKEN_CHARACTERS_PER_SECOND;
-
-/** What `splitTranscriptLineText` needs to know besides the line. */
-export interface TranscriptLineSplitSurroundings {
-  /**
-   * The point heard right now, in ms from the start of the file; `null` when there is none to go by (the original is
-   * missing), so the time mark is always guessed.
-   */
-  positionMediaMs: number | null;
-  /** The time mark of the next line of the recording, in ms from the start of the file; `null` after the last line. */
-  nextAtMediaMs: number | null;
 }
 
 /**

@@ -13,16 +13,6 @@ import { click, closeApps, getToasts, openApp, type } from "./shell-app.tsx";
 beforeEach(() => setLocale("de"));
 afterEach(closeApps);
 
-const getMain = () => document.querySelector("main")!;
-const getButton = (name: string) =>
-  [...getMain().querySelectorAll("button")].find((button) => button.textContent.trim() === name);
-const getStatuses = () =>
-  [...getMain().querySelectorAll(':is(output, [role="status"])')].map((status) => status.textContent).filter(Boolean);
-const getParts = () =>
-  [...getMain().querySelectorAll("nav a")].map(
-    (link) => `${link.textContent}${link.getAttribute("aria-current") ? "*" : ""}`,
-  );
-
 describe("moments and sizes", () => {
   it("writes a local moment as it is and an instant in the computer's time", () => {
     expect(formatDateTime("2026-11-29T18:40:00", "de")).toBe("29.11.2026, 18:40");
@@ -351,3 +341,22 @@ describe("change log", () => {
     expect(getMain().textContent).toContain("Noch keine Änderungen.");
   });
 });
+
+function getButton(name: string) {
+  return [...getMain().querySelectorAll("button")].find((button) => button.textContent.trim() === name);
+}
+
+function getMain() {
+  return document.querySelector("main")!;
+}
+
+function getStatuses() {
+  return [...getMain().querySelectorAll(':is(output, [role="status"])')]
+    .map((status) => status.textContent)
+    .filter(Boolean);
+}
+function getParts() {
+  return [...getMain().querySelectorAll("nav a")].map(
+    (link) => `${link.textContent}${link.getAttribute("aria-current") ? "*" : ""}`,
+  );
+}

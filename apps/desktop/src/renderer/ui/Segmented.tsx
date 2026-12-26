@@ -13,23 +13,6 @@ import { useId, type ComponentPropsWithRef, type ReactNode } from "react";
 import { cx } from "./cx.ts";
 import styles from "./Segmented.module.css";
 
-/** The heights of a segmented row, each with its class in `Segmented.module.css`; the usual one needs none. */
-const SIZES = {
-  /** As tall as a button: the height of `.segmented` itself. */
-  md: undefined,
-  /** As tall as a small button, inside rows and bars. */
-  sm: styles.small,
-} as const satisfies Record<string, string | undefined>;
-
-/** One choice of a `Segmented` row. */
-interface SegmentedOption<T extends string> {
-  value: T;
-  label: string;
-  /** Small count behind the label: how much waits there (“Tagebuch 3”). */
-  count?: number;
-  disabled?: boolean;
-}
-
 /** Properties of `Segmented`. */
 export interface SegmentedProps<T extends string> {
   /** Name of the group for screen readers: what is being chosen. */
@@ -43,6 +26,46 @@ export interface SegmentedProps<T extends string> {
   fill?: boolean;
   className?: string;
 }
+
+/** Properties of `SegmentedNav`. */
+export interface SegmentedNavProps {
+  /** Name of the navigation for screen readers: where its links lead (“Aufgabe”). */
+  label: string;
+  /** The links, each a `SegmentedLink`; a tooltip may stand right after its link. */
+  children: ReactNode;
+  size?: keyof typeof SIZES;
+  className?: string;
+}
+
+/** Properties of `SegmentedLink`: those of an `<a>`, which a router fills in (`href`, `aria-current`, `onClick`). */
+export interface SegmentedLinkProps extends Omit<ComponentPropsWithRef<"a">, "children"> {
+  /** The link's text. */
+  label: string;
+  /** Small count behind the label: how much waits there (“Tagebuch 3”); none is drawn without it. */
+  count?: number;
+  /**
+   * Whether the link is drawn as the place shown. By default as `aria-current` says, which the router sets; `false`
+   * while something else stands in the place of all of them (then no link is marked, also for screen readers).
+   */
+  isCurrent?: boolean;
+}
+
+/** One choice of a `Segmented` row. */
+interface SegmentedOption<T extends string> {
+  value: T;
+  label: string;
+  /** Small count behind the label: how much waits there (“Tagebuch 3”). */
+  count?: number;
+  disabled?: boolean;
+}
+
+/** The heights of a segmented row, each with its class in `Segmented.module.css`; the usual one needs none. */
+const SIZES = {
+  /** As tall as a button: the height of `.segmented` itself. */
+  md: undefined,
+  /** As tall as a small button, inside rows and bars. */
+  sm: styles.small,
+} as const satisfies Record<string, string | undefined>;
 
 /** A connected row of choices of which one is chosen, or none while something else stands in their place. */
 export function Segmented<T extends string>(props: SegmentedProps<T>) {
@@ -74,16 +97,6 @@ export function Segmented<T extends string>(props: SegmentedProps<T>) {
   );
 }
 
-/** Properties of `SegmentedNav`. */
-export interface SegmentedNavProps {
-  /** Name of the navigation for screen readers: where its links lead (“Aufgabe”). */
-  label: string;
-  /** The links, each a `SegmentedLink`; a tooltip may stand right after its link. */
-  children: ReactNode;
-  size?: keyof typeof SIZES;
-  className?: string;
-}
-
 /**
  * A connected row of links to places with their own address, looking like a segmented choice: a `<nav>` around one
  * `SegmentedLink` per place. The link of the place shown is marked by the router (`aria-current="page"`).
@@ -94,19 +107,6 @@ export function SegmentedNav(props: SegmentedNavProps) {
       {props.children}
     </nav>
   );
-}
-
-/** Properties of `SegmentedLink`: those of an `<a>`, which a router fills in (`href`, `aria-current`, `onClick`). */
-export interface SegmentedLinkProps extends Omit<ComponentPropsWithRef<"a">, "children"> {
-  /** The link's text. */
-  label: string;
-  /** Small count behind the label: how much waits there (“Tagebuch 3”); none is drawn without it. */
-  count?: number;
-  /**
-   * Whether the link is drawn as the place shown. By default as `aria-current` says, which the router sets; `false`
-   * while something else stands in the place of all of them (then no link is marked, also for screen readers).
-   */
-  isCurrent?: boolean;
 }
 
 /**

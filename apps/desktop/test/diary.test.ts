@@ -33,24 +33,6 @@ afterEach(() => {
   rmSync(folder, { recursive: true, force: true });
 });
 
-/** Made-up session with two diary pages. */
-function seed() {
-  const session = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} });
-  const dev = store.addDevice({ sessionId: session.id, label: "Tagebuch" });
-  const base = {
-    sessionId: session.id,
-    deviceId: dev.id,
-    sourceKind: "diary" as const,
-    originalPath: "/x",
-    sizeBytes: 1,
-    metadata: {},
-    durationMs: null,
-  };
-  const p1 = store.addSource({ ...base, fileName: "S01.jpg", sha256: "1".padStart(64, "0") });
-  const p2 = store.addSource({ ...base, fileName: "S02.jpg", sha256: "2".padStart(64, "0") });
-  return { session, p1, p2 };
-}
-
 describe("Typing up the diary", () => {
   it("two diary entries on one scan page, each with its own time", () => {
     const { session, p1 } = seed();
@@ -341,3 +323,21 @@ describe("Whether a diary entry counts as typed up", () => {
     expect(store.getDiaryEntry(diaryEntryId).isTranscribed).toBe(true);
   });
 });
+
+/** Made-up session with two diary pages. */
+function seed() {
+  const session = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} });
+  const dev = store.addDevice({ sessionId: session.id, label: "Tagebuch" });
+  const base = {
+    sessionId: session.id,
+    deviceId: dev.id,
+    sourceKind: "diary" as const,
+    originalPath: "/x",
+    sizeBytes: 1,
+    metadata: {},
+    durationMs: null,
+  };
+  const p1 = store.addSource({ ...base, fileName: "S01.jpg", sha256: "1".padStart(64, "0") });
+  const p2 = store.addSource({ ...base, fileName: "S02.jpg", sha256: "2".padStart(64, "0") });
+  return { session, p1, p2 };
+}

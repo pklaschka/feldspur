@@ -13,9 +13,6 @@ import { defineErrors, type ErrorsOf, defineInputError, defineStateError } from 
 import { IMAGE_KINDS, type ImageKind } from "../shared/api.ts";
 import { getSessionOfSources } from "./sources.ts";
 
-/** Whether `source` is an image, which can be switched between photo and diary page. */
-const isImage = (source: Source) => Object.hasOwn(IMAGE_KINDS, source.sourceKind);
-
 const E = defineErrors("main/page-images", {
   mainImageOfSelf: defineInputError(),
   imagesOtherSessions: defineStateError(),
@@ -31,18 +28,8 @@ const E = defineErrors("main/page-images", {
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type PageImagesErrors = ErrorsOf<typeof E>;
 
-/** How many diary entries have a frame on one of the images. */
-const countDiaryEntriesOnImages = (store: ProjectStore, sessionId: string, imageIds: ReadonlySet<string>) =>
-  store
-    .listDiaryEntries(sessionId)
-    .filter((diaryEntry) => diaryEntry.frames.some((frame) => imageIds.has(frame.sourceId))).length;
-
-/**
- * The descriptions of images that become one page or stack as one text: each once, a blank line between them, so
- * nothing that was written gets lost.
- */
-const joinImageDescriptions = (images: readonly Source[]) =>
-  [...new Set(images.map((image) => image.imageDescription).filter(Boolean))].join("\n\n");
+/** Kinds of time evidence a person gave a photo by hand or by a decision; it would not count within a stack. */
+const OWN_TIME_EVIDENCE_KINDS: ReadonlySet<string> = new Set<EvidenceKind>(["spoken", "anchor", "manual", "checked"]);
 
 /**
  * Give an image its main image: it becomes a further image of that page or photo, or stands for itself again (null). If
@@ -119,9 +106,6 @@ export function stackPhotos(store: ProjectStore, sourceIdsTopFirst: readonly str
   });
   return sessionId;
 }
-
-/** Kinds of time evidence a person gave a photo by hand or by a decision; it would not count within a stack. */
-const OWN_TIME_EVIDENCE_KINDS: ReadonlySet<string> = new Set<EvidenceKind>(["spoken", "anchor", "manual", "checked"]);
 
 /**
  * Make another image the main image of its photo stack, so that it lies on top: the stack then has that image's time
@@ -211,6 +195,47 @@ export function setSourceKind(store: ProjectStore, sourceId: string, sourceKind:
   return source.sessionId;
 }
 
+/**
+ * Treat several images as diary pages or as photos at once (`setSourceKind`). Further images of a page follow their
+ * page and are skipped when chosen along with it.
+ *
+ * @returns The session id.
+ */
+export function setSourcesKind(store: ProjectStore, sourceIds: readonly string[], sourceKind: ImageKind): string {
+  const sessionId = getSessionOfSources(store, sourceIds);
+  store.transaction(() => {
+    for (const id of sourceIds) {
+      if (!store.getSource(id).mainImageId) setSourceKind(store, id, sourceKind);
+    }
+  });
+  return sessionId;
+}
+
+/** Say in words what an image shows (= „Bildbeschreibung“); spaces around the text go, empty removes it. */
+export function setImageDescription(store: ProjectStore, sourceId: string, imageDescription: string): string {
+  return store.updateSource(sourceId, { imageDescription: imageDescription.trim() }).sessionId;
+}
+
+/** Whether `source` is an image, which can be switched between photo and diary page. */
+function isImage(source: Source) {
+  return Object.hasOwn(IMAGE_KINDS, source.sourceKind);
+}
+
+/** How many diary entries have a frame on one of the images. */
+function countDiaryEntriesOnImages(store: ProjectStore, sessionId: string, imageIds: ReadonlySet<string>) {
+  return store
+    .listDiaryEntries(sessionId)
+    .filter((diaryEntry) => diaryEntry.frames.some((frame) => imageIds.has(frame.sourceId))).length;
+}
+
+/**
+ * The descriptions of images that become one page or stack as one text: each once, a blank line between them, so
+ * nothing that was written gets lost.
+ */
+function joinImageDescriptions(images: readonly Source[]) {
+  return [...new Set(images.map((image) => image.imageDescription).filter(Boolean))].join("\n\n");
+}
+
 /** Device for a reclassified image: an existing matching device, otherwise a new one as during collecting. */
 function chooseTargetDevice(store: ProjectStore, source: Source, sourceKind: ImageKind, from: Device | null): Device {
   const exif = (source.metadata.exif ?? null) as ImageExif | null;
@@ -234,25 +259,4 @@ function chooseTargetDevice(store: ProjectStore, source: Source, sourceKind: Ima
     matchKey: guess.key,
     personId: from?.personId ?? null,
   });
-}
-
-/**
- * Treat several images as diary pages or as photos at once (`setSourceKind`). Further images of a page follow their
- * page and are skipped when chosen along with it.
- *
- * @returns The session id.
- */
-export function setSourcesKind(store: ProjectStore, sourceIds: readonly string[], sourceKind: ImageKind): string {
-  const sessionId = getSessionOfSources(store, sourceIds);
-  store.transaction(() => {
-    for (const id of sourceIds) {
-      if (!store.getSource(id).mainImageId) setSourceKind(store, id, sourceKind);
-    }
-  });
-  return sessionId;
-}
-
-/** Say in words what an image shows (= „Bildbeschreibung“); spaces around the text go, empty removes it. */
-export function setImageDescription(store: ProjectStore, sourceId: string, imageDescription: string): string {
-  return store.updateSource(sourceId, { imageDescription: imageDescription.trim() }).sessionId;
 }

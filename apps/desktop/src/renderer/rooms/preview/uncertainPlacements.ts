@@ -7,21 +7,6 @@ import type { DeviceView, SessionView, SourceView } from "../../../shared/api.ts
 import { isRecording } from "../../files/index.ts";
 import { findUnsyncedDeviceOf, isPlacementUncertain } from "../../session/index.ts";
 
-/**
- * What the uncertain files of a session are, for the wording of the note, from the narrowest word to the widest; each
- * entry says which files the word covers.
- */
-const UNCERTAIN_FILE_KINDS = {
-  photos: (source) => source.sourceKind === "photo",
-  /** Sound or video. */
-  recordings: isRecording,
-  /** Photos and recordings mixed, or files of another kind (a note, a track recording). */
-  files: () => true,
-} as const satisfies Record<string, (source: SourceView) => boolean>;
-
-/** What the uncertain files of a session are: only photos, only recordings, or files of several kinds. */
-type UncertainFileKind = keyof typeof UNCERTAIN_FILE_KINDS;
-
 /** The files of a session whose place is only assumed, as the note in the room's lead tells of them. */
 export interface UncertainPlacements {
   /** How many files lie uncertain; never 0 (then there is no `UncertainPlacements`). */
@@ -38,18 +23,19 @@ export interface UncertainPlacements {
 }
 
 /**
- * Whether a file counts for the note: it lies on the time axis with a place that is only assumed. Diary scans do not
- * count (their entries carry the time), nor do the further images of a photo stack (they follow their main image and
- * have no line of their own).
+ * What the uncertain files of a session are, for the wording of the note, from the narrowest word to the widest; each
+ * entry says which files the word covers.
  */
-const countsAsUncertainFile = (source: SourceView): boolean =>
-  isPlacementUncertain(source) && source.sourceKind !== "diary" && source.mainImageId === null;
+const UNCERTAIN_FILE_KINDS = {
+  photos: (source) => source.sourceKind === "photo",
+  /** Sound or video. */
+  recordings: isRecording,
+  /** Photos and recordings mixed, or files of another kind (a note, a track recording). */
+  files: () => true,
+} as const satisfies Record<string, (source: SourceView) => boolean>;
 
-/** The narrowest word that covers all of these files. */
-function getUncertainFileKind(uncertainSources: readonly SourceView[]): UncertainFileKind {
-  if (uncertainSources.every(UNCERTAIN_FILE_KINDS.photos)) return "photos";
-  return uncertainSources.every(UNCERTAIN_FILE_KINDS.recordings) ? "recordings" : "files";
-}
+/** What the uncertain files of a session are: only photos, only recordings, or files of several kinds. */
+type UncertainFileKind = keyof typeof UNCERTAIN_FILE_KINDS;
 
 /**
  * The uncertain files of a session, for the note in the room's lead.
@@ -73,4 +59,19 @@ export function findUncertainPlacements(sessionView: SessionView): UncertainPlac
     firstSourceIdWaitingForDeviceClock,
     unsyncedDevices: [...unsyncedDevices],
   };
+}
+
+/**
+ * Whether a file counts for the note: it lies on the time axis with a place that is only assumed. Diary scans do not
+ * count (their entries carry the time), nor do the further images of a photo stack (they follow their main image and
+ * have no line of their own).
+ */
+function countsAsUncertainFile(source: SourceView): boolean {
+  return isPlacementUncertain(source) && source.sourceKind !== "diary" && source.mainImageId === null;
+}
+
+/** The narrowest word that covers all of these files. */
+function getUncertainFileKind(uncertainSources: readonly SourceView[]): UncertainFileKind {
+  if (uncertainSources.every(UNCERTAIN_FILE_KINDS.photos)) return "photos";
+  return uncertainSources.every(UNCERTAIN_FILE_KINDS.recordings) ? "recordings" : "files";
 }

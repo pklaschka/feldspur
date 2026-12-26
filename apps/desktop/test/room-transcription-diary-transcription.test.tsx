@@ -23,58 +23,13 @@ import { transcription } from "../src/renderer/rooms/transcription/store.ts";
 import type { SessionView } from "../src/shared/api.ts";
 import { click, closeApps, closeToasts, fire, getToasts, leave, openApp, press, settle, type } from "./shell-app.tsx";
 
+const ROOM = `/session/${SESSION_ID}/transcription`;
+
 // happy-dom cannot run pdf.js: every PDF page fails to draw, and the sheet says so in the picture's place.
 vi.mock("pdfjs-dist", () => ({
   GlobalWorkerOptions: {},
   getDocument: () => ({ promise: Promise.reject(new TypeError("no pdf.js in tests")) }),
 }));
-
-const ROOM = `/session/${SESSION_ID}/transcription`;
-
-const getSheet = () => document.querySelector("main nav ~ section")!;
-const getTextField = () => getSheet().querySelector<HTMLTextAreaElement>("textarea");
-const findButton = (text: string, within: Element = getSheet()) =>
-  [...within.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent.startsWith(text));
-const findDiaryEntryModeButton = (text: string) =>
-  [...getSheet().querySelectorAll<HTMLElement>('[role="radio"], input[type="radio"]')].find(
-    (choice) => (choice.closest("label") ?? choice).textContent === text,
-  )!;
-const findMenuItem = (text: string) =>
-  [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((menuItem) =>
-    menuItem.textContent.startsWith(text),
-  );
-const getMainText = () => document.querySelector("main")!.textContent;
-
-const getTiles = () => [
-  ...getSheet().querySelectorAll<HTMLButtonElement>('nav[aria-label="Einträge dieses Scans"] button'),
-];
-
-/** Opens the room at a diary entry, with the stand-ins of the sheet's calls watched. */
-async function openSheet(
-  diaryEntryId: string = OPEN_DIARY_ENTRY_ID,
-  sessionView: SessionView = DIARY_TRANSCRIPTION_VIEW,
-  calls: Partial<Platform> = {},
-) {
-  const standIns = createDiaryStandIns(sessionView);
-  const watched = {
-    patchDiaryEntry: vi.fn(standIns.patchDiaryEntry),
-    setDiaryEntryTranscribed: vi.fn(standIns.setDiaryEntryTranscribed),
-    setDiaryEntryRefs: vi.fn(standIns.setDiaryEntryRefs),
-    createContextText: vi.fn(standIns.createContextText),
-    deleteDiaryEntry: vi.fn(standIns.deleteDiaryEntry),
-  };
-  const app = await openApp(`${ROOM}?diaryEntry=${diaryEntryId}`, PROJECT, {
-    getSession: async () => sessionView,
-    ...standIns,
-    ...watched,
-    ...calls,
-  });
-  return { ...app, ...watched };
-}
-
-/** Waits until the pause after typing has passed and the save has answered. */
-const waitForTypingPause = () =>
-  act(() => new Promise<void>((resolve) => setTimeout(resolve, TYPING_PAUSE_DURATION_MS + 150)));
 
 describe("room “Transkription”: typing up a diary entry", () => {
   afterEach(() => {
@@ -420,3 +375,62 @@ describe("room “Transkription”: typing up a diary entry", () => {
     expect(getSheet().textContent).toContain("Weiteres Bild der Seite · der Eintrag ist umrahmt");
   });
 });
+
+function getTextField() {
+  return getSheet().querySelector<HTMLTextAreaElement>("textarea");
+}
+
+function getSheet() {
+  return document.querySelector("main nav ~ section")!;
+}
+
+function findButton(text: string, within: Element = getSheet()) {
+  return [...within.querySelectorAll<HTMLButtonElement>("button")].find((button) =>
+    button.textContent.startsWith(text),
+  );
+}
+function findDiaryEntryModeButton(text: string) {
+  return [...getSheet().querySelectorAll<HTMLElement>('[role="radio"], input[type="radio"]')].find(
+    (choice) => (choice.closest("label") ?? choice).textContent === text,
+  )!;
+}
+function findMenuItem(text: string) {
+  return [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((menuItem) =>
+    menuItem.textContent.startsWith(text),
+  );
+}
+function getMainText() {
+  return document.querySelector("main")!.textContent;
+}
+
+function getTiles() {
+  return [...getSheet().querySelectorAll<HTMLButtonElement>('nav[aria-label="Einträge dieses Scans"] button')];
+}
+
+/** Opens the room at a diary entry, with the stand-ins of the sheet's calls watched. */
+async function openSheet(
+  diaryEntryId: string = OPEN_DIARY_ENTRY_ID,
+  sessionView: SessionView = DIARY_TRANSCRIPTION_VIEW,
+  calls: Partial<Platform> = {},
+) {
+  const standIns = createDiaryStandIns(sessionView);
+  const watched = {
+    patchDiaryEntry: vi.fn(standIns.patchDiaryEntry),
+    setDiaryEntryTranscribed: vi.fn(standIns.setDiaryEntryTranscribed),
+    setDiaryEntryRefs: vi.fn(standIns.setDiaryEntryRefs),
+    createContextText: vi.fn(standIns.createContextText),
+    deleteDiaryEntry: vi.fn(standIns.deleteDiaryEntry),
+  };
+  const app = await openApp(`${ROOM}?diaryEntry=${diaryEntryId}`, PROJECT, {
+    getSession: async () => sessionView,
+    ...standIns,
+    ...watched,
+    ...calls,
+  });
+  return { ...app, ...watched };
+}
+
+/** Waits until the pause after typing has passed and the save has answered. */
+function waitForTypingPause() {
+  return act(() => new Promise<void>((resolve) => setTimeout(resolve, TYPING_PAUSE_DURATION_MS + 150)));
+}

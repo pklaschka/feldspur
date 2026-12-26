@@ -32,38 +32,12 @@ import { proposeAnchors, type AnchorProposal } from "./sync.ts";
 import { getNowIso } from "@feldspur/core/time";
 import { defineErrors, type ErrorsOf, type FeldspurError, defineOutsideError } from "@feldspur/core/errors";
 
-const E = defineErrors("media/analyze", {
-  sourceUnreadable: defineOutsideError<{ fileName: string }>(),
-});
-/** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
-export type AnalyzeErrors = ErrorsOf<typeof E>;
-
-/** Increase when the envelope or idle detection changes. */
-export const ANALYSIS_VERSION = 1;
-
 export interface AnalyzeOptions extends IdleOptions {
   onProgress?: (done: number, total: number, fileName: string) => void;
   /** Sources that cannot be read (e.g. original file missing), with error: appear under failed. */
   skip?: Map<Id, FeldspurError>;
   /** Cancel: analyzeSession throws an AbortError; already analysed sources stay stored. */
   abortSignal?: AbortSignal;
-}
-
-/** Store a source's envelope, idle gaps and volume level in the project file (analysis and loudness measurement). */
-function saveAnalysis(store: ProjectStore, sourceId: Id, envelope: Envelope, idle: ReturnType<typeof detectIdle>) {
-  const analysis = {
-    sourceId,
-    envelope: packEnvelope(envelope),
-    envelopeRate: envelope.rate,
-    noiseFloorDb: idle.noiseFloorDb,
-    idle: idle.idle,
-    loudInIdle: idle.loudInIdle,
-    volumeLevelDb: getVolumeLevelDb(envelope.db),
-    version: ANALYSIS_VERSION,
-    analyzedAt: getNowIso(),
-  };
-  store.saveAudioAnalysis(analysis);
-  return analysis;
 }
 
 export interface AnalyzeResult {
@@ -78,6 +52,22 @@ export interface AnalyzeResult {
   failed: { sourceId: Id; error: FeldspurError }[];
   proposals: AnchorProposal[];
 }
+
+/** The episodes a montage is planned from (`getMontageEpisodes`). */
+export interface MontageEpisodes {
+  episodeResult: EpisodeResult;
+  /** Whether all recordings counted as pauses; `episodeResult` then has them as they ran. */
+  hasOnlyPauses: boolean;
+}
+
+const E = defineErrors("media/analyze", {
+  sourceUnreadable: defineOutsideError<{ fileName: string }>(),
+});
+/** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
+export type AnalyzeErrors = ErrorsOf<typeof E>;
+
+/** Increase when the envelope or idle detection changes. */
+export const ANALYSIS_VERSION = 1;
 
 /**
  * Analyse all audio and video sources of a session (`FieldSession`) and suggest anchors from them. The suggestions
@@ -165,13 +155,6 @@ export function getSessionEpisodes(
   const analyses = known.analyses ?? store.listAudioAnalyses(sessionId);
   const idle = new Map<Id, MediaRange[]>(analyses.map((analysis) => [analysis.sourceId, analysis.idle]));
   return computeEpisodes(timelineInput.sources, resolvedTimeline, idle, { edits: store.listEpisodeEdits(sessionId) });
-}
-
-/** The episodes a montage is planned from (`getMontageEpisodes`). */
-export interface MontageEpisodes {
-  episodeResult: EpisodeResult;
-  /** Whether all recordings counted as pauses; `episodeResult` then has them as they ran. */
-  hasOnlyPauses: boolean;
 }
 
 /**
@@ -302,19 +285,6 @@ export async function getSessionAppliedVolumes(
   return toAppliedVolumes(sources, volumeLevelDbBySourceId);
 }
 
-/** The applied volume per source from its setting and its volume level; not measured counts as `null`. */
-function toAppliedVolumes(
-  sources: readonly Source[],
-  volumeLevelDbBySourceId: ReadonlyMap<Id, number | null>,
-): Map<Id, AppliedVolume | null> {
-  return new Map(
-    sources.map((source) => [
-      source.id,
-      getAppliedVolume(getVolumeSetting(source), volumeLevelDbBySourceId.get(source.id) ?? null),
-    ]),
-  );
-}
-
 /** Like `getSessionAppliedVolumes` without measuring: with the volume levels known so far, at once. */
 export function getKnownAppliedVolumes(store: ProjectStore, sessionId: Id): Map<Id, AppliedVolume | null> {
   const sources = store
@@ -329,4 +299,34 @@ export function formatAppliedVolumeText(appliedVolume: AppliedVolume | null | un
   const { gainDb } = appliedVolume;
   const db = `${gainDb >= 0 ? "Anhebung" : "Absenkung"} ${Math.abs(gainDb).toFixed(1).replace(".", ",")} dB`;
   return appliedVolume.isVolumeCompressed ? `${db}, Kompressor` : db;
+}
+
+/** Store a source's envelope, idle gaps and volume level in the project file (analysis and loudness measurement). */
+function saveAnalysis(store: ProjectStore, sourceId: Id, envelope: Envelope, idle: ReturnType<typeof detectIdle>) {
+  const analysis = {
+    sourceId,
+    envelope: packEnvelope(envelope),
+    envelopeRate: envelope.rate,
+    noiseFloorDb: idle.noiseFloorDb,
+    idle: idle.idle,
+    loudInIdle: idle.loudInIdle,
+    volumeLevelDb: getVolumeLevelDb(envelope.db),
+    version: ANALYSIS_VERSION,
+    analyzedAt: getNowIso(),
+  };
+  store.saveAudioAnalysis(analysis);
+  return analysis;
+}
+
+/** The applied volume per source from its setting and its volume level; not measured counts as `null`. */
+function toAppliedVolumes(
+  sources: readonly Source[],
+  volumeLevelDbBySourceId: ReadonlyMap<Id, number | null>,
+): Map<Id, AppliedVolume | null> {
+  return new Map(
+    sources.map((source) => [
+      source.id,
+      getAppliedVolume(getVolumeSetting(source), volumeLevelDbBySourceId.get(source.id) ?? null),
+    ]),
+  );
 }

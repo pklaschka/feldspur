@@ -47,12 +47,6 @@ const VIEW_WITH_NEW_CONTEXT_TEXT: SessionView = {
   ],
 };
 
-/** The room at an address, with drawn pages for the scans and the stand-ins of the sheets' calls. */
-const showRoom = (search: string, sessionView: SessionView = DIARY_TRANSCRIPTION_VIEW) =>
-  withScanPictures(
-    showApp(`${ROOM}?${search}`, { getSession: async () => sessionView, ...createDiaryStandIns(sessionView) }),
-  );
-
 /** The button “Text löschen…” of a context text: the one button of the sheet that opens a dialog and is no icon. */
 const DELETE_TEXT_BUTTON_SELECTOR = 'main section button[aria-haspopup="dialog"]:not([aria-label])';
 
@@ -92,3 +86,10 @@ export const TRANSCRIPTION_CONTEXT_STATES: readonly GalleryState[] = [
     render: showRoom(`source=${CONTEXT_PHOTO_ID}`, VIEW_WITH_CONTEXT_FILE),
   },
 ];
+
+/** The room at an address, with drawn pages for the scans and the stand-ins of the sheets' calls. */
+function showRoom(search: string, sessionView: SessionView = DIARY_TRANSCRIPTION_VIEW) {
+  return withScanPictures(
+    showApp(`${ROOM}?${search}`, { getSession: async () => sessionView, ...createDiaryStandIns(sessionView) }),
+  );
+}

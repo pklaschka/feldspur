@@ -9,12 +9,6 @@ import { useId } from "react";
 import { cx } from "./cx.ts";
 import styles from "./FilterChips.module.css";
 
-/** One choice of a `FilterChips` row. */
-interface FilterChip<T extends string> {
-  value: T;
-  label: string;
-}
-
 /** Properties of `FilterChips`. */
 export interface FilterChipsProps<T extends string> {
   /** Name of the group for screen readers: what the list is narrowed by (“Einsatz”). */
@@ -24,6 +18,12 @@ export interface FilterChipsProps<T extends string> {
   onChange: (value: T) => void;
   chips: readonly FilterChip<T>[];
   className?: string;
+}
+
+/** One choice of a `FilterChips` row. */
+interface FilterChip<T extends string> {
+  value: T;
+  label: string;
 }
 
 /** A row of chips that narrows a list, one of them chosen; the row wraps when the chips do not fit. */

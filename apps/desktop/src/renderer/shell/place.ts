@@ -37,6 +37,12 @@ interface AddressInFrame {
   search: Record<string, unknown>;
 }
 
+/** Width of the bar in CSS pixels: narrowest, widest and the one it starts with (as in the design). */
+export const RAIL_WIDTH = { min: 176, max: 360, initial: 216 } as const;
+
+/** Where the width of the bar is remembered on this machine (`localStorage`). */
+const RAIL_WIDTH_STORAGE_KEY = "feldspur.railWidth";
+
 /**
  * Finds the place an address inside the frame names.
  *
@@ -96,6 +102,28 @@ export function toPlaceInProject(place: Place): PlaceInProject {
   return { kind: "project", projectPart: place.to.slice("/project/".length) };
 }
 
+/**
+ * Where the project opens: where work stopped in it, if that place still exists, otherwise the overview.
+ *
+ * @param recentProjects The recent list, whose entry for the project holds the place (`RecentProject.lastPlace`).
+ */
+export function getStartPlace(project: ProjectInfo, recentProjects: readonly RecentProject[]): Place {
+  const lastPlace = recentProjects.find((recentProject) => recentProject.path === project.path)?.lastPlace;
+  return (lastPlace && findPlace(getLastPlaceAddress(lastPlace), project)) ?? { to: "/overview" };
+}
+
+/** The remembered width of the bar, kept inside its limits. */
+export function getStoredRailWidth(): number {
+  const storedRailWidth = Number(readStored(RAIL_WIDTH_STORAGE_KEY));
+  if (!Number.isFinite(storedRailWidth) || storedRailWidth <= 0) return RAIL_WIDTH.initial;
+  return Math.max(RAIL_WIDTH.min, Math.min(RAIL_WIDTH.max, Math.round(storedRailWidth)));
+}
+
+/** Remembers the width of the bar on this machine. */
+export function storeRailWidth(railWidth: number): void {
+  writeStored(RAIL_WIDTH_STORAGE_KEY, String(railWidth));
+}
+
 /** Whether a word in an address names a task of the room “Zeitachse”. */
 function isTimelineTaskId(taskId: string): taskId is TimelineTaskId {
   return Object.hasOwn(TIMELINE_TASKS, taskId);
@@ -118,32 +146,4 @@ function getLastPlaceAddress(lastPlace: LastPlace): AddressInFrame {
       ...(lastPlace.diaryEntryId !== undefined && { diaryEntry: lastPlace.diaryEntryId }),
     },
   };
-}
-
-/**
- * Where the project opens: where work stopped in it, if that place still exists, otherwise the overview.
- *
- * @param recentProjects The recent list, whose entry for the project holds the place (`RecentProject.lastPlace`).
- */
-export function getStartPlace(project: ProjectInfo, recentProjects: readonly RecentProject[]): Place {
-  const lastPlace = recentProjects.find((recentProject) => recentProject.path === project.path)?.lastPlace;
-  return (lastPlace && findPlace(getLastPlaceAddress(lastPlace), project)) ?? { to: "/overview" };
-}
-
-/** Width of the bar in CSS pixels: narrowest, widest and the one it starts with (as in the design). */
-export const RAIL_WIDTH = { min: 176, max: 360, initial: 216 } as const;
-
-/** Where the width of the bar is remembered on this machine (`localStorage`). */
-const RAIL_WIDTH_STORAGE_KEY = "feldspur.railWidth";
-
-/** The remembered width of the bar, kept inside its limits. */
-export function getStoredRailWidth(): number {
-  const storedRailWidth = Number(readStored(RAIL_WIDTH_STORAGE_KEY));
-  if (!Number.isFinite(storedRailWidth) || storedRailWidth <= 0) return RAIL_WIDTH.initial;
-  return Math.max(RAIL_WIDTH.min, Math.min(RAIL_WIDTH.max, Math.round(storedRailWidth)));
-}
-
-/** Remembers the width of the bar on this machine. */
-export function storeRailWidth(railWidth: number): void {
-  writeStored(RAIL_WIDTH_STORAGE_KEY, String(railWidth));
 }

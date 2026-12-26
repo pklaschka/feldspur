@@ -12,17 +12,6 @@ import styles from "./TagInput.module.css";
 import { cx } from "./cx.ts";
 import { FIELD_FRAME } from "./Input.tsx";
 
-/** Splits typed or pasted text at commas, semicolons and line breaks into clean entries without doubles. */
-function splitTags(text: string, existingTags: readonly string[] = []): string[] {
-  const cleanTags = [...existingTags];
-  for (const tagPart of text.split(/[,;\n]/)) {
-    const tag = tagPart.trim().replace(/\s+/g, " ");
-    const isDouble = cleanTags.some((cleanTag) => cleanTag.toLocaleLowerCase() === tag.toLocaleLowerCase());
-    if (tag && !isDouble) cleanTags.push(tag);
-  }
-  return cleanTags;
-}
-
 /** Properties of `TagInput`. */
 export interface TagInputProps {
   /** The entries, including what is still being typed. */
@@ -32,6 +21,52 @@ export interface TagInputProps {
   placeholder?: string;
   /** Name for screen readers when the field does not sit in a `Field`. */
   "aria-label"?: string;
+}
+
+/** A field in which every entry becomes a mark. */
+export function TagInput(props: TagInputProps) {
+  const fieldAttributes = useFieldAttributes();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const { tags, typedText, typedTag, typeText, finishTag, removeTag } = useTagEntries(props.value, props.onChange);
+  const removeTagAndFocusField = (removedTag: string) => {
+    removeTag(removedTag);
+    inputRef.current?.focus();
+  };
+  return (
+    // The frame looks like an input; a click into its empty part puts the caret into the field inside.
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- a click into the empty frame moves the caret into the field, which is reachable by keyboard itself
+    <div
+      className={cx(FIELD_FRAME, styles.tagInput)}
+      onMouseDown={(event) => {
+        if (event.target !== event.currentTarget) return;
+        event.preventDefault();
+        inputRef.current?.focus();
+      }}
+    >
+      {tags.map((tag) => (
+        <Tag key={tag} tagText={tag} onRemove={() => removeTagAndFocusField(tag)} />
+      ))}
+      <input
+        {...fieldAttributes}
+        ref={inputRef}
+        type="text"
+        aria-label={props["aria-label"]}
+        value={typedText}
+        placeholder={tags.length ? undefined : props.placeholder}
+        onChange={(event) => typeText(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && typedTag && !event.nativeEvent.isComposing) {
+            // Otherwise Enter would save the whole form.
+            event.preventDefault();
+            finishTag();
+          } else if (event.key === "Backspace" && !typedText && tags.length) {
+            removeTagAndFocusField(tags.at(-1)!);
+          }
+        }}
+        onBlur={finishTag}
+      />
+    </div>
+  );
 }
 
 /** One entry as a mark with its cross. */
@@ -100,48 +135,13 @@ function useTagEntries(value: readonly string[], onChange: (tags: string[]) => v
   return { tags, typedText, typedTag, typeText, finishTag, removeTag };
 }
 
-/** A field in which every entry becomes a mark. */
-export function TagInput(props: TagInputProps) {
-  const fieldAttributes = useFieldAttributes();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const { tags, typedText, typedTag, typeText, finishTag, removeTag } = useTagEntries(props.value, props.onChange);
-  const removeTagAndFocusField = (removedTag: string) => {
-    removeTag(removedTag);
-    inputRef.current?.focus();
-  };
-  return (
-    // The frame looks like an input; a click into its empty part puts the caret into the field inside.
-    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- a click into the empty frame moves the caret into the field, which is reachable by keyboard itself
-    <div
-      className={cx(FIELD_FRAME, styles.tagInput)}
-      onMouseDown={(event) => {
-        if (event.target !== event.currentTarget) return;
-        event.preventDefault();
-        inputRef.current?.focus();
-      }}
-    >
-      {tags.map((tag) => (
-        <Tag key={tag} tagText={tag} onRemove={() => removeTagAndFocusField(tag)} />
-      ))}
-      <input
-        {...fieldAttributes}
-        ref={inputRef}
-        type="text"
-        aria-label={props["aria-label"]}
-        value={typedText}
-        placeholder={tags.length ? undefined : props.placeholder}
-        onChange={(event) => typeText(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && typedTag && !event.nativeEvent.isComposing) {
-            // Otherwise Enter would save the whole form.
-            event.preventDefault();
-            finishTag();
-          } else if (event.key === "Backspace" && !typedText && tags.length) {
-            removeTagAndFocusField(tags.at(-1)!);
-          }
-        }}
-        onBlur={finishTag}
-      />
-    </div>
-  );
+/** Splits typed or pasted text at commas, semicolons and line breaks into clean entries without doubles. */
+function splitTags(text: string, existingTags: readonly string[] = []): string[] {
+  const cleanTags = [...existingTags];
+  for (const tagPart of text.split(/[,;\n]/)) {
+    const tag = tagPart.trim().replace(/\s+/g, " ");
+    const isDouble = cleanTags.some((cleanTag) => cleanTag.toLocaleLowerCase() === tag.toLocaleLowerCase());
+    if (tag && !isDouble) cleanTags.push(tag);
+  }
+  return cleanTags;
 }

@@ -11,13 +11,13 @@
  */
 const FORMULA_START = /^[=+\-@\t\r]/;
 
-const formatCsvCell = (value: unknown): string => {
-  const raw = value === null || value === undefined ? "" : typeof value === "string" ? value : JSON.stringify(value);
-  const defused = typeof value === "string" && FORMULA_START.test(raw) ? `'${raw}` : raw;
-  return /[;"\r\n]/.test(defused) ? `"${defused.replace(/"/g, '""')}"` : defused;
-};
-
 /** Rows as CSV text; the first row is usually the column headers. */
 export function formatExcelCsv(rows: readonly (readonly unknown[])[]): string {
   return `﻿${rows.map((row) => row.map(formatCsvCell).join(";")).join("\r\n")}\r\n`;
+}
+
+function formatCsvCell(value: unknown): string {
+  const raw = value === null || value === undefined ? "" : typeof value === "string" ? value : JSON.stringify(value);
+  const defused = typeof value === "string" && FORMULA_START.test(raw) ? `'${raw}` : raw;
+  return /[;"\r\n]/.test(defused) ? `"${defused.replace(/"/g, '""')}"` : defused;
 }

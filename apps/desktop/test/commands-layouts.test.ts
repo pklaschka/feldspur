@@ -13,6 +13,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { attachHandler, bindKeys, getKeysOn, type Command, type KeyPlatform } from "../src/renderer/commands/index.ts";
 import { ALL_COMMANDS, EDIT_COMMANDS, ROOM_COMMANDS } from "../src/renderer/shell/commands.ts";
 
+interface KeyCombination {
+  code: string;
+  mod: boolean;
+  shift: boolean;
+  alt: boolean;
+}
+
 /** Physical keys of the four rows, in the order of the characters in `LAYOUTS`. */
 const CODES = [
   ..."1234567890".split("").map((digit) => `Digit${digit}`),
@@ -38,53 +45,7 @@ const LAYOUTS: Record<string, string> = {
 
 const PLATFORMS: KeyPlatform[] = ["windows", "mac", "linux"];
 
-interface KeyCombination {
-  code: string;
-  mod: boolean;
-  shift: boolean;
-  alt: boolean;
-}
-
-/** Presses a key the way the layout reports it and returns the ids of the triggered commands. */
-function press(layout: string, platform: KeyPlatform, keyCombination: KeyCombination, fired: string[]): string[] {
-  const char = LAYOUTS[layout]![CODES.indexOf(keyCombination.code)] ?? "";
-  fired.length = 0;
-  document.dispatchEvent(
-    new KeyboardEvent("keydown", {
-      key: keyCombination.shift ? char.toUpperCase() : char,
-      code: keyCombination.code,
-      ctrlKey: keyCombination.mod && platform !== "mac",
-      metaKey: keyCombination.mod && platform === "mac",
-      shiftKey: keyCombination.shift,
-      altKey: keyCombination.alt,
-      bubbles: true,
-      cancelable: true,
-    }),
-  );
-  return [...fired];
-}
-
-/** The key a shortcut is on in this layout: by position, by character, otherwise at the US place. */
-function findKeyCombination(binding: string, layout: string): KeyCombination | null {
-  const parts = binding.split("+");
-  const key = parts.pop()!;
-  const mods = { mod: parts.includes("Mod"), shift: parts.includes("Shift"), alt: parts.includes("Alt") };
-  const physical = /^\[(.+)\]$/.exec(key)?.[1];
-  if (physical) return { code: physical, ...mods };
-  if (!/^[A-Z]$/.test(key)) return null; // named keys (Enter, Escape …) are in the same place everywhere
-  const at = LAYOUTS[layout]!.indexOf(key.toLowerCase());
-  const latin = /[a-z]/.test(LAYOUTS[layout]!);
-  return { code: at >= 0 ? CODES[at]! : latin ? "" : CODES[LAYOUTS.US!.indexOf(key.toLowerCase())]!, ...mods };
-}
-
 const SCOPE_BY_COMMAND_ID = new Map(ALL_COMMANDS.map((command) => [command.id, command.scope]));
-
-/** Whether two commands can apply at once: they are in the same scope, or one of them applies everywhere. */
-function canApplyTogether(commandId: string, otherCommandId: string): boolean {
-  const scope = SCOPE_BY_COMMAND_ID.get(commandId);
-  const otherScope = SCOPE_BY_COMMAND_ID.get(otherCommandId);
-  return scope === otherScope || scope === "app" || otherScope === "app";
-}
 
 describe.each(PLATFORMS)("keyboard shortcuts on %s", (platform) => {
   const fired: string[] = [];
@@ -151,3 +112,42 @@ describe("undo and redo are on the letter Z", () => {
     );
   });
 });
+
+/** Presses a key the way the layout reports it and returns the ids of the triggered commands. */
+function press(layout: string, platform: KeyPlatform, keyCombination: KeyCombination, fired: string[]): string[] {
+  const char = LAYOUTS[layout]![CODES.indexOf(keyCombination.code)] ?? "";
+  fired.length = 0;
+  document.dispatchEvent(
+    new KeyboardEvent("keydown", {
+      key: keyCombination.shift ? char.toUpperCase() : char,
+      code: keyCombination.code,
+      ctrlKey: keyCombination.mod && platform !== "mac",
+      metaKey: keyCombination.mod && platform === "mac",
+      shiftKey: keyCombination.shift,
+      altKey: keyCombination.alt,
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
+  return [...fired];
+}
+
+/** The key a shortcut is on in this layout: by position, by character, otherwise at the US place. */
+function findKeyCombination(binding: string, layout: string): KeyCombination | null {
+  const parts = binding.split("+");
+  const key = parts.pop()!;
+  const mods = { mod: parts.includes("Mod"), shift: parts.includes("Shift"), alt: parts.includes("Alt") };
+  const physical = /^\[(.+)\]$/.exec(key)?.[1];
+  if (physical) return { code: physical, ...mods };
+  if (!/^[A-Z]$/.test(key)) return null; // named keys (Enter, Escape …) are in the same place everywhere
+  const at = LAYOUTS[layout]!.indexOf(key.toLowerCase());
+  const latin = /[a-z]/.test(LAYOUTS[layout]!);
+  return { code: at >= 0 ? CODES[at]! : latin ? "" : CODES[LAYOUTS.US!.indexOf(key.toLowerCase())]!, ...mods };
+}
+
+/** Whether two commands can apply at once: they are in the same scope, or one of them applies everywhere. */
+function canApplyTogether(commandId: string, otherCommandId: string): boolean {
+  const scope = SCOPE_BY_COMMAND_ID.get(commandId);
+  const otherScope = SCOPE_BY_COMMAND_ID.get(otherCommandId);
+  return scope === otherScope || scope === "app" || otherScope === "app";
+}

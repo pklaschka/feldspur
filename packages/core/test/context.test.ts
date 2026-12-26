@@ -8,27 +8,6 @@ import { resolveTimeline } from "../src/resolve.ts";
 import { toPlainTimeString } from "../src/time.ts";
 import { CONTEXT_DEFAULTS, getPlainDateTimeMsAt, createTestMarket } from "./scenario.ts";
 
-const toOptionalPlainTimeString = (ms: number | null | undefined) => (ms == null ? ms : toPlainTimeString(ms));
-
-/** Test market with a map (context entry) on page T-01 next to the dated entry d1. */
-function createMarketWithMap() {
-  const input = createTestMarket();
-  input.diaryEntries.push({
-    id: "karte",
-    sessionId: "s1",
-    frames: [{ sourceId: "Tagebuch_S01.jpg", scanPageIndex: 0, x: 0, y: 0, width: 1, height: 0.4 }],
-    notedAtPlainDateTimeMs: null,
-    lookbackMs: null,
-    diaryEntryMode: "short",
-    shortText: "Standplan",
-    fullText: "",
-    ...CONTEXT_DEFAULTS,
-    role: "context",
-    title: "Karte 2: Standplan",
-  });
-  return input;
-}
-
 describe("context: deliberately without time of day", () => {
   it("a photo with EXIF as context leaves the timeline, the time of day is remembered as the way back", () => {
     // Given: a photo with EXIF time is kept as context
@@ -216,3 +195,26 @@ describe("context: deliberately without time of day", () => {
     expect(resolveTimeline(createTestMarket()).context).toEqual([]);
   });
 });
+
+function toOptionalPlainTimeString(ms: number | null | undefined) {
+  return ms == null ? ms : toPlainTimeString(ms);
+}
+
+/** Test market with a map (context entry) on page T-01 next to the dated entry d1. */
+function createMarketWithMap() {
+  const input = createTestMarket();
+  input.diaryEntries.push({
+    id: "karte",
+    sessionId: "s1",
+    frames: [{ sourceId: "Tagebuch_S01.jpg", scanPageIndex: 0, x: 0, y: 0, width: 1, height: 0.4 }],
+    notedAtPlainDateTimeMs: null,
+    lookbackMs: null,
+    diaryEntryMode: "short",
+    shortText: "Standplan",
+    fullText: "",
+    ...CONTEXT_DEFAULTS,
+    role: "context",
+    title: "Karte 2: Standplan",
+  });
+  return input;
+}

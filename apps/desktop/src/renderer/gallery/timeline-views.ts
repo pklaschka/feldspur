@@ -6,10 +6,6 @@
 import type { DeviceView, SessionView } from "../../shared/api.ts";
 import { SESSION_VIEW } from "./fixtures.ts";
 
-/** The phone with its clock twelve seconds ahead, as its suggestion says; every other device as it is. */
-const withSyncedPhone = (device: DeviceView): DeviceView =>
-  device.id === "phone" ? { ...device, offsetMs: 12_000, offsetBasis: "anchor" } : device;
-
 /** The session after the phone's suggestion was accepted: its clock is synced by a second anchor. */
 export const VIEW_WITH_ACCEPTED_PROPOSAL: SessionView = {
   ...SESSION_VIEW,
@@ -54,9 +50,29 @@ const CAMERA_ANCHOR_OFFSET_MS = -63_000;
 /** Where in V-01 the moment of F-009 lies: 10:20:47, 12:37 after the video's start at 10:08:10. */
 const CAMERA_ANCHOR_REFERENCE_MEDIA_MS = 757_000;
 
-/** The photos with their clock set by the anchor: 1:03 behind. */
-const withCameraAnchored = (device: DeviceView): DeviceView =>
-  device.id === "camera" ? { ...device, offsetMs: CAMERA_ANCHOR_OFFSET_MS, offsetBasis: "anchor" } : device;
+/**
+ * The session once every clock is synced: the phone by its accepted suggestion, the photos by an anchor set by hand.
+ * Read anew, so it names no files that just moved.
+ */
+export const VIEW_WITH_EVERY_CLOCK_SYNCED: SessionView = getViewWithCameraAnchored(
+  {
+    ...VIEW_WITH_ACCEPTED_PROPOSAL,
+    // Its suggestion accepted, the phone's video lies where its clock says, no longer to be checked.
+    sources: VIEW_WITH_ACCEPTED_PROPOSAL.sources.map((source) =>
+      source.deviceId === "phone"
+        ? { ...source, placementStatus: "ok", conflict: SESSION_VIEW.sources[0]!.conflict }
+        : source,
+    ),
+    placementsBeforeChange: [],
+  },
+  false,
+);
+
+/** The moment the gallery's decisions were taken: the evening after the session. */
+const DECIDED_AT = "2026-09-14T18:30:00Z";
+
+/** Sources whose place the researcher decided once nothing was left to decide: the contradiction and four photos. */
+const DECIDED_SOURCE_IDS = new Set(["v3", "f14", "f1", "f2", "f3"]);
 
 /**
  * The session after an anchor set by hand tied the photo F-009 to the same moment in V-01: the photos' clock is synced,
@@ -108,30 +124,6 @@ export function getViewWithCameraAnchored(sessionView: SessionView, isAnswerToCh
 }
 
 /**
- * The session once every clock is synced: the phone by its accepted suggestion, the photos by an anchor set by hand.
- * Read anew, so it names no files that just moved.
- */
-export const VIEW_WITH_EVERY_CLOCK_SYNCED: SessionView = getViewWithCameraAnchored(
-  {
-    ...VIEW_WITH_ACCEPTED_PROPOSAL,
-    // Its suggestion accepted, the phone's video lies where its clock says, no longer to be checked.
-    sources: VIEW_WITH_ACCEPTED_PROPOSAL.sources.map((source) =>
-      source.deviceId === "phone"
-        ? { ...source, placementStatus: "ok", conflict: SESSION_VIEW.sources[0]!.conflict }
-        : source,
-    ),
-    placementsBeforeChange: [],
-  },
-  false,
-);
-
-/** The moment the gallery's decisions were taken: the evening after the session. */
-const DECIDED_AT = "2026-09-14T18:30:00Z";
-
-/** Sources whose place the researcher decided once nothing was left to decide: the contradiction and four photos. */
-const DECIDED_SOURCE_IDS = new Set(["v3", "f14", "f1", "f2", "f3"]);
-
-/**
  * The same session with nothing left to decide: the contradiction of V-03 decided, the photo without a time led as
  * context, and five decisions in all (“5 Punkte entschieden”). Clocks, diary and originals stay as they are.
  */
@@ -168,4 +160,14 @@ export function getViewWithEveryScanPageDone(sessionView: SessionView): SessionV
       hasNoDiaryEntry: scanPage.diaryEntryIds.length === 0,
     })),
   };
+}
+
+/** The phone with its clock twelve seconds ahead, as its suggestion says; every other device as it is. */
+function withSyncedPhone(device: DeviceView): DeviceView {
+  return device.id === "phone" ? { ...device, offsetMs: 12_000, offsetBasis: "anchor" } : device;
+}
+
+/** The photos with their clock set by the anchor: 1:03 behind. */
+function withCameraAnchored(device: DeviceView): DeviceView {
+  return device.id === "camera" ? { ...device, offsetMs: CAMERA_ANCHOR_OFFSET_MS, offsetBasis: "anchor" } : device;
 }

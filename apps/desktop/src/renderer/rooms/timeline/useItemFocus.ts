@@ -2,9 +2,6 @@ import { useState, type FocusEvent, type KeyboardEvent } from "react";
 import { ITEM_ID_ATTRIBUTE } from "./TimelineItemButton.tsx";
 import { findItemIdForKey, isItemMoveKey, type Track } from "./tracks.ts";
 
-/** The selector of an item's element on the axis. */
-export const getItemSelector = (itemId: string) => `[${ITEM_ID_ATTRIBUTE}="${CSS.escape(itemId)}"]`;
-
 /**
  * The keyboard's way over the items of the tracks: Tab reaches one item only (the one focused last, else the
  * selected one, else the first), and the arrow keys, Home and End lead from it to the others (`findItemIdForKey`).
@@ -36,4 +33,9 @@ export function useItemFocus(tracks: readonly Track[], selectedItemId: string | 
       event.currentTarget.querySelector<HTMLElement>(getItemSelector(targetItemId))?.focus();
     },
   };
+}
+
+/** The selector of an item's element on the axis. */
+export function getItemSelector(itemId: string) {
+  return `[${ITEM_ID_ATTRIBUTE}="${CSS.escape(itemId)}"]`;
 }

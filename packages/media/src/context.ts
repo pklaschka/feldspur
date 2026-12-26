@@ -60,9 +60,6 @@ export interface LabelledContextItem {
   images: ImageRef[];
 }
 
-/** Time of day without seconds (“13:05”). */
-const formatHoursAndMinutes = (plainDateTimeMs: PlainDateTimeMs) => toPlainTimeString(plainDateTimeMs).slice(0, 5);
-
 const SOURCE_KIND_WORD: Partial<Record<SourceKind, string>> = {
   photo: "Foto",
   note: "Notiz",
@@ -175,4 +172,9 @@ export function formatContextBody(contextItem: LabelledContextItem): string {
   const contextModeLabel =
     contextItem.contextMode === "full" ? "Volltext" : contextItem.contextMode === "short" ? "Kurzform" : "nur Scan";
   return contextItem.text ? `${contextModeLabel}: ${contextItem.text}` : contextModeLabel;
+}
+
+/** Time of day without seconds (“13:05”). */
+function formatHoursAndMinutes(plainDateTimeMs: PlainDateTimeMs) {
+  return toPlainTimeString(plainDateTimeMs).slice(0, 5);
 }

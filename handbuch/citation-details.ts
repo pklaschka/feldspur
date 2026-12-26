@@ -16,23 +16,6 @@ try {
 }
 
 const asOf = new Intl.DateTimeFormat("de-DE", { dateStyle: "long", timeZone: "Europe/Berlin" }).format(new Date());
-const esc = (text: string) =>
-  text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-const meta = (name: string) => {
-  const match = new RegExp(`<meta name="${name}" content="([^"]*)"`).exec(html);
-  if (!match) throw new Error(`citation-details.ts: ${name} missing in ${file}`);
-  return match[1]!; // already escaped
-};
-
-function replace(pattern: RegExp, replacement: string, what: string) {
-  if (!pattern.test(html)) throw new Error(`citation-details.ts: ${what} not found`);
-  html = html.replace(pattern, replacement);
-}
 
 // If the script runs over the same file again (e.g. with `quarto preview`), first remove its own additions.
 html = html
@@ -75,3 +58,22 @@ html = html.replace(
 );
 
 Deno.writeTextFileSync(file, html);
+
+function esc(text: string) {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+function meta(name: string) {
+  const match = new RegExp(`<meta name="${name}" content="([^"]*)"`).exec(html);
+  if (!match) throw new Error(`citation-details.ts: ${name} missing in ${file}`);
+  return match[1]!; // already escaped
+}
+
+function replace(pattern: RegExp, replacement: string, what: string) {
+  if (!pattern.test(html)) throw new Error(`citation-details.ts: ${what} not found`);
+  html = html.replace(pattern, replacement);
+}

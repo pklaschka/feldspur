@@ -5,6 +5,20 @@
 import { closeSync, fstatSync, openSync, readSync } from "node:fs";
 import { crc32, deflateRawSync, inflateRawSync } from "node:zlib";
 
+/** A file to be written into an archive. */
+export interface ZipEntry {
+  /** Path in the archive, such as `xl/workbook.xml`. */
+  name: string;
+  content: Buffer;
+}
+
+/** Where a file lies in an archive, as the archive's directory says. */
+interface ZipDirectoryEntry {
+  method: number;
+  packedBytes: number;
+  localHeaderOffset: number;
+}
+
 const LOCAL_HEADER_SIGNATURE = 0x04034b50;
 const LOCAL_HEADER_BYTES = 30;
 const DIRECTORY_ENTRY_SIGNATURE = 0x02014b50;
@@ -17,13 +31,6 @@ const METHOD_STORED = 0;
 const METHOD_DEFLATED = 8;
 /** Largest directory or file `findZipEntry` reads: what Feldspur looks for is tiny, and a broken file may claim more. */
 const MAX_READ_BYTES = 4 * 1024 ** 2;
-
-/** A file to be written into an archive. */
-export interface ZipEntry {
-  /** Path in the archive, such as `xl/workbook.xml`. */
-  name: string;
-  content: Buffer;
-}
 
 /** ZIP archive (Deflate). The same content yields the same archive byte for byte. */
 export function createZip(entries: ZipEntry[]): Buffer {
@@ -77,33 +84,6 @@ export function createZip(entries: ZipEntry[]): Buffer {
   return Buffer.concat([...locals, ...central, end]);
 }
 
-/** Where a file lies in an archive, as the archive's directory says. */
-interface ZipDirectoryEntry {
-  method: number;
-  packedBytes: number;
-  localHeaderOffset: number;
-}
-
-/** The entry named `entryName` in the directory of an archive; null if there is none. */
-function findDirectoryEntry(directory: Buffer, entryName: string): ZipDirectoryEntry | null {
-  let offset = 0;
-  while (
-    offset + DIRECTORY_ENTRY_BYTES <= directory.length &&
-    directory.readUInt32LE(offset) === DIRECTORY_ENTRY_SIGNATURE
-  ) {
-    const nameStart = offset + DIRECTORY_ENTRY_BYTES;
-    const nameEnd = nameStart + directory.readUInt16LE(offset + 28);
-    if (directory.toString("utf8", nameStart, nameEnd) === entryName)
-      return {
-        method: directory.readUInt16LE(offset + 10),
-        packedBytes: directory.readUInt32LE(offset + 20),
-        localHeaderOffset: directory.readUInt32LE(offset + 42),
-      };
-    offset = nameEnd + directory.readUInt16LE(offset + 30) + directory.readUInt16LE(offset + 32);
-  }
-  return null;
-}
-
 /**
  * Reads one small file out of a ZIP archive on disk; the rest of the archive is not read, however large it is.
  *
@@ -141,4 +121,24 @@ export function findZipEntry(archivePath: string, entryName: string): Buffer | n
   } finally {
     if (fileDescriptor !== null) closeSync(fileDescriptor);
   }
+}
+
+/** The entry named `entryName` in the directory of an archive; null if there is none. */
+function findDirectoryEntry(directory: Buffer, entryName: string): ZipDirectoryEntry | null {
+  let offset = 0;
+  while (
+    offset + DIRECTORY_ENTRY_BYTES <= directory.length &&
+    directory.readUInt32LE(offset) === DIRECTORY_ENTRY_SIGNATURE
+  ) {
+    const nameStart = offset + DIRECTORY_ENTRY_BYTES;
+    const nameEnd = nameStart + directory.readUInt16LE(offset + 28);
+    if (directory.toString("utf8", nameStart, nameEnd) === entryName)
+      return {
+        method: directory.readUInt16LE(offset + 10),
+        packedBytes: directory.readUInt32LE(offset + 20),
+        localHeaderOffset: directory.readUInt32LE(offset + 42),
+      };
+    offset = nameEnd + directory.readUInt16LE(offset + 30) + directory.readUInt16LE(offset + 32);
+  }
+  return null;
 }

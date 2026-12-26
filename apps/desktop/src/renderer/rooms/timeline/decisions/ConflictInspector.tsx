@@ -35,6 +35,13 @@ export interface ConflictInspectorProps {
   onClose: () => void;
 }
 
+/** Properties the states of the sidebar share (`OpenConflict` and `DecidedConflict`). */
+export interface DecisionPointBodyProps<Kind extends InspectedDecisionPoint["kind"]> {
+  decisionPoint: Extract<InspectedDecisionPoint, { kind: Kind }>;
+  choices: readonly ConflictChoice[];
+  sessionView: SessionView;
+}
+
 /**
  * The sidebar of the decision point that is open in the task “Zu entscheiden”, in the place of the sidebar of a file
  * (`FileInspector`) and wider: a mark for its state, the file, a sentence on what is the matter, the times the pieces
@@ -85,23 +92,6 @@ export function ConflictInspector({ decisionPoint, sessionView, onClose }: Confl
   );
 }
 
-/**
- * Takes the focus onto the sidebar when the selection jumped to its decision point (a decision was stored, `N` was
- * pressed).
- *
- * @returns `ref` for the sidebar.
- */
-function useInspectorFocus(decisionPointId: string) {
-  const ref = useRef<HTMLElement>(null);
-  const focusSerial = useDecisionPointFocusSerial();
-  // Syncs the focus with a request to move it to this decision point (`requestDecisionPointFocus`): the sidebar takes
-  // it when the request is for its decision point.
-  useEffect(() => {
-    if (focusSerial !== 0 && takeDecisionPointFocusRequest(decisionPointId)) ref.current?.focus();
-  }, [focusSerial, decisionPointId]);
-  return ref;
-}
-
 /** The mark at the head: “≠ Widerspruch”, “≠ Neu prüfen” or “Entschieden”. */
 function StateBadge({ decisionPoint }: { decisionPoint: InspectedDecisionPoint }) {
   if (decisionPoint.kind === "decided")
@@ -125,44 +115,6 @@ function StateBadge({ decisionPoint }: { decisionPoint: InspectedDecisionPoint }
       )}
     </Badge>
   );
-}
-
-/** Properties the states of the sidebar share (`OpenConflict` and `DecidedConflict`). */
-export interface DecisionPointBodyProps<Kind extends InspectedDecisionPoint["kind"]> {
-  decisionPoint: Extract<InspectedDecisionPoint, { kind: Kind }>;
-  choices: readonly ConflictChoice[];
-  sessionView: SessionView;
-}
-
-/**
- * The mutation that takes a decision back (“Entscheidung zurücknehmen”): the decision point is open again, and its
- * sidebar takes the focus, since the button is gone.
- *
- * @returns `takeBackDecision`, the function the button calls, and `takeBackMutation`, for its error and whether it
- *   runs.
- */
-function useTakeBackDecisionMutation(
-  decisionPoint: DecisionPointBodyProps<"decided">["decisionPoint"],
-  sessionId: string,
-) {
-  const { t } = useLingui();
-  const takeBackMutation = useSessionChangeMutation(sessionId);
-  const evidenceId = decisionPoint.source.decision?.evidenceId;
-  const takeBackDecision = () => {
-    if (evidenceId === undefined) return;
-    takeBackMutation.mutate((platform) => platform.removeEvidence(evidenceId), {
-      onSuccess: () => {
-        announce(
-          t({
-            comment: "Read out after a decision on a file's place was taken back",
-            message: "Entscheidung zurückgenommen.",
-          }),
-        );
-        requestDecisionPointFocus(decisionPoint.id);
-      },
-    });
-  };
-  return { takeBackDecision, takeBackMutation };
 }
 
 /** A decided decision point: what applies, the reason, the times that still disagree, and the way back. */
@@ -215,4 +167,52 @@ function DecidedConflict({ decisionPoint, choices, sessionView }: DecisionPointB
       {takeBackMutation.error != null && <ErrorNote error={takeBackMutation.error} />}
     </>
   );
+}
+
+/**
+ * Takes the focus onto the sidebar when the selection jumped to its decision point (a decision was stored, `N` was
+ * pressed).
+ *
+ * @returns `ref` for the sidebar.
+ */
+function useInspectorFocus(decisionPointId: string) {
+  const ref = useRef<HTMLElement>(null);
+  const focusSerial = useDecisionPointFocusSerial();
+  // Syncs the focus with a request to move it to this decision point (`requestDecisionPointFocus`): the sidebar takes
+  // it when the request is for its decision point.
+  useEffect(() => {
+    if (focusSerial !== 0 && takeDecisionPointFocusRequest(decisionPointId)) ref.current?.focus();
+  }, [focusSerial, decisionPointId]);
+  return ref;
+}
+
+/**
+ * The mutation that takes a decision back (“Entscheidung zurücknehmen”): the decision point is open again, and its
+ * sidebar takes the focus, since the button is gone.
+ *
+ * @returns `takeBackDecision`, the function the button calls, and `takeBackMutation`, for its error and whether it
+ *   runs.
+ */
+function useTakeBackDecisionMutation(
+  decisionPoint: DecisionPointBodyProps<"decided">["decisionPoint"],
+  sessionId: string,
+) {
+  const { t } = useLingui();
+  const takeBackMutation = useSessionChangeMutation(sessionId);
+  const evidenceId = decisionPoint.source.decision?.evidenceId;
+  const takeBackDecision = () => {
+    if (evidenceId === undefined) return;
+    takeBackMutation.mutate((platform) => platform.removeEvidence(evidenceId), {
+      onSuccess: () => {
+        announce(
+          t({
+            comment: "Read out after a decision on a file's place was taken back",
+            message: "Entscheidung zurückgenommen.",
+          }),
+        );
+        requestDecisionPointFocus(decisionPoint.id);
+      },
+    });
+  };
+  return { takeBackDecision, takeBackMutation };
 }

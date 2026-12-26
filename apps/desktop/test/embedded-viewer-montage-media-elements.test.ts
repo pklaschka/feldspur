@@ -19,38 +19,6 @@ const RUNNING: MontagePlaybackState = {
   audibleAudioTrackIndices: null,
 };
 
-/** The montage at a moment at which one recording runs, `atMediaMs` into it. */
-const createMontageMoment = (atMediaMs: number, shotIndex = 0): MontageMoment => ({
-  shotIndex,
-  videos: [],
-  sounds: [{ sourceId: "recording", fileName: "ZOOM0001.WAV", atMediaMs }],
-});
-
-/** The recording's media element at 5 s, with the montage paused there. */
-function createPausedRecording() {
-  const stageElement = document.createElement("div");
-  const montageMediaElements = new MontageMediaElements(
-    stageElement,
-    {
-      mediaAddressBySourceId: { recording: "about:blank" },
-      appliedVolumeBySourceId: {},
-      missingOriginalSourceIds: new Set(),
-      audioTrackIndexBySourceId: { recording: 1 },
-    },
-    () => {},
-  );
-  montageMediaElements.playMoment(createMontageMoment(5000), [], { ...RUNNING, isPlaying: false });
-  const audioElement = stageElement.querySelector("audio")!;
-  const play = vi.fn(() => Promise.resolve());
-  Object.defineProperties(audioElement, {
-    paused: { value: true, configurable: true },
-    ended: { value: false, configurable: true },
-    seeking: { value: false, configurable: true },
-    play: { value: play },
-  });
-  return { stageElement, montageMediaElements, audioElement, play };
-}
-
 afterEach(() => vi.restoreAllMocks());
 
 describe("the originals of a running montage", () => {
@@ -139,3 +107,37 @@ describe("the originals of a running montage", () => {
     expect(audioElement.hasAttribute("src")).toBe(false);
   });
 });
+
+/** The recording's media element at 5 s, with the montage paused there. */
+function createPausedRecording() {
+  const stageElement = document.createElement("div");
+  const montageMediaElements = new MontageMediaElements(
+    stageElement,
+    {
+      mediaAddressBySourceId: { recording: "about:blank" },
+      appliedVolumeBySourceId: {},
+      missingOriginalSourceIds: new Set(),
+      audioTrackIndexBySourceId: { recording: 1 },
+    },
+    () => {},
+  );
+  montageMediaElements.playMoment(createMontageMoment(5000), [], { ...RUNNING, isPlaying: false });
+  const audioElement = stageElement.querySelector("audio")!;
+  const play = vi.fn(() => Promise.resolve());
+  Object.defineProperties(audioElement, {
+    paused: { value: true, configurable: true },
+    ended: { value: false, configurable: true },
+    seeking: { value: false, configurable: true },
+    play: { value: play },
+  });
+  return { stageElement, montageMediaElements, audioElement, play };
+}
+
+/** The montage at a moment at which one recording runs, `atMediaMs` into it. */
+function createMontageMoment(atMediaMs: number, shotIndex = 0): MontageMoment {
+  return {
+    shotIndex,
+    videos: [],
+    sounds: [{ sourceId: "recording", fileName: "ZOOM0001.WAV", atMediaMs }],
+  };
+}

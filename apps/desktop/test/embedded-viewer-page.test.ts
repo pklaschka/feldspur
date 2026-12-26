@@ -18,51 +18,6 @@ import { loadEmbeddedViewer } from "../src/renderer/rooms/preview/embeddedViewer
 /** 10:41:07 in the session of the designs: 0:44:07 of the montage. */
 const DESIGN_POSITION_SECONDS = 44 * 60 + 7;
 
-/** The message `load` for the session of the designs, at the start, with nothing missing. */
-const createLoadMessage = (given: Partial<LoadEmbeddedViewerMessage> = {}): LoadEmbeddedViewerMessage => ({
-  type: "load",
-  sessionPreview: SESSION_PREVIEW,
-  viewerViewState: null,
-  takesFocusAtCurrentLine: false,
-  playbackSettings: null,
-  mediaAddressBySourceId: {},
-  appliedVolumeBySourceId: {},
-  missingOriginalSourceIds: [],
-  tooltipByViewerAction: {},
-  ...given,
-});
-
-/** Loads the page and collects what it tells the room. */
-function loadPage(given: Partial<LoadEmbeddedViewerMessage> = {}) {
-  const messages: EmbeddedViewerToRoomMessage[] = [];
-  const loadedEmbeddedViewer = loadEmbeddedViewer(window, createLoadMessage(given), (message) =>
-    messages.push(message),
-  );
-  const viewerHandle = Reflect.get(window, "feldspur") as unknown as ViewerHandle;
-  return { messages, loadedEmbeddedViewer, viewerHandle };
-}
-
-/** The first line of the session transcript whose origin is of this kind, with its index in `sessionTranscriptEntryOrigins`. */
-function findLine(
-  kind: NonNullable<(typeof SESSION_PREVIEW.sessionTranscriptEntryOrigins)[number]>["kind"],
-  afterIndex = -1,
-) {
-  const sessionTranscriptEntryIndex = SESSION_PREVIEW.sessionTranscriptEntryOrigins.findIndex(
-    (origin, originIndex) => originIndex > afterIndex && origin?.kind === kind,
-  );
-  const sessionTranscriptLine = document.querySelector<HTMLElement>(
-    `#scroll li.transcript-line[data-i="${sessionTranscriptEntryIndex}"]`,
-  )!;
-  return {
-    sessionTranscriptEntryIndex,
-    sessionTranscriptLine,
-    positionSeconds: Number(sessionTranscriptLine.dataset.m) / 1000,
-  };
-}
-
-/** The viewer lays its time line out anew a frame after the column “Kontext” opened or closed: lets that happen. */
-const waitForTimelineLayout = () => new Promise((resolve) => requestAnimationFrame(resolve));
-
 afterEach(() => {
   vi.useRealTimers();
   document.body.innerHTML = "";
@@ -454,3 +409,52 @@ describe("gallery: the preview with very many lines", () => {
     expect(viewerHandle.state.currentIndex).toBeGreaterThanOrEqual(0);
   });
 });
+
+/** Loads the page and collects what it tells the room. */
+function loadPage(given: Partial<LoadEmbeddedViewerMessage> = {}) {
+  const messages: EmbeddedViewerToRoomMessage[] = [];
+  const loadedEmbeddedViewer = loadEmbeddedViewer(window, createLoadMessage(given), (message) =>
+    messages.push(message),
+  );
+  const viewerHandle = Reflect.get(window, "feldspur") as unknown as ViewerHandle;
+  return { messages, loadedEmbeddedViewer, viewerHandle };
+}
+
+/** The message `load` for the session of the designs, at the start, with nothing missing. */
+function createLoadMessage(given: Partial<LoadEmbeddedViewerMessage> = {}): LoadEmbeddedViewerMessage {
+  return {
+    type: "load",
+    sessionPreview: SESSION_PREVIEW,
+    viewerViewState: null,
+    takesFocusAtCurrentLine: false,
+    playbackSettings: null,
+    mediaAddressBySourceId: {},
+    appliedVolumeBySourceId: {},
+    missingOriginalSourceIds: [],
+    tooltipByViewerAction: {},
+    ...given,
+  };
+}
+
+/** The first line of the session transcript whose origin is of this kind, with its index in `sessionTranscriptEntryOrigins`. */
+function findLine(
+  kind: NonNullable<(typeof SESSION_PREVIEW.sessionTranscriptEntryOrigins)[number]>["kind"],
+  afterIndex = -1,
+) {
+  const sessionTranscriptEntryIndex = SESSION_PREVIEW.sessionTranscriptEntryOrigins.findIndex(
+    (origin, originIndex) => originIndex > afterIndex && origin?.kind === kind,
+  );
+  const sessionTranscriptLine = document.querySelector<HTMLElement>(
+    `#scroll li.transcript-line[data-i="${sessionTranscriptEntryIndex}"]`,
+  )!;
+  return {
+    sessionTranscriptEntryIndex,
+    sessionTranscriptLine,
+    positionSeconds: Number(sessionTranscriptLine.dataset.m) / 1000,
+  };
+}
+
+/** The viewer lays its time line out anew a frame after the column “Kontext” opened or closed: lets that happen. */
+function waitForTimelineLayout() {
+  return new Promise((resolve) => requestAnimationFrame(resolve));
+}

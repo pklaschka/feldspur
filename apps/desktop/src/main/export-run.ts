@@ -1,8 +1,8 @@
 /**
  * The export that runs, of one session or of all, as the UI gets to know it, and how the last ones ended. The main
- * process holds both, like the check of originals (`file-check-run.ts`): `export.ts` and `project-export.ts` run their
- * work through `trackExportRun`, every change is said in full to the main window (`IPC.exportRun`), whichever window
- * page asked for the export, and a page that was reloaded can ask for the run and for how it ended.
+ * process holds both, like the check of originals (`file-check-run.ts`): `session-export.ts` and `project-export.ts`
+ * run their work through `trackExportRun`, every change is said in full to the main window (`IPC.exportRun`), whichever
+ * window page asked for the export, and a page that was reloaded can ask for the run and for how it ended.
  *
  * At most one runs at a time: ffmpeg and the overlays need the whole machine. Between two sessions of “Alle Einsätze
  * ausgeben” (export all sessions) it is still the same run, so nothing can come in between.
@@ -13,47 +13,6 @@ import { toMilliseconds } from "@feldspur/core/time";
 import { IPC, type ExportRun, type ProjectExportOutcome, type SessionExportOutcome } from "../shared/api.ts";
 import { keepAtFullSpeed } from "./background-throttling.ts";
 import { getMainWindow } from "./state.ts";
-
-const E = defineErrors("main/export-run", {
-  /** A second export was asked for while one runs. */
-  exportRunning: defineBusyError(),
-});
-/** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
-export type ExportRunErrors = ErrorsOf<typeof E>;
-
-/** The running export with the switch that cancels it; null while none runs. */
-let activeRun: { exportRun: ExportRun; controller: AbortController; lastAnnouncedEpochMs: number } | null = null;
-
-/** Changes that follow each other quickly go to the window at most this often. */
-const ANNOUNCEMENT_INTERVAL_DURATION_MS = toMilliseconds({ milliseconds: 100 });
-
-/** The export that runs right now, always up to date; null while none runs. */
-export const getCurrentExportRun = (): ExportRun | null => activeRun?.exportRun ?? null;
-
-/** Is an export running? Then do not close without asking. */
-export const isExportRunning = (): boolean => activeRun !== null;
-
-/** Those who wait for the running export to be over (`waitForExportRunEnd`). */
-let runEndListeners: (() => void)[] = [];
-
-/** Waits until no export runs: a cancelled one still stops ffmpeg and deletes what is half written. */
-export const waitForExportRunEnd = (): Promise<void> =>
-  activeRun ? new Promise((resolve) => runEndListeners.push(resolve)) : Promise.resolve();
-
-/** Session being exported right now; null while none is, also between two sessions of an export of all. */
-export const getExportingSessionId = (): string | null => activeRun?.exportRun.sessionId ?? null;
-
-/** @throws `exportRunning` while an export runs; before asking for a folder nothing could be exported into. */
-export function requireNoExportRun(): void {
-  if (activeRun) throw E.exportRunning();
-}
-
-/** Tells the main window the running export in full; null: it is over. */
-function announceExportRun(exportRun: ExportRun | null): void {
-  const window = getMainWindow();
-  if (!window || window.isDestroyed() || window.webContents.isDestroyed()) return;
-  window.webContents.send(IPC.exportRun, exportRun);
-}
 
 /** What the work of an export is given to report how far it is, and to learn that it should stop. */
 export interface ExportRunReporter {
@@ -69,19 +28,27 @@ export interface ExportRunReporter {
   changeExportRun: (change: Partial<ExportRun>, options?: { canWait?: boolean }) => void;
 }
 
-/**
- * Stay awake during the export (issue #142): the computer does not go to sleep, but the screen may turn off. The UI
- * draws the overlays and would otherwise be throttled when its window is hidden or the screen is off; that is also
- * switched off for the duration of the export. Returns the cleanup.
- */
-function keepAwake(webContents: WebContents): () => void {
-  const blocker = powerSaveBlocker.start("prevent-app-suspension");
-  const stopKeepingAtFullSpeed = keepAtFullSpeed(webContents);
-  return () => {
-    if (powerSaveBlocker.isStarted(blocker)) powerSaveBlocker.stop(blocker);
-    stopKeepingAtFullSpeed();
-  };
-}
+const E = defineErrors("main/export-run", {
+  /** A second export was asked for while one runs. */
+  exportRunning: defineBusyError(),
+});
+/** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
+export type ExportRunErrors = ErrorsOf<typeof E>;
+
+/** Changes that follow each other quickly go to the window at most this often. */
+const ANNOUNCEMENT_INTERVAL_DURATION_MS = toMilliseconds({ milliseconds: 100 });
+
+/** How the last export of each session ended, by session id, as far as the room still has something to say. */
+const sessionExportOutcomes = new Map<string, SessionExportOutcome>();
+
+/** The running export with the switch that cancels it; null while none runs. */
+let activeRun: { exportRun: ExportRun; controller: AbortController; lastAnnouncedEpochMs: number } | null = null;
+
+/** Those who wait for the running export to be over (`waitForExportRunEnd`). */
+let runEndListeners: (() => void)[] = [];
+
+/** How the last export of all sessions ended; null: nothing left to say. */
+let lastProjectExportOutcome: ProjectExportOutcome | null = null;
 
 /**
  * Runs an export as the one that runs: says that it starts, passes on what the work reports, and says that it is over,
@@ -139,6 +106,31 @@ export async function trackExportRun<T>(
   }
 }
 
+/** The export that runs right now, always up to date; null while none runs. */
+export function getCurrentExportRun(): ExportRun | null {
+  return activeRun?.exportRun ?? null;
+}
+
+/** Is an export running? Then do not close without asking. */
+export function isExportRunning(): boolean {
+  return activeRun !== null;
+}
+
+/** Waits until no export runs: a cancelled one still stops ffmpeg and deletes what is half written. */
+export function waitForExportRunEnd(): Promise<void> {
+  return activeRun ? new Promise((resolve) => runEndListeners.push(resolve)) : Promise.resolve();
+}
+
+/** Session being exported right now; null while none is, also between two sessions of an export of all. */
+export function getExportingSessionId(): string | null {
+  return activeRun?.exportRun.sessionId ?? null;
+}
+
+/** @throws `exportRunning` while an export runs; before asking for a folder nothing could be exported into. */
+export function requireNoExportRun(): void {
+  if (activeRun) throw E.exportRunning();
+}
+
 /**
  * Asks the running export to stop, whichever it is: “Abbrechen”, or the app closes. In the middle of an export of all
  * sessions it stops the whole thing. It is over once ffmpeg has stopped and unfinished files are gone.
@@ -150,14 +142,10 @@ export function abortExport(): void {
   activeRun.controller.abort();
 }
 
-/** How the last export of each session ended, by session id, as far as the room still has something to say. */
-const sessionExportOutcomes = new Map<string, SessionExportOutcome>();
-/** How the last export of all sessions ended; null: nothing left to say. */
-let lastProjectExportOutcome: ProjectExportOutcome | null = null;
-
 /** How the last export of a session ended; null: nothing left to say. */
-export const getSessionExportOutcome = (sessionId: string): SessionExportOutcome | null =>
-  sessionExportOutcomes.get(sessionId) ?? null;
+export function getSessionExportOutcome(sessionId: string): SessionExportOutcome | null {
+  return sessionExportOutcomes.get(sessionId) ?? null;
+}
 
 /** Sets how the export of a session ended, in memory only, until the next one, or until the note about it is closed. */
 export function setSessionExportOutcome(sessionId: string, sessionExportOutcome: SessionExportOutcome): void {
@@ -170,7 +158,9 @@ export function forgetSessionExportOutcome(sessionId: string): void {
 }
 
 /** How the last export of all sessions ended; null: nothing left to say. */
-export const getProjectExportOutcome = (): ProjectExportOutcome | null => lastProjectExportOutcome;
+export function getProjectExportOutcome(): ProjectExportOutcome | null {
+  return lastProjectExportOutcome;
+}
 
 /**
  * Sets how the export of all sessions ended, in memory only; null: a new export starts, of all sessions or of one, or the dialog about
@@ -184,4 +174,25 @@ export function setProjectExportOutcome(projectExportOutcome: ProjectExportOutco
 export function forgetExportOutcomes(): void {
   sessionExportOutcomes.clear();
   lastProjectExportOutcome = null;
+}
+
+/** Tells the main window the running export in full; null: it is over. */
+function announceExportRun(exportRun: ExportRun | null): void {
+  const window = getMainWindow();
+  if (!window || window.isDestroyed() || window.webContents.isDestroyed()) return;
+  window.webContents.send(IPC.exportRun, exportRun);
+}
+
+/**
+ * Stay awake during the export (issue #142): the computer does not go to sleep, but the screen may turn off. The UI
+ * draws the overlays and would otherwise be throttled when its window is hidden or the screen is off; that is also
+ * switched off for the duration of the export. Returns the cleanup.
+ */
+function keepAwake(webContents: WebContents): () => void {
+  const blocker = powerSaveBlocker.start("prevent-app-suspension");
+  const stopKeepingAtFullSpeed = keepAtFullSpeed(webContents);
+  return () => {
+    if (powerSaveBlocker.isStarted(blocker)) powerSaveBlocker.stop(blocker);
+    stopKeepingAtFullSpeed();
+  };
 }

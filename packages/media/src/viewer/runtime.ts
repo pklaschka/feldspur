@@ -63,6 +63,74 @@ export interface ViewerPlaybackSettings {
 }
 
 /**
+ * What is seen in the viewer, in seconds of the montage (the viewer's own scale): what the room “Vorschau” (preview)
+ * hears from its embedded viewer and hands back with `ViewerHandle.restore`.
+ */
+export interface ViewerViewState {
+  /** Playback position, in seconds from the start of the montage. */
+  positionSeconds: number;
+  /** “läuft mit”: the session transcript follows the playback. */
+  isFollowing: boolean;
+  /**
+   * The line at the top of the session transcript: its position in seconds of the montage and its distance to the
+   * upper edge of the list in px. `null`: none in particular, the current line counts.
+   */
+  topLine: { positionSeconds: number; offsetFromTopPx: number } | null;
+  /**
+   * The current line, as index in `SessionPreview.sessionTranscriptEntryOrigins` (`data-i`); `null`: none, or the
+   * position alone decides. Several lines can begin at the same time (a recording and a photo), and the position would
+   * always mean the last of them.
+   */
+  currentSessionTranscriptEntryIndex: number | null;
+  /** What stands in the search field of the session transcript, as typed; empty: nothing is searched for. */
+  searchText: string;
+  /** The section of the timeline that is zoomed in on, in seconds of the montage; `null`: the whole montage. */
+  visibleTimelineRange: { fromSeconds: number; toSeconds: number } | null;
+}
+
+/** What `runViewer` hangs on `window.feldspur`, as far as the app's embedded viewer and the tests use it. */
+export interface ViewerHandle {
+  /**
+   * `time`: position in s of the montage; `currentIndex`: index of the current line (`data-i`), −1 = none;
+   * `searchText`: as typed; `viewFrom`, `viewTo`: visible section of the timeline in s of the montage.
+   */
+  state: {
+    time: number;
+    isPlaying: boolean;
+    isFollowing: boolean;
+    currentIndex: number;
+    searchText: string;
+    viewFrom: number;
+    viewTo: number;
+  };
+  /**
+   * Carries out an action.
+   *
+   * @param deviceTrackIndex Only for `soloTrack` and `muteTrack`: the device track of the timeline, counted from 0.
+   *   With it `soloTrack` lets only this track be heard (as the digit keys do). Without it both apply to the track
+   *   that has the focus or lies under the pointer.
+   * @returns `false` if there was nothing to do (e.g. `soloTrack` without a track under the pointer).
+   */
+  run: (actionName: ViewerActionName, deviceTrackIndex?: number) => boolean;
+  /** Jumps to a position (s of the montage). */
+  seek: (seconds: number, options?: SeekOptions) => void;
+  /** Restores a view seen before, without animation. */
+  restore: (viewerViewState: ViewerViewState) => void;
+  /** Takes over remembered playback settings; tracks that are not there any more are left out. */
+  restorePlaybackSettings: (playbackSettings: ViewerPlaybackSettings) => void;
+  /** Opens or closes the context column; without argument it toggles. */
+  toggleContext: (shouldOpen?: boolean) => void;
+}
+
+/** How a jump lands (`ViewerHandle.seek`), beside its position. */
+interface SeekOptions {
+  /** Switches “läuft mit” (follows) back on. */
+  shouldFollow?: boolean;
+  /** The line that is meant (`data-i`); without it, of several lines that begin there the last becomes the current one. */
+  lineIndex?: number;
+}
+
+/**
  * What the viewer can do under a name. The viewer's own key table (in `runViewer`) and the commands of the app (room
  * “Vorschau” (preview)) both refer to these names; `ViewerHandle.run` carries one out. The one list for the script,
  * the room and the page in its frame. Only the type reaches `runViewer` (the function is embedded by itself and must
@@ -124,74 +192,6 @@ export type ViewerActionName = keyof typeof VIEWER_ACTION_NAMES;
  * does itself: the page of the room “Vorschau” (preview) hears the click and leads to the clock.
  */
 export const DEVICE_CLOCK_SYNC_ACTION_NAME = "syncDeviceClock";
-
-/**
- * What is seen in the viewer, in seconds of the montage (the viewer's own scale): what the room “Vorschau” (preview)
- * hears from its embedded viewer and hands back with `ViewerHandle.restore`.
- */
-export interface ViewerViewState {
-  /** Playback position, in seconds from the start of the montage. */
-  positionSeconds: number;
-  /** “läuft mit”: the session transcript follows the playback. */
-  isFollowing: boolean;
-  /**
-   * The line at the top of the session transcript: its position in seconds of the montage and its distance to the
-   * upper edge of the list in px. `null`: none in particular, the current line counts.
-   */
-  topLine: { positionSeconds: number; offsetFromTopPx: number } | null;
-  /**
-   * The current line, as index in `SessionPreview.sessionTranscriptEntryOrigins` (`data-i`); `null`: none, or the
-   * position alone decides. Several lines can begin at the same time (a recording and a photo), and the position would
-   * always mean the last of them.
-   */
-  currentSessionTranscriptEntryIndex: number | null;
-  /** What stands in the search field of the session transcript, as typed; empty: nothing is searched for. */
-  searchText: string;
-  /** The section of the timeline that is zoomed in on, in seconds of the montage; `null`: the whole montage. */
-  visibleTimelineRange: { fromSeconds: number; toSeconds: number } | null;
-}
-
-/** How a jump lands (`ViewerHandle.seek`), beside its position. */
-interface SeekOptions {
-  /** Switches “läuft mit” (follows) back on. */
-  shouldFollow?: boolean;
-  /** The line that is meant (`data-i`); without it, of several lines that begin there the last becomes the current one. */
-  lineIndex?: number;
-}
-
-/** What `runViewer` hangs on `window.feldspur`, as far as the app's embedded viewer and the tests use it. */
-export interface ViewerHandle {
-  /**
-   * `time`: position in s of the montage; `currentIndex`: index of the current line (`data-i`), −1 = none;
-   * `searchText`: as typed; `viewFrom`, `viewTo`: visible section of the timeline in s of the montage.
-   */
-  state: {
-    time: number;
-    isPlaying: boolean;
-    isFollowing: boolean;
-    currentIndex: number;
-    searchText: string;
-    viewFrom: number;
-    viewTo: number;
-  };
-  /**
-   * Carries out an action.
-   *
-   * @param deviceTrackIndex Only for `soloTrack` and `muteTrack`: the device track of the timeline, counted from 0.
-   *   With it `soloTrack` lets only this track be heard (as the digit keys do). Without it both apply to the track
-   *   that has the focus or lies under the pointer.
-   * @returns `false` if there was nothing to do (e.g. `soloTrack` without a track under the pointer).
-   */
-  run: (actionName: ViewerActionName, deviceTrackIndex?: number) => boolean;
-  /** Jumps to a position (s of the montage). */
-  seek: (seconds: number, options?: SeekOptions) => void;
-  /** Restores a view seen before, without animation. */
-  restore: (viewerViewState: ViewerViewState) => void;
-  /** Takes over remembered playback settings; tracks that are not there any more are left out. */
-  restorePlaybackSettings: (playbackSettings: ViewerPlaybackSettings) => void;
-  /** Opens or closes the context column; without argument it toggles. */
-  toggleContext: (shouldOpen?: boolean) => void;
-}
 
 /**
  * Entry point of the viewer, called once when the page loads. `readMp4` is `readMp4Audio`

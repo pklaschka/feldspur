@@ -14,21 +14,12 @@ import { invalidateExportComparisons, invalidateHistory, OVERVIEW_KEY, SESSION_K
 const RUN_KEY = ["exportRun", "run"] as const;
 const PROJECT_OUTCOME_KEY = ["exportRun", "projectOutcome"] as const;
 const SESSION_OUTCOME = "exportOutcome";
-const getSessionOutcomeKey = (sessionId: string) => [SESSION_KEY, sessionId, SESSION_OUTCOME] as const;
 
 /**
  * Key for the mutations that start an export, of a session or of all: a run that was just asked for counts as running
  * before the main process has said so (`useMutationState`, `isMutating`).
  */
 export const EXPORT_RUN_MUTATION_KEY = ["exportRun", "start"] as const;
-
-/**
- * The export that runs, of a session or of all; `null` while none runs. Asked once, then kept in step. After its end it
- * stays a moment longer, until what it changed is answered (`followExportRun`).
- */
-export function getExportRunQuery(platform: Platform) {
-  return queryOptions({ queryKey: RUN_KEY, queryFn: () => platform.getExportRun(), staleTime: Infinity });
-}
 
 /**
  * Listens to what the main process says about the running export and puts it into the cache, whichever part of the app
@@ -81,6 +72,14 @@ export function followExportRun(platform: Platform, client: QueryClient): () => 
   });
 }
 
+/**
+ * The export that runs, of a session or of all; `null` while none runs. Asked once, then kept in step. After its end it
+ * stays a moment longer, until what it changed is answered (`followExportRun`).
+ */
+export function getExportRunQuery(platform: Platform) {
+  return queryOptions({ queryKey: RUN_KEY, queryFn: () => platform.getExportRun(), staleTime: Infinity });
+}
+
 /** How the last export of the session ended; `null` when there is nothing left to say. */
 export function getSessionExportOutcomeQuery(platform: Platform, sessionId: string) {
   return queryOptions({
@@ -114,4 +113,8 @@ export function getProjectExportOutcomeQuery(platform: Platform) {
 /** Puts in how an export of all sessions ended; `null` when a new one starts or the dialog about it was closed. */
 export function setProjectExportOutcome(client: QueryClient, projectExportOutcome: ProjectExportOutcome | null): void {
   client.setQueryData(PROJECT_OUTCOME_KEY, projectExportOutcome);
+}
+
+function getSessionOutcomeKey(sessionId: string) {
+  return [SESSION_KEY, sessionId, SESSION_OUTCOME] as const;
 }

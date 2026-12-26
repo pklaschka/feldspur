@@ -11,19 +11,6 @@ import { useFocusReturnToFrame } from "../src/renderer/rooms/preview/embeddedVie
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-/** A frame, a button and a dialog of the app. */
-function FrameWithDialog() {
-  const frameRef = useRef<HTMLIFrameElement>(null);
-  useFocusReturnToFrame(frameRef);
-  return (
-    <>
-      <iframe ref={frameRef} title="Vorschau" tabIndex={0} />
-      <button type="button">Knopf</button>
-      <dialog />
-    </>
-  );
-}
-
 describe("focus after a dialog over the frame", () => {
   let root: Root;
   let focusFrame: ReturnType<typeof vi.fn>;
@@ -65,3 +52,16 @@ describe("focus after a dialog over the frame", () => {
     expect(focusFrame).not.toHaveBeenCalled();
   });
 });
+
+/** A frame, a button and a dialog of the app. */
+function FrameWithDialog() {
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  useFocusReturnToFrame(frameRef);
+  return (
+    <>
+      <iframe ref={frameRef} title="Vorschau" tabIndex={0} />
+      <button type="button">Knopf</button>
+      <dialog />
+    </>
+  );
+}

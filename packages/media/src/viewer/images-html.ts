@@ -17,20 +17,6 @@ export interface ImagesHtmlInput {
   isScanOnly: boolean;
 }
 
-/** An embedded image as a button (the script enlarges it), named by `caption`; without an image the text says so. */
-function formatEmbeddedImageHtml(imageRef: ImageRef, still: Still | null, caption: string): string {
-  if (!still) {
-    const pageText = imageRef.diaryEntryFrame ? `S. ${imageRef.diaryEntryFrame.scanPageIndex + 1} ` : "";
-    return `<span class="no-image">${escapeHtml(`[Scan ${pageText}nicht eingebettet, siehe Originaldatei]`)}</span>`;
-  }
-  const source = `data:image/jpeg;base64,${still.jpegData.toString("base64")}`;
-  return `<button class="image" type="button" aria-label="Bild vergrößern: ${escapeHtml(caption)}"><img src="${source}" width="${still.width}" height="${still.height}" alt="${escapeHtml(imageRef.imageDescription ?? caption)}" loading="lazy" decoding="async"></button>`;
-}
-
-/** The place of an image the app loads itself, by its number in `ViewerParts.images`. */
-const formatImagePlaceHtml = (imageRef: ImageRef, imageRefIndex: number, caption: string) =>
-  `<button class="image" type="button" aria-label="Bild vergrößern: ${escapeHtml(caption)}"><img data-img="${imageRefIndex}" alt="${escapeHtml(imageRef.imageDescription ?? caption)}"></button>`;
-
 /**
  * All images of a line or a context item; empty without any.
  *
@@ -48,4 +34,19 @@ export function formatImagesHtml(input: ImagesHtmlInput, imageRefsToLoad?: Image
       : formatEmbeddedImageHtml(imageRef, stills[imageIndex] ?? null, caption);
   });
   return `<div class="images">${imagesHtml.join("")}</div>`;
+}
+
+/** An embedded image as a button (the script enlarges it), named by `caption`; without an image the text says so. */
+function formatEmbeddedImageHtml(imageRef: ImageRef, still: Still | null, caption: string): string {
+  if (!still) {
+    const pageText = imageRef.diaryEntryFrame ? `S. ${imageRef.diaryEntryFrame.scanPageIndex + 1} ` : "";
+    return `<span class="no-image">${escapeHtml(`[Scan ${pageText}nicht eingebettet, siehe Originaldatei]`)}</span>`;
+  }
+  const source = `data:image/jpeg;base64,${still.jpegData.toString("base64")}`;
+  return `<button class="image" type="button" aria-label="Bild vergrößern: ${escapeHtml(caption)}"><img src="${source}" width="${still.width}" height="${still.height}" alt="${escapeHtml(imageRef.imageDescription ?? caption)}" loading="lazy" decoding="async"></button>`;
+}
+
+/** The place of an image the app loads itself, by its number in `ViewerParts.images`. */
+function formatImagePlaceHtml(imageRef: ImageRef, imageRefIndex: number, caption: string) {
+  return `<button class="image" type="button" aria-label="Bild vergrößern: ${escapeHtml(caption)}"><img data-img="${imageRefIndex}" alt="${escapeHtml(imageRef.imageDescription ?? caption)}"></button>`;
 }

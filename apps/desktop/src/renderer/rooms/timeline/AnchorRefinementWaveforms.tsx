@@ -15,9 +15,6 @@ import { observeDevicePixelSize, type DevicePixelSize } from "./devicePixelSize.
 import { WaveformPicture } from "./WaveformPicture.tsx";
 import styles from "./AnchorRefinementWaveforms.module.css";
 
-/** An arrow key moves the waveform by this fraction of what is visible; with Shift ten times as far. */
-const KEY_STEP_VISIBLE_DURATION_FRACTION = 1 / 500;
-
 /** Properties of `AnchorRefinementWaveforms`. */
 export interface AnchorRefinementWaveformsProps {
   anchorRefinement: AnchorRefinement;
@@ -27,6 +24,9 @@ export interface AnchorRefinementWaveformsProps {
   /** Moves the lower waveform to a new offset. */
   onMove: (refinementOffsetMs: number) => void;
 }
+
+/** An arrow key moves the waveform by this fraction of what is visible; with Shift ten times as far. */
+const KEY_STEP_VISIBLE_DURATION_FRACTION = 1 / 500;
 
 /**
  * The two waveforms of fine alignment laid over each other in one area, with the line of the moment through its
@@ -85,45 +85,6 @@ export function AnchorRefinementWaveforms(props: AnchorRefinementWaveformsProps)
       <WaveformCaption anchorPoint={deviceClockPoint} isMoved />
     </div>
   );
-}
-
-/**
- * What makes the area the slider that moves the lower waveform: its role, its name and what it says of its value. The value is how far the
- * waveform moved to the right, so → raises it, as on any slider; the waveform's move to the right is a move of the
- * point under the line to the left (`refinementOffsetMs` falls).
- *
- * @returns The attributes for the slider's element: role and focus, its name, its value in ms and in words, and how
- *   far it goes.
- */
-function useSliderProps(anchorRefinement: AnchorRefinement, refinementOffsetMs: number) {
-  const { t, i18n } = useLingui();
-  const deviceClockLabel = anchorRefinement.deviceClockPoint.source.label;
-  const rightwardMoveDurationMs = -refinementOffsetMs;
-  const { minRefinementOffsetMs, maxRefinementOffsetMs } = getRefinementOffsetLimits(anchorRefinement);
-  const moveSeconds = formatSecondsDigits(rightwardMoveDurationMs, i18n.locale, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-    signDisplay: "exceptZero",
-  });
-  return {
-    role: "slider",
-    tabIndex: 0,
-    "aria-orientation": "horizontal",
-    "aria-label": t({
-      comment:
-        "Name of the lower waveform of fine alignment, a slider; {deviceClockLabel}: short label of the recording",
-      message: `Welle von ${deviceClockLabel} verschieben`,
-    }),
-    "aria-valuenow": rightwardMoveDurationMs,
-    // A file of unknown length lets the waveform go on to the left without end.
-    "aria-valuemin": maxRefinementOffsetMs === null ? undefined : -maxRefinementOffsetMs,
-    "aria-valuemax": -minRefinementOffsetMs,
-    "aria-valuetext": t({
-      comment:
-        "Value of the slider that moves the lower waveform of fine alignment; {moveSeconds}: seconds the waveform is moved, with two decimals, + to the right, − to the left",
-      message: `${moveSeconds} s`,
-    }),
-  } as const;
 }
 
 /**
@@ -191,6 +152,45 @@ function PreviousAlignmentMark(props: { refinementOffsetMs: number; visibleDurat
       title={title}
     />
   );
+}
+
+/**
+ * What makes the area the slider that moves the lower waveform: its role, its name and what it says of its value. The value is how far the
+ * waveform moved to the right, so → raises it, as on any slider; the waveform's move to the right is a move of the
+ * point under the line to the left (`refinementOffsetMs` falls).
+ *
+ * @returns The attributes for the slider's element: role and focus, its name, its value in ms and in words, and how
+ *   far it goes.
+ */
+function useSliderProps(anchorRefinement: AnchorRefinement, refinementOffsetMs: number) {
+  const { t, i18n } = useLingui();
+  const deviceClockLabel = anchorRefinement.deviceClockPoint.source.label;
+  const rightwardMoveDurationMs = -refinementOffsetMs;
+  const { minRefinementOffsetMs, maxRefinementOffsetMs } = getRefinementOffsetLimits(anchorRefinement);
+  const moveSeconds = formatSecondsDigits(rightwardMoveDurationMs, i18n.locale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+    signDisplay: "exceptZero",
+  });
+  return {
+    role: "slider",
+    tabIndex: 0,
+    "aria-orientation": "horizontal",
+    "aria-label": t({
+      comment:
+        "Name of the lower waveform of fine alignment, a slider; {deviceClockLabel}: short label of the recording",
+      message: `Welle von ${deviceClockLabel} verschieben`,
+    }),
+    "aria-valuenow": rightwardMoveDurationMs,
+    // A file of unknown length lets the waveform go on to the left without end.
+    "aria-valuemin": maxRefinementOffsetMs === null ? undefined : -maxRefinementOffsetMs,
+    "aria-valuemax": -minRefinementOffsetMs,
+    "aria-valuetext": t({
+      comment:
+        "Value of the slider that moves the lower waveform of fine alignment; {moveSeconds}: seconds the waveform is moved, with two decimals, + to the right, − to the left",
+      message: `${moveSeconds} s`,
+    }),
+  } as const;
 }
 
 /**

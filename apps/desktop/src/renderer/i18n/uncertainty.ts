@@ -9,6 +9,15 @@ import { MINUTE_DURATION_MS } from "@feldspur/core/time";
 import { formatDurationShort, formatSecondsDigits } from "./format.ts";
 
 /**
+ * The question above the choices of a precision, wherever a time of day is typed by hand (material, sidebar of a file,
+ * “Anker setzen”), so it reads the same everywhere.
+ */
+export const PRECISION_QUESTION = msg({
+  comment: "Label above the choices of how exactly a typed time of day is known (“auf 1 Min.”, “auf 5 Min.”)",
+  message: "Wie genau?",
+});
+
+/**
  * Formats a ± uncertainty with its unit, as the design writes it: below a minute in seconds with up to two decimals
  * and “s” (“0,1 s”, “1 s”, “30 s”), since `Intl` would write “Sek.”; from a minute on in whole minutes and hours
  * (“1 Min.”, “15 Min.”).
@@ -27,15 +36,6 @@ export function formatUncertainty(uncertaintyMs: number, i18n: I18n): string {
     }),
   );
 }
-
-/**
- * The question above the choices of a precision, wherever a time of day is typed by hand (material, sidebar of a file,
- * “Anker setzen”), so it reads the same everywhere.
- */
-export const PRECISION_QUESTION = msg({
-  comment: "Label above the choices of how exactly a typed time of day is known (“auf 1 Min.”, “auf 5 Min.”)",
-  message: "Wie genau?",
-});
 
 /**
  * Formats one choice of how exactly a time is known, as the design writes it: “auf 1 s”, “auf 5 Min.”.

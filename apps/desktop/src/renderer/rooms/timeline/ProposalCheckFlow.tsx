@@ -12,14 +12,6 @@ import { setSyncedClockUndoMessageText } from "./syncedClockMessage.ts";
 import { useStereoPairPlayer } from "./useStereoPairPlayer.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 
-/** What can be decided about a suggestion in the pane, each with the call to the main process that does it. */
-const PROPOSAL_DECISIONS = {
-  /** “Übernehmen”: the suggestion becomes the device's anchor. */
-  accept: (platform: Platform, anchorId: string) => platform.confirmAnchor(anchorId),
-  /** “Verwerfen”: the suggestion goes. */
-  discard: (platform: Platform, anchorId: string) => platform.removeAnchor(anchorId),
-} as const satisfies Record<string, (platform: Platform, anchorId: string) => Promise<SessionView>>;
-
 /** Properties of `ProposalCheckFlow`. */
 export interface ProposalCheckProps {
   sessionView: SessionView;
@@ -29,6 +21,14 @@ export interface ProposalCheckProps {
   /** Called after the suggestion was accepted (`isAccepted`) or discarded: the table of clocks comes back. */
   onClose: (isAccepted: boolean) => void;
 }
+
+/** What can be decided about a suggestion in the pane, each with the call to the main process that does it. */
+const PROPOSAL_DECISIONS = {
+  /** “Übernehmen”: the suggestion becomes the device's anchor. */
+  accept: (platform: Platform, anchorId: string) => platform.confirmAnchor(anchorId),
+  /** “Verwerfen”: the suggestion goes. */
+  discard: (platform: Platform, anchorId: string) => platform.removeAnchor(anchorId),
+} as const satisfies Record<string, (platform: Platform, anchorId: string) => Promise<SessionView>>;
 
 /**
  * “Zur Kontrolle anhören” for a suggestion, in the task panel: its two recordings sound together as the suggestion

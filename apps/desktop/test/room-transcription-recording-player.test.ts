@@ -34,6 +34,9 @@ const SESSION: RecordingPlayerSession = {
 /** `readyState` of a medium that has read its header. */
 const HAVE_METADATA = 1;
 
+/** The frames the player asked for and that have not run yet. */
+let pendingFrames: FrameRequestCallback[] = [];
+
 /** A media element as far as the player uses it: it plays and pauses on request and reports what a real one would. */
 class StandInMedium extends EventTarget {
   currentTime = 0;
@@ -63,48 +66,6 @@ class StandInMedium extends EventTarget {
   advance(durationMs: number): void {
     this.currentTime += durationMs / 1000;
   }
-}
-
-const asMediaElement = (medium: StandInMedium) => medium as unknown as HTMLMediaElement;
-
-/** The frames the player asked for and that have not run yet. */
-let pendingFrames: FrameRequestCallback[] = [];
-/** Lets one frame pass: everything asked for so far runs once. */
-function runFrame(): void {
-  const frames = pendingFrames;
-  pendingFrames = [];
-  for (const frame of frames) frame(0);
-}
-
-function createPlayer(options: Partial<RecordingMediaPlayerOptions> = {}) {
-  const audioSourceSounds: StandInMedium[] = [];
-  const reportPlainDateTimeMs = vi.fn();
-  const player = new RecordingMediaPlayer({
-    sourceId: "open",
-    session: SESSION,
-    positionMediaMs: 0,
-    playbackRate: 1,
-    audioSourceId: "open",
-    createAudioSourceSound: () => {
-      const audioSourceSound = new StandInMedium();
-      audioSourceSounds.push(audioSourceSound);
-      return audioSourceSound as unknown as AudioSourceSound;
-    },
-    applyVolume: vi.fn(),
-    releaseVolume: vi.fn(),
-    reportPlainDateTimeMs,
-    ...options,
-  });
-  const medium = new StandInMedium();
-  return { player, medium, audioSourceSounds, reportPlainDateTimeMs };
-}
-
-/** A player whose medium is attached and ready. */
-function createReadyPlayer(options: Partial<RecordingMediaPlayerOptions> = {}) {
-  const created = createPlayer(options);
-  created.player.attach(asMediaElement(created.medium));
-  created.medium.becomeReady();
-  return created;
 }
 
 describe("player of the open recording", () => {
@@ -466,3 +427,45 @@ describe("player of the open recording", () => {
     expect(player.getSnapshot()).toMatchObject({ isPlaying: false, positionMediaMs: 180_000 });
   });
 });
+
+/** Lets one frame pass: everything asked for so far runs once. */
+function runFrame(): void {
+  const frames = pendingFrames;
+  pendingFrames = [];
+  for (const frame of frames) frame(0);
+}
+
+/** A player whose medium is attached and ready. */
+function createReadyPlayer(options: Partial<RecordingMediaPlayerOptions> = {}) {
+  const created = createPlayer(options);
+  created.player.attach(asMediaElement(created.medium));
+  created.medium.becomeReady();
+  return created;
+}
+
+function asMediaElement(medium: StandInMedium) {
+  return medium as unknown as HTMLMediaElement;
+}
+
+function createPlayer(options: Partial<RecordingMediaPlayerOptions> = {}) {
+  const audioSourceSounds: StandInMedium[] = [];
+  const reportPlainDateTimeMs = vi.fn();
+  const player = new RecordingMediaPlayer({
+    sourceId: "open",
+    session: SESSION,
+    positionMediaMs: 0,
+    playbackRate: 1,
+    audioSourceId: "open",
+    createAudioSourceSound: () => {
+      const audioSourceSound = new StandInMedium();
+      audioSourceSounds.push(audioSourceSound);
+      return audioSourceSound as unknown as AudioSourceSound;
+    },
+    applyVolume: vi.fn(),
+    releaseVolume: vi.fn(),
+    reportPlainDateTimeMs,
+    ...options,
+  });
+  const medium = new StandInMedium();
+  return { player, medium, audioSourceSounds, reportPlainDateTimeMs };
+}

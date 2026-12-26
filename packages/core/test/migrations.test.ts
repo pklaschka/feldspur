@@ -37,8 +37,6 @@ const FROZEN = [
   "4be265cdc492802f",
 ];
 
-const getFingerprint = (sql: string) => createHash("sha256").update(sql).digest("hex").slice(0, 16);
-
 let folder: string;
 let file: string;
 beforeEach(() => {
@@ -1027,3 +1025,7 @@ describe("migrations of the project file", () => {
     },
   );
 });
+
+function getFingerprint(sql: string) {
+  return createHash("sha256").update(sql).digest("hex").slice(0, 16);
+}

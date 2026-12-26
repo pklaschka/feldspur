@@ -12,4 +12,6 @@
 export const MEDIA_SCHEME = "feldspur-media";
 
 /** Address of a source for `<img>`, `<audio>`, `<video>` and pdf.js. */
-export const getMediaUrl = (sourceId: string) => `${MEDIA_SCHEME}://source/${encodeURIComponent(sourceId)}`;
+export function getMediaUrl(sourceId: string) {
+  return `${MEDIA_SCHEME}://source/${encodeURIComponent(sourceId)}`;
+}

@@ -11,6 +11,9 @@ import { updateSessionDateFromMaterial } from "../material-date.ts";
 import { getSessionView } from "../view.ts";
 import type { CallArgs, CallChannel, CallReply, SessionView } from "../../shared/api.ts";
 
+/** A channel whose call replies with the new view of the changed session: its reply type takes a `SessionView`. */
+type SessionChangeChannel = { [C in CallChannel]: SessionView extends CallReply<C> ? C : never }[CallChannel];
+
 /**
  * Register an IPC call that changes data, as one undo step with the label `label`. Whatever `handler` returns goes back
  * to the UI; if it builds a view as well, that happens in the same step, which does no harm because it writes nothing.
@@ -26,17 +29,6 @@ export function handleUndoableChange<C extends CallChannel>(
     const text = typeof label === "string" ? label : label(store, ...args);
     return store.history.record(text, () => handler(event, ...args));
   });
-}
-
-/** A channel whose call replies with the new view of the changed session: its reply type takes a `SessionView`. */
-type SessionChangeChannel = { [C in CallChannel]: SessionView extends CallReply<C> ? C : never }[CallChannel];
-
-/** Where the session's files lie, by source id; files without a place are missing. */
-function getStartPlainDateTimeMsBySourceId(store: ProjectStore, sessionId: string): Map<Id, PlainDateTimeMs> {
-  // A step can create the session it answers; before it, there was nothing to lie anywhere.
-  if (!store.listSessions().some((session) => session.id === sessionId)) return new Map();
-  const { placements } = resolveTimeline(store.loadResolveInput(sessionId));
-  return new Map([...placements].map(([sourceId, placement]) => [sourceId, placement.startPlainDateTimeMs]));
 }
 
 /**
@@ -73,4 +65,12 @@ export function handleSessionChange<C extends SessionChangeChannel>(
     // through the generic `C`, hence the assertion.
     return getSessionView(store, sessionId, previousStartPlainDateTimeMsBySourceId) as CallReply<C>;
   });
+}
+
+/** Where the session's files lie, by source id; files without a place are missing. */
+function getStartPlainDateTimeMsBySourceId(store: ProjectStore, sessionId: string): Map<Id, PlainDateTimeMs> {
+  // A step can create the session it answers; before it, there was nothing to lie anywhere.
+  if (!store.listSessions().some((session) => session.id === sessionId)) return new Map();
+  const { placements } = resolveTimeline(store.loadResolveInput(sessionId));
+  return new Map([...placements].map(([sourceId, placement]) => [sourceId, placement.startPlainDateTimeMs]));
 }

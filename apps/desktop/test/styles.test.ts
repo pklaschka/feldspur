@@ -6,9 +6,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
 
-const read = (file: string) => readFileSync(new URL(`../src/renderer/${file}`, import.meta.url), "utf8");
-const stripComments = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-
 describe("order of the layers", () => {
   it.each`
     entry                 | sheet
@@ -23,3 +20,10 @@ describe("order of the layers", () => {
     expect(stripComments(read("styles.css")).trimStart()).toMatch(/^@layer reset, base, ui, app;/);
   });
 });
+
+function read(file: string) {
+  return readFileSync(new URL(`../src/renderer/${file}`, import.meta.url), "utf8");
+}
+function stripComments(text: string) {
+  return text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+}

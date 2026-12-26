@@ -10,46 +10,6 @@ import { CITATION, PROJECT } from "./fixtures.ts";
 
 type CalendarMarkTimes = [calendarMarkKind: CalendarMarkKind, from: [number, number], to?: [number, number]];
 
-/** Marks of one day from clock times (hours, minutes); a mark without an end is a point in time. */
-function createCalendarMarks(date: string, markTimes: readonly CalendarMarkTimes[]): CalendarMark[] {
-  const getPlainDateTimeMsAt = ([hour, minute]: [number, number]) =>
-    toPlainDateTimeMs(Temporal.PlainDate.from(date).toPlainDateTime({ hour, minute }));
-  return markTimes.map(([calendarMarkKind, from, to]) => ({
-    calendarMarkKind,
-    startPlainDateTimeMs: getPlainDateTimeMsAt(from),
-    endPlainDateTimeMs: getPlainDateTimeMsAt(to ?? from),
-  }));
-}
-
-/** One session's figures; `part` holds what differs from an empty session. */
-function createOverviewSession(index: number, part: Partial<OverviewSession>): OverviewSession {
-  const session = PROJECT.sessions[index]!;
-  return {
-    sessionId: session.id,
-    title: session.title,
-    date: session.date,
-    place: index === 2 ? "Elefantenhaus" : session.place,
-    presentPersons: [],
-    material: [],
-    sources: 0,
-    unsynced: 0,
-    expectedExportOutput: {
-      sessionTranscriptLineCount: 0,
-      context: 0,
-      durationMs: 0,
-      montageModeLabel: "Echtzeit",
-      montageId: "",
-      montageVideoId: "",
-      video: true,
-      farFromDate: 0,
-    },
-    exported: "none",
-    exportedAt: null,
-    marks: [],
-    ...part,
-  };
-}
-
 const SHARED_EXPORT_OUTPUT = { context: 0, montageModeLabel: "Echtzeit", video: true, farFromDate: 0 };
 
 /** Dataset details of a project that has filled them in. */
@@ -174,3 +134,43 @@ export const OVERVIEW: ProjectOverview = {
     createOverviewSession(2, {}),
   ],
 };
+
+/** Marks of one day from clock times (hours, minutes); a mark without an end is a point in time. */
+function createCalendarMarks(date: string, markTimes: readonly CalendarMarkTimes[]): CalendarMark[] {
+  const getPlainDateTimeMsAt = ([hour, minute]: [number, number]) =>
+    toPlainDateTimeMs(Temporal.PlainDate.from(date).toPlainDateTime({ hour, minute }));
+  return markTimes.map(([calendarMarkKind, from, to]) => ({
+    calendarMarkKind,
+    startPlainDateTimeMs: getPlainDateTimeMsAt(from),
+    endPlainDateTimeMs: getPlainDateTimeMsAt(to ?? from),
+  }));
+}
+
+/** One session's figures; `part` holds what differs from an empty session. */
+function createOverviewSession(index: number, part: Partial<OverviewSession>): OverviewSession {
+  const session = PROJECT.sessions[index]!;
+  return {
+    sessionId: session.id,
+    title: session.title,
+    date: session.date,
+    place: index === 2 ? "Elefantenhaus" : session.place,
+    presentPersons: [],
+    material: [],
+    sources: 0,
+    unsynced: 0,
+    expectedExportOutput: {
+      sessionTranscriptLineCount: 0,
+      context: 0,
+      durationMs: 0,
+      montageModeLabel: "Echtzeit",
+      montageId: "",
+      montageVideoId: "",
+      video: true,
+      farFromDate: 0,
+    },
+    exported: "none",
+    exportedAt: null,
+    marks: [],
+    ...part,
+  };
+}

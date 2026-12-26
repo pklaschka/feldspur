@@ -30,7 +30,7 @@ vi.mock("electron", () => ({
   ipcMain: { on: () => {}, handle: () => {} },
   powerSaveBlocker: fakePowerSaveBlocker(),
 }));
-const { runSessionExport } = await import("../src/main/export.ts");
+const { runSessionExport } = await import("../src/main/session-export.ts");
 const { abortExport, getSessionExportOutcome } = await import("../src/main/export-run.ts");
 const { getOneTimeExportFolder, setOneTimeExportFolder } = await import("../src/main/one-time-export-folder.ts");
 const { setWindow } = await import("../src/main/state.ts");
@@ -41,15 +41,6 @@ const { getProjectExportOverview } = await import("../src/main/project-export-ov
 const { getSessionExportOverview } = await import("../src/main/session-export-overview.ts");
 
 const SETTINGS = ProjectExportDefaults.parse({ video: false, roCrate: false });
-
-/** Every file below a folder with its content. */
-const readFolder = (folder: string) =>
-  Object.fromEntries(
-    readdirSync(folder, { recursive: true, withFileTypes: true })
-      .filter((entry) => entry.isFile())
-      .map((entry) => join(entry.parentPath, entry.name))
-      .map((path) => [path, readFileSync(path, "hex")]),
-  );
 
 describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
   let folder: string;
@@ -544,3 +535,13 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
     });
   });
 });
+
+/** Every file below a folder with its content. */
+function readFolder(folder: string) {
+  return Object.fromEntries(
+    readdirSync(folder, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => join(entry.parentPath, entry.name))
+      .map((path) => [path, readFileSync(path, "hex")]),
+  );
+}

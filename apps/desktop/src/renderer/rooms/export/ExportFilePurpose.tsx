@@ -23,6 +23,56 @@ export function SessionTranscriptPurpose(props: { sessionTranscriptLineCount: nu
   );
 }
 
+/**
+ * What the row of the montage video says: its length and cut; while it is being rendered, the segment and the time
+ * of day the montage has reached; once it lies in the folder, also its format; while it is not chosen, what leaving it
+ * out saves.
+ *
+ * @param props.isRealtime The cut this session gets.
+ * @param props.montagePosition Where the rendering is; `null` while it does not run.
+ * @param props.isInFolder The video lies in the folder in its current state.
+ */
+export function MontageVideoPurpose(props: {
+  sessionExportOverview: SessionExportOverview;
+  exportSettings: ExportSettings;
+  isChosen: boolean;
+  isRealtime: boolean;
+  montagePosition: MontagePosition | null;
+  isInFolder: boolean;
+}) {
+  const { sessionExportOverview, exportSettings, isRealtime } = props;
+  const { montageDurationMs, montageVideoEstimate } = sessionExportOverview;
+  if (!props.isChosen) return <SavingsWithoutMontageVideo montageVideoEstimate={montageVideoEstimate} />;
+  if (props.montagePosition) return <MontagePositionText montagePosition={props.montagePosition} />;
+  if (props.isInFolder)
+    return (
+      <WrittenMontageVideoText
+        montageDurationMs={montageDurationMs}
+        exportSettings={exportSettings}
+        isRealtime={isRealtime}
+      />
+    );
+  return <PlannedMontageVideoText montageDurationMs={montageDurationMs} isRealtime={isRealtime} />;
+}
+
+/**
+ * What the row of the viewer says while the montage video is not chosen: that the viewer needs it, and the link
+ * “Beides ausgeben” that chooses both.
+ */
+export function ViewerNeedsVideoNote(props: { onChooseBoth: () => void; isDisabled: boolean }) {
+  const { t } = useLingui();
+  return (
+    <>
+      <strong className={styles.exportFilePurpose}>{t(VIEWER_NEEDS_VIDEO_TEXT)}</strong>{" "}
+      <LinkButton onClick={props.onChooseBoth} disabled={props.isDisabled}>
+        <Trans comment="Room “Ausgabe”, row of the viewer: link that chooses montage video and viewer">
+          Beides ausgeben
+        </Trans>
+      </LinkButton>
+    </>
+  );
+}
+
 /** “nicht gewählt · spart etwa 2,1 GB und 19 Minuten”: what leaving the montage video out saves. */
 function SavingsWithoutMontageVideo(props: { montageVideoEstimate: SessionExportOverview["montageVideoEstimate"] }) {
   const { i18n } = useLingui();
@@ -87,55 +137,5 @@ function PlannedMontageVideoText(props: { montageDurationMs: number; isRealtime:
     <Trans comment="Room “Ausgabe”, row of the montage video cut by episodes; {montageDuration}: like “1 Std., 20 Min.”">
       {montageDuration}, nach Episoden geschnitten, ohne Zwischenzeiten
     </Trans>
-  );
-}
-
-/**
- * What the row of the montage video says: its length and cut; while it is being rendered, the segment and the time
- * of day the montage has reached; once it lies in the folder, also its format; while it is not chosen, what leaving it
- * out saves.
- *
- * @param props.isRealtime The cut this session gets.
- * @param props.montagePosition Where the rendering is; `null` while it does not run.
- * @param props.isInFolder The video lies in the folder in its current state.
- */
-export function MontageVideoPurpose(props: {
-  sessionExportOverview: SessionExportOverview;
-  exportSettings: ExportSettings;
-  isChosen: boolean;
-  isRealtime: boolean;
-  montagePosition: MontagePosition | null;
-  isInFolder: boolean;
-}) {
-  const { sessionExportOverview, exportSettings, isRealtime } = props;
-  const { montageDurationMs, montageVideoEstimate } = sessionExportOverview;
-  if (!props.isChosen) return <SavingsWithoutMontageVideo montageVideoEstimate={montageVideoEstimate} />;
-  if (props.montagePosition) return <MontagePositionText montagePosition={props.montagePosition} />;
-  if (props.isInFolder)
-    return (
-      <WrittenMontageVideoText
-        montageDurationMs={montageDurationMs}
-        exportSettings={exportSettings}
-        isRealtime={isRealtime}
-      />
-    );
-  return <PlannedMontageVideoText montageDurationMs={montageDurationMs} isRealtime={isRealtime} />;
-}
-
-/**
- * What the row of the viewer says while the montage video is not chosen: that the viewer needs it, and the link
- * “Beides ausgeben” that chooses both.
- */
-export function ViewerNeedsVideoNote(props: { onChooseBoth: () => void; isDisabled: boolean }) {
-  const { t } = useLingui();
-  return (
-    <>
-      <strong className={styles.exportFilePurpose}>{t(VIEWER_NEEDS_VIDEO_TEXT)}</strong>{" "}
-      <LinkButton onClick={props.onChooseBoth} disabled={props.isDisabled}>
-        <Trans comment="Room “Ausgabe”, row of the viewer: link that chooses montage video and viewer">
-          Beides ausgeben
-        </Trans>
-      </LinkButton>
-    </>
   );
 }

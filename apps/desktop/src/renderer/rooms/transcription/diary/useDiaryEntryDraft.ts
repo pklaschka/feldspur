@@ -24,9 +24,6 @@ import {
 } from "./useDiaryEntryDraftSaves.ts";
 import { useSessionSaveQueue, type SessionSaveQueue } from "./useSessionSaveQueue.ts";
 
-/** How long after the last key press the text saves itself, in ms: one burst of typing is one step for “Rückgängig”. */
-export const TYPING_PAUSE_DURATION_MS = toMilliseconds({ milliseconds: 800 });
-
 /** What `useDiaryEntryDraft` gives the sheet. */
 export interface DiaryEntryDraftHandle {
   draft: DiaryEntryDraft;
@@ -58,41 +55,8 @@ export interface DiaryEntryDraftHandle {
   stopSaving: () => void;
 }
 
-/**
- * Replaces the draft by the entry's fields when the project changed them from elsewhere (“Rückgängig”, another
- * window); the sheet's own saves come back as it sent them and change nothing.
- */
-function useProjectChangeAdoption(
-  sessionId: string,
-  diaryEntry: DiaryEntryView,
-  memoryRef: RefObject<DraftMemory>,
-  adoptDraft: (draft: DiaryEntryDraft) => void,
-): void {
-  const platform = usePlatform();
-  const queryClient = useQueryClient();
-  const { diaryEntryMode, shortText, fullText, title, isTranscribed } = diaryEntry;
-  // Takes over the entry from the project unless it is what this sheet stored.
-  const adoptProjectChange = useEffectEvent(() => {
-    // From the cache, not from the last rendering: that one may lie one own save behind.
-    const sessionView = queryClient.getQueryData(getSessionViewQuery(platform, sessionId).queryKey);
-    const latestDiaryEntry = sessionView?.diaryEntries.find((candidate) => candidate.id === diaryEntry.id);
-    if (!latestDiaryEntry) return;
-    const project = getSavedDiaryEntryState(latestDiaryEntry);
-    const memory = memoryRef.current;
-    const isOwnSave =
-      isSameDiaryEntryDraft(project, memory.ownReply) && project.isTranscribed === memory.ownReply.isTranscribed;
-    if (isOwnSave) return;
-    memory.ownReply = project;
-    memory.sent = getSavedDiaryEntryDraft(latestDiaryEntry);
-    // A choice that was undone is not made again as the sheet is left.
-    memory.isDiaryEntryModeChosen = false;
-    clearTimeout(memory.pauseTimer);
-    adoptDraft({ ...memory.sent, diaryEntryMode: getShownDiaryEntryMode(latestDiaryEntry) });
-  });
-  // Syncs the draft (state of the sheet) with the entry in the project whenever the project's fields change: its own
-  // saves come back unchanged, anything else replaces what the sheet shows.
-  useEffect(() => adoptProjectChange(), [diaryEntryMode, shortText, fullText, title, isTranscribed]);
-}
+/** How long after the last key press the text saves itself, in ms: one burst of typing is one step for “Rückgängig”. */
+export const TYPING_PAUSE_DURATION_MS = toMilliseconds({ milliseconds: 800 });
 
 /**
  * The draft of one diary entry in the diary transcription sheet. The sheet is mounted per entry (`key`), so the draft
@@ -153,4 +117,40 @@ export function useDiaryEntryDraft(sessionId: string, diaryEntry: DiaryEntryView
       clearTimeout(memoryRef.current.pauseTimer);
     },
   };
+}
+
+/**
+ * Replaces the draft by the entry's fields when the project changed them from elsewhere (“Rückgängig”, another
+ * window); the sheet's own saves come back as it sent them and change nothing.
+ */
+function useProjectChangeAdoption(
+  sessionId: string,
+  diaryEntry: DiaryEntryView,
+  memoryRef: RefObject<DraftMemory>,
+  adoptDraft: (draft: DiaryEntryDraft) => void,
+): void {
+  const platform = usePlatform();
+  const queryClient = useQueryClient();
+  const { diaryEntryMode, shortText, fullText, title, isTranscribed } = diaryEntry;
+  // Takes over the entry from the project unless it is what this sheet stored.
+  const adoptProjectChange = useEffectEvent(() => {
+    // From the cache, not from the last rendering: that one may lie one own save behind.
+    const sessionView = queryClient.getQueryData(getSessionViewQuery(platform, sessionId).queryKey);
+    const latestDiaryEntry = sessionView?.diaryEntries.find((candidate) => candidate.id === diaryEntry.id);
+    if (!latestDiaryEntry) return;
+    const project = getSavedDiaryEntryState(latestDiaryEntry);
+    const memory = memoryRef.current;
+    const isOwnSave =
+      isSameDiaryEntryDraft(project, memory.ownReply) && project.isTranscribed === memory.ownReply.isTranscribed;
+    if (isOwnSave) return;
+    memory.ownReply = project;
+    memory.sent = getSavedDiaryEntryDraft(latestDiaryEntry);
+    // A choice that was undone is not made again as the sheet is left.
+    memory.isDiaryEntryModeChosen = false;
+    clearTimeout(memory.pauseTimer);
+    adoptDraft({ ...memory.sent, diaryEntryMode: getShownDiaryEntryMode(latestDiaryEntry) });
+  });
+  // Syncs the draft (state of the sheet) with the entry in the project whenever the project's fields change: its own
+  // saves come back unchanged, anything else replaces what the sheet shows.
+  useEffect(() => adoptProjectChange(), [diaryEntryMode, shortText, fullText, title, isTranscribed]);
 }

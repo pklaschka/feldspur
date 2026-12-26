@@ -6,6 +6,27 @@
  * plans them, `apps/desktop/src/main/` hands both to the UI (`shared/api/export.ts`).
  */
 
+/** A file of the running (or just ended) export with its state. */
+export interface ExportFileProgress {
+  exportFileKind: ExportFileKind;
+  /** Name in the session's export folder; `Originale/` for all copies of the originals together. */
+  name: string;
+  state: ExportFileState;
+  /** Size of what lies in the folder (all copies of the originals together); null while it is not finished. */
+  sizeBytes: number | null;
+}
+
+/** One row of the list in the room “Ausgabe”: a kind of file and what the next export does with it. */
+export interface PlannedExportFile {
+  exportFileKind: ExportFileKind;
+  /** Whether the defaults include it; session transcript, document variables and companion log always. */
+  isChosen: boolean;
+  nextAction: ExportFileNextAction;
+  /** Size in bytes: of the file in the folder, or an estimate (`isSizeEstimated`); null: not known. */
+  sizeBytes: number | null;
+  isSizeEstimated: boolean;
+}
+
 /** The files an export can contain, in the order of the list in the room “Ausgabe”. */
 export const EXPORT_FILE_KINDS = {
   /** Session transcript (.docx); always included, like the next two. */
@@ -49,15 +70,6 @@ const EXPORT_FILE_KIND_BY_NAME_PATTERN: readonly [RegExp, ExportFileKind][] = [
   [/\.html$/, "viewer"],
 ];
 
-/**
- * The kind of a file of an export, by its name in the session's export folder (as in `ExportRecord.files`).
- *
- * @returns null for a name no export writes.
- */
-export function getExportFileKind(fileName: string): ExportFileKind | null {
-  return EXPORT_FILE_KIND_BY_NAME_PATTERN.find(([pattern]) => pattern.test(fileName))?.[1] ?? null;
-}
-
 /** States of a file while an export runs, and at its end. */
 export const EXPORT_FILE_STATES = {
   /** Not written yet. */
@@ -74,20 +86,6 @@ export const EXPORT_FILE_STATES = {
 /** State of a file during the export (`EXPORT_FILE_STATES`). */
 export type ExportFileState = keyof typeof EXPORT_FILE_STATES;
 
-/** Does a file in this state lie completely in the folder, whether just written or kept from the last export? */
-export const isExportFileInFolder = (exportFile: Pick<ExportFileProgress, "state">): boolean =>
-  exportFile.state === "done" || exportFile.state === "kept";
-
-/** A file of the running (or just ended) export with its state. */
-export interface ExportFileProgress {
-  exportFileKind: ExportFileKind;
-  /** Name in the session's export folder; `Originale/` for all copies of the originals together. */
-  name: string;
-  state: ExportFileState;
-  /** Size of what lies in the folder (all copies of the originals together); null while it is not finished. */
-  sizeBytes: number | null;
-}
-
 /** What the next export does with a file. */
 export const EXPORT_FILE_NEXT_ACTIONS = {
   /** Writes it (anew). */
@@ -102,17 +100,6 @@ export const EXPORT_FILE_NEXT_ACTIONS = {
 /** What the next export does with a file (`EXPORT_FILE_NEXT_ACTIONS`). */
 export type ExportFileNextAction = keyof typeof EXPORT_FILE_NEXT_ACTIONS;
 
-/** One row of the list in the room “Ausgabe”: a kind of file and what the next export does with it. */
-export interface PlannedExportFile {
-  exportFileKind: ExportFileKind;
-  /** Whether the defaults include it; session transcript, document variables and companion log always. */
-  isChosen: boolean;
-  nextAction: ExportFileNextAction;
-  /** Size in bytes: of the file in the folder, or an estimate (`isSizeEstimated`); null: not known. */
-  sizeBytes: number | null;
-  isSizeEstimated: boolean;
-}
-
 /** What an export needs disk space for; names the reason in `media/export.notEnoughSpace`. */
 export const EXPORT_SPACE_NEEDS = {
   /** The montage video in the export folder. */
@@ -126,11 +113,27 @@ export const EXPORT_SPACE_NEEDS = {
 export type ExportSpaceNeed = keyof typeof EXPORT_SPACE_NEEDS;
 
 /**
+ * The kind of a file of an export, by its name in the session's export folder (as in `ExportRecord.files`).
+ *
+ * @returns null for a name no export writes.
+ */
+export function getExportFileKind(fileName: string): ExportFileKind | null {
+  return EXPORT_FILE_KIND_BY_NAME_PATTERN.find(([pattern]) => pattern.test(fileName))?.[1] ?? null;
+}
+
+/** Does a file in this state lie completely in the folder, whether just written or kept from the last export? */
+export function isExportFileInFolder(exportFile: Pick<ExportFileProgress, "state">): boolean {
+  return exportFile.state === "done" || exportFile.state === "kept";
+}
+
+/**
  * Whether an export is what one with the project's defaults would write now (= „aktuell“, otherwise „veraltet“). The one
  * rule for the room “Ausgabe”, the list “Offen”, the overview and “Alle Einsätze ausgeben”, from what `compareExport`
  * found.
  */
-export const isExportCurrent = (comparison: {
+export function isExportCurrent(comparison: {
   staleReasons: readonly unknown[];
   missingFileNames: readonly string[];
-}): boolean => comparison.staleReasons.length === 0 && comparison.missingFileNames.length === 0;
+}): boolean {
+  return comparison.staleReasons.length === 0 && comparison.missingFileNames.length === 0;
+}

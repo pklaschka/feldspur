@@ -7,8 +7,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-let userData = "";
 const appendSwitch = vi.fn();
+
+let userData = "";
+
 vi.mock("electron", () => ({ app: { getPath: () => userData, commandLine: { appendSwitch } } }));
 const { applyRememberedUILocale, rememberUILocale } = await import("../src/main/ui-locale.ts");
 

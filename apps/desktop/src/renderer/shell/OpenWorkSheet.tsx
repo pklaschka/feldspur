@@ -16,6 +16,9 @@ import { getRoomPlace, getRoomPlaceAddress } from "./jumpTarget.ts";
 import type { OpenWorkOfSession } from "./useOpenWork.ts";
 import styles from "./OpenWorkSheet.module.css";
 
+/** The stress marks of an open work item's sentence: what stands between `<0>` and `</0>` is drawn bold. */
+const STRESS_MARK = /<0>(.*?)<\/0>/;
+
 /**
  * The list “Offen” below the button “10 offen” in a session's header (designs `zeitachse-offen`, `offen-leer`): how
  * many open work items there are and that exporting works anyway; the rooms' groups (“Material”, “Zeitachse · Uhren”
@@ -268,9 +271,6 @@ function NoteRow(props: {
     </li>
   );
 }
-
-/** The stress marks of an open work item's sentence: what stands between `<0>` and `</0>` is drawn bold. */
-const STRESS_MARK = /<0>(.*?)<\/0>/;
 
 /**
  * Splits a translated sentence at its stress marks (`OpenWorkItem.text`): “<0>2</0> Originaldateien fehlen” gives “2”

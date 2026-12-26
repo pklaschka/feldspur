@@ -5,8 +5,9 @@
  * costs compared with another one depends on the encoder and on the material. The sound has a fixed bit rate and is not
  * part of the factor.
  *
- * Context: `session-export-overview.ts` shows the estimate in the room “Ausgabe” (`estimateMontageSize`), `export.ts`
- * learns after each export that rendered a video (`learnMontageSize`). The base estimate comes from `packages/media`.
+ * Context: `session-export-overview.ts` shows the estimate in the room “Ausgabe” (`estimateMontageSize`),
+ * `session-export.ts` learns after each export that rendered a video (`learnMontageSize`). The base estimate comes from
+ * `packages/media`.
  */
 import { statSync } from "node:fs";
 import {
@@ -22,8 +23,9 @@ import { getLearnedRatio, learnRatio } from "./learned-ratios.ts";
  * By which factor the real size of the picture differs from the base estimate on this computer: what exports in this
  * quality level taught, otherwise what those in other levels did; 1 without exports.
  */
-export const getLearnedPictureSizeFactor = (quality: MontageQuality): number =>
-  getLearnedRatio("montagePictureSize", quality) ?? 1;
+export function getLearnedPictureSizeFactor(quality: MontageQuality): number {
+  return getLearnedRatio("montagePictureSize", quality) ?? 1;
+}
 
 /** Estimated size in bytes in the format `format` (resolution, frame rate, quality), with the learned factor. */
 export function estimateMontageSize(

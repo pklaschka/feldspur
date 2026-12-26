@@ -68,35 +68,10 @@ const SHORT_VIDEO_VIEW: SessionView = {
   sources: RECORDING_VIEW.sources.map((source) => (source.id === "v2" ? { ...source, durationMs: 12_000 } : source)),
 };
 
-/** The room with a recording open, its players able to play and its waveform drawn from made-up peaks. */
-const showRecording = (search: string, sessionView: SessionView = RECORDING_VIEW) =>
-  showRoomWithPlayableRecordings(`${ROOM}?${search}`, { getSession: async () => sessionView });
-
 /** What a medium reports when it has loaded: held back, the column stays as while a large file is being opened. */
 const REPORTS_OF_LOADING = ["loadedmetadata"] as const;
 /** What a medium reports when it stops: held back, the short stand-in recording seems to play on past its end. */
 const REPORTS_OF_STOPPING = ["ended", "pause"] as const;
-
-/**
- * Shows the state with some reports of its media kept from their players, so a state that a real, long file passes
- * through can be held still.
- *
- * @param heldBackReports The names of the media events that never arrive.
- */
-function withMediaReportsHeldBack(heldBackReports: readonly string[], render: () => ReactNode): () => ReactNode {
-  function HoldingBack() {
-    // Before the first paint and before any medium can report: hears the report on its way down and stops it there.
-    useLayoutEffect(() => {
-      const listening = new AbortController();
-      const stopReport = (event: Event) => event.stopImmediatePropagation();
-      for (const report of heldBackReports)
-        document.addEventListener(report, stopReport, { capture: true, signal: listening.signal });
-      return () => listening.abort();
-    }, []);
-    return render();
-  }
-  return () => <HoldingBack />;
-}
 
 const SHOW_VIDEO = showRecording("source=v2&at=502000");
 
@@ -188,3 +163,29 @@ export const TRANSCRIPTION_RECORDING_STATES: readonly GalleryState[] = [
     render: showRecording("source=v2&at=502000", LONG_NAMES_VIEW),
   },
 ];
+
+/** The room with a recording open, its players able to play and its waveform drawn from made-up peaks. */
+function showRecording(search: string, sessionView: SessionView = RECORDING_VIEW) {
+  return showRoomWithPlayableRecordings(`${ROOM}?${search}`, { getSession: async () => sessionView });
+}
+
+/**
+ * Shows the state with some reports of its media kept from their players, so a state that a real, long file passes
+ * through can be held still.
+ *
+ * @param heldBackReports The names of the media events that never arrive.
+ */
+function withMediaReportsHeldBack(heldBackReports: readonly string[], render: () => ReactNode): () => ReactNode {
+  function HoldingBack() {
+    // Before the first paint and before any medium can report: hears the report on its way down and stops it there.
+    useLayoutEffect(() => {
+      const listening = new AbortController();
+      const stopReport = (event: Event) => event.stopImmediatePropagation();
+      for (const report of heldBackReports)
+        document.addEventListener(report, stopReport, { capture: true, signal: listening.signal });
+      return () => listening.abort();
+    }, []);
+    return render();
+  }
+  return () => <HoldingBack />;
+}

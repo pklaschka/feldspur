@@ -11,12 +11,6 @@ import { layerOf, mainClassOf } from "./stylelint-feldspur.mjs";
 
 const RENDERER = join(dirname(fileURLToPath(import.meta.url)), "../../apps/desktop/src/renderer");
 
-/** Names of the rules that fire on this stylesheet, sorted. */
-async function getFiredRules(file: string, code: string): Promise<string[]> {
-  const { results } = await stylelint.lint({ code, codeFilename: join(RENDERER, file), config });
-  return results.flatMap((result) => result.warnings.map((warning) => warning.rule)).sort();
-}
-
 describe("Where a module belongs", () => {
   it.each`
     file                                | main         | layer
@@ -59,3 +53,9 @@ describe("Rules for stylesheets", () => {
     expect(await getFiredRules(file, code)).toEqual(rules);
   });
 });
+
+/** Names of the rules that fire on this stylesheet, sorted. */
+async function getFiredRules(file: string, code: string): Promise<string[]> {
+  const { results } = await stylelint.lint({ code, codeFilename: join(RENDERER, file), config });
+  return results.flatMap((result) => result.warnings.map((warning) => warning.rule)).sort();
+}

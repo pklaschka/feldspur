@@ -8,8 +8,6 @@ import { getExportFingerprint } from "../src/export-state.ts";
 import { formatCompanionLogCsv, type CompanionLogDetails } from "../src/companion-log.ts";
 import { createSessionTranscript } from "../src/session-transcript.ts";
 
-const getPlainDateTimeMsAt = (hours: number, minutes = 0) => Date.UTC(2026, 8, 14, hours, minutes);
-
 describe("Companion log", () => {
   let store: ProjectStore;
   let sessionId: string;
@@ -175,3 +173,7 @@ describe("Companion log", () => {
     );
   });
 });
+
+function getPlainDateTimeMsAt(hours: number, minutes = 0) {
+  return Date.UTC(2026, 8, 14, hours, minutes);
+}

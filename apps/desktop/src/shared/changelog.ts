@@ -13,6 +13,46 @@
 import type { ChangeEntry, ChangeStep, EvidenceKind } from "@feldspur/core";
 import { formatDuration, formatPlainDateTimeMs, SECOND_DURATION_MS } from "@feldspur/core/time";
 
+/** A changed field with the value before and after (raw values from the project file, null = empty). */
+export interface FieldChange {
+  field: string;
+  before: unknown;
+  after: unknown;
+}
+
+/** A piece of time evidence the decision weighed: its kind and how far it lay from the chosen time. */
+export interface SeenEvidence {
+  /** Kind of the time evidence (`EvidenceKind` of `packages/core`; an older file may hold another). */
+  evidenceKind: string;
+  /** Its time minus the chosen time; negative when it lay earlier. */
+  differenceMs: number;
+}
+
+/** A stored decision (column `decision` of a time evidence): what was weighed and why it was decided so. */
+export interface StoredDecision {
+  seen: SeenEvidence[];
+  /** The reason typed when deciding; empty if none. */
+  reason: string;
+}
+
+/**
+ * A value of the log sorted by how it is shown, without words: each language writes it in its own (`formatValue`
+ * here in German, `formatChangeLogValue` in the UI).
+ */
+export type ChangeLogValue =
+  | { kind: "empty" }
+  /** A time on the session's clock, cut to the second: “2026-09-14 10:40:50”. */
+  | { kind: "plainDateTime"; dateTimeString: string }
+  /** A moment in UTC, cut to the second, written like `plainDateTime`. */
+  | { kind: "utcDateTime"; dateTimeString: string }
+  /** How exact a time is, as a duration (column `uncertainty_ms`). */
+  | { kind: "uncertainty"; durationMs: number }
+  /** A position in a file (column `at_media_ms`). */
+  | { kind: "mediaPosition"; atMediaMs: number }
+  | { kind: "decision"; decision: StoredDecision }
+  /** Anything else as text, JSON for objects; cut to the length asked for, with “…” at the end. */
+  | { kind: "text"; text: string };
+
 /**
  * Tables of the project file that appear in the change log, with their German name as “Bereich” (area) in the CSV.
  * Every new table that does not hold intermediate results needs an entry here (see AGENTS.md, “Neue Tabelle in der
@@ -43,12 +83,6 @@ export const TABLE_LABEL = {
 
 /** A table of the project file that the change log names. */
 export type LoggedTable = keyof typeof TABLE_LABEL;
-
-/** Is the table one the change log names? Others (intermediate results) are shown by their name in the file. */
-export const isLoggedTable = (table: string): table is LoggedTable => Object.hasOwn(TABLE_LABEL, table);
-
-/** German name of a table for the CSV and the search; a table without one is written as in the project file. */
-export const formatTableLabel = (table: string): string => (isLoggedTable(table) ? TABLE_LABEL[table] : table);
 
 /** Columns that occur frequently in the log, with their German name in the CSV; others stay as in the database. */
 export const FIELD_LABEL = {
@@ -98,12 +132,6 @@ export const FIELD_LABEL = {
 /** A column of the project file that the change log names. */
 export type LabelledField = keyof typeof FIELD_LABEL;
 
-/** Is the column one the change log names? Others are shown by their name in the database. */
-export const isLabelledField = (field: string): field is LabelledField => Object.hasOwn(FIELD_LABEL, field);
-
-/** German name of a column for the CSV and the search; a column without one is written as in the project file. */
-export const formatFieldLabel = (field: string): string => (isLabelledField(field) ? FIELD_LABEL[field] : field);
-
 /** Kinds of change to a row, with their German name in the CSV. */
 export const OP_LABEL = {
   insert: "angelegt",
@@ -130,6 +158,36 @@ export type UnlabelledStepKind = keyof typeof UNLABELLED_STEP_LABEL;
 /** Tables whose rows only collecting writes outside undo. */
 const COLLECTED_TABLES: readonly string[] = ["sources", "devices", "time_evidence"] satisfies LoggedTable[];
 
+/** German names of the kinds of time evidence, for decisions in the CSV and the search. */
+const EVIDENCE_KIND_LABEL = {
+  metadata: "Metadaten",
+  filename: "Dateiname",
+  spoken: "angesagt",
+  anchor: "Anker",
+  manual: "von Hand",
+  checked: "geprüft",
+} as const satisfies Record<EvidenceKind, string>;
+
+/** Is the table one the change log names? Others (intermediate results) are shown by their name in the file. */
+export function isLoggedTable(table: string): table is LoggedTable {
+  return Object.hasOwn(TABLE_LABEL, table);
+}
+
+/** German name of a table for the CSV and the search; a table without one is written as in the project file. */
+export function formatTableLabel(table: string): string {
+  return isLoggedTable(table) ? TABLE_LABEL[table] : table;
+}
+
+/** Is the column one the change log names? Others are shown by their name in the database. */
+export function isLabelledField(field: string): field is LabelledField {
+  return Object.hasOwn(FIELD_LABEL, field);
+}
+
+/** German name of a column for the CSV and the search; a column without one is written as in the project file. */
+export function formatFieldLabel(field: string): string {
+  return isLabelledField(field) ? FIELD_LABEL[field] : field;
+}
+
 /** What a step without a label of its own did, read from the tables it changed. */
 export function getUnlabelledStepKind(changes: readonly ChangeEntry[]): UnlabelledStepKind {
   if (changes.some((changeEntry) => COLLECTED_TABLES.includes(changeEntry.table))) return "filesCollected";
@@ -140,13 +198,6 @@ export function getUnlabelledStepKind(changes: readonly ChangeEntry[]): Unlabell
 /** German label of a step for the CSV and the search: its own, or the one for what it changed. */
 export function formatStepLabel(step: Pick<ChangeStep, "label" | "changes">): string {
   return step.label || UNLABELLED_STEP_LABEL[getUnlabelledStepKind(step.changes)];
-}
-
-/** A changed field with the value before and after (raw values from the project file, null = empty). */
-export interface FieldChange {
-  field: string;
-  before: unknown;
-  after: unknown;
 }
 
 /** Changed fields; on create and delete, all filled fields. */
@@ -160,58 +211,6 @@ export function getFieldChanges(changeEntry: ChangeEntry): FieldChange[] {
         : (fieldChange.before ?? fieldChange.after) !== null && (fieldChange.before ?? fieldChange.after) !== "",
     );
 }
-
-/** A piece of time evidence the decision weighed: its kind and how far it lay from the chosen time. */
-export interface SeenEvidence {
-  /** Kind of the time evidence (`EvidenceKind` of `packages/core`; an older file may hold another). */
-  evidenceKind: string;
-  /** Its time minus the chosen time; negative when it lay earlier. */
-  differenceMs: number;
-}
-
-/** A stored decision (column `decision` of a time evidence): what was weighed and why it was decided so. */
-export interface StoredDecision {
-  seen: SeenEvidence[];
-  /** The reason typed when deciding; empty if none. */
-  reason: string;
-}
-
-/** Reads a stored decision, as JSON text or already parsed; null if it is none. */
-function parseDecision(storedValue: unknown): StoredDecision | null {
-  let decision: unknown = storedValue;
-  if (typeof storedValue === "string") {
-    try {
-      decision = JSON.parse(storedValue);
-    } catch {
-      return null;
-    }
-  }
-  if (!decision || typeof decision !== "object" || !("seen" in decision) || !Array.isArray(decision.seen)) return null;
-  const reason = "reason" in decision && typeof decision.reason === "string" ? decision.reason : "";
-  return { seen: decision.seen as SeenEvidence[], reason };
-}
-
-/**
- * A value of the log sorted by how it is shown, without words: each language writes it in its own (`formatValue`
- * here in German, `formatChangeLogValue` in the UI).
- */
-export type ChangeLogValue =
-  | { kind: "empty" }
-  /** A time on the session's clock, cut to the second: “2026-09-14 10:40:50”. */
-  | { kind: "plainDateTime"; dateTimeString: string }
-  /** A moment in UTC, cut to the second, written like `plainDateTime`. */
-  | { kind: "utcDateTime"; dateTimeString: string }
-  /** How exact a time is, as a duration (column `uncertainty_ms`). */
-  | { kind: "uncertainty"; durationMs: number }
-  /** A position in a file (column `at_media_ms`). */
-  | { kind: "mediaPosition"; atMediaMs: number }
-  | { kind: "decision"; decision: StoredDecision }
-  /** Anything else as text, JSON for objects; cut to the length asked for, with “…” at the end. */
-  | { kind: "text"; text: string };
-
-/** A time as the log shows it: cut to the second, date and time apart by a space. */
-const formatLogDateTime = (dateTimeMs: number) =>
-  formatPlainDateTimeMs(Math.floor(dateTimeMs / SECOND_DURATION_MS) * SECOND_DURATION_MS).replace("T", " ");
 
 /**
  * A value of the log sorted by how it is shown. Times as date and time, spans in seconds and decisions readable
@@ -234,34 +233,6 @@ export function getChangeLogValue(field: string, value: unknown, maxLength: numb
   }
   const text = typeof value === "string" ? value : JSON.stringify(value);
   return { kind: "text", text: text.length > maxLength ? `${text.slice(0, maxLength - 1)}…` : text };
-}
-
-/** German names of the kinds of time evidence, for decisions in the CSV and the search. */
-const EVIDENCE_KIND_LABEL = {
-  metadata: "Metadaten",
-  filename: "Dateiname",
-  spoken: "angesagt",
-  anchor: "Anker",
-  manual: "von Hand",
-  checked: "geprüft",
-} as const satisfies Record<EvidenceKind, string>;
-
-/** Is the stored kind one of the kinds with a name? Older files may hold others. */
-const isNamedEvidenceKind = (evidenceKind: string): evidenceKind is EvidenceKind =>
-  Object.hasOwn(EVIDENCE_KIND_LABEL, evidenceKind);
-
-/** A decision in German: “Stand beim Entscheiden: …”. */
-function formatStoredDecision(decision: StoredDecision): string {
-  const formatSignedDuration = (durationMs: number) =>
-    durationMs === 0 ? "±0" : formatDuration(durationMs, { sign: true });
-  const seen = decision.seen
-    .map(
-      ({ evidenceKind, differenceMs }) =>
-        `${isNamedEvidenceKind(evidenceKind) ? EVIDENCE_KIND_LABEL[evidenceKind] : evidenceKind} ${formatSignedDuration(differenceMs)}`,
-    )
-    .join(" · ");
-  const reason = decision.reason ? `; Begründung: ${decision.reason}` : "";
-  return `Stand beim Entscheiden: ${seen || "keine weiteren Belege"}${reason}`;
 }
 
 /** A stored decision (column `decision` of a time evidence) in German for the CSV; null if it is none. */
@@ -289,4 +260,43 @@ export function formatValue(value: unknown, maxLength: number, field: string): s
     case "text":
       return shownValue.text;
   }
+}
+
+/** Reads a stored decision, as JSON text or already parsed; null if it is none. */
+function parseDecision(storedValue: unknown): StoredDecision | null {
+  let decision: unknown = storedValue;
+  if (typeof storedValue === "string") {
+    try {
+      decision = JSON.parse(storedValue);
+    } catch {
+      return null;
+    }
+  }
+  if (!decision || typeof decision !== "object" || !("seen" in decision) || !Array.isArray(decision.seen)) return null;
+  const reason = "reason" in decision && typeof decision.reason === "string" ? decision.reason : "";
+  return { seen: decision.seen as SeenEvidence[], reason };
+}
+
+/** A time as the log shows it: cut to the second, date and time apart by a space. */
+function formatLogDateTime(dateTimeMs: number) {
+  return formatPlainDateTimeMs(Math.floor(dateTimeMs / SECOND_DURATION_MS) * SECOND_DURATION_MS).replace("T", " ");
+}
+
+/** A decision in German: “Stand beim Entscheiden: …”. */
+function formatStoredDecision(decision: StoredDecision): string {
+  const formatSignedDuration = (durationMs: number) =>
+    durationMs === 0 ? "±0" : formatDuration(durationMs, { sign: true });
+  const seen = decision.seen
+    .map(
+      ({ evidenceKind, differenceMs }) =>
+        `${isNamedEvidenceKind(evidenceKind) ? EVIDENCE_KIND_LABEL[evidenceKind] : evidenceKind} ${formatSignedDuration(differenceMs)}`,
+    )
+    .join(" · ");
+  const reason = decision.reason ? `; Begründung: ${decision.reason}` : "";
+  return `Stand beim Entscheiden: ${seen || "keine weiteren Belege"}${reason}`;
+}
+
+/** Is the stored kind one of the kinds with a name? Older files may hold others. */
+function isNamedEvidenceKind(evidenceKind: string): evidenceKind is EvidenceKind {
+  return Object.hasOwn(EVIDENCE_KIND_LABEL, evidenceKind);
 }

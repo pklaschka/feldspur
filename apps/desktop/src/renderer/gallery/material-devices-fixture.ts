@@ -6,27 +6,6 @@
 import type { AnchorView, DeviceView, ProposalView } from "../../shared/api.ts";
 import { SOURCES } from "./material-fixture.ts";
 
-/** A device with everything the view carries; `given` says what differs from an unsynced device. */
-const createDeviceView = (
-  given: Partial<DeviceView> & Pick<DeviceView, "id" | "label" | "sourceKind" | "personShort">,
-): DeviceView => ({
-  // The researchers of the gallery (`RESEARCHERS`): “TA” is Testperson A with the id `p1`, “TB” is B with `p2`.
-  personId: given.personShort === "TA" ? "p1" : "p2",
-  personName: `Testperson ${given.personShort.slice(1)}`,
-  isReference: false,
-  offsetMs: null,
-  offsetBasis: "unknown",
-  sourceCount: SOURCES.filter((source) => source.deviceId === given.id).length,
-  hasUTCStamps: false,
-  checkedCount: 0,
-  timestampsAreUTC: false,
-  timeZone: null,
-  dateShiftDays: 0,
-  stampMeaning: "auto",
-  detectedStampMeaning: given.sourceKind === "video" || given.sourceKind === "audio" ? "start" : null,
-  ...given,
-});
-
 /** The devices of the sample session, the diary included. */
 export const DEVICES: DeviceView[] = [
   createDeviceView({
@@ -94,3 +73,26 @@ export const PROPOSALS: ProposalView[] = [
     b: { sourceId: "v3", atMediaMs: 20_000 },
   },
 ];
+
+/** A device with everything the view carries; `given` says what differs from an unsynced device. */
+function createDeviceView(
+  given: Partial<DeviceView> & Pick<DeviceView, "id" | "label" | "sourceKind" | "personShort">,
+): DeviceView {
+  return {
+    // The researchers of the gallery (`RESEARCHERS`): “TA” is Testperson A with the id `p1`, “TB” is B with `p2`.
+    personId: given.personShort === "TA" ? "p1" : "p2",
+    personName: `Testperson ${given.personShort.slice(1)}`,
+    isReference: false,
+    offsetMs: null,
+    offsetBasis: "unknown",
+    sourceCount: SOURCES.filter((source) => source.deviceId === given.id).length,
+    hasUTCStamps: false,
+    checkedCount: 0,
+    timestampsAreUTC: false,
+    timeZone: null,
+    dateShiftDays: 0,
+    stampMeaning: "auto",
+    detectedStampMeaning: given.sourceKind === "video" || given.sourceKind === "audio" ? "start" : null,
+    ...given,
+  };
+}

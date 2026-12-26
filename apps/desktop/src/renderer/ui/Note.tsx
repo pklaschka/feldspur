@@ -11,6 +11,19 @@ import { cx } from "./cx.ts";
 import { Icon, type IconName } from "./Icon.tsx";
 import styles from "./Note.module.css";
 
+/** Properties of `Note`. */
+export interface NoteProps {
+  tone?: NoteTone;
+  /** The sentence that says what is the case, set in semibold. */
+  title?: ReactNode;
+  /** Buttons or links on the right: the next step. */
+  actions?: ReactNode;
+  /** `status` when the note appears after an action, `alert` when it reports an error. */
+  role?: NoteRole;
+  className?: string;
+  children?: ReactNode;
+}
+
 /**
  * The tones of a note, each with the icon that says it (so a tone is never told by colour alone) and its class in
  * `Note.module.css`, set beside `.note`.
@@ -38,19 +51,6 @@ const NOTE_ROLES = {
 
 /** How a note that appears later is announced. */
 type NoteRole = keyof typeof NOTE_ROLES;
-
-/** Properties of `Note`. */
-export interface NoteProps {
-  tone?: NoteTone;
-  /** The sentence that says what is the case, set in semibold. */
-  title?: ReactNode;
-  /** Buttons or links on the right: the next step. */
-  actions?: ReactNode;
-  /** `status` when the note appears after an action, `alert` when it reports an error. */
-  role?: NoteRole;
-  className?: string;
-  children?: ReactNode;
-}
 
 /** A note inside the page with icon, text and optional next step. */
 export function Note(props: NoteProps) {

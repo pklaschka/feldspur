@@ -7,6 +7,11 @@ import { Segmented, SegmentedLink, SegmentedNav, Switch } from "../ui/index.ts";
 import { Column, StageRow, Stage } from "./stage/index.ts";
 import type { GalleryState } from "./states.tsx";
 
+/** The states of switch and segmented choice. */
+export const UI_CHOICES: readonly GalleryState[] = [
+  { id: "ui-switch", group: "ui", title: "Switch and segmented choice", render: () => <Switches /> },
+];
+
 function Switches() {
   const [tracks, setTracks] = useState(true);
   const [episodes, setEpisodes] = useState(false);
@@ -111,8 +116,3 @@ function SegmentedNavRows() {
     </>
   );
 }
-
-/** The states of switch and segmented choice. */
-export const UI_CHOICES: readonly GalleryState[] = [
-  { id: "ui-switch", group: "ui", title: "Switch and segmented choice", render: () => <Switches /> },
-];

@@ -40,31 +40,6 @@ import {
 
 const ROOM = `/session/${SESSION_ID}/transcription`;
 
-const getList = () => document.querySelector("main nav")!;
-const getSheet = () => document.querySelector("main nav ~ section")!;
-const getField = () => getSheet().querySelector<HTMLTextAreaElement>("textarea")!;
-const findButton = (text: string, within: Element = document.body) =>
-  [...within.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent.startsWith(text));
-const getPhotoTally = () => getList().querySelector<HTMLButtonElement>("button[aria-expanded]")!;
-const getPhotoRows = () => [...getList().querySelectorAll<HTMLElement>('a[href*="source=f"]')];
-
-/** Opens the room at an address; the project keeps what is changed. */
-async function openRoom(search: string, sessionView: SessionView = PHOTO_VIEW) {
-  const standIns = createDiaryStandIns(sessionView);
-  const watched = {
-    setImageDescription: vi.fn(standIns.setImageDescription),
-    setMainImage: vi.fn(standIns.setMainImage),
-    setPhotoStackMainImage: vi.fn(standIns.setPhotoStackMainImage),
-  };
-  const app = await openApp(`${ROOM}?${search}`, PROJECT, {
-    getSession: async () => sessionView,
-    ...standIns,
-    ...watched,
-  });
-  const goTo = (address: string) => settleAfter(() => app.history.push(address)).then(() => act(settle));
-  return { ...app, ...watched, goTo };
-}
-
 afterEach(() => {
   closeToasts();
   closeApps();
@@ -289,3 +264,45 @@ describe("room “Transkription”: a description elsewhere", () => {
     expect(hits).toMatchObject([{ text: PHOTO_DESCRIPTION, subjectSearch: { source: DESCRIBED_PHOTO_ID } }]);
   });
 });
+
+function getField() {
+  return getSheet().querySelector<HTMLTextAreaElement>("textarea")!;
+}
+
+function getSheet() {
+  return document.querySelector("main nav ~ section")!;
+}
+
+function findButton(text: string, within: Element = document.body) {
+  return [...within.querySelectorAll<HTMLButtonElement>("button")].find((button) =>
+    button.textContent.startsWith(text),
+  );
+}
+function getPhotoTally() {
+  return getList().querySelector<HTMLButtonElement>("button[aria-expanded]")!;
+}
+
+function getList() {
+  return document.querySelector("main nav")!;
+}
+
+function getPhotoRows() {
+  return [...getList().querySelectorAll<HTMLElement>('a[href*="source=f"]')];
+}
+
+/** Opens the room at an address; the project keeps what is changed. */
+async function openRoom(search: string, sessionView: SessionView = PHOTO_VIEW) {
+  const standIns = createDiaryStandIns(sessionView);
+  const watched = {
+    setImageDescription: vi.fn(standIns.setImageDescription),
+    setMainImage: vi.fn(standIns.setMainImage),
+    setPhotoStackMainImage: vi.fn(standIns.setPhotoStackMainImage),
+  };
+  const app = await openApp(`${ROOM}?${search}`, PROJECT, {
+    getSession: async () => sessionView,
+    ...standIns,
+    ...watched,
+  });
+  const goTo = (address: string) => settleAfter(() => app.history.push(address)).then(() => act(settle));
+  return { ...app, ...watched, goTo };
+}

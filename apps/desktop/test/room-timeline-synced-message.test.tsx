@@ -22,17 +22,6 @@ const PROPOSAL = SESSION_VIEW.proposals[0]!;
 const PHONE_FILES = SESSION_VIEW.sources.filter(
   (source) => source.deviceId === "phone" && source.startPlainDateTimeMs !== null,
 );
-/**
- * Where the files lay before a change, as the main process answers it (`placementsBeforeChange`): each file of
- * `previousSources` that lies elsewhere in `sources`.
- */
-const getPlacementsBeforeChange = (previousSources: readonly SourceView[], sources: readonly SourceView[]) =>
-  previousSources.flatMap((previous) => {
-    const current = sources.find((source) => source.id === previous.id);
-    const hasMoved =
-      previous.startPlainDateTimeMs !== null && current?.startPlainDateTimeMs !== previous.startPlainDateTimeMs;
-    return hasMoved ? [{ sourceId: previous.id, startPlainDateTimeMs: previous.startPlainDateTimeMs! }] : [];
-  });
 
 /** The session once the phone's suggestion is accepted: its clock goes 0:12 ahead, so its files lie 0:12 earlier. */
 const VIEW_WITH_SYNCED_PHONE: SessionView = {
@@ -55,15 +44,6 @@ VIEW_WITH_SYNCED_PHONE.placementsBeforeChange = getPlacementsBeforeChange(
   SESSION_VIEW.sources,
   VIEW_WITH_SYNCED_PHONE.sources,
 );
-
-/** The message after the change from `previousView` to `sessionView`, which the change answered. */
-const getMessage = (previousView: SessionView, sessionView: SessionView) =>
-  getSyncedClockUndoMessageText(
-    NOTIFYING_STEP.proposalConfirmed,
-    "phone",
-    { ...sessionView, placementsBeforeChange: getPlacementsBeforeChange(previousView.sources, sessionView.sources) },
-    i18n,
-  );
 
 describe("the sentences after a clock was synced", () => {
   it("say how far the clock is off and which files moved how far", () => {
@@ -366,3 +346,26 @@ describe("the message after the other ways that sync a clock", () => {
     expect(getToasts()[0]).toContain("Rückgängig");
   });
 });
+
+/** The message after the change from `previousView` to `sessionView`, which the change answered. */
+function getMessage(previousView: SessionView, sessionView: SessionView) {
+  return getSyncedClockUndoMessageText(
+    NOTIFYING_STEP.proposalConfirmed,
+    "phone",
+    { ...sessionView, placementsBeforeChange: getPlacementsBeforeChange(previousView.sources, sessionView.sources) },
+    i18n,
+  );
+}
+
+/**
+ * Where the files lay before a change, as the main process answers it (`placementsBeforeChange`): each file of
+ * `previousSources` that lies elsewhere in `sources`.
+ */
+function getPlacementsBeforeChange(previousSources: readonly SourceView[], sources: readonly SourceView[]) {
+  return previousSources.flatMap((previous) => {
+    const current = sources.find((source) => source.id === previous.id);
+    const hasMoved =
+      previous.startPlainDateTimeMs !== null && current?.startPlainDateTimeMs !== previous.startPlainDateTimeMs;
+    return hasMoved ? [{ sourceId: previous.id, startPlainDateTimeMs: previous.startPlainDateTimeMs! }] : [];
+  });
+}

@@ -57,69 +57,6 @@ export interface SessionExportRequest {
   overrides?: SessionExportOverrides;
 }
 
-/** Whether a session has something to export. */
-const SESSION_EXPORTABILITIES = {
-  exportable: true,
-  /** No source has a time of day. */
-  nothingTimed: true,
-  /** There is only context, nothing on the timeline. */
-  onlyContext: true,
-  /**
-   * Something lies on the timeline, but the montage would be nothing but left-out pauses: every episode was taken out
-   * by hand. (Recordings in which Feldspur hears nothing form one episode.)
-   */
-  onlyPauses: true,
-} as const satisfies Record<string, true>;
-/** Whether a session has something to export: a key of `SESSION_EXPORTABILITIES`. */
-export type SessionExportability = keyof typeof SESSION_EXPORTABILITIES;
-
-/** Why “Alle Einsätze ausgeben” (export all sessions) has nothing to export for a session. */
-const NOTHING_TO_EXPORT_REASONS = {
-  /** Neither a file nor an entry of the diary. */
-  noMaterial: true,
-  nothingTimed: SESSION_EXPORTABILITIES.nothingTimed,
-  onlyContext: SESSION_EXPORTABILITIES.onlyContext,
-  onlyPauses: SESSION_EXPORTABILITIES.onlyPauses,
-} as const satisfies Record<string, true>;
-/** Why a session has nothing to export: a key of `NOTHING_TO_EXPORT_REASONS`. */
-export type NothingToExportReason = keyof typeof NOTHING_TO_EXPORT_REASONS;
-
-/** What came of asking for a folder for one export (“Einmalig in anderen Ordner ausgeben…”). */
-const ONE_TIME_EXPORT_FOLDER_ANSWERS = {
-  /** The session's next export goes there. */
-  chosen: true,
-  /** It is the project's export folder: there is nothing to do differently. */
-  isExportFolder: true,
-  /** The folder dialog was cancelled; everything stays as it was. */
-  cancelled: true,
-} as const satisfies Record<string, true>;
-/** What came of asking for a folder for one export: a key of `ONE_TIME_EXPORT_FOLDER_ANSWERS`. */
-export type OneTimeExportFolderAnswer = keyof typeof ONE_TIME_EXPORT_FOLDER_ANSWERS;
-
-/** How the project's export folder stands on this computer. */
-const EXPORT_FOLDER_READINESS = {
-  ready: true,
-  /** Not there: the project comes from another computer, or a drive is unplugged. */
-  missing: true,
-  notWritable: true,
-  /** The project has no export folder yet; “Ausgeben” asks for one first. */
-  notChosen: true,
-} as const satisfies Record<string, true>;
-/** How the project's export folder stands: a key of `EXPORT_FOLDER_READINESS`. */
-export type ExportFolderReadiness = keyof typeof EXPORT_FOLDER_READINESS;
-
-/** The exports of an overview that how the session's last export ended (`SessionExportOutcome`) can be about. */
-const OUTCOME_MATCHED_EXPORTS = {
-  /** It stopped (held, failed or cancelled), and the next export goes into the same folder. */
-  nextExport: true,
-  /** It was written, and it is `lastExport`. */
-  lastExport: true,
-  /** It was written, and it is `lastExportElsewhere`. */
-  lastExportElsewhere: true,
-} as const satisfies Record<string, true>;
-/** Which export of the overview an outcome is about: a key of `OUTCOME_MATCHED_EXPORTS`. */
-export type OutcomeMatchedExport = keyof typeof OUTCOME_MATCHED_EXPORTS;
-
 /** Which export of the overview the outcome kept in the main process is about. */
 export interface SessionExportOutcomeMatch {
   /** The outcome that was compared (`SessionExportOutcome.outcomeId`); nothing is said about any other. */
@@ -215,16 +152,6 @@ export interface ExportProgress {
   montagePosition: MontagePosition | null;
 }
 
-/** What an export runs for. */
-const EXPORT_RUN_KINDS = {
-  /** One session, from its room “Ausgabe”. */
-  session: true,
-  /** “Alle Einsätze ausgeben” (export all sessions): the chosen sessions one after the other. */
-  project: true,
-} as const satisfies Record<string, true>;
-/** What an export runs for: a key of `EXPORT_RUN_KINDS`. */
-export type ExportRunKind = keyof typeof EXPORT_RUN_KINDS;
-
 /** What the originals check at the start of an export found, for the row “Originale geprüft”. */
 export interface OriginalsCheckCounts {
   unchangedCount: number;
@@ -318,27 +245,6 @@ export type SessionExportOutcome = SessionExportOutcomeWithoutStartDefaults & {
   startDefaults: ExportStartDefaults;
 };
 
-/** How the export of one session ended in “Alle Einsätze ausgeben…” (export all sessions). */
-const PROJECT_EXPORT_SESSION_OUTCOME_KINDS = {
-  /** Newly exported. */
-  written: true,
-  /** Already in the folder in its current state; nothing was written. */
-  unchanged: true,
-  /** Nothing to export (`nothingToExportReason`). */
-  empty: true,
-  /** The originals check found something; the person decides (“Trotzdem ausgeben”). */
-  held: true,
-  /** An error stopped it (`error`). */
-  failed: true,
-  /** Cancelled while it ran. */
-  cancelled: true,
-  /** Not started yet, or not started any more after a cancel. */
-  pending: true,
-} as const satisfies Record<string, true>;
-
-/** In which way the export of one session ended: a key of `PROJECT_EXPORT_SESSION_OUTCOME_KINDS`. */
-export type ProjectExportSessionOutcomeKind = keyof typeof PROJECT_EXPORT_SESSION_OUTCOME_KINDS;
-
 /** How the export of one session ended, with what the UI says about it. */
 export type ProjectExportSessionOutcome =
   | {
@@ -393,18 +299,6 @@ export interface ProjectExportRequest {
   acceptOriginalsSessionIds?: string[];
 }
 
-/** Whether a session needs exporting, in the dialog “Alle Einsätze ausgeben”. */
-const PROJECT_EXPORT_STATES = {
-  /** Lies in the export folder and matches the session and the defaults. */
-  current: true,
-  never: true,
-  stale: true,
-  /** Nothing to export (`nothingToExportReason`). */
-  empty: true,
-} as const satisfies Record<string, true>;
-/** Whether a session needs exporting: a key of `PROJECT_EXPORT_STATES`. */
-export type ProjectExportState = keyof typeof PROJECT_EXPORT_STATES;
-
 /** A session in the dialog “Alle Einsätze ausgeben”. */
 export interface SessionInProjectExportOverview {
   sessionId: string;
@@ -450,3 +344,109 @@ export interface ExportFolderCheckRun {
   /** “Abbrechen” was asked for; it is over once reading has stopped. */
   isCancelling: boolean;
 }
+
+/** Whether a session has something to export. */
+const SESSION_EXPORTABILITIES = {
+  exportable: true,
+  /** No source has a time of day. */
+  nothingTimed: true,
+  /** There is only context, nothing on the timeline. */
+  onlyContext: true,
+  /**
+   * Something lies on the timeline, but the montage would be nothing but left-out pauses: every episode was taken out
+   * by hand. (Recordings in which Feldspur hears nothing form one episode.)
+   */
+  onlyPauses: true,
+} as const satisfies Record<string, true>;
+/** Whether a session has something to export: a key of `SESSION_EXPORTABILITIES`. */
+export type SessionExportability = keyof typeof SESSION_EXPORTABILITIES;
+
+/** Why “Alle Einsätze ausgeben” (export all sessions) has nothing to export for a session. */
+const NOTHING_TO_EXPORT_REASONS = {
+  /** Neither a file nor an entry of the diary. */
+  noMaterial: true,
+  nothingTimed: SESSION_EXPORTABILITIES.nothingTimed,
+  onlyContext: SESSION_EXPORTABILITIES.onlyContext,
+  onlyPauses: SESSION_EXPORTABILITIES.onlyPauses,
+} as const satisfies Record<string, true>;
+/** Why a session has nothing to export: a key of `NOTHING_TO_EXPORT_REASONS`. */
+export type NothingToExportReason = keyof typeof NOTHING_TO_EXPORT_REASONS;
+
+/** What came of asking for a folder for one export (“Einmalig in anderen Ordner ausgeben…”). */
+const ONE_TIME_EXPORT_FOLDER_ANSWERS = {
+  /** The session's next export goes there. */
+  chosen: true,
+  /** It is the project's export folder: there is nothing to do differently. */
+  isExportFolder: true,
+  /** The folder dialog was cancelled; everything stays as it was. */
+  cancelled: true,
+} as const satisfies Record<string, true>;
+/** What came of asking for a folder for one export: a key of `ONE_TIME_EXPORT_FOLDER_ANSWERS`. */
+export type OneTimeExportFolderAnswer = keyof typeof ONE_TIME_EXPORT_FOLDER_ANSWERS;
+
+/** How the project's export folder stands on this computer. */
+const EXPORT_FOLDER_READINESS = {
+  ready: true,
+  /** Not there: the project comes from another computer, or a drive is unplugged. */
+  missing: true,
+  notWritable: true,
+  /** The project has no export folder yet; “Ausgeben” asks for one first. */
+  notChosen: true,
+} as const satisfies Record<string, true>;
+/** How the project's export folder stands: a key of `EXPORT_FOLDER_READINESS`. */
+export type ExportFolderReadiness = keyof typeof EXPORT_FOLDER_READINESS;
+
+/** The exports of an overview that how the session's last export ended (`SessionExportOutcome`) can be about. */
+const OUTCOME_MATCHED_EXPORTS = {
+  /** It stopped (held, failed or cancelled), and the next export goes into the same folder. */
+  nextExport: true,
+  /** It was written, and it is `lastExport`. */
+  lastExport: true,
+  /** It was written, and it is `lastExportElsewhere`. */
+  lastExportElsewhere: true,
+} as const satisfies Record<string, true>;
+/** Which export of the overview an outcome is about: a key of `OUTCOME_MATCHED_EXPORTS`. */
+export type OutcomeMatchedExport = keyof typeof OUTCOME_MATCHED_EXPORTS;
+
+/** What an export runs for. */
+const EXPORT_RUN_KINDS = {
+  /** One session, from its room “Ausgabe”. */
+  session: true,
+  /** “Alle Einsätze ausgeben” (export all sessions): the chosen sessions one after the other. */
+  project: true,
+} as const satisfies Record<string, true>;
+/** What an export runs for: a key of `EXPORT_RUN_KINDS`. */
+export type ExportRunKind = keyof typeof EXPORT_RUN_KINDS;
+
+/** How the export of one session ended in “Alle Einsätze ausgeben…” (export all sessions). */
+const PROJECT_EXPORT_SESSION_OUTCOME_KINDS = {
+  /** Newly exported. */
+  written: true,
+  /** Already in the folder in its current state; nothing was written. */
+  unchanged: true,
+  /** Nothing to export (`nothingToExportReason`). */
+  empty: true,
+  /** The originals check found something; the person decides (“Trotzdem ausgeben”). */
+  held: true,
+  /** An error stopped it (`error`). */
+  failed: true,
+  /** Cancelled while it ran. */
+  cancelled: true,
+  /** Not started yet, or not started any more after a cancel. */
+  pending: true,
+} as const satisfies Record<string, true>;
+
+/** In which way the export of one session ended: a key of `PROJECT_EXPORT_SESSION_OUTCOME_KINDS`. */
+export type ProjectExportSessionOutcomeKind = keyof typeof PROJECT_EXPORT_SESSION_OUTCOME_KINDS;
+
+/** Whether a session needs exporting, in the dialog “Alle Einsätze ausgeben”. */
+const PROJECT_EXPORT_STATES = {
+  /** Lies in the export folder and matches the session and the defaults. */
+  current: true,
+  never: true,
+  stale: true,
+  /** Nothing to export (`nothingToExportReason`). */
+  empty: true,
+} as const satisfies Record<string, true>;
+/** Whether a session needs exporting: a key of `PROJECT_EXPORT_STATES`. */
+export type ProjectExportState = keyof typeof PROJECT_EXPORT_STATES;

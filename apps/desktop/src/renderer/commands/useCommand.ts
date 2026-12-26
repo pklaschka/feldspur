@@ -9,6 +9,24 @@ import { getAriaKeys, getCurrentLayout, getCurrentPlatform, subscribeLayout } fr
 import { getKeysOn, type Command } from "./define.ts";
 import { formatKeyLabel, getKeyLabelParts } from "./label.ts";
 
+/** What a button or menu entry shows of its command: name and key in the UI language. */
+export interface CommandInfo {
+  /** Translated name. */
+  label: string;
+  /** Label of the key as one text (“Strg+K”), `undefined` for commands without a key. */
+  keys: string | undefined;
+  /** The same keys one by one (“Strg”, “K”), for `<Kbd keys>`; `undefined` for commands without a key. */
+  keyParts: readonly string[] | undefined;
+  /** Value for `aria-keyshortcuts`. */
+  ariaKeys: string | undefined;
+  /** Whether the command currently applies; otherwise a button is greyed out. */
+  active: boolean;
+  /**
+   * Triggers the command like its key: calls the function registered with `useCommand`; without one nothing happens.
+   */
+  run: () => void;
+}
+
 /**
  * Defines what a command does while this component is open.
  *
@@ -60,24 +78,6 @@ export function useCommand(command: Command, handler: () => void, enabled = true
     if (!enabled) return;
     return attachHandler(command, () => run());
   }, [command, enabled]);
-}
-
-/** What a button or menu entry shows of its command: name and key in the UI language. */
-export interface CommandInfo {
-  /** Translated name. */
-  label: string;
-  /** Label of the key as one text (“Strg+K”), `undefined` for commands without a key. */
-  keys: string | undefined;
-  /** The same keys one by one (“Strg”, “K”), for `<Kbd keys>`; `undefined` for commands without a key. */
-  keyParts: readonly string[] | undefined;
-  /** Value for `aria-keyshortcuts`. */
-  ariaKeys: string | undefined;
-  /** Whether the command currently applies; otherwise a button is greyed out. */
-  active: boolean;
-  /**
-   * Triggers the command like its key: calls the function registered with `useCommand`; without one nothing happens.
-   */
-  run: () => void;
 }
 
 /** What a button or menu entry needs to know about a command. */

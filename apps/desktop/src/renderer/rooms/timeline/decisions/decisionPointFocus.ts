@@ -14,8 +14,9 @@ interface DecisionPointFocusRequest {
   serial: number;
 }
 
-let currentRequest: DecisionPointFocusRequest | null = null;
 const listeners = new Set<() => void>();
+
+let currentRequest: DecisionPointFocusRequest | null = null;
 
 /**
  * Asks for the focus on a decision point once it is shown.
@@ -26,6 +27,15 @@ const listeners = new Set<() => void>();
 export function requestDecisionPointFocus(decisionPointId: string | null): void {
   currentRequest = { decisionPointId, serial: (currentRequest?.serial ?? 0) + 1 };
   for (const listener of listeners) listener();
+}
+
+/**
+ * The number of the current wish, for an effect to depend on: it changes with every `requestDecisionPointFocus`.
+ *
+ * @returns 0 while nobody wishes anything.
+ */
+export function useDecisionPointFocusSerial(): number {
+  return useSyncExternalStore(subscribe, () => currentRequest?.serial ?? 0);
 }
 
 /**
@@ -40,16 +50,7 @@ export function takeDecisionPointFocusRequest(decisionPointId: string | null): b
   return true;
 }
 
-const subscribe = (listener: () => void) => {
+function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);
-};
-
-/**
- * The number of the current wish, for an effect to depend on: it changes with every `requestDecisionPointFocus`.
- *
- * @returns 0 while nobody wishes anything.
- */
-export function useDecisionPointFocusSerial(): number {
-  return useSyncExternalStore(subscribe, () => currentRequest?.serial ?? 0);
 }

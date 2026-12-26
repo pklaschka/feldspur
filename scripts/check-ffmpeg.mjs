@@ -41,31 +41,19 @@ export const REQUIRED = {
   ],
 };
 
-/** Names from the output of `ffmpeg -decoders`, `-encoders`, `-filters`, `-demuxers` or `-muxers`. */
-export function parseList(text) {
-  const names = new Set();
-  for (const line of text.split("\n")) {
-    // Lines like “ V....D mjpeg   Motion JPEG”: flag letters, then one name or several with commas (mov,mp4,m4a).
-    const listedMatch = /^\s*[A-Z.|d]{1,6}\s+([\w,]+)\s/.exec(line);
-    if (listedMatch) for (const name of listedMatch[1].split(",")) names.add(name);
-  }
-  return names;
-}
-
-/** Missing components per list; empty if everything is there. */
-export function missing(lists, required = REQUIRED) {
-  const out = {};
-  for (const [kind, need] of Object.entries(required)) {
-    const have = lists[kind] ?? new Set();
-    const gone = need.filter((name) => !have.has(name));
-    if (gone.length) out[kind] = gone;
-  }
-  return out;
-}
-
 /** 2×2 pixels, semi-transparent, like the overlays from the renderer (RGBA, deflate). */
 const PNG_BASE64 =
   "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEUlEQVR4nGP4//9/AwgzwBgAgKAN9bWuqBwAAAAASUVORK5CYII=";
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const ffmpeg = process.argv[2] ?? "ffmpeg";
+  const problems = checkFFmpeg(ffmpeg);
+  if (problems.length) {
+    console.error(`${ffmpeg} cannot do everything Feldspur needs:\n- ${problems.join("\n- ")}`);
+    process.exit(1);
+  }
+  console.log(`${ffmpeg}: all components for collecting and exporting present`);
+}
 
 /**
  * Checks ffmpeg in two stages: first the lists, then a real run as in the export
@@ -128,12 +116,24 @@ export function checkFFmpeg(ffmpeg) {
   return problems;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const ffmpeg = process.argv[2] ?? "ffmpeg";
-  const problems = checkFFmpeg(ffmpeg);
-  if (problems.length) {
-    console.error(`${ffmpeg} cannot do everything Feldspur needs:\n- ${problems.join("\n- ")}`);
-    process.exit(1);
+/** Names from the output of `ffmpeg -decoders`, `-encoders`, `-filters`, `-demuxers` or `-muxers`. */
+export function parseList(text) {
+  const names = new Set();
+  for (const line of text.split("\n")) {
+    // Lines like “ V....D mjpeg   Motion JPEG”: flag letters, then one name or several with commas (mov,mp4,m4a).
+    const listedMatch = /^\s*[A-Z.|d]{1,6}\s+([\w,]+)\s/.exec(line);
+    if (listedMatch) for (const name of listedMatch[1].split(",")) names.add(name);
   }
-  console.log(`${ffmpeg}: all components for collecting and exporting present`);
+  return names;
+}
+
+/** Missing components per list; empty if everything is there. */
+export function missing(lists, required = REQUIRED) {
+  const out = {};
+  for (const [kind, need] of Object.entries(required)) {
+    const have = lists[kind] ?? new Set();
+    const gone = need.filter((name) => !have.has(name));
+    if (gone.length) out[kind] = gone;
+  }
+  return out;
 }

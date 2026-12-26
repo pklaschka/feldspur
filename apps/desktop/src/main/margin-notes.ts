@@ -6,6 +6,9 @@
  */
 import type { Id, ProjectStore } from "@feldspur/core";
 
+/** A frame as far as its place on a scan page counts: the page it lies on and its box (relative, 0 … 1). */
+type PlacedFrame = { scanId: Id; scanPageIndex: number; x: number; y: number; width: number; height: number };
+
 /**
  * The margin notes of an entry become entries “Mit Uhrzeit” (timed) of their own again, still without a time, so they
  * count as open. Called before the entry is deleted or stops being an entry with a time. Does nothing for an entry
@@ -16,16 +19,6 @@ export function releaseMarginNotes(store: ProjectStore, diaryEntryId: Id): void 
   for (const marginNote of store.listDiaryEntries(sessionId))
     if (marginNote.marginNoteOfDiaryEntryId === diaryEntryId)
       store.updateDiaryEntry(marginNote.id, { marginNoteOfDiaryEntryId: null, notedAtPlainDateTimeMs: null });
-}
-
-/** A frame as far as its place on a scan page counts: the page it lies on and its box (relative, 0 … 1). */
-type PlacedFrame = { scanId: Id; scanPageIndex: number; x: number; y: number; width: number; height: number };
-
-/** The gap between two frames on the same page; 0 if they touch or overlap. */
-function getFrameGap(frameA: PlacedFrame, frameB: PlacedFrame): number {
-  const gapX = Math.max(0, frameA.x - (frameB.x + frameB.width), frameB.x - (frameA.x + frameA.width));
-  const gapY = Math.max(0, frameA.y - (frameB.y + frameB.height), frameB.y - (frameA.y + frameA.height));
-  return Math.hypot(gapX, gapY);
 }
 
 /**
@@ -60,4 +53,11 @@ export function findMarginNoteHost<T extends { id: Id; isTimed: boolean; frames:
     diaryEntriesInReadingOrder.slice(marginNoteIndex + 1).find((candidate) => candidates.includes(candidate)) ??
     null
   );
+}
+
+/** The gap between two frames on the same page; 0 if they touch or overlap. */
+function getFrameGap(frameA: PlacedFrame, frameB: PlacedFrame): number {
+  const gapX = Math.max(0, frameA.x - (frameB.x + frameB.width), frameB.x - (frameA.x + frameA.width));
+  const gapY = Math.max(0, frameA.y - (frameB.y + frameB.height), frameB.y - (frameA.y + frameA.height));
+  return Math.hypot(gapX, gapY);
 }

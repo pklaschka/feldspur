@@ -23,12 +23,6 @@ import { TaskPanelFlowHeader } from "./TaskPanelFlowHeader.tsx";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./AnchorRefinementFlow.module.css";
 
-/** “Automatisch ausrichten” looks at least this far to both sides of where the waveform lies. */
-const SMALLEST_SEARCH_DURATION_MS = toMilliseconds({ milliseconds: 250 });
-
-/** What “Automatisch ausrichten” asks the main process: both points, and how far to look around the moved one. */
-type AlignRequest = Parameters<Platform["alignRefine"]>[0];
-
 /** Properties of `AnchorRefinementFlow`. */
 export interface AnchorRefinementFlowProps {
   sessionView: SessionView;
@@ -36,6 +30,12 @@ export interface AnchorRefinementFlowProps {
   /** Called as the flow is left; `isRefined` says whether the anchor was stored anew. */
   onClose: (isRefined: boolean) => void;
 }
+
+/** What “Automatisch ausrichten” asks the main process: both points, and how far to look around the moved one. */
+type AlignRequest = Parameters<Platform["alignRefine"]>[0];
+
+/** “Automatisch ausrichten” looks at least this far to both sides of where the waveform lies. */
+const SMALLEST_SEARCH_DURATION_MS = toMilliseconds({ milliseconds: 250 });
 
 /**
  * Fine alignment in the task panel (“Feinabgleich”): the two recordings of an anchor as waveforms over each other, the

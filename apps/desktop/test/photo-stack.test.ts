@@ -15,38 +15,6 @@ beforeEach(() => {
 });
 afterEach(() => store.close());
 
-/** Photos of one camera, taken a minute apart, each with its description. */
-function addPhotos(...imageDescriptions: string[]): string[] {
-  const device = store.addDevice({ sessionId, label: "Kamera", isReference: true, offsetBasis: "reference" });
-  return imageDescriptions.map((imageDescription, photoIndex) => {
-    const photo = store.addSource({
-      sessionId,
-      deviceId: device.id,
-      sourceKind: "photo",
-      fileName: `IMG_${photoIndex + 1}.jpg`,
-      originalPath: `/x/${photoIndex}`,
-      sizeBytes: 1,
-      sha256: (photoIndex + 1).toString(16).padStart(64, "0"),
-      durationMs: null,
-    });
-    store.updateSource(photo.id, { imageDescription });
-    store.addEvidence({
-      sourceId: photo.id,
-      evidenceKind: "metadata",
-      clock: "device",
-      uncertaintyMs: 1000,
-      detail: "Metadaten",
-      plainDateTimeMs: FIRST_PLAIN_DATE_TIME_MS + photoIndex * 60_000,
-    });
-    return photo.id;
-  });
-}
-
-const getDescriptions = (photoIds: readonly string[]) =>
-  photoIds.map((photoId) => store.getSource(photoId).imageDescription);
-const getStartPlainDateTimeMs = (photoId: string) =>
-  getSessionView(store, sessionId).sources.find((source) => source.id === photoId)!.startPlainDateTimeMs;
-
 describe("photo stacks", () => {
   it("joins the descriptions on top, each once, and gives the time of the one on top", () => {
     const photoIds = addPhotos("Der Zaun", "Der Zaun", "", "Mit Kind");
@@ -124,3 +92,37 @@ describe("photo stacks", () => {
     expect(() => stackPhotos(store, [photoId, page.id])).toThrow("main/page-images.onlyPhotosStack");
   });
 });
+
+/** Photos of one camera, taken a minute apart, each with its description. */
+function addPhotos(...imageDescriptions: string[]): string[] {
+  const device = store.addDevice({ sessionId, label: "Kamera", isReference: true, offsetBasis: "reference" });
+  return imageDescriptions.map((imageDescription, photoIndex) => {
+    const photo = store.addSource({
+      sessionId,
+      deviceId: device.id,
+      sourceKind: "photo",
+      fileName: `IMG_${photoIndex + 1}.jpg`,
+      originalPath: `/x/${photoIndex}`,
+      sizeBytes: 1,
+      sha256: (photoIndex + 1).toString(16).padStart(64, "0"),
+      durationMs: null,
+    });
+    store.updateSource(photo.id, { imageDescription });
+    store.addEvidence({
+      sourceId: photo.id,
+      evidenceKind: "metadata",
+      clock: "device",
+      uncertaintyMs: 1000,
+      detail: "Metadaten",
+      plainDateTimeMs: FIRST_PLAIN_DATE_TIME_MS + photoIndex * 60_000,
+    });
+    return photo.id;
+  });
+}
+
+function getDescriptions(photoIds: readonly string[]) {
+  return photoIds.map((photoId) => store.getSource(photoId).imageDescription);
+}
+function getStartPlainDateTimeMs(photoId: string) {
+  return getSessionView(store, sessionId).sources.find((source) => source.id === photoId)!.startPlainDateTimeMs;
+}

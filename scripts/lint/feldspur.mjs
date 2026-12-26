@@ -12,23 +12,10 @@
  */
 
 import { readFileSync } from "node:fs";
+import { findModuleFunctionConstants } from "./module-functions.mjs";
+import { checkModuleOrder } from "./module-order.mjs";
 
 const RENDERER = "/apps/desktop/src/renderer/";
-
-/**
- * The class names a stylesheet defines: every `.name` in a selector. Comments, strings and declarations are skipped,
- * so a `0.5rem` or a file name in `url()` is not taken for a class.
- */
-export function classesOf(css) {
-  const bare = css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/"[^"]*"|'[^']*'/g, '""');
-  const names = new Set();
-  // A selector is what stands between the end of the previous declaration or block and the next `{`.
-  for (const [, prelude] of bare.matchAll(/(?:^|[;{}])([^;{}]*)(?=\{)/g)) {
-    if (prelude.trimStart().startsWith("@")) continue;
-    for (const [, name] of prelude.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)) names.add(name);
-  }
-  return names;
-}
 
 /**
  * What a module may import (besides itself). `shell` assembles everything; the state gallery (`gallery`)
@@ -50,86 +37,6 @@ const MAY_IMPORT = {
 };
 
 /**
- * Module of a UI file: `{ kind: "rooms", name: "rooms/material" }`. Files directly in the folder (e.g.
- * `main.tsx`) belong to no module and may import everything via the doors.
- */
-export function moduleOf(path) {
-  const at = path.replaceAll("\\", "/").indexOf(RENDERER);
-  if (at < 0) return null;
-  const parts = path
-    .replaceAll("\\", "/")
-    .slice(at + RENDERER.length)
-    .split("/");
-  if (parts.length < 2) return { kind: "root", name: "" };
-  if (parts[0] === "rooms")
-    return parts.length < 3 ? { kind: "root", name: "" } : { kind: "rooms", name: `rooms/${parts[1]}` };
-  return { kind: parts[0], name: parts[0] };
-}
-
-/** Resolves a relative import against the file, without file system. */
-function resolve(file, source) {
-  const out = file.replaceAll("\\", "/").split("/").slice(0, -1);
-  for (const part of source.split("/")) {
-    if (part === "..") out.pop();
-    else if (part !== ".") out.push(part);
-  }
-  return out.join("/");
-}
-
-/** Checks an import; returns the message text, or null if it is fine. */
-export function boundaryProblem(file, source) {
-  const from = moduleOf(file);
-  if (!from || !source.startsWith(".")) return null;
-  const target = resolve(file, source);
-  const to = moduleOf(target);
-  if (!to || to.kind === "root" || to.name === from.name) return null;
-  if (from.kind !== "root" && !MAY_IMPORT[from.kind]?.includes(to.kind)) {
-    const why =
-      from.kind === "rooms" && to.kind === "rooms"
-        ? "Rooms do not know each other, so they can be built, tested and understood one by one. What two rooms share belongs in `ui`, `platform`, `files` or `session`; assembly happens in `shell`."
-        : `Dependencies run in one direction only (table in apps/desktop/src/renderer/README.md). \`${from.kind}\` may import: ${MAY_IMPORT[from.kind]?.join(", ") || "nothing"}.`;
-    return `\`${from.name}\` imports \`${to.name}\`. ${why}`;
-  }
-  if (!target.endsWith("/index.ts")) {
-    return `\`${to.name}\` is imported past its door. A module shows only its index.ts to the outside, so its inside can be rebuilt freely. Instead import \`${to.name}/index.ts\` and export what is needed there.`;
-  }
-  return null;
-}
-
-/** Lines with content between two line numbers (1-based, inclusive): without empty lines and comments. */
-function countLines(sourceCode, from, to) {
-  const commentLines = new Set();
-  for (const comment of sourceCode.getAllComments()) {
-    for (let line = comment.loc.start.line; line <= comment.loc.end.line; line++) {
-      const text = sourceCode.lines[line - 1] ?? "";
-      const before = line === comment.loc.start.line ? text.slice(0, comment.loc.start.column) : "";
-      const after = line === comment.loc.end.line ? text.slice(comment.loc.end.column) : "";
-      // A comment among JSX children stands in braces (`{/* … */}`); the line is still only a comment.
-      if (["", "{"].includes(before.trim()) && ["", "}"].includes(after.trim())) commentLines.add(line);
-    }
-  }
-  let lineCount = 0;
-  for (let line = from; line <= to; line++)
-    if ((sourceCode.lines[line - 1] ?? "").trim() && !commentLines.has(line)) lineCount++;
-  return lineCount;
-}
-
-/** Justification after a marker (`long-file: …`); empty does not count. */
-function reason(comment, word) {
-  const reasonMatch = new RegExp(`${word}:\\s*(\\S.*)`).exec(comment.value);
-  return reasonMatch ? reasonMatch[1].trim() : null;
-}
-
-/** Whether `// <word>: <why>` stands above the node or above something that holds it, up to the statement. */
-function isExplainedAbove(sourceCode, node, word) {
-  for (let ancestor = node; ancestor && ancestor.type !== "Program"; ancestor = ancestor.parent) {
-    if (sourceCode.getCommentsBefore(ancestor).some((comment) => reason(comment, word))) return true;
-    if (/(?:Statement|Declaration)$/.test(ancestor.type) && !ancestor.parent?.type.startsWith("Export")) return false;
-  }
-  return false;
-}
-
-/**
  * Words that Zuri turned down in a review or in the naming proposals, with what stands for them now. A new decision
  * against a word is a new line here, in the same PR. Written in camel case; other spellings (`OpenPoints`,
  * `open-points`, `OPEN_POINTS`) are found as well.
@@ -146,26 +53,6 @@ const RETIRED_WORDS = {
   piece: "`montageShot` (#369, #375)",
   indexes: "`indices` (#366)",
 };
-
-/** The words of a name in lower case: `openPointsSheet`, `open-points-sheet` and `OPEN_POINTS` start alike. */
-const wordsOf = (name) =>
-  name
-    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-    .toLowerCase()
-    .split(/[^a-z0-9]+/)
-    .filter(Boolean);
-
-/** Checks a name for retired words; returns the message text, or null if it is fine. */
-export function retiredWordProblem(name) {
-  const text = ` ${wordsOf(name).join(" ")} `;
-  for (const [word, replacement] of Object.entries(RETIRED_WORDS)) {
-    if (text.includes(` ${wordsOf(word).join(" ")} `))
-      return `\`${name}\` uses “${word}”, which was turned down. Now: ${replacement}. If the word means something else here, say so above it: \`// retired: <why>\` (AGENTS.md, “Entschiedene Wörter kommen nicht zurück”).`;
-  }
-  return null;
-}
-
-const inRenderer = (context) => context.filename.replaceAll("\\", "/").includes(RENDERER);
 
 const rules = {
   "module-boundaries": {
@@ -1059,6 +946,45 @@ const rules = {
     },
   },
 
+  "module-functions": {
+    meta: { type: "suggestion", schema: [], fixable: "code" },
+    create(context) {
+      const sourceCode = context.sourceCode ?? context.getSourceCode();
+      return {
+        Program() {
+          for (const { nameNode, declaration, replacement } of findModuleFunctionConstants(sourceCode))
+            context.report({
+              node: nameNode,
+              message: `\`${nameNode.name}\` is a function in a constant. At module level write \`function ${nameNode.name}(…)\`: it exists as soon as the module loads and may stand below what uses it. Arrow functions are for callbacks and inside functions${replacement === null ? ". This one has to be rewritten by hand, with the types of its parameters written out" : ""} (AGENTS.md, “Das Wichtigste steht oben”).`,
+              fix: replacement === null ? undefined : (fixer) => fixer.replaceTextRange(declaration.range, replacement),
+            });
+        },
+      };
+    },
+  },
+
+  "module-order": {
+    meta: { type: "suggestion", schema: [], fixable: "code" },
+    create(context) {
+      const sourceCode = context.sourceCode ?? context.getSourceCode();
+      const baseName = context.filename.replaceAll("\\", "/").split("/").at(-1);
+      // A file of types only describes a module that is written elsewhere.
+      if (/\.d\.[cm]?ts$/.test(baseName)) return {};
+      return {
+        Program() {
+          const { misplacedItems, fix } = checkModuleOrder(sourceCode, baseName.replace(/\..*$/, ""));
+          // One fix sorts the whole module, so it hangs on the first finding only.
+          for (const [index, { node, message }] of misplacedItems.entries())
+            context.report({
+              node,
+              message,
+              fix: index === 0 && fix ? (fixer) => fixer.replaceTextRange(fix.range, fix.text) : undefined,
+            });
+        },
+      };
+    },
+  },
+
   "semantic-elements": {
     meta: { type: "suggestion", schema: [] },
     create(context) {
@@ -1201,3 +1127,121 @@ const TEXT_ATTRIBUTES = new Set([
 ]);
 
 export default { meta: { name: "feldspur" }, rules };
+
+/**
+ * The class names a stylesheet defines: every `.name` in a selector. Comments, strings and declarations are skipped,
+ * so a `0.5rem` or a file name in `url()` is not taken for a class.
+ */
+export function classesOf(css) {
+  const bare = css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/"[^"]*"|'[^']*'/g, '""');
+  const names = new Set();
+  // A selector is what stands between the end of the previous declaration or block and the next `{`.
+  for (const [, prelude] of bare.matchAll(/(?:^|[;{}])([^;{}]*)(?=\{)/g)) {
+    if (prelude.trimStart().startsWith("@")) continue;
+    for (const [, name] of prelude.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)) names.add(name);
+  }
+  return names;
+}
+
+/**
+ * Module of a UI file: `{ kind: "rooms", name: "rooms/material" }`. Files directly in the folder (e.g.
+ * `main.tsx`) belong to no module and may import everything via the doors.
+ */
+export function moduleOf(path) {
+  const at = path.replaceAll("\\", "/").indexOf(RENDERER);
+  if (at < 0) return null;
+  const parts = path
+    .replaceAll("\\", "/")
+    .slice(at + RENDERER.length)
+    .split("/");
+  if (parts.length < 2) return { kind: "root", name: "" };
+  if (parts[0] === "rooms")
+    return parts.length < 3 ? { kind: "root", name: "" } : { kind: "rooms", name: `rooms/${parts[1]}` };
+  return { kind: parts[0], name: parts[0] };
+}
+
+/** Checks an import; returns the message text, or null if it is fine. */
+export function boundaryProblem(file, source) {
+  const from = moduleOf(file);
+  if (!from || !source.startsWith(".")) return null;
+  const target = resolve(file, source);
+  const to = moduleOf(target);
+  if (!to || to.kind === "root" || to.name === from.name) return null;
+  if (from.kind !== "root" && !MAY_IMPORT[from.kind]?.includes(to.kind)) {
+    const why =
+      from.kind === "rooms" && to.kind === "rooms"
+        ? "Rooms do not know each other, so they can be built, tested and understood one by one. What two rooms share belongs in `ui`, `platform`, `files` or `session`; assembly happens in `shell`."
+        : `Dependencies run in one direction only (table in apps/desktop/src/renderer/README.md). \`${from.kind}\` may import: ${MAY_IMPORT[from.kind]?.join(", ") || "nothing"}.`;
+    return `\`${from.name}\` imports \`${to.name}\`. ${why}`;
+  }
+  if (!target.endsWith("/index.ts")) {
+    return `\`${to.name}\` is imported past its door. A module shows only its index.ts to the outside, so its inside can be rebuilt freely. Instead import \`${to.name}/index.ts\` and export what is needed there.`;
+  }
+  return null;
+}
+
+/** Checks a name for retired words; returns the message text, or null if it is fine. */
+export function retiredWordProblem(name) {
+  const text = ` ${wordsOf(name).join(" ")} `;
+  for (const [word, replacement] of Object.entries(RETIRED_WORDS)) {
+    if (text.includes(` ${wordsOf(word).join(" ")} `))
+      return `\`${name}\` uses “${word}”, which was turned down. Now: ${replacement}. If the word means something else here, say so above it: \`// retired: <why>\` (AGENTS.md, “Entschiedene Wörter kommen nicht zurück”).`;
+  }
+  return null;
+}
+
+/** The words of a name in lower case: `openPointsSheet`, `open-points-sheet` and `OPEN_POINTS` start alike. */
+function wordsOf(name) {
+  return name
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+}
+
+/** Resolves a relative import against the file, without file system. */
+function resolve(file, source) {
+  const out = file.replaceAll("\\", "/").split("/").slice(0, -1);
+  for (const part of source.split("/")) {
+    if (part === "..") out.pop();
+    else if (part !== ".") out.push(part);
+  }
+  return out.join("/");
+}
+
+/** Lines with content between two line numbers (1-based, inclusive): without empty lines and comments. */
+function countLines(sourceCode, from, to) {
+  const commentLines = new Set();
+  for (const comment of sourceCode.getAllComments()) {
+    for (let line = comment.loc.start.line; line <= comment.loc.end.line; line++) {
+      const text = sourceCode.lines[line - 1] ?? "";
+      const before = line === comment.loc.start.line ? text.slice(0, comment.loc.start.column) : "";
+      const after = line === comment.loc.end.line ? text.slice(comment.loc.end.column) : "";
+      // A comment among JSX children stands in braces (`{/* … */}`); the line is still only a comment.
+      if (["", "{"].includes(before.trim()) && ["", "}"].includes(after.trim())) commentLines.add(line);
+    }
+  }
+  let lineCount = 0;
+  for (let line = from; line <= to; line++)
+    if ((sourceCode.lines[line - 1] ?? "").trim() && !commentLines.has(line)) lineCount++;
+  return lineCount;
+}
+
+/** Whether `// <word>: <why>` stands above the node or above something that holds it, up to the statement. */
+function isExplainedAbove(sourceCode, node, word) {
+  for (let ancestor = node; ancestor && ancestor.type !== "Program"; ancestor = ancestor.parent) {
+    if (sourceCode.getCommentsBefore(ancestor).some((comment) => reason(comment, word))) return true;
+    if (/(?:Statement|Declaration)$/.test(ancestor.type) && !ancestor.parent?.type.startsWith("Export")) return false;
+  }
+  return false;
+}
+
+/** Justification after a marker (`long-file: …`); empty does not count. */
+function reason(comment, word) {
+  const reasonMatch = new RegExp(`${word}:\\s*(\\S.*)`).exec(comment.value);
+  return reasonMatch ? reasonMatch[1].trim() : null;
+}
+
+function inRenderer(context) {
+  return context.filename.replaceAll("\\", "/").includes(RENDERER);
+}

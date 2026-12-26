@@ -24,35 +24,6 @@ const RATIO_FILE_NAMES = {
 /** An estimate this computer refines with its own exports (`RATIO_FILE_NAMES`). */
 type LearnedEstimate = keyof typeof RATIO_FILE_NAMES;
 
-const getRatioFilePath = (learnedEstimate: LearnedEstimate) =>
-  join(app.getPath("userData"), RATIO_FILE_NAMES[learnedEstimate]);
-
-const isRatio = (value: unknown): value is number => typeof value === "number" && value > 0;
-
-/**
- * The kept ratios per kind of montage video, most recent last; empty if the file is missing or unreadable.
- *
- * Read from the file each time: it holds a few hundred bytes. A running export asks twice with every report of its
- * progress (`getExportTimeProgress`), which during the check of the originals is once per megabyte read, so some 20,000
- * small reads for 10 GB that take a minute to check. Should that ever show, the parsed file belongs into a variable
- * that `learnRatio` renews.
- */
-function getStoredRatiosByMontageVideoKind(learnedEstimate: LearnedEstimate): Record<string, number[]> {
-  try {
-    const { ratiosByKind } = JSON.parse(readFileSync(getRatioFilePath(learnedEstimate), "utf8")) as {
-      ratiosByKind?: Record<string, unknown>;
-    };
-    return Object.fromEntries(
-      Object.entries(ratiosByKind ?? {}).map(([montageVideoKind, ratios]) => [
-        montageVideoKind,
-        Array.isArray(ratios) ? ratios.filter(isRatio) : [],
-      ]),
-    );
-  } catch {
-    return {};
-  }
-}
-
 /**
  * The mean of the ratios learned for a kind of montage video, or, while there are none, of those of all other kinds;
  * geometric, so that half and twice as much cancel out.
@@ -81,4 +52,36 @@ export function learnRatio(learnedEstimate: LearnedEstimate, montageVideoKind: s
     ratioFilePath,
     JSON.stringify({ ratiosByKind: { ...ratiosByMontageVideoKind, [montageVideoKind]: ratios } }, null, 2),
   );
+}
+
+/**
+ * The kept ratios per kind of montage video, most recent last; empty if the file is missing or unreadable.
+ *
+ * Read from the file each time: it holds a few hundred bytes. A running export asks twice with every report of its
+ * progress (`getExportTimeProgress`), which during the check of the originals is once per megabyte read, so some 20,000
+ * small reads for 10 GB that take a minute to check. Should that ever show, the parsed file belongs into a variable
+ * that `learnRatio` renews.
+ */
+function getStoredRatiosByMontageVideoKind(learnedEstimate: LearnedEstimate): Record<string, number[]> {
+  try {
+    const { ratiosByKind } = JSON.parse(readFileSync(getRatioFilePath(learnedEstimate), "utf8")) as {
+      ratiosByKind?: Record<string, unknown>;
+    };
+    return Object.fromEntries(
+      Object.entries(ratiosByKind ?? {}).map(([montageVideoKind, ratios]) => [
+        montageVideoKind,
+        Array.isArray(ratios) ? ratios.filter(isRatio) : [],
+      ]),
+    );
+  } catch {
+    return {};
+  }
+}
+
+function getRatioFilePath(learnedEstimate: LearnedEstimate) {
+  return join(app.getPath("userData"), RATIO_FILE_NAMES[learnedEstimate]);
+}
+
+function isRatio(value: unknown): value is number {
+  return typeof value === "number" && value > 0;
 }

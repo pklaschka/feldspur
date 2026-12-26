@@ -3,6 +3,17 @@
  * `apps/desktop/test/room-transcription-context-positions.test.ts`.
  */
 
+/** The directions a context item can be moved in with the keyboard, each with the step in positions. */
+const CONTEXT_MOVE_DIRECTIONS = {
+  /** Earlier in the session transcript: K 2 becomes K 1. */
+  up: -1,
+  /** Later in the session transcript. */
+  down: 1,
+} as const satisfies Record<string, 1 | -1>;
+
+/** A direction to move a context item in: a key of `CONTEXT_MOVE_DIRECTIONS`. */
+export type ContextMoveDirection = keyof typeof CONTEXT_MOVE_DIRECTIONS;
+
 /**
  * The position a context item moves to with Alt + arrow.
  *
@@ -18,17 +29,6 @@ export function findMovedContextPosition(
   const movedContextPosition = contextPosition + CONTEXT_MOVE_DIRECTIONS[contextMoveDirection];
   return movedContextPosition >= 1 && movedContextPosition <= contextCount ? movedContextPosition : null;
 }
-
-/** The directions a context item can be moved in with the keyboard, each with the step in positions. */
-const CONTEXT_MOVE_DIRECTIONS = {
-  /** Earlier in the session transcript: K 2 becomes K 1. */
-  up: -1,
-  /** Later in the session transcript. */
-  down: 1,
-} as const satisfies Record<string, 1 | -1>;
-
-/** A direction to move a context item in: a key of `CONTEXT_MOVE_DIRECTIONS`. */
-export type ContextMoveDirection = keyof typeof CONTEXT_MOVE_DIRECTIONS;
 
 /**
  * The position a dragged context item lands on.

@@ -18,63 +18,6 @@ import { hasFFmpeg, makeAudio, makeVideo } from "./fixtures.ts";
 
 const FPS = DEFAULT_FORMAT.fps;
 
-/** Start of every frame of the image track, in seconds. */
-function probeVideoFrames(file: string): { at: number }[] {
-  const out = execFileSync("ffprobe", [
-    "-v",
-    "error",
-    "-select_streams",
-    "v:0",
-    "-show_entries",
-    "packet=pts_time",
-    "-of",
-    "csv=p=0",
-    file,
-  ]).toString();
-  return out
-    .trim()
-    .split("\n")
-    .map((frameLine) => ({ at: Number(frameLine.split(",")[0]) }))
-    .sort((a, b) => a.at - b.at);
-}
-
-/** Overlay as a plain grey image; the brightness stands for the second of the time of day. */
-function createGrayPng(folder: string, level: number): Buffer {
-  const file = join(folder, `grau-${level}.png`);
-  const grayHex = level.toString(16).padStart(2, "0").repeat(3);
-  execFileSync("ffmpeg", [
-    "-v",
-    "error",
-    "-y",
-    "-f",
-    "lavfi",
-    "-i",
-    `color=c=0x${grayHex}:s=1280x720`,
-    "-frames:v",
-    "1",
-    file,
-  ]);
-  return readFileSync(file);
-}
-
-/** Mean brightness of the frame visible at position `at` (seconds). */
-function measureBrightnessAt(file: string, at: number): number {
-  const raw = execFileSync("ffmpeg", [
-    "-v",
-    "error",
-    "-i",
-    file,
-    "-vf",
-    // Do not seek with -ss: what counts is which frame is shown at this time during playback.
-    `trim=end=${at.toFixed(3)},scale=16:16,format=gray`,
-    "-f",
-    "rawvideo",
-    "-",
-  ]);
-  const last = raw.subarray(raw.length - 256);
-  return last.reduce((byteSum, byte) => byteSum + byte, 0) / last.length;
-}
-
 describe.skipIf(!hasFFmpeg())("Montage video without running video", () => {
   let folder: string;
   let store: ProjectStore;
@@ -162,3 +105,60 @@ describe.skipIf(!hasFFmpeg())("Montage video without running video", () => {
     expect(videoDuration!).toBeCloseTo(shots.at(-1)!.endFrame / FPS, 2);
   });
 });
+
+/** Start of every frame of the image track, in seconds. */
+function probeVideoFrames(file: string): { at: number }[] {
+  const out = execFileSync("ffprobe", [
+    "-v",
+    "error",
+    "-select_streams",
+    "v:0",
+    "-show_entries",
+    "packet=pts_time",
+    "-of",
+    "csv=p=0",
+    file,
+  ]).toString();
+  return out
+    .trim()
+    .split("\n")
+    .map((frameLine) => ({ at: Number(frameLine.split(",")[0]) }))
+    .sort((a, b) => a.at - b.at);
+}
+
+/** Overlay as a plain grey image; the brightness stands for the second of the time of day. */
+function createGrayPng(folder: string, level: number): Buffer {
+  const file = join(folder, `grau-${level}.png`);
+  const grayHex = level.toString(16).padStart(2, "0").repeat(3);
+  execFileSync("ffmpeg", [
+    "-v",
+    "error",
+    "-y",
+    "-f",
+    "lavfi",
+    "-i",
+    `color=c=0x${grayHex}:s=1280x720`,
+    "-frames:v",
+    "1",
+    file,
+  ]);
+  return readFileSync(file);
+}
+
+/** Mean brightness of the frame visible at position `at` (seconds). */
+function measureBrightnessAt(file: string, at: number): number {
+  const raw = execFileSync("ffmpeg", [
+    "-v",
+    "error",
+    "-i",
+    file,
+    "-vf",
+    // Do not seek with -ss: what counts is which frame is shown at this time during playback.
+    `trim=end=${at.toFixed(3)},scale=16:16,format=gray`,
+    "-f",
+    "rawvideo",
+    "-",
+  ]);
+  const last = raw.subarray(raw.length - 256);
+  return last.reduce((byteSum, byte) => byteSum + byte, 0) / last.length;
+}

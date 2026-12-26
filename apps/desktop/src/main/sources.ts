@@ -19,20 +19,6 @@ const E = defineErrors("main/sources", {
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type SourcesErrors = ErrorsOf<typeof E>;
 
-/**
- * Before the photo on top of a stack goes: the next image of the stack lies on top instead and holds the description,
- * so the others stay together and nothing written gets lost.
- */
-function handOverPhotoStack(store: ProjectStore, mainImage: Source): void {
-  if (mainImage.sourceKind !== "photo") return;
-  const [nextImage, ...furtherImages] = store
-    .listSources(mainImage.sessionId)
-    .filter((source) => source.mainImageId === mainImage.id);
-  if (!nextImage) return;
-  store.updateSource(nextImage.id, { mainImageId: null, imageDescription: mainImage.imageDescription });
-  for (const image of furtherImages) store.updateSource(image.id, { mainImageId: nextImage.id });
-}
-
 /** Remove a source from the project; the original file stays where it is. Returns the session id. */
 export function removeSource(store: ProjectStore, sourceId: string): string {
   const source = store.getSource(sourceId);
@@ -126,4 +112,18 @@ export function moveSources(
     }
   });
   return sessionId;
+}
+
+/**
+ * Before the photo on top of a stack goes: the next image of the stack lies on top instead and holds the description,
+ * so the others stay together and nothing written gets lost.
+ */
+function handOverPhotoStack(store: ProjectStore, mainImage: Source): void {
+  if (mainImage.sourceKind !== "photo") return;
+  const [nextImage, ...furtherImages] = store
+    .listSources(mainImage.sessionId)
+    .filter((source) => source.mainImageId === mainImage.id);
+  if (!nextImage) return;
+  store.updateSource(nextImage.id, { mainImageId: null, imageDescription: mainImage.imageDescription });
+  for (const image of furtherImages) store.updateSource(image.id, { mainImageId: nextImage.id });
 }

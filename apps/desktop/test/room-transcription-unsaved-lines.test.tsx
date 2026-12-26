@@ -23,34 +23,6 @@ import {
   pressKey,
 } from "./transcript-lines-app.tsx";
 
-const createRefusal = () => Object.assign(new Error("refused"), { code: "main/state.projectSwitched" });
-const createChangeNotSavedError = () =>
-  createFailure("core/db/save.changeNotSaved", "outside", {
-    stepLabel: "Mitschrift geändert",
-    path: PROJECT.path,
-    reason: "unreachable",
-  });
-const getRecordingLink = (sourceId: string) => document.querySelector(`main nav a[href*="source=${sourceId}"]`);
-const getToast = () => document.querySelector("[data-tone]");
-const getButtonOfPage = (name: string) =>
-  [...document.querySelectorAll("button")].find((button) => button.textContent === name);
-
-/** A backend whose next change of a line waits until it is told how it ended. */
-function createWaitingBackend() {
-  const backend = createTranscriptLineBackend();
-  const updateTranscriptLine = backend.updateTranscriptLine.getMockImplementation()!;
-  let refuse = (_error: Error) => {};
-  let accept = () => {};
-  backend.updateTranscriptLine.mockImplementationOnce(async (transcriptLineId, patch) => {
-    await new Promise<void>((resolve, reject) => {
-      accept = resolve;
-      refuse = reject;
-    });
-    return updateTranscriptLine(transcriptLineId, patch);
-  });
-  return { backend, refuse: (error: Error) => refuse(error), accept: () => accept() };
-}
-
 describe("room “Transkription”: typed text the project did not take", () => {
   beforeEach(() => standInForPlayersAndWebAudio());
   afterEach(async () => {
@@ -348,3 +320,39 @@ describe("room “Transkription”: typed text the project did not take", () => 
     expect(getNewTranscriptLineField().value).toBe("Angefangen");
   });
 });
+
+function createRefusal() {
+  return Object.assign(new Error("refused"), { code: "main/state.projectSwitched" });
+}
+function createChangeNotSavedError() {
+  return createFailure("core/db/save.changeNotSaved", "outside", {
+    stepLabel: "Mitschrift geändert",
+    path: PROJECT.path,
+    reason: "unreachable",
+  });
+}
+function getRecordingLink(sourceId: string) {
+  return document.querySelector(`main nav a[href*="source=${sourceId}"]`);
+}
+function getToast() {
+  return document.querySelector("[data-tone]");
+}
+function getButtonOfPage(name: string) {
+  return [...document.querySelectorAll("button")].find((button) => button.textContent === name);
+}
+
+/** A backend whose next change of a line waits until it is told how it ended. */
+function createWaitingBackend() {
+  const backend = createTranscriptLineBackend();
+  const updateTranscriptLine = backend.updateTranscriptLine.getMockImplementation()!;
+  let refuse = (_error: Error) => {};
+  let accept = () => {};
+  backend.updateTranscriptLine.mockImplementationOnce(async (transcriptLineId, patch) => {
+    await new Promise<void>((resolve, reject) => {
+      accept = resolve;
+      refuse = reject;
+    });
+    return updateTranscriptLine(transcriptLineId, patch);
+  });
+  return { backend, refuse: (error: Error) => refuse(error), accept: () => accept() };
+}

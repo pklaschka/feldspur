@@ -9,36 +9,12 @@ import { cleanResearcher, getResearchers } from "../src/main/researchers.ts";
 import { getInitials } from "@feldspur/core/person-short";
 
 let store: ProjectStore;
+let shaCount = 0;
+
 beforeEach(() => {
   store = ProjectStore.open(":memory:");
 });
 afterEach(() => store.close());
-
-let shaCount = 0;
-const createNextSha256 = () => (++shaCount).toString(16).padStart(64, "0");
-
-/** Two sessions; Testperson A carries a phone in both and a recorder in the first, Testperson B carries nothing. */
-function seed() {
-  const personA = store.addPerson({ name: "Testperson A" });
-  const personB = store.addPerson({ name: "Testperson B", role: "nur am 10.09. dabei" });
-  for (const title of ["Markt", "Hafen"]) {
-    const session = store.addSession({ title, date: "2026-09-14", place: "", extra: {} });
-    const phone = store.addDevice({ sessionId: session.id, label: "Handy", personId: personA.id });
-    store.addSource({
-      sessionId: session.id,
-      deviceId: phone.id,
-      sourceKind: "video",
-      fileName: `${title}.mp4`,
-      originalPath: "/x",
-      sizeBytes: 1,
-      sha256: createNextSha256(),
-      durationMs: 60_000,
-      metadata: {},
-    });
-    if (title === "Markt") store.addDevice({ sessionId: session.id, label: "Rekorder", personId: personA.id });
-  }
-  return { personA, personB };
-}
 
 describe("what is stored for a researcher", () => {
   it.each`
@@ -128,3 +104,30 @@ describe("the list of researchers", () => {
     expect(getCarriers()).toEqual([personA.id, personA.id, personA.id]);
   });
 });
+
+/** Two sessions; Testperson A carries a phone in both and a recorder in the first, Testperson B carries nothing. */
+function seed() {
+  const personA = store.addPerson({ name: "Testperson A" });
+  const personB = store.addPerson({ name: "Testperson B", role: "nur am 10.09. dabei" });
+  for (const title of ["Markt", "Hafen"]) {
+    const session = store.addSession({ title, date: "2026-09-14", place: "", extra: {} });
+    const phone = store.addDevice({ sessionId: session.id, label: "Handy", personId: personA.id });
+    store.addSource({
+      sessionId: session.id,
+      deviceId: phone.id,
+      sourceKind: "video",
+      fileName: `${title}.mp4`,
+      originalPath: "/x",
+      sizeBytes: 1,
+      sha256: createNextSha256(),
+      durationMs: 60_000,
+      metadata: {},
+    });
+    if (title === "Markt") store.addDevice({ sessionId: session.id, label: "Rekorder", personId: personA.id });
+  }
+  return { personA, personB };
+}
+
+function createNextSha256() {
+  return (++shaCount).toString(16).padStart(64, "0");
+}

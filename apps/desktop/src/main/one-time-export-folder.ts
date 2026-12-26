@@ -1,8 +1,8 @@
 /**
  * The folder the next export of a session goes into this one time (“Einmalig in anderen Ordner ausgeben…”), instead of
  * the project's export folder. Nothing starts when it is chosen: the room “Ausgabe” first shows what the export would
- * do there (`session-export-overview.ts`). It holds until a finished export has used it up (`export.ts`), the person
- * goes back to the export folder, or the project closes; it is never stored in the project file.
+ * do there (`session-export-overview.ts`). It holds until a finished export has used it up (`session-export.ts`), the
+ * person goes back to the export folder, or the project closes; it is never stored in the project file.
  *
  * “Alle Einsätze ausgeben” does not know it and writes into the export folder. Meanwhile, and as long as the room says
  * how that stopped, the folder is set aside: the room is about the folder that is written.
@@ -21,6 +21,12 @@ interface OneTimeExportFolder {
 
 /** The chosen folders by session id. */
 const oneTimeExportFolders = new Map<string, OneTimeExportFolder>();
+
+/** An export into `folder` is finished: if that was the folder for this one time, it is used up. */
+export function useUpOneTimeExportFolder(sessionId: string, folder: string): void {
+  const oneTimeExportFolder = oneTimeExportFolders.get(sessionId);
+  if (oneTimeExportFolder && isSamePath(oneTimeExportFolder.folder, folder)) forgetOneTimeExportFolder(sessionId);
+}
 
 /** Whether a folder is the one all exports of the project go into anyway. */
 export function isProjectExportFolder(store: ProjectStore, folder: string): boolean {
@@ -48,26 +54,10 @@ export function forgetOneTimeExportFolder(sessionId: string): void {
   oneTimeExportFolders.delete(sessionId);
 }
 
-/** An export into `folder` is finished: if that was the folder for this one time, it is used up. */
-export function useUpOneTimeExportFolder(sessionId: string, folder: string): void {
-  const oneTimeExportFolder = oneTimeExportFolders.get(sessionId);
-  if (oneTimeExportFolder && isSamePath(oneTimeExportFolder.folder, folder)) forgetOneTimeExportFolder(sessionId);
-}
-
 /** The session's folder for this one time counts again: how the export elsewhere stopped is no longer shown. */
 export function takeUpOneTimeExportFolder(sessionId: string): void {
   const oneTimeExportFolder = oneTimeExportFolders.get(sessionId);
   if (oneTimeExportFolder) oneTimeExportFolder.isSetAside = false;
-}
-
-/** Whether the session's last export stopped (held, failed or cancelled) on its way into `folder`. */
-function hasStoppedIn(sessionId: string, folder: string): boolean {
-  const sessionExportOutcome = getSessionExportOutcome(sessionId);
-  return (
-    sessionExportOutcome !== null &&
-    sessionExportOutcome.outcomeKind !== "written" &&
-    isSamePath(sessionExportOutcome.targetExportFolder, folder)
-  );
 }
 
 /**
@@ -91,4 +81,14 @@ export function setAsideOneTimeExportFolders(sessionIds: readonly string[], targ
 /** Forgets all of them: they belong to the project that closes. */
 export function forgetOneTimeExportFolders(): void {
   oneTimeExportFolders.clear();
+}
+
+/** Whether the session's last export stopped (held, failed or cancelled) on its way into `folder`. */
+function hasStoppedIn(sessionId: string, folder: string): boolean {
+  const sessionExportOutcome = getSessionExportOutcome(sessionId);
+  return (
+    sessionExportOutcome !== null &&
+    sessionExportOutcome.outcomeKind !== "written" &&
+    isSamePath(sessionExportOutcome.targetExportFolder, folder)
+  );
 }

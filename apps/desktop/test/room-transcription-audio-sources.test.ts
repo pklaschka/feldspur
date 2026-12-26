@@ -12,9 +12,6 @@ import {
 import { getPlayableRecordings } from "../src/renderer/session/index.ts";
 
 const PLAYABLE_RECORDINGS = getPlayableRecordings(TRANSCRIPTION_VIEW);
-const findSource = (sourceId: string) => TRANSCRIPTION_VIEW.sources.find((source) => source.id === sourceId)!;
-const getCandidateIds = (sourceId: string) =>
-  getAudioSourceCandidatesOfSession(TRANSCRIPTION_VIEW, findSource(sourceId)).map((recording) => recording.sourceId);
 
 describe("recordings whose sound can be heard with the open one", () => {
   it.each`
@@ -57,3 +54,13 @@ describe("whether a recording runs at a moment", () => {
     expect(isRecordingCovering(recording, plainDateTimeMs)).toBe(isCovering);
   });
 });
+
+function getCandidateIds(sourceId: string) {
+  return getAudioSourceCandidatesOfSession(TRANSCRIPTION_VIEW, findSource(sourceId)).map(
+    (recording) => recording.sourceId,
+  );
+}
+
+function findSource(sourceId: string) {
+  return TRANSCRIPTION_VIEW.sources.find((source) => source.id === sourceId)!;
+}

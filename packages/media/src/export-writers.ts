@@ -27,19 +27,20 @@ import { createRoCrateJson } from "./ro-crate.ts";
 import { formatSessionTranscriptHtml } from "./viewer/html.ts";
 import { createXlsx } from "./xlsx.ts";
 
-/** Writes text or bytes as the file of this kind of export file. */
-async function writeData(
-  exportJob: ExportJob,
-  exportFileKind: ExportFileKind,
-  what: string,
-  data: string | Uint8Array,
-): Promise<void> {
-  await exportJob.folder.writeFile(exportFileKind, what, (partPath) => writeFile(partPath, data));
-  noteWrittenChecksum(exportJob, exportFileKind, data);
-}
-
-const getMontageVideoName = ({ exportNames }: ExportJob) =>
-  FILE_NAME_BY_EXPORT_FILE_KIND.montageVideo(exportNames.base);
+/** How each kind of file of an export is written. */
+export const EXPORT_FILE_WRITERS = {
+  sessionTranscript: writeSessionTranscript,
+  documentVariables: writeDocumentVariables,
+  companionLog: writeCompanionLog,
+  montageVideo: writeMontageVideo,
+  viewer: writeViewer,
+  editList: writeEditList,
+  originals: writeOriginals,
+  changeLog: writeChangeLog,
+  readme: writeReadme,
+  roCrate: writeRoCrate,
+  checksumList: writeChecksumList,
+} as const satisfies Record<ExportFileKind, (exportJob: ExportJob) => Promise<void>>;
 
 async function writeSessionTranscript(exportJob: ExportJob): Promise<void> {
   exportJob.exportOptions.onProgress?.("sessionTranscript", 0, 1);
@@ -51,6 +52,21 @@ async function writeSessionTranscript(exportJob: ExportJob): Promise<void> {
   await writeData(exportJob, "sessionTranscript", "session transcript", docx);
 }
 
+/** Writes text or bytes as the file of this kind of export file. */
+async function writeData(
+  exportJob: ExportJob,
+  exportFileKind: ExportFileKind,
+  what: string,
+  data: string | Uint8Array,
+): Promise<void> {
+  await exportJob.folder.writeFile(exportFileKind, what, (partPath) => writeFile(partPath, data));
+  noteWrittenChecksum(exportJob, exportFileKind, data);
+}
+
+function getMontageVideoName({ exportNames }: ExportJob) {
+  return FILE_NAME_BY_EXPORT_FILE_KIND.montageVideo(exportNames.base);
+}
+
 function writeDocumentVariables(exportJob: ExportJob): Promise<void> {
   const xlsx = createXlsx(exportJob.keepableFiles.documentVariables, "Dokumentvariablen", [
     getSessionProperty(exportJob.sessionTranscript.timelineInput.session.id),
@@ -58,8 +74,9 @@ function writeDocumentVariables(exportJob: ExportJob): Promise<void> {
   return writeData(exportJob, "documentVariables", "document variables", xlsx);
 }
 
-const writeCompanionLog = (exportJob: ExportJob) =>
-  writeData(exportJob, "companionLog", "companion log", exportJob.keepableFiles.companionLog);
+function writeCompanionLog(exportJob: ExportJob) {
+  return writeData(exportJob, "companionLog", "companion log", exportJob.keepableFiles.companionLog);
+}
 
 function writeMontageVideo(exportJob: ExportJob): Promise<void> {
   const { exportOptions, sessionTranscript, folder } = exportJob;
@@ -160,6 +177,24 @@ async function writeChangeLog(exportJob: ExportJob): Promise<void> {
   await writeData(exportJob, "changeLog", "change log", exportJob.exportOptions.changeLog ?? "");
 }
 
+function writeReadme(exportJob: ExportJob): Promise<void> {
+  const { exportOptions, exportNames, folder, copyResult } = exportJob;
+  const html = formatReadmeHtml(exportJob.sessionTranscript, {
+    files: [
+      ...folder.getFinishedFileNames(),
+      README_NAME,
+      ...(exportNames.fileNamesByExportFileKind.get("roCrate") ?? []),
+      ...(exportNames.fileNamesByExportFileKind.get("checksumList") ?? []),
+    ],
+    video: exportOptions.video !== false,
+    format: exportJob.format,
+    software: exportOptions.software,
+    description: getExportDescriptionForJob(exportJob),
+    missingOriginals: copyResult.missing.map((source) => source.label),
+  });
+  return writeData(exportJob, "readme", "LIESMICH (readme)", html);
+}
+
 /**
  * LIESMICH and metadata describe the same export from one data object (issue #206). Both come after all content, so
  * they name every file of the export, including themselves and the checksum list.
@@ -183,24 +218,6 @@ function getExportDescriptionForJob(exportJob: ExportJob): ExportDescription {
   });
 }
 
-function writeReadme(exportJob: ExportJob): Promise<void> {
-  const { exportOptions, exportNames, folder, copyResult } = exportJob;
-  const html = formatReadmeHtml(exportJob.sessionTranscript, {
-    files: [
-      ...folder.getFinishedFileNames(),
-      README_NAME,
-      ...(exportNames.fileNamesByExportFileKind.get("roCrate") ?? []),
-      ...(exportNames.fileNamesByExportFileKind.get("checksumList") ?? []),
-    ],
-    video: exportOptions.video !== false,
-    format: exportJob.format,
-    software: exportOptions.software,
-    description: getExportDescriptionForJob(exportJob),
-    missingOriginals: copyResult.missing.map((source) => source.label),
-  });
-  return writeData(exportJob, "readme", "LIESMICH (readme)", html);
-}
-
 async function writeRoCrate(exportJob: ExportJob): Promise<void> {
   const { exportOptions, folder } = exportJob;
   // Sizes of the files already written; the checksum list is only created afterwards and appears without a size.
@@ -220,18 +237,3 @@ async function writeChecksumList(exportJob: ExportJob): Promise<void> {
   exportJob.folder.start("checksumList");
   await writeData(exportJob, "checksumList", "checksum list", await getChecksumListText(exportJob));
 }
-
-/** How each kind of file of an export is written. */
-export const EXPORT_FILE_WRITERS = {
-  sessionTranscript: writeSessionTranscript,
-  documentVariables: writeDocumentVariables,
-  companionLog: writeCompanionLog,
-  montageVideo: writeMontageVideo,
-  viewer: writeViewer,
-  editList: writeEditList,
-  originals: writeOriginals,
-  changeLog: writeChangeLog,
-  readme: writeReadme,
-  roCrate: writeRoCrate,
-  checksumList: writeChecksumList,
-} as const satisfies Record<ExportFileKind, (exportJob: ExportJob) => Promise<void>>;

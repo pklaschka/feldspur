@@ -27,6 +27,9 @@ export interface ScanPagePictureProps {
   offersRetry?: boolean;
 }
 
+/** Properties of the picture itself: those of `ScanPagePicture`, and what it calls when it cannot be shown. */
+type PictureProps = ScanPagePictureProps & { onFailed: () => void };
+
 /**
  * The picture of a scan page, upright as the file holds it: an `<img>` for an image scan, a `<canvas>` for a page of a
  * PDF. It fills the box its parent gives it; the parent learns the proportions through `onMeasured` and turns the
@@ -59,19 +62,6 @@ export function ScanPagePicture(props: ScanPagePictureProps) {
   };
   const PictureOfFile = scan.isPDF ? PDFPagePicture : ImagePicture;
   return <PictureOfFile {...props} onFailed={reportFailure} />;
-}
-
-/** Properties of the picture itself: those of `ScanPagePicture`, and what it calls when it cannot be shown. */
-type PictureProps = ScanPagePictureProps & { onFailed: () => void };
-
-/** The name of the picture for screen readers. */
-function usePictureName({ sourceKind, fileName }: ScanPagePictureProps["scan"]): string {
-  const { t } = useLingui();
-  if (sourceKind !== "diary") return fileName;
-  return t({
-    comment: "Name of the picture of a scanned diary page for screen readers; {fileName} is the scan's file name",
-    message: `Scan ${fileName}`,
-  });
 }
 
 /** An image scan. */
@@ -149,4 +139,14 @@ function PictureFailure(props: {
       )}
     </div>
   );
+}
+
+/** The name of the picture for screen readers. */
+function usePictureName({ sourceKind, fileName }: ScanPagePictureProps["scan"]): string {
+  const { t } = useLingui();
+  if (sourceKind !== "diary") return fileName;
+  return t({
+    comment: "Name of the picture of a scanned diary page for screen readers; {fileName} is the scan's file name",
+    message: `Scan ${fileName}`,
+  });
 }

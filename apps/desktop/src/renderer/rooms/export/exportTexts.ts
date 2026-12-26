@@ -15,9 +15,14 @@ const SHORTEST_ESTIMATED_DURATION = Temporal.Duration.from({ seconds: 5 });
 /** What was needed is never said to be shorter than this. */
 const SHORTEST_TOOK_DURATION_MS = toMilliseconds({ seconds: 1 });
 
-/** The longer of two durations. */
-const getLongerDuration = (durationA: Temporal.Duration, durationB: Temporal.Duration): Temporal.Duration =>
-  Temporal.Duration.compare(durationA, durationB) < 0 ? durationB : durationA;
+/** The quality levels in the middle of a line, lower case: “720p · 25 Bilder je Sekunde · ausgewogen”. */
+const MONTAGE_QUALITY_INLINE_TEXT = {
+  // lingui-set comment="Room “Ausgabe”: a quality level of the montage video inside a line of settings, lower case in German"
+  small: msg`klein`,
+  balanced: msg`ausgewogen`,
+  high: msg`hoch`,
+  // lingui-reset
+} as const satisfies Record<MontageQuality, MessageDescriptor>;
 
 /**
  * An estimated duration: from a minute on in whole minutes (“1 Minute”, “20 Minuten”), below in seconds in steps of five
@@ -48,17 +53,9 @@ export function formatEstimatedDuration(durationMs: number, i18n: I18n): string 
 }
 
 /** A duration that was needed, with short units: “13 Sek.”, “19 Min.”, “1 Std., 5 Min.”; at least a second. */
-export const formatTookDuration = (durationMs: number, i18n: I18n): string =>
-  formatDurationShort(Math.max(SHORTEST_TOOK_DURATION_MS, durationMs), i18n.locale);
-
-/** The quality levels in the middle of a line, lower case: “720p · 25 Bilder je Sekunde · ausgewogen”. */
-const MONTAGE_QUALITY_INLINE_TEXT = {
-  // lingui-set comment="Room “Ausgabe”: a quality level of the montage video inside a line of settings, lower case in German"
-  small: msg`klein`,
-  balanced: msg`ausgewogen`,
-  high: msg`hoch`,
-  // lingui-reset
-} as const satisfies Record<MontageQuality, MessageDescriptor>;
+export function formatTookDuration(durationMs: number, i18n: I18n): string {
+  return formatDurationShort(Math.max(SHORTEST_TOOK_DURATION_MS, durationMs), i18n.locale);
+}
 
 /** The cut of the montage as the settings name it. */
 export function formatMontageCut(isRealtime: boolean, i18n: I18n): string {
@@ -122,4 +119,9 @@ export function formatMontageVideoSettings(settings: ExportSettings, isRealtime:
     formatMontageCut(isRealtime, i18n),
     formatMontageAudio(settings, i18n, false),
   ].join(" · ");
+}
+
+/** The longer of two durations. */
+function getLongerDuration(durationA: Temporal.Duration, durationB: Temporal.Duration): Temporal.Duration {
+  return Temporal.Duration.compare(durationA, durationB) < 0 ? durationB : durationA;
 }

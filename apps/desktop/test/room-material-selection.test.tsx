@@ -17,25 +17,13 @@ import { click, closeApps, fire, openApp, press, settle, settleAfter, type } fro
 
 const sessionView = SESSION_VIEW;
 const ROOM = `/session/${SESSION_ID}/material`;
-const getSources = (...ids: string[]) => getChosenSources(sessionView, ids);
+const CHOSEN = ["application/x-feldspur-chosen"];
 
 beforeEach(() => setLocale("de"));
 afterEach(() => {
   closeApps();
   resetRoomStores();
 });
-
-const getFileRow = (id: string) => document.querySelector(`main #file-${id}`)!;
-const getCheckbox = (id: string) => getFileRow(id).querySelector<HTMLInputElement>('input[type="checkbox"]')!;
-const getBar = () => document.querySelector('main section[aria-label="Auswahl"]');
-const count = () => getBar()?.querySelector("output")?.textContent;
-const getBarButton = (text: string) =>
-  [...getBar()!.querySelectorAll("button")].find((button) => button.textContent.startsWith(text));
-const openRoom = (calls: Parameters<typeof openApp>[2] = {}) =>
-  openApp(ROOM, PROJECT, { getSession: async () => sessionView, ...calls });
-/** A click with Shift held, as the browser reports it to the box. */
-const shiftClick = (element: Element) =>
-  fire(element, new MouseEvent("click", { bubbles: true, cancelable: true, shiftKey: true }));
 
 describe("what several files can do together", () => {
   it("stacks photos with the earliest on top, one without a time last, and nothing but photos", () => {
@@ -244,20 +232,6 @@ describe("the bar of chosen files", () => {
   });
 });
 
-/** A drag event of the given kind carrying the given types, as the list sends it. */
-const drag = async (element: Element, kind: string, types: string[]) => {
-  const event = new Event(kind, { bubbles: true, cancelable: true });
-  // A drag from the system carries files; the drags here carry none.
-  const data = { types, files: [], setData: vi.fn(), setDragImage: vi.fn(), effectAllowed: "", dropEffect: "" };
-  Object.defineProperty(event, "dataTransfer", { value: data });
-  await fire(element, event);
-  return data;
-};
-const CHOSEN = ["application/x-feldspur-chosen"];
-/** A device's sheet by its place in the list, counted from 1; the bar of chosen files is no device. */
-const getDevice = (position: number) =>
-  [...document.querySelectorAll("main section")].filter((section) => section !== getBar())[position - 1]!;
-
 describe("dragging the chosen files", () => {
   it("marks a drag from a chosen row as one of the chosen files", async () => {
     await openRoom();
@@ -337,3 +311,49 @@ describe("dragging the chosen files", () => {
     expect(getBarButton("Aus dem Einsatz nehmen")).toBeDefined();
   });
 });
+
+function getSources(...ids: string[]) {
+  return getChosenSources(sessionView, ids);
+}
+
+function getCheckbox(id: string) {
+  return getFileRow(id).querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+}
+
+function getFileRow(id: string) {
+  return document.querySelector(`main #file-${id}`)!;
+}
+
+function count() {
+  return getBar()?.querySelector("output")?.textContent;
+}
+
+function getBar() {
+  return document.querySelector('main section[aria-label="Auswahl"]');
+}
+
+function getBarButton(text: string) {
+  return [...getBar()!.querySelectorAll("button")].find((button) => button.textContent.startsWith(text));
+}
+function openRoom(calls: Parameters<typeof openApp>[2] = {}) {
+  return openApp(ROOM, PROJECT, { getSession: async () => sessionView, ...calls });
+}
+/** A click with Shift held, as the browser reports it to the box. */
+function shiftClick(element: Element) {
+  return fire(element, new MouseEvent("click", { bubbles: true, cancelable: true, shiftKey: true }));
+}
+
+/** A drag event of the given kind carrying the given types, as the list sends it. */
+async function drag(element: Element, kind: string, types: string[]) {
+  const event = new Event(kind, { bubbles: true, cancelable: true });
+  // A drag from the system carries files; the drags here carry none.
+  const data = { types, files: [], setData: vi.fn(), setDragImage: vi.fn(), effectAllowed: "", dropEffect: "" };
+  Object.defineProperty(event, "dataTransfer", { value: data });
+  await fire(element, event);
+  return data;
+}
+
+/** A device's sheet by its place in the list, counted from 1; the bar of chosen files is no device. */
+function getDevice(position: number) {
+  return [...document.querySelectorAll("main section")].filter((section) => section !== getBar())[position - 1]!;
+}

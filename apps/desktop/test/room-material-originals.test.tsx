@@ -16,10 +16,7 @@ import { click, closeApps, openApp, settle, getToasts } from "./shell-app.tsx";
 
 const sessionView = SESSION_VIEW;
 const ROOM = `/session/${SESSION_ID}/material`;
-const createViewWithFile = (id: string, file: SessionView["sources"][number]["file"]): SessionView => ({
-  ...sessionView,
-  sources: sessionView.sources.map((source) => (source.id === id ? { ...source, file } : source)),
-});
+
 const ALL_THERE: SessionView = {
   ...sessionView,
   sources: sessionView.sources.map((source) => ({ ...source, file: "ok" })),
@@ -44,33 +41,6 @@ describe("why a file is not the original", () => {
     expect(i18n._(getMismatchText(mismatch))).toBe(text);
   });
 });
-
-/** The room with a main process that answers checks and searches when the test says so. */
-async function openOriginalsApp(session: SessionView, calls: Partial<Platform> = {}) {
-  let report: (announcedRun: FileCheckRun | null) => void = () => {};
-  const getSession = vi.fn(async (_id: string) => session);
-  const main = {
-    getSession,
-    onFileCheckRun: vi.fn((heard: (announcedRun: FileCheckRun | null) => void) => {
-      report = heard;
-      return () => {};
-    }),
-    ...calls,
-  };
-  const app = await openApp(ROOM, PROJECT, main);
-  const getRoom = () => app.host.querySelector("main")!;
-  return {
-    ...app,
-    getSession,
-    room: getRoom,
-    button: (name: string) => [...getRoom().querySelectorAll("button")].find((button) => button.textContent === name),
-    report: (announcedRun: FileCheckRun | null) =>
-      act(async () => {
-        report(announcedRun);
-        await settle();
-      }),
-  };
-}
 
 describe("originals in the room", () => {
   it("says first that nothing in the project is lost, and narrows the list to the files concerned", async () => {
@@ -219,3 +189,37 @@ describe("originals in the room", () => {
     expect(room().querySelector("#file-v2")?.textContent).toContain("unverändert");
   });
 });
+
+function createViewWithFile(id: string, file: SessionView["sources"][number]["file"]): SessionView {
+  return {
+    ...sessionView,
+    sources: sessionView.sources.map((source) => (source.id === id ? { ...source, file } : source)),
+  };
+}
+
+/** The room with a main process that answers checks and searches when the test says so. */
+async function openOriginalsApp(session: SessionView, calls: Partial<Platform> = {}) {
+  let report: (announcedRun: FileCheckRun | null) => void = () => {};
+  const getSession = vi.fn(async (_id: string) => session);
+  const main = {
+    getSession,
+    onFileCheckRun: vi.fn((heard: (announcedRun: FileCheckRun | null) => void) => {
+      report = heard;
+      return () => {};
+    }),
+    ...calls,
+  };
+  const app = await openApp(ROOM, PROJECT, main);
+  const getRoom = () => app.host.querySelector("main")!;
+  return {
+    ...app,
+    getSession,
+    room: getRoom,
+    button: (name: string) => [...getRoom().querySelectorAll("button")].find((button) => button.textContent === name),
+    report: (announcedRun: FileCheckRun | null) =>
+      act(async () => {
+        report(announcedRun);
+        await settle();
+      }),
+  };
+}

@@ -15,14 +15,6 @@ import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const ANCHOR = SESSION_VIEW.anchors[0]!;
 
-const getRoom = () => document.querySelector("main")!;
-const getTaskPanel = () => getRoom().querySelector('section[aria-label="Arbeitsbereich"]')!;
-const getTabs = () => [...getRoom().querySelectorAll<HTMLAnchorElement>('nav[aria-label="Aufgabe"] a')];
-const getTab = (name: string) => getTabs().find((tab) => tab.textContent.startsWith(name))!;
-const getTooltipOf = (tab: Element) => document.getElementById(tab.getAttribute("aria-describedby")!)!;
-const openRoom = (at: string, options?: { isInStrictMode: boolean }) =>
-  openApp(at, PROJECT, { getSession: async () => SESSION_VIEW }, options);
-
 describe("tasks of the time axis", () => {
   beforeEach(() => standInForPlayersAndWebAudio());
   afterEach(() => {
@@ -175,3 +167,26 @@ describe("values after the ? of a task", () => {
     expect(parseDecisionsTaskSearch(search)).toEqual(expected);
   });
 });
+
+function getTaskPanel() {
+  return getRoom().querySelector('section[aria-label="Arbeitsbereich"]')!;
+}
+
+function getRoom() {
+  return document.querySelector("main")!;
+}
+
+function getTab(name: string) {
+  return getTabs().find((tab) => tab.textContent.startsWith(name))!;
+}
+
+function getTabs() {
+  return [...getRoom().querySelectorAll<HTMLAnchorElement>('nav[aria-label="Aufgabe"] a')];
+}
+
+function getTooltipOf(tab: Element) {
+  return document.getElementById(tab.getAttribute("aria-describedby")!)!;
+}
+function openRoom(at: string, options?: { isInStrictMode: boolean }) {
+  return openApp(at, PROJECT, { getSession: async () => SESSION_VIEW }, options);
+}

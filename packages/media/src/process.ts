@@ -43,33 +43,6 @@ const E = defineErrors("media/process", {
 /** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
 export type ProcessErrors = ErrorsOf<typeof E>;
 
-/**
- * ffmpeg or ffprobe failed, could not be started or exceeded a time limit. A `FeldspurError`
- * (`media/process.toolFailed` or `.toolNotStarted`) with what development needs to look into it.
- */
-export class ToolError extends FeldspurError {
-  override name = "ToolError";
-  constructor(
-    /** First lines of the error output or the reason why the program did not start. */
-    detail: string,
-    readonly tool: Tool,
-    /** Exit code of the process; null on time limit or start error. */
-    readonly exitCode: number | null,
-    /** End of the error output (at most 4000 characters). */
-    readonly stderr: string,
-    options?: { cause?: unknown; notStarted?: boolean },
-  ) {
-    super({
-      code: options?.notStarted ? E.toolNotStarted.code : E.toolFailed.code,
-      origin: "media/process",
-      kind: "outside",
-      params: { tool },
-      detail,
-      cause: options?.cause,
-    });
-  }
-}
-
 /** Time limit for ffprobe: reads only header data, rarely needs seconds even on slow drives. */
 export const PROBE_TIMEOUT_MS = toMilliseconds({ minutes: 2 });
 /** Time limit for a still from a photo or scan. */
@@ -80,10 +53,12 @@ export const STALL_MS = toMilliseconds({ minutes: 2 });
 const STDERR_KEEP = 4000;
 /** How long a process may take after the terminate signal before it is killed hard. */
 const KILL_GRACE_MS = toMilliseconds({ seconds: 5 });
-/** Running number of the processes, so start and end find each other in the log. */
-let runCount = 0;
+
 /** How long to wait for stdout/stderr to close after the process ended, if we terminated it ourselves. */
 const PIPE_GRACE_MS = toMilliseconds({ seconds: 1 });
+
+/** Running number of the processes, so start and end find each other in the log. */
+let runCount = 0;
 
 /** Starts ffmpeg/ffprobe and returns stdout as text as soon as the process ends successfully. */
 export function runTool(tool: Tool, args: readonly string[], options: RunToolOptions = {}): Promise<string> {
@@ -230,6 +205,33 @@ export function runTool(tool: Tool, args: readonly string[], options: RunToolOpt
       });
     });
   });
+}
+
+/**
+ * ffmpeg or ffprobe failed, could not be started or exceeded a time limit. A `FeldspurError`
+ * (`media/process.toolFailed` or `.toolNotStarted`) with what development needs to look into it.
+ */
+export class ToolError extends FeldspurError {
+  override name = "ToolError";
+  constructor(
+    /** First lines of the error output or the reason why the program did not start. */
+    detail: string,
+    readonly tool: Tool,
+    /** Exit code of the process; null on time limit or start error. */
+    readonly exitCode: number | null,
+    /** End of the error output (at most 4000 characters). */
+    readonly stderr: string,
+    options?: { cause?: unknown; notStarted?: boolean },
+  ) {
+    super({
+      code: options?.notStarted ? E.toolNotStarted.code : E.toolFailed.code,
+      origin: "media/process",
+      kind: "outside",
+      params: { tool },
+      detail,
+      cause: options?.cause,
+    });
+  }
 }
 
 /**

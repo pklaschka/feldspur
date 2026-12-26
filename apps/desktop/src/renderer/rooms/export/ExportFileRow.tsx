@@ -3,22 +3,6 @@ import type { ReactNode } from "react";
 import { Icon, type IconName } from "../../ui/index.ts";
 import styles from "./ExportFileRow.module.css";
 
-/** What screen readers say before the ending: “Endung .docx”, “Datei manifest-sha256.txt”; nothing before a format. */
-function FileEndingAnnouncement(props: { fileEnding: string }) {
-  const { t } = useLingui();
-  if (!props.fileEnding.includes(".")) return null;
-  return (
-    <span data-visually-hidden>
-      {props.fileEnding.startsWith(".")
-        ? t({ comment: "Read out before a file's ending, like “Endung .docx”", message: "Endung" })
-        : t({
-            comment: "Read out before a file's fixed name, like “Datei manifest-sha256.txt”",
-            message: "Datei",
-          })}{" "}
-    </span>
-  );
-}
-
 /**
  * One row of the list of files in the room “Ausgabe”, as a list item: in front a checkbox or a mark (`lead`), then
  * the icon, the name in bold with the file's ending in monospace and what the file is for, and at the right its size
@@ -56,5 +40,21 @@ export function ExportFileRow(props: {
       {props.aside && <p className={styles.aside}>{props.aside}</p>}
       {props.children && <div className={styles.below}>{props.children}</div>}
     </li>
+  );
+}
+
+/** What screen readers say before the ending: “Endung .docx”, “Datei manifest-sha256.txt”; nothing before a format. */
+function FileEndingAnnouncement(props: { fileEnding: string }) {
+  const { t } = useLingui();
+  if (!props.fileEnding.includes(".")) return null;
+  return (
+    <span data-visually-hidden>
+      {props.fileEnding.startsWith(".")
+        ? t({ comment: "Read out before a file's ending, like “Endung .docx”", message: "Endung" })
+        : t({
+            comment: "Read out before a file's fixed name, like “Datei manifest-sha256.txt”",
+            message: "Datei",
+          })}{" "}
+    </span>
   );
 }

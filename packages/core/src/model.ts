@@ -19,6 +19,12 @@ import { z } from "zod";
 import { MONTAGE_QUALITIES, type MontageQuality } from "./montage.ts";
 import { toMilliseconds } from "./time.ts";
 
+/**
+ * How much text a context item brings (`ContextView`, `LabelledContextItem`): the same three forms as a diary entry.
+ * A source with text counts as “full”, one without as “scan”.
+ */
+export type ContextMode = DiaryEntryMode;
+
 /** Identifier of a row in the project file. `ProjectStore` assigns a UUID if none is given. */
 export const Id = z.string().min(1);
 export type Id = z.infer<typeof Id>;
@@ -348,12 +354,6 @@ export const DiaryEntryMode = z.enum(["scan", "short", "full"]);
 export type DiaryEntryMode = z.infer<typeof DiaryEntryMode>;
 
 /**
- * How much text a context item brings (`ContextView`, `LabelledContextItem`): the same three forms as a diary entry.
- * A source with text counts as “full”, one without as “scan”.
- */
-export type ContextMode = DiaryEntryMode;
-
-/**
  * A diary entry (= „Tagebucheintrag“). Scan pages and diary entries are two different things: a diary entry lies as one
  * or more frames on one or more scan pages, a scan page can carry several diary entries.
  */
@@ -426,12 +426,6 @@ export const DiaryEntryKind = z.enum([
 ]);
 export type DiaryEntryKind = z.infer<typeof DiaryEntryKind>;
 
-/** The kind of a diary entry: a margin note if it belongs to another diary entry, otherwise by its role. */
-export function getDiaryEntryKind(diaryEntry: Pick<DiaryEntry, "marginNoteOfDiaryEntryId" | "role">): DiaryEntryKind {
-  if (diaryEntry.marginNoteOfDiaryEntryId !== null) return "marginNote";
-  return diaryEntry.role === "context" ? "context" : "timed";
-}
-
 /**
  * How far a scan page can be shown turned (= „Scan um 90° drehen“), in degrees clockwise, each with the turn one more
  * press of the button gives (90° further, after 270° back to the file).
@@ -449,11 +443,6 @@ export const ROTATION_DEGREES = {
 
 /** How far a scan page is shown turned, in degrees clockwise: a key of `ROTATION_DEGREES` (0, 90, 180 or 270). */
 export type RotationDegrees = keyof typeof ROTATION_DEGREES;
-
-/** Whether a number is a turn a scan page can have (a key of `ROTATION_DEGREES`). */
-export function isRotationDegrees(degrees: number): degrees is RotationDegrees {
-  return Object.hasOwn(ROTATION_DEGREES, degrees);
-}
 
 export const RotationDegrees = z.custom<RotationDegrees>(
   (value) => typeof value === "number" && isRotationDegrees(value),
@@ -676,3 +665,14 @@ export const ExportRecord = z.object({
   isIncomplete: z.boolean().default(false),
 });
 export type ExportRecord = z.infer<typeof ExportRecord>;
+
+/** The kind of a diary entry: a margin note if it belongs to another diary entry, otherwise by its role. */
+export function getDiaryEntryKind(diaryEntry: Pick<DiaryEntry, "marginNoteOfDiaryEntryId" | "role">): DiaryEntryKind {
+  if (diaryEntry.marginNoteOfDiaryEntryId !== null) return "marginNote";
+  return diaryEntry.role === "context" ? "context" : "timed";
+}
+
+/** Whether a number is a turn a scan page can have (a key of `ROTATION_DEGREES`). */
+export function isRotationDegrees(degrees: number): degrees is RotationDegrees {
+  return Object.hasOwn(ROTATION_DEGREES, degrees);
+}

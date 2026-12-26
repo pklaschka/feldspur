@@ -20,6 +20,14 @@ import { formatHms } from "./methods-table.ts";
 import { formatShortOriginalPath } from "./original-path.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
 
+/** What the companion log says beyond the session itself. */
+export interface CompanionLogDetails {
+  /** What is done to the sound of each recording; without it the column says “unverändert” (unchanged) everywhere. */
+  appliedVolumes?: ReadonlyMap<Id, AppliedVolume | null>;
+  /** The originals as the check before the export found them; without it the column stays empty. */
+  originalStates?: ReadonlyMap<Id, FileState>;
+}
+
 /** The kind of one file, in words; the methods section (`methods-table.ts`) names the kinds of many. */
 const SOURCE_KIND_NAMES = {
   audio: "Audio",
@@ -39,14 +47,6 @@ const ORIGINAL_STATE_TEXTS = {
   missing: "fehlt",
   unreadable: "nicht lesbar",
 } as const satisfies Record<FileState, string>;
-
-/** What the companion log says beyond the session itself. */
-export interface CompanionLogDetails {
-  /** What is done to the sound of each recording; without it the column says “unverändert” (unchanged) everywhere. */
-  appliedVolumes?: ReadonlyMap<Id, AppliedVolume | null>;
-  /** The originals as the check before the export found them; without it the column stays empty. */
-  originalStates?: ReadonlyMap<Id, FileState>;
-}
 
 /** The columns every companion log has, in their order. */
 const COLUMN_NAMES = [
@@ -76,63 +76,17 @@ export const COMPANION_LOG_START = COLUMN_NAMES.slice(0, 3).join(";");
 /** The columns on context (issue #108), only if the session has some. */
 const CONTEXT_COLUMN_NAMES = ["Rolle", "Kontext", "Kontext entstanden"];
 
-/** The diary entries with a frame on a scan or on one of its further images. */
-function getDiaryEntriesOf(source: Source, { timelineInput }: SessionTranscript): DiaryEntry[] {
-  const furtherImages = timelineInput.sources.filter((inputSource) => inputSource.mainImageId === source.id);
-  const imageIds = new Set([source, ...furtherImages].map((image) => image.id));
-  return timelineInput.diaryEntries.filter((diaryEntry) =>
-    diaryEntry.frames.some((diaryEntryFrame) => imageIds.has(diaryEntryFrame.sourceId)),
-  );
+/**
+ * Companion log: evidence per source (semicolon, UTF-8 with BOM for Excel). One row per source of the session, also for
+ * those without a position on the timeline.
+ */
+export function formatCompanionLogCsv(
+  store: ProjectStore,
+  sessionTranscript: SessionTranscript,
+  details?: CompanionLogDetails,
+): string {
+  return formatExcelCsv(getCompanionLogTable(store, sessionTranscript, details));
 }
-
-/** Whether a source belongs to the chronology or to the context; a scan as its entries do, a further image as its main image. */
-function formatSourceRole(source: Source, sessionTranscript: SessionTranscript): string {
-  const { sources } = sessionTranscript.timelineInput;
-  const mainSource = source.mainImageId ? sources.find(({ id }) => id === source.mainImageId) : source;
-  if (!mainSource) return "";
-  if (mainSource.sourceKind !== "diary") return mainSource.role === "context" ? "Kontext" : "Chronologie";
-  const roles = new Set(getDiaryEntriesOf(mainSource, sessionTranscript).map((diaryEntry) => diaryEntry.role));
-  if (roles.has("context") && roles.has("timeline")) return "Chronologie und Kontext";
-  return roles.has("context") ? "Kontext" : "Chronologie";
-}
-
-/** The cells of the context columns: the role, which items of the context a source belongs to, and when they were made. */
-function getContextCells(source: Source, sessionTranscript: SessionTranscript): string[] {
-  const role = formatSourceRole(source, sessionTranscript);
-  if (source.mainImageId) return [role, "", ""];
-  const diaryEntryByKey = new Map(
-    source.sourceKind === "diary"
-      ? getDiaryEntriesOf(source, sessionTranscript).map((diaryEntry) => [`entry:${diaryEntry.id}`, diaryEntry])
-      : [],
-  );
-  const contextItemKeys = source.sourceKind === "diary" ? [...diaryEntryByKey.keys()] : [`source:${source.id}`];
-  const contextItems = contextItemKeys.flatMap(
-    (contextItemKey) => sessionTranscript.context.find(({ key }) => key === contextItemKey) ?? [],
-  );
-  const names = contextItems.map(
-    ({ contextPosition, head }) => `${contextPosition}: ${head.replace(/^Kontext · /, "")}`,
-  );
-  const whenMade = contextItems.map(({ key }) => (diaryEntryByKey.get(key) ?? source).contextMade);
-  return [role, names.join("; "), [...new Set(whenMade)].filter(Boolean).join("; ")];
-}
-
-/** Where the time of a source comes from; without a time, that it is context on purpose or that there is none. */
-function formatTimeOrigin(source: Source, sessionTranscript: SessionTranscript): string {
-  const { resolvedTimeline, context } = sessionTranscript;
-  const placement = resolvedTimeline.placements.get(source.id);
-  if (placement) return placement.basis.detail;
-  if (context.length === 0 || formatSourceRole(source, sessionTranscript) !== "Kontext") return "keine Zeit";
-  const restingPlainDateTimeMs = resolvedTimeline.context.findLast(
-    ({ sourceId }) => sourceId === source.id,
-  )?.wouldStartPlainDateTimeMs;
-  const restingPlace =
-    restingPlainDateTimeMs != null ? ` (Lage ${toPlainTimeString(restingPlainDateTimeMs)} ruht)` : "";
-  return `Kontext, bewusst ohne Uhrzeit${restingPlace}`;
-}
-
-/** “um +0:02:47”, as the table for the methods section says it. It begins with a word: “+…” would be a formula to Excel. */
-const formatDeviceCorrection = (deviceCorrectionMs: number): string =>
-  `um ${deviceCorrectionMs < 0 ? "−" : "+"}${formatHms(Math.abs(deviceCorrectionMs))}`;
 
 /** The companion log as a table: a header row, then one row per source in the order of `input.sources`. */
 function getCompanionLogTable(
@@ -180,12 +134,61 @@ function getCompanionLogTable(
   return [[...COLUMN_NAMES, ...(hasContext ? CONTEXT_COLUMN_NAMES : [])], ...rows];
 }
 
-/**
- * Companion log: evidence per source (semicolon, UTF-8 with BOM for Excel). One row per source of the session, also for
- * those without a position on the timeline.
- */
-export const formatCompanionLogCsv = (
-  store: ProjectStore,
-  sessionTranscript: SessionTranscript,
-  details?: CompanionLogDetails,
-): string => formatExcelCsv(getCompanionLogTable(store, sessionTranscript, details));
+/** The cells of the context columns: the role, which items of the context a source belongs to, and when they were made. */
+function getContextCells(source: Source, sessionTranscript: SessionTranscript): string[] {
+  const role = formatSourceRole(source, sessionTranscript);
+  if (source.mainImageId) return [role, "", ""];
+  const diaryEntryByKey = new Map(
+    source.sourceKind === "diary"
+      ? getDiaryEntriesOf(source, sessionTranscript).map((diaryEntry) => [`entry:${diaryEntry.id}`, diaryEntry])
+      : [],
+  );
+  const contextItemKeys = source.sourceKind === "diary" ? [...diaryEntryByKey.keys()] : [`source:${source.id}`];
+  const contextItems = contextItemKeys.flatMap(
+    (contextItemKey) => sessionTranscript.context.find(({ key }) => key === contextItemKey) ?? [],
+  );
+  const names = contextItems.map(
+    ({ contextPosition, head }) => `${contextPosition}: ${head.replace(/^Kontext · /, "")}`,
+  );
+  const whenMade = contextItems.map(({ key }) => (diaryEntryByKey.get(key) ?? source).contextMade);
+  return [role, names.join("; "), [...new Set(whenMade)].filter(Boolean).join("; ")];
+}
+
+/** The diary entries with a frame on a scan or on one of its further images. */
+function getDiaryEntriesOf(source: Source, { timelineInput }: SessionTranscript): DiaryEntry[] {
+  const furtherImages = timelineInput.sources.filter((inputSource) => inputSource.mainImageId === source.id);
+  const imageIds = new Set([source, ...furtherImages].map((image) => image.id));
+  return timelineInput.diaryEntries.filter((diaryEntry) =>
+    diaryEntry.frames.some((diaryEntryFrame) => imageIds.has(diaryEntryFrame.sourceId)),
+  );
+}
+
+/** Whether a source belongs to the chronology or to the context; a scan as its entries do, a further image as its main image. */
+function formatSourceRole(source: Source, sessionTranscript: SessionTranscript): string {
+  const { sources } = sessionTranscript.timelineInput;
+  const mainSource = source.mainImageId ? sources.find(({ id }) => id === source.mainImageId) : source;
+  if (!mainSource) return "";
+  if (mainSource.sourceKind !== "diary") return mainSource.role === "context" ? "Kontext" : "Chronologie";
+  const roles = new Set(getDiaryEntriesOf(mainSource, sessionTranscript).map((diaryEntry) => diaryEntry.role));
+  if (roles.has("context") && roles.has("timeline")) return "Chronologie und Kontext";
+  return roles.has("context") ? "Kontext" : "Chronologie";
+}
+
+/** Where the time of a source comes from; without a time, that it is context on purpose or that there is none. */
+function formatTimeOrigin(source: Source, sessionTranscript: SessionTranscript): string {
+  const { resolvedTimeline, context } = sessionTranscript;
+  const placement = resolvedTimeline.placements.get(source.id);
+  if (placement) return placement.basis.detail;
+  if (context.length === 0 || formatSourceRole(source, sessionTranscript) !== "Kontext") return "keine Zeit";
+  const restingPlainDateTimeMs = resolvedTimeline.context.findLast(
+    ({ sourceId }) => sourceId === source.id,
+  )?.wouldStartPlainDateTimeMs;
+  const restingPlace =
+    restingPlainDateTimeMs != null ? ` (Lage ${toPlainTimeString(restingPlainDateTimeMs)} ruht)` : "";
+  return `Kontext, bewusst ohne Uhrzeit${restingPlace}`;
+}
+
+/** “um +0:02:47”, as the table for the methods section says it. It begins with a word: “+…” would be a formula to Excel. */
+function formatDeviceCorrection(deviceCorrectionMs: number): string {
+  return `um ${deviceCorrectionMs < 0 ? "−" : "+"}${formatHms(Math.abs(deviceCorrectionMs))}`;
+}

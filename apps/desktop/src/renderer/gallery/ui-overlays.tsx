@@ -27,6 +27,20 @@ const COMMANDS = defineCommands("gallery/overlays", {
   redo: { label: { id: "gallery.overlays.redo", message: "Wiederholen" }, keys: ["Mod+Shift+Z"] },
 });
 
+/** The states of dialog, menu and message, in the order of the overview. */
+export const UI_OVERLAYS: readonly GalleryState[] = [
+  { id: "ui-dialog", group: "ui", title: "Dialog: form", render: () => <FormDialog /> },
+  {
+    id: "ui-dialog-question",
+    group: "ui",
+    title: "Dialog: question that must be answered",
+    render: () => <QuestionDialog />,
+  },
+  { id: "ui-menu", group: "ui", title: "Menu: commands, options, icon only", render: () => <Menus /> },
+  { id: "ui-toast", group: "ui", title: "Message with undo", render: () => <Toasts /> },
+  { id: "ui-magnifier", group: "ui", title: "Magnifier over a photo", render: () => <MagnifiedPicture /> },
+];
+
 function FormDialog() {
   const [open, setOpen] = useState(true);
   return (
@@ -178,17 +192,3 @@ function Toasts() {
     </Stage>
   );
 }
-
-/** The states of dialog, menu and message, in the order of the overview. */
-export const UI_OVERLAYS: readonly GalleryState[] = [
-  { id: "ui-dialog", group: "ui", title: "Dialog: form", render: () => <FormDialog /> },
-  {
-    id: "ui-dialog-question",
-    group: "ui",
-    title: "Dialog: question that must be answered",
-    render: () => <QuestionDialog />,
-  },
-  { id: "ui-menu", group: "ui", title: "Menu: commands, options, icon only", render: () => <Menus /> },
-  { id: "ui-toast", group: "ui", title: "Message with undo", render: () => <Toasts /> },
-  { id: "ui-magnifier", group: "ui", title: "Magnifier over a photo", render: () => <MagnifiedPicture /> },
-];

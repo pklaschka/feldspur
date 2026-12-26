@@ -8,7 +8,7 @@ import { ExternalTranscriptItemRow } from "./ExternalTranscriptItemRow.tsx";
 import type { TranscriptListItem } from "./externalTranscriptItems.ts";
 import { TranscriptLineRow } from "./TranscriptLineRow.tsx";
 import { useActiveTranscriptLineFollowing } from "./useActiveTranscriptLineFollowing.ts";
-import { useSetClosedTranscriptLineTimeToPosition } from "./useSetTranscriptLineTimeToPosition.ts";
+import { useSetClosedTranscriptLineTimeToPosition } from "./useSetClosedTranscriptLineTimeToPosition.ts";
 import { useListScrollToTranscriptLines } from "./useListScrollToTranscriptLines.ts";
 import styles from "./TranscriptLineList.module.css";
 

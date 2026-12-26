@@ -27,18 +27,6 @@ import { click, closeApps, getToasts, openApp, settle } from "./shell-app.tsx";
 
 const ROOM = `/session/${SESSION_ID}/export`;
 
-beforeEach(() => setLocale("de"));
-afterEach(() => {
-  closeApps();
-  resetRoomStores();
-});
-
-/** The overview the stand-ins answer with, changed by `more`. */
-const getOverview = async (more: Partial<SessionExportOverview> = {}): Promise<SessionExportOverview> => ({
-  ...(await createExportStandIns().getSessionExportOverview(SESSION_ID)),
-  ...more,
-});
-
 const LAST_EXPORT: LastSessionExport = {
   exportedAt: "2026-09-16T16:20:00Z",
   folder: "/Volumes/Feld/Ausgabe/2026-09-14_Wochenmarkt",
@@ -83,6 +71,12 @@ const CANCELLED: SessionExportOutcome = {
   outcomeId: "cancelled-outcome",
   startDefaults: START_DEFAULTS,
 };
+
+beforeEach(() => setLocale("de"));
+afterEach(() => {
+  closeApps();
+  resetRoomStores();
+});
 
 describe("the state of the room", () => {
   it("puts the running export first, then nothing to export, then one that stopped", async () => {
@@ -732,3 +726,11 @@ describe("the room against the main process", () => {
     expect(getRowText("Metadaten für Archive")).not.toMatch(/Endung|Datei RO-Crate/);
   });
 });
+
+/** The overview the stand-ins answer with, changed by `more`. */
+async function getOverview(more: Partial<SessionExportOverview> = {}): Promise<SessionExportOverview> {
+  return {
+    ...(await createExportStandIns().getSessionExportOverview(SESSION_ID)),
+    ...more,
+  };
+}

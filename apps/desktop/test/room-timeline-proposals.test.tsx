@@ -17,27 +17,7 @@ const ROOM = `/session/${SESSION_ID}/timeline`;
 const PHONE = SESSION_VIEW.devices.find((device) => device.id === "phone")!;
 const CAMERA = SESSION_VIEW.devices.find((device) => device.id === "camera")!;
 const CLEAR_PROPOSAL = SESSION_VIEW.proposals[0]!;
-const createProposal = (more: Partial<ProposalView>): ProposalView => ({ ...CLEAR_PROPOSAL, ...more });
 
-/** The session after the suggestions for the named devices were accepted. */
-const createViewAfterAccepting = (proposals: ProposalView[]): SessionView => ({
-  ...SESSION_VIEW,
-  devices: SESSION_VIEW.devices.map((device) =>
-    proposals.some((proposal) => proposal.deviceId === device.id)
-      ? { ...device, offsetMs: 12_000, offsetBasis: "anchor" }
-      : device,
-  ),
-  anchors: [
-    ...SESSION_VIEW.anchors,
-    ...proposals.map((proposal) => ({
-      ...SESSION_VIEW.anchors[0]!,
-      id: proposal.anchorId,
-      a: proposal.a,
-      b: proposal.b,
-    })),
-  ],
-  proposals: [],
-});
 /** The session after the phone's suggestion was accepted. */
 const AFTER_ACCEPTING = createViewAfterAccepting([CLEAR_PROPOSAL]);
 
@@ -335,3 +315,29 @@ describe("suggestions in the table of clocks", () => {
     );
   });
 });
+
+function createProposal(more: Partial<ProposalView>): ProposalView {
+  return { ...CLEAR_PROPOSAL, ...more };
+}
+
+/** The session after the suggestions for the named devices were accepted. */
+function createViewAfterAccepting(proposals: ProposalView[]): SessionView {
+  return {
+    ...SESSION_VIEW,
+    devices: SESSION_VIEW.devices.map((device) =>
+      proposals.some((proposal) => proposal.deviceId === device.id)
+        ? { ...device, offsetMs: 12_000, offsetBasis: "anchor" }
+        : device,
+    ),
+    anchors: [
+      ...SESSION_VIEW.anchors,
+      ...proposals.map((proposal) => ({
+        ...SESSION_VIEW.anchors[0]!,
+        id: proposal.anchorId,
+        a: proposal.a,
+        b: proposal.b,
+      })),
+    ],
+    proposals: [],
+  };
+}

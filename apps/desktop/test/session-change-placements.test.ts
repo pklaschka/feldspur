@@ -14,6 +14,13 @@ import { fakeWebContents } from "./fake-webcontents.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "feldspur-placements-"));
 const electron = vi.hoisted(() => ({ handlers: new Map<string, (...args: unknown[]) => unknown>() }));
+
+let projectCount = 0;
+let sessionId = "";
+let cameraId = "";
+let videoId = "";
+let audioId = "";
+
 vi.mock("electron", () => ({
   app: {
     getPath: () => folder,
@@ -36,24 +43,9 @@ const { registerIpc } = await import("../src/main/ipc/index.ts");
 const { closeStore, openStore, requireStore } = await import("../src/main/state.ts");
 registerIpc();
 
-/** Like the bridge: take the answer out of the envelope, throw an error in it as `FeldspurError`. */
-const call = async <T>(channel: string, ...args: unknown[]): Promise<T> => {
-  const reply = (await electron.handlers.get(channel)!({ sender: fakeWebContents() }, ...args)) as IpcReply<T>;
-  if (reply.ok) return reply.value;
-  throw restoreFromWire(reply.error);
-};
-
-const fakeSha256 = (seedNumber: number) => seedNumber.toString(16).padStart(64, "0");
-const getPlainDateTimeMsAt = (hours: number, minutes: number, seconds = 0) =>
-  Date.UTC(2026, 8, 14, hours, minutes, seconds);
 /** What the camera's clock said at the start of its video. */
 const VIDEO_START_PLAIN_DATE_TIME_MS = getPlainDateTimeMsAt(10, 18, 47);
 
-let projectCount = 0;
-let sessionId = "";
-let cameraId = "";
-let videoId = "";
-let audioId = "";
 /** A session with a recorder as the reference clock and a camera whose clock is not synced, one file each. */
 beforeEach(() => {
   closeStore();
@@ -97,8 +89,6 @@ afterAll(() => {
   closeStore();
   rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
-
-const setCameraOffset = (offsetMs: number) => call<SessionView>(IPC.setDeviceOffset, cameraId, offsetMs);
 
 describe("the reply to a change of the session", () => {
   it("names the files the change moved, with where they lay before", async () => {
@@ -185,3 +175,21 @@ describe("a reply that answers no change", () => {
     expect(sessionView.placementsBeforeChange).toEqual([]);
   });
 });
+
+function fakeSha256(seedNumber: number) {
+  return seedNumber.toString(16).padStart(64, "0");
+}
+function getPlainDateTimeMsAt(hours: number, minutes: number, seconds = 0) {
+  return Date.UTC(2026, 8, 14, hours, minutes, seconds);
+}
+
+function setCameraOffset(offsetMs: number) {
+  return call<SessionView>(IPC.setDeviceOffset, cameraId, offsetMs);
+}
+
+/** Like the bridge: take the answer out of the envelope, throw an error in it as `FeldspurError`. */
+async function call<T>(channel: string, ...args: unknown[]): Promise<T> {
+  const reply = (await electron.handlers.get(channel)!({ sender: fakeWebContents() }, ...args)) as IpcReply<T>;
+  if (reply.ok) return reply.value;
+  throw restoreFromWire(reply.error);
+}

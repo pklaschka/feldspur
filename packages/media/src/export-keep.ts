@@ -22,12 +22,6 @@ import type { SessionTranscript } from "./session-transcript.ts";
 import type { Cell } from "./xlsx.ts";
 
 /**
- * Increase when document variables or companion log are written differently from the same content, or the montage video
- * is joined differently from the same segments (for the segments themselves: `LOOK_VERSION`).
- */
-const KEPT_FILES_VERSION = 1;
-
-/**
  * What lies in the session's export folder from an export, as the project file remembers it: which files, and what
  * tells the next export whether it may leave them there.
  */
@@ -35,8 +29,39 @@ export type ExportFolderState = Pick<ExportRecord, "files" | "reusableFileKeys" 
   // Left out while an export runs: only its record says whether it finished.
   Partial<Pick<ExportRecord, "isIncomplete">>;
 
+/** The three files that can be kept: their keys, and the content of the two that are ready at once. */
+export interface KeepableFiles {
+  reusableFileKeys: ReusableFileKeys;
+  documentVariables: Cell[][];
+  companionLog: string;
+}
+
+/** What determines the montage video besides the session transcript. */
+interface MontageVideoKeyOptions {
+  format: MontageFormat;
+  audioMixSetting: AudioMixSetting;
+  /** Whether each device gets an audio track of its own after the mix. */
+  deviceTracks: boolean;
+  /** What is done to the sound per source, as for `renderMontage`. */
+  appliedVolumes: ReadonlyMap<Id, AppliedVolume | null>;
+  /** Whether time of day and origin are drawn into the picture. */
+  hasOverlays: boolean;
+}
+
+/**
+ * Increase when document variables or companion log are written differently from the same content, or the montage video
+ * is joined differently from the same segments (for the segments themselves: `LOOK_VERSION`).
+ */
+const KEPT_FILES_VERSION = 1;
+
 /** What `getFileStampText` says about a file that is not there. */
 export const MISSING_FILE_STAMP = "missing";
+
+/**
+ * How far the time of a file may be off from its stamp while it still counts as the same: drives with FAT keep it to two
+ * seconds, and some report the coarser value only once they are plugged in again.
+ */
+const FILE_STAMP_TOLERANCE_DURATION_MS = toMilliseconds({ seconds: 2 });
 
 /** “size:mtime” of the file, or “missing”. Does not read the file. */
 export function getFileStampText(path: string): string {
@@ -46,20 +71,6 @@ export function getFileStampText(path: string): string {
   } catch {
     return MISSING_FILE_STAMP;
   }
-}
-
-/**
- * How far the time of a file may be off from its stamp while it still counts as the same: drives with FAT keep it to two
- * seconds, and some report the coarser value only once they are plugged in again.
- */
-const FILE_STAMP_TOLERANCE_DURATION_MS = toMilliseconds({ seconds: 2 });
-
-/** Size and time of the last change from a stamp (`getFileStampText`); null without a stamp, or for a missing file. */
-function parseFileStamp(fileStamp: string | undefined): { sizeBytes: number; modifiedEpochMs: number } | null {
-  const [sizeBytes, modifiedEpochMs] = (fileStamp ?? "").split(":").map(Number);
-  return Number.isFinite(sizeBytes) && Number.isFinite(modifiedEpochMs)
-    ? { sizeBytes: sizeBytes!, modifiedEpochMs: modifiedEpochMs! }
-    : null;
 }
 
 /**
@@ -88,21 +99,69 @@ export function getSizeBytesFromStamp(fileStamp: string | undefined): number | n
   return Number.isFinite(sizeBytes) ? sizeBytes : null;
 }
 
-const toKey = (content: unknown) =>
-  createHash("sha256")
-    .update(JSON.stringify([KEPT_FILES_VERSION, content]))
-    .digest("hex");
+/** Whether a file of the last export still lies in the folder exactly as that export left it. */
+export function isFileUntouched(outFolder: string, fileName: string, lastExportState: ExportFolderState): boolean {
+  const stampAtExport = lastExportState.fileStamps[fileName];
+  if (!stampAtExport || stampAtExport === MISSING_FILE_STAMP || !lastExportState.files.includes(fileName)) return false;
+  return getFileStampText(getOutPath(outFolder, fileName)) === stampAtExport;
+}
 
-/** What determines the montage video besides the session transcript. */
-interface MontageVideoKeyOptions {
-  format: MontageFormat;
-  audioMixSetting: AudioMixSetting;
-  /** Whether each device gets an audio track of its own after the mix. */
-  deviceTracks: boolean;
-  /** What is done to the sound per source, as for `renderMontage`. */
-  appliedVolumes: ReadonlyMap<Id, AppliedVolume | null>;
-  /** Whether time of day and origin are drawn into the picture. */
-  hasOverlays: boolean;
+/**
+ * Whether a file of the last export can be kept in the folder.
+ *
+ * @param reusableFileKeys The keys of the state now; null for a file that is not part of the export.
+ * @param lastExportState What the last export left in this folder; undefined if there was none.
+ */
+export function canKeepFile(
+  exportFileKind: keyof ReusableFileKeys,
+  fileName: string,
+  outFolder: string,
+  reusableFileKeys: ReusableFileKeys,
+  lastExportState: ExportFolderState | undefined,
+): boolean {
+  const key = reusableFileKeys[exportFileKind];
+  if (key === null || !lastExportState || lastExportState.reusableFileKeys[exportFileKind] !== key) return false;
+  return isFileUntouched(outFolder, fileName, lastExportState);
+}
+
+/**
+ * Builds the files that can be kept from the current state, up to writing them, and their keys. Content and key come
+ * from the same data, so the key cannot say something else than what is written.
+ *
+ * @param montageVideoOptions null for an export without montage video.
+ */
+export function getKeepableFiles(
+  store: ProjectStore,
+  sessionTranscript: SessionTranscript,
+  documentName: string,
+  companionLogDetails: { appliedVolumes: Map<Id, AppliedVolume | null> } & CompanionLogDetails,
+  montageVideoOptions: Omit<MontageVideoKeyOptions, "appliedVolumes"> | null,
+): KeepableFiles {
+  const documentVariables = getDocumentVariables(sessionTranscript, documentName);
+  const companionLog = formatCompanionLogCsv(store, sessionTranscript, companionLogDetails);
+  return {
+    documentVariables,
+    companionLog,
+    reusableFileKeys: {
+      montageVideo: montageVideoOptions
+        ? getMontageVideoKey(sessionTranscript, {
+            ...montageVideoOptions,
+            appliedVolumes: companionLogDetails.appliedVolumes,
+          })
+        : null,
+      // With the session's id, which the file carries as a property (`export-identity.ts`).
+      documentVariables: toKey([sessionTranscript.timelineInput.session.id, documentVariables]),
+      companionLog: toKey(companionLog),
+    },
+  };
+}
+
+/** Size and time of the last change from a stamp (`getFileStampText`); null without a stamp, or for a missing file. */
+function parseFileStamp(fileStamp: string | undefined): { sizeBytes: number; modifiedEpochMs: number } | null {
+  const [sizeBytes, modifiedEpochMs] = (fileStamp ?? "").split(":").map(Number);
+  return Number.isFinite(sizeBytes) && Number.isFinite(modifiedEpochMs)
+    ? { sizeBytes: sizeBytes!, modifiedEpochMs: modifiedEpochMs! }
+    : null;
 }
 
 /**
@@ -151,66 +210,8 @@ function getMontageVideoKey(
   });
 }
 
-/** Whether a file of the last export still lies in the folder exactly as that export left it. */
-export function isFileUntouched(outFolder: string, fileName: string, lastExportState: ExportFolderState): boolean {
-  const stampAtExport = lastExportState.fileStamps[fileName];
-  if (!stampAtExport || stampAtExport === MISSING_FILE_STAMP || !lastExportState.files.includes(fileName)) return false;
-  return getFileStampText(getOutPath(outFolder, fileName)) === stampAtExport;
-}
-
-/**
- * Whether a file of the last export can be kept in the folder.
- *
- * @param reusableFileKeys The keys of the state now; null for a file that is not part of the export.
- * @param lastExportState What the last export left in this folder; undefined if there was none.
- */
-export function canKeepFile(
-  exportFileKind: keyof ReusableFileKeys,
-  fileName: string,
-  outFolder: string,
-  reusableFileKeys: ReusableFileKeys,
-  lastExportState: ExportFolderState | undefined,
-): boolean {
-  const key = reusableFileKeys[exportFileKind];
-  if (key === null || !lastExportState || lastExportState.reusableFileKeys[exportFileKind] !== key) return false;
-  return isFileUntouched(outFolder, fileName, lastExportState);
-}
-
-/** The three files that can be kept: their keys, and the content of the two that are ready at once. */
-export interface KeepableFiles {
-  reusableFileKeys: ReusableFileKeys;
-  documentVariables: Cell[][];
-  companionLog: string;
-}
-
-/**
- * Builds the files that can be kept from the current state, up to writing them, and their keys. Content and key come
- * from the same data, so the key cannot say something else than what is written.
- *
- * @param montageVideoOptions null for an export without montage video.
- */
-export function getKeepableFiles(
-  store: ProjectStore,
-  sessionTranscript: SessionTranscript,
-  documentName: string,
-  companionLogDetails: { appliedVolumes: Map<Id, AppliedVolume | null> } & CompanionLogDetails,
-  montageVideoOptions: Omit<MontageVideoKeyOptions, "appliedVolumes"> | null,
-): KeepableFiles {
-  const documentVariables = getDocumentVariables(sessionTranscript, documentName);
-  const companionLog = formatCompanionLogCsv(store, sessionTranscript, companionLogDetails);
-  return {
-    documentVariables,
-    companionLog,
-    reusableFileKeys: {
-      montageVideo: montageVideoOptions
-        ? getMontageVideoKey(sessionTranscript, {
-            ...montageVideoOptions,
-            appliedVolumes: companionLogDetails.appliedVolumes,
-          })
-        : null,
-      // With the session's id, which the file carries as a property (`export-identity.ts`).
-      documentVariables: toKey([sessionTranscript.timelineInput.session.id, documentVariables]),
-      companionLog: toKey(companionLog),
-    },
-  };
+function toKey(content: unknown) {
+  return createHash("sha256")
+    .update(JSON.stringify([KEPT_FILES_VERSION, content]))
+    .digest("hex");
 }

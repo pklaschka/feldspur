@@ -6,6 +6,9 @@
 import { Plural } from "@lingui/react/macro";
 import type { UncertainPlacements } from "./uncertainPlacements.ts";
 
+/** What both sentences are worded by: how many files lie uncertain, and what they are. */
+type SentenceProps = Pick<UncertainPlacements, "count" | "fileKind">;
+
 /** Names the one device whose clock is not synced, or says how many devices it is. */
 export function UnsyncedClockReason({ uncertainPlacements }: { uncertainPlacements: UncertainPlacements }) {
   const { count, fileKind, unsyncedDevices } = uncertainPlacements;
@@ -16,9 +19,6 @@ export function UnsyncedClockReason({ uncertainPlacements }: { uncertainPlacemen
     <OneClockSentence {...sentenceProps} deviceName={unsyncedDevices[0]?.label ?? ""} />
   );
 }
-
-/** What both sentences are worded by: how many files lie uncertain, and what they are. */
-type SentenceProps = Pick<UncertainPlacements, "count" | "fileKind">;
 
 /** “Die Fotos liegen unsicher, weil 2 Uhren nicht abgeglichen sind” */
 function SeveralClocksSentence({ count, fileKind, deviceCount }: SentenceProps & { deviceCount: number }) {

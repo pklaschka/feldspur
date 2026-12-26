@@ -13,7 +13,6 @@ import type { Platform } from "./platform.ts";
 import { SESSION_KEY } from "./queries.ts";
 
 const RUN_KEY = ["analysis", "run"] as const;
-const getErrorKey = (sessionId: string) => [SESSION_KEY, sessionId, "analysis", "error"] as const;
 
 /** The audio analysis that runs; `null` while none runs. Asked once, then kept in step by `followAnalysisRun`. */
 export function getAnalysisRunQuery(platform: Platform) {
@@ -52,4 +51,8 @@ export function getAnalysisErrorQuery(sessionId: string) {
  */
 export function setAnalysisError(client: QueryClient, sessionId: string, error: unknown): void {
   client.setQueryData(getErrorKey(sessionId), error);
+}
+
+function getErrorKey(sessionId: string) {
+  return [SESSION_KEY, sessionId, "analysis", "error"] as const;
 }

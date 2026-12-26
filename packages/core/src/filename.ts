@@ -11,12 +11,6 @@
 import { isValidPlainDateTime, createPlainDateTimeMs, type PlainDateTimeMs, toMilliseconds } from "./time.ts";
 import { defineErrors, type ErrorsOf, defineInputError } from "./errors.ts";
 
-const E = defineErrors("core/filename", {
-  patternNeeds: defineInputError<{ pattern: string; need: string }>(),
-});
-/** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
-export type FilenameErrors = ErrorsOf<typeof E>;
-
 /** Time of day a file name states, together with its precision. */
 export interface FilenameTime {
   /** Middle of the possible period. */
@@ -50,6 +44,12 @@ interface BuiltinPattern {
   utc?: boolean;
 }
 
+const E = defineErrors("core/filename", {
+  patternNeeds: defineInputError<{ pattern: string; need: string }>(),
+});
+/** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
+export type FilenameErrors = ErrorsOf<typeof E>;
+
 /**
  * A file name with milliseconds denotes the moment the app created the recording. Some time passes until the first
  * frame or the first sound is really recorded; therefore not exact to the millisecond.
@@ -80,6 +80,54 @@ const BUILTIN: BuiltinPattern[] = [
     re: /(?<!\d)(?<Y>20\d{2})(?<M>\d{2})(?<D>\d{2})T?(?<h>\d{2})(?<m>\d{2})(?<s>\d{2})(?!\d)/,
   },
 ];
+
+/** Placeholders of a custom pattern and the digit groups they stand for. */
+const TOKEN: Record<string, string> = {
+  YYYY: "(?<Y>\\d{4})",
+  MM: "(?<M>\\d{2})",
+  DD: "(?<D>\\d{2})",
+  hh: "(?<h>\\d{2})",
+  mm: "(?<m>\\d{2})",
+  ss: "(?<s>\\d{2})",
+};
+
+/** Reads a time of day from the file name (without folder). The custom pattern takes precedence. */
+export function parseTimeFromFilename(fileName: string, customPattern?: string | null): FilenameTime | null {
+  const base = fileName.replace(/^.*[\\/]/, "");
+  const candidates: BuiltinPattern[] = customPattern
+    ? [{ name: customPattern, re: compileFilenamePattern(customPattern) }, ...BUILTIN]
+    : BUILTIN;
+  for (const pattern of candidates) {
+    const match = pattern.re.exec(base);
+    if (match?.groups) {
+      const result = toResult(match.groups as unknown as Groups, match[0], pattern.name, pattern.utc);
+      if (result) return result;
+    }
+  }
+  return null;
+}
+
+/** Custom pattern like "REC_YYYYMMDD_hhmm" → RegExp. `*` stands for any characters. */
+export function compileFilenamePattern(pattern: string): RegExp {
+  let out = "";
+  for (let index = 0; index < pattern.length;) {
+    const tok = Object.keys(TOKEN).find((token) => pattern.startsWith(token, index));
+    if (tok) {
+      out += TOKEN[tok];
+      index += tok.length;
+    } else if (pattern[index] === "*") {
+      out += ".*?";
+      index++;
+    } else {
+      out += pattern[index]!.replace(/[.+?^${}()|[\]\\]/g, "\\$&");
+      index++;
+    }
+  }
+  for (const need of ["YYYY", "MM", "DD", "hh", "mm"]) {
+    if (!pattern.includes(need)) throw E.patternNeeds({ pattern, need });
+  }
+  return new RegExp(out);
+}
 
 function toResult(groups: Groups, matched: string, pattern: string, utc = false): FilenameTime | null {
   const [year, month, day, hour, minute] = [groups.Y, groups.M, groups.D, groups.h, groups.m].map(Number) as [
@@ -117,52 +165,4 @@ function toResult(groups: Groups, matched: string, pattern: string, utc = false)
     pattern,
     ...extra,
   };
-}
-
-/** Placeholders of a custom pattern and the digit groups they stand for. */
-const TOKEN: Record<string, string> = {
-  YYYY: "(?<Y>\\d{4})",
-  MM: "(?<M>\\d{2})",
-  DD: "(?<D>\\d{2})",
-  hh: "(?<h>\\d{2})",
-  mm: "(?<m>\\d{2})",
-  ss: "(?<s>\\d{2})",
-};
-
-/** Custom pattern like "REC_YYYYMMDD_hhmm" → RegExp. `*` stands for any characters. */
-export function compileFilenamePattern(pattern: string): RegExp {
-  let out = "";
-  for (let index = 0; index < pattern.length;) {
-    const tok = Object.keys(TOKEN).find((token) => pattern.startsWith(token, index));
-    if (tok) {
-      out += TOKEN[tok];
-      index += tok.length;
-    } else if (pattern[index] === "*") {
-      out += ".*?";
-      index++;
-    } else {
-      out += pattern[index]!.replace(/[.+?^${}()|[\]\\]/g, "\\$&");
-      index++;
-    }
-  }
-  for (const need of ["YYYY", "MM", "DD", "hh", "mm"]) {
-    if (!pattern.includes(need)) throw E.patternNeeds({ pattern, need });
-  }
-  return new RegExp(out);
-}
-
-/** Reads a time of day from the file name (without folder). The custom pattern takes precedence. */
-export function parseTimeFromFilename(fileName: string, customPattern?: string | null): FilenameTime | null {
-  const base = fileName.replace(/^.*[\\/]/, "");
-  const candidates: BuiltinPattern[] = customPattern
-    ? [{ name: customPattern, re: compileFilenamePattern(customPattern) }, ...BUILTIN]
-    : BUILTIN;
-  for (const pattern of candidates) {
-    const match = pattern.re.exec(base);
-    if (match?.groups) {
-      const result = toResult(match.groups as unknown as Groups, match[0], pattern.name, pattern.utc);
-      if (result) return result;
-    }
-  }
-  return null;
 }

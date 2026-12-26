@@ -14,10 +14,6 @@ import { createSessionTranscript } from "../src/session-transcript.ts";
 import { setToolPaths, getToolPaths } from "../src/tools.ts";
 import { hasFFmpeg, makeSyncVideo } from "./fixtures.ts";
 
-/** Put in single quotes for the shell (paths with spaces). */
-const quoteShell = (text: string) => `'${text.replace(/'/g, "'\\''")}'`;
-const getHwCalls = (file: string) => (existsSync(file) ? readFileSync(file, "utf8").trim().split("\n").length : 0);
-
 /**
  * The static ffmpeg on Linux lacks the devices for `-hwaccel auto` without graphics driver libraries (libva, CUDA);
  * it then aborts with an assertion. The montage video is still created, without hardware decoding.
@@ -129,3 +125,11 @@ exec ${quoteShell(before.ffmpeg)} "$@"
     },
   );
 });
+
+/** Put in single quotes for the shell (paths with spaces). */
+function quoteShell(text: string) {
+  return `'${text.replace(/'/g, "'\\''")}'`;
+}
+function getHwCalls(file: string) {
+  return existsSync(file) ? readFileSync(file, "utf8").trim().split("\n").length : 0;
+}

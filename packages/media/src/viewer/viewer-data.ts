@@ -10,9 +10,6 @@ import { type SessionTranscript } from "../session-transcript.ts";
 import { type ViewerOptions } from "./viewer-options.ts";
 import { getDeviceTracks, planShots } from "../montage-shots.ts";
 
-/** Version of the embedded data (feldspur-daten). */
-const VIEWER_DATA_VERSION = 2;
-
 /**
  * Data for the script; everything else is in the page as HTML. Times in ms video time.
  * Stored as JSON in the element `feldspur-daten` and read as `viewerData` in `packages/media/src/viewer/runtime.ts`.
@@ -62,6 +59,62 @@ export interface ViewerData {
   diaryEntryReferredRanges: { m0: number; m1: number; c0: number; c1: number }[];
 }
 
+/** Version of the embedded data (feldspur-daten). */
+const VIEWER_DATA_VERSION = 2;
+
+/** Waveform: at most this many values per recording, not finer than WAVE_STEP_MS. */
+const WAVE_MAX = 4000;
+const WAVE_STEP_MS = 250;
+/** Quieter than this counts as silence in the waveform (like WAVEFORM_FLOOR_DB in the app). */
+const WAVE_FLOOR_DB = -60;
+
+/**
+ * Assembles the data for the script (sections, audio tracks, device tracks). Exported specifically for tests
+ * (`packages/media/test/viewer.test.ts`) and via `packages/media/src/index.ts`.
+ */
+export function getViewerData(
+  sessionTranscript: SessionTranscript,
+  options: Pick<ViewerOptions, "mediaFileName" | "audioTracks" | "envelopes" | "fps">,
+): ViewerData {
+  const { plan, header } = sessionTranscript;
+  const audioTracks = options.audioTracks ?? [{ title: "Ton" }];
+  const [sessionStartText, sessionEndText] = formatSessionEdges(plan.segments);
+  return {
+    v: VIEWER_DATA_VERSION,
+    title: header.title,
+    date: formatDisplayDate(header.date),
+    montageId: header.montageId,
+    mediaFile: options.mediaFileName,
+    durationMs: Math.round(plan.durationMs),
+    realtime: plan.montageMode === "realtime",
+    segments: plan.segments.map((segment) => ({
+      k: segment.kind === "episode" ? "e" : plan.montageMode === "realtime" ? "g" : "c",
+      ...(segment.kind === "episode" && sessionTranscript.episodes ? { n: segment.episode.index } : {}),
+      m0: Math.round(segment.montageStartMs),
+      m1: Math.round(segment.montageStartMs + segment.montageMs),
+      c0: Math.round(segment.startPlainDateTimeMs),
+      c1: Math.round(segment.endPlainDateTimeMs),
+    })),
+    sessionStartText,
+    sessionEndText,
+    audio: audioTracks.map((audioTrack) => audioTrack.title),
+    lanes: getLanes(sessionTranscript, audioTracks, options.envelopes, options.fps ?? DEFAULT_FORMAT.fps),
+    diaryEntryReferredRanges: sessionTranscript.entries.flatMap(
+      ({ referredRangeMontageMs, referredPlainDateTimeRange }) =>
+        referredRangeMontageMs && referredPlainDateTimeRange
+          ? [
+              {
+                m0: Math.round(referredRangeMontageMs.from),
+                m1: Math.round(referredRangeMontageMs.to),
+                c0: referredPlainDateTimeRange.startPlainDateTimeMs,
+                c1: referredPlainDateTimeRange.endPlainDateTimeMs,
+              },
+            ]
+          : [],
+    ),
+  };
+}
+
 /**
  * Session time (`plainDateTimeMs`) at a position of the montage; in a card the start of the interval. Inverse of
  * `MontagePlan.toMontage`. In the browser `getPlainDateTimeMsAt` in `packages/media/src/viewer/runtime.ts` computes the
@@ -88,8 +141,9 @@ export function formatDisplayDate(plainDateString: string): string {
 }
 
 /** The day of a moment without its year, as it stands before a time of day: “14.09.”. */
-export const formatDisplayDay = (plainDateTimeMs: number): string =>
-  formatDisplayDate(toPlainDateString(plainDateTimeMs)).slice(0, "14.09.".length);
+export function formatDisplayDay(plainDateTimeMs: number): string {
+  return formatDisplayDate(toPlainDateString(plainDateTimeMs)).slice(0, "14.09.".length);
+}
 
 /**
  * Start and end of a montage as time of day: “09:57” and “13:42”; both empty while nothing lies on the time axis. If it
@@ -111,42 +165,6 @@ export function formatSessionEdges(
   };
   const [startText, endText] = formatEdges("minute");
   return startText === endText ? formatEdges("second") : [startText, endText];
-}
-
-/** Waveform: at most this many values per recording, not finer than WAVE_STEP_MS. */
-const WAVE_MAX = 4000;
-const WAVE_STEP_MS = 250;
-/** Quieter than this counts as silence in the waveform (like WAVEFORM_FLOOR_DB in the app). */
-const WAVE_FLOOR_DB = -60;
-
-/** Boost in dB so quiet recordings also get a readable waveform (loud parts at about −6 dB). */
-function getWaveBoostDb(envelope: Envelope): number {
-  if (!envelope.db.length) return 0;
-  return Math.min(30, Math.max(0, -6 - getStoredPercentile(envelope, 0.98)));
-}
-
-/** Envelope of a section for the timeline: per value the loudest level, 0 … 255. */
-function encodeWaveSection(
-  envelope: Envelope,
-  fromMediaMs: number,
-  durationMs: number,
-  boostDb = 0,
-): { w: string; ws: number } {
-  const stepMs = Math.max(WAVE_STEP_MS, durationMs / WAVE_MAX);
-  const valueCount = Math.max(1, Math.ceil(durationMs / stepMs));
-  const out = Buffer.alloc(valueCount);
-  for (let valueIndex = 0; valueIndex < valueCount; valueIndex++) {
-    const fromIndex = Math.max(0, Math.floor(((fromMediaMs + valueIndex * stepMs) / 1000) * envelope.rate));
-    const toIndex = Math.min(
-      envelope.db.length,
-      Math.max(fromIndex + 1, Math.floor(((fromMediaMs + (valueIndex + 1) * stepMs) / 1000) * envelope.rate)),
-    );
-    let db = -Infinity;
-    for (let envelopeIndex = fromIndex; envelopeIndex < toIndex; envelopeIndex++)
-      if (envelope.db[envelopeIndex]! > db) db = envelope.db[envelopeIndex]!;
-    out[valueIndex] = Math.round(Math.min(1, Math.max(0, 1 - (db + boostDb) / WAVE_FLOOR_DB)) * 255);
-  }
-  return { w: out.toString("base64"), ws: Math.round(stepMs) };
 }
 
 /** Tracks per device with their recordings in video time, in the same order as the device tracks in the video. */
@@ -217,49 +235,32 @@ function getLanes(
   }));
 }
 
-/**
- * Assembles the data for the script (sections, audio tracks, device tracks). Exported specifically for tests
- * (`packages/media/test/viewer.test.ts`) and via `packages/media/src/index.ts`.
- */
-export function getViewerData(
-  sessionTranscript: SessionTranscript,
-  options: Pick<ViewerOptions, "mediaFileName" | "audioTracks" | "envelopes" | "fps">,
-): ViewerData {
-  const { plan, header } = sessionTranscript;
-  const audioTracks = options.audioTracks ?? [{ title: "Ton" }];
-  const [sessionStartText, sessionEndText] = formatSessionEdges(plan.segments);
-  return {
-    v: VIEWER_DATA_VERSION,
-    title: header.title,
-    date: formatDisplayDate(header.date),
-    montageId: header.montageId,
-    mediaFile: options.mediaFileName,
-    durationMs: Math.round(plan.durationMs),
-    realtime: plan.montageMode === "realtime",
-    segments: plan.segments.map((segment) => ({
-      k: segment.kind === "episode" ? "e" : plan.montageMode === "realtime" ? "g" : "c",
-      ...(segment.kind === "episode" && sessionTranscript.episodes ? { n: segment.episode.index } : {}),
-      m0: Math.round(segment.montageStartMs),
-      m1: Math.round(segment.montageStartMs + segment.montageMs),
-      c0: Math.round(segment.startPlainDateTimeMs),
-      c1: Math.round(segment.endPlainDateTimeMs),
-    })),
-    sessionStartText,
-    sessionEndText,
-    audio: audioTracks.map((audioTrack) => audioTrack.title),
-    lanes: getLanes(sessionTranscript, audioTracks, options.envelopes, options.fps ?? DEFAULT_FORMAT.fps),
-    diaryEntryReferredRanges: sessionTranscript.entries.flatMap(
-      ({ referredRangeMontageMs, referredPlainDateTimeRange }) =>
-        referredRangeMontageMs && referredPlainDateTimeRange
-          ? [
-              {
-                m0: Math.round(referredRangeMontageMs.from),
-                m1: Math.round(referredRangeMontageMs.to),
-                c0: referredPlainDateTimeRange.startPlainDateTimeMs,
-                c1: referredPlainDateTimeRange.endPlainDateTimeMs,
-              },
-            ]
-          : [],
-    ),
-  };
+/** Boost in dB so quiet recordings also get a readable waveform (loud parts at about −6 dB). */
+function getWaveBoostDb(envelope: Envelope): number {
+  if (!envelope.db.length) return 0;
+  return Math.min(30, Math.max(0, -6 - getStoredPercentile(envelope, 0.98)));
+}
+
+/** Envelope of a section for the timeline: per value the loudest level, 0 … 255. */
+function encodeWaveSection(
+  envelope: Envelope,
+  fromMediaMs: number,
+  durationMs: number,
+  boostDb = 0,
+): { w: string; ws: number } {
+  const stepMs = Math.max(WAVE_STEP_MS, durationMs / WAVE_MAX);
+  const valueCount = Math.max(1, Math.ceil(durationMs / stepMs));
+  const out = Buffer.alloc(valueCount);
+  for (let valueIndex = 0; valueIndex < valueCount; valueIndex++) {
+    const fromIndex = Math.max(0, Math.floor(((fromMediaMs + valueIndex * stepMs) / 1000) * envelope.rate));
+    const toIndex = Math.min(
+      envelope.db.length,
+      Math.max(fromIndex + 1, Math.floor(((fromMediaMs + (valueIndex + 1) * stepMs) / 1000) * envelope.rate)),
+    );
+    let db = -Infinity;
+    for (let envelopeIndex = fromIndex; envelopeIndex < toIndex; envelopeIndex++)
+      if (envelope.db[envelopeIndex]! > db) db = envelope.db[envelopeIndex]!;
+    out[valueIndex] = Math.round(Math.min(1, Math.max(0, 1 - (db + boostDb) / WAVE_FLOOR_DB)) * 255);
+  }
+  return { w: out.toString("base64"), ws: Math.round(stepMs) };
 }

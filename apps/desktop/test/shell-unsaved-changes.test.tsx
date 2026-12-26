@@ -22,48 +22,6 @@ afterEach(() => {
   resetRoomStores();
 });
 
-/** What the main process reports when the drive with the project file is gone while a device is renamed. */
-const createChangeNotSavedError = (path = PROJECT.path) =>
-  createFailure("core/db/save.changeNotSaved", "outside", {
-    stepLabel: "Gerät umbenannt",
-    path,
-    reason: "unreachable",
-  });
-
-const getBand = () => document.querySelector("[data-unsaved-changes-band]");
-/** What the band says, without the names of its buttons. */
-const getBandText = () => getBand()?.querySelector("p")?.textContent;
-const getBandButton = (name: string) =>
-  [...(getBand()?.querySelectorAll<HTMLButtonElement>("button") ?? [])].find(
-    (button) => button.textContent === name || button.getAttribute("aria-label") === name,
-  );
-const getPhoneSheet = () =>
-  [...document.querySelectorAll("main section")].find(
-    (section) => section.querySelector("h2")?.textContent === PHONE.label,
-  )!;
-
-/** Renames the phone in the room “Material”: its menu, “Umbenennen”, a new name, Enter. */
-async function renamePhone(newDeviceName: string) {
-  await click(getPhoneSheet().querySelector('header button[aria-haspopup="menu"]'));
-  await click(
-    [...getPhoneSheet().querySelectorAll('header [role="menuitem"]')].find((entry) =>
-      entry.textContent.startsWith("Umbenennen"),
-    ),
-  );
-  const field = getPhoneSheet().querySelector<HTMLInputElement>("h2 input")!;
-  await type(field, newDeviceName);
-  await fire(field, new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-  await act(settle);
-}
-
-const openRoom = (renameDevice: (deviceId: string, label: string) => Promise<SessionView>, more = {}) =>
-  openApp(ROOM, PROJECT, {
-    getSession: async () => SESSION_VIEW,
-    getResearchers: async () => [],
-    renameDevice,
-    ...more,
-  });
-
 describe("the band „Nicht gespeichert“", () => {
   it("shows a change the project file did not take, with what to do, and no message besides", async () => {
     // Given: the drive with the project file is gone
@@ -180,3 +138,56 @@ describe("the band „Nicht gespeichert“", () => {
     expect(getBand()).toBeNull();
   });
 });
+
+/** What the main process reports when the drive with the project file is gone while a device is renamed. */
+function createChangeNotSavedError(path = PROJECT.path) {
+  return createFailure("core/db/save.changeNotSaved", "outside", {
+    stepLabel: "Gerät umbenannt",
+    path,
+    reason: "unreachable",
+  });
+}
+
+/** What the band says, without the names of its buttons. */
+function getBandText() {
+  return getBand()?.querySelector("p")?.textContent;
+}
+
+function getBand() {
+  return document.querySelector("[data-unsaved-changes-band]");
+}
+
+function getBandButton(name: string) {
+  return [...(getBand()?.querySelectorAll<HTMLButtonElement>("button") ?? [])].find(
+    (button) => button.textContent === name || button.getAttribute("aria-label") === name,
+  );
+}
+
+/** Renames the phone in the room “Material”: its menu, “Umbenennen”, a new name, Enter. */
+async function renamePhone(newDeviceName: string) {
+  await click(getPhoneSheet().querySelector('header button[aria-haspopup="menu"]'));
+  await click(
+    [...getPhoneSheet().querySelectorAll('header [role="menuitem"]')].find((entry) =>
+      entry.textContent.startsWith("Umbenennen"),
+    ),
+  );
+  const field = getPhoneSheet().querySelector<HTMLInputElement>("h2 input")!;
+  await type(field, newDeviceName);
+  await fire(field, new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  await act(settle);
+}
+
+function getPhoneSheet() {
+  return [...document.querySelectorAll("main section")].find(
+    (section) => section.querySelector("h2")?.textContent === PHONE.label,
+  )!;
+}
+
+function openRoom(renameDevice: (deviceId: string, label: string) => Promise<SessionView>, more = {}) {
+  return openApp(ROOM, PROJECT, {
+    getSession: async () => SESSION_VIEW,
+    getResearchers: async () => [],
+    renameDevice,
+    ...more,
+  });
+}

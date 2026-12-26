@@ -10,9 +10,6 @@ import { app, ipcMain, powerMonitor, type BrowserWindow } from "electron";
 import { IPC } from "../shared/api.ts";
 import { keepAtFullSpeed } from "./background-throttling.ts";
 
-/** How long the UI may take to save before the person is asked: it may hang, or the project file may be locked. */
-const SAVING_LIMIT_DURATION_MS = toMilliseconds({ seconds: 5 });
-
 /** What the window asks and does on its way to being closed. */
 export interface WindowClosingSteps {
   /** Asked first, before anything is saved: whether the window may close at all (a running export). */
@@ -23,6 +20,14 @@ export interface WindowClosingSteps {
   beforeClosing: () => void;
 }
 
+/**
+ * Has the UI save what is typed, for a step that leaves the project (another one opens).
+ *
+ * @param mayLoseUnsaved Asked when not everything typed could be saved: whether to go on and lose it.
+ * @returns Whether to go on; `false` also while the window is already saving or asking.
+ */
+export type SaveBeforeLeaving = (mayLoseUnsaved: () => boolean) => Promise<boolean>;
+
 /** One request to save, and what comes of it. */
 interface SavingRequest {
   /** Asked when not everything typed could be saved: whether to go on and lose it. */
@@ -31,13 +36,8 @@ interface SavingRequest {
   onDecided: (goesOn: boolean) => void;
 }
 
-/**
- * Has the UI save what is typed, for a step that leaves the project (another one opens).
- *
- * @param mayLoseUnsaved Asked when not everything typed could be saved: whether to go on and lose it.
- * @returns Whether to go on; `false` also while the window is already saving or asking.
- */
-export type SaveBeforeLeaving = (mayLoseUnsaved: () => boolean) => Promise<boolean>;
+/** How long the UI may take to save before the person is asked: it may hang, or the project file may be locked. */
+const SAVING_LIMIT_DURATION_MS = toMilliseconds({ seconds: 5 });
 
 /**
  * Has the UI save before `window` closes. Closing again while it saves or while a question is open does nothing.

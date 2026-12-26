@@ -18,10 +18,6 @@ const { handle } = await import("../src/main/ipc/handle.ts");
 const { replaceOutdatedWindowPage } = await import("../src/main/outdated-window-page.ts");
 const { handleSessionChange, handleUndoableChange } = await import("../src/main/ipc/undoable.ts");
 
-/** Calls the handler registered on `channel` as Electron would. */
-const invoke = (channel: string, ...args: unknown[]) =>
-  electron.handlers.get(channel)!({ sender: null }, ...args) as Promise<IpcReply<unknown>>;
-
 describe("handle", () => {
   it("replies with the handler's value in the envelope", async () => {
     // Given: a handler for the list of recent projects
@@ -78,3 +74,8 @@ describe("handle", () => {
     expect(electron.handlers.has(IPC.getSession)).toBe(true);
   });
 });
+
+/** Calls the handler registered on `channel` as Electron would. */
+function invoke(channel: string, ...args: unknown[]) {
+  return electron.handlers.get(channel)!({ sender: null }, ...args) as Promise<IpcReply<unknown>>;
+}

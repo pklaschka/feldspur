@@ -27,11 +27,19 @@ export type LogArea =
 /** Where the finished lines go: stderr by default, a sink of its own in tests (`setLogSink`). */
 export type LogSink = (line: string) => void;
 
-const parseLogLevel = (value: string | undefined) =>
-  value === "1" || value === "true" ? true : value === "0" || value === "false" ? false : null;
-
 let enabled = parseLogLevel(process.env.FELDSPUR_LOG) ?? false;
+
+/** Width of the area column: longest area and one space. */
+const AREA_WIDTH = 11;
+
 let sink: LogSink = (line) => process.stderr.write(`${line}\n`);
+
+/** One line into the log: time of day, area, text. */
+export function log(area: LogArea, message: string): void {
+  if (!enabled) return;
+  const time = Temporal.Now.plainTimeISO().toString({ fractionalSecondDigits: 3 });
+  sink(`${time} ${area.padEnd(AREA_WIDTH)}${message}`);
+}
 
 /** Switches the log on or off; a set environment variable `FELDSPUR_LOG` always takes precedence. */
 export function setLogEnabled(on: boolean): void {
@@ -47,16 +55,6 @@ export function setLogSink(next: LogSink): LogSink {
   const previous = sink;
   sink = next;
   return previous;
-}
-
-/** Width of the area column: longest area and one space. */
-const AREA_WIDTH = 11;
-
-/** One line into the log: time of day, area, text. */
-export function log(area: LogArea, message: string): void {
-  if (!enabled) return;
-  const time = Temporal.Now.plainTimeISO().toString({ fractionalSecondDigits: 3 });
-  sink(`${time} ${area.padEnd(AREA_WIDTH)}${message}`);
 }
 
 /** File size short and readable, as it appears in the log. */
@@ -78,4 +76,8 @@ export function logCommand(tool: string, args: readonly string[]): string {
   const quote = (arg: string) => (/^[\w@%+=:,./-]+$/.test(arg) ? arg : `'${arg.replace(/'/g, `'\\''`)}'`);
   const MAX = 400;
   return [tool, ...args.map((arg) => (arg.length > MAX ? `${quote(arg.slice(0, MAX))}…` : quote(arg)))].join(" ");
+}
+
+function parseLogLevel(value: string | undefined) {
+  return value === "1" || value === "true" ? true : value === "0" || value === "false" ? false : null;
 }

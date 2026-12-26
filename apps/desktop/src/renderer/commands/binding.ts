@@ -17,32 +17,15 @@ import { isActive, runCommand } from "./active.ts";
 import { getKeysOn, type Command, type KeyPlatform } from "./define.ts";
 import { hideTooltipOnEscape } from "./overlays.ts";
 
-/** The system the app runs on; determines what `Mod` means and what keys are called. */
-export function getCurrentPlatform(): KeyPlatform {
-  return detectPlatform() === "mac" ? "mac" : detectPlatform() === "windows" ? "windows" : "linux";
-}
+/** Labels of the system layout (key by position to character), `null` while not loaded. */
+export type LayoutMap = ReadonlyMap<string, string> | null;
 
 /** A menu has keys of its own while the focus is in it. */
 const MENU_SELECTOR = "[role='menu']";
 
-/**
- * Whether a dialog is open: it makes the page behind it unreachable, so the page's commands wait. Asked through the
- * list of dialogs the browser keeps, not through a selector: one key press asks once per bound key, and a selector
- * walks the whole page each time. With thousands of rows on it (a long transcript) that took longer than a frame per
- * typed character.
- */
-function isDialogOpen(): boolean {
-  for (const dialog of document.getElementsByTagName("dialog")) if (dialog.open) return true;
-  return false;
-}
-
-/**
- * Whether a dialog is open or a menu has the focus, so the commands' keys wait. Keys within text fields, on buttons
- * and in the navigation of menus the library leaves to the control already (`ignoreInputs`); Esc has
- * `useEscapeCommand`.
- */
-function isKeyHeldByOverlay(): boolean {
-  return isDialogOpen() || document.activeElement?.closest(MENU_SELECTOR) != null;
+/** The system the app runs on; determines what `Mod` means and what keys are called. */
+export function getCurrentPlatform(): KeyPlatform {
+  return detectPlatform() === "mac" ? "mac" : detectPlatform() === "windows" ? "windows" : "linux";
 }
 
 /**
@@ -76,9 +59,6 @@ export function bindKeys(commands: readonly Command[], platform: KeyPlatform = g
   };
 }
 
-/** Labels of the system layout (key by position to character), `null` while not loaded. */
-export type LayoutMap = ReadonlyMap<string, string> | null;
-
 /** Loads the system's layout and reports changes; shaped for `useSyncExternalStore`. */
 export function subscribeLayout(listener: () => void): () => void {
   const stop = loadKeyboardLayout();
@@ -109,4 +89,24 @@ export function getKeyParts(key: string, platform: KeyPlatform, layout: LayoutMa
 /** Value for `aria-keyshortcuts`. */
 export function getAriaKeys(key: string, platform: KeyPlatform, layout: LayoutMap): string | undefined {
   return formatForAria(key as RegisterableHotkey, { platform, ...(layout ? { layoutMap: layout } : {}) });
+}
+
+/**
+ * Whether a dialog is open or a menu has the focus, so the commands' keys wait. Keys within text fields, on buttons
+ * and in the navigation of menus the library leaves to the control already (`ignoreInputs`); Esc has
+ * `useEscapeCommand`.
+ */
+function isKeyHeldByOverlay(): boolean {
+  return isDialogOpen() || document.activeElement?.closest(MENU_SELECTOR) != null;
+}
+
+/**
+ * Whether a dialog is open: it makes the page behind it unreachable, so the page's commands wait. Asked through the
+ * list of dialogs the browser keeps, not through a selector: one key press asks once per bound key, and a selector
+ * walks the whole page each time. With thousands of rows on it (a long transcript) that took longer than a frame per
+ * typed character.
+ */
+function isDialogOpen(): boolean {
+  for (const dialog of document.getElementsByTagName("dialog")) if (dialog.open) return true;
+  return false;
 }

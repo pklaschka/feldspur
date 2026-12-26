@@ -6,7 +6,7 @@ import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { splitEditedTranscriptLine, type ChangeTranscriptLines } from "./editedTranscriptLineActions.ts";
 import { finishTranscriptLineEdit } from "./transcriptLineEdit.ts";
 import { splitTranscriptLineText } from "./transcriptLines.ts";
-import { useSetTranscriptLineTimeToPositionFunction } from "./useSetTranscriptLineTimeToPosition.ts";
+import { useSetTranscriptLineTimeToPositionFunction } from "./useSetTranscriptLineTimeToPositionFunction.ts";
 
 /** What `useEditedTranscriptLineCommands` needs of the open editor. */
 export interface EditedTranscriptLineCommandsInput {

@@ -67,8 +67,6 @@ export interface ProposeOptions {
   searchDurationMs?: number;
 }
 
-const isAv = (source: Source) => source.sourceKind === "audio" || source.sourceKind === "video";
-
 /**
  * Proposals for all audio and video recordings not yet reliably placed. Empty if there is no reliably
  * placed recording the others could be aligned to.
@@ -225,4 +223,8 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
     }
   }
   return out;
+}
+
+function isAv(source: Source) {
+  return source.sourceKind === "audio" || source.sourceKind === "video";
 }

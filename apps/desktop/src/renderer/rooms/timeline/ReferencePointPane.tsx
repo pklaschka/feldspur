@@ -9,19 +9,6 @@ import { getReferencePlainDateTimeMs, type AnchorPoint, type ObservedTimeSense }
 import { FramePicker } from "./FramePicker.tsx";
 import { ObservedTimeSenseChoice } from "./ObservedTimeSenseChoice.tsx";
 
-/** Where the time of the moment is known from, each with its words in the choice of the second pane. */
-const REFERENCE_TIME_ORIGINS = {
-  // lingui-set comment="Choice in “Anker setzen”: where the time of the moment is known from"
-  /** The same moment is shown in a recording of another device whose clock is synced. */
-  recording: msg`In einer Aufnahme`,
-  /** The time can be read or heard at the point in the device's own file: a clock in the picture, a time said aloud. */
-  observedTime: msg`Uhrzeit ist zu sehen oder zu hören`,
-  // lingui-reset
-} as const satisfies Record<string, MessageDescriptor>;
-
-/** Where the time of the moment is known from: the keys of `REFERENCE_TIME_ORIGINS`. */
-export type ReferenceTimeOrigin = keyof typeof REFERENCE_TIME_ORIGINS;
-
 /** Properties of `ReferencePointPane`. */
 export interface ReferencePointPaneProps {
   /** Where the time of the moment is known from. */
@@ -46,6 +33,19 @@ export interface ReferencePointPaneProps {
   /** Called as the controls of the recording in this pane are used: from then on the shared playback plays it. */
   onClaimPlayback: (fileId: string) => void;
 }
+
+/** Where the time of the moment is known from, each with its words in the choice of the second pane. */
+const REFERENCE_TIME_ORIGINS = {
+  // lingui-set comment="Choice in “Anker setzen”: where the time of the moment is known from"
+  /** The same moment is shown in a recording of another device whose clock is synced. */
+  recording: msg`In einer Aufnahme`,
+  /** The time can be read or heard at the point in the device's own file: a clock in the picture, a time said aloud. */
+  observedTime: msg`Uhrzeit ist zu sehen oder zu hören`,
+  // lingui-reset
+} as const satisfies Record<string, MessageDescriptor>;
+
+/** Where the time of the moment is known from: the keys of `REFERENCE_TIME_ORIGINS`. */
+export type ReferenceTimeOrigin = keyof typeof REFERENCE_TIME_ORIGINS;
 
 /**
  * The second pane of “Anker setzen”: the time of the moment. Either the same moment in a recording whose clock is

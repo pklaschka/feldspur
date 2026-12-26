@@ -47,6 +47,9 @@ export interface RoCrateOptions {
   software?: { version: string; url: string };
 }
 
+/** The parts of the graph under construction that the steps below add to (`createGraph`). */
+type CrateGraph = ReturnType<typeof createGraph>;
+
 /** Kind of source in words, as in the handbook. */
 const KIND_TEXT: Record<string, string> = {
   video: "Video",
@@ -58,8 +61,35 @@ const KIND_TEXT: Record<string, string> = {
   other: "Datei",
 };
 
-/** The parts of the graph under construction that the steps below add to (`createGraph`). */
-type CrateGraph = ReturnType<typeof createGraph>;
+/** The metadata of an export as JSON text. */
+export function createRoCrateJson(description: ExportDescription, options: RoCrateOptions): string {
+  const crateGraph = createGraph([...description.creators, ...description.contributors, ...description.presentPersons]);
+  const { graph, add } = crateGraph;
+
+  const root: Node = { "@id": "./", "@type": "Dataset" };
+  addCrateHead(add, RO_CRATE_NAME, root);
+
+  const session = description.session;
+  setSessionDatasetFields(root, description, options.exportedAt, crateGraph);
+  const { outputs, sourceRef } = addFilesAndSources(root, description, options.sizes, crateGraph);
+  const recordings = addRecordingActions(description, sourceRef, crateGraph);
+
+  // The export itself: from the sources with Feldspur the files in the folder.
+  const software = addSoftwareNode(add, options.software);
+  const exportAction = add({
+    "@id": "#ausgabe",
+    "@type": "CreateAction",
+    name: `Ausgabe mit Feldspur, Montage-ID ${session.montageId} (${session.montageModeLabel})`,
+    instrument: software,
+    endTime: options.exportedAt,
+    object: [...sourceRef.values()],
+    result: outputs,
+  });
+  // Nothing else points to the actions; without this a reader starting at the dataset would never find them.
+  root.mentions = [...recordings, exportAction];
+
+  return formatCrateJson(graph);
+}
 
 /**
  * Sets on the dataset `root` what describes the session: title, description, researchers, license, period, place and
@@ -212,34 +242,4 @@ function addRecordingActions(
       result: device.sources.map((id) => sourceRef.get(id)!).filter(Boolean),
     });
   });
-}
-
-/** The metadata of an export as JSON text. */
-export function createRoCrateJson(description: ExportDescription, options: RoCrateOptions): string {
-  const crateGraph = createGraph([...description.creators, ...description.contributors, ...description.presentPersons]);
-  const { graph, add } = crateGraph;
-
-  const root: Node = { "@id": "./", "@type": "Dataset" };
-  addCrateHead(add, RO_CRATE_NAME, root);
-
-  const session = description.session;
-  setSessionDatasetFields(root, description, options.exportedAt, crateGraph);
-  const { outputs, sourceRef } = addFilesAndSources(root, description, options.sizes, crateGraph);
-  const recordings = addRecordingActions(description, sourceRef, crateGraph);
-
-  // The export itself: from the sources with Feldspur the files in the folder.
-  const software = addSoftwareNode(add, options.software);
-  const exportAction = add({
-    "@id": "#ausgabe",
-    "@type": "CreateAction",
-    name: `Ausgabe mit Feldspur, Montage-ID ${session.montageId} (${session.montageModeLabel})`,
-    instrument: software,
-    endTime: options.exportedAt,
-    object: [...sourceRef.values()],
-    result: outputs,
-  });
-  // Nothing else points to the actions; without this a reader starting at the dataset would never find them.
-  root.mentions = [...recordings, exportAction];
-
-  return formatCrateJson(graph);
 }

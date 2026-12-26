@@ -8,9 +8,6 @@ import { getMainWindow } from "./state.ts";
 
 let running: Collecting | null = null;
 
-/** The collecting run right now; `null` while none runs. */
-export const getCurrentCollecting = (): Collecting | null => running;
-
 /**
  * Remembers the collecting run and tells the window.
  *
@@ -24,4 +21,9 @@ export function reportCollecting(next: Collecting | null | ((now: Collecting) =>
   } else running = next;
   const contents = getMainWindow()?.webContents;
   if (contents && !contents.isDestroyed()) contents.send(IPC.collecting, running);
+}
+
+/** The collecting run right now; `null` while none runs. */
+export function getCurrentCollecting(): Collecting | null {
+  return running;
 }

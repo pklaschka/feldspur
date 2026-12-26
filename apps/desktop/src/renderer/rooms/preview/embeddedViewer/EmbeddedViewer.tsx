@@ -12,9 +12,6 @@ import { useEmbeddedViewerConnection } from "./useEmbeddedViewerConnection.ts";
 import { useFocusReturnToFrame } from "./useFocusReturnToFrame.ts";
 import styles from "./EmbeddedViewer.module.css";
 
-/** Address of the page inside the frame, beside the app's own page (second entry of the build). */
-const EMBEDDED_VIEWER_PAGE_ADDRESS = "./embedded-viewer.html";
-
 /** Properties of `EmbeddedViewer`. */
 export interface EmbeddedViewerProps {
   sessionView: SessionView;
@@ -26,6 +23,9 @@ export interface EmbeddedViewerProps {
   /** The session time the address names (`?plainDateTimeMs=`); `undefined`: none, the remembered view counts. */
   arrivalPlainDateTimeMs: PlainDateTimeMs | undefined;
 }
+
+/** Address of the page inside the frame, beside the app's own page (second entry of the build). */
+const EMBEDDED_VIEWER_PAGE_ADDRESS = "./embedded-viewer.html";
 
 /**
  * The viewer inside the room “Vorschau”: video, playback bar, time line, session transcript and context, in a frame of

@@ -35,17 +35,6 @@ const TAKEN: ImportResult = {
   otherDays: [],
   sessionView,
 };
-const createReadingProgress = (done: number, total: number): NonNullable<Collecting["progress"]> => ({
-  phase: "reading",
-  done,
-  total,
-  bytesDone: done * 100,
-  bytesTotal: total * 100,
-  path: "/Volumes/Feld/C0001.MP4",
-  reused: 0,
-  bytesReused: 0,
-  found: TALLY,
-});
 
 beforeEach(() => setLocale("de"));
 
@@ -381,3 +370,17 @@ describe("collecting in the app", () => {
     expect(button("Dateien einsammeln…")?.disabled).toBe(false);
   });
 });
+
+function createReadingProgress(done: number, total: number): NonNullable<Collecting["progress"]> {
+  return {
+    phase: "reading",
+    done,
+    total,
+    bytesDone: done * 100,
+    bytesTotal: total * 100,
+    path: "/Volumes/Feld/C0001.MP4",
+    reused: 0,
+    bytesReused: 0,
+    found: TALLY,
+  };
+}

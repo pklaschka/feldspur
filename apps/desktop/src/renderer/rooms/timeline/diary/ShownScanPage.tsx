@@ -19,19 +19,6 @@ import { useSaveMovedDiaryEntryFrameFunction } from "./useSaveMovedDiaryEntryFra
 import { useScanPagePointerHandlers } from "./useScanPagePointerHandlers.ts";
 import styles from "./ShownScanPage.module.css";
 
-/** How many device pixels wide a PDF page is drawn, and from which zoom on it is drawn twice as fine. */
-const PDF_RESOLUTION_WIDTH_PX = 1800;
-const FINE_RESOLUTION_ZOOM_FACTOR = 1.6;
-
-/** The middle of a frame, where the magnifier rests while the pointer is elsewhere. */
-const getCenter = (box: DiaryEntryFrameBox) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
-
-/**
- * The image or the canvas of a PDF page that the page holds, which the magnifier enlarges; `null` before it is there.
- */
-const findDrawnPicture = (shownScanPage: HTMLElement | null) =>
-  shownScanPage?.querySelector<HTMLImageElement | HTMLCanvasElement>("img, canvas") ?? null;
-
 /** Properties of `ShownScanPage`: those of the canvas but the half shown, which the canvas cuts out. */
 export interface ShownScanPageProps extends Omit<ScanPageCanvasProps, "shownSide"> {
   /** Width divided by height of the page as shown (turned), as long as the picture has not measured itself an estimate. */
@@ -39,6 +26,10 @@ export interface ShownScanPageProps extends Omit<ScanPageCanvasProps, "shownSide
   /** The picture has measured itself: its width divided by its height, as the file holds it. */
   onPictureMeasured: (pictureAspectRatio: number) => void;
 }
+
+/** How many device pixels wide a PDF page is drawn, and from which zoom on it is drawn twice as fine. */
+const PDF_RESOLUTION_WIDTH_PX = 1800;
+const FINE_RESOLUTION_ZOOM_FACTOR = 1.6;
 
 /**
  * A scan page turned clockwise by its `rotationDegrees`, as large as its parent, with the frames of its entries
@@ -95,4 +86,16 @@ export function ShownScanPage(props: ShownScanPageProps) {
       </ShownScanPagePicture>
     </div>
   );
+}
+
+/** The middle of a frame, where the magnifier rests while the pointer is elsewhere. */
+function getCenter(box: DiaryEntryFrameBox) {
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+/**
+ * The image or the canvas of a PDF page that the page holds, which the magnifier enlarges; `null` before it is there.
+ */
+function findDrawnPicture(shownScanPage: HTMLElement | null) {
+  return shownScanPage?.querySelector<HTMLImageElement | HTMLCanvasElement>("img, canvas") ?? null;
 }

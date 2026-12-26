@@ -27,6 +27,9 @@ export interface ContextFileSheetProps {
   context: ContextView;
 }
 
+/** How many device pixels wide the first page of a PDF is drawn: enough for the lightbox on a large screen. */
+const PDF_RESOLUTION_WIDTH_PX = 1800;
+
 /**
  * The sheet of a file kept as context (a photo, a PDF, a scan) over the whole width right of the list. Above it the
  * bar (“K 3”, “Kontext”, “ohne Uhrzeit”); on the sheet the picture on the left (a click or “Groß ansehen” shows it
@@ -115,28 +118,6 @@ function ContextImageDescription({ sessionId, image }: { sessionId: string; imag
   );
 }
 
-/** Gives the function that says in a message why a save failed, once the sheet that would say it is gone. */
-function useShowErrorAfterLeavingFunction(): (error: unknown) => void {
-  const showErrorToast = useErrorToast();
-  // A save that fails after the sheet was left finds no `ErrorNote` to show it.
-  const isMountedRef = useIsMountedRef();
-  return (error) => {
-    if (!isMountedRef.current) showErrorToast(error);
-  };
-}
-
-/** How many device pixels wide the first page of a PDF is drawn: enough for the lightbox on a large screen. */
-const PDF_RESOLUTION_WIDTH_PX = 1800;
-
-/** The lightbox and the sheet read the picture's proportions from the picture itself. */
-const onMeasuredNoOp = () => {};
-
-/** Whether a file is an image that can be described in words; a PDF is a document. */
-const isImage = (source: SourceView) => source.previewable && !source.isPDF;
-
-/** Whether a file has a picture the sheet can show: an image, or the first page of a PDF scan. */
-const hasPicture = (source: SourceView) => (source.isPDF ? source.sourceKind === "diary" : source.previewable);
-
 /**
  * The picture of the file (an image, or the first page of a PDF scan) with the way to see it large under the
  * magnifier; for a file without a picture, or whose original is missing, the sentence that says so.
@@ -172,4 +153,27 @@ function ContextFilePicture({ source }: { source: SourceView }) {
       {picture}
     </EnlargeablePicture>
   );
+}
+
+/** Gives the function that says in a message why a save failed, once the sheet that would say it is gone. */
+function useShowErrorAfterLeavingFunction(): (error: unknown) => void {
+  const showErrorToast = useErrorToast();
+  // A save that fails after the sheet was left finds no `ErrorNote` to show it.
+  const isMountedRef = useIsMountedRef();
+  return (error) => {
+    if (!isMountedRef.current) showErrorToast(error);
+  };
+}
+
+/** The lightbox and the sheet read the picture's proportions from the picture itself. */
+function onMeasuredNoOp() {}
+
+/** Whether a file is an image that can be described in words; a PDF is a document. */
+function isImage(source: SourceView) {
+  return source.previewable && !source.isPDF;
+}
+
+/** Whether a file has a picture the sheet can show: an image, or the first page of a PDF scan. */
+function hasPicture(source: SourceView) {
+  return source.isPDF ? source.sourceKind === "diary" : source.previewable;
 }

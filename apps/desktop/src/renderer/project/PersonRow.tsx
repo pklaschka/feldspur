@@ -94,12 +94,6 @@ export function PersonRow(props: PersonRowProps) {
   );
 }
 
-/** What is wrong only shows once the row is left; without sight nobody would notice it then, so it is said aloud. */
-function announcePersonProblem(personDraft: PersonDraft, i18n: I18n) {
-  const problemOnLeave = findPersonProblem(personDraft);
-  if (problemOnLeave) announce(i18n._(PERSON_PROBLEM_TEXT[problemOnLeave]));
-}
-
 /**
  * The field for the role in which a contributor contributed (“Seminarleitung”), named with the person's place in the
  * list: free text, may stay empty.
@@ -209,4 +203,10 @@ function PersonProblemText(props: { id: string; personProblem: PersonProblem }) 
       {i18n._(PERSON_PROBLEM_TEXT[personProblem])}
     </p>
   );
+}
+
+/** What is wrong only shows once the row is left; without sight nobody would notice it then, so it is said aloud. */
+function announcePersonProblem(personDraft: PersonDraft, i18n: I18n) {
+  const problemOnLeave = findPersonProblem(personDraft);
+  if (problemOnLeave) announce(i18n._(PERSON_PROBLEM_TEXT[problemOnLeave]));
 }

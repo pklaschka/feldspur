@@ -19,19 +19,6 @@ import {
 import { interact, mount } from "./ui-render.tsx";
 
 let mounted: Awaited<ReturnType<typeof mount>> | undefined;
-const show = async (element: Parameters<typeof mount>[0]) => (mounted = await mount(element)).host;
-
-/** Types into a controlled input the way React notices it. */
-async function type(input: HTMLInputElement, text: string) {
-  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
-  await interact(() => {
-    setter.call(input, text);
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-}
-
-const press = (input: HTMLElement, key: string, more: KeyboardEventInit = {}) =>
-  interact(() => input.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...more })));
 
 beforeEach(() => setLocale("de"));
 afterEach(() => {
@@ -302,3 +289,22 @@ describe("Announcements for screen readers", () => {
     expect(region.textContent).toBe("Fehler");
   });
 });
+
+async function show(element: Parameters<typeof mount>[0]) {
+  return (mounted = await mount(element)).host;
+}
+
+/** Types into a controlled input the way React notices it. */
+async function type(input: HTMLInputElement, text: string) {
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+  await interact(() => {
+    setter.call(input, text);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
+function press(input: HTMLElement, key: string, more: KeyboardEventInit = {}) {
+  return interact(() =>
+    input.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...more })),
+  );
+}

@@ -13,37 +13,14 @@ import { getPlainDateTimeMsAtMediaMs, toHourMinutePlainTimeString } from "../../
  */
 export type SourceNoteRange = Pick<SourceNoteView, "fromMediaMs" | "toMediaMs">;
 
-/** The range of a note on the whole file. */
-export const WHOLE_FILE_RANGE: SourceNoteRange = { fromMediaMs: null, toMediaMs: null };
-
-/** A range between two points in either order; the same point twice is a single point. */
-function createSourceNoteRange(oneMediaMs: number, otherMediaMs: number): SourceNoteRange {
-  if (oneMediaMs === otherMediaMs) return { fromMediaMs: oneMediaMs, toMediaMs: null };
-  return { fromMediaMs: Math.min(oneMediaMs, otherMediaMs), toMediaMs: Math.max(oneMediaMs, otherMediaMs) };
-}
-
-/** “Von: hier”: the range with this point as its start; if its end lies before it, the two change places. */
-export function getSourceNoteRangeWithStart(sourceNoteRange: SourceNoteRange, atMediaMs: number): SourceNoteRange {
-  return sourceNoteRange.toMediaMs === null
-    ? { fromMediaMs: atMediaMs, toMediaMs: null }
-    : createSourceNoteRange(atMediaMs, sourceNoteRange.toMediaMs);
-}
-
-/**
- * “Bis: hier”: the range with this point as its end; if its start lies after it, the two change places. Without a start
- * the point becomes the start.
- */
-export function getSourceNoteRangeWithEnd(sourceNoteRange: SourceNoteRange, atMediaMs: number): SourceNoteRange {
-  return sourceNoteRange.fromMediaMs === null
-    ? { fromMediaMs: atMediaMs, toMediaMs: null }
-    : createSourceNoteRange(sourceNoteRange.fromMediaMs, atMediaMs);
-}
-
 /** The two ends of a range in words; `null` for an end that is not set. */
 export interface SourceNoteRangeTexts {
   from: string | null;
   to: string | null;
 }
+
+/** The range of a note on the whole file. */
+export const WHOLE_FILE_RANGE: SourceNoteRange = { fromMediaMs: null, toMediaMs: null };
 
 /**
  * How the ends of a range read: as times of day (“10:47”) for a recording that lies on the time axis, otherwise as
@@ -64,6 +41,23 @@ export function formatSourceNoteRange(
   return { from: format(fromMediaMs, toPlainTimeString), to: format(toMediaMs, toPlainTimeString) };
 }
 
+/** “Von: hier”: the range with this point as its start; if its end lies before it, the two change places. */
+export function getSourceNoteRangeWithStart(sourceNoteRange: SourceNoteRange, atMediaMs: number): SourceNoteRange {
+  return sourceNoteRange.toMediaMs === null
+    ? { fromMediaMs: atMediaMs, toMediaMs: null }
+    : createSourceNoteRange(atMediaMs, sourceNoteRange.toMediaMs);
+}
+
+/**
+ * “Bis: hier”: the range with this point as its end; if its start lies after it, the two change places. Without a start
+ * the point becomes the start.
+ */
+export function getSourceNoteRangeWithEnd(sourceNoteRange: SourceNoteRange, atMediaMs: number): SourceNoteRange {
+  return sourceNoteRange.fromMediaMs === null
+    ? { fromMediaMs: atMediaMs, toMediaMs: null }
+    : createSourceNoteRange(sourceNoteRange.fromMediaMs, atMediaMs);
+}
+
 /**
  * The notes of one recording as the column shows them: those with a range by its start, then those on the whole file.
  * A note that is done stays in its place.
@@ -73,4 +67,10 @@ export function getSourceNotesOfRecording(sourceNotes: readonly SourceNoteView[]
   return sourceNotes
     .filter((sourceNote) => sourceNote.sourceId === sourceId)
     .toSorted((a, b) => getOrder(a) - getOrder(b));
+}
+
+/** A range between two points in either order; the same point twice is a single point. */
+function createSourceNoteRange(oneMediaMs: number, otherMediaMs: number): SourceNoteRange {
+  if (oneMediaMs === otherMediaMs) return { fromMediaMs: oneMediaMs, toMediaMs: null };
+  return { fromMediaMs: Math.min(oneMediaMs, otherMediaMs), toMediaMs: Math.max(oneMediaMs, otherMediaMs) };
 }

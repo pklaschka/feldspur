@@ -22,36 +22,6 @@ export type FollowUpsErrors = ErrorsOf<typeof E>;
 /** Kinds of source that can continue one another. */
 const AV_KINDS = new Set(["audio", "video"]);
 
-/** Set a follow-up recording: sourceId seamlessly continues prevId (null = detach). */
-export function setFollows(store: ProjectStore, sourceId: string, prevId: string | null): string {
-  const source = store.getSource(sourceId);
-  if (prevId === null) {
-    store.updateSource(sourceId, { continuesSourceId: null });
-    return source.sessionId;
-  }
-  const previous = store.getSource(prevId);
-  if (previous.sessionId !== source.sessionId) throw E.recordingsOtherSessions();
-  if (!AV_KINDS.has(source.sourceKind) || !AV_KINDS.has(previous.sourceKind)) {
-    throw E.onlyAvFollow();
-  }
-  if (previous.durationMs === null) throw E.lengthUnknown({ label: previous.label });
-  // No cycles: prev must not (indirectly) follow sourceId.
-  const byId = new Map(store.listSources(source.sessionId).map((sessionSource) => [sessionSource.id, sessionSource]));
-  for (
-    let current: string | null = prevId, steps = 0;
-    current && steps < byId.size + 1;
-    current = byId.get(current)?.continuesSourceId ?? null, steps++
-  ) {
-    if (current === sourceId) throw E.followCycle();
-  }
-  const taken = [...byId.values()].find(
-    (sessionSource) => sessionSource.continuesSourceId === prevId && sessionSource.id !== sourceId,
-  );
-  if (taken) throw E.alreadyFollowed({ taken: taken.label, prev: previous.label });
-  store.updateSource(sourceId, { continuesSourceId: prevId });
-  return source.sessionId;
-}
-
 /** Up to this gap between end and next start, a file counts as a continuation. */
 const FOLLOW_GAP_DURATION_MS = toMilliseconds({ seconds: 3 });
 
@@ -112,6 +82,36 @@ export function linkFollowUps(store: ProjectStore, sessionId: string): number {
     linked++;
   }
   return linked;
+}
+
+/** Set a follow-up recording: sourceId seamlessly continues prevId (null = detach). */
+export function setFollows(store: ProjectStore, sourceId: string, prevId: string | null): string {
+  const source = store.getSource(sourceId);
+  if (prevId === null) {
+    store.updateSource(sourceId, { continuesSourceId: null });
+    return source.sessionId;
+  }
+  const previous = store.getSource(prevId);
+  if (previous.sessionId !== source.sessionId) throw E.recordingsOtherSessions();
+  if (!AV_KINDS.has(source.sourceKind) || !AV_KINDS.has(previous.sourceKind)) {
+    throw E.onlyAvFollow();
+  }
+  if (previous.durationMs === null) throw E.lengthUnknown({ label: previous.label });
+  // No cycles: prev must not (indirectly) follow sourceId.
+  const byId = new Map(store.listSources(source.sessionId).map((sessionSource) => [sessionSource.id, sessionSource]));
+  for (
+    let current: string | null = prevId, steps = 0;
+    current && steps < byId.size + 1;
+    current = byId.get(current)?.continuesSourceId ?? null, steps++
+  ) {
+    if (current === sourceId) throw E.followCycle();
+  }
+  const taken = [...byId.values()].find(
+    (sessionSource) => sessionSource.continuesSourceId === prevId && sessionSource.id !== sourceId,
+  );
+  if (taken) throw E.alreadyFollowed({ taken: taken.label, prev: previous.label });
+  store.updateSource(sourceId, { continuesSourceId: prevId });
+  return source.sessionId;
 }
 
 /** GoPro chapters: GX010123.MP4 → GX020123.MP4 (also GH/GL). */

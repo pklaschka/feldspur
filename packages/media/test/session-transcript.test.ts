@@ -7,10 +7,6 @@ import { describe, expect, it } from "vite-plus/test";
 import { formatPhotoStack } from "../src/image-description.ts";
 import { createSessionTranscript, getSessionTranscriptOptions } from "../src/session-transcript.ts";
 
-const fakeSha256 = (seedNumber: number) => seedNumber.toString(16).padStart(64, "0");
-const getPlainDateTimeMsAt = (hours: number, minutes: number, seconds = 0) =>
-  Date.UTC(2026, 8, 14, hours, minutes, seconds);
-
 describe("How the montage of a session is made", () => {
   it.each`
     episodes | askedMontageMode | montageMode   | reason
@@ -427,3 +423,10 @@ describe("The period a diary entry refers to", () => {
     ).toEqual(range);
   });
 });
+
+function fakeSha256(seedNumber: number) {
+  return seedNumber.toString(16).padStart(64, "0");
+}
+function getPlainDateTimeMsAt(hours: number, minutes: number, seconds = 0) {
+  return Date.UTC(2026, 8, 14, hours, minutes, seconds);
+}

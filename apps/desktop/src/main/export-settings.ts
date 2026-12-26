@@ -1,7 +1,7 @@
 /**
  * The settings of an export and how they compare with the last one: what the project's defaults mean for one session
  * (`getExportSettings`), whether its last export is still current (`getExportStatus`) and the key figures per session
- * for the project overview (`getOverviewSessions`). Read-only; the export itself runs in `export.ts`.
+ * for the project overview (`getOverviewSessions`). Read-only; the export itself runs in `session-export.ts`.
  */
 import { ExportSettings, type ExportRecord, type ProjectStore } from "@feldspur/core";
 import {

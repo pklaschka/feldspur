@@ -18,11 +18,6 @@ import { roundToMultiple } from "@feldspur/core/round";
 import { isMontageQuality, type MontageQuality } from "@feldspur/core/montage";
 export { MONTAGE_QUALITIES, type MontageQuality } from "@feldspur/core/montage";
 
-/** Selectable frame heights of the montage video (issue #250); the width follows at 16:9. */
-export const RESOLUTIONS = [360, 540, 720, 1080] as const;
-/** Selectable frame rates of the montage video, in frames per second (issue #250). */
-export const FRAME_RATES = [10, 15, 25, 30] as const;
-
 /** Whose sound the montage video and the edit list play: all running devices on top of each other, or the main source. */
 export type AudioMixSetting = "all" | "main";
 
@@ -38,38 +33,6 @@ export interface MontageFormat {
   /** Quality level: how much the encoder saves; neither the layout nor the montage ID depends on it. */
   quality: MontageQuality;
 }
-
-/** As before: 1280 × 720 at 25 frames per second, balanced quality. */
-export const DEFAULT_FORMAT: MontageFormat = { height: 720, fps: 25, quality: "balanced" };
-
-/** A stored or passed value as a valid format; anything unknown falls back to the default per part. */
-export function toValidMontageFormat(value: unknown): MontageFormat {
-  const given = (value ?? {}) as Partial<Record<keyof MontageFormat, unknown>>;
-  const pick = (list: readonly number[], requested: unknown, fallback: number) =>
-    typeof requested === "number" && list.includes(requested) ? requested : fallback;
-  return {
-    height: pick(RESOLUTIONS, given.height, DEFAULT_FORMAT.height),
-    fps: pick(FRAME_RATES, given.fps, DEFAULT_FORMAT.fps),
-    quality: isMontageQuality(given.quality) ? given.quality : DEFAULT_FORMAT.quality,
-  };
-}
-
-/** Width for a frame height (16:9, even). */
-export const getWidthFor = (height: number): number => roundToMultiple((height * 16) / 9, 2);
-
-/** How `formatText` names the quality levels; the balanced one goes without saying. */
-const QUALITY_TEXT = {
-  small: ", Qualität klein",
-  balanced: "",
-  high: ", Qualität hoch",
-} as const satisfies Record<MontageQuality, string>;
-
-/**
- * How the exported files name the format: “1280 × 720, 25 Bilder/s”. Another quality than the balanced one is added
- * (“1280 × 720, 25 Bilder/s, Qualität hoch”).
- */
-export const formatText = (format: MontageFormat): string =>
-  `${getWidthFor(format.height)} × ${format.height}, ${format.fps} Bilder/s${QUALITY_TEXT[format.quality]}`;
 
 /** Rectangle in the montage frame, in pixels from the top left corner. */
 export interface Box {
@@ -96,9 +59,51 @@ export interface MontageLayout {
   bottom: Box;
 }
 
+/** Selectable frame heights of the montage video (issue #250); the width follows at 16:9. */
+export const RESOLUTIONS = [360, 540, 720, 1080] as const;
+/** Selectable frame rates of the montage video, in frames per second (issue #250). */
+export const FRAME_RATES = [10, 15, 25, 30] as const;
+
+/** As before: 1280 × 720 at 25 frames per second, balanced quality. */
+export const DEFAULT_FORMAT: MontageFormat = { height: 720, fps: 25, quality: "balanced" };
+
+/** How `formatText` names the quality levels; the balanced one goes without saying. */
+const QUALITY_TEXT = {
+  small: ", Qualität klein",
+  balanced: "",
+  high: ", Qualität hoch",
+} as const satisfies Record<MontageQuality, string>;
+
 /** Smallest scale for text and bars: at 640 × 360 the montage ID is still a good 11 pixels high with it. */
 const MIN_U = 0.8;
-const roundToEven = (size: number) => roundToMultiple(size, 2);
+
+/** At most this many videos side by side at the same time. */
+export const MAX_TILES = 4;
+
+/** A stored or passed value as a valid format; anything unknown falls back to the default per part. */
+export function toValidMontageFormat(value: unknown): MontageFormat {
+  const given = (value ?? {}) as Partial<Record<keyof MontageFormat, unknown>>;
+  const pick = (list: readonly number[], requested: unknown, fallback: number) =>
+    typeof requested === "number" && list.includes(requested) ? requested : fallback;
+  return {
+    height: pick(RESOLUTIONS, given.height, DEFAULT_FORMAT.height),
+    fps: pick(FRAME_RATES, given.fps, DEFAULT_FORMAT.fps),
+    quality: isMontageQuality(given.quality) ? given.quality : DEFAULT_FORMAT.quality,
+  };
+}
+
+/** Width for a frame height (16:9, even). */
+export function getWidthFor(height: number): number {
+  return roundToMultiple((height * 16) / 9, 2);
+}
+
+/**
+ * How the exported files name the format: “1280 × 720, 25 Bilder/s”. Another quality than the balanced one is added
+ * (“1280 × 720, 25 Bilder/s, Qualität hoch”).
+ */
+export function formatText(format: MontageFormat): string {
+  return `${getWidthFor(format.height)} × ${format.height}, ${format.fps} Bilder/s${QUALITY_TEXT[format.quality]}`;
+}
 
 /** Layout of the montage frame in format `format`; in the default format exactly as before issue #250. */
 export function getMontageLayout(format: MontageFormat = DEFAULT_FORMAT): MontageLayout {
@@ -118,9 +123,6 @@ export function getMontageLayout(format: MontageFormat = DEFAULT_FORMAT): Montag
     bottom: { x: 0, y: height - bottom, width: width, height: bottom },
   };
 }
-
-/** At most this many videos side by side at the same time. */
-export const MAX_TILES = 4;
 
 /**
  * Cells for simultaneous videos in the main area: one fills it, two stand side by side,
@@ -146,4 +148,8 @@ export function getVideoTiles(tileCount: number, layout: MontageLayout = getMont
     width: tileWidth,
     height: tileHeight,
   }));
+}
+
+function roundToEven(size: number) {
+  return roundToMultiple(size, 2);
 }

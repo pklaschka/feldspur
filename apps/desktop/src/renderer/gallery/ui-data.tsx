@@ -15,6 +15,22 @@ const DEVICES = [
   { name: "Feldtagebuch", files: 12, clockOffset: "von Hand", state: "stimmt" },
 ] as const;
 
+/**
+ * The states of table, scrolling list, progress bar, resizer, “settles” and disclosure, in the order of the overview.
+ */
+export const UI_DATA: readonly GalleryState[] = [
+  { id: "ui-table", group: "ui", title: "Table: chosen row, dense with fixed height", render: () => <Tables /> },
+  { id: "ui-scroll-list", group: "ui", title: "Scrolling list with fading edge", render: () => <Lists /> },
+  { id: "ui-progress", group: "ui", title: "Progress bar: empty, part, full, running", render: () => <ProgressBars /> },
+  { id: "ui-resizer", group: "ui", title: "Resizer and “settles”", render: () => <Panels /> },
+  {
+    id: "ui-disclosure",
+    group: "ui",
+    title: "Disclosure: folded with and without summary, unfolded",
+    render: () => <Disclosures />,
+  },
+];
+
 function Tables() {
   const chosen = "Zoom H5";
   return (
@@ -173,19 +189,3 @@ function Disclosures() {
     </Stage>
   );
 }
-
-/**
- * The states of table, scrolling list, progress bar, resizer, “settles” and disclosure, in the order of the overview.
- */
-export const UI_DATA: readonly GalleryState[] = [
-  { id: "ui-table", group: "ui", title: "Table: chosen row, dense with fixed height", render: () => <Tables /> },
-  { id: "ui-scroll-list", group: "ui", title: "Scrolling list with fading edge", render: () => <Lists /> },
-  { id: "ui-progress", group: "ui", title: "Progress bar: empty, part, full, running", render: () => <ProgressBars /> },
-  { id: "ui-resizer", group: "ui", title: "Resizer and “settles”", render: () => <Panels /> },
-  {
-    id: "ui-disclosure",
-    group: "ui",
-    title: "Disclosure: folded with and without summary, unfolded",
-    render: () => <Disclosures />,
-  },
-];

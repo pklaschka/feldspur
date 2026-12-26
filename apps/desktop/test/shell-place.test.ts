@@ -14,19 +14,6 @@ const project: ProjectInfo = {
   name: "Feldforschung",
   sessions: [createProjectSession("s1", "Zoo", "2026-09-14")],
 };
-const createSessionTarget = (room: string, search = {}) => ({
-  to: "/session/$sessionId/$room",
-  params: { sessionId: "s1", room },
-  search,
-});
-/** The place of a task of the room “Zeitachse” in session `s1`. */
-const createTimelineTarget = (task: string) => ({
-  to: `/session/$sessionId/timeline/${task}`,
-  params: { sessionId: "s1" },
-  search: {},
-});
-/** An address inside the frame, with the values after its `?`. */
-const getAddress = (pathname: string, search = {}) => ({ pathname, search });
 
 describe("place remembered per project", () => {
   beforeEach(() => localStorage.clear());
@@ -168,3 +155,23 @@ describe("calendar day in the UI language", () => {
     expect(formatDate("gestern", "de")).toBe("gestern");
   });
 });
+
+function createSessionTarget(room: string, search = {}) {
+  return {
+    to: "/session/$sessionId/$room",
+    params: { sessionId: "s1", room },
+    search,
+  };
+}
+/** The place of a task of the room “Zeitachse” in session `s1`. */
+function createTimelineTarget(task: string) {
+  return {
+    to: `/session/$sessionId/timeline/${task}`,
+    params: { sessionId: "s1" },
+    search: {},
+  };
+}
+/** An address inside the frame, with the values after its `?`. */
+function getAddress(pathname: string, search = {}) {
+  return { pathname, search };
+}

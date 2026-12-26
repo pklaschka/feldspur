@@ -7,6 +7,11 @@
 import type { Source } from "@feldspur/core";
 import type { ImageRef } from "./session-transcript.ts";
 
+/** The description of an image as a line of text below what else is said about it; empty without one. */
+export function formatImageDescription(source: Pick<Source, "imageDescription">) {
+  return source.imageDescription ? `Bildbeschreibung: ${source.imageDescription}` : "";
+}
+
 /** The reference to a whole image file, with its description (= „Bildbeschreibung“) if it has one. */
 export function toImageRef(source: Pick<Source, "id" | "imageDescription">): ImageRef {
   return {
@@ -15,17 +20,14 @@ export function toImageRef(source: Pick<Source, "id" | "imageDescription">): Ima
   };
 }
 
-/** The description of an image as a line of text below what else is said about it; empty without one. */
-export const formatImageDescription = (source: Pick<Source, "imageDescription">) =>
-  source.imageDescription ? `Bildbeschreibung: ${source.imageDescription}` : "";
-
 /**
  * Says that a photo lies on top of a stack of photos that show the same, and names the others; empty for a single
  * photo.
  *
  * @param furtherPhotos The photos below the one on top.
  */
-export const formatPhotoStack = (furtherPhotos: readonly Pick<Source, "label" | "fileName">[]) =>
-  furtherPhotos.length > 0
+export function formatPhotoStack(furtherPhotos: readonly Pick<Source, "label" | "fileName">[]) {
+  return furtherPhotos.length > 0
     ? `Stapel aus ${furtherPhotos.length + 1} Fotos, weitere: ${furtherPhotos.map(({ label, fileName }) => `${label} ${fileName}`).join(", ")}`
     : "";
+}

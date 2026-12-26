@@ -60,9 +60,6 @@ import { probeMedia } from "./probe.ts";
 import { runTool, STALL_MS, ToolError } from "./process.ts";
 import { toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
 
-/** Sample rate of the audio in the montage video, in Hz. */
-const RATE = 48_000;
-
 /** What stays the same for the whole montage (header). */
 export interface OverlayHeader {
   title: string;
@@ -111,88 +108,6 @@ export type OverlayRenderer = (
   /** Format of the montage video: size of the PNGs and layout of the frame (`getMontageLayout`). */
   format: MontageFormat,
 ) => Promise<Buffer[]>;
-
-/**
- * Hardware decoding of the videos (`-hwaccel auto`) as long as it works. Normally ffmpeg falls back to software by
- * itself; but the static ffmpeg on Linux lacks the devices without graphics driver libraries (libva, CUDA), and it
- * crashes. If a segment fails with hardware decoding and succeeds without, Feldspur renders without until restart.
- * Deliberately no pattern in the error output: the messages differ per system and driver (VAAPI, VideoToolbox, D3D11),
- * a crash often leaves none at all.
- */
-let hwaccel = true;
-
-const removeHwaccel = (args: string[]) =>
-  args.filter((arg, index) => arg !== "-hwaccel" && args[index - 1] !== "-hwaccel");
-
-/** ffmpeg with progress: reports the output time already written in ms. */
-async function runFFmpegWithProgress(
-  args: string[],
-  onWrittenMs: (writtenMs: number) => void,
-  abortSignal?: AbortSignal,
-): Promise<void> {
-  let buffer = "";
-  await runTool("ffmpeg", ["-hide_banner", "-loglevel", "error", "-nostats", "-progress", "pipe:1", "-y", ...args], {
-    abortSignal,
-    // ffmpeg reports progress about every half second; if it stops, the process is hanging.
-    idleTimeoutMs: STALL_MS,
-    onStdout: (chunk) => {
-      buffer += chunk.toString();
-      const lines = buffer.split("\n");
-      buffer = lines.pop() ?? "";
-      for (const line of lines) {
-        const match = /^out_time_us=(\d+)/.exec(line);
-        if (match) onWrittenMs(Number(match[1]) / 1000);
-      }
-    },
-  });
-}
-
-/** ffmpeg without progress, for the short runs (audio per shot, joining). */
-async function runFFmpeg(args: string[], abortSignal?: AbortSignal): Promise<void> {
-  await runTool("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", ...args], { abortSignal });
-}
-
-/** Name of the first audio track, depending on the mix. */
-export function formatMixTrackTitle(audioMixSetting: AudioMixSetting = "all"): string {
-  return audioMixSetting === "main" ? "Hauptquelle" : "Mischung aller Geräte";
-}
-
-/** Header of the overlays; the montage ID in short form, as it appears in the video (`montageVideoId`). */
-export function getOverlayHeader(sessionTranscript: SessionTranscript): OverlayHeader {
-  const header = sessionTranscript.header;
-  return {
-    title: header.title,
-    montageId: header.montageVideoId,
-    montageModeLabel: header.montageModeLabel,
-    timeZone: sessionTranscript.timelineInput.session.timeZone,
-  };
-}
-
-/** Overlay at a position in a shot (ms from the start of the shot); `fps` as when planning the shots. */
-function getOverlayFrameAt(shot: MontageShot, offsetMs: number, fps: number): OverlayFrame {
-  const toOverlayMedia = (mediaRef: MediaRef): OverlayMedia => ({
-    label: mediaRef.label,
-    fileName: mediaRef.source.fileName,
-    atMediaMs: mediaRef.fromMediaMs + offsetMs,
-  });
-  const shown = new Set(shot.videos.map((video) => video.source.id));
-  return {
-    montageMs: shot.startFrame * getFrameDurationMs(fps) + offsetMs,
-    plainDateTimeMs: shot.kind === "card" ? shot.startPlainDateTimeMs : shot.startPlainDateTimeMs + offsetMs,
-    kind: shot.kind,
-    title: shot.title,
-    body: shot.body,
-    tiles: shot.videos.map(toOverlayMedia),
-    sounds: shot.audios.filter((audio) => !shown.has(audio.source.id)).map(toOverlayMedia),
-  };
-}
-
-/** One overlay per started second of the shot: the video does not show the time of day finer than per second. */
-function getOverlayFrames(shot: MontageShot, fps: number): OverlayFrame[] {
-  // Computed in whole frames: (f1 − f0) · 1000 / fps would yield 1000.0000000000002 ms for 30 frames at 30 frames/s.
-  const seconds = Math.ceil((shot.endFrame - shot.startFrame) / fps);
-  return Array.from({ length: seconds }, (_, second) => getOverlayFrameAt(shot, second * 1000, fps));
-}
 
 export interface MontageVideoOptions {
   /** Working folder of the export; renderMontage creates the subfolder `montage` for intermediate files in it. */
@@ -244,77 +159,6 @@ export interface MontagePosition {
   endPlainDateTimeMs: PlainDateTimeMs;
 }
 
-/** Longer shots are split into segments of this length (in seconds): renderable in parallel, fine progress. */
-const CHUNK_S = 60;
-/** Increase when the look or structure of the segments changes, so old ones are not reused. */
-export const LOOK_VERSION = 9;
-
-/** Splits shots into segments of at most `CHUNK_S` seconds; time of day and positions in the files move along. */
-function splitIntoChunks(shots: MontageShot[], fps: number): MontageShot[] {
-  const most = CHUNK_S * fps;
-  return shots.flatMap((shot) => {
-    const out: MontageShot[] = [];
-    for (let startFrame = shot.startFrame; startFrame < shot.endFrame; startFrame += most) {
-      const skippedMs = (startFrame - shot.startFrame) * getFrameDurationMs(fps);
-      out.push({
-        ...shot,
-        startFrame,
-        endFrame: Math.min(shot.endFrame, startFrame + most),
-        startPlainDateTimeMs: shot.kind === "card" ? shot.startPlainDateTimeMs : shot.startPlainDateTimeMs + skippedMs,
-        videos: shot.videos.map((video) => ({ ...video, fromMediaMs: video.fromMediaMs + skippedMs })),
-        audios: shot.audios.map((audio) => ({ ...audio, fromMediaMs: audio.fromMediaMs + skippedMs })),
-      });
-    }
-    return out;
-  });
-}
-
-/**
- * Simple queue: at most n tasks at the same time. If one fails or is cancelled,
- * no new one starts, and onError learns of it immediately (renderMontage uses that to cancel the running ones).
- * Running ones are still awaited, then the first error comes.
- */
-async function runInPool<T>(
-  items: T[],
-  limit: number,
-  work: (item: T, index: number) => Promise<void>,
-  abortSignal?: AbortSignal,
-  onError?: (failure: unknown) => void,
-): Promise<void> {
-  let next = 0;
-  let failed = false;
-  const workers = Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, async () => {
-    while (next < items.length && !failed) {
-      abortSignal?.throwIfAborted();
-      const index = next++;
-      await work(items[index]!, index).catch((failure: unknown) => {
-        failed = true;
-        onError?.(failure);
-        throw failure;
-      });
-    }
-  });
-  const settled = await Promise.allSettled(workers);
-  const error = settled.find((workerResult) => workerResult.status === "rejected");
-  if (error) throw error.reason;
-}
-
-/**
- * Puts the stills of a segment without video in place: the encoder gets `stills` frames back to back (each 1/`fps` s),
- * this bitstream filter then stretches the times to one second per frame. The last frame only stands until the segment
- * ends after `frameCount` frames of 1/`fps` s. That way the segment has exactly the length it would have with `fps`
- * frames per second, and the audio stays on the frame exactly to the sample.
- *
- * The decoding time (DTS) keeps its distance to the presentation time instead of being stretched too: libx264 writes it
- * two frames earlier, and stretched that would be two seconds by which the track would come out too short at the end.
- * This works because these segments have no reordered frames (every second frame is a keyframe).
- */
-function getStillTimes(stills: number, frameCount: number, fps: number): string[] {
-  const last = frameCount - (stills - 1) * fps;
-  const duration = `if(lt(N\\,${stills - 1})\\,DURATION*${fps}\\,DURATION*${last})`;
-  return ["-bsf:v", `setts=pts=PTS*${fps}:dts=PTS*${fps}-(PTS-DTS):duration=${duration}`];
-}
-
 /** What is in the finished video, as far as other files of the export need it (the viewer). */
 export interface MontageResult {
   /** Audio tracks in their order; track 1 is the mix, then one per device. */
@@ -326,38 +170,40 @@ export interface MontageResult {
   renderDurationMs: number | null;
 }
 
-/** Tells whether a source has sound: checked once per file; a file that cannot be read counts as without. */
-function createSoundCheck(abortSignal?: AbortSignal): (source: Source) => Promise<boolean> {
-  const soundCheckByOriginalPath = new Map<string, Promise<boolean>>();
-  return (source) => {
-    if (source.sourceKind === "audio") return Promise.resolve(true);
-    let soundCheck = soundCheckByOriginalPath.get(source.originalPath);
-    if (!soundCheck) {
-      soundCheck = probeMedia(source.originalPath, { abortSignal }).then(
-        (mediaProbe) => mediaProbe.hasAudio,
-        (error: unknown) => {
-          // Not readable: continue without audio. Cancelled: do not remember as “without audio”, but cancel.
-          if (abortSignal?.aborted) throw error;
-          return false;
-        },
-      );
-      soundCheckByOriginalPath.set(source.originalPath, soundCheck);
-    }
-    return soundCheck;
-  };
-}
+/** Sample rate of the audio in the montage video, in Hz. */
+const RATE = 48_000;
+
+/** Longer shots are split into segments of this length (in seconds): renderable in parallel, fine progress. */
+const CHUNK_S = 60;
+/** Increase when the look or structure of the segments changes, so old ones are not reused. */
+export const LOOK_VERSION = 9;
+
+/** This long a session's cache stays after its last export. */
+const MONTAGE_CACHE_MAX_AGE_MS = toMilliseconds({ days: 30 });
 
 /**
- * The device tracks that go into the video: of the devices that sound in it, and only from two on, because with one
- * its track would repeat the mix.
- *
- * @param soundsByShot Per shot the recordings that really have sound.
+ * Hardware decoding of the videos (`-hwaccel auto`) as long as it works. Normally ffmpeg falls back to software by
+ * itself; but the static ffmpeg on Linux lacks the devices without graphics driver libraries (libva, CUDA), and it
+ * crashes. If a segment fails with hardware decoding and succeeds without, Feldspur renders without until restart.
+ * Deliberately no pattern in the error output: the messages differ per system and driver (VAAPI, VideoToolbox, D3D11),
+ * a crash often leaves none at all.
  */
-function filterDeviceTracksWithSound(deviceTracks: DeviceTrack[], soundsByShot: MediaRef[][]): DeviceTrack[] {
-  const withSound = deviceTracks.filter((deviceTrack) =>
-    soundsByShot.some((sounds) => sounds.some((sound) => sound.source.deviceId === deviceTrack.deviceId)),
-  );
-  return withSound.length >= 2 ? withSound : [];
+let hwaccel = true;
+
+/** Name of the first audio track, depending on the mix. */
+export function formatMixTrackTitle(audioMixSetting: AudioMixSetting = "all"): string {
+  return audioMixSetting === "main" ? "Hauptquelle" : "Mischung aller Geräte";
+}
+
+/** Header of the overlays; the montage ID in short form, as it appears in the video (`montageVideoId`). */
+export function getOverlayHeader(sessionTranscript: SessionTranscript): OverlayHeader {
+  const header = sessionTranscript.header;
+  return {
+    title: header.title,
+    montageId: header.montageVideoId,
+    montageModeLabel: header.montageModeLabel,
+    timeZone: sessionTranscript.timelineInput.session.timeZone,
+  };
 }
 
 /**
@@ -861,15 +707,6 @@ export async function renderMontage(
   }
 }
 
-async function isFilePresent(path: string): Promise<boolean> {
-  try {
-    await stat(path);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 /**
  * Chapters per episode and card (only with episodes), plus title and origin as metadata. By the montage ID in the
  * comment the HTML file recognizes its video (`grantTracks` in `viewer/runtime.ts`).
@@ -899,9 +736,6 @@ export function formatChapterFile(sessionTranscript: SessionTranscript): string 
   return `${lines.join("\n")}\n`;
 }
 
-/** This long a session's cache stays after its last export. */
-const MONTAGE_CACHE_MAX_AGE_MS = toMilliseconds({ days: 30 });
-
 /**
  * Remove caches of sessions that have not been exported for longer than `maxAgeMs`. Finished segments only speed up the
  * next export; otherwise about one montage video per session stays on disk permanently. Not already when a session is
@@ -923,4 +757,171 @@ export async function pruneMontageCache(
     removed.push(folder);
   }
   return removed;
+}
+
+function removeHwaccel(args: string[]) {
+  return args.filter((arg, index) => arg !== "-hwaccel" && args[index - 1] !== "-hwaccel");
+}
+
+/** ffmpeg with progress: reports the output time already written in ms. */
+async function runFFmpegWithProgress(
+  args: string[],
+  onWrittenMs: (writtenMs: number) => void,
+  abortSignal?: AbortSignal,
+): Promise<void> {
+  let buffer = "";
+  await runTool("ffmpeg", ["-hide_banner", "-loglevel", "error", "-nostats", "-progress", "pipe:1", "-y", ...args], {
+    abortSignal,
+    // ffmpeg reports progress about every half second; if it stops, the process is hanging.
+    idleTimeoutMs: STALL_MS,
+    onStdout: (chunk) => {
+      buffer += chunk.toString();
+      const lines = buffer.split("\n");
+      buffer = lines.pop() ?? "";
+      for (const line of lines) {
+        const match = /^out_time_us=(\d+)/.exec(line);
+        if (match) onWrittenMs(Number(match[1]) / 1000);
+      }
+    },
+  });
+}
+
+/** ffmpeg without progress, for the short runs (audio per shot, joining). */
+async function runFFmpeg(args: string[], abortSignal?: AbortSignal): Promise<void> {
+  await runTool("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", ...args], { abortSignal });
+}
+
+/** One overlay per started second of the shot: the video does not show the time of day finer than per second. */
+function getOverlayFrames(shot: MontageShot, fps: number): OverlayFrame[] {
+  // Computed in whole frames: (f1 − f0) · 1000 / fps would yield 1000.0000000000002 ms for 30 frames at 30 frames/s.
+  const seconds = Math.ceil((shot.endFrame - shot.startFrame) / fps);
+  return Array.from({ length: seconds }, (_, second) => getOverlayFrameAt(shot, second * 1000, fps));
+}
+
+/** Overlay at a position in a shot (ms from the start of the shot); `fps` as when planning the shots. */
+function getOverlayFrameAt(shot: MontageShot, offsetMs: number, fps: number): OverlayFrame {
+  const toOverlayMedia = (mediaRef: MediaRef): OverlayMedia => ({
+    label: mediaRef.label,
+    fileName: mediaRef.source.fileName,
+    atMediaMs: mediaRef.fromMediaMs + offsetMs,
+  });
+  const shown = new Set(shot.videos.map((video) => video.source.id));
+  return {
+    montageMs: shot.startFrame * getFrameDurationMs(fps) + offsetMs,
+    plainDateTimeMs: shot.kind === "card" ? shot.startPlainDateTimeMs : shot.startPlainDateTimeMs + offsetMs,
+    kind: shot.kind,
+    title: shot.title,
+    body: shot.body,
+    tiles: shot.videos.map(toOverlayMedia),
+    sounds: shot.audios.filter((audio) => !shown.has(audio.source.id)).map(toOverlayMedia),
+  };
+}
+
+/** Splits shots into segments of at most `CHUNK_S` seconds; time of day and positions in the files move along. */
+function splitIntoChunks(shots: MontageShot[], fps: number): MontageShot[] {
+  const most = CHUNK_S * fps;
+  return shots.flatMap((shot) => {
+    const out: MontageShot[] = [];
+    for (let startFrame = shot.startFrame; startFrame < shot.endFrame; startFrame += most) {
+      const skippedMs = (startFrame - shot.startFrame) * getFrameDurationMs(fps);
+      out.push({
+        ...shot,
+        startFrame,
+        endFrame: Math.min(shot.endFrame, startFrame + most),
+        startPlainDateTimeMs: shot.kind === "card" ? shot.startPlainDateTimeMs : shot.startPlainDateTimeMs + skippedMs,
+        videos: shot.videos.map((video) => ({ ...video, fromMediaMs: video.fromMediaMs + skippedMs })),
+        audios: shot.audios.map((audio) => ({ ...audio, fromMediaMs: audio.fromMediaMs + skippedMs })),
+      });
+    }
+    return out;
+  });
+}
+
+/**
+ * Simple queue: at most n tasks at the same time. If one fails or is cancelled,
+ * no new one starts, and onError learns of it immediately (renderMontage uses that to cancel the running ones).
+ * Running ones are still awaited, then the first error comes.
+ */
+async function runInPool<T>(
+  items: T[],
+  limit: number,
+  work: (item: T, index: number) => Promise<void>,
+  abortSignal?: AbortSignal,
+  onError?: (failure: unknown) => void,
+): Promise<void> {
+  let next = 0;
+  let failed = false;
+  const workers = Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, async () => {
+    while (next < items.length && !failed) {
+      abortSignal?.throwIfAborted();
+      const index = next++;
+      await work(items[index]!, index).catch((failure: unknown) => {
+        failed = true;
+        onError?.(failure);
+        throw failure;
+      });
+    }
+  });
+  const settled = await Promise.allSettled(workers);
+  const error = settled.find((workerResult) => workerResult.status === "rejected");
+  if (error) throw error.reason;
+}
+
+/**
+ * Puts the stills of a segment without video in place: the encoder gets `stills` frames back to back (each 1/`fps` s),
+ * this bitstream filter then stretches the times to one second per frame. The last frame only stands until the segment
+ * ends after `frameCount` frames of 1/`fps` s. That way the segment has exactly the length it would have with `fps`
+ * frames per second, and the audio stays on the frame exactly to the sample.
+ *
+ * The decoding time (DTS) keeps its distance to the presentation time instead of being stretched too: libx264 writes it
+ * two frames earlier, and stretched that would be two seconds by which the track would come out too short at the end.
+ * This works because these segments have no reordered frames (every second frame is a keyframe).
+ */
+function getStillTimes(stills: number, frameCount: number, fps: number): string[] {
+  const last = frameCount - (stills - 1) * fps;
+  const duration = `if(lt(N\\,${stills - 1})\\,DURATION*${fps}\\,DURATION*${last})`;
+  return ["-bsf:v", `setts=pts=PTS*${fps}:dts=PTS*${fps}-(PTS-DTS):duration=${duration}`];
+}
+
+/** Tells whether a source has sound: checked once per file; a file that cannot be read counts as without. */
+function createSoundCheck(abortSignal?: AbortSignal): (source: Source) => Promise<boolean> {
+  const soundCheckByOriginalPath = new Map<string, Promise<boolean>>();
+  return (source) => {
+    if (source.sourceKind === "audio") return Promise.resolve(true);
+    let soundCheck = soundCheckByOriginalPath.get(source.originalPath);
+    if (!soundCheck) {
+      soundCheck = probeMedia(source.originalPath, { abortSignal }).then(
+        (mediaProbe) => mediaProbe.hasAudio,
+        (error: unknown) => {
+          // Not readable: continue without audio. Cancelled: do not remember as “without audio”, but cancel.
+          if (abortSignal?.aborted) throw error;
+          return false;
+        },
+      );
+      soundCheckByOriginalPath.set(source.originalPath, soundCheck);
+    }
+    return soundCheck;
+  };
+}
+
+/**
+ * The device tracks that go into the video: of the devices that sound in it, and only from two on, because with one
+ * its track would repeat the mix.
+ *
+ * @param soundsByShot Per shot the recordings that really have sound.
+ */
+function filterDeviceTracksWithSound(deviceTracks: DeviceTrack[], soundsByShot: MediaRef[][]): DeviceTrack[] {
+  const withSound = deviceTracks.filter((deviceTrack) =>
+    soundsByShot.some((sounds) => sounds.some((sound) => sound.source.deviceId === deviceTrack.deviceId)),
+  );
+  return withSound.length >= 2 ? withSound : [];
+}
+
+async function isFilePresent(path: string): Promise<boolean> {
+  try {
+    await stat(path);
+    return true;
+  } catch {
+    return false;
+  }
 }

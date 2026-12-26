@@ -152,30 +152,6 @@ function CalendarDays({
   );
 }
 
-/**
- * The clock time under the pointer: one line through all days. Set as a variable on the list, so moving the pointer
- * redraws no row.
- *
- * @returns The ref for the list of days, and `showHoverAt(axisFraction)`, which places the line at the place on the
- *   axis from 0 (left edge) to 1 (right edge), as `CalendarRow` reports it, or hides it for `null`.
- */
-function usePointerLine(axis: Axis) {
-  const dayListRef = useRef<HTMLUListElement>(null);
-  const showHoverAt = (axisFraction: number | null) => {
-    const dayList = dayListRef.current;
-    if (!dayList) return;
-    if (axisFraction === null) return void delete dayList.dataset.hover;
-    dayList.dataset.hover = "";
-    dayList.style.setProperty("--pointer-axis-percent", `${axisFraction * 100}%`);
-    const pointerLabelElement = dayList.querySelector("[data-pointer-label]");
-    if (pointerLabelElement)
-      pointerLabelElement.textContent = formatFromDayStartMsLabel(
-        axis.startFromDayStartMs + axisFraction * (axis.endFromDayStartMs - axis.startFromDayStartMs),
-      );
-  };
-  return { dayListRef, showHoverAt };
-}
-
 /** The head of the calendar: the switch “Nach Ort gruppieren” and the button that saves the graphic. */
 function FieldCalendarTools(props: {
   isGroupedByPlace: boolean;
@@ -271,4 +247,28 @@ function PlaceHeading({ place, sessionCount }: { place: string; sessionCount: nu
       </small>
     </li>
   );
+}
+
+/**
+ * The clock time under the pointer: one line through all days. Set as a variable on the list, so moving the pointer
+ * redraws no row.
+ *
+ * @returns The ref for the list of days, and `showHoverAt(axisFraction)`, which places the line at the place on the
+ *   axis from 0 (left edge) to 1 (right edge), as `CalendarRow` reports it, or hides it for `null`.
+ */
+function usePointerLine(axis: Axis) {
+  const dayListRef = useRef<HTMLUListElement>(null);
+  const showHoverAt = (axisFraction: number | null) => {
+    const dayList = dayListRef.current;
+    if (!dayList) return;
+    if (axisFraction === null) return void delete dayList.dataset.hover;
+    dayList.dataset.hover = "";
+    dayList.style.setProperty("--pointer-axis-percent", `${axisFraction * 100}%`);
+    const pointerLabelElement = dayList.querySelector("[data-pointer-label]");
+    if (pointerLabelElement)
+      pointerLabelElement.textContent = formatFromDayStartMsLabel(
+        axis.startFromDayStartMs + axisFraction * (axis.endFromDayStartMs - axis.startFromDayStartMs),
+      );
+  };
+  return { dayListRef, showHoverAt };
 }

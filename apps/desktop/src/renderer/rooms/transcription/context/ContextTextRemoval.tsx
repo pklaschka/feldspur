@@ -15,43 +15,6 @@ import { isContextTextWithoutScan } from "../diary/diaryTranscriptionOrder.ts";
 import type { DiaryEntryDraftHandle } from "../diary/useDiaryEntryDraft.ts";
 import { unopenedContextTexts } from "./unopenedContextTexts.ts";
 
-/**
- * Removes a context text without a scan that is left with neither a title nor a text: “Kontext schreiben, ohne Scan”
- * makes an empty item at once, and one that stays empty would stand in the session transcript as “K 3” with nothing
- * to it. Does nothing for any other entry.
- *
- * @returns The function to call once the text was deleted by its button: leaving the sheet then removes nothing.
- */
-export function useEmptyContextTextRemoval(
-  sessionId: string,
-  diaryEntry: DiaryEntryView,
-  draftHandle: Pick<DiaryEntryDraftHandle, "getCurrentDraft" | "stopSaving">,
-): () => void {
-  const platform = usePlatform();
-  const queryClient = useQueryClient();
-  const isDeletedRef = useRef(false);
-  useAfterLeaving(() => {
-    if (isDeletedRef.current || !isContextTextWithoutScan(diaryEntry)) return;
-    const draft = draftHandle.getCurrentDraft();
-    if (draft.title.trim() !== "" || draft.fullText.trim() !== "") return;
-    draftHandle.stopSaving();
-    platform.deleteDiaryEntry(diaryEntry.id).then(
-      (sessionView) => setSessionView(queryClient, sessionId, sessionView),
-      () => {
-        // It is gone already (“Rückgängig” took the new text back): nothing left to remove.
-      },
-    );
-  });
-  // Tells the store of the context texts nobody opened yet (outside React) that this one is open now.
-  useEffect(
-    () => unopenedContextTexts.send({ type: "forgetContextText", diaryEntryId: diaryEntry.id }),
-    [diaryEntry.id],
-  );
-  return () => {
-    isDeletedRef.current = true;
-  };
-}
-
 /** Properties of `ContextTextDeleteButton`. */
 export interface ContextTextDeleteButtonProps {
   sessionId: string;
@@ -122,4 +85,41 @@ export function ContextTextDeleteButton(props: ContextTextDeleteButtonProps) {
       </Dialog>
     </>
   );
+}
+
+/**
+ * Removes a context text without a scan that is left with neither a title nor a text: “Kontext schreiben, ohne Scan”
+ * makes an empty item at once, and one that stays empty would stand in the session transcript as “K 3” with nothing
+ * to it. Does nothing for any other entry.
+ *
+ * @returns The function to call once the text was deleted by its button: leaving the sheet then removes nothing.
+ */
+export function useEmptyContextTextRemoval(
+  sessionId: string,
+  diaryEntry: DiaryEntryView,
+  draftHandle: Pick<DiaryEntryDraftHandle, "getCurrentDraft" | "stopSaving">,
+): () => void {
+  const platform = usePlatform();
+  const queryClient = useQueryClient();
+  const isDeletedRef = useRef(false);
+  useAfterLeaving(() => {
+    if (isDeletedRef.current || !isContextTextWithoutScan(diaryEntry)) return;
+    const draft = draftHandle.getCurrentDraft();
+    if (draft.title.trim() !== "" || draft.fullText.trim() !== "") return;
+    draftHandle.stopSaving();
+    platform.deleteDiaryEntry(diaryEntry.id).then(
+      (sessionView) => setSessionView(queryClient, sessionId, sessionView),
+      () => {
+        // It is gone already (“Rückgängig” took the new text back): nothing left to remove.
+      },
+    );
+  });
+  // Tells the store of the context texts nobody opened yet (outside React) that this one is open now.
+  useEffect(
+    () => unopenedContextTexts.send({ type: "forgetContextText", diaryEntryId: diaryEntry.id }),
+    [diaryEntry.id],
+  );
+  return () => {
+    isDeletedRef.current = true;
+  };
 }

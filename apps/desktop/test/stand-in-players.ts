@@ -1,9 +1,6 @@
 /** Stand-ins for media players and Web Audio in tests of what sounds: happy-dom has neither. */
 import { vi } from "vite-plus/test";
 
-/** `HTMLMediaElement.HAVE_ENOUGH_DATA`, written out because happy-dom has no such constants. */
-const HAVE_ENOUGH_DATA = 4;
-
 /** A Web Audio node as far as the tests follow it: what it is, how it was made, and where its sound goes next. */
 interface StandInNode {
   kind: "source" | "gain" | "compressor" | "panner" | "destination";
@@ -16,22 +13,8 @@ interface StandInNode {
   disconnect: () => void;
 }
 
-function createStandInNode(
-  kind: StandInNode["kind"],
-  context: StandInNode["context"],
-  options: Record<string, number>,
-): StandInNode {
-  const node: StandInNode = {
-    kind,
-    context,
-    options,
-    gain: { value: 1 },
-    next: null,
-    connect: (next) => (node.next = next),
-    disconnect: () => (node.next = null),
-  };
-  return node;
-}
+/** `HTMLMediaElement.HAVE_ENOUGH_DATA`, written out because happy-dom has no such constants. */
+const HAVE_ENOUGH_DATA = 4;
 
 /**
  * The node each player was handed to Web Audio as. Kept across tests: an audio context that outlives a test (the one
@@ -112,4 +95,21 @@ export function standInForPlayersAndWebAudio() {
     getRouteOf,
     isPlaying: (player: HTMLMediaElement) => playingPlayers.has(player),
   };
+}
+
+function createStandInNode(
+  kind: StandInNode["kind"],
+  context: StandInNode["context"],
+  options: Record<string, number>,
+): StandInNode {
+  const node: StandInNode = {
+    kind,
+    context,
+    options,
+    gain: { value: 1 },
+    next: null,
+    connect: (next) => (node.next = next),
+    disconnect: () => (node.next = null),
+  };
+  return node;
 }

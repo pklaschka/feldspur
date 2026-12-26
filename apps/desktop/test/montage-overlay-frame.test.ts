@@ -6,18 +6,6 @@ import { describe, expect, it } from "vite-plus/test";
 import type { MontagePreviewMedia, MontagePreviewShot } from "../src/shared/api.ts";
 import { findShotIndexAt, getMontagePreviewMediaBySourceId, getOverlayFrameAt } from "../src/renderer/montage/index.ts";
 
-const createShot = (
-  shot: Partial<MontagePreviewShot> & Pick<MontagePreviewShot, "fromMontageMs" | "toMontageMs">,
-): MontagePreviewShot => ({
-  kind: "episode",
-  startPlainDateTimeMs: 2_000_000,
-  title: "",
-  body: "",
-  videos: [],
-  audios: [],
-  ...shot,
-});
-
 const CARD = createShot({ fromMontageMs: 0, toMontageMs: 3000, kind: "card", startPlainDateTimeMs: 1_000_000 });
 const EPISODE = createShot({ fromMontageMs: 3000, toMontageMs: 63_000 });
 
@@ -97,3 +85,17 @@ describe("the overlay at a position of the montage", () => {
     expect(overlayFrame.montageMs).toBe(17_000);
   });
 });
+
+function createShot(
+  shot: Partial<MontagePreviewShot> & Pick<MontagePreviewShot, "fromMontageMs" | "toMontageMs">,
+): MontagePreviewShot {
+  return {
+    kind: "episode",
+    startPlainDateTimeMs: 2_000_000,
+    title: "",
+    body: "",
+    videos: [],
+    audios: [],
+    ...shot,
+  };
+}

@@ -10,18 +10,6 @@ import type { MontagePreview, MontagePreviewMedia, MontagePreviewShot } from "..
 import { getMontageMomentAt } from "../src/renderer/rooms/preview/embeddedViewer/page/montageMoment.ts";
 import { formatRecordingTag, MontageStage } from "../src/renderer/rooms/preview/embeddedViewer/page/montageStage.ts";
 
-const createMontagePreviewMedia = (
-  sourceId: string,
-  label: string,
-  kind: MontagePreviewMedia["sourceKind"],
-): MontagePreviewMedia => ({
-  sourceId,
-  label,
-  sourceKind: kind,
-  fileName: `${sourceId}.${kind === "video" ? "MP4" : "WAV"}`,
-  fromMediaMs: 0,
-});
-
 const STAND_CAMERA = createMontagePreviewMedia("C0002", "V-02 Kamera Stativ", "video");
 const PHONE = createMontagePreviewMedia("PXL_1", "V-03 Handy Testperson A", "video");
 /** Three more videos at the same time as the two above: the fifth has no cell any more. */
@@ -31,18 +19,6 @@ const FURTHER_VIDEOS = [
   createMontagePreviewMedia("C0103", "V-06 Handy Testperson B", "video"),
 ];
 const RECORDER = createMontagePreviewMedia("ZOOM0001", "A-01 Audiorekorder ZOOM", "audio");
-
-const createShot = (
-  shot: Partial<MontagePreviewShot> & Pick<MontagePreviewShot, "fromMontageMs" | "toMontageMs">,
-): MontagePreviewShot => ({
-  kind: "episode",
-  startPlainDateTimeMs: toPlainDateTimeMs(Temporal.PlainDateTime.from("2026-09-14T10:41:00")) + shot.fromMontageMs,
-  title: "Episode 1",
-  body: "",
-  videos: [],
-  audios: [],
-  ...shot,
-});
 
 /** One video, then two side by side, then only sound, then the card of a skipped gap, then nothing at all, then five videos. */
 const MONTAGE_PREVIEW: MontagePreview = {
@@ -70,22 +46,6 @@ const MONTAGE_PREVIEW: MontagePreview = {
     }),
   ],
 };
-
-/** The stage at a position of the montage; `missingSourceId` names an original that is not at its place. */
-function showStageAt(montageMs: number, montageStage = createStage(), missingSourceId = "") {
-  montageStage.show(getMontageMomentAt(MONTAGE_PREVIEW, montageMs), montageMs, (sourceId) =>
-    sourceId === missingSourceId ? "missing" : null,
-  );
-  return montageStage;
-}
-
-function createStage(): MontageStage {
-  const stageElement = document.createElement("div");
-  document.body.append(stageElement);
-  return new MontageStage(stageElement, MONTAGE_PREVIEW);
-}
-
-const getTexts = (selector: string) => [...document.querySelectorAll(selector)].map((element) => element.textContent);
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -215,3 +175,49 @@ describe("a montage that runs past midnight", () => {
     expect(readPlainTimeTagAt(11_000)).toBe("23.12.2026, 00:00:01\u00a0Uhr MEZ");
   });
 });
+
+function createMontagePreviewMedia(
+  sourceId: string,
+  label: string,
+  kind: MontagePreviewMedia["sourceKind"],
+): MontagePreviewMedia {
+  return {
+    sourceId,
+    label,
+    sourceKind: kind,
+    fileName: `${sourceId}.${kind === "video" ? "MP4" : "WAV"}`,
+    fromMediaMs: 0,
+  };
+}
+
+function createShot(
+  shot: Partial<MontagePreviewShot> & Pick<MontagePreviewShot, "fromMontageMs" | "toMontageMs">,
+): MontagePreviewShot {
+  return {
+    kind: "episode",
+    startPlainDateTimeMs: toPlainDateTimeMs(Temporal.PlainDateTime.from("2026-09-14T10:41:00")) + shot.fromMontageMs,
+    title: "Episode 1",
+    body: "",
+    videos: [],
+    audios: [],
+    ...shot,
+  };
+}
+
+/** The stage at a position of the montage; `missingSourceId` names an original that is not at its place. */
+function showStageAt(montageMs: number, montageStage = createStage(), missingSourceId = "") {
+  montageStage.show(getMontageMomentAt(MONTAGE_PREVIEW, montageMs), montageMs, (sourceId) =>
+    sourceId === missingSourceId ? "missing" : null,
+  );
+  return montageStage;
+}
+
+function createStage(): MontageStage {
+  const stageElement = document.createElement("div");
+  document.body.append(stageElement);
+  return new MontageStage(stageElement, MONTAGE_PREVIEW);
+}
+
+function getTexts(selector: string) {
+  return [...document.querySelectorAll(selector)].map((element) => element.textContent);
+}

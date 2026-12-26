@@ -16,32 +16,6 @@ const PDF_SCAN = { id: "t2", sourceKind: "diary", isPDF: true, fileName: "heft.p
 let unmount = () => {};
 afterEach(() => unmount());
 
-/** Mounts the picture of a page, PDF pages drawn by `paintPDFPage`. */
-async function mountPicture(props: Partial<ScanPagePictureProps>, paintPDFPage: PaintPDFPage = async () => {}) {
-  const onFailureChange = vi.fn();
-  const createPicture = (more: Partial<ScanPagePictureProps> = {}) => (
-    <PDFPagePainterProvider value={paintPDFPage}>
-      <ScanPagePicture
-        scan={IMAGE_SCAN}
-        scanPageIndex={0}
-        resolutionWidthPx={100}
-        onMeasured={() => {}}
-        onFailureChange={onFailureChange}
-        {...props}
-        {...more}
-      />
-    </PDFPagePainterProvider>
-  );
-  const mounted = await mount(createPicture());
-  unmount = mounted.unmount;
-  await act(async () => {});
-  return {
-    ...mounted,
-    onFailureChange,
-    showWith: (more: Partial<ScanPagePictureProps>) => mounted.update(createPicture(more)),
-  };
-}
-
 describe("a scan page that cannot be shown", () => {
   it("says so in the place of an image, and shows the image again after “Erneut laden”", async () => {
     const { host, onFailureChange } = await mountPicture({});
@@ -106,3 +80,29 @@ describe("a picture shown large", () => {
     expect(Number(area.style.getPropertyValue("--picture-aspect-ratio"))).toBeCloseTo(shownAspectRatio);
   });
 });
+
+/** Mounts the picture of a page, PDF pages drawn by `paintPDFPage`. */
+async function mountPicture(props: Partial<ScanPagePictureProps>, paintPDFPage: PaintPDFPage = async () => {}) {
+  const onFailureChange = vi.fn();
+  const createPicture = (more: Partial<ScanPagePictureProps> = {}) => (
+    <PDFPagePainterProvider value={paintPDFPage}>
+      <ScanPagePicture
+        scan={IMAGE_SCAN}
+        scanPageIndex={0}
+        resolutionWidthPx={100}
+        onMeasured={() => {}}
+        onFailureChange={onFailureChange}
+        {...props}
+        {...more}
+      />
+    </PDFPagePainterProvider>
+  );
+  const mounted = await mount(createPicture());
+  unmount = mounted.unmount;
+  await act(async () => {});
+  return {
+    ...mounted,
+    onFailureChange,
+    showWith: (more: Partial<ScanPagePictureProps>) => mounted.update(createPicture(more)),
+  };
+}

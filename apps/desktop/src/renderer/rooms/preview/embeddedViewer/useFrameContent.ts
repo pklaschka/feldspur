@@ -40,48 +40,6 @@ interface FrameState {
 /** A frame whose page is still starting. */
 const EMPTY_FRAME: FrameState = { shownSessionPreview: null, shownLoadKey: null, isWaitingForLoad: false };
 
-/** Decides whether the page inside the frame shall take the keyboard focus with `load`. */
-function useFrameFocus(frameRef: EmbeddedViewerConnectionInput["frameRef"]) {
-  /** Where the focus was when the last `load` asked the frame to take it; `null`: it did not ask. */
-  const focusedBeforeLoad = useRef<Element | null>(null);
-  /** The frame is being reloaded and held the focus (or was about to take it): the new document takes it again. */
-  const isFocusKeptOverReload = useRef(false);
-  return {
-    /** Whether the `load` about to be sent asks for the focus: the room is open again after editing, or it was kept. */
-    askForFocusAtLoad: (isAwayEditing: boolean): boolean => {
-      const takesFocus = isAwayEditing || isFocusKeptOverReload.current;
-      isFocusKeptOverReload.current = false;
-      focusedBeforeLoad.current = takesFocus ? document.activeElement : null;
-      return takesFocus;
-    },
-    /**
-     * Notes before a reload whether the frame has the focus. Back from the pencil it shows the last answer first and is
-     * reloaded as soon as the corrected one is there: without this the focus would be lost on exactly the way it is
-     * meant for.
-     */
-    keepFocusOverReload: () => {
-      const { activeElement } = document;
-      isFocusKeptOverReload.current = activeElement === frameRef.current || activeElement === focusedBeforeLoad.current;
-    },
-  };
-}
-
-/** Keeps the tooltips of a frame that stands in step with those of the app; `load` brings the first ones. */
-function useFrameTooltips(
-  tooltipByViewerAction: EmbeddedViewerConnectionInput["tooltipByViewerAction"],
-  isLoaded: boolean,
-  sendToEmbeddedViewer: SendToEmbeddedViewer,
-): void {
-  /** Sends the frame the tooltips as they are now. */
-  const sendTooltips = useEffectEvent(() => sendToEmbeddedViewer({ type: "setTooltips", tooltipByViewerAction }));
-  const tooltipsKey = JSON.stringify(tooltipByViewerAction);
-  // Syncs the tooltips in the frame with the language of the app and the keyboard layout, both of which can change (the
-  // layout also arrives late) while the frame stands.
-  useEffect(() => {
-    if (isLoaded) sendTooltips();
-  }, [isLoaded, tooltipsKey]);
-}
-
 /**
  * Keeps the frame's content in step with the room: loads the session's preview at the view remembered for the
  * session, and reloads the frame when something it shows or plays changed (`getLoadKey`).
@@ -161,4 +119,46 @@ export function useFrameContent(
     },
     markAsLoaded: () => setIsLoaded(true),
   };
+}
+
+/** Decides whether the page inside the frame shall take the keyboard focus with `load`. */
+function useFrameFocus(frameRef: EmbeddedViewerConnectionInput["frameRef"]) {
+  /** Where the focus was when the last `load` asked the frame to take it; `null`: it did not ask. */
+  const focusedBeforeLoad = useRef<Element | null>(null);
+  /** The frame is being reloaded and held the focus (or was about to take it): the new document takes it again. */
+  const isFocusKeptOverReload = useRef(false);
+  return {
+    /** Whether the `load` about to be sent asks for the focus: the room is open again after editing, or it was kept. */
+    askForFocusAtLoad: (isAwayEditing: boolean): boolean => {
+      const takesFocus = isAwayEditing || isFocusKeptOverReload.current;
+      isFocusKeptOverReload.current = false;
+      focusedBeforeLoad.current = takesFocus ? document.activeElement : null;
+      return takesFocus;
+    },
+    /**
+     * Notes before a reload whether the frame has the focus. Back from the pencil it shows the last answer first and is
+     * reloaded as soon as the corrected one is there: without this the focus would be lost on exactly the way it is
+     * meant for.
+     */
+    keepFocusOverReload: () => {
+      const { activeElement } = document;
+      isFocusKeptOverReload.current = activeElement === frameRef.current || activeElement === focusedBeforeLoad.current;
+    },
+  };
+}
+
+/** Keeps the tooltips of a frame that stands in step with those of the app; `load` brings the first ones. */
+function useFrameTooltips(
+  tooltipByViewerAction: EmbeddedViewerConnectionInput["tooltipByViewerAction"],
+  isLoaded: boolean,
+  sendToEmbeddedViewer: SendToEmbeddedViewer,
+): void {
+  /** Sends the frame the tooltips as they are now. */
+  const sendTooltips = useEffectEvent(() => sendToEmbeddedViewer({ type: "setTooltips", tooltipByViewerAction }));
+  const tooltipsKey = JSON.stringify(tooltipByViewerAction);
+  // Syncs the tooltips in the frame with the language of the app and the keyboard layout, both of which can change (the
+  // layout also arrives late) while the frame stands.
+  useEffect(() => {
+    if (isLoaded) sendTooltips();
+  }, [isLoaded, tooltipsKey]);
 }

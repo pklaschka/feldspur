@@ -10,6 +10,35 @@ import type { Platform } from "../platform/index.ts";
 import { showApp } from "./acting.tsx";
 import { withPlayableRecordings } from "./timeline-media.tsx";
 
+/** A volume setting as the design shows it: matched automatically, “Leises anheben” on. */
+export const DESIGN_VOLUME: VolumeView = {
+  volumeSetting: { volumeMode: "auto", volumeManualGainDb: 0, isVolumeCompressed: true },
+  volumeLevelDb: -26,
+  isVolumeLevelMeasured: true,
+  appliedGainDb: 6,
+};
+
+/**
+ * The whole app at an address of the room “Transkription”, its recordings able to play and their waveform drawn from
+ * made-up peaks.
+ *
+ * @param calls Replies of the main process that differ in this state; `getWaveformPeaks` among them replaces the
+ *   speech-like waveform.
+ */
+export function showRoomWithPlayableRecordings(at: string, calls: Partial<Platform> = {}): () => ReactNode {
+  return withPlayableRecordings(showApp(at, { getWaveformPeaks: getSpeechLikePeaks, ...calls }));
+}
+
+/** The reply to `getWaveformPeaks` with the speech-like waveform. */
+export async function getSpeechLikePeaks(
+  _sourceId: string,
+  fromMediaMs: number,
+  toMediaMs: number,
+  bucketCount: number,
+): Promise<Peaks> {
+  return createSpeechLikePeaks(fromMediaMs, toMediaMs, bucketCount);
+}
+
 /**
  * Waveform peaks in place of a real sound track: stretches of speech of uneven loudness with pauses between them,
  * the same for every file and every run.
@@ -25,31 +54,4 @@ function createSpeechLikePeaks(fromMediaMs: number, toMediaMs: number, bucketCou
     return 0.09 * sentenceLevel * syllableLevel * (0.4 + 0.6 * grain);
   });
   return { fromMediaMs, toMediaMs, bucketMs, max, min: max.map((level) => -level), rms: max.map((level) => level / 2) };
-}
-
-/** A volume setting as the design shows it: matched automatically, “Leises anheben” on. */
-export const DESIGN_VOLUME: VolumeView = {
-  volumeSetting: { volumeMode: "auto", volumeManualGainDb: 0, isVolumeCompressed: true },
-  volumeLevelDb: -26,
-  isVolumeLevelMeasured: true,
-  appliedGainDb: 6,
-};
-
-/** The reply to `getWaveformPeaks` with the speech-like waveform. */
-export const getSpeechLikePeaks: Platform["getWaveformPeaks"] = async (
-  _sourceId,
-  fromMediaMs,
-  toMediaMs,
-  bucketCount,
-) => createSpeechLikePeaks(fromMediaMs, toMediaMs, bucketCount);
-
-/**
- * The whole app at an address of the room “Transkription”, its recordings able to play and their waveform drawn from
- * made-up peaks.
- *
- * @param calls Replies of the main process that differ in this state; `getWaveformPeaks` among them replaces the
- *   speech-like waveform.
- */
-export function showRoomWithPlayableRecordings(at: string, calls: Partial<Platform> = {}): () => ReactNode {
-  return withPlayableRecordings(showApp(at, { getWaveformPeaks: getSpeechLikePeaks, ...calls }));
 }

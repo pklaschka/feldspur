@@ -25,9 +25,16 @@ import {
   type AnySQLiteColumn,
 } from "drizzle-orm/sqlite-core";
 
-// Column shorthands: JSON stored as text, or boolean as 0/1.
-const json = <T>(name: string) => text(name, { mode: "json" }).$type<T>();
-const bool = (name: string) => integer(name, { mode: "boolean" });
+/** A frame of a diary entry, as stored as JSON in `diary_entries.frames` (`DiaryEntry.frames`). */
+export interface DiaryEntryFrameRow {
+  sourceId: string;
+  scanPageIndex?: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  diaryPageNumber?: number | null;
+}
 
 /** Details about the project file itself as key and value, e.g. `project_name`, `format`, `created_at`. */
 export const projectMeta = sqliteTable("project_meta", {
@@ -199,17 +206,6 @@ export const anchors = sqliteTable(
   },
   (table) => [index("anchors_session").on(table.sessionId)],
 );
-
-/** A frame of a diary entry, as stored as JSON in `diary_entries.frames` (`DiaryEntry.frames`). */
-export interface DiaryEntryFrameRow {
-  sourceId: string;
-  scanPageIndex?: number;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  diaryPageNumber?: number | null;
-}
 
 export const diaryEntries = sqliteTable(
   "diary_entries",
@@ -399,3 +395,11 @@ export const exportRecords = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.sessionId, table.folder] })],
 );
+
+// Column shorthands: JSON stored as text, or boolean as 0/1.
+function json<T>(name: string) {
+  return text(name, { mode: "json" }).$type<T>();
+}
+function bool(name: string) {
+  return integer(name, { mode: "boolean" });
+}

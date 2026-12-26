@@ -17,21 +17,6 @@ import {
 import { getDiaryEntryFrameFlagText, type DiaryEntryFrameOnScanPage } from "./diaryEntryFramesOnScanPage.ts";
 import styles from "./DiaryEntryFrameOutline.module.css";
 
-/** Names the frame a handle or flag belongs to, for the pointer handling of the canvas: `<entry id>#<frame index>`. */
-export const DIARY_ENTRY_FRAME_KEY_ATTRIBUTE = "data-frame-key";
-/** Says how a pointer that goes down on this element edits the frame (`DiaryEntryFrameEditMode`). */
-export const DIARY_ENTRY_FRAME_EDIT_ATTRIBUTE = "data-frame-edit";
-
-/** The key of a frame as `DIARY_ENTRY_FRAME_KEY_ATTRIBUTE` holds it. */
-export const getDiaryEntryFrameKey = (frameOnScanPage: Pick<DiaryEntryFrameOnScanPage, "diaryEntry" | "frameIndex">) =>
-  `${frameOnScanPage.diaryEntry.id}#${frameOnScanPage.frameIndex}`;
-
-/** The frame whose key (`getDiaryEntryFrameKey`) is given, among those on a scan page; `undefined` for none. */
-export const findDiaryEntryFrameByKey = (
-  frames: readonly DiaryEntryFrameOnScanPage[],
-  frameKey: string | null | undefined,
-): DiaryEntryFrameOnScanPage | undefined => frames.find((frame) => getDiaryEntryFrameKey(frame) === frameKey);
-
 /** What the keys on a frame's flag do, where the frame can be edited. */
 export interface DiaryEntryFrameKeyEditing {
   /** An arrow key on the frame's flag: move it, or with Shift change its size. */
@@ -53,6 +38,11 @@ export interface DiaryEntryFrameOutlineProps {
   /** Left out where frames are only shown: then the flag selects the entry and nothing else. */
   editing?: DiaryEntryFrameKeyEditing;
 }
+
+/** Names the frame a handle or flag belongs to, for the pointer handling of the canvas: `<entry id>#<frame index>`. */
+export const DIARY_ENTRY_FRAME_KEY_ATTRIBUTE = "data-frame-key";
+/** Says how a pointer that goes down on this element edits the frame (`DiaryEntryFrameEditMode`). */
+export const DIARY_ENTRY_FRAME_EDIT_ATTRIBUTE = "data-frame-edit";
 
 /**
  * A frame around a diary entry on a scan page: a border at its place, with the entry's number as a flag at the top left
@@ -124,29 +114,17 @@ export function DiaryEntryFrameOutline(props: DiaryEntryFrameOutlineProps) {
   );
 }
 
-/**
- * The keys on a frame's flag: the arrows move the frame, with Shift they resize it, and letting go saves it; Delete
- * removes it. They stop there, so neither the page nor a command of the room scrolls or acts on them.
- */
-function getFlagKeyHandlers(editing: DiaryEntryFrameKeyEditing) {
-  return {
-    onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => {
-      if (isDiaryEntryFrameNudgeKey(event.key)) {
-        event.preventDefault();
-        event.stopPropagation();
-        editing.onNudge(event.key, event.shiftKey);
-      } else if (event.key === "Delete") {
-        // Backspace does the same as the command “Rahmen löschen” (`useFocusedDiaryEntryFrame`); Delete is taken by
-        // another command of the room and is handled here.
-        event.preventDefault();
-        event.stopPropagation();
-        editing.onRemove();
-      }
-    },
-    onKeyUp: (event: KeyboardEvent<HTMLButtonElement>) => {
-      if (isDiaryEntryFrameNudgeKey(event.key)) editing.onNudgeEnd();
-    },
-  };
+/** The key of a frame as `DIARY_ENTRY_FRAME_KEY_ATTRIBUTE` holds it. */
+export function getDiaryEntryFrameKey(frameOnScanPage: Pick<DiaryEntryFrameOnScanPage, "diaryEntry" | "frameIndex">) {
+  return `${frameOnScanPage.diaryEntry.id}#${frameOnScanPage.frameIndex}`;
+}
+
+/** The frame whose key (`getDiaryEntryFrameKey`) is given, among those on a scan page; `undefined` for none. */
+export function findDiaryEntryFrameByKey(
+  frames: readonly DiaryEntryFrameOnScanPage[],
+  frameKey: string | null | undefined,
+): DiaryEntryFrameOnScanPage | undefined {
+  return frames.find((frame) => getDiaryEntryFrameKey(frame) === frameKey);
 }
 
 /**
@@ -182,4 +160,29 @@ function ContinuationFlag({ frameOnScanPage }: { frameOnScanPage: DiaryEntryFram
       )}
     </span>
   );
+}
+
+/**
+ * The keys on a frame's flag: the arrows move the frame, with Shift they resize it, and letting go saves it; Delete
+ * removes it. They stop there, so neither the page nor a command of the room scrolls or acts on them.
+ */
+function getFlagKeyHandlers(editing: DiaryEntryFrameKeyEditing) {
+  return {
+    onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => {
+      if (isDiaryEntryFrameNudgeKey(event.key)) {
+        event.preventDefault();
+        event.stopPropagation();
+        editing.onNudge(event.key, event.shiftKey);
+      } else if (event.key === "Delete") {
+        // Backspace does the same as the command “Rahmen löschen” (`useFocusedDiaryEntryFrame`); Delete is taken by
+        // another command of the room and is handled here.
+        event.preventDefault();
+        event.stopPropagation();
+        editing.onRemove();
+      }
+    },
+    onKeyUp: (event: KeyboardEvent<HTMLButtonElement>) => {
+      if (isDiaryEntryFrameNudgeKey(event.key)) editing.onNudgeEnd();
+    },
+  };
 }

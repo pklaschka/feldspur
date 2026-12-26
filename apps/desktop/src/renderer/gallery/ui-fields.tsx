@@ -19,6 +19,14 @@ import {
 import { Column, StageRow, Stage } from "./stage/index.ts";
 import type { GalleryState } from "./states.tsx";
 
+/** The states of the form controls, in the order of the overview. */
+export const UI_FIELDS: readonly GalleryState[] = [
+  { id: "ui-field", group: "ui", title: "Field: text, select, hint, error", render: () => <TextFields /> },
+  { id: "ui-choice", group: "ui", title: "Checkbox, radio group and filter chips", render: () => <Choices /> },
+  { id: "ui-slider", group: "ui", title: "Slider: one value on a stretch", render: () => <Sliders /> },
+  { id: "ui-plain-time-tags", group: "ui", title: "Time field and tag field", render: () => <PlainTimeAndTags /> },
+];
+
 function TextFields() {
   const [title, setTitle] = useState("Wochenmarkt, zweiter Besuch");
   const [zone, setZone] = useState("Europe/Berlin");
@@ -80,31 +88,6 @@ function Sliders() {
   );
 }
 
-/** `RadioGroup` with `appearance="cards"`: each choice framed, the chosen one tinted. */
-function CardChoices() {
-  const [cut, setCut] = useState("realtime");
-  return (
-    <RadioGroup
-      appearance="cards"
-      legend="Welche Uhrzeit gilt? (as cards)"
-      value={cut}
-      onChange={setCut}
-      choices={[
-        {
-          value: "realtime",
-          label: "Dateiname: Beginn 10:24:12",
-          description: "dann bleibt V-03, wo es jetzt liegt",
-        },
-        {
-          value: "episodes",
-          label: "Metadaten: Beginn 10:31:40",
-          description: "dann rückt V-03 um 7:28 Min. nach hinten",
-        },
-      ]}
-    />
-  );
-}
-
 function Choices() {
   const [viewer, setViewer] = useState(true);
   const [crate, setCrate] = useState(false);
@@ -162,6 +145,31 @@ function Choices() {
   );
 }
 
+/** `RadioGroup` with `appearance="cards"`: each choice framed, the chosen one tinted. */
+function CardChoices() {
+  const [cut, setCut] = useState("realtime");
+  return (
+    <RadioGroup
+      appearance="cards"
+      legend="Welche Uhrzeit gilt? (as cards)"
+      value={cut}
+      onChange={setCut}
+      choices={[
+        {
+          value: "realtime",
+          label: "Dateiname: Beginn 10:24:12",
+          description: "dann bleibt V-03, wo es jetzt liegt",
+        },
+        {
+          value: "episodes",
+          label: "Metadaten: Beginn 10:31:40",
+          description: "dann rückt V-03 um 7:28 Min. nach hinten",
+        },
+      ]}
+    />
+  );
+}
+
 function PlainTimeAndTags() {
   const [noted, setNoted] = useState("10:36");
   const [exact, setExact] = useState("10:36:04");
@@ -192,11 +200,3 @@ function PlainTimeAndTags() {
     </Stage>
   );
 }
-
-/** The states of the form controls, in the order of the overview. */
-export const UI_FIELDS: readonly GalleryState[] = [
-  { id: "ui-field", group: "ui", title: "Field: text, select, hint, error", render: () => <TextFields /> },
-  { id: "ui-choice", group: "ui", title: "Checkbox, radio group and filter chips", render: () => <Choices /> },
-  { id: "ui-slider", group: "ui", title: "Slider: one value on a stretch", render: () => <Sliders /> },
-  { id: "ui-plain-time-tags", group: "ui", title: "Time field and tag field", render: () => <PlainTimeAndTags /> },
-];

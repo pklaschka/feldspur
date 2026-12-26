@@ -14,8 +14,21 @@ import { material } from "./store.ts";
 
 import { TimeEntry, useSessionChangeMutation } from "../../files/index.ts";
 
-/** A file as a choice names it: short label and file name. */
-const toFileChoice = (source: SourceView) => ({ value: source.id, label: source.label, description: source.fileName });
+/** The call to the main process that changes the session. */
+type SessionChange = Parameters<ReturnType<typeof useSessionChangeMutation>["mutate"]>[0];
+
+/** What both choice dialogs about a file need. */
+interface FileChoiceDialogProps {
+  open: boolean;
+  /** The file the dialog is about; `undefined` while none is named or the named one is gone. */
+  source: SourceView | undefined;
+  sessionView: SessionView;
+  /** What went wrong with the last change, shown inside the dialog. */
+  error: Error | null;
+  onClose: () => void;
+  /** Makes the change; the dialog closes once it is done. */
+  onChange: (sessionChange: SessionChange) => void;
+}
 
 /**
  * The dialogs a file's menu opens (`FileMenu`), for the file the room's store names: “Anderes Gerät”, “In anderen
@@ -66,22 +79,6 @@ export function FileDialogs(props: { sessionView: SessionView }) {
       <ContinuationDialog {...choiceDialogProps} open={dialogKind === "continuationDialog"} />
     </>
   );
-}
-
-/** The call to the main process that changes the session. */
-type SessionChange = Parameters<ReturnType<typeof useSessionChangeMutation>["mutate"]>[0];
-
-/** What both choice dialogs about a file need. */
-interface FileChoiceDialogProps {
-  open: boolean;
-  /** The file the dialog is about; `undefined` while none is named or the named one is gone. */
-  source: SourceView | undefined;
-  sessionView: SessionView;
-  /** What went wrong with the last change, shown inside the dialog. */
-  error: Error | null;
-  onClose: () => void;
-  /** Makes the change; the dialog closes once it is done. */
-  onChange: (sessionChange: SessionChange) => void;
 }
 
 /** “Als weiteres Bild zu einer Seite”: the image becomes a further image of the chosen page. */
@@ -162,4 +159,9 @@ function ContinuationDialog({ source, sessionView, onChange, ...dialogProps }: F
       }
     />
   );
+}
+
+/** A file as a choice names it: short label and file name. */
+function toFileChoice(source: SourceView) {
+  return { value: source.id, label: source.label, description: source.fileName };
 }

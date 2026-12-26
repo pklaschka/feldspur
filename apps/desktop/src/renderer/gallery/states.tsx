@@ -49,27 +49,7 @@ export interface GalleryState {
   render: () => ReactNode;
 }
 
-/** The search, opened with its button in the header and asked for `query`. */
-function showSearch(at: string, query: string, all = false): () => ReactNode {
-  return showAfterSteps(
-    [
-      { click: 'header button[aria-keyshortcuts="Control+K"], header button[aria-keyshortcuts="Meta+K"]' },
-      ...(all ? [{ click: "dialog[data-bare] label:last-of-type input" }] : []),
-      { type: query, into: 'dialog[data-bare] [role="combobox"]' },
-    ],
-    showApp(at),
-  );
-}
-
 const HELP_BUTTON_SELECTOR = 'header button[aria-haspopup="menu"]';
-
-/** A dialog of the help menu, opened through the menu: `entry` selects the menu entry. */
-function showHelp(at: string, entry: string, more: readonly GalleryStep[] = [], calls: Partial<Platform> = {}) {
-  return showAfterSteps(
-    [{ click: HELP_BUTTON_SELECTOR }, { click: `header [role="menu"] ${entry}` }, ...more],
-    showApp(at, calls),
-  );
-}
 
 // The room “Vorschau” is not among them: it needs the main process's preview, so `preview-room.tsx` shows it.
 const ROOM_TITLES = {
@@ -302,3 +282,23 @@ export const STATES: readonly GalleryState[] = [
   ...PREVIEW_ROOM_STATES,
   ...MONTAGE_OVERLAY_STATES,
 ];
+
+/** The search, opened with its button in the header and asked for `query`. */
+function showSearch(at: string, query: string, all = false): () => ReactNode {
+  return showAfterSteps(
+    [
+      { click: 'header button[aria-keyshortcuts="Control+K"], header button[aria-keyshortcuts="Meta+K"]' },
+      ...(all ? [{ click: "dialog[data-bare] label:last-of-type input" }] : []),
+      { type: query, into: 'dialog[data-bare] [role="combobox"]' },
+    ],
+    showApp(at),
+  );
+}
+
+/** A dialog of the help menu, opened through the menu: `entry` selects the menu entry. */
+function showHelp(at: string, entry: string, more: readonly GalleryStep[] = [], calls: Partial<Platform> = {}) {
+  return showAfterSteps(
+    [{ click: HELP_BUTTON_SELECTOR }, { click: `header [role="menu"] ${entry}` }, ...more],
+    showApp(at, calls),
+  );
+}

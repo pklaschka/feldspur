@@ -13,16 +13,6 @@ import type { SourceKind } from "@feldspur/core";
 import type { RecordingTranscriptImportFormat } from "@feldspur/media";
 import type { ContextMode, DiaryEntryKind, DiaryEntryMode, RotationDegrees, Role } from "@feldspur/core/model";
 
-/** Frame on a scanned page, relative 0 … 1. */
-export interface DiaryEntryFrame {
-  /** Scan page in a multi-page PDF (from 0); for images 0 or omitted. */
-  scanPageIndex?: number;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
 /**
  * Form of a diary entry in the session transcript: “Nur Scan” (scan only), “Kurzform” (short form) or “Volltext” (full
  * text); the list is `DiaryEntryMode` in `packages/core/src/model.ts`.
@@ -35,21 +25,26 @@ export type { ContextMode, DiaryEntryMode } from "@feldspur/core/model";
  */
 export type { DiaryEntryKind } from "@feldspur/core/model";
 
-/** How an imported transcript (`importRecordingTranscript`) joins the lines a recording already has. */
-const RECORDING_TRANSCRIPT_IMPORT_MODES = {
-  /** The imported lines join the existing ones in the order of their time (= „Dazwischen einordnen“). */
-  append: true,
-  /** The imported lines take the place of the existing ones (= „Mitschrift ersetzt“). */
-  replace: true,
-} as const satisfies Record<string, true>;
-
-/** How an imported transcript joins the existing lines: a key of `RECORDING_TRANSCRIPT_IMPORT_MODES`. */
-export type RecordingTranscriptImportMode = keyof typeof RECORDING_TRANSCRIPT_IMPORT_MODES;
-
 /**
  * Format of a transcript file that can be imported (“srt”, “vtt”, “json” or “tsv”); the list is in the import itself.
  */
 export type { RecordingTranscriptImportFormat } from "@feldspur/media";
+
+/**
+ * What is entered for one scan page in the page numbering (`setScanPageNumbering`): the same shape the core counts
+ * with, so the sheet, the main process and the core share one name for it.
+ */
+export type { ScanPageLabelInput } from "@feldspur/core/diary-page-labels";
+
+/** Frame on a scanned page, relative 0 … 1. */
+export interface DiaryEntryFrame {
+  /** Scan page in a multi-page PDF (from 0); for images 0 or omitted. */
+  scanPageIndex?: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
 
 /** What a transcript file holds for one recording, before anything is imported (`previewRecordingTranscriptImport`). */
 export interface RecordingTranscriptImportPreview {
@@ -87,23 +82,6 @@ export interface TranscriptLineSplit {
   /** Point in the recording of the second line; the first keeps its own. */
   secondAtMediaMs: number;
 }
-
-/**
- * What is entered for one scan page in the page numbering (`setScanPageNumbering`): the same shape the core counts
- * with, so the sheet, the main process and the core share one name for it.
- */
-export type { ScanPageLabelInput } from "@feldspur/core/diary-page-labels";
-
-/** Whether a scan page still needs work in the task “Tagebuch” (= „noch offen“) or is done. */
-const SCAN_PAGE_STATES = {
-  /** Neither a frame nor marked as empty, or an entry “Mit Uhrzeit” begins here without a time. */
-  open: true,
-  /** Every entry beginning here has its time or is context or a margin note, or the page is marked as empty. */
-  done: true,
-} as const satisfies Record<string, true>;
-
-/** The state of a scan page: a key of `SCAN_PAGE_STATES`. */
-export type ScanPageState = keyof typeof SCAN_PAGE_STATES;
 
 /**
  * A scan page (= „Scanseite“): one image or PDF page of a diary scan (further images of a page, `mainImageId`, are no
@@ -291,3 +269,25 @@ export interface DiaryEntryPatch {
   shortText?: string;
   fullText?: string;
 }
+
+/** How an imported transcript (`importRecordingTranscript`) joins the lines a recording already has. */
+const RECORDING_TRANSCRIPT_IMPORT_MODES = {
+  /** The imported lines join the existing ones in the order of their time (= „Dazwischen einordnen“). */
+  append: true,
+  /** The imported lines take the place of the existing ones (= „Mitschrift ersetzt“). */
+  replace: true,
+} as const satisfies Record<string, true>;
+
+/** How an imported transcript joins the existing lines: a key of `RECORDING_TRANSCRIPT_IMPORT_MODES`. */
+export type RecordingTranscriptImportMode = keyof typeof RECORDING_TRANSCRIPT_IMPORT_MODES;
+
+/** Whether a scan page still needs work in the task “Tagebuch” (= „noch offen“) or is done. */
+const SCAN_PAGE_STATES = {
+  /** Neither a frame nor marked as empty, or an entry “Mit Uhrzeit” begins here without a time. */
+  open: true,
+  /** Every entry beginning here has its time or is context or a margin note, or the page is marked as empty. */
+  done: true,
+} as const satisfies Record<string, true>;
+
+/** The state of a scan page: a key of `SCAN_PAGE_STATES`. */
+export type ScanPageState = keyof typeof SCAN_PAGE_STATES;

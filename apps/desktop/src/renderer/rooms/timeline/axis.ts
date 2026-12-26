@@ -23,20 +23,23 @@ const WHEEL_GAIN = 0.0015;
 const PINCH_GAIN = 0.01;
 
 /** How wide the whole axis is at a zoom. */
-export const getAxisWidthPx = (axisRange: AxisRange, pxPerMinute: number) =>
-  (getAxisDurationMs(axisRange) / MINUTE_DURATION_MS) * pxPerMinute;
+export function getAxisWidthPx(axisRange: AxisRange, pxPerMinute: number) {
+  return (getAxisDurationMs(axisRange) / MINUTE_DURATION_MS) * pxPerMinute;
+}
 
 /**
  * The zoom at which the whole axis just fits into the visible width; one cannot zoom out further.
  *
  * @param visibleWidthPx Width of the part of the tracks one sees, without their heads.
  */
-export const getFitPxPerMinute = (axisRange: AxisRange, visibleWidthPx: number) =>
-  Math.max(MIN_PX_PER_MINUTE, visibleWidthPx / (getAxisDurationMs(axisRange) / MINUTE_DURATION_MS));
+export function getFitPxPerMinute(axisRange: AxisRange, visibleWidthPx: number) {
+  return Math.max(MIN_PX_PER_MINUTE, visibleWidthPx / (getAxisDurationMs(axisRange) / MINUTE_DURATION_MS));
+}
 
 /** A zoom kept between “everything fits” and the closest one. */
-export const clampPxPerMinute = (pxPerMinute: number, fitPxPerMinute: number) =>
-  Math.min(Math.max(pxPerMinute, fitPxPerMinute), Math.max(MAX_PX_PER_MINUTE, fitPxPerMinute));
+export function clampPxPerMinute(pxPerMinute: number, fitPxPerMinute: number) {
+  return Math.min(Math.max(pxPerMinute, fitPxPerMinute), Math.max(MAX_PX_PER_MINUTE, fitPxPerMinute));
+}
 
 /**
  * How far the tracks must be scrolled so that a moment stands at a place on screen, for instance under the pointer
@@ -46,8 +49,9 @@ export const clampPxPerMinute = (pxPerMinute: number, fitPxPerMinute: number) =>
  * @param atPx Where it shall stand, counted from the left edge of the visible part of the tracks.
  * @returns The scroll position in pixels, never negative; the browser caps it at the far end by itself.
  */
-export const getScrollLeftPx = (axisFraction: number, atPx: number, axisWidthPx: number) =>
-  Math.max(0, axisFraction * axisWidthPx - atPx);
+export function getScrollLeftPx(axisFraction: number, atPx: number, axisWidthPx: number) {
+  return Math.max(0, axisFraction * axisWidthPx - atPx);
+}
 
 /**
  * The zoom as a position of the slider: 0 where everything fits, 1 at the closest zoom. Each step of the slider zooms
@@ -59,8 +63,9 @@ export function toSliderFraction(pxPerMinute: number, fitPxPerMinute: number): n
 }
 
 /** The zoom at a position of the slider; the reverse of `toSliderFraction`. */
-export const getPxPerMinuteAtSliderFraction = (sliderFraction: number, fitPxPerMinute: number) =>
-  fitPxPerMinute * Math.pow(Math.max(MAX_PX_PER_MINUTE, fitPxPerMinute) / fitPxPerMinute, sliderFraction);
+export function getPxPerMinuteAtSliderFraction(sliderFraction: number, fitPxPerMinute: number) {
+  return fitPxPerMinute * Math.pow(Math.max(MAX_PX_PER_MINUTE, fitPxPerMinute) / fitPxPerMinute, sliderFraction);
+}
 
 /**
  * By which factor one notch of the wheel zooms. A pinch on a trackpad arrives as wheel events with Ctrl in much

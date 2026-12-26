@@ -15,43 +15,6 @@ import { cx } from "./cx.ts";
 import styles from "./Field.module.css";
 import { Icon } from "./Icon.tsx";
 
-interface FieldConnection {
-  id: string;
-  describedBy: string | undefined;
-  invalid: boolean;
-}
-
-const FieldContext = createContext<FieldConnection | null>(null);
-
-/** Properties a control may be given directly and that `Field` otherwise supplies. */
-interface ControlAttributes {
-  id?: string;
-  "aria-describedby"?: string;
-  "aria-invalid"?: boolean | "true" | "false";
-}
-
-/**
- * What a control inside a `Field` needs to be connected to label, hint and error. Outside a `Field` it returns what was
- * passed in; the control then needs an `aria-label`.
- */
-export function useFieldAttributes(own: ControlAttributes = {}): ControlAttributes {
-  const field = use(FieldContext);
-  if (!field) return own;
-  return {
-    id: own.id ?? field.id,
-    "aria-describedby": [own["aria-describedby"], field.describedBy].filter(Boolean).join(" ") || undefined,
-    "aria-invalid": own["aria-invalid"] ?? field.invalid,
-  };
-}
-
-/** How label and control stand to each other, each with its class in `Field.module.css`; the usual one needs none. */
-const LAYOUTS = {
-  /** The label above its control: the layout of `.field` itself. */
-  stack: undefined,
-  /** The label to the left in a fixed column. */
-  row: styles.row,
-} as const satisfies Record<string, string | undefined>;
-
 /** Properties of `Field`. */
 export interface FieldProps {
   label: ReactNode;
@@ -66,26 +29,31 @@ export interface FieldProps {
   children: ReactNode;
 }
 
+interface FieldConnection {
+  id: string;
+  describedBy: string | undefined;
+  invalid: boolean;
+}
+
+/** Properties a control may be given directly and that `Field` otherwise supplies. */
+interface ControlAttributes {
+  id?: string;
+  "aria-describedby"?: string;
+  "aria-invalid"?: boolean | "true" | "false";
+}
+
+const FieldContext = createContext<FieldConnection | null>(null);
+
+/** How label and control stand to each other, each with its class in `Field.module.css`; the usual one needs none. */
+const LAYOUTS = {
+  /** The label above its control: the layout of `.field` itself. */
+  stack: undefined,
+  /** The label to the left in a fixed column. */
+  row: styles.row,
+} as const satisfies Record<string, string | undefined>;
+
 /** A moment, so the announcement does not talk over the name of the field focus just moved to. */
 const ANNOUNCE_DELAY_DURATION_MS = toMilliseconds({ milliseconds: 400 });
-
-/** Announces the text of an error when it appears or changes, but not one that was there from the start. */
-function useAnnouncedError(present: boolean) {
-  const element = useRef<HTMLParagraphElement>(null);
-  const last = useRef<string | null>(null);
-  // Syncs the live region with the error text as it stands in the page after each drawing.
-  useEffect(() => {
-    const text = present ? (element.current?.textContent ?? "") : "";
-    // First run: remember what is there without reading it out.
-    const first = last.current === null;
-    const changed = text !== last.current;
-    last.current = text;
-    if (first || !changed || !text) return;
-    const timer = setTimeout(() => announce(text), ANNOUNCE_DELAY_DURATION_MS);
-    return () => clearTimeout(timer);
-  });
-  return element;
-}
 
 /** A label with its control, hint and error. */
 export function Field(props: FieldProps) {
@@ -150,4 +118,36 @@ export function FieldGroup(props: {
       </div>
     </fieldset>
   );
+}
+
+/**
+ * What a control inside a `Field` needs to be connected to label, hint and error. Outside a `Field` it returns what was
+ * passed in; the control then needs an `aria-label`.
+ */
+export function useFieldAttributes(own: ControlAttributes = {}): ControlAttributes {
+  const field = use(FieldContext);
+  if (!field) return own;
+  return {
+    id: own.id ?? field.id,
+    "aria-describedby": [own["aria-describedby"], field.describedBy].filter(Boolean).join(" ") || undefined,
+    "aria-invalid": own["aria-invalid"] ?? field.invalid,
+  };
+}
+
+/** Announces the text of an error when it appears or changes, but not one that was there from the start. */
+function useAnnouncedError(present: boolean) {
+  const element = useRef<HTMLParagraphElement>(null);
+  const last = useRef<string | null>(null);
+  // Syncs the live region with the error text as it stands in the page after each drawing.
+  useEffect(() => {
+    const text = present ? (element.current?.textContent ?? "") : "";
+    // First run: remember what is there without reading it out.
+    const first = last.current === null;
+    const changed = text !== last.current;
+    last.current = text;
+    if (first || !changed || !text) return;
+    const timer = setTimeout(() => announce(text), ANNOUNCE_DELAY_DURATION_MS);
+    return () => clearTimeout(timer);
+  });
+  return element;
 }

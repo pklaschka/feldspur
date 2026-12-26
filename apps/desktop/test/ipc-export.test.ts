@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { ProjectExportDefaults, type ProjectStore } from "@feldspur/core";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { IPC, type IpcReply, type SessionExportOutcome } from "../src/shared/api.ts";
-import type { SessionExportJob } from "../src/main/export.ts";
+import type { SessionExportJob } from "../src/main/session-export.ts";
 
 const electron = vi.hoisted(() => ({
   handlers: new Map<string, (...args: unknown[]) => unknown>(),
@@ -38,7 +38,7 @@ vi.mock("electron", () => ({
   powerSaveBlocker: {},
 }));
 vi.mock("../src/main/native-texts.ts", () => ({ getNativeText: (key: string) => key }));
-vi.mock("../src/main/export.ts", () => ({ runSessionExport: work.runSessionExport }));
+vi.mock("../src/main/session-export.ts", () => ({ runSessionExport: work.runSessionExport }));
 vi.mock("../src/main/project-export.ts", () => ({
   runProjectExport: work.runProjectExport,
   findProjectReadmePath: () => null,
@@ -70,15 +70,6 @@ vi.stubGlobal("__FELDSPUR_RELEASED__", "2026-01-01");
 
 const DEFAULT_FOLDER = join(userData, "Ausgabe");
 const OTHER_FOLDER = join(userData, "USB");
-
-/** Calls a handler as the UI would; an error is thrown. */
-async function invoke<T>(channel: string, ...args: unknown[]): Promise<T> {
-  const reply = (await electron.handlers.get(channel)!({ sender: null }, ...args)) as IpcReply<T>;
-  if (reply.ok) return reply.value;
-  throw new Error(reply.error.code);
-}
-const getLastJob = () => work.runSessionExport.mock.lastCall![0] as SessionExportJob;
-const getExportFolder = async () => (await invoke<ProjectExportDefaults>(IPC.getProjectExportDefaults)).exportFolder;
 
 describe("exporting over IPC", () => {
   let projectCount = 0;
@@ -288,3 +279,17 @@ describe("exporting over IPC", () => {
     expect(await getExportFolder()).toBeNull();
   });
 });
+
+function getLastJob() {
+  return work.runSessionExport.mock.lastCall![0] as SessionExportJob;
+}
+async function getExportFolder() {
+  return (await invoke<ProjectExportDefaults>(IPC.getProjectExportDefaults)).exportFolder;
+}
+
+/** Calls a handler as the UI would; an error is thrown. */
+async function invoke<T>(channel: string, ...args: unknown[]): Promise<T> {
+  const reply = (await electron.handlers.get(channel)!({ sender: null }, ...args)) as IpcReply<T>;
+  if (reply.ok) return reply.value;
+  throw new Error(reply.error.code);
+}

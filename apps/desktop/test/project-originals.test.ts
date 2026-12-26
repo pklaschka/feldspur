@@ -22,40 +22,6 @@ afterEach(() => {
   rmSync(folder, { recursive: true, force: true });
 });
 
-const computeSha256 = (content: string) => createHash("sha256").update(content).digest("hex");
-
-/** Made-up project: two sessions, each with its own folder, and diary scans of both in a shared folder. */
-function seed() {
-  const first = store.addSession({ title: "Markt", date: "2026-09-07", place: "", extra: {} });
-  const second = store.addSession({ title: "Verein", date: "2026-09-10", place: "", extra: {} });
-  const add = (sessionId: string, folderName: string, fileName: string, content: string) => {
-    mkdirSync(join(folder, folderName), { recursive: true });
-    const originalPath = join(folder, folderName, fileName);
-    writeFileSync(originalPath, content);
-    const sourceKind = fileName.endsWith(".jpg") ? "diary" : "audio";
-    return store.addSource({
-      sessionId,
-      deviceId: null,
-      sourceKind,
-      fileName,
-      originalPath,
-      sizeBytes: Buffer.byteLength(content),
-      sha256: computeSha256(content),
-      durationMs: null,
-      metadata: {},
-    });
-  };
-  return {
-    first,
-    second,
-    sourceA: add(first.id, "markt", "A.wav", "ton-a"),
-    sourceB: add(first.id, "markt", "B.wav", "ton-b"),
-    sourceC: add(second.id, "verein", "C.wav", "ton-c"),
-    page1: add(first.id, "tagebuch", "S1.jpg", "seite-1"),
-    page2: add(second.id, "tagebuch", "S2.jpg", "seite-2"),
-  };
-}
-
 describe("the originals of the whole project", () => {
   it("counts per folder, names the sessions that use it, and lists what is not found", () => {
     // Given: B is gone, C grew
@@ -181,3 +147,39 @@ describe("taking a changed file as the new original", () => {
     });
   });
 });
+
+/** Made-up project: two sessions, each with its own folder, and diary scans of both in a shared folder. */
+function seed() {
+  const first = store.addSession({ title: "Markt", date: "2026-09-07", place: "", extra: {} });
+  const second = store.addSession({ title: "Verein", date: "2026-09-10", place: "", extra: {} });
+  const add = (sessionId: string, folderName: string, fileName: string, content: string) => {
+    mkdirSync(join(folder, folderName), { recursive: true });
+    const originalPath = join(folder, folderName, fileName);
+    writeFileSync(originalPath, content);
+    const sourceKind = fileName.endsWith(".jpg") ? "diary" : "audio";
+    return store.addSource({
+      sessionId,
+      deviceId: null,
+      sourceKind,
+      fileName,
+      originalPath,
+      sizeBytes: Buffer.byteLength(content),
+      sha256: computeSha256(content),
+      durationMs: null,
+      metadata: {},
+    });
+  };
+  return {
+    first,
+    second,
+    sourceA: add(first.id, "markt", "A.wav", "ton-a"),
+    sourceB: add(first.id, "markt", "B.wav", "ton-b"),
+    sourceC: add(second.id, "verein", "C.wav", "ton-c"),
+    page1: add(first.id, "tagebuch", "S1.jpg", "seite-1"),
+    page2: add(second.id, "tagebuch", "S2.jpg", "seite-2"),
+  };
+}
+
+function computeSha256(content: string) {
+  return createHash("sha256").update(content).digest("hex");
+}

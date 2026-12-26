@@ -35,6 +35,17 @@ export interface ExportWorkload {
   } | null;
 }
 
+/** How far an export is, by time. */
+export interface ExportTimeProgress {
+  /** Share of the export that is done, 0 to 1, weighted by expected time. */
+  doneFraction: number;
+  /** Null while it cannot be said. */
+  remainingDurationMs: number | null;
+}
+
+/** The parts of an export the bar and the time that is left are made of. */
+type ExportPart = keyof ReturnType<typeof getPartDurationsMs>;
+
 /** All files besides montage video and copies of the originals, together, without the stills in them. */
 const OTHER_FILES_DURATION_MS = toMilliseconds({ seconds: 4 });
 /** Making one still. */
@@ -50,8 +61,6 @@ const UNLEARNED_RENDER_RATIO = 0.5;
 const SPEED_KNOWN_AFTER_WORK_FRACTION = 0.1;
 /** From this much of the rendering work on, only the speed so far counts and no longer what earlier exports taught. */
 const ONLY_SPEED_COUNTS_AFTER_WORK_FRACTION = 0.5;
-
-const getOriginalsDurationMs = (bytes: number) => bytes / ORIGINALS_BYTES_PER_MS;
 
 /**
  * What an export with these settings has to do.
@@ -87,19 +96,6 @@ export function getExportWorkload(
   };
 }
 
-const getOtherFilesDurationMs = ({ imageCount }: ExportWorkload) =>
-  OTHER_FILES_DURATION_MS + imageCount * STILL_DURATION_MS;
-
-/** A rough duration of rendering for the bar, while this computer has not learned it. */
-const getUnlearnedRenderDurationMs = ({ montageVideo }: ExportWorkload) =>
-  montageVideo ? montageVideo.renderWorkMs * getPictureScale(montageVideo.montageFormat) * UNLEARNED_RENDER_RATIO : 0;
-
-/** How long the montage video takes; 0 if none is rendered, null while this computer has not learned it. */
-function estimateMontageVideoDurationMs({ montageVideo }: ExportWorkload): number | null {
-  if (!montageVideo) return 0;
-  return estimateMontageRenderDurationMs(montageVideo.renderWorkMs, montageVideo.montageFormat);
-}
-
 /**
  * How long writing the export takes, without the check of the originals before it.
  *
@@ -115,84 +111,12 @@ export function estimateExportDurationMs(exportWorkload: ExportWorkload): number
   );
 }
 
-/** Expected duration of each part of an export, for weighting them in the bar; never null, so the bar always moves. */
-function getPartDurationsMs(exportWorkload: ExportWorkload) {
-  return {
-    originalsCheck: getOriginalsDurationMs(exportWorkload.checkedBytes),
-    originalsCopy: getOriginalsDurationMs(exportWorkload.copiedBytes),
-    otherFiles: getOtherFilesDurationMs(exportWorkload),
-    montageVideo: estimateMontageVideoDurationMs(exportWorkload) ?? getUnlearnedRenderDurationMs(exportWorkload),
-  };
-}
-
-/** The parts of an export the bar and the time that is left are made of. */
-type ExportPart = keyof ReturnType<typeof getPartDurationsMs>;
-
 /** Weight of an export in the bar of an export of all sessions: its expected duration with the check. */
-export const getExportWeightMs = (exportWorkload: ExportWorkload): number =>
-  Object.values(getPartDurationsMs(exportWorkload)).reduce(
+export function getExportWeightMs(exportWorkload: ExportWorkload): number {
+  return Object.values(getPartDurationsMs(exportWorkload)).reduce(
     (durationSumMs, durationMs) => durationSumMs + durationMs,
     0,
   );
-
-/** Steps that run before anything is written. */
-const isBeforeWriting = ({ exportStep, exportFiles }: ExportProgress) =>
-  !exportFiles && (exportStep === "originalsCheck" || exportStep === "volumeLevelMeasurement");
-
-/** The share of each part that is done, 0 to 1. */
-function getPartFractions(exportProgress: ExportProgress): Record<ExportPart, number> {
-  const { exportStep, done, total, exportFiles } = exportProgress;
-  // A montage video whose segments all come from the cache is 0 of 0: nothing is left to render.
-  const stepFraction = total > 0 ? Math.min(1, done / total) : exportStep === "montageVideo" ? 1 : 0;
-  const getFileFraction = (exportFileKind: "originals" | "montageVideo", ownStep: ExportProgress["exportStep"]) => {
-    const matchingExportFiles = exportFiles?.filter((exportFile) => exportFile.exportFileKind === exportFileKind) ?? [];
-    if (matchingExportFiles.length > 0 && matchingExportFiles.every(isExportFileInFolder)) return 1;
-    return exportStep === ownStep ? stepFraction : 0;
-  };
-  const otherFiles =
-    exportFiles?.filter(({ exportFileKind }) => exportFileKind !== "originals" && exportFileKind !== "montageVideo") ??
-    [];
-  return {
-    originalsCheck: exportStep === "originalsCheck" ? stepFraction : 1,
-    originalsCopy: getFileFraction("originals", "originalsCopy"),
-    montageVideo: getFileFraction("montageVideo", "montageVideo"),
-    otherFiles: otherFiles.length ? otherFiles.filter(isExportFileInFolder).length / otherFiles.length : 0,
-  };
-}
-
-/** How far an export is, by time. */
-export interface ExportTimeProgress {
-  /** Share of the export that is done, 0 to 1, weighted by expected time. */
-  doneFraction: number;
-  /** Null while it cannot be said. */
-  remainingDurationMs: number | null;
-}
-
-/**
- * How long rendering the rest of the montage video takes: at the beginning by what earlier exports taught, the further
- * it is the more by the speed of this one.
- *
- * @param montageFraction Share of the rendering that is done.
- * @param elapsedDurationMs How long it has been rendering.
- * @returns null while neither is known.
- */
-function getMontageVideoRemainingDurationMs(
-  { montageVideo }: ExportWorkload,
-  { exportStep, total }: ExportProgress,
-  montageFraction: number,
-  elapsedDurationMs: number,
-): number | null {
-  if (!montageVideo || montageFraction === 1) return 0;
-  // While it is rendered, the work that is left is known exactly: segments from the cache are not part of it.
-  const renderWorkMs = exportStep === "montageVideo" ? total : montageVideo.renderWorkMs;
-  const learnedDurationMs = estimateMontageRenderDurationMs(renderWorkMs, montageVideo.montageFormat);
-  if (montageFraction < SPEED_KNOWN_AFTER_WORK_FRACTION)
-    return learnedDurationMs === null ? null : learnedDurationMs * (1 - montageFraction);
-  const durationBySpeedMs = elapsedDurationMs / montageFraction;
-  const speedWeight = Math.min(1, montageFraction / ONLY_SPEED_COUNTS_AFTER_WORK_FRACTION);
-  const wholeDurationMs =
-    durationBySpeedMs * speedWeight + (learnedDurationMs ?? durationBySpeedMs) * (1 - speedWeight);
-  return wholeDurationMs * (1 - montageFraction);
 }
 
 /**
@@ -235,4 +159,88 @@ export function getExportTimeProgress(
         (isBeforeWriting(exportProgress) ? getRemainingDurationMs("originalsCheck") : 0),
     ),
   };
+}
+
+/** Expected duration of each part of an export, for weighting them in the bar; never null, so the bar always moves. */
+function getPartDurationsMs(exportWorkload: ExportWorkload) {
+  return {
+    originalsCheck: getOriginalsDurationMs(exportWorkload.checkedBytes),
+    originalsCopy: getOriginalsDurationMs(exportWorkload.copiedBytes),
+    otherFiles: getOtherFilesDurationMs(exportWorkload),
+    montageVideo: estimateMontageVideoDurationMs(exportWorkload) ?? getUnlearnedRenderDurationMs(exportWorkload),
+  };
+}
+
+function getOriginalsDurationMs(bytes: number) {
+  return bytes / ORIGINALS_BYTES_PER_MS;
+}
+
+function getOtherFilesDurationMs({ imageCount }: ExportWorkload) {
+  return OTHER_FILES_DURATION_MS + imageCount * STILL_DURATION_MS;
+}
+
+/** A rough duration of rendering for the bar, while this computer has not learned it. */
+function getUnlearnedRenderDurationMs({ montageVideo }: ExportWorkload) {
+  return montageVideo
+    ? montageVideo.renderWorkMs * getPictureScale(montageVideo.montageFormat) * UNLEARNED_RENDER_RATIO
+    : 0;
+}
+
+/** How long the montage video takes; 0 if none is rendered, null while this computer has not learned it. */
+function estimateMontageVideoDurationMs({ montageVideo }: ExportWorkload): number | null {
+  if (!montageVideo) return 0;
+  return estimateMontageRenderDurationMs(montageVideo.renderWorkMs, montageVideo.montageFormat);
+}
+
+/** Steps that run before anything is written. */
+function isBeforeWriting({ exportStep, exportFiles }: ExportProgress) {
+  return !exportFiles && (exportStep === "originalsCheck" || exportStep === "volumeLevelMeasurement");
+}
+
+/** The share of each part that is done, 0 to 1. */
+function getPartFractions(exportProgress: ExportProgress): Record<ExportPart, number> {
+  const { exportStep, done, total, exportFiles } = exportProgress;
+  // A montage video whose segments all come from the cache is 0 of 0: nothing is left to render.
+  const stepFraction = total > 0 ? Math.min(1, done / total) : exportStep === "montageVideo" ? 1 : 0;
+  const getFileFraction = (exportFileKind: "originals" | "montageVideo", ownStep: ExportProgress["exportStep"]) => {
+    const matchingExportFiles = exportFiles?.filter((exportFile) => exportFile.exportFileKind === exportFileKind) ?? [];
+    if (matchingExportFiles.length > 0 && matchingExportFiles.every(isExportFileInFolder)) return 1;
+    return exportStep === ownStep ? stepFraction : 0;
+  };
+  const otherFiles =
+    exportFiles?.filter(({ exportFileKind }) => exportFileKind !== "originals" && exportFileKind !== "montageVideo") ??
+    [];
+  return {
+    originalsCheck: exportStep === "originalsCheck" ? stepFraction : 1,
+    originalsCopy: getFileFraction("originals", "originalsCopy"),
+    montageVideo: getFileFraction("montageVideo", "montageVideo"),
+    otherFiles: otherFiles.length ? otherFiles.filter(isExportFileInFolder).length / otherFiles.length : 0,
+  };
+}
+
+/**
+ * How long rendering the rest of the montage video takes: at the beginning by what earlier exports taught, the further
+ * it is the more by the speed of this one.
+ *
+ * @param montageFraction Share of the rendering that is done.
+ * @param elapsedDurationMs How long it has been rendering.
+ * @returns null while neither is known.
+ */
+function getMontageVideoRemainingDurationMs(
+  { montageVideo }: ExportWorkload,
+  { exportStep, total }: ExportProgress,
+  montageFraction: number,
+  elapsedDurationMs: number,
+): number | null {
+  if (!montageVideo || montageFraction === 1) return 0;
+  // While it is rendered, the work that is left is known exactly: segments from the cache are not part of it.
+  const renderWorkMs = exportStep === "montageVideo" ? total : montageVideo.renderWorkMs;
+  const learnedDurationMs = estimateMontageRenderDurationMs(renderWorkMs, montageVideo.montageFormat);
+  if (montageFraction < SPEED_KNOWN_AFTER_WORK_FRACTION)
+    return learnedDurationMs === null ? null : learnedDurationMs * (1 - montageFraction);
+  const durationBySpeedMs = elapsedDurationMs / montageFraction;
+  const speedWeight = Math.min(1, montageFraction / ONLY_SPEED_COUNTS_AFTER_WORK_FRACTION);
+  const wholeDurationMs =
+    durationBySpeedMs * speedWeight + (learnedDurationMs ?? durationBySpeedMs) * (1 - speedWeight);
+  return wholeDurationMs * (1 - montageFraction);
 }

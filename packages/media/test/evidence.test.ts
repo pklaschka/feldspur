@@ -8,14 +8,6 @@ import { classify, getFilenameFamily } from "../src/classify.ts";
 import { getEvidenceFromExif, getEvidenceFromMediaTags, parseStamp } from "../src/evidence.ts";
 import type { MediaProbe } from "../src/probe.ts";
 
-const probe = (tags: Record<string, string>): MediaProbe => ({
-  durationMs: 1000,
-  hasAudio: true,
-  hasVideo: true,
-  tags,
-  formatName: "mov",
-});
-
 describe("Reading timestamps", () => {
   it("takes “Z” as local time as written and remembers UTC", () => {
     const stamp = parseStamp("2026-09-14T10:18:47.000000Z")!;
@@ -81,3 +73,13 @@ describe("Source kind and device family", () => {
     expect(getFilenameFamily("ZOOM0004.m4a")).toBe("ZOOM####.m4a");
   });
 });
+
+function probe(tags: Record<string, string>): MediaProbe {
+  return {
+    durationMs: 1000,
+    hasAudio: true,
+    hasVideo: true,
+    tags,
+    formatName: "mov",
+  };
+}

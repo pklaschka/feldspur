@@ -1,9 +1,6 @@
 import type { SessionView } from "../../../shared/api.ts";
 import type { Platform } from "../../platform/index.ts";
 
-/** One change to what a session holds: the call to make, which answers with the session's new view. */
-export type SessionChange = (platform: Platform) => Promise<SessionView>;
-
 /**
  * One mutation for all changes the room makes to what a session holds: its episodes (move a boundary, add a mini
  * episode, reset the adjustments), the clocks of its devices (offset by hand, “Uhr stimmt”, reference clock) and its
@@ -15,3 +12,6 @@ export type SessionChange = (platform: Platform) => Promise<SessionView>;
  * named here so the room's files keep one place to take it from.
  */
 export { useSessionChangeMutation } from "../../files/index.ts";
+
+/** One change to what a session holds: the call to make, which answers with the session's new view. */
+export type SessionChange = (platform: Platform) => Promise<SessionView>;

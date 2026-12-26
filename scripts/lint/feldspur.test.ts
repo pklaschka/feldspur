@@ -297,6 +297,49 @@ export const A = (p: { name: string; children: string; list: string[] }) => (
   </div>
 );
 `,
+      // Reported: the helper above the exports, the export above the main one and the helper above the one that uses it.
+      // Allowed: what stands in its place, and two functions that use each other.
+      "ui/RowOrder.tsx": `const LABELS = ["a"].map(toLabel);
+function toLabel(word: string) {
+  return word.trim();
+}
+/** Doc. */
+export function hasTitle() {
+  return LABELS.length > 0;
+}
+/** Doc. */
+export function RowOrder() {
+  const getInner = () => countDown(1);
+  return getInner() + getFooter();
+}
+function getFooterWord() {
+  return "";
+}
+function getFooter() {
+  return getFooterWord();
+}
+function countDown(count: number): number {
+  return count > 0 ? countOn(count - 1) : 0;
+}
+function countOn(count: number): number {
+  return countDown(count);
+}
+`,
+      // Reported: both constants that hold a function. Allowed: functions inside a function, in \`memo\`, as a callback, in
+      // a table and in a variable.
+      "ui/constant-functions.ts": `import { memo } from "react";
+const TABLE = { getWidth: () => 1 };
+const WIDTHS = [1].map((width) => width * 2);
+let onChanged = () => {};
+/** Doc. */
+export const Row = memo(function Row() {
+  const getInner = () => TABLE.getWidth();
+  return getInner();
+});
+/** Doc. */
+export const onNextChange = (listener: () => void) => void (onChanged = listener);
+const getWidths: () => number[] = () => WIDTHS;
+`,
       // The words of a control. Reported: a second span with text, a span without a class, one that is not directly in
       // the control. Allowed: the one span with a class, also behind a condition, and beside an element that fits.
       "ui/SemanticControl.tsx": `import styles from "./SemanticControl.module.css";
@@ -369,6 +412,8 @@ ${big}`,
       "generic-names",
       "retired-words",
       "semantic-elements",
+      "module-functions",
+      "module-order",
     ];
     writeFileSync(
       join(folder, "lint.json"),
@@ -436,6 +481,9 @@ ${big}`,
     ${"effects.ts"}              | ${"effect-comment"}          | ${3}
     ${"generic.ts"}              | ${"generic-names"}           | ${5}
     ${"open-points.ts"}          | ${"retired-words"}           | ${5}
+    ${"RowOrder.tsx"}            | ${"module-order"}            | ${3}
+    ${"constant-functions.ts"}   | ${"module-functions"}        | ${2}
+    ${"constant-functions.ts"}   | ${"module-order"}            | ${0}
     ${"Semantic.tsx"}            | ${"semantic-elements"}       | ${4}
     ${"SemanticControl.tsx"}     | ${"semantic-elements"}       | ${5}
     ${"SemanticSlots.tsx"}       | ${"semantic-elements"}       | ${1}

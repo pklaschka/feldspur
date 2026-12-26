@@ -3,38 +3,6 @@ import { describe, expect, it } from "vite-plus/test";
 import { toPlainDateTimeMs } from "@feldspur/core/time";
 import { getCalendarAxis, createFieldCalendarSvg, formatHourLabel, type CalendarDay } from "../src/field-calendar.ts";
 
-const getPlainDateTimeMsAt = (plainDateString: string, plainTimeString: string) =>
-  toPlainDateTimeMs(Temporal.PlainDate.from(plainDateString).toPlainDateTime(plainTimeString));
-
-/** Invented days: audio in the morning, a photo, a diary entry. */
-const createDay = (
-  date: string,
-  title: string,
-  startPlainTimeString: string,
-  endPlainTimeString: string,
-): CalendarDay => ({
-  date,
-  title,
-  place: "Markt <Ost>",
-  marks: [
-    {
-      calendarMarkKind: "audio",
-      startPlainDateTimeMs: getPlainDateTimeMsAt(date, startPlainTimeString),
-      endPlainDateTimeMs: getPlainDateTimeMsAt(date, endPlainTimeString),
-    },
-    {
-      calendarMarkKind: "photo",
-      startPlainDateTimeMs: getPlainDateTimeMsAt(date, startPlainTimeString),
-      endPlainDateTimeMs: getPlainDateTimeMsAt(date, startPlainTimeString),
-    },
-    {
-      calendarMarkKind: "diary",
-      startPlainDateTimeMs: getPlainDateTimeMsAt(date, endPlainTimeString),
-      endPlainDateTimeMs: getPlainDateTimeMsAt(date, endPlainTimeString),
-    },
-  ],
-});
-
 describe("Field calendar", () => {
   it("puts days with different dates on the same time-of-day axis, rounded to full hours", () => {
     const axis = getCalendarAxis([
@@ -81,3 +49,33 @@ describe("Field calendar", () => {
     expect(width - lastHour).toBeGreaterThanOrEqual(20);
   });
 });
+
+/** Invented days: audio in the morning, a photo, a diary entry. */
+function createDay(date: string, title: string, startPlainTimeString: string, endPlainTimeString: string): CalendarDay {
+  return {
+    date,
+    title,
+    place: "Markt <Ost>",
+    marks: [
+      {
+        calendarMarkKind: "audio",
+        startPlainDateTimeMs: getPlainDateTimeMsAt(date, startPlainTimeString),
+        endPlainDateTimeMs: getPlainDateTimeMsAt(date, endPlainTimeString),
+      },
+      {
+        calendarMarkKind: "photo",
+        startPlainDateTimeMs: getPlainDateTimeMsAt(date, startPlainTimeString),
+        endPlainDateTimeMs: getPlainDateTimeMsAt(date, startPlainTimeString),
+      },
+      {
+        calendarMarkKind: "diary",
+        startPlainDateTimeMs: getPlainDateTimeMsAt(date, endPlainTimeString),
+        endPlainDateTimeMs: getPlainDateTimeMsAt(date, endPlainTimeString),
+      },
+    ],
+  };
+}
+
+function getPlainDateTimeMsAt(plainDateString: string, plainTimeString: string) {
+  return toPlainDateTimeMs(Temporal.PlainDate.from(plainDateString).toPlainDateTime(plainTimeString));
+}

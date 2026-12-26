@@ -9,16 +9,6 @@ import { MontageAudioMenu } from "./MontageAudioMenu.tsx";
 import { formatMontageAudio, formatMontageCut, formatMontageVideoSettings } from "./exportTexts.ts";
 import styles from "./MontageVideoSettings.module.css";
 
-/** The two cuts of the montage as values of a choice. */
-const MONTAGE_CUTS = {
-  /** As long as the session. */
-  realtime: true,
-  /** Skips the time between episodes. */
-  byEpisodes: false,
-} as const satisfies Record<string, boolean>;
-/** A cut of the montage (`MONTAGE_CUTS`). */
-type MontageCut = keyof typeof MONTAGE_CUTS;
-
 /** What the video settings need to know. */
 export interface MontageVideoSettingsProps {
   projectExportDefaults: ProjectExportDefaults;
@@ -29,6 +19,137 @@ export interface MontageVideoSettingsProps {
   /** Open from the start and not to be folded: before the first export. */
   isAlwaysOpen: boolean;
   onChangeProjectExportDefaults: (patch: Partial<ProjectExportDefaults>) => void;
+}
+
+/** The two cuts of the montage as values of a choice. */
+const MONTAGE_CUTS = {
+  /** As long as the session. */
+  realtime: true,
+  /** Skips the time between episodes. */
+  byEpisodes: false,
+} as const satisfies Record<string, boolean>;
+/** A cut of the montage (`MONTAGE_CUTS`). */
+type MontageCut = keyof typeof MONTAGE_CUTS;
+
+/**
+ * The settings of the montage video, below its row in the list of files. Before the first export they stand open
+ * (design `ordner-erste`): resolution, frames per second, quality and cut as choices, the size they give, the sound
+ * with the menu “Ton ändern”, and the note that they apply to all sessions of the project. Afterwards they are one
+ * line (design `ordner`) with the link “Ändern”, which opens the choices below it; “Einklappen” closes them again.
+ * Every choice saves at once into the project's defaults.
+ */
+export function MontageVideoSettings(props: MontageVideoSettingsProps) {
+  const { i18n } = useLingui();
+  const [isOpenedByChange, setIsOpenedByChange] = useState(false);
+  const settingsId = useId();
+  const summaryId = useId();
+  const { projectExportDefaults } = props;
+  if (props.isAlwaysOpen)
+    return (
+      <section className={styles.montageVideoSettings}>
+        <OpenSettings {...props} />
+        <p className={styles.appliesToAll}>
+          <Trans comment="Room “Ausgabe”, below the open video settings before the first export">
+            Was du hier einstellst, gilt ab jetzt für alle Einsätze des Projekts.
+          </Trans>
+        </p>
+      </section>
+    );
+  const isRealtime = projectExportDefaults.realtime || !props.formsEpisodes;
+  return (
+    <section className={styles.montageVideoSettings}>
+      <div className={styles.summary}>
+        <p id={summaryId}>{formatMontageVideoSettings(projectExportDefaults, isRealtime, i18n)}</p>
+        <LinkButton
+          aria-expanded={isOpenedByChange}
+          aria-controls={settingsId}
+          // Read out alone, “Ändern” does not say what; the line before it does.
+          aria-describedby={summaryId}
+          onClick={() => setIsOpenedByChange(!isOpenedByChange)}
+        >
+          {isOpenedByChange ? (
+            <Trans comment="Room “Ausgabe”, video settings: link that folds the choices away again">Einklappen</Trans>
+          ) : (
+            <Trans comment="Room “Ausgabe”, video settings: link that opens the choices below the line of settings">
+              Ändern
+            </Trans>
+          )}
+        </LinkButton>
+      </div>
+      <p className={styles.appliesToAll}>
+        <EstimatedSize montageVideoSizeBytes={props.montageVideoSizeBytes} />
+        {" · "}
+        <Trans comment="Room “Ausgabe”, below the line of video settings, continues “ergibt etwa 2,1 GB · ”">
+          gilt für alle Einsätze des Projekts
+        </Trans>
+      </p>
+      <div id={settingsId} hidden={!isOpenedByChange}>
+        {isOpenedByChange && <OpenSettings {...props} />}
+      </div>
+    </section>
+  );
+}
+
+/** The four choices (resolution, frames per second, quality, cut), the size they give, and the sound. */
+function OpenSettings(props: MontageVideoSettingsProps) {
+  const { i18n, t } = useLingui();
+  const { projectExportDefaults, formsEpisodes } = props;
+  const qualities = Object.keys(MONTAGE_QUALITIES) as MontageQuality[];
+  const captions = {
+    resolution: t({ comment: "Room “Ausgabe”, video settings: caption of a choice", message: "Auflösung" }),
+    frameRate: t({ comment: "Room “Ausgabe”, video settings: caption of a choice", message: "Bilder je Sekunde" }),
+    quality: t({ comment: "Room “Ausgabe”, video settings: caption of a choice", message: "Qualität" }),
+    cut: t({ comment: "Room “Ausgabe”, video settings: caption of a choice", message: "Schnitt" }),
+  };
+  return (
+    <div className={styles.openSettings}>
+      <SettingGroup caption={captions.resolution}>
+        <Segmented
+          size="sm"
+          label={captions.resolution}
+          value={String(projectExportDefaults.videoHeight)}
+          onChange={(videoHeight) => props.onChangeProjectExportDefaults({ videoHeight: Number(videoHeight) })}
+          choices={RESOLUTIONS.map((height) => ({ value: String(height), label: formatVideoHeight(height) }))}
+        />
+      </SettingGroup>
+      <SettingGroup caption={captions.frameRate}>
+        <Segmented
+          size="sm"
+          label={captions.frameRate}
+          value={String(projectExportDefaults.videoFps)}
+          onChange={(videoFps) => props.onChangeProjectExportDefaults({ videoFps: Number(videoFps) })}
+          choices={FRAME_RATES.map((frameRate) => ({ value: String(frameRate), label: String(frameRate) }))}
+        />
+      </SettingGroup>
+      <SettingGroup caption={captions.quality} hint={t`Klein: zum Weitergeben. Hoch: wenn Details im Bild zählen.`}>
+        <Segmented
+          size="sm"
+          label={captions.quality}
+          value={projectExportDefaults.videoQuality}
+          onChange={(videoQuality) => props.onChangeProjectExportDefaults({ videoQuality })}
+          choices={qualities.map((quality) => ({ value: quality, label: t(MONTAGE_QUALITY_TEXT[quality]) }))}
+        />
+      </SettingGroup>
+      <CutChoice {...props} caption={captions.cut} />
+      <output className={styles.estimate}>
+        {!projectExportDefaults.realtime && !formsEpisodes && (
+          <>
+            <Trans comment="Room “Ausgabe”, video settings: the project's default is “Nach Episoden”, but this session forms none and gets real time">
+              (Vorgabe: nach Episoden)
+            </Trans>{" "}
+          </>
+        )}
+        <EstimatedSize montageVideoSizeBytes={props.montageVideoSizeBytes} />
+      </output>
+      <div className={styles.audio}>
+        <p>{formatMontageAudio(projectExportDefaults, i18n)}</p>
+        <MontageAudioMenu
+          projectExportDefaults={projectExportDefaults}
+          onChangeProjectExportDefaults={props.onChangeProjectExportDefaults}
+        />
+      </div>
+    </div>
+  );
 }
 
 /**
@@ -107,126 +228,5 @@ function CutChoice(props: MontageVideoSettingsProps & { caption: string }) {
         }))}
       />
     </SettingGroup>
-  );
-}
-
-/** The four choices (resolution, frames per second, quality, cut), the size they give, and the sound. */
-function OpenSettings(props: MontageVideoSettingsProps) {
-  const { i18n, t } = useLingui();
-  const { projectExportDefaults, formsEpisodes } = props;
-  const qualities = Object.keys(MONTAGE_QUALITIES) as MontageQuality[];
-  const captions = {
-    resolution: t({ comment: "Room “Ausgabe”, video settings: caption of a choice", message: "Auflösung" }),
-    frameRate: t({ comment: "Room “Ausgabe”, video settings: caption of a choice", message: "Bilder je Sekunde" }),
-    quality: t({ comment: "Room “Ausgabe”, video settings: caption of a choice", message: "Qualität" }),
-    cut: t({ comment: "Room “Ausgabe”, video settings: caption of a choice", message: "Schnitt" }),
-  };
-  return (
-    <div className={styles.openSettings}>
-      <SettingGroup caption={captions.resolution}>
-        <Segmented
-          size="sm"
-          label={captions.resolution}
-          value={String(projectExportDefaults.videoHeight)}
-          onChange={(videoHeight) => props.onChangeProjectExportDefaults({ videoHeight: Number(videoHeight) })}
-          choices={RESOLUTIONS.map((height) => ({ value: String(height), label: formatVideoHeight(height) }))}
-        />
-      </SettingGroup>
-      <SettingGroup caption={captions.frameRate}>
-        <Segmented
-          size="sm"
-          label={captions.frameRate}
-          value={String(projectExportDefaults.videoFps)}
-          onChange={(videoFps) => props.onChangeProjectExportDefaults({ videoFps: Number(videoFps) })}
-          choices={FRAME_RATES.map((frameRate) => ({ value: String(frameRate), label: String(frameRate) }))}
-        />
-      </SettingGroup>
-      <SettingGroup caption={captions.quality} hint={t`Klein: zum Weitergeben. Hoch: wenn Details im Bild zählen.`}>
-        <Segmented
-          size="sm"
-          label={captions.quality}
-          value={projectExportDefaults.videoQuality}
-          onChange={(videoQuality) => props.onChangeProjectExportDefaults({ videoQuality })}
-          choices={qualities.map((quality) => ({ value: quality, label: t(MONTAGE_QUALITY_TEXT[quality]) }))}
-        />
-      </SettingGroup>
-      <CutChoice {...props} caption={captions.cut} />
-      <output className={styles.estimate}>
-        {!projectExportDefaults.realtime && !formsEpisodes && (
-          <>
-            <Trans comment="Room “Ausgabe”, video settings: the project's default is “Nach Episoden”, but this session forms none and gets real time">
-              (Vorgabe: nach Episoden)
-            </Trans>{" "}
-          </>
-        )}
-        <EstimatedSize montageVideoSizeBytes={props.montageVideoSizeBytes} />
-      </output>
-      <div className={styles.audio}>
-        <p>{formatMontageAudio(projectExportDefaults, i18n)}</p>
-        <MontageAudioMenu
-          projectExportDefaults={projectExportDefaults}
-          onChangeProjectExportDefaults={props.onChangeProjectExportDefaults}
-        />
-      </div>
-    </div>
-  );
-}
-
-/**
- * The settings of the montage video, below its row in the list of files. Before the first export they stand open
- * (design `ordner-erste`): resolution, frames per second, quality and cut as choices, the size they give, the sound
- * with the menu “Ton ändern”, and the note that they apply to all sessions of the project. Afterwards they are one
- * line (design `ordner`) with the link “Ändern”, which opens the choices below it; “Einklappen” closes them again.
- * Every choice saves at once into the project's defaults.
- */
-export function MontageVideoSettings(props: MontageVideoSettingsProps) {
-  const { i18n } = useLingui();
-  const [isOpenedByChange, setIsOpenedByChange] = useState(false);
-  const settingsId = useId();
-  const summaryId = useId();
-  const { projectExportDefaults } = props;
-  if (props.isAlwaysOpen)
-    return (
-      <section className={styles.montageVideoSettings}>
-        <OpenSettings {...props} />
-        <p className={styles.appliesToAll}>
-          <Trans comment="Room “Ausgabe”, below the open video settings before the first export">
-            Was du hier einstellst, gilt ab jetzt für alle Einsätze des Projekts.
-          </Trans>
-        </p>
-      </section>
-    );
-  const isRealtime = projectExportDefaults.realtime || !props.formsEpisodes;
-  return (
-    <section className={styles.montageVideoSettings}>
-      <div className={styles.summary}>
-        <p id={summaryId}>{formatMontageVideoSettings(projectExportDefaults, isRealtime, i18n)}</p>
-        <LinkButton
-          aria-expanded={isOpenedByChange}
-          aria-controls={settingsId}
-          // Read out alone, “Ändern” does not say what; the line before it does.
-          aria-describedby={summaryId}
-          onClick={() => setIsOpenedByChange(!isOpenedByChange)}
-        >
-          {isOpenedByChange ? (
-            <Trans comment="Room “Ausgabe”, video settings: link that folds the choices away again">Einklappen</Trans>
-          ) : (
-            <Trans comment="Room “Ausgabe”, video settings: link that opens the choices below the line of settings">
-              Ändern
-            </Trans>
-          )}
-        </LinkButton>
-      </div>
-      <p className={styles.appliesToAll}>
-        <EstimatedSize montageVideoSizeBytes={props.montageVideoSizeBytes} />
-        {" · "}
-        <Trans comment="Room “Ausgabe”, below the line of video settings, continues “ergibt etwa 2,1 GB · ”">
-          gilt für alle Einsätze des Projekts
-        </Trans>
-      </p>
-      <div id={settingsId} hidden={!isOpenedByChange}>
-        {isOpenedByChange && <OpenSettings {...props} />}
-      </div>
-    </section>
   );
 }

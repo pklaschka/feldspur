@@ -61,6 +61,8 @@ export default defineConfig({
           "feldspur/uppercase-abbreviations": "error",
           "feldspur/retired-words": "error",
           "feldspur/folder-not-dir": "error",
+          "feldspur/module-functions": "error",
+          "feldspur/module-order": "error",
         },
       },
       {

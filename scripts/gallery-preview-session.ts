@@ -12,14 +12,6 @@ import { ENVELOPE_RATE, packEnvelope } from "@feldspur/media";
 export const SESSION_ID = "session-1";
 const SESSION_DAY = Temporal.PlainDate.from("2026-09-14");
 
-/** A time of day on the day of the session, “10:41:07”, as `PlainDateTimeMs`; “00:20+1” on the day after. */
-const at = (plainTimeString: string) => {
-  const [plainTime = "", daysLater = "0"] = plainTimeString.split("+");
-  return toPlainDateTimeMs(
-    SESSION_DAY.add({ days: Number(daysLater) }).toPlainDateTime(Temporal.PlainTime.from(plainTime)),
-  );
-};
-
 /** How far the clocks of the devices run ahead (`clockOffsetMs`); the camera's (`camera`) is not synced. */
 const CLOCK_OFFSET_MS = {
   recorder: 0,
@@ -33,6 +25,67 @@ const CLOCK_OFFSET_MS = {
 } as const satisfies Record<string, number>;
 
 type DeviceId = keyof typeof CLOCK_OFFSET_MS;
+
+/** Loudness of the made-up recordings: talk in bursts over a quiet market, and what an idle gap sounds like, in dBFS. */
+const TALK_DB = -24;
+const MARKET_DB = -48;
+const IDLE_DB = -80;
+
+/** The recorder: the session's reference clock. */
+export const RECORDER = {
+  id: "recorder",
+  label: "Audiorekorder ZOOM",
+  isReference: true,
+  offsetBasis: "reference",
+} as const;
+
+/** Photo numbers with their times of day; the further photos of a stack follow their main photo without one. */
+const PHOTOS = [
+  { photoNumber: 1, plainTimeString: "09:57", stackedPhotoNumbers: [] },
+  {
+    photoNumber: 2,
+    plainTimeString: "10:14",
+    stackedPhotoNumbers: [3, 4, 5],
+    imageDescription: "Marktstand mit rot-weißer Plane, davor zwei Personen im Gespräch.",
+  },
+  { photoNumber: 6, plainTimeString: "10:19", stackedPhotoNumbers: [7, 8] },
+  { photoNumber: 9, plainTimeString: "10:36", stackedPhotoNumbers: [] },
+  { photoNumber: 10, plainTimeString: "10:41", stackedPhotoNumbers: [] },
+  { photoNumber: 11, plainTimeString: "11:02", stackedPhotoNumbers: [] },
+  { photoNumber: 12, plainTimeString: "11:50", stackedPhotoNumbers: [] },
+  { photoNumber: 13, plainTimeString: "12:20", stackedPhotoNumbers: [] },
+  // The montage runs one more minute after the last photo and so ends at 13:42, as in the designs.
+  { photoNumber: 14, plainTimeString: "13:41", stackedPhotoNumbers: [] },
+] as const;
+
+/** What was transcribed: source, time of day, who speaks, text. The lines from 10:40:25 on are those of the designs. */
+const TRANSCRIPT_LINES = [
+  ["a1", "10:05:12", "I", "Wir sind jetzt am Eingang, es ist noch ruhig."],
+  ["a1", "10:06:40", "B2", "Um halb elf wird es voll, dann kommen alle auf einmal."],
+  ["v1", "10:12:30", "B1", "Der Stand daneben ist heute leer geblieben."],
+  ["v2", "10:38:20", "I", "Und wie lange stehen Sie schon an diesem Platz?"],
+  ["v2", "10:38:31", "B1", "Seit vierzehn Jahren. Erst mit meinem Vater, dann allein."],
+  ["v2", "10:39:48", "B1", "Und dann hat sie gesagt, der Stand muss drei Meter weiter nach links."],
+  ["v2", "10:40:02", "B2", "Drei Meter. Wegen der Feuerwehrzufahrt, ja."],
+  ["v2", "10:40:25", "B1", "Das war letztes Jahr noch kein Thema. Da standen wir immer bis an die Ecke."],
+  ["v2", "10:40:51", "I", "Wer entscheidet das denn?"],
+  ["v2", "10:41:03", "B1", "Die Marktaufsicht. Also offiziell das Ordnungsamt, aber hier kommt immer dieselbe Frau."],
+  ["v2", "10:41:30", "B2", "Die ist eigentlich ganz in Ordnung."],
+  ["v4", "11:48:10", "I", "Seit wann hängt der neue Plan aus?"],
+  ["v4", "11:48:22", "B2", "Seit Montag. Aber gelesen hat ihn hier keiner."],
+  ["a2", "13:20:05", "B1", "Jetzt bauen die Ersten schon ab."],
+] as const;
+
+/** The session of the designs `vorschau` and `vorschau-kontext`. */
+export function createDesignStore(): ProjectStore {
+  const store = createMarketStore(true);
+  addDevices(store);
+  addRecordings(store);
+  addPhotos(store);
+  addDiary(store);
+  addTranscriptLines(store);
+  return store;
+}
 
 /** Adds a file whose device's clock showed `startPlainTimeString` plus the clock's offset. */
 export function addFile(
@@ -63,10 +116,50 @@ export function addFile(
   });
 }
 
-/** Loudness of the made-up recordings: talk in bursts over a quiet market, and what an idle gap sounds like, in dBFS. */
-const TALK_DB = -24;
-const MARKET_DB = -48;
-const IDLE_DB = -80;
+/** Adds a recording with its waveform. */
+export function addRecording(
+  store: ProjectStore,
+  file: Parameters<typeof addFile>[1],
+  startPlainTimeString: string,
+  endPlainTimeString: string,
+  idleRange?: [string, string],
+): void {
+  addFile(store, file, startPlainTimeString, endPlainTimeString);
+  addAudioAnalysis(store, file.id, startPlainTimeString, idleRange);
+}
+
+/** An empty project in memory with the session of the designs. */
+export function createMarketStore(hasEpisodes: boolean): ProjectStore {
+  const store = ProjectStore.create(":memory:", { projectName: "Stadtteilmärkte" });
+  store.addSession({
+    id: SESSION_ID,
+    title: "Wochenmarkt, zweiter Besuch",
+    date: SESSION_DAY.toString(),
+    place: "Marktplatz",
+    episodes: hasEpisodes,
+  });
+  return store;
+}
+
+/** Researchers and devices of the designs; the clock of the camera “Fotos Marktstand” is not synced. */
+export function addDevices(store: ProjectStore): void {
+  store.addPerson({ id: "ta", name: "Testperson A", short: "TA" });
+  store.addPerson({ id: "tb", name: "Testperson B", short: "TB" });
+  const base = { sessionId: SESSION_ID };
+  store.addDevice({ ...base, ...RECORDER, personId: "tb" });
+  // Synced by the clap in `addRecordings`.
+  store.addDevice({ ...base, id: "tripod", label: "Kamera Stativ", personId: "tb" });
+  store.addDevice({
+    ...base,
+    id: "phone",
+    label: "Handy Testperson A",
+    personId: "ta",
+    offsetBasis: "manual",
+    clockOffsetMs: CLOCK_OFFSET_MS.phone,
+  });
+  store.addDevice({ ...base, id: "camera", label: "Fotos Marktstand", personId: "tb" });
+  store.addDevice({ ...base, id: "diary", label: "Tagebuch", personId: "ta" });
+}
 
 /**
  * Adds a made-up audio analysis, so the viewer draws a waveform. The same recording always gets the same one.
@@ -112,57 +205,12 @@ function addAudioAnalysis(
   });
 }
 
-/** Adds a recording with its waveform. */
-export function addRecording(
-  store: ProjectStore,
-  file: Parameters<typeof addFile>[1],
-  startPlainTimeString: string,
-  endPlainTimeString: string,
-  idleRange?: [string, string],
-): void {
-  addFile(store, file, startPlainTimeString, endPlainTimeString);
-  addAudioAnalysis(store, file.id, startPlainTimeString, idleRange);
-}
-
-/** An empty project in memory with the session of the designs. */
-export function createMarketStore(hasEpisodes: boolean): ProjectStore {
-  const store = ProjectStore.create(":memory:", { projectName: "Stadtteilmärkte" });
-  store.addSession({
-    id: SESSION_ID,
-    title: "Wochenmarkt, zweiter Besuch",
-    date: SESSION_DAY.toString(),
-    place: "Marktplatz",
-    episodes: hasEpisodes,
-  });
-  return store;
-}
-
-/** The recorder: the session's reference clock. */
-export const RECORDER = {
-  id: "recorder",
-  label: "Audiorekorder ZOOM",
-  isReference: true,
-  offsetBasis: "reference",
-} as const;
-
-/** Researchers and devices of the designs; the clock of the camera “Fotos Marktstand” is not synced. */
-export function addDevices(store: ProjectStore): void {
-  store.addPerson({ id: "ta", name: "Testperson A", short: "TA" });
-  store.addPerson({ id: "tb", name: "Testperson B", short: "TB" });
-  const base = { sessionId: SESSION_ID };
-  store.addDevice({ ...base, ...RECORDER, personId: "tb" });
-  // Synced by the clap in `addRecordings`.
-  store.addDevice({ ...base, id: "tripod", label: "Kamera Stativ", personId: "tb" });
-  store.addDevice({
-    ...base,
-    id: "phone",
-    label: "Handy Testperson A",
-    personId: "ta",
-    offsetBasis: "manual",
-    clockOffsetMs: CLOCK_OFFSET_MS.phone,
-  });
-  store.addDevice({ ...base, id: "camera", label: "Fotos Marktstand", personId: "tb" });
-  store.addDevice({ ...base, id: "diary", label: "Tagebuch", personId: "ta" });
+/** A time of day on the day of the session, “10:41:07”, as `PlainDateTimeMs`; “00:20+1” on the day after. */
+function at(plainTimeString: string) {
+  const [plainTime = "", daysLater = "0"] = plainTimeString.split("+");
+  return toPlainDateTimeMs(
+    SESSION_DAY.add({ days: Number(daysLater) }).toPlainDateTime(Temporal.PlainTime.from(plainTime)),
+  );
 }
 
 /** The recordings of the designs, and the clap that syncs the camera on the tripod with the recorder. */
@@ -198,25 +246,6 @@ function addRecordings(store: ProjectStore): void {
     b: { sourceId: "v2", atMediaMs: at("10:36:10") - at("10:33") },
   });
 }
-
-/** Photo numbers with their times of day; the further photos of a stack follow their main photo without one. */
-const PHOTOS = [
-  { photoNumber: 1, plainTimeString: "09:57", stackedPhotoNumbers: [] },
-  {
-    photoNumber: 2,
-    plainTimeString: "10:14",
-    stackedPhotoNumbers: [3, 4, 5],
-    imageDescription: "Marktstand mit rot-weißer Plane, davor zwei Personen im Gespräch.",
-  },
-  { photoNumber: 6, plainTimeString: "10:19", stackedPhotoNumbers: [7, 8] },
-  { photoNumber: 9, plainTimeString: "10:36", stackedPhotoNumbers: [] },
-  { photoNumber: 10, plainTimeString: "10:41", stackedPhotoNumbers: [] },
-  { photoNumber: 11, plainTimeString: "11:02", stackedPhotoNumbers: [] },
-  { photoNumber: 12, plainTimeString: "11:50", stackedPhotoNumbers: [] },
-  { photoNumber: 13, plainTimeString: "12:20", stackedPhotoNumbers: [] },
-  // The montage runs one more minute after the last photo and so ends at 13:42, as in the designs.
-  { photoNumber: 14, plainTimeString: "13:41", stackedPhotoNumbers: [] },
-] as const;
 
 /** The 14 photos of the designs; 9 stand on their own and lie uncertain, because their camera's clock is not synced. */
 function addPhotos(store: ProjectStore): void {
@@ -313,24 +342,6 @@ function addDiary(store: ProjectStore): void {
   });
 }
 
-/** What was transcribed: source, time of day, who speaks, text. The lines from 10:40:25 on are those of the designs. */
-const TRANSCRIPT_LINES = [
-  ["a1", "10:05:12", "I", "Wir sind jetzt am Eingang, es ist noch ruhig."],
-  ["a1", "10:06:40", "B2", "Um halb elf wird es voll, dann kommen alle auf einmal."],
-  ["v1", "10:12:30", "B1", "Der Stand daneben ist heute leer geblieben."],
-  ["v2", "10:38:20", "I", "Und wie lange stehen Sie schon an diesem Platz?"],
-  ["v2", "10:38:31", "B1", "Seit vierzehn Jahren. Erst mit meinem Vater, dann allein."],
-  ["v2", "10:39:48", "B1", "Und dann hat sie gesagt, der Stand muss drei Meter weiter nach links."],
-  ["v2", "10:40:02", "B2", "Drei Meter. Wegen der Feuerwehrzufahrt, ja."],
-  ["v2", "10:40:25", "B1", "Das war letztes Jahr noch kein Thema. Da standen wir immer bis an die Ecke."],
-  ["v2", "10:40:51", "I", "Wer entscheidet das denn?"],
-  ["v2", "10:41:03", "B1", "Die Marktaufsicht. Also offiziell das Ordnungsamt, aber hier kommt immer dieselbe Frau."],
-  ["v2", "10:41:30", "B2", "Die ist eigentlich ganz in Ordnung."],
-  ["v4", "11:48:10", "I", "Seit wann hängt der neue Plan aus?"],
-  ["v4", "11:48:22", "B2", "Seit Montag. Aber gelesen hat ihn hier keiner."],
-  ["a2", "13:20:05", "B1", "Jetzt bauen die Ersten schon ab."],
-] as const;
-
 function addTranscriptLines(store: ProjectStore): void {
   const startPlainDateTimeMsBySourceId = {
     a1: at("10:02"),
@@ -348,15 +359,4 @@ function addTranscriptLines(store: ProjectStore): void {
       text,
     })),
   );
-}
-
-/** The session of the designs `vorschau` and `vorschau-kontext`. */
-export function createDesignStore(): ProjectStore {
-  const store = createMarketStore(true);
-  addDevices(store);
-  addRecordings(store);
-  addPhotos(store);
-  addDiary(store);
-  addTranscriptLines(store);
-  return store;
 }

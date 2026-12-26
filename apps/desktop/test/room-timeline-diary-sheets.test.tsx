@@ -13,38 +13,18 @@ import { click, closeApps, openApp } from "./shell-app.tsx";
 import { interact, mount } from "./ui-render.tsx";
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
+const DIARY_TASK = `/session/${SESSION_ID}/timeline/diary`;
+/** The image scan T-01, which the PDF scan T-02 follows. */
+const IMAGE_SCAN_PAGE = `${DIARY_TASK}?scan=${IMAGE_SCAN_ID}&scanPageIndex=0`;
+
 // happy-dom cannot run pdf.js: every PDF page fails to draw, and the page says so in the picture's place.
 vi.mock("pdfjs-dist", () => ({
   GlobalWorkerOptions: {},
   getDocument: () => ({ promise: Promise.reject(new TypeError("no pdf.js in tests")) }),
 }));
 
-const DIARY_TASK = `/session/${SESSION_ID}/timeline/diary`;
-/** The image scan T-01, which the PDF scan T-02 follows. */
-const IMAGE_SCAN_PAGE = `${DIARY_TASK}?scan=${IMAGE_SCAN_ID}&scanPageIndex=0`;
-
-/** The session with its two diary scans from the given notebooks (devices). */
-const getViewWithNotebooks = (imageNotebook: string | null, pdfNotebook: string | null): SessionView => ({
-  ...DIARY_VIEW,
-  sources: DIARY_VIEW.sources.map((source) =>
-    source.id === IMAGE_SCAN_ID
-      ? { ...source, deviceId: imageNotebook }
-      : source.id === PDF_SCAN_ID
-        ? { ...source, deviceId: pdfNotebook }
-        : source,
-  ),
-});
 /** Both diary scans from the same notebook: the PDF follows the image. */
 const VIEW_WITH_ONE_NOTEBOOK = getViewWithNotebooks("notebook", "notebook");
-
-const getButton = (name: string) =>
-  [...document.querySelectorAll("main button")].find(
-    (button) => button.getAttribute("aria-label") === name || button.textContent === name,
-  );
-const getPageNumberingSheet = () => document.querySelector<HTMLDialogElement>("dialog[popover]:has(table)");
-
-const openDiaryTask = (at: string, sessionView: SessionView, calls: Partial<Platform> = {}) =>
-  openApp(at, PROJECT, { getSession: async () => sessionView, ...calls });
 
 describe("task “Tagebuch”: sheets", () => {
   beforeEach(() => standInForPlayersAndWebAudio());
@@ -182,3 +162,30 @@ describe("sheet “Seitenzählung” on its own", () => {
     expect(togglePopover.mock.results.every((result) => result.type === "return")).toBe(true);
   });
 });
+
+/** The session with its two diary scans from the given notebooks (devices). */
+function getViewWithNotebooks(imageNotebook: string | null, pdfNotebook: string | null): SessionView {
+  return {
+    ...DIARY_VIEW,
+    sources: DIARY_VIEW.sources.map((source) =>
+      source.id === IMAGE_SCAN_ID
+        ? { ...source, deviceId: imageNotebook }
+        : source.id === PDF_SCAN_ID
+          ? { ...source, deviceId: pdfNotebook }
+          : source,
+    ),
+  };
+}
+
+function getButton(name: string) {
+  return [...document.querySelectorAll("main button")].find(
+    (button) => button.getAttribute("aria-label") === name || button.textContent === name,
+  );
+}
+function getPageNumberingSheet() {
+  return document.querySelector<HTMLDialogElement>("dialog[popover]:has(table)");
+}
+
+function openDiaryTask(at: string, sessionView: SessionView, calls: Partial<Platform> = {}) {
+  return openApp(at, PROJECT, { getSession: async () => sessionView, ...calls });
+}

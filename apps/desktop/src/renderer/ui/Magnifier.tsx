@@ -5,15 +5,6 @@
 import { useEffect, useRef } from "react";
 import styles from "./Magnifier.module.css";
 
-/** A point on the picture as shown: fractions of its width (`x`) and height (`y`), 0 … 1 from the top left. */
-interface MagnifierPoint {
-  x: number;
-  y: number;
-}
-
-/** What the lens can copy from: a picture, a drawn canvas or a video frame. */
-type MagnifiedElement = HTMLImageElement | HTMLCanvasElement | HTMLVideoElement;
-
 /** Properties of `Magnifier`. */
 export interface MagnifierProps {
   /**
@@ -32,48 +23,17 @@ export interface MagnifierProps {
   magnification?: number;
 }
 
+/** A point on the picture as shown: fractions of its width (`x`) and height (`y`), 0 … 1 from the top left. */
+interface MagnifierPoint {
+  x: number;
+  y: number;
+}
+
+/** What the lens can copy from: a picture, a drawn canvas or a video frame. */
+type MagnifiedElement = HTMLImageElement | HTMLCanvasElement | HTMLVideoElement;
+
 /** Clockwise, as CSS turns a picture: one degree. */
 const DEGREE_RADIANS = Math.PI / 180;
-
-/** The size of what the magnified element holds, as drawn into its place. */
-function getNaturalSize(element: MagnifiedElement): { width: number; height: number } {
-  if (element instanceof HTMLImageElement) return { width: element.naturalWidth, height: element.naturalHeight };
-  if (element instanceof HTMLVideoElement) return { width: element.videoWidth, height: element.videoHeight };
-  return { width: element.width, height: element.height };
-}
-
-/**
- * Draws into the lens what lies around `point` of the shown area, `magnification` times larger: the element is drawn
- * as it is shown (turned), scaled so that the point lands in the middle of the lens.
- */
-function drawLens(
-  lensCanvas: HTMLCanvasElement,
-  shownArea: Element,
-  element: MagnifiedElement,
-  point: MagnifierPoint,
-  rotationDegrees: number,
-  magnification: number,
-): void {
-  const context = lensCanvas.getContext("2d");
-  const { width: shownWidth, height: shownHeight } = shownArea.getBoundingClientRect();
-  const lensSizePx = lensCanvas.getBoundingClientRect().width;
-  if (!context || lensSizePx === 0 || getNaturalSize(element).width === 0) return;
-  const pixelRatio = window.devicePixelRatio || 1;
-  lensCanvas.width = Math.round(lensSizePx * pixelRatio);
-  lensCanvas.height = lensCanvas.width;
-  // In the file's own direction, the picture is as wide as the shown area is high when it is turned sideways.
-  const isTurnedSideways = rotationDegrees % 180 === 90;
-  const fileWidth = isTurnedSideways ? shownHeight : shownWidth;
-  const fileHeight = isTurnedSideways ? shownWidth : shownHeight;
-  context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-  context.clearRect(0, 0, lensSizePx, lensSizePx);
-  context.translate(lensSizePx / 2, lensSizePx / 2);
-  context.scale(magnification, magnification);
-  context.translate(-point.x * shownWidth, -point.y * shownHeight);
-  context.translate(shownWidth / 2, shownHeight / 2);
-  context.rotate(rotationDegrees * DEGREE_RADIANS);
-  context.drawImage(element, -fileWidth / 2, -fileHeight / 2, fileWidth, fileHeight);
-}
 
 /**
  * A round lens that shows the spot of a picture under the pointer twice as large (`magnification`). Put it as the last
@@ -139,4 +99,44 @@ export function Magnifier(props: MagnifierProps) {
     };
   }, [getMagnifiedElement, restingX, restingY, rotationDegrees, magnification]);
   return <canvas ref={lens} className={styles.magnifier} aria-hidden="true" hidden />;
+}
+
+/**
+ * Draws into the lens what lies around `point` of the shown area, `magnification` times larger: the element is drawn
+ * as it is shown (turned), scaled so that the point lands in the middle of the lens.
+ */
+function drawLens(
+  lensCanvas: HTMLCanvasElement,
+  shownArea: Element,
+  element: MagnifiedElement,
+  point: MagnifierPoint,
+  rotationDegrees: number,
+  magnification: number,
+): void {
+  const context = lensCanvas.getContext("2d");
+  const { width: shownWidth, height: shownHeight } = shownArea.getBoundingClientRect();
+  const lensSizePx = lensCanvas.getBoundingClientRect().width;
+  if (!context || lensSizePx === 0 || getNaturalSize(element).width === 0) return;
+  const pixelRatio = window.devicePixelRatio || 1;
+  lensCanvas.width = Math.round(lensSizePx * pixelRatio);
+  lensCanvas.height = lensCanvas.width;
+  // In the file's own direction, the picture is as wide as the shown area is high when it is turned sideways.
+  const isTurnedSideways = rotationDegrees % 180 === 90;
+  const fileWidth = isTurnedSideways ? shownHeight : shownWidth;
+  const fileHeight = isTurnedSideways ? shownWidth : shownHeight;
+  context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  context.clearRect(0, 0, lensSizePx, lensSizePx);
+  context.translate(lensSizePx / 2, lensSizePx / 2);
+  context.scale(magnification, magnification);
+  context.translate(-point.x * shownWidth, -point.y * shownHeight);
+  context.translate(shownWidth / 2, shownHeight / 2);
+  context.rotate(rotationDegrees * DEGREE_RADIANS);
+  context.drawImage(element, -fileWidth / 2, -fileHeight / 2, fileWidth, fileHeight);
+}
+
+/** The size of what the magnified element holds, as drawn into its place. */
+function getNaturalSize(element: MagnifiedElement): { width: number; height: number } {
+  if (element instanceof HTMLImageElement) return { width: element.naturalWidth, height: element.naturalHeight };
+  if (element instanceof HTMLVideoElement) return { width: element.videoWidth, height: element.videoHeight };
+  return { width: element.width, height: element.height };
 }

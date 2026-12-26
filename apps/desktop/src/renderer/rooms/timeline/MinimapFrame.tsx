@@ -4,6 +4,14 @@ import { formatPercent, getPlainDateTimeMsAtAxisFraction, formatMoment, type Axi
 import type { TimelineViewport } from "./timelineViewport.ts";
 import styles from "./MinimapFrame.module.css";
 
+/** Properties of `MinimapFrame`. */
+export interface MinimapFrameProps {
+  axisRange: AxisRange;
+  viewport: TimelineViewport;
+  /** Id of the scrolling element of the tracks, which the frame moves. */
+  timelineId: string;
+}
+
 /** The arrow keys move the frame by this fraction of its own length. */
 const KEY_STEP_FRAME_FRACTION = 0.1;
 
@@ -18,14 +26,6 @@ const FRAME_KEY_TARGETS = {
   Home: () => 0,
   End: (_startAxisFraction, lengthAxisFraction) => 1 - lengthAxisFraction,
 } as const satisfies Record<string, (startAxisFraction: number, lengthAxisFraction: number) => number>;
-
-/** Properties of `MinimapFrame`. */
-export interface MinimapFrameProps {
-  axisRange: AxisRange;
-  viewport: TimelineViewport;
-  /** Id of the scrolling element of the tracks, which the frame moves. */
-  timelineId: string;
-}
 
 /**
  * The frame on the minimap (`TimelineMinimap`) around the part the tracks show. It is the tracks' scrollbar: ← → Home

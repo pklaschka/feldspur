@@ -14,33 +14,12 @@ import { getPlainDateTimeMsAtMediaMs } from "../src/renderer/session/placement.t
 import { interact, mount } from "./ui-render.tsx";
 
 const TEN_O_CLOCK = Date.UTC(2026, 8, 14, 10);
-const at = (minutes: number) => TEN_O_CLOCK + minutes * MINUTE_DURATION_MS;
 
 let unmount = () => {};
 afterEach(() => {
   unmount();
   playback.reset();
 });
-
-/** The strip of a session from 10:00 to 11:00 as a slider; the axis spans 9:55 to 11:05. */
-async function mountSeekableMinimap(positionPlainDateTimeMs?: number | null) {
-  const onSeek = vi.fn();
-  const mounted = await mount(
-    <Minimap
-      fromPlainDateTimeMs={at(0)}
-      toPlainDateTimeMs={at(60)}
-      bars={[]}
-      dots={[]}
-      positionPlainDateTimeMs={positionPlainDateTimeMs}
-      onSeek={onSeek}
-    />,
-  );
-  unmount = mounted.unmount;
-  const slider = mounted.host.querySelector<HTMLElement>('[role="slider"]')!;
-  const pressKey = (key: string, modifiers: KeyboardEventInit = {}) =>
-    interact(() => slider.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, ...modifiers })));
-  return { slider, onSeek, pressKey, playhead: mounted.host.querySelector<HTMLElement>("[data-playhead]")! };
-}
 
 describe("marks of the strip with the whole session", () => {
   it("draws a bar for a file with a length and a dot for one at a moment, and leaves out the rest", () => {
@@ -164,3 +143,27 @@ describe("strip with a session past midnight", () => {
     expect(slider.parentElement!.querySelector("p > span:last-child")!.textContent).toBe("10:00\u00a0– 11:00");
   });
 });
+
+/** The strip of a session from 10:00 to 11:00 as a slider; the axis spans 9:55 to 11:05. */
+async function mountSeekableMinimap(positionPlainDateTimeMs?: number | null) {
+  const onSeek = vi.fn();
+  const mounted = await mount(
+    <Minimap
+      fromPlainDateTimeMs={at(0)}
+      toPlainDateTimeMs={at(60)}
+      bars={[]}
+      dots={[]}
+      positionPlainDateTimeMs={positionPlainDateTimeMs}
+      onSeek={onSeek}
+    />,
+  );
+  unmount = mounted.unmount;
+  const slider = mounted.host.querySelector<HTMLElement>('[role="slider"]')!;
+  const pressKey = (key: string, modifiers: KeyboardEventInit = {}) =>
+    interact(() => slider.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, ...modifiers })));
+  return { slider, onSeek, pressKey, playhead: mounted.host.querySelector<HTMLElement>("[data-playhead]")! };
+}
+
+function at(minutes: number) {
+  return TEN_O_CLOCK + minutes * MINUTE_DURATION_MS;
+}

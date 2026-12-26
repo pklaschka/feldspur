@@ -8,12 +8,6 @@ import { parseStoredNewTranscriptLineDrafts } from "../src/renderer/rooms/transc
 
 const DRAFT = { speaker: "B1", text: "Die kennt hier je", atMediaMs: 502_000 };
 
-/** The room's store as a freshly started window has it. */
-async function startStore() {
-  vi.resetModules();
-  return (await import("../src/renderer/rooms/transcription/store.ts")).transcription;
-}
-
 describe("begun texts of new lines", () => {
   beforeEach(() => localStorage.clear());
 
@@ -44,3 +38,9 @@ describe("begun texts of new lines", () => {
     expect(parseStoredNewTranscriptLineDrafts(JSON.stringify(stored))).toEqual({ v2: DRAFT });
   });
 });
+
+/** The room's store as a freshly started window has it. */
+async function startStore() {
+  vi.resetModules();
+  return (await import("../src/renderer/rooms/transcription/store.ts")).transcription;
+}

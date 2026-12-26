@@ -15,6 +15,16 @@ import { CITATION, ENVELOPES, PROJECT, RECENT, SESSION_ID, SESSION_VIEW } from "
 import { OVERVIEW } from "./overview-fixture.ts";
 import { WAITING_STEP_ATTRIBUTE } from "./waitingStep.ts";
 
+/**
+ * One step towards a state that only appears after an action: a click, text typed into a field (or a value chosen in a
+ * list), leaving one, or the start of a drag that is never dropped.
+ */
+export type GalleryStep =
+  | { click: string }
+  | { type: string; into: string }
+  | { leave: string }
+  | { dragStart: string };
+
 /** What the main process answers in every state unless the state says otherwise. */
 const REPLIES: Partial<Platform> = {
   ...createExportStandIns(),
@@ -47,20 +57,6 @@ export function showApp(at: string, calls: Partial<Platform> = {}): () => ReactN
     />
   );
 }
-
-/**
- * One step towards a state that only appears after an action: a click, text typed into a field (or a value chosen in a
- * list), leaving one, or the start of a drag that is never dropped.
- */
-export type GalleryStep =
-  | { click: string }
-  | { type: string; into: string }
-  | { leave: string }
-  | { dragStart: string };
-
-/** The element a step acts on, by its selector. */
-const getStepSelector = (step: GalleryStep) =>
-  "click" in step ? step.click : "leave" in step ? step.leave : "dragStart" in step ? step.dragStart : step.into;
 
 /**
  * A state that only appears after an action: draws `render` and then takes the steps one after the other, each as soon
@@ -110,4 +106,9 @@ export function showAfterSteps(steps: readonly GalleryStep[], render: () => Reac
     return render();
   }
   return () => <Acted />;
+}
+
+/** The element a step acts on, by its selector. */
+function getStepSelector(step: GalleryStep) {
+  return "click" in step ? step.click : "leave" in step ? step.leave : "dragStart" in step ? step.dragStart : step.into;
 }

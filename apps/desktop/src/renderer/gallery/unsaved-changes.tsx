@@ -9,14 +9,6 @@ import { PROJECT, SESSION_VIEW } from "./fixtures.ts";
 import { DEVICE_MENU_SELECTOR, getDeviceEntrySelector, MATERIAL_ROOM_PATH } from "./material-selectors.ts";
 import type { GalleryState } from "./states.tsx";
 
-/** What the main process reports for a rename the project file did not take. */
-const createChangeNotSavedError = () =>
-  createFailure("core/db/save.changeNotSaved", "outside", {
-    stepLabel: "Gerät umbenannt",
-    path: PROJECT.path,
-    reason: "unreachable",
-  });
-
 const RENAMING_FIELD_SELECTOR = "main section:nth-of-type(3) h2 input";
 /** Rename the phone: its menu, “Umbenennen”, a new name, and leaving the field saves it. */
 const RENAME_PHONE: readonly GalleryStep[] = [
@@ -28,16 +20,6 @@ const RENAME_PHONE: readonly GalleryStep[] = [
 const BAND_SELECTOR = "[data-unsaved-changes-band]";
 /** „Erneut versuchen“, the one button of the red band. */
 const RETRY_SELECTOR = `${BAND_SELECTOR} button`;
-
-/**
- * Refuses the rename until the band shows, then answers with the session's view: the drive is back by the time
- * „Erneut versuchen“ is pressed. Asks the page rather than counting, so the state looks the same however often it is
- * drawn.
- */
-async function renameRefusedUntilBand() {
-  if (!document.querySelector(BAND_SELECTOR)) throw createChangeNotSavedError();
-  return SESSION_VIEW;
-}
 
 /** States of the frame's band „Nicht gespeichert“. */
 export const UNSAVED_CHANGES_STATES: readonly GalleryState[] = [
@@ -62,3 +44,22 @@ export const UNSAVED_CHANGES_STATES: readonly GalleryState[] = [
     ),
   },
 ];
+
+/**
+ * Refuses the rename until the band shows, then answers with the session's view: the drive is back by the time
+ * „Erneut versuchen“ is pressed. Asks the page rather than counting, so the state looks the same however often it is
+ * drawn.
+ */
+async function renameRefusedUntilBand() {
+  if (!document.querySelector(BAND_SELECTOR)) throw createChangeNotSavedError();
+  return SESSION_VIEW;
+}
+
+/** What the main process reports for a rename the project file did not take. */
+function createChangeNotSavedError() {
+  return createFailure("core/db/save.changeNotSaved", "outside", {
+    stepLabel: "Gerät umbenannt",
+    path: PROJECT.path,
+    reason: "unreachable",
+  });
+}

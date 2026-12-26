@@ -29,10 +29,6 @@ import { useOpenAnchorId } from "./useOpenAnchor.ts";
 import { useGetPlacementPreview } from "./useGetPlacementPreview.ts";
 import styles from "./Timeline.module.css";
 
-/** Whether the item with this id lies on the track; `null` lies on none. */
-const isItemOnTrack = (track: Track, itemId: string | null) =>
-  track.timelineItems.some((timelineItem) => timelineItem.id === itemId);
-
 /** Properties of `Timeline`. */
 export interface TimelineProps {
   tracks: readonly Track[];
@@ -50,69 +46,6 @@ export interface TimelineProps {
    * tracks only the diary's stay, set off, with the number of open scan pages. Without it, the whole axis.
    */
   focus?: "diary";
-}
-
-/**
- * Whether a track carries the diary, the only kind the axis keeps while the task “Tagebuch” is open: that of a diary,
- * or the track without a device once entries without a scan lie in it (a session without any diary scan,
- * `getTracks`), else the axis would show none of the entries.
- */
-const isDiaryTrack = (track: Track) =>
-  track.device?.sourceKind === "diary" ||
-  (track.device === null && track.timelineItems.some((timelineItem) => timelineItem.kind === "diaryEntry"));
-
-/** The id of the selected item as the address names it: a file by `source`, a diary entry by `diaryEntry`. */
-function getSelectedItemId(search: { source?: string; diaryEntry?: string }): string | null {
-  if (search.diaryEntry) return `diary-entry-${search.diaryEntry}`;
-  return search.source ?? null;
-}
-
-/**
- * The selected item, which the address carries, with the functions that select an item and open one where one goes
- * on working with it. Both functions depend on the session and the router only, which keeps them stable: the compiler
- * keeps them, and the `memo` of the tracks holds.
- */
-function useSelectedItem(sessionId: string, focus: TimelineProps["focus"]) {
-  const navigate = useNavigate();
-  const selectedItemId = getSelectedItemId(useSearch({ strict: false }));
-  const selectItem = (item: TimelineItem) => {
-    if (item.kind === "diaryEntry" && focus === "diary") {
-      // The task “Tagebuch” shows the scan page of the entry: the scan page the address named before must go, or it
-      // would stay in sight (`findDiaryPlace` takes `scan` before `diaryEntry`). What else the task holds stays.
-      const diaryEntryId = item.diaryEntry.id;
-      void navigate({
-        to: ".",
-        search: (previous) => ({
-          ...previous,
-          diaryEntry: diaryEntryId,
-          scan: undefined,
-          scanPageIndex: undefined,
-          source: undefined,
-        }),
-        replace: true,
-      });
-      return;
-    }
-    const search = item.kind === "diaryEntry" ? { diaryEntry: item.diaryEntry.id } : { source: item.id };
-    void navigate({ to: ".", search, replace: true });
-  };
-  const openItem = (item: TimelineItem) => {
-    void navigate(getOpenTargetAddress(sessionId, getOpenTarget(item, playback.get().positionPlainDateTimeMs)));
-  };
-  return { selectedItemId, selectItem, openItem };
-}
-
-/**
- * The handler of a click anywhere on the axis, on an item too (which the click selects as well): it puts the playhead
- * where the click lands.
- */
-function getSeekToPointer(viewport: TimelineViewport, axisRange: AxisRange) {
-  return (event: MouseEvent<HTMLDivElement>) => {
-    // Not from a header: its menu lies over the track lanes when open, and choosing from it is no click on the axis.
-    if ((event.target as Element).closest(`[${TRACK_HEADER_ATTRIBUTE}]`)) return;
-    const axisFraction = viewport.getAxisFractionAtClientX(event.clientX);
-    if (axisFraction !== null) playback.seek(getPlainDateTimeMsAtAxisFraction(axisRange, axisFraction));
-  };
 }
 
 /**
@@ -281,4 +214,75 @@ function VisibleRange({ axisRange, viewport }: Pick<TimelineProps, "axisRange" |
       </Trans>
     </span>
   );
+}
+
+/**
+ * The selected item, which the address carries, with the functions that select an item and open one where one goes
+ * on working with it. Both functions depend on the session and the router only, which keeps them stable: the compiler
+ * keeps them, and the `memo` of the tracks holds.
+ */
+function useSelectedItem(sessionId: string, focus: TimelineProps["focus"]) {
+  const navigate = useNavigate();
+  const selectedItemId = getSelectedItemId(useSearch({ strict: false }));
+  const selectItem = (item: TimelineItem) => {
+    if (item.kind === "diaryEntry" && focus === "diary") {
+      // The task “Tagebuch” shows the scan page of the entry: the scan page the address named before must go, or it
+      // would stay in sight (`findDiaryPlace` takes `scan` before `diaryEntry`). What else the task holds stays.
+      const diaryEntryId = item.diaryEntry.id;
+      void navigate({
+        to: ".",
+        search: (previous) => ({
+          ...previous,
+          diaryEntry: diaryEntryId,
+          scan: undefined,
+          scanPageIndex: undefined,
+          source: undefined,
+        }),
+        replace: true,
+      });
+      return;
+    }
+    const search = item.kind === "diaryEntry" ? { diaryEntry: item.diaryEntry.id } : { source: item.id };
+    void navigate({ to: ".", search, replace: true });
+  };
+  const openItem = (item: TimelineItem) => {
+    void navigate(getOpenTargetAddress(sessionId, getOpenTarget(item, playback.get().positionPlainDateTimeMs)));
+  };
+  return { selectedItemId, selectItem, openItem };
+}
+
+/** Whether the item with this id lies on the track; `null` lies on none. */
+function isItemOnTrack(track: Track, itemId: string | null) {
+  return track.timelineItems.some((timelineItem) => timelineItem.id === itemId);
+}
+
+/**
+ * Whether a track carries the diary, the only kind the axis keeps while the task “Tagebuch” is open: that of a diary,
+ * or the track without a device once entries without a scan lie in it (a session without any diary scan,
+ * `getTracks`), else the axis would show none of the entries.
+ */
+function isDiaryTrack(track: Track) {
+  return (
+    track.device?.sourceKind === "diary" ||
+    (track.device === null && track.timelineItems.some((timelineItem) => timelineItem.kind === "diaryEntry"))
+  );
+}
+
+/** The id of the selected item as the address names it: a file by `source`, a diary entry by `diaryEntry`. */
+function getSelectedItemId(search: { source?: string; diaryEntry?: string }): string | null {
+  if (search.diaryEntry) return `diary-entry-${search.diaryEntry}`;
+  return search.source ?? null;
+}
+
+/**
+ * The handler of a click anywhere on the axis, on an item too (which the click selects as well): it puts the playhead
+ * where the click lands.
+ */
+function getSeekToPointer(viewport: TimelineViewport, axisRange: AxisRange) {
+  return (event: MouseEvent<HTMLDivElement>) => {
+    // Not from a header: its menu lies over the track lanes when open, and choosing from it is no click on the axis.
+    if ((event.target as Element).closest(`[${TRACK_HEADER_ATTRIBUTE}]`)) return;
+    const axisFraction = viewport.getAxisFractionAtClientX(event.clientX);
+    if (axisFraction !== null) playback.seek(getPlainDateTimeMsAtAxisFraction(axisRange, axisFraction));
+  };
 }

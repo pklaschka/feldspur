@@ -6,11 +6,6 @@ import { describe, expect, it } from "vite-plus/test";
 import { compileFilenamePattern, parseTimeFromFilename } from "../src/filename.ts";
 import { formatPlainDateTimeMs } from "../src/time.ts";
 
-const parseAt = (name: string, pattern?: string) => {
-  const parsed = parseTimeFromFilename(name, pattern);
-  return parsed && { time: formatPlainDateTimeMs(parsed.plainDateTimeMs), unc: parsed.uncertaintyMs };
-};
-
 describe("time of day from file names", () => {
   it.each`
     file                                       | clock                        | uncertaintyMs
@@ -58,3 +53,8 @@ describe("time of day from file names", () => {
     expect(() => compileFilenamePattern("REC_hhmm")).toThrow(/YYYY/);
   });
 });
+
+function parseAt(name: string, pattern?: string) {
+  const parsed = parseTimeFromFilename(name, pattern);
+  return parsed && { time: formatPlainDateTimeMs(parsed.plainDateTimeMs), unc: parsed.uncertaintyMs };
+}

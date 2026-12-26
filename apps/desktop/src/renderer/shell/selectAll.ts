@@ -14,15 +14,6 @@ const TEXT_FIELD_SELECTOR = [
 ].join(", ");
 
 /**
- * A selection that begins at the page itself is “Alles auswählen”: a selection made with the pointer begins at the
- * text under it. Only in a text field is it left to the browser.
- */
-function preventSelectAllOutsideFields(event: Event): void {
-  const isWholePage = event.target === document.body || event.target === document.documentElement;
-  if (isWholePage && !document.activeElement?.matches(TEXT_FIELD_SELECTOR)) event.preventDefault();
-}
-
-/**
  * Keeps “Alles auswählen” to text fields, for the whole window. Call once at the root.
  *
  * @returns Lets the window select everything again.
@@ -30,4 +21,13 @@ function preventSelectAllOutsideFields(event: Event): void {
 export function keepSelectAllInFields(): () => void {
   document.addEventListener("selectstart", preventSelectAllOutsideFields, { capture: true });
   return () => document.removeEventListener("selectstart", preventSelectAllOutsideFields, { capture: true });
+}
+
+/**
+ * A selection that begins at the page itself is “Alles auswählen”: a selection made with the pointer begins at the
+ * text under it. Only in a text field is it left to the browser.
+ */
+function preventSelectAllOutsideFields(event: Event): void {
+  const isWholePage = event.target === document.body || event.target === document.documentElement;
+  if (isWholePage && !document.activeElement?.matches(TEXT_FIELD_SELECTOR)) event.preventDefault();
 }

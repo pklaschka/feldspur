@@ -2,7 +2,7 @@
  * How much space an export of a session lacks that stopped for it, for the card that offers remedies (“Platz
  * geschaffen, erneut versuchen”, a smaller video).
  *
- * Context: `exportSessionInRun` (`export.ts`) asks once an export failed.
+ * Context: `exportSessionInRun` (`session-export.ts`) asks once an export failed.
  */
 import { join } from "node:path";
 import type { ExportSettings, ProjectStore } from "@feldspur/core";
@@ -26,13 +26,6 @@ interface StoppedSessionExport {
   targetExportFolder: string;
   /** The project's defaults, or them with a one-off deviation. */
   chosenSettings: ExportSettings;
-}
-
-/** How much space `media/export.notEnoughSpace` says is missing, in bytes; null for any other error. */
-function getMissingBytesNamedInError(error: FeldspurError): number | null {
-  if (error.code !== "media/export.notEnoughSpace") return null;
-  const { missingBytes } = error.params as { missingBytes?: unknown };
-  return typeof missingBytes === "number" ? missingBytes : null;
 }
 
 /**
@@ -70,4 +63,11 @@ export async function getMissingBytes(
   } catch (spaceError) {
     return getMissingBytesNamedInError(toFeldspurError(spaceError, "main/export"));
   }
+}
+
+/** How much space `media/export.notEnoughSpace` says is missing, in bytes; null for any other error. */
+function getMissingBytesNamedInError(error: FeldspurError): number | null {
+  if (error.code !== "media/export.notEnoughSpace") return null;
+  const { missingBytes } = error.params as { missingBytes?: unknown };
+  return typeof missingBytes === "number" ? missingBytes : null;
 }

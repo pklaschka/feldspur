@@ -26,10 +26,6 @@ export const unopenedContextTexts = createRoomStore<{ diaryEntryIds: string[] },
   },
 );
 
-/** Whether an entry is a context text with neither a title nor a word in it. */
-const isEmptyContextText = (diaryEntry: DiaryEntryView) =>
-  isContextTextWithoutScan(diaryEntry) && diaryEntry.title.trim() === "" && diaryEntry.fullText.trim() === "";
-
 /**
  * Removes the context texts nobody opened when the room is left, with the references to them; each is a step of the
  * history with a message, so it can be taken back. On the way to the time axis that leads back here
@@ -56,4 +52,9 @@ export function useUnopenedContextTextRemoval(sessionId: string): void {
       );
     }
   });
+}
+
+/** Whether an entry is a context text with neither a title nor a word in it. */
+function isEmptyContextText(diaryEntry: DiaryEntryView) {
+  return isContextTextWithoutScan(diaryEntry) && diaryEntry.title.trim() === "" && diaryEntry.fullText.trim() === "";
 }

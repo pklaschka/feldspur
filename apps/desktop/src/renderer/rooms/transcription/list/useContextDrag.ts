@@ -1,8 +1,14 @@
 import { useEffect, useState, type PointerEvent, type RefObject } from "react";
 import { getDroppedContextPosition } from "./contextPositions.ts";
 
-/** Marks the row of a context item with its key, so drag and keyboard find the rows in the page. */
-export const CONTEXT_KEY_ATTRIBUTE = "data-context-key";
+/** What the handle of a context row needs: the pointer handlers of the drag. */
+export interface ContextDragHandleProps {
+  onPointerDown: (event: PointerEvent<HTMLElement>) => void;
+  onPointerMove: (event: PointerEvent<HTMLElement>) => void;
+  onPointerUp: (event: PointerEvent<HTMLElement>) => void;
+  onPointerCancel: () => void;
+  onLostPointerCapture: () => void;
+}
 
 /** A drag of a context item by its handle, while it lasts. */
 interface ContextDrag {
@@ -14,54 +20,8 @@ interface ContextDrag {
   dropMarkerTop: number | null;
 }
 
-/** What the handle of a context row needs: the pointer handlers of the drag. */
-export interface ContextDragHandleProps {
-  onPointerDown: (event: PointerEvent<HTMLElement>) => void;
-  onPointerMove: (event: PointerEvent<HTMLElement>) => void;
-  onPointerUp: (event: PointerEvent<HTMLElement>) => void;
-  onPointerCancel: () => void;
-  onLostPointerCapture: () => void;
-}
-
-/**
- * The gap under the pointer, from the rows' own layout: before the first row whose middle lies below the pointer, after
- * the last row otherwise.
- *
- * @param clientY Where the pointer is, in px from the top of the window.
- * @returns The gap (0 before the first row, n after the last of n) and where its line is drawn, in px from the top of
- *   `rowsElement`.
- */
-function findDropSlot(rowsElement: HTMLElement, clientY: number): { dropSlotIndex: number; dropMarkerTop: number } {
-  const rowsTop = rowsElement.getBoundingClientRect().top;
-  const rowBoxes = [...rowsElement.querySelectorAll(`[${CONTEXT_KEY_ATTRIBUTE}]`)].map((row) =>
-    row.getBoundingClientRect(),
-  );
-  const firstRowBelowIndex = rowBoxes.findIndex((rowBox) => clientY < rowBox.top + rowBox.height / 2);
-  const dropSlotIndex = firstRowBelowIndex === -1 ? rowBoxes.length : firstRowBelowIndex;
-  const slotEdge =
-    dropSlotIndex === rowBoxes.length ? (rowBoxes.at(-1)?.bottom ?? rowsTop) : rowBoxes[dropSlotIndex]!.top;
-  return { dropSlotIndex, dropMarkerTop: slotEdge - rowsTop };
-}
-
-/**
- * Cancels a drag on Esc, and lets nothing else in the page hear that Esc (capture, before the room's commands on it).
- *
- * @param isDragging Whether a drag lasts; the window is only listened to meanwhile.
- */
-function useCancelOnEscape(isDragging: boolean, cancelDrag: () => void): void {
-  // Syncs a key listener of the window with the drag.
-  useEffect(() => {
-    if (!isDragging) return;
-    const cancelOnEscape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.stopPropagation();
-      event.preventDefault();
-      cancelDrag();
-    };
-    window.addEventListener("keydown", cancelOnEscape, { capture: true });
-    return () => window.removeEventListener("keydown", cancelOnEscape, { capture: true });
-  }, [isDragging, cancelDrag]);
-}
+/** Marks the row of a context item with its key, so drag and keyboard find the rows in the page. */
+export const CONTEXT_KEY_ATTRIBUTE = "data-context-key";
 
 /**
  * Reordering the context items by dragging a row's handle (Modern Web Guidance, “drag-and-drop”): the pointer is
@@ -114,4 +74,44 @@ export function useContextDrag(
     draggedContextKey: contextDrag?.contextKey ?? null,
     dropMarkerTop: contextDrag?.dropMarkerTop ?? null,
   };
+}
+
+/**
+ * Cancels a drag on Esc, and lets nothing else in the page hear that Esc (capture, before the room's commands on it).
+ *
+ * @param isDragging Whether a drag lasts; the window is only listened to meanwhile.
+ */
+function useCancelOnEscape(isDragging: boolean, cancelDrag: () => void): void {
+  // Syncs a key listener of the window with the drag.
+  useEffect(() => {
+    if (!isDragging) return;
+    const cancelOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      event.preventDefault();
+      cancelDrag();
+    };
+    window.addEventListener("keydown", cancelOnEscape, { capture: true });
+    return () => window.removeEventListener("keydown", cancelOnEscape, { capture: true });
+  }, [isDragging, cancelDrag]);
+}
+
+/**
+ * The gap under the pointer, from the rows' own layout: before the first row whose middle lies below the pointer, after
+ * the last row otherwise.
+ *
+ * @param clientY Where the pointer is, in px from the top of the window.
+ * @returns The gap (0 before the first row, n after the last of n) and where its line is drawn, in px from the top of
+ *   `rowsElement`.
+ */
+function findDropSlot(rowsElement: HTMLElement, clientY: number): { dropSlotIndex: number; dropMarkerTop: number } {
+  const rowsTop = rowsElement.getBoundingClientRect().top;
+  const rowBoxes = [...rowsElement.querySelectorAll(`[${CONTEXT_KEY_ATTRIBUTE}]`)].map((row) =>
+    row.getBoundingClientRect(),
+  );
+  const firstRowBelowIndex = rowBoxes.findIndex((rowBox) => clientY < rowBox.top + rowBox.height / 2);
+  const dropSlotIndex = firstRowBelowIndex === -1 ? rowBoxes.length : firstRowBelowIndex;
+  const slotEdge =
+    dropSlotIndex === rowBoxes.length ? (rowBoxes.at(-1)?.bottom ?? rowsTop) : rowBoxes[dropSlotIndex]!.top;
+  return { dropSlotIndex, dropMarkerTop: slotEdge - rowsTop };
 }

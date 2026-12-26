@@ -50,27 +50,30 @@ const E = defineErrors("main/ipc/backups", {
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type BackupIpcErrors = ErrorsOf<typeof E>;
 
-/** Filter of the file dialogs: project files only. */
-const getProjectFilesFilter = () => [{ name: getNativeText("projectFiles"), extensions: ["feldspur"] }];
-
-/** A path from a save dialog, with the ending of a project file. */
-const toProjectFilePath = (path: string) => (path.endsWith(".feldspur") ? path : `${path}.feldspur`);
-
-/** The project the backups belong to: the open one, or the one that just failed to open. */
-const getBackedUpProjectPath = () => getLastFailedPath() ?? getCurrentStore()?.path ?? null;
-
-/**
- * Where the copy goes, asked with the system's save dialog.
- *
- * @returns The chosen path with the ending `.feldspur`; null if the dialog was cancelled.
- */
-async function askForCopyPath(suggestedPath: string): Promise<string | null> {
-  const dialogResult = await dialog.showSaveDialog(getParentWindow(), {
-    title: getNativeText("saveBackupCopy"),
-    defaultPath: suggestedPath,
-    filters: getProjectFilesFilter(),
+/** Registers the calls for backups. */
+export function registerBackupsIpc(): void {
+  handle(IPC.getBackups, () => autoBackup.getOverview());
+  // “Jetzt sichern” asks nothing: a backup by hand lies in the backup folder like the automatic ones and is kept.
+  handle(IPC.createBackup, () => {
+    const store = requireStore();
+    const backupPath = getNextBackupPath(store.path, "manual");
+    store.backupTo(backupPath);
+    log("backup", `backup by hand ${backupPath}`);
+    return backupPath;
   });
-  return dialogResult.canceled || !dialogResult.filePath ? null : toProjectFilePath(dialogResult.filePath);
+  handle(IPC.chooseBackupCopyPath, (_event, suggestedPath: string) => askForCopyPath(String(suggestedPath)));
+  // Without a request, both the backup and the place of its copy are asked with the system's dialogs.
+  handle(IPC.openBackupCopy, async (_event, request?: BackupCopyRequest) => {
+    const copyRequest = request ?? (await askForOtherBackupCopy());
+    return copyRequest ? switchProject(() => openBackupCopy(copyRequest)) : null;
+  });
+  handle(IPC.showBackupFolder, async () => {
+    const backupFolder = getBackupFolder(requireStore().path);
+    mkdirSync(backupFolder, { recursive: true });
+    // `openPath` does not throw: it answers with the system's message, empty when the folder opened.
+    const systemMessage = await shell.openPath(backupFolder);
+    if (systemMessage) throw E.backupFolderNotShown({ path: backupFolder }, { detail: systemMessage });
+  });
 }
 
 /**
@@ -99,25 +102,41 @@ async function askForOtherBackupCopy(): Promise<BackupCopyRequest | null> {
   return copyPath ? { backupPath, copyPath } : null;
 }
 
+/** Filter of the file dialogs: project files only. */
+function getProjectFilesFilter() {
+  return [{ name: getNativeText("projectFiles"), extensions: ["feldspur"] }];
+}
+
+/** The project the backups belong to: the open one, or the one that just failed to open. */
+function getBackedUpProjectPath() {
+  return getLastFailedPath() ?? getCurrentStore()?.path ?? null;
+}
+
+/**
+ * Where the copy goes, asked with the system's save dialog.
+ *
+ * @returns The chosen path with the ending `.feldspur`; null if the dialog was cancelled.
+ */
+async function askForCopyPath(suggestedPath: string): Promise<string | null> {
+  const dialogResult = await dialog.showSaveDialog(getParentWindow(), {
+    title: getNativeText("saveBackupCopy"),
+    defaultPath: suggestedPath,
+    filters: getProjectFilesFilter(),
+  });
+  return dialogResult.canceled || !dialogResult.filePath ? null : toProjectFilePath(dialogResult.filePath);
+}
+
+/** A path from a save dialog, with the ending of a project file. */
+function toProjectFilePath(path: string) {
+  return path.endsWith(".feldspur") ? path : `${path}.feldspur`;
+}
+
 /** Throws unless the file can be opened as a Feldspur project. */
 function requireReadableBackup(backupPath: string): void {
   const projectFileCheck = checkProjectFile(backupPath, getBindingOptions());
   if (!projectFileCheck.ok) {
     const { problemValues, detail } = projectFileCheck;
     throw E.backupUnreadable(problemValues, { detail });
-  }
-}
-
-/**
- * Copies a backup into a new file. Never over a file that is there: a path from the sheet has not been asked about,
- * and a file can appear there between any check and the copy, so the copy itself claims the name (`exclusive`).
- */
-function copyToNewFile(backupPath: string, copyPath: string): void {
-  try {
-    copyProjectFile(backupPath, copyPath, { ...getBindingOptions(), exclusive: true });
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "EEXIST") throw E.copyPathTaken({ path: copyPath }, { cause: error });
-    throw error;
   }
 }
 
@@ -143,28 +162,15 @@ function openBackupCopy(request: BackupCopyRequest): ProjectInfo {
   return projectInfo;
 }
 
-/** Registers the calls for backups. */
-export function registerBackupsIpc(): void {
-  handle(IPC.getBackups, () => autoBackup.getOverview());
-  // “Jetzt sichern” asks nothing: a backup by hand lies in the backup folder like the automatic ones and is kept.
-  handle(IPC.createBackup, () => {
-    const store = requireStore();
-    const backupPath = getNextBackupPath(store.path, "manual");
-    store.backupTo(backupPath);
-    log("backup", `backup by hand ${backupPath}`);
-    return backupPath;
-  });
-  handle(IPC.chooseBackupCopyPath, (_event, suggestedPath: string) => askForCopyPath(String(suggestedPath)));
-  // Without a request, both the backup and the place of its copy are asked with the system's dialogs.
-  handle(IPC.openBackupCopy, async (_event, request?: BackupCopyRequest) => {
-    const copyRequest = request ?? (await askForOtherBackupCopy());
-    return copyRequest ? switchProject(() => openBackupCopy(copyRequest)) : null;
-  });
-  handle(IPC.showBackupFolder, async () => {
-    const backupFolder = getBackupFolder(requireStore().path);
-    mkdirSync(backupFolder, { recursive: true });
-    // `openPath` does not throw: it answers with the system's message, empty when the folder opened.
-    const systemMessage = await shell.openPath(backupFolder);
-    if (systemMessage) throw E.backupFolderNotShown({ path: backupFolder }, { detail: systemMessage });
-  });
+/**
+ * Copies a backup into a new file. Never over a file that is there: a path from the sheet has not been asked about,
+ * and a file can appear there between any check and the copy, so the copy itself claims the name (`exclusive`).
+ */
+function copyToNewFile(backupPath: string, copyPath: string): void {
+  try {
+    copyProjectFile(backupPath, copyPath, { ...getBindingOptions(), exclusive: true });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") throw E.copyPathTaken({ path: copyPath }, { cause: error });
+    throw error;
+  }
 }

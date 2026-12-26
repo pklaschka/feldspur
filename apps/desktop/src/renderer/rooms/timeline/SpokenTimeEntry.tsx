@@ -18,6 +18,14 @@ import { createTimeEvidenceInput } from "./fileInspector.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./SpokenTimeEntry.module.css";
 
+/** Properties of `SpokenTimeEntryForm`. */
+interface SpokenTimeEntryFormProps {
+  source: SourceView;
+  /** The change that adds the time, held by `SpokenTimeEntry`. */
+  sessionChangeMutation: ReturnType<typeof useSessionChangeMutation>;
+  onClose: () => void;
+}
+
 /** How often the sentence on the point follows the playhead while it plays: it names whole seconds only. */
 const SENTENCE_UPDATE_INTERVAL_DURATION_MS = toMilliseconds({ seconds: 1 });
 
@@ -64,14 +72,6 @@ export function SpokenTimeEntry({ source, sessionId }: { source: SourceView; ses
     );
   }
   return <SpokenTimeEntryForm source={source} sessionChangeMutation={sessionChangeMutation} onClose={closeForm} />;
-}
-
-/** Properties of `SpokenTimeEntryForm`. */
-interface SpokenTimeEntryFormProps {
-  source: SourceView;
-  /** The change that adds the time, held by `SpokenTimeEntry`. */
-  sessionChangeMutation: ReturnType<typeof useSessionChangeMutation>;
-  onClose: () => void;
 }
 
 /**
@@ -136,17 +136,6 @@ function SpokenTimeEntryForm({ source, sessionChangeMutation, onClose }: SpokenT
   );
 }
 
-/** The label of the time field: a recording says at which point the time is, a photo or scan only that it is one. */
-function useTimeFieldLabel(source: SourceView): string {
-  const { t } = useLingui();
-  return isRecording(source)
-    ? t({
-        comment: "Label of the field for a time of day that is said or shown at a point of a recording",
-        message: "Uhrzeit an dieser Stelle",
-      })
-    : t({ comment: "Label of the field for a time of day read off a photo or scan", message: "Uhrzeit" });
-}
-
 /** “Eintragen”, which rests while the time is incomplete or the change is on its way, and “Abbrechen”. */
 function SpokenTimeEntryButtons({ isReady, onClose }: { isReady: boolean; onClose: () => void }) {
   return (
@@ -186,4 +175,15 @@ function EvidencePointSentence({ source }: { source: SourceView }) {
       )}
     </p>
   );
+}
+
+/** The label of the time field: a recording says at which point the time is, a photo or scan only that it is one. */
+function useTimeFieldLabel(source: SourceView): string {
+  const { t } = useLingui();
+  return isRecording(source)
+    ? t({
+        comment: "Label of the field for a time of day that is said or shown at a point of a recording",
+        message: "Uhrzeit an dieser Stelle",
+      })
+    : t({ comment: "Label of the field for a time of day read off a photo or scan", message: "Uhrzeit" });
 }

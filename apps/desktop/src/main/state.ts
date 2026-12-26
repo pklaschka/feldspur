@@ -33,12 +33,6 @@ const E = defineErrors("main/state", {
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type StateErrors = ErrorsOf<typeof E>;
 
-/** The open project; null while none is open. */
-let store: ProjectStore | null = null;
-/** The app's one window; null before it is created. */
-let mainWindow: BrowserWindow | null = null;
-/** Last failed open: “Sicherung als Kopie öffnen…” (open backup as copy) looks for backups there first. */
-let lastFailedPath: string | null = null;
 /** Collecting run per session, for cancelling. */
 export const runningImports = new Map<string, AbortController>();
 /** Sessions whose audio tracks are currently being analysed, for cancelling. */
@@ -48,17 +42,30 @@ export const runningVolumeMeasurements = new Map<string, AbortController>();
 /** Automatic backups of the open project; `main.ts` triggers them regularly (`backup.ts`). */
 export const autoBackup = new AutoBackup();
 
-/** The open project, if one is open. */
-export const getCurrentStore = (): ProjectStore | null => store;
-
-/** Path of the project that last failed to open; null after the next successful open. */
-export const getLastFailedPath = (): string | null => lastFailedPath;
-
-/** The main window; null before it is created (project file as an argument at startup). */
-export const getMainWindow = (): BrowserWindow | null => mainWindow;
+/** The open project; null while none is open. */
+let store: ProjectStore | null = null;
+/** The app's one window; null before it is created. */
+let mainWindow: BrowserWindow | null = null;
+/** Last failed open: “Sicherung als Kopie öffnen…” (open backup as copy) looks for backups there first. */
+let lastFailedPath: string | null = null;
 
 /** An error on opening a project from outside the UI that the UI has not shown yet. */
 let pendingExternalOpenError: WireError | null = null;
+
+/** The open project, if one is open. */
+export function getCurrentStore(): ProjectStore | null {
+  return store;
+}
+
+/** Path of the project that last failed to open; null after the next successful open. */
+export function getLastFailedPath(): string | null {
+  return lastFailedPath;
+}
+
+/** The main window; null before it is created (project file as an argument at startup). */
+export function getMainWindow(): BrowserWindow | null {
+  return mainWindow;
+}
 
 /**
  * Hands an error on opening a project from outside the UI (double click, “Open with”, the Dock) to the UI, which
@@ -78,20 +85,13 @@ export function takePendingExternalOpenError(): WireError | null {
 }
 
 /** The main window as parent for dialogs. */
-export const getParentWindow = (): BrowserWindow => mainWindow!;
+export function getParentWindow(): BrowserWindow {
+  return mainWindow!;
+}
 
 /** Takes the main window once `main.ts` has created it. */
 export function setWindow(createdWindow: BrowserWindow): void {
   mainWindow = createdWindow;
-}
-
-/** The bundled app loads better-sqlite3 via a file next to the app (see scripts/fetch-electron-sqlite.mjs). */
-function findNativeBinding(): string | undefined {
-  const candidates = [
-    join(process.resourcesPath ?? "", "native", "better_sqlite3.node"),
-    join(app.getAppPath(), "native", `${process.platform}-${process.arch}`, "better_sqlite3.node"),
-  ];
-  return candidates.find((candidatePath) => existsSync(candidatePath));
 }
 
 /** The open project as the UI needs it: path, name and the list of sessions (tabs). */
@@ -164,20 +164,6 @@ export function closeStore(): void {
 }
 
 /**
- * Opens an existing project file and updates one from an older version. That writes, which the check before cannot
- * know: a file that may only be read is reported like the other files that cannot be opened.
- */
-function openExistingStore(projectFilePath: string): ProjectStore {
-  try {
-    return ProjectStore.open(projectFilePath, { ...getBindingOptions(), backupBeforeMigration: true });
-  } catch (error) {
-    if (findSaveFailureReason(error) !== "readOnly") throw error;
-    lastFailedPath = projectFilePath;
-    throw E.cannotOpen({ file: basename(projectFilePath), problem: "readOnly" }, { cause: error });
-  }
-}
-
-/**
  * Open or create a project. An existing file is checked first (complete, not damaged, a Feldspur project); if that
  * fails, the previous project stays open.
  *
@@ -214,4 +200,27 @@ export function openStore(projectFilePath: string, options: { create: boolean; f
   mainWindow?.setTitle(`Feldspur · ${projectInfo.name}`);
   rememberProject(projectInfo.path, projectInfo.name);
   return projectInfo;
+}
+
+/** The bundled app loads better-sqlite3 via a file next to the app (see scripts/fetch-electron-sqlite.mjs). */
+function findNativeBinding(): string | undefined {
+  const candidates = [
+    join(process.resourcesPath ?? "", "native", "better_sqlite3.node"),
+    join(app.getAppPath(), "native", `${process.platform}-${process.arch}`, "better_sqlite3.node"),
+  ];
+  return candidates.find((candidatePath) => existsSync(candidatePath));
+}
+
+/**
+ * Opens an existing project file and updates one from an older version. That writes, which the check before cannot
+ * know: a file that may only be read is reported like the other files that cannot be opened.
+ */
+function openExistingStore(projectFilePath: string): ProjectStore {
+  try {
+    return ProjectStore.open(projectFilePath, { ...getBindingOptions(), backupBeforeMigration: true });
+  } catch (error) {
+    if (findSaveFailureReason(error) !== "readOnly") throw error;
+    lastFailedPath = projectFilePath;
+    throw E.cannotOpen({ file: basename(projectFilePath), problem: "readOnly" }, { cause: error });
+  }
 }

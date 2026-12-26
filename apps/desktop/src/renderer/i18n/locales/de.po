@@ -3720,7 +3720,7 @@ msgid "Die automatische Sicherung ist fehlgeschlagen."
 msgstr "Die automatische Sicherung ist fehlgeschlagen."
 
 #. First sentence of the message when the typed description of a photo could not be saved after its sheet was left; the reason follows; {imageLabel}: the photo's short label like F-003
-#: apps/desktop/src/renderer/rooms/transcription/photo/useImageDescriptionDraftSaves.ts
+#: apps/desktop/src/renderer/rooms/transcription/photo/useSavingImageDescriptionOnLeaving.ts
 msgid "Die Bildbeschreibung zu {imageLabel} ist nicht gespeichert."
 msgstr "Die Bildbeschreibung zu {imageLabel} ist nicht gespeichert."
 
@@ -10450,7 +10450,7 @@ msgid "Zeiten und Mitschrift bleiben, wie sie sind."
 msgstr "Zeiten und Mitschrift bleiben, wie sie sind."
 
 #. Read out after “Zeit hierher” set the time mark of a transcript line; {transcriptLineTime}: the new time, such as 10:40:31
-#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/useSetTranscriptLineTimeToPosition.ts
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/useSetTranscriptLineTimeToPositionFunction.ts
 msgid "Zeitmarke {transcriptLineTime}"
 msgstr "Zeitmarke {transcriptLineTime}"
 
@@ -10722,7 +10722,7 @@ msgstr "Zum Start"
 #. Action of the message that a typed text was not saved: opens the diary entry or photo, where the text still stands
 #. Action of the message that a typed text was not saved: opens the diary entry, where the text still stands
 #: apps/desktop/src/renderer/rooms/transcription/diary/useDiaryEntryDraftSaves.ts
-#: apps/desktop/src/renderer/rooms/transcription/photo/useImageDescriptionDraftSaves.ts
+#: apps/desktop/src/renderer/rooms/transcription/photo/useSavingImageDescriptionOnLeaving.ts
 msgid "Zum Text"
 msgstr "Zum Text"
 

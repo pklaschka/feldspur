@@ -9,9 +9,6 @@ import type { EvidenceView, SourceView } from "../../shared/api.ts";
 
 const SESSION_DAY = Temporal.PlainDate.from("2026-09-14");
 
-/** A time of day on the day of the gallery's session, as the main process counts it (local milliseconds). */
-export const getSessionPlainDateTimeMs = (hour: number, minute: number, second = 0) =>
-  toPlainDateTimeMs(SESSION_DAY.toPlainDateTime({ hour, minute, second }));
 const NO_CONFLICT: SourceView["conflict"] = {
   state: "none",
   severity: null,
@@ -20,89 +17,11 @@ const NO_CONFLICT: SourceView["conflict"] = {
   staleBecause: [],
 };
 
-/** A file with everything the view carries; `given` says what differs from an unremarkable recording. */
-export function createSourceView(
-  given: Partial<SourceView> & Pick<SourceView, "id" | "label" | "sourceKind" | "fileName">,
-): SourceView {
-  const timed = given.startPlainDateTimeMs !== undefined && given.startPlainDateTimeMs !== null;
-  const correctionMs = given.correctionMs ?? 0;
-  return {
-    mainImageId: null,
-    furtherImageIds: [],
-    continuesSourceId: null,
-    deviceId: null,
-    deviceLabel: "",
-    personName: "",
-    placementBasisKind: timed ? "metadata" : null,
-    startPlainDateTimeMs: null,
-    endPlainDateTimeMs: given.startPlainDateTimeMs ?? null,
-    correctionMs,
-    placementClock: timed ? "device" : null,
-    // A timed file lies by its device's clock unless `given` says otherwise: the clock showed its place minus the
-    // correction.
-    deviceClockStartPlainDateTimeMs: timed ? given.startPlainDateTimeMs! - correctionMs : null,
-    durationMs: null,
-    sizeBytes: 48_000_000,
-    sha256: "0".repeat(64),
-    originalPath: `/Volumes/Feld/2026-09-14/${given.fileName}`,
-    file: "ok",
-    uncertaintyMs: timed ? 1000 : null,
-    evidence: [],
-    hasAudioAnalysis: false,
-    idle: [],
-    loudAtPlainDateTimeMs: [],
-    imageDescription: "",
-    previewable: given.sourceKind === "photo",
-    isPDF: false,
-    placementStatus: timed ? "ok" : "unplaced",
-    role: "timeline",
-    diaryEntryCount: 0,
-    conflict: NO_CONFLICT,
-    decision: null,
-    volume: null,
-    ...given,
-  };
-}
-
-/** A piece of time evidence the position does not rest on, as the view lists it beside the one used. */
-const createUnusedEvidence = (
-  id: string,
-  evidenceKind: EvidenceView["evidenceKind"],
-  uncertaintyMs: number,
-): EvidenceView => ({
-  id,
-  evidenceKind,
-  raw: "",
-  chosen: false,
-  enabled: true,
-  own: evidenceKind === "spoken",
-  derived: false,
-  uncertaintyMs,
-  compare: null,
-});
-
-const createRecording = (
-  given: Pick<SourceView, "id" | "label" | "sourceKind" | "fileName"> & Partial<SourceView>,
-  from: number,
-  to: number,
-) => createSourceView({ startPlainDateTimeMs: from, endPlainDateTimeMs: to, durationMs: to - from, ...given });
-
 const RECORDER = { deviceId: "recorder", deviceLabel: "Rekorder", personName: "TB" };
 const TRIPOD = { deviceId: "tripod", deviceLabel: "Kamera Stativ", personName: "TB", correctionMs: -167_000 };
 const PHONE = { deviceId: "phone", deviceLabel: "Handy Testperson A", personName: "TA" };
 const CAMERA = { deviceId: "camera", deviceLabel: "Fotos Gehege", personName: "TB" };
 const DIARY = { deviceId: "diary", deviceLabel: "Tagebuch", personName: "TA" };
-
-const createPhoto = (number: number, at: number | null, device: typeof PHONE | typeof CAMERA, name: string) =>
-  createSourceView({
-    id: `f${number}`,
-    label: `F-${String(number).padStart(3, "0")}`,
-    sourceKind: "photo",
-    fileName: name,
-    startPlainDateTimeMs: at,
-    sizeBytes: 4_200_000,
-    ...device,
-  });
 
 /** The files of the sample session, in the order of the timeline, files without a time of day last. */
 export const SOURCES: SourceView[] = [
@@ -227,3 +146,91 @@ export const SOURCES: SourceView[] = [
     ...DIARY,
   }),
 ];
+
+/** A time of day on the day of the gallery's session, as the main process counts it (local milliseconds). */
+export function getSessionPlainDateTimeMs(hour: number, minute: number, second = 0) {
+  return toPlainDateTimeMs(SESSION_DAY.toPlainDateTime({ hour, minute, second }));
+}
+
+/** A file with everything the view carries; `given` says what differs from an unremarkable recording. */
+export function createSourceView(
+  given: Partial<SourceView> & Pick<SourceView, "id" | "label" | "sourceKind" | "fileName">,
+): SourceView {
+  const timed = given.startPlainDateTimeMs !== undefined && given.startPlainDateTimeMs !== null;
+  const correctionMs = given.correctionMs ?? 0;
+  return {
+    mainImageId: null,
+    furtherImageIds: [],
+    continuesSourceId: null,
+    deviceId: null,
+    deviceLabel: "",
+    personName: "",
+    placementBasisKind: timed ? "metadata" : null,
+    startPlainDateTimeMs: null,
+    endPlainDateTimeMs: given.startPlainDateTimeMs ?? null,
+    correctionMs,
+    placementClock: timed ? "device" : null,
+    // A timed file lies by its device's clock unless `given` says otherwise: the clock showed its place minus the
+    // correction.
+    deviceClockStartPlainDateTimeMs: timed ? given.startPlainDateTimeMs! - correctionMs : null,
+    durationMs: null,
+    sizeBytes: 48_000_000,
+    sha256: "0".repeat(64),
+    originalPath: `/Volumes/Feld/2026-09-14/${given.fileName}`,
+    file: "ok",
+    uncertaintyMs: timed ? 1000 : null,
+    evidence: [],
+    hasAudioAnalysis: false,
+    idle: [],
+    loudAtPlainDateTimeMs: [],
+    imageDescription: "",
+    previewable: given.sourceKind === "photo",
+    isPDF: false,
+    placementStatus: timed ? "ok" : "unplaced",
+    role: "timeline",
+    diaryEntryCount: 0,
+    conflict: NO_CONFLICT,
+    decision: null,
+    volume: null,
+    ...given,
+  };
+}
+
+/** A piece of time evidence the position does not rest on, as the view lists it beside the one used. */
+function createUnusedEvidence(
+  id: string,
+  evidenceKind: EvidenceView["evidenceKind"],
+  uncertaintyMs: number,
+): EvidenceView {
+  return {
+    id,
+    evidenceKind,
+    raw: "",
+    chosen: false,
+    enabled: true,
+    own: evidenceKind === "spoken",
+    derived: false,
+    uncertaintyMs,
+    compare: null,
+  };
+}
+
+function createRecording(
+  given: Pick<SourceView, "id" | "label" | "sourceKind" | "fileName"> & Partial<SourceView>,
+  from: number,
+  to: number,
+) {
+  return createSourceView({ startPlainDateTimeMs: from, endPlainDateTimeMs: to, durationMs: to - from, ...given });
+}
+
+function createPhoto(number: number, at: number | null, device: typeof PHONE | typeof CAMERA, name: string) {
+  return createSourceView({
+    id: `f${number}`,
+    label: `F-${String(number).padStart(3, "0")}`,
+    sourceKind: "photo",
+    fileName: name,
+    startPlainDateTimeMs: at,
+    sizeBytes: 4_200_000,
+    ...device,
+  });
+}

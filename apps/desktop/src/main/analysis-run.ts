@@ -9,9 +9,6 @@ import { getMainWindow } from "./state.ts";
 
 let currentRun: AnalysisRun | null = null;
 
-/** The audio analysis that runs right now; `null` while none runs. */
-export const getCurrentAnalysisRun = (): AnalysisRun | null => currentRun;
-
 /**
  * Remembers the running audio analysis and tells the window.
  *
@@ -25,4 +22,9 @@ export function reportAnalysisRun(next: AnalysisRun | null | ((now: AnalysisRun)
   } else currentRun = next;
   const contents = getMainWindow()?.webContents;
   if (contents && !contents.isDestroyed()) contents.send(IPC.analysisRun, currentRun);
+}
+
+/** The audio analysis that runs right now; `null` while none runs. */
+export function getCurrentAnalysisRun(): AnalysisRun | null {
+  return currentRun;
 }

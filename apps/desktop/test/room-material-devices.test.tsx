@@ -22,24 +22,6 @@ afterEach(() => {
   resetRoomStores();
 });
 
-const getPhoneSheet = () =>
-  [...document.querySelectorAll("main section")].find(
-    (section) => section.querySelector("h2")?.textContent === PHONE.label,
-  )!;
-const getDeviceMenuEntries = () => [...getPhoneSheet().querySelectorAll('header [role="menuitem"]')];
-const getOpenDialog = () => document.querySelector("dialog[open]")!;
-const submit = () => click(getOpenDialog().querySelector('button[type="submit"]'));
-/** Opens the phone's menu and chooses the entry with this text. */
-const choose = async (text: string) => {
-  await click(getPhoneSheet().querySelector('header button[aria-haspopup="menu"]'));
-  await click(getDeviceMenuEntries().find((entry) => entry.textContent.startsWith(text)));
-};
-/** Presses a key in a field. */
-const pressKey = (field: Element, name: string) =>
-  fire(field, new KeyboardEvent("keydown", { key: name, bubbles: true }));
-const openRoom = (calls: Parameters<typeof openApp>[2] = {}) =>
-  openApp(ROOM, PROJECT, { getSession: async () => sessionView, getResearchers: async () => RESEARCHERS, ...calls });
-
 describe("the menu of a device", () => {
   it("lists what can be done with the device and says what is set", async () => {
     await openRoom();
@@ -334,3 +316,38 @@ describe("diary entries that act at once", () => {
     expect(getToasts().at(-1)).toContain("2 Originale nicht gefunden: V-03, F-001.");
   });
 });
+
+function submit() {
+  return click(getOpenDialog().querySelector('button[type="submit"]'));
+}
+
+function getOpenDialog() {
+  return document.querySelector("dialog[open]")!;
+}
+
+/** Opens the phone's menu and chooses the entry with this text. */
+async function choose(text: string) {
+  await click(getPhoneSheet().querySelector('header button[aria-haspopup="menu"]'));
+  await click(getDeviceMenuEntries().find((entry) => entry.textContent.startsWith(text)));
+}
+
+function getPhoneSheet() {
+  return [...document.querySelectorAll("main section")].find(
+    (section) => section.querySelector("h2")?.textContent === PHONE.label,
+  )!;
+}
+function getDeviceMenuEntries() {
+  return [...getPhoneSheet().querySelectorAll('header [role="menuitem"]')];
+}
+
+/** Presses a key in a field. */
+function pressKey(field: Element, name: string) {
+  return fire(field, new KeyboardEvent("keydown", { key: name, bubbles: true }));
+}
+function openRoom(calls: Parameters<typeof openApp>[2] = {}) {
+  return openApp(ROOM, PROJECT, {
+    getSession: async () => sessionView,
+    getResearchers: async () => RESEARCHERS,
+    ...calls,
+  });
+}

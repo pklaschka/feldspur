@@ -16,6 +16,41 @@ import { getAllSources, hashCache, getQuickFileChecks } from "./originals.ts";
 /** When every original of a project was last read in full, as an ISO time. */
 const lastCheckedAt = new WeakMap<ProjectStore, string>();
 
+/**
+ * Read every original of the project again and compare size and checksum (“Alle Prüfsummen prüfen”).
+ *
+ * @param opts.onProgress Files done, all files, and the session and name of the file in hand.
+ * @returns The new state, as `getProjectOriginals` gives it.
+ */
+export async function checkProjectOriginals(
+  store: ProjectStore,
+  options: {
+    onProgress?: (done: number, total: number, sessionId: string, fileName: string) => void;
+    abortSignal?: AbortSignal;
+  } = {},
+): Promise<ProjectOriginals> {
+  const sources = getAllSources(store);
+  await checkSources(sources, {
+    cache: hashCache,
+    abortSignal: options.abortSignal,
+    onProgress: (done, total, fileName) => options.onProgress?.(done, total, sources[done]?.sessionId ?? "", fileName),
+  });
+  lastCheckedAt.set(store, getNowIso());
+  return getProjectOriginals(store);
+}
+
+/** How the originals of the project stand, from the quick check (and the checksums known from earlier checks). */
+export function getProjectOriginals(store: ProjectStore): ProjectOriginals {
+  const sources = getAllSources(store);
+  const checks = getQuickFileChecks(sources);
+  return {
+    total: sources.length,
+    folders: groupByFolder(sources, checks, store.listSessions()),
+    atRisk: findAtRisk(sources, checks),
+    checkedAt: lastCheckedAt.get(store) ?? null,
+  };
+}
+
 /** The folders of the sources, each with its counts; sessions in their order, folders by path. */
 function groupByFolder(sources: Source[], checks: Map<Id, FileCheck>, sessions: FieldSession[]): OriginalsFolder[] {
   const order = new Map(sessions.map((session, index) => [session.id, index]));
@@ -53,39 +88,4 @@ function findAtRisk(sources: Source[], checks: Map<Id, FileCheck>): OriginalAtRi
     const { id: sourceId, sessionId, label, fileName } = source;
     return [{ sourceId, sessionId, label, fileName, state, mismatch: fileCheck.mismatch }];
   });
-}
-
-/** How the originals of the project stand, from the quick check (and the checksums known from earlier checks). */
-export function getProjectOriginals(store: ProjectStore): ProjectOriginals {
-  const sources = getAllSources(store);
-  const checks = getQuickFileChecks(sources);
-  return {
-    total: sources.length,
-    folders: groupByFolder(sources, checks, store.listSessions()),
-    atRisk: findAtRisk(sources, checks),
-    checkedAt: lastCheckedAt.get(store) ?? null,
-  };
-}
-
-/**
- * Read every original of the project again and compare size and checksum (“Alle Prüfsummen prüfen”).
- *
- * @param opts.onProgress Files done, all files, and the session and name of the file in hand.
- * @returns The new state, as `getProjectOriginals` gives it.
- */
-export async function checkProjectOriginals(
-  store: ProjectStore,
-  options: {
-    onProgress?: (done: number, total: number, sessionId: string, fileName: string) => void;
-    abortSignal?: AbortSignal;
-  } = {},
-): Promise<ProjectOriginals> {
-  const sources = getAllSources(store);
-  await checkSources(sources, {
-    cache: hashCache,
-    abortSignal: options.abortSignal,
-    onProgress: (done, total, fileName) => options.onProgress?.(done, total, sources[done]?.sessionId ?? "", fileName),
-  });
-  lastCheckedAt.set(store, getNowIso());
-  return getProjectOriginals(store);
 }

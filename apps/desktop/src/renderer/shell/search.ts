@@ -9,6 +9,35 @@ import { normalizeForComparing, splitNormalizedWords } from "../platform/index.t
 import { parsePlainTimeStringRange } from "./searchQuery.ts";
 import type { JumpTargetKind, JumpTargetSearch } from "./jumpTarget.ts";
 
+/** Something that can be found, and at the same time a hit: what all hits have, and what its kind points at. */
+export type Hit = { [K in JumpTargetKind]: HitBase & { kind: K } & PointsAt[K] }[JumpTargetKind];
+
+/** The few words the entries need in the UI language; the dialog passes them from the catalog. */
+export interface SearchWords {
+  /** The language these words are in; the index is rebuilt when it changes. */
+  language: string;
+  /** In place of the text of a diary entry that has none yet. */
+  untyped: string;
+  /** Appended to a work note that is ticked off. */
+  done: string;
+  /** Short name of an episode. */
+  episode: (episodeNumber: number) => string;
+}
+
+/**
+ * Everything in a session that can be found, in the order of the time of day; entries without one come last.
+ * Built by `indexSession`, searched by `search`.
+ */
+export type SearchIndex = readonly SearchEntry[];
+
+/** The hits of one session. */
+export interface HitGroup {
+  sessionId: string;
+  hits: Hit[];
+  /** All matches in this session, also those beyond the limit. */
+  total: number;
+}
+
 /** What every hit has, whatever it points at. */
 interface HitBase {
   /**
@@ -44,23 +73,8 @@ interface PointsAt {
   episode: { episode: number };
 }
 
-/** Something that can be found, and at the same time a hit: what all hits have, and what its kind points at. */
-export type Hit = { [K in JumpTargetKind]: HitBase & { kind: K } & PointsAt[K] }[JumpTargetKind];
-
 /** A hit of one kind. */
 type HitOf<K extends JumpTargetKind> = Extract<Hit, { kind: K }>;
-
-/** The few words the entries need in the UI language; the dialog passes them from the catalog. */
-export interface SearchWords {
-  /** The language these words are in; the index is rebuilt when it changes. */
-  language: string;
-  /** In place of the text of a diary entry that has none yet. */
-  untyped: string;
-  /** Appended to a work note that is ticked off. */
-  done: string;
-  /** Short name of an episode. */
-  episode: (episodeNumber: number) => string;
-}
 
 /** A findable entry together with what a query is compared against. */
 interface SearchEntry {
@@ -76,22 +90,12 @@ interface SearchEntry {
   endPlainTimeString: string | null;
 }
 
-/**
- * Everything in a session that can be found, in the order of the time of day; entries without one come last.
- * Built by `indexSession`, searched by `search`.
- */
-export type SearchIndex = readonly SearchEntry[];
-
 /** What the finders share: the sources' short names and start times by id, and the words in the UI language. */
 interface Lookup {
   labelBySourceId: ReadonlyMap<string, string>;
   startBySourceId: ReadonlyMap<string, PlainDateTimeMs | null>;
   searchWords: SearchWords;
 }
-
-/** Whether “Transkription” has a sheet for the image: a photo, or an image kept as context, but no diary scan. */
-const isDescribable = (sessionView: SessionView, image: SessionView["sources"][number]) =>
-  image.sourceKind === "photo" || sessionView.context.some((context) => context.sourceId === image.id);
 
 /** Per kind, how its entries are read out of a session's view. A new kind of jump target needs its finder here. */
 const HIT_FINDERS: { [K in JumpTargetKind]: (sessionView: SessionView, lookup: Lookup) => HitOf<K>[] } = {
@@ -162,6 +166,24 @@ const HIT_FINDERS: { [K in JumpTargetKind]: (sessionView: SessionView, lookup: L
 const BUILT_SEARCH_INDICES = new WeakMap<SessionView, { language: string; index: SearchIndex }>();
 
 /**
+ * The entries that match a query. A time of day such as “10:15” also finds everything in that minute.
+ *
+ * @param limit At most this many hits are returned; `total` still counts all.
+ */
+export function search(searchIndex: SearchIndex, query: string, limit: number): { hits: Hit[]; total: number } {
+  const queryTerms = splitNormalizedWords(query);
+  if (!queryTerms.length) return { hits: [], total: 0 };
+  const hits: Hit[] = [];
+  let total = 0;
+  for (const searchEntry of searchIndex) {
+    if (!queryTerms.every((term) => matches(searchEntry, term))) continue;
+    total++;
+    if (hits.length < limit) hits.push(searchEntry.hit);
+  }
+  return { hits, total };
+}
+
+/**
  * The index of one session: every findable entry with its text normalized for comparing.
  *
  * Why a plain list in the renderer, searched from front to back: the session's view already holds every text there
@@ -204,39 +226,6 @@ export function indexSession(sessionView: SessionView, searchWords: SearchWords)
   return searchIndex;
 }
 
-/**
- * The entries that match a query. A time of day such as “10:15” also finds everything in that minute.
- *
- * @param limit At most this many hits are returned; `total` still counts all.
- */
-export function search(searchIndex: SearchIndex, query: string, limit: number): { hits: Hit[]; total: number } {
-  const queryTerms = splitNormalizedWords(query);
-  if (!queryTerms.length) return { hits: [], total: 0 };
-  const hits: Hit[] = [];
-  let total = 0;
-  for (const searchEntry of searchIndex) {
-    if (!queryTerms.every((term) => matches(searchEntry, term))) continue;
-    total++;
-    if (hits.length < limit) hits.push(searchEntry.hit);
-  }
-  return { hits, total };
-}
-
-/**
- * Whether one word of a query fits an entry. A time of day (“10:15”, “9:05:30”) fits everything at that minute or
- * second, and an episode that runs through it; it is also found where it is written in a text.
- */
-function matches(searchEntry: SearchEntry, term: string): boolean {
-  if (searchEntry.normalizedText.includes(term)) return true;
-  const timeRange = parsePlainTimeStringRange(term);
-  return (
-    timeRange !== null &&
-    searchEntry.startPlainTimeString !== null &&
-    searchEntry.startPlainTimeString <= timeRange.endPlainTimeString &&
-    searchEntry.endPlainTimeString! >= timeRange.startPlainTimeString
-  );
-}
-
 /** The jump target a hit points at, as the address of its room carries it. */
 export function toJumpTargetSearch(hit: Hit): JumpTargetSearch {
   if (hit.kind === "diaryEntry") return { diaryEntry: hit.diaryEntry };
@@ -249,15 +238,8 @@ export function toJumpTargetSearch(hit: Hit): JumpTargetSearch {
  * The jump target a hit points at in the room “Vorschau”, which knows places only by their session time. A hit without
  * one (a file without a time) names none: the preview then opens where it was last seen.
  */
-export const toPreviewSearch = ({ plainDateTimeMs }: Hit): JumpTargetSearch =>
-  plainDateTimeMs === null ? {} : { plainDateTimeMs };
-
-/** The hits of one session. */
-export interface HitGroup {
-  sessionId: string;
-  hits: Hit[];
-  /** All matches in this session, also those beyond the limit. */
-  total: number;
+export function toPreviewSearch({ plainDateTimeMs }: Hit): JumpTargetSearch {
+  return plainDateTimeMs === null ? {} : { plainDateTimeMs };
 }
 
 /**
@@ -284,4 +266,24 @@ export function searchSessions(
     hitGroups.push({ sessionId: session.id, hits: sessionHits.hits, total: sessionHits.total });
   }
   return { groups: hitGroups, total };
+}
+
+/** Whether “Transkription” has a sheet for the image: a photo, or an image kept as context, but no diary scan. */
+function isDescribable(sessionView: SessionView, image: SessionView["sources"][number]) {
+  return image.sourceKind === "photo" || sessionView.context.some((context) => context.sourceId === image.id);
+}
+
+/**
+ * Whether one word of a query fits an entry. A time of day (“10:15”, “9:05:30”) fits everything at that minute or
+ * second, and an episode that runs through it; it is also found where it is written in a text.
+ */
+function matches(searchEntry: SearchEntry, term: string): boolean {
+  if (searchEntry.normalizedText.includes(term)) return true;
+  const timeRange = parsePlainTimeStringRange(term);
+  return (
+    timeRange !== null &&
+    searchEntry.startPlainTimeString !== null &&
+    searchEntry.startPlainTimeString <= timeRange.endPlainTimeString &&
+    searchEntry.endPlainTimeString! >= timeRange.startPlainTimeString
+  );
 }

@@ -31,7 +31,7 @@ const SETTINGS: ExportSettings = {
   videoFps: 25,
   videoQuality: "balanced",
 };
-const getPlainDateTimeMs = (hour: number, minute: number) => createPlainDateTimeMs(2026, 9, 14, hour, minute);
+
 const IMPORTED_AT = "2026-09-14T18:00:00.000Z";
 const SESSION_ID = "session-1";
 
@@ -184,3 +184,7 @@ describe("identifiers that leave the app", () => {
     },
   );
 });
+
+function getPlainDateTimeMs(hour: number, minute: number) {
+  return createPlainDateTimeMs(2026, 9, 14, hour, minute);
+}

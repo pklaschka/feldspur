@@ -17,18 +17,6 @@ interface StoppedExportFolders {
   sessionExportFolder: string | null;
 }
 
-/** The path of the file system error behind an error, if it says one. */
-function getCausePath(error: FeldspurError): string | null {
-  const { path } = (error.cause ?? {}) as NodeJS.ErrnoException;
-  return typeof path === "string" && path !== "" ? path : null;
-}
-
-/** Where a file that an error names by its name lies: beside the path of the cause, which may be a part file. */
-function getPathOfFileNamedInError(error: FeldspurError, fileName: string, folders: StoppedExportFolders): string {
-  const causePath = getCausePath(error);
-  return join(causePath ? dirname(causePath) : (folders.sessionExportFolder ?? folders.targetExportFolder), fileName);
-}
-
 /**
  * The file or folder in which the person can clear what stopped an export.
  *
@@ -69,4 +57,16 @@ export async function showPathInFileManager(path: string): Promise<boolean> {
   }
   const folder = dirname(path);
   return existsSync(folder) && (await shell.openPath(folder)) === "";
+}
+
+/** Where a file that an error names by its name lies: beside the path of the cause, which may be a part file. */
+function getPathOfFileNamedInError(error: FeldspurError, fileName: string, folders: StoppedExportFolders): string {
+  const causePath = getCausePath(error);
+  return join(causePath ? dirname(causePath) : (folders.sessionExportFolder ?? folders.targetExportFolder), fileName);
+}
+
+/** The path of the file system error behind an error, if it says one. */
+function getCausePath(error: FeldspurError): string | null {
+  const { path } = (error.cause ?? {}) as NodeJS.ErrnoException;
+  return typeof path === "string" && path !== "" ? path : null;
 }

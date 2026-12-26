@@ -24,25 +24,6 @@ vi.mock("pdfjs-dist", () => ({
 
 const SCAN_SPREAD_WITH_FIRST_DIARY_ENTRY = `/session/${SESSION_ID}/timeline/diary?scan=${PDF_SCAN_ID}&scanPageIndex=0&diaryEntry=${FIRST_DIARY_ENTRY_ON_SCAN_SPREAD.id}`;
 
-const getTaskPanel = () => document.querySelector('main section[aria-label="Arbeitsbereich"]')!;
-const getDiaryEntryCard = () => getTaskPanel().querySelector("section[aria-labelledby] article");
-const getButtonIn = (container: Element | null, name: string) =>
-  [...(container?.querySelectorAll("button") ?? [])].find((button) => button.textContent === name);
-const getExtraFrameLink = () => getButtonIn(getDiaryEntryCard(), "Weiteren Rahmen ziehen");
-const getExtraFrameInstruction = () =>
-  [...getTaskPanel().querySelectorAll("p")].find((paragraph) =>
-    paragraph.textContent.startsWith("Zieh auf dem Scan einen weiteren Rahmen"),
-  );
-// happy-dom lays nothing out: the page measures 0 × 0 and counts as 1 × 1, so client coordinates are fractions.
-const getScanPagePicture = () => getTaskPanel().querySelector<HTMLElement>("[data-side] > div > div")!;
-const dragOnScanPage = async (target: Element, from: [number, number], to: [number, number]) => {
-  const createPointerEvent = (eventType: string, [clientX, clientY]: [number, number]) =>
-    new PointerEvent(eventType, { bubbles: true, button: 0, pointerId: 1, clientX, clientY });
-  await fire(target, createPointerEvent("pointerdown", from));
-  await fire(getScanPagePicture(), createPointerEvent("pointermove", to));
-  await fire(getScanPagePicture(), createPointerEvent("pointerup", to));
-};
-
 /** The view after a further frame of the first entry: it lies on the right page of the double page. */
 const VIEW_WITH_EXTRA_FRAME: SessionView = {
   ...DIARY_VIEW,
@@ -58,9 +39,6 @@ const VIEW_WITH_EXTRA_FRAME: SessionView = {
       : diaryEntry,
   ),
 };
-
-const openDiaryTask = (calls: Partial<Platform> = {}) =>
-  openApp(SCAN_SPREAD_WITH_FIRST_DIARY_ENTRY, PROJECT, { getSession: async () => DIARY_VIEW, ...calls });
 
 describe("task “Tagebuch”, frames", () => {
   beforeEach(() => standInForPlayersAndWebAudio());
@@ -184,3 +162,42 @@ describe("task “Tagebuch”, frames", () => {
     });
   });
 });
+
+function getExtraFrameLink() {
+  return getButtonIn(getDiaryEntryCard(), "Weiteren Rahmen ziehen");
+}
+
+function getDiaryEntryCard() {
+  return getTaskPanel().querySelector("section[aria-labelledby] article");
+}
+
+function getTaskPanel() {
+  return document.querySelector('main section[aria-label="Arbeitsbereich"]')!;
+}
+
+function getButtonIn(container: Element | null, name: string) {
+  return [...(container?.querySelectorAll("button") ?? [])].find((button) => button.textContent === name);
+}
+
+function getExtraFrameInstruction() {
+  return [...getTaskPanel().querySelectorAll("p")].find((paragraph) =>
+    paragraph.textContent.startsWith("Zieh auf dem Scan einen weiteren Rahmen"),
+  );
+}
+
+async function dragOnScanPage(target: Element, from: [number, number], to: [number, number]) {
+  const createPointerEvent = (eventType: string, [clientX, clientY]: [number, number]) =>
+    new PointerEvent(eventType, { bubbles: true, button: 0, pointerId: 1, clientX, clientY });
+  await fire(target, createPointerEvent("pointerdown", from));
+  await fire(getScanPagePicture(), createPointerEvent("pointermove", to));
+  await fire(getScanPagePicture(), createPointerEvent("pointerup", to));
+}
+
+// happy-dom lays nothing out: the page measures 0 × 0 and counts as 1 × 1, so client coordinates are fractions.
+function getScanPagePicture() {
+  return getTaskPanel().querySelector<HTMLElement>("[data-side] > div > div")!;
+}
+
+function openDiaryTask(calls: Partial<Platform> = {}) {
+  return openApp(SCAN_SPREAD_WITH_FIRST_DIARY_ENTRY, PROJECT, { getSession: async () => DIARY_VIEW, ...calls });
+}

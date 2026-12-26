@@ -24,13 +24,14 @@ import { click, closeApps, fire, getToasts, openApp, press, settleAfter, type } 
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 import { findMediaMsAtPlayhead } from "../src/renderer/session/placement.ts";
 
+const ROOM = `/session/${SESSION_ID}/timeline`;
+
 // happy-dom cannot run pdf.js: the first scan page of a PDF scan in the sidebar fails to draw and says so in its place.
 vi.mock("pdfjs-dist", () => ({
   GlobalWorkerOptions: {},
   getDocument: () => ({ promise: Promise.reject(new TypeError("no pdf.js in tests")) }),
 }));
 
-const ROOM = `/session/${SESSION_ID}/timeline`;
 const VIDEO = VIEW_WITH_EVIDENCE.sources.find((source) => source.id === "v2")!;
 const [METADATA, SPOKEN] = VIDEO.evidence as [SourceView["evidence"][number], SourceView["evidence"][number]];
 

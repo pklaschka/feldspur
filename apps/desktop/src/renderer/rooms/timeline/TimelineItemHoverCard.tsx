@@ -11,6 +11,15 @@ import { getOpenAction, type OpenAction } from "./open.ts";
 import type { TimelineItem, Track } from "./tracks.ts";
 import styles from "./TimelineItemHoverCard.module.css";
 
+/** Properties of `TimelineItemHoverCard`. */
+export interface TimelineItemHoverCardProps {
+  /** Id of the card; every item names it as its tooltip. */
+  id: string;
+  tracks: readonly Track[];
+  /** The element that holds all tracks; the card listens there for the item under the pointer or in focus. */
+  container: RefObject<HTMLElement | null>;
+}
+
 /** What the card says a double click does, by what it does (`open.ts`). */
 const OPEN_HINT = {
   transcribeRecording: msg({
@@ -27,15 +36,6 @@ const OPEN_HINT = {
     message: "Doppelklick: im Material zeigen",
   }),
 } as const satisfies Record<OpenAction, MessageDescriptor>;
-
-/** Properties of `TimelineItemHoverCard`. */
-export interface TimelineItemHoverCardProps {
-  /** Id of the card; every item names it as its tooltip. */
-  id: string;
-  tracks: readonly Track[];
-  /** The element that holds all tracks; the card listens there for the item under the pointer or in focus. */
-  container: RefObject<HTMLElement | null>;
-}
 
 /**
  * The card that appears at an item of the tracks under the pointer or in focus: its label and file, from when to

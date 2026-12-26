@@ -36,13 +36,8 @@ export const PLACEMENT_BASIS_TEXT = {
   (linkedFileLabel: string) => MessageDescriptor
 >;
 
-/** In place of `PLACEMENT_BASIS_TEXT.mainImage` for a photo: it lies in a stack of photos that show the same. */
-const getStackedPhotoPlacementBasisText = (linkedFileLabel: string) =>
-  msg({
-    comment:
-      "Column “Zeitbeleg”: this photo lies in the stack of another one that shows the same; {linkedFileLabel}: its short label",
-    message: `im Stapel von ${linkedFileLabel}`,
-  });
+/** A kind of evidence the room has words for; the view types the kind of a piece of evidence only as text. */
+export type PlacementBasisKind = keyof typeof PLACEMENT_BASIS_TEXT;
 
 /** What the position of a file rests on, in words; `null` for a file without one. */
 export function getPlacementBasisText(
@@ -54,13 +49,6 @@ export function getPlacementBasisText(
     return getStackedPhotoPlacementBasisText(linkedFileLabel);
   return PLACEMENT_BASIS_TEXT[placementBasisKind](linkedFileLabel);
 }
-
-/** A kind of evidence the room has words for; the view types the kind of a piece of evidence only as text. */
-export type PlacementBasisKind = keyof typeof PLACEMENT_BASIS_TEXT;
-
-/** Whether `placementBasisKind` is a kind of evidence the room has words for. */
-const isPlacementBasisKind = (placementBasisKind: string): placementBasisKind is PlacementBasisKind =>
-  Object.hasOwn(PLACEMENT_BASIS_TEXT, placementBasisKind);
 
 /**
  * The kinds of evidence a file has besides the one its position rests on, each once: that it continues another
@@ -77,4 +65,18 @@ export function getOtherPlacementBasisKinds(source: SourceView): PlacementBasisK
   return [...new Set(placementBasisKinds)].filter(
     (placementBasisKind) => placementBasisKind !== source.placementBasisKind,
   );
+}
+
+/** In place of `PLACEMENT_BASIS_TEXT.mainImage` for a photo: it lies in a stack of photos that show the same. */
+function getStackedPhotoPlacementBasisText(linkedFileLabel: string) {
+  return msg({
+    comment:
+      "Column “Zeitbeleg”: this photo lies in the stack of another one that shows the same; {linkedFileLabel}: its short label",
+    message: `im Stapel von ${linkedFileLabel}`,
+  });
+}
+
+/** Whether `placementBasisKind` is a kind of evidence the room has words for. */
+function isPlacementBasisKind(placementBasisKind: string): placementBasisKind is PlacementBasisKind {
+  return Object.hasOwn(PLACEMENT_BASIS_TEXT, placementBasisKind);
 }

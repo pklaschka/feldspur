@@ -64,6 +64,12 @@ interface RouterContext {
   platform: Platform;
 }
 
+declare module "@tanstack/react-router" {
+  interface Register {
+    router: ReturnType<typeof createAppRouter>;
+  }
+}
+
 /** A project answers within a few milliseconds; only a wait longer than this shows “Lädt …”. */
 const PENDING_DELAY_DURATION_MS = toMilliseconds({ milliseconds: 200 });
 
@@ -248,10 +254,4 @@ export function createAppRouter(context: RouterContext, history: RouterHistory =
     defaultPendingComponent: Pending,
     defaultPendingMinMs: 0,
   });
-}
-
-declare module "@tanstack/react-router" {
-  interface Register {
-    router: ReturnType<typeof createAppRouter>;
-  }
 }

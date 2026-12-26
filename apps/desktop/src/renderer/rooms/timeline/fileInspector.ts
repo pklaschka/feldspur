@@ -61,8 +61,9 @@ export function createTimeEvidenceInput(
 }
 
 /** Whether a file takes a time of day as evidence: not a diary page, whose time is the noted-at time of its entries. */
-export const acceptsTimeEvidence = (source: Pick<SourceView, "sourceKind" | "mainImageId">): boolean =>
-  source.sourceKind !== "diary" && !source.mainImageId;
+export function acceptsTimeEvidence(source: Pick<SourceView, "sourceKind" | "mainImageId">): boolean {
+  return source.sourceKind !== "diary" && !source.mainImageId;
+}
 
 /** A gain in words: “+4,5 dB”, “−3 dB”, “0 dB”. */
 export function formatGainDb(gainDb: number, locale: string): string {

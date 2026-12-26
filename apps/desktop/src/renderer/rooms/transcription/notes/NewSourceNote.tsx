@@ -73,40 +73,6 @@ export function NewSourceNote(props: { sessionId: string; source: SourceView; pl
   );
 }
 
-/**
- * Stores a new note; its fields close once the project has it.
- *
- * @param formRef The fields: only while they are on the page does the link that comes back take the focus.
- * @returns Whether there is a text to store and none under way; `createSourceNote`, which does nothing otherwise.
- */
-function useSourceNoteCreation(
-  sessionId: string,
-  sourceId: string,
-  draft: SourceNoteDraft,
-  formRef: RefObject<HTMLFormElement | null>,
-) {
-  const { t } = useLingui();
-  const { isPending, changeSourceNotes } = useSourceNoteChange(sessionId);
-  const text = draft.text.trim();
-  const canCreate = text !== "" && !isPending;
-  const createSourceNote = () => {
-    if (!canCreate) return;
-    void changeSourceNotes(
-      (platform) => platform.addSourceNote(sourceId, { ...draft, text }),
-      () => {
-        announce(t({ comment: "Read out after a new work note was stored", message: "Notiz angelegt" }));
-        newSourceNoteDrafts.send({
-          type: "newSourceNoteStored",
-          sourceId,
-          storedDraft: draft,
-          isShown: formRef.current !== null,
-        });
-      },
-    );
-  };
-  return { canCreate, createSourceNote };
-}
-
 /** The fields of a new note with “Anlegen” and “Abbrechen”. */
 function NewSourceNoteForm(props: {
   sessionId: string;
@@ -156,4 +122,38 @@ function NewSourceNoteForm(props: {
       </SourceNoteFields>
     </form>
   );
+}
+
+/**
+ * Stores a new note; its fields close once the project has it.
+ *
+ * @param formRef The fields: only while they are on the page does the link that comes back take the focus.
+ * @returns Whether there is a text to store and none under way; `createSourceNote`, which does nothing otherwise.
+ */
+function useSourceNoteCreation(
+  sessionId: string,
+  sourceId: string,
+  draft: SourceNoteDraft,
+  formRef: RefObject<HTMLFormElement | null>,
+) {
+  const { t } = useLingui();
+  const { isPending, changeSourceNotes } = useSourceNoteChange(sessionId);
+  const text = draft.text.trim();
+  const canCreate = text !== "" && !isPending;
+  const createSourceNote = () => {
+    if (!canCreate) return;
+    void changeSourceNotes(
+      (platform) => platform.addSourceNote(sourceId, { ...draft, text }),
+      () => {
+        announce(t({ comment: "Read out after a new work note was stored", message: "Notiz angelegt" }));
+        newSourceNoteDrafts.send({
+          type: "newSourceNoteStored",
+          sourceId,
+          storedDraft: draft,
+          isShown: formRef.current !== null,
+        });
+      },
+    );
+  };
+  return { canCreate, createSourceNote };
 }

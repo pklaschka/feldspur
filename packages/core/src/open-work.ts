@@ -8,6 +8,26 @@
 import type { SourceKind } from "./model.ts";
 import type { ConflictState, PlacementStatus } from "./resolve.ts";
 
+/** What decides whether something is open about the time of a file. */
+export interface OpenTimeWorkInput {
+  sourceKind: SourceKind;
+  /** Set for a further image, which follows its main image. */
+  mainImageId: string | null;
+  /** Status of the file's place; “context” is deliberately without a time. */
+  placementStatus: PlacementStatus | "context";
+  conflictState: ConflictState;
+  /** Whether the place follows the clock of a device that is neither synced nor the reference. */
+  followsUnsyncedClock: boolean;
+}
+
+/** A diary entry with a frame on a scan page. */
+export interface DiaryEntryOnScanPage {
+  /** Whether its first frame lies on this page. */
+  beginsHere: boolean;
+  /** Whether it is an entry “Mit Uhrzeit” that has no time yet. */
+  lacksTime: boolean;
+}
+
 /** What can be open about the time of a file. */
 const OPEN_TIME_WORK_KINDS = {
   /** Time evidence of the file names different times, or did so anew since a decision. */
@@ -21,18 +41,6 @@ const OPEN_TIME_WORK_KINDS = {
 } as const satisfies Record<string, true>;
 /** A kind of open work on the time of a file: the keys of `OPEN_TIME_WORK_KINDS`. */
 export type OpenTimeWorkKind = keyof typeof OPEN_TIME_WORK_KINDS;
-
-/** What decides whether something is open about the time of a file. */
-export interface OpenTimeWorkInput {
-  sourceKind: SourceKind;
-  /** Set for a further image, which follows its main image. */
-  mainImageId: string | null;
-  /** Status of the file's place; “context” is deliberately without a time. */
-  placementStatus: PlacementStatus | "context";
-  conflictState: ConflictState;
-  /** Whether the place follows the clock of a device that is neither synced nor the reference. */
-  followsUnsyncedClock: boolean;
-}
 
 /**
  * What is open about the time of a file. Diary scans are not asked for a time but for their pages (`hasOpenWorkOnScanPage`),
@@ -48,22 +56,15 @@ export function findOpenTimeWorkKind(file: OpenTimeWorkInput): OpenTimeWorkKind 
   return file.followsUnsyncedClock ? "waitsForClock" : "uncertain";
 }
 
-/** A diary entry with a frame on a scan page. */
-export interface DiaryEntryOnScanPage {
-  /** Whether its first frame lies on this page. */
-  beginsHere: boolean;
-  /** Whether it is an entry “Mit Uhrzeit” that has no time yet. */
-  lacksTime: boolean;
-}
-
 /**
  * Whether a scan page is not yet sorted: no entry is framed on it and it is not marked as empty, or an entry with a
  * time begins on it and has no time yet.
  */
-export const hasOpenWorkOnScanPage = (
+export function hasOpenWorkOnScanPage(
   hasNoDiaryEntry: boolean,
   diaryEntriesOnPage: readonly DiaryEntryOnScanPage[],
-): boolean =>
-  diaryEntriesOnPage.length
+): boolean {
+  return diaryEntriesOnPage.length
     ? diaryEntriesOnPage.some(({ beginsHere, lacksTime }) => beginsHere && lacksTime)
     : !hasNoDiaryEntry;
+}

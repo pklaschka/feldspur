@@ -9,9 +9,6 @@ import { SourceNoteFields } from "./SourceNoteFields.tsx";
 import { useSourceNoteEditing } from "./useSourceNoteEditing.ts";
 import styles from "./SourceNoteEditor.module.css";
 
-/** Marks the section “Notizen zur Datei”, a direct part of the playback column. */
-export const SOURCE_NOTES_ATTRIBUTE = "data-source-notes";
-
 /** Properties of `SourceNoteEditor`. */
 interface SourceNoteEditorProps {
   sessionId: string;
@@ -23,6 +20,9 @@ interface SourceNoteEditorProps {
   /** Called once the note is gone from the project. */
   onDeleted: () => void;
 }
+
+/** Marks the section “Notizen zur Datei”, a direct part of the playback column. */
+export const SOURCE_NOTES_ATTRIBUTE = "data-source-notes";
 
 /**
  * A note as fields, opened by a click on its text. Enter stores text and range in one step and closes, Esc closes

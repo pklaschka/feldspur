@@ -29,9 +29,6 @@ const E = defineErrors("media/pdf-pages", {
 /** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
 export type PDFPagesErrors = ErrorsOf<typeof E>;
 
-/** pdf.js, loaded once on first use: it is large, and most sessions have no PDF. */
-let pdfJSLoading: Promise<typeof import("pdfjs-dist/legacy/build/pdf.mjs")> | null = null;
-
 /**
  * What pdf.js warns about while it loads in Node without `@napi-rs/canvas` (the packaged app has no node_modules): it
  * cannot draw then. This module only counts pages and never draws, so these warnings say nothing here.
@@ -39,39 +36,8 @@ let pdfJSLoading: Promise<typeof import("pdfjs-dist/legacy/build/pdf.mjs")> | nu
 const DRAWING_SETUP_WARNING =
   /^Warning: Cannot (load "@napi-rs\/canvas"|polyfill `(DOMMatrix|Path2D)`|access the `require`)/;
 
-/**
- * Whether a warning is one of those pdf.js writes while it loads without a way to draw (`DRAWING_SETUP_WARNING`);
- * every other warning, also from pdf.js, is not.
- */
-export function isPDFJSDrawingSetupWarning(message: unknown): boolean {
-  return typeof message === "string" && DRAWING_SETUP_WARNING.test(message);
-}
-
-/**
- * pdf.js for Node. Its worker runs in this process: pdf.js finds it as `globalThis.pdfjsWorker` instead of loading a
- * worker file by path, which the bundled main process would not have. The warnings about drawing that pdf.js writes
- * while its module loads (`DRAWING_SETUP_WARNING`) are held back; every other warning passes.
- */
-function loadPDFJS() {
-  if (pdfJSLoading) return pdfJSLoading;
-  pdfJSLoading = (async () => {
-    const worker = await import("pdfjs-dist/legacy/build/pdf.worker.mjs");
-    (globalThis as { pdfjsWorker?: unknown }).pdfjsWorker = worker;
-    const consoleWarn = console.warn;
-    console.warn = (...args: unknown[]) => {
-      if (isPDFJSDrawingSetupWarning(args[0])) return;
-      consoleWarn(...args);
-    };
-    try {
-      return await import("pdfjs-dist/legacy/build/pdf.mjs");
-    } finally {
-      console.warn = consoleWarn;
-    }
-  })();
-  // A load that failed is tried again next time instead of failing every later count the same way.
-  pdfJSLoading.catch(() => (pdfJSLoading = null));
-  return pdfJSLoading;
-}
+/** pdf.js, loaded once on first use: it is large, and most sessions have no PDF. */
+let pdfJSLoading: Promise<typeof import("pdfjs-dist/legacy/build/pdf.mjs")> | null = null;
 
 /**
  * How many pages a PDF has. Reads the whole file, but draws nothing.
@@ -93,6 +59,14 @@ export async function countPDFPages(path: string): Promise<number> {
   } catch (error) {
     throw E.pdfUnreadable({ fileName }, { cause: error });
   }
+}
+
+/**
+ * Whether a warning is one of those pdf.js writes while it loads without a way to draw (`DRAWING_SETUP_WARNING`);
+ * every other warning, also from pdf.js, is not.
+ */
+export function isPDFJSDrawingSetupWarning(message: unknown): boolean {
+  return typeof message === "string" && DRAWING_SETUP_WARNING.test(message);
 }
 
 /**
@@ -129,4 +103,30 @@ export async function countMissingScanPages(
     }
   }
   return counted;
+}
+
+/**
+ * pdf.js for Node. Its worker runs in this process: pdf.js finds it as `globalThis.pdfjsWorker` instead of loading a
+ * worker file by path, which the bundled main process would not have. The warnings about drawing that pdf.js writes
+ * while its module loads (`DRAWING_SETUP_WARNING`) are held back; every other warning passes.
+ */
+function loadPDFJS() {
+  if (pdfJSLoading) return pdfJSLoading;
+  pdfJSLoading = (async () => {
+    const worker = await import("pdfjs-dist/legacy/build/pdf.worker.mjs");
+    (globalThis as { pdfjsWorker?: unknown }).pdfjsWorker = worker;
+    const consoleWarn = console.warn;
+    console.warn = (...args: unknown[]) => {
+      if (isPDFJSDrawingSetupWarning(args[0])) return;
+      consoleWarn(...args);
+    };
+    try {
+      return await import("pdfjs-dist/legacy/build/pdf.mjs");
+    } finally {
+      console.warn = consoleWarn;
+    }
+  })();
+  // A load that failed is tried again next time instead of failing every later count the same way.
+  pdfJSLoading.catch(() => (pdfJSLoading = null));
+  return pdfJSLoading;
 }

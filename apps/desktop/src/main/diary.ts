@@ -45,42 +45,6 @@ const E = defineErrors("main/diary", {
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type DiaryErrors = ErrorsOf<typeof E>;
 
-const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
-
-/** Clamp a frame to the page (0 … 1, not beyond the edge); without a valid PDF page, scan page 0 applies. */
-function cleanDiaryEntryFrame(frame: DiaryEntryFrame): Required<DiaryEntryFrame> {
-  const left = clamp01(frame.x);
-  const top = clamp01(frame.y);
-  const scanPageIndex = Number.isInteger(frame.scanPageIndex) && frame.scanPageIndex! >= 0 ? frame.scanPageIndex! : 0;
-  return {
-    scanPageIndex,
-    x: left,
-    y: top,
-    width: clamp01(Math.min(frame.width, 1 - left)),
-    height: clamp01(Math.min(frame.height, 1 - top)),
-  };
-}
-
-function requireDiaryScanFile(store: ProjectStore, sourceId: Id) {
-  const source = store.getSource(sourceId);
-  if (source.sourceKind !== "diary") throw E.diaryEntryFrameNeedsDiaryScan();
-  return source;
-}
-
-/**
- * A frame drawn on a scan page marked as having no entry (= „Auf dieser Scanseite steht kein Eintrag“) takes the mark
- * away, in the same step as the frame: undoing it brings back both.
- */
-function clearNoDiaryEntryMark(
-  store: ProjectStore,
-  source: { id: Id; mainImageId: Id | null },
-  scanPageIndex: number,
-): void {
-  const scanId = source.mainImageId ?? source.id;
-  if (store.getScanPage(scanId, scanPageIndex).hasNoDiaryEntry)
-    store.updateScanPage(scanId, scanPageIndex, { hasNoDiaryEntry: false });
-}
-
 /**
  * New entry with a frame on a page (which then no longer counts as having no entry). It takes its form (short form or
  * full text) from the most recently created entry of the session being typed up; before one is, it is “Nur Scan” (scan
@@ -255,33 +219,6 @@ export function confirmDiaryEntryEnd(store: ProjectStore, diaryEntryId: Id, isEn
 }
 
 /**
- * The entry a margin note is to belong to: the one named, or the nearest timed entry (`findMarginNoteHost`).
- *
- * @throws `marginNoteNeedsDiaryEntry` if there is no timed entry; `marginNoteHostInvalid` if the named one is no timed
- *   entry of the same session.
- */
-function getMarginNoteHostId(store: ProjectStore, diaryEntry: DiaryEntry, hostId: Id | undefined): Id {
-  if (hostId !== undefined) {
-    const host = store.getDiaryEntry(hostId);
-    if (host.id === diaryEntry.id || host.sessionId !== diaryEntry.sessionId || getDiaryEntryKind(host) !== "timed")
-      throw E.marginNoteHostInvalid();
-    return host.id;
-  }
-  const basis = getSessionViewBasis(store, diaryEntry.sessionId);
-  const diaryEntriesInReadingOrder = getSessionDiaryEntriesInReadingOrder(basis).map((candidate) => ({
-    id: candidate.id,
-    isTimed: getDiaryEntryKind(candidate) === "timed",
-    frames: candidate.frames.map((frame) => {
-      const scanPage = getLabelledScanPageOf(basis, frame);
-      return { ...frame, scanId: scanPage.sourceId, scanPageIndex: scanPage.scanPageIndex };
-    }),
-  }));
-  const host = findMarginNoteHost(diaryEntriesInReadingOrder, diaryEntry.id);
-  if (!host) throw E.marginNoteNeedsDiaryEntry();
-  return host.id;
-}
-
-/**
  * Change the kind of an entry (= „Art des Eintrags“) in one step: „Mit Uhrzeit“, „Kontext“ or „Randnotiz“. A margin
  * note loses its noted-at time and belongs to the entry named, or to the nearest timed entry (`findMarginNoteHost`).
  * An entry that becomes context or a margin note lets go of its own margin notes (`releaseMarginNotes`).
@@ -311,4 +248,69 @@ export function setDiaryEntryKind(
     store.updateDiaryEntry(diaryEntryId, { marginNoteOfDiaryEntryId: hostId, notedAtPlainDateTimeMs: null });
   });
   return diaryEntry.sessionId;
+}
+
+/** Clamp a frame to the page (0 … 1, not beyond the edge); without a valid PDF page, scan page 0 applies. */
+function cleanDiaryEntryFrame(frame: DiaryEntryFrame): Required<DiaryEntryFrame> {
+  const left = clamp01(frame.x);
+  const top = clamp01(frame.y);
+  const scanPageIndex = Number.isInteger(frame.scanPageIndex) && frame.scanPageIndex! >= 0 ? frame.scanPageIndex! : 0;
+  return {
+    scanPageIndex,
+    x: left,
+    y: top,
+    width: clamp01(Math.min(frame.width, 1 - left)),
+    height: clamp01(Math.min(frame.height, 1 - top)),
+  };
+}
+
+function clamp01(value: number) {
+  return Math.min(1, Math.max(0, value));
+}
+
+function requireDiaryScanFile(store: ProjectStore, sourceId: Id) {
+  const source = store.getSource(sourceId);
+  if (source.sourceKind !== "diary") throw E.diaryEntryFrameNeedsDiaryScan();
+  return source;
+}
+
+/**
+ * A frame drawn on a scan page marked as having no entry (= „Auf dieser Scanseite steht kein Eintrag“) takes the mark
+ * away, in the same step as the frame: undoing it brings back both.
+ */
+function clearNoDiaryEntryMark(
+  store: ProjectStore,
+  source: { id: Id; mainImageId: Id | null },
+  scanPageIndex: number,
+): void {
+  const scanId = source.mainImageId ?? source.id;
+  if (store.getScanPage(scanId, scanPageIndex).hasNoDiaryEntry)
+    store.updateScanPage(scanId, scanPageIndex, { hasNoDiaryEntry: false });
+}
+
+/**
+ * The entry a margin note is to belong to: the one named, or the nearest timed entry (`findMarginNoteHost`).
+ *
+ * @throws `marginNoteNeedsDiaryEntry` if there is no timed entry; `marginNoteHostInvalid` if the named one is no timed
+ *   entry of the same session.
+ */
+function getMarginNoteHostId(store: ProjectStore, diaryEntry: DiaryEntry, hostId: Id | undefined): Id {
+  if (hostId !== undefined) {
+    const host = store.getDiaryEntry(hostId);
+    if (host.id === diaryEntry.id || host.sessionId !== diaryEntry.sessionId || getDiaryEntryKind(host) !== "timed")
+      throw E.marginNoteHostInvalid();
+    return host.id;
+  }
+  const basis = getSessionViewBasis(store, diaryEntry.sessionId);
+  const diaryEntriesInReadingOrder = getSessionDiaryEntriesInReadingOrder(basis).map((candidate) => ({
+    id: candidate.id,
+    isTimed: getDiaryEntryKind(candidate) === "timed",
+    frames: candidate.frames.map((frame) => {
+      const scanPage = getLabelledScanPageOf(basis, frame);
+      return { ...frame, scanId: scanPage.sourceId, scanPageIndex: scanPage.scanPageIndex };
+    }),
+  }));
+  const host = findMarginNoteHost(diaryEntriesInReadingOrder, diaryEntry.id);
+  if (!host) throw E.marginNoteNeedsDiaryEntry();
+  return host.id;
 }

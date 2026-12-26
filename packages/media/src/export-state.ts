@@ -9,9 +9,10 @@
  * The fingerprint is deliberately cautious: better “Veraltet” (outdated) once too often than showing an old export as
  * current.
  *
- * Context: the room “Ausgabe” (export) and the overview. `apps/desktop/src/main/export.ts` computes the fingerprint at
- * the start of an export (`getExportFingerprint`), afterwards stores it in the export state (`ExportRecord`) and later
- * compares with `compareExport`; `packages/media/src/methods-summary.ts` uses the same comparison for the overview.
+ * Context: the room “Ausgabe” (export) and the overview. `apps/desktop/src/main/session-export.ts` computes the
+ * fingerprint at the start of an export (`getExportFingerprint`), afterwards stores it in the export state
+ * (`ExportRecord`) and later compares with `compareExport`; `packages/media/src/methods-summary.ts` uses the same
+ * comparison for the overview.
  */
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -32,6 +33,59 @@ import { getDocumentVariables } from "./document-variables.ts";
 import { getSessionDataset } from "./dataset.ts";
 import { createSessionTranscriptForExport } from "./export-settings.ts";
 import { formatEntryText, type SessionTranscript } from "./session-transcript.ts";
+
+/**
+ * Why the last export no longer matches the session and the chosen settings, as keys and values; the UI writes the
+ * sentence. `compareExport` finds all but what the change log tells: `changeLogSteps`, `transcriptLinesChanged`,
+ * `deviceClockChanged` and `moreChangeLogSteps` take the place of `contentChanged` in the app, which knows which steps
+ * concern a session (`apps/desktop/src/main/stale-export-reasons.ts`).
+ */
+export type StaleExportReason =
+  /** Exported by a version of Feldspur that exported differently. */
+  | { staleReasonKind: "olderVersion" }
+  /** The last export was not finished (`ExportRecord.isIncomplete`). */
+  | { staleReasonKind: "incomplete" }
+  /** Steps of the change log since the export, grouped by name; `newestStep` stands for the group. */
+  | { staleReasonKind: "changeLogSteps"; newestStep: ChangeStep; stepCount: number }
+  /** Lines of the transcript of a recording, as they came out since the export, however many steps it took. */
+  | {
+      staleReasonKind: "transcriptLinesChanged";
+      /** Short label of the recording. */
+      sourceLabel: string;
+      addedLineCount: number;
+      changedLineCount: number;
+      removedLineCount: number;
+    }
+  /** The clock of a device was set by hand then and is now; positive offsets run ahead of the reference clock. */
+  | { staleReasonKind: "deviceClockChanged"; deviceLabel: string; beforeOffsetMs: number; nowOffsetMs: number }
+  /** Further steps beyond the groups listed. */
+  | { staleReasonKind: "moreChangeLogSteps"; stepCount: number }
+  /** The content differs, and no step of the change log explains it. */
+  | { staleReasonKind: "contentChanged" }
+  | ExportSettingChange
+  /** Originals that changed or went missing since, by short label. */
+  | { staleReasonKind: "originalsChanged" | "originalsMissing"; sourceLabels: string[] }
+  | { staleReasonKind: "sourcesAddedOrRemoved"; addedCount: number; removedCount: number };
+
+/** One setting that was different at the last export; a reason of `StaleExportReason`. */
+export type ExportSettingChange = {
+  [Setting in keyof ExportSettings]: {
+    staleReasonKind: "settingChanged";
+    settingKey: Setting;
+    before: ExportSettings[Setting];
+    now: ExportSettings[Setting];
+  };
+}[keyof ExportSettings];
+
+/** Result of `compareExport` for the display “Aktuell” (current) or “Veraltet” (outdated). */
+export interface ExportStatus {
+  /** The last export as stored in the project file. */
+  lastExport: ExportRecord;
+  /** Empty = the export still matches the project. */
+  staleReasons: StaleExportReason[];
+  /** Files of the export that are no longer in the folder. */
+  missingFileNames: string[];
+}
 
 /**
  * Method of the fingerprint. Increase when what goes into an export changes, or when field names that go into the hash
@@ -59,18 +113,88 @@ import { formatEntryText, type SessionTranscript } from "./session-transcript.ts
  */
 export const FINGERPRINT_VERSION = 10;
 
-/** JSON with Maps as sorted entries and without functions, so the same state yields the same text. */
-function toStableJson(value: unknown): string {
-  return JSON.stringify(value, (_key, entry: unknown) => {
-    if (entry instanceof Map)
-      return [...entry.entries()].sort(([keyA], [keyB]) => String(keyA).localeCompare(String(keyB)));
-    if (entry instanceof Uint8Array) return undefined;
-    if (typeof entry === "function") return undefined;
-    return entry;
-  });
+/** The settings that describe the montage video: they only count with a montage video then and now. */
+const VIDEO_DETAIL_SETTINGS: ReadonlySet<keyof ExportSettings> = new Set([
+  "videoHeight",
+  "videoFps",
+  "videoQuality",
+  "deviceTracks",
+]);
+
+/**
+ * Compare the last export with the current state. `settings` are the currently chosen settings: an export with other
+ * settings is not the one you would get now.
+ */
+export function compareExport(
+  store: ProjectStore,
+  exportRecord: ExportRecord,
+  settings: ExportSettings,
+  now: ExportFingerprint = getExportFingerprint(store, exportRecord.sessionId, settings),
+): ExportStatus {
+  const staleReasons: StaleExportReason[] = [];
+  if (exportRecord.isIncomplete) staleReasons.push({ staleReasonKind: "incomplete" });
+  const then = exportRecord.fingerprint;
+  if (then.version !== now.version) staleReasons.push({ staleReasonKind: "olderVersion" });
+  else if (then.content !== now.content) staleReasons.push({ staleReasonKind: "contentChanged" });
+  staleReasons.push(...getSettingChanges(exportRecord.exportSettings, settings));
+  // Originals: size and modification time per source, compared with the state at export.
+  const sources = new Map<Id, Source>(store.listSources(exportRecord.sessionId).map((source) => [source.id, source]));
+  const getSourceLabel = (id: Id) => sources.get(id)?.label ?? "?";
+  const changed: Id[] = [];
+  const missing: Id[] = [];
+  for (const [id, stamp] of Object.entries(now.originals)) {
+    const before = then.originals[id];
+    if (before === undefined) continue; // new source: already part of the content
+    if (stamp === MISSING_FILE_STAMP && before !== MISSING_FILE_STAMP) missing.push(id);
+    else if (stamp !== MISSING_FILE_STAMP && stamp !== before) changed.push(id);
+  }
+  if (changed.length)
+    staleReasons.push({ staleReasonKind: "originalsChanged", sourceLabels: changed.map(getSourceLabel) });
+  if (missing.length)
+    staleReasons.push({ staleReasonKind: "originalsMissing", sourceLabels: missing.map(getSourceLabel) });
+  const addedCount = Object.keys(now.originals).filter((id) => !(id in then.originals)).length;
+  const removedCount = Object.keys(then.originals).filter((id) => !(id in now.originals)).length;
+  if (then.version === now.version && (addedCount || removedCount))
+    staleReasons.push({ staleReasonKind: "sourcesAddedOrRemoved", addedCount, removedCount });
+  const missingFileNames = exportRecord.files.filter((file) => !existsSync(join(exportRecord.folder, file)));
+  return { lastExport: exportRecord, staleReasons, missingFileNames };
 }
 
-const getSha256 = (text: string) => createHash("sha256").update(text).digest("hex");
+/**
+ * Fingerprint of the current state for the settings `settings`.
+ *
+ * @param sessionTranscript The session as an export with these settings tells it, if the caller has it already.
+ */
+export function getExportFingerprint(
+  store: ProjectStore,
+  sessionId: Id,
+  settings: ExportSettings,
+  sessionTranscript: SessionTranscript = createSessionTranscriptForExport(store, sessionId, settings),
+): ExportFingerprint {
+  const originals: Record<string, string> = {};
+  for (const source of sessionTranscript.timelineInput.sources)
+    originals[source.id] = getFileStampText(source.originalPath);
+  return { version: FINGERPRINT_VERSION, content: getContentHash(store, sessionId, sessionTranscript), originals };
+}
+
+/** The settings that differ between two exports, in the order of `ExportSettings`. */
+export function getSettingChanges(before: ExportSettings, now: ExportSettings): ExportSettingChange[] {
+  // Older exports did not know every setting; the model says what a missing one meant.
+  const completeBefore = ExportSettings.parse(before);
+  return (Object.keys(ExportSettings.shape) as (keyof ExportSettings)[])
+    .filter((settingKey) => completeBefore[settingKey] !== now[settingKey])
+    .filter((settingKey) => !VIDEO_DETAIL_SETTINGS.has(settingKey) || (completeBefore.video && now.video))
+    .map(
+      (settingKey) =>
+        // The setting's name and its two values belong together; TypeScript cannot follow that through the variable.
+        ({
+          staleReasonKind: "settingChanged",
+          settingKey,
+          before: completeBefore[settingKey],
+          now: now[settingKey],
+        }) as ExportSettingChange,
+    );
+}
 
 /**
  * The part of the fingerprint about the content: computed from the finished session transcript, not from individual
@@ -128,138 +252,17 @@ function getContentHash(store: ProjectStore, sessionId: Id, sessionTranscript: S
   );
 }
 
-/**
- * Fingerprint of the current state for the settings `settings`.
- *
- * @param sessionTranscript The session as an export with these settings tells it, if the caller has it already.
- */
-export function getExportFingerprint(
-  store: ProjectStore,
-  sessionId: Id,
-  settings: ExportSettings,
-  sessionTranscript: SessionTranscript = createSessionTranscriptForExport(store, sessionId, settings),
-): ExportFingerprint {
-  const originals: Record<string, string> = {};
-  for (const source of sessionTranscript.timelineInput.sources)
-    originals[source.id] = getFileStampText(source.originalPath);
-  return { version: FINGERPRINT_VERSION, content: getContentHash(store, sessionId, sessionTranscript), originals };
+/** JSON with Maps as sorted entries and without functions, so the same state yields the same text. */
+function toStableJson(value: unknown): string {
+  return JSON.stringify(value, (_key, entry: unknown) => {
+    if (entry instanceof Map)
+      return [...entry.entries()].sort(([keyA], [keyB]) => String(keyA).localeCompare(String(keyB)));
+    if (entry instanceof Uint8Array) return undefined;
+    if (typeof entry === "function") return undefined;
+    return entry;
+  });
 }
 
-/**
- * Why the last export no longer matches the session and the chosen settings, as keys and values; the UI writes the
- * sentence. `compareExport` finds all but what the change log tells: `changeLogSteps`, `transcriptLinesChanged`,
- * `deviceClockChanged` and `moreChangeLogSteps` take the place of `contentChanged` in the app, which knows which steps
- * concern a session (`apps/desktop/src/main/stale-export-reasons.ts`).
- */
-export type StaleExportReason =
-  /** Exported by a version of Feldspur that exported differently. */
-  | { staleReasonKind: "olderVersion" }
-  /** The last export was not finished (`ExportRecord.isIncomplete`). */
-  | { staleReasonKind: "incomplete" }
-  /** Steps of the change log since the export, grouped by name; `newestStep` stands for the group. */
-  | { staleReasonKind: "changeLogSteps"; newestStep: ChangeStep; stepCount: number }
-  /** Lines of the transcript of a recording, as they came out since the export, however many steps it took. */
-  | {
-      staleReasonKind: "transcriptLinesChanged";
-      /** Short label of the recording. */
-      sourceLabel: string;
-      addedLineCount: number;
-      changedLineCount: number;
-      removedLineCount: number;
-    }
-  /** The clock of a device was set by hand then and is now; positive offsets run ahead of the reference clock. */
-  | { staleReasonKind: "deviceClockChanged"; deviceLabel: string; beforeOffsetMs: number; nowOffsetMs: number }
-  /** Further steps beyond the groups listed. */
-  | { staleReasonKind: "moreChangeLogSteps"; stepCount: number }
-  /** The content differs, and no step of the change log explains it. */
-  | { staleReasonKind: "contentChanged" }
-  | ExportSettingChange
-  /** Originals that changed or went missing since, by short label. */
-  | { staleReasonKind: "originalsChanged" | "originalsMissing"; sourceLabels: string[] }
-  | { staleReasonKind: "sourcesAddedOrRemoved"; addedCount: number; removedCount: number };
-
-/** One setting that was different at the last export; a reason of `StaleExportReason`. */
-export type ExportSettingChange = {
-  [Setting in keyof ExportSettings]: {
-    staleReasonKind: "settingChanged";
-    settingKey: Setting;
-    before: ExportSettings[Setting];
-    now: ExportSettings[Setting];
-  };
-}[keyof ExportSettings];
-
-/** Result of `compareExport` for the display “Aktuell” (current) or “Veraltet” (outdated). */
-export interface ExportStatus {
-  /** The last export as stored in the project file. */
-  lastExport: ExportRecord;
-  /** Empty = the export still matches the project. */
-  staleReasons: StaleExportReason[];
-  /** Files of the export that are no longer in the folder. */
-  missingFileNames: string[];
-}
-
-/** The settings that describe the montage video: they only count with a montage video then and now. */
-const VIDEO_DETAIL_SETTINGS: ReadonlySet<keyof ExportSettings> = new Set([
-  "videoHeight",
-  "videoFps",
-  "videoQuality",
-  "deviceTracks",
-]);
-
-/** The settings that differ between two exports, in the order of `ExportSettings`. */
-export function getSettingChanges(before: ExportSettings, now: ExportSettings): ExportSettingChange[] {
-  // Older exports did not know every setting; the model says what a missing one meant.
-  const completeBefore = ExportSettings.parse(before);
-  return (Object.keys(ExportSettings.shape) as (keyof ExportSettings)[])
-    .filter((settingKey) => completeBefore[settingKey] !== now[settingKey])
-    .filter((settingKey) => !VIDEO_DETAIL_SETTINGS.has(settingKey) || (completeBefore.video && now.video))
-    .map(
-      (settingKey) =>
-        // The setting's name and its two values belong together; TypeScript cannot follow that through the variable.
-        ({
-          staleReasonKind: "settingChanged",
-          settingKey,
-          before: completeBefore[settingKey],
-          now: now[settingKey],
-        }) as ExportSettingChange,
-    );
-}
-
-/**
- * Compare the last export with the current state. `settings` are the currently chosen settings: an export with other
- * settings is not the one you would get now.
- */
-export function compareExport(
-  store: ProjectStore,
-  exportRecord: ExportRecord,
-  settings: ExportSettings,
-  now: ExportFingerprint = getExportFingerprint(store, exportRecord.sessionId, settings),
-): ExportStatus {
-  const staleReasons: StaleExportReason[] = [];
-  if (exportRecord.isIncomplete) staleReasons.push({ staleReasonKind: "incomplete" });
-  const then = exportRecord.fingerprint;
-  if (then.version !== now.version) staleReasons.push({ staleReasonKind: "olderVersion" });
-  else if (then.content !== now.content) staleReasons.push({ staleReasonKind: "contentChanged" });
-  staleReasons.push(...getSettingChanges(exportRecord.exportSettings, settings));
-  // Originals: size and modification time per source, compared with the state at export.
-  const sources = new Map<Id, Source>(store.listSources(exportRecord.sessionId).map((source) => [source.id, source]));
-  const getSourceLabel = (id: Id) => sources.get(id)?.label ?? "?";
-  const changed: Id[] = [];
-  const missing: Id[] = [];
-  for (const [id, stamp] of Object.entries(now.originals)) {
-    const before = then.originals[id];
-    if (before === undefined) continue; // new source: already part of the content
-    if (stamp === MISSING_FILE_STAMP && before !== MISSING_FILE_STAMP) missing.push(id);
-    else if (stamp !== MISSING_FILE_STAMP && stamp !== before) changed.push(id);
-  }
-  if (changed.length)
-    staleReasons.push({ staleReasonKind: "originalsChanged", sourceLabels: changed.map(getSourceLabel) });
-  if (missing.length)
-    staleReasons.push({ staleReasonKind: "originalsMissing", sourceLabels: missing.map(getSourceLabel) });
-  const addedCount = Object.keys(now.originals).filter((id) => !(id in then.originals)).length;
-  const removedCount = Object.keys(then.originals).filter((id) => !(id in now.originals)).length;
-  if (then.version === now.version && (addedCount || removedCount))
-    staleReasons.push({ staleReasonKind: "sourcesAddedOrRemoved", addedCount, removedCount });
-  const missingFileNames = exportRecord.files.filter((file) => !existsSync(join(exportRecord.folder, file)));
-  return { lastExport: exportRecord, staleReasons, missingFileNames };
+function getSha256(text: string) {
+  return createHash("sha256").update(text).digest("hex");
 }

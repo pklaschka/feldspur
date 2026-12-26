@@ -18,14 +18,6 @@ export interface ChangeLogSearch {
   query?: string;
 }
 
-/** The filter of the change log in the raw values after the `?`; whatever does not fit is dropped. */
-export function getChangeLogSearch(search: Record<string, unknown>): ChangeLogSearch {
-  return {
-    ...(typeof search.session === "string" && search.session ? { session: search.session } : undefined),
-    ...(typeof search.query === "string" && search.query ? { query: search.query } : undefined),
-  };
-}
-
 /** Value of the choice “Alle Einsätze”; every other value is the id of a session. */
 const ALL_SESSIONS = "all";
 
@@ -84,4 +76,12 @@ export function ChangeLogFilter(props: { search: ChangeLogSearch; sessions: read
       </label>
     </search>
   );
+}
+
+/** The filter of the change log in the raw values after the `?`; whatever does not fit is dropped. */
+export function getChangeLogSearch(search: Record<string, unknown>): ChangeLogSearch {
+  return {
+    ...(typeof search.session === "string" && search.session ? { session: search.session } : undefined),
+    ...(typeof search.query === "string" && search.query ? { query: search.query } : undefined),
+  };
 }

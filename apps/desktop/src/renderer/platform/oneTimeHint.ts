@@ -14,41 +14,9 @@ interface OneTimeHintState {
   isDismissed: boolean;
 }
 
-const getStorageKey = (hintId: string) => `feldspur.hint.${hintId}`;
-
 /** The hints read so far. Without storage this is all there is, and a dismissal lasts until restart. */
 const statesByHintId = new Map<string, OneTimeHintState>();
 const listeners = new Set<() => void>();
-
-function getState(hintId: string): OneTimeHintState {
-  const known = statesByHintId.get(hintId);
-  if (known) return known;
-  let stored: Partial<OneTimeHintState> = {};
-  try {
-    stored = (JSON.parse(readStored(getStorageKey(hintId)) ?? "{}") as Partial<OneTimeHintState> | null) ?? {};
-  } catch {
-    // damaged storage counts as none
-  }
-  const state = { occasionCount: Number(stored.occasionCount) || 0, isDismissed: stored.isDismissed === true };
-  statesByHintId.set(hintId, state);
-  return state;
-}
-
-function setState(hintId: string, state: OneTimeHintState): void {
-  statesByHintId.set(hintId, state);
-  writeStored(getStorageKey(hintId), JSON.stringify(state));
-  for (const listener of listeners) listener();
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
-/** For tests: forgets what was read, so the next reading comes from storage again. */
-export function resetOneTimeHints(): void {
-  statesByHintId.clear();
-}
 
 /**
  * A hint that appears once the occasion for it happened `neededOccasionCount` times and stays until it is dismissed;
@@ -73,4 +41,38 @@ export function useOneTimeHint(hintId: string, neededOccasionCount: number) {
     },
     dismiss: () => setState(hintId, { ...getState(hintId), isDismissed: true }),
   };
+}
+
+/** For tests: forgets what was read, so the next reading comes from storage again. */
+export function resetOneTimeHints(): void {
+  statesByHintId.clear();
+}
+
+function getState(hintId: string): OneTimeHintState {
+  const known = statesByHintId.get(hintId);
+  if (known) return known;
+  let stored: Partial<OneTimeHintState> = {};
+  try {
+    stored = (JSON.parse(readStored(getStorageKey(hintId)) ?? "{}") as Partial<OneTimeHintState> | null) ?? {};
+  } catch {
+    // damaged storage counts as none
+  }
+  const state = { occasionCount: Number(stored.occasionCount) || 0, isDismissed: stored.isDismissed === true };
+  statesByHintId.set(hintId, state);
+  return state;
+}
+
+function getStorageKey(hintId: string) {
+  return `feldspur.hint.${hintId}`;
+}
+
+function setState(hintId: string, state: OneTimeHintState): void {
+  statesByHintId.set(hintId, state);
+  writeStored(getStorageKey(hintId), JSON.stringify(state));
+  for (const listener of listeners) listener();
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
 }

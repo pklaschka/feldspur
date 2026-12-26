@@ -37,11 +37,8 @@ const rootPkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 const version = process.env.FELDSPUR_VERSION || rootPkg.version;
 const electronVersion = require("electron/package.json").version;
 
-// If a prerequisite is missing, the script aborts with the command that provides it.
-const requirePrerequisite = (path, hint) => {
-  if (!existsSync(path)) throw new Error(`Missing: ${path}\n→ ${hint}`);
-  return path;
-};
+const association = { ext: "feldspur", name: "Feldspur-Projekt", description: "Feldspur-Projekt", role: "Editor" };
+
 requirePrerequisite(join(desktop, "out", "main", "main.cjs"), "vp run @feldspur/desktop#build");
 const binding = requirePrerequisite(
   join(desktop, "native", key, "better_sqlite3.node"),
@@ -96,8 +93,6 @@ const icon = join(root, "packaging", "icon.png");
 cpSync(icon, join(res, "icon.png"));
 if (platform === "darwin") cpSync(join(root, "packaging", PROJECT_ICON_FILE), join(res, PROJECT_ICON_FILE));
 
-const association = { ext: "feldspur", name: "Feldspur-Projekt", description: "Feldspur-Projekt", role: "Editor" };
-
 const targets = {
   darwin: Platform.MAC.createTarget(isUnpackedOnly ? "dir" : ["dmg", "zip"]),
   win32: Platform.WINDOWS.createTarget(isUnpackedOnly ? "dir" : ["nsis"]),
@@ -144,3 +139,9 @@ const files = await build({
   },
 });
 console.log(files.map((file) => `→ ${file}`).join("\n"));
+
+// If a prerequisite is missing, the script aborts with the command that provides it.
+function requirePrerequisite(path, hint) {
+  if (!existsSync(path)) throw new Error(`Missing: ${path}\n→ ${hint}`);
+  return path;
+}

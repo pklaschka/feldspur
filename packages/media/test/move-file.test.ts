@@ -8,8 +8,6 @@ import { moveFile } from "../src/move-file.ts";
 
 vi.mock("node:fs/promises", { spy: true });
 
-const createFileError = (code: string) => Object.assign(new Error(code), { code });
-
 describe("moveFile", () => {
   let folder: string;
   let fromPath: string;
@@ -61,3 +59,7 @@ describe("moveFile", () => {
     expect(fsPromises.rename).toHaveBeenCalledOnce();
   });
 });
+
+function createFileError(code: string) {
+  return Object.assign(new Error(code), { code });
+}

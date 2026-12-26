@@ -21,43 +21,14 @@ import type { SessionView } from "../src/shared/api.ts";
 import { click, closeApps, fire, leave, openApp, press, type } from "./shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
+const DIARY_TASK = `/session/${SESSION_ID}/timeline/diary`;
+const SCAN_SPREAD = `${DIARY_TASK}?scan=${PDF_SCAN_ID}&scanPageIndex=0`;
+
 // happy-dom cannot run pdf.js: every PDF page fails to draw, and the page says so in the picture's place.
 vi.mock("pdfjs-dist", () => ({
   GlobalWorkerOptions: {},
   getDocument: () => ({ promise: Promise.reject(new TypeError("no pdf.js in tests")) }),
 }));
-
-const DIARY_TASK = `/session/${SESSION_ID}/timeline/diary`;
-const SCAN_SPREAD = `${DIARY_TASK}?scan=${PDF_SCAN_ID}&scanPageIndex=0`;
-
-const getTaskPanel = () => document.querySelector('main section[aria-label="Arbeitsbereich"]')!;
-const getScanPageButtons = () => [...getTaskPanel().querySelectorAll('nav[aria-label="Scanseiten"] button')];
-const getShownScanPageButton = () => getTaskPanel().querySelector('nav[aria-label="Scanseiten"] [aria-current]');
-const getButton = (name: string) =>
-  [...getTaskPanel().querySelectorAll("button")].find(
-    (button) => button.getAttribute("aria-label") === name || button.textContent === name,
-  );
-const getDiaryEntryColumn = () => getTaskPanel().querySelector("section[aria-labelledby]")!;
-const getDiaryEntryLines = () => [...getDiaryEntryColumn().querySelectorAll("li")].map((line) => line.textContent);
-const getDiaryEntryCard = () => getDiaryEntryColumn().querySelector("article");
-const getFrameFlag = (diaryEntryId: string, frameIndex = 0) =>
-  getTaskPanel().querySelector<HTMLButtonElement>(`button[data-frame-key="${diaryEntryId}#${frameIndex}"]`);
-const getFieldOfCard = (label: string) => {
-  const fieldLabel = [...getDiaryEntryCard()!.querySelectorAll("label")].find((candidate) =>
-    candidate.textContent.startsWith(label),
-  )!;
-  return document.getElementById(fieldLabel.htmlFor) as HTMLInputElement;
-};
-const getKindChoice = (name: string) =>
-  [...getDiaryEntryCard()!.querySelectorAll("label")]
-    .find((label) => label.textContent === name)!
-    .querySelector<HTMLInputElement>('input[type="radio"]')!;
-
-/** A call of the main process that answers with a session's view, and remembers how it was called. */
-const createViewCall = (sessionView: SessionView = DIARY_VIEW) => vi.fn(async (..._args: unknown[]) => sessionView);
-
-const openDiaryTask = (at: string, calls: Partial<Platform> = {}, sessionView: SessionView = DIARY_VIEW) =>
-  openApp(at, PROJECT, { getSession: async () => sessionView, ...calls });
 
 describe("task “Tagebuch”", () => {
   beforeEach(() => standInForPlayersAndWebAudio());
@@ -604,3 +575,57 @@ describe("task “Tagebuch”", () => {
     expect(getButton("Eintrag ohne Scan")).toBeDefined();
   });
 });
+
+function getScanPageButtons() {
+  return [...getTaskPanel().querySelectorAll('nav[aria-label="Scanseiten"] button')];
+}
+
+function getTaskPanel() {
+  return document.querySelector('main section[aria-label="Arbeitsbereich"]')!;
+}
+
+function getShownScanPageButton() {
+  return getTaskPanel().querySelector('nav[aria-label="Scanseiten"] [aria-current]');
+}
+function getButton(name: string) {
+  return [...getTaskPanel().querySelectorAll("button")].find(
+    (button) => button.getAttribute("aria-label") === name || button.textContent === name,
+  );
+}
+
+function getDiaryEntryLines() {
+  return [...getDiaryEntryColumn().querySelectorAll("li")].map((line) => line.textContent);
+}
+
+function getDiaryEntryColumn() {
+  return getTaskPanel().querySelector("section[aria-labelledby]")!;
+}
+
+function getFrameFlag(diaryEntryId: string, frameIndex = 0) {
+  return getTaskPanel().querySelector<HTMLButtonElement>(`button[data-frame-key="${diaryEntryId}#${frameIndex}"]`);
+}
+function getFieldOfCard(label: string) {
+  const fieldLabel = [...getDiaryEntryCard()!.querySelectorAll("label")].find((candidate) =>
+    candidate.textContent.startsWith(label),
+  )!;
+  return document.getElementById(fieldLabel.htmlFor) as HTMLInputElement;
+}
+
+function getDiaryEntryCard() {
+  return getDiaryEntryColumn().querySelector("article");
+}
+
+function getKindChoice(name: string) {
+  return [...getDiaryEntryCard()!.querySelectorAll("label")]
+    .find((label) => label.textContent === name)!
+    .querySelector<HTMLInputElement>('input[type="radio"]')!;
+}
+
+/** A call of the main process that answers with a session's view, and remembers how it was called. */
+function createViewCall(sessionView: SessionView = DIARY_VIEW) {
+  return vi.fn(async (..._args: unknown[]) => sessionView);
+}
+
+function openDiaryTask(at: string, calls: Partial<Platform> = {}, sessionView: SessionView = DIARY_VIEW) {
+  return openApp(at, PROJECT, { getSession: async () => sessionView, ...calls });
+}

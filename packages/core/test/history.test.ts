@@ -10,34 +10,6 @@ import { describe, expect, it } from "vite-plus/test";
 import { ProjectStore } from "../src/db/store.ts";
 import { getPlainDateTimeMsAt } from "./scenario.ts";
 
-const fakeSha256 = (seedNumber: number) => seedNumber.toString(16).padStart(64, "0");
-
-function setup() {
-  const store = ProjectStore.open(":memory:");
-  const session = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} });
-  const device = store.addDevice({ sessionId: session.id, label: "Rekorder", isReference: true });
-  const source = store.addSource({
-    sessionId: session.id,
-    deviceId: device.id,
-    sourceKind: "audio",
-    fileName: "ZOOM0001.m4a",
-    originalPath: "/x",
-    sizeBytes: 1,
-    sha256: fakeSha256(1),
-    durationMs: 60_000,
-    metadata: {},
-  });
-  store.addEvidence({
-    sourceId: source.id,
-    evidenceKind: "metadata",
-    clock: "device",
-    plainDateTimeMs: getPlainDateTimeMsAt(10, 15),
-    uncertaintyMs: 1000,
-    detail: "Metadaten",
-  });
-  return { store, session, device, source };
-}
-
 describe("a step over many rows", () => {
   it("is undone and redone row for row, whatever stands in the texts", () => {
     // Given: more lines than one statement brings back, one with a text that looks like a logged statement
@@ -619,3 +591,33 @@ describe("deleting a session", () => {
     );
   });
 });
+
+function setup() {
+  const store = ProjectStore.open(":memory:");
+  const session = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} });
+  const device = store.addDevice({ sessionId: session.id, label: "Rekorder", isReference: true });
+  const source = store.addSource({
+    sessionId: session.id,
+    deviceId: device.id,
+    sourceKind: "audio",
+    fileName: "ZOOM0001.m4a",
+    originalPath: "/x",
+    sizeBytes: 1,
+    sha256: fakeSha256(1),
+    durationMs: 60_000,
+    metadata: {},
+  });
+  store.addEvidence({
+    sourceId: source.id,
+    evidenceKind: "metadata",
+    clock: "device",
+    plainDateTimeMs: getPlainDateTimeMsAt(10, 15),
+    uncertaintyMs: 1000,
+    detail: "Metadaten",
+  });
+  return { store, session, device, source };
+}
+
+function fakeSha256(seedNumber: number) {
+  return seedNumber.toString(16).padStart(64, "0");
+}
