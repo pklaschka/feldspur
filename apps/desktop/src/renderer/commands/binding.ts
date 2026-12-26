@@ -23,6 +23,17 @@ export type LayoutMap = ReadonlyMap<string, string> | null;
 /** A menu has keys of its own while the focus is in it. */
 const MENU_SELECTOR = "[role='menu']";
 
+/**
+ * Attributes for an element that moves by the arrow keys itself, or whose children do (the items on the tracks of the
+ * time axis, the frame on the minimap): while the focus is in it, commands on a bare arrow key wait, as they do for
+ * a slider or a tab. The library knows the controls of ARIA by their role; this marks what has none of those roles.
+ */
+export const OWN_ARROW_KEYS_PROPS = { "data-own-arrow-keys": "" } as const;
+
+const OWN_ARROW_KEYS_SELECTOR = "[data-own-arrow-keys]";
+/** An arrow key alone or with Shift; with Mod or Alt it is no key a control moves by. */
+const BARE_ARROW_KEY = /^(Shift\+)?Arrow/;
+
 /** The system the app runs on; determines what `Mod` means and what keys are called. */
 export function getCurrentPlatform(): KeyPlatform {
   return detectPlatform() === "mac" ? "mac" : detectPlatform() === "windows" ? "windows" : "linux";
@@ -31,7 +42,8 @@ export function getCurrentPlatform(): KeyPlatform {
 /**
  * Binds all command keys to the window and returns the function for unbinding. Every registered command is bound, even
  * if it does not currently apply: then the binding does not fire and the key stays with the browser. Nor does it fire
- * while a dialog is open or a menu has the focus. Registration in `define.ts` rules out overlaps.
+ * while a dialog is open or a menu has the focus, or, for an arrow key, while the focus is in something that moves by
+ * the arrow keys itself (`OWN_ARROW_KEYS_PROPS`). Registration in `define.ts` rules out overlaps.
  */
 export function bindKeys(commands: readonly Command[], platform: KeyPlatform = getCurrentPlatform()): () => void {
   // First, so it runs before the library's own listener on the window.
@@ -41,7 +53,7 @@ export function bindKeys(commands: readonly Command[], platform: KeyPlatform = g
     getKeysOn(command, platform).map((key) =>
       manager.register(key as RegisterableHotkey, () => void runCommand(command), {
         platform,
-        enabled: () => isActive(command) && !isKeyHeldByOverlay(),
+        enabled: () => isActive(command) && !isKeyHeldByOverlay() && !isKeyHeldByFocus(key),
         // Not the library's "auto": that lets every key with Ctrl or Cmd through, and Ctrl+Z in a text field would
         // then undo a step of the project instead of the typing.
         ignoreInputs: !command.inInputs,
@@ -98,6 +110,11 @@ export function getAriaKeys(key: string, platform: KeyPlatform, layout: LayoutMa
  */
 function isKeyHeldByOverlay(): boolean {
   return isDialogOpen() || document.activeElement?.closest(MENU_SELECTOR) != null;
+}
+
+/** Whether the focus is in something that moves by this key itself (`OWN_ARROW_KEYS_PROPS`). */
+function isKeyHeldByFocus(key: string): boolean {
+  return BARE_ARROW_KEY.test(key) && document.activeElement?.closest(OWN_ARROW_KEYS_SELECTOR) != null;
 }
 
 /**

@@ -7,6 +7,7 @@
  */
 export { TimelineRoom } from "./Room.tsx";
 export { TIMELINE_COMMANDS } from "./commands.ts";
+export { TIMELINE_KEY_SHEET } from "./keySheet.ts";
 export { getTimelineOpenWorkGroups } from "./openWork.ts";
 export { isTimelineWorkDone } from "./timelineProgress.ts";
 export { DeviceClockTask } from "./DeviceClockTask.tsx";

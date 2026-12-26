@@ -73,7 +73,7 @@ describe("input across several sessions", () => {
       head: ["Eingang", "Anzahl", "Dauer (h:mm:ss)", "Zeitbeleg"],
       rows: [
         ["Video", "20", "2:00:00", "Metadaten; Uhr um +0:42 korrigiert"],
-        ["Audio", "4", "3:00:00", "angesagte Uhrzeit (2), Folgeaufnahme (2)"],
+        ["Ton", "4", "3:00:00", "angesagte Uhrzeit (2), Folgeaufnahme (2)"],
         ["Fotos", "10", "–", "Metadaten (8), ohne Uhrzeit (2)"],
         ["Tagebuch", "14 Einträge, 4 Dateien", "–", "notierte Uhrzeit"],
       ],

@@ -1,3 +1,4 @@
+import { getRecordingsPlainDateTimeRange, toPlainTimeString, type PlainDateTimeMs } from "@feldspur/core/time";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useRef, useState } from "react";
 import type { SessionView } from "../../shared/api.ts";
@@ -35,7 +36,7 @@ export function SessionDetailsForm(props: {
 }) {
   const { t } = useLingui();
   const sessionId = props.sessionView.session.id;
-  const { draft, setDraft, openedDraft, hasChanges, isFieldLeft, saveDraft, changeDraft, updateSessionMutation } =
+  const { draft, hasChanges, isFieldLeft, saveDraft, changeDraft, discardDraft, updateSessionMutation } =
     useSessionDetailsDraft(props.sessionView);
   const leave = () => {
     // Esc leaves the field without a blur: what was typed there is saved all the same.
@@ -56,16 +57,18 @@ export function SessionDetailsForm(props: {
           isSaved={isSaved}
           canDiscard={hasChanges && !updateSessionMutation.isPending}
           onDelete={() => props.onDelete(sessionId)}
-          onDiscard={() => {
-            setDraft(openedDraft);
-            saveDraft(openedDraft);
-          }}
+          onDiscard={discardDraft}
           onDone={leave}
         />
       }
     >
       <div className={styles.dialogContent} onBlur={() => saveDraft()}>
-        <TitleAndDayFields draft={draft} isFieldLeft={isFieldLeft} onChange={changeDraft} />
+        <TitleAndDayFields
+          draft={draft}
+          isFieldLeft={isFieldLeft}
+          sources={props.sessionView.sources}
+          onChange={changeDraft}
+        />
         <PlaceField place={draft.place} onChange={(place) => changeDraft({ place })} />
         <TimeZoneField draft={draft} onChange={(timeZone) => changeDraft({ timeZone }, true)} />
         <PresentResearchers sessionId={sessionId} />
@@ -85,8 +88,17 @@ export function SessionDetailsForm(props: {
   );
 }
 
-/** The fields for the session's name and its day in the field, each with what is wrong once it was left. */
-function TitleAndDayFields(props: { draft: SessionDetailsDraft; isFieldLeft: boolean; onChange: DraftChange }) {
+/**
+ * The fields for the session's name and its day in the field, each with what is wrong once it was left. Below the day
+ * stands where the date comes from and what changing it does.
+ */
+function TitleAndDayFields(props: {
+  draft: SessionDetailsDraft;
+  isFieldLeft: boolean;
+  /** The session's files; the earliest one with a place on the clock says where the date comes from. */
+  sources: SessionView["sources"];
+  onChange: DraftChange;
+}) {
   const { t } = useLingui();
   const { draft, isFieldLeft } = props;
   return (
@@ -107,10 +119,17 @@ function TitleAndDayFields(props: { draft: SessionDetailsDraft; isFieldLeft: boo
         label={t({ comment: "Session details: label of the field for the day in the field", message: "Datum" })}
         error={isFieldLeft && !draft.plainDateString && <Trans>Trag den Tag ein, an dem du im Feld warst.</Trans>}
         hint={
-          <Trans>
-            Mit einem anderen Tag wandern von Hand eingetragene Uhrzeiten und die Notierzeiten im Tagebuch mit. Zeiten
-            aus Dateien bleiben, wie sie sind.
-          </Trans>
+          <>
+            <DateOriginSentence
+              isDateFollowingMaterial={draft.isDateFollowingMaterial}
+              firstRecordingStartPlainDateTimeMs={
+                getRecordingsPlainDateTimeRange(props.sources)?.startPlainDateTimeMs ?? null
+              }
+            />{" "}
+            <Trans comment="Session details, below the date, after the sentence on where the date comes from: what changing the day does">
+              Ein anderer Tag nimmt von Hand eingetragene Uhrzeiten mit, Zeiten aus Dateien bleiben.
+            </Trans>
+          </>
         }
       >
         <TextInput
@@ -121,6 +140,37 @@ function TitleAndDayFields(props: { draft: SessionDetailsDraft; isFieldLeft: boo
         />
       </Field>
     </>
+  );
+}
+
+/**
+ * Where the session's date comes from, as a sentence below the date field: read from the material, with the time of
+ * day at which its earliest recording starts (“Aus dem Material gelesen: erste Datei um 09:57.”), still to be read
+ * while no recording has a place, or typed by hand.
+ */
+function DateOriginSentence(props: {
+  isDateFollowingMaterial: boolean;
+  firstRecordingStartPlainDateTimeMs: PlainDateTimeMs | null;
+}) {
+  if (!props.isDateFollowingMaterial) {
+    return (
+      <Trans comment="Session details, below the date: the date was typed, not read from files">
+        Von Hand eingetragen.
+      </Trans>
+    );
+  }
+  if (props.firstRecordingStartPlainDateTimeMs === null) {
+    return (
+      <Trans comment="Session details, below the date: the date will follow the collected files once one of them has a time">
+        Wird aus dem Material gelesen, sobald eine Datei eine Uhrzeit hat.
+      </Trans>
+    );
+  }
+  const firstPlainTimeString = toPlainTimeString(props.firstRecordingStartPlainDateTimeMs, { smallestUnit: "minute" });
+  return (
+    <Trans comment="Session details, below the date: the date is the day of the earliest recording; {firstPlainTimeString}: its time of day, hh:mm">
+      Aus dem Material gelesen: erste Datei um <time dateTime={firstPlainTimeString}>{firstPlainTimeString}</time>.
+    </Trans>
   );
 }
 
@@ -257,6 +307,10 @@ function useSessionDetailsDraft(sessionView: SessionView) {
     setDraft(changedDraft);
     if (isComplete) saveDraft(changedDraft);
   };
+  const discardDraft = () => {
+    setDraft(openedDraft);
+    saveDraft(openedDraft);
+  };
   const hasChanges = getSessionPatch(openedDraft, savedDraft) !== null || getSessionPatch(draft, savedDraft) !== null;
-  return { draft, setDraft, openedDraft, hasChanges, isFieldLeft, saveDraft, changeDraft, updateSessionMutation };
+  return { draft, hasChanges, isFieldLeft, saveDraft, changeDraft, discardDraft, updateSessionMutation };
 }

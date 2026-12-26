@@ -112,7 +112,6 @@ Alle drei liegen in der obersten Ebene des Browsers und brauchen keinen `z-index
   Inhalt) steht im Kopf „Lupe“ (Taste L): Die Lightbox zieht das Bild dann auf die größte Fläche in seinen
   Proportionen und legt den `Magnifier` darüber; ohne Zeiger steht die Linse in der Mitte. Die Taste hört die
   Lightbox selbst, denn solange ein Dialog offen ist, warten die Tasten der Befehle (`commands/binding.ts`).
-- **`MenuGroup`** fasst Einträge unter einer kleinen Überschrift zusammen (die Sprachen im Hilfe-Menü).
 - **`MenuButton`** öffnet ein `popover="auto"` über `commandfor`; Lage am Knopf und Ausweichen am Fensterrand macht
   die Anker-Positionierung. Die Pfeiltasten stehen im Baustein, bis `focusgroup` in Electron ankommt. Einträge für
   Befehle nehmen `CommandMenuItem`. Keine Untermenüs. `detail` zeigt am rechten Rand, was gerade gilt („TB“).

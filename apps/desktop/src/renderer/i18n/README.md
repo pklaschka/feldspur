@@ -3,7 +3,7 @@
 **Wofür:** Die Sprache der Oberfläche. Deutsch ist die Quelle, Englisch die Übersetzung. Die Bibliothek ist Lingui
 (entschieden am 02.12.2026 nach einem Vergleich mit Paraglide).
 
-**Nach außen** (`index.ts`): `I18nRoot` (stellt den Katalog bereit), `setLocale`, `LOCALES`, `LOCALE_NAME`, `Locale`,
+**Nach außen** (`index.ts`): `I18nRoot` (stellt den Katalog bereit), `setLocale`, `LOCALES`, `Locale`,
 `APP_NAME` für Namen, die nie übersetzt werden, `SOURCE_KIND_COUNT` und `SOURCE_KINDS` für die Zählwörter der Arten von Dateien
 („5 Fotos“), die mehrere Module gleich schreiben (das Symbol je Art ist `SOURCE_KIND_ICON` in `platform`), die Wörter
 des Änderungsprotokolls aus `changeLogTexts.ts` (`formatStepName`, `formatRowChange`, `formatFieldName`,

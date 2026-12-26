@@ -44,6 +44,18 @@ gelten nie zugleich und dürfen dieselbe Taste belegen (Esc in „Material“ un
 `apps/desktop/test/commands-layouts.test.ts` spielt alle angemeldeten Befehle gegen acht Layouts auf drei Systemen
 durch und schlägt fehl, wenn einer unerreichbar ist oder zwei auf derselben Taste liegen.
 
+Ein Teil eines Raums, der nicht immer gilt, meldet seine Befehle in einem eigenen Bereich an (`rooms/timeline/diary`
+für die Aufgabe „Tagebuch“, `rooms/transcription/lineEdit`). So darf er eine Taste des Raums anders belegen (`+` und
+`−` zoomen in „Tagebuch“ die Scanseite, sonst die Zeitachse); wer die Handlungen anhängt, sorgt dafür, dass nur eine
+von beiden gilt.
+
+## Blatt „Alle Tasten“
+
+Das Blatt (`shell/KeySheet.tsx`) liest die angemeldeten Befehle. Was ein Modul darüber hinaus sagt, hat seine Form in
+`sheet.ts`: Zeilen, die mehrere Befehle zusammenfassen (`KeySheetRow`, etwa „← → 1 s zurück, vor“), und Teile mit
+eigenem Bereich und eigener Überschrift (`KeySheetPart`, die Aufgaben der Zeitachse). Ein Raum gibt beides in
+`RoomEntry.keySheet` an; ohne Angabe bekommt jeder Befehl seines Bereichs eine eigene Zeile.
+
 Angezeigt wird, was auf der Tastatur der Person steht (`formatKeyLabel`): Namen wie „Strg“ in der Sprache der
 Oberfläche, das Zeichen aus dem Layout des Systems.
 
@@ -54,6 +66,10 @@ Befehlen mit `inInputs`), Leertaste und Enter dem Knopf, die Pfeiltasten dem Men
 erledigt TanStack Hotkeys mit `ignoreInputs`). Solange ein Dialog offen ist oder ein Menü den Fokus hat, warten die
 Tasten aller Befehle ganz (`binding.ts`): die Seite dahinter ist nicht erreichbar. Knöpfe und das Anwendungsmenü
 rufen den Befehl weiter direkt.
+
+Was sich selbst mit den Pfeiltasten bewegt, aber keine ARIA-Rolle hat, an der die Bibliothek das erkennt (die Kästen
+auf den Spuren der Zeitachse, der Rahmen auf der Tagesleiste), trägt `OWN_ARROW_KEYS_PROPS`. Solange der Fokus darin
+steht, warten Befehle auf einer bloßen Pfeiltaste (auch mit Umschalt), so wie bei einem Regler.
 
 Eine gehaltene Taste wiederholt einen Befehl, wie der Browser es tut. Ein Befehl, der etwas festhält und weitergeht
 („Festhalten und weiter“, Strg Enter in „Zu entscheiden“), setzt `ignoresKeyRepeat`: Er läuft je Druck einmal, bis alle
@@ -76,6 +92,7 @@ Taste vorher ab (`stopPropagation`), so dass kein Befehl sie hört.
 
 - `define.ts`: Anmeldung, Regeln für Tasten, Überschneidungen
 - `help.ts`: die Befehle der Hilfe, die jedes Modul auslösen darf
+- `sheet.ts`: was ein Modul für das Blatt „Alle Tasten“ angibt (gemeinsame Zeilen, Teile mit Überschrift)
 - `overlays.ts`: was offen liegt und Esc für sich nimmt; der Tooltip weicht
 - `active.ts`: welche Befehle gerade gelten, ausführen
 - `binding.ts`: Bindung ans Fenster und Beschriftung; die einzige Datei mit TanStack Hotkeys (feste Fassung,

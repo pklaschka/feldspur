@@ -46,6 +46,11 @@ export interface MenuButtonProps {
   className?: string;
   /** `MenuItem`, `CommandMenuItem` and `MenuSeparator`. */
   children: ReactNode;
+  /**
+   * A sentence below the entries that says what one of them means before it is chosen (“Löschen nimmt den Einsatz aus
+   * dem Projekt. …”). It is no entry: the keyboard passes it, and screen readers hear it as the menu's description.
+   */
+  note?: ReactNode;
 }
 
 /** Properties of `MenuItem`. */
@@ -59,6 +64,8 @@ export interface MenuItemProps {
   detail?: ReactNode;
   /** For an option that is on or off; the entry then shows a check mark instead of an icon. */
   checked?: boolean;
+  /** For an entry that removes something: it stands in the colour of a warning. */
+  isDestructive?: boolean;
   disabled?: boolean;
   /** What the entry does. The menu closes first, so a dialog opened here gets focus back to the menu's button. */
   onSelect: () => void;
@@ -91,6 +98,7 @@ type ListEnd = keyof typeof LIST_END_INDICES;
 export function MenuButton(props: MenuButtonProps) {
   const menuId = useId();
   const triggerId = useId();
+  const noteId = useId();
   const menuRef = useRef<HTMLDivElement>(null);
   const [isExpanded, setIsExpanded] = useState(false);
   const { onTriggerKeyDown, onMenuToggle } = useKeyboardMenuEntry(menuRef, isExpanded);
@@ -118,9 +126,20 @@ export function MenuButton(props: MenuButtonProps) {
       onToggle={onMenuToggle}
     >
       {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- the focus goes to the entries (roving focus), not to the menu around them */}
-      <div role="menu" aria-labelledby={triggerId} onKeyDown={handleMenuKeyDown}>
+      <div
+        role="menu"
+        aria-labelledby={triggerId}
+        aria-describedby={props.note ? noteId : undefined}
+        onKeyDown={handleMenuKeyDown}
+      >
         <MenuContext value={() => menuRef.current?.hidePopover()}>{props.children}</MenuContext>
       </div>
+      {/* Outside the list: a menu holds entries only. */}
+      {props.note && (
+        <p id={noteId} className={styles.note}>
+          {props.note}
+        </p>
+      )}
     </div>
   );
 
@@ -150,6 +169,7 @@ export function MenuItem(props: MenuItemProps) {
       tabIndex={-1}
       disabled={props.disabled}
       className={styles.item}
+      data-destructive={props.isDestructive || undefined}
       onClick={() => {
         close();
         props.onSelect();
@@ -186,20 +206,6 @@ export function CommandMenuItem(props: { command: Command; icon?: IconName }) {
     >
       {commandInfo.label}
     </MenuItem>
-  );
-}
-
-/**
- * Entries that belong together under a small heading, such as the choice of a language.
- *
- * @param props.label The heading; as the legend it also names the group for screen readers.
- */
-export function MenuGroup(props: { label: string; children: ReactNode }) {
-  return (
-    <fieldset className={styles.group}>
-      <legend className={styles.label}>{props.label}</legend>
-      {props.children}
-    </fieldset>
   );
 }
 

@@ -1,15 +1,18 @@
 import { useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useCommand } from "../../commands/index.ts";
 import { playback, usePlayback } from "../../platform/index.ts";
 import { PlainTimeInput } from "../../ui/index.ts";
 import type { AxisRange } from "../../session/index.ts";
 import { findFirstOccurrenceInAxisRange } from "./axis.ts";
+import { TIMELINE_COMMANDS } from "./commands.ts";
 import styles from "./PlaybackTimeField.module.css";
 
 /**
  * The time of day under the playhead, next to “Abspielen”. It counts along while the axis plays; typing a time
- * (digits are enough, “1036” is 10:36) and Enter puts the playhead there. Empty while the playhead stands nowhere.
+ * (digits are enough, “1036” is 10:36) and Enter puts the playhead there. The command `focusPlaybackTime` (`G`) puts
+ * the focus into it with what it shows selected, so typing replaces it. Empty while the playhead stands nowhere.
  */
 export function PlaybackTimeField({ axisRange }: { axisRange: AxisRange }) {
   const { t } = useLingui();
@@ -28,8 +31,14 @@ export function PlaybackTimeField({ axisRange }: { axisRange: AxisRange }) {
     const positionPlainDateTimeMs = findFirstOccurrenceInAxisRange(axisRange, plainTimeString);
     if (positionPlainDateTimeMs !== null) playback.seek(positionPlainDateTimeMs);
   };
+  const field = useRef<HTMLInputElement>(null);
+  useCommand(TIMELINE_COMMANDS.focusPlaybackTime, () => {
+    field.current?.focus();
+    field.current?.select();
+  });
   return (
     <PlainTimeInput
+      ref={field}
       className={styles.playbackTimeField}
       seconds
       value={typedPlainTimeString ?? positionPlainTimeString}

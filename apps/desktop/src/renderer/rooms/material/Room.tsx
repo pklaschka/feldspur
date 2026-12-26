@@ -104,7 +104,7 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
             isBusy={fileCheck.isBusy}
           />
         )}
-        {isEmpty ? !collectingRunHere && <Empty /> : <DeviceCards sessionView={sessionView} />}
+        {isEmpty ? !collectingRunHere && <Empty sessionId={sessionId} /> : <DeviceCards sessionView={sessionView} />}
       </div>
     </DropZone>
   );

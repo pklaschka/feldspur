@@ -129,6 +129,23 @@
     font-weight: var(--weight-normal);
   }
 
+  /* The link “Neuer Einsatz” below the last session, in the column of the days. */
+  .newSessionEntry {
+    display: grid;
+    grid-template-columns: subgrid;
+    border-block-start: var(--hairline) solid var(--line);
+    padding-block: var(--space-2) var(--space-1);
+    font-size: var(--text-small);
+  }
+
+  .newSessionLink {
+    display: inline-flex;
+    grid-column: day / -1;
+    align-items: center;
+    justify-self: start;
+    gap: var(--space-1);
+  }
+
   /* Says where the graphic was saved, with the button that shows the file. */
   .savedStatus {
     display: flex;

@@ -58,6 +58,11 @@ type CommandButtonProps = CommandBound<Omit<ButtonProps, "tooltip">> & {
    * groß”): shown in the tooltip before the key and read as the button's description.
    */
   detail?: string;
+  /**
+   * Shows the command's key on the button itself, after its name, instead of in a tooltip: for the few buttons whose
+   * key is worth learning at first sight (“Projekt öffnen…” on the start page).
+   */
+  showsKeys?: boolean;
 };
 
 /** The looks of a button, each with its class in `Button.module.css`, set beside `.button`. */
@@ -147,14 +152,15 @@ export function IconButton(props: IconButtonProps) {
 
 /**
  * A button for a command: name from the catalog, greyed out while the command does not apply, the key as a tooltip
- * (after `detail`, if given). `children` replaces the name where the button should say more than the command (“Alles
- * da? Weiter zur Zeitachse”).
+ * (after `detail`, if given) or, with `showsKeys`, on the button itself. `children` replaces the name where the button
+ * should say more than the command (“Alles da? Weiter zur Zeitachse”).
  */
 export function CommandButton(props: CommandButtonProps) {
-  const { command, children, detail, ...rest } = props;
+  const { command, children, detail, showsKeys, ...rest } = props;
   const info = useCommandInfo(command);
   const tooltipId = useId();
-  const hasTooltip = Boolean(info.keys || detail);
+  const keysInTooltip = showsKeys ? undefined : info.keyParts;
+  const hasTooltip = Boolean(keysInTooltip || detail);
   return (
     <>
       <Button
@@ -167,11 +173,12 @@ export function CommandButton(props: CommandButtonProps) {
         aria-keyshortcuts={info.ariaKeys}
       >
         {children ?? info.label}
+        {showsKeys && info.keyParts && <Kbd keys={info.keyParts} />}
       </Button>
       {hasTooltip && (
         <Tooltip id={tooltipId}>
           {detail}
-          {info.keys && <Kbd className={detail ? styles.keys : undefined} keys={info.keyParts} />}
+          {keysInTooltip && <Kbd className={detail ? styles.keys : undefined} keys={keysInTooltip} />}
         </Tooltip>
       )}
     </>

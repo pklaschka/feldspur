@@ -7,6 +7,7 @@ import { Table } from "../../ui/index.ts";
 import { DeviceClockOffsetRow } from "./DeviceClockOffsetRow.tsx";
 import { DeviceClockRow, type RowFocusRequest } from "./DeviceClockRow.tsx";
 import { useCurrentDeviceId } from "./useCurrentDeviceId.ts";
+import { useDeviceClockCommands } from "./useDeviceClockCommands.ts";
 import { useSessionChangeMutation, type SessionChange } from "./useSessionChangeMutation.ts";
 import { setSyncedClockUndoMessageText } from "./syncedClockMessage.ts";
 import styles from "./DeviceClockTable.module.css";
@@ -33,37 +34,31 @@ export interface DeviceClockTableProps {
  * The table of clocks in the task panel: one row per device that has a clock, the reference clock first. Each row
  * says how far the clock is off and what that follows from, and offers what can be done about it (`DeviceClockRow`).
  * One row at a time can turn into fields for typing the offset by hand (`DeviceClockOffsetRow`); as they close, the
- * focus goes back to the row's menu, as it does when “Übernehmen” goes after accepting. The row to look at now is set
+ * focus goes back to the row's menu, as it does when “Übernehmen” goes after accepting. The keys of the task act on
+ * the first row that waits (`useDeviceClockCommands`). The row to look at now is set
  * off, like its device's track on the axis (`useCurrentDeviceId`). For a session without a device with a clock (no file
  * yet) the task shows `NoDeviceClockNote` instead.
  */
 export function DeviceClockTable(props: DeviceClockTableProps) {
   const { sessionView, justSyncedDeviceIds, onProposalsAccepted, initialFocusDeviceId } = props;
-  const { i18n, t } = useLingui();
+  const { t } = useLingui();
   const [editedDeviceId, setEditedDeviceId] = useState<string | null>(null);
   // The row that lost what held the focus (its fields closed, its “Übernehmen” went) takes it back.
   const [rowFocusRequest, setRowFocusRequest] = useState<RowFocusRequest | null>(
     initialFocusDeviceId ? { deviceId: initialFocusDeviceId, onlyIfFocusLost: true } : null,
   );
-  const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
-  const showErrorToast = useErrorToast();
-  const changeClock = (call: SessionChange) => sessionChangeMutation.mutate(call, { onError: showErrorToast });
-  const acceptProposal = (deviceId: string, proposal: ProposalView) => {
-    // A second click while the first one runs would accept a suggestion that is about to be settled, and fail.
-    if (sessionChangeMutation.isPending) return;
-    sessionChangeMutation.mutate((platform) => platform.confirmAnchor(proposal.anchorId), {
-      onSuccess: (acceptedView) => {
-        setSyncedClockUndoMessageText(NOTIFYING_STEP.proposalConfirmed, deviceId, acceptedView, i18n);
-        onProposalsAccepted([deviceId]);
-        setRowFocusRequest({ deviceId });
-      },
-      // The button stays, and with it the focus.
-      onError: showErrorToast,
-    });
-  };
+  const { changeClock, acceptProposal } = useDeviceClockChanges(
+    sessionView.session.id,
+    (deviceId, isRowTakingFocus) => {
+      onProposalsAccepted([deviceId]);
+      // The row's “Übernehmen” goes and its focus with it; accepted by the key, the focus stays where it was.
+      if (isRowTakingFocus) setRowFocusRequest({ deviceId });
+    },
+  );
   // The reference clock first, as in the tracks above; the others keep their order.
   const devices = [...sessionView.devices].sort((a, b) => Number(b.isReference) - Number(a.isReference));
   const currentDeviceId = useCurrentDeviceId(sessionView);
+  useDeviceClockCommands(devices, sessionView, (deviceId, proposal) => acceptProposal(deviceId, proposal, false));
   return (
     <Table
       className={styles.deviceClockTable}
@@ -137,4 +132,34 @@ function DeviceClockTableHead() {
       </tr>
     </thead>
   );
+}
+
+/**
+ * The changes the table makes to the clocks of a session: any of them (`changeClock`) and accepting a suggestion as
+ * its device's anchor (`acceptProposal`), which leaves the message with “Rückgängig”. What fails is said in a toast.
+ *
+ * @param onProposalAccepted Called once a suggestion is accepted, with its device and whether the device's row shall
+ *   take the focus (not when the key accepted it).
+ */
+function useDeviceClockChanges(
+  sessionId: string,
+  onProposalAccepted: (deviceId: string, isRowTakingFocus: boolean) => void,
+) {
+  const { i18n } = useLingui();
+  const sessionChangeMutation = useSessionChangeMutation(sessionId);
+  const showErrorToast = useErrorToast();
+  const changeClock = (call: SessionChange) => sessionChangeMutation.mutate(call, { onError: showErrorToast });
+  const acceptProposal = (deviceId: string, proposal: ProposalView, isRowTakingFocus = true) => {
+    // A second click while the first one runs would accept a suggestion that is about to be settled, and fail.
+    if (sessionChangeMutation.isPending) return;
+    sessionChangeMutation.mutate((platform) => platform.confirmAnchor(proposal.anchorId), {
+      onSuccess: (acceptedView) => {
+        setSyncedClockUndoMessageText(NOTIFYING_STEP.proposalConfirmed, deviceId, acceptedView, i18n);
+        onProposalAccepted(deviceId, isRowTakingFocus);
+      },
+      // The button stays, and with it the focus.
+      onError: showErrorToast,
+    });
+  };
+  return { changeClock, acceptProposal };
 }

@@ -21,5 +21,5 @@ export { formatVideoHeight, MONTAGE_QUALITY_TEXT, VIEWER_NEEDS_VIDEO_TEXT } from
 export { SOURCE_KIND_COUNT, SOURCE_KINDS } from "./kinds.ts";
 export { formatPrecisionChoice, formatUncertainty, getPrecisionChoices, PRECISION_QUESTION } from "./uncertainty.ts";
 export { APP_NAME } from "./names.ts";
-export { LOCALE_NAME, LOCALES, setLocale, type Locale } from "./locale.ts";
+export { LOCALES, setLocale, type Locale } from "./locale.ts";
 export { getTimeZones, formatUTCOffset, formatZoneName } from "./timeZones.ts";

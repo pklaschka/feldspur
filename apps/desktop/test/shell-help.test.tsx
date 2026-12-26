@@ -8,11 +8,12 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { defineCommands } from "../src/renderer/commands/index.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
-import { ALL_COMMANDS } from "../src/renderer/shell/commands.ts";
-import { getKeySections, getHandbookUrl } from "../src/renderer/shell/help.ts";
+import { ALL_COMMANDS, APP_KEY_SHEET_ROWS } from "../src/renderer/shell/commands.ts";
+import { getKeySections, getHandbookUrl, getRowCommands } from "../src/renderer/shell/help.ts";
+import { ROOMS, type RoomEntry } from "../src/renderer/shell/rooms.ts";
 import type { CitationLookup, ProjectInfo } from "../src/shared/api.ts";
 import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
-import { click, closeApps, closeToasts, getToasts, openApp, press, settle } from "./shell-app.tsx";
+import { click, closeApps, openApp, press, settle } from "./shell-app.tsx";
 
 const PROJECT: ProjectInfo = {
   path: "/tmp/zoo.feldspur",
@@ -24,17 +25,14 @@ beforeEach(() => setLocale("de"));
 afterEach(closeApps);
 
 describe("help menu", () => {
-  it("offers the handbook, all keys, checking a folder, the language and the citation, in this order", async () => {
+  it("offers the handbook, all keys, checking a folder and the citation, in this order, and no choice of language", async () => {
     await openApp("/overview", PROJECT);
     expect(getHelpItems()).toEqual([
       "Handbuch im Browser öffnen",
       expect.stringMatching(/^Alle Tasten.*F1$/),
       "Prüfsummen einer Ausgabe prüfen…",
-      "Deutsch",
-      "English",
       "Feldspur zitieren",
     ]);
-    expect(document.querySelector("header fieldset > legend")?.textContent).toBe("Sprache");
   });
 
   it.each`
@@ -55,36 +53,6 @@ describe("help menu", () => {
     await openApp("/session/s1/timeline", PROJECT, { openCitationLink });
     await click(getHelpItem("Handbuch"));
     expect(openCitationLink).toHaveBeenCalledWith("https://purl.archive.org/feldspur#sec-abgleichen");
-  });
-});
-
-describe("switching the language of the UI", () => {
-  afterEach(() => vi.restoreAllMocks());
-
-  it("says that date fields follow only after a restart, unless Feldspur started in the chosen language", async () => {
-    // Given: Feldspur started in German
-    vi.spyOn(navigator, "language", "get").mockReturnValue("de");
-    await openApp("/overview", PROJECT);
-
-    // When: English is chosen in the help menu
-    await click(getHelpItem("English"));
-    // Then: a message in English says that date fields follow after a restart
-    expect(document.documentElement.lang).toBe("en");
-    expect(getToasts()).toEqual([
-      expect.stringContaining("Date fields write dates in the chosen language only after Feldspur is restarted."),
-    ]);
-
-    // When: English is chosen again
-    closeToasts();
-    await click(getHelpItem("English"));
-    // Then: nothing changes, and nothing is said
-    expect(getToasts()).toEqual([]);
-
-    // When: German is chosen, the language Feldspur started in
-    await click(getHelpItem("Deutsch"));
-    // Then: date fields already write German dates, and nothing is said
-    expect(document.documentElement.lang).toBe("de");
-    expect(getToasts()).toEqual([]);
   });
 });
 
@@ -112,7 +80,21 @@ describe("help at the foot of the bar", () => {
 });
 
 describe("all keys", () => {
-  it("F1 opens the sheet with every command that has a key, also while typing", async () => {
+  const getRows = () => [...(openDialog()?.querySelectorAll("dl > div") ?? [])];
+  const getRowNames = (scope: ParentNode | null | undefined = openDialog()) =>
+    [...(scope?.querySelectorAll("dd") ?? [])].map((row) => row.textContent);
+  const getRowKeys = (name: string) => {
+    const row = getRows().find((keyRow) => keyRow.querySelector("dd")?.textContent === name);
+    // One box per key, the keys pressed together inside one combination
+    return [...(row?.querySelectorAll("dt > kbd") ?? [])].map((combination) =>
+      combination.children.length > 0
+        ? [...combination.children].map((key) => key.textContent)
+        : [combination.textContent],
+    );
+  };
+  const getSection = (name: string) => openDialog()?.querySelector(`section[aria-label="${name}"]`);
+
+  it("F1 opens the sheet with the commands that apply everywhere, also while typing", async () => {
     // Given: focus in a text field of the page
     await openApp("/overview", PROJECT);
     const field = document.createElement("input");
@@ -120,54 +102,130 @@ describe("all keys", () => {
     field.focus();
     // When: F1 is pressed in the text field
     await press({ key: "F1", code: "F1" });
-    // Then: every command with a key that applies everywhere has a row, and no other (no room is open)
+    // Then: only what applies everywhere is listed (no room is open), related keys in one row
     const sheet = openDialog();
     expect(sheet?.querySelector("h1")?.textContent).toBe("Alle Tasten");
-    const rows = [...(sheet?.querySelectorAll("dd") ?? [])].map((row) => row.textContent);
-    expect(rows).toHaveLength(
-      ALL_COMMANDS.filter((command) => command.keys.length > 0 && command.scope === "app").length,
+    expect(
+      [...(sheet?.querySelectorAll("section") ?? [])].map((section) => section.getAttribute("aria-label")),
+    ).toEqual(["Überall"]);
+    expect(getRowNames()).toEqual(
+      expect.arrayContaining([
+        "Rückgängig, Wiederholen",
+        "Material, Zeitachse, Transkription, Vorschau, Ausgabe",
+        "Suchen",
+        "Diese Übersicht",
+        "Schließt, was gerade offen ist.",
+      ]),
     );
-    expect(rows).toEqual(expect.arrayContaining(["Rückgängig", "Suchen", "Transkription", "Alle Tasten"]));
-    expect(rows).not.toContain("Feldspur zitieren");
+    expect(getRowNames()).not.toContain("Feldspur zitieren");
     field.remove();
   });
 
   it("shows every key of a command and names the keys in the UI language", async () => {
     await openApp("/overview", PROJECT);
     await click(getHelpItem("Alle Tasten"));
-    const redo = [...(openDialog()?.querySelectorAll("dl > div") ?? [])].find(
-      (row) => row.querySelector("dd")?.textContent === "Wiederholen",
-    );
     // happy-dom reports no Mac, so the customary second key of Windows and Linux is listed too
-    // One box per key, the keys pressed together inside one combination
-    const combinations = [...(redo?.querySelectorAll("dt > kbd") ?? [])];
-    expect(combinations.map((combination) => [...combination.children].map((key) => key.textContent))).toEqual([
+    expect(getRowKeys("Rückgängig, Wiederholen")).toEqual([
+      ["Strg", "Z"],
       ["Strg", "Umschalt", "Z"],
       ["Strg", "Y"],
     ]);
+    // A run of like keys shows its ends
+    expect(getRowKeys("Material, Zeitachse, Transkription, Vorschau, Ausgabe")).toEqual([
+      ["Strg", "1"],
+      ["Strg", "5"],
+    ]);
+    expect(getRowKeys("Schließt, was gerade offen ist.")).toEqual([["Esc"]]);
+  });
+
+  it("says when letter keys apply and how Tab moves, and offers nothing to print yet", async () => {
+    await openApp("/overview", PROJECT);
+    await click(getHelpItem("Alle Tasten"));
+    expect(openDialog()?.textContent).toContain(
+      "Buchstabentasten gelten, solange du nicht in einem Feld schreibst. Strg Enter heißt überall „festhalten und weiter“.",
+    );
+    expect(openDialog()?.textContent).toContain("Tab und Umschalt Tab gehen durch alle Bedienelemente.");
+    expect(openDialog()?.querySelectorAll("button:not([aria-label='Schließen']), a")).toHaveLength(0);
+  });
+
+  it("lists the keys of “Zeitachse” by task on the left of what applies everywhere", async () => {
+    await openApp("/session/s1/timeline", PROJECT);
+    await press({ key: "F1", code: "F1" });
+    expect(openDialog()?.querySelector("h1")?.textContent).toBe("Alle Tasten: Zeitachse");
+    expect(
+      [...(openDialog()?.querySelectorAll("section") ?? [])].map((section) => section.getAttribute("aria-label")),
+    ).toEqual(["In diesem Raum", "Uhren", "Tagebuch", "Zu entscheiden", "Überall"]);
+    expect(getRowNames(getSection("In diesem Raum"))).toEqual([
+      "Abspielen oder anhalten",
+      "1 s zurück, vor. Mit Umschalt 10 s",
+      "Zu einer Uhrzeit springen, etwa 1432, dann Enter",
+      "Zeitachse vergrößern, verkleinern",
+      "Anker löschen",
+      "Seitenleiste schließen",
+      "Aufgabe: Uhren, Tagebuch, Zu entscheiden",
+    ]);
+    expect(getRowNames(getSection("Uhren"))).toEqual(["Vorschlag übernehmen", "Vorschlag anhören", "Anker setzen"]);
+    expect(getRowNames(getSection("Tagebuch"))).toEqual([
+      "Vorige, nächste Scanseite",
+      "Scan vergrößern, verkleinern, ganz zeigen",
+      "Lupe",
+      "Rahmen löschen",
+    ]);
+    expect(getRowNames(getSection("Zu entscheiden"))).toEqual(["Nächster, voriger Punkt", "Festhalten und weiter"]);
+    expect(getRowKeys("1 s zurück, vor. Mit Umschalt 10 s")).toEqual([["←"], ["→"]]);
+    expect(getRowKeys("Aufgabe: Uhren, Tagebuch, Zu entscheiden")).toEqual([["1"], ["2"], ["3"]]);
+    // The two columns: the room's groups, then what applies everywhere
+    const columns = [...(openDialog()?.querySelector("[data-columns='2']")?.children ?? [])];
+    expect(columns.map((column) => column.querySelectorAll("section").length)).toEqual([4, 1]);
+  });
+
+  it.each(ROOMS.map((room) => room.id))("tells of every key of the room “%s” exactly once", (roomId) => {
+    const room: RoomEntry | undefined = ROOMS.find((roomEntry) => roomEntry.id === roomId);
+    const partScopes = (room?.keySheet?.keySheetParts ?? []).map((part) => part.scope);
+    const scopes = [`rooms/${roomId}`, ...partScopes, "app"];
+    const expectedIds = ALL_COMMANDS.filter(
+      (command) => command.keys.length > 0 && !command.isOneOfKeySeries && scopes.includes(command.scope),
+    ).map((command) => command.id);
+    const toldIds = getKeySections(ALL_COMMANDS, room, APP_KEY_SHEET_ROWS).flatMap((keySection) =>
+      keySection.rows.flatMap((row) => getRowCommands(row).map((command) => command.id)),
+    );
+    expect(toldIds.toSorted()).toEqual(expectedIds.toSorted());
   });
 
   it("puts the keys of the open room first and leaves out other rooms and commands without a key", () => {
     const timeline = defineCommands("rooms/timeline", {
       zoomIn: { label: msg`Vergrößern`, keys: ["Mod+[Equal]"] },
+      zoomOut: { label: msg`Verkleinern`, keys: ["Mod+[Minus]"] },
       legend: { label: msg`Zeichenerklärung`, keys: [] },
     });
+    const clocks = defineCommands("rooms/timeline/clocks", { accept: { label: msg`Übernehmen`, keys: ["Enter"] } });
     const material = defineCommands("rooms/material", { collect: { label: msg`Einsammeln`, keys: ["Mod+E"] } });
     const app = ALL_COMMANDS.filter((command) => command.id === "app.search" || command.id === "app.cite");
-    const all = [...app, ...Object.values(timeline), ...Object.values(material)];
-
-    expect(
-      getKeySections(all, "timeline").map((keySection) => [
+    const all = [...app, ...Object.values(timeline), ...Object.values(clocks), ...Object.values(material)];
+    const toIds = (keySections: ReturnType<typeof getKeySections>) =>
+      keySections.map((keySection) => [
         keySection.id,
-        keySection.commands.map((command) => command.id),
-      ]),
-    ).toEqual([
-      ["room", ["rooms/timeline.zoomIn"]],
-      ["app", ["app.search"]],
+        keySection.rows.map((row) => row.commands.map((command) => command.id)),
+      ]);
+
+    // A room that says nothing about its sheet: a row per command of its own scope
+    expect(toIds(getKeySections(all, { id: "timeline" }))).toEqual([
+      ["room", [["rooms/timeline.zoomIn"], ["rooms/timeline.zoomOut"]]],
+      ["app", [["app.search"]]],
+    ]);
+    // With rows and parts: related commands share a row, a part stands under its own heading
+    const keySheet = {
+      sharedKeyRows: [{ commands: [timeline.zoomIn, timeline.zoomOut] }],
+      keySheetParts: [{ scope: "rooms/timeline/clocks", heading: msg`Uhren` }],
+    };
+    expect(toIds(getKeySections(all, { id: "timeline", keySheet }))).toEqual([
+      ["room", [["rooms/timeline.zoomIn", "rooms/timeline.zoomOut"]]],
+      ["rooms/timeline/clocks", [["rooms/timeline/clocks.accept"]]],
+      ["app", [["app.search"]]],
     ]);
     // Outside a session, and in a room without keys of its own, only what applies everywhere
     expect(getKeySections(all, undefined).map((keySection) => keySection.id)).toEqual(["app"]);
-    expect(getKeySections(all, "preview").map((keySection) => keySection.id)).toEqual(["app"]);
+    expect(getKeySections(all, { id: "preview" }).map((keySection) => keySection.id)).toEqual(["app"]);
   });
 });
 
