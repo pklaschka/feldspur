@@ -4,8 +4,12 @@
  */
 import { resolve } from "node:path";
 
-/** A path as the text by which it is compared: paths of the same file or folder have the same one. */
-export const toPathKey = (path: string): string => resolve(path).normalize("NFC").toLowerCase();
-
 /** Whether two paths name the same file or folder. */
-export const isSamePath = (pathA: string, pathB: string): boolean => toPathKey(pathA) === toPathKey(pathB);
+export function isSamePath(pathA: string, pathB: string): boolean {
+  return toPathKey(pathA) === toPathKey(pathB);
+}
+
+/** A path as the text by which it is compared: paths of the same file or folder have the same one. */
+export function toPathKey(path: string): string {
+  return resolve(path).normalize("NFC").toLowerCase();
+}

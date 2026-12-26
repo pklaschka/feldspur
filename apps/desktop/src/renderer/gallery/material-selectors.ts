@@ -8,5 +8,6 @@ export const UNFOLD_SELECTOR = 'main section p button[aria-expanded="false"]';
 /** The menu of the third device (the phone). */
 export const DEVICE_MENU_SELECTOR = 'main section:nth-of-type(3) header button[aria-haspopup="menu"]';
 /** An entry of the phone's menu by position; the first is “Umbenennen”. */
-export const getDeviceEntrySelector = (position: number) =>
-  `main section:nth-of-type(3) header [role="menu"] [role="menuitem"]:nth-of-type(${position})`;
+export function getDeviceEntrySelector(position: number) {
+  return `main section:nth-of-type(3) header [role="menu"] [role="menuitem"]:nth-of-type(${position})`;
+}

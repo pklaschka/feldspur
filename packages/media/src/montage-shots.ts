@@ -11,9 +11,6 @@ import { type SessionTranscript } from "./session-transcript.ts";
 /** episode: episode; gap: interval in real time; card: short card for a skipped interval. */
 export type MontageShotKind = "episode" | "gap" | "card";
 
-/** Duration of one frame in ms at `fps` frames per second. */
-export const getFrameDurationMs = (fps: number) => SECOND_DURATION_MS / fps;
-
 /** A recording running in a shot, with the position at which the shot begins in it. */
 export interface MediaRef {
   source: Source;
@@ -40,6 +37,42 @@ export interface MontageShot {
   videos: MediaRef[];
   /** Running audio sources, the main source first (reference device, otherwise the longest). */
   audios: MediaRef[];
+}
+
+/** One audio track of its own per device in the montage video. */
+export interface DeviceTrack {
+  deviceId: Id;
+  /** Name of the track as players show it: the device, e.g. “Audiorekorder ZOOM”. */
+  title: string;
+  /** Short labels of this device's recordings in the montage, e.g. ["A-01", "A-02"]. */
+  labels: string[];
+}
+
+/**
+ * Devices with audio in the montage, in track order: the reference device first, then as in the session.
+ * Whether a video file really has audio only ffprobe knows; here every audio and video source counts.
+ */
+export function getDeviceTracks(
+  sessionTranscript: SessionTranscript,
+  shots: MontageShot[] = planShots(sessionTranscript),
+): DeviceTrack[] {
+  const sounding = new Map<Id, Set<string>>();
+  for (const shot of shots)
+    for (const audio of shot.audios) {
+      const id = audio.source.deviceId;
+      if (!id) continue;
+      if (!sounding.has(id)) sounding.set(id, new Set());
+      sounding.get(id)!.add(audio.source.label);
+    }
+  return sessionTranscript.timelineInput.devices
+    .filter((device) => sounding.has(device.id))
+    .toSorted((a, b) => Number(b.isReference) - Number(a.isReference))
+    .map((device) => ({ deviceId: device.id, title: device.label, labels: [...sounding.get(device.id)!].sort() }));
+}
+
+/** Duration of one frame in ms at `fps` frames per second. */
+export function getFrameDurationMs(fps: number) {
+  return SECOND_DURATION_MS / fps;
 }
 
 /** Shots of the montage: boundaries where a recording begins or ends, in frames at `fps` frames per second. */
@@ -147,35 +180,6 @@ export function planShots(sessionTranscript: SessionTranscript, fps: number = DE
   return shots.filter((shot) => shot.endFrame > shot.startFrame);
 }
 
-const getPlacementLength = (placement: Placement) => placement.endPlainDateTimeMs - placement.startPlainDateTimeMs;
-
-/** One audio track of its own per device in the montage video. */
-export interface DeviceTrack {
-  deviceId: Id;
-  /** Name of the track as players show it: the device, e.g. “Audiorekorder ZOOM”. */
-  title: string;
-  /** Short labels of this device's recordings in the montage, e.g. ["A-01", "A-02"]. */
-  labels: string[];
-}
-
-/**
- * Devices with audio in the montage, in track order: the reference device first, then as in the session.
- * Whether a video file really has audio only ffprobe knows; here every audio and video source counts.
- */
-export function getDeviceTracks(
-  sessionTranscript: SessionTranscript,
-  shots: MontageShot[] = planShots(sessionTranscript),
-): DeviceTrack[] {
-  const sounding = new Map<Id, Set<string>>();
-  for (const shot of shots)
-    for (const audio of shot.audios) {
-      const id = audio.source.deviceId;
-      if (!id) continue;
-      if (!sounding.has(id)) sounding.set(id, new Set());
-      sounding.get(id)!.add(audio.source.label);
-    }
-  return sessionTranscript.timelineInput.devices
-    .filter((device) => sounding.has(device.id))
-    .toSorted((a, b) => Number(b.isReference) - Number(a.isReference))
-    .map((device) => ({ deviceId: device.id, title: device.label, labels: [...sounding.get(device.id)!].sort() }));
+function getPlacementLength(placement: Placement) {
+  return placement.endPlainDateTimeMs - placement.startPlainDateTimeMs;
 }

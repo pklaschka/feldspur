@@ -12,20 +12,6 @@ import { applyImport, scanPaths } from "../src/import.ts";
 import { log, logCommand, logSize, setLogEnabled, setLogSink } from "../src/log.ts";
 import { hasFFmpeg, makeFieldDay } from "./fixtures.ts";
 
-/** Captures the log while `fn` runs. */
-async function recordLog(action: () => Promise<unknown>): Promise<string[]> {
-  const lines: string[] = [];
-  const before = setLogSink((line) => lines.push(line));
-  setLogEnabled(true);
-  try {
-    await action();
-  } finally {
-    setLogEnabled(false);
-    setLogSink(before);
-  }
-  return lines;
-}
-
 afterEach(() => setLogEnabled(false));
 
 describe("Work log", () => {
@@ -109,3 +95,17 @@ describe.skipIf(!hasFFmpeg())("Work log when collecting and exporting", () => {
     expect(text).toContain("working folder removed");
   });
 });
+
+/** Captures the log while `fn` runs. */
+async function recordLog(action: () => Promise<unknown>): Promise<string[]> {
+  const lines: string[] = [];
+  const before = setLogSink((line) => lines.push(line));
+  setLogEnabled(true);
+  try {
+    await action();
+  } finally {
+    setLogEnabled(false);
+    setLogSink(before);
+  }
+  return lines;
+}

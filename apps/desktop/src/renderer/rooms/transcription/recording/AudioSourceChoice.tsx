@@ -8,12 +8,6 @@ import type { RecordingPlayer } from "./recordingPlayer.ts";
 import { useRecordingPlayerValue } from "./useRecordingPlayerValue.ts";
 import styles from "./AudioSourceChoice.module.css";
 
-/** The other recordings whose sound can be chosen for the open one, as the files of the session. */
-const getCandidateSources = (sessionView: SessionView, source: SourceView): SourceView[] =>
-  getAudioSourceCandidatesOfSession(sessionView, source).flatMap(
-    (recording) => sessionView.sources.find((candidateSource) => candidateSource.id === recording.sourceId) ?? [],
-  );
-
 /** Properties of `AudioSourceChoice`. */
 export interface AudioSourceChoiceProps {
   sessionView: SessionView;
@@ -119,5 +113,12 @@ function AudioSourceStatus({ audioSourceLabel, ownLabel }: { audioSourceLabel: s
         </Trans>
       )}
     </p>
+  );
+}
+
+/** The other recordings whose sound can be chosen for the open one, as the files of the session. */
+function getCandidateSources(sessionView: SessionView, source: SourceView): SourceView[] {
+  return getAudioSourceCandidatesOfSession(sessionView, source).flatMap(
+    (recording) => sessionView.sources.find((candidateSource) => candidateSource.id === recording.sourceId) ?? [],
   );
 }

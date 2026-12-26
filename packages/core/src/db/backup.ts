@@ -36,16 +36,45 @@ import { MIGRATIONS } from "./migrations.ts";
 import { createBugError } from "../errors.ts";
 import { findSaveFailureReason } from "./save-failure.ts";
 
+/** Reason for a backup; part of the file name (`KIND_NAMES`). */
+export type BackupKind = "automatic" | "before-update" | "manual";
+
+/** A found backup, as the UI lists it (`apps/desktop/src/renderer/project/Backups.tsx`). */
+export interface BackupInfo {
+  path: string;
+  fileName: string;
+  kind: BackupKind;
+  /** ISO time, read from the file name (local time). */
+  createdAt: string;
+  /** Size in bytes. */
+  size: number;
+}
+
+/**
+ * What a failed check found, as values the UI can word: the kind of problem (`PROJECT_FILE_PROBLEMS`) and, for a
+ * truncated file, how long it is and how long its header says it should be. The error that reports a failed check
+ * carries exactly these as its values.
+ */
+export type ProjectFileProblemValues =
+  | { problem: Exclude<ProjectFileProblem, "truncated"> }
+  | { problem: "truncated"; sizeBytes: number; expectedSizeBytes: number };
+
+/**
+ * Result of checking a project file before Feldspur opens it. A failed check carries what it found as values
+ * (`ProjectFileProblemValues`) and, for whoever gets the error reported, the message behind it (`detail`: SQLite's or
+ * the operating system's message, the schema version found; English or empty, never shown as a sentence).
+ */
+export type ProjectFileCheck =
+  | { ok: true; name: string | null; schemaVersion: number }
+  | { ok: false; problemValues: ProjectFileProblemValues; detail: string };
+
+/** Languages in which backups are named. */
+type BackupLanguage = "de" | "en";
+
 /** Schema version this version writes (stored in the file as `PRAGMA user_version`). */
 export const SCHEMA_VERSION = MIGRATIONS.length;
 /** Identifier of a Feldspur project file (`project_meta`, key `format`). */
 export const FILE_FORMAT = "feldspur-project";
-
-/** Reason for a backup; part of the file name (`KIND_NAMES`). */
-export type BackupKind = "automatic" | "before-update" | "manual";
-
-/** Languages in which backups are named. */
-type BackupLanguage = "de" | "en";
 
 /** This many backups per reason are kept; Feldspur deletes older ones. Never those created by hand. */
 export const BACKUP_KEEP: Record<BackupKind, number | null> = {
@@ -73,26 +102,45 @@ const KIND_OF_NAME = new Map<string, BackupKind>(
 /** Language of new backup folders and file names; following the project language is issue #301. */
 const NAME_LANGUAGE: BackupLanguage = "de";
 
-/** A found backup, as the UI lists it (`apps/desktop/src/renderer/project/Backups.tsx`). */
-export interface BackupInfo {
-  path: string;
-  fileName: string;
-  kind: BackupKind;
-  /** ISO time, read from the file name (local time). */
-  createdAt: string;
-  /** Size in bytes. */
-  size: number;
-}
+// Part of the name after the project name; the optional number after the time distinguishes backups from the same
+// second.
+const BACKUP_NAME_SUFFIX_PATTERN = /^_(\d{4})-(\d\d)-(\d\d)_(\d\d)-(\d\d)-(\d\d)(?:-(\d+))?_([A-Za-z-]+)\.feldspur$/;
 
-const getProjectBaseName = (projectPath: string) => basename(projectPath).replace(/\.feldspur$/i, "");
+/**
+ * Why a file cannot be opened as a project, one entry per kind. The UI words each one (`PROJECT_FILE_PROBLEM_TEXT` in
+ * `apps/desktop/src/renderer/errors/texts/main.ts`); the values say what the check found.
+ */
+export const PROJECT_FILE_PROBLEMS = {
+  /** A folder or something else that is not a file. */
+  notAFile: "not a file",
+  /** Nothing at the path. */
+  notFound: "not found",
+  /** 0 bytes: probably never written to the end. */
+  empty: "empty",
+  /** The operating system refuses to read it (rights, drive). */
+  unreadable: "unreadable",
+  /** No SQLite header: another kind of file, or its beginning is damaged. */
+  notSqlite: "not SQLite",
+  /** Shorter than its header says: a copy or transfer that stopped. */
+  truncated: "truncated",
+  /** SQLite finds damaged pages, or cannot read the file as a database. */
+  damaged: "damaged",
+  /** Written by a newer Feldspur, with a schema this version does not know. */
+  newerVersion: "newer version",
+  /** An SQLite file, but no Feldspur project. */
+  notFeldspur: "not Feldspur",
+  /** Locked by another program. */
+  locked: "locked",
+  /** The file or its folder may only be read, but opening writes (a file from an older version is updated). */
+  readOnly: "read-only",
+  /** SQLite refuses for another reason. */
+  cannotOpen: "cannot open",
+} as const satisfies Record<string, string>;
 
-/** Possible backup folders of a project, the one in `NAME_LANGUAGE` first. */
-function getBackupFolders(projectPath: string): string[] {
-  const order: BackupLanguage[] = [NAME_LANGUAGE, NAME_LANGUAGE === "de" ? "en" : "de"];
-  return order.map((language) =>
-    join(dirname(projectPath), `${getProjectBaseName(projectPath)}-${FOLDER_NAMES[language]}`),
-  );
-}
+/** Why a file cannot be opened as a project: a key of `PROJECT_FILE_PROBLEMS`. */
+export type ProjectFileProblem = keyof typeof PROJECT_FILE_PROBLEMS;
+
+const SQLITE_HEADER = "SQLite format 3\0";
 
 /**
  * Folder for a project's backups: next to the project file. An existing folder is kept in its language; otherwise it
@@ -102,8 +150,6 @@ export function getBackupFolder(projectPath: string): string {
   const folders = getBackupFolders(projectPath);
   return folders.find((folder) => existsSync(folder)) ?? folders[0]!;
 }
-
-const pad = (value: number, width = 2) => String(value).padStart(width, "0");
 
 /** Timestamp for file names, from what the computer's clock shows: 2026-11-18_16-47-05. */
 export function formatFileStamp(dateTime: Temporal.PlainDateTime): string {
@@ -129,19 +175,6 @@ export function getBackupFileName(
   at: Temporal.PlainDateTime = Temporal.Now.plainDateTimeISO(),
 ): string {
   return `${getProjectBaseName(projectPath)}_${formatFileStamp(at)}_${KIND_NAMES[NAME_LANGUAGE][kind]}.feldspur`;
-}
-
-// Part of the name after the project name; the optional number after the time distinguishes backups from the same
-// second.
-const BACKUP_NAME_SUFFIX_PATTERN = /^_(\d{4})-(\d\d)-(\d\d)_(\d\d)-(\d\d)-(\d\d)(?:-(\d+))?_([A-Za-z-]+)\.feldspur$/;
-
-/** Files in a folder as `[folder, name]`; none if it does not exist. */
-function getFilesIn(folder: string): [string, string][] {
-  try {
-    return readdirSync(folder).map((name) => [folder, name]);
-  } catch {
-    return [];
-  }
 }
 
 /** Backups in the project's folders (both languages), newest first. Foreign files in the folders are skipped. */
@@ -235,78 +268,6 @@ export function vacuumInto(sqlite: Database.Database, dest: string): void {
   }
   for (const suffix of ["-wal", "-shm", "-journal"]) rmSync(dest + suffix, { force: true });
   renameSync(part, dest);
-}
-
-/**
- * Why a file cannot be opened as a project, one entry per kind. The UI words each one (`PROJECT_FILE_PROBLEM_TEXT` in
- * `apps/desktop/src/renderer/errors/texts/main.ts`); the values say what the check found.
- */
-export const PROJECT_FILE_PROBLEMS = {
-  /** A folder or something else that is not a file. */
-  notAFile: "not a file",
-  /** Nothing at the path. */
-  notFound: "not found",
-  /** 0 bytes: probably never written to the end. */
-  empty: "empty",
-  /** The operating system refuses to read it (rights, drive). */
-  unreadable: "unreadable",
-  /** No SQLite header: another kind of file, or its beginning is damaged. */
-  notSqlite: "not SQLite",
-  /** Shorter than its header says: a copy or transfer that stopped. */
-  truncated: "truncated",
-  /** SQLite finds damaged pages, or cannot read the file as a database. */
-  damaged: "damaged",
-  /** Written by a newer Feldspur, with a schema this version does not know. */
-  newerVersion: "newer version",
-  /** An SQLite file, but no Feldspur project. */
-  notFeldspur: "not Feldspur",
-  /** Locked by another program. */
-  locked: "locked",
-  /** The file or its folder may only be read, but opening writes (a file from an older version is updated). */
-  readOnly: "read-only",
-  /** SQLite refuses for another reason. */
-  cannotOpen: "cannot open",
-} as const satisfies Record<string, string>;
-
-/** Why a file cannot be opened as a project: a key of `PROJECT_FILE_PROBLEMS`. */
-export type ProjectFileProblem = keyof typeof PROJECT_FILE_PROBLEMS;
-
-/**
- * What a failed check found, as values the UI can word: the kind of problem (`PROJECT_FILE_PROBLEMS`) and, for a
- * truncated file, how long it is and how long its header says it should be. The error that reports a failed check
- * carries exactly these as its values.
- */
-export type ProjectFileProblemValues =
-  | { problem: Exclude<ProjectFileProblem, "truncated"> }
-  | { problem: "truncated"; sizeBytes: number; expectedSizeBytes: number };
-
-/**
- * Result of checking a project file before Feldspur opens it. A failed check carries what it found as values
- * (`ProjectFileProblemValues`) and, for whoever gets the error reported, the message behind it (`detail`: SQLite's or
- * the operating system's message, the schema version found; English or empty, never shown as a sentence).
- */
-export type ProjectFileCheck =
-  | { ok: true; name: string | null; schemaVersion: number }
-  | { ok: false; problemValues: ProjectFileProblemValues; detail: string };
-
-/** A failed check without values beyond its kind. */
-const fail = (problem: Exclude<ProjectFileProblem, "truncated">, detail = ""): ProjectFileCheck => ({
-  ok: false,
-  problemValues: { problem },
-  detail,
-});
-
-const SQLITE_HEADER = "SQLite format 3\0";
-
-function readHeader(path: string): Buffer {
-  const fileDescriptor = openSync(path, "r");
-  try {
-    const buffer = Buffer.alloc(100);
-    const bytesRead = readSync(fileDescriptor, buffer, 0, 100, 0);
-    return buffer.subarray(0, bytesRead);
-  } finally {
-    closeSync(fileDescriptor);
-  }
 }
 
 /**
@@ -406,5 +367,50 @@ export function copyProjectFile(
     }
   } finally {
     db.close();
+  }
+}
+
+/** Possible backup folders of a project, the one in `NAME_LANGUAGE` first. */
+function getBackupFolders(projectPath: string): string[] {
+  const order: BackupLanguage[] = [NAME_LANGUAGE, NAME_LANGUAGE === "de" ? "en" : "de"];
+  return order.map((language) =>
+    join(dirname(projectPath), `${getProjectBaseName(projectPath)}-${FOLDER_NAMES[language]}`),
+  );
+}
+
+function getProjectBaseName(projectPath: string) {
+  return basename(projectPath).replace(/\.feldspur$/i, "");
+}
+
+function pad(value: number, width = 2) {
+  return String(value).padStart(width, "0");
+}
+
+/** Files in a folder as `[folder, name]`; none if it does not exist. */
+function getFilesIn(folder: string): [string, string][] {
+  try {
+    return readdirSync(folder).map((name) => [folder, name]);
+  } catch {
+    return [];
+  }
+}
+
+/** A failed check without values beyond its kind. */
+function fail(problem: Exclude<ProjectFileProblem, "truncated">, detail = ""): ProjectFileCheck {
+  return {
+    ok: false,
+    problemValues: { problem },
+    detail,
+  };
+}
+
+function readHeader(path: string): Buffer {
+  const fileDescriptor = openSync(path, "r");
+  try {
+    const buffer = Buffer.alloc(100);
+    const bytesRead = readSync(fileDescriptor, buffer, 0, 100, 0);
+    return buffer.subarray(0, bytesRead);
+  } finally {
+    closeSync(fileDescriptor);
   }
 }

@@ -6,6 +6,14 @@ import type { ConflictChoice } from "./conflictChoices.ts";
 import { toPlainTimeStringWithSeconds } from "./decisionPointText.ts";
 import styles from "./EvidenceBand.module.css";
 
+/** Properties of `EvidenceBand`. */
+export interface EvidenceBandProps {
+  /** The pieces of evidence that name different times; at least two for the band to say anything. */
+  choices: readonly ConflictChoice[];
+  /** The kind of the file: the mark of the piece its place rests on bears that colour. */
+  sourceKind: SourceKind;
+}
+
 /** Where the first mark stands on the band, as a share of its width (6 % as in the design). */
 const FIRST_MARK_FRACTION = 0.06;
 /**
@@ -16,14 +24,6 @@ const MARK_STEPS_FRACTION = 0.96;
 
 /** Up to this many marks stand side by side; more would run into each other and stand one below the other. */
 const MAX_MARKS_IN_A_ROW = 2;
-
-/** Properties of `EvidenceBand`. */
-export interface EvidenceBandProps {
-  /** The pieces of evidence that name different times; at least two for the band to say anything. */
-  choices: readonly ConflictChoice[];
-  /** The kind of the file: the mark of the piece its place rests on bears that colour. */
-  sourceKind: SourceKind;
-}
 
 /**
  * The band in the sidebar of a contradiction: the times the pieces of evidence name, earliest first, each as a mark

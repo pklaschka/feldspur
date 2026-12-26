@@ -23,15 +23,6 @@ const project: ProjectInfo = {
   ],
 };
 
-/** Opens the app with the sample project unless the test names another. */
-const openShell = (at: string, current: ProjectInfo | null = project, calls: Partial<Platform> = {}) =>
-  openApp(at, current, calls);
-
-/** The page's header; the dialogs have headers of their own. */
-const getHead = (host: Element) => host.querySelector("main")?.previousElementSibling;
-const getTexts = (host: Element, selector: string) =>
-  [...host.querySelectorAll(selector)].map((element) => element.textContent);
-
 describe("UI shell", () => {
   beforeEach(() => {
     setLocale("de");
@@ -378,3 +369,16 @@ describe("the spot in the address and the shared playback", () => {
     expect(playback.get().positionPlainDateTimeMs).toBe(positionPlainDateTimeMs);
   });
 });
+
+/** Opens the app with the sample project unless the test names another. */
+function openShell(at: string, current: ProjectInfo | null = project, calls: Partial<Platform> = {}) {
+  return openApp(at, current, calls);
+}
+
+/** The page's header; the dialogs have headers of their own. */
+function getHead(host: Element) {
+  return host.querySelector("main")?.previousElementSibling;
+}
+function getTexts(host: Element, selector: string) {
+  return [...host.querySelectorAll(selector)].map((element) => element.textContent);
+}

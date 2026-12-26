@@ -38,40 +38,6 @@ const VIEW_AFTER: SessionView = {
   ],
 };
 
-const getMain = () => document.querySelector("main")!;
-const getMeasureButton = () =>
-  [...getMain().querySelectorAll("button")].find((button) => button.textContent === "Alle Dateien messen");
-/** Clicks “Alle Dateien messen” as a person does: the button takes the focus, which `click()` alone does not move. */
-async function clickMeasureButton() {
-  getMeasureButton()?.focus();
-  await click(getMeasureButton());
-}
-
-/** Opens the time axis with a measurement that ends and reports when the test says so. */
-async function openTimeline(sessionView = VIEW_BEFORE) {
-  let finish: (reply: { sessionView: SessionView; failed: WireError | null }) => void = () => {};
-  let tellProgress: (measurement: VolumeLevelsMeasurement) => void = () => {};
-  const measureVolumeLevels = vi.fn(
-    () =>
-      new Promise<{ sessionView: SessionView; failed: WireError | null }>((resolve) => {
-        finish = resolve;
-      }),
-  );
-  await openApp(`/session/${SESSION_ID}/timeline`, PROJECT, {
-    getSession: async () => sessionView,
-    measureVolumeLevels,
-    onVolumeLevelsMeasurement: (listener) => {
-      tellProgress = listener;
-      return () => {};
-    },
-  });
-  return {
-    measureVolumeLevels,
-    finish: (reply: Parameters<typeof finish>[0]) => settleAfter(() => finish(reply)),
-    tellProgress: (measurement: VolumeLevelsMeasurement) => settleAfter(() => tellProgress(measurement)),
-  };
-}
-
 describe("the row “Episoden” before the sound tracks are measured", () => {
   it("measures every file, says how far it is, and then shows the episodes", async () => {
     // Given
@@ -181,3 +147,42 @@ describe("the row “Episoden” before the sound tracks are measured", () => {
     expect(getMeasureButton()).toBeUndefined();
   });
 });
+
+/** Clicks “Alle Dateien messen” as a person does: the button takes the focus, which `click()` alone does not move. */
+async function clickMeasureButton() {
+  getMeasureButton()?.focus();
+  await click(getMeasureButton());
+}
+
+function getMeasureButton() {
+  return [...getMain().querySelectorAll("button")].find((button) => button.textContent === "Alle Dateien messen");
+}
+
+function getMain() {
+  return document.querySelector("main")!;
+}
+
+/** Opens the time axis with a measurement that ends and reports when the test says so. */
+async function openTimeline(sessionView = VIEW_BEFORE) {
+  let finish: (reply: { sessionView: SessionView; failed: WireError | null }) => void = () => {};
+  let tellProgress: (measurement: VolumeLevelsMeasurement) => void = () => {};
+  const measureVolumeLevels = vi.fn(
+    () =>
+      new Promise<{ sessionView: SessionView; failed: WireError | null }>((resolve) => {
+        finish = resolve;
+      }),
+  );
+  await openApp(`/session/${SESSION_ID}/timeline`, PROJECT, {
+    getSession: async () => sessionView,
+    measureVolumeLevels,
+    onVolumeLevelsMeasurement: (listener) => {
+      tellProgress = listener;
+      return () => {};
+    },
+  });
+  return {
+    measureVolumeLevels,
+    finish: (reply: Parameters<typeof finish>[0]) => settleAfter(() => finish(reply)),
+    tellProgress: (measurement: VolumeLevelsMeasurement) => settleAfter(() => tellProgress(measurement)),
+  };
+}

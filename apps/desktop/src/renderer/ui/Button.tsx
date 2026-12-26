@@ -16,11 +16,49 @@ import { Icon, type IconName } from "./Icon.tsx";
 import { Kbd } from "./Kbd.tsx";
 import { Tooltip, getTooltipProps } from "./Tooltip.tsx";
 
-/**
- * How much a button stands out: `primary` once per view, `attention` for something that waits for a decision, `rail`
- * for a button on the dark bar at the left.
- */
-type ButtonVariant = keyof typeof VARIANTS;
+/** Properties of `Button`: those of `<button>` plus look, icons and tooltip. */
+export interface ButtonProps extends ComponentProps<"button"> {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  /** Icon in front of the text. */
+  icon?: IconName;
+  /** Icon behind the text, such as the arrow of “Weiter zur Zeitachse” (on to the timeline). */
+  iconEnd?: IconName;
+  /** For a button that stays pressed (a mode that is on); sets `aria-pressed`. */
+  pressed?: boolean;
+  /** Short addition on hover and focus, read as the button's description. */
+  tooltip?: ReactNode;
+}
+
+/** Properties of `IconButton`: the name is required because nothing else says what the button does. */
+export interface IconButtonProps extends Omit<ComponentProps<"button">, "children" | "aria-label"> {
+  icon: IconName;
+  /** Name of the button: read by screen readers and shown as a tooltip. */
+  label: string;
+  /** Key of the action, shown in the tooltip next to the name. */
+  keys?: readonly string[];
+  /**
+   * What the action would hit right now, where the name alone does not say (“Rückgängig” → “Quelle entfernt”). Shown
+   * in the tooltip after the name and read as the button's description.
+   */
+  detail?: string;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  pressed?: boolean;
+  /** What the button opens, placed directly after it and before its tooltip (the list of a `MenuButton`). */
+  popup?: ReactNode;
+}
+
+type CommandBound<P> = Omit<P, "onClick" | "disabled" | "aria-keyshortcuts"> & { command: Command };
+
+/** Properties of `CommandButton`. */
+type CommandButtonProps = CommandBound<Omit<ButtonProps, "tooltip">> & {
+  /**
+   * What the button does, where its short name does not say it (“Lupe” → “Zeigt die Stelle unter dem Zeiger doppelt so
+   * groß”): shown in the tooltip before the key and read as the button's description.
+   */
+  detail?: string;
+};
 
 /** The looks of a button, each with its class in `Button.module.css`, set beside `.button`. */
 const VARIANTS = {
@@ -36,8 +74,11 @@ const VARIANTS = {
   rail: styles.rail,
 } as const satisfies Record<string, string>;
 
-/** Height of a button: `md` (32 px) in the open, `sm` (28 px) inside rows and bars. */
-type ButtonSize = keyof typeof SIZES;
+/**
+ * How much a button stands out: `primary` once per view, `attention` for something that waits for a decision, `rail`
+ * for a button on the dark bar at the left.
+ */
+type ButtonVariant = keyof typeof VARIANTS;
 
 /** The heights of a button, each with its class in `Button.module.css`; the usual one needs none. */
 const SIZES = {
@@ -47,19 +88,8 @@ const SIZES = {
   sm: styles.small,
 } as const satisfies Record<string, string | undefined>;
 
-/** Properties of `Button`: those of `<button>` plus look, icons and tooltip. */
-export interface ButtonProps extends ComponentProps<"button"> {
-  variant?: ButtonVariant;
-  size?: ButtonSize;
-  /** Icon in front of the text. */
-  icon?: IconName;
-  /** Icon behind the text, such as the arrow of “Weiter zur Zeitachse” (on to the timeline). */
-  iconEnd?: IconName;
-  /** For a button that stays pressed (a mode that is on); sets `aria-pressed`. */
-  pressed?: boolean;
-  /** Short addition on hover and focus, read as the button's description. */
-  tooltip?: ReactNode;
-}
+/** Height of a button: `md` (32 px) in the open, `sm` (28 px) inside rows and bars. */
+type ButtonSize = keyof typeof SIZES;
 
 /** A button with text. `type="button"` unless stated otherwise, so it never submits a form by accident. */
 export function Button(props: ButtonProps) {
@@ -85,25 +115,6 @@ export function Button(props: ButtonProps) {
       )}
     </>
   );
-}
-
-/** Properties of `IconButton`: the name is required because nothing else says what the button does. */
-export interface IconButtonProps extends Omit<ComponentProps<"button">, "children" | "aria-label"> {
-  icon: IconName;
-  /** Name of the button: read by screen readers and shown as a tooltip. */
-  label: string;
-  /** Key of the action, shown in the tooltip next to the name. */
-  keys?: readonly string[];
-  /**
-   * What the action would hit right now, where the name alone does not say (“Rückgängig” → “Quelle entfernt”). Shown
-   * in the tooltip after the name and read as the button's description.
-   */
-  detail?: string;
-  variant?: ButtonVariant;
-  size?: ButtonSize;
-  pressed?: boolean;
-  /** What the button opens, placed directly after it and before its tooltip (the list of a `MenuButton`). */
-  popup?: ReactNode;
 }
 
 /** A square button with only an icon; its name appears as a tooltip. */
@@ -133,17 +144,6 @@ export function IconButton(props: IconButtonProps) {
     </>
   );
 }
-
-type CommandBound<P> = Omit<P, "onClick" | "disabled" | "aria-keyshortcuts"> & { command: Command };
-
-/** Properties of `CommandButton`. */
-type CommandButtonProps = CommandBound<Omit<ButtonProps, "tooltip">> & {
-  /**
-   * What the button does, where its short name does not say it (“Lupe” → “Zeigt die Stelle unter dem Zeiger doppelt so
-   * groß”): shown in the tooltip before the key and read as the button's description.
-   */
-  detail?: string;
-};
 
 /**
  * A button for a command: name from the catalog, greyed out while the command does not apply, the key as a tooltip

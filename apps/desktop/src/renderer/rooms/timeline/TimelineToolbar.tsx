@@ -12,9 +12,6 @@ import { useEpisodesSwitchMutation } from "./useEpisodesSwitchMutation.ts";
 import styles from "./TimelineToolbar.module.css";
 import { getInvokerProps } from "../../ui/index.ts";
 
-/** The slider counts the zoom in this many steps from “everything fits” to closest. */
-const ZOOM_STEPS = 100;
-
 /** Properties of `TimelineToolbar`. */
 export interface TimelineToolbarProps {
   viewport: TimelineViewport;
@@ -22,6 +19,9 @@ export interface TimelineToolbarProps {
   /** The session on the axis: whether it forms episodes, and whose switch this is. */
   session: SessionView["session"];
 }
+
+/** The slider counts the zoom in this many steps from “everything fits” to closest. */
+const ZOOM_STEPS = 100;
 
 /**
  * The bar above the time axis: at its start “Abspielen”, the time under the playhead and the switch “Episoden

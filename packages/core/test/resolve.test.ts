@@ -15,8 +15,6 @@ import {
 import { addDays, toPlainTimeString } from "../src/time.ts";
 import { CONTEXT_DEFAULTS, getPlainDateTimeMsAt, createTestMarket } from "./scenario.ts";
 
-const toOptionalPlainTimeString = (ms: number | undefined) => (ms === undefined ? undefined : toPlainTimeString(ms));
-
 describe("Time resolution on the test market", () => {
   // Given: the made-up market day from scenario.ts (recorder as reference, camera with clap, two phones)
   const input = createTestMarket();
@@ -715,3 +713,7 @@ describe("what a device's clock showed for a file", () => {
     );
   });
 });
+
+function toOptionalPlainTimeString(ms: number | undefined) {
+  return ms === undefined ? undefined : toPlainTimeString(ms);
+}

@@ -7,6 +7,23 @@ import { describe, expect, it } from "vite-plus/test";
 import { createSessionTranscript } from "../src/session-transcript.ts";
 import { getViewerParts } from "../src/viewer/html.ts";
 
+describe("the day in the session transcript", () => {
+  it.each`
+    app      | where
+    ${true}  | ${"the app's preview"}
+    ${false} | ${"the exported file"}
+  `("stands at the first line of each day when the session runs past midnight, in $where", ({ app }) => {
+    const bodyHtml = getBodyHtml(Date.UTC(2026, 8, 14, 23, 45), app as boolean);
+    expect(getDayTexts(bodyHtml)).toEqual(["14.09.", "15.09."]);
+    // And: the button that jumps there says it, too
+    expect(bodyHtml).toContain('aria-label="Zu 15.09. 00:15:00\u00a0Uhr springen"');
+  });
+
+  it("is left out of a session on a single day", () => {
+    expect(getDayTexts(getBodyHtml(Date.UTC(2026, 8, 14, 10, 0), true))).toEqual([]);
+  });
+});
+
 /** The session transcript of a recording of 40 minutes from this moment on, with one line said after 30, as HTML. */
 function getBodyHtml(startPlainDateTimeMs: number, app: boolean): string {
   const store = ProjectStore.open(":memory:");
@@ -37,22 +54,6 @@ function getBodyHtml(startPlainDateTimeMs: number, app: boolean): string {
   return getViewerParts(sessionTranscript, { mediaFileName: "x.mp4", stills: new Map(), app }).body;
 }
 
-const getDayTexts = (bodyHtml: string) =>
-  [...bodyHtml.matchAll(/<span class="line-day">([^<]*)<\/span>/g)].map(([, dayText]) => dayText);
-
-describe("the day in the session transcript", () => {
-  it.each`
-    app      | where
-    ${true}  | ${"the app's preview"}
-    ${false} | ${"the exported file"}
-  `("stands at the first line of each day when the session runs past midnight, in $where", ({ app }) => {
-    const bodyHtml = getBodyHtml(Date.UTC(2026, 8, 14, 23, 45), app as boolean);
-    expect(getDayTexts(bodyHtml)).toEqual(["14.09.", "15.09."]);
-    // And: the button that jumps there says it, too
-    expect(bodyHtml).toContain('aria-label="Zu 15.09. 00:15:00\u00a0Uhr springen"');
-  });
-
-  it("is left out of a session on a single day", () => {
-    expect(getDayTexts(getBodyHtml(Date.UTC(2026, 8, 14, 10, 0), true))).toEqual([]);
-  });
-});
+function getDayTexts(bodyHtml: string) {
+  return [...bodyHtml.matchAll(/<span class="line-day">([^<]*)<\/span>/g)].map(([, dayText]) => dayText);
+}

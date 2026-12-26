@@ -20,44 +20,14 @@ import { resetRoomStores, type Platform } from "../src/renderer/platform/index.t
 import type { SessionView } from "../src/shared/api.ts";
 import { click, closeApps, closeToasts, fire, leave, openApp, press, settle, type } from "./shell-app.tsx";
 
+const ROOM = `/session/${SESSION_ID}/transcription`;
+const NEW_CONTEXT_DIARY_ENTRY_ID = "e-new-context-1";
+
 // happy-dom cannot run pdf.js: every PDF page fails to draw, and the sheet says so in the picture's place.
 vi.mock("pdfjs-dist", () => ({
   GlobalWorkerOptions: {},
   getDocument: () => ({ promise: Promise.reject(new TypeError("no pdf.js in tests")) }),
 }));
-
-const ROOM = `/session/${SESSION_ID}/transcription`;
-const NEW_CONTEXT_DIARY_ENTRY_ID = "e-new-context-1";
-
-const getList = () => document.querySelector("main nav")!;
-const getSheet = () => document.querySelector("main nav ~ section")!;
-const getTextField = () => getSheet().querySelector<HTMLTextAreaElement>("textarea")!;
-const getTitleField = () => getSheet().querySelector<HTMLInputElement>('input:not([role="switch"])')!;
-const findButton = (text: string, within: Element = document.body) =>
-  [...within.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent.startsWith(text));
-const getContextRows = () => [...getList().querySelectorAll<HTMLElement>("[data-context-key]")];
-
-/** Opens the room at an address, with the stand-ins of the sheets' calls watched. */
-async function openRoom(
-  search: string,
-  sessionView: SessionView = DIARY_TRANSCRIPTION_VIEW,
-  calls: Partial<Platform> = {},
-) {
-  const standIns = createDiaryStandIns(sessionView);
-  const watched = {
-    patchDiaryEntry: vi.fn(standIns.patchDiaryEntry),
-    createContextText: vi.fn(standIns.createContextText),
-    deleteDiaryEntry: vi.fn(standIns.deleteDiaryEntry),
-    setContextDetails: vi.fn(standIns.setContextDetails),
-  };
-  const app = await openApp(`${ROOM}?${search}`, PROJECT, {
-    getSession: async () => sessionView,
-    ...standIns,
-    ...watched,
-    ...calls,
-  });
-  return { ...app, ...watched };
-}
 
 describe("room “Transkription”: context items", () => {
   afterEach(() => {
@@ -228,3 +198,49 @@ describe("room “Transkription”: dragging a context item by its handle", () =
     expect(moveContext).not.toHaveBeenCalled();
   });
 });
+
+function getTextField() {
+  return getSheet().querySelector<HTMLTextAreaElement>("textarea")!;
+}
+
+function getSheet() {
+  return document.querySelector("main nav ~ section")!;
+}
+
+function getTitleField() {
+  return getSheet().querySelector<HTMLInputElement>('input:not([role="switch"])')!;
+}
+function findButton(text: string, within: Element = document.body) {
+  return [...within.querySelectorAll<HTMLButtonElement>("button")].find((button) =>
+    button.textContent.startsWith(text),
+  );
+}
+function getContextRows() {
+  return [...getList().querySelectorAll<HTMLElement>("[data-context-key]")];
+}
+
+function getList() {
+  return document.querySelector("main nav")!;
+}
+
+/** Opens the room at an address, with the stand-ins of the sheets' calls watched. */
+async function openRoom(
+  search: string,
+  sessionView: SessionView = DIARY_TRANSCRIPTION_VIEW,
+  calls: Partial<Platform> = {},
+) {
+  const standIns = createDiaryStandIns(sessionView);
+  const watched = {
+    patchDiaryEntry: vi.fn(standIns.patchDiaryEntry),
+    createContextText: vi.fn(standIns.createContextText),
+    deleteDiaryEntry: vi.fn(standIns.deleteDiaryEntry),
+    setContextDetails: vi.fn(standIns.setContextDetails),
+  };
+  const app = await openApp(`${ROOM}?${search}`, PROJECT, {
+    getSession: async () => sessionView,
+    ...standIns,
+    ...watched,
+    ...calls,
+  });
+  return { ...app, ...watched };
+}

@@ -18,45 +18,8 @@ const ROOM = `/session/${SESSION_ID}/transcription`;
 /** How often the gallery looks whether the room is there, in ms. */
 const LOOK_DURATION_MS = 20;
 
-/** Runs “Transkript importieren…” like the application menu does, as soon as the room shows an open recording. */
-function runImportCommand(runCommand: (id: string) => void): () => void {
-  const timer = setInterval(() => {
-    if (!document.querySelector('nav a[aria-current="true"]')) return;
-    clearInterval(timer);
-    runCommand(TRANSCRIPTION_COMMANDS.importRecordingTranscript.id);
-  }, LOOK_DURATION_MS);
-  return () => clearInterval(timer);
-}
-
 /** The dialog is there: a click on its heading changes nothing, but the state is only checked once it was found. */
 const WAIT_FOR_DIALOG: GalleryStep = { click: "dialog[open] h1" };
-
-/** The room with the dialog open for a recording. */
-const showImportDialog = (sourceId: string, calls: Partial<Platform> = {}, steps: readonly GalleryStep[] = []) =>
-  showAfterSteps(
-    [WAIT_FOR_DIALOG, ...steps],
-    showRoomWithPlayableRecordings(`${ROOM}?source=${sourceId}`, {
-      getSession: async () => TRANSCRIPTION_VIEW,
-      onMenuCommand: runImportCommand,
-      ...calls,
-    }),
-  );
-
-/** The file of the design with other contents. */
-const readFile = (changed: Partial<RecordingTranscriptImportPreview>): Partial<Platform> => ({
-  previewRecordingTranscriptImport: async () => ({
-    path: "/Aufnahmen/C0002_whisper.srt",
-    fileName: "C0002_whisper.srt",
-    format: "srt",
-    transcriptLineCount: 212,
-    droppedTranscriptLineCount: 0,
-    untimedTranscriptLineCount: 0,
-    firstAtMediaMs: 4_000,
-    lastAtMediaMs: 1_131_000,
-    hasSpeakers: false,
-    ...changed,
-  }),
-});
 
 /** The states of this part of the room “Transkription”, in the order of the overview. */
 export const TRANSCRIPTION_IMPORT_STATES: readonly GalleryState[] = [
@@ -139,3 +102,43 @@ export const TRANSCRIPTION_IMPORT_STATES: readonly GalleryState[] = [
     ]),
   },
 ];
+
+/** The room with the dialog open for a recording. */
+function showImportDialog(sourceId: string, calls: Partial<Platform> = {}, steps: readonly GalleryStep[] = []) {
+  return showAfterSteps(
+    [WAIT_FOR_DIALOG, ...steps],
+    showRoomWithPlayableRecordings(`${ROOM}?source=${sourceId}`, {
+      getSession: async () => TRANSCRIPTION_VIEW,
+      onMenuCommand: runImportCommand,
+      ...calls,
+    }),
+  );
+}
+
+/** Runs “Transkript importieren…” like the application menu does, as soon as the room shows an open recording. */
+function runImportCommand(runCommand: (id: string) => void): () => void {
+  const timer = setInterval(() => {
+    if (!document.querySelector('nav a[aria-current="true"]')) return;
+    clearInterval(timer);
+    runCommand(TRANSCRIPTION_COMMANDS.importRecordingTranscript.id);
+  }, LOOK_DURATION_MS);
+  return () => clearInterval(timer);
+}
+
+/** The file of the design with other contents. */
+function readFile(changed: Partial<RecordingTranscriptImportPreview>): Partial<Platform> {
+  return {
+    previewRecordingTranscriptImport: async () => ({
+      path: "/Aufnahmen/C0002_whisper.srt",
+      fileName: "C0002_whisper.srt",
+      format: "srt",
+      transcriptLineCount: 212,
+      droppedTranscriptLineCount: 0,
+      untimedTranscriptLineCount: 0,
+      firstAtMediaMs: 4_000,
+      lastAtMediaMs: 1_131_000,
+      hasSpeakers: false,
+      ...changed,
+    }),
+  };
+}

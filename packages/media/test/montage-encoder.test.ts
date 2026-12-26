@@ -7,15 +7,6 @@ import { pickEncoder } from "../src/montage-encoder.ts";
 import { describe, expect, it } from "vite-plus/test";
 import { DEFAULT_FORMAT, type MontageQuality } from "../src/layout.ts";
 
-/** Output of `ffmpeg -encoders` with these video encoders. */
-const createEncoderList = (...names: string[]) =>
-  ["Encoders:", " ------", ...names.map((name) => ` V....D ${name}              ${name} (codec h264)`)].join("\n");
-/** A computer on which the encoders accept everything except argument lists with one of these words. */
-const createEncoderCheckRejecting =
-  (...words: string[]) =>
-  (encoderArgs: string[]) =>
-    Promise.resolve(!words.some((word) => encoderArgs.includes(word)));
-
 describe("Choosing the encoder for the montage video (issue #252)", () => {
   it("renders with VideoToolbox for quality instead of a fixed bit rate", async () => {
     // Given: a Mac with Apple Silicon, bundled ffmpeg (VideoToolbox, otherwise only MPEG-4)
@@ -106,3 +97,14 @@ describe("Quality levels of the montage video", () => {
     },
   );
 });
+
+/** Output of `ffmpeg -encoders` with these video encoders. */
+function createEncoderList(...names: string[]) {
+  return ["Encoders:", " ------", ...names.map((name) => ` V....D ${name}              ${name} (codec h264)`)].join(
+    "\n",
+  );
+}
+/** A computer on which the encoders accept everything except argument lists with one of these words. */
+function createEncoderCheckRejecting(...words: string[]) {
+  return (encoderArgs: string[]) => Promise.resolve(!words.some((word) => encoderArgs.includes(word)));
+}

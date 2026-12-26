@@ -18,20 +18,6 @@ import styles from "./TranscriptionList.module.css";
 const ROW_STEP_BY_KEY = { ArrowUp: -1, ArrowDown: 1 } as const satisfies Record<string, 1 | -1>;
 
 /**
- * ↑ and ↓ on a row move the keyboard focus to the row before or after it, across the sections; with Alt the keys
- * belong to commands (moving a context item).
- */
-function moveFocusWithArrowKeys(event: KeyboardEvent<HTMLElement>): void {
-  if (event.altKey || event.ctrlKey || event.metaKey || !Object.hasOwn(ROW_STEP_BY_KEY, event.key)) return;
-  if (!(event.target instanceof HTMLElement) || !event.target.hasAttribute(LIST_ROW_ATTRIBUTE)) return;
-  const rows = [...event.currentTarget.querySelectorAll<HTMLElement>(`[${LIST_ROW_ATTRIBUTE}]`)];
-  const nextRow = rows[rows.indexOf(event.target) + ROW_STEP_BY_KEY[event.key as keyof typeof ROW_STEP_BY_KEY]];
-  if (!nextRow) return;
-  event.preventDefault();
-  nextRow.focus();
-}
-
-/**
  * The list on the left of the room “Transkription” (262 px, scrolling by itself): the search field, then the sections
  * “Aufnahmen”, “Tagebuch”, “Kontext” and “Fotos”. Every row is a link to a subject of the room; the one that is open
  * is marked. ↑ and ↓ step through the rows, Enter opens one. From two characters in the search field on, the hits
@@ -80,4 +66,18 @@ export function TranscriptionList(props: { sessionView: SessionView; subject: Tr
       )}
     </nav>
   );
+}
+
+/**
+ * ↑ and ↓ on a row move the keyboard focus to the row before or after it, across the sections; with Alt the keys
+ * belong to commands (moving a context item).
+ */
+function moveFocusWithArrowKeys(event: KeyboardEvent<HTMLElement>): void {
+  if (event.altKey || event.ctrlKey || event.metaKey || !Object.hasOwn(ROW_STEP_BY_KEY, event.key)) return;
+  if (!(event.target instanceof HTMLElement) || !event.target.hasAttribute(LIST_ROW_ATTRIBUTE)) return;
+  const rows = [...event.currentTarget.querySelectorAll<HTMLElement>(`[${LIST_ROW_ATTRIBUTE}]`)];
+  const nextRow = rows[rows.indexOf(event.target) + ROW_STEP_BY_KEY[event.key as keyof typeof ROW_STEP_BY_KEY]];
+  if (!nextRow) return;
+  event.preventDefault();
+  nextRow.focus();
 }

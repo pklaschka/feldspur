@@ -23,13 +23,20 @@ export interface DeviceClockOffsetRowProps {
   onClose: () => void;
 }
 
-/**
- * The whole offset of a device as the field shows it: its offset and the days by which its clock's date was
- * corrected; `null` while neither is set.
- */
-function getAheadOfReferenceMs(device: DeviceView): number | null {
-  if (device.offsetMs === null && device.dateShiftDays === 0) return null;
-  return (device.offsetMs ?? 0) - toMilliseconds({ days: device.dateShiftDays });
+/** Properties of `OffsetFields`. */
+interface OffsetFieldsProps {
+  device: DeviceView;
+  text: string;
+  direction: OffsetDirection;
+  isInvalid: boolean;
+  /** Id of the cell with the sentence that explains the field. */
+  hintId: string;
+  onTextChange: (text: string) => void;
+  onDirectionChange: (direction: OffsetDirection) => void;
+  /** Enter in the field: keep the entry (does nothing while it is no offset). */
+  onKeep: () => void;
+  /** Esc in the field: give the entry up. */
+  onCancel: () => void;
 }
 
 /**
@@ -99,22 +106,6 @@ export function DeviceClockOffsetRow({ device, onChange, onClose }: DeviceClockO
       </td>
     </tr>
   );
-}
-
-/** Properties of `OffsetFields`. */
-interface OffsetFieldsProps {
-  device: DeviceView;
-  text: string;
-  direction: OffsetDirection;
-  isInvalid: boolean;
-  /** Id of the cell with the sentence that explains the field. */
-  hintId: string;
-  onTextChange: (text: string) => void;
-  onDirectionChange: (direction: OffsetDirection) => void;
-  /** Enter in the field: keep the entry (does nothing while it is no offset). */
-  onKeep: () => void;
-  /** Esc in the field: give the entry up. */
-  onCancel: () => void;
 }
 
 /** The field for the offset and the choice “geht vor” or “geht nach” beside it, in the cell “Abweichung”. */
@@ -223,4 +214,13 @@ function OffsetHint(props: {
       </Trans>
     </>
   );
+}
+
+/**
+ * The whole offset of a device as the field shows it: its offset and the days by which its clock's date was
+ * corrected; `null` while neither is set.
+ */
+function getAheadOfReferenceMs(device: DeviceView): number | null {
+  if (device.offsetMs === null && device.dateShiftDays === 0) return null;
+  return (device.offsetMs ?? 0) - toMilliseconds({ days: device.dateShiftDays });
 }

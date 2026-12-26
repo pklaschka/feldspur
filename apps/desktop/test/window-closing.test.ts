@@ -27,52 +27,6 @@ const { isCalledByOutdatedWindowPage } = await import("../src/main/outdated-wind
 const { keepAtFullSpeed } = await import("../src/main/background-throttling.ts");
 const { closeWhenSystemSessionEnds, saveBeforeClosing } = await import("../src/main/window-closing.ts");
 
-/** A window that closes unless a listener prevents it. The answers of the person are given up front. */
-function createWindow({ isCrashed = false, isLoadingMainFrame = false } = {}) {
-  const events = new EventEmitter();
-  const page = new EventEmitter();
-  const send = vi.fn();
-  let isClosed = false;
-  const window = Object.assign(events, {
-    webContents: {
-      isCrashed: () => isCrashed,
-      isLoadingMainFrame: () => isLoadingMainFrame,
-      isDestroyed: () => false,
-      setBackgroundThrottling: vi.fn(),
-      send,
-      reload: vi.fn<() => void>(() => void page.emit("did-navigate")),
-      once: page.once.bind(page),
-    },
-    isDestroyed: () => isClosed,
-    close: () => {
-      let isPrevented = false;
-      events.emit("close", { preventDefault: () => (isPrevented = true) });
-      if (isPrevented) return;
-      isClosed = true;
-      events.emit("closed");
-    },
-  });
-  const steps = {
-    mayClose: vi.fn<() => boolean>(() => true),
-    mayCloseUnsaved: vi.fn<() => boolean>(() => false),
-    beforeClosing: vi.fn<() => void>(),
-  };
-  const browserWindow = window as unknown as Parameters<typeof saveBeforeClosing>[0];
-  const saveBeforeLeaving = saveBeforeClosing(browserWindow, steps);
-  /** The UI answers an attempt. */
-  const answer = (attemptNumber: number, isEverythingSaved: boolean) =>
-    ipcMain.emit("window:saved", {}, attemptNumber, isEverythingSaved);
-  return { window, browserWindow, saveBeforeLeaving, send, answer, ...steps, isClosed: () => isClosed };
-}
-
-/** An empty file with the ending of a project file; only that it is there counts. */
-function createProjectFile() {
-  const folder = mkdtempSync(join(tmpdir(), "feldspur-project-switch-"));
-  const path = join(folder, "Anderes.feldspur");
-  writeFileSync(path, "");
-  return { path, remove: () => rmSync(folder, { recursive: true }) };
-}
-
 describe("closing the window", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => {
@@ -316,3 +270,49 @@ describe("opening another project", () => {
     remove();
   });
 });
+
+/** A window that closes unless a listener prevents it. The answers of the person are given up front. */
+function createWindow({ isCrashed = false, isLoadingMainFrame = false } = {}) {
+  const events = new EventEmitter();
+  const page = new EventEmitter();
+  const send = vi.fn();
+  let isClosed = false;
+  const window = Object.assign(events, {
+    webContents: {
+      isCrashed: () => isCrashed,
+      isLoadingMainFrame: () => isLoadingMainFrame,
+      isDestroyed: () => false,
+      setBackgroundThrottling: vi.fn(),
+      send,
+      reload: vi.fn<() => void>(() => void page.emit("did-navigate")),
+      once: page.once.bind(page),
+    },
+    isDestroyed: () => isClosed,
+    close: () => {
+      let isPrevented = false;
+      events.emit("close", { preventDefault: () => (isPrevented = true) });
+      if (isPrevented) return;
+      isClosed = true;
+      events.emit("closed");
+    },
+  });
+  const steps = {
+    mayClose: vi.fn<() => boolean>(() => true),
+    mayCloseUnsaved: vi.fn<() => boolean>(() => false),
+    beforeClosing: vi.fn<() => void>(),
+  };
+  const browserWindow = window as unknown as Parameters<typeof saveBeforeClosing>[0];
+  const saveBeforeLeaving = saveBeforeClosing(browserWindow, steps);
+  /** The UI answers an attempt. */
+  const answer = (attemptNumber: number, isEverythingSaved: boolean) =>
+    ipcMain.emit("window:saved", {}, attemptNumber, isEverythingSaved);
+  return { window, browserWindow, saveBeforeLeaving, send, answer, ...steps, isClosed: () => isClosed };
+}
+
+/** An empty file with the ending of a project file; only that it is there counts. */
+function createProjectFile() {
+  const folder = mkdtempSync(join(tmpdir(), "feldspur-project-switch-"));
+  const path = join(folder, "Anderes.feldspur");
+  writeFileSync(path, "");
+  return { path, remove: () => rmSync(folder, { recursive: true }) };
+}

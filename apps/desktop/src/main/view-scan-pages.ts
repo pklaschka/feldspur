@@ -6,9 +6,6 @@ import { hasOpenWorkOnScanPage } from "@feldspur/core";
 import type { DiaryEntryView, ScanPageView } from "../shared/api.ts";
 import { getLabelledScanPageOf, type SessionViewBasis } from "./view-basis.ts";
 
-/** Key of a scan page in lookups: scan and page. */
-const toScanPageKey = (sourceId: string, scanPageIndex: number) => `${sourceId}#${scanPageIndex}`;
-
 /**
  * Every scan page of the session's diary scans, by scan (short label) and page.
  *
@@ -59,4 +56,9 @@ export function getScanPageViews(basis: SessionViewBasis, diaryEntryViews: reado
       };
     }),
   );
+}
+
+/** Key of a scan page in lookups: scan and page. */
+function toScanPageKey(sourceId: string, scanPageIndex: number) {
+  return `${sourceId}#${scanPageIndex}`;
 }

@@ -6,8 +6,30 @@
  */
 import type { SessionView, SourceView } from "../../../../shared/api.ts";
 
+/** Where a photo stands: its subject among the photo subjects, and itself among the photos of that subject. */
+export interface PhotoPlace {
+  photoSubject: SourceView;
+  photo: SourceView;
+  /** From 1. */
+  photoSubjectNumber: number;
+  photoSubjectCount: number;
+  /** From 1; the first lies on top. */
+  photoNumber: number;
+  photoCount: number;
+}
+
+/** The photo subjects around the open one, each `null` where there is none. */
+export interface PhotoSubjectNeighbors {
+  previousPhotoSubject: SourceView | null;
+  nextPhotoSubject: SourceView | null;
+  /** The first one without a description after the open one; none after it: the first before it. */
+  nextPhotoSubjectWithoutDescription: SourceView | null;
+}
+
 /** Whether an image has a description in words. */
-export const hasImageDescription = (photo: Pick<SourceView, "imageDescription">) => photo.imageDescription !== "";
+export function hasImageDescription(photo: Pick<SourceView, "imageDescription">) {
+  return photo.imageDescription !== "";
+}
 
 /**
  * The photo subjects the room lists, by the time they were taken, those without a time last. A photo below another one
@@ -29,21 +51,8 @@ export function getPhotoSubjects(sessionView: Pick<SessionView, "sources" | "con
 /**
  * The photos of a subject, the one on top first; a single photo is the only one of its subject.
  */
-export const getPhotosOfSubject = (
-  sessionView: Pick<SessionView, "sources">,
-  photoSubject: SourceView,
-): SourceView[] => [photoSubject, ...sessionView.sources.filter((source) => source.mainImageId === photoSubject.id)];
-
-/** Where a photo stands: its subject among the photo subjects, and itself among the photos of that subject. */
-export interface PhotoPlace {
-  photoSubject: SourceView;
-  photo: SourceView;
-  /** From 1. */
-  photoSubjectNumber: number;
-  photoSubjectCount: number;
-  /** From 1; the first lies on top. */
-  photoNumber: number;
-  photoCount: number;
+export function getPhotosOfSubject(sessionView: Pick<SessionView, "sources">, photoSubject: SourceView): SourceView[] {
+  return [photoSubject, ...sessionView.sources.filter((source) => source.mainImageId === photoSubject.id)];
 }
 
 /** The place of a photo one can describe on the photo subject sheet; `undefined` for any other file. */
@@ -67,14 +76,6 @@ export function findPhotoPlace(
     photoNumber: photos.indexOf(photo) + 1,
     photoCount: photos.length,
   };
-}
-
-/** The photo subjects around the open one, each `null` where there is none. */
-export interface PhotoSubjectNeighbors {
-  previousPhotoSubject: SourceView | null;
-  nextPhotoSubject: SourceView | null;
-  /** The first one without a description after the open one; none after it: the first before it. */
-  nextPhotoSubjectWithoutDescription: SourceView | null;
 }
 
 /** What stands before and after a photo subject in the order of describing. */

@@ -59,11 +59,6 @@ const EXT: Record<string, SourceKind> = {
  */
 const NOT_SHOWN_EXTENSIONS = new Set(["mts", "m2ts", "avi", "wma", "amr", "heic", "heif", "tif", "tiff", "dng"]);
 
-/** Whether the app window can show or play a file of this name; false for the formats the handbook asks to convert. */
-export function isShownInApp(fileName: string): boolean {
-  return !NOT_SHOWN_EXTENSIONS.has(getExtension(fileName));
-}
-
 /**
  * Video codecs (ffprobe `codec_name`) the app window plays. HEVC plays on macOS and Windows with the system's decoder,
  * which nearly every computer brings (Zuri, 13.12.2026: do not skip it); ProRes, MPEG-2, MPEG-4 Part 2 and the like
@@ -71,13 +66,29 @@ export function isShownInApp(fileName: string): boolean {
  */
 const SHOWN_VIDEO_CODECS = new Set(["h264", "hevc", "vp8", "vp9", "av1"]);
 
+/** Names that sound like a scanned or photographed diary page (“Scan”, “Seite 3”, “S012”). */
+const DIARY_HINT = /tagebuch|diary|feldnotiz|fieldnote|notizbuch|scan|seite[\s_-]?\d|s\d{2,3}(?!\d)/i;
+
+/**
+ * First estimate of the source kind from the file name. An image counts as a
+ * diary page if the name sounds like it and it has no camera EXIF data;
+ * after import this can be switched in the source menu (“Als Tagebuchseite/Foto behandeln”, treat as diary page/photo).
+ */
+export function classify(fileName: string, options: { hasCameraExif?: boolean } = {}): SourceKind {
+  const sourceKind = EXT[getExtension(fileName)] ?? "other";
+  if (sourceKind === "photo" && !options.hasCameraExif && DIARY_HINT.test(fileName)) return "diary";
+  return sourceKind;
+}
+
+/** Whether the app window can show or play a file of this name; false for the formats the handbook asks to convert. */
+export function isShownInApp(fileName: string): boolean {
+  return !NOT_SHOWN_EXTENSIONS.has(getExtension(fileName));
+}
+
 /** Whether the app window plays a video stream of this codec; true if ffprobe named none (nothing to judge by). */
 export function isVideoCodecShownInApp(codec: string | undefined): boolean {
   return codec === undefined || SHOWN_VIDEO_CODECS.has(codec);
 }
-
-/** Names that sound like a scanned or photographed diary page (“Scan”, “Seite 3”, “S012”). */
-const DIARY_HINT = /tagebuch|diary|feldnotiz|fieldnote|notizbuch|scan|seite[\s_-]?\d|s\d{2,3}(?!\d)/i;
 
 /** Extension in lower case without dot; empty if the name has none. */
 export function getExtension(fileName: string): string {
@@ -90,17 +101,6 @@ export function isIgnored(fileName: string): boolean {
   return (
     /^(\.|~\$|Thumbs\.db$|desktop\.ini$)/i.test(fileName) || /\.(xml|thm|lrv|ctg|bdm|cpi|ds_store)$/i.test(fileName)
   );
-}
-
-/**
- * First estimate of the source kind from the file name. An image counts as a
- * diary page if the name sounds like it and it has no camera EXIF data;
- * after import this can be switched in the source menu (“Als Tagebuchseite/Foto behandeln”, treat as diary page/photo).
- */
-export function classify(fileName: string, options: { hasCameraExif?: boolean } = {}): SourceKind {
-  const sourceKind = EXT[getExtension(fileName)] ?? "other";
-  if (sourceKind === "photo" && !options.hasCameraExif && DIARY_HINT.test(fileName)) return "diary";
-  return sourceKind;
 }
 
 /**

@@ -16,45 +16,6 @@ import { renderMontage, type OverlayRenderer } from "../src/montage-video.ts";
 import { createSessionTranscript, type SessionTranscript } from "../src/session-transcript.ts";
 import { hasFFmpeg, makeAudio, makeVideo } from "./fixtures.ts";
 
-/** Image track and audio track: dimensions, length and the start of every frame in seconds. */
-function probe(file: string) {
-  const probeJson = (args: string[]) =>
-    JSON.parse(execFileSync("ffprobe", ["-v", "error", ...args, "-of", "json", file]).toString());
-  const { streams } = probeJson(["-show_entries", "stream=codec_type,width,height,duration"]) as {
-    streams: { codec_type: string; width?: number; height?: number; duration: string }[];
-  };
-  const videoStream = streams.find((stream) => stream.codec_type === "video")!;
-  const audioStream = streams.find((stream) => stream.codec_type === "audio")!;
-  const { packets } = probeJson(["-select_streams", "v:0", "-show_entries", "packet=pts_time"]) as {
-    packets: { pts_time: string }[];
-  };
-  return {
-    width: videoStream.width,
-    height: videoStream.height,
-    video: Number(videoStream.duration),
-    audio: Number(audioStream.duration),
-    frames: packets.map((packet) => Number(packet.pts_time)).sort((a, b) => a - b),
-  };
-}
-
-/** Overlay as a transparent PNG in the requested size; remembers which formats were requested. */
-function createTransparentPng(folder: string, width: number, height: number): Buffer {
-  const file = join(folder, `leer-${width}x${height}.png`);
-  execFileSync("ffmpeg", [
-    "-v",
-    "error",
-    "-y",
-    "-f",
-    "lavfi",
-    "-i",
-    `color=c=black@0:s=${width}x${height},format=rgba`,
-    "-frames:v",
-    "1",
-    file,
-  ]);
-  return readFileSync(file);
-}
-
 describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rate", () => {
   let folder: string;
   let store: ProjectStore;
@@ -192,3 +153,42 @@ describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rat
     expect(estimateSize(720, 25)).toBeLessThan(estimateSize(1080, 30));
   });
 });
+
+/** Image track and audio track: dimensions, length and the start of every frame in seconds. */
+function probe(file: string) {
+  const probeJson = (args: string[]) =>
+    JSON.parse(execFileSync("ffprobe", ["-v", "error", ...args, "-of", "json", file]).toString());
+  const { streams } = probeJson(["-show_entries", "stream=codec_type,width,height,duration"]) as {
+    streams: { codec_type: string; width?: number; height?: number; duration: string }[];
+  };
+  const videoStream = streams.find((stream) => stream.codec_type === "video")!;
+  const audioStream = streams.find((stream) => stream.codec_type === "audio")!;
+  const { packets } = probeJson(["-select_streams", "v:0", "-show_entries", "packet=pts_time"]) as {
+    packets: { pts_time: string }[];
+  };
+  return {
+    width: videoStream.width,
+    height: videoStream.height,
+    video: Number(videoStream.duration),
+    audio: Number(audioStream.duration),
+    frames: packets.map((packet) => Number(packet.pts_time)).sort((a, b) => a - b),
+  };
+}
+
+/** Overlay as a transparent PNG in the requested size; remembers which formats were requested. */
+function createTransparentPng(folder: string, width: number, height: number): Buffer {
+  const file = join(folder, `leer-${width}x${height}.png`);
+  execFileSync("ffmpeg", [
+    "-v",
+    "error",
+    "-y",
+    "-f",
+    "lavfi",
+    "-i",
+    `color=c=black@0:s=${width}x${height},format=rgba`,
+    "-frames:v",
+    "1",
+    file,
+  ]);
+  return readFileSync(file);
+}

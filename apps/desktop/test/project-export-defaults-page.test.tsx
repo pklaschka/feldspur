@@ -14,27 +14,6 @@ import { click, closeApps, openApp } from "./shell-app.tsx";
 beforeEach(() => setLocale("de"));
 afterEach(closeApps);
 
-const getMain = () => document.querySelector("main")!;
-const getInput = (labelText: string) =>
-  [...getMain().querySelectorAll("label")]
-    .find((label) => label.textContent.trim() === labelText)!
-    .querySelector("input")!;
-const getChoice = (groupLabel: string, optionLabel: string) =>
-  [...getMain().querySelectorAll(`[role="radiogroup"][aria-label="${groupLabel}"] label`)]
-    .find((label) => label.textContent === optionLabel)!
-    .querySelector("input")!;
-const getButton = (name: string) =>
-  [...getMain().querySelectorAll("button")].find((button) => button.textContent.trim() === name);
-const getFolderField = () => getMain().querySelector<HTMLInputElement>("input[readonly]")!;
-
-/** Opens the page with the stand-ins; the calls it makes are spied on. */
-async function openPage(options: ExportStandInOptions = {}, calls: Parameters<typeof openApp>[2] = {}) {
-  const standIns = createExportStandIns(options);
-  const setProjectExportDefaults = vi.fn(standIns.setProjectExportDefaults);
-  await openApp("/project/export", PROJECT, { ...standIns, setProjectExportDefaults, ...calls });
-  return { setProjectExportDefaults };
-}
-
 describe("the page “Vorgaben für die Ausgabe”", () => {
   it("shows the project's defaults: folder, montage video, files", async () => {
     // When
@@ -194,3 +173,33 @@ it.each`
 `("gives the estimated size $bytes as $shown", ({ bytes, shown }) => {
   expect(formatExportSize(bytes, "de").replace(/\s/g, " ")).toBe(shown);
 });
+
+function getInput(labelText: string) {
+  return [...getMain().querySelectorAll("label")]
+    .find((label) => label.textContent.trim() === labelText)!
+    .querySelector("input")!;
+}
+
+function getMain() {
+  return document.querySelector("main")!;
+}
+
+function getChoice(groupLabel: string, optionLabel: string) {
+  return [...getMain().querySelectorAll(`[role="radiogroup"][aria-label="${groupLabel}"] label`)]
+    .find((label) => label.textContent === optionLabel)!
+    .querySelector("input")!;
+}
+function getButton(name: string) {
+  return [...getMain().querySelectorAll("button")].find((button) => button.textContent.trim() === name);
+}
+function getFolderField() {
+  return getMain().querySelector<HTMLInputElement>("input[readonly]")!;
+}
+
+/** Opens the page with the stand-ins; the calls it makes are spied on. */
+async function openPage(options: ExportStandInOptions = {}, calls: Parameters<typeof openApp>[2] = {}) {
+  const standIns = createExportStandIns(options);
+  const setProjectExportDefaults = vi.fn(standIns.setProjectExportDefaults);
+  await openApp("/project/export", PROJECT, { ...standIns, setProjectExportDefaults, ...calls });
+  return { setProjectExportDefaults };
+}

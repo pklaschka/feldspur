@@ -33,9 +33,6 @@ const PROJECT_FILE_PROBLEM_TEXT = {
 } as const satisfies Record<ProjectFileProblem, MessageDescriptor>;
 
 const OPEN_DURING_EXPORT = { title: msg`Während einer Ausgabe lässt sich kein anderes Projekt öffnen.` };
-const formatTimeZoneUnknown = ({ given: typedTimeZone }: { given: string }) => ({
-  title: msg({ comment: "{typedTimeZone}: what was typed", message: `Unbekannte Zeitzone „${typedTimeZone}“.` }),
-});
 
 /** Text per code from the main process and from `shared`. */
 export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
@@ -433,3 +430,9 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
     }),
   }),
 };
+
+function formatTimeZoneUnknown({ given: typedTimeZone }: { given: string }) {
+  return {
+    title: msg({ comment: "{typedTimeZone}: what was typed", message: `Unbekannte Zeitzone „${typedTimeZone}“.` }),
+  };
+}

@@ -23,10 +23,6 @@ import { isDiaryEntryFrameNudgeKey } from "../src/renderer/session/scan/diaryEnt
 
 const BOX: DiaryEntryFrameBox = { x: 0.2, y: 0.3, width: 0.4, height: 0.2 };
 
-/** The box with every value rounded to a tenth of a percent of the page, so sums of fractions compare exactly. */
-const getRoundedBox = (box: DiaryEntryFrameBox) =>
-  Object.fromEntries(Object.entries(box).map(([side, value]) => [side, Math.round(value * 1000) / 1000]));
-
 describe("editing a frame", () => {
   it.each`
     mode      | deltaX  | deltaY  | expected
@@ -166,3 +162,8 @@ describe("a further frame put in with the keyboard", () => {
     });
   });
 });
+
+/** The box with every value rounded to a tenth of a percent of the page, so sums of fractions compare exactly. */
+function getRoundedBox(box: DiaryEntryFrameBox) {
+  return Object.fromEntries(Object.entries(box).map(([side, value]) => [side, Math.round(value * 1000) / 1000]));
+}

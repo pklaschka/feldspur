@@ -8,8 +8,6 @@ import type { VolumeLevelsMeasurement } from "../../shared/api.ts";
 import type { Platform } from "./platform.ts";
 import { SESSION_KEY } from "./queries.ts";
 
-const getMeasurementKey = (sessionId: string) => [SESSION_KEY, sessionId, "volumeLevels", "measurement"] as const;
-
 /** The last report of “Alle Dateien messen” on a session; `null` until the first one of a run. */
 export function getVolumeLevelsMeasurementQuery(sessionId: string) {
   return queryOptions({
@@ -37,4 +35,8 @@ export function followVolumeLevelsMeasurement(platform: Platform, client: QueryC
   return platform.onVolumeLevelsMeasurement((measurement) =>
     client.setQueryData(getMeasurementKey(measurement.sessionId), measurement),
   );
+}
+
+function getMeasurementKey(sessionId: string) {
+  return [SESSION_KEY, sessionId, "volumeLevels", "measurement"] as const;
 }

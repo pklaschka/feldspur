@@ -19,34 +19,14 @@ import type { SessionView } from "../src/shared/api.ts";
 import { click, closeApps, openApp, press, type } from "./shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
+const DIARY_TASK = `/session/${SESSION_ID}/timeline/diary`;
+const SCAN_SPREAD = `${DIARY_TASK}?scan=${PDF_SCAN_ID}&scanPageIndex=0`;
+
 // happy-dom cannot run pdf.js: every PDF page fails to draw, and the page says so in the picture's place.
 vi.mock("pdfjs-dist", () => ({
   GlobalWorkerOptions: {},
   getDocument: () => ({ promise: Promise.reject(new TypeError("no pdf.js in tests")) }),
 }));
-
-const DIARY_TASK = `/session/${SESSION_ID}/timeline/diary`;
-const SCAN_SPREAD = `${DIARY_TASK}?scan=${PDF_SCAN_ID}&scanPageIndex=0`;
-
-const getTimeline = () => document.querySelector('main section[aria-label="Zeitachse"]')!;
-const getTaskPanel = () => document.querySelector('main section[aria-label="Arbeitsbereich"]')!;
-const getButton = (name: string) =>
-  [...document.querySelectorAll("main button")].find(
-    (button) => button.getAttribute("aria-label") === name || button.textContent === name,
-  );
-/** “Abspielen” at the start of the bar above the tracks; its name ends with the key. */
-const getPlayButton = () =>
-  [...document.querySelectorAll("main button")].find((button) => button.textContent.startsWith("Abspielen"));
-const getPageNumberingSheet = () => document.querySelector<HTMLDialogElement>("dialog[popover]:has(table)");
-const getDiaryPageLabelInputs = () => [
-  ...getPageNumberingSheet()!.querySelectorAll<HTMLInputElement>('input[type="text"]'),
-];
-
-/** A call of the main process that answers with a session's view, and remembers how it was called. */
-const createViewCall = (sessionView: SessionView = DIARY_VIEW) => vi.fn(async (..._args: unknown[]) => sessionView);
-
-const openDiaryTask = (at: string, calls: Partial<Platform> = {}) =>
-  openApp(at, PROJECT, { getSession: async () => DIARY_VIEW, ...calls });
 
 describe("task “Tagebuch”: around the scan", () => {
   beforeEach(() => standInForPlayersAndWebAudio());
@@ -328,3 +308,36 @@ describe("task “Tagebuch”: around the scan", () => {
     expect(history.location.pathname).toBe(`/session/${otherSession.id}/timeline/diary`);
   });
 });
+
+function getTimeline() {
+  return document.querySelector('main section[aria-label="Zeitachse"]')!;
+}
+function getTaskPanel() {
+  return document.querySelector('main section[aria-label="Arbeitsbereich"]')!;
+}
+function getButton(name: string) {
+  return [...document.querySelectorAll("main button")].find(
+    (button) => button.getAttribute("aria-label") === name || button.textContent === name,
+  );
+}
+/** “Abspielen” at the start of the bar above the tracks; its name ends with the key. */
+function getPlayButton() {
+  return [...document.querySelectorAll("main button")].find((button) => button.textContent.startsWith("Abspielen"));
+}
+
+function getDiaryPageLabelInputs() {
+  return [...getPageNumberingSheet()!.querySelectorAll<HTMLInputElement>('input[type="text"]')];
+}
+
+function getPageNumberingSheet() {
+  return document.querySelector<HTMLDialogElement>("dialog[popover]:has(table)");
+}
+
+/** A call of the main process that answers with a session's view, and remembers how it was called. */
+function createViewCall(sessionView: SessionView = DIARY_VIEW) {
+  return vi.fn(async (..._args: unknown[]) => sessionView);
+}
+
+function openDiaryTask(at: string, calls: Partial<Platform> = {}) {
+  return openApp(at, PROJECT, { getSession: async () => DIARY_VIEW, ...calls });
+}

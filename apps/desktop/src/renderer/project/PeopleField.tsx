@@ -19,12 +19,6 @@ import { PersonRow } from "./PersonRow.tsx";
 import { isBlankPerson, usePersonDrafts } from "./usePersonDrafts.ts";
 import styles from "./PeopleField.module.css";
 
-/** Placeholder of the one empty row while nobody is entered. */
-const NOBODY = msg({
-  comment: "People of a dataset: placeholder of the empty name field",
-  message: "niemand eingetragen",
-});
-
 /** Properties of `PeopleField`. */
 export interface PeopleFieldProps {
   label: string;
@@ -42,6 +36,12 @@ export interface PeopleFieldProps {
   /** The project's researchers (“Forschende”), offered in the menu below the rows. */
   researchers: readonly ResearcherChoice[];
 }
+
+/** Placeholder of the one empty row while nobody is entered. */
+const NOBODY = msg({
+  comment: "People of a dataset: placeholder of the empty name field",
+  message: "niemand eingetragen",
+});
 
 /**
  * The list of people with its label to the left, laid out like a `Field` in a row.

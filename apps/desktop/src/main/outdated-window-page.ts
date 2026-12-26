@@ -9,9 +9,6 @@ import type { BrowserWindow } from "electron";
 
 let isWindowPageOutdated = false;
 
-/** Whether the calls coming in are from a page whose project is no longer open. */
-export const isCalledByOutdatedWindowPage = (): boolean => isWindowPageOutdated;
-
 /**
  * Loads the window's page anew for the project that is open by now; the old page changes nothing any more.
  */
@@ -26,4 +23,9 @@ export function replaceOutdatedWindowPage(window: BrowserWindow): void {
   setImmediate(() => {
     if (!window.isDestroyed()) window.webContents.reload();
   });
+}
+
+/** Whether the calls coming in are from a page whose project is no longer open. */
+export function isCalledByOutdatedWindowPage(): boolean {
+  return isWindowPageOutdated;
 }

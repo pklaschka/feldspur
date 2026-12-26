@@ -23,31 +23,8 @@ import styles from "./Toast.module.css";
 /** How long a message stays when nobody touches it. Long enough to read a sentence and reach for “Rückgängig”. */
 const STAY_DURATION_MS = toMilliseconds({ seconds: 8 });
 
-/** Whether a dialog is open, so messages hold back. A dialog tells of opening and closing with `toggle`. */
-function subscribeDialogs(listener: () => void): () => void {
-  document.addEventListener("toggle", listener, true);
-  document.addEventListener("close", listener, true);
-  return () => {
-    document.removeEventListener("toggle", listener, true);
-    document.removeEventListener("close", listener, true);
-  };
-}
 /** What is shown while a dialog is open; one list, so its identity does not change between renders. */
 const NONE: readonly ToastEntry[] = [];
-const isDialogOpen = () => document.querySelector("dialog[open]") !== null;
-
-/**
- * Moves focus into the messages, to the first button of the newest one, so a keyboard or screen reader user reaches
- * “Rückgängig” without tabbing through the page. Closing the message returns focus to where it came from.
- *
- * @returns Whether there was a message to go to.
- */
-export function focusToasts(): boolean {
-  const newest = [...document.querySelectorAll<HTMLElement>("[data-toast]")].at(-1);
-  const target = newest?.querySelector("button");
-  target?.focus();
-  return target !== null && target !== undefined;
-}
 
 /** The place for messages. Mounted once, at the end of the app. */
 export function ToastRegion() {
@@ -105,6 +82,19 @@ export function ToastRegion() {
       ))}
     </div>
   );
+}
+
+/**
+ * Moves focus into the messages, to the first button of the newest one, so a keyboard or screen reader user reaches
+ * “Rückgängig” without tabbing through the page. Closing the message returns focus to where it came from.
+ *
+ * @returns Whether there was a message to go to.
+ */
+export function focusToasts(): boolean {
+  const newest = [...document.querySelectorAll<HTMLElement>("[data-toast]")].at(-1);
+  const target = newest?.querySelector("button");
+  target?.focus();
+  return target !== null && target !== undefined;
 }
 
 /** One message: icon, sentence, its buttons and the cross that closes it (see the head of this file for why). */
@@ -165,4 +155,18 @@ function ToastCard({ toast, onClose }: { toast: ToastEntry; onClose: () => void 
       </button>
     </div>
   );
+}
+
+/** Whether a dialog is open, so messages hold back. A dialog tells of opening and closing with `toggle`. */
+function subscribeDialogs(listener: () => void): () => void {
+  document.addEventListener("toggle", listener, true);
+  document.addEventListener("close", listener, true);
+  return () => {
+    document.removeEventListener("toggle", listener, true);
+    document.removeEventListener("close", listener, true);
+  };
+}
+
+function isDialogOpen() {
+  return document.querySelector("dialog[open]") !== null;
 }

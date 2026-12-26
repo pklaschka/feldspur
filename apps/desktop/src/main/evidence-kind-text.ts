@@ -18,20 +18,26 @@ const EVIDENCE_KIND_SUBJECT = {
   checked: { noun: "Bisherige Entscheidung", holds: "gilt" },
 } as const satisfies Record<EvidenceKind, { noun: string; holds: string }>;
 
-/** Whether `evidenceKind` is a kind of evidence with words here; stored decisions carry the kind only as text. */
-const hasEvidenceKindSubject = (evidenceKind: string): evidenceKind is EvidenceKind =>
-  Object.hasOwn(EVIDENCE_KIND_SUBJECT, evidenceKind);
-
 /** Kind of evidence as a word (“Metadaten”); an unknown kind stays as it is. */
-export const getEvidenceKindName = (evidenceKind: string): string =>
-  hasEvidenceKindSubject(evidenceKind) ? EVIDENCE_KIND_SUBJECT[evidenceKind].noun : evidenceKind;
+export function getEvidenceKindName(evidenceKind: string): string {
+  return hasEvidenceKindSubject(evidenceKind) ? EVIDENCE_KIND_SUBJECT[evidenceKind].noun : evidenceKind;
+}
 
 /** The verb matching the kind in number: `plural` for “Metadaten widersprechen”, else `singular`. */
-export const getEvidenceKindVerb = (evidenceKind: string, singular: string, plural: string): string =>
-  hasEvidenceKindSubject(evidenceKind) && EVIDENCE_KIND_SUBJECT[evidenceKind].holds === "gelten" ? plural : singular;
+export function getEvidenceKindVerb(evidenceKind: string, singular: string, plural: string): string {
+  return hasEvidenceKindSubject(evidenceKind) && EVIDENCE_KIND_SUBJECT[evidenceKind].holds === "gelten"
+    ? plural
+    : singular;
+}
 
 /** “Metadaten gelten”, “Dateiname gilt”: the core of a decision's sentence. */
-export const formatEvidenceKindHolds = (evidenceKind: string): string =>
-  hasEvidenceKindSubject(evidenceKind)
+export function formatEvidenceKindHolds(evidenceKind: string): string {
+  return hasEvidenceKindSubject(evidenceKind)
     ? `${EVIDENCE_KIND_SUBJECT[evidenceKind].noun} ${EVIDENCE_KIND_SUBJECT[evidenceKind].holds}`
     : `${evidenceKind} gilt`;
+}
+
+/** Whether `evidenceKind` is a kind of evidence with words here; stored decisions carry the kind only as text. */
+function hasEvidenceKindSubject(evidenceKind: string): evidenceKind is EvidenceKind {
+  return Object.hasOwn(EVIDENCE_KIND_SUBJECT, evidenceKind);
+}

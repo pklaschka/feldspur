@@ -12,6 +12,15 @@ import { IPC, type ExportProgress, type SessionExportOutcome } from "../src/shar
 
 const electron = vi.hoisted(() => ({ listeners: new Map<string, (...args: unknown[]) => void>() }));
 const learned = vi.hoisted(() => ({ renderDurationMs: null as number | null }));
+const NEW_RUN = { exportRunKind: "session", sessionId: "s1", projectSessions: null } as const;
+const CANCELLED: SessionExportOutcome = {
+  outcomeKind: "cancelled",
+  exportFiles: [],
+  targetExportFolder: "/Ausgabe",
+  outcomeId: "outcome-1",
+  startDefaults: { exportFolder: "/Ausgabe", videoHeight: 720 },
+};
+
 vi.mock("electron", () => ({
   app: { getPath: () => "" },
   ipcMain: {
@@ -29,15 +38,6 @@ const { estimateExportDurationMs, getExportTimeProgress } = await import("../src
 const { askRendererForOverlays, askRendererForImageRefJPEGs, registerOverlayBridge } =
   await import("../src/main/export-renderer-bridge.ts");
 const { setWindow } = await import("../src/main/state.ts");
-
-const NEW_RUN = { exportRunKind: "session", sessionId: "s1", projectSessions: null } as const;
-const CANCELLED: SessionExportOutcome = {
-  outcomeKind: "cancelled",
-  exportFiles: [],
-  targetExportFolder: "/Ausgabe",
-  outcomeId: "outcome-1",
-  startDefaults: { exportFolder: "/Ausgabe", videoHeight: 720 },
-};
 
 beforeEach(() => void vi.useFakeTimers({ now: 1_000_000 }));
 afterEach(() => {

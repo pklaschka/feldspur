@@ -60,6 +60,11 @@ import {
   toWire,
 } from "@feldspur/core/errors";
 
+/** What reading the files for collecting found, or how far it came before it was cancelled. */
+type ScanOutcome =
+  | { plan: Awaited<ReturnType<typeof scanPaths>>; skipped: FeldspurError[]; skippedPaths: string[] }
+  | Extract<ImportResult, { cancelled: unknown }>;
+
 const E = defineErrors("main/ipc/sessions", {
   importRunning: defineBusyError(),
   deleteWhileImport: defineBusyError(),
@@ -118,54 +123,21 @@ function registerSessionIpc(): void {
   });
 }
 
-/** What reading the files for collecting found, or how far it came before it was cancelled. */
-type ScanOutcome =
-  | { plan: Awaited<ReturnType<typeof scanPaths>>; skipped: FeldspurError[]; skippedPaths: string[] }
-  | Extract<ImportResult, { cancelled: unknown }>;
-
-/**
- * The first part of collecting: reads the files (checksum, metadata; takes time and can be cancelled) and reports how
- * far it is. Writes nothing to the project; `scanCache` remembers what was read for a next attempt after a cancel.
- */
-async function scanForImport(sessionId: string, paths: string[], timeZone: string): Promise<ScanOutcome> {
-  // One at a time, for all sessions: the UI shows one collecting run.
-  if (runningImports.size > 0) throw E.importRunning();
-  const controller = new AbortController();
-  runningImports.set(sessionId, controller);
-  reportCollecting({ sessionId, progress: null, cancelling: false });
-  const skipped: FeldspurError[] = [];
-  const skippedPaths: string[] = [];
-  let lastProgress: ScanProgress | null = null;
-  try {
-    const plan = await scanPaths(paths, {
-      timeZone,
-      abortSignal: controller.signal,
-      cache: scanCache,
-      onSkipped: (path, error) => {
-        skipped.push(error);
-        skippedPaths.push(path);
-      },
-      onProgress: (progress) => {
-        lastProgress = progress;
-        reportCollecting((now) => ({ ...now, progress }));
-      },
+/** Collecting: choosing files or folders, reading and taking them over, and the state of a running collecting. */
+function registerCollectingIpc(): void {
+  handle(IPC.pickFiles, async (_event, pickKind: PickKind) => {
+    const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
+      title: getNativeText(PICK_KINDS[pickKind]),
+      properties: [pickKind === "folders" ? "openDirectory" : "openFile", "multiSelections"],
     });
-    return { plan, skipped, skippedPaths };
-  } catch (importError) {
-    if (!controller.signal.aborted) throw importError;
-    // Assigned in the callback above, which TypeScript does not follow.
-    const progressWhenCancelled = lastProgress as ScanProgress | null;
-    return {
-      cancelled: {
-        read: progressWhenCancelled?.phase === "reading" ? progressWhenCancelled.done : 0,
-        total: progressWhenCancelled?.total ?? 0,
-      },
-    };
-  } finally {
-    runningImports.delete(sessionId);
-    // Over, however it ended. Taking the files over afterwards is one quick step without anything to report.
-    reportCollecting(null);
-  }
+    return dialogResult.canceled ? [] : dialogResult.filePaths;
+  });
+  handle(IPC.getCollecting, () => getCurrentCollecting());
+  handle(IPC.cancelImport, (_event, sessionId: string) => {
+    runningImports.get(sessionId)?.abort();
+    reportCollecting((now) => (now.sessionId === sessionId ? { ...now, cancelling: true } : now));
+  });
+  handle(IPC.importPaths, (_event, sessionId: string, paths: string[]) => importPaths(sessionId, paths));
 }
 
 /**
@@ -210,21 +182,49 @@ async function importPaths(sessionId: string, paths: string[]): Promise<ImportRe
   };
 }
 
-/** Collecting: choosing files or folders, reading and taking them over, and the state of a running collecting. */
-function registerCollectingIpc(): void {
-  handle(IPC.pickFiles, async (_event, pickKind: PickKind) => {
-    const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
-      title: getNativeText(PICK_KINDS[pickKind]),
-      properties: [pickKind === "folders" ? "openDirectory" : "openFile", "multiSelections"],
+/**
+ * The first part of collecting: reads the files (checksum, metadata; takes time and can be cancelled) and reports how
+ * far it is. Writes nothing to the project; `scanCache` remembers what was read for a next attempt after a cancel.
+ */
+async function scanForImport(sessionId: string, paths: string[], timeZone: string): Promise<ScanOutcome> {
+  // One at a time, for all sessions: the UI shows one collecting run.
+  if (runningImports.size > 0) throw E.importRunning();
+  const controller = new AbortController();
+  runningImports.set(sessionId, controller);
+  reportCollecting({ sessionId, progress: null, cancelling: false });
+  const skipped: FeldspurError[] = [];
+  const skippedPaths: string[] = [];
+  let lastProgress: ScanProgress | null = null;
+  try {
+    const plan = await scanPaths(paths, {
+      timeZone,
+      abortSignal: controller.signal,
+      cache: scanCache,
+      onSkipped: (path, error) => {
+        skipped.push(error);
+        skippedPaths.push(path);
+      },
+      onProgress: (progress) => {
+        lastProgress = progress;
+        reportCollecting((now) => ({ ...now, progress }));
+      },
     });
-    return dialogResult.canceled ? [] : dialogResult.filePaths;
-  });
-  handle(IPC.getCollecting, () => getCurrentCollecting());
-  handle(IPC.cancelImport, (_event, sessionId: string) => {
-    runningImports.get(sessionId)?.abort();
-    reportCollecting((now) => (now.sessionId === sessionId ? { ...now, cancelling: true } : now));
-  });
-  handle(IPC.importPaths, (_event, sessionId: string, paths: string[]) => importPaths(sessionId, paths));
+    return { plan, skipped, skippedPaths };
+  } catch (importError) {
+    if (!controller.signal.aborted) throw importError;
+    // Assigned in the callback above, which TypeScript does not follow.
+    const progressWhenCancelled = lastProgress as ScanProgress | null;
+    return {
+      cancelled: {
+        read: progressWhenCancelled?.phase === "reading" ? progressWhenCancelled.done : 0,
+        total: progressWhenCancelled?.total ?? 0,
+      },
+    };
+  } finally {
+    runningImports.delete(sessionId);
+    // Over, however it ended. Taking the files over afterwards is one quick step without anything to report.
+    reportCollecting(null);
+  }
 }
 
 /** Arranging sources: removing, moving between sessions, kind, main page and follow-up recording (`../sources.ts`). */

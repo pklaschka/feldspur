@@ -71,15 +71,6 @@ vi.stubGlobal("__FELDSPUR_RELEASED__", "2026-01-01");
 const DEFAULT_FOLDER = join(userData, "Ausgabe");
 const OTHER_FOLDER = join(userData, "USB");
 
-/** Calls a handler as the UI would; an error is thrown. */
-async function invoke<T>(channel: string, ...args: unknown[]): Promise<T> {
-  const reply = (await electron.handlers.get(channel)!({ sender: null }, ...args)) as IpcReply<T>;
-  if (reply.ok) return reply.value;
-  throw new Error(reply.error.code);
-}
-const getLastJob = () => work.runSessionExport.mock.lastCall![0] as SessionExportJob;
-const getExportFolder = async () => (await invoke<ProjectExportDefaults>(IPC.getProjectExportDefaults)).exportFolder;
-
 describe("exporting over IPC", () => {
   let projectCount = 0;
   beforeEach(() => {
@@ -288,3 +279,17 @@ describe("exporting over IPC", () => {
     expect(await getExportFolder()).toBeNull();
   });
 });
+
+function getLastJob() {
+  return work.runSessionExport.mock.lastCall![0] as SessionExportJob;
+}
+async function getExportFolder() {
+  return (await invoke<ProjectExportDefaults>(IPC.getProjectExportDefaults)).exportFolder;
+}
+
+/** Calls a handler as the UI would; an error is thrown. */
+async function invoke<T>(channel: string, ...args: unknown[]): Promise<T> {
+  const reply = (await electron.handlers.get(channel)!({ sender: null }, ...args)) as IpcReply<T>;
+  if (reply.ok) return reply.value;
+  throw new Error(reply.error.code);
+}

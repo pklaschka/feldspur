@@ -7,13 +7,6 @@ import type { DeviceView, SessionView, SourceView } from "../../../shared/api.ts
 import { FILTERS, type FilterId } from "./filter.ts";
 import { SOURCE_KINDS } from "../../i18n/index.ts";
 
-/** A file as the list shows it. */
-interface ListedFile {
-  source: SourceView;
-  /** A further image of the page listed above it. */
-  isNested: boolean;
-}
-
 /** A device with the files the list shows for it. */
 export interface DeviceGroup {
   /** `null` gathers the files that belong to no device. */
@@ -28,16 +21,73 @@ export interface DeviceGroup {
   isUnfolded: boolean;
 }
 
+/** What a device holds, for the line in its head. */
+export interface DeviceTally {
+  /** Files per kind, only kinds that occur, in the order of `SOURCE_KINDS`. */
+  sourceKindCounts: { sourceKind: SourceKind; count: number }[];
+  /** Summed length of the recordings in ms; 0 when there are none or no length is known. */
+  durationMs: number;
+}
+
+/** A file as the list shows it. */
+interface ListedFile {
+  source: SourceView;
+  /** A further image of the page listed above it. */
+  isNested: boolean;
+}
+
 /** From this many photos on, a device's photos fold, so that one camera does not push every other device away. */
 const PHOTO_FOLD_MIN_COUNT = 5;
 
 /**
- * Whether a file wants a look in this room: no time of day, time evidence in conflict, or its original is not at its
- * place. Such a file is never folded away.
+ * The session's files grouped by device, in the order of the devices; files without a device come last. A device
+ * without a file that passes the filter is left out, except with the filter “all”, where an empty device still shows.
+ *
+ * @param filter The filter above the list. Any filter but “all” shows every match, unfolded: whoever filters wants
+ *   to see what matches.
+ * @param unfoldedDeviceIds Ids of the devices whose folded files are shown.
  */
-function needsLook(source: SourceView): boolean {
-  const conflict = source.conflict.state === "open" || source.conflict.state === "stale";
-  return FILTERS.untimed(source) || FILTERS.originalMissing(source) || FILTERS.originalChanged(source) || conflict;
+export function getDeviceGroups(
+  sessionView: SessionView,
+  filter: FilterId,
+  unfoldedDeviceIds: readonly string[],
+): DeviceGroup[] {
+  const matching = sessionView.sources.filter(FILTERS[filter]);
+  const getDeviceGroup = (device: DeviceView | null): DeviceGroup => {
+    const files = placeFurtherImagesBelowMainImages(
+      matching.filter((source) => source.deviceId === (device?.id ?? null)),
+    );
+    const keptFiles = filter === "all" ? foldPhotos(files) : files;
+    const isOpen = device !== null && unfoldedDeviceIds.includes(device.id);
+    return {
+      device,
+      files,
+      shownFiles: isOpen ? files : keptFiles,
+      foldedCount: isOpen ? 0 : files.length - keptFiles.length,
+      isUnfolded: isOpen && keptFiles.length < files.length,
+    };
+  };
+  const deviceGroups = sessionView.allDevices
+    .map(getDeviceGroup)
+    .filter((deviceGroup) => filter === "all" || deviceGroup.files.length > 0);
+  const groupWithoutDevice = getDeviceGroup(null);
+  return groupWithoutDevice.files.length ? [...deviceGroups, groupWithoutDevice] : deviceGroups;
+}
+
+/**
+ * Counts a device's files per kind and sums the length of its recordings.
+ *
+ * @param sources All files of the device, unfiltered: the head describes the device, not the filter.
+ */
+export function getDeviceTally(sources: readonly SourceView[]): DeviceTally {
+  const sourceKindCounts = SOURCE_KINDS.map((sourceKind) => ({
+    sourceKind,
+    count: sources.filter((source) => source.sourceKind === sourceKind).length,
+  }));
+  return {
+    sourceKindCounts: sourceKindCounts.filter((entry) => entry.count > 0),
+    durationMs: sources.reduce((sum, source) => sum + (source.durationMs ?? 0), 0),
+  };
 }
 
 /** The files in their order, each further image directly below its main image. */
@@ -75,60 +125,10 @@ function foldPhotos(files: readonly ListedFile[]): ListedFile[] {
 }
 
 /**
- * The session's files grouped by device, in the order of the devices; files without a device come last. A device
- * without a file that passes the filter is left out, except with the filter “all”, where an empty device still shows.
- *
- * @param filter The filter above the list. Any filter but “all” shows every match, unfolded: whoever filters wants
- *   to see what matches.
- * @param unfoldedDeviceIds Ids of the devices whose folded files are shown.
+ * Whether a file wants a look in this room: no time of day, time evidence in conflict, or its original is not at its
+ * place. Such a file is never folded away.
  */
-export function getDeviceGroups(
-  sessionView: SessionView,
-  filter: FilterId,
-  unfoldedDeviceIds: readonly string[],
-): DeviceGroup[] {
-  const matching = sessionView.sources.filter(FILTERS[filter]);
-  const getDeviceGroup = (device: DeviceView | null): DeviceGroup => {
-    const files = placeFurtherImagesBelowMainImages(
-      matching.filter((source) => source.deviceId === (device?.id ?? null)),
-    );
-    const keptFiles = filter === "all" ? foldPhotos(files) : files;
-    const isOpen = device !== null && unfoldedDeviceIds.includes(device.id);
-    return {
-      device,
-      files,
-      shownFiles: isOpen ? files : keptFiles,
-      foldedCount: isOpen ? 0 : files.length - keptFiles.length,
-      isUnfolded: isOpen && keptFiles.length < files.length,
-    };
-  };
-  const deviceGroups = sessionView.allDevices
-    .map(getDeviceGroup)
-    .filter((deviceGroup) => filter === "all" || deviceGroup.files.length > 0);
-  const groupWithoutDevice = getDeviceGroup(null);
-  return groupWithoutDevice.files.length ? [...deviceGroups, groupWithoutDevice] : deviceGroups;
-}
-
-/** What a device holds, for the line in its head. */
-export interface DeviceTally {
-  /** Files per kind, only kinds that occur, in the order of `SOURCE_KINDS`. */
-  sourceKindCounts: { sourceKind: SourceKind; count: number }[];
-  /** Summed length of the recordings in ms; 0 when there are none or no length is known. */
-  durationMs: number;
-}
-
-/**
- * Counts a device's files per kind and sums the length of its recordings.
- *
- * @param sources All files of the device, unfiltered: the head describes the device, not the filter.
- */
-export function getDeviceTally(sources: readonly SourceView[]): DeviceTally {
-  const sourceKindCounts = SOURCE_KINDS.map((sourceKind) => ({
-    sourceKind,
-    count: sources.filter((source) => source.sourceKind === sourceKind).length,
-  }));
-  return {
-    sourceKindCounts: sourceKindCounts.filter((entry) => entry.count > 0),
-    durationMs: sources.reduce((sum, source) => sum + (source.durationMs ?? 0), 0),
-  };
+function needsLook(source: SourceView): boolean {
+  const conflict = source.conflict.state === "open" || source.conflict.state === "stale";
+  return FILTERS.untimed(source) || FILTERS.originalMissing(source) || FILTERS.originalChanged(source) || conflict;
 }

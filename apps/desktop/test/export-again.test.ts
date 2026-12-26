@@ -29,19 +29,6 @@ const { abortExport } = await import("../src/main/export-run.ts");
 const { setWindow } = await import("../src/main/state.ts");
 const { getExportSettings } = await import("../src/main/export-settings.ts");
 
-/** Checks the checksum list like `sha256sum -c`: name → does the checksum match? */
-function checkManifest(folder: string): Record<string, boolean> {
-  const out: Record<string, boolean> = {};
-  for (const line of readFileSync(join(folder, "manifest-sha256.txt"), "utf8").trim().split("\n")) {
-    const [sum, name] = line.split("  ");
-    out[name!] =
-      createHash("sha256")
-        .update(readFileSync(join(folder, name!)))
-        .digest("hex") === sum;
-  }
-  return out;
-}
-
 describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
   let folder: string;
   let raw: string;
@@ -267,3 +254,16 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     expect((await exportTo(two, out, ALL)).folder).toBe(secondOutcome.folder);
   });
 });
+
+/** Checks the checksum list like `sha256sum -c`: name → does the checksum match? */
+function checkManifest(folder: string): Record<string, boolean> {
+  const out: Record<string, boolean> = {};
+  for (const line of readFileSync(join(folder, "manifest-sha256.txt"), "utf8").trim().split("\n")) {
+    const [sum, name] = line.split("  ");
+    out[name!] =
+      createHash("sha256")
+        .update(readFileSync(join(folder, name!)))
+        .digest("hex") === sum;
+  }
+  return out;
+}

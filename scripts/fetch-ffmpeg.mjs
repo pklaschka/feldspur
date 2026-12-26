@@ -36,12 +36,6 @@ const platform = process.env.npm_config_platform ?? process.platform;
 const arch = process.env.npm_config_arch ?? process.arch;
 const out = join(root, "apps", "desktop", "vendor", "ffmpeg", `${platform}-${arch}`);
 
-/** Aborts if the build lacks something the app needs (see check-ffmpeg.mjs). */
-function verify() {
-  const problems = checkFFmpeg(join(out, platform === "win32" ? "ffmpeg.exe" : "ffmpeg"));
-  if (problems.length) throw new Error(`ffmpeg in ${out} is not sufficient:\n- ${problems.join("\n- ")}`);
-}
-
 /**
  * SHA-256 of the source archives from ffmpeg.org from which the macOS build is made. A release archive never changes;
  * if the checksum does not match, something is wrong with the download. New line: enter the checksum here (it is in the
@@ -50,6 +44,16 @@ function verify() {
 const MACOS_SOURCE_SHA256 = {
   8.1: "b072aed6871998cce9b36e7774033105ca29e33632be5b6347f3206898e0756a",
 };
+
+const targets = {
+  "linux-x64": "linux64",
+  "linux-arm64": "linuxarm64",
+  "win32-x64": "win64",
+  "win32-arm64": "winarm64",
+};
+
+const ext = platform === "win32" ? "zip" : "tar.xz";
+const base = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest";
 
 if (platform === "darwin") {
   const expected = MACOS_SOURCE_SHA256[line];
@@ -64,24 +68,9 @@ if (platform === "darwin") {
   process.exit(0);
 }
 
-const targets = {
-  "linux-x64": "linux64",
-  "linux-arm64": "linuxarm64",
-  "win32-x64": "win64",
-  "win32-arm64": "winarm64",
-};
 const target = targets[`${platform}-${arch}`];
 if (!target) throw new Error(`No LGPL builds for ${platform}-${arch}`);
-const ext = platform === "win32" ? "zip" : "tar.xz";
 const asset = `ffmpeg-n${line}-latest-${target}-lgpl-${line}.${ext}`;
-const base = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest";
-
-const get = async (url) => {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
-  return Buffer.from(await response.arrayBuffer());
-};
-
 const sums = (await get(`${base}/checksums.sha256`)).toString("utf8");
 const expected = sums
   .split("\n")
@@ -120,4 +109,16 @@ try {
   verify();
 } finally {
   rmSync(work, { recursive: true, force: true });
+}
+
+/** Aborts if the build lacks something the app needs (see check-ffmpeg.mjs). */
+function verify() {
+  const problems = checkFFmpeg(join(out, platform === "win32" ? "ffmpeg.exe" : "ffmpeg"));
+  if (problems.length) throw new Error(`ffmpeg in ${out} is not sufficient:\n- ${problems.join("\n- ")}`);
+}
+
+async function get(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+  return Buffer.from(await response.arrayBuffer());
 }

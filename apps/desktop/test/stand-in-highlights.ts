@@ -19,5 +19,6 @@ export function stubHighlights(): void {
 }
 
 /** The texts highlighted as `::highlight(name)`, in the order of the page. */
-export const getHighlightedTexts = (name: string): string[] =>
-  [...((CSS.highlights as unknown as Map<string, Set<Range>>).get(name) ?? [])].map(String);
+export function getHighlightedTexts(name: string): string[] {
+  return [...((CSS.highlights as unknown as Map<string, Set<Range>>).get(name) ?? [])].map(String);
+}

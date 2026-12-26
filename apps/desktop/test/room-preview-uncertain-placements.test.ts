@@ -9,40 +9,6 @@ import { createSourceView } from "../src/renderer/gallery/material-fixture.ts";
 import { findUncertainPlacements } from "../src/renderer/rooms/preview/uncertainPlacements.ts";
 import type { DeviceView, SessionView, SourceView } from "../src/shared/api.ts";
 
-const createDevice = (id: string, change: Partial<DeviceView> = {}): DeviceView => ({
-  ...SESSION_VIEW.devices[0]!,
-  id,
-  label: id,
-  isReference: false,
-  offsetMs: null,
-  ...change,
-});
-
-/** A file whose place is only assumed, lying by the clock of `deviceId`. */
-const createUncertainSource = (
-  id: string,
-  sourceKind: SourceKind,
-  deviceId: string,
-  change: Partial<SourceView> = {},
-): SourceView =>
-  createSourceView({
-    id,
-    label: id,
-    sourceKind,
-    fileName: `${id}.bin`,
-    deviceId,
-    startPlainDateTimeMs: 1000,
-    placementClock: "device",
-    placementStatus: "check",
-    ...change,
-  });
-
-const createView = (sources: SourceView[], devices: DeviceView[]): SessionView => ({
-  ...SESSION_VIEW,
-  sources,
-  devices,
-});
-
 const UNSYNCED_PHONE = createDevice("phone");
 const UNSYNCED_CAMERA = createDevice("camera");
 const SYNCED_RECORDER = createDevice("recorder", { offsetMs: 0 });
@@ -108,3 +74,42 @@ describe("the files of a session that lie uncertain", () => {
     });
   });
 });
+
+function createDevice(id: string, change: Partial<DeviceView> = {}): DeviceView {
+  return {
+    ...SESSION_VIEW.devices[0]!,
+    id,
+    label: id,
+    isReference: false,
+    offsetMs: null,
+    ...change,
+  };
+}
+
+/** A file whose place is only assumed, lying by the clock of `deviceId`. */
+function createUncertainSource(
+  id: string,
+  sourceKind: SourceKind,
+  deviceId: string,
+  change: Partial<SourceView> = {},
+): SourceView {
+  return createSourceView({
+    id,
+    label: id,
+    sourceKind,
+    fileName: `${id}.bin`,
+    deviceId,
+    startPlainDateTimeMs: 1000,
+    placementClock: "device",
+    placementStatus: "check",
+    ...change,
+  });
+}
+
+function createView(sources: SourceView[], devices: DeviceView[]): SessionView {
+  return {
+    ...SESSION_VIEW,
+    sources,
+    devices,
+  };
+}

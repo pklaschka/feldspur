@@ -15,67 +15,24 @@ export interface PersonDraft {
   contributorRole: string;
 }
 
-/** A row with nothing in it. */
-const BLANK_PERSON: PersonDraft = { name: "", orcid: "", contributorRole: "" };
-
-/** Whether nothing is typed in a row. */
-export const isBlankPerson = (personDraft: PersonDraft) =>
-  !personDraft.name.trim() && !personDraft.orcid.trim() && !personDraft.contributorRole.trim();
-
-/** The rows for the saved text: one per person, ORCID iD and role empty where there is none. */
-const toPersonDrafts = (peopleText: string | undefined): PersonDraft[] =>
-  parseContributors(peopleText).map((person) => ({
-    name: person.name,
-    orcid: person.orcid ?? "",
-    contributorRole: person.contributorRole ?? "",
-  }));
-
-/**
- * The people the rows stand for, one per row. An ORCID iD typed into the name counts like one in its own field, so
- * tidying a row up when it is left changes how it looks and not what is saved.
- */
-const toContributors = (personDrafts: readonly PersonDraft[]): DatasetContributor[] =>
-  personDrafts.map((personDraft) => {
-    const { name, contributorRole } = personDraft;
-    const orcid = normalizeOrcid(personDraft.orcid);
-    if (orcid) return { name, orcid, contributorRole };
-    const personInName = personDraft.orcid.trim() ? undefined : parsePeople(name)[0];
-    return { ...(personInName ?? { name }), contributorRole };
-  });
-
-/** The area below the rows; after a row is removed, focus goes to its first button, the menu. */
-const ADD_PERSON_SELECTOR = "[data-add] button";
-
 /** Where focus goes after the next drawing: the name of the row at this index, or “Person hinzufügen”. */
 type FocusTarget = number | "add";
 
 /**
- * The rows, reported as text on every change; a text that comes from outside (discarded, undone) starts them anew.
- *
- * @param peopleText The people as saved text, one per line.
- * @param onChange Called with the new text; `isComplete` is true when the change is finished by itself.
- * @returns The rows and `updatePersonDrafts(changedPersonDrafts, isComplete)`, which sets and reports them.
+ * What a change does to the list of people: the changed rows (none if they stay), whether the change is finished by
+ * itself, and where focus goes after the next drawing (nowhere new if not given).
  */
-function useReportedPersonDrafts(
-  peopleText: string | undefined,
-  onChange: (peopleText: string, isComplete: boolean) => void,
-) {
-  const [personDrafts, setPersonDrafts] = useState(() => toPersonDrafts(peopleText));
-  // The text last reported: if another one comes from outside, the list starts anew.
-  const [reportedPeopleText, setReportedPeopleText] = useState(peopleText ?? "");
-  if ((peopleText ?? "") !== reportedPeopleText) {
-    setReportedPeopleText(peopleText ?? "");
-    setPersonDrafts(toPersonDrafts(peopleText));
-  }
-  const updatePersonDrafts = (changedPersonDrafts: PersonDraft[], isComplete = false) => {
-    setPersonDrafts(changedPersonDrafts);
-    const changedContributors = toContributors(changedPersonDrafts);
-    const changedPeopleText = formatContributors(changedContributors);
-    setReportedPeopleText(changedPeopleText);
-    onChange(changedPeopleText, isComplete);
-  };
-  return { personDrafts, updatePersonDrafts };
+interface PersonListChange {
+  changedPersonDrafts?: PersonDraft[];
+  isComplete?: boolean;
+  focusTarget?: FocusTarget;
 }
+
+/** A row with nothing in it. */
+const BLANK_PERSON: PersonDraft = { name: "", orcid: "", contributorRole: "" };
+
+/** The area below the rows; after a row is removed, focus goes to its first button, the menu. */
+const ADD_PERSON_SELECTOR = "[data-add] button";
 
 /**
  * The rows of a `PeopleField` and everything that changes them: typing, tidying a row when it is left, adding a
@@ -141,6 +98,39 @@ export function usePersonDrafts(
   };
 }
 
+/** Whether nothing is typed in a row. */
+export function isBlankPerson(personDraft: PersonDraft) {
+  return !personDraft.name.trim() && !personDraft.orcid.trim() && !personDraft.contributorRole.trim();
+}
+
+/**
+ * The rows, reported as text on every change; a text that comes from outside (discarded, undone) starts them anew.
+ *
+ * @param peopleText The people as saved text, one per line.
+ * @param onChange Called with the new text; `isComplete` is true when the change is finished by itself.
+ * @returns The rows and `updatePersonDrafts(changedPersonDrafts, isComplete)`, which sets and reports them.
+ */
+function useReportedPersonDrafts(
+  peopleText: string | undefined,
+  onChange: (peopleText: string, isComplete: boolean) => void,
+) {
+  const [personDrafts, setPersonDrafts] = useState(() => toPersonDrafts(peopleText));
+  // The text last reported: if another one comes from outside, the list starts anew.
+  const [reportedPeopleText, setReportedPeopleText] = useState(peopleText ?? "");
+  if ((peopleText ?? "") !== reportedPeopleText) {
+    setReportedPeopleText(peopleText ?? "");
+    setPersonDrafts(toPersonDrafts(peopleText));
+  }
+  const updatePersonDrafts = (changedPersonDrafts: PersonDraft[], isComplete = false) => {
+    setPersonDrafts(changedPersonDrafts);
+    const changedContributors = toContributors(changedPersonDrafts);
+    const changedPeopleText = formatContributors(changedContributors);
+    setReportedPeopleText(changedPeopleText);
+    onChange(changedPeopleText, isComplete);
+  };
+  return { personDrafts, updatePersonDrafts };
+}
+
 /**
  * Moves focus after the next drawing, once rows that are added or removed stand in the page: set
  * `focusTargetRef.current` in a handler, and the effect focuses that row's name or “Person hinzufügen” inside the
@@ -160,27 +150,27 @@ function useFocusAfterDrawing() {
   return { peopleFieldRef, focusTargetRef };
 }
 
-/**
- * What a change does to the list of people: the changed rows (none if they stay), whether the change is finished by
- * itself, and where focus goes after the next drawing (nowhere new if not given).
- */
-interface PersonListChange {
-  changedPersonDrafts?: PersonDraft[];
-  isComplete?: boolean;
-  focusTarget?: FocusTarget;
+/** The rows for the saved text: one per person, ORCID iD and role empty where there is none. */
+function toPersonDrafts(peopleText: string | undefined): PersonDraft[] {
+  return parseContributors(peopleText).map((person) => ({
+    name: person.name,
+    orcid: person.orcid ?? "",
+    contributorRole: person.contributorRole ?? "",
+  }));
 }
 
-/** The rows with fields of one row changed by typing. */
-function getEditedPeople(
-  shownPersonDrafts: readonly PersonDraft[],
-  personIndex: number,
-  changedFields: Partial<PersonDraft>,
-): PersonListChange {
-  return {
-    changedPersonDrafts: shownPersonDrafts.map((personDraft, rowIndex) =>
-      rowIndex === personIndex ? { ...personDraft, ...changedFields } : personDraft,
-    ),
-  };
+/**
+ * The people the rows stand for, one per row. An ORCID iD typed into the name counts like one in its own field, so
+ * tidying a row up when it is left changes how it looks and not what is saved.
+ */
+function toContributors(personDrafts: readonly PersonDraft[]): DatasetContributor[] {
+  return personDrafts.map((personDraft) => {
+    const { name, contributorRole } = personDraft;
+    const orcid = normalizeOrcid(personDraft.orcid);
+    if (orcid) return { name, orcid, contributorRole };
+    const personInName = personDraft.orcid.trim() ? undefined : parsePeople(name)[0];
+    return { ...(personInName ?? { name }), contributorRole };
+  });
 }
 
 /** On leaving a row: the ORCID iD in the usual notation, an ORCID iD in the name field moved to its own field. */
@@ -203,6 +193,19 @@ function getTidiedPeople(shownPersonDrafts: readonly PersonDraft[], personIndex:
   )
     return {};
   return getEditedPeople(shownPersonDrafts, personIndex, tidiedPerson);
+}
+
+/** The rows with fields of one row changed by typing. */
+function getEditedPeople(
+  shownPersonDrafts: readonly PersonDraft[],
+  personIndex: number,
+  changedFields: Partial<PersonDraft>,
+): PersonListChange {
+  return {
+    changedPersonDrafts: shownPersonDrafts.map((personDraft, rowIndex) =>
+      rowIndex === personIndex ? { ...personDraft, ...changedFields } : personDraft,
+    ),
+  };
 }
 
 /** Takes one row out; focus goes on to “Person hinzufügen”, which stands where the row was. */

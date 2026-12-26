@@ -95,6 +95,9 @@ const START: TimelineState = {
   justSyncedDeviceIds: [],
 };
 
+/** The store of the room “Zeitachse”. */
+export const timeline = createRoomStore<TimelineState, TimelineEvent>("timeline", START, applyTimelineEvent);
+
 /** The next state of the room after an event. */
 export function applyTimelineEvent(state: TimelineState, event: TimelineEvent): void {
   switch (event.type) {
@@ -133,11 +136,9 @@ export function applyTimelineEvent(state: TimelineState, event: TimelineEvent): 
  * Whether the shared playback has nothing to play: “Anker setzen” is open and neither of its panes shows a recording.
  * The axis is silent while a flow is open, so “Abspielen” rests then.
  */
-export const hasNoRecordingToPlay = (state: TimelineState): boolean =>
-  state.taskPanelFlow?.kind === "anchor" && state.anchorFlowPlayedFileId === null;
-
-/** The store of the room “Zeitachse”. */
-export const timeline = createRoomStore<TimelineState, TimelineEvent>("timeline", START, applyTimelineEvent);
+export function hasNoRecordingToPlay(state: TimelineState): boolean {
+  return state.taskPanelFlow?.kind === "anchor" && state.anchorFlowPlayedFileId === null;
+}
 
 /**
  * The task of the room that was open last in this session, “Uhren” before any: where the room's address without a task

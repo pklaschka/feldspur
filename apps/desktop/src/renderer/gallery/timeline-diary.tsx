@@ -47,41 +47,6 @@ const EXTRA_FRAME_LINK_SELECTOR = "main article button[aria-pressed]";
 /** From this scan page on the PDF of the fixture shows single pages (S. 8, S. A1); before it double pages. */
 const FIRST_SINGLE_PAGE_INDEX = 3;
 
-/**
- * Paints a drawn page onto the canvas in place of a PDF page, a double page or a single one as the fixture says: the
- * gallery has neither the file nor the worker of pdf.js.
- */
-async function paintPagePicture(
-  canvas: HTMLCanvasElement,
-  pdfPage: { scanPageIndex: number },
-  widthPx: number,
-  signal: AbortSignal,
-): Promise<void> {
-  const picture = new Image();
-  picture.src = pdfPage.scanPageIndex < FIRST_SINGLE_PAGE_INDEX ? SCAN_SPREAD_PICTURE_ADDRESS : PAGE_PICTURE_ADDRESS;
-  await picture.decode();
-  signal.throwIfAborted();
-  canvas.width = widthPx;
-  canvas.height = Math.round((widthPx * picture.naturalHeight) / picture.naturalWidth);
-  canvas.getContext("2d")?.drawImage(picture, 0, 0, canvas.width, canvas.height);
-}
-
-/**
- * Shows the state with drawn pages in place of the diary scans: images and PDF pages (the gallery has neither the files
- * nor the worker of pdf.js). Also for other rooms' states that show a diary scan, such as the sidebar of a file.
- */
-export function withScanPictures(render: () => ReactNode): () => ReactNode {
-  return () => (
-    <MediaAddressProvider value={() => PAGE_PICTURE_ADDRESS}>
-      <PDFPagePainterProvider value={paintPagePicture}>{render()}</PDFPagePainterProvider>
-    </MediaAddressProvider>
-  );
-}
-
-/** The task “Tagebuch” at an address, in a session with the given view. */
-const showDiaryTask = (at: string, sessionView: SessionView = DIARY_VIEW) =>
-  withScanPictures(showApp(at, { getSession: async () => sessionView }));
-
 /** The states of the task “Tagebuch”. */
 export const TIMELINE_DIARY_STATES: GalleryState[] = [
   {
@@ -167,3 +132,39 @@ export const TIMELINE_DIARY_STATES: GalleryState[] = [
     render: showDiaryTask(`/session/${SESSION_ID}/timeline/clocks`, DIARY_VIEW_WITH_OVERLAPPING_DIARY_ENTRIES),
   },
 ];
+
+/**
+ * Shows the state with drawn pages in place of the diary scans: images and PDF pages (the gallery has neither the files
+ * nor the worker of pdf.js). Also for other rooms' states that show a diary scan, such as the sidebar of a file.
+ */
+export function withScanPictures(render: () => ReactNode): () => ReactNode {
+  return () => (
+    <MediaAddressProvider value={() => PAGE_PICTURE_ADDRESS}>
+      <PDFPagePainterProvider value={paintPagePicture}>{render()}</PDFPagePainterProvider>
+    </MediaAddressProvider>
+  );
+}
+
+/**
+ * Paints a drawn page onto the canvas in place of a PDF page, a double page or a single one as the fixture says: the
+ * gallery has neither the file nor the worker of pdf.js.
+ */
+async function paintPagePicture(
+  canvas: HTMLCanvasElement,
+  pdfPage: { scanPageIndex: number },
+  widthPx: number,
+  signal: AbortSignal,
+): Promise<void> {
+  const picture = new Image();
+  picture.src = pdfPage.scanPageIndex < FIRST_SINGLE_PAGE_INDEX ? SCAN_SPREAD_PICTURE_ADDRESS : PAGE_PICTURE_ADDRESS;
+  await picture.decode();
+  signal.throwIfAborted();
+  canvas.width = widthPx;
+  canvas.height = Math.round((widthPx * picture.naturalHeight) / picture.naturalWidth);
+  canvas.getContext("2d")?.drawImage(picture, 0, 0, canvas.width, canvas.height);
+}
+
+/** The task “Tagebuch” at an address, in a session with the given view. */
+function showDiaryTask(at: string, sessionView: SessionView = DIARY_VIEW) {
+  return withScanPictures(showApp(at, { getSession: async () => sessionView }));
+}

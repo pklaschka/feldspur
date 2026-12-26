@@ -89,11 +89,6 @@ export function DeviceClockBasis(props: DeviceClockBasisProps) {
   );
 }
 
-/** Whether an anchor was set by hand (“Anker setzen”) rather than accepted from a suggestion. */
-function isSetByHand(anchor: AnchorView): boolean {
-  return anchor.kind === "manual";
-}
-
 /** After the anchor of a clock that was synced here a moment ago: how. */
 function JustSyncedNote({ isSetByHand }: { isSetByHand: boolean }) {
   return (
@@ -208,4 +203,9 @@ function AnchorSentence({ anchor, sessionView }: { anchor: AnchorView; sessionVi
       {firstFileLabel} bei {firstAtMediaDigits} = {secondFileLabel} bei {secondAtMediaDigits}
     </Trans>
   );
+}
+
+/** Whether an anchor was set by hand (“Anker setzen”) rather than accepted from a suggestion. */
+function isSetByHand(anchor: AnchorView): boolean {
+  return anchor.kind === "manual";
 }

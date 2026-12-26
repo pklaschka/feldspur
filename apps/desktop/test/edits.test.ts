@@ -34,68 +34,6 @@ afterEach(() => {
   rmSync(folder, { recursive: true, force: true });
 });
 
-const fakeSha256 = (seedNumber: number) => seedNumber.toString(16).padStart(64, "0");
-
-/** Made-up session: recorder (reference, 10:15), camera with a wrong clock, a photo without time. */
-function seed() {
-  const session = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} });
-  const rec = store.addDevice({
-    sessionId: session.id,
-    label: "Rekorder",
-    isReference: true,
-    offsetBasis: "reference",
-  });
-  const cam = store.addDevice({ sessionId: session.id, label: "Kamera" });
-  const misc = store.addDevice({ sessionId: session.id, label: "Fotos" });
-  const base = { sessionId: session.id, originalPath: "/x", sizeBytes: 1, metadata: {} };
-  const audio = store.addSource({
-    ...base,
-    deviceId: rec.id,
-    sourceKind: "audio",
-    fileName: "REC.m4a",
-    sha256: fakeSha256(1),
-    durationMs: 600_000,
-  });
-  const video = store.addSource({
-    ...base,
-    deviceId: cam.id,
-    sourceKind: "video",
-    fileName: "C1.MP4",
-    sha256: fakeSha256(2),
-    durationMs: 60_000,
-  });
-  const photo = store.addSource({
-    ...base,
-    deviceId: misc.id,
-    sourceKind: "photo",
-    fileName: "scan.jpg",
-    sha256: fakeSha256(3),
-    durationMs: null,
-  });
-  const getPlainDateTimeMsAt = (hours: number, minutes: number, seconds = 0) =>
-    Date.UTC(2026, 8, 14, hours, minutes, seconds);
-  store.addEvidence({
-    sourceId: audio.id,
-    evidenceKind: "metadata",
-    clock: "device",
-    plainDateTimeMs: getPlainDateTimeMsAt(10, 15),
-    uncertaintyMs: 1000,
-    detail: "Metadaten",
-  });
-  store.addEvidence({
-    sourceId: video.id,
-    evidenceKind: "metadata",
-    clock: "device",
-    plainDateTimeMs: getPlainDateTimeMsAt(10, 18, 47),
-    uncertaintyMs: 1000,
-    detail: "Metadaten",
-  });
-  return { session, cam, audio, video, photo };
-}
-
-const getSourceView = (sessionId: string, id: string) =>
-  getSessionView(store, sessionId).sources.find((source) => source.id === id)!;
-
 describe("checking positions", () => {
   it("remove a device's confirmations all at once", () => {
     const { session, cam, video } = seed();
@@ -1153,3 +1091,68 @@ describe("the offset the UI shows while a time is typed for an anchor", () => {
     },
   );
 });
+
+/** Made-up session: recorder (reference, 10:15), camera with a wrong clock, a photo without time. */
+function seed() {
+  const session = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} });
+  const rec = store.addDevice({
+    sessionId: session.id,
+    label: "Rekorder",
+    isReference: true,
+    offsetBasis: "reference",
+  });
+  const cam = store.addDevice({ sessionId: session.id, label: "Kamera" });
+  const misc = store.addDevice({ sessionId: session.id, label: "Fotos" });
+  const base = { sessionId: session.id, originalPath: "/x", sizeBytes: 1, metadata: {} };
+  const audio = store.addSource({
+    ...base,
+    deviceId: rec.id,
+    sourceKind: "audio",
+    fileName: "REC.m4a",
+    sha256: fakeSha256(1),
+    durationMs: 600_000,
+  });
+  const video = store.addSource({
+    ...base,
+    deviceId: cam.id,
+    sourceKind: "video",
+    fileName: "C1.MP4",
+    sha256: fakeSha256(2),
+    durationMs: 60_000,
+  });
+  const photo = store.addSource({
+    ...base,
+    deviceId: misc.id,
+    sourceKind: "photo",
+    fileName: "scan.jpg",
+    sha256: fakeSha256(3),
+    durationMs: null,
+  });
+  const getPlainDateTimeMsAt = (hours: number, minutes: number, seconds = 0) =>
+    Date.UTC(2026, 8, 14, hours, minutes, seconds);
+  store.addEvidence({
+    sourceId: audio.id,
+    evidenceKind: "metadata",
+    clock: "device",
+    plainDateTimeMs: getPlainDateTimeMsAt(10, 15),
+    uncertaintyMs: 1000,
+    detail: "Metadaten",
+  });
+  store.addEvidence({
+    sourceId: video.id,
+    evidenceKind: "metadata",
+    clock: "device",
+    plainDateTimeMs: getPlainDateTimeMsAt(10, 18, 47),
+    uncertaintyMs: 1000,
+    detail: "Metadaten",
+  });
+  return { session, cam, audio, video, photo };
+}
+
+function fakeSha256(seedNumber: number) {
+  return seedNumber.toString(16).padStart(64, "0");
+}
+
+function getSourceView(sessionId: string, id: string) {
+  return getSessionView(store, sessionId).sources.find((source) => source.id === id)!;
+}

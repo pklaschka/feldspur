@@ -12,9 +12,6 @@ import type {
   SessionExportOverview,
 } from "../../../shared/api.ts";
 
-/** How an export ended that was held, failed or was cancelled; the room shows it until the next one or until it is closed. */
-type StoppedSessionExportOutcome = Exclude<SessionExportOutcome, { outcomeKind: "written" }>;
-
 /**
  * The state of the room “Ausgabe” of a session, each with what its card shows. In the order they win over each other:
  * the running export, a session with nothing to export, an export that stopped (held, failed, cancelled), a
@@ -46,6 +43,9 @@ export type ExportRoomState =
       writtenOutcome: Extract<SessionExportOutcome, { outcomeKind: "written" }> | null;
       isElsewhere: boolean;
     };
+
+/** How an export ended that was held, failed or was cancelled; the room shows it until the next one or until it is closed. */
+type StoppedSessionExportOutcome = Exclude<SessionExportOutcome, { outcomeKind: "written" }>;
 
 /**
  * Chooses the state of the room. Whether how the last export ended still says something about the folder the room is
@@ -84,10 +84,12 @@ export function getExportRoomState(
 }
 
 /** The export a state of the room is about: what its card shows, otherwise the last one into the export folder. */
-export const getShownExport = (
+export function getShownExport(
   exportRoomState: ExportRoomState,
   { lastExport }: SessionExportOverview,
-): LastSessionExport | null => ("lastExport" in exportRoomState ? exportRoomState.lastExport : lastExport);
+): LastSessionExport | null {
+  return "lastExport" in exportRoomState ? exportRoomState.lastExport : lastExport;
+}
 
 /**
  * Whether only text changed since the last export: the montage ID differs in its third block alone, so the montage

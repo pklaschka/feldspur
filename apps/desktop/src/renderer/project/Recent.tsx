@@ -18,31 +18,6 @@ import styles from "./Recent.module.css";
 const PROJECT_ROW_SELECTOR = "[data-project-row]";
 
 /**
- * A point in time as short display text: the time of day if it lies today, otherwise the calendar day. The list of
- * recent projects shows with it when each was last opened.
- *
- * @param instantString Point in time as ISO text with offset, as the main process stores it.
- * @param locale UI language (`i18n.locale`).
- * @param timeZone Time zone that decides what “today” is; the computer's own unless a test sets one.
- * @returns `isToday` with the time of day (“14:02”) if that was today, otherwise the calendar day; `null` if
- *   `instantString` cannot be read.
- */
-export function formatTimeOrDay(instantString: string, locale: string, timeZone = Temporal.Now.timeZoneId()) {
-  try {
-    const zonedDateTime = Temporal.Instant.from(instantString).toZonedDateTimeISO(timeZone);
-    if (!zonedDateTime.toPlainDate().equals(Temporal.Now.plainDateISO(timeZone))) {
-      return { isToday: false, text: formatDate(zonedDateTime.toPlainDate().toString(), locale) };
-    }
-    const plainTimeText = zonedDateTime
-      .toPlainTime()
-      .toLocaleString(toIntlLocale(locale), { hour: "2-digit", minute: "2-digit" });
-    return { isToday: true, text: plainTimeText };
-  } catch {
-    return null;
-  }
-}
-
-/**
  * “Zuletzt geöffnet” on the start page: the recently opened projects, newest first, each with its name, folder and
  * when it was last opened. A click opens a project; an entry can be taken off the list (the file stays). A project
  * whose file is gone stays listed and says so. While no project has been opened yet, the sheet explains instead what
@@ -107,6 +82,31 @@ export function Recent(props: { onOpen: (path: string) => void; findRoomPlaceLab
       </ul>
     </Sheet>
   );
+}
+
+/**
+ * A point in time as short display text: the time of day if it lies today, otherwise the calendar day. The list of
+ * recent projects shows with it when each was last opened.
+ *
+ * @param instantString Point in time as ISO text with offset, as the main process stores it.
+ * @param locale UI language (`i18n.locale`).
+ * @param timeZone Time zone that decides what “today” is; the computer's own unless a test sets one.
+ * @returns `isToday` with the time of day (“14:02”) if that was today, otherwise the calendar day; `null` if
+ *   `instantString` cannot be read.
+ */
+export function formatTimeOrDay(instantString: string, locale: string, timeZone = Temporal.Now.timeZoneId()) {
+  try {
+    const zonedDateTime = Temporal.Instant.from(instantString).toZonedDateTimeISO(timeZone);
+    if (!zonedDateTime.toPlainDate().equals(Temporal.Now.plainDateISO(timeZone))) {
+      return { isToday: false, text: formatDate(zonedDateTime.toPlainDate().toString(), locale) };
+    }
+    const plainTimeText = zonedDateTime
+      .toPlainTime()
+      .toLocaleString(toIntlLocale(locale), { hour: "2-digit", minute: "2-digit" });
+    return { isToday: true, text: plainTimeText };
+  } catch {
+    return null;
+  }
 }
 
 /**

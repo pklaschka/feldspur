@@ -9,10 +9,10 @@ import { ProjectExportDefaults, ProjectStore } from "@feldspur/core";
 import type { ExportResult } from "@feldspur/media";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+const NO_KEYS = { montageVideo: null, documentVariables: null, companionLog: null };
+
 vi.mock("electron", () => ({ app: { getPath: () => "" } }));
 const { createExportRecordSaver } = await import("../src/main/export-record.ts");
-
-const NO_KEYS = { montageVideo: null, documentVariables: null, companionLog: null };
 
 describe("the record of an export that writes", () => {
   let store: ProjectStore;

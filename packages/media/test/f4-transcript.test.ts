@@ -39,48 +39,6 @@ const FELDSPUR_NAMES = [
   "Stapel aus 3 Fotos, weitere",
 ];
 
-/** The paragraphs of the .docx, each still with the line breaks in it. */
-async function getDocxParagraphs(
-  sessionTranscript: SessionTranscript,
-  stills: Map<SessionTranscriptEntry, (Still | null)[]> = new Map(),
-): Promise<string[]> {
-  const docx = await createSessionTranscriptDocx(sessionTranscript, {
-    mediaFileName: "m.mp4",
-    isMontageVideoIncluded: true,
-    stills,
-  });
-  return getParagraphTexts(getDocumentXml(docx));
-}
-
-/** The paragraphs as f4 has them: split at every line break, without images. */
-const toF4Paragraphs = (docxParagraphs: string[]) =>
-  docxParagraphs
-    .flatMap((docxParagraph) => docxParagraph.split(/[\n\r\v\f\u0085\u2028\u2029]/))
-    .map((f4Paragraph) => f4Paragraph.replaceAll("[Bild]", "").trim())
-    .filter(Boolean);
-
-/** Everything f4 would read wrongly: a speaker nobody chose, a time mark it does not recognise. */
-function findF4Misreadings(f4Paragraphs: string[], names: string[]): string[] {
-  return f4Paragraphs.flatMap((f4Paragraph) => {
-    const misreadings: string[] = [];
-    if (f4Paragraph.includes(":") && ![...FELDSPUR_NAMES, ...names].includes(f4Paragraph.split(":")[0]!))
-      misreadings.push(`false speaker: ${f4Paragraph}`);
-    const timeMarks = f4Paragraph.match(TIME_MARK_PATTERN) ?? [];
-    if (timeMarks.length > 1) misreadings.push(`several time marks: ${f4Paragraph}`);
-    if (timeMarks.length && !/^[^:]+: .*[^\s:] #\d{2}:\d{2}:\d{2}-\d#$/.test(f4Paragraph))
-      misreadings.push(`time mark not at the end behind some text: ${f4Paragraph}`);
-    return misreadings;
-  });
-}
-
-const createPhoto = (imageCount: number, body: string, entry: Partial<SessionTranscriptEntry> = {}) =>
-  createEntry({
-    kind: "photo",
-    head: "Foto F-001",
-    body,
-    images: Array.from({ length: imageCount }, (_, index) => ({ sourceId: `photo-${index}` })),
-    ...entry,
-  });
 const DIARY = {
   kind: "diary",
   head: "Tagebuch T-01 · S. 3 (Block: A5, Testperson A)",
@@ -255,3 +213,48 @@ describe("Session transcript in MAXQDA", () => {
     expect(docxParagraphs.slice(0, docxParagraphs.indexOf("Chronologie")).join("\n")).not.toMatch(TIME_MARK_PATTERN);
   });
 });
+
+/** The paragraphs of the .docx, each still with the line breaks in it. */
+async function getDocxParagraphs(
+  sessionTranscript: SessionTranscript,
+  stills: Map<SessionTranscriptEntry, (Still | null)[]> = new Map(),
+): Promise<string[]> {
+  const docx = await createSessionTranscriptDocx(sessionTranscript, {
+    mediaFileName: "m.mp4",
+    isMontageVideoIncluded: true,
+    stills,
+  });
+  return getParagraphTexts(getDocumentXml(docx));
+}
+
+/** The paragraphs as f4 has them: split at every line break, without images. */
+function toF4Paragraphs(docxParagraphs: string[]) {
+  return docxParagraphs
+    .flatMap((docxParagraph) => docxParagraph.split(/[\n\r\v\f\u0085\u2028\u2029]/))
+    .map((f4Paragraph) => f4Paragraph.replaceAll("[Bild]", "").trim())
+    .filter(Boolean);
+}
+
+/** Everything f4 would read wrongly: a speaker nobody chose, a time mark it does not recognise. */
+function findF4Misreadings(f4Paragraphs: string[], names: string[]): string[] {
+  return f4Paragraphs.flatMap((f4Paragraph) => {
+    const misreadings: string[] = [];
+    if (f4Paragraph.includes(":") && ![...FELDSPUR_NAMES, ...names].includes(f4Paragraph.split(":")[0]!))
+      misreadings.push(`false speaker: ${f4Paragraph}`);
+    const timeMarks = f4Paragraph.match(TIME_MARK_PATTERN) ?? [];
+    if (timeMarks.length > 1) misreadings.push(`several time marks: ${f4Paragraph}`);
+    if (timeMarks.length && !/^[^:]+: .*[^\s:] #\d{2}:\d{2}:\d{2}-\d#$/.test(f4Paragraph))
+      misreadings.push(`time mark not at the end behind some text: ${f4Paragraph}`);
+    return misreadings;
+  });
+}
+
+function createPhoto(imageCount: number, body: string, entry: Partial<SessionTranscriptEntry> = {}) {
+  return createEntry({
+    kind: "photo",
+    head: "Foto F-001",
+    body,
+    images: Array.from({ length: imageCount }, (_, index) => ({ sourceId: `photo-${index}` })),
+    ...entry,
+  });
+}

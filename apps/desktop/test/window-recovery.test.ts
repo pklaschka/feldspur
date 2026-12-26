@@ -25,28 +25,6 @@ const folder = mkdtempSync(join(tmpdir(), "feldspur-window-recovery-"));
 logs.path = join(folder, "logs");
 afterAll(() => rmSync(folder, { recursive: true }));
 
-/** A window whose page loads as soon as it is asked to. The answers of the person are given up front. */
-function createWindow({ mayLoadAgain = false, mayGiveUpHanging = false } = {}) {
-  const page = Object.assign(new EventEmitter(), {
-    reload: vi.fn<() => void>(() => void page.emit("did-finish-load")),
-    forcefullyCrashRenderer: vi.fn<() => void>(() => crash("killed")),
-  });
-  const crash = (reason: string) => void page.emit("render-process-gone", {}, { reason, exitCode: 5 });
-  const window = Object.assign(new EventEmitter(), { webContents: page, isDestroyed: () => false });
-  const steps = {
-    mayLoadAgain: vi.fn(async () => mayLoadAgain),
-    mayGiveUpHanging: vi.fn(async (_signal: AbortSignal) => mayGiveUpHanging),
-    onLoadedAnew: vi.fn<() => void>(),
-    quit: vi.fn<() => void>(),
-  };
-  recoverWindow(window as unknown as Parameters<typeof recoverWindow>[0], steps);
-  return { window, page, crash, ...steps };
-}
-
-const readLog = () => readFileSync(join(logs.path, "window-problems.log"), "utf8");
-/** Lets what the crash has set going run to its end. */
-const settle = () => vi.advanceTimersByTimeAsync(1);
-
 describe("recoverWindow", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -142,3 +120,29 @@ describe("recoverWindow", () => {
     expect(mayLoadAgain).not.toHaveBeenCalled();
   });
 });
+
+/** A window whose page loads as soon as it is asked to. The answers of the person are given up front. */
+function createWindow({ mayLoadAgain = false, mayGiveUpHanging = false } = {}) {
+  const page = Object.assign(new EventEmitter(), {
+    reload: vi.fn<() => void>(() => void page.emit("did-finish-load")),
+    forcefullyCrashRenderer: vi.fn<() => void>(() => crash("killed")),
+  });
+  const crash = (reason: string) => void page.emit("render-process-gone", {}, { reason, exitCode: 5 });
+  const window = Object.assign(new EventEmitter(), { webContents: page, isDestroyed: () => false });
+  const steps = {
+    mayLoadAgain: vi.fn(async () => mayLoadAgain),
+    mayGiveUpHanging: vi.fn(async (_signal: AbortSignal) => mayGiveUpHanging),
+    onLoadedAnew: vi.fn<() => void>(),
+    quit: vi.fn<() => void>(),
+  };
+  recoverWindow(window as unknown as Parameters<typeof recoverWindow>[0], steps);
+  return { window, page, crash, ...steps };
+}
+
+function readLog() {
+  return readFileSync(join(logs.path, "window-problems.log"), "utf8");
+}
+/** Lets what the crash has set going run to its end. */
+function settle() {
+  return vi.advanceTimersByTimeAsync(1);
+}

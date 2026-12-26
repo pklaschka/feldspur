@@ -63,10 +63,6 @@ const runningApp = await launch();
 const { app, page } = runningApp;
 let failed = false;
 
-/** The transcript lines of the frame that contain a text. */
-const getLines = (frame: Frame, text: string | RegExp) =>
-  frame.locator("#transcript li.transcript-line", { hasText: text });
-
 try {
   const recorderPath = createRecording({
     fileName: "ZOOM0001.m4a",
@@ -617,3 +613,8 @@ try {
   removeFiles();
 }
 process.exit(failed ? 1 : 0);
+
+/** The transcript lines of the frame that contain a text. */
+function getLines(frame: Frame, text: string | RegExp) {
+  return frame.locator("#transcript li.transcript-line", { hasText: text });
+}

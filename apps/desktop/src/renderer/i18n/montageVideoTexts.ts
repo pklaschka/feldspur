@@ -10,11 +10,13 @@ export const MONTAGE_QUALITY_TEXT = {
   high: msg({ comment: "Quality of the montage video: a sharp picture, a large file", message: "Hoch" }),
 } as const satisfies Record<MontageQuality, MessageDescriptor>;
 
-/** The frame height of the montage video as its name: “720p”. Not translated. */
-export const formatVideoHeight = (videoHeight: number) => `${videoHeight}p`;
-
 /** Said at the viewer while the montage video is not chosen. */
 export const VIEWER_NEEDS_VIDEO_TEXT = msg({
   comment: "At the choice of the viewer while the montage video is not chosen",
   message: "Der Viewer braucht das Montagevideo.",
 });
+
+/** The frame height of the montage video as its name: “720p”. Not translated. */
+export function formatVideoHeight(videoHeight: number) {
+  return `${videoHeight}p`;
+}

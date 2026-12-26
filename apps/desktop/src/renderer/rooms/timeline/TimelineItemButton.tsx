@@ -9,9 +9,6 @@ import type { TimelineItem } from "./tracks.ts";
 import { SPACE_PLAYS_ATTRIBUTE } from "./spaceKey.ts";
 import styles from "./TimelineItemButton.module.css";
 
-/** Marks an item's element with its id, so the arrow keys can find the element to focus. */
-export const ITEM_ID_ATTRIBUTE = "data-item-id";
-
 /** Properties of `TimelineItemButton`. */
 export interface TimelineItemButtonProps {
   timelineItem: TimelineItem;
@@ -33,16 +30,50 @@ export interface TimelineItemButtonProps {
   previousStartAxisFraction?: number;
 }
 
+/** Marks an item's element with its id, so the arrow keys can find the element to focus. */
+export const ITEM_ID_ATTRIBUTE = "data-item-id";
+
 /**
- * How much of a diary entry's length its label may take, counted from its noted-at line: all of it (1), or what lies
- * behind the noted-at line of the entry noted before it. So the labels of overlapping entries do not run into each
- * other.
+ * Something on a track of the time axis, as a button at its fraction of the axis: a recording as a bar in the colour
+ * of its kind with its short label, a photo as a diamond, a diary entry as a stretch that fades in towards the
+ * moment it was noted. What Feldspur only assumes the place of is drawn dashed (hollow for a photo). A recording whose
+ * sound is analysed shows its envelope behind the label. A file whose clock was just synced moves into its place once.
+ * A click selects it, a double click opens it where one goes on working with it. In `memo`,
+ * so that selecting one item does not draw the hundreds of others anew.
  */
-function getLabelRoomItemFraction(item: Extract<TimelineItem, { kind: "diaryEntry" }>): number {
-  if (item.lengthAxisFraction <= 0) return 1;
-  const endAxisFraction = item.startAxisFraction + item.lengthAxisFraction;
-  return (endAxisFraction - item.labelStartAxisFraction) / item.lengthAxisFraction;
-}
+export const TimelineItemButton = memo(function TimelineItemButton(props: TimelineItemButtonProps) {
+  const { timelineItem, previousStartAxisFraction } = props;
+  const { accessibleName, visibleLabel } = useTimelineItemNames(timelineItem);
+  return (
+    <button
+      type="button"
+      className={styles.timelineItemButton}
+      data-shape={timelineItem.kind}
+      data-kind={timelineItem.kind === "diaryEntry" ? "diary" : timelineItem.source.sourceKind}
+      data-uncertain={(timelineItem.source && isPlacementUncertain(timelineItem.source)) || undefined}
+      aria-label={accessibleName}
+      data-moving-into-place={previousStartAxisFraction !== undefined || undefined}
+      aria-current={props.isSelected || undefined}
+      tabIndex={props.isTabStop ? 0 : -1}
+      style={toCSSVars({
+        "start-axis-fraction": formatPercent(timelineItem.startAxisFraction),
+        "length-axis-fraction":
+          timelineItem.kind === "moment" ? undefined : formatPercent(timelineItem.lengthAxisFraction),
+        "label-room-width":
+          timelineItem.kind === "diaryEntry" ? formatPercent(getLabelRoomItemFraction(timelineItem)) : undefined,
+        "previous-start-axis-fraction":
+          previousStartAxisFraction === undefined ? undefined : formatPercent(previousStartAxisFraction),
+      })}
+      onClick={() => props.onSelect(timelineItem)}
+      onDoubleClick={() => props.onOpen(timelineItem)}
+      {...getTooltipProps(props.hoverCardId, true)}
+      {...{ [ITEM_ID_ATTRIBUTE]: timelineItem.id, [SPACE_PLAYS_ATTRIBUTE]: true }}
+    >
+      {props.envelope && <EnvelopeCanvas envelope={props.envelope} />}
+      {visibleLabel && <span className={styles.label}>{visibleLabel}</span>}
+    </button>
+  );
+});
 
 /** What is read out for an item and what is written on it: the file's label, or the diary entry's label. */
 function useTimelineItemNames(item: TimelineItem): { accessibleName: string; visibleLabel: string | null } {
@@ -86,43 +117,12 @@ function useTimelineItemNames(item: TimelineItem): { accessibleName: string; vis
 }
 
 /**
- * Something on a track of the time axis, as a button at its fraction of the axis: a recording as a bar in the colour
- * of its kind with its short label, a photo as a diamond, a diary entry as a stretch that fades in towards the
- * moment it was noted. What Feldspur only assumes the place of is drawn dashed (hollow for a photo). A recording whose
- * sound is analysed shows its envelope behind the label. A file whose clock was just synced moves into its place once.
- * A click selects it, a double click opens it where one goes on working with it. In `memo`,
- * so that selecting one item does not draw the hundreds of others anew.
+ * How much of a diary entry's length its label may take, counted from its noted-at line: all of it (1), or what lies
+ * behind the noted-at line of the entry noted before it. So the labels of overlapping entries do not run into each
+ * other.
  */
-export const TimelineItemButton = memo(function TimelineItemButton(props: TimelineItemButtonProps) {
-  const { timelineItem, previousStartAxisFraction } = props;
-  const { accessibleName, visibleLabel } = useTimelineItemNames(timelineItem);
-  return (
-    <button
-      type="button"
-      className={styles.timelineItemButton}
-      data-shape={timelineItem.kind}
-      data-kind={timelineItem.kind === "diaryEntry" ? "diary" : timelineItem.source.sourceKind}
-      data-uncertain={(timelineItem.source && isPlacementUncertain(timelineItem.source)) || undefined}
-      aria-label={accessibleName}
-      data-moving-into-place={previousStartAxisFraction !== undefined || undefined}
-      aria-current={props.isSelected || undefined}
-      tabIndex={props.isTabStop ? 0 : -1}
-      style={toCSSVars({
-        "start-axis-fraction": formatPercent(timelineItem.startAxisFraction),
-        "length-axis-fraction":
-          timelineItem.kind === "moment" ? undefined : formatPercent(timelineItem.lengthAxisFraction),
-        "label-room-width":
-          timelineItem.kind === "diaryEntry" ? formatPercent(getLabelRoomItemFraction(timelineItem)) : undefined,
-        "previous-start-axis-fraction":
-          previousStartAxisFraction === undefined ? undefined : formatPercent(previousStartAxisFraction),
-      })}
-      onClick={() => props.onSelect(timelineItem)}
-      onDoubleClick={() => props.onOpen(timelineItem)}
-      {...getTooltipProps(props.hoverCardId, true)}
-      {...{ [ITEM_ID_ATTRIBUTE]: timelineItem.id, [SPACE_PLAYS_ATTRIBUTE]: true }}
-    >
-      {props.envelope && <EnvelopeCanvas envelope={props.envelope} />}
-      {visibleLabel && <span className={styles.label}>{visibleLabel}</span>}
-    </button>
-  );
-});
+function getLabelRoomItemFraction(item: Extract<TimelineItem, { kind: "diaryEntry" }>): number {
+  if (item.lengthAxisFraction <= 0) return 1;
+  const endAxisFraction = item.startAxisFraction + item.lengthAxisFraction;
+  return (endAxisFraction - item.labelStartAxisFraction) / item.lengthAxisFraction;
+}

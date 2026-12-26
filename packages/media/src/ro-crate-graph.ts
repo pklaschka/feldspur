@@ -6,6 +6,11 @@
 
 import { findLicenseDescription, type DatasetContributor, type DatasetLicense, type DatasetPerson } from "./dataset.ts";
 
+/** A node of the graph: an object with its identifier. */
+export type Node = Record<string, unknown> & { "@id": string };
+/** What stands in a node for another one: only its identifier. */
+export type NodeRef = { "@id": string };
+
 /** Feldspur's project page, the `url` in CITATION.cff. RO-Crate requires a `url` even if the identifier is a DOI. */
 const SOFTWARE_PAGE_URL = "https://purl.archive.org/feldspur";
 /** Address of the profile: the handbook section that describes it (persistent address). */
@@ -18,13 +23,6 @@ const PROFILE_VERSION = "1.2";
  * one.
  */
 export const NO_LICENSE = "Keine Lizenz eingetragen.";
-
-/** A node of the graph: an object with its identifier. */
-export type Node = Record<string, unknown> & { "@id": string };
-/** What stands in a node for another one: only its identifier. */
-export type NodeRef = { "@id": string };
-/** A reference to the node with identifier `id`. */
-export const toRef = (id: string): NodeRef => ({ "@id": id });
 
 /** File format by extension (IANA media type). */
 const MEDIA_TYPE: [RegExp, string][] = [
@@ -49,8 +47,16 @@ const MEDIA_TYPE: [RegExp, string][] = [
   // A project file is an SQLite database.
   [/\.feldspur$/i, "application/vnd.sqlite3"],
 ];
+
+/** A reference to the node with identifier `id`. */
+export function toRef(id: string): NodeRef {
+  return { "@id": id };
+}
+
 /** The IANA media type of a file by its name; undefined for an unknown extension. */
-export const findMediaType = (name: string) => MEDIA_TYPE.find(([pattern]) => pattern.test(name))?.[1];
+export function findMediaType(name: string) {
+  return MEDIA_TYPE.find(([pattern]) => pattern.test(name))?.[1];
+}
 
 /**
  * Identifier of a file in the folder: its path as a URI, each segment encoded on its own. `encodeURI` would leave “#” and
@@ -223,15 +229,6 @@ export function addSoftwareNode(
   });
 }
 
-/** A node as RO-Crate 1.2 wants it written: a list with a single entry stands there as the entry itself. */
-const getNodeWithoutSingleEntryLists = (node: Node) =>
-  Object.fromEntries(
-    Object.entries(node).map(([property, value]) => [
-      property,
-      Array.isArray(value) && value.length === 1 ? (value[0] as unknown) : value,
-    ]),
-  );
-
 /** The finished graph as JSON text (two spaces indentation, line ending at the end). */
 export function formatCrateJson(graph: Node[]): string {
   const crate = {
@@ -239,4 +236,14 @@ export function formatCrateJson(graph: Node[]): string {
     "@graph": graph.map(getNodeWithoutSingleEntryLists),
   };
   return JSON.stringify(crate, null, 2) + "\n";
+}
+
+/** A node as RO-Crate 1.2 wants it written: a list with a single entry stands there as the entry itself. */
+function getNodeWithoutSingleEntryLists(node: Node) {
+  return Object.fromEntries(
+    Object.entries(node).map(([property, value]) => [
+      property,
+      Array.isArray(value) && value.length === 1 ? (value[0] as unknown) : value,
+    ]),
+  );
 }

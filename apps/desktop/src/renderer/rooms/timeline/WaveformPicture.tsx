@@ -11,13 +11,6 @@ import {
 } from "./anchorRefinement.ts";
 import styles from "./WaveformPicture.module.css";
 
-/** How opaque the filled half of a waveform is: the lines of the moment and of the other waveform stay readable on it. */
-const FILL_OPACITY = 0.5;
-/** Width of the line that traces a waveform in the other waveform's half, in CSS pixels. */
-const OUTLINE_WIDTH_CSS_PX = 1.5;
-/** The waveform's loudest column ends this far from the edge of the area, in CSS pixels. */
-const EDGE_MARGIN_CSS_PX = 4;
-
 /** Properties of `WaveformPicture`. */
 export interface WaveformPictureProps {
   sourceId: string;
@@ -34,6 +27,13 @@ export interface WaveformPictureProps {
   /** How many pixels the picture has (`getWaveformPictureSize`). */
   pictureSize: ReturnType<typeof getWaveformPictureSize>;
 }
+
+/** How opaque the filled half of a waveform is: the lines of the moment and of the other waveform stay readable on it. */
+const FILL_OPACITY = 0.5;
+/** Width of the line that traces a waveform in the other waveform's half, in CSS pixels. */
+const OUTLINE_WIDTH_CSS_PX = 1.5;
+/** The waveform's loudest column ends this far from the edge of the area, in CSS pixels. */
+const EDGE_MARGIN_CSS_PX = 4;
 
 /**
  * One of the two waveforms of fine alignment, laid over the other in the same area: the sound of a recording around a

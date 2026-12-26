@@ -16,12 +16,6 @@ import { useShowSubjectFunction } from "../useShowSubjectFunction.ts";
 /** What of an entry the project can change under an open sheet: the fields of the draft, and whether it is typed up. */
 export type SavedDiaryEntryState = DiaryEntryDraft & Pick<DiaryEntryView, "isTranscribed">;
 
-/** What the project holds of an entry that the sheet follows. */
-export const getSavedDiaryEntryState = (diaryEntry: DiaryEntryView): SavedDiaryEntryState => ({
-  ...getSavedDiaryEntryDraft(diaryEntry),
-  isTranscribed: diaryEntry.isTranscribed,
-});
-
 /** What the sheet keeps outside rendering about its draft and the project. */
 export interface DraftMemory {
   /** The draft as the handlers left it, for saves that run later or while the sheet is being left. */
@@ -42,10 +36,6 @@ export interface DraftMemory {
   /** The timer of the pause after the last key press. */
   pauseTimer: ReturnType<typeof setTimeout> | undefined;
 }
-
-/** The change that brings the project to the draft; `null` when it is there already. */
-const getOpenPatch = ({ draft, sent, isDiaryEntryModeChosen, ownReply }: DraftMemory) =>
-  getDiaryEntryPatch(draft, sent, isDiaryEntryModeChosen, ownReply.isTranscribed);
 
 /**
  * The saves of the draft, each through the sheet's queue.
@@ -98,32 +88,6 @@ export function useDiaryEntryDraftSaves(
   return { saveNow, saveAndConfirm };
 }
 
-/** Says that a text did not arrive after its sheet was left, with the way back to it: the sheet still has it. */
-function useShowNotSavedToastFunction(sessionId: string, diaryEntry: DiaryEntryView): (error: unknown) => void {
-  const { t, i18n } = useLingui();
-  const showSubject = useShowSubjectFunction(sessionId);
-  const diaryEntryLabel = diaryEntry.label;
-  return (error) =>
-    showToast({
-      tone: "bad",
-      persistent: true,
-      lead: t({
-        comment:
-          "First sentence of the message when the typed text of a diary entry could not be saved after its sheet was left; the reason follows; {diaryEntryLabel}: the entry's short label like T-02 · 2",
-        message: `Der Text von ${diaryEntryLabel} ist nicht gespeichert.`,
-      }),
-      text: formatErrorLine(error, i18n),
-      action: {
-        label: t({
-          comment:
-            "Action of the message that a typed text was not saved: opens the diary entry, where the text still stands",
-          message: "Zum Text",
-        }),
-        run: () => showSubject({ diaryEntry: diaryEntry.id }),
-      },
-    });
-}
-
 /**
  * Saves on the way out what the project does not hold yet. The draft is kept meanwhile (`unsavedDiaryEntryDrafts`): if
  * the save fails, a message says so, and the sheet opens with the draft again and tries once more.
@@ -163,4 +127,43 @@ export function useSavingOnLeaving(
     void saveKeptDraft();
     return () => void saveOnLeaving();
   }, []);
+}
+
+/** What the project holds of an entry that the sheet follows. */
+export function getSavedDiaryEntryState(diaryEntry: DiaryEntryView): SavedDiaryEntryState {
+  return {
+    ...getSavedDiaryEntryDraft(diaryEntry),
+    isTranscribed: diaryEntry.isTranscribed,
+  };
+}
+
+/** Says that a text did not arrive after its sheet was left, with the way back to it: the sheet still has it. */
+function useShowNotSavedToastFunction(sessionId: string, diaryEntry: DiaryEntryView): (error: unknown) => void {
+  const { t, i18n } = useLingui();
+  const showSubject = useShowSubjectFunction(sessionId);
+  const diaryEntryLabel = diaryEntry.label;
+  return (error) =>
+    showToast({
+      tone: "bad",
+      persistent: true,
+      lead: t({
+        comment:
+          "First sentence of the message when the typed text of a diary entry could not be saved after its sheet was left; the reason follows; {diaryEntryLabel}: the entry's short label like T-02 · 2",
+        message: `Der Text von ${diaryEntryLabel} ist nicht gespeichert.`,
+      }),
+      text: formatErrorLine(error, i18n),
+      action: {
+        label: t({
+          comment:
+            "Action of the message that a typed text was not saved: opens the diary entry, where the text still stands",
+          message: "Zum Text",
+        }),
+        run: () => showSubject({ diaryEntry: diaryEntry.id }),
+      },
+    });
+}
+
+/** The change that brings the project to the draft; `null` when it is there already. */
+function getOpenPatch({ draft, sent, isDiaryEntryModeChosen, ownReply }: DraftMemory) {
+  return getDiaryEntryPatch(draft, sent, isDiaryEntryModeChosen, ownReply.isTranscribed);
 }

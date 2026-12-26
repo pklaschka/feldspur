@@ -23,23 +23,21 @@ import type {
 } from "../src/shared/api.ts";
 import { click, closeApps, getToasts, openApp, settle } from "./shell-app.tsx";
 
-beforeEach(() => setLocale("de"));
-afterEach(closeApps);
-
 const EXPORT_FOLDER = "/Volumes/Feld/Ausgabe";
 
-const createOverviewSession = (
-  part: Partial<SessionInProjectExportOverview> & { sessionId: string },
-): SessionInProjectExportOverview => ({
-  title: `Einsatz ${part.sessionId}`,
-  plainDateString: "2026-09-14",
-  exportState: "never",
-  nothingToExportReason: null,
-  sizeBytes: 1e9,
-  deletedSizeBytes: null,
-  exportDurationMs: toMilliseconds({ minutes: 10 }),
-  ...part,
-});
+const RUN: ExportRun = {
+  exportRunKind: "project",
+  sessionId: "session-2",
+  isCancelling: false,
+  exportProgress: null,
+  originalsCheckCounts: null,
+  doneFraction: 0.1,
+  remainingDurationMs: null,
+  projectSessions: [],
+};
+
+beforeEach(() => setLocale("de"));
+afterEach(closeApps);
 
 const OVERVIEW: ProjectExportOverview = {
   exportFolder: EXPORT_FOLDER,
@@ -57,58 +55,6 @@ const OVERVIEW: ProjectExportOverview = {
     }),
   ],
 };
-
-const createResult = (part: Partial<ProjectExportOutcome> = {}): ProjectExportOutcome => ({
-  folder: EXPORT_FOLDER,
-  sessions: [
-    {
-      sessionId: "session-2",
-      title: "Zoo, zweiter Tag",
-      plainDateString: "2026-09-15",
-      outcome: { outcomeKind: "written" },
-    },
-  ],
-  isComplete: true,
-  files: ["LIESMICH.html"],
-  exportFolderError: null,
-  pathToFix: null,
-  ...part,
-});
-
-const RUN: ExportRun = {
-  exportRunKind: "project",
-  sessionId: "session-2",
-  isCancelling: false,
-  exportProgress: null,
-  originalsCheckCounts: null,
-  doneFraction: 0.1,
-  remainingDurationMs: null,
-  projectSessions: [],
-};
-
-/** Text with plain blanks, whatever blank `Intl` sets between number and unit. */
-const normalizeSpaces = (text: string) => text.replace(/\s/g, " ");
-const getMainButton = () =>
-  [...document.querySelectorAll("header button")].find((button) => button.textContent === "Alle Einsätze ausgeben…");
-const getDialog = () => document.querySelector("dialog[open]");
-const getDialogButton = (name: string | RegExp) =>
-  [...(getDialog()?.querySelectorAll("button") ?? [])].find((button) =>
-    typeof name === "string" ? button.textContent.trim() === name : name.test(button.textContent),
-  );
-const getRows = () => [...(getDialog()?.querySelectorAll("li") ?? [])];
-const getBox = (rowIndex: number) => getRows()[rowIndex]!.querySelector("input")!;
-const getSummary = () => normalizeSpaces(getDialog()!.querySelector("output")!.textContent);
-
-/** Opens the overview with the stand-ins and, on it, the dialog. */
-async function openDialog(calls: Parameters<typeof openApp>[2] = {}, overview = OVERVIEW) {
-  const app = await openApp("/overview", PROJECT, {
-    ...createExportStandIns({ projectExportOverview: overview }),
-    getExportStatus: async () => null,
-    ...calls,
-  });
-  await click(getMainButton());
-  return app;
-}
 
 describe("the dialog “Alle Einsätze ausgeben”", () => {
   it("lists every session with its state and size, and ticks what has to be written", async () => {
@@ -603,3 +549,81 @@ describe("the result of “Prüfsummen einer Ausgabe prüfen…”", () => {
     expect(getToasts()).toHaveLength(1);
   });
 });
+
+function createOverviewSession(
+  part: Partial<SessionInProjectExportOverview> & { sessionId: string },
+): SessionInProjectExportOverview {
+  return {
+    title: `Einsatz ${part.sessionId}`,
+    plainDateString: "2026-09-14",
+    exportState: "never",
+    nothingToExportReason: null,
+    sizeBytes: 1e9,
+    deletedSizeBytes: null,
+    exportDurationMs: toMilliseconds({ minutes: 10 }),
+    ...part,
+  };
+}
+
+function createResult(part: Partial<ProjectExportOutcome> = {}): ProjectExportOutcome {
+  return {
+    folder: EXPORT_FOLDER,
+    sessions: [
+      {
+        sessionId: "session-2",
+        title: "Zoo, zweiter Tag",
+        plainDateString: "2026-09-15",
+        outcome: { outcomeKind: "written" },
+      },
+    ],
+    isComplete: true,
+    files: ["LIESMICH.html"],
+    exportFolderError: null,
+    pathToFix: null,
+    ...part,
+  };
+}
+
+function getDialogButton(name: string | RegExp) {
+  return [...(getDialog()?.querySelectorAll("button") ?? [])].find((button) =>
+    typeof name === "string" ? button.textContent.trim() === name : name.test(button.textContent),
+  );
+}
+
+function getDialog() {
+  return document.querySelector("dialog[open]");
+}
+
+function getBox(rowIndex: number) {
+  return getRows()[rowIndex]!.querySelector("input")!;
+}
+
+function getRows() {
+  return [...(getDialog()?.querySelectorAll("li") ?? [])];
+}
+
+function getSummary() {
+  return normalizeSpaces(getDialog()!.querySelector("output")!.textContent);
+}
+
+/** Text with plain blanks, whatever blank `Intl` sets between number and unit. */
+function normalizeSpaces(text: string) {
+  return text.replace(/\s/g, " ");
+}
+
+/** Opens the overview with the stand-ins and, on it, the dialog. */
+async function openDialog(calls: Parameters<typeof openApp>[2] = {}, overview = OVERVIEW) {
+  const app = await openApp("/overview", PROJECT, {
+    ...createExportStandIns({ projectExportOverview: overview }),
+    getExportStatus: async () => null,
+    ...calls,
+  });
+  await click(getMainButton());
+  return app;
+}
+
+function getMainButton() {
+  return [...document.querySelectorAll("header button")].find(
+    (button) => button.textContent === "Alle Einsätze ausgeben…",
+  );
+}

@@ -9,9 +9,6 @@ import { DeviceClockName } from "./DeviceClockName.tsx";
 import { DeviceClockBasis } from "./DeviceClockBasis.tsx";
 import styles from "./DeviceClockRow.module.css";
 
-/** The button “⋯” at the end of the row, which opens `DeviceClockMenu`. */
-const MENU_BUTTON_SELECTOR = 'button[aria-haspopup="menu"]';
-
 /** Asks the row of a device to take the focus; a new object for each request. */
 export interface RowFocusRequest {
   deviceId: string;
@@ -43,6 +40,9 @@ export interface DeviceClockRowProps {
   /** The device's clock was synced a moment ago; the row says so and settles (`useSettle`). */
   isJustSynced?: boolean;
 }
+
+/** The button “⋯” at the end of the row, which opens `DeviceClockMenu`. */
+const MENU_BUTTON_SELECTOR = 'button[aria-haspopup="menu"]';
 
 /**
  * One device in the table of clocks: its name, how far its clock is off (“geht 2:47 vor”), what that follows from

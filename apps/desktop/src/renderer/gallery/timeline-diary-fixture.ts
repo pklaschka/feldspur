@@ -32,23 +32,6 @@ const DIARY_ENTRY_BASE = {
   contextPosition: null,
 } as const satisfies Partial<DiaryEntryView>;
 
-/** An entry „Mit Uhrzeit“ noted at the given time, looking back a quarter of an hour. */
-function createTimedDiaryEntry(
-  diaryEntry: Pick<DiaryEntryView, "id" | "diaryEntryNumberInSession" | "label" | "frames">,
-  notedAtHour: number,
-  notedAtMinute: number,
-): DiaryEntryView {
-  return {
-    ...DIARY_ENTRY_BASE,
-    ...diaryEntry,
-    notedAtPlainTimeString: `${notedAtHour}:${String(notedAtMinute).padStart(2, "0")}`,
-    lookbackRange: {
-      startPlainDateTimeMs: getSessionPlainDateTimeMs(notedAtHour, notedAtMinute - 15),
-      endPlainDateTimeMs: getSessionPlainDateTimeMs(notedAtHour, notedAtMinute),
-    },
-  };
-}
-
 /** The entry on the image scan. */
 export const DIARY_ENTRY_ON_IMAGE = createTimedDiaryEntry(
   {
@@ -170,22 +153,6 @@ const DIARY_ENTRY_ON_SECOND_SCAN_SPREAD = createTimedDiaryEntry(
   20,
 );
 
-/** A scan page of the PDF on which nothing is entered or drawn yet. */
-function createOpenScanPage(scanPageIndex: number, diaryPageLabel: string, isScanSpread: boolean): ScanPageView {
-  return {
-    sourceId: PDF_SCAN_ID,
-    scanPageIndex,
-    diaryPageLabel,
-    ownDiaryPageLabel: null,
-    isScanSpread,
-    rotationDegrees: 0,
-    hasNoDiaryEntry: false,
-    diaryEntryIds: [],
-    continuedDiaryEntryIds: [],
-    state: "open",
-  };
-}
-
 /** The scan pages of both scans, as the design's list at the left shows them. */
 const SCAN_PAGES: ScanPageView[] = [
   {
@@ -281,3 +248,36 @@ export const DIARY_VIEW_WITH_OVERLAPPING_DIARY_ENTRIES: SessionView = {
   ...DIARY_VIEW,
   diaryEntries: [...DIARY_VIEW.diaryEntries, ...DIARY_ENTRIES_NOTED_CLOSE_TOGETHER],
 };
+
+/** An entry „Mit Uhrzeit“ noted at the given time, looking back a quarter of an hour. */
+function createTimedDiaryEntry(
+  diaryEntry: Pick<DiaryEntryView, "id" | "diaryEntryNumberInSession" | "label" | "frames">,
+  notedAtHour: number,
+  notedAtMinute: number,
+): DiaryEntryView {
+  return {
+    ...DIARY_ENTRY_BASE,
+    ...diaryEntry,
+    notedAtPlainTimeString: `${notedAtHour}:${String(notedAtMinute).padStart(2, "0")}`,
+    lookbackRange: {
+      startPlainDateTimeMs: getSessionPlainDateTimeMs(notedAtHour, notedAtMinute - 15),
+      endPlainDateTimeMs: getSessionPlainDateTimeMs(notedAtHour, notedAtMinute),
+    },
+  };
+}
+
+/** A scan page of the PDF on which nothing is entered or drawn yet. */
+function createOpenScanPage(scanPageIndex: number, diaryPageLabel: string, isScanSpread: boolean): ScanPageView {
+  return {
+    sourceId: PDF_SCAN_ID,
+    scanPageIndex,
+    diaryPageLabel,
+    ownDiaryPageLabel: null,
+    isScanSpread,
+    rotationDegrees: 0,
+    hasNoDiaryEntry: false,
+    diaryEntryIds: [],
+    continuedDiaryEntryIds: [],
+    state: "open",
+  };
+}

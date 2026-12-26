@@ -2,14 +2,6 @@ import { usePaintedCanvas } from "../../../ui/index.ts";
 import type { WaveformMarks } from "./waveformMarks.ts";
 import styles from "./WaveformOverview.module.css";
 
-/** Marks the strip with the whole file inside the waveform's slider: a press on it means a point of the whole file. */
-export const WAVEFORM_OVERVIEW_ATTRIBUTE = "data-waveform-overview";
-
-/** Width of the strip's picture in canvas pixels: two per CSS pixel of the playback column. */
-const OVERVIEW_WIDTH_PX = 720;
-/** Height of the strip's picture in canvas pixels; the style sheet stretches it. */
-const OVERVIEW_HEIGHT_PX = 8;
-
 /** Properties of `WaveformOverview`. */
 export interface WaveformOverviewProps {
   /** Length of the recording in ms. */
@@ -17,6 +9,14 @@ export interface WaveformOverviewProps {
   /** All lines and notes of the recording. */
   waveformMarks: WaveformMarks;
 }
+
+/** Marks the strip with the whole file inside the waveform's slider: a press on it means a point of the whole file. */
+export const WAVEFORM_OVERVIEW_ATTRIBUTE = "data-waveform-overview";
+
+/** Width of the strip's picture in canvas pixels: two per CSS pixel of the playback column. */
+const OVERVIEW_WIDTH_PX = 720;
+/** Height of the strip's picture in canvas pixels; the style sheet stretches it. */
+const OVERVIEW_HEIGHT_PX = 8;
 
 /**
  * The slim strip below the waveform that stands for the whole file: filled up to the point of the playback

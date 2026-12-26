@@ -32,6 +32,16 @@ export type DiaryPlace =
     }
   | { kind: "withoutScan" };
 
+/** The neighbours of a scan page across the scans of the session; the value is the step in that order. */
+const SCAN_PAGE_NEIGHBOURS = {
+  /** The scan page before (‹, Page Up). */
+  previous: -1,
+  /** The scan page after (›, Page Down). */
+  next: 1,
+} as const satisfies Record<string, number>;
+/** A neighbour of a scan page: `"previous"` or `"next"`. */
+export type ScanPageNeighbour = keyof typeof SCAN_PAGE_NEIGHBOURS;
+
 /** The diary scans of a session with their scan pages, in the order the session's view lists the scan pages. */
 export function getScanGroups(sessionView: SessionView): ScanGroup[] {
   const scanGroups = new Map<string, ScanGroup>();
@@ -110,16 +120,6 @@ export function findDiaryPlace(
     scanPageCount: scanGroup.scanPages.length,
   };
 }
-
-/** The neighbours of a scan page across the scans of the session; the value is the step in that order. */
-const SCAN_PAGE_NEIGHBOURS = {
-  /** The scan page before (‹, Page Up). */
-  previous: -1,
-  /** The scan page after (›, Page Down). */
-  next: 1,
-} as const satisfies Record<string, number>;
-/** A neighbour of a scan page: `"previous"` or `"next"`. */
-export type ScanPageNeighbour = keyof typeof SCAN_PAGE_NEIGHBOURS;
 
 /**
  * The scan page before or after one, across the scans of the session (‹ and ›, Page Up and Page Down).

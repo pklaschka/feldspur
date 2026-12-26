@@ -19,8 +19,6 @@ import {
 } from "../src/renderer/rooms/transcription/list/transcriptionListItems.ts";
 
 const RECORDING_LIST_ITEMS = getRecordingListItems(TRANSCRIPTION_VIEW);
-const getLabels = (recordingListItems: typeof RECORDING_LIST_ITEMS) =>
-  recordingListItems.map((recordingListItem) => recordingListItem.source.label);
 
 describe("recordings in the list of the room “Transkription”", () => {
   it("lists sound and video recordings in the order of the session with their line counts", () => {
@@ -161,3 +159,7 @@ describe("photos in the list of the room “Transkription”", () => {
     expect(photoCountById.get(UNDESCRIBED_PHOTO_ID)).toBe(3);
   });
 });
+
+function getLabels(recordingListItems: typeof RECORDING_LIST_ITEMS) {
+  return recordingListItems.map((recordingListItem) => recordingListItem.source.label);
+}

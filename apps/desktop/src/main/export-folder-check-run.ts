@@ -17,20 +17,15 @@ const E = defineErrors("main/export-folder-check-run", {
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type ExportFolderCheckRunErrors = ErrorsOf<typeof E>;
 
+/** Many small files follow each other quickly; the window hears of them at most this often. */
+const ANNOUNCEMENT_INTERVAL_DURATION_MS = toMilliseconds({ milliseconds: 100 });
+
 let currentRun: ExportFolderCheckRun | null = null;
 let currentController: AbortController | null = null;
 
 /** The check that runs right now; null while none runs. */
-export const getCurrentExportFolderCheckRun = (): ExportFolderCheckRun | null => currentRun;
-
-/** Many small files follow each other quickly; the window hears of them at most this often. */
-const ANNOUNCEMENT_INTERVAL_DURATION_MS = toMilliseconds({ milliseconds: 100 });
-
-/** Tells the main window the running check in full; null: it is over. */
-function announceExportFolderCheckRun(): void {
-  const window = getMainWindow();
-  if (!window || window.isDestroyed() || window.webContents.isDestroyed()) return;
-  window.webContents.send(IPC.exportFolderCheckRun, currentRun);
+export function getCurrentExportFolderCheckRun(): ExportFolderCheckRun | null {
+  return currentRun;
 }
 
 /** @throws `exportFolderCheckRunning` while a check runs; before asking for a folder that could not be checked. */
@@ -79,4 +74,11 @@ export function cancelExportFolderCheck(): void {
   currentRun = { ...currentRun, isCancelling: true };
   announceExportFolderCheckRun();
   currentController.abort();
+}
+
+/** Tells the main window the running check in full; null: it is over. */
+function announceExportFolderCheckRun(): void {
+  const window = getMainWindow();
+  if (!window || window.isDestroyed() || window.webContents.isDestroyed()) return;
+  window.webContents.send(IPC.exportFolderCheckRun, currentRun);
 }

@@ -7,68 +7,6 @@ import { isSameSourceNoteDraft, type SourceNoteDraft } from "./newSourceNoteDraf
 import { sourceNoteEdits, type AfterSourceNoteSaving, type SourceNoteEdit } from "./sourceNoteEdits.ts";
 import { useSourceNoteChange } from "./useSourceNoteChange.ts";
 
-/** What of a stored note its fields can change. */
-export const getSavedSourceNoteDraft = ({ text, fromMediaMs, toMediaMs }: SourceNoteView): SourceNoteDraft => ({
-  text,
-  fromMediaMs,
-  toMediaMs,
-});
-
-/** The draft of an open note; the stored values once the project holds others than those it was made on (undo). */
-const getCurrentDraft = ({ draft, savedDraft }: SourceNoteEdit, projectDraft: SourceNoteDraft) =>
-  isSameSourceNoteDraft(savedDraft, projectDraft) ? draft : projectDraft;
-
-/** Finds a note in the project as the page knows it now, also outside rendering. */
-function useFindLatestSourceNoteFunction(sessionId: string, sourceNoteId: string) {
-  const platform = usePlatform();
-  const queryClient = useQueryClient();
-  return (sessionView?: SessionView) =>
-    (sessionView ?? queryClient.getQueryData(getSessionViewQuery(platform, sessionId).queryKey))?.sourceNotes.find(
-      (candidate) => candidate.id === sourceNoteId,
-    );
-}
-
-/**
- * The two changes the fields of a stored note make in the project.
- *
- * @returns `storeDraft`, which stores what differs from the project's note and then does with the fields what it was
- *   told; `removeSourceNote`, which deletes the note, closes its fields and then calls `onRemoved`.
- */
-function useSourceNoteStoring(sessionId: string, sourceNote: SourceNoteView) {
-  const sourceNoteId = sourceNote.id;
-  const { changeSourceNotes } = useSourceNoteChange(sessionId);
-  const findLatestSourceNote = useFindLatestSourceNoteFunction(sessionId, sourceNoteId);
-  const storeDraft = (openEdit: SourceNoteEdit, afterSaving: AfterSourceNoteSaving) => {
-    const latestSourceNote = findLatestSourceNote();
-    if (!latestSourceNote) return sourceNoteEdits.send({ type: "closeSourceNote", sourceNoteId, returnsFocus: false });
-    const savedDraft = getSavedSourceNoteDraft(latestSourceNote);
-    const typedDraft = getCurrentDraft(openEdit, savedDraft);
-    const changedDraft = { ...typedDraft, text: typedDraft.text.trim() || savedDraft.text };
-    const showSaved = (storedDraft: SourceNoteDraft) =>
-      sourceNoteEdits.send({
-        type: "sourceNoteSaved",
-        sourceNoteId,
-        sentDraft: openEdit.draft,
-        savedDraft: storedDraft,
-        afterSaving,
-      });
-    if (isSameSourceNoteDraft(changedDraft, savedDraft)) return showSaved(savedDraft);
-    return changeSourceNotes(
-      (platform) => platform.updateSourceNote(sourceNoteId, changedDraft),
-      (sessionView) => showSaved(getSavedSourceNoteDraft(findLatestSourceNote(sessionView) ?? sourceNote)),
-    );
-  };
-  const removeSourceNote = (onRemoved: () => void) =>
-    changeSourceNotes(
-      (platform) => platform.deleteSourceNote(sourceNoteId),
-      () => {
-        sourceNoteEdits.send({ type: "closeSourceNote", sourceNoteId, returnsFocus: false });
-        onRemoved();
-      },
-    );
-  return { storeDraft, removeSourceNote };
-}
-
 /**
  * A stored note while it stands as fields (`sourceNoteEdits`): what is typed and set stays a draft until the project
  * has it, and a stored value from elsewhere (undo) takes the draft's place. What is not stored when the fields
@@ -113,4 +51,69 @@ export function useSourceNoteEditing(sessionId: string, sourceNote: SourceNoteVi
     saveSourceNote,
     deleteOpenSourceNote: (onDeleted: () => void) => runAfterLastChange(() => removeSourceNote(onDeleted)),
   };
+}
+
+/** What of a stored note its fields can change. */
+export function getSavedSourceNoteDraft({ text, fromMediaMs, toMediaMs }: SourceNoteView): SourceNoteDraft {
+  return {
+    text,
+    fromMediaMs,
+    toMediaMs,
+  };
+}
+
+/**
+ * The two changes the fields of a stored note make in the project.
+ *
+ * @returns `storeDraft`, which stores what differs from the project's note and then does with the fields what it was
+ *   told; `removeSourceNote`, which deletes the note, closes its fields and then calls `onRemoved`.
+ */
+function useSourceNoteStoring(sessionId: string, sourceNote: SourceNoteView) {
+  const sourceNoteId = sourceNote.id;
+  const { changeSourceNotes } = useSourceNoteChange(sessionId);
+  const findLatestSourceNote = useFindLatestSourceNoteFunction(sessionId, sourceNoteId);
+  const storeDraft = (openEdit: SourceNoteEdit, afterSaving: AfterSourceNoteSaving) => {
+    const latestSourceNote = findLatestSourceNote();
+    if (!latestSourceNote) return sourceNoteEdits.send({ type: "closeSourceNote", sourceNoteId, returnsFocus: false });
+    const savedDraft = getSavedSourceNoteDraft(latestSourceNote);
+    const typedDraft = getCurrentDraft(openEdit, savedDraft);
+    const changedDraft = { ...typedDraft, text: typedDraft.text.trim() || savedDraft.text };
+    const showSaved = (storedDraft: SourceNoteDraft) =>
+      sourceNoteEdits.send({
+        type: "sourceNoteSaved",
+        sourceNoteId,
+        sentDraft: openEdit.draft,
+        savedDraft: storedDraft,
+        afterSaving,
+      });
+    if (isSameSourceNoteDraft(changedDraft, savedDraft)) return showSaved(savedDraft);
+    return changeSourceNotes(
+      (platform) => platform.updateSourceNote(sourceNoteId, changedDraft),
+      (sessionView) => showSaved(getSavedSourceNoteDraft(findLatestSourceNote(sessionView) ?? sourceNote)),
+    );
+  };
+  const removeSourceNote = (onRemoved: () => void) =>
+    changeSourceNotes(
+      (platform) => platform.deleteSourceNote(sourceNoteId),
+      () => {
+        sourceNoteEdits.send({ type: "closeSourceNote", sourceNoteId, returnsFocus: false });
+        onRemoved();
+      },
+    );
+  return { storeDraft, removeSourceNote };
+}
+
+/** Finds a note in the project as the page knows it now, also outside rendering. */
+function useFindLatestSourceNoteFunction(sessionId: string, sourceNoteId: string) {
+  const platform = usePlatform();
+  const queryClient = useQueryClient();
+  return (sessionView?: SessionView) =>
+    (sessionView ?? queryClient.getQueryData(getSessionViewQuery(platform, sessionId).queryKey))?.sourceNotes.find(
+      (candidate) => candidate.id === sourceNoteId,
+    );
+}
+
+/** The draft of an open note; the stored values once the project holds others than those it was made on (undo). */
+function getCurrentDraft({ draft, savedDraft }: SourceNoteEdit, projectDraft: SourceNoteDraft) {
+  return isSameSourceNoteDraft(savedDraft, projectDraft) ? draft : projectDraft;
 }

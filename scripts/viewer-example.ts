@@ -20,10 +20,35 @@ const VIDEO_FILE_NAME = "Beispiel.mp4";
 const STILL_WIDTH = 640;
 const STILL_HEIGHT = 400;
 
-/** Runs ffmpeg with a drawn source (`lavfi`) and stops the script if it fails. */
-function drawWithFFmpeg(args: string[]): void {
-  const result = spawnSync("ffmpeg", ["-y", "-loglevel", "error", ...args], { stdio: "inherit" });
-  if (result.status !== 0) throw new Error("ffmpeg could not draw the example");
+const folder = resolve(process.argv[2] ?? "viewer-example");
+mkdirSync(folder, { recursive: true });
+const store = createDesignStore();
+try {
+  const sessionTranscript = createSessionTranscript(
+    store,
+    SESSION_ID,
+    getSessionTranscriptOptions(store, SESSION_ID, "realtime"),
+  );
+  const still = drawStill(folder);
+  const viewerOptions = {
+    stills: new Map(sessionTranscript.entries.map((entry) => [entry, entry.images.map(() => still)])),
+    contextStills: new Map(
+      sessionTranscript.context.map((contextItem) => [contextItem, contextItem.images.map(() => still)]),
+    ),
+    audioTracks: [{ title: formatMixTrackTitle() }],
+  };
+  drawVideo(folder, Math.ceil(sessionTranscript.plan.durationMs / 1000));
+  writeFileSync(
+    join(folder, "Beispiel.html"),
+    formatSessionTranscriptHtml(sessionTranscript, { ...viewerOptions, mediaFileName: VIDEO_FILE_NAME }),
+  );
+  writeFileSync(
+    join(folder, "Beispiel-ohne-Video.html"),
+    formatSessionTranscriptHtml(sessionTranscript, { ...viewerOptions, mediaFileName: "Fehlt.mp4" }),
+  );
+  console.log(`Example of the viewer written to ${folder}`);
+} finally {
+  store.close();
 }
 
 /** A drawn picture in place of each photo and scan. */
@@ -43,6 +68,12 @@ function drawStill(folder: string): Still {
   const still = { jpegData: readFileSync(path), width: STILL_WIDTH, height: STILL_HEIGHT };
   rmSync(path);
   return still;
+}
+
+/** Runs ffmpeg with a drawn source (`lavfi`) and stops the script if it fails. */
+function drawWithFFmpeg(args: string[]): void {
+  const result = spawnSync("ffmpeg", ["-y", "-loglevel", "error", ...args], { stdio: "inherit" });
+  if (result.status !== 0) throw new Error("ffmpeg could not draw the example");
 }
 
 /**
@@ -74,35 +105,4 @@ function drawVideo(folder: string, durationSeconds: number): void {
     "-shortest",
     join(folder, VIDEO_FILE_NAME),
   ]);
-}
-
-const folder = resolve(process.argv[2] ?? "viewer-example");
-mkdirSync(folder, { recursive: true });
-const store = createDesignStore();
-try {
-  const sessionTranscript = createSessionTranscript(
-    store,
-    SESSION_ID,
-    getSessionTranscriptOptions(store, SESSION_ID, "realtime"),
-  );
-  const still = drawStill(folder);
-  const viewerOptions = {
-    stills: new Map(sessionTranscript.entries.map((entry) => [entry, entry.images.map(() => still)])),
-    contextStills: new Map(
-      sessionTranscript.context.map((contextItem) => [contextItem, contextItem.images.map(() => still)]),
-    ),
-    audioTracks: [{ title: formatMixTrackTitle() }],
-  };
-  drawVideo(folder, Math.ceil(sessionTranscript.plan.durationMs / 1000));
-  writeFileSync(
-    join(folder, "Beispiel.html"),
-    formatSessionTranscriptHtml(sessionTranscript, { ...viewerOptions, mediaFileName: VIDEO_FILE_NAME }),
-  );
-  writeFileSync(
-    join(folder, "Beispiel-ohne-Video.html"),
-    formatSessionTranscriptHtml(sessionTranscript, { ...viewerOptions, mediaFileName: "Fehlt.mp4" }),
-  );
-  console.log(`Example of the viewer written to ${folder}`);
-} finally {
-  store.close();
 }

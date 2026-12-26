@@ -16,9 +16,6 @@ import type { RecordingPlayer } from "./recording/recordingPlayer.ts";
 import type { TranscriptionSubject } from "./subject.ts";
 import styles from "./TranscriptionMinimap.module.css";
 
-/** How long “Um 12:10 läuft keine Aufnahme.” stays at the strip. */
-const NO_RECORDING_HINT_DURATION_MS = toMilliseconds({ seconds: 4 });
-
 /** Properties of `TranscriptionMinimap`. */
 export interface TranscriptionMinimapProps {
   sessionView: SessionView;
@@ -27,6 +24,11 @@ export interface TranscriptionMinimapProps {
   /** The player of the open recording; `null` while the room shows something else. */
   player: RecordingPlayer | null;
 }
+
+/** How long “Um 12:10 läuft keine Aufnahme.” stays at the strip. */
+const NO_RECORDING_HINT_DURATION_MS = toMilliseconds({ seconds: 4 });
+
+const NO_PLAYHEAD = { positionPlainDateTimeMs: null };
 
 /**
  * The minimap of the room “Transkription”: the whole session in one line, a bar per recording, a dot per photo and
@@ -108,5 +110,3 @@ function getPlayheadProps(subject: TranscriptionSubject): { positionPlainDateTim
   if (subject.kind === "photoSubject") return { positionPlainDateTimeMs: subject.source.startPlainDateTimeMs };
   return NO_PLAYHEAD;
 }
-
-const NO_PLAYHEAD = { positionPlainDateTimeMs: null };

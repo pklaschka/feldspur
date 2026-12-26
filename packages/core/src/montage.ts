@@ -18,38 +18,6 @@ import type { Episode, EpisodeResult, Gap } from "./episodes.ts";
 import type { Id } from "./model.ts";
 import type { PlainDateTimeMs } from "./time.ts";
 
-/** The kinds of montage; each with its name in the export (session transcript, `LIESMICH`, viewer). */
-export const MONTAGE_MODES = {
-  /** Everything in real time from the first to the last event, including time without a recording (default). */
-  realtime: "Echtzeit",
-  /** Cut by episodes: a short card stands for the time between two episodes (“Zwischenzeiten überspringen”). */
-  episodes: "Episoden",
-} as const satisfies Record<string, string>;
-/** Kind of montage (`MONTAGE_MODES`). */
-export type MontageMode = keyof typeof MONTAGE_MODES;
-
-/** Whether a text (a stored setting) names a kind of montage. */
-export const isMontageMode = (text: string): text is MontageMode => Object.hasOwn(MONTAGE_MODES, text);
-
-/**
- * The quality levels of the montage video (= „Klein“, „Ausgewogen“, „Hoch“); chosen per project
- * (`ProjectExportDefaults`).
- */
-export const MONTAGE_QUALITIES = {
-  /** Small files, for passing on. */
-  small: true,
-  /** The default, and the only quality exports from before v0.6.0 knew. */
-  balanced: true,
-  /** Larger files, for when details in the picture matter. */
-  high: true,
-} as const satisfies Record<string, true>;
-/** Quality level of the montage video (`MONTAGE_QUALITIES`). */
-export type MontageQuality = keyof typeof MONTAGE_QUALITIES;
-
-/** Whether a value (a stored setting) names a quality level of the montage video. */
-export const isMontageQuality = (value: unknown): value is MontageQuality =>
-  typeof value === "string" && Object.hasOwn(MONTAGE_QUALITIES, value);
-
 export interface MontageOptions {
   montageMode?: MontageMode;
   /** Length of a card for an interval (only with episodes). */
@@ -98,11 +66,6 @@ export type MontageSegment =
       tail?: true;
     };
 
-/** Segments of the session, without the tail at the end (for start, end, number of cards). */
-export function getSessionSegments(plan: MontagePlan): MontageSegment[] {
-  return plan.segments.filter((segment) => segment.kind === "episode" || !segment.tail);
-}
-
 /** Finished plan: all segments in video order and the conversion from time of day to video position. */
 export interface MontagePlan {
   montageMode: MontageMode;
@@ -115,6 +78,31 @@ export interface MontagePlan {
    */
   toMontageMs(plainDateTimeMs: PlainDateTimeMs, itemId?: Id): number | null;
 }
+
+/** The kinds of montage; each with its name in the export (session transcript, `LIESMICH`, viewer). */
+export const MONTAGE_MODES = {
+  /** Everything in real time from the first to the last event, including time without a recording (default). */
+  realtime: "Echtzeit",
+  /** Cut by episodes: a short card stands for the time between two episodes (“Zwischenzeiten überspringen”). */
+  episodes: "Episoden",
+} as const satisfies Record<string, string>;
+/** Kind of montage (`MONTAGE_MODES`). */
+export type MontageMode = keyof typeof MONTAGE_MODES;
+
+/**
+ * The quality levels of the montage video (= „Klein“, „Ausgewogen“, „Hoch“); chosen per project
+ * (`ProjectExportDefaults`).
+ */
+export const MONTAGE_QUALITIES = {
+  /** Small files, for passing on. */
+  small: true,
+  /** The default, and the only quality exports from before v0.6.0 knew. */
+  balanced: true,
+  /** Larger files, for when details in the picture matter. */
+  high: true,
+} as const satisfies Record<string, true>;
+/** Quality level of the montage video (`MONTAGE_QUALITIES`). */
+export type MontageQuality = keyof typeof MONTAGE_QUALITIES;
 
 /** Build the plan from episodes and intervals (purely computed, in time-of-day order). */
 export function planMontage(
@@ -224,4 +212,19 @@ export function planMontage(
     montageMs += extra;
   }
   return { montageMode, segments, durationMs: montageMs, toMontageMs };
+}
+
+/** Whether a text (a stored setting) names a kind of montage. */
+export function isMontageMode(text: string): text is MontageMode {
+  return Object.hasOwn(MONTAGE_MODES, text);
+}
+
+/** Whether a value (a stored setting) names a quality level of the montage video. */
+export function isMontageQuality(value: unknown): value is MontageQuality {
+  return typeof value === "string" && Object.hasOwn(MONTAGE_QUALITIES, value);
+}
+
+/** Segments of the session, without the tail at the end (for start, end, number of cards). */
+export function getSessionSegments(plan: MontagePlan): MontageSegment[] {
+  return plan.segments.filter((segment) => segment.kind === "episode" || !segment.tail);
 }

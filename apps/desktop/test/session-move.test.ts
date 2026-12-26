@@ -12,8 +12,12 @@ import { findOtherDays } from "../src/main/import-tally.ts";
 import { moveSourcesToSession } from "../src/main/session-move.ts";
 import { getSessionView } from "../src/main/view.ts";
 
+const HOUR = 3_600_000;
+
 let folder: string;
 let store: ProjectStore;
+let shaCount = 0;
+
 beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), "feldspur-move-"));
   store = ProjectStore.create(join(folder, "t.feldspur"), { projectName: "Test" });
@@ -22,56 +26,6 @@ afterEach(() => {
   store.close();
   rmSync(folder, { recursive: true, force: true });
 });
-
-let shaCount = 0;
-const createNextSha256 = () => (++shaCount).toString(16).padStart(64, "0");
-const HOUR = 3_600_000;
-
-/** Made-up session of 14.09.: a recorder (reference) with two files of that day and one of the next, a diary page. */
-function seed() {
-  const session = store.addSession({ title: "Markt", date: "2026-09-14", place: "Marktplatz", extra: {} });
-  const rec = store.addDevice({
-    sessionId: session.id,
-    label: "Rekorder",
-    matchKey: "zoom",
-    isReference: true,
-    offsetBasis: "reference",
-  });
-  const book = store.addDevice({ sessionId: session.id, label: "Tagebuch" });
-  const base = { sessionId: session.id, originalPath: "/x", sizeBytes: 1, metadata: {} };
-  const addAudio = (fileName: string, day: string, hour: number) => {
-    const source = store.addSource({
-      ...base,
-      deviceId: rec.id,
-      sourceKind: "audio",
-      fileName,
-      sha256: createNextSha256(),
-      durationMs: HOUR,
-    });
-    store.addEvidence({
-      sourceId: source.id,
-      evidenceKind: "metadata",
-      clock: "device",
-      plainDateTimeMs: getDayStartPlainDateTimeMs(day) + hour * HOUR,
-      uncertaintyMs: 1000,
-      detail: "",
-    });
-    return source;
-  };
-  const a1 = addAudio("REC001.WAV", "2026-09-14", 10);
-  const a2 = addAudio("REC002.WAV", "2026-09-14", 11);
-  const b1 = addAudio("REC003.WAV", "2026-09-15", 9);
-  const b2 = addAudio("REC004.WAV", "2026-09-15", 10);
-  const page = store.addSource({
-    ...base,
-    deviceId: book.id,
-    sourceKind: "diary",
-    fileName: "S1.jpg",
-    sha256: createNextSha256(),
-    durationMs: null,
-  });
-  return { session, rec, book, a1, a2, b1, b2, page };
-}
 
 describe("otherDays", () => {
   it("names the new files of another day, by day", () => {
@@ -204,3 +158,53 @@ describe("moveSourcesToSession", () => {
     expect(store.listSources(session.id).map((source) => source.label)).toContain("A-04");
   });
 });
+
+/** Made-up session of 14.09.: a recorder (reference) with two files of that day and one of the next, a diary page. */
+function seed() {
+  const session = store.addSession({ title: "Markt", date: "2026-09-14", place: "Marktplatz", extra: {} });
+  const rec = store.addDevice({
+    sessionId: session.id,
+    label: "Rekorder",
+    matchKey: "zoom",
+    isReference: true,
+    offsetBasis: "reference",
+  });
+  const book = store.addDevice({ sessionId: session.id, label: "Tagebuch" });
+  const base = { sessionId: session.id, originalPath: "/x", sizeBytes: 1, metadata: {} };
+  const addAudio = (fileName: string, day: string, hour: number) => {
+    const source = store.addSource({
+      ...base,
+      deviceId: rec.id,
+      sourceKind: "audio",
+      fileName,
+      sha256: createNextSha256(),
+      durationMs: HOUR,
+    });
+    store.addEvidence({
+      sourceId: source.id,
+      evidenceKind: "metadata",
+      clock: "device",
+      plainDateTimeMs: getDayStartPlainDateTimeMs(day) + hour * HOUR,
+      uncertaintyMs: 1000,
+      detail: "",
+    });
+    return source;
+  };
+  const a1 = addAudio("REC001.WAV", "2026-09-14", 10);
+  const a2 = addAudio("REC002.WAV", "2026-09-14", 11);
+  const b1 = addAudio("REC003.WAV", "2026-09-15", 9);
+  const b2 = addAudio("REC004.WAV", "2026-09-15", 10);
+  const page = store.addSource({
+    ...base,
+    deviceId: book.id,
+    sourceKind: "diary",
+    fileName: "S1.jpg",
+    sha256: createNextSha256(),
+    durationMs: null,
+  });
+  return { session, rec, book, a1, a2, b1, b2, page };
+}
+
+function createNextSha256() {
+  return (++shaCount).toString(16).padStart(64, "0");
+}

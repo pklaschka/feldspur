@@ -189,6 +189,16 @@ export interface SessionTranscript {
   resolvedTimeline: ResolveResult;
 }
 
+export interface SessionTranscriptOptions {
+  /** Everything in real time (default) or episodes with short cards in between. */
+  montageMode?: MontageMode;
+  /**
+   * Name episodes in the session transcript and video. Only on request; always with `montageMode` "episodes".
+   * Without them the real-time montage stays the same length, only without episode and interval lines.
+   */
+  episodes?: boolean;
+}
+
 /** Order of the kinds when two lines stand at the same position and the same time of day. */
 const ORDER: Record<SessionTranscriptKind, number> = {
   card: 0,
@@ -200,40 +210,6 @@ const ORDER: Record<SessionTranscriptKind, number> = {
   line: 6,
   end: 7,
 };
-
-/** MAXQDA/f4 time mark: #hh:mm:ss-z# with tenths of a second. */
-export function formatTimeMark(montageMs: number): string {
-  const tenthsTotal = Math.max(0, Math.round(montageMs / 100));
-  const tenths = tenthsTotal % 10;
-  const seconds = Math.floor(tenthsTotal / 10);
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `#${pad(Math.floor(seconds / 3600))}:${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)}-${tenths}#`;
-}
-
-export interface SessionTranscriptOptions {
-  /** Everything in real time (default) or episodes with short cards in between. */
-  montageMode?: MontageMode;
-  /**
-   * Name episodes in the session transcript and video. Only on request; always with `montageMode` "episodes".
-   * Without them the real-time montage stays the same length, only without episode and interval lines.
-   */
-  episodes?: boolean;
-}
-
-/**
- * How the montage of a session is made: cut by episodes only if the session forms episodes, otherwise in real time.
- *
- * @param montageMode The kind asked for; real time by default.
- * @returns The options for `createSessionTranscript`, the same for export, preview and comparison with an export.
- */
-export function getSessionTranscriptOptions(
-  store: ProjectStore,
-  sessionId: Id,
-  montageMode: MontageMode = "realtime",
-): Required<SessionTranscriptOptions> {
-  const { episodes } = store.getSession(sessionId);
-  return { montageMode: episodes ? montageMode : "realtime", episodes };
-}
 
 /**
  * Builds the session transcript from the current state of the project. Reads only from the project file (and, for notes
@@ -418,6 +394,30 @@ export function createSessionTranscript(
     timelineInput,
     resolvedTimeline,
   };
+}
+
+/** MAXQDA/f4 time mark: #hh:mm:ss-z# with tenths of a second. */
+export function formatTimeMark(montageMs: number): string {
+  const tenthsTotal = Math.max(0, Math.round(montageMs / 100));
+  const tenths = tenthsTotal % 10;
+  const seconds = Math.floor(tenthsTotal / 10);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `#${pad(Math.floor(seconds / 3600))}:${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)}-${tenths}#`;
+}
+
+/**
+ * How the montage of a session is made: cut by episodes only if the session forms episodes, otherwise in real time.
+ *
+ * @param montageMode The kind asked for; real time by default.
+ * @returns The options for `createSessionTranscript`, the same for export, preview and comparison with an export.
+ */
+export function getSessionTranscriptOptions(
+  store: ProjectStore,
+  sessionId: Id,
+  montageMode: MontageMode = "realtime",
+): Required<SessionTranscriptOptions> {
+  const { episodes } = store.getSession(sessionId);
+  return { montageMode: episodes ? montageMode : "realtime", episodes };
 }
 
 /**

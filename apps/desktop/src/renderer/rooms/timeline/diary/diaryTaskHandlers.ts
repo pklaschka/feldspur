@@ -26,6 +26,12 @@ interface DrawDiaryEntryFrameOptions {
   onFreshDiaryEntryChange: (diaryEntryId: string) => void;
 }
 
+/** What the right column does to the session and to the other columns. */
+type ScanPageDiaryEntryListHandlers = Pick<
+  ScanPageDiaryEntryListProps,
+  "onContinueDiaryEntry" | "onDrawExtraFrame" | "onDeleteDiaryEntry" | "onMarkScanPageEmpty"
+>;
+
 /**
  * What a frame drawn on the scan page shown does: while “Weiteren Rahmen ziehen” is on, it becomes a further frame of
  * that entry, which is selected, and the mode ends (one frame per click on the link); otherwise it becomes a new entry,
@@ -84,12 +90,6 @@ export function getScanPageListHandlers(
     },
   };
 }
-
-/** What the right column does to the session and to the other columns. */
-type ScanPageDiaryEntryListHandlers = Pick<
-  ScanPageDiaryEntryListProps,
-  "onContinueDiaryEntry" | "onDrawExtraFrame" | "onDeleteDiaryEntry" | "onMarkScanPageEmpty"
->;
 
 /**
  * The handlers of the right column of the task “Tagebuch” (`ScanPageDiaryEntryList`): “Ja, Rahmen auf S. 4

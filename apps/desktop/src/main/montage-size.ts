@@ -23,8 +23,9 @@ import { getLearnedRatio, learnRatio } from "./learned-ratios.ts";
  * By which factor the real size of the picture differs from the base estimate on this computer: what exports in this
  * quality level taught, otherwise what those in other levels did; 1 without exports.
  */
-export const getLearnedPictureSizeFactor = (quality: MontageQuality): number =>
-  getLearnedRatio("montagePictureSize", quality) ?? 1;
+export function getLearnedPictureSizeFactor(quality: MontageQuality): number {
+  return getLearnedRatio("montagePictureSize", quality) ?? 1;
+}
 
 /** Estimated size in bytes in the format `format` (resolution, frame rate, quality), with the learned factor. */
 export function estimateMontageSize(

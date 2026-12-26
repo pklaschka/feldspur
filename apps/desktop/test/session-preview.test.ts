@@ -11,42 +11,6 @@ import { getSessionPreview } from "../src/main/session-preview.ts";
 let store: ProjectStore;
 let sessionId: string;
 
-const at = (plainTimeString: string) =>
-  toPlainDateTimeMs(Temporal.PlainDate.from("2026-09-14").toPlainDateTime(Temporal.PlainTime.from(plainTimeString)));
-
-/** Adds a file of a device; with a time of day it lies there, in reference time or by the clock of its device. */
-function addSource(
-  id: string,
-  sourceKind: "audio" | "photo" | "diary",
-  fileName: string,
-  {
-    deviceId = null,
-    plainTimeString,
-    clock = "reference",
-  }: { deviceId?: string | null; plainTimeString?: string; clock?: "reference" | "device" } = {},
-): void {
-  store.addSource({
-    id,
-    sessionId,
-    deviceId,
-    sourceKind,
-    originalPath: `/Feld/${fileName}`,
-    fileName,
-    sizeBytes: 1,
-    sha256: createHash("sha256").update(id).digest("hex"),
-    durationMs: sourceKind === "audio" ? toMilliseconds({ minutes: 10 }) : null,
-  });
-  if (plainTimeString)
-    store.addEvidence({
-      sourceId: id,
-      evidenceKind: clock === "reference" ? "manual" : "metadata",
-      clock,
-      plainDateTimeMs: at(plainTimeString),
-      uncertaintyMs: 0,
-      detail: "von Hand",
-    });
-}
-
 beforeEach(() => {
   // Given: two recorders at the same time, a photo, a PDF scan with an entry, and an entry without a scan
   store = ProjectStore.create(":memory:", { projectName: "Zoo" });
@@ -174,3 +138,42 @@ describe("The answer for the room “Vorschau”", () => {
     expect(getDurationMs("episodes")).toBe(getDurationMs("realtime"));
   });
 });
+
+/** Adds a file of a device; with a time of day it lies there, in reference time or by the clock of its device. */
+function addSource(
+  id: string,
+  sourceKind: "audio" | "photo" | "diary",
+  fileName: string,
+  {
+    deviceId = null,
+    plainTimeString,
+    clock = "reference",
+  }: { deviceId?: string | null; plainTimeString?: string; clock?: "reference" | "device" } = {},
+): void {
+  store.addSource({
+    id,
+    sessionId,
+    deviceId,
+    sourceKind,
+    originalPath: `/Feld/${fileName}`,
+    fileName,
+    sizeBytes: 1,
+    sha256: createHash("sha256").update(id).digest("hex"),
+    durationMs: sourceKind === "audio" ? toMilliseconds({ minutes: 10 }) : null,
+  });
+  if (plainTimeString)
+    store.addEvidence({
+      sourceId: id,
+      evidenceKind: clock === "reference" ? "manual" : "metadata",
+      clock,
+      plainDateTimeMs: at(plainTimeString),
+      uncertaintyMs: 0,
+      detail: "von Hand",
+    });
+}
+
+function at(plainTimeString: string) {
+  return toPlainDateTimeMs(
+    Temporal.PlainDate.from("2026-09-14").toPlainDateTime(Temporal.PlainTime.from(plainTimeString)),
+  );
+}

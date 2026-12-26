@@ -9,19 +9,6 @@ import { MAX_TILES } from "@feldspur/media/layout";
 import { applyVolume, closeSharedAudioContext, setListeningGain } from "../../../../platform/volume/index.ts";
 import type { MontageMoment, RunningOriginal } from "./montageMoment.ts";
 
-/**
- * From this distance between the playhead and a playing original on, the original is set anew; in seconds at normal
- * speed. Below it the original runs on by itself, which sounds better than constant correcting.
- */
-const PLAYING_DRIFT_SECONDS = 0.3;
-/**
- * An original is set at most this far ahead of the playhead for the time the jump itself takes, in ms; a jump that takes
- * longer (a drive waking up) says nothing about the next one.
- */
-const MAX_SEEK_LEAD_DURATION_MS = toMilliseconds({ seconds: 2 });
-/** While paused the picture shall be the one at the playhead: about one frame of tolerance, in seconds. */
-const PAUSED_DRIFT_SECONDS = 0.04;
-
 /** What the player knows about the originals of the montage (from the message `load`). */
 export interface MontageOriginals {
   /** Address of each original, by source id. */
@@ -49,6 +36,27 @@ export interface MontagePlaybackState extends Readonly<MontageSoundSettings> {
   playbackRate: number;
 }
 
+/** A cell of the stage, in percent of its width and height. */
+export interface StageCell {
+  leftPercent: number;
+  topPercent: number;
+  widthPercent: number;
+  heightPercent: number;
+}
+
+/**
+ * From this distance between the playhead and a playing original on, the original is set anew; in seconds at normal
+ * speed. Below it the original runs on by itself, which sounds better than constant correcting.
+ */
+const PLAYING_DRIFT_SECONDS = 0.3;
+/**
+ * An original is set at most this far ahead of the playhead for the time the jump itself takes, in ms; a jump that takes
+ * longer (a drive waking up) says nothing about the next one.
+ */
+const MAX_SEEK_LEAD_DURATION_MS = toMilliseconds({ seconds: 2 });
+/** While paused the picture shall be the one at the playhead: about one frame of tolerance, in seconds. */
+const PAUSED_DRIFT_SECONDS = 0.04;
+
 /** Why an original shows no picture and gives no sound, each with the notice in its cell, by the name of its file. */
 export const ORIGINAL_PROBLEMS = {
   /** The file is not at its place (the room said so with `load`). */
@@ -58,14 +66,6 @@ export const ORIGINAL_PROBLEMS = {
 } as const satisfies Record<string, (fileName: string) => string>;
 /** Why an original shows no picture and gives no sound (`ORIGINAL_PROBLEMS`). */
 export type OriginalProblem = keyof typeof ORIGINAL_PROBLEMS;
-
-/** A cell of the stage, in percent of its width and height. */
-export interface StageCell {
-  leftPercent: number;
-  topPercent: number;
-  widthPercent: number;
-  heightPercent: number;
-}
 
 /**
  * The originals as media elements inside the stage. `playMoment` brings them to a moment of the montage; an original

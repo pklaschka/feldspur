@@ -52,28 +52,6 @@ const CHOSEN_EXPORT_FILE_KINDS: readonly ExportFileKind[] = [
 
 const ALL_EXPORT_FILE_KINDS = Object.keys(EXPORT_FILE_KINDS) as ExportFileKind[];
 
-/** The list of files of a session that was exported: `keptKinds` still match, every other chosen file is rewritten. */
-export const createPlannedExportFiles = (keptExportFileKinds: readonly ExportFileKind[]): PlannedExportFile[] =>
-  ALL_EXPORT_FILE_KINDS.map((exportFileKind) => {
-    const isChosen = CHOSEN_EXPORT_FILE_KINDS.includes(exportFileKind);
-    return {
-      exportFileKind,
-      isChosen,
-      nextAction: !isChosen ? "none" : keptExportFileKinds.includes(exportFileKind) ? "keep" : "write",
-      sizeBytes: FILE_SIZE_BYTES[exportFileKind],
-      isSizeEstimated: !isChosen,
-    };
-  });
-
-/** The files of a running or ended export: the first `doneCount` lie in the folder, the next has `nextState`. */
-export const createExportFiles = (doneCount: number, nextState: ExportFileState): ExportFileProgress[] =>
-  CHOSEN_EXPORT_FILE_KINDS.map((exportFileKind, index) => ({
-    exportFileKind,
-    name: exportFileKind,
-    state: index < doneCount ? "done" : index === doneCount ? nextState : "pending",
-    sizeBytes: index < doneCount ? FILE_SIZE_BYTES[exportFileKind] : null,
-  }));
-
 /** An export of two days after the session; a transcript was imported and a clock set since. */
 export const LAST_EXPORT: LastSessionExport = {
   exportedAt: "2026-09-16T16:20:00Z",
@@ -137,15 +115,6 @@ export const EXPORT_RUN: ExportRun = {
   projectSessions: null,
 };
 
-/** An error as the main process reports it in an outcome. */
-export const createWireError = (code: string, params: WireError["params"]): WireError => ({
-  code,
-  origin: code.split(".")[0]!,
-  kind: "outside",
-  params,
-  message: `${code} ${JSON.stringify(params)}`,
-});
-
 /** An export that just finished, with two originals missing. */
 export const WRITTEN: Extract<SessionExportOutcomeWithoutStartDefaults, { outcomeKind: "written" }> = {
   outcomeKind: "written",
@@ -202,3 +171,38 @@ export const HELD: SessionExportOutcomeWithoutStartDefaults = {
     warnings: [FIRST_SOURCE!.id, SECOND_SOURCE!.id],
   },
 };
+
+/** The list of files of a session that was exported: `keptKinds` still match, every other chosen file is rewritten. */
+export function createPlannedExportFiles(keptExportFileKinds: readonly ExportFileKind[]): PlannedExportFile[] {
+  return ALL_EXPORT_FILE_KINDS.map((exportFileKind) => {
+    const isChosen = CHOSEN_EXPORT_FILE_KINDS.includes(exportFileKind);
+    return {
+      exportFileKind,
+      isChosen,
+      nextAction: !isChosen ? "none" : keptExportFileKinds.includes(exportFileKind) ? "keep" : "write",
+      sizeBytes: FILE_SIZE_BYTES[exportFileKind],
+      isSizeEstimated: !isChosen,
+    };
+  });
+}
+
+/** The files of a running or ended export: the first `doneCount` lie in the folder, the next has `nextState`. */
+export function createExportFiles(doneCount: number, nextState: ExportFileState): ExportFileProgress[] {
+  return CHOSEN_EXPORT_FILE_KINDS.map((exportFileKind, index) => ({
+    exportFileKind,
+    name: exportFileKind,
+    state: index < doneCount ? "done" : index === doneCount ? nextState : "pending",
+    sizeBytes: index < doneCount ? FILE_SIZE_BYTES[exportFileKind] : null,
+  }));
+}
+
+/** An error as the main process reports it in an outcome. */
+export function createWireError(code: string, params: WireError["params"]): WireError {
+  return {
+    code,
+    origin: code.split(".")[0]!,
+    kind: "outside",
+    params,
+    message: `${code} ${JSON.stringify(params)}`,
+  };
+}

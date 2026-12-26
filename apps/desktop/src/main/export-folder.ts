@@ -16,20 +16,21 @@ import {
 } from "@feldspur/media";
 import type { ExportFolderReadiness } from "../shared/api.ts";
 
+/** A folder a session could be exported into. */
+interface SessionFolder {
+  folder: string;
+  /** Common name prefix of the export's files. */
+  baseName: string;
+  sessionId: string;
+}
+
+/** What the system puts into folders by itself; does not make a folder someone's own. */
+const SYSTEM_FILE_NAME = /^(?:\..*|Thumbs\.db|desktop\.ini)$/i;
+
 /** Whether `path` is a folder; false also if it cannot be looked at. */
 export function isFolder(path: string): boolean {
   try {
     return statSync(path).isDirectory();
-  } catch {
-    return false;
-  }
-}
-
-/** Whether Feldspur may write into a folder, as far as the system says so beforehand. */
-function isWritable(folder: string): boolean {
-  try {
-    accessSync(folder, constants.W_OK);
-    return true;
   } catch {
     return false;
   }
@@ -40,63 +41,6 @@ export function getExportFolderReadiness(exportFolder: string | null): ExportFol
   if (!exportFolder) return "notChosen";
   if (!isFolder(exportFolder)) return "missing";
   return isWritable(exportFolder) ? "ready" : "notWritable";
-}
-
-/** What the system puts into folders by itself; does not make a folder someone's own. */
-const SYSTEM_FILE_NAME = /^(?:\..*|Thumbs\.db|desktop\.ini)$/i;
-
-/** A folder a session could be exported into. */
-interface SessionFolder {
-  folder: string;
-  /** Common name prefix of the export's files. */
-  baseName: string;
-  sessionId: string;
-}
-
-/**
- * Whether the export in a folder says that it comes from another session (`getExportSessionIds`): one of another
- * project with the same date and title, for example of a colleague on a shared network drive.
- */
-const isOfOtherSession = ({ folder, baseName, sessionId }: SessionFolder): boolean =>
-  [...getExportSessionIds(folder, baseName)].some((exportedSessionId) => exportedSessionId !== sessionId);
-
-/**
- * Whether something lies in a folder that no export of this session made: a folder like “2026-09-14_Wochenmarkt” is
- * easily one the person created, with their own files in it. An empty one is free. An export says itself which session
- * it comes from; one from up to v0.5.0 does not and counts as this session's by the names of its document variables or
- * companion log.
- */
-function isForeignFolder(sessionFolder: SessionFolder): boolean {
-  const { folder, baseName } = sessionFolder;
-  let fileNames: string[];
-  try {
-    fileNames = readdirSync(folder).filter((fileName) => !SYSTEM_FILE_NAME.test(fileName));
-  } catch (error) {
-    return (error as NodeJS.ErrnoException).code !== "ENOENT";
-  }
-  if (!fileNames.length) return false;
-  const pathKeysInFolder = new Set(fileNames.map((fileName) => toPathKey(join(folder, fileName))));
-  const isExport = [
-    FILE_NAME_BY_EXPORT_FILE_KIND.documentVariables(baseName),
-    FILE_NAME_BY_EXPORT_FILE_KIND.companionLog(baseName),
-  ].some((fileName) => pathKeysInFolder.has(toPathKey(join(folder, fileName))));
-  return !isExport || isOfOtherSession(sessionFolder);
-}
-
-/**
- * Whether what lies in the folder of one of the session's own records is still that export. The record outlives the
- * folder: the person may have deleted it and put one of their own in its place, or another drive has the same path.
- * One file of the export is enough, by its name or untouched since; an export that did not finish may have left none
- * that the record names.
- */
-function isExportStillThere({ folder, files, fileStamps, isIncomplete }: ExportRecord, sessionFolder: SessionFolder) {
-  if (isOfOtherSession(sessionFolder)) return false;
-  if (isIncomplete || !isForeignFolder(sessionFolder)) return true;
-  return files.some((fileName) => {
-    const path = join(folder, fileName);
-    if (!existsSync(path)) return false;
-    return fileName.startsWith(sessionFolder.baseName) || getFileStampText(path) === fileStamps[fileName];
-  });
 }
 
 /**
@@ -180,4 +124,61 @@ export function findFormerSessionExportFolder(store: ProjectStore, sessionId: st
 /** Folder of the montage caches, one subfolder per session. */
 export function getMontageCacheRoot(): string {
   return join(app.getPath("userData"), "Montage-Zwischenspeicher");
+}
+
+/** Whether Feldspur may write into a folder, as far as the system says so beforehand. */
+function isWritable(folder: string): boolean {
+  try {
+    accessSync(folder, constants.W_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether what lies in the folder of one of the session's own records is still that export. The record outlives the
+ * folder: the person may have deleted it and put one of their own in its place, or another drive has the same path.
+ * One file of the export is enough, by its name or untouched since; an export that did not finish may have left none
+ * that the record names.
+ */
+function isExportStillThere({ folder, files, fileStamps, isIncomplete }: ExportRecord, sessionFolder: SessionFolder) {
+  if (isOfOtherSession(sessionFolder)) return false;
+  if (isIncomplete || !isForeignFolder(sessionFolder)) return true;
+  return files.some((fileName) => {
+    const path = join(folder, fileName);
+    if (!existsSync(path)) return false;
+    return fileName.startsWith(sessionFolder.baseName) || getFileStampText(path) === fileStamps[fileName];
+  });
+}
+
+/**
+ * Whether the export in a folder says that it comes from another session (`getExportSessionIds`): one of another
+ * project with the same date and title, for example of a colleague on a shared network drive.
+ */
+function isOfOtherSession({ folder, baseName, sessionId }: SessionFolder): boolean {
+  return [...getExportSessionIds(folder, baseName)].some((exportedSessionId) => exportedSessionId !== sessionId);
+}
+
+/**
+ * Whether something lies in a folder that no export of this session made: a folder like “2026-09-14_Wochenmarkt” is
+ * easily one the person created, with their own files in it. An empty one is free. An export says itself which session
+ * it comes from; one from up to v0.5.0 does not and counts as this session's by the names of its document variables or
+ * companion log.
+ */
+function isForeignFolder(sessionFolder: SessionFolder): boolean {
+  const { folder, baseName } = sessionFolder;
+  let fileNames: string[];
+  try {
+    fileNames = readdirSync(folder).filter((fileName) => !SYSTEM_FILE_NAME.test(fileName));
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code !== "ENOENT";
+  }
+  if (!fileNames.length) return false;
+  const pathKeysInFolder = new Set(fileNames.map((fileName) => toPathKey(join(folder, fileName))));
+  const isExport = [
+    FILE_NAME_BY_EXPORT_FILE_KIND.documentVariables(baseName),
+    FILE_NAME_BY_EXPORT_FILE_KIND.companionLog(baseName),
+  ].some((fileName) => pathKeysInFolder.has(toPathKey(join(folder, fileName))));
+  return !isExport || isOfOtherSession(sessionFolder);
 }

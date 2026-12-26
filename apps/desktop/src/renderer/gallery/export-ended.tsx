@@ -18,10 +18,6 @@ import {
 import { SESSION_ID } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
 
-/** The room with what the main process would answer in this case. */
-const showRoom = (options: ExportStandInOptions) =>
-  showApp(`/session/${SESSION_ID}/export`, createExportStandIns(options));
-
 /** The ways an export can end, each with its card. */
 export const ENDED_EXPORT_STATES: readonly GalleryState[] = [
   {
@@ -176,3 +172,8 @@ export const ENDED_EXPORT_STATES: readonly GalleryState[] = [
     }),
   },
 ];
+
+/** The room with what the main process would answer in this case. */
+function showRoom(options: ExportStandInOptions) {
+  return showApp(`/session/${SESSION_ID}/export`, createExportStandIns(options));
+}

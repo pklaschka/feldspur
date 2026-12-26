@@ -87,21 +87,6 @@ export function SessionHead(props: { session: ProjectSession; room: string }) {
 }
 
 /**
- * Whether the work of the open room is done in the session (`RoomEntry.isWorkDone`), so that the way on is the main
- * button. Reads the session's view from the cache without waiting for it: the room loads it, and until then the
- * button stays as it is.
- */
-function useIsRoomWorkDone(sessionId: string, roomId: string): boolean {
-  const platform = usePlatform();
-  const isWorkDone = findRoom(roomId)?.isWorkDone;
-  const { data: sessionView } = useQuery({
-    ...getSessionViewQuery(platform, sessionId),
-    enabled: isWorkDone !== undefined,
-  });
-  return isWorkDone !== undefined && sessionView !== undefined && isWorkDone(sessionView);
-}
-
-/**
  * The button that leads on to the next room (“Weiter zur Transkription”), with a tooltip that says what is done there
  * and the key that opens it, as in the design.
  *
@@ -167,4 +152,19 @@ function RoomTab(props: { sessionId: string; roomId: string; command: Command })
       </Tooltip>
     </>
   );
+}
+
+/**
+ * Whether the work of the open room is done in the session (`RoomEntry.isWorkDone`), so that the way on is the main
+ * button. Reads the session's view from the cache without waiting for it: the room loads it, and until then the
+ * button stays as it is.
+ */
+function useIsRoomWorkDone(sessionId: string, roomId: string): boolean {
+  const platform = usePlatform();
+  const isWorkDone = findRoom(roomId)?.isWorkDone;
+  const { data: sessionView } = useQuery({
+    ...getSessionViewQuery(platform, sessionId),
+    enabled: isWorkDone !== undefined,
+  });
+  return isWorkDone !== undefined && sessionView !== undefined && isWorkDone(sessionView);
 }

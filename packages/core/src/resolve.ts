@@ -141,14 +141,6 @@ export interface ConflictSummary {
   staleBecause: { evidenceId: Id; decidedDifferenceMs: number | null; currentDifferenceMs: number }[];
 }
 
-const NO_CONFLICT: ConflictSummary = {
-  state: "none",
-  severity: null,
-  worstDifferenceMs: 0,
-  count: 0,
-  staleBecause: [],
-};
-
 /**
  * Position of a source on the timeline (`PlainDateTimeMs`, device clock already corrected) with reason, status and
  * comparison of all evidence. `apps/desktop/src/main/view-sources.ts` builds the source's view for the UI
@@ -226,16 +218,6 @@ export interface ContextItem {
   mentionedBy: { diaryEntryId: Id; notedAtPlainDateTimeMs: PlainDateTimeMs }[];
 }
 
-/**
- * Build the key of a context item as it appears in `DiaryEntry.contextRefs`. A diary entry's key keeps the prefix
- * “entry:” from before diary entries were called so in the code: the keys are stored in project files, renaming the
- * prefix would need a migration of `diary_entries.context_refs` for no gain.
- */
-export const contextKey = {
-  diaryEntry: (id: Id) => `entry:${id}`,
-  source: (id: Id) => `source:${id}`,
-};
-
 /** Result of a session's time resolution. Sources without a position are missing from `placements`. */
 export interface ResolveResult {
   /** Context items in export order (empty if there are none). */
@@ -251,6 +233,58 @@ export interface ResolveResult {
   /** Contradictions between anchors and already certain positions. */
   anchorConflicts: { anchorId: Id; differenceMs: number }[];
 }
+
+/** A piece of time evidence, converted into a possible start of the source. */
+interface Candidate {
+  evidence: TimeEvidence;
+  /**
+   * Date and time at the session's place according to the evidence (reading and time zone of the device clock applied,
+   * offset not yet).
+   */
+  plainDateTimeMs: PlainDateTimeMs;
+  /** Start of the source if this evidence applied (device clock offset subtracted). */
+  startPlainDateTimeMs: number;
+  uncertaintyMs: number;
+  correctionMs: number;
+  /** True time or device clock with a known offset. Only such positions are “certain” without confirmation. */
+  trusted: boolean;
+  /** Which clock `startPlainDateTimeMs` follows (`Placement.clock`); a confirmation can follow the device clock. */
+  clock: EvidenceClock;
+}
+
+/**
+ * Where a context item lies, for its order among those without a desired position: first the diary by scan, further
+ * image, page and position, then photos and notes by short label, as in the notebook.
+ */
+interface ContextLocation {
+  /** Which kind of context item it is; the groups follow each other as `CONTEXT_LOCATION_GROUPS` lists them. */
+  group: ContextLocationGroup;
+  /** Short label of the scan or file; null if it is unknown (sorts last in its group). */
+  label: string | null;
+  /** Short label of the further image of a page the frame lies on; empty on the main file. */
+  furtherImageLabel: string;
+  scanPageIndex: number;
+  y: number;
+  x: number;
+}
+
+const NO_CONFLICT: ConflictSummary = {
+  state: "none",
+  severity: null,
+  worstDifferenceMs: 0,
+  count: 0,
+  staleBecause: [],
+};
+
+/**
+ * Build the key of a context item as it appears in `DiaryEntry.contextRefs`. A diary entry's key keeps the prefix
+ * “entry:” from before diary entries were called so in the code: the keys are stored in project files, renaming the
+ * prefix would need a migration of `diary_entries.context_refs` for no gain.
+ */
+export const contextKey = {
+  diaryEntry: (id: Id) => `entry:${id}`,
+  source: (id: Id) => `source:${id}`,
+};
 
 /** From this uncertainty on a position no longer counts as “certain”. */
 export const OK_UNCERTAINTY_MS = toMilliseconds({ seconds: 2 });
@@ -271,35 +305,6 @@ const HOURS_GRID_MAX_UNCERTAINTY_MS = toMilliseconds({ minutes: 2 });
 const HOURS_SHIFT_MIN_MS = toMilliseconds({ minutes: 30 });
 const HOURS_SHIFT_MAX_MS = toMilliseconds({ hours: 14 });
 
-/** Limit up to which an offset still counts as rounding. */
-export function getRoundingLimit(allowedMs: number): number {
-  return Math.min(ROUNDING_MAX_MS, Math.max(allowedMs + ROUNDING_EXTRA_MS, 2 * allowedMs));
-}
-
-/**
- * Classify the offset of a piece of evidence from the position used.
- * Rounding: at most 5 s above the allowed offset or up to twice it, never more than 60 s. That way neither a file name
- * exact to the minute that rounded the minute up interferes, nor a file name the camera only wrote when closing the
- * file.
- */
-export function assessDeviation(
-  differenceMs: number,
-  allowedMs: number,
-): { verdict: "agrees" | "rounding" | "conflict"; severity?: ConflictSeverity; hours?: boolean } {
-  const absoluteDifferenceMs = Math.abs(differenceMs);
-  if (absoluteDifferenceMs <= allowedMs) return { verdict: "agrees" };
-  if (absoluteDifferenceMs <= getRoundingLimit(allowedMs)) return { verdict: "rounding" };
-  const severity: ConflictSeverity = absoluteDifferenceMs >= STRONG_CONFLICT_MS ? "strong" : "clear";
-  // An even shift only if the values are precise enough for a grid to stand out at all.
-  const rest = absoluteDifferenceMs % QUARTER_HOUR_MS;
-  const hours =
-    allowedMs <= HOURS_GRID_MAX_UNCERTAINTY_MS &&
-    absoluteDifferenceMs >= HOURS_SHIFT_MIN_MS &&
-    absoluteDifferenceMs <= HOURS_SHIFT_MAX_MS &&
-    Math.min(rest, QUARTER_HOUR_MS - rest) <= Math.max(allowedMs, MINUTE_ONLY_MS);
-  return hours ? { verdict: "conflict", severity, hours } : { verdict: "conflict", severity };
-}
-
 /** Kind of evidence as a word for the reason (`formatChoiceReason`). */
 const EVIDENCE_KIND_SENTENCE: Record<EvidenceKind, string> = {
   metadata: "Metadaten",
@@ -309,27 +314,6 @@ const EVIDENCE_KIND_SENTENCE: Record<EvidenceKind, string> = {
   manual: "Handeingabe",
   checked: "Entscheidung",
 };
-
-/** Precision in words: “sekundengenau”, “nur Minute”, “auf 15 Minuten genau”. */
-export function formatPrecision(uncertaintyMs: number): string {
-  const uncertainty = Temporal.Duration.from({ milliseconds: Math.round(uncertaintyMs) });
-  if (uncertainty.total("seconds") < 1.5) return "sekundengenau";
-  if (uncertaintyMs === MINUTE_ONLY_MS) return "nur Minute";
-  if (uncertainty.total("minutes") < 1) return `auf ${Math.round(uncertainty.total("seconds"))} Sekunden genau`;
-  if (uncertainty.total("hours") < 1) {
-    const minuteCount = Math.round(uncertainty.total("minutes"));
-    return minuteCount === 1 ? "auf 1 Minute genau" : `auf ${minuteCount} Minuten genau`;
-  }
-  return `auf ${formatDuration(uncertaintyMs)} genau`;
-}
-
-/**
- * Independent errors (reading errors of two clocks, anchors) do not add up
- * linearly but as the root of the sum of squares.
- */
-export function combineUncertainty(...parts: number[]): number {
-  return Math.round(Math.sqrt(parts.reduce((sumOfSquares, part) => sumOfSquares + part * part, 0)));
-}
 
 /** Precedence of kinds for otherwise equally good evidence (smaller wins); last criterion in `pickBest`. */
 const EVIDENCE_KIND_RANK: Record<EvidenceKind, number> = {
@@ -341,359 +325,16 @@ const EVIDENCE_KIND_RANK: Record<EvidenceKind, number> = {
   spoken: 4,
 };
 
-/** A piece of time evidence, converted into a possible start of the source. */
-interface Candidate {
-  evidence: TimeEvidence;
-  /**
-   * Date and time at the session's place according to the evidence (reading and time zone of the device clock applied,
-   * offset not yet).
-   */
-  plainDateTimeMs: PlainDateTimeMs;
-  /** Start of the source if this evidence applied (device clock offset subtracted). */
-  startPlainDateTimeMs: number;
-  uncertaintyMs: number;
-  correctionMs: number;
-  /** True time or device clock with a known offset. Only such positions are “certain” without confirmation. */
-  trusted: boolean;
-  /** Which clock `startPlainDateTimeMs` follows (`Placement.clock`); a confirmation can follow the device clock. */
-  clock: EvidenceClock;
-}
-
-/** Step 1: clocks from the devices' stored details. */
-function getInitialClocks(devices: Device[]): Map<Id, DeviceClock> {
-  const clocks = new Map<Id, DeviceClock>();
-  for (const device of devices) {
-    if (device.isReference) {
-      clocks.set(device.id, { deviceId: device.id, offsetMs: 0, uncertaintyMs: 0, basis: "reference" });
-    } else if (device.offsetBasis === "manual" || device.offsetBasis === "anchor") {
-      clocks.set(device.id, {
-        deviceId: device.id,
-        offsetMs: device.clockOffsetMs,
-        uncertaintyMs: device.clockOffsetUncertaintyMs,
-        basis: device.offsetBasis,
-      });
-    } else {
-      clocks.set(device.id, { deviceId: device.id, offsetMs: null, uncertaintyMs: 0, basis: "unknown" });
-    }
-  }
-  return clocks;
-}
-
-/**
- * Date and time at the session's place according to the device clock: timestamps marked as UTC converted depending on
- * the device setting, local-time stamps from the device clock's time zone into the session's. A device clock that stood
- * on a wrong day (`Device.dateShiftDays`) is put on the right one; evidence that does not come from that clock is left
- * alone.
- */
-export function getEffectivePlainDateTimeMs(
-  evidence: TimeEvidence,
-  device: Device | undefined,
-  timeZone: string,
-): PlainDateTimeMs {
-  const correctionDays = evidence.clock === "device" ? (device?.dateShiftDays ?? 0) : 0;
-  if (evidence.epochMs !== null && device?.timestampsAreUTC)
-    return addDays(convertEpochMsToPlainDateTimeMs(evidence.epochMs, timeZone), correctionDays);
-  if (evidence.clock === "device" && device?.timeZone && device.timeZone !== timeZone)
-    return addDays(
-      convertEpochMsToPlainDateTimeMs(
-        convertPlainDateTimeMsToEpochMs(evidence.plainDateTimeMs, device.timeZone),
-        timeZone,
-      ),
-      correctionDays,
-    );
-  return addDays(evidence.plainDateTimeMs, correctionDays);
-}
-
-/**
- * The evidence of a file that says best what its device's clock showed: of its switched-on evidence from the device
- * clock the most precise, at equal precision by kind (`EVIDENCE_KIND_RANK`). Syncing a clock measures against it (anchors,
- * announced times, a time read off and entered by hand), and the view tells the UI what it says
- * (`getDeviceClockStartPlainDateTimeMs`), so that what the UI shows and what is stored come from the same evidence.
- *
- * @param evidence The file's evidence, switched on or off.
- * @returns `undefined` if the file carries no switched-on time of its device's clock.
- */
-export function findDeviceClockEvidence(evidence: readonly TimeEvidence[]): TimeEvidence | undefined {
-  return evidence
-    .filter((evidenceItem) => evidenceItem.enabled && evidenceItem.clock === "device")
-    .toSorted(
-      (a, b) =>
-        a.uncertaintyMs - b.uncertaintyMs || EVIDENCE_KIND_RANK[a.evidenceKind] - EVIDENCE_KIND_RANK[b.evidenceKind],
-    )[0];
-}
-
-/**
- * What the device's clock showed at the start of a file, by one piece of its evidence from that clock: reading and
- * time zone of the clock and its date correction applied, its offset not. Add a point in the file (`…MediaMs`) to get
- * what the clock showed there.
- */
-export function getDeviceClockStartPlainDateTimeMs(
-  deviceClockEvidence: TimeEvidence,
-  device: Device | undefined,
-  timeZone: string,
-): PlainDateTimeMs {
-  return getEffectivePlainDateTimeMs(deviceClockEvidence, device, timeZone) - deviceClockEvidence.atMediaMs;
-}
-
-/** Convert a source's evidence into candidates; `withDisabled` includes switched-off ones for the comparison. */
-function getCandidates(
-  evidence: TimeEvidence[],
-  device: Device | undefined,
-  clock: DeviceClock | undefined,
-  timeZone: string,
-  withDisabled = false,
-): Candidate[] {
-  const candidates = evidence
-    .filter((ev) => withDisabled || ev.enabled)
-    .map((evidenceItem): Candidate => {
-      const plainDateTimeMs = getEffectivePlainDateTimeMs(evidenceItem, device, timeZone);
-      if (evidenceItem.clock === "reference") {
-        return {
-          evidence: evidenceItem,
-          plainDateTimeMs,
-          startPlainDateTimeMs: plainDateTimeMs - evidenceItem.atMediaMs,
-          uncertaintyMs: evidenceItem.uncertaintyMs,
-          correctionMs: 0,
-          trusted: true,
-          clock: "reference",
-        };
-      }
-      const known = clock?.offsetMs != null;
-      const offset = clock?.offsetMs ?? 0;
-      // If the offset was computed from exactly this evidence, its reading error cancels out.
-      const offsetUnc =
-        clock?.viaEvidenceId === evidenceItem.id
-          ? Math.sqrt(Math.max(0, clock.uncertaintyMs ** 2 - evidenceItem.uncertaintyMs ** 2))
-          : combineUncertainty(clock?.uncertaintyMs ?? 0, evidenceItem.uncertaintyMs);
-      return {
-        evidence: evidenceItem,
-        plainDateTimeMs,
-        startPlainDateTimeMs: plainDateTimeMs - evidenceItem.atMediaMs - offset,
-        uncertaintyMs: Math.round(offsetUnc),
-        correctionMs: -offset,
-        trusted: known,
-        clock: "device",
-      };
-    });
-  return followBasis(candidates);
-}
-
-/**
- * A confirmation (“geprüft”, also a decided weighing) records which evidence the position follows. If this evidence
- * depends on the device clock, the confirmed position moves along when the clock is synced more precisely later (e.g.
- * via fine alignment): the evidence was confirmed, not a fixed time of day.
- */
-function followBasis(candidates: Candidate[]): Candidate[] {
-  return candidates.map((candidate) => {
-    const decision = candidate.evidence.evidenceKind === "checked" ? candidate.evidence.decision : null;
-    if (!decision?.placementBasisId) return candidate;
-    const basis = candidates.find(
-      (basisCandidate) =>
-        basisCandidate.evidence.id === decision.placementBasisId &&
-        basisCandidate.evidence.enabled &&
-        basisCandidate.evidence.clock === "device",
-    );
-    if (!basis) return candidate;
-    const seenDifferenceMs =
-      decision.seen.find((seenEvidence) => seenEvidence.id === decision.placementBasisId)?.differenceMs ?? 0;
-    return {
-      ...candidate,
-      startPlainDateTimeMs: basis.startPlainDateTimeMs - seenDifferenceMs,
-      plainDateTimeMs: basis.startPlainDateTimeMs - seenDifferenceMs,
-      uncertaintyMs: basis.uncertaintyMs,
-      clock: "device",
-    };
-  });
-}
-
-/**
- * Choose the evidence that applies: confirmed, then by hand, then trustworthy before unsynced, then the most precise,
- * finally by kind (`EVIDENCE_KIND_RANK`).
- */
-function pickBest(candidates: Candidate[]): Candidate | undefined {
-  return candidates.toSorted((candidateA, candidateB) => {
-    // Confirmed before by hand: a new manual entry removes the confirmation (apps/desktop/src/main/edits.ts).
-    for (const evidenceKind of ["checked", "manual"] as const)
-      if ((candidateA.evidence.evidenceKind === evidenceKind) !== (candidateB.evidence.evidenceKind === evidenceKind))
-        return candidateA.evidence.evidenceKind === evidenceKind ? -1 : 1;
-    if (candidateA.trusted !== candidateB.trusted) return candidateA.trusted ? -1 : 1;
-    if (candidateA.uncertaintyMs !== candidateB.uncertaintyMs)
-      return candidateA.uncertaintyMs - candidateB.uncertaintyMs;
-    return EVIDENCE_KIND_RANK[candidateA.evidence.evidenceKind] - EVIDENCE_KIND_RANK[candidateB.evidence.evidenceKind];
-  })[0];
-}
-
-/** UTC timestamp → day in the computer's time zone: “20.09.2026”. */
-const formatDate = (plainDateString: string) => {
-  let zoned: Temporal.ZonedDateTime;
-  try {
-    zoned = Temporal.Instant.from(plainDateString).toZonedDateTimeISO(Temporal.Now.timeZoneId());
-  } catch {
-    // No readable timestamp: better the raw text than aborting time resolution.
-    return plainDateString;
-  }
-  return `${String(zoned.day).padStart(2, "0")}.${String(zoned.month).padStart(2, "0")}.${zoned.year}`;
-};
-
-/** Why exactly this evidence applies, as part of a sentence (“genaueste Angabe (sekundengenau statt nur Minute)”). */
-function formatChoiceReason(best: Candidate, candidates: Candidate[]): string {
-  if (best.evidence.evidenceKind === "checked")
-    return best.evidence.decision
-      ? `deine Entscheidung vom ${formatDate(best.evidence.decision.at)}`
-      : "von dir geprüft";
-  const others = candidates.filter((candidate) => candidate !== best);
-  if (!others.length) return "einziger Zeitbeleg";
-  if (best.evidence.evidenceKind === "manual") return "von Hand eingetragen, das geht vor gelesenen Zeiten";
-  const next = pickBest(others)!;
-  if (best.trusted && !next.trusted) return "einzige Angabe, die nicht an einer unabgeglichenen Uhr hängt";
-  if (best.uncertaintyMs < next.uncertaintyMs) {
-    const [bestPrecision, nextPrecision] = [formatPrecision(best.uncertaintyMs), formatPrecision(next.uncertaintyMs)];
-    return bestPrecision === nextPrecision
-      ? `etwas genauer als ${EVIDENCE_KIND_SENTENCE[next.evidence.evidenceKind]}`
-      : `genaueste Angabe (${bestPrecision} statt ${nextPrecision})`;
-  }
-  if (best.evidence.evidenceKind !== next.evidence.evidenceKind)
-    return `bei gleicher Genauigkeit gehen ${EVIDENCE_KIND_SENTENCE[best.evidence.evidenceKind]} vor ${EVIDENCE_KIND_SENTENCE[next.evidence.evidenceKind]}`;
-  return "erste von gleich guten Angaben";
-}
-
-/**
- * Compare every piece of evidence (including switched-off ones) with the one used.
- * If both come from the same device clock, the uncertainty of the clock offset cancels out: only the reading
- * uncertainty of the two pieces of evidence counts.
- */
-function compareEvidence(
-  best: Candidate,
-  all: Candidate[],
-  device: Device | undefined,
-  clock: DeviceClock | undefined,
-  timeZone: string,
-): EvidenceComparison[] {
-  const alt = device ? { ...device, timestampsAreUTC: !device.timestampsAreUTC } : undefined;
-  // Start in the other reading UTC/local time; null if the evidence carries no UTC stamp.
-  const getAlternativeStart = (candidate: Candidate) =>
-    candidate.evidence.epochMs !== null && alt
-      ? candidate.startPlainDateTimeMs +
-        (getEffectivePlainDateTimeMs(candidate.evidence, alt, timeZone) - candidate.plainDateTimeMs)
-      : null;
-  const out = all.map((candidate): EvidenceComparison => {
-    const base = {
-      evidenceId: candidate.evidence.id,
-      evidenceKind: candidate.evidence.evidenceKind,
-      startPlainDateTimeMs: candidate.startPlainDateTimeMs,
-      uncertaintyMs: candidate.uncertaintyMs,
-      evidencePlainDateTimeMs: candidate.evidence.plainDateTimeMs,
-      convertedFromUTC: candidate.evidence.epochMs !== null && !!device?.timestampsAreUTC,
-      correctionMs: candidate.correctionMs,
-      differenceMs: candidate.startPlainDateTimeMs - best.startPlainDateTimeMs,
-      enabled: candidate.evidence.enabled,
-    };
-    if (candidate.evidence.id === best.evidence.id) return { ...base, allowedMs: 0, verdict: "chosen" };
-    const sameClock = candidate.evidence.clock === "device" && best.evidence.clock === "device";
-    const allowedMs =
-      (sameClock
-        ? combineUncertainty(candidate.evidence.uncertaintyMs, best.evidence.uncertaintyMs)
-        : combineUncertainty(candidate.uncertaintyMs, best.uncertaintyMs)) + CONFLICT_TOLERANCE_MS;
-    const assessment = assessDeviation(base.differenceMs, allowedMs);
-    if (assessment.verdict !== "conflict") return { ...base, allowedMs, verdict: assessment.verdict };
-    // True time against a clock with unknown offset: exactly what is to be expected.
-    if (candidate.trusted !== best.trusted) return { ...base, allowedMs, verdict: "unsynced" };
-    const comparison: EvidenceComparison = { ...base, allowedMs, verdict: "conflict", severity: assessment.severity! };
-    const limit = getRoundingLimit(allowedMs);
-    const cAlt = getAlternativeStart(candidate);
-    const bAlt = getAlternativeStart(best);
-    if (cAlt !== null && Math.abs(cAlt - best.startPlainDateTimeMs) <= limit)
-      return { ...comparison, cause: "utc", utcEvidenceId: candidate.evidence.id };
-    if (bAlt !== null && Math.abs(candidate.startPlainDateTimeMs - bAlt) <= limit)
-      return { ...comparison, cause: "utc", utcEvidenceId: best.evidence.id };
-    if (assessment.hours) return { ...comparison, cause: "hours" };
-    const mixed = (candidate.evidence.clock === "reference") !== (best.evidence.clock === "reference");
-    if (mixed && clock && clock.basis !== "unknown") return { ...comparison, cause: "clock" };
-    return comparison;
-  });
-  return out.toSorted((a, b) => Number(b.verdict === "chosen") - Number(a.verdict === "chosen"));
-}
-
-/** Summarize contradictions and check a decision (“geprüft” evidence) against today's state. */
-function summarizeConflicts(best: Candidate, comparison: EvidenceComparison[]): ConflictSummary {
-  const live = comparison.filter((liveComparison) => liveComparison.enabled && liveComparison.verdict === "conflict");
-  const checked = best.evidence.evidenceKind === "checked";
-  const decision = checked ? best.evidence.decision : null;
-  const staleBecause: ConflictSummary["staleBecause"] = [];
-  if (decision) {
-    for (const liveCandidate of live) {
-      const seen = decision.seen.find((seenEvidence) => seenEvidence.id === liveCandidate.evidenceId);
-      if (!seen)
-        staleBecause.push({
-          evidenceId: liveCandidate.evidenceId,
-          decidedDifferenceMs: null,
-          currentDifferenceMs: liveCandidate.differenceMs,
-        });
-      else if (Math.abs(seen.differenceMs - liveCandidate.differenceMs) > liveCandidate.allowedMs)
-        staleBecause.push({
-          evidenceId: liveCandidate.evidenceId,
-          decidedDifferenceMs: seen.differenceMs,
-          currentDifferenceMs: liveCandidate.differenceMs,
-        });
-    }
-  }
-  if (!live.length) return NO_CONFLICT;
-  const worst = live.reduce((worstSoFar, liveComparison) =>
-    Math.abs(liveComparison.differenceMs) > Math.abs(worstSoFar.differenceMs) ? liveComparison : worstSoFar,
-  );
-  return {
-    state: staleBecause.length ? "stale" : checked ? "decided" : "open",
-    severity: live.some((liveComparison) => liveComparison.severity === "strong") ? "strong" : "clear",
-    worstDifferenceMs: worst.differenceMs,
-    count: live.length,
-    staleBecause,
-  };
-}
-
-/** Diary pages (scans) have no time evidence of their own: they lie where their dated entries were noted. */
-function placeDiaryPages(
-  input: ResolveInput,
-  diaryEntryPlacements: Map<Id, DiaryEntryPlacement>,
-  placements: Map<Id, Placement>,
-): void {
-  // Frames on further images of a page count for its main image.
-  const mainImageIdBySourceId = new Map(input.sources.map((source) => [source.id, source.mainImageId ?? source.id]));
-  for (const source of input.sources) {
-    if (source.sourceKind !== "diary" || source.mainImageId) continue;
-    // Context entries and margin notes do not fix a page and are not missing either: they do not belong in the
-    // chronology on their own.
-    const diaryEntries = input.diaryEntries.filter(
-      (diaryEntry) =>
-        getDiaryEntryKind(diaryEntry) === "timed" &&
-        diaryEntry.frames.some((frame) => mainImageIdBySourceId.get(frame.sourceId) === source.id),
-    );
-    const placed = diaryEntries
-      .map((diaryEntry) => diaryEntryPlacements.get(diaryEntry.id))
-      .filter((diaryEntryPlacement): diaryEntryPlacement is DiaryEntryPlacement => !!diaryEntryPlacement);
-    if (placed.length === 0) continue; // stays “zuordnen” (to be placed)
-    const missing = diaryEntries.length - placed.length;
-    placements.set(source.id, {
-      sourceId: source.id,
-      // Pages stand where notes were taken; the lookback belongs to the individual entry.
-      startPlainDateTimeMs: Math.min(
-        ...placed.map((diaryEntryPlacement) => diaryEntryPlacement.notedAtPlainDateTimeMs),
-      ),
-      endPlainDateTimeMs: Math.max(...placed.map((diaryEntryPlacement) => diaryEntryPlacement.notedAtPlainDateTimeMs)),
-      uncertaintyMs: toMilliseconds({ minutes: 1 }),
-      clock: "reference",
-      basis: {
-        kind: "diary",
-        detail: placed.length === 1 ? "Notierzeit im Tagebuch" : `${placed.length} Notierzeiten im Tagebuch`,
-      },
-      deviceCorrectionMs: 0,
-      status: missing ? "check" : "ok",
-      notes: missing ? [`${missing} Eintrag ohne Uhrzeit`] : [],
-      conflicts: [],
-      comparison: [],
-      conflict: NO_CONFLICT,
-    });
-  }
-}
+/** The groups of context items, in the order they follow each other; the value is the group's place in that order. */
+const CONTEXT_LOCATION_GROUPS = {
+  /** A diary entry with a frame on a scan: sorted by scan, further image, page and position. */
+  framedDiaryEntry: 0,
+  /** A file (photo, note), sorted by its short label. */
+  file: 1,
+  /** A diary entry without a scan: after everything with a location. */
+  unframedDiaryEntry: 2,
+} as const satisfies Record<string, number>;
+type ContextLocationGroup = keyof typeof CONTEXT_LOCATION_GROUPS;
 
 /**
  * A session's time resolution (procedure see file header). Pure: same input, same result, nothing is stored or changed.
@@ -1090,67 +731,110 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
   };
 }
 
-/** The groups of context items, in the order they follow each other; the value is the group's place in that order. */
-const CONTEXT_LOCATION_GROUPS = {
-  /** A diary entry with a frame on a scan: sorted by scan, further image, page and position. */
-  framedDiaryEntry: 0,
-  /** A file (photo, note), sorted by its short label. */
-  file: 1,
-  /** A diary entry without a scan: after everything with a location. */
-  unframedDiaryEntry: 2,
-} as const satisfies Record<string, number>;
-type ContextLocationGroup = keyof typeof CONTEXT_LOCATION_GROUPS;
+/** Limit up to which an offset still counts as rounding. */
+export function getRoundingLimit(allowedMs: number): number {
+  return Math.min(ROUNDING_MAX_MS, Math.max(allowedMs + ROUNDING_EXTRA_MS, 2 * allowedMs));
+}
 
 /**
- * Where a context item lies, for its order among those without a desired position: first the diary by scan, further
- * image, page and position, then photos and notes by short label, as in the notebook.
+ * Classify the offset of a piece of evidence from the position used.
+ * Rounding: at most 5 s above the allowed offset or up to twice it, never more than 60 s. That way neither a file name
+ * exact to the minute that rounded the minute up interferes, nor a file name the camera only wrote when closing the
+ * file.
  */
-interface ContextLocation {
-  /** Which kind of context item it is; the groups follow each other as `CONTEXT_LOCATION_GROUPS` lists them. */
-  group: ContextLocationGroup;
-  /** Short label of the scan or file; null if it is unknown (sorts last in its group). */
-  label: string | null;
-  /** Short label of the further image of a page the frame lies on; empty on the main file. */
-  furtherImageLabel: string;
-  scanPageIndex: number;
-  y: number;
-  x: number;
+export function assessDeviation(
+  differenceMs: number,
+  allowedMs: number,
+): { verdict: "agrees" | "rounding" | "conflict"; severity?: ConflictSeverity; hours?: boolean } {
+  const absoluteDifferenceMs = Math.abs(differenceMs);
+  if (absoluteDifferenceMs <= allowedMs) return { verdict: "agrees" };
+  if (absoluteDifferenceMs <= getRoundingLimit(allowedMs)) return { verdict: "rounding" };
+  const severity: ConflictSeverity = absoluteDifferenceMs >= STRONG_CONFLICT_MS ? "strong" : "clear";
+  // An even shift only if the values are precise enough for a grid to stand out at all.
+  const rest = absoluteDifferenceMs % QUARTER_HOUR_MS;
+  const hours =
+    allowedMs <= HOURS_GRID_MAX_UNCERTAINTY_MS &&
+    absoluteDifferenceMs >= HOURS_SHIFT_MIN_MS &&
+    absoluteDifferenceMs <= HOURS_SHIFT_MAX_MS &&
+    Math.min(rest, QUARTER_HOUR_MS - rest) <= Math.max(allowedMs, MINUTE_ONLY_MS);
+  return hours ? { verdict: "conflict", severity, hours } : { verdict: "conflict", severity };
 }
 
-/** The location of a context item: its file, or the first frame of its entry. */
-function findContextLocation(input: ResolveInput, item: { diaryEntryId?: Id; sourceId?: Id }): ContextLocation {
-  const byId = new Map(input.sources.map((inputSource) => [inputSource.id, inputSource]));
-  const withoutPlace = { furtherImageLabel: "", scanPageIndex: 0, y: 0, x: 0 };
-  if (item.sourceId) return { group: "file", label: byId.get(item.sourceId)?.label ?? null, ...withoutPlace };
-  const diaryEntry = input.diaryEntries.find((inputDiaryEntry) => inputDiaryEntry.id === item.diaryEntryId);
-  const first = diaryEntry?.frames[0];
-  if (!first) return { group: "unframedDiaryEntry", label: null, ...withoutPlace };
-  const source = byId.get(first.sourceId);
-  const main = source?.mainImageId ? byId.get(source.mainImageId) : source;
-  return {
-    group: "framedDiaryEntry",
-    label: main?.label ?? null,
-    furtherImageLabel: source?.mainImageId ? source.label : "",
-    scanPageIndex: first.scanPageIndex ?? 0,
-    y: first.y,
-    x: first.x,
-  };
+/** Precision in words: “sekundengenau”, “nur Minute”, “auf 15 Minuten genau”. */
+export function formatPrecision(uncertaintyMs: number): string {
+  const uncertainty = Temporal.Duration.from({ milliseconds: Math.round(uncertaintyMs) });
+  if (uncertainty.total("seconds") < 1.5) return "sekundengenau";
+  if (uncertaintyMs === MINUTE_ONLY_MS) return "nur Minute";
+  if (uncertainty.total("minutes") < 1) return `auf ${Math.round(uncertainty.total("seconds"))} Sekunden genau`;
+  if (uncertainty.total("hours") < 1) {
+    const minuteCount = Math.round(uncertainty.total("minutes"));
+    return minuteCount === 1 ? "auf 1 Minute genau" : `auf ${minuteCount} Minuten genau`;
+  }
+  return `auf ${formatDuration(uncertaintyMs)} genau`;
 }
 
-/** Compares two context locations; short labels by their number (“T-99” before “T-100”, `compareShortLabels`). */
-function compareContextLocations(a: ContextLocation, b: ContextLocation): number {
-  const compareLabels = (labelA: string | null, labelB: string | null) =>
-    labelA === null || labelB === null
-      ? (labelA === null ? 1 : 0) - (labelB === null ? 1 : 0)
-      : compareShortLabels(labelA, labelB);
-  return (
-    CONTEXT_LOCATION_GROUPS[a.group] - CONTEXT_LOCATION_GROUPS[b.group] ||
-    compareLabels(a.label, b.label) ||
-    compareShortLabels(a.furtherImageLabel, b.furtherImageLabel) ||
-    a.scanPageIndex - b.scanPageIndex ||
-    a.y - b.y ||
-    a.x - b.x
-  );
+/**
+ * Independent errors (reading errors of two clocks, anchors) do not add up
+ * linearly but as the root of the sum of squares.
+ */
+export function combineUncertainty(...parts: number[]): number {
+  return Math.round(Math.sqrt(parts.reduce((sumOfSquares, part) => sumOfSquares + part * part, 0)));
+}
+
+/**
+ * Date and time at the session's place according to the device clock: timestamps marked as UTC converted depending on
+ * the device setting, local-time stamps from the device clock's time zone into the session's. A device clock that stood
+ * on a wrong day (`Device.dateShiftDays`) is put on the right one; evidence that does not come from that clock is left
+ * alone.
+ */
+export function getEffectivePlainDateTimeMs(
+  evidence: TimeEvidence,
+  device: Device | undefined,
+  timeZone: string,
+): PlainDateTimeMs {
+  const correctionDays = evidence.clock === "device" ? (device?.dateShiftDays ?? 0) : 0;
+  if (evidence.epochMs !== null && device?.timestampsAreUTC)
+    return addDays(convertEpochMsToPlainDateTimeMs(evidence.epochMs, timeZone), correctionDays);
+  if (evidence.clock === "device" && device?.timeZone && device.timeZone !== timeZone)
+    return addDays(
+      convertEpochMsToPlainDateTimeMs(
+        convertPlainDateTimeMsToEpochMs(evidence.plainDateTimeMs, device.timeZone),
+        timeZone,
+      ),
+      correctionDays,
+    );
+  return addDays(evidence.plainDateTimeMs, correctionDays);
+}
+
+/**
+ * The evidence of a file that says best what its device's clock showed: of its switched-on evidence from the device
+ * clock the most precise, at equal precision by kind (`EVIDENCE_KIND_RANK`). Syncing a clock measures against it (anchors,
+ * announced times, a time read off and entered by hand), and the view tells the UI what it says
+ * (`getDeviceClockStartPlainDateTimeMs`), so that what the UI shows and what is stored come from the same evidence.
+ *
+ * @param evidence The file's evidence, switched on or off.
+ * @returns `undefined` if the file carries no switched-on time of its device's clock.
+ */
+export function findDeviceClockEvidence(evidence: readonly TimeEvidence[]): TimeEvidence | undefined {
+  return evidence
+    .filter((evidenceItem) => evidenceItem.enabled && evidenceItem.clock === "device")
+    .toSorted(
+      (a, b) =>
+        a.uncertaintyMs - b.uncertaintyMs || EVIDENCE_KIND_RANK[a.evidenceKind] - EVIDENCE_KIND_RANK[b.evidenceKind],
+    )[0];
+}
+
+/**
+ * What the device's clock showed at the start of a file, by one piece of its evidence from that clock: reading and
+ * time zone of the clock and its date correction applied, its offset not. Add a point in the file (`…MediaMs`) to get
+ * what the clock showed there.
+ */
+export function getDeviceClockStartPlainDateTimeMs(
+  deviceClockEvidence: TimeEvidence,
+  device: Device | undefined,
+  timeZone: string,
+): PlainDateTimeMs {
+  return getEffectivePlainDateTimeMs(deviceClockEvidence, device, timeZone) - deviceClockEvidence.atMediaMs;
 }
 
 /** The session's context items in export order: desired position, then location. */
@@ -1204,6 +888,322 @@ export function getContextItems(
     contextPosition: index + 1,
     mentionedBy: (mentions.get(rest.key) ?? []).toSorted((a, b) => a.notedAtPlainDateTimeMs - b.notedAtPlainDateTimeMs),
   }));
+}
+
+/** Step 1: clocks from the devices' stored details. */
+function getInitialClocks(devices: Device[]): Map<Id, DeviceClock> {
+  const clocks = new Map<Id, DeviceClock>();
+  for (const device of devices) {
+    if (device.isReference) {
+      clocks.set(device.id, { deviceId: device.id, offsetMs: 0, uncertaintyMs: 0, basis: "reference" });
+    } else if (device.offsetBasis === "manual" || device.offsetBasis === "anchor") {
+      clocks.set(device.id, {
+        deviceId: device.id,
+        offsetMs: device.clockOffsetMs,
+        uncertaintyMs: device.clockOffsetUncertaintyMs,
+        basis: device.offsetBasis,
+      });
+    } else {
+      clocks.set(device.id, { deviceId: device.id, offsetMs: null, uncertaintyMs: 0, basis: "unknown" });
+    }
+  }
+  return clocks;
+}
+
+/** Convert a source's evidence into candidates; `withDisabled` includes switched-off ones for the comparison. */
+function getCandidates(
+  evidence: TimeEvidence[],
+  device: Device | undefined,
+  clock: DeviceClock | undefined,
+  timeZone: string,
+  withDisabled = false,
+): Candidate[] {
+  const candidates = evidence
+    .filter((ev) => withDisabled || ev.enabled)
+    .map((evidenceItem): Candidate => {
+      const plainDateTimeMs = getEffectivePlainDateTimeMs(evidenceItem, device, timeZone);
+      if (evidenceItem.clock === "reference") {
+        return {
+          evidence: evidenceItem,
+          plainDateTimeMs,
+          startPlainDateTimeMs: plainDateTimeMs - evidenceItem.atMediaMs,
+          uncertaintyMs: evidenceItem.uncertaintyMs,
+          correctionMs: 0,
+          trusted: true,
+          clock: "reference",
+        };
+      }
+      const known = clock?.offsetMs != null;
+      const offset = clock?.offsetMs ?? 0;
+      // If the offset was computed from exactly this evidence, its reading error cancels out.
+      const offsetUnc =
+        clock?.viaEvidenceId === evidenceItem.id
+          ? Math.sqrt(Math.max(0, clock.uncertaintyMs ** 2 - evidenceItem.uncertaintyMs ** 2))
+          : combineUncertainty(clock?.uncertaintyMs ?? 0, evidenceItem.uncertaintyMs);
+      return {
+        evidence: evidenceItem,
+        plainDateTimeMs,
+        startPlainDateTimeMs: plainDateTimeMs - evidenceItem.atMediaMs - offset,
+        uncertaintyMs: Math.round(offsetUnc),
+        correctionMs: -offset,
+        trusted: known,
+        clock: "device",
+      };
+    });
+  return followBasis(candidates);
+}
+
+/**
+ * A confirmation (“geprüft”, also a decided weighing) records which evidence the position follows. If this evidence
+ * depends on the device clock, the confirmed position moves along when the clock is synced more precisely later (e.g.
+ * via fine alignment): the evidence was confirmed, not a fixed time of day.
+ */
+function followBasis(candidates: Candidate[]): Candidate[] {
+  return candidates.map((candidate) => {
+    const decision = candidate.evidence.evidenceKind === "checked" ? candidate.evidence.decision : null;
+    if (!decision?.placementBasisId) return candidate;
+    const basis = candidates.find(
+      (basisCandidate) =>
+        basisCandidate.evidence.id === decision.placementBasisId &&
+        basisCandidate.evidence.enabled &&
+        basisCandidate.evidence.clock === "device",
+    );
+    if (!basis) return candidate;
+    const seenDifferenceMs =
+      decision.seen.find((seenEvidence) => seenEvidence.id === decision.placementBasisId)?.differenceMs ?? 0;
+    return {
+      ...candidate,
+      startPlainDateTimeMs: basis.startPlainDateTimeMs - seenDifferenceMs,
+      plainDateTimeMs: basis.startPlainDateTimeMs - seenDifferenceMs,
+      uncertaintyMs: basis.uncertaintyMs,
+      clock: "device",
+    };
+  });
+}
+
+/** Why exactly this evidence applies, as part of a sentence (“genaueste Angabe (sekundengenau statt nur Minute)”). */
+function formatChoiceReason(best: Candidate, candidates: Candidate[]): string {
+  if (best.evidence.evidenceKind === "checked")
+    return best.evidence.decision
+      ? `deine Entscheidung vom ${formatDate(best.evidence.decision.at)}`
+      : "von dir geprüft";
+  const others = candidates.filter((candidate) => candidate !== best);
+  if (!others.length) return "einziger Zeitbeleg";
+  if (best.evidence.evidenceKind === "manual") return "von Hand eingetragen, das geht vor gelesenen Zeiten";
+  const next = pickBest(others)!;
+  if (best.trusted && !next.trusted) return "einzige Angabe, die nicht an einer unabgeglichenen Uhr hängt";
+  if (best.uncertaintyMs < next.uncertaintyMs) {
+    const [bestPrecision, nextPrecision] = [formatPrecision(best.uncertaintyMs), formatPrecision(next.uncertaintyMs)];
+    return bestPrecision === nextPrecision
+      ? `etwas genauer als ${EVIDENCE_KIND_SENTENCE[next.evidence.evidenceKind]}`
+      : `genaueste Angabe (${bestPrecision} statt ${nextPrecision})`;
+  }
+  if (best.evidence.evidenceKind !== next.evidence.evidenceKind)
+    return `bei gleicher Genauigkeit gehen ${EVIDENCE_KIND_SENTENCE[best.evidence.evidenceKind]} vor ${EVIDENCE_KIND_SENTENCE[next.evidence.evidenceKind]}`;
+  return "erste von gleich guten Angaben";
+}
+
+/**
+ * Choose the evidence that applies: confirmed, then by hand, then trustworthy before unsynced, then the most precise,
+ * finally by kind (`EVIDENCE_KIND_RANK`).
+ */
+function pickBest(candidates: Candidate[]): Candidate | undefined {
+  return candidates.toSorted((candidateA, candidateB) => {
+    // Confirmed before by hand: a new manual entry removes the confirmation (apps/desktop/src/main/edits.ts).
+    for (const evidenceKind of ["checked", "manual"] as const)
+      if ((candidateA.evidence.evidenceKind === evidenceKind) !== (candidateB.evidence.evidenceKind === evidenceKind))
+        return candidateA.evidence.evidenceKind === evidenceKind ? -1 : 1;
+    if (candidateA.trusted !== candidateB.trusted) return candidateA.trusted ? -1 : 1;
+    if (candidateA.uncertaintyMs !== candidateB.uncertaintyMs)
+      return candidateA.uncertaintyMs - candidateB.uncertaintyMs;
+    return EVIDENCE_KIND_RANK[candidateA.evidence.evidenceKind] - EVIDENCE_KIND_RANK[candidateB.evidence.evidenceKind];
+  })[0];
+}
+
+/** UTC timestamp → day in the computer's time zone: “20.09.2026”. */
+function formatDate(plainDateString: string) {
+  let zoned: Temporal.ZonedDateTime;
+  try {
+    zoned = Temporal.Instant.from(plainDateString).toZonedDateTimeISO(Temporal.Now.timeZoneId());
+  } catch {
+    // No readable timestamp: better the raw text than aborting time resolution.
+    return plainDateString;
+  }
+  return `${String(zoned.day).padStart(2, "0")}.${String(zoned.month).padStart(2, "0")}.${zoned.year}`;
+}
+
+/**
+ * Compare every piece of evidence (including switched-off ones) with the one used.
+ * If both come from the same device clock, the uncertainty of the clock offset cancels out: only the reading
+ * uncertainty of the two pieces of evidence counts.
+ */
+function compareEvidence(
+  best: Candidate,
+  all: Candidate[],
+  device: Device | undefined,
+  clock: DeviceClock | undefined,
+  timeZone: string,
+): EvidenceComparison[] {
+  const alt = device ? { ...device, timestampsAreUTC: !device.timestampsAreUTC } : undefined;
+  // Start in the other reading UTC/local time; null if the evidence carries no UTC stamp.
+  const getAlternativeStart = (candidate: Candidate) =>
+    candidate.evidence.epochMs !== null && alt
+      ? candidate.startPlainDateTimeMs +
+        (getEffectivePlainDateTimeMs(candidate.evidence, alt, timeZone) - candidate.plainDateTimeMs)
+      : null;
+  const out = all.map((candidate): EvidenceComparison => {
+    const base = {
+      evidenceId: candidate.evidence.id,
+      evidenceKind: candidate.evidence.evidenceKind,
+      startPlainDateTimeMs: candidate.startPlainDateTimeMs,
+      uncertaintyMs: candidate.uncertaintyMs,
+      evidencePlainDateTimeMs: candidate.evidence.plainDateTimeMs,
+      convertedFromUTC: candidate.evidence.epochMs !== null && !!device?.timestampsAreUTC,
+      correctionMs: candidate.correctionMs,
+      differenceMs: candidate.startPlainDateTimeMs - best.startPlainDateTimeMs,
+      enabled: candidate.evidence.enabled,
+    };
+    if (candidate.evidence.id === best.evidence.id) return { ...base, allowedMs: 0, verdict: "chosen" };
+    const sameClock = candidate.evidence.clock === "device" && best.evidence.clock === "device";
+    const allowedMs =
+      (sameClock
+        ? combineUncertainty(candidate.evidence.uncertaintyMs, best.evidence.uncertaintyMs)
+        : combineUncertainty(candidate.uncertaintyMs, best.uncertaintyMs)) + CONFLICT_TOLERANCE_MS;
+    const assessment = assessDeviation(base.differenceMs, allowedMs);
+    if (assessment.verdict !== "conflict") return { ...base, allowedMs, verdict: assessment.verdict };
+    // True time against a clock with unknown offset: exactly what is to be expected.
+    if (candidate.trusted !== best.trusted) return { ...base, allowedMs, verdict: "unsynced" };
+    const comparison: EvidenceComparison = { ...base, allowedMs, verdict: "conflict", severity: assessment.severity! };
+    const limit = getRoundingLimit(allowedMs);
+    const cAlt = getAlternativeStart(candidate);
+    const bAlt = getAlternativeStart(best);
+    if (cAlt !== null && Math.abs(cAlt - best.startPlainDateTimeMs) <= limit)
+      return { ...comparison, cause: "utc", utcEvidenceId: candidate.evidence.id };
+    if (bAlt !== null && Math.abs(candidate.startPlainDateTimeMs - bAlt) <= limit)
+      return { ...comparison, cause: "utc", utcEvidenceId: best.evidence.id };
+    if (assessment.hours) return { ...comparison, cause: "hours" };
+    const mixed = (candidate.evidence.clock === "reference") !== (best.evidence.clock === "reference");
+    if (mixed && clock && clock.basis !== "unknown") return { ...comparison, cause: "clock" };
+    return comparison;
+  });
+  return out.toSorted((a, b) => Number(b.verdict === "chosen") - Number(a.verdict === "chosen"));
+}
+
+/** Summarize contradictions and check a decision (“geprüft” evidence) against today's state. */
+function summarizeConflicts(best: Candidate, comparison: EvidenceComparison[]): ConflictSummary {
+  const live = comparison.filter((liveComparison) => liveComparison.enabled && liveComparison.verdict === "conflict");
+  const checked = best.evidence.evidenceKind === "checked";
+  const decision = checked ? best.evidence.decision : null;
+  const staleBecause: ConflictSummary["staleBecause"] = [];
+  if (decision) {
+    for (const liveCandidate of live) {
+      const seen = decision.seen.find((seenEvidence) => seenEvidence.id === liveCandidate.evidenceId);
+      if (!seen)
+        staleBecause.push({
+          evidenceId: liveCandidate.evidenceId,
+          decidedDifferenceMs: null,
+          currentDifferenceMs: liveCandidate.differenceMs,
+        });
+      else if (Math.abs(seen.differenceMs - liveCandidate.differenceMs) > liveCandidate.allowedMs)
+        staleBecause.push({
+          evidenceId: liveCandidate.evidenceId,
+          decidedDifferenceMs: seen.differenceMs,
+          currentDifferenceMs: liveCandidate.differenceMs,
+        });
+    }
+  }
+  if (!live.length) return NO_CONFLICT;
+  const worst = live.reduce((worstSoFar, liveComparison) =>
+    Math.abs(liveComparison.differenceMs) > Math.abs(worstSoFar.differenceMs) ? liveComparison : worstSoFar,
+  );
+  return {
+    state: staleBecause.length ? "stale" : checked ? "decided" : "open",
+    severity: live.some((liveComparison) => liveComparison.severity === "strong") ? "strong" : "clear",
+    worstDifferenceMs: worst.differenceMs,
+    count: live.length,
+    staleBecause,
+  };
+}
+
+/** Diary pages (scans) have no time evidence of their own: they lie where their dated entries were noted. */
+function placeDiaryPages(
+  input: ResolveInput,
+  diaryEntryPlacements: Map<Id, DiaryEntryPlacement>,
+  placements: Map<Id, Placement>,
+): void {
+  // Frames on further images of a page count for its main image.
+  const mainImageIdBySourceId = new Map(input.sources.map((source) => [source.id, source.mainImageId ?? source.id]));
+  for (const source of input.sources) {
+    if (source.sourceKind !== "diary" || source.mainImageId) continue;
+    // Context entries and margin notes do not fix a page and are not missing either: they do not belong in the
+    // chronology on their own.
+    const diaryEntries = input.diaryEntries.filter(
+      (diaryEntry) =>
+        getDiaryEntryKind(diaryEntry) === "timed" &&
+        diaryEntry.frames.some((frame) => mainImageIdBySourceId.get(frame.sourceId) === source.id),
+    );
+    const placed = diaryEntries
+      .map((diaryEntry) => diaryEntryPlacements.get(diaryEntry.id))
+      .filter((diaryEntryPlacement): diaryEntryPlacement is DiaryEntryPlacement => !!diaryEntryPlacement);
+    if (placed.length === 0) continue; // stays “zuordnen” (to be placed)
+    const missing = diaryEntries.length - placed.length;
+    placements.set(source.id, {
+      sourceId: source.id,
+      // Pages stand where notes were taken; the lookback belongs to the individual entry.
+      startPlainDateTimeMs: Math.min(
+        ...placed.map((diaryEntryPlacement) => diaryEntryPlacement.notedAtPlainDateTimeMs),
+      ),
+      endPlainDateTimeMs: Math.max(...placed.map((diaryEntryPlacement) => diaryEntryPlacement.notedAtPlainDateTimeMs)),
+      uncertaintyMs: toMilliseconds({ minutes: 1 }),
+      clock: "reference",
+      basis: {
+        kind: "diary",
+        detail: placed.length === 1 ? "Notierzeit im Tagebuch" : `${placed.length} Notierzeiten im Tagebuch`,
+      },
+      deviceCorrectionMs: 0,
+      status: missing ? "check" : "ok",
+      notes: missing ? [`${missing} Eintrag ohne Uhrzeit`] : [],
+      conflicts: [],
+      comparison: [],
+      conflict: NO_CONFLICT,
+    });
+  }
+}
+
+/** The location of a context item: its file, or the first frame of its entry. */
+function findContextLocation(input: ResolveInput, item: { diaryEntryId?: Id; sourceId?: Id }): ContextLocation {
+  const byId = new Map(input.sources.map((inputSource) => [inputSource.id, inputSource]));
+  const withoutPlace = { furtherImageLabel: "", scanPageIndex: 0, y: 0, x: 0 };
+  if (item.sourceId) return { group: "file", label: byId.get(item.sourceId)?.label ?? null, ...withoutPlace };
+  const diaryEntry = input.diaryEntries.find((inputDiaryEntry) => inputDiaryEntry.id === item.diaryEntryId);
+  const first = diaryEntry?.frames[0];
+  if (!first) return { group: "unframedDiaryEntry", label: null, ...withoutPlace };
+  const source = byId.get(first.sourceId);
+  const main = source?.mainImageId ? byId.get(source.mainImageId) : source;
+  return {
+    group: "framedDiaryEntry",
+    label: main?.label ?? null,
+    furtherImageLabel: source?.mainImageId ? source.label : "",
+    scanPageIndex: first.scanPageIndex ?? 0,
+    y: first.y,
+    x: first.x,
+  };
+}
+
+/** Compares two context locations; short labels by their number (“T-99” before “T-100”, `compareShortLabels`). */
+function compareContextLocations(a: ContextLocation, b: ContextLocation): number {
+  const compareLabels = (labelA: string | null, labelB: string | null) =>
+    labelA === null || labelB === null
+      ? (labelA === null ? 1 : 0) - (labelB === null ? 1 : 0)
+      : compareShortLabels(labelA, labelB);
+  return (
+    CONTEXT_LOCATION_GROUPS[a.group] - CONTEXT_LOCATION_GROUPS[b.group] ||
+    compareLabels(a.label, b.label) ||
+    compareShortLabels(a.furtherImageLabel, b.furtherImageLabel) ||
+    a.scanPageIndex - b.scanPageIndex ||
+    a.y - b.y ||
+    a.x - b.x
+  );
 }
 
 /** Kind of an anchor as a word for the `detail` of derived evidence. */

@@ -103,6 +103,21 @@ function VersionDoiNote(props: {
   );
 }
 
+/** Zenodo did not answer: what to check, and the way to ask again. */
+function ZenodoOfflineNote(props: { onLookUpAgain: () => void }) {
+  const { t } = useLingui();
+  return (
+    <Note
+      tone="warn"
+      role="status"
+      title={t`Zenodo ist nicht erreichbar.`}
+      actions={<LookUpAgainButton onLookUpAgain={props.onLookUpAgain} />}
+    >
+      {t`Prüfe die Internetverbindung oder versuche es später noch einmal.`} <StillRightSentence />
+    </Note>
+  );
+}
+
 /** The button that asks Zenodo once more. */
 function LookUpAgainButton(props: { onLookUpAgain: () => void }) {
   const { t } = useLingui();
@@ -117,21 +132,6 @@ function LookUpAgainButton(props: { onLookUpAgain: () => void }) {
 function StillRightSentence() {
   const { t } = useLingui();
   return t`Das Zitat oben stimmt trotzdem: Es nennt die Version und die DOI für alle Versionen.`;
-}
-
-/** Zenodo did not answer: what to check, and the way to ask again. */
-function ZenodoOfflineNote(props: { onLookUpAgain: () => void }) {
-  const { t } = useLingui();
-  return (
-    <Note
-      tone="warn"
-      role="status"
-      title={t`Zenodo ist nicht erreichbar.`}
-      actions={<LookUpAgainButton onLookUpAgain={props.onLookUpAgain} />}
-    >
-      {t`Prüfe die Internetverbindung oder versuche es später noch einmal.`} <StillRightSentence />
-    </Note>
-  );
 }
 
 /** Zenodo has no record of this version yet: it takes some minutes after a release, and the way to ask again. */

@@ -1,3 +1,6 @@
+/** All those texts in the UI's language, as the UI sends them. */
+export type NativeTexts = Record<NativeTextKey, string>;
+
 /**
  * Texts the main process shows in the operating system's own windows: titles, buttons and filters of file dialogs,
  * the questions before closing (during an export, with unsaved typing), the about panel. The main process has no
@@ -91,6 +94,3 @@ export const NATIVE_TEXT_KEYS = {
 
 /** A text shown in a window of the operating system: a key of `NATIVE_TEXT_KEYS`. */
 export type NativeTextKey = keyof typeof NATIVE_TEXT_KEYS;
-
-/** All those texts in the UI's language, as the UI sends them. */
-export type NativeTexts = Record<NativeTextKey, string>;

@@ -31,41 +31,8 @@ const DEVICE_DIALOG_KEYS = {
   deviceMergeDialog: "deviceMergeDialog",
 } as const satisfies Record<string, string>;
 
-/** Re-reading the time evidence of a device from its original files, with a message on what came of it. */
-function useRereadMutation(device: DeviceView, sessionId: string) {
-  const { t } = useLingui();
-  const showErrorToast = useErrorToast();
-  const platform = usePlatform();
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: () => platform.rereadDevice(device.id),
-    onSuccess: ({ sessionView, changed, missing }) => {
-      setSessionView(client, sessionId, sessionView);
-      const missingCount = missing.length;
-      const missingLabelsText = missing.join(", ");
-      // A change announces itself with “Rückgängig” (a notifying step); said here is only what that message leaves out.
-      if (missingCount > 0) {
-        showToast({
-          tone: "bad",
-          text: t({
-            comment:
-              "Message after re-reading time evidence; {missingCount}: how many original files were not found, {missingLabelsText}: their short names",
-            message: `${plural(missingCount, { one: "# Original", other: "# Originale" })} nicht gefunden: ${missingLabelsText}. Ihre Zeitbelege bleiben, wie sie sind.`,
-          }),
-        });
-      } else if (changed === 0) {
-        showToast({
-          tone: "info",
-          text: t({
-            comment: "Message after re-reading time evidence of a device when nothing differs",
-            message: "Die Zeitbelege stimmen schon mit den Dateien überein.",
-          }),
-        });
-      }
-    },
-    onError: showErrorToast,
-  });
-}
+/** A dialog of the device's menu: a key of `DEVICE_DIALOG_KEYS`. */
+type DeviceDialogKey = keyof typeof DEVICE_DIALOG_KEYS;
 
 /**
  * The button “⋯” in the head of a device's sheet with its menu: rename, name who carried it, set the time zone of its
@@ -138,9 +105,6 @@ export function DeviceMenu(props: { device: DeviceView; sessionView: SessionView
     </>
   );
 }
-
-/** A dialog of the device's menu: a key of `DEVICE_DIALOG_KEYS`. */
-type DeviceDialogKey = keyof typeof DEVICE_DIALOG_KEYS;
 
 /**
  * The entries of a device's menu about its clock: its time zone, a wrong date, and taking it as the reference clock.
@@ -263,4 +227,40 @@ function DeviceDialogs(props: {
       />
     </>
   );
+}
+
+/** Re-reading the time evidence of a device from its original files, with a message on what came of it. */
+function useRereadMutation(device: DeviceView, sessionId: string) {
+  const { t } = useLingui();
+  const showErrorToast = useErrorToast();
+  const platform = usePlatform();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => platform.rereadDevice(device.id),
+    onSuccess: ({ sessionView, changed, missing }) => {
+      setSessionView(client, sessionId, sessionView);
+      const missingCount = missing.length;
+      const missingLabelsText = missing.join(", ");
+      // A change announces itself with “Rückgängig” (a notifying step); said here is only what that message leaves out.
+      if (missingCount > 0) {
+        showToast({
+          tone: "bad",
+          text: t({
+            comment:
+              "Message after re-reading time evidence; {missingCount}: how many original files were not found, {missingLabelsText}: their short names",
+            message: `${plural(missingCount, { one: "# Original", other: "# Originale" })} nicht gefunden: ${missingLabelsText}. Ihre Zeitbelege bleiben, wie sie sind.`,
+          }),
+        });
+      } else if (changed === 0) {
+        showToast({
+          tone: "info",
+          text: t({
+            comment: "Message after re-reading time evidence of a device when nothing differs",
+            message: "Die Zeitbelege stimmen schon mit den Dateien überein.",
+          }),
+        });
+      }
+    },
+    onError: showErrorToast,
+  });
 }

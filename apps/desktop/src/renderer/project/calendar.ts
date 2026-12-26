@@ -10,6 +10,13 @@ import { toMilliseconds } from "@feldspur/core/time";
 import { getCalendarAxis, getDayStart, formatHourLabel, type CalendarDay } from "@feldspur/media/field-calendar";
 import type { OverviewSession } from "../../shared/api.ts";
 
+/**
+ * The calendar's axis, shared by all rows: its first and last clock time (`startFromDayStartMs`, `endFromDayStartMs`,
+ * ms since midnight, on full hours) and the clock times that get a line and a label (`ticks`: every hour, or every
+ * second or third on a wide axis).
+ */
+export type Axis = ReturnType<typeof getCalendarAxis>;
+
 /** What the field calendar needs of each session, also for the graphic. */
 export function getCalendarDays(sessions: readonly OverviewSession[]): CalendarDay[] {
   return sessions.map((session) => ({
@@ -38,13 +45,6 @@ export function groupSessionsByPlace(
     .sort(([placeA], [placeB]) => Number(placeA === "") - Number(placeB === ""))
     .map(([place, placeSessions]) => ({ place, sessions: placeSessions }));
 }
-
-/**
- * The calendar's axis, shared by all rows: its first and last clock time (`startFromDayStartMs`, `endFromDayStartMs`,
- * ms since midnight, on full hours) and the clock times that get a line and a label (`ticks`: every hour, or every
- * second or third on a wide axis).
- */
-export type Axis = ReturnType<typeof getCalendarAxis>;
 
 /**
  * “10:42” for a clock time; past midnight “+1 02:15”, before it “-1 23:30”, as on the axis. Shown above the pointer.

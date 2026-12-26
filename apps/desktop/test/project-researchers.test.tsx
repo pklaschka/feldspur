@@ -15,19 +15,6 @@ import { click, closeApps, openApp, settle, type } from "./shell-app.tsx";
 beforeEach(() => setLocale("de"));
 afterEach(closeApps);
 
-const getMain = () => document.querySelector("main")!;
-const getRows = () => [...getMain().querySelectorAll("tbody tr")];
-const getCells = (row: Element) => [...row.querySelectorAll("th, td")].slice(0, 4).map((cell) => cell.textContent);
-const getOpenDialog = () => document.querySelector("dialog[open]")!;
-const getFields = () => [...getOpenDialog().querySelectorAll("input")];
-const submit = () => click(getOpenDialog().querySelector('button[type="submit"]'));
-const chooseMenuItem = async (row: number, position: number) => {
-  await click(getRows()[row]!.querySelector('button[aria-haspopup="menu"]'));
-  await click(getRows()[row]!.querySelectorAll('[role="menuitem"]')[position]!);
-};
-const openPage = (calls: Parameters<typeof openApp>[2] = {}) =>
-  openApp("/project/researchers", PROJECT, { getResearchers: async () => RESEARCHERS, ...calls });
-
 describe("the list of researchers", () => {
   it("has a part of its own in the column of parts, after the dataset details", async () => {
     await openPage();
@@ -138,3 +125,35 @@ describe("removing a researcher", () => {
     expect(getRows()).toHaveLength(2);
   });
 });
+
+function getCells(row: Element) {
+  return [...row.querySelectorAll("th, td")].slice(0, 4).map((cell) => cell.textContent);
+}
+
+function getFields() {
+  return [...getOpenDialog().querySelectorAll("input")];
+}
+
+function getOpenDialog() {
+  return document.querySelector("dialog[open]")!;
+}
+
+function submit() {
+  return click(getOpenDialog().querySelector('button[type="submit"]'));
+}
+async function chooseMenuItem(row: number, position: number) {
+  await click(getRows()[row]!.querySelector('button[aria-haspopup="menu"]'));
+  await click(getRows()[row]!.querySelectorAll('[role="menuitem"]')[position]!);
+}
+
+function getRows() {
+  return [...getMain().querySelectorAll("tbody tr")];
+}
+
+function getMain() {
+  return document.querySelector("main")!;
+}
+
+function openPage(calls: Parameters<typeof openApp>[2] = {}) {
+  return openApp("/project/researchers", PROJECT, { getResearchers: async () => RESEARCHERS, ...calls });
+}

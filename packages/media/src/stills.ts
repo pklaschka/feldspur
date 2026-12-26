@@ -13,12 +13,6 @@ import type { ImageRef } from "./session-transcript.ts";
 import { runTool, STILL_TIMEOUT_MS } from "./process.ts";
 import { defineErrors, type ErrorsOf, defineOutsideError } from "@feldspur/core/errors";
 
-const E = defineErrors("media/stills", {
-  stillUnreadable: defineOutsideError<{ fileName: string }>(),
-});
-/** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
-export type StillsErrors = ErrorsOf<typeof E>;
-
 /** Finished still: JPEG data and size in pixels. */
 export interface Still {
   jpegData: Buffer;
@@ -26,27 +20,13 @@ export interface Still {
   height: number;
 }
 
+const E = defineErrors("media/stills", {
+  stillUnreadable: defineOutsideError<{ fileName: string }>(),
+});
+/** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
+export type StillsErrors = ErrorsOf<typeof E>;
+
 const RASTER = /\.(jpe?g|png|webp|tiff?|bmp|gif|heic|heif)$/i;
-
-/** Can the section be produced with ffmpeg? PDFs cannot (that would need a PDF renderer). */
-export function canRenderStill(source: Source): boolean {
-  return RASTER.test(source.fileName);
-}
-
-/** Size from the JPEG header (SOF marker). */
-export function getJpegSize(buffer: Buffer): { width: number; height: number } | null {
-  let markerOffset = 2;
-  while (markerOffset + 9 < buffer.length) {
-    if (buffer[markerOffset] !== 0xff) return null;
-    const marker = buffer[markerOffset + 1]!;
-    const length = buffer.readUInt16BE(markerOffset + 2);
-    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
-      return { height: buffer.readUInt16BE(markerOffset + 5), width: buffer.readUInt16BE(markerOffset + 7) };
-    }
-    markerOffset += 2 + length;
-  }
-  return null;
-}
 
 /**
  * Still as JPEG, at most maxWidth wide. A frame (relative coordinates)
@@ -96,4 +76,24 @@ export async function renderStill(
   const size = getJpegSize(jpegData);
   if (!size) throw E.stillUnreadable({ fileName: source.fileName });
   return { jpegData, ...size };
+}
+
+/** Can the section be produced with ffmpeg? PDFs cannot (that would need a PDF renderer). */
+export function canRenderStill(source: Source): boolean {
+  return RASTER.test(source.fileName);
+}
+
+/** Size from the JPEG header (SOF marker). */
+export function getJpegSize(buffer: Buffer): { width: number; height: number } | null {
+  let markerOffset = 2;
+  while (markerOffset + 9 < buffer.length) {
+    if (buffer[markerOffset] !== 0xff) return null;
+    const marker = buffer[markerOffset + 1]!;
+    const length = buffer.readUInt16BE(markerOffset + 2);
+    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+      return { height: buffer.readUInt16BE(markerOffset + 5), width: buffer.readUInt16BE(markerOffset + 7) };
+    }
+    markerOffset += 2 + length;
+  }
+  return null;
 }

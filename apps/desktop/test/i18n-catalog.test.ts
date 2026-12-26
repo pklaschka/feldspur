@@ -13,6 +13,17 @@ interface CatalogMessage {
   places: string[];
 }
 
+const catalog = readCatalog(new URL("../src/renderer/i18n/locales/de.po", import.meta.url));
+
+describe("source catalog for translators", () => {
+  it("names every placeholder, so no message reads “{0}”", () => {
+    // A placeholder gets a number when the macro is given an expression (`value={list.length}`, `{props.name}`):
+    // put the value in a variable with a speaking name first.
+    const numbered = catalog.filter((message) => getPlaceholders(message.id).some((name) => /^\d+$/.test(name)));
+    expect(numbered.map(formatShown)).toEqual([]);
+  });
+});
+
 /** The messages of a `.po` file; the header (empty id) is left out. */
 function readCatalog(path: URL): CatalogMessage[] {
   return readFileSync(path, "utf8")
@@ -25,19 +36,12 @@ function readCatalog(path: URL): CatalogMessage[] {
     .filter((message) => message.id !== "");
 }
 
-const catalog = readCatalog(new URL("../src/renderer/i18n/locales/de.po", import.meta.url));
-
 /** The names of the placeholders of a message: `{name}`, and the value of `{count, plural, …}`. */
-const getPlaceholders = (id: string) => [...id.matchAll(/\{(\w+)[,}]/g)].map((match) => match[1]!);
+function getPlaceholders(id: string) {
+  return [...id.matchAll(/\{(\w+)[,}]/g)].map((match) => match[1]!);
+}
 
 /** How a message is named in a failure: its id and where it is used. */
-const formatShown = (message: CatalogMessage) => `${message.id} (${message.places.join(", ")})`;
-
-describe("source catalog for translators", () => {
-  it("names every placeholder, so no message reads “{0}”", () => {
-    // A placeholder gets a number when the macro is given an expression (`value={list.length}`, `{props.name}`):
-    // put the value in a variable with a speaking name first.
-    const numbered = catalog.filter((message) => getPlaceholders(message.id).some((name) => /^\d+$/.test(name)));
-    expect(numbered.map(formatShown)).toEqual([]);
-  });
-});
+function formatShown(message: CatalogMessage) {
+  return `${message.id} (${message.places.join(", ")})`;
+}

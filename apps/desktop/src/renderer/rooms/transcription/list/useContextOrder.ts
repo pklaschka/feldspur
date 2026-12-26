@@ -10,10 +10,6 @@ import { getContextLabel } from "../subject.ts";
 import { LIST_ROW_ATTRIBUTE } from "./ListRowLink.tsx";
 import { CONTEXT_KEY_ATTRIBUTE } from "./useContextDrag.ts";
 
-/** The key of the context item whose row holds the keyboard focus; `null` while the focus is elsewhere. */
-const findFocusedContextKey = () =>
-  document.activeElement?.closest(`[${CONTEXT_KEY_ATTRIBUTE}]`)?.getAttribute(CONTEXT_KEY_ATTRIBUTE) ?? null;
-
 /**
  * Changing the order of the context items (K 1, K 2 …): `moveContextTo` for a drop, the commands on Alt + arrow for
  * the row that has the keyboard focus, and “Nach Seite ordnen”. Every move is one step for “Rückgängig” and is
@@ -86,4 +82,9 @@ export function useContextOrder(
         ),
     });
   return { moveContextTo, sortContextByPage, sessionChangeMutation };
+}
+
+/** The key of the context item whose row holds the keyboard focus; `null` while the focus is elsewhere. */
+function findFocusedContextKey() {
+  return document.activeElement?.closest(`[${CONTEXT_KEY_ATTRIBUTE}]`)?.getAttribute(CONTEXT_KEY_ATTRIBUTE) ?? null;
 }

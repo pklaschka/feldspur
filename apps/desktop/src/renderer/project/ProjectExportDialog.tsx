@@ -36,28 +36,6 @@ const EXPORT_FOLDER_PROBLEM = {
 } as const satisfies Record<ExportFolderReadiness, MessageDescriptor | null>;
 
 /**
- * Which sessions are exported: all that can be, until the person takes one out.
- *
- * @returns `chosenSessions`; `chooseSession(sessionId, isChosen)`; `resetChoice()`, for when the dialog closes.
- */
-function useSessionChoice(sessions: readonly SessionInProjectExportOverview[]) {
-  // Sessions the person took out (ids).
-  const [skippedSessionIds, setSkippedSessionIds] = useState<ReadonlySet<string>>(new Set());
-  return {
-    chosenSessions: sessions.filter(
-      (session) => isSessionChoosable(session) && !skippedSessionIds.has(session.sessionId),
-    ),
-    chooseSession: (sessionId: string, isChosen: boolean) =>
-      setSkippedSessionIds(
-        isChosen
-          ? new Set([...skippedSessionIds].filter((skippedSessionId) => skippedSessionId !== sessionId))
-          : new Set([...skippedSessionIds, sessionId]),
-      ),
-    resetChoice: () => setSkippedSessionIds(new Set()),
-  };
-}
-
-/**
  * The dialog with all sessions of the project, those that need writing chosen from the start. Starting closes it.
  *
  * @param props.openWorkCountBySessionId How much is still open in each session, as its header counts it; a session
@@ -195,4 +173,26 @@ function ExportFolderSection(props: { exportFolder: string | null; exportFolderR
       </p>
     </section>
   );
+}
+
+/**
+ * Which sessions are exported: all that can be, until the person takes one out.
+ *
+ * @returns `chosenSessions`; `chooseSession(sessionId, isChosen)`; `resetChoice()`, for when the dialog closes.
+ */
+function useSessionChoice(sessions: readonly SessionInProjectExportOverview[]) {
+  // Sessions the person took out (ids).
+  const [skippedSessionIds, setSkippedSessionIds] = useState<ReadonlySet<string>>(new Set());
+  return {
+    chosenSessions: sessions.filter(
+      (session) => isSessionChoosable(session) && !skippedSessionIds.has(session.sessionId),
+    ),
+    chooseSession: (sessionId: string, isChosen: boolean) =>
+      setSkippedSessionIds(
+        isChosen
+          ? new Set([...skippedSessionIds].filter((skippedSessionId) => skippedSessionId !== sessionId))
+          : new Set([...skippedSessionIds, sessionId]),
+      ),
+    resetChoice: () => setSkippedSessionIds(new Set()),
+  };
 }

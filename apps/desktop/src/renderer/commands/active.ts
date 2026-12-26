@@ -10,10 +10,6 @@ type CommandHandler = () => void;
 const handlers = new Map<string, CommandHandler[]>();
 const listeners = new Set<() => void>();
 
-function notifyListeners(): void {
-  for (const listener of listeners) listener();
-}
-
 /**
  * Attaches a handler to a command and returns the function for detaching it. If two components attach to the same
  * command, the one attached last applies (such as a sheet above the room) until it detaches again.
@@ -45,4 +41,8 @@ export function runCommand(command: Command): boolean {
 export function subscribeActive(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
+}
+
+function notifyListeners(): void {
+  for (const listener of listeners) listener();
 }

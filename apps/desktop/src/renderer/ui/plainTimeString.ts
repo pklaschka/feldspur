@@ -18,65 +18,8 @@ const SEPARATOR = /[:.,h ]/;
  *
  * @param options Whether the field takes seconds.
  */
-export const getPlainTimeStringLength = (options: PlainTimeStringOptions = {}) => (options.seconds ? 8 : 5);
-
-/**
- * One part of a time (hours, minutes or seconds) while a correction is made in the middle of the field: brings it
- * down to at most two digits and tells where the caret stands inside it.
- *
- * @param part The text between two separators as it stands in the field, such as “156” after a 6 was typed into “15”.
- * @param from Index in the whole input at which `part` begins.
- * @param caret Index in the whole input before which the caret stands (as `selectionStart`), also when it is outside
- *   this part.
- * @returns `digits`: the part's digits, two at most. `mark`: how many of them stand before the caret, or -1 when the
- *   caret is not in this part. `to`: index in the whole input at which the part ends (where its separator stands).
- */
-function fitPart(part: string, from: number, caret: number): { digits: string; mark: number; to: number } {
-  let digits = "";
-  let caretInDigits = -1;
-  for (let charIndex = 0; charIndex < part.length; charIndex++) {
-    if (from + charIndex === caret) caretInDigits = digits.length;
-    if (/\d/.test(part[charIndex]!)) digits += part[charIndex];
-  }
-  if (from + part.length === caret) caretInDigits = digits.length;
-  // Too long: the digit behind the caret is dropped (overwrite), otherwise the last one.
-  if (digits.length > 2) {
-    digits =
-      caretInDigits >= 0 && caretInDigits < digits.length
-        ? digits.slice(0, caretInDigits) + digits.slice(caretInDigits + 1)
-        : digits.slice(0, 2);
-  }
-  return { digits: digits.slice(0, 2), mark: caretInDigits, to: from + part.length };
-}
-
-/**
- * A correction in the middle of the field: every part is treated on its own, the colons stay where they are.
- *
- * @param input What stands in the field after the keystroke, before the mask; it holds at least one separator.
- * @param caret Index in `input` before which the caret stands after the keystroke.
- * @param parts How many parts the field has: 2 for “hh:mm”, 3 for “hh:mm:ss”.
- * @returns `value`: the masked text. `caret`: index in `value` before which the caret belongs.
- */
-function maskInside(input: string, caret: number, parts: number): { value: string; caret: number } {
-  const typedParts: { text: string; from: number }[] = [];
-  let from = 0;
-  for (let charIndex = 0; charIndex <= input.length; charIndex++) {
-    if (charIndex < input.length && !SEPARATOR.test(input[charIndex]!)) continue;
-    // More separators than parts: the rest belongs to the last part.
-    if (typedParts.length === parts - 1 && charIndex < input.length) continue;
-    typedParts.push({ text: input.slice(from, charIndex), from });
-    from = charIndex + 1;
-  }
-  const fitted = typedParts.map((typedPart) => fitPart(typedPart.text, typedPart.from, caret));
-  let at = 0;
-  for (const [index, part] of fitted.entries()) {
-    if (caret <= part.to || index === fitted.length - 1) {
-      at += Math.max(0, Math.min(part.mark, part.digits.length));
-      break;
-    }
-    at += part.digits.length + 1;
-  }
-  return { value: fitted.map((part) => part.digits).join(":"), caret: at };
+export function getPlainTimeStringLength(options: PlainTimeStringOptions = {}) {
+  return options.seconds ? 8 : 5;
 }
 
 /**
@@ -161,4 +104,63 @@ export function stepPlainTimeString(value: string, minutes: number, options: Pla
     (((Number(normalized.slice(0, 2)) * 60 + Number(normalized.slice(3, 5)) + minutes) % 1440) + 1440) % 1440;
   const padTwoDigits = (value: number) => String(value).padStart(2, "0");
   return `${padTwoDigits(Math.floor(total / 60))}:${padTwoDigits(total % 60)}${normalized.slice(5)}`;
+}
+
+/**
+ * A correction in the middle of the field: every part is treated on its own, the colons stay where they are.
+ *
+ * @param input What stands in the field after the keystroke, before the mask; it holds at least one separator.
+ * @param caret Index in `input` before which the caret stands after the keystroke.
+ * @param parts How many parts the field has: 2 for “hh:mm”, 3 for “hh:mm:ss”.
+ * @returns `value`: the masked text. `caret`: index in `value` before which the caret belongs.
+ */
+function maskInside(input: string, caret: number, parts: number): { value: string; caret: number } {
+  const typedParts: { text: string; from: number }[] = [];
+  let from = 0;
+  for (let charIndex = 0; charIndex <= input.length; charIndex++) {
+    if (charIndex < input.length && !SEPARATOR.test(input[charIndex]!)) continue;
+    // More separators than parts: the rest belongs to the last part.
+    if (typedParts.length === parts - 1 && charIndex < input.length) continue;
+    typedParts.push({ text: input.slice(from, charIndex), from });
+    from = charIndex + 1;
+  }
+  const fitted = typedParts.map((typedPart) => fitPart(typedPart.text, typedPart.from, caret));
+  let at = 0;
+  for (const [index, part] of fitted.entries()) {
+    if (caret <= part.to || index === fitted.length - 1) {
+      at += Math.max(0, Math.min(part.mark, part.digits.length));
+      break;
+    }
+    at += part.digits.length + 1;
+  }
+  return { value: fitted.map((part) => part.digits).join(":"), caret: at };
+}
+
+/**
+ * One part of a time (hours, minutes or seconds) while a correction is made in the middle of the field: brings it
+ * down to at most two digits and tells where the caret stands inside it.
+ *
+ * @param part The text between two separators as it stands in the field, such as “156” after a 6 was typed into “15”.
+ * @param from Index in the whole input at which `part` begins.
+ * @param caret Index in the whole input before which the caret stands (as `selectionStart`), also when it is outside
+ *   this part.
+ * @returns `digits`: the part's digits, two at most. `mark`: how many of them stand before the caret, or -1 when the
+ *   caret is not in this part. `to`: index in the whole input at which the part ends (where its separator stands).
+ */
+function fitPart(part: string, from: number, caret: number): { digits: string; mark: number; to: number } {
+  let digits = "";
+  let caretInDigits = -1;
+  for (let charIndex = 0; charIndex < part.length; charIndex++) {
+    if (from + charIndex === caret) caretInDigits = digits.length;
+    if (/\d/.test(part[charIndex]!)) digits += part[charIndex];
+  }
+  if (from + part.length === caret) caretInDigits = digits.length;
+  // Too long: the digit behind the caret is dropped (overwrite), otherwise the last one.
+  if (digits.length > 2) {
+    digits =
+      caretInDigits >= 0 && caretInDigits < digits.length
+        ? digits.slice(0, caretInDigits) + digits.slice(caretInDigits + 1)
+        : digits.slice(0, 2);
+  }
+  return { digits: digits.slice(0, 2), mark: caretInDigits, to: from + part.length };
 }

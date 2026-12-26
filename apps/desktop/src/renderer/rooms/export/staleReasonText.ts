@@ -10,6 +10,16 @@ import { EXPORT_FILE_ROWS } from "./exportFileRows.ts";
 import { formatVideoHeight, MONTAGE_QUALITY_TEXT } from "../../i18n/index.ts";
 import { formatMontageCut } from "./exportTexts.ts";
 
+/** The shape of a reason by its `staleReasonKind`; two kinds share one (`originalsChanged`, `originalsMissing`). */
+type StaleReasonOfKind<StaleReasonKind extends StaleExportReason["staleReasonKind"]> =
+  StaleExportReason extends infer Reason
+    ? Reason extends { staleReasonKind: infer ReasonKind }
+      ? StaleReasonKind extends ReasonKind
+        ? Reason
+        : never
+      : never
+    : never;
+
 /** The name of each setting of an export, as the list of files and the video settings name it. */
 const SETTING_NAME = {
   video: EXPORT_FILE_ROWS.montageVideo.name,
@@ -29,98 +39,6 @@ const SETTING_NAME = {
   videoQuality: msg`Qualität`,
   // lingui-reset
 } as const satisfies Record<keyof ExportSettings, MessageDescriptor>;
-
-/** A value of a setting as the room names it: a switch as “an”/“aus”, the others as their choice reads. */
-function formatSettingValue(setting: keyof ExportSettings, value: ExportSettings[keyof ExportSettings], i18n: I18n) {
-  if (setting === "realtime") return formatMontageCut(value === true, i18n);
-  if (setting === "videoHeight") return formatVideoHeight(Number(value));
-  if (setting === "videoQuality" && typeof value === "string" && Object.hasOwn(MONTAGE_QUALITY_TEXT, value))
-    return i18n._(MONTAGE_QUALITY_TEXT[value as keyof typeof MONTAGE_QUALITY_TEXT]);
-  if (typeof value === "boolean")
-    return value
-      ? i18n._(msg({ comment: "Room “Ausgabe”, “Seitdem geändert”: a switch of the export is on", message: "an" }))
-      : i18n._(msg({ comment: "Room “Ausgabe”, “Seitdem geändert”: a switch of the export is off", message: "aus" }));
-  return String(value);
-}
-
-/** “Vorgabe geändert: Auflösung, damals 720p, jetzt 540p”. */
-function formatSettingChange(settingChange: ExportSettingChange, i18n: I18n): string {
-  const settingName = i18n._(SETTING_NAME[settingChange.settingKey]);
-  const beforeValue = formatSettingValue(settingChange.settingKey, settingChange.before, i18n);
-  const nowValue = formatSettingValue(settingChange.settingKey, settingChange.now, i18n);
-  return i18n._(
-    msg({
-      comment:
-        "Room “Ausgabe”, “Seitdem geändert”: a default of the export changed; {settingName}: like “Auflösung”; {beforeValue}, {nowValue}: like “720p”",
-      message: `Vorgabe geändert: ${settingName}, damals ${beforeValue}, jetzt ${nowValue}`,
-    }),
-  );
-}
-
-/** The shape of a reason by its `staleReasonKind`; two kinds share one (`originalsChanged`, `originalsMissing`). */
-type StaleReasonOfKind<StaleReasonKind extends StaleExportReason["staleReasonKind"]> =
-  StaleExportReason extends infer Reason
-    ? Reason extends { staleReasonKind: infer ReasonKind }
-      ? StaleReasonKind extends ReasonKind
-        ? Reason
-        : never
-      : never
-    : never;
-
-/** How many lines of a transcript are new, changed and gone: “12 Zeilen neu, 1 Zeile geändert”. */
-function formatLineCounts(
-  lineCounts: Pick<
-    StaleReasonOfKind<"transcriptLinesChanged">,
-    "addedLineCount" | "changedLineCount" | "removedLineCount"
-  >,
-  i18n: I18n,
-): string {
-  const { addedLineCount, changedLineCount, removedLineCount } = lineCounts;
-  const countTexts = [
-    addedLineCount > 0 &&
-      msg({
-        comment: "Room “Ausgabe”, “Seitdem geändert”: lines added to a transcript, inside brackets",
-        message: plural(addedLineCount, { one: "# Zeile neu", other: "# Zeilen neu" }),
-      }),
-    changedLineCount > 0 &&
-      msg({
-        comment: "Room “Ausgabe”, “Seitdem geändert”: lines of a transcript that changed, inside brackets",
-        message: plural(changedLineCount, { one: "# Zeile geändert", other: "# Zeilen geändert" }),
-      }),
-    removedLineCount > 0 &&
-      msg({
-        comment: "Room “Ausgabe”, “Seitdem geändert”: lines deleted from a transcript, inside brackets",
-        message: plural(removedLineCount, { one: "# Zeile gelöscht", other: "# Zeilen gelöscht" }),
-      }),
-  ];
-  return countTexts.flatMap((countText) => (countText ? [i18n._(countText)] : [])).join(", ");
-}
-
-/** How far a clock is off, as a phrase inside brackets: “2:47 vor”, “0:10 nach”, “richtig”. */
-function formatClockOffset(offsetMs: number, i18n: I18n): string {
-  const clockOffsetDigits = formatDurationDigitsWithDays(offsetMs, i18n.locale);
-  if (offsetMs === 0)
-    return i18n._(
-      msg({
-        comment:
-          "Room “Ausgabe”, “Seitdem geändert”: a clock that shows the right time, as in “2:47 vor statt richtig”",
-        message: "richtig",
-      }),
-    );
-  return offsetMs > 0
-    ? i18n._(
-        msg({
-          comment: "Room “Ausgabe”, “Seitdem geändert”: a clock runs ahead by {clockOffsetDigits} (m:ss)",
-          message: `${clockOffsetDigits} vor`,
-        }),
-      )
-    : i18n._(
-        msg({
-          comment: "Room “Ausgabe”, “Seitdem geändert”: a clock runs behind by {clockOffsetDigits} (m:ss)",
-          message: `${clockOffsetDigits} nach`,
-        }),
-      );
-}
 
 /** The sentence of each reason, by its kind. */
 const REASON_TEXT = {
@@ -267,4 +185,86 @@ export function formatMissingFiles({ missingFileNames, fileCount }: LastSessionE
       }),
     }),
   );
+}
+
+/** “Vorgabe geändert: Auflösung, damals 720p, jetzt 540p”. */
+function formatSettingChange(settingChange: ExportSettingChange, i18n: I18n): string {
+  const settingName = i18n._(SETTING_NAME[settingChange.settingKey]);
+  const beforeValue = formatSettingValue(settingChange.settingKey, settingChange.before, i18n);
+  const nowValue = formatSettingValue(settingChange.settingKey, settingChange.now, i18n);
+  return i18n._(
+    msg({
+      comment:
+        "Room “Ausgabe”, “Seitdem geändert”: a default of the export changed; {settingName}: like “Auflösung”; {beforeValue}, {nowValue}: like “720p”",
+      message: `Vorgabe geändert: ${settingName}, damals ${beforeValue}, jetzt ${nowValue}`,
+    }),
+  );
+}
+
+/** A value of a setting as the room names it: a switch as “an”/“aus”, the others as their choice reads. */
+function formatSettingValue(setting: keyof ExportSettings, value: ExportSettings[keyof ExportSettings], i18n: I18n) {
+  if (setting === "realtime") return formatMontageCut(value === true, i18n);
+  if (setting === "videoHeight") return formatVideoHeight(Number(value));
+  if (setting === "videoQuality" && typeof value === "string" && Object.hasOwn(MONTAGE_QUALITY_TEXT, value))
+    return i18n._(MONTAGE_QUALITY_TEXT[value as keyof typeof MONTAGE_QUALITY_TEXT]);
+  if (typeof value === "boolean")
+    return value
+      ? i18n._(msg({ comment: "Room “Ausgabe”, “Seitdem geändert”: a switch of the export is on", message: "an" }))
+      : i18n._(msg({ comment: "Room “Ausgabe”, “Seitdem geändert”: a switch of the export is off", message: "aus" }));
+  return String(value);
+}
+
+/** How many lines of a transcript are new, changed and gone: “12 Zeilen neu, 1 Zeile geändert”. */
+function formatLineCounts(
+  lineCounts: Pick<
+    StaleReasonOfKind<"transcriptLinesChanged">,
+    "addedLineCount" | "changedLineCount" | "removedLineCount"
+  >,
+  i18n: I18n,
+): string {
+  const { addedLineCount, changedLineCount, removedLineCount } = lineCounts;
+  const countTexts = [
+    addedLineCount > 0 &&
+      msg({
+        comment: "Room “Ausgabe”, “Seitdem geändert”: lines added to a transcript, inside brackets",
+        message: plural(addedLineCount, { one: "# Zeile neu", other: "# Zeilen neu" }),
+      }),
+    changedLineCount > 0 &&
+      msg({
+        comment: "Room “Ausgabe”, “Seitdem geändert”: lines of a transcript that changed, inside brackets",
+        message: plural(changedLineCount, { one: "# Zeile geändert", other: "# Zeilen geändert" }),
+      }),
+    removedLineCount > 0 &&
+      msg({
+        comment: "Room “Ausgabe”, “Seitdem geändert”: lines deleted from a transcript, inside brackets",
+        message: plural(removedLineCount, { one: "# Zeile gelöscht", other: "# Zeilen gelöscht" }),
+      }),
+  ];
+  return countTexts.flatMap((countText) => (countText ? [i18n._(countText)] : [])).join(", ");
+}
+
+/** How far a clock is off, as a phrase inside brackets: “2:47 vor”, “0:10 nach”, “richtig”. */
+function formatClockOffset(offsetMs: number, i18n: I18n): string {
+  const clockOffsetDigits = formatDurationDigitsWithDays(offsetMs, i18n.locale);
+  if (offsetMs === 0)
+    return i18n._(
+      msg({
+        comment:
+          "Room “Ausgabe”, “Seitdem geändert”: a clock that shows the right time, as in “2:47 vor statt richtig”",
+        message: "richtig",
+      }),
+    );
+  return offsetMs > 0
+    ? i18n._(
+        msg({
+          comment: "Room “Ausgabe”, “Seitdem geändert”: a clock runs ahead by {clockOffsetDigits} (m:ss)",
+          message: `${clockOffsetDigits} vor`,
+        }),
+      )
+    : i18n._(
+        msg({
+          comment: "Room “Ausgabe”, “Seitdem geändert”: a clock runs behind by {clockOffsetDigits} (m:ss)",
+          message: `${clockOffsetDigits} nach`,
+        }),
+      );
 }

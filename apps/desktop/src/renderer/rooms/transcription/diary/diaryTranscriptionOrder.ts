@@ -6,6 +6,22 @@
 import type { DiaryEntryView, SessionView } from "../../../../shared/api.ts";
 import { findMainScanIdOfDiaryEntry } from "../../../session/index.ts";
 
+/** The items before and after one, and where “Nächster Eintrag” leads from it. */
+export interface DiaryTranscriptionNeighbors {
+  previousDiaryEntry: DiaryEntryView | null;
+  /** The item after it in the order; `null` at the end. */
+  followingDiaryEntry: DiaryEntryView | null;
+  /**
+   * Where “Nächster Eintrag” leads: the item after it, at the end of the order the first item not typed up; `null`
+   * when there is no other item to go to.
+   */
+  nextDiaryEntry: DiaryEntryView | null;
+  /** “Nächster Eintrag” leads back from the end of the order to the first item not typed up. */
+  isNextDiaryEntryWrapped: boolean;
+  /** The two items after it (“Danach:”). */
+  upcomingDiaryEntries: DiaryEntryView[];
+}
+
 /**
  * The groups the items come in, each with its place in the order. The design (`text-tagebuch`, “Danach: T-02 · 3 …,
  * K 2 Lageplan”) leads through the entries first and reaches the context items after them; within a group the
@@ -24,19 +40,6 @@ const DIARY_TRANSCRIPTION_GROUPS = {
 
 /** The group of an item: a key of `DIARY_TRANSCRIPTION_GROUPS`. */
 type DiaryTranscriptionGroup = keyof typeof DIARY_TRANSCRIPTION_GROUPS;
-
-/** Whether an entry is a context item (it stands in the session transcript without a time). */
-export const isContextDiaryEntry = (diaryEntry: DiaryEntryView) => diaryEntry.diaryEntryKind === "context";
-
-/** Whether an entry is a context item that is only a text, without a scan (“Kontext schreiben, ohne Scan”). */
-export const isContextTextWithoutScan = (diaryEntry: DiaryEntryView) =>
-  isContextDiaryEntry(diaryEntry) && diaryEntry.frames.length === 0;
-
-function getDiaryTranscriptionGroup(diaryEntry: DiaryEntryView): DiaryTranscriptionGroup {
-  const hasFrame = diaryEntry.frames.length > 0;
-  if (isContextDiaryEntry(diaryEntry)) return hasFrame ? "framedContext" : "contextWithoutScan";
-  return hasFrame ? "framedDiaryEntry" : "diaryEntryWithoutScan";
-}
 
 /**
  * All diary entries and context items with an entry, in the order typing up leads through them: the entries on scans
@@ -70,11 +73,15 @@ export function getDiaryTranscriptionOrder(sessionView: Pick<SessionView, "diary
     .map(({ diaryEntry }) => diaryEntry);
 }
 
-/**
- * Whether an item has to be typed up before the diary counts as done: every entry, and every context item framed on a
- * scan. A context text without a scan is written, not typed up.
- */
-const isCountedForDone = (diaryEntry: DiaryEntryView) => !isContextTextWithoutScan(diaryEntry);
+/** Whether an entry is a context item (it stands in the session transcript without a time). */
+export function isContextDiaryEntry(diaryEntry: DiaryEntryView) {
+  return diaryEntry.diaryEntryKind === "context";
+}
+
+/** Whether an entry is a context item that is only a text, without a scan (“Kontext schreiben, ohne Scan”). */
+export function isContextTextWithoutScan(diaryEntry: DiaryEntryView) {
+  return isContextDiaryEntry(diaryEntry) && diaryEntry.frames.length === 0;
+}
 
 /** The items that still wait to be typed up, in order. */
 export function getUntranscribedDiaryEntries(diaryTranscriptionOrder: readonly DiaryEntryView[]): DiaryEntryView[] {
@@ -89,22 +96,6 @@ export function getUntranscribedDiaryEntries(diaryTranscriptionOrder: readonly D
 export function isTranscriptionWorkDone(sessionView: Pick<SessionView, "diaryEntries">): boolean {
   const countedDiaryEntries = sessionView.diaryEntries.filter(isCountedForDone);
   return countedDiaryEntries.length > 0 && countedDiaryEntries.every((diaryEntry) => diaryEntry.isTranscribed);
-}
-
-/** The items before and after one, and where “Nächster Eintrag” leads from it. */
-export interface DiaryTranscriptionNeighbors {
-  previousDiaryEntry: DiaryEntryView | null;
-  /** The item after it in the order; `null` at the end. */
-  followingDiaryEntry: DiaryEntryView | null;
-  /**
-   * Where “Nächster Eintrag” leads: the item after it, at the end of the order the first item not typed up; `null`
-   * when there is no other item to go to.
-   */
-  nextDiaryEntry: DiaryEntryView | null;
-  /** “Nächster Eintrag” leads back from the end of the order to the first item not typed up. */
-  isNextDiaryEntryWrapped: boolean;
-  /** The two items after it (“Danach:”). */
-  upcomingDiaryEntries: DiaryEntryView[];
 }
 
 /** The neighbours of an entry in the order; an entry that is not part of it has none. */
@@ -155,4 +146,18 @@ export function getDiaryEntryPlaceOnScan(
     diaryEntryNumberOnScan: diaryEntriesOfScan.findIndex((candidate) => candidate.id === diaryEntry.id) + 1,
     diaryEntryCountOnScan: diaryEntriesOfScan.length,
   };
+}
+
+function getDiaryTranscriptionGroup(diaryEntry: DiaryEntryView): DiaryTranscriptionGroup {
+  const hasFrame = diaryEntry.frames.length > 0;
+  if (isContextDiaryEntry(diaryEntry)) return hasFrame ? "framedContext" : "contextWithoutScan";
+  return hasFrame ? "framedDiaryEntry" : "diaryEntryWithoutScan";
+}
+
+/**
+ * Whether an item has to be typed up before the diary counts as done: every entry, and every context item framed on a
+ * scan. A context text without a scan is written, not typed up.
+ */
+function isCountedForDone(diaryEntry: DiaryEntryView) {
+  return !isContextTextWithoutScan(diaryEntry);
 }

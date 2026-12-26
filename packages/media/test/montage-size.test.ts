@@ -8,23 +8,6 @@ import { describe, expect, it } from "vite-plus/test";
 import { DEFAULT_FORMAT, type MontageQuality } from "../src/layout.ts";
 import type { SessionTranscript } from "../src/session-transcript.ts";
 
-/** Montage shot of `min` minutes with running videos and audio sources (device IDs). */
-function createMontageShot(min: number, { videos = 0, audios = [] as string[] } = {}): MontageShot {
-  const createMediaRef = (deviceId?: string) => ({ source: { deviceId } }) as unknown as MontageShot["videos"][number];
-  return {
-    startFrame: 0,
-    endFrame: min * 60 * 25,
-    kind: "episode",
-    startPlainDateTimeMs: 0,
-    title: "",
-    body: "",
-    videos: Array.from({ length: videos }, () => createMediaRef()),
-    audios: audios.map((audio) => createMediaRef(audio)),
-  } as MontageShot;
-}
-const estimateBytes = (shots: MontageShot[], format = DEFAULT_FORMAT) =>
-  estimateMontageBytes({} as SessionTranscript, format, { shots, platform: "darwin" });
-
 describe("Estimating the size of the montage video", () => {
   it("computes one hour of running video with audio as a good 1.4 GB", () => {
     // 3000 kbit/s Bild + 160 kbit/s Ton, 3600 s
@@ -96,3 +79,21 @@ describe("Estimating the size of the montage video", () => {
     ).toMatchObject({ deviceTracks: estimateBytes([createMontageShot(60, { audios: ["a", "b"] })]).deviceTracks });
   });
 });
+
+/** Montage shot of `min` minutes with running videos and audio sources (device IDs). */
+function createMontageShot(min: number, { videos = 0, audios = [] as string[] } = {}): MontageShot {
+  const createMediaRef = (deviceId?: string) => ({ source: { deviceId } }) as unknown as MontageShot["videos"][number];
+  return {
+    startFrame: 0,
+    endFrame: min * 60 * 25,
+    kind: "episode",
+    startPlainDateTimeMs: 0,
+    title: "",
+    body: "",
+    videos: Array.from({ length: videos }, () => createMediaRef()),
+    audios: audios.map((audio) => createMediaRef(audio)),
+  } as MontageShot;
+}
+function estimateBytes(shots: MontageShot[], format = DEFAULT_FORMAT) {
+  return estimateMontageBytes({} as SessionTranscript, format, { shots, platform: "darwin" });
+}

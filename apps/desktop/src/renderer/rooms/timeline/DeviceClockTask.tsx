@@ -25,9 +25,6 @@ import { useAnchorRefinement } from "./useAnchorRefinement.ts";
 import { useProposalCheck } from "./useProposalCheck.ts";
 import { useTaskSessionView } from "./useTaskSessionView.ts";
 
-const setJustSyncedDevices = (deviceIds: readonly string[]) =>
-  timeline.send({ type: "setJustSyncedDevices", deviceIds });
-
 /**
  * The task “Uhren”, the content of the task panel at `/session/<session>/timeline/clocks` (a child route of the room):
  * the head with the tabs, “Vorschläge aus den Tonspuren suchen” (`AnalysisSearch`), “Wie funktioniert das?” and the
@@ -159,19 +156,6 @@ function TableWithHeader(props: {
 }
 
 /**
- * The device of the pane that was open last, whichever of the two it was (suggestion or set anchor): its row takes the
- * focus as the table comes back, if the focus went with the pane. Kept apart from the store: still known once what the
- * pane was about is gone.
- *
- * @param listenedDeviceId The device of the pane open now; `null` while none is.
- */
-function useLastListenedDeviceId(listenedDeviceId: string | null): string | null {
-  const [lastListenedDeviceId, setLastListenedDeviceId] = useState<string | null>(null);
-  if (listenedDeviceId !== null && listenedDeviceId !== lastListenedDeviceId) setLastListenedDeviceId(listenedDeviceId);
-  return lastListenedDeviceId;
-}
-
-/**
  * The body of the task “Uhren”: a sentence that says what it is about (not once all three tasks are done, when the head
  * says so), what went wrong in the last search for suggestions, if anything, and the table of clocks, or, in a session
  * without a device with a clock, a sentence in its place.
@@ -210,4 +194,21 @@ function DeviceClockTaskBody(
       )}
     </>
   );
+}
+
+/**
+ * The device of the pane that was open last, whichever of the two it was (suggestion or set anchor): its row takes the
+ * focus as the table comes back, if the focus went with the pane. Kept apart from the store: still known once what the
+ * pane was about is gone.
+ *
+ * @param listenedDeviceId The device of the pane open now; `null` while none is.
+ */
+function useLastListenedDeviceId(listenedDeviceId: string | null): string | null {
+  const [lastListenedDeviceId, setLastListenedDeviceId] = useState<string | null>(null);
+  if (listenedDeviceId !== null && listenedDeviceId !== lastListenedDeviceId) setLastListenedDeviceId(listenedDeviceId);
+  return lastListenedDeviceId;
+}
+
+function setJustSyncedDevices(deviceIds: readonly string[]) {
+  return timeline.send({ type: "setJustSyncedDevices", deviceIds });
 }

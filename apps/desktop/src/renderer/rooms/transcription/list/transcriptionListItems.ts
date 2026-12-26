@@ -27,6 +27,25 @@ export interface RecordingListItem {
   hasTranscriptLineWord: boolean;
 }
 
+/** The diary entries of one scan (or the entries without a scan) as a row of the list. */
+export interface DiaryListItem {
+  /** The scan; `null` for the row “Ohne Scan”. */
+  scan: SourceView | null;
+  /** How the pages of the scan are called in the diary: the first and the last label; `null` where not counted. */
+  firstDiaryPageLabel: string | null;
+  lastDiaryPageLabel: string | null;
+  /** The entries of the row in reading order: those with a time and margin notes, context items are not counted. */
+  diaryEntries: DiaryEntryView[];
+  transcribedDiaryEntryCount: number;
+}
+
+/** A photo subject as a row of the list. */
+export interface PhotoSubjectListItem {
+  photoSubject: SourceView;
+  /** How many photos the subject has; more than one for a stack. */
+  photoCount: number;
+}
+
 /** The session's recordings as rows, in the order of “Material” and the time axis. */
 export function getRecordingListItems(
   sessionView: Pick<SessionView, "sources" | "transcriptLines" | "sourceNotes">,
@@ -65,16 +84,10 @@ export function getRecordingListItems(
   });
 }
 
-/**
- * Whether a recording still waits for its first line: it has none and its original is there. A recording whose
- * original is missing says “Original fehlt” instead and is not counted, as in the design.
- */
-const isWithoutTranscriptLines = (recordingListItem: RecordingListItem) =>
-  recordingListItem.transcriptLineCount === 0 && !recordingListItem.isOriginalMissing;
-
 /** How many recordings have no line yet (“2 noch ohne Zeilen”). */
-export const countRecordingsWithoutTranscriptLines = (recordingListItems: readonly RecordingListItem[]) =>
-  recordingListItems.filter(isWithoutTranscriptLines).length;
+export function countRecordingsWithoutTranscriptLines(recordingListItems: readonly RecordingListItem[]) {
+  return recordingListItems.filter(isWithoutTranscriptLines).length;
+}
 
 /**
  * The rows under “Aufnahmen”: all, or only those without lines while the filter is on. The open recording stays in
@@ -91,18 +104,6 @@ export function filterRecordingListItems(
   return recordingListItems.filter(
     (recordingListItem) => isWithoutTranscriptLines(recordingListItem) || recordingListItem.source.id === openSourceId,
   );
-}
-
-/** The diary entries of one scan (or the entries without a scan) as a row of the list. */
-export interface DiaryListItem {
-  /** The scan; `null` for the row “Ohne Scan”. */
-  scan: SourceView | null;
-  /** How the pages of the scan are called in the diary: the first and the last label; `null` where not counted. */
-  firstDiaryPageLabel: string | null;
-  lastDiaryPageLabel: string | null;
-  /** The entries of the row in reading order: those with a time and margin notes, context items are not counted. */
-  diaryEntries: DiaryEntryView[];
-  transcribedDiaryEntryCount: number;
 }
 
 /**
@@ -147,18 +148,20 @@ export function findDiaryEntryToOpen(diaryListItem: DiaryListItem): DiaryEntryVi
   );
 }
 
-/** A photo subject as a row of the list. */
-export interface PhotoSubjectListItem {
-  photoSubject: SourceView;
-  /** How many photos the subject has; more than one for a stack. */
-  photoCount: number;
-}
-
 /** The photo subjects as rows, by time, those without a time last (`getPhotoSubjects`). */
-export const getPhotoSubjectListItems = (
+export function getPhotoSubjectListItems(
   sessionView: Pick<SessionView, "sources" | "context">,
-): PhotoSubjectListItem[] =>
-  getPhotoSubjects(sessionView).map((photoSubject) => ({
+): PhotoSubjectListItem[] {
+  return getPhotoSubjects(sessionView).map((photoSubject) => ({
     photoSubject,
     photoCount: getPhotosOfSubject(sessionView, photoSubject).length,
   }));
+}
+
+/**
+ * Whether a recording still waits for its first line: it has none and its original is there. A recording whose
+ * original is missing says “Original fehlt” instead and is not counted, as in the design.
+ */
+function isWithoutTranscriptLines(recordingListItem: RecordingListItem) {
+  return recordingListItem.transcriptLineCount === 0 && !recordingListItem.isOriginalMissing;
+}

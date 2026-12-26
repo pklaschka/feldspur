@@ -38,39 +38,6 @@ const E = defineErrors("main/backup", {
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type BackupErrors = ErrorsOf<typeof E>;
 
-/**
- * Where a copy of a backup goes unless another place is chosen: next to the project (or, without one, next to the
- * backup folder), named after the project and the backup's time, “Zoo (Stand 2026-11-29_18-40-00).feldspur”. A name
- * that is taken gets a number, “… 2.feldspur”.
- *
- * @param projectPath The project the backup belongs to; null if it is not known (a file chosen while no project is
- *   open).
- * @param createdEpochMs When the backup was written, in ms since 1970-01-01 00:00 UTC.
- */
-export function getBackupCopyPath(projectPath: string | null, backupPath: string, createdEpochMs: number): string {
-  const fileStamp = formatFileStamp(getComputerClockPlainDateTime(createdEpochMs));
-  const projectName = basename(projectPath ?? backupPath)
-    .replace(/\.feldspur$/i, "")
-    .replace(/_\d{4}-\d\d-\d\d_.*$/, "");
-  const copyFolder = projectPath ? dirname(projectPath) : dirname(dirname(backupPath));
-  const getNumberedPath = (copyNumber: number) =>
-    join(copyFolder, `${projectName} (Stand ${fileStamp})${copyNumber > 1 ? ` ${copyNumber}` : ""}.feldspur`);
-  let copyNumber = 1;
-  while (existsSync(getNumberedPath(copyNumber))) copyNumber += 1;
-  return getNumberedPath(copyNumber);
-}
-
-/** The backups of the open project as “Sicherungen” lists them: newest first, each with its changes and copy path. */
-function getListedBackups(store: ProjectStore): ListedBackup[] {
-  const backups = getBackups(store.path);
-  const changeSummaries = getBackupChangeSummaries(store.history, backups);
-  return backups.map((backup, index) => ({
-    ...backup,
-    changeSummary: changeSummaries[index]!,
-    copyPath: getBackupCopyPath(store.path, backup.path, Temporal.Instant.from(backup.createdAt).epochMilliseconds),
-  }));
-}
-
 /** Minimum interval between two automatic backups. */
 export const AUTO_BACKUP_INTERVAL_DURATION_MS = toMilliseconds({ minutes: 30 });
 /** How often the app checks whether a backup is due. */
@@ -161,4 +128,37 @@ export class AutoBackup {
       this.lastBackupEpochMs = this.getNowEpochMs();
     }
   }
+}
+
+/**
+ * Where a copy of a backup goes unless another place is chosen: next to the project (or, without one, next to the
+ * backup folder), named after the project and the backup's time, “Zoo (Stand 2026-11-29_18-40-00).feldspur”. A name
+ * that is taken gets a number, “… 2.feldspur”.
+ *
+ * @param projectPath The project the backup belongs to; null if it is not known (a file chosen while no project is
+ *   open).
+ * @param createdEpochMs When the backup was written, in ms since 1970-01-01 00:00 UTC.
+ */
+export function getBackupCopyPath(projectPath: string | null, backupPath: string, createdEpochMs: number): string {
+  const fileStamp = formatFileStamp(getComputerClockPlainDateTime(createdEpochMs));
+  const projectName = basename(projectPath ?? backupPath)
+    .replace(/\.feldspur$/i, "")
+    .replace(/_\d{4}-\d\d-\d\d_.*$/, "");
+  const copyFolder = projectPath ? dirname(projectPath) : dirname(dirname(backupPath));
+  const getNumberedPath = (copyNumber: number) =>
+    join(copyFolder, `${projectName} (Stand ${fileStamp})${copyNumber > 1 ? ` ${copyNumber}` : ""}.feldspur`);
+  let copyNumber = 1;
+  while (existsSync(getNumberedPath(copyNumber))) copyNumber += 1;
+  return getNumberedPath(copyNumber);
+}
+
+/** The backups of the open project as “Sicherungen” lists them: newest first, each with its changes and copy path. */
+function getListedBackups(store: ProjectStore): ListedBackup[] {
+  const backups = getBackups(store.path);
+  const changeSummaries = getBackupChangeSummaries(store.history, backups);
+  return backups.map((backup, index) => ({
+    ...backup,
+    changeSummary: changeSummaries[index]!,
+    copyPath: getBackupCopyPath(store.path, backup.path, Temporal.Instant.from(backup.createdAt).epochMilliseconds),
+  }));
 }

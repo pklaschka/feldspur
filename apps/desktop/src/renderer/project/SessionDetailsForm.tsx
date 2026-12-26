@@ -16,6 +16,9 @@ import {
 import { useSessionMutations } from "./useSessionMutations.ts";
 import styles from "./SessionDetailsForm.module.css";
 
+/** How a field of the form hands on what was typed; `isComplete` saves at once, without waiting for leaving. */
+type DraftChange = (changedFields: Partial<SessionDetailsDraft>, isComplete?: boolean) => void;
+
 /**
  * The open dialog “Einsatzdaten” for one session, with its fields and its foot. It keeps the draft of every field and
  * saves what changed when a field is left, a choice is made or the dialog closes. Mount it anew for every opening
@@ -80,47 +83,6 @@ export function SessionDetailsForm(props: {
     </Dialog>
   );
 }
-
-/**
- * The draft of “Einsatzdaten” and how it is saved: what changed goes to the project once, also when leaving a field
- * and closing the dialog both ask for it.
- *
- * @returns The draft with its setter, the draft as the dialog opened, whether anything differs from the project or
- *   from the opening, whether a field was left (errors show only then), `saveDraft`, `changeDraft` (saves at once with
- *   `isComplete`), and the mutation that saves.
- */
-function useSessionDetailsDraft(sessionView: SessionView) {
-  const { t } = useLingui();
-  const { updateSessionMutation } = useSessionMutations();
-  const sessionId = sessionView.session.id;
-  const savedDraft = toSessionDetailsDraft(sessionView);
-  const [openedDraft] = useState(savedDraft);
-  const [draft, setDraft] = useState(savedDraft);
-  // Errors show once a field was left, not while typing.
-  const [isFieldLeft, setIsFieldLeft] = useState(false);
-  // What is on its way to the project: leaving a field and closing the dialog may ask to save the same thing twice.
-  const sentDraftRef = useRef<SessionDetailsDraft | null>(null);
-  const saveDraft = (draftToSave: SessionDetailsDraft = draft) => {
-    setIsFieldLeft(true);
-    const sessionPatch = getSessionPatch(
-      draftToSave,
-      (updateSessionMutation.isPending && sentDraftRef.current) || savedDraft,
-    );
-    if (!sessionPatch) return;
-    sentDraftRef.current = draftToSave;
-    updateSessionMutation.mutate({ sessionId, patch: sessionPatch }, { onSuccess: () => announce(t(SAVED)) });
-  };
-  const changeDraft: DraftChange = (changedFields, isComplete = false) => {
-    const changedDraft = { ...draft, ...changedFields };
-    setDraft(changedDraft);
-    if (isComplete) saveDraft(changedDraft);
-  };
-  const hasChanges = getSessionPatch(openedDraft, savedDraft) !== null || getSessionPatch(draft, savedDraft) !== null;
-  return { draft, setDraft, openedDraft, hasChanges, isFieldLeft, saveDraft, changeDraft, updateSessionMutation };
-}
-
-/** How a field of the form hands on what was typed; `isComplete` saves at once, without waiting for leaving. */
-type DraftChange = (changedFields: Partial<SessionDetailsDraft>, isComplete?: boolean) => void;
 
 /** The fields for the session's name and its day in the field, each with what is wrong once it was left. */
 function TitleAndDayFields(props: { draft: SessionDetailsDraft; isFieldLeft: boolean; onChange: DraftChange }) {
@@ -258,4 +220,42 @@ function SessionDetailsActions(props: {
       </Button>
     </>
   );
+}
+
+/**
+ * The draft of “Einsatzdaten” and how it is saved: what changed goes to the project once, also when leaving a field
+ * and closing the dialog both ask for it.
+ *
+ * @returns The draft with its setter, the draft as the dialog opened, whether anything differs from the project or
+ *   from the opening, whether a field was left (errors show only then), `saveDraft`, `changeDraft` (saves at once with
+ *   `isComplete`), and the mutation that saves.
+ */
+function useSessionDetailsDraft(sessionView: SessionView) {
+  const { t } = useLingui();
+  const { updateSessionMutation } = useSessionMutations();
+  const sessionId = sessionView.session.id;
+  const savedDraft = toSessionDetailsDraft(sessionView);
+  const [openedDraft] = useState(savedDraft);
+  const [draft, setDraft] = useState(savedDraft);
+  // Errors show once a field was left, not while typing.
+  const [isFieldLeft, setIsFieldLeft] = useState(false);
+  // What is on its way to the project: leaving a field and closing the dialog may ask to save the same thing twice.
+  const sentDraftRef = useRef<SessionDetailsDraft | null>(null);
+  const saveDraft = (draftToSave: SessionDetailsDraft = draft) => {
+    setIsFieldLeft(true);
+    const sessionPatch = getSessionPatch(
+      draftToSave,
+      (updateSessionMutation.isPending && sentDraftRef.current) || savedDraft,
+    );
+    if (!sessionPatch) return;
+    sentDraftRef.current = draftToSave;
+    updateSessionMutation.mutate({ sessionId, patch: sessionPatch }, { onSuccess: () => announce(t(SAVED)) });
+  };
+  const changeDraft: DraftChange = (changedFields, isComplete = false) => {
+    const changedDraft = { ...draft, ...changedFields };
+    setDraft(changedDraft);
+    if (isComplete) saveDraft(changedDraft);
+  };
+  const hasChanges = getSessionPatch(openedDraft, savedDraft) !== null || getSessionPatch(draft, savedDraft) !== null;
+  return { draft, setDraft, openedDraft, hasChanges, isFieldLeft, saveDraft, changeDraft, updateSessionMutation };
 }

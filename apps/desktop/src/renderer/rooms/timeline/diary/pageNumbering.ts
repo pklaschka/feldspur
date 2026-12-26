@@ -22,12 +22,13 @@ export interface PageNumberingRow {
  * The rows as the core counts them and the main process takes them (`setScanPageNumbering`): an empty field enters no
  * label.
  */
-export const toScanPageLabelInputs = (rows: readonly PageNumberingRow[]): ScanPageLabelInput[] =>
-  rows.map(({ scanPageIndex, typedDiaryPageLabel, isScanSpread }) => ({
+export function toScanPageLabelInputs(rows: readonly PageNumberingRow[]): ScanPageLabelInput[] {
+  return rows.map(({ scanPageIndex, typedDiaryPageLabel, isScanSpread }) => ({
     scanPageIndex,
     ownDiaryPageLabel: typedDiaryPageLabel.trim() || null,
     isScanSpread,
   }));
+}
 
 /**
  * What the rows count to: per scan page the label it is called by (the placeholder of an empty field) and whether it

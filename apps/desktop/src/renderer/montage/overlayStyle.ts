@@ -3,6 +3,9 @@
  * variable by itself.
  */
 
+/** Colours and typeface the overlays are drawn with, as text a canvas understands. */
+export type OverlayStyle = OverlayColors & { fontFamily: string };
+
 /** The colours of the overlays, each with its token. They are the same in light and dark, as the video is. */
 const OVERLAY_COLOR_TOKENS = {
   /** Ground of the bars at the top and bottom and of the labels in the video cells; the video shows through a little. */
@@ -20,9 +23,6 @@ const OVERLAY_COLOR_TOKENS = {
 } as const satisfies Record<string, `--montage-overlay-${string}`>;
 
 type OverlayColors = Record<keyof typeof OVERLAY_COLOR_TOKENS, string>;
-
-/** Colours and typeface the overlays are drawn with, as text a canvas understands. */
-export type OverlayStyle = OverlayColors & { fontFamily: string };
 
 /** Reads the overlays' colours and typeface from the page the canvas is drawn in; it must load `styles/tokens.css`. */
 export function getOverlayStyle(): OverlayStyle {

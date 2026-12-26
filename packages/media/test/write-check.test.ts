@@ -8,9 +8,6 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it, onTestFinished } from "vite-plus/test";
 import { ensureWritable, toFriendlyWriteError, toFriendlyWriteErrorIn } from "../src/write-check.ts";
 
-const createErrnoError = (code: string, path?: string) =>
-  Object.assign(new Error(`${code}: irgendwas, open '${path}'`), { code, path });
-
 const KEY_PREFIX = "media/write-check";
 
 describe("friendlyWriteError", () => {
@@ -106,3 +103,7 @@ describe("ensureWritable", () => {
     });
   });
 });
+
+function createErrnoError(code: string, path?: string) {
+  return Object.assign(new Error(`${code}: irgendwas, open '${path}'`), { code, path });
+}

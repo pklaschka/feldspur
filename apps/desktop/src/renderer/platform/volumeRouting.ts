@@ -13,23 +13,6 @@ import { COMPRESSOR, getAppliedVolume, LIMIT_DB, toGain, type AppliedVolume } fr
 import type { SourceView } from "../../shared/api.ts";
 
 /**
- * What is done to the sound of a file when it is listened to: the same as in the montage video, from its volume
- * setting and its measured volume level.
- *
- * @returns `null` when the sound stays as it is in the file, and for a file without sound.
- */
-export function getAppliedVolumeOfSource(source: Pick<SourceView, "volume">): AppliedVolume | null {
-  return source.volume && getAppliedVolume(source.volume.volumeSetting, source.volume.volumeLevelDb);
-}
-
-/**
- * The limiter at the end of the chain as Web Audio can build it: a compressor that lets next to nothing above
- * `LIMIT_DB` through (20:1, the steepest Web Audio allows, without a knee), the counterpart of FFmpeg's `alimiter`.
- * Attack and release are those `alimiter` has by default, as the montage leaves them as they are.
- */
-const LIMITER = { ratio: 20, kneeDb: 0, attackSeconds: 0.005, releaseSeconds: 0.05 } as const;
-
-/**
  * Gain, compressor and limiter for one sound, as a piece of a Web Audio graph: what comes in at `inputNode` leaves at
  * `outputNode` with the applied volume. Whoever builds the graph connects its source to `inputNode` and `outputNode` to
  * where the sound goes on.
@@ -41,6 +24,28 @@ export interface VolumeRouting {
   /** Changes what is done to the sound; `null` passes it through unchanged. */
   setAppliedVolume: (appliedVolume: AppliedVolume | null) => void;
 }
+
+/** A player that `applyVolume` handed to Web Audio: the node it became there, and the routing behind it. */
+interface PlayerRouting {
+  mediaSource: MediaElementAudioSourceNode;
+  volumeRouting: VolumeRouting;
+}
+
+/**
+ * The limiter at the end of the chain as Web Audio can build it: a compressor that lets next to nothing above
+ * `LIMIT_DB` through (20:1, the steepest Web Audio allows, without a knee), the counterpart of FFmpeg's `alimiter`.
+ * Attack and release are those `alimiter` has by default, as the montage leaves them as they are.
+ */
+const LIMITER = { ratio: 20, kneeDb: 0, attackSeconds: 0.005, releaseSeconds: 0.05 } as const;
+
+/**
+ * The routing of each player that `applyVolume` handed to Web Audio. Kept after `releaseVolume` as well: Web Audio
+ * takes a player only once in its life, so a released player that sounds again is connected anew through it.
+ */
+const routingsByPlayer = new WeakMap<HTMLMediaElement, PlayerRouting>();
+
+/** One audio context for every player routed by `applyVolume`, made when the first one needs it. */
+let sharedAudioContext: AudioContext | null = null;
 
 /**
  * Builds the volume routing for one sound in `audioContext`.
@@ -84,8 +89,15 @@ export function createVolumeRouting(audioContext: AudioContext, appliedVolume: A
   return { inputNode, outputNode, setAppliedVolume };
 }
 
-/** One audio context for every player routed by `applyVolume`, made when the first one needs it. */
-let sharedAudioContext: AudioContext | null = null;
+/**
+ * What is done to the sound of a file when it is listened to: the same as in the montage video, from its volume
+ * setting and its measured volume level.
+ *
+ * @returns `null` when the sound stays as it is in the file, and for a file without sound.
+ */
+export function getAppliedVolumeOfSource(source: Pick<SourceView, "volume">): AppliedVolume | null {
+  return source.volume && getAppliedVolume(source.volume.volumeSetting, source.volume.volumeLevelDb);
+}
 
 /**
  * Closes that audio context. Only for a page that goes away as a whole (the embedded viewer): a running one keeps the
@@ -97,18 +109,6 @@ export function closeSharedAudioContext(): void {
   void sharedAudioContext?.close().catch(() => undefined);
   sharedAudioContext = null;
 }
-
-/** A player that `applyVolume` handed to Web Audio: the node it became there, and the routing behind it. */
-interface PlayerRouting {
-  mediaSource: MediaElementAudioSourceNode;
-  volumeRouting: VolumeRouting;
-}
-
-/**
- * The routing of each player that `applyVolume` handed to Web Audio. Kept after `releaseVolume` as well: Web Audio
- * takes a player only once in its life, so a released player that sounds again is connected anew through it.
- */
-const routingsByPlayer = new WeakMap<HTMLMediaElement, PlayerRouting>();
 
 /**
  * Lets a player sound with the volume that applies to its recording. The first call with a volume hands the player to
@@ -157,14 +157,6 @@ export function setListeningGain(player: HTMLMediaElement, listeningGain: number
 }
 
 /**
- * Leads a player's sound through its routing to the loudspeakers; connecting what is connected already changes nothing.
- */
-function connectToLoudspeakers({ mediaSource, volumeRouting }: PlayerRouting): void {
-  mediaSource.connect(volumeRouting.inputNode);
-  volumeRouting.outputNode.connect(mediaSource.context.destination);
-}
-
-/**
  * Takes a player out of the audio graph while it is not needed, so the graph does not keep it: a player made in
  * passing (the sounds of the time axis) once it stops, a player in the page as it leaves the page or its recording
  * changes (`usePlayerVolume`). A later `applyVolume` connects it again.
@@ -174,4 +166,12 @@ export function releaseVolume(player: HTMLMediaElement): void {
   if (!playerRouting) return;
   playerRouting.mediaSource.disconnect();
   playerRouting.volumeRouting.outputNode.disconnect();
+}
+
+/**
+ * Leads a player's sound through its routing to the loudspeakers; connecting what is connected already changes nothing.
+ */
+function connectToLoudspeakers({ mediaSource, volumeRouting }: PlayerRouting): void {
+  mediaSource.connect(volumeRouting.inputNode);
+  volumeRouting.outputNode.connect(mediaSource.context.destination);
 }

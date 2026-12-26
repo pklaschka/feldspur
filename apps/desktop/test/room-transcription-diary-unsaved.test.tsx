@@ -21,53 +21,15 @@ import { resetRoomStores, type Platform } from "../src/renderer/platform/index.t
 import type { SessionView } from "../src/shared/api.ts";
 import { click, closeApps, getToasts, leave, openApp, settle, settleAfter, type } from "./shell-app.tsx";
 
+const ROOM = `/session/${SESSION_ID}/transcription`;
+
 // happy-dom cannot run pdf.js: every PDF page fails to draw, and the sheet says so in the picture's place.
 vi.mock("pdfjs-dist", () => ({
   GlobalWorkerOptions: {},
   getDocument: () => ({ promise: Promise.reject(new TypeError("no pdf.js in tests")) }),
 }));
 
-const ROOM = `/session/${SESSION_ID}/transcription`;
 const FAILURE = createFailure("core/db.notFound", "input");
-
-const getSheet = () => document.querySelector("main nav ~ section")!;
-const getTextField = () => getSheet().querySelector<HTMLTextAreaElement>("textarea")!;
-const findButton = (text: string, within: Element = document.body) =>
-  [...within.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent.startsWith(text));
-const getDiaryEntryModeButton = (text: string) =>
-  [...getSheet().querySelectorAll<HTMLElement>('[role="radio"], input[type="radio"]')].find(
-    (choice) => (choice.closest("label") ?? choice).textContent === text,
-  )!;
-const isChosen = (choice: HTMLElement) =>
-  choice instanceof HTMLInputElement ? choice.checked : choice.getAttribute("aria-checked") === "true";
-const findMenuItem = (text: string) =>
-  [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((menuItem) =>
-    menuItem.textContent.startsWith(text),
-  );
-
-/** Opens the room at an address; the project keeps what is changed. */
-async function openRoom(
-  search: string,
-  sessionView: SessionView = DIARY_TRANSCRIPTION_VIEW,
-  calls: Partial<Platform> = {},
-) {
-  const standIns = createDiaryStandIns(sessionView);
-  const watched = {
-    patchDiaryEntry: vi.fn(standIns.patchDiaryEntry),
-    setDiaryEntryRefs: vi.fn(standIns.setDiaryEntryRefs),
-    createContextText: vi.fn(standIns.createContextText),
-    deleteDiaryEntry: vi.fn(standIns.deleteDiaryEntry),
-    setContextDetails: vi.fn(standIns.setContextDetails),
-  };
-  const app = await openApp(`${ROOM}?${search}`, PROJECT, {
-    getSession: async () => sessionView,
-    ...standIns,
-    ...watched,
-    ...calls,
-  });
-  const goTo = (address: string) => settleAfter(() => app.history.push(address)).then(() => act(settle));
-  return { ...app, ...watched, goTo };
-}
 
 afterEach(() => {
   closeApps();
@@ -267,3 +229,54 @@ describe("the title of a file kept as context", () => {
     expect(setContextDetails).toHaveBeenCalledTimes(2);
   });
 });
+
+function getTextField() {
+  return getSheet().querySelector<HTMLTextAreaElement>("textarea")!;
+}
+
+function getSheet() {
+  return document.querySelector("main nav ~ section")!;
+}
+
+function findButton(text: string, within: Element = document.body) {
+  return [...within.querySelectorAll<HTMLButtonElement>("button")].find((button) =>
+    button.textContent.startsWith(text),
+  );
+}
+function getDiaryEntryModeButton(text: string) {
+  return [...getSheet().querySelectorAll<HTMLElement>('[role="radio"], input[type="radio"]')].find(
+    (choice) => (choice.closest("label") ?? choice).textContent === text,
+  )!;
+}
+function isChosen(choice: HTMLElement) {
+  return choice instanceof HTMLInputElement ? choice.checked : choice.getAttribute("aria-checked") === "true";
+}
+function findMenuItem(text: string) {
+  return [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((menuItem) =>
+    menuItem.textContent.startsWith(text),
+  );
+}
+
+/** Opens the room at an address; the project keeps what is changed. */
+async function openRoom(
+  search: string,
+  sessionView: SessionView = DIARY_TRANSCRIPTION_VIEW,
+  calls: Partial<Platform> = {},
+) {
+  const standIns = createDiaryStandIns(sessionView);
+  const watched = {
+    patchDiaryEntry: vi.fn(standIns.patchDiaryEntry),
+    setDiaryEntryRefs: vi.fn(standIns.setDiaryEntryRefs),
+    createContextText: vi.fn(standIns.createContextText),
+    deleteDiaryEntry: vi.fn(standIns.deleteDiaryEntry),
+    setContextDetails: vi.fn(standIns.setContextDetails),
+  };
+  const app = await openApp(`${ROOM}?${search}`, PROJECT, {
+    getSession: async () => sessionView,
+    ...standIns,
+    ...watched,
+    ...calls,
+  });
+  const goTo = (address: string) => settleAfter(() => app.history.push(address)).then(() => act(settle));
+  return { ...app, ...watched, goTo };
+}

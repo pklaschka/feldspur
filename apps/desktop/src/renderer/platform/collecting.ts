@@ -35,16 +35,6 @@ export type Collected =
   | { kind: "failed"; error: unknown };
 
 const COLLECTING_KEY = ["collecting"] as const;
-const getCollectedKey = (sessionId: string) => [SESSION_KEY, sessionId, "collected"] as const;
-
-/** The collecting run; `null` while none runs. Asked once, then kept in step by `followCollecting`. */
-export function getCollectingQuery(platform: Platform) {
-  return queryOptions({
-    queryKey: COLLECTING_KEY,
-    queryFn: (): Promise<Collecting | null> => platform.getCollecting(),
-    staleTime: Infinity,
-  });
-}
 
 /**
  * Listens to what the main process says about the collecting run and puts it into the cache, whichever part of
@@ -54,6 +44,15 @@ export function getCollectingQuery(platform: Platform) {
  */
 export function followCollecting(platform: Platform, client: QueryClient): () => void {
   return platform.onCollecting((collecting) => client.setQueryData(COLLECTING_KEY, collecting));
+}
+
+/** The collecting run; `null` while none runs. Asked once, then kept in step by `followCollecting`. */
+export function getCollectingQuery(platform: Platform) {
+  return queryOptions({
+    queryKey: COLLECTING_KEY,
+    queryFn: (): Promise<Collecting | null> => platform.getCollecting(),
+    staleTime: Infinity,
+  });
 }
 
 /** How the session's last collecting run ended; `null` when there is nothing left to say. */
@@ -84,4 +83,8 @@ export function keepOtherDay(client: QueryClient, sessionId: string, plainDateSt
   if (collected?.kind !== "done") return;
   const otherDays = collected.otherDays.filter((day) => day.plainDateString !== plainDateString);
   setCollected(client, sessionId, { ...collected, otherDays });
+}
+
+function getCollectedKey(sessionId: string) {
+  return [SESSION_KEY, sessionId, "collected"] as const;
 }

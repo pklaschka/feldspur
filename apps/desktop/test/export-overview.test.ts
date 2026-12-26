@@ -35,9 +35,6 @@ const { forgetExportOutcomes, getSessionExportOutcome, setSessionExportOutcome }
 const { forgetOneTimeExportFolders, setOneTimeExportFolder } = await import("../src/main/one-time-export-folder.ts");
 const { setWindow } = await import("../src/main/state.ts");
 
-const setDefaults = (projectExportDefaults: Partial<ProjectExportDefaults>) =>
-  (project.projectExportDefaults = ProjectExportDefaults.parse({ video: false, ...projectExportDefaults }));
-
 describe("the part of a montage ID that changed", () => {
   it.each`
     exportedMontageId      | videoBlocks | textBlock
@@ -387,3 +384,7 @@ describe.skipIf(!hasFFmpeg())("a session with a recording", () => {
     expect(store.listExportRecords(sessionId).map((exportRecord) => exportRecord.folder)).toContain(firstFolder);
   });
 });
+
+function setDefaults(projectExportDefaults: Partial<ProjectExportDefaults>) {
+  return (project.projectExportDefaults = ProjectExportDefaults.parse({ video: false, ...projectExportDefaults }));
+}

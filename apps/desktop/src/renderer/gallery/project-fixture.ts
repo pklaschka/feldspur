@@ -8,32 +8,6 @@ import { SESSION_ID } from "./fixtures.ts";
 const FOLDER = "/Beispiel/Zoo-Sicherungen";
 
 /**
- * A backup in the list.
- *
- * @param stepCount Steps since the backup before it; null for the oldest.
- * @param newestStep The newest step it holds; null if the log has none before it.
- */
-function createListedBackup(
-  createdAt: string,
-  kind: BackupInfo["kind"],
-  size: number,
-  stepCount: number | null,
-  newestStep: ChangeStep | null,
-): ListedBackup {
-  const fileName = `Zoo_${createdAt.replaceAll(":", "-")}_${kind}.feldspur`;
-  const copyPath = `/Beispiel/Zoo (Stand ${createdAt.replace("T", "_").replaceAll(":", "-")}).feldspur`;
-  return {
-    path: `${FOLDER}/${fileName}`,
-    fileName,
-    kind,
-    createdAt,
-    size,
-    changeSummary: { stepCount, newestStep },
-    copyPath,
-  };
-}
-
-/**
  * Steps of the change log, newest first: a labelled change on the whole project, then in the first session one with
  * several rows, one without a label and a deletion.
  */
@@ -140,3 +114,29 @@ export const BACKUPS: BackupOverview = {
     ].map((createdAt) => createListedBackup(createdAt, "automatic", 860_000, null, null)),
   ],
 };
+
+/**
+ * A backup in the list.
+ *
+ * @param stepCount Steps since the backup before it; null for the oldest.
+ * @param newestStep The newest step it holds; null if the log has none before it.
+ */
+function createListedBackup(
+  createdAt: string,
+  kind: BackupInfo["kind"],
+  size: number,
+  stepCount: number | null,
+  newestStep: ChangeStep | null,
+): ListedBackup {
+  const fileName = `Zoo_${createdAt.replaceAll(":", "-")}_${kind}.feldspur`;
+  const copyPath = `/Beispiel/Zoo (Stand ${createdAt.replace("T", "_").replaceAll(":", "-")}).feldspur`;
+  return {
+    path: `${FOLDER}/${fileName}`,
+    fileName,
+    kind,
+    createdAt,
+    size,
+    changeSummary: { stepCount, newestStep },
+    copyPath,
+  };
+}

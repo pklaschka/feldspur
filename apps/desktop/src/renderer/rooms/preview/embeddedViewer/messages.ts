@@ -16,21 +16,6 @@ import type { ViewerActionName, ViewerPlaybackSettings, ViewerViewState } from "
 import type { KeyTooltip } from "@feldspur/media/viewer-tooltips";
 import type { SessionPreview } from "../../../../shared/api.ts";
 
-/**
- * What the page of the embedded viewer does itself under a name, because the viewer's script has no action for it
- * (the script's own names: `VIEWER_ACTION_NAMES` in `packages/media/src/viewer/runtime.ts`).
- */
-export const EMBEDDED_VIEWER_PAGE_ACTION_NAMES = {
-  /**
-   * What the pencil at the current line does (key E): pauses, reports the view and then `editRequested` for the
-   * current line. Nothing happens when the current line has no pencil.
-   */
-  editCurrentLine: "editCurrentLine",
-} as const satisfies Record<string, string>;
-
-/** Name of something the room can have done in the frame: by the viewer's script or by the page around it. */
-export type EmbeddedViewerActionName = ViewerActionName | keyof typeof EMBEDDED_VIEWER_PAGE_ACTION_NAMES;
-
 /** What the room gives the frame once after `ready`: everything to show, and where to open. */
 export interface LoadEmbeddedViewerMessage {
   type: "load";
@@ -118,16 +103,34 @@ export type EmbeddedViewerToRoomMessage =
   | { type: "imageRefJPEGNoLongerNeeded"; imageRefIndex: number };
 
 /**
+ * What the page of the embedded viewer does itself under a name, because the viewer's script has no action for it
+ * (the script's own names: `VIEWER_ACTION_NAMES` in `packages/media/src/viewer/runtime.ts`).
+ */
+export const EMBEDDED_VIEWER_PAGE_ACTION_NAMES = {
+  /**
+   * What the pencil at the current line does (key E): pauses, reports the view and then `editRequested` for the
+   * current line. Nothing happens when the current line has no pencil.
+   */
+  editCurrentLine: "editCurrentLine",
+} as const satisfies Record<string, string>;
+
+/** Name of something the room can have done in the frame: by the viewer's script or by the page around it. */
+export type EmbeddedViewerActionName = ViewerActionName | keyof typeof EMBEDDED_VIEWER_PAGE_ACTION_NAMES;
+
+/**
  * The origin a message to the other window (room or page) is addressed to. The packed app is loaded from a file,
  * where Chromium accepts no origin as the target of a message but `*`; the other window is still the only receiver,
  * since the message is posted to that window alone.
  */
-export const getMessageTargetOrigin = (): string => (location.protocol === "file:" ? "*" : location.origin);
+export function getMessageTargetOrigin(): string {
+  return location.protocol === "file:" ? "*" : location.origin;
+}
 
 /**
  * Whether a message comes from the app's own origin. A page loaded from a file has no origin Chromium would name:
  * its messages arrive with the origin `"null"`. There the sender's window (`event.source`), which both sides check
  * as well, is what tells the other side apart.
  */
-export const isMessageFromOwnOrigin = (event: MessageEvent): boolean =>
-  event.origin === location.origin || (location.protocol === "file:" && event.origin === "null");
+export function isMessageFromOwnOrigin(event: MessageEvent): boolean {
+  return event.origin === location.origin || (location.protocol === "file:" && event.origin === "null");
+}

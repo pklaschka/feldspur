@@ -23,7 +23,6 @@ import { click, closeApps, getToasts, openApp, press, settleAfter, type } from "
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
-const getSource = (id: string) => SESSION_VIEW.sources.find((source) => source.id === id)!;
 const PHOTO = getSource("f9");
 const TRIPOD_VIDEO = getSource("v1");
 const RECORDER_AUDIO = getSource("a1");
@@ -815,3 +814,7 @@ describe("the space bar in “Anker setzen”", () => {
     expect(players.isPlaying(getPanePlayer(devicePane!))).toBe(false);
   });
 });
+
+function getSource(id: string) {
+  return SESSION_VIEW.sources.find((source) => source.id === id)!;
+}

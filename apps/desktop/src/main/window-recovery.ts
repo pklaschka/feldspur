@@ -10,9 +10,6 @@ import { join } from "node:path";
 import { toMilliseconds } from "@feldspur/core/time";
 import { app, type BrowserWindow } from "electron";
 
-/** A page that crashes again this soon after it was loaded anew would do so for ever: from then on the person decides. */
-const CRASHES_AGAIN_DURATION_MS = toMilliseconds({ minutes: 1 });
-
 /** What the recovery asks and tells the person. */
 export interface WindowRecoverySteps {
   /** Asked when the page crashed again right after it was loaded anew: whether to try once more. */
@@ -28,24 +25,8 @@ export interface WindowRecoverySteps {
   quit: () => void;
 }
 
-/** The file with the problems of the window, for a report. Names no project and no file of the person. */
-const getWindowProblemsPath = () => join(app.getPath("logs"), "window-problems.log");
-
-/** Notes a problem of the window with its time, the version and the memory the app's processes take. */
-function noteWindowProblem(problem: string): void {
-  const memory = app
-    .getAppMetrics()
-    .map(({ type, memory: { workingSetSize } }) => `${type} ${Math.round(workingSetSize / 1024)} MB`)
-    .join(", ");
-  const line = `${Temporal.Now.zonedDateTimeISO().toString()} Feldspur ${app.getVersion()} ${process.platform}: ${problem} [${memory}]\n`;
-  process.stderr.write(line);
-  try {
-    mkdirSync(app.getPath("logs"), { recursive: true });
-    appendFileSync(getWindowProblemsPath(), line);
-  } catch {
-    // A full disk must not keep the window from coming back.
-  }
-}
+/** A page that crashes again this soon after it was loaded anew would do so for ever: from then on the person decides. */
+const CRASHES_AGAIN_DURATION_MS = toMilliseconds({ minutes: 1 });
 
 /**
  * Loads the page of `window` anew when its process is gone, and offers to when it hangs. Notes both, and when a helper
@@ -100,4 +81,25 @@ export function recoverWindow(window: BrowserWindow, steps: WindowRecoverySteps)
   app.on("child-process-gone", (_event, { type, reason, exitCode, name }) => {
     if (reason !== "clean-exit") noteWindowProblem(`helper process gone: ${name ?? type} (${reason}, ${exitCode})`);
   });
+}
+
+/** Notes a problem of the window with its time, the version and the memory the app's processes take. */
+function noteWindowProblem(problem: string): void {
+  const memory = app
+    .getAppMetrics()
+    .map(({ type, memory: { workingSetSize } }) => `${type} ${Math.round(workingSetSize / 1024)} MB`)
+    .join(", ");
+  const line = `${Temporal.Now.zonedDateTimeISO().toString()} Feldspur ${app.getVersion()} ${process.platform}: ${problem} [${memory}]\n`;
+  process.stderr.write(line);
+  try {
+    mkdirSync(app.getPath("logs"), { recursive: true });
+    appendFileSync(getWindowProblemsPath(), line);
+  } catch {
+    // A full disk must not keep the window from coming back.
+  }
+}
+
+/** The file with the problems of the window, for a report. Names no project and no file of the person. */
+function getWindowProblemsPath() {
+  return join(app.getPath("logs"), "window-problems.log");
 }

@@ -27,6 +27,44 @@ import {
 
 const GALLERY_FOLDER = join(import.meta.dirname, "../apps/desktop/src/renderer/gallery");
 
+/** The videos of `createParallelVideosStore`: id, file name, device, its label, start and end. */
+const PARALLEL_VIDEOS = [
+  ["v1", "C0001.MP4", "tripod", null, "23:40", "00:20+1"],
+  ["v2", "PXL_20260914_234100.mp4", "phone", null, "23:42", "00:15+1"],
+  ["v3", "C0101.MP4", "entranceCamera", "Kamera Eingang", "23:50", "00:10+1"],
+  ["v4", "C0201.MP4", "fountainCamera", "Kamera Brunnen", "23:50", "00:10+1"],
+  ["v5", "PXL_20260914_235000.mp4", "otherPhone", "Handy Testperson B", "23:50", "00:10+1"],
+] as const;
+
+if (import.meta.main) {
+  const paths = Object.entries(createSessionPreviewFixtures()).map(([fileName, sessionPreview]) => {
+    const path = join(GALLERY_FOLDER, fileName);
+    writeFileSync(path, `${JSON.stringify(sessionPreview, null, 2)}\n`);
+    return path;
+  });
+  // `vp check` also looks at the layout of JSON files.
+  process.exitCode = spawnSync("vp", ["fmt", ...paths], { stdio: "inherit" }).status ?? 1;
+}
+
+/** The answers for the gallery by the name of their file in `renderer/gallery/`. */
+export function createSessionPreviewFixtures(): Record<string, SessionPreview> {
+  return {
+    ...withStore(createDesignStore(), (store) => ({
+      "preview-fixture.json": getSessionPreview(store, SESSION_ID, "realtime"),
+      "preview-fixture-by-episodes.json": getSessionPreview(store, SESSION_ID, "episodes"),
+    })),
+    "preview-fixture-undated.json": withStore(createUndatedStore(), (store) =>
+      getSessionPreview(store, SESSION_ID, "realtime"),
+    ),
+    "preview-fixture-one-device.json": withStore(createOneDeviceStore(), (store) =>
+      getSessionPreview(store, SESSION_ID, "realtime"),
+    ),
+    "preview-fixture-parallel-videos.json": withStore(createParallelVideosStore(), (store) =>
+      getSessionPreview(store, SESSION_ID, "realtime"),
+    ),
+  };
+}
+
 /** A session whose files have no time of day: nothing lies on the timeline, the montage is empty. */
 function createUndatedStore(): ProjectStore {
   const store = createMarketStore(false);
@@ -63,15 +101,6 @@ function createOneDeviceStore(): ProjectStore {
   return store;
 }
 
-/** The videos of `createParallelVideosStore`: id, file name, device, its label, start and end. */
-const PARALLEL_VIDEOS = [
-  ["v1", "C0001.MP4", "tripod", null, "23:40", "00:20+1"],
-  ["v2", "PXL_20260914_234100.mp4", "phone", null, "23:42", "00:15+1"],
-  ["v3", "C0101.MP4", "entranceCamera", "Kamera Eingang", "23:50", "00:10+1"],
-  ["v4", "C0201.MP4", "fountainCamera", "Kamera Brunnen", "23:50", "00:10+1"],
-  ["v5", "PXL_20260914_235000.mp4", "otherPhone", "Handy Testperson B", "23:50", "00:10+1"],
-] as const;
-
 /**
  * A session past midnight with videos at the same time: two from 23:42 on, five from 23:50 on, one more than the
  * picture has cells.
@@ -102,33 +131,4 @@ function withStore<T>(store: ProjectStore, getAnswer: (store: ProjectStore) => T
   } finally {
     store.close();
   }
-}
-
-/** The answers for the gallery by the name of their file in `renderer/gallery/`. */
-export function createSessionPreviewFixtures(): Record<string, SessionPreview> {
-  return {
-    ...withStore(createDesignStore(), (store) => ({
-      "preview-fixture.json": getSessionPreview(store, SESSION_ID, "realtime"),
-      "preview-fixture-by-episodes.json": getSessionPreview(store, SESSION_ID, "episodes"),
-    })),
-    "preview-fixture-undated.json": withStore(createUndatedStore(), (store) =>
-      getSessionPreview(store, SESSION_ID, "realtime"),
-    ),
-    "preview-fixture-one-device.json": withStore(createOneDeviceStore(), (store) =>
-      getSessionPreview(store, SESSION_ID, "realtime"),
-    ),
-    "preview-fixture-parallel-videos.json": withStore(createParallelVideosStore(), (store) =>
-      getSessionPreview(store, SESSION_ID, "realtime"),
-    ),
-  };
-}
-
-if (import.meta.main) {
-  const paths = Object.entries(createSessionPreviewFixtures()).map(([fileName, sessionPreview]) => {
-    const path = join(GALLERY_FOLDER, fileName);
-    writeFileSync(path, `${JSON.stringify(sessionPreview, null, 2)}\n`);
-    return path;
-  });
-  // `vp check` also looks at the layout of JSON files.
-  process.exitCode = spawnSync("vp", ["fmt", ...paths], { stdio: "inherit" }).status ?? 1;
 }

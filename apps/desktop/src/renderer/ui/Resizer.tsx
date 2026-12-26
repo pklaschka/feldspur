@@ -10,6 +10,22 @@ import { useState, type KeyboardEvent, type PointerEvent } from "react";
 import { cx } from "./cx.ts";
 import styles from "./Resizer.module.css";
 
+/** Properties of `Resizer`. */
+export interface ResizerProps {
+  /** Says what is resized (“Breite der Einsatzliste”). */
+  label: string;
+  /** Width of the panel in CSS pixels. */
+  value: number;
+  min: number;
+  max: number;
+  /** Width a double click returns to. */
+  initial: number;
+  onChange: (width: number) => void;
+  /** Side of the handle the panel lies on: with `end`, dragging to the left widens it. */
+  panel: PanelSide;
+  className?: string;
+}
+
 /**
  * The sides of the handle a panel can lie on, each with the direction of the pointer (along the x axis) that widens
  * the panel.
@@ -27,22 +43,6 @@ type PanelSide = keyof typeof PANEL_SIDE_DIRECTIONS;
 /** How far one press of an arrow key moves the edge, and with Shift. */
 const ARROW_KEY_STEP_PX = 16;
 const LARGE_ARROW_KEY_STEP_PX = 64;
-
-/** Properties of `Resizer`. */
-export interface ResizerProps {
-  /** Says what is resized (“Breite der Einsatzliste”). */
-  label: string;
-  /** Width of the panel in CSS pixels. */
-  value: number;
-  min: number;
-  max: number;
-  /** Width a double click returns to. */
-  initial: number;
-  onChange: (width: number) => void;
-  /** Side of the handle the panel lies on: with `end`, dragging to the left widens it. */
-  panel: PanelSide;
-  className?: string;
-}
 
 /** The handle on the edge of a side panel. Lay it out between the panel and its neighbour; it takes no width. */
 export function Resizer(props: ResizerProps) {

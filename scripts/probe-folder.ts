@@ -21,6 +21,9 @@ const folders: string[] = [];
 const referenceFileNames: string[] = [];
 const anchors: string[] = [];
 const diary: string[] = [];
+const STATUS = { ok: "● sicher", check: "● check", unplaced: "● zuordnen" } as const;
+const head = ["Source", "File", "Device", "Time detected from", "Korrektur", "Lage", "Status"];
+
 for (let argIndex = 0; argIndex < args.length; argIndex++) {
   const arg = args[argIndex]!;
   if (arg === "--reference") referenceFileNames.push(args[++argIndex]!);
@@ -43,11 +46,6 @@ const session = store.addSession({ title: "Probe", date: sessionPlainDateString 
 applyImport(store, session.id, candidates);
 
 const sourceByFileName = new Map(store.listSources(session.id).map((source) => [source.fileName, source]));
-const requireSource = (fileName: string) => {
-  const source = sourceByFileName.get(fileName);
-  if (!source) throw new Error(`File not in import: ${fileName}`);
-  return source;
-};
 for (const fileName of referenceFileNames) store.setReferenceDevice(requireSource(fileName).deviceId!);
 for (const anchorArg of anchors) {
   const anchorMatch = /^(.+)@([\d.]+)=(.+)@([\d.]+)$/.exec(anchorArg);
@@ -79,7 +77,7 @@ for (const diaryArg of diary) {
 const input = store.loadResolveInput(session.id);
 const resolvedTimeline = resolveTimeline(input);
 const devices = new Map(input.devices.map((device) => [device.id, device]));
-const STATUS = { ok: "● sicher", check: "● check", unplaced: "● zuordnen" } as const;
+
 const rows = input.sources.map((source) => {
   const placement = resolvedTimeline.placements.get(source.id);
   const device = source.deviceId ? devices.get(source.deviceId) : undefined;
@@ -100,9 +98,8 @@ const rows = input.sources.map((source) => {
     status,
   ];
 });
-const head = ["Source", "File", "Device", "Time detected from", "Korrektur", "Lage", "Status"];
+
 const columnWidths = head.map((heading, column) => Math.max(heading.length, ...rows.map((row) => row[column]!.length)));
-const formatRow = (row: string[]) => row.map((cell, column) => cell.padEnd(columnWidths[column]!)).join("  ");
 console.log(formatRow(head));
 console.log(columnWidths.map((width) => "─".repeat(width)).join("  "));
 for (const row of rows) console.log(formatRow(row));
@@ -114,3 +111,13 @@ for (const deviceClock of resolvedTimeline.deviceClocks.values()) {
   }
 }
 store.close();
+
+function requireSource(fileName: string) {
+  const source = sourceByFileName.get(fileName);
+  if (!source) throw new Error(`File not in import: ${fileName}`);
+  return source;
+}
+
+function formatRow(row: string[]) {
+  return row.map((cell, column) => cell.padEnd(columnWidths[column]!)).join("  ");
+}

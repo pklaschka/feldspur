@@ -13,32 +13,30 @@ import type { Id } from "@feldspur/core";
 import { FILE_NAME_BY_EXPORT_FILE_KIND } from "./export-names.ts";
 import { findZipEntry } from "./zip.ts";
 
-/** Name of the custom document property that holds the session's id. */
-const SESSION_PROPERTY_NAME = "Feldspur-Einsatz";
-
 /** A custom property of an Office file. */
 export interface DocumentProperty {
   name: string;
   value: string;
 }
 
-/** The property that says which session a file was exported from. */
-export const getSessionProperty = (sessionId: Id): DocumentProperty => ({
-  name: SESSION_PROPERTY_NAME,
-  value: sessionId,
-});
+/** Name of the custom document property that holds the session's id. */
+const SESSION_PROPERTY_NAME = "Feldspur-Einsatz";
 
 /** The value of the session property in the custom properties of an Office file, whatever prefix the types have. */
 const SESSION_PROPERTY_VALUE = new RegExp(`name="${SESSION_PROPERTY_NAME}"[^>]*>\\s*<(?:\\w+:)?lpwstr>([^<]*)<`);
 
-/** The session an Office file was exported from; null if it does not say, or cannot be read. */
-function findSessionId(path: string): Id | null {
-  const customProperties = findZipEntry(path, "docProps/custom.xml")?.toString("utf8");
-  return (customProperties && SESSION_PROPERTY_VALUE.exec(customProperties)?.[1]) || null;
+/** The property that says which session a file was exported from. */
+export function getSessionProperty(sessionId: Id): DocumentProperty {
+  return {
+    name: SESSION_PROPERTY_NAME,
+    value: sessionId,
+  };
 }
 
 /** Whether an Office file says that it was exported from a session. */
-export const hasSessionProperty = (path: string): boolean => findSessionId(path) !== null;
+export function hasSessionProperty(path: string): boolean {
+  return findSessionId(path) !== null;
+}
 
 /**
  * The sessions from which the files of an export in a folder say they come. Usually one; none for an export up to
@@ -52,4 +50,10 @@ export function getExportSessionIds(folder: string, baseName: string): Set<Id> {
     FILE_NAME_BY_EXPORT_FILE_KIND.documentVariables(baseName),
   ];
   return new Set(fileNames.flatMap((fileName) => findSessionId(join(folder, fileName)) ?? []));
+}
+
+/** The session an Office file was exported from; null if it does not say, or cannot be read. */
+function findSessionId(path: string): Id | null {
+  const customProperties = findZipEntry(path, "docProps/custom.xml")?.toString("utf8");
+  return (customProperties && SESSION_PROPERTY_VALUE.exec(customProperties)?.[1]) || null;
 }

@@ -11,6 +11,36 @@ const LIGHTBOX_HTML = `<dialog id="lightbox" aria-labelledby="lightbox-heading">
   <p class="visually-hidden" id="lightbox-status" role="status"></p>
 </dialog>`;
 
+/** All dialogs of the page, closed. */
+export function formatDialogsHtml(input: {
+  mediaFileName: string;
+  hasContext: boolean;
+  hasEpisodes: boolean;
+  isApp: boolean;
+}): string {
+  return `${LIGHTBOX_HTML}
+
+${formatTrackControlHtml(input.mediaFileName)}
+
+${input.isApp ? "" : formatKeyboardShortcutsHtml(input)}`;
+}
+
+/** The wizard “Erweiterte Tonspurkontrolle”. */
+function formatTrackControlHtml(mediaFileName: string): string {
+  return `<dialog id="track-control" class="wizard" data-at="1" aria-labelledby="track-control-heading">
+  <div class="wizard-header">
+    <div class="row"><h2 id="track-control-heading">Erweiterte Tonspurkontrolle</h2><button class="button icon" type="button" data-close aria-label="Schließen">${CLOSE_ICON}</button></div>
+    <ol class="steps" id="track-control-steps"><li>Worum es geht</li><li>Video freigeben</li><li>Einzelspuren hören</li></ol>
+  </div>
+
+${formatTrackControlPurposeHtml()}
+
+${formatTrackControlGrantHtml(mediaFileName)}
+
+${formatTrackControlDoneHtml()}
+</dialog>`;
+}
+
 /** First step of the wizard: what it is about. */
 function formatTrackControlPurposeHtml(): string {
   return `  <div class="wizard-body" data-step="1">
@@ -67,22 +97,6 @@ function formatTrackControlDoneHtml(): string {
   <div class="wizard-footer" data-step="3"><button class="button" type="button" id="track-control-grant" hidden>Video freigeben…</button><span class="grow"></span><button class="button fill" type="button" data-close>Fertig</button></div>`;
 }
 
-/** The wizard “Erweiterte Tonspurkontrolle”. */
-function formatTrackControlHtml(mediaFileName: string): string {
-  return `<dialog id="track-control" class="wizard" data-at="1" aria-labelledby="track-control-heading">
-  <div class="wizard-header">
-    <div class="row"><h2 id="track-control-heading">Erweiterte Tonspurkontrolle</h2><button class="button icon" type="button" data-close aria-label="Schließen">${CLOSE_ICON}</button></div>
-    <ol class="steps" id="track-control-steps"><li>Worum es geht</li><li>Video freigeben</li><li>Einzelspuren hören</li></ol>
-  </div>
-
-${formatTrackControlPurposeHtml()}
-
-${formatTrackControlGrantHtml(mediaFileName)}
-
-${formatTrackControlDoneHtml()}
-</dialog>`;
-}
-
 /** The keys of the viewer; the app shows its own sheet “Alle Tasten” instead. */
 function formatKeyboardShortcutsHtml({
   hasContext,
@@ -112,18 +126,4 @@ function formatKeyboardShortcutsHtml({
     <dt><kbd>Esc</kbd></dt><dd>Suche leeren, Fenster schließen, Vollbild verlassen</dd>
   </dl></div>
 </dialog>`;
-}
-
-/** All dialogs of the page, closed. */
-export function formatDialogsHtml(input: {
-  mediaFileName: string;
-  hasContext: boolean;
-  hasEpisodes: boolean;
-  isApp: boolean;
-}): string {
-  return `${LIGHTBOX_HTML}
-
-${formatTrackControlHtml(input.mediaFileName)}
-
-${input.isApp ? "" : formatKeyboardShortcutsHtml(input)}`;
 }

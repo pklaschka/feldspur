@@ -26,6 +26,18 @@ export interface ScanPageListProps {
   onShowDiaryEntriesWithoutScan: () => void;
 }
 
+/** Properties of `ScanPageListItem`. */
+interface ScanPageListItemProps {
+  scanPage: ScanPageView;
+  /** Where the scan page stands in its scan, counted from 1: its name while it has no page label. */
+  numberInScan: number;
+  /** Whether the task shows this scan page. */
+  isShown: boolean;
+  /** The entries “Mit Uhrzeit” of the session, which the status counts. */
+  timedDiaryEntryIds: ReadonlySet<string>;
+  onShow: () => void;
+}
+
 /**
  * The list of scan pages: one group per scan, headed by its short label and file name (“T-02 Heft_Markt.pdf”), with
  * one `ScanPageListItem` per scan page; after them the group “Ohne Scan” while there are such entries. The one shown
@@ -97,18 +109,6 @@ function DiaryEntryCount({ count }: { count: number }) {
       other="# Einträge"
     />
   );
-}
-
-/** Properties of `ScanPageListItem`. */
-interface ScanPageListItemProps {
-  scanPage: ScanPageView;
-  /** Where the scan page stands in its scan, counted from 1: its name while it has no page label. */
-  numberInScan: number;
-  /** Whether the task shows this scan page. */
-  isShown: boolean;
-  /** The entries “Mit Uhrzeit” of the session, which the status counts. */
-  timedDiaryEntryIds: ReadonlySet<string>;
-  onShow: () => void;
 }
 
 /**

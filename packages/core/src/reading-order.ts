@@ -8,31 +8,6 @@
 import type { DiaryEntry, Source } from "./model.ts";
 import { getScanSpreadSideSortKey, getLabelledScanPage, type ScanPageLabelInput } from "./diary-page-labels.ts";
 
-/**
- * Compares short labels (“T-01”, “F-12”) by their number where they have one: “T-99” before “T-100”, not after it as
- * text would.
- */
-const SHORT_LABEL_COLLATOR = new Intl.Collator("en", { numeric: true });
-
-/** Compares two short labels for sorting, counting their numbers as numbers (“T-99” before “T-100”). */
-export function compareShortLabels(a: string, b: string): number {
-  return SHORT_LABEL_COLLATOR.compare(a, b);
-}
-
-/**
- * The diary scans of a session (main files, not further images of a page) in the order the task “Tagebuch” lists
- * them, which is the order of collecting: by short label, counting its number as a number.
- *
- * @param sources The session's sources, in any order.
- */
-export function getDiaryScansInListOrder<T extends Pick<Source, "sourceKind" | "mainImageId" | "label">>(
-  sources: readonly T[],
-): T[] {
-  return sources
-    .filter((source) => source.sourceKind === "diary" && !source.mainImageId)
-    .toSorted((a, b) => compareShortLabels(a.label, b.label));
-}
-
 /** What the reading order needs to know about an entry: its frames, the first one deciding its place. */
 type ReadingOrderDiaryEntry = Pick<DiaryEntry, "frames">;
 
@@ -61,6 +36,58 @@ interface ReadingOrderLookup {
   sourceById: ReadonlyMap<string, ReadingOrderBasis["sources"][number]>;
   /** Place of each diary scan in the list of scans. */
   scanPositionById: ReadonlyMap<string, number>;
+}
+
+/**
+ * Compares short labels (“T-01”, “F-12”) by their number where they have one: “T-99” before “T-100”, not after it as
+ * text would.
+ */
+const SHORT_LABEL_COLLATOR = new Intl.Collator("en", { numeric: true });
+
+/**
+ * The diary entries in reading order: by scan as the list of scans has them (main file, then its further images), scan
+ * page, on a double page first the left, then the right page, then by place of the first frame on the page from top
+ * to bottom. Entries without a scan come last, in the order given.
+ *
+ * Computes each entry's place once (filtering the session's scan pages per entry, which is linear in their number:
+ * a few hundred pages per session; beyond that, group them by scan first), then sorts.
+ *
+ * @param diaryEntries The entries to order, in the order they were made (decides among entries without a scan).
+ */
+export function getDiaryEntriesInReadingOrder<T extends ReadingOrderDiaryEntry>(
+  diaryEntries: readonly T[],
+  basis: ReadingOrderBasis,
+): T[] {
+  const lookup: ReadingOrderLookup = {
+    sourceById: new Map(basis.sources.map((source) => [source.id, source])),
+    scanPositionById: new Map(getDiaryScansInListOrder(basis.sources).map((scan, index) => [scan.id, index])),
+  };
+  return diaryEntries
+    .map((diaryEntry) => ({ diaryEntry, place: findReadingPlace(basis, lookup, diaryEntry) }))
+    .toSorted((a, b) => {
+      if (!a.place || !b.place) return (a.place ? 0 : 1) - (b.place ? 0 : 1);
+      return compareReadingPlaces(a.place, b.place);
+    })
+    .map(({ diaryEntry }) => diaryEntry);
+}
+
+/** Compares two short labels for sorting, counting their numbers as numbers (“T-99” before “T-100”). */
+export function compareShortLabels(a: string, b: string): number {
+  return SHORT_LABEL_COLLATOR.compare(a, b);
+}
+
+/**
+ * The diary scans of a session (main files, not further images of a page) in the order the task “Tagebuch” lists
+ * them, which is the order of collecting: by short label, counting its number as a number.
+ *
+ * @param sources The session's sources, in any order.
+ */
+export function getDiaryScansInListOrder<T extends Pick<Source, "sourceKind" | "mainImageId" | "label">>(
+  sources: readonly T[],
+): T[] {
+  return sources
+    .filter((source) => source.sourceKind === "diary" && !source.mainImageId)
+    .toSorted((a, b) => compareShortLabels(a.label, b.label));
 }
 
 /** The place of an entry's first frame in reading order; null for an entry without a scan. */
@@ -101,31 +128,4 @@ function compareReadingPlaces(a: ReadingPlace, b: ReadingPlace): number {
     a.y - b.y ||
     a.x - b.x
   );
-}
-
-/**
- * The diary entries in reading order: by scan as the list of scans has them (main file, then its further images), scan
- * page, on a double page first the left, then the right page, then by place of the first frame on the page from top
- * to bottom. Entries without a scan come last, in the order given.
- *
- * Computes each entry's place once (filtering the session's scan pages per entry, which is linear in their number:
- * a few hundred pages per session; beyond that, group them by scan first), then sorts.
- *
- * @param diaryEntries The entries to order, in the order they were made (decides among entries without a scan).
- */
-export function getDiaryEntriesInReadingOrder<T extends ReadingOrderDiaryEntry>(
-  diaryEntries: readonly T[],
-  basis: ReadingOrderBasis,
-): T[] {
-  const lookup: ReadingOrderLookup = {
-    sourceById: new Map(basis.sources.map((source) => [source.id, source])),
-    scanPositionById: new Map(getDiaryScansInListOrder(basis.sources).map((scan, index) => [scan.id, index])),
-  };
-  return diaryEntries
-    .map((diaryEntry) => ({ diaryEntry, place: findReadingPlace(basis, lookup, diaryEntry) }))
-    .toSorted((a, b) => {
-      if (!a.place || !b.place) return (a.place ? 0 : 1) - (b.place ? 0 : 1);
-      return compareReadingPlaces(a.place, b.place);
-    })
-    .map(({ diaryEntry }) => diaryEntry);
 }

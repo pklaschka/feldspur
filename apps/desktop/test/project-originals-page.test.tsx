@@ -14,15 +14,6 @@ import { click, closeApps, openApp } from "./shell-app.tsx";
 beforeEach(() => setLocale("de"));
 afterEach(closeApps);
 
-const getMain = () => document.querySelector("main")!;
-const getRows = () => [...getMain().querySelectorAll("tbody tr")];
-const getCells = (row: Element) => [...row.querySelectorAll("th, td")].map((cell) => cell.textContent);
-const getButton = (text: string) =>
-  [...getMain().querySelectorAll("button")].find((button) => button.textContent === text);
-const getToasts = () => [...document.querySelectorAll("[data-toast]")].map((toast) => toast.textContent).join(" ");
-const openPage = (calls: Parameters<typeof openApp>[2] = {}) =>
-  openApp("/project/originals", PROJECT, { getProjectOriginals: async () => AT_RISK, ...calls });
-
 describe("the folders and the originals at risk", () => {
   it("has a part of its own in the column of parts, after the change log", async () => {
     await openPage();
@@ -153,3 +144,24 @@ describe("a changed file", () => {
     expect(getToasts()).toContain("V-02: Original wieder verknüpft.");
   });
 });
+
+function getRows() {
+  return [...getMain().querySelectorAll("tbody tr")];
+}
+
+function getMain() {
+  return document.querySelector("main")!;
+}
+
+function getCells(row: Element) {
+  return [...row.querySelectorAll("th, td")].map((cell) => cell.textContent);
+}
+function getButton(text: string) {
+  return [...getMain().querySelectorAll("button")].find((button) => button.textContent === text);
+}
+function getToasts() {
+  return [...document.querySelectorAll("[data-toast]")].map((toast) => toast.textContent).join(" ");
+}
+function openPage(calls: Parameters<typeof openApp>[2] = {}) {
+  return openApp("/project/originals", PROJECT, { getProjectOriginals: async () => AT_RISK, ...calls });
+}

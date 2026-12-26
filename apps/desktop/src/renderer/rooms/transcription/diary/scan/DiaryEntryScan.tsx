@@ -132,35 +132,6 @@ function EnlargeableDiaryEntryScan(
   );
 }
 
-/**
- * Which of the entry's frames is shown, at first its first one, with the scan and the scan page it lies on (each
- * `undefined` without a scan).
- */
-function useShownFrame(sessionView: SessionView, diaryEntry: DiaryEntryView) {
-  const [shownFrameIndex, setShownFrameIndex] = useState(0);
-  const diaryEntryFrame = diaryEntry.frames[shownFrameIndex] ?? diaryEntry.frames[0];
-  const scan = sessionView.sources.find((source) => source.id === diaryEntryFrame?.sourceId);
-  const scanPage =
-    diaryEntryFrame &&
-    (findScanPageOfDiaryEntryFrame(sessionView, diaryEntryFrame) ??
-      (scan?.mainImageId ? getScanPageOfFurtherImage(scan) : undefined));
-  return { shownFrameIndex, setShownFrameIndex, diaryEntryFrame, scan, scanPage };
-}
-
-/** A further image of a scan page, shown as a page of its own: upright, as the session lists none for it. */
-const getScanPageOfFurtherImage = (furtherImage: SourceView): ScanPageView => ({
-  sourceId: furtherImage.id,
-  scanPageIndex: 0,
-  diaryPageLabel: null,
-  ownDiaryPageLabel: null,
-  isScanSpread: false,
-  rotationDegrees: 0,
-  hasNoDiaryEntry: false,
-  diaryEntryIds: [],
-  continuedDiaryEntryIds: [],
-  state: "done",
-});
-
 /** The sentence in the scan's place for an entry without one; a context item is then a text of its own. */
 function NoScanMessage({ isContext }: { isContext: boolean }) {
   return (
@@ -179,6 +150,21 @@ function NoScanMessage({ isContext }: { isContext: boolean }) {
 }
 
 /**
+ * Which of the entry's frames is shown, at first its first one, with the scan and the scan page it lies on (each
+ * `undefined` without a scan).
+ */
+function useShownFrame(sessionView: SessionView, diaryEntry: DiaryEntryView) {
+  const [shownFrameIndex, setShownFrameIndex] = useState(0);
+  const diaryEntryFrame = diaryEntry.frames[shownFrameIndex] ?? diaryEntry.frames[0];
+  const scan = sessionView.sources.find((source) => source.id === diaryEntryFrame?.sourceId);
+  const scanPage =
+    diaryEntryFrame &&
+    (findScanPageOfDiaryEntryFrame(sessionView, diaryEntryFrame) ??
+      (scan?.mainImageId ? getScanPageOfFurtherImage(scan) : undefined));
+  return { shownFrameIndex, setShownFrameIndex, diaryEntryFrame, scan, scanPage };
+}
+
+/**
  * How far the scan of an entry was scrolled when it was left, put back when it opens again (the way to the time axis
  * and back).
  *
@@ -193,4 +179,20 @@ function useRememberedScanScroll(diaryEntryId: string) {
     if (scrollRef.current && scrollTop !== undefined) scrollRef.current.scrollTop = scrollTop;
   }, [diaryEntryId]);
   return scrollRef;
+}
+
+/** A further image of a scan page, shown as a page of its own: upright, as the session lists none for it. */
+function getScanPageOfFurtherImage(furtherImage: SourceView): ScanPageView {
+  return {
+    sourceId: furtherImage.id,
+    scanPageIndex: 0,
+    diaryPageLabel: null,
+    ownDiaryPageLabel: null,
+    isScanSpread: false,
+    rotationDegrees: 0,
+    hasNoDiaryEntry: false,
+    diaryEntryIds: [],
+    continuedDiaryEntryIds: [],
+    state: "done",
+  };
 }

@@ -16,38 +16,10 @@ import {
 } from "../src/renderer/rooms/preview/rememberedPreviewView.ts";
 import type { MontagePreview, MontagePreviewShot } from "../src/shared/api.ts";
 
-const getSessionTime = (plainTimeString: string): PlainDateTimeMs =>
-  toPlainDateTimeMs(Temporal.PlainDateTime.from(`2026-09-14T${plainTimeString}`));
 const MINUTE_DURATION_MS = toMilliseconds({ minutes: 1 });
 const CARD_DURATION_MS = toMilliseconds({ seconds: 3 });
 const TWO_SECONDS_DURATION_MS = toMilliseconds({ seconds: 2 });
 const FIVE_SECONDS_DURATION_MS = toMilliseconds({ seconds: 5 });
-
-/** A shot of the montage that starts at `startPlainTimeString` of the session and lasts `durationMs` in the montage. */
-function createMontagePreviewShot(
-  kind: MontagePreviewShot["kind"],
-  fromMontageMs: number,
-  durationMs: number,
-  startPlainTimeString: string,
-): MontagePreviewShot {
-  return {
-    kind,
-    fromMontageMs,
-    toMontageMs: fromMontageMs + durationMs,
-    startPlainDateTimeMs: getSessionTime(startPlainTimeString),
-    title: "",
-    body: "",
-    videos: [],
-    audios: [],
-  };
-}
-
-const createMontagePreview = (shots: MontagePreviewShot[]): MontagePreview => ({
-  durationMs: shots.at(-1)?.toMontageMs ?? 0,
-  format: { height: 720, fps: 25, quality: "balanced" },
-  header: {} as MontagePreview["header"],
-  shots,
-});
 
 /** Episode 1 from 10:00 to 10:10, a gap until 10:30, episode 2 until 10:40: everything runs as long as it lasted. */
 const MONTAGE_IN_REAL_TIME = createMontagePreview([
@@ -244,3 +216,35 @@ describe("what was last seen in the room “Vorschau”", () => {
     });
   });
 });
+
+/** A shot of the montage that starts at `startPlainTimeString` of the session and lasts `durationMs` in the montage. */
+function createMontagePreviewShot(
+  kind: MontagePreviewShot["kind"],
+  fromMontageMs: number,
+  durationMs: number,
+  startPlainTimeString: string,
+): MontagePreviewShot {
+  return {
+    kind,
+    fromMontageMs,
+    toMontageMs: fromMontageMs + durationMs,
+    startPlainDateTimeMs: getSessionTime(startPlainTimeString),
+    title: "",
+    body: "",
+    videos: [],
+    audios: [],
+  };
+}
+
+function getSessionTime(plainTimeString: string): PlainDateTimeMs {
+  return toPlainDateTimeMs(Temporal.PlainDateTime.from(`2026-09-14T${plainTimeString}`));
+}
+
+function createMontagePreview(shots: MontagePreviewShot[]): MontagePreview {
+  return {
+    durationMs: shots.at(-1)?.toMontageMs ?? 0,
+    format: { height: 720, fps: 25, quality: "balanced" },
+    header: {} as MontagePreview["header"],
+    shots,
+  };
+}

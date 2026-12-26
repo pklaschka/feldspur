@@ -19,25 +19,13 @@ import { isTimelineWorkDone } from "../src/renderer/rooms/timeline/index.ts";
 import { click, closeApps, getToasts, openApp, press, settle } from "./shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
+const ROOM = `/session/${SESSION_ID}/timeline/clocks`;
+
 // happy-dom cannot run pdf.js; the scan page an open work item leads to draws no page here.
 vi.mock("pdfjs-dist", () => ({
   GlobalWorkerOptions: {},
   getDocument: () => ({ promise: Promise.reject(new TypeError("no pdf.js in tests")) }),
 }));
-
-const ROOM = `/session/${SESSION_ID}/timeline/clocks`;
-
-const getHeader = () => document.querySelector("header")!;
-const getOpenWorkButton = () => getHeader().querySelector<HTMLButtonElement>('button[aria-keyshortcuts="F6"]')!;
-const getSheet = () => document.getElementById(getOpenWorkButton().getAttribute("commandfor")!)!;
-const getGroups = () =>
-  [...getSheet().querySelectorAll("section")].map((group) => ({
-    heading: group.querySelector("h3")!.textContent,
-    rows: [...group.querySelectorAll("li")].map((row) => [
-      row.querySelector("span, label")!.textContent,
-      row.querySelector("a")!.textContent,
-    ]),
-  }));
 
 describe("the list “Offen”", () => {
   beforeEach(() => standInForPlayersAndWebAudio());
@@ -269,3 +257,25 @@ describe("the end of the time axis", () => {
     expect(isTimelineWorkDone(sessionView)).toBe(isDone);
   });
 });
+
+function getGroups() {
+  return [...getSheet().querySelectorAll("section")].map((group) => ({
+    heading: group.querySelector("h3")!.textContent,
+    rows: [...group.querySelectorAll("li")].map((row) => [
+      row.querySelector("span, label")!.textContent,
+      row.querySelector("a")!.textContent,
+    ]),
+  }));
+}
+
+function getSheet() {
+  return document.getElementById(getOpenWorkButton().getAttribute("commandfor")!)!;
+}
+
+function getOpenWorkButton() {
+  return getHeader().querySelector<HTMLButtonElement>('button[aria-keyshortcuts="F6"]')!;
+}
+
+function getHeader() {
+  return document.querySelector("header")!;
+}

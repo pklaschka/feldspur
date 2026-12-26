@@ -19,9 +19,6 @@ import {
   toSliderFraction,
 } from "./axis.ts";
 
-/** Marks the header of a track inside the scrolling element; the viewport reads the width of the headers from it. */
-export const TRACK_HEADER_ATTRIBUTE = "data-track-header";
-
 /** What of the viewport is worth keeping when the room is left and opened again. */
 export interface RememberedViewport {
   /** The zoom in pixels per minute; `null` while the whole axis fits and shall keep fitting. */
@@ -44,6 +41,15 @@ interface TimelineViewportSnapshot {
   viewportLengthAxisFraction: number;
 }
 
+/** A fraction of the axis to keep in place while zooming, and how far from the left edge of the visible part. */
+interface KeptAxisFraction {
+  axisFraction: number;
+  atPx: number;
+}
+
+/** Marks the header of a track inside the scrolling element; the viewport reads the width of the headers from it. */
+export const TRACK_HEADER_ATTRIBUTE = "data-track-header";
+
 /** Where a revealed axis fraction comes to stand: this far into the visible part, from its left edge. */
 const REVEAL_AT_VISIBLE_AXIS_FRACTION = 0.25;
 
@@ -56,12 +62,6 @@ const WHOLE_AXIS: TimelineViewportSnapshot = {
   viewportStartAxisFraction: 0,
   viewportLengthAxisFraction: 1,
 };
-
-/** A fraction of the axis to keep in place while zooming, and how far from the left edge of the visible part. */
-interface KeptAxisFraction {
-  axisFraction: number;
-  atPx: number;
-}
 
 /** Zoom and scroll position of one time axis. */
 export class TimelineViewport {

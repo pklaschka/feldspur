@@ -1,28 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import styles from "./MontageIdText.module.css";
 
-/** The blocks of a montage ID after its prefix: `FS-53SQ-NM6H-MSXX` → `53SQ`, `NM6H`, `MSXX`. */
-const getMontageIdBlocks = (montageId: string) => montageId.split("-").slice(1);
-
-/** What screen readers say after the ID: “geändert: Block 2 und 3”; nothing while no block changed. */
-function ChangedBlocksAnnouncement(props: { changedBlockNumbers: readonly number[] }) {
-  const { i18n, t } = useLingui();
-  if (props.changedBlockNumbers.length === 0) return null;
-  const changedBlockList = new Intl.ListFormat(i18n.locale, { type: "conjunction" }).format(
-    props.changedBlockNumbers.map(String),
-  );
-  return (
-    <span data-visually-hidden>
-      {" "}
-      {t({
-        comment:
-          "Read out after a montage ID whose blocks differ from the last export; {changedBlockList}: numbers of the blocks like “2 und 3”",
-        message: `geändert: Block ${changedBlockList}`,
-      })}
-    </span>
-  );
-}
-
 /**
  * The montage ID of a state, large and spaced, as the cards of the room “Ausgabe” show it. With `previousMontageId`
  * the blocks that differ from it stand in the accent colour, and screen readers are told which ones changed.
@@ -51,4 +29,28 @@ export function MontageIdText(props: { montageId: string; previousMontageId?: st
       <ChangedBlocksAnnouncement changedBlockNumbers={changedBlockNumbers} />
     </p>
   );
+}
+
+/** What screen readers say after the ID: “geändert: Block 2 und 3”; nothing while no block changed. */
+function ChangedBlocksAnnouncement(props: { changedBlockNumbers: readonly number[] }) {
+  const { i18n, t } = useLingui();
+  if (props.changedBlockNumbers.length === 0) return null;
+  const changedBlockList = new Intl.ListFormat(i18n.locale, { type: "conjunction" }).format(
+    props.changedBlockNumbers.map(String),
+  );
+  return (
+    <span data-visually-hidden>
+      {" "}
+      {t({
+        comment:
+          "Read out after a montage ID whose blocks differ from the last export; {changedBlockList}: numbers of the blocks like “2 und 3”",
+        message: `geändert: Block ${changedBlockList}`,
+      })}
+    </span>
+  );
+}
+
+/** The blocks of a montage ID after its prefix: `FS-53SQ-NM6H-MSXX` → `53SQ`, `NM6H`, `MSXX`. */
+function getMontageIdBlocks(montageId: string) {
+  return montageId.split("-").slice(1);
 }

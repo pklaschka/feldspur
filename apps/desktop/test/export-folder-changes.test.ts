@@ -42,15 +42,6 @@ const { getSessionExportOverview } = await import("../src/main/session-export-ov
 
 const SETTINGS = ProjectExportDefaults.parse({ video: false, roCrate: false });
 
-/** Every file below a folder with its content. */
-const readFolder = (folder: string) =>
-  Object.fromEntries(
-    readdirSync(folder, { recursive: true, withFileTypes: true })
-      .filter((entry) => entry.isFile())
-      .map((entry) => join(entry.parentPath, entry.name))
-      .map((path) => [path, readFileSync(path, "hex")]),
-  );
-
 describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
   let folder: string;
   let store: ProjectStore;
@@ -544,3 +535,13 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
     });
   });
 });
+
+/** Every file below a folder with its content. */
+function readFolder(folder: string) {
+  return Object.fromEntries(
+    readdirSync(folder, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => join(entry.parentPath, entry.name))
+      .map((path) => [path, readFileSync(path, "hex")]),
+  );
+}

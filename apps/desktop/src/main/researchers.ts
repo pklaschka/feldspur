@@ -11,12 +11,45 @@ import type { ResearcherInput, ResearcherView } from "../shared/api.ts";
 import { clipShort, getInitials, getPersonShort } from "@feldspur/core/person-short";
 import { findDominantSourceKind } from "./view-devices.ts";
 
+/** A device as a session holds it, with what the list needs to group it. */
+interface CarriedDevice {
+  personId: string | null;
+  label: string;
+  sourceKind: SourceKind;
+  sessionTitle: string;
+}
+
 const E = defineErrors("main/researchers", {
   nameMissing: defineInputError(),
   orcidInvalid: defineInputError<{ given: string }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type ResearchersErrors = ErrorsOf<typeof E>;
+
+/**
+ * All researchers of the project in the order they were added, each with the devices they carried.
+ *
+ * `creator` follows what the dataset names: the people entered as “Urheber*innen”, or, as long as nobody is entered,
+ * everyone who carried a device (the same default as `getProjectDataset` offers).
+ */
+export function getResearchers(store: ProjectStore): ResearcherView[] {
+  const devices = getCarriedDevices(store);
+  const entered = parsePeople(getProjectDataset(store).creators).map((person) => person.name);
+  const presentSessionIds = store.getPresentSessionIdsByPerson();
+  return store.listPersons().map((person) => {
+    const own = devices.filter((device) => device.personId === person.id);
+    return {
+      id: person.id,
+      name: person.name,
+      short: getPersonShort(person),
+      orcid: person.orcid,
+      note: person.role,
+      creator: entered.length ? entered.includes(person.name) : own.length > 0,
+      presentSessionIds: presentSessionIds.get(person.id) ?? [],
+      devices: groupDevices(own),
+    };
+  });
+}
 
 /**
  * Checks and tidies what was entered for a researcher.
@@ -32,14 +65,6 @@ export function cleanResearcher(given: ResearcherInput): ResearcherInput {
   const orcid = typed ? normalizeOrcid(typed) : "";
   if (orcid === null || (orcid && !isOrcidChecksumValid(orcid))) throw E.orcidInvalid({ given: typed });
   return { name, short: clipShort(given.short.trim()) || getInitials(name), orcid, note: given.note.trim() };
-}
-
-/** A device as a session holds it, with what the list needs to group it. */
-interface CarriedDevice {
-  personId: string | null;
-  label: string;
-  sourceKind: SourceKind;
-  sessionTitle: string;
 }
 
 /** The devices of all sessions, in the order of the sessions. */
@@ -70,29 +95,4 @@ function groupDevices(devices: CarriedDevice[]): ResearcherView["devices"] {
     groups.set(key, group);
   }
   return [...groups.values()];
-}
-
-/**
- * All researchers of the project in the order they were added, each with the devices they carried.
- *
- * `creator` follows what the dataset names: the people entered as “Urheber*innen”, or, as long as nobody is entered,
- * everyone who carried a device (the same default as `getProjectDataset` offers).
- */
-export function getResearchers(store: ProjectStore): ResearcherView[] {
-  const devices = getCarriedDevices(store);
-  const entered = parsePeople(getProjectDataset(store).creators).map((person) => person.name);
-  const presentSessionIds = store.getPresentSessionIdsByPerson();
-  return store.listPersons().map((person) => {
-    const own = devices.filter((device) => device.personId === person.id);
-    return {
-      id: person.id,
-      name: person.name,
-      short: getPersonShort(person),
-      orcid: person.orcid,
-      note: person.role,
-      creator: entered.length ? entered.includes(person.name) : own.length > 0,
-      presentSessionIds: presentSessionIds.get(person.id) ?? [],
-      devices: groupDevices(own),
-    };
-  });
 }

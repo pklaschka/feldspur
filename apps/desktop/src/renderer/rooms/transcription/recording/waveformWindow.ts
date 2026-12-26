@@ -3,9 +3,6 @@
  * in which tiles its peaks are fetched. Pure, tested in `apps/desktop/test/room-transcription-waveform-window.test.ts`.
  */
 
-/** Where in the waveform the mark of the playback stands while the recording reaches beyond both edges. */
-const WAVEFORM_MARK_FRACTION = 0.25;
-
 /** The stretch of a recording the waveform shows, and where the mark of the playback stands in it. */
 export interface WaveformWindow {
   /** The left edge, in ms from the start of the file. */
@@ -15,6 +12,9 @@ export interface WaveformWindow {
   /** Where the mark stands between the left edge (0) and the right one (1). */
   markFraction: number;
 }
+
+/** Where in the waveform the mark of the playback stands while the recording reaches beyond both edges. */
+const WAVEFORM_MARK_FRACTION = 0.25;
 
 /**
  * The stretch the waveform shows: the mark of the playback stands at a quarter of the width and the sound runs through

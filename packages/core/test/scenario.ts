@@ -27,9 +27,6 @@ export const CONTEXT_DEFAULTS = {
   | "isTranscribed"
 >;
 
-export const getPlainDateTimeMsAt = (hours: number, minutes: number, seconds = 0) =>
-  createPlainDateTimeMs(2026, 9, 14, hours, minutes, seconds);
-
 export function createTestMarket() {
   const session: FieldSession = {
     id: "s1",
@@ -177,4 +174,8 @@ export function createTestMarket() {
     },
   ];
   return { session, devices, sources, evidence, anchors, diaryEntries };
+}
+
+export function getPlainDateTimeMsAt(hours: number, minutes: number, seconds = 0) {
+  return createPlainDateTimeMs(2026, 9, 14, hours, minutes, seconds);
 }

@@ -30,43 +30,6 @@ afterEach(() => {
   rmSync(folder, { recursive: true, force: true });
 });
 
-/** Made-up session with a diary of a PDF with three pages and an image after it, plus a photo. */
-function seed() {
-  const session = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} });
-  const device = store.addDevice({ sessionId: session.id, label: "Tagebuch" });
-  const base = { sessionId: session.id, originalPath: "/x", sizeBytes: 1, metadata: {}, durationMs: null };
-  const pdf = store.addSource({
-    ...base,
-    deviceId: device.id,
-    sourceKind: "diary",
-    fileName: "Heft.pdf",
-    sha256: "1".padStart(64, "0"),
-  });
-  const image = store.addSource({
-    ...base,
-    deviceId: device.id,
-    sourceKind: "diary",
-    fileName: "S04.jpg",
-    sha256: "2".padStart(64, "0"),
-  });
-  const photo = store.addSource({
-    ...base,
-    deviceId: null,
-    sourceKind: "photo",
-    fileName: "IMG.jpg",
-    sha256: "3".padStart(64, "0"),
-  });
-  return { session, pdf, image, photo };
-}
-
-/** Label of every scan page of the session, by scan and page. */
-const getDiaryPageLabels = (sessionId: string) =>
-  getSessionView(store, sessionId).scanPages.map((scanPage) => [
-    scanPage.sourceId,
-    scanPage.scanPageIndex,
-    scanPage.diaryPageLabel,
-  ]);
-
 describe("Numbering of scan pages", () => {
   it("counts on within a scan and, on request, into the following scans", () => {
     // Given: the PDF's three pages are counted
@@ -284,3 +247,41 @@ describe("Location of a diary entry", () => {
     expect(getLocation(lower.id)).toMatch(/2, Eintrag 2$/);
   });
 });
+
+/** Made-up session with a diary of a PDF with three pages and an image after it, plus a photo. */
+function seed() {
+  const session = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} });
+  const device = store.addDevice({ sessionId: session.id, label: "Tagebuch" });
+  const base = { sessionId: session.id, originalPath: "/x", sizeBytes: 1, metadata: {}, durationMs: null };
+  const pdf = store.addSource({
+    ...base,
+    deviceId: device.id,
+    sourceKind: "diary",
+    fileName: "Heft.pdf",
+    sha256: "1".padStart(64, "0"),
+  });
+  const image = store.addSource({
+    ...base,
+    deviceId: device.id,
+    sourceKind: "diary",
+    fileName: "S04.jpg",
+    sha256: "2".padStart(64, "0"),
+  });
+  const photo = store.addSource({
+    ...base,
+    deviceId: null,
+    sourceKind: "photo",
+    fileName: "IMG.jpg",
+    sha256: "3".padStart(64, "0"),
+  });
+  return { session, pdf, image, photo };
+}
+
+/** Label of every scan page of the session, by scan and page. */
+function getDiaryPageLabels(sessionId: string) {
+  return getSessionView(store, sessionId).scanPages.map((scanPage) => [
+    scanPage.sourceId,
+    scanPage.scanPageIndex,
+    scanPage.diaryPageLabel,
+  ]);
+}

@@ -21,32 +21,6 @@ class StandInIntersectionObserver {
   disconnect = () => this.#observed.clear();
 }
 
-const getImage = (imageRefIndex: number) =>
-  document.querySelector<HTMLImageElement>(`#transcript img[data-img="${imageRefIndex}"]`);
-const reportImageSight = (imageRefIndex: number, isIntersecting: boolean) =>
-  reportSight([{ target: getImage(imageRefIndex)!, isIntersecting }]);
-const moveIntoSight = (imageRefIndex: number) => reportImageSight(imageRefIndex, true);
-const moveOutOfSight = (imageRefIndex: number) => reportImageSight(imageRefIndex, false);
-
-/** A page with two pictures and the dialog that enlarges one, and what it told the room. */
-function startPage() {
-  document.body.innerHTML = `<div id="transcript">${[0, 1]
-    .map((index) => `<button class="image"><img data-img="${index}"></button>`)
-    .join(
-      "",
-    )}</div><dialog id="lightbox"><div id="lightbox-image"></div><p id="lightbox-status" role="status"></p></dialog>`;
-  const messages: EmbeddedViewerToRoomMessage[] = [];
-  return { messages, ...requestImageRefJPEGsInSight(document, (message) => messages.push(message)) };
-}
-
-/** Opens the dialog with a copy of the picture, as the viewer's script does on a click. */
-function enlargeImage(imageRefIndex: number): void {
-  document.getElementById("lightbox-image")!.replaceChildren(getImage(imageRefIndex)!.cloneNode());
-  document.querySelector("dialog")!.setAttribute("open", "");
-}
-
-const needed = (imageRefIndex: number, isOverdue = false) => ({ type: "imageRefJPEGNeeded", imageRefIndex, isOverdue });
-
 beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal("IntersectionObserver", StandInIntersectionObserver);
@@ -137,3 +111,40 @@ describe("page of the embedded viewer: the pictures", () => {
     expect(messages).toEqual([needed(0)]);
   });
 });
+
+function moveIntoSight(imageRefIndex: number) {
+  return reportImageSight(imageRefIndex, true);
+}
+
+function reportImageSight(imageRefIndex: number, isIntersecting: boolean) {
+  return reportSight([{ target: getImage(imageRefIndex)!, isIntersecting }]);
+}
+
+function getImage(imageRefIndex: number) {
+  return document.querySelector<HTMLImageElement>(`#transcript img[data-img="${imageRefIndex}"]`);
+}
+
+function moveOutOfSight(imageRefIndex: number) {
+  return reportImageSight(imageRefIndex, false);
+}
+
+/** A page with two pictures and the dialog that enlarges one, and what it told the room. */
+function startPage() {
+  document.body.innerHTML = `<div id="transcript">${[0, 1]
+    .map((index) => `<button class="image"><img data-img="${index}"></button>`)
+    .join(
+      "",
+    )}</div><dialog id="lightbox"><div id="lightbox-image"></div><p id="lightbox-status" role="status"></p></dialog>`;
+  const messages: EmbeddedViewerToRoomMessage[] = [];
+  return { messages, ...requestImageRefJPEGsInSight(document, (message) => messages.push(message)) };
+}
+
+/** Opens the dialog with a copy of the picture, as the viewer's script does on a click. */
+function enlargeImage(imageRefIndex: number): void {
+  document.getElementById("lightbox-image")!.replaceChildren(getImage(imageRefIndex)!.cloneNode());
+  document.querySelector("dialog")!.setAttribute("open", "");
+}
+
+function needed(imageRefIndex: number, isOverdue = false) {
+  return { type: "imageRefJPEGNeeded", imageRefIndex, isOverdue };
+}

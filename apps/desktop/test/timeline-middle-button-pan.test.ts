@@ -6,24 +6,6 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { attachMiddleButtonPan } from "../src/renderer/rooms/timeline/middleButtonPan.ts";
 
-/** A page that scrolls up and down around a track area that scrolls sideways, both scrolled a bit already. */
-function createScrollingTracks() {
-  const page = document.createElement("div");
-  page.style.overflowY = "auto";
-  Object.defineProperty(page, "scrollHeight", { value: 2000 });
-  Object.defineProperty(page, "clientHeight", { value: 500 });
-  const tracks = document.createElement("div");
-  page.append(tracks);
-  document.body.append(page);
-  page.scrollTop = 300;
-  tracks.scrollLeft = 400;
-  return { page, tracks };
-}
-
-/** A pointer event; `buttons` is what is held during it (4: the middle button). */
-const pointer = (type: string, button: number, clientX: number, clientY: number, buttons = 4) =>
-  new PointerEvent(type, { button, buttons, clientX, clientY, pointerId: 1, bubbles: true, cancelable: true });
-
 afterEach(() => document.body.replaceChildren());
 
 describe("dragging with the middle mouse button", () => {
@@ -77,3 +59,22 @@ describe("dragging with the middle mouse button", () => {
     detach();
   });
 });
+
+/** A page that scrolls up and down around a track area that scrolls sideways, both scrolled a bit already. */
+function createScrollingTracks() {
+  const page = document.createElement("div");
+  page.style.overflowY = "auto";
+  Object.defineProperty(page, "scrollHeight", { value: 2000 });
+  Object.defineProperty(page, "clientHeight", { value: 500 });
+  const tracks = document.createElement("div");
+  page.append(tracks);
+  document.body.append(page);
+  page.scrollTop = 300;
+  tracks.scrollLeft = 400;
+  return { page, tracks };
+}
+
+/** A pointer event; `buttons` is what is held during it (4: the middle button). */
+function pointer(type: string, button: number, clientX: number, clientY: number, buttons = 4) {
+  return new PointerEvent(type, { button, buttons, clientX, clientY, pointerId: 1, bubbles: true, cancelable: true });
+}

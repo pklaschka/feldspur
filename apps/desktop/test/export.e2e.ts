@@ -65,64 +65,14 @@ const secondFolder = join(exportFolder, SECOND_FOLDER_NAME);
 
 const runningApp = await launch();
 const { app, page } = runningApp;
-let failed = false;
-
 const main = page.getByRole("main");
-/** The heading of the card that says how the export stands. */
-const getCardHeading = (name: string) => main.getByRole("heading", { name, level: 2 });
-const getMainButton = (name: string | RegExp) => main.getByRole("button", { name });
+
 /** The card of the running export in the bar on the left. */
 const runningCard = page.getByRole("navigation", { name: "Projekt" }).getByRole("link", { name: /Ausgabe läuft/ });
-const openRoom = (room: string) => getRooms(page).getByRole("link", { name: room }).click();
-const openSession = (title: string) =>
-  page
-    .getByRole("navigation", { name: "Projekt" })
-    .getByRole("link", { name: new RegExp(`${title}$`) })
-    .click();
 
-/** Lets the system's folder dialog answer with a folder from now on. */
-const answerFolderDialog = (folder: string) =>
-  app.evaluate(({ dialog }, filePath) => {
-    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [filePath] });
-  }, folder);
-
-/** The files of a folder that the export was still writing. */
-const getPartFiles = (folder: string) => readdirSync(folder).filter((fileName) => fileName.includes(".feldspur-teil"));
+let failed = false;
 
 let shotCount = 0;
-/** Stores a picture of the window as it is, where the call asks for pictures. */
-async function shoot(name: string): Promise<void> {
-  const shotsFolder = process.env.FELDSPUR_EXPORT_SHOTS;
-  if (!shotsFolder) return;
-  mkdirSync(shotsFolder, { recursive: true });
-  shotCount += 1;
-  // Dialogs and messages fade in; the running spinner never ends, so only finite animations count.
-  await page.evaluate(() =>
-    Promise.allSettled(
-      document
-        .getAnimations()
-        .filter(({ effect }) => Number.isFinite(effect?.getComputedTiming().endTime))
-        .map(({ finished }) => finished),
-    ).then(() => {}),
-  );
-  await page.screenshot({ path: join(shotsFolder, `app-${String(shotCount).padStart(2, "0")}-${name}.png`) });
-}
-
-/** Adds a line to the transcript of the open session's first recording, past the room “Transkription”. */
-async function addLine(text: string): Promise<void> {
-  const recording = (await readSessionView(page)).sources.find((source) => source.sourceKind === "audio")!;
-  await page.evaluate(
-    ([sourceId, lineText]) =>
-      (window as unknown as { feldspur: FeldspurApi }).feldspur.addTranscriptLine(sourceId!, {
-        atMediaMs: 2000,
-        speaker: "B1",
-        text: lineText!,
-      }),
-    [recording.id, text],
-  );
-  await page.reload();
-  await getRooms(page).waitFor();
-}
 
 try {
   await step("The first export asks for a folder and writes every file", async () => {
@@ -592,3 +542,67 @@ try {
   }
 }
 process.exit(failed ? 1 : 0);
+
+/** The heading of the card that says how the export stands. */
+function getCardHeading(name: string) {
+  return main.getByRole("heading", { name, level: 2 });
+}
+function getMainButton(name: string | RegExp) {
+  return main.getByRole("button", { name });
+}
+
+function openRoom(room: string) {
+  return getRooms(page).getByRole("link", { name: room }).click();
+}
+function openSession(title: string) {
+  return page
+    .getByRole("navigation", { name: "Projekt" })
+    .getByRole("link", { name: new RegExp(`${title}$`) })
+    .click();
+}
+
+/** Lets the system's folder dialog answer with a folder from now on. */
+function answerFolderDialog(folder: string) {
+  return app.evaluate(({ dialog }, filePath) => {
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [filePath] });
+  }, folder);
+}
+
+/** The files of a folder that the export was still writing. */
+function getPartFiles(folder: string) {
+  return readdirSync(folder).filter((fileName) => fileName.includes(".feldspur-teil"));
+}
+
+/** Stores a picture of the window as it is, where the call asks for pictures. */
+async function shoot(name: string): Promise<void> {
+  const shotsFolder = process.env.FELDSPUR_EXPORT_SHOTS;
+  if (!shotsFolder) return;
+  mkdirSync(shotsFolder, { recursive: true });
+  shotCount += 1;
+  // Dialogs and messages fade in; the running spinner never ends, so only finite animations count.
+  await page.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter(({ effect }) => Number.isFinite(effect?.getComputedTiming().endTime))
+        .map(({ finished }) => finished),
+    ).then(() => {}),
+  );
+  await page.screenshot({ path: join(shotsFolder, `app-${String(shotCount).padStart(2, "0")}-${name}.png`) });
+}
+
+/** Adds a line to the transcript of the open session's first recording, past the room “Transkription”. */
+async function addLine(text: string): Promise<void> {
+  const recording = (await readSessionView(page)).sources.find((source) => source.sourceKind === "audio")!;
+  await page.evaluate(
+    ([sourceId, lineText]) =>
+      (window as unknown as { feldspur: FeldspurApi }).feldspur.addTranscriptLine(sourceId!, {
+        atMediaMs: 2000,
+        speaker: "B1",
+        text: lineText!,
+      }),
+    [recording.id, text],
+  );
+  await page.reload();
+  await getRooms(page).waitFor();
+}

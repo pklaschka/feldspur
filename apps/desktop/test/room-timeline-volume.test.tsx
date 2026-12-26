@@ -28,30 +28,6 @@ const ROOM = `/session/${SESSION_ID}/timeline`;
 const COMPRESSOR_ON_ROUTE = `compressor ${COMPRESSOR.thresholdDb} dB 1:${COMPRESSOR.ratio}`;
 const LIMITER_ON_ROUTE = `compressor ${LIMIT_DB} dB 1:20`;
 
-/** The volume of a recording as the view carries it; by default automatic, measured at −26 dBFS, so raised by 6 dB. */
-const createVolumeView = (more: Partial<VolumeView> = {}): VolumeView => ({
-  volumeSetting: { volumeMode: "auto", volumeManualGainDb: 0, isVolumeCompressed: false },
-  volumeLevelDb: -26,
-  isVolumeLevelMeasured: true,
-  appliedGainDb: 6,
-  ...more,
-});
-
-/** The session of the fixtures with the given volume on one of its recordings. */
-const createViewWithVolume = (sourceId: string, volume: VolumeView): SessionView => ({
-  ...SESSION_VIEW,
-  sources: SESSION_VIEW.sources.map((source) => (source.id === sourceId ? { ...source, volume } : source)),
-});
-
-/** A measurement that ends when the test says so. */
-function holdMeasurement(): { promise: Promise<SessionView>; resolve: (sessionView: SessionView) => void } {
-  let resolve: (sessionView: SessionView) => void = () => {};
-  const promise = new Promise<SessionView>((resolvePromise) => {
-    resolve = resolvePromise;
-  });
-  return { promise, resolve: (sessionView) => resolve(sessionView) };
-}
-
 describe("the volume a recording sounds with in the app", () => {
   it.each`
     volumeSetting                                                                    | volumeLevelDb | appliedVolume
@@ -482,3 +458,31 @@ describe("“Pegel messen” in the sidebar of a recording", () => {
     );
   });
 });
+
+/** The volume of a recording as the view carries it; by default automatic, measured at −26 dBFS, so raised by 6 dB. */
+function createVolumeView(more: Partial<VolumeView> = {}): VolumeView {
+  return {
+    volumeSetting: { volumeMode: "auto", volumeManualGainDb: 0, isVolumeCompressed: false },
+    volumeLevelDb: -26,
+    isVolumeLevelMeasured: true,
+    appliedGainDb: 6,
+    ...more,
+  };
+}
+
+/** The session of the fixtures with the given volume on one of its recordings. */
+function createViewWithVolume(sourceId: string, volume: VolumeView): SessionView {
+  return {
+    ...SESSION_VIEW,
+    sources: SESSION_VIEW.sources.map((source) => (source.id === sourceId ? { ...source, volume } : source)),
+  };
+}
+
+/** A measurement that ends when the test says so. */
+function holdMeasurement(): { promise: Promise<SessionView>; resolve: (sessionView: SessionView) => void } {
+  let resolve: (sessionView: SessionView) => void = () => {};
+  const promise = new Promise<SessionView>((resolvePromise) => {
+    resolve = resolvePromise;
+  });
+  return { promise, resolve: (sessionView) => resolve(sessionView) };
+}

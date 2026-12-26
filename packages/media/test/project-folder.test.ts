@@ -12,65 +12,6 @@ import {
 import type { PresentPerson } from "../src/present-persons.ts";
 import { createProjectRoCrateJson } from "../src/ro-crate-project.ts";
 
-/** Invented session in the project folder; `dayNumber` distinguishes day, title and montage ID. */
-const createSession = (dayNumber: number, patch: Partial<ProjectFolderSession> = {}): ProjectFolderSession => ({
-  folder: `2026-09-1${3 + dayNumber}_Markt ${dayNumber}`,
-  methodsNumbers: {
-    title: `Markt ${dayNumber}`,
-    date: `2026-09-1${3 + dayNumber}`,
-    material: [
-      {
-        sourceKind: "video",
-        device: "Kamera",
-        files: dayNumber,
-        durationMs: 60_000,
-        basis: { metadata: dayNumber },
-        correctionsMs: [],
-      },
-    ],
-    expectedExportOutput: {
-      sessionTranscriptLineCount: 10 * dayNumber,
-      context: 0,
-      durationMs: 60_000,
-      montageModeLabel: "Echtzeit",
-      montageId: `FS-AAA${dayNumber}-BBB${dayNumber}-CCC${dayNumber}`,
-      montageVideoId: `FS-AAA${dayNumber}-BBB${dayNumber}`,
-      video: true,
-      farFromDate: 0,
-    },
-    presentPersons: [],
-  },
-  place: "Südstadt",
-  marks: [
-    {
-      calendarMarkKind: "video",
-      startPlainDateTimeMs: Date.parse(`2026-09-1${3 + dayNumber}T10:00:00Z`),
-      endPlainDateTimeMs: Date.parse(`2026-09-1${3 + dayNumber}T10:01:00Z`),
-    },
-  ],
-  exportedAt: "2026-09-20T08:00:00.000Z",
-  montageFormat: { height: 360, fps: 25, quality: "balanced" },
-  files: [`Feldtag_${dayNumber}.docx`, `Feldtag_${dayNumber}.mp4`, "LIESMICH.html", "manifest-sha256.txt"],
-  fileStamps: {},
-  ...patch,
-});
-
-const createProjectFolder = (patch: Partial<ProjectFolder> = {}): ProjectFolder => ({
-  name: "Marktstudie",
-  dataset: {},
-  researchers: ["Mara Beispiel"],
-  sessions: [createSession(2), createSession(1)],
-  roCrate: false,
-  others: [],
-  ...patch,
-});
-
-/** The same session with people entered as present in the field (= „Forschende im Feld“). */
-const createSessionWithPresentPersons = (dayNumber: number, presentPersons: PresentPerson[]) => {
-  const session = createSession(dayNumber);
-  return { ...session, methodsNumbers: { ...session.methodsNumbers, presentPersons } };
-};
-
 describe("Project folder LIESMICH", () => {
   it("names the sessions in chronological order with folder, montage ID and link to their LIESMICH", () => {
     const html = formatProjectReadmeHtml(createProjectFolder());
@@ -292,3 +233,66 @@ describe("Project folder metadata", () => {
     expect(findNode(createProjectFolder(), "./").author).toEqual({ "@id": "#person-mara-beispiel" });
   });
 });
+
+function createProjectFolder(patch: Partial<ProjectFolder> = {}): ProjectFolder {
+  return {
+    name: "Marktstudie",
+    dataset: {},
+    researchers: ["Mara Beispiel"],
+    sessions: [createSession(2), createSession(1)],
+    roCrate: false,
+    others: [],
+    ...patch,
+  };
+}
+
+/** Invented session in the project folder; `dayNumber` distinguishes day, title and montage ID. */
+function createSession(dayNumber: number, patch: Partial<ProjectFolderSession> = {}): ProjectFolderSession {
+  return {
+    folder: `2026-09-1${3 + dayNumber}_Markt ${dayNumber}`,
+    methodsNumbers: {
+      title: `Markt ${dayNumber}`,
+      date: `2026-09-1${3 + dayNumber}`,
+      material: [
+        {
+          sourceKind: "video",
+          device: "Kamera",
+          files: dayNumber,
+          durationMs: 60_000,
+          basis: { metadata: dayNumber },
+          correctionsMs: [],
+        },
+      ],
+      expectedExportOutput: {
+        sessionTranscriptLineCount: 10 * dayNumber,
+        context: 0,
+        durationMs: 60_000,
+        montageModeLabel: "Echtzeit",
+        montageId: `FS-AAA${dayNumber}-BBB${dayNumber}-CCC${dayNumber}`,
+        montageVideoId: `FS-AAA${dayNumber}-BBB${dayNumber}`,
+        video: true,
+        farFromDate: 0,
+      },
+      presentPersons: [],
+    },
+    place: "Südstadt",
+    marks: [
+      {
+        calendarMarkKind: "video",
+        startPlainDateTimeMs: Date.parse(`2026-09-1${3 + dayNumber}T10:00:00Z`),
+        endPlainDateTimeMs: Date.parse(`2026-09-1${3 + dayNumber}T10:01:00Z`),
+      },
+    ],
+    exportedAt: "2026-09-20T08:00:00.000Z",
+    montageFormat: { height: 360, fps: 25, quality: "balanced" },
+    files: [`Feldtag_${dayNumber}.docx`, `Feldtag_${dayNumber}.mp4`, "LIESMICH.html", "manifest-sha256.txt"],
+    fileStamps: {},
+    ...patch,
+  };
+}
+
+/** The same session with people entered as present in the field (= „Forschende im Feld“). */
+function createSessionWithPresentPersons(dayNumber: number, presentPersons: PresentPerson[]) {
+  const session = createSession(dayNumber);
+  return { ...session, methodsNumbers: { ...session.methodsNumbers, presentPersons } };
+}

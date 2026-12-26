@@ -21,6 +21,37 @@ export interface ConflictChoice {
   isCurrent: boolean;
 }
 
+/** The probable cause of a contradiction, with what its sentence needs. */
+export type LikelyCause =
+  | {
+      kind: "stampIsEnd";
+      /** The start the other piece names, the length, and the time the metadata name (start plus length). */
+      startPlainDateTimeMs: number;
+      durationMs: number;
+      endPlainDateTimeMs: number;
+    }
+  | { kind: Exclude<LikelyCauseKind, "stampIsEnd"> };
+
+/** How far a difference may miss the length of the recording and still count as “exactly its length”. */
+const LENGTH_MATCH_TOLERANCE_MS = toMilliseconds({ seconds: 2 });
+
+/**
+ * What probably causes a contradiction, each kind with whether a button can fix it for the whole device.
+ */
+const LIKELY_CAUSE_KINDS = {
+  /** The metadata name the end of the recording: the difference is exactly its length. Fix: read them as the end. */
+  stampIsEnd: { hasFix: true },
+  /** In the device's other reading (UTC or local time) the two fit. Fix: switch the reading. */
+  utc: { hasFix: true },
+  /** An even shift of hours or quarter hours: time zone or daylight saving. Set with the device's clock. */
+  hours: { hasFix: false },
+  /** True time against a synced device clock. Set with the device's clock. */
+  clock: { hasFix: false },
+} as const satisfies Record<string, { hasFix: boolean }>;
+
+/** A kind of probable cause: the keys of `LIKELY_CAUSE_KINDS`. */
+type LikelyCauseKind = keyof typeof LIKELY_CAUSE_KINDS;
+
 /**
  * The pieces of evidence that contradict each other, the one the place rests on first: for an open contradiction the
  * chosen piece and every piece in conflict with it; for a decided one the piece the decision named and those that
@@ -45,37 +76,6 @@ export function getConflictChoices(source: SourceView): ConflictChoice[] {
   }
   return choices.toSorted((first, second) => Number(second.isCurrent) - Number(first.isCurrent));
 }
-
-/** How far a difference may miss the length of the recording and still count as “exactly its length”. */
-const LENGTH_MATCH_TOLERANCE_MS = toMilliseconds({ seconds: 2 });
-
-/**
- * What probably causes a contradiction, each kind with whether a button can fix it for the whole device.
- */
-const LIKELY_CAUSE_KINDS = {
-  /** The metadata name the end of the recording: the difference is exactly its length. Fix: read them as the end. */
-  stampIsEnd: { hasFix: true },
-  /** In the device's other reading (UTC or local time) the two fit. Fix: switch the reading. */
-  utc: { hasFix: true },
-  /** An even shift of hours or quarter hours: time zone or daylight saving. Set with the device's clock. */
-  hours: { hasFix: false },
-  /** True time against a synced device clock. Set with the device's clock. */
-  clock: { hasFix: false },
-} as const satisfies Record<string, { hasFix: boolean }>;
-
-/** A kind of probable cause: the keys of `LIKELY_CAUSE_KINDS`. */
-type LikelyCauseKind = keyof typeof LIKELY_CAUSE_KINDS;
-
-/** The probable cause of a contradiction, with what its sentence needs. */
-export type LikelyCause =
-  | {
-      kind: "stampIsEnd";
-      /** The start the other piece names, the length, and the time the metadata name (start plus length). */
-      startPlainDateTimeMs: number;
-      durationMs: number;
-      endPlainDateTimeMs: number;
-    }
-  | { kind: Exclude<LikelyCauseKind, "stampIsEnd"> };
 
 /**
  * The probable cause of the contradiction between the choices, if the data show one: the metadata lie later than

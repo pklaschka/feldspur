@@ -20,9 +20,6 @@ export type MethodsNumbers = Pick<
   "title" | "date" | "material" | "expectedExportOutput" | "presentPersons"
 >;
 
-/** Section of the manual with the template text that explains what montage video and session transcript are. */
-export const METHODS_HANDBOOK_URL = "https://purl.archive.org/feldspur#sec-methodenteil";
-
 /** A finished table as text: heading, header row, rows, lines below it. Markdown, HTML and text are made from it. */
 export interface MethodsTable {
   caption: string;
@@ -31,6 +28,9 @@ export interface MethodsTable {
   /** Sentences below the table that belong to it, such as who was in the field; empty: none. */
   footnotes: string[];
 }
+
+/** Section of the manual with the template text that explains what montage video and session transcript are. */
+export const METHODS_HANDBOOK_URL = "https://purl.archive.org/feldspur#sec-methodenteil";
 
 const SOURCE_KIND_TEXT: Record<SourceKind, string> = {
   video: "Video",
@@ -58,7 +58,7 @@ const PLACEMENT_BASIS_TEXT: [MethodsBasis, string][] = [
   ["none", "ohne Uhrzeit"],
 ];
 
-const pad = (value: number) => String(value).padStart(2, "0");
+const esc = escapeHtml;
 
 /** Duration always as h:mm:ss, so “4:10” cannot be read as hours or minutes. */
 export function formatHms(durationMs: number): string {
@@ -66,22 +66,11 @@ export function formatHms(durationMs: number): string {
   return `${Math.floor(seconds / 3600)}:${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)}`;
 }
 
-/** “+0:42”, “−2:47”, from one hour “+1:00:00”. */
-function formatCorrection(correctionMs: number): string {
-  const seconds = Math.round(Math.abs(correctionMs) / 1000);
-  const sign = correctionMs < 0 ? "−" : "+";
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor(seconds / 60) % 60;
-  return hours ? `${sign}${hours}:${pad(minutes)}:${pad(seconds % 60)}` : `${sign}${minutes}:${pad(seconds % 60)}`;
-}
-
 /** „2026-09-14“ → „14.09.2026“. */
 export function formatGermanDate(plainDateString: string): string {
   const [year, month, day] = plainDateString.split("-");
   return year && month && day ? `${day}.${month}.${year}` : plainDateString;
 }
-
-const count = (amount: number, one: string, many: string) => `${amount} ${amount === 1 ? one : many}`;
 
 /**
  * Combine rows from several sessions: per kind and device, with `bySourceKind` only per kind. Devices are created per
@@ -139,10 +128,127 @@ export function formatBasisText(row: MethodsMaterialRow): string {
   return text;
 }
 
+/** Input: what went in, per kind and device across all selected sessions. */
+export function getMaterialTable(sessions: MethodsNumbers[]): MethodsTable {
+  // Across several sessions one row per kind without a device column: devices are created per session, and whether it
+  // was the same one on two days, Feldspur does not know. A number would count them twice.
+  const several = sessions.length > 1;
+  return {
+    caption: `Eingang: Aufzeichnungen aus ${formatSessionsDateRange(sessions)}`,
+    head: ["Eingang", ...(several ? [] : ["Gerät"]), "Anzahl", "Dauer (h:mm:ss)", "Zeitbeleg"],
+    rows: combineMaterial(sessions, { bySourceKind: several }).map((row) => [
+      SOURCE_KIND_TEXT[row.sourceKind],
+      ...(several ? [] : [row.device || "–"]),
+      countText(row),
+      row.sourceKind === "audio" || row.sourceKind === "video" ? formatHms(row.durationMs) : "–",
+      formatBasisText(row),
+    ]),
+    footnotes: getPresentPersonsFootnotes(sessions),
+  };
+}
+
+/** Sessions from which something can be exported (at least one source with a time of day). */
+export function filterSessionsWithExport<T extends MethodsNumbers>(sessions: T[]): T[] {
+  return sessions.filter((session) => session.expectedExportOutput.durationMs > 0);
+}
+
+/** Output: per session the session transcript and, if it is exported too, the montage video. */
+export function getOutputTable(sessions: MethodsNumbers[]): MethodsTable {
+  const rows: string[][] = [];
+  for (const session of filterSessionsWithExport(sessions).sort(
+    (a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title),
+  )) {
+    const output = session.expectedExportOutput;
+    const lines = count(output.sessionTranscriptLineCount, "Zeile", "Zeilen");
+    rows.push([
+      `${formatGermanDate(session.date)} ${session.title}`,
+      "Einsatztranskript",
+      ".docx",
+      output.context ? `${lines}, ${count(output.context, "Kontextstück", "Kontextstücke")}` : lines,
+      output.montageId,
+    ]);
+    // If something lies far from the date, the real-time montage bridges the gap; a length with five-digit hours would
+    // not be an honest statement (#226). Cut by episodes the gap is only a card.
+    const far =
+      output.farFromDate && output.montageModeLabel === MONTAGE_MODES.realtime
+        ? `Länge unklar, ${count(output.farFromDate, "Quelle", "Quellen")} weit weg vom Datum`
+        : "";
+    if (output.video)
+      rows.push(["", "Montagevideo", ".mp4", `${far || formatHms(output.durationMs)}, ${output.montageModeLabel}`, ""]);
+  }
+  return {
+    caption: `Ausgabe: Einsatztranskript und Montagevideo${sessions.length === 1 ? "" : " je Einsatz"}`,
+    head: ["Einsatz", "Ausgabe", "Datei", "Umfang", "Montage-ID"],
+    rows,
+    footnotes: [],
+  };
+}
+
+/** Tables as Markdown, the line about the software below. */
+export function formatMethodsMarkdown(tables: MethodsTable[], software: string): string {
+  const blocks = tables.map((table) =>
+    [
+      `**${table.caption}**`,
+      "",
+      `| ${table.head.map(toMarkdownCell).join(" | ")} |`,
+      `| ${table.head.map(() => "---").join(" | ")} |`,
+      ...table.rows.map((row) => `| ${row.map(toMarkdownCell).join(" | ")} |`),
+      ...table.footnotes.flatMap((footnote) => ["", footnote]),
+    ].join("\n"),
+  );
+  return [...blocks, software].join("\n\n") + "\n";
+}
+
+/** Tables as HTML for the clipboard: Word, LibreOffice and Pages paste real tables from it. */
+export function formatMethodsHtml(tables: MethodsTable[], software: string): string {
+  const cell = "border:1px solid #888;padding:3px 6px;text-align:left;vertical-align:top";
+  const blocks = tables.map(
+    (table) =>
+      `<p><b>${esc(table.caption)}</b></p>\n` +
+      `<table style="border-collapse:collapse">` +
+      `<thead><tr>${table.head.map((heading) => `<th style="${cell}">${esc(heading)}</th>`).join("")}</tr></thead>` +
+      `<tbody>${table.rows
+        .map((row) => `<tr>${row.map((tableCell) => `<td style="${cell}">${esc(tableCell)}</td>`).join("")}</tr>`)
+        .join("")}</tbody></table>\n` +
+      table.footnotes.map((footnote) => `<p>${esc(footnote)}</p>\n`).join(""),
+  );
+  return `${blocks.join("")}<p>${esc(software)}</p>\n`;
+}
+
+/** Tables as text with tabs: the fallback if the target does not accept HTML (also for spreadsheets). */
+export function formatMethodsPlainText(tables: MethodsTable[], software: string): string {
+  const clean = (text: string) => text.replace(/[\t\n]+/g, " ");
+  const blocks = tables.map((table) =>
+    [
+      table.caption,
+      ...[table.head, ...table.rows].map((row) => row.map(clean).join("\t")),
+      ...table.footnotes.map(clean),
+    ].join("\n"),
+  );
+  return [...blocks, software].join("\n\n") + "\n";
+}
+
+/** “+0:42”, “−2:47”, from one hour “+1:00:00”. */
+function formatCorrection(correctionMs: number): string {
+  const seconds = Math.round(Math.abs(correctionMs) / 1000);
+  const sign = correctionMs < 0 ? "−" : "+";
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor(seconds / 60) % 60;
+  return hours ? `${sign}${hours}:${pad(minutes)}:${pad(seconds % 60)}` : `${sign}${minutes}:${pad(seconds % 60)}`;
+}
+
+function pad(value: number) {
+  return String(value).padStart(2, "0");
+}
+
 function countText(row: MethodsMaterialRow): string {
   if (row.sourceKind !== "diary" || row.diaryEntries === undefined) return String(row.files);
   const diaryEntries = count(row.diaryEntries, "Eintrag", "Einträge");
   return row.files ? `${diaryEntries}, ${count(row.files, "Datei", "Dateien")}` : diaryEntries;
+}
+
+function count(amount: number, one: string, many: string) {
+  return `${amount} ${amount === 1 ? one : many}`;
 }
 
 /** “einem Einsatz (14.09.2026)” or “4 Einsätzen (14.09.2026 bis 17.09.2026)”. */
@@ -185,105 +291,6 @@ function getPresentPersonsFootnotes(sessions: MethodsNumbers[]): string[] {
   return presentShortsBySession.length ? [`Forschende im Feld: ${presentShortsBySession.join("; ")}`] : [];
 }
 
-/** Input: what went in, per kind and device across all selected sessions. */
-export function getMaterialTable(sessions: MethodsNumbers[]): MethodsTable {
-  // Across several sessions one row per kind without a device column: devices are created per session, and whether it
-  // was the same one on two days, Feldspur does not know. A number would count them twice.
-  const several = sessions.length > 1;
-  return {
-    caption: `Eingang: Aufzeichnungen aus ${formatSessionsDateRange(sessions)}`,
-    head: ["Eingang", ...(several ? [] : ["Gerät"]), "Anzahl", "Dauer (h:mm:ss)", "Zeitbeleg"],
-    rows: combineMaterial(sessions, { bySourceKind: several }).map((row) => [
-      SOURCE_KIND_TEXT[row.sourceKind],
-      ...(several ? [] : [row.device || "–"]),
-      countText(row),
-      row.sourceKind === "audio" || row.sourceKind === "video" ? formatHms(row.durationMs) : "–",
-      formatBasisText(row),
-    ]),
-    footnotes: getPresentPersonsFootnotes(sessions),
-  };
-}
-
-/** Sessions from which something can be exported (at least one source with a time of day). */
-export const filterSessionsWithExport = <T extends MethodsNumbers>(sessions: T[]): T[] =>
-  sessions.filter((session) => session.expectedExportOutput.durationMs > 0);
-
-/** Output: per session the session transcript and, if it is exported too, the montage video. */
-export function getOutputTable(sessions: MethodsNumbers[]): MethodsTable {
-  const rows: string[][] = [];
-  for (const session of filterSessionsWithExport(sessions).sort(
-    (a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title),
-  )) {
-    const output = session.expectedExportOutput;
-    const lines = count(output.sessionTranscriptLineCount, "Zeile", "Zeilen");
-    rows.push([
-      `${formatGermanDate(session.date)} ${session.title}`,
-      "Einsatztranskript",
-      ".docx",
-      output.context ? `${lines}, ${count(output.context, "Kontextstück", "Kontextstücke")}` : lines,
-      output.montageId,
-    ]);
-    // If something lies far from the date, the real-time montage bridges the gap; a length with five-digit hours would
-    // not be an honest statement (#226). Cut by episodes the gap is only a card.
-    const far =
-      output.farFromDate && output.montageModeLabel === MONTAGE_MODES.realtime
-        ? `Länge unklar, ${count(output.farFromDate, "Quelle", "Quellen")} weit weg vom Datum`
-        : "";
-    if (output.video)
-      rows.push(["", "Montagevideo", ".mp4", `${far || formatHms(output.durationMs)}, ${output.montageModeLabel}`, ""]);
-  }
-  return {
-    caption: `Ausgabe: Einsatztranskript und Montagevideo${sessions.length === 1 ? "" : " je Einsatz"}`,
-    head: ["Einsatz", "Ausgabe", "Datei", "Umfang", "Montage-ID"],
-    rows,
-    footnotes: [],
-  };
-}
-
-const toMarkdownCell = (text: string) => text.replace(/\|/g, "\\|") || " ";
-
-/** Tables as Markdown, the line about the software below. */
-export function formatMethodsMarkdown(tables: MethodsTable[], software: string): string {
-  const blocks = tables.map((table) =>
-    [
-      `**${table.caption}**`,
-      "",
-      `| ${table.head.map(toMarkdownCell).join(" | ")} |`,
-      `| ${table.head.map(() => "---").join(" | ")} |`,
-      ...table.rows.map((row) => `| ${row.map(toMarkdownCell).join(" | ")} |`),
-      ...table.footnotes.flatMap((footnote) => ["", footnote]),
-    ].join("\n"),
-  );
-  return [...blocks, software].join("\n\n") + "\n";
-}
-
-const esc = escapeHtml;
-
-/** Tables as HTML for the clipboard: Word, LibreOffice and Pages paste real tables from it. */
-export function formatMethodsHtml(tables: MethodsTable[], software: string): string {
-  const cell = "border:1px solid #888;padding:3px 6px;text-align:left;vertical-align:top";
-  const blocks = tables.map(
-    (table) =>
-      `<p><b>${esc(table.caption)}</b></p>\n` +
-      `<table style="border-collapse:collapse">` +
-      `<thead><tr>${table.head.map((heading) => `<th style="${cell}">${esc(heading)}</th>`).join("")}</tr></thead>` +
-      `<tbody>${table.rows
-        .map((row) => `<tr>${row.map((tableCell) => `<td style="${cell}">${esc(tableCell)}</td>`).join("")}</tr>`)
-        .join("")}</tbody></table>\n` +
-      table.footnotes.map((footnote) => `<p>${esc(footnote)}</p>\n`).join(""),
-  );
-  return `${blocks.join("")}<p>${esc(software)}</p>\n`;
-}
-
-/** Tables as text with tabs: the fallback if the target does not accept HTML (also for spreadsheets). */
-export function formatMethodsPlainText(tables: MethodsTable[], software: string): string {
-  const clean = (text: string) => text.replace(/[\t\n]+/g, " ");
-  const blocks = tables.map((table) =>
-    [
-      table.caption,
-      ...[table.head, ...table.rows].map((row) => row.map(clean).join("\t")),
-      ...table.footnotes.map(clean),
-    ].join("\n"),
-  );
-  return [...blocks, software].join("\n\n") + "\n";
+function toMarkdownCell(text: string) {
+  return text.replace(/\|/g, "\\|") || " ";
 }

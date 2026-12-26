@@ -13,6 +13,8 @@ import { hasFFmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.
 import { fakePowerSaveBlocker } from "./power-blocker.ts";
 
 const userData = mkdtempSync(join(tmpdir(), "feldspur-export-defaults-"));
+const STEP_LABEL = "Vorgaben für die Ausgabe geändert";
+
 vi.mock("electron", () => ({
   app: { getPath: () => userData },
   ipcMain: { on: () => {}, handle: () => {} },
@@ -21,10 +23,6 @@ vi.mock("electron", () => ({
 const { getProjectExportDefaults, setProjectExportDefaults } = await import("../src/main/project-export-defaults.ts");
 const { getExportSettings } = await import("../src/main/export-settings.ts");
 const { getSessionExportOverview } = await import("../src/main/session-export-overview.ts");
-
-const STEP_LABEL = "Vorgaben für die Ausgabe geändert";
-const removeFolder = (folder: string) =>
-  rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 
 describe("the project's defaults for the export", () => {
   let store: ProjectStore;
@@ -183,3 +181,7 @@ describe.skipIf(!hasFFmpeg())("size estimate with the project's defaults", () =>
     removeFolder(folder);
   });
 });
+
+function removeFolder(folder: string) {
+  return rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+}

@@ -9,22 +9,6 @@ import type { SessionView, SourceView } from "../../shared/api.ts";
 /** The kinds of recordings: sound and video. */
 const RECORDING_KINDS: ReadonlySet<SourceKind> = new Set(["audio", "video"]);
 
-/** Whether a file is a recording: sound or video. Only recordings continue one another. */
-export const isRecording = (source: SourceView) => RECORDING_KINDS.has(source.sourceKind);
-
-/**
- * Whether the episodes of a session can still change because the sound tracks are not all measured yet: only that pass
- * finds the quiet stretches the episodes are cut at. Without recordings there is nothing to measure.
- */
-export const areEpisodesProvisional = ({
-  session,
-  episodes,
-  analyzedCount,
-  recordingWithSoundCount,
-  sources,
-}: SessionView) =>
-  session.episodes && sources.some(isRecording) && (episodes === null || analyzedCount < recordingWithSoundCount);
-
 /** Which choice about context (= „Kontext“) the menu of a file offers, by how the file stands to the chronology. */
 export const CONTEXT_CHOICE = {
   /** It is context now and can come back. */
@@ -38,6 +22,30 @@ export const CONTEXT_CHOICE = {
   /** A further image of a page: it goes where its page goes. */
   none: "none",
 } as const satisfies Record<string, string>;
+
+/** File names in the order a device numbers them: “IMG_9” before “IMG_10”. */
+const FILE_NAME_ORDER = new Intl.Collator(undefined, { numeric: true });
+
+/** Whether a file is a recording: sound or video. Only recordings continue one another. */
+export function isRecording(source: SourceView) {
+  return RECORDING_KINDS.has(source.sourceKind);
+}
+
+/**
+ * Whether the episodes of a session can still change because the sound tracks are not all measured yet: only that pass
+ * finds the quiet stretches the episodes are cut at. Without recordings there is nothing to measure.
+ */
+export function areEpisodesProvisional({
+  session,
+  episodes,
+  analyzedCount,
+  recordingWithSoundCount,
+  sources,
+}: SessionView) {
+  return (
+    session.episodes && sources.some(isRecording) && (episodes === null || analyzedCount < recordingWithSoundCount)
+  );
+}
 
 /** Which choice about context the menu of `source` offers: one of the keys of `CONTEXT_CHOICE`. */
 export function getContextChoice(source: SourceView, sessionView: SessionView): keyof typeof CONTEXT_CHOICE {
@@ -59,10 +67,9 @@ export function getContextChoice(source: SourceView, sessionView: SessionView): 
  * Whether a file takes a time of day typed by hand as evidence: not a diary page, whose time is the noted-at time of
  * its entries.
  */
-export const acceptsTimeEvidence = (source: SourceView) => source.sourceKind !== "diary" && !source.mainImageId;
-
-/** File names in the order a device numbers them: “IMG_9” before “IMG_10”. */
-const FILE_NAME_ORDER = new Intl.Collator(undefined, { numeric: true });
+export function acceptsTimeEvidence(source: SourceView) {
+  return source.sourceKind !== "diary" && !source.mainImageId;
+}
 
 /**
  * The files of the same device that stand right before and after a file by name and have a time of day. A camera

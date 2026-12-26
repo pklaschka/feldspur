@@ -43,43 +43,6 @@ const TIME_ORIGIN_IN_LOG = {
   diary: "aus dem Tagebuch",
 } as const satisfies Record<TimeOrigin, string>;
 
-/**
- * Derive the clock offset of the whole device from a time set by hand in one file: the device clock showed X at this
- * point, the real time was Y. All other files of the device follow.
- */
-function syncDeviceClock(
-  store: ProjectStore,
-  sourceId: Id,
-  atMediaMs: number,
-  plainDateTimeMs: PlainDateTimeMs,
-  uncertaintyMs: number,
-): void {
-  const source = store.getSource(sourceId);
-  const device = source.deviceId ? store.getDevice(source.deviceId) : undefined;
-  if (!device) throw E.fileWithoutDevice();
-  if (device.isReference) throw E.referenceHasNoOffset();
-  const timeZone = store.getSession(source.sessionId).timeZone;
-  const deviceClockEvidence = findDeviceClockEvidence(
-    store.listEvidence(source.sessionId).filter((evidence) => evidence.sourceId === sourceId),
-  );
-  if (!deviceClockEvidence) throw E.noDeviceTime();
-  const deviceClockPlainDateTimeMs =
-    getDeviceClockStartPlainDateTimeMs(deviceClockEvidence, device, timeZone) + atMediaMs;
-  store.updateDevice(device.id, {
-    offsetBasis: "manual",
-    clockOffsetMs: Math.round(deviceClockPlainDateTimeMs - plainDateTimeMs),
-    clockOffsetUncertaintyMs: combineUncertainty(uncertaintyMs, deviceClockEvidence.uncertaintyMs),
-  });
-}
-
-/** The words the evidence carries into the accompanying log: how the time was given, where from, and the note. */
-function formatTimeEvidenceDetail(input: TimeEvidenceInput, whereInMedia: string): string {
-  const originWords = input.evidenceKind === "manual" && input.origin ? `, ${TIME_ORIGIN_IN_LOG[input.origin]}` : "";
-  const howGiven =
-    input.evidenceKind === "spoken" ? `Angesagt${whereInMedia}` : `Von Hand${whereInMedia}${originWords}`;
-  return howGiven + (input.note ? `: ${input.note}` : "");
-}
-
 /** Create a time of day entered by hand or an announced time of day as time evidence. Returns the session id. */
 export function addTimeEvidence(store: ProjectStore, input: TimeEvidenceInput): Id {
   const source = store.getSource(input.sourceId);
@@ -146,4 +109,41 @@ export function setVolumeSetting(store: ProjectStore, sourceId: Id, volumeSettin
     volumeManualGainDb: roundToDecimals(volumeManualGainDb, 1),
   });
   return source.sessionId;
+}
+
+/**
+ * Derive the clock offset of the whole device from a time set by hand in one file: the device clock showed X at this
+ * point, the real time was Y. All other files of the device follow.
+ */
+function syncDeviceClock(
+  store: ProjectStore,
+  sourceId: Id,
+  atMediaMs: number,
+  plainDateTimeMs: PlainDateTimeMs,
+  uncertaintyMs: number,
+): void {
+  const source = store.getSource(sourceId);
+  const device = source.deviceId ? store.getDevice(source.deviceId) : undefined;
+  if (!device) throw E.fileWithoutDevice();
+  if (device.isReference) throw E.referenceHasNoOffset();
+  const timeZone = store.getSession(source.sessionId).timeZone;
+  const deviceClockEvidence = findDeviceClockEvidence(
+    store.listEvidence(source.sessionId).filter((evidence) => evidence.sourceId === sourceId),
+  );
+  if (!deviceClockEvidence) throw E.noDeviceTime();
+  const deviceClockPlainDateTimeMs =
+    getDeviceClockStartPlainDateTimeMs(deviceClockEvidence, device, timeZone) + atMediaMs;
+  store.updateDevice(device.id, {
+    offsetBasis: "manual",
+    clockOffsetMs: Math.round(deviceClockPlainDateTimeMs - plainDateTimeMs),
+    clockOffsetUncertaintyMs: combineUncertainty(uncertaintyMs, deviceClockEvidence.uncertaintyMs),
+  });
+}
+
+/** The words the evidence carries into the accompanying log: how the time was given, where from, and the note. */
+function formatTimeEvidenceDetail(input: TimeEvidenceInput, whereInMedia: string): string {
+  const originWords = input.evidenceKind === "manual" && input.origin ? `, ${TIME_ORIGIN_IN_LOG[input.origin]}` : "";
+  const howGiven =
+    input.evidenceKind === "spoken" ? `Angesagt${whereInMedia}` : `Von Hand${whereInMedia}${originWords}`;
+  return howGiven + (input.note ? `: ${input.note}` : "");
 }

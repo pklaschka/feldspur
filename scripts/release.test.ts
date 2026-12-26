@@ -17,6 +17,17 @@ import {
   updateChangelog,
 } from "./release.ts";
 
+const GENERATED = `## What's Changed
+### Neu
+* Zeitachse: Lagen prüfen by @pklaschka in https://github.com/pklaschka/feldspur/pull/24
+### Behoben
+* Echtzeit-Schleife by @pklaschka in https://github.com/pklaschka/feldspur/pull/22
+
+## New Contributors
+* @jemand made their first contribution in https://github.com/pklaschka/feldspur/pull/30
+
+**Full Changelog**: https://github.com/pklaschka/feldspur/compare/v0.1.0...v0.2.0`;
+
 describe("Versions", () => {
   it("orders pre-releases before the release", () => {
     const sorted = ["0.2.0", "0.2.0-rc.2", "0.1.0", "0.2.0-alpha.1", "0.2.0-rc.10", "0.2.0-beta.1"].sort(
@@ -49,17 +60,6 @@ describe("Versions", () => {
     expect(findPreviousTag(tags, version)).toBe(since);
   });
 });
-
-const GENERATED = `## What's Changed
-### Neu
-* Zeitachse: Lagen prüfen by @pklaschka in https://github.com/pklaschka/feldspur/pull/24
-### Behoben
-* Echtzeit-Schleife by @pklaschka in https://github.com/pklaschka/feldspur/pull/22
-
-## New Contributors
-* @jemand made their first contribution in https://github.com/pklaschka/feldspur/pull/30
-
-**Full Changelog**: https://github.com/pklaschka/feldspur/compare/v0.1.0...v0.2.0`;
 
 describe("Changelog", () => {
   it("brings GitHub's notes into the German format", () => {

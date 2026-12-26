@@ -20,37 +20,6 @@ import {
 
 const PHONE = { deviceId: "phone", deviceLabel: "Handy Testperson A" };
 
-const createConflictVideo = (number: number, differenceMs: number, more: Partial<SourceView> = {}) =>
-  createSourceView({
-    id: `c${number}`,
-    label: `V-${10 + number}`,
-    sourceKind: "video",
-    fileName: `clip${number}.mp4`,
-    startPlainDateTimeMs: getSessionPlainDateTimeMs(11, number),
-    placementStatus: "check",
-    placementClock: "reference",
-    conflict: { state: "open", severity: "strong", worstDifferenceMs: differenceMs, count: 1, staleBecause: [] },
-    ...PHONE,
-    ...more,
-  });
-
-const createDecision = (at: string) => ({
-  evidenceId: `checked-${at}`,
-  at,
-  reason: "",
-  placementBasisKind: "filename",
-  placementBasisId: null,
-});
-
-const createView = (sources: SourceView[], more: Partial<SessionView> = {}): SessionView => ({
-  ...SESSION_VIEW,
-  sources,
-  ...more,
-});
-
-const getSummary = (sessionView: SessionView) =>
-  getDecisionPoints(sessionView).map((decisionPoint) => `${decisionPoint.kind}:${decisionPoint.id}`);
-
 describe("decision points of “Zu entscheiden”", () => {
   it("finds in the sample session the contradiction of V-03, the photo without a time and the photos that wait for their clock", () => {
     // Given: the photos of the unsynced camera lie uncertain, as the main process marks them
@@ -221,3 +190,40 @@ describe("“Nächster Punkt”", () => {
     expect(findFirstOpenDecisionPoint(orderedIds, [])).toBeNull();
   });
 });
+
+function createConflictVideo(number: number, differenceMs: number, more: Partial<SourceView> = {}) {
+  return createSourceView({
+    id: `c${number}`,
+    label: `V-${10 + number}`,
+    sourceKind: "video",
+    fileName: `clip${number}.mp4`,
+    startPlainDateTimeMs: getSessionPlainDateTimeMs(11, number),
+    placementStatus: "check",
+    placementClock: "reference",
+    conflict: { state: "open", severity: "strong", worstDifferenceMs: differenceMs, count: 1, staleBecause: [] },
+    ...PHONE,
+    ...more,
+  });
+}
+
+function createDecision(at: string) {
+  return {
+    evidenceId: `checked-${at}`,
+    at,
+    reason: "",
+    placementBasisKind: "filename",
+    placementBasisId: null,
+  };
+}
+
+function createView(sources: SourceView[], more: Partial<SessionView> = {}): SessionView {
+  return {
+    ...SESSION_VIEW,
+    sources,
+    ...more,
+  };
+}
+
+function getSummary(sessionView: SessionView) {
+  return getDecisionPoints(sessionView).map((decisionPoint) => `${decisionPoint.kind}:${decisionPoint.id}`);
+}

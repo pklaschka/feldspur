@@ -13,19 +13,6 @@ export interface SourceNoteEdit {
   savedDraft: SourceNoteDraft;
 }
 
-/** What becomes of a note's fields once their content is stored: whether they close, and who has the focus then. */
-const AFTER_SOURCE_NOTE_SAVING = {
-  /** They stay open, unless another note was opened meanwhile. */
-  stay: { closes: false, returnsFocus: false },
-  /** They close. */
-  close: { closes: true, returnsFocus: false },
-  /** They close, and the note's text takes the focus back: they were closed by key. */
-  closeWithFocus: { closes: true, returnsFocus: true },
-} as const satisfies Record<string, { closes: boolean; returnsFocus: boolean }>;
-
-/** What becomes of a note's fields once stored: a key of `AFTER_SOURCE_NOTE_SAVING`. */
-export type AfterSourceNoteSaving = keyof typeof AFTER_SOURCE_NOTE_SAVING;
-
 /** The notes being changed. */
 interface SourceNoteEditsState {
   editBySourceNoteId: Record<string, SourceNoteEdit>;
@@ -53,12 +40,18 @@ type SourceNoteEditsEvent =
   /** The recording was left: unchanged fields close, and none that appear later take the focus. */
   | { type: "leaveRecording" };
 
-/** Closes the fields in which nothing was changed. */
-function closeUnchanged(state: SourceNoteEditsState): void {
-  for (const [sourceNoteId, { draft, savedDraft }] of Object.entries(state.editBySourceNoteId)) {
-    if (isSameSourceNoteDraft(draft, savedDraft)) delete state.editBySourceNoteId[sourceNoteId];
-  }
-}
+/** What becomes of a note's fields once their content is stored: whether they close, and who has the focus then. */
+const AFTER_SOURCE_NOTE_SAVING = {
+  /** They stay open, unless another note was opened meanwhile. */
+  stay: { closes: false, returnsFocus: false },
+  /** They close. */
+  close: { closes: true, returnsFocus: false },
+  /** They close, and the note's text takes the focus back: they were closed by key. */
+  closeWithFocus: { closes: true, returnsFocus: true },
+} as const satisfies Record<string, { closes: boolean; returnsFocus: boolean }>;
+
+/** What becomes of a note's fields once stored: a key of `AFTER_SOURCE_NOTE_SAVING`. */
+export type AfterSourceNoteSaving = keyof typeof AFTER_SOURCE_NOTE_SAVING;
 
 /** The store of the notes being changed; cleared when the session switches. */
 export const sourceNoteEdits = createRoomStore<SourceNoteEditsState, SourceNoteEditsEvent>(
@@ -106,3 +99,10 @@ askBeforeLosingText(() =>
     ({ draft, savedDraft }) => draft.text.trim() !== "" && !isSameSourceNoteDraft(draft, savedDraft),
   ),
 );
+
+/** Closes the fields in which nothing was changed. */
+function closeUnchanged(state: SourceNoteEditsState): void {
+  for (const [sourceNoteId, { draft, savedDraft }] of Object.entries(state.editBySourceNoteId)) {
+    if (isSameSourceNoteDraft(draft, savedDraft)) delete state.editBySourceNoteId[sourceNoteId];
+  }
+}

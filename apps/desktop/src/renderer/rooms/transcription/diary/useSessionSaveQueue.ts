@@ -8,21 +8,6 @@ import type { SessionView } from "../../../../shared/api.ts";
 import { setSessionView } from "../../../platform/index.ts";
 import { createSerialQueue } from "../serialQueue.ts";
 
-/** How the last save of the queue stands. */
-const SAVING_STATUSES = {
-  /** Nothing was saved since the sheet opened. */
-  idle: true,
-  /** A change is on its way to the project. */
-  saving: true,
-  /** The last change has arrived. */
-  saved: true,
-  /** The last change did not arrive; what was typed is still in the sheet. */
-  failed: true,
-} as const satisfies Record<string, true>;
-
-/** The state of the last save: a key of `SAVING_STATUSES`. */
-type SavingStatus = keyof typeof SAVING_STATUSES;
-
 /** The queue of changes to a session that `useSessionSaveQueue` holds, with the state of its last save. */
 export interface SessionSaveQueue {
   savingStatus: SavingStatus;
@@ -39,6 +24,21 @@ export interface SessionSaveQueue {
    */
   run: (change: () => Promise<SessionView | null>) => Promise<boolean>;
 }
+
+/** How the last save of the queue stands. */
+const SAVING_STATUSES = {
+  /** Nothing was saved since the sheet opened. */
+  idle: true,
+  /** A change is on its way to the project. */
+  saving: true,
+  /** The last change has arrived. */
+  saved: true,
+  /** The last change did not arrive; what was typed is still in the sheet. */
+  failed: true,
+} as const satisfies Record<string, true>;
+
+/** The state of the last save: a key of `SAVING_STATUSES`. */
+type SavingStatus = keyof typeof SAVING_STATUSES;
 
 /**
  * A queue of changes to one session that run strictly one after the other, so a text typed on is never overtaken by

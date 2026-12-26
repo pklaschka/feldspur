@@ -143,19 +143,6 @@ function CollectWarnings(props: { warnings: Extract<CollectOutcome, { kind: "don
   );
 }
 
-/** The other days with only the files that are still in the session; days without any drop out. */
-function getOtherDaysWithPresentFiles(
-  otherDays: readonly OtherDay[],
-  presentSourceIds: ReadonlySet<string>,
-): OtherDay[] {
-  return otherDays
-    .map((otherDay) => ({
-      ...otherDay,
-      sourceIds: otherDay.sourceIds.filter((sourceId) => presentSourceIds.has(sourceId)),
-    }))
-    .filter((otherDay) => otherDay.sourceIds.length > 0);
-}
-
 /** The files that were skipped because they could not be read, each with its reason and “Erneut versuchen” (try again). */
 function SkippedFiles(props: {
   error: Extract<CollectOutcome, { kind: "done" }>["skipped"] & object;
@@ -176,4 +163,17 @@ function SkippedFiles(props: {
       }}
     />
   );
+}
+
+/** The other days with only the files that are still in the session; days without any drop out. */
+function getOtherDaysWithPresentFiles(
+  otherDays: readonly OtherDay[],
+  presentSourceIds: ReadonlySet<string>,
+): OtherDay[] {
+  return otherDays
+    .map((otherDay) => ({
+      ...otherDay,
+      sourceIds: otherDay.sourceIds.filter((sourceId) => presentSourceIds.has(sourceId)),
+    }))
+    .filter((otherDay) => otherDay.sourceIds.length > 0);
 }

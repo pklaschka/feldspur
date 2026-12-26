@@ -6,6 +6,17 @@
 import type { ReactNode } from "react";
 import styles from "./MessagePage.module.css";
 
+/** Properties of `MessagePage`. */
+export interface MessagePageProps {
+  /** The element: `main` where no frame is around the message, otherwise a `section` or plain box. */
+  as?: keyof typeof MESSAGE_PAGE_ELEMENTS;
+  /** Heading of the message, set in the serif. */
+  title?: ReactNode;
+  /** Level of the heading: `h2` inside the frame, whose header already carries the `h1`. */
+  heading?: keyof typeof MESSAGE_PAGE_HEADINGS;
+  children: ReactNode;
+}
+
 /** Where a message page stands, each with the element it is. */
 const MESSAGE_PAGE_ELEMENTS = {
   /** No frame is around the message: it is the main content of the window. */
@@ -23,17 +34,6 @@ const MESSAGE_PAGE_HEADINGS = {
   /** Inside the frame, whose header already carries the `h1`. */
   h2: "h2",
 } as const satisfies Record<string, string>;
-
-/** Properties of `MessagePage`. */
-export interface MessagePageProps {
-  /** The element: `main` where no frame is around the message, otherwise a `section` or plain box. */
-  as?: keyof typeof MESSAGE_PAGE_ELEMENTS;
-  /** Heading of the message, set in the serif. */
-  title?: ReactNode;
-  /** Level of the heading: `h2` inside the frame, whose header already carries the `h1`. */
-  heading?: keyof typeof MESSAGE_PAGE_HEADINGS;
-  children: ReactNode;
-}
 
 /** A message that stands alone in the main area, with an optional heading. */
 export function MessagePage(props: MessagePageProps) {

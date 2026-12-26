@@ -29,6 +29,9 @@ export interface ShownError {
   individualErrors: { title: string; hint: string | null; code: string }[];
 }
 
+/** Kinds for which the details help someone who gets the error reported. */
+const WITH_DETAILS: ReadonlySet<ErrorKind> = new Set(["bug", "outside"]);
+
 /**
  * The error as one line for a short message (toast): what is wrong and, if there is one, what can be done.
  *
@@ -38,9 +41,6 @@ export function formatErrorLine(error: unknown, i18n: I18n): string {
   const { title, hint } = getShownError(error, i18n);
   return hint ? `${title} ${hint}` : title;
 }
-
-/** Kinds for which the details help someone who gets the error reported. */
-const WITH_DETAILS: ReadonlySet<ErrorKind> = new Set(["bug", "outside"]);
 
 /** `error` is whatever a `catch`, a query or the router delivers; anything foreign counts as unexpected. */
 export function getShownError(error: unknown, i18n: I18n): ShownError {

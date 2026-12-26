@@ -14,37 +14,8 @@ export interface DiaryEntryDraft {
   title: string;
 }
 
-/** The fields of the draft as the project holds them. */
-export const getSavedDiaryEntryDraft = (diaryEntry: DiaryEntryView): DiaryEntryDraft => ({
-  diaryEntryMode: diaryEntry.diaryEntryMode,
-  shortText: diaryEntry.shortText,
-  fullText: diaryEntry.fullText,
-  title: diaryEntry.title,
-});
-
-/** Whether two drafts say the same in every field. */
-export const isSameDiaryEntryDraft = (one: DiaryEntryDraft, other: DiaryEntryDraft) =>
-  one.diaryEntryMode === other.diaryEntryMode &&
-  one.title === other.title &&
-  one.shortText === other.shortText &&
-  one.fullText === other.fullText;
-
 /** The form a new entry has before anyone chose: its scan alone. */
 const UNTOUCHED_DIARY_ENTRY_MODE: DiaryEntryMode = "scan";
-
-/**
- * The form the sheet shows before a choice. An entry nobody touched (not typed up, still “Nur Scan”, no text) opens
- * with “Volltext” and an empty field, although the project still says “Nur Scan”: one starts typing at once, and
- * “Nur Scan” is a deliberate click.
- */
-export function getShownDiaryEntryMode(diaryEntry: DiaryEntryView): DiaryEntryMode {
-  const isUntouched =
-    !diaryEntry.isTranscribed &&
-    diaryEntry.diaryEntryMode === UNTOUCHED_DIARY_ENTRY_MODE &&
-    diaryEntry.shortText === "" &&
-    diaryEntry.fullText === "";
-  return isUntouched ? "full" : diaryEntry.diaryEntryMode;
-}
 
 /** The fields of the draft that are typed text. */
 const DRAFT_TEXT_FIELDS = {
@@ -65,6 +36,40 @@ export const TEXT_FIELD_BY_DIARY_ENTRY_MODE = {
   short: "shortText",
   full: "fullText",
 } as const satisfies Record<DiaryEntryMode, DraftTextField | null>;
+
+/** The fields of the draft as the project holds them. */
+export function getSavedDiaryEntryDraft(diaryEntry: DiaryEntryView): DiaryEntryDraft {
+  return {
+    diaryEntryMode: diaryEntry.diaryEntryMode,
+    shortText: diaryEntry.shortText,
+    fullText: diaryEntry.fullText,
+    title: diaryEntry.title,
+  };
+}
+
+/** Whether two drafts say the same in every field. */
+export function isSameDiaryEntryDraft(one: DiaryEntryDraft, other: DiaryEntryDraft) {
+  return (
+    one.diaryEntryMode === other.diaryEntryMode &&
+    one.title === other.title &&
+    one.shortText === other.shortText &&
+    one.fullText === other.fullText
+  );
+}
+
+/**
+ * The form the sheet shows before a choice. An entry nobody touched (not typed up, still “Nur Scan”, no text) opens
+ * with “Volltext” and an empty field, although the project still says “Nur Scan”: one starts typing at once, and
+ * “Nur Scan” is a deliberate click.
+ */
+export function getShownDiaryEntryMode(diaryEntry: DiaryEntryView): DiaryEntryMode {
+  const isUntouched =
+    !diaryEntry.isTranscribed &&
+    diaryEntry.diaryEntryMode === UNTOUCHED_DIARY_ENTRY_MODE &&
+    diaryEntry.shortText === "" &&
+    diaryEntry.fullText === "";
+  return isUntouched ? "full" : diaryEntry.diaryEntryMode;
+}
 
 /**
  * The change that brings the project to the draft.

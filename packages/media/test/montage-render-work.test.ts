@@ -5,13 +5,6 @@ import { createRenderWorkProgress } from "../src/montage-render-work.ts";
 import type { MontageShot } from "../src/montage-shots.ts";
 
 const FPS = 25;
-/** A segment of one minute with this many videos running at the same time. */
-const createSegment = (videoCount: number) =>
-  ({
-    startFrame: 0,
-    endFrame: 60 * FPS,
-    videos: Array.from({ length: videoCount }, () => ({})),
-  }) as unknown as MontageShot;
 
 describe("the work of rendering the montage video", () => {
   it.each`
@@ -53,3 +46,12 @@ describe("the work of rendering the montage video", () => {
     expect(renderWorkProgress.getWorkMs().done / total).toBeCloseTo(0.3);
   });
 });
+
+/** A segment of one minute with this many videos running at the same time. */
+function createSegment(videoCount: number) {
+  return {
+    startFrame: 0,
+    endFrame: 60 * FPS,
+    videos: Array.from({ length: videoCount }, () => ({})),
+  } as unknown as MontageShot;
+}

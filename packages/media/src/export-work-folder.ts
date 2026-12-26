@@ -13,7 +13,9 @@ const WORK_FOLDER_PREFIX = "feldspur-export-";
 const WORK_FOLDER_NAME = new RegExp(`^${WORK_FOLDER_PREFIX}(?<processId>\\d+)-[^-]+$`);
 
 /** Creates the working folder of an export. */
-export const createWorkFolder = (): Promise<string> => mkdtemp(join(tmpdir(), `${WORK_FOLDER_PREFIX}${process.pid}-`));
+export function createWorkFolder(): Promise<string> {
+  return mkdtemp(join(tmpdir(), `${WORK_FOLDER_PREFIX}${process.pid}-`));
+}
 
 /**
  * Removes the working folder. After a cancellation ffmpeg on Windows briefly keeps files in it open (EBUSY): several
@@ -27,16 +29,6 @@ export async function removeWorkFolder(workFolder: string): Promise<void> {
   );
 }
 
-/** Whether a process runs, also one of another person (EPERM). */
-function isProcessRunning(processId: number): boolean {
-  try {
-    process.kill(processId, 0);
-    return true;
-  } catch (error) {
-    return (error as NodeJS.ErrnoException).code !== "ESRCH";
-  }
-}
-
 /** Removes the working folders whose app no longer runs. One whose number another program has by now stays until later. */
 export async function removeOutdatedWorkFolders(): Promise<void> {
   const entries = await readdir(tmpdir(), { withFileTypes: true }).catch(() => []);
@@ -44,5 +36,15 @@ export async function removeOutdatedWorkFolders(): Promise<void> {
     const processId = WORK_FOLDER_NAME.exec(entry.name)?.groups?.processId;
     if (entry.isDirectory() && processId && !isProcessRunning(Number(processId)))
       await removeWorkFolder(join(tmpdir(), entry.name));
+  }
+}
+
+/** Whether a process runs, also one of another person (EPERM). */
+function isProcessRunning(processId: number): boolean {
+  try {
+    process.kill(processId, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code !== "ESRCH";
   }
 }

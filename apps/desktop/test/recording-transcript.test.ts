@@ -23,6 +23,26 @@ const electron = vi.hoisted(() => ({
   handlers: new Map<string, (...args: unknown[]) => unknown>(),
   dialogResult: { canceled: true, filePaths: [] as string[] },
 }));
+
+/** Three lines, the last after the end of the recording (60 s); only the second names its speaker. */
+const SRT = `1
+00:00:04,000 --> 00:00:06,000
+Drei Meter.
+
+2
+00:00:10,500 --> 00:00:12,000
+[B2]: Wegen der Zufahrt.
+
+3
+00:02:00,000 --> 00:02:02,000
+Danke fürs Zuhören.
+`;
+
+let projectCount = 0;
+let recordingId = "";
+let photoId = "";
+let srtPath = "";
+
 vi.mock("electron", () => ({
   app: {
     getPath: () => folder,
@@ -49,33 +69,6 @@ const { registerIpc } = await import("../src/main/ipc/index.ts");
 const { closeStore, openStore, requireStore } = await import("../src/main/state.ts");
 registerIpc();
 
-/** Like the bridge: take the answer out of the envelope, throw an error in it as `FeldspurError`. */
-const call = async <C extends CallChannel>(channel: C, ...args: CallArgs<C>): Promise<CallReply<C>> => {
-  const reply = (await electron.handlers.get(channel)!({ sender: fakeWebContents() }, ...args)) as IpcReply<
-    CallReply<C>
-  >;
-  if (reply.ok) return reply.value;
-  throw restoreFromWire(reply.error);
-};
-
-/** Three lines, the last after the end of the recording (60 s); only the second names its speaker. */
-const SRT = `1
-00:00:04,000 --> 00:00:06,000
-Drei Meter.
-
-2
-00:00:10,500 --> 00:00:12,000
-[B2]: Wegen der Zufahrt.
-
-3
-00:02:00,000 --> 00:02:02,000
-Danke fürs Zuhören.
-`;
-
-let projectCount = 0;
-let recordingId = "";
-let photoId = "";
-let srtPath = "";
 beforeEach(() => {
   closeStore();
   openStore(join(folder, `Projekt-${++projectCount}.feldspur`), { create: true });
@@ -106,40 +99,6 @@ afterAll(() => {
   closeStore();
   rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
-
-/** Adds a line through the call, as the input row does; returns its id. */
-const addTranscriptLine = async (atMediaMs: number, speaker: string, text: string) =>
-  (await call(IPC.addTranscriptLine, recordingId, { atMediaMs, speaker, text })).transcriptLineId;
-
-/** The lines of a view, each as time, speaker, text and mark. */
-const getTranscriptLineRows = (sessionView: SessionView) =>
-  sessionView.transcriptLines.map((transcriptLine) => [
-    transcriptLine.atMediaMs,
-    transcriptLine.speaker,
-    transcriptLine.text,
-    transcriptLine.isUnreadImport,
-  ]);
-
-/** The lines in the project as it stands now. */
-const getStoredTranscriptLineRows = () => {
-  const store = requireStore();
-  return store
-    .listTranscriptLines(store.getSource(recordingId).sessionId)
-    .map((transcriptLine) => [
-      transcriptLine.atMediaMs,
-      transcriptLine.speaker,
-      transcriptLine.text,
-      transcriptLine.isUnreadImport,
-    ]);
-};
-
-/** Expects the failure in the log of the main process, where errors that are no input end up. */
-const expectLoggedError = async (code: string, failingCall: () => Promise<unknown>) => {
-  const errorLines = vi.spyOn(console, "error").mockImplementation(() => {});
-  await expect(failingCall()).rejects.toMatchObject({ code });
-  expect(errorLines).toHaveBeenCalledTimes(1);
-  errorLines.mockRestore();
-};
 
 describe("splitting a line", () => {
   it("makes two lines of the same speaker, undone in one step", async () => {
@@ -440,3 +399,48 @@ describe("the mark for unread imported lines", () => {
     expect(getStoredTranscriptLineRows().map(([, , , isUnreadImport]) => isUnreadImport)).toEqual([true, true]);
   });
 });
+
+/** Adds a line through the call, as the input row does; returns its id. */
+async function addTranscriptLine(atMediaMs: number, speaker: string, text: string) {
+  return (await call(IPC.addTranscriptLine, recordingId, { atMediaMs, speaker, text })).transcriptLineId;
+}
+
+/** Like the bridge: take the answer out of the envelope, throw an error in it as `FeldspurError`. */
+async function call<C extends CallChannel>(channel: C, ...args: CallArgs<C>): Promise<CallReply<C>> {
+  const reply = (await electron.handlers.get(channel)!({ sender: fakeWebContents() }, ...args)) as IpcReply<
+    CallReply<C>
+  >;
+  if (reply.ok) return reply.value;
+  throw restoreFromWire(reply.error);
+}
+
+/** The lines of a view, each as time, speaker, text and mark. */
+function getTranscriptLineRows(sessionView: SessionView) {
+  return sessionView.transcriptLines.map((transcriptLine) => [
+    transcriptLine.atMediaMs,
+    transcriptLine.speaker,
+    transcriptLine.text,
+    transcriptLine.isUnreadImport,
+  ]);
+}
+
+/** The lines in the project as it stands now. */
+function getStoredTranscriptLineRows() {
+  const store = requireStore();
+  return store
+    .listTranscriptLines(store.getSource(recordingId).sessionId)
+    .map((transcriptLine) => [
+      transcriptLine.atMediaMs,
+      transcriptLine.speaker,
+      transcriptLine.text,
+      transcriptLine.isUnreadImport,
+    ]);
+}
+
+/** Expects the failure in the log of the main process, where errors that are no input end up. */
+async function expectLoggedError(code: string, failingCall: () => Promise<unknown>) {
+  const errorLines = vi.spyOn(console, "error").mockImplementation(() => {});
+  await expect(failingCall()).rejects.toMatchObject({ code });
+  expect(errorLines).toHaveBeenCalledTimes(1);
+  errorLines.mockRestore();
+}

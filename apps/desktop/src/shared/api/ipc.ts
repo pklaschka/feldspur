@@ -15,6 +15,15 @@ import type { FeldspurApi } from "./bridge.ts";
  */
 export type IpcReply<R> = { ok: true; value: R } | { ok: false; error: WireError };
 
+/** The arguments the UI passes on channel `C`. */
+export type CallArgs<C extends CallChannel> = Parameters<CallMethod<C>>;
+
+/** What the UI receives on channel `C`: the value its promise holds. */
+export type CallReply<C extends CallChannel> = Awaited<ReturnType<CallMethod<C>>>;
+
+/** The method of `FeldspurApi` the bridge sends on channel `C`. */
+type CallMethod<C extends CallChannel> = Extract<FeldspurApi[CallKeyOf<C>], (...args: never[]) => unknown>;
+
 /**
  * Channel names of the IPC calls; a call from `FeldspurApi` uses the channel with the same key. The bridge
  * (`apps/desktop/src/preload/preload.ts`) sends on the channel, the main process answers. The part before the colon
@@ -231,12 +240,3 @@ export type CallChannel = (typeof IPC)[CallKey];
 
 /** The key in `IPC` (and so the method of `FeldspurApi`) whose channel is `C`. */
 type CallKeyOf<C extends CallChannel> = { [K in CallKey]: (typeof IPC)[K] extends C ? K : never }[CallKey];
-
-/** The method of `FeldspurApi` the bridge sends on channel `C`. */
-type CallMethod<C extends CallChannel> = Extract<FeldspurApi[CallKeyOf<C>], (...args: never[]) => unknown>;
-
-/** The arguments the UI passes on channel `C`. */
-export type CallArgs<C extends CallChannel> = Parameters<CallMethod<C>>;
-
-/** What the UI receives on channel `C`: the value its promise holds. */
-export type CallReply<C extends CallChannel> = Awaited<ReturnType<CallMethod<C>>>;

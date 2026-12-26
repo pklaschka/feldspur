@@ -21,50 +21,7 @@ import { getPlainDateTimeMsAt, createTestMarket } from "./scenario.ts";
 
 type TestEvidence = Partial<TimeEvidence> & Pick<TimeEvidence, "id" | "evidenceKind" | "plainDateTimeMs">;
 
-/** A photo “P.jpg” on a device of its own with the given evidence. */
-function createPhoto(
-  evidences: TestEvidence[],
-  device: Partial<Device> = {},
-  date = "2026-09-14",
-  timeZone = "Europe/Berlin",
-) {
-  const input = createTestMarket();
-  input.session = { ...input.session, date, timeZone };
-  input.devices.push({ ...input.devices[1]!, id: "cam", label: "Kamera Stativ", ...device });
-  input.sources.push({ ...input.sources[3]!, id: "P.jpg", label: "F-009", deviceId: "cam" });
-  for (const evidence of evidences)
-    input.evidence.push({
-      sourceId: "P.jpg",
-      clock:
-        evidence.evidenceKind === "manual" || evidence.evidenceKind === "spoken" || evidence.evidenceKind === "checked"
-          ? "reference"
-          : "device",
-      atMediaMs: 0,
-      epochMs: null,
-      uncertaintyMs: 1_000,
-      detail: evidence.evidenceKind,
-      raw: "",
-      enabled: true,
-      ...evidence,
-    });
-  const timeline = resolveTimeline(input);
-  const placement = timeline.placements.get("P.jpg")!;
-  return {
-    input,
-    res: timeline,
-    placement,
-    of: (id: string) => placement.comparison.find((comparison) => comparison.evidenceId === id)!,
-  };
-}
-
 const known = { isReference: true, offsetBasis: "reference" } as const;
-const getVerdict = (comparison: EvidenceComparison) => comparison.verdict;
-const createMinuteNameEvidence = (hours: number, minutes: number): TestEvidence => ({
-  id: "name",
-  evidenceKind: "filename",
-  plainDateTimeMs: getPlainDateTimeMsAt(hours, minutes, 30),
-  uncertaintyMs: 30_000,
-});
 
 describe("rounding and uncertainty", () => {
   it("1: EXIF to the second, file name to the minute, fits", () => {
@@ -538,3 +495,51 @@ describe("precision as text", () => {
     expect(formatPrecision(uncertaintyMs)).toBe(text);
   });
 });
+
+/** A photo “P.jpg” on a device of its own with the given evidence. */
+function createPhoto(
+  evidences: TestEvidence[],
+  device: Partial<Device> = {},
+  date = "2026-09-14",
+  timeZone = "Europe/Berlin",
+) {
+  const input = createTestMarket();
+  input.session = { ...input.session, date, timeZone };
+  input.devices.push({ ...input.devices[1]!, id: "cam", label: "Kamera Stativ", ...device });
+  input.sources.push({ ...input.sources[3]!, id: "P.jpg", label: "F-009", deviceId: "cam" });
+  for (const evidence of evidences)
+    input.evidence.push({
+      sourceId: "P.jpg",
+      clock:
+        evidence.evidenceKind === "manual" || evidence.evidenceKind === "spoken" || evidence.evidenceKind === "checked"
+          ? "reference"
+          : "device",
+      atMediaMs: 0,
+      epochMs: null,
+      uncertaintyMs: 1_000,
+      detail: evidence.evidenceKind,
+      raw: "",
+      enabled: true,
+      ...evidence,
+    });
+  const timeline = resolveTimeline(input);
+  const placement = timeline.placements.get("P.jpg")!;
+  return {
+    input,
+    res: timeline,
+    placement,
+    of: (id: string) => placement.comparison.find((comparison) => comparison.evidenceId === id)!,
+  };
+}
+
+function getVerdict(comparison: EvidenceComparison) {
+  return comparison.verdict;
+}
+function createMinuteNameEvidence(hours: number, minutes: number): TestEvidence {
+  return {
+    id: "name",
+    evidenceKind: "filename",
+    plainDateTimeMs: getPlainDateTimeMsAt(hours, minutes, 30),
+    uncertaintyMs: 30_000,
+  };
+}

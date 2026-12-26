@@ -10,14 +10,6 @@ import type { ExportRunReporter } from "./export-run.ts";
 import { getExportTimeProgress, type ExportWorkload } from "./export-workload.ts";
 import { createRemainingDurationCountdown } from "./remaining-duration.ts";
 
-/** The remaining time also runs down while the export reports nothing (joining the video, reading a large file). */
-const COUNTDOWN_INTERVAL_DURATION_MS = toMilliseconds({ seconds: 1 });
-/**
- * If the montage video is not in the folder this long after its last segment, its sound is still being made (a long
- * session without video). How long that takes is unknown, so no remaining time is shown any more.
- */
-const JOINING_DURATION_MS = toMilliseconds({ seconds: 10 });
-
 /** Which part of the running export one session is: the whole of it, or a stretch of an export of all sessions. */
 export interface ExportRunStretch {
   /** Where the bar stands when the session starts, and how much of it the session fills; shares of the whole bar. */
@@ -26,6 +18,17 @@ export interface ExportRunStretch {
   /** How long everything after this session takes; null while it cannot be said. */
   remainingAfterwardsDurationMs: number | null;
 }
+
+/** The progress of one export (`createExportProgress`). */
+export type ExportProgressReporter = ReturnType<typeof createExportProgress>;
+
+/** The remaining time also runs down while the export reports nothing (joining the video, reading a large file). */
+const COUNTDOWN_INTERVAL_DURATION_MS = toMilliseconds({ seconds: 1 });
+/**
+ * If the montage video is not in the folder this long after its last segment, its sound is still being made (a long
+ * session without video). How long that takes is unknown, so no remaining time is shown any more.
+ */
+const JOINING_DURATION_MS = toMilliseconds({ seconds: 10 });
 
 /** An export of a single session: it is the whole run. */
 export const WHOLE_EXPORT_RUN: ExportRunStretch = {
@@ -117,6 +120,3 @@ export function createExportProgress(
     getExportFiles: (): ExportFileProgress[] => exportProgress.exportFiles ?? [],
   };
 }
-
-/** The progress of one export (`createExportProgress`). */
-export type ExportProgressReporter = ReturnType<typeof createExportProgress>;

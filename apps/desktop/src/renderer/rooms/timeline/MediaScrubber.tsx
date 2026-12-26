@@ -4,12 +4,6 @@ import { formatDurationDigits } from "../../i18n/index.ts";
 import { Button, IconButton, Slider } from "../../ui/index.ts";
 import styles from "./MediaScrubber.module.css";
 
-/** One step of the two buttons beside the slider: a picture of a video at 25 pictures per second. */
-const STEP_DURATION_MS = toMilliseconds({ milliseconds: 40 });
-
-/** The slider moves in steps this long; finer goes with the step buttons. */
-const SLIDER_STEP_DURATION_MS = toMilliseconds({ milliseconds: 100 });
-
 /** Properties of `MediaScrubber`. */
 export interface MediaScrubberProps {
   /** Short name of the recording, such as “V-01”, for the names of the controls. */
@@ -25,6 +19,12 @@ export interface MediaScrubberProps {
   /** Lets the recording play, or stops it. */
   onTogglePlayback: () => void;
 }
+
+/** One step of the two buttons beside the slider: a picture of a video at 25 pictures per second. */
+const STEP_DURATION_MS = toMilliseconds({ milliseconds: 40 });
+
+/** The slider moves in steps this long; finer goes with the step buttons. */
+const SLIDER_STEP_DURATION_MS = toMilliseconds({ milliseconds: 100 });
 
 /**
  * The line of controls below a recording in which a point is searched: play or stop, a slider over the whole

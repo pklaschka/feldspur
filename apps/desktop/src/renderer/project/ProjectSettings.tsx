@@ -36,16 +36,6 @@ export type ProjectPart = keyof typeof PROJECT_PART_LABEL;
 /** The parts in the order of their navigation. */
 const PROJECT_PARTS = Object.keys(PROJECT_PART_LABEL) as ProjectPart[];
 
-/** Whether a segment of an address names a part of the page (such as `log` in `/project/log`). */
-export function isProjectPart(segment: string): segment is ProjectPart {
-  return Object.hasOwn(PROJECT_PART_LABEL, segment);
-}
-
-/** The name of a part of the page, such as “Sicherungen”, untranslated; `undefined` for a key that names no part. */
-export function findProjectPartLabel(projectPart: string): MessageDescriptor | undefined {
-  return isProjectPart(projectPart) ? PROJECT_PART_LABEL[projectPart] : undefined;
-}
-
 /**
  * The frame of the page “Projekt und Datensatz” (design screen `projekt`): the navigation between the parts in a column
  * at the side and, beside it, the part that is open (the child route of `/project`). The entries are links to the
@@ -70,4 +60,14 @@ export function ProjectSettings() {
       </div>
     </div>
   );
+}
+
+/** Whether a segment of an address names a part of the page (such as `log` in `/project/log`). */
+export function isProjectPart(segment: string): segment is ProjectPart {
+  return Object.hasOwn(PROJECT_PART_LABEL, segment);
+}
+
+/** The name of a part of the page, such as “Sicherungen”, untranslated; `undefined` for a key that names no part. */
+export function findProjectPartLabel(projectPart: string): MessageDescriptor | undefined {
+  return isProjectPart(projectPart) ? PROJECT_PART_LABEL[projectPart] : undefined;
 }

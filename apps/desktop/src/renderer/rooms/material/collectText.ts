@@ -9,19 +9,21 @@ import type { ImportWarning, ScanTally } from "@feldspur/media";
 import type { ImportResult } from "../../../shared/api.ts";
 import { SOURCE_KIND_COUNT, SOURCE_KINDS } from "../../i18n/index.ts";
 
+/** What `importPaths` answers when files were taken over. */
+type TakenOverResult = Exclude<ImportResult, { cancelled: unknown }>;
+
 /** Anchor of the handbook's section on the formats Feldspur reads and the app window shows, and how to convert others. */
 export const FORMATS_HANDBOOK_ANCHOR = "sec-formate";
 
-/** What was read, per kind, as a list in the reader's language: “2 Videos, 1 Tonaufnahme und 14 Fotos”. */
-export function formatTallyList(found: ScanTally, i18n: I18n): string {
-  const sourceKindCounts = SOURCE_KINDS.filter((sourceKind) => (found.fileCountBySourceKind[sourceKind] ?? 0) > 0).map(
-    (sourceKind) => i18n._(SOURCE_KIND_COUNT[sourceKind](found.fileCountBySourceKind[sourceKind] ?? 0)),
-  );
-  return new Intl.ListFormat(i18n.locale, { type: "conjunction" }).format(sourceKindCounts);
-}
-
-/** What `importPaths` answers when files were taken over. */
-type TakenOverResult = Exclude<ImportResult, { cancelled: unknown }>;
+/** What reading could not find out about a file that was taken over all the same, as a sentence. */
+export const WARNING_TEXT = {
+  durationUnreadable: msg`Die Länge ließ sich nicht lesen.`,
+  noTime: msg`Keine Uhrzeit gefunden. Trag sie auf der Zeitachse ein oder führ die Datei als Kontext.`,
+  notShownInApp: msg({
+    comment: "Behind a file in a format the app window cannot show or play (HEIC, AVI, ProRes …); it was taken over",
+    message: "Feldspur kann dieses Format nicht zeigen oder abspielen, nimmt die Datei aber in die Ausgabe auf.",
+  }),
+} as const satisfies Record<ImportWarning, MessageDescriptor>;
 
 /**
  * The message after collecting: how many files came in and of which kinds, the span they cover by the devices' own
@@ -81,12 +83,10 @@ export function formatCollectedText(result: TakenOverResult, i18n: I18n): string
   return sentences.join(" ");
 }
 
-/** What reading could not find out about a file that was taken over all the same, as a sentence. */
-export const WARNING_TEXT = {
-  durationUnreadable: msg`Die Länge ließ sich nicht lesen.`,
-  noTime: msg`Keine Uhrzeit gefunden. Trag sie auf der Zeitachse ein oder führ die Datei als Kontext.`,
-  notShownInApp: msg({
-    comment: "Behind a file in a format the app window cannot show or play (HEIC, AVI, ProRes …); it was taken over",
-    message: "Feldspur kann dieses Format nicht zeigen oder abspielen, nimmt die Datei aber in die Ausgabe auf.",
-  }),
-} as const satisfies Record<ImportWarning, MessageDescriptor>;
+/** What was read, per kind, as a list in the reader's language: “2 Videos, 1 Tonaufnahme und 14 Fotos”. */
+export function formatTallyList(found: ScanTally, i18n: I18n): string {
+  const sourceKindCounts = SOURCE_KINDS.filter((sourceKind) => (found.fileCountBySourceKind[sourceKind] ?? 0) > 0).map(
+    (sourceKind) => i18n._(SOURCE_KIND_COUNT[sourceKind](found.fileCountBySourceKind[sourceKind] ?? 0)),
+  );
+  return new Intl.ListFormat(i18n.locale, { type: "conjunction" }).format(sourceKindCounts);
+}

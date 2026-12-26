@@ -12,15 +12,6 @@ export interface ScanPagePoint {
   y: number;
 }
 
-/** The frame that is being dragged: which one, how, from where, and where it is now (all on the page as shown). */
-interface DraggedDiaryEntryFrame {
-  frameKey: string;
-  editMode: DiaryEntryFrameEditMode;
-  startPoint: ScanPagePoint;
-  startBox: DiaryEntryFrameBox;
-  box: DiaryEntryFrameBox;
-}
-
 /** What `useDiaryEntryFrameEditing` gives the canvas of a scan page. */
 export interface DiaryEntryFrameEditing extends Omit<DiaryEntryFrameOutlinesEditing, "removeDiaryEntryFrame"> {
   /** Whether a frame is being dragged with the pointer. */
@@ -35,6 +26,15 @@ export interface DiaryEntryFrameEditing extends Omit<DiaryEntryFrameOutlinesEdit
   /** Ends the drag and saves the frame where it lies, unless it lies where it lay. */
   endDrag: () => void;
   cancelDrag: () => void;
+}
+
+/** The frame that is being dragged: which one, how, from where, and where it is now (all on the page as shown). */
+interface DraggedDiaryEntryFrame {
+  frameKey: string;
+  editMode: DiaryEntryFrameEditMode;
+  startPoint: ScanPagePoint;
+  startBox: DiaryEntryFrameBox;
+  box: DiaryEntryFrameBox;
 }
 
 /**

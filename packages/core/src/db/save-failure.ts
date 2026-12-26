@@ -12,6 +12,15 @@
  */
 import { defineErrors, FeldspurError, defineOutsideError, type ErrorsOf } from "../errors.ts";
 
+/** What the error `changeNotSaved` carries (a type, not an interface, so it counts as `ErrorParams`). */
+export type SaveFailure = {
+  /** Label of the step that was not saved, as the history names it (“Gerät umbenannt”). */
+  stepLabel: string;
+  /** Path of the project file. */
+  path: string;
+  reason: SaveFailureReason;
+};
+
 /**
  * Why the storage refused a change, each with the SQLite result codes that say so (primary codes, which also cover
  * their extended codes such as `SQLITE_IOERR_WRITE`). Checked in this order: `SQLITE_READONLY_DBMOVED` (the file was
@@ -31,24 +40,20 @@ const SAVE_FAILURE_REASON_CODES = {
 /** Why the storage refused a change: a key of `SAVE_FAILURE_REASON_CODES`. */
 export type SaveFailureReason = keyof typeof SAVE_FAILURE_REASON_CODES;
 
-/** What the error `changeNotSaved` carries (a type, not an interface, so it counts as `ErrorParams`). */
-export type SaveFailure = {
-  /** Label of the step that was not saved, as the history names it (“Gerät umbenannt”). */
-  stepLabel: string;
-  /** Path of the project file. */
-  path: string;
-  reason: SaveFailureReason;
-};
-
 const E = defineErrors("core/db/save", {
   changeNotSaved: defineOutsideError<SaveFailure>(),
 });
 /** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
 export type SaveErrors = ErrorsOf<typeof E>;
 
-/** Whether the SQLite result code `code` (primary or extended) belongs to one of `primaryCodes`. */
-function isAmong(code: string, primaryCodes: readonly string[]): boolean {
-  return primaryCodes.some((primaryCode) => code === primaryCode || code.startsWith(`${primaryCode}_`));
+/**
+ * The values of a change the project file did not take, if `error` reports one (also after the trip over IPC); null
+ * for any other error.
+ */
+export function findSaveFailure(error: unknown): SaveFailure | null {
+  if (!E.changeNotSaved.is(error)) return null;
+  const { stepLabel, path, reason } = error.params;
+  return { stepLabel: String(stepLabel), path: String(path), reason: reason as SaveFailureReason };
 }
 
 /** Why the storage refused a write, read from the error SQLite threw; null for any other error. */
@@ -75,12 +80,7 @@ export function getStepError(thrown: unknown, stepLabel: string, path: string): 
   return reason ? E.changeNotSaved({ stepLabel, path, reason }, { cause: thrown }) : thrown;
 }
 
-/**
- * The values of a change the project file did not take, if `error` reports one (also after the trip over IPC); null
- * for any other error.
- */
-export function findSaveFailure(error: unknown): SaveFailure | null {
-  if (!E.changeNotSaved.is(error)) return null;
-  const { stepLabel, path, reason } = error.params;
-  return { stepLabel: String(stepLabel), path: String(path), reason: reason as SaveFailureReason };
+/** Whether the SQLite result code `code` (primary or extended) belongs to one of `primaryCodes`. */
+function isAmong(code: string, primaryCodes: readonly string[]): boolean {
+  return primaryCodes.some((primaryCode) => code === primaryCode || code.startsWith(`${primaryCode}_`));
 }

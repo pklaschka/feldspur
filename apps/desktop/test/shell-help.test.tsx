@@ -23,16 +23,6 @@ const PROJECT: ProjectInfo = {
 beforeEach(() => setLocale("de"));
 afterEach(closeApps);
 
-const getHelpItems = () =>
-  [...document.querySelectorAll('header [role="menu"] [role^="menuitem"]')].map((item) => item.textContent);
-const getHelpItem = (name: string) =>
-  [...document.querySelectorAll<HTMLElement>('header [role="menu"] [role^="menuitem"]')].find((item) =>
-    item.textContent.startsWith(name),
-  );
-const openDialog = () => document.querySelector<HTMLDialogElement>("dialog[open]");
-const getButton = (name: string) =>
-  [...(openDialog()?.querySelectorAll("button") ?? [])].find((button) => button.textContent.trim() === name);
-
 describe("help menu", () => {
   it("offers the handbook, all keys, checking a folder, the language and the citation, in this order", async () => {
     await openApp("/overview", PROJECT);
@@ -290,3 +280,20 @@ describe("cite Feldspur", () => {
     expect(openDialog()).toBeNull();
   });
 });
+
+function getHelpItems() {
+  return [...document.querySelectorAll('header [role="menu"] [role^="menuitem"]')].map((item) => item.textContent);
+}
+function getHelpItem(name: string) {
+  return [...document.querySelectorAll<HTMLElement>('header [role="menu"] [role^="menuitem"]')].find((item) =>
+    item.textContent.startsWith(name),
+  );
+}
+
+function getButton(name: string) {
+  return [...(openDialog()?.querySelectorAll("button") ?? [])].find((button) => button.textContent.trim() === name);
+}
+
+function openDialog() {
+  return document.querySelector<HTMLDialogElement>("dialog[open]");
+}

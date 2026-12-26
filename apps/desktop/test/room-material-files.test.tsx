@@ -15,30 +15,12 @@ import { click, closeApps, openApp, settle, type } from "./shell-app.tsx";
 
 const sessionView = SESSION_VIEW;
 const ROOM = `/session/${SESSION_ID}/material`;
-const getSource = (id: string) => sessionView.sources.find((candidate) => candidate.id === id)!;
 
 beforeEach(() => setLocale("de"));
 afterEach(() => {
   closeApps();
   resetRoomStores();
 });
-
-const getFileRow = (id: string) => document.querySelector(`main #file-${id}`)!;
-const getMenuEntryTexts = (id: string) =>
-  [...getFileRow(id).querySelectorAll('[role="menuitem"]')].map((entry) => entry.textContent);
-const getOpenDialog = () => document.querySelector("dialog[open]")!;
-const getRadioButtons = () => [...getOpenDialog().querySelectorAll<HTMLInputElement>('input[type="radio"]')];
-const getChoiceLabels = () => [...getOpenDialog().querySelectorAll("fieldset label")].map((label) => label.textContent);
-const submit = () => click(getOpenDialog().querySelector('button[type="submit"]'));
-/** Opens the menu of a file and chooses the entry with this text. */
-const choose = async (id: string, text: string) => {
-  await click(getFileRow(id).querySelector('button[aria-haspopup="menu"]'));
-  await click(
-    [...getFileRow(id).querySelectorAll('[role="menuitem"]')].find((entry) => entry.textContent.startsWith(text)),
-  );
-};
-const openRoom = (calls: Parameters<typeof openApp>[2] = {}) =>
-  openApp(ROOM, PROJECT, { getSession: async () => sessionView, ...calls });
 
 describe("what a file can hang on", () => {
   it("offers as pages the diary pages that are not themselves a further image", () => {
@@ -242,3 +224,40 @@ describe("the dialogs of a file", () => {
     expect(getRadioButtons().some((radio) => radio.checked)).toBe(false);
   });
 });
+
+function getSource(id: string) {
+  return sessionView.sources.find((candidate) => candidate.id === id)!;
+}
+
+function getMenuEntryTexts(id: string) {
+  return [...getFileRow(id).querySelectorAll('[role="menuitem"]')].map((entry) => entry.textContent);
+}
+
+function getFileRow(id: string) {
+  return document.querySelector(`main #file-${id}`)!;
+}
+
+function getRadioButtons() {
+  return [...getOpenDialog().querySelectorAll<HTMLInputElement>('input[type="radio"]')];
+}
+
+function getOpenDialog() {
+  return document.querySelector("dialog[open]")!;
+}
+
+function getChoiceLabels() {
+  return [...getOpenDialog().querySelectorAll("fieldset label")].map((label) => label.textContent);
+}
+function submit() {
+  return click(getOpenDialog().querySelector('button[type="submit"]'));
+}
+/** Opens the menu of a file and chooses the entry with this text. */
+async function choose(id: string, text: string) {
+  await click(getFileRow(id).querySelector('button[aria-haspopup="menu"]'));
+  await click(
+    [...getFileRow(id).querySelectorAll('[role="menuitem"]')].find((entry) => entry.textContent.startsWith(text)),
+  );
+}
+function openRoom(calls: Parameters<typeof openApp>[2] = {}) {
+  return openApp(ROOM, PROJECT, { getSession: async () => sessionView, ...calls });
+}

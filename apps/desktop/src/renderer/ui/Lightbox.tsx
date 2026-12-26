@@ -12,16 +12,6 @@ import { Kbd } from "./Kbd.tsx";
 import { Magnifier } from "./Magnifier.tsx";
 import styles from "./Lightbox.module.css";
 
-/**
- * The key that switches the magnifier, by position like the command “Lupe” in the task “Tagebuch” (`[KeyL]`). Within
- * the lightbox the commands' keys wait (an open dialog holds them, `commands/binding.ts`), so it listens itself.
- */
-const MAGNIFIER_KEY_CODE = "KeyL";
-/** The key as printed, for the tooltip of “Lupe”. */
-const MAGNIFIER_KEY_LABEL = "L";
-/** Where the lens stands while the pointer is not over the picture: its middle, so the keyboard alone sees it too. */
-const PICTURE_MIDDLE = { x: 0.5, y: 0.5 };
-
 /** Properties of `Lightbox`. */
 export interface LightboxProps {
   /** Whether it is shown. The caller holds this and sets it to false in `onClose`. */
@@ -50,6 +40,19 @@ export interface LightboxProps {
   /** The picture or video, which fills the room below the heading and keeps its proportions. */
   children: ReactNode;
 }
+
+/**
+ * The key that switches the magnifier, by position like the command “Lupe” in the task “Tagebuch” (`[KeyL]`). Within
+ * the lightbox the commands' keys wait (an open dialog holds them, `commands/binding.ts`), so it listens itself.
+ */
+const MAGNIFIER_KEY_CODE = "KeyL";
+/** The key as printed, for the tooltip of “Lupe”. */
+const MAGNIFIER_KEY_LABEL = "L";
+/** Where the lens stands while the pointer is not over the picture: its middle, so the keyboard alone sees it too. */
+const PICTURE_MIDDLE = { x: 0.5, y: 0.5 };
+
+/** The picture the magnifier copies from: a photo or image scan, or a PDF page drawn into a canvas. */
+const MAGNIFIED_PICTURE_SELECTOR = "img, canvas";
 
 /**
  * A picture or video shown large above the page (“Groß ansehen”): a heading with the cross, below it the content as
@@ -120,9 +123,6 @@ export function Lightbox(props: LightboxProps) {
     </dialog>
   );
 }
-
-/** The picture the magnifier copies from: a photo or image scan, or a PDF page drawn into a canvas. */
-const MAGNIFIED_PICTURE_SELECTOR = "img, canvas";
 
 /**
  * The picture under the magnifier, as large as the room allows in its own proportions: the area is exactly the

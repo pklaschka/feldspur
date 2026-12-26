@@ -5,6 +5,14 @@ import type { RecordingPlayer } from "./recordingPlayer.ts";
 import { WAVEFORM_OVERVIEW_ATTRIBUTE } from "./WaveformOverview.tsx";
 import { getMediaMsAtWaveformFraction, getWaveformWindow } from "./waveformWindow.ts";
 
+/** The stretch of the recording a press maps onto while the pointer stays down: from edge to edge of what it hit. */
+interface SeekDrag {
+  fromMediaMs: number;
+  toMediaMs: number;
+  /** The element whose width the stretch spans: the waveform, or the strip with the whole file. */
+  element: Element;
+}
+
 /** Marks the band of a note in the waveform with the note's id: a press on it points the note out in the list. */
 export const WAVEFORM_NOTE_BAND_ATTRIBUTE = "data-source-note-id";
 
@@ -24,14 +32,6 @@ const SEEK_KEY_TARGETS = {
   string,
   (snapshot: { positionMediaMs: number; recordingDurationMs: number }, stepDurationMs: number) => number
 >;
-
-/** The stretch of the recording a press maps onto while the pointer stays down: from edge to edge of what it hit. */
-interface SeekDrag {
-  fromMediaMs: number;
-  toMediaMs: number;
-  /** The element whose width the stretch spans: the waveform, or the strip with the whole file. */
-  element: Element;
-}
 
 /**
  * Seeking in the waveform with pointer and keyboard. A press goes to the point under the pointer and dragging goes

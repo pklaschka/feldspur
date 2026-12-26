@@ -24,11 +24,9 @@ const ROOM = `/session/${SESSION_ID}/timeline`;
 const ANCHOR = SESSION_VIEW.anchors[0]!;
 const RECORDING = SESSION_VIEW.sources.find((source) => source.id === ANCHOR.a.sourceId)!;
 const RANGE = getAxisRange(SESSION_VIEW)!;
-const createAnchor = (more: Partial<AnchorView>): AnchorView => ({ ...ANCHOR, ...more });
+
 /** A second anchor for the camera on the tripod: the recorder's A-01 at the start of V-02. */
 const SECOND_TRIPOD_ANCHOR = createAnchor({ id: "anchor-2", b: { sourceId: "v2", atMediaMs: 0 } });
-const getTrackOfDevice = (sessionView: SessionView, deviceId: string | null) =>
-  getTracks(sessionView, RANGE).find((track) => (track.device?.id ?? null) === deviceId)!;
 
 describe("the points of set anchors on the tracks", () => {
   it("puts one point on the track of each of the anchor's two files, at the anchor's moment", () => {
@@ -530,3 +528,11 @@ describe("the card of a set anchor", () => {
     expect(history.location.search).not.toContain("anchor=");
   });
 });
+
+function createAnchor(more: Partial<AnchorView>): AnchorView {
+  return { ...ANCHOR, ...more };
+}
+
+function getTrackOfDevice(sessionView: SessionView, deviceId: string | null) {
+  return getTracks(sessionView, RANGE).find((track) => (track.device?.id ?? null) === deviceId)!;
+}

@@ -12,4 +12,6 @@ export function roundToDecimals(value: number, decimalCount: number): number {
 }
 
 /** The multiple of `step` nearest to `value`, for example 1,234 → 1,200 with a step of 100. */
-export const roundToMultiple = (value: number, step: number): number => Math.round(value / step) * step;
+export function roundToMultiple(value: number, step: number): number {
+  return Math.round(value / step) * step;
+}

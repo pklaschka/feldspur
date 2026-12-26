@@ -4,19 +4,6 @@ import { toPlainDateTimeMs } from "@feldspur/core/time";
 import { getScanTally } from "../src/main/import-tally.ts";
 import type { SourceView } from "../src/shared/api.ts";
 
-const getPlainDateTimeMsAt = (plainTimeString: string) =>
-  toPlainDateTimeMs(Temporal.PlainDate.from("2026-09-14").toPlainDateTime(plainTimeString));
-const createSourceView = (patch: Partial<SourceView>) =>
-  ({
-    id: "x",
-    sourceKind: "video",
-    deviceId: "d1",
-    startPlainDateTimeMs: null,
-    endPlainDateTimeMs: null,
-    durationMs: null,
-    ...patch,
-  }) as SourceView;
-
 describe("message after collecting", () => {
   // Given: two new recordings, a new diary and an already existing recording from a third device
   const sources = [
@@ -67,3 +54,18 @@ describe("message after collecting", () => {
     });
   });
 });
+
+function getPlainDateTimeMsAt(plainTimeString: string) {
+  return toPlainDateTimeMs(Temporal.PlainDate.from("2026-09-14").toPlainDateTime(plainTimeString));
+}
+function createSourceView(patch: Partial<SourceView>) {
+  return {
+    id: "x",
+    sourceKind: "video",
+    deviceId: "d1",
+    startPlainDateTimeMs: null,
+    endPlainDateTimeMs: null,
+    durationMs: null,
+    ...patch,
+  } as SourceView;
+}

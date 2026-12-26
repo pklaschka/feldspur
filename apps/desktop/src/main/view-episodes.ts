@@ -8,16 +8,6 @@ import { getSessionEpisodes, isRecordingWithSound } from "@feldspur/media";
 import type { EpisodeView, GapView } from "../shared/api.ts";
 import type { SessionViewBasis } from "./view-basis.ts";
 
-/** Loud spots within idle gaps of the analysed recordings, on the timeline. */
-function getLoudSpotsPlainDateTimeMs(basis: SessionViewBasis): PlainDateTimeMs[] {
-  return basis.analyses.flatMap((analysis) => {
-    const startPlainDateTimeMs = basis.resolvedTimeline.placements.get(analysis.sourceId)?.startPlainDateTimeMs;
-    return startPlainDateTimeMs === undefined
-      ? []
-      : analysis.loudInIdle.map((loudSpot) => startPlainDateTimeMs + loudSpot.atMediaMs);
-  });
-}
-
 /**
  * The episodes and the gaps between them.
  *
@@ -59,4 +49,14 @@ export function getEpisodeAndGapViews(basis: SessionViewBasis): { episodes: Epis
         .sort((a, b) => a - b),
     })),
   };
+}
+
+/** Loud spots within idle gaps of the analysed recordings, on the timeline. */
+function getLoudSpotsPlainDateTimeMs(basis: SessionViewBasis): PlainDateTimeMs[] {
+  return basis.analyses.flatMap((analysis) => {
+    const startPlainDateTimeMs = basis.resolvedTimeline.placements.get(analysis.sourceId)?.startPlainDateTimeMs;
+    return startPlainDateTimeMs === undefined
+      ? []
+      : analysis.loudInIdle.map((loudSpot) => startPlainDateTimeMs + loudSpot.atMediaMs);
+  });
 }

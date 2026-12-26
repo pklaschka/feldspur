@@ -7,15 +7,6 @@ import type { WireError } from "@feldspur/core/errors";
 import type { ImportResult } from "../../shared/api.ts";
 import { SESSION_VIEW } from "./fixtures.ts";
 
-const createUnreadableError = (fileName: string, code: string, message: string): WireError => ({
-  code: "media/import.fileUnreadable",
-  origin: "media/import",
-  kind: "outside",
-  params: { fileName },
-  message: `media/import.fileUnreadable ${JSON.stringify({ fileName })}`,
-  cause: { name: "Error", message: `${code}: ${message}`, code },
-});
-
 /** Six files taken over, one skipped, and two about which the note says something. */
 export const WITH_REMARKS: ImportResult = {
   added: 6,
@@ -62,3 +53,14 @@ export const WITH_OTHER_DAY: ImportResult = {
   skippedPaths: [],
   otherDays: [{ plainDateString: "2026-09-15", sourceIds: ["f9", "f14", "f10"] }],
 };
+
+function createUnreadableError(fileName: string, code: string, message: string): WireError {
+  return {
+    code: "media/import.fileUnreadable",
+    origin: "media/import",
+    kind: "outside",
+    params: { fileName },
+    message: `media/import.fileUnreadable ${JSON.stringify({ fileName })}`,
+    cause: { name: "Error", message: `${code}: ${message}`, code },
+  };
+}

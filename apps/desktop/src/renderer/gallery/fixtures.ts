@@ -8,20 +8,6 @@ import { ANCHORS, DEVICES, PROPOSALS } from "./material-devices-fixture.ts";
 import { getSessionPlainDateTimeMs, SOURCES } from "./material-fixture.ts";
 import { toMilliseconds } from "@feldspur/core/time";
 
-/** A session of the sample project, at the zoo in Berlin, without extra fields or dataset details of its own. */
-export const createProjectSession = (id: string, title: string, date: string): ProjectSession => ({
-  id,
-  title,
-  date,
-  place: "Zoo",
-  timeZone: "Europe/Berlin",
-  diaryLookbackMs: toMilliseconds({ minutes: 15 }),
-  extra: {},
-  episodes: false,
-  isDateFollowingMaterial: false,
-  dataset: {},
-});
-
 /** Id of the session on which the rooms' states are shown. */
 export const SESSION_ID = "session-1";
 
@@ -39,15 +25,6 @@ export const PROJECT: ProjectInfo = {
     ),
   ],
 };
-
-const createRecentProject = (name: string, missing = false): RecentProject => ({
-  path: `/Beispiel/${name}.feldspur`,
-  name,
-  openedAt: "2026-09-21T16:40:00Z",
-  folder: "~/Forschung",
-  missing,
-  lastPlace: null,
-});
 
 /** Recently opened projects: the open one first, two others and one whose file is gone. */
 export const RECENT: readonly RecentProject[] = [
@@ -181,3 +158,30 @@ export const ENVELOPES = Object.fromEntries(
     },
   ),
 );
+
+/** A session of the sample project, at the zoo in Berlin, without extra fields or dataset details of its own. */
+export function createProjectSession(id: string, title: string, date: string): ProjectSession {
+  return {
+    id,
+    title,
+    date,
+    place: "Zoo",
+    timeZone: "Europe/Berlin",
+    diaryLookbackMs: toMilliseconds({ minutes: 15 }),
+    extra: {},
+    episodes: false,
+    isDateFollowingMaterial: false,
+    dataset: {},
+  };
+}
+
+function createRecentProject(name: string, missing = false): RecentProject {
+  return {
+    path: `/Beispiel/${name}.feldspur`,
+    name,
+    openedAt: "2026-09-21T16:40:00Z",
+    folder: "~/Forschung",
+    missing,
+    lastPlace: null,
+  };
+}

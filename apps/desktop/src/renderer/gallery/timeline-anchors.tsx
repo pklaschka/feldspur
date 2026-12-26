@@ -54,28 +54,8 @@ const VIEW_WITH_PHONE_VIDEO_FIRST: SessionView = {
   proposals: [],
 };
 
-/**
- * The calls of a session in which an anchor gets set for the photos: once it is, the history names the step, so the
- * message with “Rückgängig” appears as in the app.
- */
-function getAnchorSettingCalls() {
-  let isAnchorSet = false;
-  return {
-    addAnchor: async () => {
-      isAnchorSet = true;
-      return getViewWithCameraAnchored(SESSION_VIEW, true);
-    },
-    getHistoryState: async () =>
-      isAnchorSet ? { undo: "Anker gesetzt", redo: null, serial: 1 } : { undo: null, redo: null, serial: 0 },
-  };
-}
-
 /** “Anker setzen” in the flow, the button before “Abbrechen”. */
 const SET_ANCHOR_BUTTON_SELECTOR = "main section[data-task] button:has(> svg):has(+ button)";
-
-/** The photos with their clock 1:03 behind, as the time read in the photo says. */
-const withPhotoClockSetFromObservedTime = (device: DeviceView): DeviceView =>
-  device.id === "camera" ? { ...device, offsetMs: -63_000, offsetBasis: "manual" } : device;
 
 /** The session after the time read in a photo set the photos' clock. */
 const VIEW_AFTER_OBSERVED_TIME: SessionView = {
@@ -227,3 +207,24 @@ export const TIMELINE_ANCHOR_STATES: GalleryState[] = [
     render: showApp(ROOM, { getSession: async () => VIEW_WITH_ANCHOR_ON_ONE_TRACK }),
   },
 ];
+
+/**
+ * The calls of a session in which an anchor gets set for the photos: once it is, the history names the step, so the
+ * message with “Rückgängig” appears as in the app.
+ */
+function getAnchorSettingCalls() {
+  let isAnchorSet = false;
+  return {
+    addAnchor: async () => {
+      isAnchorSet = true;
+      return getViewWithCameraAnchored(SESSION_VIEW, true);
+    },
+    getHistoryState: async () =>
+      isAnchorSet ? { undo: "Anker gesetzt", redo: null, serial: 1 } : { undo: null, redo: null, serial: 0 },
+  };
+}
+
+/** The photos with their clock 1:03 behind, as the time read in the photo says. */
+function withPhotoClockSetFromObservedTime(device: DeviceView): DeviceView {
+  return device.id === "camera" ? { ...device, offsetMs: -63_000, offsetBasis: "manual" } : device;
+}

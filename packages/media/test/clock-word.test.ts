@@ -2,9 +2,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { toContextDetailsWithClockWord, toLineTextWithClockWord, toTextWithClockWord } from "../src/clock-word.ts";
 
-/** The text with ordinary spaces, to compare the wording alone. */
-const toTextWithOrdinarySpaces = (text: string) => text.replaceAll("\u00a0", " ");
-
 describe("“Uhr” behind times of day", () => {
   it.each`
     text                                               | documentText                                               | screenText
@@ -46,3 +43,8 @@ describe("“Uhr” behind times of day", () => {
     );
   });
 });
+
+/** The text with ordinary spaces, to compare the wording alone. */
+function toTextWithOrdinarySpaces(text: string) {
+  return text.replaceAll("\u00a0", " ");
+}

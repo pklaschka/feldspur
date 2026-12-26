@@ -18,8 +18,6 @@ export type ExportRendererBridgeErrors = ErrorsOf<typeof E>;
 
 /** This many overlays go to the UI in one request. */
 const OVERLAYS_PER_REQUEST = 60;
-/** Sequence number by which a reply from the UI finds its request. */
-let nextRequestId = 1;
 
 /**
  * Requests to the UI (overlays, pictures) still waiting for a reply. Each ends at the latest on cancel, timeout or when
@@ -38,85 +36,8 @@ const goneWindowPageCounts = new WeakMap<WebContents, number>();
 /** Told when the page of a window goes away: whatever was asked of it gets no reply any more. */
 const windowPageGoneListeners = new Set<(webContents: WebContents) => void>();
 
-/**
- * Starts watching the page of a window, once per window. Only a new document in the window itself counts: a frame that
- * loads (the viewer in the room “Vorschau”) or a new address in the same document leaves the UI as it is.
- *
- * @returns How often its page has gone away since the watching began.
- */
-function watchWindowPage(webContents: WebContents): number {
-  const goneCount = goneWindowPageCounts.get(webContents);
-  if (goneCount !== undefined) return goneCount;
-  const noteGone = () => {
-    goneWindowPageCounts.set(webContents, (goneWindowPageCounts.get(webContents) ?? 0) + 1);
-    for (const listener of windowPageGoneListeners) listener(webContents);
-  };
-  goneWindowPageCounts.set(webContents, 0);
-  webContents.on("render-process-gone", noteGone);
-  webContents.on("destroyed", noteGone);
-  webContents.on("did-start-navigation", ({ isMainFrame, isSameDocument }) => {
-    if (isMainFrame && !isSameDocument) noteGone();
-  });
-  return 0;
-}
-
-/**
- * Send a request to the UI (`send` gets the number) and wait for its reply. The reply arrives in
- * `registerOverlayBridge`; the counterpart is `onOverlayRequest`/`onImageRefJPEGRequest` in
- * `apps/desktop/src/preload/preload.ts`.
- *
- * @param expectedReply Names what is expected, for the error message.
- * @param timeoutDurationMs How long the UI may take.
- * @throws `surfaceGone` when the page goes away before it replied.
- */
-function askRenderer<T>(
-  webContents: WebContents,
-  abortSignal: AbortSignal,
-  expectedReply: string,
-  send: (requestId: number) => void,
-  timeoutDurationMs = BRIDGE_TIMEOUT_DURATION_MS,
-): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    if (abortSignal.aborted) return reject(abortSignal.reason);
-    if (webContents.isDestroyed()) return reject(E.surfaceGone());
-    watchWindowPage(webContents);
-    const requestId = nextRequestId++;
-    const cleanUp = () => {
-      pendingRequests.delete(requestId);
-      clearTimeout(timeoutTimer);
-      abortSignal.removeEventListener("abort", onAbort);
-      windowPageGoneListeners.delete(onGone);
-    };
-    const fail = (error: unknown) => {
-      cleanUp();
-      reject(error);
-    };
-    const onAbort = () => fail(abortSignal.reason);
-    const onGone = (goneWebContents: WebContents) => {
-      if (goneWebContents === webContents) fail(E.surfaceGone());
-    };
-    const timeoutTimer = setTimeout(
-      () =>
-        fail(
-          createBugError(
-            "main/export-renderer-bridge",
-            `The UI did not deliver ${expectedReply} within ${timeoutDurationMs / 1000} seconds`,
-          ),
-        ),
-      timeoutDurationMs,
-    );
-    pendingRequests.set(requestId, {
-      resolve: (value) => {
-        cleanUp();
-        resolve(value as T);
-      },
-      reject: fail,
-    });
-    abortSignal.addEventListener("abort", onAbort, { once: true });
-    windowPageGoneListeners.add(onGone);
-    send(requestId);
-  });
-}
+/** Sequence number by which a reply from the UI finds its request. */
+let nextRequestId = 1;
 
 /**
  * Has the UI draw an image section as JPEG (ffmpeg cannot read PDF pages). A page that is loaded anew meanwhile is
@@ -183,4 +104,84 @@ export function askRendererForOverlays(webContents: WebContents, abortSignal: Ab
     }
     return overlayPngs;
   };
+}
+
+/**
+ * Send a request to the UI (`send` gets the number) and wait for its reply. The reply arrives in
+ * `registerOverlayBridge`; the counterpart is `onOverlayRequest`/`onImageRefJPEGRequest` in
+ * `apps/desktop/src/preload/preload.ts`.
+ *
+ * @param expectedReply Names what is expected, for the error message.
+ * @param timeoutDurationMs How long the UI may take.
+ * @throws `surfaceGone` when the page goes away before it replied.
+ */
+function askRenderer<T>(
+  webContents: WebContents,
+  abortSignal: AbortSignal,
+  expectedReply: string,
+  send: (requestId: number) => void,
+  timeoutDurationMs = BRIDGE_TIMEOUT_DURATION_MS,
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    if (abortSignal.aborted) return reject(abortSignal.reason);
+    if (webContents.isDestroyed()) return reject(E.surfaceGone());
+    watchWindowPage(webContents);
+    const requestId = nextRequestId++;
+    const cleanUp = () => {
+      pendingRequests.delete(requestId);
+      clearTimeout(timeoutTimer);
+      abortSignal.removeEventListener("abort", onAbort);
+      windowPageGoneListeners.delete(onGone);
+    };
+    const fail = (error: unknown) => {
+      cleanUp();
+      reject(error);
+    };
+    const onAbort = () => fail(abortSignal.reason);
+    const onGone = (goneWebContents: WebContents) => {
+      if (goneWebContents === webContents) fail(E.surfaceGone());
+    };
+    const timeoutTimer = setTimeout(
+      () =>
+        fail(
+          createBugError(
+            "main/export-renderer-bridge",
+            `The UI did not deliver ${expectedReply} within ${timeoutDurationMs / 1000} seconds`,
+          ),
+        ),
+      timeoutDurationMs,
+    );
+    pendingRequests.set(requestId, {
+      resolve: (value) => {
+        cleanUp();
+        resolve(value as T);
+      },
+      reject: fail,
+    });
+    abortSignal.addEventListener("abort", onAbort, { once: true });
+    windowPageGoneListeners.add(onGone);
+    send(requestId);
+  });
+}
+
+/**
+ * Starts watching the page of a window, once per window. Only a new document in the window itself counts: a frame that
+ * loads (the viewer in the room “Vorschau”) or a new address in the same document leaves the UI as it is.
+ *
+ * @returns How often its page has gone away since the watching began.
+ */
+function watchWindowPage(webContents: WebContents): number {
+  const goneCount = goneWindowPageCounts.get(webContents);
+  if (goneCount !== undefined) return goneCount;
+  const noteGone = () => {
+    goneWindowPageCounts.set(webContents, (goneWindowPageCounts.get(webContents) ?? 0) + 1);
+    for (const listener of windowPageGoneListeners) listener(webContents);
+  };
+  goneWindowPageCounts.set(webContents, 0);
+  webContents.on("render-process-gone", noteGone);
+  webContents.on("destroyed", noteGone);
+  webContents.on("did-start-navigation", ({ isMainFrame, isSameDocument }) => {
+    if (isMainFrame && !isSameDocument) noteGone();
+  });
+  return 0;
 }

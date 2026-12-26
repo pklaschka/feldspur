@@ -36,50 +36,6 @@ interface ExportRoomActionsInput {
   chooseExportFolder: () => void;
 }
 
-/** The folder the check offers first: the one of the export shown, otherwise the one the next export writes. */
-function getSuggestedCheckFolder(
-  { sessionExportFolder }: SessionExportOverview,
-  shownExport: LastSessionExport | null,
-): string | undefined {
-  if (shownExport) return shownExport.folder;
-  return sessionExportFolder ? getSessionExportFolderPath(sessionExportFolder) : undefined;
-}
-
-/** What “Ausgeben” asks for: the stopped export again, the folder chosen for this one time, or simply the defaults. */
-function getNextRequest(
-  exportRoomState: ExportRoomState,
-  projectExportDefaults: ProjectExportDefaults,
-): SessionExportRequest {
-  if (exportRoomState.roomStateKind === "stopped")
-    return getRepeatedRequest(exportRoomState.sessionExportOutcome, projectExportDefaults);
-  // The folder the room shows, named outright: whatever happens meanwhile, the export goes nowhere else.
-  return exportRoomState.roomStateKind === "oneTime" ? { targetExportFolder: exportRoomState.oneTimeExportFolder } : {};
-}
-
-/** Opens what an export of a session left on the computer; what is not there any more is said in a message. */
-function useOpenExportFunctions(sessionId: string) {
-  const { t } = useLingui();
-  const platform = usePlatform();
-  const showErrorToast = useErrorToast();
-  const showSessionExportFolder = (folder: string) =>
-    void platform.showSessionExportFolder(sessionId, folder).then((isOpened) => {
-      if (!isOpened) showToast({ tone: "bad", text: t(EXPORT_FOLDER_GONE_TEXT) });
-    }, showErrorToast);
-  const openViewer = (folder: string) =>
-    void platform.openExportFile(sessionId, folder, "viewer").then((isOpened) => {
-      if (!isOpened)
-        showToast({
-          tone: "bad",
-          text: t`Feldspur kann den Viewer nicht öffnen. Vielleicht liegt er nicht mehr im Ordner.`,
-        });
-    }, showErrorToast);
-  const showPathToFix = () =>
-    void platform.showPathToFix(sessionId).then((isShown) => {
-      if (!isShown) showToast({ tone: "bad", text: t(EXPORT_FOLDER_GONE_TEXT) });
-    }, showErrorToast);
-  return { showSessionExportFolder, showPathToFix, openViewer };
-}
-
 /**
  * Builds the room's actions and attaches the handlers of its commands for as long as the room is mounted.
  * “Ausgeben” (Mod+Enter) applies while nothing runs and there is something to export: never exported, stale, another
@@ -141,4 +97,48 @@ export function useExportRoomActions(input: ExportRoomActionsInput): ExportRoomA
     openHandbookSection: (anchor) =>
       void platform.openCitationLink(getHandbookSectionUrl(anchor)).catch(showErrorToast),
   };
+}
+
+/** Opens what an export of a session left on the computer; what is not there any more is said in a message. */
+function useOpenExportFunctions(sessionId: string) {
+  const { t } = useLingui();
+  const platform = usePlatform();
+  const showErrorToast = useErrorToast();
+  const showSessionExportFolder = (folder: string) =>
+    void platform.showSessionExportFolder(sessionId, folder).then((isOpened) => {
+      if (!isOpened) showToast({ tone: "bad", text: t(EXPORT_FOLDER_GONE_TEXT) });
+    }, showErrorToast);
+  const openViewer = (folder: string) =>
+    void platform.openExportFile(sessionId, folder, "viewer").then((isOpened) => {
+      if (!isOpened)
+        showToast({
+          tone: "bad",
+          text: t`Feldspur kann den Viewer nicht öffnen. Vielleicht liegt er nicht mehr im Ordner.`,
+        });
+    }, showErrorToast);
+  const showPathToFix = () =>
+    void platform.showPathToFix(sessionId).then((isShown) => {
+      if (!isShown) showToast({ tone: "bad", text: t(EXPORT_FOLDER_GONE_TEXT) });
+    }, showErrorToast);
+  return { showSessionExportFolder, showPathToFix, openViewer };
+}
+
+/** The folder the check offers first: the one of the export shown, otherwise the one the next export writes. */
+function getSuggestedCheckFolder(
+  { sessionExportFolder }: SessionExportOverview,
+  shownExport: LastSessionExport | null,
+): string | undefined {
+  if (shownExport) return shownExport.folder;
+  return sessionExportFolder ? getSessionExportFolderPath(sessionExportFolder) : undefined;
+}
+
+/** What “Ausgeben” asks for: the stopped export again, the folder chosen for this one time, or simply the defaults. */
+function getNextRequest(
+  exportRoomState: ExportRoomState,
+  projectExportDefaults: ProjectExportDefaults,
+): SessionExportRequest {
+  if (exportRoomState.roomStateKind === "stopped")
+    return getRepeatedRequest(exportRoomState.sessionExportOutcome, projectExportDefaults);
+  // The folder the room shows, named outright: whatever happens meanwhile, the export goes nowhere else.
+  return exportRoomState.roomStateKind === "oneTime" ? { targetExportFolder: exportRoomState.oneTimeExportFolder } : {};
 }

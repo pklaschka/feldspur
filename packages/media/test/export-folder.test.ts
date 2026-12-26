@@ -52,18 +52,6 @@ const ALL_FILES: ExportSettings = {
   originals: true,
 };
 
-/** All files below a folder with their content, to compare before and after. */
-const readFolder = (folder: string) =>
-  Object.fromEntries(
-    readdirSync(folder, { recursive: true, withFileTypes: true })
-      .filter((entry) => entry.isFile())
-      .map((entry) => join(entry.parentPath, entry.name))
-      .toSorted()
-      .map((path) => [path, readFileSync(path).toString("base64")]),
-  );
-const findPartFiles = (folder: string) =>
-  Object.keys(readFolder(folder)).filter((path) => path.includes(".feldspur-teil"));
-
 describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
   let importedDay: ExportDay;
   let day: ExportDay;
@@ -553,3 +541,18 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
     expect(recordedFiles.at(-1)).toContain("manifest-sha256.txt");
   });
 });
+
+function findPartFiles(folder: string) {
+  return Object.keys(readFolder(folder)).filter((path) => path.includes(".feldspur-teil"));
+}
+
+/** All files below a folder with their content, to compare before and after. */
+function readFolder(folder: string) {
+  return Object.fromEntries(
+    readdirSync(folder, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => join(entry.parentPath, entry.name))
+      .toSorted()
+      .map((path) => [path, readFileSync(path).toString("base64")]),
+  );
+}

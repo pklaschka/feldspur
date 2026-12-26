@@ -8,6 +8,16 @@ import { type MontageQuality } from "@feldspur/core/montage";
 import { type MontageShot, planShots } from "./montage-shots.ts";
 import { type SessionTranscript } from "./session-transcript.ts";
 
+/** What `estimateMontageBytes` says about the size of a montage video, in bytes. */
+interface MontageBytesEstimate {
+  /** The video with audio track 1. */
+  video: number;
+  /** Added with one track per device; 0 with fewer than two devices with audio. */
+  deviceTracks: number;
+  /** The part of `video` that is image: only here the estimate can be far off, sound has a fixed bit rate. */
+  picture: number;
+}
+
 /**
  * Image with running video, kbit/s, for the size estimate: a medium value. The encoders aim for quality, not a bit rate
  * (see `getEncoderCandidates` in `montage-encoder.ts`); calm images lie below, busy ones above. The learned factor in
@@ -26,12 +36,6 @@ const QUALITY_SIZE_FACTORS = {
   /** Not measured (Media Foundation on Windows): the middle of all measured encoders, also libx264 (0.49 and 2.1). */
   unmeasured: { small: 0.5, balanced: 1, high: 2.05 },
 } as const satisfies Record<string, Record<MontageQuality, number>>;
-
-/** The factors of the encoder this system uses in the packaged app. */
-function getQualitySizeFactors(platform: NodeJS.Platform): Record<MontageQuality, number> {
-  if (platform === "darwin") return QUALITY_SIZE_FACTORS.videoToolbox;
-  return platform === "linux" ? QUALITY_SIZE_FACTORS.openH264 : QUALITY_SIZE_FACTORS.unmeasured;
-}
 
 /** Audio track 1 (mix or main source) and each track per device, kbit/s. */
 export const MIX_KBPS = 160;
@@ -62,27 +66,6 @@ export function getPictureScale(format: MontageFormat, still = false): number {
   const pixels =
     (getWidthFor(format.height) * format.height) / (getWidthFor(DEFAULT_FORMAT.height) * DEFAULT_FORMAT.height);
   return still ? pixels : pixels * Math.sqrt(format.fps / DEFAULT_FORMAT.fps);
-}
-
-/** Image bit rate with running video in format `format`, kbit/s, for the size estimate. */
-function getVideoKbps(format: MontageFormat, platform: NodeJS.Platform = process.platform): number {
-  const heightFactor = (SIZE_BY_HEIGHT as Record<number, number>)[format.height] ?? getPictureScale(format, true);
-  return (
-    VIDEO_KBPS *
-    heightFactor *
-    Math.sqrt(format.fps / DEFAULT_FORMAT.fps) *
-    getQualitySizeFactors(platform)[format.quality]
-  );
-}
-
-/** What `estimateMontageBytes` says about the size of a montage video, in bytes. */
-interface MontageBytesEstimate {
-  /** The video with audio track 1. */
-  video: number;
-  /** Added with one track per device; 0 with fewer than two devices with audio. */
-  deviceTracks: number;
-  /** The part of `video` that is image: only here the estimate can be far off, sound has a fixed bit rate. */
-  picture: number;
 }
 
 /**
@@ -134,4 +117,21 @@ export function estimateMontageBytes(
 export function estimateMontageBytesPerHour(format: MontageFormat, sizeFactor: number): number {
   const kbps = getVideoKbps(format) * sizeFactor + MIX_KBPS;
   return Math.round(((kbps * 1000) / 8) * 3600);
+}
+
+/** Image bit rate with running video in format `format`, kbit/s, for the size estimate. */
+function getVideoKbps(format: MontageFormat, platform: NodeJS.Platform = process.platform): number {
+  const heightFactor = (SIZE_BY_HEIGHT as Record<number, number>)[format.height] ?? getPictureScale(format, true);
+  return (
+    VIDEO_KBPS *
+    heightFactor *
+    Math.sqrt(format.fps / DEFAULT_FORMAT.fps) *
+    getQualitySizeFactors(platform)[format.quality]
+  );
+}
+
+/** The factors of the encoder this system uses in the packaged app. */
+function getQualitySizeFactors(platform: NodeJS.Platform): Record<MontageQuality, number> {
+  if (platform === "darwin") return QUALITY_SIZE_FACTORS.videoToolbox;
+  return platform === "linux" ? QUALITY_SIZE_FACTORS.openH264 : QUALITY_SIZE_FACTORS.unmeasured;
 }

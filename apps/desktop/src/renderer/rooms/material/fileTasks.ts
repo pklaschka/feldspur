@@ -22,7 +22,9 @@ const IMAGE_KIND_SWITCHES = {
 type ImageKind = keyof typeof IMAGE_KIND_SWITCHES;
 
 /** Whether a file is an image: a photo or a scanned diary page. Only images join to pages. */
-export const isImage = (source: SourceView) => Object.hasOwn(IMAGE_KIND_SWITCHES, source.sourceKind);
+export function isImage(source: SourceView) {
+  return Object.hasOwn(IMAGE_KIND_SWITCHES, source.sourceKind);
+}
 
 /** The pages an image can be a further image of: other diary pages that are not themselves a further image. */
 export function getPages(source: SourceView, sessionView: SessionView): SourceView[] {

@@ -13,67 +13,6 @@ import { createSourceView, getSessionPlainDateTimeMs } from "./material-fixture.
 /** How far the metadata of V-03 lie behind its file name: the video's length, 7:28. */
 const CONFLICT_DIFFERENCE_MS = toMilliseconds({ minutes: 7, seconds: 28 });
 
-/** A piece of evidence that names `startPlainDateTimeMs` as the file's start, compared with where the file lies. */
-function createComparedEvidence(
-  source: SourceView,
-  given: { id: string; evidenceKind: EvidenceKind; startPlainDateTimeMs: number; chosen?: boolean },
-): EvidenceView {
-  const chosen = given.chosen ?? false;
-  const differenceMs = given.startPlainDateTimeMs - source.startPlainDateTimeMs!;
-  return {
-    id: given.id,
-    evidenceKind: given.evidenceKind,
-    raw: "",
-    chosen,
-    enabled: true,
-    own: false,
-    derived: false,
-    uncertaintyMs: toMilliseconds({ seconds: 1 }),
-    compare: {
-      evidenceId: given.id,
-      evidenceKind: given.evidenceKind,
-      startPlainDateTimeMs: given.startPlainDateTimeMs,
-      uncertaintyMs: toMilliseconds({ seconds: 1 }),
-      evidencePlainDateTimeMs: given.startPlainDateTimeMs,
-      convertedFromUTC: false,
-      correctionMs: 0,
-      differenceMs,
-      allowedMs: toMilliseconds({ seconds: 2 }),
-      verdict: chosen ? "chosen" : differenceMs === 0 ? "agrees" : "conflict",
-      ...(chosen || differenceMs === 0 ? {} : { severity: "strong" as const }),
-      enabled: true,
-    },
-  };
-}
-
-/** The two pieces of evidence of a phone video: its file name (used) and its metadata, later by the video's length. */
-const createFileNameAndMetadata = (source: SourceView): EvidenceView[] => [
-  createComparedEvidence(source, {
-    id: `ev-${source.id}-filename`,
-    evidenceKind: "filename",
-    startPlainDateTimeMs: source.startPlainDateTimeMs!,
-    chosen: true,
-  }),
-  createComparedEvidence(source, {
-    id: `ev-${source.id}-metadata`,
-    evidenceKind: "metadata",
-    startPlainDateTimeMs: source.startPlainDateTimeMs! + (source.durationMs ?? CONFLICT_DIFFERENCE_MS),
-  }),
-];
-
-/** A confirmation of a photo's place, made on the day after the session. */
-const createConfirmation = (sourceId: string, minute: number, reason = ""): DecisionView => ({
-  evidenceId: `checked-${sourceId}`,
-  at: `2026-09-15T09:${String(minute).padStart(2, "0")}:00Z`,
-  reason,
-  placementBasisKind: "metadata",
-  placementBasisId: null,
-});
-
-/** The phone reads its metadata as the start of a recording, so a time at the end stands out as a contradiction. */
-const withPhoneReadingStart = (device: DeviceView): DeviceView =>
-  device.id === "phone" ? { ...device, detectedStampMeaning: "start" } : device;
-
 /** The three photos of the phone whose place was confirmed. */
 const CONFIRMED_PHOTO_IDS = ["f1", "f2", "f3"];
 
@@ -241,3 +180,69 @@ export const VIEW_NOTHING_TO_DECIDE: SessionView = {
       source.id === "v3" ? { ...source, placementStatus: "ok", conflict: SESSION_VIEW.sources[0]!.conflict } : source,
     ),
 };
+
+/** The two pieces of evidence of a phone video: its file name (used) and its metadata, later by the video's length. */
+function createFileNameAndMetadata(source: SourceView): EvidenceView[] {
+  return [
+    createComparedEvidence(source, {
+      id: `ev-${source.id}-filename`,
+      evidenceKind: "filename",
+      startPlainDateTimeMs: source.startPlainDateTimeMs!,
+      chosen: true,
+    }),
+    createComparedEvidence(source, {
+      id: `ev-${source.id}-metadata`,
+      evidenceKind: "metadata",
+      startPlainDateTimeMs: source.startPlainDateTimeMs! + (source.durationMs ?? CONFLICT_DIFFERENCE_MS),
+    }),
+  ];
+}
+
+/** A piece of evidence that names `startPlainDateTimeMs` as the file's start, compared with where the file lies. */
+function createComparedEvidence(
+  source: SourceView,
+  given: { id: string; evidenceKind: EvidenceKind; startPlainDateTimeMs: number; chosen?: boolean },
+): EvidenceView {
+  const chosen = given.chosen ?? false;
+  const differenceMs = given.startPlainDateTimeMs - source.startPlainDateTimeMs!;
+  return {
+    id: given.id,
+    evidenceKind: given.evidenceKind,
+    raw: "",
+    chosen,
+    enabled: true,
+    own: false,
+    derived: false,
+    uncertaintyMs: toMilliseconds({ seconds: 1 }),
+    compare: {
+      evidenceId: given.id,
+      evidenceKind: given.evidenceKind,
+      startPlainDateTimeMs: given.startPlainDateTimeMs,
+      uncertaintyMs: toMilliseconds({ seconds: 1 }),
+      evidencePlainDateTimeMs: given.startPlainDateTimeMs,
+      convertedFromUTC: false,
+      correctionMs: 0,
+      differenceMs,
+      allowedMs: toMilliseconds({ seconds: 2 }),
+      verdict: chosen ? "chosen" : differenceMs === 0 ? "agrees" : "conflict",
+      ...(chosen || differenceMs === 0 ? {} : { severity: "strong" as const }),
+      enabled: true,
+    },
+  };
+}
+
+/** A confirmation of a photo's place, made on the day after the session. */
+function createConfirmation(sourceId: string, minute: number, reason = ""): DecisionView {
+  return {
+    evidenceId: `checked-${sourceId}`,
+    at: `2026-09-15T09:${String(minute).padStart(2, "0")}:00Z`,
+    reason,
+    placementBasisKind: "metadata",
+    placementBasisId: null,
+  };
+}
+
+/** The phone reads its metadata as the start of a recording, so a time at the end stands out as a contradiction. */
+function withPhoneReadingStart(device: DeviceView): DeviceView {
+  return device.id === "phone" ? { ...device, detectedStampMeaning: "start" } : device;
+}

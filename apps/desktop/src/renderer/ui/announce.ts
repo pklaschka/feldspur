@@ -7,6 +7,8 @@
  * in happy-dom), one visually hidden live region at the end of the page stands in.
  */
 
+type Notifying = Document & { ariaNotify?: (text: string, options?: { priority: AnnouncePriority }) => void };
+
 /** How urgent a message can be, each with the value of `aria-live` the stand-in region takes for it. */
 const ARIA_LIVE = {
   /** Waits its turn behind what is being read. */
@@ -18,20 +20,7 @@ const ARIA_LIVE = {
 /** How urgent a message is: `high` interrupts what is being read (errors), the default waits its turn. */
 export type AnnouncePriority = keyof typeof ARIA_LIVE;
 
-type Notifying = Document & { ariaNotify?: (text: string, options?: { priority: AnnouncePriority }) => void };
-
 let region: HTMLElement | undefined;
-
-/** The stand-in live region, created on first use. */
-function getFallbackRegion(): HTMLElement {
-  if (region?.isConnected) return region;
-  region = document.createElement("div");
-  region.toggleAttribute("data-visually-hidden", true);
-  region.toggleAttribute("data-announcer", true);
-  region.setAttribute("role", "status");
-  document.body.append(region);
-  return region;
-}
 
 /** Tells screen readers a sentence that is also visible somewhere; shows nothing itself. */
 export function announce(text: string, priority: AnnouncePriority = "normal"): void {
@@ -46,4 +35,15 @@ export function announce(text: string, priority: AnnouncePriority = "normal"): v
   // Cleared first so the same sentence twice in a row is read twice.
   target.textContent = "";
   target.textContent = text;
+}
+
+/** The stand-in live region, created on first use. */
+function getFallbackRegion(): HTMLElement {
+  if (region?.isConnected) return region;
+  region = document.createElement("div");
+  region.toggleAttribute("data-visually-hidden", true);
+  region.toggleAttribute("data-announcer", true);
+  region.setAttribute("role", "status");
+  document.body.append(region);
+  return region;
 }

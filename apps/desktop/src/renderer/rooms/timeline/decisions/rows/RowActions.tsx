@@ -10,35 +10,39 @@ import { Button, LinkButton } from "../../../../ui/index.ts";
 import styles from "./RowActions.module.css";
 
 /** The actions at the end of a row, set apart by “·”. */
-export const RowActions = ({ children }: { children: ReactNode }) => (
-  <span className={styles.rowActions}>{children}</span>
-);
+export function RowActions({ children }: { children: ReactNode }) {
+  return <span className={styles.rowActions}>{children}</span>;
+}
 
 /** An action of a row: a link in the accent colour, underlined only under the pointer. */
-export const RowActionLink = (props: Omit<ComponentProps<typeof LinkButton>, "className">) => (
-  <LinkButton {...props} className={styles.actionLink} />
-);
+export function RowActionLink(props: Omit<ComponentProps<typeof LinkButton>, "className">) {
+  return <LinkButton {...props} className={styles.actionLink} />;
+}
 
 /** An action of a row that is a button, not a link: small and plain, with room before the next action. */
-export const RowActionButton = (props: Omit<ComponentProps<typeof Button>, "className" | "size" | "variant">) => (
-  <Button {...props} size="sm" variant="ghost" className={styles.actionButton} />
-);
+export function RowActionButton(props: Omit<ComponentProps<typeof Button>, "className" | "size" | "variant">) {
+  return <Button {...props} size="sm" variant="ghost" className={styles.actionButton} />;
+}
 
 /** “gerade geöffnet” at the end of the row whose decision point the sidebar shows. */
-export const OpenMark = () => (
-  // plain: names a state of the row, neither emphasis nor a remark
-  <span className={styles.openMark}>
-    <Trans comment="At the end of a row in the list of decision points: this decision point is shown in the sidebar right now">
-      gerade geöffnet
-    </Trans>
-  </span>
-);
+export function OpenMark() {
+  return (
+    // plain: names a state of the row, neither emphasis nor a remark
+    <span className={styles.openMark}>
+      <Trans comment="At the end of a row in the list of decision points: this decision point is shown in the sidebar right now">
+        gerade geöffnet
+      </Trans>
+    </span>
+  );
+}
 
 /** “Uhrzeit eintragen”: opens the dialog that enters a time of day by hand. */
-export const EnterTimeLink = ({ onClick }: { onClick: () => void }) => (
-  <RowActionLink aria-haspopup="dialog" onClick={onClick}>
-    <Trans comment="Link at the end of a row in the list of decision points: opens the dialog that enters a time of day by hand">
-      Uhrzeit eintragen
-    </Trans>
-  </RowActionLink>
-);
+export function EnterTimeLink({ onClick }: { onClick: () => void }) {
+  return (
+    <RowActionLink aria-haspopup="dialog" onClick={onClick}>
+      <Trans comment="Link at the end of a row in the list of decision points: opens the dialog that enters a time of day by hand">
+        Uhrzeit eintragen
+      </Trans>
+    </RowActionLink>
+  );
+}

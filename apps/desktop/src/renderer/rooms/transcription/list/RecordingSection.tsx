@@ -16,6 +16,14 @@ import { ListRowLink } from "./ListRowLink.tsx";
 import { ListSectionHeader } from "./ListSectionHeader.tsx";
 import styles from "./RecordingSection.module.css";
 
+/** The small marks behind a recording's state, each with its class in `RecordingSection.module.css`. */
+const STATE_MARK_LOOKS = {
+  /** A dot in the accent colour: imported lines are not read yet. */
+  unreadImport: styles.unreadImport,
+  /** A small pen: notes on the file are open. */
+  openNote: styles.openNote,
+} as const satisfies Record<string, string>;
+
 /**
  * The section “Aufnahmen” of the list on the left of the room “Transkription”: one row per sound or video recording
  * with the state of its lines (“360 Zeilen”, “14”, “noch nichts”, “Original fehlt”), and in the heading the switch
@@ -171,14 +179,6 @@ function RecordingState({ recordingListItem }: { recordingListItem: RecordingLis
     </span>
   );
 }
-
-/** The small marks behind a recording's state, each with its class in `RecordingSection.module.css`. */
-const STATE_MARK_LOOKS = {
-  /** A dot in the accent colour: imported lines are not read yet. */
-  unreadImport: styles.unreadImport,
-  /** A small pen: notes on the file are open. */
-  openNote: styles.openNote,
-} as const satisfies Record<string, string>;
 
 /** A small mark behind a recording's state; its meaning is its tooltip and is read out. */
 function StateMark(props: { look: keyof typeof STATE_MARK_LOOKS; text: string }) {

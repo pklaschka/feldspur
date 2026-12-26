@@ -38,7 +38,9 @@ export function getShownDiaryEntryFrameBox(
 }
 
 /** Whether a page turned by `rotationDegrees` lies sideways: its width and height swap places. */
-export const isTurnedSideways = (rotationDegrees: RotationDegrees) => rotationDegrees % 180 === 90;
+export function isTurnedSideways(rotationDegrees: RotationDegrees) {
+  return rotationDegrees % 180 === 90;
+}
 
 /**
  * The reverse of `getShownDiaryEntryFrameBox`: a frame drawn or moved on the page as shown, in the coordinates of the

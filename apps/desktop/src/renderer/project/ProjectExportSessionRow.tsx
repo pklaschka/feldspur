@@ -24,10 +24,6 @@ const EXPORT_STATE_TEXT = {
   }),
 } as const satisfies Record<Exclude<ProjectExportState, "empty">, MessageDescriptor>;
 
-/** Whether a session has something new to write, so that it can be chosen and is from the start. */
-export const isSessionChoosable = ({ exportState }: SessionInProjectExportOverview): boolean =>
-  exportState === "never" || exportState === "stale";
-
 /**
  * The row of a session. One whose export is current cannot be chosen, since nothing would be written; one with nothing
  * to export is locked and says why. While chosen, the row says how much its export deletes.
@@ -88,6 +84,11 @@ export function ProjectExportSessionRow(props: {
       </small>
     </li>
   );
+}
+
+/** Whether a session has something new to write, so that it can be chosen and is from the start. */
+export function isSessionChoosable({ exportState }: SessionInProjectExportOverview): boolean {
+  return exportState === "never" || exportState === "stale";
 }
 
 /** How much an export of the session would write; a dash where that is nothing or not known. */

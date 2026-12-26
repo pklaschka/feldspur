@@ -24,53 +24,8 @@ import { reviveError, addErrorRevival } from "../src/renderer/platform/bridge.ts
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 
-/** All codes from the `defineErrors` calls in the app's code. */
-function getDefinedCodes(): string[] {
-  const codes: string[] = [];
-  const walk = (folder: string) => {
-    for (const entry of readdirSync(folder, { withFileTypes: true })) {
-      const path = join(folder, entry.name);
-      if (entry.isDirectory()) walk(path);
-      else if (/\.tsx?$/.test(entry.name)) {
-        const text = readFileSync(path, "utf8");
-        for (const block of text.matchAll(/defineErrors\(\s*"([^"]+)",\s*\{([\s\S]*?)\n\}\);/g)) {
-          for (const name of block[2]!.matchAll(/^\s{2}(\w+):/gm)) codes.push(`${block[1]}.${name[1]}`);
-        }
-      }
-    }
-  };
-  for (const folder of ["packages/core/src", "packages/media/src", "apps/desktop/src"]) walk(join(root, folder));
-  return codes.sort();
-}
-
 /** What `show` mounted; unmounted after each test, so that a later change of language meets no stale tree. */
 const roots: Root[] = [];
-
-/** Mounts the message for an error and returns its element. */
-async function show(error: unknown, calls: Partial<Platform> = {}) {
-  const host = document.createElement("div");
-  const tree: ReactNode = (
-    <PlatformProvider platform={createFakePlatform(calls)} queryClient={createQueryClient()}>
-      <I18nRoot>
-        <ErrorNote error={error} />
-      </I18nRoot>
-    </PlatformProvider>
-  );
-  const root = createRoot(host);
-  roots.push(root);
-  await act(async () => root.render(tree));
-  return host;
-}
-
-const createFailure = (code: string, kind: ErrorKind, params: Record<string, string | number> = {}) =>
-  restoreFromWire({
-    code,
-    origin: code.split(".")[0]!,
-    kind,
-    params,
-    message: `${code} roh`,
-    channel: "session:update",
-  });
 
 beforeEach(() => setLocale("de"));
 afterEach(() => act(() => roots.splice(0).forEach((root) => root.unmount())));
@@ -277,3 +232,49 @@ describe("bridge", () => {
     expect(reviveError("kaputt")).toMatchObject({ code: "unexpected", kind: "bug" });
   });
 });
+
+/** All codes from the `defineErrors` calls in the app's code. */
+function getDefinedCodes(): string[] {
+  const codes: string[] = [];
+  const walk = (folder: string) => {
+    for (const entry of readdirSync(folder, { withFileTypes: true })) {
+      const path = join(folder, entry.name);
+      if (entry.isDirectory()) walk(path);
+      else if (/\.tsx?$/.test(entry.name)) {
+        const text = readFileSync(path, "utf8");
+        for (const block of text.matchAll(/defineErrors\(\s*"([^"]+)",\s*\{([\s\S]*?)\n\}\);/g)) {
+          for (const name of block[2]!.matchAll(/^\s{2}(\w+):/gm)) codes.push(`${block[1]}.${name[1]}`);
+        }
+      }
+    }
+  };
+  for (const folder of ["packages/core/src", "packages/media/src", "apps/desktop/src"]) walk(join(root, folder));
+  return codes.sort();
+}
+
+/** Mounts the message for an error and returns its element. */
+async function show(error: unknown, calls: Partial<Platform> = {}) {
+  const host = document.createElement("div");
+  const tree: ReactNode = (
+    <PlatformProvider platform={createFakePlatform(calls)} queryClient={createQueryClient()}>
+      <I18nRoot>
+        <ErrorNote error={error} />
+      </I18nRoot>
+    </PlatformProvider>
+  );
+  const root = createRoot(host);
+  roots.push(root);
+  await act(async () => root.render(tree));
+  return host;
+}
+
+function createFailure(code: string, kind: ErrorKind, params: Record<string, string | number> = {}) {
+  return restoreFromWire({
+    code,
+    origin: code.split(".")[0]!,
+    kind,
+    params,
+    message: `${code} roh`,
+    channel: "session:update",
+  });
+}

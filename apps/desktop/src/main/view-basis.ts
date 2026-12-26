@@ -49,6 +49,9 @@ export interface SessionViewBasis {
   labelledScanPagesBySourceId: Map<Id, LabelledScanPage[]>;
 }
 
+/** Image files the UI can show itself (photos, diary scans); other formats show only their name. */
+const PREVIEWABLE_IMAGE_PATTERN = /\.(jpe?g|png|webp|gif)$/i;
+
 /** Loads a session and resolves its timeline once, for all parts of its view. */
 export function getSessionViewBasis(store: ProjectStore, sessionId: Id): SessionViewBasis {
   const timelineInput = store.loadResolveInput(sessionId);
@@ -132,9 +135,6 @@ export function findDeviceClockStartPlainDateTimeMs(basis: SessionViewBasis, sou
 export function getPersonNameOfDevice(basis: SessionViewBasis, device: Device | undefined): string {
   return device?.personId ? (basis.personNameById.get(device.personId) ?? "") : "";
 }
-
-/** Image files the UI can show itself (photos, diary scans); other formats show only their name. */
-const PREVIEWABLE_IMAGE_PATTERN = /\.(jpe?g|png|webp|gif)$/i;
 
 /** Whether the UI can show the image file itself. */
 export function isPreviewableImage(fileName: string): boolean {

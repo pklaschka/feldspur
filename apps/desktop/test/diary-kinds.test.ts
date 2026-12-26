@@ -31,28 +31,6 @@ afterEach(() => {
   rmSync(folder, { recursive: true, force: true });
 });
 
-/** Made-up session with two diary scans, one image each. */
-function seed() {
-  const session = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} });
-  const device = store.addDevice({ sessionId: session.id, label: "Tagebuch" });
-  const base = {
-    sessionId: session.id,
-    deviceId: device.id,
-    sourceKind: "diary" as const,
-    originalPath: "/x",
-    sizeBytes: 1,
-    metadata: {},
-    durationMs: null,
-  };
-  const p1 = store.addSource({ ...base, fileName: "S01.jpg", sha256: "1".padStart(64, "0") });
-  const p2 = store.addSource({ ...base, fileName: "S02.jpg", sha256: "2".padStart(64, "0") });
-  return { session, p1, p2 };
-}
-
-/** The entry's view, by id. */
-const getDiaryEntryView = (sessionId: string, diaryEntryId: string) =>
-  getSessionView(store, sessionId).diaryEntries.find((diaryEntry) => diaryEntry.id === diaryEntryId)!;
-
 describe("Margin notes", () => {
   /** An entry with a time at the top of page 1 and, below it, one without, which becomes its margin note. */
   function seedDiaryEntryWithMarginNote() {
@@ -259,3 +237,26 @@ describe("Whether a diary entry goes on", () => {
     expect(getDiaryEntryView(session.id, lastDiaryEntry.id).continuation).toBeNull();
   });
 });
+
+/** Made-up session with two diary scans, one image each. */
+function seed() {
+  const session = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} });
+  const device = store.addDevice({ sessionId: session.id, label: "Tagebuch" });
+  const base = {
+    sessionId: session.id,
+    deviceId: device.id,
+    sourceKind: "diary" as const,
+    originalPath: "/x",
+    sizeBytes: 1,
+    metadata: {},
+    durationMs: null,
+  };
+  const p1 = store.addSource({ ...base, fileName: "S01.jpg", sha256: "1".padStart(64, "0") });
+  const p2 = store.addSource({ ...base, fileName: "S02.jpg", sha256: "2".padStart(64, "0") });
+  return { session, p1, p2 };
+}
+
+/** The entry's view, by id. */
+function getDiaryEntryView(sessionId: string, diaryEntryId: string) {
+  return getSessionView(store, sessionId).diaryEntries.find((diaryEntry) => diaryEntry.id === diaryEntryId)!;
+}

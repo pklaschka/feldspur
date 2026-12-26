@@ -6,9 +6,6 @@ import { Button } from "../../ui/index.ts";
 import { findClearProposals } from "./proposals.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 
-/** From this many clear suggestions on, accepting them all at once is offered; a single one has its own button. */
-const MIN_PROPOSAL_COUNT = 2;
-
 /** Properties of `ClearProposalsButton`. */
 export interface ClearProposalsButtonProps {
   sessionView: SessionView;
@@ -17,6 +14,9 @@ export interface ClearProposalsButtonProps {
   /** Takes the focus where it goes once the button is gone (the search next to it). */
   onFocusLeaving: () => void;
 }
+
+/** From this many clear suggestions on, accepting them all at once is offered; a single one has its own button. */
+const MIN_PROPOSAL_COUNT = 2;
 
 /**
  * “Alle eindeutigen übernehmen” in the head of the task panel, next to the search: accepts every suggestion whose

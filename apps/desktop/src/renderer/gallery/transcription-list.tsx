@@ -20,9 +20,6 @@ const WITHOUT_TRANSCRIPT_LINES_SWITCH_SELECTOR = "main nav button[aria-pressed]"
 /** The search field above the list. */
 const SEARCH_FIELD_SELECTOR = 'main nav input[type="search"]';
 
-const showRoom = (sessionView: SessionView = TRANSCRIPTION_VIEW) =>
-  showRoomWithPlayableRecordings(ROOM_WITH_RECORDING, { getSession: async () => sessionView });
-
 /** The states of the list, in the order of the overview. */
 export const TRANSCRIPTION_LIST_STATES: readonly GalleryState[] = [
   {
@@ -57,3 +54,7 @@ export const TRANSCRIPTION_LIST_STATES: readonly GalleryState[] = [
     render: showRoom(TRANSCRIPTION_VIEW_WITHOUT_CONTEXT),
   },
 ];
+
+function showRoom(sessionView: SessionView = TRANSCRIPTION_VIEW) {
+  return showRoomWithPlayableRecordings(ROOM_WITH_RECORDING, { getSession: async () => sessionView });
+}

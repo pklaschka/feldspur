@@ -5,6 +5,20 @@ import { onPosition, playback } from "../platform/index.ts";
 import { getPlainDateTimeMsAtAxisFraction, type AxisRange } from "./axisRange.ts";
 import { formatMoment } from "./moment.ts";
 
+/** Properties of `SeekableMinimapLine`. */
+export interface SeekableMinimapLineProps {
+  className: string;
+  /** The stretch of time the line spans from edge to edge. */
+  axisRange: AxisRange;
+  /** From when to when the session's content reaches; a click beside it counts as its nearer end. */
+  contentRange: AxisRange;
+  /** As in `Minimap`: the time it stands at, `null` for none; left out, it follows the shared playback. */
+  positionPlainDateTimeMs: number | null | undefined;
+  /** As in `Minimap`: the time asked for, and for a key that steps, which way it stepped. */
+  onSeek: (plainDateTimeMs: number, direction?: MinimapSeekDirection) => void;
+  children: ReactNode;
+}
+
 /** How far the arrow keys go. */
 const STEP_DURATION_MS = toMilliseconds({ minutes: 1 });
 
@@ -43,23 +57,6 @@ const END_KEYS = {
   Home: { rangeEnd: "startPlainDateTimeMs", direction: "later" },
   End: { rangeEnd: "endPlainDateTimeMs", direction: "earlier" },
 } as const satisfies Record<string, { rangeEnd: keyof AxisRange; direction: MinimapSeekDirection }>;
-
-const clampToRange = (range: AxisRange, plainDateTimeMs: number) =>
-  Math.min(range.endPlainDateTimeMs, Math.max(range.startPlainDateTimeMs, plainDateTimeMs));
-
-/** Properties of `SeekableMinimapLine`. */
-export interface SeekableMinimapLineProps {
-  className: string;
-  /** The stretch of time the line spans from edge to edge. */
-  axisRange: AxisRange;
-  /** From when to when the session's content reaches; a click beside it counts as its nearer end. */
-  contentRange: AxisRange;
-  /** As in `Minimap`: the time it stands at, `null` for none; left out, it follows the shared playback. */
-  positionPlainDateTimeMs: number | null | undefined;
-  /** As in `Minimap`: the time asked for, and for a key that steps, which way it stepped. */
-  onSeek: (plainDateTimeMs: number, direction?: MinimapSeekDirection) => void;
-  children: ReactNode;
-}
 
 /**
  * The line of the `Minimap` as a slider over the times of the session: a click asks for the time under the pointer, ←
@@ -117,10 +114,6 @@ export function SeekableMinimapLine(props: SeekableMinimapLineProps) {
   );
 }
 
-/** A moment as the value of the slider: whole seconds from the start of the session's content, kept inside it. */
-const toSliderSeconds = (contentRange: AxisRange, plainDateTimeMs: number) =>
-  Math.round((clampToRange(contentRange, plainDateTimeMs) - contentRange.startPlainDateTimeMs) / SECOND_DURATION_MS);
-
 /**
  * Says to assistive technology which time the slider stands at. While something plays the position changes up to 60
  * times per second, so it is written to the element directly, and only when the minute read out changes.
@@ -162,4 +155,15 @@ function useSliderValueFollowingPosition(
     return onPosition(writeValue);
   }, [startPlainDateTimeMs, endPlainDateTimeMs, positionPlainDateTimeMs, i18n, t]);
   return sliderRef;
+}
+
+/** A moment as the value of the slider: whole seconds from the start of the session's content, kept inside it. */
+function toSliderSeconds(contentRange: AxisRange, plainDateTimeMs: number) {
+  return Math.round(
+    (clampToRange(contentRange, plainDateTimeMs) - contentRange.startPlainDateTimeMs) / SECOND_DURATION_MS,
+  );
+}
+
+function clampToRange(range: AxisRange, plainDateTimeMs: number) {
+  return Math.min(range.endPlainDateTimeMs, Math.max(range.startPlainDateTimeMs, plainDateTimeMs));
 }

@@ -23,9 +23,6 @@ import type { GalleryState } from "./states.tsx";
 
 const ROOM = `/session/${SESSION_ID}/export`;
 
-/** The room with what the main process would answer in this case. */
-const showRoom = (options: ExportStandInOptions = {}, at = ROOM) => showApp(at, createExportStandIns(options));
-
 /** The seven screens of the design. */
 const DESIGN_STATES: readonly GalleryState[] = [
   {
@@ -311,3 +308,8 @@ export const EXPORT_GALLERY_STATES: readonly GalleryState[] = [
   ...ENDED_EXPORT_STATES,
   ...FURTHER_STATES,
 ];
+
+/** The room with what the main process would answer in this case. */
+function showRoom(options: ExportStandInOptions = {}, at = ROOM) {
+  return showApp(at, createExportStandIns(options));
+}

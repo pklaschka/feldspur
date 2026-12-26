@@ -13,15 +13,6 @@ import { renderMontage, type OverlayRenderer } from "../src/montage-video.ts";
 import { createSessionTranscript } from "../src/session-transcript.ts";
 import { hasFFmpeg, makeSyncVideo } from "./fixtures.ts";
 
-/** Is a process still running whose command line names the folder? (pgrep exists on Linux and macOS.) */
-function findRunning(folder: string): string[] {
-  try {
-    return execFileSync("pgrep", ["-f", folder]).toString().trim().split("\n").filter(Boolean);
-  } catch {
-    return []; // pgrep exits with 1 if nothing matches
-  }
-}
-
 // Issue #136: if a segment fails, the others and the audio are terminated before renderMontage returns.
 describe.skipIf(!hasFFmpeg() || process.platform === "win32")("Montage video on an error", () => {
   let folder: string;
@@ -83,3 +74,12 @@ describe.skipIf(!hasFFmpeg() || process.platform === "win32")("Montage video on 
     expect(readdirSync(cacheFolder).filter((fileName) => fileName.endsWith(".mp4"))).toEqual([]);
   });
 });
+
+/** Is a process still running whose command line names the folder? (pgrep exists on Linux and macOS.) */
+function findRunning(folder: string): string[] {
+  try {
+    return execFileSync("pgrep", ["-f", folder]).toString().trim().split("\n").filter(Boolean);
+  } catch {
+    return []; // pgrep exits with 1 if nothing matches
+  }
+}

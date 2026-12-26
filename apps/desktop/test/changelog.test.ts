@@ -29,31 +29,6 @@ afterEach(() => {
   rmSync(folder, { recursive: true, force: true });
 });
 
-/** Made-up session with a recorder and one audio recording, as one step in the history. */
-function seed(title: string, checksum: string) {
-  return store.history.record(`${title} angelegt`, () => {
-    const session = store.addSession({ title, date: "2026-09-14", place: "", extra: {} });
-    const rec = store.addDevice({
-      sessionId: session.id,
-      label: "Rekorder",
-      isReference: true,
-      offsetBasis: "reference",
-    });
-    const audio = store.addSource({
-      sessionId: session.id,
-      deviceId: rec.id,
-      originalPath: "/x",
-      sizeBytes: 1,
-      metadata: {},
-      sourceKind: "audio",
-      fileName: `${title}.m4a`,
-      sha256: checksum.padStart(64, "0"),
-      durationMs: 600_000,
-    });
-    return { session, audio };
-  });
-}
-
 describe("change log in a session's export folder", () => {
   it("contains only changes to this session, including its deleted sources", () => {
     // Given: two sessions, transcribing in both
@@ -244,3 +219,28 @@ describe("labels in the change log", () => {
     expect(formatStepLabel({ label, changes: (tables as string[]).map(change) })).toBe(name);
   });
 });
+
+/** Made-up session with a recorder and one audio recording, as one step in the history. */
+function seed(title: string, checksum: string) {
+  return store.history.record(`${title} angelegt`, () => {
+    const session = store.addSession({ title, date: "2026-09-14", place: "", extra: {} });
+    const rec = store.addDevice({
+      sessionId: session.id,
+      label: "Rekorder",
+      isReference: true,
+      offsetBasis: "reference",
+    });
+    const audio = store.addSource({
+      sessionId: session.id,
+      deviceId: rec.id,
+      originalPath: "/x",
+      sizeBytes: 1,
+      metadata: {},
+      sourceKind: "audio",
+      fileName: `${title}.m4a`,
+      sha256: checksum.padStart(64, "0"),
+      durationMs: 600_000,
+    });
+    return { session, audio };
+  });
+}

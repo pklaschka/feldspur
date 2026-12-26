@@ -18,14 +18,6 @@ const PROJECT: ProjectInfo = {
   sessions: [createProjectSession("s1", "Zoo, erster Tag", "2026-09-14")],
 };
 
-const createRecentProject = (name: string, missing = false): RecentProject => ({
-  path: `/Beispiel/${name}.feldspur`,
-  name,
-  openedAt: "2026-09-21T16:40:00Z",
-  folder: "~/Forschung",
-  missing,
-  lastPlace: null,
-});
 const RECENT = [
   createRecentProject("Zoo"),
   createRecentProject("Otter-Test"),
@@ -34,10 +26,6 @@ const RECENT = [
 
 beforeEach(() => setLocale("de"));
 afterEach(closeApps);
-
-const getRecentProjectRows = () => [...document.querySelectorAll<HTMLElement>("main [data-project-row]")];
-const getButton = (name: string) =>
-  [...document.querySelectorAll("main button")].find((button) => button.textContent.trim() === name);
 
 describe("start page", () => {
   it("names the app, offers a new project and opening one, and lists the recent projects", async () => {
@@ -258,3 +246,21 @@ describe("files dropped where nothing takes them", () => {
     await act(async () => void drag("drop", document.body));
   });
 });
+
+function createRecentProject(name: string, missing = false): RecentProject {
+  return {
+    path: `/Beispiel/${name}.feldspur`,
+    name,
+    openedAt: "2026-09-21T16:40:00Z",
+    folder: "~/Forschung",
+    missing,
+    lastPlace: null,
+  };
+}
+
+function getRecentProjectRows() {
+  return [...document.querySelectorAll<HTMLElement>("main [data-project-row]")];
+}
+function getButton(name: string) {
+  return [...document.querySelectorAll("main button")].find((button) => button.textContent.trim() === name);
+}

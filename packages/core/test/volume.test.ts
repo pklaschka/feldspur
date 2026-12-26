@@ -5,13 +5,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { COMPRESSOR, getAppliedGainDb, VOLUME_TARGET_DB, getAppliedVolume, getVolumeLevelDb } from "../src/volume.ts";
 
-const createSetting = (patch: Partial<Parameters<typeof getAppliedGainDb>[0]> = {}) => ({
-  volumeMode: "auto" as const,
-  volumeManualGainDb: 0,
-  isVolumeCompressed: true,
-  ...patch,
-});
-
 describe("Volume level", () => {
   it("measures what is spoken, long pauses barely change it", () => {
     // Given: 1000 measuring points of speech at −30 dB, plus 9000 measuring points of pause at −75 dB
@@ -65,3 +58,12 @@ describe("gain", () => {
     expect(COMPRESSOR.makeupDb).toBeCloseTo(-0.6 * at0, 1);
   });
 });
+
+function createSetting(patch: Partial<Parameters<typeof getAppliedGainDb>[0]> = {}) {
+  return {
+    volumeMode: "auto" as const,
+    volumeManualGainDb: 0,
+    isVolumeCompressed: true,
+    ...patch,
+  };
+}

@@ -25,9 +25,6 @@ const INSPECTOR_SELECTOR = "main aside";
 /** The task panel showing “Zu entscheiden”, which holds the list of decision points. */
 const TASK_PANEL_SELECTOR = 'section[data-task="decisions"]';
 
-const showTask = (search: string, sessionView: SessionView) =>
-  showApp(`${TASK}${search}`, { getSession: async () => sessionView });
-
 /** The states of the task “Zu entscheiden”. */
 export const TIMELINE_DECISION_STATES: GalleryState[] = [
   {
@@ -112,3 +109,7 @@ export const TIMELINE_DECISION_STATES: GalleryState[] = [
     ),
   },
 ];
+
+function showTask(search: string, sessionView: SessionView) {
+  return showApp(`${TASK}${search}`, { getSession: async () => sessionView });
+}

@@ -28,8 +28,6 @@ const SETTINGS: ExportSettings = {
   videoFps: 25,
   videoQuality: "balanced",
 };
-const getPlainDateTimeMsAt = (hours: number, minutes: number, seconds = 0) =>
-  Date.UTC(2026, 8, 14, hours, minutes, seconds);
 
 describe("Context in the session transcript (issue #108)", () => {
   let folder: string;
@@ -227,3 +225,7 @@ describe("Context in the session transcript (issue #108)", () => {
     expect(createSessionTranscript(store, sessionId).header.montageVideoId).toBe(before);
   });
 });
+
+function getPlainDateTimeMsAt(hours: number, minutes: number, seconds = 0) {
+  return Date.UTC(2026, 8, 14, hours, minutes, seconds);
+}

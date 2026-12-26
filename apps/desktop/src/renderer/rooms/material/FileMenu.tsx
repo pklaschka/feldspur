@@ -13,6 +13,18 @@ import { material, type FileDialogRequest } from "./store.ts";
 import { needsRelink, useRelink } from "./relink.ts";
 import { acceptsTimeEvidence, getContextChoice, isRecording, useSessionChangeMutation } from "../../files/index.ts";
 
+/** What each group of entries in a file's menu needs: the file, its session, and how an entry acts. */
+interface FileMenuItemsProps {
+  source: SourceView;
+  sessionView: SessionView;
+  /** Short label of the file this one continues or belongs to; empty when it hangs on none. */
+  linkedFileLabel: string;
+  /** Changes the session at once; a failure shows as a message. */
+  onChange: (sessionChange: Parameters<ReturnType<typeof useSessionChangeMutation>["mutate"]>[0]) => void;
+  /** Opens the dialog for this file, which the room draws once. */
+  onOpenDialog: (kind: FileDialogRequest["kind"]) => void;
+}
+
 /**
  * The button “⋯” at the end of a file's row with its menu: enter a time of day by hand, put the file under another
  * device, join an image to a page or detach it, treat an image as diary page or photo, mark a recording as the
@@ -80,18 +92,6 @@ export function FileMenu(props: { source: SourceView; sessionView: SessionView; 
       {/* lingui-reset */}
     </MenuButton>
   );
-}
-
-/** What each group of entries in a file's menu needs: the file, its session, and how an entry acts. */
-interface FileMenuItemsProps {
-  source: SourceView;
-  sessionView: SessionView;
-  /** Short label of the file this one continues or belongs to; empty when it hangs on none. */
-  linkedFileLabel: string;
-  /** Changes the session at once; a failure shows as a message. */
-  onChange: (sessionChange: Parameters<ReturnType<typeof useSessionChangeMutation>["mutate"]>[0]) => void;
-  /** Opens the dialog for this file, which the room draws once. */
-  onOpenDialog: (kind: FileDialogRequest["kind"]) => void;
 }
 
 /**

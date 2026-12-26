@@ -1,14 +1,17 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 
-/** The furthest one zooms into a scan page: six times the size at which the whole page fits. */
-const MAX_ZOOM_FACTOR = 6;
-/** One step of the keys and commands: a quarter larger or smaller. */
-const ZOOM_STEP_FACTOR = 1.25;
-/** How much one pixel of the wheel zooms, as the exponent of e; a line of a wheel that reports lines counts more. */
-const WHEEL_ZOOM_PER_PIXEL = 0.004;
-const WHEEL_ZOOM_PER_LINE = 0.05;
-/** The zoom factor is rounded to this fraction (a hundred-thousandth), finer than any step of wheel or touchpad. */
-const ZOOM_ROUNDING = 100_000;
+/** What `useScanPageZoom` gives the view of a scan page. */
+export interface ScanPageZoom {
+  /** 1 = the whole page fits (small scans are enlarged for that), above it zoomed in. */
+  zoomFactor: number;
+  /** Goes on the scrolling element around the page. */
+  stageRef: React.RefObject<HTMLDivElement | null>;
+  zoomIn: () => void;
+  zoomOut: () => void;
+  resetZoom: () => void;
+  canZoomIn: boolean;
+  canZoomOut: boolean;
+}
 
 /** A point in the visible part of the scrolling element, in CSS pixels from its top left corner. */
 interface PointInStage {
@@ -25,18 +28,15 @@ interface AnchoredSpot {
   pointInStage: PointInStage;
 }
 
-/** What `useScanPageZoom` gives the view of a scan page. */
-export interface ScanPageZoom {
-  /** 1 = the whole page fits (small scans are enlarged for that), above it zoomed in. */
-  zoomFactor: number;
-  /** Goes on the scrolling element around the page. */
-  stageRef: React.RefObject<HTMLDivElement | null>;
-  zoomIn: () => void;
-  zoomOut: () => void;
-  resetZoom: () => void;
-  canZoomIn: boolean;
-  canZoomOut: boolean;
-}
+/** The furthest one zooms into a scan page: six times the size at which the whole page fits. */
+const MAX_ZOOM_FACTOR = 6;
+/** One step of the keys and commands: a quarter larger or smaller. */
+const ZOOM_STEP_FACTOR = 1.25;
+/** How much one pixel of the wheel zooms, as the exponent of e; a line of a wheel that reports lines counts more. */
+const WHEEL_ZOOM_PER_PIXEL = 0.004;
+const WHEEL_ZOOM_PER_LINE = 0.05;
+/** The zoom factor is rounded to this fraction (a hundred-thousandth), finer than any step of wheel or touchpad. */
+const ZOOM_ROUNDING = 100_000;
 
 /**
  * The zoom of a scan page, as in v0.5: Ctrl or ⌘ with the wheel zooms at the pointer (also pinching on a touchpad),

@@ -63,9 +63,6 @@ const sessionView = SESSION_VIEW;
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const axisRange = getAxisRange(sessionView)!;
 const tracks = getTracks(sessionView, axisRange);
-/** The kinds of items on a track, each named once. */
-const getItemKinds = (timelineItems: readonly TimelineItem[]) => [...new Set(timelineItems.map((item) => item.kind))];
-const getTrackOfDevice = (label: string) => tracks.find((track) => track.device?.label === label)!;
 
 describe("range of the axis", () => {
   it("spans everything with a position, with room on both sides, on round five minutes", () => {
@@ -1010,3 +1007,11 @@ describe("room “Zeitachse”", () => {
     expect(main.querySelector("a")!.getAttribute("href")).toContain("/material");
   });
 });
+
+/** The kinds of items on a track, each named once. */
+function getItemKinds(timelineItems: readonly TimelineItem[]) {
+  return [...new Set(timelineItems.map((item) => item.kind))];
+}
+function getTrackOfDevice(label: string) {
+  return tracks.find((track) => track.device?.label === label)!;
+}

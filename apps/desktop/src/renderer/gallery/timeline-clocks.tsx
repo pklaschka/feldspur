@@ -39,24 +39,6 @@ const VIEW_WITH_WEAK_PROPOSAL: SessionView = {
   proposals: SESSION_VIEW.proposals.map((proposal) => ({ ...proposal, confidence: 0.3 })),
 };
 
-/**
- * The calls of a session in which the phone's suggestion gets accepted: once it is, the history names the step, so
- * the message with “Rückgängig” appears as in the app.
- */
-function getAcceptingCalls() {
-  let isAccepted = false;
-  return {
-    confirmAnchor: async () => {
-      isAccepted = true;
-      return VIEW_WITH_ACCEPTED_PROPOSAL;
-    },
-    getHistoryState: async () =>
-      isAccepted
-        ? { undo: "Vorschlag übernommen: Handy Testperson A", redo: null, serial: 1 }
-        : { undo: null, redo: null, serial: 0 },
-  };
-}
-
 /** The states of the room “Zeitachse” around the table of clocks, in the order the room lists them. */
 export const TIMELINE_CLOCK_STATES: GalleryState[] = [
   {
@@ -144,3 +126,21 @@ export const TIMELINE_CLOCK_STATES: GalleryState[] = [
     render: showAfterSteps([{ click: `${PHONE_ROW_SELECTOR} td:last-child button:nth-of-type(2)` }], showApp(ROOM)),
   },
 ];
+
+/**
+ * The calls of a session in which the phone's suggestion gets accepted: once it is, the history names the step, so
+ * the message with “Rückgängig” appears as in the app.
+ */
+function getAcceptingCalls() {
+  let isAccepted = false;
+  return {
+    confirmAnchor: async () => {
+      isAccepted = true;
+      return VIEW_WITH_ACCEPTED_PROPOSAL;
+    },
+    getHistoryState: async () =>
+      isAccepted
+        ? { undo: "Vorschlag übernommen: Handy Testperson A", redo: null, serial: 1 }
+        : { undo: null, redo: null, serial: 0 },
+  };
+}

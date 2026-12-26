@@ -19,19 +19,10 @@ import { getAxisRange } from "../src/renderer/session/axisRange.ts";
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const RANGE = getAxisRange(SESSION_VIEW)!;
 const TRACKS = getTracks(SESSION_VIEW, RANGE);
-const getTrack = (deviceId: string) => TRACKS.find((track) => track.device?.id === deviceId)!;
 const PHOTO_TRACK = getTrack("camera");
 const PHONE_TRACK = getTrack("phone");
-/** An item of the axis that is a file; the test fails if it is a diary entry. */
-function getFileItem(item: TimelineItem | undefined): Exclude<TimelineItem, { kind: "diaryEntry" }> {
-  if (item?.kind !== "recording" && item?.kind !== "moment") expect.unreachable("a file on the axis");
-  return item;
-}
-
 const FIRST_PHOTO = getFileItem(PHOTO_TRACK.timelineItems[0]);
-/** The session after the phone's suggestion was accepted: its clock runs 0:12 ahead, its files lie 12 s earlier. */
-const withSyncedPhone = <Device extends { id: string }>(device: Device) =>
-  device.id === "phone" ? { ...device, offsetMs: 12_000, offsetBasis: "anchor" } : device;
+
 const AFTER_ACCEPTING: SessionView = {
   ...SESSION_VIEW,
   devices: SESSION_VIEW.devices.map(withSyncedPhone),
@@ -335,3 +326,18 @@ describe("the time axis while a clock changes", () => {
     expect(getGhosts("Handy Testperson A")).toHaveLength(0);
   });
 });
+
+function getTrack(deviceId: string) {
+  return TRACKS.find((track) => track.device?.id === deviceId)!;
+}
+
+/** An item of the axis that is a file; the test fails if it is a diary entry. */
+function getFileItem(item: TimelineItem | undefined): Exclude<TimelineItem, { kind: "diaryEntry" }> {
+  if (item?.kind !== "recording" && item?.kind !== "moment") expect.unreachable("a file on the axis");
+  return item;
+}
+
+/** The session after the phone's suggestion was accepted: its clock runs 0:12 ahead, its files lie 12 s earlier. */
+function withSyncedPhone<Device extends { id: string }>(device: Device) {
+  return device.id === "phone" ? { ...device, offsetMs: 12_000, offsetBasis: "anchor" } : device;
+}

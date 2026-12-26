@@ -8,29 +8,8 @@ import { getSessionPlainDateTimeMs } from "./material-fixture.ts";
 import { TRANSCRIPTION_VIEW } from "./transcription-fixture.ts";
 import { DESIGN_VOLUME } from "./transcription-playback.tsx";
 
-const getSource = (sourceId: string) => TRANSCRIPTION_VIEW.sources.find((source) => source.id === sourceId)!;
 const VIDEO = getSource("v2");
 const RECORDER = getSource("a1");
-
-/** A line of a recording at a time of day. */
-function createTranscriptLineAt(
-  source: SourceView,
-  transcriptLineId: string,
-  plainDateTimeMs: number,
-  speaker: string,
-  text: string,
-): TranscriptLineView {
-  const atMediaMs = plainDateTimeMs - source.startPlainDateTimeMs!;
-  return {
-    id: transcriptLineId,
-    sourceId: source.id,
-    atMediaMs,
-    plainDateTimeMs,
-    speaker,
-    text,
-    isUnreadImport: false,
-  };
-}
 
 /** The last lines of V-02 as the design shows them: time of day, who speaks, what is said. */
 const DESIGN_TRANSCRIPT_LINES: readonly (readonly [
@@ -129,29 +108,6 @@ const DESIGN_NOTES: SourceNoteView[] = [
   },
 ];
 
-/** The session with the given lines for V-02; everything else as the design shows it. */
-function createViewWithVideoTranscriptLines(videoTranscriptLines: readonly TranscriptLineView[]): SessionView {
-  return {
-    ...TRANSCRIPTION_VIEW,
-    sources: TRANSCRIPTION_VIEW.sources.map((source) => {
-      if (source.id === "f10") return { ...source, startPlainDateTimeMs: getSessionPlainDateTimeMs(10, 41, 0) };
-      if (PHOTO_IDS_AFTER_VIDEO.has(source.id))
-        return { ...source, startPlainDateTimeMs: source.startPlainDateTimeMs! + 15 * 60_000 };
-      if (source.sourceKind === "video" || source.sourceKind === "audio") return { ...source, volume: DESIGN_VOLUME };
-      return source;
-    }),
-    sourceNotes: DESIGN_NOTES,
-    transcriptLines: [
-      ...TRANSCRIPTION_VIEW.transcriptLines.filter(
-        (transcriptLine) => transcriptLine.sourceId !== VIDEO.id && transcriptLine.sourceId !== RECORDER.id,
-      ),
-      RECORDER_TRANSCRIPT_LINE_DURING_VIDEO,
-      ...LATER_RECORDER_TRANSCRIPT_LINES,
-      ...videoTranscriptLines,
-    ],
-  };
-}
-
 /** The session as the design shows it: V-02 with its 38 lines, a line of A-01 and a photo between them. */
 export const DESIGN_VIEW = createViewWithVideoTranscriptLines(VIDEO_TRANSCRIPT_LINES);
 
@@ -193,3 +149,50 @@ export const MISSING_ORIGINAL_VIEW: SessionView = {
     ),
   ],
 };
+
+function getSource(sourceId: string) {
+  return TRANSCRIPTION_VIEW.sources.find((source) => source.id === sourceId)!;
+}
+
+/** A line of a recording at a time of day. */
+function createTranscriptLineAt(
+  source: SourceView,
+  transcriptLineId: string,
+  plainDateTimeMs: number,
+  speaker: string,
+  text: string,
+): TranscriptLineView {
+  const atMediaMs = plainDateTimeMs - source.startPlainDateTimeMs!;
+  return {
+    id: transcriptLineId,
+    sourceId: source.id,
+    atMediaMs,
+    plainDateTimeMs,
+    speaker,
+    text,
+    isUnreadImport: false,
+  };
+}
+
+/** The session with the given lines for V-02; everything else as the design shows it. */
+function createViewWithVideoTranscriptLines(videoTranscriptLines: readonly TranscriptLineView[]): SessionView {
+  return {
+    ...TRANSCRIPTION_VIEW,
+    sources: TRANSCRIPTION_VIEW.sources.map((source) => {
+      if (source.id === "f10") return { ...source, startPlainDateTimeMs: getSessionPlainDateTimeMs(10, 41, 0) };
+      if (PHOTO_IDS_AFTER_VIDEO.has(source.id))
+        return { ...source, startPlainDateTimeMs: source.startPlainDateTimeMs! + 15 * 60_000 };
+      if (source.sourceKind === "video" || source.sourceKind === "audio") return { ...source, volume: DESIGN_VOLUME };
+      return source;
+    }),
+    sourceNotes: DESIGN_NOTES,
+    transcriptLines: [
+      ...TRANSCRIPTION_VIEW.transcriptLines.filter(
+        (transcriptLine) => transcriptLine.sourceId !== VIDEO.id && transcriptLine.sourceId !== RECORDER.id,
+      ),
+      RECORDER_TRANSCRIPT_LINE_DURING_VIDEO,
+      ...LATER_RECORDER_TRANSCRIPT_LINES,
+      ...videoTranscriptLines,
+    ],
+  };
+}

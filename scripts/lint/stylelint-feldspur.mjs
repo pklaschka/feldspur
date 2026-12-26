@@ -18,14 +18,14 @@ const TOKENS = new URL("../../apps/desktop/src/renderer/styles/tokens.css", impo
 const DECLARED = /(--[\w-]+)\s*:/g;
 const USED = /var\(\s*(--[\w-]+)/g;
 
-let tokens;
-
 const knownTokensRule = "feldspur/known-tokens";
 const knownTokensMessages = stylelint.utils.ruleMessages(knownTokensRule, {
   unknown: (name) =>
     `Unknown variable ${name}. A value the design fixes is a token in styles/tokens.css; a variable only this file ` +
     `needs must be set in this file. A misspelt name would silently fall back to nothing.`,
 });
+
+let tokens;
 
 /** Reports `var(--x)` where `--x` is neither a token nor set anywhere in the same file. */
 const knownTokensPlugin = stylelint.createPlugin(knownTokensRule, (on) => (root, result) => {
@@ -45,29 +45,28 @@ const knownTokensPlugin = stylelint.createPlugin(knownTokensRule, (on) => (root,
     }
   });
 });
-knownTokensPlugin.rule.ruleName = knownTokensRule;
-knownTokensPlugin.rule.messages = knownTokensMessages;
 
 const CLASS = /\.(-?[_a-zA-Z][\w-]*)/g;
 
-/** The class every module must have: the file's name with a small first letter (`HitList.module.css` → `hitList`). */
-export function mainClassOf(file) {
-  const name = basename(file).replace(/\.module\.css$/, "");
-  return name.charAt(0).toLowerCase() + name.slice(1);
-}
-
-/** The layer a module belongs to: building blocks in `ui`, everything else (pages, frame, rooms) in `app`. */
-export function layerOf(file) {
-  return file.replaceAll("\\", "/").includes("/renderer/ui/") ? "ui" : "app";
-}
-
-/** Names of all variables `tokens.css` declares; read once per run. */
-function knownTokens() {
-  tokens ??= new Set([...readFileSync(TOKENS, "utf8").matchAll(DECLARED)].map((match) => match[1]));
-  return tokens;
-}
-
 const moduleShapeRule = "feldspur/module-shape";
+
+/** Two classes written out together (`.a.b`); a variant nested as `&.b` is fine. */
+const COMPOUND = /\.[\w-]+\.[_a-zA-Z]/;
+
+/**
+ * A length written out (`12px`, `4.25rem`, `70vh`). Not counted: `em`, which scale with the text
+ * (`letter-spacing: 0.01em`); zero and the whole window are let through by `mayStay`.
+ */
+const LENGTH = /(?<![\w.#-])-?(\d*\.?\d+)(px|rem|ch|vh|vw|vb|vi)\b/g;
+
+const namedLengthsRule = "feldspur/named-lengths";
+
+/** A value that computes: there a length is a name, so the calculation reads as what it means. */
+const COMPUTES = /\b(calc|clamp|min|max)\(/;
+
+knownTokensPlugin.rule.ruleName = knownTokensRule;
+knownTokensPlugin.rule.messages = knownTokensMessages;
+
 const moduleShapeMessages = stylelint.utils.ruleMessages(moduleShapeRule, {
   layer: (layer) =>
     `Everything in this module belongs inside \`@layer ${layer} { … }\`. Without its layer a rule would win over ` +
@@ -83,9 +82,6 @@ const moduleShapeMessages = stylelint.utils.ruleMessages(moduleShapeRule, {
     "carry is a variant from the component's table (`primary: styles.primary`), written nested as `&.primary` " +
     "inside the class it varies. A state is an attribute (`aria-current`, `:disabled`, `[data-open]`).",
 });
-
-/** Two classes written out together (`.a.b`); a variant nested as `&.b` is fine. */
-const COMPOUND = /\.[\w-]+\.[_a-zA-Z]/;
 
 /** Checks layer, main class, prefixes and compound classes of a `*.module.css`. */
 const moduleShapePlugin = stylelint.createPlugin(moduleShapeRule, (on) => (root, result) => {
@@ -113,19 +109,6 @@ const moduleShapePlugin = stylelint.createPlugin(moduleShapeRule, (on) => (root,
 moduleShapePlugin.rule.ruleName = moduleShapeRule;
 moduleShapePlugin.rule.messages = moduleShapeMessages;
 
-/**
- * A length written out (`12px`, `4.25rem`, `70vh`). Not counted: `em`, which scale with the text
- * (`letter-spacing: 0.01em`); zero and the whole window are let through by `mayStay`.
- */
-const LENGTH = /(?<![\w.#-])-?(\d*\.?\d+)(px|rem|ch|vh|vw|vb|vi)\b/g;
-
-/**
- * Whether a written length may stay: zero or the whole window (`100vw`). A pixel is no exception: a line is
- * `var(--hairline)`, any other pixel says what it is for (`--press: 1px`).
- */
-const mayStay = (number, unit) => Number(number) === 0 || (number === "100" && unit.startsWith("v"));
-
-const namedLengthsRule = "feldspur/named-lengths";
 const namedLengthsMessages = stylelint.utils.ruleMessages(namedLengthsRule, {
   raw: (length) =>
     `\`${length}\` written out. A measure gets a name that says what it is: a token from styles/tokens.css if the ` +
@@ -136,9 +119,6 @@ const namedLengthsMessages = stylelint.utils.ruleMessages(namedLengthsRule, {
     `(\`--border: var(--hairline);\`, \`--gap: 6px;\`); a calculation then combines names only, so it reads as what ` +
     `it means (\`calc(var(--head-line) + var(--border))\`).`,
 });
-
-/** A value that computes: there a length is a name, so the calculation reads as what it means. */
-const COMPUTES = /\b(calc|clamp|min|max)\(/;
 
 /** Reports lengths written out in a CSS Module's declarations; setting a named variable is where they belong. */
 const namedLengthsPlugin = stylelint.createPlugin(namedLengthsRule, (on) => (root, result) => {
@@ -160,3 +140,28 @@ namedLengthsPlugin.rule.ruleName = namedLengthsRule;
 namedLengthsPlugin.rule.messages = namedLengthsMessages;
 
 export default [knownTokensPlugin, moduleShapePlugin, namedLengthsPlugin];
+
+/** The class every module must have: the file's name with a small first letter (`HitList.module.css` → `hitList`). */
+export function mainClassOf(file) {
+  const name = basename(file).replace(/\.module\.css$/, "");
+  return name.charAt(0).toLowerCase() + name.slice(1);
+}
+
+/** The layer a module belongs to: building blocks in `ui`, everything else (pages, frame, rooms) in `app`. */
+export function layerOf(file) {
+  return file.replaceAll("\\", "/").includes("/renderer/ui/") ? "ui" : "app";
+}
+
+/** Names of all variables `tokens.css` declares; read once per run. */
+function knownTokens() {
+  tokens ??= new Set([...readFileSync(TOKENS, "utf8").matchAll(DECLARED)].map((match) => match[1]));
+  return tokens;
+}
+
+/**
+ * Whether a written length may stay: zero or the whole window (`100vw`). A pixel is no exception: a line is
+ * `var(--hairline)`, any other pixel says what it is for (`--press: 1px`).
+ */
+function mayStay(number, unit) {
+  return Number(number) === 0 || (number === "100" && unit.startsWith("v"));
+}

@@ -20,8 +20,13 @@ const electron = vi.hoisted(() => ({
   /** What the system answers when a folder is to be shown: empty once it opened, otherwise its message. */
   openPathAnswer: "",
 }));
-const waitForDialog = () =>
-  new Promise<{ canceled: boolean; filePath?: string; filePaths: string[] }>((res) => (electron.dialog = res));
+
+const SWITCHED = "main/state.projectSwitched";
+
+let callCount = 0;
+/** The development log (`handle.ts`), where the switch is expected to appear instead of in the test output. */
+let log: MockInstance<typeof console.error>;
+
 vi.mock("electron", () => ({
   app: {
     getPath: () => folder,
@@ -45,14 +50,7 @@ vi.mock("electron", () => ({
  * the project while the main process is in the middle of collecting. Without a held reading, the real one runs.
  */
 const heldReading = vi.hoisted(() => ({ isHeld: false, wasCancelled: false }));
-/** Reading that waits until its signal is cancelled, then notes that and fails with the signal's reason. */
-const holdUntilCancelled = (abortSignal: AbortSignal | undefined) =>
-  new Promise<never>((_resolve, reject) =>
-    abortSignal?.addEventListener("abort", () => {
-      heldReading.wasCancelled = true;
-      reject(abortSignal.reason);
-    }),
-  );
+
 vi.mock("@feldspur/media", async (importOriginal) => {
   const media = await importOriginal<typeof import("@feldspur/media")>();
   return {
@@ -70,23 +68,6 @@ registerIpc();
 // Otherwise set by the build (vite.config.ts); the export names the release date in the LIESMICH.
 vi.stubGlobal("__FELDSPUR_RELEASED__", "2026-01-01");
 
-/** Like the bridge: take the answer out of the envelope, throw an error in it as `FeldspurError`. */
-const call = async (channel: string, ...args: unknown[]) => {
-  const reply = (await electron.handlers.get(channel)!({ sender: fakeWebContents() }, ...args)) as IpcReply<unknown>;
-  if (reply.ok) return reply.value;
-  throw restoreFromWire(reply.error);
-};
-
-/** Close the open dialog with this choice as soon as it has opened. */
-async function answerDialog(path: string): Promise<void> {
-  await vi.waitFor(() => expect(electron.dialog).not.toBeNull());
-  electron.dialog!({ canceled: false, filePath: path, filePaths: [path] });
-  electron.dialog = null;
-}
-
-let callCount = 0;
-/** The development log (`handle.ts`), where the switch is expected to appear instead of in the test output. */
-let log: MockInstance<typeof console.error>;
 beforeEach(() => {
   electron.dialog = null;
   log = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -97,8 +78,6 @@ afterAll(() => {
   closeStore();
   rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
-
-const SWITCHED = "main/state.projectSwitched";
 
 describe("project switch during a file dialog", () => {
   it.each`
@@ -290,3 +269,31 @@ describe("project switch while the originals of the project are checked", () => 
     await expect(call(IPC.checkProjectOriginals)).resolves.toBeDefined();
   });
 });
+
+function waitForDialog() {
+  return new Promise<{ canceled: boolean; filePath?: string; filePaths: string[] }>((res) => (electron.dialog = res));
+}
+
+/** Reading that waits until its signal is cancelled, then notes that and fails with the signal's reason. */
+function holdUntilCancelled(abortSignal: AbortSignal | undefined) {
+  return new Promise<never>((_resolve, reject) =>
+    abortSignal?.addEventListener("abort", () => {
+      heldReading.wasCancelled = true;
+      reject(abortSignal.reason);
+    }),
+  );
+}
+
+/** Like the bridge: take the answer out of the envelope, throw an error in it as `FeldspurError`. */
+async function call(channel: string, ...args: unknown[]) {
+  const reply = (await electron.handlers.get(channel)!({ sender: fakeWebContents() }, ...args)) as IpcReply<unknown>;
+  if (reply.ok) return reply.value;
+  throw restoreFromWire(reply.error);
+}
+
+/** Close the open dialog with this choice as soon as it has opened. */
+async function answerDialog(path: string): Promise<void> {
+  await vi.waitFor(() => expect(electron.dialog).not.toBeNull());
+  electron.dialog!({ canceled: false, filePath: path, filePaths: [path] });
+  electron.dialog = null;
+}

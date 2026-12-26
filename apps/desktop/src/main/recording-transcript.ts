@@ -25,6 +25,13 @@ import type {
   TranscriptLinePatch,
 } from "../shared/api.ts";
 
+/** A transcript file as `readRecordingTranscriptFile` returns it. */
+interface RecordingTranscriptFile extends ReturnType<typeof parseRecordingTranscript> {
+  path: string;
+  /** Name of the file without its folder. */
+  fileName: string;
+}
+
 const E = defineErrors("main/recording-transcript", {
   notAv: defineStateError<{ label: string }>(),
   splitOutsideTranscriptLine: defineInputError(),
@@ -36,21 +43,8 @@ export type RecordingTranscriptErrors = ErrorsOf<typeof E>;
 
 const AUDIO_VIDEO_KINDS = new Set(["audio", "video"]);
 
-/** Clamp a point to the length of the recording. */
-function clampAt(store: ProjectStore, sourceId: string, atMediaMs: number): number {
-  if (!Number.isFinite(atMediaMs))
-    throw createBugError("main/recording-transcript", "point in the recording is not a finite number");
-  const source = store.getSource(sourceId);
-  const max = source.durationMs ?? Number.MAX_SAFE_INTEGER;
-  return Math.min(Math.max(0, Math.round(atMediaMs)), max);
-}
-
-/** The recording with this id; fails for anything that is neither audio nor video. */
-function getRecording(store: ProjectStore, sourceId: string): Source {
-  const source = store.getSource(sourceId);
-  if (!AUDIO_VIDEO_KINDS.has(source.sourceKind)) throw E.notAv({ label: source.label });
-  return source;
-}
+/** How far after the end of the recording an imported line may begin; it then moves to the end. */
+const IMPORT_END_TOLERANCE_DURATION_MS = toMilliseconds({ seconds: 1 });
 
 /** New line at a point in the recording; speaker and text without surrounding whitespace. */
 export function addTranscriptLine(
@@ -144,27 +138,6 @@ export async function readRecordingTranscriptFile(path: string): Promise<Recordi
   return { path, fileName, ...parseRecordingTranscript(decodeRecordingTranscriptFile(bytes), fileName) };
 }
 
-/** A transcript file as `readRecordingTranscriptFile` returns it. */
-interface RecordingTranscriptFile extends ReturnType<typeof parseRecordingTranscript> {
-  path: string;
-  /** Name of the file without its folder. */
-  fileName: string;
-}
-
-/** How far after the end of the recording an imported line may begin; it then moves to the end. */
-const IMPORT_END_TOLERANCE_DURATION_MS = toMilliseconds({ seconds: 1 });
-
-/** The lines of a transcript file that lie inside the recording. */
-function getTranscriptLinesInsideRecording(
-  recording: Source,
-  transcriptLines: readonly ImportedTranscriptLine[],
-): ImportedTranscriptLine[] {
-  const endMediaMs = recording.durationMs ?? Number.MAX_SAFE_INTEGER;
-  return transcriptLines
-    .filter((transcriptLine) => transcriptLine.atMediaMs <= endMediaMs + IMPORT_END_TOLERANCE_DURATION_MS)
-    .map((transcriptLine) => ({ ...transcriptLine, atMediaMs: Math.min(transcriptLine.atMediaMs, endMediaMs) }));
-}
-
 /** What importing a transcript file into a recording would bring; changes nothing. */
 export function previewTranscriptLines(
   store: ProjectStore,
@@ -233,4 +206,31 @@ export function markTranscriptLinesRead(store: ProjectStore, transcriptLineIds: 
   const sourceId =
     store.markTranscriptLinesRead(transcriptLineIds)[0] ?? store.getTranscriptLine(firstTranscriptLineId).sourceId;
   return store.getSource(sourceId).sessionId;
+}
+
+/** Clamp a point to the length of the recording. */
+function clampAt(store: ProjectStore, sourceId: string, atMediaMs: number): number {
+  if (!Number.isFinite(atMediaMs))
+    throw createBugError("main/recording-transcript", "point in the recording is not a finite number");
+  const source = store.getSource(sourceId);
+  const max = source.durationMs ?? Number.MAX_SAFE_INTEGER;
+  return Math.min(Math.max(0, Math.round(atMediaMs)), max);
+}
+
+/** The recording with this id; fails for anything that is neither audio nor video. */
+function getRecording(store: ProjectStore, sourceId: string): Source {
+  const source = store.getSource(sourceId);
+  if (!AUDIO_VIDEO_KINDS.has(source.sourceKind)) throw E.notAv({ label: source.label });
+  return source;
+}
+
+/** The lines of a transcript file that lie inside the recording. */
+function getTranscriptLinesInsideRecording(
+  recording: Source,
+  transcriptLines: readonly ImportedTranscriptLine[],
+): ImportedTranscriptLine[] {
+  const endMediaMs = recording.durationMs ?? Number.MAX_SAFE_INTEGER;
+  return transcriptLines
+    .filter((transcriptLine) => transcriptLine.atMediaMs <= endMediaMs + IMPORT_END_TOLERANCE_DURATION_MS)
+    .map((transcriptLine) => ({ ...transcriptLine, atMediaMs: Math.min(transcriptLine.atMediaMs, endMediaMs) }));
 }

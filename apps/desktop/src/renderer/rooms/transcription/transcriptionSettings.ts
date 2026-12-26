@@ -5,16 +5,6 @@
  */
 import { toMilliseconds } from "@feldspur/core/time";
 
-/** How much time the waveform can show at once (“Ausschnitt”: 10 s, 30 s, 2 min), in ms, shortest first. */
-export const WAVEFORM_WINDOW_DURATIONS_MS: readonly number[] = [
-  toMilliseconds({ seconds: 10 }),
-  toMilliseconds({ seconds: 30 }),
-  toMilliseconds({ minutes: 2 }),
-];
-
-/** The tempos the playback offers (“Tempo 0,5×” to “2,0×”), slowest first; 1 is the recording's own. */
-export const PLAYBACK_RATES: readonly number[] = [0.5, 0.75, 1, 1.25, 1.5, 2];
-
 /** How one likes to listen and read in the room, on this machine. */
 export interface TranscriptionSettings {
   /** How much time the waveform shows (“Ausschnitt”), in ms: one of `WAVEFORM_WINDOW_DURATIONS_MS`. */
@@ -33,6 +23,16 @@ export type TranscriptionSettingsEvent =
   | { type: "setPlaybackRate"; playbackRate: number }
   /** “Andere Spuren zeigen” was switched. */
   | { type: "toggleExternalTranscriptItems" };
+
+/** How much time the waveform can show at once (“Ausschnitt”: 10 s, 30 s, 2 min), in ms, shortest first. */
+export const WAVEFORM_WINDOW_DURATIONS_MS: readonly number[] = [
+  toMilliseconds({ seconds: 10 }),
+  toMilliseconds({ seconds: 30 }),
+  toMilliseconds({ minutes: 2 }),
+];
+
+/** The tempos the playback offers (“Tempo 0,5×” to “2,0×”), slowest first; 1 is the recording's own. */
+export const PLAYBACK_RATES: readonly number[] = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
 /** The settings before anyone chose: 30 s, the recording's own tempo, other tracks shown. */
 export const DEFAULT_SETTINGS: TranscriptionSettings = {

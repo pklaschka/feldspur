@@ -13,19 +13,6 @@ import { MessagePage } from "../../ui/index.ts";
 import { ExportRoomContent } from "./ExportRoomContent.tsx";
 import styles from "./Room.module.css";
 
-/** The placeholder while the room asks what it shows of the session: the two columns as muted surfaces. */
-function ExportRoomSkeleton() {
-  return (
-    <section className={styles.skeleton}>
-      <output data-visually-hidden>
-        <Trans comment="Room “Ausgabe”, read out only, while the room asks what lies in the export folder">
-          Die Ausgabe wird geladen.
-        </Trans>
-      </output>
-    </section>
-  );
-}
-
 /**
  * The room “Ausgabe” of a session. While it asks what it shows, a placeholder stands in the columns' place; if that
  * fails, the error. The last answer stays while the room asks again (after every change of the session or the
@@ -48,6 +35,19 @@ export function ExportRoom({ sessionId }: { sessionId: string }) {
   return (
     <section className={styles.room} aria-labelledby={headingId}>
       <ExportRoomContent sessionView={sessionView} sessionExportOverview={overviewQuery.data} headingId={headingId} />
+    </section>
+  );
+}
+
+/** The placeholder while the room asks what it shows of the session: the two columns as muted surfaces. */
+function ExportRoomSkeleton() {
+  return (
+    <section className={styles.skeleton}>
+      <output data-visually-hidden>
+        <Trans comment="Room “Ausgabe”, read out only, while the room asks what lies in the export folder">
+          Die Ausgabe wird geladen.
+        </Trans>
+      </output>
     </section>
   );
 }

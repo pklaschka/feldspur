@@ -24,6 +24,9 @@ import { usePlatform } from "../platform/index.ts";
 import { Button, cx, LinkButton, Sheet, Table } from "../ui/index.ts";
 import styles from "./Metrics.module.css";
 
+/** What was copied last, for the status line; `failed` when copying did not work, `null` before anything was copied. */
+type CopyOutcome = CopyFormat | "failed" | null;
+
 /** The ways to copy the tables. */
 const COPY_FORMATS = {
   /** HTML and text, so that a word processor pastes real tables. */
@@ -35,42 +38,6 @@ type CopyFormat = keyof typeof COPY_FORMATS;
 
 /** A cell with at most this many characters stays on one line; a longer one breaks (`.cell` in the stylesheet). */
 const SHORT_CELL_MAX_LENGTH = 24;
-
-/** What was copied last, for the status line; `failed` when copying did not work, `null` before anything was copied. */
-type CopyOutcome = CopyFormat | "failed" | null;
-
-/**
- * Copying the tables, and what came of the last copy for the status line. The outcome belongs to one choice of
- * sessions: with another choice it is gone.
- *
- * @returns `copyTables` (takes the format) and `shownCopyOutcome`, `null` while nothing was copied for this choice.
- */
-function useMethodsTablesCopy(
-  chosenSessions: readonly OverviewSession[],
-  methodsTables: MethodsTable[],
-  softwareLine: string,
-) {
-  const platform = usePlatform();
-  const chosenSessionsKey = chosenSessions.map((session) => session.sessionId).join(" ");
-  const [lastCopy, setLastCopy] = useState<{ copyOutcome: CopyOutcome; chosenSessionsKey: string }>({
-    copyOutcome: null,
-    chosenSessionsKey,
-  });
-  const copyTables = (copyFormat: CopyFormat) =>
-    void (
-      copyFormat === "table"
-        ? platform.copyTable(
-            formatMethodsHtml(methodsTables, softwareLine),
-            formatMethodsPlainText(methodsTables, softwareLine),
-          )
-        : platform.copyText(formatMethodsMarkdown(methodsTables, softwareLine))
-    ).then(
-      () => setLastCopy({ copyOutcome: copyFormat, chosenSessionsKey }),
-      () => setLastCopy({ copyOutcome: "failed", chosenSessionsKey }),
-    );
-  const shownCopyOutcome = lastCopy.chosenSessionsKey === chosenSessionsKey ? lastCopy.copyOutcome : null;
-  return { copyTables, shownCopyOutcome };
-}
 
 /**
  * The sheet “Kennwerte für den Methodenteil” on the overview: two tables over the sessions that have a tick in the
@@ -256,4 +223,37 @@ function MethodsTableView(props: { methodsTable: MethodsTable }) {
       </tbody>
     </Table>
   );
+}
+
+/**
+ * Copying the tables, and what came of the last copy for the status line. The outcome belongs to one choice of
+ * sessions: with another choice it is gone.
+ *
+ * @returns `copyTables` (takes the format) and `shownCopyOutcome`, `null` while nothing was copied for this choice.
+ */
+function useMethodsTablesCopy(
+  chosenSessions: readonly OverviewSession[],
+  methodsTables: MethodsTable[],
+  softwareLine: string,
+) {
+  const platform = usePlatform();
+  const chosenSessionsKey = chosenSessions.map((session) => session.sessionId).join(" ");
+  const [lastCopy, setLastCopy] = useState<{ copyOutcome: CopyOutcome; chosenSessionsKey: string }>({
+    copyOutcome: null,
+    chosenSessionsKey,
+  });
+  const copyTables = (copyFormat: CopyFormat) =>
+    void (
+      copyFormat === "table"
+        ? platform.copyTable(
+            formatMethodsHtml(methodsTables, softwareLine),
+            formatMethodsPlainText(methodsTables, softwareLine),
+          )
+        : platform.copyText(formatMethodsMarkdown(methodsTables, softwareLine))
+    ).then(
+      () => setLastCopy({ copyOutcome: copyFormat, chosenSessionsKey }),
+      () => setLastCopy({ copyOutcome: "failed", chosenSessionsKey }),
+    );
+  const shownCopyOutcome = lastCopy.chosenSessionsKey === chosenSessionsKey ? lastCopy.copyOutcome : null;
+  return { copyTables, shownCopyOutcome };
 }

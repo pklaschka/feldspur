@@ -22,6 +22,17 @@ import type { OverlayFrame, OverlayHeader } from "../src/montage-video.ts";
 import { getSessionTranscriptOptions } from "../src/session-transcript.ts";
 import { makeDiaryPage, makePhoto, makeSyncAudio, makeSyncVideo, runFFmpeg, SMALL } from "./fixtures.ts";
 
+export interface ExportDay {
+  folder: string;
+  /** Folder with the originals. */
+  rawFolder: string;
+  /** Folder the export goes to; created by the first one. */
+  outFolder: string;
+  projectPath: string;
+  store: ProjectStore;
+  sessionId: Id;
+}
+
 /** Common part of the file names of its export. */
 export const BASE_NAME = "2026-09-14_Testmarkt";
 
@@ -36,96 +47,7 @@ export const DAY_SETTINGS: ExportSettings = {
   videoFps: SMALL.fps,
 };
 
-export interface ExportDay {
-  folder: string;
-  /** Folder with the originals. */
-  rawFolder: string;
-  /** Folder the export goes to; created by the first one. */
-  outFolder: string;
-  projectPath: string;
-  store: ProjectStore;
-  sessionId: Id;
-}
-
-export async function createExportDay(): Promise<ExportDay> {
-  const folder = mkdtempSync(join(tmpdir(), "feldspur-export-day-"));
-  const rawFolder = join(folder, "roh");
-  mkdirSync(rawFolder);
-  makeSyncAudio(join(rawFolder, "ZOOM0001.m4a"), {
-    seconds: 6,
-    creationTime: "2026-09-14T08:15:00.000000Z",
-    talk: [[0, 5]],
-  });
-  makeSyncVideo(join(rawFolder, "C0001.MP4"), {
-    seconds: 3,
-    creationTime: "2026-09-14T08:15:01.000000Z",
-    talk: [[0, 2]],
-  });
-  makePhoto(join(rawFolder, "IMG_20260914_101503.jpg"), "0x8a4fbf");
-  makeDiaryPage(join(rawFolder, "Tagebuch_S01.jpg"), 1);
-  const projectPath = join(folder, "Projekt.feldspur");
-  const store = ProjectStore.create(projectPath, { projectName: "Test" });
-  const sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14" }).id;
-  applyImport(store, sessionId, await scanPaths([rawFolder]));
-  const day = { folder, rawFolder, outFolder: join(folder, "Ausgabe"), projectPath, store, sessionId };
-  store.setReferenceDevice(findSource(day, "ZOOM0001.m4a").deviceId!);
-  store.addDiaryEntry({
-    sessionId,
-    frames: [{ sourceId: findSource(day, "Tagebuch_S01.jpg").id, x: 0, y: 0, width: 1, height: 0.5 }],
-    notedAtPlainDateTimeMs: Date.UTC(2026, 8, 14, 10, 15, 2),
-    diaryEntryMode: "short",
-    shortText: "Ankunft",
-  });
-  return day;
-}
-
-export function removeExportDay(day: ExportDay | undefined): void {
-  day?.store.close();
-  if (day) rmSync(day.folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
-}
-
-export const findSource = ({ store, sessionId }: ExportDay, fileName: string) =>
-  store.listSources(sessionId).find((source) => source.fileName === fileName)!;
-
-/** The same day with a copy of the project file, so that a test can change it without the others noticing. */
-export function branchExportDay(day: ExportDay, name: string): ExportDay {
-  const projectPath = join(day.folder, `${name}.feldspur`);
-  day.store.backupTo(projectPath);
-  return { ...day, projectPath, store: ProjectStore.open(projectPath) };
-}
-
-/** Another export folder with the same day, as if copied with everything in it. */
-export function copyFolder(fromFolder: string, toFolder: string): void {
-  mkdirSync(toFolder, { recursive: true });
-  for (const fileName of readdirSync(fromFolder)) copyFileSync(join(fromFolder, fileName), join(toFolder, fileName));
-}
-
 let transparentPng: Buffer | null = null;
-/** Overlays without content; what they show is not what these tests are about. */
-export async function drawNothing(
-  _header: OverlayHeader,
-  frames: OverlayFrame[],
-  format: MontageFormat,
-): Promise<Buffer[]> {
-  transparentPng ??= runFFmpeg(
-    "-f",
-    "lavfi",
-    "-i",
-    `color=c=black@0:size=${(format.height * 16) / 9}x${format.height},format=rgba`,
-    "-frames:v",
-    "1",
-    "-f",
-    "image2pipe",
-    "-c:v",
-    "png",
-    "-",
-  );
-  return frames.map(() => transparentPng!);
-}
-
-/** The session's export into the folder of the day, as the app looks it up: every folder has its own record. */
-const findRecordOfOutFolder = ({ store, sessionId, outFolder }: ExportDay) =>
-  store.listExportRecords(sessionId).find(({ folder }) => folder === outFolder) ?? null;
 
 /** Exports as the app does: options from the settings, with the session's last export in the same folder. */
 export async function exportDay(
@@ -180,6 +102,82 @@ export async function exportDay(
   return result;
 }
 
+export async function createExportDay(): Promise<ExportDay> {
+  const folder = mkdtempSync(join(tmpdir(), "feldspur-export-day-"));
+  const rawFolder = join(folder, "roh");
+  mkdirSync(rawFolder);
+  makeSyncAudio(join(rawFolder, "ZOOM0001.m4a"), {
+    seconds: 6,
+    creationTime: "2026-09-14T08:15:00.000000Z",
+    talk: [[0, 5]],
+  });
+  makeSyncVideo(join(rawFolder, "C0001.MP4"), {
+    seconds: 3,
+    creationTime: "2026-09-14T08:15:01.000000Z",
+    talk: [[0, 2]],
+  });
+  makePhoto(join(rawFolder, "IMG_20260914_101503.jpg"), "0x8a4fbf");
+  makeDiaryPage(join(rawFolder, "Tagebuch_S01.jpg"), 1);
+  const projectPath = join(folder, "Projekt.feldspur");
+  const store = ProjectStore.create(projectPath, { projectName: "Test" });
+  const sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14" }).id;
+  applyImport(store, sessionId, await scanPaths([rawFolder]));
+  const day = { folder, rawFolder, outFolder: join(folder, "Ausgabe"), projectPath, store, sessionId };
+  store.setReferenceDevice(findSource(day, "ZOOM0001.m4a").deviceId!);
+  store.addDiaryEntry({
+    sessionId,
+    frames: [{ sourceId: findSource(day, "Tagebuch_S01.jpg").id, x: 0, y: 0, width: 1, height: 0.5 }],
+    notedAtPlainDateTimeMs: Date.UTC(2026, 8, 14, 10, 15, 2),
+    diaryEntryMode: "short",
+    shortText: "Ankunft",
+  });
+  return day;
+}
+
+export function removeExportDay(day: ExportDay | undefined): void {
+  day?.store.close();
+  if (day) rmSync(day.folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+}
+
+export function findSource({ store, sessionId }: ExportDay, fileName: string) {
+  return store.listSources(sessionId).find((source) => source.fileName === fileName)!;
+}
+
+/** The same day with a copy of the project file, so that a test can change it without the others noticing. */
+export function branchExportDay(day: ExportDay, name: string): ExportDay {
+  const projectPath = join(day.folder, `${name}.feldspur`);
+  day.store.backupTo(projectPath);
+  return { ...day, projectPath, store: ProjectStore.open(projectPath) };
+}
+
+/** Another export folder with the same day, as if copied with everything in it. */
+export function copyFolder(fromFolder: string, toFolder: string): void {
+  mkdirSync(toFolder, { recursive: true });
+  for (const fileName of readdirSync(fromFolder)) copyFileSync(join(fromFolder, fileName), join(toFolder, fileName));
+}
+
+/** Overlays without content; what they show is not what these tests are about. */
+export async function drawNothing(
+  _header: OverlayHeader,
+  frames: OverlayFrame[],
+  format: MontageFormat,
+): Promise<Buffer[]> {
+  transparentPng ??= runFFmpeg(
+    "-f",
+    "lavfi",
+    "-i",
+    `color=c=black@0:size=${(format.height * 16) / 9}x${format.height},format=rgba`,
+    "-frames:v",
+    "1",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "png",
+    "-",
+  );
+  return frames.map(() => transparentPng!);
+}
+
 /** What the room “Ausgabe” announces for the next export, by kind. */
 export function getNextActions(day: ExportDay, exportSettings: ExportSettings = DAY_SETTINGS) {
   const { store, sessionId, outFolder } = day;
@@ -189,4 +187,9 @@ export function getNextActions(day: ExportDay, exportSettings: ExportSettings = 
     sessionExportFolder: outFolder,
   });
   return Object.fromEntries(plannedFiles.map(({ exportFileKind, nextAction }) => [exportFileKind, nextAction]));
+}
+
+/** The session's export into the folder of the day, as the app looks it up: every folder has its own record. */
+function findRecordOfOutFolder({ store, sessionId, outFolder }: ExportDay) {
+  return store.listExportRecords(sessionId).find(({ folder }) => folder === outFolder) ?? null;
 }

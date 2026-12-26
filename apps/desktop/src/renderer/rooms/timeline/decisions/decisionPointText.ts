@@ -27,5 +27,6 @@ export function formatFileCount(sources: readonly Pick<SourceView, "sourceKind">
 }
 
 /** A time of day with seconds, as the evidence of a decision point names it: “10:24:12”. */
-export const toPlainTimeStringWithSeconds = (plainDateTimeMs: PlainDateTimeMs): string =>
-  toPlainTimeString(plainDateTimeMs, { smallestUnit: "second" });
+export function toPlainTimeStringWithSeconds(plainDateTimeMs: PlainDateTimeMs): string {
+  return toPlainTimeString(plainDateTimeMs, { smallestUnit: "second" });
+}

@@ -35,68 +35,104 @@ import { openProjectFromOutside, setProjectSaving } from "./project-switch.ts";
 import { closeWhenSystemSessionEnds, saveBeforeClosing } from "./window-closing.ts";
 import { recoverWindow } from "./window-recovery.ts";
 
-/**
- * App icon for the window (Linux/Windows) and “About Feldspur”: in the package under resources/, during development
- * from packaging/.
- */
-function findAppIcon(): string | undefined {
-  const candidates = [
-    join(process.resourcesPath ?? "", "icon.png"),
-    join(app.getAppPath(), "..", "..", "packaging", "icon.png"),
-  ];
-  return candidates.find((candidatePath) => existsSync(candidatePath));
-}
-
-/**
- * The address of the Vite server while developing (`vp run dev` sets `FELDSPUR_DEV_URL`), otherwise `undefined`. The
- * packaged app ignores the variable: the window has the preload's access to files and must never show a page from
- * elsewhere.
- */
-function getDevServerUrl(): string | undefined {
-  return app.isPackaged ? undefined : process.env.FELDSPUR_DEV_URL;
-}
-
 /** The texts of a question before the window closes or another project opens. */
 type LeavingQuestionTexts = Record<"stayButton" | "leaveButton" | "message" | "detail", NativeTextKey>;
-
-/** Asks in a system message box whether what `window` shows is left; staying is what Enter and Escape do. */
-function isLeavingConfirmed(
-  window: BrowserWindow,
-  { stayButton, leaveButton, message, detail }: LeavingQuestionTexts,
-): boolean {
-  // The question belongs to the window and would wait unseen with a minimized one.
-  if (window.isMinimized()) window.restore();
-  const buttonIndex = dialog.showMessageBoxSync(window, {
-    type: "warning",
-    buttons: [getNativeText(stayButton), getNativeText(leaveButton)],
-    defaultId: 0,
-    cancelId: 0,
-    message: getNativeText(message),
-    detail: getNativeText(detail),
-  });
-  return buttonIndex === 1;
-}
 
 /** The texts of a question about a page that crashed or hangs. */
 type RecoveryQuestionTexts = Record<"yesButton" | "noButton" | "message" | "detail", NativeTextKey>;
 
-/** Asks in a system message box about the page of `window`; Escape means no, and so does `abortSignal`, which closes it. */
-async function askInMessageBox(
-  window: BrowserWindow,
-  { yesButton, noButton, message, detail }: RecoveryQuestionTexts,
-  abortSignal?: AbortSignal,
-): Promise<boolean> {
-  const { response } = await dialog.showMessageBox(window, {
-    type: "warning",
-    buttons: [getNativeText(yesButton), getNativeText(noButton)],
-    defaultId: 0,
-    cancelId: 1,
-    message: getNativeText(message),
-    detail: getNativeText(detail),
-    ...(abortSignal && { signal: abortSignal }),
-  });
-  return response === 0;
-}
+setToolPaths(
+  resolveToolPaths(process.env, process.resourcesPath ?? null, process.platform === "win32" ? ".exe" : "", existsSync),
+);
+
+// Must happen before `app.whenReady()`. `stream` and `supportFetchAPI`: audio and video can be seeked, pdf.js can load
+// scans (see `media-response.ts`).
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: MEDIA_SCHEME,
+    privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true },
+  },
+]);
+
+// Tests: own user data folder, so that e.g. “Zuletzt geöffnet” (recent) takes nothing from the machine.
+if (process.env.FELDSPUR_USER_DATA) app.setPath("userData", process.env.FELDSPUR_USER_DATA);
+// While developing, a crash of a process leaves a report on this machine (`Crashpad` in the user data folder), which
+// names the place in Chromium; `window-problems.log` only says that it crashed. Nothing is sent. Not in the packaged
+// app: such a report holds pieces of the memory, so also of what stood in the window.
+if (!app.isPackaged) crashReporter.start({ uploadToServer: false });
+// Before the app is ready, and after the user data folder is set: native date fields write dates in the UI's language.
+applyRememberedUILocale();
+
+setAboutPanel();
+setNativeTextsListener(setAboutPanel);
+
+// Windows and Linux: double-clicking a project file starts the program again, with the path as an argument. If Feldspur
+// is already running, the running window takes over the file instead of opening a second one. In tests (own user data
+// folder) several instances run side by side.
+const primaryInstance = Boolean(process.env.FELDSPUR_USER_DATA) || app.requestSingleInstanceLock();
+if (!primaryInstance) app.quit();
+
+app.on("second-instance", (_event, argv) => {
+  const window = getMainWindow();
+  if (window) {
+    if (window.isMinimized()) window.restore();
+    window.focus();
+  }
+  const path = argv.find((arg) => arg.endsWith(".feldspur"));
+  if (path) void openProjectFromOutside(path);
+});
+
+// Work log on the console (issue #168): on during development (not packaged). UI tests with their own user data folder
+// stay quiet; FELDSPUR_LOG=1 switches it on everywhere (also in the installed app), =0 off.
+setLogEnabled(!app.isPackaged && !process.env.FELDSPUR_USER_DATA);
+
+void app.whenReady().then(async () => {
+  if (!primaryInstance) return;
+  // Developing against the Vite server (`vp run dev`): the extension must be loaded before the window opens.
+  if (getDevServerUrl()) await loadReactDevtools();
+  registerMediaProtocol();
+  registerIpc();
+  // For tests and “Open with”: project path as an argument.
+  const arg = process.argv.find((candidateArg) => candidateArg.endsWith(".feldspur"));
+  let failed: unknown = null;
+  if (arg)
+    try {
+      openStore(arg, { create: !existsSync(arg) });
+    } catch (error) {
+      failed = error;
+    }
+  createWindow();
+  if (failed !== null) reportExternalOpenError(failed);
+  setInterval(() => autoBackup.tick(), AUTO_BACKUP_CHECK_INTERVAL_DURATION_MS).unref();
+  // Clear caches of sessions not exported for a long time; an error here does no harm.
+  void pruneMontageCache(getMontageCacheRoot()).catch(() => {});
+  void removeOutdatedWorkFolders().catch(() => {});
+});
+
+// macOS: open a project from the Dock (“Recent”) or by double-clicking in the Finder.
+app.on("open-file", (event, path) => {
+  event.preventDefault();
+  // If the event arrives before startup, `whenReady` above finds the path like an argument.
+  if (app.isReady()) void openProjectFromOutside(path);
+  else if (path.endsWith(".feldspur") && existsSync(path)) process.argv.push(path);
+});
+
+app.on("window-all-closed", () => {
+  closeStore();
+  app.quit();
+});
+
+/** How long quitting waits for a cancelled export to stop ffmpeg and delete what is half written. */
+const EXPORT_END_LIMIT_DURATION_MS = toMilliseconds({ seconds: 5 });
+
+app.on("will-quit", (event) => {
+  if (!isExportRunning()) return;
+  event.preventDefault();
+  abortExport();
+  const quit = () => app.exit();
+  setTimeout(quit, EXPORT_END_LIMIT_DURATION_MS);
+  void waitForExportRunEnd().then(quit);
+});
 
 /**
  * The app's single window. The UI runs in the sandbox without Node; during development it comes from the Vite server
@@ -185,18 +221,62 @@ function createWindow(): void {
   else void window.loadFile(join(__dirname, "..", "renderer", "index.html"));
 }
 
-setToolPaths(
-  resolveToolPaths(process.env, process.resourcesPath ?? null, process.platform === "win32" ? ".exe" : "", existsSync),
-);
+/**
+ * App icon for the window (Linux/Windows) and “About Feldspur”: in the package under resources/, during development
+ * from packaging/.
+ */
+function findAppIcon(): string | undefined {
+  const candidates = [
+    join(process.resourcesPath ?? "", "icon.png"),
+    join(app.getAppPath(), "..", "..", "packaging", "icon.png"),
+  ];
+  return candidates.find((candidatePath) => existsSync(candidatePath));
+}
 
-// Must happen before `app.whenReady()`. `stream` and `supportFetchAPI`: audio and video can be seeked, pdf.js can load
-// scans (see `media-response.ts`).
-protocol.registerSchemesAsPrivileged([
-  {
-    scheme: MEDIA_SCHEME,
-    privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true },
-  },
-]);
+/**
+ * The address of the Vite server while developing (`vp run dev` sets `FELDSPUR_DEV_URL`), otherwise `undefined`. The
+ * packaged app ignores the variable: the window has the preload's access to files and must never show a page from
+ * elsewhere.
+ */
+function getDevServerUrl(): string | undefined {
+  return app.isPackaged ? undefined : process.env.FELDSPUR_DEV_URL;
+}
+
+/** Asks in a system message box whether what `window` shows is left; staying is what Enter and Escape do. */
+function isLeavingConfirmed(
+  window: BrowserWindow,
+  { stayButton, leaveButton, message, detail }: LeavingQuestionTexts,
+): boolean {
+  // The question belongs to the window and would wait unseen with a minimized one.
+  if (window.isMinimized()) window.restore();
+  const buttonIndex = dialog.showMessageBoxSync(window, {
+    type: "warning",
+    buttons: [getNativeText(stayButton), getNativeText(leaveButton)],
+    defaultId: 0,
+    cancelId: 0,
+    message: getNativeText(message),
+    detail: getNativeText(detail),
+  });
+  return buttonIndex === 1;
+}
+
+/** Asks in a system message box about the page of `window`; Escape means no, and so does `abortSignal`, which closes it. */
+async function askInMessageBox(
+  window: BrowserWindow,
+  { yesButton, noButton, message, detail }: RecoveryQuestionTexts,
+  abortSignal?: AbortSignal,
+): Promise<boolean> {
+  const { response } = await dialog.showMessageBox(window, {
+    type: "warning",
+    buttons: [getNativeText(yesButton), getNativeText(noButton)],
+    defaultId: 0,
+    cancelId: 1,
+    message: getNativeText(message),
+    detail: getNativeText(detail),
+    ...(abortSignal && { signal: abortSignal }),
+  });
+  return response === 0;
+}
 
 /** Serve originals for preview and playback: only sources of the open project, only image, audio and video files. */
 function registerMediaProtocol(): void {
@@ -214,91 +294,13 @@ function registerMediaProtocol(): void {
   });
 }
 
-// Tests: own user data folder, so that e.g. “Zuletzt geöffnet” (recent) takes nothing from the machine.
-if (process.env.FELDSPUR_USER_DATA) app.setPath("userData", process.env.FELDSPUR_USER_DATA);
-// While developing, a crash of a process leaves a report on this machine (`Crashpad` in the user data folder), which
-// names the place in Chromium; `window-problems.log` only says that it crashed. Nothing is sent. Not in the packaged
-// app: such a report holds pieces of the memory, so also of what stood in the window.
-if (!app.isPackaged) crashReporter.start({ uploadToServer: false });
-// Before the app is ready, and after the user data folder is set: native date fields write dates in the UI's language.
-applyRememberedUILocale();
-
 /** The about panel; its licence line in the UI's language, once the UI has sent its texts. */
-const setAboutPanel = () =>
-  app.setAboutPanelOptions({
+function setAboutPanel() {
+  return app.setAboutPanelOptions({
     applicationName: "Feldspur",
     applicationVersion: app.getVersion(),
     copyright: `© 2026 Zuri Nimca Klaschka\n${getNativeText("aboutLicense")}`,
     website: "https://github.com/pklaschka/feldspur",
     iconPath: findAppIcon(),
   });
-setAboutPanel();
-setNativeTextsListener(setAboutPanel);
-
-// Windows and Linux: double-clicking a project file starts the program again, with the path as an argument. If Feldspur
-// is already running, the running window takes over the file instead of opening a second one. In tests (own user data
-// folder) several instances run side by side.
-const primaryInstance = Boolean(process.env.FELDSPUR_USER_DATA) || app.requestSingleInstanceLock();
-if (!primaryInstance) app.quit();
-
-app.on("second-instance", (_event, argv) => {
-  const window = getMainWindow();
-  if (window) {
-    if (window.isMinimized()) window.restore();
-    window.focus();
-  }
-  const path = argv.find((arg) => arg.endsWith(".feldspur"));
-  if (path) void openProjectFromOutside(path);
-});
-
-// Work log on the console (issue #168): on during development (not packaged). UI tests with their own user data folder
-// stay quiet; FELDSPUR_LOG=1 switches it on everywhere (also in the installed app), =0 off.
-setLogEnabled(!app.isPackaged && !process.env.FELDSPUR_USER_DATA);
-
-void app.whenReady().then(async () => {
-  if (!primaryInstance) return;
-  // Developing against the Vite server (`vp run dev`): the extension must be loaded before the window opens.
-  if (getDevServerUrl()) await loadReactDevtools();
-  registerMediaProtocol();
-  registerIpc();
-  // For tests and “Open with”: project path as an argument.
-  const arg = process.argv.find((candidateArg) => candidateArg.endsWith(".feldspur"));
-  let failed: unknown = null;
-  if (arg)
-    try {
-      openStore(arg, { create: !existsSync(arg) });
-    } catch (error) {
-      failed = error;
-    }
-  createWindow();
-  if (failed !== null) reportExternalOpenError(failed);
-  setInterval(() => autoBackup.tick(), AUTO_BACKUP_CHECK_INTERVAL_DURATION_MS).unref();
-  // Clear caches of sessions not exported for a long time; an error here does no harm.
-  void pruneMontageCache(getMontageCacheRoot()).catch(() => {});
-  void removeOutdatedWorkFolders().catch(() => {});
-});
-
-// macOS: open a project from the Dock (“Recent”) or by double-clicking in the Finder.
-app.on("open-file", (event, path) => {
-  event.preventDefault();
-  // If the event arrives before startup, `whenReady` above finds the path like an argument.
-  if (app.isReady()) void openProjectFromOutside(path);
-  else if (path.endsWith(".feldspur") && existsSync(path)) process.argv.push(path);
-});
-
-app.on("window-all-closed", () => {
-  closeStore();
-  app.quit();
-});
-
-/** How long quitting waits for a cancelled export to stop ffmpeg and delete what is half written. */
-const EXPORT_END_LIMIT_DURATION_MS = toMilliseconds({ seconds: 5 });
-
-app.on("will-quit", (event) => {
-  if (!isExportRunning()) return;
-  event.preventDefault();
-  abortExport();
-  const quit = () => app.exit();
-  setTimeout(quit, EXPORT_END_LIMIT_DURATION_MS);
-  void waitForExportRunEnd().then(quit);
-});
+}

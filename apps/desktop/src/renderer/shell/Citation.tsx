@@ -64,13 +64,25 @@ export function Citation(props: { open: boolean; onClose: () => void }) {
   );
 }
 
-/** What the citation names: version, release date, and the DOI of this version or, until it is known, of all. */
-function getCitationInput(citationInfo: CitationInfo): CitationInput {
-  return {
-    version: citationInfo.version,
-    releasePlainDateString: citationInfo.releasePlainDateString,
-    doi: citationInfo.versionDoi?.doi ?? ALL_VERSIONS_DOI,
-  };
+/**
+ * The citation itself, selectable, with the DOI marked.
+ *
+ * @param props.isExact Whether the DOI is the one of this version; it is then marked in the accent colour.
+ */
+function CitationText(props: { citationInput: CitationInput; isExact: boolean }) {
+  return (
+    <p data-citation data-exact={props.isExact || undefined} className={styles.text}>
+      {getCitationParts("apa", props.citationInput).map((citationPart) =>
+        citationPart.doi ? (
+          <mark key={citationPart.text}>{citationPart.text}</mark>
+        ) : citationPart.italic ? (
+          <i key={citationPart.text}>{citationPart.text}</i>
+        ) : (
+          <Fragment key={citationPart.text}>{citationPart.text}</Fragment>
+        ),
+      )}
+    </p>
+  );
 }
 
 /**
@@ -94,23 +106,11 @@ function useCitationLookupMutation(onFound: () => void): LookupMutation {
   });
 }
 
-/**
- * The citation itself, selectable, with the DOI marked.
- *
- * @param props.isExact Whether the DOI is the one of this version; it is then marked in the accent colour.
- */
-function CitationText(props: { citationInput: CitationInput; isExact: boolean }) {
-  return (
-    <p data-citation data-exact={props.isExact || undefined} className={styles.text}>
-      {getCitationParts("apa", props.citationInput).map((citationPart) =>
-        citationPart.doi ? (
-          <mark key={citationPart.text}>{citationPart.text}</mark>
-        ) : citationPart.italic ? (
-          <i key={citationPart.text}>{citationPart.text}</i>
-        ) : (
-          <Fragment key={citationPart.text}>{citationPart.text}</Fragment>
-        ),
-      )}
-    </p>
-  );
+/** What the citation names: version, release date, and the DOI of this version or, until it is known, of all. */
+function getCitationInput(citationInfo: CitationInfo): CitationInput {
+  return {
+    version: citationInfo.version,
+    releasePlainDateString: citationInfo.releasePlainDateString,
+    doi: citationInfo.versionDoi?.doi ?? ALL_VERSIONS_DOI,
+  };
 }

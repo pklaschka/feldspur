@@ -19,6 +19,78 @@ import { runTool, STALL_MS } from "./process.ts";
 import { createBugError } from "@feldspur/core/errors";
 import { toMilliseconds } from "@feldspur/core/time";
 
+/** Loudness envelope of a recording from the start of the file. */
+export interface Envelope {
+  /** Values per second (usually: ENVELOPE_RATE). */
+  rate: number;
+  /** RMS-Pegel je 10 ms in dBFS (DB_FLOOR … 0). */
+  db: Float32Array;
+}
+
+// ── Idle gaps and loud passages ──────────────────────────────────────────
+
+/** Range within a file, in ms from the start of the file (not time of day). */
+export interface MediaRange {
+  startMediaMs: number;
+  endMediaMs: number;
+}
+
+export interface LoudEvent {
+  /** Loudest point of the event, in ms from the start of the file. */
+  atMediaMs: number;
+  /** How far above the noise floor, in dB. */
+  aboveFloorDb: number;
+}
+
+export interface IdleAnalysis {
+  /** Grundrauschen (10. Perzentil), in dBFS. */
+  noiseFloorDb: number;
+  /** Silent ranges from the minimum length, in ms from the start of the file. */
+  idle: MediaRange[];
+  /** Short loud passages within the silence (watchdog): voices, claps, doors. */
+  loudInIdle: LoudEvent[];
+}
+
+export interface IdleOptions {
+  /** Silence only counts as an idle gap from this length on. Concept: 5 minutes. */
+  minIdleMs?: number;
+  /** Threshold above the noise floor below which it counts as silent. */
+  silenceMarginDb?: number;
+  /** From this much above the noise floor a point in an idle gap counts as loud. */
+  loudMarginDb?: number;
+  /** Window size for deciding “something happens here”. */
+  windowMs?: number;
+  /** This much non-silence must be in a window for it to count as active. */
+  minActiveMs?: number;
+}
+
+export interface OffsetEstimate {
+  /** B begins this many ms after A (negative = before A). It holds: B at t ≙ A at t + lagMs. */
+  lagMs: number;
+  /** Height of the peak, normalized (0 … 1). */
+  score: number;
+  /** Distance of the peak to the second highest point (≥ 1; unambiguous from about 1.5). */
+  distinctness: number;
+}
+
+export interface OffsetOptions {
+  /** Expected offset, if known (e.g. from metadata). */
+  expectedLagMs?: number;
+  /** Search only ± this far around the expected offset. */
+  searchDurationMs?: number;
+}
+
+// ── Sync-Signale (Klatschen, Klappe) ─────────────────────────────────────
+
+export interface Transient {
+  /** Peak, in ms from the start of the file. */
+  atMediaMs: number;
+  /** Anstieg in dB innerhalb von 20 ms. */
+  riseDb: number;
+  /** Level of the peak in dBFS. */
+  peakDb: number;
+}
+
 /** Values per second in the envelope. */
 export const ENVELOPE_RATE = 100;
 /** Sample rate in Hz at which ffmpeg decodes for the envelope. */
@@ -27,13 +99,11 @@ const SAMPLES_PER_FRAME = DECODE_RATE / ENVELOPE_RATE;
 /** Lower bound in dB, so digital silence does not yield −∞. */
 export const DB_FLOOR = -100;
 
-/** Loudness envelope of a recording from the start of the file. */
-export interface Envelope {
-  /** Values per second (usually: ENVELOPE_RATE). */
-  rate: number;
-  /** RMS-Pegel je 10 ms in dBFS (DB_FLOOR … 0). */
-  db: Float32Array;
-}
+/** How many different loudness values a stored envelope can hold (0 … 250, see `packEnvelope`). */
+const PACKED_LEVEL_COUNT = 251;
+
+/** Minimum rise from one envelope value to the next (dB) from which `getOnsetStrength` counts it. */
+const ONSET_GATE_DB = 4;
 
 /** Compute the envelope of an audio or video file (first audio track, mixed to mono). */
 export async function computeEnvelope(path: string, options: { abortSignal?: AbortSignal } = {}): Promise<Envelope> {
@@ -84,10 +154,6 @@ export async function computeEnvelope(path: string, options: { abortSignal?: Abo
   return { rate: ENVELOPE_RATE, db: Float32Array.from(out) };
 }
 
-function toDb(rms: number): number {
-  return rms > 0 ? Math.max(DB_FLOOR, 20 * Math.log10(rms)) : DB_FLOOR;
-}
-
 /** Store the envelope compactly: 1 byte per value, 0.4 dB resolution. */
 export function packEnvelope(envelope: Envelope): Uint8Array<ArrayBuffer> {
   const out = new Uint8Array(envelope.db.length);
@@ -103,9 +169,6 @@ export function unpackEnvelope(bytes: Uint8Array, rate = ENVELOPE_RATE): Envelop
   return { rate, db };
 }
 
-/** How many different loudness values a stored envelope can hold (0 … 250, see `packEnvelope`). */
-const PACKED_LEVEL_COUNT = 251;
-
 /**
  * The loudness below which the given fraction of an envelope lies, at the resolution in which envelopes are stored
  * (0.4 dB). It counts instead of sorting: an envelope of eight hours has almost 3 million values, and the preview asks
@@ -119,50 +182,6 @@ export function getStoredPercentile(envelope: Envelope, fraction: number): numbe
   let valuesUpToLevel = 0;
   const wantedLevel = countByLevel.findIndex((count) => (valuesUpToLevel += count) > wantedIndex);
   return unpackEnvelope(Uint8Array.of(wantedLevel)).db[0]!;
-}
-
-/** As `getStoredPercentile`, but exact, for envelopes just measured; it sorts all values. */
-function getPercentile(values: Float32Array, fraction: number): number {
-  if (values.length === 0) return DB_FLOOR;
-  const sorted = values.toSorted();
-  return sorted[Math.min(sorted.length - 1, Math.floor(fraction * sorted.length))]!;
-}
-
-// ── Idle gaps and loud passages ──────────────────────────────────────────
-
-/** Range within a file, in ms from the start of the file (not time of day). */
-export interface MediaRange {
-  startMediaMs: number;
-  endMediaMs: number;
-}
-
-export interface LoudEvent {
-  /** Loudest point of the event, in ms from the start of the file. */
-  atMediaMs: number;
-  /** How far above the noise floor, in dB. */
-  aboveFloorDb: number;
-}
-
-export interface IdleAnalysis {
-  /** Grundrauschen (10. Perzentil), in dBFS. */
-  noiseFloorDb: number;
-  /** Silent ranges from the minimum length, in ms from the start of the file. */
-  idle: MediaRange[];
-  /** Short loud passages within the silence (watchdog): voices, claps, doors. */
-  loudInIdle: LoudEvent[];
-}
-
-export interface IdleOptions {
-  /** Silence only counts as an idle gap from this length on. Concept: 5 minutes. */
-  minIdleMs?: number;
-  /** Threshold above the noise floor below which it counts as silent. */
-  silenceMarginDb?: number;
-  /** From this much above the noise floor a point in an idle gap counts as loud. */
-  loudMarginDb?: number;
-  /** Window size for deciding “something happens here”. */
-  windowMs?: number;
-  /** This much non-silence must be in a window for it to count as active. */
-  minActiveMs?: number;
 }
 
 /**
@@ -253,101 +272,6 @@ export function getOnsetStrength(envelope: Envelope): Float32Array {
   return out;
 }
 
-/** Minimum rise from one envelope value to the next (dB) from which `getOnsetStrength` counts it. */
-const ONSET_GATE_DB = 4;
-
-function getNextPowerOfTwo(minimum: number): number {
-  let power = 1;
-  while (power < minimum) power <<= 1;
-  return power;
-}
-
-/** In-place Radix-2-FFT. */
-function applyFft(real: Float64Array, imag: Float64Array, inverse: boolean): void {
-  const size = real.length;
-  for (let i = 1, j = 0; i < size; i++) {
-    let bit = size >> 1;
-    for (; j & bit; bit >>= 1) j ^= bit;
-    j ^= bit;
-    if (i < j) {
-      [real[i], real[j]] = [real[j]!, real[i]!];
-      [imag[i], imag[j]] = [imag[j]!, imag[i]!];
-    }
-  }
-  for (let length = 2; length <= size; length <<= 1) {
-    const angle = ((inverse ? 2 : -2) * Math.PI) / length;
-    const stepReal = Math.cos(angle);
-    const stepImag = Math.sin(angle);
-    for (let blockStart = 0; blockStart < size; blockStart += length) {
-      let twiddleReal = 1;
-      let twiddleImag = 0;
-      for (let pairIndex = 0; pairIndex < length / 2; pairIndex++) {
-        const upper = blockStart + pairIndex;
-        const lower = upper + length / 2;
-        const productReal = real[lower]! * twiddleReal - imag[lower]! * twiddleImag;
-        const productImag = real[lower]! * twiddleImag + imag[lower]! * twiddleReal;
-        real[lower] = real[upper]! - productReal;
-        imag[lower] = imag[upper]! - productImag;
-        real[upper] = real[upper]! + productReal;
-        imag[upper] = imag[upper]! + productImag;
-        const nextTwiddleReal = twiddleReal * stepReal - twiddleImag * stepImag;
-        twiddleImag = twiddleReal * stepImag + twiddleImag * stepReal;
-        twiddleReal = nextTwiddleReal;
-      }
-    }
-  }
-  if (inverse) {
-    for (let index = 0; index < size; index++) {
-      real[index] = real[index]! / size;
-      imag[index] = imag[index]! / size;
-    }
-  }
-}
-
-/** corr[lag] = Σ a[i + lag] · b[i] for lag = −(b.length−1) … a.length−1. */
-function crossCorrelate(
-  signalA: Float32Array,
-  signalB: Float32Array,
-): { correlations: Float64Array; zeroIndex: number } {
-  const size = getNextPowerOfTwo(signalA.length + signalB.length);
-  const realA = new Float64Array(size);
-  const imagA = new Float64Array(size);
-  const realB = new Float64Array(size);
-  const imagB = new Float64Array(size);
-  realA.set(signalA);
-  realB.set(signalB);
-  applyFft(realA, imagA, false);
-  applyFft(realB, imagB, false);
-  for (let index = 0; index < size; index++) {
-    // A · conj(B)
-    const productReal = realA[index]! * realB[index]! + imagA[index]! * imagB[index]!;
-    const productImag = imagA[index]! * realB[index]! - realA[index]! * imagB[index]!;
-    realA[index] = productReal;
-    imagA[index] = productImag;
-  }
-  applyFft(realA, imagA, true);
-  const values = new Float64Array(signalA.length + signalB.length - 1);
-  for (let lag = -(signalB.length - 1); lag < signalA.length; lag++)
-    values[lag + signalB.length - 1] = realA[(lag + size) % size]!;
-  return { correlations: values, zeroIndex: signalB.length - 1 };
-}
-
-export interface OffsetEstimate {
-  /** B begins this many ms after A (negative = before A). It holds: B at t ≙ A at t + lagMs. */
-  lagMs: number;
-  /** Height of the peak, normalized (0 … 1). */
-  score: number;
-  /** Distance of the peak to the second highest point (≥ 1; unambiguous from about 1.5). */
-  distinctness: number;
-}
-
-export interface OffsetOptions {
-  /** Expected offset, if known (e.g. from metadata). */
-  expectedLagMs?: number;
-  /** Search only ± this far around the expected offset. */
-  searchDurationMs?: number;
-}
-
 /**
  * Estimate the offset between two recordings of the same event via the
  * onset strengths of their envelopes. Precision about 10 ms (one envelope step),
@@ -412,17 +336,6 @@ export function estimateOffset(
   };
 }
 
-// ── Sync-Signale (Klatschen, Klappe) ─────────────────────────────────────
-
-export interface Transient {
-  /** Peak, in ms from the start of the file. */
-  atMediaMs: number;
-  /** Anstieg in dB innerhalb von 20 ms. */
-  riseDb: number;
-  /** Level of the peak in dBFS. */
-  peakDb: number;
-}
-
 /**
  * Find sharp, short sounds: fast rise, high peak, fast
  * decay. Claps and clapperboards look like that, speech usually does not,
@@ -475,4 +388,91 @@ export function getAppliedVolumeFFmpegFilter(appliedVolume: AppliedVolume | null
   // level=disabled: otherwise alimiter raises the level itself.
   parts.push(`alimiter=limit=${toGain(LIMIT_DB).toFixed(3)}:level=disabled`);
   return parts.join(",");
+}
+
+function toDb(rms: number): number {
+  return rms > 0 ? Math.max(DB_FLOOR, 20 * Math.log10(rms)) : DB_FLOOR;
+}
+
+/** As `getStoredPercentile`, but exact, for envelopes just measured; it sorts all values. */
+function getPercentile(values: Float32Array, fraction: number): number {
+  if (values.length === 0) return DB_FLOOR;
+  const sorted = values.toSorted();
+  return sorted[Math.min(sorted.length - 1, Math.floor(fraction * sorted.length))]!;
+}
+
+/** corr[lag] = Σ a[i + lag] · b[i] for lag = −(b.length−1) … a.length−1. */
+function crossCorrelate(
+  signalA: Float32Array,
+  signalB: Float32Array,
+): { correlations: Float64Array; zeroIndex: number } {
+  const size = getNextPowerOfTwo(signalA.length + signalB.length);
+  const realA = new Float64Array(size);
+  const imagA = new Float64Array(size);
+  const realB = new Float64Array(size);
+  const imagB = new Float64Array(size);
+  realA.set(signalA);
+  realB.set(signalB);
+  applyFft(realA, imagA, false);
+  applyFft(realB, imagB, false);
+  for (let index = 0; index < size; index++) {
+    // A · conj(B)
+    const productReal = realA[index]! * realB[index]! + imagA[index]! * imagB[index]!;
+    const productImag = imagA[index]! * realB[index]! - realA[index]! * imagB[index]!;
+    realA[index] = productReal;
+    imagA[index] = productImag;
+  }
+  applyFft(realA, imagA, true);
+  const values = new Float64Array(signalA.length + signalB.length - 1);
+  for (let lag = -(signalB.length - 1); lag < signalA.length; lag++)
+    values[lag + signalB.length - 1] = realA[(lag + size) % size]!;
+  return { correlations: values, zeroIndex: signalB.length - 1 };
+}
+
+function getNextPowerOfTwo(minimum: number): number {
+  let power = 1;
+  while (power < minimum) power <<= 1;
+  return power;
+}
+
+/** In-place Radix-2-FFT. */
+function applyFft(real: Float64Array, imag: Float64Array, inverse: boolean): void {
+  const size = real.length;
+  for (let i = 1, j = 0; i < size; i++) {
+    let bit = size >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      [real[i], real[j]] = [real[j]!, real[i]!];
+      [imag[i], imag[j]] = [imag[j]!, imag[i]!];
+    }
+  }
+  for (let length = 2; length <= size; length <<= 1) {
+    const angle = ((inverse ? 2 : -2) * Math.PI) / length;
+    const stepReal = Math.cos(angle);
+    const stepImag = Math.sin(angle);
+    for (let blockStart = 0; blockStart < size; blockStart += length) {
+      let twiddleReal = 1;
+      let twiddleImag = 0;
+      for (let pairIndex = 0; pairIndex < length / 2; pairIndex++) {
+        const upper = blockStart + pairIndex;
+        const lower = upper + length / 2;
+        const productReal = real[lower]! * twiddleReal - imag[lower]! * twiddleImag;
+        const productImag = real[lower]! * twiddleImag + imag[lower]! * twiddleReal;
+        real[lower] = real[upper]! - productReal;
+        imag[lower] = imag[upper]! - productImag;
+        real[upper] = real[upper]! + productReal;
+        imag[upper] = imag[upper]! + productImag;
+        const nextTwiddleReal = twiddleReal * stepReal - twiddleImag * stepImag;
+        twiddleImag = twiddleReal * stepImag + twiddleImag * stepReal;
+        twiddleReal = nextTwiddleReal;
+      }
+    }
+  }
+  if (inverse) {
+    for (let index = 0; index < size; index++) {
+      real[index] = real[index]! / size;
+      imag[index] = imag[index]! / size;
+    }
+  }
 }

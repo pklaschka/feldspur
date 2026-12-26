@@ -39,23 +39,6 @@ const WITH_LIST: ExportSettings = {
 };
 const HOUR_DURATION_MS = 3_600_000;
 
-const findFilePaths = (folder: string) =>
-  readdirSync(folder, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) => join(entry.parentPath, entry.name))
-    .toSorted();
-/** All files below a folder with their content, to compare before and after. */
-const readFolder = (folder: string) =>
-  Object.fromEntries(findFilePaths(folder).map((path) => [path, readFileSync(path).toString("base64")]));
-/** Sets the time a file was changed, so that a test need not wait for the clock. */
-const shiftModifiedTime = (path: string, shiftDurationMs: number) => {
-  const { atime, mtimeMs } = statSync(path);
-  utimesSync(path, atime, new Date(mtimeMs + shiftDurationMs));
-};
-const shiftAllModifiedTimes = (folder: string, shiftDurationMs: number) => {
-  for (const path of findFilePaths(folder)) shiftModifiedTime(path, shiftDurationMs);
-};
-
 describe.skipIf(!hasFFmpeg())("A file of the last export whose stamp is off", () => {
   let importedDay: ExportDay;
   let day: ExportDay;
@@ -349,3 +332,25 @@ describe.skipIf(!hasFFmpeg())("A file of the last export whose stamp is off", ()
     await expect(exportDay(day, WITH_LIST)).rejects.toMatchObject(getStopAt(PROJECT_COPY_NAME));
   });
 });
+
+/** All files below a folder with their content, to compare before and after. */
+function readFolder(folder: string) {
+  return Object.fromEntries(findFilePaths(folder).map((path) => [path, readFileSync(path).toString("base64")]));
+}
+
+function findFilePaths(folder: string) {
+  return readdirSync(folder, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name))
+    .toSorted();
+}
+
+function shiftAllModifiedTimes(folder: string, shiftDurationMs: number) {
+  for (const path of findFilePaths(folder)) shiftModifiedTime(path, shiftDurationMs);
+}
+
+/** Sets the time a file was changed, so that a test need not wait for the clock. */
+function shiftModifiedTime(path: string, shiftDurationMs: number) {
+  const { atime, mtimeMs } = statSync(path);
+  utimesSync(path, atime, new Date(mtimeMs + shiftDurationMs));
+}

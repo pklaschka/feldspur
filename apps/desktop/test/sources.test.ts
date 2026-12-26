@@ -17,6 +17,8 @@ import { getSessionView } from "../src/main/view.ts";
 
 let folder: string;
 let store: ProjectStore;
+let shaCount = 0;
+
 beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), "feldspur-src-"));
   store = ProjectStore.create(join(folder, "t.feldspur"), { projectName: "Test" });
@@ -25,72 +27,6 @@ afterEach(() => {
   store.close();
   rmSync(folder, { recursive: true, force: true });
 });
-
-let shaCount = 0;
-const createNextSha256 = () => (++shaCount).toString(16).padStart(64, "0");
-
-/** Made-up session: recorder with three split files, two diaries, a GoPro. */
-function seed() {
-  const session = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} });
-  const rec = store.addDevice({
-    sessionId: session.id,
-    label: "Rekorder",
-    isReference: true,
-    offsetBasis: "reference",
-  });
-  const diaryA = store.addDevice({ sessionId: session.id, label: "Tagebuch" });
-  const diaryB = store.addDevice({ sessionId: session.id, label: "Scan" });
-  const gopro = store.addDevice({ sessionId: session.id, label: "GoPro" });
-  const base = { sessionId: session.id, originalPath: "/x", sizeBytes: 1, metadata: {} };
-  const addAudio = (fileName: string, durationMs: number) =>
-    store.addSource({
-      ...base,
-      deviceId: rec.id,
-      sourceKind: "audio",
-      fileName,
-      sha256: createNextSha256(),
-      durationMs,
-    });
-  const a1 = addAudio("REC001.WAV", 3_600_000);
-  const a2 = addAudio("REC002.WAV", 3_600_000);
-  const a3 = addAudio("REC003.WAV", 1_200_000);
-  // The recorder writes the start of every file; a3 has a gap (restarted).
-  for (const [src, hours] of [
-    [a1, 9],
-    [a2, 10],
-    [a3, 11.5],
-  ] as const) {
-    store.addEvidence({
-      sourceId: src.id,
-      evidenceKind: "metadata",
-      clock: "device",
-      plainDateTimeMs: Date.UTC(2026, 8, 14, Math.floor(hours), (hours % 1) * 60),
-      uncertaintyMs: 1000,
-      detail: "Metadaten",
-    });
-  }
-  const addPage = (fileName: string, deviceId: string) =>
-    store.addSource({ ...base, deviceId, sourceKind: "diary", fileName, sha256: createNextSha256(), durationMs: null });
-  const p1 = addPage("S01.jpg", diaryA.id);
-  const p1b = addPage("Scan_0007.jpg", diaryB.id);
-  const g1 = store.addSource({
-    ...base,
-    deviceId: gopro.id,
-    sourceKind: "video",
-    fileName: "GX010042.MP4",
-    sha256: createNextSha256(),
-    durationMs: 500_000,
-  });
-  const g2 = store.addSource({
-    ...base,
-    deviceId: gopro.id,
-    sourceKind: "video",
-    fileName: "GX020042.MP4",
-    sha256: createNextSha256(),
-    durationMs: 200_000,
-  });
-  return { session, rec, diaryA, diaryB, gopro, a1, a2, a3, p1, p1b, g1, g2 };
-}
 
 describe("Maintaining sources", () => {
   it("tells the UI what each position rests on as a kind", () => {
@@ -491,3 +427,70 @@ describe("treating an image as a diary page or a photo", () => {
     expect(() => setSourceKind(store, a1.id, "diary")).toThrow("main/page-images.onlyImagesSwitch");
   });
 });
+
+/** Made-up session: recorder with three split files, two diaries, a GoPro. */
+function seed() {
+  const session = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} });
+  const rec = store.addDevice({
+    sessionId: session.id,
+    label: "Rekorder",
+    isReference: true,
+    offsetBasis: "reference",
+  });
+  const diaryA = store.addDevice({ sessionId: session.id, label: "Tagebuch" });
+  const diaryB = store.addDevice({ sessionId: session.id, label: "Scan" });
+  const gopro = store.addDevice({ sessionId: session.id, label: "GoPro" });
+  const base = { sessionId: session.id, originalPath: "/x", sizeBytes: 1, metadata: {} };
+  const addAudio = (fileName: string, durationMs: number) =>
+    store.addSource({
+      ...base,
+      deviceId: rec.id,
+      sourceKind: "audio",
+      fileName,
+      sha256: createNextSha256(),
+      durationMs,
+    });
+  const a1 = addAudio("REC001.WAV", 3_600_000);
+  const a2 = addAudio("REC002.WAV", 3_600_000);
+  const a3 = addAudio("REC003.WAV", 1_200_000);
+  // The recorder writes the start of every file; a3 has a gap (restarted).
+  for (const [src, hours] of [
+    [a1, 9],
+    [a2, 10],
+    [a3, 11.5],
+  ] as const) {
+    store.addEvidence({
+      sourceId: src.id,
+      evidenceKind: "metadata",
+      clock: "device",
+      plainDateTimeMs: Date.UTC(2026, 8, 14, Math.floor(hours), (hours % 1) * 60),
+      uncertaintyMs: 1000,
+      detail: "Metadaten",
+    });
+  }
+  const addPage = (fileName: string, deviceId: string) =>
+    store.addSource({ ...base, deviceId, sourceKind: "diary", fileName, sha256: createNextSha256(), durationMs: null });
+  const p1 = addPage("S01.jpg", diaryA.id);
+  const p1b = addPage("Scan_0007.jpg", diaryB.id);
+  const g1 = store.addSource({
+    ...base,
+    deviceId: gopro.id,
+    sourceKind: "video",
+    fileName: "GX010042.MP4",
+    sha256: createNextSha256(),
+    durationMs: 500_000,
+  });
+  const g2 = store.addSource({
+    ...base,
+    deviceId: gopro.id,
+    sourceKind: "video",
+    fileName: "GX020042.MP4",
+    sha256: createNextSha256(),
+    durationMs: 200_000,
+  });
+  return { session, rec, diaryA, diaryB, gopro, a1, a2, a3, p1, p1b, g1, g2 };
+}
+
+function createNextSha256() {
+  return (++shaCount).toString(16).padStart(64, "0");
+}

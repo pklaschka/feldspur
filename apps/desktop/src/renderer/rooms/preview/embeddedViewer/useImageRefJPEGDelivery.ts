@@ -13,24 +13,6 @@ import { renderImageRefJPEG, useMediaAddress, usePDFPagePainter, usePlatform } f
 import type { EmbeddedViewerToRoomMessage } from "./messages.ts";
 import type { SendToEmbeddedViewer } from "./useFrameMessages.ts";
 
-/**
- * How wide a picture of the session transcript is drawn at most, in px: the column of the session transcript at its
- * widest (36 % of a 2560 px window) on a screen with two device pixels per px, rounded up. The lightbox of the viewer
- * enlarges the same picture.
- */
-const IMAGE_REF_JPEG_MAX_WIDTH_PX = 2000;
-
-/**
- * How long drawing one picture may take. Measured: 0.3 s for a photo of 12 megapixels, up to 4 s while an export
- * keeps the whole machine busy.
- */
-const DRAWING_TIME_LIMIT_DURATION_MS = toMilliseconds({ seconds: 30 });
-
-/** So often a picture is tried in all; then it is given up. */
-const ATTEMPT_LIMIT_COUNT = 3;
-
-const getImageRefJPEGQueryKey = (imageRefIndex: number) => ["imageRefJPEG", imageRefIndex] as const;
-
 /** Delivers pictures to the frame, one call per message of its page. */
 interface ImageRefJPEGDelivery {
   /**
@@ -48,6 +30,22 @@ interface ImageRefJPEGDelivery {
   /** Gives up a picture that is no longer needed, whether it still waits for its turn or is being drawn. */
   stopImageRefJPEGDelivery: (imageRefIndex: number) => void;
 }
+
+/**
+ * How wide a picture of the session transcript is drawn at most, in px: the column of the session transcript at its
+ * widest (36 % of a 2560 px window) on a screen with two device pixels per px, rounded up. The lightbox of the viewer
+ * enlarges the same picture.
+ */
+const IMAGE_REF_JPEG_MAX_WIDTH_PX = 2000;
+
+/**
+ * How long drawing one picture may take. Measured: 0.3 s for a photo of 12 megapixels, up to 4 s while an export
+ * keeps the whole machine busy.
+ */
+const DRAWING_TIME_LIMIT_DURATION_MS = toMilliseconds({ seconds: 30 });
+
+/** So often a picture is tried in all; then it is given up. */
+const ATTEMPT_LIMIT_COUNT = 3;
 
 /** The pictures for the frame: drawn when its page asks for them, given up when it no longer needs them. */
 export function useImageRefJPEGDelivery(sendToEmbeddedViewer: SendToEmbeddedViewer): ImageRefJPEGDelivery {
@@ -114,4 +112,8 @@ export function useImageRefJPEGDelivery(sendToEmbeddedViewer: SendToEmbeddedView
   };
 
   return { deliverImageRefJPEG, stopImageRefJPEGDelivery };
+}
+
+function getImageRefJPEGQueryKey(imageRefIndex: number) {
+  return ["imageRefJPEG", imageRefIndex] as const;
 }

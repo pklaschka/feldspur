@@ -6,22 +6,6 @@ import { transcription } from "../store.ts";
 import { getTranscriptLinesOfRecording } from "../recordingTranscript/transcriptLines.ts";
 import { getImportUndoMessageText } from "./importTexts.ts";
 
-/** The first line of a recording, in the order of time, that was not there before the import. */
-function findFirstImportedTranscriptLine(
-  sessionView: SessionView,
-  previousSessionView: SessionView,
-  sourceId: string,
-): TranscriptLineView | null {
-  const previousTranscriptLineIds = new Set(
-    previousSessionView.transcriptLines.map((transcriptLine) => transcriptLine.id),
-  );
-  return (
-    getTranscriptLinesOfRecording(sessionView.transcriptLines, sourceId).find(
-      (transcriptLine) => !previousTranscriptLineIds.has(transcriptLine.id),
-    ) ?? null
-  );
-}
-
 /**
  * Imports a transcript file into a recording as one undo step. When it is done, the message with “Rückgängig” says
  * what became of the lines, and the first imported line is pointed out in the list.
@@ -59,4 +43,20 @@ export function useRecordingTranscriptImportMutation(
       onDone(firstImportedTranscriptLine?.id ?? null);
     },
   });
+}
+
+/** The first line of a recording, in the order of time, that was not there before the import. */
+function findFirstImportedTranscriptLine(
+  sessionView: SessionView,
+  previousSessionView: SessionView,
+  sourceId: string,
+): TranscriptLineView | null {
+  const previousTranscriptLineIds = new Set(
+    previousSessionView.transcriptLines.map((transcriptLine) => transcriptLine.id),
+  );
+  return (
+    getTranscriptLinesOfRecording(sessionView.transcriptLines, sourceId).find(
+      (transcriptLine) => !previousTranscriptLineIds.has(transcriptLine.id),
+    ) ?? null
+  );
 }

@@ -12,14 +12,6 @@ import type { KeyboardEvent } from "react";
 /** Marks a control on which Space plays instead of pressing it. */
 export const SPACE_PLAYS_ATTRIBUTE = "data-space-plays";
 
-/** Whether a key event is the space bar, without Ctrl, Cmd or Alt, on a control on which it plays. */
-const isSpaceThatPlays = (event: KeyboardEvent<HTMLElement>) =>
-  event.key === " " &&
-  !event.ctrlKey &&
-  !event.metaKey &&
-  !event.altKey &&
-  (event.target as HTMLElement).hasAttribute(SPACE_PLAYS_ATTRIBUTE);
-
 /**
  * The keydown handler of the room (`onKeyDownCapture`): Space on a control on which it plays starts or stops
  * playing. The window's key binding leaves Space to a focused button, so the room takes it up here.
@@ -38,4 +30,15 @@ export function togglePlaybackOnSpaceKeyDown(event: KeyboardEvent<HTMLElement>, 
  */
 export function preventPressOnSpaceKeyUp(event: KeyboardEvent<HTMLElement>): void {
   if (isSpaceThatPlays(event)) event.preventDefault();
+}
+
+/** Whether a key event is the space bar, without Ctrl, Cmd or Alt, on a control on which it plays. */
+function isSpaceThatPlays(event: KeyboardEvent<HTMLElement>) {
+  return (
+    event.key === " " &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.altKey &&
+    (event.target as HTMLElement).hasAttribute(SPACE_PLAYS_ATTRIBUTE)
+  );
 }

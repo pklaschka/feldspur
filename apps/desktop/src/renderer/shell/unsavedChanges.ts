@@ -20,19 +20,6 @@
 import type { Mutation, QueryClient } from "@tanstack/react-query";
 import { findSaveFailure, type SaveFailure } from "@feldspur/core/save-failure";
 
-/** Any mutation of the app: the band only runs it again and reads its error. */
-type AnyMutation = Mutation<unknown, unknown, unknown, unknown>;
-
-/** A change the project file did not take, held so „Erneut versuchen“ can run it again. */
-interface UnsavedChange {
-  /** The failed mutation; running it again repeats the change. */
-  mutation: AnyMutation;
-  /** Its last error, for the sentence that says why it was not saved and what to do. */
-  error: unknown;
-  /** What the error says: step, file, reason. */
-  saveFailure: SaveFailure;
-}
-
 /**
  * What the band says: that changes were not saved (red, with „Erneut versuchen“), or that they are saved again (green,
  * with a cross that closes it). Each names the project file it belongs to.
@@ -76,34 +63,17 @@ export interface UnsavedChangesStore {
   closeSavedAgainBand: () => void;
 }
 
-/** The band with one more failed change; a change already held takes its new error in its place. */
-function getBandWithUnsavedChange(band: UnsavedChangesBand | null, change: UnsavedChange): UnsavedChangesBand {
-  const heldChanges =
-    band?.kind === "unsaved" && band.projectPath === change.saveFailure.path ? band.unsavedChanges : [];
-  const isHeld = heldChanges.some((heldChange) => heldChange.mutation === change.mutation);
-  return {
-    kind: "unsaved",
-    projectPath: change.saveFailure.path,
-    unsavedChanges: isHeld
-      ? heldChanges.map((heldChange) => (heldChange.mutation === change.mutation ? change : heldChange))
-      : [...heldChanges, change],
-    isRetrying: band?.kind === "unsaved" && band.projectPath === change.saveFailure.path && band.isRetrying,
-  };
-}
+/** Any mutation of the app: the band only runs it again and reads its error. */
+type AnyMutation = Mutation<unknown, unknown, unknown, unknown>;
 
-/**
- * The band after a round of „Erneut versuchen“: without the changes that settled (saved, or failed for another
- * reason); green when none is left and at least one was saved, gone when none was saved.
- */
-function getBandAfterRetry(
-  band: UnsavedChangesBand | null,
-  settledMutations: ReadonlySet<AnyMutation>,
-  savedSteps: readonly string[],
-): UnsavedChangesBand | null {
-  if (band?.kind !== "unsaved") return band;
-  const unsavedChanges = band.unsavedChanges.filter((change) => !settledMutations.has(change.mutation));
-  if (unsavedChanges.length) return { ...band, unsavedChanges, isRetrying: false };
-  return savedSteps.length ? { kind: "savedAgain", projectPath: band.projectPath, savedSteps } : null;
+/** A change the project file did not take, held so „Erneut versuchen“ can run it again. */
+interface UnsavedChange {
+  /** The failed mutation; running it again repeats the change. */
+  mutation: AnyMutation;
+  /** Its last error, for the sentence that says why it was not saved and what to do. */
+  error: unknown;
+  /** What the error says: step, file, reason. */
+  saveFailure: SaveFailure;
 }
 
 /** Creates the band's state for one window (once, in the frame). */
@@ -162,4 +132,34 @@ export function createUnsavedChangesStore(): UnsavedChangesStore {
       if (band?.kind === "savedAgain") setBand(null);
     },
   };
+}
+
+/** The band with one more failed change; a change already held takes its new error in its place. */
+function getBandWithUnsavedChange(band: UnsavedChangesBand | null, change: UnsavedChange): UnsavedChangesBand {
+  const heldChanges =
+    band?.kind === "unsaved" && band.projectPath === change.saveFailure.path ? band.unsavedChanges : [];
+  const isHeld = heldChanges.some((heldChange) => heldChange.mutation === change.mutation);
+  return {
+    kind: "unsaved",
+    projectPath: change.saveFailure.path,
+    unsavedChanges: isHeld
+      ? heldChanges.map((heldChange) => (heldChange.mutation === change.mutation ? change : heldChange))
+      : [...heldChanges, change],
+    isRetrying: band?.kind === "unsaved" && band.projectPath === change.saveFailure.path && band.isRetrying,
+  };
+}
+
+/**
+ * The band after a round of „Erneut versuchen“: without the changes that settled (saved, or failed for another
+ * reason); green when none is left and at least one was saved, gone when none was saved.
+ */
+function getBandAfterRetry(
+  band: UnsavedChangesBand | null,
+  settledMutations: ReadonlySet<AnyMutation>,
+  savedSteps: readonly string[],
+): UnsavedChangesBand | null {
+  if (band?.kind !== "unsaved") return band;
+  const unsavedChanges = band.unsavedChanges.filter((change) => !settledMutations.has(change.mutation));
+  if (unsavedChanges.length) return { ...band, unsavedChanges, isRetrying: false };
+  return savedSteps.length ? { kind: "savedAgain", projectPath: band.projectPath, savedSteps } : null;
 }

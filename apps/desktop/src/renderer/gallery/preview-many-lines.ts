@@ -7,6 +7,12 @@ import { toPlainTimeString } from "@feldspur/core/time";
 import { formatHms } from "@feldspur/media/methods-table";
 import type { SessionPreview } from "../../shared/api.ts";
 
+/** The place of an added line: how far behind the line before the gap it stands, and its number among the added ones. */
+interface AddedLinePlace {
+  addedIndex: number;
+  offsetDurationMs: number;
+}
+
 /** What the added lines say, in turn; made up. The search finds “Stand” in two of every five. */
 const MADE_UP_SENTENCES = [
   "Der Stand daneben ist heute leer geblieben.",
@@ -16,65 +22,6 @@ const MADE_UP_SENTENCES = [
   "Am neuen Stand ist mehr Platz für die Kisten.",
 ];
 const MADE_UP_SPEAKERS = ["I: ", "B1: ", "B2: "];
-
-/** Sets the text of the part of a line that `selector` finds. */
-function setText(sessionTranscriptLine: Element, selector: string, text: string): void {
-  const part = sessionTranscriptLine.querySelector(selector);
-  if (part) part.textContent = text;
-}
-
-/**
- * The two neighbouring transcript lines of one recording that lie furthest apart: the added lines go between them.
- *
- * @returns Their indices in `sessionTranscriptEntryOrigins`; `null` when no recording has two lines.
- */
-function findWidestGap(sessionPreview: SessionPreview): { beforeIndex: number; afterIndex: number } | null {
-  let widestGap: { beforeIndex: number; afterIndex: number; durationMs: number } | null = null;
-  sessionPreview.sessionTranscriptEntryOrigins.forEach((origin, sessionTranscriptEntryIndex) => {
-    const nextOrigin = sessionPreview.sessionTranscriptEntryOrigins[sessionTranscriptEntryIndex + 1];
-    if (origin?.kind !== "line" || nextOrigin?.kind !== "line" || origin.id !== nextOrigin.id) return;
-    const durationMs = nextOrigin.atMediaMs - origin.atMediaMs;
-    if (!widestGap || durationMs > widestGap.durationMs)
-      widestGap = { beforeIndex: sessionTranscriptEntryIndex, afterIndex: sessionTranscriptEntryIndex + 1, durationMs };
-  });
-  return widestGap;
-}
-
-/** The place of an added line: how far behind the line before the gap it stands, and its number among the added ones. */
-interface AddedLinePlace {
-  addedIndex: number;
-  offsetDurationMs: number;
-}
-
-/** An added line: the line before the gap once more, with the time, speaker and sentence of its own place. */
-function createAddedLine(
-  lineBefore: Element,
-  startPlainDateTimeMs: number,
-  { addedIndex, offsetDurationMs }: AddedLinePlace,
-): Element {
-  const montageMs = Number(lineBefore.getAttribute("data-m")) + offsetDurationMs;
-  const plainTimeString = toPlainTimeString(startPlainDateTimeMs + offsetDurationMs);
-  const videoTime = formatHms(montageMs);
-  const addedLine = lineBefore.cloneNode(true) as Element;
-  addedLine.setAttribute("data-m", String(montageMs));
-  addedLine.querySelector(".line-time-button")?.setAttribute("aria-label", `Zu ${plainTimeString} springen`);
-  setText(addedLine, ".line-plain-time", plainTimeString);
-  setText(addedLine, ".line-video-time", videoTime);
-  setText(addedLine, ".line-time-mark", `#${videoTime.padStart(8, "0")}-${Math.floor((montageMs % 1000) / 100)}#`);
-  setText(addedLine, ".speaker", MADE_UP_SPEAKERS[addedIndex % MADE_UP_SPEAKERS.length]!);
-  setText(addedLine, ".body", MADE_UP_SENTENCES[addedIndex % MADE_UP_SENTENCES.length]!);
-  addedLine.querySelector(".source")?.remove();
-  return addedLine;
-}
-
-/** Numbers the lines in the order they stand in, as `sessionTranscriptEntryOrigins` counts them. */
-function numberLines(skeleton: DocumentFragment): void {
-  skeleton
-    .querySelectorAll("li.transcript-line")
-    .forEach((sessionTranscriptLine, sessionTranscriptEntryIndex) =>
-      sessionTranscriptLine.setAttribute("data-i", String(sessionTranscriptEntryIndex)),
-    );
-}
 
 /**
  * A preview with `addedLineCount` more transcript lines than `sessionPreview`, evenly spread between the two
@@ -112,4 +59,57 @@ export function createManyLinesSessionPreview(sessionPreview: SessionPreview, ad
     bodyHtml: skeleton.innerHTML,
     sessionTranscriptEntryOrigins: sessionTranscriptEntryOrigins.toSpliced(widestGap.afterIndex, 0, ...addedOrigins),
   };
+}
+
+/**
+ * The two neighbouring transcript lines of one recording that lie furthest apart: the added lines go between them.
+ *
+ * @returns Their indices in `sessionTranscriptEntryOrigins`; `null` when no recording has two lines.
+ */
+function findWidestGap(sessionPreview: SessionPreview): { beforeIndex: number; afterIndex: number } | null {
+  let widestGap: { beforeIndex: number; afterIndex: number; durationMs: number } | null = null;
+  sessionPreview.sessionTranscriptEntryOrigins.forEach((origin, sessionTranscriptEntryIndex) => {
+    const nextOrigin = sessionPreview.sessionTranscriptEntryOrigins[sessionTranscriptEntryIndex + 1];
+    if (origin?.kind !== "line" || nextOrigin?.kind !== "line" || origin.id !== nextOrigin.id) return;
+    const durationMs = nextOrigin.atMediaMs - origin.atMediaMs;
+    if (!widestGap || durationMs > widestGap.durationMs)
+      widestGap = { beforeIndex: sessionTranscriptEntryIndex, afterIndex: sessionTranscriptEntryIndex + 1, durationMs };
+  });
+  return widestGap;
+}
+
+/** An added line: the line before the gap once more, with the time, speaker and sentence of its own place. */
+function createAddedLine(
+  lineBefore: Element,
+  startPlainDateTimeMs: number,
+  { addedIndex, offsetDurationMs }: AddedLinePlace,
+): Element {
+  const montageMs = Number(lineBefore.getAttribute("data-m")) + offsetDurationMs;
+  const plainTimeString = toPlainTimeString(startPlainDateTimeMs + offsetDurationMs);
+  const videoTime = formatHms(montageMs);
+  const addedLine = lineBefore.cloneNode(true) as Element;
+  addedLine.setAttribute("data-m", String(montageMs));
+  addedLine.querySelector(".line-time-button")?.setAttribute("aria-label", `Zu ${plainTimeString} springen`);
+  setText(addedLine, ".line-plain-time", plainTimeString);
+  setText(addedLine, ".line-video-time", videoTime);
+  setText(addedLine, ".line-time-mark", `#${videoTime.padStart(8, "0")}-${Math.floor((montageMs % 1000) / 100)}#`);
+  setText(addedLine, ".speaker", MADE_UP_SPEAKERS[addedIndex % MADE_UP_SPEAKERS.length]!);
+  setText(addedLine, ".body", MADE_UP_SENTENCES[addedIndex % MADE_UP_SENTENCES.length]!);
+  addedLine.querySelector(".source")?.remove();
+  return addedLine;
+}
+
+/** Sets the text of the part of a line that `selector` finds. */
+function setText(sessionTranscriptLine: Element, selector: string, text: string): void {
+  const part = sessionTranscriptLine.querySelector(selector);
+  if (part) part.textContent = text;
+}
+
+/** Numbers the lines in the order they stand in, as `sessionTranscriptEntryOrigins` counts them. */
+function numberLines(skeleton: DocumentFragment): void {
+  skeleton
+    .querySelectorAll("li.transcript-line")
+    .forEach((sessionTranscriptLine, sessionTranscriptEntryIndex) =>
+      sessionTranscriptLine.setAttribute("data-i", String(sessionTranscriptEntryIndex)),
+    );
 }

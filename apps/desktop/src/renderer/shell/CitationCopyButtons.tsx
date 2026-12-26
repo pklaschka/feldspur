@@ -12,6 +12,14 @@ import { usePlatform } from "../platform/index.ts";
 import { Button } from "../ui/index.ts";
 import styles from "./CitationCopyButtons.module.css";
 
+/** Copying to the clipboard and how it ended, as `useCopyOutcome` returns it. */
+interface CopyOutcomeHandle {
+  /** `null` before copying and after `clearCopyOutcome`. */
+  copyOutcome: CopyOutcome | null;
+  copyText: (text: string) => void;
+  clearCopyOutcome: () => void;
+}
+
 /** Name of the file at the top of the repository; the same in every language. */
 const CITATION_FILE_NAME = "CITATION.cff";
 
@@ -25,29 +33,6 @@ const COPY_OUTCOME_TEXTS = {
 
 /** How copying the citation ended. */
 type CopyOutcome = keyof typeof COPY_OUTCOME_TEXTS;
-
-/** Copying to the clipboard and how it ended, as `useCopyOutcome` returns it. */
-interface CopyOutcomeHandle {
-  /** `null` before copying and after `clearCopyOutcome`. */
-  copyOutcome: CopyOutcome | null;
-  copyText: (text: string) => void;
-  clearCopyOutcome: () => void;
-}
-
-/** Copying to the clipboard and how it ended, said beside the buttons until something changes the citation. */
-export function useCopyOutcome(): CopyOutcomeHandle {
-  const platform = usePlatform();
-  const [copyOutcome, setCopyOutcome] = useState<CopyOutcome | null>(null);
-  return {
-    copyOutcome,
-    copyText: (text) =>
-      void platform.copyText(text).then(
-        () => setCopyOutcome("copied"),
-        () => setCopyOutcome("failed"),
-      ),
-    clearCopyOutcome: () => setCopyOutcome(null),
-  };
-}
 
 /**
  * “Zitat kopieren”, “BibTeX kopieren” and “CITATION.cff zeigen”, beside them how copying ended and below them, once
@@ -111,4 +96,19 @@ export function CitationCopyButtons({
       )}
     </div>
   );
+}
+
+/** Copying to the clipboard and how it ended, said beside the buttons until something changes the citation. */
+export function useCopyOutcome(): CopyOutcomeHandle {
+  const platform = usePlatform();
+  const [copyOutcome, setCopyOutcome] = useState<CopyOutcome | null>(null);
+  return {
+    copyOutcome,
+    copyText: (text) =>
+      void platform.copyText(text).then(
+        () => setCopyOutcome("copied"),
+        () => setCopyOutcome("failed"),
+      ),
+    clearCopyOutcome: () => setCopyOutcome(null),
+  };
 }

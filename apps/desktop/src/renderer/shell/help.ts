@@ -6,6 +6,12 @@ import { getHandbookSectionUrl } from "../../shared/handbook.ts";
 import type { Command } from "../commands/index.ts";
 import type { RoomId } from "./rooms.ts";
 
+/** A group on the “Alle Tasten” sheet: the commands of the open room, or those that apply everywhere. */
+export interface KeySection {
+  id: KeySectionId;
+  commands: readonly Command[];
+}
+
 /** Anchor of the handbook's beginning; where it opens outside a room. */
 const HANDBOOK_START_ANCHOR = "sec-handbuch";
 
@@ -20,17 +26,6 @@ const ROOM_HANDBOOK_ANCHOR = {
   preview: "sec-ansehen",
   export: "sec-ausgeben",
 } as const satisfies Record<RoomId, string>;
-
-/**
- * Address at which the handbook opens: at the section for the open room, otherwise at its beginning.
- *
- * @param roomId Id of the open room from the address (`rooms.ts`); `undefined` outside a session. An id no room has
- *   leads to the beginning as well.
- */
-export function getHandbookUrl(roomId: string | undefined): string {
-  const isKnownRoom = roomId !== undefined && Object.hasOwn(ROOM_HANDBOOK_ANCHOR, roomId);
-  return getHandbookSectionUrl(isKnownRoom ? ROOM_HANDBOOK_ANCHOR[roomId as RoomId] : HANDBOOK_START_ANCHOR);
-}
 
 /**
  * The groups on the “Alle Tasten” sheet in their order, each with the scope its commands are registered under.
@@ -48,10 +43,15 @@ const KEY_SECTION_SCOPES = {
 /** Which group on the “Alle Tasten” sheet a section is. */
 type KeySectionId = keyof typeof KEY_SECTION_SCOPES;
 
-/** A group on the “Alle Tasten” sheet: the commands of the open room, or those that apply everywhere. */
-export interface KeySection {
-  id: KeySectionId;
-  commands: readonly Command[];
+/**
+ * Address at which the handbook opens: at the section for the open room, otherwise at its beginning.
+ *
+ * @param roomId Id of the open room from the address (`rooms.ts`); `undefined` outside a session. An id no room has
+ *   leads to the beginning as well.
+ */
+export function getHandbookUrl(roomId: string | undefined): string {
+  const isKnownRoom = roomId !== undefined && Object.hasOwn(ROOM_HANDBOOK_ANCHOR, roomId);
+  return getHandbookSectionUrl(isKnownRoom ? ROOM_HANDBOOK_ANCHOR[roomId as RoomId] : HANDBOOK_START_ANCHOR);
 }
 
 /**

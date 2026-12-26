@@ -50,6 +50,83 @@ import { log, logSince } from "./log.ts";
 import { createSessionTranscript, type SessionTranscript } from "./session-transcript.ts";
 import { toFriendlyWriteErrorIn } from "./write-check.ts";
 
+/** What is known before an export looks at its folder. */
+type ExportJobBasis = Pick<ExportJob, "exportOptions" | "sessionTranscript" | "appliedVolumes" | "workFolder">;
+
+/**
+ * Export a session (`FieldSession`) to `outFolder`. Up to and including the stills nothing in the folder changes:
+ * session transcript, volume levels, the plan which files are written and which are kept, all checks. Then what does
+ * not belong to this export is taken out, and the files follow one after the other (`FILE_NAME_BY_EXPORT_FILE_KIND`),
+ * LIESMICH, metadata and checksum list last. An export that ends early leaves the files already finished, whole. A file
+ * of the last export that someone changed since is never replaced or taken out: the export stops at it
+ * (`media/export.changedFileInFolder`), before the first change if it shows by then.
+ *
+ * Intermediate files live in a folder of their own in the temp directory, which disappears again at the end.
+ */
+export async function exportSession(
+  store: ProjectStore,
+  sessionId: Id,
+  outFolder: string,
+  exportOptions: ExportOptions = {},
+): Promise<ExportResult> {
+  const { abortSignal } = exportOptions;
+  abortSignal?.throwIfAborted();
+  const started = performance.now();
+  const sessionTranscript =
+    exportOptions.sessionTranscript ??
+    createSessionTranscript(store, sessionId, {
+      montageMode: exportOptions.montageMode,
+      episodes: exportOptions.episodes,
+    });
+  if (sessionTranscript.plan.durationMs <= 0)
+    throw sessionTranscript.context.length ? EXPORT_ERRORS.onlyContext() : EXPORT_ERRORS.nothingTimed();
+  logStart(getBaseName(store, sessionTranscript), sessionTranscript, outFolder, exportOptions);
+  // Levels are only measured for the montage video (decodes whole files); without video what has already been measured
+  // applies. The app already measures before (`apps/desktop/src/main/export-preparation.ts`); only what was not
+  // readable then remains here, and the step is reported a second time.
+  const appliedVolumes = await getSessionAppliedVolumes(store, sessionId, {
+    measureMissing: exportOptions.video !== false,
+    abortSignal,
+    onProgress: (done, total) => exportOptions.onProgress?.("volumeLevelMeasurement", done, total),
+  });
+  const workFolder = await createWorkFolder();
+  let isWriting = false;
+  try {
+    const { exportJob, folderPlan, isProtected } = await prepareExportJob(store, outFolder, {
+      exportOptions,
+      sessionTranscript,
+      appliedVolumes,
+      workFolder,
+    });
+    // From here on the folder belongs to this export, also if it ends early.
+    isWriting = true;
+    await writeFolder(exportJob, folderPlan, isProtected);
+    exportOptions.onProgress?.("finished", 1, 1);
+    const files = exportJob.folder.getFinishedFileNames();
+    log("export", `done after ${logSince(started)}: ${files.join(", ")}`);
+    return {
+      folder: outFolder,
+      files,
+      durationMs: sessionTranscript.plan.durationMs,
+      montageId: sessionTranscript.header.montageId,
+      reusableFileKeys: exportJob.keepableFiles.reusableFileKeys,
+      fileStamps: getStampsOf(files, exportJob.folder),
+      montageRenderDurationMs: exportJob.montageResult?.renderDurationMs ?? null,
+    };
+  } catch (exportError) {
+    log(
+      "export",
+      `cancelled after ${logSince(started)}: ${exportError instanceof Error ? exportError.message : String(exportError)}`,
+    );
+    throw toFriendlyWriteErrorIn(
+      isWriting && !abortSignal?.aborted ? getErrorWhileWriting(exportError, outFolder) : exportError,
+      outFolder,
+    );
+  } finally {
+    await removeWorkFolder(workFolder);
+  }
+}
+
 /** Writes all files into the prepared folder, one kind of file after the other. */
 async function writeFolder(exportJob: ExportJob, folderPlan: FolderPlan, isProtected: ProtectionCheck): Promise<void> {
   const { exportOptions, folder, outFolder } = exportJob;
@@ -111,9 +188,6 @@ function getErrorWhileWriting(exportError: unknown, outFolder: string): unknown 
     ? EXPORT_ERRORS.sessionExportFolderGone({ folderName: basename(outFolder) }, { cause: exportError })
     : EXPORT_ERRORS.exportFolderMissing({ folder: exportFolder }, { cause: exportError });
 }
-
-/** What is known before an export looks at its folder. */
-type ExportJobBasis = Pick<ExportJob, "exportOptions" | "sessionTranscript" | "appliedVolumes" | "workFolder">;
 
 /**
  * Everything that comes before the first file: the plan which files are written and which are kept, all checks, the
@@ -187,80 +261,6 @@ async function prepareExportJob(
   } catch (error) {
     await removeCreatedFolders();
     throw error;
-  }
-}
-
-/**
- * Export a session (`FieldSession`) to `outFolder`. Up to and including the stills nothing in the folder changes:
- * session transcript, volume levels, the plan which files are written and which are kept, all checks. Then what does
- * not belong to this export is taken out, and the files follow one after the other (`FILE_NAME_BY_EXPORT_FILE_KIND`),
- * LIESMICH, metadata and checksum list last. An export that ends early leaves the files already finished, whole. A file
- * of the last export that someone changed since is never replaced or taken out: the export stops at it
- * (`media/export.changedFileInFolder`), before the first change if it shows by then.
- *
- * Intermediate files live in a folder of their own in the temp directory, which disappears again at the end.
- */
-export async function exportSession(
-  store: ProjectStore,
-  sessionId: Id,
-  outFolder: string,
-  exportOptions: ExportOptions = {},
-): Promise<ExportResult> {
-  const { abortSignal } = exportOptions;
-  abortSignal?.throwIfAborted();
-  const started = performance.now();
-  const sessionTranscript =
-    exportOptions.sessionTranscript ??
-    createSessionTranscript(store, sessionId, {
-      montageMode: exportOptions.montageMode,
-      episodes: exportOptions.episodes,
-    });
-  if (sessionTranscript.plan.durationMs <= 0)
-    throw sessionTranscript.context.length ? EXPORT_ERRORS.onlyContext() : EXPORT_ERRORS.nothingTimed();
-  logStart(getBaseName(store, sessionTranscript), sessionTranscript, outFolder, exportOptions);
-  // Levels are only measured for the montage video (decodes whole files); without video what has already been measured
-  // applies. The app already measures before (`apps/desktop/src/main/export-preparation.ts`); only what was not
-  // readable then remains here, and the step is reported a second time.
-  const appliedVolumes = await getSessionAppliedVolumes(store, sessionId, {
-    measureMissing: exportOptions.video !== false,
-    abortSignal,
-    onProgress: (done, total) => exportOptions.onProgress?.("volumeLevelMeasurement", done, total),
-  });
-  const workFolder = await createWorkFolder();
-  let isWriting = false;
-  try {
-    const { exportJob, folderPlan, isProtected } = await prepareExportJob(store, outFolder, {
-      exportOptions,
-      sessionTranscript,
-      appliedVolumes,
-      workFolder,
-    });
-    // From here on the folder belongs to this export, also if it ends early.
-    isWriting = true;
-    await writeFolder(exportJob, folderPlan, isProtected);
-    exportOptions.onProgress?.("finished", 1, 1);
-    const files = exportJob.folder.getFinishedFileNames();
-    log("export", `done after ${logSince(started)}: ${files.join(", ")}`);
-    return {
-      folder: outFolder,
-      files,
-      durationMs: sessionTranscript.plan.durationMs,
-      montageId: sessionTranscript.header.montageId,
-      reusableFileKeys: exportJob.keepableFiles.reusableFileKeys,
-      fileStamps: getStampsOf(files, exportJob.folder),
-      montageRenderDurationMs: exportJob.montageResult?.renderDurationMs ?? null,
-    };
-  } catch (exportError) {
-    log(
-      "export",
-      `cancelled after ${logSince(started)}: ${exportError instanceof Error ? exportError.message : String(exportError)}`,
-    );
-    throw toFriendlyWriteErrorIn(
-      isWriting && !abortSignal?.aborted ? getErrorWhileWriting(exportError, outFolder) : exportError,
-      outFolder,
-    );
-  } finally {
-    await removeWorkFolder(workFolder);
   }
 }
 

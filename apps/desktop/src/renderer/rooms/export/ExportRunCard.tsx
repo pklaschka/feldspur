@@ -9,28 +9,6 @@ import { Progress } from "../../ui/index.ts";
 import { EXPORT_STEP_TEXT } from "./exportStepText.ts";
 import styles from "./ExportRunCard.module.css";
 
-/** The title of the card: that the export runs or winds down; while all sessions are exported, which one it is at. */
-function ExportRunTitle(props: { exportRun: ExportRun }) {
-  const { exportRun } = props;
-  if (exportRun.isCancelling)
-    return (
-      <Trans comment="Title of the small card in the bar on the left after the export was cancelled, while it winds down">
-        Ausgabe bricht ab
-      </Trans>
-    );
-  if (exportRun.exportRunKind === "project" && exportRun.projectSessions) {
-    const sessionCount = exportRun.projectSessions.length;
-    const endedCount = exportRun.projectSessions.filter(({ outcome }) => outcome.outcomeKind !== "pending").length;
-    const sessionNumber = Math.min(sessionCount, endedCount + 1);
-    return (
-      <Trans comment="Title of the small card in the bar on the left while all sessions are exported; both are numbers">
-        Ausgabe läuft · {sessionNumber} von {sessionCount}
-      </Trans>
-    );
-  }
-  return <Trans comment="Title of the small card in the bar on the left while an export runs">Ausgabe läuft</Trans>;
-}
-
 /**
  * The running export as a small card for the bar on the left, visible in every room and on every page: that an
  * export runs, of which session (day and title) and at which step, and a bar. The card is a link to that session's
@@ -80,4 +58,26 @@ export function ExportRunCard(props: { sessions: ProjectInfo["sessions"] }) {
       {content}
     </Link>
   );
+}
+
+/** The title of the card: that the export runs or winds down; while all sessions are exported, which one it is at. */
+function ExportRunTitle(props: { exportRun: ExportRun }) {
+  const { exportRun } = props;
+  if (exportRun.isCancelling)
+    return (
+      <Trans comment="Title of the small card in the bar on the left after the export was cancelled, while it winds down">
+        Ausgabe bricht ab
+      </Trans>
+    );
+  if (exportRun.exportRunKind === "project" && exportRun.projectSessions) {
+    const sessionCount = exportRun.projectSessions.length;
+    const endedCount = exportRun.projectSessions.filter(({ outcome }) => outcome.outcomeKind !== "pending").length;
+    const sessionNumber = Math.min(sessionCount, endedCount + 1);
+    return (
+      <Trans comment="Title of the small card in the bar on the left while all sessions are exported; both are numbers">
+        Ausgabe läuft · {sessionNumber} von {sessionCount}
+      </Trans>
+    );
+  }
+  return <Trans comment="Title of the small card in the bar on the left while an export runs">Ausgabe läuft</Trans>;
 }

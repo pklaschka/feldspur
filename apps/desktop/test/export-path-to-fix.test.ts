@@ -18,10 +18,6 @@ const EXPORT_FOLDER = join("/", "Ausgabe");
 const SESSION_FOLDER = join(EXPORT_FOLDER, "2026-09-14_Wochenmarkt");
 const FOLDERS = { targetExportFolder: EXPORT_FOLDER, sessionExportFolder: SESSION_FOLDER };
 
-/** The export's error for one of the file system, as Node throws it. */
-const createWriteError = (code: string, path?: string) =>
-  toFriendlyWriteError(Object.assign(new Error(code), { code, path }), SESSION_FOLDER) as FeldspurError;
-
 it.each`
   incident                                          | error                                                                                                               | path
   ${"a file is open in another program"}            | ${createWriteError("EBUSY", join(SESSION_FOLDER, "Tag.docx"))}                                                      | ${join(SESSION_FOLDER, "Tag.docx")}
@@ -59,3 +55,8 @@ it.each`
     shown === "file" ? path : folder,
   );
 });
+
+/** The export's error for one of the file system, as Node throws it. */
+function createWriteError(code: string, path?: string) {
+  return toFriendlyWriteError(Object.assign(new Error(code), { code, path }), SESSION_FOLDER) as FeldspurError;
+}

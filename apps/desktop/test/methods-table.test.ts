@@ -16,52 +16,6 @@ import {
   formatSoftwareLine,
 } from "../src/shared/methods-table.ts";
 
-const createRow = (patch: Partial<MethodsMaterialRow>): MethodsMaterialRow => ({
-  sourceKind: "video",
-  device: "Kamera",
-  files: 1,
-  durationMs: 0,
-  basis: {},
-  correctionsMs: [],
-  ...patch,
-});
-
-/** Made-up session; `dayNumber` distinguishes day, title and montage ID. */
-const createSession = (dayNumber: number, patch: Partial<MethodsSessionSummary> = {}): MethodsSessionSummary => ({
-  sessionId: `s${dayNumber}`,
-  title: `Testmarkt ${dayNumber}`,
-  date: `2026-09-1${3 + dayNumber}`,
-  sources: 19,
-  unsynced: 0,
-  presentPersons: [],
-  material: [
-    createRow({ files: 10, durationMs: 3_600_000, basis: { metadata: 10 }, correctionsMs: [42_000] }),
-    createRow({
-      sourceKind: "audio",
-      device: "Rekorder",
-      files: 2,
-      durationMs: 5_400_000,
-      basis: { spoken: 1, follows: 1 },
-    }),
-    createRow({ sourceKind: "photo", device: "Handy", files: 5, basis: { metadata: 4, none: 1 } }),
-    createRow({ sourceKind: "diary", device: "", files: 2, diaryEntries: 7, basis: { diary: 2 } }),
-  ],
-  expectedExportOutput: {
-    sessionTranscriptLineCount: 100 * dayNumber,
-    context: 0,
-    durationMs: 5_400_000,
-    montageModeLabel: "Echtzeit",
-    montageId: `FS-AAA${dayNumber}-BBB${dayNumber}-CCC${dayNumber}`,
-    montageVideoId: `FS-AAA${dayNumber}-BBB${dayNumber}`,
-    farFromDate: 0,
-    video: true,
-  },
-  exported: "current",
-  exportedAt: "2026-09-20T08:00:00.000Z",
-  marks: [],
-  ...patch,
-});
-
 describe("Duration", () => {
   it.each`
     ms            | text
@@ -275,3 +229,53 @@ describe("For copying", () => {
     );
   });
 });
+
+/** Made-up session; `dayNumber` distinguishes day, title and montage ID. */
+function createSession(dayNumber: number, patch: Partial<MethodsSessionSummary> = {}): MethodsSessionSummary {
+  return {
+    sessionId: `s${dayNumber}`,
+    title: `Testmarkt ${dayNumber}`,
+    date: `2026-09-1${3 + dayNumber}`,
+    sources: 19,
+    unsynced: 0,
+    presentPersons: [],
+    material: [
+      createRow({ files: 10, durationMs: 3_600_000, basis: { metadata: 10 }, correctionsMs: [42_000] }),
+      createRow({
+        sourceKind: "audio",
+        device: "Rekorder",
+        files: 2,
+        durationMs: 5_400_000,
+        basis: { spoken: 1, follows: 1 },
+      }),
+      createRow({ sourceKind: "photo", device: "Handy", files: 5, basis: { metadata: 4, none: 1 } }),
+      createRow({ sourceKind: "diary", device: "", files: 2, diaryEntries: 7, basis: { diary: 2 } }),
+    ],
+    expectedExportOutput: {
+      sessionTranscriptLineCount: 100 * dayNumber,
+      context: 0,
+      durationMs: 5_400_000,
+      montageModeLabel: "Echtzeit",
+      montageId: `FS-AAA${dayNumber}-BBB${dayNumber}-CCC${dayNumber}`,
+      montageVideoId: `FS-AAA${dayNumber}-BBB${dayNumber}`,
+      farFromDate: 0,
+      video: true,
+    },
+    exported: "current",
+    exportedAt: "2026-09-20T08:00:00.000Z",
+    marks: [],
+    ...patch,
+  };
+}
+
+function createRow(patch: Partial<MethodsMaterialRow>): MethodsMaterialRow {
+  return {
+    sourceKind: "video",
+    device: "Kamera",
+    files: 1,
+    durationMs: 0,
+    basis: {},
+    correctionsMs: [],
+    ...patch,
+  };
+}
