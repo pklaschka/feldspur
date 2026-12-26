@@ -3713,7 +3713,7 @@ msgid "Die automatische Sicherung ist fehlgeschlagen."
 msgstr "Die automatische Sicherung ist fehlgeschlagen."
 
 #. First sentence of the message when the typed description of a photo could not be saved after its sheet was left; the reason follows; {imageLabel}: the photo's short label like F-003
-#: apps/desktop/src/renderer/rooms/transcription/photo/useImageDescriptionDraftSaves.ts
+#: apps/desktop/src/renderer/rooms/transcription/photo/useSavingImageDescriptionOnLeaving.ts
 msgid "Die Bildbeschreibung zu {imageLabel} ist nicht gespeichert."
 msgstr "Die Bildbeschreibung zu {imageLabel} ist nicht gespeichert."
 
@@ -10678,7 +10678,7 @@ msgstr "Zum Start"
 #. Action of the message that a typed text was not saved: opens the diary entry or photo, where the text still stands
 #. Action of the message that a typed text was not saved: opens the diary entry, where the text still stands
 #: apps/desktop/src/renderer/rooms/transcription/diary/useDiaryEntryDraftSaves.ts
-#: apps/desktop/src/renderer/rooms/transcription/photo/useImageDescriptionDraftSaves.ts
+#: apps/desktop/src/renderer/rooms/transcription/photo/useSavingImageDescriptionOnLeaving.ts
 msgid "Zum Text"
 msgstr "Zum Text"
 
