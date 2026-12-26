@@ -24,7 +24,7 @@ const SHARED_KEY_SHEET_ROWS: readonly KeySheetRow[] = [
     label: msg({
       comment:
         "Sheet “Alle Tasten”, room “Zeitachse”, after the key G: it leads to the field for a time of day, where digits and Enter move the playhead (1432 is 14:32); the field is not there while the task “Tagebuch” is open",
-      message: "Zu einer Uhrzeit springen, etwa 1432, dann Enter (nicht im Tagebuch)",
+      message: "Zu einer Uhrzeit springen, etwa 1432, dann Enter. Nicht in der Aufgabe „Tagebuch“.",
     }),
   },
   {
@@ -32,7 +32,7 @@ const SHARED_KEY_SHEET_ROWS: readonly KeySheetRow[] = [
     label: msg({
       comment:
         "Sheet “Alle Tasten”, room “Zeitachse”, after the keys + and −; while the task “Tagebuch” is open they zoom the scan instead",
-      message: "Zeitachse vergrößern, verkleinern (nicht im Tagebuch)",
+      message: "Zeitachse vergrößern, verkleinern. In der Aufgabe „Tagebuch“ den Scan.",
     }),
   },
   {

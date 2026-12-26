@@ -297,7 +297,8 @@ describe("new session", () => {
   });
 
   describe("a date typed only in part", () => {
-    const HALF_TYPED_DATE_ERROR = "Das Datum ist nicht vollständig. Ergänz es oder lösch es.";
+    const HALF_TYPED_DATE_ERROR =
+      "Das Datum ist nicht vollständig. Trag Tag, Monat und Jahr ein oder lass das Feld leer.";
 
     it("holds the form for the first session back, stays in sight and says so, until it is complete", async () => {
       // Given
@@ -473,7 +474,7 @@ describe("session details", () => {
       await openPage({ getSession: async () => ({ ...createView(session), sources }) });
       const dateHint = document.getElementById(getField("Datum").getAttribute("aria-describedby")!);
       expect(dateHint?.textContent).toBe(
-        `${dateOrigin} Ein anderer Tag nimmt von Hand eingetragene Uhrzeiten mit, Zeiten aus Dateien bleiben.`,
+        `${dateOrigin} Änderst du den Tag, ziehen von Hand eingetragene Uhrzeiten mit. Zeiten aus Dateien bleiben.`,
       );
     },
   );

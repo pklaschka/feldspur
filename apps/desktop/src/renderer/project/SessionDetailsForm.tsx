@@ -127,7 +127,7 @@ function TitleAndDayFields(props: {
               firstRecordingStartPlainDateTimeMs={firstRecordingStartPlainDateTimeMs}
             />{" "}
             <Trans comment="Session details, below the date, after the sentence on where the date comes from: what changing the day does">
-              Ein anderer Tag nimmt von Hand eingetragene Uhrzeiten mit, Zeiten aus Dateien bleiben.
+              Änderst du den Tag, ziehen von Hand eingetragene Uhrzeiten mit. Zeiten aus Dateien bleiben.
             </Trans>
           </>
         }

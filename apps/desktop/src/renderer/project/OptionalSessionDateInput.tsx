@@ -71,7 +71,7 @@ export function OptionalSessionDateInput(props: OptionalSessionDateInputProps) {
 export function HalfTypedDateError() {
   return (
     <Trans comment="New session: error at the field “Datum” when only a part of a date is typed, such as day and month without a year">
-      Das Datum ist nicht vollständig. Ergänz es oder lösch es.
+      Das Datum ist nicht vollständig. Trag Tag, Monat und Jahr ein oder lass das Feld leer.
     </Trans>
   );
 }

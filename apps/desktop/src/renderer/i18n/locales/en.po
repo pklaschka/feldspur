@@ -1490,10 +1490,10 @@ msgstr "+ 5 s"
 msgid "± {seconds} s"
 msgstr "± {seconds} s"
 
-#. Note on the sheet with all keyboard shortcuts; <0/>: the keys Ctrl + Enter (on the Mac Cmd + Enter) as printed on the keyboard
+#. Note on the sheet with all keyboard shortcuts, after the sentence that letter keys apply while not typing in a field; “dort” is in a field; <0/>: the keys Ctrl + Enter (on the Mac Cmd + Enter) as printed on the keyboard
 #: apps/desktop/src/renderer/shell/KeySheet.tsx
-msgid "<0/> heißt „festhalten und weiter“."
-msgstr "<0/> means “record and go on”."
+msgid "<0/> gilt auch dort: „festhalten und weiter“."
+msgstr "<0/> works there too: “record and go on”."
 
 #. Foot of the sheet with all keyboard shortcuts; <0/>: the key Tab, <1/>: the keys Shift + Tab, as printed on the keyboard
 #: apps/desktop/src/renderer/shell/KeySheet.tsx
@@ -2240,6 +2240,11 @@ msgstr "Change"
 #: apps/desktop/src/renderer/project/ExportFolderControl.tsx
 msgid "Ändern…"
 msgstr "Change…"
+
+#. Session details, below the date, after the sentence on where the date comes from: what changing the day does
+#: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
+msgid "Änderst du den Tag, ziehen von Hand eingetragene Uhrzeiten mit. Zeiten aus Dateien bleiben."
+msgstr "If you change the day, times entered by hand move with it. Times from files stay."
 
 #. Change log: column with the changed values of a step, folded
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
@@ -3232,8 +3237,8 @@ msgstr "The image shows the same as {linkedFileLabel} and lies with it."
 
 #. New session: error at the field “Datum” when only a part of a date is typed, such as day and month without a year
 #: apps/desktop/src/renderer/project/OptionalSessionDateInput.tsx
-msgid "Das Datum ist nicht vollständig. Ergänz es oder lösch es."
-msgstr "The date is not complete. Complete it or delete it."
+msgid "Das Datum ist nicht vollständig. Trag Tag, Monat und Jahr ein oder lass das Feld leer."
+msgstr "The date is not complete. Enter day, month and year, or leave the field empty."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Das Datum liegt zu weit vom Datum der Geräteuhr entfernt."
@@ -4405,11 +4410,6 @@ msgstr "Real time: uncut, as long as the field session. By episodes: skips the t
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
 msgid "Ein Abschnitt, in dem etwas läuft. Die Enden lassen sich ziehen. Die Zwischenzeiten kann das Montagevideo überspringen."
 msgstr "A stretch in which something is going on. Its ends can be dragged. The montage video can skip the gaps between episodes."
-
-#. Session details, below the date, after the sentence on where the date comes from: what changing the day does
-#: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
-msgid "Ein anderer Tag nimmt von Hand eingetragene Uhrzeiten mit, Zeiten aus Dateien bleiben."
-msgstr "Another day takes times entered by hand along, times from files stay."
 
 #. Why a change was not saved and what to do; follows “Die Änderung … wurde nicht gespeichert.”
 #: apps/desktop/src/renderer/errors/texts/core.ts
@@ -10549,8 +10549,8 @@ msgstr "Zoom the timeline"
 
 #. Sheet “Alle Tasten”, room “Zeitachse”, after the keys + and −; while the task “Tagebuch” is open they zoom the scan instead
 #: apps/desktop/src/renderer/rooms/timeline/keySheet.ts
-msgid "Zeitachse vergrößern, verkleinern (nicht im Tagebuch)"
-msgstr "Zoom the timeline in, out (not in the diary)"
+msgid "Zeitachse vergrößern, verkleinern. In der Aufgabe „Tagebuch“ den Scan."
+msgstr "Zoom the timeline in, out. In the task “Diary”, the scan."
 
 #. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
 #. Command in the room “Zeitachse”: shows the time axis smaller, so more time fits the width
@@ -10757,8 +10757,8 @@ msgstr "Jump to a time of day"
 
 #. Sheet “Alle Tasten”, room “Zeitachse”, after the key G: it leads to the field for a time of day, where digits and Enter move the playhead (1432 is 14:32); the field is not there while the task “Tagebuch” is open
 #: apps/desktop/src/renderer/rooms/timeline/keySheet.ts
-msgid "Zu einer Uhrzeit springen, etwa 1432, dann Enter (nicht im Tagebuch)"
-msgstr "Jump to a time of day, such as 1432, then Enter (not in the diary)"
+msgid "Zu einer Uhrzeit springen, etwa 1432, dann Enter. Nicht in der Aufgabe „Tagebuch“."
+msgstr "Jump to a time of day, such as 1432, then Enter. Not in the task “Diary”."
 
 #. Tab in the task panel of the room “Zeitachse”: one of its tasks
 #: apps/desktop/src/renderer/rooms/timeline/tasks.ts

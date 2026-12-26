@@ -142,7 +142,7 @@ describe("all keys", () => {
     await openApp("/overview", PROJECT);
     await click(getHelpItem("Alle Tasten"));
     expect(openDialog()?.textContent).toContain(
-      "Buchstabentasten gelten, solange du nicht in einem Feld schreibst. Strg↵ heißt „festhalten und weiter“.",
+      "Buchstabentasten gelten, solange du nicht in einem Feld schreibst. Strg↵ gilt auch dort: „festhalten und weiter“.",
     );
     expect(openDialog()?.textContent).toContain("Tab und UmschaltTab gehen durch alle Bedienelemente.");
     expect(openDialog()?.querySelectorAll("button:not([aria-label='Schließen']), a")).toHaveLength(0);
@@ -176,8 +176,8 @@ describe("all keys", () => {
     expect(getRowNames(getSection("In diesem Raum"))).toEqual([
       "Abspielen oder anhalten",
       "1 s zurück, vor. Mit Umschalt 10 s",
-      "Zu einer Uhrzeit springen, etwa 1432, dann Enter (nicht im Tagebuch)",
-      "Zeitachse vergrößern, verkleinern (nicht im Tagebuch)",
+      "Zu einer Uhrzeit springen, etwa 1432, dann Enter. Nicht in der Aufgabe „Tagebuch“.",
+      "Zeitachse vergrößern, verkleinern. In der Aufgabe „Tagebuch“ den Scan.",
       "Anker löschen",
       "Seitenleiste schließen",
       "Aufgabe: Uhren, Tagebuch, Zu entscheiden",

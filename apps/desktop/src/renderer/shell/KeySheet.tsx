@@ -103,8 +103,8 @@ function LetterKeysNote({ saysModEnterRecords }: { saysModEnterRecords: boolean 
       {saysModEnterRecords && (
         <>
           {" "}
-          <Trans comment="Note on the sheet with all keyboard shortcuts; <0/>: the keys Ctrl + Enter (on the Mac Cmd + Enter) as printed on the keyboard">
-            <Kbd keys={recordDecisionKeyParts} /> heißt „festhalten und weiter“.
+          <Trans comment="Note on the sheet with all keyboard shortcuts, after the sentence that letter keys apply while not typing in a field; “dort” is in a field; <0/>: the keys Ctrl + Enter (on the Mac Cmd + Enter) as printed on the keyboard">
+            <Kbd keys={recordDecisionKeyParts} /> gilt auch dort: „festhalten und weiter“.
           </Trans>
         </>
       )}
