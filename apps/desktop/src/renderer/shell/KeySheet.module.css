@@ -6,7 +6,7 @@
   .keySheet {
     /* Rows stand close, and the keys take a column wide enough for two short combinations side by side. */
     --row-padding: 3px;
-    --keys-width: 9.5rem;
+    --keys-width: 8rem;
     --column-gap: var(--space-6);
     --content-gap: var(--space-4);
   }
