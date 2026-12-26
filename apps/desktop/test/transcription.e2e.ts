@@ -106,7 +106,7 @@ function createSRT(fileName: string): string {
     ["00:02:00,000 --> 00:02:03,000", "Hinter dem Ende."],
     ["00:0O:30,000 --> 00:00:33,000", "Ohne lesbare Zeit."],
   ];
-  writeFileSync(path, cues.map(([span, text], cueIndex) => `${cueIndex + 1}\n${span}\n${text}\n`).join("\n"));
+  writeFileSync(path, cues.map(([cueRange, text], cueIndex) => `${cueIndex + 1}\n${cueRange}\n${text}\n`).join("\n"));
   return path;
 }
 

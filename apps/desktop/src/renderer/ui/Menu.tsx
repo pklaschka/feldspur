@@ -74,7 +74,7 @@ const ALIGNS = {
 } as const satisfies Record<string, string | undefined>;
 
 /** The ends of the list the keyboard can enter it at, each with the index of its item (`Array.prototype.at`). */
-const LIST_END_INDEXES = {
+const LIST_END_INDICES = {
   /** The first item: Enter, Space and ↓ on the button. */
   first: 0,
   /** The last item: ↑ on the button. */
@@ -82,7 +82,7 @@ const LIST_END_INDEXES = {
 } as const satisfies Record<string, number>;
 
 /** An end of the list the keyboard can enter it at. */
-type ListEnd = keyof typeof LIST_END_INDEXES;
+type ListEnd = keyof typeof LIST_END_INDICES;
 
 /** Properties of `MenuButton`. */
 export interface MenuButtonProps {
@@ -113,7 +113,7 @@ export interface MenuButtonProps {
 function useKeyboardMenuEntry(menuRef: RefObject<HTMLDivElement | null>, isExpanded: boolean) {
   // Set when the keyboard opens the menu: only then focus goes into the list.
   const enterAtRef = useRef<ListEnd | undefined>(undefined);
-  const focusEdge = (edge: ListEnd) => getEnabledItems(menuRef.current).at(LIST_END_INDEXES[edge])?.focus();
+  const focusEdge = (edge: ListEnd) => getEnabledItems(menuRef.current).at(LIST_END_INDICES[edge])?.focus();
   const onTriggerKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key === "Enter" || event.key === " ") enterAtRef.current = "first";
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;

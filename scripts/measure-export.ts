@@ -35,8 +35,8 @@ import {
 
 const { width: MONTAGE_WIDTH, height: MONTAGE_HEIGHT } = getMontageLayout();
 const minutes = Number(process.env.MEASUREMENT_MINUTES ?? 20);
-/** Share of the montage in which a video runs, in percent. The rest is only audio. */
-const videoShare = Number(process.env.MEASUREMENT_VIDEO_SHARE ?? 40);
+/** How much of the montage a video runs in, in percent. The rest is only audio. */
+const montagePercentWithVideo = Number(process.env.MEASUREMENT_VIDEO_SHARE ?? 40);
 const keep = process.env.MEASUREMENT_FOLDER;
 const root = keep ?? mkdtempSync(join(tmpdir(), "feldspur-measurement-"));
 mkdirSync(root, { recursive: true });
@@ -60,7 +60,7 @@ function getSourceEncoder(): string[] {
  * both run. After that only the audio runs, as on a field day on which the camera only runs at times.
  */
 function makeMaterial() {
-  const done = join(raw, `.done-${minutes}-${videoShare}`);
+  const done = join(raw, `.done-${minutes}-${montagePercentWithVideo}`);
   if (existsSync(done)) return;
   rmSync(raw, { recursive: true, force: true });
   mkdirSync(join(raw, "Zoom"), { recursive: true });
@@ -108,7 +108,7 @@ function makeMaterial() {
       `creation_time=${toIsoTime(from)}`,
       file,
     );
-  const videoSectionS = Math.round((durationS * videoShare) / 100);
+  const videoSectionS = Math.round((durationS * montagePercentWithVideo) / 100);
   createTestVideo(join(raw, "HandyA", "VID_A001.mp4"), 0, 0.75 * videoSectionS, 0);
   createTestVideo(join(raw, "HandyB", "VID_B001.mp4"), 0.5 * videoSectionS, videoSectionS, 120);
   writeFileSync(done, "");
@@ -321,14 +321,14 @@ async function main() {
     encoder: videoEncoder.join(" "),
     ffmpeg: execFileSync("ffmpeg", ["-version"], { encoding: "utf8" }).split("\n")[0],
     minutes,
-    videoShare,
+    videoShare: montagePercentWithVideo,
     runs,
   };
   writeFileSync(join(root, "measurement.json"), JSON.stringify(info, null, 2));
   const formatSeconds = (seconds: number) => `${seconds.toFixed(1).replace(".", ",")} s`;
   console.log(`\n## Export measurement, ${info.platform}, ${info.cores} cores (${info.cpu})`);
   console.log(
-    `Encoder: \`${info.encoder}\`, ${info.ffmpeg}, montage ${minutes} min, of which ${videoShare} % with video\n`,
+    `Encoder: \`${info.encoder}\`, ${info.ffmpeg}, montage ${minutes} min, of which ${montagePercentWithVideo} % with video\n`,
   );
   const formatOptionalSeconds = (seconds: number | null) => (seconds === null ? "–" : formatSeconds(seconds));
   console.log(

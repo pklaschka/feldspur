@@ -53,14 +53,14 @@ const MEDIA_TYPE: [RegExp, string][] = [
 export const findMediaType = (name: string) => MEDIA_TYPE.find(([pattern]) => pattern.test(name))?.[1];
 
 /**
- * Identifier of a file in the folder: its path as a URI, each piece encoded on its own. `encodeURI` would leave “#” and
+ * Identifier of a file in the folder: its path as a URI, each segment encoded on its own. `encodeURI` would leave “#” and
  * “?”, and everything after them would no longer count as part of the name (“Markt_#2.docx”). Letters beyond ASCII stay
  * as they are, as RO-Crate 1.2 recommends (“Straßenfest.docx”).
  */
 export function toCrateId(path: string): string {
   return path
     .split("/")
-    .map((pathPiece) => encodeURIComponent(pathPiece).replace(/(?:%[89A-F][0-9A-F])+/g, decodeURIComponent))
+    .map((pathSegment) => encodeURIComponent(pathSegment).replace(/(?:%[89A-F][0-9A-F])+/g, decodeURIComponent))
     .join("/");
 }
 

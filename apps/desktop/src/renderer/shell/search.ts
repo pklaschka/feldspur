@@ -159,7 +159,7 @@ const HIT_FINDERS: { [K in JumpTargetKind]: (sessionView: SessionView, lookup: L
 };
 
 /** The index last built for a view, with the words it was built with; gone as soon as the view is. */
-const BUILT_SEARCH_INDEXES = new WeakMap<SessionView, { language: string; index: SearchIndex }>();
+const BUILT_SEARCH_INDICES = new WeakMap<SessionView, { language: string; index: SearchIndex }>();
 
 /**
  * The index of one session: every findable entry with its text normalized for comparing.
@@ -177,7 +177,7 @@ const BUILT_SEARCH_INDEXES = new WeakMap<SessionView, { language: string; index:
  * @param searchWords The words in the UI language; the index of a view is kept until its `language` changes.
  */
 export function indexSession(sessionView: SessionView, searchWords: SearchWords): SearchIndex {
-  const builtSearchIndex = BUILT_SEARCH_INDEXES.get(sessionView);
+  const builtSearchIndex = BUILT_SEARCH_INDICES.get(sessionView);
   if (builtSearchIndex?.language === searchWords.language) return builtSearchIndex.index;
   const lookup: Lookup = {
     labelBySourceId: new Map(sessionView.sources.map((source) => [source.id, source.label])),
@@ -200,7 +200,7 @@ export function indexSession(sessionView: SessionView, searchWords: SearchWords)
         endPlainTimeString,
       };
     });
-  BUILT_SEARCH_INDEXES.set(sessionView, { language: searchWords.language, index: searchIndex });
+  BUILT_SEARCH_INDICES.set(sessionView, { language: searchWords.language, index: searchIndex });
   return searchIndex;
 }
 
