@@ -25,7 +25,7 @@ export function ProjectExportDefaultsPart() {
   const { projectExportDefaults, error, savedAt, changeProjectExportDefaults } = projectExportDefaultsHandle;
   return (
     <WithAside
-      isMainNarrow
+      asidePlace="besideForm"
       aside={<AllSessionsBox />}
       note={
         <Trans>Auflösung und Bildrate ändern die Montage-ID nicht. Sie stehen in der LIESMICH neben dem Video.</Trans>

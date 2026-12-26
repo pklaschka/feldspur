@@ -1,6 +1,6 @@
 /*
  * Sheet (`Sheet.tsx`; DESIGN.md, “Elevation”): a sheet of paper on the work surface. With `data-quiet` an
- * explanatory box on the second paper tone, without a shadow.
+ * explanatory box on the second paper tone, without a shadow, its heading small and in capitals like a caption.
  */
 @layer ui {
   .sheet {
@@ -16,6 +16,16 @@
     &[data-quiet] {
       background-color: var(--panel-2);
       box-shadow: none;
+
+      /* The heading of a box that only explains stands back, as in the design: a caption, not a title. */
+      & .heading {
+        color: var(--muted);
+        font-family: var(--font-ui);
+        font-size: var(--text-label);
+        /* Spaced like the capitals of `Caption`. */
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
     }
 
     /* The content reaches the edges and is cut to the round corners; only the header keeps the sheet's room. */

@@ -55,6 +55,7 @@ export function Backups() {
       {shownError && <ErrorNote error={shownError} />}
       {overview?.lastError && <ErrorNote error={restoreFromWire(overview.lastError)} />}
       <WithAside
+        asidePlace="belowTable"
         aside={overview && <BackupScheduleNote overview={overview} />}
         note={<Trans>Eine Sicherung öffnet sich immer als Kopie. Dein Projekt wird dabei nie überschrieben.</Trans>}
       >
