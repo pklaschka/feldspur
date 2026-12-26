@@ -57,17 +57,6 @@ export function ChangeLogStepChanges({ changes }: { changes: readonly ChangeEntr
 function ChangeItem(props: { change: ChangeEntry }) {
   const { i18n } = useLingui();
   const { change } = props;
-  const renderShownValue = (field: string, value: unknown) => {
-    const shownValue = getChangeLogValue(field, value, SHOWN_VALUE_LENGTH);
-    if (shownValue.kind !== "empty") return formatChangeLogValue(shownValue, i18n);
-    return (
-      <NoValue>
-        <Trans comment="Read out by screen readers in place of a dash, in the change log: the field holds no value">
-          leer
-        </Trans>
-      </NoValue>
-    );
-  };
   const fieldChanges = getFieldChanges(change);
   return (
     <li>
@@ -85,9 +74,17 @@ function ChangeItem(props: { change: ChangeEntry }) {
               <div key={fieldChange.field}>
                 <dt>{formatFieldName(fieldChange.field, i18n)}</dt>
                 <dd>
-                  {showsBefore && <del>{renderShownValue(fieldChange.field, fieldChange.before)}</del>}
+                  {showsBefore && (
+                    <del>
+                      <ChangedValue field={fieldChange.field} value={fieldChange.before} />
+                    </del>
+                  )}
                   {showsBefore && showsAfter && " → "}
-                  {showsAfter && <ins>{renderShownValue(fieldChange.field, fieldChange.after)}</ins>}
+                  {showsAfter && (
+                    <ins>
+                      <ChangedValue field={fieldChange.field} value={fieldChange.after} />
+                    </ins>
+                  )}
                 </dd>
               </div>
             );
@@ -95,5 +92,19 @@ function ChangeItem(props: { change: ChangeEntry }) {
         </dl>
       )}
     </li>
+  );
+}
+
+/** The value of a changed field before or after the change, in the UI's language; a dash for an empty one. */
+function ChangedValue(props: { field: string; value: unknown }) {
+  const { i18n } = useLingui();
+  const shownValue = getChangeLogValue(props.field, props.value, SHOWN_VALUE_LENGTH);
+  if (shownValue.kind !== "empty") return formatChangeLogValue(shownValue, i18n);
+  return (
+    <NoValue>
+      <Trans comment="Read out by screen readers in place of a dash, in the change log: the field holds no value">
+        leer
+      </Trans>
+    </NoValue>
   );
 }
