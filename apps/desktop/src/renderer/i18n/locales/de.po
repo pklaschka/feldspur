@@ -653,7 +653,9 @@ msgid "{fileItemName}, Widerspruch zwischen Zeitbelegen"
 msgstr "{fileItemName}, Widerspruch zwischen Zeitbelegen"
 
 #. Heading of a file's picture shown large: its short label like V-02 and its file name
+#. Heading of the video of the open recording shown large in the room “Transkription”: its short label like V-02 and its file name
 #: apps/desktop/src/renderer/rooms/timeline/FilePreview.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recording/LargeRecordingVideo.tsx
 msgid "{fileLabel} · {fileName}"
 msgstr "{fileLabel} · {fileName}"
 
@@ -815,7 +817,7 @@ msgstr "{folderPath}: Ordner suchen…"
 msgid "{followingLabel} setzt {followedLabel} schon fort."
 msgstr "{followingLabel} setzt {followedLabel} schon fort."
 
-#. Below the name of a transcript file to import; {formatName}: its format like SubRip, {transcriptLineCount}: lines it holds, {firstPoint} and {lastPoint}: points in the recording of the first and the last one, like 0:04
+#. Below the name of a transcript file to import; {formatName}: its format like SubRip, {transcriptLineCount}: lines it holds, {firstPoint} and {lastPoint}: points in the recording of the first and the last one, always with hours, like 0:00:04
 #: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
 msgid "{formatName}, {transcriptLineCount, plural, one {# Zeile} other {# Zeilen}}, {firstPoint} bis {lastPoint}"
 msgstr "{formatName}, {transcriptLineCount, plural, one {# Zeile} other {# Zeilen}}, {firstPoint} bis {lastPoint}"
@@ -1804,10 +1806,12 @@ msgid "Abschnitt {renderSegmentNumber} von {renderSegmentCount} · Stelle im Ein
 msgstr "Abschnitt {renderSegmentNumber} von {renderSegmentCount} · Stelle im Einsatztag: <0>{plainTimeString}</0> Uhr"
 
 #. Button above the time axis: plays all recordings under the playhead together
+#. Button above the video shown large in the room “Transkription”: plays the open recording
 #. Main button below the waveform in the room “Transkription”: plays the open recording
 #. Name of the button that plays a recording in which a point is searched
 #: apps/desktop/src/renderer/rooms/timeline/MediaScrubber.tsx
 #: apps/desktop/src/renderer/rooms/timeline/PlaybackButton.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recording/LargeRecordingVideo.tsx
 #: apps/desktop/src/renderer/rooms/transcription/recording/PlaybackControls.tsx
 msgid "Abspielen"
 msgstr "Abspielen"
@@ -2179,7 +2183,7 @@ msgid "an"
 msgstr "an"
 
 #. Tooltip of the time in front of a transcript line, a button, in the room “Transkription”
-#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/TranscriptLineRow.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/TranscriptLineTooltips.tsx
 msgid "An diese Stelle springen"
 msgstr "An diese Stelle springen"
 
@@ -2331,10 +2335,12 @@ msgid "Angesagte Uhrzeiten gibt es nur in Audio und Video."
 msgstr "Angesagte Uhrzeiten gibt es nur in Audio und Video."
 
 #. Button above the time axis while recordings play: stops them
+#. Button above the video shown large in the room “Transkription” while the recording plays: pauses it
 #. Main button below the waveform in the room “Transkription” while the recording plays: pauses it
 #. Name of the button that stops a recording in which a point is searched
 #: apps/desktop/src/renderer/rooms/timeline/MediaScrubber.tsx
 #: apps/desktop/src/renderer/rooms/timeline/PlaybackButton.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recording/LargeRecordingVideo.tsx
 #: apps/desktop/src/renderer/rooms/transcription/recording/PlaybackControls.tsx
 msgid "Anhalten"
 msgstr "Anhalten"
@@ -5810,8 +5816,10 @@ msgstr "gilt hier nicht"
 
 #. Button in the corner of a file's picture in its sidebar: shows the photo, scan or video large
 #. Button in the corner of a picture (the scan of a diary entry, a file kept as context) in the room “Transkription”: shows it large
+#. Button in the corner of the video of the open recording in the room “Transkription”: shows the video large
 #: apps/desktop/src/renderer/rooms/timeline/FilePreview.tsx
 #: apps/desktop/src/renderer/rooms/transcription/EnlargeablePicture.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPicture.tsx
 msgid "Groß ansehen"
 msgstr "Groß ansehen"
 
@@ -6164,7 +6172,7 @@ msgid "importiert, noch nicht gelesen"
 msgstr "importiert, noch nicht gelesen"
 
 #. Tooltip of the stripe at the left edge of an imported transcript line that was not looked at yet
-#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/TranscriptLineRow.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/TranscriptLineTooltips.tsx
 msgid "Importiert, noch nicht gelesen. Klick: als gelesen markieren"
 msgstr "Importiert, noch nicht gelesen. Klick: als gelesen markieren"
 
@@ -7154,6 +7162,11 @@ msgstr "Nach Episoden"
 msgid "Nach Episoden schneiden, Zwischenzeiten weglassen"
 msgstr "Nach Episoden schneiden, Zwischenzeiten weglassen"
 
+#. Choice of the order of the recordings in the list of the room “Transkription”, after the label “Reihenfolge”: by the short label of each recording, like A-01, V-02
+#: apps/desktop/src/renderer/rooms/transcription/list/RecordingSection.tsx
+msgid "nach Kürzel"
+msgstr "nach Kürzel"
+
 #. Button beside the tiles of a stack of photos: the photo shown becomes the one on top, which stands for the stack
 #: apps/desktop/src/renderer/rooms/transcription/photo/PhotoStackActions.tsx
 msgid "Nach oben legen"
@@ -7168,6 +7181,11 @@ msgstr "Nach Ort gruppieren"
 #: apps/desktop/src/renderer/rooms/transcription/list/ContextSection.tsx
 msgid "Nach Seite ordnen"
 msgstr "Nach Seite ordnen"
+
+#. Choice of the order of the recordings in the list of the room “Transkription”, after the label “Reihenfolge”: by the time each recording begins
+#: apps/desktop/src/renderer/rooms/transcription/list/RecordingSection.tsx
+msgid "nach Zeit"
+msgstr "nach Zeit"
 
 #. {checkedDayText}: a calendar day, already formatted
 #: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
@@ -8440,6 +8458,11 @@ msgstr "Rechts"
 #: apps/desktop/src/renderer/ui/DeviceClockStatus.tsx
 msgid "Referenzuhr"
 msgstr "Referenzuhr"
+
+#. Label of the choice under the heading “Aufnahmen” in the list of the room “Transkription”: in which order the recordings stand; the choice follows, “nach Zeit” or “nach Kürzel”
+#: apps/desktop/src/renderer/rooms/transcription/list/RecordingSection.tsx
+msgid "Reihenfolge"
+msgstr "Reihenfolge"
 
 #. Room “Ausgabe”, card “Ausgabe läuft”, beside “3 von 8 Dateien liegen im Ordner”, while the remaining time cannot be said
 #: apps/desktop/src/renderer/rooms/export/status/RunningCard.tsx
@@ -10512,7 +10535,7 @@ msgid "Zeit hierher, Zeile {transcriptLineTime}"
 msgstr "Zeit hierher, Zeile {transcriptLineTime}"
 
 #. Tooltip of the icon button beside the time of a transcript line that is not being edited
-#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/TranscriptLineRow.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/TranscriptLineTooltips.tsx
 msgid "Zeit hierher: setzt die Zeitmarke dieser Zeile auf die Stelle, die du gerade hörst"
 msgstr "Zeit hierher: setzt die Zeitmarke dieser Zeile auf die Stelle, die du gerade hörst"
 
