@@ -1,0 +1,7 @@
+/* The button of the menu that adds a person from the project's researchers (`AddPersonMenu.tsx`). */
+@layer app {
+  /* In the accent colour, like a link: it shows that something can be clicked here (Zuri, stage 8.5). */
+  .addPersonMenu {
+    color: var(--accent);
+  }
+}

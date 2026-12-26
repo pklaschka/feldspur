@@ -6,12 +6,13 @@
 import { Trans } from "@lingui/react/macro";
 import type { ResearcherView } from "../../shared/api.ts";
 import { MenuButton, MenuItem, MenuSeparator } from "../ui/index.ts";
+import styles from "./AddPersonMenu.module.css";
 
 /** A researcher as the menu offers them: name and ORCID iD go into the row, the short label stands beside the name. */
 export type ResearcherChoice = Pick<ResearcherView, "id" | "name" | "short" | "orcid">;
 
 /**
- * A small button with a plus and its menu of the researchers not yet chosen (a choice hands over the researcher,
+ * A small button with a plus, in the accent colour like a link, and its menu of the researchers not yet chosen (a choice hands over the researcher,
  * their short label stands beside the name); while nobody is left to choose, the menu says why. With `onOther`, a last
  * entry “Andere Person eintragen” adds someone who is not among the researchers.
  *
@@ -30,7 +31,14 @@ export function AddPersonMenu(props: {
 }) {
   const { onOther } = props;
   return (
-    <MenuButton size="sm" variant="ghost" icon="plus" disabled={props.disabled} label={props.label}>
+    <MenuButton
+      className={styles.addPersonMenu}
+      size="sm"
+      variant="ghost"
+      icon="plus"
+      disabled={props.disabled}
+      label={props.label}
+    >
       {props.researchers.map((researcher) => (
         <MenuItem key={researcher.id} detail={researcher.short} onSelect={() => props.onChoose(researcher)}>
           {researcher.name}
