@@ -49,5 +49,8 @@ export {
   getDiaryEntryFramesOnScanPage,
   type DiaryEntryFrameOnScanPage,
 } from "./scan/diaryEntryFramesOnScanPage.ts";
+export { FilePictureLightbox } from "./scan/FilePictureLightbox.tsx";
+export { hasLargePicture } from "./scan/largePictures.ts";
+export { LargeScanPage } from "./scan/LargeScanPage.tsx";
 export { ScanPagePicture, type ScanPagePictureProps } from "./scan/ScanPagePicture.tsx";
 export { ShownScanPagePicture, useShownScanPageAspectRatio } from "./scan/ShownScanPagePicture.tsx";

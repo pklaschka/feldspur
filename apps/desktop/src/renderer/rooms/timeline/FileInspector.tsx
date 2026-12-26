@@ -72,7 +72,7 @@ export function FileInspector({ source, sessionView, onClose, onRemoved }: FileI
         <CommandIconButton command={TIMELINE_COMMANDS.closeFileInspector} icon="close" variant="ghost" size="sm" />
       </div>
       <FileSummary deviceLabel={deviceLabel} durationMs={source.durationMs} />
-      <FilePreview source={source} />
+      <FilePreview source={source} sessionView={sessionView} />
       <FileActions source={source} sessionId={sessionView.session.id} onRemoved={() => onRemoved(source.id)} />
       <Caption as="h3" className={styles.sectionHeading}>
         <Trans comment="Heading in the sidebar of a file: where the file lies on the time axis">Lage</Trans>

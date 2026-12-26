@@ -7,8 +7,9 @@ import { useLingui } from "@lingui/react/macro";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { MenuButton, MenuItem, MenuSeparator } from "../../ui/index.ts";
+import { hasLargePicture } from "../../session/index.ts";
 import { FILTERS } from "./filter.ts";
-import { isImage, getPages, getPhotosToStackOnto, getPredecessors } from "./fileTasks.ts";
+import { canReadOriginal, isImage, getPages, getPhotosToStackOnto, getPredecessors } from "./fileTasks.ts";
 import { material, type FileDialogRequest } from "./store.ts";
 import { needsRelink, useRelink } from "./relink.ts";
 import { acceptsTimeEvidence, getContextChoice, isRecording, useSessionChangeMutation } from "../../files/index.ts";
@@ -26,7 +27,7 @@ interface FileMenuItemsProps {
 }
 
 /**
- * The button “⋯” at the end of a file's row with its menu: enter a time of day by hand, put the file under another
+ * The button “⋯” at the end of a file's row with its menu: show its picture large, enter a time of day by hand, put the file under another
  * device, join an image to a page or detach it, treat an image as diary page or photo, mark a recording as the
  * continuation of another, keep the file as context or bring it back, choose the file of an original that is not at its
  * place, and take it out of the session. Which entries appear depends on the kind of
@@ -58,6 +59,12 @@ export function FileMenu(props: { source: SourceView; sessionView: SessionView; 
       })}
     >
       {/* lingui-set comment="Entry in a file's menu in the room “Material”" */}
+      {hasLargePicture(source) && (
+        <MenuItem
+          disabled={!canReadOriginal(source)}
+          onSelect={() => itemsProps.onOpenDialog("largePicture")}
+        >{t`Groß ansehen`}</MenuItem>
+      )}
       {acceptsTimeEvidence(source) && (
         <MenuItem onSelect={() => itemsProps.onOpenDialog("timeEntryDialog")}>{t`Uhrzeit eintragen…`}</MenuItem>
       )}

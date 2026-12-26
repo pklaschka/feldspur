@@ -98,7 +98,7 @@ const FILE_STATES: readonly GalleryState[] = [
     group: "rooms/material",
     title: "Material: choosing the page an image belongs to",
     render: showAfterSteps(
-      [{ click: getFileMenuSelector("f14") }, { click: getFileEntrySelector("f14", 4) }],
+      [{ click: getFileMenuSelector("f14") }, { click: getFileEntrySelector("f14", 5) }],
       showApp(ROOM),
     ),
   },
@@ -107,7 +107,7 @@ const FILE_STATES: readonly GalleryState[] = [
     group: "rooms/material",
     title: "Material: choosing the photo another one is stacked onto",
     render: showAfterSteps(
-      [{ click: getFileMenuSelector("f14") }, { click: getFileEntrySelector("f14", 3) }],
+      [{ click: getFileMenuSelector("f14") }, { click: getFileEntrySelector("f14", 4) }],
       showApp(ROOM),
     ),
   },
@@ -118,6 +118,15 @@ const FILE_STATES: readonly GalleryState[] = [
     render: showAfterSteps(
       [{ click: UNFOLD_SELECTOR }, { click: getFileMenuSelector("f3") }],
       showApp(ROOM, { getSession: async () => VIEW_WITH_PHOTO_STACK }),
+    ),
+  },
+  {
+    id: "material-file-large",
+    group: "rooms/material",
+    title: "Material: a photo of a stack shown large (“Groß ansehen” in its menu), with ‹ › to the others of the stack",
+    render: showAfterSteps(
+      [{ click: UNFOLD_SELECTOR }, { click: getFileMenuSelector("f3") }, { click: getFileEntrySelector("f3", 1) }],
+      withScanPictures(showApp(ROOM, { getSession: async () => VIEW_WITH_PHOTO_STACK })),
     ),
   },
   {

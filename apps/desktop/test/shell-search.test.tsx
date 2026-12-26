@@ -291,6 +291,33 @@ describe("search dialog", () => {
     expect(options()).toHaveLength(4);
   });
 
+  it("changes between the open session and all with Tab in the field, which keeps the focus", async () => {
+    // Given
+    const { dialog, type, key, options } = await openSearch("/session/s2/material");
+    const getChosenScope = () =>
+      dialog.querySelector<HTMLInputElement>("input[type=radio]:checked")?.parentElement?.textContent;
+    await type("brunnen");
+
+    // When / Then
+    await key({ key: "Tab", cancelable: true });
+    expect(getChosenScope()).toBe("Alle Einsätze");
+    expect(options()).toHaveLength(4);
+    await key({ key: "Tab", cancelable: true });
+    expect(getChosenScope()).toBe("Dieser Einsatz");
+
+    // When: Shift+Tab, which leaves the field
+    await key({ key: "Tab", shiftKey: true, cancelable: true });
+    // Then
+    expect(getChosenScope()).toBe("Dieser Einsatz");
+  });
+
+  it("leaves Tab to the browser where only all sessions can be searched", async () => {
+    const { field } = await openSearch("/overview");
+    const tabKeyDown = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+    await act(async () => field.dispatchEvent(tabKeyDown));
+    expect(tabKeyDown.defaultPrevented).toBe(false);
+  });
+
   it("searches all sessions from the overview, where no session is open", async () => {
     const { dialog, host } = await openSearch("/overview");
     const [here, all] = [...dialog.querySelectorAll<HTMLInputElement>("input[type=radio]")];

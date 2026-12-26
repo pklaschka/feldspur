@@ -674,9 +674,11 @@ msgid "{fileItemName}, Widerspruch zwischen Zeitbelegen"
 msgstr "{fileItemName}, conflict between pieces of time evidence"
 
 #. Heading of a file's picture shown large: its short label like V-02 and its file name
+#. Heading of a file's picture shown large: its short label like V-02 and its file name
 #. Heading of the video of the open recording shown large in the room “Transkription”: its short label like V-02 and its file name
 #: apps/desktop/src/renderer/rooms/timeline/FilePreview.tsx
 #: apps/desktop/src/renderer/rooms/transcription/recording/LargeRecordingVideo.tsx
+#: apps/desktop/src/renderer/session/scan/FilePictureLightbox.tsx
 msgid "{fileLabel} · {fileName}"
 msgstr "{fileLabel} · {fileName}"
 
@@ -3104,6 +3106,11 @@ msgstr "Please give a lookback between 0 and 1440 minutes."
 #: apps/desktop/src/renderer/shell/CitationCopyButtons.tsx
 msgid "BibTeX kopieren"
 msgstr "Copy BibTeX"
+
+#. Between the buttons ‹ and › above a picture shown large: which of the pictures of the same diary page, photo stack or PDF scan is shown
+#: apps/desktop/src/renderer/session/scan/PicturePager.tsx
+msgid "Bild {pictureNumber} von {pictureCount}"
+msgstr "Picture {pictureNumber} of {pictureCount}"
 
 #. Name of a key as printed on the keyboard
 #: apps/desktop/src/renderer/commands/label.ts
@@ -5899,6 +5906,8 @@ msgstr "does not apply here"
 #. Button in the corner of a file's picture in its sidebar: shows the photo, scan or video large
 #. Button in the corner of a picture (the scan of a diary entry, a file kept as context) in the room “Transkription”: shows it large
 #. Button in the corner of the video of the open recording in the room “Transkription”: shows the video large
+#. Entry in a file's menu in the room “Material”
+#: apps/desktop/src/renderer/rooms/material/FileMenu.tsx
 #: apps/desktop/src/renderer/rooms/timeline/FilePreview.tsx
 #: apps/desktop/src/renderer/rooms/transcription/EnlargeablePicture.tsx
 #: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPicture.tsx
@@ -7310,6 +7319,11 @@ msgstr "Next point"
 #: apps/desktop/src/renderer/rooms/timeline/keySheet.ts
 msgid "Nächster, voriger Punkt"
 msgstr "Next, previous point"
+
+#. Button above a picture shown large: the picture after it, of the same diary page or photo stack
+#: apps/desktop/src/renderer/session/scan/PicturePager.tsx
+msgid "Nächstes Bild"
+msgstr "Next picture"
 
 #. Command and main button of the photo subject sheet in the room “Transkription”: stores the description and goes on to the next photo subject; a subject (= “Motiv”) is a single photo or a stack of photos that show the same
 #: apps/desktop/src/renderer/rooms/transcription/commands.ts
@@ -9255,8 +9269,10 @@ msgstr "Search in"
 msgid "SVG-Grafik"
 msgstr "SVG image"
 
+#. Label of the Tab key, as printed on the keyboard
 #. Name of a key as printed on the keyboard
 #: apps/desktop/src/renderer/commands/label.ts
+#: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Tab"
 msgstr "Tab"
 
@@ -10050,6 +10066,11 @@ msgstr "Previous entry"
 msgid "Voriger Punkt"
 msgstr "Previous point"
 
+#. Button above a picture shown large: the picture before it, of the same diary page or photo stack
+#: apps/desktop/src/renderer/session/scan/PicturePager.tsx
+msgid "Voriges Bild"
+msgstr "Previous picture"
+
 #. Command and button of the photo subject sheet in the room “Transkription”: stores the description and goes back to the photo subject before; a subject (= “Motiv”) is a single photo or a stack of photos that show the same
 #: apps/desktop/src/renderer/rooms/transcription/commands.ts
 msgid "Voriges Motiv"
@@ -10257,6 +10278,11 @@ msgstr "What can be seen and heard, where and why it was made."
 #: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
 msgid "WebVTT"
 msgstr "WebVTT"
+
+#. Search, key hint after “Tab”: changes between “Dieser Einsatz” and “Alle Einsätze”
+#: apps/desktop/src/renderer/shell/Search.tsx
+msgid "wechselt, wo gesucht wird"
+msgstr "changes where to search"
 
 #: apps/desktop/src/renderer/project/DatasetPreview.tsx
 msgid "Weder im Projekt noch hier ist etwas eingetragen."

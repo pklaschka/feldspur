@@ -32,7 +32,7 @@ aller Befehle in `shell`) und `CollectingCard`, die Karte „Einsammeln läuft�
 **Zustände** (Galerie, Gruppe `rooms/material`): Liste, gefiltert, Fotos aufgeklappt, Datei aus der Adresse markiert,
 leer, Einsammeln (sucht, liest), eingesammelt mit Hinweisen, eingesammelt mit Dateien eines anderen Tages,
 abgebrochen; Vorschau eines Fotos am Dateinamen; Auswahl, Ziehen (Beginn, über einem Gerät); Menü eines Geräts, Umbenennen, Person
-zuordnen (mit und ohne Forschende), Zeitzone und Lesart der Zeitstempel, falsches Datum, Zusammenlegen; Menü einer Datei (Foto, Aufnahme), anderes Gerät, Seite
+zuordnen (mit und ohne Forschende), Zeitzone und Lesart der Zeitstempel, falsches Datum, Zusammenlegen; Menü einer Datei (Foto, Aufnahme), Foto groß, anderes Gerät, Seite
 wählen, Fortsetzung wählen, in anderen Einsatz legen; Originale fehlen und verändert, Prüfen läuft, alle da,
 Ergebnis einer Suche.
 
@@ -53,6 +53,8 @@ Ergebnis einer Suche.
   Gerät wird nie gewählt. Was sofort wirkt (Gerät aus dem Einsatz nehmen, Bestätigungen entfernen, Zeitbelege neu
   lesen), fragt nicht nach, sondern meldet sich mit „Rückgängig“.
 
+- „Groß ansehen“ im Menü eines Fotos oder Scans öffnet dieselbe große Ansicht wie auf der Zeitachse
+  (`FilePictureLightbox` aus `session`). Die kleine Vorschau am Dateinamen bleibt für den schnellen Blick.
 - Die Dialoge der Dateien zeichnet der Raum einmal (`FileDialogs`); welche Datei gemeint ist, steht im Store (`shownFileDialog`).
 - Mehrere Dateien: Die Auswahl steht im Store (`chosen`, `anchor`); ein Bereich (Umschalt) reicht über die Dateien, wie
   sie gezeigt sind, deshalb gibt die Seite die Reihenfolge mit. Was mit allen geschieht, steht in der Leiste

@@ -1,0 +1,55 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import { IconButton } from "../../ui/index.ts";
+import styles from "./PicturePager.module.css";
+
+/** Properties of `PicturePager`. */
+export interface PicturePagerProps {
+  /** Which picture is shown, from 0. */
+  pictureIndex: number;
+  pictureCount: number;
+  /** Called with -1 for the picture before, 1 for the one after; beyond either end the caller stays where it is. */
+  onPageBy: (step: number) => void;
+}
+
+/**
+ * ‹ “Bild 2 von 3” › in the heading of a picture shown large (`FilePictureLightbox`). At either end the button rests
+ * with `aria-disabled`, so it keeps the focus.
+ */
+export function PicturePager(props: PicturePagerProps) {
+  const { t } = useLingui();
+  const { pictureIndex, pictureCount, onPageBy } = props;
+  const pictureNumber = pictureIndex + 1;
+  return (
+    <div className={styles.picturePager}>
+      <IconButton
+        icon="chevron"
+        size="sm"
+        className={styles.previous}
+        label={t({
+          comment: "Button above a picture shown large: the picture before it, of the same diary page or photo stack",
+          message: "Voriges Bild",
+        })}
+        keys={["←"]}
+        aria-disabled={pictureIndex === 0 || undefined}
+        onClick={() => onPageBy(-1)}
+      />
+      <output className={styles.position}>
+        <Trans comment="Between the buttons ‹ and › above a picture shown large: which of the pictures of the same diary page, photo stack or PDF scan is shown">
+          Bild {pictureNumber} von {pictureCount}
+        </Trans>
+      </output>
+      <IconButton
+        icon="chevron"
+        size="sm"
+        className={styles.next}
+        label={t({
+          comment: "Button above a picture shown large: the picture after it, of the same diary page or photo stack",
+          message: "Nächstes Bild",
+        })}
+        keys={["→"]}
+        aria-disabled={pictureNumber === pictureCount || undefined}
+        onClick={() => onPageBy(1)}
+      />
+    </div>
+  );
+}

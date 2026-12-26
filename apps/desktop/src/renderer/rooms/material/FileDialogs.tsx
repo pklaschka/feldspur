@@ -12,6 +12,7 @@ import { getPages, getPhotosToStackOnto, getPredecessors } from "./fileTasks.ts"
 import { SessionMove } from "./SessionMove.tsx";
 import { material } from "./store.ts";
 
+import { FilePictureLightbox } from "../../session/index.ts";
 import { TimeEntry, useSessionChangeMutation } from "../../files/index.ts";
 
 /** The call to the main process that changes the session. */
@@ -32,8 +33,8 @@ interface FileChoiceDialogProps {
 
 /**
  * The dialogs a file's menu opens (`FileMenu`), for the file the room's store names: “Anderes Gerät”, “In anderen
- * Einsatz legen”, “Uhrzeit eintragen”, “Als weiteres Bild zu einer Seite”, “Auf ein anderes Foto stapeln” and “Setzt
- * eine Aufnahme fort”. Place it once in the room. Each dialog acts as one undo step and closes; an error stays inside
+ * Einsatz legen”, “Uhrzeit eintragen”, “Als weiteres Bild zu einer Seite”, “Auf ein anderes Foto stapeln”, “Setzt
+ * eine Aufnahme fort” and “Groß ansehen”. Place it once in the room. Each dialog acts as one undo step and closes; an error stays inside
  * it.
  */
 export function FileDialogs(props: { sessionView: SessionView }) {
@@ -71,6 +72,12 @@ export function FileDialogs(props: { sessionView: SessionView }) {
       />
       <TimeEntry
         source={dialogKind === "timeEntryDialog" ? source : undefined}
+        sessionView={sessionView}
+        onClose={closeDialog}
+      />
+      <FilePictureLightbox
+        open={dialogKind === "largePicture"}
+        source={dialogKind === "largePicture" ? source : undefined}
         sessionView={sessionView}
         onClose={closeDialog}
       />

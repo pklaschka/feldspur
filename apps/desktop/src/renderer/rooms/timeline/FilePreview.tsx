@@ -1,10 +1,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useRef, useState, type KeyboardEvent } from "react";
-import type { SourceView } from "../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { runCommand } from "../../commands/index.ts";
 import { useMediaAddress } from "../../platform/index.ts";
 import { Icon, IconButton, Lightbox } from "../../ui/index.ts";
-import { ScanPagePicture } from "../../session/index.ts";
+import { FilePictureLightbox, hasLargePicture, ScanPagePicture } from "../../session/index.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
 import { PlaybackButton } from "./PlaybackButton.tsx";
 import { useVideoAtPlayhead } from "./useVideoAtPlayhead.ts";
@@ -24,19 +24,20 @@ const FILE_MEDIA_KINDS = {
 /** How a file's picture is shown (`FILE_MEDIA_KINDS`). */
 type FileMediaKind = keyof typeof FILE_MEDIA_KINDS;
 
-/** How many device pixels wide the first page of a PDF scan is drawn: enough for the lightbox on a large screen. */
-const PDF_SCAN_RESOLUTION_WIDTH_PX = 1800;
+/** How many device pixels wide the first page of a PDF scan is drawn: enough for the sidebar at any zoom of the window. */
+const PDF_SCAN_RESOLUTION_WIDTH_PX = 900;
 
 /**
  * The picture of a file in its sidebar (`FileInspector`): a photo or scan itself, a video at the frame under the
  * playhead, running along while the axis plays (silent; the sound comes from the axis), a sign for sound and anything
  * else. A PDF scan of the diary shows its first scan page, drawn by pdf.js as in the task “Tagebuch”. A photo, scan or
- * video has “Groß ansehen” in its corner, which shows it large in a `Lightbox`: a photo or a scan (image or PDF) there
- * with “Lupe” (key L), a video in step with the playhead too, with “Abspielen” in the heading and the space bar
- * playing and stopping as on the axis. The picture itself is hidden from screen readers: the
- * heading names the file.
+ * video has “Groß ansehen” in its corner, which shows it large: a photo or a scan (image or PDF) in the
+ * `FilePictureLightbox` with “Lupe” (key L), a video in step with the playhead too, with “Abspielen” in the heading and
+ * the space bar playing and stopping as on the axis. The picture itself is hidden from screen readers: the heading names
+ * the file.
  */
-export function FilePreview({ source }: { source: SourceView }) {
+export function FilePreview(props: { source: SourceView; sessionView: SessionView }) {
+  const { source } = props;
   const { t } = useLingui();
   const [isLarge, setIsLarge] = useState(false);
   const { label: fileLabel, fileName } = source;
@@ -45,7 +46,7 @@ export function FilePreview({ source }: { source: SourceView }) {
     <div className={styles.filePreview}>
       <div className={styles.picture} aria-hidden="true">
         {kind !== null ? (
-          <FileMedia source={source} fileMediaKind={kind} offersRetry={false} />
+          <FileMedia source={source} fileMediaKind={kind} />
         ) : (
           <Icon name={source.sourceKind === "audio" ? "mic" : "file"} />
         )}
@@ -63,20 +64,28 @@ export function FilePreview({ source }: { source: SourceView }) {
             aria-haspopup="dialog"
             onClick={() => setIsLarge(true)}
           />
-          <Lightbox
-            open={isLarge}
-            onClose={() => setIsLarge(false)}
-            isMagnifiable={kind !== "video"}
-            controls={kind === "video" ? <PlaybackButton /> : undefined}
-            onKeyDown={kind === "video" ? togglePlaybackOnSpaceKeyDownInLightbox : undefined}
-            title={
-              <Trans comment="Heading of a file's picture shown large: its short label like V-02 and its file name">
-                {fileLabel} · {fileName}
-              </Trans>
-            }
-          >
-            <FileMedia source={source} fileMediaKind={kind} offersRetry />
-          </Lightbox>
+          {kind === "picture" ? (
+            <FilePictureLightbox
+              open={isLarge}
+              onClose={() => setIsLarge(false)}
+              source={source}
+              sessionView={props.sessionView}
+            />
+          ) : (
+            <Lightbox
+              open={isLarge}
+              onClose={() => setIsLarge(false)}
+              controls={<PlaybackButton />}
+              onKeyDown={togglePlaybackOnSpaceKeyDownInLightbox}
+              title={
+                <Trans comment="Heading of a file's picture shown large: its short label like V-02 and its file name">
+                  {fileLabel} · {fileName}
+                </Trans>
+              }
+            >
+              <FileMedia source={source} fileMediaKind="video" />
+            </Lightbox>
+          )}
         </>
       )}
     </div>
@@ -85,19 +94,9 @@ export function FilePreview({ source }: { source: SourceView }) {
 
 /**
  * The photo or scan as an image, a PDF scan's first page drawn into a canvas, or the video in step with the playhead.
- *
- * @param props.offersRetry Whether a picture that cannot be shown offers to try again: only where it is not hidden from
- *   screen readers.
+ * A picture that cannot be shown offers no second try here, as this one is hidden from screen readers; the lightbox does.
  */
-function FileMedia({
-  source,
-  fileMediaKind,
-  offersRetry,
-}: {
-  source: SourceView;
-  fileMediaKind: FileMediaKind;
-  offersRetry: boolean;
-}) {
+function FileMedia({ source, fileMediaKind }: { source: SourceView; fileMediaKind: FileMediaKind }) {
   const getMediaAddress = useMediaAddress();
   const mediaAddress = getMediaAddress(source.id);
   const video = useRef<HTMLVideoElement>(null);
@@ -115,7 +114,7 @@ function FileMedia({
         scanPageIndex={0}
         resolutionWidthPx={PDF_SCAN_RESOLUTION_WIDTH_PX}
         onMeasured={onMeasuredNoOp}
-        offersRetry={offersRetry}
+        offersRetry={false}
       />
     );
   }
@@ -139,8 +138,7 @@ function togglePlaybackOnSpaceKeyDownInLightbox(event: KeyboardEvent<HTMLDialogE
 
 /** How the picture of a file is shown in its sidebar; `null` when it has none. */
 function getFileMediaKind(source: SourceView): FileMediaKind | null {
-  if (source.isPDF) return source.sourceKind === "diary" ? "picture" : null;
-  if (source.previewable) return "picture";
+  if (hasLargePicture(source)) return "picture";
   return source.sourceKind === "video" ? "video" : null;
 }
 

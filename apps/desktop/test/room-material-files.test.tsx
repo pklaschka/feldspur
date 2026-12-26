@@ -11,6 +11,7 @@ import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { getContextChoice } from "../src/renderer/files/index.ts";
 import { getPages, getPredecessors } from "../src/renderer/rooms/material/fileTasks.ts";
+import { material } from "../src/renderer/rooms/material/store.ts";
 import { click, closeApps, openApp, settle, type } from "./shell-app.tsx";
 
 const sessionView = SESSION_VIEW;
@@ -53,6 +54,7 @@ describe("the menu of a file", () => {
     await openRoom();
     await click(getFileRow("f14").querySelector('button[aria-haspopup="menu"]'));
     expect(getMenuEntryTexts("f14")).toEqual([
+      "Groß ansehen",
       "Uhrzeit eintragen…",
       "Anderes Gerät…",
       "Auf ein anderes Foto stapeln…",
@@ -62,6 +64,48 @@ describe("the menu of a file", () => {
       "In anderen Einsatz legen…",
       "Aus dem Einsatz nehmen",
     ]);
+  });
+
+  it("shows a photo of a stack large, and the others of the stack with ‹ ›, → and ←", async () => {
+    // Given: F-003 lies below F-002
+    await openRoom({ getSession: async () => VIEW_WITH_PHOTO_STACK });
+    await act(async () => {
+      material.send({ type: "openFileDialog", dialog: { kind: "largePicture", sourceIds: ["f3"] } });
+      await settle();
+    });
+    const lightbox = [...document.querySelectorAll("dialog")].find((dialog) => dialog.open)!;
+    const getHeading = () => lightbox.querySelector("h1")!.textContent;
+    const pressKey = (key: string) =>
+      act(async () => {
+        lightbox.querySelector("h1")!.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+        await settle();
+      });
+
+    // Then: it opens on the photo itself, the last one of its stack
+    expect(getHeading()).toMatch(/^F-003/);
+    expect(lightbox.querySelector("output")!.textContent).toBe("Bild 2 von 2");
+    expect(lightbox.querySelector('button[aria-label="Nächstes Bild"]')!.getAttribute("aria-disabled")).toBe("true");
+
+    // When / Then
+    await click(lightbox.querySelector('button[aria-label="Voriges Bild"]'));
+    expect(getHeading()).toMatch(/^F-002/);
+    await pressKey("ArrowRight");
+    expect(getHeading()).toMatch(/^F-003/);
+    await pressKey("ArrowRight");
+    expect(getHeading()).toMatch(/^F-003/);
+    await pressKey("ArrowLeft");
+    expect(getHeading()).toMatch(/^F-002/);
+  });
+
+  it("rests “Groß ansehen” while the original is not at its place", async () => {
+    const sources = sessionView.sources.map((source) =>
+      source.id === "f14" ? { ...source, file: "missing" as const } : source,
+    );
+    await openRoom({ getSession: async () => ({ ...sessionView, sources }) });
+    const enlargeEntry = [...getFileRow("f14").querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find(
+      (entry) => entry.textContent === "Groß ansehen",
+    )!;
+    expect(enlargeEntry.matches(':disabled, [aria-disabled="true"]')).toBe(true);
   });
 
   it("offers a recording that continues another to stop doing so, no context, and its missing original", async () => {
