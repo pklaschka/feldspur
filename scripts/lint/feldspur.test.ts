@@ -116,6 +116,12 @@ describe("Run in Oxlint", () => {
       "ui/Styled.module.css": `@layer ui {\n  .styled {\n    & .unused {\n      margin: 0;\n    }\n  }\n}\n`,
       "ui/Fine.tsx": `import styles from "./Fine.module.css";\nexport const A = () => <p className={styles.fine} />;\n`,
       "ui/Fine.module.css": `.fine {\n  margin: 0;\n}\n`,
+      // Reported: the class of the file inside the dialog. Allowed: on the dialog itself, and another class inside it.
+      "ui/Asking.tsx": `import styles from "./Asking.module.css";
+export const A = () => <Dialog><p className={styles.asking} /></Dialog>;
+export const B = () => <Dialog className={styles.asking}><p className={styles.dialogContent} /></Dialog>;
+`,
+      "ui/Asking.module.css": "@layer ui { .asking { margin: 0; } .dialogContent { margin: 0; } }",
       "ui/Flags.tsx": `export const A = (p: { on: boolean }) => <p data-hidden="" data-on={p.on ? "" : undefined} data-x={p.on || undefined} data-y />;\n`,
       "ui/keys-named.ts": `declare const RUN: string[];\ndeclare const RUN_KEY: string[];\ndeclare const runKey: () => string[];\ndeclare const query: { queryKey: string[] };\nexport const a = { mutationKey: RUN };\nexport const b = { mutationKey: RUN_KEY, queryKey: runKey() };\nexport const c = { queryKey: query.queryKey };\n`,
       "ui/Borrowed.tsx": `import styles from "./Fine.module.css";\nexport const A = () => <p className={styles.fine} />;\n`,
@@ -463,6 +469,7 @@ ${big}`,
     ${"state.tsx"}               | ${"no-fixed-text"}           | ${0}
     ${"Styled.tsx"}              | ${"css-module-classes"}      | ${3}
     ${"Fine.tsx"}                | ${"css-module-classes"}      | ${0}
+    ${"Asking.tsx"}              | ${"css-module-classes"}      | ${1}
     ${"Borrowed.tsx"}            | ${"css-module-classes"}      | ${1}
     ${"Loose.tsx"}               | ${"css-module-classes"}      | ${1}
     ${"union.ts"}                | ${"enum-from-list"}          | ${5}

@@ -65,6 +65,7 @@ export function TimeEntry(props: { source: SourceView | undefined; sessionView: 
   };
   return (
     <Dialog
+      className={styles.timeEntry}
       open={source !== undefined}
       onClose={closeDialog}
       dismiss="esc"
@@ -145,7 +146,7 @@ function TimeEntryForm(props: {
     sessionChangeMutation.mutate((platform) => platform.addTimeEvidence(manualTime), { onSuccess: props.onDone });
   };
   return (
-    <form id={props.id} noValidate className={styles.timeEntry} onSubmit={submitForm}>
+    <form id={props.id} noValidate onSubmit={submitForm}>
       <TimeEntrySubject source={source} sessionView={sessionView} />
       <div className={styles.entryFields}>
         <Field

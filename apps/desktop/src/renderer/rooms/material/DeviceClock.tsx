@@ -37,6 +37,7 @@ export function DeviceClock(props: {
   const deviceLabel = props.device.label;
   return (
     <Dialog
+      className={styles.deviceClock}
       open={props.open}
       onClose={props.onClose}
       title={t({
@@ -101,7 +102,7 @@ function DeviceClockForm(props: {
     );
   };
   return (
-    <form id={props.id} className={styles.deviceClock} onSubmit={submitForm}>
+    <form id={props.id} onSubmit={submitForm}>
       <TimeZoneSelect timeZone={timeZone} deviceTimeZone={device.timeZone} session={session} onChange={setTimeZone} />
       {device.hasUTCStamps && <UTCChoice stampsAreUTC={stampsAreUTC} onChange={setStampsAreUTC} />}
       {device.detectedStampMeaning && (

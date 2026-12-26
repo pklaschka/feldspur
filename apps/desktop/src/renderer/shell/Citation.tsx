@@ -43,9 +43,15 @@ export function Citation(props: { open: boolean; onClose: () => void }) {
   };
   const citationInput = citationInfo && getCitationInput(citationInfo);
   return (
-    <Dialog open={props.open} onClose={leave} size="wide" title={t(HELP_COMMANDS.cite.label)}>
+    <Dialog
+      className={styles.citation}
+      open={props.open}
+      onClose={leave}
+      size="wide"
+      title={t(HELP_COMMANDS.cite.label)}
+    >
       {citationInfo && citationInput && (
-        <div className={styles.citation}>
+        <>
           <CitationText citationInput={citationInput} isExact={citationInfo.versionDoi !== null} />
           <CitationCopyButtons
             ref={copyButtonRef}
@@ -58,7 +64,7 @@ export function Citation(props: { open: boolean; onClose: () => void }) {
           <p
             className={styles.aside}
           >{t`Eine Stelle aus deinem Einsatz zitierst du in der Ausgabe, mit der Montage-ID.`}</p>
-        </div>
+        </>
       )}
     </Dialog>
   );

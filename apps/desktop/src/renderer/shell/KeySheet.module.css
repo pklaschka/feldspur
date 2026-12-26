@@ -4,10 +4,7 @@
     /* Rows stand close, and the keys take a column wide enough for the longest combination. */
     --row-padding: 3px;
     --keys-width: 12rem;
-
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
+    --content-gap: var(--space-4);
   }
 
   .heading {

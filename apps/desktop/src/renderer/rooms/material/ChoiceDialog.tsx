@@ -39,6 +39,7 @@ export function ChoiceDialog(props: ChoiceDialogProps) {
   const formId = useId();
   return (
     <Dialog
+      className={styles.choiceDialog}
       open={props.open}
       onClose={props.onClose}
       title={props.title}
@@ -69,7 +70,7 @@ function ChoiceForm(props: ChoiceDialogProps & { id: string }) {
     if (chosenValue) props.onChoose(chosenValue);
   };
   return (
-    <form id={props.id} className={styles.choiceDialog} onSubmit={submitForm}>
+    <form id={props.id} onSubmit={submitForm}>
       <RadioGroup legend={props.legend} value={chosenValue} onChange={setChosenValue} choices={props.choices} />
       {hasTriedSubmit && !chosenValue && (
         <p role="alert" className={styles.missingChoice}>

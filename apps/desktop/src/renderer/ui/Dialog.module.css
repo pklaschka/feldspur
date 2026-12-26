@@ -12,6 +12,8 @@
     --bare-margin-top: 12vh;
 
     --width: 32rem;
+    /* Between the parts of the content; a caller sets it with its class. */
+    --content-gap: var(--space-3);
 
     flex-direction: column;
     inline-size: min(var(--width), calc(100vw - 2 * var(--window-gap)));
@@ -122,13 +124,15 @@
   .body {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
+    gap: var(--content-gap);
     min-block-size: 0;
     overflow-y: auto;
     padding: var(--space-1) var(--space-5) var(--space-2);
   }
 
   .description {
+    /* As far from the content in every dialog, however close the parts of the content stand. */
+    margin-block-end: calc(var(--space-3) - var(--content-gap));
     color: var(--ink-2);
   }
 

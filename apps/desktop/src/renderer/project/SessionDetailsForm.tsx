@@ -45,6 +45,7 @@ export function SessionDetailsForm(props: {
   const isSaved = updateSessionMutation.isSuccess && !updateSessionMutation.isPending;
   return (
     <Dialog
+      className={styles.sessionDetailsForm}
       open={props.open}
       onClose={leave}
       dismiss="esc"
@@ -63,7 +64,7 @@ export function SessionDetailsForm(props: {
         />
       }
     >
-      <div className={styles.sessionDetailsForm} onBlur={() => saveDraft()}>
+      <div className={styles.dialogContent} onBlur={() => saveDraft()}>
         <TitleAndDayFields draft={draft} isFieldLeft={isFieldLeft} onChange={changeDraft} />
         <PlaceField place={draft.place} onChange={(place) => changeDraft({ place })} />
         <TimeZoneField draft={draft} onChange={(timeZone) => changeDraft({ timeZone }, true)} />

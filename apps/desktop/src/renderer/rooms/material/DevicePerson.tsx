@@ -27,6 +27,7 @@ export function DevicePerson(props: { device: DeviceView; sessionId: string; ope
   const deviceLabel = props.device.label;
   return (
     <Dialog
+      className={styles.devicePerson}
       open={props.open}
       onClose={props.onClose}
       title={t({ comment: "Heading of the dialog that names who carried a device", message: "Person zuordnen" })}
@@ -72,7 +73,7 @@ function DevicePersonForm(props: { id: string; device: DeviceView; sessionId: st
     label: t({ comment: "Person of a device: the choice that names nobody", message: "Niemand" }),
   };
   return (
-    <form id={props.id} className={styles.devicePerson} onSubmit={submitForm}>
+    <form id={props.id} onSubmit={submitForm}>
       {researchers && (
         <RadioGroup
           legend={t({ comment: "Person of a device: name of the group of choices", message: "Forschende" })}

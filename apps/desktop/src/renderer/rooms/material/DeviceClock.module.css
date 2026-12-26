@@ -1,9 +1,11 @@
-/* The form in the dialog “Zeitzone der Geräteuhr” (`DeviceClock.tsx`). */
+/* The dialog “Zeitzone der Geräteuhr” (`DeviceClock.tsx`). */
 @layer app {
   .deviceClock {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-4);
-    margin-block-start: var(--space-3);
+    & form {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-4);
+      margin-block-start: var(--space-3);
+    }
   }
 }

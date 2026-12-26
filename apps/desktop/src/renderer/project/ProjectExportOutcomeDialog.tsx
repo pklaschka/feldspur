@@ -53,6 +53,7 @@ function OutcomeDialog(props: { open: boolean; projectExportOutcome: ProjectExpo
   const sessionIds = sessions.map(({ sessionId }) => sessionId);
   return (
     <Dialog
+      className={styles.projectExportOutcomeDialog}
       open={props.open}
       onClose={props.onClose}
       size="list"
@@ -67,30 +68,26 @@ function OutcomeDialog(props: { open: boolean; projectExportOutcome: ProjectExpo
         />
       }
     >
-      <div className={styles.projectExportOutcomeDialog}>
-        {exportFolderError && (
-          <ExportFolderErrorSection
-            exportFolderError={exportFolderError}
-            onShowPathToFix={projectExportOutcome.pathToFix === null ? null : folderLinks.showPathToFix}
-          />
-        )}
-        {!isNotBegun(projectExportOutcome) && (
-          <ul>
-            {sessions.map((session) => (
-              <ProjectExportOutcomeRow
-                key={session.sessionId}
-                session={session}
-                isExportRunning={isExportRunning}
-                onExportAnyway={() =>
-                  startProjectExport({ sessionIds, acceptOriginalsSessionIds: [session.sessionId] })
-                }
-              />
-            ))}
-          </ul>
-        )}
-        <ReadmeNote projectExportOutcome={projectExportOutcome} />
-        <FolderLinksNotes folderLinks={folderLinks} />
-      </div>
+      {exportFolderError && (
+        <ExportFolderErrorSection
+          exportFolderError={exportFolderError}
+          onShowPathToFix={projectExportOutcome.pathToFix === null ? null : folderLinks.showPathToFix}
+        />
+      )}
+      {!isNotBegun(projectExportOutcome) && (
+        <ul>
+          {sessions.map((session) => (
+            <ProjectExportOutcomeRow
+              key={session.sessionId}
+              session={session}
+              isExportRunning={isExportRunning}
+              onExportAnyway={() => startProjectExport({ sessionIds, acceptOriginalsSessionIds: [session.sessionId] })}
+            />
+          ))}
+        </ul>
+      )}
+      <ReadmeNote projectExportOutcome={projectExportOutcome} />
+      <FolderLinksNotes folderLinks={folderLinks} />
     </Dialog>
   );
 }

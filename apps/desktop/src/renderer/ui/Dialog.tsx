@@ -47,6 +47,11 @@ export interface DialogProps {
    * keyboard can scroll what does not fit (WCAG “scrollable region must have keyboard access”).
    */
   isTextOnly?: boolean;
+  /**
+   * Class for the `<dialog>` itself: the one named after the caller's file. What it usually sets, such as
+   * `--content-gap`, stands with examples at `Dialog`.
+   */
+  className?: string;
   children?: ReactNode;
 }
 
@@ -77,7 +82,73 @@ const SIZES = {
   lg: styles.large,
 } as const satisfies Record<string, string | undefined>;
 
-/** A modal dialog with heading, content and buttons. */
+/**
+ * A modal dialog with heading, content and buttons. Its caller writes only what differs; these are the usual cases.
+ *
+ * **Spacing.** The parts of the content already stand one below the other. How far apart says `--content-gap`, set in
+ * the class named after the caller's file; without it the gap is `--space-3`. The caller needs no element around its
+ * content for this.
+ *
+ * ```tsx
+ * <Dialog className={styles.keySheet} …>
+ * ```
+ *
+ * ```css
+ * .keySheet {
+ *   --content-gap: var(--space-4);
+ * }
+ * ```
+ *
+ * **A form.** The button that submits stands in `actions`, outside the form, and finds it by its id. The form is a
+ * component of its own that is only there while the dialog is open, so it starts afresh each time. Its fields are laid
+ * out through the class of the dialog, the form needs none.
+ *
+ * ```tsx
+ * const formId = useId();
+ *
+ * <Dialog
+ *   className={styles.deviceDate}
+ *   actions={
+ *     <>
+ *       <Button onClick={props.onClose}>Abbrechen</Button>
+ *       <Button variant="primary" type="submit" form={formId}>Berichtigen</Button>
+ *     </>
+ *   }
+ *   …
+ * >
+ *   {props.open && <CorrectDayForm id={formId} onDone={props.onClose} />}
+ * </Dialog>
+ * ```
+ *
+ * ```css
+ * .deviceDate {
+ *   & form {
+ *     display: grid;
+ *     grid-template-columns: minmax(0, 1fr);
+ *     gap: var(--space-3);
+ *     margin-block-start: var(--space-3);
+ *   }
+ * }
+ * ```
+ *
+ * **A question.** `size="sm"`, the consequences in `description`, and `data-autofocus` on the safe answer. It needs no
+ * class.
+ *
+ * ```tsx
+ * <Dialog
+ *   size="sm"
+ *   title="Einsatz löschen?"
+ *   description="Der Einsatz verschwindet aus dem Projekt."
+ *   actions={
+ *     <>
+ *       <Button data-autofocus onClick={leave}>Abbrechen</Button>
+ *       <Button variant="primary" onClick={deleteSession}>Einsatz löschen</Button>
+ *     </>
+ *   }
+ *   …
+ * />
+ * ```
+ */
 export function Dialog(props: DialogProps) {
   const { open, onClose } = props;
   const dialog = useRef<HTMLDialogElement>(null);
@@ -106,7 +177,7 @@ export function Dialog(props: DialogProps) {
       aria-labelledby={titleId}
       aria-describedby={props.description && !props.bare ? descriptionId : undefined}
       data-bare={props.bare || undefined}
-      className={cx(styles.dialog, SIZES[props.size ?? "md"])}
+      className={cx(styles.dialog, SIZES[props.size ?? "md"], props.className)}
       // Also fires when the caller closes it; only a dialog left by the person is reported.
       onClose={() => open && onClose()}
     >

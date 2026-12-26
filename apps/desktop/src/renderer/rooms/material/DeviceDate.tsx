@@ -31,6 +31,7 @@ export function DeviceDate(props: {
   const clockPlainDateString = findPlainDateStringShownByClock(props.device, props.sessionView);
   return (
     <Dialog
+      className={styles.deviceDate}
       open={props.open}
       onClose={props.onClose}
       title={t({
@@ -109,7 +110,7 @@ function CorrectDayForm(props: {
   };
   const correctionText = useCorrectionText(correctionDays ?? 0, device.sourceCount);
   return (
-    <form id={props.id} className={styles.deviceDate} onSubmit={submitForm}>
+    <form id={props.id} onSubmit={submitForm}>
       <ClockDaySentence clockPlainDateString={clockPlainDateString} />
       <Field
         label={t({ comment: "Wrong date of a device's clock: label of the date field", message: "Richtiger Tag" })}

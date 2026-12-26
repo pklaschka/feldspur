@@ -4,6 +4,13 @@
  */
 @layer app {
   .sessionDetailsForm {
+    /* As wide as a date in the field. */
+    --date-width: 10.5rem;
+    /* A field for minutes: room for three digits. */
+    --minutes-width: 5rem;
+  }
+
+  .dialogContent {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
@@ -21,23 +28,17 @@
   }
 
   .dateInput {
-    /* As wide as a date in the field. */
-    --width: 10.5rem;
-
-    inline-size: var(--width);
+    inline-size: var(--date-width);
   }
 
   /* A number of minutes with its unit behind it. */
   .minutesUnit {
-    /* Room for three digits. */
-    --width: 5rem;
-
     display: flex;
     align-items: center;
     gap: var(--space-2);
 
     & > input {
-      inline-size: var(--width);
+      inline-size: var(--minutes-width);
     }
   }
 }

@@ -1,10 +1,12 @@
-/* The form in the dialog “Anderes Gerät” (`FileMove.tsx`): the devices, and for a new one the field for its name. */
+/* The dialog “Anderes Gerät” (`FileMove.tsx`): the devices, and for a new one the field for its name. */
 @layer app {
   .fileMove {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-3);
-    margin-block-start: var(--space-3);
+    & form {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-3);
+      margin-block-start: var(--space-3);
+    }
   }
 
   .missingChoice {

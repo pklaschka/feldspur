@@ -105,8 +105,13 @@ Neben `Name.tsx` liegt `Name.module.css`. Nur `Name.tsx` bindet es ein: `import 
 Gibt ein Aufrufer einem Baustein eine Klasse mit (`className={styles.way}`), landet sie am äußersten Element. Sie
 steht in `@layer app` und gewinnt damit gegen den Baustein.
 
-**Ist das äußerste Element ein Baustein** (`Sheet`, `Dialog`, `FieldGroup`), trägt das äußerste Element, das die Datei
+**Ist das äußerste Element ein Baustein** (`Sheet`, `FieldGroup`), trägt das äußerste Element, das die Datei
 selbst gestaltet, die Klasse mit ihrem Namen.
+
+**Ein `Dialog` trägt die Klasse selbst** (`<Dialog className={styles.deviceDate}>`), kein Element in ihm. Seinen Inhalt
+ordnet der Dialog schon untereinander an; `--content-gap` in der Klasse der Datei stellt den Abstand ein. Ein Formular
+darin braucht keine eigene Klasse (`.deviceDate { & form { … } }`). Nur wenn der Inhalt ein eigenes Element braucht,
+etwa für einen Handler, heißt es `dialogContent`. Prüft `feldspur/css-module-classes`.
 
 ## Was geprüft wird
 
