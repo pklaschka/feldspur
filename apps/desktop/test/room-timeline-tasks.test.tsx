@@ -5,7 +5,7 @@
  * switch between them.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { parseDecisionsTaskSearch, parseDiaryTaskSearch } from "../src/renderer/rooms/timeline/index.ts";
 import { timeline } from "../src/renderer/rooms/timeline/store.ts";
@@ -13,7 +13,7 @@ import { click, closeApps, openApp, press } from "./shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
-const ANCHOR = VIEW.anchors[0]!;
+const ANCHOR = SESSION_VIEW.anchors[0]!;
 
 const getRoom = () => document.querySelector("main")!;
 const getTaskPanel = () => getRoom().querySelector('section[aria-label="Arbeitsbereich"]')!;
@@ -21,7 +21,7 @@ const getTabs = () => [...getRoom().querySelectorAll<HTMLAnchorElement>('nav[ari
 const getTab = (name: string) => getTabs().find((tab) => tab.textContent.startsWith(name))!;
 const getTooltipOf = (tab: Element) => document.getElementById(tab.getAttribute("aria-describedby")!)!;
 const openRoom = (at: string, options?: { isInStrictMode: boolean }) =>
-  openApp(at, PROJECT, { getSession: async () => VIEW }, options);
+  openApp(at, PROJECT, { getSession: async () => SESSION_VIEW }, options);
 
 describe("tasks of the time axis", () => {
   beforeEach(() => standInForPlayersAndWebAudio());
@@ -34,11 +34,11 @@ describe("tasks of the time axis", () => {
 
   it("leads from the room without a task to “Uhren”, keeping what the address marks", async () => {
     // When
-    const { history } = await openRoom(`${ROOM}?source=${VIEW.sources[0]!.id}`);
+    const { history } = await openRoom(`${ROOM}?source=${SESSION_VIEW.sources[0]!.id}`);
 
     // Then
     expect(history.location.pathname).toBe(`${ROOM}/clocks`);
-    expect(history.location.search).toBe(`?source=${VIEW.sources[0]!.id}`);
+    expect(history.location.search).toBe(`?source=${SESSION_VIEW.sources[0]!.id}`);
     expect(getTab("Uhren").getAttribute("aria-current")).toBe("page");
   });
 

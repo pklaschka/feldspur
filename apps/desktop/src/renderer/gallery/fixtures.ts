@@ -63,7 +63,7 @@ export const RECENT: readonly RecentProject[] = [
       sourceLabel: "V-01",
     },
   },
-  { ...createRecentProject("Otter-Test"), lastPlace: { kind: "project", part: "log" } },
+  { ...createRecentProject("Otter-Test"), lastPlace: { kind: "project", projectPart: "log" } },
   { ...createRecentProject("Lehrforschung Sommersemester"), lastPlace: { kind: "overview" } },
   createRecentProject("Verschwunden", true),
 ];
@@ -72,20 +72,22 @@ export const RECENT: readonly RecentProject[] = [
 export const CITATION: CitationInfo = { version: "0.6.0", releasePlainDateString: "2026-12-01", versionDoi: null };
 
 /** The sample session's sound and video recordings: all of them analysed. */
-const RECORDING_COUNT = SOURCES.filter((source) => source.kind === "audio" || source.kind === "video").length;
+const RECORDING_COUNT = SOURCES.filter(
+  (source) => source.sourceKind === "audio" || source.sourceKind === "video",
+).length;
 
 /**
  * What a session holds, complete as the main process answers it (`getSessionView`): devices and files from
  * `material-fixture.ts`, a transcript, one diary entry, no context, notes or episodes yet.
  */
-export const VIEW: SessionView = {
+export const SESSION_VIEW: SessionView = {
   session: { ...PROJECT.sessions[0]!, extra: { DOI: "10.1234/zoo" } },
   diaryLookbackMinutes: 15,
   analyzedCount: RECORDING_COUNT,
   recordingWithSoundCount: RECORDING_COUNT,
   sources: SOURCES,
   allDevices: DEVICES,
-  devices: DEVICES.filter((device) => device.kind !== "diary"),
+  devices: DEVICES.filter((device) => device.sourceKind !== "diary"),
   anchors: ANCHORS,
   placementsBeforeChange: [],
   proposals: PROPOSALS,
@@ -124,14 +126,14 @@ export const VIEW: SessionView = {
         endPlainDateTimeMs: getSessionPlainDateTimeMs(10, 56),
       },
       lookbackMinutes: null,
-      mode: "short",
+      diaryEntryMode: "short",
       frames: [{ sourceId: "t2", diaryPageNumber: 2, diaryPageLabel: "2", x: 0.1, y: 0.2, width: 0.8, height: 0.3 }],
       role: "timeline",
       title: "",
       contextMade: "",
       refs: [],
       contextPosition: null,
-      kind: "timed",
+      diaryEntryKind: "timed",
       marginNoteOfDiaryEntryId: null,
       marginNoteIds: [],
       isEndConfirmed: false,
@@ -149,10 +151,10 @@ export const VIEW: SessionView = {
 
 /** The same session where photo F-003 lies in the stack of F-002: both show the same. */
 export const VIEW_WITH_PHOTO_STACK: SessionView = {
-  ...VIEW,
-  sources: VIEW.sources.map((source) => {
+  ...SESSION_VIEW,
+  sources: SESSION_VIEW.sources.map((source) => {
     if (source.id === "f2") return { ...source, furtherImageIds: ["f3"] };
-    if (source.id === "f3") return { ...source, mainImageId: "f2", basisKind: "mainImage" };
+    if (source.id === "f3") return { ...source, mainImageId: "f2", placementBasisKind: "mainImage" };
     return source;
   }),
 };
@@ -165,7 +167,7 @@ const ENVELOPE_RATE = 4;
  * The same for every run, so pictures of the gallery do not differ.
  */
 export const ENVELOPES = Object.fromEntries(
-  SOURCES.filter((source) => (source.kind === "audio" || source.kind === "video") && source.durationMs).map(
+  SOURCES.filter((source) => (source.sourceKind === "audio" || source.sourceKind === "video") && source.durationMs).map(
     (source, rowIndex) => {
       const loudnessValues = Uint8Array.from(
         { length: Math.round((source.durationMs! / 1000) * ENVELOPE_RATE) },

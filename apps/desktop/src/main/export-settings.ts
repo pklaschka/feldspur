@@ -68,7 +68,7 @@ export function findLastExportRecord(
     getSessionExportFolder: () => {
       const { realtime } = getExportSettings(store, sessionId, projectExportDefaults);
       const baseName = getBaseName(store, {
-        input: { session: store.getSession(sessionId) },
+        timelineInput: { session: store.getSession(sessionId) },
         plan: { montageMode: realtime ? "realtime" : "episodes" },
       });
       return getSessionExportFolder(store, sessionId, exportFolder, baseName);

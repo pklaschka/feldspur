@@ -57,7 +57,7 @@ export function AnchorFlowResult<Precision extends string>(props: AnchorFlowResu
           label={precisionQuestion}
           value={props.precision}
           onChange={props.onPrecisionChange}
-          options={props.precisionOptions}
+          choices={props.precisionOptions}
         />
       </FieldGroup>
       <Field label={t({ comment: "Label of the field for a note on an anchor set by hand", message: "Notiz" })}>

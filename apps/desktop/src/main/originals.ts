@@ -24,15 +24,21 @@ import {
   type FileState,
   type Mismatch,
 } from "@feldspur/media";
-import type { FileCheckPhase, OriginalsCheck, OriginalsSearch } from "../shared/api.ts";
-import { defineErrors, type ErrorsOf, type FeldspurError, missing, state } from "@feldspur/core/errors";
+import type { FileCheckPhase, OriginalsCheck, OriginalsSearchResult } from "../shared/api.ts";
+import {
+  defineErrors,
+  type ErrorsOf,
+  type FeldspurError,
+  defineMissingError,
+  defineStateError,
+} from "@feldspur/core/errors";
 
 const E = defineErrors("main/originals", {
   /**
    * `reason`: the kind of mismatch; `code`: the system's error code when the file was not readable, otherwise empty.
    */
-  notTheOriginal: state<{ label: string; reason: Mismatch["kind"]; code: string }>(),
-  originalUnreachable: missing<{ fileName: string }>(),
+  notTheOriginal: defineStateError<{ label: string; reason: Mismatch["kind"]; code: string }>(),
+  originalUnreachable: defineMissingError<{ fileName: string }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type OriginalsErrors = ErrorsOf<typeof E>;
@@ -93,7 +99,7 @@ export async function checkOriginals(
 export function findUnreachableSourcesForAnalysis(store: ProjectStore, sessionId: Id): Map<Id, FeldspurError> {
   const errorBySourceId = new Map<Id, FeldspurError>();
   for (const source of store.listSources(sessionId)) {
-    if (source.kind !== "audio" && source.kind !== "video") continue;
+    if (source.sourceKind !== "audio" && source.sourceKind !== "video") continue;
     const fileCheck = getQuickFileCheck(source, hashCache);
     if (fileCheck.state === "missing" || fileCheck.state === "unreadable") {
       errorBySourceId.set(
@@ -129,7 +135,7 @@ export async function searchOriginals(
   sessionId: Id,
   folder: string,
   onProgress?: (scannedCount: number, phase: FileCheckPhase, fileName: string) => void,
-): Promise<OriginalsSearch> {
+): Promise<OriginalsSearchResult> {
   return searchOriginalsAmong(store, store.listSources(sessionId), folder, onProgress);
 }
 
@@ -142,7 +148,7 @@ export async function searchOriginalsAmong(
   sources: Source[],
   folder: string,
   onProgress?: (scannedCount: number, phase: FileCheckPhase, fileName: string) => void,
-): Promise<OriginalsSearch> {
+): Promise<OriginalsSearchResult> {
   // First the quick check (missing, size differs), then the checksum for the rest: otherwise an original of the same
   // size but changed would go unnoticed.
   const checks = await checkSources(sources, { cache: hashCache });

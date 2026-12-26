@@ -8,7 +8,7 @@
  * ausgeben” (export all sessions) it is still the same run, so nothing can come in between.
  */
 import { powerSaveBlocker, type WebContents } from "electron";
-import { busy, defineErrors, type ErrorsOf } from "@feldspur/core/errors";
+import { defineBusyError, defineErrors, type ErrorsOf } from "@feldspur/core/errors";
 import { toMilliseconds } from "@feldspur/core/time";
 import { IPC, type ExportRun, type ProjectExportOutcome, type SessionExportOutcome } from "../shared/api.ts";
 import { keepAtFullSpeed } from "./background-throttling.ts";
@@ -16,7 +16,7 @@ import { getMainWindow } from "./state.ts";
 
 const E = defineErrors("main/export-run", {
   /** A second export was asked for while one runs. */
-  exportRunning: busy(),
+  exportRunning: defineBusyError(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type ExportRunErrors = ErrorsOf<typeof E>;

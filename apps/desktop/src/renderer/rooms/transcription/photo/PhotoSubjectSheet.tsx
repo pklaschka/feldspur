@@ -88,7 +88,7 @@ function OpenPhotoSheet({ sessionView, openPlace }: { sessionView: SessionView; 
             />
             <PhotoSubjectStepButtons
               neighbors={steps.neighbors}
-              isBlocked={draftHandle.saveQueue.status === "failed"}
+              isBlocked={draftHandle.saveQueue.savingStatus === "failed"}
             />
           </div>
         </Sheet>

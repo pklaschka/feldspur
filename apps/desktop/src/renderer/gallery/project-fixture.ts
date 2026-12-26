@@ -39,7 +39,7 @@ function createListedBackup(
  */
 export const CHANGE_LOG: ChangeLogStep[] = [
   {
-    step: 214,
+    stepNumber: 214,
     at: "2026-11-30T13:21:07Z",
     label: "Angaben zum Datensatz geändert",
     sessionIds: [],
@@ -54,7 +54,7 @@ export const CHANGE_LOG: ChangeLogStep[] = [
     ],
   },
   {
-    step: 213,
+    stepNumber: 213,
     at: "2026-11-30T13:18:40Z",
     label: "Zeitbeleg gewählt",
     sessionIds: [SESSION_ID],
@@ -68,8 +68,8 @@ export const CHANGE_LOG: ChangeLogStep[] = [
           enabled: 1,
           decision: JSON.stringify({
             seen: [
-              { kind: "metadata", differenceMs: 0 },
-              { kind: "filename", differenceMs: -167_000 },
+              { evidenceKind: "metadata", differenceMs: 0 },
+              { evidenceKind: "filename", differenceMs: -167_000 },
             ],
             reason: "Pixel schreibt das Aufnahmeende.",
           }),
@@ -85,7 +85,7 @@ export const CHANGE_LOG: ChangeLogStep[] = [
     ],
   },
   {
-    step: 212,
+    stepNumber: 212,
     at: "2026-11-29T17:44:02Z",
     label: null,
     sessionIds: [SESSION_ID],
@@ -95,12 +95,12 @@ export const CHANGE_LOG: ChangeLogStep[] = [
         op: "insert",
         rowKey: "v2",
         before: null,
-        after: { label: "V-02", kind: "video", file_name: "C0002.MP4" },
+        after: { label: "V-02", source_kind: "video", file_name: "C0002.MP4" },
       },
     ],
   },
   {
-    step: 211,
+    stepNumber: 211,
     at: "2026-11-29T17:40:15Z",
     label: "Notiz gelöscht",
     sessionIds: [SESSION_ID],

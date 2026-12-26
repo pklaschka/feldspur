@@ -67,7 +67,7 @@ export interface ProposeOptions {
   searchDurationMs?: number;
 }
 
-const isAv = (source: Source) => source.kind === "audio" || source.kind === "video";
+const isAv = (source: Source) => source.sourceKind === "audio" || source.sourceKind === "video";
 
 /**
  * Proposals for all audio and video recordings not yet reliably placed. Empty if there is no reliably

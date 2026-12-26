@@ -2,12 +2,11 @@
  * States of the gallery for the sidebar of a file in the room “Zeitachse” (`FileInspector`). Listed by `timeline.tsx`
  * among the room's states.
  */
-import type { EvidenceKind } from "@feldspur/core";
 import type { EvidenceView, SessionView, SourceView } from "../../shared/api.ts";
 import type { Platform } from "../platform/index.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
 import { createFailure } from "./errors.tsx";
-import { SESSION_ID, VIEW } from "./fixtures.ts";
+import { SESSION_ID, SESSION_VIEW } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
 import { withScanPictures } from "./timeline-diary.tsx";
 import { withPicturesAndPlayableRecordings } from "./timeline-media.tsx";
@@ -23,26 +22,26 @@ const INSPECTOR_SELECTOR = "main aside";
 /** A piece of evidence of the tripod camera's second video as the view lists it. */
 function createEvidence(
   source: SourceView,
-  given: Pick<EvidenceView, "id" | "chosen" | "enabled"> & { kind: EvidenceKind },
+  given: Pick<EvidenceView, "id" | "evidenceKind" | "chosen" | "enabled">,
 ): EvidenceView {
   const startPlainDateTimeMs = source.startPlainDateTimeMs!;
-  const uncertaintyMs = given.kind === "metadata" ? 1000 : 60_000;
+  const uncertaintyMs = given.evidenceKind === "metadata" ? 1000 : 60_000;
   return {
     ...given,
     raw: "",
-    own: given.kind === "spoken",
+    own: given.evidenceKind === "spoken",
     derived: false,
     uncertaintyMs,
     compare: {
       evidenceId: given.id,
-      kind: given.kind,
+      evidenceKind: given.evidenceKind,
       startPlainDateTimeMs,
       uncertaintyMs,
       // The camera's clock runs ahead, so it showed a later time than it was; an announced time is true already.
       evidencePlainDateTimeMs:
-        given.kind === "metadata" ? startPlainDateTimeMs - source.correctionMs : startPlainDateTimeMs,
+        given.evidenceKind === "metadata" ? startPlainDateTimeMs - source.correctionMs : startPlainDateTimeMs,
       convertedFromUTC: false,
-      correctionMs: given.kind === "metadata" ? source.correctionMs : 0,
+      correctionMs: given.evidenceKind === "metadata" ? source.correctionMs : 0,
       differenceMs: 0,
       allowedMs: uncertaintyMs,
       verdict: given.chosen ? "chosen" : "agrees",
@@ -53,22 +52,22 @@ function createEvidence(
 
 /** The session with a video whose place rests on its metadata, with an announced time switched off beside it. */
 export const VIEW_WITH_EVIDENCE: SessionView = {
-  ...VIEW,
-  sources: VIEW.sources.map((source) =>
+  ...SESSION_VIEW,
+  sources: SESSION_VIEW.sources.map((source) =>
     source.id === "v2"
       ? {
           ...source,
-          basisKind: "metadata",
+          placementBasisKind: "metadata",
           uncertaintyMs: 1000,
           volume: {
-            setting: { mode: "auto", manualGainDb: 0, isCompressed: false },
+            volumeSetting: { volumeMode: "auto", volumeManualGainDb: 0, isVolumeCompressed: false },
             volumeLevelDb: -27.5,
             isVolumeLevelMeasured: true,
             appliedGainDb: 4.5,
           },
           evidence: [
-            createEvidence(source, { id: "ev-v2-metadata", kind: "metadata", chosen: true, enabled: true }),
-            createEvidence(source, { id: "ev-v2-spoken", kind: "spoken", chosen: false, enabled: false }),
+            createEvidence(source, { id: "ev-v2-metadata", evidenceKind: "metadata", chosen: true, enabled: true }),
+            createEvidence(source, { id: "ev-v2-spoken", evidenceKind: "spoken", chosen: false, enabled: false }),
           ],
         }
       : source,
@@ -148,14 +147,14 @@ export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
     title:
       "Sidebar of a diary kept as context: it belongs to the whole day instead of having a place; the picture is the first scan page of the PDF",
     render: withScanPictures(
-      withPicturesAndPlayableRecordings(showApp(`${ROOM}?source=t2`, { getSession: async () => VIEW })),
+      withPicturesAndPlayableRecordings(showApp(`${ROOM}?source=t2`, { getSession: async () => SESSION_VIEW })),
     ),
   },
   {
     id: "timeline-file-inspector-upright-photo",
     group: "rooms/timeline",
     title: "Sidebar of a photo taken upright: the whole picture shows, with room left and right of it",
-    render: withScanPictures(showApp(`${ROOM}?source=f9`, { getSession: async () => VIEW })),
+    render: withScanPictures(showApp(`${ROOM}?source=f9`, { getSession: async () => SESSION_VIEW })),
   },
   {
     id: "timeline-file-inspector-long-recording",

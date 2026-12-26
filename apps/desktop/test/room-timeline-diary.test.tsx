@@ -289,7 +289,7 @@ describe("task “Tagebuch”", () => {
     // Given: T-02 · 2 is a margin note to T-02 · 1
     const marginNote = {
       ...DIARY_ENTRY_REACHING_EDGE,
-      kind: "marginNote" as const,
+      diaryEntryKind: "marginNote" as const,
       marginNoteOfDiaryEntryId: FIRST_DIARY_ENTRY_ON_SCAN_SPREAD.id,
       notedAtPlainTimeString: null,
       lookbackRange: null,
@@ -336,7 +336,7 @@ describe("task “Tagebuch”", () => {
       diaryEntries: DIARY_VIEW.diaryEntries.map((diaryEntry) =>
         diaryEntry.id === DIARY_ENTRY_REACHING_EDGE.id
           ? diaryEntry
-          : { ...diaryEntry, kind: "context", role: "context" },
+          : { ...diaryEntry, diaryEntryKind: "context", role: "context" },
       ),
     };
 

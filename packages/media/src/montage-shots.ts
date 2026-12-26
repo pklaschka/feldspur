@@ -44,13 +44,13 @@ export interface MontageShot {
 
 /** Shots of the montage: boundaries where a recording begins or ends, in frames at `fps` frames per second. */
 export function planShots(sessionTranscript: SessionTranscript, fps: number = DEFAULT_FORMAT.fps): MontageShot[] {
-  const { input, resolvedTimeline, plan } = sessionTranscript;
-  const devices = new Map(input.devices.map((device) => [device.id, device]));
+  const { timelineInput, resolvedTimeline, plan } = sessionTranscript;
+  const devices = new Map(timelineInput.devices.map((device) => [device.id, device]));
   const place = (id: Id) => resolvedTimeline.placements.get(id);
-  const recordings = input.sources.filter(
-    (source) => (source.kind === "audio" || source.kind === "video") && place(source.id),
+  const recordings = timelineInput.sources.filter(
+    (source) => (source.sourceKind === "audio" || source.sourceKind === "video") && place(source.id),
   );
-  const refDevice = input.devices.find((device) => device.isReference)?.id;
+  const refDevice = timelineInput.devices.find((device) => device.isReference)?.id;
   const toFrame = (montageMs: number) => Math.round(montageMs / getFrameDurationMs(fps));
   const isCovering = (source: Source, plainDateTimeMs: PlainDateTimeMs) => {
     const placement = place(source.id)!;
@@ -104,17 +104,19 @@ export function planShots(sessionTranscript: SessionTranscript, fps: number = DE
       const mid = (cutPlainDateTimeMs + nextCutPlainDateTimeMs) / 2;
       const running = recordings.filter((recording) => isCovering(recording, mid));
       const videos = running
-        .filter((recording) => recording.kind === "video")
+        .filter((recording) => recording.sourceKind === "video")
         .sort((a, b) => place(a.id)!.startPlainDateTimeMs - place(b.id)!.startPlainDateTimeMs)
         .slice(0, MAX_TILES);
-      const audioOnly = running.filter((recording) => recording.kind === "audio");
+      const audioOnly = running.filter((recording) => recording.sourceKind === "audio");
       // Main source: the audio recording of the reference device, otherwise the longest audio recording, otherwise the
       // first video.
       const mainAudio =
         audioOnly.find((recording) => recording.deviceId === refDevice) ??
         audioOnly.toSorted((a, b) => getPlacementLength(place(b.id)!) - getPlacementLength(place(a.id)!))[0] ??
         videos[0];
-      const sounding = running.filter((recording) => recording.kind === "audio" || recording.kind === "video");
+      const sounding = running.filter(
+        (recording) => recording.sourceKind === "audio" || recording.sourceKind === "video",
+      );
       const audios = mainAudio ? [mainAudio, ...sounding.filter((recording) => recording !== mainAudio)] : sounding;
       const toMediaRef = (source: Source): MediaRef => ({
         source,
@@ -172,7 +174,7 @@ export function getDeviceTracks(
       if (!sounding.has(id)) sounding.set(id, new Set());
       sounding.get(id)!.add(audio.source.label);
     }
-  return sessionTranscript.input.devices
+  return sessionTranscript.timelineInput.devices
     .filter((device) => sounding.has(device.id))
     .toSorted((a, b) => Number(b.isReference) - Number(a.isReference))
     .map((device) => ({ deviceId: device.id, title: device.label, labels: [...sounding.get(device.id)!].sort() }));

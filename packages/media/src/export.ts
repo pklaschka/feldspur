@@ -52,11 +52,11 @@ import { toFriendlyWriteErrorIn } from "./write-check.ts";
 
 /** Writes all files into the prepared folder, one kind of file after the other. */
 async function writeFolder(exportJob: ExportJob, folderPlan: FolderPlan, isProtected: ProtectionCheck): Promise<void> {
-  const { options, folder, outFolder } = exportJob;
+  const { exportOptions, folder, outFolder } = exportJob;
   const fileNamesToClear = getFileNamesToClear(outFolder, folderPlan, folder, isProtected);
   // Once more (`prepareFolder`): someone may have saved one while the stills were made. Nothing is changed yet.
   for (const fileName of fileNamesToClear) folder.requireUnchanged(fileName);
-  options.onWriting?.();
+  exportOptions.onWriting?.();
   folder.reportFolderState();
   await clearFolder(outFolder, fileNamesToClear, folderPlan, folder);
   folder.reportFolderState();
@@ -76,11 +76,11 @@ async function writeFolder(exportJob: ExportJob, folderPlan: FolderPlan, isProte
   );
   try {
     for (const exportFileKind of exportFileKindsToWrite) {
-      options.abortSignal?.throwIfAborted();
+      exportOptions.abortSignal?.throwIfAborted();
       await EXPORT_FILE_WRITERS[exportFileKind](exportJob);
     }
   } catch (error) {
-    folder.endEarly(options.abortSignal?.aborted === true);
+    folder.endEarly(exportOptions.abortSignal?.aborted === true);
     throw error;
   }
 }
@@ -113,7 +113,7 @@ function getErrorWhileWriting(exportError: unknown, outFolder: string): unknown 
 }
 
 /** What is known before an export looks at its folder. */
-type ExportJobBasis = Pick<ExportJob, "options" | "sessionTranscript" | "appliedVolumes" | "workFolder">;
+type ExportJobBasis = Pick<ExportJob, "exportOptions" | "sessionTranscript" | "appliedVolumes" | "workFolder">;
 
 /**
  * Everything that comes before the first file: the plan which files are written and which are kept, all checks, the
@@ -124,12 +124,12 @@ async function prepareExportJob(
   outFolder: string,
   exportJobBasis: ExportJobBasis,
 ): Promise<{ exportJob: ExportJob; folderPlan: FolderPlan; isProtected: ProtectionCheck }> {
-  const { options, sessionTranscript, appliedVolumes, workFolder } = exportJobBasis;
-  const { abortSignal } = options;
+  const { exportOptions, sessionTranscript, appliedVolumes, workFolder } = exportJobBasis;
+  const { abortSignal } = exportOptions;
   // Read before the first wait: what changes while the export runs belongs to the next one.
   const persons = store.listPersons();
-  const analyses = store.listAudioAnalyses(sessionTranscript.input.session.id);
-  const folderPlan = planFolder(store, sessionTranscript, outFolder, options, appliedVolumes);
+  const analyses = store.listAudioAnalyses(sessionTranscript.timelineInput.session.id);
+  const folderPlan = planFolder(store, sessionTranscript, outFolder, exportOptions, appliedVolumes);
   const { exportNames, keepableFiles, reusableState } = folderPlan;
   const isProtected = createProtectionCheck(store);
   const fileNamesToWrite = getFileNamesToWrite(folderPlan, outFolder);
@@ -138,21 +138,21 @@ async function prepareExportJob(
     fileNamesToWrite,
     fileNamesToRemove: folderPlan.leftoverFileNames,
     ownFileNames: folderPlan.ownFileNames,
-    fileStampsAtLastExport: options.previousExport?.fileStamps ?? {},
+    fileStampsAtLastExport: exportOptions.previousExport?.fileStamps ?? {},
     copies: exportNames.copies,
     projectFile: { copyName: exportNames.projectFileName, openPath: store.path },
-    spaceNeeds: await getSpaceNeeds(sessionTranscript, outFolder, folderPlan, fileNamesToWrite, options),
+    spaceNeeds: await getSpaceNeeds(sessionTranscript, outFolder, folderPlan, fileNamesToWrite, exportOptions),
     isProtected,
     abortSignal,
-    onStampCheckProgress: (doneCount, totalCount) => options.onProgress?.("checksumList", doneCount, totalCount),
+    onStampCheckProgress: (doneCount, totalCount) => exportOptions.onProgress?.("checksumList", doneCount, totalCount),
   });
   log("export", `target folder writable; working folder ${workFolder}`);
   try {
     const stills = await renderExportStills(sessionTranscript, {
       workFolder,
-      renderImage: options.renderImage,
+      renderImage: exportOptions.renderImage,
       abortSignal,
-      onProgress: (done, total) => options.onProgress?.("stills", done, total),
+      onProgress: (done, total) => exportOptions.onProgress?.("stills", done, total),
     });
     abortSignal?.throwIfAborted();
     const folder = new ExportFolder({
@@ -160,17 +160,17 @@ async function prepareExportJob(
       exportNames,
       reusableFileKeys: keepableFiles.reusableFileKeys,
       ownFileNames: folderPlan.ownFileNames,
-      lastExportState: options.previousExport,
+      lastExportState: exportOptions.previousExport,
       vouchedFileStamps,
-      onFiles: options.onFiles,
-      onFolderStateChange: options.onFolderStateChange,
+      onFiles: exportOptions.onFiles,
+      onFolderStateChange: exportOptions.onFolderStateChange,
       abortSignal,
     });
     const exportJob: ExportJob = {
       ...exportJobBasis,
       store,
       outFolder,
-      format: options.format ?? DEFAULT_FORMAT,
+      format: exportOptions.format ?? DEFAULT_FORMAT,
       persons,
       analyses,
       exportNames,
@@ -204,30 +204,33 @@ export async function exportSession(
   store: ProjectStore,
   sessionId: Id,
   outFolder: string,
-  options: ExportOptions = {},
+  exportOptions: ExportOptions = {},
 ): Promise<ExportResult> {
-  const { abortSignal } = options;
+  const { abortSignal } = exportOptions;
   abortSignal?.throwIfAborted();
   const started = performance.now();
   const sessionTranscript =
-    options.sessionTranscript ??
-    createSessionTranscript(store, sessionId, { montageMode: options.montageMode, episodes: options.episodes });
+    exportOptions.sessionTranscript ??
+    createSessionTranscript(store, sessionId, {
+      montageMode: exportOptions.montageMode,
+      episodes: exportOptions.episodes,
+    });
   if (sessionTranscript.plan.durationMs <= 0)
     throw sessionTranscript.context.length ? EXPORT_ERRORS.onlyContext() : EXPORT_ERRORS.nothingTimed();
-  logStart(getBaseName(store, sessionTranscript), sessionTranscript, outFolder, options);
+  logStart(getBaseName(store, sessionTranscript), sessionTranscript, outFolder, exportOptions);
   // Levels are only measured for the montage video (decodes whole files); without video what has already been measured
   // applies. The app already measures before (`apps/desktop/src/main/export-preparation.ts`); only what was not
   // readable then remains here, and the step is reported a second time.
   const appliedVolumes = await getSessionAppliedVolumes(store, sessionId, {
-    measureMissing: options.video !== false,
+    measureMissing: exportOptions.video !== false,
     abortSignal,
-    onProgress: (done, total) => options.onProgress?.("volumeLevelMeasurement", done, total),
+    onProgress: (done, total) => exportOptions.onProgress?.("volumeLevelMeasurement", done, total),
   });
   const workFolder = await createWorkFolder();
   let isWriting = false;
   try {
     const { exportJob, folderPlan, isProtected } = await prepareExportJob(store, outFolder, {
-      options,
+      exportOptions,
       sessionTranscript,
       appliedVolumes,
       workFolder,
@@ -235,7 +238,7 @@ export async function exportSession(
     // From here on the folder belongs to this export, also if it ends early.
     isWriting = true;
     await writeFolder(exportJob, folderPlan, isProtected);
-    options.onProgress?.("finished", 1, 1);
+    exportOptions.onProgress?.("finished", 1, 1);
     const files = exportJob.folder.getFinishedFileNames();
     log("export", `done after ${logSince(started)}: ${files.join(", ")}`);
     return {

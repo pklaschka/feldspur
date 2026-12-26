@@ -24,15 +24,15 @@ import {
 } from "@feldspur/core";
 import type { ContextDetails } from "../shared/api.ts";
 import { releaseMarginNotes } from "./margin-notes.ts";
-import { createBugError, defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
+import { createBugError, defineErrors, type ErrorsOf, defineStateError } from "@feldspur/core/errors";
 
 const E = defineErrors("main/context", {
-  avNotContext: state(),
-  textStaysContext: state(),
-  notDiaryScan: state(),
-  diaryScanHasDiaryEntriesWithTime: state(),
-  notContextNow: state(),
-  otherSession: state(),
+  avNotContext: defineStateError(),
+  textStaysContext: defineStateError(),
+  notDiaryScan: defineStateError(),
+  diaryScanHasDiaryEntriesWithTime: defineStateError(),
+  notContextNow: defineStateError(),
+  otherSession: defineStateError(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type ContextErrors = ErrorsOf<typeof E>;
@@ -130,7 +130,7 @@ function getDiaryEntryLocation(store: ProjectStore, diaryEntry: DiaryEntry): str
 export function setContext(store: ProjectStore, key: string, isContext: boolean): Id {
   const target = parseContextKey(store, key);
   const sessionId = getTargetSessionId(target);
-  if (target.kind === "source" && target.source.kind === "diary") {
+  if (target.kind === "source" && target.source.sourceKind === "diary") {
     if (isContext) return makeScanContext(store, target.source.id);
     store.transaction(() => {
       for (const diaryEntry of findDiaryEntriesOnScan(store, target.source))
@@ -146,7 +146,7 @@ export function setContext(store: ProjectStore, key: string, isContext: boolean)
     return sessionId;
   }
   store.transaction(() => {
-    if (AUDIO_VIDEO_KINDS.has(target.source.kind)) throw E.avNotContext();
+    if (AUDIO_VIDEO_KINDS.has(target.source.sourceKind)) throw E.avNotContext();
     if ((target.source.role === "context") === isContext) return;
     store.updateSource(target.source.id, { role: isContext ? "context" : "timeline" });
     renumberContext(store, sessionId, isContext ? toCanonicalKey(target) : null, target.source.contextOrder);
@@ -216,7 +216,7 @@ function findDiaryEntriesOnScan(store: ProjectStore, scan: Source): DiaryEntry[]
 function makeScanContext(store: ProjectStore, sourceId: Id): Id {
   let scan = store.getSource(sourceId);
   if (scan.mainImageId) scan = store.getSource(scan.mainImageId);
-  if (scan.kind !== "diary") throw E.notDiaryScan();
+  if (scan.sourceKind !== "diary") throw E.notDiaryScan();
   const diaryEntries = findDiaryEntriesOnScan(store, scan);
   if (diaryEntries.some((diaryEntry) => diaryEntry.role === "timeline" && diaryEntry.notedAtPlainDateTimeMs !== null))
     throw E.diaryScanHasDiaryEntriesWithTime();
@@ -227,7 +227,7 @@ function makeScanContext(store: ProjectStore, sourceId: Id): Id {
         sessionId: scan.sessionId,
         frames: [{ sourceId: scan.id }],
         notedAtPlainDateTimeMs: null,
-        mode: "scan",
+        diaryEntryMode: "scan",
         role: "context",
         contextOrder: orderedCount + 1,
       });
@@ -257,14 +257,14 @@ export function setContextDetails(store: ProjectStore, key: string, details: Con
   return getTargetSessionId(target);
 }
 
-/** Move a context item to position `position` (1 … n); the others move along. */
-export function moveContext(store: ProjectStore, key: string, position: number): Id {
+/** Move a context item to position `contextPosition` (1 … n); the others move along. */
+export function moveContext(store: ProjectStore, key: string, contextPosition: number): Id {
   const target = parseContextKey(store, key);
   const sessionId = getTargetSessionId(target);
   const keys = getContextItemsInOrder(store, sessionId).map((orderedItem) => orderedItem.key);
   const fromIndex = keys.indexOf(toCanonicalKey(target));
   if (fromIndex < 0) throw E.notContextNow();
-  const toIndex = Math.min(keys.length - 1, Math.max(0, Math.round(position) - 1));
+  const toIndex = Math.min(keys.length - 1, Math.max(0, Math.round(contextPosition) - 1));
   keys.splice(toIndex, 0, ...keys.splice(fromIndex, 1));
   store.transaction(() => saveContextOrder(store, keys));
   return sessionId;
@@ -318,7 +318,7 @@ export function createContextText(store: ProjectStore, sessionId: Id, input: { t
       sessionId,
       frames: [],
       notedAtPlainDateTimeMs: null,
-      mode: "full",
+      diaryEntryMode: "full",
       fullText: input.text,
       isTranscribed: true,
       role: "context",

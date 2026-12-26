@@ -12,17 +12,17 @@ import {
   encodeWire,
   FeldspurError,
   restoreFromWire,
-  input,
-  outside,
+  defineInputError,
+  defineOutsideError,
   toFeldspurError,
   toWire,
   UNEXPECTED,
 } from "../src/errors.ts";
 
 const E = defineErrors("main/session", {
-  titleEmpty: input(),
-  dateFormat: input<{ given: string }>(),
-  diskFull: outside(),
+  titleEmpty: defineInputError(),
+  dateFormat: defineInputError<{ given: string }>(),
+  diskFull: defineOutsideError(),
 });
 
 describe("registering and throwing errors", () => {
@@ -169,8 +169,8 @@ describe("transfer", () => {
 
 describe("Aggregate errors", () => {
   const importErrors = defineErrors("media/import", {
-    filesSkipped: outside<{ count: number; total: number }>(),
-    fileUnreadable: outside<{ fileName: string }>(),
+    filesSkipped: defineOutsideError<{ count: number; total: number }>(),
+    fileUnreadable: defineOutsideError<{ fileName: string }>(),
   });
 
   it("carries its individual errors; anything foreign in it becomes an unexpected error from the module", () => {

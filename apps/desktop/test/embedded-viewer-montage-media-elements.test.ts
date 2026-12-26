@@ -16,7 +16,7 @@ const RUNNING: MontagePlaybackState = {
   playbackRate: 1,
   volume: 1,
   isMuted: false,
-  audibleAudioTrackIndexes: null,
+  audibleAudioTrackIndices: null,
 };
 
 /** The montage at a moment at which one recording runs, `atMediaMs` into it. */
@@ -118,17 +118,17 @@ describe("the originals of a running montage", () => {
   });
 
   it.each`
-    isMuted  | audibleAudioTrackIndexes | muted    | case
+    isMuted  | audibleAudioTrackIndices | muted    | case
     ${false} | ${null}                  | ${false} | ${"lets it be heard in the mix"}
     ${false} | ${new Set([1])}          | ${false} | ${"lets it be heard when its device track is listened to alone"}
     ${false} | ${new Set([2])}          | ${true}  | ${"mutes it when another device track is listened to alone"}
     ${true}  | ${null}                  | ${true}  | ${"mutes it with the sound off"}
-  `("$case", ({ isMuted, audibleAudioTrackIndexes, muted }) => {
+  `("$case", ({ isMuted, audibleAudioTrackIndices, muted }) => {
     const { montageMediaElements, audioElement } = createPausedRecording();
     montageMediaElements.playMoment(createMontageMoment(5000), [], {
       ...RUNNING,
       isMuted: isMuted as boolean,
-      audibleAudioTrackIndexes: audibleAudioTrackIndexes as ReadonlySet<number> | null,
+      audibleAudioTrackIndices: audibleAudioTrackIndices as ReadonlySet<number> | null,
     });
     expect(audioElement.muted).toBe(muted);
   });

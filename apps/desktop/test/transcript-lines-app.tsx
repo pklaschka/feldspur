@@ -57,7 +57,7 @@ export const TRANSCRIPT_LINES: TranscriptLineView[] = [
 /** Without photos and diary entries: the rows of those are the business of the test of the list items. */
 export const VIEW: SessionView = {
   ...TRANSCRIPTION_VIEW,
-  sources: TRANSCRIPTION_VIEW.sources.filter((source) => source.kind !== "photo"),
+  sources: TRANSCRIPTION_VIEW.sources.filter((source) => source.sourceKind !== "photo"),
   diaryEntries: [],
   transcriptLines: TRANSCRIPT_LINES,
 };
@@ -128,7 +128,7 @@ export function createTranscriptLineBackend(startView: SessionView = VIEW) {
 /** The column with the lines. */
 export const getRecordingTranscript = () => document.querySelector('main section[aria-label="Mitschrift"]')!;
 /** The rows of the list, other tracks included. */
-export const getRows = () => [...getRecordingTranscript().querySelectorAll("ul > li")];
+export const getRows = () => [...getRecordingTranscript().querySelectorAll('ul[aria-label="Zeilen"] > li')];
 /** The rows as text. */
 export const getRowTexts = () => getRows().map((row) => row.textContent);
 /** The text of an own line, which a click takes up. */

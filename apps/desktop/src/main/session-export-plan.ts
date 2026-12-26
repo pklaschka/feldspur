@@ -19,7 +19,7 @@ import { getExpectedOriginalStates } from "./originals.ts";
 /** What the next export of a session does. */
 export interface SessionExportPlan {
   /** The settings as they determine the result of this session (`getExportSettings`). */
-  settings: ExportSettings;
+  exportSettings: ExportSettings;
   sessionTranscript: SessionTranscript;
   /** The session's folder in the export folder; null while no export folder is chosen. */
   sessionExportFolder: string | null;
@@ -39,15 +39,15 @@ export function planSessionExport(
   sessionId: string,
   options: { chosenSettings: ExportSettings; targetExportFolder: string | null; rewriteAll?: boolean },
 ): SessionExportPlan {
-  const settings = getExportSettings(store, sessionId, options.chosenSettings);
-  const sessionTranscript = createSessionTranscriptForExport(store, sessionId, settings);
+  const exportSettings = getExportSettings(store, sessionId, options.chosenSettings);
+  const sessionTranscript = createSessionTranscriptForExport(store, sessionId, exportSettings);
   const { targetExportFolder } = options;
   const sessionExportFolder =
     targetExportFolder === null
       ? null
       : getSessionExportFolder(store, sessionId, targetExportFolder, getBaseName(store, sessionTranscript));
   const plannedExportFiles = planExportFiles(store, sessionId, {
-    settings,
+    exportSettings,
     lastExport:
       targetExportFolder === null || sessionExportFolder === null
         ? null
@@ -57,13 +57,13 @@ export function planSessionExport(
           }),
     sessionExportFolder,
     sessionTranscript,
-    originalStates: getExpectedOriginalStates(sessionTranscript.input.sources),
+    originalStates: getExpectedOriginalStates(sessionTranscript.timelineInput.sources),
   });
   return {
-    settings,
+    exportSettings,
     sessionTranscript,
     sessionExportFolder,
     plannedExportFiles,
-    exportWorkload: getExportWorkload(sessionTranscript, settings, plannedExportFiles, options.rewriteAll),
+    exportWorkload: getExportWorkload(sessionTranscript, exportSettings, plannedExportFiles, options.rewriteAll),
   };
 }

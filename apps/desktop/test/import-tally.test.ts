@@ -9,7 +9,7 @@ const getPlainDateTimeMsAt = (plainTimeString: string) =>
 const createSourceView = (patch: Partial<SourceView>) =>
   ({
     id: "x",
-    kind: "video",
+    sourceKind: "video",
     deviceId: "d1",
     startPlainDateTimeMs: null,
     endPlainDateTimeMs: null,
@@ -22,7 +22,7 @@ describe("message after collecting", () => {
   const sources = [
     createSourceView({
       id: "v",
-      kind: "video",
+      sourceKind: "video",
       deviceId: "kamera",
       startPlainDateTimeMs: getPlainDateTimeMsAt("09:57"),
       endPlainDateTimeMs: getPlainDateTimeMsAt("10:57"),
@@ -30,16 +30,16 @@ describe("message after collecting", () => {
     }),
     createSourceView({
       id: "a",
-      kind: "audio",
+      sourceKind: "audio",
       deviceId: "rekorder",
       startPlainDateTimeMs: getPlainDateTimeMsAt("12:00"),
       endPlainDateTimeMs: getPlainDateTimeMsAt("13:42"),
       durationMs: 6_120_000,
     }),
-    createSourceView({ id: "s", kind: "diary", deviceId: "tagebuch" }),
+    createSourceView({ id: "s", sourceKind: "diary", deviceId: "tagebuch" }),
     createSourceView({
       id: "alt",
-      kind: "audio",
+      sourceKind: "audio",
       deviceId: "handy",
       startPlainDateTimeMs: getPlainDateTimeMsAt("07:00"),
       endPlainDateTimeMs: getPlainDateTimeMsAt("18:00"),
@@ -49,7 +49,7 @@ describe("message after collecting", () => {
 
   it("counts only the newly added sources, devices without the diary, span and length as on the timeline", () => {
     expect(getScanTally(sources, new Set(["v", "a", "s"]))).toEqual({
-      kinds: { video: 1, audio: 1, diary: 1 },
+      fileCountBySourceKind: { video: 1, audio: 1, diary: 1 },
       devices: 2,
       startPlainDateTimeMs: getPlainDateTimeMsAt("09:57"),
       endPlainDateTimeMs: getPlainDateTimeMsAt("13:42"),
@@ -59,7 +59,7 @@ describe("message after collecting", () => {
 
   it("is empty if nothing new was added", () => {
     expect(getScanTally(sources, new Set())).toEqual({
-      kinds: {},
+      fileCountBySourceKind: {},
       devices: 0,
       startPlainDateTimeMs: null,
       endPlainDateTimeMs: null,

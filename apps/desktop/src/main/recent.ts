@@ -87,7 +87,7 @@ export function forgetProject(path: string): RecentProject[] {
 function isLastPlace(value: unknown): value is LastPlace {
   if (typeof value !== "object" || value === null || !("kind" in value)) return false;
   if (value.kind === "overview") return true;
-  if (value.kind === "project") return "part" in value && typeof value.part === "string";
+  if (value.kind === "project") return "projectPart" in value && typeof value.projectPart === "string";
   const placeFields = value as Record<string, unknown>;
   return (
     value.kind === "session" &&
@@ -115,7 +115,8 @@ function findScanOfDiaryEntry(store: ProjectStore, diaryEntry: DiaryEntry | unde
  */
 function getLastPlace(store: ProjectStore, place: PlaceInProject): LastPlace | null {
   if (place?.kind === "overview") return { kind: "overview" };
-  if (place?.kind === "project") return typeof place.part === "string" ? { kind: "project", part: place.part } : null;
+  if (place?.kind === "project")
+    return typeof place.projectPart === "string" ? { kind: "project", projectPart: place.projectPart } : null;
   if (place?.kind !== "session" || typeof place.room !== "string") return null;
   const session = store.listSessions().find((candidate) => candidate.id === place.sessionId);
   if (!session) return null;

@@ -33,10 +33,10 @@ export function TaskPanelFlowHeader({ title, hint, onBack }: TaskPanelFlowHeader
   }, [isWholeHead]);
   if (!onBack) {
     return (
-      <span className={styles.taskPanelFlowHeader}>
+      <div className={styles.taskPanelFlowHeader}>
         <h2 className={styles.title}>{title}</h2>
-        <span className={styles.hint}>{hint}</span>
-      </span>
+        <p className={styles.hint}>{hint}</p>
+      </div>
     );
   }
   return (

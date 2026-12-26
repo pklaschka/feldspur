@@ -2,11 +2,11 @@
  * The strip of tiles above the diary transcription sheet: which entries it shows and how much of each is typed up. Pure
  * calculation, tested in `apps/desktop/test/room-transcription-diary-entry-tiles.test.ts`.
  */
-import type { DiaryEntryView, DiaryMode, SessionView } from "../../../../shared/api.ts";
+import type { DiaryEntryView, DiaryEntryMode, SessionView } from "../../../../shared/api.ts";
 import { getDiaryEntriesOfScan, getDiaryTranscriptionOrder, isContextDiaryEntry } from "./diaryTranscriptionOrder.ts";
 
 /** How much of an entry is typed up: its form once it is, `untranscribed` before, whatever form is preset. */
-export type DiaryEntryTileState = DiaryMode | "untranscribed";
+export type DiaryEntryTileState = DiaryEntryMode | "untranscribed";
 
 /** One tile of the strip. */
 export interface DiaryEntryTile {
@@ -46,7 +46,7 @@ export function getDiaryEntryTiles(
       diaryEntry.id === openDiaryEntry.id
         ? openTileState
         : diaryEntry.isTranscribed
-          ? diaryEntry.mode
+          ? diaryEntry.diaryEntryMode
           : "untranscribed",
   }));
 }

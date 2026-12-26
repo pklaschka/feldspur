@@ -40,7 +40,7 @@ function drawStill(folder: string): Still {
     "1",
     path,
   ]);
-  const still = { data: readFileSync(path), width: STILL_WIDTH, height: STILL_HEIGHT };
+  const still = { jpegData: readFileSync(path), width: STILL_WIDTH, height: STILL_HEIGHT };
   rmSync(path);
   return still;
 }

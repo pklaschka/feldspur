@@ -74,7 +74,7 @@ export function DiaryEntryFrameOutline(props: DiaryEntryFrameOutlineProps) {
     <div
       className={styles.diaryEntryFrameOutline}
       data-selected={isSelected || undefined}
-      data-entry-kind={diaryEntry.kind}
+      data-entry-kind={diaryEntry.diaryEntryKind}
       data-continued={continuedOnDiaryPageLabel !== undefined || isContinuationAsked || undefined}
       style={toCSSVars({
         "frame-left": formatPercent(shownDiaryEntryFrameBox.x),

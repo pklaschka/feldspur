@@ -33,7 +33,7 @@ function SessionExportFolderPath(props: {
         {...getTooltipProps(tooltipId)}
       >
         <Icon name="folder" />
-        <span>
+        <span className={styles.shortenedPath}>
           …/{getLastFolderName(props.sessionExportFolder.parentFolder)}/
           <strong className={styles.sessionFolder}>{props.sessionExportFolder.folderName}</strong>
         </span>
@@ -71,11 +71,11 @@ export function ExportFolderBar(props: { sessionExportOverview: SessionExportOve
       {sessionExportFolder ? (
         <SessionExportFolderPath sessionExportFolder={sessionExportFolder} />
       ) : (
-        <span className={styles.noFolder}>
+        <p className={styles.noFolder}>
           <Trans comment="Room “Ausgabe”, bar at the top, while the project has no export folder">
             Noch kein Ausgabeordner gewählt.
           </Trans>
-        </span>
+        </p>
       )}
       {exportFolderReadiness === "missing" && (
         <strong className={styles.warning}>

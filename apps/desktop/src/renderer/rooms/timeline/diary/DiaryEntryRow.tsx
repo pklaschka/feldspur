@@ -28,11 +28,13 @@ export function DiaryEntryRow(props: DiaryEntryRowProps) {
     <button
       type="button"
       className={styles.diaryEntryRow}
-      data-time-missing={(diaryEntry.kind === "timed" && diaryEntry.notedAtPlainTimeString === null) || undefined}
+      data-time-missing={
+        (diaryEntry.diaryEntryKind === "timed" && diaryEntry.notedAtPlainTimeString === null) || undefined
+      }
       onClick={props.onSelect}
     >
       <b className={styles.label}>{diaryEntry.label}</b>
-      <span className={styles.summary}>{getSummary(diaryEntry, props.marginNoteTargetLabel)}</span>
+      <small className={styles.summary}>{getSummary(diaryEntry, props.marginNoteTargetLabel)}</small>
     </button>
   );
 }
@@ -40,7 +42,7 @@ export function DiaryEntryRow(props: DiaryEntryRowProps) {
 /** What the line says after the label. */
 function getSummary(diaryEntry: DiaryEntryView, marginNoteTargetLabel: string | undefined): ReactNode {
   const { title, notedAtPlainTimeString: notedAt, lookbackRange } = diaryEntry;
-  if (diaryEntry.kind === "context") {
+  if (diaryEntry.diaryEntryKind === "context") {
     return title === "" ? (
       <Trans comment="After the label of a diary entry of the kind “Kontext” in the list of a scan page">
         Kontext, ohne Uhrzeit
@@ -51,7 +53,7 @@ function getSummary(diaryEntry: DiaryEntryView, marginNoteTargetLabel: string | 
       </Trans>
     );
   }
-  if (diaryEntry.kind === "marginNote") {
+  if (diaryEntry.diaryEntryKind === "marginNote") {
     return marginNoteTargetLabel === undefined ? (
       <Trans comment="After the label of a diary entry of the kind “Randnotiz” in the list of a scan page">
         Randnotiz

@@ -6,7 +6,7 @@
 import { MINUTE_DURATION_MS, toPlainTimeString } from "@feldspur/core/time";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SessionView } from "../src/shared/api.ts";
-import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { getSessionPlainDateTimeMs } from "../src/renderer/gallery/material-fixture.ts";
 import { DIARY_VIEW_WITH_OVERLAPPING_DIARY_ENTRIES } from "../src/renderer/gallery/timeline-diary-fixture.ts";
 import { runCommand } from "../src/renderer/commands/index.ts";
@@ -33,7 +33,7 @@ import {
 import { getEnvelopeShape } from "../src/renderer/rooms/timeline/envelope.ts";
 import { getOpenTarget } from "../src/renderer/rooms/timeline/open.ts";
 import { TIMELINE_COMMANDS } from "../src/renderer/rooms/timeline/commands.ts";
-import { step, type TimelineState } from "../src/renderer/rooms/timeline/store.ts";
+import { applyTimelineEvent, type TimelineState } from "../src/renderer/rooms/timeline/store.ts";
 import {
   findItemIdForKey,
   getTracks,
@@ -59,7 +59,7 @@ import {
   type Sound,
 } from "../src/renderer/session/sounds.ts";
 
-const sessionView = VIEW;
+const sessionView = SESSION_VIEW;
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const axisRange = getAxisRange(sessionView)!;
 const tracks = getTracks(sessionView, axisRange);
@@ -207,7 +207,7 @@ describe("tracks of the axis", () => {
     const diaryEntryWithoutScan = {
       ...sessionView.diaryEntries[0]!,
       id: "e9",
-      number: 3,
+      diaryEntryNumberInSession: 3,
       label: "T · 3",
       frames: [],
     };
@@ -216,13 +216,15 @@ describe("tracks of the axis", () => {
       diaryEntries: [...sessionView.diaryEntries, diaryEntryWithoutScan],
     };
     // When: the session has a diary device, then the entry lies on its track, without a file
-    const diaryTrack = getTracks(sessionViewWithDiaryEntry, axisRange).find((track) => track.device?.kind === "diary")!;
+    const diaryTrack = getTracks(sessionViewWithDiaryEntry, axisRange).find(
+      (track) => track.device?.sourceKind === "diary",
+    )!;
     expect(diaryTrack.timelineItems.find((item) => item.id === "diary-entry-e9")).toMatchObject({ source: null });
     // When: the session has no diary device, then the entry gets the track of the files without a device
     const sessionViewWithoutDiary: SessionView = {
       ...sessionViewWithDiaryEntry,
-      allDevices: sessionView.allDevices.filter((device) => device.kind !== "diary"),
-      sources: sessionView.sources.filter((source) => source.kind !== "diary"),
+      allDevices: sessionView.allDevices.filter((device) => device.sourceKind !== "diary"),
+      sources: sessionView.sources.filter((source) => source.sourceKind !== "diary"),
       diaryEntries: [diaryEntryWithoutScan],
     };
     const tracksWithoutDiary = getTracks(sessionViewWithoutDiary, axisRange);
@@ -237,11 +239,11 @@ describe("tracks of the axis", () => {
       getAxisFraction(diaryAxisRange, getSessionPlainDateTimeMs(10, minute));
 
     // When
-    const diaryItems = getTracks(DIARY_VIEW_WITH_OVERLAPPING_DIARY_ENTRIES, diaryAxisRange)
+    const diaryEntryItems = getTracks(DIARY_VIEW_WITH_OVERLAPPING_DIARY_ENTRIES, diaryAxisRange)
       .flatMap((track) => track.timelineItems)
       .filter((item) => item.kind === "diaryEntry");
     const getLabelStartOf = (diaryEntryId: string) =>
-      diaryItems.find((item) => item.id === `diary-entry-${diaryEntryId}`)!.labelStartAxisFraction;
+      diaryEntryItems.find((item) => item.id === `diary-entry-${diaryEntryId}`)!.labelStartAxisFraction;
 
     // Then: the first entry has all its length, the others start behind the line before them
     expect(getLabelStartOf("e1")).toBeCloseTo(getNotedAtAxisFraction(8 - 15));
@@ -253,7 +255,7 @@ describe("tracks of the axis", () => {
   it("leaves files without a time off the axis but keeps them with the track of their device", () => {
     // Given
     const untimedSource = sessionView.sources.find(
-      (source) => source.startPlainDateTimeMs === null && source.kind !== "diary",
+      (source) => source.startPlainDateTimeMs === null && source.sourceKind !== "diary",
     )!;
     const track = tracks.find((candidate) => candidate.sources.includes(untimedSource))!;
 
@@ -353,7 +355,7 @@ describe("sounds under the playhead", () => {
   it("takes audio and video with a length, and nothing else", () => {
     // Then
     const kinds = new Set(
-      recordings.map((recording) => sessionView.sources.find((source) => source.id === recording.sourceId)!.kind),
+      recordings.map((recording) => sessionView.sources.find((source) => source.id === recording.sourceId)!.sourceKind),
     );
     expect([...kinds].toSorted()).toEqual(["audio", "video"]);
     expect(findRecordingsAt(recordings, recorder.startPlainDateTimeMs - 1)).not.toContain(recorder);
@@ -485,7 +487,7 @@ describe("double click on an item", () => {
   it("shows a file with a length that is neither sound nor video in the material", () => {
     // Given: a GPS track lies on the axis as a bar, like a recording
     const recording = findFileItem("v2");
-    const gpsTrack = { ...recording, id: "g1", source: { ...recording.source, id: "g1", kind: "gps" as const } };
+    const gpsTrack = { ...recording, id: "g1", source: { ...recording.source, id: "g1", sourceKind: "gps" as const } };
 
     // Then
     expect(getOpenTarget(gpsTrack, recording.source.startPlainDateTimeMs!)).toEqual({
@@ -552,7 +554,7 @@ describe("what the room remembers", () => {
     const rememberedViewport = { pxPerMinute: 12, startPlainDateTimeMs: getSessionPlainDateTimeMs(11, 0) };
 
     // When
-    step(state, { type: "rememberViewport", rememberedViewport });
+    applyTimelineEvent(state, { type: "rememberViewport", rememberedViewport });
 
     // Then
     expect(state.rememberedViewport).toEqual(rememberedViewport);

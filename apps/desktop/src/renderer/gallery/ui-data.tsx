@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { Badge, Button, Disclosure, Progress, Resizer, ScrollList, Sheet, Table, useSettle } from "../ui/index.ts";
-import { Column, Pane, Place, Row, Split, Stage } from "./stage/index.ts";
+import { Column, Pane, Place, StageRow, Split, Stage } from "./stage/index.ts";
 import type { GalleryState } from "./states.tsx";
 
 const DEVICES = [
@@ -79,7 +79,7 @@ function Lists() {
   const files = Array.from({ length: 24 }, (_, fileIndex) => `PXL_20260914_10${String(fileIndex + 10)}07.mp4`);
   return (
     <Stage title="Rollende Liste">
-      <Row label="More follows: the lower edge fades" column>
+      <StageRow label="More follows: the lower edge fades" column>
         <Column>
           <Sheet>
             <ScrollList label="Gefundene Dateien" maxHeight="12rem">
@@ -91,8 +91,8 @@ function Lists() {
             </ScrollList>
           </Sheet>
         </Column>
-      </Row>
-      <Row label="Fits without scrolling: no fading" column>
+      </StageRow>
+      <StageRow label="Fits without scrolling: no fading" column>
         <Column>
           <Sheet>
             <ScrollList label="Gefundene Notizen" maxHeight="12rem">
@@ -103,7 +103,7 @@ function Lists() {
             </ScrollList>
           </Sheet>
         </Column>
-      </Row>
+      </StageRow>
     </Stage>
   );
 }
@@ -115,7 +115,7 @@ function Panels() {
   useSettle(settled, saved);
   return (
     <Stage title="Griff zum Ziehen und „setzt sich“" wide>
-      <Row label="Resizer: drag, ← → (Shift: larger steps), Home, End, double click sets back" column>
+      <StageRow label="Resizer: drag, ← → (Shift: larger steps), Home, End, double click sets back" column>
         <Split>
           <Pane width={width}>Einsätze ({width} px)</Pane>
           <Resizer
@@ -129,11 +129,11 @@ function Panels() {
           />
           <Pane>Arbeitsfläche</Pane>
         </Split>
-      </Row>
-      <Row label="Settles: the place lies sage green for a moment after “Speichern”">
+      </StageRow>
+      <StageRow label="Settles: the place lies sage green for a moment after “Speichern”">
         <Button onClick={() => setSaved(saved + 1)}>Speichern</Button>
         <Place ref={settled}>Wochenmarkt, zweiter Besuch · 14.09.2026</Place>
-      </Row>
+      </StageRow>
     </Stage>
   );
 }

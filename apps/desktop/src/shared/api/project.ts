@@ -69,14 +69,17 @@ export interface RecentProject {
 
 /**
  * A place inside the open project as the UI reports it (`rememberPlace`): the overview, a part of “Projekt und
- * Datensatz” (`part`, such as `log`) or a room of a session (`room`, such as `timeline`), in a room with tasks in its
+ * Datensatz” (`projectPart`, such as `log`) or a room of a session (`room`, such as `timeline`), in a room with tasks in its
  * address also the task (`task`, such as `diary` in `timeline`), in a room that works on one file at a time also that
  * file (`sourceId`, the `?source=` of the transcription room) or the diary entry typed up there (`diaryEntryId`, its
  * `?diaryEntry=`). Part, room and task are the UI's ids; the main process keeps them as they come.
  */
 export type PlaceInProject =
   | { kind: "overview" }
-  | { kind: "project"; part: string }
+  | {
+      kind: "project";
+      projectPart: string;
+    }
   | ({ kind: "session"; sessionId: string; room: string; task?: string } & FileOrDiaryEntryInPlace);
 
 /** What a room that works on one thing at a time has open: a file or a diary entry, never both, or nothing. */
@@ -200,7 +203,7 @@ export interface ResearcherView {
    * The devices the researcher carried. A device exists once per session; those with the same name and kind are one
    * entry here, with the titles of the sessions in their order.
    */
-  devices: { label: string; kind: SourceKind; sessions: string[] }[];
+  devices: { label: string; sourceKind: SourceKind; sessions: string[] }[];
 }
 
 /** What is entered for a researcher; only the name is required. */

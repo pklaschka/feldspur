@@ -19,7 +19,7 @@ export interface ChoiceDialogProps {
   /** Name of the group of choices (“Zielgerät”). */
   legend: string;
   /** What can be chosen: `value` is handed to `onChoose`. */
-  options: readonly { value: string; label: ReactNode; description?: ReactNode }[];
+  choices: readonly { value: string; label: ReactNode; description?: ReactNode }[];
   /** Text of the button that acts (“Zusammenlegen”). */
   confirmLabel: ReactNode;
   /** Said when the dialog is sent without a choice. */
@@ -70,7 +70,7 @@ function ChoiceForm(props: ChoiceDialogProps & { id: string }) {
   };
   return (
     <form id={props.id} className={styles.choiceDialog} onSubmit={submitForm}>
-      <RadioGroup legend={props.legend} value={chosenValue} onChange={setChosenValue} options={props.options} />
+      <RadioGroup legend={props.legend} value={chosenValue} onChange={setChosenValue} choices={props.choices} />
       {hasTriedSubmit && !chosenValue && (
         <p role="alert" className={styles.missingChoice}>
           {props.missingChoiceText}

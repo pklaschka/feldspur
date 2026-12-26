@@ -50,7 +50,7 @@ function toChangeLogRows(
       const fields = getFieldChanges(rowChange);
       const base = [
         step.at,
-        step.step,
+        step.stepNumber,
         formatStepLabel(step),
         formatTableLabel(rowChange.table),
         OP_LABEL[rowChange.op],
@@ -82,7 +82,7 @@ function getAllSteps(history: History): ChangeStep[] {
     const page = history.getChangeLog({ limit: STEPS_PER_QUERY, before });
     if (!page.length) break;
     steps.push(...page);
-    before = page.at(-1)!.step;
+    before = page.at(-1)!.stepNumber;
   }
   return steps;
 }
@@ -207,7 +207,7 @@ export function getChangeLogSteps(store: ProjectStore, request: ChangeLogRequest
       if (matchingSteps.length === request.limit) break;
     }
     if (steps.length < STEPS_PER_ROUND) break;
-    before = steps.at(-1)!.step;
+    before = steps.at(-1)!.stepNumber;
   }
   return matchingSteps;
 }
@@ -221,9 +221,9 @@ export function getSessionStepsAfter(store: ProjectStore, sessionId: string, ste
   const sessionSteps: ChangeLogStep[] = [];
   for (let before: number | undefined; ;) {
     const steps = getChangeLogSteps(store, { limit: STEPS_PER_ROUND, sessionId, before });
-    sessionSteps.push(...steps.filter((step) => step.step > stepNumber));
-    if (steps.length < STEPS_PER_ROUND || steps.at(-1)!.step <= stepNumber) return sessionSteps;
-    before = steps.at(-1)!.step;
+    sessionSteps.push(...steps.filter((step) => step.stepNumber > stepNumber));
+    if (steps.length < STEPS_PER_ROUND || steps.at(-1)!.stepNumber <= stepNumber) return sessionSteps;
+    before = steps.at(-1)!.stepNumber;
   }
 }
 
@@ -246,11 +246,11 @@ export function getBackupChangeSummaries(history: History, backups: readonly Bac
   const getEpochMs = (iso: string) => Temporal.Instant.from(iso).epochMilliseconds;
   const steps = history
     .getLoggedStepTimes()
-    .map((stepTime) => ({ step: stepTime.step, epochMs: getEpochMs(stepTime.at) }));
+    .map((stepTime) => ({ stepNumber: stepTime.stepNumber, epochMs: getEpochMs(stepTime.at) }));
   /** The numbers of the steps that began at or before a moment, oldest first. */
   const getStepNumbersUntil = (iso: string) => {
     const untilEpochMs = getEpochMs(iso);
-    return steps.filter((step) => step.epochMs <= untilEpochMs).map((step) => step.step);
+    return steps.filter((step) => step.epochMs <= untilEpochMs).map((step) => step.stepNumber);
   };
   return backups.map((backup, index) => {
     const heldStepNumbers = getStepNumbersUntil(backup.createdAt);

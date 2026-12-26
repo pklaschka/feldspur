@@ -57,7 +57,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       sessionId,
       frames: [{ sourceId: findSource("Tagebuch_S01.jpg").id, scanPageIndex: 0, x: 0, y: 0, width: 1, height: 0.5 }],
       notedAtPlainDateTimeMs: Date.UTC(2026, 8, 14, 10, 16),
-      mode: "short",
+      diaryEntryMode: "short",
       shortText: "Ankunft, Stände bauen auf",
     });
     store.addTranscriptLine({
@@ -137,7 +137,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
     for (const mp4Track of info.audio) {
       expect(mp4Track.codec).toBe("mp4a.40.2");
       expect(mp4Track.sampleRate).toBe(48_000);
-      expect(mp4Track.config?.length).toBeGreaterThanOrEqual(2);
+      expect(mp4Track.audioSpecificConfig?.length).toBeGreaterThanOrEqual(2);
       const last = mp4Track.offsets.length - 1;
       expect(mp4Track.times[last]! + mp4Track.durations[last]!).toBeCloseTo(info.durationSeconds, 0);
       // Edit list: the AAC priming lies before 0.

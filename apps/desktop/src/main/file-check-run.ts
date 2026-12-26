@@ -4,13 +4,13 @@
  * `trackFileCheckRun`; the UI listens (`onFileCheckRun`) and can ask (`getFileCheckRun`), for example after it was
  * reloaded.
  */
-import { busy, defineErrors, type ErrorsOf } from "@feldspur/core/errors";
+import { defineBusyError, defineErrors, type ErrorsOf } from "@feldspur/core/errors";
 import { IPC, type FileCheckProgress, type FileCheckRun } from "../shared/api.ts";
 import { getMainWindow } from "./state.ts";
 
 const E = defineErrors("main/file-check-run", {
   /** A second check or search was asked for while one runs; they read the same files. */
-  fileCheckRunning: busy(),
+  fileCheckRunning: defineBusyError(),
 });
 
 /** Errors of the runs on originals. */

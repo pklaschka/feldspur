@@ -477,7 +477,7 @@ describe("session details", () => {
       return researchers;
     });
     await openPage({ getResearchers: async () => researchers, setResearcherPresent });
-    const getPresent = () => [...openDialog()!.querySelectorAll("fieldset li > span")].map((chip) => chip.textContent);
+    const getPresent = () => [...openDialog()!.querySelectorAll("fieldset li")].map((chip) => chip.textContent);
     expect(getPresent()).toEqual(["TA · Testperson A", "TB · Testperson B"]);
 
     // When: Testperson C is added from the menu

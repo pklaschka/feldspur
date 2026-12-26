@@ -32,7 +32,7 @@ export function CalendarSessionFacts(props: { session: OverviewSession }) {
     );
   }
   const sourceCount = session.sources;
-  const lineCount = session.output.lines;
+  const lineCount = session.expectedExportOutput.sessionTranscriptLineCount;
   return (
     <div className={styles.calendarSessionFacts}>
       <p className={styles.countedFacts}>
@@ -53,7 +53,7 @@ export function CalendarSessionFacts(props: { session: OverviewSession }) {
       <div className={styles.sessionBadges}>
         <AttentionBadges session={session} />
         <ExportStateBadge session={session} />
-        {session.exported !== "current" && session.output.durationMs > 0 && (
+        {session.exported !== "current" && session.expectedExportOutput.durationMs > 0 && (
           <Link {...getRoomLinkTarget(session.sessionId, "export")}>
             <Trans>Zur Ausgabe</Trans>
           </Link>
@@ -70,7 +70,7 @@ export function CalendarSessionFacts(props: { session: OverviewSession }) {
 function AttentionBadges(props: { session: OverviewSession }) {
   const { session } = props;
   const unsyncedCount = session.unsynced;
-  const farFromDateCount = session.output.farFromDate;
+  const farFromDateCount = session.expectedExportOutput.farFromDate;
   if (unsyncedCount === 0 && farFromDateCount === 0) return null;
   return (
     <>

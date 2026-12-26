@@ -7,14 +7,14 @@
  */
 import type { Id, ProjectStore } from "@feldspur/core";
 import { PRECISION_UNCERTAINTY_MS, type AnchorInput } from "../shared/api.ts";
-import { defineErrors, type ErrorsOf, input, state } from "@feldspur/core/errors";
+import { defineErrors, type ErrorsOf, defineInputError, defineStateError } from "@feldspur/core/errors";
 import { parseMediaPosition } from "./typed-times.ts";
 
 const E = defineErrors("main/anchors", {
-  anchorSameSource: input(),
-  anchorOtherSession: state(),
-  diaryTimeFromNote: state(),
-  positionPastEndOf: input<{ label: string }>(),
+  anchorSameSource: defineInputError(),
+  anchorOtherSession: defineStateError(),
+  diaryTimeFromNote: defineStateError(),
+  positionPastEndOf: defineInputError<{ label: string }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type AnchorsErrors = ErrorsOf<typeof E>;
@@ -31,7 +31,7 @@ export function addManualAnchor(store: ProjectStore, input: AnchorInput): Id {
     [sourceA, aAtMediaMs],
     [sourceB, bAtMediaMs],
   ] as const) {
-    if (source.kind === "diary") throw E.diaryTimeFromNote();
+    if (source.sourceKind === "diary") throw E.diaryTimeFromNote();
     if (source.durationMs !== null && atMediaMs > source.durationMs) throw E.positionPastEndOf({ label: source.label });
   }
   store.addAnchor({

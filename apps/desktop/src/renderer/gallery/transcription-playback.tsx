@@ -29,7 +29,7 @@ function createSpeechLikePeaks(fromMediaMs: number, toMediaMs: number, bucketCou
 
 /** A volume setting as the design shows it: matched automatically, “Leises anheben” on. */
 export const DESIGN_VOLUME: VolumeView = {
-  setting: { mode: "auto", manualGainDb: 0, isCompressed: true },
+  volumeSetting: { volumeMode: "auto", volumeManualGainDb: 0, isVolumeCompressed: true },
   volumeLevelDb: -26,
   isVolumeLevelMeasured: true,
   appliedGainDb: 6,

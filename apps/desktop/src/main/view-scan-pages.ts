@@ -51,7 +51,7 @@ export function getScanPageViews(basis: SessionViewBasis, diaryEntryViews: reado
           hasNoDiaryEntry,
           diaryEntriesHere.map((diaryEntry) => ({
             beginsHere: beginsHere(diaryEntry),
-            lacksTime: diaryEntry.kind === "timed" && diaryEntry.notedAtPlainTimeString === null,
+            lacksTime: diaryEntry.diaryEntryKind === "timed" && diaryEntry.notedAtPlainTimeString === null,
           })),
         )
           ? "open"

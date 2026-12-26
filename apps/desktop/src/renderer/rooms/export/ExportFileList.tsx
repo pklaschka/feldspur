@@ -57,11 +57,12 @@ function getChoicePatch(exportFileKind: ExportFileKind, isChosen: boolean): Part
 /** The right column of a row: what the next export does with the file, or its size; `null`: neither is known. */
 function getExportFileAside(exportFileListRow: ExportFileListRow, i18n: I18n): ReactNode {
   const { announcedNextAction, sizeBytes } = exportFileListRow;
+  if (announcedNextAction === "keep") return i18n._(NEXT_ACTION_TEXT.keep);
   if (announcedNextAction)
     return (
-      <span className={styles.nextAction} data-next-action={announcedNextAction}>
+      <strong className={styles.nextAction} data-next-action={announcedNextAction}>
         {i18n._(NEXT_ACTION_TEXT[announcedNextAction])}
-      </span>
+      </strong>
     );
   return sizeBytes === null ? null : formatBytes(sizeBytes, i18n.locale);
 }
@@ -73,10 +74,10 @@ function ExportFileOutcome(props: { exportFileListRow: ExportFileListRow; failur
   if (exportFileProgressMark === "notYetWritten") return t(EXPORT_FILE_PROGRESS_MARK_TEXT.notYetWritten);
   if (exportFileProgressMark !== "failedToWrite")
     return (
-      <span className={styles.outcome}>
-        <Icon name="check" />
+      <>
+        <Icon name="check" className={styles.writtenIcon} />
         {t(EXPORT_FILE_PROGRESS_MARK_TEXT[exportFileProgressMark])}
-      </span>
+      </>
     );
   return (
     <>
@@ -143,7 +144,7 @@ function ExportFileListRowItem(props: ExportFileListProps & { exportFileListRow:
         )
       }
       icon={rowText.icon}
-      name={name}
+      rowTitle={name}
       fileEnding={rowText.fileEnding}
       purpose={<ExportFilePurposeOfRow {...props} />}
       aside={getExportFileAside(exportFileListRow, i18n)}
@@ -177,12 +178,12 @@ export function ExportFileList(props: ExportFileListProps) {
             <header className={styles.groupHeader}>
               <Caption as="h3">{t(EXPORT_FILE_GROUPS[group])}</Caption>
               {group === "always" && (
-                <span className={styles.lockNote}>
+                <p className={styles.lockNote}>
                   <Icon name="lock" />
                   <Trans comment="Room “Ausgabe”, behind the heading “Immer dabei” of the list of files">
                     lässt sich nicht abwählen
                   </Trans>
-                </span>
+                </p>
               )}
             </header>
             <ul className={styles.rows}>

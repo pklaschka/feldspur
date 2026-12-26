@@ -7,11 +7,11 @@
 import { ipcMain, type WebContents } from "electron";
 import type { ImageRef, MontageFormat, OverlayFrame, OverlayHeader, OverlayRenderer } from "@feldspur/media";
 import { IPC } from "../shared/api.ts";
-import { createBugError, defineErrors, state, type ErrorsOf } from "@feldspur/core/errors";
+import { createBugError, defineErrors, defineStateError, type ErrorsOf } from "@feldspur/core/errors";
 import { toMilliseconds } from "@feldspur/core/time";
 
 const E = defineErrors("main/export-renderer-bridge", {
-  surfaceGone: state(),
+  surfaceGone: defineStateError(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type ExportRendererBridgeErrors = ErrorsOf<typeof E>;

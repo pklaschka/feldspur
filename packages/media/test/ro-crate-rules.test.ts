@@ -18,7 +18,7 @@ const SOFTWARE = { version: "0.6.0", url: "https://doi.org/10.5281/zenodo.242899
 const createSource = (sourceNumber: number, copy: string | null = null): ExportDescription["sources"][number] => ({
   id: `source-${sourceNumber}`,
   label: `F-00${sourceNumber}`,
-  kind: "photo",
+  sourceKind: "photo",
   fileName: `IMG_${sourceNumber}.jpg`,
   sha256: String(sourceNumber).repeat(64),
   device: "Kamera",
@@ -61,12 +61,12 @@ const createDescription = (patch: Partial<ExportDescription> = {}): ExportDescri
 
 const createSession = (dayOfMonth: number): ProjectFolderSession => ({
   folder: `2026-09-${dayOfMonth}_Straßenfest`,
-  numbers: {
+  methodsNumbers: {
     title: "Straßenfest",
     date: `2026-09-${dayOfMonth}`,
     material: [],
-    output: {
-      lines: 1,
+    expectedExportOutput: {
+      sessionTranscriptLineCount: 1,
       context: 0,
       durationMs: 60_000,
       montageModeLabel: "Echtzeit",

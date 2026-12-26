@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { SourceView } from "../../../../shared/api.ts";
 import { formatDateTime, formatDurationWithUnit } from "../../../i18n/index.ts";
-import { Note } from "../../../ui/index.ts";
+import { NoValue, Note } from "../../../ui/index.ts";
 import { getEvidenceKindName } from "../evidenceKindText.ts";
 import { toPlainTimeStringWithSeconds } from "./decisionPointText.ts";
 import styles from "./StaleDecisionNote.module.css";
@@ -47,20 +47,28 @@ function StaleChangeSentence(props: { change: SourceView["conflict"]["staleBecau
   const { i18n } = useLingui();
   // The view sends the evidence of every change along; without it the general name “Zeitbeleg” stands.
   const evidence = source.evidence.find((candidate) => candidate.id === change.evidenceId);
-  const kindName = getEvidenceKindName(evidence?.kind ?? "", i18n);
+  const evidenceKindName = getEvidenceKindName(evidence?.evidenceKind ?? "", i18n);
   if (change.decidedDifferenceMs === null) {
-    const timeText = evidence?.compare ? toPlainTimeStringWithSeconds(evidence.compare.startPlainDateTimeMs) : "–";
+    const timeText = evidence?.compare ? (
+      toPlainTimeStringWithSeconds(evidence.compare.startPlainDateTimeMs)
+    ) : (
+      <NoValue>
+        <Trans comment="Read out by screen readers in place of a dash, in “Neu: Metadaten nennt Beginn –.”">
+          unbekannt
+        </Trans>
+      </NoValue>
+    );
     return (
-      <Trans comment="Sidebar of a contradiction to look at anew: a piece of evidence that is new since the decision; {kindName}: like “Metadaten”; {timeText}: like 10:31:40">
-        Neu: {kindName} nennt Beginn {timeText}.
+      <Trans comment="Sidebar of a contradiction to look at anew: a piece of evidence that is new since the decision; {evidenceKindName}: like “Metadaten”; {timeText}: like 10:31:40">
+        Neu: {evidenceKindName} nennt Beginn {timeText}.
       </Trans>
     );
   }
   const currentText = formatDurationWithUnit(Math.abs(change.currentDifferenceMs), i18n);
   const decidedText = formatDurationWithUnit(Math.abs(change.decidedDifferenceMs), i18n);
   return (
-    <Trans comment="Sidebar of a contradiction to look at anew: a piece of evidence deviates differently than at the decision; {kindName}: like “Metadaten”; {currentText}, {decidedText}: like 7:28 Min.">
-      {kindName} weicht jetzt um {currentText} ab statt um {decidedText}.
+    <Trans comment="Sidebar of a contradiction to look at anew: a piece of evidence deviates differently than at the decision; {evidenceKindName}: like “Metadaten”; {currentText}, {decidedText}: like 7:28 Min.">
+      {evidenceKindName} weicht jetzt um {currentText} ab statt um {decidedText}.
     </Trans>
   );
 }

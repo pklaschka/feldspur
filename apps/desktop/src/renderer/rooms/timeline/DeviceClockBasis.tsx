@@ -155,7 +155,7 @@ function UnsyncedBasis({ device, sessionView }: { device: DeviceView; sessionVie
           nicht abgeglichen
         </Trans>
       </Badge>
-      {device.kind === "photo" && (
+      {device.sourceKind === "photo" && (
         <p className={styles.sentence}>
           <Trans comment="In the table of clocks next to “nicht abgeglichen” for a device that records no sound">
             Kein Ton, also kein Vorschlag

@@ -6,7 +6,7 @@
 import { MINUTE_DURATION_MS } from "@feldspur/core/time";
 import type { SessionView, SourceNoteView } from "../../shared/api.ts";
 import type { Platform } from "../platform/index.ts";
-import { showAfterSteps, showApp, type Step } from "./acting.tsx";
+import { showAfterSteps, showApp, type GalleryStep } from "./acting.tsx";
 import { createFailure } from "./errors.tsx";
 import { SESSION_ID } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
@@ -69,7 +69,7 @@ const withNotes = (sourceNotes: SourceNoteView[], changed: Partial<SessionView> 
 const LOUD_MOMENT_MEDIA_MS = 500_000;
 
 /** The room at V-02 with these notes, after some steps. */
-const showNotes = (sessionView: SessionView, steps: readonly Step[] = [], calls: Partial<Platform> = {}) =>
+const showNotes = (sessionView: SessionView, steps: readonly GalleryStep[] = [], calls: Partial<Platform> = {}) =>
   showAfterSteps(
     steps,
     withPlayableRecordings(
@@ -86,18 +86,18 @@ const showNotes = (sessionView: SessionView, steps: readonly Step[] = [], calls:
 const withChangedVideo = (changed: Partial<SessionView["sources"][number]>): SessionView["sources"] =>
   TRANSCRIPTION_VIEW.sources.map((source) => (source.id === "v2" ? { ...source, ...changed } : source));
 
-const OPEN_NEW_NOTE: Step = { click: "[data-new-note-link]" };
-const OPEN_FIRST_NOTE: Step = { click: "[data-source-notes] li:first-child button[aria-description]" };
+const OPEN_NEW_NOTE: GalleryStep = { click: "[data-new-note-link]" };
+const OPEN_FIRST_NOTE: GalleryStep = { click: "[data-source-notes] li:first-child button[aria-description]" };
 const NEW_NOTE_TEXT = "[data-source-notes] > div textarea";
 /** “Von: hier” and “Bis: hier” of the new note, in this order: the end can only be set once the start is. */
-const SET_NEW_NOTE_START: Step = { click: "[data-source-notes] > div [role=group] > span:nth-of-type(2) > button" };
+const SET_NEW_NOTE_START: GalleryStep = { click: "[data-source-notes] > div fieldset > span:first-of-type > button" };
 
 /** The states of this part of the room “Transkription”, in the order of the overview. */
 export const TRANSCRIPTION_NOTES_STATES: readonly GalleryState[] = [
   {
     id: "transcription-notes-default",
     group: "rooms/transcription",
-    title: "Notes on a recording: one with a span, one done",
+    title: "Notes on a recording: one with a range, one done",
     design: "text-mitschreiben",
     render: showNotes(withNotes(NOTES)),
   },
@@ -114,7 +114,7 @@ export const TRANSCRIPTION_NOTES_STATES: readonly GalleryState[] = [
   {
     id: "transcription-notes-editing",
     group: "rooms/transcription",
-    title: "A note being changed, with both ends of its span",
+    title: "A note being changed, with both ends of its range",
     render: showNotes(withNotes(NOTES), [OPEN_FIRST_NOTE]),
   },
   {
@@ -126,7 +126,7 @@ export const TRANSCRIPTION_NOTES_STATES: readonly GalleryState[] = [
   {
     id: "transcription-notes-many",
     group: "rooms/transcription",
-    title: "Many notes, some long, single points and spans within a minute",
+    title: "Many notes, some long, single points and ranges within a minute",
     render: showNotes(withNotes(MANY_NOTES)),
   },
   {

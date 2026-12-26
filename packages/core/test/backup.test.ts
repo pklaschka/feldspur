@@ -43,7 +43,7 @@ beforeEach(() => {
 afterEach(() => rmSync(folder, { recursive: true, force: true }));
 
 function createSeededStore(): ProjectStore {
-  const seededStore = ProjectStore.create(project, { name: "Feldforschung" });
+  const seededStore = ProjectStore.create(project, { projectName: "Feldforschung" });
   seededStore.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} });
   return seededStore;
 }
@@ -140,7 +140,7 @@ describe("Creating a backup", () => {
     // Then: the backup contains the state from before, readable on its own
     const reopenedBackup = ProjectStore.open(dest);
     expect(reopenedBackup.listSessions().map((session) => session.title)).toEqual(["Testmarkt"]);
-    expect(reopenedBackup.getMeta("name")).toBe("Feldforschung");
+    expect(reopenedBackup.getMeta("project_name")).toBe("Feldforschung");
     reopenedBackup.close();
   });
 

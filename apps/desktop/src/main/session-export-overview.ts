@@ -55,11 +55,11 @@ export function getNextSessionExport(
     chosenSettings: projectExportDefaults,
     targetExportFolder,
   });
-  const { settings, sessionTranscript } = sessionExportPlan;
-  const sizeEstimate = estimateMontageSize(sessionTranscript, getMontageFormat(settings));
+  const { exportSettings, sessionTranscript } = sessionExportPlan;
+  const sizeEstimate = estimateMontageSize(sessionTranscript, getMontageFormat(exportSettings));
   // The defaults keep the choice of audio tracks while the montage video is off; `settings` does not.
   const montageVideoBytes = sizeEstimate.video + (projectExportDefaults.deviceTracks ? sizeEstimate.deviceTracks : 0);
-  const originalsBytes = countOriginalsBytes(sessionTranscript.input.sources);
+  const originalsBytes = countOriginalsBytes(sessionTranscript.timelineInput.sources);
   // The plan knows what lies in the folder; what does not lie there yet is estimated here.
   const estimatedBytes: Partial<Record<PlannedExportFile["exportFileKind"], number>> = {
     montageVideo: montageVideoBytes,
@@ -136,7 +136,7 @@ function getLastSessionExport(
 ): LastSessionExport | null {
   const exportStatus = getExportStatus(store, sessionId, exportRecord, sessionTranscript);
   if (!exportStatus) return null;
-  const { record: lastExport, staleReasons, missingFileNames } = exportStatus;
+  const { lastExport, staleReasons, missingFileNames } = exportStatus;
   const exportFileKindsInFolder = lastExport.files
     .filter((fileName) => !missingFileNames.includes(fileName))
     .flatMap((fileName) => getExportFileKind(fileName) ?? []);
@@ -218,9 +218,9 @@ export function getSessionExportOverview(store: ProjectStore, sessionId: string)
 
   // 2. Plan the next export into it: its settings, files and sizes.
   const nextSessionExport = getNextSessionExport(store, sessionId, targetExportFolder);
-  const { settings, sessionTranscript, sessionExportFolder, exportWorkload } = nextSessionExport;
+  const { exportSettings, sessionTranscript, sessionExportFolder, exportWorkload } = nextSessionExport;
   const montageDurationMs = sessionTranscript.plan.durationMs;
-  const montageFormat = getMontageFormat(settings);
+  const montageFormat = getMontageFormat(exportSettings);
   const { montageId } = sessionTranscript.header;
 
   // 3. Find the last export: the one in the target folder, and the newest one if that lies elsewhere.

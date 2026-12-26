@@ -25,7 +25,7 @@ export function ObservedTimeSenseChoice(props: {
         label={question}
         value={props.chosenObservedTimeSense}
         onChange={props.onChange}
-        options={
+        choices={
           [
             /* lingui-set comment="Choice in “Anker setzen” for a video: the time is seen (a clock in the picture) or heard (said aloud) at the point" */
             { value: "seen", label: t`Zu sehen` },

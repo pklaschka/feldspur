@@ -58,7 +58,7 @@ export function DiaryTranscriptionSheet({ sessionView, diaryEntry }: DiaryTransc
         <DiaryEntryTileStrip
           sessionView={sessionView}
           diaryEntry={diaryEntry}
-          openTileState={draftHandle.isTranscribedAfterSaving ? draftHandle.draft.mode : "untranscribed"}
+          openTileState={draftHandle.isTranscribedAfterSaving ? draftHandle.draft.diaryEntryMode : "untranscribed"}
           onOpenDiaryEntry={steps.openDiaryEntry}
         />
         <Sheet className={styles.sheet}>
@@ -116,7 +116,7 @@ function DiaryEntryTextHalf(props: {
           onRetry={() => void draftHandle.saveNow()}
         />
       </div>
-      <DiaryTranscriptionStepButtons steps={steps} isBlocked={saveQueue.status === "failed"}>
+      <DiaryTranscriptionStepButtons steps={steps} isBlocked={saveQueue.savingStatus === "failed"}>
         {isContextTextWithoutScan(diaryEntry) && (
           <ContextTextDeleteButton
             sessionId={sessionId}

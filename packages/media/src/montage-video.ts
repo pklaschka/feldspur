@@ -164,7 +164,7 @@ export function getOverlayHeader(sessionTranscript: SessionTranscript): OverlayH
     title: header.title,
     montageId: header.montageVideoId,
     montageModeLabel: header.montageModeLabel,
-    timeZone: sessionTranscript.input.session.timeZone,
+    timeZone: sessionTranscript.timelineInput.session.timeZone,
   };
 }
 
@@ -237,8 +237,8 @@ export interface MontageVideoOptions {
  */
 export interface MontagePosition {
   /** Segment from 1 and number of segments. */
-  part: number;
-  parts: number;
+  renderSegmentNumber: number;
+  renderSegmentCount: number;
   /** Date and time at the session's place at this position and at the end of the montage (`PlainDateTimeMs`). */
   plainDateTimeMs: PlainDateTimeMs;
   endPlainDateTimeMs: PlainDateTimeMs;
@@ -330,7 +330,7 @@ export interface MontageResult {
 function createSoundCheck(abortSignal?: AbortSignal): (source: Source) => Promise<boolean> {
   const soundCheckByOriginalPath = new Map<string, Promise<boolean>>();
   return (source) => {
-    if (source.kind === "audio") return Promise.resolve(true);
+    if (source.sourceKind === "audio") return Promise.resolve(true);
     let soundCheck = soundCheckByOriginalPath.get(source.originalPath);
     if (!soundCheck) {
       soundCheck = probeMedia(source.originalPath, { abortSignal }).then(
@@ -607,8 +607,8 @@ export async function renderMontage(
       const openPart = parts[unfinishedIndex];
       if (openPart)
         options.onPosition?.({
-          part: unfinishedIndex + 1,
-          parts: parts.length,
+          renderSegmentNumber: unfinishedIndex + 1,
+          renderSegmentCount: parts.length,
           plainDateTimeMs: getPlainDateTimeMsAt(openPart, doneFrames.get(unfinishedIndex) ?? 0),
           endPlainDateTimeMs: endPlainDateTimeMs,
         });

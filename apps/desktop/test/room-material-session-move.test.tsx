@@ -7,12 +7,12 @@
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { ImportResult, SessionMoved } from "../src/shared/api.ts";
-import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { click, closeApps, openApp, settle, type } from "./shell-app.tsx";
 
-const sessionView = VIEW;
+const sessionView = SESSION_VIEW;
 const ROOM = `/session/${SESSION_ID}/material`;
 type Target = string | { newTitle: string };
 
@@ -118,7 +118,7 @@ describe("moving one file from its menu", () => {
 
 describe("files of another day after collecting", () => {
   const TALLY = {
-    kinds: { photo: 3 },
+    fileCountBySourceKind: { photo: 3 },
     devices: 1,
     startPlainDateTimeMs: null,
     endPlainDateTimeMs: null,

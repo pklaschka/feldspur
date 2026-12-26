@@ -17,8 +17,8 @@ describe("tiles of the diary entries", () => {
     // Given T-02 with one entry as “Kurzform” and one that is preset to “Volltext” but not typed up
     const sessionView = withDiaryEntries(
       TRANSCRIPTION_VIEW.diaryEntries.map((diaryEntry) => {
-        if (diaryEntry.label === "T-02 · 1") return { ...diaryEntry, mode: "short", isTranscribed: true };
-        if (diaryEntry.label === "T-02 · 3") return { ...diaryEntry, mode: "full", isTranscribed: false };
+        if (diaryEntry.label === "T-02 · 1") return { ...diaryEntry, diaryEntryMode: "short", isTranscribed: true };
+        if (diaryEntry.label === "T-02 · 3") return { ...diaryEntry, diaryEntryMode: "full", isTranscribed: false };
         return diaryEntry;
       }),
     );

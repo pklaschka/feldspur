@@ -44,7 +44,7 @@ export {
 } from "./exportRun.ts";
 export { renderImageRefJPEG } from "./imageRefJPEG.ts";
 export { MontageVideoImageRenderer } from "./MontageVideoImageRenderer.tsx";
-export { KIND_ICON } from "./kinds.ts";
+export { SOURCE_KIND_ICON } from "./kinds.ts";
 export { MediaAddressProvider, useMediaAddress } from "./media.tsx";
 export { PDFPagePainterProvider, usePDFPagePainter, type PaintPDFPage } from "./pdfPages.tsx";
 export { onPosition, playback, usePlayback } from "./playback.ts";

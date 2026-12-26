@@ -5,77 +5,86 @@
 import { describe, expect, it } from "vite-plus/test";
 import { DIARY_ENTRY_ON_IMAGE } from "../src/renderer/gallery/timeline-diary-fixture.ts";
 import {
-  getDiaryPatch,
-  getShownDiaryMode,
+  getDiaryEntryPatch,
+  getShownDiaryEntryMode,
   isTranscribedAfterSaving,
   type DiaryEntryDraft,
 } from "../src/renderer/rooms/transcription/diary/diaryEntryDraft.ts";
-import type { DiaryMode } from "../src/shared/api.ts";
+import type { DiaryEntryMode } from "../src/shared/api.ts";
 
-const SAVED: DiaryEntryDraft = { mode: "scan", shortText: "", fullText: "", title: "" };
+const SAVED: DiaryEntryDraft = { diaryEntryMode: "scan", shortText: "", fullText: "", title: "" };
 
 describe("the form a diary entry opens with", () => {
   it.each`
-    isTranscribed | mode       | shortText | fullText  | shownMode
-    ${false}      | ${"scan"}  | ${""}     | ${""}     | ${"full"}
-    ${true}       | ${"scan"}  | ${""}     | ${""}     | ${"scan"}
-    ${false}      | ${"scan"}  | ${""}     | ${"Text"} | ${"scan"}
-    ${false}      | ${"short"} | ${""}     | ${""}     | ${"short"}
-    ${true}       | ${"full"}  | ${""}     | ${"Text"} | ${"full"}
+    isTranscribed | diaryEntryMode | shortText | fullText  | shownDiaryEntryMode
+    ${false}      | ${"scan"}      | ${""}     | ${""}     | ${"full"}
+    ${true}       | ${"scan"}      | ${""}     | ${""}     | ${"scan"}
+    ${false}      | ${"scan"}      | ${""}     | ${"Text"} | ${"scan"}
+    ${false}      | ${"short"}     | ${""}     | ${""}     | ${"short"}
+    ${true}       | ${"full"}      | ${""}     | ${"Text"} | ${"full"}
   `(
-    "typed up: $isTranscribed, saved as $mode with “$shortText”/“$fullText” opens as $shownMode",
-    ({ shownMode, ...fields }: { shownMode: DiaryMode; isTranscribed: boolean; mode: DiaryMode }) => {
-      expect(getShownDiaryMode({ ...DIARY_ENTRY_ON_IMAGE, ...fields })).toBe(shownMode);
+    "typed up: $isTranscribed, saved as $diaryEntryMode with “$shortText”/“$fullText” opens as $shownDiaryEntryMode",
+    ({
+      shownDiaryEntryMode,
+      ...fields
+    }: {
+      shownDiaryEntryMode: DiaryEntryMode;
+      isTranscribed: boolean;
+      diaryEntryMode: DiaryEntryMode;
+    }) => {
+      expect(getShownDiaryEntryMode({ ...DIARY_ENTRY_ON_IMAGE, ...fields })).toBe(shownDiaryEntryMode);
     },
   );
 });
 
 describe("the change that saves a draft", () => {
   it("sends nothing when the project already holds the draft", () => {
-    expect(getDiaryPatch(SAVED, SAVED, false, false)).toBeNull();
+    expect(getDiaryEntryPatch(SAVED, SAVED, false, false)).toBeNull();
   });
 
   it("sends nothing for the form an untouched entry is merely shown with", () => {
-    expect(getDiaryPatch({ ...SAVED, mode: "full" }, SAVED, false, false)).toBeNull();
+    expect(getDiaryEntryPatch({ ...SAVED, diaryEntryMode: "full" }, SAVED, false, false)).toBeNull();
   });
 
   it("sends a changed text together with its form", () => {
-    expect(getDiaryPatch({ ...SAVED, mode: "full", fullText: "Text" }, SAVED, false, false)).toEqual({
-      mode: "full",
+    expect(getDiaryEntryPatch({ ...SAVED, diaryEntryMode: "full", fullText: "Text" }, SAVED, false, false)).toEqual({
+      diaryEntryMode: "full",
       fullText: "Text",
     });
   });
 
   it("sends a form chosen by a click", () => {
-    expect(getDiaryPatch({ ...SAVED, mode: "short" }, SAVED, true, false)).toEqual({ mode: "short" });
+    expect(getDiaryEntryPatch({ ...SAVED, diaryEntryMode: "short" }, SAVED, true, false)).toEqual({
+      diaryEntryMode: "short",
+    });
   });
 
   it("sends “Nur Scan” chosen by a click even where the project says so already, until the entry is typed up", () => {
-    expect(getDiaryPatch(SAVED, SAVED, true, false)).toEqual({ mode: "scan" });
-    expect(getDiaryPatch(SAVED, SAVED, true, true)).toBeNull();
+    expect(getDiaryEntryPatch(SAVED, SAVED, true, false)).toEqual({ diaryEntryMode: "scan" });
+    expect(getDiaryEntryPatch(SAVED, SAVED, true, true)).toBeNull();
   });
 
   it("sends a changed title alone, without the form", () => {
-    expect(getDiaryPatch({ ...SAVED, title: "Lageplan" }, SAVED, false, true)).toEqual({ title: "Lageplan" });
+    expect(getDiaryEntryPatch({ ...SAVED, title: "Lageplan" }, SAVED, false, true)).toEqual({ title: "Lageplan" });
   });
 });
 
 describe("whether going on leaves an entry typed up", () => {
   it.each`
-    isTranscribed | mode       | fullText  | isTranscribedAfterwards
-    ${true}       | ${"full"}  | ${""}     | ${true}
-    ${true}       | ${"short"} | ${""}     | ${false}
-    ${false}      | ${"full"}  | ${""}     | ${false}
-    ${false}      | ${"full"}  | ${"   "}  | ${false}
-    ${false}      | ${"full"}  | ${"Text"} | ${true}
-    ${false}      | ${"short"} | ${"Text"} | ${false}
-    ${false}      | ${"scan"}  | ${""}     | ${true}
+    isTranscribed | diaryEntryMode | fullText  | isTranscribedAfterwards
+    ${true}       | ${"full"}      | ${""}     | ${true}
+    ${true}       | ${"short"}     | ${""}     | ${false}
+    ${false}      | ${"full"}      | ${""}     | ${false}
+    ${false}      | ${"full"}      | ${"   "}  | ${false}
+    ${false}      | ${"full"}      | ${"Text"} | ${true}
+    ${false}      | ${"short"}     | ${"Text"} | ${false}
+    ${false}      | ${"scan"}      | ${""}     | ${true}
   `(
-    "typed up before: $isTranscribed, $mode with full text “$fullText” gives $isTranscribedAfterwards",
-    ({ isTranscribed, mode, fullText, isTranscribedAfterwards }) => {
-      expect(isTranscribedAfterSaving({ ...SAVED, mode, fullText }, { mode: "full", isTranscribed })).toBe(
-        isTranscribedAfterwards,
-      );
+    "typed up before: $isTranscribed, $diaryEntryMode with full text “$fullText” gives $isTranscribedAfterwards",
+    ({ isTranscribed, diaryEntryMode, fullText, isTranscribedAfterwards }) => {
+      expect(
+        isTranscribedAfterSaving({ ...SAVED, diaryEntryMode, fullText }, { diaryEntryMode: "full", isTranscribed }),
+      ).toBe(isTranscribedAfterwards);
     },
   );
 });

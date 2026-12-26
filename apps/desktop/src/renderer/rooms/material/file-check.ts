@@ -51,11 +51,14 @@ export function useFileCheck(sessionId: string) {
     mutationKey: FILE_CHECK_MUTATION_KEY,
     mutationFn: (searchedSessionId: string) => platform.searchOriginals(searchedSessionId),
     onMutate: forgetOutcome,
-    onSuccess: (originalsSearch, searchedSessionId) => {
-      if (!originalsSearch) return; // the folder dialog was cancelled
-      setSessionView(queryClient, searchedSessionId, originalsSearch.sessionView);
+    onSuccess: (searchReply, searchedSessionId) => {
+      if (!searchReply) return; // the folder dialog was cancelled
+      setSessionView(queryClient, searchedSessionId, searchReply.sessionView);
       invalidateProjectOriginals(queryClient);
-      setFileCheckOutcome(queryClient, searchedSessionId, { kind: "searched", result: originalsSearch.result });
+      setFileCheckOutcome(queryClient, searchedSessionId, {
+        kind: "searched",
+        originalsSearchResult: searchReply.originalsSearchResult,
+      });
     },
     onError: rememberFailure,
   });

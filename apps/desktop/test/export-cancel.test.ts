@@ -59,9 +59,9 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
       webContents: window.webContents,
       sessionId,
       targetExportFolder,
-      options: { settings: ProjectExportDefaults.parse({ video }), overrides: { videoHeight: 540 } },
+      sessionExportOptions: { exportSettings: ProjectExportDefaults.parse({ video }), overrides: { videoHeight: 540 } },
     });
-  const isRenderingVideo = (exportRun: ExportRun | null) => exportRun?.exportProgress?.step === "montageVideo";
+  const isRenderingVideo = (exportRun: ExportRun | null) => exportRun?.exportProgress?.exportStep === "montageVideo";
   /** A window in which the person cancels as soon as the montage video is rendered. */
   const openCancellingWindow = () => openWindow((exportRun) => void (isRenderingVideo(exportRun) && abortExport()));
   const getFileNames = (folderName: string) => readdirSync(join(folderName, readdirSync(folderName)[0]!));

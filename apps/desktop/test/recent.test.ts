@@ -16,7 +16,7 @@ const { getRecentProjects, refreshLastPlace, rememberLastPlace, rememberProject,
 let store: ProjectStore;
 beforeEach(() => {
   userData = mkdtempSync(join(tmpdir(), "feldspur-recent-"));
-  store = ProjectStore.create(join(userData, "Zoo.feldspur"), { name: "Zoo" });
+  store = ProjectStore.create(join(userData, "Zoo.feldspur"), { projectName: "Zoo" });
   rememberProject(store.path, "Zoo");
 });
 afterEach(() => {
@@ -34,7 +34,7 @@ const addVideo = (sessionId: string) => {
     originalPath: "/x/C0001.MP4",
     sizeBytes: 1,
     metadata: {},
-    kind: "video",
+    sourceKind: "video",
     fileName: "C0001.MP4",
     sha256: "1".padStart(64, "0"),
     durationMs: 60_000,
@@ -138,7 +138,7 @@ describe("where work stopped", () => {
     // Given
     rememberLastPlace(store, store.path, { kind: "overview" });
     // When
-    rememberLastPlace(store, join(userData, "Vorher.feldspur"), { kind: "project", part: "log" });
+    rememberLastPlace(store, join(userData, "Vorher.feldspur"), { kind: "project", projectPart: "log" });
     // Then
     expect(getLastPlace()).toEqual({ kind: "overview" });
   });
@@ -161,7 +161,7 @@ describe("where work stopped", () => {
 
   it("goes with the entry when the entry is taken off the list", () => {
     // Given
-    rememberLastPlace(store, store.path, { kind: "project", part: "log" });
+    rememberLastPlace(store, store.path, { kind: "project", projectPart: "log" });
     // When
     const recent = forgetProject(store.path);
     // Then

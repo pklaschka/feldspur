@@ -2,9 +2,9 @@
  * States of the gallery for the originals in the room “Material”: missing and changed originals, a
  * check while it runs and after it found everything in order, and what a search in a folder came to.
  */
-import type { FileCheckRun, OriginalsSearch } from "../../shared/api.ts";
+import type { FileCheckRun, OriginalsSearchResult } from "../../shared/api.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
-import { SESSION_ID, VIEW } from "./fixtures.ts";
+import { SESSION_ID, SESSION_VIEW } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
 
 const ROOM = `/session/${SESSION_ID}/material`;
@@ -20,14 +20,19 @@ const CHECKING: FileCheckRun = {
 const CHECK_SELECTOR = "[data-dropzone] span > button:nth-of-type(1)";
 const SEARCH_SELECTOR = "[data-dropzone] svg + div + div > button";
 /** The session with every original back at its place and unchanged. */
-const ALL_THERE = { ...VIEW, sources: VIEW.sources.map((source) => ({ ...source, file: "ok" as const })) };
+const ALL_THERE = {
+  ...SESSION_VIEW,
+  sources: SESSION_VIEW.sources.map((source) => ({ ...source, file: "ok" as const })),
+};
 /** The session with one original changed since collecting, besides the two that are missing. */
 const ONE_CHANGED = {
-  ...VIEW,
-  sources: VIEW.sources.map((source) => (source.id === "v2" ? { ...source, file: "changed" as const } : source)),
+  ...SESSION_VIEW,
+  sources: SESSION_VIEW.sources.map((source) =>
+    source.id === "v2" ? { ...source, file: "changed" as const } : source,
+  ),
 };
 /** A search that found V-04 and passed over a file of the same name for V-05. */
-const SEARCHED: OriginalsSearch = {
+const SEARCHED: OriginalsSearchResult = {
   relinked: [{ label: "V-04", path: "/Volumes/Feld-SSD-neu/2026-09-14_Markt/C0003.MP4" }],
   rejected: [{ label: "V-05", path: "/Volumes/Feld-SSD-neu/Kopien/C0004.MP4", reason: { kind: "checksum" } }],
   stillMissing: ["V-05"],
@@ -35,8 +40,8 @@ const SEARCHED: OriginalsSearch = {
   truncated: false,
 };
 const AFTER_SEARCH = {
-  ...VIEW,
-  sources: VIEW.sources.map((source) => (source.id === "v4" ? { ...source, file: "ok" as const } : source)),
+  ...SESSION_VIEW,
+  sources: SESSION_VIEW.sources.map((source) => (source.id === "v4" ? { ...source, file: "ok" as const } : source)),
 };
 
 /** The originals: checking them, searching a folder, what the room says before and after. */
@@ -73,7 +78,7 @@ export const ORIGINALS_STATES: readonly GalleryState[] = [
     render: showAfterSteps(
       [{ click: SEARCH_SELECTOR }],
       showApp(ROOM, {
-        searchOriginals: async () => ({ sessionView: AFTER_SEARCH, result: SEARCHED }),
+        searchOriginals: async () => ({ sessionView: AFTER_SEARCH, originalsSearchResult: SEARCHED }),
       }),
     ),
   },

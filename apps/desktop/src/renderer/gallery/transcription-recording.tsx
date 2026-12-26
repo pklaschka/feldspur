@@ -24,10 +24,10 @@ const PLAYBACK_BUTTON_SELECTOR = `${RECORDING_PANE_SELECTOR} button[aria-keyshor
 /** The choice “Ton hören von”. */
 const AUDIO_SOURCE_SELECT_SELECTOR = `${RECORDING_PANE_SELECTOR} select`;
 
-/** The two notes of the design on V-02: one with a span of time around the point shown, one ticked off on a point. */
+/** The two notes of the design on V-02: one with a time range around the point shown, one ticked off on a point. */
 const NOTES: SourceNoteView[] = [
   {
-    id: "note-span",
+    id: "note-range",
     sourceId: "v2",
     fromMediaMs: 505_000,
     toMediaMs: 512_000,
@@ -41,7 +41,7 @@ const NOTES: SourceNoteView[] = [
 const RECORDING_VIEW: SessionView = {
   ...TRANSCRIPTION_VIEW,
   sources: TRANSCRIPTION_VIEW.sources.map((source) =>
-    source.kind === "video" || source.kind === "audio" ? { ...source, volume: DESIGN_VOLUME } : source,
+    source.sourceKind === "video" || source.sourceKind === "audio" ? { ...source, volume: DESIGN_VOLUME } : source,
   ),
   sourceNotes: NOTES,
 };
@@ -106,7 +106,8 @@ export const TRANSCRIPTION_RECORDING_STATES: readonly GalleryState[] = [
     id: "transcription-recording-video",
     design: "text-mitschreiben",
     group: "rooms/transcription",
-    title: "Playback column of a video: picture with time and point, span, waveform with marks, buttons, heard source",
+    title:
+      "Playback column of a video: picture with time and point, “Ausschnitt”, waveform with marks, buttons, heard source",
     render: SHOW_VIDEO,
   },
   {
@@ -128,7 +129,7 @@ export const TRANSCRIPTION_RECORDING_STATES: readonly GalleryState[] = [
   {
     id: "transcription-recording-short",
     group: "rooms/transcription",
-    title: "Playback column of a video shorter than the waveform's span: the middle line ends with the file",
+    title: "Playback column of a video shorter than the waveform's window: the middle line ends with the file",
     render: showRecording("source=v2&at=4000", SHORT_VIDEO_VIEW),
   },
   {

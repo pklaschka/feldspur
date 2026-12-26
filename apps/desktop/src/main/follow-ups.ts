@@ -6,15 +6,15 @@
  * (`PlacementBasis` "follows" in `packages/core/src/resolve.ts`).
  */
 import { getEffectivePlainDateTimeMs, type ProjectStore } from "@feldspur/core";
-import { defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
+import { defineErrors, type ErrorsOf, defineStateError } from "@feldspur/core/errors";
 import { toMilliseconds } from "@feldspur/core/time";
 
 const E = defineErrors("main/follow-ups", {
-  recordingsOtherSessions: state(),
-  onlyAvFollow: state(),
-  lengthUnknown: state<{ label: string }>(),
-  followCycle: state(),
-  alreadyFollowed: state<{ taken: string; prev: string }>(),
+  recordingsOtherSessions: defineStateError(),
+  onlyAvFollow: defineStateError(),
+  lengthUnknown: defineStateError<{ label: string }>(),
+  followCycle: defineStateError(),
+  alreadyFollowed: defineStateError<{ taken: string; prev: string }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type FollowUpsErrors = ErrorsOf<typeof E>;
@@ -31,7 +31,7 @@ export function setFollows(store: ProjectStore, sourceId: string, prevId: string
   }
   const previous = store.getSource(prevId);
   if (previous.sessionId !== source.sessionId) throw E.recordingsOtherSessions();
-  if (!AV_KINDS.has(source.kind) || !AV_KINDS.has(previous.kind)) {
+  if (!AV_KINDS.has(source.sourceKind) || !AV_KINDS.has(previous.sourceKind)) {
     throw E.onlyAvFollow();
   }
   if (previous.durationMs === null) throw E.lengthUnknown({ label: previous.label });
@@ -65,7 +65,7 @@ export function linkFollowUps(store: ProjectStore, sessionId: string): number {
   const sources = store
     .listSources(sessionId)
     .filter(
-      (sessionSource) => AV_KINDS.has(sessionSource.kind) && sessionSource.deviceId && !sessionSource.mainImageId,
+      (sessionSource) => AV_KINDS.has(sessionSource.sourceKind) && sessionSource.deviceId && !sessionSource.mainImageId,
     );
   const evidence = store.listEvidence(sessionId);
   const devices = new Map(store.listDevices(sessionId).map((device) => [device.id, device]));
@@ -79,7 +79,7 @@ export function linkFollowUps(store: ProjectStore, sessionId: string): number {
         (evidence) =>
           evidence.sourceId === id &&
           evidence.enabled &&
-          (evidence.kind === "metadata" || evidence.kind === "filename"),
+          (evidence.evidenceKind === "metadata" || evidence.evidenceKind === "filename"),
       )
       .sort((a, b) => a.uncertaintyMs - b.uncertaintyMs)
       .map((evidence) => getEffectivePlainDateTimeMs(evidence, deviceOf.get(id), timeZone) - evidence.atMediaMs)[0];
@@ -88,7 +88,8 @@ export function linkFollowUps(store: ProjectStore, sessionId: string): number {
   for (const candidate of sources) {
     if (candidate.continuesSourceId) continue;
     const peers = sources.filter(
-      (peer) => peer.id !== candidate.id && peer.deviceId === candidate.deviceId && peer.kind === candidate.kind,
+      (peer) =>
+        peer.id !== candidate.id && peer.deviceId === candidate.deviceId && peer.sourceKind === candidate.sourceKind,
     );
     const previous =
       peers.find((peer) => guessNextGoproChapter(peer.fileName) === candidate.fileName.toUpperCase()) ??

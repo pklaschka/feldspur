@@ -152,7 +152,7 @@ function addFilesAndSources(
           "@type": "File",
           name: describedSource.fileName,
           identifier: describedSource.label,
-          description: `${KIND_TEXT[describedSource.kind] ?? "Datei"} ${describedSource.label}, ${describedSource.copy ? "Kopie der Originaldatei" : "Originaldatei (nicht in diesem Ordner)"}`,
+          description: `${KIND_TEXT[describedSource.sourceKind] ?? "Datei"} ${describedSource.label}, ${describedSource.copy ? "Kopie der Originaldatei" : "Originaldatei (nicht in diesem Ordner)"}`,
           contentSize: String(describedSource.sizeBytes),
           ...(type ? { encodingFormat: type } : {}),
           sha256: describedSource.sha256,

@@ -48,7 +48,7 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
   /** A made-up project “Marktstudie” with two sessions, each with its own short video. */
   const createProject = async () => {
     const store = ProjectStore.open(":memory:");
-    store.setMeta("name", "Marktstudie");
+    store.setMeta("project_name", "Marktstudie");
     const raw: string[] = [];
     const ids: string[] = [];
     for (const [index, title] of ["Wochenmarkt", "Flohmarkt"].entries()) {
@@ -67,9 +67,14 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     store: ProjectStore,
     sessionIds: string[],
     out: string,
-    settings: ProjectExportDefaults,
+    exportSettings: ProjectExportDefaults,
     more: { software?: string; acceptOriginalsSessionIds?: string[] } = {},
-  ) => runProjectExport(store, openExportWindow(setWindow).webContents, out, { settings, sessionIds, ...more });
+  ) =>
+    runProjectExport(store, openExportWindow(setWindow).webContents, out, {
+      exportSettings,
+      sessionIds,
+      ...more,
+    });
   const getOutcomes = (projectExport: { sessions: { outcome: { outcomeKind: string } }[] }) =>
     projectExport.sessions.map(({ outcome }) => outcome.outcomeKind);
 
@@ -80,7 +85,7 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     const { webContents, exportRuns } = openExportWindow(setWindow);
     // When: both are exported into the project folder, with metadata
     const result = await runProjectExport(store, webContents, out, {
-      settings: { ...OPTS, roCrate: true },
+      exportSettings: { ...OPTS, roCrate: true },
       sessionIds: ids,
       software: "Feldspur 0.5.0",
     });

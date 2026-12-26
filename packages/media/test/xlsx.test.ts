@@ -84,7 +84,7 @@ describe("Document variables for MAXQDA", () => {
       durationMs: 90_000,
       segments: [{ startPlainDateTimeMs: 10 * 3_600_000, endPlainDateTimeMs: 10 * 3_600_000 + 90_000 }],
     },
-    input: {
+    timelineInput: {
       session: { timeZone: "Europe/Berlin" },
       sources: [{ id: "s1", deviceId: "d1" }],
       devices: [

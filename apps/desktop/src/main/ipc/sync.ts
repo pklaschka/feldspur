@@ -36,25 +36,28 @@ import {
 } from "../state.ts";
 import { NOTIFYING_STEP, ROOM_ANNOUNCED_STEP } from "../../shared/steps.ts";
 import { handleSessionChange } from "./undoable.ts";
-import { formatKindHolds, getKindName } from "../evidence-kind-text.ts";
-import { busy, defineErrors, type ErrorsOf, outside, toWire } from "@feldspur/core/errors";
+import { formatEvidenceKindHolds, getEvidenceKindName } from "../evidence-kind-text.ts";
+import { defineBusyError, defineErrors, type ErrorsOf, defineOutsideError, toWire } from "@feldspur/core/errors";
 
 const E = defineErrors("main/ipc/sync", {
-  analysisRunning: busy(),
-  sourcesNotAnalyzed: outside<{ count: number; total: number }>(),
-  volumeLevelsNotMeasured: outside<{ count: number; total: number }>(),
-  volumeLevelsMeasuring: busy(),
+  analysisRunning: defineBusyError(),
+  sourcesNotAnalyzed: defineOutsideError<{ count: number; total: number }>(),
+  volumeLevelsNotMeasured: defineOutsideError<{ count: number; total: number }>(),
+  volumeLevelsMeasuring: defineBusyError(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type SyncIpcErrors = ErrorsOf<typeof E>;
 
 /** “F-003, file name” for labels in the history. */
-function getEvidenceLabel(store: ProjectStore, evidenceId: string): { source: string; kind: string; checked: boolean } {
+function getEvidenceLabel(
+  store: ProjectStore,
+  evidenceId: string,
+): { source: string; evidenceKindName: string; checked: boolean } {
   const evidence = store.getEvidence(evidenceId);
   return {
     source: store.getSource(evidence.sourceId).label,
-    kind: getKindName(evidence.kind),
-    checked: evidence.kind === "checked",
+    evidenceKindName: getEvidenceKindName(evidence.evidenceKind),
+    checked: evidence.evidenceKind === "checked",
   };
 }
 
@@ -171,13 +174,15 @@ function getConflictDecidedLabel(store: ProjectStore, decideInput: DecideInput):
   const source = store.getSource(decideInput.sourceId);
   const chosenEvidence = decideInput.evidenceId ? store.getEvidence(decideInput.evidenceId) : null;
   const holdsText = chosenEvidence
-    ? formatKindHolds(
-        chosenEvidence.kind === "checked" ? (chosenEvidence.decision?.basisKind ?? "checked") : chosenEvidence.kind,
+    ? formatEvidenceKindHolds(
+        chosenEvidence.evidenceKind === "checked"
+          ? (chosenEvidence.decision?.placementBasisKind ?? "checked")
+          : chosenEvidence.evidenceKind,
       )
     : "Lage passt";
   const isDecidedAgain = store
     .listEvidence(source.sessionId)
-    .some((evidence) => evidence.sourceId === source.id && evidence.kind === "checked" && evidence.decision);
+    .some((evidence) => evidence.sourceId === source.id && evidence.evidenceKind === "checked" && evidence.decision);
   const step = isDecidedAgain ? NOTIFYING_STEP.conflictDecidedAgain : NOTIFYING_STEP.conflictDecided;
   return `${step}: ${source.label}, ${holdsText}`;
 }
@@ -198,7 +203,7 @@ function registerPlacementIpc(): void {
     (store, decideManyInput: DecideManyInput) => {
       const firstSource = decideManyInput.sourceIds[0] ? store.getSource(decideManyInput.sourceIds[0]) : null;
       const ofDevice = firstSource?.deviceId ? ` von ${store.getDevice(firstSource.deviceId).label}` : "";
-      const holdsText = formatKindHolds(decideManyInput.kind);
+      const holdsText = formatEvidenceKindHolds(decideManyInput.evidenceKind);
       return `${NOTIFYING_STEP.conflictsDecided}: ${decideManyInput.sourceIds.length} Dateien${ofDevice}, ${holdsText}`;
     },
     (store, decideManyInput: DecideManyInput) => decideMany(store, decideManyInput),
@@ -213,7 +218,7 @@ function registerPlacementIpc(): void {
     IPC.setEvidenceEnabled,
     (store, evidenceId: string, enabled: boolean) => {
       const evidenceLabels = getEvidenceLabel(store, evidenceId);
-      return `Zeitbeleg ${enabled ? "eingeschaltet" : "abgeschaltet"}: ${evidenceLabels.source}, ${evidenceLabels.kind}`;
+      return `Zeitbeleg ${enabled ? "eingeschaltet" : "abgeschaltet"}: ${evidenceLabels.source}, ${evidenceLabels.evidenceKindName}`;
     },
     (store, evidenceId: string, enabled: boolean) => toggleEvidence(store, evidenceId, enabled),
   );
@@ -224,7 +229,7 @@ function registerPlacementIpc(): void {
       const evidenceLabels = getEvidenceLabel(store, evidenceId);
       return evidenceLabels.checked
         ? `${NOTIFYING_STEP.decisionWithdrawn}: ${evidenceLabels.source}`
-        : `${NOTIFYING_STEP.evidenceDeleted}: ${evidenceLabels.source}, ${evidenceLabels.kind}`;
+        : `${NOTIFYING_STEP.evidenceDeleted}: ${evidenceLabels.source}, ${evidenceLabels.evidenceKindName}`;
     },
     (store, evidenceId: string) => removeEvidence(store, evidenceId),
   );

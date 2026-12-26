@@ -110,7 +110,7 @@ describe.skipIf(!hasFFmpeg())("A file of the last export whose stamp is off", ()
       sessionId: day.sessionId,
       frames: [{ sourceId: findSource(day, "Tagebuch_S01.jpg").id, x: 0, y: 0.5, width: 1, height: 0.5 }],
       notedAtPlainDateTimeMs: Date.UTC(2026, 8, 14, 10, 15, 4),
-      mode: "short",
+      diaryEntryMode: "short",
       shortText: "Nach der Sicherung",
     });
     await exportDay(day, WITH_LIST);

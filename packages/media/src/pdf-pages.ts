@@ -20,11 +20,11 @@
 import { readFile } from "node:fs/promises";
 import { basename } from "node:path";
 import { isPDFName, type Id, type ProjectStore } from "@feldspur/core";
-import { defineErrors, type ErrorsOf, outside } from "@feldspur/core/errors";
+import { defineErrors, type ErrorsOf, defineOutsideError } from "@feldspur/core/errors";
 import { log } from "./log.ts";
 
 const E = defineErrors("media/pdf-pages", {
-  pdfUnreadable: outside<{ fileName: string }>(),
+  pdfUnreadable: defineOutsideError<{ fileName: string }>(),
 });
 /** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
 export type PDFPagesErrors = ErrorsOf<typeof E>;
@@ -110,7 +110,7 @@ export async function countMissingScanPages(
   const scanPageCounts = store.getScanPageCounts(sessionId);
   const uncountedScans = store
     .listSources(sessionId)
-    .filter((source) => source.kind === "diary" && isPDFName(source.fileName))
+    .filter((source) => source.sourceKind === "diary" && isPDFName(source.fileName))
     .filter((source) => !scanPageCounts.has(source.id) && !skipSha256.has(source.sha256));
   let counted = 0;
   for (const scan of uncountedScans) {

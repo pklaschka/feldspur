@@ -176,21 +176,21 @@ describe("room “Transkription”: address and list", () => {
   });
 
   it.each`
-    key            | rowStart | position
+    key            | rowStart | contextPosition
     ${"ArrowUp"}   | ${"K 2"} | ${1}
     ${"ArrowDown"} | ${"K 1"} | ${2}
   `(
-    "moves the focused context item $rowStart with Alt + $key to position $position",
-    async ({ key, rowStart, position }) => {
+    "moves the focused context item $rowStart with Alt + $key to position $contextPosition",
+    async ({ key, rowStart, contextPosition }) => {
       // Given the keyboard focus on a context row
       const moveContext = vi.fn(async (..._args: unknown[]) => TRANSCRIPTION_VIEW);
       await openRoom(`${ROOM}?source=v2`, { moveContext });
       findRow(rowStart).focus();
       // When Alt + arrow is pressed
       await pressAltArrow(key);
-      // Then the item is moved to the position before or after
-      const contextKey = TRANSCRIPTION_VIEW.context.find((context) => context.position !== position)!.key;
-      expect(moveContext).toHaveBeenCalledExactlyOnceWith(contextKey, position);
+      // Then the item is moved to the contextPosition before or after
+      const contextKey = TRANSCRIPTION_VIEW.context.find((context) => context.contextPosition !== contextPosition)!.key;
+      expect(moveContext).toHaveBeenCalledExactlyOnceWith(contextKey, contextPosition);
     },
   );
 

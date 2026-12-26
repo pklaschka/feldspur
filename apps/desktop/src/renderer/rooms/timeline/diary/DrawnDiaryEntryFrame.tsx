@@ -31,7 +31,7 @@ export function DrawnDiaryEntryFrame({ shownDiaryEntryFrameBox, flagText }: Draw
         "frame-height": formatPercent(shownDiaryEntryFrameBox.height),
       })}
     >
-      {flagText !== null && <span className={styles.drawnFlag}>{flagText}</span>}
+      {flagText !== null && <b className={styles.drawnFlag}>{flagText}</b>}
     </span>
   );
 }

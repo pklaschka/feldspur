@@ -18,7 +18,7 @@ export {
 export { formatChangeLogValue, formatFieldName, formatRowChange, formatStepName } from "./changeLogTexts.ts";
 export { EXPORT_FOLDER_GONE_TEXT } from "./folderTexts.ts";
 export { formatVideoHeight, MONTAGE_QUALITY_TEXT, VIEWER_NEEDS_VIDEO_TEXT } from "./montageVideoTexts.ts";
-export { KIND_COUNT, KINDS } from "./kinds.ts";
+export { SOURCE_KIND_COUNT, SOURCE_KINDS } from "./kinds.ts";
 export { formatPrecisionChoice, formatUncertainty, getPrecisionChoices, PRECISION_QUESTION } from "./uncertainty.ts";
 export { APP_NAME } from "./names.ts";
 export { LOCALE_NAME, LOCALES, setLocale, type Locale } from "./locale.ts";

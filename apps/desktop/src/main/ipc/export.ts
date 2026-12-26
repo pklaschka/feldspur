@@ -233,8 +233,8 @@ async function exportSessionAsRequested(
     webContents: sender,
     sessionId,
     targetExportFolder,
-    options: {
-      settings: { ...getProjectExportDefaults(store), ...request.overrides },
+    sessionExportOptions: {
+      exportSettings: { ...getProjectExportDefaults(store), ...request.overrides },
       overrides: request.overrides,
       acceptOriginals: request.acceptOriginals,
       rewriteAll: request.rewriteAll,
@@ -324,7 +324,7 @@ function registerProjectExportIpc(): void {
     const projectExportOutcome = await runWhileOpen(
       store,
       runProjectExport(store, event.sender, exportFolder, {
-        settings: getProjectExportDefaults(store),
+        exportSettings: getProjectExportDefaults(store),
         sessionIds: request.sessionIds,
         acceptOriginalsSessionIds: request.acceptOriginalsSessionIds,
         ...getSoftwareInfo(),

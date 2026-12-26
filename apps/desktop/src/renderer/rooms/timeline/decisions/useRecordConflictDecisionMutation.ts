@@ -45,7 +45,7 @@ export function useRecordConflictDecisionMutation(
         ? (platform) =>
             platform.decideMany({
               sourceIds: decisionPoint.sources.map((groupSource) => groupSource.id),
-              kind: pickedChoice.kind,
+              evidenceKind: pickedChoice.evidenceKind,
               reason: trimmedReason,
             })
         : (platform) =>

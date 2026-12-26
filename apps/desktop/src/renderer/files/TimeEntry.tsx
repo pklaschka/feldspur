@@ -135,7 +135,7 @@ function TimeEntryForm(props: {
     if (plainTimeString === null || sessionChangeMutation.isPending) return;
     const manualTime = {
       sourceId: source.id,
-      kind: "manual",
+      evidenceKind: "manual",
       plainTimeString,
       atMediaPosition: "",
       precision,
@@ -177,11 +177,11 @@ function PlainTimeField(props: { value: string; onChange: (value: string) => voi
   return (
     <span className={styles.plainTimeField}>
       <PlainTimeInput data-autofocus value={props.value} onChange={props.onChange} />
-      <span className={styles.sessionDate}>
+      <small className={styles.sessionDate}>
         <Trans comment="Entering a time by hand, beside the time field: the day of the session; {sessionDateText}: a date">
           am <time dateTime={props.sessionPlainDateString}>{sessionDateText}</time>
         </Trans>
-      </span>
+      </small>
     </span>
   );
 }
@@ -208,7 +208,7 @@ function OriginAndPrecisionChoices(props: {
           label={originQuestion}
           value={props.timeOrigin}
           onChange={props.onTimeOriginChange}
-          options={Object.entries(TIME_ORIGINS).map(([timeOriginKey, { label: originLabel }]) => ({
+          choices={Object.entries(TIME_ORIGINS).map(([timeOriginKey, { label: originLabel }]) => ({
             value: timeOriginKey as TimeOrigin,
             label: i18n._(originLabel),
           }))}
@@ -221,7 +221,7 @@ function OriginAndPrecisionChoices(props: {
           label={precisionQuestion}
           value={props.precision}
           onChange={props.onPrecisionChange}
-          options={PRECISIONS.map((precision) => ({
+          choices={PRECISIONS.map((precision) => ({
             value: precision,
             label: formatPrecisionChoice(PRECISION_UNCERTAINTY_MS[precision], i18n),
           }))}
@@ -238,7 +238,7 @@ function EntryOutcomeNote(props: { source: SourceView; plainTimeString: string; 
   const uncertainty = formatUncertainty(PRECISION_UNCERTAINTY_MS[props.precision], i18n);
   return (
     <Note>
-      {props.source.kind === "photo" ? (
+      {props.source.sourceKind === "photo" ? (
         <Trans comment="Entering a time by hand: what follows for a photo; {plainTimeString}: time of day, {uncertainty}: e.g. “5 Min.”">
           Das Foto liegt dann bei{" "}
           <strong>

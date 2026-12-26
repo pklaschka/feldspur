@@ -9,7 +9,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import type { ResearcherView } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
-import { KIND_ICON } from "../platform/index.ts";
+import { SOURCE_KIND_ICON } from "../platform/index.ts";
 import { Badge, Button, MenuButton, MenuItem, Sheet, Table } from "../ui/index.ts";
 import { ResearcherDialog } from "./ResearcherDialog.tsx";
 import { useResearchers } from "./useResearchers.ts";
@@ -144,10 +144,10 @@ function ResearcherRow(props: { researcher: ResearcherView; onEdit: () => void; 
   return (
     <tr>
       <td>
-        <span className={styles.shortLabel}>{researcher.short}</span>
+        <b className={styles.shortLabel}>{researcher.short}</b>
       </td>
       <th scope="row" className={styles.researcherCell}>
-        <span className={styles.researcherName}>{researcher.name}</span>
+        <strong className={styles.researcherName}>{researcher.name}</strong>
         <ResearcherRemark researcher={researcher} />
       </th>
       <td className={researcher.orcid ? styles.orcid : styles.absentValue}>
@@ -170,13 +170,13 @@ function ResearcherRemark(props: { researcher: ResearcherView }) {
   const { creator, note } = props.researcher;
   if (!creator && !note) return null;
   return (
-    <span className={styles.remark}>
+    <small className={styles.remark}>
       {creator && (
         <Trans comment="Researchers: marks a person the dataset names as a creator">Urheber*in des Datensatzes</Trans>
       )}
       {creator && note && " · "}
       {note}
-    </span>
+    </small>
   );
 }
 
@@ -185,18 +185,18 @@ function CarriedDevices(props: { devices: ResearcherView["devices"] }) {
   const { t } = useLingui();
   if (props.devices.length === 0) {
     return (
-      <span className={styles.absentValue}>
+      <p className={styles.absentValue}>
         <Trans comment="Researchers: stands where a person carried no device">kein Gerät zugeordnet</Trans>
-      </span>
+      </p>
     );
   }
   return (
     <ul className={styles.carriedDevices}>
-      {props.devices.map(({ label: deviceLabel, kind, sessions }) => {
+      {props.devices.map(({ label: deviceLabel, sourceKind, sessions }) => {
         const sessionCount = sessions.length;
         return (
-          <li key={`${kind} ${deviceLabel}`}>
-            <Badge icon={KIND_ICON[kind]}>
+          <li key={`${sourceKind} ${deviceLabel}`}>
+            <Badge icon={SOURCE_KIND_ICON[sourceKind]}>
               {sessionCount === 1
                 ? deviceLabel
                 : t({

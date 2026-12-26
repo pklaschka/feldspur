@@ -16,7 +16,7 @@ let folder: string;
 let store: ProjectStore;
 beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), "feldspur-move-"));
-  store = ProjectStore.create(join(folder, "t.feldspur"), { name: "Test" });
+  store = ProjectStore.create(join(folder, "t.feldspur"), { projectName: "Test" });
 });
 afterEach(() => {
   store.close();
@@ -43,14 +43,14 @@ function seed() {
     const source = store.addSource({
       ...base,
       deviceId: rec.id,
-      kind: "audio",
+      sourceKind: "audio",
       fileName,
       sha256: createNextSha256(),
       durationMs: HOUR,
     });
     store.addEvidence({
       sourceId: source.id,
-      kind: "metadata",
+      evidenceKind: "metadata",
       clock: "device",
       plainDateTimeMs: getDayStartPlainDateTimeMs(day) + hour * HOUR,
       uncertaintyMs: 1000,
@@ -65,7 +65,7 @@ function seed() {
   const page = store.addSource({
     ...base,
     deviceId: book.id,
-    kind: "diary",
+    sourceKind: "diary",
     fileName: "S1.jpg",
     sha256: createNextSha256(),
     durationMs: null,
@@ -149,7 +149,7 @@ describe("moveSourcesToSession", () => {
     const part = store.addSource({
       ...base,
       deviceId: book.id,
-      kind: "diary",
+      sourceKind: "diary",
       fileName: "S1b.jpg",
       sha256: createNextSha256(),
       durationMs: null,
@@ -183,7 +183,7 @@ describe("moveSourcesToSession", () => {
       originalPath: "/y",
       sizeBytes: 1,
       metadata: {},
-      kind: "audio",
+      sourceKind: "audio",
       fileName: "KOPIE.WAV",
       sha256: a1.sha256,
       deviceId: null,

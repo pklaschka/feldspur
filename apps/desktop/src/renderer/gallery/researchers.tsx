@@ -8,7 +8,7 @@ import { createFailure } from "./errors.tsx";
 import { SESSION_ID } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
 
-const PART = "/project/researchers";
+const RESEARCHERS_PATH = "/project/researchers";
 
 /**
  * Three researchers: one the dataset names, one with devices in several sessions, one without a device. The first two
@@ -24,8 +24,8 @@ export const RESEARCHERS: ResearcherView[] = [
     creator: true,
     presentSessionIds: [SESSION_ID],
     devices: [
-      { label: "Handy Testperson A", kind: "video", sessions: ["Wochenmarkt Südstadt"] },
-      { label: "Tagebuch", kind: "diary", sessions: ["Wochenmarkt Südstadt", "Sommerfest am Alten Hafen"] },
+      { label: "Handy Testperson A", sourceKind: "video", sessions: ["Wochenmarkt Südstadt"] },
+      { label: "Tagebuch", sourceKind: "diary", sessions: ["Wochenmarkt Südstadt", "Sommerfest am Alten Hafen"] },
     ],
   },
   {
@@ -37,9 +37,9 @@ export const RESEARCHERS: ResearcherView[] = [
     creator: false,
     presentSessionIds: [SESSION_ID],
     devices: [
-      { label: "Audiorekorder ZOOM", kind: "audio", sessions: ["Wochenmarkt Südstadt"] },
-      { label: "Kamera Stativ", kind: "video", sessions: ["Wochenmarkt Südstadt"] },
-      { label: "Fotos Marktstand", kind: "photo", sessions: ["Wochenmarkt Südstadt"] },
+      { label: "Audiorekorder ZOOM", sourceKind: "audio", sessions: ["Wochenmarkt Südstadt"] },
+      { label: "Kamera Stativ", sourceKind: "video", sessions: ["Wochenmarkt Südstadt"] },
+      { label: "Fotos Marktstand", sourceKind: "photo", sessions: ["Wochenmarkt Südstadt"] },
     ],
   },
   {
@@ -73,25 +73,28 @@ export const RESEARCHER_STATES: readonly GalleryState[] = [
     design: "projekt-forschende",
     group: "project",
     title: "“Projekt und Datensatz”: researchers with their devices",
-    render: showApp(PART, listed),
+    render: showApp(RESEARCHERS_PATH, listed),
   },
   {
     id: "project-researchers-empty",
     group: "project",
     title: "“Projekt und Datensatz”: nobody entered yet",
-    render: showApp(PART, { getResearchers: async () => [] }),
+    render: showApp(RESEARCHERS_PATH, { getResearchers: async () => [] }),
   },
   {
     id: "project-researchers-menu",
     group: "project",
     title: "“Projekt und Datensatz”: the menu of a researcher",
-    render: showAfterSteps([{ click: ROW_MENU }], showApp(PART, listed)),
+    render: showAfterSteps([{ click: ROW_MENU }], showApp(RESEARCHERS_PATH, listed)),
   },
   {
     id: "project-researcher-new",
     group: "project",
     title: "“Projekt und Datensatz”: adding a researcher, sent without a name",
-    render: showAfterSteps([{ click: ADD }, { click: 'dialog[open] button[type="submit"]' }], showApp(PART, listed)),
+    render: showAfterSteps(
+      [{ click: ADD }, { click: 'dialog[open] button[type="submit"]' }],
+      showApp(RESEARCHERS_PATH, listed),
+    ),
   },
   {
     id: "project-researcher-rejected",
@@ -103,7 +106,7 @@ export const RESEARCHER_STATES: readonly GalleryState[] = [
         { type: "Testperson D", into: "dialog[open] form input" },
         { click: 'dialog[open] button[type="submit"]' },
       ],
-      showApp(PART, rejecting),
+      showApp(RESEARCHERS_PATH, rejecting),
     ),
   },
 ];

@@ -51,7 +51,7 @@ export function ContextFileSheet({ sessionView, context }: ContextFileSheetProps
     <div className={styles.contextFileSheet}>
       <SheetBar
         label={getContextLabel(context)}
-        kind="other"
+        labelColorSourceKind="other"
         plainTimeString={null}
         title={t({ comment: "Bar above the sheet of a file kept as context: what is open", message: "Kontext" })}
         detail={
@@ -135,7 +135,7 @@ const onMeasuredNoOp = () => {};
 const isImage = (source: SourceView) => source.previewable && !source.isPDF;
 
 /** Whether a file has a picture the sheet can show: an image, or the first page of a PDF scan. */
-const hasPicture = (source: SourceView) => (source.isPDF ? source.kind === "diary" : source.previewable);
+const hasPicture = (source: SourceView) => (source.isPDF ? source.sourceKind === "diary" : source.previewable);
 
 /**
  * The picture of the file (an image, or the first page of a PDF scan) with the way to see it large under the

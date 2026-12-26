@@ -158,7 +158,7 @@ export function getDecisionPoints(sessionView: SessionView): DecisionPoint[] {
     .map((source) => ({ kind: "uncertain", id: source.id, source }));
   const decidedDecisionPoints: DecisionPoint[] = sessionView.sources
     // Diary scans belong to the task “Tagebuch”, further images follow their page.
-    .filter((source) => source.kind !== "diary" && !source.mainImageId)
+    .filter((source) => source.sourceKind !== "diary" && !source.mainImageId)
     .filter((source) => source.decision !== null && !sourcesByOpenTimeWorkKind.conflict.includes(source))
     .toSorted((first, second) => (second.decision?.at ?? "").localeCompare(first.decision?.at ?? ""))
     .map((source) => ({ kind: "decided", id: source.id, source }));

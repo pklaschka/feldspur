@@ -34,7 +34,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import Database from "better-sqlite3";
 import { MIGRATIONS } from "./migrations.ts";
 import { createBugError } from "../errors.ts";
-import { findSaveFailure } from "./save-failure.ts";
+import { findSaveFailureReason } from "./save-failure.ts";
 
 /** Schema version this version writes (stored in the file as `PRAGMA user_version`). */
 export const SCHEMA_VERSION = MIGRATIONS.length;
@@ -133,7 +133,7 @@ export function getBackupFileName(
 
 // Part of the name after the project name; the optional number after the time distinguishes backups from the same
 // second.
-const NAME = /^_(\d{4})-(\d\d)-(\d\d)_(\d\d)-(\d\d)-(\d\d)(?:-(\d+))?_([A-Za-z-]+)\.feldspur$/;
+const BACKUP_NAME_SUFFIX_PATTERN = /^_(\d{4})-(\d\d)-(\d\d)_(\d\d)-(\d\d)-(\d\d)(?:-(\d+))?_([A-Za-z-]+)\.feldspur$/;
 
 /** Files in a folder as `[folder, name]`; none if it does not exist. */
 function getFilesIn(folder: string): [string, string][] {
@@ -150,7 +150,7 @@ export function getBackups(projectPath: string): BackupInfo[] {
   const out: (BackupInfo & { seq: number })[] = [];
   for (const [folder, fileName] of getBackupFolders(projectPath).flatMap(getFilesIn)) {
     if (!fileName.startsWith(prefix)) continue;
-    const match = NAME.exec(fileName.slice(prefix.length - 1));
+    const match = BACKUP_NAME_SUFFIX_PATTERN.exec(fileName.slice(prefix.length - 1));
     const kind = match && KIND_OF_NAME.get(match[8]!);
     if (!match || !kind) continue;
     const [, year, month, day, hour, minute, second, sequence] = match;
@@ -361,12 +361,13 @@ export function checkProjectFile(path: string, options: { nativeBinding?: string
     );
     const format = meta.get("format");
     if (format !== undefined && format !== FILE_FORMAT) return fail("notFeldspur", `format ${format}`);
-    return { ok: true, name: meta.get("name") ?? null, schemaVersion: version };
+    // Files from before migration 36 have the project's name under the key `name`; checking does not migrate them.
+    return { ok: true, name: meta.get("project_name") ?? meta.get("name") ?? null, schemaVersion: version };
   } catch (error) {
     const code = (error as { code?: string }).code ?? "";
     if (code === "SQLITE_NOTADB" || code === "SQLITE_CORRUPT") return fail("damaged", code);
     if (code === "SQLITE_BUSY" || code === "SQLITE_LOCKED") return fail("locked", code);
-    if (findSaveFailure(error) === "readOnly") return fail("readOnly", code);
+    if (findSaveFailureReason(error) === "readOnly") return fail("readOnly", code);
     return fail("cannotOpen", (error as Error).message);
   } finally {
     db?.close();

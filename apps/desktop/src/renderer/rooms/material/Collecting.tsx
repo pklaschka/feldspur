@@ -80,27 +80,32 @@ function ReadingDetail(props: { progress: NonNullable<CollectingRun["progress"]>
   const [readSize, totalSize] = [formatBytes(bytesDone, i18n.locale), formatBytes(bytesTotal, i18n.locale)];
   const fileName = getFileName(path);
   return (
-    <span className={styles.readingDetail}>
-      <span>
-        <Trans comment="While collecting; {readCount}, {fileCount}: counts of files; {readSize}, {totalSize}: sizes such as “1,2 GB”">
-          {readCount} von {fileCount} · {readSize} von {totalSize}
-        </Trans>
-      </span>
+    <small className={styles.readingDetail}>
+      <Trans comment="While collecting; {readCount}, {fileCount}: counts of files; {readSize}, {totalSize}: sizes such as “1,2 GB”">
+        {readCount} von {fileCount} · {readSize} von {totalSize}
+      </Trans>
       {fileName && (
-        <span className={styles.fileInHand} title={path}>
-          <Trans comment="While collecting; {fileName}: name of the file being read right now">gerade {fileName}</Trans>
-        </span>
+        <>
+          {" · "}
+          <Trans comment="While collecting; {fileName}: name of the file being read right now">
+            gerade{" "}
+            <code className={styles.fileInHand} title={path}>
+              {fileName}
+            </code>
+          </Trans>
+        </>
       )}
       {reusedCount > 0 && (
-        <span>
+        <>
+          {" · "}
           <Plural
             comment="While collecting: files that an earlier, cancelled attempt had read already"
             value={reusedCount}
             one="# schon beim letzten Versuch gelesen"
             other="# schon beim letzten Versuch gelesen"
           />
-        </span>
+        </>
       )}
-    </span>
+    </small>
   );
 }

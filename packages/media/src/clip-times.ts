@@ -47,7 +47,7 @@ export const END_STAMP_UNCERTAINTY_MS = toMilliseconds({ seconds: 3 });
 
 /** The evidence from the general creation_time, as long as it is still read as the start of recording. */
 const isCreationTime = (evidence: EvidenceDraft) =>
-  evidence.kind === "metadata" && evidence.raw.startsWith("creation_time=") && evidence.atMediaMs === 0;
+  evidence.evidenceKind === "metadata" && evidence.raw.startsWith("creation_time=") && evidence.atMediaMs === 0;
 
 /** Distance to the nearest multiple of a quarter hour (time zones), at most 14 hours; otherwise Infinity. */
 function getGridResidual(offsetMs: number, grid: boolean): number {
@@ -65,7 +65,7 @@ export function detectCreationTimeMeaning(
   candidate: Pick<ImportCandidate, "evidence" | "durationMs">,
 ): "start" | "end" | null {
   const creationTime = candidate.evidence.find(isCreationTime);
-  const name = candidate.evidence.find((evidence) => evidence.kind === "filename");
+  const name = candidate.evidence.find((evidence) => evidence.evidenceKind === "filename");
   const durationMs = candidate.durationMs;
   if (!creationTime || !name || !durationMs || name.uncertaintyMs > 1_000) return null;
   const bothHaveEpochMs = creationTime.epochMs != null && name.epochMs != null;
@@ -174,7 +174,7 @@ function toTimedClip(candidate: ImportCandidate, index: number): TimedClip | nul
   const timecode = probe?.tags["timecode"];
   const rate = probe?.frameRate;
   // The most precise clock evidence at the start of the file: Apple, camera XML or creation_time.
-  const base = candidate.evidence.find((evidence) => evidence.kind === "metadata" && evidence.atMediaMs === 0);
+  const base = candidate.evidence.find((evidence) => evidence.evidenceKind === "metadata" && evidence.atMediaMs === 0);
   if (!timecode || !rate || !base) return null;
   const nominal = Math.round(rate.num / rate.den);
   const frames = parseTimecodeFrames(timecode, nominal);
@@ -295,7 +295,7 @@ function createTimecodeDraft(
 ): EvidenceDraft {
   const plainDateTimeMs = Math.round(clip.timecodeFromDayStartMs + offset.offsetMs);
   return {
-    kind: "metadata",
+    evidenceKind: "metadata",
     clock: "device",
     atMediaMs: 0,
     plainDateTimeMs,
@@ -319,7 +319,7 @@ export function refineClipTimes(
 ): ImportCandidate[] {
   const byDevice = new Map<string, number[]>();
   candidates.forEach((candidate, index) => {
-    if (candidate.kind !== "video" && candidate.kind !== "audio") return;
+    if (candidate.sourceKind !== "video" && candidate.sourceKind !== "audio") return;
     byDevice.set(candidate.deviceKey, [...(byDevice.get(candidate.deviceKey) ?? []), index]);
   });
   const out = [...candidates];

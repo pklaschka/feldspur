@@ -348,14 +348,20 @@ describe("the spot in the address and the shared playback", () => {
   const recording = createSourceView({
     id: "a1",
     label: "A-01",
-    kind: "audio",
+    sourceKind: "audio",
     fileName: "A-01.wav",
     startPlainDateTimeMs: 36_000_000,
   });
   const sessionView = createSessionView("s1", {
     sources: [
       recording,
-      createSourceView({ id: "p1", label: "F-01", kind: "photo", fileName: "F-01.jpg", startPlainDateTimeMs: null }),
+      createSourceView({
+        id: "p1",
+        label: "F-01",
+        sourceKind: "photo",
+        fileName: "F-01.jpg",
+        startPlainDateTimeMs: null,
+      }),
     ],
     episodes: [{ index: 2, startPlainDateTimeMs: 37_800_000, endPlainDateTimeMs: 38_400_000, sourceLabels: ["A-01"] }],
   });

@@ -168,16 +168,16 @@ interface GapItem {
 function findItemsOutsideEpisodes(sources: Source[], resolvedTimeline: ResolveResult, episodes: Episode[]): GapItem[] {
   const items = [
     ...sources
-      .filter((source) => source.kind !== "audio" && source.kind !== "video")
+      .filter((source) => source.sourceKind !== "audio" && source.sourceKind !== "video")
       .map((source) => ({
         id: source.id,
         isDiaryEntry: false,
         plainDateTimeMs: resolvedTimeline.placements.get(source.id)?.startPlainDateTimeMs,
       })),
-    ...[...resolvedTimeline.diary.values()].map((diaryPlacement) => ({
-      id: diaryPlacement.diaryEntryId,
+    ...[...resolvedTimeline.diaryEntryPlacements.values()].map((diaryEntryPlacement) => ({
+      id: diaryEntryPlacement.diaryEntryId,
       isDiaryEntry: true,
-      plainDateTimeMs: diaryPlacement.notedAtPlainDateTimeMs,
+      plainDateTimeMs: diaryEntryPlacement.notedAtPlainDateTimeMs,
     })),
   ].filter((item): item is GapItem => item.plainDateTimeMs !== undefined);
   const isInEpisode = (plainDateTimeMs: PlainDateTimeMs) =>
@@ -232,7 +232,7 @@ export function computeEpisodes(
   const rangeOptions = { padDurationMs: options.padDurationMs ?? PAD_DURATION_MS, edits: options.edits ?? [] };
   const recordedParts: RecordedPart[] = [];
   for (const source of sources) {
-    if (source.kind !== "audio" && source.kind !== "video") continue;
+    if (source.sourceKind !== "audio" && source.sourceKind !== "video") continue;
     const placement = resolvedTimeline.placements.get(source.id);
     if (!placement || placement.endPlainDateTimeMs <= placement.startPlainDateTimeMs) continue;
     const idleRanges = idleBySource.get(source.id) ?? [];

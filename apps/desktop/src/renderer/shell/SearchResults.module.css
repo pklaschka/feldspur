@@ -37,6 +37,7 @@
   }
 
   .count {
+    font-size: inherit;
     flex: none;
     color: var(--muted);
   }

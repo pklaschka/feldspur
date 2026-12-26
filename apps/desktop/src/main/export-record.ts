@@ -14,7 +14,7 @@ import { isSamePath, log, type getExportFingerprint, type ExportFolderState, typ
 export interface ExportStart {
   sessionId: string;
   folder: string;
-  settings: ExportSettings;
+  exportSettings: ExportSettings;
   fingerprint: ReturnType<typeof getExportFingerprint>;
   montageId: string;
   montageDurationMs: number;
@@ -36,7 +36,7 @@ const EMPTY_FOLDER_STATE: ExportFolderState = {
  * they were (`getExportRecord` goes on naming the last finished one).
  */
 export function createExportRecordSaver(store: ProjectStore, exportStart: ExportStart) {
-  const { sessionId, folder, settings, fingerprint, montageId, montageDurationMs, newestExportedStepNumber } =
+  const { sessionId, folder, exportSettings, fingerprint, montageId, montageDurationMs, newestExportedStepNumber } =
     exportStart;
   const previousExport =
     store.listExportRecords(sessionId).find((exportRecord) => isSamePath(exportRecord.folder, folder)) ?? null;
@@ -50,7 +50,7 @@ export function createExportRecordSaver(store: ProjectStore, exportStart: Export
       // As it was spelled the last time: one folder, one record.
       folder: previousExport?.folder ?? folder,
       durationMs: montageDurationMs,
-      options: settings,
+      exportSettings,
       fingerprint,
       montageId,
       newestExportedStepNumber,

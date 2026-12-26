@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { Peaks } from "@feldspur/core/waveform";
 import type { AlignResult, AnchorView, SessionView } from "../src/shared/api.ts";
-import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
 import { findAnchorRefinement } from "../src/renderer/rooms/timeline/anchorRefinement.ts";
 import { timeline } from "../src/renderer/rooms/timeline/store.ts";
@@ -15,11 +15,11 @@ import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 /** Ties the recorder's A-01 (6:10 in) to the start of the tripod camera's V-01. */
-const ANCHOR = VIEW.anchors[0]!;
+const ANCHOR = SESSION_VIEW.anchors[0]!;
 const createAnchor = (more: Partial<AnchorView>): AnchorView => ({ ...ANCHOR, ...more });
 /** The anchor at a point well inside both files, so the device's waveform can move both ways. */
 const INNER_ANCHOR = createAnchor({ b: { sourceId: ANCHOR.b.sourceId, atMediaMs: 60_000 } });
-const INNER_REFINEMENT = findAnchorRefinement(INNER_ANCHOR, VIEW, 167_000)!;
+const INNER_REFINEMENT = findAnchorRefinement(INNER_ANCHOR, SESSION_VIEW, 167_000)!;
 const createPeaks = (fromMediaMs: number, levels: number[], bucketMs: number): Peaks => ({
   fromMediaMs,
   toMediaMs: fromMediaMs + levels.length * bucketMs,
@@ -41,7 +41,7 @@ describe("fine alignment in the task panel", () => {
     vi.restoreAllMocks();
   });
 
-  const VIEW_WITH_INNER_ANCHOR: SessionView = { ...VIEW, anchors: [INNER_ANCHOR] };
+  const VIEW_WITH_INNER_ANCHOR: SessionView = { ...SESSION_VIEW, anchors: [INNER_ANCHOR] };
   const getWaveformPeaks = async (_sourceId: string, fromMediaMs: number) => createPeaks(fromMediaMs, [0.1], 1_000);
   const getRoom = () => document.querySelector("main")!;
   const getTaskPanel = () => getRoom().querySelector('section[aria-label="Arbeitsbereich"]')!;
@@ -176,7 +176,7 @@ describe("fine alignment in the task panel", () => {
     // Given: the tripod camera's clock follows its first anchor (2:47 ahead); the one aligned here says 2:50
     const otherAnchor = createAnchor({ id: "anchor-0" });
     const alignedAnchor = { ...INNER_ANCHOR, anchorOffsetMs: 170_000 };
-    await openRefinement({ getSession: async () => ({ ...VIEW, anchors: [alignedAnchor, otherAnchor] }) });
+    await openRefinement({ getSession: async () => ({ ...SESSION_VIEW, anchors: [alignedAnchor, otherAnchor] }) });
 
     // When
     await pressOnSlider("ArrowLeft", true);
@@ -278,7 +278,7 @@ describe("fine alignment in the task panel", () => {
 
   it("keeps the waveform inside its recording", async () => {
     // Given: the anchor at the very start of the device's file
-    await openApp(ROOM, PROJECT, { getSession: async () => VIEW, getWaveformPeaks });
+    await openApp(ROOM, PROJECT, { getSession: async () => SESSION_VIEW, getWaveformPeaks });
     await click(getMenuItem("Fein abgleichen…"));
 
     // When: the waveform is pushed to the right, where the file has no earlier point
@@ -372,11 +372,14 @@ describe("fine alignment in the task panel", () => {
 
   it("offers fine alignment in the menu of a clock only for an anchor between two recordings", async () => {
     // Given: the photo camera's clock is set by an anchor between a recording and a photo
-    const photo = VIEW.sources.find((source) => source.deviceId === "camera")!;
+    const photo = SESSION_VIEW.sources.find((source) => source.deviceId === "camera")!;
     const photoAnchor = createAnchor({ b: { sourceId: photo.id, atMediaMs: 0 } });
 
     // When
-    await openApp(ROOM, PROJECT, { getSession: async () => ({ ...VIEW, anchors: [photoAnchor] }), getWaveformPeaks });
+    await openApp(ROOM, PROJECT, {
+      getSession: async () => ({ ...SESSION_VIEW, anchors: [photoAnchor] }),
+      getWaveformPeaks,
+    });
 
     // Then
     expect(getMenuItem("Anker ansehen oder löschen…")).toBeDefined();
@@ -476,8 +479,8 @@ describe("fine alignment in the task panel", () => {
 
   it("aligns a suggestion from listening and replaces it with the refined anchor", async () => {
     // Given: the suggestion that the phone goes 0:12 ahead is listened to
-    const replaceAnchor = vi.fn(async () => VIEW);
-    await openApp(ROOM, PROJECT, { getSession: async () => VIEW, getWaveformPeaks, replaceAnchor });
+    const replaceAnchor = vi.fn(async () => SESSION_VIEW);
+    await openApp(ROOM, PROJECT, { getSession: async () => SESSION_VIEW, getWaveformPeaks, replaceAnchor });
     const phoneRow = [...getTaskPanel().querySelectorAll("tbody tr")].find((row) =>
       row.textContent.includes("Handy Testperson A"),
     )!;
@@ -507,7 +510,7 @@ describe("fine alignment in the task panel", () => {
 
   it("shows where the suggestion puts the clock before anything is moved", async () => {
     // Given
-    await openApp(ROOM, PROJECT, { getSession: async () => VIEW, getWaveformPeaks });
+    await openApp(ROOM, PROJECT, { getSession: async () => SESSION_VIEW, getWaveformPeaks });
 
     // When
     await settleAfter(() =>
@@ -521,7 +524,7 @@ describe("fine alignment in the task panel", () => {
 
   it("closes itself when the anchor is gone from the session", async () => {
     // Given
-    const removeAnchor = vi.fn(async () => ({ ...VIEW, anchors: [] }));
+    const removeAnchor = vi.fn(async () => ({ ...SESSION_VIEW, anchors: [] }));
     await openApp(`${ROOM}?anchor=${INNER_ANCHOR.id}`, PROJECT, {
       getSession: async () => VIEW_WITH_INNER_ANCHOR,
       getWaveformPeaks,

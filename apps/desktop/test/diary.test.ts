@@ -26,7 +26,7 @@ let folder: string;
 let store: ProjectStore;
 beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), "feldspur-diary-"));
-  store = ProjectStore.create(join(folder, "t.feldspur"), { name: "Test" });
+  store = ProjectStore.create(join(folder, "t.feldspur"), { projectName: "Test" });
 });
 afterEach(() => {
   store.close();
@@ -40,7 +40,7 @@ function seed() {
   const base = {
     sessionId: session.id,
     deviceId: dev.id,
-    kind: "diary" as const,
+    sourceKind: "diary" as const,
     originalPath: "/x",
     sizeBytes: 1,
     metadata: {},
@@ -60,13 +60,13 @@ describe("Typing up the diary", () => {
     patchDiaryEntry(store, lowerDiaryEntry.id, {
       notedAtPlainTimeString: "14:23",
       shortText: "Streit am Käsestand",
-      mode: "short",
+      diaryEntryMode: "short",
     });
     patchDiaryEntry(store, upperDiaryEntry.id, {
       notedAtPlainTimeString: "14:05",
       lookbackMinutes: 5,
       fullText: "Ankunft, viel los.",
-      mode: "full",
+      diaryEntryMode: "full",
     });
     const sessionView = getSessionView(store, session.id);
     // Then: they are numbered by position on the page, top first
@@ -210,15 +210,17 @@ describe("Typing up the diary", () => {
     const { session, p1, p2 } = seed();
     // When: the first entry is created, then it is “Nur Scan”, because nobody has worked on one yet
     const firstDiaryEntry = createDiaryEntry(store, p1.id, { x: 0, y: 0, width: 1, height: 0.3 }).diaryEntry;
-    expect(firstDiaryEntry.mode).toBe("scan");
+    expect(firstDiaryEntry.diaryEntryMode).toBe("scan");
     // When: it is switched to full text, the next one comes as full text
-    patchDiaryEntry(store, firstDiaryEntry.id, { mode: "full" });
+    patchDiaryEntry(store, firstDiaryEntry.id, { diaryEntryMode: "full" });
     const secondDiaryEntry = createDiaryEntry(store, p1.id, { x: 0, y: 0.4, width: 1, height: 0.3 }).diaryEntry;
-    expect(secondDiaryEntry.mode).toBe("full");
+    expect(secondDiaryEntry.diaryEntryMode).toBe("full");
     // When: the second one is switched to “Nur Scan” (scan only)
-    patchDiaryEntry(store, secondDiaryEntry.id, { mode: "scan" });
+    patchDiaryEntry(store, secondDiaryEntry.id, { diaryEntryMode: "scan" });
     // When: one is created on the next page, the last typed-up one counts, not the scan
-    expect(createDiaryEntry(store, p2.id, { x: 0, y: 0, width: 1, height: 0.3 }).diaryEntry.mode).toBe("full");
+    expect(createDiaryEntry(store, p2.id, { x: 0, y: 0, width: 1, height: 0.3 }).diaryEntry.diaryEntryMode).toBe(
+      "full",
+    );
     // When: one is created in another session, then “Nur Scan” again
     const other = store.addSession({ title: "Zweiter Tag", date: "2026-09-15", place: "", extra: {} });
     const dev = store.addDevice({ sessionId: other.id, label: "Tagebuch" });
@@ -229,9 +231,11 @@ describe("Typing up the diary", () => {
       deviceId: dev.id,
       sha256: "3".padStart(64, "0"),
     });
-    expect(createDiaryEntry(store, p3.id, { x: 0, y: 0, width: 1, height: 0.3 }).diaryEntry.mode).toBe("scan");
+    expect(createDiaryEntry(store, p3.id, { x: 0, y: 0, width: 1, height: 0.3 }).diaryEntry.diaryEntryMode).toBe(
+      "scan",
+    );
     // When: one without a scan is created there, then full text
-    expect(createDiaryEntryWithoutScan(store, other.id).mode).toBe("full");
+    expect(createDiaryEntryWithoutScan(store, other.id).diaryEntryMode).toBe("full");
     expect(getSessionView(store, session.id).diaryEntries).toHaveLength(3);
   });
 
@@ -280,14 +284,14 @@ describe("Whether a diary entry counts as typed up", () => {
   }
 
   it.each`
-    action                                     | patch                                     | expected
-    ${"noting its time"}                       | ${{ notedAtPlainTimeString: "10:12" }}    | ${false}
-    ${"choosing “Nur Scan”"}                   | ${{ mode: "scan" }}                       | ${true}
-    ${"choosing “Volltext” without text"}      | ${{ mode: "full" }}                       | ${false}
-    ${"saving only whitespace"}                | ${{ mode: "full", fullText: " \n" }}      | ${false}
-    ${"saving text of the chosen form"}        | ${{ mode: "full", fullText: "Ankunft" }}  | ${true}
-    ${"saving text of the form not chosen"}    | ${{ mode: "full", shortText: "Ankunft" }} | ${false}
-    ${"saving text without choosing its form"} | ${{ fullText: "Ankunft" }}                | ${false}
+    action                                     | patch                                               | expected
+    ${"noting its time"}                       | ${{ notedAtPlainTimeString: "10:12" }}              | ${false}
+    ${"choosing “Nur Scan”"}                   | ${{ diaryEntryMode: "scan" }}                       | ${true}
+    ${"choosing “Volltext” without text"}      | ${{ diaryEntryMode: "full" }}                       | ${false}
+    ${"saving only whitespace"}                | ${{ diaryEntryMode: "full", fullText: " \n" }}      | ${false}
+    ${"saving text of the chosen form"}        | ${{ diaryEntryMode: "full", fullText: "Ankunft" }}  | ${true}
+    ${"saving text of the form not chosen"}    | ${{ diaryEntryMode: "full", shortText: "Ankunft" }} | ${false}
+    ${"saving text without choosing its form"} | ${{ fullText: "Ankunft" }}                          | ${false}
   `("is $expected after $action", ({ patch, expected }) => {
     const { id, isTranscribed } = seedUntouchedDiaryEntry();
     expect(isTranscribed()).toBe(false);
@@ -297,7 +301,7 @@ describe("Whether a diary entry counts as typed up", () => {
 
   it("stays when the text is emptied, until it is taken back", () => {
     const { id, isTranscribed } = seedUntouchedDiaryEntry();
-    patchDiaryEntry(store, id, { mode: "short", shortText: "Ankunft" });
+    patchDiaryEntry(store, id, { diaryEntryMode: "short", shortText: "Ankunft" });
     patchDiaryEntry(store, id, { shortText: "" });
     expect(isTranscribed()).toBe(true);
     setDiaryEntryTranscribed(store, id, false);
@@ -307,16 +311,16 @@ describe("Whether a diary entry counts as typed up", () => {
   it("is taken back by changing to a form without text, and comes back with a form that has one", () => {
     const { id, isTranscribed } = seedUntouchedDiaryEntry();
     // Given: “Nur Scan” was chosen
-    patchDiaryEntry(store, id, { mode: "scan" });
+    patchDiaryEntry(store, id, { diaryEntryMode: "scan" });
     // When: “Volltext” is chosen while it is empty
-    patchDiaryEntry(store, id, { mode: "full" });
+    patchDiaryEntry(store, id, { diaryEntryMode: "full" });
     // Then: the entry waits again
     expect(isTranscribed()).toBe(false);
     // When: a short form is typed, then “Volltext” and “Kurzform” chosen in turn
-    patchDiaryEntry(store, id, { mode: "short", shortText: "Ankunft" });
-    patchDiaryEntry(store, id, { mode: "full" });
+    patchDiaryEntry(store, id, { diaryEntryMode: "short", shortText: "Ankunft" });
+    patchDiaryEntry(store, id, { diaryEntryMode: "full" });
     expect(isTranscribed()).toBe(false);
-    patchDiaryEntry(store, id, { mode: "short" });
+    patchDiaryEntry(store, id, { diaryEntryMode: "short" });
     expect(isTranscribed()).toBe(true);
     // And: the title alone decides nothing
     patchDiaryEntry(store, id, { title: "Ankunft am Tor" });
@@ -325,7 +329,7 @@ describe("Whether a diary entry counts as typed up", () => {
 
   it("is undone together with the text that set it", () => {
     const { id, isTranscribed } = seedUntouchedDiaryEntry();
-    store.history.record("Tagebucheintrag geändert", () => patchDiaryEntry(store, id, { mode: "scan" }));
+    store.history.record("Tagebucheintrag geändert", () => patchDiaryEntry(store, id, { diaryEntryMode: "scan" }));
     expect(isTranscribed()).toBe(true);
     store.history.undo();
     expect(isTranscribed()).toBe(false);

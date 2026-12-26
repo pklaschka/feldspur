@@ -10,7 +10,7 @@ import type { DeviceView, SourceView } from "../../../../shared/api.ts";
 /** One piece of time evidence the researcher may let apply: a choice under “Welche Uhrzeit gilt?”. */
 export interface ConflictChoice {
   evidenceId: string;
-  kind: EvidenceKind;
+  evidenceKind: EvidenceKind;
   /** Where the file would begin if this piece applied. */
   startPlainDateTimeMs: number;
   /** How precise the place would be (±). */
@@ -27,16 +27,16 @@ export interface ConflictChoice {
  * still disagree. Switched-off evidence and the decision itself (“Von dir geprüft”) are no choices.
  */
 export function getConflictChoices(source: SourceView): ConflictChoice[] {
-  const basisId = source.decision?.basisId ?? null;
+  const placementBasisId = source.decision?.placementBasisId ?? null;
   const choices: ConflictChoice[] = [];
   for (const evidence of source.evidence) {
     const { compare } = evidence;
-    if (!compare || !evidence.enabled || evidence.kind === "checked") continue;
-    const isCurrent = basisId === null ? evidence.chosen : evidence.id === basisId;
+    if (!compare || !evidence.enabled || evidence.evidenceKind === "checked") continue;
+    const isCurrent = placementBasisId === null ? evidence.chosen : evidence.id === placementBasisId;
     if (!isCurrent && compare.verdict !== "conflict") continue;
     choices.push({
       evidenceId: evidence.id,
-      kind: evidence.kind,
+      evidenceKind: evidence.evidenceKind,
       startPlainDateTimeMs: compare.startPlainDateTimeMs,
       uncertaintyMs: compare.uncertaintyMs,
       moveMs: compare.differenceMs,
@@ -90,7 +90,7 @@ export function getLikelyCause(
   choices: readonly ConflictChoice[],
   device: DeviceView | null,
 ): LikelyCause | null {
-  const metadataChoice = choices.find((choice) => choice.kind === "metadata");
+  const metadataChoice = choices.find((choice) => choice.evidenceKind === "metadata");
   // How the device's metadata are read now: as settled, or as detected while the setting is “auto”.
   const stampMeaning = device?.stampMeaning === "auto" ? device.detectedStampMeaning : device?.stampMeaning;
   if (metadataChoice && source.durationMs !== null && source.durationMs > 0 && stampMeaning !== "end") {

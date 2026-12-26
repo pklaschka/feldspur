@@ -118,7 +118,7 @@ function DeviceChoiceForm(props: {
         legend={t({ comment: "Moving a file: name of the group of choices", message: "Zielgerät" })}
         value={chosenDeviceId}
         onChange={setChosenDeviceId}
-        options={[
+        choices={[
           ...props.sessionView.allDevices
             .filter((device) => device.id !== sharedDeviceId)
             .map((device) => ({ value: device.id, label: device.label })),

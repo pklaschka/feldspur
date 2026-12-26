@@ -5,7 +5,7 @@
  */
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { PROJECT, SESSION_ID, VIEW, VIEW_WITH_PHOTO_STACK } from "../src/renderer/gallery/fixtures.ts";
+import { PROJECT, SESSION_ID, SESSION_VIEW, VIEW_WITH_PHOTO_STACK } from "../src/renderer/gallery/fixtures.ts";
 import { createFailure } from "../src/renderer/gallery/errors.tsx";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
@@ -13,7 +13,7 @@ import { getContextChoice } from "../src/renderer/files/index.ts";
 import { getPages, getPredecessors } from "../src/renderer/rooms/material/fileTasks.ts";
 import { click, closeApps, openApp, settle, type } from "./shell-app.tsx";
 
-const sessionView = VIEW;
+const sessionView = SESSION_VIEW;
 const ROOM = `/session/${SESSION_ID}/material`;
 const getSource = (id: string) => sessionView.sources.find((candidate) => candidate.id === id)!;
 
@@ -204,7 +204,9 @@ describe("the dialogs of a file", () => {
       getSession: async () => ({
         ...VIEW_WITH_PHOTO_STACK,
         // Without the many other photos, so the device's list is not folded.
-        sources: VIEW_WITH_PHOTO_STACK.sources.filter(({ id, kind }) => kind !== "photo" || ["f2", "f3"].includes(id)),
+        sources: VIEW_WITH_PHOTO_STACK.sources.filter(
+          ({ id, sourceKind }) => sourceKind !== "photo" || ["f2", "f3"].includes(id),
+        ),
       }),
       setMainImage,
     });

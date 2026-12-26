@@ -134,7 +134,7 @@ function getChangeGroups(store: ProjectStore, sessionId: string, steps: readonly
     steps: labelSteps,
     staleReason: { staleReasonKind: "changeLogSteps", newestStep: labelSteps[0]!, stepCount: labelSteps.length },
   }));
-  const getNewestStepNumber = (group: ChangeGroup) => group.steps[0]?.step ?? 0;
+  const getNewestStepNumber = (group: ChangeGroup) => group.steps[0]?.stepNumber ?? 0;
   return [...outcomeGroups, ...labelGroups].toSorted((a, b) => getNewestStepNumber(b) - getNewestStepNumber(a));
 }
 
@@ -151,7 +151,7 @@ function getNewestExportedStepNumber(store: ProjectStore, lastExport: ExportReco
   const newestStepBefore = store.history
     .getLoggedStepTimes()
     .findLast(({ at }) => Temporal.Instant.compare(at, exportStartedAt) < 0);
-  return newestStepBefore?.step ?? 0;
+  return newestStepBefore?.stepNumber ?? 0;
 }
 
 /**

@@ -58,7 +58,7 @@ function setTooltips(
     const tooltip = tooltipByViewerAction[control.dataset.viewerAction as EmbeddedViewerActionName];
     if (!tooltip) continue;
     // The parts first: a tooltip that is open is written anew as soon as the title changes.
-    control.dataset.tooltipParts = JSON.stringify(tooltip.parts);
+    control.dataset.tooltipParts = JSON.stringify(tooltip.tooltipParts);
     control.title = tooltip.text;
   }
 }

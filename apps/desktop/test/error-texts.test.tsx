@@ -205,7 +205,7 @@ describe("Aggregate errors", () => {
   it("names how many out of how many, and each individual error with its own sentence", () => {
     const shown = getShownError(createCollectedError(), i18n);
     expect(shown.title).toBe("2 von 40 Dateien ließen sich nicht einsammeln.");
-    expect(shown.parts.map((part) => part.title)).toEqual([
+    expect(shown.individualErrors.map((part) => part.title)).toEqual([
       "ZOOM0007.WAV: Die Datei ließ sich nicht lesen.",
       "Kamera 2: Der Ordner ließ sich nicht öffnen.",
     ]);

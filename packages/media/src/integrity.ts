@@ -353,12 +353,12 @@ export function getExportVerdict(
   checks: FileCheck[],
   options: { video: boolean },
 ): { blocking: FileCheck[]; warnings: FileCheck[] } {
-  const kind = new Map(sources.map((source) => [source.id, source.kind]));
+  const sourceKindById = new Map(sources.map((source) => [source.id, source.sourceKind]));
   const blocking: FileCheck[] = [];
   const warnings: FileCheck[] = [];
   for (const fileCheck of checks) {
     if (fileCheck.state === "ok" || fileCheck.state === "unchecked") continue;
-    const sourceKind = kind.get(fileCheck.sourceId);
+    const sourceKind = sourceKindById.get(fileCheck.sourceId);
     // Without the file the export aborts: the session transcript needs images, the montage video audio and video.
     const needed =
       sourceKind === "photo" ||

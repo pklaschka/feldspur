@@ -5,7 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SessionView } from "../src/shared/api.ts";
-import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { getSessionPlainDateTimeMs } from "../src/renderer/gallery/material-fixture.ts";
 import { addDays } from "@feldspur/core/time";
 import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
@@ -23,24 +23,24 @@ import { click, closeApps, getToasts, openApp, press, settleAfter, type } from "
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
-const getSource = (id: string) => VIEW.sources.find((source) => source.id === id)!;
+const getSource = (id: string) => SESSION_VIEW.sources.find((source) => source.id === id)!;
 const PHOTO = getSource("f9");
 const TRIPOD_VIDEO = getSource("v1");
 const RECORDER_AUDIO = getSource("a1");
 
 /** The session after an anchor tied the camera's photo to the tripod's video. */
 const AFTER_ANCHOR: SessionView = {
-  ...VIEW,
-  devices: VIEW.devices.map((device) =>
+  ...SESSION_VIEW,
+  devices: SESSION_VIEW.devices.map((device) =>
     device.id === "camera" ? { ...device, offsetMs: 694_000, offsetBasis: "anchor" } : device,
   ),
-  allDevices: VIEW.allDevices.map((device) =>
+  allDevices: SESSION_VIEW.allDevices.map((device) =>
     device.id === "camera" ? { ...device, offsetMs: 694_000, offsetBasis: "anchor" } : device,
   ),
   anchors: [
-    ...VIEW.anchors,
+    ...SESSION_VIEW.anchors,
     {
-      ...VIEW.anchors[0]!,
+      ...SESSION_VIEW.anchors[0]!,
       id: "by-hand",
       kind: "manual",
       a: { sourceId: "v1", atMediaMs: 0 },
@@ -51,7 +51,7 @@ const AFTER_ANCHOR: SessionView = {
 
 describe("points of an anchor set by hand", () => {
   it("offers the device's files that lie on the axis, in the order of the axis", () => {
-    expect(findDeviceClockFiles(VIEW, "camera").map((source) => source.label)).toEqual([
+    expect(findDeviceClockFiles(SESSION_VIEW, "camera").map((source) => source.label)).toEqual([
       "F-009",
       "F-010",
       "F-011",
@@ -65,7 +65,7 @@ describe("points of an anchor set by hand", () => {
 
   it("offers only recordings of other devices whose clock is known", () => {
     // The phone's clock is not synced; the tripod's is, the recorder is the reference.
-    expect(findReferenceRecordings(VIEW, "camera").map((source) => source.label)).toEqual([
+    expect(findReferenceRecordings(SESSION_VIEW, "camera").map((source) => source.label)).toEqual([
       "A-01",
       "V-01",
       "V-02",
@@ -73,7 +73,7 @@ describe("points of an anchor set by hand", () => {
       "V-05",
       "A-02",
     ]);
-    expect(findReferenceRecordings(VIEW, "tripod").map((source) => source.label)).toEqual(["A-01", "A-02"]);
+    expect(findReferenceRecordings(SESSION_VIEW, "tripod").map((source) => source.label)).toEqual(["A-01", "A-02"]);
   });
 
   it("starts the search in the recording that ran when the device's clock says the photo was taken", () => {
@@ -133,8 +133,8 @@ describe("points of an anchor set by hand", () => {
     const deviceClockPoint = { source: PHOTO, atMediaMs: 0 };
 
     // Then: a clock in the picture that shows 10:20:47 means the camera runs 1:03 behind
-    expect(getAnchorOffsetMsFromObservedTime(deviceClockPoint, VIEW, "10:20:47")).toBe(-63_000);
-    expect(getAnchorOffsetMsFromObservedTime(deviceClockPoint, VIEW, "10:19")).toBe(44_000);
+    expect(getAnchorOffsetMsFromObservedTime(deviceClockPoint, SESSION_VIEW, "10:20:47")).toBe(-63_000);
+    expect(getAnchorOffsetMsFromObservedTime(deviceClockPoint, SESSION_VIEW, "10:19")).toBe(44_000);
     // And: a time just before midnight is the evening before, not thirteen hours later
     expect(
       getAnchorOffsetMsFromObservedTime(
@@ -147,7 +147,7 @@ describe("points of an anchor set by hand", () => {
           },
           atMediaMs: 0,
         },
-        VIEW,
+        SESSION_VIEW,
         "23:59:44",
       ),
     ).toBe(5 * 60_000);
@@ -162,7 +162,7 @@ describe("points of an anchor set by hand", () => {
 
     // Then: a clock in the picture that shows 10:20:47 means the camera runs two days and 1:03 behind
     const observedPlainDateTimeMs = PHOTO.deviceClockStartPlainDateTimeMs! + 63_000;
-    expect(getAnchorOffsetMsFromObservedTime(deviceClockPoint, VIEW, "10:20:47")).toBe(
+    expect(getAnchorOffsetMsFromObservedTime(deviceClockPoint, SESSION_VIEW, "10:20:47")).toBe(
       addDays(PHOTO.deviceClockStartPlainDateTimeMs!, -2) - observedPlainDateTimeMs,
     );
   });
@@ -184,7 +184,7 @@ describe("points of an anchor set by hand", () => {
     // When: the photo shows a clock at 00:30
     const anchorOffsetMs = getAnchorOffsetMsFromObservedTime(
       deviceClockPoint,
-      { ...VIEW, sources: [nightVideo, deviceClockPoint.source] },
+      { ...SESSION_VIEW, sources: [nightVideo, deviceClockPoint.source] },
       "00:30",
     );
 
@@ -203,19 +203,19 @@ describe("points of an anchor set by hand", () => {
     ${"10:60"}              | ${"no minute of an hour"}
   `("says nothing about the clock for “$observedPlainTimeString” ($why)", ({ observedPlainTimeString }) => {
     expect(
-      getAnchorOffsetMsFromObservedTime({ source: PHOTO, atMediaMs: 0 }, VIEW, observedPlainTimeString),
+      getAnchorOffsetMsFromObservedTime({ source: PHOTO, atMediaMs: 0 }, SESSION_VIEW, observedPlainTimeString),
     ).toBeNull();
   });
 
   it.each`
-    file       | chosenObservedTimeSense | expectedKind | case
-    ${"photo"} | ${"heard"}              | ${"manual"}  | ${"a photo shows the time, whatever was chosen"}
-    ${"video"} | ${"seen"}               | ${"manual"}  | ${"a clock in the picture of a video"}
-    ${"video"} | ${"heard"}              | ${"spoken"}  | ${"a time said in a video"}
-    ${"audio"} | ${"seen"}               | ${"spoken"}  | ${"a sound recording says the time, whatever was chosen"}
+    file       | chosenObservedTimeSense | expectedEvidenceKind | case
+    ${"photo"} | ${"heard"}              | ${"manual"}          | ${"a photo shows the time, whatever was chosen"}
+    ${"video"} | ${"seen"}               | ${"manual"}          | ${"a clock in the picture of a video"}
+    ${"video"} | ${"heard"}              | ${"spoken"}          | ${"a time said in a video"}
+    ${"audio"} | ${"seen"}               | ${"spoken"}          | ${"a sound recording says the time, whatever was chosen"}
   `(
-    "hands the main process a time of kind $expectedKind for $case",
-    ({ file, chosenObservedTimeSense, expectedKind }) => {
+    "hands the main process a time of kind $expectedEvidenceKind for $case",
+    ({ file, chosenObservedTimeSense, expectedEvidenceKind }) => {
       // Given
       const source = { photo: PHOTO, video: TRIPOD_VIDEO, audio: RECORDER_AUDIO }[file as "photo" | "video" | "audio"];
       const atMediaMs = file === "photo" ? 0 : 12_500;
@@ -238,9 +238,9 @@ describe("points of an anchor set by hand", () => {
         note: "Turmuhr",
       };
       expect(timeEvidenceInput).toEqual(
-        expectedKind === "manual"
-          ? { ...typedTime, kind: "manual", origin: "read", syncDevice: true }
-          : { ...typedTime, kind: "spoken" },
+        expectedEvidenceKind === "manual"
+          ? { ...typedTime, evidenceKind: "manual", origin: "read", syncDevice: true }
+          : { ...typedTime, evidenceKind: "spoken" },
       );
     },
   );
@@ -263,19 +263,19 @@ describe("“Anker setzen” in the task panel", () => {
     [...getTaskPanel().querySelectorAll("label")].find((label) => label.textContent === text)!.querySelector("input");
   const getObservedTimeField = () => getTaskPanel().querySelector<HTMLInputElement>('input[inputmode="numeric"]')!;
   const openAnchorFlow = async (calls: Parameters<typeof openApp>[2] = {}) => {
-    await openApp(ROOM, PROJECT, { getSession: async () => VIEW, ...calls });
+    await openApp(ROOM, PROJECT, { getSession: async () => SESSION_VIEW, ...calls });
     await click(getButton(getClockRow("Fotos Gehege"), "Anker setzen"));
   };
 
   it("says what the device's clock showed for a photo that lies by a time typed by hand, not that time", async () => {
     // Given: the photo lies at 10:30, typed by hand, while the camera's clock showed 10:19:44 for it
     const sessionView: SessionView = {
-      ...VIEW,
-      sources: VIEW.sources.map((source) =>
+      ...SESSION_VIEW,
+      sources: SESSION_VIEW.sources.map((source) =>
         source.id === PHOTO.id
           ? {
               ...source,
-              basisKind: "manual",
+              placementBasisKind: "manual",
               placementClock: "reference",
               startPlainDateTimeMs: getSessionPlainDateTimeMs(10, 30),
               endPlainDateTimeMs: getSessionPlainDateTimeMs(10, 30),
@@ -293,7 +293,7 @@ describe("“Anker setzen” in the task panel", () => {
 
   it("offers the anchor next to “Uhr stimmt” for a clock without a sync", async () => {
     // When
-    await openApp(ROOM, PROJECT, { getSession: async () => VIEW });
+    await openApp(ROOM, PROJECT, { getSession: async () => SESSION_VIEW });
 
     // Then
     const row = getClockRow("Fotos Gehege");
@@ -305,10 +305,10 @@ describe("“Anker setzen” in the task panel", () => {
   it("makes the anchor the way on once the search found nothing for a device", async () => {
     // Given: all audio tracks were compared, no suggestion for the phone
     const sessionView: SessionView = {
-      ...VIEW,
-      sources: VIEW.sources.map((source) => ({
+      ...SESSION_VIEW,
+      sources: SESSION_VIEW.sources.map((source) => ({
         ...source,
-        hasAudioAnalysis: source.kind === "audio" || source.kind === "video",
+        hasAudioAnalysis: source.sourceKind === "audio" || source.sourceKind === "video",
       })),
       proposals: [],
     };
@@ -397,8 +397,8 @@ describe("“Anker setzen” in the task panel", () => {
   it("says why no anchor can be set for a device without a file on the axis", async () => {
     // Given: none of the camera's files carries a time of its clock
     const sessionView: SessionView = {
-      ...VIEW,
-      sources: VIEW.sources.map((source) =>
+      ...SESSION_VIEW,
+      sources: SESSION_VIEW.sources.map((source) =>
         source.deviceId === "camera" ? { ...source, deviceClockStartPlainDateTimeMs: null } : source,
       ),
     };
@@ -416,8 +416,8 @@ describe("“Anker setzen” in the task panel", () => {
     // Given: no clock is the reference or synced yet
     const addAnchor = vi.fn(async () => AFTER_ANCHOR);
     const sessionView: SessionView = {
-      ...VIEW,
-      devices: VIEW.devices.map((device) => ({ ...device, isReference: false, offsetMs: null })),
+      ...SESSION_VIEW,
+      devices: SESSION_VIEW.devices.map((device) => ({ ...device, isReference: false, offsetMs: null })),
     };
     await openAnchorFlow({ getSession: async () => sessionView, addAnchor });
 
@@ -475,8 +475,8 @@ describe("“Anker setzen” in the task panel", () => {
   it("sets the clock by a time that is read in the photo, without a second recording", async () => {
     // Given
     const afterTime: SessionView = {
-      ...VIEW,
-      devices: VIEW.devices.map((device) =>
+      ...SESSION_VIEW,
+      devices: SESSION_VIEW.devices.map((device) =>
         device.id === "camera" ? { ...device, offsetMs: -63_000, offsetBasis: "manual" } : device,
       ),
     };
@@ -524,7 +524,7 @@ describe("“Anker setzen” in the task panel", () => {
     // Then
     expect(addTimeEvidence).toHaveBeenCalledExactlyOnceWith({
       sourceId: "f9",
-      kind: "manual",
+      evidenceKind: "manual",
       origin: "read",
       syncDevice: true,
       plainTimeString: "10:20:47",
@@ -563,9 +563,9 @@ describe("“Anker setzen” in the task panel", () => {
   it("hands a time heard in a recording of the device to the main process as said at that point", async () => {
     // Given: the phone's first file on the axis is a video, and no suggestion waits for the phone
     const sessionView: SessionView = {
-      ...VIEW,
-      sources: VIEW.sources.map((source) =>
-        source.deviceId === "phone" && source.kind === "photo"
+      ...SESSION_VIEW,
+      sources: SESSION_VIEW.sources.map((source) =>
+        source.deviceId === "phone" && source.sourceKind === "photo"
           ? { ...source, deviceClockStartPlainDateTimeMs: null }
           : source,
       ),
@@ -600,7 +600,7 @@ describe("“Anker setzen” in the task panel", () => {
     // Then
     expect(addTimeEvidence).toHaveBeenCalledExactlyOnceWith({
       sourceId: "v3",
-      kind: "spoken",
+      evidenceKind: "spoken",
       plainTimeString: "10:24:00",
       atMediaPosition: "0.000",
       precision: "exact",
@@ -614,9 +614,9 @@ describe("“Anker setzen” in the task panel", () => {
   it("hands a clock seen in a video of the device to the main process as read off at that point", async () => {
     // Given: the phone's first file on the axis is a video
     const sessionView: SessionView = {
-      ...VIEW,
-      sources: VIEW.sources.map((source) =>
-        source.deviceId === "phone" && source.kind === "photo"
+      ...SESSION_VIEW,
+      sources: SESSION_VIEW.sources.map((source) =>
+        source.deviceId === "phone" && source.sourceKind === "photo"
           ? { ...source, deviceClockStartPlainDateTimeMs: null }
           : source,
       ),
@@ -646,7 +646,7 @@ describe("“Anker setzen” in the task panel", () => {
     // Then: it is recorded as read off a clock at that point, not as said
     expect(addTimeEvidence).toHaveBeenCalledExactlyOnceWith({
       sourceId: "v3",
-      kind: "manual",
+      evidenceKind: "manual",
       origin: "read",
       syncDevice: true,
       plainTimeString: "10:24:00",
@@ -693,7 +693,7 @@ describe("“Anker setzen” in the task panel", () => {
 
   it("forgets the flow as the room is left", async () => {
     // Given
-    const { history } = await openApp(ROOM, PROJECT, { getSession: async () => VIEW });
+    const { history } = await openApp(ROOM, PROJECT, { getSession: async () => SESSION_VIEW });
     await click(getButton(getClockRow("Fotos Gehege"), "Anker setzen"));
 
     // When
@@ -721,9 +721,9 @@ describe("the space bar in “Anker setzen”", () => {
    * The phone's photos carry no reading of its clock, so the flow starts on its video and both panes show a recording.
    */
   const VIEW_WITH_PHONE_VIDEO: SessionView = {
-    ...VIEW,
-    sources: VIEW.sources.map((source) =>
-      source.deviceId === "phone" && source.kind === "photo"
+    ...SESSION_VIEW,
+    sources: SESSION_VIEW.sources.map((source) =>
+      source.deviceId === "phone" && source.sourceKind === "photo"
         ? { ...source, deviceClockStartPlainDateTimeMs: null }
         : source,
     ),

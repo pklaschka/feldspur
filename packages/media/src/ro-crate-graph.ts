@@ -4,7 +4,7 @@
  * under construction with its head, and the software that made it.
  */
 
-import { findLicenseDescription, type DatasetContributor, type DatasetPerson } from "./dataset.ts";
+import { findLicenseDescription, type DatasetContributor, type DatasetLicense, type DatasetPerson } from "./dataset.ts";
 
 /** Feldspur's project page, the `url` in CITATION.cff. RO-Crate requires a `url` even if the identifier is a DOI. */
 const SOFTWARE_PAGE_URL = "https://purl.archive.org/feldspur";
@@ -53,14 +53,14 @@ const MEDIA_TYPE: [RegExp, string][] = [
 export const findMediaType = (name: string) => MEDIA_TYPE.find(([pattern]) => pattern.test(name))?.[1];
 
 /**
- * Identifier of a file in the folder: its path as a URI, each piece encoded on its own. `encodeURI` would leave “#” and
+ * Identifier of a file in the folder: its path as a URI, each segment encoded on its own. `encodeURI` would leave “#” and
  * “?”, and everything after them would no longer count as part of the name (“Markt_#2.docx”). Letters beyond ASCII stay
  * as they are, as RO-Crate 1.2 recommends (“Straßenfest.docx”).
  */
 export function toCrateId(path: string): string {
   return path
     .split("/")
-    .map((pathPiece) => encodeURIComponent(pathPiece).replace(/(?:%[89A-F][0-9A-F])+/g, decodeURIComponent))
+    .map((pathSegment) => encodeURIComponent(pathSegment).replace(/(?:%[89A-F][0-9A-F])+/g, decodeURIComponent))
     .join("/");
 }
 
@@ -184,7 +184,7 @@ export function addCrateHead(add: (node: Node) => unknown, metadataFileName: str
  */
 export function addLicenseNode(
   add: (node: Node) => NodeRef,
-  license: { name: string; url: string | null } | null,
+  license: DatasetLicense | null,
 ): NodeRef | typeof NO_LICENSE {
   if (!license) return NO_LICENSE;
   const description = findLicenseDescription(license.url);

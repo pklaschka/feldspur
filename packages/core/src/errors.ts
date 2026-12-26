@@ -13,8 +13,8 @@
  *
  * ```ts
  * const E = defineErrors("main/session", {
- *   titleEmpty: input(),
- *   dateFormat: input<{ given: string }>(),
+ *   titleEmpty: defineInputError(),
+ *   dateFormat: defineInputError<{ given: string }>(),
  * });
  * throw E.dateFormat({ given: patch.date });
  * ```
@@ -220,15 +220,15 @@ const defineError =
   <P extends ErrorParams = {}>(): ErrorDef<P> => ({ kind });
 
 /** An input does not fit. */
-export const input = defineError("input");
+export const defineInputError = defineError("input");
 /** The action does not fit the state. */
-export const state = defineError("state");
+export const defineStateError = defineError("state");
 /** Something else is running right now. */
-export const busy = defineError("busy");
+export const defineBusyError = defineError("busy");
 /** Something is not (or no longer) there. */
-export const missing = defineError("missing");
+export const defineMissingError = defineError("missing");
 /** The environment does not cooperate. */
-export const outside = defineError("outside");
+export const defineOutsideError = defineError("outside");
 
 /** A registered error: calling it creates it, `code` names the code, `is` recognizes it. */
 export interface ErrorFactory<C extends string, P extends ErrorParams> {

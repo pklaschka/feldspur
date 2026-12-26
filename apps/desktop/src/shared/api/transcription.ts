@@ -11,7 +11,7 @@
 import type { PlainDateTimeMs } from "@feldspur/core/time";
 import type { SourceKind } from "@feldspur/core";
 import type { RecordingTranscriptImportFormat } from "@feldspur/media";
-import type { DiaryEntryKind, DiaryMode, RotationDegrees, Role } from "@feldspur/core/model";
+import type { ContextMode, DiaryEntryKind, DiaryEntryMode, RotationDegrees, Role } from "@feldspur/core/model";
 
 /** Frame on a scanned page, relative 0 … 1. */
 export interface DiaryEntryFrame {
@@ -25,9 +25,9 @@ export interface DiaryEntryFrame {
 
 /**
  * Form of a diary entry in the session transcript: “Nur Scan” (scan only), “Kurzform” (short form) or “Volltext” (full
- * text); the list is `DiaryMode` in `packages/core/src/model.ts`.
+ * text); the list is `DiaryEntryMode` in `packages/core/src/model.ts`.
  */
-export type { DiaryMode } from "@feldspur/core/model";
+export type { ContextMode, DiaryEntryMode } from "@feldspur/core/model";
 
 /**
  * Kind of a diary entry (= „Art des Eintrags“): „Mit Uhrzeit“ (`timed`), „Kontext“ (`context`) or „Randnotiz“
@@ -73,7 +73,7 @@ export interface RecordingTranscriptImportPreview {
 
 /** How a transcript file is imported (`importRecordingTranscript`). */
 export interface RecordingTranscriptImportInput {
-  mode: RecordingTranscriptImportMode;
+  importMode: RecordingTranscriptImportMode;
   /** The file, as the preview named it. */
   path: string;
   /** Speaker abbreviation for the lines whose speaker the file does not name; empty = those stay without one. */
@@ -191,7 +191,7 @@ export interface DiaryEntryView {
   lookbackRange: { startPlainDateTimeMs: number; endPlainDateTimeMs: number } | null;
   /** Own lookback in minutes; null = the session's default. */
   lookbackMinutes: number | null;
-  mode: DiaryMode;
+  diaryEntryMode: DiaryEntryMode;
   shortText: string;
   fullText: string;
   /**
@@ -203,7 +203,7 @@ export interface DiaryEntryView {
   /** Chronology or context (issue #108). */
   role: Role;
   /** „Mit Uhrzeit“, „Kontext“ or „Randnotiz“ (derived from `role` and `marginNoteOfDiaryEntryId`). */
-  kind: DiaryEntryKind;
+  diaryEntryKind: DiaryEntryKind;
   /** For a margin note: the entry with a time it belongs to; null otherwise. */
   marginNoteOfDiaryEntryId: string | null;
   /** The margin notes belonging to this entry, in reading order. */
@@ -238,16 +238,16 @@ export interface ContextView {
   /** “entry:<id>” or “source:<id>”. */
   key: string;
   /** 1 … n in the order of the session transcript. */
-  position: number;
+  contextPosition: number;
   diaryEntryId: string | null;
   sourceId: string | null;
   /** Kind of the source (photo, note …) or “diary” for diary entries and texts without a scan. */
-  kind: SourceKind;
+  sourceKind: SourceKind;
   /** Own title; empty = none. */
   title: string;
   personName: string;
   /** Form of the text: scan only, short form, full text; for photos “scan”, for note files “full”. */
-  mode: DiaryMode;
+  contextMode: ContextMode;
   /** Text as it appears in the document (short form, full text or the content of a text file). */
   text: string;
   /** Text can be edited here (text without a scan). */
@@ -281,13 +281,13 @@ export interface ContextDetails {
 }
 
 /** Change a diary entry; only fields that are set are taken over. */
-export interface DiaryPatch {
+export interface DiaryEntryPatch {
   /** Noted-at time as a time of day (“10:12”); empty = remove. */
   notedAtPlainTimeString?: string;
   /** Title as a context item. */
   title?: string;
   lookbackMinutes?: number | null;
-  mode?: DiaryMode;
+  diaryEntryMode?: DiaryEntryMode;
   shortText?: string;
   fullText?: string;
 }

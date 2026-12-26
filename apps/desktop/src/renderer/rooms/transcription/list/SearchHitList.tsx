@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
@@ -88,7 +89,11 @@ function SearchHitLink(props: { hit: TranscriptionSearchHit; sessionId: string; 
       <span className={styles.text}>
         {hit.speaker && <b className={styles.speaker}>{hit.speaker}</b>}
         {getHighlightedParts(hit.text, props.searchText).map((textPart, partIndex) =>
-          textPart.hit ? <mark key={partIndex}>{textPart.text}</mark> : <span key={partIndex}>{textPart.text}</span>,
+          textPart.hit ? (
+            <mark key={partIndex}>{textPart.text}</mark>
+          ) : (
+            <Fragment key={partIndex}>{textPart.text}</Fragment>
+          ),
         )}
       </span>
     </ListRowLink>

@@ -12,6 +12,7 @@ declare global {
    * `"production"` or, in Vitest, `"test"`.
    */
   interface ImportMeta {
+    // generic: `MODE` is the name Vite gives it.
     readonly env: { readonly DEV: boolean; readonly MODE: string };
   }
 

@@ -108,11 +108,14 @@ function getStem(store: ProjectStore, sessionId: Id, date: string): string {
 export function getBaseName(
   store: ProjectStore,
   {
-    input,
+    timelineInput,
     plan,
-  }: { input: Pick<SessionTranscript["input"], "session">; plan: Pick<SessionTranscript["plan"], "montageMode"> },
+  }: {
+    timelineInput: Pick<SessionTranscript["timelineInput"], "session">;
+    plan: Pick<SessionTranscript["plan"], "montageMode">;
+  },
 ): string {
-  const base = getStem(store, input.session.id, input.session.date);
+  const base = getStem(store, timelineInput.session.id, timelineInput.session.date);
   return plan.montageMode === "episodes" ? `${base}_Episoden` : base;
 }
 
@@ -122,7 +125,7 @@ export function getBaseName(
  * `Originale/` by their checksum.
  */
 export function getProjectFileName(store: ProjectStore): string {
-  return `${toSafeName(store.getMeta("name") || "Projekt")}.feldspur`;
+  return `${toSafeName(store.getMeta("project_name") || "Projekt")}.feldspur`;
 }
 
 /**

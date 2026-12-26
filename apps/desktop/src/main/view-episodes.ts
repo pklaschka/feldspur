@@ -25,12 +25,18 @@ function getLoudSpotsPlainDateTimeMs(basis: SessionViewBasis): PlainDateTimeMs[]
  *   no recording; `gaps` then empty.
  */
 export function getEpisodeAndGapViews(basis: SessionViewBasis): { episodes: EpisodeView[] | null; gaps: GapView[] } {
-  const { input, resolvedTimeline, analyses } = basis;
-  const recordings = input.sources.filter((source) => source.kind === "audio" || source.kind === "video");
+  const { timelineInput, resolvedTimeline, analyses } = basis;
+  const recordings = timelineInput.sources.filter(
+    (source) => source.sourceKind === "audio" || source.sourceKind === "video",
+  );
   // Videos without an audio track have nothing to analyse: if there are no others, the episodes are as they run.
   const isAnalysisAwaited = !analyses.length && (recordings.length === 0 || recordings.some(isRecordingWithSound));
-  if (!input.session.episodes || isAnalysisAwaited) return { episodes: null, gaps: [] };
-  const sessionEpisodes = getSessionEpisodes(basis.store, basis.sessionId, { input, resolvedTimeline, analyses });
+  if (!timelineInput.session.episodes || isAnalysisAwaited) return { episodes: null, gaps: [] };
+  const sessionEpisodes = getSessionEpisodes(basis.store, basis.sessionId, {
+    timelineInput,
+    resolvedTimeline,
+    analyses,
+  });
   const getSourceLabel = (sourceId: Id) => basis.sourceById.get(sourceId)?.label ?? "?";
   const loudSpotsPlainDateTimeMs = getLoudSpotsPlainDateTimeMs(basis);
   return {

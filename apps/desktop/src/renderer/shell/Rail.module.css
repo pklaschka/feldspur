@@ -111,12 +111,12 @@
     display: grid;
     min-inline-size: 0;
     line-height: var(--leading-tight);
+  }
 
-    & > :last-child {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
+  .sessionTitle {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .date {
@@ -154,7 +154,6 @@
   /* The version and, at the other end of the line, “Zitieren”. */
   .version {
     display: flex;
-    justify-content: space-between;
     gap: var(--space-2);
     padding: var(--entry-padding) var(--space-5) 0;
     color: var(--rail-muted);
@@ -163,6 +162,7 @@
 
   /* Quiet like the version beside it, underlined as a link. */
   .cite {
+    margin-inline-start: auto;
     color: inherit;
   }
 }

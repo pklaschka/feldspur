@@ -195,7 +195,7 @@ const FURTHER_STATES: readonly GalleryState[] = [
       exportRun: {
         ...EXPORT_RUN,
         exportProgress: {
-          step: "originalsCheck",
+          exportStep: "originalsCheck",
           done: 12.4e9,
           total: 38.2e9,
           exportFiles: null,

@@ -12,6 +12,7 @@
 
   /* The file in hand, after the sentence; a long name breaks anywhere. */
   .fileInHand {
+    user-select: none;
     color: var(--ink-2);
     overflow-wrap: anywhere;
   }

@@ -62,12 +62,12 @@ export function ConflictInspector({ decisionPoint, sessionView, onClose }: Confl
     >
       <div className={styles.head}>
         <StateBadge decisionPoint={decisionPoint} />
-        <strong className={styles.label} data-kind={source.kind}>
+        <strong className={styles.label} data-kind={source.sourceKind}>
           {source.label}
         </strong>
-        <span className={styles.fileName} title={source.fileName}>
+        <code className={styles.fileName} title={source.fileName}>
           {source.fileName}
-        </span>
+        </code>
         <CommandIconButton command={TIMELINE_COMMANDS.closeFileInspector} icon="close" variant="ghost" size="sm" />
       </div>
       {decisionPoint.kind === "decided" ? (
@@ -171,7 +171,8 @@ function DecidedConflict({ decisionPoint, choices, sessionView }: DecisionPointB
   const { source } = decisionPoint;
   const decision = source.decision;
   const { takeBackDecision, takeBackMutation } = useTakeBackDecisionMutation(decisionPoint, sessionView.session.id);
-  const basisKindName = decision?.basisId != null ? getEvidenceKindName(decision.basisKind, i18n) : null;
+  const placementBasisKindName =
+    decision?.placementBasisId != null ? getEvidenceKindName(decision.placementBasisKind, i18n) : null;
   const startText =
     source.startPlainDateTimeMs === null ? "" : toPlainTimeStringWithSeconds(source.startPlainDateTimeMs);
   const decidedAtText = decision?.at == null ? "" : formatDateTime(decision.at, i18n.locale);
@@ -179,13 +180,13 @@ function DecidedConflict({ decisionPoint, choices, sessionView }: DecisionPointB
   return (
     <>
       <h2 className={styles.heading}>
-        {basisKindName === null ? (
+        {placementBasisKindName === null ? (
           <Trans comment="Heading in the sidebar of a decided decision point: the researcher confirmed where the file lies; {startText}: like 10:24:12">
             Du hast die Lage bestätigt: Beginn <time dateTime={startText}>{startText}</time>.
           </Trans>
         ) : (
-          <Trans comment="Heading in the sidebar of a decided decision point; {basisKindName}: kind of time evidence like “Dateiname”; {startText}: like 10:24:12">
-            {basisKindName} gilt: Beginn <time dateTime={startText}>{startText}</time>.
+          <Trans comment="Heading in the sidebar of a decided decision point; {placementBasisKindName}: kind of time evidence like “Dateiname”; {startText}: like 10:24:12">
+            {placementBasisKindName} gilt: Beginn <time dateTime={startText}>{startText}</time>.
           </Trans>
         )}
       </h2>
@@ -196,7 +197,7 @@ function DecidedConflict({ decisionPoint, choices, sessionView }: DecisionPointB
           </Trans>
         </p>
       )}
-      {choices.length > 1 && <EvidenceBand choices={choices} sourceKind={source.kind} />}
+      {choices.length > 1 && <EvidenceBand choices={choices} sourceKind={source.sourceKind} />}
       {reason !== "" && (
         <p className={styles.reason}>
           <Trans comment="Sidebar of a decided decision point: the reason the researcher wrote down; {reason}: their words">

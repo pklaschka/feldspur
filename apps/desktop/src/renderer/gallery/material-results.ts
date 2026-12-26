@@ -5,7 +5,7 @@
  */
 import type { WireError } from "@feldspur/core/errors";
 import type { ImportResult } from "../../shared/api.ts";
-import { VIEW } from "./fixtures.ts";
+import { SESSION_VIEW } from "./fixtures.ts";
 
 const createUnreadableError = (fileName: string, code: string, message: string): WireError => ({
   code: "media/import.fileUnreadable",
@@ -22,7 +22,7 @@ export const WITH_REMARKS: ImportResult = {
   duplicates: 1,
   relinked: 0,
   found: {
-    kinds: { video: 1, photo: 5 },
+    fileCountBySourceKind: { video: 1, photo: 5 },
     devices: 1,
     startPlainDateTimeMs: 37_142_000,
     endPlainDateTimeMs: 37_900_000,
@@ -49,7 +49,7 @@ export const WITH_REMARKS: ImportResult = {
   },
   skippedPaths: ["/Volumes/Feld/DSC_0090.MOV"],
   otherDays: [],
-  sessionView: VIEW,
+  sessionView: SESSION_VIEW,
 };
 
 /** Three photos taken over that the camera dates to the day after the session. */

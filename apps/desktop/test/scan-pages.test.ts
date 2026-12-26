@@ -23,7 +23,7 @@ let folder: string;
 let store: ProjectStore;
 beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), "feldspur-scan-pages-"));
-  store = ProjectStore.create(join(folder, "t.feldspur"), { name: "Test" });
+  store = ProjectStore.create(join(folder, "t.feldspur"), { projectName: "Test" });
 });
 afterEach(() => {
   store.close();
@@ -38,21 +38,21 @@ function seed() {
   const pdf = store.addSource({
     ...base,
     deviceId: device.id,
-    kind: "diary",
+    sourceKind: "diary",
     fileName: "Heft.pdf",
     sha256: "1".padStart(64, "0"),
   });
   const image = store.addSource({
     ...base,
     deviceId: device.id,
-    kind: "diary",
+    sourceKind: "diary",
     fileName: "S04.jpg",
     sha256: "2".padStart(64, "0"),
   });
   const photo = store.addSource({
     ...base,
     deviceId: null,
-    kind: "photo",
+    sourceKind: "photo",
     fileName: "IMG.jpg",
     sha256: "3".padStart(64, "0"),
   });
@@ -94,7 +94,7 @@ describe("Numbering of scan pages", () => {
     const addImageScan = (label: string, digit: string) =>
       store.addSource({
         ...base,
-        kind: "diary",
+        sourceKind: "diary",
         label,
         fileName: `${label}.jpg`,
         sha256: digit.padStart(64, "0"),
@@ -128,7 +128,7 @@ describe("Numbering of scan pages", () => {
     const addImageScan = (label: string, digit: string) =>
       store.addSource({
         ...base,
-        kind: "diary",
+        sourceKind: "diary",
         label,
         fileName: `${label}.jpg`,
         sha256: digit.padStart(64, "0"),

@@ -21,10 +21,10 @@ export function useResearchers() {
   const setCachedResearchers = (repliedResearchers: ResearcherView[]) =>
     setResearchers(queryClient, repliedResearchers);
   const saveResearcherMutation = useMutation({
-    mutationFn: (researcherChange: { researcherId?: string; input: ResearcherInput }) =>
+    mutationFn: (researcherChange: { researcherId?: string; researcherInput: ResearcherInput }) =>
       researcherChange.researcherId
-        ? platform.updateResearcher(researcherChange.researcherId, researcherChange.input)
-        : platform.addResearcher(researcherChange.input),
+        ? platform.updateResearcher(researcherChange.researcherId, researcherChange.researcherInput)
+        : platform.addResearcher(researcherChange.researcherInput),
     onSuccess: setCachedResearchers,
   });
   const removeResearcherMutation = useMutation({

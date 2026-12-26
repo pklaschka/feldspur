@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 import type { ContextView, SessionView } from "../src/shared/api.ts";
-import { VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import {
   findDefaultSubjectSearch,
   getRecordings,
@@ -14,16 +14,16 @@ import {
 } from "../src/renderer/rooms/transcription/subject.ts";
 
 /** The photo F-001 of the sample session, kept as context. */
-const PHOTO_ID = VIEW.sources.find((source) => source.kind === "photo")!.id;
+const PHOTO_ID = SESSION_VIEW.sources.find((source) => source.sourceKind === "photo")!.id;
 const PHOTO_CONTEXT: ContextView = {
   key: `source:${PHOTO_ID}`,
-  position: 1,
+  contextPosition: 1,
   diaryEntryId: null,
   sourceId: PHOTO_ID,
-  kind: "photo",
+  sourceKind: "photo",
   title: "Lageplan",
   personName: "",
-  mode: "scan",
+  contextMode: "scan",
   text: "",
   textEditable: false,
   made: "",
@@ -33,7 +33,7 @@ const PHOTO_CONTEXT: ContextView = {
   mentionedBy: [],
   thumbnail: null,
 };
-const VIEW_WITH_CONTEXT_FILE: SessionView = { ...VIEW, context: [PHOTO_CONTEXT] };
+const VIEW_WITH_CONTEXT_FILE: SessionView = { ...SESSION_VIEW, context: [PHOTO_CONTEXT] };
 
 describe("subject of the room “Transkription”", () => {
   it.each`
@@ -52,7 +52,7 @@ describe("subject of the room “Transkription”", () => {
   });
 
   it("opens a photo that is not context as a photo subject", () => {
-    expect(getTranscriptionSubject(VIEW, { source: PHOTO_ID })).toMatchObject({
+    expect(getTranscriptionSubject(SESSION_VIEW, { source: PHOTO_ID })).toMatchObject({
       kind: "photoSubject",
       source: { id: PHOTO_ID },
       shownPhotoSource: { id: PHOTO_ID },
@@ -83,7 +83,7 @@ describe("subject of the room “Transkription”", () => {
 
 describe("where the room “Transkription” opens without a subject in the address", () => {
   it("lists sound and video recordings in the order of the session, nothing else", () => {
-    expect(getRecordings(VIEW).map((source) => source.label)).toEqual([
+    expect(getRecordings(SESSION_VIEW).map((source) => source.label)).toEqual([
       "A-01",
       "V-01",
       "V-03",
@@ -95,30 +95,30 @@ describe("where the room “Transkription” opens without a subject in the addr
   });
 
   it("opens what was open last, if the session still holds it", () => {
-    expect(findDefaultSubjectSearch(VIEW, { diaryEntry: "e2" })).toEqual({ diaryEntry: "e2" });
-    expect(findDefaultSubjectSearch(VIEW, { source: "a2", at: 9 })).toEqual({ source: "a2", at: 9 });
+    expect(findDefaultSubjectSearch(SESSION_VIEW, { diaryEntry: "e2" })).toEqual({ diaryEntry: "e2" });
+    expect(findDefaultSubjectSearch(SESSION_VIEW, { source: "a2", at: 9 })).toEqual({ source: "a2", at: 9 });
   });
 
   it("opens the first recording without lines when nothing was open, or what was open is gone", () => {
     // Given: A-01 and V-02 have lines, V-01 is the first recording without
-    expect(findDefaultSubjectSearch(VIEW, null)).toEqual({ source: "v1" });
-    expect(findDefaultSubjectSearch(VIEW, { source: "gone" })).toEqual({ source: "v1" });
+    expect(findDefaultSubjectSearch(SESSION_VIEW, null)).toEqual({ source: "v1" });
+    expect(findDefaultSubjectSearch(SESSION_VIEW, { source: "gone" })).toEqual({ source: "v1" });
   });
 
   it("opens the first recording when every recording has lines", () => {
-    const transcriptLines = getRecordings(VIEW).map((recording) => ({
-      ...VIEW.transcriptLines[0]!,
+    const transcriptLines = getRecordings(SESSION_VIEW).map((recording) => ({
+      ...SESSION_VIEW.transcriptLines[0]!,
       sourceId: recording.id,
     }));
-    expect(findDefaultSubjectSearch({ ...VIEW, transcriptLines }, null)).toEqual({ source: "a1" });
+    expect(findDefaultSubjectSearch({ ...SESSION_VIEW, transcriptLines }, null)).toEqual({ source: "a1" });
   });
 
   it("opens the first diary entry in a session without recordings", () => {
-    const sources = VIEW.sources.filter((source) => source.kind === "diary");
-    expect(findDefaultSubjectSearch({ ...VIEW, sources }, null)).toEqual({ diaryEntry: "e2" });
+    const sources = SESSION_VIEW.sources.filter((source) => source.sourceKind === "diary");
+    expect(findDefaultSubjectSearch({ ...SESSION_VIEW, sources }, null)).toEqual({ diaryEntry: "e2" });
   });
 
   it("opens nothing in a session without recordings and diary entries", () => {
-    expect(findDefaultSubjectSearch({ ...VIEW, sources: [], diaryEntries: [] }, null)).toBeNull();
+    expect(findDefaultSubjectSearch({ ...SESSION_VIEW, sources: [], diaryEntries: [] }, null)).toBeNull();
   });
 });

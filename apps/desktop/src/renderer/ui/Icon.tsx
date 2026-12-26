@@ -185,6 +185,7 @@ export const ICON_NAMES = Object.keys(PATHS) as IconName[];
  * A line icon in the colour of the text around it. Decorative by design (`aria-hidden`): the word next to it or the name
  * of the control says what is meant.
  */
+// generic: always read beside the element, `<Icon name="close" />`
 export function Icon(props: { name: IconName; className?: string }) {
   return (
     <svg

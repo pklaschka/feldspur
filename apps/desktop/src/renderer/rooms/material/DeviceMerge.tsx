@@ -40,7 +40,7 @@ export function DeviceMerge(props: {
         </Trans>
       }
       legend={t({ comment: "Merging devices: name of the group of choices", message: "Zielgerät" })}
-      options={props.sessionView.allDevices
+      choices={props.sessionView.allDevices
         .filter((targetDevice) => targetDevice.id !== mergedDeviceId)
         .map((targetDevice) => ({ value: targetDevice.id, label: targetDevice.label }))}
       confirmLabel={<Trans comment="Button that puts the device's files under the chosen device">Zusammenlegen</Trans>}

@@ -6,7 +6,7 @@
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { CURRENT_OVERVIEW, EXPORT_FOLDER, EXPORT_RUN, WRITTEN } from "../src/renderer/gallery/export-fixture.ts";
-import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { createExportStandIns, resetRoomStores } from "../src/renderer/platform/index.ts";
 import type { ExportRun, SessionExportOutcome, SessionExportOverview } from "../src/shared/api.ts";
@@ -32,7 +32,7 @@ describe("the end of an export", () => {
     let answerOverview: (sessionExportOverview: SessionExportOverview) => void = () => {};
     let isExportOver = false;
     await openApp(`/session/${SESSION_ID}/export`, PROJECT, {
-      getSession: async () => VIEW,
+      getSession: async () => SESSION_VIEW,
       ...stand,
       onExportRun: (listener) => {
         announceExportRun = listener;
@@ -83,7 +83,7 @@ describe("the end of an export", () => {
     let isExportOver = false;
     let isOverviewHeldBack = false;
     const { history } = await openApp(`/session/${SESSION_ID}/export`, PROJECT, {
-      getSession: async () => VIEW,
+      getSession: async () => SESSION_VIEW,
       ...stand,
       // Until the export ends there is no outcome.
       getSessionExportOutcome: async () => null,

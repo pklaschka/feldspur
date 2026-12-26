@@ -61,34 +61,41 @@ export function TimelineItemHoverCard({ id, tracks, container }: TimelineItemHov
   const hoveredItem = tracks.flatMap((track) => track.timelineItems).find((candidate) => candidate.id === itemId);
   return (
     <Tooltip id={id} describes>
-      {hoveredItem && <ItemSummary item={hoveredItem} />}
+      {hoveredItem && <ItemSummary timelineItem={hoveredItem} />}
     </Tooltip>
   );
 }
 
 /** What the card says about one item. */
-function ItemSummary({ item }: { item: TimelineItem }) {
+function ItemSummary({ timelineItem }: { timelineItem: TimelineItem }) {
   const { i18n } = useLingui();
   // A diary entry lies on the axis only with the stretch it looks back on (`getTracks`), so `window` is there.
   const startPlainDateTimeMs =
-    item.kind === "diaryEntry"
-      ? item.diaryEntry.lookbackRange!.startPlainDateTimeMs
-      : (item.source.startPlainDateTimeMs ?? 0);
+    timelineItem.kind === "diaryEntry"
+      ? timelineItem.diaryEntry.lookbackRange!.startPlainDateTimeMs
+      : (timelineItem.source.startPlainDateTimeMs ?? 0);
   const endPlainDateTimeMs =
-    item.kind === "diaryEntry"
-      ? item.diaryEntry.lookbackRange!.endPlainDateTimeMs
-      : (item.source.endPlainDateTimeMs ?? startPlainDateTimeMs);
+    timelineItem.kind === "diaryEntry"
+      ? timelineItem.diaryEntry.lookbackRange!.endPlainDateTimeMs
+      : (timelineItem.source.endPlainDateTimeMs ?? startPlainDateTimeMs);
   const startPlainTimeString = toPlainTimeString(startPlainDateTimeMs);
   const endPlainTimeString = toPlainTimeString(endPlainDateTimeMs);
   const durationText = formatDurationDigits(endPlainDateTimeMs - startPlainDateTimeMs);
   return (
     <span className={styles.timelineItemHoverCard}>
-      <strong>
-        {item.kind === "diaryEntry" ? item.diaryEntry.label : item.source.label}
-        {item.kind !== "diaryEntry" && <span className={styles.fileName}> {item.source.fileName}</span>}
-      </strong>
       <span>
-        {item.kind === "moment" ? (
+        <strong>
+          {timelineItem.kind === "diaryEntry" ? timelineItem.diaryEntry.label : timelineItem.source.label}
+        </strong>
+        {timelineItem.kind !== "diaryEntry" && (
+          <>
+            {" "}
+            <code className={styles.fileName}>{timelineItem.source.fileName}</code>
+          </>
+        )}
+      </span>
+      <span>
+        {timelineItem.kind === "moment" ? (
           <time dateTime={startPlainTimeString}>{startPlainTimeString}</time>
         ) : (
           <Trans comment="On the card of an item of the time axis; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm:ss; {durationText}: its length as m:ss or h:mm:ss">
@@ -97,15 +104,18 @@ function ItemSummary({ item }: { item: TimelineItem }) {
           </Trans>
         )}
       </span>
-      {item.kind === "diaryEntry" && item.diaryEntry.shortText && <span>{item.diaryEntry.shortText}</span>}
-      {item.source && isPlacementUncertain(item.source) && (
-        <span>
+      {timelineItem.kind === "diaryEntry" && timelineItem.diaryEntry.shortText && (
+        // plain: the entry in short, a line of the card; as a tooltip the card may hold no paragraph
+        <span className={styles.shortText}>{timelineItem.diaryEntry.shortText}</span>
+      )}
+      {timelineItem.source && isPlacementUncertain(timelineItem.source) && (
+        <strong className={styles.uncertainPlacement}>
           <Trans comment="On the card of an item of the time axis whose position is uncertain or contradicted">
             Lage ist zu prüfen
           </Trans>
-        </span>
+        </strong>
       )}
-      <span className={styles.hint}>{i18n._(OPEN_HINT[getOpenAction(item)])}</span>
+      <small className={styles.hint}>{i18n._(OPEN_HINT[getOpenAction(timelineItem)])}</small>
     </span>
   );
 }

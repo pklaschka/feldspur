@@ -80,7 +80,7 @@ export function getEvidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
   const appleStamp = apple ? parseStamp(apple) : null;
   if (apple && appleStamp) {
     out.push({
-      kind: "metadata",
+      evidenceKind: "metadata",
       clock: "device",
       atMediaMs: 0,
       plainDateTimeMs: appleStamp.plainDateTimeMs,
@@ -94,7 +94,7 @@ export function getEvidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
   if (xml && out.length === 0) {
     const zoneText = xml.stamp.zone && xml.stamp.zone !== "Z" ? `, Zeitzone der Kamera ${xml.stamp.zone}` : "";
     out.push({
-      kind: "metadata",
+      evidenceKind: "metadata",
       clock: "device",
       atMediaMs: 0,
       plainDateTimeMs: xml.stamp.plainDateTimeMs,
@@ -116,7 +116,7 @@ export function getEvidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
     const stamp = parseStamp(`${bwfDate.replace(/[:/]/g, "-")}T${bwfTime.replace(/[-.]/g, ":")}`);
     if (stamp) {
       out.push({
-        kind: "metadata",
+        evidenceKind: "metadata",
         clock: "device",
         atMediaMs: 0,
         plainDateTimeMs: stamp.plainDateTimeMs,
@@ -132,7 +132,7 @@ export function getEvidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
   const ctStamp = creationTime ? parseStamp(creationTime) : null;
   if (creationTime && ctStamp && out.length === 0) {
     out.push({
-      kind: "metadata",
+      evidenceKind: "metadata",
       clock: "device",
       atMediaMs: 0,
       // Many devices write local time with "Z". Read as written; true UTC
@@ -181,7 +181,7 @@ export function getEvidenceFromExif(exif: ImageExif | null): EvidenceDraft[] {
   const subSecondMs = exif.subSec ? Number(`0.${exif.subSec.replace(/\D/g, "")}`) * 1000 : 0;
   return [
     {
-      kind: "metadata",
+      evidenceKind: "metadata",
       clock: "device",
       atMediaMs: 0,
       plainDateTimeMs: stamp.plainDateTimeMs + Math.round(subSecondMs),
@@ -202,7 +202,7 @@ export function getEvidenceFromFilename(fileName: string, customPattern?: string
   if (!filenameTime) return [];
   return [
     {
-      kind: "filename",
+      evidenceKind: "filename",
       clock: "device",
       atMediaMs: 0,
       plainDateTimeMs: filenameTime.plainDateTimeMs,
@@ -216,6 +216,6 @@ export function getEvidenceFromFilename(fileName: string, customPattern?: string
 }
 
 /** Which evidence makes sense for a source kind. For diary scans the scan time is not a noted-at time. */
-export function isEvidenceUsefulFor(kind: SourceKind): boolean {
-  return kind !== "diary" && kind !== "note";
+export function isEvidenceUsefulFor(sourceKind: SourceKind): boolean {
+  return sourceKind !== "diary" && sourceKind !== "note";
 }

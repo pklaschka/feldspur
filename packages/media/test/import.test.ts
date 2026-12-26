@@ -43,13 +43,13 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
   });
 
   it.each`
-    file                  | kind
+    file                  | sourceKind
     ${"C0012.MP4"}        | ${"video"}
     ${"ZOOM0004.m4a"}     | ${"audio"}
     ${"Tagebuch_S01.jpg"} | ${"diary"}
     ${"IMG_0231.jpg"}     | ${"photo"}
-  `("$file is collected as $kind", ({ file, kind }) => {
-    expect(findByName(file).kind).toBe(kind);
+  `("$file is collected as $sourceKind", ({ file, sourceKind }) => {
+    expect(findByName(file).sourceKind).toBe(sourceKind);
   });
 
   it("reads length and checksum", () => {
@@ -59,7 +59,10 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
 
   it("reads time evidence from metadata, EXIF and file names", () => {
     expect(
-      findByName("C0012.MP4").evidence.map((evidence) => [evidence.kind, toPlainTimeString(evidence.plainDateTimeMs)]),
+      findByName("C0012.MP4").evidence.map((evidence) => [
+        evidence.evidenceKind,
+        toPlainTimeString(evidence.plainDateTimeMs),
+      ]),
     ).toEqual([
       ["metadata", "08:18:47"], // as written; conversion happens when placing
     ]);
@@ -70,7 +73,9 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
         toPlainTimeString(evidence.plainDateTimeMs),
       ]),
     ).toEqual([["EXIF", "10:12:34"]]);
-    expect(findByName("IMG_20260914_104050.jpg").evidence.map((evidence) => evidence.kind)).toEqual(["filename"]);
+    expect(findByName("IMG_20260914_104050.jpg").evidence.map((evidence) => evidence.evidenceKind)).toEqual([
+      "filename",
+    ]);
     expect(findByName("Tagebuch_S01.jpg").evidence).toEqual([]);
   });
 
@@ -181,7 +186,9 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
     expect(result.devicesCreated[0]!.timestampsAreUTC).toBe(false);
     const input = store.loadResolveInput(session.id);
     const first = result.sources.find((source) => source.fileName.endsWith("140003.mp4"))!;
-    const meta = input.evidence.find((evidence) => evidence.sourceId === first.id && evidence.kind === "metadata")!;
+    const meta = input.evidence.find(
+      (evidence) => evidence.sourceId === first.id && evidence.evidenceKind === "metadata",
+    )!;
     expect(toPlainTimeString(getEffectivePlainDateTimeMs(meta, input.devices[0], input.session.timeZone))).toBe(
       "14:00:00",
     );
@@ -218,7 +225,7 @@ describe("Large folder: progress, cancellation, second attempt", () => {
     expect(readingProgress.at(-1)!.bytesTotal).toBe(FILES * 256 * 1024);
     // And: it counts what was found (issue #197); notes carry no time and no device of their own
     expect(readingProgress.at(-1)!.found).toEqual({
-      kinds: { note: FILES },
+      fileCountBySourceKind: { note: FILES },
       devices: 0,
       startPlainDateTimeMs: null,
       endPlainDateTimeMs: null,
@@ -303,7 +310,7 @@ describe("Large folder: progress, cancellation, second attempt", () => {
     expect(found).toEqual([
       expect.objectContaining({
         fileName: "IMG_0418.HEIC",
-        kind: "photo",
+        sourceKind: "photo",
         warnings: expect.arrayContaining(["notShownInApp"]),
       }),
     ]);
@@ -335,7 +342,7 @@ describe.skipIf(!hasFFmpeg())("Files Feldspur reads but does not take", () => {
     const skipped: unknown[] = [];
     const found = await scanPaths([path], { onSkipped: (_path, error) => skipped.push(error) });
     expect(skipped).toEqual([]);
-    expect(found).toEqual([expect.objectContaining({ kind: "video", warnings: [] })]);
+    expect(found).toEqual([expect.objectContaining({ sourceKind: "video", warnings: [] })]);
   });
 
   it("takes over a video whose codec the app cannot play, with a note", async () => {
@@ -345,7 +352,7 @@ describe.skipIf(!hasFFmpeg())("Files Feldspur reads but does not take", () => {
     const found = await scanPaths([path], { onSkipped: (_path, error) => skipped.push(error) });
     expect(skipped).toEqual([]);
     expect(found).toEqual([
-      expect.objectContaining({ kind: "video", warnings: expect.arrayContaining(["notShownInApp"]) }),
+      expect.objectContaining({ sourceKind: "video", warnings: expect.arrayContaining(["notShownInApp"]) }),
     ]);
   });
 });
@@ -356,7 +363,7 @@ describe("Summary when collecting (issue #197)", () => {
     fileName: "x",
     sizeBytes: 1,
     sha256: "",
-    kind: "video",
+    sourceKind: "video",
     durationMs: null,
     metadata: {},
     deviceKey: "k",
@@ -367,7 +374,7 @@ describe("Summary when collecting (issue #197)", () => {
     ...patch,
   });
   const createEvidence = (plainDateTimeMs: PlainDateTimeMs, epochMs: number | null = null) => ({
-    kind: "metadata" as const,
+    evidenceKind: "metadata" as const,
     clock: "device" as const,
     atMediaMs: 0,
     plainDateTimeMs,
@@ -382,22 +389,26 @@ describe("Summary when collecting (issue #197)", () => {
   it("counts kinds and devices (without diary) and takes the span by device time including length", () => {
     const found = tallyCandidates([
       createCandidate({
-        kind: "video",
+        sourceKind: "video",
         deviceKey: "a",
         durationMs: 60 * 60_000,
         evidence: [createEvidence(getPlainDateTimeMsAt("09:57"))],
       }),
       createCandidate({
-        kind: "audio",
+        sourceKind: "audio",
         deviceKey: "b",
         durationMs: 30 * 60_000,
         evidence: [createEvidence(getPlainDateTimeMsAt("12:00"))],
       }),
-      createCandidate({ kind: "photo", deviceKey: "a", evidence: [createEvidence(getPlainDateTimeMsAt("13:42"))] }),
-      createCandidate({ kind: "diary", deviceKey: "diary" }),
+      createCandidate({
+        sourceKind: "photo",
+        deviceKey: "a",
+        evidence: [createEvidence(getPlainDateTimeMsAt("13:42"))],
+      }),
+      createCandidate({ sourceKind: "diary", deviceKey: "diary" }),
     ]);
     expect(found).toEqual({
-      kinds: { video: 1, audio: 1, photo: 1, diary: 1 },
+      fileCountBySourceKind: { video: 1, audio: 1, photo: 1, diary: 1 },
       devices: 2,
       startPlainDateTimeMs: getPlainDateTimeMsAt("09:57"),
       endPlainDateTimeMs: getPlainDateTimeMsAt("13:42"),

@@ -91,14 +91,14 @@ const TRACK_RANK_BY_KIND = {
   note: 4,
   gps: 5,
   other: 6,
-} as const satisfies Record<DeviceView["kind"], number>;
+} as const satisfies Record<DeviceView["sourceKind"], number>;
 
 /**
  * A file as an item of its track; `null` for files without a position, for diary scans (their entries stand in) and for
  * the further images of a stack of photos, which lie exactly where the one on top lies.
  */
 function toTimelineItem(source: SourceView, axisRange: AxisRange): TimelineItem | null {
-  if (source.startPlainDateTimeMs === null || source.kind === "diary" || source.mainImageId !== null) return null;
+  if (source.startPlainDateTimeMs === null || source.sourceKind === "diary" || source.mainImageId !== null) return null;
   const startAxisFraction = getAxisFraction(axisRange, source.startPlainDateTimeMs);
   const hasLength = source.endPlainDateTimeMs !== null && source.endPlainDateTimeMs > source.startPlainDateTimeMs;
   if (!hasLength) return { kind: "moment", id: source.id, source, startAxisFraction };
@@ -115,14 +115,14 @@ function toTimelineItem(source: SourceView, axisRange: AxisRange): TimelineItem 
  * The diary entries that start on one of these scans and have a time, as items; with `hasDiaryEntriesWithoutScan` also
  * the entries without a scan that have a time.
  */
-function getDiaryItems(
+function getDiaryEntryItems(
   scans: readonly SourceView[],
-  diary: readonly DiaryEntryView[],
+  diaryEntries: readonly DiaryEntryView[],
   axisRange: AxisRange,
   hasDiaryEntriesWithoutScan: boolean,
 ): TimelineItem[] {
   const scanById = new Map(scans.map((scan) => [scan.id, scan]));
-  const diaryItems = diary.flatMap((diaryEntry): DiaryEntryItem[] => {
+  const diaryEntryItems = diaryEntries.flatMap((diaryEntry): DiaryEntryItem[] => {
     const firstFrame = diaryEntry.frames[0];
     const scan = firstFrame ? scanById.get(firstFrame.sourceId) : undefined;
     const isOnThisTrack = firstFrame ? !!scan : hasDiaryEntriesWithoutScan;
@@ -141,13 +141,13 @@ function getDiaryItems(
     ];
   });
   // A diary has a few dozen entries a day; comparing each with all others stays far below a millisecond.
-  return diaryItems.map((diaryItem) => ({
-    ...diaryItem,
+  return diaryEntryItems.map((diaryEntryItem) => ({
+    ...diaryEntryItem,
     labelStartAxisFraction: Math.max(
-      diaryItem.startAxisFraction,
-      ...diaryItems
+      diaryEntryItem.startAxisFraction,
+      ...diaryEntryItems
         .map(getEndAxisFraction)
-        .filter((endAxisFraction) => endAxisFraction < getEndAxisFraction(diaryItem)),
+        .filter((endAxisFraction) => endAxisFraction < getEndAxisFraction(diaryEntryItem)),
     ),
   }));
 }
@@ -156,7 +156,8 @@ function getDiaryItems(
 type DiaryEntryItem = Extract<TimelineItem, { kind: "diaryEntry" }>;
 
 /** Where a diary entry's noted-at line stands: the end of the time it looks back on. */
-const getEndAxisFraction = (diaryItem: DiaryEntryItem) => diaryItem.startAxisFraction + diaryItem.lengthAxisFraction;
+const getEndAxisFraction = (diaryEntryItem: DiaryEntryItem) =>
+  diaryEntryItem.startAxisFraction + diaryEntryItem.lengthAxisFraction;
 
 /**
  * The tracks of a session: the reference clock first, then the devices by kind, files without a device last in a
@@ -164,21 +165,23 @@ const getEndAxisFraction = (diaryItem: DiaryEntryItem) => diaryItem.startAxisFra
  */
 export function getTracks(sessionView: SessionView, axisRange: AxisRange): Track[] {
   const devices = sessionView.allDevices.toSorted(
-    (a, b) => Number(b.isReference) - Number(a.isReference) || TRACK_RANK_BY_KIND[a.kind] - TRACK_RANK_BY_KIND[b.kind],
+    (a, b) =>
+      Number(b.isReference) - Number(a.isReference) ||
+      TRACK_RANK_BY_KIND[a.sourceKind] - TRACK_RANK_BY_KIND[b.sourceKind],
   );
   // Entries without a scan belong to no file: they lie in the track of the (first) diary, or, in a session without a
   // diary device, in the track of the files without a device, which then shows even without files.
-  const diaryDeviceId = devices.find((device) => device.kind === "diary")?.id ?? null;
+  const diaryDeviceId = devices.find((device) => device.sourceKind === "diary")?.id ?? null;
   const getTrack = (device: DeviceView | null): Track => {
     const sources = sessionView.sources.filter((source) => source.deviceId === (device?.id ?? null));
     const fileItems = sources.flatMap((source) => toTimelineItem(source, axisRange) ?? []);
-    const diaryItems = getDiaryItems(
+    const diaryEntryItems = getDiaryEntryItems(
       sources,
       sessionView.diaryEntries,
       axisRange,
       (device?.id ?? null) === diaryDeviceId,
     );
-    const timelineItems = [...fileItems, ...diaryItems];
+    const timelineItems = [...fileItems, ...diaryEntryItems];
     return {
       device,
       deviceClockState: device && getDeviceClockState(device, sessionView),

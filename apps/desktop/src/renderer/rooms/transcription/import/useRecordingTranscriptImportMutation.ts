@@ -40,11 +40,11 @@ export function useRecordingTranscriptImportMutation(
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: RecordingTranscriptImportInput) => platform.importRecordingTranscript(sourceId, input),
-    onSuccess: ({ sessionView: nextSessionView, transcriptLineCount, droppedTranscriptLineCount }, { mode }) => {
+    onSuccess: ({ sessionView: nextSessionView, transcriptLineCount, droppedTranscriptLineCount }, { importMode }) => {
       const existingTranscriptLineCount = getTranscriptLinesOfRecording(sessionView.transcriptLines, sourceId).length;
       setPendingUndoMessageText(
         getImportUndoMessageText(
-          mode,
+          importMode,
           { transcriptLineCount, droppedTranscriptLineCount, existingTranscriptLineCount },
           i18n,
         ),

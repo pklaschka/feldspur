@@ -51,7 +51,7 @@ function registerSessionOriginalsIpc(): void {
     if (dialogResult.canceled || !searchFolder) return null;
     requireStillOpen(store);
     // The run starts once the folder is chosen: while the dialog is open, nothing runs yet.
-    const originalsSearch = await trackFileCheckRun({ sessionId, task: "searching" }, (reportProgress) =>
+    const originalsSearchResult = await trackFileCheckRun({ sessionId, task: "searching" }, (reportProgress) =>
       runWhileOpen(
         store,
         searchOriginals(store, sessionId, searchFolder, (done, phase, fileName) =>
@@ -59,7 +59,7 @@ function registerSessionOriginalsIpc(): void {
         ),
       ),
     );
-    return { sessionView: getSessionView(store, sessionId), result: originalsSearch };
+    return { sessionView: getSessionView(store, sessionId), originalsSearchResult };
   });
   handle(IPC.relinkOriginal, async (_event, sourceId: string) => {
     const store = requireStore();
@@ -111,7 +111,7 @@ function registerProjectOriginalsIpc(): void {
     requireStillOpen(store);
     // From a row of the table only the originals stored in that folder are meant.
     const sources = getAllSources(store).filter((src) => folder === undefined || dirname(src.originalPath) === folder);
-    const result = await trackFileCheckRun({ sessionId: null, task: "searching" }, (reportProgress) =>
+    const originalsSearchResult = await trackFileCheckRun({ sessionId: null, task: "searching" }, (reportProgress) =>
       runWhileOpen(
         store,
         searchOriginalsAmong(store, sources, chosenFolder, (done, phase, fileName) =>
@@ -119,7 +119,7 @@ function registerProjectOriginalsIpc(): void {
         ),
       ),
     );
-    return { originals: getProjectOriginals(store), result };
+    return { originals: getProjectOriginals(store), originalsSearchResult };
   });
 
   handle(IPC.acceptOriginalVersion, async (_event, sourceId: string) => {

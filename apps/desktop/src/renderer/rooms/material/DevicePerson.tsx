@@ -78,7 +78,7 @@ function DevicePersonForm(props: { id: string; device: DeviceView; sessionId: st
           legend={t({ comment: "Person of a device: name of the group of choices", message: "Forschende" })}
           value={chosenResearcherId}
           onChange={setChosenResearcherId}
-          options={[
+          choices={[
             ...researchers.map(({ id, name, short }) => ({ value: id, label: name, description: short })),
             nobodyOption,
           ]}

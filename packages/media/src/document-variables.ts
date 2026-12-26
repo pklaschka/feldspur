@@ -14,11 +14,11 @@ import type { Cell } from "./xlsx.ts";
 export function getDocumentVariables(sessionTranscript: SessionTranscript, documentName: string): Cell[][] {
   const header = sessionTranscript.header;
   const placed = new Set(
-    sessionTranscript.input.sources
+    sessionTranscript.timelineInput.sources
       .filter((source) => sessionTranscript.resolvedTimeline.placements.has(source.id))
       .map((source) => source.deviceId),
   );
-  const devices = sessionTranscript.input.devices
+  const devices = sessionTranscript.timelineInput.devices
     .filter((device) => placed.has(device.id))
     .map((device) => device.label);
   // Start and end of the session, not of the video: the tail after the last event does not count.
@@ -28,7 +28,7 @@ export function getDocumentVariables(sessionTranscript: SessionTranscript, docum
     ["Einsatz", header.title],
     ["Datum", header.date],
     ["Ort", header.place],
-    ["Zeitzone", sessionTranscript.input.session.timeZone],
+    ["Zeitzone", sessionTranscript.timelineInput.session.timeZone],
     ["Forschende", header.researchers.join(", ")],
     ["Geräte", devices.join(", ")],
     ["Referenzuhr", header.reference ?? ""],

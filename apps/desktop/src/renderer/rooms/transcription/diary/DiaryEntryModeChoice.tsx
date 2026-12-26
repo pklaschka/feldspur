@@ -5,12 +5,12 @@
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import type { DiaryMode } from "../../../../shared/api.ts";
+import type { DiaryEntryMode } from "../../../../shared/api.ts";
 import { Segmented } from "../../../ui/index.ts";
-import styles from "./DiaryModeChoice.module.css";
+import styles from "./DiaryEntryModeChoice.module.css";
 
 /** What the choice shows for one form. */
-interface DiaryModeTexts {
+interface DiaryEntryModeTexts {
   /** The choice in the switch. */
   label: MessageDescriptor;
   /** The sentence behind the switch: what stands in the session transcript with this form. */
@@ -18,7 +18,7 @@ interface DiaryModeTexts {
 }
 
 /** The forms in the order of the switch, each with its words. */
-const DIARY_MODE_TEXTS = {
+const DIARY_ENTRY_MODE_TEXTS = {
   scan: {
     label: msg({
       comment:
@@ -52,7 +52,7 @@ const DIARY_MODE_TEXTS = {
       message: "Der ganze Text steht im Einsatztranskript, dazu der Scan-Ausschnitt.",
     }),
   },
-} as const satisfies Record<DiaryMode, DiaryModeTexts>;
+} as const satisfies Record<DiaryEntryMode, DiaryEntryModeTexts>;
 
 /** The sentence behind “Volltext” for an entry without a frame on a scan: there is no scan crop to go with the text. */
 const FULL_TEXT_WITHOUT_SCAN_CONSEQUENCE = msg({
@@ -72,17 +72,17 @@ const UNTIMED_CONSEQUENCE = msg({
  * The question “Wie viel tippst du ab?” with the switch [Nur Scan | Kurzform | Volltext] and, behind it, the sentence
  * on what the chosen form puts into the session transcript.
  *
- * @param props.mode The form shown as chosen.
+ * @param props.diaryEntryMode The form shown as chosen.
  * @param props.isInSessionTranscript Whether the entry stands there at all (`isInSessionTranscript`); if not, the
  *   sentence says why.
  * @param props.hasScanFrame Whether the entry is framed on a scan, so that a scan crop goes with its text.
  * @param props.onChoose Called with the form clicked; the sheet saves it at once.
  */
-export function DiaryModeChoice(props: {
-  mode: DiaryMode;
+export function DiaryEntryModeChoice(props: {
+  diaryEntryMode: DiaryEntryMode;
   isInSessionTranscript: boolean;
   hasScanFrame: boolean;
-  onChoose: (mode: DiaryMode) => void;
+  onChoose: (diaryEntryMode: DiaryEntryMode) => void;
 }) {
   const { t } = useLingui();
   const question = t({
@@ -91,27 +91,27 @@ export function DiaryModeChoice(props: {
     message: "Wie viel tippst du ab?",
   });
   const formConsequence =
-    props.mode === "full" && !props.hasScanFrame
+    props.diaryEntryMode === "full" && !props.hasScanFrame
       ? FULL_TEXT_WITHOUT_SCAN_CONSEQUENCE
-      : DIARY_MODE_TEXTS[props.mode].consequence;
+      : DIARY_ENTRY_MODE_TEXTS[props.diaryEntryMode].consequence;
   return (
-    <div className={styles.diaryModeChoice}>
+    <div className={styles.diaryEntryModeChoice}>
       <span className={styles.question} aria-hidden="true">
         {question}
       </span>
       <Segmented
         label={question}
         size="sm"
-        value={props.mode}
+        value={props.diaryEntryMode}
         onChange={props.onChoose}
-        options={(Object.keys(DIARY_MODE_TEXTS) as DiaryMode[]).map((mode) => ({
-          value: mode,
-          label: t(DIARY_MODE_TEXTS[mode].label),
+        choices={(Object.keys(DIARY_ENTRY_MODE_TEXTS) as DiaryEntryMode[]).map((diaryEntryMode) => ({
+          value: diaryEntryMode,
+          label: t(DIARY_ENTRY_MODE_TEXTS[diaryEntryMode].label),
         }))}
       />
-      <span className={styles.consequence}>
+      <small className={styles.consequence}>
         {t(props.isInSessionTranscript ? formConsequence : UNTIMED_CONSEQUENCE)}
-      </span>
+      </small>
     </div>
   );
 }

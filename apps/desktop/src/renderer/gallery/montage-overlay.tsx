@@ -6,7 +6,7 @@ import { toPlainDateTimeMs } from "@feldspur/core/time";
 import type { OverlayFrame, OverlayHeader } from "@feldspur/media";
 import { getWidthFor } from "@feldspur/media/layout";
 import { MontageOverlayPicture } from "./MontageOverlayPicture.tsx";
-import { Row, Stage } from "./stage/index.ts";
+import { StageRow, Stage } from "./stage/index.ts";
 import type { GalleryState } from "./states.tsx";
 
 const OVERLAY_HEADER: OverlayHeader = {
@@ -52,9 +52,9 @@ export const MONTAGE_OVERLAY_STATES: readonly GalleryState[] = FRAME_HEIGHTS.map
   render: () => (
     <Stage title={`Leiste des Montagevideos, ${frameHeight}p`} wide>
       {Object.entries(OVERLAY_FRAMES).map(([label, overlayFrame]) => (
-        <Row key={label} label={label} column>
+        <StageRow key={label} label={label} column>
           <MontageOverlayPicture overlayHeader={OVERLAY_HEADER} overlayFrame={overlayFrame} frameHeight={frameHeight} />
-        </Row>
+        </StageRow>
       ))}
     </Stage>
   ),

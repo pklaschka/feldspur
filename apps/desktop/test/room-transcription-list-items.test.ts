@@ -134,7 +134,7 @@ describe("diary in the list of the room “Transkription”", () => {
 
 describe("photos in the list of the room “Transkription”", () => {
   const photoWithoutTime = TRANSCRIPTION_VIEW.sources.find(
-    (source) => source.kind === "photo" && source.startPlainDateTimeMs === null,
+    (source) => source.sourceKind === "photo" && source.startPlainDateTimeMs === null,
   )!;
 
   it("lists them by time, the one without a time last", () => {

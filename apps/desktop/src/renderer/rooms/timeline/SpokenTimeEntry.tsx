@@ -128,7 +128,7 @@ function SpokenTimeEntryForm({ source, sessionChangeMutation, onClose }: SpokenT
           label={precisionQuestion}
           value={observedTimePrecision}
           onChange={setObservedTimePrecision}
-          options={observedTimePrecisionOptions}
+          choices={observedTimePrecisionOptions}
         />
       </FieldGroup>
       <SpokenTimeEntryButtons isReady={isReady} onClose={onClose} />

@@ -240,8 +240,8 @@ function formatTextWithContextRefsHtml(
   const ownText = hasRefs ? text.slice(0, refsTextIndex) : text;
   const textAfterRefs = hasRefs ? text.slice(refsTextIndex + refsText.length) : "";
   const contextButtonsHtml = contextItemTargets.map(
-    ({ elementId, number, name }) =>
-      `<button class="context-ref" type="button" data-ctx="${elementId}" aria-label="Kontext zeigen: ${escapeHtml(name)}"><span class="context-mark" aria-hidden="true">→ K ${number}</span>${escapeHtml(name)}</button>`,
+    ({ elementId, contextPosition, name }) =>
+      `<button class="context-ref" type="button" data-ctx="${elementId}" aria-label="Kontext zeigen: ${escapeHtml(name)}"><span class="context-mark" aria-hidden="true">→ K ${contextPosition}</span>${escapeHtml(name)}</button>`,
   );
   return [
     // A short line whose text is all in its title has no text of its own.
@@ -268,7 +268,7 @@ function formatShortLineHeadHtml(shortLine: ShortLine, kind: SessionTranscriptEn
   const { shortLabel } = shortLine;
   const formatLabelHtml = (attribute = "") =>
     shortLabel
-      ? `<span class="source source-${shortLabel.kind}"${attribute}>${escapeHtml(shortLabel.text)}</span>`
+      ? `<span class="source source-${shortLabel.sourceKind}"${attribute}>${escapeHtml(shortLabel.text)}</span>`
       : "";
   if (kind === "line") return `${formatLabelHtml(titleAttribute)} `;
   const label = formatLabelHtml();

@@ -28,7 +28,7 @@ vi.mock("pdfjs-dist", () => ({
 
 const ROOM = `/session/${SESSION_ID}/timeline/clocks`;
 const VIDEO = VIEW_WITH_EVIDENCE.sources.find((source) => source.id === "v2")!;
-const PHOTO = VIEW_WITH_EVIDENCE.sources.find((source) => source.kind === "photo" && source.previewable)!;
+const PHOTO = VIEW_WITH_EVIDENCE.sources.find((source) => source.sourceKind === "photo" && source.previewable)!;
 
 const getSidebar = () => document.querySelector('aside[aria-label="Ausgewählte Datei"]')!;
 const getEnlargeButton = () => getSidebar().querySelector<HTMLButtonElement>('button[aria-label="Groß ansehen"]');
@@ -105,10 +105,10 @@ describe("the picture in a file's sidebar", () => {
   });
 
   it.each`
-    kind       | sourceId
+    sourceKind | sourceId
     ${"video"} | ${VIDEO.id}
     ${"photo"} | ${PHOTO.id}
-  `("shows the $kind large behind “Groß ansehen”, closed again by the cross", async ({ sourceId }) => {
+  `("shows the $sourceKind large behind “Groß ansehen”, closed again by the cross", async ({ sourceId }) => {
     // Given
     await openSidebarOf(sourceId);
 
@@ -218,7 +218,7 @@ describe("the picture in a file's sidebar", () => {
   });
 
   it("offers no “Groß ansehen” for a sound recording", async () => {
-    await openSidebarOf(VIEW_WITH_EVIDENCE.sources.find((source) => source.kind === "audio")!.id);
+    await openSidebarOf(VIEW_WITH_EVIDENCE.sources.find((source) => source.sourceKind === "audio")!.id);
     expect(getEnlargeButton()).toBeNull();
   });
 });

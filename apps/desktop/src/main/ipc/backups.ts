@@ -14,7 +14,13 @@ import {
   getNextBackupPath,
   type ProjectFileProblemValues,
 } from "@feldspur/core";
-import { busy, defineErrors, type ErrorsOf, input, outside } from "@feldspur/core/errors";
+import {
+  defineBusyError,
+  defineErrors,
+  type ErrorsOf,
+  defineInputError,
+  defineOutsideError,
+} from "@feldspur/core/errors";
 import { getNowIso } from "@feldspur/core/time";
 import { IPC, type BackupCopyRequest, type ProjectInfo } from "../../shared/api.ts";
 import { log } from "@feldspur/media";
@@ -34,12 +40,12 @@ import { switchProject } from "../project-switch.ts";
 import { handle } from "./handle.ts";
 
 const E = defineErrors("main/ipc/backups", {
-  backupUnreadable: outside<ProjectFileProblemValues>(),
-  backupFolderNotShown: outside<{ path: string }>(),
-  copyWouldReplaceProject: input(),
-  copyNeedsOtherName: input(),
-  copyPathTaken: input<{ path: string }>(),
-  openDuringExport: busy(),
+  backupUnreadable: defineOutsideError<ProjectFileProblemValues>(),
+  backupFolderNotShown: defineOutsideError<{ path: string }>(),
+  copyWouldReplaceProject: defineInputError(),
+  copyNeedsOtherName: defineInputError(),
+  copyPathTaken: defineInputError<{ path: string }>(),
+  openDuringExport: defineBusyError(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type BackupIpcErrors = ErrorsOf<typeof E>;

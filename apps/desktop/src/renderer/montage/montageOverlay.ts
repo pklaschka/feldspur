@@ -250,8 +250,8 @@ function shortenFileNamesToFit(
   const textBySound = new Map<OverlayMedia, string>();
   for (const sound of soundsFromShortest) {
     // Whole pixels, so that sums of rounded widths do not push the line over its edge.
-    const shareWidth = Math.floor(roomWidth / (sounds.length - textBySound.size));
-    const soundText = getShortOverlayMediaText(context2D, sound, shareWidth);
+    const maxSoundTextWidth = Math.floor(roomWidth / (sounds.length - textBySound.size));
+    const soundText = getShortOverlayMediaText(context2D, sound, maxSoundTextWidth);
     textBySound.set(sound, soundText);
     roomWidth -= getWidth(soundText);
   }

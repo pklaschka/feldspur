@@ -9,7 +9,7 @@ import type { DeviceView, SessionView, SourceView } from "../../shared/api.ts";
  * device's clock is synced or the researcher confirms the place. A file without a place at all (`unplaced`) is not
  * uncertain, it lies nowhere.
  */
-export const isPlacementUncertain = (source: SourceView): boolean => source.status === "check";
+export const isPlacementUncertain = (source: SourceView): boolean => source.placementStatus === "check";
 
 /**
  * The device whose unsynced clock keeps a file's place uncertain: the place follows the device's clock, and that clock

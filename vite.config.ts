@@ -59,6 +59,7 @@ export default defineConfig({
         rules: {
           "feldspur/no-single-letter-names": "error",
           "feldspur/uppercase-abbreviations": "error",
+          "feldspur/retired-words": "error",
           "feldspur/folder-not-dir": "error",
         },
       },
@@ -72,7 +73,7 @@ export default defineConfig({
         // Spans of time have a unit: `toMilliseconds({ seconds: 2 })` instead of `2000` (AGENTS.md, “Mit der Zeit rechnet
         // Temporal, nicht die Hand”).
         files: ["packages/*/src/**", "apps/*/src/**"],
-        rules: { "feldspur/duration-with-unit": "error" },
+        rules: { "feldspur/duration-with-unit": "error", "feldspur/generic-names": "error" },
       },
       {
         // The export's viewer runs as a program of its own without the core; the gallery's example data are points in
@@ -125,6 +126,7 @@ export default defineConfig({
           "feldspur/export-docs": "error",
           "feldspur/key-names": "error",
           "feldspur/effect-comment": "error",
+          "feldspur/semantic-elements": "error",
         },
       },
       {

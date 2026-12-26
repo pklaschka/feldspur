@@ -69,7 +69,10 @@ function ResearcherForm(props: { id: string; researcher?: ResearcherView; onDone
     setHasTriedSubmit(true);
     // A second press while the first is on its way would add the person twice.
     if (!draft.name.trim() || saveResearcherMutation.isPending) return;
-    saveResearcherMutation.mutate({ researcherId: props.researcher?.id, input: draft }, { onSuccess: props.onDone });
+    saveResearcherMutation.mutate(
+      { researcherId: props.researcher?.id, researcherInput: draft },
+      { onSuccess: props.onDone },
+    );
   };
   return (
     <form id={props.id} noValidate className={styles.researcherDialog} onSubmit={submit}>

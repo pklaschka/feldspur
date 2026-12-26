@@ -30,7 +30,7 @@ import { toMilliseconds } from "@feldspur/core/time";
  * without a time of day, stands before the chronology (issue #108). Context is not an open issue.
  */
 // union: the states of the time resolution (`PlacementStatus`), plus the one state only the view knows
-type SourceStatus = PlacementStatus | "context";
+type SourcePlacementStatus = PlacementStatus | "context";
 
 /**
  * A source (`Source`) in the view: the file with its computed position on the timeline, all time evidence
@@ -40,7 +40,7 @@ export interface SourceView {
   id: string;
   /** Short label, e.g. “V-01”. */
   label: string;
-  kind: SourceKind;
+  sourceKind: SourceKind;
   /** Further image of a page or a photo stack: id of its main image; null = stands for itself. */
   mainImageId: string | null;
   /** Ids of the further images of this page or photo stack. */
@@ -56,7 +56,7 @@ export interface SourceView {
    * (follow-up recording, see `continuesSourceId`) or “mainImage” (further image of a page or a photo stack, see
    * `mainImageId`); null = no position yet. The UI writes the sentence.
    */
-  basisKind: PlacementBasis["kind"] | null;
+  placementBasisKind: PlacementBasis["kind"] | null;
   /** Position on the timeline; null = no time yet. Computed, never stored. */
   startPlainDateTimeMs: number | null;
   endPlainDateTimeMs: number | null;
@@ -98,7 +98,7 @@ export interface SourceView {
   previewable: boolean;
   /** PDF file (scan), displayed with pdf.js. */
   isPDF: boolean;
-  status: SourceStatus;
+  placementStatus: SourcePlacementStatus;
   /** Role of the source itself (diary pages: always “timeline”; they become context through their entries). */
   role: Role;
   /** Diary pages: this many entries the page has in total. */
@@ -118,8 +118,8 @@ export interface DecisionView {
   /** null for older confirmations without a stored state. */
   at: string | null;
   reason: string;
-  basisKind: string;
-  basisId: string | null;
+  placementBasisKind: string;
+  placementBasisId: string | null;
 }
 
 /** Similar conflicts of several files of one device (e.g. a whole camera set wrong). */
@@ -128,8 +128,8 @@ export interface ConflictGroupView {
   deviceId: string;
   deviceLabel: string;
   /** Kind of the evidence used and of the contradicting evidence. */
-  usedKind: string;
-  otherKind: string;
+  placementBasisKind: string;
+  otherEvidenceKind: string;
   sourceIds: string[];
   /** Typical deviation (that of the first file). */
   differenceMs: number;
@@ -140,7 +140,7 @@ export interface ConflictGroupView {
 /** The volume of an audio or video source as the UI shows it: the setting, the measurement and what follows. */
 export interface VolumeView {
   /** What the person set; sent back as a whole when it changes (`setVolumeSetting`). */
-  setting: VolumeSetting;
+  volumeSetting: VolumeSetting;
   /** Measured volume level in dBFS; `null` for a silent source and while nothing is measured. */
   volumeLevelDb: number | null;
   /** Whether the audio analysis has measured the source at all. */
@@ -173,10 +173,10 @@ export interface DecideInput {
   reason: string;
 }
 
-/** The same decision for several files (`decideMany`): for each file its evidence of kind `kind` applies. */
+/** The same decision for several files (`decideMany`): for each file its evidence of kind `evidenceKind` applies. */
 export interface DecideManyInput {
   sourceIds: string[];
-  kind: EvidenceKind;
+  evidenceKind: EvidenceKind;
   reason: string;
 }
 
@@ -184,7 +184,7 @@ export interface DecideManyInput {
 export interface EvidenceView {
   id: string;
   /** Where the time comes from; “checked” is „geprüft“ in the UI. */
-  kind: EvidenceKind;
+  evidenceKind: EvidenceKind;
   /** Raw value as read or entered. */
   raw: string;
   /** The position rests on this evidence. */
@@ -252,7 +252,7 @@ export type TimeOrigin = keyof typeof TIME_ORIGIN;
  */
 export interface TimeEvidenceInput {
   sourceId: string;
-  kind: Extract<EvidenceKind, "manual" | "spoken">;
+  evidenceKind: Extract<EvidenceKind, "manual" | "spoken">;
   /** "10:15" or "10:15:30" */
   plainTimeString: string;
   /** Point in the recording, "3:20"; empty = start. */

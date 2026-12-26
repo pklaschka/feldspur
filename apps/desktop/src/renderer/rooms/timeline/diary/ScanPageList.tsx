@@ -142,7 +142,7 @@ function ScanPageListItem(props: ScanPageListItemProps) {
             </Trans>
           )}
         </b>
-        <span className={styles.status}>{getStatus(scanPage, props.timedDiaryEntryIds)}</span>
+        <small className={styles.status}>{getStatus(scanPage, props.timedDiaryEntryIds)}</small>
       </span>
       {isOpen && <span className={styles.openDot} aria-hidden />}
     </button>

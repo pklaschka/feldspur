@@ -63,7 +63,7 @@ export function FileInspector({ source, sessionView, onClose, onRemoved }: FileI
       })}
     >
       <div className={styles.head}>
-        <strong className={styles.label} data-kind={source.kind}>
+        <strong className={styles.label} data-kind={source.sourceKind}>
           {source.label}
         </strong>
         <h2 className={styles.fileName} title={source.fileName}>
@@ -102,7 +102,7 @@ function FileDisclosures({ source, sessionId }: { source: SourceView; sessionId:
               Lautstärke im Montagevideo
             </Trans>
           }
-          summary={i18n._(VOLUME_MODE_TEXT[source.volume.setting.mode])}
+          summary={i18n._(VOLUME_MODE_TEXT[source.volume.volumeSetting.volumeMode])}
         >
           <VolumeControl sourceId={source.id} sessionId={sessionId} volume={source.volume} />
         </Disclosure>

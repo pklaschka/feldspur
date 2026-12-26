@@ -27,7 +27,7 @@ export interface DiaryTranscriptionSaveStatusProps {
  */
 export function DiaryTranscriptionSaveStatus(props: DiaryTranscriptionSaveStatusProps) {
   const { saveQueue } = props;
-  if (saveQueue.status === "failed")
+  if (saveQueue.savingStatus === "failed")
     return (
       <div className={styles.diaryTranscriptionSaveStatus} data-failed>
         <ErrorNote error={saveQueue.error} />
@@ -38,11 +38,13 @@ export function DiaryTranscriptionSaveStatus(props: DiaryTranscriptionSaveStatus
         </LinkButton>
       </div>
     );
-  if (props.hasUnsavedChange || saveQueue.status === "saving")
+  if (props.hasUnsavedChange || saveQueue.savingStatus === "saving")
     return (
-      <span className={styles.diaryTranscriptionSaveStatus}>
+      <small className={styles.diaryTranscriptionSaveStatus}>
         <Trans comment="Status in the diary transcription sheet while the typed text is being saved">Speichert…</Trans>
-      </span>
+      </small>
     );
-  return <SavedMark savedAt={saveQueue.savedAt} isShown={saveQueue.status === "saved" || props.hasSavedContent} />;
+  return (
+    <SavedMark savedAt={saveQueue.savedAt} isShown={saveQueue.savingStatus === "saved" || props.hasSavedContent} />
+  );
 }

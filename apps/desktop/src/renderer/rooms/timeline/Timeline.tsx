@@ -58,7 +58,7 @@ export interface TimelineProps {
  * `getTracks`), else the axis would show none of the entries.
  */
 const isDiaryTrack = (track: Track) =>
-  track.device?.kind === "diary" ||
+  track.device?.sourceKind === "diary" ||
   (track.device === null && track.timelineItems.some((timelineItem) => timelineItem.kind === "diaryEntry"));
 
 /** The id of the selected item as the address names it: a file by `source`, a diary entry by `diaryEntry`. */
@@ -157,8 +157,8 @@ export function Timeline(props: TimelineProps) {
         <ul ref={trackElements} className={styles.tracks} onKeyDown={itemFocus.onKeyDown} onFocus={itemFocus.onFocus}>
           {tracks.map((track) => {
             const hasOpenAnchor = track.anchorPointPlacements.some(({ anchor }) => anchor.id === openAnchorId);
-            const scanPageCounts =
-              track.device?.kind === "diary" ? getScanPageCounts(sessionView.scanPages, track.sources) : undefined;
+            const holdsDiary = track.device?.sourceKind === "diary";
+            const scanPageCounts = holdsDiary ? getScanPageCounts(sessionView.scanPages, track.sources) : undefined;
             return (
               <TimelineTrack
                 key={track.device?.id ?? "withoutDevice"}
@@ -273,8 +273,8 @@ function VisibleRange({ axisRange, viewport }: Pick<TimelineProps, "axisRange" |
     );
   });
   return (
-    // One element, so that the times and the dash stay one line of text in the flex row of the ruler's head.
-    <span>
+    // plain: one element, so that the times and the dash stay one line of text in the flex row of the ruler's head
+    <span className={styles.timesInSight}>
       <Trans comment="Head of the ruler while the task “Tagebuch” is open: the stretch of time in sight on the axis, as “10:00 – 11:00”">
         <time dateTime={startPlainTimeString}>{startPlainTimeString}</time> –{" "}
         <time dateTime={endPlainTimeString}>{endPlainTimeString}</time>

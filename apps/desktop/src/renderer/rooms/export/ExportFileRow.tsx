@@ -28,7 +28,7 @@ function FileEndingAnnouncement(props: { fileEnding: string }) {
 export function ExportFileRow(props: {
   lead: ReactNode;
   icon: IconName;
-  name: string;
+  rowTitle: string;
   /** The ending, the fixed name or the format of the file, in monospace; `null`: none. */
   fileEnding: string | null;
   purpose: ReactNode;
@@ -43,7 +43,7 @@ export function ExportFileRow(props: {
       {props.lead}
       <Icon name={props.icon} className={styles.icon} />
       <p className={styles.text}>
-        <strong className={styles.name}>{props.name}</strong>
+        <strong className={styles.name}>{props.rowTitle}</strong>
         {props.fileEnding && (
           <>
             {" "}
@@ -51,7 +51,7 @@ export function ExportFileRow(props: {
             <code className={styles.fileEnding}>{props.fileEnding}</code>
           </>
         )}{" "}
-        <span className={styles.purpose}>{props.purpose}</span>
+        <small className={styles.purpose}>{props.purpose}</small>
       </p>
       {props.aside && <p className={styles.aside}>{props.aside}</p>}
       {props.children && <div className={styles.below}>{props.children}</div>}

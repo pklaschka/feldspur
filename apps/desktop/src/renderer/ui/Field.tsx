@@ -103,10 +103,10 @@ export function Field(props: FieldProps) {
       <div className={styles.control}>
         <FieldContext value={{ id, describedBy, invalid: Boolean(props.error) }}>{props.children}</FieldContext>
         {props.error && (
-          <p id={errorId} ref={errorElement} className={styles.error}>
+          <div id={errorId} ref={errorElement} className={styles.error}>
             <Icon name="warning" />
-            <span>{props.error}</span>
-          </p>
+            <p>{props.error}</p>
+          </div>
         )}
         {props.hint && (
           <p id={hintId} className={styles.hint}>

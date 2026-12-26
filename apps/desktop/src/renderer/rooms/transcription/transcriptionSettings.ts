@@ -1,12 +1,12 @@
 /**
- * How one likes to listen and read in the room “Transkription”: span of the waveform, tempo, “Andere Spuren zeigen”.
+ * How one likes to listen and read in the room “Transkription”: window of the waveform, tempo, “Andere Spuren zeigen”.
  * Here are the values offered, the defaults and the transitions; the store that holds them is `transcriptionSettings`
  * in `store.ts`. Pure, tested in `apps/desktop/test/room-transcription-settings.test.ts`.
  */
 import { toMilliseconds } from "@feldspur/core/time";
 
 /** How much time the waveform can show at once (“Ausschnitt”: 10 s, 30 s, 2 min), in ms, shortest first. */
-export const WAVEFORM_SPAN_DURATIONS_MS: readonly number[] = [
+export const WAVEFORM_WINDOW_DURATIONS_MS: readonly number[] = [
   toMilliseconds({ seconds: 10 }),
   toMilliseconds({ seconds: 30 }),
   toMilliseconds({ minutes: 2 }),
@@ -17,8 +17,8 @@ export const PLAYBACK_RATES: readonly number[] = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
 /** How one likes to listen and read in the room, on this machine. */
 export interface TranscriptionSettings {
-  /** How much time the waveform shows (“Ausschnitt”), in ms: one of `WAVEFORM_SPAN_DURATIONS_MS`. */
-  waveformSpanDurationMs: number;
+  /** How much time the waveform shows (“Ausschnitt”), in ms: one of `WAVEFORM_WINDOW_DURATIONS_MS`. */
+  waveformWindowDurationMs: number;
   /** The tempo of the playback (“Tempo 1,0×”): one of `PLAYBACK_RATES`. */
   playbackRate: number;
   /** “Andere Spuren zeigen” is on: lines of other recordings, photos and diary entries stand between the own lines. */
@@ -28,7 +28,7 @@ export interface TranscriptionSettings {
 /** What can change the settings. */
 export type TranscriptionSettingsEvent =
   /** “Ausschnitt” was chosen; a value that is not offered changes nothing. */
-  | { type: "setWaveformSpan"; waveformSpanDurationMs: number }
+  | { type: "setWaveformWindowDuration"; waveformWindowDurationMs: number }
   /** A tempo was chosen; a value that is not offered changes nothing. */
   | { type: "setPlaybackRate"; playbackRate: number }
   /** “Andere Spuren zeigen” was switched. */
@@ -36,7 +36,7 @@ export type TranscriptionSettingsEvent =
 
 /** The settings before anyone chose: 30 s, the recording's own tempo, other tracks shown. */
 export const DEFAULT_SETTINGS: TranscriptionSettings = {
-  waveformSpanDurationMs: toMilliseconds({ seconds: 30 }),
+  waveformWindowDurationMs: toMilliseconds({ seconds: 30 }),
   playbackRate: 1,
   isShowingExternalTranscriptItems: true,
 };
@@ -54,9 +54,9 @@ export function parseStoredSettings(storedSettings: string | null): Transcriptio
     // damaged storage: the defaults apply
   }
   return {
-    waveformSpanDurationMs: WAVEFORM_SPAN_DURATIONS_MS.includes(stored.waveformSpanDurationMs as number)
-      ? (stored.waveformSpanDurationMs as number)
-      : DEFAULT_SETTINGS.waveformSpanDurationMs,
+    waveformWindowDurationMs: WAVEFORM_WINDOW_DURATIONS_MS.includes(stored.waveformWindowDurationMs as number)
+      ? (stored.waveformWindowDurationMs as number)
+      : DEFAULT_SETTINGS.waveformWindowDurationMs,
     playbackRate: PLAYBACK_RATES.includes(stored.playbackRate as number)
       ? (stored.playbackRate as number)
       : DEFAULT_SETTINGS.playbackRate,
@@ -68,14 +68,14 @@ export function parseStoredSettings(storedSettings: string | null): Transcriptio
 }
 
 /** The settings after an event. */
-export function stepSettings(
+export function applyTranscriptionSettingsEvent(
   settings: TranscriptionSettings,
   event: TranscriptionSettingsEvent,
 ): TranscriptionSettings {
   switch (event.type) {
-    case "setWaveformSpan":
-      return WAVEFORM_SPAN_DURATIONS_MS.includes(event.waveformSpanDurationMs)
-        ? { ...settings, waveformSpanDurationMs: event.waveformSpanDurationMs }
+    case "setWaveformWindowDuration":
+      return WAVEFORM_WINDOW_DURATIONS_MS.includes(event.waveformWindowDurationMs)
+        ? { ...settings, waveformWindowDurationMs: event.waveformWindowDurationMs }
         : settings;
     case "setPlaybackRate":
       return PLAYBACK_RATES.includes(event.playbackRate) ? { ...settings, playbackRate: event.playbackRate } : settings;

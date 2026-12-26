@@ -34,7 +34,7 @@ const showPhoto = (photoId: string, sessionView: SessionView = PHOTO_VIEW, calls
 
 /** The photos in the order of the sheet: the one without a time is the last. */
 const lastPhoto = DIARY_TRANSCRIPTION_VIEW.sources.find(
-  (source) => source.kind === "photo" && source.startPlainDateTimeMs === null,
+  (source) => source.sourceKind === "photo" && source.startPlainDateTimeMs === null,
 )!;
 
 /** The states of the photos, in the order of the overview. */

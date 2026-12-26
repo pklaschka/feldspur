@@ -125,7 +125,7 @@ function getMontageVideoKey(
   return toKey({
     look: LOOK_VERSION,
     header: getOverlayHeader(sessionTranscript),
-    timeZone: sessionTranscript.input.session.timeZone,
+    timeZone: sessionTranscript.timelineInput.session.timeZone,
     chapters: formatChapterFile(sessionTranscript),
     format: [format.height, format.fps, format.quality],
     hasOverlays,
@@ -142,7 +142,7 @@ function getMontageVideoKey(
         videos.map(getMediaRefParts),
         audios.map((audio) => [
           ...getMediaRefParts(audio),
-          audio.source.kind,
+          audio.source.sourceKind,
           audio.source.deviceId,
           appliedVolumes.get(audio.source.id) ?? null,
         ]),
@@ -209,7 +209,7 @@ export function getKeepableFiles(
           })
         : null,
       // With the session's id, which the file carries as a property (`export-identity.ts`).
-      documentVariables: toKey([sessionTranscript.input.session.id, documentVariables]),
+      documentVariables: toKey([sessionTranscript.timelineInput.session.id, documentVariables]),
       companionLog: toKey(companionLog),
     },
   };

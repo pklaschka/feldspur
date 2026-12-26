@@ -5,12 +5,12 @@
  * device has its own clock with its own offset; merging puts the files of one under the offset of the other.
  */
 import type { ProjectStore } from "@feldspur/core";
-import { defineErrors, type ErrorsOf, input, state } from "@feldspur/core/errors";
+import { defineErrors, type ErrorsOf, defineInputError, defineStateError } from "@feldspur/core/errors";
 import { removeSource } from "./sources.ts";
 
 const E = defineErrors("main/devices", {
-  mergeWithSelf: input(),
-  devicesOtherSessions: state(),
+  mergeWithSelf: defineInputError(),
+  devicesOtherSessions: defineStateError(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type DevicesErrors = ErrorsOf<typeof E>;

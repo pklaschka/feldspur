@@ -6,7 +6,7 @@
 import type { Collecting, ImportResult } from "../../shared/api.ts";
 import type { Platform } from "../platform/index.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
-import { SESSION_ID, VIEW, VIEW_WITH_PHOTO_STACK } from "./fixtures.ts";
+import { SESSION_ID, SESSION_VIEW, VIEW_WITH_PHOTO_STACK } from "./fixtures.ts";
 import { CHOSEN_STATES } from "./material-chosen.tsx";
 import { DEVICE_STATES } from "./material-devices.tsx";
 import { MATERIAL_ROOM_PATH as ROOM, UNFOLD_SELECTOR } from "./material-selectors.ts";
@@ -21,12 +21,12 @@ const filter = (position: number) => `main [role="radiogroup"] label:nth-of-type
 const COLLECT_SELECTOR = "[data-dropzone] button";
 /** “Ordner einsammeln…” above the list, after “Originale prüfen”. */
 const COLLECT_MORE_SELECTOR = "[data-dropzone] span > button:nth-of-type(2)";
-const NO_FILES = { ...VIEW, sources: [], allDevices: [], devices: [] };
+const NO_FILES = { ...SESSION_VIEW, sources: [], allDevices: [], devices: [] };
 /** A long day: 480 files, as many as a busy field day with several cameras brings (for “Harden”: long lists). */
 const MANY_FILES = {
-  ...VIEW,
+  ...SESSION_VIEW,
   sources: Array.from({ length: 480 }, (_, copyIndex) => {
-    const source = VIEW.sources[copyIndex % VIEW.sources.length]!;
+    const source = SESSION_VIEW.sources[copyIndex % SESSION_VIEW.sources.length]!;
     return {
       ...source,
       id: `${source.id}-${copyIndex}`,
@@ -47,7 +47,7 @@ const READING: Collecting["progress"] = {
   reused: 0,
   bytesReused: 0,
   found: {
-    kinds: { video: 1, photo: 2 },
+    fileCountBySourceKind: { video: 1, photo: 2 },
     devices: 1,
     startPlainDateTimeMs: null,
     endPlainDateTimeMs: null,

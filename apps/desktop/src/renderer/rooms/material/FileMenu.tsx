@@ -103,7 +103,7 @@ function ImageMenuItems({ source, sessionView, linkedFileLabel, onChange, onOpen
   if (source.mainImageId) {
     return (
       <MenuItem onSelect={() => onChange((platform) => platform.setMainImage(source.id, null))}>
-        {source.kind === "photo"
+        {source.sourceKind === "photo"
           ? t({
               comment:
                 "Entry in a photo's menu: it leaves the stack of photos that show the same; {linkedFileLabel}: the photo on top",
@@ -117,11 +117,11 @@ function ImageMenuItems({ source, sessionView, linkedFileLabel, onChange, onOpen
       </MenuItem>
     );
   }
-  const otherImageKind = source.kind === "photo" ? "diary" : "photo";
+  const otherImageKind = source.sourceKind === "photo" ? "diary" : "photo";
   return (
     <>
       {/* lingui-set comment="Entry in a file's menu in the room “Material”" */}
-      {source.kind === "photo" && (
+      {source.sourceKind === "photo" && (
         <MenuItem
           disabled={getPhotosToStackOnto(source, sessionView).length === 0}
           onSelect={() => onOpenDialog("photoStackDialog")}
@@ -133,7 +133,7 @@ function ImageMenuItems({ source, sessionView, linkedFileLabel, onChange, onOpen
         {t`Als weiteres Bild zu einer Seite…`}
       </MenuItem>
       <MenuItem onSelect={() => onChange((platform) => platform.setSourceKind(source.id, otherImageKind))}>
-        {source.kind === "photo" ? t`Als Tagebuchseite führen` : t`Als Foto führen`}
+        {source.sourceKind === "photo" ? t`Als Tagebuchseite führen` : t`Als Foto führen`}
       </MenuItem>
       {/* lingui-reset */}
     </>
@@ -179,7 +179,7 @@ function ContextMenuItem({ source, sessionView, onChange }: FileMenuItemsProps) 
   if (contextChoice !== "offer") return null;
   return (
     <MenuItem onSelect={() => onChange((platform) => platform.setContext(sourceContextKey, true))}>
-      {source.kind === "diary"
+      {source.sourceKind === "diary"
         ? t({ comment: "Entry in a file's menu in the room “Material”", message: "Seite als Kontext führen" })
         : t({ comment: "Entry in a file's menu in the room “Material”", message: "Als Kontext führen" })}
     </MenuItem>

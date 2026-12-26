@@ -93,7 +93,7 @@ export function StatusCardSection(props: { caption: ReactNode; captionDetail?: R
         <Caption as="h3" className={styles.sectionHeading}>
           {props.caption}
         </Caption>
-        {props.captionDetail && <span className={styles.captionDetail}> · {props.captionDetail}</span>}
+        {props.captionDetail && <small className={styles.captionDetail}> · {props.captionDetail}</small>}
       </header>
       {props.children}
     </section>

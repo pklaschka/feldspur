@@ -9,13 +9,13 @@ import { cleanDataset } from "@feldspur/media";
 import type { NewSessionInput, SessionPatch } from "../shared/api.ts";
 import { getLookbackDurationMs } from "./lookback.ts";
 import { updateSessionDateFromMaterial } from "./material-date.ts";
-import { defineErrors, type ErrorsOf, input } from "@feldspur/core/errors";
+import { defineErrors, type ErrorsOf, defineInputError } from "@feldspur/core/errors";
 
 const E = defineErrors("main/session", {
-  titleEmpty: input(),
-  dateFormat: input<{ given: string }>(),
-  timeZoneUnknown: input<{ given: string }>(),
-  lookback: input(),
+  titleEmpty: defineInputError(),
+  dateFormat: defineInputError<{ given: string }>(),
+  timeZoneUnknown: defineInputError<{ given: string }>(),
+  lookback: defineInputError(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type SessionErrors = ErrorsOf<typeof E>;
@@ -41,8 +41,8 @@ export function createSession(store: ProjectStore, newSession: NewSessionInput):
  * followed one of those. A checked position from metadata or file name stays on the file's day.
  */
 function followsSessionDate(evidence: TimeEvidence): boolean {
-  if (evidence.kind === "manual" || evidence.kind === "spoken") return true;
-  const basis = evidence.kind === "checked" ? evidence.decision?.basisKind : undefined;
+  if (evidence.evidenceKind === "manual" || evidence.evidenceKind === "spoken") return true;
+  const basis = evidence.evidenceKind === "checked" ? evidence.decision?.placementBasisKind : undefined;
   return basis === "manual" || basis === "spoken";
 }
 

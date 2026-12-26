@@ -4,14 +4,14 @@
  * instead of the link “Notiz, auf Wunsch mit Zeitspanne”.
  */
 import { askBeforeLosingText, createRoomStore } from "../../../platform/index.ts";
-import { WHOLE_FILE_SPAN, type SourceNoteSpan } from "./sourceNoteSpan.ts";
+import { WHOLE_FILE_RANGE, type SourceNoteRange } from "./sourceNoteRange.ts";
 
 /** What is typed and set for a note but not stored yet. */
-export interface SourceNoteDraft extends SourceNoteSpan {
+export interface SourceNoteDraft extends SourceNoteRange {
   text: string;
 }
 
-/** Whether two drafts have the same text and the same span. */
+/** Whether two drafts have the same text and the same range. */
 export const isSameSourceNoteDraft = (one: SourceNoteDraft, other: SourceNoteDraft): boolean =>
   one.text === other.text && one.fromMediaMs === other.fromMediaMs && one.toMediaMs === other.toMediaMs;
 
@@ -33,7 +33,7 @@ type NewSourceNoteDraftsEvent =
    * stays and only a start that is given is taken over.
    */
   | { type: "openNewSourceNote"; sourceId: string; fromMediaMs: number | null }
-  /** Text or span of the new note changed. */
+  /** Text or range of the new note changed. */
   | { type: "changeNewSourceNote"; sourceId: string; draft: SourceNoteDraft }
   /** The new note was given up. */
   | { type: "closeNewSourceNote"; sourceId: string }
@@ -52,7 +52,7 @@ export const newSourceNoteDrafts = createRoomStore<NewSourceNoteDraftsState, New
   (state, event) => {
     switch (event.type) {
       case "openNewSourceNote": {
-        const openDraft = state.draftBySourceId[event.sourceId] ?? { ...WHOLE_FILE_SPAN, text: "" };
+        const openDraft = state.draftBySourceId[event.sourceId] ?? { ...WHOLE_FILE_RANGE, text: "" };
         if (event.fromMediaMs !== null) Object.assign(openDraft, { fromMediaMs: event.fromMediaMs, toMediaMs: null });
         state.draftBySourceId[event.sourceId] = openDraft;
         state.takesFocus = true;

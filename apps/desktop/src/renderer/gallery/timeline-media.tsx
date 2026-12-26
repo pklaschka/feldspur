@@ -6,7 +6,7 @@ import { toMilliseconds } from "@feldspur/core/time";
 import type { Peaks } from "@feldspur/core/waveform";
 import type { ReactNode } from "react";
 import { MediaAddressProvider } from "../platform/index.ts";
-import { VIEW } from "./fixtures.ts";
+import { SESSION_VIEW } from "./fixtures.ts";
 
 /** Long enough for the reference of the suggestion, which is listened to from 22:15 on. */
 const SILENT_RECORDING_DURATION_MS = toMilliseconds({ minutes: 23 });
@@ -50,7 +50,9 @@ export function getSilentRecordingAddress(): string {
 /** The gallery's picture, in place of every photo. */
 const PICTURE_ADDRESS = new URL("./picture.svg", import.meta.url).href;
 /** The photos of the session: they show the picture, where a silent recording would show nothing. */
-const PHOTO_IDS = new Set(VIEW.sources.filter((source) => source.kind === "photo").map((source) => source.id));
+const PHOTO_IDS = new Set(
+  SESSION_VIEW.sources.filter((source) => source.sourceKind === "photo").map((source) => source.id),
+);
 
 /** Shows the state with photos that show a picture and recordings whose players can be moved. */
 export function withPicturesAndPlayableRecordings(render: () => ReactNode): () => ReactNode {

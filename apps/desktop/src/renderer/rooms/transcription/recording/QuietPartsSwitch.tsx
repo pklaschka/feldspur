@@ -25,20 +25,20 @@ export function QuietPartsSwitch({ sessionView, player }: QuietPartsSwitchProps)
   const audibleSourceId = useRecordingPlayerValue(player, (snapshot) =>
     snapshot.isAudioSourceCovering ? snapshot.audioSourceId : snapshot.sourceId,
   );
-  const volumeSetting = sessionView.sources.find((source) => source.id === audibleSourceId)?.volume?.setting;
-  const setIsCompressed = (isCompressed: boolean) => {
+  const volumeSetting = sessionView.sources.find((source) => source.id === audibleSourceId)?.volume?.volumeSetting;
+  const setIsVolumeCompressed = (isVolumeCompressed: boolean) => {
     // A second change while the first is on its way would start from the setting as it was and undo the first.
     if (!volumeSetting || sessionChangeMutation.isPending) return;
     sessionChangeMutation.mutate(
-      (platform) => platform.setVolumeSetting(audibleSourceId, { ...volumeSetting, isCompressed }),
+      (platform) => platform.setVolumeSetting(audibleSourceId, { ...volumeSetting, isVolumeCompressed }),
       { onError: showErrorToast },
     );
   };
   return (
     <Switch
-      checked={volumeSetting !== undefined && volumeSetting.mode !== "off" && volumeSetting.isCompressed}
-      disabled={volumeSetting === undefined || volumeSetting.mode === "off"}
-      onChange={setIsCompressed}
+      checked={volumeSetting !== undefined && volumeSetting.volumeMode !== "off" && volumeSetting.isVolumeCompressed}
+      disabled={volumeSetting === undefined || volumeSetting.volumeMode === "off"}
+      onChange={setIsVolumeCompressed}
     >
       <Trans comment="Switch above the waveform in the room “Transkription”: a compressor raises the quiet passages of the recording that is heard; the same stored setting as “Leise Stellen anheben” on the time axis">
         Leises anheben

@@ -100,7 +100,7 @@ function CutChoice(props: MontageVideoSettingsProps & { caption: string }) {
         onChange={(montageCut: MontageCut) =>
           props.onChangeProjectExportDefaults({ realtime: MONTAGE_CUTS[montageCut] })
         }
-        options={cuts.map((montageCut) => ({
+        choices={cuts.map((montageCut) => ({
           value: montageCut,
           label: formatMontageCut(MONTAGE_CUTS[montageCut], i18n),
           disabled: montageCut === "byEpisodes" && !formsEpisodes,
@@ -129,7 +129,7 @@ function OpenSettings(props: MontageVideoSettingsProps) {
           label={captions.resolution}
           value={String(projectExportDefaults.videoHeight)}
           onChange={(videoHeight) => props.onChangeProjectExportDefaults({ videoHeight: Number(videoHeight) })}
-          options={RESOLUTIONS.map((height) => ({ value: String(height), label: formatVideoHeight(height) }))}
+          choices={RESOLUTIONS.map((height) => ({ value: String(height), label: formatVideoHeight(height) }))}
         />
       </SettingGroup>
       <SettingGroup caption={captions.frameRate}>
@@ -138,7 +138,7 @@ function OpenSettings(props: MontageVideoSettingsProps) {
           label={captions.frameRate}
           value={String(projectExportDefaults.videoFps)}
           onChange={(videoFps) => props.onChangeProjectExportDefaults({ videoFps: Number(videoFps) })}
-          options={FRAME_RATES.map((frameRate) => ({ value: String(frameRate), label: String(frameRate) }))}
+          choices={FRAME_RATES.map((frameRate) => ({ value: String(frameRate), label: String(frameRate) }))}
         />
       </SettingGroup>
       <SettingGroup caption={captions.quality} hint={t`Klein: zum Weitergeben. Hoch: wenn Details im Bild zählen.`}>
@@ -147,7 +147,7 @@ function OpenSettings(props: MontageVideoSettingsProps) {
           label={captions.quality}
           value={projectExportDefaults.videoQuality}
           onChange={(videoQuality) => props.onChangeProjectExportDefaults({ videoQuality })}
-          options={qualities.map((quality) => ({ value: quality, label: t(MONTAGE_QUALITY_TEXT[quality]) }))}
+          choices={qualities.map((quality) => ({ value: quality, label: t(MONTAGE_QUALITY_TEXT[quality]) }))}
         />
       </SettingGroup>
       <CutChoice {...props} caption={captions.cut} />
@@ -199,8 +199,8 @@ export function MontageVideoSettings(props: MontageVideoSettingsProps) {
   const isRealtime = projectExportDefaults.realtime || !props.formsEpisodes;
   return (
     <section className={styles.montageVideoSettings}>
-      <p className={styles.summary}>
-        <span id={summaryId}>{formatMontageVideoSettings(projectExportDefaults, isRealtime, i18n)}</span>
+      <div className={styles.summary}>
+        <p id={summaryId}>{formatMontageVideoSettings(projectExportDefaults, isRealtime, i18n)}</p>
         <LinkButton
           aria-expanded={isOpenedByChange}
           aria-controls={settingsId}
@@ -216,7 +216,7 @@ export function MontageVideoSettings(props: MontageVideoSettingsProps) {
             </Trans>
           )}
         </LinkButton>
-      </p>
+      </div>
       <p className={styles.appliesToAll}>
         <EstimatedSize montageVideoSizeBytes={props.montageVideoSizeBytes} />
         {" · "}

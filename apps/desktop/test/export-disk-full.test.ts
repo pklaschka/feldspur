@@ -64,7 +64,7 @@ describe.skipIf(!hasFFmpeg())("an export that filled up the drive", () => {
       webContents: openExportWindow(setWindow).webContents,
       sessionId,
       targetExportFolder: createExportFolder(folder, "ausgabe"),
-      options: { settings: ProjectExportDefaults.parse({ video: true }) },
+      sessionExportOptions: { exportSettings: ProjectExportDefaults.parse({ video: true }) },
     });
   };
 

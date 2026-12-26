@@ -319,7 +319,7 @@ describe("change log", () => {
     const getPage = (from: number) =>
       Array.from({ length: 50 }, (_, index) => ({
         ...CHANGE_LOG[0]!,
-        step: from - index,
+        stepNumber: from - index,
         label: `Schritt ${from - index}`,
       }));
     const changeLog = vi.fn(async (opts: { before?: number }) => (opts.before ? CHANGE_LOG : getPage(300)));

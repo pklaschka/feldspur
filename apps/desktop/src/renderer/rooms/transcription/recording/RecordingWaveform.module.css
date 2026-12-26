@@ -1,15 +1,15 @@
 /*
- * The waveform of the open recording (`RecordingWaveform.tsx`): a window one span wide onto a film that holds the
+ * The waveform of the open recording (`RecordingWaveform.tsx`): a window one tile wide onto a film that holds the
  * tiles and marks at their points of the file. The slider carries two variables the player's point writes:
- * `--window-start-spans` shifts the film, `--playback-mark-fraction` places the mark. Each mark says where it lies
- * (`--mark-start-spans`, `--mark-length-spans`), counted in spans from the start of the file.
+ * `--window-start-tiles` shifts the film, `--playback-mark-fraction` places the mark. Each mark says where it lies
+ * (`--mark-start-tiles`, `--mark-length-tiles`), counted in tiles from the start of the file.
  */
 @layer app {
   .recordingWaveform {
-    --window-start-spans: 0;
+    --window-start-tiles: 0;
     --playback-mark-fraction: 0;
-    --mark-start-spans: 0;
-    --mark-length-spans: 0;
+    --mark-start-tiles: 0;
+    --mark-length-tiles: 0;
     /* As in the design up to its window; in a higher one a little higher (`cqb`: height of the room's body). */
     --waveform-height-in-design: calc(18 * var(--grid));
     --room-height-in-design: 738px;
@@ -54,18 +54,18 @@
       }
     }
 
-    /* One span wide like the window; shifted so the stretch shown starts at the window's left edge. */
+    /* One tile wide like the window; shifted so the stretch shown starts at the window's left edge. */
     & .film {
       position: absolute;
       inset: 0;
-      translate: calc(var(--window-start-spans) * -100%) 0;
+      translate: calc(var(--window-start-tiles) * -100%) 0;
     }
 
     /* Where the file is over: a stroke, then an empty area, so the middle line does not read as silence there. */
     & .afterFileEnd {
       position: absolute;
       inset-block: 0;
-      inset-inline-start: calc(var(--mark-start-spans) * 100%);
+      inset-inline-start: calc(var(--mark-start-tiles) * 100%);
       border-inline-start: var(--hairline) solid var(--line-2);
       background-color: var(--panel-2);
       inline-size: 100%;
@@ -82,7 +82,7 @@
     & .transcriptLineMark {
       position: absolute;
       inset-block-end: 0;
-      inset-inline-start: calc(var(--mark-start-spans) * 100%);
+      inset-inline-start: calc(var(--mark-start-tiles) * 100%);
       background-color: var(--ink-2);
       inline-size: var(--transcript-line-mark-width);
       block-size: var(--transcript-line-mark-height);
@@ -91,9 +91,9 @@
     & .noteBand {
       position: absolute;
       inset-block-start: 0;
-      inset-inline-start: calc(var(--mark-start-spans) * 100%);
+      inset-inline-start: calc(var(--mark-start-tiles) * 100%);
       background-color: var(--warn);
-      inline-size: max(var(--note-band-height), calc(var(--mark-length-spans) * 100%));
+      inline-size: max(var(--note-band-height), calc(var(--mark-length-tiles) * 100%));
       block-size: var(--note-band-height);
 
       /* A note on one point: a diamond instead of a band. */

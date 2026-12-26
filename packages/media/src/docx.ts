@@ -164,7 +164,7 @@ function toImageRuns(images: ImageRef[], stills: (Still | null)[], width: number
       });
     return new ImageRun({
       type: "jpg",
-      data: still.data,
+      data: still.jpegData,
       transformation: getImageSize(still, width),
       ...(ref.imageDescription ? { altText: { name: "Bild", title: "", description: ref.imageDescription } } : {}),
     });
@@ -251,7 +251,7 @@ export async function createSessionTranscriptDocx(
   const document = new Document({
     creator: "Feldspur",
     title: `${header.title} ${header.date}`,
-    customProperties: [getSessionProperty(sessionTranscript.input.session.id)],
+    customProperties: [getSessionProperty(sessionTranscript.timelineInput.session.id)],
     styles: { default: { document: { run: { font: "Calibri", size: 22 } } } },
     sections: [
       {

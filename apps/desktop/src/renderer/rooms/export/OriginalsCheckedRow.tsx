@@ -19,14 +19,14 @@ export function OriginalsCheckedRow(props: {
   const { i18n, t } = useLingui();
   const { originalsCheckCounts, exportProgress } = props;
   if (!originalsCheckCounts) {
-    if (exportProgress?.step !== "originalsCheck") return null;
+    if (exportProgress?.exportStep !== "originalsCheck") return null;
     const readSize = formatBytes(exportProgress.done, i18n.locale);
     const wholeSize = formatBytes(exportProgress.total, i18n.locale);
     return (
       <ExportFileRow
         lead={<ExportFileProgressMarkSign exportFileProgressMark="beingWritten" label={t`wird gerade geprüft`} />}
         icon="shield"
-        name={t({
+        rowTitle={t({
           comment: "Room “Ausgabe”, first row of the list while the originals are checked",
           message: "Originale werden geprüft",
         })}
@@ -43,7 +43,7 @@ export function OriginalsCheckedRow(props: {
     <ExportFileRow
       lead={<ExportFileProgressMarkSign exportFileProgressMark="inFolder" label={t`geprüft`} />}
       icon="shield"
-      name={t({
+      rowTitle={t({
         comment: "Room “Ausgabe”, first row of the list once the originals are checked",
         message: "Originale geprüft",
       })}

@@ -16,7 +16,9 @@ function getComparedRecordings(tracks: readonly Track[]): ComparedRecording[] {
   const recordings = tracks.flatMap((track) =>
     track.timelineItems.filter((timelineItem): timelineItem is ComparedRecording => timelineItem.kind === "recording"),
   );
-  return recordings.toSorted((a, b) => Number(a.source.kind === "video") - Number(b.source.kind === "video"));
+  return recordings.toSorted(
+    (a, b) => Number(a.source.sourceKind === "video") - Number(b.source.sourceKind === "video"),
+  );
 }
 
 /**
@@ -50,7 +52,7 @@ export function CollapsedTimelineTrack({ tracks }: { tracks: readonly Track[] })
           <span
             key={recording.id}
             className={styles.recordingLine}
-            data-kind={recording.source.kind === "video" ? "video" : "audio"}
+            data-kind={recording.source.sourceKind === "video" ? "video" : "audio"}
             aria-hidden="true"
             style={toCSSVars({
               "start-axis-fraction": formatPercent(recording.startAxisFraction),

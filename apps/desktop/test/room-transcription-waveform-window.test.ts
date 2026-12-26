@@ -10,34 +10,34 @@ import {
 } from "../src/renderer/rooms/transcription/recording/waveformMarks.ts";
 import {
   getMediaMsAtWaveformFraction,
-  getWaveformTileIndexes,
+  getWaveformTileIndices,
   getWaveformWindow,
 } from "../src/renderer/rooms/transcription/recording/waveformWindow.ts";
 
 /** A recording of ten minutes, shown 30 s at a time. */
 const DURATION_MS = 600_000;
-const SPAN_DURATION_MS = 30_000;
+const WAVEFORM_WINDOW_DURATION_MS = 30_000;
 
 describe("stretch the waveform shows", () => {
   it.each`
     situation                               | positionMediaMs | fromMediaMs | markFraction
     ${"in the middle of the file"}          | ${300_000}      | ${292_500}  | ${0.25}
     ${"at the start"}                       | ${0}            | ${0}        | ${0}
-    ${"less than a quarter span in"}        | ${3000}         | ${0}        | ${0.1}
-    ${"exactly a quarter span in"}          | ${7500}         | ${0}        | ${0.25}
+    ${"less than a quarter window in"}      | ${3000}         | ${0}        | ${0.1}
+    ${"exactly a quarter window in"}        | ${7500}         | ${0}        | ${0.25}
     ${"close to the end: the mark wanders"} | ${590_000}      | ${570_000}  | ${2 / 3}
     ${"at the end"}                         | ${600_000}      | ${570_000}  | ${1}
   `("$situation", ({ positionMediaMs, fromMediaMs, markFraction }) => {
-    const waveformWindow = getWaveformWindow(positionMediaMs, SPAN_DURATION_MS, DURATION_MS);
+    const waveformWindow = getWaveformWindow(positionMediaMs, WAVEFORM_WINDOW_DURATION_MS, DURATION_MS);
     expect(waveformWindow.fromMediaMs).toBe(fromMediaMs);
-    expect(waveformWindow.toMediaMs).toBe(fromMediaMs + SPAN_DURATION_MS);
+    expect(waveformWindow.toMediaMs).toBe(fromMediaMs + WAVEFORM_WINDOW_DURATION_MS);
     expect(waveformWindow.markFraction).toBeCloseTo(markFraction);
   });
 
-  it("starts a recording shorter than the span at the left edge and lets the mark wander", () => {
-    expect(getWaveformWindow(6000, SPAN_DURATION_MS, 12_000)).toEqual({
+  it("starts a recording shorter than the window at the left edge and lets the mark wander", () => {
+    expect(getWaveformWindow(6000, WAVEFORM_WINDOW_DURATION_MS, 12_000)).toEqual({
       fromMediaMs: 0,
-      toMediaMs: SPAN_DURATION_MS,
+      toMediaMs: WAVEFORM_WINDOW_DURATION_MS,
       markFraction: 0.2,
     });
   });
@@ -45,22 +45,24 @@ describe("stretch the waveform shows", () => {
 
 describe("tiles of the waveform", () => {
   it.each`
-    situation                                        | positionMediaMs | tileIndexes
+    situation                                        | positionMediaMs | tileIndices
     ${"at the start: the first tile and the next"}   | ${0}            | ${[0, 1]}
     ${"across two tiles: both and their neighbours"} | ${300_000}      | ${[8, 9, 10, 11]}
     ${"at the end: nothing beyond the file"}         | ${600_000}      | ${[18, 19]}
-  `("$situation", ({ positionMediaMs, tileIndexes }) => {
-    const waveformWindow = getWaveformWindow(positionMediaMs, SPAN_DURATION_MS, DURATION_MS);
-    expect(getWaveformTileIndexes(waveformWindow, SPAN_DURATION_MS, DURATION_MS)).toEqual(tileIndexes);
+  `("$situation", ({ positionMediaMs, tileIndices }) => {
+    const waveformWindow = getWaveformWindow(positionMediaMs, WAVEFORM_WINDOW_DURATION_MS, DURATION_MS);
+    expect(getWaveformTileIndices(waveformWindow, WAVEFORM_WINDOW_DURATION_MS, DURATION_MS)).toEqual(tileIndices);
   });
 
-  it("names the one tile of a recording shorter than the span", () => {
-    const waveformWindow = getWaveformWindow(0, SPAN_DURATION_MS, 12_000);
-    expect(getWaveformTileIndexes(waveformWindow, SPAN_DURATION_MS, 12_000)).toEqual([0]);
+  it("names the one tile of a recording shorter than the window", () => {
+    const waveformWindow = getWaveformWindow(0, WAVEFORM_WINDOW_DURATION_MS, 12_000);
+    expect(getWaveformTileIndices(waveformWindow, WAVEFORM_WINDOW_DURATION_MS, 12_000)).toEqual([0]);
   });
 
   it("names a tile even before the length of the recording is known", () => {
-    expect(getWaveformTileIndexes(getWaveformWindow(0, SPAN_DURATION_MS, 0), SPAN_DURATION_MS, 0)).toEqual([0]);
+    expect(
+      getWaveformTileIndices(getWaveformWindow(0, WAVEFORM_WINDOW_DURATION_MS, 0), WAVEFORM_WINDOW_DURATION_MS, 0),
+    ).toEqual([0]);
   });
 });
 
@@ -107,14 +109,14 @@ describe("marks of the waveform", () => {
       transcriptLine("l1", "v2", 5000),
       transcriptLine("other", "a1", 7000),
     ],
-    sourceNotes: [note("span", 10_000, 25_000), note("point", 50_000, null, true), note("whole", null, null)],
+    sourceNotes: [note("range", 10_000, 25_000), note("point", 50_000, null, true), note("whole", null, null)],
   };
 
-  it("takes the lines of the recording in order and its notes with a span; a note on one point has no length", () => {
+  it("takes the lines of the recording in order and its notes with a range; a note on one point has no length", () => {
     expect(getWaveformMarks(sessionView, "v2")).toEqual({
       transcriptLineAtMediaMsList: [5000, 40_000],
       noteBands: [
-        { sourceNoteId: "span", fromMediaMs: 10_000, toMediaMs: 25_000, isDone: false, text: "note span" },
+        { sourceNoteId: "range", fromMediaMs: 10_000, toMediaMs: 25_000, isDone: false, text: "note range" },
         { sourceNoteId: "point", fromMediaMs: 50_000, toMediaMs: 50_000, isDone: true, text: "note point" },
       ],
     });
@@ -123,6 +125,6 @@ describe("marks of the waveform", () => {
   it("keeps the marks of a stretch, a band as soon as a part of it lies inside", () => {
     const marksBetween = getWaveformMarksBetween(getWaveformMarks(sessionView, "v2"), 20_000, 45_000);
     expect(marksBetween.transcriptLineAtMediaMsList).toEqual([40_000]);
-    expect(marksBetween.noteBands.map((noteBand) => noteBand.sourceNoteId)).toEqual(["span"]);
+    expect(marksBetween.noteBands.map((noteBand) => noteBand.sourceNoteId)).toEqual(["range"]);
   });
 });

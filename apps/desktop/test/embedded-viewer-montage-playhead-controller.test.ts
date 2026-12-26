@@ -85,14 +85,14 @@ describe("playhead of the montage player", () => {
 
 const createMontagePreviewMedia = (
   sourceId: string,
-  kind: MontagePreviewMedia["kind"],
+  kind: MontagePreviewMedia["sourceKind"],
   fromMediaMs: number,
 ): MontagePreviewMedia => ({
   sourceId,
   fromMediaMs,
   label: sourceId.toUpperCase(),
   fileName: `${sourceId}.${kind === "video" ? "mp4" : "wav"}`,
-  kind,
+  sourceKind: kind,
 });
 const createShot = (
   fromMontageMs: number,

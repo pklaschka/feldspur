@@ -10,10 +10,10 @@ import { log } from "@feldspur/media";
 import type { CitationInfo, CitationLookup } from "../shared/api.ts";
 import { pickVersionDoi, getZenodoVersionUrl, type VersionDoi } from "../shared/citation.ts";
 import { getNowIso, toMilliseconds } from "@feldspur/core/time";
-import { defineErrors, type ErrorsOf, outside } from "@feldspur/core/errors";
+import { defineErrors, type ErrorsOf, defineOutsideError } from "@feldspur/core/errors";
 
 const E = defineErrors("main/citation", {
-  zenodoStatus: outside<{ status: number }>(),
+  zenodoStatus: defineOutsideError<{ status: number }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type CitationErrors = ErrorsOf<typeof E>;

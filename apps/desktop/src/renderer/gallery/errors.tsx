@@ -92,7 +92,7 @@ function note(code: string, kind: ErrorKind, error: () => unknown = () => create
 }
 
 /** One gallery state per kind of error, each with a code whose text is typical for that kind. */
-const KINDS: readonly GalleryState[] = [
+const ERROR_KIND_STATES: readonly GalleryState[] = [
   ["input", "Input does not fit (input)", "main/session.dateFormat", "input"] as const,
   ["busy", "Something else is running (busy)", "main/ipc/sessions.deleteWhileImport", "busy"] as const,
   ["state", "Does not fit the current state (state)", "main/decisions.placementChanged", "state"] as const,
@@ -117,4 +117,4 @@ const COLLECTED_STATE: GalleryState = {
  * The gallery states for error messages: one per kind of error (as `ErrorNote` shows it) and one for an error that
  * collects several (for instance files that could not be read).
  */
-export const ERROR_STATES: readonly GalleryState[] = [...KINDS, COLLECTED_STATE];
+export const ERROR_STATES: readonly GalleryState[] = [...ERROR_KIND_STATES, COLLECTED_STATE];

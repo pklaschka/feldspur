@@ -78,10 +78,10 @@ describe("other tracks during a recording", () => {
     // When the other tracks of V-02 are asked for
     const externalTranscriptItems = getExternalTranscriptItems({ ...VIEW, diaryEntries: [diaryEntry] }, VIDEO);
     // Then the entry stands at 10:45 in the recording
-    const diaryItem = externalTranscriptItems.find(
+    const diaryEntryItem = externalTranscriptItems.find(
       (externalTranscriptItem) => externalTranscriptItem.kind === "diaryEntry",
     )!;
-    expect(diaryItem.atMediaMs).toBe(notedAtPlainDateTimeMs - VIDEO.startPlainDateTimeMs!);
+    expect(diaryEntryItem.atMediaMs).toBe(notedAtPlainDateTimeMs - VIDEO.startPlainDateTimeMs!);
   });
 
   it("shows where another recording begins, with or without lines, but not one that follows on", () => {

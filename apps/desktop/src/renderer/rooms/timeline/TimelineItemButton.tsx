@@ -14,7 +14,7 @@ export const ITEM_ID_ATTRIBUTE = "data-item-id";
 
 /** Properties of `TimelineItemButton`. */
 export interface TimelineItemButtonProps {
-  item: TimelineItem;
+  timelineItem: TimelineItem;
   /** The address points at this item: it is the selected one. */
   isSelected: boolean;
   /** Tab reaches this item; the arrow keys lead from it to the others. */
@@ -94,30 +94,32 @@ function useTimelineItemNames(item: TimelineItem): { accessibleName: string; vis
  * so that selecting one item does not draw the hundreds of others anew.
  */
 export const TimelineItemButton = memo(function TimelineItemButton(props: TimelineItemButtonProps) {
-  const { item, previousStartAxisFraction } = props;
-  const { accessibleName, visibleLabel } = useTimelineItemNames(item);
+  const { timelineItem, previousStartAxisFraction } = props;
+  const { accessibleName, visibleLabel } = useTimelineItemNames(timelineItem);
   return (
     <button
       type="button"
       className={styles.timelineItemButton}
-      data-shape={item.kind}
-      data-kind={item.kind === "diaryEntry" ? "diary" : item.source.kind}
-      data-uncertain={(item.source && isPlacementUncertain(item.source)) || undefined}
+      data-shape={timelineItem.kind}
+      data-kind={timelineItem.kind === "diaryEntry" ? "diary" : timelineItem.source.sourceKind}
+      data-uncertain={(timelineItem.source && isPlacementUncertain(timelineItem.source)) || undefined}
       aria-label={accessibleName}
       data-moving-into-place={previousStartAxisFraction !== undefined || undefined}
       aria-current={props.isSelected || undefined}
       tabIndex={props.isTabStop ? 0 : -1}
       style={toCSSVars({
-        "start-axis-fraction": formatPercent(item.startAxisFraction),
-        "length-axis-fraction": item.kind === "moment" ? undefined : formatPercent(item.lengthAxisFraction),
-        "label-room-width": item.kind === "diaryEntry" ? formatPercent(getLabelRoomItemFraction(item)) : undefined,
+        "start-axis-fraction": formatPercent(timelineItem.startAxisFraction),
+        "length-axis-fraction":
+          timelineItem.kind === "moment" ? undefined : formatPercent(timelineItem.lengthAxisFraction),
+        "label-room-width":
+          timelineItem.kind === "diaryEntry" ? formatPercent(getLabelRoomItemFraction(timelineItem)) : undefined,
         "previous-start-axis-fraction":
           previousStartAxisFraction === undefined ? undefined : formatPercent(previousStartAxisFraction),
       })}
-      onClick={() => props.onSelect(item)}
-      onDoubleClick={() => props.onOpen(item)}
+      onClick={() => props.onSelect(timelineItem)}
+      onDoubleClick={() => props.onOpen(timelineItem)}
       {...getTooltipProps(props.hoverCardId, true)}
-      {...{ [ITEM_ID_ATTRIBUTE]: item.id, [SPACE_PLAYS_ATTRIBUTE]: true }}
+      {...{ [ITEM_ID_ATTRIBUTE]: timelineItem.id, [SPACE_PLAYS_ATTRIBUTE]: true }}
     >
       {props.envelope && <EnvelopeCanvas envelope={props.envelope} />}
       {visibleLabel && <span className={styles.label}>{visibleLabel}</span>}

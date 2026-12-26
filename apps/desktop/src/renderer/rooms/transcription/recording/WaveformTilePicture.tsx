@@ -9,16 +9,16 @@ const WAVEFORM_TILE_HEIGHT_PX = 148;
 
 /** Properties of `WaveformTilePicture`. */
 export interface WaveformTilePictureProps {
-  /** Which tile this is, counted from 0 at the start of the file; it lies that many spans from the start. */
+  /** Which tile this is, counted from 0 at the start of the file; it lies that many tiles from the start. */
   tileIndex: number;
   /** The tile's peaks; `null` while they load or could not be had, and then nothing is drawn. */
   peaks: Peaks | null;
 }
 
 /**
- * One tile of the waveform in the room “Transkription”: the sound of one span of the recording as a picture, mirrored
+ * One tile of the waveform in the room “Transkription”: the sound of one window as a picture, mirrored
  * around the middle line, heights in dB so quiet speech stays visible. It lies in the waveform's film at its place
- * (`--tile-index` spans from the start) and is painted once per peaks, not as the playback moves. Not said to screen
+ * (`--tile-index` tiles from the start) and is painted once per peaks, not as the playback moves. Not said to screen
  * readers; the slider around it is.
  */
 export function WaveformTilePicture({ tileIndex, peaks }: WaveformTilePictureProps) {

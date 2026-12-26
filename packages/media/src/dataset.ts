@@ -283,6 +283,12 @@ const LICENSES: { pattern: RegExp; url: string; fullName: string }[] = [
   },
 ];
 
+/** The license as entered: its text, and its address if it is a known one (`findLicenseUrl`). */
+export interface DatasetLicense {
+  name: string;
+  url: string | null;
+}
+
 /** Suggestions for the field “Lizenz” (licence) (without preselection). */
 export const LICENSE_SUGGESTIONS = [
   "CC BY 4.0",
@@ -362,7 +368,7 @@ export function getFileRole(name: string, format: MontageFormat | undefined): st
 export interface DescribedSource {
   id: Id;
   label: string;
-  kind: SourceKind;
+  sourceKind: SourceKind;
   fileName: string;
   sha256: string;
   device: string | null;
@@ -400,7 +406,7 @@ export interface ExportDescription {
   presentPersons: PresentPerson[];
   description: string | null;
   keywords: string[];
-  license: { name: string; url: string | null } | null;
+  license: DatasetLicense | null;
   access: string | null;
   partOf: string | null;
   session: {
@@ -453,22 +459,22 @@ export function getExportDescription(
   options: DescribeOptions,
 ): ExportDescription {
   const header = sessionTranscript.header;
-  const { input, resolvedTimeline } = sessionTranscript;
+  const { timelineInput, resolvedTimeline } = sessionTranscript;
   const dataset = cleanDataset(options.dataset);
-  const timeZone = input.session.timeZone;
+  const timeZone = timelineInput.session.timeZone;
   const toIsoInstant = (plainDateTimeMs: number) =>
     Temporal.Instant.fromEpochMilliseconds(Math.floor(convertPlainDateTimeMsToEpochMs(plainDateTimeMs, timeZone)))
       .toString({ smallestUnit: "millisecond" })
       .replace(/\.000Z$/, "Z");
   const persons = new Map((options.persons ?? []).map((person) => [person.id, person.name]));
-  const devices = new Map(input.devices.map((device) => [device.id, device]));
+  const devices = new Map(timelineInput.devices.map((device) => [device.id, device]));
   const getDevicePerson = (deviceId: Id | null) => {
     const personId = deviceId ? devices.get(deviceId)?.personId : null;
     return personId ? (persons.get(personId) ?? null) : null;
   };
   // Sources that go into this export: on the timeline or as context, without further images.
   const inExport = new Set(header.sources);
-  const sources: DescribedSource[] = input.sources
+  const sources: DescribedSource[] = timelineInput.sources
     // Originals copied along belong to it, also pages of a diary page or sources without a position.
     .filter((source) => inExport.has(source.label) || options.copies?.has(source.id))
     .map((source) => {
@@ -476,7 +482,7 @@ export function getExportDescription(
       return {
         id: source.id,
         label: source.label,
-        kind: source.kind,
+        sourceKind: source.sourceKind,
         fileName: source.fileName,
         sha256: source.sha256,
         device: source.deviceId ? (devices.get(source.deviceId)?.label ?? null) : null,
@@ -491,12 +497,12 @@ export function getExportDescription(
       };
     });
   const used = new Set(sources.map((source) => source.id));
-  const described: DescribedDevice[] = input.devices
+  const described: DescribedDevice[] = timelineInput.devices
     .map((device) => ({
       id: device.id,
       label: device.label,
       person: getDevicePerson(device.id),
-      sources: input.sources
+      sources: timelineInput.sources
         .filter((source) => source.deviceId === device.id && used.has(source.id))
         .map((source) => source.id),
     }))

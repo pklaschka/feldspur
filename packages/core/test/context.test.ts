@@ -19,7 +19,7 @@ function createMarketWithMap() {
     frames: [{ sourceId: "Tagebuch_S01.jpg", scanPageIndex: 0, x: 0, y: 0, width: 1, height: 0.4 }],
     notedAtPlainDateTimeMs: null,
     lookbackMs: null,
-    mode: "short",
+    diaryEntryMode: "short",
     shortText: "Standplan",
     fullText: "",
     ...CONTEXT_DEFAULTS,
@@ -40,7 +40,11 @@ describe("context: deliberately without time of day", () => {
     // Then: it stands as context, with the time of day it would otherwise have
     expect(timeline.placements.has("IMG_0231.jpg")).toBe(false);
     expect(timeline.context).toHaveLength(1);
-    expect(timeline.context[0]).toMatchObject({ key: "source:IMG_0231.jpg", sourceId: "IMG_0231.jpg", position: 1 });
+    expect(timeline.context[0]).toMatchObject({
+      key: "source:IMG_0231.jpg",
+      sourceId: "IMG_0231.jpg",
+      contextPosition: 1,
+    });
     expect(toOptionalPlainTimeString(timeline.context[0]!.wouldStartPlainDateTimeMs)).toBe(
       toOptionalPlainTimeString(
         resolveTimeline(createTestMarket()).placements.get("IMG_0231.jpg")!.startPlainDateTimeMs,
@@ -70,7 +74,7 @@ describe("context: deliberately without time of day", () => {
     input.evidence.push({
       ...input.evidence.find((evidence) => evidence.sourceId === "IMG_0231.jpg")!,
       id: "x",
-      kind: "filename",
+      evidenceKind: "filename",
       plainDateTimeMs: getPlainDateTimeMsAt(9, 0),
     });
     input.sources.find((source) => source.id === "IMG_0231.jpg")!.role = "context";
@@ -86,7 +90,7 @@ describe("context: deliberately without time of day", () => {
     // Given: a map without noted-at time next to a dated entry on the same page
     const timeline = resolveTimeline(createMarketWithMap());
     // Then: it stands as context, and the page still counts as certain
-    expect(timeline.diary.has("karte")).toBe(false);
+    expect(timeline.diaryEntryPlacements.has("karte")).toBe(false);
     expect(timeline.context.map((contextItem) => contextItem.key)).toEqual(["entry:karte"]);
     const page = timeline.placements.get("Tagebuch_S01.jpg")!;
     expect(page.status).toBe("ok");
@@ -102,7 +106,7 @@ describe("context: deliberately without time of day", () => {
     );
     const timeline = resolveTimeline(input);
     // Then: the time is named, but the page is still placed only via the dated entry
-    expect(timeline.diary.has("karte")).toBe(false);
+    expect(timeline.diaryEntryPlacements.has("karte")).toBe(false);
     expect(toOptionalPlainTimeString(timeline.context[0]!.notedAtPlainDateTimeMs)).toBe("13:05:00");
     // The page is still placed only via the dated entry.
     expect(toOptionalPlainTimeString(timeline.placements.get("Tagebuch_S01.jpg")!.endPlainDateTimeMs)).toBe("10:12:00");
@@ -144,7 +148,7 @@ describe("context: deliberately without time of day", () => {
       frames: [],
       notedAtPlainDateTimeMs: null,
       lookbackMs: null,
-      mode: "full",
+      diaryEntryMode: "full",
       shortText: "",
       fullText: "Zwischenstand",
       ...CONTEXT_DEFAULTS,
@@ -153,7 +157,7 @@ describe("context: deliberately without time of day", () => {
     // When: Feldspur computes the timeline
     const timeline = resolveTimeline(input);
     // Then: first the desired position, then diary, then photos, text last
-    expect(timeline.context.map((contextItem) => [contextItem.position, contextItem.key])).toEqual([
+    expect(timeline.context.map((contextItem) => [contextItem.contextPosition, contextItem.key])).toEqual([
       [1, "source:IMG_0232.jpg"],
       [2, "entry:karte"],
       [3, "source:IMG_0231.jpg"],

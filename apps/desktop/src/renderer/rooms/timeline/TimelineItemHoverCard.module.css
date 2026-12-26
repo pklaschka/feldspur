@@ -13,11 +13,21 @@
     text-align: start;
   }
 
+  .shortText {
+    display: block;
+  }
+
   .fileName {
-    font-weight: var(--weight-normal);
+    user-select: none;
+  }
+
+  /* Not bold: the words are the warning; only the label is bold on this card. */
+  .uncertainPlacement {
+    font-weight: inherit;
   }
 
   .hint {
+    font-size: inherit;
     opacity: 0.75;
   }
 }

@@ -132,11 +132,11 @@ function ToastCard({ toast, onClose }: { toast: ToastEntry; onClose: () => void 
       onBlur={() => setHeld(false)}
     >
       <Icon name={TOAST_TONE_ICONS[tone]} />
-      <span id={textId} className={styles.text}>
+      <p id={textId} className={styles.text}>
         {toast.lead && <strong className={styles.lead}>{toast.lead}</strong>}
         {toast.lead && toast.text ? " " : null}
         {toast.text}
-      </span>
+      </p>
       {[toast.action, toast.secondary].map(
         (action) =>
           action && (

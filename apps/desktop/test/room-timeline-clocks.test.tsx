@@ -5,7 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { toMilliseconds } from "@feldspur/core/time";
-import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { getViewWithNothingToDecide } from "../src/renderer/gallery/timeline-views.ts";
 import { formatDurationDigitsWithDays, setLocale } from "../src/renderer/i18n/index.ts";
 import { getDeviceClockState, resetRoomStores } from "../src/renderer/platform/index.ts";
@@ -13,11 +13,11 @@ import {
   parseTypedOffsetDurationMs,
   splitAheadOfReferenceMs,
 } from "../src/renderer/rooms/timeline/deviceClockOffset.ts";
-import { step, type TimelineState } from "../src/renderer/rooms/timeline/store.ts";
+import { applyTimelineEvent, type TimelineState } from "../src/renderer/rooms/timeline/store.ts";
 import buttonStyles from "../src/renderer/ui/Button.module.css";
 import { click, closeApps, fire, openApp, type } from "./shell-app.tsx";
 
-const sessionView = VIEW;
+const sessionView = SESSION_VIEW;
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const DAY_MS = toMilliseconds({ hours: 24 });
 
@@ -117,11 +117,11 @@ describe("what the room remembers about the task panel", () => {
     };
 
     // When
-    step(state, { type: "toggleTaskPanel" });
+    applyTimelineEvent(state, { type: "toggleTaskPanel" });
 
     // Then
     expect(state.isTaskPanelCollapsed).toBe(true);
-    step(state, { type: "toggleTaskPanel" });
+    applyTimelineEvent(state, { type: "toggleTaskPanel" });
     expect(state.isTaskPanelCollapsed).toBe(false);
   });
 });
@@ -150,7 +150,9 @@ describe("table of clocks", () => {
     // Then
     const rowTexts = [...document.querySelectorAll("main tbody tr")].map((row) => row.textContent);
     expect(rowTexts).toHaveLength(sessionView.devices.length);
-    expect(rowTexts[0]).toContain("Rekorder–ReferenzuhrAlle anderen Uhren werden an ihr gemessen.");
+    expect(rowTexts[0]).toContain(
+      "Rekorder–keine, das ist die ReferenzuhrReferenzuhrAlle anderen Uhren werden an ihr gemessen.",
+    );
     expect(getDeviceClockRow("Kamera Stativ").textContent).toContain("geht 2:47 vor");
     expect(getDeviceClockRow("Kamera Stativ").textContent).toContain("A-01 = V-01 bei 10:08:10");
     expect(getDeviceClockRow("Handy Testperson A").textContent).toContain("Vorschlag: 0:12 vor");

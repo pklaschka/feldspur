@@ -131,7 +131,7 @@ export function getDiaryListItems(
     };
   };
   const scanItems = sessionView.sources
-    .filter((source) => source.kind === "diary" && !source.mainImageId)
+    .filter((source) => source.sourceKind === "diary" && !source.mainImageId)
     .map((scan) => createDiaryListItem(scan));
   const withoutScanItem = createDiaryListItem(null);
   return withoutScanItem.diaryEntries.length > 0 ? [...scanItems, withoutScanItem] : scanItems;

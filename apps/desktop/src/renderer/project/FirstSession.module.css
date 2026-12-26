@@ -123,10 +123,11 @@
   }
 
   .room {
+    color: var(--ink);
     font-weight: var(--weight-strong);
   }
 
-  .what {
+  .roomOutlook {
     color: var(--ink-2);
   }
 }

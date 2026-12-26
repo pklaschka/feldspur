@@ -28,10 +28,11 @@
     }
 
     /* One line; a narrow bar cuts the explanation, the bold name stays. */
-    & > span {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
+  }
+
+  .dropHint {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }

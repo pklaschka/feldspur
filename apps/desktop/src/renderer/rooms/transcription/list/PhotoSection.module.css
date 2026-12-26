@@ -53,6 +53,7 @@
 
     & .photoCount {
       flex: none;
+      font-size: inherit;
       color: var(--muted);
       font-weight: var(--weight-normal);
     }

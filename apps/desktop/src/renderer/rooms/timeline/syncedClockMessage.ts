@@ -9,7 +9,12 @@ import type { I18n } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
-import { formatDurationDigitsWithDays, formatDurationWithDaysAndUnit, KIND_COUNT, KINDS } from "../../i18n/index.ts";
+import {
+  formatDurationDigitsWithDays,
+  formatDurationWithDaysAndUnit,
+  SOURCE_KIND_COUNT,
+  SOURCE_KINDS,
+} from "../../i18n/index.ts";
 import { getDeviceClockState, setPendingUndoMessageText, type UndoMessageText } from "../../platform/index.ts";
 
 /**
@@ -96,10 +101,13 @@ function formatMovedFilesSentence({ files, placementChangeDurationMs }: MovedFil
   // a sentence.
   const roundedPlacementChangeDurationMs = roundToMultiple(Math.abs(placementChangeDurationMs), SECOND_DURATION_MS);
   if (files.length === 0 || roundedPlacementChangeDurationMs === 0) return "";
-  const kindCounts = KINDS.map((kind) => ({ kind, count: files.filter((source) => source.kind === kind).length }))
+  const sourceKindCounts = SOURCE_KINDS.map((sourceKind) => ({
+    sourceKind,
+    count: files.filter((source) => source.sourceKind === sourceKind).length,
+  }))
     .filter(({ count }) => count > 0)
-    .map(({ kind, count }) => i18n._(KIND_COUNT[kind](count)));
-  const fileList = new Intl.ListFormat(i18n.locale, { type: "conjunction" }).format(kindCounts);
+    .map(({ sourceKind, count }) => i18n._(SOURCE_KIND_COUNT[sourceKind](count)));
+  const fileList = new Intl.ListFormat(i18n.locale, { type: "conjunction" }).format(sourceKindCounts);
   const placementChangeDuration = formatDurationWithDaysAndUnit(placementChangeDurationMs, i18n);
   const fileCount = files.length;
   /* lingui-set comment="Second sentence of the message after a clock was synced; {fileList}: counts per kind, such as “1 Video und 5 Fotos”; {placementChangeDuration}: with its unit, like 0:12 Min. or 1:00:12 Std.; the plural follows the number of files" */

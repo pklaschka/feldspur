@@ -4,10 +4,10 @@
  */
 import type { ProjectStore, SourceNote } from "@feldspur/core";
 import type { SourceNoteInput } from "../shared/api.ts";
-import { createBugError, defineErrors, type ErrorsOf, input } from "@feldspur/core/errors";
+import { createBugError, defineErrors, type ErrorsOf, defineInputError } from "@feldspur/core/errors";
 
 const E = defineErrors("main/notes", {
-  noteEmpty: input(),
+  noteEmpty: defineInputError(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type NotesErrors = ErrorsOf<typeof E>;

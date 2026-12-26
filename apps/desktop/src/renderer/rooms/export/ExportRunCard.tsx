@@ -45,7 +45,7 @@ export function ExportRunCard(props: { sessions: ProjectInfo["sessions"] }) {
   const exportRun = useQuery(getExportRunQuery(platform)).data ?? null;
   if (!exportRun) return null;
   const session = props.sessions.find((projectSession) => projectSession.id === exportRun.sessionId);
-  const stepName = exportRun.exportProgress ? t(EXPORT_STEP_TEXT[exportRun.exportProgress.step]) : null;
+  const stepName = exportRun.exportProgress ? t(EXPORT_STEP_TEXT[exportRun.exportProgress.exportStep]) : null;
   const content: ReactNode = (
     <>
       <p>

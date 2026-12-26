@@ -12,13 +12,13 @@ import type { EmbeddedViewerActionName } from "./embeddedViewer/messages.ts";
 function useCommandTooltip(command: Command): KeyTooltip {
   const { t } = useLingui();
   const { label, keys, keyParts } = useCommandInfo(command);
-  if (keys === undefined || keyParts === undefined) return { text: label, parts: [label] };
+  if (keys === undefined || keyParts === undefined) return { text: label, tooltipParts: [label] };
   const text = t({
     comment:
       "Tooltip of a control in the room “Vorschau”; {label}: what it does, such as “Zur vorigen Zeile”; {keys}: its key as printed on the keyboard, such as “↑” or “S”",
     message: `${label} (${keys})`,
   });
-  return { text, parts: [`${label} `, keyParts] };
+  return { text, tooltipParts: [`${label} `, keyParts] };
 }
 
 /**

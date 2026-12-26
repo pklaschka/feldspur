@@ -305,7 +305,10 @@ function applyFft(real: Float64Array, imag: Float64Array, inverse: boolean): voi
 }
 
 /** corr[lag] = Σ a[i + lag] · b[i] for lag = −(b.length−1) … a.length−1. */
-function crossCorrelate(signalA: Float32Array, signalB: Float32Array): { values: Float64Array; zeroIndex: number } {
+function crossCorrelate(
+  signalA: Float32Array,
+  signalB: Float32Array,
+): { correlations: Float64Array; zeroIndex: number } {
   const size = getNextPowerOfTwo(signalA.length + signalB.length);
   const realA = new Float64Array(size);
   const imagA = new Float64Array(size);
@@ -326,7 +329,7 @@ function crossCorrelate(signalA: Float32Array, signalB: Float32Array): { values:
   const values = new Float64Array(signalA.length + signalB.length - 1);
   for (let lag = -(signalB.length - 1); lag < signalA.length; lag++)
     values[lag + signalB.length - 1] = realA[(lag + size) % size]!;
-  return { values, zeroIndex: signalB.length - 1 };
+  return { correlations: values, zeroIndex: signalB.length - 1 };
 }
 
 export interface OffsetEstimate {
@@ -373,35 +376,35 @@ export function estimateOffset(
   const onsetsA = getOnsetStrength({ rate: envelopeA.rate, db: dbA });
   const onsetsB = getOnsetStrength(envelopeB);
   if (onsetsA.length < 2 || onsetsB.length < 2) return null;
-  const { values, zeroIndex } = crossCorrelate(onsetsA, onsetsB);
+  const { correlations, zeroIndex } = crossCorrelate(onsetsA, onsetsB);
 
   let searchFrom = 0;
-  let searchTo = values.length - 1;
+  let searchTo = correlations.length - 1;
   if (options.expectedLagMs !== undefined && options.searchDurationMs !== undefined) {
     const center = Math.round(options.expectedLagMs / frameMs) - offsetFrames + zeroIndex;
     const searchFrames = Math.round(options.searchDurationMs / frameMs);
     searchFrom = Math.max(0, center - searchFrames);
-    searchTo = Math.min(values.length - 1, center + searchFrames);
+    searchTo = Math.min(correlations.length - 1, center + searchFrames);
   }
   let best = searchFrom;
-  for (let index = searchFrom; index <= searchTo; index++) if (values[index]! > values[best]!) best = index;
+  for (let index = searchFrom; index <= searchTo; index++) if (correlations[index]! > correlations[best]!) best = index;
   // Second highest peak outside ±1 s around the best one.
   const guard = Math.round(1000 / frameMs);
   let second = 0;
   for (let index = searchFrom; index <= searchTo; index++)
-    if (Math.abs(index - best) > guard && values[index]! > second) second = values[index]!;
+    if (Math.abs(index - best) > guard && correlations[index]! > second) second = correlations[index]!;
 
   // Parabola through the neighbours for fractions of a step.
   let frac = 0;
-  if (best > 0 && best < values.length - 1) {
-    const before = values[best - 1]!;
-    const peak = values[best]!;
-    const after = values[best + 1]!;
+  if (best > 0 && best < correlations.length - 1) {
+    const before = correlations[best - 1]!;
+    const peak = correlations[best]!;
+    const after = correlations[best + 1]!;
     const curvature = before - 2 * peak + after;
     if (curvature < 0) frac = (0.5 * (before - after)) / curvature;
   }
   const lagFrames = best - zeroIndex + offsetFrames + frac;
-  const score = Math.max(0, values[best]!);
+  const score = Math.max(0, correlations[best]!);
   return {
     lagMs: Math.round(lagFrames * frameMs),
     score: roundToDecimals(score, 3),
@@ -462,7 +465,7 @@ export function detectTransients(
 export function getAppliedVolumeFFmpegFilter(appliedVolume: AppliedVolume | null): string {
   if (!appliedVolume) return "";
   const parts = [`volume=${appliedVolume.gainDb.toFixed(1)}dB`];
-  if (appliedVolume.isCompressed) {
+  if (appliedVolume.isVolumeCompressed) {
     const compressor = COMPRESSOR;
     parts.push(
       `acompressor=threshold=${toGain(compressor.thresholdDb).toFixed(5)}:ratio=${compressor.ratio}:knee=${toGain(compressor.kneeDb).toFixed(3)}` +

@@ -45,7 +45,7 @@ export function ConflictChoiceRadioGroup({
       }
       value={pickedId}
       onChange={onPickedIdChange}
-      options={[
+      choices={[
         ...choices.map((choice) => ({
           value: choice.evidenceId,
           label: <ConflictChoiceLabel choice={choice} />,

@@ -34,7 +34,7 @@ const getSheet = () => document.querySelector("main nav ~ section")!;
 const getTextField = () => getSheet().querySelector<HTMLTextAreaElement>("textarea")!;
 const findButton = (text: string, within: Element = document.body) =>
   [...within.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent.startsWith(text));
-const getModeButton = (text: string) =>
+const getDiaryEntryModeButton = (text: string) =>
   [...getSheet().querySelectorAll<HTMLElement>('[role="radio"], input[type="radio"]')].find(
     (choice) => (choice.closest("label") ?? choice).textContent === text,
   )!;
@@ -157,9 +157,9 @@ describe("the form of a diary entry", () => {
       ((await patchDiaryEntry.mock.results.at(-1)!.value) as SessionView).diaryEntries.find(
         (diaryEntry) => diaryEntry.id === WAITING_DIARY_ENTRY_ID,
       )!.isTranscribed;
-    await click(getModeButton("Nur Scan"));
+    await click(getDiaryEntryModeButton("Nur Scan"));
     expect(await getIsTranscribed()).toBe(true);
-    await click(getModeButton("Kurzform"));
+    await click(getDiaryEntryModeButton("Kurzform"));
     expect(await getIsTranscribed()).toBe(false);
   });
 
@@ -170,15 +170,15 @@ describe("the form of a diary entry", () => {
         label: "Tagebucheintrag geändert",
         project: PROJECT,
         sessionView: DIARY_TRANSCRIPTION_VIEW,
-        target: null,
+        historyTarget: null,
       }),
     });
-    await click(getModeButton("Nur Scan"));
+    await click(getDiaryEntryModeButton("Nur Scan"));
     expect(patchDiaryEntry).toHaveBeenCalledTimes(1);
     await click(document.querySelector('button[aria-label^="Rückgängig"]') ?? findButton("Rückgängig"));
     await act(settle);
-    expect(isChosen(getModeButton("Nur Scan"))).toBe(false);
-    await click(getModeButton("Nur Scan"));
+    expect(isChosen(getDiaryEntryModeButton("Nur Scan"))).toBe(false);
+    await click(getDiaryEntryModeButton("Nur Scan"));
     expect(patchDiaryEntry).toHaveBeenCalledTimes(2);
   });
 });

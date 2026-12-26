@@ -81,9 +81,12 @@ function LegendEntries() {
             <i className={styles.barSample} data-kind="video" />
           </>
         }
-        name={t`Aufnahme`}
+        legendTerm={t`Aufnahme`}
       >{t`Grün ist Ton, Blau ist Video. Die Länge ist die Dauer.`}</LegendEntry>
-      <LegendEntry sample={<i className={styles.barSample} data-kind="video" data-uncertain />} name={t`Vorschlag`}>
+      <LegendEntry
+        sample={<i className={styles.barSample} data-kind="video" data-uncertain />}
+        legendTerm={t`Vorschlag`}
+      >
         {t`Gestrichelt liegt etwas dort, wo Feldspur es vermutet. Fest wird es, wenn die Uhr des Geräts abgeglichen ist.`}
       </LegendEntry>
       <LegendEntry
@@ -93,15 +96,15 @@ function LegendEntries() {
             <i className={styles.diamondSample} data-uncertain />
           </>
         }
-        name={t`Foto`}
+        legendTerm={t`Foto`}
       >{t`Gefüllt: Lage sicher. Hohl und gestrichelt: Die Lage ist noch zu prüfen.`}</LegendEntry>
-      <LegendEntry sample={<i className={styles.entrySample} />} name={t`Tagebucheintrag`}>
+      <LegendEntry sample={<i className={styles.entrySample} />} legendTerm={t`Tagebucheintrag`}>
         {t`Der Strich ist die notierte Uhrzeit. Der Verlauf davor zeigt, worauf sich der Eintrag bezieht.`}
       </LegendEntry>
-      <LegendEntry sample={<i className={styles.episodeSample} />} name={t`Episode`}>
+      <LegendEntry sample={<i className={styles.episodeSample} />} legendTerm={t`Episode`}>
         {t`Ein Abschnitt, in dem etwas läuft. Die Enden lassen sich ziehen. Die Zwischenzeiten kann das Montagevideo überspringen.`}
       </LegendEntry>
-      <LegendEntry sample={<i className={styles.loudSample} />} name={t`Laute Stelle`}>
+      <LegendEntry sample={<i className={styles.loudSample} />} legendTerm={t`Laute Stelle`}>
         {t`Zwischen zwei Episoden war es kurz laut. Ein Klick legt dort eine Mini-Episode an.`}
       </LegendEntry>
       <LegendEntry
@@ -110,9 +113,9 @@ function LegendEntries() {
             <Icon name="anchor" />
           </i>
         }
-        name={t`Anker`}
+        legendTerm={t`Anker`}
       >{t`Derselbe Moment in zwei Quellen. Die Linie verbindet beide.`}</LegendEntry>
-      <LegendEntry sample={<i className={styles.playheadSample} />} name={t`Abspielmarke`}>
+      <LegendEntry sample={<i className={styles.playheadSample} />} legendTerm={t`Abspielmarke`}>
         {t`Ein Klick in die Zeitachse setzt sie.`}
       </LegendEntry>
       {/* lingui-reset */}
@@ -121,17 +124,17 @@ function LegendEntries() {
 }
 
 /**
- * One line of the legend: the sample in front, then the shape's name and what it means. The sample stands inside the
- * term, because a group in a `<dl>` holds nothing but `<dt>` and `<dd>`.
+ * One line of the legend: the sample in front, then the term and what it means. The sample stands inside the term,
+ * because a group in a `<dl>` holds nothing but `<dt>` and `<dd>`.
  */
-function LegendEntry(props: { sample: ReactNode; name: string; children: ReactNode }) {
+function LegendEntry(props: { sample: ReactNode; legendTerm: string; children: ReactNode }) {
   return (
     <div className={styles.entry}>
       <dt className={styles.name}>
         <span className={styles.sample} aria-hidden="true">
           {props.sample}
         </span>
-        {props.name}
+        {props.legendTerm}
       </dt>
       <dd className={styles.meaning}>{props.children}</dd>
     </div>

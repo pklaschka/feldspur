@@ -369,7 +369,7 @@ describe("task “Zu entscheiden”", () => {
     // Then
     expect(decideMany).toHaveBeenCalledWith({
       sourceIds: VIEW_WITH_GROUP.conflictGroups[0]!.sourceIds,
-      kind: "filename",
+      evidenceKind: "filename",
       reason: "",
     });
   });
@@ -380,7 +380,7 @@ describe("task “Zu entscheiden”", () => {
       label: "Beleg geändert",
       project: PROJECT,
       sessionView: VIEW_NOTHING_TO_DECIDE,
-      target: null,
+      historyTarget: null,
     }));
     const { history } = await openDecisionsTask("?source=v3", VIEW_TO_DECIDE, {
       getHistoryState: async () => ({ undo: "Beleg geändert", redo: null, serial: 1 }),
@@ -442,7 +442,7 @@ describe("task “Zu entscheiden”", () => {
       withSyncedCamera({
         ...VIEW_TO_DECIDE,
         sources: VIEW_TO_DECIDE.sources.map((source) =>
-          sourceIds.includes(source.id) ? { ...source, status: "ok" } : source,
+          sourceIds.includes(source.id) ? { ...source, placementStatus: "ok" } : source,
         ),
       });
     const confirmPlacement = vi

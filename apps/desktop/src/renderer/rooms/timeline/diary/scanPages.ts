@@ -155,7 +155,8 @@ export function getMarginNoteTargets(
   diaryEntry: DiaryEntryView,
   diaryEntriesAtPlace: readonly DiaryEntryView[],
 ): DiaryEntryView[] {
-  const isTarget = (candidate: DiaryEntryView) => candidate.kind === "timed" && candidate.id !== diaryEntry.id;
+  const isTarget = (candidate: DiaryEntryView) =>
+    candidate.diaryEntryKind === "timed" && candidate.id !== diaryEntry.id;
   const targetsAtPlace = diaryEntriesAtPlace.filter(isTarget);
   const otherTargets = sessionView.diaryEntries.filter(
     (candidate) => isTarget(candidate) && !targetsAtPlace.includes(candidate),

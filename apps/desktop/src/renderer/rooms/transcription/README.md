@@ -43,7 +43,7 @@ Was eine Navigation außer der Adresse mitgeben kann, steht im `state` des Route
 | `transcriptionListItems.ts`, `contextPositions.ts`                   | reine Rechnung: Zeilen je Aufnahme und Scan, Filter „noch ohne Zeilen“, Zeilen der Fotos; Ziel beim Umordnen                                                 |
 | `RecordingSection.tsx`, `DiarySection.tsx`, `PhotoSection.tsx`       | Abschnitte „Aufnahmen“ (mit Umschalter „2 noch ohne Zeilen“), „Tagebuch“, „Fotos“ (eine Zeile „14 Motive, 3 beschrieben“, die je Motiv eine Zeile aufklappt) |
 | `ContextSection.tsx`, `useContextOrder.ts`, `useContextDrag.ts`      | „Kontext“: ordnen durch Ziehen am Griff, Alt + ↑/↓ auf der Zeile und „Nach Seite ordnen“; „Kontext schreiben, ohne Scan“                                     |
-| `ListRowLink.tsx`, `ListSectionHeader.tsx`, `KindMark.tsx`           | eine Zeile als Link (`aria-current` für die offene), Überschrift eines Abschnitts, Symbol der Art                                                            |
+| `ListRowLink.tsx`, `ListSectionHeader.tsx`, `SourceKindMark.tsx`     | eine Zeile als Link (`aria-current` für die offene), Überschrift eines Abschnitts, Symbol der Art                                                            |
 | `ListSearchField.tsx`, `transcriptionSearch.ts`, `SearchHitList.tsx` | „Im Transkript suchen“: Zeilen, Einträge, Kontext und Notizen; ein Treffer öffnet seine Stelle und hebt sie hervor                                           |
 
 ### Wiedergabe (`recording/`)
@@ -68,16 +68,16 @@ einer Lücke springen ← und → der Tagesleiste zur nächsten Aufnahme in der 
 
 ### Notizen zur Datei (`notes/`)
 
-| Datei                                              | Was sie tut                                                                                                                                                                           |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SourceNotes.tsx`                                  | Abschnitt in der Wiedergabespalte: Notizen der offenen Aufnahme, die gerade geänderten als Felder, Link für eine neue, Hinweis                                                        |
-| `SourceNoteRow.tsx`                                | eine Notiz zum Lesen: abhaken, Klick auf die Zeitspanne spult an ihren Anfang, Klick auf den Text öffnet die Felder                                                                   |
-| `SourceNoteEditor.tsx`, `useSourceNoteEditing.ts`  | eine Notiz als Felder: Enter speichert, Esc verwirft, Verlassen speichert; offen bleibt sie, solange der Fokus in der Wiedergabespalte ist                                            |
-| `sourceNoteEdits.ts`                               | Store der Notizen, die als Felder stehen: Was getippt ist, bleibt, bis das Projekt es hat, auch wenn das Speichern scheitert und inzwischen eine andere Notiz oder Aufnahme offen ist |
-| `useSourceNoteChange.ts`                           | Notizen ändern; was danach mit den Feldern geschieht, gehört zur Änderung und läuft auch nach „Erneut versuchen“ des Bands „Nicht gespeichert“                                        |
-| `NewSourceNote.tsx`, `newSourceNoteDrafts.ts`      | neue Notiz, auch über den Befehl `addNote` und von der Zeitachse; der Entwurf bleibt je Aufnahme, bis er angelegt oder abgebrochen ist; schließt das Fenster vorher, wird gefragt     |
-| `SourceNoteFields.tsx`, `SourceNoteSpanFields.tsx` | die gemeinsamen Felder: Text, „Von: hier“, „Bis: hier“. Esc im Text bricht ab, auf den Knöpfen spielt es ab wie überall                                                               |
-| `sourceNoteSpan.ts`                                | reine Rechnung: Zeitspanne setzen und tauschen, Uhrzeit oder Stelle, Reihenfolge                                                                                                      |
+| Datei                                               | Was sie tut                                                                                                                                                                           |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SourceNotes.tsx`                                   | Abschnitt in der Wiedergabespalte: Notizen der offenen Aufnahme, die gerade geänderten als Felder, Link für eine neue, Hinweis                                                        |
+| `SourceNoteRow.tsx`                                 | eine Notiz zum Lesen: abhaken, Klick auf die Zeitspanne spult an ihren Anfang, Klick auf den Text öffnet die Felder                                                                   |
+| `SourceNoteEditor.tsx`, `useSourceNoteEditing.ts`   | eine Notiz als Felder: Enter speichert, Esc verwirft, Verlassen speichert; offen bleibt sie, solange der Fokus in der Wiedergabespalte ist                                            |
+| `sourceNoteEdits.ts`                                | Store der Notizen, die als Felder stehen: Was getippt ist, bleibt, bis das Projekt es hat, auch wenn das Speichern scheitert und inzwischen eine andere Notiz oder Aufnahme offen ist |
+| `useSourceNoteChange.ts`                            | Notizen ändern; was danach mit den Feldern geschieht, gehört zur Änderung und läuft auch nach „Erneut versuchen“ des Bands „Nicht gespeichert“                                        |
+| `NewSourceNote.tsx`, `newSourceNoteDrafts.ts`       | neue Notiz, auch über den Befehl `addNote` und von der Zeitachse; der Entwurf bleibt je Aufnahme, bis er angelegt oder abgebrochen ist; schließt das Fenster vorher, wird gefragt     |
+| `SourceNoteFields.tsx`, `SourceNoteRangeFields.tsx` | die gemeinsamen Felder: Text, „Von: hier“, „Bis: hier“. Esc im Text bricht ab, auf den Knöpfen spielt es ab wie überall                                                               |
+| `sourceNoteRange.ts`                                | reine Rechnung: Zeitspanne setzen und tauschen, Uhrzeit oder Stelle, Reihenfolge                                                                                                      |
 
 ### Abtippen (`diary/`)
 
@@ -86,7 +86,7 @@ einer Lücke springen ← und → der Tagesleiste zur nächsten Aufnahme in der 
 | `DiaryTranscriptionSheet.tsx`, `SheetBar.tsx`, `DiaryTranscriptionBar.tsx`                                                                | das Blatt eines Eintrags: links der Scan, rechts der Text; darüber, welcher Eintrag offen ist, und „Ganze Scanseite zeigen“                        |
 | `scan/`                                                                                                                                   | linke Hälfte: der Ausschnitt des Rahmens (`DiaryEntryFrameCrop.tsx`) oder die ganze Scanseite (`WholeScanPage.tsx`), Bildunterschrift, Großansicht |
 | `DiaryEntryTileStrip.tsx`, `diaryEntryTiles.ts`                                                                                           | je Eintrag des Scans eine Kachel, gefüllt nach Volltext, Kurzform, Nur Scan; ein Klick speichert und öffnet; die Legende zählt zugleich            |
-| `DiaryEntryTextFields.tsx`, `DiaryModeChoice.tsx`                                                                                         | rechte Hälfte: Titel eines Kontexts, „Wie viel tippst du ab?“, Text                                                                                |
+| `DiaryEntryTextFields.tsx`, `DiaryEntryModeChoice.tsx`                                                                                    | rechte Hälfte: Titel eines Kontexts, „Wie viel tippst du ab?“, Text                                                                                |
 | `DiaryEntryRefs.tsx`, `useDiaryEntryRefChanges.ts`, `ReferenceLine.tsx`, `SubjectLink.tsx`                                                | „Verweist auf“ mit Menü, „Erwähnt in“; Links zu anderen Gegenständen                                                                               |
 | `DiaryTranscriptionFooter.tsx`, `DiaryTranscriptionTally.tsx`, `diaryTranscriptionTally.ts`                                               | „Danach:“, „Das Tagebuch ist abgetippt.“ mit Zählung, Weg zur Zeitachse                                                                            |
 | `DiaryTranscriptionStepButtons.tsx`, `useDiaryTranscriptionSteps.ts`, `diaryTranscriptionOrder.ts`                                        | „Voriger“ und „Nächster Eintrag“, „Fertig“; die Reihenfolge als reine Rechnung                                                                     |

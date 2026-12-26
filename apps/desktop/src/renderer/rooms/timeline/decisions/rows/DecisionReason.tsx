@@ -7,11 +7,11 @@ import styles from "./DecisionReason.module.css";
  */
 export function DecisionReason({ reason }: { reason: string }) {
   return (
-    <span className={styles.decisionReason}>
+    <small className={styles.decisionReason}>
       {" · "}
       <Trans comment="In the row of a decided decision point: the reason the researcher wrote down; {reason}: their words">
         Begründung: „{reason}“
       </Trans>
-    </span>
+    </small>
   );
 }

@@ -78,7 +78,7 @@ export interface RadioGroupProps<T extends string> {
   legend: ReactNode;
   value: T | null;
   onChange: (value: T) => void;
-  options: readonly RadioOption<T>[];
+  choices: readonly RadioOption<T>[];
   /** How the choices look (`RADIO_GROUP_APPEARANCES`); `"plain"` lines by default. */
   appearance?: RadioGroupAppearance;
   className?: string;
@@ -93,7 +93,7 @@ export function RadioGroup<T extends string>(props: RadioGroupProps<T>) {
   return (
     <fieldset className={cx(styles.radioGroup, props.className)}>
       <legend>{props.legend}</legend>
-      {props.options.map((option) => (
+      {props.choices.map((option) => (
         <label key={option.value} className={RADIO_GROUP_APPEARANCES[props.appearance ?? "plain"]}>
           <input
             type="radio"
@@ -105,7 +105,7 @@ export function RadioGroup<T extends string>(props: RadioGroupProps<T>) {
           />
           <span className={styles.text}>
             {option.label}
-            {option.description && <span className={styles.description}>{option.description}</span>}
+            {option.description && <small className={styles.description}>{option.description}</small>}
           </span>
         </label>
       ))}

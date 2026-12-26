@@ -6,7 +6,7 @@
  */
 import type { SessionView } from "../../shared/api.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
-import { SESSION_ID, VIEW } from "./fixtures.ts";
+import { SESSION_ID, SESSION_VIEW } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
 import { withPlayableRecordings } from "./timeline-media.tsx";
 import { VIEW_WITH_ACCEPTED_PROPOSAL } from "./timeline-views.ts";
@@ -25,18 +25,18 @@ const CLOCK_HELP_LINK_SELECTOR = 'main section:last-of-type button[aria-haspopup
 
 /** The audio tracks were compared and the phone's matched no other recording. */
 const VIEW_WITHOUT_PROPOSAL: SessionView = {
-  ...VIEW,
-  sources: VIEW.sources.map((source) => ({
+  ...SESSION_VIEW,
+  sources: SESSION_VIEW.sources.map((source) => ({
     ...source,
-    hasAudioAnalysis: source.kind === "audio" || source.kind === "video",
+    hasAudioAnalysis: source.sourceKind === "audio" || source.sourceKind === "video",
   })),
   proposals: [],
 };
 
 /** The audio tracks of the phone matched only weakly: the suggestion is to be listened to first. */
 const VIEW_WITH_WEAK_PROPOSAL: SessionView = {
-  ...VIEW,
-  proposals: VIEW.proposals.map((proposal) => ({ ...proposal, confidence: 0.3 })),
+  ...SESSION_VIEW,
+  proposals: SESSION_VIEW.proposals.map((proposal) => ({ ...proposal, confidence: 0.3 })),
 };
 
 /**

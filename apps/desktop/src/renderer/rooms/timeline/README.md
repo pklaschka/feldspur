@@ -93,7 +93,7 @@ bekommen ihren Namen genauso: erst Vorschlag mit Varianten, dann bauen. Was dazu
 | „Automatisch ausrichten“ und sein Ergebnis                                        | `alignAutomatically()`, `AutomaticAlignmentResult`                                                                                                                                                                           |
 | Strich, wo die Welle vorher lag                                                   | `PreviousAlignmentMark`                                                                                                                                                                                                      |
 | „Lautstärke im Montagevideo“ in der Seitenleiste einer Aufnahme                   | `VolumeControl` (Texte der Arten `VOLUME_MODE_TEXT`), Satz darunter `VolumeEffectSentence`; ändern `useVolumeChange()`, `getVolumeSettingWith()`; „Pegel messen“ `VolumeLevelMeasurement`, `useVolumeLevelMeasureMutation()` |
-| Was eingestellt ist, und was daraus folgt                                         | `VolumeSetting` (`mode`, `manualGainDb`, `isCompressed`); `VolumeView` (`setting`, `volumeLevelDb`, `isVolumeLevelMeasured`, `appliedGainDb`)                                                                                |
+| Was eingestellt ist, und was daraus folgt                                         | `VolumeSetting` (`volumeMode`, `volumeManualGainDb`, `isVolumeCompressed`); `VolumeView` (`volumeSetting`, `volumeLevelDb`, `isVolumeLevelMeasured`, `appliedGainDb`)                                                        |
 
 ## Die Achse ist HTML
 
@@ -547,7 +547,7 @@ je Spur aus (`TrackPlacementPreview`), `useGetPlacementPreview` reicht es an die
 
 Die Datei, die die Adresse als ausgewählt nennt (`?source=`, `useInspectedFile`), bekommt rechts neben der Zeitachse
 ihre Seitenleiste (`FileInspector`): Kurzname und Dateiname, Gerät und Länge, ihr Bild (`FilePreview`), darunter die Handlungen
-(`FileActions`), dann „Lage“ (`FilePlacement`: von wann bis wann, wie sicher nach `SourceView.status`, und in einem Satz, warum sie
+(`FileActions`), dann „Lage“ (`FilePlacement`: von wann bis wann, wie sicher nach `SourceView.placementStatus`, und in einem Satz, warum sie
 dort liegt; eine Kontext-Datei sagt stattdessen, dass sie für den ganzen Tag gilt), „Zeitbelege“ (`EvidenceList` mit je einem `EvidenceListItem`: die Marke ist gefüllt, wo die Lage auf dem
 Beleg ruht; der Schalter nimmt den Beleg in die Rechnung oder heraus, `platform.setEvidenceEnabled`, rückgängig zu
 machen) mit dem Link für eine Uhrzeit (`SpokenTimeEntry`), und eingeklappt (`ui/Disclosure`) „Lautstärke im

@@ -26,7 +26,7 @@ export interface Mp4AudioTrack {
   /** E.g. “mp4a.40.2” (AAC-LC). */
   codec: string;
   /** AudioSpecificConfig from esds, for AudioDecoder.configure({ description }). */
-  config: Uint8Array | null;
+  audioSpecificConfig: Uint8Array | null;
   /** In Hz. */
   sampleRate: number;
   channels: number;
@@ -189,7 +189,7 @@ export async function readMp4Audio(
 
     // Format from stsd: mp4a with esds → AudioSpecificConfig.
     let codec = "";
-    let config: Uint8Array | null = null;
+    let audioSpecificConfig: Uint8Array | null = null;
     let sampleRate = 0;
     let channels = 0;
     const stsd = findSampleTableBox("stsd");
@@ -231,11 +231,11 @@ export async function readMp4Audio(
               objectType = moovBytes[cursor]!;
               cursor += 13;
             } else if (tag === 0x05) {
-              config = moovBytes.slice(cursor, cursor + descriptorLength);
+              audioSpecificConfig = moovBytes.slice(cursor, cursor + descriptorLength);
               break;
             } else cursor += descriptorLength;
           }
-          const audioObjectType = config && config.length ? config[0]! >> 3 : 2;
+          const audioObjectType = audioSpecificConfig && audioSpecificConfig.length ? audioSpecificConfig[0]! >> 3 : 2;
           codec = `mp4a.${objectType.toString(16)}.${audioObjectType}`;
         }
       }
@@ -309,7 +309,7 @@ export async function readMp4Audio(
       trackId,
       title,
       codec,
-      config,
+      audioSpecificConfig,
       sampleRate,
       channels,
       offsets,

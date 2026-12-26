@@ -48,8 +48,8 @@ export function noteWrittenChecksum(
 export async function noteKeptChecksum(exportJob: ExportJob, exportFileKind: ExportFileKind): Promise<void> {
   if (exportFileKind === "montageVideo" || !exportJob.exportNames.fileNamesByExportFileKind.has("checksumList")) return;
   const fileName = FILE_NAME_BY_EXPORT_FILE_KIND[exportFileKind](exportJob.exportNames.base);
-  const { folder, options, checksumByFileName } = exportJob;
-  const checksum = await computeFileSha256(folder.getPath(fileName), { abortSignal: options.abortSignal });
+  const { folder, exportOptions, checksumByFileName } = exportJob;
+  const checksum = await computeFileSha256(folder.getPath(fileName), { abortSignal: exportOptions.abortSignal });
   if (!folder.isChanged(fileName)) checksumByFileName.set(fileName, checksum);
 }
 
@@ -58,7 +58,7 @@ export async function noteKeptChecksum(exportJob: ExportJob, exportFileKind: Exp
  * Reads only the files whose checksum is not known yet (montage video, copy of the project file).
  */
 export async function getChecksumListText(exportJob: ExportJob): Promise<string> {
-  const { options, folder, exportNames, checksumByFileName } = exportJob;
+  const { exportOptions, folder, exportNames, checksumByFileName } = exportJob;
   // Copies of the originals were just checked against their checksum: do not read them a second time. Except an
   // original that is its own copy: nobody compared it.
   const checkedChecksums = new Map(
@@ -69,10 +69,10 @@ export async function getChecksumListText(exportJob: ExportJob): Promise<string>
   const fileNames = folder.getFinishedFileNames();
   const lines: string[] = [];
   for (const [index, fileName] of fileNames.entries()) {
-    options.onProgress?.("checksumList", index, fileNames.length);
+    exportOptions.onProgress?.("checksumList", index, fileNames.length);
     const knownChecksum = checkedChecksums.get(fileName) ?? checksumByFileName.get(fileName);
     const checksum =
-      knownChecksum ?? (await computeFileSha256(folder.getPath(fileName), { abortSignal: options.abortSignal }));
+      knownChecksum ?? (await computeFileSha256(folder.getPath(fileName), { abortSignal: exportOptions.abortSignal }));
     // The montage video or the copy of the project file, saved by someone while this export went on: what Feldspur
     // wrote is gone, and the list must not vouch for what lies there now (`checksumByFileName`).
     if (knownChecksum === undefined && folder.isChanged(fileName))

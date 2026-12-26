@@ -48,7 +48,7 @@ describe("a project file from an older version that may only be read", () => {
     // Given: an open project, and another file SQLite refuses to update
     const openPath = requireStore().path;
     const otherPath = join(folder, "Schreibgeschuetzt.feldspur");
-    ProjectStore.create(otherPath, { name: "Alt" }).close();
+    ProjectStore.create(otherPath, { projectName: "Alt" }).close();
     const refusal = Object.assign(new Error("attempt to write a readonly database"), { code: "SQLITE_READONLY" });
     const openMock = vi.spyOn(ProjectStore, "open").mockImplementationOnce(() => {
       throw refusal;
@@ -97,7 +97,7 @@ describe("a change the project file does not take", () => {
       expect.objectContaining({
         code: "core/db/save.changeNotSaved",
         kind: "outside",
-        params: { step: "Gerät umbenannt", path: projectPath, failure: "readOnly" },
+        params: { stepLabel: "Gerät umbenannt", path: projectPath, reason: "readOnly" },
       }),
     );
     // And: the development log names it like any error from outside

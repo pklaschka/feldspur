@@ -45,9 +45,9 @@ function formatSettingValue(setting: keyof ExportSettings, value: ExportSettings
 
 /** “Vorgabe geändert: Auflösung, damals 720p, jetzt 540p”. */
 function formatSettingChange(settingChange: ExportSettingChange, i18n: I18n): string {
-  const settingName = i18n._(SETTING_NAME[settingChange.setting]);
-  const beforeValue = formatSettingValue(settingChange.setting, settingChange.before, i18n);
-  const nowValue = formatSettingValue(settingChange.setting, settingChange.now, i18n);
+  const settingName = i18n._(SETTING_NAME[settingChange.settingKey]);
+  const beforeValue = formatSettingValue(settingChange.settingKey, settingChange.before, i18n);
+  const nowValue = formatSettingValue(settingChange.settingKey, settingChange.now, i18n);
   return i18n._(
     msg({
       comment:

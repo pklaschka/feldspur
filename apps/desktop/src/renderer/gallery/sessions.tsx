@@ -5,7 +5,7 @@
  */
 import type { Platform } from "../platform/index.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
-import { createProjectSession, PROJECT, SESSION_ID, VIEW } from "./fixtures.ts";
+import { createProjectSession, PROJECT, SESSION_ID, SESSION_VIEW } from "./fixtures.ts";
 import { OVERVIEW } from "./overview-fixture.ts";
 import { BACKUPS, CHANGE_LOG } from "./project-fixture.ts";
 import { RESEARCHERS } from "./researchers.tsx";
@@ -18,8 +18,8 @@ const getMenuEntrySelector = (position: number) => `nav li [role="menu"] [role="
 
 /** The session with a licence and keywords of its own. */
 const OWN_DATASET = {
-  ...VIEW,
-  session: { ...VIEW.session, dataset: { license: "Alle Rechte vorbehalten", keywords: "Zoo, Elefantenhaus" } },
+  ...SESSION_VIEW,
+  session: { ...SESSION_VIEW.session, dataset: { license: "Alle Rechte vorbehalten", keywords: "Zoo, Elefantenhaus" } },
 };
 
 /** Contributors with and without a role, one with a long name and an ORCID iD. */
@@ -28,8 +28,8 @@ const CONTRIBUTORS_TEXT =
 
 /** The session with contributors of its own. */
 const OWN_CONTRIBUTORS = {
-  ...VIEW,
-  session: { ...VIEW.session, dataset: { contributors: CONTRIBUTORS_TEXT } },
+  ...SESSION_VIEW,
+  session: { ...SESSION_VIEW.session, dataset: { contributors: CONTRIBUTORS_TEXT } },
 };
 
 /** A stand-in that keeps the dataset details it is given, as the project does. */
@@ -54,8 +54,8 @@ function getNewSessionCalls(): Partial<Platform> {
   return {
     createSession: async () => ({ ...PROJECT, sessions: [...PROJECT.sessions, newSession] }),
     getSession: async () => ({
-      ...VIEW,
-      session: { ...VIEW.session, ...newSession },
+      ...SESSION_VIEW,
+      session: { ...SESSION_VIEW.session, ...newSession },
       sources: [],
       allDevices: [],
       devices: [],

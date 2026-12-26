@@ -7,13 +7,13 @@
  * `decodeRecordingTranscriptFile` and `parseRecordingTranscript` (`apps/desktop/src/main/recording-transcript.ts`). Only the content is taken apart
  * here: no file access, no access to the project.
  */
-import { defineErrors, type ErrorsOf, input } from "@feldspur/core/errors";
+import { defineErrors, type ErrorsOf, defineInputError } from "@feldspur/core/errors";
 
 const E = defineErrors("media/recording-transcript-import", {
-  jsonUnreadable: input(),
-  noSegments: input(),
-  unknownFormat: input(),
-  noTimedLines: input(),
+  jsonUnreadable: defineInputError(),
+  noSegments: defineInputError(),
+  unknownFormat: defineInputError(),
+  noTimedLines: defineInputError(),
 });
 /** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
 export type RecordingTranscriptImportErrors = ErrorsOf<typeof E>;

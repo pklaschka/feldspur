@@ -14,8 +14,8 @@ import {
   type ScanPage,
   toPlainTimeString,
   type ContextItem,
+  type ContextMode,
   type DiaryEntry,
-  type DiaryMode,
   type Id,
   type ResolveInput,
   type ResolveResult,
@@ -35,7 +35,7 @@ export interface LabelledContextItem {
   /** The source (photo, note, …); null if the item is a diary entry. */
   source: Source | null;
   /** Kind of source; always “diary” for diary entries. */
-  kind: SourceKind;
+  sourceKind: SourceKind;
   /** Own title; empty = none. */
   title: string;
   /** Title, otherwise location. */
@@ -47,7 +47,7 @@ export interface LabelledContextItem {
   /** Only the person; empty if no person is assigned to the device. */
   person: string;
   /** How much text comes with it: full text, short form or only the scan. Sources without text count as “scan”. */
-  mode: DiaryMode;
+  contextMode: ContextMode;
   /** Text without prefix. */
   text: string;
   /** Free text on when the item was made (“am Vorabend”); empty = none. */
@@ -63,7 +63,12 @@ export interface LabelledContextItem {
 /** Time of day without seconds (“13:05”). */
 const formatHoursAndMinutes = (plainDateTimeMs: PlainDateTimeMs) => toPlainTimeString(plainDateTimeMs).slice(0, 5);
 
-const KIND_WORD: Partial<Record<SourceKind, string>> = { photo: "Foto", note: "Notiz", gps: "GPS", other: "Datei" };
+const SOURCE_KIND_WORD: Partial<Record<SourceKind, string>> = {
+  photo: "Foto",
+  note: "Notiz",
+  gps: "GPS",
+  other: "Datei",
+};
 
 /** All context items of a session, prepared, in export order. */
 export function getLabelledContextItems(
@@ -88,26 +93,26 @@ export function getLabelledContextItems(
     const mentionedAt = item.mentionedBy.map((mention) => formatHoursAndMinutes(mention.notedAtPlainDateTimeMs));
     if (item.sourceId) {
       const source = sourceById.get(item.sourceId)!;
-      const text = source.kind === "note" ? (getNoteText(source) ?? "") : source.imageDescription;
-      const word = KIND_WORD[source.kind] ?? "Datei";
+      const text = source.sourceKind === "note" ? (getNoteText(source) ?? "") : source.imageDescription;
+      const word = SOURCE_KIND_WORD[source.sourceKind] ?? "Datei";
       const find = `${word} ${source.label}, ${source.fileName}`;
       const furtherImages = input.sources.filter((inputSource) => inputSource.mainImageId === source.id);
       return {
         item,
         diaryEntry: null,
         source,
-        kind: source.kind,
+        sourceKind: source.sourceKind,
         title: source.title.trim(),
         name: source.title.trim() || find,
         find,
         who: formatDeviceAndPerson(source),
         person: getPersonOfSourceDevice(source),
-        mode: text ? "full" : "scan",
+        contextMode: text ? "full" : "scan",
         text,
         made: source.contextMade,
         notedAtPlainTimeString: null,
         mentionedAt,
-        images: source.kind === "photo" ? [source, ...furtherImages].map(toImageRef) : [],
+        images: source.sourceKind === "photo" ? [source, ...furtherImages].map(toImageRef) : [],
       };
     }
     // Otherwise a diary entry. Device and person come from the scan its first frame lies on.
@@ -119,18 +124,22 @@ export function getLabelledContextItems(
         ? `Tagebuch ${getScanAndDiaryPageLabel(getLabelledScan(first, scanPages), diaryEntry.frames[0])}`
         : "Text ohne Scan";
     const text =
-      diaryEntry.mode === "full" ? diaryEntry.fullText : diaryEntry.mode === "short" ? diaryEntry.shortText : "";
+      diaryEntry.diaryEntryMode === "full"
+        ? diaryEntry.fullText
+        : diaryEntry.diaryEntryMode === "short"
+          ? diaryEntry.shortText
+          : "";
     return {
       item,
       diaryEntry,
       source: null,
-      kind: "diary",
+      sourceKind: "diary",
       title: diaryEntry.title.trim(),
       name: diaryEntry.title.trim() || find,
       find,
       who: formatDeviceAndPerson(scan),
       person: getPersonOfSourceDevice(scan),
-      mode: diaryEntry.mode,
+      contextMode: diaryEntry.diaryEntryMode,
       text,
       made: diaryEntry.contextMade,
       notedAtPlainTimeString:
@@ -163,7 +172,7 @@ export function formatContextHeadDetails(contextItem: LabelledContextItem): stri
 export function formatContextBody(contextItem: LabelledContextItem): string {
   if (contextItem.source?.imageDescription) return formatImageDescription(contextItem.source);
   if (contextItem.source) return contextItem.text ? `Volltext: ${contextItem.text}` : "";
-  const diaryModeLabel =
-    contextItem.mode === "full" ? "Volltext" : contextItem.mode === "short" ? "Kurzform" : "nur Scan";
-  return contextItem.text ? `${diaryModeLabel}: ${contextItem.text}` : diaryModeLabel;
+  const contextModeLabel =
+    contextItem.contextMode === "full" ? "Volltext" : contextItem.contextMode === "short" ? "Kurzform" : "nur Scan";
+  return contextItem.text ? `${contextModeLabel}: ${contextItem.text}` : contextModeLabel;
 }

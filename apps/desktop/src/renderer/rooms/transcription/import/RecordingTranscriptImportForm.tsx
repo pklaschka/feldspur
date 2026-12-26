@@ -54,7 +54,7 @@ export function RecordingTranscriptImportForm(props: RecordingTranscriptImportFo
   );
 }
 
-/** The chosen file with its format, number of lines and span, and the button for another one. */
+/** The chosen file with its format, number of lines and time range, and the button for another one. */
 function ChosenFile(props: { preview: RecordingTranscriptImportPreview; isBusy: boolean; onChooseFile: () => void }) {
   const { i18n } = useLingui();
   return (
@@ -62,7 +62,7 @@ function ChosenFile(props: { preview: RecordingTranscriptImportPreview; isBusy: 
       <Icon name="file" />
       <p className={styles.fileText}>
         <strong>{props.preview.fileName}</strong>
-        <span className={styles.fileSummary}>{formatFileSummary(props.preview, i18n)}</span>
+        <small className={styles.fileSummary}>{formatFileSummary(props.preview, i18n)}</small>
       </p>
       <Button size="sm" disabled={props.isBusy} onClick={props.onChooseFile}>
         <Trans comment="Button in the import dialog: asks for another transcript file">Andere Datei…</Trans>
@@ -80,12 +80,12 @@ function TargetRecording({ source }: { source: SourceView }) {
         <Trans comment="Import dialog, label in front of the recording the transcript file is for">Für</Trans>
       </dt>
       <dd>
-        <b className={styles.recordingLabel} data-kind={source.kind}>
+        <b className={styles.recordingLabel} data-kind={source.sourceKind}>
           {source.label}
         </b>{" "}
         {source.fileName}{" "}
         {source.durationMs !== null && (
-          <span className={styles.recordingLength}>{formatDurationWithUnit(source.durationMs, i18n)}</span>
+          <small className={styles.recordingLength}>{formatDurationWithUnit(source.durationMs, i18n)}</small>
         )}
       </dd>
     </dl>
@@ -120,7 +120,7 @@ function ModeChoice(props: Pick<RecordingTranscriptImportFormProps, "source" | "
         value={mode}
         onChange={setMode}
         className={styles.modeChoice}
-        options={[
+        choices={[
           {
             value: "append",
             label: t({

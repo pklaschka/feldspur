@@ -16,7 +16,7 @@ export interface KeyTooltip {
   /** As plain text, for the `title` and screen readers: “Abspielen (Leertaste)”. */
   text: string;
   /** As the tooltip shows it, spaces included: `["Abspielen ", ["Leertaste"]]`. */
-  parts: readonly TooltipPart[];
+  tooltipParts: readonly TooltipPart[];
 }
 
 /**

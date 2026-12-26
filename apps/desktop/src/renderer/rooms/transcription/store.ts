@@ -20,7 +20,7 @@ import { readNewTranscriptLineDrafts, writeNewTranscriptLineDrafts } from "./sto
 import type { TranscriptionSubjectSearch } from "./subject.ts";
 import {
   parseStoredSettings,
-  stepSettings,
+  applyTranscriptionSettingsEvent,
   type TranscriptionSettings,
   type TranscriptionSettingsEvent,
 } from "./transcriptionSettings.ts";
@@ -163,8 +163,8 @@ const START_STATE: TranscriptionState = {
   scanScrollTopByDiaryEntryId: {},
 };
 
-/** The transitions that only store a value from the event under an id. */
-function stepRemembered(state: TranscriptionState, event: TranscriptionEvent): void {
+/** The part of `applyTranscriptionEvent` for the events that only store a value under an id. */
+function applyRememberingEvent(state: TranscriptionState, event: TranscriptionEvent): void {
   switch (event.type) {
     case "rememberSubject":
       state.lastSubjectSearch = event.subjectSearch;
@@ -189,7 +189,7 @@ function stepRemembered(state: TranscriptionState, event: TranscriptionEvent): v
 }
 
 /** The next state of the room after an event. */
-export function step(state: TranscriptionState, event: TranscriptionEvent): void {
+export function applyTranscriptionEvent(state: TranscriptionState, event: TranscriptionEvent): void {
   switch (event.type) {
     case "toggleRecordingsWithoutTranscriptLinesOnly":
       state.isShowingRecordingsWithoutTranscriptLinesOnly = !state.isShowingRecordingsWithoutTranscriptLinesOnly;
@@ -234,7 +234,7 @@ export function step(state: TranscriptionState, event: TranscriptionEvent): void
       state.newNoteRequestSourceId = null;
       break;
     default:
-      stepRemembered(state, event);
+      applyRememberingEvent(state, event);
   }
 }
 
@@ -242,7 +242,7 @@ export function step(state: TranscriptionState, event: TranscriptionEvent): void
 export const transcription = createRoomStore<TranscriptionState, TranscriptionEvent>(
   "transcription",
   START_STATE,
-  step,
+  applyTranscriptionEvent,
   ({ newTranscriptLineDraftBySourceId }) => ({ newTranscriptLineDraftBySourceId }),
 );
 // For as long as the window is open.
@@ -263,7 +263,7 @@ const settingsStore = createStore<TranscriptionSettings>()(() => parseStoredSett
 export const transcriptionSettings = {
   /** Sends an event; the only way to change a setting. */
   send(event: TranscriptionSettingsEvent): void {
-    settingsStore.setState(stepSettings(settingsStore.getState(), event), true);
+    settingsStore.setState(applyTranscriptionSettingsEvent(settingsStore.getState(), event), true);
     writeStored(SETTINGS_STORAGE_KEY, JSON.stringify(settingsStore.getState()));
   },
   /** Reads in a component via a selector. */

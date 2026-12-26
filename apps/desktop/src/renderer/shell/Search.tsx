@@ -212,7 +212,7 @@ function useSearchHits(
       : [...allSessions].sort((a, b) => +(b.id === openSessionId) - +(a.id === openSessionId));
   // One index per session, built once per view (`indexSession`). The React Compiler keeps `combine` and the search
   // below as they are while their inputs stay the same, so marking another hit with the pointer searches nothing again.
-  const sessionIndexes = useQueries({
+  const sessionSearchIndices = useQueries({
     queries: searchedSessions.map((session) => getSessionViewQuery(platform, session.id)),
     combine: (sessionViewQueries) =>
       sessionViewQueries.map((sessionViewQuery) =>
@@ -220,7 +220,10 @@ function useSearchHits(
       ),
   });
   const searchResult = searchSessions(
-    searchedSessions.map((session, sessionIndex) => ({ id: session.id, index: sessionIndexes[sessionIndex] ?? null })),
+    searchedSessions.map((session, sessionIndex) => ({
+      id: session.id,
+      index: sessionSearchIndices[sessionIndex] ?? null,
+    })),
     searchedQuery,
     SHOWN_HIT_LIMIT,
   );
@@ -269,7 +272,7 @@ function SearchField(props: {
         label={t({ comment: "Search: name of the choice where to search", message: "Suchen in" })}
         value={props.searchScope}
         onChange={props.onSearchScopeChange}
-        options={(Object.keys(SEARCH_SCOPES) as SearchScope[]).map((searchScope) => ({
+        choices={(Object.keys(SEARCH_SCOPES) as SearchScope[]).map((searchScope) => ({
           value: searchScope,
           label: i18n._(SEARCH_SCOPES[searchScope]),
           disabled: searchScope === "session" && !props.canSearchOpenSession,
@@ -284,17 +287,17 @@ function SearchField(props: {
 function KeyHints(props: { withHits: boolean }) {
   const { t } = useLingui();
   return (
-    <p className={styles.keys}>
+    <ul className={styles.keys}>
       {props.withHits && (
         <>
-          <span>
+          <li>
             <Kbd>↑</Kbd> <Kbd>↓</Kbd> <Trans comment="Search, key hint after the arrow keys">wählen</Trans>
-          </span>
-          <span>
+          </li>
+          <li>
             <Kbd>{t({ comment: "Label of the Enter key, as printed on the keyboard", message: "Enter" })}</Kbd>{" "}
             <Trans comment="Search, key hint after “Enter”">springt an die Stelle</Trans>
-          </span>
-          <span>
+          </li>
+          <li>
             <Kbd
               keys={[
                 t({ comment: "Label of the Alt key, as printed on the keyboard", message: "Alt" }),
@@ -302,14 +305,14 @@ function KeyHints(props: { withHits: boolean }) {
               ]}
             />{" "}
             <Trans comment="Search, key hint after “Alt Enter”">zeigt sie in der Vorschau</Trans>
-          </span>
+          </li>
         </>
       )}
-      <span className={styles.plainTimeHint}>
+      <li className={styles.plainTimeHint}>
         <Trans comment="Search, at the foot of the dialog: how to search by time of day">
           Eine Uhrzeit wie 10:15 zeigt alles aus dieser Minute.
         </Trans>
-      </span>
-    </p>
+      </li>
+    </ul>
   );
 }

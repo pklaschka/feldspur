@@ -82,7 +82,7 @@ export function getStereoPairSide(source: SourceView, startMediaMs: number): Ste
     sourceId: source.id,
     label: source.label,
     deviceLabel: source.deviceLabel,
-    isVideo: source.kind === "video",
+    isVideo: source.sourceKind === "video",
     startMediaMs,
     startPlainDateTimeMs: source.startPlainDateTimeMs,
     appliedVolume: getAppliedVolumeOfSource(source),
@@ -133,8 +133,8 @@ export function connectToEars(leftPlayer: HTMLMediaElement, rightPlayer: HTMLMed
     ] as const) {
       const ear = new StereoPannerNode(routing.audioContext, { pan });
       const volumeRouting = createVolumeRouting(routing.audioContext, null);
-      routing.audioContext.createMediaElementSource(player).connect(volumeRouting.input);
-      volumeRouting.output.connect(ear).connect(routing.audioContext.destination);
+      routing.audioContext.createMediaElementSource(player).connect(volumeRouting.inputNode);
+      volumeRouting.outputNode.connect(ear).connect(routing.audioContext.destination);
       routing.volumeRoutings.set(player, volumeRouting);
       earRoutings.set(player, routing);
     }

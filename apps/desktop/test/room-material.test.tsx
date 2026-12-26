@@ -5,16 +5,16 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import type { SessionView } from "../src/shared/api.ts";
-import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { formatDurationDigits, setLocale } from "../src/renderer/i18n/index.ts";
 import { getDeviceClockState, resetRoomStores } from "../src/renderer/platform/index.ts";
 import { getDeviceGroups, getDeviceTally } from "../src/renderer/rooms/material/devices.ts";
 import { countFilterMatches, getOfferedFilters } from "../src/renderer/rooms/material/filter.ts";
-import { getOtherBasisKinds } from "../src/renderer/rooms/material/basisText.ts";
-import { step, type MaterialState } from "../src/renderer/rooms/material/store.ts";
+import { getOtherPlacementBasisKinds } from "../src/renderer/rooms/material/placementBasisText.ts";
+import { applyMaterialEvent, type MaterialState } from "../src/renderer/rooms/material/store.ts";
 import { click, closeApps, openApp } from "./shell-app.tsx";
 
-const sessionView = VIEW;
+const sessionView = SESSION_VIEW;
 const ROOM = `/session/${SESSION_ID}/material`;
 const getDevice = (label: string) => sessionView.allDevices.find((device) => device.label === label)!;
 const getLabels = (group: { shownFiles: { source: { label: string } }[] }) =>
@@ -120,32 +120,32 @@ describe("a device's head", () => {
     const tally = getDeviceTally(phone);
 
     // Then
-    expect(tally.kinds).toEqual([
-      { kind: "video", count: 1 },
-      { kind: "photo", count: 5 },
+    expect(tally.sourceKindCounts).toEqual([
+      { sourceKind: "video", count: 1 },
+      { sourceKind: "photo", count: 5 },
     ]);
     expect(tally.durationMs).toBe(448_000);
   });
 });
 
 describe("the further time evidence of a file", () => {
-  const source = VIEW.sources.find((candidate) => candidate.id === "v5")!;
-  const getEvidence = (kind: string, chosen = false, enabled = true) => ({
+  const source = SESSION_VIEW.sources.find((candidate) => candidate.id === "v5")!;
+  const getEvidence = (evidenceKind: string, chosen = false, enabled = true) => ({
     ...source.evidence[0]!,
-    kind,
+    evidenceKind,
     chosen,
     enabled,
   });
 
   it.each`
-    case                                              | basisKind     | continues | evidence                                                                                           | others
-    ${"follows, was announced and has metadata"}      | ${"follows"}  | ${true}   | ${[getEvidence("spoken"), getEvidence("metadata")]}                                                | ${["spoken", "metadata"]}
-    ${"rests on the announcement, continues one"}     | ${"spoken"}   | ${true}   | ${[getEvidence("spoken", true), getEvidence("metadata")]}                                          | ${["follows", "metadata"]}
-    ${"has the same kind twice and one switched off"} | ${"metadata"} | ${false}  | ${[getEvidence("metadata", true), getEvidence("metadata"), getEvidence("filename", false, false)]} | ${[]}
-    ${"is confirmed"}                                 | ${"checked"}  | ${false}  | ${[getEvidence("checked", true), getEvidence("metadata")]}                                         | ${["metadata"]}
-  `("a file that $case has $others besides", ({ basisKind, continues, evidence, others }) => {
-    const given = { ...source, basisKind, continuesSourceId: continues ? "v4" : null, evidence };
-    expect(getOtherBasisKinds(given)).toEqual(others);
+    case                                              | placementBasisKind | continues | evidence                                                                                           | others
+    ${"follows, was announced and has metadata"}      | ${"follows"}       | ${true}   | ${[getEvidence("spoken"), getEvidence("metadata")]}                                                | ${["spoken", "metadata"]}
+    ${"rests on the announcement, continues one"}     | ${"spoken"}        | ${true}   | ${[getEvidence("spoken", true), getEvidence("metadata")]}                                          | ${["follows", "metadata"]}
+    ${"has the same kind twice and one switched off"} | ${"metadata"}      | ${false}  | ${[getEvidence("metadata", true), getEvidence("metadata"), getEvidence("filename", false, false)]} | ${[]}
+    ${"is confirmed"}                                 | ${"checked"}       | ${false}  | ${[getEvidence("checked", true), getEvidence("metadata")]}                                         | ${["metadata"]}
+  `("a file that $case has $others besides", ({ placementBasisKind, continues, evidence, others }) => {
+    const given = { ...source, placementBasisKind, continuesSourceId: continues ? "v4" : null, evidence };
+    expect(getOtherPlacementBasisKinds(given)).toEqual(others);
   });
 });
 
@@ -164,11 +164,11 @@ describe("the room's own state", () => {
     const state = structuredClone(START);
 
     // When
-    step(state, { type: "setFilter", filter: "photo" });
-    step(state, { type: "setUnfolded", deviceId: "d1", isUnfolded: true });
-    step(state, { type: "setUnfolded", deviceId: "d1", isUnfolded: true });
-    step(state, { type: "setUnfolded", deviceId: "d2", isUnfolded: true });
-    step(state, { type: "setUnfolded", deviceId: "d1", isUnfolded: false });
+    applyMaterialEvent(state, { type: "setFilter", filter: "photo" });
+    applyMaterialEvent(state, { type: "setUnfolded", deviceId: "d1", isUnfolded: true });
+    applyMaterialEvent(state, { type: "setUnfolded", deviceId: "d1", isUnfolded: true });
+    applyMaterialEvent(state, { type: "setUnfolded", deviceId: "d2", isUnfolded: true });
+    applyMaterialEvent(state, { type: "setUnfolded", deviceId: "d1", isUnfolded: false });
 
     // Then
     expect(state).toMatchObject({ filter: "photo", unfoldedDeviceIds: ["d2"], shownFileDialog: null });
@@ -180,48 +180,48 @@ describe("the room's own state", () => {
     const order = ["a", "b", "c", "d", "e"];
 
     // When: one is chosen and a later one with Shift
-    step(state, { type: "toggleChosen", id: "b" });
-    step(state, { type: "chooseRangeTo", id: "d", order });
+    applyMaterialEvent(state, { type: "toggleChosen", id: "b" });
+    applyMaterialEvent(state, { type: "chooseRangeTo", id: "d", order });
     // Then: everything between them is chosen
     expect(state.chosenIds).toEqual(["b", "c", "d"]);
 
     // When: one of them is clicked again by itself, it is let go
-    step(state, { type: "toggleChosen", id: "c" });
+    applyMaterialEvent(state, { type: "toggleChosen", id: "c" });
     expect(state.chosenIds).toEqual(["b", "d"]);
 
     // When: a range is asked for without a file to start from, only the clicked file is chosen
-    step(state, { type: "chooseRangeTo", id: "e", order });
+    applyMaterialEvent(state, { type: "chooseRangeTo", id: "e", order });
     expect(state.chosenIds).toEqual(["b", "d", "e"]);
 
     // When: a whole list is chosen and let go again
-    step(state, { type: "chooseAll", ids: ["a", "b"], isChosen: true });
+    applyMaterialEvent(state, { type: "chooseAll", ids: ["a", "b"], isChosen: true });
     expect(state.chosenIds).toEqual(["d", "e", "a", "b"]);
-    step(state, { type: "chooseAll", ids: ["a", "b"], isChosen: false });
-    step(state, { type: "chooseNone" });
+    applyMaterialEvent(state, { type: "chooseAll", ids: ["a", "b"], isChosen: false });
+    applyMaterialEvent(state, { type: "chooseNone" });
     expect(state.chosenIds).toEqual([]);
   });
 
   it("chooses only the file a drag starts on, and forgets the drag when everything is let go", () => {
     // Given: two files are chosen
     const state = structuredClone(START);
-    step(state, { type: "chooseAll", ids: ["a", "b"], isChosen: true });
+    applyMaterialEvent(state, { type: "chooseAll", ids: ["a", "b"], isChosen: true });
 
     // When: a drag starts on a third one
-    step(state, { type: "chooseOnly", id: "c" });
-    step(state, { type: "setDraggingChosen", isDragging: true });
+    applyMaterialEvent(state, { type: "chooseOnly", id: "c" });
+    applyMaterialEvent(state, { type: "setDraggingChosen", isDragging: true });
     // Then: only that one goes along, and a range starts from it
     expect(state).toMatchObject({ chosenIds: ["c"], rangeAnchorId: "c", isDraggingChosen: true });
 
     // When: the files are let go after a drop
-    step(state, { type: "chooseNone" });
+    applyMaterialEvent(state, { type: "chooseNone" });
     expect(state.isDraggingChosen).toBe(false);
   });
 
   it("remembers which dialog about a file is open", () => {
     const state = structuredClone(START);
-    step(state, { type: "openFileDialog", dialog: { kind: "deviceMoveDialog", sourceIds: ["v2"] } });
+    applyMaterialEvent(state, { type: "openFileDialog", dialog: { kind: "deviceMoveDialog", sourceIds: ["v2"] } });
     expect(state.shownFileDialog).toEqual({ kind: "deviceMoveDialog", sourceIds: ["v2"] });
-    step(state, { type: "closeFileDialog" });
+    applyMaterialEvent(state, { type: "closeFileDialog" });
     expect(state.shownFileDialog).toBeNull();
   });
 });
@@ -246,27 +246,27 @@ describe("the room in the app", () => {
   });
 
   it("counts the further time evidence of a file after the one it rests on, and names them in a tooltip", async () => {
-    await openApp(`/session/${SESSION_ID}/material`, PROJECT, { getSession: async () => VIEW });
+    await openApp(`/session/${SESSION_ID}/material`, PROJECT, { getSession: async () => SESSION_VIEW });
     const cell = document.querySelector("main #file-v5 td:nth-of-type(5)")!;
     expect(cell.querySelector("button")?.textContent).toBe("+22 weitere Zeitbelege");
     expect(cell.querySelector('[role="tooltip"]')?.textContent).toBe("Angesagte UhrzeitMetadaten der Datei");
     expect(document.querySelector("main #file-v4 td:nth-of-type(5) button")).toBeNull();
   });
   it.each`
-    case                                               | basisKind     | placementClock | saysCorrected
-    ${"lies by its device's clock"}                    | ${"metadata"} | ${"device"}    | ${true}
-    ${"was confirmed where its device's clock put it"} | ${"checked"}  | ${"device"}    | ${true}
-    ${"follows a recording that lies by the clock"}    | ${"follows"}  | ${"device"}    | ${true}
-    ${"lies by a time typed by hand"}                  | ${"manual"}   | ${"true"}      | ${false}
-    ${"lies by a time said in it"}                     | ${"spoken"}   | ${"true"}      | ${false}
+    case                                               | placementBasisKind | placementClock | saysCorrected
+    ${"lies by its device's clock"}                    | ${"metadata"}      | ${"device"}    | ${true}
+    ${"was confirmed where its device's clock put it"} | ${"checked"}       | ${"device"}    | ${true}
+    ${"follows a recording that lies by the clock"}    | ${"follows"}       | ${"device"}    | ${true}
+    ${"lies by a time typed by hand"}                  | ${"manual"}        | ${"true"}      | ${false}
+    ${"lies by a time said in it"}                     | ${"spoken"}        | ${"true"}      | ${false}
   `(
     "a file of a corrected clock that $case says the clock was corrected: $saysCorrected",
-    async ({ basisKind, placementClock, saysCorrected }) => {
+    async ({ placementBasisKind, placementClock, saysCorrected }) => {
       // Given: V-01 belongs to a camera whose clock is corrected
       const session: SessionView = {
         ...sessionView,
         sources: sessionView.sources.map((source) =>
-          source.id === "v1" ? { ...source, basisKind, placementClock } : source,
+          source.id === "v1" ? { ...source, placementBasisKind, placementClock } : source,
         ),
       };
 

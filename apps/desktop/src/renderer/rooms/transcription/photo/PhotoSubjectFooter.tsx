@@ -23,9 +23,9 @@ export function PhotoSubjectFooter({ sessionId, photoSubject, nextPhotoSubject }
     <div className={styles.photoSubjectFooter}>
       {nextPhotoSubject && (
         <p className={styles.upcoming}>
-          <span className={styles.muted}>
+          <small className={styles.lead}>
             <Trans comment="Label below the photo subject sheet, before the next photo subject">Danach:</Trans>
-          </span>{" "}
+          </small>{" "}
           <SubjectLink
             to="/session/$sessionId/$room"
             params={{ sessionId, room: "transcription" }}
@@ -38,11 +38,9 @@ export function PhotoSubjectFooter({ sessionId, photoSubject, nextPhotoSubject }
         </p>
       )}
       <p className={styles.timeline}>
-        <span className={styles.muted}>
-          <Trans comment="Question below the photo subject sheet, before the link “Auf der Zeitachse ändern”">
-            Stimmt die Uhrzeit nicht?
-          </Trans>
-        </span>{" "}
+        <Trans comment="Question below the photo subject sheet, before the link “Auf der Zeitachse ändern”">
+          Stimmt die Uhrzeit nicht?
+        </Trans>{" "}
         <Link to="/session/$sessionId/timeline/clocks" params={{ sessionId }} search={{ source: photoSubject.id }}>
           <Trans comment="Link below the photo subject sheet: opens the photo in the room “Zeitachse”, where its time can be changed">
             Auf der Zeitachse ändern

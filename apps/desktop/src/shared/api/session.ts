@@ -168,7 +168,7 @@ export interface HistoryResult {
   label: string | null;
   project: ProjectInfo;
   sessionView: SessionView | null;
-  target: HistoryTarget | null;
+  historyTarget: HistoryTarget | null;
 }
 
 /** A step of the change log (= „Änderungsprotokoll“) with the sessions it concerns. */

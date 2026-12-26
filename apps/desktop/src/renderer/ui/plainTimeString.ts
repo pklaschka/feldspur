@@ -58,16 +58,16 @@ function fitPart(part: string, from: number, caret: number): { digits: string; m
  * @returns `value`: the masked text. `caret`: index in `value` before which the caret belongs.
  */
 function maskInside(input: string, caret: number, parts: number): { value: string; caret: number } {
-  const pieces: { text: string; from: number }[] = [];
+  const typedParts: { text: string; from: number }[] = [];
   let from = 0;
   for (let charIndex = 0; charIndex <= input.length; charIndex++) {
     if (charIndex < input.length && !SEPARATOR.test(input[charIndex]!)) continue;
     // More separators than parts: the rest belongs to the last part.
-    if (pieces.length === parts - 1 && charIndex < input.length) continue;
-    pieces.push({ text: input.slice(from, charIndex), from });
+    if (typedParts.length === parts - 1 && charIndex < input.length) continue;
+    typedParts.push({ text: input.slice(from, charIndex), from });
     from = charIndex + 1;
   }
-  const fitted = pieces.map((piece) => fitPart(piece.text, piece.from, caret));
+  const fitted = typedParts.map((typedPart) => fitPart(typedPart.text, typedPart.from, caret));
   let at = 0;
   for (const [index, part] of fitted.entries()) {
     if (caret <= part.to || index === fitted.length - 1) {

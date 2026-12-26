@@ -3,12 +3,12 @@
  *
  * The UI must not access the disk itself. It loads originals via the address `feldspur-media://source/<source id>`
  * (`getMediaUrl` in `apps/desktop/src/shared/api.ts`); `main.ts` looks up the path in the open project and answers with
- * `createFileResponse`. Only the file types in `TYPES` are served.
+ * `createFileResponse`. Only the file types in `MIME_TYPE_BY_FILE_EXTENSION` are served.
  */
 import { createReadStream, statSync } from "node:fs";
 import { Readable } from "node:stream";
 
-const TYPES: Record<string, string> = {
+const MIME_TYPE_BY_FILE_EXTENSION: Record<string, string> = {
   jpg: "image/jpeg",
   jpeg: "image/jpeg",
   png: "image/png",
@@ -31,7 +31,7 @@ const TYPES: Record<string, string> = {
 /** MIME type if the file may be served; otherwise null. */
 export function guessMediaType(fileName: string): string | null {
   const extension = /\.([a-z0-9]+)$/i.exec(fileName)?.[1]?.toLowerCase();
-  return (extension && TYPES[extension]) ?? null;
+  return (extension && MIME_TYPE_BY_FILE_EXTENSION[extension]) ?? null;
 }
 
 /**

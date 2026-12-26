@@ -41,7 +41,7 @@ function createCandidate(fileName: string, probe: MediaProbe, deviceKey = "model
     fileName,
     sizeBytes: 1,
     sha256: createHash("sha256").update(fileName).digest("hex"),
-    kind: "video",
+    sourceKind: "video",
     durationMs: probe.durationMs,
     metadata: { media: probe },
     deviceKey,
@@ -361,7 +361,7 @@ describe("Re-read time evidence", () => {
     store.setEvidenceEnabled(disabledEvidence.id, false);
     const manual = store.addEvidence({
       sourceId: clipSource!.id,
-      kind: "manual",
+      evidenceKind: "manual",
       clock: "reference",
       atMediaMs: 0,
       plainDateTimeMs: createPlainDateTimeMs(2026, 9, 14, 9, 18, 30),

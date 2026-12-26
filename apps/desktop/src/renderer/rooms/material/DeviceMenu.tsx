@@ -87,7 +87,7 @@ export function DeviceMenu(props: { device: DeviceView; sessionView: SessionView
   const changeSession = (sessionChange: Parameters<typeof sessionChangeMutation.mutate>[0]) =>
     sessionChangeMutation.mutate(sessionChange, { onError: showErrorToast });
   // A diary or notes have no clock of their own: nothing to set a zone for, no time evidence in the files.
-  const hasOwnClock = device.kind !== "diary" && device.kind !== "note";
+  const hasOwnClock = device.sourceKind !== "diary" && device.sourceKind !== "note";
   return (
     <>
       <MenuButton

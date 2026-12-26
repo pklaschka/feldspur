@@ -26,7 +26,7 @@ export interface ShownError {
    * For an aggregate error, the individual errors, each with title and hint; otherwise empty. Their details are in
    * `details`.
    */
-  parts: { title: string; hint: string | null; code: string }[];
+  individualErrors: { title: string; hint: string | null; code: string }[];
 }
 
 /**
@@ -53,7 +53,7 @@ export function getShownError(error: unknown, i18n: I18n): ShownError {
     kind: feldspurError.kind,
     code: feldspurError.code,
     details: withDetails ? formatDetails(feldspurError) : null,
-    parts: feldspurError.errors.map((collectedError) => ({
+    individualErrors: feldspurError.errors.map((collectedError) => ({
       ...getErrorTexts(collectedError, i18n),
       code: collectedError.code,
     })),

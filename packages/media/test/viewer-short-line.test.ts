@@ -40,7 +40,7 @@ const SESSION_TRANSCRIPT = {
       createGapSegment(at(12, 31), at(12, 32), 6_426_000),
     ],
   },
-  input: { sources: [], devices: [] },
+  timelineInput: { sources: [], devices: [] },
 } as unknown as SessionTranscript;
 
 const createGapLine = (montageMs: number, head = "Zwischentafel"): SessionTranscriptEntry => ({
@@ -103,15 +103,17 @@ describe("short lines of the app's preview", () => {
   });
 
   it("a diary entry the app has no label for stays in its full wording", () => {
-    const diaryLine: SessionTranscriptEntry = {
+    const diaryEntryLine: SessionTranscriptEntry = {
       ...createGapLine(0, "Tagebuch T-01"),
       kind: "diary",
       origin: { kind: "diary", id: "diary-entry-1", plainDateTimeMs: at(10, 16) },
     };
-    expect(getShortLine(SESSION_TRANSCRIPT, diaryLine, new Map())).toBeNull();
-    expect(getShortLine(SESSION_TRANSCRIPT, diaryLine, new Map([["diary-entry-1", "T-01 · 1"]]))?.shortLabel).toEqual({
+    expect(getShortLine(SESSION_TRANSCRIPT, diaryEntryLine, new Map())).toBeNull();
+    expect(
+      getShortLine(SESSION_TRANSCRIPT, diaryEntryLine, new Map([["diary-entry-1", "T-01 · 1"]]))?.shortLabel,
+    ).toEqual({
       text: "T-01 · 1",
-      kind: "diary",
+      sourceKind: "diary",
     });
   });
 });

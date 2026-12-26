@@ -11,7 +11,7 @@ import {
   type Platform,
 } from "../platform/index.ts";
 import { App } from "../shell/index.ts";
-import { CITATION, ENVELOPES, PROJECT, RECENT, SESSION_ID, VIEW } from "./fixtures.ts";
+import { CITATION, ENVELOPES, PROJECT, RECENT, SESSION_ID, SESSION_VIEW } from "./fixtures.ts";
 import { OVERVIEW } from "./overview-fixture.ts";
 import { WAITING_STEP_ATTRIBUTE } from "./waitingStep.ts";
 
@@ -30,7 +30,7 @@ const REPLIES: Partial<Platform> = {
   takePendingExternalOpenError: async () => null,
   setNativeTexts: async () => {},
   rememberUILocale: async () => {},
-  getSession: async () => VIEW,
+  getSession: async () => SESSION_VIEW,
   getEnvelopes: async () => ENVELOPES,
   getProjectOverview: async () => OVERVIEW,
   getResearchers: async () => [],
@@ -39,7 +39,7 @@ const REPLIES: Partial<Platform> = {
 
 /** The whole app at one address, with the replies the main process would give in this state. */
 export function showApp(at: string, calls: Partial<Platform> = {}): () => ReactNode {
-  const getSession = () => (calls.getSession ?? (async () => VIEW))(SESSION_ID);
+  const getSession = () => (calls.getSession ?? (async () => SESSION_VIEW))(SESSION_ID);
   return () => (
     <App
       platform={createFakePlatform({ ...REPLIES, ...createTranscriptionStandIns(getSession), ...calls })}
@@ -52,10 +52,14 @@ export function showApp(at: string, calls: Partial<Platform> = {}): () => ReactN
  * One step towards a state that only appears after an action: a click, text typed into a field (or a value chosen in a
  * list), leaving one, or the start of a drag that is never dropped.
  */
-export type Step = { click: string } | { type: string; into: string } | { leave: string } | { dragStart: string };
+export type GalleryStep =
+  | { click: string }
+  | { type: string; into: string }
+  | { leave: string }
+  | { dragStart: string };
 
 /** The element a step acts on, by its selector. */
-const getStepSelector = (step: Step) =>
+const getStepSelector = (step: GalleryStep) =>
   "click" in step ? step.click : "leave" in step ? step.leave : "dragStart" in step ? step.dragStart : step.into;
 
 /**
@@ -63,7 +67,7 @@ const getStepSelector = (step: Step) =>
  * as its element (a CSS selector) is there. Selectors name structure and attributes, not words of the UI, so the steps
  * act alike in German and in English.
  */
-export function showAfterSteps(steps: readonly Step[], render: () => ReactNode): () => ReactNode {
+export function showAfterSteps(steps: readonly GalleryStep[], render: () => ReactNode): () => ReactNode {
   function Acted() {
     // Before the first paint, so the check never sees the state without the mark of its waiting step.
     useLayoutEffect(() => {

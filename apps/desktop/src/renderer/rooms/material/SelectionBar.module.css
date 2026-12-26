@@ -68,11 +68,11 @@
     padding: var(--space-2) var(--space-3);
     background-color: var(--panel);
     font-weight: 600;
+  }
 
-    & > span {
-      color: var(--ink-2);
-      font-weight: 400;
-      font-size: var(--text-small);
-    }
+  .shownLabels {
+    color: var(--ink-2);
+    font-weight: 400;
+    font-size: var(--text-small);
   }
 }

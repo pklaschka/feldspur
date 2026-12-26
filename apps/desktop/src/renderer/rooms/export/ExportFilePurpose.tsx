@@ -44,11 +44,11 @@ function SavingsWithoutMontageVideo(props: { montageVideoEstimate: SessionExport
 
 /** “Abschnitt 2 von 5 · Stelle im Einsatztag: 10:41 Uhr”: how far the rendering of the montage video is. */
 function MontagePositionText(props: { montagePosition: MontagePosition }) {
-  const { part: segmentNumber, parts: segmentCount, plainDateTimeMs } = props.montagePosition;
+  const { renderSegmentNumber, renderSegmentCount, plainDateTimeMs } = props.montagePosition;
   const plainTimeString = toPlainTimeString(plainDateTimeMs, { smallestUnit: "minute" });
   return (
-    <Trans comment="Room “Ausgabe”, row of the montage video while it is rendered; {segmentNumber}, {segmentCount}: numbers; {plainTimeString}: time of day in the session (not now, not the remaining time) up to which the video is rendered, like 10:41">
-      Abschnitt {segmentNumber} von {segmentCount} · Stelle im Einsatztag:{" "}
+    <Trans comment="Room “Ausgabe”, row of the montage video while it is rendered; {renderSegmentNumber}, {renderSegmentCount}: numbers; {plainTimeString}: time of day in the session (not now, not the remaining time) up to which the video is rendered, like 10:41">
+      Abschnitt {renderSegmentNumber} von {renderSegmentCount} · Stelle im Einsatztag:{" "}
       <time dateTime={plainTimeString}>{plainTimeString}</time> Uhr
     </Trans>
   );
@@ -129,13 +129,13 @@ export function MontageVideoPurpose(props: {
 export function ViewerNeedsVideoNote(props: { onChooseBoth: () => void; isDisabled: boolean }) {
   const { t } = useLingui();
   return (
-    <span className={styles.exportFilePurpose}>
-      <strong>{t(VIEWER_NEEDS_VIDEO_TEXT)}</strong>{" "}
+    <>
+      <strong className={styles.exportFilePurpose}>{t(VIEWER_NEEDS_VIDEO_TEXT)}</strong>{" "}
       <LinkButton onClick={props.onChooseBoth} disabled={props.isDisabled}>
         <Trans comment="Room “Ausgabe”, row of the viewer: link that chooses montage video and viewer">
           Beides ausgeben
         </Trans>
       </LinkButton>
-    </span>
+    </>
   );
 }

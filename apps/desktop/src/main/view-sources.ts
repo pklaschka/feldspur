@@ -37,14 +37,14 @@ const NO_CONFLICT: ConflictSummary = {
 
 /** The volume of an audio or video source: its setting, the measured volume level and the resulting gain. */
 function getVolumeView(source: Source, volumeLevels: Map<Id, number | null>): VolumeView {
-  const setting = getVolumeSetting(source);
+  const volumeSetting = getVolumeSetting(source);
   const volumeLevelDb = volumeLevels.get(source.id) ?? null;
   return {
-    setting,
+    volumeSetting,
     volumeLevelDb,
     // Without an audio track there is nothing to measure: the recording is known to be silent.
     isVolumeLevelMeasured: volumeLevels.has(source.id) || !isRecordingWithSound(source),
-    appliedGainDb: getAppliedGainDb(setting, volumeLevelDb),
+    appliedGainDb: getAppliedGainDb(volumeSetting, volumeLevelDb),
   };
 }
 
@@ -53,11 +53,12 @@ function getEvidenceViews(basis: SessionViewBasis, source: Source, placement: Pl
   return (basis.evidenceBySourceId.get(source.id) ?? [])
     .map((evidence) => ({
       id: evidence.id,
-      kind: evidence.kind,
+      evidenceKind: evidence.evidenceKind,
       raw: evidence.raw,
       chosen: placement?.basis.evidenceId === evidence.id,
       enabled: evidence.enabled,
-      own: evidence.kind === "manual" || evidence.kind === "spoken" || evidence.kind === "checked",
+      own:
+        evidence.evidenceKind === "manual" || evidence.evidenceKind === "spoken" || evidence.evidenceKind === "checked",
       derived: evidence.id.startsWith("anchor:"),
       uncertaintyMs: evidence.uncertaintyMs,
       compare: placement?.comparison.find((comparison) => comparison.evidenceId === evidence.id) ?? null,
@@ -72,14 +73,14 @@ function getEvidenceViews(basis: SessionViewBasis, source: Source, placement: Pl
  */
 function findDecisionView(basis: SessionViewBasis, placement: Placement | undefined): DecisionView | null {
   if (placement?.basis.kind !== "checked") return null;
-  const checkedEvidence = basis.input.evidence.find((evidence) => evidence.id === placement.basis.evidenceId);
+  const checkedEvidence = basis.timelineInput.evidence.find((evidence) => evidence.id === placement.basis.evidenceId);
   if (!checkedEvidence) return null;
   return {
     evidenceId: checkedEvidence.id,
     at: checkedEvidence.decision?.at ?? null,
     reason: checkedEvidence.decision?.reason ?? "",
-    basisKind: checkedEvidence.decision?.basisKind ?? "",
-    basisId: checkedEvidence.decision?.basisId ?? null,
+    placementBasisKind: checkedEvidence.decision?.placementBasisKind ?? "",
+    placementBasisId: checkedEvidence.decision?.placementBasisId ?? null,
   };
 }
 
@@ -103,7 +104,7 @@ function getPlacedAnalysis(
 /** The diary entries on each scan (issue #108), to show a scan with only context entries as “Kontext”. */
 function getDiaryEntriesByScanId(basis: SessionViewBasis): Map<Id, DiaryEntry[]> {
   const diaryEntriesByScanId = new Map<Id, DiaryEntry[]>();
-  for (const diaryEntry of basis.input.diaryEntries)
+  for (const diaryEntry of basis.timelineInput.diaryEntries)
     for (const scanId of new Set(diaryEntry.frames.map((frame) => getMainSourceId(basis, frame.sourceId))))
       diaryEntriesByScanId.set(scanId, [...(diaryEntriesByScanId.get(scanId) ?? []), diaryEntry]);
   return diaryEntriesByScanId;
@@ -119,16 +120,16 @@ function getRoleOfSource(basis: SessionViewBasis, source: Source): Role {
  * place (without time) has null in the time fields.
  */
 export function getSourceViews(basis: SessionViewBasis): SourceView[] {
-  const { input, resolvedTimeline } = basis;
-  const fileChecks = getQuickFileChecks(input.sources);
+  const { timelineInput, resolvedTimeline } = basis;
+  const fileChecks = getQuickFileChecks(timelineInput.sources);
   const volumeLevels = getVolumeLevels(basis.store, basis.sessionId, basis.analyses);
   const diaryEntriesByScanId = getDiaryEntriesByScanId(basis);
-  const sourceViews = input.sources.map((source): SourceView => {
+  const sourceViews = timelineInput.sources.map((source): SourceView => {
     const placement = resolvedTimeline.placements.get(source.id);
     const diaryEntriesOnScan = diaryEntriesByScanId.get(getMainSourceId(basis, source.id)) ?? [];
     const contextDiaryEntryCount = diaryEntriesOnScan.filter((diaryEntry) => diaryEntry.role === "context").length;
     const isContext =
-      source.kind === "diary"
+      source.sourceKind === "diary"
         ? contextDiaryEntryCount > 0 && contextDiaryEntryCount === diaryEntriesOnScan.length
         : getRoleOfSource(basis, source) === "context";
     const device = source.deviceId ? basis.deviceById.get(source.deviceId) : undefined;
@@ -143,30 +144,34 @@ export function getSourceViews(basis: SessionViewBasis): SourceView[] {
       hasAudioAnalysis: basis.analysisBySourceId.has(source.id),
       deviceClockStartPlainDateTimeMs: findDeviceClockStartPlainDateTimeMs(basis, source),
       ...getPlacedAnalysis(basis, source, placement),
-      previewable: (source.kind === "photo" || source.kind === "diary") && isPreviewableImage(source.fileName),
+      previewable:
+        (source.sourceKind === "photo" || source.sourceKind === "diary") && isPreviewableImage(source.fileName),
       isPDF: isPDF(source.fileName),
       imageDescription: source.imageDescription,
       id: source.id,
       label: source.label,
-      kind: source.kind,
+      sourceKind: source.sourceKind,
       mainImageId: source.mainImageId,
-      furtherImageIds: input.sources.filter((image) => image.mainImageId === source.id).map((image) => image.id),
+      furtherImageIds: timelineInput.sources
+        .filter((image) => image.mainImageId === source.id)
+        .map((image) => image.id),
       continuesSourceId: source.continuesSourceId,
       fileName: source.fileName,
       deviceId: source.deviceId,
       deviceLabel: device?.label ?? "",
       personName: getPersonNameOfDevice(basis, device),
-      basisKind: placement?.basis.kind ?? null,
+      placementBasisKind: placement?.basis.kind ?? null,
       startPlainDateTimeMs: placement?.startPlainDateTimeMs ?? null,
       endPlainDateTimeMs: placement?.endPlainDateTimeMs ?? null,
       correctionMs: placement?.deviceCorrectionMs ?? 0,
       placementClock: placement?.clock ?? null,
-      status: isContext ? "context" : (placement?.status ?? "unplaced"),
-      role: source.kind === "diary" ? "timeline" : getRoleOfSource(basis, source),
+      placementStatus: isContext ? "context" : (placement?.status ?? "unplaced"),
+      role: source.sourceKind === "diary" ? "timeline" : getRoleOfSource(basis, source),
       diaryEntryCount: diaryEntriesOnScan.length,
       conflict: placement?.conflict ?? NO_CONFLICT,
       decision: findDecisionView(basis, placement),
-      volume: source.kind === "audio" || source.kind === "video" ? getVolumeView(source, volumeLevels) : null,
+      volume:
+        source.sourceKind === "audio" || source.sourceKind === "video" ? getVolumeView(source, volumeLevels) : null,
     };
   });
   return sourceViews.sort(

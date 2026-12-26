@@ -47,6 +47,7 @@
   }
 
   .fileName {
+    user-select: none;
     flex: 1;
     min-inline-size: 0;
     overflow: hidden;

@@ -52,6 +52,11 @@ export const formatTableLabel = (table: string): string => (isLoggedTable(table)
 
 /** Columns that occur frequently in the log, with their German name in the CSV; others stay as in the database. */
 export const FIELD_LABEL = {
+  /** Kind of a file. */
+  source_kind: "Art",
+  /** Kind of a time evidence. */
+  evidence_kind: "Art",
+  /** Kind of an anchor. */
   kind: "Art",
   /** Which clock a time evidence follows: `device` or `reference`. */
   clock: "Uhr",
@@ -159,7 +164,7 @@ export function getFieldChanges(changeEntry: ChangeEntry): FieldChange[] {
 /** A piece of time evidence the decision weighed: its kind and how far it lay from the chosen time. */
 export interface SeenEvidence {
   /** Kind of the time evidence (`EvidenceKind` of `packages/core`; an older file may hold another). */
-  kind: string;
+  evidenceKind: string;
   /** Its time minus the chosen time; negative when it lay earlier. */
   differenceMs: number;
 }
@@ -242,7 +247,8 @@ const EVIDENCE_KIND_LABEL = {
 } as const satisfies Record<EvidenceKind, string>;
 
 /** Is the stored kind one of the kinds with a name? Older files may hold others. */
-const isNamedEvidenceKind = (kind: string): kind is EvidenceKind => Object.hasOwn(EVIDENCE_KIND_LABEL, kind);
+const isNamedEvidenceKind = (evidenceKind: string): evidenceKind is EvidenceKind =>
+  Object.hasOwn(EVIDENCE_KIND_LABEL, evidenceKind);
 
 /** A decision in German: “Stand beim Entscheiden: …”. */
 function formatStoredDecision(decision: StoredDecision): string {
@@ -250,8 +256,8 @@ function formatStoredDecision(decision: StoredDecision): string {
     durationMs === 0 ? "±0" : formatDuration(durationMs, { sign: true });
   const seen = decision.seen
     .map(
-      (seenEvidence) =>
-        `${isNamedEvidenceKind(seenEvidence.kind) ? EVIDENCE_KIND_LABEL[seenEvidence.kind] : seenEvidence.kind} ${formatSignedDuration(seenEvidence.differenceMs)}`,
+      ({ evidenceKind, differenceMs }) =>
+        `${isNamedEvidenceKind(evidenceKind) ? EVIDENCE_KIND_LABEL[evidenceKind] : evidenceKind} ${formatSignedDuration(differenceMs)}`,
     )
     .join(" · ");
   const reason = decision.reason ? `; Begründung: ${decision.reason}` : "";

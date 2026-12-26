@@ -19,7 +19,7 @@ import type { SourceView } from "../../shared/api.ts";
  * @returns `null` when the sound stays as it is in the file, and for a file without sound.
  */
 export function getAppliedVolumeOfSource(source: Pick<SourceView, "volume">): AppliedVolume | null {
-  return source.volume && getAppliedVolume(source.volume.setting, source.volume.volumeLevelDb);
+  return source.volume && getAppliedVolume(source.volume.volumeSetting, source.volume.volumeLevelDb);
 }
 
 /**
@@ -30,14 +30,14 @@ export function getAppliedVolumeOfSource(source: Pick<SourceView, "volume">): Ap
 const LIMITER = { ratio: 20, kneeDb: 0, attackSeconds: 0.005, releaseSeconds: 0.05 } as const;
 
 /**
- * Gain, compressor and limiter for one sound, as a piece of a Web Audio graph: what comes in at `input` leaves at
- * `output` with the applied volume. Whoever builds the graph connects its source to `input` and `output` to where the
- * sound goes on.
+ * Gain, compressor and limiter for one sound, as a piece of a Web Audio graph: what comes in at `inputNode` leaves at
+ * `outputNode` with the applied volume. Whoever builds the graph connects its source to `inputNode` and `outputNode` to
+ * where the sound goes on.
  */
 export interface VolumeRouting {
-  input: AudioNode;
+  inputNode: AudioNode;
   /** Its gain is free for how loud someone listens (`setListeningGain`). */
-  output: GainNode;
+  outputNode: GainNode;
   /** Changes what is done to the sound; `null` passes it through unchanged. */
   setAppliedVolume: (appliedVolume: AppliedVolume | null) => void;
 }
@@ -48,8 +48,8 @@ export interface VolumeRouting {
  * @param appliedVolume What is done to the sound at first (`getAppliedVolume`); `null` passes it through unchanged.
  */
 export function createVolumeRouting(audioContext: AudioContext, appliedVolume: AppliedVolume | null): VolumeRouting {
-  const input = new GainNode(audioContext);
-  const output = new GainNode(audioContext);
+  const inputNode = new GainNode(audioContext);
+  const outputNode = new GainNode(audioContext);
   // Web Audio adds the makeup gain itself (`COMPRESSOR.makeupDb` is its formula), FFmpeg gets it spelled out.
   const compressor = new DynamicsCompressorNode(audioContext, {
     threshold: COMPRESSOR.thresholdDb,
@@ -70,18 +70,18 @@ export function createVolumeRouting(audioContext: AudioContext, appliedVolume: A
     const isSame =
       currentAppliedVolume !== undefined &&
       currentAppliedVolume?.gainDb === nextAppliedVolume?.gainDb &&
-      currentAppliedVolume?.isCompressed === nextAppliedVolume?.isCompressed;
+      currentAppliedVolume?.isVolumeCompressed === nextAppliedVolume?.isVolumeCompressed;
     if (isSame) return;
     currentAppliedVolume = nextAppliedVolume;
-    for (const node of [input, compressor, limiter]) node.disconnect();
-    input.gain.value = nextAppliedVolume ? toGain(nextAppliedVolume.gainDb) : 1;
+    for (const node of [inputNode, compressor, limiter]) node.disconnect();
+    inputNode.gain.value = nextAppliedVolume ? toGain(nextAppliedVolume.gainDb) : 1;
     // Unchanged means untouched: no limiter either, as the montage applies no filter then.
-    if (!nextAppliedVolume) input.connect(output);
-    else if (nextAppliedVolume.isCompressed) input.connect(compressor).connect(limiter).connect(output);
-    else input.connect(limiter).connect(output);
+    if (!nextAppliedVolume) inputNode.connect(outputNode);
+    else if (nextAppliedVolume.isVolumeCompressed) inputNode.connect(compressor).connect(limiter).connect(outputNode);
+    else inputNode.connect(limiter).connect(outputNode);
   };
   setAppliedVolume(appliedVolume);
-  return { input, output, setAppliedVolume };
+  return { inputNode, outputNode, setAppliedVolume };
 }
 
 /** One audio context for every player routed by `applyVolume`, made when the first one needs it. */
@@ -152,7 +152,7 @@ export function applyVolume(player: HTMLMediaElement, appliedVolume: AppliedVolu
  */
 export function setListeningGain(player: HTMLMediaElement, listeningGain: number): void {
   const playerRouting = routingsByPlayer.get(player);
-  if (playerRouting) playerRouting.volumeRouting.output.gain.value = listeningGain;
+  if (playerRouting) playerRouting.volumeRouting.outputNode.gain.value = listeningGain;
   player.volume = playerRouting ? 1 : listeningGain;
 }
 
@@ -160,8 +160,8 @@ export function setListeningGain(player: HTMLMediaElement, listeningGain: number
  * Leads a player's sound through its routing to the loudspeakers; connecting what is connected already changes nothing.
  */
 function connectToLoudspeakers({ mediaSource, volumeRouting }: PlayerRouting): void {
-  mediaSource.connect(volumeRouting.input);
-  volumeRouting.output.connect(mediaSource.context.destination);
+  mediaSource.connect(volumeRouting.inputNode);
+  volumeRouting.outputNode.connect(mediaSource.context.destination);
 }
 
 /**
@@ -173,5 +173,5 @@ export function releaseVolume(player: HTMLMediaElement): void {
   const playerRouting = routingsByPlayer.get(player);
   if (!playerRouting) return;
   playerRouting.mediaSource.disconnect();
-  playerRouting.volumeRouting.output.disconnect();
+  playerRouting.volumeRouting.outputNode.disconnect();
 }

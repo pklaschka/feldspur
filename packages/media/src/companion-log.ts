@@ -77,20 +77,20 @@ export const COMPANION_LOG_START = COLUMN_NAMES.slice(0, 3).join(";");
 const CONTEXT_COLUMN_NAMES = ["Rolle", "Kontext", "Kontext entstanden"];
 
 /** The diary entries with a frame on a scan or on one of its further images. */
-function getDiaryEntriesOf(source: Source, { input }: SessionTranscript): DiaryEntry[] {
-  const furtherImages = input.sources.filter((inputSource) => inputSource.mainImageId === source.id);
+function getDiaryEntriesOf(source: Source, { timelineInput }: SessionTranscript): DiaryEntry[] {
+  const furtherImages = timelineInput.sources.filter((inputSource) => inputSource.mainImageId === source.id);
   const imageIds = new Set([source, ...furtherImages].map((image) => image.id));
-  return input.diaryEntries.filter((diaryEntry) =>
+  return timelineInput.diaryEntries.filter((diaryEntry) =>
     diaryEntry.frames.some((diaryEntryFrame) => imageIds.has(diaryEntryFrame.sourceId)),
   );
 }
 
 /** Whether a source belongs to the chronology or to the context; a scan as its entries do, a further image as its main image. */
 function formatSourceRole(source: Source, sessionTranscript: SessionTranscript): string {
-  const { sources } = sessionTranscript.input;
+  const { sources } = sessionTranscript.timelineInput;
   const mainSource = source.mainImageId ? sources.find(({ id }) => id === source.mainImageId) : source;
   if (!mainSource) return "";
-  if (mainSource.kind !== "diary") return mainSource.role === "context" ? "Kontext" : "Chronologie";
+  if (mainSource.sourceKind !== "diary") return mainSource.role === "context" ? "Kontext" : "Chronologie";
   const roles = new Set(getDiaryEntriesOf(mainSource, sessionTranscript).map((diaryEntry) => diaryEntry.role));
   if (roles.has("context") && roles.has("timeline")) return "Chronologie und Kontext";
   return roles.has("context") ? "Kontext" : "Chronologie";
@@ -101,15 +101,17 @@ function getContextCells(source: Source, sessionTranscript: SessionTranscript): 
   const role = formatSourceRole(source, sessionTranscript);
   if (source.mainImageId) return [role, "", ""];
   const diaryEntryByKey = new Map(
-    source.kind === "diary"
+    source.sourceKind === "diary"
       ? getDiaryEntriesOf(source, sessionTranscript).map((diaryEntry) => [`entry:${diaryEntry.id}`, diaryEntry])
       : [],
   );
-  const contextItemKeys = source.kind === "diary" ? [...diaryEntryByKey.keys()] : [`source:${source.id}`];
+  const contextItemKeys = source.sourceKind === "diary" ? [...diaryEntryByKey.keys()] : [`source:${source.id}`];
   const contextItems = contextItemKeys.flatMap(
     (contextItemKey) => sessionTranscript.context.find(({ key }) => key === contextItemKey) ?? [],
   );
-  const names = contextItems.map(({ position, head }) => `${position}: ${head.replace(/^Kontext · /, "")}`);
+  const names = contextItems.map(
+    ({ contextPosition, head }) => `${contextPosition}: ${head.replace(/^Kontext · /, "")}`,
+  );
   const whenMade = contextItems.map(({ key }) => (diaryEntryByKey.get(key) ?? source).contextMade);
   return [role, names.join("; "), [...new Set(whenMade)].filter(Boolean).join("; ")];
 }
@@ -138,20 +140,20 @@ function getCompanionLogTable(
   sessionTranscript: SessionTranscript,
   { appliedVolumes = new Map(), originalStates = new Map() }: CompanionLogDetails = {},
 ): string[][] {
-  const { input, resolvedTimeline, plan } = sessionTranscript;
+  const { timelineInput, resolvedTimeline, plan } = sessionTranscript;
   const hasContext = sessionTranscript.context.length > 0;
-  const devices = new Map(input.devices.map((device) => [device.id, device]));
+  const devices = new Map(timelineInput.devices.map((device) => [device.id, device]));
   const personNames = new Map(store.listPersons().map((person) => [person.id, person.name]));
-  const sourceLabels = new Map(input.sources.map((source) => [source.id, source.label]));
+  const sourceLabels = new Map(timelineInput.sources.map((source) => [source.id, source.label]));
   const openWorkTexts = getOpenWorkTexts(store, sessionTranscript);
-  const rows = input.sources.map((source) => {
+  const rows = timelineInput.sources.map((source) => {
     const originalState = originalStates.get(source.id);
     const placement = resolvedTimeline.placements.get(source.id);
     const device = source.deviceId ? devices.get(source.deviceId) : undefined;
     const montageStartMs = placement ? plan.toMontageMs(placement.startPlainDateTimeMs, source.id) : null;
     return [
       source.label,
-      SOURCE_KIND_NAMES[source.kind],
+      SOURCE_KIND_NAMES[source.sourceKind],
       source.fileName,
       formatShortOriginalPath(source.originalPath),
       source.sha256,
@@ -169,7 +171,9 @@ function getCompanionLogTable(
       montageStartMs === null ? "" : formatHms(montageStartMs),
       source.mainImageId ? (sourceLabels.get(source.mainImageId) ?? "") : "",
       source.continuesSourceId ? (sourceLabels.get(source.continuesSourceId) ?? "") : "",
-      source.kind === "audio" || source.kind === "video" ? formatAppliedVolumeText(appliedVolumes.get(source.id)) : "",
+      source.sourceKind === "audio" || source.sourceKind === "video"
+        ? formatAppliedVolumeText(appliedVolumes.get(source.id))
+        : "",
       ...(hasContext ? getContextCells(source, sessionTranscript) : []),
     ];
   });

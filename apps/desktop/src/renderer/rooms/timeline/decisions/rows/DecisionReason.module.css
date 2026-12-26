@@ -3,6 +3,7 @@
  */
 @layer app {
   .decisionReason {
+    font-size: inherit;
     color: var(--muted);
   }
 }

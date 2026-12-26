@@ -1,7 +1,8 @@
+import type { SourceKind } from "@feldspur/core";
 import { useEffect, useState } from "react";
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import type { SourceView } from "../../../shared/api.ts";
-import { KIND_ICON, playback, useMediaAddress, usePlayback } from "../../platform/index.ts";
+import { SOURCE_KIND_ICON, playback, useMediaAddress, usePlayback } from "../../platform/index.ts";
 import { Icon } from "../../ui/index.ts";
 import { isRecording } from "./anchorPoints.ts";
 import { setPlayerTime } from "./stereoPair.ts";
@@ -45,7 +46,7 @@ function PhotoFrame({ source }: { source: SourceView }) {
       {source.previewable ? (
         <img className={styles.picture} src={getMediaAddress(source.id)} alt="" />
       ) : (
-        <NoPicture kind={source.kind} />
+        <NoPicture sourceKind={source.sourceKind} />
       )}
       <Caption source={source} />
     </figure>
@@ -98,19 +99,19 @@ function RecordingFramePicker(props: FramePickerProps) {
   return (
     <div className={styles.withScrubber}>
       <figure className={styles.framePicker}>
-        {source.kind === "video" ? (
+        {source.sourceKind === "video" ? (
           <video {...playerProps} className={styles.picture} playsInline />
         ) : (
           <>
             <audio {...playerProps} />
-            <NoPicture kind={source.kind} />
+            <NoPicture sourceKind={source.sourceKind} />
           </>
         )}
         <Caption source={source} />
       </figure>
       <MediaScrubber
         recordingLabel={source.label}
-        isVideo={source.kind === "video"}
+        isVideo={source.sourceKind === "video"}
         durationMs={source.durationMs ?? 0}
         atMediaMs={atMediaMs}
         isPlaying={isPlaying}
@@ -122,10 +123,10 @@ function RecordingFramePicker(props: FramePickerProps) {
 }
 
 /** The frame of a file that has no picture to show: the sign of its kind. */
-function NoPicture({ kind }: { kind: SourceView["kind"] }) {
+function NoPicture({ sourceKind }: { sourceKind: SourceKind }) {
   return (
     <span className={styles.noPicture}>
-      <Icon name={KIND_ICON[kind]} />
+      <Icon name={SOURCE_KIND_ICON[sourceKind]} />
     </span>
   );
 }

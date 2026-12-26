@@ -2,14 +2,15 @@
  * The files that lie uncertain, as the lead of the room “Vorschau” counts them
  * (`rooms/preview/uncertainPlacements.ts`).
  */
+import type { SourceKind } from "@feldspur/core";
 import { describe, expect, it } from "vite-plus/test";
-import { VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { createSourceView } from "../src/renderer/gallery/material-fixture.ts";
 import { findUncertainPlacements } from "../src/renderer/rooms/preview/uncertainPlacements.ts";
 import type { DeviceView, SessionView, SourceView } from "../src/shared/api.ts";
 
 const createDevice = (id: string, change: Partial<DeviceView> = {}): DeviceView => ({
-  ...VIEW.devices[0]!,
+  ...SESSION_VIEW.devices[0]!,
   id,
   label: id,
   isReference: false,
@@ -20,23 +21,27 @@ const createDevice = (id: string, change: Partial<DeviceView> = {}): DeviceView 
 /** A file whose place is only assumed, lying by the clock of `deviceId`. */
 const createUncertainSource = (
   id: string,
-  kind: SourceView["kind"],
+  sourceKind: SourceKind,
   deviceId: string,
   change: Partial<SourceView> = {},
 ): SourceView =>
   createSourceView({
     id,
     label: id,
-    kind,
+    sourceKind,
     fileName: `${id}.bin`,
     deviceId,
     startPlainDateTimeMs: 1000,
     placementClock: "device",
-    status: "check",
+    placementStatus: "check",
     ...change,
   });
 
-const createView = (sources: SourceView[], devices: DeviceView[]): SessionView => ({ ...VIEW, sources, devices });
+const createView = (sources: SourceView[], devices: DeviceView[]): SessionView => ({
+  ...SESSION_VIEW,
+  sources,
+  devices,
+});
 
 const UNSYNCED_PHONE = createDevice("phone");
 const UNSYNCED_CAMERA = createDevice("camera");
@@ -44,7 +49,7 @@ const SYNCED_RECORDER = createDevice("recorder", { offsetMs: 0 });
 
 describe("the files of a session that lie uncertain", () => {
   it("are none when every place is certain", () => {
-    const certainPhoto = createUncertainSource("f1", "photo", "phone", { status: "ok" });
+    const certainPhoto = createUncertainSource("f1", "photo", "phone", { placementStatus: "ok" });
     expect(findUncertainPlacements(createView([certainPhoto], [UNSYNCED_PHONE]))).toBeNull();
   });
 
@@ -55,8 +60,8 @@ describe("the files of a session that lie uncertain", () => {
     ${["photo", "video"]} | ${"files"}
     ${["note"]}           | ${"files"}
   `("of the kinds $kinds are worded as $fileKind", ({ kinds, fileKind }) => {
-    const sources = (kinds as SourceView["kind"][]).map((kind, sourceIndex) =>
-      createUncertainSource(`s${sourceIndex}`, kind, "phone"),
+    const sources = (kinds as SourceKind[]).map((sourceKind, sourceIndex) =>
+      createUncertainSource(`s${sourceIndex}`, sourceKind, "phone"),
     );
     const uncertainPlacements = findUncertainPlacements(createView(sources, [UNSYNCED_PHONE]));
     expect(uncertainPlacements).toMatchObject({ count: kinds.length, fileKind });

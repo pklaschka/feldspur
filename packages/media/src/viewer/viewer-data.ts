@@ -46,7 +46,7 @@ export interface ViewerData {
    */
   lanes: {
     title: string;
-    kind: "audio" | "video";
+    sourceKind: "audio" | "video";
     /** This device is the session's reference clock. */
     ref: boolean;
     /** Index of its own audio track in the video, otherwise -1. */
@@ -176,13 +176,13 @@ function getLanes(
       boosts.get(clip.source),
     );
   };
-  const kinds = new Map<Id, Set<string>>();
+  const sourceKindsByDeviceId = new Map<Id, Set<string>>();
   for (const montageShot of montageShots)
     for (const audio of montageShot.audios) {
       const device = audio.source.deviceId;
       if (!device) continue;
-      if (!kinds.has(device)) kinds.set(device, new Set());
-      kinds.get(device)!.add(audio.source.kind);
+      if (!sourceKindsByDeviceId.has(device)) sourceKindsByDeviceId.set(device, new Set());
+      sourceKindsByDeviceId.get(device)!.add(audio.source.sourceKind);
       const list = clips.get(device) ?? [];
       clips.set(device, list);
       // If the montage shot follows the previous one of the same source without a gap, they become one continuous bar.
@@ -198,10 +198,10 @@ function getLanes(
           fromMediaMs: audio.fromMediaMs,
         });
     }
-  const referenceDeviceId = sessionTranscript.input.devices.find((device) => device.isReference)?.id;
+  const referenceDeviceId = sessionTranscript.timelineInput.devices.find((device) => device.isReference)?.id;
   return getDeviceTracks(sessionTranscript, montageShots).map((track) => ({
     title: track.title,
-    kind: kinds.get(track.deviceId)?.has("video") ? "video" : "audio",
+    sourceKind: sourceKindsByDeviceId.get(track.deviceId)?.has("video") ? "video" : "audio",
     ref: track.deviceId === referenceDeviceId,
     // Track 0 is the mix and belongs to no device, so search from 1.
     audio: audioTracks.findIndex((audioTrack, index) => index > 0 && audioTrack.deviceId === track.deviceId),

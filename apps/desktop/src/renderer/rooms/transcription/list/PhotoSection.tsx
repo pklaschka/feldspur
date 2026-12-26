@@ -6,7 +6,7 @@ import { toHourMinutePlainTimeString } from "../../../session/index.ts";
 import { Icon } from "../../../ui/index.ts";
 import { hasImageDescription } from "../photo/photoSubjectOrder.ts";
 import { transcription } from "../store.ts";
-import { KindMark } from "./KindMark.tsx";
+import { SourceKindMark } from "./SourceKindMark.tsx";
 import { LIST_ROW_ATTRIBUTE, ListRowLink } from "./ListRowLink.tsx";
 import { ListSectionHeader } from "./ListSectionHeader.tsx";
 import { getPhotoSubjectListItems, type PhotoSubjectListItem } from "./transcriptionListItems.ts";
@@ -49,16 +49,14 @@ export function PhotoSection(props: { sessionView: SessionView; openPhotoSubject
         aria-controls={isExpanded ? rowsId : undefined}
         onClick={() => transcription.send({ type: "togglePhotoSection" })}
       >
-        <KindMark kind="photo" />
-        <span>
-          {describedCount === 0
-            ? photoSubjectCountText
-            : t({
-                comment:
-                  "List of the room “Transkription”, section “Fotos”; {photoSubjectCountText}: like “14 Motive”, {describedCount}: how many of them have a description in words",
-                message: `${photoSubjectCountText}, ${describedCount} beschrieben`,
-              })}
-        </span>
+        <SourceKindMark sourceKind="photo" />
+        {describedCount === 0
+          ? photoSubjectCountText
+          : t({
+              comment:
+                "List of the room “Transkription”, section “Fotos”; {photoSubjectCountText}: like “14 Motive”, {describedCount}: how many of them have a description in words",
+              message: `${photoSubjectCountText}, ${describedCount} beschrieben`,
+            })}
         <Icon name="chevron" className={styles.chevron} />
       </button>
       {isExpanded && (
@@ -113,14 +111,14 @@ function PhotoListRow(props: { sessionId: string; photoSubjectListItem: PhotoSub
         )}
       </span>
       {photoCount > 1 && (
-        <span className={styles.photoCount}>
+        <small className={styles.photoCount}>
           <Plural
             comment="Row of a stack of photos in the list of the room “Transkription”, after its time; #: how many photos it has"
             value={photoCount}
             one="# Foto"
             other="# Fotos"
           />
-        </span>
+        </small>
       )}
       <span className={styles.description}>{photoSubject.imageDescription}</span>
     </ListRowLink>

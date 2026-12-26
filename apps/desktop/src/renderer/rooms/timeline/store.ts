@@ -96,7 +96,7 @@ const START: TimelineState = {
 };
 
 /** The next state of the room after an event. */
-export function step(state: TimelineState, event: TimelineEvent): void {
+export function applyTimelineEvent(state: TimelineState, event: TimelineEvent): void {
   switch (event.type) {
     case "rememberViewport":
       state.rememberedViewport = event.rememberedViewport;
@@ -137,7 +137,7 @@ export const hasNoRecordingToPlay = (state: TimelineState): boolean =>
   state.taskPanelFlow?.kind === "anchor" && state.anchorFlowPlayedFileId === null;
 
 /** The store of the room “Zeitachse”. */
-export const timeline = createRoomStore<TimelineState, TimelineEvent>("timeline", START, step);
+export const timeline = createRoomStore<TimelineState, TimelineEvent>("timeline", START, applyTimelineEvent);
 
 /**
  * The task of the room that was open last in this session, “Uhren” before any: where the room's address without a task

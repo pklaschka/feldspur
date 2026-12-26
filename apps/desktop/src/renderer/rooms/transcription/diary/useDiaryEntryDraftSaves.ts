@@ -8,7 +8,7 @@ import type { DiaryEntryView, SessionView } from "../../../../shared/api.ts";
 import { formatErrorLine } from "../../../errors/index.ts";
 import { usePlatform, useSaveBeforeWindowCloses } from "../../../platform/index.ts";
 import { showToast } from "../../../ui/index.ts";
-import { getDiaryPatch, getSavedDiaryEntryDraft, type DiaryEntryDraft } from "./diaryEntryDraft.ts";
+import { getDiaryEntryPatch, getSavedDiaryEntryDraft, type DiaryEntryDraft } from "./diaryEntryDraft.ts";
 import { findUnsavedDiaryEntryDraft, unsavedDiaryEntryDrafts } from "./unsavedDiaryEntryDrafts.ts";
 import type { SessionSaveQueue } from "./useSessionSaveQueue.ts";
 import { useShowSubjectFunction } from "../useShowSubjectFunction.ts";
@@ -34,7 +34,7 @@ export interface DraftMemory {
    */
   ownReply: SavedDiaryEntryState;
   /** The form was chosen by a click since the sheet opened. */
-  isModeChosen: boolean;
+  isDiaryEntryModeChosen: boolean;
   /** Nothing is saved any more (the entry was deleted). */
   isSavingStopped: boolean;
   /** Why the last save failed; `null` while none did. */
@@ -44,8 +44,8 @@ export interface DraftMemory {
 }
 
 /** The change that brings the project to the draft; `null` when it is there already. */
-const getOpenPatch = ({ draft, sent, isModeChosen, ownReply }: DraftMemory) =>
-  getDiaryPatch(draft, sent, isModeChosen, ownReply.isTranscribed);
+const getOpenPatch = ({ draft, sent, isDiaryEntryModeChosen, ownReply }: DraftMemory) =>
+  getDiaryEntryPatch(draft, sent, isDiaryEntryModeChosen, ownReply.isTranscribed);
 
 /**
  * The saves of the draft, each through the sheet's queue.
@@ -90,7 +90,7 @@ export function useDiaryEntryDraftSaves(
     if (!(await saveNow())) return false;
     return saveQueue.run(async () => {
       const memory = memoryRef.current;
-      const isScanToConfirm = memory.draft.mode === "scan" && !memory.ownReply.isTranscribed;
+      const isScanToConfirm = memory.draft.diaryEntryMode === "scan" && !memory.ownReply.isTranscribed;
       if (!isScanToConfirm || memory.isSavingStopped) return null;
       return callProject(() => platform.setDiaryEntryTranscribed(diaryEntryId, true));
     });
@@ -142,8 +142,8 @@ export function useSavingOnLeaving(
     const memory = memoryRef.current;
     // All of it arrived, or the entry is gone: a draft kept from an earlier failure is out of date.
     if (memory.isSavingStopped || getOpenPatch(memory) === null) return forgetKeptDraft();
-    const { draft, isModeChosen } = memory;
-    const unsavedDraft = { draft, isModeChosen, savedDraft: getSavedDiaryEntryDraft(diaryEntry) };
+    const { draft, isDiaryEntryModeChosen } = memory;
+    const unsavedDraft = { draft, isDiaryEntryModeChosen, savedDraft: getSavedDiaryEntryDraft(diaryEntry) };
     unsavedDiaryEntryDrafts.send({ type: "keepDraft", diaryEntryId, unsavedDraft });
     if (await saveNow()) return forgetKeptDraft();
     showNotSavedToast(memory.lastError);

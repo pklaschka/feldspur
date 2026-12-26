@@ -93,5 +93,5 @@ export function createXlsx(
       ? [["docProps/custom.xml", formatCustomPropertiesXml(documentProperties)] satisfies [string, string]]
       : []),
   ];
-  return createZip(files.map(([name, text]) => ({ name, data: Buffer.from(text, "utf8") })));
+  return createZip(files.map(([name, text]) => ({ name, content: Buffer.from(text, "utf8") })));
 }

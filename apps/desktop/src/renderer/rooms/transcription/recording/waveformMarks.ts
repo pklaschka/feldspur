@@ -1,6 +1,6 @@
 /**
  * What the waveform of the room “Transkription” marks besides the sound: a stroke per transcript line and a band per
- * work note that has a span of time. Pure.
+ * work note that has a time range. Pure.
  */
 import type { SessionView, SourceNoteView } from "../../../../shared/api.ts";
 
@@ -37,7 +37,7 @@ const toNoteBand = (sourceNote: SourceNoteView): WaveformNoteBand[] =>
         },
       ];
 
-/** The marks of a recording: its lines and its notes with a span of time (a note on the whole file has none). */
+/** The marks of a recording: its lines and its notes with a time range (a note on the whole file has none). */
 export function getWaveformMarks(
   sessionView: Pick<SessionView, "transcriptLines" | "sourceNotes">,
   sourceId: string,

@@ -23,7 +23,7 @@ const V2_START_PLAIN_DATE_TIME_MS = getSessionPlainDateTimeMs(10, 33) + 12_000;
 const V2_DURATION_MS = 1_144_000;
 
 const VOLUME: VolumeView = {
-  setting: { mode: "auto", manualGainDb: 0, isCompressed: false },
+  volumeSetting: { volumeMode: "auto", volumeManualGainDb: 0, isVolumeCompressed: false },
   volumeLevelDb: -26,
   isVolumeLevelMeasured: true,
   appliedGainDb: 6,
@@ -248,7 +248,7 @@ describe("room “Transkription”: playback column", () => {
       expect(getPositionMediaMs()).toBe(V2_DURATION_MS / 4);
     });
 
-    it("fetches the peaks in tiles of the chosen span, and anew for another span", async () => {
+    it("fetches the peaks in tiles of the chosen window duration, and anew for another one", async () => {
       await openRoom("source=v2&at=502000");
       // 8:22 with 30 s shown lies in the tile from 8:00 to 8:30; the neighbours are fetched too
       const getRequestedTiles = () =>
@@ -334,7 +334,10 @@ describe("room “Transkription”: playback column", () => {
       await openRoom("source=v2", { setVolumeSetting }, VIEW_WITH_VOLUME);
       expect(getQuietPartsSwitch().checked).toBe(false);
       await click(getQuietPartsSwitch());
-      expect(setVolumeSetting).toHaveBeenCalledExactlyOnceWith("v2", { ...VOLUME.setting, isCompressed: true });
+      expect(setVolumeSetting).toHaveBeenCalledExactlyOnceWith("v2", {
+        ...VOLUME.volumeSetting,
+        isVolumeCompressed: true,
+      });
     });
 
     it("is greyed out for a recording without a volume setting", async () => {

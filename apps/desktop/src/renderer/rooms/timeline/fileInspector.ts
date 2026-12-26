@@ -11,9 +11,9 @@ import { isRecording, toMediaPosition, type ObservedTimePrecision } from "./anch
 /** The file another one hangs on, by what its place rests on: the recording it continues, or the page it shows. */
 export function findBasisFile(source: SourceView, sources: readonly SourceView[]): SourceView | null {
   const otherId =
-    source.basisKind === "follows"
+    source.placementBasisKind === "follows"
       ? source.continuesSourceId
-      : source.basisKind === "mainImage"
+      : source.placementBasisKind === "mainImage"
         ? source.mainImageId
         : null;
   return sources.find((candidate) => candidate.id === otherId) ?? null;
@@ -56,13 +56,13 @@ export function createTimeEvidenceInput(
 ): TimeEvidenceInput {
   const typedTime = { sourceId: source.id, plainTimeString: observedPlainTimeString.trim(), precision, note: "" };
   return isRecording(source)
-    ? { ...typedTime, kind: "spoken", atMediaPosition: toMediaPosition(atMediaMs) }
-    : { ...typedTime, kind: "manual", atMediaPosition: "", origin: "read", syncDevice: false };
+    ? { ...typedTime, evidenceKind: "spoken", atMediaPosition: toMediaPosition(atMediaMs) }
+    : { ...typedTime, evidenceKind: "manual", atMediaPosition: "", origin: "read", syncDevice: false };
 }
 
 /** Whether a file takes a time of day as evidence: not a diary page, whose time is the noted-at time of its entries. */
-export const acceptsTimeEvidence = (source: Pick<SourceView, "kind" | "mainImageId">): boolean =>
-  source.kind !== "diary" && !source.mainImageId;
+export const acceptsTimeEvidence = (source: Pick<SourceView, "sourceKind" | "mainImageId">): boolean =>
+  source.sourceKind !== "diary" && !source.mainImageId;
 
 /** A gain in words: “+4,5 dB”, “−3 dB”, “0 dB”. */
 export function formatGainDb(gainDb: number, locale: string): string {

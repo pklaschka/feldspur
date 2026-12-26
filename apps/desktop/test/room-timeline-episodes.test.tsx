@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { toWire, type WireError } from "@feldspur/core/errors";
 import { createFailure } from "../src/renderer/gallery/errors.tsx";
-import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import type { SessionView, VolumeLevelsMeasurement } from "../src/shared/api.ts";
@@ -19,15 +19,15 @@ afterEach(() => {
 });
 
 const VIEW_BEFORE: SessionView = {
-  ...VIEW,
-  session: { ...VIEW.session, episodes: true },
+  ...SESSION_VIEW,
+  session: { ...SESSION_VIEW.session, episodes: true },
   episodes: null,
   gaps: [],
   analyzedCount: 0,
 };
 const VIEW_AFTER: SessionView = {
   ...VIEW_BEFORE,
-  analyzedCount: VIEW.recordingWithSoundCount,
+  analyzedCount: SESSION_VIEW.recordingWithSoundCount,
   episodes: [
     {
       index: 1,
@@ -103,15 +103,15 @@ describe("the row “Episoden” before the sound tracks are measured", () => {
 
   it.each`
     unmeasuredCount | sentence
-    ${1}            | ${`Eine von ${VIEW.recordingWithSoundCount} Aufnahmen ist noch nicht gemessen. Die Episoden können sich noch ändern.`}
-    ${2}            | ${`2 von ${VIEW.recordingWithSoundCount} Aufnahmen sind noch nicht gemessen. Die Episoden können sich noch ändern.`}
+    ${1}            | ${`Eine von ${SESSION_VIEW.recordingWithSoundCount} Aufnahmen ist noch nicht gemessen. Die Episoden können sich noch ändern.`}
+    ${2}            | ${`2 von ${SESSION_VIEW.recordingWithSoundCount} Aufnahmen sind noch nicht gemessen. Die Episoden können sich noch ändern.`}
   `(
     "still offers to measure below the episodes while $unmeasuredCount recordings are missing",
     async ({ unmeasuredCount, sentence }: { unmeasuredCount: number; sentence: string }) => {
       // Given: some recordings are measured, so there are episodes already
       const { measureVolumeLevels, finish } = await openTimeline({
         ...VIEW_AFTER,
-        analyzedCount: VIEW.recordingWithSoundCount - unmeasuredCount,
+        analyzedCount: SESSION_VIEW.recordingWithSoundCount - unmeasuredCount,
       });
       expect(getMain().querySelector('[aria-label*="Episode 1"]')).not.toBeNull();
       expect(getMain().textContent).toContain(sentence);
@@ -150,7 +150,7 @@ describe("the row “Episoden” before the sound tracks are measured", () => {
     measureButton.focus();
     await click(measureButton);
     const failed = toWire(createFailure("main/ipc/sync.volumeLevelsNotMeasured", "outside", { count: 1, total: 2 }));
-    await finish({ sessionView: { ...VIEW_AFTER, analyzedCount: VIEW.recordingWithSoundCount - 1 }, failed });
+    await finish({ sessionView: { ...VIEW_AFTER, analyzedCount: SESSION_VIEW.recordingWithSoundCount - 1 }, failed });
     expect(getMeasureButton()).toBeDefined();
     expect(document.activeElement).toBe(getMeasureButton());
   });
@@ -175,7 +175,7 @@ describe("the row “Episoden” before the sound tracks are measured", () => {
   it("offers nothing to measure in a session without recordings", async () => {
     await openTimeline({
       ...VIEW_BEFORE,
-      sources: VIEW.sources.filter((source) => source.kind !== "audio" && source.kind !== "video"),
+      sources: SESSION_VIEW.sources.filter((source) => source.sourceKind !== "audio" && source.sourceKind !== "video"),
     });
     expect(getMain().textContent).toContain("Episoden entstehen aus Ton- und Videoaufnahmen.");
     expect(getMeasureButton()).toBeUndefined();

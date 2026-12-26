@@ -22,7 +22,7 @@ Modul unter der Kennung nach, in der Sprache der Oberfläche.
 ## Der Weg eines Fehlers
 
 1. Ein Modul meldet seine Fehler an und wirft sie: `const E = defineErrors("main/session", { dateFormat:
-   input<{ given: string }>() })`, dann `throw E.dateFormat({ given })`. Die Kennung ist `main/session.dateFormat`.
+   defineInputError<{ given: string }>() })`, dann `throw E.dateFormat({ given })`. Die Kennung ist `main/session.dateFormat`.
 2. Der Hauptprozess fängt ihn im Helfer `handle` (`apps/desktop/src/main/ipc/handle.ts`) und antwortet im Umschlag.
 3. `platform/bridge.ts` macht daraus wieder einen `FeldspurError`, jetzt mit dem IPC-Kanal. Jeder Aufruf der
    Schnittstelle wirft damit einen `FeldspurError`.

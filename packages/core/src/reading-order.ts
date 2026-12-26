@@ -25,11 +25,11 @@ export function compareShortLabels(a: string, b: string): number {
  *
  * @param sources The session's sources, in any order.
  */
-export function getDiaryScansInListOrder<T extends Pick<Source, "kind" | "mainImageId" | "label">>(
+export function getDiaryScansInListOrder<T extends Pick<Source, "sourceKind" | "mainImageId" | "label">>(
   sources: readonly T[],
 ): T[] {
   return sources
-    .filter((source) => source.kind === "diary" && !source.mainImageId)
+    .filter((source) => source.sourceKind === "diary" && !source.mainImageId)
     .toSorted((a, b) => compareShortLabels(a.label, b.label));
 }
 
@@ -38,7 +38,7 @@ type ReadingOrderDiaryEntry = Pick<DiaryEntry, "frames">;
 
 /** What the reading order needs to know about the session: its sources and what is entered for its scan pages. */
 interface ReadingOrderBasis {
-  sources: readonly Pick<Source, "id" | "kind" | "mainImageId" | "label">[];
+  sources: readonly Pick<Source, "id" | "sourceKind" | "mainImageId" | "label">[];
   /** What is entered for scan pages (`ScanPage`), of the whole session; decides which pages are double pages. */
   scanPages: readonly (ScanPageLabelInput & { sourceId: string })[];
 }

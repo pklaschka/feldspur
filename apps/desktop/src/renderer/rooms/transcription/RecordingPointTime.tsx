@@ -1,7 +1,7 @@
 import type { SourceView } from "../../../shared/api.ts";
 
 /**
- * The time of a point in a recording, as `formatTranscriptLineTime` or `formatSourceNoteSpanEnds` wrote it: a `<time>`
+ * The time of a point in a recording, as `formatTranscriptLineTime` or `formatSourceNoteRange` wrote it: a `<time>`
  * while the recording lies on the time axis and the text is a time of day (“10:40:25”). Otherwise the text alone: a
  * point in the file (“8:22”) is no time of day, and a `<time>` would state one.
  *

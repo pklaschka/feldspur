@@ -131,16 +131,6 @@ msgstr "{atMediaDigits} von {durationDigits}"
 msgid "{audioSourceLabel} läuft hier nicht. Du hörst {ownLabel}."
 msgstr "{audioSourceLabel} läuft hier nicht. Du hörst {ownLabel}."
 
-#. Row of a decided decision point, after the file's short label; {basisKindName}: kind of time evidence like “Dateiname”
-#: apps/desktop/src/renderer/rooms/timeline/decisions/rows/DecidedRow.tsx
-msgid "{basisKindName} gilt"
-msgstr "{basisKindName} gilt"
-
-#. Heading in the sidebar of a decided decision point; {basisKindName}: kind of time evidence like “Dateiname”; {startText}: like 10:24:12
-#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictInspector.tsx
-msgid "{basisKindName} gilt: Beginn <0>{startText}</0>."
-msgstr "{basisKindName} gilt: Beginn <0>{startText}</0>."
-
 #. Room “Ausgabe”, card “Die Ausgabe hält an.”; #: number of original files that are missing
 #: apps/desktop/src/renderer/rooms/export/status/HeldCard.tsx
 msgid "{blockingCount, plural, one {Feldspur findet eine Originaldatei nicht, ohne sie geht die Ausgabe nicht} other {Feldspur findet # Originaldateien nicht, ohne sie geht die Ausgabe nicht}}"
@@ -251,10 +241,10 @@ msgstr "{concurrentLabel} an derselben Stelle öffnen"
 msgid "{contextCount, plural, one {, dazu # Kontextstück} other {, dazu # Kontextstücke}}"
 msgstr "{contextCount, plural, one {, dazu # Kontextstück} other {, dazu # Kontextstücke}}"
 
-#. Read out after a context item was moved in the list of the room “Transkription”; {contextLabel}: its short label before the move, like K 2, {contextName}: its title, {position}: its new place, {contextCount}: how many context items there are
+#. Read out after a context item was moved in the list of the room “Transkription”; {contextLabel}: its short label before the move, like K 2, {contextName}: its title, {contextPosition}: its new place, {contextCount}: how many context items there are
 #: apps/desktop/src/renderer/rooms/transcription/list/useContextOrder.ts
-msgid "{contextLabel} {contextName}, jetzt an Stelle {position} von {contextCount}"
-msgstr "{contextLabel} {contextName}, jetzt an Stelle {position} von {contextCount}"
+msgid "{contextLabel} {contextName}, jetzt an Stelle {contextPosition} von {contextCount}"
+msgstr "{contextLabel} {contextName}, jetzt an Stelle {contextPosition} von {contextCount}"
 
 #. Toast after “Neuen Kontext schreiben…” in the diary transcription sheet; {contextLabel}: the new context item's short label like K 3
 #: apps/desktop/src/renderer/rooms/transcription/diary/useDiaryEntryRefChanges.ts
@@ -482,6 +472,16 @@ msgstr "{durationDigits} Std."
 #: apps/desktop/src/renderer/rooms/timeline/EpisodeMenu.tsx
 msgid "{episodeEditCount} von Hand"
 msgstr "{episodeEditCount} von Hand"
+
+#. Sidebar of a contradiction to look at anew: a piece of evidence deviates differently than at the decision; {evidenceKindName}: like “Metadaten”; {currentText}, {decidedText}: like 7:28 Min.
+#: apps/desktop/src/renderer/rooms/timeline/decisions/StaleDecisionNote.tsx
+msgid "{evidenceKindName} weicht jetzt um {currentText} ab statt um {decidedText}."
+msgstr "{evidenceKindName} weicht jetzt um {currentText} ab statt um {decidedText}."
+
+#. A choice in the sidebar of a contradiction; {evidenceKindName}: kind of time evidence like “Dateiname”; {timeText}: a time like 10:24:12
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictChoiceLabel.tsx
+msgid "{evidenceKindName}: Beginn <0>{timeText}</0>"
+msgstr "{evidenceKindName}: Beginn <0>{timeText}</0>"
 
 #. {existingFilePath}: the file that is already there; the user can choose another place for the copy
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -855,16 +855,6 @@ msgstr "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} ü
 msgid "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} übernommen."
 msgstr "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} übernommen."
 
-#. Sidebar of a contradiction to look at anew: a piece of evidence deviates differently than at the decision; {kindName}: like “Metadaten”; {currentText}, {decidedText}: like 7:28 Min.
-#: apps/desktop/src/renderer/rooms/timeline/decisions/StaleDecisionNote.tsx
-msgid "{kindName} weicht jetzt um {currentText} ab statt um {decidedText}."
-msgstr "{kindName} weicht jetzt um {currentText} ab statt um {decidedText}."
-
-#. A choice in the sidebar of a contradiction; {kindName}: kind of time evidence like “Dateiname”; {timeText}: a time like 10:24:12
-#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictChoiceLabel.tsx
-msgid "{kindName}: Beginn <0>{timeText}</0>"
-msgstr "{kindName}: Beginn <0>{timeText}</0>"
-
 #. Tooltip of a control in the room “Vorschau”; {label}: what it does, such as “Zur vorigen Zeile”; {keys}: its key as printed on the keyboard, such as “↑” or “S”
 #: apps/desktop/src/renderer/rooms/preview/useViewerTooltips.ts
 msgid "{label} ({keys})"
@@ -1035,15 +1025,15 @@ msgstr "{originalCount, plural, one {Eine Originaldatei wurde seitdem verändert
 msgid "{originalCount, plural, one {Feldspur findet eine Originaldatei nicht mehr: {sourceLabelList}} other {Feldspur findet # Originaldateien nicht mehr: {sourceLabelList}}}"
 msgstr "{originalCount, plural, one {Feldspur findet eine Originaldatei nicht mehr: {sourceLabelList}} other {Feldspur findet # Originaldateien nicht mehr: {sourceLabelList}}}"
 
+#. Row of a contradiction in the list of decision points, after the file's short label; {usedEvidenceKindName}, {otherEvidenceKindName}: kinds of time evidence like “Metadaten”
+#: apps/desktop/src/renderer/rooms/timeline/decisions/rows/ConflictRow.tsx
+msgid "{otherEvidenceKindName} und {usedEvidenceKindName} nennen verschiedene Uhrzeiten"
+msgstr "{otherEvidenceKindName} und {usedEvidenceKindName} nennen verschiedene Uhrzeiten"
+
 #. Name of the “+1” after the time evidence a file's position rests on; #: how many more it has
 #: apps/desktop/src/renderer/rooms/material/OtherEvidence.tsx
-msgid "{otherKindCount, plural, one {# weiterer Zeitbeleg} other {# weitere Zeitbelege}}"
-msgstr "{otherKindCount, plural, one {# weiterer Zeitbeleg} other {# weitere Zeitbelege}}"
-
-#. Row of a contradiction in the list of decision points, after the file's short label; {usedKindName}, {otherKindName}: kinds of time evidence like “Metadaten”
-#: apps/desktop/src/renderer/rooms/timeline/decisions/rows/ConflictRow.tsx
-msgid "{otherKindName} und {usedKindName} nennen verschiedene Uhrzeiten"
-msgstr "{otherKindName} und {usedKindName} nennen verschiedene Uhrzeiten"
+msgid "{otherPlacementBasisKindCount, plural, one {# weiterer Zeitbeleg} other {# weitere Zeitbelege}}"
+msgstr "{otherPlacementBasisKindCount, plural, one {# weiterer Zeitbeleg} other {# weitere Zeitbelege}}"
 
 #. People of a dataset: button; {personLabel}: the person's name, or “Person 2” before one is typed
 #: apps/desktop/src/renderer/project/PersonRow.tsx
@@ -1069,6 +1059,16 @@ msgstr "{photoSubjectCount, plural, one {# Motiv} other {# Motive}}"
 #: apps/desktop/src/renderer/rooms/transcription/list/PhotoSection.tsx
 msgid "{photoSubjectCountText}, {describedCount} beschrieben"
 msgstr "{photoSubjectCountText}, {describedCount} beschrieben"
+
+#. Row of a decided decision point, after the file's short label; {placementBasisKindName}: kind of time evidence like “Dateiname”
+#: apps/desktop/src/renderer/rooms/timeline/decisions/rows/DecidedRow.tsx
+msgid "{placementBasisKindName} gilt"
+msgstr "{placementBasisKindName} gilt"
+
+#. Heading in the sidebar of a decided decision point; {placementBasisKindName}: kind of time evidence like “Dateiname”; {startText}: like 10:24:12
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictInspector.tsx
+msgid "{placementBasisKindName} gilt: Beginn <0>{startText}</0>."
+msgstr "{placementBasisKindName} gilt: Beginn <0>{startText}</0>."
 
 #. Read out as the value of the waveform's slider; {positionText}: where the playback stands, like 8:22; {durationText}: length of the recording, like 19:04
 #: apps/desktop/src/renderer/rooms/transcription/recording/RecordingWaveform.tsx
@@ -1289,16 +1289,6 @@ msgstr "{sourceLabel} ist keine Ton- oder Videoaufnahme."
 msgid "{sourceLabel}: Diese Datei ist nicht das Original."
 msgstr "{sourceLabel}: Diese Datei ist nicht das Original."
 
-#. Choice “Ausschnitt” above the waveform in the room “Transkription”: how much time the waveform shows, in minutes
-#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPane.tsx
-msgid "{spanMinutes} min"
-msgstr "{spanMinutes} min"
-
-#. Choice “Ausschnitt” above the waveform in the room “Transkription”: how much time the waveform shows, in seconds
-#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPane.tsx
-msgid "{spanSeconds} s"
-msgstr "{spanSeconds} s"
-
 #. Room “Ausgabe”, “Seitdem geändert”: last line when there are more changes than listed
 #: apps/desktop/src/renderer/rooms/export/staleReasonText.ts
 msgid "{stepCount, plural, one {und # weitere Änderung} other {und # weitere Änderungen}}"
@@ -1419,6 +1409,16 @@ msgstr "{videoFps} Bilder je Sekunde"
 msgid "{warnedFileCount, plural, one {Bei einer Datei fehlt noch etwas.} other {Bei # Dateien fehlt noch etwas.}}"
 msgstr "{warnedFileCount, plural, one {Bei einer Datei fehlt noch etwas.} other {Bei # Dateien fehlt noch etwas.}}"
 
+#. Choice “Ausschnitt” above the waveform in the room “Transkription”: how much time the waveform shows, in minutes
+#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPane.tsx
+msgid "{waveformWindowMinutes} min"
+msgstr "{waveformWindowMinutes} min"
+
+#. Choice “Ausschnitt” above the waveform in the room “Transkription”: how much time the waveform shows, in seconds
+#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPane.tsx
+msgid "{waveformWindowSeconds} s"
+msgstr "{waveformWindowSeconds} s"
+
 #. Switch above the recordings in the room “Transkription”; #: how many recordings have no transcript line yet. Pressing it shows only those
 #: apps/desktop/src/renderer/rooms/transcription/list/RecordingSection.tsx
 msgid "{withoutTranscriptLinesCount, plural, one {# noch ohne Zeilen} other {# noch ohne Zeilen}}"
@@ -1519,7 +1519,7 @@ msgstr "<0>{firstDayText}</0> bis <1>{lastDayText}</1>"
 msgid "<0>{formerFolderName}</0> enthält einen älteren Stand. Feldspur löscht ihn nicht. Wenn du ihn nicht mehr brauchst, kannst du ihn selbst löschen."
 msgstr "<0>{formerFolderName}</0> enthält einen älteren Stand. Feldspur löscht ihn nicht. Wenn du ihn nicht mehr brauchst, kannst du ihn selbst löschen."
 
-#. Span of time of a work note in a recording, such as 10:47 – 10:52
+#. Time range of a work note in a recording, such as 10:47 – 10:52
 #: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteRow.tsx
 msgid "<0>{fromText}</0> – <1>{toText}</1>"
 msgstr "<0>{fromText}</0> – <1>{toText}</1>"
@@ -1758,10 +1758,10 @@ msgstr "Abgetippt"
 msgid "Abgleich"
 msgstr "Abgleich"
 
-#. Room “Ausgabe”, row of the montage video while it is rendered; {segmentNumber}, {segmentCount}: numbers; {plainTimeString}: time of day in the session (not now, not the remaining time) up to which the video is rendered, like 10:41
+#. Room “Ausgabe”, row of the montage video while it is rendered; {renderSegmentNumber}, {renderSegmentCount}: numbers; {plainTimeString}: time of day in the session (not now, not the remaining time) up to which the video is rendered, like 10:41
 #: apps/desktop/src/renderer/rooms/export/ExportFilePurpose.tsx
-msgid "Abschnitt {segmentNumber} von {segmentCount} · Stelle im Einsatztag: <0>{plainTimeString}</0> Uhr"
-msgstr "Abschnitt {segmentNumber} von {segmentCount} · Stelle im Einsatztag: <0>{plainTimeString}</0> Uhr"
+msgid "Abschnitt {renderSegmentNumber} von {renderSegmentCount} · Stelle im Einsatztag: <0>{plainTimeString}</0> Uhr"
+msgstr "Abschnitt {renderSegmentNumber} von {renderSegmentCount} · Stelle im Einsatztag: <0>{plainTimeString}</0> Uhr"
 
 #. Button above the time axis: plays all recordings under the playhead together
 #. Main button below the waveform in the room “Transkription”: plays the open recording
@@ -1817,6 +1817,11 @@ msgstr "Abweichung"
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockOffsetRow.tsx
 msgid "Abweichung der Uhr von {deviceLabel}"
 msgstr "Abweichung der Uhr von {deviceLabel}"
+
+#. Read out by screen readers in place of a dash, in the column “Abweichung”: how far the device's clock is off is not known yet
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockRow.tsx
+msgid "Abweichung unbekannt"
+msgstr "Abweichung unbekannt"
 
 #. Entry in a device's menu in the table of clocks in the room “Zeitachse”
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockMenu.tsx
@@ -2271,7 +2276,7 @@ msgstr "angesagt"
 
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
 #. Room “Zeitachse”, sidebar of a file and list of decision points: name of a kind of time evidence
-#: apps/desktop/src/renderer/rooms/material/basisText.ts
+#: apps/desktop/src/renderer/rooms/material/placementBasisText.ts
 #: apps/desktop/src/renderer/rooms/timeline/evidenceKindText.ts
 msgid "Angesagte Uhrzeit"
 msgstr "Angesagte Uhrzeit"
@@ -2309,7 +2314,7 @@ msgstr "Anhören: {leftLabel} linkes Ohr, {rightLabel} rechtes"
 #. Legend of the time axis: name of a shape, or the sentence that explains it
 #. Room “Zeitachse”, sidebar of a file and list of decision points: name of a kind of time evidence
 #: apps/desktop/src/renderer/i18n/changeLogTexts.ts
-#: apps/desktop/src/renderer/rooms/material/basisText.ts
+#: apps/desktop/src/renderer/rooms/material/placementBasisText.ts
 #: apps/desktop/src/renderer/rooms/timeline/evidenceKindText.ts
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
 msgid "Anker"
@@ -2428,6 +2433,8 @@ msgid "Arbeitsbereich einklappen"
 msgstr "Arbeitsbereich einklappen"
 
 #. Change log: name of a changed field, in front of its value before and after
+#. Change log: name of a changed field, in front of its value before and after
+#. Change log: name of a changed field, in front of its value before and after
 #: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "Art"
 msgstr "Art"
@@ -2486,7 +2493,7 @@ msgid "Auf der Zeitachse prüfen"
 msgstr "Auf der Zeitachse prüfen"
 
 #. Tooltip of “Von 10:47” and “Bis 10:52” at a work note: pressing sets the point again
-#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteRangeFields.tsx
 msgid "Auf die gehörte Stelle setzen"
 msgstr "Auf die gehörte Stelle setzen"
 
@@ -2984,12 +2991,12 @@ msgid "Bilder je Sekunde"
 msgstr "Bilder je Sekunde"
 
 #. Button at a work note: until when the note applies; {toText}: 10:52, or a point like 9:10
-#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteRangeFields.tsx
 msgid "Bis {toText}"
 msgstr "Bis {toText}"
 
-#. Button at a work note: the note's span ends at the point of the recording heard right now
-#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
+#. Button at a work note: the note's range ends at the point of the recording heard right now
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteRangeFields.tsx
 msgid "Bis: hier"
 msgstr "Bis: hier"
 
@@ -3380,7 +3387,7 @@ msgstr "Dateien von {deviceLabel}"
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
 #. Room “Zeitachse”, sidebar of a file and list of decision points: name of a kind of time evidence
 #: apps/desktop/src/renderer/i18n/changeLogTexts.ts
-#: apps/desktop/src/renderer/rooms/material/basisText.ts
+#: apps/desktop/src/renderer/rooms/material/placementBasisText.ts
 #: apps/desktop/src/renderer/rooms/timeline/evidenceKindText.ts
 msgid "Dateiname"
 msgstr "Dateiname"
@@ -3515,12 +3522,12 @@ msgid "Der ganze Einsatz. Ein Klick springt an die Uhrzeit."
 msgstr "Der ganze Einsatz. Ein Klick springt an die Uhrzeit."
 
 #. Sentence behind the choice “Volltext” in the diary transcription sheet
-#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryModeChoice.tsx
+#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryEntryModeChoice.tsx
 msgid "Der ganze Text steht im Einsatztranskript, dazu der Scan-Ausschnitt."
 msgstr "Der ganze Text steht im Einsatztranskript, dazu der Scan-Ausschnitt."
 
 #. Sentence behind the choice “Volltext” in the diary transcription sheet, for a diary entry that is not framed on a scan
-#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryModeChoice.tsx
+#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryEntryModeChoice.tsx
 msgid "Der ganze Text steht im Einsatztranskript."
 msgstr "Der ganze Text steht im Einsatztranskript."
 
@@ -3841,7 +3848,7 @@ msgid "Die Kopie von {sourceLabel} ({fileName}) stimmt nicht mit der Prüfsumme 
 msgstr "Die Kopie von {sourceLabel} ({fileName}) stimmt nicht mit der Prüfsumme vom Einsammeln überein."
 
 #. Sentence behind the choice “Kurzform” in the diary transcription sheet
-#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryModeChoice.tsx
+#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryEntryModeChoice.tsx
 msgid "Die Kurzform steht im Einsatztranskript, der Scan dazu."
 msgstr "Die Kurzform steht im Einsatztranskript, der Scan dazu."
 
@@ -4678,7 +4685,7 @@ msgid "Ende"
 msgstr "Ende"
 
 #. Name of the button × behind “Bis 10:52”: the note then applies to a single point
-#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteRangeFields.tsx
 msgid "Ende der Zeitspanne entfernen"
 msgstr "Ende der Zeitspanne entfernen"
 
@@ -5560,8 +5567,8 @@ msgstr "geprüft"
 
 #. While collecting; {fileName}: name of the file being read right now
 #: apps/desktop/src/renderer/rooms/material/Collecting.tsx
-msgid "gerade {fileName}"
-msgstr "gerade {fileName}"
+msgid "gerade <0>{fileName}</0>"
+msgstr "gerade <0>{fileName}</0>"
 
 #. At the end of a row in the list of decision points: this decision point is shown in the sidebar right now
 #: apps/desktop/src/renderer/rooms/timeline/decisions/rows/RowActions.tsx
@@ -5704,6 +5711,11 @@ msgstr "Gilt für alle Uhrzeiten dieses Einsatzes: Zeitstempel in UTC stehen in 
 msgid "Gilt für den ganzen Stapel."
 msgstr "Gilt für den ganzen Stapel."
 
+#. Read out by screen readers in place of a dash at the end of a line of time evidence: it is switched on, but the file's place rests on another one
+#: apps/desktop/src/renderer/rooms/timeline/EvidenceListItem.tsx
+msgid "gilt hier nicht"
+msgstr "gilt hier nicht"
+
 #. Button in the corner of a file's picture in its sidebar: shows the photo, scan or video large
 #. Button in the corner of a picture (the scan of a diary entry, a file kept as context) in the room “Transkription”: shows it large
 #: apps/desktop/src/renderer/rooms/timeline/FilePreview.tsx
@@ -5722,6 +5734,11 @@ msgstr "Größe"
 #: apps/desktop/src/renderer/project/OriginalFolders.tsx
 msgid "Größe stimmt"
 msgstr "Größe stimmt"
+
+#. Read out by screen readers in place of a dash, where the size of a session's export stands
+#: apps/desktop/src/renderer/project/ProjectExportSessionRow.tsx
+msgid "Größe unbekannt"
+msgstr "Größe unbekannt"
 
 #. Page “Originaldateien”: why a file counts as changed
 #: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
@@ -5926,7 +5943,7 @@ msgid "Im Einsatz hat sich etwas geändert."
 msgstr "Im Einsatz hat sich etwas geändert."
 
 #. Sentence behind the choice “Nur Scan” in the diary transcription sheet
-#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryModeChoice.tsx
+#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryEntryModeChoice.tsx
 msgid "Im Einsatztranskript steht nur der Scan."
 msgstr "Im Einsatztranskript steht nur der Scan."
 
@@ -6005,7 +6022,7 @@ msgid "im rechten Ohr"
 msgstr "im rechten Ohr"
 
 #. Column “Zeitbeleg”: this photo lies in the stack of another one that shows the same; {linkedFileLabel}: its short label
-#: apps/desktop/src/renderer/rooms/material/basisText.ts
+#: apps/desktop/src/renderer/rooms/material/placementBasisText.ts
 msgid "im Stapel von {linkedFileLabel}"
 msgstr "im Stapel von {linkedFileLabel}"
 
@@ -6301,6 +6318,11 @@ msgstr "Keine Datei dieses Einsatzes hat bisher eine Uhrzeit. Im Material trägs
 msgid "Keine Datei gewählt."
 msgstr "Keine Datei gewählt."
 
+#. Read out by screen readers in place of a dash, in the column “Dauer” of a photo or a scan
+#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+msgid "keine Dauer"
+msgstr "keine Dauer"
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Keine Quellen gewählt."
 msgstr "Keine Quellen gewählt."
@@ -6328,6 +6350,11 @@ msgstr "keine weiteren Belege"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Keine Zeile der Datei liegt innerhalb von {sourceLabel}."
 msgstr "Keine Zeile der Datei liegt innerhalb von {sourceLabel}."
+
+#. Read out by screen readers in place of a dash, in the column “Abweichung”: this is the reference clock, which cannot be off
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockRow.tsx
+msgid "keine, das ist die Referenzuhr"
+msgstr "keine, das ist die Referenzuhr"
 
 #. Heading of the key figures on the project overview
 #: apps/desktop/src/renderer/project/Metrics.tsx
@@ -6485,8 +6512,8 @@ msgstr "Kürzel"
 
 #. Choice under “Wie viel tippst du ab?” in the diary transcription sheet: a summary of the diary entry is typed
 #. Strip of diary entries above the diary transcription sheet, state of an entry: typed up as a summary
+#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryEntryModeChoice.tsx
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryEntryTileStrip.tsx
-#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryModeChoice.tsx
 msgid "Kurzform"
 msgstr "Kurzform"
 
@@ -6598,6 +6625,11 @@ msgstr "Lautstärke angleichen"
 #: apps/desktop/src/renderer/rooms/timeline/FileInspector.tsx
 msgid "Lautstärke im Montagevideo"
 msgstr "Lautstärke im Montagevideo"
+
+#. Read out by screen readers in place of a dash, in the change log: the field holds no value
+#: apps/desktop/src/renderer/project/ChangeLogStepChanges.tsx
+msgid "leer"
+msgstr "leer"
 
 #. Hint at the emptied offset field of a clock
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockOffsetRow.tsx
@@ -6824,7 +6856,7 @@ msgid "Metadaten"
 msgstr "Metadaten"
 
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
-#: apps/desktop/src/renderer/rooms/material/basisText.ts
+#: apps/desktop/src/renderer/rooms/material/placementBasisText.ts
 msgid "Metadaten der Datei"
 msgstr "Metadaten der Datei"
 
@@ -7140,10 +7172,10 @@ msgstr "Neu laden"
 msgid "Neu prüfen"
 msgstr "Neu prüfen"
 
-#. Sidebar of a contradiction to look at anew: a piece of evidence that is new since the decision; {kindName}: like “Metadaten”; {timeText}: like 10:31:40
+#. Sidebar of a contradiction to look at anew: a piece of evidence that is new since the decision; {evidenceKindName}: like “Metadaten”; {timeText}: like 10:31:40
 #: apps/desktop/src/renderer/rooms/timeline/decisions/StaleDecisionNote.tsx
-msgid "Neu: {kindName} nennt Beginn {timeText}."
-msgstr "Neu: {kindName} nennt Beginn {timeText}."
+msgid "Neu: {evidenceKindName} nennt Beginn {timeText}."
+msgstr "Neu: {evidenceKindName} nennt Beginn {timeText}."
 
 #. Button: takes the changed file as it is now as the original; can be undone
 #. Entry in a file's menu in the room “Material”
@@ -7323,6 +7355,11 @@ msgstr "Nichts offen"
 #: apps/desktop/src/renderer/shell/OpenWorkSheet.tsx
 msgid "Nichts offen."
 msgstr "Nichts offen."
+
+#. Read out by screen readers in place of a dash, where the size of a session's export stands: nothing would be written for this session
+#: apps/desktop/src/renderer/project/ProjectExportSessionRow.tsx
+msgid "nichts zu schreiben"
+msgstr "nichts zu schreiben"
 
 #. Person of a device: the choice that names nobody
 #: apps/desktop/src/renderer/rooms/material/DevicePerson.tsx
@@ -7525,7 +7562,7 @@ msgid "Notierzeit"
 msgstr "Notierzeit"
 
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
-#: apps/desktop/src/renderer/rooms/material/basisText.ts
+#: apps/desktop/src/renderer/rooms/material/placementBasisText.ts
 msgid "Notierzeit im Tagebuch"
 msgstr "Notierzeit im Tagebuch"
 
@@ -7565,7 +7602,7 @@ msgstr "Notiz löschen"
 msgid "Notiz zur Datei anlegen"
 msgstr "Notiz zur Datei anlegen"
 
-#. Link below the work notes on a recording: opens the fields for a new note, which can carry a span of time
+#. Link below the work notes on a recording: opens the fields for a new note, which can carry a time range
 #: apps/desktop/src/renderer/rooms/transcription/notes/NewSourceNote.tsx
 msgid "Notiz, auf Wunsch mit Zeitspanne"
 msgstr "Notiz, auf Wunsch mit Zeitspanne"
@@ -7641,8 +7678,8 @@ msgstr "Nur nötig, wenn dieser Einsatz etwas anderes sagen soll als das Projekt
 
 #. Choice under “Wie viel tippst du ab?” in the diary transcription sheet: the diary entry stays a scan, no text
 #. Strip of diary entries above the diary transcription sheet, state of an entry: deliberately left as its scan
+#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryEntryModeChoice.tsx
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryEntryTileStrip.tsx
-#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryModeChoice.tsx
 msgid "Nur Scan"
 msgstr "Nur Scan"
 
@@ -7754,7 +7791,7 @@ msgid "Ohne beide Aufnahmen lässt sich nichts anhören. Die Wellen kannst du tr
 msgstr "Ohne beide Aufnahmen lässt sich nichts anhören. Die Wellen kannst du trotzdem übereinanderlegen."
 
 #. Below the two switched-off buttons “Von: hier” and “Bis: hier” of a work note, while the recording's original file is missing
-#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteRangeFields.tsx
 msgid "Ohne das Original gibt es keine Stelle zu hören."
 msgstr "Ohne das Original gibt es keine Stelle zu hören."
 
@@ -7816,6 +7853,7 @@ msgstr "Ohne Titel heißt jede Ausgabe nach Einsatz und Datum."
 #. Filter above the list of a session's files; a count follows the word
 #. Filter mark above the list of decision points in the room “Zeitachse”, followed by a count
 #. Mark of a row in the list of decision points: the file has no time of day
+#. Read out by screen readers in place of a dash, where a search hit's time of day stands
 #. Row of a photo in the list of the room “Transkription”: the photo has no time
 #: apps/desktop/src/renderer/rooms/material/FileRow.tsx
 #: apps/desktop/src/renderer/rooms/material/Filters.tsx
@@ -7826,6 +7864,7 @@ msgstr "Ohne Titel heißt jede Ausgabe nach Einsatz und Datum."
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionFooter.tsx
 #: apps/desktop/src/renderer/rooms/transcription/list/PhotoSection.tsx
 #: apps/desktop/src/renderer/rooms/transcription/photo/PhotoSubjectFooter.tsx
+#: apps/desktop/src/renderer/shell/SearchResults.tsx
 msgid "ohne Uhrzeit"
 msgstr "ohne Uhrzeit"
 
@@ -7835,7 +7874,7 @@ msgid "ohne Uhrzeit · {fileName}"
 msgstr "ohne Uhrzeit · {fileName}"
 
 #. Sentence behind the choice “Nur Scan”, “Kurzform”, “Volltext” in the diary transcription sheet, for a diary entry that has no time of day
-#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryModeChoice.tsx
+#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryEntryModeChoice.tsx
 msgid "Ohne Uhrzeit fehlt der Eintrag im Einsatztranskript."
 msgstr "Ohne Uhrzeit fehlt der Eintrag im Einsatztranskript."
 
@@ -8597,7 +8636,7 @@ msgid "Seitenzählung…"
 msgstr "Seitenzählung…"
 
 #. Column “Zeitbeleg”: this recording continues another one; {linkedFileLabel}: its short label, e.g. V-04
-#: apps/desktop/src/renderer/rooms/material/basisText.ts
+#: apps/desktop/src/renderer/rooms/material/placementBasisText.ts
 msgid "setzt {linkedFileLabel} fort"
 msgstr "setzt {linkedFileLabel} fort"
 
@@ -9476,6 +9515,11 @@ msgstr "Umgezogen oder neue Festplatte?"
 msgid "Umschalt"
 msgstr "Umschalt"
 
+#. Read out by screen readers in place of a dash, in “Neu: Metadaten nennt Beginn –.”
+#: apps/desktop/src/renderer/rooms/timeline/decisions/StaleDecisionNote.tsx
+msgid "unbekannt"
+msgstr "unbekannt"
+
 #. {typedTimeZone}: what was typed
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Unbekannte Zeitzone „{typedTimeZone}“."
@@ -9656,18 +9700,18 @@ msgstr "Vollbild an, aus"
 
 #. Choice under “Wie viel tippst du ab?” in the diary transcription sheet: the whole diary entry is typed up
 #. Strip of diary entries above the diary transcription sheet, state of an entry: typed up as its whole text
+#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryEntryModeChoice.tsx
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryEntryTileStrip.tsx
-#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryModeChoice.tsx
 msgid "Volltext"
 msgstr "Volltext"
 
-#. Row of a group of similar contradictions in the list of decision points, after the count of files; {usedKindName}, {otherKindName}: kinds of time evidence like “Metadaten”
+#. Row of a group of similar contradictions in the list of decision points, after the count of files; {usedEvidenceKindName}, {otherEvidenceKindName}: kinds of time evidence like “Metadaten”
 #: apps/desktop/src/renderer/rooms/timeline/decisions/rows/ConflictRow.tsx
-msgid "von {deviceLabel}: {otherKindName} und {usedKindName} nennen verschiedene Uhrzeiten"
-msgstr "von {deviceLabel}: {otherKindName} und {usedKindName} nennen verschiedene Uhrzeiten"
+msgid "von {deviceLabel}: {otherEvidenceKindName} und {usedEvidenceKindName} nennen verschiedene Uhrzeiten"
+msgstr "von {deviceLabel}: {otherEvidenceKindName} und {usedEvidenceKindName} nennen verschiedene Uhrzeiten"
 
 #. Button at a work note: from when on the note applies; {fromText}: 10:47, or a point like 8:22
-#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteRangeFields.tsx
 msgid "Von {fromText}"
 msgstr "Von {fromText}"
 
@@ -9683,7 +9727,7 @@ msgstr "Von diesem Gerät liegt noch keine Datei nach seiner Uhr auf der Zeitach
 
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
 #. Room “Zeitachse”, sidebar of a file and list of decision points: name of a kind of time evidence
-#: apps/desktop/src/renderer/rooms/material/basisText.ts
+#: apps/desktop/src/renderer/rooms/material/placementBasisText.ts
 #: apps/desktop/src/renderer/rooms/timeline/evidenceKindText.ts
 msgid "Von dir geprüft"
 msgstr "Von dir geprüft"
@@ -9701,7 +9745,7 @@ msgstr "von Hand"
 
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
 #. Room “Zeitachse”, sidebar of a file and list of decision points: name of a kind of time evidence
-#: apps/desktop/src/renderer/rooms/material/basisText.ts
+#: apps/desktop/src/renderer/rooms/material/placementBasisText.ts
 #: apps/desktop/src/renderer/rooms/timeline/evidenceKindText.ts
 msgid "Von Hand eingetragen"
 msgstr "Von Hand eingetragen"
@@ -9711,8 +9755,8 @@ msgstr "Von Hand eingetragen"
 msgid "Von Seite {linkedFileLabel} lösen"
 msgstr "Von Seite {linkedFileLabel} lösen"
 
-#. Button at a work note: the note's span starts at the point of the recording heard right now
-#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
+#. Button at a work note: the note's range starts at the point of the recording heard right now
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteRangeFields.tsx
 msgid "Von: hier"
 msgstr "Von: hier"
 
@@ -9810,8 +9854,8 @@ msgstr "Vorschlag: {deviceLabel} geht {clockOffsetDigits} vor."
 
 #. Button in the task panel of the room “Zeitachse”: compares the audio tracks and suggests clock offsets. The marked words are left out where space is tight; the rest must still read as a button
 #: apps/desktop/src/renderer/rooms/timeline/AnalysisSearch.tsx
-msgid "Vorschläge <0>aus den Tonspuren </0>suchen"
-msgstr "Vorschläge <0>aus den Tonspuren </0>suchen"
+msgid "Vorschläge <0>aus den Tonspuren</0> suchen"
+msgstr "Vorschläge <0>aus den Tonspuren</0> suchen"
 
 #. While the audio tracks are compared: all are read, the suggestions are worked out
 #: apps/desktop/src/renderer/rooms/timeline/AnalysisSearch.tsx
@@ -10023,7 +10067,7 @@ msgid "Weiteres Bild der Seite · der Eintrag ist umrahmt"
 msgstr "Weiteres Bild der Seite · der Eintrag ist umrahmt"
 
 #. Column “Zeitbeleg”: this image shows the same page as another one; {linkedFileLabel}: its short label
-#: apps/desktop/src/renderer/rooms/material/basisText.ts
+#: apps/desktop/src/renderer/rooms/material/placementBasisText.ts
 msgid "weiteres Bild zu {linkedFileLabel}"
 msgstr "weiteres Bild zu {linkedFileLabel}"
 
@@ -10143,7 +10187,7 @@ msgid "Wie im Projekt: {projectDatasetText}"
 msgstr "Wie im Projekt: {projectDatasetText}"
 
 #. Question above the text field of the diary transcription sheet, before the choice “Nur Scan”, “Kurzform”, “Volltext”
-#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryModeChoice.tsx
+#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryEntryModeChoice.tsx
 msgid "Wie viel tippst du ab?"
 msgstr "Wie viel tippst du ab?"
 
@@ -10416,12 +10460,12 @@ msgid "Zeitmarke der neuen Zeile: kurz vor der Stelle, die du gerade hörst"
 msgstr "Zeitmarke der neuen Zeile: kurz vor der Stelle, die du gerade hörst"
 
 #. Label in front of the two buttons that set from where to where in the recording a work note applies
-#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteRangeFields.tsx
 msgid "Zeitspanne"
 msgstr "Zeitspanne"
 
 #. Name of the button × behind “Von 10:47”: the note then applies to the whole file
-#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteRangeFields.tsx
 msgid "Zeitspanne entfernen"
 msgstr "Zeitspanne entfernen"
 
@@ -10626,10 +10670,10 @@ msgstr "zuletzt: <0>{sessionDayText}</0> {sessionTitle} · {roomName}"
 msgid "zuletzt: Projekt und Datensatz"
 msgstr "zuletzt: Projekt und Datensatz"
 
-#. Recent projects: work last stopped in a part of “Projekt und Datensatz”; {partName}: such as “Sicherungen”
+#. Recent projects: work last stopped in a part of “Projekt und Datensatz”; {projectPartName}: such as “Sicherungen”
 #: apps/desktop/src/renderer/project/LastPlaceSentence.tsx
-msgid "zuletzt: Projekt und Datensatz · {partName}"
-msgstr "zuletzt: Projekt und Datensatz · {partName}"
+msgid "zuletzt: Projekt und Datensatz · {projectPartName}"
+msgstr "zuletzt: Projekt und Datensatz · {projectPartName}"
 
 #. Recent projects: work last stopped on the overview
 #: apps/desktop/src/renderer/project/LastPlaceSentence.tsx

@@ -15,13 +15,13 @@ import {
   type PlainDateTimeMs,
   type PlainDateTimeRange,
 } from "@feldspur/core/time";
-import { defineErrors, type ErrorsOf, input } from "@feldspur/core/errors";
+import { defineErrors, type ErrorsOf, defineInputError } from "@feldspur/core/errors";
 import { parseDigitsDurationMs } from "../shared/duration-digits.ts";
 
 const E = defineErrors("main/typed-times", {
-  plainTimeInvalid: input<{ given: string; format: string }>(),
-  positionSeconds: input<{ given: string }>(),
-  positionFormat: input<{ given: string }>(),
+  plainTimeInvalid: defineInputError<{ given: string; format: string }>(),
+  positionSeconds: defineInputError<{ given: string }>(),
+  positionFormat: defineInputError<{ given: string }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type TypedTimesErrors = ErrorsOf<typeof E>;
@@ -73,7 +73,7 @@ export function getPlacedFiles(store: ProjectStore, sessionId: Id): (PlacedFile 
     const placement = placements.get(source.id);
     return {
       sourceId: source.id,
-      kind: source.kind,
+      sourceKind: source.sourceKind,
       startPlainDateTimeMs: placement?.startPlainDateTimeMs ?? null,
       endPlainDateTimeMs: placement?.endPlainDateTimeMs ?? null,
     };

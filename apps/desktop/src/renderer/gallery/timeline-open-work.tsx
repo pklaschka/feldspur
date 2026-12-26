@@ -42,13 +42,13 @@ const NOTES: SourceNoteView[] = [
 
 /** The last export, on 16 September, from before the session changed. */
 export const STALE_EXPORT: ExportStatus = {
-  record: {
+  lastExport: {
     sessionId: SESSION_ID,
     exportedAt: "2026-09-16T15:00:00.000Z",
     folder: "/Volumes/Feld/Ausgabe",
     files: [],
     durationMs: 0,
-    options: {
+    exportSettings: {
       video: true,
       resolve: false,
       mixAudio: true,
@@ -91,7 +91,7 @@ export const VIEW_WITH_TIMELINE_DONE: SessionView = getViewWithNothingToDecide(
     ...VIEW_WITH_EVERY_CLOCK_SYNCED,
     // The diary's scans as the diary shows them.
     sources: VIEW_WITH_EVERY_CLOCK_SYNCED.sources.map((source) =>
-      source.kind === "diary"
+      source.sourceKind === "diary"
         ? (DIARY_VIEW.sources.find((diarySource) => diarySource.id === source.id) ?? source)
         : source,
     ),

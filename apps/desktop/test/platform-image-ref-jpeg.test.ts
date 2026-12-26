@@ -140,7 +140,7 @@ describe("a picture from a page of a PDF", () => {
     const abortController = new AbortController();
     paintPDFPage.mockImplementationOnce(async () => abortController.abort());
     await expect(
-      renderImageRefJPEG({ sourceId: "scan" }, { ...PDF_OPTIONS, signal: abortController.signal }),
+      renderImageRefJPEG({ sourceId: "scan" }, { ...PDF_OPTIONS, abortSignal: abortController.signal }),
     ).rejects.toThrow("aborted");
     expect(createdCanvases).toEqual([]);
   });

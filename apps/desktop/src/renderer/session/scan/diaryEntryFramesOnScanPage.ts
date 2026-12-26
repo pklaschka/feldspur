@@ -74,6 +74,6 @@ export function getDiaryEntryFramesOnScanPage(
  * label (“K 2”), as in the design.
  */
 export function getDiaryEntryFrameFlagText(diaryEntry: DiaryEntryView): string {
-  if (diaryEntry.kind === "context") return diaryEntry.label;
+  if (diaryEntry.diaryEntryKind === "context") return diaryEntry.label;
   return diaryEntry.label.split(" · ").at(-1) ?? diaryEntry.label;
 }

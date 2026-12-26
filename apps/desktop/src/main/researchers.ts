@@ -5,15 +5,15 @@
  * Used by the IPC calls in `ipc/researchers.ts`; shown in `apps/desktop/src/renderer/project/Researchers.tsx`.
  */
 import type { ProjectStore, SourceKind } from "@feldspur/core";
-import { defineErrors, type ErrorsOf, input } from "@feldspur/core/errors";
+import { defineErrors, type ErrorsOf, defineInputError } from "@feldspur/core/errors";
 import { normalizeOrcid, isOrcidChecksumValid, parsePeople, getProjectDataset } from "@feldspur/media/dataset";
 import type { ResearcherInput, ResearcherView } from "../shared/api.ts";
 import { clipShort, getInitials, getPersonShort } from "@feldspur/core/person-short";
-import { findDominantKind } from "./view-devices.ts";
+import { findDominantSourceKind } from "./view-devices.ts";
 
 const E = defineErrors("main/researchers", {
-  nameMissing: input(),
-  orcidInvalid: input<{ given: string }>(),
+  nameMissing: defineInputError(),
+  orcidInvalid: defineInputError<{ given: string }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type ResearchersErrors = ErrorsOf<typeof E>;
@@ -38,7 +38,7 @@ export function cleanResearcher(given: ResearcherInput): ResearcherInput {
 interface CarriedDevice {
   personId: string | null;
   label: string;
-  kind: SourceKind;
+  sourceKind: SourceKind;
   sessionTitle: string;
 }
 
@@ -49,7 +49,9 @@ function getCarriedDevices(store: ProjectStore): CarriedDevice[] {
     return store.listDevices(session.id).map((device) => ({
       personId: device.personId,
       label: device.label,
-      kind: findDominantKind(sources.filter((source) => source.deviceId === device.id).map((source) => source.kind)),
+      sourceKind: findDominantSourceKind(
+        sources.filter((source) => source.deviceId === device.id).map((source) => source.sourceKind),
+      ),
       sessionTitle: session.title,
     }));
   });
@@ -61,9 +63,9 @@ function getCarriedDevices(store: ProjectStore): CarriedDevice[] {
  */
 function groupDevices(devices: CarriedDevice[]): ResearcherView["devices"] {
   const groups = new Map<string, ResearcherView["devices"][number]>();
-  for (const { label, kind, sessionTitle } of devices) {
-    const key = JSON.stringify([label, kind]);
-    const group = groups.get(key) ?? { label, kind, sessions: [] };
+  for (const { label, sourceKind, sessionTitle } of devices) {
+    const key = JSON.stringify([label, sourceKind]);
+    const group = groups.get(key) ?? { label, sourceKind, sessions: [] };
     group.sessions.push(sessionTitle);
     groups.set(key, group);
   }

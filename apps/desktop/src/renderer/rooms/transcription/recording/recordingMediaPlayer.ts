@@ -93,7 +93,8 @@ export class RecordingMediaPlayer implements RecordingPlayer {
     const mediaElement = this.#mediaElement;
     if (!mediaElement || this.#snapshot.status !== "ready" || this.#isPlaying) return;
     // At the end of the file there is nothing left to play: it starts a moment before it.
-    if (this.#positionMediaMs >= this.#getDurationMs()) this.#moveTo(this.#getDurationMs() - RESUME_BACK_DURATION_MS);
+    if (this.#positionMediaMs >= this.#getRecordingDurationMs())
+      this.#moveTo(this.#getRecordingDurationMs() - RESUME_BACK_DURATION_MS);
     this.#isPlaying = true;
     // A medium that refuses to play (the file went away meanwhile) leaves the playback paused.
     void mediaElement.play().catch(() => {
@@ -114,7 +115,7 @@ export class RecordingMediaPlayer implements RecordingPlayer {
     if (this.#isPlaying) return this.pause();
     if (this.#snapshot.status !== "ready") return;
     // Before the end of the file only: `play` itself steps back from the end.
-    if (this.#positionMediaMs < this.#getDurationMs()) {
+    if (this.#positionMediaMs < this.#getRecordingDurationMs()) {
       this.#resumedAtMediaMs = this.#positionMediaMs;
       this.#moveTo(this.#positionMediaMs - RESUME_BACK_DURATION_MS);
     }
@@ -171,14 +172,14 @@ export class RecordingMediaPlayer implements RecordingPlayer {
     this.#refresh();
   }
 
-  #getDurationMs(): number {
-    return this.#session.durationMs ?? this.#mediaDurationMs;
+  #getRecordingDurationMs(): number {
+    return this.#session.recordingDurationMs ?? this.#mediaDurationMs;
   }
 
   /** A point kept inside the recording, in whole ms; while the length is not known yet, only kept from below 0. */
   #clampToRecording(mediaMs: number): number {
-    const durationMs = this.#getDurationMs();
-    return Math.round(Math.max(0, durationMs > 0 ? Math.min(durationMs, mediaMs) : mediaMs));
+    const recordingDurationMs = this.#getRecordingDurationMs();
+    return Math.round(Math.max(0, recordingDurationMs > 0 ? Math.min(recordingDurationMs, mediaMs) : mediaMs));
   }
 
   #getPositionPlainDateTimeMs(): number | null {
@@ -201,7 +202,7 @@ export class RecordingMediaPlayer implements RecordingPlayer {
       positionMediaMs: this.#positionMediaMs,
       listeningStartMediaMs: Math.min(this.#listeningStartMediaMs, this.#positionMediaMs),
       activeMediaMs: this.#resumedAtMediaMs ?? this.#positionMediaMs,
-      durationMs: this.#getDurationMs(),
+      recordingDurationMs: this.#getRecordingDurationMs(),
       isPlaying: this.#isPlaying,
       playbackRate: this.#playbackRate,
       audioSourceId: this.#audioSourceId,
@@ -256,9 +257,9 @@ export class RecordingMediaPlayer implements RecordingPlayer {
     const mediaElement = this.#mediaElement;
     if (!this.#isPlaying || !mediaElement) return;
     const mediaMs = mediaElement.currentTime * SECOND_DURATION_MS;
-    const durationMs = this.#getDurationMs();
-    if (mediaElement.ended || (durationMs > 0 && mediaMs >= durationMs)) {
-      this.#positionMediaMs = durationMs;
+    const recordingDurationMs = this.#getRecordingDurationMs();
+    if (mediaElement.ended || (recordingDurationMs > 0 && mediaMs >= recordingDurationMs)) {
+      this.#positionMediaMs = recordingDurationMs;
       this.#stopPlaying();
     } else {
       this.#positionMediaMs = this.#clampToRecording(mediaMs);
@@ -296,7 +297,7 @@ export class RecordingMediaPlayer implements RecordingPlayer {
 
   #standAtEnd = (): void => {
     this.#stopPlaying();
-    if (this.#getDurationMs() > 0) this.#positionMediaMs = this.#getDurationMs();
+    if (this.#getRecordingDurationMs() > 0) this.#positionMediaMs = this.#getRecordingDurationMs();
     this.#refresh();
   };
 

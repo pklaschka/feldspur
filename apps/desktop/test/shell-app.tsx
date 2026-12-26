@@ -89,8 +89,8 @@ export function createEmptyOverview(project: ProjectInfo | null): ProjectOvervie
       material: [],
       sources: 0,
       unsynced: 0,
-      output: {
-        lines: 0,
+      expectedExportOutput: {
+        sessionTranscriptLineCount: 0,
         context: 0,
         durationMs: 0,
         montageModeLabel: "Echtzeit",

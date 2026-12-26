@@ -74,7 +74,7 @@ const ALIGNS = {
 } as const satisfies Record<string, string | undefined>;
 
 /** The ends of the list the keyboard can enter it at, each with the index of its item (`Array.prototype.at`). */
-const LIST_END_INDEXES = {
+const LIST_END_INDICES = {
   /** The first item: Enter, Space and ↓ on the button. */
   first: 0,
   /** The last item: ↑ on the button. */
@@ -82,7 +82,7 @@ const LIST_END_INDEXES = {
 } as const satisfies Record<string, number>;
 
 /** An end of the list the keyboard can enter it at. */
-type ListEnd = keyof typeof LIST_END_INDEXES;
+type ListEnd = keyof typeof LIST_END_INDICES;
 
 /** Properties of `MenuButton`. */
 export interface MenuButtonProps {
@@ -113,7 +113,7 @@ export interface MenuButtonProps {
 function useKeyboardMenuEntry(menuRef: RefObject<HTMLDivElement | null>, isExpanded: boolean) {
   // Set when the keyboard opens the menu: only then focus goes into the list.
   const enterAtRef = useRef<ListEnd | undefined>(undefined);
-  const focusEdge = (edge: ListEnd) => getEnabledItems(menuRef.current).at(LIST_END_INDEXES[edge])?.focus();
+  const focusEdge = (edge: ListEnd) => getEnabledItems(menuRef.current).at(LIST_END_INDICES[edge])?.focus();
   const onTriggerKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key === "Enter" || event.key === " ") enterAtRef.current = "first";
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
@@ -223,7 +223,7 @@ export function MenuItem(props: MenuItemProps) {
         {props.checked ? <Icon name="check" /> : !checkable && props.icon && <Icon name={props.icon} />}
       </span>
       <span className={styles.text}>{props.children}</span>
-      {props.detail && <span className={styles.detail}>{props.detail}</span>}
+      {props.detail && <small className={styles.detail}>{props.detail}</small>}
       {props.keys && (
         // The key is told to screen readers by `aria-keyshortcuts`.
         <span aria-hidden="true">
@@ -253,17 +253,14 @@ export function CommandMenuItem(props: { command: Command; icon?: IconName }) {
 /**
  * Entries that belong together under a small heading, such as the choice of a language.
  *
- * @param props.label The heading; it also names the group for screen readers.
+ * @param props.label The heading; as the legend it also names the group for screen readers.
  */
 export function MenuGroup(props: { label: string; children: ReactNode }) {
-  const labelId = useId();
   return (
-    <div role="group" aria-labelledby={labelId}>
-      <div id={labelId} className={styles.label}>
-        {props.label}
-      </div>
+    <fieldset className={styles.group}>
+      <legend className={styles.label}>{props.label}</legend>
       {props.children}
-    </div>
+    </fieldset>
   );
 }
 

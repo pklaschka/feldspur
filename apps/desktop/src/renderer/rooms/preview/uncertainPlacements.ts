@@ -12,7 +12,7 @@ import { findUnsyncedDeviceOf, isPlacementUncertain } from "../../session/index.
  * entry says which files the word covers.
  */
 const UNCERTAIN_FILE_KINDS = {
-  photos: (source) => source.kind === "photo",
+  photos: (source) => source.sourceKind === "photo",
   /** Sound or video. */
   recordings: isRecording,
   /** Photos and recordings mixed, or files of another kind (a note, a track recording). */
@@ -43,7 +43,7 @@ export interface UncertainPlacements {
  * have no line of their own).
  */
 const countsAsUncertainFile = (source: SourceView): boolean =>
-  isPlacementUncertain(source) && source.kind !== "diary" && source.mainImageId === null;
+  isPlacementUncertain(source) && source.sourceKind !== "diary" && source.mainImageId === null;
 
 /** The narrowest word that covers all of these files. */
 function getUncertainFileKind(uncertainSources: readonly SourceView[]): UncertainFileKind {

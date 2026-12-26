@@ -179,17 +179,17 @@ function useEarVolumes(
 ): void {
   // By value: every new view of the session brings new objects with the same numbers.
   const leftGainDb = pair.left.appliedVolume?.gainDb ?? null;
-  const isLeftCompressed = pair.left.appliedVolume?.isCompressed ?? false;
+  const isLeftVolumeCompressed = pair.left.appliedVolume?.isVolumeCompressed ?? false;
   const rightGainDb = pair.right.appliedVolume?.gainDb ?? null;
-  const isRightCompressed = pair.right.appliedVolume?.isCompressed ?? false;
+  const isRightVolumeCompressed = pair.right.appliedVolume?.isVolumeCompressed ?? false;
   // Syncs the volume in each ear with the one set for its recording.
   useEffect(() => {
     if (!leftPlayer || !rightPlayer) return;
     setEarVolumes(leftPlayer, rightPlayer, {
-      left: leftGainDb === null ? null : { gainDb: leftGainDb, isCompressed: isLeftCompressed },
-      right: rightGainDb === null ? null : { gainDb: rightGainDb, isCompressed: isRightCompressed },
+      left: leftGainDb === null ? null : { gainDb: leftGainDb, isVolumeCompressed: isLeftVolumeCompressed },
+      right: rightGainDb === null ? null : { gainDb: rightGainDb, isVolumeCompressed: isRightVolumeCompressed },
     });
-  }, [leftPlayer, rightPlayer, leftGainDb, isLeftCompressed, rightGainDb, isRightCompressed]);
+  }, [leftPlayer, rightPlayer, leftGainDb, isLeftVolumeCompressed, rightGainDb, isRightVolumeCompressed]);
 }
 
 /** Nothing sounds in a folded task panel: folding it pauses the shared playback. */

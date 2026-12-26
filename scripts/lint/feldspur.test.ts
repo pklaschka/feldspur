@@ -237,6 +237,102 @@ export function useTitle(title: string, onShown: () => void) {
   useEffect(() => reportShown(), []);
 }
 `,
+      // Reported: `signal`, `kind` and `rows` in props, `state` in the parameter and the export `Settings`. Allowed: a
+      // qualified name, a name read beside its owner (`device.name`, `device.rows`), the field that tells the cases of a
+      // union apart, also where it picks one of them, and a reason above.
+      "ui/generic.ts": `/** Doc. */
+export interface Device {
+  name: string;
+  signal: AbortSignal;
+  abortSignal: AbortSignal;
+  rows: string[];
+  // generic: the field of the exchange format is called this
+  offset: number;
+}
+/** Doc. */
+export type Material = { kind: "photo" } | { kind: "clip" };
+/** Doc. */
+export const showMaterial = <Kind extends string>(props: { material: Extract<Material, { kind: Kind }> }) => props;
+/** Doc. */
+export interface DeviceProps {
+  kind: string;
+  deviceKind: string;
+  rows: string[];
+}
+/** Doc. */
+export const describeDevice = ({ state }: { state: string }) => state;
+/** Doc. */
+export type Settings = string;
+// generic: the name the library looks for
+export const config = {};
+`,
+      // Reported: the file's name, the constant, the parameter, the renamed field and the type. Allowed: words that
+      // merely contain the letters, a field taken over by its name and a reason above.
+      "ui/open-points.ts": `/** Doc. */
+export const SESSION_SPAN = 1;
+/** Doc. */
+export const getLength = (timeSpan: number, { length: share }: { length: number }) => timeSpan + share;
+/** Doc. */
+export type DiaryHeft = string;
+/** Doc. */
+export const wingspanAndShared = 2;
+// retired: the attribute of the table cell is called this
+export const rowSpan = 3;
+`,
+      // Reported: the text, the macro, the value and the text beside an element. Allowed: arrangement, children,
+      // elements out of an expression, a fitting element, text for screen readers only and a reason above.
+      "ui/Semantic.tsx": `import { Trans } from "@lingui/react/macro";
+export const A = (p: { name: string; children: string; list: string[] }) => (
+  <div>
+    <span>Text</span>
+    <span><Trans>Text</Trans></span>
+    <span>{p.name}</span>
+    <div><b />, {p.name}</div>
+    <div>{p.children}</div>
+    <div>{p.list.map((name) => <b key={name} />)}</div>
+    <strong>{p.name}</strong>
+    <span data-visually-hidden>{p.name}</span>
+    {/* plain: only cuts the name off at the edge */}
+    <span>{p.name}</span>
+  </div>
+);
+`,
+      // The words of a control. Reported: a second span with text, a span without a class, one that is not directly in
+      // the control. Allowed: the one span with a class, also behind a condition, and beside an element that fits.
+      "ui/SemanticControl.tsx": `import styles from "./SemanticControl.module.css";
+export const A = (p: { name: string; count: number }) => (
+  <div>
+    <button type="button"><b /><span className={styles.name}>{p.name}</span></button>
+    <label><input />{p.name && <span className={styles.name}>{p.name}</span>}<small>{p.count}</small></label>
+    <button type="button"><span className={styles.name}>{p.name}</span><span className={styles.name}>{p.count}</span></button>
+    <button type="button"><span>{p.name}</span></button>
+    <button type="button"><span><b /><span className={styles.name}>{p.name}</span></span></button>
+    <p><b /><span className={styles.name}>{p.name}</span></p>
+  </div>
+);
+`,
+      "ui/SemanticControl.module.css": "@layer ui { .name { color: inherit; } }",
+      // What only looks like text. Reported: a constant that holds a text, the macro \`Select\` of Lingui. Allowed: a
+      // constant that holds elements, slots for controls, a space, a control of the same name as a macro.
+      "ui/SemanticSlots.tsx": `import { Select } from "./Select.tsx";
+export const A = (p: { actions: string; controls: string; name: string }) => {
+  const content = <b>{p.name}</b>;
+  const text = p.name;
+  return (
+    <div>
+      <div>{content}</div>
+      <div>{text}</div>
+      <div>{p.actions && <i />}{p.actions}</div>
+      <div>{p.controls}</div>
+      <span><b />{" "}<i /></span>
+      <div><Select /></div>
+    </div>
+  );
+};
+`,
+      "ui/SemanticMacro.tsx": `import { Select } from "@lingui/react/macro";
+export const A = (p: { name: string }) => <div><Select value={p.name} other="" /></div>;
+`,
       "ui/file.ts": big,
       "ui/file-justified.ts": `// long-file: example data that belongs together
 ${big}`,
@@ -270,6 +366,9 @@ ${big}`,
       "no-number-enum",
       "duration-with-unit",
       "effect-comment",
+      "generic-names",
+      "retired-words",
+      "semantic-elements",
     ];
     writeFileSync(
       join(folder, "lint.json"),
@@ -335,6 +434,12 @@ ${big}`,
     ${"number-cases.ts"}         | ${"no-number-enum"}          | ${4}
     ${"durations.ts"}            | ${"duration-with-unit"}      | ${7}
     ${"effects.ts"}              | ${"effect-comment"}          | ${3}
+    ${"generic.ts"}              | ${"generic-names"}           | ${5}
+    ${"open-points.ts"}          | ${"retired-words"}           | ${5}
+    ${"Semantic.tsx"}            | ${"semantic-elements"}       | ${4}
+    ${"SemanticControl.tsx"}     | ${"semantic-elements"}       | ${5}
+    ${"SemanticSlots.tsx"}       | ${"semantic-elements"}       | ${1}
+    ${"SemanticMacro.tsx"}       | ${"semantic-elements"}       | ${1}
     ${"long.ts"}                 | ${"max-function-lines"}      | ${1}
     ${"long-justified.ts"}       | ${"max-function-lines"}      | ${0}
     ${"LongWithJsxComments.tsx"} | ${"max-function-lines"}      | ${0}

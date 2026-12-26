@@ -38,7 +38,7 @@ import type { SessionTranscript } from "./session-transcript.ts";
 /** What `planExportFiles` needs besides the session. */
 export interface ExportPlanOptions {
   /** The settings the next export would use. */
-  settings: ExportSettings;
+  exportSettings: ExportSettings;
   /** The session's last export; null if there is none. */
   lastExport: ExportRecord | null;
   /** The session's folder the next export would write; null while no export folder is chosen. */
@@ -71,7 +71,9 @@ export function getExportNames(
   const base = getBaseName(store, sessionTranscript);
   const hasOriginals = chosenExportFileKinds.has("originals");
   // Copies of the originals (issue #208): all sources of the session, as in the companion log.
-  const copies = hasOriginals ? planOriginals(sessionTranscript.input.sources, sessionTranscript.input.devices) : [];
+  const copies = hasOriginals
+    ? planOriginals(sessionTranscript.timelineInput.sources, sessionTranscript.timelineInput.devices)
+    : [];
   // With the originals also the project file (Zuri 27.11.2026): raw material and working state then lie together.
   const projectFileName = hasOriginals && options.hasProjectFile ? getProjectFileName(store) : null;
   const originalsNames = [...copies.map((copy) => copy.path), ...(projectFileName ? [projectFileName] : [])];
@@ -175,18 +177,18 @@ function planUnchosenFile(
 function getNextExport(
   store: ProjectStore,
   sessionId: Id,
-  { settings, originalStates }: Pick<ExportPlanOptions, "settings" | "originalStates">,
-  sessionTranscript: SessionTranscript = createSessionTranscriptForExport(store, sessionId, settings),
+  { exportSettings, originalStates }: Pick<ExportPlanOptions, "exportSettings" | "originalStates">,
+  sessionTranscript: SessionTranscript = createSessionTranscriptForExport(store, sessionId, exportSettings),
 ) {
-  const exportNames = getExportNames(store, sessionTranscript, getChosenExportFileKinds(settings), {
+  const exportNames = getExportNames(store, sessionTranscript, getChosenExportFileKinds(exportSettings), {
     hasProjectFile: true,
   });
   // The app always has the overlays drawn.
-  const montageVideoOptions = settings.video
+  const montageVideoOptions = exportSettings.video
     ? {
-        format: getMontageFormat(settings),
-        audioMixSetting: getAudioMixSetting(settings),
-        deviceTracks: settings.deviceTracks,
+        format: getMontageFormat(exportSettings),
+        audioMixSetting: getAudioMixSetting(exportSettings),
+        deviceTracks: exportSettings.deviceTracks,
         hasOverlays: true,
       }
     : null;
@@ -210,12 +212,12 @@ function getNextExport(
 export function planExportFiles(
   store: ProjectStore,
   sessionId: Id,
-  { settings, lastExport, sessionExportFolder, sessionTranscript, originalStates }: ExportPlanOptions,
+  { exportSettings, lastExport, sessionExportFolder, sessionTranscript, originalStates }: ExportPlanOptions,
 ): PlannedExportFile[] {
   const { exportNames, reusableFileKeys } = getNextExport(
     store,
     sessionId,
-    { settings, originalStates },
+    { exportSettings, originalStates },
     sessionTranscript,
   );
   const lastFolder: LastFolder | null =

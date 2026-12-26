@@ -25,7 +25,7 @@ interface SourceNoteEditorProps {
 }
 
 /**
- * A note as fields, opened by a click on its text. Enter stores text and span in one step and closes, Esc closes
+ * A note as fields, opened by a click on its text. Enter stores text and range in one step and closes, Esc closes
  * without storing. Leaving the fields stores too; they stay open when the focus goes elsewhere in the playback column,
  * so one can play on and set “Bis: hier”. A text emptied altogether counts as not changed: a note is taken away with
  * “Notiz löschen”, which acts at once and can be undone from its message. While storing fails, the fields stay open.

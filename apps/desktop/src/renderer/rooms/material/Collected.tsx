@@ -166,7 +166,7 @@ function SkippedFiles(props: {
   return (
     <ErrorNote
       error={error}
-      renderPartAction={(_code, partIndex) => {
+      renderIndividualErrorAction={(_code, partIndex) => {
         const skippedPath = props.skippedPaths[partIndex];
         return skippedPath === undefined ? null : (
           <LinkButton onClick={() => props.onRetry([skippedPath])}>

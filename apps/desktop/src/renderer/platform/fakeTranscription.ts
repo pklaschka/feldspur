@@ -102,11 +102,11 @@ export function createTranscriptionStandIns(getSession: () => Promise<SessionVie
       return { sessionView, secondTranscriptLineId };
     },
     previewRecordingTranscriptImport: async () => RECORDING_TRANSCRIPT_IMPORT_PREVIEW,
-    importRecordingTranscript: async (sourceId, { mode, speaker }) => {
+    importRecordingTranscript: async (sourceId, { importMode, speaker }) => {
       const sessionView = await changeSession((session) => ({
         transcriptLines: sortTranscriptLines([
           ...session.transcriptLines.filter(
-            (transcriptLine) => mode === "append" || transcriptLine.sourceId !== sourceId,
+            (transcriptLine) => importMode === "append" || transcriptLine.sourceId !== sourceId,
           ),
           ...createImportedTranscriptLines(session, sourceId, speaker),
         ]),

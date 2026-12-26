@@ -120,7 +120,7 @@ describe("exporting over IPC", () => {
     await invoke(IPC.exportProject, { sessionIds: ["s1"] });
     // Then: what deviates this time does not change the defaults
     expect(electron.showOpenDialog).not.toHaveBeenCalled();
-    expect(getLastJob().options).toMatchObject({ settings: { videoHeight: 540 }, rewriteAll: true });
+    expect(getLastJob().sessionExportOptions).toMatchObject({ exportSettings: { videoHeight: 540 }, rewriteAll: true });
     expect(work.runProjectExport.mock.lastCall![2]).toBe(DEFAULT_FOLDER);
     expect(await invoke(IPC.getProjectExportDefaults)).toMatchObject({ videoHeight: 720 });
   });
@@ -157,7 +157,10 @@ describe("exporting over IPC", () => {
     await invoke(IPC.exportSession, "s1", { targetExportFolder: OTHER_FOLDER, acceptOriginals: true });
     // Then
     expect(electron.showOpenDialog).not.toHaveBeenCalled();
-    expect(getLastJob()).toMatchObject({ targetExportFolder: OTHER_FOLDER, options: { acceptOriginals: true } });
+    expect(getLastJob()).toMatchObject({
+      targetExportFolder: OTHER_FOLDER,
+      sessionExportOptions: { acceptOriginals: true },
+    });
     expect(await getExportFolder()).toBe(DEFAULT_FOLDER);
   });
 

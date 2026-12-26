@@ -125,9 +125,9 @@ function RecentProjectRow(props: {
     <>
       <Icon name="file" />
       <span className={styles.projectLabels}>
-        <span className={styles.projectName} data-missing={missing || undefined}>
+        <strong className={styles.projectName} data-missing={missing || undefined}>
           {projectName}
-        </span>
+        </strong>
         {/* Cut on the left: projects of the same name differ at the end of their folder's path. */}
         <span dir="rtl" className={styles.projectFolder}>
           <bdi dir="ltr">{folder}</bdi>

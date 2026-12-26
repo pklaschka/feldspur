@@ -99,7 +99,7 @@ export function Frame(props: { project: ProjectInfo; children: ReactNode }) {
  * @param props.header The page's header (`SessionHead` or `PageHead`); it carries the page's `h1`.
  * @param props.label Name of the main area for screen readers, such as the open room.
  */
-export function Page(props: { header: ReactNode; label: string; children: ReactNode }) {
+export function AppPage(props: { header: ReactNode; label: string; children: ReactNode }) {
   const mainAreaRef = useRef<HTMLElement>(null);
   const pathname = useLocation({ select: (location) => location.pathname });
   const unsavedChanges = use(UnsavedChangesContext);

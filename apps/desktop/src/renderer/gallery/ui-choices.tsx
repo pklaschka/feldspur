@@ -4,7 +4,7 @@
  */
 import { useState } from "react";
 import { Segmented, SegmentedLink, SegmentedNav, Switch } from "../ui/index.ts";
-import { Column, Row, Stage } from "./stage/index.ts";
+import { Column, StageRow, Stage } from "./stage/index.ts";
 import type { GalleryState } from "./states.tsx";
 
 function Switches() {
@@ -12,7 +12,7 @@ function Switches() {
   const [episodes, setEpisodes] = useState(false);
   return (
     <Stage title="Umschalter">
-      <Row label="Switch: on, off, locked" column>
+      <StageRow label="Switch: on, off, locked" column>
         <Switch checked={tracks} onChange={setTracks}>
           Zusätzlich eine Tonspur je Gerät
         </Switch>
@@ -25,7 +25,7 @@ function Switches() {
         <Switch checked={false} onChange={() => {}} disabled>
           Kontext daneben
         </Switch>
-      </Row>
+      </StageRow>
       <SegmentedRows />
     </Stage>
   );
@@ -37,55 +37,55 @@ function SegmentedRows() {
   const [side, setSide] = useState("both");
   return (
     <>
-      <Row label="Segmented choice">
+      <StageRow label="Segmented choice">
         <Segmented
           label="Auflösung"
           value={resolution}
           onChange={setResolution}
-          options={["360p", "540p", "720p", "1080p"].map((resolution) => ({ value: resolution, label: resolution }))}
+          choices={["360p", "540p", "720p", "1080p"].map((resolution) => ({ value: resolution, label: resolution }))}
         />
-      </Row>
-      <Row label="With counts">
+      </StageRow>
+      <StageRow label="With counts">
         <Segmented
           label="Aufgabe"
           value={task}
           onChange={setTask}
-          options={[
+          choices={[
             { value: "clocks", label: "Uhren", count: 2 },
             { value: "diary", label: "Tagebuch", count: 3 },
             { value: "decide", label: "Zu entscheiden", count: 2 },
           ]}
         />
-      </Row>
+      </StageRow>
       <SegmentedNavRows />
-      <Row label="Small, with a choice that is not available">
+      <StageRow label="Small, with a choice that is not available">
         <Segmented
           size="sm"
           label="Seiten"
           value={side}
           onChange={setSide}
-          options={[
+          choices={[
             { value: "both", label: "Beide Seiten" },
             { value: "left", label: "Links" },
             { value: "right", label: "Rechts", disabled: true },
           ]}
         />
-      </Row>
-      <Row label="Full width" column>
+      </StageRow>
+      <StageRow label="Full width" column>
         <Column width="small">
           <Segmented
             fill
             label="Qualität"
             value="balanced"
             onChange={() => {}}
-            options={[
+            choices={[
               { value: "small", label: "Klein" },
               { value: "balanced", label: "Ausgewogen" },
               { value: "high", label: "Hoch" },
             ]}
           />
         </Column>
-      </Row>
+      </StageRow>
     </>
   );
 }
@@ -94,20 +94,20 @@ function SegmentedRows() {
 function SegmentedNavRows() {
   return (
     <>
-      <Row label="As links to places, one of them shown">
+      <StageRow label="As links to places, one of them shown">
         <SegmentedNav label="Aufgabe">
           <SegmentedLink href="#clocks" label="Uhren" count={2} />
           <SegmentedLink href="#diary" label="Tagebuch" count={3} aria-current="page" />
           <SegmentedLink href="#decisions" label="Zu entscheiden" count={2} />
         </SegmentedNav>
-      </Row>
-      <Row label="As links, none marked while something else stands in their place">
+      </StageRow>
+      <StageRow label="As links, none marked while something else stands in their place">
         <SegmentedNav label="Aufgabe, beim Anhören">
           <SegmentedLink href="#clocks" label="Uhren" count={2} aria-current="page" isCurrent={false} />
           <SegmentedLink href="#diary" label="Tagebuch" count={3} />
           <SegmentedLink href="#decisions" label="Zu entscheiden" count={2} />
         </SegmentedNav>
-      </Row>
+      </StageRow>
     </>
   );
 }

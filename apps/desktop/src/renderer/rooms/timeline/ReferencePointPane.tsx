@@ -123,7 +123,7 @@ function ReferenceTimeOriginChoice(props: {
       })}
       value={props.referenceTimeOrigin}
       onChange={props.onChange}
-      options={referenceTimeOrigins.map((referenceTimeOrigin) => ({
+      choices={referenceTimeOrigins.map((referenceTimeOrigin) => ({
         value: referenceTimeOrigin,
         label: i18n._(REFERENCE_TIME_ORIGINS[referenceTimeOrigin]),
       }))}

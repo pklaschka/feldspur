@@ -52,7 +52,7 @@ const CONTEXT_TEXT_ID = "e-context-text";
 
 const CONTEXT_BASE = {
   sourceId: null,
-  kind: "diary",
+  sourceKind: "diary",
   personName: "TA",
   made: "",
   notedAtPlainTimeString: null,
@@ -64,10 +64,10 @@ const CONTEXT: ContextView[] = [
   {
     ...CONTEXT_BASE,
     key: `entry:${CONTEXT_TEXT_ID}`,
-    position: 1,
+    contextPosition: 1,
     diaryEntryId: CONTEXT_TEXT_ID,
     title: "Zwischenstand",
-    mode: "full",
+    contextMode: "full",
     text: "Nach dem zweiten Besuch: Die Enge am Durchgang ist das Thema fast aller Gespräche.",
     textEditable: true,
     canReturn: false,
@@ -76,10 +76,10 @@ const CONTEXT: ContextView[] = [
   {
     ...CONTEXT_BASE,
     key: `entry:${CONTEXT_DIARY_ENTRY_ON_SCAN_SPREAD.id}`,
-    position: 2,
+    contextPosition: 2,
     diaryEntryId: CONTEXT_DIARY_ENTRY_ON_SCAN_SPREAD.id,
     title: "Lageplan",
-    mode: "scan",
+    contextMode: "scan",
     text: "",
     textEditable: false,
     canReturn: true,
@@ -108,7 +108,7 @@ export const TRANSCRIPTION_VIEW: SessionView = {
   diaryEntries: [
     ...DIARY_VIEW.diaryEntries.map((diaryEntry) =>
       TRANSCRIBED_DIARY_ENTRY_IDS.has(diaryEntry.id)
-        ? { ...diaryEntry, isTranscribed: true, mode: "full" as const, fullText: SPOKEN_TEXTS[2]! }
+        ? { ...diaryEntry, isTranscribed: true, diaryEntryMode: "full" as const, fullText: SPOKEN_TEXTS[2]! }
         : diaryEntry,
     ),
     {
@@ -118,7 +118,7 @@ export const TRANSCRIPTION_VIEW: SessionView = {
       label: "K 1",
       title: "Zwischenstand",
       contextPosition: 1,
-      mode: "full",
+      diaryEntryMode: "full",
       fullText: CONTEXT[0]!.text,
       frames: [],
     },
@@ -129,6 +129,6 @@ export const TRANSCRIPTION_VIEW: SessionView = {
 /** The same session before any context item exists. */
 export const TRANSCRIPTION_VIEW_WITHOUT_CONTEXT: SessionView = {
   ...TRANSCRIPTION_VIEW,
-  diaryEntries: TRANSCRIPTION_VIEW.diaryEntries.filter((diaryEntry) => diaryEntry.kind !== "context"),
+  diaryEntries: TRANSCRIPTION_VIEW.diaryEntries.filter((diaryEntry) => diaryEntry.diaryEntryKind !== "context"),
   context: [],
 };

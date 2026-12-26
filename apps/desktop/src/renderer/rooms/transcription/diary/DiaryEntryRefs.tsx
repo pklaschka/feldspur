@@ -86,7 +86,7 @@ function RefChip(props: { sessionId: string; context: ContextView; contextName: 
       sessionId={props.sessionId}
       subjectSearch={getContextSubjectSearch(props.context)}
       label={contextLabel}
-      name={props.contextName}
+      subjectName={props.contextName}
     >
       <IconButton
         icon="close"

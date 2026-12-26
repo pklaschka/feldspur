@@ -56,11 +56,11 @@ export function CalendarRow(props: CalendarRowProps) {
       </Checkbox>
       {/* The session without a room: the router opens its first room. */}
       <Link to="/session/$sessionId" params={{ sessionId: session.sessionId }} className={styles.session}>
-        <span className={styles.title}>{session.title}</span>
-        <span className={styles.day}>
+        <strong className={styles.title}>{session.title}</strong>
+        <small className={styles.day}>
           <time dateTime={session.date}>{sessionDateText}</time>
           {session.place && ` · ${session.place}`}
-        </span>
+        </small>
       </Link>
       <CalendarTrack {...props} sessionLabel={sessionLabel} />
       <CalendarSessionFacts session={session} />
@@ -139,9 +139,9 @@ function CalendarTrack(props: CalendarRowProps & { sessionLabel: string }) {
         <CalendarMarks session={session} axis={axis} />
       </span>
       {session.marks.length === 0 && (
-        <span className={styles.emptyTrackSentence}>
+        <small className={styles.emptyTrackSentence}>
           <Trans>Noch nichts auf der Zeitachse</Trans>
-        </span>
+        </small>
       )}
       <span aria-hidden="true" data-pointer className={styles.pointer} />
     </button>
@@ -157,7 +157,7 @@ function CalendarMarks(props: { session: OverviewSession; axis: Axis }): ReactNo
   const { session, axis } = props;
   return session.marks.map((calendarMark, markIndex) => {
     const startAxisPercent = getAxisPercent(axis, getFromDayStartMs(session.date, calendarMark.startPlainDateTimeMs));
-    const isRecording = calendarMark.kind === "audio" || calendarMark.kind === "video";
+    const isRecording = calendarMark.calendarMarkKind === "audio" || calendarMark.calendarMarkKind === "video";
     const endAxisPercent = isRecording
       ? getAxisPercent(axis, getFromDayStartMs(session.date, calendarMark.endPlainDateTimeMs))
       : undefined;
@@ -165,7 +165,7 @@ function CalendarMarks(props: { session: OverviewSession; axis: Axis }): ReactNo
     return (
       <CalendarMarkSign
         key={markIndex}
-        kind={calendarMark.kind}
+        calendarMarkKind={calendarMark.calendarMarkKind}
         startAxisPercent={startAxisPercent}
         endAxisPercent={endAxisPercent}
       />

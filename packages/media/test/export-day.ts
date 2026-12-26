@@ -64,7 +64,7 @@ export async function createExportDay(): Promise<ExportDay> {
   makePhoto(join(rawFolder, "IMG_20260914_101503.jpg"), "0x8a4fbf");
   makeDiaryPage(join(rawFolder, "Tagebuch_S01.jpg"), 1);
   const projectPath = join(folder, "Projekt.feldspur");
-  const store = ProjectStore.create(projectPath, { name: "Test" });
+  const store = ProjectStore.create(projectPath, { projectName: "Test" });
   const sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14" }).id;
   applyImport(store, sessionId, await scanPaths([rawFolder]));
   const day = { folder, rawFolder, outFolder: join(folder, "Ausgabe"), projectPath, store, sessionId };
@@ -73,7 +73,7 @@ export async function createExportDay(): Promise<ExportDay> {
     sessionId,
     frames: [{ sourceId: findSource(day, "Tagebuch_S01.jpg").id, x: 0, y: 0, width: 1, height: 0.5 }],
     notedAtPlainDateTimeMs: Date.UTC(2026, 8, 14, 10, 15, 2),
-    mode: "short",
+    diaryEntryMode: "short",
     shortText: "Ankunft",
   });
   return day;
@@ -126,12 +126,12 @@ const findRecordOfOutFolder = ({ store, sessionId, outFolder }: ExportDay) =>
 /** Exports as the app does: options from the settings, with the session's last export in the same folder. */
 export async function exportDay(
   day: ExportDay,
-  settings: ExportSettings = DAY_SETTINGS,
+  exportSettings: ExportSettings = DAY_SETTINGS,
   options: ExportOptions = {},
 ): Promise<ExportResult> {
   const { store, sessionId, outFolder } = day;
   const lastExport = findRecordOfOutFolder(day);
-  const fingerprint = getExportFingerprint(store, sessionId, settings);
+  const fingerprint = getExportFingerprint(store, sessionId, exportSettings);
   const saveRecord = (record: {
     files: string[];
     reusableFileKeys: ReusableFileKeys;
@@ -142,7 +142,7 @@ export async function exportDay(
       exportedAt: new Date().toISOString(),
       folder: outFolder,
       durationMs: 1000,
-      options: settings,
+      exportSettings,
       fingerprint,
       isIncomplete: true,
       files: record.files,
@@ -150,23 +150,23 @@ export async function exportDay(
       fileStamps: record.fileStamps,
     });
   const result = await exportSession(store, sessionId, outFolder, {
-    video: settings.video,
-    viewer: settings.viewer,
-    resolve: settings.resolve,
-    readme: settings.readme,
-    manifest: settings.manifest,
-    roCrate: settings.roCrate,
-    originals: settings.originals,
-    changeLog: settings.changeLog ? "Zeit;Was\r\n" : undefined,
-    audioMixSetting: settings.mixAudio ? "all" : "main",
-    deviceTracks: settings.deviceTracks,
+    video: exportSettings.video,
+    viewer: exportSettings.viewer,
+    resolve: exportSettings.resolve,
+    readme: exportSettings.readme,
+    manifest: exportSettings.manifest,
+    roCrate: exportSettings.roCrate,
+    originals: exportSettings.originals,
+    changeLog: exportSettings.changeLog ? "Zeit;Was\r\n" : undefined,
+    audioMixSetting: exportSettings.mixAudio ? "all" : "main",
+    deviceTracks: exportSettings.deviceTracks,
     format: toValidMontageFormat({
-      height: settings.videoHeight,
-      fps: settings.videoFps,
-      quality: settings.videoQuality,
+      height: exportSettings.videoHeight,
+      fps: exportSettings.videoFps,
+      quality: exportSettings.videoQuality,
     }),
     overlay: drawNothing,
-    ...getSessionTranscriptOptions(store, sessionId, settings.realtime ? "realtime" : "episodes"),
+    ...getSessionTranscriptOptions(store, sessionId, exportSettings.realtime ? "realtime" : "episodes"),
     previousExport: lastExport ?? undefined,
     onFolderStateChange: saveRecord,
     ...options,
@@ -177,10 +177,10 @@ export async function exportDay(
 }
 
 /** What the room “Ausgabe” announces for the next export, by kind. */
-export function getNextActions(day: ExportDay, settings: ExportSettings = DAY_SETTINGS) {
+export function getNextActions(day: ExportDay, exportSettings: ExportSettings = DAY_SETTINGS) {
   const { store, sessionId, outFolder } = day;
   const plannedFiles = planExportFiles(store, sessionId, {
-    settings,
+    exportSettings,
     lastExport: findRecordOfOutFolder(day),
     sessionExportFolder: outFolder,
   });

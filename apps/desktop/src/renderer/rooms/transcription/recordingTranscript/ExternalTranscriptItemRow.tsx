@@ -1,3 +1,4 @@
+import type { SourceKind } from "@feldspur/core";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
@@ -95,7 +96,7 @@ export const ExternalTranscriptItemRow = memo(function ExternalTranscriptItemRow
             </RecordingPointTime>
           }
           label={externalTranscriptItem.source.label}
-          kind={externalTranscriptItem.source.kind}
+          sourceKind={externalTranscriptItem.source.sourceKind}
           text={transcriptLine.speaker ? `${transcriptLine.speaker}: ${transcriptLine.text}` : transcriptLine.text}
         />
       </Link>
@@ -104,18 +105,15 @@ export const ExternalTranscriptItemRow = memo(function ExternalTranscriptItemRow
 }, isSameExternalTranscriptItemRow);
 
 /** What stands in every such row: its time, the short label of where it comes from in that kind's colour, its text. */
-function ExternalTranscriptItemCells(props: {
-  time: ReactNode;
-  label: string;
-  kind: SourceView["kind"];
-  text: string;
-}) {
+function ExternalTranscriptItemCells(props: { time: ReactNode; label: string; sourceKind: SourceKind; text: string }) {
   return (
     <>
+      {/* plain: only the column; `props.time` brings its own `<time>` if it is a time of day */}
       <span className={styles.time}>{props.time}</span>
-      <b className={styles.label} data-kind={props.kind}>
+      <b className={styles.label} data-kind={props.sourceKind}>
         {props.label}
       </b>
+      {/* plain: the last column of the row, whose link says what it leads to */}
       <span className={styles.text}>{props.text}</span>
     </>
   );
@@ -146,7 +144,7 @@ function RecordingStartRow(props: {
             </RecordingPointTime>
           }
           label={startingSource.label}
-          kind={startingSource.kind}
+          sourceKind={startingSource.sourceKind}
           text={t({
             comment:
               "Row between the transcript lines at the time another recording (sound or video) begins, behind its short label like V-01, room “Transkription”",
@@ -183,7 +181,7 @@ function DiaryEntryRow(props: {
             notedAtPlainTimeString !== null && <time dateTime={notedAtPlainTimeString}>{notedAtPlainTimeString}</time>
           }
           label={diaryEntry.label}
-          kind="diary"
+          sourceKind="diary"
           text={
             diaryEntry.shortText ||
             diaryEntry.fullText ||
@@ -220,7 +218,7 @@ function PhotoRow(props: { sessionId: string; source: SourceView; photo: SourceV
             </RecordingPointTime>
           }
           label={photo.label}
-          kind="photo"
+          sourceKind="photo"
           text={
             photo.imageDescription ||
             t({

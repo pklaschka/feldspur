@@ -38,26 +38,31 @@ describe("Session transcript by episodes", () => {
     const base = { sessionId, deviceId: device.id, originalPath: "/x", sizeBytes: 1, metadata: {} };
     const audio = store.addSource({
       ...base,
-      kind: "audio",
+      sourceKind: "audio",
       fileName: "REC.m4a",
       sha256: fakeSha256(1),
       durationMs: 600_000,
     });
     const photo = store.addSource({
       ...base,
-      kind: "photo",
+      sourceKind: "photo",
       fileName: "IMG.jpg",
       sha256: fakeSha256(2),
       durationMs: null,
     });
     const page = store.addSource({
       ...base,
-      kind: "diary",
+      sourceKind: "diary",
       fileName: "S01.jpg",
       sha256: fakeSha256(3),
       durationMs: null,
     });
-    const evidence = { kind: "metadata" as const, clock: "device" as const, uncertaintyMs: 1000, detail: "Metadaten" };
+    const evidence = {
+      evidenceKind: "metadata" as const,
+      clock: "device" as const,
+      uncertaintyMs: 1000,
+      detail: "Metadaten",
+    };
     store.addEvidence({ ...evidence, sourceId: audio.id, plainDateTimeMs: getPlainDateTimeMsAt(10, 15) });
     store.addEvidence({ ...evidence, sourceId: photo.id, plainDateTimeMs: getPlainDateTimeMsAt(10, 10) });
     // Noted before the photo: both fall on the interval card before the first recording.
@@ -65,7 +70,7 @@ describe("Session transcript by episodes", () => {
       sessionId,
       frames: [{ sourceId: page.id, scanPageIndex: 0, x: 0, y: 0, width: 1, height: 1 }],
       notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 5),
-      mode: "short",
+      diaryEntryMode: "short",
       shortText: "Ankunft",
     });
     // When: the session transcript is built by episodes
@@ -87,7 +92,7 @@ describe("Session whose recordings count as pauses throughout", () => {
     const audio = store.addSource({
       sessionId,
       deviceId: device.id,
-      kind: "audio",
+      sourceKind: "audio",
       fileName: "REC.m4a",
       originalPath: "/x",
       sizeBytes: 1,
@@ -97,7 +102,7 @@ describe("Session whose recordings count as pauses throughout", () => {
     });
     store.addEvidence({
       sourceId: audio.id,
-      kind: "metadata",
+      evidenceKind: "metadata",
       clock: "device",
       uncertaintyMs: 1000,
       detail: "Metadaten",
@@ -162,19 +167,24 @@ describe("Tail after the last event", () => {
     const base = { sessionId, deviceId: device.id, originalPath: "/x", sizeBytes: 1, metadata: {} };
     const audio = store.addSource({
       ...base,
-      kind: "audio",
+      sourceKind: "audio",
       fileName: "REC.m4a",
       sha256: fakeSha256(1),
       durationMs: 600_000,
     });
     const photo = store.addSource({
       ...base,
-      kind: "photo",
+      sourceKind: "photo",
       fileName: "IMG.jpg",
       sha256: fakeSha256(2),
       durationMs: null,
     });
-    const evidence = { kind: "metadata" as const, clock: "device" as const, uncertaintyMs: 1000, detail: "Metadaten" };
+    const evidence = {
+      evidenceKind: "metadata" as const,
+      clock: "device" as const,
+      uncertaintyMs: 1000,
+      detail: "Metadaten",
+    };
     store.addEvidence({ ...evidence, sourceId: audio.id, plainDateTimeMs: getPlainDateTimeMsAt(10, 15) });
     store.addEvidence({ ...evidence, sourceId: photo.id, plainDateTimeMs: getPlainDateTimeMsAt(10, 24, 50) });
     // When: the session transcript is built in real time
@@ -197,19 +207,24 @@ describe("Photos in the session transcript", () => {
     const base = { sessionId, deviceId: device.id, originalPath: "/x", sizeBytes: 1, metadata: {} };
     const audio = store.addSource({
       ...base,
-      kind: "audio",
+      sourceKind: "audio",
       fileName: "REC.m4a",
       sha256: fakeSha256(1),
       durationMs: 600_000,
     });
     const photo = store.addSource({
       ...base,
-      kind: "photo",
+      sourceKind: "photo",
       fileName: "IMG.jpg",
       sha256: fakeSha256(2),
       durationMs: null,
     });
-    const evidence = { kind: "metadata" as const, clock: "device" as const, uncertaintyMs: 1000, detail: "Metadaten" };
+    const evidence = {
+      evidenceKind: "metadata" as const,
+      clock: "device" as const,
+      uncertaintyMs: 1000,
+      detail: "Metadaten",
+    };
     store.addEvidence({ ...evidence, sourceId: audio.id, plainDateTimeMs: getPlainDateTimeMsAt(10, 15) });
     store.addEvidence({ ...evidence, sourceId: photo.id, plainDateTimeMs: getPlainDateTimeMsAt(10, 20) });
     const getPhotoEntry = () => createSessionTranscript(store, sessionId).entries.find(({ kind }) => kind === "photo")!;
@@ -229,7 +244,7 @@ describe("Photos in the session transcript", () => {
     // When: a second photo of the same goes below it
     const furtherPhoto = store.addSource({
       ...base,
-      kind: "photo",
+      sourceKind: "photo",
       fileName: "IMG_2.jpg",
       sha256: fakeSha256(3),
       durationMs: null,
@@ -268,7 +283,7 @@ describe("Diary entries in the session transcript", () => {
       originalPath: "/x",
       sizeBytes: 1,
       metadata: {},
-      kind: "diary",
+      sourceKind: "diary",
       fileName: "S01.jpg",
       sha256: fakeSha256(1),
       durationMs: null,
@@ -278,14 +293,14 @@ describe("Diary entries in the session transcript", () => {
       sessionId,
       frames: [{ sourceId: page.id, scanPageIndex: 0, x: 0, y: 0, width: 0.7, height: 0.3 }],
       notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 5),
-      mode: "short",
+      diaryEntryMode: "short",
       shortText: "Ankunft",
     });
     store.addDiaryEntry({
       sessionId,
       frames: [{ sourceId: page.id, scanPageIndex: 0, x: 0.75, y: 0, width: 0.25, height: 0.2 }],
       notedAtPlainDateTimeMs: null,
-      mode: "short",
+      diaryEntryMode: "short",
       shortText: "Regen",
       marginNoteOfDiaryEntryId: entry.id,
     });
@@ -293,18 +308,18 @@ describe("Diary entries in the session transcript", () => {
       sessionId,
       frames: [],
       notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 30),
-      mode: "short",
+      diaryEntryMode: "short",
       shortText: "Nachgetragen",
     });
     // When: the session transcript is built
     const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode: "realtime" });
     // Then: the margin note stands below its entry with its frame, and is no line of its own
-    const diaryLines = sessionTranscript.entries.filter((transcriptEntry) => transcriptEntry.kind === "diary");
-    expect(diaryLines.map((diaryLine) => [diaryLine.head, diaryLine.body])).toEqual([
+    const diaryEntryLines = sessionTranscript.entries.filter((transcriptEntry) => transcriptEntry.kind === "diary");
+    expect(diaryEntryLines.map((diaryEntryLine) => [diaryEntryLine.head, diaryEntryLine.body])).toEqual([
       ["Tagebuch T-01 · S. A1 (Tagebuch)", "Kurzform: Ankunft\nRandnotiz: Kurzform: Regen"],
       ["Tagebuch", "Kurzform: Nachgetragen"],
     ]);
-    expect(diaryLines[0]!.images.map((image) => image.diaryEntryFrame?.x)).toEqual([0, 0.75]);
+    expect(diaryEntryLines[0]!.images.map((image) => image.diaryEntryFrame?.x)).toEqual([0, 0.75]);
     store.close();
   });
 
@@ -320,7 +335,7 @@ describe("Diary entries in the session transcript", () => {
       originalPath: "/x",
       sizeBytes: 1,
       metadata: {},
-      kind: "diary",
+      sourceKind: "diary",
       fileName: "S01.jpg",
       sha256: fakeSha256(1),
       durationMs: null,
@@ -330,7 +345,7 @@ describe("Diary entries in the session transcript", () => {
         sessionId,
         frames: [{ sourceId: page.id, scanPageIndex: 0, x: 0, y: top, width: 0.6, height: 0.1 }],
         notedAtPlainDateTimeMs: notedAt,
-        mode: "short",
+        diaryEntryMode: "short",
         shortText,
         ...(marginNoteOfDiaryEntryId ? { marginNoteOfDiaryEntryId } : {}),
       });
@@ -342,10 +357,10 @@ describe("Diary entries in the session transcript", () => {
     // When: the session transcript is built
     const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode: "realtime" });
     // Then: the margin notes and the entries noted at the same time stand from top to bottom, as the task lists them
-    const diaryBodies = sessionTranscript.entries
+    const diaryEntryBodies = sessionTranscript.entries
       .filter((transcriptEntry) => transcriptEntry.kind === "diary")
-      .map((diaryLine) => diaryLine.body);
-    expect(diaryBodies).toEqual([
+      .map((diaryEntryLine) => diaryEntryLine.body);
+    expect(diaryEntryBodies).toEqual([
       "Kurzform: Oben\nRandnotiz: Kurzform: Erste Randnotiz\nRandnotiz: Kurzform: Zweite Randnotiz",
       "Kurzform: Mitte",
       "Kurzform: Unten",
@@ -371,7 +386,7 @@ describe("The period a diary entry refers to", () => {
       const recording = store.addSource({
         sessionId,
         deviceId,
-        kind: "audio",
+        sourceKind: "audio",
         originalPath: "/x",
         fileName: `REC${hours}.m4a`,
         sizeBytes: 1,
@@ -380,7 +395,7 @@ describe("The period a diary entry refers to", () => {
       });
       store.addEvidence({
         sourceId: recording.id,
-        kind: "manual",
+        evidenceKind: "manual",
         clock: "reference",
         plainDateTimeMs: getPlainDateTimeMsAt(hours, 0),
         uncertaintyMs: 0,

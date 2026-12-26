@@ -15,10 +15,10 @@ import { getSessionView } from "../view.ts";
 import { requireStore, requireStillOpen } from "../state.ts";
 import { IPC, type FeldspurApi } from "../../shared/api.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
-import { defineErrors, type ErrorsOf, input } from "@feldspur/core/errors";
+import { defineErrors, type ErrorsOf, defineInputError } from "@feldspur/core/errors";
 
 const E = defineErrors("main/ipc/device-clock", {
-  timeZoneUnknown: input<{ given: string }>(),
+  timeZoneUnknown: defineInputError<{ given: string }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type DeviceClockIpcErrors = ErrorsOf<typeof E>;

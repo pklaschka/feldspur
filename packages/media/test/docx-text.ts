@@ -26,7 +26,7 @@ export function createFakeSessionTranscript(
     },
     entries,
     context,
-    input: { session: { id: "session-1" } },
+    timelineInput: { session: { id: "session-1" } },
   } as unknown as SessionTranscript;
 }
 

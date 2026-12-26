@@ -23,7 +23,7 @@ function formatEmbeddedImageHtml(imageRef: ImageRef, still: Still | null, captio
     const pageText = imageRef.diaryEntryFrame ? `S. ${imageRef.diaryEntryFrame.scanPageIndex + 1} ` : "";
     return `<span class="no-image">${escapeHtml(`[Scan ${pageText}nicht eingebettet, siehe Originaldatei]`)}</span>`;
   }
-  const source = `data:image/jpeg;base64,${still.data.toString("base64")}`;
+  const source = `data:image/jpeg;base64,${still.jpegData.toString("base64")}`;
   return `<button class="image" type="button" aria-label="Bild vergrößern: ${escapeHtml(caption)}"><img src="${source}" width="${still.width}" height="${still.height}" alt="${escapeHtml(imageRef.imageDescription ?? caption)}" loading="lazy" decoding="async"></button>`;
 }
 

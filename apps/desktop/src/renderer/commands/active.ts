@@ -5,9 +5,9 @@
  */
 import type { Command } from "./define.ts";
 
-type Handler = () => void;
+type CommandHandler = () => void;
 
-const handlers = new Map<string, Handler[]>();
+const handlers = new Map<string, CommandHandler[]>();
 const listeners = new Set<() => void>();
 
 function notifyListeners(): void {
@@ -18,7 +18,7 @@ function notifyListeners(): void {
  * Attaches a handler to a command and returns the function for detaching it. If two components attach to the same
  * command, the one attached last applies (such as a sheet above the room) until it detaches again.
  */
-export function attachHandler(command: Command, handler: Handler): () => void {
+export function attachHandler(command: Command, handler: CommandHandler): () => void {
   handlers.set(command.id, [...(handlers.get(command.id) ?? []), handler]);
   notifyListeners();
   return () => {

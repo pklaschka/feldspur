@@ -62,6 +62,7 @@ export function PreviewLead(props: { sessionView: SessionView; headingId: string
       <div className={styles.gapSwitch}>
         {isReasonShown && (
           <p className={styles.lockedReason}>
+            {/* plain: the sentence the locked switch names as its description, without the link behind it */}
             <span id={lockedReasonId}>
               <Trans comment="Room “Vorschau”, before the locked switch “Zwischenzeiten überspringen”: why it is locked; a link “Auf der Zeitachse einschalten” follows">
                 Dieser Einsatz bildet keine Episoden.

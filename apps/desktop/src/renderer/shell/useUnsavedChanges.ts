@@ -28,7 +28,7 @@ export interface UnsavedChanges {
   closeSavedAgainBand: () => void;
 }
 
-/** What the frame's `useUnsavedChanges` holds, for the band on each page (`Page`); null outside the frame. */
+/** What the frame's `useUnsavedChanges` holds, for the band on each page (`AppPage`); null outside the frame. */
 export const UnsavedChangesContext = createContext<UnsavedChanges | null>(null);
 
 /**
@@ -57,7 +57,7 @@ export function formatUnsavedChangesBandTexts(band: UnsavedChangesBand, i18n: I1
     };
   }
   const unsavedCount = band.unsavedChanges.length;
-  const stepLabel = band.unsavedChanges[0]!.values.step;
+  const stepLabel = band.unsavedChanges[0]!.saveFailure.stepLabel;
   const newestChange = band.unsavedChanges.at(-1)!;
   return {
     lead: i18n._(

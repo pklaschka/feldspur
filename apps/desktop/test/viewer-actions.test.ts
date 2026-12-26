@@ -165,7 +165,7 @@ function getAppBodyHtml(): string {
     notedAtPlainDateTimeMs: null,
     role: "context",
     title: "Lageplan",
-    mode: "short",
+    diaryEntryMode: "short",
     shortText: "Plan des Markts",
   });
   const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode: "realtime" });
@@ -212,8 +212,8 @@ function showViewer(
     segments,
     audio: ["Mischung", "Audiorekorder ZOOM", "Kamera Stativ"],
     lanes: [
-      { title: "Audiorekorder ZOOM", kind: "audio", ref: true, audio: 1, clips: [] },
-      { title: "Kamera Stativ", kind: "video", ref: false, audio: 2, clips: [] },
+      { title: "Audiorekorder ZOOM", sourceKind: "audio", ref: true, audio: 1, clips: [] },
+      { title: "Kamera Stativ", sourceKind: "video", ref: false, audio: 2, clips: [] },
     ],
     diaryEntryReferredRanges,
     sessionStartText,
@@ -374,15 +374,15 @@ describe("Viewer: buttons « » and the timeline", () => {
   it("marks one current line also after its kind was hidden and shown again", () => {
     const { viewer } = showViewer();
     viewer.seek(60);
-    const getCurrentLineIndexes = () =>
+    const getCurrentLineIndices = () =>
       [...document.querySelectorAll<HTMLElement>('#transcript [aria-current="true"]')].map(({ dataset }) => dataset.i);
-    expect(getCurrentLineIndexes()).toEqual(["1"]);
+    expect(getCurrentLineIndices()).toEqual(["1"]);
     const kindCheckbox = document.querySelector<HTMLInputElement>('#chips input[data-k="line"]')!;
     kindCheckbox.click();
     kindCheckbox.click();
-    expect(getCurrentLineIndexes()).toEqual(["1"]);
+    expect(getCurrentLineIndices()).toEqual(["1"]);
     viewer.seek(450);
-    expect(getCurrentLineIndexes()).toEqual(["2"]);
+    expect(getCurrentLineIndices()).toEqual(["2"]);
   });
 
   it.each`

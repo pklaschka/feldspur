@@ -4,20 +4,20 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 import type { SessionView, SourceView } from "../src/shared/api.ts";
-import { VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { createSourceView } from "../src/renderer/gallery/material-fixture.ts";
 import { findUnsyncedDeviceOf, isPlacementUncertain } from "../src/renderer/session/index.ts";
 
-const PHOTO = { id: "photo", label: "F-01", kind: "photo", fileName: "IMG_0230.jpg" } as const;
+const PHOTO = { id: "photo", label: "F-01", sourceKind: "photo", fileName: "IMG_0230.jpg" } as const;
 
 describe("the placement of a file", () => {
   it.each`
-    status        | isUncertain
-    ${"check"}    | ${true}
-    ${"ok"}       | ${false}
-    ${"unplaced"} | ${false}
-  `("with the status “$status” is uncertain: $isUncertain", ({ status, isUncertain }) => {
-    expect(isPlacementUncertain(createSourceView({ ...PHOTO, status }))).toBe(isUncertain);
+    placementStatus | isUncertain
+    ${"check"}      | ${true}
+    ${"ok"}         | ${false}
+    ${"unplaced"}   | ${false}
+  `("with the status “$placementStatus” is uncertain: $isUncertain", ({ placementStatus, isUncertain }) => {
+    expect(isPlacementUncertain(createSourceView({ ...PHOTO, placementStatus }))).toBe(isUncertain);
   });
 });
 
@@ -26,11 +26,11 @@ describe("the device whose clock keeps a file uncertain", () => {
     ...PHOTO,
     deviceId: "camera",
     placementClock: "device",
-    status: "check",
+    placementStatus: "check",
   });
   const getViewWithCamera = (change: Partial<SessionView["devices"][number]>): SessionView => ({
-    ...VIEW,
-    devices: VIEW.devices.map((device) =>
+    ...SESSION_VIEW,
+    devices: SESSION_VIEW.devices.map((device) =>
       device.id === "camera" ? { ...device, isReference: false, offsetMs: null, ...change } : device,
     ),
   });
