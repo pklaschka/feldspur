@@ -95,6 +95,66 @@ export function HitList(props: {
   );
 }
 
+/**
+ * The line below the list: how many hits, that more exist than are shown, or that there are none and where was
+ * searched. A live region, so a screen reader hears the result without leaving the field.
+ *
+ * The region is one element that stays while only its text and look change: a region that is put in with its text
+ * already inside is often not announced.
+ *
+ * @param props.hitCount Number of hits found.
+ * @param props.shownCount Number of hits in the list; smaller than `hitCount` when the list was cut off.
+ * @param props.sessionCount Number of sessions searched; 1 means “this session”.
+ */
+export function SearchStatus(props: {
+  searchedQuery: string;
+  hitCount: number;
+  shownCount: number;
+  sessionCount: number;
+}) {
+  const trimmedQuery = props.searchedQuery.trim();
+  const { hitCount, shownCount, sessionCount } = props;
+  const isNothingFound = trimmedQuery !== "" && hitCount === 0;
+  const isCut = hitCount > shownCount;
+  return (
+    <div data-state={isNothingFound ? "nothing" : isCut ? "cut" : "counted"} className={styles.status}>
+      {/* The plain count is for screen readers only: the eye sees the list. */}
+      <output data-visually-hidden={!(isNothingFound || isCut) || undefined}>
+        {!trimmedQuery ? null : isNothingFound ? (
+          <NothingFoundSentence trimmedQuery={trimmedQuery} sessionCount={sessionCount} />
+        ) : isCut ? (
+          <Trans comment="Search: below a list that was cut off; {shownCount} hits are listed, {hitCount} were found">
+            Erste {shownCount} von {hitCount} Treffern. Grenze die Suche ein, zum Beispiel mit einer Uhrzeit.
+          </Trans>
+        ) : (
+          <Plural
+            comment="Search, for screen readers below the list: how many hits were found"
+            value={hitCount}
+            one="# Treffer."
+            other="# Treffer."
+          />
+        )}
+      </output>
+      {isNothingFound && (
+        <p className={styles.searched}>
+          {sessionCount === 1 ? (
+            <Trans comment="Search, below “nothing found”: what was searched">
+              Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden dieses Einsatzes.
+            </Trans>
+          ) : (
+            <Plural
+              comment="Search, below “nothing found”: what was searched; #: how many sessions"
+              value={sessionCount}
+              one="Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden des einen Einsatzes."
+              other="Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden aller # Einsätze."
+            />
+          )}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** Above the hits of one session: its day and name, and how many hits it has. */
 function HitGroupHeading(props: {
   headingId: string;
@@ -162,66 +222,6 @@ function HitRow(props: {
           ),
         )}
       </span>
-    </div>
-  );
-}
-
-/**
- * The line below the list: how many hits, that more exist than are shown, or that there are none and where was
- * searched. A live region, so a screen reader hears the result without leaving the field.
- *
- * The region is one element that stays while only its text and look change: a region that is put in with its text
- * already inside is often not announced.
- *
- * @param props.hitCount Number of hits found.
- * @param props.shownCount Number of hits in the list; smaller than `hitCount` when the list was cut off.
- * @param props.sessionCount Number of sessions searched; 1 means “this session”.
- */
-export function SearchStatus(props: {
-  searchedQuery: string;
-  hitCount: number;
-  shownCount: number;
-  sessionCount: number;
-}) {
-  const trimmedQuery = props.searchedQuery.trim();
-  const { hitCount, shownCount, sessionCount } = props;
-  const isNothingFound = trimmedQuery !== "" && hitCount === 0;
-  const isCut = hitCount > shownCount;
-  return (
-    <div data-state={isNothingFound ? "nothing" : isCut ? "cut" : "counted"} className={styles.status}>
-      {/* The plain count is for screen readers only: the eye sees the list. */}
-      <output data-visually-hidden={!(isNothingFound || isCut) || undefined}>
-        {!trimmedQuery ? null : isNothingFound ? (
-          <NothingFoundSentence trimmedQuery={trimmedQuery} sessionCount={sessionCount} />
-        ) : isCut ? (
-          <Trans comment="Search: below a list that was cut off; {shownCount} hits are listed, {hitCount} were found">
-            Erste {shownCount} von {hitCount} Treffern. Grenze die Suche ein, zum Beispiel mit einer Uhrzeit.
-          </Trans>
-        ) : (
-          <Plural
-            comment="Search, for screen readers below the list: how many hits were found"
-            value={hitCount}
-            one="# Treffer."
-            other="# Treffer."
-          />
-        )}
-      </output>
-      {isNothingFound && (
-        <p className={styles.searched}>
-          {sessionCount === 1 ? (
-            <Trans comment="Search, below “nothing found”: what was searched">
-              Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden dieses Einsatzes.
-            </Trans>
-          ) : (
-            <Plural
-              comment="Search, below “nothing found”: what was searched; #: how many sessions"
-              value={sessionCount}
-              one="Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden des einen Einsatzes."
-              other="Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden aller # Einsätze."
-            />
-          )}
-        </p>
-      )}
     </div>
   );
 }

@@ -47,12 +47,6 @@ const REMEDIES_BY_CODE: Readonly<Record<string, readonly ExportFailureRemedy[]>>
   "media/export.projectFileInFolder": ["otherFolder", "retry"],
 };
 
-/** What the space is missing for, as far as the error says. */
-function getSpaceNeed(error: WireError): ExportSpaceNeed | null {
-  const { forWhat } = error.params;
-  return forWhat === "montageVideo" || forWhat === "originals" || forWhat === "workFolder" ? forWhat : null;
-}
-
 /** What the card of a failed export needs to know about its error. */
 export interface ExportFailureDiagnosis {
   /** Whether space is missing; the card then shows the sentence without a note around it. */
@@ -89,4 +83,10 @@ export function diagnoseExportFailure(
       (remedy !== "showPathToFix" || hasPathToFix),
   );
   return { isAboutSpace, spaceNeed, remedies, smallerVideoHeight: offersSmallerVideo ? smallerVideoHeight : null };
+}
+
+/** What the space is missing for, as far as the error says. */
+function getSpaceNeed(error: WireError): ExportSpaceNeed | null {
+  const { forWhat } = error.params;
+  return forWhat === "montageVideo" || forWhat === "originals" || forWhat === "workFolder" ? forWhat : null;
 }

@@ -6,17 +6,6 @@ import { type Id, type MontagePlan, type ResolveResult, type Source } from "@fel
 import { type ImageRef } from "./session-transcript.ts";
 import { createHash } from "node:crypto";
 
-// Without easily confused characters (0/O, 1/I).
-const ID_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
-
-/** The first `length` bytes of a SHA-1 as characters from `ID_ALPHABET`. */
-function toIdChars(json: unknown, length: number): string {
-  const bytes = createHash("sha1").update(JSON.stringify(json)).digest();
-  let id = "";
-  for (let index = 0; index < length; index++) id += ID_ALPHABET[bytes[index]! % ID_ALPHABET.length];
-  return id;
-}
-
 /**
  * Field names of a frame as they go into the montage ID. Frames used to store `w` and `h`; since migration 19 of the
  * project file they are `width` and `height`, and since migration 26 the scan page is `scanPageIndex`, not `page`, and
@@ -75,4 +64,15 @@ export function getMontageId(
     8,
   );
   return `FS-${id.slice(0, 4)}-${id.slice(4)}`;
+}
+
+// Without easily confused characters (0/O, 1/I).
+const ID_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+
+/** The first `length` bytes of a SHA-1 as characters from `ID_ALPHABET`. */
+function toIdChars(json: unknown, length: number): string {
+  const bytes = createHash("sha1").update(JSON.stringify(json)).digest();
+  let id = "";
+  for (let index = 0; index < length; index++) id += ID_ALPHABET[bytes[index]! % ID_ALPHABET.length];
+  return id;
 }

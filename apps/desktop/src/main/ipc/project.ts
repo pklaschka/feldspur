@@ -55,24 +55,6 @@ const E = defineErrors("main/ipc/project", {
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type ProjectIpcErrors = ErrorsOf<typeof E>;
 
-/**
- * Run undo/redo and assemble the result for the UI.
- *
- * @param sessionId The session open in the UI; its view comes back unless the step deleted it.
- */
-function stepThroughHistory(redo: boolean, sessionId: string | null): HistoryResult {
-  const store = requireStore();
-  const label = redo ? store.history.redo() : store.history.undo();
-  const sessionStillExists = sessionId && store.listSessions().some((session) => session.id === sessionId);
-  const sessionView = sessionStillExists ? getSessionView(store, sessionId) : null;
-  return {
-    label,
-    project: requireProjectInfo(),
-    sessionView,
-    historyTarget: label && sessionView ? findHistoryTarget(store.history.getLastTouchedRows(), sessionView) : null,
-  };
-}
-
 /** Registers the calls for the project, one group after the other. */
 export function registerProjectIpc(): void {
   registerHistoryIpc();
@@ -103,6 +85,24 @@ function registerHistoryIpc(): void {
     await writeFile(dialogResult.filePath, formatChangeLogCsv(requireStillOpen(store).history), "utf8");
     return dialogResult.filePath;
   });
+}
+
+/**
+ * Run undo/redo and assemble the result for the UI.
+ *
+ * @param sessionId The session open in the UI; its view comes back unless the step deleted it.
+ */
+function stepThroughHistory(redo: boolean, sessionId: string | null): HistoryResult {
+  const store = requireStore();
+  const label = redo ? store.history.redo() : store.history.undo();
+  const sessionStillExists = sessionId && store.listSessions().some((session) => session.id === sessionId);
+  const sessionView = sessionStillExists ? getSessionView(store, sessionId) : null;
+  return {
+    label,
+    project: requireProjectInfo(),
+    sessionView,
+    historyTarget: label && sessionView ? findHistoryTarget(store.history.getLastTouchedRows(), sessionView) : null,
+  };
 }
 
 /** Opening and creating a project file, and the list “Zuletzt geöffnet” (recent) with each project's last place. */

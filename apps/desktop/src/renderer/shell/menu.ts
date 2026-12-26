@@ -47,18 +47,6 @@ const TITLE = {
   // lingui-reset
 } as const satisfies Record<string, MessageDescriptor>;
 
-/** In a text field, these two entries act on the typing, as their keys do there. */
-const TEXT_EDIT = {
-  [EDIT_COMMANDS.undo.id]: "undo",
-  [EDIT_COMMANDS.redo.id]: "redo",
-} as const satisfies Record<string, TextEdit>;
-
-/** What the command with this id does to the typing in a text field; `undefined` for every other command. */
-function getTextEdit(id: string): TextEdit | undefined {
-  const textEditTable: Readonly<Record<string, TextEdit>> = TEXT_EDIT;
-  return Object.hasOwn(textEditTable, id) ? textEditTable[id] : undefined;
-}
-
 /** A line between groups of entries. */
 const SEPARATOR: MenuEntry = { kind: "separator" };
 
@@ -66,22 +54,6 @@ const SEPARATOR: MenuEntry = { kind: "separator" };
 interface MenuEntryMaker {
   toRoleEntry: (menuRole: MenuRole) => MenuEntry;
   toCommandEntry: (command: Command) => MenuEntry;
-}
-
-/** Modifier keys that keep a key from typing: with one of them, a key in a text field is no input. */
-const NON_TYPING_MODIFIERS = new Set(["Mod", "Alt"]);
-
-/**
- * Whether the menu may show (and so on the Mac bind) this key. On macOS the menu takes every key the window did not
- * handle, and a focused field, button or switch leaves Space, Delete and Esc unhandled on purpose: typing a space in
- * a field would also start playing, Delete in a field would remove an anchor (Zuri's test, 20.12.2026). There, keys
- * without Mod or Alt stay out of the menu; the window binds them anyway (`commands/binding.ts`), and the help on keys
- * and the buttons still name them. Elsewhere the menu only shows its keys and binds none (`main/menu.ts`).
- *
- * @param key As registered: `Space`, `Mod+Shift+Z`.
- */
-function showsKeyInMenu(key: string, platform: KeyPlatform): boolean {
-  return platform !== "mac" || key.split("+").some((part) => NON_TYPING_MODIFIERS.has(part));
 }
 
 /**
@@ -120,6 +92,56 @@ export function getAppMenus(i18n: I18n, platform: KeyPlatform, active: ReadonlyS
     { label: i18n._(TITLE.window), role: "windowMenu", entries: [toRoleEntry("minimize"), toRoleEntry("close")] },
     { label: i18n._(TITLE.help), role: "help", entries: getHelpEntries(entryMaker, isMac) },
   ];
+}
+
+/** What choosing an entry does: run a command of the UI, or act on the typing in the focused text field. */
+export type MenuAction = { run: Command } | { edit: TextEdit };
+
+/**
+ * Decides what an entry chosen in the application menu does.
+ *
+ * @param id Id of the command, as the main process reports it.
+ * @param focused The element holding keyboard focus (`document.activeElement`).
+ * @returns `null` for an id that is no registered command.
+ */
+export function getMenuAction(id: string, focused: Element | null): MenuAction | null {
+  const command = ALL_COMMANDS.find((candidateCommand) => candidateCommand.id === id);
+  if (!command) return null;
+  const typingElement = findFocusedInFrames(focused);
+  // No `instanceof HTMLElement`: an element inside a frame is of that frame's classes, not of this window's.
+  const typing =
+    typingElement !== null &&
+    (typingElement.matches("input, textarea") || Reflect.get(typingElement, "isContentEditable") === true);
+  const textEdit = getTextEdit(id);
+  return textEdit && typing ? { edit: textEdit } : { run: command };
+}
+
+/** In a text field, these two entries act on the typing, as their keys do there. */
+const TEXT_EDIT = {
+  [EDIT_COMMANDS.undo.id]: "undo",
+  [EDIT_COMMANDS.redo.id]: "redo",
+} as const satisfies Record<string, TextEdit>;
+
+/** What the command with this id does to the typing in a text field; `undefined` for every other command. */
+function getTextEdit(id: string): TextEdit | undefined {
+  const textEditTable: Readonly<Record<string, TextEdit>> = TEXT_EDIT;
+  return Object.hasOwn(textEditTable, id) ? textEditTable[id] : undefined;
+}
+
+/** Modifier keys that keep a key from typing: with one of them, a key in a text field is no input. */
+const NON_TYPING_MODIFIERS = new Set(["Mod", "Alt"]);
+
+/**
+ * Whether the menu may show (and so on the Mac bind) this key. On macOS the menu takes every key the window did not
+ * handle, and a focused field, button or switch leaves Space, Delete and Esc unhandled on purpose: typing a space in
+ * a field would also start playing, Delete in a field would remove an anchor (Zuri's test, 20.12.2026). There, keys
+ * without Mod or Alt stay out of the menu; the window binds them anyway (`commands/binding.ts`), and the help on keys
+ * and the buttons still name them. Elsewhere the menu only shows its keys and binds none (`main/menu.ts`).
+ *
+ * @param key As registered: `Space`, `Mod+Shift+Z`.
+ */
+function showsKeyInMenu(key: string, platform: KeyPlatform): boolean {
+  return platform !== "mac" || key.split("+").some((part) => NON_TYPING_MODIFIERS.has(part));
 }
 
 /** The Mac's own menu of the app, in front of all others: about, hiding, and quitting. */
@@ -203,6 +225,48 @@ function getTranscriptionEditEntries(toCommandEntry: MenuEntryMaker["toCommandEn
   ];
 }
 
+/**
+ * The menu “Ansicht”: the overview and the rooms, the list “Offen”, the tasks of the time axis with the steps through
+ * the points to decide, the scan page of the task “Tagebuch” (paging, zoom, turning, magnifier), playback, the
+ * commands of the room “Vorschau”, the messages, and the size of the window's content.
+ */
+function getViewEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEntry[] {
+  return [
+    toCommandEntry(NAV_COMMANDS.overview),
+    ...Object.values(ROOM_COMMANDS).map(toCommandEntry),
+    toCommandEntry(NAV_COMMANDS.toggleOpenWorkSheet),
+    SEPARATOR,
+    toCommandEntry(TIMELINE_COMMANDS.showClocksTask),
+    toCommandEntry(TIMELINE_COMMANDS.showDiaryTask),
+    toCommandEntry(TIMELINE_COMMANDS.showDecisionsTask),
+    toCommandEntry(TIMELINE_COMMANDS.showNextDecisionPoint),
+    toCommandEntry(TIMELINE_COMMANDS.showPreviousDecisionPoint),
+    toCommandEntry(TIMELINE_COMMANDS.recordDecision),
+    SEPARATOR,
+    toCommandEntry(TIMELINE_COMMANDS.showPreviousScanPage),
+    toCommandEntry(TIMELINE_COMMANDS.showNextScanPage),
+    toCommandEntry(TIMELINE_COMMANDS.zoomScanPageIn),
+    toCommandEntry(TIMELINE_COMMANDS.zoomScanPageOut),
+    toCommandEntry(TIMELINE_COMMANDS.resetScanPageZoom),
+    toCommandEntry(TIMELINE_COMMANDS.rotateScanPage),
+    toCommandEntry(TIMELINE_COMMANDS.toggleScanPageMagnifier),
+    SEPARATOR,
+    toCommandEntry(TIMELINE_COMMANDS.togglePlayback),
+    toCommandEntry(TIMELINE_COMMANDS.closeFileInspector),
+    SEPARATOR,
+    ...getTranscriptionViewEntries(toCommandEntry),
+    SEPARATOR,
+    ...getPreviewViewEntries(toCommandEntry),
+    SEPARATOR,
+    toCommandEntry(NAV_COMMANDS.messages),
+    SEPARATOR,
+    toRoleEntry("zoomIn"),
+    toRoleEntry("zoomOut"),
+    toRoleEntry("resetZoom"),
+    toRoleEntry("togglefullscreen"),
+  ];
+}
+
 /** Playback and the ways through lines, diary entries and photos in the room “Transkription”. */
 function getTranscriptionViewEntries(toCommandEntry: MenuEntryMaker["toCommandEntry"]): MenuEntry[] {
   return [
@@ -250,48 +314,6 @@ function getPreviewViewEntries(toCommandEntry: MenuEntryMaker["toCommandEntry"])
   ];
 }
 
-/**
- * The menu “Ansicht”: the overview and the rooms, the list “Offen”, the tasks of the time axis with the steps through
- * the points to decide, the scan page of the task “Tagebuch” (paging, zoom, turning, magnifier), playback, the
- * commands of the room “Vorschau”, the messages, and the size of the window's content.
- */
-function getViewEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEntry[] {
-  return [
-    toCommandEntry(NAV_COMMANDS.overview),
-    ...Object.values(ROOM_COMMANDS).map(toCommandEntry),
-    toCommandEntry(NAV_COMMANDS.toggleOpenWorkSheet),
-    SEPARATOR,
-    toCommandEntry(TIMELINE_COMMANDS.showClocksTask),
-    toCommandEntry(TIMELINE_COMMANDS.showDiaryTask),
-    toCommandEntry(TIMELINE_COMMANDS.showDecisionsTask),
-    toCommandEntry(TIMELINE_COMMANDS.showNextDecisionPoint),
-    toCommandEntry(TIMELINE_COMMANDS.showPreviousDecisionPoint),
-    toCommandEntry(TIMELINE_COMMANDS.recordDecision),
-    SEPARATOR,
-    toCommandEntry(TIMELINE_COMMANDS.showPreviousScanPage),
-    toCommandEntry(TIMELINE_COMMANDS.showNextScanPage),
-    toCommandEntry(TIMELINE_COMMANDS.zoomScanPageIn),
-    toCommandEntry(TIMELINE_COMMANDS.zoomScanPageOut),
-    toCommandEntry(TIMELINE_COMMANDS.resetScanPageZoom),
-    toCommandEntry(TIMELINE_COMMANDS.rotateScanPage),
-    toCommandEntry(TIMELINE_COMMANDS.toggleScanPageMagnifier),
-    SEPARATOR,
-    toCommandEntry(TIMELINE_COMMANDS.togglePlayback),
-    toCommandEntry(TIMELINE_COMMANDS.closeFileInspector),
-    SEPARATOR,
-    ...getTranscriptionViewEntries(toCommandEntry),
-    SEPARATOR,
-    ...getPreviewViewEntries(toCommandEntry),
-    SEPARATOR,
-    toCommandEntry(NAV_COMMANDS.messages),
-    SEPARATOR,
-    toRoleEntry("zoomIn"),
-    toRoleEntry("zoomOut"),
-    toRoleEntry("resetZoom"),
-    toRoleEntry("togglefullscreen"),
-  ];
-}
-
 /** The menu “Hilfe”; outside the Mac it also holds “Über Feldspur”, which the Mac keeps in the app's own menu. */
 function getHelpEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker, isMac: boolean): MenuEntry[] {
   return [
@@ -316,26 +338,4 @@ function findFocusedInFrames(focused: Element | null): Element | null {
     innermost = frameDocument.activeElement;
   }
   return innermost;
-}
-
-/** What choosing an entry does: run a command of the UI, or act on the typing in the focused text field. */
-export type MenuAction = { run: Command } | { edit: TextEdit };
-
-/**
- * Decides what an entry chosen in the application menu does.
- *
- * @param id Id of the command, as the main process reports it.
- * @param focused The element holding keyboard focus (`document.activeElement`).
- * @returns `null` for an id that is no registered command.
- */
-export function getMenuAction(id: string, focused: Element | null): MenuAction | null {
-  const command = ALL_COMMANDS.find((candidateCommand) => candidateCommand.id === id);
-  if (!command) return null;
-  const typingElement = findFocusedInFrames(focused);
-  // No `instanceof HTMLElement`: an element inside a frame is of that frame's classes, not of this window's.
-  const typing =
-    typingElement !== null &&
-    (typingElement.matches("input, textarea") || Reflect.get(typingElement, "isContentEditable") === true);
-  const textEdit = getTextEdit(id);
-  return textEdit && typing ? { edit: textEdit } : { run: command };
 }

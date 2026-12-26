@@ -30,6 +30,37 @@ interface ControlAttributes {
   "aria-invalid"?: boolean | "true" | "false";
 }
 
+/** A label with its control, hint and error. */
+export function Field(props: FieldProps) {
+  const id = useId();
+  const errorElement = useAnnouncedError(Boolean(props.error));
+  const hintId = `${id}-hint`;
+  const errorId = `${id}-error`;
+  const describingIds = [props.error && errorId, props.hint && hintId].filter(Boolean).join(" ");
+  const describedBy = describingIds || undefined;
+  return (
+    <div className={cx(styles.field, LAYOUTS[props.layout ?? "stack"], props.className)}>
+      <label htmlFor={id} className={styles.label}>
+        {props.label}
+      </label>
+      <div className={styles.control}>
+        <FieldContext value={{ id, describedBy, invalid: Boolean(props.error) }}>{props.children}</FieldContext>
+        {props.error && (
+          <div id={errorId} ref={errorElement} className={styles.error}>
+            <Icon name="warning" />
+            <p>{props.error}</p>
+          </div>
+        )}
+        {props.hint && (
+          <p id={hintId} className={styles.hint}>
+            {props.hint}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /**
  * What a control inside a `Field` needs to be connected to label, hint and error. Outside a `Field` it returns what was
  * passed in; the control then needs an `aria-label`.
@@ -66,58 +97,6 @@ export interface FieldProps {
   children: ReactNode;
 }
 
-/** A moment, so the announcement does not talk over the name of the field focus just moved to. */
-const ANNOUNCE_DELAY_DURATION_MS = toMilliseconds({ milliseconds: 400 });
-
-/** Announces the text of an error when it appears or changes, but not one that was there from the start. */
-function useAnnouncedError(present: boolean) {
-  const element = useRef<HTMLParagraphElement>(null);
-  const last = useRef<string | null>(null);
-  // Syncs the live region with the error text as it stands in the page after each drawing.
-  useEffect(() => {
-    const text = present ? (element.current?.textContent ?? "") : "";
-    // First run: remember what is there without reading it out.
-    const first = last.current === null;
-    const changed = text !== last.current;
-    last.current = text;
-    if (first || !changed || !text) return;
-    const timer = setTimeout(() => announce(text), ANNOUNCE_DELAY_DURATION_MS);
-    return () => clearTimeout(timer);
-  });
-  return element;
-}
-
-/** A label with its control, hint and error. */
-export function Field(props: FieldProps) {
-  const id = useId();
-  const errorElement = useAnnouncedError(Boolean(props.error));
-  const hintId = `${id}-hint`;
-  const errorId = `${id}-error`;
-  const describingIds = [props.error && errorId, props.hint && hintId].filter(Boolean).join(" ");
-  const describedBy = describingIds || undefined;
-  return (
-    <div className={cx(styles.field, LAYOUTS[props.layout ?? "stack"], props.className)}>
-      <label htmlFor={id} className={styles.label}>
-        {props.label}
-      </label>
-      <div className={styles.control}>
-        <FieldContext value={{ id, describedBy, invalid: Boolean(props.error) }}>{props.children}</FieldContext>
-        {props.error && (
-          <div id={errorId} ref={errorElement} className={styles.error}>
-            <Icon name="warning" />
-            <p>{props.error}</p>
-          </div>
-        )}
-        {props.hint && (
-          <p id={hintId} className={styles.hint}>
-            {props.hint}
-          </p>
-        )}
-      </div>
-    </div>
-  );
-}
-
 /**
  * Several controls under one label, where `Field` holds exactly one: the people of a dataset, a list of free fields.
  * Laid out like a `Field`, so both stand in the same columns of a form. It is a `<fieldset>` named by its `<legend>`,
@@ -150,4 +129,25 @@ export function FieldGroup(props: {
       </div>
     </fieldset>
   );
+}
+
+/** A moment, so the announcement does not talk over the name of the field focus just moved to. */
+const ANNOUNCE_DELAY_DURATION_MS = toMilliseconds({ milliseconds: 400 });
+
+/** Announces the text of an error when it appears or changes, but not one that was there from the start. */
+function useAnnouncedError(present: boolean) {
+  const element = useRef<HTMLParagraphElement>(null);
+  const last = useRef<string | null>(null);
+  // Syncs the live region with the error text as it stands in the page after each drawing.
+  useEffect(() => {
+    const text = present ? (element.current?.textContent ?? "") : "";
+    // First run: remember what is there without reading it out.
+    const first = last.current === null;
+    const changed = text !== last.current;
+    last.current = text;
+    if (first || !changed || !text) return;
+    const timer = setTimeout(() => announce(text), ANNOUNCE_DELAY_DURATION_MS);
+    return () => clearTimeout(timer);
+  });
+  return element;
 }

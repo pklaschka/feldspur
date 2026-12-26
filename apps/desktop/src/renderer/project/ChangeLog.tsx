@@ -22,24 +22,6 @@ import { useProject } from "./useProject.ts";
 import { WithAside } from "./WithAside.tsx";
 import styles from "./ChangeLog.module.css";
 
-/** Saves the whole log as CSV, asked where with the system's dialog, and says where it went. */
-function useChangeLogSaveMutation() {
-  const { t } = useLingui();
-  const platform = usePlatform();
-  return useMutation({
-    mutationFn: () => platform.exportChangeLog(),
-    // A cancelled file dialog returns null; then nothing was saved and nothing is said.
-    onSuccess: (savedPath) =>
-      savedPath &&
-      showToast({
-        text: t({
-          comment: "Message after the change log was saved; {savedPath}: path of the file",
-          message: `Gespeichert: ${savedPath}`,
-        }),
-      }),
-  });
-}
-
 /**
  * The part “Änderungsprotokoll” of “Projekt und Datensatz” (design screen `projekt-protokoll`): every saved change to
  * the open project as a table, newest first, each with its time, the session it concerns, what was done and the
@@ -104,6 +86,24 @@ export function ChangeLog() {
       </Sheet>
     </WithAside>
   );
+}
+
+/** Saves the whole log as CSV, asked where with the system's dialog, and says where it went. */
+function useChangeLogSaveMutation() {
+  const { t } = useLingui();
+  const platform = usePlatform();
+  return useMutation({
+    mutationFn: () => platform.exportChangeLog(),
+    // A cancelled file dialog returns null; then nothing was saved and nothing is said.
+    onSuccess: (savedPath) =>
+      savedPath &&
+      showToast({
+        text: t({
+          comment: "Message after the change log was saved; {savedPath}: path of the file",
+          message: `Gespeichert: ${savedPath}`,
+        }),
+      }),
+  });
 }
 
 /** The steps as a table: when, which session, what was done, and the changes, folded in the last column. */
@@ -177,6 +177,29 @@ function ChangeLogPurposeNote() {
   );
 }
 
+/** One step as a row of the table; the last cell opens to show what the step changed. */
+function ChangeLogStepRow(props: { changeLogStep: ChangeLogStep; sessions: readonly ProjectSession[] }) {
+  const { i18n } = useLingui();
+  const { changeLogStep } = props;
+  return (
+    <tr>
+      <th scope="row" className={styles.stepTime}>
+        <time dateTime={changeLogStep.at}>{formatDateTime(changeLogStep.at, i18n.locale, true)}</time>
+      </th>
+      <td className={styles.session}>
+        <SessionNames sessionIds={changeLogStep.sessionIds} sessions={props.sessions} />
+      </td>
+      {/* Steps without a label of their own (collecting, audio sync) are named after what they changed. */}
+      <td className={styles.stepLabel} data-derived={!changeLogStep.label || undefined}>
+        {formatStepName(changeLogStep, i18n)}
+      </td>
+      <td>
+        <ChangeLogStepChanges changes={changeLogStep.changes} />
+      </td>
+    </tr>
+  );
+}
+
 /**
  * The sessions a step concerns, as the log names them: date and name (“14.09. Wochenmarkt”), “Projekt” for a step on
  * the whole project.
@@ -200,27 +223,4 @@ function SessionNames(props: { sessionIds: readonly string[]; sessions: readonly
       </Fragment>
     );
   });
-}
-
-/** One step as a row of the table; the last cell opens to show what the step changed. */
-function ChangeLogStepRow(props: { changeLogStep: ChangeLogStep; sessions: readonly ProjectSession[] }) {
-  const { i18n } = useLingui();
-  const { changeLogStep } = props;
-  return (
-    <tr>
-      <th scope="row" className={styles.stepTime}>
-        <time dateTime={changeLogStep.at}>{formatDateTime(changeLogStep.at, i18n.locale, true)}</time>
-      </th>
-      <td className={styles.session}>
-        <SessionNames sessionIds={changeLogStep.sessionIds} sessions={props.sessions} />
-      </td>
-      {/* Steps without a label of their own (collecting, audio sync) are named after what they changed. */}
-      <td className={styles.stepLabel} data-derived={!changeLogStep.label || undefined}>
-        {formatStepName(changeLogStep, i18n)}
-      </td>
-      <td>
-        <ChangeLogStepChanges changes={changeLogStep.changes} />
-      </td>
-    </tr>
-  );
 }

@@ -18,7 +18,6 @@ export const escapeHtml = (text: string) =>
  */
 export const formatKeyTooltipAttributes = (text: KeyTooltip["text"], ...parts: KeyTooltip["tooltipParts"]) =>
   `title="${escapeHtml(text)}" data-tooltip-parts="${escapeHtml(JSON.stringify(parts))}"`;
-const padTwoDigits = (value: number) => String(value).padStart(2, "0");
 
 /** Video time like “1:02:03”. */
 export function formatVideoTime(montageMs: number): string {
@@ -47,5 +46,8 @@ export const formatIconSvg = (kind: string) =>
 /** A drawing on the 16 grid as an icon; `className` only where the script or a rule must find this one. */
 export const formatSvg = (path: string, className = "svg-icon") =>
   `<svg class="${className}" viewBox="0 0 16 16" aria-hidden="true"><path d="${path}"/></svg>`;
+
+const padTwoDigits = (value: number) => String(value).padStart(2, "0");
+
 /** The “✕” that closes a dialog or the column “Kontext”. */
 export const CLOSE_ICON = formatSvg("m4 4 8 8M12 4l-8 8");

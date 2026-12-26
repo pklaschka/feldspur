@@ -60,16 +60,6 @@ export function takeUpOneTimeExportFolder(sessionId: string): void {
   if (oneTimeExportFolder) oneTimeExportFolder.isSetAside = false;
 }
 
-/** Whether the session's last export stopped (held, failed or cancelled) on its way into `folder`. */
-function hasStoppedIn(sessionId: string, folder: string): boolean {
-  const sessionExportOutcome = getSessionExportOutcome(sessionId);
-  return (
-    sessionExportOutcome !== null &&
-    sessionExportOutcome.outcomeKind !== "written" &&
-    isSamePath(sessionExportOutcome.targetExportFolder, folder)
-  );
-}
-
 /**
  * Sets the folders for this one time of these sessions aside while an export goes into another one.
  *
@@ -91,4 +81,14 @@ export function setAsideOneTimeExportFolders(sessionIds: readonly string[], targ
 /** Forgets all of them: they belong to the project that closes. */
 export function forgetOneTimeExportFolders(): void {
   oneTimeExportFolders.clear();
+}
+
+/** Whether the session's last export stopped (held, failed or cancelled) on its way into `folder`. */
+function hasStoppedIn(sessionId: string, folder: string): boolean {
+  const sessionExportOutcome = getSessionExportOutcome(sessionId);
+  return (
+    sessionExportOutcome !== null &&
+    sessionExportOutcome.outcomeKind !== "written" &&
+    isSamePath(sessionExportOutcome.targetExportFolder, folder)
+  );
 }

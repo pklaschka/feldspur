@@ -34,15 +34,6 @@ interface ScanPagePointerHandlers {
   onPointerCancel: () => void;
 }
 
-/** Where the pointer is on the page as shown, as fractions of its width and height. */
-function getScanPagePoint(event: PointerEvent<HTMLElement>): ScanPagePoint {
-  const scanPageBounds = event.currentTarget.getBoundingClientRect();
-  return {
-    x: (event.clientX - scanPageBounds.left) / Math.max(1, scanPageBounds.width),
-    y: (event.clientY - scanPageBounds.top) / Math.max(1, scanPageBounds.height),
-  };
-}
-
 /**
  * The pointer on a scan page: dragging where no frame is draws a new one; a click without dragging selects the frame
  * under the pointer (of nested frames the inner one); a press on a frame's flag or handle selects its entry and moves or
@@ -102,4 +93,13 @@ export function useScanPagePointerHandlers(options: ScanPagePointerOptions) {
     },
   };
   return { pointerHandlers, drawnBox };
+}
+
+/** Where the pointer is on the page as shown, as fractions of its width and height. */
+function getScanPagePoint(event: PointerEvent<HTMLElement>): ScanPagePoint {
+  const scanPageBounds = event.currentTarget.getBoundingClientRect();
+  return {
+    x: (event.clientX - scanPageBounds.left) / Math.max(1, scanPageBounds.width),
+    y: (event.clientY - scanPageBounds.top) / Math.max(1, scanPageBounds.height),
+  };
 }

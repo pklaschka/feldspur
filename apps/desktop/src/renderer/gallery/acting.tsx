@@ -58,10 +58,6 @@ export type GalleryStep =
   | { leave: string }
   | { dragStart: string };
 
-/** The element a step acts on, by its selector. */
-const getStepSelector = (step: GalleryStep) =>
-  "click" in step ? step.click : "leave" in step ? step.leave : "dragStart" in step ? step.dragStart : step.into;
-
 /**
  * A state that only appears after an action: draws `render` and then takes the steps one after the other, each as soon
  * as its element (a CSS selector) is there. Selectors name structure and attributes, not words of the UI, so the steps
@@ -111,3 +107,7 @@ export function showAfterSteps(steps: readonly GalleryStep[], render: () => Reac
   }
   return () => <Acted />;
 }
+
+/** The element a step acts on, by its selector. */
+const getStepSelector = (step: GalleryStep) =>
+  "click" in step ? step.click : "leave" in step ? step.leave : "dragStart" in step ? step.dragStart : step.into;

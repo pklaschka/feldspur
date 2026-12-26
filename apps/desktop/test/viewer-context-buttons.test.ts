@@ -15,6 +15,15 @@ import { getHighlightedTexts, stubHighlights } from "./stand-in-highlights.ts";
 const fakeSha256 = (seedNumber: number) => seedNumber.toString(16).padStart(64, "0");
 const getPlainDateTimeMsAt = (hours: number, minutes: number) => Date.UTC(2026, 8, 14, hours, minutes);
 
+/** The viewer's page in the document, with its script started as in the app. */
+function showViewer(): HTMLElement {
+  const sessionTranscript = createDiarySessionTranscript();
+  const parts = getViewerParts(sessionTranscript, { mediaFileName: "montage.mp4", stills: new Map(), app: true });
+  document.body.innerHTML = parts.body;
+  runViewer(readMp4Audio, { video: document.createElement("video"), mix: () => {} });
+  return document.querySelector<HTMLElement>(".transcript-line.kind-diary")!;
+}
+
 /** A session with a diary entry that mentions a context item and has a margin note “Regen am Nachmittag”. */
 function createDiarySessionTranscript() {
   const store = ProjectStore.open(":memory:");
@@ -60,15 +69,6 @@ function createDiarySessionTranscript() {
   const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode: "realtime" });
   store.close();
   return sessionTranscript;
-}
-
-/** The viewer's page in the document, with its script started as in the app. */
-function showViewer(): HTMLElement {
-  const sessionTranscript = createDiarySessionTranscript();
-  const parts = getViewerParts(sessionTranscript, { mediaFileName: "montage.mp4", stills: new Map(), app: true });
-  document.body.innerHTML = parts.body;
-  runViewer(readMp4Audio, { video: document.createElement("video"), mix: () => {} });
-  return document.querySelector<HTMLElement>(".transcript-line.kind-diary")!;
 }
 
 beforeEach(stubHighlights);

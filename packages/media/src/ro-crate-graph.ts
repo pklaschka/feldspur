@@ -223,15 +223,6 @@ export function addSoftwareNode(
   });
 }
 
-/** A node as RO-Crate 1.2 wants it written: a list with a single entry stands there as the entry itself. */
-const getNodeWithoutSingleEntryLists = (node: Node) =>
-  Object.fromEntries(
-    Object.entries(node).map(([property, value]) => [
-      property,
-      Array.isArray(value) && value.length === 1 ? (value[0] as unknown) : value,
-    ]),
-  );
-
 /** The finished graph as JSON text (two spaces indentation, line ending at the end). */
 export function formatCrateJson(graph: Node[]): string {
   const crate = {
@@ -240,3 +231,12 @@ export function formatCrateJson(graph: Node[]): string {
   };
   return JSON.stringify(crate, null, 2) + "\n";
 }
+
+/** A node as RO-Crate 1.2 wants it written: a list with a single entry stands there as the entry itself. */
+const getNodeWithoutSingleEntryLists = (node: Node) =>
+  Object.fromEntries(
+    Object.entries(node).map(([property, value]) => [
+      property,
+      Array.isArray(value) && value.length === 1 ? (value[0] as unknown) : value,
+    ]),
+  );

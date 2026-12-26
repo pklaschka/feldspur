@@ -76,49 +76,6 @@ export function confirmPlacement(store: ProjectStore, sourceId: Id, startPlainDa
   });
 }
 
-/** Differences up to this size are rounding and stay out of the sentence of a decision. */
-const ROUNDING_TOLERANCE_MS = toMilliseconds({ minutes: 1 });
-
-/**
- * The readable sentence stored with a decision (German, it goes into the companion log): with a conflict, which
- * evidence holds and which contradicts it; without one, that the position was checked.
- */
-function formatDecisionSentence(
-  currentPlacement: Placement,
-  decision: Decision,
-  startPlainDateTimeMs: PlainDateTimeMs,
-): string {
-  const { basisId, basisKind, reason, seen } = decision;
-  const conflictingEvidenceIds = new Set(
-    currentPlacement.comparison
-      .filter((comparison) => comparison.verdict === "conflict" && comparison.enabled)
-      .map((comparison) => comparison.evidenceId),
-  );
-  const hasConflict = conflictingEvidenceIds.size > 0 || currentPlacement.conflict.state !== "none";
-  const reasonSentence = reason ? `Begründung: ${reason}` : "";
-  if (!hasConflict) {
-    const previousBasis = currentPlacement.basis.detail || currentPlacement.basis.kind;
-    return [`Geprüft: Lage passt (vorher ${previousBasis})`, reasonSentence].filter(Boolean).join(". ");
-  }
-  // The sentence names the evidence that contradicts the chosen time (rounding stays out).
-  const contradictingEvidence = seen.filter(
-    (seenEvidence) =>
-      seenEvidence.id !== basisId &&
-      (conflictingEvidenceIds.has(seenEvidence.id) || Math.abs(seenEvidence.differenceMs) > ROUNDING_TOLERANCE_MS),
-  );
-  return [
-    `Entschieden: ${formatKindHolds(basisKind)} (${toPlainTimeString(startPlainDateTimeMs)}).`,
-    ...contradictingEvidence.map((seenEvidence) => {
-      const differs = getKindVerb(seenEvidence.kind, "weicht", "weichen");
-      const differenceText = formatDuration(seenEvidence.differenceMs, { sign: true });
-      return `${getKindName(seenEvidence.kind)} ${differs} ab (${differenceText}).`;
-    }),
-    reasonSentence,
-  ]
-    .filter(Boolean)
-    .join(" ");
-}
-
 /**
  * Deliberately decide which time applies when time evidence conflicts (or confirm an uncertain position). Creates
  * “geprüft” (checked) evidence at the start of the chosen evidence, with its precision, a readable sentence and the
@@ -194,4 +151,47 @@ export function decideMany(store: ProjectStore, input: DecideManyInput): Id {
   }
   if (!sessionId) throw E.noSources();
   return sessionId;
+}
+
+/** Differences up to this size are rounding and stay out of the sentence of a decision. */
+const ROUNDING_TOLERANCE_MS = toMilliseconds({ minutes: 1 });
+
+/**
+ * The readable sentence stored with a decision (German, it goes into the companion log): with a conflict, which
+ * evidence holds and which contradicts it; without one, that the position was checked.
+ */
+function formatDecisionSentence(
+  currentPlacement: Placement,
+  decision: Decision,
+  startPlainDateTimeMs: PlainDateTimeMs,
+): string {
+  const { basisId, basisKind, reason, seen } = decision;
+  const conflictingEvidenceIds = new Set(
+    currentPlacement.comparison
+      .filter((comparison) => comparison.verdict === "conflict" && comparison.enabled)
+      .map((comparison) => comparison.evidenceId),
+  );
+  const hasConflict = conflictingEvidenceIds.size > 0 || currentPlacement.conflict.state !== "none";
+  const reasonSentence = reason ? `Begründung: ${reason}` : "";
+  if (!hasConflict) {
+    const previousBasis = currentPlacement.basis.detail || currentPlacement.basis.kind;
+    return [`Geprüft: Lage passt (vorher ${previousBasis})`, reasonSentence].filter(Boolean).join(". ");
+  }
+  // The sentence names the evidence that contradicts the chosen time (rounding stays out).
+  const contradictingEvidence = seen.filter(
+    (seenEvidence) =>
+      seenEvidence.id !== basisId &&
+      (conflictingEvidenceIds.has(seenEvidence.id) || Math.abs(seenEvidence.differenceMs) > ROUNDING_TOLERANCE_MS),
+  );
+  return [
+    `Entschieden: ${formatKindHolds(basisKind)} (${toPlainTimeString(startPlainDateTimeMs)}).`,
+    ...contradictingEvidence.map((seenEvidence) => {
+      const differs = getKindVerb(seenEvidence.kind, "weicht", "weichen");
+      const differenceText = formatDuration(seenEvidence.differenceMs, { sign: true });
+      return `${getKindName(seenEvidence.kind)} ${differs} ab (${differenceText}).`;
+    }),
+    reasonSentence,
+  ]
+    .filter(Boolean)
+    .join(" ");
 }

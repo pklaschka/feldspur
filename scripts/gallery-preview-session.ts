@@ -12,14 +12,6 @@ import { ENVELOPE_RATE, packEnvelope } from "@feldspur/media";
 export const SESSION_ID = "session-1";
 const SESSION_DAY = Temporal.PlainDate.from("2026-09-14");
 
-/** A time of day on the day of the session, “10:41:07”, as `PlainDateTimeMs`; “00:20+1” on the day after. */
-const at = (plainTimeString: string) => {
-  const [plainTime = "", daysLater = "0"] = plainTimeString.split("+");
-  return toPlainDateTimeMs(
-    SESSION_DAY.add({ days: Number(daysLater) }).toPlainDateTime(Temporal.PlainTime.from(plainTime)),
-  );
-};
-
 /** How far the clocks of the devices run ahead (`clockOffsetMs`); the camera's (`camera`) is not synced. */
 const CLOCK_OFFSET_MS = {
   recorder: 0,
@@ -33,6 +25,17 @@ const CLOCK_OFFSET_MS = {
 } as const satisfies Record<string, number>;
 
 type DeviceId = keyof typeof CLOCK_OFFSET_MS;
+
+/** The session of the designs `vorschau` and `vorschau-kontext`. */
+export function createDesignStore(): ProjectStore {
+  const store = createMarketStore(true);
+  addDevices(store);
+  addRecordings(store);
+  addPhotos(store);
+  addDiary(store);
+  addTranscriptLines(store);
+  return store;
+}
 
 /** Adds a file whose device's clock showed `startPlainTimeString` plus the clock's offset. */
 export function addFile(
@@ -60,55 +63,6 @@ export function addFile(
     plainDateTimeMs: at(startPlainTimeString) + CLOCK_OFFSET_MS[file.deviceId],
     uncertaintyMs: toMilliseconds({ seconds: 1 }),
     detail: "Metadaten der Datei",
-  });
-}
-
-/** Loudness of the made-up recordings: talk in bursts over a quiet market, and what an idle gap sounds like, in dBFS. */
-const TALK_DB = -24;
-const MARKET_DB = -48;
-const IDLE_DB = -80;
-
-/**
- * Adds a made-up audio analysis, so the viewer draws a waveform. The same recording always gets the same one.
- *
- * @param idleRange Between these times of day nothing is to be heard; it separates two episodes.
- */
-function addAudioAnalysis(
-  store: ProjectStore,
-  sourceId: string,
-  startPlainTimeString: string,
-  idleRange?: [string, string],
-) {
-  const valueCount = Math.round((store.getSource(sourceId).durationMs! / 1000) * ENVELOPE_RATE);
-  const [idleStartMediaMs, idleEndMediaMs] = (idleRange ?? []).map(
-    (plainTimeString) => at(plainTimeString) - at(startPlainTimeString),
-  );
-  const isIdle = (mediaMs: number) =>
-    idleStartMediaMs !== undefined &&
-    idleEndMediaMs !== undefined &&
-    mediaMs >= idleStartMediaMs &&
-    mediaMs < idleEndMediaMs;
-  const db = Float32Array.from({ length: valueCount }, (_, valueIndex) => {
-    const mediaMs = (valueIndex / ENVELOPE_RATE) * 1000;
-    if (isIdle(mediaMs)) return IDLE_DB;
-    // Whole numbers only, so every machine computes the same: who talks changes every few seconds.
-    const second = Math.floor(mediaMs / 1000);
-    const variation = (second * 7919 + (second % 13) * 101) % 17;
-    return second % 11 < 7 ? TALK_DB - variation : MARKET_DB - variation;
-  });
-  store.saveAudioAnalysis({
-    sourceId,
-    envelope: packEnvelope({ rate: ENVELOPE_RATE, db }),
-    envelopeRate: ENVELOPE_RATE,
-    noiseFloorDb: -60,
-    idle:
-      idleStartMediaMs !== undefined && idleEndMediaMs !== undefined
-        ? [{ startMediaMs: idleStartMediaMs, endMediaMs: idleEndMediaMs }]
-        : [],
-    loudInIdle: [],
-    volumeLevelDb: TALK_DB,
-    version: 1,
-    analyzedAt: "2026-09-14T18:00:00Z",
   });
 }
 
@@ -163,6 +117,63 @@ export function addDevices(store: ProjectStore): void {
   });
   store.addDevice({ ...base, id: "camera", label: "Fotos Marktstand", personId: "tb" });
   store.addDevice({ ...base, id: "diary", label: "Tagebuch", personId: "ta" });
+}
+
+/** A time of day on the day of the session, “10:41:07”, as `PlainDateTimeMs`; “00:20+1” on the day after. */
+const at = (plainTimeString: string) => {
+  const [plainTime = "", daysLater = "0"] = plainTimeString.split("+");
+  return toPlainDateTimeMs(
+    SESSION_DAY.add({ days: Number(daysLater) }).toPlainDateTime(Temporal.PlainTime.from(plainTime)),
+  );
+};
+
+/** Loudness of the made-up recordings: talk in bursts over a quiet market, and what an idle gap sounds like, in dBFS. */
+const TALK_DB = -24;
+const MARKET_DB = -48;
+const IDLE_DB = -80;
+
+/**
+ * Adds a made-up audio analysis, so the viewer draws a waveform. The same recording always gets the same one.
+ *
+ * @param idleRange Between these times of day nothing is to be heard; it separates two episodes.
+ */
+function addAudioAnalysis(
+  store: ProjectStore,
+  sourceId: string,
+  startPlainTimeString: string,
+  idleRange?: [string, string],
+) {
+  const valueCount = Math.round((store.getSource(sourceId).durationMs! / 1000) * ENVELOPE_RATE);
+  const [idleStartMediaMs, idleEndMediaMs] = (idleRange ?? []).map(
+    (plainTimeString) => at(plainTimeString) - at(startPlainTimeString),
+  );
+  const isIdle = (mediaMs: number) =>
+    idleStartMediaMs !== undefined &&
+    idleEndMediaMs !== undefined &&
+    mediaMs >= idleStartMediaMs &&
+    mediaMs < idleEndMediaMs;
+  const db = Float32Array.from({ length: valueCount }, (_, valueIndex) => {
+    const mediaMs = (valueIndex / ENVELOPE_RATE) * 1000;
+    if (isIdle(mediaMs)) return IDLE_DB;
+    // Whole numbers only, so every machine computes the same: who talks changes every few seconds.
+    const second = Math.floor(mediaMs / 1000);
+    const variation = (second * 7919 + (second % 13) * 101) % 17;
+    return second % 11 < 7 ? TALK_DB - variation : MARKET_DB - variation;
+  });
+  store.saveAudioAnalysis({
+    sourceId,
+    envelope: packEnvelope({ rate: ENVELOPE_RATE, db }),
+    envelopeRate: ENVELOPE_RATE,
+    noiseFloorDb: -60,
+    idle:
+      idleStartMediaMs !== undefined && idleEndMediaMs !== undefined
+        ? [{ startMediaMs: idleStartMediaMs, endMediaMs: idleEndMediaMs }]
+        : [],
+    loudInIdle: [],
+    volumeLevelDb: TALK_DB,
+    version: 1,
+    analyzedAt: "2026-09-14T18:00:00Z",
+  });
 }
 
 /** The recordings of the designs, and the clap that syncs the camera on the tripod with the recorder. */
@@ -340,15 +351,4 @@ function addTranscriptLines(store: ProjectStore): void {
       text,
     })),
   );
-}
-
-/** The session of the designs `vorschau` and `vorschau-kontext`. */
-export function createDesignStore(): ProjectStore {
-  const store = createMarketStore(true);
-  addDevices(store);
-  addRecordings(store);
-  addPhotos(store);
-  addDiary(store);
-  addTranscriptLines(store);
-  return store;
 }

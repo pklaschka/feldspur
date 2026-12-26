@@ -8,9 +8,6 @@ import { SECOND_DURATION_MS, type PlainDateTimeMs } from "@feldspur/core/time";
 import type { MontagePreview, MontagePreviewShot } from "../../../shared/api.ts";
 import { findShotIndexAt } from "../../montage/index.ts";
 
-/** Whether a shot stands for a skipped gap: a card that shows the start of the gap, however far it has run. */
-const isGapCard = (montagePreviewShot: MontagePreviewShot) => montagePreviewShot.kind === "card";
-
 /**
  * The session time at a position of the montage.
  *
@@ -65,3 +62,6 @@ export function getMontageMsAtPlainDateTimeMs(
   }
   return 0;
 }
+
+/** Whether a shot stands for a skipped gap: a card that shows the start of the gap, however far it has run. */
+const isGapCard = (montagePreviewShot: MontagePreviewShot) => montagePreviewShot.kind === "card";

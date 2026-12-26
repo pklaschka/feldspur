@@ -23,15 +23,6 @@ import styles from "./ShownScanPage.module.css";
 const PDF_RESOLUTION_WIDTH_PX = 1800;
 const FINE_RESOLUTION_ZOOM_FACTOR = 1.6;
 
-/** The middle of a frame, where the magnifier rests while the pointer is elsewhere. */
-const getCenter = (box: DiaryEntryFrameBox) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
-
-/**
- * The image or the canvas of a PDF page that the page holds, which the magnifier enlarges; `null` before it is there.
- */
-const findDrawnPicture = (shownScanPage: HTMLElement | null) =>
-  shownScanPage?.querySelector<HTMLImageElement | HTMLCanvasElement>("img, canvas") ?? null;
-
 /** Properties of `ShownScanPage`: those of the canvas but the half shown, which the canvas cuts out. */
 export interface ShownScanPageProps extends Omit<ScanPageCanvasProps, "shownSide"> {
   /** Width divided by height of the page as shown (turned), as long as the picture has not measured itself an estimate. */
@@ -96,3 +87,12 @@ export function ShownScanPage(props: ShownScanPageProps) {
     </div>
   );
 }
+
+/** The middle of a frame, where the magnifier rests while the pointer is elsewhere. */
+const getCenter = (box: DiaryEntryFrameBox) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+
+/**
+ * The image or the canvas of a PDF page that the page holds, which the magnifier enlarges; `null` before it is there.
+ */
+const findDrawnPicture = (shownScanPage: HTMLElement | null) =>
+  shownScanPage?.querySelector<HTMLImageElement | HTMLCanvasElement>("img, canvas") ?? null;

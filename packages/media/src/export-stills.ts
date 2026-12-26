@@ -27,28 +27,6 @@ export interface ExportStillsOptions {
   onProgress: (done: number, total: number) => void;
 }
 
-/** Still: raster images via ffmpeg, PDF pages via the UI (if available). */
-async function getStill(
-  source: Source,
-  ref: ImageRef,
-  name: string,
-  { workFolder, renderImage, abortSignal }: ExportStillsOptions,
-): Promise<Still | null> {
-  if (canRenderStill(source)) {
-    log("export", `still ${name} from ${source.originalPath}`);
-    return renderStill(source, ref, workFolder, { stillName: name, abortSignal });
-  }
-  if (!renderImage) {
-    log("export", `no still for ${source.originalPath} (format without preview)`);
-    return null;
-  }
-  log("export", `still ${name} from ${source.originalPath} via the UI`);
-  const data = await renderImage(source, ref).catch(() => null);
-  const size = data && getJpegSize(data);
-  if (!data || !size) log("export", `  still ${name} failed`);
-  return data && size ? { jpegData: data, ...size } : null;
-}
-
 /** Makes the stills of all lines and context items. */
 export async function renderExportStills(
   sessionTranscript: SessionTranscript,
@@ -74,4 +52,26 @@ export async function renderExportStills(
   const contextStills: ExportStills["contextStills"] = new Map();
   for (const context of sessionTranscript.context) contextStills.set(context, await renderImages(context.images));
   return { stills, contextStills };
+}
+
+/** Still: raster images via ffmpeg, PDF pages via the UI (if available). */
+async function getStill(
+  source: Source,
+  ref: ImageRef,
+  name: string,
+  { workFolder, renderImage, abortSignal }: ExportStillsOptions,
+): Promise<Still | null> {
+  if (canRenderStill(source)) {
+    log("export", `still ${name} from ${source.originalPath}`);
+    return renderStill(source, ref, workFolder, { stillName: name, abortSignal });
+  }
+  if (!renderImage) {
+    log("export", `no still for ${source.originalPath} (format without preview)`);
+    return null;
+  }
+  log("export", `still ${name} from ${source.originalPath} via the UI`);
+  const data = await renderImage(source, ref).catch(() => null);
+  const size = data && getJpegSize(data);
+  if (!data || !size) log("export", `  still ${name} failed`);
+  return data && size ? { jpegData: data, ...size } : null;
 }

@@ -41,26 +41,6 @@ const WHOLE_DURATION_SECONDS = 535;
 /** A minute without video took this long, one with video the rest of its stretch. */
 const STILL_SEGMENT_SECONDS = 0.3;
 
-/** The segments of the day in order, each with the time it took. */
-function getFieldDaySegments(): { segment: MontageShot; durationMs: number }[] {
-  return FIELD_DAY_STRETCHES.flatMap(({ segmentCount, videoSegmentCount, durationSeconds }) => {
-    const stillCount = segmentCount - videoSegmentCount;
-    const stillSeconds = videoSegmentCount === 0 ? durationSeconds / segmentCount : STILL_SEGMENT_SECONDS;
-    const videoSeconds = (durationSeconds - stillCount * stillSeconds) / Math.max(1, videoSegmentCount);
-    return Array.from({ length: segmentCount }, (_, segmentIndex) => {
-      // The segments with video are spread evenly over the stretch.
-      const countVideosUpTo = (index: number) => Math.floor((index * videoSegmentCount) / segmentCount);
-      const hasVideo = countVideosUpTo(segmentIndex + 1) > countVideosUpTo(segmentIndex);
-      const segment = {
-        startFrame: 0,
-        endFrame: SEGMENT_SECONDS * FORMAT.fps,
-        videos: hasVideo ? [{}] : [],
-      } as unknown as MontageShot;
-      return { segment, durationMs: (hasVideo ? videoSeconds : stillSeconds) * SECOND_DURATION_MS };
-    });
-  });
-}
-
 /** Exports the day and returns what is shown after each segment, with the time that then really remains. */
 function replayFieldDay(): { elapsedSeconds: number; shownSeconds: number | null; trueSeconds: number }[] {
   const segments = getFieldDaySegments();
@@ -96,6 +76,26 @@ function replayFieldDay(): { elapsedSeconds: number; shownSeconds: number | null
   });
   progress.stop();
   return shown;
+}
+
+/** The segments of the day in order, each with the time it took. */
+function getFieldDaySegments(): { segment: MontageShot; durationMs: number }[] {
+  return FIELD_DAY_STRETCHES.flatMap(({ segmentCount, videoSegmentCount, durationSeconds }) => {
+    const stillCount = segmentCount - videoSegmentCount;
+    const stillSeconds = videoSegmentCount === 0 ? durationSeconds / segmentCount : STILL_SEGMENT_SECONDS;
+    const videoSeconds = (durationSeconds - stillCount * stillSeconds) / Math.max(1, videoSegmentCount);
+    return Array.from({ length: segmentCount }, (_, segmentIndex) => {
+      // The segments with video are spread evenly over the stretch.
+      const countVideosUpTo = (index: number) => Math.floor((index * videoSegmentCount) / segmentCount);
+      const hasVideo = countVideosUpTo(segmentIndex + 1) > countVideosUpTo(segmentIndex);
+      const segment = {
+        startFrame: 0,
+        endFrame: SEGMENT_SECONDS * FORMAT.fps,
+        videos: hasVideo ? [{}] : [],
+      } as unknown as MontageShot;
+      return { segment, durationMs: (hasVideo ? videoSeconds : stillSeconds) * SECOND_DURATION_MS };
+    });
+  });
 }
 
 beforeEach(() => void vi.useFakeTimers({ now: 1_000_000 }));

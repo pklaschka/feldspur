@@ -8,9 +8,6 @@ import styles from "./MagnifiedPicture.module.css";
 
 const PICTURE_ADDRESS = new URL("./picture.svg", import.meta.url).href;
 
-/** Finds the photo the lens copies from. */
-const getPicture = () => document.querySelector<HTMLImageElement>("[data-magnified-picture]");
-
 /** A photo with the magnifier resting on a spot of it. */
 export function MagnifiedPicture() {
   return (
@@ -24,3 +21,6 @@ export function MagnifiedPicture() {
     </Stage>
   );
 }
+
+/** Finds the photo the lens copies from. */
+const getPicture = () => document.querySelector<HTMLImageElement>("[data-magnified-picture]");

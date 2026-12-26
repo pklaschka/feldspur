@@ -112,21 +112,9 @@ export function defineCommands<const T extends Record<string, CommandInput>>(
   return commands as { readonly [K in keyof T & string]: Command };
 }
 
-/** All keys of a command across all systems. */
-function getAllKeys(command: CommandInput): string[] {
-  return [...command.keys, ...Object.values(command.extraKeys ?? {}).flat()];
-}
-
 /** The keys of a command on one system, the displayed one first. */
 export function getKeysOn(command: CommandInput, platform: KeyPlatform): readonly string[] {
   return [...command.keys, ...(command.extraKeys?.[platform] ?? [])];
-}
-
-/** Modifier keys in a fixed order so that `Shift+Mod+Z` and `Mod+Shift+Z` are recognised as equal. */
-function normalizeBinding(binding: string): string {
-  const parts = binding.split("+");
-  const key = parts.pop() ?? "";
-  return [...parts.toSorted(), key].join("+");
 }
 
 /** Two commands (`ids`) that take the same key (`key`) in the same scope. */
@@ -154,4 +142,16 @@ export function findConflicts(commands: readonly Command[]): KeyConflict[] {
     }
   }
   return conflicts;
+}
+
+/** All keys of a command across all systems. */
+function getAllKeys(command: CommandInput): string[] {
+  return [...command.keys, ...Object.values(command.extraKeys ?? {}).flat()];
+}
+
+/** Modifier keys in a fixed order so that `Shift+Mod+Z` and `Mod+Shift+Z` are recognised as equal. */
+function normalizeBinding(binding: string): string {
+  const parts = binding.split("+");
+  const key = parts.pop() ?? "";
+  return [...parts.toSorted(), key].join("+");
 }

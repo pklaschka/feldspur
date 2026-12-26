@@ -163,31 +163,6 @@ const START_STATE: TranscriptionState = {
   scanScrollTopByDiaryEntryId: {},
 };
 
-/** The transitions that only store a value from the event under an id. */
-function stepRemembered(state: TranscriptionState, event: TranscriptionEvent): void {
-  switch (event.type) {
-    case "rememberSubject":
-      state.lastSubjectSearch = event.subjectSearch;
-      // Back at the recording, whichever way: there is nowhere to go back to any more.
-      if (event.subjectSearch.source === state.jumpOriginSourceId) state.jumpOriginSourceId = null;
-      break;
-    case "rememberPosition":
-      state.positionMediaMsBySourceId[event.sourceId] = event.positionMediaMs;
-      break;
-    case "setAudioSource":
-      if (event.audioSourceId === event.sourceId) delete state.audioSourceIdBySourceId[event.sourceId];
-      else state.audioSourceIdBySourceId[event.sourceId] = event.audioSourceId;
-      break;
-    case "setNewTranscriptLineDraft":
-      if (event.newTranscriptLineDraft)
-        state.newTranscriptLineDraftBySourceId[event.sourceId] = event.newTranscriptLineDraft;
-      else delete state.newTranscriptLineDraftBySourceId[event.sourceId];
-      break;
-    case "rememberScanScroll":
-      state.scanScrollTopByDiaryEntryId[event.diaryEntryId] = event.scrollTop;
-  }
-}
-
 /** The next state of the room after an event. */
 export function applyTranscriptionEvent(state: TranscriptionState, event: TranscriptionEvent): void {
   switch (event.type) {
@@ -235,6 +210,31 @@ export function applyTranscriptionEvent(state: TranscriptionState, event: Transc
       break;
     default:
       stepRemembered(state, event);
+  }
+}
+
+/** The transitions that only store a value from the event under an id. */
+function stepRemembered(state: TranscriptionState, event: TranscriptionEvent): void {
+  switch (event.type) {
+    case "rememberSubject":
+      state.lastSubjectSearch = event.subjectSearch;
+      // Back at the recording, whichever way: there is nowhere to go back to any more.
+      if (event.subjectSearch.source === state.jumpOriginSourceId) state.jumpOriginSourceId = null;
+      break;
+    case "rememberPosition":
+      state.positionMediaMsBySourceId[event.sourceId] = event.positionMediaMs;
+      break;
+    case "setAudioSource":
+      if (event.audioSourceId === event.sourceId) delete state.audioSourceIdBySourceId[event.sourceId];
+      else state.audioSourceIdBySourceId[event.sourceId] = event.audioSourceId;
+      break;
+    case "setNewTranscriptLineDraft":
+      if (event.newTranscriptLineDraft)
+        state.newTranscriptLineDraftBySourceId[event.sourceId] = event.newTranscriptLineDraft;
+      else delete state.newTranscriptLineDraftBySourceId[event.sourceId];
+      break;
+    case "rememberScanScroll":
+      state.scanScrollTopByDiaryEntryId[event.diaryEntryId] = event.scrollTop;
   }
 }
 

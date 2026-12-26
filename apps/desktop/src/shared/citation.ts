@@ -24,8 +24,6 @@ const AUTHOR = { family: "Klaschka", given: "Zuri Nimca", initials: "Z. N." } as
 
 export const getDoiUrl = (doi: string) => `https://doi.org/${doi}`;
 
-const toBareVersion = (version: string) => version.trim().replace(/^v/i, "");
-
 /**
  * Search for exactly this Feldspur version in the public Zenodo API (without a token). The search targets the version
  * number (with and without “v”), so it does not matter how many versions already exist: without login, Zenodo returns
@@ -55,39 +53,6 @@ export interface CitationInput {
   /** Release date of the version, "2026-12-03". */
   releasePlainDateString: string;
   doi: string;
-}
-
-/** A reference in APA style, as running text. */
-function getAPACitationParts({ version, releasePlainDateString, doi }: CitationInput): CitationPart[] {
-  const { year } = Temporal.PlainDate.from(releasePlainDateString);
-  return [
-    { text: `${AUTHOR.family}, ${AUTHOR.initials} (${year}). ` },
-    { text: SOFTWARE_TITLE, italic: true },
-    { text: ` (Version ${version}) [Software]. Zenodo. ` },
-    { text: getDoiUrl(doi), doi: true },
-  ];
-}
-
-/** An entry for a BibTeX file. */
-function getBibTeXCitationParts({ version, releasePlainDateString, doi }: CitationInput): CitationPart[] {
-  const { year } = Temporal.PlainDate.from(releasePlainDateString);
-  const key = `${AUTHOR.family.toLowerCase()}_feldspur_${year}`;
-  return [
-    {
-      text: [
-        `@software{${key},`,
-        `  author    = {${AUTHOR.family}, ${AUTHOR.given}},`,
-        `  title     = {{${SOFTWARE_TITLE}}},`,
-        `  year      = {${year}},`,
-        `  version   = {${version}},`,
-        `  publisher = {Zenodo},`,
-        `  license   = {${SOFTWARE_LICENSE}},`,
-        `  doi       = {`,
-      ].join("\n"),
-    },
-    { text: doi, doi: true },
-    { text: `},\n  url       = {${getDoiUrl(doi)}}\n}` },
-  ];
 }
 
 /** The formats in which Feldspur can be cited, each with the function that builds the citation in it. */
@@ -148,4 +113,39 @@ export function pickVersionDoi(response: unknown, version: string): VersionDoi |
  */
 export function isCitationLink(url: string): boolean {
   return /^https:\/\/(doi\.org\/|zenodo\.org\/|purl\.archive\.org\/feldspur(?:[/#?]|$))/.test(url);
+}
+
+const toBareVersion = (version: string) => version.trim().replace(/^v/i, "");
+
+/** A reference in APA style, as running text. */
+function getAPACitationParts({ version, releasePlainDateString, doi }: CitationInput): CitationPart[] {
+  const { year } = Temporal.PlainDate.from(releasePlainDateString);
+  return [
+    { text: `${AUTHOR.family}, ${AUTHOR.initials} (${year}). ` },
+    { text: SOFTWARE_TITLE, italic: true },
+    { text: ` (Version ${version}) [Software]. Zenodo. ` },
+    { text: getDoiUrl(doi), doi: true },
+  ];
+}
+
+/** An entry for a BibTeX file. */
+function getBibTeXCitationParts({ version, releasePlainDateString, doi }: CitationInput): CitationPart[] {
+  const { year } = Temporal.PlainDate.from(releasePlainDateString);
+  const key = `${AUTHOR.family.toLowerCase()}_feldspur_${year}`;
+  return [
+    {
+      text: [
+        `@software{${key},`,
+        `  author    = {${AUTHOR.family}, ${AUTHOR.given}},`,
+        `  title     = {{${SOFTWARE_TITLE}}},`,
+        `  year      = {${year}},`,
+        `  version   = {${version}},`,
+        `  publisher = {Zenodo},`,
+        `  license   = {${SOFTWARE_LICENSE}},`,
+        `  doi       = {`,
+      ].join("\n"),
+    },
+    { text: doi, doi: true },
+    { text: `},\n  url       = {${getDoiUrl(doi)}}\n}` },
+  ];
 }

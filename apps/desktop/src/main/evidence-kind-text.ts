@@ -18,9 +18,6 @@ const KIND_SUBJECT = {
   checked: { noun: "Bisherige Entscheidung", holds: "gilt" },
 } as const satisfies Record<EvidenceKind, { noun: string; holds: string }>;
 
-/** Whether `kind` is a kind of evidence with words here; stored decisions carry the kind only as text. */
-const hasKindSubject = (kind: string): kind is EvidenceKind => Object.hasOwn(KIND_SUBJECT, kind);
-
 /** Kind of evidence as a word (“Metadaten”); an unknown kind stays as it is. */
 export const getKindName = (kind: string): string => (hasKindSubject(kind) ? KIND_SUBJECT[kind].noun : kind);
 
@@ -31,3 +28,6 @@ export const getKindVerb = (kind: string, singular: string, plural: string): str
 /** “Metadaten gelten”, “Dateiname gilt”: the core of a decision's sentence. */
 export const formatKindHolds = (kind: string): string =>
   hasKindSubject(kind) ? `${KIND_SUBJECT[kind].noun} ${KIND_SUBJECT[kind].holds}` : `${kind} gilt`;
+
+/** Whether `kind` is a kind of evidence with words here; stored decisions carry the kind only as text. */
+const hasKindSubject = (kind: string): kind is EvidenceKind => Object.hasOwn(KIND_SUBJECT, kind);

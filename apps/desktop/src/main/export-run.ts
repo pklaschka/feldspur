@@ -48,13 +48,6 @@ export function requireNoExportRun(): void {
   if (activeRun) throw E.exportRunning();
 }
 
-/** Tells the main window the running export in full; null: it is over. */
-function announceExportRun(exportRun: ExportRun | null): void {
-  const window = getMainWindow();
-  if (!window || window.isDestroyed() || window.webContents.isDestroyed()) return;
-  window.webContents.send(IPC.exportRun, exportRun);
-}
-
 /** What the work of an export is given to report how far it is, and to learn that it should stop. */
 export interface ExportRunReporter {
   /** Aborted once the export is cancelled. */
@@ -67,20 +60,6 @@ export interface ExportRunReporter {
    *   was not just sent. Whoever asks for the run gets it in any case.
    */
   changeExportRun: (change: Partial<ExportRun>, options?: { canWait?: boolean }) => void;
-}
-
-/**
- * Stay awake during the export (issue #142): the computer does not go to sleep, but the screen may turn off. The UI
- * draws the overlays and would otherwise be throttled when its window is hidden or the screen is off; that is also
- * switched off for the duration of the export. Returns the cleanup.
- */
-function keepAwake(webContents: WebContents): () => void {
-  const blocker = powerSaveBlocker.start("prevent-app-suspension");
-  const stopKeepingAtFullSpeed = keepAtFullSpeed(webContents);
-  return () => {
-    if (powerSaveBlocker.isStarted(blocker)) powerSaveBlocker.stop(blocker);
-    stopKeepingAtFullSpeed();
-  };
 }
 
 /**
@@ -184,4 +163,25 @@ export function setProjectExportOutcome(projectExportOutcome: ProjectExportOutco
 export function forgetExportOutcomes(): void {
   sessionExportOutcomes.clear();
   lastProjectExportOutcome = null;
+}
+
+/** Tells the main window the running export in full; null: it is over. */
+function announceExportRun(exportRun: ExportRun | null): void {
+  const window = getMainWindow();
+  if (!window || window.isDestroyed() || window.webContents.isDestroyed()) return;
+  window.webContents.send(IPC.exportRun, exportRun);
+}
+
+/**
+ * Stay awake during the export (issue #142): the computer does not go to sleep, but the screen may turn off. The UI
+ * draws the overlays and would otherwise be throttled when its window is hidden or the screen is off; that is also
+ * switched off for the duration of the export. Returns the cleanup.
+ */
+function keepAwake(webContents: WebContents): () => void {
+  const blocker = powerSaveBlocker.start("prevent-app-suspension");
+  const stopKeepingAtFullSpeed = keepAtFullSpeed(webContents);
+  return () => {
+    if (powerSaveBlocker.isStarted(blocker)) powerSaveBlocker.stop(blocker);
+    stopKeepingAtFullSpeed();
+  };
 }

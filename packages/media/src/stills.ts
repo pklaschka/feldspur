@@ -19,33 +19,13 @@ const E = defineErrors("media/stills", {
 /** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
 export type StillsErrors = ErrorsOf<typeof E>;
 
+const RASTER = /\.(jpe?g|png|webp|tiff?|bmp|gif|heic|heif)$/i;
+
 /** Finished still: JPEG data and size in pixels. */
 export interface Still {
   jpegData: Buffer;
   width: number;
   height: number;
-}
-
-const RASTER = /\.(jpe?g|png|webp|tiff?|bmp|gif|heic|heif)$/i;
-
-/** Can the section be produced with ffmpeg? PDFs cannot (that would need a PDF renderer). */
-export function canRenderStill(source: Source): boolean {
-  return RASTER.test(source.fileName);
-}
-
-/** Size from the JPEG header (SOF marker). */
-export function getJpegSize(buffer: Buffer): { width: number; height: number } | null {
-  let markerOffset = 2;
-  while (markerOffset + 9 < buffer.length) {
-    if (buffer[markerOffset] !== 0xff) return null;
-    const marker = buffer[markerOffset + 1]!;
-    const length = buffer.readUInt16BE(markerOffset + 2);
-    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
-      return { height: buffer.readUInt16BE(markerOffset + 5), width: buffer.readUInt16BE(markerOffset + 7) };
-    }
-    markerOffset += 2 + length;
-  }
-  return null;
 }
 
 /**
@@ -96,4 +76,24 @@ export async function renderStill(
   const size = getJpegSize(data);
   if (!size) throw E.stillUnreadable({ fileName: source.fileName });
   return { jpegData: data, ...size };
+}
+
+/** Can the section be produced with ffmpeg? PDFs cannot (that would need a PDF renderer). */
+export function canRenderStill(source: Source): boolean {
+  return RASTER.test(source.fileName);
+}
+
+/** Size from the JPEG header (SOF marker). */
+export function getJpegSize(buffer: Buffer): { width: number; height: number } | null {
+  let markerOffset = 2;
+  while (markerOffset + 9 < buffer.length) {
+    if (buffer[markerOffset] !== 0xff) return null;
+    const marker = buffer[markerOffset + 1]!;
+    const length = buffer.readUInt16BE(markerOffset + 2);
+    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+      return { height: buffer.readUInt16BE(markerOffset + 5), width: buffer.readUInt16BE(markerOffset + 7) };
+    }
+    markerOffset += 2 + length;
+  }
+  return null;
 }

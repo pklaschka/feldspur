@@ -35,85 +35,6 @@ const NO_CONFLICT: ConflictSummary = {
   staleBecause: [],
 };
 
-/** The volume of an audio or video source: its setting, the measured volume level and the resulting gain. */
-function getVolumeView(source: Source, volumeLevels: Map<Id, number | null>): VolumeView {
-  const setting = getVolumeSetting(source);
-  const volumeLevelDb = volumeLevels.get(source.id) ?? null;
-  return {
-    volumeSetting: setting,
-    volumeLevelDb,
-    // Without an audio track there is nothing to measure: the recording is known to be silent.
-    isVolumeLevelMeasured: volumeLevels.has(source.id) || !isRecordingWithSound(source),
-    appliedGainDb: getAppliedGainDb(setting, volumeLevelDb),
-  };
-}
-
-/** A file's time evidence, stored and derived, each compared with the one its place rests on; that one first. */
-function getEvidenceViews(basis: SessionViewBasis, source: Source, placement: Placement | undefined): EvidenceView[] {
-  return (basis.evidenceBySourceId.get(source.id) ?? [])
-    .map((evidence) => ({
-      id: evidence.id,
-      kind: evidence.kind,
-      raw: evidence.raw,
-      chosen: placement?.basis.evidenceId === evidence.id,
-      enabled: evidence.enabled,
-      own: evidence.kind === "manual" || evidence.kind === "spoken" || evidence.kind === "checked",
-      derived: evidence.id.startsWith("anchor:"),
-      uncertaintyMs: evidence.uncertaintyMs,
-      compare: placement?.comparison.find((comparison) => comparison.evidenceId === evidence.id) ?? null,
-    }))
-    .sort((a, b) => Number(b.chosen) - Number(a.chosen));
-}
-
-/**
- * The decision (“geprüft”, checked) a file's place rests on.
- *
- * @returns null if the place rests on other evidence, or the file has none.
- */
-function findDecisionView(basis: SessionViewBasis, placement: Placement | undefined): DecisionView | null {
-  if (placement?.basis.kind !== "checked") return null;
-  const checkedEvidence = basis.timelineInput.evidence.find((evidence) => evidence.id === placement.basis.evidenceId);
-  if (!checkedEvidence) return null;
-  return {
-    evidenceId: checkedEvidence.id,
-    at: checkedEvidence.decision?.at ?? null,
-    reason: checkedEvidence.decision?.reason ?? "",
-    basisKind: checkedEvidence.decision?.basisKind ?? "",
-    basisId: checkedEvidence.decision?.basisId ?? null,
-  };
-}
-
-/** Idle gaps and loud spots of an analysed recording, moved to its place on the timeline. */
-function getPlacedAnalysis(
-  basis: SessionViewBasis,
-  source: Source,
-  placement: Placement | undefined,
-): Pick<SourceView, "idle" | "loudAtPlainDateTimeMs"> {
-  const analysis = basis.analysisBySourceId.get(source.id);
-  if (!placement || !analysis) return { idle: [], loudAtPlainDateTimeMs: [] };
-  return {
-    idle: analysis.idle.map((idleGap) => ({
-      startPlainDateTimeMs: placement.startPlainDateTimeMs + idleGap.startMediaMs,
-      endPlainDateTimeMs: placement.startPlainDateTimeMs + idleGap.endMediaMs,
-    })),
-    loudAtPlainDateTimeMs: analysis.loudInIdle.map((loudSpot) => placement.startPlainDateTimeMs + loudSpot.atMediaMs),
-  };
-}
-
-/** The diary entries on each scan (issue #108), to show a scan with only context entries as “Kontext”. */
-function getDiaryEntriesByScanId(basis: SessionViewBasis): Map<Id, DiaryEntry[]> {
-  const diaryEntriesByScanId = new Map<Id, DiaryEntry[]>();
-  for (const diaryEntry of basis.timelineInput.diaryEntries)
-    for (const scanId of new Set(diaryEntry.frames.map((frame) => getMainSourceId(basis, frame.sourceId))))
-      diaryEntriesByScanId.set(scanId, [...(diaryEntriesByScanId.get(scanId) ?? []), diaryEntry]);
-  return diaryEntriesByScanId;
-}
-
-/** The role of a file; a further image or PDF page has the role of its main file. */
-function getRoleOfSource(basis: SessionViewBasis, source: Source): Role {
-  return source.mainImageId ? (basis.sourceById.get(source.mainImageId)?.role ?? source.role) : source.role;
-}
-
 /**
  * One `SourceView` per file, sorted by place on the timeline (without a place last, then by label). A file without a
  * place (without time) has null in the time fields.
@@ -195,4 +116,83 @@ export function getPlacementsBeforeChange(
       previousStartPlainDateTimeMs !== sourceView.startPlainDateTimeMs;
     return hasMoved ? [{ sourceId: sourceView.id, startPlainDateTimeMs: previousStartPlainDateTimeMs }] : [];
   });
+}
+
+/** The volume of an audio or video source: its setting, the measured volume level and the resulting gain. */
+function getVolumeView(source: Source, volumeLevels: Map<Id, number | null>): VolumeView {
+  const setting = getVolumeSetting(source);
+  const volumeLevelDb = volumeLevels.get(source.id) ?? null;
+  return {
+    volumeSetting: setting,
+    volumeLevelDb,
+    // Without an audio track there is nothing to measure: the recording is known to be silent.
+    isVolumeLevelMeasured: volumeLevels.has(source.id) || !isRecordingWithSound(source),
+    appliedGainDb: getAppliedGainDb(setting, volumeLevelDb),
+  };
+}
+
+/** A file's time evidence, stored and derived, each compared with the one its place rests on; that one first. */
+function getEvidenceViews(basis: SessionViewBasis, source: Source, placement: Placement | undefined): EvidenceView[] {
+  return (basis.evidenceBySourceId.get(source.id) ?? [])
+    .map((evidence) => ({
+      id: evidence.id,
+      kind: evidence.kind,
+      raw: evidence.raw,
+      chosen: placement?.basis.evidenceId === evidence.id,
+      enabled: evidence.enabled,
+      own: evidence.kind === "manual" || evidence.kind === "spoken" || evidence.kind === "checked",
+      derived: evidence.id.startsWith("anchor:"),
+      uncertaintyMs: evidence.uncertaintyMs,
+      compare: placement?.comparison.find((comparison) => comparison.evidenceId === evidence.id) ?? null,
+    }))
+    .sort((a, b) => Number(b.chosen) - Number(a.chosen));
+}
+
+/**
+ * The decision (“geprüft”, checked) a file's place rests on.
+ *
+ * @returns null if the place rests on other evidence, or the file has none.
+ */
+function findDecisionView(basis: SessionViewBasis, placement: Placement | undefined): DecisionView | null {
+  if (placement?.basis.kind !== "checked") return null;
+  const checkedEvidence = basis.timelineInput.evidence.find((evidence) => evidence.id === placement.basis.evidenceId);
+  if (!checkedEvidence) return null;
+  return {
+    evidenceId: checkedEvidence.id,
+    at: checkedEvidence.decision?.at ?? null,
+    reason: checkedEvidence.decision?.reason ?? "",
+    basisKind: checkedEvidence.decision?.basisKind ?? "",
+    basisId: checkedEvidence.decision?.basisId ?? null,
+  };
+}
+
+/** Idle gaps and loud spots of an analysed recording, moved to its place on the timeline. */
+function getPlacedAnalysis(
+  basis: SessionViewBasis,
+  source: Source,
+  placement: Placement | undefined,
+): Pick<SourceView, "idle" | "loudAtPlainDateTimeMs"> {
+  const analysis = basis.analysisBySourceId.get(source.id);
+  if (!placement || !analysis) return { idle: [], loudAtPlainDateTimeMs: [] };
+  return {
+    idle: analysis.idle.map((idleGap) => ({
+      startPlainDateTimeMs: placement.startPlainDateTimeMs + idleGap.startMediaMs,
+      endPlainDateTimeMs: placement.startPlainDateTimeMs + idleGap.endMediaMs,
+    })),
+    loudAtPlainDateTimeMs: analysis.loudInIdle.map((loudSpot) => placement.startPlainDateTimeMs + loudSpot.atMediaMs),
+  };
+}
+
+/** The diary entries on each scan (issue #108), to show a scan with only context entries as “Kontext”. */
+function getDiaryEntriesByScanId(basis: SessionViewBasis): Map<Id, DiaryEntry[]> {
+  const diaryEntriesByScanId = new Map<Id, DiaryEntry[]>();
+  for (const diaryEntry of basis.timelineInput.diaryEntries)
+    for (const scanId of new Set(diaryEntry.frames.map((frame) => getMainSourceId(basis, frame.sourceId))))
+      diaryEntriesByScanId.set(scanId, [...(diaryEntriesByScanId.get(scanId) ?? []), diaryEntry]);
+  return diaryEntriesByScanId;
+}
+
+/** The role of a file; a further image or PDF page has the role of its main file. */
+function getRoleOfSource(basis: SessionViewBasis, source: Source): Role {
+  return source.mainImageId ? (basis.sourceById.get(source.mainImageId)?.role ?? source.role) : source.role;
 }

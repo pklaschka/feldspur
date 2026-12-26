@@ -127,44 +127,6 @@ function StateBadge({ decisionPoint }: { decisionPoint: InspectedDecisionPoint }
   );
 }
 
-/** Properties the states of the sidebar share (`OpenConflict` and `DecidedConflict`). */
-export interface DecisionPointBodyProps<Kind extends InspectedDecisionPoint["kind"]> {
-  decisionPoint: Extract<InspectedDecisionPoint, { kind: Kind }>;
-  choices: readonly ConflictChoice[];
-  sessionView: SessionView;
-}
-
-/**
- * The mutation that takes a decision back (“Entscheidung zurücknehmen”): the decision point is open again, and its
- * sidebar takes the focus, since the button is gone.
- *
- * @returns `takeBackDecision`, the function the button calls, and `takeBackMutation`, for its error and whether it
- *   runs.
- */
-function useTakeBackDecisionMutation(
-  decisionPoint: DecisionPointBodyProps<"decided">["decisionPoint"],
-  sessionId: string,
-) {
-  const { t } = useLingui();
-  const takeBackMutation = useSessionChangeMutation(sessionId);
-  const evidenceId = decisionPoint.source.decision?.evidenceId;
-  const takeBackDecision = () => {
-    if (evidenceId === undefined) return;
-    takeBackMutation.mutate((platform) => platform.removeEvidence(evidenceId), {
-      onSuccess: () => {
-        announce(
-          t({
-            comment: "Read out after a decision on a file's place was taken back",
-            message: "Entscheidung zurückgenommen.",
-          }),
-        );
-        requestDecisionPointFocus(decisionPoint.id);
-      },
-    });
-  };
-  return { takeBackDecision, takeBackMutation };
-}
-
 /** A decided decision point: what applies, the reason, the times that still disagree, and the way back. */
 function DecidedConflict({ decisionPoint, choices, sessionView }: DecisionPointBodyProps<"decided">) {
   const { i18n } = useLingui();
@@ -214,4 +176,42 @@ function DecidedConflict({ decisionPoint, choices, sessionView }: DecisionPointB
       {takeBackMutation.error != null && <ErrorNote error={takeBackMutation.error} />}
     </>
   );
+}
+
+/** Properties the states of the sidebar share (`OpenConflict` and `DecidedConflict`). */
+export interface DecisionPointBodyProps<Kind extends InspectedDecisionPoint["kind"]> {
+  decisionPoint: Extract<InspectedDecisionPoint, { kind: Kind }>;
+  choices: readonly ConflictChoice[];
+  sessionView: SessionView;
+}
+
+/**
+ * The mutation that takes a decision back (“Entscheidung zurücknehmen”): the decision point is open again, and its
+ * sidebar takes the focus, since the button is gone.
+ *
+ * @returns `takeBackDecision`, the function the button calls, and `takeBackMutation`, for its error and whether it
+ *   runs.
+ */
+function useTakeBackDecisionMutation(
+  decisionPoint: DecisionPointBodyProps<"decided">["decisionPoint"],
+  sessionId: string,
+) {
+  const { t } = useLingui();
+  const takeBackMutation = useSessionChangeMutation(sessionId);
+  const evidenceId = decisionPoint.source.decision?.evidenceId;
+  const takeBackDecision = () => {
+    if (evidenceId === undefined) return;
+    takeBackMutation.mutate((platform) => platform.removeEvidence(evidenceId), {
+      onSuccess: () => {
+        announce(
+          t({
+            comment: "Read out after a decision on a file's place was taken back",
+            message: "Entscheidung zurückgenommen.",
+          }),
+        );
+        requestDecisionPointFocus(decisionPoint.id);
+      },
+    });
+  };
+  return { takeBackDecision, takeBackMutation };
 }

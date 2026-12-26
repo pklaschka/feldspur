@@ -57,23 +57,36 @@ export interface ExportFileListRow {
   describesOutcome: boolean;
 }
 
-/** The mark of a kind of file from the files an export reports; `null` if it reports none of that kind. */
-function getExportFileProgressMark(
-  exportFiles: readonly ExportFileProgress[],
-  exportFileKind: ExportFileKind,
-): ExportFileProgressMark | null {
-  const marks = exportFiles
-    .filter((exportFile) => exportFile.exportFileKind === exportFileKind)
-    .map((exportFile) => MARK_BY_FILE_STATE[exportFile.state]);
-  return MARK_RANK.find((mark) => marks.includes(mark)) ?? null;
+/** The rows of the list of files in a state of the room, in the order of `EXPORT_FILE_KINDS`. */
+export function getExportFileListRows(
+  exportRoomState: ExportRoomState,
+  plannedExportFiles: readonly PlannedExportFile[],
+): ExportFileListRow[] {
+  const exportFileKinds = Object.keys(EXPORT_FILE_KINDS);
+  const orderedFiles = plannedExportFiles.toSorted(
+    (a, b) => exportFileKinds.indexOf(a.exportFileKind) - exportFileKinds.indexOf(b.exportFileKind),
+  );
+  switch (exportRoomState.roomStateKind) {
+    case "running":
+      return getRunningRows(orderedFiles, exportRoomState.exportRun.exportProgress?.exportFiles ?? null);
+    case "stopped": {
+      const { sessionExportOutcome } = exportRoomState;
+      // Held: nothing was written, so there is nothing to say about the files.
+      const exportFiles = sessionExportOutcome.outcomeKind === "held" ? [] : sessionExportOutcome.exportFiles;
+      return getStoppedRows(orderedFiles, exportFiles);
+    }
+    case "current":
+      return getCurrentRows(orderedFiles, exportRoomState.lastExport);
+    case "stale":
+      return getChoiceRows(orderedFiles, true);
+    case "oneTime":
+      return exportRoomState.hasEarlierExport ? getChoiceRows(orderedFiles, true) : getFirstExportRows(orderedFiles);
+    case "neverExported":
+      return getFirstExportRows(orderedFiles);
+    case "nothingToExport":
+      return getChoiceRows(orderedFiles, false);
+  }
 }
-
-/**
- * The size for the right column. The estimated size of the montage video is left out there: the video settings
- * say it (“ergibt etwa 2,1 GB”), and a video that is not chosen says what leaving it out saves.
- */
-const getShownSizeBytes = ({ exportFileKind, sizeBytes, isSizeEstimated }: PlannedExportFile) =>
-  exportFileKind === "montageVideo" && isSizeEstimated ? null : sizeBytes;
 
 /**
  * The rows while files can be chosen, which is always but during an export.
@@ -95,6 +108,13 @@ function getChoiceRows(plannedExportFiles: readonly PlannedExportFile[], hasLast
     };
   });
 }
+
+/**
+ * The size for the right column. The estimated size of the montage video is left out there: the video settings
+ * say it (“ergibt etwa 2,1 GB”), and a video that is not chosen says what leaving it out saves.
+ */
+const getShownSizeBytes = ({ exportFileKind, sizeBytes, isSizeEstimated }: PlannedExportFile) =>
+  exportFileKind === "montageVideo" && isSizeEstimated ? null : sizeBytes;
 
 /** The rows of a running export: only its files, each with its mark; every one is open before anything is written. */
 function getRunningRows(
@@ -125,6 +145,17 @@ function getRunningRows(
         describesOutcome: false,
       };
     });
+}
+
+/** The mark of a kind of file from the files an export reports; `null` if it reports none of that kind. */
+function getExportFileProgressMark(
+  exportFiles: readonly ExportFileProgress[],
+  exportFileKind: ExportFileKind,
+): ExportFileProgressMark | null {
+  const marks = exportFiles
+    .filter((exportFile) => exportFile.exportFileKind === exportFileKind)
+    .map((exportFile) => MARK_BY_FILE_STATE[exportFile.state]);
+  return MARK_RANK.find((mark) => marks.includes(mark)) ?? null;
 }
 
 /**
@@ -174,34 +205,3 @@ const getFirstExportRows = (plannedExportFiles: readonly PlannedExportFile[]): E
       ? { ...choiceRow, announcedNextAction: "remove", sizeBytes: null }
       : choiceRow,
   );
-
-/** The rows of the list of files in a state of the room, in the order of `EXPORT_FILE_KINDS`. */
-export function getExportFileListRows(
-  exportRoomState: ExportRoomState,
-  plannedExportFiles: readonly PlannedExportFile[],
-): ExportFileListRow[] {
-  const exportFileKinds = Object.keys(EXPORT_FILE_KINDS);
-  const orderedFiles = plannedExportFiles.toSorted(
-    (a, b) => exportFileKinds.indexOf(a.exportFileKind) - exportFileKinds.indexOf(b.exportFileKind),
-  );
-  switch (exportRoomState.roomStateKind) {
-    case "running":
-      return getRunningRows(orderedFiles, exportRoomState.exportRun.exportProgress?.exportFiles ?? null);
-    case "stopped": {
-      const { sessionExportOutcome } = exportRoomState;
-      // Held: nothing was written, so there is nothing to say about the files.
-      const exportFiles = sessionExportOutcome.outcomeKind === "held" ? [] : sessionExportOutcome.exportFiles;
-      return getStoppedRows(orderedFiles, exportFiles);
-    }
-    case "current":
-      return getCurrentRows(orderedFiles, exportRoomState.lastExport);
-    case "stale":
-      return getChoiceRows(orderedFiles, true);
-    case "oneTime":
-      return exportRoomState.hasEarlierExport ? getChoiceRows(orderedFiles, true) : getFirstExportRows(orderedFiles);
-    case "neverExported":
-      return getFirstExportRows(orderedFiles);
-    case "nothingToExport":
-      return getChoiceRows(orderedFiles, false);
-  }
-}

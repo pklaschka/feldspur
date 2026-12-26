@@ -94,30 +94,6 @@ export function toPlaceInProject(place: Place): PlaceInProject {
   return { kind: "project", part: place.to.slice("/project/".length) };
 }
 
-/** Whether a word in an address names a task of the room “Zeitachse”. */
-function isTimelineTaskId(taskId: string): taskId is TimelineTaskId {
-  return Object.hasOwn(TIMELINE_TASKS, taskId);
-}
-
-/** The task of the room “Zeitachse” whose address a place has, or `undefined` for a place elsewhere. */
-function findTimelineTaskOfPath(path: string): TimelineTaskId | undefined {
-  return (Object.keys(TIMELINE_TASKS) as TimelineTaskId[]).find((taskId) => TIMELINE_TASKS[taskId].to === path);
-}
-
-/** The address of a place the main process kept, such as `/session/s1/transcription?source=v2`. */
-function getLastPlaceAddress(lastPlace: LastPlace): AddressInFrame {
-  if (lastPlace.kind === "overview") return { pathname: "/overview", search: {} };
-  if (lastPlace.kind === "project") return { pathname: `/project/${lastPlace.part}`, search: {} };
-  const taskPath = lastPlace.task === undefined ? "" : `/${lastPlace.task}`;
-  return {
-    pathname: `/session/${lastPlace.sessionId}/${lastPlace.room}${taskPath}`,
-    search: {
-      ...(lastPlace.sourceId !== undefined && { source: lastPlace.sourceId }),
-      ...(lastPlace.diaryEntryId !== undefined && { diaryEntry: lastPlace.diaryEntryId }),
-    },
-  };
-}
-
 /**
  * Where the project opens: where work stopped in it, if that place still exists, otherwise the overview.
  *
@@ -144,4 +120,28 @@ export function getStoredRailWidth(): number {
 /** Remembers the width of the bar on this machine. */
 export function storeRailWidth(railWidth: number): void {
   writeStored(RAIL_WIDTH_STORAGE_KEY, String(railWidth));
+}
+
+/** Whether a word in an address names a task of the room “Zeitachse”. */
+function isTimelineTaskId(taskId: string): taskId is TimelineTaskId {
+  return Object.hasOwn(TIMELINE_TASKS, taskId);
+}
+
+/** The task of the room “Zeitachse” whose address a place has, or `undefined` for a place elsewhere. */
+function findTimelineTaskOfPath(path: string): TimelineTaskId | undefined {
+  return (Object.keys(TIMELINE_TASKS) as TimelineTaskId[]).find((taskId) => TIMELINE_TASKS[taskId].to === path);
+}
+
+/** The address of a place the main process kept, such as `/session/s1/transcription?source=v2`. */
+function getLastPlaceAddress(lastPlace: LastPlace): AddressInFrame {
+  if (lastPlace.kind === "overview") return { pathname: "/overview", search: {} };
+  if (lastPlace.kind === "project") return { pathname: `/project/${lastPlace.part}`, search: {} };
+  const taskPath = lastPlace.task === undefined ? "" : `/${lastPlace.task}`;
+  return {
+    pathname: `/session/${lastPlace.sessionId}/${lastPlace.room}${taskPath}`,
+    search: {
+      ...(lastPlace.sourceId !== undefined && { source: lastPlace.sourceId }),
+      ...(lastPlace.diaryEntryId !== undefined && { diaryEntry: lastPlace.diaryEntryId }),
+    },
+  };
 }

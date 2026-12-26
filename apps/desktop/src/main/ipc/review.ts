@@ -231,30 +231,6 @@ function registerScanPageIpc(): void {
   );
 }
 
-/**
- * The label of the step that changes an entry's references to context items: the one item set or removed, or just
- * that the references changed.
- */
-function getDiaryEntryContextRefsStepLabel(
-  store: ProjectStore,
-  diaryEntryId: string,
-  contextRefs: readonly string[],
-): string {
-  const refsBefore = store.getDiaryEntry(diaryEntryId).contextRefs;
-  const addedRefs = contextRefs.filter((contextRef) => !refsBefore.includes(contextRef));
-  const removedRefs = refsBefore.filter((contextRef) => !contextRefs.includes(contextRef));
-  const getName = (contextRef: string) => {
-    try {
-      return getContextName(store, contextRef);
-    } catch {
-      return "?";
-    }
-  };
-  if (addedRefs.length === 1 && !removedRefs.length) return `Verweis gesetzt: → ${getName(addedRefs[0]!)}`;
-  if (removedRefs.length === 1 && !addedRefs.length) return `Verweis entfernt: → ${getName(removedRefs[0]!)}`;
-  return "Verweise geändert";
-}
-
 /** Context (issue #108): the labels name the item, so the change log documents the decision. */
 function registerContextIpc(): void {
   handleSessionChange(
@@ -291,4 +267,28 @@ function registerContextIpc(): void {
       return { sessionView: getSessionView(store, sessionId), key: contextKey.diaryEntry(diaryEntryId) };
     },
   );
+}
+
+/**
+ * The label of the step that changes an entry's references to context items: the one item set or removed, or just
+ * that the references changed.
+ */
+function getDiaryEntryContextRefsStepLabel(
+  store: ProjectStore,
+  diaryEntryId: string,
+  contextRefs: readonly string[],
+): string {
+  const refsBefore = store.getDiaryEntry(diaryEntryId).contextRefs;
+  const addedRefs = contextRefs.filter((contextRef) => !refsBefore.includes(contextRef));
+  const removedRefs = refsBefore.filter((contextRef) => !contextRefs.includes(contextRef));
+  const getName = (contextRef: string) => {
+    try {
+      return getContextName(store, contextRef);
+    } catch {
+      return "?";
+    }
+  };
+  if (addedRefs.length === 1 && !removedRefs.length) return `Verweis gesetzt: → ${getName(addedRefs[0]!)}`;
+  if (removedRefs.length === 1 && !addedRefs.length) return `Verweis entfernt: → ${getName(removedRefs[0]!)}`;
+  return "Verweise geändert";
 }

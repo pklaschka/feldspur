@@ -33,6 +33,8 @@ import { formatPresentPersonNames } from "./present-persons.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
 import { escapeHtml } from "./xml.ts";
 
+const esc = escapeHtml;
+
 /** What the LIESMICH needs to know besides the session transcript. */
 export interface ReadmeOptions {
   /**
@@ -54,113 +56,6 @@ export interface ReadmeOptions {
   /** Short labels of the sources whose original was missing when copying (issue #208). */
   missingOriginals?: string[];
 }
-
-const esc = escapeHtml;
-
-/**
- * Table with heading and the lines that belong below it. The heading stands above the scroll area so it stays in place
- * on narrow screens; short cells (numbers, extensions, montage ID) never wrap.
- */
-export function formatTableHtml(table: MethodsTable, id: string): string {
-  const formatCell = (text: string) => `<td${text.length <= 24 ? ' class="nw"' : ""}>${esc(text)}</td>`;
-  return (
-    `<p class="cap" id="${id}">${esc(table.caption)}</p>` +
-    `<div class="scroll"><table aria-labelledby="${id}">` +
-    `<thead><tr>${table.head.map((heading) => `<th scope="col">${esc(heading)}</th>`).join("")}</tr></thead>` +
-    `<tbody>${table.rows.map((row) => `<tr>${row.map(formatCell).join("")}</tr>`).join("")}</tbody></table></div>` +
-    table.footnotes.map((footnote) => `<p class="note">${esc(footnote)}</p>`).join("")
-  );
-}
-
-/** Styling of the LIESMICH; the project folder's LIESMICH (`project-folder.ts`) uses the same. */
-export const README_CSS = `
-:root { --background: #fcfbf7; --ink: #26241f; --muted: #5b5d53; --line: #d7dccf; --accent: #a4441f; --soft: #f4f5ef; }
-@media (prefers-color-scheme: dark) {
-  :root { --background: #23201c; --ink: #efe8dc; --muted: #a59a89; --line: #4a433a; --accent: #e48f63; --soft: #292520; }
-}
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--background); color: var(--ink); font: 16px/1.55 system-ui, sans-serif; }
-main { max-width: 52rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
-h1 { font: 600 1.7rem/1.2 Georgia, serif; margin: 0 0 .25rem; }
-h2 { font: 600 1.2rem/1.3 Georgia, serif; margin: 2.2rem 0 .5rem; }
-p { margin: .5rem 0; max-width: 70ch; }
-.sub, .note { color: var(--muted); }
-code, .id { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .92em; }
-.id { background: var(--soft); border: 1px solid var(--line); border-radius: 4px; padding: .05em .35em; white-space: nowrap; }
-dl { margin: .5rem 0; }
-dt { font-weight: 600; overflow-wrap: anywhere; margin-top: .6rem; }
-dd { margin: 0; color: var(--muted); }
-.scroll { overflow-x: auto; margin-bottom: .75rem; }
-table { border-collapse: collapse; width: 100%; min-width: 34rem; font-size: .93rem; font-variant-numeric: tabular-nums; }
-.cap { font-weight: 600; font-size: .93rem; margin: 1.25rem 0 .3rem; }
-.nw { white-space: nowrap; }
-th, td { text-align: left; vertical-align: top; padding: .3rem .9rem .3rem 0; border-bottom: 1px solid var(--line); }
-th { font-weight: 500; color: var(--muted); font-size: .85rem; border-bottom-color: var(--muted); white-space: nowrap; }
-a { color: var(--accent); }
-th:last-child, td:last-child { padding-right: 0; }
-@media print {
-  body { background: #fff; color: #000; font-size: 11pt; }
-  main { padding: 0; max-width: none; }
-  h2 { break-after: avoid; }
-  dt, tr { break-inside: avoid; }
-  table { min-width: 0; }
-  a { color: inherit; }
-}
-`;
-
-/**
- * Section “Angaben zum Datensatz” (dataset details): only what is entered (not prefilled values), multi-line fields
- * with their line breaks, and who was present in the field (= „Forschende im Feld“). Without details the section is left out,
- * unless the metadata is included: then it says where it is.
- */
-function formatDatasetHtml(description: ExportDescription, crate: boolean): string {
-  const presentPersonNames = formatPresentPersonNames(description.presentPersons);
-  const details = [
-    ...description.entered,
-    ...(presentPersonNames ? [["Forschende im Feld", presentPersonNames] as const] : []),
-  ];
-  if (!details.length && !crate) return "";
-  const formatMultilineHtml = (text: string) => esc(text).replace(/\r?\n/g, "<br>");
-  const list = details.length
-    ? `<dl>\n${details.map(([label, text]) => `<dt>${esc(label)}</dt><dd>${formatMultilineHtml(text)}</dd>`).join("\n")}\n</dl>`
-    : `<p class="note">Zu diesem Datensatz sind keine Angaben eingetragen.</p>`;
-  const json = crate
-    ? `\n<p class="note">Dieselben Angaben stehen maschinenlesbar in <code>${RO_CRATE_NAME}</code> (RO-Crate 1.2), dazu Geräte, Personen, Zeiten und die Prüfsummen der Originale.</p>`
-    : "";
-  return `<h2>Angaben zum Datensatz</h2>\n${list}${json}\n`;
-}
-
-/**
- * The files of the folder as a list. Copies of the originals (issue #208) appear as one entry `Originale/` with their
- * number, not each one individually: the checksum list and metadata list the individual files.
- */
-function formatFileList(files: string[], role: (fileName: string) => string, missing: string[]): string {
-  const copies = files.filter((file) => file.startsWith(`${ORIGINALS_FOLDER}/`));
-  const rows = files
-    .filter((file) => !file.startsWith(`${ORIGINALS_FOLDER}/`))
-    .map((file) => `<dt>${esc(file)}</dt><dd>${esc(role(file))}</dd>`);
-  if (copies.length) {
-    const originalsText = copies.length === 1 ? "eine Originaldatei" : `${copies.length} Originaldateien`;
-    const gone = missing.length ? ` Nicht dabei, weil das Original beim Ausgeben fehlte: ${missing.join(", ")}.` : "";
-    // Directly after the contents, before LIESMICH and checksum list.
-    const at = rows.findIndex(
-      (row) => row.startsWith(`<dt>${README_NAME}<`) || row.startsWith(`<dt>${MANIFEST_NAME}<`),
-    );
-    rows.splice(
-      at < 0 ? rows.length : at,
-      0,
-      `<dt>${ORIGINALS_FOLDER}/</dt><dd>${esc(`Kopien der Originale: ${originalsText}, je Gerät ein Ordner. Jeder Name beginnt mit dem Kurzzeichen aus dem Begleitprotokoll; jede Kopie wurde beim Ausgeben gegen die Prüfsumme vom Einsammeln geprüft.${gone}`)}</dd>`,
-    );
-  }
-  return rows.join("\n");
-}
-
-/**
- * How the session transcript gets into f4 and MAXQDA, for both LIESMICH files. “Transkripte mit Zeitmarken” is named
- * because it lies next to the right entry and takes the times of day for time marks (tried out on 24.12.2026).
- */
-export const F4_IMPORT_TEXT =
-  "Das Einsatztranskript (.docx) ist ein f4-Transkript. f4 öffnet es direkt, zeigt aber keine Bilder. In MAXQDA wird es im Tab „Import“ unter „Transkripte“ als „f4/f5-Transkript“ importiert, nicht über „Transkripte mit Zeitmarken“: Dort hält MAXQDA auch die Uhrzeiten im Text für Zeitmarken.";
 
 /** The LIESMICH as a complete HTML file. */
 export function formatReadmeHtml(sessionTranscript: SessionTranscript, options: ReadmeOptions): string {
@@ -226,4 +121,109 @@ ${options.software ? `<p>${esc(options.software)}</p>` : ""}
 </body>
 </html>
 `;
+}
+
+/**
+ * Table with heading and the lines that belong below it. The heading stands above the scroll area so it stays in place
+ * on narrow screens; short cells (numbers, extensions, montage ID) never wrap.
+ */
+export function formatTableHtml(table: MethodsTable, id: string): string {
+  const formatCell = (text: string) => `<td${text.length <= 24 ? ' class="nw"' : ""}>${esc(text)}</td>`;
+  return (
+    `<p class="cap" id="${id}">${esc(table.caption)}</p>` +
+    `<div class="scroll"><table aria-labelledby="${id}">` +
+    `<thead><tr>${table.head.map((heading) => `<th scope="col">${esc(heading)}</th>`).join("")}</tr></thead>` +
+    `<tbody>${table.rows.map((row) => `<tr>${row.map(formatCell).join("")}</tr>`).join("")}</tbody></table></div>` +
+    table.footnotes.map((footnote) => `<p class="note">${esc(footnote)}</p>`).join("")
+  );
+}
+
+/** Styling of the LIESMICH; the project folder's LIESMICH (`project-folder.ts`) uses the same. */
+export const README_CSS = `
+:root { --background: #fcfbf7; --ink: #26241f; --muted: #5b5d53; --line: #d7dccf; --accent: #a4441f; --soft: #f4f5ef; }
+@media (prefers-color-scheme: dark) {
+  :root { --background: #23201c; --ink: #efe8dc; --muted: #a59a89; --line: #4a433a; --accent: #e48f63; --soft: #292520; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--background); color: var(--ink); font: 16px/1.55 system-ui, sans-serif; }
+main { max-width: 52rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+h1 { font: 600 1.7rem/1.2 Georgia, serif; margin: 0 0 .25rem; }
+h2 { font: 600 1.2rem/1.3 Georgia, serif; margin: 2.2rem 0 .5rem; }
+p { margin: .5rem 0; max-width: 70ch; }
+.sub, .note { color: var(--muted); }
+code, .id { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .92em; }
+.id { background: var(--soft); border: 1px solid var(--line); border-radius: 4px; padding: .05em .35em; white-space: nowrap; }
+dl { margin: .5rem 0; }
+dt { font-weight: 600; overflow-wrap: anywhere; margin-top: .6rem; }
+dd { margin: 0; color: var(--muted); }
+.scroll { overflow-x: auto; margin-bottom: .75rem; }
+table { border-collapse: collapse; width: 100%; min-width: 34rem; font-size: .93rem; font-variant-numeric: tabular-nums; }
+.cap { font-weight: 600; font-size: .93rem; margin: 1.25rem 0 .3rem; }
+.nw { white-space: nowrap; }
+th, td { text-align: left; vertical-align: top; padding: .3rem .9rem .3rem 0; border-bottom: 1px solid var(--line); }
+th { font-weight: 500; color: var(--muted); font-size: .85rem; border-bottom-color: var(--muted); white-space: nowrap; }
+a { color: var(--accent); }
+th:last-child, td:last-child { padding-right: 0; }
+@media print {
+  body { background: #fff; color: #000; font-size: 11pt; }
+  main { padding: 0; max-width: none; }
+  h2 { break-after: avoid; }
+  dt, tr { break-inside: avoid; }
+  table { min-width: 0; }
+  a { color: inherit; }
+}
+`;
+
+/**
+ * How the session transcript gets into f4 and MAXQDA, for both LIESMICH files. “Transkripte mit Zeitmarken” is named
+ * because it lies next to the right entry and takes the times of day for time marks (tried out on 24.12.2026).
+ */
+export const F4_IMPORT_TEXT =
+  "Das Einsatztranskript (.docx) ist ein f4-Transkript. f4 öffnet es direkt, zeigt aber keine Bilder. In MAXQDA wird es im Tab „Import“ unter „Transkripte“ als „f4/f5-Transkript“ importiert, nicht über „Transkripte mit Zeitmarken“: Dort hält MAXQDA auch die Uhrzeiten im Text für Zeitmarken.";
+
+/**
+ * Section “Angaben zum Datensatz” (dataset details): only what is entered (not prefilled values), multi-line fields
+ * with their line breaks, and who was present in the field (= „Forschende im Feld“). Without details the section is left out,
+ * unless the metadata is included: then it says where it is.
+ */
+function formatDatasetHtml(description: ExportDescription, crate: boolean): string {
+  const presentPersonNames = formatPresentPersonNames(description.presentPersons);
+  const details = [
+    ...description.entered,
+    ...(presentPersonNames ? [["Forschende im Feld", presentPersonNames] as const] : []),
+  ];
+  if (!details.length && !crate) return "";
+  const formatMultilineHtml = (text: string) => esc(text).replace(/\r?\n/g, "<br>");
+  const list = details.length
+    ? `<dl>\n${details.map(([label, text]) => `<dt>${esc(label)}</dt><dd>${formatMultilineHtml(text)}</dd>`).join("\n")}\n</dl>`
+    : `<p class="note">Zu diesem Datensatz sind keine Angaben eingetragen.</p>`;
+  const json = crate
+    ? `\n<p class="note">Dieselben Angaben stehen maschinenlesbar in <code>${RO_CRATE_NAME}</code> (RO-Crate 1.2), dazu Geräte, Personen, Zeiten und die Prüfsummen der Originale.</p>`
+    : "";
+  return `<h2>Angaben zum Datensatz</h2>\n${list}${json}\n`;
+}
+
+/**
+ * The files of the folder as a list. Copies of the originals (issue #208) appear as one entry `Originale/` with their
+ * number, not each one individually: the checksum list and metadata list the individual files.
+ */
+function formatFileList(files: string[], role: (fileName: string) => string, missing: string[]): string {
+  const copies = files.filter((file) => file.startsWith(`${ORIGINALS_FOLDER}/`));
+  const rows = files
+    .filter((file) => !file.startsWith(`${ORIGINALS_FOLDER}/`))
+    .map((file) => `<dt>${esc(file)}</dt><dd>${esc(role(file))}</dd>`);
+  if (copies.length) {
+    const originalsText = copies.length === 1 ? "eine Originaldatei" : `${copies.length} Originaldateien`;
+    const gone = missing.length ? ` Nicht dabei, weil das Original beim Ausgeben fehlte: ${missing.join(", ")}.` : "";
+    // Directly after the contents, before LIESMICH and checksum list.
+    const at = rows.findIndex(
+      (row) => row.startsWith(`<dt>${README_NAME}<`) || row.startsWith(`<dt>${MANIFEST_NAME}<`),
+    );
+    rows.splice(
+      at < 0 ? rows.length : at,
+      0,
+      `<dt>${ORIGINALS_FOLDER}/</dt><dd>${esc(`Kopien der Originale: ${originalsText}, je Gerät ein Ordner. Jeder Name beginnt mit dem Kurzzeichen aus dem Begleitprotokoll; jede Kopie wurde beim Ausgeben gegen die Prüfsumme vom Einsammeln geprüft.${gone}`)}</dd>`,
+    );
+  }
+  return rows.join("\n");
 }

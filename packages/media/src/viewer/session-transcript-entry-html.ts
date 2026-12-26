@@ -53,6 +53,23 @@ interface SessionTranscriptLine {
   dayText: string | null;
 }
 
+/** All lines of the session transcript, in their order. */
+export function formatSessionTranscriptEntriesHtml(input: SessionTranscriptEntriesInput): string {
+  const { sessionTranscript, app } = input;
+  const dayTextByEntry = getDayTextByEntry(sessionTranscript);
+  let lastSourceName = "";
+  return sessionTranscript.entries
+    .map((entry, sessionTranscriptEntryIndex) => {
+      const sourceName = entry.kind === "line" ? entry.head : "";
+      const isSourceNamed = sourceName !== "" && sourceName !== lastSourceName;
+      if (isSourceNamed) lastSourceName = sourceName;
+      const shortLine = app ? getShortLine(sessionTranscript, entry, app.diaryEntryLabelById) : null;
+      const dayText = dayTextByEntry.get(entry) ?? null;
+      return formatEntryHtml(input, { entry, shortLine, isSourceNamed, dayText }, sessionTranscriptEntryIndex);
+    })
+    .join("\n");
+}
+
 /**
  * The day before the time of the first line of each day (as the strip with the whole session names the day at midnight),
  * by the entry. Empty for a session on a single day: there the time alone says enough. The head of an episode carries
@@ -73,23 +90,6 @@ function getDayTextByEntry({ plan, entries }: SessionTranscript): ReadonlyMap<Se
   return dayTextByEntry.size > 1 ? dayTextByEntry : new Map();
 }
 
-/** All lines of the session transcript, in their order. */
-export function formatSessionTranscriptEntriesHtml(input: SessionTranscriptEntriesInput): string {
-  const { sessionTranscript, app } = input;
-  const dayTextByEntry = getDayTextByEntry(sessionTranscript);
-  let lastSourceName = "";
-  return sessionTranscript.entries
-    .map((entry, sessionTranscriptEntryIndex) => {
-      const sourceName = entry.kind === "line" ? entry.head : "";
-      const isSourceNamed = sourceName !== "" && sourceName !== lastSourceName;
-      if (isSourceNamed) lastSourceName = sourceName;
-      const shortLine = app ? getShortLine(sessionTranscript, entry, app.diaryEntryLabelById) : null;
-      const dayText = dayTextByEntry.get(entry) ?? null;
-      return formatEntryHtml(input, { entry, shortLine, isSourceNamed, dayText }, sessionTranscriptEntryIndex);
-    })
-    .join("\n");
-}
-
 /**
  * A line as `<li>`: margin column with time of day (button for jumping), icon of the line kind, text, and in the app
  * the pencil. The script reads `data-m` (ms video time), `data-i` (index of the entry) and the class `kind-<kind>`.
@@ -107,9 +107,6 @@ function formatEntryHtml(
   const pencilHtml = input.app && entry.origin ? formatPencilHtml(entry.origin) : "";
   return `<li class="transcript-line kind-${entry.kind}" data-i="${sessionTranscriptEntryIndex}" data-m="${Math.round(entry.montageMs)}">${formatTimeButtonHtml(input.sessionTranscript, line)}${formatKindIconHtml(entry)}<div class="line-content">${contentHtml}</div>${pencilHtml}</li>`;
 }
-
-/** “10:16”, when a diary entry was noted, from its time text “10:16 (notiert, bezieht sich auf ca. 10:01–10:16)”. */
-const getNotedAtPlainTimeString = ({ plainTimeString }: SessionTranscriptEntry) => plainTimeString.slice(0, 5);
 
 /**
  * The time in the margin, a button that jumps there, in three notations: time of day, video time, time mark as in the
@@ -129,6 +126,9 @@ function formatTimeButtonHtml({ plan }: SessionTranscript, { entry, dayText }: S
   const dayHtml = dayText ? `<span class="line-day">${dayText}</span>` : "";
   return `<button class="line-time-button tabular-digits" type="button" aria-label="${escapeHtml(label)}"><span class="line-plain-time">${dayHtml}${escapeHtml(plainTimeText)}</span><span class="line-video-time">${formatVideoTime(entry.montageMs)}</span><span class="line-time-mark">${formatTimeMark(entry.montageMs)}</span></button>`;
 }
+
+/** “10:16”, when a diary entry was noted, from its time text “10:16 (notiert, bezieht sich auf ca. 10:01–10:16)”. */
+const getNotedAtPlainTimeString = ({ plainTimeString }: SessionTranscriptEntry) => plainTimeString.slice(0, 5);
 
 /** The icon of the line kind; a dot at a transcript line. */
 function formatKindIconHtml(entry: SessionTranscriptEntry): string {

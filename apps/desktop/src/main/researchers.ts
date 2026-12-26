@@ -42,6 +42,31 @@ interface CarriedDevice {
   sessionTitle: string;
 }
 
+/**
+ * All researchers of the project in the order they were added, each with the devices they carried.
+ *
+ * `creator` follows what the dataset names: the people entered as “Urheber*innen”, or, as long as nobody is entered,
+ * everyone who carried a device (the same default as `getProjectDataset` offers).
+ */
+export function getResearchers(store: ProjectStore): ResearcherView[] {
+  const devices = getCarriedDevices(store);
+  const entered = parsePeople(getProjectDataset(store).creators).map((person) => person.name);
+  const presentSessionIds = store.getPresentSessionIdsByPerson();
+  return store.listPersons().map((person) => {
+    const own = devices.filter((device) => device.personId === person.id);
+    return {
+      id: person.id,
+      name: person.name,
+      short: getPersonShort(person),
+      orcid: person.orcid,
+      note: person.role,
+      creator: entered.length ? entered.includes(person.name) : own.length > 0,
+      presentSessionIds: presentSessionIds.get(person.id) ?? [],
+      devices: groupDevices(own),
+    };
+  });
+}
+
 /** The devices of all sessions, in the order of the sessions. */
 function getCarriedDevices(store: ProjectStore): CarriedDevice[] {
   return store.listSessions().flatMap((session) => {
@@ -68,29 +93,4 @@ function groupDevices(devices: CarriedDevice[]): ResearcherView["devices"] {
     groups.set(key, group);
   }
   return [...groups.values()];
-}
-
-/**
- * All researchers of the project in the order they were added, each with the devices they carried.
- *
- * `creator` follows what the dataset names: the people entered as “Urheber*innen”, or, as long as nobody is entered,
- * everyone who carried a device (the same default as `getProjectDataset` offers).
- */
-export function getResearchers(store: ProjectStore): ResearcherView[] {
-  const devices = getCarriedDevices(store);
-  const entered = parsePeople(getProjectDataset(store).creators).map((person) => person.name);
-  const presentSessionIds = store.getPresentSessionIdsByPerson();
-  return store.listPersons().map((person) => {
-    const own = devices.filter((device) => device.personId === person.id);
-    return {
-      id: person.id,
-      name: person.name,
-      short: getPersonShort(person),
-      orcid: person.orcid,
-      note: person.role,
-      creator: entered.length ? entered.includes(person.name) : own.length > 0,
-      presentSessionIds: presentSessionIds.get(person.id) ?? [],
-      devices: groupDevices(own),
-    };
-  });
 }

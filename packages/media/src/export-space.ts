@@ -40,20 +40,6 @@ export interface DriveSpace {
   freeBytes: number;
 }
 
-/** Drive and free space of a folder, or of the nearest existing one above it; null if the system does not tell. */
-async function readDriveSpace(folder: string): Promise<DriveSpace | null> {
-  let probe = resolve(folder);
-  while (!existsSync(probe) && dirname(probe) !== probe) probe = dirname(probe);
-  try {
-    const [stats, fileSystem] = await Promise.all([stat(probe), statfs(probe)]);
-    // Some network drives report neither size nor free space; then only writing shows whether it fits.
-    if (!fileSystem.blocks) return null;
-    return { driveId: String(stats.dev), freeBytes: fileSystem.bavail * fileSystem.bsize };
-  } catch {
-    return null;
-  }
-}
-
 /**
  * Throws `media/export.notEnoughSpace` if a drive has too little space for what goes onto it; needs on the same drive
  * add up. The error names the largest of them.
@@ -83,19 +69,6 @@ export async function ensureSpace(
     if (!forWhat) throw createDiskFullError();
     throw EXPORT_ERRORS.notEnoughSpace({ missingBytes: Math.ceil(neededBytes - freeBytes), forWhat });
   }
-}
-
-/** Sizes of the files in the video cache, and how many audio tracks are among them. */
-async function readCache(cacheFolder: string | undefined): Promise<{ bytes: number; audioTrackCount: number }> {
-  if (!cacheFolder || !existsSync(cacheFolder)) return { bytes: 0, audioTrackCount: 0 };
-  const fileNames = await readdir(cacheFolder);
-  const sizes = await Promise.all(
-    fileNames.map(async (fileName) => (await stat(join(cacheFolder, fileName)).catch(() => null))?.size ?? 0),
-  );
-  return {
-    bytes: sizes.reduce((byteSum, size) => byteSum + size, 0),
-    audioTrackCount: fileNames.filter((fileName) => fileName.startsWith("audio-")).length,
-  };
 }
 
 /**
@@ -132,4 +105,31 @@ export async function getMontageVideoSpaceNeeds(
 /** What the files besides montage video and copies need, always. */
 export function getOtherFilesSpaceNeed(outFolder: string): SpaceNeed {
   return { folder: outFolder, bytes: OTHER_FILES_BYTES, forWhat: null };
+}
+
+/** Drive and free space of a folder, or of the nearest existing one above it; null if the system does not tell. */
+async function readDriveSpace(folder: string): Promise<DriveSpace | null> {
+  let probe = resolve(folder);
+  while (!existsSync(probe) && dirname(probe) !== probe) probe = dirname(probe);
+  try {
+    const [stats, fileSystem] = await Promise.all([stat(probe), statfs(probe)]);
+    // Some network drives report neither size nor free space; then only writing shows whether it fits.
+    if (!fileSystem.blocks) return null;
+    return { driveId: String(stats.dev), freeBytes: fileSystem.bavail * fileSystem.bsize };
+  } catch {
+    return null;
+  }
+}
+
+/** Sizes of the files in the video cache, and how many audio tracks are among them. */
+async function readCache(cacheFolder: string | undefined): Promise<{ bytes: number; audioTrackCount: number }> {
+  if (!cacheFolder || !existsSync(cacheFolder)) return { bytes: 0, audioTrackCount: 0 };
+  const fileNames = await readdir(cacheFolder);
+  const sizes = await Promise.all(
+    fileNames.map(async (fileName) => (await stat(join(cacheFolder, fileName)).catch(() => null))?.size ?? 0),
+  );
+  return {
+    bytes: sizes.reduce((byteSum, size) => byteSum + size, 0),
+    audioTrackCount: fileNames.filter((fileName) => fileName.startsWith("audio-")).length,
+  };
 }

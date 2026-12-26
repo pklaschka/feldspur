@@ -241,19 +241,6 @@ export const isCompletePlainTimeString = (plainTimeString: string): boolean =>
   COMPLETE_PLAIN_TIME_STRING_PATTERN.test(plainTimeString.trim());
 
 /**
- * The time of day a typed text names, as the main process reads it.
- *
- * @param plainTimeString “10:15” or “10:15:30”, as `PlainTimeInput` reports a complete time.
- * @returns `null` for a text that is no complete time of day (half typed, or past 23:59:59).
- */
-function parseCompletePlainTimeString(plainTimeString: string): Temporal.PlainTimeLike | null {
-  const match = COMPLETE_PLAIN_TIME_STRING_PATTERN.exec(plainTimeString.trim());
-  if (!match) return null;
-  const [hour, minute, second] = [Number(match[1]), Number(match[2]), Number(match[3] ?? 0)];
-  return hour > 23 || minute > 59 || second > 59 ? null : { hour, minute, second };
-}
-
-/**
  * How far the device's clock is off if the typed time was to be read or heard at the point: what the clock showed
  * minus the time it was. Positive: the clock runs ahead. The typed time means the day the main process gives it
  * (`getPlainDateTimeMsNear` near `getPlainDateTimeRangeNearPoint`: where the point lies now, or for a file without a
@@ -307,4 +294,17 @@ export function createObservedTimeEvidenceInput(
   };
   const observedTimeSense = findObservedTimeSenseOfFile(source) ?? chosenObservedTimeSense;
   return { ...typedTime, ...OBSERVED_TIME_SENSES[observedTimeSense] };
+}
+
+/**
+ * The time of day a typed text names, as the main process reads it.
+ *
+ * @param plainTimeString “10:15” or “10:15:30”, as `PlainTimeInput` reports a complete time.
+ * @returns `null` for a text that is no complete time of day (half typed, or past 23:59:59).
+ */
+function parseCompletePlainTimeString(plainTimeString: string): Temporal.PlainTimeLike | null {
+  const match = COMPLETE_PLAIN_TIME_STRING_PATTERN.exec(plainTimeString.trim());
+  if (!match) return null;
+  const [hour, minute, second] = [Number(match[1]), Number(match[2]), Number(match[3] ?? 0)];
+  return hour > 23 || minute > 59 || second > 59 ? null : { hour, minute, second };
 }

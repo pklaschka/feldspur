@@ -4,10 +4,6 @@ import { getAxisFraction, type AxisRange } from "../../session/index.ts";
 import { TimelineViewport } from "./timelineViewport.ts";
 import { timeline } from "./store.ts";
 
-/** A viewport for an axis, opening where the room was left last. */
-const createViewport = (axisRange: AxisRange) =>
-  new TimelineViewport(axisRange, timeline.get().rememberedViewport ?? undefined);
-
 /**
  * The `TimelineViewport` (zoom and scroll position) of one session's axis: it opens where the room was left, follows
  * a changed axisRange, is remembered when the room is left, and keeps the playhead in sight while it moves (a typed time
@@ -48,3 +44,7 @@ export function useTimelineViewport(axisRange: AxisRange | null): TimelineViewpo
   }, [viewport, startPlainDateTimeMs, endPlainDateTimeMs]);
   return viewport;
 }
+
+/** A viewport for an axis, opening where the room was left last. */
+const createViewport = (axisRange: AxisRange) =>
+  new TimelineViewport(axisRange, timeline.get().rememberedViewport ?? undefined);

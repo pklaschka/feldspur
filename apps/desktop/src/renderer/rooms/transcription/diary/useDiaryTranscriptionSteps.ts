@@ -47,65 +47,6 @@ export interface DiaryTranscriptionSteps {
   openDiaryEntry: (diaryEntryId: string) => void;
 }
 
-/** The ways out of the open entry, each saving the draft first and staying while saving fails. */
-function useDiaryTranscriptionNavigation(sessionId: string, diaryEntryId: string, draftHandle: DiaryEntryDraftHandle) {
-  const navigate = useNavigate();
-  const showSubject = useShowSubjectFunction(sessionId);
-  const openDiaryEntry = (openedDiaryEntryId: string) => showSubject({ diaryEntry: openedDiaryEntryId });
-  return {
-    /** Opens another entry without saving here (the caller has saved). */
-    openDiaryEntry,
-    openDiaryEntryAfterSaving: async (openedDiaryEntryId: string) => {
-      if (await draftHandle.saveNow()) openDiaryEntry(openedDiaryEntryId);
-    },
-    showRoomAfterDiaryTranscription: () =>
-      void navigate({ to: "/session/$sessionId/$room", params: { sessionId, room: ROOM_AFTER_DIARY_TRANSCRIPTION } }),
-    editOnTimeline: async () => {
-      if (!(await draftHandle.saveNow())) return;
-      void navigate({
-        to: "/session/$sessionId/timeline/diary",
-        params: { sessionId },
-        search: { diaryEntry: diaryEntryId, returnTo: "transcription" },
-      });
-    },
-  };
-}
-
-/** Says in a toast that “Nächster Eintrag” led back from the end to the first entry that is not typed up. */
-function useShowWrappedToastFunction(): (diaryEntryLabel: string) => void {
-  const { t } = useLingui();
-  return (diaryEntryLabel) =>
-    showToast({
-      text: t({
-        comment:
-          "Toast after “Nächster Eintrag” on the last diary entry while earlier ones are not typed up; {diaryEntryLabel}: short label of the entry it leads to, like T-01 · 4",
-        message: `Weiter beim ersten Eintrag ohne Text: ${diaryEntryLabel}`,
-      }),
-    });
-}
-
-/** Binds Page Down, which only saves and shows the entry after the open one; at the end it does nothing. */
-function useLeafingOn(
-  followingDiaryEntry: DiaryEntryView | null,
-  openDiaryEntryAfterSaving: (diaryEntryId: string) => Promise<void>,
-): void {
-  useCommand(
-    TRANSCRIPTION_COMMANDS.showFollowingDiaryEntry,
-    () => {
-      if (followingDiaryEntry) void openDiaryEntryAfterSaving(followingDiaryEntry.id);
-    },
-    followingDiaryEntry !== null,
-  );
-}
-
-/** Gives the session's view as it is now, also in a handler that waited for a save and was made before it. */
-function useGetLatestSessionViewFunction(renderedSessionView: SessionView): () => SessionView {
-  const platform = usePlatform();
-  const queryClient = useQueryClient();
-  const { queryKey } = getSessionViewQuery(platform, renderedSessionView.session.id);
-  return () => queryClient.getQueryData(queryKey) ?? renderedSessionView;
-}
-
 /**
  * The steps of the diary transcription sheet for the open entry, and the commands `showNextDiaryEntry`,
  * `showPreviousDiaryEntry` and `showFollowingDiaryEntry` bound to them. At the end of the order “Nächster Eintrag” leads to the first entry that is
@@ -172,6 +113,65 @@ export function useDiaryTranscriptionSteps(
     editOnTimeline: () => void navigation.editOnTimeline(),
     openDiaryEntry: (diaryEntryId) => void navigation.openDiaryEntryAfterSaving(diaryEntryId),
   };
+}
+
+/** The ways out of the open entry, each saving the draft first and staying while saving fails. */
+function useDiaryTranscriptionNavigation(sessionId: string, diaryEntryId: string, draftHandle: DiaryEntryDraftHandle) {
+  const navigate = useNavigate();
+  const showSubject = useShowSubjectFunction(sessionId);
+  const openDiaryEntry = (openedDiaryEntryId: string) => showSubject({ diaryEntry: openedDiaryEntryId });
+  return {
+    /** Opens another entry without saving here (the caller has saved). */
+    openDiaryEntry,
+    openDiaryEntryAfterSaving: async (openedDiaryEntryId: string) => {
+      if (await draftHandle.saveNow()) openDiaryEntry(openedDiaryEntryId);
+    },
+    showRoomAfterDiaryTranscription: () =>
+      void navigate({ to: "/session/$sessionId/$room", params: { sessionId, room: ROOM_AFTER_DIARY_TRANSCRIPTION } }),
+    editOnTimeline: async () => {
+      if (!(await draftHandle.saveNow())) return;
+      void navigate({
+        to: "/session/$sessionId/timeline/diary",
+        params: { sessionId },
+        search: { diaryEntry: diaryEntryId, returnTo: "transcription" },
+      });
+    },
+  };
+}
+
+/** Says in a toast that “Nächster Eintrag” led back from the end to the first entry that is not typed up. */
+function useShowWrappedToastFunction(): (diaryEntryLabel: string) => void {
+  const { t } = useLingui();
+  return (diaryEntryLabel) =>
+    showToast({
+      text: t({
+        comment:
+          "Toast after “Nächster Eintrag” on the last diary entry while earlier ones are not typed up; {diaryEntryLabel}: short label of the entry it leads to, like T-01 · 4",
+        message: `Weiter beim ersten Eintrag ohne Text: ${diaryEntryLabel}`,
+      }),
+    });
+}
+
+/** Binds Page Down, which only saves and shows the entry after the open one; at the end it does nothing. */
+function useLeafingOn(
+  followingDiaryEntry: DiaryEntryView | null,
+  openDiaryEntryAfterSaving: (diaryEntryId: string) => Promise<void>,
+): void {
+  useCommand(
+    TRANSCRIPTION_COMMANDS.showFollowingDiaryEntry,
+    () => {
+      if (followingDiaryEntry) void openDiaryEntryAfterSaving(followingDiaryEntry.id);
+    },
+    followingDiaryEntry !== null,
+  );
+}
+
+/** Gives the session's view as it is now, also in a handler that waited for a save and was made before it. */
+function useGetLatestSessionViewFunction(renderedSessionView: SessionView): () => SessionView {
+  const platform = usePlatform();
+  const queryClient = useQueryClient();
+  const { queryKey } = getSessionViewQuery(platform, renderedSessionView.session.id);
+  return () => queryClient.getQueryData(queryKey) ?? renderedSessionView;
 }
 
 /** Whether the tally counts anything at all; context texts without a scan do not count. */

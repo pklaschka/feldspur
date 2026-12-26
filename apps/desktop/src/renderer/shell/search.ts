@@ -162,6 +162,24 @@ const HIT_FINDERS: { [K in JumpTargetKind]: (sessionView: SessionView, lookup: L
 const BUILT_SEARCH_INDICES = new WeakMap<SessionView, { language: string; index: SearchIndex }>();
 
 /**
+ * The entries that match a query. A time of day such as “10:15” also finds everything in that minute.
+ *
+ * @param limit At most this many hits are returned; `total` still counts all.
+ */
+export function search(searchIndex: SearchIndex, query: string, limit: number): { hits: Hit[]; total: number } {
+  const queryTerms = splitNormalizedWords(query);
+  if (!queryTerms.length) return { hits: [], total: 0 };
+  const hits: Hit[] = [];
+  let total = 0;
+  for (const searchEntry of searchIndex) {
+    if (!queryTerms.every((term) => matches(searchEntry, term))) continue;
+    total++;
+    if (hits.length < limit) hits.push(searchEntry.hit);
+  }
+  return { hits, total };
+}
+
+/**
  * The index of one session: every findable entry with its text normalized for comparing.
  *
  * Why a plain list in the renderer, searched from front to back: the session's view already holds every text there
@@ -202,39 +220,6 @@ export function indexSession(sessionView: SessionView, searchWords: SearchWords)
     });
   BUILT_SEARCH_INDICES.set(sessionView, { language: searchWords.language, index: searchIndex });
   return searchIndex;
-}
-
-/**
- * The entries that match a query. A time of day such as “10:15” also finds everything in that minute.
- *
- * @param limit At most this many hits are returned; `total` still counts all.
- */
-export function search(searchIndex: SearchIndex, query: string, limit: number): { hits: Hit[]; total: number } {
-  const queryTerms = splitNormalizedWords(query);
-  if (!queryTerms.length) return { hits: [], total: 0 };
-  const hits: Hit[] = [];
-  let total = 0;
-  for (const searchEntry of searchIndex) {
-    if (!queryTerms.every((term) => matches(searchEntry, term))) continue;
-    total++;
-    if (hits.length < limit) hits.push(searchEntry.hit);
-  }
-  return { hits, total };
-}
-
-/**
- * Whether one word of a query fits an entry. A time of day (“10:15”, “9:05:30”) fits everything at that minute or
- * second, and an episode that runs through it; it is also found where it is written in a text.
- */
-function matches(searchEntry: SearchEntry, term: string): boolean {
-  if (searchEntry.normalizedText.includes(term)) return true;
-  const timeRange = parsePlainTimeStringRange(term);
-  return (
-    timeRange !== null &&
-    searchEntry.startPlainTimeString !== null &&
-    searchEntry.startPlainTimeString <= timeRange.endPlainTimeString &&
-    searchEntry.endPlainTimeString! >= timeRange.startPlainTimeString
-  );
 }
 
 /** The jump target a hit points at, as the address of its room carries it. */
@@ -284,4 +269,19 @@ export function searchSessions(
     hitGroups.push({ sessionId: session.id, hits: sessionHits.hits, total: sessionHits.total });
   }
   return { groups: hitGroups, total };
+}
+
+/**
+ * Whether one word of a query fits an entry. A time of day (“10:15”, “9:05:30”) fits everything at that minute or
+ * second, and an episode that runs through it; it is also found where it is written in a text.
+ */
+function matches(searchEntry: SearchEntry, term: string): boolean {
+  if (searchEntry.normalizedText.includes(term)) return true;
+  const timeRange = parsePlainTimeStringRange(term);
+  return (
+    timeRange !== null &&
+    searchEntry.startPlainTimeString !== null &&
+    searchEntry.startPlainTimeString <= timeRange.endPlainTimeString &&
+    searchEntry.endPlainTimeString! >= timeRange.startPlainTimeString
+  );
 }

@@ -6,10 +6,6 @@ import type { CalendarKind } from "@feldspur/media/field-calendar";
 import { toCSSVars } from "../ui/index.ts";
 import styles from "./CalendarMarkSign.module.css";
 
-/** A percentage of the axis as the stylesheet reads it (`12.5%`); nothing stays nothing. */
-const formatAxisPercent = (axisPercent: number | undefined) =>
-  axisPercent === undefined ? undefined : `${axisPercent}%`;
-
 /**
  * The sign of a kind: a bar for audio and video, a diamond for photos, a stroke for the diary. The shape tells the
  * kinds apart, the colour only supports it. In the track the stylesheet places the sign: in the lane of its kind, at
@@ -41,3 +37,7 @@ export function CalendarMarkSign(props: {
     />
   );
 }
+
+/** A percentage of the axis as the stylesheet reads it (`12.5%`); nothing stays nothing. */
+const formatAxisPercent = (axisPercent: number | undefined) =>
+  axisPercent === undefined ? undefined : `${axisPercent}%`;

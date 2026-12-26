@@ -25,29 +25,6 @@ import styles from "./Backups.module.css";
 /** How many of the newest backups the list shows before “N ältere Sicherungen zeigen”, as in the design. */
 const NEWEST_BACKUPS_SHOWN = 6;
 
-/** The list of backups and the calls that make one now and show their folder. */
-function useBackups() {
-  const { t } = useLingui();
-  const platform = usePlatform();
-  const queryClient = useQueryClient();
-  const query = getBackupsQuery(platform);
-  const { data: overview, error } = useQuery(query);
-  const createBackupMutation = useMutation({
-    mutationFn: () => platform.createBackup(),
-    onSuccess: (backupPath) => {
-      showToast({
-        text: t({
-          comment: "Message after a backup was written by hand; {backupPath}: path of the file",
-          message: `Gesichert: ${backupPath}`,
-        }),
-      });
-      return queryClient.invalidateQueries({ queryKey: query.queryKey, exact: true });
-    },
-  });
-  const showBackupFolderMutation = useMutation({ mutationFn: () => platform.showBackupFolder() });
-  return { overview, error, createBackupMutation, showBackupFolderMutation };
-}
-
 /**
  * The part “Sicherungen” of “Projekt und Datensatz” (design screen `projekt-sicherungen`): the list of backups of the
  * open project, newest first (those Feldspur wrote by itself and those made by hand), the older ones folded away; in
@@ -101,6 +78,29 @@ export function Backups() {
       </WithAside>
     </section>
   );
+}
+
+/** The list of backups and the calls that make one now and show their folder. */
+function useBackups() {
+  const { t } = useLingui();
+  const platform = usePlatform();
+  const queryClient = useQueryClient();
+  const query = getBackupsQuery(platform);
+  const { data: overview, error } = useQuery(query);
+  const createBackupMutation = useMutation({
+    mutationFn: () => platform.createBackup(),
+    onSuccess: (backupPath) => {
+      showToast({
+        text: t({
+          comment: "Message after a backup was written by hand; {backupPath}: path of the file",
+          message: `Gesichert: ${backupPath}`,
+        }),
+      });
+      return queryClient.invalidateQueries({ queryKey: query.queryKey, exact: true });
+    },
+  });
+  const showBackupFolderMutation = useMutation({ mutationFn: () => platform.showBackupFolder() });
+  return { overview, error, createBackupMutation, showBackupFolderMutation };
 }
 
 /**

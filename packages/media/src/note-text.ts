@@ -15,11 +15,6 @@ const MAX_BYTES = 512 * 1024;
  */
 const cache = new Map<string, { stamp: string; text: string | null }>();
 
-/** Can the content of this source be read as text? */
-export function isPlainText(source: Pick<Source, "kind" | "fileName">): boolean {
-  return source.kind === "note" && /\.(txt|md|markdown)$/i.test(source.fileName);
-}
-
 /** Text of a note file; null if it is missing, too large or not plain text. */
 export function getNoteText(source: Pick<Source, "kind" | "fileName" | "originalPath">): string | null {
   if (!isPlainText(source)) return null;
@@ -42,4 +37,9 @@ export function getNoteText(source: Pick<Source, "kind" | "fileName" | "original
   }
   cache.set(source.originalPath, { stamp, text });
   return text;
+}
+
+/** Can the content of this source be read as text? */
+export function isPlainText(source: Pick<Source, "kind" | "fileName">): boolean {
+  return source.kind === "note" && /\.(txt|md|markdown)$/i.test(source.fileName);
 }

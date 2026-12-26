@@ -54,14 +54,6 @@ export function getFileStampText(path: string): string {
  */
 const FILE_STAMP_TOLERANCE_DURATION_MS = toMilliseconds({ seconds: 2 });
 
-/** Size and time of the last change from a stamp (`getFileStampText`); null without a stamp, or for a missing file. */
-function parseFileStamp(fileStamp: string | undefined): { sizeBytes: number; modifiedEpochMs: number } | null {
-  const [sizeBytes, modifiedEpochMs] = (fileStamp ?? "").split(":").map(Number);
-  return Number.isFinite(sizeBytes) && Number.isFinite(modifiedEpochMs)
-    ? { sizeBytes: sizeBytes!, modifiedEpochMs: modifiedEpochMs! }
-    : null;
-}
-
 /**
  * Whether someone changed a file since an export wrote it: it is there, with another size or another time than its
  * stamp says. Such a file holds work of the person's (notes in the session transcript, a copy of the project file they
@@ -88,11 +80,6 @@ export function getSizeBytesFromStamp(fileStamp: string | undefined): number | n
   return Number.isFinite(sizeBytes) ? sizeBytes : null;
 }
 
-const toKey = (content: unknown) =>
-  createHash("sha256")
-    .update(JSON.stringify([KEPT_FILES_VERSION, content]))
-    .digest("hex");
-
 /** What determines the montage video besides the session transcript. */
 interface MontageVideoKeyOptions {
   format: MontageFormat;
@@ -103,52 +90,6 @@ interface MontageVideoKeyOptions {
   appliedVolumes: ReadonlyMap<Id, AppliedVolume | null>;
   /** Whether time of day and origin are drawn into the picture. */
   hasOverlays: boolean;
-}
-
-/**
- * Key of the montage video: everything that goes into picture, sound, chapters and metadata. Not the encoder, so that a
- * project opened on another computer keeps its video.
- *
- * Besides its checksum from collecting, every recording goes in with size and modification time of its file: the video
- * is made from the file as it is now, not from the one that was collected.
- */
-function getMontageVideoKey(
-  sessionTranscript: SessionTranscript,
-  { format, audioMixSetting, deviceTracks, appliedVolumes, hasOverlays }: MontageVideoKeyOptions,
-): string {
-  const shots = planShots(sessionTranscript, format.fps);
-  const stampBySourceId = new Map<Id, string>();
-  const getMediaRefParts = ({ source, fromMediaMs, label }: MediaRef) => {
-    if (!stampBySourceId.has(source.id)) stampBySourceId.set(source.id, getFileStampText(source.originalPath));
-    return [source.sha256, stampBySourceId.get(source.id), source.fileName, fromMediaMs, label];
-  };
-  return toKey({
-    look: LOOK_VERSION,
-    header: getOverlayHeader(sessionTranscript),
-    timeZone: sessionTranscript.timelineInput.session.timeZone,
-    chapters: formatChapterFile(sessionTranscript),
-    format: [format.height, format.fps, format.quality],
-    hasOverlays,
-    mix: [audioMixSetting, formatMixTrackTitle(audioMixSetting), MIX_KBPS],
-    deviceTracks: deviceTracks
-      ? [
-          DEVICE_TRACK_KBPS,
-          ...getDeviceTracks(sessionTranscript, shots).map(({ deviceId, title }) => [deviceId, title]),
-        ]
-      : null,
-    shots: shots.map(
-      ({ startFrame, endFrame, kind: montageShotKind, startPlainDateTimeMs, title, body, videos, audios }) => [
-        [startFrame, endFrame, montageShotKind, startPlainDateTimeMs, title, body],
-        videos.map(getMediaRefParts),
-        audios.map((audio) => [
-          ...getMediaRefParts(audio),
-          audio.source.kind,
-          audio.source.deviceId,
-          appliedVolumes.get(audio.source.id) ?? null,
-        ]),
-      ],
-    ),
-  });
 }
 
 /** Whether a file of the last export still lies in the folder exactly as that export left it. */
@@ -213,4 +154,63 @@ export function getKeepableFiles(
       companionLog: toKey(companionLog),
     },
   };
+}
+
+/** Size and time of the last change from a stamp (`getFileStampText`); null without a stamp, or for a missing file. */
+function parseFileStamp(fileStamp: string | undefined): { sizeBytes: number; modifiedEpochMs: number } | null {
+  const [sizeBytes, modifiedEpochMs] = (fileStamp ?? "").split(":").map(Number);
+  return Number.isFinite(sizeBytes) && Number.isFinite(modifiedEpochMs)
+    ? { sizeBytes: sizeBytes!, modifiedEpochMs: modifiedEpochMs! }
+    : null;
+}
+
+const toKey = (content: unknown) =>
+  createHash("sha256")
+    .update(JSON.stringify([KEPT_FILES_VERSION, content]))
+    .digest("hex");
+
+/**
+ * Key of the montage video: everything that goes into picture, sound, chapters and metadata. Not the encoder, so that a
+ * project opened on another computer keeps its video.
+ *
+ * Besides its checksum from collecting, every recording goes in with size and modification time of its file: the video
+ * is made from the file as it is now, not from the one that was collected.
+ */
+function getMontageVideoKey(
+  sessionTranscript: SessionTranscript,
+  { format, audioMixSetting, deviceTracks, appliedVolumes, hasOverlays }: MontageVideoKeyOptions,
+): string {
+  const shots = planShots(sessionTranscript, format.fps);
+  const stampBySourceId = new Map<Id, string>();
+  const getMediaRefParts = ({ source, fromMediaMs, label }: MediaRef) => {
+    if (!stampBySourceId.has(source.id)) stampBySourceId.set(source.id, getFileStampText(source.originalPath));
+    return [source.sha256, stampBySourceId.get(source.id), source.fileName, fromMediaMs, label];
+  };
+  return toKey({
+    look: LOOK_VERSION,
+    header: getOverlayHeader(sessionTranscript),
+    timeZone: sessionTranscript.timelineInput.session.timeZone,
+    chapters: formatChapterFile(sessionTranscript),
+    format: [format.height, format.fps, format.quality],
+    hasOverlays,
+    mix: [audioMixSetting, formatMixTrackTitle(audioMixSetting), MIX_KBPS],
+    deviceTracks: deviceTracks
+      ? [
+          DEVICE_TRACK_KBPS,
+          ...getDeviceTracks(sessionTranscript, shots).map(({ deviceId, title }) => [deviceId, title]),
+        ]
+      : null,
+    shots: shots.map(
+      ({ startFrame, endFrame, kind: montageShotKind, startPlainDateTimeMs, title, body, videos, audios }) => [
+        [startFrame, endFrame, montageShotKind, startPlainDateTimeMs, title, body],
+        videos.map(getMediaRefParts),
+        audios.map((audio) => [
+          ...getMediaRefParts(audio),
+          audio.source.kind,
+          audio.source.deviceId,
+          appliedVolumes.get(audio.source.id) ?? null,
+        ]),
+      ],
+    ),
+  });
 }

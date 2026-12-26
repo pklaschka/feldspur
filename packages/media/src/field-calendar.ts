@@ -190,9 +190,6 @@ const KIND_FILL: Record<CalendarKind, string> = {
   diary: "#8e5524",
 };
 
-/** Shorten text to a number of characters; SVG does not wrap and knows no font width. */
-const fit = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
-
 const esc = escapeHtml;
 
 /**
@@ -272,3 +269,6 @@ export function createFieldCalendarSvg(days: CalendarDay[]): string {
   out.push("</svg>");
   return out.join("\n") + "\n";
 }
+
+/** Shorten text to a number of characters; SVG does not wrap and knows no font width. */
+const fit = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);

@@ -94,6 +94,47 @@ export interface MethodsSessionSummary {
 
 const KIND_ORDER: SourceKind[] = ["video", "audio", "photo", "diary", "note", "gps", "other"];
 
+/**
+ * A session's numbers for the settings `settings` (as the export would use them), plus the comparison with the last
+ * export (`compareExport` in `packages/media/src/export-state.ts`).
+ *
+ * @param exportRecord The export to compare; without it the session's last one, whichever folder it went into.
+ */
+export function getMethodsSummary(
+  store: ProjectStore,
+  sessionId: Id,
+  settings: ExportSettings,
+  exportRecord: ExportRecord | null = store.getExportRecord(sessionId),
+): MethodsSessionSummary {
+  const sessionTranscript = createSessionTranscriptForExport(store, sessionId, settings);
+  const empty = sessionTranscript.plan.durationMs <= 0;
+  const status =
+    exportRecord && !empty
+      ? compareExport(
+          store,
+          exportRecord,
+          settings,
+          getExportFingerprint(store, sessionId, settings, sessionTranscript),
+        )
+      : undefined;
+  // Missing files weigh more than a changed state: then there is no export at all that could be cited.
+  const exported = !status
+    ? "none"
+    : isExportCurrent(status)
+      ? "current"
+      : status.missingFileNames.length
+        ? "missing"
+        : "stale";
+  return {
+    sessionId,
+    ...getMethodsNumbers(sessionTranscript, settings.video),
+    exported,
+    exportedAt: exportRecord && !empty ? exportRecord.exportedAt : null,
+    presentPersons: getPresentPersons(store, sessionId).map(toPresentPerson),
+    marks: getCalendarMarks(sessionTranscript),
+  };
+}
+
 /** Numbers from a finished session transcript: what went into it and what the export yields from it. */
 export function getMethodsNumbers(
   sessionTranscript: SessionTranscript,
@@ -177,46 +218,5 @@ export function getMethodsNumbers(
       video,
       farFromDate: countFarFromDate(sessionTranscript),
     },
-  };
-}
-
-/**
- * A session's numbers for the settings `settings` (as the export would use them), plus the comparison with the last
- * export (`compareExport` in `packages/media/src/export-state.ts`).
- *
- * @param exportRecord The export to compare; without it the session's last one, whichever folder it went into.
- */
-export function getMethodsSummary(
-  store: ProjectStore,
-  sessionId: Id,
-  settings: ExportSettings,
-  exportRecord: ExportRecord | null = store.getExportRecord(sessionId),
-): MethodsSessionSummary {
-  const sessionTranscript = createSessionTranscriptForExport(store, sessionId, settings);
-  const empty = sessionTranscript.plan.durationMs <= 0;
-  const status =
-    exportRecord && !empty
-      ? compareExport(
-          store,
-          exportRecord,
-          settings,
-          getExportFingerprint(store, sessionId, settings, sessionTranscript),
-        )
-      : undefined;
-  // Missing files weigh more than a changed state: then there is no export at all that could be cited.
-  const exported = !status
-    ? "none"
-    : isExportCurrent(status)
-      ? "current"
-      : status.missingFileNames.length
-        ? "missing"
-        : "stale";
-  return {
-    sessionId,
-    ...getMethodsNumbers(sessionTranscript, settings.video),
-    exported,
-    exportedAt: exportRecord && !empty ? exportRecord.exportedAt : null,
-    presentPersons: getPresentPersons(store, sessionId).map(toPresentPerson),
-    marks: getCalendarMarks(sessionTranscript),
   };
 }

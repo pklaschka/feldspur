@@ -68,6 +68,63 @@ interface ShownSessionDialog {
 }
 
 /**
+ * Wraps the frame of the open project and makes the session actions available inside it: the one place that creates
+ * sessions, edits their details, renames and deletes them. Components inside (the bar, the header, the overview) ask
+ * for one of these through `useSessionActions()`; the dialogs themselves are drawn here once, so they stay open when
+ * the menu that asked closes. Also attaches the session commands (new session, session details, rename, delete).
+ */
+export function SessionActionsProvider(props: { project: ProjectInfo; children: ReactNode }) {
+  const navigate = useNavigate();
+  const { sessionId: addressedSessionId } = useParams({ strict: false });
+  const openSessionInSameRoom = useOpenSessionInSameRoom();
+  const [shownDialog, setShownDialog] = useState<ShownSessionDialog | null>(null);
+  const [renamingSessionId, setRenamingSessionId] = useState<string | null>(null);
+  const { createNewSession, newSessionId, finishNewSession } = useNewSessionInHeader(props.project);
+  const closeDialog = () => setShownDialog(null);
+  // The session a dialog is about; it may have gone meanwhile (deleted, or undone in another step).
+  const findSession = (sessionId: string | undefined) =>
+    props.project.sessions.find((session) => session.id === sessionId);
+  const dialogSession = findSession(shownDialog?.sessionId);
+  // Only a session that exists: the address may name one that was deleted.
+  const currentSessionId = findSession(addressedSessionId)?.id;
+
+  const sessionActions: SessionActions = {
+    openDetails: (sessionId) => setShownDialog({ dialogKey: "sessionDetailsDialog", sessionId }),
+    askToDelete: (sessionId) => setShownDialog({ dialogKey: "deleteSessionDialog", sessionId }),
+    startRenaming: (sessionId) => {
+      setRenamingSessionId(sessionId);
+      if (sessionId !== addressedSessionId) openSessionInSameRoom(sessionId);
+    },
+    renamingSessionId,
+    stopRenaming: () => setRenamingSessionId(null),
+    newSessionId,
+    finishNewSession,
+  };
+  useCommand(SESSION_COMMANDS.newSession, createNewSession);
+  useCurrentSessionCommands(currentSessionId, sessionActions);
+
+  return (
+    <SessionActionsContext value={sessionActions}>
+      {props.children}
+      <SessionDetails
+        session={shownDialog?.dialogKey === "sessionDetailsDialog" ? dialogSession : undefined}
+        onClose={closeDialog}
+        onDelete={(sessionId) => setShownDialog({ dialogKey: "deleteSessionDialog", sessionId })}
+      />
+      <DeleteSession
+        session={shownDialog?.dialogKey === "deleteSessionDialog" ? dialogSession : undefined}
+        onClose={closeDialog}
+        onDeleted={(sessionId) => {
+          closeDialog();
+          // The address of a deleted session names nothing any more.
+          if (sessionId === addressedSessionId) void navigate({ to: "/overview" });
+        }}
+      />
+    </SessionActionsContext>
+  );
+}
+
+/**
  * Opens another session at the same place: in the room that is open, with the task open in it (“Zeitachse”,
  * “Tagebuch”), but without what is marked there, which belongs to the other session. From outside a session, the router
  * opens the first room.
@@ -147,62 +204,5 @@ function useCurrentSessionCommands(currentSessionId: string | undefined, session
     SESSION_COMMANDS.deleteSession,
     () => currentSessionId && sessionActions.askToDelete(currentSessionId),
     Boolean(currentSessionId),
-  );
-}
-
-/**
- * Wraps the frame of the open project and makes the session actions available inside it: the one place that creates
- * sessions, edits their details, renames and deletes them. Components inside (the bar, the header, the overview) ask
- * for one of these through `useSessionActions()`; the dialogs themselves are drawn here once, so they stay open when
- * the menu that asked closes. Also attaches the session commands (new session, session details, rename, delete).
- */
-export function SessionActionsProvider(props: { project: ProjectInfo; children: ReactNode }) {
-  const navigate = useNavigate();
-  const { sessionId: addressedSessionId } = useParams({ strict: false });
-  const openSessionInSameRoom = useOpenSessionInSameRoom();
-  const [shownDialog, setShownDialog] = useState<ShownSessionDialog | null>(null);
-  const [renamingSessionId, setRenamingSessionId] = useState<string | null>(null);
-  const { createNewSession, newSessionId, finishNewSession } = useNewSessionInHeader(props.project);
-  const closeDialog = () => setShownDialog(null);
-  // The session a dialog is about; it may have gone meanwhile (deleted, or undone in another step).
-  const findSession = (sessionId: string | undefined) =>
-    props.project.sessions.find((session) => session.id === sessionId);
-  const dialogSession = findSession(shownDialog?.sessionId);
-  // Only a session that exists: the address may name one that was deleted.
-  const currentSessionId = findSession(addressedSessionId)?.id;
-
-  const sessionActions: SessionActions = {
-    openDetails: (sessionId) => setShownDialog({ dialogKey: "sessionDetailsDialog", sessionId }),
-    askToDelete: (sessionId) => setShownDialog({ dialogKey: "deleteSessionDialog", sessionId }),
-    startRenaming: (sessionId) => {
-      setRenamingSessionId(sessionId);
-      if (sessionId !== addressedSessionId) openSessionInSameRoom(sessionId);
-    },
-    renamingSessionId,
-    stopRenaming: () => setRenamingSessionId(null),
-    newSessionId,
-    finishNewSession,
-  };
-  useCommand(SESSION_COMMANDS.newSession, createNewSession);
-  useCurrentSessionCommands(currentSessionId, sessionActions);
-
-  return (
-    <SessionActionsContext value={sessionActions}>
-      {props.children}
-      <SessionDetails
-        session={shownDialog?.dialogKey === "sessionDetailsDialog" ? dialogSession : undefined}
-        onClose={closeDialog}
-        onDelete={(sessionId) => setShownDialog({ dialogKey: "deleteSessionDialog", sessionId })}
-      />
-      <DeleteSession
-        session={shownDialog?.dialogKey === "deleteSessionDialog" ? dialogSession : undefined}
-        onClose={closeDialog}
-        onDeleted={(sessionId) => {
-          closeDialog();
-          // The address of a deleted session names nothing any more.
-          if (sessionId === addressedSessionId) void navigate({ to: "/overview" });
-        }}
-      />
-    </SessionActionsContext>
   );
 }

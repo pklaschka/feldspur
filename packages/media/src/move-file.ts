@@ -15,24 +15,6 @@ const LOCKED_FILE_ERROR_CODES: ReadonlySet<string | undefined> = new Set(["EBUSY
 const RETRY_COUNT = 10;
 const RETRY_DELAY_DURATION_MS = toMilliseconds({ milliseconds: 100 });
 
-/** What a copy is called while it is written, next to its place. */
-const getCopyInProgressPath = (toPath: string) => `${toPath}.copying`;
-
-/**
- * Copies a file so that `toPath` only ever names a complete one: a copy that ends early (full drive, crash) would
- * otherwise leave half a file there.
- */
-async function copyFileWhole(fromPath: string, toPath: string): Promise<void> {
-  const copyInProgressPath = getCopyInProgressPath(toPath);
-  try {
-    await copyFile(fromPath, copyInProgressPath);
-    await rename(copyInProgressPath, toPath);
-  } catch (error) {
-    await rm(copyInProgressPath, { force: true }).catch(() => {});
-    throw error;
-  }
-}
-
 /**
  * Renames a file; where that is not possible (another drive), copies it and leaves the file at `fromPath`. A locked file
  * is tried again for a while.
@@ -49,3 +31,21 @@ export async function moveFile(fromPath: string, toPath: string): Promise<void> 
     }
   }
 }
+
+/**
+ * Copies a file so that `toPath` only ever names a complete one: a copy that ends early (full drive, crash) would
+ * otherwise leave half a file there.
+ */
+async function copyFileWhole(fromPath: string, toPath: string): Promise<void> {
+  const copyInProgressPath = getCopyInProgressPath(toPath);
+  try {
+    await copyFile(fromPath, copyInProgressPath);
+    await rename(copyInProgressPath, toPath);
+  } catch (error) {
+    await rm(copyInProgressPath, { force: true }).catch(() => {});
+    throw error;
+  }
+}
+
+/** What a copy is called while it is written, next to its place. */
+const getCopyInProgressPath = (toPath: string) => `${toPath}.copying`;

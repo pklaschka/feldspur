@@ -18,14 +18,32 @@ import { step } from "./step.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "feldspur-e2e-"));
 
-/** CRC-32 of a PNG chunk (type and data), as the format asks for. */
-function getPngCrc(bytes: Buffer): number {
-  let crc = 0xffff_ffff;
-  for (const byte of bytes) {
-    crc ^= byte;
-    for (let bit = 0; bit < 8; bit++) crc = crc & 1 ? (crc >>> 1) ^ 0xedb8_8320 : crc >>> 1;
-  }
-  return (crc ^ 0xffff_ffff) >>> 0;
+/** The diary scan as PDF that the smoke test collects. */
+const PDF_SCAN_NAME = "Tagebuch_Heft.pdf";
+/** Its pages: twelve, as the notebook of T-02 (scenario T-02); each becomes a scan page. */
+const PDF_SCAN_PAGE_COUNT = 12;
+
+/**
+ * The files to collect: a diary scan by its name, a diary scan as a PDF of twelve pages, a photo with a time in its
+ * name, one with nothing but its file date. All are dated to the photo's day, so collecting asks nothing about other
+ * days.
+ */
+function createPicturesToCollect(): string[] {
+  const materialFolder = join(folder, "Material");
+  mkdirSync(materialFolder);
+  const fileEpochSeconds =
+    Temporal.PlainDateTime.from("2026-09-14T10:52").toZonedDateTime(Temporal.Now.timeZoneId()).epochMilliseconds / 1000;
+  const pictures = ["Tagebuch_Seite_1.png", "IMG_20260914_104050.png", "Marktstand.png"].map((fileName, fileIndex) => {
+    const path = join(materialFolder, fileName);
+    // Different greys, so collecting does not take them for copies of one file.
+    writeFileSync(path, createGreyPng(64, 90, 160 + fileIndex * 30));
+    utimesSync(path, fileEpochSeconds, fileEpochSeconds);
+    return path;
+  });
+  const pdfPath = join(materialFolder, PDF_SCAN_NAME);
+  writeFileSync(pdfPath, createBoxesPDF(PDF_SCAN_PAGE_COUNT));
+  utimesSync(pdfPath, fileEpochSeconds, fileEpochSeconds);
+  return [...pictures, pdfPath];
 }
 
 /**
@@ -57,6 +75,16 @@ function createGreyPng(width: number, height: number, grey: number): Buffer {
   ]);
 }
 
+/** CRC-32 of a PNG chunk (type and data), as the format asks for. */
+function getPngCrc(bytes: Buffer): number {
+  let crc = 0xffff_ffff;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit++) crc = crc & 1 ? (crc >>> 1) ^ 0xedb8_8320 : crc >>> 1;
+  }
+  return (crc ^ 0xffff_ffff) >>> 0;
+}
+
 /**
  * A PDF of `scanPageCount` pages, each with a dark box on light paper, written by hand: the test needs no PDF library.
  * Collecting counts its pages with pdf.js in the main process; the task “Tagebuch” draws them with pdf.js.
@@ -85,33 +113,6 @@ function createBoxesPDF(scanPageCount: number): Buffer {
   return Buffer.from(pdf, "latin1");
 }
 
-/** The diary scan as PDF that the smoke test collects. */
-const PDF_SCAN_NAME = "Tagebuch_Heft.pdf";
-/** Its pages: twelve, as the notebook of T-02 (scenario T-02); each becomes a scan page. */
-const PDF_SCAN_PAGE_COUNT = 12;
-
-/**
- * The files to collect: a diary scan by its name, a diary scan as a PDF of twelve pages, a photo with a time in its
- * name, one with nothing but its file date. All are dated to the photo's day, so collecting asks nothing about other
- * days.
- */
-function createPicturesToCollect(): string[] {
-  const materialFolder = join(folder, "Material");
-  mkdirSync(materialFolder);
-  const fileEpochSeconds =
-    Temporal.PlainDateTime.from("2026-09-14T10:52").toZonedDateTime(Temporal.Now.timeZoneId()).epochMilliseconds / 1000;
-  const pictures = ["Tagebuch_Seite_1.png", "IMG_20260914_104050.png", "Marktstand.png"].map((fileName, fileIndex) => {
-    const path = join(materialFolder, fileName);
-    // Different greys, so collecting does not take them for copies of one file.
-    writeFileSync(path, createGreyPng(64, 90, 160 + fileIndex * 30));
-    utimesSync(path, fileEpochSeconds, fileEpochSeconds);
-    return path;
-  });
-  const pdfPath = join(materialFolder, PDF_SCAN_NAME);
-  writeFileSync(pdfPath, createBoxesPDF(PDF_SCAN_PAGE_COUNT));
-  utimesSync(pdfPath, fileEpochSeconds, fileEpochSeconds);
-  return [...pictures, pdfPath];
-}
 /** The heading of the room “Vorschau” (its beginning). */
 const PREVIEW_HEADING = "Hier kommt alles zusammen";
 // FELDSPUR_E2E_APP=<executable> checks the finished package instead of the development state.

@@ -26,25 +26,47 @@ export interface LagEstimate {
   distinctness: number;
 }
 
-/** Level in dB, silence clipped at −80 dB. */
-function toDb(rms: Float32Array): Float32Array {
-  const out = new Float32Array(rms.length);
-  for (let index = 0; index < rms.length; index++) out[index] = rms[index]! > 1e-4 ? 20 * Math.log10(rms[index]!) : -80;
-  return out;
+/** Two roughly set points (ms from the start of the file) in the original files A and B. */
+export interface RefineInput {
+  aPath: string;
+  positionInAMediaMs: number;
+  bPath: string;
+  positionInBMediaMs: number;
+  /** How far around `positionInBMediaMs` to search (ms, default 1500). */
+  searchDurationMs?: number;
+  /** This much around the point in A is compared (per side, in ms, default 4000). */
+  windowMs?: number;
 }
 
 /**
- * Feature for the comparison: rise of the level over 10 ms (syllable onsets, claps, doors) plus
- * a small share of the level itself. Rises hardly depend on how loud a microphone
- * is set or how far away it was; that makes recordings from different devices comparable.
+ * Search for the point in B that best matches the point in A. null if there is nothing comparable.
+ * A stays where it is; the result is the shifted point in B (ms from the start of the file) with quality as in
+ * `LagEstimate`.
  */
-function toFeature(db: Float32Array, step = 5): Float32Array {
-  const out = new Float32Array(db.length);
-  for (let index = 0; index < db.length; index++) {
-    const rise = index >= step ? Math.max(0, db[index]! - db[index - step]!) : 0;
-    out[index] = rise + 0.1 * (db[index]! + 80);
-  }
-  return out;
+export async function refineAlignment(
+  input: RefineInput,
+): Promise<{ positionInBMediaMs: number; score: number; distinctness: number } | null> {
+  const toFrameGrid = (mediaMs: number) => Math.floor(mediaMs / ALIGN_FRAME_MS) * ALIGN_FRAME_MS;
+  // Close to the start of the file (clap right after switching on): shorten search and window towards the front.
+  const search = toFrameGrid(Math.min(input.searchDurationMs ?? 1500, Math.max(0, input.positionInBMediaMs)));
+  const window = input.windowMs ?? 4000;
+  const lead = toFrameGrid(Math.max(0, Math.min(window, input.positionInAMediaMs, input.positionInBMediaMs - search)));
+  const aFrom = input.positionInAMediaMs - lead;
+  const aTo = input.positionInAMediaMs + window;
+  const bFrom = input.positionInBMediaMs - lead - search;
+  const aBuckets = Math.round((aTo - aFrom) / ALIGN_FRAME_MS);
+  const bDurationMs = aTo - aFrom + 2 * search;
+  const [peaksA, peaksB] = await Promise.all([
+    readPeaks(input.aPath, aFrom, aTo, aBuckets),
+    readPeaks(input.bPath, bFrom, bFrom + bDurationMs, Math.round(bDurationMs / ALIGN_FRAME_MS)),
+  ]);
+  const lagEstimate = findBestLag(toDb(peaksA.rms), toDb(peaksB.rms), Math.round(search / ALIGN_FRAME_MS));
+  if (!lagEstimate) return null;
+  return {
+    positionInBMediaMs: Math.round(input.positionInBMediaMs + lagEstimate.lag * ALIGN_FRAME_MS),
+    score: lagEstimate.score,
+    distinctness: lagEstimate.distinctness,
+  };
 }
 
 /**
@@ -102,45 +124,23 @@ export function findBestLag(dbA: Float32Array, dbB: Float32Array, maxLag: number
   };
 }
 
-/** Two roughly set points (ms from the start of the file) in the original files A and B. */
-export interface RefineInput {
-  aPath: string;
-  positionInAMediaMs: number;
-  bPath: string;
-  positionInBMediaMs: number;
-  /** How far around `positionInBMediaMs` to search (ms, default 1500). */
-  searchDurationMs?: number;
-  /** This much around the point in A is compared (per side, in ms, default 4000). */
-  windowMs?: number;
+/** Level in dB, silence clipped at −80 dB. */
+function toDb(rms: Float32Array): Float32Array {
+  const out = new Float32Array(rms.length);
+  for (let index = 0; index < rms.length; index++) out[index] = rms[index]! > 1e-4 ? 20 * Math.log10(rms[index]!) : -80;
+  return out;
 }
 
 /**
- * Search for the point in B that best matches the point in A. null if there is nothing comparable.
- * A stays where it is; the result is the shifted point in B (ms from the start of the file) with quality as in
- * `LagEstimate`.
+ * Feature for the comparison: rise of the level over 10 ms (syllable onsets, claps, doors) plus
+ * a small share of the level itself. Rises hardly depend on how loud a microphone
+ * is set or how far away it was; that makes recordings from different devices comparable.
  */
-export async function refineAlignment(
-  input: RefineInput,
-): Promise<{ positionInBMediaMs: number; score: number; distinctness: number } | null> {
-  const toFrameGrid = (mediaMs: number) => Math.floor(mediaMs / ALIGN_FRAME_MS) * ALIGN_FRAME_MS;
-  // Close to the start of the file (clap right after switching on): shorten search and window towards the front.
-  const search = toFrameGrid(Math.min(input.searchDurationMs ?? 1500, Math.max(0, input.positionInBMediaMs)));
-  const window = input.windowMs ?? 4000;
-  const lead = toFrameGrid(Math.max(0, Math.min(window, input.positionInAMediaMs, input.positionInBMediaMs - search)));
-  const aFrom = input.positionInAMediaMs - lead;
-  const aTo = input.positionInAMediaMs + window;
-  const bFrom = input.positionInBMediaMs - lead - search;
-  const aBuckets = Math.round((aTo - aFrom) / ALIGN_FRAME_MS);
-  const bDurationMs = aTo - aFrom + 2 * search;
-  const [peaksA, peaksB] = await Promise.all([
-    readPeaks(input.aPath, aFrom, aTo, aBuckets),
-    readPeaks(input.bPath, bFrom, bFrom + bDurationMs, Math.round(bDurationMs / ALIGN_FRAME_MS)),
-  ]);
-  const lagEstimate = findBestLag(toDb(peaksA.rms), toDb(peaksB.rms), Math.round(search / ALIGN_FRAME_MS));
-  if (!lagEstimate) return null;
-  return {
-    positionInBMediaMs: Math.round(input.positionInBMediaMs + lagEstimate.lag * ALIGN_FRAME_MS),
-    score: lagEstimate.score,
-    distinctness: lagEstimate.distinctness,
-  };
+function toFeature(db: Float32Array, step = 5): Float32Array {
+  const out = new Float32Array(db.length);
+  for (let index = 0; index < db.length; index++) {
+    const rise = index >= step ? Math.max(0, db[index]! - db[index - step]!) : 0;
+    out[index] = rise + 0.1 * (db[index]! + 80);
+  }
+  return out;
 }

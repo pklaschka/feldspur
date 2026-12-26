@@ -18,6 +18,72 @@ const CITING_HANDBOOK_ANCHOR = "sec-stelle-zitieren";
 /** The section of the handbook on the export, which says how the session transcript gets into f4 and MAXQDA. */
 const IMPORT_HANDBOOK_ANCHOR = "sec-ausgeben";
 
+/**
+ * The card of a session whose folder is written and current (design `ordner-fertig`), with the offset shadow only
+ * this card has: “Der Ordner steht.” with the badge “aktuell”, when, how many files, size and duration; the montage
+ * ID with a button that copies it; how a moment is cited, with the citation of the moment looked at last, “Kopieren”
+ * and the link into the handbook; how the session transcript gets into f4 and MAXQDA; the main button “Ordner
+ * zeigen” and “Im Viewer ansehen”; that the folder can be passed on; and how to export again with other files.
+ * Directly after an export a note below the figures names the folder of an earlier one that still lies beside it, or
+ * says that this one went into another folder; the cross then closes the card, and the room is about the export
+ * folder again.
+ *
+ * @param props.formerSessionExportFolder The folder an earlier export left beside this one; `null`: none.
+ * @param props.isElsewhere The export went into another folder than the export folder this one time.
+ * @param props.citation The citation of a moment of the session.
+ * @param props.citedMoment Which moment that is; `null`: the citation names none.
+ */
+export function FinishedCard(props: {
+  lastExport: LastSessionExport;
+  formerSessionExportFolder: string | null;
+  isElsewhere: boolean;
+  citation: string;
+  citedMoment: CitedMoment | null;
+  actions: ExportRoomActions;
+  headingRef: Ref<HTMLHeadingElement>;
+}) {
+  const { lastExport, actions } = props;
+  const exportFileKindsInFolder = new Set(lastExport.exportFileKindsInFolder);
+  return (
+    <StatusCard
+      className={styles.finishedCard}
+      onDismiss={props.isElsewhere ? actions.dismissOutcome : undefined}
+      headingRef={props.headingRef}
+      heading={
+        <Trans comment="Room “Ausgabe”: heading of the card when the folder is written and current">
+          Der Ordner steht.
+        </Trans>
+      }
+      badge={
+        <Badge tone="good">
+          <Trans comment="Room “Ausgabe”: badge at “Der Ordner steht.”: the export matches the session">aktuell</Trans>
+        </Badge>
+      }
+    >
+      <LastExportFigures lastExport={lastExport} />
+      {props.isElsewhere && <ExportedElsewhereNote folder={lastExport.folder} />}
+      {props.formerSessionExportFolder && (
+        <FormerExportFolderNote formerSessionExportFolder={props.formerSessionExportFolder} />
+      )}
+      <StatusCardSection
+        caption={<Trans comment="Room “Ausgabe”: caption above the montage ID of the export">Montage-ID</Trans>}
+      >
+        <div className={styles.montageId}>
+          <MontageIdText montageId={lastExport.montageId} />
+          <CommandIconButton command={EXPORT_COMMANDS.copyMontageId} icon="copy" size="sm" variant="ghost" />
+        </div>
+      </StatusCardSection>
+      <CitationSection citation={props.citation} citedMoment={props.citedMoment} actions={actions} />
+      <ImportNote hasMontageVideo={exportFileKindsInFolder.has("montageVideo")} actions={actions} />
+      <StatusCardActions>
+        <CommandButton command={EXPORT_COMMANDS.showExportFolder} variant="primary" icon="folder" />
+        {exportFileKindsInFolder.has("viewer") && <CommandButton command={EXPORT_COMMANDS.openViewer} icon="eye" />}
+      </StatusCardActions>
+      <WhatNextNote hasReadme={exportFileKindsInFolder.has("readme")} isElsewhere={props.isElsewhere} />
+    </StatusCard>
+  );
+}
+
 /** “30.11.2026, 14:32 · 8 Dateien · 2,1 GB · Dauer 19 Min.”: when, how much and how long. */
 function LastExportFigures(props: { lastExport: LastSessionExport }) {
   const { i18n } = useLingui();
@@ -179,71 +245,5 @@ function WhatNextNote(props: { hasReadme: boolean; isElsewhere: boolean }) {
         </Trans>
       )}
     </StatusCardNote>
-  );
-}
-
-/**
- * The card of a session whose folder is written and current (design `ordner-fertig`), with the offset shadow only
- * this card has: “Der Ordner steht.” with the badge “aktuell”, when, how many files, size and duration; the montage
- * ID with a button that copies it; how a moment is cited, with the citation of the moment looked at last, “Kopieren”
- * and the link into the handbook; how the session transcript gets into f4 and MAXQDA; the main button “Ordner
- * zeigen” and “Im Viewer ansehen”; that the folder can be passed on; and how to export again with other files.
- * Directly after an export a note below the figures names the folder of an earlier one that still lies beside it, or
- * says that this one went into another folder; the cross then closes the card, and the room is about the export
- * folder again.
- *
- * @param props.formerSessionExportFolder The folder an earlier export left beside this one; `null`: none.
- * @param props.isElsewhere The export went into another folder than the export folder this one time.
- * @param props.citation The citation of a moment of the session.
- * @param props.citedMoment Which moment that is; `null`: the citation names none.
- */
-export function FinishedCard(props: {
-  lastExport: LastSessionExport;
-  formerSessionExportFolder: string | null;
-  isElsewhere: boolean;
-  citation: string;
-  citedMoment: CitedMoment | null;
-  actions: ExportRoomActions;
-  headingRef: Ref<HTMLHeadingElement>;
-}) {
-  const { lastExport, actions } = props;
-  const exportFileKindsInFolder = new Set(lastExport.exportFileKindsInFolder);
-  return (
-    <StatusCard
-      className={styles.finishedCard}
-      onDismiss={props.isElsewhere ? actions.dismissOutcome : undefined}
-      headingRef={props.headingRef}
-      heading={
-        <Trans comment="Room “Ausgabe”: heading of the card when the folder is written and current">
-          Der Ordner steht.
-        </Trans>
-      }
-      badge={
-        <Badge tone="good">
-          <Trans comment="Room “Ausgabe”: badge at “Der Ordner steht.”: the export matches the session">aktuell</Trans>
-        </Badge>
-      }
-    >
-      <LastExportFigures lastExport={lastExport} />
-      {props.isElsewhere && <ExportedElsewhereNote folder={lastExport.folder} />}
-      {props.formerSessionExportFolder && (
-        <FormerExportFolderNote formerSessionExportFolder={props.formerSessionExportFolder} />
-      )}
-      <StatusCardSection
-        caption={<Trans comment="Room “Ausgabe”: caption above the montage ID of the export">Montage-ID</Trans>}
-      >
-        <div className={styles.montageId}>
-          <MontageIdText montageId={lastExport.montageId} />
-          <CommandIconButton command={EXPORT_COMMANDS.copyMontageId} icon="copy" size="sm" variant="ghost" />
-        </div>
-      </StatusCardSection>
-      <CitationSection citation={props.citation} citedMoment={props.citedMoment} actions={actions} />
-      <ImportNote hasMontageVideo={exportFileKindsInFolder.has("montageVideo")} actions={actions} />
-      <StatusCardActions>
-        <CommandButton command={EXPORT_COMMANDS.showExportFolder} variant="primary" icon="folder" />
-        {exportFileKindsInFolder.has("viewer") && <CommandButton command={EXPORT_COMMANDS.openViewer} icon="eye" />}
-      </StatusCardActions>
-      <WhatNextNote hasReadme={exportFileKindsInFolder.has("readme")} isElsewhere={props.isElsewhere} />
-    </StatusCard>
   );
 }

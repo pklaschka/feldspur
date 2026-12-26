@@ -21,13 +21,6 @@ export function releaseMarginNotes(store: ProjectStore, diaryEntryId: Id): void 
 /** A frame as far as its place on a scan page counts: the page it lies on and its box (relative, 0 … 1). */
 type PlacedFrame = { scanId: Id; scanPageIndex: number; x: number; y: number; width: number; height: number };
 
-/** The gap between two frames on the same page; 0 if they touch or overlap. */
-function getFrameGap(frameA: PlacedFrame, frameB: PlacedFrame): number {
-  const gapX = Math.max(0, frameA.x - (frameB.x + frameB.width), frameB.x - (frameA.x + frameA.width));
-  const gapY = Math.max(0, frameA.y - (frameB.y + frameB.height), frameB.y - (frameA.y + frameA.height));
-  return Math.hypot(gapX, gapY);
-}
-
 /**
  * The entry a new margin note belongs to when nobody names one: the entry “Mit Uhrzeit” (timed) with a frame closest
  * to the note's first frame on the same scan page, otherwise the timed entry before it in reading order, otherwise
@@ -60,4 +53,11 @@ export function findMarginNoteHost<T extends { id: Id; isTimed: boolean; frames:
     diaryEntriesInReadingOrder.slice(marginNoteIndex + 1).find((candidate) => candidates.includes(candidate)) ??
     null
   );
+}
+
+/** The gap between two frames on the same page; 0 if they touch or overlap. */
+function getFrameGap(frameA: PlacedFrame, frameB: PlacedFrame): number {
+  const gapX = Math.max(0, frameA.x - (frameB.x + frameB.width), frameB.x - (frameA.x + frameA.width));
+  const gapY = Math.max(0, frameA.y - (frameB.y + frameB.height), frameB.y - (frameA.y + frameA.height));
+  return Math.hypot(gapX, gapY);
 }

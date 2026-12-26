@@ -22,26 +22,6 @@ export const DIARY_ENTRY_FRAME_KEY_ATTRIBUTE = "data-frame-key";
 /** Says how a pointer that goes down on this element edits the frame (`DiaryEntryFrameEditMode`). */
 export const DIARY_ENTRY_FRAME_EDIT_ATTRIBUTE = "data-frame-edit";
 
-/** The key of a frame as `DIARY_ENTRY_FRAME_KEY_ATTRIBUTE` holds it. */
-export const getDiaryEntryFrameKey = (frameOnScanPage: Pick<DiaryEntryFrameOnScanPage, "diaryEntry" | "frameIndex">) =>
-  `${frameOnScanPage.diaryEntry.id}#${frameOnScanPage.frameIndex}`;
-
-/** The frame whose key (`getDiaryEntryFrameKey`) is given, among those on a scan page; `undefined` for none. */
-export const findDiaryEntryFrameByKey = (
-  frames: readonly DiaryEntryFrameOnScanPage[],
-  frameKey: string | null | undefined,
-): DiaryEntryFrameOnScanPage | undefined => frames.find((frame) => getDiaryEntryFrameKey(frame) === frameKey);
-
-/** What the keys on a frame's flag do, where the frame can be edited. */
-export interface DiaryEntryFrameKeyEditing {
-  /** An arrow key on the frame's flag: move it, or with Shift change its size. */
-  onNudge: (key: DiaryEntryFrameNudgeKey, isResizing: boolean) => void;
-  /** The arrow key was let go. */
-  onNudgeEnd: () => void;
-  /** Delete on the frame's flag. */
-  onRemove: () => void;
-}
-
 /** Properties of `DiaryEntryFrameOutline`. */
 export interface DiaryEntryFrameOutlineProps {
   frameOnScanPage: DiaryEntryFrameOnScanPage;
@@ -122,6 +102,26 @@ export function DiaryEntryFrameOutline(props: DiaryEntryFrameOutlineProps) {
         ))}
     </div>
   );
+}
+
+/** The key of a frame as `DIARY_ENTRY_FRAME_KEY_ATTRIBUTE` holds it. */
+export const getDiaryEntryFrameKey = (frameOnScanPage: Pick<DiaryEntryFrameOnScanPage, "diaryEntry" | "frameIndex">) =>
+  `${frameOnScanPage.diaryEntry.id}#${frameOnScanPage.frameIndex}`;
+
+/** The frame whose key (`getDiaryEntryFrameKey`) is given, among those on a scan page; `undefined` for none. */
+export const findDiaryEntryFrameByKey = (
+  frames: readonly DiaryEntryFrameOnScanPage[],
+  frameKey: string | null | undefined,
+): DiaryEntryFrameOnScanPage | undefined => frames.find((frame) => getDiaryEntryFrameKey(frame) === frameKey);
+
+/** What the keys on a frame's flag do, where the frame can be edited. */
+export interface DiaryEntryFrameKeyEditing {
+  /** An arrow key on the frame's flag: move it, or with Shift change its size. */
+  onNudge: (key: DiaryEntryFrameNudgeKey, isResizing: boolean) => void;
+  /** The arrow key was let go. */
+  onNudgeEnd: () => void;
+  /** Delete on the frame's flag. */
+  onRemove: () => void;
 }
 
 /**

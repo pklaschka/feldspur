@@ -20,22 +20,6 @@ export interface DiaryTranscriptionTally {
   contextCount: number;
 }
 
-/**
- * Whether an entry stands in the session transcript: a context item always, a diary entry once it has a time, a margin
- * note with its entry.
- */
-export function isInSessionTranscript(
-  sessionView: Pick<SessionView, "diaryEntries">,
-  diaryEntry: DiaryEntryView,
-): boolean {
-  if (isContextDiaryEntry(diaryEntry)) return true;
-  const timedDiaryEntry =
-    diaryEntry.marginNoteOfDiaryEntryId === null
-      ? diaryEntry
-      : sessionView.diaryEntries.find((candidate) => candidate.id === diaryEntry.marginNoteOfDiaryEntryId);
-  return (timedDiaryEntry?.notedAtPlainTimeString ?? null) !== null;
-}
-
 /** The tally of the session's diary for the sentence after “Fertig”. */
 export function getDiaryTranscriptionTally(
   sessionView: Pick<SessionView, "diaryEntries" | "context">,
@@ -50,4 +34,20 @@ export function getDiaryTranscriptionTally(
     untimedCount: ownDiaryEntries.length - countedDiaryEntries.length,
     contextCount: sessionView.context.length,
   };
+}
+
+/**
+ * Whether an entry stands in the session transcript: a context item always, a diary entry once it has a time, a margin
+ * note with its entry.
+ */
+export function isInSessionTranscript(
+  sessionView: Pick<SessionView, "diaryEntries">,
+  diaryEntry: DiaryEntryView,
+): boolean {
+  if (isContextDiaryEntry(diaryEntry)) return true;
+  const timedDiaryEntry =
+    diaryEntry.marginNoteOfDiaryEntryId === null
+      ? diaryEntry
+      : sessionView.diaryEntries.find((candidate) => candidate.id === diaryEntry.marginNoteOfDiaryEntryId);
+  return (timedDiaryEntry?.notedAtPlainTimeString ?? null) !== null;
 }

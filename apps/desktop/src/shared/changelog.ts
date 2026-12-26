@@ -171,21 +171,6 @@ export interface StoredDecision {
   reason: string;
 }
 
-/** Reads a stored decision, as JSON text or already parsed; null if it is none. */
-function parseDecision(storedValue: unknown): StoredDecision | null {
-  let decision: unknown = storedValue;
-  if (typeof storedValue === "string") {
-    try {
-      decision = JSON.parse(storedValue);
-    } catch {
-      return null;
-    }
-  }
-  if (!decision || typeof decision !== "object" || !("seen" in decision) || !Array.isArray(decision.seen)) return null;
-  const reason = "reason" in decision && typeof decision.reason === "string" ? decision.reason : "";
-  return { seen: decision.seen as SeenEvidence[], reason };
-}
-
 /**
  * A value of the log sorted by how it is shown, without words: each language writes it in its own (`formatValue`
  * here in German, `formatChangeLogValue` in the UI).
@@ -203,10 +188,6 @@ export type ChangeLogValue =
   | { kind: "decision"; decision: StoredDecision }
   /** Anything else as text, JSON for objects; cut to the length asked for, with “…” at the end. */
   | { kind: "text"; text: string };
-
-/** A time as the log shows it: cut to the second, date and time apart by a space. */
-const formatLogDateTime = (dateTimeMs: number) =>
-  formatPlainDateTimeMs(Math.floor(dateTimeMs / SECOND_DURATION_MS) * SECOND_DURATION_MS).replace("T", " ");
 
 /**
  * A value of the log sorted by how it is shown. Times as date and time, spans in seconds and decisions readable
@@ -241,23 +222,6 @@ const EVIDENCE_KIND_LABEL = {
   checked: "geprüft",
 } as const satisfies Record<EvidenceKind, string>;
 
-/** Is the stored kind one of the kinds with a name? Older files may hold others. */
-const isNamedEvidenceKind = (kind: string): kind is EvidenceKind => Object.hasOwn(EVIDENCE_KIND_LABEL, kind);
-
-/** A decision in German: “Stand beim Entscheiden: …”. */
-function formatStoredDecision(decision: StoredDecision): string {
-  const formatSignedDuration = (durationMs: number) =>
-    durationMs === 0 ? "±0" : formatDuration(durationMs, { sign: true });
-  const seen = decision.seen
-    .map(
-      (seenEvidence) =>
-        `${isNamedEvidenceKind(seenEvidence.kind) ? EVIDENCE_KIND_LABEL[seenEvidence.kind] : seenEvidence.kind} ${formatSignedDuration(seenEvidence.differenceMs)}`,
-    )
-    .join(" · ");
-  const reason = decision.reason ? `; Begründung: ${decision.reason}` : "";
-  return `Stand beim Entscheiden: ${seen || "keine weiteren Belege"}${reason}`;
-}
-
 /** A stored decision (column `decision` of a time evidence) in German for the CSV; null if it is none. */
 export function formatDecision(storedValue: unknown): string | null {
   const decision = parseDecision(storedValue);
@@ -284,3 +248,39 @@ export function formatValue(value: unknown, maxLength: number, field: string): s
       return shownValue.text;
   }
 }
+
+/** Reads a stored decision, as JSON text or already parsed; null if it is none. */
+function parseDecision(storedValue: unknown): StoredDecision | null {
+  let decision: unknown = storedValue;
+  if (typeof storedValue === "string") {
+    try {
+      decision = JSON.parse(storedValue);
+    } catch {
+      return null;
+    }
+  }
+  if (!decision || typeof decision !== "object" || !("seen" in decision) || !Array.isArray(decision.seen)) return null;
+  const reason = "reason" in decision && typeof decision.reason === "string" ? decision.reason : "";
+  return { seen: decision.seen as SeenEvidence[], reason };
+}
+
+/** A time as the log shows it: cut to the second, date and time apart by a space. */
+const formatLogDateTime = (dateTimeMs: number) =>
+  formatPlainDateTimeMs(Math.floor(dateTimeMs / SECOND_DURATION_MS) * SECOND_DURATION_MS).replace("T", " ");
+
+/** A decision in German: “Stand beim Entscheiden: …”. */
+function formatStoredDecision(decision: StoredDecision): string {
+  const formatSignedDuration = (durationMs: number) =>
+    durationMs === 0 ? "±0" : formatDuration(durationMs, { sign: true });
+  const seen = decision.seen
+    .map(
+      (seenEvidence) =>
+        `${isNamedEvidenceKind(seenEvidence.kind) ? EVIDENCE_KIND_LABEL[seenEvidence.kind] : seenEvidence.kind} ${formatSignedDuration(seenEvidence.differenceMs)}`,
+    )
+    .join(" · ");
+  const reason = decision.reason ? `; Begründung: ${decision.reason}` : "";
+  return `Stand beim Entscheiden: ${seen || "keine weiteren Belege"}${reason}`;
+}
+
+/** Is the stored kind one of the kinds with a name? Older files may hold others. */
+const isNamedEvidenceKind = (kind: string): kind is EvidenceKind => Object.hasOwn(EVIDENCE_KIND_LABEL, kind);

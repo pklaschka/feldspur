@@ -12,14 +12,6 @@ import { KIND_COUNT, SOURCE_KINDS } from "../../i18n/index.ts";
 /** Anchor of the handbook's section on the formats Feldspur reads and the app window shows, and how to convert others. */
 export const FORMATS_HANDBOOK_ANCHOR = "sec-formate";
 
-/** What was read, per kind, as a list in the reader's language: “2 Videos, 1 Tonaufnahme und 14 Fotos”. */
-export function formatTallyList(found: ScanTally, i18n: I18n): string {
-  const kindCounts = SOURCE_KINDS.filter((kind) => (found.fileCountByKind[kind] ?? 0) > 0).map((kind) =>
-    i18n._(KIND_COUNT[kind](found.fileCountByKind[kind] ?? 0)),
-  );
-  return new Intl.ListFormat(i18n.locale, { type: "conjunction" }).format(kindCounts);
-}
-
 /** What `importPaths` answers when files were taken over. */
 type TakenOverResult = Exclude<ImportResult, { cancelled: unknown }>;
 
@@ -79,6 +71,14 @@ export function formatCollectedText(result: TakenOverResult, i18n: I18n): string
     );
   }
   return sentences.join(" ");
+}
+
+/** What was read, per kind, as a list in the reader's language: “2 Videos, 1 Tonaufnahme und 14 Fotos”. */
+export function formatTallyList(found: ScanTally, i18n: I18n): string {
+  const kindCounts = SOURCE_KINDS.filter((kind) => (found.fileCountByKind[kind] ?? 0) > 0).map((kind) =>
+    i18n._(KIND_COUNT[kind](found.fileCountByKind[kind] ?? 0)),
+  );
+  return new Intl.ListFormat(i18n.locale, { type: "conjunction" }).format(kindCounts);
 }
 
 /** What reading could not find out about a file that was taken over all the same, as a sentence. */

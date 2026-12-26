@@ -40,62 +40,6 @@ const DRAWING_SETUP_WARNING =
   /^Warning: Cannot (load "@napi-rs\/canvas"|polyfill `(DOMMatrix|Path2D)`|access the `require`)/;
 
 /**
- * Whether a warning is one of those pdf.js writes while it loads without a way to draw (`DRAWING_SETUP_WARNING`);
- * every other warning, also from pdf.js, is not.
- */
-export function isPDFJSDrawingSetupWarning(message: unknown): boolean {
-  return typeof message === "string" && DRAWING_SETUP_WARNING.test(message);
-}
-
-/**
- * pdf.js for Node. Its worker runs in this process: pdf.js finds it as `globalThis.pdfjsWorker` instead of loading a
- * worker file by path, which the bundled main process would not have. The warnings about drawing that pdf.js writes
- * while its module loads (`DRAWING_SETUP_WARNING`) are held back; every other warning passes.
- */
-function loadPDFJS() {
-  if (pdfJSLoading) return pdfJSLoading;
-  pdfJSLoading = (async () => {
-    const worker = await import("pdfjs-dist/legacy/build/pdf.worker.mjs");
-    (globalThis as { pdfjsWorker?: unknown }).pdfjsWorker = worker;
-    const consoleWarn = console.warn;
-    console.warn = (...args: unknown[]) => {
-      if (isPDFJSDrawingSetupWarning(args[0])) return;
-      consoleWarn(...args);
-    };
-    try {
-      return await import("pdfjs-dist/legacy/build/pdf.mjs");
-    } finally {
-      console.warn = consoleWarn;
-    }
-  })();
-  // A load that failed is tried again next time instead of failing every later count the same way.
-  pdfJSLoading.catch(() => (pdfJSLoading = null));
-  return pdfJSLoading;
-}
-
-/**
- * How many pages a PDF has. Reads the whole file, but draws nothing.
- *
- * @throws `media/pdf-pages.pdfUnreadable` if the file is missing or is no PDF pdf.js can open.
- */
-export async function countPDFPages(path: string): Promise<number> {
-  const fileName = basename(path);
-  try {
-    const pdfjs = await loadPDFJS();
-    // verbosity 0: pdf.js would otherwise write warnings on the console (e.g. that it draws without canvas).
-    const loadingTask = pdfjs.getDocument({ data: new Uint8Array(await readFile(path)), verbosity: 0 });
-    try {
-      const document = await loadingTask.promise;
-      return document.numPages;
-    } finally {
-      await loadingTask.destroy();
-    }
-  } catch (error) {
-    throw E.pdfUnreadable({ fileName }, { cause: error });
-  }
-}
-
-/**
  * Count the pages of the session's PDF scans that have no count yet, or whose original changed since; store each count
  * (`ProjectStore.saveScanPageCount`). A PDF that cannot be read is logged and left uncounted; it counts as one page.
  *
@@ -129,4 +73,60 @@ export async function countMissingScanPages(
     }
   }
   return counted;
+}
+
+/**
+ * Whether a warning is one of those pdf.js writes while it loads without a way to draw (`DRAWING_SETUP_WARNING`);
+ * every other warning, also from pdf.js, is not.
+ */
+export function isPDFJSDrawingSetupWarning(message: unknown): boolean {
+  return typeof message === "string" && DRAWING_SETUP_WARNING.test(message);
+}
+
+/**
+ * How many pages a PDF has. Reads the whole file, but draws nothing.
+ *
+ * @throws `media/pdf-pages.pdfUnreadable` if the file is missing or is no PDF pdf.js can open.
+ */
+export async function countPDFPages(path: string): Promise<number> {
+  const fileName = basename(path);
+  try {
+    const pdfjs = await loadPDFJS();
+    // verbosity 0: pdf.js would otherwise write warnings on the console (e.g. that it draws without canvas).
+    const loadingTask = pdfjs.getDocument({ data: new Uint8Array(await readFile(path)), verbosity: 0 });
+    try {
+      const document = await loadingTask.promise;
+      return document.numPages;
+    } finally {
+      await loadingTask.destroy();
+    }
+  } catch (error) {
+    throw E.pdfUnreadable({ fileName }, { cause: error });
+  }
+}
+
+/**
+ * pdf.js for Node. Its worker runs in this process: pdf.js finds it as `globalThis.pdfjsWorker` instead of loading a
+ * worker file by path, which the bundled main process would not have. The warnings about drawing that pdf.js writes
+ * while its module loads (`DRAWING_SETUP_WARNING`) are held back; every other warning passes.
+ */
+function loadPDFJS() {
+  if (pdfJSLoading) return pdfJSLoading;
+  pdfJSLoading = (async () => {
+    const worker = await import("pdfjs-dist/legacy/build/pdf.worker.mjs");
+    (globalThis as { pdfjsWorker?: unknown }).pdfjsWorker = worker;
+    const consoleWarn = console.warn;
+    console.warn = (...args: unknown[]) => {
+      if (isPDFJSDrawingSetupWarning(args[0])) return;
+      consoleWarn(...args);
+    };
+    try {
+      return await import("pdfjs-dist/legacy/build/pdf.mjs");
+    } finally {
+      console.warn = consoleWarn;
+    }
+  })();
+  // A load that failed is tried again next time instead of failing every later count the same way.
+  pdfJSLoading.catch(() => (pdfJSLoading = null));
+  return pdfJSLoading;
 }

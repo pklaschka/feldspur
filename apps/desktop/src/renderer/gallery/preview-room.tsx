@@ -41,16 +41,6 @@ const RECORDING_KIND_BY_ID = new Map(
     .filter((source) => source.kind === "audio" || source.kind === "video")
     .map(({ id, kind }) => [id, kind]),
 );
-/**
- * Something playable in place of every recording: a still picture of 40 minutes as each video
- * (`recording-still.webm`, the scene of the gallery's picture, 9 kB), silence as each audio recording; the gallery's
- * picture in place of every photo and scan.
- */
-function getAddress(sourceId: string): string {
-  const recordingKind = RECORDING_KIND_BY_ID.get(sourceId);
-  if (recordingKind === "video") return STILL_VIDEO_ADDRESS;
-  return recordingKind === "audio" ? getSilentRecordingAddress() : PICTURE_ADDRESS;
-}
 
 /** An address at which there is no picture: the photos and scans then cannot be drawn. */
 const UNREADABLE_PICTURE_ADDRESS = "data:image/jpeg;base64,AAAA";
@@ -90,6 +80,17 @@ function showPreviewRoom(
       <PDFPagePainterProvider value={paintDiaryPagePicture}>{render()}</PDFPagePainterProvider>
     </MediaAddressProvider>
   );
+}
+
+/**
+ * Something playable in place of every recording: a still picture of 40 minutes as each video
+ * (`recording-still.webm`, the scene of the gallery's picture, 9 kB), silence as each audio recording; the gallery's
+ * picture in place of every photo and scan.
+ */
+function getAddress(sourceId: string): string {
+  const recordingKind = RECORDING_KIND_BY_ID.get(sourceId);
+  if (recordingKind === "video") return STILL_VIDEO_ADDRESS;
+  return recordingKind === "audio" ? getSilentRecordingAddress() : PICTURE_ADDRESS;
 }
 
 /** The room at the moment the designs show: 10:41:07, which is 0:44:07 of the montage. */

@@ -9,6 +9,24 @@ import { MINUTE_DURATION_MS } from "@feldspur/core/time";
 import { formatDurationShort, formatSecondsDigits } from "./format.ts";
 
 /**
+ * The choices of a precision with their words (“auf 1 s”, “auf 5 s”, “auf 30 s”), in the order of the table, for a
+ * `Segmented`.
+ *
+ * @param uncertaintyMsByPrecision Per precision the ± in milliseconds it stands for, the most exact first.
+ * @param i18n The catalog of the UI language.
+ */
+export function getPrecisionChoices<PrecisionLevel extends string>(
+  uncertaintyMsByPrecision: Readonly<Record<PrecisionLevel, number>>,
+  i18n: I18n,
+): { value: PrecisionLevel; label: string }[] {
+  // `Object.keys` widens the table's keys to `string`; they are exactly its precisions.
+  return (Object.keys(uncertaintyMsByPrecision) as PrecisionLevel[]).map((precision) => ({
+    value: precision,
+    label: formatPrecisionChoice(uncertaintyMsByPrecision[precision], i18n),
+  }));
+}
+
+/**
  * Formats a ± uncertainty with its unit, as the design writes it: below a minute in seconds with up to two decimals
  * and “s” (“0,1 s”, “1 s”, “30 s”), since `Intl` would write “Sek.”; from a minute on in whole minutes and hours
  * (“1 Min.”, “15 Min.”).
@@ -52,22 +70,4 @@ export function formatPrecisionChoice(uncertaintyMs: number, i18n: I18n): string
       message: `auf ${uncertainty}`,
     }),
   );
-}
-
-/**
- * The choices of a precision with their words (“auf 1 s”, “auf 5 s”, “auf 30 s”), in the order of the table, for a
- * `Segmented`.
- *
- * @param uncertaintyMsByPrecision Per precision the ± in milliseconds it stands for, the most exact first.
- * @param i18n The catalog of the UI language.
- */
-export function getPrecisionChoices<PrecisionLevel extends string>(
-  uncertaintyMsByPrecision: Readonly<Record<PrecisionLevel, number>>,
-  i18n: I18n,
-): { value: PrecisionLevel; label: string }[] {
-  // `Object.keys` widens the table's keys to `string`; they are exactly its precisions.
-  return (Object.keys(uncertaintyMsByPrecision) as PrecisionLevel[]).map((precision) => ({
-    value: precision,
-    label: formatPrecisionChoice(uncertaintyMsByPrecision[precision], i18n),
-  }));
 }

@@ -132,9 +132,6 @@ export function formatSecondsDigits(durationMs: number, locale: string, options:
   return new Intl.NumberFormat(toIntlLocale(locale), options).format(seconds);
 }
 
-/** Two digits: 4 → “04”. */
-const padTwoDigits = (value: number) => String(value).padStart(2, "0");
-
 /** How `formatDurationDigits` writes fractions of a second. */
 export interface DurationFractionOptions {
   /** How many digits follow the seconds: 1 writes tenths (“2:47,3”). */
@@ -142,20 +139,6 @@ export interface DurationFractionOptions {
   /** The UI language (`i18n.locale`); it decides the decimal sign. */
   locale: string;
 }
-
-/**
- * Splits a duration into whole units up to `largestUnit`, rounded to whole seconds; without its sign.
- *
- * @param durationMs The duration in milliseconds.
- * @param largestUnit The largest unit that counts on: hours keep counting past 24 with `"hour"`.
- */
-// union: the two largest units of `Temporal.Duration.round` the formats here count up to
-const toDurationParts = (durationMs: number, largestUnit: "day" | "hour") =>
-  Temporal.Duration.from({ milliseconds: Math.abs(durationMs) }).round({ largestUnit, smallestUnit: "second" });
-
-/** Hours, minutes and seconds as a clock shows them: “13:02”, or “2:29:00” from one hour on. */
-const formatClockDigits = ({ hours, minutes, seconds }: Temporal.Duration) =>
-  hours > 0 ? `${hours}:${padTwoDigits(minutes)}:${padTwoDigits(seconds)}` : `${minutes}:${padTwoDigits(seconds)}`;
 
 /**
  * Formats a duration as a clock shows it: “13:02” below an hour, “2:29:00” from one hour on. Without fractions it
@@ -230,24 +213,6 @@ export function formatDurationWithDaysAndUnit(durationMs: number, i18n: I18n): s
   return formatWithUnit(formatDurationDigitsWithDays(durationMs, i18n.locale), parts.hours > 0, i18n);
 }
 
-/** Puts the unit behind the digits of a duration: hours when they count hours, minutes otherwise. */
-function formatWithUnit(durationDigits: string, isHours: boolean, i18n: I18n): string {
-  return isHours
-    ? i18n._(
-        msg({
-          comment:
-            "A duration of an hour or more with its unit; {durationDigits}: hours, minutes and seconds like 1:19:04",
-          message: `${durationDigits} Std.`,
-        }),
-      )
-    : i18n._(
-        msg({
-          comment: "A duration below an hour with its unit; {durationDigits}: minutes and seconds like 19:04",
-          message: `${durationDigits} Min.`,
-        }),
-      );
-}
-
 /**
  * Formats a duration with short unit names, for summaries: “3 Std., 4 Min.” in German, “3 hr, 4 min” in English.
  * Rounded to whole minutes; a duration under one minute is given in seconds.
@@ -277,4 +242,39 @@ const MAX_NAMED_LABELS = 3;
 export function formatLabelList(labels: readonly string[], locale: string): string {
   if (labels.length > MAX_NAMED_LABELS) return `${labels.slice(0, MAX_NAMED_LABELS).join(", ")} …`;
   return new Intl.ListFormat(locale, { type: "conjunction" }).format(labels);
+}
+
+/**
+ * Splits a duration into whole units up to `largestUnit`, rounded to whole seconds; without its sign.
+ *
+ * @param durationMs The duration in milliseconds.
+ * @param largestUnit The largest unit that counts on: hours keep counting past 24 with `"hour"`.
+ */
+// union: the two largest units of `Temporal.Duration.round` the formats here count up to
+const toDurationParts = (durationMs: number, largestUnit: "day" | "hour") =>
+  Temporal.Duration.from({ milliseconds: Math.abs(durationMs) }).round({ largestUnit, smallestUnit: "second" });
+
+/** Hours, minutes and seconds as a clock shows them: “13:02”, or “2:29:00” from one hour on. */
+const formatClockDigits = ({ hours, minutes, seconds }: Temporal.Duration) =>
+  hours > 0 ? `${hours}:${padTwoDigits(minutes)}:${padTwoDigits(seconds)}` : `${minutes}:${padTwoDigits(seconds)}`;
+
+/** Two digits: 4 → “04”. */
+const padTwoDigits = (value: number) => String(value).padStart(2, "0");
+
+/** Puts the unit behind the digits of a duration: hours when they count hours, minutes otherwise. */
+function formatWithUnit(durationDigits: string, isHours: boolean, i18n: I18n): string {
+  return isHours
+    ? i18n._(
+        msg({
+          comment:
+            "A duration of an hour or more with its unit; {durationDigits}: hours, minutes and seconds like 1:19:04",
+          message: `${durationDigits} Std.`,
+        }),
+      )
+    : i18n._(
+        msg({
+          comment: "A duration below an hour with its unit; {durationDigits}: minutes and seconds like 19:04",
+          message: `${durationDigits} Min.`,
+        }),
+      );
 }

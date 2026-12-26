@@ -24,9 +24,6 @@ export interface ImageDescriptionDraftMemory {
   pauseTimer: ReturnType<typeof setTimeout> | undefined;
 }
 
-/** Whether the project does not hold the draft yet. Blanks at its ends do not count, the project drops them. */
-const isUnsaved = ({ draft, savedText }: ImageDescriptionDraftMemory) => draft.trim() !== savedText;
-
 /**
  * Gives the function that saves the draft now, through the queue of the field.
  *
@@ -59,32 +56,6 @@ export function useSaveImageDescriptionFunction(
       }
     });
   };
-}
-
-/** Says that a description did not arrive after its sheet was left, with the way back to it: the sheet still has it. */
-function useShowNotSavedToastFunction(sessionId: string, image: SourceView): (error: unknown) => void {
-  const { t, i18n } = useLingui();
-  const showSubject = useShowSubjectFunction(sessionId);
-  const imageLabel = image.label;
-  return (error) =>
-    showToast({
-      tone: "bad",
-      persistent: true,
-      lead: t({
-        comment:
-          "First sentence of the message when the typed description of a photo could not be saved after its sheet was left; the reason follows; {imageLabel}: the photo's short label like F-003",
-        message: `Die Bildbeschreibung zu ${imageLabel} ist nicht gespeichert.`,
-      }),
-      text: formatErrorLine(error, i18n),
-      action: {
-        label: t({
-          comment:
-            "Action of the message that a typed text was not saved: opens the diary entry or photo, where the text still stands",
-          message: "Zum Text",
-        }),
-        run: () => showSubject({ source: image.id }),
-      },
-    });
 }
 
 /**
@@ -125,4 +96,33 @@ export function useSavingImageDescriptionOnLeaving(
     void saveKeptDraft();
     return () => void saveOnLeaving();
   }, []);
+}
+
+/** Whether the project does not hold the draft yet. Blanks at its ends do not count, the project drops them. */
+const isUnsaved = ({ draft, savedText }: ImageDescriptionDraftMemory) => draft.trim() !== savedText;
+
+/** Says that a description did not arrive after its sheet was left, with the way back to it: the sheet still has it. */
+function useShowNotSavedToastFunction(sessionId: string, image: SourceView): (error: unknown) => void {
+  const { t, i18n } = useLingui();
+  const showSubject = useShowSubjectFunction(sessionId);
+  const imageLabel = image.label;
+  return (error) =>
+    showToast({
+      tone: "bad",
+      persistent: true,
+      lead: t({
+        comment:
+          "First sentence of the message when the typed description of a photo could not be saved after its sheet was left; the reason follows; {imageLabel}: the photo's short label like F-003",
+        message: `Die Bildbeschreibung zu ${imageLabel} ist nicht gespeichert.`,
+      }),
+      text: formatErrorLine(error, i18n),
+      action: {
+        label: t({
+          comment:
+            "Action of the message that a typed text was not saved: opens the diary entry or photo, where the text still stands",
+          message: "Zum Text",
+        }),
+        run: () => showSubject({ source: image.id }),
+      },
+    });
 }

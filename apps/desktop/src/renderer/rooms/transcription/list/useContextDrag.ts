@@ -24,46 +24,6 @@ export interface ContextDragHandleProps {
 }
 
 /**
- * The gap under the pointer, from the rows' own layout: before the first row whose middle lies below the pointer, after
- * the last row otherwise.
- *
- * @param clientY Where the pointer is, in px from the top of the window.
- * @returns The gap (0 before the first row, n after the last of n) and where its line is drawn, in px from the top of
- *   `rowsElement`.
- */
-function findDropSlot(rowsElement: HTMLElement, clientY: number): { dropSlotIndex: number; dropMarkerTop: number } {
-  const rowsTop = rowsElement.getBoundingClientRect().top;
-  const rowBoxes = [...rowsElement.querySelectorAll(`[${CONTEXT_KEY_ATTRIBUTE}]`)].map((row) =>
-    row.getBoundingClientRect(),
-  );
-  const firstRowBelowIndex = rowBoxes.findIndex((rowBox) => clientY < rowBox.top + rowBox.height / 2);
-  const dropSlotIndex = firstRowBelowIndex === -1 ? rowBoxes.length : firstRowBelowIndex;
-  const slotEdge =
-    dropSlotIndex === rowBoxes.length ? (rowBoxes.at(-1)?.bottom ?? rowsTop) : rowBoxes[dropSlotIndex]!.top;
-  return { dropSlotIndex, dropMarkerTop: slotEdge - rowsTop };
-}
-
-/**
- * Cancels a drag on Esc, and lets nothing else in the page hear that Esc (capture, before the room's commands on it).
- *
- * @param isDragging Whether a drag lasts; the window is only listened to meanwhile.
- */
-function useCancelOnEscape(isDragging: boolean, cancelDrag: () => void): void {
-  // Syncs a key listener of the window with the drag.
-  useEffect(() => {
-    if (!isDragging) return;
-    const cancelOnEscape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.stopPropagation();
-      event.preventDefault();
-      cancelDrag();
-    };
-    window.addEventListener("keydown", cancelOnEscape, { capture: true });
-    return () => window.removeEventListener("keydown", cancelOnEscape, { capture: true });
-  }, [isDragging, cancelDrag]);
-}
-
-/**
  * Reordering the context items by dragging a row's handle (Modern Web Guidance, “drag-and-drop”): the pointer is
  * captured by the handle, the rows stay where they are and a line between two rows shows where the item would land,
  * found from the rows' own positions; letting go moves the item once, Esc cancels.
@@ -114,4 +74,44 @@ export function useContextDrag(
     draggedContextKey: contextDrag?.contextKey ?? null,
     dropMarkerTop: contextDrag?.dropMarkerTop ?? null,
   };
+}
+
+/**
+ * The gap under the pointer, from the rows' own layout: before the first row whose middle lies below the pointer, after
+ * the last row otherwise.
+ *
+ * @param clientY Where the pointer is, in px from the top of the window.
+ * @returns The gap (0 before the first row, n after the last of n) and where its line is drawn, in px from the top of
+ *   `rowsElement`.
+ */
+function findDropSlot(rowsElement: HTMLElement, clientY: number): { dropSlotIndex: number; dropMarkerTop: number } {
+  const rowsTop = rowsElement.getBoundingClientRect().top;
+  const rowBoxes = [...rowsElement.querySelectorAll(`[${CONTEXT_KEY_ATTRIBUTE}]`)].map((row) =>
+    row.getBoundingClientRect(),
+  );
+  const firstRowBelowIndex = rowBoxes.findIndex((rowBox) => clientY < rowBox.top + rowBox.height / 2);
+  const dropSlotIndex = firstRowBelowIndex === -1 ? rowBoxes.length : firstRowBelowIndex;
+  const slotEdge =
+    dropSlotIndex === rowBoxes.length ? (rowBoxes.at(-1)?.bottom ?? rowsTop) : rowBoxes[dropSlotIndex]!.top;
+  return { dropSlotIndex, dropMarkerTop: slotEdge - rowsTop };
+}
+
+/**
+ * Cancels a drag on Esc, and lets nothing else in the page hear that Esc (capture, before the room's commands on it).
+ *
+ * @param isDragging Whether a drag lasts; the window is only listened to meanwhile.
+ */
+function useCancelOnEscape(isDragging: boolean, cancelDrag: () => void): void {
+  // Syncs a key listener of the window with the drag.
+  useEffect(() => {
+    if (!isDragging) return;
+    const cancelOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      event.preventDefault();
+      cancelDrag();
+    };
+    window.addEventListener("keydown", cancelOnEscape, { capture: true });
+    return () => window.removeEventListener("keydown", cancelOnEscape, { capture: true });
+  }, [isDragging, cancelDrag]);
 }

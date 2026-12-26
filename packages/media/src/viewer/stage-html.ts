@@ -9,12 +9,6 @@ import { ICON, escapeHtml, formatKeyTooltipAttributes, formatSvg } from "./html-
 import { formatDisplayDate, formatSessionEdges } from "./viewer-data.ts";
 import type { ViewerOptions } from "./viewer-options.ts";
 
-/** “09:57 – 13:42 Uhr”: start and end of the montage as time of day; empty while nothing lies on the time axis. */
-function formatSessionRange({ segments }: SessionTranscript["plan"]): string {
-  const [startText, endText] = formatSessionEdges(segments);
-  return startText && `${startText} – ${endText}${CLOCK_WORD_ON_SCREEN}`;
-}
-
 /**
  * The head of the HTML file: symbol, title, day and place of the session. The file stands alone in a browser window;
  * in the app the head of the window says the same, so the skeleton there has none.
@@ -28,6 +22,36 @@ export function formatViewerHeadHtml({ header }: SessionTranscript): string {
   <span class="grow"></span>
   <span class="wordmark" aria-hidden="true">Feldspur</span>
 </header>`;
+}
+
+/** Which device tracks are heard (filled by the script), with the way back to all of them. */
+const MIX_STATE_HTML = `<span id="mix-state"></span><span class="grow"></span><button class="button small" id="mix-reset" type="button" style="visibility:hidden">Alle hören</button>`;
+
+/**
+ * The stage: the video with its controls, the timeline and the facts of the session.
+ *
+ * @param facts Details of the session as label and value (`getFacts` in `html.ts`).
+ */
+export function formatStageHtml(
+  sessionTranscript: SessionTranscript,
+  options: Pick<ViewerOptions, "app" | "mediaFileName">,
+  facts: readonly (readonly [string, string])[],
+): string {
+  const isApp = options.app ?? false;
+  return `  <section class="stage" id="stage" data-tracks="closed" aria-label="Montagevideo">
+    <div class="video-stage" id="video-stage">
+${formatVideoHtml(options.mediaFileName, isApp)}
+
+${formatPlaybackBarHtml(isApp)}
+    </div>
+
+    <div class="controls">
+    <p class="warn-bar" id="warn" role="status" hidden>${formatSvg("M8 2.5 14 13H2ZM8 6.5v3M8 11.3h.01")}<span id="warn-text"></span></p>
+${formatTimelineHtml(sessionTranscript, isApp)}
+${formatTimelineLegendHtml(sessionTranscript, isApp)}
+${formatFactsHtml(facts)}
+    </div>
+  </section>`;
 }
 
 /** The montage video, and what stands in its place when it does not lie beside the file. */
@@ -62,19 +86,6 @@ function formatPlaybackBarHtml(isApp: boolean): string {
     </div>`;
 }
 
-/** Which device tracks are heard (filled by the script), with the way back to all of them. */
-const MIX_STATE_HTML = `<span id="mix-state"></span><span class="grow"></span><button class="button small" id="mix-reset" type="button" style="visibility:hidden">Alle hören</button>`;
-
-/** The timeline's first row: the zoom buttons, the time range of the session and the ruler. */
-function formatTimelineRulerHtml({ plan }: SessionTranscript, isApp: boolean): string {
-  return `      <div class="timeline-row ruler"><div class="timeline-label"><div class="zoom" role="group" aria-label="Ausschnitt der Zeitleiste"><button class="button small line" id="zoom-out" type="button" data-viewer-action="zoomOut" ${isApp ? 'aria-label="Zeitachse verkleinern" title="Zeitachse verkleinern"' : `aria-label="Zeitleiste verkleinern" ${formatKeyTooltipAttributes("Verkleinern (−, Mausrad über der Zeitleiste; Umschalt+Mausrad verschiebt)", "Verkleinern ", ["−"], " oder Mausrad über der Zeitleiste; ", ["Umschalt"], " + Mausrad verschiebt")}`}>${formatSvg("M3.5 8h9")}</button><button class="button small line" id="zoom-in" type="button" data-viewer-action="zoomIn" ${isApp ? 'aria-label="Zeitachse vergrößern" title="Zeitachse vergrößern"' : `aria-label="Zeitleiste vergrößern" ${formatKeyTooltipAttributes("Vergrößern (+, Mausrad über der Zeitleiste; Umschalt+Mausrad verschiebt)", "Vergrößern ", ["+"], " oder Mausrad über der Zeitleiste; ", ["Umschalt"], " + Mausrad verschiebt")}`}>${formatSvg("M3.5 8h9M8 3.5v9")}</button><button class="button small" id="zoom-all" type="button" title="Ganzen Einsatz zeigen">Alles<span class="zoom-level tabular-digits" id="zoom-level"></span></button><span class="session-range tabular-digits" id="session-range" title="Anfang und Ende des Einsatzes">${formatSessionRange(plan)}</span></div></div><div class="timeline-track" id="ruler" title="Ziehen verschiebt den Ausschnitt"></div></div>`;
-}
-
-/** The heading of the device tracks, with the button that grants them one by one. */
-function formatLanesHeaderHtml(isApp: boolean): string {
-  return `      <div class="timeline-row lanes-header" id="lanes-header"${isApp ? " hidden" : ""}><div class="timeline-label"><span class="caption">Tonspuren</span></div><div class="timeline-label">${isApp ? "" : MIX_STATE_HTML}<button class="button small line track-control-button" id="track-control-button" type="button" aria-haspopup="dialog" hidden><svg class="svg-icon mix-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11M8 2.5v11M12 2.5v11M2.6 5.5h2.8M6.6 10h2.8M10.6 7h2.8"/></svg><svg class="svg-icon ok" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg><span id="track-control-button-label">Erweiterte Tonspurkontrolle</span></button></div></div>`;
-}
-
 /** The timeline: ruler, episodes, device tracks, photos and diary. The script fills the tracks. */
 function formatTimelineHtml(sessionTranscript: SessionTranscript, isApp: boolean): string {
   return `    <div class="timeline" id="timeline" data-zoom="1">
@@ -90,6 +101,22 @@ ${formatLanesHeaderHtml(isApp)}
     </div>`;
 }
 
+/** The timeline's first row: the zoom buttons, the time range of the session and the ruler. */
+function formatTimelineRulerHtml({ plan }: SessionTranscript, isApp: boolean): string {
+  return `      <div class="timeline-row ruler"><div class="timeline-label"><div class="zoom" role="group" aria-label="Ausschnitt der Zeitleiste"><button class="button small line" id="zoom-out" type="button" data-viewer-action="zoomOut" ${isApp ? 'aria-label="Zeitachse verkleinern" title="Zeitachse verkleinern"' : `aria-label="Zeitleiste verkleinern" ${formatKeyTooltipAttributes("Verkleinern (−, Mausrad über der Zeitleiste; Umschalt+Mausrad verschiebt)", "Verkleinern ", ["−"], " oder Mausrad über der Zeitleiste; ", ["Umschalt"], " + Mausrad verschiebt")}`}>${formatSvg("M3.5 8h9")}</button><button class="button small line" id="zoom-in" type="button" data-viewer-action="zoomIn" ${isApp ? 'aria-label="Zeitachse vergrößern" title="Zeitachse vergrößern"' : `aria-label="Zeitleiste vergrößern" ${formatKeyTooltipAttributes("Vergrößern (+, Mausrad über der Zeitleiste; Umschalt+Mausrad verschiebt)", "Vergrößern ", ["+"], " oder Mausrad über der Zeitleiste; ", ["Umschalt"], " + Mausrad verschiebt")}`}>${formatSvg("M3.5 8h9M8 3.5v9")}</button><button class="button small" id="zoom-all" type="button" title="Ganzen Einsatz zeigen">Alles<span class="zoom-level tabular-digits" id="zoom-level"></span></button><span class="session-range tabular-digits" id="session-range" title="Anfang und Ende des Einsatzes">${formatSessionRange(plan)}</span></div></div><div class="timeline-track" id="ruler" title="Ziehen verschiebt den Ausschnitt"></div></div>`;
+}
+
+/** “09:57 – 13:42 Uhr”: start and end of the montage as time of day; empty while nothing lies on the time axis. */
+function formatSessionRange({ segments }: SessionTranscript["plan"]): string {
+  const [startText, endText] = formatSessionEdges(segments);
+  return startText && `${startText} – ${endText}${CLOCK_WORD_ON_SCREEN}`;
+}
+
+/** The heading of the device tracks, with the button that grants them one by one. */
+function formatLanesHeaderHtml(isApp: boolean): string {
+  return `      <div class="timeline-row lanes-header" id="lanes-header"${isApp ? " hidden" : ""}><div class="timeline-label"><span class="caption">Tonspuren</span></div><div class="timeline-label">${isApp ? "" : MIX_STATE_HTML}<button class="button small line track-control-button" id="track-control-button" type="button" aria-haspopup="dialog" hidden><svg class="svg-icon mix-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11M8 2.5v11M12 2.5v11M2.6 5.5h2.8M6.6 10h2.8M10.6 7h2.8"/></svg><svg class="svg-icon ok" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg><span id="track-control-button-label">Erweiterte Tonspurkontrolle</span></button></div></div>`;
+}
+
 /** What the marks of the timeline mean. */
 function formatTimelineLegendHtml(sessionTranscript: SessionTranscript, isApp: boolean): string {
   const hasDiaryEntryReferredRanges = sessionTranscript.entries.some((entry) => entry.referredRangeMontageMs);
@@ -101,31 +128,4 @@ function formatTimelineLegendHtml(sessionTranscript: SessionTranscript, isApp: b
 /** The facts of the session below the timeline, as label and value. */
 function formatFactsHtml(facts: readonly (readonly [string, string])[]): string {
   return `    <dl class="facts" id="facts">${facts.map(([label, value]) => `<dt>${escapeHtml(label)}</dt><dd${label === "Montage" ? ' class="tabular-digits"' : ""}>${escapeHtml(value)}</dd>`).join("")}</dl>`;
-}
-
-/**
- * The stage: the video with its controls, the timeline and the facts of the session.
- *
- * @param facts Details of the session as label and value (`getFacts` in `html.ts`).
- */
-export function formatStageHtml(
-  sessionTranscript: SessionTranscript,
-  options: Pick<ViewerOptions, "app" | "mediaFileName">,
-  facts: readonly (readonly [string, string])[],
-): string {
-  const isApp = options.app ?? false;
-  return `  <section class="stage" id="stage" data-tracks="closed" aria-label="Montagevideo">
-    <div class="video-stage" id="video-stage">
-${formatVideoHtml(options.mediaFileName, isApp)}
-
-${formatPlaybackBarHtml(isApp)}
-    </div>
-
-    <div class="controls">
-    <p class="warn-bar" id="warn" role="status" hidden>${formatSvg("M8 2.5 14 13H2ZM8 6.5v3M8 11.3h.01")}<span id="warn-text"></span></p>
-${formatTimelineHtml(sessionTranscript, isApp)}
-${formatTimelineLegendHtml(sessionTranscript, isApp)}
-${formatFactsHtml(facts)}
-    </div>
-  </section>`;
 }

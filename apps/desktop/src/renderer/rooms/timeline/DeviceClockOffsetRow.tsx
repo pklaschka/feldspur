@@ -24,15 +24,6 @@ export interface DeviceClockOffsetRowProps {
 }
 
 /**
- * The whole offset of a device as the field shows it: its offset and the days by which its clock's date was
- * corrected; `null` while neither is set.
- */
-function getAheadOfReferenceMs(device: DeviceView): number | null {
-  if (device.offsetMs === null && device.dateShiftDays === 0) return null;
-  return (device.offsetMs ?? 0) - toMilliseconds({ days: device.dateShiftDays });
-}
-
-/**
  * A device's row in the table of clocks while its offset is typed by hand: a field for the offset (“1:03”, also
  * “1:02:03”, “103” or “1 T 0:12”) with the choice “geht vor” or “geht nach” next to it, a sentence that says what
  * the entry would do, and “Festhalten” and “Abbrechen”. Enter in the field keeps the entry, Esc gives it up. Whole
@@ -99,6 +90,15 @@ export function DeviceClockOffsetRow({ device, onChange, onClose }: DeviceClockO
       </td>
     </tr>
   );
+}
+
+/**
+ * The whole offset of a device as the field shows it: its offset and the days by which its clock's date was
+ * corrected; `null` while neither is set.
+ */
+function getAheadOfReferenceMs(device: DeviceView): number | null {
+  if (device.offsetMs === null && device.dateShiftDays === 0) return null;
+  return (device.offsetMs ?? 0) - toMilliseconds({ days: device.dateShiftDays });
 }
 
 /** Properties of `OffsetFields`. */

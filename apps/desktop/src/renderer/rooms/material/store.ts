@@ -84,13 +84,6 @@ const INITIAL_MATERIAL_STATE: MaterialState = {
   isDraggingChosen: false,
 };
 
-/** The ids from `fromId` to `toId` in `order`, both included; only `toId` if either is not in it. */
-function getIdsInRange(order: readonly string[], fromId: string | null, toId: string): readonly string[] {
-  const [from, to] = [order.indexOf(fromId ?? toId), order.indexOf(toId)];
-  if (from < 0 || to < 0) return [toId];
-  return order.slice(Math.min(from, to), Math.max(from, to) + 1);
-}
-
 /** The next state of the room after an event. */
 export function applyMaterialEvent(state: MaterialState, event: MaterialEvent): void {
   switch (event.type) {
@@ -138,6 +131,13 @@ export function applyMaterialEvent(state: MaterialState, event: MaterialEvent): 
     case "setDraggingChosen":
       state.isDraggingChosen = event.isDragging;
   }
+}
+
+/** The ids from `fromId` to `toId` in `order`, both included; only `toId` if either is not in it. */
+function getIdsInRange(order: readonly string[], fromId: string | null, toId: string): readonly string[] {
+  const [from, to] = [order.indexOf(fromId ?? toId), order.indexOf(toId)];
+  if (from < 0 || to < 0) return [toId];
+  return order.slice(Math.min(from, to), Math.max(from, to) + 1);
 }
 
 /** The store of the room “Material”. */

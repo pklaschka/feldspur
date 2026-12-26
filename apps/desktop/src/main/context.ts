@@ -43,43 +43,6 @@ const AUDIO_VIDEO_KINDS = new Set(["audio", "video"]);
 /** What a context key names: a source or a diary entry. */
 type ContextTarget = { kind: "source"; source: Source } | { kind: "diaryEntry"; diaryEntry: DiaryEntry };
 
-/**
- * Resolve “source:<id>” or “entry:<id>”. Further images of a scan stand for their main image. The prefix “entry” stays
- * although the code says `diaryEntry`: keys are stored in project files (`DiaryEntry.contextRefs`, see `contextKey`).
- */
-function parseContextKey(store: ProjectStore, key: string): ContextTarget {
-  const [kind, id] = [key.slice(0, key.indexOf(":")), key.slice(key.indexOf(":") + 1)];
-  if (kind === "source") {
-    let source = store.getSource(id);
-    if (source.mainImageId) source = store.getSource(source.mainImageId);
-    return { kind: "source", source };
-  }
-  if (kind === "entry") return { kind: "diaryEntry", diaryEntry: store.getDiaryEntry(id) };
-  throw createBugError("main/context", `Unknown context item: ${key}`);
-}
-
-/** Session id the item belongs to. */
-function getTargetSessionId(target: ContextTarget): Id {
-  return target.kind === "source" ? target.source.sessionId : target.diaryEntry.sessionId;
-}
-
-/** Context items of a session in their current order (without time resolution of the sources). */
-function getContextItemsInOrder(store: ProjectStore, sessionId: Id): ContextItem[] {
-  return getContextItems(store.loadResolveInput(sessionId), new Map());
-}
-
-/** Store desired positions 1 … n in the given order. */
-function saveContextOrder(store: ProjectStore, keys: string[]): void {
-  keys.forEach((key, keyIndex) => {
-    const target = parseContextKey(store, key);
-    const contextOrder = keyIndex + 1;
-    if (target.kind === "source") {
-      if (target.source.contextOrder !== contextOrder) store.updateSource(target.source.id, { contextOrder });
-    } else if (target.diaryEntry.contextOrder !== contextOrder)
-      store.updateDiaryEntry(target.diaryEntry.id, { contextOrder });
-  });
-}
-
 /** Name of a context item for labels in the history and in messages: title, otherwise location. */
 export function getContextName(store: ProjectStore, key: string): string {
   const target = parseContextKey(store, key);
@@ -91,36 +54,6 @@ export function getContextName(store: ProjectStore, key: string): string {
 export function getContextLocation(store: ProjectStore, key: string): string {
   const target = parseContextKey(store, key);
   return target.kind === "source" ? target.source.label : getDiaryEntryLocation(store, target.diaryEntry);
-}
-
-/** Location of a diary entry: “T-01 · S. 3, Eintrag 2” or “Text ohne Scan”. */
-function getDiaryEntryLocation(store: ProjectStore, diaryEntry: DiaryEntry): string {
-  const firstFrame = diaryEntry.frames[0];
-  if (!firstFrame) return "Text ohne Scan";
-  const source = store.getSource(firstFrame.sourceId);
-  // The number counts the diary entries on the same scan page (not the whole PDF), top to bottom, then left to right.
-  const getFrameOnSameScanPage = (otherDiaryEntry: DiaryEntry) =>
-    otherDiaryEntry.frames.find(
-      (frame) => frame.sourceId === firstFrame.sourceId && frame.scanPageIndex === firstFrame.scanPageIndex,
-    );
-  const diaryEntriesOnScanPage = store
-    .listDiaryEntries(diaryEntry.sessionId)
-    .filter((otherDiaryEntry) => getFrameOnSameScanPage(otherDiaryEntry) !== undefined)
-    .sort((a, b) => {
-      const frameOfA = getFrameOnSameScanPage(a)!;
-      const frameOfB = getFrameOnSameScanPage(b)!;
-      return frameOfA.y - frameOfB.y || frameOfA.x - frameOfB.x;
-    });
-  const diaryEntryNumberOnScanPage =
-    diaryEntriesOnScanPage.findIndex((otherDiaryEntry) => otherDiaryEntry.id === diaryEntry.id) + 1;
-  const scan = source.mainImageId ? store.getSource(source.mainImageId) : source;
-  const scanAndDiaryPageLabel = getScanAndDiaryPageLabel(
-    getLabelledScan(scan, store.listScanPages(diaryEntry.sessionId)),
-    firstFrame,
-  );
-  return diaryEntriesOnScanPage.length > 1
-    ? `${scanAndDiaryPageLabel}, Eintrag ${diaryEntryNumberOnScanPage}`
-    : scanAndDiaryPageLabel;
 }
 
 /**
@@ -174,6 +107,166 @@ export function setDiaryEntryContext(store: ProjectStore, diaryEntry: DiaryEntry
       diaryEntry.contextOrder,
     );
   });
+}
+
+/** Change title and “Entstanden” (created) of a context item (also while it rests in the chronology). */
+export function setContextDetails(store: ProjectStore, key: string, details: ContextDetails): Id {
+  const target = parseContextKey(store, key);
+  const patch: { title?: string; contextMade?: string } = {};
+  if (details.title !== undefined) patch.title = details.title.trim();
+  if (details.made !== undefined) patch.contextMade = details.made.trim();
+  if (target.kind === "source") store.updateSource(target.source.id, patch);
+  else store.updateDiaryEntry(target.diaryEntry.id, patch);
+  return getTargetSessionId(target);
+}
+
+/** Move a context item to position `position` (1 … n); the others move along. */
+export function moveContext(store: ProjectStore, key: string, position: number): Id {
+  const target = parseContextKey(store, key);
+  const sessionId = getTargetSessionId(target);
+  const keys = getContextItemsInOrder(store, sessionId).map((orderedItem) => orderedItem.key);
+  const fromIndex = keys.indexOf(toCanonicalKey(target));
+  if (fromIndex < 0) throw E.notContextNow();
+  const toIndex = Math.min(keys.length - 1, Math.max(0, Math.round(position) - 1));
+  keys.splice(toIndex, 0, ...keys.splice(fromIndex, 1));
+  store.transaction(() => saveContextOrder(store, keys));
+  return sessionId;
+}
+
+/** Position an item currently has (1 … n); 0 = not context. */
+export function getContextPosition(store: ProjectStore, key: string): number {
+  const target = parseContextKey(store, key);
+  return (
+    getContextItemsInOrder(store, getTargetSessionId(target)).findIndex(
+      (orderedItem) => orderedItem.key === toCanonicalKey(target),
+    ) + 1
+  );
+}
+
+/** Sort once by location: diary by scan and position, photos by short label, texts without scan last. */
+export function sortContextByPage(store: ProjectStore, sessionId: Id): Id {
+  store.transaction(() => {
+    for (const source of store.listSources(sessionId))
+      if (source.contextOrder !== null) store.updateSource(source.id, { contextOrder: null });
+    for (const diaryEntry of store.listDiaryEntries(sessionId))
+      if (diaryEntry.contextOrder !== null) store.updateDiaryEntry(diaryEntry.id, { contextOrder: null });
+    renumberContext(store, sessionId, null, null);
+  });
+  return sessionId;
+}
+
+/** Set a diary entry's references to context items (replaces all previous ones). */
+export function setDiaryEntryRefs(store: ProjectStore, diaryEntryId: Id, refs: string[]): Id {
+  const diaryEntry = store.getDiaryEntry(diaryEntryId);
+  const refsToOthers = [...new Set(refs)].filter((contextRef) => contextRef !== contextKey.diaryEntry(diaryEntryId));
+  for (const contextRef of refsToOthers) {
+    const target = parseContextKey(store, contextRef);
+    if (getTargetSessionId(target) !== diaryEntry.sessionId) throw E.otherSession();
+  }
+  store.updateDiaryEntry(diaryEntryId, { contextRefs: refsToOthers });
+  return diaryEntry.sessionId;
+}
+
+/** New context item as plain text, without a scan (e.g. a summary typed in the evening). */
+export function createContextText(store: ProjectStore, sessionId: Id, input: { title: string; text: string }): Id {
+  store.getSession(sessionId);
+  let diaryEntryId = "";
+  store.transaction(() => {
+    diaryEntryId = store.addDiaryEntry({
+      sessionId,
+      frames: [],
+      notedAtPlainDateTimeMs: null,
+      mode: "full",
+      fullText: input.text,
+      isTranscribed: true,
+      role: "context",
+      title: input.title.trim(),
+      contextOrder: getContextItemsInOrder(store, sessionId).length + 1,
+    }).id;
+    renumberContext(store, sessionId, null, null);
+  });
+  return diaryEntryId;
+}
+
+/**
+ * Remove references to an item that is being deleted (otherwise they would remain as dead keys). For entries and for
+ * sources including the entries that disappear with them.
+ */
+export function dropRefsTo(store: ProjectStore, sessionId: Id, keys: string[]): void {
+  const removedKeys = new Set(keys);
+  for (const diaryEntry of store.listDiaryEntries(sessionId)) {
+    if (!diaryEntry.contextRefs.some((contextRef) => removedKeys.has(contextRef))) continue;
+    store.updateDiaryEntry(diaryEntry.id, {
+      contextRefs: diaryEntry.contextRefs.filter((contextRef) => !removedKeys.has(contextRef)),
+    });
+  }
+}
+
+/**
+ * Resolve “source:<id>” or “entry:<id>”. Further images of a scan stand for their main image. The prefix “entry” stays
+ * although the code says `diaryEntry`: keys are stored in project files (`DiaryEntry.contextRefs`, see `contextKey`).
+ */
+function parseContextKey(store: ProjectStore, key: string): ContextTarget {
+  const [kind, id] = [key.slice(0, key.indexOf(":")), key.slice(key.indexOf(":") + 1)];
+  if (kind === "source") {
+    let source = store.getSource(id);
+    if (source.mainImageId) source = store.getSource(source.mainImageId);
+    return { kind: "source", source };
+  }
+  if (kind === "entry") return { kind: "diaryEntry", diaryEntry: store.getDiaryEntry(id) };
+  throw createBugError("main/context", `Unknown context item: ${key}`);
+}
+
+/** Session id the item belongs to. */
+function getTargetSessionId(target: ContextTarget): Id {
+  return target.kind === "source" ? target.source.sessionId : target.diaryEntry.sessionId;
+}
+
+/** Context items of a session in their current order (without time resolution of the sources). */
+function getContextItemsInOrder(store: ProjectStore, sessionId: Id): ContextItem[] {
+  return getContextItems(store.loadResolveInput(sessionId), new Map());
+}
+
+/** Store desired positions 1 … n in the given order. */
+function saveContextOrder(store: ProjectStore, keys: string[]): void {
+  keys.forEach((key, keyIndex) => {
+    const target = parseContextKey(store, key);
+    const contextOrder = keyIndex + 1;
+    if (target.kind === "source") {
+      if (target.source.contextOrder !== contextOrder) store.updateSource(target.source.id, { contextOrder });
+    } else if (target.diaryEntry.contextOrder !== contextOrder)
+      store.updateDiaryEntry(target.diaryEntry.id, { contextOrder });
+  });
+}
+
+/** Location of a diary entry: “T-01 · S. 3, Eintrag 2” or “Text ohne Scan”. */
+function getDiaryEntryLocation(store: ProjectStore, diaryEntry: DiaryEntry): string {
+  const firstFrame = diaryEntry.frames[0];
+  if (!firstFrame) return "Text ohne Scan";
+  const source = store.getSource(firstFrame.sourceId);
+  // The number counts the diary entries on the same scan page (not the whole PDF), top to bottom, then left to right.
+  const getFrameOnSameScanPage = (otherDiaryEntry: DiaryEntry) =>
+    otherDiaryEntry.frames.find(
+      (frame) => frame.sourceId === firstFrame.sourceId && frame.scanPageIndex === firstFrame.scanPageIndex,
+    );
+  const diaryEntriesOnScanPage = store
+    .listDiaryEntries(diaryEntry.sessionId)
+    .filter((otherDiaryEntry) => getFrameOnSameScanPage(otherDiaryEntry) !== undefined)
+    .sort((a, b) => {
+      const frameOfA = getFrameOnSameScanPage(a)!;
+      const frameOfB = getFrameOnSameScanPage(b)!;
+      return frameOfA.y - frameOfB.y || frameOfA.x - frameOfB.x;
+    });
+  const diaryEntryNumberOnScanPage =
+    diaryEntriesOnScanPage.findIndex((otherDiaryEntry) => otherDiaryEntry.id === diaryEntry.id) + 1;
+  const scan = source.mainImageId ? store.getSource(source.mainImageId) : source;
+  const scanAndDiaryPageLabel = getScanAndDiaryPageLabel(
+    getLabelledScan(scan, store.listScanPages(diaryEntry.sessionId)),
+    firstFrame,
+  );
+  return diaryEntriesOnScanPage.length > 1
+    ? `${scanAndDiaryPageLabel}, Eintrag ${diaryEntryNumberOnScanPage}`
+    : scanAndDiaryPageLabel;
 }
 
 /**
@@ -246,100 +339,7 @@ function makeScanContext(store: ProjectStore, sourceId: Id): Id {
   return scan.sessionId;
 }
 
-/** Change title and “Entstanden” (created) of a context item (also while it rests in the chronology). */
-export function setContextDetails(store: ProjectStore, key: string, details: ContextDetails): Id {
-  const target = parseContextKey(store, key);
-  const patch: { title?: string; contextMade?: string } = {};
-  if (details.title !== undefined) patch.title = details.title.trim();
-  if (details.made !== undefined) patch.contextMade = details.made.trim();
-  if (target.kind === "source") store.updateSource(target.source.id, patch);
-  else store.updateDiaryEntry(target.diaryEntry.id, patch);
-  return getTargetSessionId(target);
-}
-
-/** Move a context item to position `position` (1 … n); the others move along. */
-export function moveContext(store: ProjectStore, key: string, position: number): Id {
-  const target = parseContextKey(store, key);
-  const sessionId = getTargetSessionId(target);
-  const keys = getContextItemsInOrder(store, sessionId).map((orderedItem) => orderedItem.key);
-  const fromIndex = keys.indexOf(toCanonicalKey(target));
-  if (fromIndex < 0) throw E.notContextNow();
-  const toIndex = Math.min(keys.length - 1, Math.max(0, Math.round(position) - 1));
-  keys.splice(toIndex, 0, ...keys.splice(fromIndex, 1));
-  store.transaction(() => saveContextOrder(store, keys));
-  return sessionId;
-}
-
-/** Position an item currently has (1 … n); 0 = not context. */
-export function getContextPosition(store: ProjectStore, key: string): number {
-  const target = parseContextKey(store, key);
-  return (
-    getContextItemsInOrder(store, getTargetSessionId(target)).findIndex(
-      (orderedItem) => orderedItem.key === toCanonicalKey(target),
-    ) + 1
-  );
-}
-
 /** Key in the notation of @feldspur/core (for further images of a scan, that of the main image). */
 function toCanonicalKey(target: ContextTarget): string {
   return target.kind === "source" ? contextKey.source(target.source.id) : contextKey.diaryEntry(target.diaryEntry.id);
-}
-
-/** Sort once by location: diary by scan and position, photos by short label, texts without scan last. */
-export function sortContextByPage(store: ProjectStore, sessionId: Id): Id {
-  store.transaction(() => {
-    for (const source of store.listSources(sessionId))
-      if (source.contextOrder !== null) store.updateSource(source.id, { contextOrder: null });
-    for (const diaryEntry of store.listDiaryEntries(sessionId))
-      if (diaryEntry.contextOrder !== null) store.updateDiaryEntry(diaryEntry.id, { contextOrder: null });
-    renumberContext(store, sessionId, null, null);
-  });
-  return sessionId;
-}
-
-/** Set a diary entry's references to context items (replaces all previous ones). */
-export function setDiaryEntryRefs(store: ProjectStore, diaryEntryId: Id, refs: string[]): Id {
-  const diaryEntry = store.getDiaryEntry(diaryEntryId);
-  const refsToOthers = [...new Set(refs)].filter((contextRef) => contextRef !== contextKey.diaryEntry(diaryEntryId));
-  for (const contextRef of refsToOthers) {
-    const target = parseContextKey(store, contextRef);
-    if (getTargetSessionId(target) !== diaryEntry.sessionId) throw E.otherSession();
-  }
-  store.updateDiaryEntry(diaryEntryId, { contextRefs: refsToOthers });
-  return diaryEntry.sessionId;
-}
-
-/** New context item as plain text, without a scan (e.g. a summary typed in the evening). */
-export function createContextText(store: ProjectStore, sessionId: Id, input: { title: string; text: string }): Id {
-  store.getSession(sessionId);
-  let diaryEntryId = "";
-  store.transaction(() => {
-    diaryEntryId = store.addDiaryEntry({
-      sessionId,
-      frames: [],
-      notedAtPlainDateTimeMs: null,
-      mode: "full",
-      fullText: input.text,
-      isTranscribed: true,
-      role: "context",
-      title: input.title.trim(),
-      contextOrder: getContextItemsInOrder(store, sessionId).length + 1,
-    }).id;
-    renumberContext(store, sessionId, null, null);
-  });
-  return diaryEntryId;
-}
-
-/**
- * Remove references to an item that is being deleted (otherwise they would remain as dead keys). For entries and for
- * sources including the entries that disappear with them.
- */
-export function dropRefsTo(store: ProjectStore, sessionId: Id, keys: string[]): void {
-  const removedKeys = new Set(keys);
-  for (const diaryEntry of store.listDiaryEntries(sessionId)) {
-    if (!diaryEntry.contextRefs.some((contextRef) => removedKeys.has(contextRef))) continue;
-    store.updateDiaryEntry(diaryEntry.id, {
-      contextRefs: diaryEntry.contextRefs.filter((contextRef) => !removedKeys.has(contextRef)),
-    });
-  }
 }

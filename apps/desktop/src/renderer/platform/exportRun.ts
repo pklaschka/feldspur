@@ -14,7 +14,6 @@ import { invalidateExportComparisons, invalidateHistory, OVERVIEW_KEY, SESSION_K
 const RUN_KEY = ["exportRun", "run"] as const;
 const PROJECT_OUTCOME_KEY = ["exportRun", "projectOutcome"] as const;
 const SESSION_OUTCOME = "exportOutcome";
-const getSessionOutcomeKey = (sessionId: string) => [SESSION_KEY, sessionId, SESSION_OUTCOME] as const;
 
 /**
  * Key for the mutations that start an export, of a session or of all: a run that was just asked for counts as running
@@ -115,3 +114,5 @@ export function getProjectExportOutcomeQuery(platform: Platform) {
 export function setProjectExportOutcome(client: QueryClient, projectExportOutcome: ProjectExportOutcome | null): void {
   client.setQueryData(PROJECT_OUTCOME_KEY, projectExportOutcome);
 }
+
+const getSessionOutcomeKey = (sessionId: string) => [SESSION_KEY, sessionId, SESSION_OUTCOME] as const;

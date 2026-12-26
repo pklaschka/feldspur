@@ -16,12 +16,6 @@ export type SourceNoteRange = Pick<SourceNoteView, "fromMediaMs" | "toMediaMs">;
 /** The range of a note on the whole file. */
 export const WHOLE_FILE_RANGE: SourceNoteRange = { fromMediaMs: null, toMediaMs: null };
 
-/** A range between two points in either order; the same point twice is a single point. */
-function createSourceNoteRange(oneMediaMs: number, otherMediaMs: number): SourceNoteRange {
-  if (oneMediaMs === otherMediaMs) return { fromMediaMs: oneMediaMs, toMediaMs: null };
-  return { fromMediaMs: Math.min(oneMediaMs, otherMediaMs), toMediaMs: Math.max(oneMediaMs, otherMediaMs) };
-}
-
 /** “Von: hier”: the range with this point as its start; if its end lies before it, the two change places. */
 export function getSourceNoteRangeWithStart(sourceNoteRange: SourceNoteRange, atMediaMs: number): SourceNoteRange {
   return sourceNoteRange.toMediaMs === null
@@ -73,4 +67,10 @@ export function getSourceNotesOfRecording(sourceNotes: readonly SourceNoteView[]
   return sourceNotes
     .filter((sourceNote) => sourceNote.sourceId === sourceId)
     .toSorted((a, b) => getOrder(a) - getOrder(b));
+}
+
+/** A range between two points in either order; the same point twice is a single point. */
+function createSourceNoteRange(oneMediaMs: number, otherMediaMs: number): SourceNoteRange {
+  if (oneMediaMs === otherMediaMs) return { fromMediaMs: oneMediaMs, toMediaMs: null };
+  return { fromMediaMs: Math.min(oneMediaMs, otherMediaMs), toMediaMs: Math.max(oneMediaMs, otherMediaMs) };
 }

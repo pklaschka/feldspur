@@ -8,9 +8,6 @@ import type { MontagePreview, SessionPreview, SessionView, SourceView } from "..
 import { getMontagePreviewMediaBySourceId } from "../../montage/index.ts";
 import { getAppliedVolumeOfSource } from "../../platform/index.ts";
 
-/** Whether a file's original cannot be loaded from its place: it is gone or cannot be read. */
-const isOriginalOutOfReach = (source: SourceView) => source.file === "missing" || source.file === "unreadable";
-
 /** The parts of the message `load` that come from the session's view. */
 export interface EmbeddedViewerSources {
   /** Address of each original the montage plays, by source id. */
@@ -57,3 +54,6 @@ export function getLoadKey(sessionPreview: SessionPreview, embeddedViewerSources
   const { appliedVolumeBySourceId, missingOriginalSourceIds } = embeddedViewerSources;
   return JSON.stringify([sessionPreview.contentKey, appliedVolumeBySourceId, missingOriginalSourceIds]);
 }
+
+/** Whether a file's original cannot be loaded from its place: it is gone or cannot be read. */
+const isOriginalOutOfReach = (source: SourceView) => source.file === "missing" || source.file === "unreadable";

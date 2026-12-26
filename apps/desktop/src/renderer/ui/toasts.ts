@@ -48,11 +48,6 @@ let toastEntries: readonly ToastEntry[] = [];
 let nextToastId = 1;
 const listeners = new Set<() => void>();
 
-function setEntries(changedEntries: readonly ToastEntry[]) {
-  toastEntries = changedEntries;
-  for (const listener of listeners) listener();
-}
-
 /** Shows a message; the returned function takes it away again. */
 export function showToast(input: ToastInput): () => void {
   const toastId = nextToastId++;
@@ -73,4 +68,9 @@ export const getCurrentToasts = (): readonly ToastEntry[] => toastEntries;
 export function subscribeToasts(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
+}
+
+function setEntries(changedEntries: readonly ToastEntry[]) {
+  toastEntries = changedEntries;
+  for (const listener of listeners) listener();
 }

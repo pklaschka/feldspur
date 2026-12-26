@@ -3,12 +3,6 @@
  * The search in the header (`shell`) and the search inside a room use the same, so both find the same.
  */
 
-/** Form for comparing: without accents, lower case, ß as ss. */
-export const normalizeForComparing = (text: string) =>
-  text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ß/g, "ss");
-/** The words of a query in the form for comparing; empty when it has none. */
-export const splitNormalizedWords = (query: string) => normalizeForComparing(query).split(/\s+/).filter(Boolean);
-
 /** Splits a text into pieces, those that match the query marked (for display). */
 export function getHighlightedParts(text: string, query: string): { text: string; hit: boolean }[] {
   const queryTerms = splitNormalizedWords(query);
@@ -33,3 +27,9 @@ export function getHighlightedParts(text: string, query: string): { text: string
   }
   return highlightedParts;
 }
+
+/** Form for comparing: without accents, lower case, ß as ss. */
+export const normalizeForComparing = (text: string) =>
+  text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ß/g, "ss");
+/** The words of a query in the form for comparing; empty when it has none. */
+export const splitNormalizedWords = (query: string) => normalizeForComparing(query).split(/\s+/).filter(Boolean);

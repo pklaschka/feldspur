@@ -48,30 +48,6 @@ const E = defineErrors("main/ipc/sync", {
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type SyncIpcErrors = ErrorsOf<typeof E>;
 
-/** “F-003, file name” for labels in the history. */
-function getEvidenceLabel(
-  store: ProjectStore,
-  evidenceId: string,
-): { source: string; evidenceKindName: string; checked: boolean } {
-  const evidence = store.getEvidence(evidenceId);
-  return {
-    source: store.getSource(evidence.sourceId).label,
-    evidenceKindName: getKindName(evidence.kind),
-    checked: evidence.kind === "checked",
-  };
-}
-
-/**
- * The label of the step that accepts a suggestion: its name, and after a colon the device whose clock is synced by
- * it (“Vorschlag übernommen: Handy Testperson A”), so the message with “Rückgängig” says which one it was.
- */
-function getProposalConfirmedLabel(store: ProjectStore, anchorId: string): string {
-  const deviceId = store.getSource(store.getAnchor(anchorId).b.sourceId).deviceId;
-  return deviceId
-    ? `${NOTIFYING_STEP.proposalConfirmed}: ${store.getDevice(deviceId).label}`
-    : NOTIFYING_STEP.proposalConfirmed;
-}
-
 /** Registers the calls for syncing, one group after the other. */
 export function registerSyncIpc(): void {
   registerAnalysisIpc();
@@ -167,22 +143,14 @@ function registerAnchorIpc(): void {
 }
 
 /**
- * The label of the step that decides a conflict: the file and which evidence holds (“Lage passt” when the place as it
- * is holds), and whether it was decided before.
+ * The label of the step that accepts a suggestion: its name, and after a colon the device whose clock is synced by
+ * it (“Vorschlag übernommen: Handy Testperson A”), so the message with “Rückgängig” says which one it was.
  */
-function getConflictDecidedLabel(store: ProjectStore, decideInput: DecideInput): string {
-  const source = store.getSource(decideInput.sourceId);
-  const chosenEvidence = decideInput.evidenceId ? store.getEvidence(decideInput.evidenceId) : null;
-  const holdsText = chosenEvidence
-    ? formatKindHolds(
-        chosenEvidence.kind === "checked" ? (chosenEvidence.decision?.basisKind ?? "checked") : chosenEvidence.kind,
-      )
-    : "Lage passt";
-  const isDecidedAgain = store
-    .listEvidence(source.sessionId)
-    .some((evidence) => evidence.sourceId === source.id && evidence.kind === "checked" && evidence.decision);
-  const step = isDecidedAgain ? NOTIFYING_STEP.conflictDecidedAgain : NOTIFYING_STEP.conflictDecided;
-  return `${step}: ${source.label}, ${holdsText}`;
+function getProposalConfirmedLabel(store: ProjectStore, anchorId: string): string {
+  const deviceId = store.getSource(store.getAnchor(anchorId).b.sourceId).deviceId;
+  return deviceId
+    ? `${NOTIFYING_STEP.proposalConfirmed}: ${store.getDevice(deviceId).label}`
+    : NOTIFYING_STEP.proposalConfirmed;
 }
 
 /** Position and time evidence of a source: confirm, resolve conflicts, enter a time of day, toggle evidence. */
@@ -231,6 +199,38 @@ function registerPlacementIpc(): void {
     },
     (store, evidenceId: string) => removeEvidence(store, evidenceId),
   );
+}
+
+/** “F-003, file name” for labels in the history. */
+function getEvidenceLabel(
+  store: ProjectStore,
+  evidenceId: string,
+): { source: string; evidenceKindName: string; checked: boolean } {
+  const evidence = store.getEvidence(evidenceId);
+  return {
+    source: store.getSource(evidence.sourceId).label,
+    evidenceKindName: getKindName(evidence.kind),
+    checked: evidence.kind === "checked",
+  };
+}
+
+/**
+ * The label of the step that decides a conflict: the file and which evidence holds (“Lage passt” when the place as it
+ * is holds), and whether it was decided before.
+ */
+function getConflictDecidedLabel(store: ProjectStore, decideInput: DecideInput): string {
+  const source = store.getSource(decideInput.sourceId);
+  const chosenEvidence = decideInput.evidenceId ? store.getEvidence(decideInput.evidenceId) : null;
+  const holdsText = chosenEvidence
+    ? formatKindHolds(
+        chosenEvidence.kind === "checked" ? (chosenEvidence.decision?.basisKind ?? "checked") : chosenEvidence.kind,
+      )
+    : "Lage passt";
+  const isDecidedAgain = store
+    .listEvidence(source.sessionId)
+    .some((evidence) => evidence.sourceId === source.id && evidence.kind === "checked" && evidence.decision);
+  const step = isDecidedAgain ? NOTIFYING_STEP.conflictDecidedAgain : NOTIFYING_STEP.conflictDecided;
+  return `${step}: ${source.label}, ${holdsText}`;
 }
 
 /**

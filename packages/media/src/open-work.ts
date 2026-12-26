@@ -16,6 +16,22 @@ import {
 } from "@feldspur/core";
 import type { SessionTranscript } from "./session-transcript.ts";
 
+/**
+ * What is open about each file of a session, in words, by the id of the file; without the files nothing is open about.
+ */
+export function getOpenWorkTexts(store: ProjectStore, sessionTranscript: SessionTranscript): Map<Id, string> {
+  const openScanPageCounts = getOpenScanPageCounts(store, sessionTranscript);
+  const openWorkTexts = new Map<Id, string>();
+  for (const source of sessionTranscript.timelineInput.sources) {
+    const openScanPageCount = openScanPageCounts.get(source.id) ?? 0;
+    const openWorkText = openScanPageCount
+      ? `${openScanPageCount} ${openScanPageCount === 1 ? "Scanseite" : "Scanseiten"} nicht eingeordnet`
+      : formatOpenTimeWorkText(source, source.role === "context", sessionTranscript);
+    if (openWorkText) openWorkTexts.set(source.id, openWorkText);
+  }
+  return openWorkTexts;
+}
+
 /** What is open about the time of a file, in words; "" if nothing is. */
 function formatOpenTimeWorkText(
   source: Source,
@@ -91,20 +107,4 @@ function getOpenScanPageCounts(store: ProjectStore, { timelineInput }: SessionTr
         return [scan.id, pageKeys.filter(isOpen).length];
       }),
   );
-}
-
-/**
- * What is open about each file of a session, in words, by the id of the file; without the files nothing is open about.
- */
-export function getOpenWorkTexts(store: ProjectStore, sessionTranscript: SessionTranscript): Map<Id, string> {
-  const openScanPageCounts = getOpenScanPageCounts(store, sessionTranscript);
-  const openWorkTexts = new Map<Id, string>();
-  for (const source of sessionTranscript.timelineInput.sources) {
-    const openScanPageCount = openScanPageCounts.get(source.id) ?? 0;
-    const openWorkText = openScanPageCount
-      ? `${openScanPageCount} ${openScanPageCount === 1 ? "Scanseite" : "Scanseiten"} nicht eingeordnet`
-      : formatOpenTimeWorkText(source, source.role === "context", sessionTranscript);
-    if (openWorkText) openWorkTexts.set(source.id, openWorkText);
-  }
-  return openWorkTexts;
 }

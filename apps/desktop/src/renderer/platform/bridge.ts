@@ -8,6 +8,11 @@
 import { decodeWire, toFeldspurError, type FeldspurError } from "@feldspur/core/errors";
 import type { Platform } from "./platform.ts";
 
+/** The real interface to the main process, for starting the app in `apps/desktop/src/renderer/main.tsx`. */
+export function getBridge(): Platform {
+  return addErrorRevival(window.feldspur);
+}
+
 /** Error of a call: the transmitted one from the main process, otherwise an unexpected one from the bridge. */
 export function reviveError(error: unknown): FeldspurError {
   return decodeWire(error) ?? toFeldspurError(error, "renderer/platform");
@@ -35,9 +40,4 @@ export function addErrorRevival(api: Platform): Platform {
       typeof member === "function" ? wrapWithRevival(member as (...args: unknown[]) => unknown) : member;
   }
   return revivingPlatform as unknown as Platform;
-}
-
-/** The real interface to the main process, for starting the app in `apps/desktop/src/renderer/main.tsx`. */
-export function getBridge(): Platform {
-  return addErrorRevival(window.feldspur);
 }

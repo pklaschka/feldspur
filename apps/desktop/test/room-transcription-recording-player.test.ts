@@ -76,6 +76,14 @@ function runFrame(): void {
   for (const frame of frames) frame(0);
 }
 
+/** A player whose medium is attached and ready. */
+function createReadyPlayer(options: Partial<RecordingMediaPlayerOptions> = {}) {
+  const created = createPlayer(options);
+  created.player.attach(asMediaElement(created.medium));
+  created.medium.becomeReady();
+  return created;
+}
+
 function createPlayer(options: Partial<RecordingMediaPlayerOptions> = {}) {
   const audioSourceSounds: StandInMedium[] = [];
   const reportPlainDateTimeMs = vi.fn();
@@ -97,14 +105,6 @@ function createPlayer(options: Partial<RecordingMediaPlayerOptions> = {}) {
   });
   const medium = new StandInMedium();
   return { player, medium, audioSourceSounds, reportPlainDateTimeMs };
-}
-
-/** A player whose medium is attached and ready. */
-function createReadyPlayer(options: Partial<RecordingMediaPlayerOptions> = {}) {
-  const created = createPlayer(options);
-  created.player.attach(asMediaElement(created.medium));
-  created.medium.becomeReady();
-  return created;
 }
 
 describe("player of the open recording", () => {

@@ -45,6 +45,100 @@ export interface F4TranscriptLine {
 /** Head of a transcript line without a speaker: without it, f4 would look for the speaker in the text. */
 const HEAD_WITHOUT_SPEAKER = "Mitschrift";
 
+/** Everything a program may read as the end of a line, not only “\n”: it would begin a new paragraph in f4. */
+const LINE_BREAK_PATTERN = /\r\n|[\n\r\v\f\u0085\u2028\u2029]/;
+
+/**
+ * The heading line of a context item, “Kontext: Standplan”, and its details behind it, “ · notiert 13:05 Uhr”. The colon
+ * replaces the “ · ” of `SessionTranscriptContext.head`: times in name and details would make all of it a speaker.
+ */
+export const toF4ContextHeading = ({ head, details }: Pick<SessionTranscriptContext, "head" | "details">) => ({
+  head: "Kontext",
+  name: toTextWithoutTimeMarks(toSingleLine(head.replace(/^Kontext · /, ""))),
+  details: formatContextDetailsForDocument(details.split(LINE_BREAK_PATTERN).join(" ")),
+});
+
+/** The label at the front of a context item's text, which is its head: “Volltext: Drei Reihen …”. */
+const CONTEXT_TEXT_LABEL_PATTERN = /^(Volltext|Kurzform|Bildbeschreibung): /;
+
+/** The text of a context item: its first line begins with a label or is only “nur Scan”; later lines repeat the label. */
+export function toF4ContextText(body: string): { head: string; textLines: F4TextLine[] } {
+  const head = CONTEXT_TEXT_LABEL_PATTERN.exec(body)?.[1] ?? "Kontext";
+  return { head, textLines: toF4TextLines(body, head, { isTimeMarkAfterText: false }) };
+}
+
+/** A detail of the document's header on one line, “Forschende: Testperson Eins”; the name can be typed (“Treff 10:30”). */
+export const formatF4HeaderLine = (name: string, value: string) =>
+  `${toF4Head(name, "Angabe")}: ${toTextWithoutTimeMarks(toSingleLine(value))}`;
+
+/** The title of the document; one with a colon (“Markt 10:30”) gets a name in front, or f4 takes “Markt 10” for one. */
+export function formatF4Title(title: string): string {
+  const singleLineTitle = toTextWithoutTimeMarks(toSingleLine(title));
+  return singleLineTitle.includes(":") ? `Einsatz: ${singleLineTitle}` : singleLineTitle;
+}
+
+/** The labels Feldspur writes at the beginning of a line below the first one, per kind of line. */
+const LABEL_PATTERN: Partial<Record<SessionTranscriptEntry["kind"], RegExp>> = {
+  photo: /^(?:Stapel aus \d+ Fotos, weitere|Bildbeschreibung): /,
+  diary: /^Randnotiz: /,
+};
+
+/**
+ * The speakers of a session transcript as they stand before the colon of their lines (`F4TranscriptLine.head`); lines
+ * without a speaker add none.
+ */
+export const getF4SpeakerHeads = (entries: readonly SessionTranscriptEntry[]): ReadonlySet<string> =>
+  new Set(
+    entries
+      .filter((entry) => entry.kind === "line" && entry.speaker)
+      .map((entry) => toF4Head(getHeadAndText(entry).head, HEAD_WITHOUT_SPEAKER)),
+  );
+
+/**
+ * A line of the session transcript in the parts of an f4 transcript, without its time mark.
+ *
+ * @param speakerHeads The speakers of the whole session transcript (`getF4SpeakerHeads`): a transcript line can hold a
+ *   dialogue, whose lines keep the speaker typed at their front.
+ */
+export function toF4TranscriptLine(entry: SessionTranscriptEntry, speakerHeads: ReadonlySet<string>): F4TranscriptLine {
+  const { head, text } = getHeadAndText(entry);
+  const referenceParts = [
+    entry.kind === "line" ? entry.head : "",
+    entry.diaryDeviceAndPersonName ?? "",
+    toTextWithClockWord(entry.plainTimeString, "document"),
+  ].filter(Boolean);
+  const f4Head = toF4Head(head, HEAD_WITHOUT_SPEAKER);
+  return {
+    head: f4Head,
+    textLines: toF4TextLines(text, f4Head, {
+      labelPattern: LABEL_PATTERN[entry.kind],
+      ...(entry.kind === "line" ? { speakerHeads } : {}),
+      isTimeMarkAfterText: !entry.images.length,
+    }),
+    reference: referenceParts.length
+      ? `(${toTextWithoutTimeMarks(toTextWithoutParentheses(toSingleLine(referenceParts.join(", "))))})`
+      : "",
+  };
+}
+
+/**
+ * How the time marks of the document are to be read, paragraph by paragraph: it explains itself to whoever has only the
+ * .docx and does not know Feldspur. No paragraph holds a colon, because f4 takes the text before the first colon of a
+ * paragraph for a speaker; so the form is described in words and not shown as “#hh:mm:ss-z#”. A time mark with digits
+ * would count as one of the document.
+ *
+ * @param isMontageVideoIncluded Whether the montage video lies in the same folder.
+ */
+export function getTimeMarkGuide(isMontageVideoIncluded: boolean): string[] {
+  return [
+    `Eine Zeitmarke steht zwischen zwei Rauten und nennt Stunden, Minuten, Sekunden und nach dem Bindestrich Zehntelsekunden. Sie zeigt auf eine Stelle im Video (oben „Mediendatei“), gezählt ab dessen Anfang.${isMontageVideoIncluded ? "" : " Das Video liegt dieser Ausgabe nicht bei."}`,
+    "Jede Zeitmarke steht am Ende einer Zeile und gilt für die nächste Zeile. Hat eine Zeile Bilder, steht die Zeitmarke unter dem letzten Bild. Die erste steht hinter „Beginn der Montage“.",
+    "Uhrzeiten im Text und in den Klammern sind keine Zeitmarken. Die Uhrzeit in der Klammer endet auf „Uhr“ und nennt, wann am Feldtag ihre Zeile beginnt.",
+    "f4 liest jeden Umbruch als neue Zeile. Deshalb steht der Name vom Anfang der Zeile, etwa „B1“ oder „Foto F-001“, nach einem Umbruch manchmal noch einmal.",
+    "Import in MAXQDA als „f4/f5-Transkript“. In f4 mit „Text öffnen“ öffnen und das vorgeschlagene Format mit Rauten und Zehnteln bestätigen.",
+  ];
+}
+
 /**
  * A time between “#”, in any of the notations f4 and MAXQDA know, with the letters or digits directly around it. All
  * “#” in a row go with it: of “##00:00:10-0##” a time mark would be left otherwise.
@@ -63,9 +157,6 @@ function toTextWithoutTimeMarks(text: string): string {
       `${characterBefore && `${characterBefore} `}${time}${characterAfter && " "}`,
   );
 }
-
-/** Everything a program may read as the end of a line, not only “\n”: it would begin a new paragraph in f4. */
-const LINE_BREAK_PATTERN = /\r\n|[\n\r\v\f\u0085\u2028\u2029]/;
 
 const toSingleLine = (text: string) =>
   text
@@ -129,41 +220,6 @@ const toTextWithoutParentheses = (text: string) => text.replace(/\s*\(/g, ", ").
 const formatContextDetailsForDocument = (details: string) =>
   toTextWithoutTimeMarks(toContextDetailsWithClockWord(details, "document"));
 
-/**
- * The heading line of a context item, “Kontext: Standplan”, and its details behind it, “ · notiert 13:05 Uhr”. The colon
- * replaces the “ · ” of `SessionTranscriptContext.head`: times in name and details would make all of it a speaker.
- */
-export const toF4ContextHeading = ({ head, details }: Pick<SessionTranscriptContext, "head" | "details">) => ({
-  head: "Kontext",
-  name: toTextWithoutTimeMarks(toSingleLine(head.replace(/^Kontext · /, ""))),
-  details: formatContextDetailsForDocument(details.split(LINE_BREAK_PATTERN).join(" ")),
-});
-
-/** The label at the front of a context item's text, which is its head: “Volltext: Drei Reihen …”. */
-const CONTEXT_TEXT_LABEL_PATTERN = /^(Volltext|Kurzform|Bildbeschreibung): /;
-
-/** The text of a context item: its first line begins with a label or is only “nur Scan”; later lines repeat the label. */
-export function toF4ContextText(body: string): { head: string; textLines: F4TextLine[] } {
-  const head = CONTEXT_TEXT_LABEL_PATTERN.exec(body)?.[1] ?? "Kontext";
-  return { head, textLines: toF4TextLines(body, head, { isTimeMarkAfterText: false }) };
-}
-
-/** A detail of the document's header on one line, “Forschende: Testperson Eins”; the name can be typed (“Treff 10:30”). */
-export const formatF4HeaderLine = (name: string, value: string) =>
-  `${toF4Head(name, "Angabe")}: ${toTextWithoutTimeMarks(toSingleLine(value))}`;
-
-/** The title of the document; one with a colon (“Markt 10:30”) gets a name in front, or f4 takes “Markt 10” for one. */
-export function formatF4Title(title: string): string {
-  const singleLineTitle = toTextWithoutTimeMarks(toSingleLine(title));
-  return singleLineTitle.includes(":") ? `Einsatz: ${singleLineTitle}` : singleLineTitle;
-}
-
-/** The labels Feldspur writes at the beginning of a line below the first one, per kind of line. */
-const LABEL_PATTERN: Partial<Record<SessionTranscriptEntry["kind"], RegExp>> = {
-  photo: /^(?:Stapel aus \d+ Fotos, weitere|Bildbeschreibung): /,
-  diary: /^Randnotiz: /,
-};
-
 /** Head and text of a transcript line: the speaker stands at the front of `body`, the recording in `head`. */
 function getHeadAndText(entry: SessionTranscriptEntry) {
   const { head, body, speaker, diaryDeviceAndPersonName } = entry;
@@ -176,60 +232,4 @@ function getHeadAndText(entry: SessionTranscriptEntry) {
     head: diaryDeviceAndPersonName ? head.replace(` (${diaryDeviceAndPersonName})`, () => "") : head,
     text: toLineTextWithClockWord(entry, "document"),
   };
-}
-
-/**
- * The speakers of a session transcript as they stand before the colon of their lines (`F4TranscriptLine.head`); lines
- * without a speaker add none.
- */
-export const getF4SpeakerHeads = (entries: readonly SessionTranscriptEntry[]): ReadonlySet<string> =>
-  new Set(
-    entries
-      .filter((entry) => entry.kind === "line" && entry.speaker)
-      .map((entry) => toF4Head(getHeadAndText(entry).head, HEAD_WITHOUT_SPEAKER)),
-  );
-
-/**
- * A line of the session transcript in the parts of an f4 transcript, without its time mark.
- *
- * @param speakerHeads The speakers of the whole session transcript (`getF4SpeakerHeads`): a transcript line can hold a
- *   dialogue, whose lines keep the speaker typed at their front.
- */
-export function toF4TranscriptLine(entry: SessionTranscriptEntry, speakerHeads: ReadonlySet<string>): F4TranscriptLine {
-  const { head, text } = getHeadAndText(entry);
-  const referenceParts = [
-    entry.kind === "line" ? entry.head : "",
-    entry.diaryDeviceAndPersonName ?? "",
-    toTextWithClockWord(entry.plainTimeString, "document"),
-  ].filter(Boolean);
-  const f4Head = toF4Head(head, HEAD_WITHOUT_SPEAKER);
-  return {
-    head: f4Head,
-    textLines: toF4TextLines(text, f4Head, {
-      labelPattern: LABEL_PATTERN[entry.kind],
-      ...(entry.kind === "line" ? { speakerHeads } : {}),
-      isTimeMarkAfterText: !entry.images.length,
-    }),
-    reference: referenceParts.length
-      ? `(${toTextWithoutTimeMarks(toTextWithoutParentheses(toSingleLine(referenceParts.join(", "))))})`
-      : "",
-  };
-}
-
-/**
- * How the time marks of the document are to be read, paragraph by paragraph: it explains itself to whoever has only the
- * .docx and does not know Feldspur. No paragraph holds a colon, because f4 takes the text before the first colon of a
- * paragraph for a speaker; so the form is described in words and not shown as “#hh:mm:ss-z#”. A time mark with digits
- * would count as one of the document.
- *
- * @param isMontageVideoIncluded Whether the montage video lies in the same folder.
- */
-export function getTimeMarkGuide(isMontageVideoIncluded: boolean): string[] {
-  return [
-    `Eine Zeitmarke steht zwischen zwei Rauten und nennt Stunden, Minuten, Sekunden und nach dem Bindestrich Zehntelsekunden. Sie zeigt auf eine Stelle im Video (oben „Mediendatei“), gezählt ab dessen Anfang.${isMontageVideoIncluded ? "" : " Das Video liegt dieser Ausgabe nicht bei."}`,
-    "Jede Zeitmarke steht am Ende einer Zeile und gilt für die nächste Zeile. Hat eine Zeile Bilder, steht die Zeitmarke unter dem letzten Bild. Die erste steht hinter „Beginn der Montage“.",
-    "Uhrzeiten im Text und in den Klammern sind keine Zeitmarken. Die Uhrzeit in der Klammer endet auf „Uhr“ und nennt, wann am Feldtag ihre Zeile beginnt.",
-    "f4 liest jeden Umbruch als neue Zeile. Deshalb steht der Name vom Anfang der Zeile, etwa „B1“ oder „Foto F-001“, nach einem Umbruch manchmal noch einmal.",
-    "Import in MAXQDA als „f4/f5-Transkript“. In f4 mit „Text öffnen“ öffnen und das vorgeschlagene Format mit Rauten und Zehnteln bestätigen.",
-  ];
 }

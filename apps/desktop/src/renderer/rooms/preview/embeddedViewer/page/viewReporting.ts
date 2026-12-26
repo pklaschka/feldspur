@@ -16,30 +16,6 @@ const REPORT_INTERVAL_DURATION_MS = toMilliseconds({ milliseconds: 400 });
 /** Positions closer together than this count as the same view: 250 ms. */
 const POSITION_STEPS_PER_SECOND = 4;
 
-/**
- * The line at the top of the session transcript and its distance to the upper edge of the list; `null` without lines.
- * The lines stand in the order of the document, so the first one reaching below the upper edge is found by halving.
- */
-function findTopLine(frameDocument: Document): ViewerViewState["topLine"] {
-  const scroller = frameDocument.getElementById("scroll");
-  if (!scroller) return null;
-  const scrollerTop = scroller.getBoundingClientRect().top;
-  const sessionTranscriptLines = frameDocument.querySelectorAll<HTMLElement>(SESSION_TRANSCRIPT_LINE_SELECTOR);
-  let firstIndex = 0;
-  let lastIndex = sessionTranscriptLines.length - 1;
-  while (firstIndex < lastIndex) {
-    const middleIndex = (firstIndex + lastIndex) >> 1;
-    if (sessionTranscriptLines[middleIndex]!.getBoundingClientRect().bottom > scrollerTop) lastIndex = middleIndex;
-    else firstIndex = middleIndex + 1;
-  }
-  const topLine = sessionTranscriptLines[firstIndex];
-  if (!topLine) return null;
-  return {
-    positionSeconds: getSessionTranscriptLinePositionSeconds(topLine),
-    offsetFromTopPx: Math.round(topLine.getBoundingClientRect().top - scrollerTop),
-  };
-}
-
 /** Reports the view to the room at once; by itself it is reported whenever it changed. */
 export interface ViewReporting {
   /** Reports the view now, also when it did not change. */
@@ -50,35 +26,6 @@ export interface ViewReporting {
    */
   reportCurrentLine: () => void;
 }
-
-/** The section of the time line that is zoomed in on; `null`: all of the montage is seen. */
-function getVisibleTimelineRange(
-  frameDocument: Document,
-  { state }: ViewerHandle,
-): ViewerViewState["visibleTimelineRange"] {
-  const isWholeMontage = frameDocument.getElementById("timeline")?.dataset.zoom === "1";
-  return isWholeMontage ? null : { fromSeconds: state.viewFrom, toSeconds: state.viewTo };
-}
-
-/** What is seen in the viewer right now. */
-function getViewerViewState(frameDocument: Document, viewerHandle: ViewerHandle): ViewerViewState {
-  const { state } = viewerHandle;
-  return {
-    positionSeconds: state.time,
-    isFollowing: state.isFollowing,
-    topLine: findTopLine(frameDocument),
-    currentSessionTranscriptEntryIndex: state.currentIndex < 0 ? null : state.currentIndex,
-    searchText: state.searchText,
-    visibleTimelineRange: getVisibleTimelineRange(frameDocument, viewerHandle),
-  };
-}
-
-/** What tells one report from the next: equal key, and the room knows this view already. */
-const getReportKey = (viewerViewState: ViewerViewState) =>
-  JSON.stringify({
-    ...viewerViewState,
-    positionSeconds: Math.round(viewerViewState.positionSeconds * POSITION_STEPS_PER_SECOND),
-  });
 
 /**
  * Starts reporting the view of the viewer in `frameWindow` to the room: every 400 ms if it changed, and right after a
@@ -120,3 +67,56 @@ export function startViewReporting(
       report({ ...getViewerViewState(frameDocument, viewerHandle), isFollowing: true, topLine: null }),
   };
 }
+
+/** What is seen in the viewer right now. */
+function getViewerViewState(frameDocument: Document, viewerHandle: ViewerHandle): ViewerViewState {
+  const { state } = viewerHandle;
+  return {
+    positionSeconds: state.time,
+    isFollowing: state.isFollowing,
+    topLine: findTopLine(frameDocument),
+    currentSessionTranscriptEntryIndex: state.currentIndex < 0 ? null : state.currentIndex,
+    searchText: state.searchText,
+    visibleTimelineRange: getVisibleTimelineRange(frameDocument, viewerHandle),
+  };
+}
+
+/**
+ * The line at the top of the session transcript and its distance to the upper edge of the list; `null` without lines.
+ * The lines stand in the order of the document, so the first one reaching below the upper edge is found by halving.
+ */
+function findTopLine(frameDocument: Document): ViewerViewState["topLine"] {
+  const scroller = frameDocument.getElementById("scroll");
+  if (!scroller) return null;
+  const scrollerTop = scroller.getBoundingClientRect().top;
+  const sessionTranscriptLines = frameDocument.querySelectorAll<HTMLElement>(SESSION_TRANSCRIPT_LINE_SELECTOR);
+  let firstIndex = 0;
+  let lastIndex = sessionTranscriptLines.length - 1;
+  while (firstIndex < lastIndex) {
+    const middleIndex = (firstIndex + lastIndex) >> 1;
+    if (sessionTranscriptLines[middleIndex]!.getBoundingClientRect().bottom > scrollerTop) lastIndex = middleIndex;
+    else firstIndex = middleIndex + 1;
+  }
+  const topLine = sessionTranscriptLines[firstIndex];
+  if (!topLine) return null;
+  return {
+    positionSeconds: getSessionTranscriptLinePositionSeconds(topLine),
+    offsetFromTopPx: Math.round(topLine.getBoundingClientRect().top - scrollerTop),
+  };
+}
+
+/** The section of the time line that is zoomed in on; `null`: all of the montage is seen. */
+function getVisibleTimelineRange(
+  frameDocument: Document,
+  { state }: ViewerHandle,
+): ViewerViewState["visibleTimelineRange"] {
+  const isWholeMontage = frameDocument.getElementById("timeline")?.dataset.zoom === "1";
+  return isWholeMontage ? null : { fromSeconds: state.viewFrom, toSeconds: state.viewTo };
+}
+
+/** What tells one report from the next: equal key, and the room knows this view already. */
+const getReportKey = (viewerViewState: ViewerViewState) =>
+  JSON.stringify({
+    ...viewerViewState,
+    positionSeconds: Math.round(viewerViewState.positionSeconds * POSITION_STEPS_PER_SECOND),
+  });

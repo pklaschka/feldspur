@@ -31,14 +31,6 @@ export function handleUndoableChange<C extends CallChannel>(
 /** A channel whose call replies with the new view of the changed session: its reply type takes a `SessionView`. */
 type SessionChangeChannel = { [C in CallChannel]: SessionView extends CallReply<C> ? C : never }[CallChannel];
 
-/** Where the session's files lie, by source id; files without a place are missing. */
-function getStartPlainDateTimeMsBySourceId(store: ProjectStore, sessionId: string): Map<Id, PlainDateTimeMs> {
-  // A step can create the session it answers; before it, there was nothing to lie anywhere.
-  if (!store.listSessions().some((session) => session.id === sessionId)) return new Map();
-  const { placements } = resolveTimeline(store.loadResolveInput(sessionId));
-  return new Map([...placements].map(([sourceId, placement]) => [sourceId, placement.startPlainDateTimeMs]));
-}
-
 /**
  * Register an IPC call that changes one session, as one undo step: `change` returns the id of the changed session, and
  * the UI gets that session's new view as the reply (what `useSessionChangeMutation` in the renderer expects). The most
@@ -73,4 +65,12 @@ export function handleSessionChange<C extends SessionChangeChannel>(
     // through the generic `C`, hence the assertion.
     return getSessionView(store, sessionId, previousStartPlainDateTimeMsBySourceId) as CallReply<C>;
   });
+}
+
+/** Where the session's files lie, by source id; files without a place are missing. */
+function getStartPlainDateTimeMsBySourceId(store: ProjectStore, sessionId: string): Map<Id, PlainDateTimeMs> {
+  // A step can create the session it answers; before it, there was nothing to lie anywhere.
+  if (!store.listSessions().some((session) => session.id === sessionId)) return new Map();
+  const { placements } = resolveTimeline(store.loadResolveInput(sessionId));
+  return new Map([...placements].map(([sourceId, placement]) => [sourceId, placement.startPlainDateTimeMs]));
 }

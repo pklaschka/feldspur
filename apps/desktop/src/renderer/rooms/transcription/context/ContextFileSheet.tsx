@@ -125,17 +125,8 @@ function useShowErrorAfterLeavingFunction(): (error: unknown) => void {
   };
 }
 
-/** How many device pixels wide the first page of a PDF is drawn: enough for the lightbox on a large screen. */
-const PDF_RESOLUTION_WIDTH_PX = 1800;
-
-/** The lightbox and the sheet read the picture's proportions from the picture itself. */
-const onMeasuredNoOp = () => {};
-
 /** Whether a file is an image that can be described in words; a PDF is a document. */
 const isImage = (source: SourceView) => source.previewable && !source.isPDF;
-
-/** Whether a file has a picture the sheet can show: an image, or the first page of a PDF scan. */
-const hasPicture = (source: SourceView) => (source.isPDF ? source.kind === "diary" : source.previewable);
 
 /**
  * The picture of the file (an image, or the first page of a PDF scan) with the way to see it large under the
@@ -173,3 +164,12 @@ function ContextFilePicture({ source }: { source: SourceView }) {
     </EnlargeablePicture>
   );
 }
+
+/** How many device pixels wide the first page of a PDF is drawn: enough for the lightbox on a large screen. */
+const PDF_RESOLUTION_WIDTH_PX = 1800;
+
+/** The lightbox and the sheet read the picture's proportions from the picture itself. */
+const onMeasuredNoOp = () => {};
+
+/** Whether a file has a picture the sheet can show: an image, or the first page of a PDF scan. */
+const hasPicture = (source: SourceView) => (source.isPDF ? source.kind === "diary" : source.previewable);

@@ -5,34 +5,6 @@ import { getTranscriptLinesOfRecording } from "../recordingTranscript/transcript
 import { useRecordingTranscriptFile, type RecordingTranscriptFileOutcome } from "./useRecordingTranscriptFile.ts";
 import { useRecordingTranscriptImportMutation } from "./useRecordingTranscriptImportMutation.ts";
 
-/** What the chosen file holds, if it holds a line for the recording; `null` while there is nothing to import. */
-const getImportablePreview = (fileOutcome: RecordingTranscriptFileOutcome | null) =>
-  fileOutcome?.kind === "readable" && fileOutcome.preview.transcriptLineCount > 0 ? fileOutcome.preview : null;
-
-/**
- * Closes the dialog in two steps: first its element is closed (`open` false), so the browser gives the focus back to
- * where it was, and only then the room takes the dialog away. After an import the focus goes on to the first imported
- * line: while the dialog is open, the browser lets nothing behind it take the focus.
- *
- * @param onClosed Takes the dialog away.
- */
-function useCloseAfterFocusReturn(onClosed: () => void) {
-  const [closing, setClosing] = useState<{ firstImportedTranscriptLineId: string | null } | null>(null);
-  // Syncs the room's store and the keyboard focus with the dialog element, which the effect of `Dialog` has closed
-  // just before this one.
-  useEffect(() => {
-    if (!closing) return;
-    onClosed();
-    if (closing.firstImportedTranscriptLineId !== null)
-      focusByAttribute(TRANSCRIPT_LINE_TEXT_ATTRIBUTE, closing.firstImportedTranscriptLineId);
-  }, [closing, onClosed]);
-  return {
-    isClosing: closing !== null,
-    closeDialog: () => setClosing({ firstImportedTranscriptLineId: null }),
-    closeAfterImport: (firstImportedTranscriptLineId: string | null) => setClosing({ firstImportedTranscriptLineId }),
-  };
-}
-
 /**
  * State and handlers of the import dialog: the chosen file, what was chosen and typed, the question before replacing,
  * and the import itself.
@@ -78,6 +50,34 @@ export function useImportDialog(sessionView: SessionView, source: SourceView, on
     isAskingBeforeReplacing,
     cancelReplacing: () => setIsAskingBeforeReplacing(false),
     importFile,
+  };
+}
+
+/** What the chosen file holds, if it holds a line for the recording; `null` while there is nothing to import. */
+const getImportablePreview = (fileOutcome: RecordingTranscriptFileOutcome | null) =>
+  fileOutcome?.kind === "readable" && fileOutcome.preview.transcriptLineCount > 0 ? fileOutcome.preview : null;
+
+/**
+ * Closes the dialog in two steps: first its element is closed (`open` false), so the browser gives the focus back to
+ * where it was, and only then the room takes the dialog away. After an import the focus goes on to the first imported
+ * line: while the dialog is open, the browser lets nothing behind it take the focus.
+ *
+ * @param onClosed Takes the dialog away.
+ */
+function useCloseAfterFocusReturn(onClosed: () => void) {
+  const [closing, setClosing] = useState<{ firstImportedTranscriptLineId: string | null } | null>(null);
+  // Syncs the room's store and the keyboard focus with the dialog element, which the effect of `Dialog` has closed
+  // just before this one.
+  useEffect(() => {
+    if (!closing) return;
+    onClosed();
+    if (closing.firstImportedTranscriptLineId !== null)
+      focusByAttribute(TRANSCRIPT_LINE_TEXT_ATTRIBUTE, closing.firstImportedTranscriptLineId);
+  }, [closing, onClosed]);
+  return {
+    isClosing: closing !== null,
+    closeDialog: () => setClosing({ firstImportedTranscriptLineId: null }),
+    closeAfterImport: (firstImportedTranscriptLineId: string | null) => setClosing({ firstImportedTranscriptLineId }),
   };
 }
 

@@ -18,23 +18,6 @@ const PDF_RESOLUTION_WIDTH_PX = 1800;
 const ESTIMATED_SCAN_PAGE_ASPECT_RATIO = 0.707;
 const ESTIMATED_SCAN_SPREAD_ASPECT_RATIO = 1.414;
 
-/**
- * The proportions of a scan page as shown (turned): an estimate until the picture has measured itself, so the layout
- * does not jump while a PDF page is drawn.
- *
- * @returns Width divided by height of the page as shown, and the function the picture reports its own proportions to.
- */
-export function useShownScanPageAspectRatio(scanPage: Pick<ScanPageView, "isScanSpread" | "rotationDegrees">) {
-  const [pictureAspectRatio, setPictureAspectRatio] = useState<number | null>(null);
-  const isSideways = isTurnedSideways(scanPage.rotationDegrees);
-  const estimatedAspectRatio = scanPage.isScanSpread
-    ? ESTIMATED_SCAN_SPREAD_ASPECT_RATIO
-    : ESTIMATED_SCAN_PAGE_ASPECT_RATIO;
-  const shownAspectRatio =
-    pictureAspectRatio === null ? estimatedAspectRatio : isSideways ? 1 / pictureAspectRatio : pictureAspectRatio;
-  return [shownAspectRatio, setPictureAspectRatio] as const;
-}
-
 /** Properties of `ShownScanPagePicture`. */
 export interface ShownScanPagePictureProps {
   scan: ScanPagePictureProps["scan"];
@@ -79,4 +62,21 @@ export function ShownScanPagePicture(props: ShownScanPagePictureProps) {
       {props.children}
     </div>
   );
+}
+
+/**
+ * The proportions of a scan page as shown (turned): an estimate until the picture has measured itself, so the layout
+ * does not jump while a PDF page is drawn.
+ *
+ * @returns Width divided by height of the page as shown, and the function the picture reports its own proportions to.
+ */
+export function useShownScanPageAspectRatio(scanPage: Pick<ScanPageView, "isScanSpread" | "rotationDegrees">) {
+  const [pictureAspectRatio, setPictureAspectRatio] = useState<number | null>(null);
+  const isSideways = isTurnedSideways(scanPage.rotationDegrees);
+  const estimatedAspectRatio = scanPage.isScanSpread
+    ? ESTIMATED_SCAN_SPREAD_ASPECT_RATIO
+    : ESTIMATED_SCAN_PAGE_ASPECT_RATIO;
+  const shownAspectRatio =
+    pictureAspectRatio === null ? estimatedAspectRatio : isSideways ? 1 / pictureAspectRatio : pictureAspectRatio;
+  return [shownAspectRatio, setPictureAspectRatio] as const;
 }

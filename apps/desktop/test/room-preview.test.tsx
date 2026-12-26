@@ -46,27 +46,6 @@ interface FrameStandIn {
 
 const getFrame = () => document.querySelector<HTMLIFrameElement>("main iframe")!;
 
-/** Puts a stand-in in the place of the frame's window, as happy-dom loads no page into it. */
-function putFrameStandIn(): FrameStandIn {
-  const frameStandIn: FrameStandIn = { postMessage: vi.fn(), location: { reload: vi.fn() } };
-  Object.defineProperty(getFrame(), "contentWindow", { value: frameStandIn, configurable: true });
-  return frameStandIn;
-}
-
-/** Lets the frame say something to the room, as its page would with `postMessage`. */
-async function sayFromFrame(frameStandIn: FrameStandIn, message: EmbeddedViewerToRoomMessage): Promise<void> {
-  await act(async () => {
-    window.dispatchEvent(
-      new MessageEvent("message", {
-        data: message,
-        origin: location.origin,
-        source: frameStandIn as unknown as MessageEventSource,
-      }),
-    );
-    await settle();
-  });
-}
-
 const getSentMessages = (frameStandIn: FrameStandIn) => frameStandIn.postMessage.mock.calls.map(([message]) => message);
 const getSentMessageTypes = (frameStandIn: FrameStandIn) => getSentMessages(frameStandIn).map(({ type }) => type);
 const getLoadMessages = (frameStandIn: FrameStandIn) =>
@@ -104,6 +83,27 @@ async function openRoomWithFrame(
   const frameStandIn = putFrameStandIn();
   await sayFromFrame(frameStandIn, { type: "ready" });
   return { ...app, frameStandIn };
+}
+
+/** Puts a stand-in in the place of the frame's window, as happy-dom loads no page into it. */
+function putFrameStandIn(): FrameStandIn {
+  const frameStandIn: FrameStandIn = { postMessage: vi.fn(), location: { reload: vi.fn() } };
+  Object.defineProperty(getFrame(), "contentWindow", { value: frameStandIn, configurable: true });
+  return frameStandIn;
+}
+
+/** Lets the frame say something to the room, as its page would with `postMessage`. */
+async function sayFromFrame(frameStandIn: FrameStandIn, message: EmbeddedViewerToRoomMessage): Promise<void> {
+  await act(async () => {
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data: message,
+        origin: location.origin,
+        source: frameStandIn as unknown as MessageEventSource,
+      }),
+    );
+    await settle();
+  });
 }
 
 /** Takes the place of the canvas the pictures are drawn on: happy-dom draws nothing. */

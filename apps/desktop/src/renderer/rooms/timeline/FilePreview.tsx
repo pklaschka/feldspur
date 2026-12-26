@@ -101,9 +101,6 @@ function getFileMediaKind(source: SourceView): FileMediaKind | null {
   return source.kind === "video" ? "video" : null;
 }
 
-/** The picture keeps its proportions by itself (`object-fit`); the lightbox reads them from it. */
-const onMeasuredNoOp = () => {};
-
 /** How many device pixels wide the first page of a PDF scan is drawn: enough for the lightbox on a large screen. */
 const PDF_SCAN_RESOLUTION_WIDTH_PX = 1800;
 
@@ -146,3 +143,6 @@ function FileMedia({
   // Without `autoplay` and `controls`: the playhead leads, the video follows (`useVideoAtPlayhead`).
   return <video ref={video} src={mediaAddress} preload="metadata" muted playsInline />;
 }
+
+/** The picture keeps its proportions by itself (`object-fit`); the lightbox reads them from it. */
+const onMeasuredNoOp = () => {};

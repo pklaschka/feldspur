@@ -23,18 +23,8 @@ import styles from "./Toast.module.css";
 /** How long a message stays when nobody touches it. Long enough to read a sentence and reach for “Rückgängig”. */
 const STAY_DURATION_MS = toMilliseconds({ seconds: 8 });
 
-/** Whether a dialog is open, so messages hold back. A dialog tells of opening and closing with `toggle`. */
-function subscribeDialogs(listener: () => void): () => void {
-  document.addEventListener("toggle", listener, true);
-  document.addEventListener("close", listener, true);
-  return () => {
-    document.removeEventListener("toggle", listener, true);
-    document.removeEventListener("close", listener, true);
-  };
-}
 /** What is shown while a dialog is open; one list, so its identity does not change between renders. */
 const NONE: readonly ToastEntry[] = [];
-const isDialogOpen = () => document.querySelector("dialog[open]") !== null;
 
 /**
  * Moves focus into the messages, to the first button of the newest one, so a keyboard or screen reader user reaches
@@ -106,6 +96,18 @@ export function ToastRegion() {
     </div>
   );
 }
+
+/** Whether a dialog is open, so messages hold back. A dialog tells of opening and closing with `toggle`. */
+function subscribeDialogs(listener: () => void): () => void {
+  document.addEventListener("toggle", listener, true);
+  document.addEventListener("close", listener, true);
+  return () => {
+    document.removeEventListener("toggle", listener, true);
+    document.removeEventListener("close", listener, true);
+  };
+}
+
+const isDialogOpen = () => document.querySelector("dialog[open]") !== null;
 
 /** One message: icon, sentence, its buttons and the cross that closes it (see the head of this file for why). */
 function ToastCard({ toast, onClose }: { toast: ToastEntry; onClose: () => void }) {

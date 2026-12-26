@@ -5,10 +5,6 @@ import type { SessionInProjectExportOverview } from "../../shared/api.ts";
 import { formatDurationShort, formatExportSize } from "../i18n/index.ts";
 import styles from "./ProjectExportSummary.module.css";
 
-/** Adds up what is known of every session; `null` as soon as one value is missing. */
-const sumIfKnown = (values: readonly (number | null)[]): number | null =>
-  values.reduce<number | null>((sum, value) => (sum === null || value === null ? null : sum + value), 0);
-
 /**
  * “2 Einsätze, etwa 3,4 GB, etwa 25 Min.”, or why nothing can start right now. The duration only stands there once this
  * computer has rendered a montage video.
@@ -30,19 +26,6 @@ export function ProjectExportSummary(props: {
         props.chosenSessions.length > 0 && <ChosenSum chosenSessions={props.chosenSessions} />
       )}
     </output>
-  );
-}
-
-/** The sum where the size is not known: “2 Einsätze, etwa 1 Min.”, without a duration only “2 Einsätze”. */
-function SumWithoutSize(props: { chosenCountText: string; exportDurationMs: number | null }) {
-  const { i18n } = useLingui();
-  const { chosenCountText, exportDurationMs } = props;
-  if (exportDurationMs === null) return chosenCountText;
-  const durationText = formatDurationShort(exportDurationMs, i18n.locale);
-  return (
-    <Trans comment="{chosenCountText}: “2 Einsätze”; {durationText}: estimate, such as “25 Min.”">
-      {chosenCountText}, etwa {durationText}
-    </Trans>
   );
 }
 
@@ -71,6 +54,23 @@ function ChosenSum(props: { chosenSessions: readonly SessionInProjectExportOverv
   return (
     <Trans comment="{chosenCountText}: “2 Einsätze”; {sizeText}, {durationText}: estimates, such as “3,4 GB” and “25 Min.”">
       {chosenCountText}, etwa {sizeText}, etwa {durationText}
+    </Trans>
+  );
+}
+
+/** Adds up what is known of every session; `null` as soon as one value is missing. */
+const sumIfKnown = (values: readonly (number | null)[]): number | null =>
+  values.reduce<number | null>((sum, value) => (sum === null || value === null ? null : sum + value), 0);
+
+/** The sum where the size is not known: “2 Einsätze, etwa 1 Min.”, without a duration only “2 Einsätze”. */
+function SumWithoutSize(props: { chosenCountText: string; exportDurationMs: number | null }) {
+  const { i18n } = useLingui();
+  const { chosenCountText, exportDurationMs } = props;
+  if (exportDurationMs === null) return chosenCountText;
+  const durationText = formatDurationShort(exportDurationMs, i18n.locale);
+  return (
+    <Trans comment="{chosenCountText}: “2 Einsätze”; {durationText}: estimate, such as “25 Min.”">
+      {chosenCountText}, etwa {durationText}
     </Trans>
   );
 }

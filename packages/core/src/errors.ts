@@ -136,12 +136,6 @@ export class FeldspurError extends Error {
   }
 }
 
-function formatDevMessage(init: FeldspurErrorInit): string {
-  const params = init.params && Object.keys(init.params).length ? ` ${JSON.stringify(init.params)}` : "";
-  const errors = init.errors?.length ? ` [${init.errors.length} Einzelfehler]` : "";
-  return `${init.code}${params}${errors}${init.detail ? `: ${init.detail}` : ""}`;
-}
-
 /** One link as a line: `Name [code]: message`. */
 export function formatCauseLine(cause: CauseInfo): string {
   return `${cause.name}${cause.code ? ` [${cause.code}]` : ""}: ${cause.message}`;
@@ -175,25 +169,6 @@ export function toCauseInfo(cause: unknown, depth = 0, path: Set<unknown> = new 
   if (nested.length) info.errors = nested.map((nestedError) => toCauseInfo(nestedError, depth + 1, path));
   path.delete(cause);
   return info;
-}
-
-/** Shorten a finished chain from depth `depth` to `CAUSE_DEPTH`. */
-function trimChain(cause: CauseInfo, depth: number): CauseInfo {
-  if (depth >= CAUSE_DEPTH) return { name: cause.name, message: "(chain continues, shortened here)" };
-  return {
-    ...cause,
-    cause: cause.cause && trimChain(cause.cause, depth + 1),
-    errors: cause.errors?.map((nestedCause) => trimChain(nestedCause, depth + 1)),
-  };
-}
-
-/** `String(x)` without throwing itself (objects without prototype, `toString` that throws). */
-function toSafeString(value: unknown): string {
-  try {
-    return String(value);
-  } catch {
-    return Object.prototype.toString.call(value);
-  }
 }
 
 /** What can be passed along with the values when throwing. */
@@ -351,5 +326,30 @@ export function decodeWire(error: unknown): FeldspurError | null {
     return restoreFromWire(JSON.parse(text.slice(at + WIRE_MARK.length)) as WireError);
   } catch {
     return null;
+  }
+}
+
+function formatDevMessage(init: FeldspurErrorInit): string {
+  const params = init.params && Object.keys(init.params).length ? ` ${JSON.stringify(init.params)}` : "";
+  const errors = init.errors?.length ? ` [${init.errors.length} Einzelfehler]` : "";
+  return `${init.code}${params}${errors}${init.detail ? `: ${init.detail}` : ""}`;
+}
+
+/** Shorten a finished chain from depth `depth` to `CAUSE_DEPTH`. */
+function trimChain(cause: CauseInfo, depth: number): CauseInfo {
+  if (depth >= CAUSE_DEPTH) return { name: cause.name, message: "(chain continues, shortened here)" };
+  return {
+    ...cause,
+    cause: cause.cause && trimChain(cause.cause, depth + 1),
+    errors: cause.errors?.map((nestedCause) => trimChain(nestedCause, depth + 1)),
+  };
+}
+
+/** `String(x)` without throwing itself (objects without prototype, `toString` that throws). */
+function toSafeString(value: unknown): string {
+  try {
+    return String(value);
+  } catch {
+    return Object.prototype.toString.call(value);
   }
 }

@@ -27,13 +27,10 @@ const AUDIO_TRACK: Mp4AudioTrack = {
   durations: new Float64Array(),
 };
 
-/** The page of an exported HTML file in the document, from a session without material. */
-function getPageHtml(): string {
-  const store = ProjectStore.open(":memory:");
-  const sessionId = store.addSession({ title: "Test", date: "2026-09-14" }).id;
-  const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode: "realtime" });
-  store.close();
-  return getViewerParts(sessionTranscript, { mediaFileName: "Wochenmarkt.mp4", stills: new Map() }).body;
+/** Shows the page of a montage with one device and grants access to a video with this comment and length. */
+function grantVideo(comment: string, durationSeconds = 60): Promise<boolean> {
+  showPage({ durationSeconds, trackCount: 3, comment, audio: [AUDIO_TRACK, AUDIO_TRACK] });
+  return getViewer().grant(new File([], "Markt.mp4"), null);
 }
 
 interface ViewerWindow {
@@ -73,10 +70,13 @@ function showPage(info: Mp4AudioInfo, prepareVideo: (video: HTMLVideoElement) =>
   runViewer(() => Promise.resolve(info));
 }
 
-/** Shows the page of a montage with one device and grants access to a video with this comment and length. */
-function grantVideo(comment: string, durationSeconds = 60): Promise<boolean> {
-  showPage({ durationSeconds, trackCount: 3, comment, audio: [AUDIO_TRACK, AUDIO_TRACK] });
-  return getViewer().grant(new File([], "Markt.mp4"), null);
+/** The page of an exported HTML file in the document, from a session without material. */
+function getPageHtml(): string {
+  const store = ProjectStore.open(":memory:");
+  const sessionId = store.addSession({ title: "Test", date: "2026-09-14" }).id;
+  const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode: "realtime" });
+  store.close();
+  return getViewerParts(sessionTranscript, { mediaFileName: "Wochenmarkt.mp4", stills: new Map() }).body;
 }
 
 const getText = (id: string) => document.getElementById(id)!.textContent;

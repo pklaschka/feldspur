@@ -26,50 +26,6 @@ const MINI_EPISODE_HALF_DURATION_MS = toMilliseconds({ seconds: 15 });
 /** A stretch shorter than this is a slip of the pointer, not an adjustment: nothing is stored. */
 const SHORTEST_EDIT_DURATION_MS = toMilliseconds({ milliseconds: 500 });
 
-/** Recordings with audio that run within `searchedRange`, with where they lie on the timeline. */
-function findRunningRecordingsWithAudio(store: ProjectStore, sessionId: Id, searchedRange: PlainDateTimeRange) {
-  const input = store.loadResolveInput(sessionId);
-  const resolvedTimeline = resolveTimeline(input);
-  return input.sources.flatMap((source) => {
-    if (source.kind !== "audio" && source.kind !== "video") return [];
-    const placement = resolvedTimeline.placements.get(source.id);
-    if (
-      !placement ||
-      placement.endPlainDateTimeMs <= searchedRange.startPlainDateTimeMs ||
-      placement.startPlainDateTimeMs >= searchedRange.endPlainDateTimeMs
-    )
-      return [];
-    return [
-      {
-        source,
-        startPlainDateTimeMs: placement.startPlainDateTimeMs,
-        endPlainDateTimeMs: placement.endPlainDateTimeMs,
-      },
-    ];
-  });
-}
-
-/**
- * Store a stretch of the timeline as an adjustment on all recordings running there.
- *
- * @returns how many recordings got the adjustment; 0 if none runs there.
- */
-function addEdit(store: ProjectStore, sessionId: Id, editRange: PlainDateTimeRange, mode: EpisodeEdit["mode"]): number {
-  const startPlainDateTimeMs = Math.round(editRange.startPlainDateTimeMs);
-  const endPlainDateTimeMs = Math.round(editRange.endPlainDateTimeMs);
-  const running = findRunningRecordingsWithAudio(store, sessionId, { startPlainDateTimeMs, endPlainDateTimeMs });
-  for (const runningRecording of running) {
-    store.addEpisodeEdit({
-      sourceId: runningRecording.source.id,
-      fromMediaMs: Math.max(0, startPlainDateTimeMs - runningRecording.startPlainDateTimeMs),
-      toMediaMs:
-        Math.min(runningRecording.endPlainDateTimeMs, endPlainDateTimeMs) - runningRecording.startPlainDateTimeMs,
-      mode,
-    });
-  }
-  return running.length;
-}
-
 /**
  * Move the boundary `edge` of an episode from `edgePlainDateTimeMs` to `movedEdgePlainDateTimeMs`. If the episode grows
  * (start earlier, end later), the stretch between the two is added, otherwise it is removed. If no recording lies
@@ -126,4 +82,48 @@ export function getTimelineEnvelopes(
     envelopeBySourceId[analysis.sourceId] = { rate: analysis.envelopeRate / step, loudnessValues };
   }
   return envelopeBySourceId;
+}
+
+/**
+ * Store a stretch of the timeline as an adjustment on all recordings running there.
+ *
+ * @returns how many recordings got the adjustment; 0 if none runs there.
+ */
+function addEdit(store: ProjectStore, sessionId: Id, editRange: PlainDateTimeRange, mode: EpisodeEdit["mode"]): number {
+  const startPlainDateTimeMs = Math.round(editRange.startPlainDateTimeMs);
+  const endPlainDateTimeMs = Math.round(editRange.endPlainDateTimeMs);
+  const running = findRunningRecordingsWithAudio(store, sessionId, { startPlainDateTimeMs, endPlainDateTimeMs });
+  for (const runningRecording of running) {
+    store.addEpisodeEdit({
+      sourceId: runningRecording.source.id,
+      fromMediaMs: Math.max(0, startPlainDateTimeMs - runningRecording.startPlainDateTimeMs),
+      toMediaMs:
+        Math.min(runningRecording.endPlainDateTimeMs, endPlainDateTimeMs) - runningRecording.startPlainDateTimeMs,
+      mode,
+    });
+  }
+  return running.length;
+}
+
+/** Recordings with audio that run within `searchedRange`, with where they lie on the timeline. */
+function findRunningRecordingsWithAudio(store: ProjectStore, sessionId: Id, searchedRange: PlainDateTimeRange) {
+  const input = store.loadResolveInput(sessionId);
+  const resolvedTimeline = resolveTimeline(input);
+  return input.sources.flatMap((source) => {
+    if (source.kind !== "audio" && source.kind !== "video") return [];
+    const placement = resolvedTimeline.placements.get(source.id);
+    if (
+      !placement ||
+      placement.endPlainDateTimeMs <= searchedRange.startPlainDateTimeMs ||
+      placement.startPlainDateTimeMs >= searchedRange.endPlainDateTimeMs
+    )
+      return [];
+    return [
+      {
+        source,
+        startPlainDateTimeMs: placement.startPlainDateTimeMs,
+        endPlainDateTimeMs: placement.endPlainDateTimeMs,
+      },
+    ];
+  });
 }

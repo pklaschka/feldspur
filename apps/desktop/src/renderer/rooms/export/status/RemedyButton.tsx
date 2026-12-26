@@ -16,6 +16,42 @@ interface RemedyButtonProps {
   onStartExport: (request: SessionExportRequest) => void;
 }
 
+/** One remedy as its button. */
+export function RemedyButton({
+  remedy,
+  exportFailureDiagnosis,
+  projectExportDefaults,
+  onShowPathToFix,
+  ...buttonProps
+}: RemedyButtonProps & {
+  remedy: ExportFailureRemedy;
+  exportFailureDiagnosis: ExportFailureDiagnosis;
+  projectExportDefaults: ProjectExportDefaults;
+  onShowPathToFix: () => void;
+}) {
+  const { spaceNeed, smallerVideoHeight } = exportFailureDiagnosis;
+  if (remedy === "showPathToFix")
+    return <ShowPathToFixButton isMain={buttonProps.isMain} onShowPathToFix={onShowPathToFix} />;
+  if (remedy === "otherFolder")
+    return (
+      <CommandButton
+        command={EXPORT_COMMANDS.chooseOneTimeExportFolder}
+        variant={buttonProps.isMain ? "primary" : undefined}
+      />
+    );
+  if (remedy === "retryAfterFreeingSpace")
+    return <RetryAfterFreeingSpaceButton {...buttonProps} spaceNeed={spaceNeed} />;
+  if (remedy === "smallerVideo" && smallerVideoHeight !== null)
+    return (
+      <SmallerVideoButton
+        {...buttonProps}
+        smallerVideoHeight={smallerVideoHeight}
+        projectExportDefaults={projectExportDefaults}
+      />
+    );
+  return <RetryButton {...buttonProps} />;
+}
+
 /** “Im Ordner zeigen”: shows what is in the way, marked in the file manager, for the person to clear. */
 function ShowPathToFixButton({ isMain, onShowPathToFix }: { isMain: boolean; onShowPathToFix: () => void }) {
   return (
@@ -86,40 +122,4 @@ function RetryButton({ isMain, isExportBlocked, repeatedRequest, onStartExport }
       </Trans>
     </Button>
   );
-}
-
-/** One remedy as its button. */
-export function RemedyButton({
-  remedy,
-  exportFailureDiagnosis,
-  projectExportDefaults,
-  onShowPathToFix,
-  ...buttonProps
-}: RemedyButtonProps & {
-  remedy: ExportFailureRemedy;
-  exportFailureDiagnosis: ExportFailureDiagnosis;
-  projectExportDefaults: ProjectExportDefaults;
-  onShowPathToFix: () => void;
-}) {
-  const { spaceNeed, smallerVideoHeight } = exportFailureDiagnosis;
-  if (remedy === "showPathToFix")
-    return <ShowPathToFixButton isMain={buttonProps.isMain} onShowPathToFix={onShowPathToFix} />;
-  if (remedy === "otherFolder")
-    return (
-      <CommandButton
-        command={EXPORT_COMMANDS.chooseOneTimeExportFolder}
-        variant={buttonProps.isMain ? "primary" : undefined}
-      />
-    );
-  if (remedy === "retryAfterFreeingSpace")
-    return <RetryAfterFreeingSpaceButton {...buttonProps} spaceNeed={spaceNeed} />;
-  if (remedy === "smallerVideo" && smallerVideoHeight !== null)
-    return (
-      <SmallerVideoButton
-        {...buttonProps}
-        smallerVideoHeight={smallerVideoHeight}
-        projectExportDefaults={projectExportDefaults}
-      />
-    );
-  return <RetryButton {...buttonProps} />;
 }

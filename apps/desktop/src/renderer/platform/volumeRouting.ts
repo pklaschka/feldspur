@@ -157,14 +157,6 @@ export function setListeningGain(player: HTMLMediaElement, listeningGain: number
 }
 
 /**
- * Leads a player's sound through its routing to the loudspeakers; connecting what is connected already changes nothing.
- */
-function connectToLoudspeakers({ mediaSource, volumeRouting }: PlayerRouting): void {
-  mediaSource.connect(volumeRouting.inputNode);
-  volumeRouting.outputNode.connect(mediaSource.context.destination);
-}
-
-/**
  * Takes a player out of the audio graph while it is not needed, so the graph does not keep it: a player made in
  * passing (the sounds of the time axis) once it stops, a player in the page as it leaves the page or its recording
  * changes (`usePlayerVolume`). A later `applyVolume` connects it again.
@@ -174,4 +166,12 @@ export function releaseVolume(player: HTMLMediaElement): void {
   if (!playerRouting) return;
   playerRouting.mediaSource.disconnect();
   playerRouting.volumeRouting.outputNode.disconnect();
+}
+
+/**
+ * Leads a player's sound through its routing to the loudspeakers; connecting what is connected already changes nothing.
+ */
+function connectToLoudspeakers({ mediaSource, volumeRouting }: PlayerRouting): void {
+  mediaSource.connect(volumeRouting.inputNode);
+  volumeRouting.outputNode.connect(mediaSource.context.destination);
 }

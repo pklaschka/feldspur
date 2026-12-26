@@ -226,11 +226,6 @@ export function bumpFiles(root: string, version: string, date: string): string[]
   return touched;
 }
 
-/** All tags of the repo that start with “v” (needs the full history, not just a shallow checkout). */
-function getGitTags(root: string): string[] {
-  return execFileSync("git", ["tag", "--list", "v*"], { cwd: root, encoding: "utf8" }).split("\n").filter(Boolean);
-}
-
 function main(argv: string[]): void {
   const root = join(dirname(fileURLToPath(import.meta.url)), "..");
   const [cmd, version, file] = argv;
@@ -269,6 +264,11 @@ function main(argv: string[]): void {
     default:
       throw new Error(`Unbekannter Befehl ${cmd}`);
   }
+}
+
+/** All tags of the repo that start with “v” (needs the full history, not just a shallow checkout). */
+function getGitTags(root: string): string[] {
+  return execFileSync("git", ["tag", "--list", "v*"], { cwd: root, encoding: "utf8" }).split("\n").filter(Boolean);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

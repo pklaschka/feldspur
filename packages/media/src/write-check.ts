@@ -30,21 +30,6 @@ export const createDiskFullError = () => E.diskFull();
 /** What ffmpeg reports about a full drive, on Linux and macOS and on Windows. */
 const TOOL_DISK_FULL_MESSAGE = /No space left on device|not enough space on the disk/i;
 
-/** The permission bits that let anyone write a file; Windows clears them all for a file marked read-only. */
-const WRITE_PERMISSION_BITS = 0o222;
-
-/**
- * Whether an error says that one existing file is write-protected: it lies there and could not even be opened. A file
- * that could not be created or replaced is about the folder. Windows reports a read-only file like one that another
- * program holds (`EPERM`); there the file's attribute tells them apart.
- */
-function isAboutWriteProtectedFile({ code, syscall, path }: NodeJS.ErrnoException): boolean {
-  if (syscall !== "open" || typeof path !== "string") return false;
-  const stats = statSync(path, { throwIfNoEntry: false });
-  if (!stats?.isFile()) return false;
-  return code === "EACCES" || (code === "EPERM" && (stats.mode & WRITE_PERMISSION_BITS) === 0);
-}
-
 /**
  * Turns the known write errors (EBUSY/EPERM, ENOSPC, EACCES/EROFS, EISDIR) into an error with its own code, for which the
  * UI has an understandable text; the cause stays attached. Everything else comes back unchanged.
@@ -127,4 +112,19 @@ export async function ensureFolderWritable(folder: string): Promise<void> {
   } finally {
     await rm(probePath, { force: true, maxRetries: 3, retryDelay: 100 }).catch(() => {});
   }
+}
+
+/** The permission bits that let anyone write a file; Windows clears them all for a file marked read-only. */
+const WRITE_PERMISSION_BITS = 0o222;
+
+/**
+ * Whether an error says that one existing file is write-protected: it lies there and could not even be opened. A file
+ * that could not be created or replaced is about the folder. Windows reports a read-only file like one that another
+ * program holds (`EPERM`); there the file's attribute tells them apart.
+ */
+function isAboutWriteProtectedFile({ code, syscall, path }: NodeJS.ErrnoException): boolean {
+  if (syscall !== "open" || typeof path !== "string") return false;
+  const stats = statSync(path, { throwIfNoEntry: false });
+  if (!stats?.isFile()) return false;
+  return code === "EACCES" || (code === "EPERM" && (stats.mode & WRITE_PERMISSION_BITS) === 0);
 }

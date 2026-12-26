@@ -25,9 +25,6 @@ import { useAnchorRefinement } from "./useAnchorRefinement.ts";
 import { useProposalCheck } from "./useProposalCheck.ts";
 import { useTaskSessionView } from "./useTaskSessionView.ts";
 
-const setJustSyncedDevices = (deviceIds: readonly string[]) =>
-  timeline.send({ type: "setJustSyncedDevices", deviceIds });
-
 /**
  * The task “Uhren”, the content of the task panel at `/session/<session>/timeline/clocks` (a child route of the room):
  * the head with the tabs, “Vorschläge aus den Tonspuren suchen” (`AnalysisSearch`), “Wie funktioniert das?” and the
@@ -86,6 +83,9 @@ export function DeviceClockTask() {
     />
   );
 }
+
+const setJustSyncedDevices = (deviceIds: readonly string[]) =>
+  timeline.send({ type: "setJustSyncedDevices", deviceIds });
 
 /**
  * The head of the task panel with the table of clocks below it, or, while a suggestion or a set anchor is listened to,

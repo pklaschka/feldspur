@@ -62,33 +62,6 @@ export type ScanSpreadSide = "left" | "right" | "both";
 const FOLD_SLACK = 0.05;
 
 /**
- * A label that can be counted on: anything before a number at the end (“A” in “A1”, empty in “4”), and for a range
- * (“6–7”, “A1–A2”) both numbers. A dash, en dash or em dash separates a range.
- */
-const COUNTABLE_LABEL_PATTERN = /^(.*?)(\d+)(?:\s*[-–—]\s*(.*?)(\d+))?$/;
-
-/** The parts of a label that can be counted on; null for a label without a number at the end (“Umschlag”, “12a”). */
-interface CountableLabel {
-  prefix: string;
-  firstNumber: number;
-  /** The second number of a range; null for a single page. */
-  lastNumber: number | null;
-  /** What stands before the second number of a range (“A” in “A1–A2”); empty if nothing. */
-  lastPrefix: string;
-}
-
-function parseCountableLabel(diaryPageLabel: string): CountableLabel | null {
-  const match = COUNTABLE_LABEL_PATTERN.exec(diaryPageLabel.trim());
-  if (!match) return null;
-  return {
-    prefix: match[1]!,
-    firstNumber: Number(match[2]),
-    lastNumber: match[4] === undefined ? null : Number(match[4]),
-    lastPrefix: match[3] ?? "",
-  };
-}
-
-/**
  * How many pages of the notebook a label names: a range (“6–7”) two, a single number (“4”) one.
  *
  * @returns 1 or 2; null for a label that names no count (“Umschlag”), where the caller decides, e.g. like the page
@@ -102,22 +75,6 @@ export function countDiaryPagesInLabel(diaryPageLabel: string): 1 | 2 | null {
 
 /** Where counting goes on: what stands before the number and the next number; null = counting stopped. */
 type NextDiaryPage = { prefix: string; diaryPageNumber: number } | null;
-
-/** The label of a counted scan page: one number, or two for a double page (the prefix before both). */
-function formatCountedLabel(nextDiaryPage: NonNullable<NextDiaryPage>, isScanSpread: boolean): string {
-  const { prefix, diaryPageNumber: number } = nextDiaryPage;
-  return isScanSpread ? `${prefix}${number}–${prefix}${number + 1}` : `${prefix}${number}`;
-}
-
-/** Where counting goes on after an entered label. */
-function getNextDiaryPageAfter(diaryPageLabel: string): NextDiaryPage {
-  const countableLabel = parseCountableLabel(diaryPageLabel);
-  if (!countableLabel) return null;
-  return {
-    prefix: countableLabel.prefix,
-    diaryPageNumber: (countableLabel.lastNumber ?? countableLabel.firstNumber) + 1,
-  };
-}
 
 /**
  * The labels of a scan's pages: an entered label applies, the pages after it count on (after “4” comes “5”, after
@@ -230,14 +187,6 @@ export function getScanSpreadSide(frame: { x: number; width: number }): ScanSpre
   return "both";
 }
 
-/** The label of one half of a double page: “6” and “7” of “6–7”; a label that names no range stays whole. */
-function getDiaryPageLabelOfScanSpreadSide(diaryPageLabel: string, side: Exclude<ScanSpreadSide, "both">): string {
-  const countableLabel = parseCountableLabel(diaryPageLabel);
-  if (countableLabel?.lastNumber == null) return diaryPageLabel;
-  if (side === "left") return `${countableLabel.prefix}${countableLabel.firstNumber}`;
-  return `${countableLabel.lastPrefix || countableLabel.prefix}${countableLabel.lastNumber}`;
-}
-
 /**
  * The label of the page a frame lies on: entered by hand on the frame, otherwise the scan page's label, on a double
  * page the half the frame lies on.
@@ -282,4 +231,55 @@ export function getScanSpreadSideSortKey(
   frame: { x: number; width: number },
 ): number {
   return scanPage.isScanSpread && getScanSpreadSide(frame) === "right" ? 1 : 0;
+}
+
+/**
+ * A label that can be counted on: anything before a number at the end (“A” in “A1”, empty in “4”), and for a range
+ * (“6–7”, “A1–A2”) both numbers. A dash, en dash or em dash separates a range.
+ */
+const COUNTABLE_LABEL_PATTERN = /^(.*?)(\d+)(?:\s*[-–—]\s*(.*?)(\d+))?$/;
+
+/** The parts of a label that can be counted on; null for a label without a number at the end (“Umschlag”, “12a”). */
+interface CountableLabel {
+  prefix: string;
+  firstNumber: number;
+  /** The second number of a range; null for a single page. */
+  lastNumber: number | null;
+  /** What stands before the second number of a range (“A” in “A1–A2”); empty if nothing. */
+  lastPrefix: string;
+}
+
+function parseCountableLabel(diaryPageLabel: string): CountableLabel | null {
+  const match = COUNTABLE_LABEL_PATTERN.exec(diaryPageLabel.trim());
+  if (!match) return null;
+  return {
+    prefix: match[1]!,
+    firstNumber: Number(match[2]),
+    lastNumber: match[4] === undefined ? null : Number(match[4]),
+    lastPrefix: match[3] ?? "",
+  };
+}
+
+/** The label of a counted scan page: one number, or two for a double page (the prefix before both). */
+function formatCountedLabel(nextDiaryPage: NonNullable<NextDiaryPage>, isScanSpread: boolean): string {
+  const { prefix, diaryPageNumber: number } = nextDiaryPage;
+  return isScanSpread ? `${prefix}${number}–${prefix}${number + 1}` : `${prefix}${number}`;
+}
+
+/** Where counting goes on after an entered label. */
+function getNextDiaryPageAfter(diaryPageLabel: string): NextDiaryPage {
+  const countableLabel = parseCountableLabel(diaryPageLabel);
+  if (!countableLabel) return null;
+  return {
+    prefix: countableLabel.prefix,
+    diaryPageNumber: (countableLabel.lastNumber ?? countableLabel.firstNumber) + 1,
+  };
+}
+
+/** The label of one half of a double page: “6” and “7” of “6–7”; a label that names no range stays whole. */
+function getDiaryPageLabelOfScanSpreadSide(diaryPageLabel: string, side: Exclude<ScanSpreadSide, "both">): string {
+  const countableLabel = parseCountableLabel(diaryPageLabel);
+  if (countableLabel?.lastNumber == null) return diaryPageLabel;
+  if (side === "left") return `${countableLabel.prefix}${countableLabel.firstNumber}`;
+  return `${countableLabel.lastPrefix || countableLabel.prefix}${countableLabel.lastNumber}`;
 }

@@ -33,14 +33,6 @@ export const BASIS_TEXT = {
     }),
 } as const satisfies Record<NonNullable<SourceView["basisKind"]>, (linkedFileLabel: string) => MessageDescriptor>;
 
-/** In place of `BASIS_TEXT.part` for a photo: it lies in a stack of photos that show the same. */
-const getStackedPhotoBasisText = (linkedFileLabel: string) =>
-  msg({
-    comment:
-      "Column “Zeitbeleg”: this photo lies in the stack of another one that shows the same; {linkedFileLabel}: its short label",
-    message: `im Stapel von ${linkedFileLabel}`,
-  });
-
 /** What the position of a file rests on, in words; `null` for a file without one. */
 export function getBasisText(
   { basisKind, kind }: Pick<SourceView, "basisKind" | "kind">,
@@ -53,9 +45,6 @@ export function getBasisText(
 
 /** A kind of evidence the room has words for; the view types the kind of a piece of evidence only as text. */
 export type BasisKind = keyof typeof BASIS_TEXT;
-
-/** Whether `kind` is a kind of evidence the room has words for. */
-const isBasisKind = (kind: string): kind is BasisKind => Object.hasOwn(BASIS_TEXT, kind);
 
 /**
  * The kinds of evidence a file has besides the one its position rests on, each once: that it continues another
@@ -71,3 +60,14 @@ export function getOtherBasisKinds(source: SourceView): BasisKind[] {
   const kinds = continuesOther ? ["follows" as const, ...evidenceKinds] : evidenceKinds;
   return [...new Set(kinds)].filter((kind) => kind !== source.basisKind);
 }
+
+/** In place of `BASIS_TEXT.part` for a photo: it lies in a stack of photos that show the same. */
+const getStackedPhotoBasisText = (linkedFileLabel: string) =>
+  msg({
+    comment:
+      "Column “Zeitbeleg”: this photo lies in the stack of another one that shows the same; {linkedFileLabel}: its short label",
+    message: `im Stapel von ${linkedFileLabel}`,
+  });
+
+/** Whether `kind` is a kind of evidence the room has words for. */
+const isBasisKind = (kind: string): kind is BasisKind => Object.hasOwn(BASIS_TEXT, kind);

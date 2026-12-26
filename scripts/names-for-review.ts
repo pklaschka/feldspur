@@ -40,6 +40,39 @@ export interface NameForReview extends NameDeclaration {
 /** Lines shown before and after the line that uses a name. */
 const EXCERPT_MARGIN_LINE_COUNT = 2;
 
+/**
+ * Finds the names that are new in a changed file: the file did not declare the name before, and more changed files
+ * declare it now than before. So a name that only moved to another file is not new, but a field renamed to a word that
+ * another file uses already is. A name is listed once for every file in which it is new.
+ *
+ * @param baseFiles the changed files as the base has them
+ * @param changedFiles the changed files as they are now
+ * @param allFiles every file in which a name may be used, the changed ones included
+ */
+export function getNamesForReview(
+  baseFiles: readonly CodeFile[],
+  changedFiles: readonly CodeFile[],
+  allFiles: readonly CodeFile[],
+): NameForReview[] {
+  const baseDeclarations = getDeclarationsWithPath(baseFiles);
+  const declarations = getDeclarationsWithPath(changedFiles);
+  const basePathsByName = getDeclaringPathsByName(baseDeclarations);
+  const pathsByName = getDeclaringPathsByName(declarations);
+  const isNew = ({ name, path }: { name: string; path: string }) => {
+    const basePaths = basePathsByName.get(name) ?? new Set();
+    return !basePaths.has(path) && pathsByName.get(name)!.size > basePaths.size;
+  };
+  const declarationKeys = new Set(declarations.map(({ path, lineNumber, name }) => `${path}:${lineNumber}:${name}`));
+  const codeLinesByPath = new Map(allFiles.map(({ path, code }) => [path, hideCommentsAndImports(code).split("\n")]));
+  const newDeclarations = new Map(
+    declarations.filter(isNew).map((declaration) => [`${declaration.path}:${declaration.name}`, declaration]),
+  );
+  return [...newDeclarations.values()].map((declaration) => ({
+    ...declaration,
+    usage: findUsage(declaration, codeLinesByPath, declarationKeys, pathsByName.get(declaration.name)!.size > 1),
+  }));
+}
+
 /** Finds the names a file gives: functions, constants and types at its top level, parameters, fields and methods. */
 export function getNameDeclarations({ path, code }: CodeFile): NameDeclaration[] {
   const declarations = new Map<string, NameDeclaration>();
@@ -83,6 +116,9 @@ export function hideCommentsAndImports(code: string): string {
     .replace(/^(?:import|export)\s[^;=()]*?from\s+"[^"]+";/gm, blank);
 }
 
+const getDeclarationsWithPath = (files: readonly CodeFile[]) =>
+  files.flatMap((file) => getNameDeclarations(file).map((declaration) => ({ ...declaration, path: file.path })));
+
 /**
  * Finds a place that uses the name, never a line that declares it: first in another file, or, if other changed files
  * declare the same name for something of their own, first in the file itself.
@@ -113,9 +149,6 @@ function findUsage(
   return null;
 }
 
-const getDeclarationsWithPath = (files: readonly CodeFile[]) =>
-  files.flatMap((file) => getNameDeclarations(file).map((declaration) => ({ ...declaration, path: file.path })));
-
 /** The files that declare each name. */
 function getDeclaringPathsByName(
   declarations: readonly { name: string; path: string }[],
@@ -123,39 +156,6 @@ function getDeclaringPathsByName(
   const pathsByName = new Map<string, Set<string>>();
   for (const { name, path } of declarations) pathsByName.set(name, (pathsByName.get(name) ?? new Set()).add(path));
   return pathsByName;
-}
-
-/**
- * Finds the names that are new in a changed file: the file did not declare the name before, and more changed files
- * declare it now than before. So a name that only moved to another file is not new, but a field renamed to a word that
- * another file uses already is. A name is listed once for every file in which it is new.
- *
- * @param baseFiles the changed files as the base has them
- * @param changedFiles the changed files as they are now
- * @param allFiles every file in which a name may be used, the changed ones included
- */
-export function getNamesForReview(
-  baseFiles: readonly CodeFile[],
-  changedFiles: readonly CodeFile[],
-  allFiles: readonly CodeFile[],
-): NameForReview[] {
-  const baseDeclarations = getDeclarationsWithPath(baseFiles);
-  const declarations = getDeclarationsWithPath(changedFiles);
-  const basePathsByName = getDeclaringPathsByName(baseDeclarations);
-  const pathsByName = getDeclaringPathsByName(declarations);
-  const isNew = ({ name, path }: { name: string; path: string }) => {
-    const basePaths = basePathsByName.get(name) ?? new Set();
-    return !basePaths.has(path) && pathsByName.get(name)!.size > basePaths.size;
-  };
-  const declarationKeys = new Set(declarations.map(({ path, lineNumber, name }) => `${path}:${lineNumber}:${name}`));
-  const codeLinesByPath = new Map(allFiles.map(({ path, code }) => [path, hideCommentsAndImports(code).split("\n")]));
-  const newDeclarations = new Map(
-    declarations.filter(isNew).map((declaration) => [`${declaration.path}:${declaration.name}`, declaration]),
-  );
-  return [...newDeclarations.values()].map((declaration) => ({
-    ...declaration,
-    usage: findUsage(declaration, codeLinesByPath, declarationKeys, pathsByName.get(declaration.name)!.size > 1),
-  }));
 }
 
 const belongsInNameReview = (path: string) =>

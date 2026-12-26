@@ -34,21 +34,6 @@ interface CopyOutcomeHandle {
   clearCopyOutcome: () => void;
 }
 
-/** Copying to the clipboard and how it ended, said beside the buttons until something changes the citation. */
-export function useCopyOutcome(): CopyOutcomeHandle {
-  const platform = usePlatform();
-  const [copyOutcome, setCopyOutcome] = useState<CopyOutcome | null>(null);
-  return {
-    copyOutcome,
-    copyText: (text) =>
-      void platform.copyText(text).then(
-        () => setCopyOutcome("copied"),
-        () => setCopyOutcome("failed"),
-      ),
-    clearCopyOutcome: () => setCopyOutcome(null),
-  };
-}
-
 /**
  * “Zitat kopieren”, “BibTeX kopieren” and “CITATION.cff zeigen”, beside them how copying ended and below them, once
  * asked for, the file.
@@ -111,4 +96,19 @@ export function CitationCopyButtons({
       )}
     </div>
   );
+}
+
+/** Copying to the clipboard and how it ended, said beside the buttons until something changes the citation. */
+export function useCopyOutcome(): CopyOutcomeHandle {
+  const platform = usePlatform();
+  const [copyOutcome, setCopyOutcome] = useState<CopyOutcome | null>(null);
+  return {
+    copyOutcome,
+    copyText: (text) =>
+      void platform.copyText(text).then(
+        () => setCopyOutcome("copied"),
+        () => setCopyOutcome("failed"),
+      ),
+    clearCopyOutcome: () => setCopyOutcome(null),
+  };
 }

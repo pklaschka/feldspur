@@ -83,21 +83,6 @@ const SILENCE_GATE_DB = -60;
 /** What lies this many dB below the mean of the audible rest does not count either (pauses, distant sound). */
 const RELATIVE_GATE_DB = 15;
 
-/** The mean power of the levels above `gateDb`, back in dB; null if none lies above it. */
-function getMeanPowerDb(envelopeDb: ArrayLike<number>, gateDb: number): number | null {
-  // The power (10^(dB/10)) is averaged, not the dB value.
-  let powerSum = 0;
-  let gatedCount = 0;
-  for (let index = 0; index < envelopeDb.length; index++) {
-    const levelDb = envelopeDb[index]!;
-    if (levelDb > gateDb) {
-      powerSum += 10 ** (levelDb / 10);
-      gatedCount++;
-    }
-  }
-  return gatedCount ? 10 * Math.log10(powerSum / gatedCount) : null;
-}
-
 /**
  * Volume level from the envelope (dBFS per 10 ms): based on EBU R 128 with two thresholds. First silence and noise
  * drop out (below `SILENCE_GATE_DB`), then everything more than `RELATIVE_GATE_DB` below the mean of the rest. The
@@ -129,11 +114,6 @@ export function getAppliedGainDb(volumeSetting: VolumeSetting, volumeLevelDb: nu
   return roundToDecimals(Math.min(VOLUME_MAX_BOOST_DB, Math.max(VOLUME_MAX_CUT_DB, gainDb)), 1);
 }
 
-/** Whether processing happens at all (otherwise pass the audio through unchanged). */
-function isVolumeApplied(volumeSetting: VolumeSetting, appliedGainDb: number): boolean {
-  return volumeSetting.volumeMode !== "off" && (appliedGainDb !== 0 || volumeSetting.isCompressed);
-}
-
 /** What is done to a source's sound, in the montage video and when listening in the app alike. */
 export interface AppliedVolume {
   gainDb: number;
@@ -155,3 +135,23 @@ export function getAppliedVolume(volumeSetting: VolumeSetting, volumeLevelDb: nu
 
 /** dB → factor for the amplitude (+6 dB ≈ double). */
 export const toGain = (db: number) => 10 ** (db / 20);
+
+/** The mean power of the levels above `gateDb`, back in dB; null if none lies above it. */
+function getMeanPowerDb(envelopeDb: ArrayLike<number>, gateDb: number): number | null {
+  // The power (10^(dB/10)) is averaged, not the dB value.
+  let powerSum = 0;
+  let gatedCount = 0;
+  for (let index = 0; index < envelopeDb.length; index++) {
+    const levelDb = envelopeDb[index]!;
+    if (levelDb > gateDb) {
+      powerSum += 10 ** (levelDb / 10);
+      gatedCount++;
+    }
+  }
+  return gatedCount ? 10 * Math.log10(powerSum / gatedCount) : null;
+}
+
+/** Whether processing happens at all (otherwise pass the audio through unchanged). */
+function isVolumeApplied(volumeSetting: VolumeSetting, appliedGainDb: number): boolean {
+  return volumeSetting.volumeMode !== "off" && (appliedGainDb !== 0 || volumeSetting.isCompressed);
+}

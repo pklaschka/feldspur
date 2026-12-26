@@ -19,11 +19,6 @@ const DECLARED = /(--[\w-]+)\s*:/g;
 const USED = /var\(\s*(--[\w-]+)/g;
 
 let tokens;
-/** Names of all variables `tokens.css` declares; read once per run. */
-function knownTokens() {
-  tokens ??= new Set([...readFileSync(TOKENS, "utf8").matchAll(DECLARED)].map((match) => match[1]));
-  return tokens;
-}
 
 const knownTokensRule = "feldspur/known-tokens";
 const knownTokensMessages = stylelint.utils.ruleMessages(knownTokensRule, {
@@ -64,6 +59,12 @@ export function mainClassOf(file) {
 /** The layer a module belongs to: building blocks in `ui`, everything else (pages, frame, rooms) in `app`. */
 export function layerOf(file) {
   return file.replaceAll("\\", "/").includes("/renderer/ui/") ? "ui" : "app";
+}
+
+/** Names of all variables `tokens.css` declares; read once per run. */
+function knownTokens() {
+  tokens ??= new Set([...readFileSync(TOKENS, "utf8").matchAll(DECLARED)].map((match) => match[1]));
+  return tokens;
 }
 
 const moduleShapeRule = "feldspur/module-shape";

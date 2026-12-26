@@ -110,29 +110,103 @@ interface SessionExportSurroundings {
   onWriting?: (sessionExportFolder: string) => void;
 }
 
-/** Lets the estimates of size and duration learn from the montage video, if this export wrote one. */
-function learnFromMontageVideo(
-  sessionTranscript: SessionTranscript,
-  settings: ExportSettings,
-  exportResult: ExportResult,
-  exportFiles: readonly ExportFileProgress[],
-): void {
-  if (!exportFiles.some(({ exportFileKind, state }) => exportFileKind === "montageVideo" && state === "done")) return;
-  const montageFormat = getMontageFormat(settings);
-  const montageFileName = exportResult.files.find((fileName) => getExportFileKind(fileName) === "montageVideo");
-  if (montageFileName)
-    learnMontageSize(
-      sessionTranscript,
-      join(exportResult.folder, montageFileName),
-      settings.deviceTracks,
-      montageFormat,
-    );
-  if (exportResult.montageRenderDurationMs !== null)
-    learnMontageRenderDuration(
-      getMontageRenderWorkMs(sessionTranscript, montageFormat),
-      montageFormat,
-      exportResult.montageRenderDurationMs,
-    );
+/**
+ * Exports one session as the running export. If the export folder holds the shared LIESMICH (readme) of an earlier
+ * export of all sessions, that is taken away before the first file changes, and written anew if afterwards every
+ * session in the folder is current again.
+ *
+ * @returns How it ended, also when it failed.
+ * @throws `main/export-run.exportRunning` while another export runs.
+ */
+export async function runSessionExport(sessionExportJob: SessionExportJob): Promise<SessionExportOutcome> {
+  const { store, webContents, sessionId, targetExportFolder, sessionExportOptions } = sessionExportJob;
+  return trackExportRun(
+    { exportRunKind: "session", sessionId, projectSessions: null },
+    webContents,
+    async (exportRunReporter) => {
+      // What the last export of all sessions said about each session no longer holds once one of them is exported.
+      setProjectExportOutcome(null);
+      const projectFolderTopGuard = createProjectFolderTopGuard(store, targetExportFolder, sessionExportOptions);
+      const takeUpOneTimeExportFolders = setAsideOneTimeExportFolders([sessionId], targetExportFolder);
+      const sessionExportOutcome = await exportSessionInRun(exportRunReporter, sessionExportJob, {
+        onWriting: (sessionExportFolder) => projectFolderTopGuard.removeOutdatedTop(sessionExportFolder),
+      });
+      takeUpOneTimeExportFolders();
+      if (sessionExportOutcome.outcomeKind === "written") {
+        useUpOneTimeExportFolder(sessionId, targetExportFolder);
+        await projectFolderTopGuard.restoreTop();
+      }
+      return sessionExportOutcome;
+    },
+  );
+}
+
+/**
+ * Exports one session within a run, from the check of the originals to the record in the project file. Never throws:
+ * however it ends is the answer, and it is kept for a window that asks later (`getSessionExportOutcome`).
+ *
+ * @param surroundings Which part of the run it is, and what else is due before the first file is written.
+ */
+export async function exportSessionInRun(
+  exportRunReporter: ExportRunReporter,
+  sessionExportJob: SessionExportJob,
+  surroundings: SessionExportSurroundings = {},
+): Promise<SessionExportOutcome> {
+  const {
+    sessionId,
+    targetExportFolder,
+    sessionExportOptions: { overrides },
+  } = sessionExportJob;
+  const { abortSignal, changeExportRun } = exportRunReporter;
+  const exportTrace: ExportTrace = { exportProgress: null, sessionExportFolder: null };
+  const getExportFiles = (): ExportFileProgress[] => exportTrace.exportProgress?.getExportFiles() ?? [];
+  forgetSessionExportOutcome(sessionId);
+  changeExportRun({ sessionId, exportProgress: null, originalsCheckCounts: null });
+  const { exportFolder, videoHeight } = getProjectExportDefaults(sessionExportJob.store);
+  const startDefaults: ExportStartDefaults = { exportFolder, videoHeight };
+  const outcomeWithoutStartDefaults = await writeSessionExport(
+    exportRunReporter,
+    sessionExportJob,
+    surroundings,
+    exportTrace,
+  )
+    .finally(() => exportTrace.exportProgress?.stop())
+    .catch(async (failure: unknown): Promise<SessionExportOutcomeWithoutStartDefaults> => {
+      if (abortSignal.aborted) {
+        return { outcomeKind: "cancelled", exportFiles: getExportFiles(), targetExportFolder, overrides };
+      }
+      const error = toFeldspurError(failure, "main/export");
+      log("export", `failed: ${error.code}`);
+      const exportFiles = getExportFiles();
+      const { store, sessionExportOptions } = sessionExportJob;
+      const stoppedExport = {
+        store,
+        sessionId,
+        targetExportFolder,
+        chosenSettings: sessionExportOptions.exportSettings,
+      };
+      const missingBytes = await getMissingBytes(error, stoppedExport, exportFiles);
+      const pathToFix = findPathToFix(error, {
+        targetExportFolder,
+        sessionExportFolder: exportTrace.sessionExportFolder,
+      });
+      return {
+        outcomeKind: "failed",
+        error: toWire(error),
+        exportFiles,
+        targetExportFolder,
+        overrides,
+        missingBytes,
+        pathToFix,
+      };
+    });
+  const sessionExportOutcome: SessionExportOutcome = {
+    ...outcomeWithoutStartDefaults,
+    outcomeId: randomUUID(),
+    startDefaults,
+  };
+  setSessionExportOutcome(sessionId, sessionExportOutcome);
+  return sessionExportOutcome;
 }
 
 /**
@@ -217,101 +291,27 @@ async function writeSessionExport(
   };
 }
 
-/**
- * Exports one session within a run, from the check of the originals to the record in the project file. Never throws:
- * however it ends is the answer, and it is kept for a window that asks later (`getSessionExportOutcome`).
- *
- * @param surroundings Which part of the run it is, and what else is due before the first file is written.
- */
-export async function exportSessionInRun(
-  exportRunReporter: ExportRunReporter,
-  sessionExportJob: SessionExportJob,
-  surroundings: SessionExportSurroundings = {},
-): Promise<SessionExportOutcome> {
-  const {
-    sessionId,
-    targetExportFolder,
-    sessionExportOptions: { overrides },
-  } = sessionExportJob;
-  const { abortSignal, changeExportRun } = exportRunReporter;
-  const exportTrace: ExportTrace = { exportProgress: null, sessionExportFolder: null };
-  const getExportFiles = (): ExportFileProgress[] => exportTrace.exportProgress?.getExportFiles() ?? [];
-  forgetSessionExportOutcome(sessionId);
-  changeExportRun({ sessionId, exportProgress: null, originalsCheckCounts: null });
-  const { exportFolder, videoHeight } = getProjectExportDefaults(sessionExportJob.store);
-  const startDefaults: ExportStartDefaults = { exportFolder, videoHeight };
-  const outcomeWithoutStartDefaults = await writeSessionExport(
-    exportRunReporter,
-    sessionExportJob,
-    surroundings,
-    exportTrace,
-  )
-    .finally(() => exportTrace.exportProgress?.stop())
-    .catch(async (failure: unknown): Promise<SessionExportOutcomeWithoutStartDefaults> => {
-      if (abortSignal.aborted) {
-        return { outcomeKind: "cancelled", exportFiles: getExportFiles(), targetExportFolder, overrides };
-      }
-      const error = toFeldspurError(failure, "main/export");
-      log("export", `failed: ${error.code}`);
-      const exportFiles = getExportFiles();
-      const { store, sessionExportOptions } = sessionExportJob;
-      const stoppedExport = {
-        store,
-        sessionId,
-        targetExportFolder,
-        chosenSettings: sessionExportOptions.exportSettings,
-      };
-      const missingBytes = await getMissingBytes(error, stoppedExport, exportFiles);
-      const pathToFix = findPathToFix(error, {
-        targetExportFolder,
-        sessionExportFolder: exportTrace.sessionExportFolder,
-      });
-      return {
-        outcomeKind: "failed",
-        error: toWire(error),
-        exportFiles,
-        targetExportFolder,
-        overrides,
-        missingBytes,
-        pathToFix,
-      };
-    });
-  const sessionExportOutcome: SessionExportOutcome = {
-    ...outcomeWithoutStartDefaults,
-    outcomeId: randomUUID(),
-    startDefaults,
-  };
-  setSessionExportOutcome(sessionId, sessionExportOutcome);
-  return sessionExportOutcome;
-}
-
-/**
- * Exports one session as the running export. If the export folder holds the shared LIESMICH (readme) of an earlier
- * export of all sessions, that is taken away before the first file changes, and written anew if afterwards every
- * session in the folder is current again.
- *
- * @returns How it ended, also when it failed.
- * @throws `main/export-run.exportRunning` while another export runs.
- */
-export async function runSessionExport(sessionExportJob: SessionExportJob): Promise<SessionExportOutcome> {
-  const { store, webContents, sessionId, targetExportFolder, sessionExportOptions } = sessionExportJob;
-  return trackExportRun(
-    { exportRunKind: "session", sessionId, projectSessions: null },
-    webContents,
-    async (exportRunReporter) => {
-      // What the last export of all sessions said about each session no longer holds once one of them is exported.
-      setProjectExportOutcome(null);
-      const projectFolderTopGuard = createProjectFolderTopGuard(store, targetExportFolder, sessionExportOptions);
-      const takeUpOneTimeExportFolders = setAsideOneTimeExportFolders([sessionId], targetExportFolder);
-      const sessionExportOutcome = await exportSessionInRun(exportRunReporter, sessionExportJob, {
-        onWriting: (sessionExportFolder) => projectFolderTopGuard.removeOutdatedTop(sessionExportFolder),
-      });
-      takeUpOneTimeExportFolders();
-      if (sessionExportOutcome.outcomeKind === "written") {
-        useUpOneTimeExportFolder(sessionId, targetExportFolder);
-        await projectFolderTopGuard.restoreTop();
-      }
-      return sessionExportOutcome;
-    },
-  );
+/** Lets the estimates of size and duration learn from the montage video, if this export wrote one. */
+function learnFromMontageVideo(
+  sessionTranscript: SessionTranscript,
+  settings: ExportSettings,
+  exportResult: ExportResult,
+  exportFiles: readonly ExportFileProgress[],
+): void {
+  if (!exportFiles.some(({ exportFileKind, state }) => exportFileKind === "montageVideo" && state === "done")) return;
+  const montageFormat = getMontageFormat(settings);
+  const montageFileName = exportResult.files.find((fileName) => getExportFileKind(fileName) === "montageVideo");
+  if (montageFileName)
+    learnMontageSize(
+      sessionTranscript,
+      join(exportResult.folder, montageFileName),
+      settings.deviceTracks,
+      montageFormat,
+    );
+  if (exportResult.montageRenderDurationMs !== null)
+    learnMontageRenderDuration(
+      getMontageRenderWorkMs(sessionTranscript, montageFormat),
+      montageFormat,
+      exportResult.montageRenderDurationMs,
+    );
 }

@@ -47,6 +47,59 @@ export interface ExportDay {
   sessionId: Id;
 }
 
+/** Exports as the app does: options from the settings, with the session's last export in the same folder. */
+export async function exportDay(
+  day: ExportDay,
+  settings: ExportSettings = DAY_SETTINGS,
+  options: ExportOptions = {},
+): Promise<ExportResult> {
+  const { store, sessionId, outFolder } = day;
+  const lastExport = findRecordOfOutFolder(day);
+  const fingerprint = getExportFingerprint(store, sessionId, settings);
+  const saveRecord = (record: {
+    files: string[];
+    reusableFileKeys: ReusableFileKeys;
+    fileStamps: Record<string, string>;
+  }) =>
+    store.saveExportRecord({
+      sessionId,
+      exportedAt: new Date().toISOString(),
+      folder: outFolder,
+      durationMs: 1000,
+      options: settings,
+      fingerprint,
+      isIncomplete: true,
+      files: record.files,
+      reusableFileKeys: record.reusableFileKeys,
+      fileStamps: record.fileStamps,
+    });
+  const result = await exportSession(store, sessionId, outFolder, {
+    video: settings.video,
+    viewer: settings.viewer,
+    resolve: settings.resolve,
+    readme: settings.readme,
+    manifest: settings.manifest,
+    roCrate: settings.roCrate,
+    originals: settings.originals,
+    changeLog: settings.changeLog ? "Zeit;Was\r\n" : undefined,
+    audioMixSetting: settings.mixAudio ? "all" : "main",
+    deviceTracks: settings.deviceTracks,
+    format: toValidMontageFormat({
+      height: settings.videoHeight,
+      fps: settings.videoFps,
+      quality: settings.videoQuality,
+    }),
+    overlay: drawNothing,
+    ...getSessionTranscriptOptions(store, sessionId, settings.realtime ? "realtime" : "episodes"),
+    previousExport: lastExport ?? undefined,
+    onFolderStateChange: saveRecord,
+    ...options,
+  });
+  saveRecord(result);
+  store.saveExportRecord({ ...findRecordOfOutFolder(day)!, isIncomplete: false });
+  return result;
+}
+
 export async function createExportDay(): Promise<ExportDay> {
   const folder = mkdtempSync(join(tmpdir(), "feldspur-export-day-"));
   const rawFolder = join(folder, "roh");
@@ -119,63 +172,6 @@ export const drawNothing: OverlayRenderer = async (_header, frames, format) => {
   return frames.map(() => transparentPng!);
 };
 
-/** The session's export into the folder of the day, as the app looks it up: every folder has its own record. */
-const findRecordOfOutFolder = ({ store, sessionId, outFolder }: ExportDay) =>
-  store.listExportRecords(sessionId).find(({ folder }) => folder === outFolder) ?? null;
-
-/** Exports as the app does: options from the settings, with the session's last export in the same folder. */
-export async function exportDay(
-  day: ExportDay,
-  settings: ExportSettings = DAY_SETTINGS,
-  options: ExportOptions = {},
-): Promise<ExportResult> {
-  const { store, sessionId, outFolder } = day;
-  const lastExport = findRecordOfOutFolder(day);
-  const fingerprint = getExportFingerprint(store, sessionId, settings);
-  const saveRecord = (record: {
-    files: string[];
-    reusableFileKeys: ReusableFileKeys;
-    fileStamps: Record<string, string>;
-  }) =>
-    store.saveExportRecord({
-      sessionId,
-      exportedAt: new Date().toISOString(),
-      folder: outFolder,
-      durationMs: 1000,
-      options: settings,
-      fingerprint,
-      isIncomplete: true,
-      files: record.files,
-      reusableFileKeys: record.reusableFileKeys,
-      fileStamps: record.fileStamps,
-    });
-  const result = await exportSession(store, sessionId, outFolder, {
-    video: settings.video,
-    viewer: settings.viewer,
-    resolve: settings.resolve,
-    readme: settings.readme,
-    manifest: settings.manifest,
-    roCrate: settings.roCrate,
-    originals: settings.originals,
-    changeLog: settings.changeLog ? "Zeit;Was\r\n" : undefined,
-    audioMixSetting: settings.mixAudio ? "all" : "main",
-    deviceTracks: settings.deviceTracks,
-    format: toValidMontageFormat({
-      height: settings.videoHeight,
-      fps: settings.videoFps,
-      quality: settings.videoQuality,
-    }),
-    overlay: drawNothing,
-    ...getSessionTranscriptOptions(store, sessionId, settings.realtime ? "realtime" : "episodes"),
-    previousExport: lastExport ?? undefined,
-    onFolderStateChange: saveRecord,
-    ...options,
-  });
-  saveRecord(result);
-  store.saveExportRecord({ ...findRecordOfOutFolder(day)!, isIncomplete: false });
-  return result;
-}
-
 /** What the room “Ausgabe” announces for the next export, by kind. */
 export function getNextActions(day: ExportDay, settings: ExportSettings = DAY_SETTINGS) {
   const { store, sessionId, outFolder } = day;
@@ -186,3 +182,7 @@ export function getNextActions(day: ExportDay, settings: ExportSettings = DAY_SE
   });
   return Object.fromEntries(plannedFiles.map(({ exportFileKind, nextAction }) => [exportFileKind, nextAction]));
 }
+
+/** The session's export into the folder of the day, as the app looks it up: every folder has its own record. */
+const findRecordOfOutFolder = ({ store, sessionId, outFolder }: ExportDay) =>
+  store.listExportRecords(sessionId).find(({ folder }) => folder === outFolder) ?? null;

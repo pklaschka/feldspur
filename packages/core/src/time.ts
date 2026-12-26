@@ -275,8 +275,6 @@ export function parsePlainDateTimeMs(text: string): PlainDateTimeMs {
   return createPlainDateTimeMs(...parts, Number(fraction.padEnd(3, "0")));
 }
 
-const pad = (value: number, width = 2) => String(value).padStart(width, "0");
-
 // No time (NaN, infinite): the display writes that out instead of throwing, as before with `Date`.
 const NO_PLAIN_TIME_STRING = "NaN:NaN:NaN";
 const NO_PLAIN_DATE_STRING = "NaN-NaN-NaN";
@@ -349,3 +347,5 @@ export function convertPlainDateTimeMsToEpochMs(plainDateTimeMs: PlainDateTimeMs
 export function getNowIso(): string {
   return Temporal.Now.instant().toString({ fractionalSecondDigits: 3 });
 }
+
+const pad = (value: number, width = 2) => String(value).padStart(width, "0");

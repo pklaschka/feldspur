@@ -18,12 +18,6 @@ import { useIsExportRunning, useProjectExportOutcome, useStartProjectExportFunct
 import { useProjectExportDefaults } from "./useProjectExportDefaults.ts";
 import styles from "./ProjectExportOutcomeDialog.module.css";
 
-/** Start of the name of the readme among the files the export wrote on top of the sessions' folders. */
-const README_NAME_START = "LIESMICH";
-/** Whether this export wrote the readme that describes all sessions. */
-const isReadmeWritten = ({ files }: ProjectExportOutcome) =>
-  files.some((fileName) => fileName.startsWith(README_NAME_START));
-
 /**
  * Shows itself as soon as an export of all sessions has ended and until it is closed; then the main process forgets how
  * the export ended. Takes no props.
@@ -37,6 +31,62 @@ export function ProjectExportOutcomeDialog() {
   if (!shownOutcome) return null;
   return (
     <OutcomeDialog open={projectExportOutcome !== null} projectExportOutcome={shownOutcome} onClose={dismissOutcome} />
+  );
+}
+
+/**
+ * The dialog itself, for a result that is there. “Erneut ausgeben” and “Trotzdem ausgeben” start another export of the
+ * same sessions, which closes the dialog; those that lie in the folder in their current state stay untouched.
+ */
+function OutcomeDialog(props: { open: boolean; projectExportOutcome: ProjectExportOutcome; onClose: () => void }) {
+  const { i18n } = useLingui();
+  const { projectExportOutcome } = props;
+  const { exportFolderError, sessions } = projectExportOutcome;
+  const folderLinks = useFolderLinks();
+  const startProjectExport = useStartProjectExportFunction();
+  const isExportRunning = useIsExportRunning();
+  const sessionIds = sessions.map(({ sessionId }) => sessionId);
+  return (
+    <Dialog
+      open={props.open}
+      onClose={props.onClose}
+      size="list"
+      title={i18n._(getProjectExportOutcomeTitle(projectExportOutcome))}
+      actions={
+        <OutcomeActions
+          projectExportOutcome={projectExportOutcome}
+          folderLinks={folderLinks}
+          isExportRunning={isExportRunning}
+          onExportAgain={() => startProjectExport({ sessionIds })}
+          onClose={props.onClose}
+        />
+      }
+    >
+      <div className={styles.projectExportOutcomeDialog}>
+        {exportFolderError && (
+          <ExportFolderErrorSection
+            exportFolderError={exportFolderError}
+            onShowPathToFix={projectExportOutcome.pathToFix === null ? null : folderLinks.showPathToFix}
+          />
+        )}
+        {!isNotBegun(projectExportOutcome) && (
+          <ul>
+            {sessions.map((session) => (
+              <ProjectExportOutcomeRow
+                key={session.sessionId}
+                session={session}
+                isExportRunning={isExportRunning}
+                onExportAnyway={() =>
+                  startProjectExport({ sessionIds, acceptOriginalsSessionIds: [session.sessionId] })
+                }
+              />
+            ))}
+          </ul>
+        )}
+        <ReadmeNote projectExportOutcome={projectExportOutcome} />
+        <FolderLinksNotes folderLinks={folderLinks} />
+      </div>
+    </Dialog>
   );
 }
 
@@ -157,6 +207,12 @@ function OutcomeActions(props: {
   );
 }
 
+/** Start of the name of the readme among the files the export wrote on top of the sessions' folders. */
+const README_NAME_START = "LIESMICH";
+/** Whether this export wrote the readme that describes all sessions. */
+const isReadmeWritten = ({ files }: ProjectExportOutcome) =>
+  files.some((fileName) => fileName.startsWith(README_NAME_START));
+
 /** What stands below the sessions about the readme they share; nothing where the folder's error says it already. */
 function ReadmeNote(props: { projectExportOutcome: ProjectExportOutcome }) {
   const { projectExportOutcome } = props;
@@ -170,61 +226,5 @@ function ReadmeNote(props: { projectExportOutcome: ProjectExportOutcome }) {
         <Trans>Die gemeinsame LIESMICH fehlt, bis alle gewählten Einsätze im Ordner stehen.</Trans>
       )}
     </p>
-  );
-}
-
-/**
- * The dialog itself, for a result that is there. “Erneut ausgeben” and “Trotzdem ausgeben” start another export of the
- * same sessions, which closes the dialog; those that lie in the folder in their current state stay untouched.
- */
-function OutcomeDialog(props: { open: boolean; projectExportOutcome: ProjectExportOutcome; onClose: () => void }) {
-  const { i18n } = useLingui();
-  const { projectExportOutcome } = props;
-  const { exportFolderError, sessions } = projectExportOutcome;
-  const folderLinks = useFolderLinks();
-  const startProjectExport = useStartProjectExportFunction();
-  const isExportRunning = useIsExportRunning();
-  const sessionIds = sessions.map(({ sessionId }) => sessionId);
-  return (
-    <Dialog
-      open={props.open}
-      onClose={props.onClose}
-      size="list"
-      title={i18n._(getProjectExportOutcomeTitle(projectExportOutcome))}
-      actions={
-        <OutcomeActions
-          projectExportOutcome={projectExportOutcome}
-          folderLinks={folderLinks}
-          isExportRunning={isExportRunning}
-          onExportAgain={() => startProjectExport({ sessionIds })}
-          onClose={props.onClose}
-        />
-      }
-    >
-      <div className={styles.projectExportOutcomeDialog}>
-        {exportFolderError && (
-          <ExportFolderErrorSection
-            exportFolderError={exportFolderError}
-            onShowPathToFix={projectExportOutcome.pathToFix === null ? null : folderLinks.showPathToFix}
-          />
-        )}
-        {!isNotBegun(projectExportOutcome) && (
-          <ul>
-            {sessions.map((session) => (
-              <ProjectExportOutcomeRow
-                key={session.sessionId}
-                session={session}
-                isExportRunning={isExportRunning}
-                onExportAnyway={() =>
-                  startProjectExport({ sessionIds, acceptOriginalsSessionIds: [session.sessionId] })
-                }
-              />
-            ))}
-          </ul>
-        )}
-        <ReadmeNote projectExportOutcome={projectExportOutcome} />
-        <FolderLinksNotes folderLinks={folderLinks} />
-      </div>
-    </Dialog>
   );
 }

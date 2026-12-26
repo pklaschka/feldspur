@@ -64,12 +64,47 @@ const ENCODER_QUALITIES = {
   },
 } as const satisfies Record<MontageQuality, EncoderQuality>;
 
+const encoderCache = new Map<string, Promise<string[]>>();
 /**
- * Upper limit of the image bit rate in format `format`, rounded to 100 kbit/s; `MAX_VIDEO_KBPS` in the default format.
+ * Encoder arguments for the image in format `format`, determined once per program run and format: a hardware encoder
+ * can reject one size that it accepts in another, and the quality and the upper bit rate limit depend on the format.
  */
-function getMaxVideoKbps(format: MontageFormat): number {
-  const { maxKbpsFactor } = ENCODER_QUALITIES[format.quality];
-  return roundToMultiple(MAX_VIDEO_KBPS * maxKbpsFactor * getPictureScale(format), 100);
+export function findVideoEncoder(format: MontageFormat = DEFAULT_FORMAT): Promise<string[]> {
+  const key = `${format.height}p${format.fps}-${format.quality}`;
+  let got = encoderCache.get(key);
+  if (!got) {
+    got = runTool("ffmpeg", ["-hide_banner", "-encoders"], { timeoutMs: PROBE_TIMEOUT_MS })
+      .then((listing) => pickEncoder(listing, isEncoderWorking, format))
+      .catch((error: unknown) => {
+        // If ffmpeg could not be asked, try again next time instead of keeping the error.
+        encoderCache.delete(key);
+        throw error;
+      });
+    encoderCache.set(key, got);
+  }
+  return got;
+}
+
+/**
+ * The first entry from `encoders(format)` this ffmpeg knows (`listing` is the output of `ffmpeg -encoders`) and with
+ * which a test frame in this format succeeds.
+ */
+export async function pickEncoder(
+  listing: string,
+  works: (enc: string[], format: MontageFormat) => Promise<boolean> = isEncoderWorking,
+  format: MontageFormat = DEFAULT_FORMAT,
+): Promise<string[]> {
+  const has = (codec: string) => new RegExp(`^\\s*V\\S*\\s+${codec}\\s`, "m").test(listing);
+  const known = getEncoderCandidates(format)
+    .filter(([codec]) => has(codec))
+    .map(([codec, ...args]) => ["-c:v", codec, ...args]);
+  for (const enc of known) if (await works(enc, format)) return enc;
+  // Nothing succeeds (e.g. an ffmpeg that does not run at all): stay with H.264 at a bit rate that every encoder
+  // accepts, instead of falling back to MPEG-4. The segment then reports the actual error.
+  return (
+    known.find((enc) => enc.includes("-b:v")) ??
+    known.at(-1) ?? ["-c:v", "mpeg4", "-q:v", ENCODER_QUALITIES[format.quality].mpeg4Quantizer]
+  );
 }
 
 /**
@@ -101,6 +136,14 @@ function getEncoderCandidates(format: MontageFormat): (readonly [codec: string, 
   ];
 }
 
+/**
+ * Upper limit of the image bit rate in format `format`, rounded to 100 kbit/s; `MAX_VIDEO_KBPS` in the default format.
+ */
+function getMaxVideoKbps(format: MontageFormat): number {
+  const { maxKbpsFactor } = ENCODER_QUALITIES[format.quality];
+  return roundToMultiple(MAX_VIDEO_KBPS * maxKbpsFactor * getPictureScale(format), 100);
+}
+
 /** Render a few frames at montage size and discard them: does the encoder accept these settings? */
 async function isEncoderWorking(enc: string[], format: MontageFormat): Promise<boolean> {
   try {
@@ -123,47 +166,4 @@ async function isEncoderWorking(enc: string[], format: MontageFormat): Promise<b
     );
     return false;
   }
-}
-
-/**
- * The first entry from `encoders(format)` this ffmpeg knows (`listing` is the output of `ffmpeg -encoders`) and with
- * which a test frame in this format succeeds.
- */
-export async function pickEncoder(
-  listing: string,
-  works: (enc: string[], format: MontageFormat) => Promise<boolean> = isEncoderWorking,
-  format: MontageFormat = DEFAULT_FORMAT,
-): Promise<string[]> {
-  const has = (codec: string) => new RegExp(`^\\s*V\\S*\\s+${codec}\\s`, "m").test(listing);
-  const known = getEncoderCandidates(format)
-    .filter(([codec]) => has(codec))
-    .map(([codec, ...args]) => ["-c:v", codec, ...args]);
-  for (const enc of known) if (await works(enc, format)) return enc;
-  // Nothing succeeds (e.g. an ffmpeg that does not run at all): stay with H.264 at a bit rate that every encoder
-  // accepts, instead of falling back to MPEG-4. The segment then reports the actual error.
-  return (
-    known.find((enc) => enc.includes("-b:v")) ??
-    known.at(-1) ?? ["-c:v", "mpeg4", "-q:v", ENCODER_QUALITIES[format.quality].mpeg4Quantizer]
-  );
-}
-
-const encoderCache = new Map<string, Promise<string[]>>();
-/**
- * Encoder arguments for the image in format `format`, determined once per program run and format: a hardware encoder
- * can reject one size that it accepts in another, and the quality and the upper bit rate limit depend on the format.
- */
-export function findVideoEncoder(format: MontageFormat = DEFAULT_FORMAT): Promise<string[]> {
-  const key = `${format.height}p${format.fps}-${format.quality}`;
-  let got = encoderCache.get(key);
-  if (!got) {
-    got = runTool("ffmpeg", ["-hide_banner", "-encoders"], { timeoutMs: PROBE_TIMEOUT_MS })
-      .then((listing) => pickEncoder(listing, isEncoderWorking, format))
-      .catch((error: unknown) => {
-        // If ffmpeg could not be asked, try again next time instead of keeping the error.
-        encoderCache.delete(key);
-        throw error;
-      });
-    encoderCache.set(key, got);
-  }
-  return got;
 }

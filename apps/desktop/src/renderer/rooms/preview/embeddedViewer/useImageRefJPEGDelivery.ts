@@ -29,8 +29,6 @@ const DRAWING_TIME_LIMIT_DURATION_MS = toMilliseconds({ seconds: 30 });
 /** So often a picture is tried in all; then it is given up. */
 const ATTEMPT_LIMIT_COUNT = 3;
 
-const getImageRefJPEGQueryKey = (imageRefIndex: number) => ["imageRefJPEG", imageRefIndex] as const;
-
 /** Delivers pictures to the frame, one call per message of its page. */
 interface ImageRefJPEGDelivery {
   /**
@@ -115,3 +113,5 @@ export function useImageRefJPEGDelivery(sendToEmbeddedViewer: SendToEmbeddedView
 
   return { deliverImageRefJPEG, stopImageRefJPEGDelivery };
 }
+
+const getImageRefJPEGQueryKey = (imageRefIndex: number) => ["imageRefJPEG", imageRefIndex] as const;

@@ -8,8 +8,6 @@ import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { Platform } from "./platform.ts";
 import { getExportComparisonKey, OVERVIEW_KEY, SESSION_KEY } from "./queries.ts";
 
-const getExportStatusKey = (sessionId: string) => [...getExportComparisonKey(sessionId), "status"] as const;
-
 /**
  * The session's last export into the project's export folder, compared with the session and the project's defaults as
  * they are now (`getExportStatus`); `null` if there is none. Every new view of the session (`setSessionView`) marks it as out of date, since any
@@ -52,9 +50,6 @@ export function getProjectExportOverviewQuery(platform: Platform) {
   });
 }
 
-const getLastViewedInPreviewKey = (sessionId: string) =>
-  [SESSION_KEY, sessionId, "lastViewedInPreviewPlainDateTime"] as const;
-
 /**
  * The moment of the session looked at last in the room “Vorschau”, as a plain date and time of the field day in ms;
  * `null` while none was looked at since the project was opened. Only lives in the cache; the room “Ausgabe” cites it.
@@ -76,3 +71,8 @@ export function setLastViewedInPreviewPlainDateTimeMs(
 ): void {
   client.setQueryData(getLastViewedInPreviewKey(sessionId), plainDateTimeMs);
 }
+
+const getExportStatusKey = (sessionId: string) => [...getExportComparisonKey(sessionId), "status"] as const;
+
+const getLastViewedInPreviewKey = (sessionId: string) =>
+  [SESSION_KEY, sessionId, "lastViewedInPreviewPlainDateTime"] as const;

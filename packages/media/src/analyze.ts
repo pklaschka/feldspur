@@ -49,23 +49,6 @@ export interface AnalyzeOptions extends IdleOptions {
   abortSignal?: AbortSignal;
 }
 
-/** Store a source's envelope, idle gaps and volume level in the project file (analysis and loudness measurement). */
-function saveAnalysis(store: ProjectStore, sourceId: Id, envelope: Envelope, idle: ReturnType<typeof detectIdle>) {
-  const analysis = {
-    sourceId,
-    envelope: packEnvelope(envelope),
-    envelopeRate: envelope.rate,
-    noiseFloorDb: idle.noiseFloorDb,
-    idle: idle.idle,
-    loudInIdle: idle.loudInIdle,
-    volumeLevelDb: getVolumeLevelDb(envelope.db),
-    version: ANALYSIS_VERSION,
-    analyzedAt: getNowIso(),
-  };
-  store.saveAudioAnalysis(analysis);
-  return analysis;
-}
-
 export interface AnalyzeResult {
   /** Newly analysed sources; those taken from the cache do not count. */
   analyzed: number;
@@ -298,19 +281,6 @@ export async function getSessionAppliedVolumes(
   return toAppliedVolumes(sources, volumeLevelDbBySourceId);
 }
 
-/** The applied volume per source from its setting and its volume level; not measured counts as `null`. */
-function toAppliedVolumes(
-  sources: readonly Source[],
-  volumeLevelDbBySourceId: ReadonlyMap<Id, number | null>,
-): Map<Id, AppliedVolume | null> {
-  return new Map(
-    sources.map((source) => [
-      source.id,
-      getAppliedVolume(getVolumeSetting(source), volumeLevelDbBySourceId.get(source.id) ?? null),
-    ]),
-  );
-}
-
 /** Like `getSessionAppliedVolumes` without measuring: with the volume levels known so far, at once. */
 export function getKnownAppliedVolumes(store: ProjectStore, sessionId: Id): Map<Id, AppliedVolume | null> {
   const sources = store.listSources(sessionId).filter((source) => source.kind === "audio" || source.kind === "video");
@@ -323,4 +293,34 @@ export function formatAppliedVolumeText(appliedVolume: AppliedVolume | null | un
   const { gainDb } = appliedVolume;
   const db = `${gainDb >= 0 ? "Anhebung" : "Absenkung"} ${Math.abs(gainDb).toFixed(1).replace(".", ",")} dB`;
   return appliedVolume.isCompressed ? `${db}, Kompressor` : db;
+}
+
+/** Store a source's envelope, idle gaps and volume level in the project file (analysis and loudness measurement). */
+function saveAnalysis(store: ProjectStore, sourceId: Id, envelope: Envelope, idle: ReturnType<typeof detectIdle>) {
+  const analysis = {
+    sourceId,
+    envelope: packEnvelope(envelope),
+    envelopeRate: envelope.rate,
+    noiseFloorDb: idle.noiseFloorDb,
+    idle: idle.idle,
+    loudInIdle: idle.loudInIdle,
+    volumeLevelDb: getVolumeLevelDb(envelope.db),
+    version: ANALYSIS_VERSION,
+    analyzedAt: getNowIso(),
+  };
+  store.saveAudioAnalysis(analysis);
+  return analysis;
+}
+
+/** The applied volume per source from its setting and its volume level; not measured counts as `null`. */
+function toAppliedVolumes(
+  sources: readonly Source[],
+  volumeLevelDbBySourceId: ReadonlyMap<Id, number | null>,
+): Map<Id, AppliedVolume | null> {
+  return new Map(
+    sources.map((source) => [
+      source.id,
+      getAppliedVolume(getVolumeSetting(source), volumeLevelDbBySourceId.get(source.id) ?? null),
+    ]),
+  );
 }

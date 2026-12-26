@@ -18,18 +18,6 @@ import styles from "./ContextSection.module.css";
 /** The prefix of a context item's key that is a diary entry (`ContextView.key`, stored that way). */
 const DIARY_ENTRY_CONTEXT_KEY_PREFIX = "entry:";
 
-/** How a context item is called in its row: its title, for a file without one its file name, else “ohne Titel”. */
-export function useGetContextNameFunction(sessionView: SessionView): (context: ContextView) => string {
-  const { t } = useLingui();
-  return (context) =>
-    context.title ||
-    sessionView.sources.find((source) => source.id === context.sourceId)?.fileName ||
-    t({
-      comment: "Name of a context item without a title in the list of the room “Transkription”",
-      message: "ohne Titel",
-    });
-}
-
 /**
  * The section “Kontext” of the list on the left of the room “Transkription”: the context items in the order of the
  * session transcript (“K 1 Zwischenstand”, “K 2 Lageplan”), each a link that opens it, with a handle at its right end
@@ -81,6 +69,18 @@ export function ContextSection(props: { sessionView: SessionView; subject: Trans
       {sessionChangeMutation.error !== null && <ErrorNote error={sessionChangeMutation.error} />}
     </section>
   );
+}
+
+/** How a context item is called in its row: its title, for a file without one its file name, else “ohne Titel”. */
+export function useGetContextNameFunction(sessionView: SessionView): (context: ContextView) => string {
+  const { t } = useLingui();
+  return (context) =>
+    context.title ||
+    sessionView.sources.find((source) => source.id === context.sourceId)?.fileName ||
+    t({
+      comment: "Name of a context item without a title in the list of the room “Transkription”",
+      message: "ohne Titel",
+    });
 }
 
 /**

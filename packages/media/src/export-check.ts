@@ -22,6 +22,43 @@ import { ensureFolderWritable, ensureWritable } from "./write-check.ts";
 /** Longest path most Windows programs can open, in characters (260 with the closing zero). */
 const MAX_WINDOWS_PATH_LENGTH = 259;
 
+/** What `prepareFolder` leaves for the export that follows. */
+export interface PreparedFolder {
+  /** Takes back a folder created here, as long as nothing lies in it; for an export that ends before writing. */
+  removeCreatedFolders: () => Promise<void>;
+  vouchedFileStamps: VouchedFileStamps;
+}
+
+/** Runs all checks and creates the folder if it is missing. */
+export async function prepareFolder(folderChecks: FolderChecks): Promise<PreparedFolder> {
+  const { outFolder, fileNamesToWrite, fileNamesToRemove, isProtected } = folderChecks;
+  ensureNothingProtectedOverwritten(folderChecks);
+  ensureNothingForeignOverwritten(folderChecks);
+  const vouchedFileStamps = await ensureNothingChangedLost(folderChecks);
+  const pathsToWrite = fileNamesToWrite.map((fileName) => getOutPath(outFolder, fileName));
+  ensurePathLengths(pathsToWrite);
+  const parentFolder = dirname(resolve(outFolder));
+  requireExportFolder(parentFolder);
+  await ensureSpace(folderChecks.spaceNeeds);
+  // Report locked or read-only files (e.g. still open in Word) right away, not only after the video.
+  const pathsToRemove = fileNamesToRemove.map((fileName) => getOutPath(outFolder, fileName));
+  await ensureWritable([...pathsToWrite, ...pathsToRemove].filter((path) => !isProtected(path)));
+  const firstCreatedFolder = await mkdir(outFolder, { recursive: true });
+  const removeCreatedFolders = async () => {
+    if (firstCreatedFolder === undefined) return;
+    // `rmdir` only removes empty folders.
+    await rmdir(outFolder).catch(() => {});
+    if (resolve(firstCreatedFolder) !== resolve(outFolder)) await rmdir(firstCreatedFolder).catch(() => {});
+  };
+  try {
+    await ensureFolderWritable(outFolder);
+  } catch (error) {
+    await removeCreatedFolders();
+    throw error;
+  }
+  return { removeCreatedFolders, vouchedFileStamps };
+}
+
 /**
  * Throws `media/export.pathTooLong` if a path is too long for Windows, counting the slightly longer part file too.
  *
@@ -66,6 +103,20 @@ export interface FolderChecks {
   onStampCheckProgress: ((doneCount: number, totalCount: number) => void) | undefined;
 }
 
+/**
+ * Files whose stamp is off from the last export's, but which lie there as an export wrote them: the stamp each had when
+ * it was read (`getFileStampText`), by its name.
+ */
+export type VouchedFileStamps = ReadonlyMap<string, string>;
+
+/** Files the export would replace or take out, and of which the stamps leave open whether someone changed them. */
+interface UnprovenFiles {
+  /** The stamp is off from the one the last export noted (`isFileChangedSince`). */
+  offStamp: readonly string[];
+  /** The project file knows no stamp: it is from before the export in the folder (opened from an older backup). */
+  withoutStamp: readonly string[];
+}
+
 /** Throws if the export would overwrite the open project file or an original. */
 function ensureNothingProtectedOverwritten({
   outFolder,
@@ -103,24 +154,31 @@ function ensureNothingForeignOverwritten({
     throw EXPORT_ERRORS.foreignFileInFolder({ folderName: basename(outFolder), fileName: foreignFileName });
 }
 
-/** Whether a text is a checksum list and nothing else: every line of it states a checksum. */
-function isChecksumListOnly(text: string): boolean {
-  const lineCount = text.split(/\r?\n/).filter((line) => line !== "").length;
-  return lineCount > 0 && parseManifest(text).length === lineCount;
-}
-
 /**
- * Files whose stamp is off from the last export's, but which lie there as an export wrote them: the stamp each had when
- * it was read (`getFileStampText`), by its name.
+ * Throws if the export would replace or take out one of Feldspur's files that someone changed since the last export:
+ * it holds work of the person's. A file whose stamp is off does not stop the export if the checksum list in the folder
+ * vouches for it (`findChangedFile`). A copy of an original with the size of its original only shows when it is read
+ * (`ExportFolder.claim`).
+ *
+ * @returns The files whose stamp is off, but which are unchanged, for `ExportFolder`.
  */
-export type VouchedFileStamps = ReadonlyMap<string, string>;
-
-/** Files the export would replace or take out, and of which the stamps leave open whether someone changed them. */
-interface UnprovenFiles {
-  /** The stamp is off from the one the last export noted (`isFileChangedSince`). */
-  offStamp: readonly string[];
-  /** The project file knows no stamp: it is from before the export in the folder (opened from an older backup). */
-  withoutStamp: readonly string[];
+async function ensureNothingChangedLost(folderChecks: FolderChecks): Promise<VouchedFileStamps> {
+  const { outFolder, fileNamesToWrite, fileNamesToRemove, fileStampsAtLastExport, isProtected } = folderChecks;
+  const fileNamesInFolder = [...fileNamesToWrite, ...fileNamesToRemove].filter((fileName) => {
+    const path = getOutPath(outFolder, fileName);
+    // An original or the open project file is neither replaced nor taken out.
+    return !isProtected(path) && getFileStampText(path) !== MISSING_FILE_STAMP;
+  });
+  const unprovenFiles: UnprovenFiles = {
+    offStamp: fileNamesInFolder.filter((fileName) =>
+      isFileChangedSince(getOutPath(outFolder, fileName), fileStampsAtLastExport[fileName]),
+    ),
+    withoutStamp: fileNamesInFolder.filter((fileName) => fileStampsAtLastExport[fileName] === undefined),
+  };
+  const { vouchedFileStamps, changedFileName } = await findChangedFile(unprovenFiles, folderChecks);
+  if (changedFileName !== null)
+    throw EXPORT_ERRORS.changedFileInFolder({ folderName: basename(outFolder), fileName: changedFileName });
+  return vouchedFileStamps;
 }
 
 /**
@@ -177,66 +235,8 @@ async function findChangedFile(
   return { vouchedFileStamps, changedFileName: null };
 }
 
-/**
- * Throws if the export would replace or take out one of Feldspur's files that someone changed since the last export:
- * it holds work of the person's. A file whose stamp is off does not stop the export if the checksum list in the folder
- * vouches for it (`findChangedFile`). A copy of an original with the size of its original only shows when it is read
- * (`ExportFolder.claim`).
- *
- * @returns The files whose stamp is off, but which are unchanged, for `ExportFolder`.
- */
-async function ensureNothingChangedLost(folderChecks: FolderChecks): Promise<VouchedFileStamps> {
-  const { outFolder, fileNamesToWrite, fileNamesToRemove, fileStampsAtLastExport, isProtected } = folderChecks;
-  const fileNamesInFolder = [...fileNamesToWrite, ...fileNamesToRemove].filter((fileName) => {
-    const path = getOutPath(outFolder, fileName);
-    // An original or the open project file is neither replaced nor taken out.
-    return !isProtected(path) && getFileStampText(path) !== MISSING_FILE_STAMP;
-  });
-  const unprovenFiles: UnprovenFiles = {
-    offStamp: fileNamesInFolder.filter((fileName) =>
-      isFileChangedSince(getOutPath(outFolder, fileName), fileStampsAtLastExport[fileName]),
-    ),
-    withoutStamp: fileNamesInFolder.filter((fileName) => fileStampsAtLastExport[fileName] === undefined),
-  };
-  const { vouchedFileStamps, changedFileName } = await findChangedFile(unprovenFiles, folderChecks);
-  if (changedFileName !== null)
-    throw EXPORT_ERRORS.changedFileInFolder({ folderName: basename(outFolder), fileName: changedFileName });
-  return vouchedFileStamps;
-}
-
-/** What `prepareFolder` leaves for the export that follows. */
-export interface PreparedFolder {
-  /** Takes back a folder created here, as long as nothing lies in it; for an export that ends before writing. */
-  removeCreatedFolders: () => Promise<void>;
-  vouchedFileStamps: VouchedFileStamps;
-}
-
-/** Runs all checks and creates the folder if it is missing. */
-export async function prepareFolder(folderChecks: FolderChecks): Promise<PreparedFolder> {
-  const { outFolder, fileNamesToWrite, fileNamesToRemove, isProtected } = folderChecks;
-  ensureNothingProtectedOverwritten(folderChecks);
-  ensureNothingForeignOverwritten(folderChecks);
-  const vouchedFileStamps = await ensureNothingChangedLost(folderChecks);
-  const pathsToWrite = fileNamesToWrite.map((fileName) => getOutPath(outFolder, fileName));
-  ensurePathLengths(pathsToWrite);
-  const parentFolder = dirname(resolve(outFolder));
-  requireExportFolder(parentFolder);
-  await ensureSpace(folderChecks.spaceNeeds);
-  // Report locked or read-only files (e.g. still open in Word) right away, not only after the video.
-  const pathsToRemove = fileNamesToRemove.map((fileName) => getOutPath(outFolder, fileName));
-  await ensureWritable([...pathsToWrite, ...pathsToRemove].filter((path) => !isProtected(path)));
-  const firstCreatedFolder = await mkdir(outFolder, { recursive: true });
-  const removeCreatedFolders = async () => {
-    if (firstCreatedFolder === undefined) return;
-    // `rmdir` only removes empty folders.
-    await rmdir(outFolder).catch(() => {});
-    if (resolve(firstCreatedFolder) !== resolve(outFolder)) await rmdir(firstCreatedFolder).catch(() => {});
-  };
-  try {
-    await ensureFolderWritable(outFolder);
-  } catch (error) {
-    await removeCreatedFolders();
-    throw error;
-  }
-  return { removeCreatedFolders, vouchedFileStamps };
+/** Whether a text is a checksum list and nothing else: every line of it states a checksum. */
+function isChecksumListOnly(text: string): boolean {
+  const lineCount = text.split(/\r?\n/).filter((line) => line !== "").length;
+  return lineCount > 0 && parseManifest(text).length === lineCount;
 }

@@ -18,58 +18,32 @@ import {
 } from "../../platform/index.ts";
 import { showToast } from "../../ui/index.ts";
 
+/**
+ * The check of an export folder as the room follows it.
+ *
+ * @returns `exportFolderCheckRun` (`null`: none runs), `cancelExportFolderCheck`, and what
+ *   `useStartExportFolderCheckFunction` returns.
+ */
+export function useExportFolderCheck() {
+  const platform = usePlatform();
+  const showErrorToast = useErrorToast();
+  const exportFolderCheckRun = useQuery(getExportFolderCheckRunQuery(platform)).data ?? null;
+  return {
+    ...useStartExportFolderCheckFunction(),
+    exportFolderCheckRun,
+    cancelExportFolderCheck: () => {
+      if (exportFolderCheckRun && !exportFolderCheckRun.isCancelling)
+        platform.cancelExportFolderCheck().catch(showErrorToast);
+    },
+  };
+}
+
 /** How many files of a checked folder differ from its checksum list: changed or missing. */
 export const countDeviatingFiles = (folderCheck: FolderCheck) =>
   folderCheck.changedFileNames.length + folderCheck.missingFileNames.length;
 
 /** By folder: takes the message about its last check away again; does nothing once that is closed. */
 const dismissCheckedToastByFolder = new Map<string, () => void>();
-
-/**
- * The message after a check ended while the person was at another place: “Ordner geprüft: alle 8 Dateien unverändert.”
- * or how many differ, with “Ansehen”. It stays until it is closed or the same folder has been
- * checked anew: nothing else holds the result.
- *
- * @param onShow Opens the result as a dialog.
- */
-function showCheckedToast(folderCheck: FolderCheck, i18n: I18n, onShow: () => void): void {
-  const deviatingFileCount = countDeviatingFiles(folderCheck);
-  const listedCount = folderCheck.listedFileCount;
-  const text =
-    deviatingFileCount > 0
-      ? msg({
-          comment: "Message after an export folder was checked while another page was open; #: number of files",
-          message: plural(deviatingFileCount, {
-            one: "Ordner geprüft: # Datei weicht ab.",
-            other: "Ordner geprüft: # Dateien weichen ab.",
-          }),
-        })
-      : msg({
-          comment: "Message after an export folder was checked while another page was open; #: number of files",
-          message: plural(listedCount, {
-            one: "Ordner geprüft: die eine Datei ist unverändert.",
-            other: "Ordner geprüft: alle # Dateien unverändert.",
-          }),
-        });
-  const dismissCheckedToast = showToast({
-    tone: deviatingFileCount > 0 ? "bad" : "good",
-    text: i18n._(text),
-    action: {
-      label: i18n._(
-        msg({
-          comment: "Action of the message after an export folder was checked: opens the result",
-          message: "Ansehen",
-        }),
-      ),
-      run: onShow,
-    },
-    persistent: true,
-  });
-  dismissCheckedToastByFolder.set(folderCheck.folder, dismissCheckedToast);
-}
-
-/** The address of a room “Ausgabe”; there a result always opens as a dialog. */
-const isExportRoomPathname = (pathname: string) => /^\/session\/[^/]+\/export\/?$/.test(pathname);
 
 /**
  * The function that starts the check of an export folder, for the room and for the command “Prüfsummen einer Ausgabe prüfen…”, which
@@ -122,21 +96,47 @@ export function useStartExportFolderCheckFunction() {
 }
 
 /**
- * The check of an export folder as the room follows it.
+ * The message after a check ended while the person was at another place: “Ordner geprüft: alle 8 Dateien unverändert.”
+ * or how many differ, with “Ansehen”. It stays until it is closed or the same folder has been
+ * checked anew: nothing else holds the result.
  *
- * @returns `exportFolderCheckRun` (`null`: none runs), `cancelExportFolderCheck`, and what
- *   `useStartExportFolderCheckFunction` returns.
+ * @param onShow Opens the result as a dialog.
  */
-export function useExportFolderCheck() {
-  const platform = usePlatform();
-  const showErrorToast = useErrorToast();
-  const exportFolderCheckRun = useQuery(getExportFolderCheckRunQuery(platform)).data ?? null;
-  return {
-    ...useStartExportFolderCheckFunction(),
-    exportFolderCheckRun,
-    cancelExportFolderCheck: () => {
-      if (exportFolderCheckRun && !exportFolderCheckRun.isCancelling)
-        platform.cancelExportFolderCheck().catch(showErrorToast);
+function showCheckedToast(folderCheck: FolderCheck, i18n: I18n, onShow: () => void): void {
+  const deviatingFileCount = countDeviatingFiles(folderCheck);
+  const listedCount = folderCheck.listedFileCount;
+  const text =
+    deviatingFileCount > 0
+      ? msg({
+          comment: "Message after an export folder was checked while another page was open; #: number of files",
+          message: plural(deviatingFileCount, {
+            one: "Ordner geprüft: # Datei weicht ab.",
+            other: "Ordner geprüft: # Dateien weichen ab.",
+          }),
+        })
+      : msg({
+          comment: "Message after an export folder was checked while another page was open; #: number of files",
+          message: plural(listedCount, {
+            one: "Ordner geprüft: die eine Datei ist unverändert.",
+            other: "Ordner geprüft: alle # Dateien unverändert.",
+          }),
+        });
+  const dismissCheckedToast = showToast({
+    tone: deviatingFileCount > 0 ? "bad" : "good",
+    text: i18n._(text),
+    action: {
+      label: i18n._(
+        msg({
+          comment: "Action of the message after an export folder was checked: opens the result",
+          message: "Ansehen",
+        }),
+      ),
+      run: onShow,
     },
-  };
+    persistent: true,
+  });
+  dismissCheckedToastByFolder.set(folderCheck.folder, dismissCheckedToast);
 }
+
+/** The address of a room “Ausgabe”; there a result always opens as a dialog. */
+const isExportRoomPathname = (pathname: string) => /^\/session\/[^/]+\/export\/?$/.test(pathname);

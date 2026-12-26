@@ -129,26 +129,6 @@ export interface ScanTally {
 }
 
 /**
- * Time span of a read file by device time: first time evidence; values marked as UTC in `timeZone`, unless the device
- * recognizably writes local time into it (`local`, as `applyImport` decides for new devices).
- */
-/** Where a read file lies on the timeline by its first piece of time evidence; `null` without evidence. */
-function getCandidatePlainDateTimeRange(
-  candidate: ImportCandidate,
-  timeZone: string | undefined,
-  local: boolean,
-): PlainDateTimeRange | null {
-  const firstEvidence = candidate.evidence[0];
-  if (!firstEvidence) return null;
-  const at =
-    firstEvidence.epochMs !== null && timeZone && !local
-      ? convertEpochMsToPlainDateTimeMs(firstEvidence.epochMs, timeZone)
-      : firstEvidence.plainDateTimeMs;
-  const startPlainDateTimeMs = at - firstEvidence.atMediaMs;
-  return { startPlainDateTimeMs, endPlainDateTimeMs: startPlainDateTimeMs + (candidate.durationMs ?? 0) };
-}
-
-/**
  * Kinds with a device of their own; diary and notes go to collective devices and do not count as a “recognized device”.
  */
 const DEVICE_KINDS = new Set<SourceKind>(["video", "audio", "photo", "gps"]);
@@ -237,83 +217,6 @@ export class ScanCache {
   }
 }
 
-/** First line of what an error tells development: for ffmpeg the start of the error output. */
-const getErrorLine = (error: unknown) => {
-  const text =
-    error instanceof FeldspurError
-      ? (error.detail ?? error.message)
-      : error instanceof Error
-        ? error.message
-        : String(error);
-  return text.split("\n")[0] ?? text;
-};
-
-/** Short reason for the log why a file or folder was not readable. */
-const getErrorReason = (error: unknown) => {
-  const code = (error as NodeJS.ErrnoException).code;
-  if (code === "ENOENT") return "not found";
-  if (code === "EACCES" || code === "EPERM") return "no read permission";
-  return getErrorLine(error);
-};
-
-/** Collect a file or folder (with all subfolders) into `out`; `found` reports each find for the progress. */
-async function walk(path: string, out: Listed[], options: ScanOptions, found: () => void): Promise<void> {
-  options.abortSignal?.throwIfAborted();
-  let stats;
-  try {
-    stats = await stat(path);
-  } catch (error) {
-    if (!options.onSkipped) throw error;
-    log("collect", `skipped ${path}: ${getErrorReason(error)}`);
-    options.onSkipped(path, E.fileUnreadable({ fileName: basename(path) }, { cause: error }));
-    return;
-  }
-  if (stats.isDirectory()) {
-    let entries: string[];
-    try {
-      entries = (await readdir(path)).sort((a, b) => a.localeCompare(b));
-    } catch (folderError) {
-      if (!options.onSkipped) throw folderError;
-      log("collect", `folder skipped ${path}: ${getErrorReason(folderError)}`);
-      options.onSkipped(path, E.folderUnreadable({ folderName: basename(path) }, { cause: folderError }));
-      return;
-    }
-    log("collect", `searches folder ${path} (${entries.length} entries)`);
-    for (const entryName of entries) {
-      if (isIgnored(entryName)) log("collect", `ignores ${join(path, entryName)} (system or sidecar file)`);
-      else await walk(join(path, entryName), out, options, found);
-    }
-  } else if (stats.isFile() && !isIgnored(basename(path))) {
-    out.push({ path: resolve(path), size: stats.size, mtimeMs: stats.mtimeMs });
-    found();
-  }
-}
-
-/** All files under `paths`, each only once, even if paths overlap. */
-async function findFilesWithStats(paths: string[], options: ScanOptions = {}): Promise<Listed[]> {
-  const out: Listed[] = [];
-  let last = 0;
-  const reportListingProgress = () => {
-    const now = Date.now();
-    if (now - last < 150) return;
-    last = now;
-    options.onProgress?.({
-      phase: "listing",
-      done: 0,
-      total: out.length,
-      bytesDone: 0,
-      bytesTotal: 0,
-      path: out.at(-1)?.path ?? "",
-      reused: 0,
-      bytesReused: 0,
-      found: EMPTY_TALLY,
-    });
-  };
-  for (const givenPath of paths) await walk(givenPath, out, options, reportListingProgress);
-  const seen = new Set<string>();
-  return out.filter((file) => !seen.has(file.path) && !!seen.add(file.path));
-}
-
 /** Only the paths of all files that collecting would read. */
 export async function findFiles(paths: string[]): Promise<string[]> {
   return (await findFilesWithStats(paths)).map((file) => file.path);
@@ -327,18 +230,6 @@ const KIND_DEVICE: Partial<Record<SourceKind, string>> = {
   gps: "GPS",
   note: "Notizen",
 };
-
-/** Letters at the start of the file name family: "C####.mp4" → "C", "IMG_########_######.jpg" → "IMG". */
-function getFamilyPrefix(family: string): string {
-  return (
-    family
-      .replace(/[#].*$/, "")
-      .replace(/\.[a-z0-9]{2,4}$/i, "")
-      // Do not strip trailing characters with “[…]+$”: that checks long runs of them quadratically.
-      .replace(/[^_\-\s.][_\-\s.]*$/, (lastCharacters) => lastCharacters[0]!)
-      .replace(/^[_\-\s.]+$/, "")
-  );
-}
 
 /** Device guess as when collecting: model from the metadata, otherwise file name family; diary its own device. */
 export function guessDevice(
@@ -358,15 +249,6 @@ export function guessDevice(
   const prefix = getFamilyPrefix(family);
   const base = KIND_DEVICE[kind] ?? "Gerät";
   return { key: `family:${family.toLowerCase()}`, label: prefix ? `${base} ${prefix}` : base };
-}
-
-/** Time evidence of a file from metadata, EXIF and file name (before matching across all clips of a device). */
-function getTimeEvidence(fileName: string, probe: MediaProbe | null, exif: ImageExif | null): EvidenceDraft[] {
-  return [
-    ...(probe ? getEvidenceFromMediaTags(probe) : []),
-    ...getEvidenceFromExif(exif),
-    ...getEvidenceFromFilename(fileName),
-  ];
 }
 
 /** Read one file: kind, metadata, time evidence, device guess and checksum (the whole file is read). */
@@ -427,26 +309,6 @@ export async function inspectFile(
     warnings,
     pdfPageCount,
   };
-}
-
-/** The page count of a PDF being collected; null if pdf.js cannot open it (it is collected all the same). */
-async function findPDFPageCount(path: string): Promise<number | null> {
-  try {
-    return await countPDFPages(path);
-  } catch (error) {
-    log("collect", `${basename(path)}: cannot count its pages: ${getErrorLine((error as Error).cause)}`);
-    return null;
-  }
-}
-
-/** One line for the log: what came out of reading a file. */
-function formatCandidate(candidate: ImportCandidate): string {
-  const times =
-    candidate.evidence.map((evidence) => `${evidence.kind} ${evidence.detail}`.trim()).join("; ") || "no time";
-  const warn = candidate.warnings.length
-    ? `, notes: ${candidate.warnings.map((warning) => IMPORT_WARNINGS[warning]).join("; ")}`
-    : "";
-  return `${candidate.kind}, device “${candidate.deviceLabel}”, SHA-256 ${candidate.sha256.slice(0, 12)}…, time: ${times}${warn}`;
 }
 
 /**
@@ -715,18 +577,6 @@ export async function rereadSource(
 
 /** Evidence that was read from the file and may therefore be replaced when reading again. */
 const READ_KINDS = new Set(["metadata", "filename"]);
-/** Two pieces of evidence with the same key count as the same (comparison old against freshly read). */
-const getEvidenceKey = (evidence: EvidenceDraft) =>
-  [
-    evidence.kind,
-    evidence.clock,
-    evidence.atMediaMs,
-    evidence.plainDateTimeMs,
-    evidence.epochMs ?? "",
-    evidence.uncertaintyMs,
-    evidence.detail,
-    evidence.raw,
-  ].join("|");
 
 /**
  * Apply freshly read time evidence: sharpen per device together (as when collecting), then replace only read evidence
@@ -771,6 +621,160 @@ export function rereadChanges(store: ProjectStore, sessionId: Id, fileMetadataLi
 }
 
 /**
+ * Time span of a read file by device time: first time evidence; values marked as UTC in `timeZone`, unless the device
+ * recognizably writes local time into it (`local`, as `applyImport` decides for new devices).
+ */
+/** Where a read file lies on the timeline by its first piece of time evidence; `null` without evidence. */
+function getCandidatePlainDateTimeRange(
+  candidate: ImportCandidate,
+  timeZone: string | undefined,
+  local: boolean,
+): PlainDateTimeRange | null {
+  const firstEvidence = candidate.evidence[0];
+  if (!firstEvidence) return null;
+  const at =
+    firstEvidence.epochMs !== null && timeZone && !local
+      ? convertEpochMsToPlainDateTimeMs(firstEvidence.epochMs, timeZone)
+      : firstEvidence.plainDateTimeMs;
+  const startPlainDateTimeMs = at - firstEvidence.atMediaMs;
+  return { startPlainDateTimeMs, endPlainDateTimeMs: startPlainDateTimeMs + (candidate.durationMs ?? 0) };
+}
+
+/** First line of what an error tells development: for ffmpeg the start of the error output. */
+const getErrorLine = (error: unknown) => {
+  const text =
+    error instanceof FeldspurError
+      ? (error.detail ?? error.message)
+      : error instanceof Error
+        ? error.message
+        : String(error);
+  return text.split("\n")[0] ?? text;
+};
+
+/** Short reason for the log why a file or folder was not readable. */
+const getErrorReason = (error: unknown) => {
+  const code = (error as NodeJS.ErrnoException).code;
+  if (code === "ENOENT") return "not found";
+  if (code === "EACCES" || code === "EPERM") return "no read permission";
+  return getErrorLine(error);
+};
+
+/** All files under `paths`, each only once, even if paths overlap. */
+async function findFilesWithStats(paths: string[], options: ScanOptions = {}): Promise<Listed[]> {
+  const out: Listed[] = [];
+  let last = 0;
+  const reportListingProgress = () => {
+    const now = Date.now();
+    if (now - last < 150) return;
+    last = now;
+    options.onProgress?.({
+      phase: "listing",
+      done: 0,
+      total: out.length,
+      bytesDone: 0,
+      bytesTotal: 0,
+      path: out.at(-1)?.path ?? "",
+      reused: 0,
+      bytesReused: 0,
+      found: EMPTY_TALLY,
+    });
+  };
+  for (const givenPath of paths) await walk(givenPath, out, options, reportListingProgress);
+  const seen = new Set<string>();
+  return out.filter((file) => !seen.has(file.path) && !!seen.add(file.path));
+}
+
+/** Collect a file or folder (with all subfolders) into `out`; `found` reports each find for the progress. */
+async function walk(path: string, out: Listed[], options: ScanOptions, found: () => void): Promise<void> {
+  options.abortSignal?.throwIfAborted();
+  let stats;
+  try {
+    stats = await stat(path);
+  } catch (error) {
+    if (!options.onSkipped) throw error;
+    log("collect", `skipped ${path}: ${getErrorReason(error)}`);
+    options.onSkipped(path, E.fileUnreadable({ fileName: basename(path) }, { cause: error }));
+    return;
+  }
+  if (stats.isDirectory()) {
+    let entries: string[];
+    try {
+      entries = (await readdir(path)).sort((a, b) => a.localeCompare(b));
+    } catch (folderError) {
+      if (!options.onSkipped) throw folderError;
+      log("collect", `folder skipped ${path}: ${getErrorReason(folderError)}`);
+      options.onSkipped(path, E.folderUnreadable({ folderName: basename(path) }, { cause: folderError }));
+      return;
+    }
+    log("collect", `searches folder ${path} (${entries.length} entries)`);
+    for (const entryName of entries) {
+      if (isIgnored(entryName)) log("collect", `ignores ${join(path, entryName)} (system or sidecar file)`);
+      else await walk(join(path, entryName), out, options, found);
+    }
+  } else if (stats.isFile() && !isIgnored(basename(path))) {
+    out.push({ path: resolve(path), size: stats.size, mtimeMs: stats.mtimeMs });
+    found();
+  }
+}
+
+/** Letters at the start of the file name family: "C####.mp4" → "C", "IMG_########_######.jpg" → "IMG". */
+function getFamilyPrefix(family: string): string {
+  return (
+    family
+      .replace(/[#].*$/, "")
+      .replace(/\.[a-z0-9]{2,4}$/i, "")
+      // Do not strip trailing characters with “[…]+$”: that checks long runs of them quadratically.
+      .replace(/[^_\-\s.][_\-\s.]*$/, (lastCharacters) => lastCharacters[0]!)
+      .replace(/^[_\-\s.]+$/, "")
+  );
+}
+
+/** Time evidence of a file from metadata, EXIF and file name (before matching across all clips of a device). */
+function getTimeEvidence(fileName: string, probe: MediaProbe | null, exif: ImageExif | null): EvidenceDraft[] {
+  return [
+    ...(probe ? getEvidenceFromMediaTags(probe) : []),
+    ...getEvidenceFromExif(exif),
+    ...getEvidenceFromFilename(fileName),
+  ];
+}
+
+/** The page count of a PDF being collected; null if pdf.js cannot open it (it is collected all the same). */
+async function findPDFPageCount(path: string): Promise<number | null> {
+  try {
+    return await countPDFPages(path);
+  } catch (error) {
+    log("collect", `${basename(path)}: cannot count its pages: ${getErrorLine((error as Error).cause)}`);
+    return null;
+  }
+}
+
+/** One line for the log: what came out of reading a file. */
+function formatCandidate(candidate: ImportCandidate): string {
+  const times =
+    candidate.evidence.map((evidence) => `${evidence.kind} ${evidence.detail}`.trim()).join("; ") || "no time";
+  const warn = candidate.warnings.length
+    ? `, notes: ${candidate.warnings.map((warning) => IMPORT_WARNINGS[warning]).join("; ")}`
+    : "";
+  return `${candidate.kind}, device “${candidate.deviceLabel}”, SHA-256 ${candidate.sha256.slice(0, 12)}…, time: ${times}${warn}`;
+}
+
+/** What “Zeitbelege neu lesen” (re-read time evidence) would change, without writing it. */
+function rereadPlan(store: ProjectStore, sessionId: Id, fileMetadataList: SourceFileMetadata[]) {
+  // Here the device's id is the device key (`toCandidate`).
+  const settled = new Map(store.listDevices(sessionId).map((device) => [device.id, device.stampMeaning]));
+  const refined = refineClipTimes(
+    fileMetadataList.map((fileMetadata) => toCandidate(fileMetadata)),
+    (id) => settled.get(id) ?? "auto",
+  );
+  return planReplacements(
+    store,
+    sessionId,
+    fileMetadataList,
+    refined.map((candidate) => candidate.evidence),
+  );
+}
+
+/**
  * Already collected source in the form of a candidate, so `refineClipTimes` can include it. The device's id serves as
  * the device key (without device, the source's).
  */
@@ -791,22 +795,6 @@ const toCandidate = (
   warnings: [],
   pdfPageCount: null,
 });
-
-/** What “Zeitbelege neu lesen” (re-read time evidence) would change, without writing it. */
-function rereadPlan(store: ProjectStore, sessionId: Id, fileMetadataList: SourceFileMetadata[]) {
-  // Here the device's id is the device key (`toCandidate`).
-  const settled = new Map(store.listDevices(sessionId).map((device) => [device.id, device.stampMeaning]));
-  const refined = refineClipTimes(
-    fileMetadataList.map((fileMetadata) => toCandidate(fileMetadata)),
-    (id) => settled.get(id) ?? "auto",
-  );
-  return planReplacements(
-    store,
-    sessionId,
-    fileMetadataList,
-    refined.map((candidate) => candidate.evidence),
-  );
-}
 
 /**
  * Rebuild the time evidence of an already collected source from the stored metadata, without opening the file.
@@ -881,3 +869,16 @@ function planReplacements(
     };
   });
 }
+
+/** Two pieces of evidence with the same key count as the same (comparison old against freshly read). */
+const getEvidenceKey = (evidence: EvidenceDraft) =>
+  [
+    evidence.kind,
+    evidence.clock,
+    evidence.atMediaMs,
+    evidence.plainDateTimeMs,
+    evidence.epochMs ?? "",
+    evidence.uncertaintyMs,
+    evidence.detail,
+    evidence.raw,
+  ].join("|");

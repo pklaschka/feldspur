@@ -15,17 +15,6 @@ import { RecordingMediaPlayer } from "./recordingMediaPlayer.ts";
 import type { RecordingPlayerSession } from "./recordingMediaPlayerOptions.ts";
 import type { RecordingPlayer } from "./recordingPlayer.ts";
 
-/** What the player needs of the session, from its view. */
-function getRecordingPlayerSession(sessionView: SessionView, source: SourceView): RecordingPlayerSession {
-  return {
-    durationMs: source.durationMs,
-    startPlainDateTimeMs: source.startPlainDateTimeMs,
-    isOriginalMissing: source.file === "missing",
-    appliedVolume: getAppliedVolumeOfSource(source),
-    audioSourceCandidates: getAudioSourceCandidatesOfSession(sessionView, source),
-  };
-}
-
 /**
  * The player for the open recording: one per open recording, held by the room. It starts at the point the room's
  * store remembers for the recording (`positionMediaMsBySourceId`) with the tempo and the heard recording kept there.
@@ -79,6 +68,17 @@ export function useRecordingPlayer(sessionView: SessionView, source: SourceView 
     };
   }, [player]);
   return player;
+}
+
+/** What the player needs of the session, from its view. */
+function getRecordingPlayerSession(sessionView: SessionView, source: SourceView): RecordingPlayerSession {
+  return {
+    durationMs: source.durationMs,
+    startPlainDateTimeMs: source.startPlainDateTimeMs,
+    isOriginalMissing: source.file === "missing",
+    appliedVolume: getAppliedVolumeOfSource(source),
+    audioSourceCandidates: getAudioSourceCandidatesOfSession(sessionView, source),
+  };
 }
 
 /** Writes what the player stands at into the room's stores, where it differs from what they hold. */

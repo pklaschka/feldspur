@@ -56,27 +56,6 @@ export function Search(props: { project: ProjectInfo; open: boolean; onClose: ()
 }
 
 /**
- * The words the findable entries need, from the catalog, with the language they are in: `indexSession` keeps a
- * session's index for as long as that language stays the same.
- */
-function useSearchWords(): SearchWords {
-  const { t, i18n } = useLingui();
-  return {
-    language: i18n.locale,
-    untyped: t({
-      comment: "Search: in place of the text of a diary entry not typed yet",
-      message: "(noch nicht abgetippt)",
-    }),
-    done: t({ comment: "Search: appended to a work note that is ticked off", message: "erledigt" }),
-    episode: (episodeNumber) =>
-      t({
-        comment: "Search: short name of an episode; {episodeNumber}: its number",
-        message: `Episode ${episodeNumber}`,
-      }),
-  };
-}
-
-/**
  * The inside of the open search dialog: the field with the choice where to search, the hits, the line that says how
  * many there are, and the key hints. It holds the query, where to search and the active hit.
  */
@@ -228,6 +207,27 @@ function useSearchHits(
     SHOWN_HIT_LIMIT,
   );
   return { searchedSessions, searchResult, listedHits: getListedHits(searchResult.groups) };
+}
+
+/**
+ * The words the findable entries need, from the catalog, with the language they are in: `indexSession` keeps a
+ * session's index for as long as that language stays the same.
+ */
+function useSearchWords(): SearchWords {
+  const { t, i18n } = useLingui();
+  return {
+    language: i18n.locale,
+    untyped: t({
+      comment: "Search: in place of the text of a diary entry not typed yet",
+      message: "(noch nicht abgetippt)",
+    }),
+    done: t({ comment: "Search: appended to a work note that is ticked off", message: "erledigt" }),
+    episode: (episodeNumber) =>
+      t({
+        comment: "Search: short name of an episode; {episodeNumber}: its number",
+        message: `Episode ${episodeNumber}`,
+      }),
+  };
 }
 
 /**

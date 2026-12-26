@@ -26,17 +26,6 @@ export interface CitationParts {
   plainDateTimeMs: PlainDateTimeMs | null;
 }
 
-/** An ORCID at the end of a line, bare or as an address, with what separates it from the name. */
-const ORCID_PATTERN = /[\s,;]*(?:https?:\/\/orcid\.org\/)?\d{4}-\d{4}-\d{4}-\d{3}[\dX]\s*$/i;
-
-/** The names of the creators as entered, without their ORCIDs; empty lines are left out. */
-function getCreatorNames(creators: string | undefined): string[] {
-  return (creators ?? "")
-    .split("\n")
-    .map((line) => line.replace(ORCID_PATTERN, "").trim())
-    .filter((creatorName) => creatorName !== "");
-}
-
 /**
  * The citation of a moment: “{creators} ({year}): {session title}. Einsatztranskript, {montage ID}, {HH:MM:SS}.” The
  * creators stand as entered, separated by “; ”, first and last names are not reordered; if nobody is entered, the
@@ -49,4 +38,15 @@ export function formatMomentCitation(parts: CitationParts): string {
   const closedLead = /[.!?]$/.test(lead) ? lead : `${lead}.`;
   const momentText = parts.plainDateTimeMs === null ? "" : `, ${toPlainTimeString(parts.plainDateTimeMs)}`;
   return `${closedLead} Einsatztranskript, ${parts.montageId}${momentText}.`;
+}
+
+/** An ORCID at the end of a line, bare or as an address, with what separates it from the name. */
+const ORCID_PATTERN = /[\s,;]*(?:https?:\/\/orcid\.org\/)?\d{4}-\d{4}-\d{4}-\d{3}[\dX]\s*$/i;
+
+/** The names of the creators as entered, without their ORCIDs; empty lines are left out. */
+function getCreatorNames(creators: string | undefined): string[] {
+  return (creators ?? "")
+    .split("\n")
+    .map((line) => line.replace(ORCID_PATTERN, "").trim())
+    .filter((creatorName) => creatorName !== "");
 }

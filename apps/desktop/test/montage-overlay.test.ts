@@ -35,6 +35,12 @@ const createOverlayFrame = (overlayFrame: Partial<OverlayFrame>): OverlayFrame =
   ...overlayFrame,
 });
 
+function getWrittenTexts(overlayFrame: Partial<OverlayFrame>, header = HEADER) {
+  const { context2D, writtenTexts } = createNotingContext2D();
+  createMontageOverlayPainter(context2D, header, LAYOUT)(createOverlayFrame(overlayFrame));
+  return writtenTexts;
+}
+
 /** A canvas that notes what is written on it. */
 function createNotingContext2D() {
   const writtenTexts: { text: string; x: number; y: number }[] = [];
@@ -47,11 +53,6 @@ function createNotingContext2D() {
   return { context2D, writtenTexts };
 }
 
-function getWrittenTexts(overlayFrame: Partial<OverlayFrame>, header = HEADER) {
-  const { context2D, writtenTexts } = createNotingContext2D();
-  createMontageOverlayPainter(context2D, header, LAYOUT)(createOverlayFrame(overlayFrame));
-  return writtenTexts;
-}
 const getTexts = (...given: Parameters<typeof getWrittenTexts>) => getWrittenTexts(...given).map(({ text }) => text);
 
 describe("the bar at the top", () => {

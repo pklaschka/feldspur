@@ -93,51 +93,6 @@ export function makeAudio(
   );
 }
 
-/** Minimal EXIF (Make, Model, DateTimeOriginal) as an APP1 segment. */
-function createExifSegment(make: string, model: string, dateTimeOriginal: string): Buffer {
-  const toAscii = (text: string) => Buffer.from(`${text}\0`, "ascii");
-  const makeBytes = toAscii(make);
-  const modelBytes = toAscii(model);
-  const dateTimeOriginalBytes = toAscii(dateTimeOriginal);
-  // TIFF layout (little endian): header 8 | IFD0 (3 entries) | ExifIFD (1 entry) | data
-  const ifd0Size = 2 + 3 * 12 + 4;
-  const exifIfdSize = 2 + 1 * 12 + 4;
-  const ifd0 = 8;
-  const exifIfd = ifd0 + ifd0Size;
-  let data = exifIfd + exifIfdSize;
-  const tiff = Buffer.alloc(data + makeBytes.length + modelBytes.length + dateTimeOriginalBytes.length);
-  tiff.write("II", 0, "ascii");
-  tiff.writeUInt16LE(42, 2);
-  tiff.writeUInt32LE(ifd0, 4);
-  const writeEntry = (at: number, tag: number, type: number, count: number, value: number) => {
-    tiff.writeUInt16LE(tag, at);
-    tiff.writeUInt16LE(type, at + 2);
-    tiff.writeUInt32LE(count, at + 4);
-    tiff.writeUInt32LE(value, at + 8);
-  };
-  tiff.writeUInt16LE(3, ifd0);
-  const makeAt = data;
-  makeBytes.copy(tiff, data);
-  data += makeBytes.length;
-  const modelAt = data;
-  modelBytes.copy(tiff, data);
-  data += modelBytes.length;
-  const dtoAt = data;
-  dateTimeOriginalBytes.copy(tiff, data);
-  writeEntry(ifd0 + 2, 0x010f, 2, makeBytes.length, makeAt);
-  writeEntry(ifd0 + 14, 0x0110, 2, modelBytes.length, modelAt);
-  writeEntry(ifd0 + 26, 0x8769, 4, 1, exifIfd);
-  tiff.writeUInt32LE(0, ifd0 + 38);
-  tiff.writeUInt16LE(1, exifIfd);
-  writeEntry(exifIfd + 2, 0x9003, 2, dateTimeOriginalBytes.length, dtoAt);
-  tiff.writeUInt32LE(0, exifIfd + 14);
-  const payload = Buffer.concat([Buffer.from("Exif\0\0", "binary"), tiff]);
-  const head = Buffer.alloc(4);
-  head.writeUInt16BE(0xffe1, 0);
-  head.writeUInt16BE(payload.length + 2, 2);
-  return Buffer.concat([head, payload]);
-}
-
 export function makePhoto(
   path: string,
   color: string,
@@ -252,19 +207,6 @@ export function makeFieldDay(folder: string) {
   writeFileSync(join(folder, "Kamera", "C0012M01.XML"), "<x/>");
 }
 
-/** Expression for FFmpeg aevalsrc: room noise, speech sections (tones), claps. */
-function formatAudioExpression(options: { talk?: [number, number][]; claps?: number[] }): string {
-  const noise = "0.003*(random(0)-0.5)";
-  const talkExpressions = (options.talk ?? []).map(
-    ([fromSeconds, toSeconds]) => `between(t,${fromSeconds},${toSeconds})*lt(mod(t,4),2)*0.3*sin(2*PI*220*t)`,
-  );
-  const claps = (options.claps ?? []).map(
-    (clapSeconds) =>
-      `if(between(t,${clapSeconds},${clapSeconds + 0.2}),0.9*(random(1)-0.5)*exp(-(t-${clapSeconds})*40),0)`,
-  );
-  return [noise, ...talkExpressions, ...claps].join("+");
-}
-
 export function makeSyncAudio(
   path: string,
   options: { seconds: number; creationTime?: string; talk?: [number, number][]; claps?: number[] },
@@ -323,6 +265,64 @@ export function makeSyncDay(folder: string) {
   makeSyncVideo(join(folder, "C0001.MP4"), { seconds: 30, creationTime: "2026-09-14T08:18:47.000000Z", claps: [20] });
   // Clip 2: real time 10:23:00 (= recorder 480 s), camera shows 10:25:47. Clap at 22.5 s.
   makeSyncVideo(join(folder, "C0002.MP4"), { seconds: 30, creationTime: "2026-09-14T08:25:47.000000Z", claps: [22.5] });
+}
+
+/** Minimal EXIF (Make, Model, DateTimeOriginal) as an APP1 segment. */
+function createExifSegment(make: string, model: string, dateTimeOriginal: string): Buffer {
+  const toAscii = (text: string) => Buffer.from(`${text}\0`, "ascii");
+  const makeBytes = toAscii(make);
+  const modelBytes = toAscii(model);
+  const dateTimeOriginalBytes = toAscii(dateTimeOriginal);
+  // TIFF layout (little endian): header 8 | IFD0 (3 entries) | ExifIFD (1 entry) | data
+  const ifd0Size = 2 + 3 * 12 + 4;
+  const exifIfdSize = 2 + 1 * 12 + 4;
+  const ifd0 = 8;
+  const exifIfd = ifd0 + ifd0Size;
+  let data = exifIfd + exifIfdSize;
+  const tiff = Buffer.alloc(data + makeBytes.length + modelBytes.length + dateTimeOriginalBytes.length);
+  tiff.write("II", 0, "ascii");
+  tiff.writeUInt16LE(42, 2);
+  tiff.writeUInt32LE(ifd0, 4);
+  const writeEntry = (at: number, tag: number, type: number, count: number, value: number) => {
+    tiff.writeUInt16LE(tag, at);
+    tiff.writeUInt16LE(type, at + 2);
+    tiff.writeUInt32LE(count, at + 4);
+    tiff.writeUInt32LE(value, at + 8);
+  };
+  tiff.writeUInt16LE(3, ifd0);
+  const makeAt = data;
+  makeBytes.copy(tiff, data);
+  data += makeBytes.length;
+  const modelAt = data;
+  modelBytes.copy(tiff, data);
+  data += modelBytes.length;
+  const dtoAt = data;
+  dateTimeOriginalBytes.copy(tiff, data);
+  writeEntry(ifd0 + 2, 0x010f, 2, makeBytes.length, makeAt);
+  writeEntry(ifd0 + 14, 0x0110, 2, modelBytes.length, modelAt);
+  writeEntry(ifd0 + 26, 0x8769, 4, 1, exifIfd);
+  tiff.writeUInt32LE(0, ifd0 + 38);
+  tiff.writeUInt16LE(1, exifIfd);
+  writeEntry(exifIfd + 2, 0x9003, 2, dateTimeOriginalBytes.length, dtoAt);
+  tiff.writeUInt32LE(0, exifIfd + 14);
+  const payload = Buffer.concat([Buffer.from("Exif\0\0", "binary"), tiff]);
+  const head = Buffer.alloc(4);
+  head.writeUInt16BE(0xffe1, 0);
+  head.writeUInt16BE(payload.length + 2, 2);
+  return Buffer.concat([head, payload]);
+}
+
+/** Expression for FFmpeg aevalsrc: room noise, speech sections (tones), claps. */
+function formatAudioExpression(options: { talk?: [number, number][]; claps?: number[] }): string {
+  const noise = "0.003*(random(0)-0.5)";
+  const talkExpressions = (options.talk ?? []).map(
+    ([fromSeconds, toSeconds]) => `between(t,${fromSeconds},${toSeconds})*lt(mod(t,4),2)*0.3*sin(2*PI*220*t)`,
+  );
+  const claps = (options.claps ?? []).map(
+    (clapSeconds) =>
+      `if(between(t,${clapSeconds},${clapSeconds + 0.2}),0.9*(random(1)-0.5)*exp(-(t-${clapSeconds})*40),0)`,
+  );
+  return [noise, ...talkExpressions, ...claps].join("+");
 }
 
 /**

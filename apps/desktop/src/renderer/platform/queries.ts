@@ -237,26 +237,6 @@ export function setSessionView(
   );
 }
 
-/** Puts the view into the cache and brings along what depends on it: comparisons, preview, the list of sessions. */
-function insertSessionView(client: QueryClient, sessionId: string, sessionView: SessionView): void {
-  client.setQueryData(getSessionViewKey(sessionId), sessionView);
-  // Any change of the session can make its last export stale, or current again after undo.
-  void client.invalidateQueries({ queryKey: getExportComparisonKey(sessionId) });
-  invalidateSessionPreview(client, sessionId);
-  const project = client.getQueryData<ProjectInfo | null>(PROJECT_KEY);
-  const listedSession = project?.sessions.find((session) => session.id === sessionView.session.id);
-  if (!project || !listedSession || listedSession.date === sessionView.session.date) return;
-  setProject(client, {
-    ...project,
-    // In the order of their dates, as the main process lists them.
-    sessions: project.sessions
-      .map((session) => (session === listedSession ? sessionView.session : session))
-      .toSorted((a, b) => a.date.localeCompare(b.date)),
-  });
-}
-
-const getSessionViewKey = (sessionId: string) => [SESSION_KEY, sessionId, "view"] as const;
-
 /**
  * Forgets everything the cache holds for a deleted session: its view, its envelopes, and the notes that live only in
  * the cache (how collecting and the check of the originals ended, why the analysis failed). The broad prefix is meant
@@ -266,8 +246,6 @@ const getSessionViewKey = (sessionId: string) => [SESSION_KEY, sessionId, "view"
 export function removeSessionQueries(client: QueryClient, sessionId: string): void {
   client.removeQueries({ queryKey: [SESSION_KEY, sessionId] });
 }
-
-const getEnvelopesKey = (sessionId: string) => [SESSION_KEY, sessionId, "envelopes"] as const;
 
 /**
  * The envelopes of a session's analysed sound tracks, by the id of their source: how loud each recording is over its
@@ -296,8 +274,6 @@ export function invalidateEnvelopes(client: QueryClient, sessionId: string): voi
   invalidateSessionPreview(client, sessionId);
 }
 
-const getSessionPreviewKey = (sessionId: string) => [SESSION_KEY, sessionId, "preview"] as const;
-
 /**
  * What the room “Vorschau” shows of a session: the viewer and the montage for playing from the originals. It holds
  * what the whole session looks like, including things that change elsewhere (names of researchers, details of the
@@ -316,11 +292,6 @@ export function getSessionPreviewQuery(platform: Platform, sessionId: string, mo
     placeholderData: (previousSessionPreview, previousQuery) =>
       previousQuery?.queryKey[1] === sessionId ? previousSessionPreview : undefined,
   });
-}
-
-/** Marks a session's preview as out of date, with and without skipped gaps; a shown one is asked for again at once. */
-function invalidateSessionPreview(client: QueryClient, sessionId: string): void {
-  void client.invalidateQueries({ queryKey: getSessionPreviewKey(sessionId) });
 }
 
 /**
@@ -344,4 +315,33 @@ export function getWaveformPeaksQuery(
 /** The whole of one session as the UI shows it: sources, transcript, diary, notes, episodes. */
 export function getSessionViewQuery(platform: Platform, sessionId: string) {
   return queryOptions({ queryKey: getSessionViewKey(sessionId), queryFn: () => platform.getSession(sessionId) });
+}
+
+/** Puts the view into the cache and brings along what depends on it: comparisons, preview, the list of sessions. */
+function insertSessionView(client: QueryClient, sessionId: string, sessionView: SessionView): void {
+  client.setQueryData(getSessionViewKey(sessionId), sessionView);
+  // Any change of the session can make its last export stale, or current again after undo.
+  void client.invalidateQueries({ queryKey: getExportComparisonKey(sessionId) });
+  invalidateSessionPreview(client, sessionId);
+  const project = client.getQueryData<ProjectInfo | null>(PROJECT_KEY);
+  const listedSession = project?.sessions.find((session) => session.id === sessionView.session.id);
+  if (!project || !listedSession || listedSession.date === sessionView.session.date) return;
+  setProject(client, {
+    ...project,
+    // In the order of their dates, as the main process lists them.
+    sessions: project.sessions
+      .map((session) => (session === listedSession ? sessionView.session : session))
+      .toSorted((a, b) => a.date.localeCompare(b.date)),
+  });
+}
+
+const getSessionViewKey = (sessionId: string) => [SESSION_KEY, sessionId, "view"] as const;
+
+const getEnvelopesKey = (sessionId: string) => [SESSION_KEY, sessionId, "envelopes"] as const;
+
+const getSessionPreviewKey = (sessionId: string) => [SESSION_KEY, sessionId, "preview"] as const;
+
+/** Marks a session's preview as out of date, with and without skipped gaps; a shown one is asked for again at once. */
+function invalidateSessionPreview(client: QueryClient, sessionId: string): void {
+  void client.invalidateQueries({ queryKey: getSessionPreviewKey(sessionId) });
 }

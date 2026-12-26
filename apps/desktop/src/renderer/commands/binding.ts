@@ -26,26 +26,6 @@ export function getCurrentPlatform(): KeyPlatform {
 const MENU_SELECTOR = "[role='menu']";
 
 /**
- * Whether a dialog is open: it makes the page behind it unreachable, so the page's commands wait. Asked through the
- * list of dialogs the browser keeps, not through a selector: one key press asks once per bound key, and a selector
- * walks the whole page each time. With thousands of rows on it (a long transcript) that took longer than a frame per
- * typed character.
- */
-function isDialogOpen(): boolean {
-  for (const dialog of document.getElementsByTagName("dialog")) if (dialog.open) return true;
-  return false;
-}
-
-/**
- * Whether a dialog is open or a menu has the focus, so the commands' keys wait. Keys within text fields, on buttons
- * and in the navigation of menus the library leaves to the control already (`ignoreInputs`); Esc has
- * `useEscapeCommand`.
- */
-function isKeyHeldByOverlay(): boolean {
-  return isDialogOpen() || document.activeElement?.closest(MENU_SELECTOR) != null;
-}
-
-/**
  * Binds all command keys to the window and returns the function for unbinding. Every registered command is bound, even
  * if it does not currently apply: then the binding does not fire and the key stays with the browser. Nor does it fire
  * while a dialog is open or a menu has the focus. Registration in `define.ts` rules out overlaps.
@@ -109,4 +89,24 @@ export function getKeyParts(key: string, platform: KeyPlatform, layout: LayoutMa
 /** Value for `aria-keyshortcuts`. */
 export function getAriaKeys(key: string, platform: KeyPlatform, layout: LayoutMap): string | undefined {
   return formatForAria(key as RegisterableHotkey, { platform, ...(layout ? { layoutMap: layout } : {}) });
+}
+
+/**
+ * Whether a dialog is open or a menu has the focus, so the commands' keys wait. Keys within text fields, on buttons
+ * and in the navigation of menus the library leaves to the control already (`ignoreInputs`); Esc has
+ * `useEscapeCommand`.
+ */
+function isKeyHeldByOverlay(): boolean {
+  return isDialogOpen() || document.activeElement?.closest(MENU_SELECTOR) != null;
+}
+
+/**
+ * Whether a dialog is open: it makes the page behind it unreachable, so the page's commands wait. Asked through the
+ * list of dialogs the browser keeps, not through a selector: one key press asks once per bound key, and a selector
+ * walks the whole page each time. With thousands of rows on it (a long transcript) that took longer than a frame per
+ * typed character.
+ */
+function isDialogOpen(): boolean {
+  for (const dialog of document.getElementsByTagName("dialog")) if (dialog.open) return true;
+  return false;
 }

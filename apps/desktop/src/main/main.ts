@@ -36,69 +36,6 @@ import { closeWhenSystemSessionEnds, saveBeforeClosing } from "./window-closing.
 import { recoverWindow } from "./window-recovery.ts";
 
 /**
- * App icon for the window (Linux/Windows) and “About Feldspur”: in the package under resources/, during development
- * from packaging/.
- */
-function findAppIcon(): string | undefined {
-  const candidates = [
-    join(process.resourcesPath ?? "", "icon.png"),
-    join(app.getAppPath(), "..", "..", "packaging", "icon.png"),
-  ];
-  return candidates.find((candidatePath) => existsSync(candidatePath));
-}
-
-/**
- * The address of the Vite server while developing (`vp run dev` sets `FELDSPUR_DEV_URL`), otherwise `undefined`. The
- * packaged app ignores the variable: the window has the preload's access to files and must never show a page from
- * elsewhere.
- */
-function getDevServerUrl(): string | undefined {
-  return app.isPackaged ? undefined : process.env.FELDSPUR_DEV_URL;
-}
-
-/** The texts of a question before the window closes or another project opens. */
-type LeavingQuestionTexts = Record<"stayButton" | "leaveButton" | "message" | "detail", NativeTextKey>;
-
-/** Asks in a system message box whether what `window` shows is left; staying is what Enter and Escape do. */
-function isLeavingConfirmed(
-  window: BrowserWindow,
-  { stayButton, leaveButton, message, detail }: LeavingQuestionTexts,
-): boolean {
-  // The question belongs to the window and would wait unseen with a minimized one.
-  if (window.isMinimized()) window.restore();
-  const buttonIndex = dialog.showMessageBoxSync(window, {
-    type: "warning",
-    buttons: [getNativeText(stayButton), getNativeText(leaveButton)],
-    defaultId: 0,
-    cancelId: 0,
-    message: getNativeText(message),
-    detail: getNativeText(detail),
-  });
-  return buttonIndex === 1;
-}
-
-/** The texts of a question about a page that crashed or hangs. */
-type RecoveryQuestionTexts = Record<"yesButton" | "noButton" | "message" | "detail", NativeTextKey>;
-
-/** Asks in a system message box about the page of `window`; Escape means no, and so does `abortSignal`, which closes it. */
-async function askInMessageBox(
-  window: BrowserWindow,
-  { yesButton, noButton, message, detail }: RecoveryQuestionTexts,
-  abortSignal?: AbortSignal,
-): Promise<boolean> {
-  const { response } = await dialog.showMessageBox(window, {
-    type: "warning",
-    buttons: [getNativeText(yesButton), getNativeText(noButton)],
-    defaultId: 0,
-    cancelId: 1,
-    message: getNativeText(message),
-    detail: getNativeText(detail),
-    ...(abortSignal && { signal: abortSignal }),
-  });
-  return response === 0;
-}
-
-/**
  * The app's single window. The UI runs in the sandbox without Node; during development it comes from the Vite server
  * (`getDevServerUrl`), otherwise from `out/renderer`.
  */
@@ -183,6 +120,69 @@ function createWindow(): void {
   const devUrl = getDevServerUrl();
   if (devUrl) void window.loadURL(devUrl);
   else void window.loadFile(join(__dirname, "..", "renderer", "index.html"));
+}
+
+/**
+ * App icon for the window (Linux/Windows) and “About Feldspur”: in the package under resources/, during development
+ * from packaging/.
+ */
+function findAppIcon(): string | undefined {
+  const candidates = [
+    join(process.resourcesPath ?? "", "icon.png"),
+    join(app.getAppPath(), "..", "..", "packaging", "icon.png"),
+  ];
+  return candidates.find((candidatePath) => existsSync(candidatePath));
+}
+
+/**
+ * The address of the Vite server while developing (`vp run dev` sets `FELDSPUR_DEV_URL`), otherwise `undefined`. The
+ * packaged app ignores the variable: the window has the preload's access to files and must never show a page from
+ * elsewhere.
+ */
+function getDevServerUrl(): string | undefined {
+  return app.isPackaged ? undefined : process.env.FELDSPUR_DEV_URL;
+}
+
+/** The texts of a question before the window closes or another project opens. */
+type LeavingQuestionTexts = Record<"stayButton" | "leaveButton" | "message" | "detail", NativeTextKey>;
+
+/** Asks in a system message box whether what `window` shows is left; staying is what Enter and Escape do. */
+function isLeavingConfirmed(
+  window: BrowserWindow,
+  { stayButton, leaveButton, message, detail }: LeavingQuestionTexts,
+): boolean {
+  // The question belongs to the window and would wait unseen with a minimized one.
+  if (window.isMinimized()) window.restore();
+  const buttonIndex = dialog.showMessageBoxSync(window, {
+    type: "warning",
+    buttons: [getNativeText(stayButton), getNativeText(leaveButton)],
+    defaultId: 0,
+    cancelId: 0,
+    message: getNativeText(message),
+    detail: getNativeText(detail),
+  });
+  return buttonIndex === 1;
+}
+
+/** The texts of a question about a page that crashed or hangs. */
+type RecoveryQuestionTexts = Record<"yesButton" | "noButton" | "message" | "detail", NativeTextKey>;
+
+/** Asks in a system message box about the page of `window`; Escape means no, and so does `abortSignal`, which closes it. */
+async function askInMessageBox(
+  window: BrowserWindow,
+  { yesButton, noButton, message, detail }: RecoveryQuestionTexts,
+  abortSignal?: AbortSignal,
+): Promise<boolean> {
+  const { response } = await dialog.showMessageBox(window, {
+    type: "warning",
+    buttons: [getNativeText(yesButton), getNativeText(noButton)],
+    defaultId: 0,
+    cancelId: 1,
+    message: getNativeText(message),
+    detail: getNativeText(detail),
+    ...(abortSignal && { signal: abortSignal }),
+  });
+  return response === 0;
 }
 
 setToolPaths(

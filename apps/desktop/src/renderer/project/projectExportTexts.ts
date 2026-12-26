@@ -13,10 +13,6 @@ export const NOTHING_TO_EXPORT_TEXT = {
   // lingui-reset
 } as const satisfies Record<NothingToExportReason, MessageDescriptor>;
 
-/** Whether the export folder could not be used at all, so that no session was begun. */
-export const isNotBegun = ({ exportFolderError, sessions }: ProjectExportOutcome): boolean =>
-  exportFolderError !== null && sessions.every(({ outcome }) => outcome.outcomeKind === "pending");
-
 /** What the export of all sessions came to, in one line, untranslated. */
 export function getProjectExportOutcomeTitle(projectExportOutcome: ProjectExportOutcome): MessageDescriptor {
   if (projectExportOutcome.isComplete)
@@ -40,3 +36,7 @@ export function getProjectExportOutcomeTitle(projectExportOutcome: ProjectExport
     message: "Nicht alle Einsätze sind fertig geworden",
   });
 }
+
+/** Whether the export folder could not be used at all, so that no session was begun. */
+export const isNotBegun = ({ exportFolderError, sessions }: ProjectExportOutcome): boolean =>
+  exportFolderError !== null && sessions.every(({ outcome }) => outcome.outcomeKind === "pending");

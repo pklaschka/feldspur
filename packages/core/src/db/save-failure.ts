@@ -46,11 +46,6 @@ const E = defineErrors("core/db/save", {
 /** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
 export type SaveErrors = ErrorsOf<typeof E>;
 
-/** Whether the SQLite result code `code` (primary or extended) belongs to one of `primaryCodes`. */
-function isAmong(code: string, primaryCodes: readonly string[]): boolean {
-  return primaryCodes.some((primaryCode) => code === primaryCode || code.startsWith(`${primaryCode}_`));
-}
-
 /** Why the storage refused a write, read from the error SQLite threw; null for any other error. */
 export function findSaveFailure(error: unknown): SaveFailure | null {
   const code = (error as { code?: unknown } | null)?.code;
@@ -83,4 +78,9 @@ export function findChangeNotSavedValues(error: unknown): ChangeNotSavedValues |
   if (!E.changeNotSaved.is(error)) return null;
   const { stepLabel, path, failure } = error.params;
   return { stepLabel: String(stepLabel), path: String(path), failure: failure as SaveFailure };
+}
+
+/** Whether the SQLite result code `code` (primary or extended) belongs to one of `primaryCodes`. */
+function isAmong(code: string, primaryCodes: readonly string[]): boolean {
+  return primaryCodes.some((primaryCode) => code === primaryCode || code.startsWith(`${primaryCode}_`));
 }

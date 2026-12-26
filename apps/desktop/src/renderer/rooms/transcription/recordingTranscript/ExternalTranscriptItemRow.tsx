@@ -17,30 +17,6 @@ export interface ExternalTranscriptItemRowProps {
   externalTranscriptItem: ExternalTranscriptItem;
 }
 
-/** Offers the way back to the open recording at the place a row leads to (`JumpOriginBar`). */
-const rememberJumpOrigin = (source: SourceView) =>
-  transcription.send({ type: "rememberJumpOrigin", sourceId: source.id });
-
-/**
- * Whether two rows show the same thing: the parts of the item are compared, the item itself is built anew each time.
- */
-function isSameExternalTranscriptItemRow(
-  before: ExternalTranscriptItemRowProps,
-  after: ExternalTranscriptItemRowProps,
-): boolean {
-  const beforeItem = before.externalTranscriptItem;
-  const afterItem = after.externalTranscriptItem;
-  if (before.sessionId !== after.sessionId || before.source !== after.source) return false;
-  if (beforeItem.kind !== afterItem.kind || beforeItem.atMediaMs !== afterItem.atMediaMs) return false;
-  if (beforeItem.kind === "diaryEntry")
-    return afterItem.kind === "diaryEntry" && beforeItem.diaryEntry === afterItem.diaryEntry;
-  if (beforeItem.source !== (afterItem as typeof beforeItem).source) return false;
-  return (
-    beforeItem.kind !== "externalTranscriptLine" ||
-    beforeItem.transcriptLine === (afterItem as typeof beforeItem).transcriptLine
-  );
-}
-
 /**
  * A row of the list of lines for something of another track (“Andere Spuren”), set between the recording's own lines
  * and drawn muted: another recording that begins, a line of it, a photo, or a diary entry, with its time, the short
@@ -102,6 +78,30 @@ export const ExternalTranscriptItemRow = memo(function ExternalTranscriptItemRow
     </li>
   );
 }, isSameExternalTranscriptItemRow);
+
+/** Offers the way back to the open recording at the place a row leads to (`JumpOriginBar`). */
+const rememberJumpOrigin = (source: SourceView) =>
+  transcription.send({ type: "rememberJumpOrigin", sourceId: source.id });
+
+/**
+ * Whether two rows show the same thing: the parts of the item are compared, the item itself is built anew each time.
+ */
+function isSameExternalTranscriptItemRow(
+  before: ExternalTranscriptItemRowProps,
+  after: ExternalTranscriptItemRowProps,
+): boolean {
+  const beforeItem = before.externalTranscriptItem;
+  const afterItem = after.externalTranscriptItem;
+  if (before.sessionId !== after.sessionId || before.source !== after.source) return false;
+  if (beforeItem.kind !== afterItem.kind || beforeItem.atMediaMs !== afterItem.atMediaMs) return false;
+  if (beforeItem.kind === "diaryEntry")
+    return afterItem.kind === "diaryEntry" && beforeItem.diaryEntry === afterItem.diaryEntry;
+  if (beforeItem.source !== (afterItem as typeof beforeItem).source) return false;
+  return (
+    beforeItem.kind !== "externalTranscriptLine" ||
+    beforeItem.transcriptLine === (afterItem as typeof beforeItem).transcriptLine
+  );
+}
 
 /** What stands in every such row: its time, the short label of where it comes from in that kind's colour, its text. */
 function ExternalTranscriptItemCells(props: {

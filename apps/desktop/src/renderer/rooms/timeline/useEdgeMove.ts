@@ -34,15 +34,6 @@ interface MovingEdge {
   plainDateTimeMs: number;
 }
 
-/** The episode as it is to be shown: with the boundary on its way at its new place. */
-function getShownEpisode(episode: EpisodeView, movingEdge: MovingEdge | null): EpisodeView {
-  return {
-    ...episode,
-    ...(movingEdge?.edge === "start" && { startPlainDateTimeMs: movingEdge.plainDateTimeMs }),
-    ...(movingEdge?.edge === "end" && { endPlainDateTimeMs: movingEdge.plainDateTimeMs }),
-  };
-}
-
 /**
  * Moving the boundaries of one episode by its grips: dragging a grip moves its boundary, as do ← and → on it (ten
  * seconds, with Shift a minute); Esc while dragging puts it back. The episode follows the grip at once and keeps the
@@ -113,4 +104,13 @@ export function useEdgeMove({ episode, axisRange, viewport, onMoveEdge }: EdgeMo
     },
   });
   return { shownEpisode, isMoving: movingEdge !== null, getGripHandlers };
+}
+
+/** The episode as it is to be shown: with the boundary on its way at its new place. */
+function getShownEpisode(episode: EpisodeView, movingEdge: MovingEdge | null): EpisodeView {
+  return {
+    ...episode,
+    ...(movingEdge?.edge === "start" && { startPlainDateTimeMs: movingEdge.plainDateTimeMs }),
+    ...(movingEdge?.edge === "end" && { endPlainDateTimeMs: movingEdge.plainDateTimeMs }),
+  };
 }

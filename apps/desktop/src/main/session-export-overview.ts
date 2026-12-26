@@ -92,15 +92,6 @@ export function findNothingToExportReason(
   return hasMaterial ? sessionExportability : "noMaterial";
 }
 
-/** Size of a file of an export: as noted at the export, for older ones as it is now; 0 if neither is known. */
-function getExportFileSizeBytes({ folder, fileStamps }: ExportRecord, fileName: string): number {
-  return (
-    getSizeBytesFromStamp(fileStamps[fileName]) ??
-    statSync(join(folder, fileName), { throwIfNoEntry: false })?.size ??
-    0
-  );
-}
-
 /**
  * Which part of a montage ID (`FS-XXXX-XXXX-XXXX`: two blocks for the video, one for the text) differs. An export from
  * before the ID was kept differs in both: nothing says that a part of it is still the same.
@@ -113,100 +104,6 @@ export function getMontageIdChange(exportedMontageId: string, montageId: string)
     videoBlocks: exportedBlocks.videoBlocks !== blocks.videoBlocks,
     textBlock: exportedBlocks.textBlock !== blocks.textBlock,
   };
-}
-
-/** Size of an export per kind of file. */
-function getSizeBytesByExportFileKind(exportRecord: ExportRecord): LastSessionExport["sizeBytesByExportFileKind"] {
-  const sizeBytesByExportFileKind: LastSessionExport["sizeBytesByExportFileKind"] = {};
-  for (const fileName of exportRecord.files) {
-    const exportFileKind = getExportFileKind(fileName);
-    if (exportFileKind)
-      sizeBytesByExportFileKind[exportFileKind] =
-        (sizeBytesByExportFileKind[exportFileKind] ?? 0) + getExportFileSizeBytes(exportRecord, fileName);
-  }
-  return sizeBytesByExportFileKind;
-}
-
-/** An export of a session as the room shows it; null for none. */
-function getLastSessionExport(
-  store: ProjectStore,
-  sessionId: string,
-  sessionTranscript: SessionTranscript,
-  exportRecord: ExportRecord | null,
-): LastSessionExport | null {
-  const exportStatus = getExportStatus(store, sessionId, exportRecord, sessionTranscript);
-  if (!exportStatus) return null;
-  const { lastExport, staleReasons, missingFileNames } = exportStatus;
-  const exportFileKindsInFolder = lastExport.files
-    .filter((fileName) => !missingFileNames.includes(fileName))
-    .flatMap((fileName) => getExportFileKind(fileName) ?? []);
-  return {
-    exportedAt: lastExport.exportedAt,
-    folder: lastExport.folder,
-    montageId: lastExport.montageId,
-    fileCount: lastExport.files.length,
-    totalSizeBytes: lastExport.files.reduce(
-      (byteSum, fileName) => byteSum + getExportFileSizeBytes(lastExport, fileName),
-      0,
-    ),
-    sizeBytesByExportFileKind: getSizeBytesByExportFileKind(lastExport),
-    tookDurationMs: lastExport.tookDurationMs,
-    exportFileKindsInFolder: [...new Set(exportFileKindsInFolder)],
-    missingFileNames,
-    staleReasons,
-    montageIdChange: getMontageIdChange(lastExport.montageId, sessionTranscript.header.montageId),
-  };
-}
-
-/**
- * The session's last export into the export folder, and its last one at all if that went elsewhere: a folder the person
- * chose anew holds nothing of the session yet, whatever lies in the one before.
- */
-function findLastExportRecords(store: ProjectStore, sessionId: string, sessionExportFolder: string | null) {
-  const newestRecord = store.getExportRecord(sessionId);
-  if (sessionExportFolder === null) return { recordInFolder: newestRecord, recordElsewhere: null };
-  const exportFolder = dirname(sessionExportFolder);
-  const recordInFolder = findExportRecordInFolder(store, sessionId, {
-    exportFolder,
-    getSessionExportFolder: () => sessionExportFolder,
-  });
-  const isElsewhere =
-    newestRecord !== null && !isSamePath(dirname(newestRecord.folder), exportFolder) && isFolder(newestRecord.folder);
-  return { recordInFolder, recordElsewhere: isElsewhere ? newestRecord : null };
-}
-
-/** Whether two folders are the same one, however they are spelled; two that are not chosen (null) are the same too. */
-const isSameFolder = (folderA: string | null, folderB: string | null): boolean =>
-  folderA === null || folderB === null ? folderA === folderB : isSamePath(folderA, folderB);
-
-/**
- * Which export of the overview how the session's last export ended is about, by the folders. An export that stopped is
- * about the next one as long as that goes into the same folder: another folder is a new start, whether chosen for good
- * or for this one time. One that was written is about the last export as long as the project's export folder is the one
- * it started with.
- */
-function findOutcomeMatch(
-  sessionId: string,
-  folders: {
-    projectExportFolder: string | null;
-    targetExportFolder: string | null;
-    lastExportFolder: string | null;
-    lastExportElsewhereFolder: string | null;
-  },
-): SessionExportOutcomeMatch | null {
-  const sessionExportOutcome = getSessionExportOutcome(sessionId);
-  if (!sessionExportOutcome) return null;
-  const { outcomeId: matchedOutcomeId, startDefaults } = sessionExportOutcome;
-  if (sessionExportOutcome.outcomeKind !== "written")
-    return isSameFolder(sessionExportOutcome.targetExportFolder, folders.targetExportFolder)
-      ? { matchedOutcomeId, matchedExport: "nextExport" }
-      : null;
-  if (!isSameFolder(startDefaults.exportFolder, folders.projectExportFolder)) return null;
-  if (isSameFolder(sessionExportOutcome.folder, folders.lastExportFolder))
-    return { matchedOutcomeId, matchedExport: "lastExport" };
-  if (isSameFolder(sessionExportOutcome.folder, folders.lastExportElsewhereFolder))
-    return { matchedOutcomeId, matchedExport: "lastExportElsewhere" };
-  return null;
 }
 
 /** Everything the room “Ausgabe” shows of a session while no export of it runs. */
@@ -260,3 +157,106 @@ export function getSessionExportOverview(store: ProjectStore, sessionId: string)
     }),
   };
 }
+
+/** An export of a session as the room shows it; null for none. */
+function getLastSessionExport(
+  store: ProjectStore,
+  sessionId: string,
+  sessionTranscript: SessionTranscript,
+  exportRecord: ExportRecord | null,
+): LastSessionExport | null {
+  const exportStatus = getExportStatus(store, sessionId, exportRecord, sessionTranscript);
+  if (!exportStatus) return null;
+  const { lastExport, staleReasons, missingFileNames } = exportStatus;
+  const exportFileKindsInFolder = lastExport.files
+    .filter((fileName) => !missingFileNames.includes(fileName))
+    .flatMap((fileName) => getExportFileKind(fileName) ?? []);
+  return {
+    exportedAt: lastExport.exportedAt,
+    folder: lastExport.folder,
+    montageId: lastExport.montageId,
+    fileCount: lastExport.files.length,
+    totalSizeBytes: lastExport.files.reduce(
+      (byteSum, fileName) => byteSum + getExportFileSizeBytes(lastExport, fileName),
+      0,
+    ),
+    sizeBytesByExportFileKind: getSizeBytesByExportFileKind(lastExport),
+    tookDurationMs: lastExport.tookDurationMs,
+    exportFileKindsInFolder: [...new Set(exportFileKindsInFolder)],
+    missingFileNames,
+    staleReasons,
+    montageIdChange: getMontageIdChange(lastExport.montageId, sessionTranscript.header.montageId),
+  };
+}
+
+/** Size of a file of an export: as noted at the export, for older ones as it is now; 0 if neither is known. */
+function getExportFileSizeBytes({ folder, fileStamps }: ExportRecord, fileName: string): number {
+  return (
+    getSizeBytesFromStamp(fileStamps[fileName]) ??
+    statSync(join(folder, fileName), { throwIfNoEntry: false })?.size ??
+    0
+  );
+}
+
+/** Size of an export per kind of file. */
+function getSizeBytesByExportFileKind(exportRecord: ExportRecord): LastSessionExport["sizeBytesByExportFileKind"] {
+  const sizeBytesByExportFileKind: LastSessionExport["sizeBytesByExportFileKind"] = {};
+  for (const fileName of exportRecord.files) {
+    const exportFileKind = getExportFileKind(fileName);
+    if (exportFileKind)
+      sizeBytesByExportFileKind[exportFileKind] =
+        (sizeBytesByExportFileKind[exportFileKind] ?? 0) + getExportFileSizeBytes(exportRecord, fileName);
+  }
+  return sizeBytesByExportFileKind;
+}
+
+/**
+ * The session's last export into the export folder, and its last one at all if that went elsewhere: a folder the person
+ * chose anew holds nothing of the session yet, whatever lies in the one before.
+ */
+function findLastExportRecords(store: ProjectStore, sessionId: string, sessionExportFolder: string | null) {
+  const newestRecord = store.getExportRecord(sessionId);
+  if (sessionExportFolder === null) return { recordInFolder: newestRecord, recordElsewhere: null };
+  const exportFolder = dirname(sessionExportFolder);
+  const recordInFolder = findExportRecordInFolder(store, sessionId, {
+    exportFolder,
+    getSessionExportFolder: () => sessionExportFolder,
+  });
+  const isElsewhere =
+    newestRecord !== null && !isSamePath(dirname(newestRecord.folder), exportFolder) && isFolder(newestRecord.folder);
+  return { recordInFolder, recordElsewhere: isElsewhere ? newestRecord : null };
+}
+
+/**
+ * Which export of the overview how the session's last export ended is about, by the folders. An export that stopped is
+ * about the next one as long as that goes into the same folder: another folder is a new start, whether chosen for good
+ * or for this one time. One that was written is about the last export as long as the project's export folder is the one
+ * it started with.
+ */
+function findOutcomeMatch(
+  sessionId: string,
+  folders: {
+    projectExportFolder: string | null;
+    targetExportFolder: string | null;
+    lastExportFolder: string | null;
+    lastExportElsewhereFolder: string | null;
+  },
+): SessionExportOutcomeMatch | null {
+  const sessionExportOutcome = getSessionExportOutcome(sessionId);
+  if (!sessionExportOutcome) return null;
+  const { outcomeId: matchedOutcomeId, startDefaults } = sessionExportOutcome;
+  if (sessionExportOutcome.outcomeKind !== "written")
+    return isSameFolder(sessionExportOutcome.targetExportFolder, folders.targetExportFolder)
+      ? { matchedOutcomeId, matchedExport: "nextExport" }
+      : null;
+  if (!isSameFolder(startDefaults.exportFolder, folders.projectExportFolder)) return null;
+  if (isSameFolder(sessionExportOutcome.folder, folders.lastExportFolder))
+    return { matchedOutcomeId, matchedExport: "lastExport" };
+  if (isSameFolder(sessionExportOutcome.folder, folders.lastExportElsewhereFolder))
+    return { matchedOutcomeId, matchedExport: "lastExportElsewhere" };
+  return null;
+}
+
+/** Whether two folders are the same one, however they are spelled; two that are not chosen (null) are the same too. */
+const isSameFolder = (folderA: string | null, folderB: string | null): boolean =>
+  folderA === null || folderB === null ? folderA === folderB : isSamePath(folderA, folderB);

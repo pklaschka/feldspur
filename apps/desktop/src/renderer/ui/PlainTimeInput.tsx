@@ -38,24 +38,6 @@ export interface PlainTimeInputProps {
   className?: string;
 }
 
-/**
- * Puts the caret where the typing happened after the mask changed the value, instead of at the end.
- *
- * @returns The ref for the field, and `caretRef`: set its `current` to the caret's place before the value changes (`null`:
- *   nothing to do).
- */
-function useCaretAfterMask(value: string) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const caretRef = useRef<number | null>(null);
-  // Syncs the caret of the field with the masked value before the page is painted, so it does not jump to the end.
-  useLayoutEffect(() => {
-    if (caretRef.current === null || document.activeElement !== inputRef.current) return;
-    inputRef.current!.setSelectionRange(caretRef.current, caretRef.current);
-    caretRef.current = null;
-  }, [value]);
-  return { inputRef, caretRef };
-}
-
 /** A field for a time of day with a mask. */
 export function PlainTimeInput(props: PlainTimeInputProps) {
   const { t } = useLingui();
@@ -117,4 +99,22 @@ export function PlainTimeInput(props: PlainTimeInputProps) {
       onBlur={commit}
     />
   );
+}
+
+/**
+ * Puts the caret where the typing happened after the mask changed the value, instead of at the end.
+ *
+ * @returns The ref for the field, and `caretRef`: set its `current` to the caret's place before the value changes (`null`:
+ *   nothing to do).
+ */
+function useCaretAfterMask(value: string) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const caretRef = useRef<number | null>(null);
+  // Syncs the caret of the field with the masked value before the page is painted, so it does not jump to the end.
+  useLayoutEffect(() => {
+    if (caretRef.current === null || document.activeElement !== inputRef.current) return;
+    inputRef.current!.setSelectionRange(caretRef.current, caretRef.current);
+    caretRef.current = null;
+  }, [value]);
+  return { inputRef, caretRef };
 }

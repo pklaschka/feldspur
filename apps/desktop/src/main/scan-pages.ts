@@ -32,32 +32,6 @@ export type ScanPagesErrors = ErrorsOf<typeof E>;
 /** The longest label a scan page takes; a label is a page's name (“A12–A13”), not a sentence. */
 const MAX_DIARY_PAGE_LABEL_LENGTH = 40;
 
-/** A diary scan (main file, not a further image of a page), or the error that it is none. */
-function requireDiaryScan(store: ProjectStore, sourceId: Id): Source {
-  const source = store.getSource(sourceId);
-  if (source.kind !== "diary" || source.mainImageId) throw E.notDiaryScan({ label: source.label });
-  return source;
-}
-
-/** A scan page index that lies on the scan; a PDF whose pages are not counted yet takes any. */
-function requireScanPageIndex(store: ProjectStore, source: Source, scanPageIndex: number): void {
-  const scanPageCount = getScanPageCount(source, store.getScanPageCounts(source.sessionId));
-  if (
-    !Number.isInteger(scanPageIndex) ||
-    scanPageIndex < 0 ||
-    (scanPageCount !== null && scanPageIndex >= scanPageCount)
-  )
-    throw E.scanPageIndex({ scanPageIndex });
-}
-
-/** A label as stored: trimmed, null if empty. */
-function toOwnDiaryPageLabel(typedLabel: string | null): string | null {
-  const ownDiaryPageLabel = typedLabel?.trim() || null;
-  if (ownDiaryPageLabel && ownDiaryPageLabel.length > MAX_DIARY_PAGE_LABEL_LENGTH)
-    throw E.diaryPageLabelTooLong({ maxLength: MAX_DIARY_PAGE_LABEL_LENGTH });
-  return ownDiaryPageLabel;
-}
-
 /**
  * Set the numbering of a scan's pages (= „Seitenzählung … Übernehmen“), all in one step. A range as label (“6–7”) makes
  * its page a double page, a single number (“4”) a single page, whatever `isScanSpread` says; other labels keep it.
@@ -146,4 +120,30 @@ export function setScanPageRotation(
   if (!isRotationDegrees(rotationDegrees)) throw E.rotationDegrees();
   store.updateScanPage(sourceId, scanPageIndex, { rotationDegrees });
   return source.sessionId;
+}
+
+/** A diary scan (main file, not a further image of a page), or the error that it is none. */
+function requireDiaryScan(store: ProjectStore, sourceId: Id): Source {
+  const source = store.getSource(sourceId);
+  if (source.kind !== "diary" || source.mainImageId) throw E.notDiaryScan({ label: source.label });
+  return source;
+}
+
+/** A scan page index that lies on the scan; a PDF whose pages are not counted yet takes any. */
+function requireScanPageIndex(store: ProjectStore, source: Source, scanPageIndex: number): void {
+  const scanPageCount = getScanPageCount(source, store.getScanPageCounts(source.sessionId));
+  if (
+    !Number.isInteger(scanPageIndex) ||
+    scanPageIndex < 0 ||
+    (scanPageCount !== null && scanPageIndex >= scanPageCount)
+  )
+    throw E.scanPageIndex({ scanPageIndex });
+}
+
+/** A label as stored: trimmed, null if empty. */
+function toOwnDiaryPageLabel(typedLabel: string | null): string | null {
+  const ownDiaryPageLabel = typedLabel?.trim() || null;
+  if (ownDiaryPageLabel && ownDiaryPageLabel.length > MAX_DIARY_PAGE_LABEL_LENGTH)
+    throw E.diaryPageLabelTooLong({ maxLength: MAX_DIARY_PAGE_LABEL_LENGTH });
+  return ownDiaryPageLabel;
 }

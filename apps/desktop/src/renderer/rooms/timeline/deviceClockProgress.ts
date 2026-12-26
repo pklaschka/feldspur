@@ -5,10 +5,6 @@
  */
 import type { SessionView } from "../../../shared/api.ts";
 
-/** The devices whose clock is measured against the reference clock: every device with a clock but the reference. */
-const getMeasuredDevices = (sessionView: Pick<SessionView, "devices">) =>
-  sessionView.devices.filter((device) => !device.isReference);
-
 /** How many clocks still wait for a sync: devices with a clock, not the reference, without an offset yet. */
 export function countOpenDeviceClocks(sessionView: Pick<SessionView, "devices">): number {
   return getMeasuredDevices(sessionView).filter((device) => device.offsetMs === null).length;
@@ -27,3 +23,7 @@ export function countSyncedDeviceClocks(sessionView: Pick<SessionView, "devices"
 export function isEveryDeviceClockSynced(sessionView: Pick<SessionView, "devices">): boolean {
   return sessionView.devices.length > 0 && countOpenDeviceClocks(sessionView) === 0;
 }
+
+/** The devices whose clock is measured against the reference clock: every device with a clock but the reference. */
+const getMeasuredDevices = (sessionView: Pick<SessionView, "devices">) =>
+  sessionView.devices.filter((device) => !device.isReference);

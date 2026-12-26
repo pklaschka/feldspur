@@ -20,12 +20,6 @@ const VIDEO_FILE_NAME = "Beispiel.mp4";
 const STILL_WIDTH = 640;
 const STILL_HEIGHT = 400;
 
-/** Runs ffmpeg with a drawn source (`lavfi`) and stops the script if it fails. */
-function drawWithFFmpeg(args: string[]): void {
-  const result = spawnSync("ffmpeg", ["-y", "-loglevel", "error", ...args], { stdio: "inherit" });
-  if (result.status !== 0) throw new Error("ffmpeg could not draw the example");
-}
-
 /** A drawn picture in place of each photo and scan. */
 function drawStill(folder: string): Still {
   const path = join(folder, ".still.jpg");
@@ -43,6 +37,12 @@ function drawStill(folder: string): Still {
   const still = { jpegData: readFileSync(path), width: STILL_WIDTH, height: STILL_HEIGHT };
   rmSync(path);
   return still;
+}
+
+/** Runs ffmpeg with a drawn source (`lavfi`) and stops the script if it fails. */
+function drawWithFFmpeg(args: string[]): void {
+  const result = spawnSync("ffmpeg", ["-y", "-loglevel", "error", ...args], { stdio: "inherit" });
+  if (result.status !== 0) throw new Error("ffmpeg could not draw the example");
 }
 
 /**

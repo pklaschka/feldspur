@@ -35,7 +35,6 @@ export type Collected =
   | { kind: "failed"; error: unknown };
 
 const COLLECTING_KEY = ["collecting"] as const;
-const getCollectedKey = (sessionId: string) => [SESSION_KEY, sessionId, "collected"] as const;
 
 /** The collecting run; `null` while none runs. Asked once, then kept in step by `followCollecting`. */
 export function getCollectingQuery(platform: Platform) {
@@ -85,3 +84,5 @@ export function keepOtherDay(client: QueryClient, sessionId: string, plainDateSt
   const otherDays = collected.otherDays.filter((day) => day.plainDateString !== plainDateString);
   setCollected(client, sessionId, { ...collected, otherDays });
 }
+
+const getCollectedKey = (sessionId: string) => [SESSION_KEY, sessionId, "collected"] as const;

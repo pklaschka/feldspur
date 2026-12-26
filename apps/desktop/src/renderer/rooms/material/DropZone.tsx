@@ -4,9 +4,6 @@ import { usePlatform } from "../../platform/index.ts";
 import { Icon } from "../../ui/index.ts";
 import styles from "./DropZone.module.css";
 
-/** Whether the drag carries files from outside the window, not text or a dragged row. */
-const hasFiles = (event: DragEvent) => event.dataTransfer.types.includes("Files");
-
 /**
  * The area of the room “Material” that takes dropped files and folders: the whole room. While files hover over it, a
  * frame and one line say that they can be dropped; on the drop, their paths go to `onDrop`. While `isBusy` (a collecting run
@@ -54,3 +51,6 @@ export function DropZone(props: { isBusy: boolean; onDrop: (paths: string[]) => 
     </div>
   );
 }
+
+/** Whether the drag carries files from outside the window, not text or a dragged row. */
+const hasFiles = (event: DragEvent) => event.dataTransfer.types.includes("Files");

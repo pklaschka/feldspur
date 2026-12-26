@@ -71,12 +71,6 @@ const H264_ARGS = / libx264 /.test(execFileSync("ffmpeg", ["-hide_banner", "-enc
   ? ["-c:v", "libx264", "-preset", "ultrafast"]
   : ["-c:v", "libopenh264"];
 
-const runFFmpeg = (args: string[]) => execFileSync("ffmpeg", ["-loglevel", "error", "-y", ...args]);
-
-/** The moment a date and time of the session names, in seconds since 1970. */
-const toEpochSeconds = (plainDateTimeString: string) =>
-  Temporal.PlainDateTime.from(plainDateTimeString).toZonedDateTime(FIELD_TIME_ZONE).epochMilliseconds / 1000;
-
 /** What a generated recording is like. */
 export interface GeneratedRecording {
   fileName: string;
@@ -326,30 +320,6 @@ export function expectThat(condition: boolean, message: string): void {
 // ───── Sound ─────
 
 /**
- * Runs in every page before its own scripts: whatever is connected to the loudspeakers in Web Audio also reaches a
- * meter, which `measureOutputLevelDb` reads. Only recordings with a volume of their own go through Web Audio
- * (`applyVolume`).
- */
-function listenBeforeLoudspeakers(): void {
-  const meters: AnalyserNode[] = [];
-  (window as unknown as { soundMeters: AnalyserNode[] }).soundMeters = meters;
-  const connect = AudioNode.prototype.connect as (...args: unknown[]) => unknown;
-  const meterByContext = new WeakMap<BaseAudioContext, AnalyserNode>();
-  AudioNode.prototype.connect = function (this: AudioNode, ...args: unknown[]) {
-    if (args[0] instanceof AudioDestinationNode) {
-      let meter = meterByContext.get(this.context);
-      if (!meter) {
-        meter = new AnalyserNode(this.context, { fftSize: 32_768 });
-        meterByContext.set(this.context, meter);
-        meters.push(meter);
-      }
-      connect.call(this, meter);
-    }
-    return connect.apply(this, args);
-  } as typeof AudioNode.prototype.connect;
-}
-
-/**
  * How loud the last two thirds of a second are that left for the loudspeakers through Web Audio, as RMS in dBFS;
  * −Infinity for silence, and when nothing goes through Web Audio.
  */
@@ -384,3 +354,35 @@ export const describeSound = (frame: Frame): Promise<string> =>
         })),
     });
   });
+
+// ───── Helpers ─────
+
+const runFFmpeg = (args: string[]) => execFileSync("ffmpeg", ["-loglevel", "error", "-y", ...args]);
+
+/** The moment a date and time of the session names, in seconds since 1970. */
+const toEpochSeconds = (plainDateTimeString: string) =>
+  Temporal.PlainDateTime.from(plainDateTimeString).toZonedDateTime(FIELD_TIME_ZONE).epochMilliseconds / 1000;
+
+/**
+ * Runs in every page before its own scripts: whatever is connected to the loudspeakers in Web Audio also reaches a
+ * meter, which `measureOutputLevelDb` reads. Only recordings with a volume of their own go through Web Audio
+ * (`applyVolume`).
+ */
+function listenBeforeLoudspeakers(): void {
+  const meters: AnalyserNode[] = [];
+  (window as unknown as { soundMeters: AnalyserNode[] }).soundMeters = meters;
+  const connect = AudioNode.prototype.connect as (...args: unknown[]) => unknown;
+  const meterByContext = new WeakMap<BaseAudioContext, AnalyserNode>();
+  AudioNode.prototype.connect = function (this: AudioNode, ...args: unknown[]) {
+    if (args[0] instanceof AudioDestinationNode) {
+      let meter = meterByContext.get(this.context);
+      if (!meter) {
+        meter = new AnalyserNode(this.context, { fftSize: 32_768 });
+        meterByContext.set(this.context, meter);
+        meters.push(meter);
+      }
+      connect.call(this, meter);
+    }
+    return connect.apply(this, args);
+  } as typeof AudioNode.prototype.connect;
+}

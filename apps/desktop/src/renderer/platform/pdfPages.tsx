@@ -40,27 +40,8 @@ type PDFDocument = Awaited<ReturnType<PDFJS["getDocument"]>["promise"]>;
 
 let pdfJSPromise: Promise<PDFJS> | null = null;
 
-/** pdf.js with its worker set, loaded once and only when a PDF is shown. */
-function loadPDFJS(): Promise<PDFJS> {
-  pdfJSPromise ??= import("pdfjs-dist").then((pdfJS) => {
-    pdfJS.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
-    return pdfJS;
-  });
-  return pdfJSPromise;
-}
-
 /** The opened PDFs by source: each is opened once while the UI runs; a failure is not remembered. */
 const pdfDocuments = new Map<string, Promise<PDFDocument>>();
-
-function loadPDFDocument(sourceId: string): Promise<PDFDocument> {
-  let pdfDocument = pdfDocuments.get(sourceId);
-  if (!pdfDocument) {
-    pdfDocument = loadPDFJS().then((pdfJS) => pdfJS.getDocument({ url: getMediaUrl(sourceId) }).promise);
-    pdfDocument.catch(() => pdfDocuments.delete(sourceId));
-    pdfDocuments.set(sourceId, pdfDocument);
-  }
-  return pdfDocument;
-}
 
 /** Draws a PDF page with pdf.js from the source's original: what `PDFPagePainterProvider` holds in the app. */
 const paintPDFPageWithPDFJS: PaintPDFPage = async (canvas, pdfPage, widthPx, signal) => {
@@ -97,4 +78,23 @@ export const PDFPagePainterProvider = createContext<PaintPDFPage>(paintPDFPageWi
 /** The function that draws a page of a PDF source onto a canvas (`PaintPDFPage`). */
 export function usePDFPagePainter(): PaintPDFPage {
   return use(PDFPagePainterProvider);
+}
+
+function loadPDFDocument(sourceId: string): Promise<PDFDocument> {
+  let pdfDocument = pdfDocuments.get(sourceId);
+  if (!pdfDocument) {
+    pdfDocument = loadPDFJS().then((pdfJS) => pdfJS.getDocument({ url: getMediaUrl(sourceId) }).promise);
+    pdfDocument.catch(() => pdfDocuments.delete(sourceId));
+    pdfDocuments.set(sourceId, pdfDocument);
+  }
+  return pdfDocument;
+}
+
+/** pdf.js with its worker set, loaded once and only when a PDF is shown. */
+function loadPDFJS(): Promise<PDFJS> {
+  pdfJSPromise ??= import("pdfjs-dist").then((pdfJS) => {
+    pdfJS.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+    return pdfJS;
+  });
+  return pdfJSPromise;
 }

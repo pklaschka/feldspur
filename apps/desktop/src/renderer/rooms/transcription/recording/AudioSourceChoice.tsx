@@ -8,12 +8,6 @@ import type { RecordingPlayer } from "./recordingPlayer.ts";
 import { useRecordingPlayerValue } from "./useRecordingPlayerValue.ts";
 import styles from "./AudioSourceChoice.module.css";
 
-/** The other recordings whose sound can be chosen for the open one, as the files of the session. */
-const getCandidateSources = (sessionView: SessionView, source: SourceView): SourceView[] =>
-  getAudioSourceCandidatesOfSession(sessionView, source).flatMap(
-    (recording) => sessionView.sources.find((candidateSource) => candidateSource.id === recording.sourceId) ?? [],
-  );
-
 /** Properties of `AudioSourceChoice`. */
 export interface AudioSourceChoiceProps {
   sessionView: SessionView;
@@ -89,6 +83,12 @@ export function AudioSourceChoice({ sessionView, source, player }: AudioSourceCh
     </div>
   );
 }
+
+/** The other recordings whose sound can be chosen for the open one, as the files of the session. */
+const getCandidateSources = (sessionView: SessionView, source: SourceView): SourceView[] =>
+  getAudioSourceCandidatesOfSession(sessionView, source).flatMap(
+    (recording) => sessionView.sources.find((candidateSource) => candidateSource.id === recording.sourceId) ?? [],
+  );
 
 /** What the tooltip of “Ton hören von” says: what the choice is for, or why there is nothing to choose. */
 function AudioSourceHint(props: { hasCandidates: boolean }) {

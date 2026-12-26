@@ -16,6 +16,15 @@ const PLAYBACK_RATE_STEPS = {
 /** Which way a step of the tempo goes: a key of `PLAYBACK_RATE_STEPS`. */
 export type PlaybackRateStep = keyof typeof PLAYBACK_RATE_STEPS;
 
+/** Takes the tempo one step slower or faster; at the slowest and the fastest it stays. */
+export function stepPlaybackRate(player: RecordingPlayer, step: PlaybackRateStep, i18n: I18n): void {
+  const currentIndex = PLAYBACK_RATES.indexOf(player.getSnapshot().playbackRate);
+  // A tempo that is not among the steps (it cannot be chosen, but could be stored by an older version) counts as 1.
+  const fromIndex = currentIndex === -1 ? PLAYBACK_RATES.indexOf(1) : currentIndex;
+  const nextPlaybackRate = PLAYBACK_RATES[fromIndex + PLAYBACK_RATE_STEPS[step]];
+  if (nextPlaybackRate !== undefined) choosePlaybackRate(player, nextPlaybackRate, i18n);
+}
+
 /**
  * A tempo as the UI writes it: always with one decimal at least, in the language's way (“1,0×”, “0,75×”).
  *
@@ -39,13 +48,4 @@ export function choosePlaybackRate(player: RecordingPlayer, playbackRate: number
       }),
     ),
   );
-}
-
-/** Takes the tempo one step slower or faster; at the slowest and the fastest it stays. */
-export function stepPlaybackRate(player: RecordingPlayer, step: PlaybackRateStep, i18n: I18n): void {
-  const currentIndex = PLAYBACK_RATES.indexOf(player.getSnapshot().playbackRate);
-  // A tempo that is not among the steps (it cannot be chosen, but could be stored by an older version) counts as 1.
-  const fromIndex = currentIndex === -1 ? PLAYBACK_RATES.indexOf(1) : currentIndex;
-  const nextPlaybackRate = PLAYBACK_RATES[fromIndex + PLAYBACK_RATE_STEPS[step]];
-  if (nextPlaybackRate !== undefined) choosePlaybackRate(player, nextPlaybackRate, i18n);
 }

@@ -9,9 +9,6 @@
 import { getPictureScale, log, type MontageFormat } from "@feldspur/media";
 import { getLearnedRatio, learnRatio } from "./learned-ratios.ts";
 
-/** Under which name the ratios of a format are kept: how the time grows with the picture differs per computer. */
-const getMontageVideoKind = ({ height, fps }: MontageFormat) => `${height}p${fps}`;
-
 /**
  * How long rendering a montage video takes.
  *
@@ -46,3 +43,6 @@ export function learnMontageRenderDuration(
     // Only an estimate: if learning fails, the old one stays.
   }
 }
+
+/** Under which name the ratios of a format are kept: how the time grows with the picture differs per computer. */
+const getMontageVideoKind = ({ height, fps }: MontageFormat) => `${height}p${fps}`;

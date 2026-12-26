@@ -10,47 +10,6 @@ import { useSessionActions } from "./SessionActions.tsx";
 import styles from "./NewSessionFields.module.css";
 
 /**
- * What changed in the fields against the session as it was created; a name left empty keeps the old one. A date typed
- * into the empty field of a session that follows its material is set by hand, even if it is the day it carries.
- */
-function getNamingPatch(form: HTMLFormElement, session: ProjectSession): SessionPatch {
-  const formData = new FormData(form);
-  const title = String(formData.get("title") ?? "").trim();
-  const plainDateString = String(formData.get("date") ?? "");
-  const place = String(formData.get("place") ?? "").trim();
-  const isDateTyped = plainDateString !== "" && (session.isDateFollowingMaterial || plainDateString !== session.date);
-  return {
-    ...(title && title !== session.title ? { title } : undefined),
-    ...(isDateTyped ? { plainDateString } : undefined),
-    ...(place !== session.place ? { place } : undefined),
-  };
-}
-
-/**
- * How naming a session just created ends: Enter or leaving the fields saves what changed, as one step; Esc keeps the
- * session as it was created.
- *
- * @param onFinishedByKey Called before the fields go because of Enter or Esc.
- * @returns The form's key and blur handlers.
- */
-function useFinishNaming(session: ProjectSession, onFinishedByKey: () => void) {
-  const { finishNewSession } = useSessionActions();
-  // Esc passes no form.
-  const finishNaming = (form: HTMLFormElement | null) => finishNewSession(form ? getNamingPatch(form, session) : {});
-  const handleKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
-    if (event.nativeEvent.isComposing || (event.key !== "Enter" && event.key !== "Escape")) return;
-    event.preventDefault();
-    onFinishedByKey();
-    finishNaming(event.key === "Enter" ? event.currentTarget : null);
-  };
-  // Moving between the fields keeps them; only leaving all of them saves.
-  const handleBlur = (event: FocusEvent<HTMLFormElement>) => {
-    if (!event.currentTarget.contains(event.relatedTarget)) finishNaming(event.currentTarget);
-  };
-  return { handleKeyDown, handleBlur };
-}
-
-/**
  * Name, date and place of a session just created, as fields in its header, with the name chosen to be typed over.
  * Enter or leaving the fields saves what changed, as one step; Esc keeps the session as it was created. Either way the
  * header turns back into its plain form. Shown by `SessionName` while `useSessionActions().newSessionId` names the
@@ -105,6 +64,47 @@ export function NewSessionFields(props: { session: ProjectSession; onFinishedByK
       </p>
     </form>
   );
+}
+
+/**
+ * How naming a session just created ends: Enter or leaving the fields saves what changed, as one step; Esc keeps the
+ * session as it was created.
+ *
+ * @param onFinishedByKey Called before the fields go because of Enter or Esc.
+ * @returns The form's key and blur handlers.
+ */
+function useFinishNaming(session: ProjectSession, onFinishedByKey: () => void) {
+  const { finishNewSession } = useSessionActions();
+  // Esc passes no form.
+  const finishNaming = (form: HTMLFormElement | null) => finishNewSession(form ? getNamingPatch(form, session) : {});
+  const handleKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
+    if (event.nativeEvent.isComposing || (event.key !== "Enter" && event.key !== "Escape")) return;
+    event.preventDefault();
+    onFinishedByKey();
+    finishNaming(event.key === "Enter" ? event.currentTarget : null);
+  };
+  // Moving between the fields keeps them; only leaving all of them saves.
+  const handleBlur = (event: FocusEvent<HTMLFormElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget)) finishNaming(event.currentTarget);
+  };
+  return { handleKeyDown, handleBlur };
+}
+
+/**
+ * What changed in the fields against the session as it was created; a name left empty keeps the old one. A date typed
+ * into the empty field of a session that follows its material is set by hand, even if it is the day it carries.
+ */
+function getNamingPatch(form: HTMLFormElement, session: ProjectSession): SessionPatch {
+  const formData = new FormData(form);
+  const title = String(formData.get("title") ?? "").trim();
+  const plainDateString = String(formData.get("date") ?? "");
+  const place = String(formData.get("place") ?? "").trim();
+  const isDateTyped = plainDateString !== "" && (session.isDateFollowingMaterial || plainDateString !== session.date);
+  return {
+    ...(title && title !== session.title ? { title } : undefined),
+    ...(isDateTyped ? { plainDateString } : undefined),
+    ...(place !== session.place ? { place } : undefined),
+  };
 }
 
 /**

@@ -18,6 +18,21 @@ import {
 import { getDeviceClockState, setPendingUndoMessageText, type UndoMessageText } from "../../platform/index.ts";
 
 /**
+ * Leaves the sentences about a clock that was just synced for the message with “Rückgängig” that follows the step
+ * (`setPendingUndoMessageText`). Called as the change succeeds, with the view it answered. Parameters as in
+ * `getSyncedClockUndoMessageText`.
+ */
+export function setSyncedClockUndoMessageText(
+  stepName: string,
+  deviceId: string,
+  sessionView: SessionView,
+  i18n: I18n,
+): void {
+  const undoMessageText = getSyncedClockUndoMessageText(stepName, deviceId, sessionView, i18n);
+  if (undoMessageText) setPendingUndoMessageText(undoMessageText);
+}
+
+/**
  * What to say after the clock of a device was synced.
  *
  * @param stepName The name of the step that synced it, as the main process labels it (a value of `NOTIFYING_STEP`).
@@ -39,21 +54,6 @@ export function getSyncedClockUndoMessageText(
     lead: formatClockSentence(device.label, aheadOfReferenceMs, i18n),
     text: formatMovedFilesSentence(findMovedFiles(deviceId, sessionView), i18n),
   };
-}
-
-/**
- * Leaves the sentences about a clock that was just synced for the message with “Rückgängig” that follows the step
- * (`setPendingUndoMessageText`). Called as the change succeeds, with the view it answered. Parameters as in
- * `getSyncedClockUndoMessageText`.
- */
-export function setSyncedClockUndoMessageText(
-  stepName: string,
-  deviceId: string,
-  sessionView: SessionView,
-  i18n: I18n,
-): void {
-  const undoMessageText = getSyncedClockUndoMessageText(stepName, deviceId, sessionView, i18n);
-  if (undoMessageText) setPendingUndoMessageText(undoMessageText);
 }
 
 /** “Handy Testperson A geht 0:12 vor.” */

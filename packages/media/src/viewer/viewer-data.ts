@@ -119,34 +119,51 @@ const WAVE_STEP_MS = 250;
 /** Quieter than this counts as silence in the waveform (like WAVEFORM_FLOOR_DB in the app). */
 const WAVE_FLOOR_DB = -60;
 
-/** Boost in dB so quiet recordings also get a readable waveform (loud parts at about −6 dB). */
-function getWaveBoostDb(envelope: Envelope): number {
-  if (!envelope.db.length) return 0;
-  return Math.min(30, Math.max(0, -6 - getStoredPercentile(envelope, 0.98)));
-}
-
-/** Envelope of a section for the timeline: per value the loudest level, 0 … 255. */
-function encodeWaveSection(
-  envelope: Envelope,
-  fromMediaMs: number,
-  durationMs: number,
-  boostDb = 0,
-): { w: string; ws: number } {
-  const stepMs = Math.max(WAVE_STEP_MS, durationMs / WAVE_MAX);
-  const valueCount = Math.max(1, Math.ceil(durationMs / stepMs));
-  const out = Buffer.alloc(valueCount);
-  for (let valueIndex = 0; valueIndex < valueCount; valueIndex++) {
-    const fromIndex = Math.max(0, Math.floor(((fromMediaMs + valueIndex * stepMs) / 1000) * envelope.rate));
-    const toIndex = Math.min(
-      envelope.db.length,
-      Math.max(fromIndex + 1, Math.floor(((fromMediaMs + (valueIndex + 1) * stepMs) / 1000) * envelope.rate)),
-    );
-    let db = -Infinity;
-    for (let envelopeIndex = fromIndex; envelopeIndex < toIndex; envelopeIndex++)
-      if (envelope.db[envelopeIndex]! > db) db = envelope.db[envelopeIndex]!;
-    out[valueIndex] = Math.round(Math.min(1, Math.max(0, 1 - (db + boostDb) / WAVE_FLOOR_DB)) * 255);
-  }
-  return { w: out.toString("base64"), ws: Math.round(stepMs) };
+/**
+ * Assembles the data for the script (sections, audio tracks, device tracks). Exported specifically for tests
+ * (`packages/media/test/viewer.test.ts`) and via `packages/media/src/index.ts`.
+ */
+export function getViewerData(
+  sessionTranscript: SessionTranscript,
+  options: Pick<ViewerOptions, "mediaFileName" | "audioTracks" | "envelopes" | "fps">,
+): ViewerData {
+  const { plan, header } = sessionTranscript;
+  const audioTracks = options.audioTracks ?? [{ title: "Ton" }];
+  const [sessionStartText, sessionEndText] = formatSessionEdges(plan.segments);
+  return {
+    v: VIEWER_DATA_VERSION,
+    title: header.title,
+    date: formatDisplayDate(header.date),
+    montageId: header.montageId,
+    mediaFile: options.mediaFileName,
+    durationMs: Math.round(plan.durationMs),
+    realtime: plan.montageMode === "realtime",
+    segments: plan.segments.map((segment) => ({
+      k: segment.kind === "episode" ? "e" : plan.montageMode === "realtime" ? "g" : "c",
+      ...(segment.kind === "episode" && sessionTranscript.episodes ? { n: segment.episode.index } : {}),
+      m0: Math.round(segment.montageStartMs),
+      m1: Math.round(segment.montageStartMs + segment.montageMs),
+      c0: Math.round(segment.startPlainDateTimeMs),
+      c1: Math.round(segment.endPlainDateTimeMs),
+    })),
+    sessionStartText,
+    sessionEndText,
+    audio: audioTracks.map((audioTrack) => audioTrack.title),
+    lanes: getLanes(sessionTranscript, audioTracks, options.envelopes, options.fps ?? DEFAULT_FORMAT.fps),
+    diaryEntryReferredRanges: sessionTranscript.entries.flatMap(
+      ({ referredRangeMontageMs, referredPlainDateTimeRange }) =>
+        referredRangeMontageMs && referredPlainDateTimeRange
+          ? [
+              {
+                m0: Math.round(referredRangeMontageMs.from),
+                m1: Math.round(referredRangeMontageMs.to),
+                c0: referredPlainDateTimeRange.startPlainDateTimeMs,
+                c1: referredPlainDateTimeRange.endPlainDateTimeMs,
+              },
+            ]
+          : [],
+    ),
+  };
 }
 
 /** Tracks per device with their recordings in video time, in the same order as the device tracks in the video. */
@@ -217,49 +234,32 @@ function getLanes(
   }));
 }
 
-/**
- * Assembles the data for the script (sections, audio tracks, device tracks). Exported specifically for tests
- * (`packages/media/test/viewer.test.ts`) and via `packages/media/src/index.ts`.
- */
-export function getViewerData(
-  sessionTranscript: SessionTranscript,
-  options: Pick<ViewerOptions, "mediaFileName" | "audioTracks" | "envelopes" | "fps">,
-): ViewerData {
-  const { plan, header } = sessionTranscript;
-  const audioTracks = options.audioTracks ?? [{ title: "Ton" }];
-  const [sessionStartText, sessionEndText] = formatSessionEdges(plan.segments);
-  return {
-    v: VIEWER_DATA_VERSION,
-    title: header.title,
-    date: formatDisplayDate(header.date),
-    montageId: header.montageId,
-    mediaFile: options.mediaFileName,
-    durationMs: Math.round(plan.durationMs),
-    realtime: plan.montageMode === "realtime",
-    segments: plan.segments.map((segment) => ({
-      k: segment.kind === "episode" ? "e" : plan.montageMode === "realtime" ? "g" : "c",
-      ...(segment.kind === "episode" && sessionTranscript.episodes ? { n: segment.episode.index } : {}),
-      m0: Math.round(segment.montageStartMs),
-      m1: Math.round(segment.montageStartMs + segment.montageMs),
-      c0: Math.round(segment.startPlainDateTimeMs),
-      c1: Math.round(segment.endPlainDateTimeMs),
-    })),
-    sessionStartText,
-    sessionEndText,
-    audio: audioTracks.map((audioTrack) => audioTrack.title),
-    lanes: getLanes(sessionTranscript, audioTracks, options.envelopes, options.fps ?? DEFAULT_FORMAT.fps),
-    diaryEntryReferredRanges: sessionTranscript.entries.flatMap(
-      ({ referredRangeMontageMs, referredPlainDateTimeRange }) =>
-        referredRangeMontageMs && referredPlainDateTimeRange
-          ? [
-              {
-                m0: Math.round(referredRangeMontageMs.from),
-                m1: Math.round(referredRangeMontageMs.to),
-                c0: referredPlainDateTimeRange.startPlainDateTimeMs,
-                c1: referredPlainDateTimeRange.endPlainDateTimeMs,
-              },
-            ]
-          : [],
-    ),
-  };
+/** Boost in dB so quiet recordings also get a readable waveform (loud parts at about −6 dB). */
+function getWaveBoostDb(envelope: Envelope): number {
+  if (!envelope.db.length) return 0;
+  return Math.min(30, Math.max(0, -6 - getStoredPercentile(envelope, 0.98)));
+}
+
+/** Envelope of a section for the timeline: per value the loudest level, 0 … 255. */
+function encodeWaveSection(
+  envelope: Envelope,
+  fromMediaMs: number,
+  durationMs: number,
+  boostDb = 0,
+): { w: string; ws: number } {
+  const stepMs = Math.max(WAVE_STEP_MS, durationMs / WAVE_MAX);
+  const valueCount = Math.max(1, Math.ceil(durationMs / stepMs));
+  const out = Buffer.alloc(valueCount);
+  for (let valueIndex = 0; valueIndex < valueCount; valueIndex++) {
+    const fromIndex = Math.max(0, Math.floor(((fromMediaMs + valueIndex * stepMs) / 1000) * envelope.rate));
+    const toIndex = Math.min(
+      envelope.db.length,
+      Math.max(fromIndex + 1, Math.floor(((fromMediaMs + (valueIndex + 1) * stepMs) / 1000) * envelope.rate)),
+    );
+    let db = -Infinity;
+    for (let envelopeIndex = fromIndex; envelopeIndex < toIndex; envelopeIndex++)
+      if (envelope.db[envelopeIndex]! > db) db = envelope.db[envelopeIndex]!;
+    out[valueIndex] = Math.round(Math.min(1, Math.max(0, 1 - (db + boostDb) / WAVE_FLOOR_DB)) * 255);
+  }
+  return { w: out.toString("base64"), ws: Math.round(stepMs) };
 }

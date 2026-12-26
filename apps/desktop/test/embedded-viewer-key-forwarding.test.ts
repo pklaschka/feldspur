@@ -22,14 +22,6 @@ const FOCUS_PLACES = {
   slider: '<input type="range">',
 } as const satisfies Record<string, string>;
 
-/** A key press at one of the places; the event is not dispatched yet. */
-function pressAt(focusPlace: keyof typeof FOCUS_PLACES, key: string, modifiers: KeyboardEventInit = {}) {
-  document.body.innerHTML = FOCUS_PLACES[focusPlace];
-  const target = document.body.firstElementChild!;
-  const event = new KeyboardEvent("keydown", { key, code: key, bubbles: true, cancelable: true, ...modifiers });
-  return { target, event };
-}
-
 /** Dispatches the press and asks, while it is under way, whether it would be forwarded. */
 function isForwarded(focusPlace: keyof typeof FOCUS_PLACES, key: string, modifiers: KeyboardEventInit = {}): boolean {
   const { target, event } = pressAt(focusPlace, key, modifiers);
@@ -39,6 +31,14 @@ function isForwarded(focusPlace: keyof typeof FOCUS_PLACES, key: string, modifie
   });
   target.dispatchEvent(event);
   return isForwardedToApp;
+}
+
+/** A key press at one of the places; the event is not dispatched yet. */
+function pressAt(focusPlace: keyof typeof FOCUS_PLACES, key: string, modifiers: KeyboardEventInit = {}) {
+  document.body.innerHTML = FOCUS_PLACES[focusPlace];
+  const target = document.body.firstElementChild!;
+  const event = new KeyboardEvent("keydown", { key, code: key, bubbles: true, cancelable: true, ...modifiers });
+  return { target, event };
 }
 
 afterEach(() => {

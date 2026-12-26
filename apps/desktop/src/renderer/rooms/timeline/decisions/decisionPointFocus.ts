@@ -40,11 +40,6 @@ export function takeDecisionPointFocusRequest(decisionPointId: string | null): b
   return true;
 }
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-};
-
 /**
  * The number of the current wish, for an effect to depend on: it changes with every `requestDecisionPointFocus`.
  *
@@ -53,3 +48,8 @@ const subscribe = (listener: () => void) => {
 export function useDecisionPointFocusSerial(): number {
   return useSyncExternalStore(subscribe, () => currentRequest?.serial ?? 0);
 }
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};

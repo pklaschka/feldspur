@@ -32,35 +32,6 @@ export interface NewTranscriptLineTyping {
   handleTextKeyDown: (event: KeyboardEvent<HTMLTextAreaElement>) => void;
 }
 
-/** The draft of a recording's new line in the room's store, and the function that replaces it. */
-function useNewTranscriptLineDraft(sourceId: string) {
-  const newTranscriptLineDraft =
-    transcription.useValue((state) => state.newTranscriptLineDraftBySourceId[sourceId]) ??
-    EMPTY_NEW_TRANSCRIPT_LINE_DRAFT;
-  const setNewTranscriptLineDraft = (changedDraft: NewTranscriptLineDraft) =>
-    transcription.send({ type: "setNewTranscriptLineDraft", sourceId, newTranscriptLineDraft: changedDraft });
-  return { newTranscriptLineDraft, setNewTranscriptLineDraft };
-}
-
-/** Reads out that a speaker label typed in front of the text moved into its own field, or that a colon emptied it. */
-function useAnnounceMovedSpeakerFunction(): (speaker: string) => void {
-  const { t } = useLingui();
-  return (speaker) =>
-    announce(
-      speaker === ""
-        ? t({
-            comment:
-              "Read out when a colon typed in front of a new transcript line (“: ”) emptied the speaker field: nobody speaks, a noise say",
-            message: "Ohne Sprecher",
-          })
-        : t({
-            comment:
-              "Read out when a speaker label typed in front of a new transcript line (“B1: ”) moved into the speaker field; {speaker}: the label",
-            message: `Sprecher ${speaker}`,
-          }),
-    );
-}
-
 /**
  * The typing in the row for a new line (`NewTranscriptLineRow`): reads and writes the draft of the open recording in
  * the room's store with the rules of `newTranscriptLineDraft.ts`, and takes the time mark from the player at the
@@ -124,4 +95,33 @@ export function useNewTranscriptLineTyping(props: {
     createTranscriptLine,
     handleTextKeyDown,
   };
+}
+
+/** The draft of a recording's new line in the room's store, and the function that replaces it. */
+function useNewTranscriptLineDraft(sourceId: string) {
+  const newTranscriptLineDraft =
+    transcription.useValue((state) => state.newTranscriptLineDraftBySourceId[sourceId]) ??
+    EMPTY_NEW_TRANSCRIPT_LINE_DRAFT;
+  const setNewTranscriptLineDraft = (changedDraft: NewTranscriptLineDraft) =>
+    transcription.send({ type: "setNewTranscriptLineDraft", sourceId, newTranscriptLineDraft: changedDraft });
+  return { newTranscriptLineDraft, setNewTranscriptLineDraft };
+}
+
+/** Reads out that a speaker label typed in front of the text moved into its own field, or that a colon emptied it. */
+function useAnnounceMovedSpeakerFunction(): (speaker: string) => void {
+  const { t } = useLingui();
+  return (speaker) =>
+    announce(
+      speaker === ""
+        ? t({
+            comment:
+              "Read out when a colon typed in front of a new transcript line (“: ”) emptied the speaker field: nobody speaks, a noise say",
+            message: "Ohne Sprecher",
+          })
+        : t({
+            comment:
+              "Read out when a speaker label typed in front of a new transcript line (“B1: ”) moved into the speaker field; {speaker}: the label",
+            message: `Sprecher ${speaker}`,
+          }),
+    );
 }

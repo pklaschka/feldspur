@@ -13,9 +13,6 @@ import { defineErrors, type ErrorsOf, defineInputError, defineStateError } from 
 import { IMAGE_KINDS, type ImageKind } from "../shared/api.ts";
 import { getSessionOfSources } from "./sources.ts";
 
-/** Whether `source` is an image, which can be switched between photo and diary page. */
-const isImage = (source: Source) => Object.hasOwn(IMAGE_KINDS, source.kind);
-
 const E = defineErrors("main/page-images", {
   mainImageOfSelf: defineInputError(),
   imagesOtherSessions: defineStateError(),
@@ -30,19 +27,6 @@ const E = defineErrors("main/page-images", {
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type PageImagesErrors = ErrorsOf<typeof E>;
-
-/** How many diary entries have a frame on one of the images. */
-const countDiaryEntriesOnImages = (store: ProjectStore, sessionId: string, imageIds: ReadonlySet<string>) =>
-  store
-    .listDiaryEntries(sessionId)
-    .filter((diaryEntry) => diaryEntry.frames.some((frame) => imageIds.has(frame.sourceId))).length;
-
-/**
- * The descriptions of images that become one page or stack as one text: each once, a blank line between them, so
- * nothing that was written gets lost.
- */
-const joinImageDescriptions = (images: readonly Source[]) =>
-  [...new Set(images.map((image) => image.imageDescription).filter(Boolean))].join("\n\n");
 
 /**
  * Give an image its main image: it becomes a further image of that page or photo, or stands for itself again (null). If
@@ -204,6 +188,43 @@ export function setSourceKind(store: ProjectStore, sourceId: string, kind: Image
   return source.sessionId;
 }
 
+/**
+ * Treat several images as diary pages or as photos at once (`setSourceKind`). Further images of a page follow their
+ * page and are skipped when chosen along with it.
+ *
+ * @returns The session id.
+ */
+export function setSourcesKind(store: ProjectStore, sourceIds: readonly string[], kind: ImageKind): string {
+  const sessionId = getSessionOfSources(store, sourceIds);
+  store.transaction(() => {
+    for (const id of sourceIds) {
+      if (!store.getSource(id).mainImageId) setSourceKind(store, id, kind);
+    }
+  });
+  return sessionId;
+}
+
+/** Say in words what an image shows (= „Bildbeschreibung“); spaces around the text go, empty removes it. */
+export function setImageDescription(store: ProjectStore, sourceId: string, imageDescription: string): string {
+  return store.updateSource(sourceId, { imageDescription: imageDescription.trim() }).sessionId;
+}
+
+/** Whether `source` is an image, which can be switched between photo and diary page. */
+const isImage = (source: Source) => Object.hasOwn(IMAGE_KINDS, source.kind);
+
+/** How many diary entries have a frame on one of the images. */
+const countDiaryEntriesOnImages = (store: ProjectStore, sessionId: string, imageIds: ReadonlySet<string>) =>
+  store
+    .listDiaryEntries(sessionId)
+    .filter((diaryEntry) => diaryEntry.frames.some((frame) => imageIds.has(frame.sourceId))).length;
+
+/**
+ * The descriptions of images that become one page or stack as one text: each once, a blank line between them, so
+ * nothing that was written gets lost.
+ */
+const joinImageDescriptions = (images: readonly Source[]) =>
+  [...new Set(images.map((image) => image.imageDescription).filter(Boolean))].join("\n\n");
+
 /** Device for a reclassified image: an existing matching device, otherwise a new one as during collecting. */
 function chooseTargetDevice(store: ProjectStore, source: Source, kind: ImageKind, from: Device | null): Device {
   const exif = (source.metadata.exif ?? null) as ImageExif | null;
@@ -227,25 +248,4 @@ function chooseTargetDevice(store: ProjectStore, source: Source, kind: ImageKind
     matchKey: guess.key,
     personId: from?.personId ?? null,
   });
-}
-
-/**
- * Treat several images as diary pages or as photos at once (`setSourceKind`). Further images of a page follow their
- * page and are skipped when chosen along with it.
- *
- * @returns The session id.
- */
-export function setSourcesKind(store: ProjectStore, sourceIds: readonly string[], kind: ImageKind): string {
-  const sessionId = getSessionOfSources(store, sourceIds);
-  store.transaction(() => {
-    for (const id of sourceIds) {
-      if (!store.getSource(id).mainImageId) setSourceKind(store, id, kind);
-    }
-  });
-  return sessionId;
-}
-
-/** Say in words what an image shows (= „Bildbeschreibung“); spaces around the text go, empty removes it. */
-export function setImageDescription(store: ProjectStore, sourceId: string, imageDescription: string): string {
-  return store.updateSource(sourceId, { imageDescription: imageDescription.trim() }).sessionId;
 }

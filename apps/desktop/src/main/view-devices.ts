@@ -29,16 +29,54 @@ export function findDominantKind(kinds: readonly SourceKind[]): SourceKind {
   return KIND_RANK.find((kind) => kinds.includes(kind)) ?? "other";
 }
 
+/** All devices of the session, including those without a clock of their own (diary). */
+export function getDeviceViews(basis: SessionViewBasis): DeviceView[] {
+  return basis.timelineInput.devices.map((device) => getDeviceView(basis, device));
+}
+
 /**
- * How the creation time of a device's recordings is read right now, from where its evidence lies in the files: at
- * the end once collecting (or the device's setting) took it for the end of recording.
- *
- * @returns `null` if none of the evidence is a creation time.
+ * The devices that need syncing. Devices without a clock of their own (only diary scans, notes) need none; likewise
+ * devices whose files are all context: context has no time of day, so there is nothing to sync.
  */
-function findDetectedStampMeaning(evidence: readonly TimeEvidence[]): Exclude<StampMeaning, "auto"> | null {
-  const stamps = evidence.filter((stamp) => stamp.kind === "metadata" && stamp.raw.startsWith("creation_time="));
-  if (stamps.length === 0) return null;
-  return stamps.some((stamp) => stamp.atMediaMs > 0) ? "end" : "start";
+export function getDevicesWithClock(basis: SessionViewBasis, deviceViews: readonly DeviceView[]): DeviceView[] {
+  const holdsOnlyContext = (deviceId: Id) => {
+    const ownSources = basis.timelineInput.sources.filter(
+      (source) => source.deviceId === deviceId && !source.mainImageId,
+    );
+    return ownSources.length > 0 && ownSources.every((source) => source.role === "context");
+  };
+  return deviceViews.filter(
+    (device) => device.kind !== "diary" && device.kind !== "note" && !holdsOnlyContext(device.id),
+  );
+}
+
+/** An open conflict of one file: the evidence its place rests on against the one that contradicts it most. */
+interface ConflictCase {
+  sourceId: Id;
+  deviceId: Id;
+  usedKind: PlacementBasis["kind"];
+  strongestContradiction: EvidenceComparison;
+}
+
+/**
+ * Similar open conflicts of a device as groups: the same evidence kinds and the same deviation (exact to the allowed
+ * deviation) or the same suspected cause. From three files, for devices with only two files already from two.
+ */
+export function getConflictGroupViews(basis: SessionViewBasis): ConflictGroupView[] {
+  const { sources } = basis.timelineInput;
+  const groups: ConflictCase[][] = [];
+  for (const source of sources) {
+    const conflictCase = findConflictCase(source.id, source.deviceId, basis.resolvedTimeline.placements.get(source.id));
+    if (!conflictCase) continue;
+    const group = groups.find(([firstCase]) => isSameConflict(firstCase!, conflictCase));
+    if (group) group.push(conflictCase);
+    else groups.push([conflictCase]);
+  }
+  const countFilesOfDevice = (deviceId: Id) =>
+    sources.filter((source) => source.deviceId === deviceId && !source.mainImageId).length;
+  return groups
+    .filter((cases) => cases.length >= Math.min(3, Math.max(2, countFilesOfDevice(cases[0]!.deviceId))))
+    .map((cases) => getConflictGroupView(basis, cases));
 }
 
 /** A device as the view shows it, with its clock and what its files say about it. */
@@ -72,33 +110,16 @@ function getDeviceView(basis: SessionViewBasis, device: Device): DeviceView {
   };
 }
 
-/** All devices of the session, including those without a clock of their own (diary). */
-export function getDeviceViews(basis: SessionViewBasis): DeviceView[] {
-  return basis.timelineInput.devices.map((device) => getDeviceView(basis, device));
-}
-
 /**
- * The devices that need syncing. Devices without a clock of their own (only diary scans, notes) need none; likewise
- * devices whose files are all context: context has no time of day, so there is nothing to sync.
+ * How the creation time of a device's recordings is read right now, from where its evidence lies in the files: at
+ * the end once collecting (or the device's setting) took it for the end of recording.
+ *
+ * @returns `null` if none of the evidence is a creation time.
  */
-export function getDevicesWithClock(basis: SessionViewBasis, deviceViews: readonly DeviceView[]): DeviceView[] {
-  const holdsOnlyContext = (deviceId: Id) => {
-    const ownSources = basis.timelineInput.sources.filter(
-      (source) => source.deviceId === deviceId && !source.mainImageId,
-    );
-    return ownSources.length > 0 && ownSources.every((source) => source.role === "context");
-  };
-  return deviceViews.filter(
-    (device) => device.kind !== "diary" && device.kind !== "note" && !holdsOnlyContext(device.id),
-  );
-}
-
-/** An open conflict of one file: the evidence its place rests on against the one that contradicts it most. */
-interface ConflictCase {
-  sourceId: Id;
-  deviceId: Id;
-  usedKind: PlacementBasis["kind"];
-  strongestContradiction: EvidenceComparison;
+function findDetectedStampMeaning(evidence: readonly TimeEvidence[]): Exclude<StampMeaning, "auto"> | null {
+  const stamps = evidence.filter((stamp) => stamp.kind === "metadata" && stamp.raw.startsWith("creation_time="));
+  if (stamps.length === 0) return null;
+  return stamps.some((stamp) => stamp.atMediaMs > 0) ? "end" : "start";
 }
 
 /** The open (or stale) conflict of a file with a device, if its place has one. */
@@ -150,25 +171,4 @@ function getConflictGroupView(basis: SessionViewBasis, cases: readonly ConflictC
       ? (firstContradiction.cause ?? null)
       : null,
   };
-}
-
-/**
- * Similar open conflicts of a device as groups: the same evidence kinds and the same deviation (exact to the allowed
- * deviation) or the same suspected cause. From three files, for devices with only two files already from two.
- */
-export function getConflictGroupViews(basis: SessionViewBasis): ConflictGroupView[] {
-  const { sources } = basis.timelineInput;
-  const groups: ConflictCase[][] = [];
-  for (const source of sources) {
-    const conflictCase = findConflictCase(source.id, source.deviceId, basis.resolvedTimeline.placements.get(source.id));
-    if (!conflictCase) continue;
-    const group = groups.find(([firstCase]) => isSameConflict(firstCase!, conflictCase));
-    if (group) group.push(conflictCase);
-    else groups.push([conflictCase]);
-  }
-  const countFilesOfDevice = (deviceId: Id) =>
-    sources.filter((source) => source.deviceId === deviceId && !source.mainImageId).length;
-  return groups
-    .filter((cases) => cases.length >= Math.min(3, Math.max(2, countFilesOfDevice(cases[0]!.deviceId))))
-    .map((cases) => getConflictGroupView(basis, cases));
 }

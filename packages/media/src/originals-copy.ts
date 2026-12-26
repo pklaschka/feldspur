@@ -38,27 +38,6 @@ export type OriginalsCopyErrors = ErrorsOf<typeof E>;
 /** Subfolder of the copies in the session's export folder. */
 export const ORIGINALS_FOLDER = "Originale";
 
-/** Longest folder or file name, in characters and in bytes (Linux allows 255, the part file needs a few). */
-const MAX_PART_LENGTH = 120;
-const MAX_PART_BYTES = 240;
-
-/**
- * Folder or file name without characters that bother Windows or macOS; empty becomes “_”. Very long names are shortened
- * in the middle so the extension stays: without it nobody would later know what kind of file it is.
- */
-function toSafePathPart(text: string): string {
-  const clean = text
-    .normalize("NFC")
-    // eslint-disable-next-line no-control-regex -- control characters are not allowed in file names
-    .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ")
-    .replace(/\s+/g, "_")
-    .replace(/^[._]+|[. ]+$/g, "");
-  if (getNameStart(clean, MAX_PART_LENGTH, MAX_PART_BYTES) === clean) return escapeReservedName(clean) || "_";
-  const extension = extname(clean).length <= 12 ? extname(clean) : "";
-  const stem = getNameStart(clean, MAX_PART_LENGTH - extension.length, MAX_PART_BYTES - Buffer.byteLength(extension));
-  return escapeReservedName(stem.replace(/[._]+$/, "") + extension);
-}
-
 /** One copy: which source goes where (path in the session's export folder, with “/”). */
 export interface OriginalCopy {
   source: Source;
@@ -123,46 +102,6 @@ export interface CopyOriginalsOptions {
   onCopyComplete?: (path: string) => void;
   /** A copy lies in the folder, complete and checked. */
   onCopyInFolder?: (path: string) => void;
-}
-
-/**
- * Copies one original to `dest` in the session's folder `outFolder`, reads the copy again and checks it against the checksum
- * from collecting.
- */
-async function copyOriginal(
-  source: Source,
-  outFolder: string,
-  dest: string,
-  abortSignal: AbortSignal | undefined,
-  { onBytes, onComplete }: { onBytes: (bytes: number) => void; onComplete: () => void },
-): Promise<void> {
-  // The folders below the session's are made as needed, but never that one: if it is gone, so are the files before.
-  await stat(outFolder);
-  await mkdir(dirname(dest), { recursive: true });
-  let writtenBytes = 0;
-  await writeViaPartFile(
-    dest,
-    async (partPath) => {
-      await pipeline(
-        createReadStream(source.originalPath, { highWaterMark: 1 << 20 }),
-        new Transform({
-          transform(chunk: Buffer, _enc, callback) {
-            writtenBytes += chunk.length;
-            onBytes(writtenBytes);
-            callback(null, chunk);
-          },
-        }),
-        createWriteStream(partPath),
-        { signal: abortSignal },
-      );
-      const checksum = await computeFileSha256(partPath, {
-        abortSignal,
-        onBytes: (bytes) => onBytes(writtenBytes + bytes),
-      });
-      if (checksum !== source.sha256) throw E.copyMismatch({ label: source.label, fileName: source.fileName });
-    },
-    { abortSignal, beforeReplacing: onComplete },
-  );
 }
 
 /**
@@ -272,22 +211,6 @@ export async function readChecksumsInFolder(folder: string): Promise<Map<string,
   return new Map(parseManifest(text).map(({ sha, path }) => [path, sha]));
 }
 
-/** All files under `folder` as paths with “/”, relative to `folder`. */
-async function findFiles(folder: string): Promise<string[]> {
-  const out: string[] = [];
-  for (const entry of await readdir(folder, { withFileTypes: true, recursive: true })) {
-    if (!entry.isFile()) continue;
-    out.push(relative(folder, join(entry.parentPath, entry.name)).split(sep).join("/"));
-  }
-  return out;
-}
-
-/**
- * One spelling of a path for comparing: the checksum list writes umlauts composed (NFC), a folder that was zipped on a
- * Mac or lies on some network drives has them decomposed (NFD). To the eye both are the same name.
- */
-const normalizePathForComparing = (path: string) => path.normalize("NFC");
-
 /**
  * Test an export folder against its checksum list. Reads every listed file completely.
  * System files such as `.DS_Store` or `Thumbs.db` do not count as “added”.
@@ -342,3 +265,80 @@ export async function verifyFolder(
   );
   return folderCheck;
 }
+
+/** Longest folder or file name, in characters and in bytes (Linux allows 255, the part file needs a few). */
+const MAX_PART_LENGTH = 120;
+const MAX_PART_BYTES = 240;
+
+/**
+ * Folder or file name without characters that bother Windows or macOS; empty becomes “_”. Very long names are shortened
+ * in the middle so the extension stays: without it nobody would later know what kind of file it is.
+ */
+function toSafePathPart(text: string): string {
+  const clean = text
+    .normalize("NFC")
+    // eslint-disable-next-line no-control-regex -- control characters are not allowed in file names
+    .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ")
+    .replace(/\s+/g, "_")
+    .replace(/^[._]+|[. ]+$/g, "");
+  if (getNameStart(clean, MAX_PART_LENGTH, MAX_PART_BYTES) === clean) return escapeReservedName(clean) || "_";
+  const extension = extname(clean).length <= 12 ? extname(clean) : "";
+  const stem = getNameStart(clean, MAX_PART_LENGTH - extension.length, MAX_PART_BYTES - Buffer.byteLength(extension));
+  return escapeReservedName(stem.replace(/[._]+$/, "") + extension);
+}
+
+/**
+ * Copies one original to `dest` in the session's folder `outFolder`, reads the copy again and checks it against the checksum
+ * from collecting.
+ */
+async function copyOriginal(
+  source: Source,
+  outFolder: string,
+  dest: string,
+  abortSignal: AbortSignal | undefined,
+  { onBytes, onComplete }: { onBytes: (bytes: number) => void; onComplete: () => void },
+): Promise<void> {
+  // The folders below the session's are made as needed, but never that one: if it is gone, so are the files before.
+  await stat(outFolder);
+  await mkdir(dirname(dest), { recursive: true });
+  let writtenBytes = 0;
+  await writeViaPartFile(
+    dest,
+    async (partPath) => {
+      await pipeline(
+        createReadStream(source.originalPath, { highWaterMark: 1 << 20 }),
+        new Transform({
+          transform(chunk: Buffer, _enc, callback) {
+            writtenBytes += chunk.length;
+            onBytes(writtenBytes);
+            callback(null, chunk);
+          },
+        }),
+        createWriteStream(partPath),
+        { signal: abortSignal },
+      );
+      const checksum = await computeFileSha256(partPath, {
+        abortSignal,
+        onBytes: (bytes) => onBytes(writtenBytes + bytes),
+      });
+      if (checksum !== source.sha256) throw E.copyMismatch({ label: source.label, fileName: source.fileName });
+    },
+    { abortSignal, beforeReplacing: onComplete },
+  );
+}
+
+/** All files under `folder` as paths with “/”, relative to `folder`. */
+async function findFiles(folder: string): Promise<string[]> {
+  const out: string[] = [];
+  for (const entry of await readdir(folder, { withFileTypes: true, recursive: true })) {
+    if (!entry.isFile()) continue;
+    out.push(relative(folder, join(entry.parentPath, entry.name)).split(sep).join("/"));
+  }
+  return out;
+}
+
+/**
+ * One spelling of a path for comparing: the checksum list writes umlauts composed (NFC), a folder that was zipped on a
+ * Mac or lies on some network drives has them decomposed (NFD). To the eye both are the same name.
+ */
+const normalizePathForComparing = (path: string) => path.normalize("NFC");

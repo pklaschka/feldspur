@@ -40,39 +40,6 @@ const SHORT_CELL_MAX_LENGTH = 24;
 type CopyOutcome = CopyFormat | "failed" | null;
 
 /**
- * Copying the tables, and what came of the last copy for the status line. The outcome belongs to one choice of
- * sessions: with another choice it is gone.
- *
- * @returns `copyTables` (takes the format) and `shownCopyOutcome`, `null` while nothing was copied for this choice.
- */
-function useMethodsTablesCopy(
-  chosenSessions: readonly OverviewSession[],
-  methodsTables: MethodsTable[],
-  softwareLine: string,
-) {
-  const platform = usePlatform();
-  const chosenSessionsKey = chosenSessions.map((session) => session.sessionId).join(" ");
-  const [lastCopy, setLastCopy] = useState<{ copyOutcome: CopyOutcome; chosenSessionsKey: string }>({
-    copyOutcome: null,
-    chosenSessionsKey,
-  });
-  const copyTables = (copyFormat: CopyFormat) =>
-    void (
-      copyFormat === "table"
-        ? platform.copyTable(
-            formatMethodsHtml(methodsTables, softwareLine),
-            formatMethodsPlainText(methodsTables, softwareLine),
-          )
-        : platform.copyText(formatMethodsMarkdown(methodsTables, softwareLine))
-    ).then(
-      () => setLastCopy({ copyOutcome: copyFormat, chosenSessionsKey }),
-      () => setLastCopy({ copyOutcome: "failed", chosenSessionsKey }),
-    );
-  const shownCopyOutcome = lastCopy.chosenSessionsKey === chosenSessionsKey ? lastCopy.copyOutcome : null;
-  return { copyTables, shownCopyOutcome };
-}
-
-/**
  * The sheet “Kennwerte für den Methodenteil” on the overview: two tables over the sessions that have a tick in the
  * field calendar, made to be copied into the methods section of a paper. The first says what went in (sources,
  * durations), the second what Feldspur exports from it. Buttons copy them as tables for a word processor or as
@@ -128,6 +95,39 @@ export function Metrics(props: {
       <MetricsFooter />
     </Sheet>
   );
+}
+
+/**
+ * Copying the tables, and what came of the last copy for the status line. The outcome belongs to one choice of
+ * sessions: with another choice it is gone.
+ *
+ * @returns `copyTables` (takes the format) and `shownCopyOutcome`, `null` while nothing was copied for this choice.
+ */
+function useMethodsTablesCopy(
+  chosenSessions: readonly OverviewSession[],
+  methodsTables: MethodsTable[],
+  softwareLine: string,
+) {
+  const platform = usePlatform();
+  const chosenSessionsKey = chosenSessions.map((session) => session.sessionId).join(" ");
+  const [lastCopy, setLastCopy] = useState<{ copyOutcome: CopyOutcome; chosenSessionsKey: string }>({
+    copyOutcome: null,
+    chosenSessionsKey,
+  });
+  const copyTables = (copyFormat: CopyFormat) =>
+    void (
+      copyFormat === "table"
+        ? platform.copyTable(
+            formatMethodsHtml(methodsTables, softwareLine),
+            formatMethodsPlainText(methodsTables, softwareLine),
+          )
+        : platform.copyText(formatMethodsMarkdown(methodsTables, softwareLine))
+    ).then(
+      () => setLastCopy({ copyOutcome: copyFormat, chosenSessionsKey }),
+      () => setLastCopy({ copyOutcome: "failed", chosenSessionsKey }),
+    );
+  const shownCopyOutcome = lastCopy.chosenSessionsKey === chosenSessionsKey ? lastCopy.copyOutcome : null;
+  return { copyTables, shownCopyOutcome };
 }
 
 /** The tables of key figures with, below them, the sentence that names the software. */

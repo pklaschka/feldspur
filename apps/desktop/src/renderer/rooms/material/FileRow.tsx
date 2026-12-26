@@ -59,9 +59,6 @@ export interface FileRowProps {
   onToggleChosen: (sourceId: string, extendRange: boolean) => void;
 }
 
-/** Id of a file's row in the document, so the room can scroll it into view. */
-export const getFileRowId = (sourceId: string) => `file-${sourceId}`;
-
 /**
  * One row of a device's table of files: a box to choose it, short label, file name, length, position on the timeline,
  * what that position rests on, how the original stands, and the file's menu (`FileMenu`). A file without a time of day
@@ -130,6 +127,9 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
     </tr>
   );
 });
+
+/** Id of a file's row in the document, so the room can scroll it into view. */
+export const getFileRowId = (sourceId: string) => `file-${sourceId}`;
 
 /**
  * The column “Zeitbeleg”: what the file's position rests on, whether the device's clock was corrected for it, how

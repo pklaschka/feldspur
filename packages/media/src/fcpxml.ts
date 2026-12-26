@@ -23,15 +23,6 @@ import {
 import { formatEntryText, type SessionTranscript } from "./session-transcript.ts";
 import { escapeXml } from "./xml.ts";
 
-/**
- * Name of the format as Final Cut Pro and Resolve know it. Only for the formats that exist there under a name; the
- * others (640 × 360, 960 × 540, 10 and 15 frames/s) describe dimensions and frame duration alone.
- */
-const formatName = (format: MontageFormat) =>
-  (format.height === 720 || format.height === 1080) && (format.fps === 25 || format.fps === 30)
-    ? ` name="FFVideoFormat${format.height}p${format.fps}"`
-    : "";
-
 export interface FcpxmlOptions {
   projectName: string;
   /** Audio as in the montage video: all running devices (default) or only the main source. */
@@ -165,3 +156,12 @@ ${spine.join("\n")}
 </fcpxml>
 `;
 }
+
+/**
+ * Name of the format as Final Cut Pro and Resolve know it. Only for the formats that exist there under a name; the
+ * others (640 × 360, 960 × 540, 10 and 15 frames/s) describe dimensions and frame duration alone.
+ */
+const formatName = (format: MontageFormat) =>
+  (format.height === 720 || format.height === 1080) && (format.fps === 25 || format.fps === 30)
+    ? ` name="FFVideoFormat${format.height}p${format.fps}"`
+    : "";

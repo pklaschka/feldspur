@@ -68,16 +68,6 @@ export function getExpectedOriginalStates(sources: Source[]): Map<Id, FileState>
   );
 }
 
-/** Sort check results for the UI: what blocks the export and what is merely noticeable. */
-function summarize(sources: Source[], checks: FileCheck[], video: boolean): OriginalsCheck {
-  const { blocking, warnings } = getExportVerdict(sources, checks, { video });
-  return {
-    checks,
-    blocking: blocking.map((check) => check.sourceId),
-    warnings: warnings.map((check) => check.sourceId),
-  };
-}
-
 /** Fully check all originals of a session (existence, size, SHA-256). */
 export async function checkOriginals(
   store: ProjectStore,
@@ -221,4 +211,14 @@ export function relinkDuplicates(store: ProjectStore, duplicates: { path: string
     for (const relink of todo) store.updateSource(relink.existing.id, { originalPath: relink.path });
   });
   return todo.length;
+}
+
+/** Sort check results for the UI: what blocks the export and what is merely noticeable. */
+function summarize(sources: Source[], checks: FileCheck[], video: boolean): OriginalsCheck {
+  const { blocking, warnings } = getExportVerdict(sources, checks, { video });
+  return {
+    checks,
+    blocking: blocking.map((check) => check.sourceId),
+    warnings: warnings.map((check) => check.sourceId),
+  };
 }

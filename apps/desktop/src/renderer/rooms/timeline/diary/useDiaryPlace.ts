@@ -22,15 +22,6 @@ export interface DiaryPlaceInAddress {
 }
 
 /**
- * A field that still holds the focus saves when it is left. Paging takes it out of the document without the browser
- * reporting that reliably, so it is left on purpose before the address changes.
- */
-function leaveFocusedField(): void {
-  const focused = document.activeElement;
-  if (focused instanceof HTMLElement && focused.matches("input, select, textarea")) focused.blur();
-}
-
-/**
  * Where the task “Tagebuch” stands, read from the address, and the ways to move it: the scan page shown
  * (`?scan=&scanPageIndex=`; without them the first open one) and the selected entry (`?diaryEntry=`, shared with the
  * time axis). Every other value after the `?` stays as it is (`?returnTo=`). Moving replaces the address instead of
@@ -60,4 +51,13 @@ export function useDiaryPlace(sessionView: SessionView): DiaryPlaceInAddress {
     showDiaryEntryWithoutScan: (diaryEntryId) =>
       setSearch({ scan: undefined, scanPageIndex: undefined, diaryEntry: diaryEntryId }),
   };
+}
+
+/**
+ * A field that still holds the focus saves when it is left. Paging takes it out of the document without the browser
+ * reporting that reliably, so it is left on purpose before the address changes.
+ */
+function leaveFocusedField(): void {
+  const focused = document.activeElement;
+  if (focused instanceof HTMLElement && focused.matches("input, select, textarea")) focused.blur();
 }

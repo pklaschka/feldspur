@@ -8,12 +8,6 @@ import { transcription } from "../store.ts";
 import { formatTranscriptLineTime } from "./transcriptLines.ts";
 import styles from "./RecordingTranscriptKeyBar.module.css";
 
-/** The key of a command as printed on the person's keyboard, from the register (so ⌘ and a changed key are right). */
-function CommandKey(props: { command: Command }) {
-  const { keyParts } = useCommandInfo(props.command);
-  return keyParts ? <Kbd keys={keyParts} /> : null;
-}
-
 /**
  * The bar of keys below the row for new lines: the keys one needs while transcribing (Esc plays and pauses, F8 and F9
  * skip, a speaker label typed in front sets who speaks), or, while a line is edited, which line that is and its keys
@@ -77,6 +71,12 @@ export function RecordingTranscriptKeyBar(props: {
       </LinkButton>
     </div>
   );
+}
+
+/** The key of a command as printed on the person's keyboard, from the register (so ⌘ and a changed key are right). */
+function CommandKey(props: { command: Command }) {
+  const { keyParts } = useCommandInfo(props.command);
+  return keyParts ? <Kbd keys={keyParts} /> : null;
 }
 
 /** What the key bar shows while a line is edited: which line, and the keys that act on it. */
