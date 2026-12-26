@@ -193,7 +193,7 @@ function getPhotoCandidates(sessionView: SearchedSessionView): SearchCandidate[]
         speaker: "",
         text: photoSubject.imageDescription,
         subjectSearch: { source: photoSubject.id },
-        highlight: null,
+        highlight: { kind: "imageDescription", photoSubjectId: photoSubject.id },
       },
       searchedText: photoSubject.imageDescription,
     }));

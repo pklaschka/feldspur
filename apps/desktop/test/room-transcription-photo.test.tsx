@@ -263,10 +263,29 @@ describe("room “Transkription”: a description elsewhere", () => {
     const { hits } = searchTranscription(PHOTO_VIEW, "drehkreuz schlange");
     expect(hits).toMatchObject([{ text: PHOTO_DESCRIPTION, subjectSearch: { source: DESCRIBED_PHOTO_ID } }]);
   });
+
+  it("is pointed out on the sheet a hit of the search opens", async () => {
+    await openRoom("source=v2");
+    await type(getSearchField(), "drehkreuz schlange");
+    await act(settle);
+    await click(getList().querySelector<HTMLAnchorElement>(`a[href*="source=${DESCRIBED_PHOTO_ID}"]`)!);
+    await act(settle);
+    expect(getField().value).toBe(PHOTO_DESCRIPTION);
+    expect(getField().hasAttribute("data-highlighted")).toBe(true);
+  });
+
+  it("is not pointed out on a sheet opened from the list", async () => {
+    await openRoom(`source=${DESCRIBED_PHOTO_ID}`);
+    expect(getField().hasAttribute("data-highlighted")).toBe(false);
+  });
 });
 
 function getField() {
   return getSheet().querySelector<HTMLTextAreaElement>("textarea")!;
+}
+
+function getSearchField() {
+  return getList().querySelector<HTMLInputElement>('input[type="search"]')!;
 }
 
 function getSheet() {

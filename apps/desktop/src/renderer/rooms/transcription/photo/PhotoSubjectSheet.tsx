@@ -76,6 +76,7 @@ function OpenPhotoSheet({ sessionView, openPlace }: { sessionView: SessionView; 
             <ImageDescriptionField
               draftHandle={draftHandle}
               isFocusedOnOpening
+              highlightedAsOfPhotoSubjectId={photoSubject.id}
               hasSavedDescription={hasImageDescription(photoSubject)}
               hint={<DescriptionHint photoCount={openPlace.photoCount} />}
               previousPhotoSubjectOffers={

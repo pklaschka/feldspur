@@ -4,6 +4,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Field, TextArea } from "../../../ui/index.ts";
+import { transcription } from "../store.ts";
 import { DiaryTranscriptionSaveStatus } from "../diary/DiaryTranscriptionSaveStatus.tsx";
 import { PreviousPhotoSubjectOffers, type PreviousPhotoSubjectOffersProps } from "./PreviousPhotoSubjectOffers.tsx";
 import type { ImageDescriptionDraftHandle } from "./useImageDescriptionDraft.ts";
@@ -16,6 +17,11 @@ export interface ImageDescriptionFieldProps {
   hint: ReactNode;
   /** Opening the sheet puts the cursor at the end of the text. */
   isFocusedOnOpening?: boolean;
+  /**
+   * The photo subject this description belongs to: when a jump leads to its description (a search hit), the field is
+   * pointed out for a moment. Left out where no jump leads (an image kept as context).
+   */
+  highlightedAsOfPhotoSubjectId?: string;
   /** The project already holds a description: “Gespeichert” shows before the first own save. */
   hasSavedDescription: boolean;
   /** What the photo before offers, below the field: left out where there is none, `null` for the first photo. */
@@ -32,6 +38,11 @@ export function ImageDescriptionField(props: ImageDescriptionFieldProps) {
   const { draftHandle, previousPhotoSubjectOffers } = props;
   const textRef = useRef<HTMLTextAreaElement>(null);
   const isFocusedOnOpening = props.isFocusedOnOpening ?? false;
+  const { highlightedAsOfPhotoSubjectId } = props;
+  const isHighlighted = transcription.useValue(
+    ({ highlight }) =>
+      highlight?.kind === "imageDescription" && highlight.photoSubjectId === highlightedAsOfPhotoSubjectId,
+  );
   // Syncs the keyboard focus (the page, outside React) with the sheet that just opened: into the text, cursor at its
   // end, so one looks at the picture and types.
   useEffect(() => {
@@ -58,6 +69,7 @@ export function ImageDescriptionField(props: ImageDescriptionFieldProps) {
         <TextArea
           ref={textRef}
           className={styles.text}
+          data-highlighted={isHighlighted || undefined}
           value={draftHandle.draft}
           onChange={(event) => draftHandle.changeText(event.target.value)}
           onBlur={() => void draftHandle.saveNow()}
