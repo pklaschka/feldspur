@@ -376,8 +376,8 @@ try {
   });
 
   await step("Without the montage video the export has neither video nor viewer", async () => {
-    // Given: the card of the cancelled export is closed with its button “Abbrechen”
-    await getMainButton("Abbrechen").click();
+    // Given: the card of the cancelled export is closed with its button “Schließen”
+    await getMainButton("Schließen").click();
     await main.getByRole("listitem").filter({ hasText: ".mp4" }).getByRole("checkbox").click();
     await main.getByText("Der Viewer braucht das Montagevideo.").waitFor();
     await shoot("ohne-video");
