@@ -6,7 +6,7 @@
  * are never open at once (`findConflicts`); so each key is pressed with the commands of one room attached, as in the
  * app.
  *
- * The layouts are given as what each key types without Shift, and for the signs + − = also where they are typed with
+ * The layouts are given as what each key types without Shift, and for the signs + − = ? also where they are typed with
  * Shift; nothing more is needed because the registration (`commands/define.ts`) allows only letters and these signs as
  * characters and requires everything else as a position. The rows match the keyboards measured in the project files
  * (`feldspur-design/redesign/stufe-0-proben/tasten`).
@@ -21,6 +21,7 @@ import {
   type Command,
   type KeyPlatform,
 } from "../src/renderer/commands/index.ts";
+import { PREVIEW_COMMANDS } from "../src/renderer/rooms/preview/index.ts";
 import { TIMELINE_COMMANDS } from "../src/renderer/rooms/timeline/index.ts";
 import { ALL_COMMANDS, EDIT_COMMANDS, INTENDED_KEY_SHARINGS, ROOM_COMMANDS } from "../src/renderer/shell/commands.ts";
 
@@ -62,17 +63,30 @@ const LAYOUTS: Record<string, string> = {
   Russian: "1234567890" + "йцукенгшщз" + "фывапролдж" + "ячсмитьбю." + "-=хъэ",
 };
 
-/** Where a layout types one of the signs + − = with Shift, by the code of the key. */
+/** Where a layout types one of the signs + − = ? with Shift, by the code of the key. */
 const SIGNS_WITH_SHIFT: Record<string, Record<string, string>> = {
-  German: { Digit0: "=" },
-  Swiss: { Digit1: "+", Digit0: "=" },
-  US: { Equal: "+" },
-  UK: { Equal: "+" },
-  "French (AZERTY)": { Equal: "+" },
-  "Nordic (Swedish)": { Digit0: "=" },
-  Dvorak: { BracketRight: "+" },
-  Russian: { Equal: "+" },
+  German: { Digit0: "=", Minus: "?" },
+  Swiss: { Digit1: "+", Digit0: "=", Minus: "?" },
+  US: { Equal: "+", Slash: "?" },
+  UK: { Equal: "+", Slash: "?" },
+  "French (AZERTY)": { Equal: "+", KeyM: "?" },
+  "Nordic (Swedish)": { Digit0: "=", Minus: "?" },
+  Dvorak: { BracketRight: "+", BracketLeft: "?" },
+  Russian: { Equal: "+", Digit7: "?" },
 };
+
+/**
+ * Signs a layout types on a key whose position belongs to another command of the same room. There the position wins
+ * (`positionCommand` runs), and the command on the sign (`signCommand`) is left to the number pad.
+ */
+const SIGNS_ON_KEYS_TAKEN_BY_POSITION = [
+  {
+    layout: "French (AZERTY)",
+    // “-” is what the digit key 6 types without Shift.
+    signCommand: PREVIEW_COMMANDS.zoomOut,
+    positionCommand: PREVIEW_COMMANDS.soloTrack6,
+  },
+] as const;
 
 const PLATFORMS: KeyPlatform[] = ["windows", "mac", "linux"];
 
@@ -102,7 +116,10 @@ describe.each(PLATFORMS)("keyboard shortcuts on %s", (platform) => {
     const firedTogether = press(layout, platform, target, getRoomScope(command)).filter((id) =>
       canApplyTogether(id, command.id),
     );
-    expect(firedTogether).toEqual([command.id]);
+    const takenByPosition = SIGNS_ON_KEYS_TAKEN_BY_POSITION.find(
+      (taken) => taken.layout === layout && taken.signCommand === command,
+    );
+    expect(firedTogether).toEqual([(takenByPosition?.positionCommand ?? command).id]);
   });
 
   it.each(Object.keys(LAYOUTS))("%s: no key triggers two commands", (layout) => {
@@ -156,6 +173,8 @@ describe("the signs + and − of the number pad", () => {
     code                | key    | command
     ${"NumpadAdd"}      | ${"+"} | ${TIMELINE_COMMANDS.zoomIn}
     ${"NumpadSubtract"} | ${"-"} | ${TIMELINE_COMMANDS.zoomOut}
+    ${"NumpadAdd"}      | ${"+"} | ${PREVIEW_COMMANDS.zoomIn}
+    ${"NumpadSubtract"} | ${"-"} | ${PREVIEW_COMMANDS.zoomOut}
   `("$code triggers $command.id", ({ code, key, command }) => {
     // Given
     const fired: string[] = [];
@@ -208,7 +227,7 @@ function press(layout: string, platform: KeyPlatform, keyCombination: KeyCombina
 
 /** The key a shortcut is on in this layout: by position, by character, otherwise at the US place. */
 function findKeyCombination(binding: string, layout: string): KeyCombination | null {
-  if (/^[+=-]$/.test(binding)) return findSignKey(binding, layout);
+  if (/^[+=?-]$/.test(binding)) return findSignKey(binding, layout);
   const parts = binding.split("+");
   const key = parts.pop()!;
   const mods = { mod: parts.includes("Mod"), shift: parts.includes("Shift"), alt: parts.includes("Alt") };
@@ -220,7 +239,7 @@ function findKeyCombination(binding: string, layout: string): KeyCombination | n
   return { code: at >= 0 ? CODES[at]! : latin ? "" : CODES[LAYOUTS.US!.indexOf(key.toLowerCase())]!, ...mods };
 }
 
-/** The key that types one of the signs + − = in this layout, with Shift or without. */
+/** The key that types one of the signs + − = ? in this layout, with Shift or without. */
 function findSignKey(sign: string, layout: string): KeyCombination {
   const at = LAYOUTS[layout]!.indexOf(sign);
   if (at >= 0) return { code: CODES[at]!, mod: false, shift: false, alt: false };

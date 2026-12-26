@@ -486,6 +486,39 @@ describe("room “Vorschau”: the embedded viewer", () => {
   });
 
   it.each`
+    keyName | keyboardEvent                           | action
+    ${"G"}  | ${{ key: "g", code: "KeyG" }}           | ${"focusPlainTime"}
+    ${"J"}  | ${{ key: "j", code: "KeyJ" }}           | ${"skipFarBack"}
+    ${"L"}  | ${{ key: "l", code: "KeyL" }}           | ${"skipFarForward"}
+    ${"+"}  | ${{ key: "+", code: "BracketRight" }}   | ${"zoomIn"}
+    ${"-"}  | ${{ key: "-", code: "Slash" }}          | ${"zoomOut"}
+    ${"-"}  | ${{ key: "-", code: "NumpadSubtract" }} | ${"zoomOut"}
+  `(
+    "$keyName ($keyboardEvent.code) asks the frame for $action, as the key does in the exported HTML file",
+    async ({ keyboardEvent, action }) => {
+      const { frameStandIn } = await openRoomWithFrame();
+      await sayFromFrame(frameStandIn, { type: "viewChanged", viewerViewState: createViewerViewState(0) });
+      await press(keyboardEvent);
+      expect(getSentMessages(frameStandIn).at(-1)).toEqual({ type: "runAction", action });
+    },
+  );
+
+  it("opens the sheet “Alle Tasten” on the key “?”, wherever the keyboard types it", async () => {
+    const { frameStandIn } = await openRoomWithFrame();
+    await sayFromFrame(frameStandIn, { type: "viewChanged", viewerViewState: createViewerViewState(0) });
+    const sentMessageCount = getSentMessages(frameStandIn).length;
+    // When: “?” is typed on a German keyboard (Shift and ß)
+    await press({ key: "?", code: "Minus", shiftKey: true });
+    // Then: the app's sheet is open and lists the keys shared with the exported HTML file; the frame was asked for
+    // nothing
+    const keySheet = document.querySelector("dialog[open]")!;
+    expect(keySheet.querySelector("h1, h2")!.textContent).toBe("Alle Tasten: Vorschau");
+    expect(keySheet.textContent).toContain("30 Sekunden zurück");
+    expect(keySheet.textContent).toContain("Zu einer Uhrzeit springen");
+    expect(getSentMessages(frameStandIn)).toHaveLength(sentMessageCount);
+  });
+
+  it.each`
     montageMode   | plainTimeString | where                       | positionSeconds
     ${"realtime"} | ${"10:41:07"}   | ${"in an episode"}          | ${44 * 60 + 7}
     ${"episodes"} | ${"11:20:00"}   | ${"at the card of its gap"} | ${null}
@@ -895,10 +928,9 @@ describe("room “Vorschau”: the names of the actions", () => {
     const passedOnActionNames: string[] = VIEWER_ACTION_BY_COMMAND.map(([, actionName]) => actionName);
     // Then: no action hangs on two commands
     expect(new Set(passedOnActionNames).size).toBe(passedOnActionNames.length);
-    // And: without a command are only the loudspeaker button and what only the exported file has keys for
+    // And: without a command are only the loudspeaker button and the viewer's own list of keys (“?” opens the app's
+    // sheet instead)
     expect(actionNames.filter((name) => !passedOnActionNames.includes(name))).toEqual([
-      "skipFarBack",
-      "skipFarForward",
       "toggleMute",
       "showKeyboardShortcuts",
     ]);

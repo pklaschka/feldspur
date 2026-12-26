@@ -1683,6 +1683,16 @@ msgstr "2 Aufnahmen an der roten Linie"
 msgid "30 s"
 msgstr "30 s"
 
+#. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
+#: apps/desktop/src/renderer/rooms/preview/commands.ts
+msgid "30 Sekunden vor"
+msgstr "30 Sekunden vor"
+
+#. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
+#: apps/desktop/src/renderer/rooms/preview/commands.ts
+msgid "30 Sekunden zurück"
+msgstr "30 Sekunden zurück"
+
 #. Choice of “Ausschnitt” in fine alignment: how many seconds the waveforms show
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
 msgid "5 s"
@@ -2026,8 +2036,10 @@ msgstr "Alle Prüfsummen prüfen"
 msgid "Alle Spuren hören"
 msgstr "Alle Spuren hören"
 
+#. Command in the room “Vorschau” (preview) on the key “?”: opens the sheet that lists all keyboard shortcuts, as F1 does everywhere
 #. Command, entry in the help menu and heading of the sheet that lists all keyboard shortcuts
 #: apps/desktop/src/renderer/commands/help.ts
+#: apps/desktop/src/renderer/rooms/preview/commands.ts
 msgid "Alle Tasten"
 msgstr "Alle Tasten"
 

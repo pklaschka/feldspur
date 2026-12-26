@@ -7,6 +7,12 @@
  * What switches something on and off runs once per press (`ignoresKeyRepeat`), or a held key would let it flicker.
  *
  * Bare letters and digits are bound as positions (`[KeyE]`), arrows and function keys are the same on every layout.
+ * The signs `+`, `-` and `?` are bound as characters, wherever the layout types them: as positions they would sit on
+ * `´` and `ß` of a German keyboard. On AZERTY the key that types `-` is the digit key 6, and its position wins
+ * (“Nur Spur 6 hören”); zooming out is left to the number pad there.
+ *
+ * `G`, `J`, `L` and `?` do here what they do in the exported HTML file (`ACTION_OF_KEY` in
+ * `packages/media/src/viewer/runtime.ts`), so the keys learnt in one hold in the other.
  */
 import { msg } from "@lingui/core/macro";
 import { defineCommands, type Command } from "../../commands/index.ts";
@@ -23,6 +29,8 @@ export const PREVIEW_COMMANDS = defineCommands("rooms/preview", {
   showNextLine: { label: msg`Zur nächsten Zeile`, keys: ["ArrowDown"] },
   skipBack: { label: msg`5 Sekunden zurück`, keys: ["ArrowLeft", "F8"] },
   skipForward: { label: msg`5 Sekunden vor`, keys: ["ArrowRight", "F9"] },
+  skipFarBack: { label: msg`30 Sekunden zurück`, keys: ["[KeyJ]"] },
+  skipFarForward: { label: msg`30 Sekunden vor`, keys: ["[KeyL]"] },
   slowDown: { label: msg`Langsamer`, keys: ["F7"] },
   speedUp: { label: msg`Schneller`, keys: ["Shift+F7"] },
   focusPlainTime: { label: msg`Zu einer Uhrzeit springen`, keys: ["[KeyG]"] },
@@ -34,8 +42,8 @@ export const PREVIEW_COMMANDS = defineCommands("rooms/preview", {
   hideContext: { label: msg`Kontext ausblenden`, keys: ["Escape"] },
   showPreviousEpisode: { label: msg`Vorige Episode`, keys: ["Shift+[KeyN]"] },
   showNextEpisode: { label: msg`Nächste Episode`, keys: ["[KeyN]"] },
-  zoomIn: { label: msg`Zeitachse vergrößern`, keys: ["[Equal]"] },
-  zoomOut: { label: msg`Zeitachse verkleinern`, keys: ["[Minus]"] },
+  zoomIn: { label: msg`Zeitachse vergrößern`, keys: ["+"], unshownKeys: ["="] },
+  zoomOut: { label: msg`Zeitachse verkleinern`, keys: ["-"] },
   focusSearch: { label: msg`Im Einsatztranskript suchen`, keys: ["Mod+F"], inInputs: true },
   toggleFullscreen: { label: msg`Vollbild an, aus`, keys: ["[KeyF]"], ignoresKeyRepeat: true },
   switchMontageMode: { label: msg`Zwischenzeiten überspringen`, keys: [] },
@@ -52,12 +60,21 @@ export const PREVIEW_COMMANDS = defineCommands("rooms/preview", {
   soloTrack8: { label: msg`Nur Spur 8 hören`, keys: ["[Digit8]"], ignoresKeyRepeat: true, isOneOfKeySeries: true },
   soloTrack9: { label: msg`Nur Spur 9 hören`, keys: ["[Digit9]"], ignoresKeyRepeat: true, isOneOfKeySeries: true },
   // lingui-reset
+  showKeySheet: {
+    label: msg({
+      comment:
+        "Command in the room “Vorschau” (preview) on the key “?”: opens the sheet that lists all keyboard shortcuts, as F1 does everywhere",
+      message: "Alle Tasten",
+    }),
+    keys: ["?"],
+    ignoresKeyRepeat: true,
+  },
 });
 
 /**
  * The commands that only ask the embedded viewer to do something, each with the action it sends (`runAction`). The
  * commands missing here do more than that or something else: `hideContext` and `switchMontageMode` change the room's
- * state, the digits name a track (`SOLO_TRACK_COMMANDS`).
+ * state, `showKeySheet` opens a sheet of the app, the digits name a track (`SOLO_TRACK_COMMANDS`).
  */
 export const VIEWER_ACTION_BY_COMMAND = [
   [PREVIEW_COMMANDS.togglePlayback, "togglePlayback"],
@@ -65,6 +82,8 @@ export const VIEWER_ACTION_BY_COMMAND = [
   [PREVIEW_COMMANDS.showNextLine, "showNextLine"],
   [PREVIEW_COMMANDS.skipBack, "skipBack"],
   [PREVIEW_COMMANDS.skipForward, "skipForward"],
+  [PREVIEW_COMMANDS.skipFarBack, "skipFarBack"],
+  [PREVIEW_COMMANDS.skipFarForward, "skipFarForward"],
   [PREVIEW_COMMANDS.slowDown, "slowDown"],
   [PREVIEW_COMMANDS.speedUp, "speedUp"],
   [PREVIEW_COMMANDS.focusPlainTime, "focusPlainTime"],

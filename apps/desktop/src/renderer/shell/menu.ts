@@ -306,6 +306,8 @@ function getPreviewViewEntries(toCommandEntry: MenuEntryMaker["toCommandEntry"])
     toCommandEntry(PREVIEW_COMMANDS.togglePlayback),
     toCommandEntry(PREVIEW_COMMANDS.skipBack),
     toCommandEntry(PREVIEW_COMMANDS.skipForward),
+    toCommandEntry(PREVIEW_COMMANDS.skipFarBack),
+    toCommandEntry(PREVIEW_COMMANDS.skipFarForward),
     toCommandEntry(PREVIEW_COMMANDS.slowDown),
     toCommandEntry(PREVIEW_COMMANDS.speedUp),
     toCommandEntry(PREVIEW_COMMANDS.showPreviousLine),
@@ -322,6 +324,7 @@ function getPreviewViewEntries(toCommandEntry: MenuEntryMaker["toCommandEntry"])
     toCommandEntry(PREVIEW_COMMANDS.zoomOut),
     toCommandEntry(PREVIEW_COMMANDS.toggleFullscreen),
     toCommandEntry(PREVIEW_COMMANDS.switchMontageMode),
+    toCommandEntry(PREVIEW_COMMANDS.showKeySheet),
   ];
 }
 

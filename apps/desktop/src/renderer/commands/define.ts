@@ -4,7 +4,7 @@
  * (`apps/desktop/test/commands-layouts.test.ts`) can read it. What a command does is attached by the component
  * currently open (`useCommand.ts`).
  *
- * Every key says how it is meant: as a character (`Mod+Z`, `+`: whatever key types it) or as a position
+ * Every key says how it is meant: as a character (`Mod+Z`, `+`, `?`: whatever key types it) or as a position
  * (`Mod+[Digit1]`, the key at this place on the keyboard, named after `KeyboardEvent.code`). `Mod` is Ctrl, on the Mac
  * the Command key.
  */
@@ -94,15 +94,15 @@ const NAMED_KEYS =
   /^(Enter|Escape|Space|Tab|Backspace|Delete|Home|End|PageUp|PageDown|Arrow(Up|Down|Left|Right)|F([1-9]|1[0-2]))$/;
 /**
  * Signs that may be given as a character, without a modifier: every layout types them, on the main keys or with Shift,
- * and so does the number pad. As positions they would sit on whatever the layout has there (`´` and `ß` on a German
- * keyboard).
+ * and the number pad types `+` and `-` too. As positions they would sit on whatever the layout has there (`´` and `ß`
+ * on a German keyboard; `?` is Shift and `ß` there, Shift and `/` on a US one).
  */
-const SIGN_KEY = /^[+=-]$/;
+const SIGN_KEY = /^[+=?-]$/;
 const PHYSICAL_KEY = /^\[(Key[A-Z]|Digit[0-9]|Comma|Period|Semicolon|Quote|Slash|Minus|Equal|Backquote)\]$/;
 
 /**
  * Checks a key against the rules for keyboard layouts and returns the reason if it does not work. As characters only
- * letters, named keys and, without a modifier, the signs `+`, `-` and `=` are allowed: digits and other punctuation lie
+ * letters, named keys and, without a modifier, the signs `+`, `-`, `=` and `?` are allowed: digits and other punctuation lie
  * behind Shift or AltGr depending on the layout (on AZERTY, for instance, all digits) and therefore must be given as a
  * position.
  */

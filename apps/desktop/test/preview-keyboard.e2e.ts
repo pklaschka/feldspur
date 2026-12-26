@@ -101,6 +101,18 @@ try {
     await context.waitFor({ state: "hidden" });
   });
 
+  await step("J and L skip 30 seconds, “?” opens the sheet “Alle Tasten”, as in the exported HTML file", async () => {
+    await page.keyboard.press("j");
+    await waitUntil(async () => (await readViewer(frame)).positionSeconds < 1, "the montage is back at its beginning");
+    await page.keyboard.press("l");
+    await waitUntil(async () => (await readViewer(frame)).positionSeconds > 25, "the montage is 30 seconds on");
+    await page.keyboard.press("?");
+    const keySheet = page.getByRole("dialog", { name: "Alle Tasten: Vorschau" });
+    await keySheet.getByText("30 Sekunden zurück").waitFor();
+    await page.keyboard.press("Escape");
+    await keySheet.waitFor({ state: "hidden" });
+  });
+
   await step(
     "V-03: E leads to the line, the correction is typed, and Ctrl+4 leads back to the same place",
     async () => {
