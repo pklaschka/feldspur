@@ -32,7 +32,8 @@ const NO_PLAYHEAD = { positionPlainDateTimeMs: null };
 
 /**
  * The minimap of the room “Transkription”: the whole session in one line, a bar per recording, a dot per photo and
- * per diary entry with a time, and the playhead. A click or the arrow keys on it set the time: the open recording goes
+ * per diary entry with a time, a stroke along the lower edge per episode (if the session forms episodes), and the
+ * playhead. A click or the arrow keys on it set the time: the open recording goes
  * there if it runs then, otherwise the recording that does is opened at that point, and when none runs the strip says
  * so for a moment; an arrow key that steps into a stretch without a recording goes on to the next recording that way.
  * The playhead of an open recording follows its player, which reports to the shared playback. While a diary entry is
@@ -89,6 +90,7 @@ export function TranscriptionMinimap(props: TranscriptionMinimapProps) {
         toPlainDateTimeMs={contentRange.endPlainDateTimeMs}
         bars={bars}
         dots={[...dots, ...diaryEntryDots]}
+        episodes={sessionView.episodes ?? undefined}
         {...getPlayheadProps(subject)}
         onSeek={seek}
       />

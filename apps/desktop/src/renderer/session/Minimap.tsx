@@ -1,6 +1,7 @@
 import { formatPlainDateTimeMs, toMilliseconds } from "@feldspur/core/time";
 import { useLingui } from "@lingui/react/macro";
 import { memo, type PointerEvent, type ReactNode } from "react";
+import type { EpisodeView } from "../../shared/api.ts";
 import { Icon, toCSSVars } from "../ui/index.ts";
 import {
   formatPercent,
@@ -50,18 +51,29 @@ interface MinimapContentProps {
   /** One dot per thing at a single moment, such as a photo (`getMinimapMarks`). */
   dots: readonly MinimapDot[];
   /**
+   * The session's episodes, each drawn as a stroke along the lower edge of the strip, as in the design. Left out or
+   * empty for a strip without them (a session that forms no episodes).
+   */
+  episodes?: readonly MinimapEpisode[];
+  /**
    * Where the playhead stands, `null` for nowhere. Left out, the playhead follows the shared playback by itself,
    * without React drawing anew at every step; that is the way while something can play.
    */
   positionPlainDateTimeMs?: number | null;
 }
 
+/** What the strip needs of an episode: its number as the key, and from when to when it reaches. */
+type MinimapEpisode = Pick<EpisodeView, "index" | "startPlainDateTimeMs" | "endPlainDateTimeMs">;
+
+/** A strip without episodes; one list for every drawing, so the marks are not drawn anew. */
+const NO_EPISODES: readonly MinimapEpisode[] = [];
+
 /** Midnight is a multiple of this in `PlainDateTimeMs`; the tick there names the day that begins. */
 const DAY_DURATION_MS = toMilliseconds({ days: 1 });
 
 /**
- * The strip with the whole session in one narrow line: a thin bar per recording and a diamond per photo, the hours as
- * ticks, the playhead and, in front, from when to when the session reaches (with the days, if it goes past midnight).
+ * The strip with the whole session in one narrow line: a thin bar per recording and a diamond per photo, a stroke along
+ * the lower edge per episode (if `episodes` are given), the hours as ticks, the playhead and, in front, from when to when the session reaches (with the days, if it goes past midnight).
  * It spans the same stretch of time as the time axis (`getAxisRange`). With `onSeek` the strip is a slider: a click or
  * the arrow keys set the time. Without it, `children` lie over the marks and the caller handles the pointer, as the
  * frame on the minimap of the room “Zeitachse”.
@@ -75,7 +87,7 @@ export function Minimap(props: MinimapProps) {
   const endMoment = formatMoment(toPlainDateTimeMs, contentRange, i18n.locale);
   const marksAndPlayhead = (
     <>
-      <MinimapMarks bars={bars} dots={dots} axisRange={axisRange} />
+      <MinimapMarks bars={bars} dots={dots} episodes={props.episodes ?? NO_EPISODES} axisRange={axisRange} />
       <Playhead axisRange={axisRange} positionPlainDateTimeMs={positionPlainDateTimeMs} />
     </>
   );
@@ -121,14 +133,15 @@ export function Minimap(props: MinimapProps) {
 }
 
 /**
- * What the strip draws of the session: the hours and one mark per file. Kept apart and in `memo`, so that nothing of it
+ * What the strip draws of the session: the hours, one mark per file and one stroke per episode. Kept apart and in `memo`, so that nothing of it
  * is drawn anew while the playhead or what lies on the strip moves.
  */
 const MinimapMarks = memo(function MinimapMarks({
   bars,
   dots,
+  episodes,
   axisRange,
-}: Pick<MinimapContentProps, "bars" | "dots"> & { axisRange: AxisRange }) {
+}: Pick<MinimapContentProps, "bars" | "dots"> & { episodes: readonly MinimapEpisode[]; axisRange: AxisRange }) {
   const { i18n } = useLingui();
   return (
     <div className={styles.marks} aria-hidden="true">
@@ -144,6 +157,20 @@ const MinimapMarks = memo(function MinimapMarks({
             : toHourMinutePlainTimeString(tickPlainDateTimeMs)}
         </time>
       ))}
+      {episodes.map((episode) => {
+        const startAxisFraction = getAxisFraction(axisRange, episode.startPlainDateTimeMs);
+        const lengthAxisFraction = getAxisFraction(axisRange, episode.endPlainDateTimeMs) - startAxisFraction;
+        return (
+          <span
+            key={episode.index}
+            className={styles.episode}
+            style={toCSSVars({
+              "axis-fraction": formatPercent(startAxisFraction),
+              "length-axis-fraction": formatPercent(lengthAxisFraction),
+            })}
+          />
+        );
+      })}
       {bars.map((bar) => {
         const startAxisFraction = getAxisFraction(axisRange, bar.startPlainDateTimeMs);
         const lengthAxisFraction = getAxisFraction(axisRange, bar.endPlainDateTimeMs) - startAxisFraction;

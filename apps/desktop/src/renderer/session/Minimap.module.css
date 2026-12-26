@@ -11,6 +11,9 @@
     --audio-row-top: calc(4 * var(--grid));
     --video-row-top: calc(6 * var(--grid));
     --dot-row-top: calc(8 * var(--grid));
+    /* The stroke of an episode along the lower edge, in the accent colour held back so the marks above it lead. */
+    --episode-stroke-height: 3px;
+    --episode-stroke-color: color-mix(in oklab, var(--accent) 55%, transparent);
     /* The times in front of the strip take the room of this many characters. */
     --session-times-width: 8.25rem;
 
@@ -91,6 +94,20 @@
 
       inset-block-start: var(--video-row-top);
     }
+  }
+
+  /* An episode as a stroke along the lower edge of the strip. */
+  .episode {
+    --axis-fraction: 0%;
+    --length-axis-fraction: 0%;
+
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-start: var(--axis-fraction);
+    inline-size: var(--length-axis-fraction);
+    min-inline-size: var(--hairline);
+    block-size: var(--episode-stroke-height);
+    background-color: var(--episode-stroke-color);
   }
 
   /* A photo (or any file at one moment) as a small diamond. */

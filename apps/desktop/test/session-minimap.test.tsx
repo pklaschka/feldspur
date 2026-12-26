@@ -109,6 +109,33 @@ describe("from a point of a file to the time axis", () => {
   });
 });
 
+describe("episodes on the strip", () => {
+  it("draws one stroke per episode at its place, and none for a session without episodes", async () => {
+    // Given: a session from 10:00 to 11:00 with an episode from 10:00 to 10:30; the axis spans 9:55 to 11:05
+    const mounted = await mount(
+      <Minimap
+        fromPlainDateTimeMs={at(0)}
+        toPlainDateTimeMs={at(60)}
+        bars={[]}
+        dots={[]}
+        episodes={[{ index: 1, startPlainDateTimeMs: at(0), endPlainDateTimeMs: at(30) }]}
+        onSeek={() => {}}
+      />,
+    );
+    unmount = mounted.unmount;
+    // Then: one stroke that starts where the session starts and is 30 of the axis' 70 minutes long
+    const strokes = [...mounted.host.querySelectorAll<HTMLElement>('[class*="episode"]')];
+    expect(strokes).toHaveLength(1);
+    expect(strokes[0]!.style.getPropertyValue("--axis-fraction")).toBe("7.1429%");
+    expect(strokes[0]!.style.getPropertyValue("--length-axis-fraction")).toBe("42.8571%");
+    // When: the same strip without episodes
+    mounted.unmount();
+    const { slider } = await mountSeekableMinimap(at(30));
+    // Then
+    expect(slider.querySelectorAll('[class*="episode"]')).toHaveLength(0);
+  });
+});
+
 describe("strip with a session past midnight", () => {
   it("names the days in front of the times, on the tick at midnight and for the slider", async () => {
     // Given: a session from 14.09. 12:29 to 15.09. 12:29

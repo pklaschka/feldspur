@@ -39,6 +39,8 @@ Formen:
 - Ohne `onSeek` liegt auf ihr, was als `children` kommt, und `onLinePointerDown` hört jeden Druck auf die Zeile. So legt
   die Zeitachse ihren Fensterrahmen darauf (`rooms/timeline/TimelineMinimap.tsx`).
 
+Mit `episodes` zeichnet sie je Episode einen Strich am unteren Rand (wie im Entwurf der Transkription).
+
 Ohne `positionPlainDateTimeMs` folgt die Marke der Wiedergabe selbst, ohne dass React neu zeichnet. Eine feste Stelle
 (etwa die Bezugszeit eines Eintrags, `null` für keine) nur übergeben, solange nichts spielt: Eine Stelle, die sich
 sechzigmal je Sekunde ändert, als Prop zu reichen, zeichnet den Raum ebenso oft neu.
