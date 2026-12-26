@@ -39,7 +39,7 @@ export function SheetBar(props: SheetBarProps) {
           {props.label}
         </b>
         <h3 className={styles.title}>{props.title}</h3>
-        <span className={styles.detail}>{props.detail}</span>
+        <p className={styles.detail}>{props.detail}</p>
       </div>
       <span className={styles.actions}>{props.children}</span>
     </div>

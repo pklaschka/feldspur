@@ -90,7 +90,7 @@ const OPEN_NEW_NOTE: Step = { click: "[data-new-note-link]" };
 const OPEN_FIRST_NOTE: Step = { click: "[data-source-notes] li:first-child button[aria-description]" };
 const NEW_NOTE_TEXT = "[data-source-notes] > div textarea";
 /** “Von: hier” and “Bis: hier” of the new note, in this order: the end can only be set once the start is. */
-const SET_NEW_NOTE_START: Step = { click: "[data-source-notes] > div [role=group] > span:nth-of-type(2) > button" };
+const SET_NEW_NOTE_START: Step = { click: "[data-source-notes] > div fieldset > span:first-of-type > button" };
 
 /** The states of this part of the room “Transkription”, in the order of the overview. */
 export const TRANSCRIPTION_NOTES_STATES: readonly GalleryState[] = [

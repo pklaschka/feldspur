@@ -69,10 +69,10 @@ function SearchButton({ isOtherRunning, onStart }: { isOtherRunning: boolean; on
       }
       onClick={onStart}
     >
-      {/* One element, so the button's gap does not part the words. */}
+      {/* plain: one element, so the button's gap does not part the words */}
       <span>
         <Trans comment="Button in the task panel of the room “Zeitachse”: compares the audio tracks and suggests clock offsets. The marked words are left out where space is tight; the rest must still read as a button">
-          Vorschläge <span className={styles.detail}>aus den Tonspuren </span>suchen
+          Vorschläge <small className={styles.detail}>aus den Tonspuren </small>suchen
         </Trans>
       </span>
     </Button>
@@ -99,7 +99,7 @@ function RunText({ run }: { run: AnalysisRun }) {
   const trackNumber = doneCount + 1;
   return (
     <Trans comment="While the audio tracks are compared; {trackNumber}: the audio track in hand, counted from 1; {totalCount}: all audio tracks of the session; {fileName}: the file in hand">
-      Tonspur {trackNumber} von {totalCount} · <span className={styles.fileName}>{fileName}</span>
+      Tonspur {trackNumber} von {totalCount} · <code className={styles.fileName}>{fileName}</code>
     </Trans>
   );
 }

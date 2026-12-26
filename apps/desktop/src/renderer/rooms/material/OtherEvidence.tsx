@@ -44,6 +44,7 @@ export function OtherEvidence(props: { source: SourceView; linkedFileLabel: stri
       </button>
       <Tooltip id={tooltipId} describes>
         {otherKinds.map((basisKind) => (
+          /* plain: one line of the tooltip, which is a `<span>` itself and so may hold neither list nor paragraphs */
           <span key={basisKind} className={styles.otherKind}>
             {i18n._(BASIS_TEXT[basisKind](props.linkedFileLabel))}
           </span>

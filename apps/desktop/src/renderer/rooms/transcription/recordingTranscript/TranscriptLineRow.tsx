@@ -136,7 +136,7 @@ function ClosedTranscriptLine(props: TranscriptLineRowProps & { transcriptLineTi
           onSetTranscriptLineTimeToPosition={() => props.onSetTranscriptLineTimeToPosition(transcriptLine.id)}
         />
       )}
-      <span className={styles.speaker}>{transcriptLine.speaker}</span>
+      <b className={styles.speaker}>{transcriptLine.speaker}</b>
       <button
         type="button"
         className={styles.text}

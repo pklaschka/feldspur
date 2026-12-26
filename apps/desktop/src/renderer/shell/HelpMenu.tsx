@@ -59,6 +59,7 @@ export function HelpMenu() {
       >
         {LOCALES.map((locale) => (
           <MenuItem key={locale} checked={locale === i18n.locale} onSelect={() => switchUILocale(locale, i18n)}>
+            {/* plain: says in which language the name is written */}
             <span lang={locale}>{LOCALE_NAME[locale]}</span>
           </MenuItem>
         ))}

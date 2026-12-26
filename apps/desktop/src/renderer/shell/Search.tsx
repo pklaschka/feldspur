@@ -284,17 +284,17 @@ function SearchField(props: {
 function KeyHints(props: { withHits: boolean }) {
   const { t } = useLingui();
   return (
-    <p className={styles.keys}>
+    <ul className={styles.keys}>
       {props.withHits && (
         <>
-          <span>
+          <li>
             <Kbd>↑</Kbd> <Kbd>↓</Kbd> <Trans comment="Search, key hint after the arrow keys">wählen</Trans>
-          </span>
-          <span>
+          </li>
+          <li>
             <Kbd>{t({ comment: "Label of the Enter key, as printed on the keyboard", message: "Enter" })}</Kbd>{" "}
             <Trans comment="Search, key hint after “Enter”">springt an die Stelle</Trans>
-          </span>
-          <span>
+          </li>
+          <li>
             <Kbd
               keys={[
                 t({ comment: "Label of the Alt key, as printed on the keyboard", message: "Alt" }),
@@ -302,14 +302,14 @@ function KeyHints(props: { withHits: boolean }) {
               ]}
             />{" "}
             <Trans comment="Search, key hint after “Alt Enter”">zeigt sie in der Vorschau</Trans>
-          </span>
+          </li>
         </>
       )}
-      <span className={styles.plainTimeHint}>
+      <li className={styles.plainTimeHint}>
         <Trans comment="Search, at the foot of the dialog: how to search by time of day">
           Eine Uhrzeit wie 10:15 zeigt alles aus dieser Minute.
         </Trans>
-      </span>
-    </p>
+      </li>
+    </ul>
   );
 }

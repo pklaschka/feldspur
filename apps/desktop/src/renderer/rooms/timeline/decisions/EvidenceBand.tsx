@@ -47,7 +47,7 @@ export function EvidenceBand({ choices, sourceKind }: EvidenceBandProps) {
             data-kind={choice.isCurrent ? sourceKind : undefined}
             style={toCSSVars({ "mark-position": `${(FIRST_MARK_FRACTION + index * stepFraction) * 100}%` })}
           >
-            {/* One element, so the mark's gap does not part the words. */}
+            {/* plain: one element, so the mark's gap does not part the words */}
             <span>
               {getEvidenceKindName(choice.kind, i18n)}{" "}
               <time dateTime={startPlainTimeString}>{startPlainTimeString}</time>

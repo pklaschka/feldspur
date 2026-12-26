@@ -32,7 +32,7 @@ export function DiaryEntryRow(props: DiaryEntryRowProps) {
       onClick={props.onSelect}
     >
       <b className={styles.label}>{diaryEntry.label}</b>
-      <span className={styles.summary}>{getSummary(diaryEntry, props.marginNoteTargetLabel)}</span>
+      <small className={styles.summary}>{getSummary(diaryEntry, props.marginNoteTargetLabel)}</small>
     </button>
   );
 }

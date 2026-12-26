@@ -142,9 +142,9 @@ function ContextRows(props: {
       {dropMarkerTop !== null && (
         <div className={styles.dropMarker} style={toCSSVars({ "drop-marker-top": `${dropMarkerTop}px` })} />
       )}
-      <span id={dragHintId} hidden>
+      <p id={dragHintId} hidden>
         {dragHint}
-      </span>
+      </p>
     </div>
   );
 }

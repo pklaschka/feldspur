@@ -50,15 +50,13 @@ export function PhotoSection(props: { sessionView: SessionView; openPhotoSubject
         onClick={() => transcription.send({ type: "togglePhotoSection" })}
       >
         <KindMark kind="photo" />
-        <span>
-          {describedCount === 0
-            ? photoSubjectCountText
-            : t({
-                comment:
-                  "List of the room “Transkription”, section “Fotos”; {photoSubjectCountText}: like “14 Motive”, {describedCount}: how many of them have a description in words",
-                message: `${photoSubjectCountText}, ${describedCount} beschrieben`,
-              })}
-        </span>
+        {describedCount === 0
+          ? photoSubjectCountText
+          : t({
+              comment:
+                "List of the room “Transkription”, section “Fotos”; {photoSubjectCountText}: like “14 Motive”, {describedCount}: how many of them have a description in words",
+              message: `${photoSubjectCountText}, ${describedCount} beschrieben`,
+            })}
         <Icon name="chevron" className={styles.chevron} />
       </button>
       {isExpanded && (
@@ -113,14 +111,14 @@ function PhotoListRow(props: { sessionId: string; photoSubjectListItem: PhotoSub
         )}
       </span>
       {photoCount > 1 && (
-        <span className={styles.photoCount}>
+        <small className={styles.photoCount}>
           <Plural
             comment="Row of a stack of photos in the list of the room “Transkription”, after its time; #: how many photos it has"
             value={photoCount}
             one="# Foto"
             other="# Fotos"
           />
-        </span>
+        </small>
       )}
       <span className={styles.description}>{photoSubject.imageDescription}</span>
     </ListRowLink>

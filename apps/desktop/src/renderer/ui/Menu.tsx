@@ -223,7 +223,7 @@ export function MenuItem(props: MenuItemProps) {
         {props.checked ? <Icon name="check" /> : !checkable && props.icon && <Icon name={props.icon} />}
       </span>
       <span className={styles.text}>{props.children}</span>
-      {props.detail && <span className={styles.detail}>{props.detail}</span>}
+      {props.detail && <small className={styles.detail}>{props.detail}</small>}
       {props.keys && (
         // The key is told to screen readers by `aria-keyshortcuts`.
         <span aria-hidden="true">
@@ -253,17 +253,14 @@ export function CommandMenuItem(props: { command: Command; icon?: IconName }) {
 /**
  * Entries that belong together under a small heading, such as the choice of a language.
  *
- * @param props.label The heading; it also names the group for screen readers.
+ * @param props.label The heading; as the legend it also names the group for screen readers.
  */
 export function MenuGroup(props: { label: string; children: ReactNode }) {
-  const labelId = useId();
   return (
-    <div role="group" aria-labelledby={labelId}>
-      <div id={labelId} className={styles.label}>
-        {props.label}
-      </div>
+    <fieldset className={styles.group}>
+      <legend className={styles.label}>{props.label}</legend>
       {props.children}
-    </div>
+    </fieldset>
   );
 }
 

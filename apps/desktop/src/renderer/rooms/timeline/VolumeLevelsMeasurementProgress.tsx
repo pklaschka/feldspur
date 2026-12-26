@@ -26,7 +26,7 @@ export function VolumeLevelsMeasurementProgress(props: { sessionId: string }) {
       {fileName && (
         <p className={styles.measurementStep}>
           <Trans comment="While “Alle Dateien messen” runs; {fileNumber}: the recording in hand, counted from 1; {totalCount}: all recordings it measures; {fileName}: the file in hand">
-            Aufnahme {fileNumber} von {totalCount} · <span className={styles.fileName}>{fileName}</span>
+            Aufnahme {fileNumber} von {totalCount} · <code className={styles.fileName}>{fileName}</code>
           </Trans>
         </p>
       )}

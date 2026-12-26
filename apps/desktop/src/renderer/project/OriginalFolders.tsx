@@ -76,7 +76,7 @@ function OriginalFolderRow(props: { folder: OriginalsFolder; onSearch: () => voi
       <th scope="row" className={styles.folderCell}>
         <span className={styles.folderLabel}>
           <Icon name="folder" />
-          <span className={styles.folderPath}>{folder.path}</span>
+          <code className={styles.folderPath}>{folder.path}</code>
         </span>
       </th>
       <td>
@@ -174,17 +174,17 @@ function FolderState(props: { folder: OriginalsFolder; onSearch: () => void; isB
   }
   if (uncheckedCount > 0) {
     return (
-      <span className={styles.sizeOnlyState}>
+      <p className={styles.sizeOnlyState}>
         <Trans comment="Table of folders: the size of every file is right, the checksums were not compared yet">
           Größe stimmt
         </Trans>
-      </span>
+      </p>
     );
   }
   return (
-    <span className={styles.unchangedState}>
+    <p className={styles.unchangedState}>
       <Icon name="check" />
       <Trans comment="Table of folders: every file is the one that was collected">unverändert</Trans>
-    </span>
+    </p>
   );
 }

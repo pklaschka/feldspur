@@ -62,7 +62,7 @@ function ChosenFile(props: { preview: RecordingTranscriptImportPreview; isBusy: 
       <Icon name="file" />
       <p className={styles.fileText}>
         <strong>{props.preview.fileName}</strong>
-        <span className={styles.fileSummary}>{formatFileSummary(props.preview, i18n)}</span>
+        <small className={styles.fileSummary}>{formatFileSummary(props.preview, i18n)}</small>
       </p>
       <Button size="sm" disabled={props.isBusy} onClick={props.onChooseFile}>
         <Trans comment="Button in the import dialog: asks for another transcript file">Andere Datei…</Trans>
@@ -85,7 +85,7 @@ function TargetRecording({ source }: { source: SourceView }) {
         </b>{" "}
         {source.fileName}{" "}
         {source.durationMs !== null && (
-          <span className={styles.recordingLength}>{formatDurationWithUnit(source.durationMs, i18n)}</span>
+          <small className={styles.recordingLength}>{formatDurationWithUnit(source.durationMs, i18n)}</small>
         )}
       </dd>
     </dl>

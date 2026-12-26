@@ -44,10 +44,10 @@ export function Rail(props: { project: ProjectInfo; width: number; edge: ReactNo
       className={styles.rail}
     >
       <div style={toCSSVars({ width: props.width })} className={styles.bar}>
-        <div className={styles.brand}>
+        <p className={styles.brand}>
           <img src={iconUrl} alt="" />
           {APP_NAME}
-        </div>
+        </p>
         <ProjectMenu project={props.project} />
         <Link to="/overview" className={styles.entry} aria-keyshortcuts={overview.ariaKeys}>
           <Icon name="calendar" />
@@ -108,7 +108,8 @@ function SessionList(props: { sessions: ProjectInfo["sessions"] }) {
               <time className={styles.date} dateTime={session.date}>
                 {formatDate(session.date, i18n.locale)}
               </time>
-              <span>{session.title}</span>
+              {/* plain: the link says what it leads to; this only cuts a long name off */}
+              <span className={styles.sessionTitle}>{session.title}</span>
             </span>
           </Link>
           <span className={styles.menu}>
@@ -155,7 +156,7 @@ function VersionLine(): ReactNode {
   const version = citationInfo?.version;
   return (
     <p className={styles.version}>
-      <span>{version && `${APP_NAME} ${version}`}</span>
+      {version && `${APP_NAME} ${version}`}
       <LinkButton className={styles.cite} onClick={citeCommand.run}>
         <Trans comment="Link at the foot of the bar, next to the version: opens the dialog that says how to cite Feldspur">
           Zitieren

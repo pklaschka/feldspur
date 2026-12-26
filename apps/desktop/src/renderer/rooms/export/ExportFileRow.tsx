@@ -51,7 +51,7 @@ export function ExportFileRow(props: {
             <code className={styles.fileEnding}>{props.fileEnding}</code>
           </>
         )}{" "}
-        <span className={styles.purpose}>{props.purpose}</span>
+        <small className={styles.purpose}>{props.purpose}</small>
       </p>
       {props.aside && <p className={styles.aside}>{props.aside}</p>}
       {props.children && <div className={styles.below}>{props.children}</div>}

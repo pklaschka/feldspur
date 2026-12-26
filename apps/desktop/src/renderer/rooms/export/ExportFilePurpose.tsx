@@ -129,13 +129,13 @@ export function MontageVideoPurpose(props: {
 export function ViewerNeedsVideoNote(props: { onChooseBoth: () => void; isDisabled: boolean }) {
   const { t } = useLingui();
   return (
-    <span className={styles.exportFilePurpose}>
-      <strong>{t(VIEWER_NEEDS_VIDEO_TEXT)}</strong>{" "}
+    <>
+      <strong className={styles.exportFilePurpose}>{t(VIEWER_NEEDS_VIDEO_TEXT)}</strong>{" "}
       <LinkButton onClick={props.onChooseBoth} disabled={props.isDisabled}>
         <Trans comment="Room “Ausgabe”, row of the viewer: link that chooses montage video and viewer">
           Beides ausgeben
         </Trans>
       </LinkButton>
-    </span>
+    </>
   );
 }

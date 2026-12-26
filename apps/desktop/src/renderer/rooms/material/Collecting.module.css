@@ -19,17 +19,15 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* What follows the sentence: counts, the file in hand; parted by dots. */
+  /* What follows the sentence: counts, the file in hand. */
   .readingDetail {
     color: var(--ink-2);
-
-    & > * + *::before {
-      content: " · ";
-    }
+    font-size: inherit;
   }
 
   /* A long file name breaks anywhere rather than pushing “Abbrechen” out of the sheet. */
   .fileInHand {
+    user-select: none;
     overflow-wrap: anywhere;
   }
 

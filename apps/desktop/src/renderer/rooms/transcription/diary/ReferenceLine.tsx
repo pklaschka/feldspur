@@ -79,12 +79,12 @@ export function MentionedBy(props: MentionedByProps) {
       })}
     >
       {props.context.mentionedBy.length === 0 && (
-        <span className={styles.none}>
+        <p className={styles.none}>
           {t({
             comment: "After “Erwähnt in” in the sheet of a context item while no diary entry refers to it",
             message: "noch nirgends",
           })}
-        </span>
+        </p>
       )}
       {props.context.mentionedBy.map((mention) => {
         const notedAtPlainTimeString = mention.notedAtPlainTimeString;

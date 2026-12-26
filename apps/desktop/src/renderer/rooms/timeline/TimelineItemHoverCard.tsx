@@ -83,10 +83,15 @@ function ItemSummary({ item }: { item: TimelineItem }) {
   const durationText = formatDurationDigits(endPlainDateTimeMs - startPlainDateTimeMs);
   return (
     <span className={styles.timelineItemHoverCard}>
-      <strong>
-        {item.kind === "diaryEntry" ? item.diaryEntry.label : item.source.label}
-        {item.kind !== "diaryEntry" && <span className={styles.fileName}> {item.source.fileName}</span>}
-      </strong>
+      <span>
+        <strong>{item.kind === "diaryEntry" ? item.diaryEntry.label : item.source.label}</strong>
+        {item.kind !== "diaryEntry" && (
+          <>
+            {" "}
+            <code className={styles.fileName}>{item.source.fileName}</code>
+          </>
+        )}
+      </span>
       <span>
         {item.kind === "moment" ? (
           <time dateTime={startPlainTimeString}>{startPlainTimeString}</time>
@@ -97,15 +102,18 @@ function ItemSummary({ item }: { item: TimelineItem }) {
           </Trans>
         )}
       </span>
-      {item.kind === "diaryEntry" && item.diaryEntry.shortText && <span>{item.diaryEntry.shortText}</span>}
+      {item.kind === "diaryEntry" && item.diaryEntry.shortText && (
+        // plain: the entry in short, a line of the card; as a tooltip the card may hold no paragraph
+        <span className={styles.shortText}>{item.diaryEntry.shortText}</span>
+      )}
       {item.source && isPlacementUncertain(item.source) && (
-        <span>
+        <strong className={styles.uncertainPlacement}>
           <Trans comment="On the card of an item of the time axis whose position is uncertain or contradicted">
             Lage ist zu prüfen
           </Trans>
-        </span>
+        </strong>
       )}
-      <span className={styles.hint}>{i18n._(OPEN_HINT[getOpenAction(item)])}</span>
+      <small className={styles.hint}>{i18n._(OPEN_HINT[getOpenAction(item)])}</small>
     </span>
   );
 }

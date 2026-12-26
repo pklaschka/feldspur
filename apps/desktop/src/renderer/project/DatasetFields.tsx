@@ -215,9 +215,9 @@ function DatasetTitleField(props: {
       />
       {titleSuggestion && (
         <div className={styles.choiceRow}>
-          <span className={styles.choiceLead}>
+          <p className={styles.choiceLead}>
             <Trans comment="Dataset details: in front of the suggested title">Name des Projekts:</Trans>
-          </span>
+          </p>
           <Button size="sm" onClick={() => props.onChange(titleSuggestion, true)}>
             {titleSuggestion}
           </Button>

@@ -92,6 +92,7 @@ export function ProjectExportDialog(props: {
       size="list"
       title={t({ comment: "Heading of the dialog that exports all sessions", message: "Alle Einsätze ausgeben" })}
       description={
+        /* plain: the `<p>` the dialog puts it in says what it is; this only draws it quieter */
         <span className={styles.lead}>
           <Trans>Angehakt ist, was neu geschrieben werden muss. Jeder Einsatz bekommt einen eigenen Unterordner.</Trans>
         </span>
@@ -171,6 +172,7 @@ function ExportFolderSection(props: { exportFolder: string | null; exportFolderR
     <section className={styles.exportFolderSection}>
       <Field
         label={
+          /* plain: the `<label>` the field puts it in says what it is; this only draws it quieter */
           <span className={styles.exportFolderLabel}>
             <Trans comment="Dialog that exports all sessions: label of the export folder">Ausgabeordner</Trans>
           </span>

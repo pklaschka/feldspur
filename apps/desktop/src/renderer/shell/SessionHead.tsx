@@ -157,7 +157,7 @@ function RoomTab(props: { sessionId: string; roomId: string; command: Command })
         data-label={commandInfo.label}
         className={styles.roomTab}
       >
-        <span>{commandInfo.label}</span>
+        <span className={styles.roomTabName}>{commandInfo.label}</span>
       </Link>
       {/* What happens in the room, and beside it the key that opens it (Zuri's test, 20.12.2026: the key alone said
           too little). */}

@@ -26,6 +26,7 @@ export const RowActionButton = (props: Omit<ComponentProps<typeof Button>, "clas
 
 /** “gerade geöffnet” at the end of the row whose decision point the sidebar shows. */
 export const OpenMark = () => (
+  // plain: names a state of the row, neither emphasis nor a remark
   <span className={styles.openMark}>
     <Trans comment="At the end of a row in the list of decision points: this decision point is shown in the sidebar right now">
       gerade geöffnet

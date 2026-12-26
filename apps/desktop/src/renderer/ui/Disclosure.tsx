@@ -21,8 +21,9 @@ export function Disclosure({ label, summary, children }: DisclosureProps) {
     <details className={styles.disclosure}>
       <summary className={styles.line}>
         <Icon name="chevron" className={styles.chevron} />
-        <span>{label}</span>
-        {summary !== undefined && <span className={styles.summary}>{summary}</span>}
+        {/* plain: one element, so the gap of the line does not part what `label` brings along */}
+        <span className={styles.label}>{label}</span>
+        {summary !== undefined && <small className={styles.summary}>{summary}</small>}
       </summary>
       <div className={styles.content}>{children}</div>
     </details>

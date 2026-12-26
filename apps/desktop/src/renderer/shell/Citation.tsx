@@ -6,7 +6,7 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef } from "react";
+import { Fragment, useRef } from "react";
 import type { CitationInfo } from "../../shared/api.ts";
 import { ALL_VERSIONS_DOI, getCitationParts, type CitationInput } from "../../shared/citation.ts";
 import { HELP_COMMANDS } from "../commands/index.ts";
@@ -108,7 +108,7 @@ function CitationText(props: { citationInput: CitationInput; isExact: boolean })
         ) : citationPart.italic ? (
           <i key={citationPart.text}>{citationPart.text}</i>
         ) : (
-          <span key={citationPart.text}>{citationPart.text}</span>
+          <Fragment key={citationPart.text}>{citationPart.text}</Fragment>
         ),
       )}
     </p>

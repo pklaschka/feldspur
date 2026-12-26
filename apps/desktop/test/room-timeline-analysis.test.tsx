@@ -93,7 +93,7 @@ describe("searching the audio tracks for suggestions", () => {
     const app = await openSearchingApp();
     // Then: the name is the long one, and “Vorschläge suchen” is what is left without the marked words
     const button = app.getButton(SEARCH)!;
-    const marked = button.querySelector("span[class]")!;
+    const marked = button.querySelector("small[class]")!;
     expect(marked.textContent).toBe("aus den Tonspuren ");
     expect(button.textContent!.replace(marked.textContent!, "")).toBe("Vorschläge suchen");
   });

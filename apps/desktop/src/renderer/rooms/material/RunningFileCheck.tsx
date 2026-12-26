@@ -24,7 +24,7 @@ export function RunningFileCheck(props: { activeRun: FileCheckRun }) {
         <strong>
           <FileCheckRunHeadline activeRun={props.activeRun} />
         </strong>{" "}
-        {fileName && <span className={styles.fileInHand}>{fileName}</span>}
+        {fileName && <code className={styles.fileInHand}>{fileName}</code>}
       </p>
       <Progress
         label={t({ comment: "Name of the bar while the originals are checked or searched", message: "Originale" })}

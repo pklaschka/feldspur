@@ -20,12 +20,14 @@
   .sessionAndCount {
     display: grid;
     color: var(--rail-muted);
+  }
 
-    & > span {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
+  .session,
+  .readCount {
+    overflow: hidden;
+    font-size: inherit;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   /* On the dark bar the track is the bar's own lightest tone and the fill its ink. */

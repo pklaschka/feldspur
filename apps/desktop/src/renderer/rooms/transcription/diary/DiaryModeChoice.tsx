@@ -109,9 +109,9 @@ export function DiaryModeChoice(props: {
           label: t(DIARY_MODE_TEXTS[mode].label),
         }))}
       />
-      <span className={styles.consequence}>
+      <small className={styles.consequence}>
         {t(props.isInSessionTranscript ? formConsequence : UNTIMED_CONSEQUENCE)}
-      </span>
+      </small>
     </div>
   );
 }

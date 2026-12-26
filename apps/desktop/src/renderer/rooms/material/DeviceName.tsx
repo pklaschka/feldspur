@@ -36,6 +36,7 @@ export function DeviceName(props: { name: string; renaming: boolean; onDone: (na
   };
   if (!renaming) {
     return (
+      // plain: the heading around it says what it is; this only takes the focus after renaming
       <span ref={text} tabIndex={-1} className={styles.deviceName}>
         {name}
       </span>

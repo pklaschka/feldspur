@@ -14,9 +14,13 @@ export function DeviceTally(props: { sources: readonly SourceView[] }) {
   return (
     <>
       {kinds.map(({ kind, count }) => (
+        // plain: a fact of its own, so the line it stands in parts it from the next with a dot
         <span key={kind}>{i18n._(KIND_COUNT[kind](count))}</span>
       ))}
-      {durationMs > 0 && <span>{formatDurationShort(durationMs, i18n.locale)}</span>}
+      {durationMs > 0 && (
+        // plain: as above
+        <span>{formatDurationShort(durationMs, i18n.locale)}</span>
+      )}
     </>
   );
 }

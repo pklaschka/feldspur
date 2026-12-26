@@ -273,8 +273,8 @@ function VisibleRange({ axisRange, viewport }: Pick<TimelineProps, "axisRange" |
     );
   });
   return (
-    // One element, so that the times and the dash stay one line of text in the flex row of the ruler's head.
-    <span>
+    // plain: one element, so that the times and the dash stay one line of text in the flex row of the ruler's head
+    <span className={styles.timesInSight}>
       <Trans comment="Head of the ruler while the task “Tagebuch” is open: the stretch of time in sight on the axis, as “10:00 – 11:00”">
         <time dateTime={startPlainTimeString}>{startPlainTimeString}</time> –{" "}
         <time dateTime={endPlainTimeString}>{endPlainTimeString}</time>

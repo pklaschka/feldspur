@@ -144,10 +144,10 @@ function ResearcherRow(props: { researcher: ResearcherView; onEdit: () => void; 
   return (
     <tr>
       <td>
-        <span className={styles.shortLabel}>{researcher.short}</span>
+        <b className={styles.shortLabel}>{researcher.short}</b>
       </td>
       <th scope="row" className={styles.researcherCell}>
-        <span className={styles.researcherName}>{researcher.name}</span>
+        <strong className={styles.researcherName}>{researcher.name}</strong>
         <ResearcherRemark researcher={researcher} />
       </th>
       <td className={researcher.orcid ? styles.orcid : styles.absentValue}>
@@ -170,13 +170,13 @@ function ResearcherRemark(props: { researcher: ResearcherView }) {
   const { creator, note } = props.researcher;
   if (!creator && !note) return null;
   return (
-    <span className={styles.remark}>
+    <small className={styles.remark}>
       {creator && (
         <Trans comment="Researchers: marks a person the dataset names as a creator">Urheber*in des Datensatzes</Trans>
       )}
       {creator && note && " · "}
       {note}
-    </span>
+    </small>
   );
 }
 
@@ -185,9 +185,9 @@ function CarriedDevices(props: { devices: ResearcherView["devices"] }) {
   const { t } = useLingui();
   if (props.devices.length === 0) {
     return (
-      <span className={styles.absentValue}>
+      <p className={styles.absentValue}>
         <Trans comment="Researchers: stands where a person carried no device">kein Gerät zugeordnet</Trans>
-      </span>
+      </p>
     );
   }
   return (

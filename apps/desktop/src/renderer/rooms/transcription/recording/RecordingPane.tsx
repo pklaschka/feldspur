@@ -122,9 +122,9 @@ function RecordingPaneHeader({ source }: { source: SourceView }) {
       <h3 className={styles.fileName} title={source.fileName}>
         {source.fileName}
       </h3>
-      <span className={styles.device} title={source.deviceLabel}>
+      <small className={styles.device} title={source.deviceLabel}>
         {source.deviceLabel}
-      </span>
+      </small>
     </header>
   );
 }

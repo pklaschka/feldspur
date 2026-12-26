@@ -225,7 +225,7 @@ function RejectedFile(props: { file: OriginalsSearch["rejected"][number] }) {
   return (
     <li>
       <Trans comment="After a search: a file of the same name that was not taken; {fileLabel}: short label, {filePath}: the file's path">
-        {fileLabel}: <span className={styles.rejectedFilePath}>{filePath}</span> nicht übernommen.
+        {fileLabel}: <code className={styles.rejectedFilePath}>{filePath}</code> nicht übernommen.
       </Trans>{" "}
       {i18n._(getMismatchText(reason))}
     </li>

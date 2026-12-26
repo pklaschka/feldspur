@@ -41,6 +41,7 @@ export function MontageIdText(props: { montageId: string; previousMontageId?: st
     <p className={styles.montageIdText}>
       {prefix}
       {blocks.map(({ block, isChanged }, blockIndex) => (
+        // plain: a block of the ID, coloured where it changed; the announcement below says so to screen readers
         // The blocks of one ID keep their places.
         // oxlint-disable-next-line react/no-array-index-key
         <span key={blockIndex} className={styles.montageIdBlock} data-changed={isChanged || undefined}>

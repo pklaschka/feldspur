@@ -20,7 +20,7 @@ export function PlacementChangeLabel({ axisFraction, placementChangeDurationMs }
   const { t, i18n } = useLingui();
   const placementChangeDuration = formatDurationWithUnit(placementChangeDurationMs, i18n);
   return (
-    <span className={styles.placementChangeLabel} style={toCSSVars({ "axis-fraction": formatPercent(axisFraction) })}>
+    <p className={styles.placementChangeLabel} style={toCSSVars({ "axis-fraction": formatPercent(axisFraction) })}>
       {placementChangeDurationMs > 0
         ? t({
             comment:
@@ -32,6 +32,6 @@ export function PlacementChangeLabel({ axisFraction, placementChangeDurationMs }
               "On a track of the time axis while an anchor is set: the device's files would move earlier by {placementChangeDuration}, with its unit like “1:03 Min.”",
             message: `rückt ${placementChangeDuration} früher`,
           })}
-    </span>
+    </p>
   );
 }

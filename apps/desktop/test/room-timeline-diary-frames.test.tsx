@@ -124,7 +124,7 @@ describe("task “Tagebuch”, frames", () => {
     await fire(getScanPagePicture(), createPointerEvent("pointerdown", 0.6, 0.1));
     await fire(getScanPagePicture(), createPointerEvent("pointermove", 0.9, 0.3));
     // Then: while it is drawn, its flag carries the entry's number
-    expect(getScanPagePicture().querySelector("span > span")!.textContent).toBe("1");
+    expect(getScanPagePicture().querySelector("span > b")!.textContent).toBe("1");
     await fire(getScanPagePicture(), createPointerEvent("pointerup", 0.9, 0.3));
 
     // Then: it is a frame of that entry, not a new entry, and the entry stays selected

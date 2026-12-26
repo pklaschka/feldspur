@@ -123,6 +123,7 @@
 
   /* In the tooltip of an icon-only button, after its name: what the action would hit, and its key. */
   .detail {
+    font-size: inherit;
     margin-inline-start: var(--space-2);
     opacity: 0.8;
   }

@@ -101,7 +101,11 @@ export function DeviceClockRow(props: DeviceClockRowProps) {
 function DeviceClockOffset({ deviceClockState }: { deviceClockState: DeviceClockState }): ReactNode {
   const { i18n } = useLingui();
   const aheadOfReferenceMs = deviceClockState.aheadOfReferenceMs ?? 0;
-  if (deviceClockState.kind !== "synced") return <span className={styles.none}>–</span>;
+  if (deviceClockState.kind !== "synced")
+    return (
+      // plain: a dash for “no offset known”; no element says that
+      <span className={styles.none}>–</span>
+    );
   const clockOffsetDigits = (
     <b className={styles.offset}>{formatDurationDigitsWithDays(aheadOfReferenceMs, i18n.locale)}</b>
   );
