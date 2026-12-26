@@ -55,6 +55,12 @@ const STEP_TIMEOUT_MS = 5000;
 /** How long the embedded viewer may take to show the preview before the state counts as not reached. */
 const EMBEDDED_VIEWER_TIMEOUT_MS = 10_000;
 
+/** The loading placeholder (`Pending`) in both languages of the gallery. */
+const LOADING_PLACEHOLDER_TEXT = /^(Lädt …|Loading …)$/;
+
+/** The state that shows the loading placeholder on purpose. */
+const LOADING_STATE_ID = "start-loading";
+
 let runs = 0;
 
 if (shots) mkdirSync(shots, { recursive: true });
@@ -167,6 +173,7 @@ async function compareWithDesign(page: Page, base: string, { id, design }: View)
   const stuckStep = await findStuckStep(page);
   if (stuckStep !== null) findings.push(`${id}: step never found its element: ${stuckStep}`);
   if (!(await waitForEmbeddedViewer(page))) findings.push(`${id}: the embedded viewer never showed the preview`);
+  if (!(await waitForLoadedContent(page, id))) findings.push(`${id}: the loading placeholder never left`);
   await page.waitForTimeout(150);
   const right = (await page.screenshot()).toString("base64");
   const caption = (text: string) => `<p style="margin:0 0 8px;font:600 20px sans-serif;color:#fff">${text}</p>`;
@@ -199,6 +206,22 @@ async function findStuckStep(page: Page): Promise<string | null> {
 }
 
 /**
+ * Waits until the loading placeholder has given way to the content. A room may still wait for data of its own after
+ * its steps are taken (seen in the room “Ausgabe”, whose right side was photographed as “Lädt …”).
+ *
+ * @returns Whether the content came; always `true` for the state that shows the placeholder on purpose.
+ */
+async function waitForLoadedContent(page: Page, stateId: string): Promise<boolean> {
+  if (stateId === LOADING_STATE_ID) return true;
+  try {
+    await page.getByText(LOADING_PLACEHOLDER_TEXT).first().waitFor({ state: "hidden", timeout: STEP_TIMEOUT_MS });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Waits until the embedded viewer of the room “Vorschau”, if the state shows one, has taken in the preview: the room
  * marks its frame with `data-loaded` once the page in it reports its view.
  *
@@ -227,12 +250,13 @@ async function check(page: Page, base: string, { id, lang, scheme }: View): Prom
   // The read error appears only after the “Lädt …” (loading) placeholder; the message is checked, not the placeholder.
   if (id === "start-error") await page.getByRole("alert").waitFor();
   // “Lädt …” only appears when the answer takes noticeably long; happy-dom never shows it, so it is checked here.
-  if (id === "start-loading") await page.locator("main").waitFor();
+  if (id === LOADING_STATE_ID) await page.locator("main").waitFor();
   const stuckStep = await findStuckStep(page);
   if (stuckStep !== null) findings.push(`${name}: step never found its element: ${stuckStep}`);
   // The overview shows each state in a frame of its own; none of them is the embedded viewer.
   if (id && !(await waitForEmbeddedViewer(page)))
     findings.push(`${name}: the embedded viewer never showed the preview`);
+  if (!(await waitForLoadedContent(page, id))) findings.push(`${name}: the loading placeholder never left`);
   // The note in place of a picture appears only after the last failed attempt to draw it, a few seconds later.
   if (id === "preview-picture-unreadable")
     await page.frameLocator("main iframe").locator(".no-image").first().waitFor();
