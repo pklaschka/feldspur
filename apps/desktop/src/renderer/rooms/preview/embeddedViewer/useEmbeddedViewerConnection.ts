@@ -5,11 +5,12 @@
  * no bridge.
  */
 import { SECOND_DURATION_MS, type PlainDateTimeMs } from "@feldspur/core/time";
+import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useEffectEvent, type RefObject } from "react";
 import type { SessionPreview, SessionView } from "../../../../shared/api.ts";
 import { HELP_COMMANDS, runCommand } from "../../../commands/index.ts";
-import { playback } from "../../../platform/index.ts";
+import { playback, setLastViewedInPreviewPlainDateTimeMs } from "../../../platform/index.ts";
 import { showToast } from "../../../ui/index.ts";
 import { getDeviceClockSyncAddress, getEditAddress, getMaterialRoomAddress } from "../editAddress.ts";
 import { getMontageMsAtPlainDateTimeMs } from "../montagePosition.ts";
@@ -87,16 +88,21 @@ function useArrival(
   }, [arrivalPlainDateTimeMs, arrivalKey]);
 }
 
-/** Remembers what the frame reports as seen, and moves the playback all rooms share. */
-function rememberSeenView(
+/**
+ * Remembers what the frame reports as seen, and moves the playback all rooms share.
+ *
+ * @returns The session time of the place seen; `null` for a montage without shots.
+ */
+function recordViewerState(
   shownSessionPreview: SessionPreview,
   message: Extract<EmbeddedViewerToRoomMessage, { type: "viewChanged" }>,
-): void {
+): PlainDateTimeMs | null {
   const rememberedPreviewView = toRememberedPreviewView(shownSessionPreview, message.viewerViewState);
-  if (!rememberedPreviewView) return;
+  if (!rememberedPreviewView) return null;
   preview.send({ type: "rememberView", rememberedPreviewView });
   // Only the position: the time axis must not start playing after a change of room.
   playback.tick(rememberedPreviewView.positionPlainDateTimeMs);
+  return rememberedPreviewView.positionPlainDateTimeMs;
 }
 
 /**
@@ -106,6 +112,7 @@ function rememberSeenView(
  */
 export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput): EmbeddedViewerConnection {
   const sessionId = input.sessionView.session.id;
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const leaveToEdit = useLeaveToEditFunction();
   const sendToEmbeddedViewer = createSendToEmbeddedViewer(input.frameRef);
@@ -114,7 +121,7 @@ export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput
     sendToEmbeddedViewer,
   );
   useArrival(input.arrivalPlainDateTimeMs, getShownSessionPreview, sendToEmbeddedViewer);
-  const deliverImageRefJPEG = useImageRefJPEGDelivery(sendToEmbeddedViewer);
+  const { deliverImageRefJPEG, stopImageRefJPEGDelivery } = useImageRefJPEGDelivery(sendToEmbeddedViewer);
 
   useFrameMessages(input.frameRef, (message) => {
     if (message.type === "ready") return loadIntoReadyFrame();
@@ -130,9 +137,13 @@ export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput
     if (!shownSessionPreview) return;
     if (message.type === "viewChanged") {
       markAsLoaded();
-      rememberSeenView(shownSessionPreview, message);
+      // The room “Ausgabe” cites the moment looked at last.
+      const seenPlainDateTimeMs = recordViewerState(shownSessionPreview, message);
+      if (seenPlainDateTimeMs !== null)
+        setLastViewedInPreviewPlainDateTimeMs(queryClient, sessionId, seenPlainDateTimeMs);
     } else if (message.type === "imageRefJPEGNeeded")
-      void deliverImageRefJPEG(shownSessionPreview, message.imageRefIndex, getReloadSignal());
+      void deliverImageRefJPEG(shownSessionPreview, message, getReloadSignal());
+    else if (message.type === "imageRefJPEGNoLongerNeeded") stopImageRefJPEGDelivery(message.imageRefIndex);
     else if (message.type === "editRequested") {
       const origin = shownSessionPreview.sessionTranscriptEntryOrigins[message.sessionTranscriptEntryIndex];
       if (origin) leaveToEdit(getEditAddress(sessionId, origin));

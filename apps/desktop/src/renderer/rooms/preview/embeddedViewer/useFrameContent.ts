@@ -141,8 +141,14 @@ export function useFrameContent(
   // session's view: the frame is a document of its own, so what is new reaches it only by loading or reloading it. An
   // equal key leaves the frame (and its playback) alone.
   useEffect(() => syncFrameWithSessionPreview(), [loadKey]);
-  // Ends what is still being done for the frame's document when the room is left: the document goes with the room.
-  useEffect(() => () => reloadController.current.abort(), []);
+  // Syncs the work still being done for the frame's document with the room being open: the document goes with the room.
+  // In development (`vp run dev`) React's StrictMode runs the clean-up once right after the room has opened, and the
+  // effect again: without a new controller the first document would count as gone from the start, and none of the
+  // pictures it asks for would ever be sent.
+  useEffect(() => {
+    if (reloadController.current.signal.aborted) reloadController.current = new AbortController();
+    return () => reloadController.current.abort();
+  }, []);
   useFrameTooltips(tooltipByViewerAction, isLoaded, sendToEmbeddedViewer);
 
   return {

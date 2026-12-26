@@ -14,7 +14,36 @@ export { PlatformProvider, usePlatform } from "./context.tsx";
 export { findAnchoredDevice, findDeviceProposal, getDeviceClockState } from "./device-clock.ts";
 export { createFakePlatform } from "./fake.ts";
 export { createTranscriptionStandIns } from "./fakeTranscription.ts";
+export { createExportStandIns, type ExportStandInOptions } from "./fakeExport.ts";
+export {
+  getProjectExportDefaultsQuery,
+  getMontageVideoBytesPerHourQuery,
+  setProjectExportDefaultsInCache,
+} from "./projectExportDefaults.ts";
+export {
+  getExportStatusQuery,
+  getLastViewedInPreviewPlainDateTimeMsQuery,
+  getProjectExportOverviewQuery,
+  getSessionExportOverviewQuery,
+  setLastViewedInPreviewPlainDateTimeMs,
+} from "./export.ts";
+export {
+  getExportFolderCheckOutcomeQuery,
+  getExportFolderCheckRunQuery,
+  EXPORT_FOLDER_CHECK_MUTATION_KEY,
+  setExportFolderCheckOutcome,
+  type ExportFolderCheckOutcome,
+} from "./exportFolderCheck.ts";
+export {
+  getExportRunQuery,
+  getProjectExportOutcomeQuery,
+  getSessionExportOutcomeQuery,
+  EXPORT_RUN_MUTATION_KEY,
+  setProjectExportOutcome,
+  setSessionExportOutcome,
+} from "./exportRun.ts";
 export { renderImageRefJPEG } from "./imageRefJPEG.ts";
+export { MontageVideoImageRenderer } from "./MontageVideoImageRenderer.tsx";
 export { KIND_ICON } from "./kinds.ts";
 export { MediaAddressProvider, useMediaAddress } from "./media.tsx";
 export { PDFPagePainterProvider, usePDFPagePainter, type PaintPDFPage } from "./pdfPages.tsx";
@@ -34,7 +63,6 @@ export {
   getCitationQuery,
   createQueryClient,
   getEnvelopesQuery,
-  getExportStatusQuery,
   getHistoryQuery,
   invalidateEnvelopes,
   invalidateProjectOriginals,
@@ -57,6 +85,7 @@ export { getHighlightedParts, normalizeForComparing, splitNormalizedWords } from
 export { createRoomStore, resetRoomStores } from "./roomStore.ts";
 export { setPendingUndoMessageText, takePendingUndoMessageText, type UndoMessageText } from "./undoMessageText.ts";
 export { countOpenWork, type OpenWorkItem, type OpenWorkContext, type OpenWorkGroup } from "./openWork.ts";
+export { SessionOpenWorkProvider, useSessionOpenWork } from "./sessionOpenWork.ts";
 export { askBeforeLosingText, PROJECT_SWITCH_META, useSaveBeforeWindowCloses } from "./windowClosing.ts";
 export { readStored, writeStored } from "./stored.ts";
 export { resetOneTimeHints, useOneTimeHint } from "./oneTimeHint.ts";

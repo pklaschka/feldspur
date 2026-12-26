@@ -22,6 +22,7 @@ export { findUnsyncedDeviceOf, isPlacementUncertain } from "./placementCertainty
 export { Playhead } from "./Playhead.tsx";
 export { getPlayableRecordings, stopSounds, syncSounds, type PlayableRecording } from "./sounds.ts";
 export { UnplayableRecordingStatus } from "./UnplayableRecordingStatus.tsx";
+export { useAfterLeaving } from "./useAfterLeaving.ts";
 export { useDraft } from "./useDraft.ts";
 export {
   getFileDiaryEntryFrameBox,

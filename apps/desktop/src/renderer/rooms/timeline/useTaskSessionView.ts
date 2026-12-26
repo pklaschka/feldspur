@@ -9,6 +9,6 @@ import { getSessionViewQuery, usePlatform } from "../../platform/index.ts";
  */
 export function useTaskSessionView(): SessionView {
   const platform = usePlatform();
-  const { sessionId = "" } = useParams({ strict: false });
+  const sessionId = useParams({ strict: false }).sessionId ?? "";
   return useSuspenseQuery(getSessionViewQuery(platform, sessionId)).data;
 }

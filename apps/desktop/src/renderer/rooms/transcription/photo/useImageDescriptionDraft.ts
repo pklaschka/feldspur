@@ -7,7 +7,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { SourceView } from "../../../../shared/api.ts";
 import { getSessionViewQuery, usePlatform } from "../../../platform/index.ts";
 import { TYPING_PAUSE_DURATION_MS } from "../diary/useDiaryEntryDraft.ts";
-import { useSerialSaving, type SerialSaving } from "../diary/useSerialSaving.ts";
+import { useSessionSaveQueue, type SessionSaveQueue } from "../diary/useSessionSaveQueue.ts";
 import { findUnsavedImageDescriptionDraft } from "./unsavedImageDescriptionDrafts.ts";
 import {
   useSaveImageDescriptionFunction,
@@ -28,7 +28,7 @@ export interface ImageDescriptionDraftHandle {
   saveNow: () => Promise<boolean>;
   /** Whether something typed is not on its way to the project yet. */
   hasUnsavedChange: boolean;
-  saving: SerialSaving;
+  saveQueue: SessionSaveQueue;
 }
 
 /**
@@ -39,7 +39,7 @@ export interface ImageDescriptionDraftHandle {
 export function useImageDescriptionDraft(sessionId: string, image: SourceView): ImageDescriptionDraftHandle {
   const platform = usePlatform();
   const queryClient = useQueryClient();
-  const saving = useSerialSaving(sessionId);
+  const saveQueue = useSessionSaveQueue(sessionId);
   const [unsavedDraft] = useState(() => findUnsavedImageDescriptionDraft(image));
   const [draft, setDraft] = useState(unsavedDraft ?? image.imageDescription);
   const [hasUnsavedChange, setHasUnsavedChange] = useState(unsavedDraft !== null);
@@ -54,7 +54,7 @@ export function useImageDescriptionDraft(sessionId: string, image: SourceView): 
     setDraft(nextDraft);
     setHasUnsavedChange(isUnsaved);
   };
-  const saveNow = useSaveImageDescriptionFunction(image.id, memoryRef, saving, (sentDraft) => {
+  const saveNow = useSaveImageDescriptionFunction(image.id, memoryRef, saveQueue, (sentDraft) => {
     // Typed on while the save waited for its turn: that part is still unsaved.
     if (memoryRef.current.draft === sentDraft) setHasUnsavedChange(false);
   });
@@ -82,6 +82,6 @@ export function useImageDescriptionDraft(sessionId: string, image: SourceView): 
     },
     saveNow,
     hasUnsavedChange,
-    saving,
+    saveQueue,
   };
 }

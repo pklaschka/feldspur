@@ -19,15 +19,15 @@ import { getContextLocation } from "../src/main/context.ts";
 import { findHistoryTarget } from "../src/main/history-target.ts";
 import { getSessionView } from "../src/main/view.ts";
 
-let dir: string;
+let folder: string;
 let store: ProjectStore;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "feldspur-scan-pages-"));
-  store = ProjectStore.create(join(dir, "t.feldspur"), { name: "Test" });
+  folder = mkdtempSync(join(tmpdir(), "feldspur-scan-pages-"));
+  store = ProjectStore.create(join(folder, "t.feldspur"), { name: "Test" });
 });
 afterEach(() => {
   store.close();
-  rmSync(dir, { recursive: true, force: true });
+  rmSync(folder, { recursive: true, force: true });
 });
 
 /** Made-up session with a diary of a PDF with three pages and an image after it, plus a photo. */

@@ -106,7 +106,11 @@ function HitGroupHeading(props: {
   return (
     <div className={styles.heading}>
       <span id={props.headingId} className={styles.session}>
-        {session && formatDate(session.date, i18n.locale)} {session?.title}
+        {session && (
+          <>
+            <time dateTime={session.date}>{formatDate(session.date, i18n.locale)}</time> {session.title}
+          </>
+        )}
       </span>
       <span className={styles.count}>
         <Plural
@@ -133,6 +137,7 @@ function HitRow(props: {
   onPick: () => void;
 }) {
   const { hit } = props;
+  const plainTimeString = hit.plainDateTimeMs === null ? null : toPlainTimeString(hit.plainDateTimeMs);
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus -- the focus stays in the search field, which walks the options via aria-activedescendant
     <div
@@ -145,7 +150,7 @@ function HitRow(props: {
     >
       <span className={styles.kind}>{hit.label}</span>
       <span className={styles.plainTime}>
-        {hit.plainDateTimeMs === null ? "–" : toPlainTimeString(hit.plainDateTimeMs)}
+        {plainTimeString === null ? "–" : <time dateTime={plainTimeString}>{plainTimeString}</time>}
       </span>
       <span className={styles.text}>
         {hit.speaker && <span className={styles.speaker}>{hit.speaker}</span>}
@@ -181,7 +186,7 @@ export function SearchStatus(props: {
   return (
     <div data-state={isNothingFound ? "nothing" : isCut ? "cut" : "counted"} className={styles.status}>
       {/* The plain count is for screen readers only: the eye sees the list. */}
-      <p role="status" data-visually-hidden={!(isNothingFound || isCut) || undefined}>
+      <output data-visually-hidden={!(isNothingFound || isCut) || undefined}>
         {!trimmedQuery ? null : isNothingFound ? (
           <NothingFoundSentence trimmedQuery={trimmedQuery} sessionCount={sessionCount} />
         ) : isCut ? (
@@ -196,7 +201,7 @@ export function SearchStatus(props: {
             other="# Treffer."
           />
         )}
-      </p>
+      </output>
       {isNothingFound && (
         <p className={styles.searched}>
           {sessionCount === 1 ? (

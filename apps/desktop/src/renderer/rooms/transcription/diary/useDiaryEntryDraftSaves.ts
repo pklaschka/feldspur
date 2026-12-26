@@ -10,7 +10,7 @@ import { usePlatform, useSaveBeforeWindowCloses } from "../../../platform/index.
 import { showToast } from "../../../ui/index.ts";
 import { getDiaryPatch, getSavedDiaryEntryDraft, type DiaryEntryDraft } from "./diaryEntryDraft.ts";
 import { findUnsavedDiaryEntryDraft, unsavedDiaryEntryDrafts } from "./unsavedDiaryEntryDrafts.ts";
-import type { SerialSaving } from "./useSerialSaving.ts";
+import type { SessionSaveQueue } from "./useSessionSaveQueue.ts";
 import { useShowSubjectFunction } from "../useShowSubjectFunction.ts";
 
 /** What of an entry the project can change under an open sheet: the fields of the draft, and whether it is typed up. */
@@ -55,7 +55,7 @@ const getOpenPatch = ({ draft, sent, isModeChosen, ownReply }: DraftMemory) =>
 export function useDiaryEntryDraftSaves(
   diaryEntryId: string,
   memoryRef: RefObject<DraftMemory>,
-  saving: SerialSaving,
+  saveQueue: SessionSaveQueue,
   markAllSent: (sentDraft: DiaryEntryDraft) => void,
 ) {
   const platform = usePlatform();
@@ -74,7 +74,7 @@ export function useDiaryEntryDraftSaves(
   };
   const saveNow = () => {
     clearTimeout(memoryRef.current.pauseTimer);
-    return saving.run(async () => {
+    return saveQueue.run(async () => {
       const memory = memoryRef.current;
       if (memory.isSavingStopped) return null;
       const sentDraft = memory.draft;
@@ -88,7 +88,7 @@ export function useDiaryEntryDraftSaves(
   };
   const saveAndConfirm = async () => {
     if (!(await saveNow())) return false;
-    return saving.run(async () => {
+    return saveQueue.run(async () => {
       const memory = memoryRef.current;
       const isScanToConfirm = memory.draft.mode === "scan" && !memory.ownReply.isTranscribed;
       if (!isScanToConfirm || memory.isSavingStopped) return null;

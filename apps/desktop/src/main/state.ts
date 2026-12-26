@@ -6,8 +6,10 @@ import { existsSync } from "node:fs";
 import { basename, join } from "node:path";
 import { app, type BrowserWindow } from "electron";
 import { checkProjectFile, ProjectStore, type ProjectFileProblemValues } from "@feldspur/core";
+import { findSaveFailure } from "@feldspur/core/save-failure";
 import { IPC, type ProjectInfo } from "../shared/api.ts";
-import { abortExport, isExportRunning } from "./export.ts";
+import { abortExport, forgetExportOutcomes, isExportRunning } from "./export-run.ts";
+import { forgetOneTimeExportFolders } from "./one-time-export-folder.ts";
 import { cancelFileCheckRun } from "./file-check-run.ts";
 import { refreshLastPlace, rememberProject } from "./recent.ts";
 import { AutoBackup } from "./backup.ts";
@@ -153,6 +155,8 @@ export function closeStore(): void {
   for (const controller of runningImports.values()) controller.abort();
   cancelFileCheckRun();
   abortExport();
+  forgetExportOutcomes();
+  forgetOneTimeExportFolders();
   autoBackup.detach();
   refreshLastPlace(store);
   store.close();
@@ -160,31 +164,48 @@ export function closeStore(): void {
 }
 
 /**
+ * Opens an existing project file and updates one from an older version. That writes, which the check before cannot
+ * know: a file that may only be read is reported like the other files that cannot be opened.
+ */
+function openExistingStore(projectFilePath: string): ProjectStore {
+  try {
+    return ProjectStore.open(projectFilePath, { ...getBindingOptions(), backupBeforeMigration: true });
+  } catch (error) {
+    if (findSaveFailure(error) !== "readOnly") throw error;
+    lastFailedPath = projectFilePath;
+    throw E.cannotOpen({ file: basename(projectFilePath), problem: "readOnly" }, { cause: error });
+  }
+}
+
+/**
  * Open or create a project. An existing file is checked first (complete, not damaged, a Feldspur project); if that
  * fails, the previous project stays open.
  *
- * @param options.create Create a new project file at `path` instead of opening one.
+ * @param options.create Create a new project file at `projectFilePath` instead of opening one.
  * @param options.fresh The file holds a state of its own (just created, or a copy of a backup): no automatic backup on
  *   opening. Default: as `create`.
  */
-export function openStore(path: string, options: { create: boolean; fresh?: boolean }): ProjectInfo {
+export function openStore(projectFilePath: string, options: { create: boolean; fresh?: boolean }): ProjectInfo {
   if (isExportRunning()) throw E.openDuringExport();
   const { create, fresh = create } = options;
   const bindingOptions = getBindingOptions();
   if (!create) {
-    const projectFileCheck = checkProjectFile(path, bindingOptions);
+    const projectFileCheck = checkProjectFile(projectFilePath, bindingOptions);
     if (!projectFileCheck.ok) {
-      lastFailedPath = path;
+      lastFailedPath = projectFilePath;
       // The way to a backup is offered where the error shows (“Sicherung als Kopie öffnen…”), not in its text.
       const { problemValues, detail } = projectFileCheck;
-      throw E.cannotOpen({ file: basename(path), ...problemValues }, { detail });
+      throw E.cannotOpen({ file: basename(projectFilePath), ...problemValues }, { detail });
     }
   }
   // First open the new project, then close the old one: if opening fails (for instance because no backup can be made
   // before a migration), the previous project remains usable.
   const openedStore = create
-    ? ProjectStore.create(path, { name: basename(path).replace(/\.feldspur$/, ""), ...bindingOptions })
-    : ProjectStore.open(path, { ...bindingOptions, backupBeforeMigration: true });
+    ? ProjectStore.create(projectFilePath, {
+        name: basename(projectFilePath).replace(/\.feldspur$/, ""),
+        ...bindingOptions,
+      })
+    : openExistingStore(projectFilePath);
   closeStore();
   store = openedStore;
   lastFailedPath = null;

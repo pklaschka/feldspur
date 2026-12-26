@@ -60,11 +60,11 @@ describe("Waveform scale", () => {
 });
 
 describe.skipIf(!hasFFmpeg())("Waveform peaks from a file", () => {
-  let dir = "";
+  let folder = "";
   let wav = "";
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-wave-"));
-    wav = join(dir, "ton.wav");
+    folder = mkdtempSync(join(tmpdir(), "feldspur-wave-"));
+    wav = join(folder, "ton.wav");
     // 2 s Stille, 1 s Ton (halbe Aussteuerung), 2 s Stille.
     execFileSync("ffmpeg", [
       "-v",
@@ -77,7 +77,7 @@ describe.skipIf(!hasFFmpeg())("Waveform peaks from a file", () => {
       wav,
     ]);
   });
-  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+  afterAll(() => rmSync(folder, { recursive: true, force: true }));
 
   it("finds the tone in the right bucket", async () => {
     // When: 5 s are read in 50 buckets (tone from 2 to 3 s)

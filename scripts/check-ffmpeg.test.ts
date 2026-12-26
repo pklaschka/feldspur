@@ -55,8 +55,8 @@ describe("ffmpeg check", () => {
 
   it.skipIf(!available || process.platform === "win32")("fails with an ffmpeg without PNG decoder", () => {
     // Given: an ffmpeg like the macOS build without zlib, whose list knows no png
-    const dir = mkdtempSync(join(tmpdir(), "feldspur-without-png-"));
-    const fake = join(dir, "ffmpeg");
+    const folder = mkdtempSync(join(tmpdir(), "feldspur-without-png-"));
+    const fake = join(folder, "ffmpeg");
     writeFileSync(
       fake,
       `#!/bin/sh\nif [ "$2" = "-decoders" ]; then "${ffmpeg}" "$@" | grep -v ' png '; else exec "${ffmpeg}" "$@"; fi\n`,

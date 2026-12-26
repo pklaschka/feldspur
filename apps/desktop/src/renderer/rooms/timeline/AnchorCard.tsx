@@ -199,15 +199,27 @@ function AnchorMomentSentence({ anchor, sessionView }: { anchor: AnchorView; ses
       {/* lingui-set comment="On the card of an anchor: when its moment is, how the anchor was found and how exactly; {plainTimeString}: time of day, hh:mm:ss, set bold; {anchorPrecision}: a short length with its unit, like 0,1 s" */}
       {anchor.kind === "audio-correlation" ? (
         <Trans>
-          Derselbe Moment um <b>{plainTimeString}</b>, über die Tonspur gefunden, auf {anchorPrecision} genau.
+          Derselbe Moment um{" "}
+          <b>
+            <time dateTime={plainTimeString}>{plainTimeString}</time>
+          </b>
+          , über die Tonspur gefunden, auf {anchorPrecision} genau.
         </Trans>
       ) : anchor.kind === "clap" ? (
         <Trans>
-          Derselbe Moment um <b>{plainTimeString}</b>, am Klatschen erkannt, auf {anchorPrecision} genau.
+          Derselbe Moment um{" "}
+          <b>
+            <time dateTime={plainTimeString}>{plainTimeString}</time>
+          </b>
+          , am Klatschen erkannt, auf {anchorPrecision} genau.
         </Trans>
       ) : (
         <Trans>
-          Derselbe Moment um <b>{plainTimeString}</b>, von Hand gezeigt, auf {anchorPrecision} genau.
+          Derselbe Moment um{" "}
+          <b>
+            <time dateTime={plainTimeString}>{plainTimeString}</time>
+          </b>
+          , von Hand gezeigt, auf {anchorPrecision} genau.
         </Trans>
       )}
       {/* lingui-reset */}

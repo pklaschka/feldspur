@@ -4,6 +4,7 @@ import { ErrorNote } from "../../../errors/index.ts";
 import { Button, Kbd, TextArea } from "../../../ui/index.ts";
 import { NEW_TRANSCRIPT_LINE_TEXT_FIELD_ATTRIBUTE } from "../focusTargets.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
+import { RecordingPointTime } from "../RecordingPointTime.tsx";
 import type { NewTranscriptLine } from "./newTranscriptLineDraft.ts";
 import { TranscriptLineSpeakerInput } from "./TranscriptLineSpeakerInput.tsx";
 import { useNewTranscriptLineTyping } from "./useNewTranscriptLineTyping.ts";
@@ -58,7 +59,7 @@ export function NewTranscriptLineRow(props: NewTranscriptLineRowProps) {
           message: "Zeitmarke der neuen Zeile: kurz vor der Stelle, die du gerade hörst",
         })}
       >
-        {transcriptLineTime}
+        <RecordingPointTime source={source}>{transcriptLineTime}</RecordingPointTime>
       </span>
       <TranscriptLineSpeakerInput
         className={styles.speaker}

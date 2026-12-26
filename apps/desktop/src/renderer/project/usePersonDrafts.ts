@@ -1,35 +1,47 @@
-import { formatPeople, normalizeOrcid, parsePeople } from "@feldspur/media/dataset";
+import {
+  formatContributors,
+  normalizeOrcid,
+  parseContributors,
+  parsePeople,
+  type DatasetContributor,
+} from "@feldspur/media/dataset";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
-/** A person as typed in a row; the iD is brought into the usual notation only when the row is left. */
+/** A person as typed in a row; the ORCID iD is brought into the usual notation only when the row is left. */
 export interface PersonDraft {
   name: string;
   orcid: string;
+  /** The role in which a contributor contributed; always empty for creators, whose rows have no field for it. */
+  contributorRole: string;
 }
 
-/** A row with neither name nor iD. */
-const BLANK_PERSON: PersonDraft = { name: "", orcid: "" };
+/** A row with nothing in it. */
+const BLANK_PERSON: PersonDraft = { name: "", orcid: "", contributorRole: "" };
 
-/** Whether a row has neither name nor iD. */
-export const isBlankPerson = (personDraft: PersonDraft) => !personDraft.name.trim() && !personDraft.orcid.trim();
+/** Whether nothing is typed in a row. */
+export const isBlankPerson = (personDraft: PersonDraft) =>
+  !personDraft.name.trim() && !personDraft.orcid.trim() && !personDraft.contributorRole.trim();
 
-/** The rows for the saved text: one per person, the iD empty where there is none. */
+/** The rows for the saved text: one per person, ORCID iD and role empty where there is none. */
 const toPersonDrafts = (peopleText: string | undefined): PersonDraft[] =>
-  parsePeople(peopleText).map((person) => ({ name: person.name, orcid: person.orcid ?? "" }));
+  parseContributors(peopleText).map((person) => ({
+    name: person.name,
+    orcid: person.orcid ?? "",
+    contributorRole: person.contributorRole ?? "",
+  }));
 
 /**
- * The rows as the text that is saved. An iD typed into the name counts like one in its own field, so tidying a row
- * up when it is left changes how it looks and not what is saved.
+ * The people the rows stand for, one per row. An ORCID iD typed into the name counts like one in its own field, so
+ * tidying a row up when it is left changes how it looks and not what is saved.
  */
-function toPeopleText(personDrafts: readonly PersonDraft[]): string {
-  return formatPeople(
-    personDrafts.map((personDraft) => {
-      const orcid = normalizeOrcid(personDraft.orcid);
-      if (orcid) return { name: personDraft.name, orcid };
-      return (personDraft.orcid.trim() ? undefined : parsePeople(personDraft.name)[0]) ?? { name: personDraft.name };
-    }),
-  );
-}
+const toContributors = (personDrafts: readonly PersonDraft[]): DatasetContributor[] =>
+  personDrafts.map((personDraft) => {
+    const { name, contributorRole } = personDraft;
+    const orcid = normalizeOrcid(personDraft.orcid);
+    if (orcid) return { name, orcid, contributorRole };
+    const personInName = personDraft.orcid.trim() ? undefined : parsePeople(name)[0];
+    return { ...(personInName ?? { name }), contributorRole };
+  });
 
 /** The area below the rows; after a row is removed, focus goes to its first button, the menu. */
 const ADD_PERSON_SELECTOR = "[data-add] button";
@@ -57,7 +69,8 @@ function useReportedPersonDrafts(
   }
   const updatePersonDrafts = (changedPersonDrafts: PersonDraft[], isComplete = false) => {
     setPersonDrafts(changedPersonDrafts);
-    const changedPeopleText = toPeopleText(changedPersonDrafts);
+    const changedContributors = toContributors(changedPersonDrafts);
+    const changedPeopleText = formatContributors(changedContributors);
     setReportedPeopleText(changedPeopleText);
     onChange(changedPeopleText, isComplete);
   };
@@ -73,7 +86,7 @@ function useReportedPersonDrafts(
  * @param inheritedPeopleText In a session's details: the project's people as text, which apply while nobody is here.
  * @param onChange Called with the new text; `isComplete` is true when the change is finished by itself.
  * @returns `shownPersonDrafts` (an empty list shows one blank row unless the project's people stand there), the
- *   project's names in one line (empty without any), the ref for the element around the rows (for focus), the index
+ *   project's names in one line, each with its role (empty without any), the ref for the element around the rows (for focus), the index
  *   of the row being typed in, and the changes.
  */
 export function usePersonDrafts(
@@ -85,12 +98,13 @@ export function usePersonDrafts(
   // The row being typed in: its message waits until the row is left.
   const [typedRowIndex, setTypedRowIndex] = useState<number | null>(null);
   const { peopleFieldRef, focusTargetRef } = useFocusAfterDrawing();
-  const applyPersonListChange = ({ changedPersonDrafts, isComplete = false, focusTarget }: PersonListChange) => {
-    if (changedPersonDrafts) updatePersonDrafts(changedPersonDrafts, isComplete);
+  const applyPersonListChange = ({ changedPersonDrafts, isComplete, focusTarget }: PersonListChange) => {
+    if (changedPersonDrafts) updatePersonDrafts(changedPersonDrafts, isComplete ?? false);
     if (focusTarget !== undefined) focusTargetRef.current = focusTarget;
   };
-  const inheritedNames = parsePeople(inheritedPeopleText)
-    .map((person) => person.name)
+  // A role stands in parentheses, as in the preview: read as people only, it would look like a part of the name.
+  const inheritedNames = parseContributors(inheritedPeopleText)
+    .map(({ name, contributorRole }) => (contributorRole ? `${name} (${contributorRole})` : name))
     .join(", ");
   // Without an entry an empty row invites typing; in a session's details the people of the project stand there.
   const shownPersonDrafts = personDrafts.length || inheritedNames ? personDrafts : [BLANK_PERSON];
@@ -169,15 +183,25 @@ function getEditedPeople(
   };
 }
 
-/** On leaving a row: the iD in the usual notation, an iD in the name field moved to its own field. */
+/** On leaving a row: the ORCID iD in the usual notation, an ORCID iD in the name field moved to its own field. */
 function getTidiedPeople(shownPersonDrafts: readonly PersonDraft[], personIndex: number): PersonListChange {
   const personDraft = shownPersonDrafts[personIndex];
   if (!personDraft) return {};
   const personInName = personDraft.orcid.trim() ? undefined : parsePeople(personDraft.name)[0];
-  const tidiedPerson = personInName?.orcid
-    ? { name: personInName.name, orcid: personInName.orcid }
-    : { name: personDraft.name.trim(), orcid: normalizeOrcid(personDraft.orcid) ?? personDraft.orcid.trim() };
-  if (tidiedPerson.name === personDraft.name && tidiedPerson.orcid === personDraft.orcid) return {};
+  const contributorRole = personDraft.contributorRole.trim();
+  const tidiedPerson: PersonDraft = personInName?.orcid
+    ? { name: personInName.name, orcid: personInName.orcid, contributorRole }
+    : {
+        name: personDraft.name.trim(),
+        orcid: normalizeOrcid(personDraft.orcid) ?? personDraft.orcid.trim(),
+        contributorRole,
+      };
+  if (
+    tidiedPerson.name === personDraft.name &&
+    tidiedPerson.orcid === personDraft.orcid &&
+    tidiedPerson.contributorRole === personDraft.contributorRole
+  )
+    return {};
   return getEditedPeople(shownPersonDrafts, personIndex, tidiedPerson);
 }
 
@@ -194,8 +218,8 @@ function getEnterChange(shownPersonDrafts: readonly PersonDraft[], personIndex: 
 }
 
 /**
- * Adds a person: a researcher with name and iD fills the first blank row or comes last, and focus goes on to “Person
- * hinzufügen”; without one, focus goes to the first blank row, or a blank row comes last to type into.
+ * Adds a person: a researcher with name and ORCID iD fills the first blank row or comes last, and focus goes on to
+ * “Person hinzufügen”; without one, focus goes to the first blank row, or a blank row comes last to type into.
  */
 function getPeopleWithAdded(
   shownPersonDrafts: readonly PersonDraft[],

@@ -14,14 +14,14 @@ import type { BrowserWindow } from "electron";
 import { IPC, type AnalysisRun, type IpcReply } from "../src/shared/api.ts";
 import { fakeWebContents } from "./fake-webcontents.ts";
 
-const dir = mkdtempSync(join(tmpdir(), "feldspur-analysis-"));
+const folder = mkdtempSync(join(tmpdir(), "feldspur-analysis-"));
 const electron = vi.hoisted(() => ({ handlers: new Map<string, (...args: unknown[]) => unknown>() }));
 vi.mock("electron", () => ({
   app: {
-    getPath: () => dir,
+    getPath: () => folder,
     getVersion: () => "0.0.0",
     isPackaged: false,
-    getAppPath: () => dir,
+    getAppPath: () => folder,
     addRecentDocument: () => {},
   },
   ipcMain: {
@@ -62,7 +62,9 @@ const call = async (channel: string, ...args: unknown[]) => {
 
 /** A comparing that waits until it is stopped, as `analyzeSession` does when its signal is aborted. */
 const waitForStop: typeof analyzeSession = (_store, _sessionId, options) =>
-  new Promise((_resolve, reject) => options?.signal?.addEventListener("abort", () => reject(options.signal?.reason)));
+  new Promise((_resolve, reject) =>
+    options?.abortSignal?.addEventListener("abort", () => reject(options.abortSignal?.reason)),
+  );
 
 const FINISHED = { analyzed: 2, total: 2, failed: [], proposals: [] };
 
@@ -72,14 +74,14 @@ let sessionId = "";
 let log: MockInstance<typeof console.error>;
 beforeEach(() => {
   log = vi.spyOn(console, "error").mockImplementation(() => {});
-  openStore(join(dir, `Projekt-${++projectCount}.feldspur`), { create: true });
+  openStore(join(folder, `Projekt-${++projectCount}.feldspur`), { create: true });
   sessionId = requireStore().addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} }).id;
   announcedRuns.length = 0;
 });
 afterEach(() => log.mockRestore());
 afterAll(() => {
   closeStore();
-  rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
 describe("the audio analysis in the main process", () => {
@@ -155,7 +157,7 @@ describe("the audio analysis in the main process", () => {
     const search = call(IPC.analyze, sessionId);
 
     // When: another project is opened meanwhile, which stops the search
-    openStore(join(dir, `Anderes-${projectCount}.feldspur`), { create: true });
+    openStore(join(folder, `Anderes-${projectCount}.feldspur`), { create: true });
 
     // Then
     await expect(search).rejects.toThrow("main/state.projectSwitched");

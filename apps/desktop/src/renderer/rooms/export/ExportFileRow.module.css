@@ -1,0 +1,68 @@
+/*
+ * One row of the list of files (`ExportFileRow.tsx`): a grid of lead (checkbox or mark), icon, text and right
+ * column; what stands below spans text and right column.
+ */
+@layer app {
+  .exportFileRow {
+    --lead-width: 22px;
+    --icon-width: 24px;
+
+    display: grid;
+    grid-template-columns: var(--lead-width) var(--icon-width) minmax(0, 1fr) auto;
+    column-gap: var(--space-2);
+    align-items: center;
+    border-block-start: var(--hairline) solid var(--line);
+    padding: var(--space-1) var(--space-4);
+    min-block-size: calc(var(--target) + 2 * var(--space-1));
+
+    /* The checkbox or the mark in front (`lead`) comes from outside and carries no class of this file. */
+    & > :first-child {
+      justify-self: center;
+    }
+
+    &[data-not-chosen] .name {
+      color: var(--ink-2);
+    }
+  }
+
+  .icon {
+    justify-self: center;
+    color: var(--muted);
+  }
+
+  /* Name, ending and purpose run on as one text and break into a second line where the room is narrow. */
+  .text {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    text-wrap: wrap;
+  }
+
+  .name {
+    font-weight: var(--weight-strong);
+  }
+
+  .fileEnding {
+    margin-inline-start: var(--space-1);
+    color: var(--muted);
+    font-family: ui-monospace, monospace;
+    font-size: var(--text-label);
+  }
+
+  .purpose {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .aside {
+    color: var(--muted);
+    font-size: var(--text-small);
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  .below {
+    grid-column: 3 / -1;
+    min-inline-size: 0;
+    padding-block: var(--space-1) var(--space-2);
+  }
+}

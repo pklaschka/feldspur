@@ -18,22 +18,9 @@ export const ALL_VERSIONS_DOI = "10.5281/zenodo.24289969";
 /** Id of the same record in the Zenodo API (`conceptrecid`). */
 const ZENODO_CONCEPT_ID = "24289969";
 const SOFTWARE_TITLE = "Feldspur: Multimediale Feldaufzeichnungen auf einer gemeinsamen Zeitachse zusammenführen";
-/** License of the software as it appears in the BibTeX entry and in the dialog. */
-export const SOFTWARE_LICENSE = "EUPL-1.2";
+/** License of the software as it appears in the BibTeX entry. */
+const SOFTWARE_LICENSE = "EUPL-1.2";
 const AUTHOR = { family: "Klaschka", given: "Zuri Nimca", initials: "Z. N." } as const;
-
-/** Formats in which the “Feldspur zitieren” (cite Feldspur) dialog offers the citation, each with its label. */
-export const FORMAT_LABEL = {
-  /** A reference in APA style, as running text. */
-  apa: "APA",
-  /** An entry for a BibTeX file. */
-  bibtex: "BibTeX",
-  /** The address of the DOI alone. */
-  doi: "Nur DOI",
-} as const satisfies Record<string, string>;
-
-/** A format in which the citation is offered. */
-export type CitationFormat = keyof typeof FORMAT_LABEL;
 
 export const getDoiUrl = (doi: string) => `https://doi.org/${doi}`;
 
@@ -70,18 +57,20 @@ export interface CitationInput {
   doi: string;
 }
 
-/** The citation in the requested format, in pieces (for display) and as text (for copying). */
-export function getCitationParts(format: CitationFormat, citation: CitationInput): CitationPart[] {
-  const year = Temporal.PlainDate.from(citation.releasePlainDateString).year;
-  const url = getDoiUrl(citation.doi);
-  if (format === "doi") return [{ text: url, doi: true }];
-  if (format === "apa")
-    return [
-      { text: `${AUTHOR.family}, ${AUTHOR.initials} (${year}). ` },
-      { text: SOFTWARE_TITLE, italic: true },
-      { text: ` (Version ${citation.version}) [Software]. Zenodo. ` },
-      { text: url, doi: true },
-    ];
+/** A reference in APA style, as running text. */
+function getAPACitationParts({ version, releasePlainDateString, doi }: CitationInput): CitationPart[] {
+  const { year } = Temporal.PlainDate.from(releasePlainDateString);
+  return [
+    { text: `${AUTHOR.family}, ${AUTHOR.initials} (${year}). ` },
+    { text: SOFTWARE_TITLE, italic: true },
+    { text: ` (Version ${version}) [Software]. Zenodo. ` },
+    { text: getDoiUrl(doi), doi: true },
+  ];
+}
+
+/** An entry for a BibTeX file. */
+function getBibTeXCitationParts({ version, releasePlainDateString, doi }: CitationInput): CitationPart[] {
+  const { year } = Temporal.PlainDate.from(releasePlainDateString);
   const key = `${AUTHOR.family.toLowerCase()}_feldspur_${year}`;
   return [
     {
@@ -90,16 +79,29 @@ export function getCitationParts(format: CitationFormat, citation: CitationInput
         `  author    = {${AUTHOR.family}, ${AUTHOR.given}},`,
         `  title     = {{${SOFTWARE_TITLE}}},`,
         `  year      = {${year}},`,
-        `  version   = {${citation.version}},`,
+        `  version   = {${version}},`,
         `  publisher = {Zenodo},`,
         `  license   = {${SOFTWARE_LICENSE}},`,
         `  doi       = {`,
       ].join("\n"),
     },
-    { text: citation.doi, doi: true },
-    { text: `},\n  url       = {${url}}\n}` },
+    { text: doi, doi: true },
+    { text: `},\n  url       = {${getDoiUrl(doi)}}\n}` },
   ];
 }
+
+/** The formats in which Feldspur can be cited, each with the function that builds the citation in it. */
+const CITATION_PARTS_GETTERS = {
+  apa: getAPACitationParts,
+  bibtex: getBibTeXCitationParts,
+} as const satisfies Record<string, (citation: CitationInput) => CitationPart[]>;
+
+/** A format in which Feldspur can be cited: a key of `CITATION_PARTS_GETTERS`. */
+export type CitationFormat = keyof typeof CITATION_PARTS_GETTERS;
+
+/** The citation in the requested format, in pieces (for display) and as text (for copying). */
+export const getCitationParts = (format: CitationFormat, citation: CitationInput): CitationPart[] =>
+  CITATION_PARTS_GETTERS[format](citation);
 
 /** The same citation as plain text: for copying and for the software line (`methods-table.ts`). */
 export function formatCitation(format: CitationFormat, citation: CitationInput): string {

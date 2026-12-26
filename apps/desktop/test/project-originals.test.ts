@@ -11,15 +11,15 @@ import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { acceptNewVersion, getAllSources, searchOriginalsAmong } from "../src/main/originals.ts";
 import { getProjectOriginals, checkProjectOriginals } from "../src/main/project-originals.ts";
 
-let dir: string;
+let folder: string;
 let store: ProjectStore;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "feldspur-project-orig-"));
-  store = ProjectStore.create(join(dir, "t.feldspur"), { name: "Test" });
+  folder = mkdtempSync(join(tmpdir(), "feldspur-project-orig-"));
+  store = ProjectStore.create(join(folder, "t.feldspur"), { name: "Test" });
 });
 afterEach(() => {
   store.close();
-  rmSync(dir, { recursive: true, force: true });
+  rmSync(folder, { recursive: true, force: true });
 });
 
 const computeSha256 = (content: string) => createHash("sha256").update(content).digest("hex");
@@ -28,9 +28,9 @@ const computeSha256 = (content: string) => createHash("sha256").update(content).
 function seed() {
   const first = store.addSession({ title: "Markt", date: "2026-09-07", place: "", extra: {} });
   const second = store.addSession({ title: "Verein", date: "2026-09-10", place: "", extra: {} });
-  const add = (sessionId: string, folder: string, fileName: string, content: string) => {
-    mkdirSync(join(dir, folder), { recursive: true });
-    const originalPath = join(dir, folder, fileName);
+  const add = (sessionId: string, folderName: string, fileName: string, content: string) => {
+    mkdirSync(join(folder, folderName), { recursive: true });
+    const originalPath = join(folder, folderName, fileName);
     writeFileSync(originalPath, content);
     const kind = fileName.endsWith(".jpg") ? "diary" : "audio";
     return store.addSource({
@@ -70,7 +70,7 @@ describe("the originals of the whole project", () => {
     expect(originals.total).toBe(5);
     expect(originals.folders).toEqual([
       {
-        dir: join(dir, "markt"),
+        path: join(folder, "markt"),
         sessionIds: [first.id],
         fileCount: 2,
         missingCount: 1,
@@ -78,7 +78,7 @@ describe("the originals of the whole project", () => {
         uncheckedCount: 1,
       },
       {
-        dir: join(dir, "tagebuch"),
+        path: join(folder, "tagebuch"),
         sessionIds: [first.id, second.id],
         fileCount: 2,
         missingCount: 0,
@@ -86,7 +86,7 @@ describe("the originals of the whole project", () => {
         uncheckedCount: 2,
       },
       {
-        dir: join(dir, "verein"),
+        path: join(folder, "verein"),
         sessionIds: [second.id],
         fileCount: 1,
         missingCount: 0,
@@ -124,7 +124,7 @@ describe("the originals of the whole project", () => {
     expect(originals.atRisk).toEqual([
       expect.objectContaining({ sourceId: sourceA.id, state: "changed", mismatch: { kind: "checksum" } }),
     ]);
-    expect(originals.folders.every((folder) => folder.uncheckedCount === 0)).toBe(true);
+    expect(originals.folders.every((originalsFolder) => originalsFolder.uncheckedCount === 0)).toBe(true);
     expect(originals.checkedAt).toMatch(/^\d{4}-\d\d-\d\dT/);
     expect(seen.at(-1)).toBe(5);
   });
@@ -132,19 +132,19 @@ describe("the originals of the whole project", () => {
   it("searches a folder only for the originals stored in one folder when asked to", async () => {
     // Given: everything was moved, but only the folder “markt” is meant
     const { sourceA, sourceC } = seed();
-    mkdirSync(join(dir, "neu"));
+    mkdirSync(join(folder, "neu"));
     for (const source of [sourceA, sourceC]) {
-      writeFileSync(join(dir, "neu", source.fileName), source.fileName === "A.wav" ? "ton-a" : "ton-c");
+      writeFileSync(join(folder, "neu", source.fileName), source.fileName === "A.wav" ? "ton-a" : "ton-c");
       rmSync(source.originalPath);
     }
-    const inMarkt = getAllSources(store).filter((source) => source.originalPath.startsWith(join(dir, "markt")));
+    const inMarkt = getAllSources(store).filter((source) => source.originalPath.startsWith(join(folder, "markt")));
 
     // When
-    const result = await searchOriginalsAmong(store, inMarkt, join(dir, "neu"));
+    const result = await searchOriginalsAmong(store, inMarkt, join(folder, "neu"));
 
     // Then: A is linked again, C stays where it was stored
     expect(result.relinked.map((found) => found.label)).toEqual([sourceA.label]);
-    expect(store.getSource(sourceC.id).originalPath).toBe(join(dir, "verein", "C.wav"));
+    expect(store.getSource(sourceC.id).originalPath).toBe(join(folder, "verein", "C.wav"));
   });
 });
 

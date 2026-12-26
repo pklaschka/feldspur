@@ -5,6 +5,7 @@
  */
 import { pickEncoder } from "../src/montage-encoder.ts";
 import { describe, expect, it } from "vite-plus/test";
+import { DEFAULT_FORMAT, type MontageQuality } from "../src/layout.ts";
 
 /** Output of `ffmpeg -encoders` with these video encoders. */
 const createEncoderList = (...names: string[]) =>
@@ -71,4 +72,37 @@ describe("Choosing the encoder for the montage video (issue #252)", () => {
     // Then: no fallback to MPEG-4; if it keeps failing, the segment reports the actual error
     expect(encoder).toEqual(["-c:v", "h264_videotoolbox", "-b:v", "8000k"]);
   });
+});
+
+describe("Quality levels of the montage video", () => {
+  it.each`
+    encoder                | rejected    | small                                  | high
+    ${"libx264"}           | ${[]}       | ${"-preset veryfast -crf 28"}          | ${"-preset veryfast -crf 19"}
+    ${"h264_videotoolbox"} | ${[]}       | ${"-q:v 45"}                           | ${"-q:v 65"}
+    ${"h264_videotoolbox"} | ${["-q:v"]} | ${"-b:v 4000k"}                        | ${"-b:v 12800k"}
+    ${"h264_mf"}           | ${[]}       | ${"-rate_control quality -quality 30"} | ${"-rate_control quality -quality 50"}
+    ${"libopenh264"}       | ${[]}       | ${"-b:v 4000k -qmin 30"}               | ${"-b:v 12800k -qmin 22"}
+    ${"mpeg4"}             | ${[]}       | ${"-q:v 6"}                            | ${"-q:v 3"}
+  `(
+    "$encoder gets “$small” for low and “$high” for high quality",
+    async ({
+      encoder,
+      rejected,
+      small,
+      high,
+    }: {
+      encoder: string;
+      rejected: string[];
+      small: string;
+      high: string;
+    }) => {
+      const pickInQuality = (quality: MontageQuality) =>
+        pickEncoder(createEncoderList(encoder), createEncoderCheckRejecting(...rejected), {
+          ...DEFAULT_FORMAT,
+          quality,
+        });
+      expect(await pickInQuality("small")).toEqual(["-c:v", encoder, ...small.split(" ")]);
+      expect(await pickInQuality("high")).toEqual(["-c:v", encoder, ...high.split(" ")]);
+    },
+  );
 });

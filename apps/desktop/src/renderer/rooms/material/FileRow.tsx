@@ -205,15 +205,14 @@ function PlacementCell(props: { source: SourceView }) {
       </Badge>
     );
   }
+  const startPlainTimeString = toPlainTimeString(startPlainDateTimeMs);
   if (endPlainDateTimeMs === null || endPlainDateTimeMs === startPlainDateTimeMs)
-    return toPlainTimeString(startPlainDateTimeMs);
-  const [startPlainTimeString, endPlainTimeString] = [
-    toPlainTimeString(startPlainDateTimeMs),
-    toPlainTimeString(endPlainDateTimeMs),
-  ];
+    return <time dateTime={startPlainTimeString}>{startPlainTimeString}</time>;
+  const endPlainTimeString = toPlainTimeString(endPlainDateTimeMs);
   return (
     <Trans comment="A range on the timeline; {startPlainTimeString}, {endPlainTimeString}: times of day as hh:mm:ss">
-      {startPlainTimeString} – {endPlainTimeString}
+      <time dateTime={startPlainTimeString}>{startPlainTimeString}</time> –{" "}
+      <time dateTime={endPlainTimeString}>{endPlainTimeString}</time>
     </Trans>
   );
 }

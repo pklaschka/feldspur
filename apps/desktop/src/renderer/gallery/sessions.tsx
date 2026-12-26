@@ -22,6 +22,16 @@ const OWN_DATASET = {
   session: { ...VIEW.session, dataset: { license: "Alle Rechte vorbehalten", keywords: "Zoo, Elefantenhaus" } },
 };
 
+/** Contributors with and without a role, one with a long name and an ORCID iD. */
+const CONTRIBUTORS_TEXT =
+  "Testperson B, 0000-0002-1694-233X\tSeminarleitung\nTestperson Charlotte Beispiel-Musterfrau\tDozentin\nTestperson D";
+
+/** The session with contributors of its own. */
+const OWN_CONTRIBUTORS = {
+  ...VIEW,
+  session: { ...VIEW.session, dataset: { contributors: CONTRIBUTORS_TEXT } },
+};
+
 /** A stand-in that keeps the dataset details it is given, as the project does. */
 function getKeepingDatasetCalls(): Partial<Platform> {
   let stored = OVERVIEW.dataset;
@@ -93,6 +103,39 @@ const DATASET_STATES: readonly GalleryState[] = [
   },
 ];
 
+/** The area below the rows of the contributors in a session's details: the one list with a third person. */
+const CONTRIBUTORS_ADD_AREA = 'dialog[open] fieldset:has([data-person="2"]) [data-add]';
+
+/** Contributors (= „Mitwirkende“) with their roles, for the project and in the narrower dialog of a session. */
+const CONTRIBUTOR_STATES: readonly GalleryState[] = [
+  {
+    id: "project-settings-contributors",
+    group: "project",
+    title: "“Projekt und Datensatz”: contributors with and without a role",
+    render: showApp("/project/dataset", {
+      getProjectOverview: async () => ({
+        ...OVERVIEW,
+        dataset: { ...OVERVIEW.dataset, contributors: CONTRIBUTORS_TEXT },
+      }),
+    }),
+  },
+  {
+    id: "session-details-contributors",
+    group: "project",
+    title: "“Einsatzdaten”: contributors of the session's own, with and without a role, and a new row",
+    render: showAfterSteps(
+      [
+        { click: SESSION_MENU },
+        { click: getMenuEntrySelector(1) },
+        // “Andere Person eintragen”: focus goes to the new row, which scrolls the contributors into view
+        { click: `${CONTRIBUTORS_ADD_AREA} button[aria-haspopup="menu"]` },
+        { click: `${CONTRIBUTORS_ADD_AREA} [role="menuitem"]:last-of-type` },
+      ],
+      showApp(ROOM, { getSession: async () => OWN_CONTRIBUTORS }),
+    ),
+  },
+];
+
 /** The parts “Sicherungen” and “Änderungsprotokoll” of “Projekt und Datensatz”. */
 const PROJECT_PARTS: readonly GalleryState[] = [
   {
@@ -160,6 +203,7 @@ const PROJECT_PARTS: readonly GalleryState[] = [
 /** The states, in the order in which the work meets them. */
 export const SESSION_STATES: readonly GalleryState[] = [
   ...DATASET_STATES,
+  ...CONTRIBUTOR_STATES,
   ...PROJECT_PARTS,
   {
     id: "overview-first-session",

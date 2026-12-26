@@ -7,8 +7,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore, type ExportSettings } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { getDocumentVariables, formatProtocolCsv } from "../src/export.ts";
-import { exportFingerprint } from "../src/export-state.ts";
+import { formatCompanionLogCsv } from "../src/companion-log.ts";
+import { getDocumentVariables } from "../src/document-variables.ts";
+import { getExportFingerprint } from "../src/export-state.ts";
 import { createSessionTranscript, formatEntryText } from "../src/session-transcript.ts";
 
 const SETTINGS: ExportSettings = {
@@ -25,12 +26,13 @@ const SETTINGS: ExportSettings = {
   originals: false,
   videoHeight: 720,
   videoFps: 25,
+  videoQuality: "balanced",
 };
 const getPlainDateTimeMsAt = (hours: number, minutes: number, seconds = 0) =>
   Date.UTC(2026, 8, 14, hours, minutes, seconds);
 
 describe("Context in the session transcript (issue #108)", () => {
-  let dir: string;
+  let folder: string;
   let store: ProjectStore;
   let sessionId: string;
   let ids: { audio: string; photo: string; page: string; note: string; d1: string };
@@ -38,7 +40,7 @@ describe("Context in the session transcript (issue #108)", () => {
   // Given: recorder from 10:15, a photo from 9:41, a diary page with a map as context (on the evening before)
   // and a dated entry at 10:24, plus a text file
   beforeEach(() => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-context-"));
+    folder = mkdtempSync(join(tmpdir(), "feldspur-context-"));
     store = ProjectStore.open(":memory:");
     sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14" }).id;
     const person = store.addPerson({ name: "Testperson A" });
@@ -57,7 +59,7 @@ describe("Context in the session transcript (issue #108)", () => {
         sessionId,
         deviceId,
         kind,
-        originalPath: join(dir, fileName),
+        originalPath: join(folder, fileName),
         fileName,
         sizeBytes: 1,
         sha256: fakeSha256(seedNumber),
@@ -66,7 +68,7 @@ describe("Context in the session transcript (issue #108)", () => {
     const audio = addTestSource("audio", recorder.id, "ZOOM0001.m4a", 1, 30 * 60_000);
     const photo = addTestSource("photo", handy.id, "IMG_0007.jpg", 2);
     const page = addTestSource("diary", diary.id, "Tagebuch_S03.jpg", 3);
-    writeFileSync(join(dir, "zusammenfassung.txt"), "Zwischenstand\r\nerste Runde");
+    writeFileSync(join(folder, "zusammenfassung.txt"), "Zwischenstand\r\nerste Runde");
     const note = addTestSource("note", diary.id, "zusammenfassung.txt", 4);
     store.addEvidence({
       sourceId: audio,
@@ -106,7 +108,7 @@ describe("Context in the session transcript (issue #108)", () => {
   });
   afterEach(() => {
     store.close();
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(folder, { recursive: true, force: true });
   });
 
   const mapKey = () =>
@@ -163,7 +165,7 @@ describe("Context in the session transcript (issue #108)", () => {
     // When: the photo becomes context
     store.updateSource(ids.photo, { role: "context" });
     const sessionTranscript = createSessionTranscript(store, sessionId);
-    const rows = formatProtocolCsv(store, sessionTranscript)
+    const rows = formatCompanionLogCsv(store, sessionTranscript)
       .replace(/^﻿/, "")
       .trim()
       .split(/\r?\n/)
@@ -190,23 +192,23 @@ describe("Context in the session transcript (issue #108)", () => {
     // Then: no new columns or variables
     expect(sessionTranscript.context).toEqual([]);
     expect(sessionTranscript.header).not.toHaveProperty("contextCount");
-    expect(formatProtocolCsv(store, sessionTranscript)).not.toContain("Rolle");
+    expect(formatCompanionLogCsv(store, sessionTranscript)).not.toContain("Rolle");
     expect(getDocumentVariables(sessionTranscript, "x")[0]).not.toContain("Kontextstücke");
     // Then: stored context fields do not change the fingerprint as long as nothing is context
-    const before = exportFingerprint(store, sessionId, SETTINGS).content;
+    const before = getExportFingerprint(store, sessionId, SETTINGS).content;
     store.updateSource(ids.photo, { contextMade: "egal", contextOrder: 4 });
-    expect(exportFingerprint(store, sessionId, SETTINGS).content).toBe(before);
+    expect(getExportFingerprint(store, sessionId, SETTINGS).content).toBe(before);
   });
 
   it("fingerprint: changing the title or order of the context makes the export outdated", () => {
     // Given: the photo is context
     store.updateSource(ids.photo, { role: "context", contextOrder: 2 });
-    const fingerprintBefore = exportFingerprint(store, sessionId, SETTINGS).content;
+    const fingerprintBefore = getExportFingerprint(store, sessionId, SETTINGS).content;
     // When: title, then order are changed
     store.updateSource(ids.photo, { title: "Lageplan" });
-    const fingerprintAfterTitle = exportFingerprint(store, sessionId, SETTINGS).content;
+    const fingerprintAfterTitle = getExportFingerprint(store, sessionId, SETTINGS).content;
     store.updateSource(ids.photo, { contextOrder: 0 });
-    const fingerprintAfterOrder = exportFingerprint(store, sessionId, SETTINGS).content;
+    const fingerprintAfterOrder = getExportFingerprint(store, sessionId, SETTINGS).content;
     // Then: every change changes the fingerprint
     expect(new Set([fingerprintBefore, fingerprintAfterTitle, fingerprintAfterOrder]).size).toBe(3);
   });

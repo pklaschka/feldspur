@@ -179,7 +179,7 @@ function PlainTimeField(props: { value: string; onChange: (value: string) => voi
       <PlainTimeInput data-autofocus value={props.value} onChange={props.onChange} />
       <span className={styles.sessionDate}>
         <Trans comment="Entering a time by hand, beside the time field: the day of the session; {sessionDateText}: a date">
-          am {sessionDateText}
+          am <time dateTime={props.sessionPlainDateString}>{sessionDateText}</time>
         </Trans>
       </span>
     </span>
@@ -240,12 +240,20 @@ function EntryOutcomeNote(props: { source: SourceView; plainTimeString: string; 
     <Note>
       {props.source.kind === "photo" ? (
         <Trans comment="Entering a time by hand: what follows for a photo; {plainTimeString}: time of day, {uncertainty}: e.g. “5 Min.”">
-          Das Foto liegt dann bei <strong>{plainTimeString}</strong> auf der Zeitachse, als „von Hand, ± {uncertainty}
+          Das Foto liegt dann bei{" "}
+          <strong>
+            <time dateTime={plainTimeString}>{plainTimeString}</time>
+          </strong>{" "}
+          auf der Zeitachse, als „von Hand, ± {uncertainty}
           “. So steht es auch im Begleitprotokoll.
         </Trans>
       ) : (
         <Trans comment="Entering a time by hand: what follows for a recording or other file; {plainTimeString}: time of day, {uncertainty}: e.g. “5 Min.”">
-          Die Datei beginnt dann um <strong>{plainTimeString}</strong> auf der Zeitachse, als „von Hand, ± {uncertainty}
+          Die Datei beginnt dann um{" "}
+          <strong>
+            <time dateTime={plainTimeString}>{plainTimeString}</time>
+          </strong>{" "}
+          auf der Zeitachse, als „von Hand, ± {uncertainty}
           “. So steht es auch im Begleitprotokoll.
         </Trans>
       )}

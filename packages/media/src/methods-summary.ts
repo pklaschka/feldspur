@@ -9,10 +9,20 @@
  * LIESMICH (`packages/media/src/readme.ts`). The basis is always a freshly built session transcript
  * (`SessionTranscript`); nothing is stored.
  */
-import type { ExportSettings, Id, PlacementBasis, ProjectStore, Source, SourceKind } from "@feldspur/core";
-import { getBaseName } from "./export.ts";
-import { compareExport } from "./export-state.ts";
-import { createSessionTranscript, getSessionTranscriptOptions, type SessionTranscript } from "./session-transcript.ts";
+import type {
+  ExportRecord,
+  ExportSettings,
+  Id,
+  PlacementBasis,
+  ProjectStore,
+  Source,
+  SourceKind,
+} from "@feldspur/core";
+import { isExportCurrent } from "./export-files.ts";
+import { compareExport, getExportFingerprint } from "./export-state.ts";
+import { toPresentPerson, getPresentPersons, type PresentPerson } from "./present-persons.ts";
+import { createSessionTranscriptForExport } from "./export-settings.ts";
+import type { SessionTranscript } from "./session-transcript.ts";
 import { getCalendarMarks, countFarFromDate, type CalendarMark } from "./field-calendar.ts";
 
 /**
@@ -51,8 +61,6 @@ export interface MethodsSessionSummary {
   unsynced: number;
   /** What the export with the chosen settings would yield now. */
   output: {
-    /** File name without extension. */
-    base: string;
     /** Lines of the session transcript (chronology). */
     lines: number;
     /** Context items before the chronology. */
@@ -78,6 +86,8 @@ export interface MethodsSessionSummary {
   exported: "current" | "stale" | "missing" | "none";
   /** Time of the last export; null as for “none”. */
   exportedAt: string | null;
+  /** The people entered as present in the field (= „Forschende im Feld“), with their short label; empty: nobody entered. */
+  presentPersons: PresentPerson[];
   /** Marks for the field calendar (issue #205). */
   marks: CalendarMark[];
 }
@@ -124,11 +134,13 @@ export function getMethodsNumbers(
     if (placement?.deviceCorrectionMs && !row.correctionsMs.includes(placement.deviceCorrectionMs))
       row.correctionsMs.push(placement.deviceCorrectionMs);
   }
-  // Diary entries count also without scan (“Text ohne Scan”): then there is a row without files.
-  if (input.diaryEntries.length) {
+  // Diary entries count also without scan (“Text ohne Scan”): then there is a row without files. A context text typed in
+  // the app is stored as an entry too, but does not come from the diary.
+  const diaryEntries = input.diaryEntries.filter((entry) => entry.role !== "context" || entry.frames.length > 0);
+  if (diaryEntries.length) {
     const key = "diary\n";
     const row = rows.get(key) ?? { kind: "diary", device: "", files: 0, durationMs: 0, basis: {}, correctionsMs: [] };
-    row.diaryEntries = input.diaryEntries.length;
+    row.diaryEntries = diaryEntries.length;
     rows.set(key, row);
   }
   const material = [...rows.values()].sort(
@@ -154,7 +166,6 @@ export function getMethodsNumbers(
       );
     }).length,
     output: {
-      base: getBaseName(sessionTranscript),
       lines: sessionTranscript.entries.length,
       context: sessionTranscript.context.length,
       durationMs: sessionTranscript.plan.durationMs,
@@ -170,30 +181,40 @@ export function getMethodsNumbers(
 /**
  * A session's numbers for the settings `settings` (as the export would use them), plus the comparison with the last
  * export (`compareExport` in `packages/media/src/export-state.ts`).
+ *
+ * @param exportRecord The export to compare; without it the session's last one, whichever folder it went into.
  */
-export function getMethodsSummary(store: ProjectStore, sessionId: Id, settings: ExportSettings): MethodsSessionSummary {
-  const montageMode = settings.realtime ? "realtime" : "episodes";
-  const sessionTranscript = createSessionTranscript(
-    store,
-    sessionId,
-    getSessionTranscriptOptions(store, sessionId, montageMode),
-  );
-  const exportRecord = store.getExportRecord(sessionId);
+export function getMethodsSummary(
+  store: ProjectStore,
+  sessionId: Id,
+  settings: ExportSettings,
+  exportRecord: ExportRecord | null = store.getExportRecord(sessionId),
+): MethodsSessionSummary {
+  const sessionTranscript = createSessionTranscriptForExport(store, sessionId, settings);
   const empty = sessionTranscript.plan.durationMs <= 0;
-  const status = exportRecord && !empty ? compareExport(store, exportRecord, settings) : undefined;
+  const status =
+    exportRecord && !empty
+      ? compareExport(
+          store,
+          exportRecord,
+          settings,
+          getExportFingerprint(store, sessionId, settings, sessionTranscript),
+        )
+      : undefined;
   // Missing files weigh more than a changed state: then there is no export at all that could be cited.
   const exported = !status
     ? "none"
-    : status.missingFiles.length
-      ? "missing"
-      : status.differences.length
-        ? "stale"
-        : "current";
+    : isExportCurrent(status)
+      ? "current"
+      : status.missingFileNames.length
+        ? "missing"
+        : "stale";
   return {
     sessionId,
     ...getMethodsNumbers(sessionTranscript, settings.video),
     exported,
     exportedAt: exportRecord && !empty ? exportRecord.exportedAt : null,
+    presentPersons: getPresentPersons(store, sessionId).map(toPresentPerson),
     marks: getCalendarMarks(sessionTranscript),
   };
 }

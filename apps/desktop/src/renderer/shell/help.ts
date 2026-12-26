@@ -18,7 +18,7 @@ const ROOM_HANDBOOK_ANCHOR = {
   timeline: "sec-abgleichen",
   transcription: "sec-mitschreiben",
   preview: "sec-ansehen",
-  output: "sec-ausgeben",
+  export: "sec-ausgeben",
 } as const satisfies Record<RoomId, string>;
 
 /**

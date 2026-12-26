@@ -1,5 +1,5 @@
 /**
- * LIESMICH.html and checksum list in the export folder (`packages/media/src/readme.ts`, written by
+ * LIESMICH.html and checksum list in the session's export folder (`packages/media/src/readme.ts`, written by
  * `packages/media/src/export.ts`).
  */
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -9,19 +9,20 @@ import { ProjectStore } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { exportSession } from "../src/export.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
-import { exportReadmeHtml } from "../src/readme.ts";
+import { formatReadmeHtml } from "../src/readme.ts";
+import type { MontageFormat } from "../src/layout.ts";
 import { MANIFEST_NAME, README_NAME } from "../src/dataset.ts";
 import { computeFileSha256 } from "../src/hash.ts";
 import { createSessionTranscript } from "../src/session-transcript.ts";
 import { hasFFmpeg, makePhoto } from "./fixtures.ts";
 
-describe.skipIf(!hasFFmpeg())("LIESMICH in the export folder", () => {
-  let dir: string;
+describe.skipIf(!hasFFmpeg())("LIESMICH in the session's export folder", () => {
+  let folder: string;
   let store: ProjectStore;
   let sessionId: string;
   const createTestSessionTranscript = () => createSessionTranscript(store, sessionId);
   const formatHtml = (video = false, software?: string) =>
-    exportReadmeHtml(createTestSessionTranscript(), {
+    formatReadmeHtml(createTestSessionTranscript(), {
       files: ["Feldtag.docx", "Feldtag_Begleitprotokoll.csv"],
       video,
       software,
@@ -29,8 +30,8 @@ describe.skipIf(!hasFFmpeg())("LIESMICH in the export folder", () => {
 
   // Given: a session “Markt <Ost> & West” with two photos whose time of day is in the file name
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-readme-"));
-    const raw = join(dir, "roh");
+    folder = mkdtempSync(join(tmpdir(), "feldspur-readme-"));
+    const raw = join(folder, "roh");
     mkdirSync(raw);
     makePhoto(join(raw, "IMG_20260914_101630.jpg"), "0x8a4fbf");
     makePhoto(join(raw, "IMG_20260914_102000.jpg"), "0x2f6b3a");
@@ -40,7 +41,7 @@ describe.skipIf(!hasFFmpeg())("LIESMICH in the export folder", () => {
   });
   afterAll(() => {
     store?.close();
-    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("names session, date and the whole montage ID", () => {
@@ -62,7 +63,7 @@ describe.skipIf(!hasFFmpeg())("LIESMICH in the export folder", () => {
     expect(text).toContain('<p class="cap" id="eingang">Eingang: Aufzeichnungen aus einem Einsatz (14.09.2026)</p>');
     expect(text).toContain('<td class="nw">Fotos</td>');
     expect(text).toContain('<td class="nw">Dateiname</td>');
-    expect(text).toContain('<p class="cap" id="ausgabe">Ausgabe: Einsatztranskript und Montagevideo je Einsatz</p>');
+    expect(text).toContain('<p class="cap" id="ausgabe">Ausgabe: Einsatztranskript und Montagevideo</p>');
     expect(text).toContain(`<td class="nw">${createTestSessionTranscript().header.montageId}</td>`);
     expect(text).toContain("https://purl.archive.org/feldspur#sec-methodenteil");
   });
@@ -77,11 +78,34 @@ describe.skipIf(!hasFFmpeg())("LIESMICH in the export folder", () => {
     expect(text).toContain(sentence);
   });
 
+  it.each`
+    video    | askedForMediaFile
+    ${true}  | ${true}
+    ${false} | ${false}
+  `("says how the session transcript gets into MAXQDA (montage video: $video)", ({ video, askedForMediaFile }) => {
+    const text = formatHtml(video);
+    expect(text).toContain("unter „Transkripte“ als „f4/f5-Transkript“ importiert");
+    expect(text.includes("fragt MAXQDA nach der Mediendatei")).toBe(askedForMediaFile);
+  });
+
   it("names resolution and frame rate after the montage video", () => {
-    const formatReadme = (format?: { height: number; fps: number }) =>
-      exportReadmeHtml(createTestSessionTranscript(), { files: ["Feldtag.mp4", "Feldtag.docx"], video: true, format });
-    expect(formatReadme()).toMatch(/<dt>Feldtag\.mp4<\/dt><dd>Montagevideo:[^<]*\(1280 × 720, 25 Bilder\/s\)<\/dd>/);
-    expect(formatReadme({ height: 360, fps: 10 })).toContain("(640 × 360, 10 Bilder/s)</dd>");
+    const formatReadme = (format?: MontageFormat) =>
+      formatReadmeHtml(createTestSessionTranscript(), { files: ["Feldtag.mp4", "Feldtag.docx"], video: true, format });
+    expect(formatReadme({ height: 720, fps: 25, quality: "balanced" })).toMatch(
+      /<dt>Feldtag\.mp4<\/dt><dd>Montagevideo:[^<]*\(1280 × 720, 25 Bilder\/s\)<\/dd>/,
+    );
+    // Not known is not guessed.
+    expect(formatReadme()).toMatch(/<dt>Feldtag\.mp4<\/dt><dd>Montagevideo:[^<(]*<\/dd>/);
+    expect(formatReadme({ height: 360, fps: 10, quality: "balanced" })).toContain("(640 × 360, 10 Bilder/s)</dd>");
+    // Only another quality than the balanced one is worth a word.
+    expect(formatReadme({ height: 360, fps: 10, quality: "high" })).toContain(
+      "(640 × 360, 10 Bilder/s, Qualität hoch)</dd>",
+    );
+    expect(formatReadme({ height: 360, fps: 10, quality: "small" })).toContain("Bilder/s, Qualität klein)</dd>");
+  });
+
+  it("explains the kind of montage once", () => {
+    expect(formatHtml(true).match(/„Echtzeit“ heißt: ungeschnitten, so lang wie der Einsatz\./g)).toHaveLength(1);
   });
 
   it("names the software only if the app provides it", () => {
@@ -99,7 +123,7 @@ describe.skipIf(!hasFFmpeg())("LIESMICH in the export folder", () => {
 
   it("is written on request as the last file of the export and names all others", async () => {
     // When: exported with LIESMICH (without video, so it is quick)
-    const out = join(dir, "out");
+    const out = join(folder, "out");
     const result = await exportSession(store, sessionId, out, { video: false, readme: true });
     // Then: it lies in the folder, comes last in the list and explains every other file
     expect(result.files.at(-1)).toBe(README_NAME);
@@ -107,14 +131,14 @@ describe.skipIf(!hasFFmpeg())("LIESMICH in the export folder", () => {
     // The file name contains the title's “&”; in HTML it is escaped.
     for (const fileName of result.files) expect(text).toContain(`<dt>${fileName.replace(/&/g, "&amp;")}</dt>`);
     // When: exported without LIESMICH into another folder, then it is missing there
-    const plain = await exportSession(store, sessionId, join(dir, "without"), { video: false });
+    const plain = await exportSession(store, sessionId, join(folder, "without"), { video: false });
     expect(plain.files).not.toContain(README_NAME);
-    expect(existsSync(join(dir, "without", README_NAME))).toBe(false);
+    expect(existsSync(join(folder, "without", README_NAME))).toBe(false);
   });
 
   it("writes change log and checksum list; the list checks every other file", async () => {
     // When: exported with change log, LIESMICH and checksum list
-    const out = join(dir, "voll");
+    const out = join(folder, "voll");
     const result = await exportSession(store, sessionId, out, {
       video: false,
       readme: true,
@@ -137,7 +161,7 @@ describe.skipIf(!hasFFmpeg())("LIESMICH in the export folder", () => {
   });
 
   it("leaves out the new files when they are not chosen", async () => {
-    const result = await exportSession(store, sessionId, join(dir, "schlicht"), { video: false });
+    const result = await exportSession(store, sessionId, join(folder, "schlicht"), { video: false });
     expect(result.files.some((file) => file.endsWith("_Aenderungsprotokoll.csv") || file === MANIFEST_NAME)).toBe(
       false,
     );

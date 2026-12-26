@@ -3,8 +3,9 @@
  * flows that take its place for a while (`TaskPanelFlow`: listening, setting an anchor, fine alignment).
  */
 import { Trans } from "@lingui/react/macro";
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import type { SessionView } from "../../../shared/api.ts";
+import { useAfterLeaving } from "../../session/index.ts";
 import { AnalysisErrorNote } from "./AnalysisErrorNote.tsx";
 import { AnchorCheckFlow } from "./AnchorCheckFlow.tsx";
 import { AnchorFlow } from "./AnchorFlow.tsx";
@@ -44,9 +45,9 @@ export function DeviceClockTask() {
   const justSyncedDeviceIds = timeline.useValue((state) => state.justSyncedDeviceIds);
   const anchorFlowDevice = useAnchorFlowDevice(sessionView);
   const anchorRefinement = useAnchorRefinement(sessionView);
-  // Syncs the timeline's flow with this task being shown: leaving the task ends a flow, so coming back shows the table
-  // and nothing sounds.
-  useEffect(() => () => timeline.send({ type: "endFlow" }), []);
+  // Leaving the task ends a flow, so coming back shows the table and nothing sounds. Only once it is really left: the
+  // card of an anchor starts a flow from another task, just before this one appears.
+  useAfterLeaving(() => timeline.send({ type: "endFlow" }));
   // Still known after the flow closed: the device's row takes the focus as the table comes back.
   const [lastAnchorFlowDeviceId, setLastAnchorFlowDeviceId] = useState<string | null>(null);
   if (anchorFlowDevice && anchorFlowDevice.id !== lastAnchorFlowDeviceId)

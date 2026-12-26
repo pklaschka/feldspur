@@ -1,13 +1,13 @@
 /**
- * LIESMICH.html (readme) in the export folder (issue #130, with the table for the methods section from issue #149):
- * explains to people
+ * LIESMICH.html (readme) in the session's export folder (issue #130, with the table for the methods section from issue
+ * #149): explains to people
  * what is in the folder, how the parts belong together and how to cite from it. Below are the figures for the
  * session as tables, because they carry the montage ID of this version and are kept with it that way.
  *
  * A file without script, without fonts and without links to the outside, readable in any browser and in print.
  * Session transcript and montage video are citable on their own; the LIESMICH only describes them.
  *
- * Context: “Ausgeben” (export) step. `exportSession` (`packages/media/src/export.ts`) writes the file with the
+ * Context: export of a session. `export-writers.ts` writes the file with the
  * other files of the export; the tables come from `packages/media/src/methods-table.ts`.
  */
 import {
@@ -19,7 +19,8 @@ import {
   type ExportDescription,
 } from "./dataset.ts";
 import type { MontageFormat } from "./layout.ts";
-import { ORIGINALS_DIR } from "./originals-copy.ts";
+import { MONTAGE_MODE_EXPLANATIONS } from "./montage-mode-explanation.ts";
+import { ORIGINALS_FOLDER } from "./originals-copy.ts";
 import {
   getMaterialTable,
   getOutputTable,
@@ -28,6 +29,7 @@ import {
   type MethodsTable,
 } from "./methods-table.ts";
 import { getMethodsNumbers } from "./methods-summary.ts";
+import { formatPresentPersonNames } from "./present-persons.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
 import { escapeHtml } from "./xml.ts";
 
@@ -40,7 +42,7 @@ export interface ReadmeOptions {
   files: string[];
   /** Is the montage video exported too? */
   video: boolean;
-  /** Resolution and frame rate of the montage video; they follow its file name. Default 1280 × 720, 25 frames/s. */
+  /** Resolution and frame rate of the montage video; they follow its file name. Without it nothing is said of them. */
   format?: MontageFormat;
   /** Line about the software with version and DOI; the app provides it, without it the paragraph is left out. */
   software?: string;
@@ -56,8 +58,8 @@ export interface ReadmeOptions {
 const esc = escapeHtml;
 
 /**
- * Table with heading. The heading stands above the scroll area so it stays in place on narrow screens;
- * short cells (numbers, extensions, montage ID) never wrap.
+ * Table with heading and the lines that belong below it. The heading stands above the scroll area so it stays in place
+ * on narrow screens; short cells (numbers, extensions, montage ID) never wrap.
  */
 export function formatTableHtml(table: MethodsTable, id: string): string {
   const formatCell = (text: string) => `<td${text.length <= 24 ? ' class="nw"' : ""}>${esc(text)}</td>`;
@@ -65,7 +67,8 @@ export function formatTableHtml(table: MethodsTable, id: string): string {
     `<p class="cap" id="${id}">${esc(table.caption)}</p>` +
     `<div class="scroll"><table aria-labelledby="${id}">` +
     `<thead><tr>${table.head.map((heading) => `<th scope="col">${esc(heading)}</th>`).join("")}</tr></thead>` +
-    `<tbody>${table.rows.map((row) => `<tr>${row.map(formatCell).join("")}</tr>`).join("")}</tbody></table></div>`
+    `<tbody>${table.rows.map((row) => `<tr>${row.map(formatCell).join("")}</tr>`).join("")}</tbody></table></div>` +
+    table.footnotes.map((footnote) => `<p class="note">${esc(footnote)}</p>`).join("")
   );
 }
 
@@ -107,14 +110,19 @@ th:last-child, td:last-child { padding-right: 0; }
 
 /**
  * Section “Angaben zum Datensatz” (dataset details): only what is entered (not prefilled values), multi-line fields
- * with their
- * line breaks. Without details the section is left out, unless the metadata is included: then it says where it is.
+ * with their line breaks, and who was present in the field (= „Forschende im Feld“). Without details the section is left out,
+ * unless the metadata is included: then it says where it is.
  */
 function formatDatasetHtml(description: ExportDescription, crate: boolean): string {
-  if (!description.entered.length && !crate) return "";
+  const presentPersonNames = formatPresentPersonNames(description.presentPersons);
+  const details = [
+    ...description.entered,
+    ...(presentPersonNames ? [["Forschende im Feld", presentPersonNames] as const] : []),
+  ];
+  if (!details.length && !crate) return "";
   const formatMultilineHtml = (text: string) => esc(text).replace(/\r?\n/g, "<br>");
-  const list = description.entered.length
-    ? `<dl>\n${description.entered.map(([label, text]) => `<dt>${esc(label)}</dt><dd>${formatMultilineHtml(text)}</dd>`).join("\n")}\n</dl>`
+  const list = details.length
+    ? `<dl>\n${details.map(([label, text]) => `<dt>${esc(label)}</dt><dd>${formatMultilineHtml(text)}</dd>`).join("\n")}\n</dl>`
     : `<p class="note">Zu diesem Datensatz sind keine Angaben eingetragen.</p>`;
   const json = crate
     ? `\n<p class="note">Dieselben Angaben stehen maschinenlesbar in <code>${RO_CRATE_NAME}</code> (RO-Crate 1.2), dazu Geräte, Personen, Zeiten und die Prüfsummen der Originale.</p>`
@@ -127,9 +135,9 @@ function formatDatasetHtml(description: ExportDescription, crate: boolean): stri
  * number, not each one individually: the checksum list and metadata list the individual files.
  */
 function formatFileList(files: string[], role: (fileName: string) => string, missing: string[]): string {
-  const copies = files.filter((file) => file.startsWith(`${ORIGINALS_DIR}/`));
+  const copies = files.filter((file) => file.startsWith(`${ORIGINALS_FOLDER}/`));
   const rows = files
-    .filter((file) => !file.startsWith(`${ORIGINALS_DIR}/`))
+    .filter((file) => !file.startsWith(`${ORIGINALS_FOLDER}/`))
     .map((file) => `<dt>${esc(file)}</dt><dd>${esc(role(file))}</dd>`);
   if (copies.length) {
     const originalsText = copies.length === 1 ? "eine Originaldatei" : `${copies.length} Originaldateien`;
@@ -141,21 +149,31 @@ function formatFileList(files: string[], role: (fileName: string) => string, mis
     rows.splice(
       at < 0 ? rows.length : at,
       0,
-      `<dt>${ORIGINALS_DIR}/</dt><dd>${esc(`Kopien der Originale: ${originalsText}, je Gerät ein Ordner. Jeder Name beginnt mit dem Kurzzeichen aus dem Begleitprotokoll; jede Kopie wurde beim Ausgeben gegen die Prüfsumme vom Einsammeln geprüft.${gone}`)}</dd>`,
+      `<dt>${ORIGINALS_FOLDER}/</dt><dd>${esc(`Kopien der Originale: ${originalsText}, je Gerät ein Ordner. Jeder Name beginnt mit dem Kurzzeichen aus dem Begleitprotokoll; jede Kopie wurde beim Ausgeben gegen die Prüfsumme vom Einsammeln geprüft.${gone}`)}</dd>`,
     );
   }
   return rows.join("\n");
 }
 
+/**
+ * How the session transcript gets into f4 and MAXQDA, for both LIESMICH files. “Transkripte mit Zeitmarken” is named
+ * because it lies next to the right entry and takes the times of day for time marks (tried out on 24.12.2026).
+ */
+export const F4_IMPORT_TEXT =
+  "Das Einsatztranskript (.docx) ist ein f4-Transkript. f4 öffnet es direkt, zeigt aber keine Bilder. In MAXQDA wird es im Tab „Import“ unter „Transkripte“ als „f4/f5-Transkript“ importiert, nicht über „Transkripte mit Zeitmarken“: Dort hält MAXQDA auch die Uhrzeiten im Text für Zeitmarken.";
+
 /** The LIESMICH as a complete HTML file. */
-export function exportReadmeHtml(sessionTranscript: SessionTranscript, options: ReadmeOptions): string {
+export function formatReadmeHtml(sessionTranscript: SessionTranscript, options: ReadmeOptions): string {
   const header = sessionTranscript.header;
-  const numbers = getMethodsNumbers(sessionTranscript, options.video);
-  const tables = [getMaterialTable([numbers]), getOutputTable([numbers])];
   const title = `${header.title} · ${formatGermanDate(header.date)}`;
   const files = options.files.includes(README_NAME) ? options.files : [...options.files, README_NAME];
   // Purpose of each file and the dataset details from the shared description (issue #206).
   const description = options.description ?? getExportDescription(sessionTranscript, { files, format: options.format });
+  const numbers = {
+    ...getMethodsNumbers(sessionTranscript, options.video),
+    presentPersons: description.presentPersons,
+  };
+  const tables = [getMaterialTable([numbers]), getOutputTable([numbers])];
   const roles = new Map(description.files.map((file) => [file.name, file.role]));
   const getFileRoleText = (fileName: string) => roles.get(fileName) || getFileRole(fileName, options.format);
   return `<!doctype html>
@@ -181,12 +199,15 @@ ${formatFileList(files, getFileRoleText, options.missingOriginals ?? [])}
 </dl>
 
 <h2>Wie die Teile zusammengehören</h2>
-<p>Die Aufzeichnungen dieses Einsatzes wurden anhand ihrer Uhrzeiten auf eine gemeinsame Zeitachse gelegt. Das Einsatztranskript führt Mitschrift, Tagebucheinträge und Fotos in zeitlicher Folge; jede Zeile trägt die Uhrzeit und eine Zeitmarke der Form <code>#hh:mm:ss-z#</code>.${
+<p>Die Aufzeichnungen dieses Einsatzes wurden anhand ihrer Uhrzeiten auf eine gemeinsame Zeitachse gelegt. Das Einsatztranskript führt Mitschrift, Tagebucheinträge und Fotos in zeitlicher Folge; am Ende jeder Zeile steht ihre Uhrzeit in Klammern, etwa „(10:41:09 Uhr)“, bei Zeilen mit Bildern unter dem letzten Bild. Dahinter folgt eine Zeitmarke der Form <code>#hh:mm:ss-z#</code>. Sie nennt den Anfang der nächsten Zeile; die erste steht hinter „Beginn der Montage“.${
     options.video
       ? " Die Zeitmarke zeigt auf die Stelle im Montagevideo, das die Aufnahmen aller Geräte zeigt, gleichzeitige nebeneinander."
       : " Diese Ausgabe enthält kein Montagevideo; die Zeitmarken gelten für das Video, das zu dieser Montage gehört."
-  }</p>
+  } „${esc(header.montageModeLabel)}“ heißt: ${MONTAGE_MODE_EXPLANATIONS[sessionTranscript.plan.montageMode]}.</p>
 <p>Die Montage-ID hält die Fassung fest. Die ersten beiden Blöcke stehen für die Montage, also dafür, welche Quelle wo auf der Zeitachse liegt${options.video ? "; so sind sie auch im Video eingeblendet" : ""}. Der dritte Block steht für den Wortlaut des Einsatztranskripts. Tragen zwei Ausgaben dieselbe ID, stimmen Zeitmarken und Wortlaut überein.</p>
+
+<h2>Das Einsatztranskript in f4 und MAXQDA</h2>
+<p>${F4_IMPORT_TEXT}${options.video ? " Dann fragt MAXQDA nach der Mediendatei: Das ist das Montagevideo." : ""}</p>
 
 <h2>Aus dieser Ausgabe zitieren</h2>
 <p>Zitiert wird die Stelle in dieser Ausgabe: Einsatz, Datum, Uhrzeit, Zeitmarke und die ganze Montage-ID <span class="id">${esc(header.montageId)}</span>. Dazu gehört der Ort, an dem genau diese Fassung aufbewahrt wird, etwa ein Archiv mit dauerhafter Adresse. Der Ordner bleibt dafür als Ganzes und unverändert zusammen.${

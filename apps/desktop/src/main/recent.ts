@@ -55,13 +55,13 @@ function saveStoredRecentProjects(storedProjects: StoredRecentProject[]): void {
 }
 
 /** “~” is unusual on Windows; the full path stays there. */
-const getHomeDir = () => (process.platform === "win32" ? undefined : homedir());
+const getHomeFolder = () => (process.platform === "win32" ? undefined : homedir());
 
 /** The list for the start page; `missing` is checked fresh on every read. */
 export function getRecentProjects(): RecentProject[] {
   return getStoredRecentProjects().map((recentProject) => ({
     ...recentProject,
-    folder: formatFolder(recentProject.path, getHomeDir()),
+    folder: formatFolder(recentProject.path, getHomeFolder()),
     missing: !existsSync(recentProject.path),
   }));
 }

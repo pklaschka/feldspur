@@ -4,7 +4,12 @@
  */
 import { createMemoryHistory } from "@tanstack/react-router";
 import { useLayoutEffect, type ReactNode } from "react";
-import { createFakePlatform, createTranscriptionStandIns, type Platform } from "../platform/index.ts";
+import {
+  createFakePlatform,
+  createExportStandIns,
+  createTranscriptionStandIns,
+  type Platform,
+} from "../platform/index.ts";
 import { App } from "../shell/index.ts";
 import { CITATION, ENVELOPES, PROJECT, RECENT, SESSION_ID, VIEW } from "./fixtures.ts";
 import { OVERVIEW } from "./overview-fixture.ts";
@@ -12,6 +17,7 @@ import { WAITING_STEP_ATTRIBUTE } from "./waitingStep.ts";
 
 /** What the main process answers in every state unless the state says otherwise. */
 const REPLIES: Partial<Platform> = {
+  ...createExportStandIns(),
   getCurrentProject: async () => PROJECT,
   getRecentProjects: async () => [...RECENT],
   getCitationInfo: async () => CITATION,
@@ -74,7 +80,7 @@ export function showAfterSteps(steps: readonly Step[], render: () => ReactNode):
         if (!step) return clearInterval(timer);
         const target = document.querySelector<HTMLElement>(getStepSelector(step));
         if (!target) return;
-        nextStepIndex++;
+        nextStepIndex += 1;
         markWaitingStep();
         if ("click" in step) return target.click();
         if ("leave" in step) return void target.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));

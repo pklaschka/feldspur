@@ -66,15 +66,17 @@ function EvidenceSentence({ evidence }: { evidence: EvidenceView }) {
     <p className={styles.evidenceSentence}>
       {evidenceTimes.deviceClockOffsetMs === 0 ? (
         <Trans comment="Below a piece of time evidence: the time it names, hh:mm:ss">
-          nennt {observedPlainTimeString}
+          nennt <time dateTime={observedPlainTimeString}>{observedPlainTimeString}</time>
         </Trans>
       ) : evidenceTimes.deviceClockOffsetMs > 0 ? (
         <Trans comment="Below a piece of time evidence read off a device clock: the time the device shows, and how far its clock runs ahead; {clockOffsetDigits}: like 2:47">
-          Gerät sagt {observedPlainTimeString}, es geht {clockOffsetDigits} vor
+          Gerät sagt <time dateTime={observedPlainTimeString}>{observedPlainTimeString}</time>, es geht{" "}
+          {clockOffsetDigits} vor
         </Trans>
       ) : (
         <Trans comment="Below a piece of time evidence read off a device clock: the time the device shows, and how far its clock runs behind; {clockOffsetDigits}: like 2:47">
-          Gerät sagt {observedPlainTimeString}, es geht {clockOffsetDigits} nach
+          Gerät sagt <time dateTime={observedPlainTimeString}>{observedPlainTimeString}</time>, es geht{" "}
+          {clockOffsetDigits} nach
         </Trans>
       )}
     </p>

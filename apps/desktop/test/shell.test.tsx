@@ -131,7 +131,7 @@ describe("UI shell", () => {
     ${"timeline"}      | ${"Zeitachse"}     | ${"Weiter zur Transkription"}
     ${"transcription"} | ${"Transkription"} | ${"Weiter zur Vorschau"}
     ${"preview"}       | ${"Vorschau"}      | ${"Weiter zur Ausgabe"}
-    ${"output"}        | ${"Ausgabe"}       | ${undefined}
+    ${"export"}        | ${"Ausgabe"}       | ${undefined}
   `("opens the room “$title” behind /session/s1/$room and marks its tab", async ({ room, title, onward }) => {
     const { host } = await openShell(`/session/s1/${room}`);
     const tabs = host.querySelector('nav[aria-label="Räume"]')!;
@@ -139,14 +139,6 @@ describe("UI shell", () => {
     expect(tabs.querySelectorAll("a")).toHaveLength(5);
     expect(tabs.querySelector('[aria-current="page"]')?.textContent).toBe(title);
     expect(getTexts(getHead(host)!, ":scope > div:last-child > button")).toEqual(onward ? [onward] : []);
-  });
-
-  it.each`
-    room        | title
-    ${"output"} | ${"Ausgabe"}
-  `("names the room “$title” in its place as long as it is not built", async ({ room, title }) => {
-    const { host } = await openShell(`/session/s1/${room}`);
-    expect(host.querySelector("main h2")?.textContent).toBe(title);
   });
 
   it("leads on to the next room with the button in the header", async () => {
@@ -246,6 +238,25 @@ describe("UI shell", () => {
     (document.activeElement as HTMLElement | null)?.blur();
     await press({ key: "3", code: "Digit3", ctrlKey: true });
     expect(document.activeElement).toBe(host.querySelector("main"));
+  });
+
+  it("keeps the focus where it is when the key leads to the place that is open already", async () => {
+    // Given: the focus on a link of the bar and then on the tab of the open room
+    const { host } = await openShell("/session/s1/material");
+    const overviewLink = host.querySelector<HTMLElement>('nav[aria-label="Projekt"] a[href="/overview"]')!;
+    const openTab = host.querySelector<HTMLElement>('nav[aria-label="Räume"] [aria-current="page"]')!;
+    openTab.focus();
+    // When: the key of the open room
+    await press({ key: "1", code: "Digit1", ctrlKey: true });
+    // Then: nothing went away, so the focus has not moved
+    expect(document.activeElement).toBe(openTab);
+    // When, Then: the same on the overview with its key
+    await press({ key: "0", code: "Digit0", ctrlKey: true });
+    const linkOnOverview = host.querySelector<HTMLElement>('nav[aria-label="Projekt"] a[href="/overview"]')!;
+    expect(linkOnOverview).toBe(overviewLink);
+    linkOnOverview.focus();
+    await press({ key: "0", code: "Digit0", ctrlKey: true });
+    expect(document.activeElement).toBe(linkOnOverview);
   });
 
   it("jumps with Ctrl, Shift and M to the newest message and says so when there is none", async () => {

@@ -39,8 +39,8 @@ describe("The preview in the gallery", () => {
   it("names the days with the time span of the session only where it runs past midnight", () => {
     const getSessionRange = ({ bodyHtml }: { bodyHtml: string }) =>
       /id="session-range"[^>]*>([^<]*)</.exec(bodyHtml)![1];
-    expect(getSessionRange(SESSION_PREVIEW)).toBe("09:57 – 13:42");
-    expect(getSessionRange(PARALLEL_VIDEOS_SESSION_PREVIEW)).toBe("14.09.\u00a023:30 – 15.09.\u00a000:30");
+    expect(getSessionRange(SESSION_PREVIEW)).toBe("09:57 – 13:42\u00a0Uhr");
+    expect(getSessionRange(PARALLEL_VIDEOS_SESSION_PREVIEW)).toBe("14.09.\u00a023:30 – 15.09.\u00a000:30\u00a0Uhr");
   });
 
   it("writes diary lines without “Volltext:”, and still names short forms and margin notes", () => {

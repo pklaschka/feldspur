@@ -17,8 +17,8 @@ export interface CheckboxProps {
   labelHidden?: boolean;
   disabled?: boolean;
   /**
-   * Always on and not to be changed, such as the session transcript in the output: shown with a lock instead of a
-   * tick, so “fixed” does not look like “chosen but greyed out”.
+   * Stays as `checked` says and is not to be changed: on, such as the session transcript in the export, or off, such as
+   * a session without anything to export. Shown with a lock, so “fixed” does not look like “chosen but greyed out”.
    */
   locked?: boolean;
   className?: string;
@@ -40,7 +40,7 @@ export function Checkbox(props: CheckboxProps) {
         type="checkbox"
         className={styles.box}
         data-locked={props.locked || undefined}
-        checked={props.locked ? true : props.checked}
+        checked={props.checked}
         disabled={props.disabled || props.locked}
         onChange={(event) => props.onChange(event.target.checked, (event.nativeEvent as MouseEvent).shiftKey === true)}
       />

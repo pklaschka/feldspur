@@ -14,6 +14,19 @@
     user-select: text;
   }
 
+  /* A table and the lines that belong to it, such as who was in the field: closer than two tables to each other. */
+  .tableWithFootnotes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .footnote {
+    color: var(--ink-2);
+    font-size: var(--text-small);
+    overflow-wrap: anywhere;
+  }
+
   /* The sentence that names Feldspur and its version, as it goes into the methods section. */
   .softwareLine {
     /* A line of the sentence on the software, a little longer than explaining text: it holds names and a DOI. */
@@ -33,6 +46,7 @@
   }
 
   .copyStatus {
+    display: block;
     margin-block-end: var(--space-2);
     color: var(--good);
     font-size: var(--text-small);

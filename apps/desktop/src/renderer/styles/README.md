@@ -6,12 +6,12 @@ denen Bausteine und Seiten ihr eigenes CSS schreiben.
 Die ganze Oberfläche schreibt ihr Aussehen in CSS Modules; Tailwind ist seit Stufe 2.5 des Redesigns nicht mehr
 eingebunden.
 
-| Datei           | Inhalt                                                                                       |
-| --------------- | -------------------------------------------------------------------------------------------- |
-| `../styles.css` | Einstieg: Reihenfolge der Ebenen, Importe. Wird in `main.tsx` als Erstes eingebunden.        |
-| `tokens.css`    | Alle Variablen: Farben (hell und dunkel), Schrift, Rundung, Abstände, Maße, Tiefe, Bewegung. |
-| `reset.css`     | Nimmt weg, was der Browser von sich aus zeichnet.                                            |
-| `base.css`      | Grundschrift, Überschriften, Markierung, Fokusring.                                          |
+| Datei           | Inhalt                                                                                                                                                                                                                                                                                           |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `../styles.css` | Einstieg: Reihenfolge der Ebenen, Importe. Wird in `main.tsx` als Erstes eingebunden.                                                                                                                                                                                                            |
+| `tokens.css`    | Alle Variablen: Farben (hell und dunkel), Schrift, Rundung, Abstände, Maße, Tiefe, Bewegung. Die ausgegebene HTML-Datei trägt eine Kopie (`packages/media/src/viewer/tokens.css`); nach jeder Änderung hier dorthin kopieren, ein Test (`packages/media/test/viewer.test.ts`) hält beide gleich. |
+| `reset.css`     | Nimmt weg, was der Browser von sich aus zeichnet.                                                                                                                                                                                                                                                |
+| `base.css`      | Grundschrift, Überschriften, Markierung, Fokusring.                                                                                                                                                                                                                                              |
 
 ## Ebenen
 

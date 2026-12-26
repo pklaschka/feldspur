@@ -1,6 +1,6 @@
 /**
  * CSV for Excel and LibreOffice: semicolon, line ending CRLF, UTF-8 with BOM, so umlauts arrive correctly.
- * Shared by the companion log (`packages/media/src/export.ts`) and the change log
+ * Shared by the companion log (`packages/media/src/companion-log.ts`) and the change log
  * (`apps/desktop/src/main/changelog.ts`, imported as `@feldspur/media/csv`).
  */
 

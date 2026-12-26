@@ -585,6 +585,8 @@ describe("the cache after a session is deleted", () => {
     }
     let sessions: ReturnType<typeof useSessionMutations> | null = null;
     const SessionsProbe = () => {
+      // Hands the hook's result to the test while drawing, which the React Compiler rightly refuses in a component.
+      "use no memo";
       sessions = useSessionMutations();
       return null;
     };

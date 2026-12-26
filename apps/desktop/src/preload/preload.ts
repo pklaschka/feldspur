@@ -10,19 +10,19 @@
  */
 import { contextBridge, ipcRenderer, webUtils } from "electron";
 import { encodeWire } from "@feldspur/core/errors";
+import type { ImageRef, MontageFormat, OverlayFrame, OverlayHeader } from "@feldspur/media";
 import {
   IPC,
   type CallArgs,
   type CallChannel,
   type CallReply,
   type IpcReply,
-  type ExportProgress,
   type FeldspurApi,
   type AnalysisRun,
   type Collecting,
   type FileCheckRun,
-  type ProjectExportProgress,
-  type FolderCheckProgress,
+  type ExportFolderCheckRun,
+  type ExportRun,
   type VolumeLevelsMeasurement,
 } from "../shared/api.ts";
 
@@ -202,50 +202,65 @@ const api: FeldspurApi = {
   getPathForFile: (file) => webUtils.getPathForFile(file),
   previewRecordingTranscriptImport: (sourceId, path) => call(IPC.previewRecordingTranscriptImport, sourceId, path),
   importRecordingTranscript: (sourceId, input) => call(IPC.importRecordingTranscript, sourceId, input),
-  getSessionTranscriptPreview: (id, montageMode) => call(IPC.getSessionTranscriptPreview, id, montageMode),
-  getExportStatus: (id, opts) => call(IPC.getExportStatus, id, opts),
-  getExportCard: (id, opts) => call(IPC.getExportCard, id, opts),
-  openExportFile: (id, name) => call(IPC.openExportFile, id, name),
   getProjectOverview: () => call(IPC.getProjectOverview),
   setProjectDataset: (dataset) => call(IPC.setProjectDataset, dataset),
   saveFieldCalendar: (days) => call(IPC.saveFieldCalendar, days),
   getSessionPreview: (id, montageMode) => call(IPC.getSessionPreview, id, montageMode),
-  setMontageFormat: (id, format) => call(IPC.setMontageFormat, id, format),
-  exportSession: (id, opts) => call(IPC.exportSession, id, opts),
-  cancelExport: (id) => call(IPC.cancelExport, id),
-  onExportProgress: (callback) => {
-    const listener = (_event: unknown, progress: ExportProgress) => callback(progress);
-    ipcRenderer.on(IPC.exportProgress, listener);
-    return () => ipcRenderer.removeListener(IPC.exportProgress, listener);
+  logImageRefJPEGFailure: (imageRefJPEGFailure) => call(IPC.logImageRefJPEGFailure, imageRefJPEGFailure),
+  getProjectExportDefaults: () => call(IPC.getProjectExportDefaults),
+  setProjectExportDefaults: (patch) => call(IPC.setProjectExportDefaults, patch),
+  chooseExportFolder: () => call(IPC.chooseExportFolder),
+  getMontageVideoBytesPerHour: () => call(IPC.getMontageVideoBytesPerHour),
+  getSessionExportOverview: (sessionId) => call(IPC.getSessionExportOverview, sessionId),
+  getExportStatus: (sessionId) => call(IPC.getExportStatus, sessionId),
+  openExportFile: (sessionId, folder, exportFileKind) => call(IPC.openExportFile, sessionId, folder, exportFileKind),
+  showSessionExportFolder: (sessionId, folder) => call(IPC.showSessionExportFolder, sessionId, folder),
+  exportSession: (sessionId, request) => call(IPC.exportSession, sessionId, request),
+  getSessionExportOutcome: (sessionId) => call(IPC.getSessionExportOutcome, sessionId),
+  dismissSessionExportOutcome: (sessionId) => call(IPC.dismissSessionExportOutcome, sessionId),
+  chooseOneTimeExportFolder: (sessionId) => call(IPC.chooseOneTimeExportFolder, sessionId),
+  forgetOneTimeExportFolder: (sessionId) => call(IPC.forgetOneTimeExportFolder, sessionId),
+  showPathToFix: (sessionId) => call(IPC.showPathToFix, sessionId),
+  getExportRun: () => call(IPC.getExportRun),
+  onExportRun: (callback) => {
+    const listener = (_event: unknown, exportRun: ExportRun | null) => callback(exportRun);
+    ipcRenderer.on(IPC.exportRun, listener);
+    return () => ipcRenderer.removeListener(IPC.exportRun, listener);
   },
-  exportProject: (ids, opts) => call(IPC.exportProject, ids, opts),
-  cancelProjectExport: () => call(IPC.cancelProjectExport),
-  onProjectExportProgress: (callback) => {
-    const listener = (_event: unknown, progress: ProjectExportProgress) => callback(progress);
-    ipcRenderer.on(IPC.projectExportProgress, listener);
-    return () => ipcRenderer.removeListener(IPC.projectExportProgress, listener);
-  },
+  cancelExportRun: () => call(IPC.cancelExportRun),
+  getProjectExportOverview: () => call(IPC.getProjectExportOverview),
+  exportProject: (request) => call(IPC.exportProject, request),
+  getProjectExportOutcome: () => call(IPC.getProjectExportOutcome),
+  dismissProjectExportOutcome: () => call(IPC.dismissProjectExportOutcome),
   openProjectReadme: () => call(IPC.openProjectReadme),
-  // Request and reply belong together via `id`; the main process waits for it (`askRenderer` in main/export.ts).
+  showProjectExportFolder: () => call(IPC.showProjectExportFolder),
+  // Request and reply belong together via `requestId`; the main process waits for the reply (`askRenderer` in
+  // main/export-renderer-bridge.ts).
   onOverlayRequest: (render) => {
-    const listener = (_event: unknown, id: number, timeline: unknown, frames: unknown[], format: unknown) => {
-      render(timeline, frames, format).then(
-        (pngs) => ipcRenderer.send(IPC.overlayReply, id, pngs, null),
-        (err: unknown) => ipcRenderer.send(IPC.overlayReply, id, [], String(err)),
+    const listener = (
+      _event: unknown,
+      requestId: number,
+      overlayHeader: OverlayHeader,
+      overlayFrames: OverlayFrame[],
+      montageFormat: MontageFormat,
+    ) => {
+      render(overlayHeader, overlayFrames, montageFormat).then(
+        (pngs) => ipcRenderer.send(IPC.overlayReply, requestId, pngs, null),
+        (error: unknown) => ipcRenderer.send(IPC.overlayReply, requestId, [], String(error)),
       );
     };
     ipcRenderer.on(IPC.overlayRequest, listener);
     return () => ipcRenderer.removeListener(IPC.overlayRequest, listener);
   },
-  onStillRequest: (render) => {
-    const listener = (_event: unknown, id: number, ref: unknown, pdf: boolean) => {
-      render(ref, pdf).then(
-        (jpeg) => ipcRenderer.send(IPC.stillReply, id, jpeg),
-        () => ipcRenderer.send(IPC.stillReply, id, null),
+  onImageRefJPEGRequest: (render) => {
+    const listener = (_event: unknown, requestId: number, imageRef: ImageRef, isPDF: boolean) => {
+      render(imageRef, isPDF).then(
+        (jpeg) => ipcRenderer.send(IPC.imageRefJPEGReply, requestId, jpeg),
+        () => ipcRenderer.send(IPC.imageRefJPEGReply, requestId, null),
       );
     };
-    ipcRenderer.on(IPC.stillRequest, listener);
-    return () => ipcRenderer.removeListener(IPC.stillRequest, listener);
+    ipcRenderer.on(IPC.imageRefJPEGRequest, listener);
+    return () => ipcRenderer.removeListener(IPC.imageRefJPEGRequest, listener);
   },
   showInFolder: (path) => call(IPC.showInFolder, path),
   checkOriginals: (id, video) => call(IPC.checkOriginals, id, video),
@@ -254,14 +269,16 @@ const api: FeldspurApi = {
   acceptOriginalVersion: (id) => call(IPC.acceptOriginalVersion, id),
   getProjectOriginals: () => call(IPC.getProjectOriginals),
   checkProjectOriginals: () => call(IPC.checkProjectOriginals),
-  searchProjectOriginals: (dir) => call(IPC.searchProjectOriginals, dir),
-  checkFolder: (dir) => call(IPC.checkFolder, dir),
-  cancelFolderCheck: () => call(IPC.cancelFolderCheck),
-  onFolderCheckProgress: (callback) => {
-    const listener = (_event: unknown, progress: FolderCheckProgress) => callback(progress);
-    ipcRenderer.on(IPC.folderCheckProgress, listener);
-    return () => ipcRenderer.removeListener(IPC.folderCheckProgress, listener);
+  searchProjectOriginals: (folder) => call(IPC.searchProjectOriginals, folder),
+  checkExportFolder: (suggestedFolder) => call(IPC.checkExportFolder, suggestedFolder),
+  getExportFolderCheckRun: () => call(IPC.getExportFolderCheckRun),
+  onExportFolderCheckRun: (callback) => {
+    const listener = (_event: unknown, exportFolderCheckRun: ExportFolderCheckRun | null) =>
+      callback(exportFolderCheckRun);
+    ipcRenderer.on(IPC.exportFolderCheckRun, listener);
+    return () => ipcRenderer.removeListener(IPC.exportFolderCheckRun, listener);
   },
+  cancelExportFolderCheck: () => call(IPC.cancelExportFolderCheck),
   getFileCheckRun: () => call(IPC.getFileCheckRun),
   cancelFileCheckRun: () => call(IPC.cancelFileCheckRun),
   onFileCheckRun: (callback) => {

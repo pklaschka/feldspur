@@ -20,7 +20,7 @@ import { DiaryTranscriptionFooter } from "./DiaryTranscriptionFooter.tsx";
 import { DiaryTranscriptionSaveStatus } from "./DiaryTranscriptionSaveStatus.tsx";
 import { DiaryTranscriptionStepButtons } from "./DiaryTranscriptionStepButtons.tsx";
 import { useDiaryEntryDraft, type DiaryEntryDraftHandle } from "./useDiaryEntryDraft.ts";
-import type { SerialSaving } from "./useSerialSaving.ts";
+import type { SessionSaveQueue } from "./useSessionSaveQueue.ts";
 import { useDiaryTranscriptionSteps, type DiaryTranscriptionSteps } from "./useDiaryTranscriptionSteps.ts";
 import styles from "./DiaryTranscriptionSheet.module.css";
 
@@ -99,7 +99,7 @@ function DiaryEntryTextHalf(props: {
   const { sessionView, diaryEntry, draftHandle, steps } = props;
   const sessionId = sessionView.session.id;
   const markContextTextDeleted = useEmptyContextTextRemoval(sessionId, diaryEntry, draftHandle);
-  const { saving } = draftHandle;
+  const { saveQueue } = draftHandle;
   return (
     <div className={styles.text}>
       <DiaryEntryTextFields
@@ -108,15 +108,15 @@ function DiaryEntryTextHalf(props: {
         draftHandle={draftHandle}
       />
       <div className={styles.belowText}>
-        <DiaryEntryReferences sessionView={sessionView} diaryEntry={diaryEntry} saving={saving} />
+        <DiaryEntryReferences sessionView={sessionView} diaryEntry={diaryEntry} saveQueue={saveQueue} />
         <DiaryTranscriptionSaveStatus
-          saving={saving}
+          saveQueue={saveQueue}
           hasUnsavedChange={draftHandle.hasUnsavedChange}
           hasSavedContent={diaryEntry.isTranscribed}
           onRetry={() => void draftHandle.saveNow()}
         />
       </div>
-      <DiaryTranscriptionStepButtons steps={steps} isBlocked={saving.status === "failed"}>
+      <DiaryTranscriptionStepButtons steps={steps} isBlocked={saveQueue.status === "failed"}>
         {isContextTextWithoutScan(diaryEntry) && (
           <ContextTextDeleteButton
             sessionId={sessionId}
@@ -134,10 +134,14 @@ function DiaryEntryTextHalf(props: {
  * The line of chips below the text: for a diary entry “Verweist auf” with the context items it refers to, for a
  * context item “Erwähnt in” with the entries that refer to it.
  */
-function DiaryEntryReferences(props: { sessionView: SessionView; diaryEntry: DiaryEntryView; saving: SerialSaving }) {
+function DiaryEntryReferences(props: {
+  sessionView: SessionView;
+  diaryEntry: DiaryEntryView;
+  saveQueue: SessionSaveQueue;
+}) {
   const { sessionView, diaryEntry } = props;
   if (!isContextDiaryEntry(diaryEntry))
-    return <DiaryEntryRefs sessionView={sessionView} diaryEntry={diaryEntry} saving={props.saving} />;
+    return <DiaryEntryRefs sessionView={sessionView} diaryEntry={diaryEntry} saveQueue={props.saveQueue} />;
   const context = sessionView.context.find((candidate) => candidate.diaryEntryId === diaryEntry.id);
   return context ? <MentionedBy sessionView={sessionView} context={context} /> : null;
 }

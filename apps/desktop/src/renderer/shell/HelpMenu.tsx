@@ -9,6 +9,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useActiveIds, HELP_COMMANDS } from "../commands/index.ts";
 import { type Locale, LOCALE_NAME, LOCALES, setLocale } from "../i18n/index.ts";
 import { CommandMenuItem, MenuButton, MenuGroup, MenuItem, MenuSeparator, showToast } from "../ui/index.ts";
+import { PROJECT_COMMANDS } from "../project/index.ts";
 import { TIMELINE_COMMANDS } from "../rooms/timeline/index.ts";
 
 /**
@@ -50,6 +51,7 @@ export function HelpMenu() {
     >
       <CommandMenuItem command={HELP_COMMANDS.handbook} />
       <CommandMenuItem command={HELP_COMMANDS.keys} />
+      <CommandMenuItem command={PROJECT_COMMANDS.checkExportFolder} />
       {isOnTimeline && <CommandMenuItem command={TIMELINE_COMMANDS.showLegend} />}
       <MenuSeparator />
       <MenuGroup

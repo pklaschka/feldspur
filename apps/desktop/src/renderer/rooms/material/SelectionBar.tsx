@@ -39,14 +39,14 @@ export function SelectionBar(props: { sources: readonly SourceView[]; sessionVie
       className={styles.selectionBar}
       aria-label={t({ comment: "Name of the bar shown while files are chosen", message: "Auswahl" })}
     >
-      <p className={styles.chosenCount} role="status">
+      <output className={styles.chosenCount}>
         <Plural
           comment="In the bar shown while files are chosen; #: how many"
           value={chosenCount}
           one="# Datei gewählt"
           other="# Dateien gewählt"
         />
-      </p>
+      </output>
       {isDraggingChosen ? (
         <NewDeviceZone
           onOpenDialog={() =>

@@ -60,15 +60,15 @@ function getDeviation(samplesA: Int16Array, samplesB: Int16Array, block: number)
 }
 
 describe.skipIf(!hasFFmpeg())("Tonspur in Teilen kodieren", () => {
-  let dir: string;
+  let folder: string;
   /** Raw audio of the whole track and the same audio in two pieces of unequal length, as the montage delivers them. */
   let all: string;
   let pieces: string[];
   let direct: string;
 
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-aac-"));
-    all = join(dir, "alles.pcm");
+    folder = mkdtempSync(join(tmpdir(), "feldspur-aac-"));
+    all = join(folder, "alles.pcm");
     // Given: 20.3 s of audio from noise with varying loudness and a steady tone, encoded in one piece for comparison.
     runFFmpeg(
       "-f",
@@ -81,13 +81,13 @@ describe.skipIf(!hasFFmpeg())("Tonspur in Teilen kodieren", () => {
     );
     const raw = readFileSync(all);
     const cutAtByte = 4 * 313_337;
-    pieces = [join(dir, "stueck0.pcm"), join(dir, "stueck1.pcm")];
+    pieces = [join(folder, "stueck0.pcm"), join(folder, "stueck1.pcm")];
     writeFileSync(pieces[0]!, raw.subarray(0, cutAtByte));
     writeFileSync(pieces[1]!, raw.subarray(cutAtByte));
-    direct = join(dir, "direkt.m4a");
+    direct = join(folder, "direkt.m4a");
     runFFmpeg("-f", "s16le", "-ar", String(RATE), "-ac", "2", "-i", all, "-c:a", "aac", "-b:a", "160k", direct);
   });
-  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+  afterAll(() => rmSync(folder, { recursive: true, force: true }));
 
   const encode = (out: string, partBlocks?: number) =>
     encodeAacParts({
@@ -95,32 +95,32 @@ describe.skipIf(!hasFFmpeg())("Tonspur in Teilen kodieren", () => {
       rate: RATE,
       bitrate: "160k",
       out,
-      dir,
+      folder,
       tag: "spur",
       slot: createLimiter(3),
       ...(partBlocks ? { partBlocks } : {}),
     });
 
   it("a short track from one part is the same as encoded in one piece", async () => {
-    const out = join(dir, "one-part.m4a");
+    const out = join(folder, "one-part.m4a");
     await encode(out);
     expect(probePackets(out)).toEqual(probePackets(direct));
     expect(probeDuration(out)).toBeCloseTo(20.3, 3);
   });
 
   it("several parts make one track with the same times and the same length", async () => {
-    const out = join(dir, "teile.m4a");
+    const out = join(folder, "teile.m4a");
     await encode(out, PART_BLOCKS);
     const getPacketTimes = (file: string) =>
       probePackets(file).map((packetLine) => packetLine.split(",").slice(0, 2).join());
     expect(getPacketTimes(out)).toEqual(getPacketTimes(direct));
     expect(probeDuration(out)).toBeCloseTo(20.3, 3);
     // Intermediate files are cleaned up.
-    expect(() => readFileSync(join(dir, "spur.aac"))).toThrow();
+    expect(() => readFileSync(join(folder, "spur.aac"))).toThrow();
   });
 
   it("at the seams the audio sounds like everywhere else", async () => {
-    const out = join(dir, "naehte.m4a");
+    const out = join(folder, "naehte.m4a");
     await encode(out, PART_BLOCKS);
     const original = new Int16Array(readFileSync(all).buffer.slice(0));
     const whole = decode(direct);

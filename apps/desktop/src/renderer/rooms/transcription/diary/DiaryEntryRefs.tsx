@@ -9,14 +9,14 @@ import { useGetContextNameFunction } from "../list/ContextSection.tsx";
 import { getContextLabel, getContextSubjectSearch } from "../subject.ts";
 import { ReferenceChip, ReferenceLine } from "./ReferenceLine.tsx";
 import { useDiaryEntryRefChanges } from "./useDiaryEntryRefChanges.ts";
-import type { SerialSaving } from "./useSerialSaving.ts";
+import type { SessionSaveQueue } from "./useSessionSaveQueue.ts";
 
 /** Properties of `DiaryEntryRefs`. */
 export interface DiaryEntryRefsProps {
   sessionView: SessionView;
   diaryEntry: DiaryEntryView;
   /** The sheet's queue of saves: a changed reference waits for the text before it. */
-  saving: SerialSaving;
+  saveQueue: SessionSaveQueue;
 }
 
 /**
@@ -31,7 +31,7 @@ export function DiaryEntryRefs(props: DiaryEntryRefsProps) {
   const { sessionView, diaryEntry } = props;
   const sessionId = sessionView.session.id;
   const getContextName = useGetContextNameFunction(sessionView);
-  const { addRef, removeRef, writeNewContext } = useDiaryEntryRefChanges(sessionId, diaryEntry, props.saving);
+  const { addRef, removeRef, writeNewContext } = useDiaryEntryRefChanges(sessionId, diaryEntry, props.saveQueue);
   const referredContextItems = sessionView.context.filter((context) => diaryEntry.refs.includes(context.key));
   const otherContextItems = sessionView.context.filter((context) => !diaryEntry.refs.includes(context.key));
   return (

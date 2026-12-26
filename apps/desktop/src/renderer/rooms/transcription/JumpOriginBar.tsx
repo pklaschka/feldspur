@@ -5,6 +5,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { SessionView } from "../../../shared/api.ts";
 import { Button, Icon, LinkButton } from "../../ui/index.ts";
+import { RecordingPointTime } from "./RecordingPointTime.tsx";
 import { transcription } from "./store.ts";
 import { formatTranscriptLineTime } from "./recordingTranscript/transcriptLines.ts";
 import { useShowSubjectFunction } from "./useShowSubjectFunction.ts";
@@ -30,9 +31,12 @@ export function JumpOriginBar({ sessionView }: { sessionView: SessionView }) {
     <div className={styles.jumpOriginBar}>
       <LinkButton className={styles.back} onClick={() => showSubject({ source: jumpOrigin.id })}>
         <Icon name="back" className={styles.icon} />
-        <Trans comment="Link above the lines of a recording or a diary entry after a jump from another recording: leads back there; {jumpOriginLabel}: that recording's short label like A-01, {positionText}: where its playback stood, a time of day like 10:41:34 or a point in the file like 8:22">
-          Zurück zu {jumpOriginLabel} bei {positionText}
-        </Trans>
+        {/* One element, so the link's gap does not part the words. */}
+        <span>
+          <Trans comment="Link above the lines of a recording or a diary entry after a jump from another recording: leads back there; {jumpOriginLabel}: that recording's short label like A-01, {positionText}: where its playback stood, a time of day like 10:41:34 or a point in the file like 8:22">
+            Zurück zu {jumpOriginLabel} bei <RecordingPointTime source={jumpOrigin}>{positionText}</RecordingPointTime>
+          </Trans>
+        </span>
       </LinkButton>
       <Button
         variant="ghost"

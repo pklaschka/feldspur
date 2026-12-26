@@ -16,7 +16,7 @@ export const AT_RISK: ProjectOriginals = {
   total: 27,
   folders: [
     {
-      dir: `${SSD}/2026-09-14_Gehege`,
+      path: `${SSD}/2026-09-14_Gehege`,
       sessionIds: [SESSION_ID],
       fileCount: 12,
       missingCount: 2,
@@ -24,7 +24,7 @@ export const AT_RISK: ProjectOriginals = {
       uncheckedCount: 0,
     },
     {
-      dir: `${SSD}/2026-09-15_Gehege`,
+      path: `${SSD}/2026-09-15_Gehege`,
       sessionIds: ["session-2"],
       fileCount: 9,
       missingCount: 0,
@@ -32,7 +32,7 @@ export const AT_RISK: ProjectOriginals = {
       uncheckedCount: 0,
     },
     {
-      dir: "~/Forschung/Zoo/Tagebuch",
+      path: "~/Forschung/Zoo/Tagebuch",
       sessionIds: [SESSION_ID, "session-2", "session-3"],
       fileCount: 6,
       missingCount: 0,

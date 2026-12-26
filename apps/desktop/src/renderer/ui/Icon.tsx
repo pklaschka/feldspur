@@ -146,6 +146,27 @@ const PATHS = {
   ),
   shield: <path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z" />,
   rotate: <path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5" />,
+  /** An eye: looking at something (the viewer). */
+  eye: (
+    <>
+      <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  /** A clock with an arrow running back: the history of changes. */
+  history: (
+    <>
+      <path d="M4 12a8 8 0 1 0 3-6.2L4 8" />
+      <path d="M4 4v4h4M12 8v4l3 2" />
+    </>
+  ),
+  /** A box: a package of metadata for archives. */
+  box: (
+    <>
+      <path d="M4 8 12 4l8 4v8l-8 4-8-4z" />
+      <path d="m4 8 8 4 8-4M12 12v8" />
+    </>
+  ),
   lock: (
     <>
       <rect x="6" y="11" width="12" height="9" rx="2" />

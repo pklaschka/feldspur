@@ -65,7 +65,7 @@ export function ImageDescriptionField(props: ImageDescriptionFieldProps) {
       </Field>
       <div className={styles.status}>
         <DiaryTranscriptionSaveStatus
-          saving={draftHandle.saving}
+          saveQueue={draftHandle.saveQueue}
           hasUnsavedChange={draftHandle.hasUnsavedChange}
           hasSavedContent={props.hasSavedDescription}
           onRetry={() => void draftHandle.saveNow()}

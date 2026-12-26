@@ -24,7 +24,7 @@ export function ProjectMenu(props: { project: ProjectInfo }) {
   const { t } = useLingui();
   const platform = usePlatform();
   const { open, create, openRecent, error, dismissError } = useProject();
-  const { data: recentProjects = [] } = useQuery(getRecentProjectsQuery(platform));
+  const recentProjects = useQuery(getRecentProjectsQuery(platform)).data ?? [];
   const projectName = props.project.name;
   useCommand(PROJECT_COMMANDS.openProject, open);
   useCommand(PROJECT_COMMANDS.newProject, create);

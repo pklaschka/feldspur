@@ -3,7 +3,9 @@
  * LIESMICH, machine-readable for archives and repositories.
  *
  * The profile is deliberately small and described in the handbook (section “Metadaten (RO-Crate)”, `PROFILE_URL`):
- * - The folder is the dataset (`Dataset`) with the researchers' details, period, place and montage ID.
+ * - The folder is the dataset (`Dataset`) with the researchers' details, period, place and montage ID. Who was present
+ *   in the field (= „Forschende im Feld“) is an `attendee` of the session's event, and a `contributor` unless already an author.
+ *   A contributor's role is a `Role` with `roleName` between the dataset and the person (`getContributorNodes`).
  * - Each file of the export is a `File` with purpose, format and size.
  * - Each source is a `File` with its own identifier `#quelle-…`: it is not in the folder, but carries file name,
  *   short label and SHA-256, so the original can be found and checked. Paths of one's own computer are
@@ -11,24 +13,28 @@
  *   `Originale/`.
  * - Per device one recording (`CreateAction`): which device (`IndividualProduct`), who (`Person`), when, which sources.
  * - One export (`CreateAction`) with Feldspur (`SoftwareApplication`): which files came from which sources.
+ * - The dataset leads to recordings and export with `mentions`, and to the montage ID as a `PropertyValue`.
  *
- * Context: `exportSession` (`export.ts`) writes the file after the LIESMICH and before the checksum list; the
+ * Context: `export-writers.ts` writes the file after the LIESMICH and before the checksum list; the
  * description comes from `getExportDescription` (`dataset.ts`). The building blocks shared with the metadata of the
  * project folder (`ro-crate-project.ts`) are in `ro-crate-graph.ts`.
  */
 import { RO_CRATE_NAME, type ExportDescription } from "./dataset.ts";
+import { formatGermanDate } from "./methods-table.ts";
 import {
   addCrateHead,
+  addLicenseNode,
+  addMontageIdNode,
   addSoftwareNode,
   createGraph,
   findMediaType,
   formatCrateJson,
-  NO_LICENSE,
   PROFILE_URL,
   toCrateId,
   toRef,
   toSlug,
   type Node,
+  type NodeRef,
 } from "./ro-crate-graph.ts";
 
 /** What the metadata needs besides the description. */
@@ -52,9 +58,6 @@ const KIND_TEXT: Record<string, string> = {
   other: "Datei",
 };
 
-/** Date as in the head of the LIESMICH (“14.09.2026”). */
-const formatGermanDate = (plainDateString: string) => plainDateString.split("-").reverse().join(".");
-
 /** The parts of the graph under construction that the steps below add to (`createGraph`). */
 type CrateGraph = ReturnType<typeof createGraph>;
 
@@ -66,8 +69,9 @@ function setSessionDatasetFields(
   root: Node,
   description: ExportDescription,
   exportedAt: string,
-  { add, getPersonNode }: CrateGraph,
+  crateGraph: CrateGraph,
 ): void {
+  const { add, getPersonNode, getPersonNodes, getContributorNodes } = crateGraph;
   const session = description.session;
   root.name = description.title;
   // RO-Crate requires description and license on the dataset. Without an entry they hold what Feldspur knows and
@@ -80,14 +84,16 @@ function setSessionDatasetFields(
     } zusammengeführt.`;
   root.datePublished = exportedAt;
   root.conformsTo = toRef(PROFILE_URL);
-  root.identifier = session.montageId;
-  root.author = description.creators.map(getPersonNode);
-  if (description.contributors.length) root.contributor = description.contributors.map(getPersonNode);
+  root.identifier = addMontageIdNode(crateGraph, session.montageId);
+  const authors = description.creators.map(getPersonNode);
+  root.author = authors;
+  // Whoever was present in the field contributed too (= „Forschende im Feld“). Authors are not named a second time; that they
+  // were present says the event below.
+  const contributors = getContributorNodes([...description.contributors, ...description.presentPersons], authors);
+  if (contributors.length) root.contributor = contributors;
   // Keywords according to Schema.org custom as one text, separated by commas.
   if (description.keywords.length) root.keywords = description.keywords.join(", ");
-  root.license = description.license
-    ? add({ "@id": description.license.url ?? "#lizenz", "@type": "CreativeWork", name: description.license.name })
-    : NO_LICENSE;
+  root.license = addLicenseNode(add, description.license);
   if (description.access) root.conditionsOfAccess = description.access;
   if (description.partOf)
     root.isPartOf = /^https?:\/\/\S+$/.test(description.partOf)
@@ -102,6 +108,7 @@ function setSessionDatasetFields(
     startDate: description.start ?? session.date,
     ...(description.end ? { endDate: description.end } : {}),
     ...(session.place ? { location: toRef("#ort") } : {}),
+    ...(description.presentPersons.length ? { attendee: getPersonNodes(description.presentPersons) } : {}),
   });
 }
 
@@ -146,7 +153,7 @@ function addFilesAndSources(
           name: describedSource.fileName,
           identifier: describedSource.label,
           description: `${KIND_TEXT[describedSource.kind] ?? "Datei"} ${describedSource.label}, ${describedSource.copy ? "Kopie der Originaldatei" : "Originaldatei (nicht in diesem Ordner)"}`,
-          ...(describedSource.copy ? { contentSize: String(describedSource.sizeBytes) } : {}),
+          contentSize: String(describedSource.sizeBytes),
           ...(type ? { encodingFormat: type } : {}),
           sha256: describedSource.sha256,
           ...(describedSource.start ? { dateCreated: describedSource.start } : {}),
@@ -155,7 +162,7 @@ function addFilesAndSources(
     }),
   );
   const copied = description.sources.filter((source) => source.copy).map((source) => sourceRef.get(source.id)!);
-  const originalsDir = copied.length
+  const originalsFolder = copied.length
     ? [
         add({
           "@id": "Originale/",
@@ -166,18 +173,22 @@ function addFilesAndSources(
         }),
       ]
     : [];
-  root.hasPart = [...outputs, ...originalsDir, ...sourceRef.values()];
+  root.hasPart = [...outputs, ...originalsFolder, ...sourceRef.values()];
 
   return { outputs, sourceRef };
 }
 
-/** Adds one recording per device: device, person, period and the sources it delivered. */
+/**
+ * Adds one recording per device: device, person, period and the sources it delivered.
+ *
+ * @returns The recordings.
+ */
 function addRecordingActions(
   description: ExportDescription,
-  sourceRef: ReadonlyMap<string, { "@id": string }>,
+  sourceRef: ReadonlyMap<string, NodeRef>,
   { add, getFreeId, getPersonNode }: CrateGraph,
-): void {
-  for (const device of description.devices) {
+): NodeRef[] {
+  return description.devices.map((device) => {
     const own = description.sources.filter((source) => device.sources.includes(source.id));
     const starts = own.flatMap((source) => (source.start ? [source.start] : [])).sort();
     const ends = own
@@ -190,7 +201,7 @@ function addRecordingActions(
       "@type": "IndividualProduct",
       name: device.label,
     });
-    add({
+    return add({
       "@id": getFreeId(`#aufnahme-${toSlug(device.label)}`),
       "@type": "CreateAction",
       name: `Aufnahme mit ${device.label}`,
@@ -200,12 +211,12 @@ function addRecordingActions(
       ...(ends.length ? { endTime: ends.at(-1) } : {}),
       result: device.sources.map((id) => sourceRef.get(id)!).filter(Boolean),
     });
-  }
+  });
 }
 
 /** The metadata of an export as JSON text. */
 export function createRoCrateJson(description: ExportDescription, options: RoCrateOptions): string {
-  const crateGraph = createGraph();
+  const crateGraph = createGraph([...description.creators, ...description.contributors, ...description.presentPersons]);
   const { graph, add } = crateGraph;
 
   const root: Node = { "@id": "./", "@type": "Dataset" };
@@ -214,11 +225,11 @@ export function createRoCrateJson(description: ExportDescription, options: RoCra
   const session = description.session;
   setSessionDatasetFields(root, description, options.exportedAt, crateGraph);
   const { outputs, sourceRef } = addFilesAndSources(root, description, options.sizes, crateGraph);
-  addRecordingActions(description, sourceRef, crateGraph);
+  const recordings = addRecordingActions(description, sourceRef, crateGraph);
 
   // The export itself: from the sources with Feldspur the files in the folder.
   const software = addSoftwareNode(add, options.software);
-  add({
+  const exportAction = add({
     "@id": "#ausgabe",
     "@type": "CreateAction",
     name: `Ausgabe mit Feldspur, Montage-ID ${session.montageId} (${session.montageModeLabel})`,
@@ -227,6 +238,8 @@ export function createRoCrateJson(description: ExportDescription, options: RoCra
     object: [...sourceRef.values()],
     result: outputs,
   });
+  // Nothing else points to the actions; without this a reader starting at the dataset would never find them.
+  root.mentions = [...recordings, exportAction];
 
   return formatCrateJson(graph);
 }

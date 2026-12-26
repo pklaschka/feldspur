@@ -17,7 +17,7 @@ import { NotFound } from "./NotFound.tsx";
 /** Header of the session the address names and, below it, the open room (the child route). */
 export function SessionPage() {
   const { i18n, t } = useLingui();
-  const { sessionId = "" } = useParams({ strict: false });
+  const sessionId = useParams({ strict: false }).sessionId ?? "";
   const room = useOpenRoomId() ?? "";
   const { project } = useProject();
   // Selection, open interactions and playback position belong to the session: clear them on switching and leaving.

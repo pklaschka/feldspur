@@ -382,7 +382,7 @@ export const MIGRATIONS: readonly string[] = [
       json_extract(after, '$.level_compress'))
     WHERE table_name = 'sources' AND json_valid(after) AND json_type(after, '$.level_compress') IS NOT NULL;
   `,
-  // 21: who was present at a session (= „Dabei waren“ in the session's details): researchers of the project, chosen
+  // 21: who was present at a session (= „Forschende im Feld“ in the session's details): researchers of the project, chosen
   // per session. Deleting a session or a person deletes these rows explicitly first (`ProjectStore`), so the history
   // logs every deletion; the foreign keys only guard against rows without their session or person.
   `
@@ -548,5 +548,89 @@ export const MIGRATIONS: readonly string[] = [
   UPDATE change_log
     SET after = json_set(json_remove(after, '$.part_of'), '$.main_image_id', json_extract(after, '$.part_of'))
     WHERE table_name = 'sources' AND json_valid(after) AND json_type(after, '$.part_of') IS NOT NULL;
+  `,
+  // 30: Last export: its montage ID, how long it took, what the next export needs to leave files in the folder, and
+  // whether it was finished.
+  `
+  ALTER TABLE export_records ADD COLUMN montage_id TEXT NOT NULL DEFAULT '';
+  ALTER TABLE export_records ADD COLUMN took_duration_ms INTEGER;
+  ALTER TABLE export_records ADD COLUMN reusable_file_keys TEXT NOT NULL DEFAULT '{}';
+  ALTER TABLE export_records ADD COLUMN file_stamps TEXT NOT NULL DEFAULT '{}';
+  ALTER TABLE export_records ADD COLUMN is_incomplete INTEGER NOT NULL DEFAULT 0;
+  `,
+  // 31: Defaults for the export (= „Vorgaben für die Ausgabe“): resolution and frame rate, stored on their own so far,
+  // become the first values of `export_defaults`. What is missing or not valid there gets the default when read. The
+  // change log keeps its old entries: they name what was changed then, under the key it had.
+  `
+  INSERT INTO project_meta (key, value)
+    SELECT 'export_defaults',
+      json_object('videoHeight', json_extract(value, '$.height'), 'videoFps', json_extract(value, '$.fps'))
+    FROM project_meta
+    WHERE key = 'montage_format' AND json_valid(value) AND json_type(value) = 'object';
+  DELETE FROM project_meta WHERE key = 'montage_format';
+  `,
+  // 32: Role of a contributor (= „Rolle“): in the text of the contributors a tab now separates the person from the role.
+  // A tab that stood in there before was part of a name and becomes a space, so nobody gets a role they were not given.
+  // Everything else stays as it is. The stage also keeps an older Feldspur from opening the file: it would take the
+  // role for a part of the name.
+  `
+  UPDATE project_meta SET value = json_set(value, '$.contributors', replace(json_extract(value, '$.contributors'), char(9), ' '))
+    WHERE key = 'dataset' AND json_valid(value) AND instr(json_extract(value, '$.contributors'), char(9)) > 0;
+  UPDATE sessions
+    SET dataset = json_set(dataset, '$.contributors', replace(json_extract(dataset, '$.contributors'), char(9), ' '))
+    WHERE json_valid(dataset) AND instr(json_extract(dataset, '$.contributors'), char(9)) > 0;
+  `,
+  // 33: Exports of a session are remembered per folder, not only the last one: whoever goes back to an earlier export
+  // folder finds what lies there still recognised.
+  `
+  CREATE TABLE export_records_by_dir (
+    session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+    exported_at TEXT NOT NULL,
+    dir TEXT NOT NULL,
+    files TEXT NOT NULL DEFAULT '[]',
+    duration_ms INTEGER NOT NULL,
+    options TEXT NOT NULL DEFAULT '{}',
+    fingerprint TEXT NOT NULL DEFAULT '{}',
+    montage_id TEXT NOT NULL DEFAULT '',
+    took_duration_ms INTEGER,
+    reusable_file_keys TEXT NOT NULL DEFAULT '{}',
+    file_stamps TEXT NOT NULL DEFAULT '{}',
+    is_incomplete INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (session_id, dir)
+  );
+  INSERT INTO export_records_by_dir (session_id, exported_at, dir, files, duration_ms, options, fingerprint, montage_id,
+      took_duration_ms, reusable_file_keys, file_stamps, is_incomplete)
+    SELECT session_id, exported_at, dir, files, duration_ms, options, fingerprint, montage_id, took_duration_ms,
+      reusable_file_keys, file_stamps, is_incomplete
+    FROM export_records;
+  DROP TABLE export_records;
+  ALTER TABLE export_records_by_dir RENAME TO export_records;
+  `,
+  // 34: An export remembers up to which step of the change log it holds the project; before, only its time said so, and
+  // the clock of a computer can be set back. Exports from before have no number (null).
+  `
+  ALTER TABLE export_records ADD COLUMN newest_exported_step_number INTEGER;
+  `,
+  // 35: A folder is called “folder” everywhere, no longer “dir” in some places: the column of the exports and the
+  // export folder in the defaults for the export, in the change log too. There the defaults are a text inside the JSON
+  // of a row; `'' ||` keeps them one.
+  // Only the names change, never a value; neither the montage ID nor the export fingerprint contains them.
+  `
+  ALTER TABLE export_records RENAME COLUMN dir TO folder;
+  UPDATE project_meta
+    SET value = json_set(json_remove(value, '$.exportDir'), '$.exportFolder', json_extract(value, '$.exportDir'))
+    WHERE key = 'export_defaults' AND json_valid(value) AND json_type(value, '$.exportDir') IS NOT NULL;
+  UPDATE change_log
+    SET before = json_set(before, '$.value', '' || json_set(json_remove(json_extract(before, '$.value'), '$.exportDir'),
+      '$.exportFolder', json_extract(json_extract(before, '$.value'), '$.exportDir')))
+    WHERE table_name = 'project_meta' AND json_valid(before) AND json_extract(before, '$.key') = 'export_defaults'
+      AND json_valid(json_extract(before, '$.value'))
+      AND json_type(json_extract(before, '$.value'), '$.exportDir') IS NOT NULL;
+  UPDATE change_log
+    SET after = json_set(after, '$.value', '' || json_set(json_remove(json_extract(after, '$.value'), '$.exportDir'),
+      '$.exportFolder', json_extract(json_extract(after, '$.value'), '$.exportDir')))
+    WHERE table_name = 'project_meta' AND json_valid(after) AND json_extract(after, '$.key') = 'export_defaults'
+      AND json_valid(json_extract(after, '$.value'))
+      AND json_type(json_extract(after, '$.value'), '$.exportDir') IS NOT NULL;
   `,
 ];

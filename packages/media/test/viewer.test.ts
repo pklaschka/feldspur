@@ -16,6 +16,7 @@ import { applyImport, scanPaths } from "../src/import.ts";
 import { createSessionTranscript, formatTimeMark } from "../src/session-transcript.ts";
 import { formatSessionTranscriptHtml, VIEWER_CSP, getViewerParts, getViewerScript } from "../src/viewer/html.ts";
 import { readMp4Audio } from "../src/viewer/mp4-audio.ts";
+import { VIEWER_CSS, STANDALONE_VIEWER_TOKENS_CSS } from "../src/viewer/style.ts";
 import { hasFFmpeg, makeDiaryPage, makePhoto, makeSyncDay, makeSyncVideo, SMALL } from "./fixtures.ts";
 
 describe("Viewer: script", () => {
@@ -29,7 +30,7 @@ describe("Viewer: script", () => {
 });
 
 describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
-  let dir: string;
+  let folder: string;
   let out: string;
   let store: ProjectStore;
   let sessionId: string;
@@ -39,8 +40,8 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
   // Given: an aligned market day with diary, photo, second video and a transcription line with HTML in it,
   // exported with device tracks and viewer
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-viewer-"));
-    const raw = join(dir, "roh");
+    folder = mkdtempSync(join(tmpdir(), "feldspur-viewer-"));
+    const raw = join(folder, "roh");
     makeSyncDay(raw);
     makeDiaryPage(join(raw, "Tagebuch_S01.jpg"), 1);
     makePhoto(join(raw, "IMG_20260914_101630.jpg"), "0x8a4fbf");
@@ -65,27 +66,27 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       speaker: "B1",
       text: "Wie lange schon? </script><b>",
     });
-    out = join(dir, "out");
+    out = join(folder, "out");
     files = (await exportSession(store, sessionId, out, { deviceTracks: true, viewer: true, format: SMALL })).files;
   }, 240_000);
   afterAll(() => {
     store?.close();
-    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("writes the HTML file next to video and session transcript", () => {
-    const base = files[0]!.replace(/\.mp4$/, "");
+    const base = files[0]!.replace(/\.docx$/, "");
     expect(files).toEqual(
-      [".mp4", ".docx", ".html", "_Variablen.xlsx", "_Begleitprotokoll.csv"].map((suffix) => base + suffix),
+      [".docx", "_Variablen.xlsx", "_Begleitprotokoll.csv", ".mp4", ".html"].map((suffix) => base + suffix),
     );
   });
 
   it("is self-contained: nothing from outside, everything escaped, every line as HTML", () => {
-    const html = readFileSync(join(out, files[2]!), "utf8");
+    const html = readFileSync(join(out, files[4]!), "utf8");
     expect(html).toContain(`content="${VIEWER_CSP}"`);
     expect(html).not.toMatch(/(src|href)="(https?:)?\/\//);
     expect(html).not.toMatch(/<script[^>]+src=/);
-    expect(html).toContain(`<video id="video-element" src="${encodeURIComponent(files[0]!).replace(/&/g, "&amp;")}"`);
+    expect(html).toContain(`<video id="video-element" src="${encodeURIComponent(files[3]!).replace(/&/g, "&amp;")}"`);
     // Transcription and title are escaped; a “</script>” in the text ends nothing.
     expect(html).toContain("Wie lange schon? &lt;/script&gt;&lt;b&gt;");
     expect(html).toContain("<h1>Testmarkt &lt;&amp;&gt;</h1>");
@@ -117,7 +118,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
 
   it("finds the audio tracks in the video and reads them packet by packet like ffmpeg", async () => {
     // When: the script reads the audio tracks in the montage video
-    const mp4 = readFileSync(join(out, files[0]!));
+    const mp4 = readFileSync(join(out, files[3]!));
     const info = await readMp4Audio(
       async (byteOffset, byteLength) => mp4.subarray(byteOffset, byteOffset + byteLength),
       mp4.length,
@@ -129,6 +130,10 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       ...getDeviceTracks(titles).map((deviceTrack) => deviceTrack.title),
     ]);
     expect(info.trackCount).toBe(info.audio.length + 1);
+    // And: the comment names the montage the video belongs to
+    expect(info.comment).toMatch(
+      new RegExp(`^Feldspur-Montage, Montage-ID ${titles.header.montageVideoId}\\. Quellen: `),
+    );
     for (const mp4Track of info.audio) {
       expect(mp4Track.codec).toBe("mp4a.40.2");
       expect(mp4Track.sampleRate).toBe(48_000);
@@ -142,7 +147,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
     // Then: the same bytes as ffmpeg for track 2 (ADTS headers of 7 bytes subtracted)
     const adts = execFileSync(
       "ffmpeg",
-      ["-v", "error", "-i", join(out, files[0]!), "-map", "0:a:1", "-c", "copy", "-f", "adts", "-"],
+      ["-v", "error", "-i", join(out, files[3]!), "-map", "0:a:1", "-c", "copy", "-f", "adts", "-"],
       {
         maxBuffer: 64 * 1024 * 1024,
       },
@@ -279,7 +284,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       expect(photoDetails[2]).toBe(photoDetails[1]);
       // And: the diary entry carries the app's label and its times in a few words
       expect(body).toMatch(
-        /<span class="line-title" title="Tagebuch T-01[^"]*"><span class="source source-diary">T-01 · 1<\/span><\/span> <span class="inline-plain-time tabular-digits">notiert 10:16, bezieht sich auf \d\d:\d\d – 10:16<\/span>/,
+        /<span class="line-title" title="Tagebuch T-01[^"]*"><span class="source source-diary">T-01 · 1<\/span><\/span> <span class="inline-plain-time tabular-digits">notiert 10:16\u00a0Uhr, bezieht sich auf \d\d:\d\d – 10:16\u00a0Uhr<\/span>/,
       );
       // And: the start of a recording names its file
       expect(body).toMatch(/<span class="source source-audio">A-01<\/span> Audio ZOOM0001\.m4a beginnt<\/span>/);
@@ -298,11 +303,53 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       expect(file.body).not.toContain('class="edit"');
       expect(file.body).not.toContain("data-img");
       expect(file.origins).toEqual([]);
-      // Then: nor what only the app shows; the file keeps its own dialog for the keys and its fonts
-      for (const appOnly of ["all-keys-button", "search-button", "sheet-heading", "uncertain-mark", "context-hint"])
-        expect(file.body).not.toContain(appOnly);
+      // Then: nor what only the app can do; the file keeps its own dialog for the keys and its fonts
+      for (const appOnly of ["all-keys-button", "uncertain-mark"]) expect(file.body).not.toContain(appOnly);
       expect(file.body).toContain('<dialog id="keyboard-shortcuts"');
       expect(file.css).toContain("@font-face");
+    });
+
+    it("gives the HTML file the look of the preview: the same rules, the app's tokens, a head of its own", () => {
+      const sessionTranscript = createSessionTranscript(store, sessionId);
+      const options = { mediaFileName: "x.mp4", stills: new Map() };
+      const file = getViewerParts(sessionTranscript, options);
+      const app = getViewerParts(sessionTranscript, { ...options, app: true });
+      // Then: the rules of the app are the rules of the file, to the letter
+      expect(app.css).toBe(VIEWER_CSS);
+      expect(file.css.endsWith(VIEWER_CSS)).toBe(true);
+      expect(VIEWER_CSS).toMatch(/^@layer skeleton, design;/);
+      // And: the file carries the tokens itself, dark by the system or by the menu “Ansicht”, light on paper
+      expect(file.css).toContain(STANDALONE_VIEWER_TOKENS_CSS);
+      expect(STANDALONE_VIEWER_TOKENS_CSS).toContain(
+        '@media (prefers-color-scheme: dark) {:root:not([data-theme="light"]) {',
+      );
+      expect(STANDALONE_VIEWER_TOKENS_CSS).toContain(':root[data-theme="dark"] {');
+      expect(STANDALONE_VIEWER_TOKENS_CSS).toContain("@media print {:root:root {--panel:");
+      // And: its fonts are the cuts it embeds, not the variable ones of the app
+      expect(STANDALONE_VIEWER_TOKENS_CSS).toContain('--font-ui:"Source Sans 3",');
+      expect(app.css).not.toContain("--font-ui:");
+      // And: the bar of the session transcript and the context read as in the app
+      for (const shared of ["sheet-heading", 'id="search-button"', "context-hint", "context-note"]) {
+        expect(file.body).toContain(shared);
+        expect(app.body).toContain(shared);
+      }
+      // And: only the file has a head, as it stands alone in a window
+      expect(file.body).toMatch(/^<header class="title">/);
+      expect(app.body).not.toContain('class="title"');
+      expect(formatSessionTranscriptHtml(sessionTranscript, options)).toContain(
+        '<html lang="de" data-viewer-variant="standalone">',
+      );
+    });
+
+    it("carries the app's tokens unchanged, so that file and preview cannot drift apart", () => {
+      const read = (path: string) => readFileSync(join(import.meta.dirname, path), "utf8");
+      expect(read("../src/viewer/tokens.css")).toBe(read("../../../apps/desktop/src/renderer/styles/tokens.css"));
+    });
+
+    it("loads nothing: no address in the look but embedded fonts", () => {
+      const sessionTranscript = createSessionTranscript(store, sessionId);
+      const { css } = getViewerParts(sessionTranscript, { mediaFileName: "x.mp4", stills: new Map() });
+      expect(css.replace(/url\(data:font\/woff2;base64,[A-Za-z0-9+/=]+\)/g, "")).not.toMatch(/url\(|@import|https?:/);
     });
 
     it("leaves out or hides what the app shows itself, and brings no fonts", () => {
@@ -359,6 +406,36 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       };
     };
 
+    it("explains in the file what people without Feldspur cannot know, once", () => {
+      // Given: the HTML file of a session without episodes
+      const { body, sessionTranscript } = getFile();
+      const { montageId } = sessionTranscript.header;
+      // Then: the facts below the time line and above the first line explain the montage ID and the kind of montage
+      const montage = `${montageId} (im Bild stehen die ersten beiden Blöcke) · Echtzeit (ungeschnitten, so lang wie der Einsatz)`;
+      expect(body).toContain(`<dt>Montage</dt><dd class="tabular-digits">${montage}</dd>`);
+      expect(body).toContain(`<div>Montage: ${montage}</div>`);
+      // Then: nothing refers to the app, or to a place where the text only stands in a wide window
+      expect(body).not.toContain("wie in Feldspur");
+      expect(body).toContain("Das Einsatztranskript lässt sich auch ohne Video lesen.");
+      expect(body).toContain("<kbd>↓</kbd> oder die Knöpfe « »</dt>");
+    });
+
+    it("names the keys for episodes only in a session that has some", () => {
+      const sessionTranscript = createSessionTranscript(store, sessionId);
+      const options = { mediaFileName: "x.mp4", stills: new Map() };
+      const getBody = (episodes: boolean) => getViewerParts({ ...sessionTranscript, episodes }, options).body;
+      expect(getBody(false)).not.toContain("nächste / vorige Episode");
+      expect(getBody(true)).toContain("nächste / vorige Episode");
+      expect(getBody(true)).toContain("Zwischenzeit (Zeit zwischen den Episoden)</span>");
+    });
+
+    it("does not print how the page is used on the screen", () => {
+      const { body } = getFile();
+      expect(body).toContain('<div class="usage-hint">Am Rand steht die Uhrzeit. Ein Klick auf eine Zeile');
+      const printRules = VIEWER_CSS.slice(VIEWER_CSS.lastIndexOf("@media print"));
+      expect(printRules.replace(/\s/g, "")).toContain(".usage-hint{display:none;}");
+    });
+
     it("has « » as steps by line and the time of day as a field", () => {
       const { body } = getFile();
       expect(body).toContain(
@@ -391,7 +468,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       const last = sessionTranscript.plan.segments.at(-1)!;
       const toMinutes = (plainDateTimeMs: number) => new Date(plainDateTimeMs).toISOString().slice(11, 16);
       expect(body).toContain(
-        `id="session-range" title="Anfang und Ende des Einsatzes">${toMinutes(first.startPlainDateTimeMs)} – ${toMinutes(last.endPlainDateTimeMs)}</span>`,
+        `id="session-range" title="Anfang und Ende des Einsatzes">${toMinutes(first.startPlainDateTimeMs)} – ${toMinutes(last.endPlainDateTimeMs)}\u00a0Uhr</span>`,
       );
       // Within one minute only the seconds tell start and end apart
       const shortSegment = { ...first, endPlainDateTimeMs: first.startPlainDateTimeMs + 200 };
@@ -400,7 +477,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
         plan: { ...sessionTranscript.plan, segments: [shortSegment] },
       };
       expect(getViewerParts(shortSessionTranscript, { mediaFileName: "x.mp4", stills: new Map() }).body).toMatch(
-        /id="session-range"[^>]*>\d\d:\d\d:\d\d – \d\d:\d\d:\d\d<\/span>/,
+        /id="session-range"[^>]*>\d\d:\d\d:\d\d – \d\d:\d\d:\d\d\u00a0Uhr<\/span>/,
       );
       // The reference clock is a mark on its track now, not an entry of the legend
       expect(/<div class="timeline-legend">.*?<\/div>/s.exec(body)![0]).not.toContain("Referenzuhr");

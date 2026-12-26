@@ -60,6 +60,7 @@ export default defineConfig({
           "feldspur/no-single-letter-names": "error",
           "feldspur/uppercase-abbreviations": "error",
           "feldspur/retired-words": "error",
+          "feldspur/folder-not-dir": "error",
         },
       },
       {
@@ -190,5 +191,8 @@ export default defineConfig({
     testTimeout: 30_000,
     // Fixtures are generated and analysed with FFmpeg; on Windows runners that takes longer than 10 s.
     hookTimeout: 60_000,
+    // The viewer's look is imported as text (`packages/media/src/viewer/style.ts`, “?raw”); without this the test
+    // runner hands out every stylesheet empty. CSS Modules keep their class names as written.
+    css: { include: [/packages\/media\/src\/viewer\//] },
   },
 });

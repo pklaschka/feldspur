@@ -5,19 +5,19 @@
  * The whole log can be saved as CSV.
  *
  * The steps are recorded by `packages/core/src/db/history.ts`. Areas, fields and values are named in the UI's language
- * (`changeLogTexts.ts`); the label a step was recorded with is stored in German and shown as it is.
+ * (`i18n/changeLogTexts.ts`); the label a step was recorded with is stored in German and shown as it is.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { keepPreviousData, useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
+import { Fragment } from "react";
 import type { ChangeLogStep, ProjectSession } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
-import { formatDateTime, formatDay } from "../i18n/index.ts";
+import { formatDateTime, formatDay, formatStepName } from "../i18n/index.ts";
 import { getChangeLogQuery, usePlatform } from "../platform/index.ts";
 import { Button, LinkButton, Sheet, showToast, Table } from "../ui/index.ts";
 import { ChangeLogFilter, getChangeLogSearch } from "./ChangeLogFilter.tsx";
 import { ChangeLogStepChanges } from "./ChangeLogStepChanges.tsx";
-import { formatStepName } from "./changeLogTexts.ts";
 import { useProject } from "./useProject.ts";
 import { WithAside } from "./WithAside.tsx";
 import styles from "./ChangeLog.module.css";
@@ -182,16 +182,24 @@ function ChangeLogPurposeNote() {
  * the whole project.
  */
 function SessionNames(props: { sessionIds: readonly string[]; sessions: readonly ProjectSession[] }) {
-  const { i18n, t } = useLingui();
+  const { i18n } = useLingui();
   if (props.sessionIds.length === 0)
     return <Trans comment="Change log: the step concerns the whole project, not one session">Projekt</Trans>;
-  const sessionNames = props.sessionIds.map((sessionId) => {
+  return props.sessionIds.map((sessionId, sessionIndex) => {
     const session = props.sessions.find((candidate) => candidate.id === sessionId);
-    if (!session)
-      return t({ comment: "Change log: the step concerns a session deleted since", message: "gelöschter Einsatz" });
-    return `${formatDay(session.date, i18n.locale)} ${session.title}`;
+    return (
+      <Fragment key={sessionId}>
+        {sessionIndex > 0 && ", "}
+        {session ? (
+          <>
+            <time dateTime={session.date}>{formatDay(session.date, i18n.locale)}</time> {session.title}
+          </>
+        ) : (
+          <Trans comment="Change log: the step concerns a session deleted since">gelöschter Einsatz</Trans>
+        )}
+      </Fragment>
+    );
   });
-  return sessionNames.join(", ");
 }
 
 /** One step as a row of the table; the last cell opens to show what the step changed. */
@@ -201,7 +209,7 @@ function ChangeLogStepRow(props: { step: ChangeLogStep; sessions: readonly Proje
   return (
     <tr>
       <th scope="row" className={styles.stepTime}>
-        {formatDateTime(step.at, i18n.locale, true)}
+        <time dateTime={step.at}>{formatDateTime(step.at, i18n.locale, true)}</time>
       </th>
       <td className={styles.session}>
         <SessionNames sessionIds={step.sessionIds} sessions={props.sessions} />

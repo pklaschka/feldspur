@@ -1,0 +1,52 @@
+/* The bar “Ausgabeordner” at the top of the room “Ausgabe” (`ExportFolderBar.tsx`). */
+@layer app {
+  .exportFolderBar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+    min-inline-size: 0;
+  }
+
+  .heading {
+    font-size: var(--text-title);
+    font-weight: var(--weight-strong);
+    line-height: var(--leading-tight);
+  }
+
+  .path {
+    /* On the line of heading and link: the text sets the baseline, the icon only stands at its middle. */
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-1);
+    min-inline-size: 0;
+    border-radius: var(--radius-row);
+    color: var(--muted);
+    font-size: var(--text-small);
+    overflow-wrap: anywhere;
+
+    & > svg {
+      align-self: center;
+    }
+  }
+
+  .sessionFolder {
+    color: var(--ink);
+    font-weight: var(--weight-strong);
+  }
+
+  .noFolder {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .warning {
+    color: var(--warn);
+    font-size: var(--text-small);
+    font-weight: var(--weight-strong);
+  }
+
+  .change {
+    font-size: var(--text-small);
+  }
+}

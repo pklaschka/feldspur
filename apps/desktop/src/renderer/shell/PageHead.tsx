@@ -22,8 +22,10 @@ import styles from "./PageHead.module.css";
  * first, but the tools stay where the hand expects them, see the shell's README). Undo and redo name in their tooltip
  * the step they would take back or do again; what they do is attached in `History.tsx`, the search in `Frame.tsx`.
  * Inside a session the search button is just “Suchen”; outside one it says that it searches all sessions.
+ *
+ * @param props.action The page's main button, before the help (“Alle Einsätze ausgeben…” in the overview).
  */
-export function HeaderTools() {
+export function HeaderTools(props: { action?: ReactNode }) {
   const { t } = useLingui();
   // Read from the address like the search itself (`Search.tsx`), so both agree on whether a session is open.
   const { sessionId } = useParams({ strict: false });
@@ -51,6 +53,7 @@ export function HeaderTools() {
             })}
         {searchCommandInfo.keys && <Kbd keys={searchCommandInfo.keyParts} />}
       </Button>
+      {props.action}
       <HelpMenu />
     </div>
   );
@@ -61,13 +64,14 @@ export function HeaderTools() {
  *
  * @param props.title The page's `h1`.
  * @param props.detail Short line next to the title; left out when there is nothing to say.
+ * @param props.action The page's main button, among the tools at the right.
  */
-export function PageHead(props: { title: ReactNode; detail?: ReactNode }) {
+export function PageHead(props: { title: ReactNode; detail?: ReactNode; action?: ReactNode }) {
   return (
     <header className={styles.pageHead}>
       <h1 className={styles.title}>{props.title}</h1>
       {props.detail && <p className={styles.detail}>{props.detail}</p>}
-      <HeaderTools />
+      <HeaderTools action={props.action} />
     </header>
   );
 }

@@ -24,7 +24,7 @@
  * where
  * the device is not running (issue #122). Editing programs, VLC and the viewer can play them individually.
  *
- * Context: “Ausgeben” (export) step. `exportSession` (`packages/media/src/export.ts`) calls `renderMontage` with the
+ * Context: export of a session. `export-writers.ts` calls `renderMontage` with the
  * finished session transcript (`SessionTranscript`). The path inside: `planShots` splits the montage into shots
  * (`MontageShot`), `chunks` splits long shots into segments of at most one minute, each segment is rendered
  * individually and stored in the cache, at the end one ffmpeg run joins image, audio and chapters. The
@@ -35,6 +35,7 @@
  */
 import { DEVICE_TRACK_KBPS, MIX_KBPS } from "./montage-size.ts";
 import {
+  type DeviceTrack,
   type MediaRef,
   type MontageShot,
   getDeviceTracks,
@@ -43,13 +44,14 @@ import {
   type MontageShotKind,
 } from "./montage-shots.ts";
 import { findVideoEncoder } from "./montage-encoder.ts";
+import { createRenderWorkProgress } from "./montage-render-work.ts";
 import { createHash } from "node:crypto";
 import { mkdir, readdir, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { availableParallelism } from "node:os";
 import { basename, join } from "node:path";
 import { toPlainTimeString, getSessionSegments, type AppliedVolume, type Id, type Source } from "@feldspur/core";
 import type { SessionTranscript } from "./session-transcript.ts";
-import { DEFAULT_FORMAT, isDefaultFormat, getMontageLayout, getVideoTiles, type MontageFormat } from "./layout.ts";
+import { DEFAULT_FORMAT, getMontageLayout, getVideoTiles, type MontageFormat, type AudioMixSetting } from "./layout.ts";
 import { encodeAacParts, createLimiter } from "./aac-parts.ts";
 import { getAppliedVolumeFFmpegFilter } from "./audio.ts";
 import { log, logSince } from "./log.ts";
@@ -64,12 +66,13 @@ const RATE = 48_000;
 /** What stays the same for the whole montage (header). */
 export interface OverlayHeader {
   title: string;
-  date: string;
   /**
    * Matches video and session transcript to each other: the first two blocks of the montage ID, e.g. “FS-7KQ2-M9XD”.
    */
   montageId: string;
   montageModeLabel: string;
+  /** Time zone of the session (IANA name): in it the day and time of day in the picture count. */
+  timeZone: string;
 }
 
 /** Origin of a running file at one position: for finding it again in the original. */
@@ -125,11 +128,11 @@ const removeHwaccel = (args: string[]) =>
 async function runFFmpegWithProgress(
   args: string[],
   onWrittenMs: (writtenMs: number) => void,
-  signal?: AbortSignal,
+  abortSignal?: AbortSignal,
 ): Promise<void> {
   let buffer = "";
   await runTool("ffmpeg", ["-hide_banner", "-loglevel", "error", "-nostats", "-progress", "pipe:1", "-y", ...args], {
-    signal,
+    abortSignal,
     // ffmpeg reports progress about every half second; if it stops, the process is hanging.
     idleTimeoutMs: STALL_MS,
     onStdout: (chunk) => {
@@ -145,13 +148,13 @@ async function runFFmpegWithProgress(
 }
 
 /** ffmpeg without progress, for the short runs (audio per shot, joining). */
-async function runFFmpeg(args: string[], signal?: AbortSignal): Promise<void> {
-  await runTool("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", ...args], { signal });
+async function runFFmpeg(args: string[], abortSignal?: AbortSignal): Promise<void> {
+  await runTool("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", ...args], { abortSignal });
 }
 
 /** Name of the first audio track, depending on the mix. */
-export function formatMixTrackTitle(audioMix: "all" | "main" = "all"): string {
-  return audioMix === "main" ? "Hauptquelle" : "Mischung aller Geräte";
+export function formatMixTrackTitle(audioMixSetting: AudioMixSetting = "all"): string {
+  return audioMixSetting === "main" ? "Hauptquelle" : "Mischung aller Geräte";
 }
 
 /** Header of the overlays; the montage ID in short form, as it appears in the video (`montageVideoId`). */
@@ -159,9 +162,9 @@ export function getOverlayHeader(sessionTranscript: SessionTranscript): OverlayH
   const header = sessionTranscript.header;
   return {
     title: header.title,
-    date: header.date,
     montageId: header.montageVideoId,
     montageModeLabel: header.montageModeLabel,
+    timeZone: sessionTranscript.input.session.timeZone,
   };
 }
 
@@ -193,10 +196,13 @@ function getOverlayFrames(shot: MontageShot, fps: number): OverlayFrame[] {
 
 export interface MontageVideoOptions {
   /** Working folder of the export; renderMontage creates the subfolder `montage` for intermediate files in it. */
-  workDir: string;
+  workFolder: string;
   /** Draws the overlays; without it the video is created without text. */
   overlay?: OverlayRenderer;
-  /** Progress in seconds of montage. */
+  /**
+   * Progress in work of rendering (`montage-render-work.ts`), without the segments taken from the cache; 0 of 0 if all
+   * of them are.
+   */
   onProgress?: (done: number, total: number) => void;
   /** Where the montage currently is (issue #199): first unfinished segment and its time of day. */
   onPosition?: (at: MontagePosition) => void;
@@ -204,9 +210,9 @@ export interface MontageVideoOptions {
    * Folder for finished segments. Whatever has not changed since the last export is
    * taken over instead of rendered again. Segments no longer needed are deleted afterwards.
    */
-  cacheDir?: string;
+  cacheFolder?: string;
   /** Audio: all running devices on top of each other (default) or only the main source. */
-  audioMix?: "all" | "main";
+  audioMixSetting?: AudioMixSetting;
   /**
    * Additionally one audio track of its own per device after the mix (see deviceTracks). Only if at least two devices
    * have audio; otherwise the device track would be the same as track 1.
@@ -214,15 +220,15 @@ export interface MontageVideoOptions {
   deviceTracks?: boolean;
   /** How many segments at the same time; default: one core stays free, at most 4. */
   parallel?: number;
-  /** Resolution and frame rate (issue #250); default 1280 × 720 at 25 frames/s. */
+  /** Resolution, frame rate and quality level; default 1280 × 720 at 25 frames/s, balanced. */
   format?: MontageFormat;
   /** What is done to the sound per source (`getAppliedVolume`); if a source is missing, its audio stays unchanged. */
   appliedVolumes?: Map<string, AppliedVolume | null>;
   /**
    * Cancel: running ffmpeg processes are terminated, renderMontage throws an AbortError.
-   * Already finished segments stay in the cache (cacheDir) and are taken over next time.
+   * Already finished segments stay in the cache (cacheFolder) and are taken over next time.
    */
-  signal?: AbortSignal;
+  abortSignal?: AbortSignal;
 }
 
 /**
@@ -241,7 +247,7 @@ export interface MontagePosition {
 /** Longer shots are split into segments of this length (in seconds): renderable in parallel, fine progress. */
 const CHUNK_S = 60;
 /** Increase when the look or structure of the segments changes, so old ones are not reused. */
-const LOOK_VERSION = 6;
+export const LOOK_VERSION = 9;
 
 /** Splits shots into segments of at most `CHUNK_S` seconds; time of day and positions in the files move along. */
 function splitIntoChunks(shots: MontageShot[], fps: number): MontageShot[] {
@@ -272,14 +278,14 @@ async function runInPool<T>(
   items: T[],
   limit: number,
   work: (item: T, index: number) => Promise<void>,
-  signal?: AbortSignal,
+  abortSignal?: AbortSignal,
   onError?: (failure: unknown) => void,
 ): Promise<void> {
   let next = 0;
   let failed = false;
   const workers = Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, async () => {
     while (next < items.length && !failed) {
-      signal?.throwIfAborted();
+      abortSignal?.throwIfAborted();
       const index = next++;
       await work(items[index]!, index).catch((failure: unknown) => {
         failed = true;
@@ -309,10 +315,71 @@ function getStillTimes(stills: number, frameCount: number, fps: number): string[
   return ["-bsf:v", `setts=pts=PTS*${fps}:dts=PTS*${fps}-(PTS-DTS):duration=${duration}`];
 }
 
-/** What is in the finished video, as far as other outputs need it (the viewer). */
+/** What is in the finished video, as far as other files of the export need it (the viewer). */
 export interface MontageResult {
   /** Audio tracks in their order; track 1 is the mix, then one per device. */
   audioTracks: { title: string; deviceId?: Id }[];
+  /**
+   * How long rendering took, from the start to the joined file; null if a segment or an audio track came from the
+   * cache, because then it says nothing about how long this computer takes.
+   */
+  renderDurationMs: number | null;
+}
+
+/** Tells whether a source has sound: checked once per file; a file that cannot be read counts as without. */
+function createSoundCheck(abortSignal?: AbortSignal): (source: Source) => Promise<boolean> {
+  const soundCheckByOriginalPath = new Map<string, Promise<boolean>>();
+  return (source) => {
+    if (source.kind === "audio") return Promise.resolve(true);
+    let soundCheck = soundCheckByOriginalPath.get(source.originalPath);
+    if (!soundCheck) {
+      soundCheck = probeMedia(source.originalPath, { abortSignal }).then(
+        (mediaProbe) => mediaProbe.hasAudio,
+        (error: unknown) => {
+          // Not readable: continue without audio. Cancelled: do not remember as “without audio”, but cancel.
+          if (abortSignal?.aborted) throw error;
+          return false;
+        },
+      );
+      soundCheckByOriginalPath.set(source.originalPath, soundCheck);
+    }
+    return soundCheck;
+  };
+}
+
+/**
+ * The device tracks that go into the video: of the devices that sound in it, and only from two on, because with one
+ * its track would repeat the mix.
+ *
+ * @param soundsByShot Per shot the recordings that really have sound.
+ */
+function filterDeviceTracksWithSound(deviceTracks: DeviceTrack[], soundsByShot: MediaRef[][]): DeviceTrack[] {
+  const withSound = deviceTracks.filter((deviceTrack) =>
+    soundsByShot.some((sounds) => sounds.some((sound) => sound.source.deviceId === deviceTrack.deviceId)),
+  );
+  return withSound.length >= 2 ? withSound : [];
+}
+
+/**
+ * The audio tracks `renderMontage` gives the montage video with these options, without rendering: for a viewer next to
+ * a video that stays in the folder. Reads the video files' headers (ffprobe).
+ */
+export async function planMontageAudioTracks(
+  sessionTranscript: SessionTranscript,
+  options: Pick<MontageVideoOptions, "audioMixSetting" | "deviceTracks" | "format" | "abortSignal">,
+): Promise<MontageResult["audioTracks"]> {
+  const mixTrack = { title: formatMixTrackTitle(options.audioMixSetting) };
+  if (!options.deviceTracks) return [mixTrack];
+  const shots = planShots(sessionTranscript, (options.format ?? DEFAULT_FORMAT).fps);
+  const hasSound = createSoundCheck(options.abortSignal);
+  const soundsByShot = await Promise.all(
+    shots.map(async (shot) => {
+      const areSounding = await Promise.all(shot.audios.map((audio) => hasSound(audio.source)));
+      return shot.audios.filter((_, audioIndex) => areSounding[audioIndex]);
+    }),
+  );
+  const deviceTracks = filterDeviceTracksWithSound(getDeviceTracks(sessionTranscript, shots), soundsByShot);
+  return [mixTrack, ...deviceTracks.map(({ title, deviceId }) => ({ title, deviceId }))];
 }
 
 /**
@@ -325,20 +392,20 @@ export async function renderMontage(
   outFile: string,
   options: MontageVideoOptions,
 ): Promise<MontageResult> {
-  const outer = options.signal;
+  const outer = options.abortSignal;
   outer?.throwIfAborted();
   const started = performance.now();
   // If a part fails (a segment or the audio), `inner` terminates all other ffmpeg processes
   // instead of letting them finish (issue #136). The first real error is reported.
   const inner = new AbortController();
-  const signal = outer ? AbortSignal.any([outer, inner.signal]) : inner.signal;
+  const abortSignal = outer ? AbortSignal.any([outer, inner.signal]) : inner.signal;
   let firstError: unknown = null;
   const fail = (error: unknown) => {
     if (firstError === null && !outer?.aborted) firstError = error;
     inner.abort();
   };
-  const dir = join(options.workDir, "montage");
-  await mkdir(dir, { recursive: true });
+  const folder = join(options.workFolder, "montage");
+  await mkdir(folder, { recursive: true });
   // Shots for the audio (whole length), segments (`parts`, at most one minute) for the image.
   const format = options.format ?? DEFAULT_FORMAT;
   const fps = format.fps;
@@ -348,12 +415,14 @@ export async function renderMontage(
   const parts = splitIntoChunks(shots, fps);
   const header = getOverlayHeader(sessionTranscript);
   const enc = await findVideoEncoder(format);
-  const cacheDir = options.cacheDir ?? join(dir, "abschnitte");
-  await mkdir(cacheDir, { recursive: true });
+  const cacheFolder = options.cacheFolder ?? join(folder, "abschnitte");
+  await mkdir(cacheFolder, { recursive: true });
   // One core stays free for the UI and the audio. More than four at the same time brings nothing: by then at the latest
   // the encoder is saturated (measured for issue #249; with VideoToolbox already at three).
   const parallel = options.parallel ?? Math.max(1, Math.min(4, availableParallelism() - 1));
 
+  // Whether something was taken from the cache: then the time this took is no measure for the next export.
+  let isPartlyFromCache = false;
   // Files in the cache that this export needs; everything else is deleted at the end.
   const used = new Set<string>();
   // Identifier of an original file for the keys: path, size, modification time (fast, without reading the file).
@@ -362,27 +431,39 @@ export async function renderMontage(
     return `${path}|${stats.size}|${stats.mtimeMs}`;
   };
 
+  const getPartPath = (partKey: string) => join(cacheFolder, `${partKey}.mp4`);
+  // Key of a segment in the cache, from everything that determines its look.
+  const getPartKey = async (part: MontageShot): Promise<string> => {
+    const frameCount = part.endFrame - part.startFrame;
+    const frames = options.overlay ? getOverlayFrames(part, fps) : null;
+    return createHash("sha1")
+      .update(
+        JSON.stringify({
+          v: LOOK_VERSION,
+          enc,
+          frameCount,
+          kind: part.kind,
+          videos: await Promise.all(
+            part.videos.map(async (video) => ({
+              id: await getFileId(video.source.originalPath),
+              fromMediaMs: video.fromMediaMs,
+            })),
+          ),
+          // The position in the video does not belong to the image: segments stay valid if something changes before
+          // them.
+          frames: frames?.map(({ montageMs: _montageMs, ...withoutPosition }) => withoutPosition),
+          header: frames ? header : null,
+          format,
+        }),
+      )
+      .digest("hex");
+  };
+
   // Which audio sources per shot: all running ones on top of each other or only the main source.
   // Videos without an audio track drop out (checked once per file).
-  const soundCache = new Map<string, Promise<boolean>>();
-  const hasSound = (source: Source) => {
-    if (source.kind === "audio") return Promise.resolve(true);
-    let got = soundCache.get(source.originalPath);
-    if (!got) {
-      got = probeMedia(source.originalPath, { signal }).then(
-        (pr) => pr.hasAudio,
-        (error: unknown) => {
-          // Not readable: continue without audio. Cancelled: do not remember as “without audio”, but cancel.
-          if (signal?.aborted) throw error;
-          return false;
-        },
-      );
-      soundCache.set(source.originalPath, got);
-    }
-    return got;
-  };
+  const hasSound = createSoundCheck(abortSignal);
   const getShotAudio = async (shot: MontageShot) => {
-    const wanted = options.audioMix === "main" ? shot.audios.slice(0, 1) : shot.audios;
+    const wanted = options.audioMixSetting === "main" ? shot.audios.slice(0, 1) : shot.audios;
     const ok = await Promise.all(wanted.map((audio) => hasSound(audio.source)));
     return wanted.filter((_, index) => ok[index]);
   };
@@ -412,18 +493,19 @@ export async function renderMontage(
         ) + bitrate,
       )
       .digest("hex");
-    const cached = join(cacheDir, `audio-${audioKey}.m4a`);
+    const cached = join(cacheFolder, `audio-${audioKey}.m4a`);
     used.add(basename(cached));
     if (await isFilePresent(cached)) {
       log("montage", `audio from the cache: ${cached}`);
+      isPartlyFromCache = true;
       return cached;
     }
     log("montage", `mixes audio anew: ${cached}`);
     const aList: string[] = [];
     for (const [shotIndex, shot] of shots.entries()) {
-      signal?.throwIfAborted();
+      abortSignal?.throwIfAborted();
       const durS = ((shot.endFrame - shot.startFrame) * oneFrameMs) / 1000;
-      const aOut = join(dir, `${tag}-${shotIndex}.pcm`);
+      const aOut = join(folder, `${tag}-${shotIndex}.pcm`);
       const samples = Math.round(durS * RATE);
       // Exactly as long as the shot's image to the sample: pad audio that is too short with silence, cut audio that is
       // too long.
@@ -432,7 +514,7 @@ export async function renderMontage(
       if (!source.length) {
         await runFFmpeg(
           ["-f", "lavfi", "-i", `anullsrc=r=${RATE}:cl=stereo`, "-af", `atrim=end_sample=${samples}`, ...RAW, aOut],
-          signal,
+          abortSignal,
         );
       } else {
         // Several devices on top of each other: added at equal loudness, a limiter catches peaks.
@@ -457,12 +539,12 @@ export async function renderMontage(
             ? `${source.map((_, audioIndex) => `[a${audioIndex}]`).join("")}amix=inputs=${source.length}:normalize=0:duration=longest,alimiter=limit=0.95,`
             : "[a0]";
         filters.push(`${mix}aformat=sample_fmts=s16:channel_layouts=stereo,${fit}[out]`);
-        await runFFmpeg([...args, "-filter_complex", filters.join(";"), "-map", "[out]", ...RAW, aOut], signal);
+        await runFFmpeg([...args, "-filter_complex", filters.join(";"), "-map", "[out]", ...RAW, aOut], abortSignal);
       }
       aList.push(aOut);
     }
-    const m4a = join(dir, `${tag}.m4a`);
-    await encodeAacParts({ pcmFiles: aList, rate: RATE, bitrate, out: m4a, dir, tag, slot: audioSlot, signal });
+    const m4a = join(folder, `${tag}.m4a`);
+    await encodeAacParts({ pcmFiles: aList, rate: RATE, bitrate, out: m4a, folder, tag, slot: audioSlot, abortSignal });
     await moveFile(m4a, cached);
     for (const pcmFile of aList) await rm(pcmFile, { force: true });
     return cached;
@@ -479,12 +561,10 @@ export async function renderMontage(
         return shot.audios.filter((_, index) => ok[index]);
       }),
     );
-    const withSound = devices.filter((device) =>
-      all.some((list) => list.some((audio) => audio.source.deviceId === device.deviceId)),
-    );
+    const withSound = filterDeviceTracksWithSound(devices, all);
     const [mix, ...files] = await Promise.all([
       renderTrack("a", await Promise.all(shots.map(getShotAudio)), `${MIX_KBPS}k`),
-      ...(withSound.length >= 2 ? withSound : []).map((deviceTrack, trackIndex) =>
+      ...withSound.map((deviceTrack, trackIndex) =>
         renderTrack(
           `g${trackIndex}`,
           all.map((list) => list.filter((audio) => audio.source.deviceId === deviceTrack.deviceId)),
@@ -499,16 +579,26 @@ export async function renderMontage(
   audioDone.catch(fail);
 
   try {
-    const totalS = Math.round((shots.at(-1)?.endFrame ?? 0) / fps);
     const doneFrames = new Map<number, number>();
+    const partKeys = await Promise.all(parts.map(getPartKey));
+    // What lies in the cache takes no time: it counts as done from the start and not as work.
+    const isPartCached = await Promise.all(partKeys.map((partKey) => isFilePresent(getPartPath(partKey))));
+    for (const [partIndex, part] of parts.entries())
+      if (isPartCached[partIndex]) doneFrames.set(partIndex, part.endFrame - part.startFrame);
+    const renderWorkProgress = createRenderWorkProgress(
+      parts.filter((_, partIndex) => !isPartCached[partIndex]),
+      fps,
+    );
+    const noteDoneFrames = (part: MontageShot, partIndex: number, frameCount: number) => {
+      doneFrames.set(partIndex, frameCount);
+      renderWorkProgress.noteFrames(part, frameCount);
+    };
     const last = parts.at(-1);
     // In cards the clock stands still (see `getOverlayFrames`); only otherwise it runs on with the frames.
     const getPlainDateTimeMsAt = (shot: MontageShot, frames: number) =>
       shot.kind === "card" ? shot.startPlainDateTimeMs : shot.startPlainDateTimeMs + frames * oneFrameMs;
     const endPlainDateTimeMs = last ? getPlainDateTimeMsAt(last, last.endFrame - last.startFrame) : 0;
     const report = () => {
-      let doneCount = 0;
-      for (const frames of doneFrames.values()) doneCount += frames;
       // Report the position before the progress: whoever passes on both together thus has the new position with the
       // progress.
       const unfinishedIndex = parts.findIndex(
@@ -522,7 +612,8 @@ export async function renderMontage(
           plainDateTimeMs: getPlainDateTimeMsAt(openPart, doneFrames.get(unfinishedIndex) ?? 0),
           endPlainDateTimeMs: endPlainDateTimeMs,
         });
-      options.onProgress?.(Math.min(totalS, Math.round(doneCount / fps)), totalS);
+      const { done, total } = renderWorkProgress.getWorkMs();
+      options.onProgress?.(done, total);
     };
     report();
 
@@ -535,37 +626,14 @@ export async function renderMontage(
         const frameCount = part.endFrame - part.startFrame;
         const durS = (frameCount * oneFrameMs) / 1000;
         const frames = options.overlay ? getOverlayFrames(part, fps) : null;
-        const key = createHash("sha1")
-          .update(
-            JSON.stringify({
-              v: LOOK_VERSION,
-              enc,
-              frameCount,
-              kind: part.kind,
-              videos: await Promise.all(
-                part.videos.map(async (video) => ({
-                  id: await getFileId(video.source.originalPath),
-                  fromMediaMs: video.fromMediaMs,
-                })),
-              ),
-              // The position in the video does not belong to the image: segments stay valid if something changes before
-              // them.
-              frames: frames?.map(({ montageMs: _montageMs, ...withoutPosition }) => withoutPosition),
-              header: frames ? header : null,
-              // The frame rate is already part of `frameCount` and the positions; the size is not. In the default
-              // format the format is left out of the key, so segments from before issue #250 stay valid.
-              ...(isDefaultFormat(format) ? {} : { format }),
-            }),
-          )
-          .digest("hex");
-        const vOut = join(cacheDir, `${key}.mp4`);
+        const partKey = partKeys[partIndex]!;
+        const vOut = getPartPath(partKey);
         vFiles[partIndex] = vOut;
-        used.add(`${key}.mp4`);
+        used.add(basename(vOut));
         const what = `segment ${partIndex + 1}/${parts.length} (${durS.toFixed(1)} s, ${part.videos.length} ${part.videos.length === 1 ? "video" : "videos"})`;
-        if (await isFilePresent(vOut)) {
+        if (isPartCached[partIndex]) {
           log("montage", `${what} from the cache: ${vOut}`);
-          doneFrames.set(partIndex, frameCount);
-          report();
+          isPartlyFromCache = true;
           return;
         }
 
@@ -573,7 +641,8 @@ export async function renderMontage(
           "montage",
           `${what} is being rendered: ${part.videos.map((video) => video.source.originalPath).join(", ") || "overlays only"}`,
         );
-        const pdir = join(dir, `p${partIndex}`);
+        const partStarted = performance.now();
+        const pdir = join(folder, `p${partIndex}`);
         await mkdir(pdir, { recursive: true });
         // Without video the image changes at most once per second (the time of day): then only one frame per second is
         // created too, which stands for one second in the finished video (issue #249). Encoding 24 of 25 frames that
@@ -609,7 +678,7 @@ export async function renderMontage(
         }
         if (options.overlay && frames) {
           const pngs = await options.overlay(header, frames, format);
-          signal?.throwIfAborted();
+          abortSignal?.throwIfAborted();
           await Promise.all(
             pngs.map((png, pngIndex) => writeFile(join(pdir, `o${String(pngIndex).padStart(5, "0")}.png`), png)),
           );
@@ -648,22 +717,23 @@ export async function renderMontage(
         // ffmpeg reports the time before the stills are stretched (`getStillTimes`): there every frame counts `fps`
         // times.
         const reportProgress = (writtenMs: number) => {
-          doneFrames.set(partIndex, Math.min(frameCount, Math.round(writtenMs / oneFrameMs) * (still ? fps : 1)));
+          const writtenFrameCount = Math.round(writtenMs / oneFrameMs) * (still ? fps : 1);
+          noteDoneFrames(part, partIndex, Math.min(frameCount, writtenFrameCount));
           report();
         };
         // Several segments run at the same time: each remembers whether it started with hardware decoding.
         const withHwaccel = hwaccel && part.videos.length > 0;
         try {
-          await runFFmpegWithProgress(withHwaccel ? full : removeHwaccel(full), reportProgress, signal);
+          await runFFmpegWithProgress(withHwaccel ? full : removeHwaccel(full), reportProgress, abortSignal);
         } catch (error) {
           // Cancelled (also because another segment or the audio failed) or without anyway: report the error.
-          if (!withHwaccel || signal?.aborted || !(error instanceof ToolError)) throw error;
+          if (!withHwaccel || abortSignal?.aborted || !(error instanceof ToolError)) throw error;
           // Otherwise once without hardware decoding, also after a stall (hanging driver). If that was not the cause,
           // this run fails too, and its error names the reason without the drivers' messages.
           log("montage", `${what}: failed with hardware decoding (${error.message}), rendering again without`);
-          doneFrames.set(partIndex, 0);
+          noteDoneFrames(part, partIndex, 0);
           report();
-          await runFFmpegWithProgress(removeHwaccel(full), reportProgress, signal);
+          await runFFmpegWithProgress(removeHwaccel(full), reportProgress, abortSignal);
           if (hwaccel) log("montage", "hardware decoding does not work here, switched off until restart");
           hwaccel = false;
         }
@@ -672,17 +742,18 @@ export async function renderMontage(
         // when the system is still creating or releasing files in the folder. The working folder is removed at the end
         // anyway.
         await rm(pdir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }).catch(() => {});
-        doneFrames.set(partIndex, frameCount);
+        noteDoneFrames(part, partIndex, frameCount);
+        renderWorkProgress.noteFinished(part, performance.now() - partStarted);
         report();
       },
-      signal,
+      abortSignal,
       fail,
     );
 
     // The length is stated explicitly: the next segment begins exactly after `f1 - f0` frames, also where a segment
     // consists of stills or an encoder records the duration of the last frame differently.
     await writeFile(
-      join(dir, "v.txt"),
+      join(folder, "v.txt"),
       vFiles
         .map((videoFile, index) => {
           const durS = ((parts[index]!.endFrame - parts[index]!.startFrame) * oneFrameMs) / 1000;
@@ -690,13 +761,13 @@ export async function renderMontage(
         })
         .join("\n"),
     );
-    await writeFile(join(dir, "meta.txt"), formatChapterFile(sessionTranscript));
+    await writeFile(join(folder, "meta.txt"), formatChapterFile(sessionTranscript));
     log("montage", `segments done after ${logSince(started)}`);
     const audio = await audioDone;
-    signal?.throwIfAborted();
+    abortSignal?.throwIfAborted();
     // Track 1 carries the mix and is the default; the device tracks follow, not marked as default.
     const tracks = [
-      { file: audio.mix, title: formatMixTrackTitle(options.audioMix) },
+      { file: audio.mix, title: formatMixTrackTitle(options.audioMixSetting) },
       ...audio.perDevice.map((deviceAudio) => ({ file: deviceAudio.file, title: deviceAudio.track.title })),
     ];
     const meta = 1 + tracks.length;
@@ -721,7 +792,7 @@ export async function renderMontage(
           ]
         : [];
     log("montage", `joins ${vFiles.length} segments and ${tracks.length} audio tracks: ${outFile}`);
-    // Cancelled or failed: do not leave a half video file in the export folder.
+    // Cancelled or failed: do not leave a half video file in the session's export folder.
     await runFFmpeg(
       [
         "-f",
@@ -729,10 +800,10 @@ export async function renderMontage(
         "-safe",
         "0",
         "-i",
-        join(dir, "v.txt"),
+        join(folder, "v.txt"),
         ...tracks.flatMap((track) => ["-i", track.file]),
         "-i",
-        join(dir, "meta.txt"),
+        join(folder, "meta.txt"),
         "-map",
         "0:v",
         ...tracks.flatMap((_, trackIndex) => ["-map", `${trackIndex + 1}:a`]),
@@ -755,22 +826,23 @@ export async function renderMontage(
         "+faststart",
         outFile,
       ],
-      signal,
+      abortSignal,
     ).catch(async (error: unknown) => {
       // On Windows the ffmpeg process that just ended still keeps the file open briefly: try several times,
       // and a cleanup error must not mask the actual error (e.g. the cancellation).
       await rm(outFile, { force: true, maxRetries: 10, retryDelay: 100 }).catch(() => {});
       throw error;
     });
+    const renderDurationMs = isPartlyFromCache ? null : Math.round(performance.now() - started);
     // Clean up the cache: keep only what this export needed.
-    for (const fileName of await readdir(cacheDir)) {
+    for (const fileName of await readdir(cacheFolder)) {
       if (used.has(fileName)) continue;
-      log("montage", `cleans up cache: ${join(cacheDir, fileName)}`);
-      await rm(join(cacheDir, fileName), { force: true });
+      log("montage", `cleans up cache: ${join(cacheFolder, fileName)}`);
+      await rm(join(cacheFolder, fileName), { force: true });
     }
     // Last used: determines when pruneMontageCache removes the folder.
     const now = new Date();
-    await utimes(cacheDir, now, now);
+    await utimes(cacheFolder, now, now);
     return {
       audioTracks: [
         { title: tracks[0]!.title },
@@ -779,6 +851,7 @@ export async function renderMontage(
           deviceId: deviceAudio.track.deviceId,
         })),
       ],
+      renderDurationMs,
     };
   } catch (errorWhileRendering) {
     // Only return once the audio is done too: afterwards exportSession deletes the working folder.
@@ -797,14 +870,17 @@ async function isFilePresent(path: string): Promise<boolean> {
   }
 }
 
-/** Chapters per episode and card (only with episodes), plus title and origin as metadata. */
-function formatChapterFile(sessionTranscript: SessionTranscript): string {
+/**
+ * Chapters per episode and card (only with episodes), plus title and origin as metadata. By the montage ID in the
+ * comment the HTML file recognizes its video (`grantTracks` in `viewer/runtime.ts`).
+ */
+export function formatChapterFile(sessionTranscript: SessionTranscript): string {
   const escapeChapterText = (text: string) => text.replace(/[=;#\\\n]/g, (character) => `\\${character}`);
   const header = sessionTranscript.header;
   const lines = [
     ";FFMETADATA1",
     `title=${escapeChapterText(`${header.title} ${header.date}`)}`,
-    `comment=${escapeChapterText(`Feldspur-Montage. Quellen: ${header.sources.join(", ")}. Zeitmarken im Einsatztranskript beziehen sich auf dieses Video.`)}`,
+    `comment=${escapeChapterText(`Feldspur-Montage, Montage-ID ${header.montageVideoId}. Quellen: ${header.sources.join(", ")}. Zeitmarken im Einsatztranskript beziehen sich auf dieses Video.`)}`,
     `date=${escapeChapterText(header.date)}`,
   ];
   for (const segment of sessionTranscript.episodes ? getSessionSegments(sessionTranscript.plan) : []) {
@@ -839,12 +915,12 @@ export async function pruneMontageCache(
   const removed: string[] = [];
   for (const entry of entries) {
     if (!entry.isDirectory()) continue;
-    const dir = join(root, entry.name);
-    const { mtimeMs } = await stat(dir);
+    const folder = join(root, entry.name);
+    const { mtimeMs } = await stat(folder);
     if (now - mtimeMs < maxAgeMs) continue;
-    log("montage", `removes old cache: ${dir}`);
-    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
-    removed.push(dir);
+    log("montage", `removes old cache: ${folder}`);
+    await rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    removed.push(folder);
   }
   return removed;
 }

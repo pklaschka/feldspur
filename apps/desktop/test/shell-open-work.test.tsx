@@ -4,6 +4,7 @@
  * is still to be done (`RoomEntry.getOpenWorkGroups`), the header counts it, and each open work item leads to its
  * place. Also the end of the time axis, “Die Zeitachse steht.”, which needs all three of its tasks done.
  */
+import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { PROJECT, SESSION_ID } from "../src/renderer/gallery/fixtures.ts";
 import {
@@ -13,7 +14,7 @@ import {
   VIEW_WITH_TIMELINE_DONE,
 } from "../src/renderer/gallery/timeline-open-work.tsx";
 import { VIEW_WITH_GROUP } from "../src/renderer/gallery/timeline-decisions-fixture.ts";
-import { resetRoomStores } from "../src/renderer/platform/index.ts";
+import { createExportStandIns, resetRoomStores } from "../src/renderer/platform/index.ts";
 import { isTimelineWorkDone } from "../src/renderer/rooms/timeline/index.ts";
 import { click, closeApps, getToasts, openApp, press, settle } from "./shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
@@ -53,7 +54,7 @@ describe("the list “Offen”", () => {
       getSession: async () => VIEW_WITH_OPEN_WORK,
       getExportStatus: async () => STALE_EXPORT,
     });
-    await settle();
+    await act(settle);
 
     // Then
     expect(getOpenWorkButton().textContent).toBe("10 offen");
@@ -90,10 +91,31 @@ describe("the list “Offen”", () => {
     );
   });
 
+  it.each`
+    difference                          | comparison
+    ${"the project's defaults changed"} | ${{ staleReasons: [{ staleReasonKind: "settingChanged", setting: "readme", before: true, now: false }] }}
+    ${"the last export did not finish"} | ${{ staleReasons: [{ staleReasonKind: "incomplete" }] }}
+    ${"an original changed"}            | ${{ staleReasons: [{ staleReasonKind: "originalsChanged", sourceLabels: ["V-01"] }] }}
+    ${"files are gone from the folder"} | ${{ staleReasons: [], missingFileNames: ["LIESMICH.html"] }}
+  `("names a stale export like the room “Ausgabe” when $difference", async ({ comparison }) => {
+    // When
+    await openApp(ROOM, PROJECT, {
+      getSession: async () => VIEW_WITH_NOTHING_OPEN,
+      getExportStatus: async () => ({ ...STALE_EXPORT, ...comparison }),
+    });
+    await act(settle);
+    // Then
+    expect(getOpenWorkButton().textContent).toBe("1 offen");
+    expect(getGroups()).toContainEqual({
+      heading: "Ausgabe",
+      rows: [["Ausgabe vom 16.09. ist veraltet", "Erneut ausgeben"]],
+    });
+  });
+
   it("names a group of similar contradictions like its row in “Zu entscheiden”, with the count of its files", async () => {
     // Given
     const { history } = await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_GROUP });
-    await settle();
+    await act(settle);
 
     // Then
     expect(getGroups().find((group) => group.heading === "Zeitachse · Zu entscheiden")?.rows).toEqual([
@@ -120,7 +142,7 @@ describe("the list “Offen”", () => {
   `("leads from “$openWorkItem” to its place", async ({ openWorkItem, address }) => {
     // Given
     const { history } = await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_OPEN_WORK });
-    await settle();
+    await act(settle);
     const row = [...getSheet().querySelectorAll("li")].find((candidate) =>
       candidate.textContent.startsWith(openWorkItem),
     )!;
@@ -135,7 +157,7 @@ describe("the list “Offen”", () => {
   it("opens and closes the list with F6, but not while a dialog is open", async () => {
     // Given: happy-dom has no popovers; the test counts the toggles of the list
     await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_OPEN_WORK });
-    await settle();
+    await act(settle);
     const togglePopover = vi.spyOn(getSheet(), "togglePopover").mockReturnValue(true);
 
     // When
@@ -152,11 +174,31 @@ describe("the list “Offen”", () => {
     dialog.remove();
   });
 
+  it("tells the room “Ausgabe” what is open on the time axis, and opens from there", async () => {
+    // Given
+    await openApp(`/session/${SESSION_ID}/export`, PROJECT, {
+      ...createExportStandIns(),
+      getSession: async () => VIEW_WITH_OPEN_WORK,
+    });
+    await act(settle);
+    const main = document.querySelector("main")!;
+    const togglePopover = vi.spyOn(getSheet(), "togglePopover").mockReturnValue(true);
+
+    // Then: only the work items of the time axis count, not the missing originals
+    expect(main.textContent).toContain("7 Punkte auf der Zeitachse sind noch offen.");
+
+    // When
+    await click([...main.querySelectorAll("button")].find((button) => button.textContent === "Offene Punkte zeigen"));
+
+    // Then
+    expect(togglePopover).toHaveBeenCalledTimes(1);
+  });
+
   it("marks a note done with its box, which does not change the count", async () => {
     // Given
     const updateSourceNote = vi.fn(async () => VIEW_WITH_OPEN_WORK);
     await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_OPEN_WORK, updateSourceNote });
-    await settle();
+    await act(settle);
     const noteBox = getSheet().querySelector<HTMLInputElement>('li input[type="checkbox"]')!;
 
     // When
@@ -170,7 +212,7 @@ describe("the list “Offen”", () => {
   it("leads with “Öffnen” to a note in “Transkription” and puts the focus on its box there", async () => {
     // Given
     const { history } = await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_OPEN_WORK });
-    await settle();
+    await act(settle);
     const noteRow = [...getSheet().querySelectorAll("li")].find((row) => row.textContent.startsWith("A-01 ab 12:30"))!;
 
     // When
@@ -187,7 +229,7 @@ describe("the list “Offen”", () => {
     // Given: the project file does not take the change
     const updateSourceNote = vi.fn().mockRejectedValue(new Error("not stored"));
     await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_OPEN_WORK, updateSourceNote });
-    await settle();
+    await act(settle);
     const getNoteBox = () => getSheet().querySelector<HTMLInputElement>('li input[type="checkbox"]')!;
 
     // When
@@ -199,10 +241,10 @@ describe("the list “Offen”", () => {
     expect(getNoteBox().checked).toBe(false);
   });
 
-  it("says “Nichts offen” when no room names anything, and leads on to the output", async () => {
+  it("says “Nichts offen” when no room names anything, and leads on to the export", async () => {
     // Given
     const { history } = await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_NOTHING_OPEN });
-    await settle();
+    await act(settle);
 
     // Then
     expect(getOpenWorkButton().textContent).toBe("Nichts offen");
@@ -212,7 +254,7 @@ describe("the list “Offen”", () => {
     await click([...getSheet().querySelectorAll("button")].find((button) => button.textContent === "Zur Ausgabe"));
 
     // Then
-    expect(history.location.pathname).toBe(`/session/${SESSION_ID}/output`);
+    expect(history.location.pathname).toBe(`/session/${SESSION_ID}/export`);
   });
 });
 

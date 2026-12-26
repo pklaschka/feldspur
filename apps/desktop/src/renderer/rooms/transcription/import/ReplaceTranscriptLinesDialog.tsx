@@ -39,7 +39,7 @@ export function ReplaceTranscriptLinesDialog(props: ReplaceTranscriptLinesDialog
       description={t({
         comment:
           "Below the question before an import replaces the lines of a recording; {importedTranscriptLineCount}: lines that come, {fileName}: the file they come from",
-        message: `An ihre Stelle ${plural(importedTranscriptLineCount, { one: "tritt die # Zeile", other: "treten die # Zeilen" })} aus ${fileName}. Das lässt sich rückgängig machen.`,
+        message: `An ihre Stelle ${plural(importedTranscriptLineCount, { one: "tritt eine Zeile", other: "treten die # Zeilen" })} aus ${fileName}. Das lässt sich rückgängig machen.`,
       })}
       actions={
         <>

@@ -252,7 +252,7 @@ try {
     // When: a time behind the end, then something that is no time
     await goToPlainTime(frame, "1305");
     // Then: the app says so where it shows all its messages
-    await page.getByText("Der Einsatz läuft von 10:00 bis 10:21.").waitFor();
+    await page.getByText("Der Einsatz läuft von 10:00 bis 10:21 Uhr.").waitFor();
     await goToPlainTime(frame, "2970");
     await page.getByText("Das ist keine Uhrzeit. Tippe etwa 1305.").waitFor();
     await page.keyboard.press("Escape");
@@ -404,6 +404,8 @@ try {
     // When: the preview has gone elsewhere meanwhile, and Alt+Enter shows the hit in it, twice
     await page.keyboard.press("Escape");
     for (const attempt of ["first", "second"]) {
+      // A search that is still closing swallows Ctrl+K, and its field would be filled just before it goes.
+      await searchField.waitFor({ state: "hidden" });
       await goToPlainTime(frame, "10:00:00");
       await page.keyboard.press("Control+k");
       await searchField.fill("Kilo");
@@ -587,7 +589,7 @@ try {
     expectThat(cut.currentLineText.includes("Bis nächste Woche"), `Current: ${cut.currentLineText}`);
     // And: a time inside the gap goes on where the next episode begins, and says so
     await goToPlainTime(frame, "1010");
-    await page.getByText(/^10:10 liegt in einer Zwischenzeit\. Weiter bei 10:(19|20)\.$/).waitFor();
+    await page.getByText(/^10:10\sUhr liegt in einer Zwischenzeit\. Weiter bei 10:(19|20)\sUhr\.$/).waitFor();
     // And: it plays through the card into the next episode
     await goToPlainTime(frame, "100058");
     await frame.getByRole("button", { name: "Abspielen" }).click();

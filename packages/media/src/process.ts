@@ -24,8 +24,8 @@ import { defineErrors, type ErrorsOf, FeldspurError, outside } from "@feldspur/c
 export type Tool = "ffmpeg" | "ffprobe";
 
 export interface RunToolOptions {
-  /** Cancellation from outside; callers always pass their `signal` through (see AGENTS.md). */
-  signal?: AbortSignal | undefined;
+  /** Cancellation from outside; callers always pass their `abortSignal` through (see AGENTS.md). */
+  abortSignal?: AbortSignal | undefined;
   /** Maximum duration in total. */
   timeoutMs?: number | undefined;
   /** Maximum duration without any output on stdout or stderr. */
@@ -87,8 +87,8 @@ const PIPE_GRACE_MS = toMilliseconds({ seconds: 1 });
 
 /** Starts ffmpeg/ffprobe and returns stdout as text as soon as the process ends successfully. */
 export function runTool(tool: Tool, args: readonly string[], options: RunToolOptions = {}): Promise<string> {
-  const { signal } = options;
-  if (signal?.aborted) return Promise.reject(getAbortReason(signal));
+  const { abortSignal } = options;
+  if (abortSignal?.aborted) return Promise.reject(getAbortReason(abortSignal));
   const maxStdout = options.maxStdoutBytes ?? 16 * 1024 * 1024;
 
   return new Promise((resolve, reject) => {
@@ -127,8 +127,8 @@ export function runTool(tool: Tool, args: readonly string[], options: RunToolOpt
       }
       hardKill = setTimeout(() => child.kill("SIGKILL"), KILL_GRACE_MS);
     };
-    const onAbort = () => stop(getAbortReason(signal!));
-    signal?.addEventListener("abort", onAbort, { once: true });
+    const onAbort = () => stop(getAbortReason(abortSignal!));
+    abortSignal?.addEventListener("abort", onAbort, { once: true });
 
     const totalTimer =
       options.timeoutMs !== undefined
@@ -164,7 +164,7 @@ export function runTool(tool: Tool, args: readonly string[], options: RunToolOpt
       clearTimeout(totalTimer);
       clearTimeout(idleTimer);
       clearTimeout(hardKill);
-      signal?.removeEventListener("abort", onAbort);
+      abortSignal?.removeEventListener("abort", onAbort);
       settle();
     };
 
@@ -245,8 +245,8 @@ function failMessage(tool: Tool, code: number | null, stderr: string): string {
   return `${tool} (${code ?? "beendet"}): ${text ? (text.length > 400 ? `${text.slice(0, 399)}…` : text) : "without error message"}`;
 }
 
-function getAbortReason(signal: AbortSignal): unknown {
-  return signal.reason ?? new DOMException("Abgebrochen", "AbortError");
+function getAbortReason(abortSignal: AbortSignal): unknown {
+  return abortSignal.reason ?? new DOMException("Abgebrochen", "AbortError");
 }
 
 function formatSeconds(durationMs: number): string {

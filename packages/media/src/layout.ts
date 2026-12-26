@@ -6,20 +6,27 @@
  * in the middle the running videos (simultaneous ones side by side) with their origin, at the bottom
  * the running audio sources. Photos and diary are in the session transcript, not in the video.
  *
- * Context: “Ausgeben” (export) step. Used by `packages/media/src/montage-video.ts` (ffmpeg),
+ * Context: export of a session. Used by `packages/media/src/montage-video.ts` (ffmpeg),
  * `packages/media/src/fcpxml.ts` (Resolve edit list) and, via `@feldspur/media/layout`, by the UI for the overlays and
  * the preview (rooms “Ausgabe” and “Vorschau”).
  * Whoever changes dimensions here changes all of them at once.
  *
- * Resolution and frame rate are selectable (issue #250, `MontageFormat`): all dimensions derive from
+ * Resolution, frame rate and quality are selectable (issue #250, `MontageFormat`): all dimensions derive from
  * `getMontageLayout`.
  */
+import { roundToMultiple } from "@feldspur/core/round";
+import { isMontageQuality, type MontageQuality } from "@feldspur/core/montage";
+export { MONTAGE_QUALITIES, type MontageQuality } from "@feldspur/core/montage";
+
 /** Selectable frame heights of the montage video (issue #250); the width follows at 16:9. */
 export const RESOLUTIONS = [360, 540, 720, 1080] as const;
 /** Selectable frame rates of the montage video, in frames per second (issue #250). */
 export const FRAME_RATES = [10, 15, 25, 30] as const;
 
-/** Resolution and frame rate of the montage video; applies per project and is remembered in the project file. */
+/** Whose sound the montage video and the edit list play: all running devices on top of each other, or the main source. */
+export type AudioMixSetting = "all" | "main";
+
+/** Resolution, frame rate and quality level of the montage video; applies per project (`ProjectExportDefaults`). */
 export interface MontageFormat {
   /** Frame height in pixels, one of `RESOLUTIONS`. */
   height: number;
@@ -28,10 +35,12 @@ export interface MontageFormat {
    * on it too.
    */
   fps: number;
+  /** Quality level: how much the encoder saves; neither the layout nor the montage ID depends on it. */
+  quality: MontageQuality;
 }
 
-/** As before: 1280 × 720 at 25 frames per second. */
-export const DEFAULT_FORMAT: MontageFormat = { height: 720, fps: 25 };
+/** As before: 1280 × 720 at 25 frames per second, balanced quality. */
+export const DEFAULT_FORMAT: MontageFormat = { height: 720, fps: 25, quality: "balanced" };
 
 /** A stored or passed value as a valid format; anything unknown falls back to the default per part. */
 export function toValidMontageFormat(value: unknown): MontageFormat {
@@ -41,21 +50,26 @@ export function toValidMontageFormat(value: unknown): MontageFormat {
   return {
     height: pick(RESOLUTIONS, given.height, DEFAULT_FORMAT.height),
     fps: pick(FRAME_RATES, given.fps, DEFAULT_FORMAT.fps),
+    quality: isMontageQuality(given.quality) ? given.quality : DEFAULT_FORMAT.quality,
   };
 }
 
-/** Is this the default? Then everything that depends on it (cache, estimate) stays as before issue #250. */
-export const isDefaultFormat = (format: MontageFormat): boolean =>
-  format.height === DEFAULT_FORMAT.height && format.fps === DEFAULT_FORMAT.fps;
-
 /** Width for a frame height (16:9, even). */
-export const getWidthFor = (height: number): number => Math.round((height * 16) / 9 / 2) * 2;
+export const getWidthFor = (height: number): number => roundToMultiple((height * 16) / 9, 2);
+
+/** How `formatText` names the quality levels; the balanced one goes without saying. */
+const QUALITY_TEXT = {
+  small: ", Qualität klein",
+  balanced: "",
+  high: ", Qualität hoch",
+} as const satisfies Record<MontageQuality, string>;
 
 /**
- * “1280 × 720, 25 Bilder/s”: this is how the format appears in the LIESMICH and in the comparison “damals …, jetzt …”.
+ * How the exported files name the format: “1280 × 720, 25 Bilder/s”. Another quality than the balanced one is added
+ * (“1280 × 720, 25 Bilder/s, Qualität hoch”).
  */
 export const formatText = (format: MontageFormat): string =>
-  `${getWidthFor(format.height)} × ${format.height}, ${format.fps} Bilder/s`;
+  `${getWidthFor(format.height)} × ${format.height}, ${format.fps} Bilder/s${QUALITY_TEXT[format.quality]}`;
 
 /** Rectangle in the montage frame, in pixels from the top left corner. */
 export interface Box {
@@ -84,7 +98,7 @@ export interface MontageLayout {
 
 /** Smallest scale for text and bars: at 640 × 360 the montage ID is still a good 11 pixels high with it. */
 const MIN_U = 0.8;
-const roundToEven = (size: number) => Math.round(size / 2) * 2;
+const roundToEven = (size: number) => roundToMultiple(size, 2);
 
 /** Layout of the montage frame in format `format`; in the default format exactly as before issue #250. */
 export function getMontageLayout(format: MontageFormat = DEFAULT_FORMAT): MontageLayout {

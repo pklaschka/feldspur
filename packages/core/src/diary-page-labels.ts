@@ -11,7 +11,7 @@
  * (`ScanPage`) and the page number on the frame (`DiaryEntry.frames[].diaryPageNumber`) are stored; everything else is
  * computed here. Without Node.
  */
-import type { DiaryEntry, ScanPage } from "./model.ts";
+import type { DiaryEntry, Id, ScanPage, Source } from "./model.ts";
 
 /** What page numbering reads from what is entered for a scan page. */
 export type ScanPageLabelInput = Pick<ScanPage, "scanPageIndex" | "ownDiaryPageLabel" | "isScanSpread">;
@@ -199,6 +199,22 @@ export function getFirstDiaryPageLabelsOfFollowingScans(
 /** Feldspur recognizes PDF scans by the file name: only they can have several pages per scan. */
 export function isPDFName(fileName: string): boolean {
   return /\.pdf$/i.test(fileName);
+}
+
+/**
+ * How many scan pages a scan has: 1 for an image, the page count read from a PDF, at least 1 (a PDF read as having no
+ * page still shows as one scan page, saying in its place that it cannot be shown; it would vanish from the list else).
+ *
+ * @param scanPageCounts The session's known PDF page counts (`ProjectStore.getScanPageCounts`).
+ * @returns null for a PDF whose pages are not counted yet.
+ */
+export function getScanPageCount(
+  source: Pick<Source, "id" | "fileName">,
+  scanPageCounts: ReadonlyMap<Id, number>,
+): number | null {
+  if (!isPDFName(source.fileName)) return 1;
+  const scanPageCount = scanPageCounts.get(source.id);
+  return scanPageCount === undefined ? null : Math.max(1, scanPageCount);
 }
 
 /** On which half of a double page does the frame lie? */

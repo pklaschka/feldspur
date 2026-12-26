@@ -25,7 +25,7 @@ import {
   SESSION_ID,
 } from "./gallery-preview-session.ts";
 
-const GALLERY_DIR = join(import.meta.dirname, "../apps/desktop/src/renderer/gallery");
+const GALLERY_FOLDER = join(import.meta.dirname, "../apps/desktop/src/renderer/gallery");
 
 /** A session whose files have no time of day: nothing lies on the timeline, the montage is empty. */
 function createUndatedStore(): ProjectStore {
@@ -115,7 +115,7 @@ export function createSessionPreviewFixtures(): Record<string, SessionPreview> {
 
 if (import.meta.main) {
   const paths = Object.entries(createSessionPreviewFixtures()).map(([fileName, sessionPreview]) => {
-    const path = join(GALLERY_DIR, fileName);
+    const path = join(GALLERY_FOLDER, fileName);
     writeFileSync(path, `${JSON.stringify(sessionPreview, null, 2)}\n`);
     return path;
   });

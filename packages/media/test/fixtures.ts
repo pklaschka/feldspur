@@ -235,21 +235,21 @@ export function makePDF(path: string, pages: string[][]) {
 }
 
 /** A small invented field day like in the test package, only shorter. */
-export function makeFieldDay(dir: string) {
-  mkdirSync(join(dir, "Kamera"), { recursive: true });
-  mkdirSync(join(dir, "Handy"), { recursive: true });
-  makeAudio(join(dir, "ZOOM0004.m4a"), { seconds: 6, creationTime: "2026-09-14T08:15:00.000000Z" });
-  makeVideo(join(dir, "Kamera", "C0012.MP4"), { seconds: 2, creationTime: "2026-09-14T08:18:47.000000Z" });
-  makeVideo(join(dir, "Kamera", "C0013.MP4"), { seconds: 2, creationTime: "2026-09-14T08:42:57.000000Z" });
-  makePhoto(join(dir, "Handy", "IMG_0231.jpg"), "0x8a4fbf", {
+export function makeFieldDay(folder: string) {
+  mkdirSync(join(folder, "Kamera"), { recursive: true });
+  mkdirSync(join(folder, "Handy"), { recursive: true });
+  makeAudio(join(folder, "ZOOM0004.m4a"), { seconds: 6, creationTime: "2026-09-14T08:15:00.000000Z" });
+  makeVideo(join(folder, "Kamera", "C0012.MP4"), { seconds: 2, creationTime: "2026-09-14T08:18:47.000000Z" });
+  makeVideo(join(folder, "Kamera", "C0013.MP4"), { seconds: 2, creationTime: "2026-09-14T08:42:57.000000Z" });
+  makePhoto(join(folder, "Handy", "IMG_0231.jpg"), "0x8a4fbf", {
     make: "Beispiel",
     model: "Handy Testperson A",
     dateTimeOriginal: "2026:09:14 10:12:34",
   });
-  makePhoto(join(dir, "Handy", "IMG_20260914_104050.jpg"), "0x1f8a70");
-  makePhoto(join(dir, "Tagebuch_S01.jpg"), "0xc2703d");
-  writeFileSync(join(dir, ".DS_Store"), "x");
-  writeFileSync(join(dir, "Kamera", "C0012M01.XML"), "<x/>");
+  makePhoto(join(folder, "Handy", "IMG_20260914_104050.jpg"), "0x1f8a70");
+  makePhoto(join(folder, "Tagebuch_S01.jpg"), "0xc2703d");
+  writeFileSync(join(folder, ".DS_Store"), "x");
+  writeFileSync(join(folder, "Kamera", "C0012M01.XML"), "<x/>");
 }
 
 /** Expression for FFmpeg aevalsrc: room noise, speech sections (tones), claps. */
@@ -308,9 +308,9 @@ export function makeSyncVideo(
  * conversations at the beginning and end and long silence in between. The camera runs
  * 2:47 fast; there is clapping in both clips.
  */
-export function makeSyncDay(dir: string) {
-  mkdirSync(dir, { recursive: true });
-  makeSyncAudio(join(dir, "ZOOM0001.m4a"), {
+export function makeSyncDay(folder: string) {
+  mkdirSync(folder, { recursive: true });
+  makeSyncAudio(join(folder, "ZOOM0001.m4a"), {
     seconds: 600,
     creationTime: "2026-09-14T08:15:00.000000Z",
     talk: [
@@ -320,13 +320,13 @@ export function makeSyncDay(dir: string) {
     claps: [80, 300, 502.5],
   });
   // Clip 1: real time 10:16:00 (= recorder 60 s), camera shows 10:18:47. Clap at 20 s.
-  makeSyncVideo(join(dir, "C0001.MP4"), { seconds: 30, creationTime: "2026-09-14T08:18:47.000000Z", claps: [20] });
+  makeSyncVideo(join(folder, "C0001.MP4"), { seconds: 30, creationTime: "2026-09-14T08:18:47.000000Z", claps: [20] });
   // Clip 2: real time 10:23:00 (= recorder 480 s), camera shows 10:25:47. Clap at 22.5 s.
-  makeSyncVideo(join(dir, "C0002.MP4"), { seconds: 30, creationTime: "2026-09-14T08:25:47.000000Z", claps: [22.5] });
+  makeSyncVideo(join(folder, "C0002.MP4"), { seconds: 30, creationTime: "2026-09-14T08:25:47.000000Z", claps: [22.5] });
 }
 
 /**
  * Smallest montage format (360p, 10 frames/s): for tests that need a real video but check neither its size nor its
  * frame rate. Encodes several times faster than the default 720p25.
  */
-export const SMALL: MontageFormat = { height: 360, fps: 10 };
+export const SMALL: MontageFormat = { height: 360, fps: 10, quality: "balanced" };

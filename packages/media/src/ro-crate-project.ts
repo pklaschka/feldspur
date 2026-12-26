@@ -8,28 +8,43 @@ import {
   getFileRole,
   toKeywordList,
   findLicenseUrl,
+  parseContributors,
   parsePeople,
   README_NAME,
   RO_CRATE_NAME,
 } from "./dataset.ts";
+import { getSizeBytesFromStamp } from "./export-keep.ts";
+import { formatGermanDate } from "./methods-table.ts";
 import type { ProjectFolder } from "./project-folder.ts";
 import type { RoCrateOptions } from "./ro-crate.ts";
 import {
   addCrateHead,
+  addLicenseNode,
+  addMontageIdNode,
   addSoftwareNode,
   createGraph,
   findMediaType,
   formatCrateJson,
-  NO_LICENSE,
   PROFILE_URL,
   toCrateId,
   toRef,
   toSlug,
   type Node,
+  type NodeRef,
 } from "./ro-crate-graph.ts";
 
 /** The parts of the graph under construction that the steps below add to (`createGraph`). */
 type CrateGraph = ReturnType<typeof createGraph>;
+
+/** Authors (without an entry the researchers at the devices) and contributors of the project. */
+function getProjectPeople(folder: ProjectFolder) {
+  const dataset = cleanDataset(folder.dataset);
+  const creators = parsePeople(dataset.creators);
+  return {
+    creators: creators.length ? creators : folder.researchers.map((name) => ({ name })),
+    contributors: parseContributors(dataset.contributors),
+  };
+}
 
 /**
  * Sets on the dataset `root` what describes the project: title, description, researchers, license, period and places.
@@ -40,11 +55,10 @@ function setProjectDatasetFields(
   root: Node,
   folder: ProjectFolder,
   exportedAt: string,
-  { add, getFreeId, getPersonNode }: CrateGraph,
-): Map<string, { "@id": string }> {
+  { add, getFreeId, getPersonNode, getContributorNodes }: CrateGraph,
+): Map<string, NodeRef> {
   const dataset = cleanDataset(folder.dataset);
-  const creators = parsePeople(dataset.creators);
-  const contributors = parsePeople(dataset.contributors);
+  const { creators, contributors } = getProjectPeople(folder);
   const keywords = toKeywordList(dataset.keywords);
   root.name = dataset.title ?? folder.name;
   // RO-Crate requires description and license here too; without an entry it holds what Feldspur knows (as per session).
@@ -55,12 +69,13 @@ function setProjectDatasetFields(
     }, je Einsatz ein Ordner.`;
   root.datePublished = exportedAt;
   root.conformsTo = toRef(PROFILE_URL);
-  root.author = (creators.length ? creators : folder.researchers.map((name) => ({ name }))).map(getPersonNode);
-  if (contributors.length) root.contributor = contributors.map(getPersonNode);
+  root.author = creators.map(getPersonNode);
+  if (contributors.length) root.contributor = getContributorNodes(contributors);
   if (keywords.length) root.keywords = keywords.join(", ");
-  root.license = dataset.license
-    ? add({ "@id": findLicenseUrl(dataset.license) ?? "#lizenz", "@type": "CreativeWork", name: dataset.license })
-    : NO_LICENSE;
+  root.license = addLicenseNode(
+    add,
+    dataset.license ? { name: dataset.license, url: findLicenseUrl(dataset.license) } : null,
+  );
   if (dataset.access) root.conditionsOfAccess = dataset.access;
   if (dataset.partOf)
     root.isPartOf = /^https?:\/\/\S+$/.test(dataset.partOf)
@@ -78,42 +93,49 @@ function setProjectDatasetFields(
   return placeRef;
 }
 
-/** Adds each session folder as a part of its own (`Dataset`) with its files; the copies of originals stay out. */
+/**
+ * Adds each session folder as a part of its own (`Dataset`) with its files and who was present in the field (=
+ * „Forschende im Feld“); the copies of originals stay out.
+ */
 function addSessionFolders(
   folder: ProjectFolder,
-  placeRef: ReadonlyMap<string, { "@id": string }>,
-  { add }: CrateGraph,
-): { "@id": string }[] {
+  placeRef: ReadonlyMap<string, NodeRef>,
+  crateGraph: CrateGraph,
+): NodeRef[] {
+  const { add, getPersonNodes } = crateGraph;
   return folder.sessions.map((session) => {
     const numbers = session.numbers;
-    const dir = `${toCrateId(session.folder)}/`;
+    const sessionFolderId = `${toCrateId(session.folder)}/`;
     const files = session.files
       .filter((file) => !file.startsWith("Originale/"))
       .map((file) => {
         // The session folder's metadata is JSON-LD: that way a program recognizes where its description is.
         const type = file === RO_CRATE_NAME ? "application/ld+json" : findMediaType(file);
-        const role = getFileRole(file);
+        const role = getFileRole(file, session.montageFormat);
+        const sizeBytes = getSizeBytesFromStamp(session.fileStamps[file]);
         return add({
-          "@id": dir + toCrateId(file),
+          "@id": sessionFolderId + toCrateId(file),
           "@type": "File",
           name: file,
           ...(role ? { description: role } : {}),
           ...(type ? { encodingFormat: type } : {}),
+          ...(sizeBytes !== null ? { contentSize: String(sizeBytes) } : {}),
         });
       });
     return add({
-      "@id": dir,
+      "@id": sessionFolderId,
       "@type": "Dataset",
-      name: `${numbers.title} · ${numbers.date}`,
+      name: `${numbers.title} · ${formatGermanDate(numbers.date)}`,
       description: `Ausgabe des Einsatzes, Montage-ID ${numbers.output.montageId} (${numbers.output.montageModeLabel})`,
-      identifier: numbers.output.montageId,
+      identifier: addMontageIdNode(crateGraph, numbers.output.montageId),
       datePublished: session.exportedAt,
       temporalCoverage: numbers.date,
       ...(session.place ? { contentLocation: placeRef.get(session.place) } : {}),
+      ...(numbers.presentPersons.length ? { contributor: getPersonNodes(numbers.presentPersons) } : {}),
       // A session folder with its own metadata is itself an RO-Crate (RO-Crate 1.2, “Referencing other RO-Crates”):
       // the folder's path as identifier, the general profile without version, plus the link to its metadata.
       ...(session.files.includes(RO_CRATE_NAME)
-        ? { conformsTo: toRef("https://w3id.org/ro/crate"), subjectOf: toRef(dir + RO_CRATE_NAME) }
+        ? { conformsTo: toRef("https://w3id.org/ro/crate"), subjectOf: toRef(sessionFolderId + RO_CRATE_NAME) }
         : {}),
       hasPart: files,
     });
@@ -121,27 +143,31 @@ function addSessionFolders(
 }
 
 /**
- * Metadata of the project folder (issue #209): the folder is the dataset with the project's details, each
- * session folder a part (`Dataset`) with montage ID, day of export and its files. If the session folder holds its own
- * metadata, it is marked as an RO-Crate of its own (`conformsTo`, `subjectOf`); sources, devices and checksums
+ * Metadata of the project folder (issue #209): the folder is the dataset with the project's details, each session
+ * folder a part (`Dataset`) with montage ID, day of export, who was present and its files. If the session folder holds
+ * its own metadata, it is marked as an RO-Crate of its own (`conformsTo`, `subjectOf`); sources, devices and checksums
  * are then there and are not repeated here. Copies of the originals are listed individually only by the session folder.
  */
-export function createProjectRoCrateJson(
-  folder: ProjectFolder,
-  options: Pick<RoCrateOptions, "exportedAt" | "software">,
-): string {
-  const crateGraph = createGraph();
+export function createProjectRoCrateJson(folder: ProjectFolder, options: RoCrateOptions): string {
+  const { creators, contributors } = getProjectPeople(folder);
+  const presentPersons = folder.sessions.flatMap((session) => session.numbers.presentPersons);
+  const crateGraph = createGraph([...creators, ...contributors, ...presentPersons]);
   const { graph, add } = crateGraph;
   const root: Node = { "@id": "./", "@type": "Dataset" };
   addCrateHead(add, RO_CRATE_NAME, root);
 
   const placeRef = setProjectDatasetFields(root, folder, options.exportedAt, crateGraph);
+  const getContentSize = (fileName: string) => {
+    const sizeBytes = options.sizes.get(fileName);
+    return sizeBytes === undefined ? {} : { contentSize: String(sizeBytes) };
+  };
   const readme = add({
     "@id": README_NAME,
     "@type": "File",
     name: README_NAME,
-    description: "LIESMICH des Projektordners: Einsätze, Feldkalender und Tabellen für den Methodenteil",
-    encodingFormat: "text/html",
+    description: "LIESMICH des Ausgabeordners: Einsätze, Feldkalender und Tabellen für den Methodenteil",
+    encodingFormat: findMediaType(README_NAME),
+    ...getContentSize(README_NAME),
   });
   const folders = addSessionFolders(folder, placeRef, crateGraph);
   const project = folder.projectFile
@@ -150,17 +176,19 @@ export function createProjectRoCrateJson(
           "@id": toCrateId(folder.projectFile),
           "@type": "File",
           name: folder.projectFile,
-          description: `${getFileRole(folder.projectFile)}; eine Kopie für alle Einsätze dieses Ordners`,
+          description: `${getFileRole(folder.projectFile, undefined)}; eine Kopie für alle Einsätze dieses Ordners`,
+          encodingFormat: findMediaType(folder.projectFile),
+          ...getContentSize(folder.projectFile),
         }),
       ]
     : [];
   root.hasPart = [readme, ...project, ...folders];
 
   const software = addSoftwareNode(add, options.software);
-  add({
+  root.mentions = add({
     "@id": "#ausgabe",
     "@type": "CreateAction",
-    name: "Ausgabe des Projektordners mit Feldspur",
+    name: "Ausgabe aller Einsätze mit Feldspur",
     instrument: software,
     endTime: options.exportedAt,
     result: [readme, ...project, ...folders],

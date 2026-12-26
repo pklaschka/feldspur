@@ -6,9 +6,11 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./clock-word": "./src/clock-word.ts",
     "./csv": "./src/csv.ts",
     "./error-codes": "./src/error-codes.ts",
     "./layout": "./src/layout.ts",
+    "./export-files": "./src/export-files.ts",
     "./methods-table": "./src/methods-table.ts",
     "./field-calendar": "./src/field-calendar.ts",
     "./dataset": "./src/dataset.ts",

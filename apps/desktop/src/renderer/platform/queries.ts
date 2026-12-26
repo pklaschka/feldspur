@@ -7,7 +7,7 @@
  * so only what really changed re-renders.
  */
 import type { MontageMode } from "@feldspur/core/montage";
-import { infiniteQueryOptions, MutationCache, QueryClient, queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, MutationCache, notifyManager, QueryClient, queryOptions } from "@tanstack/react-query";
 import type { ProjectInfo, ProjectOriginals, ResearcherView, SessionView } from "../../shared/api.ts";
 import type { Platform } from "./platform.ts";
 
@@ -49,9 +49,12 @@ export function setProject(client: QueryClient, project: ProjectInfo | null): vo
   client.setQueryData(PROJECT_KEY, project);
   // The overview counts what the sessions hold; a changed project is counted anew.
   void client.invalidateQueries({ queryKey: OVERVIEW_KEY });
+  // Names, dataset details and defaults belong to what is exported, and undo may have changed any of them.
+  void invalidateExportComparisons(client);
 }
 
-const OVERVIEW_KEY = ["overview"] as const;
+/** Key of the project's figures; what is asked again with them (undo, redo) lies below it. */
+export const OVERVIEW_KEY = ["overview"] as const;
 
 /**
  * Key figures of all sessions for the project overview. The main process counts them on request; nothing pushes them,
@@ -164,9 +167,31 @@ export function getHistoryQuery(platform: Platform) {
 }
 
 /**
- * Key of the state of a session's last export (`getExportStatusQuery`), which `setSessionView` marks as out of date.
+ * Asks for the history anew, for a step whose mutation is not answered yet (a chosen export folder, `exportRun.ts`).
  */
-const getExportStatusKey = (sessionId: string) => [SESSION_KEY, sessionId, "exportStatus"] as const;
+export function invalidateHistory(client: QueryClient): void {
+  void client.invalidateQueries({ queryKey: HISTORY_KEY });
+}
+
+/**
+ * Third part of the keys of what compares a session's last export with the session and the project's defaults
+ * (`export.ts`).
+ */
+const EXPORT_COMPARISON = "exportComparison";
+/** First three parts of the key of everything that compares a session's last export with its state now. */
+export const getExportComparisonKey = (sessionId: string) => [SESSION_KEY, sessionId, EXPORT_COMPARISON] as const;
+
+/**
+ * Marks as out of date how the last exports of all sessions compare with the project, for steps that reach beyond one
+ * session: changed defaults, details of the project, undo and redo, a finished export.
+ *
+ * @returns Settles once those that are shown right now are answered anew, also when an answer fails.
+ */
+export function invalidateExportComparisons(client: QueryClient): Promise<void> {
+  return client.invalidateQueries({
+    predicate: ({ queryKey }) => queryKey[0] === SESSION_KEY && queryKey[2] === EXPORT_COMPARISON,
+  });
+}
 
 /**
  * Inserts the view of a session returned by a changing call (undo, redo, any edit in a room). A step that places a
@@ -175,10 +200,48 @@ const getExportStatusKey = (sessionId: string) => [SESSION_KEY, sessionId, "expo
  *
  * @param sessionId The session the view belongs to.
  */
-export function setSessionView(client: QueryClient, sessionId: string, sessionView: SessionView): void {
+export function setSessionView(client: QueryClient, sessionId: string, sessionView: SessionView): void;
+/**
+ * Inserts the view of a session and runs `onShown` in the same moment in which the components hear of it: they hear of
+ * a new answer a moment later, and what stood in for it (a draft, a text on its way) must neither go before nor stay
+ * behind.
+ *
+ * @param sessionId The session the view belongs to.
+ * @returns Resolves once `onShown` has run.
+ */
+export function setSessionView(
+  client: QueryClient,
+  sessionId: string,
+  sessionView: SessionView,
+  onShown: () => void,
+): Promise<void>;
+/**
+ * Both forms in one. Without `onShown` there is no promise: mutations return this call from their `onSuccess` and would
+ * wait for it.
+ */
+export function setSessionView(
+  client: QueryClient,
+  sessionId: string,
+  sessionView: SessionView,
+  onShown?: () => void,
+): void | Promise<void> {
+  if (!onShown) return insertSessionView(client, sessionId, sessionView);
+  return new Promise((resolve) =>
+    notifyManager.batch(() => {
+      insertSessionView(client, sessionId, sessionView);
+      notifyManager.schedule(() => {
+        onShown();
+        resolve();
+      });
+    }),
+  );
+}
+
+/** Puts the view into the cache and brings along what depends on it: comparisons, preview, the list of sessions. */
+function insertSessionView(client: QueryClient, sessionId: string, sessionView: SessionView): void {
   client.setQueryData(getSessionViewKey(sessionId), sessionView);
   // Any change of the session can make its last export stale, or current again after undo.
-  void client.invalidateQueries({ queryKey: getExportStatusKey(sessionId), exact: true });
+  void client.invalidateQueries({ queryKey: getExportComparisonKey(sessionId) });
   invalidateSessionPreview(client, sessionId);
   const project = client.getQueryData<ProjectInfo | null>(PROJECT_KEY);
   const listedSession = project?.sessions.find((session) => session.id === sessionView.session.id);
@@ -281,17 +344,4 @@ export function getWaveformPeaksQuery(
 /** The whole of one session as the UI shows it: sources, transcript, diary, notes, episodes. */
 export function getSessionViewQuery(platform: Platform, sessionId: string) {
   return queryOptions({ queryKey: getSessionViewKey(sessionId), queryFn: () => platform.getSession(sessionId) });
-}
-
-/**
- * The session's last export compared with the session as it is now (`getExportStatus`); `null` if it was never
- * exported. Asked with the montage video as the setting: who reads it here only asks whether the session's content
- * changed since, not whether the settings did. Every new view of the session (`setSessionView`) marks it as out of
- * date, since any change can make the export stale.
- */
-export function getExportStatusQuery(platform: Platform, sessionId: string) {
-  return queryOptions({
-    queryKey: getExportStatusKey(sessionId),
-    queryFn: () => platform.getExportStatus(sessionId, { video: true }),
-  });
 }

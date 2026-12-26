@@ -3,6 +3,7 @@
  * encloses, also from a page of a PDF. The preview needs it for the pictures inside the embedded viewer, the export for
  * PDF pages, which FFmpeg cannot read (`packages/media/src/stills.ts` draws everything else there).
  */
+import { roundToMultiple } from "@feldspur/core/round";
 import { createBugError } from "@feldspur/core/errors";
 import type { ImageRef } from "@feldspur/media";
 import type { PaintPDFPage } from "./pdfPages.tsx";
@@ -19,6 +20,11 @@ export interface ImageRefJPEGOptions {
   maxWidthPx: number;
   /** Stops the drawing; the promise then rejects with the signal's reason. */
   signal?: AbortSignal;
+  /**
+   * How long the drawing may take once it is this picture's turn; the promise then rejects with a `TimeoutError`.
+   * Missing: as long as it takes.
+   */
+  timeLimitDurationMs?: number;
 }
 
 /** The part of an image that is shown, in fractions of the whole. */
@@ -97,7 +103,7 @@ async function drawPDFPage(
 }
 
 /** Even, so the picture can also go into a video; never 0, however flat the frame is. */
-const toEvenPx = (sizePx: number) => Math.max(2, Math.round(sizePx / 2) * 2);
+const toEvenPx = (sizePx: number) => Math.max(2, roundToMultiple(sizePx, 2));
 
 /** Copies a part of a picture onto a canvas of its own, on white, at most `maxWidthPx` wide. */
 function copyImagePart(picture: LoadedPicture, imagePart: ImagePart, maxWidthPx: number): OffscreenCanvas {
@@ -133,11 +139,31 @@ function copyImagePart(picture: LoadedPicture, imagePart: ImagePart, maxWidthPx:
 export const renderImageRefJPEG = (
   imageRef: ImageRef,
   options: ImageRefJPEGOptions,
-): Promise<Uint8Array<ArrayBuffer>> => runWhenItsTurn(() => drawImageRefJPEG(imageRef, options));
+): Promise<Uint8Array<ArrayBuffer>> =>
+  runWhenItsTurn(() => {
+    const endSignals = [
+      ...(options.signal ? [options.signal] : []),
+      ...(options.timeLimitDurationMs === undefined ? [] : [AbortSignal.timeout(options.timeLimitDurationMs)]),
+    ];
+    const signal = AbortSignal.any(endSignals);
+    // Decoding a photo, writing the JPEG and opening a PDF do not listen to a signal: whoever waits is told at once, and
+    // the next picture gets its turn, even if one of them never came back.
+    return Promise.race([rejectWhenAborted(signal), drawImageRefJPEG(imageRef, options, signal)]);
+  });
+
+/** Never resolves; rejects with the signal's reason as soon as it is aborted. */
+const rejectWhenAborted = (signal: AbortSignal): Promise<never> =>
+  new Promise((_, reject) => {
+    if (signal.aborted) reject(signal.reason);
+    else signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+  });
 
 /** Does what `renderImageRefJPEG` says, once it is this picture's turn. */
-async function drawImageRefJPEG(imageRef: ImageRef, options: ImageRefJPEGOptions): Promise<Uint8Array<ArrayBuffer>> {
-  const signal = options.signal ?? new AbortController().signal;
+async function drawImageRefJPEG(
+  imageRef: ImageRef,
+  options: ImageRefJPEGOptions,
+  signal: AbortSignal,
+): Promise<Uint8Array<ArrayBuffer>> {
   signal.throwIfAborted();
   const imagePart: ImagePart = imageRef.diaryEntryFrame ?? WHOLE_IMAGE;
   const picture = options.isPDF

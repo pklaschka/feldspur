@@ -1,14 +1,15 @@
 /**
  * The short form of a line of the session transcript, as the app's preview shows it (design `vorschau`: “V-02” at
- * every transcript line, “F-010 Foto IMG_0230.jpg”, “T-02 · 2 notiert 10:56, bezieht sich auf 10:41 – 10:56”,
- * “Episode 1 · 10:02 – 10:58”, “Ende Episode 1 · Zwischenzeit bis 11:40”). The exported viewer keeps the full wording
- * of the session transcript; what the short form leaves out (list of sources, person, where the time comes from) stays
- * within reach as `details`.
+ * every transcript line, “F-010 Foto IMG_0230.jpg”, “T-02 · 2 notiert 10:56 Uhr, bezieht sich auf 10:41 – 10:56 Uhr”,
+ * “Episode 1 · 10:02 – 10:58 Uhr”, “Ende Episode 1 · Zwischenzeit bis 11:40 Uhr”). The exported viewer keeps the full
+ * wording of the session transcript; what the short form leaves out (list of sources, person, where the time comes
+ * from) stays within reach as `details`.
  *
  * Built from the line's origin and the session's sources, not by taking the full wording apart: only the two time
  * texts that exist as text alone are read back (`getDiaryTimesText`).
  */
 import { toPlainTimeString, type Id, type Source } from "@feldspur/core";
+import { CLOCK_WORD_ON_SCREEN, toLineTextWithClockWord, toTextWithClockWord } from "../clock-word.ts";
 import type { SessionTranscript, SessionTranscriptEntry } from "../session-transcript.ts";
 
 /** What a short label names: a recording (“A-01”, “V-02”), a photo (“F-010”) or a diary entry (“T-02 · 2”). */
@@ -30,12 +31,14 @@ export interface ShortLine {
 const toMinuteString = (plainDateTimeMs: number) => toPlainTimeString(plainDateTimeMs, { smallestUnit: "minute" });
 
 /**
- * “notiert 10:56, bezieht sich auf 10:41 – 10:56” from the time text of a diary line (“10:56 (notiert, bezieht sich
- * auf ca. 10:41–10:56)”); the text as it is where it reads otherwise.
+ * “notiert 10:56 Uhr, bezieht sich auf 10:41 – 10:56 Uhr” from the time text of a diary line (“10:56 (notiert, bezieht
+ * sich auf ca. 10:41–10:56)”); the text as it is where it reads otherwise.
  */
 function getDiaryTimesText(plainTimeString: string): string {
   const match = /^(\S+) \(notiert, bezieht sich auf ca\. (\S+)–(\S+)\)$/.exec(plainTimeString);
-  return match ? `notiert ${match[1]}, bezieht sich auf ${match[2]} – ${match[3]}` : plainTimeString;
+  return match
+    ? `notiert ${match[1]}${CLOCK_WORD_ON_SCREEN}, bezieht sich auf ${match[2]} – ${match[3]}${CLOCK_WORD_ON_SCREEN}`
+    : toTextWithClockWord(plainTimeString, "screen");
 }
 
 /**
@@ -47,7 +50,7 @@ export const omitFullTextLabel = (body: string): string =>
   body.replace(/^Volltext: /, "").replace(/^(Randnotiz: )Volltext: /gm, "$1");
 
 /**
- * “Ende Episode 1 · Zwischenzeit bis 11:40” for the line of a gap: which episode ended, and until when nothing
+ * “Ende Episode 1 · Zwischenzeit bis 11:40 Uhr” for the line of a gap: which episode ended, and until when nothing
  * follows. Before the first episode and after the last there is nothing to end or to wait for, so the words differ.
  */
 function getGapTitle({ plan }: SessionTranscript, entry: SessionTranscriptEntry): string {
@@ -61,7 +64,7 @@ function getGapTitle({ plan }: SessionTranscript, entry: SessionTranscriptEntry)
   // “Leerlauf”: the session forms no episodes, the line then says only that a recording ran on.
   const gapWord =
     entry.head === "Leerlauf" ? entry.head : !episodeBefore ? "Vorlauf" : hasEpisodeAfter ? "Zwischenzeit" : "Nachlauf";
-  const until = `${gapWord} bis ${toMinuteString(gapSegment.endPlainDateTimeMs)}`;
+  const until = `${gapWord} bis ${toMinuteString(gapSegment.endPlainDateTimeMs)}${CLOCK_WORD_ON_SCREEN}`;
   return episodeBefore?.kind === "episode" && entry.head !== "Leerlauf"
     ? `Ende Episode ${episodeBefore.episode.index} · ${until}`
     : until;
@@ -79,20 +82,21 @@ export function getShortLine(
   diaryEntryLabelById: ReadonlyMap<Id, string>,
 ): ShortLine | null {
   const { origin } = entry;
+  const lineText = toLineTextWithClockWord(entry, "screen");
   if (entry.kind === "card")
     return {
       shortLabel: null,
       title: getGapTitle(sessionTranscript, entry),
-      details: [entry.head, entry.plainTimeString, entry.body].filter(Boolean).join(" · "),
+      details: [entry.head, toTextWithClockWord(entry.plainTimeString, "screen"), lineText].filter(Boolean).join(" · "),
       body: "",
     };
   // The viewer writes “Ende: Ende der Montage”; the text alone says it.
-  if (entry.kind === "end") return { shortLabel: null, title: entry.body, details: "", body: "" };
+  if (entry.kind === "end") return { shortLabel: null, title: lineText, details: "", body: "" };
   if (entry.kind === "episode" && origin?.kind === "episode")
     return {
       shortLabel: null,
-      title: `${toMinuteString(origin.plainDateTimeMs)} – ${toMinuteString(origin.endPlainDateTimeMs)}`,
-      details: entry.body,
+      title: `${toMinuteString(origin.plainDateTimeMs)} – ${toMinuteString(origin.endPlainDateTimeMs)}${CLOCK_WORD_ON_SCREEN}`,
+      details: lineText,
       body: "",
     };
   if (entry.kind === "diary" && origin?.kind === "diary") {
@@ -102,7 +106,7 @@ export function getShortLine(
           shortLabel: { text: diaryEntryLabel, kind: "diary" },
           title: getDiaryTimesText(entry.plainTimeString),
           details: entry.head,
-          body: omitFullTextLabel(entry.body),
+          body: omitFullTextLabel(lineText),
         }
       : null;
   }
@@ -118,12 +122,12 @@ export function getShortLine(
       shortLabel,
       title: "",
       details: `Mitschrift aus ${[source.label, deviceLabel].filter(Boolean).join(" · ")}, ${source.fileName}`,
-      body: entry.body,
+      body: lineText,
     };
   }
   if (entry.kind === "photo") {
     // The first line of the text names file, person and where the time comes from; photo stack and description follow.
-    const [fileAndTimeBasis = "", ...furtherLines] = entry.body.split("\n");
+    const [fileAndTimeBasis = "", ...furtherLines] = lineText.split("\n");
     return {
       shortLabel,
       title: `Foto ${source.fileName}`,
@@ -135,7 +139,7 @@ export function getShortLine(
     return {
       shortLabel,
       title: `${source.kind === "video" ? "Video" : "Audio"} ${source.fileName} beginnt`,
-      details: entry.body,
+      details: lineText,
       body: "",
     };
   return null;

@@ -8,9 +8,8 @@
  * no bridge to the main process; everything goes through the room as a message (`../messages.ts`).
  *
  * Fonts and tokens come with the page itself (`embedded-viewer.css` beside `embedded-viewer.html`); the look of the
- * viewer in the app is `embeddedViewer.css` here, over the viewer's own rules (`viewerStyle.ts`).
+ * viewer is the one of the exported HTML file, from the media package (`viewerStyle.ts`).
  */
-import "./embeddedViewer.css";
 import { attachTooltips } from "@feldspur/media/viewer-tooltips";
 import {
   getMessageTargetOrigin,

@@ -1,19 +1,20 @@
 /**
- * “Ausgeben” (export) step: cancellation and errors in the middle of an export (`apps/desktop/src/main/export.ts`).
- * Afterwards the recorded state of the last export must never present a half-finished export as current, and the
- * computer may sleep again. Needs ffmpeg, otherwise skipped.
+ * Exporting a session: cancellation, errors and a reloaded window in the middle of it
+ * (`apps/desktop/src/main/export.ts`). Afterwards the recorded state of the last export must never present a
+ * half-finished export as current, the way it ended can be asked for, and the computer may sleep again. Needs ffmpeg,
+ * otherwise skipped.
  */
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
-import type { EventEmitter } from "node:events";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ProjectStore } from "@feldspur/core";
+import { ProjectExportDefaults, ProjectStore } from "@feldspur/core";
 import { applyImport, scanPaths } from "@feldspur/media";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { hasFFmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
-import { fakeWebContents } from "./fake-webcontents.ts";
+import { openExportWindow, reloadPage } from "./fake-webcontents.ts";
+import { createExportFolder } from "./export-folder.ts";
 import { fakePowerSaveBlocker } from "./power-blocker.ts";
-import { IPC, type ExportProgress } from "../src/shared/api.ts";
+import { IPC, type ExportRun } from "../src/shared/api.ts";
 
 const userData = mkdtempSync(join(tmpdir(), "feldspur-userdata-"));
 const power = vi.hoisted(() => ({ blocker: null as unknown as ReturnType<typeof fakePowerSaveBlocker> }));
@@ -22,16 +23,18 @@ vi.mock("electron", () => ({
   ipcMain: { on: () => {}, handle: () => {} },
   powerSaveBlocker: (power.blocker = fakePowerSaveBlocker()),
 }));
-const { abortExport, cancelExport, isExportRunning, runExport } = await import("../src/main/export.ts");
+const { runSessionExport } = await import("../src/main/export.ts");
+const { abortExport, getSessionExportOutcome, isExportRunning } = await import("../src/main/export-run.ts");
+const { setWindow } = await import("../src/main/state.ts");
 
 describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and errors", () => {
-  let dir: string;
+  let folder: string;
   let store: ProjectStore;
   let sessionId: string;
 
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-cancel-"));
-    const raw = join(dir, "roh");
+    folder = mkdtempSync(join(tmpdir(), "feldspur-cancel-"));
+    const raw = join(folder, "roh");
     mkdirSync(raw);
     makeSyncVideo(join(raw, "C0001.MP4"), { seconds: 20, creationTime: "2026-09-14T08:18:47.000000Z" });
     store = ProjectStore.open(":memory:");
@@ -40,120 +43,186 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
   });
   afterAll(() => {
     store?.close();
-    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     rmSync(userData, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
-  it("reports the cancellation instead of an error and forgets the old export in the same folder", async () => {
-    const out = join(dir, "ausgabe");
+  type ExportWindow = ReturnType<typeof openExportWindow>;
+  const openWindow = (...listeners: [((exportRun: ExportRun | null) => void)?, ((channel: string) => void)?]) =>
+    openExportWindow(setWindow, ...listeners);
+  const exportInto = (
+    targetExportFolder: string,
+    { video = false, window = openWindow() }: { video?: boolean; window?: ExportWindow } = {},
+  ) =>
+    runSessionExport({
+      store,
+      webContents: window.webContents,
+      sessionId,
+      targetExportFolder,
+      options: { settings: ProjectExportDefaults.parse({ video }), overrides: { videoHeight: 540 } },
+    });
+  const isRenderingVideo = (exportRun: ExportRun | null) => exportRun?.exportProgress?.step === "montageVideo";
+  /** A window in which the person cancels as soon as the montage video is rendered. */
+  const openCancellingWindow = () => openWindow((exportRun) => void (isRenderingVideo(exportRun) && abortExport()));
+  const getFileNames = (folderName: string) => readdirSync(join(folderName, readdirSync(folderName)[0]!));
+
+  it("ends as cancelled and no longer counts the old export in the same folder as current", async () => {
     // Given: a finished export without video, recorded as the last state in the project file
-    const quiet = fakeWebContents();
-    const first = await runExport(store, quiet, sessionId, out, { video: false });
-    expect("cancelled" in first).toBe(false);
-    expect(store.getExportRecord(sessionId)).not.toBeNull();
+    const out = createExportFolder(folder, "ausgabe");
+    expect(await exportInto(out)).toMatchObject({ outcomeKind: "written" });
+    expect(store.getExportRecord(sessionId)).toMatchObject({ isIncomplete: false });
 
     // When: exporting with video into the same folder and cancelling during the video
-    const wc = fakeWebContents((channel: string, progress: ExportProgress) => {
-      if (channel === IPC.exportProgress && progress.step === "montageVideo") cancelExport(sessionId);
+    const window = openCancellingWindow();
+    const outcome = await exportInto(out, { video: true, window });
+
+    // Then: the list of files says which are there, and the half-written video is gone
+    expect(outcome).toMatchObject({ outcomeKind: "cancelled", overrides: { videoHeight: 540 } });
+    const exportFiles = outcome.outcomeKind === "cancelled" ? outcome.exportFiles : [];
+    expect(exportFiles.find(({ exportFileKind }) => exportFileKind === "montageVideo")).toMatchObject({
+      state: "pending",
     });
-    const result = await runExport(store, wc, sessionId, out, { video: true });
-    expect(result).toEqual({ cancelled: true });
-    // Then: the old state no longer holds (half-written files may lie there), and there is no video
-    expect(store.getExportRecord(sessionId)).toBeNull();
-    expect(readdirSync(join(out, readdirSync(out)[0]!)).some((fileName) => fileName.endsWith(".mp4"))).toBe(false);
+    expect(exportFiles.some(({ state }) => state === "active")).toBe(false);
+    // And: what is finished has the size it has in the folder
+    const transcriptName = getFileNames(out).find((fileName) => fileName.endsWith(".docx"))!;
+    expect(exportFiles.find(({ exportFileKind }) => exportFileKind === "sessionTranscript")?.sizeBytes).toBe(
+      statSync(join(out, readdirSync(out)[0]!, transcriptName)).size,
+    );
+    expect(getFileNames(out).filter((fileName) => fileName.includes(".mp4"))).toEqual([]);
+    // And: the export no longer counts as finished, and the window heard that it was being cancelled and is over
+    expect(store.getExportRecord(sessionId)).toMatchObject({ isIncomplete: true, tookDurationMs: null });
+    expect(window.exportRuns.at(-2)).toMatchObject({ isCancelling: true });
+    expect(window.exportRuns.at(-1)).toBeNull();
     expect(isExportRunning()).toBe(false);
+    // And: a window that was reloaded meanwhile still learns how it ended
+    expect(getSessionExportOutcome(sessionId)).toEqual(outcome);
   });
 
-  it("forgets the old export on the first write, so a crash does not leave a half one as current", async () => {
-    const out = join(dir, "absturz");
+  it("is incomplete from the first write on, so a crash does not leave a half one as current", async () => {
     // Given: a finished export in this folder
-    await runExport(store, fakeWebContents(), sessionId, out, { video: false });
-    expect(store.getExportRecord(sessionId)).not.toBeNull();
-
-    // When: exporting again with video into the same folder and the app is closed during the video
-    let duringVideo: unknown = "not reached";
-    const wc = fakeWebContents((channel: string, progress: ExportProgress) => {
-      if (channel !== IPC.exportProgress || progress.step !== "montageVideo" || duringVideo !== "not reached") return;
-      duringVideo = store.getExportRecord(sessionId);
+    const out = createExportFolder(folder, "absturz");
+    await exportInto(out);
+    // When: exporting again with video, looking at the record during the video
+    let recordDuringVideo: unknown = null;
+    const window = openWindow((exportRun) => {
+      if (!isRenderingVideo(exportRun)) return;
+      recordDuringVideo ??= store.getExportRecord(sessionId);
       abortExport();
     });
-    // Then: the old state was already forgotten during the video, and closing cancels the export
-    expect(await runExport(store, wc, sessionId, out, { video: true })).toEqual({ cancelled: true });
-    expect(duringVideo).toBeNull();
-    expect(isExportRunning()).toBe(false);
+    await exportInto(out, { video: true, window });
+    // Then
+    expect(recordDuringVideo).toMatchObject({ isIncomplete: true });
+  });
+
+  it("leaves the record of an export into another folder alone when the new one is cancelled", async () => {
+    // Given: a finished export elsewhere
+    await exportInto(createExportFolder(folder, "woanders"));
+    const lastExport = store.getExportRecord(sessionId);
+    // When
+    await exportInto(createExportFolder(folder, "neuer-ort"), { video: true, window: openCancellingWindow() });
+    // Then: that folder is untouched and still what it was
+    expect(store.getExportRecord(sessionId)).toEqual(lastExport);
   });
 
   it("keeps the computer awake during the export and releases it afterwards (issue #142)", async () => {
+    // Given
     const seen: { types: string[]; throttling: boolean }[] = [];
-    const wc = fakeWebContents((channel: string) => {
-      if (channel === IPC.exportProgress)
-        seen.push({ types: [...power.blocker.active.values()], throttling: wc.getBackgroundThrottling() });
+    const window: ExportWindow = openWindow((exportRun) => {
+      if (exportRun)
+        seen.push({
+          types: [...power.blocker.active.values()],
+          throttling: window.webContents.getBackgroundThrottling(),
+        });
     });
     // When: exporting
-    await runExport(store, wc, sessionId, join(dir, "wach"), { video: false });
+    await exportInto(createExportFolder(folder, "wach"), { window });
     // Then: the computer stays awake at every step and the window unthrottled; afterwards both are released
     expect(seen.length).toBeGreaterThan(0);
-    expect(seen.every((blocker) => blocker.types.join() === "prevent-app-suspension" && !blocker.throttling)).toBe(
-      true,
-    );
+    expect(seen.every(({ types, throttling }) => types.join() === "prevent-app-suspension" && !throttling)).toBe(true);
     expect(power.blocker.active.size).toBe(0);
-    expect(wc.getBackgroundThrottling()).toBe(true);
+    expect(window.webContents.getBackgroundThrottling()).toBe(true);
   });
 
   it("releases the computer also after a cancellation", async () => {
-    const wc = fakeWebContents((channel: string, progress: ExportProgress) => {
-      if (channel === IPC.exportProgress && progress.step === "montageVideo") cancelExport(sessionId);
-    });
-    // When: cancelled during the video, the computer is released afterwards
-    expect(await runExport(store, wc, sessionId, join(dir, "wach-abbruch"), { video: true })).toEqual({
-      cancelled: true,
-    });
+    await exportInto(createExportFolder(folder, "wach-abbruch"), { video: true, window: openCancellingWindow() });
     expect(power.blocker.active.size).toBe(0);
   });
 
-  it("does not hang when the UI reloads during the overlays (issue #137)", async () => {
-    const out = join(dir, "reloaded");
-    // When: the UI gets the request for overlays, never answers and reloads instead
-    const wc = fakeWebContents((channel: string) => {
-      if (channel === IPC.overlayRequest)
-        queueMicrotask(() => (wc as unknown as EventEmitter).emit("did-start-loading"));
+  it("fails instead of hanging when the UI reloads during the overlays (issue #137)", async () => {
+    // Given: a UI that gets the request for overlays, never answers and reloads instead
+    const out = createExportFolder(folder, "reloaded");
+    const window: ExportWindow = openWindow(undefined, (channel) => {
+      if (channel === IPC.overlayRequest) queueMicrotask(() => reloadPage(window.webContents));
     });
-    // Then: the export is cancelled with a message instead of hanging
-    await expect(runExport(store, wc, sessionId, out, { video: true })).rejects.toThrow(
-      "main/export-renderer-bridge.surfaceGone",
-    );
+    // When
+    const outcome = await exportInto(out, { video: true, window });
+    // Then: the reason and the files are kept for the page that was loaded anew
+    expect(outcome).toMatchObject({
+      outcomeKind: "failed",
+      targetExportFolder: out,
+      error: { code: "main/export-renderer-bridge.surfaceGone" },
+    });
+    expect(getSessionExportOutcome(sessionId)).toEqual(outcome);
     expect(isExportRunning()).toBe(false);
-    // Then: the next export is possible again
-    const again = await runExport(store, fakeWebContents(), sessionId, out, { video: false });
-    expect("dir" in again).toBe(true);
+    // And: the next export is possible again
+    expect(await exportInto(out)).toMatchObject({ outcomeKind: "written" });
+  });
+
+  it("goes on without a montage video when the UI reloads", async () => {
+    // Given: a UI that reloads with every step
+    const window: ExportWindow = openWindow((exportRun) => {
+      if (exportRun?.exportProgress) reloadPage(window.webContents);
+    });
+    // When, Then
+    expect(await exportInto(createExportFolder(folder, "neu-geladen"), { window })).toMatchObject({
+      outcomeKind: "written",
+    });
+  });
+
+  it("does not take a frame that loads in the page, or a change of room, for a reload", async () => {
+    // Given: during the overlays a frame and another room open, then the person cancels
+    const window: ExportWindow = openWindow(undefined, (channel) => {
+      if (channel !== IPC.overlayRequest) return;
+      window.webContents.emit("did-start-loading");
+      window.webContents.emit("did-start-navigation", { isMainFrame: false, isSameDocument: false });
+      window.webContents.emit("did-start-navigation", { isMainFrame: true, isSameDocument: true });
+      setTimeout(abortExport, 20);
+    });
+    // When, Then: it ran until then
+    expect(await exportInto(createExportFolder(folder, "raumwechsel"), { video: true, window })).toMatchObject({
+      outcomeKind: "cancelled",
+    });
   });
 
   it("keeps the state of the old export if the pre-check already fails", async () => {
-    const out = join(dir, "vorab");
-    // Given: a finished export
-    const quiet = fakeWebContents();
-    await runExport(store, quiet, sessionId, out, { video: false });
-    const lastExport = store.getExportRecord(sessionId);
-    expect(lastExport).not.toBeNull();
-
-    // When: the .docx is not writable (as if open in Word; as a folder, so that it also fails as root)
-    const docx = join(
-      lastExport!.dir,
-      lastExport!.files.find((file) => file.endsWith(".docx"))!,
-    );
-    rmSync(docx);
-    mkdirSync(docx);
-    await expect(runExport(store, quiet, sessionId, out, { video: false })).rejects.toThrow();
+    // Given: a finished export whose .docx is not writable (as if open in Word; as a folder, so that it also fails as
+    // root)
+    const out = createExportFolder(folder, "vorab");
+    await exportInto(out);
+    const lastExport = store.getExportRecord(sessionId)!;
+    const getPath = (extension: string) =>
+      join(
+        lastExport.folder,
+        lastExport.files.find((fileName) => fileName.endsWith(extension))!,
+      );
+    rmSync(getPath(".docx"));
+    mkdirSync(getPath(".docx"));
+    // When
+    store.updateSession(sessionId, { place: "Südstadt" });
+    expect(await exportInto(out)).toMatchObject({ outcomeKind: "failed", targetExportFolder: out });
     // Then: nothing was written; state and “Erneut ausgeben” (export again) including the folder remain
     expect(store.getExportRecord(sessionId)).toEqual(lastExport);
-    expect(
-      existsSync(
-        join(
-          lastExport!.dir,
-          lastExport!.files.find((file) => file.endsWith(".xlsx"))!,
-        ),
-      ),
-    ).toBe(true);
+    expect(existsSync(getPath(".xlsx"))).toBe(true);
     expect(isExportRunning()).toBe(false);
+  });
+
+  it("creates nothing where the export folder and its drive are missing", async () => {
+    // Given: a folder on a drive that is not connected
+    const missingDrive = join(folder, "laufwerk");
+    // When
+    const outcome = await exportInto(join(missingDrive, "Ausgabe"));
+    // Then
+    expect(outcome).toMatchObject({ outcomeKind: "failed", error: { code: "media/export.exportFolderMissing" } });
+    expect(existsSync(missingDrive)).toBe(false);
   });
 });

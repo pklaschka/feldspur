@@ -1,18 +1,13 @@
 /**
- * Puts the viewer's own rules (`VIEWER_CSS`, the look of the exported HTML file) into the page of the embedded
- * viewer, below the app's look (`embeddedViewer.css`).
+ * Puts the viewer's look (`VIEWER_CSS`, the same rules the exported HTML file carries) into the page of the embedded
+ * viewer. The tokens these rules name come with the page itself (`renderer/embedded-viewer.css`).
  */
 import { VIEWER_CSS } from "@feldspur/media/viewer-style";
 
-/**
- * Adds the viewer's rules to the document, in the cascade layer `viewer`. The app's look stands in the layer `app`
- * after it (the order is set at the top of `embeddedViewer.css`): a later layer wins whatever the specificity, so the
- * app can restyle any part of the skeleton with a plain selector.
- * (`!important` runs the other way round: an `!important` of the viewer wins over one of the app.)
- */
+/** Adds the viewer's rules to the document. They stand in cascade layers, so the tokens of the page win over them. */
 export function addViewerStyle(frameDocument: Document): void {
   const style = frameDocument.createElement("style");
   style.dataset.viewerStyle = "";
-  style.textContent = `@layer viewer {\n${VIEWER_CSS}\n}`;
+  style.textContent = VIEWER_CSS;
   frameDocument.head.prepend(style);
 }

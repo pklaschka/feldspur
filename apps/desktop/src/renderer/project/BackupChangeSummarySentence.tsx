@@ -5,7 +5,7 @@
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import type { BackupChangeSummary } from "../../shared/api.ts";
-import { formatStepName } from "./changeLogTexts.ts";
+import { formatStepName } from "../i18n/index.ts";
 
 /**
  * The newest changes in a backup as one line: the newest step and how many more came since the backup before it

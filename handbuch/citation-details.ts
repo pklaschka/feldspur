@@ -6,8 +6,8 @@
 // - BibTeX in the section “Zitat”: number = {Stand: …}.
 // - “Bitte zitieren Sie …”: in APA style as in Zotero. The bibliography keeps its style.
 // The date is the same as at the top of the page: the day of the build.
-const outDir = Deno.env.get("QUARTO_PROJECT_OUTPUT_DIR") ?? "_site";
-const file = `${outDir}/index.html`;
+const outFolder = Deno.env.get("QUARTO_PROJECT_OUTPUT_DIR") ?? "_site";
+const file = `${outFolder}/index.html`;
 let html: string;
 try {
   html = Deno.readTextFileSync(file);

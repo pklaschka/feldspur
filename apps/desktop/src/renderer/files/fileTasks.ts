@@ -11,6 +11,19 @@ const RECORDING_KINDS: ReadonlySet<SourceView["kind"]> = new Set(["audio", "vide
 /** Whether a file is a recording: sound or video. Only recordings continue one another. */
 export const isRecording = (source: SourceView) => RECORDING_KINDS.has(source.kind);
 
+/**
+ * Whether the episodes of a session can still change because the sound tracks are not all measured yet: only that pass
+ * finds the quiet stretches the episodes are cut at. Without recordings there is nothing to measure.
+ */
+export const areEpisodesProvisional = ({
+  session,
+  episodes,
+  analyzedCount,
+  recordingWithSoundCount,
+  sources,
+}: SessionView) =>
+  session.episodes && sources.some(isRecording) && (episodes === null || analyzedCount < recordingWithSoundCount);
+
 /** Which choice about context (= „Kontext“) the menu of a file offers, by how the file stands to the chronology. */
 export const CONTEXT_CHOICE = {
   /** It is context now and can come back. */

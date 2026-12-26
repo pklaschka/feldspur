@@ -82,7 +82,7 @@ export const VIEW: SessionView = {
   session: { ...PROJECT.sessions[0]!, extra: { DOI: "10.1234/zoo" } },
   diaryLookbackMinutes: 15,
   analyzedCount: RECORDING_COUNT,
-  avCount: RECORDING_COUNT,
+  recordingWithSoundCount: RECORDING_COUNT,
   sources: SOURCES,
   allDevices: DEVICES,
   devices: DEVICES.filter((device) => device.kind !== "diary"),
@@ -144,7 +144,6 @@ export const VIEW: SessionView = {
   episodes: null,
   gaps: [],
   episodeEditCount: 0,
-  montageFormat: { height: 720, fps: 25 },
   projectDataset: {},
 };
 

@@ -49,7 +49,7 @@ describe("the day in the session transcript", () => {
     const bodyHtml = getBodyHtml(Date.UTC(2026, 8, 14, 23, 45), app as boolean);
     expect(getDayTexts(bodyHtml)).toEqual(["14.09.", "15.09."]);
     // And: the button that jumps there says it, too
-    expect(bodyHtml).toContain('aria-label="Zu 15.09. 00:15:00 springen"');
+    expect(bodyHtml).toContain('aria-label="Zu 15.09. 00:15:00\u00a0Uhr springen"');
   });
 
   it("is left out of a session on a single day", () => {

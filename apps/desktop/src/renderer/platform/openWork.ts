@@ -46,8 +46,8 @@ export interface OpenWorkContext {
   /** The interface's translations, for counts in words written into an open work item's values (“40 Videos”). */
   i18n: I18n;
   /**
-   * The session's last export compared with the session now (`getExportStatusQuery`): `null` if never exported,
-   * `undefined` while it is not known yet (asked, or the question failed).
+   * The session's last export compared with the session now (`getExportStatusQuery`): `null` if there is
+   * none in the export folder, `undefined` while it is not known yet (asked, or the question failed).
    */
   exportStatus: ExportStatus | null | undefined;
 }

@@ -5,25 +5,28 @@
  * same texts. Only counted and measured values, no judgement.
  *
  * Context: the numbers come from `packages/media/src/methods-summary.ts`. The overview shows and copies the tables
- * (`apps/desktop/src/renderer/overview/Metrics.tsx`, via `apps/desktop/src/shared/methods-table.ts`), and the export's
+ * (`apps/desktop/src/renderer/project/Metrics.tsx`, via `apps/desktop/src/shared/methods-table.ts`), and the export's
  * LIESMICH (`packages/media/src/readme.ts`) inserts them for a single session.
  */
 import type { SourceKind } from "@feldspur/core";
 import { MONTAGE_MODES } from "@feldspur/core/montage";
 import type { MethodsBasis, MethodsMaterialRow, MethodsSessionSummary } from "./methods-summary.ts";
+import { formatPresentPersonNames, formatPresentPersonShorts } from "./present-persons.ts";
 import { escapeHtml } from "./xml.ts";
 
 /** What the tables need from a session (without the export state). */
-export type MethodsNumbers = Pick<MethodsSessionSummary, "title" | "date" | "material" | "output">;
+export type MethodsNumbers = Pick<MethodsSessionSummary, "title" | "date" | "material" | "output" | "presentPersons">;
 
 /** Section of the manual with the template text that explains what montage video and session transcript are. */
 export const METHODS_HANDBOOK_URL = "https://purl.archive.org/feldspur#sec-methodenteil";
 
-/** A finished table as text: heading, header row, rows. Markdown, HTML and text are made from it. */
+/** A finished table as text: heading, header row, rows, lines below it. Markdown, HTML and text are made from it. */
 export interface MethodsTable {
   caption: string;
   head: string[];
   rows: string[][];
+  /** Sentences below the table that belong to it, such as who was in the field; empty: none. */
+  footnotes: string[];
 }
 
 const KIND_TEXT: Record<SourceKind, string> = {
@@ -144,6 +147,36 @@ function formatSessionsDateRange(sessions: MethodsNumbers[]): string {
   return sessions.length === 1 ? `einem Einsatz (${days})` : `${sessions.length} Einsätzen (${days})`;
 }
 
+/**
+ * Line below the input: who was in the field (= „Forschende im Feld“). One session names people in full, several list the
+ * short labels per session; sessions without an entry are left out.
+ *
+ * @returns No line if nobody is entered in any session.
+ */
+function getPresentPersonsFootnotes(sessions: MethodsNumbers[]): string[] {
+  if (sessions.length === 1) {
+    const names = formatPresentPersonNames(sessions[0]!.presentPersons);
+    return names ? [`Forschende im Feld: ${names}`] : [];
+  }
+  const allPresentPersons = sessions.flatMap((session) => session.presentPersons);
+  const isInOneYear = new Set(sessions.map((session) => session.date.slice(0, 4))).size === 1;
+  const formatSessionLabel = (session: MethodsNumbers) => {
+    const day = formatGermanDate(session.date);
+    const isOnlySessionOfDay = sessions.filter((other) => other.date === session.date).length === 1;
+    // The caption of the table names the year already.
+    if (isOnlySessionOfDay) return isInOneYear ? day.replace(/\d{4}$/, "") : day;
+    return `${day} ${session.title}`;
+  };
+  const presentShortsBySession = sessions
+    .filter((session) => session.presentPersons.length)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title))
+    .map(
+      (session) =>
+        `${formatSessionLabel(session)}: ${formatPresentPersonShorts(session.presentPersons, allPresentPersons)}`,
+    );
+  return presentShortsBySession.length ? [`Forschende im Feld: ${presentShortsBySession.join("; ")}`] : [];
+}
+
 /** Input: what went in, per kind and device across all selected sessions. */
 export function getMaterialTable(sessions: MethodsNumbers[]): MethodsTable {
   // Across several sessions one row per kind without a device column: devices are created per session, and whether it
@@ -159,17 +192,18 @@ export function getMaterialTable(sessions: MethodsNumbers[]): MethodsTable {
       row.kind === "audio" || row.kind === "video" ? formatHms(row.durationMs) : "–",
       formatBasisText(row),
     ]),
+    footnotes: getPresentPersonsFootnotes(sessions),
   };
 }
 
 /** Sessions from which something can be exported (at least one source with a time of day). */
-export const filterSessionsWithOutput = <T extends MethodsNumbers>(sessions: T[]): T[] =>
+export const filterSessionsWithExport = <T extends MethodsNumbers>(sessions: T[]): T[] =>
   sessions.filter((session) => session.output.durationMs > 0);
 
 /** Output: per session the session transcript and, if it is exported too, the montage video. */
 export function getOutputTable(sessions: MethodsNumbers[]): MethodsTable {
   const rows: string[][] = [];
-  for (const session of filterSessionsWithOutput(sessions).sort(
+  for (const session of filterSessionsWithExport(sessions).sort(
     (a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title),
   )) {
     const output = session.output;
@@ -191,9 +225,10 @@ export function getOutputTable(sessions: MethodsNumbers[]): MethodsTable {
       rows.push(["", "Montagevideo", ".mp4", `${far || formatHms(output.durationMs)}, ${output.montageModeLabel}`, ""]);
   }
   return {
-    caption: "Ausgabe: Einsatztranskript und Montagevideo je Einsatz",
+    caption: `Ausgabe: Einsatztranskript und Montagevideo${sessions.length === 1 ? "" : " je Einsatz"}`,
     head: ["Einsatz", "Ausgabe", "Datei", "Umfang", "Montage-ID"],
     rows,
+    footnotes: [],
   };
 }
 
@@ -208,6 +243,7 @@ export function formatMethodsMarkdown(tables: MethodsTable[], software: string):
       `| ${table.head.map(toMarkdownCell).join(" | ")} |`,
       `| ${table.head.map(() => "---").join(" | ")} |`,
       ...table.rows.map((row) => `| ${row.map(toMarkdownCell).join(" | ")} |`),
+      ...table.footnotes.flatMap((footnote) => ["", footnote]),
     ].join("\n"),
   );
   return [...blocks, software].join("\n\n") + "\n";
@@ -225,7 +261,8 @@ export function formatMethodsHtml(tables: MethodsTable[], software: string): str
       `<thead><tr>${table.head.map((heading) => `<th style="${cell}">${esc(heading)}</th>`).join("")}</tr></thead>` +
       `<tbody>${table.rows
         .map((row) => `<tr>${row.map((tableCell) => `<td style="${cell}">${esc(tableCell)}</td>`).join("")}</tr>`)
-        .join("")}</tbody></table>\n`,
+        .join("")}</tbody></table>\n` +
+      table.footnotes.map((footnote) => `<p>${esc(footnote)}</p>\n`).join(""),
   );
   return `${blocks.join("")}<p>${esc(software)}</p>\n`;
 }
@@ -234,7 +271,11 @@ export function formatMethodsHtml(tables: MethodsTable[], software: string): str
 export function formatMethodsPlainText(tables: MethodsTable[], software: string): string {
   const clean = (text: string) => text.replace(/[\t\n]+/g, " ");
   const blocks = tables.map((table) =>
-    [table.caption, [table.head, ...table.rows].map((row) => row.map(clean).join("\t")).join("\n")].join("\n"),
+    [
+      table.caption,
+      ...[table.head, ...table.rows].map((row) => row.map(clean).join("\t")),
+      ...table.footnotes.map(clean),
+    ].join("\n"),
   );
   return [...blocks, software].join("\n\n") + "\n";
 }

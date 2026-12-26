@@ -244,7 +244,10 @@ function PeopleFields({ dataset, inheritedDataset, onFieldChange }: DatasetGroup
       />
       <PeopleField
         label={t({ comment: "Dataset details: label of the contributors", message: "Mitwirkende" })}
-        hint={<Trans>Wer beigetragen hat, ohne Urheber*in zu sein.</Trans>}
+        hint={
+          <Trans>Wer beigetragen hat, ohne Urheber*in zu sein. Die Rolle, etwa „Seminarleitung“, ist freiwillig.</Trans>
+        }
+        hasContributorRoles
         peopleText={dataset.contributors}
         onChange={(peopleText, isComplete) => onFieldChange("contributors", peopleText, isComplete)}
         inheritedPeopleText={inheritedDataset.contributors}

@@ -89,10 +89,11 @@ function ItemSummary({ item }: { item: TimelineItem }) {
       </strong>
       <span>
         {item.kind === "moment" ? (
-          startPlainTimeString
+          <time dateTime={startPlainTimeString}>{startPlainTimeString}</time>
         ) : (
           <Trans comment="On the card of an item of the time axis; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm:ss; {durationText}: its length as m:ss or h:mm:ss">
-            {startPlainTimeString} – {endPlainTimeString} · {durationText}
+            <time dateTime={startPlainTimeString}>{startPlainTimeString}</time> –{" "}
+            <time dateTime={endPlainTimeString}>{endPlainTimeString}</time> · {durationText}
           </Trans>
         )}
       </span>

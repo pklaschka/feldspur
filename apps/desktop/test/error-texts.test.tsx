@@ -27,9 +27,9 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 /** All codes from the `defineErrors` calls in the app's code. */
 function getDefinedCodes(): string[] {
   const codes: string[] = [];
-  const walk = (dir: string) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const path = join(dir, entry.name);
+  const walk = (folder: string) => {
+    for (const entry of readdirSync(folder, { withFileTypes: true })) {
+      const path = join(folder, entry.name);
       if (entry.isDirectory()) walk(path);
       else if (/\.tsx?$/.test(entry.name)) {
         const text = readFileSync(path, "utf8");
@@ -39,7 +39,7 @@ function getDefinedCodes(): string[] {
       }
     }
   };
-  for (const dir of ["packages/core/src", "packages/media/src", "apps/desktop/src"]) walk(join(root, dir));
+  for (const folder of ["packages/core/src", "packages/media/src", "apps/desktop/src"]) walk(join(root, folder));
   return codes.sort();
 }
 
@@ -144,6 +144,7 @@ describe("details for development", () => {
   it.each`
     problemValues                                                       | hint
     ${{ problem: "truncated", sizeBytes: 100, expectedSizeBytes: 200 }} | ${"Die Datei ist unvollständig. Vermutlich wurde eine Kopie oder Übertragung abgebrochen."}
+    ${{ problem: "readOnly" }}                                          | ${"Die Datei oder ihr Ordner ist schreibgeschützt. Heb den Schreibschutz auf und versuch es dann erneut."}
     ${{ problem: "newerVersion" }}                                      | ${"Die Projektdatei stammt aus einer neueren Feldspur-Version."}
   `(
     "word the problem of a project file the main process names as $problemValues.problem",

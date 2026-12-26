@@ -15,15 +15,15 @@ import { setMainImage, setSourceKind, setSourcesKind } from "../src/main/page-im
 import { moveSource, moveSources, removeSource, removeSources } from "../src/main/sources.ts";
 import { getSessionView } from "../src/main/view.ts";
 
-let dir: string;
+let folder: string;
 let store: ProjectStore;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "feldspur-src-"));
-  store = ProjectStore.create(join(dir, "t.feldspur"), { name: "Test" });
+  folder = mkdtempSync(join(tmpdir(), "feldspur-src-"));
+  store = ProjectStore.create(join(folder, "t.feldspur"), { name: "Test" });
 });
 afterEach(() => {
   store.close();
-  rmSync(dir, { recursive: true, force: true });
+  rmSync(folder, { recursive: true, force: true });
 });
 
 let shaCount = 0;

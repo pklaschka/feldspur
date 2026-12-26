@@ -4,7 +4,7 @@
  * Source Sans 3 and Source Serif 4: © 2023 Adobe (http://www.adobe.com/), with Reserved Font Name ‘Source’.
  * License: SIL Open Font License 1.1 (https://openfontlicense.org), allows embedding in documents.
  *
- * Belongs to the “Ausgeben” (export) step: `formatFontCSS` in `packages/media/src/viewer/html.ts` turns them into the
+ * Belongs to the export: `formatFontCSS` in `packages/media/src/viewer/html.ts` turns them into the
  * `@font-face` rules of the viewer file. Embedded because the viewer must not load anything (see `VIEWER_CSP` there).
  */
 /** A font style for the viewer. */

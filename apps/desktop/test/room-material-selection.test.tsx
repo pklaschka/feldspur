@@ -3,6 +3,7 @@
  * Choosing several files in the room “Material” (`apps/desktop/src/renderer/rooms/material/SelectionBar.tsx`): the
  * boxes in the rows and above a device's files, the bar that appears, and what it does to all chosen files at once.
  */
+import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
@@ -27,7 +28,7 @@ afterEach(() => {
 const getFileRow = (id: string) => document.querySelector(`main #file-${id}`)!;
 const getCheckbox = (id: string) => getFileRow(id).querySelector<HTMLInputElement>('input[type="checkbox"]')!;
 const getBar = () => document.querySelector('main section[aria-label="Auswahl"]');
-const count = () => getBar()?.querySelector('[role="status"]')?.textContent;
+const count = () => getBar()?.querySelector("output")?.textContent;
 const getBarButton = (text: string) =>
   [...getBar()!.querySelectorAll("button")].find((button) => button.textContent.startsWith(text));
 const openRoom = (calls: Parameters<typeof openApp>[2] = {}) =>
@@ -169,7 +170,7 @@ describe("the bar of chosen files", () => {
     await click(getCheckbox("v1"));
     await click(getCheckbox("v2"));
     await click(getBarButton("Aus dem Einsatz nehmen"));
-    await settle();
+    await act(settle);
     expect(removeSources).toHaveBeenCalledWith(["v1", "v2"]);
     expect(getBar()).toBeNull();
   });
@@ -189,7 +190,7 @@ describe("the bar of chosen files", () => {
       "Neues Gerät…",
     ]);
     await click(devices[0]);
-    await settle();
+    await act(settle);
     expect(moveSources).toHaveBeenCalledWith(["v1", "v2"], "recorder");
   });
 
@@ -205,7 +206,7 @@ describe("the bar of chosen files", () => {
     await click([...dialog.querySelectorAll('input[type="radio"]')].at(-1));
     await type(dialog.querySelector<HTMLInputElement>('input:not([type="radio"])')!, "Leihkamera");
     await click(dialog.querySelector('button[type="submit"]'));
-    await settle();
+    await act(settle);
     expect(moveSources).toHaveBeenCalledWith(["v1", "v2"], { newLabel: "Leihkamera" });
   });
 
@@ -223,7 +224,7 @@ describe("the bar of chosen files", () => {
     expect(getBarButton("Stapeln")).toBeUndefined();
     await click(getCheckbox("f3"));
     await click(getBarButton("Stapeln"));
-    await settle();
+    await act(settle);
     expect(stackPhotos).toHaveBeenCalledExactlyOnceWith(["f2", "f3"]);
     expect(getBar()).toBeNull();
   });
@@ -233,7 +234,7 @@ describe("the bar of chosen files", () => {
     await openRoom({ setSourcesKind });
     await click(getCheckbox("f14"));
     await click(getBarButton("Als Tagebuchseiten führen"));
-    await settle();
+    await act(settle);
     expect(setSourcesKind).toHaveBeenCalledWith(["f14"], "diary");
     await click(getCheckbox("f14"));
     await click(getCheckbox("v1"));

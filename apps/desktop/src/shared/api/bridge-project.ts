@@ -61,7 +61,7 @@ export interface ProjectApi {
   /** Removes a researcher; their devices stay and belong to nobody. An undo step. Reply: all researchers. */
   removeResearcher(id: string): Promise<ResearcherView[]>;
   /**
-   * Notes that a researcher was present at a session (= „Dabei waren“ in the session's details), or takes that back.
+   * Notes that a researcher was present at a session (= „Forschende im Feld“ in the session's details), or takes that back.
    * An undo step. Reply: all researchers.
    */
   setResearcherPresent(researcherId: string, sessionId: string, present: boolean): Promise<ResearcherView[]>;
@@ -141,7 +141,10 @@ export interface ProjectApi {
   setProjectDataset(dataset: DatasetInfo): Promise<DatasetInfo>;
   /** Save the field calendar of the chosen days as an SVG graphic (dialog); path or null on cancel. */
   saveFieldCalendar(days: CalendarDay[]): Promise<string | null>;
-  /** Show a file in the file manager. */
+  /**
+   * Show a file or folder in the file manager: only a path the main process named itself (the field calendar just
+   * saved, `formerSessionExportFolder`), passed back as it came; any other path is rejected.
+   */
   showInFolder(path: string): Promise<void>;
   /** Path of a file dropped via drag & drop. No IPC: the bridge answers this itself (`webUtils`). */
   getPathForFile(file: File): string;

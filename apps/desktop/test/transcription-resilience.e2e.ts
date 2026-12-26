@@ -15,17 +15,17 @@ import { DatabaseSync } from "node:sqlite";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright-core";
 import { step } from "./step.ts";
 
-const dir = mkdtempSync(join(tmpdir(), "feldspur-e2e-resilience-"));
-const materialDir = join(dir, "Material");
-mkdirSync(materialDir);
+const folder = mkdtempSync(join(tmpdir(), "feldspur-e2e-resilience-"));
+const materialFolder = join(folder, "Material");
+mkdirSync(materialFolder);
 const sandbox = process.env.CI || process.getuid?.() === 0 ? ["--no-sandbox"] : [];
-const env = { ...process.env, FELDSPUR_USER_DATA: join(dir, "Benutzerordner"), LANG: "de_DE.UTF-8", LANGUAGE: "de" };
+const env = { ...process.env, FELDSPUR_USER_DATA: join(folder, "Benutzerordner"), LANG: "de_DE.UTF-8", LANGUAGE: "de" };
 const logs: string[] = [];
 
 /** Starts the app with the test's project; called again for the restart. */
 async function launch(): Promise<{ app: ElectronApplication; page: Page }> {
   const startedApp = await electron.launch({
-    args: [".", join(dir, "Test.feldspur"), ...sandbox],
+    args: [".", join(folder, "Test.feldspur"), ...sandbox],
     cwd: join(import.meta.dirname, ".."),
     env,
   });
@@ -42,7 +42,7 @@ const RECORDING_SECONDS = 30;
 
 /** Runs ffmpeg on a made-up input and gives the path of the file it wrote. */
 function createFile(fileName: string, input: string, more: string[] = []): string {
-  const path = join(materialDir, fileName);
+  const path = join(materialFolder, fileName);
   execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-f", "lavfi", "-i", input, ...more, path]);
   return path;
 }
@@ -77,7 +77,7 @@ function expectEqual(found: unknown, expected: unknown, what: string): void {
 
 /** The project file held by another program: every change fails until it is let go. */
 function lockProjectFile(): { release: () => void } {
-  const otherProgram = new DatabaseSync(join(dir, "Test.feldspur"), { timeout: 5000 });
+  const otherProgram = new DatabaseSync(join(folder, "Test.feldspur"), { timeout: 5000 });
   otherProgram.exec("BEGIN IMMEDIATE");
   return {
     release: () => {
@@ -261,8 +261,8 @@ try {
 
   await step("Opening another project stores a line in work first, from outside and from the recent list", async () => {
     // Given: a second project, a copy of this one with the line as it is now
-    const openPath = join(dir, "Test.feldspur");
-    const otherPath = join(dir, "Anderes.feldspur");
+    const openPath = join(folder, "Test.feldspur");
+    const otherPath = join(folder, "Anderes.feldspur");
     const projectFile = new DatabaseSync(openPath);
     projectFile.exec(`VACUUM INTO '${otherPath}'`);
     projectFile.close();
@@ -332,6 +332,6 @@ try {
 } finally {
   if (logs.length) console.error(`Konsole:\n${logs.join("\n")}`);
   await app.close();
-  rmSync(dir, { recursive: true, force: true });
+  rmSync(folder, { recursive: true, force: true });
 }
 process.exit(failed ? 1 : 0);

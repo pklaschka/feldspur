@@ -43,10 +43,6 @@ describe("citation for Feldspur", () => {
       expect(bib).toContain(line);
     expect(bib.endsWith("}")).toBe(true);
   });
-
-  it("gives the doi.org address as the plain DOI", () => {
-    expect(formatCitation("doi", v050)).toBe(`https://doi.org/${ALL_VERSIONS_DOI}`);
-  });
 });
 
 describe("DOI of the version on Zenodo", () => {

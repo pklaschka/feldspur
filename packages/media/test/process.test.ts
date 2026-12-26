@@ -40,11 +40,11 @@ describe.skipIf(!hasFFmpeg())("runTool", () => {
     });
   });
 
-  it("cancels when the signal aborts", async () => {
+  it("cancels when the abortSignal aborts", async () => {
     // Given: an ffmpeg that renders silence endlessly
     const controller = new AbortController();
     const cancelledRun = runTool("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "anullsrc", "-f", "null", "-"], {
-      signal: controller.signal,
+      abortSignal: controller.signal,
     });
     // When: cancelled after 200 ms
     setTimeout(() => controller.abort(), 200);
@@ -52,8 +52,8 @@ describe.skipIf(!hasFFmpeg())("runTool", () => {
     await expect(cancelledRun).rejects.toMatchObject({ name: "AbortError" });
   });
 
-  it("rejects immediately when the signal is already aborted", async () => {
-    await expect(runTool("ffprobe", ["-version"], { signal: AbortSignal.abort() })).rejects.toMatchObject({
+  it("rejects immediately when the abortSignal is already aborted", async () => {
+    await expect(runTool("ffprobe", ["-version"], { abortSignal: AbortSignal.abort() })).rejects.toMatchObject({
       name: "AbortError",
     });
   });
@@ -84,9 +84,9 @@ describe.skipIf(!hasFFmpeg())("runTool", () => {
 describe.skipIf(process.platform === "win32")("runTool on cancellation", () => {
   it("rejects only once the process has really ended", async () => {
     // Given: a stand-in ffmpeg that takes 0.3 s when terminating and then writes a marker
-    const dir = mkdtempSync(join(tmpdir(), "feldspur-process-"));
-    const marker = join(dir, "beendet");
-    const fake = join(dir, "langsam.sh");
+    const folder = mkdtempSync(join(tmpdir(), "feldspur-process-"));
+    const marker = join(folder, "beendet");
+    const fake = join(folder, "langsam.sh");
     writeFileSync(
       fake,
       `#!/bin/sh\ntrap 'sleep 0.3; echo x > "${marker}"; exit 143' TERM\nwhile :; do sleep 0.05; done\n`,
@@ -95,7 +95,7 @@ describe.skipIf(process.platform === "win32")("runTool on cancellation", () => {
     setToolPaths({ ffmpeg: fake });
     // When: cancelled after 200 ms
     const controller = new AbortController();
-    const cancelledRun = runTool("ffmpeg", [], { signal: controller.signal });
+    const cancelledRun = runTool("ffmpeg", [], { abortSignal: controller.signal });
     setTimeout(() => controller.abort(), 200);
     // Then: the cancellation only comes once the marker is written
     await expect(cancelledRun).rejects.toMatchObject({ name: "AbortError" });

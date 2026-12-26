@@ -1,6 +1,6 @@
 /**
  * Key figures of the overview: two tables over the chosen sessions, made to be copied into a methods section. The
- * first says what went in, the second what Feldspur outputs from it. The tables and their versions for the clipboard
+ * first says what went in, the second what Feldspur exports from it. The tables and their versions for the clipboard
  * (HTML, text, Markdown) are built by `apps/desktop/src/shared/methods-table.ts`; their wording is German until the
  * stage “Englisch”, like the export itself.
  */
@@ -18,6 +18,7 @@ import {
   formatSoftwareLine,
   type MethodsTable,
 } from "../../shared/methods-table.ts";
+import { HELP_COMMANDS, useCommandInfo } from "../commands/index.ts";
 import { useErrorToast } from "../errors/index.ts";
 import { usePlatform } from "../platform/index.ts";
 import { Button, cx, LinkButton, Sheet, Table } from "../ui/index.ts";
@@ -74,7 +75,7 @@ function useMethodsTablesCopy(
 /**
  * The sheet “Kennwerte für den Methodenteil” on the overview: two tables over the sessions that have a tick in the
  * field calendar, made to be copied into the methods section of a paper. The first says what went in (sources,
- * durations), the second what Feldspur outputs from it. Buttons copy them as tables for a word processor or as
+ * durations), the second what Feldspur exports from it. Buttons copy them as tables for a word processor or as
  * Markdown. Without a ticked session the sheet says how to choose one.
  *
  * @param props.sessionCount Number of all sessions of the project.
@@ -107,7 +108,7 @@ export function Metrics(props: {
           <Plural
             comment="Key figures: below the heading when every session is ticked; #: how many sessions"
             value={sessionCount}
-            one="zu # Einsatz"
+            one="zu einem Einsatz"
             other="zu allen # Einsätzen"
           />
         ) : (
@@ -134,7 +135,14 @@ function MethodsTables(props: { methodsTables: readonly MethodsTable[]; software
   return (
     <div className={styles.metrics}>
       {props.methodsTables.map((methodsTable) => (
-        <MethodsTableView key={methodsTable.caption} methodsTable={methodsTable} />
+        <div key={methodsTable.caption} className={styles.tableWithFootnotes}>
+          <MethodsTableView methodsTable={methodsTable} />
+          {methodsTable.footnotes.map((footnote) => (
+            <p key={footnote} className={styles.footnote}>
+              {footnote}
+            </p>
+          ))}
+        </div>
       ))}
       <p className={styles.softwareLine}>{props.softwareLine}</p>
     </div>
@@ -168,10 +176,11 @@ function CopyButtons(props: { disabled: boolean; onCopy: (copyFormat: CopyFormat
   );
 }
 
-/** What the numbers are, and the way to the handbook's sample text. */
+/** What the numbers are, the way to the handbook's sample text, and the citation of Feldspur itself. */
 function MetricsFooter() {
   const platform = usePlatform();
   const showErrorToast = useErrorToast();
+  const citeCommand = useCommandInfo(HELP_COMMANDS.cite);
   return (
     <p className={styles.footer}>
       <Trans>Feldspur zählt und misst den jetzigen Stand im Projekt, es bewertet nicht.</Trans>{" "}
@@ -179,6 +188,10 @@ function MetricsFooter() {
         <Trans comment="Link below the key figures: opens the handbook's sample text for a methods section in the browser">
           Mustertext im Handbuch
         </Trans>
+      </LinkButton>
+      {" · "}
+      <LinkButton disabled={!citeCommand.active} onClick={citeCommand.run}>
+        {citeCommand.label}
       </LinkButton>
     </p>
   );
@@ -188,8 +201,7 @@ function MetricsFooter() {
 function CopyStatus(props: { copyOutcome: CopyOutcome }) {
   const { copyOutcome } = props;
   return (
-    <p
-      role="status"
+    <output
       className={cx(copyOutcome && styles.copyStatus)}
       data-failed={copyOutcome === "failed" || undefined}
       data-visually-hidden={!copyOutcome || undefined}
@@ -201,7 +213,7 @@ function CopyStatus(props: { copyOutcome: CopyOutcome }) {
       {copyOutcome === "failed" && (
         <Trans>Kopieren hat nicht geklappt. Markiere die Tabellen und kopiere sie von Hand.</Trans>
       )}
-    </p>
+    </output>
   );
 }
 

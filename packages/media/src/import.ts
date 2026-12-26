@@ -200,7 +200,7 @@ export interface ScanOptions {
   /** Time zone of the session: time values marked as UTC count for `found` in this zone's date and time. */
   timeZone?: string;
   /** Cancel: scanPaths then throws an AbortError and returns nothing. */
-  signal?: AbortSignal;
+  abortSignal?: AbortSignal;
   /** Files already read completely; a second attempt takes them over as long as they are unchanged. */
   cache?: ScanCache;
   /**
@@ -258,7 +258,7 @@ const getErrorReason = (error: unknown) => {
 
 /** Collect a file or folder (with all subfolders) into `out`; `found` reports each find for the progress. */
 async function walk(path: string, out: Listed[], options: ScanOptions, found: () => void): Promise<void> {
-  options.signal?.throwIfAborted();
+  options.abortSignal?.throwIfAborted();
   let stats;
   try {
     stats = await stat(path);
@@ -372,7 +372,7 @@ function getTimeEvidence(fileName: string, probe: MediaProbe | null, exif: Image
 /** Read one file: kind, metadata, time evidence, device guess and checksum (the whole file is read). */
 export async function inspectFile(
   path: string,
-  options: { signal?: AbortSignal; onBytes?: (bytes: number) => void } = {},
+  options: { abortSignal?: AbortSignal; onBytes?: (bytes: number) => void } = {},
 ): Promise<ImportCandidate> {
   const fileName = basename(path);
   const stats = await stat(path);
@@ -384,12 +384,12 @@ export async function inspectFile(
 
   if (kind === "video" || kind === "audio") {
     try {
-      probe = await probeMedia(path, { signal: options.signal });
+      probe = await probeMedia(path, { abortSignal: options.abortSignal });
       // Video extension, but only an audio track: treat as an audio recording.
       if (kind === "video" && !probe.hasVideo && probe.hasAudio) kind = "audio";
       if (probe.durationMs === null) warnings.push("durationUnreadable");
     } catch (error) {
-      options.signal?.throwIfAborted();
+      options.abortSignal?.throwIfAborted();
       log("collect", `${fileName}: ffprobe: ${getErrorLine(error)}`);
       // Without ffprobe nothing is damaged: that error goes on as it is.
       if (error instanceof FeldspurError && error.code === "media/process.toolNotStarted") throw error;
@@ -487,7 +487,7 @@ export async function scanPaths(paths: string[], options: ScanOptions = {}): Pro
     });
   };
   for (const [index, file] of files.entries()) {
-    options.signal?.throwIfAborted();
+    options.abortSignal?.throwIfAborted();
     const known = options.cache?.get(file);
     if (known) {
       log("collect", `unchanged since the last read, taken over: ${file.path}`);
@@ -503,14 +503,14 @@ export async function scanPaths(paths: string[], options: ScanOptions = {}): Pro
     log("collect", `reads ${file.path} (${logSize(file.size)})`);
     try {
       const candidate = await inspectFile(file.path, {
-        signal: options.signal,
+        abortSignal: options.abortSignal,
         onBytes: (bytesRead) => report(index, file.path, bytesRead),
       });
       options.cache?.set(file, candidate);
       out.push(candidate);
       log("collect", `  ${formatCandidate(candidate)}, ${logSince(fileStarted)}`);
     } catch (error) {
-      options.signal?.throwIfAborted();
+      options.abortSignal?.throwIfAborted();
       if (!options.onSkipped) throw error;
       log("collect", `skipped ${file.path}: ${getErrorReason(error)}`);
       // A damaged file keeps its own reason; anything else could not be read at all.
@@ -700,7 +700,7 @@ export interface SourceFileMetadata {
  */
 export async function rereadSource(
   source: Source,
-  options: { signal?: AbortSignal } = {},
+  options: { abortSignal?: AbortSignal } = {},
 ): Promise<SourceFileMetadata> {
   let probe: MediaProbe | null = null;
   let exif: ImageExif | null = null;

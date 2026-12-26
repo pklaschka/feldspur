@@ -14,6 +14,7 @@
  * `Source.volumeMode`, `volumeManualGainDb` and `isVolumeCompressed` (`packages/core/src/model.ts`); `getVolumeSetting`
  * is the one place that reads it from there.
  */
+import { roundToDecimals } from "./round.ts";
 import { toMilliseconds } from "./time.ts";
 import type { Source } from "./model.ts";
 
@@ -46,7 +47,7 @@ export const COMPRESSOR = {
   attackDurationMs: toMilliseconds({ milliseconds: 5 }),
   releaseDurationMs: toMilliseconds({ milliseconds: 250 }),
   /** 0.6 · |threshold| · (1 − 1/ratio), as Web Audio applies it itself; to a tenth of a dB. */
-  makeupDb: Math.round(0.6 * Math.abs(COMPRESSOR_THRESHOLD_DB) * (1 - 1 / COMPRESSOR_RATIO) * 10) / 10,
+  makeupDb: roundToDecimals(0.6 * Math.abs(COMPRESSOR_THRESHOLD_DB) * (1 - 1 / COMPRESSOR_RATIO), 1),
 } as const;
 /** Limiter at the end, so amplified peaks do not clip. */
 export const LIMIT_DB = -1;
@@ -104,7 +105,7 @@ export function getVolumeLevelDb(envelopeDb: ArrayLike<number>): number | null {
   if (audibleMeanDb === null) return null;
   const volumeLevelDb = getMeanPowerDb(envelopeDb, Math.max(SILENCE_GATE_DB, audibleMeanDb - RELATIVE_GATE_DB));
   // Rounded to a tenth of a dB, finer than anyone can hear.
-  return volumeLevelDb === null ? null : Math.round(volumeLevelDb * 10) / 10;
+  return volumeLevelDb === null ? null : roundToDecimals(volumeLevelDb, 1);
 }
 
 /**
@@ -121,7 +122,7 @@ export function getAppliedGainDb(volumeSetting: VolumeSetting, volumeLevelDb: nu
   // Automatic, but not measured yet: change nothing until the analysis has run.
   if (volumeLevelDb === null) return 0;
   const gainDb = VOLUME_TARGET_DB - volumeLevelDb;
-  return Math.round(Math.min(VOLUME_MAX_BOOST_DB, Math.max(VOLUME_MAX_CUT_DB, gainDb)) * 10) / 10;
+  return roundToDecimals(Math.min(VOLUME_MAX_BOOST_DB, Math.max(VOLUME_MAX_CUT_DB, gainDb)), 1);
 }
 
 /** Whether processing happens at all (otherwise pass the audio through unchanged). */

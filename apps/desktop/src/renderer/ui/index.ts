@@ -15,7 +15,7 @@ export { toCSSVars } from "./cssVars.ts";
 export { cx } from "./cx.ts";
 export { Field, FieldGroup } from "./Field.tsx";
 export { FilterChips } from "./FilterChips.tsx";
-export { Icon, ICON_NAMES } from "./Icon.tsx";
+export { Icon, ICON_NAMES, type IconName } from "./Icon.tsx";
 export { Select, TextArea, TextInput } from "./Input.tsx";
 export { Kbd } from "./Kbd.tsx";
 export { Magnifier } from "./Magnifier.tsx";

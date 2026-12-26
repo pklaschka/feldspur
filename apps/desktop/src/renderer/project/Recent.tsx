@@ -3,7 +3,7 @@
  * can be taken off the list (the file stays). A project whose file is gone stays listed and says so, so nobody wonders
  * where it went. The list itself is kept by the main process (`apps/desktop/src/main/recent.ts`).
  */
-import { useLingui } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useRef } from "react";
 import type { RecentProject } from "../../shared/api.ts";
@@ -173,18 +173,17 @@ function RecentProjectRow(props: {
  * its file is gone instead, when it is.
  */
 function OpenedWhen(props: { openedAt: string; isMissing: boolean }) {
-  const { i18n, t } = useLingui();
+  const { i18n } = useLingui();
   if (props.isMissing)
-    return t({
-      comment: "Recent projects: this project's file is no longer where it was",
-      message: "Datei nicht gefunden",
-    });
+    return <Trans comment="Recent projects: this project's file is no longer where it was">Datei nicht gefunden</Trans>;
   const openedTimeOrDay = formatTimeOrDay(props.openedAt, i18n.locale);
-  const openedText = openedTimeOrDay?.text ?? "";
-  return openedTimeOrDay?.isToday
-    ? t({
-        comment: "Recent projects: opened today at {openedText} (time of day, hh:mm)",
-        message: `heute, ${openedText}`,
-      })
-    : openedText;
+  if (!openedTimeOrDay) return null;
+  const openedText = openedTimeOrDay.text;
+  return openedTimeOrDay.isToday ? (
+    <Trans comment="Recent projects: opened today at {openedText} (time of day, hh:mm)">
+      heute, <time dateTime={props.openedAt}>{openedText}</time>
+    </Trans>
+  ) : (
+    <time dateTime={props.openedAt}>{openedText}</time>
+  );
 }

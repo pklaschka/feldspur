@@ -84,11 +84,11 @@ export function checkFFmpeg(ffmpeg) {
   const problems = Object.entries(gone).map(([kind, names]) => `${kind}: ${names.join(", ")}`);
   if (problems.length) return problems;
 
-  const dir = mkdtempSync(join(tmpdir(), "feldspur-ffcheck-"));
+  const folder = mkdtempSync(join(tmpdir(), "feldspur-ffcheck-"));
   try {
     const png = Buffer.from(PNG_BASE64, "base64");
-    writeFileSync(join(dir, "o00000.png"), png);
-    writeFileSync(join(dir, "o00001.png"), png);
+    writeFileSync(join(folder, "o00000.png"), png);
+    writeFileSync(join(folder, "o00001.png"), png);
     const run = (args) => {
       try {
         execFileSync(ffmpeg, ["-hide_banner", "-loglevel", "error", "-y", ...args], { stdio: "pipe" });
@@ -104,18 +104,26 @@ export function checkFFmpeg(ffmpeg) {
       "-framerate",
       "1",
       "-i",
-      join(dir, "o%05d.png"),
+      join(folder, "o%05d.png"),
       "-filter_complex",
       "[1:v]null[o1];[0:v][o1]overlay=0:0:eof_action=repeat[out]",
       "-map",
       "[out]",
       "-c:v",
       "mpeg4",
-      join(dir, "einblendung.mp4"),
+      join(folder, "einblendung.mp4"),
     ]);
-    run(["-i", join(dir, "o00000.png"), "-vf", "scale='min(1000,iw)':-2", "-frames:v", "1", join(dir, "still.jpg")]);
+    run([
+      "-i",
+      join(folder, "o00000.png"),
+      "-vf",
+      "scale='min(1000,iw)':-2",
+      "-frames:v",
+      "1",
+      join(folder, "still.jpg"),
+    ]);
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(folder, { recursive: true, force: true });
   }
   return problems;
 }

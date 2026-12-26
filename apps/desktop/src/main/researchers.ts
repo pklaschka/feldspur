@@ -8,7 +8,7 @@ import type { ProjectStore, SourceKind } from "@feldspur/core";
 import { defineErrors, type ErrorsOf, input } from "@feldspur/core/errors";
 import { normalizeOrcid, isOrcidChecksumValid, parsePeople, getProjectDataset } from "@feldspur/media/dataset";
 import type { ResearcherInput, ResearcherView } from "../shared/api.ts";
-import { clipShort, getInitials, getPersonShort } from "./short.ts";
+import { clipShort, getInitials, getPersonShort } from "@feldspur/core/person-short";
 import { findDominantKind } from "./view-devices.ts";
 
 const E = defineErrors("main/researchers", {
@@ -23,7 +23,7 @@ export type ResearchersErrors = ErrorsOf<typeof E>;
  *
  * @returns The values as they are stored: trimmed, the short label filled from the name when left empty, the ORCID iD
  *   in four blocks.
- * @throws `nameMissing` without a name, `orcidInvalid` if the iD has the wrong form or check digit.
+ * @throws `nameMissing` without a name, `orcidInvalid` if the ORCID iD has the wrong form or check digit.
  */
 export function cleanResearcher(given: ResearcherInput): ResearcherInput {
   const name = given.name.trim();

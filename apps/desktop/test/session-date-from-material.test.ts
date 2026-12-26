@@ -13,14 +13,14 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { IPC, type HistoryResult, type IpcReply, type ProjectInfo, type SessionView } from "../src/shared/api.ts";
 import { fakeWebContents } from "./fake-webcontents.ts";
 
-const dir = mkdtempSync(join(tmpdir(), "feldspur-material-date-"));
+const folder = mkdtempSync(join(tmpdir(), "feldspur-material-date-"));
 const electron = vi.hoisted(() => ({ handlers: new Map<string, (...args: unknown[]) => unknown>() }));
 vi.mock("electron", () => ({
   app: {
-    getPath: () => dir,
+    getPath: () => folder,
     getVersion: () => "0.0.0",
     isPackaged: false,
-    getAppPath: () => dir,
+    getAppPath: () => folder,
     addRecentDocument: () => {},
   },
   ipcMain: {
@@ -57,7 +57,7 @@ let candidateCount = 0;
 function createRecordingCandidate(deviceLabel: string, startPlainDateTimeMs: PlainDateTimeMs): ImportCandidate {
   const fileName = `${deviceLabel}-${++candidateCount}.m4a`;
   return {
-    path: join(dir, fileName),
+    path: join(folder, fileName),
     fileName,
     sizeBytes: 1,
     sha256: candidateCount.toString(16).padStart(64, "0"),
@@ -103,11 +103,11 @@ const getSession = (sessionId: string) => requireStore().getSession(sessionId);
 
 beforeEach(() => {
   closeStore();
-  openStore(join(dir, `Projekt-${++projectCount}.feldspur`), { create: true });
+  openStore(join(folder, `Projekt-${++projectCount}.feldspur`), { create: true });
 });
 afterAll(() => {
   closeStore();
-  rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
 describe("a session created without a date", () => {

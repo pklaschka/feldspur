@@ -92,11 +92,15 @@
   .status {
     --row-padding: 6px; /* the same as a hit's, see `.searchResults` */
 
+    & > output {
+      display: block;
+    }
+
     /* Nothing found: the sentence stands in the place of the list. */
     &[data-state="nothing"] {
       padding: var(--space-4) var(--space-5) var(--space-5);
 
-      & > [role="status"] {
+      & > output {
         font-family: var(--font-reading);
         font-size: var(--text-title);
         font-weight: var(--weight-strong);
@@ -104,7 +108,7 @@
     }
 
     /* More hits than are listed: a quiet line below the list. */
-    &[data-state="cut"] > [role="status"] {
+    &[data-state="cut"] > output {
       border-block-start: var(--hairline) solid var(--line);
       padding: var(--row-padding) var(--space-4);
       color: var(--muted);

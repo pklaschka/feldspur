@@ -22,15 +22,14 @@ function formatViewMenuHtml(isApp: boolean): string {
 /** The bar above the session transcript: search, “läuft mit”, view, context and keys. */
 function formatSheetBarHtml(contextCount: number, isApp: boolean): string {
   return `    <div class="bar">
-      ${isApp ? `<h2 class="sheet-heading">Einsatztranskript</h2><span class="grow"></span><button class="button icon" id="search-button" type="button" data-viewer-action="focusSearch" aria-expanded="false" aria-controls="search" aria-label="Im Einsatztranskript suchen" title="Im Einsatztranskript suchen">${SEARCH_ICON}</button>` : ""}
-      <label class="search" id="search"${isApp ? " hidden" : ""}>${SEARCH_ICON}
+      <h2 class="sheet-heading">Einsatztranskript</h2><span class="grow"></span><button class="button icon" id="search-button" type="button" data-viewer-action="focusSearch" aria-expanded="false" aria-controls="search" aria-label="Im Einsatztranskript suchen" ${isApp ? 'title="Im Einsatztranskript suchen"' : formatKeyTooltipAttributes("Im Einsatztranskript suchen (/)", "Im Einsatztranskript suchen ", ["/"])}>${SEARCH_ICON}</button>
+      <label class="search" id="search" hidden>${SEARCH_ICON}
         <input type="search" id="search-query" placeholder="Im Text suchen" aria-label="Im Einsatztranskript suchen" autocomplete="off" spellcheck="false">
         <span class="count tabular-digits" id="search-count" aria-live="polite"></span>
       </label>
       <button class="button icon" id="search-previous" type="button" aria-label="Voriger Treffer" hidden>${formatSvg("m4 10 4-4 4 4")}</button>
       <button class="button icon" id="search-next" type="button" aria-label="Nächster Treffer" hidden>${formatSvg("m4 6 4 4 4-4")}</button>
-      ${isApp ? "" : '<span class="grow"></span>'}
-      <button class="button switch" id="follow" type="button" role="switch" aria-checked="true" data-viewer-action="toggleFollowing" ${isApp ? 'title="Das Einsatztranskript läuft beim Abspielen mit"' : formatKeyTooltipAttributes("Text läuft mit (T)", "Text läuft mit ", ["T"])}><span class="knob" aria-hidden="true"></span><span>${isApp ? "" : '<span class="wide-only">Text </span>'}läuft mit</span></button>
+      <button class="button switch" id="follow" type="button" role="switch" aria-checked="true" data-viewer-action="toggleFollowing" ${isApp ? 'title="Das Einsatztranskript läuft beim Abspielen mit"' : formatKeyTooltipAttributes("Text läuft mit (T)", "Text läuft mit ", ["T"])}><span class="knob" aria-hidden="true"></span><span>läuft mit</span></button>
 ${formatViewMenuHtml(isApp)}
       ${contextCount ? `<button class="button line" id="context-button" type="button" aria-expanded="false" aria-controls="context" data-viewer-action="toggleContext" ${isApp ? 'title="Kontextstücke daneben ein- oder ausblenden"' : formatKeyTooltipAttributes("Kontext (C)", "Kontext ", ["C"])}><span class="context-mark" aria-hidden="true">K</span>Kontext <span class="tabular-digits">${contextCount}</span></button>` : ""}
       <button class="button icon" id="keyboard-shortcuts-button" type="button"${isApp ? " hidden" : ""} aria-label="Tastenkürzel" ${formatKeyTooltipAttributes("Tastenkürzel (?)", "Tastenkürzel ", ["?"])}><svg class="svg-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4" width="13" height="8.5" rx="1.5"/><path d="M4 6.8h.01M6.7 6.8h.01M9.3 6.8h.01M12 6.8h.01M5 9.8h6"/></svg></button>
@@ -48,13 +47,17 @@ export interface SheetInput {
   isApp: boolean;
 }
 
+/** How the page is read; below the details of the session, and not on paper. */
+const USAGE_HINT_HTML =
+  '<div class="usage-hint">Am Rand steht die Uhrzeit. Ein Klick auf eine Zeile springt zur Stelle im Video.</div>';
+
 /** The session transcript with its bar, the notes that appear over it and the way back to the current line. */
 export function formatSheetHtml({ entriesHtml, meta, contextCount, isApp }: SheetInput): string {
   return `  <main class="sheet" id="sheet" data-follows="true" aria-label="Einsatztranskript">
 ${formatSheetBarHtml(contextCount, isApp)}
     <div class="scroll" id="scroll" tabindex="-1">
       <p class="filtered" id="filtered" hidden><span id="filtered-text"></span> <button class="context-ref" type="button" id="show-all">alle zeigen</button></p>
-      <div class="meta" id="meta"${isApp ? " hidden" : ""}>${meta.map((metaLine) => `<div>${escapeHtml(metaLine)}</div>`).join("")}</div>
+      <div class="meta" id="meta"${isApp ? " hidden" : ""}>${meta.map((metaLine) => `<div>${escapeHtml(metaLine)}</div>`).join("")}${USAGE_HINT_HTML}</div>
       <ol class="transcript" id="transcript" data-line-time="plain-time">
 ${entriesHtml}
       </ol>

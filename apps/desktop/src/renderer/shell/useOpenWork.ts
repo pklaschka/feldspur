@@ -1,6 +1,7 @@
+import type { I18n } from "@lingui/core";
 import { useLingui } from "@lingui/react/macro";
-import { useQuery } from "@tanstack/react-query";
-import type { SessionView } from "../../shared/api.ts";
+import { useQueries, useQuery } from "@tanstack/react-query";
+import type { ExportStatus, SessionView } from "../../shared/api.ts";
 import {
   countOpenWork,
   getExportStatusQuery,
@@ -17,6 +18,19 @@ export interface OpenWorkOfSession {
   groups: OpenWorkGroup[];
   /** What the groups stand for together (`countOpenWork`): the number on “10 offen”. */
   openCount: number;
+  /** The same count per room, by the room's id; a room with nothing open counts 0. */
+  openCountByRoomId: Readonly<Record<string, number>>;
+}
+
+/** Asks every room for what is still open in the session (`RoomEntry.getOpenWorkGroups`): pairs of room id and groups. */
+function getOpenWorkGroupsByRoom(
+  sessionView: SessionView,
+  exportStatus: ExportStatus | null | undefined,
+  i18n: I18n,
+): (readonly [roomId: string, OpenWorkGroup[]])[] {
+  const rooms: readonly RoomEntry[] = ROOMS;
+  const context = { locale: i18n.locale, i18n, exportStatus };
+  return rooms.map((room) => [room.id, room.getOpenWorkGroups?.(sessionView, context) ?? []] as const);
 }
 
 /**
@@ -34,8 +48,39 @@ export function useOpenWork(sessionId: string): OpenWorkOfSession | null {
     enabled: sessionView !== undefined,
   });
   if (!sessionView) return null;
-  const rooms: readonly RoomEntry[] = ROOMS;
-  const context = { locale: i18n.locale, i18n, exportStatus };
-  const groups = rooms.flatMap((room) => room.getOpenWorkGroups?.(sessionView, context) ?? []);
-  return { sessionView, groups, openCount: countOpenWork(groups) };
+  const groupsByRoom = getOpenWorkGroupsByRoom(sessionView, exportStatus, i18n);
+  const groups = groupsByRoom.flatMap(([, groupsOfRoom]) => groupsOfRoom);
+  const openCountByRoomId = Object.fromEntries(
+    groupsByRoom.map(([roomId, groupsOfRoom]) => [roomId, countOpenWork(groupsOfRoom)]),
+  );
+  return { sessionView, groups, openCount: countOpenWork(groups), openCountByRoomId };
+}
+
+/**
+ * How much is still open in each of the sessions, as their headers count it, for “Alle Einsätze ausgeben”.
+ *
+ * @param sessionIds The sessions; each has its whole view read, so ask only while the numbers are shown.
+ * @param isShown Whether the numbers are shown; otherwise nothing is asked for.
+ * @returns The numbers by session id; a session is missing until its view and the state of its export are read.
+ */
+export function useOpenWorkCounts(sessionIds: readonly string[], isShown: boolean): Readonly<Record<string, number>> {
+  const { i18n } = useLingui();
+  const platform = usePlatform();
+  const sessionViewResults = useQueries({
+    queries: sessionIds.map((sessionId) => ({ ...getSessionViewQuery(platform, sessionId), enabled: isShown })),
+  });
+  const exportStatusResults = useQueries({
+    queries: sessionIds.map((sessionId) => ({ ...getExportStatusQuery(platform, sessionId), enabled: isShown })),
+  });
+  return Object.fromEntries(
+    sessionIds.flatMap((sessionId, index) => {
+      const sessionView = sessionViewResults[index]?.data;
+      const exportStatusResult = exportStatusResults[index];
+      if (!sessionView || exportStatusResult?.isPending) return [];
+      const groups = getOpenWorkGroupsByRoom(sessionView, exportStatusResult?.data, i18n).flatMap(
+        ([, groupsOfRoom]) => groupsOfRoom,
+      );
+      return [[sessionId, countOpenWork(groups)]];
+    }),
+  );
 }

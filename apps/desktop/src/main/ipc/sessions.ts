@@ -4,7 +4,7 @@
  *
  * Counterparts in the UI (`apps/desktop/src/renderer/`): collecting in the room “Material”
  * (`rooms/material/collect.ts`), the menu on a file there (`rooms/material/FileMenu.tsx`) and the sessions of the
- * project (`project/useSessions.ts`, `project/SessionDetails.tsx`). The actual work is done by
+ * project (`project/useSessionMutations.ts`, `project/SessionDetails.tsx`). The actual work is done by
  * `scanPaths`/`applyImport` from `packages/media` and `../sources.ts`, `../session.ts`.
  */
 import { dialog } from "electron";
@@ -23,7 +23,7 @@ import {
   type PickKind,
   type SessionPatch,
 } from "../../shared/api.ts";
-import { getExportingSessionId } from "../export.ts";
+import { getExportingSessionId } from "../export-run.ts";
 import { updateSessionDateFromMaterial } from "../material-date.ts";
 import { createSession, updateSessionDetails } from "../session.ts";
 import { moveSourcesToSession, type SessionTarget } from "../session-move.ts";
@@ -132,7 +132,7 @@ async function scanForImport(sessionId: string, paths: string[], timeZone: strin
   try {
     const plan = await scanPaths(paths, {
       timeZone,
-      signal: controller.signal,
+      abortSignal: controller.signal,
       cache: scanCache,
       onSkipped: (path, error) => {
         skipped.push(error);

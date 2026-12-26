@@ -23,7 +23,7 @@ const getHwCalls = (file: string) => (existsSync(file) ? readFileSync(file, "utf
  * it then aborts with an assertion. The montage video is still created, without hardware decoding.
  */
 describe.skipIf(!hasFFmpeg() || process.platform === "win32")("Montage video without hardware decoding", () => {
-  let dir: string;
+  let folder: string;
   let store: ProjectStore;
   let sessionId: string;
   let calls: string;
@@ -32,17 +32,17 @@ describe.skipIf(!hasFFmpeg() || process.platform === "win32")("Montage video wit
   const before = getToolPaths();
 
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-hwaccel-"));
-    const raw = join(dir, "roh");
+    folder = mkdtempSync(join(tmpdir(), "feldspur-hwaccel-"));
+    const raw = join(folder, "roh");
     mkdirSync(raw);
     makeSyncVideo(join(raw, "C0001.MP4"), { seconds: 4, creationTime: "2026-09-14T08:18:47.000000Z" });
     store = ProjectStore.open(":memory:");
     sessionId = store.addSession({ title: "Ohne Treiber", date: "2026-09-14" }).id;
     applyImport(store, sessionId, await scanPaths([raw]));
     // An ffmpeg that crashes on -hwaccel like the static one on a computer without libva, otherwise the real one.
-    const fake = join(dir, "ffmpeg");
-    calls = join(dir, "aufrufe.txt");
-    broken = join(dir, "kaputt");
+    const fake = join(folder, "ffmpeg");
+    calls = join(folder, "aufrufe.txt");
+    broken = join(folder, "kaputt");
     writeFileSync(
       fake,
       `#!/bin/sh
@@ -69,7 +69,7 @@ exec ${quoteShell(before.ffmpeg)} "$@"
   afterAll(() => {
     setToolPaths(before);
     store?.close();
-    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("reports the actual error and keeps hardware decoding", { timeout: 120_000 }, async () => {
@@ -78,9 +78,9 @@ exec ${quoteShell(before.ffmpeg)} "$@"
     writeFileSync(broken, "");
     // When: the montage video is rendered, then the error of the run without hardware decoding comes back
     await expect(
-      renderMontage(sessionTranscript, join(dir, "kaputt.mp4"), {
-        workDir: join(dir, "a0"),
-        cacheDir: join(dir, "c0"),
+      renderMontage(sessionTranscript, join(folder, "kaputt.mp4"), {
+        workFolder: join(folder, "a0"),
+        cacheFolder: join(folder, "c0"),
       }),
     ).rejects.toThrow("Abschnitt kaputt");
     rmSync(broken);
@@ -95,24 +95,24 @@ exec ${quoteShell(before.ffmpeg)} "$@"
     async () => {
       // Given: an ffmpeg that crashes on -hwaccel, and no successful run without yet
       const sessionTranscript = createSessionTranscript(store, sessionId);
-      const out = join(dir, "montage.mp4");
+      const out = join(folder, "montage.mp4");
       const progress: number[] = [];
       // When: the montage video is rendered twice (the second time without cache)
       await renderMontage(sessionTranscript, out, {
-        workDir: join(dir, "a1"),
-        cacheDir: join(dir, "c1"),
+        workFolder: join(folder, "a1"),
+        cacheFolder: join(folder, "c1"),
         onProgress: (done) => progress.push(done),
       });
       const first = getHwCalls(calls);
-      await renderMontage(sessionTranscript, join(dir, "again.mp4"), {
-        workDir: join(dir, "a2"),
-        cacheDir: join(dir, "c2"),
+      await renderMontage(sessionTranscript, join(folder, "again.mp4"), {
+        workFolder: join(folder, "a2"),
+        cacheFolder: join(folder, "c2"),
       });
       // Then: both videos are created completely, and only the first run tried hardware decoding
       expect(first).toBe(1);
       expect(getHwCalls(calls)).toBe(first);
       expect(progress.at(-1)).toBeGreaterThanOrEqual(4);
-      for (const fileName of [out, join(dir, "again.mp4")]) {
+      for (const fileName of [out, join(folder, "again.mp4")]) {
         const seconds = Number(
           execFileSync("ffprobe", [
             "-v",

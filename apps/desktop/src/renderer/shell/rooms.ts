@@ -8,7 +8,7 @@ import type { ComponentType } from "react";
 import type { SessionView } from "../../shared/api.ts";
 import type { OpenWorkContext, OpenWorkGroup } from "../platform/index.ts";
 import { getMaterialOpenWorkGroups, MaterialRoom } from "../rooms/material/index.ts";
-import { getOutputOpenWorkGroups, OutputRoom } from "../rooms/output/index.ts";
+import { getExportOpenWorkGroups, ExportRoom } from "../rooms/export/index.ts";
 import { PreviewRoom } from "../rooms/preview/index.ts";
 import {
   TIMELINE_TASKS,
@@ -64,7 +64,10 @@ export interface RoomEntry {
    * for new lines): a row of its own at the end of the room's keys on the sheet “Alle Tasten”.
    */
   keySheetHint?: { keys: MessageDescriptor; label: MessageDescriptor };
-  /** The room's page, below the session's header; it loads the session's view itself. */
+  /**
+   * The room's page, below the session's header; it loads the session's view itself. What is open in the other rooms
+   * it reads with `useSessionOpenWork` (`platform`).
+   */
   Component: ComponentType<{ sessionId: string }>;
 }
 
@@ -180,7 +183,7 @@ export const ROOMS = [
     Component: PreviewRoom,
   },
   {
-    id: "output",
+    id: "export",
     label: msg`Ausgabe`,
     onward: {
       label: msg({ comment: "Button in the header: leads on to the next room", message: "Weiter zur Ausgabe" }),
@@ -193,8 +196,8 @@ export const ROOMS = [
       comment: "Half a sentence after a room's name on what happens there",
       message: "Einsatztranskript und Montagevideo erstellen",
     }),
-    getOpenWorkGroups: getOutputOpenWorkGroups,
-    Component: OutputRoom,
+    getOpenWorkGroups: getExportOpenWorkGroups,
+    Component: ExportRoom,
   },
   // lingui-reset
 ] as const satisfies readonly RoomEntry[];

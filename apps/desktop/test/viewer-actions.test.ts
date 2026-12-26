@@ -10,9 +10,11 @@
  */
 import { ProjectStore } from "@feldspur/core";
 import { createSessionTranscript, getViewerParts, type getViewerData } from "@feldspur/media";
+import { CLOCK_WORD_ON_SCREEN } from "@feldspur/media/clock-word";
 import { runViewer, type ViewerHandle, type ViewerHost, type ViewerViewState } from "@feldspur/media/viewer-runtime";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi, type MockInstance } from "vite-plus/test";
 import { readMp4Audio } from "../../../packages/media/src/viewer/mp4-audio.ts";
+import { shouldForwardKeyToApp } from "../src/renderer/rooms/preview/embeddedViewer/page/keyForwarding.ts";
 import { formatSessionEdges } from "../../../packages/media/src/viewer/viewer-data.ts";
 import { getHighlightedTexts, stubHighlights } from "./stand-in-highlights.ts";
 
@@ -192,8 +194,9 @@ function showViewer(
   lineSecondsList: readonly number[] = LINE_SECONDS,
   diaryEntryReferredRanges: ViewerData["diaryEntryReferredRanges"] = [DIARY_ENTRY_REFERRED_RANGE],
   firstLineText = "Zeile 1",
+  fileOnlyHtml = "",
 ): ShownViewer {
-  document.body.innerHTML = getAppBodyHtml();
+  document.body.innerHTML = getAppBodyHtml() + fileOnlyHtml;
   const segments = SEGMENTS_BY_CUT[cut];
   const [sessionStartText, sessionEndText] = formatSessionEdges(
     segments.map(({ c0, c1 }) => ({ startPlainDateTimeMs: c0, endPlainDateTimeMs: c1 })),
@@ -328,16 +331,17 @@ describe("Viewer: buttons « » and the timeline", () => {
       { m0: 1097, m1: 20_000, c0: getPlainDateTimeMsAt(10, 25), c1: getPlainDateTimeMsAt(11, 0, 16) },
     ]);
     expect(document.querySelector<HTMLElement>("#marks .diary-entry-referred-range")!.title).toBe(
-      "Tagebucheintrag bezieht sich auf 10:25–11:00",
+      "Tagebucheintrag bezieht sich auf 10:25–11:00\u00a0Uhr",
     );
   });
 
   it("puts the text right in browsers that never say that scrolling ended", () => {
-    // Given: a text pane 1000 px high; the DOM stand-in has no `scrollend`, like Safari before 26.2
+    // Given: a text pane 1000 px high, scrolled down; the DOM stand-in has no `scrollend`, like Safari before 26.2
     vi.useFakeTimers({ toFake: ["setTimeout"] });
     const { viewer } = showViewer();
     const scroller = getElement("scroll");
     vi.spyOn(scroller, "clientHeight", "get").mockReturnValue(1000);
+    scroller.scrollTop = 300;
     const scrollTo = vi.spyOn(scroller, "scrollTo").mockImplementation(() => {});
     // When: the text scrolls smoothly to the next line, but does not arrive
     viewer.seek(60, { shouldFollow: true });
@@ -356,7 +360,7 @@ describe("Viewer: buttons « » and the timeline", () => {
       "E2",
     ]);
     expect(document.querySelector("#episodes .segment.episode")!.getAttribute("title")).toBe(
-      "Episode 1: 09:57:30–10:57:30",
+      "Episode 1: 09:57:30–10:57:30\u00a0Uhr",
     );
     expect(getDeviceTrackRow(0).querySelector(".reference-clock-mark")?.textContent).toBe("Referenzuhr");
     expect(getDeviceTrackRow(1).querySelector(".reference-clock-mark")).toBeNull();
@@ -364,7 +368,7 @@ describe("Viewer: buttons « » and the timeline", () => {
     const diaryEntryReferredRange = document.querySelector<HTMLElement>("#marks .diary-entry-referred-range")!;
     expect(Number.parseFloat(diaryEntryReferredRange.style.left)).toBeCloseTo(6.667, 2);
     expect(Number.parseFloat(diaryEntryReferredRange.style.width)).toBeCloseTo(10, 2);
-    expect(diaryEntryReferredRange.title).toBe("Tagebucheintrag bezieht sich auf 10:07–10:22");
+    expect(diaryEntryReferredRange.title).toBe("Tagebucheintrag bezieht sich auf 10:07–10:22\u00a0Uhr");
   });
 
   it("marks one current line also after its kind was hidden and shown again", () => {
@@ -380,6 +384,19 @@ describe("Viewer: buttons « » and the timeline", () => {
     viewer.seek(450);
     expect(getCurrentLineIndexes()).toEqual(["2"]);
   });
+
+  it.each`
+    lineSecondsList | sentence
+    ${[60]}         | ${"1 Zeile ist ausgeblendet."}
+    ${[60, 120]}    | ${"2 Zeilen sind ausgeblendet."}
+  `(
+    "says “$sentence” when their kind is hidden",
+    ({ lineSecondsList, sentence }: { lineSecondsList: number[]; sentence: string }) => {
+      showViewer("realtime", {}, lineSecondsList);
+      document.querySelector<HTMLInputElement>('#chips input[data-k="line"]')!.click();
+      expect(getElement("filtered-text").textContent).toBe(sentence);
+    },
+  );
 
   it("shows the speed with a decimal place", () => {
     const { viewer } = showViewer();
@@ -402,21 +419,21 @@ describe("Viewer: time of day field", () => {
     ${"realtime"}  | ${"105910"}   | ${3700.5}       | ${"10:59:10"}  | ${""}
     ${"realtime"}  | ${"1105"}     | ${4050}         | ${"11:05:00"}  | ${""}
     ${"realtime"}  | ${"0957"}     | ${0}            | ${"09:57:30"}  | ${""}
-    ${"realtime"}  | ${"905"}      | ${0}            | ${"09:57:30"}  | ${"Der Einsatz läuft von 09:57 bis 12:27."}
-    ${"realtime"}  | ${"1305"}     | ${9000}         | ${"12:27:30"}  | ${"Der Einsatz läuft von 09:57 bis 12:27."}
-    ${"episodes"}  | ${"1105"}     | ${3605}         | ${"11:27:30"}  | ${"11:05 liegt in einer Zwischenzeit. Weiter bei 11:27."}
+    ${"realtime"}  | ${"905"}      | ${0}            | ${"09:57:30"}  | ${"Der Einsatz läuft von 09:57 bis 12:27 Uhr."}
+    ${"realtime"}  | ${"1305"}     | ${9000}         | ${"12:27:30"}  | ${"Der Einsatz läuft von 09:57 bis 12:27 Uhr."}
+    ${"episodes"}  | ${"1105"}     | ${3605}         | ${"11:27:30"}  | ${"11:05 Uhr liegt in einer Zwischenzeit. Weiter bei 11:27 Uhr."}
     ${"episodes"}  | ${"1127"}     | ${3605}         | ${"11:27:30"}  | ${""}
     ${"episodes"}  | ${"1130"}     | ${3755}         | ${"11:30:00"}  | ${""}
     ${"overnight"} | ${"0030"}     | ${5400}         | ${"00:30:00"}  | ${""}
     ${"overnight"} | ${"2330"}     | ${1800}         | ${"23:30:00"}  | ${""}
-    ${"realtime"}  | ${"095700"}   | ${0}            | ${"09:57:30"}  | ${"Der Einsatz läuft von 09:57 bis 12:27."}
-    ${"short"}     | ${"0900"}     | ${0}            | ${"10:00:10"}  | ${"Der Einsatz läuft von 10:00:10 bis 10:00:30."}
-    ${"overnight"} | ${"0200"}     | ${7200}         | ${"01:00:00"}  | ${"Der Einsatz läuft von 14.09. 23:00 bis 15.09. 01:00."}
-    ${"overnight"} | ${"2200"}     | ${0}            | ${"23:00:00"}  | ${"Der Einsatz läuft von 14.09. 23:00 bis 15.09. 01:00."}
-    ${"odd"}       | ${"1030"}     | ${4.007}        | ${"11:00:00"}  | ${"10:30 liegt in einer Zwischenzeit. Weiter bei 11:00."}
+    ${"realtime"}  | ${"095700"}   | ${0}            | ${"09:57:30"}  | ${"Der Einsatz läuft von 09:57 bis 12:27 Uhr."}
+    ${"short"}     | ${"0900"}     | ${0}            | ${"10:00:10"}  | ${"Der Einsatz läuft von 10:00:10 bis 10:00:30 Uhr."}
+    ${"overnight"} | ${"0200"}     | ${7200}         | ${"01:00:00"}  | ${"Der Einsatz läuft von 14.09. 23:00 bis 15.09. 01:00 Uhr."}
+    ${"overnight"} | ${"2200"}     | ${0}            | ${"23:00:00"}  | ${"Der Einsatz läuft von 14.09. 23:00 bis 15.09. 01:00 Uhr."}
+    ${"odd"}       | ${"1030"}     | ${4.007}        | ${"11:00:00"}  | ${"10:30 Uhr liegt in einer Zwischenzeit. Weiter bei 11:00 Uhr."}
     ${"twoDays"}   | ${"1115"}     | ${6305}         | ${"11:15:00"}  | ${""}
-    ${"twoDays"}   | ${"0900"}     | ${3605}         | ${"10:30:00"}  | ${"09:00 liegt in einer Zwischenzeit. Weiter bei 10:30."}
-    ${"overnight"} | ${"12"}       | ${0}            | ${"23:00:00"}  | ${"Der Einsatz läuft von 14.09. 23:00 bis 15.09. 01:00."}
+    ${"twoDays"}   | ${"0900"}     | ${3605}         | ${"10:30:00"}  | ${"09:00 Uhr liegt in einer Zwischenzeit. Weiter bei 10:30 Uhr."}
+    ${"overnight"} | ${"12"}       | ${0}            | ${"23:00:00"}  | ${"Der Einsatz läuft von 14.09. 23:00 bis 15.09. 01:00 Uhr."}
   `(
     "$cut: “$typedText” and Enter jumps to $positionSeconds s and shows $shownPlainTime",
     ({ cut, typedText, positionSeconds, shownPlainTime, toastText }) => {
@@ -481,6 +498,18 @@ describe("Viewer: time of day field", () => {
     // Then: the first click selects all, a second one only places the caret
     expect(clickIntoField()).toEqual([0, 8]);
     expect(clickIntoField()).toEqual([3, 3]);
+    // And: after a jump the field is full again, so the next click selects all once more
+    typePlainTime("1005");
+    expect(clickIntoField()).toEqual([0, 8]);
+  });
+
+  it("takes back the message about a wrong time once the next one is right", () => {
+    showViewer();
+    typePlainTime("17");
+    expect(getToastText()).toBe("Der Einsatz läuft von 09:57 bis 12:27 Uhr.");
+    typePlainTime("12");
+    expect(getToastText()).toBe("");
+    expect(getPlainTimeField().value).toBe("12:00:00");
   });
 
   it("plays and pauses with space, and shows the running time until someone types again", () => {
@@ -574,6 +603,40 @@ describe("Viewer: time of day field", () => {
     viewer.seek(6000);
     typePlainTime(shownPlainTimeString);
     expect(viewer.state.time).toBeCloseTo(positionSeconds, 3);
+  });
+});
+
+describe("Viewer: “Uhr” behind the time of day", () => {
+  it("stands beside the field, not in it, and in what is read out for the position", () => {
+    const { viewer } = showViewer();
+    viewer.seek(450);
+    expect(getPlainTimeField().value).toBe("10:05:00");
+    expect(getPlainTimeField().getAttribute("aria-label")).toBe("Uhrzeit");
+    expect(getPlainTimeField().parentElement!.querySelector("small")!.textContent).toBe("Uhr");
+    expect(getElement("seek").getAttribute("aria-valuetext")).toBe("10:05:00\u00a0Uhr, Video 0:07:30");
+    expect(getElement("back-text").textContent).toBe("· 10:05:00\u00a0Uhr");
+  });
+
+  it("is written by the script as the page's HTML writes it (`CLOCK_WORD_ON_SCREEN`)", () => {
+    // The script is embedded in the HTML file by its source text and cannot import the word: it carries a copy.
+    const { viewer } = showViewer();
+    viewer.seek(450);
+    expect(getElement("back-text").textContent).toBe(`· 10:05:00${CLOCK_WORD_ON_SCREEN}`);
+  });
+
+  it("stands in the copied position, behind a plain space", async () => {
+    const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+    onTestFinished(() => {
+      writeText.mockRestore();
+      // Copying puts the position into the address, where the next viewer would open.
+      history.replaceState(null, "", "#");
+    });
+    const { viewer } = showViewer();
+    viewer.seek(450);
+    getElement("copy").click();
+    await vi.waitFor(() =>
+      expect(writeText).toHaveBeenCalledWith("Test 14.09.2026 · 10:05:00 Uhr · #00:07:30-0# · FS-AAAA-BBBB-CCCC"),
+    );
   });
 });
 
@@ -841,6 +904,144 @@ describe("Viewer in the app: folded search", () => {
   });
 });
 
+describe("Viewer: space on a control", () => {
+  it.each`
+    focusedBy     | selector         | isPlaying
+    ${"pointer"}  | ${"#next-line"}  | ${true}
+    ${"pointer"}  | ${"#rate"}       | ${true}
+    ${"pointer"}  | ${"#follow"}     | ${true}
+    ${"pointer"}  | ${".lane .solo"} | ${true}
+    ${"keyboard"} | ${"#next-line"}  | ${false}
+    ${"keyboard"} | ${"#rate"}       | ${false}
+    ${"keyboard"} | ${"#follow"}     | ${false}
+    ${"keyboard"} | ${".lane .solo"} | ${false}
+  `("$selector, focused by $focusedBy: the video plays: $isPlaying", ({ focusedBy, selector, isPlaying }) => {
+    const { video } = showViewer();
+    const control = document.querySelector<HTMLElement>(selector)!;
+    // Given
+    if (focusedBy === "pointer") control.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    else pressKey("Tab");
+    control.focus();
+    // When
+    let isForwardedToApp: boolean | undefined;
+    control.addEventListener("keydown", (event) => (isForwardedToApp = shouldForwardKeyToApp(event)), { once: true });
+    const isTaken = pressKey(" ");
+    // Then: the video has the key, or it is left to the browser, which presses the control
+    expect(!video.paused).toBe(isPlaying);
+    expect(isTaken).toBe(isPlaying);
+    // And: the page around the viewer in the app reads the script's note of what brought the focus the same way
+    expect(isForwardedToApp).toBe(isPlaying);
+    // And: Firefox presses a button only when the key comes up
+    const keyUp = new KeyboardEvent("keyup", { key: " ", bubbles: true, cancelable: true });
+    control.dispatchEvent(keyUp);
+    expect(keyUp.defaultPrevented).toBe(isPlaying);
+  });
+});
+
+describe("Viewer: a picture enlarged", () => {
+  it.each`
+    circumstance                           | sourceAttribute                   | statusText
+    ${"says when a picture has come"}      | ${""}                             | ${"Das Bild ist geladen."}
+    ${"says nothing of one that is there"} | ${'src="data:image/png;base64,"'} | ${""}
+  `("$circumstance", ({ sourceAttribute, statusText }) => {
+    // Given: a line with a picture; in the app it has no address until it is drawn
+    const pictureHtml = `<button class="image" type="button"><img ${sourceAttribute} data-img="0" alt="F-001 · Stand"></button>`;
+    showViewer("realtime", {}, LINE_SECONDS, [], "Zeile 1", pictureHtml);
+    // When
+    document.querySelector<HTMLElement>("button.image")!.click();
+    // Then
+    expect(getElement("lightbox-status").textContent).toBe("");
+    // When: the picture has loaded
+    getElement("lightbox-image").querySelector("img")!.dispatchEvent(new Event("load"));
+    // Then
+    expect(getElement("lightbox-status").textContent).toBe(statusText);
+  });
+});
+
+describe("Viewer: closing a dialog beside it", () => {
+  const INSIDE = 300;
+  const BESIDE = 10;
+  it.each`
+    pressedAt | releasedAt | isOpen   | what
+    ${BESIDE} | ${BESIDE}  | ${false} | ${"a click beside it"}
+    ${INSIDE} | ${BESIDE}  | ${true}  | ${"text marked and let go beside it"}
+    ${BESIDE} | ${INSIDE}  | ${true}  | ${"pressed beside it, let go inside"}
+    ${INSIDE} | ${INSIDE}  | ${true}  | ${"a click on its own edge"}
+  `("$what: open afterwards: $isOpen", ({ pressedAt, releasedAt, isOpen }) => {
+    showViewer();
+    const dialog = getElement<HTMLDialogElement>("lightbox");
+    vi.spyOn(dialog, "getBoundingClientRect").mockReturnValue(new DOMRect(200, 200, 400, 400));
+    dialog.showModal();
+    // When: the browser reports press and release at different places as a click on the dialog itself
+    dialog.dispatchEvent(new MouseEvent("pointerdown", { clientX: pressedAt, clientY: pressedAt }));
+    dialog.dispatchEvent(new MouseEvent("click", { clientX: releasedAt, clientY: releasedAt }));
+    // Then
+    expect(dialog.open).toBe(isOpen);
+  });
+});
+
+describe("Viewer: full screen on a phone", () => {
+  it.each`
+    montage               | width   | height  | isLocked
+    ${"wider than tall"}  | ${1920} | ${1080} | ${true}
+    ${"taller than wide"} | ${1080} | ${1920} | ${false}
+  `("turns to landscape for a montage $montage: $isLocked", async ({ width, height, isLocked }) => {
+    // Given: a phone that refuses, as one with the rotation lock or an iPhone may; that must stay without consequence
+    const lock = vi.fn(() => Promise.reject(new DOMException("refused", "NotSupportedError")));
+    vi.stubGlobal("screen", { orientation: { lock } });
+    const { viewer, video } = showViewer();
+    Object.assign(video, { videoWidth: width, videoHeight: height });
+    getElement("video-stage").requestFullscreen = () => Promise.resolve();
+    // When
+    viewer.run("toggleFullscreen");
+    await Promise.resolve();
+    // Then
+    await Promise.resolve();
+    expect(lock.mock.calls).toEqual(isLocked ? [["landscape"]] : []);
+    expect(getToastText()).toBe("");
+  });
+});
+
+describe("Viewer: opening", () => {
+  /** Lays the lines far below the top edge of the text, as details of the session above them do. */
+  const layLinesBelowTheView = () =>
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      return new DOMRect(0, this.classList.contains("transcript-line") ? 500 : 0, 300, 20);
+    });
+
+  it.each`
+    hash        | hasScrolled | circumstance
+    ${""}       | ${false}    | ${"at the beginning the details above the first line stay in view"}
+    ${"#t=450"} | ${true}     | ${"an address with a position brings its line into view"}
+  `("$circumstance", ({ hash, hasScrolled }: { hash: string; hasScrolled: boolean }) => {
+    // Given: a page whose lines begin below the view
+    const layout = layLinesBelowTheView();
+    onTestFinished(() => {
+      layout.mockRestore();
+      location.hash = "";
+    });
+    location.hash = hash;
+    // When: it opens
+    showViewer();
+    // Then
+    expect(getElement("scroll").scrollTop > 0).toBe(hasScrolled);
+  });
+
+  it.each`
+    platform      | keyName
+    ${"MacIntel"} | ${"⌘"}
+    ${"Win32"}    | ${"Strg"}
+  `("names the key of the search as on $platform", ({ platform, keyName }: { platform: string; keyName: string }) => {
+    // Given: the list of the keys, which only the HTML file has
+    vi.spyOn(navigator, "platform", "get").mockReturnValue(platform);
+    onTestFinished(() => void vi.restoreAllMocks());
+    // When: the page opens
+    showViewer("realtime", {}, undefined, undefined, undefined, '<kbd id="search-modifier-key">Strg</kbd>');
+    // Then
+    expect(getElement("search-modifier-key").textContent).toBe(keyName);
+  });
+});
+
 describe("Viewer: context", () => {
   it("numbers the items in their order and, in the app, says how a reference gets there", () => {
     const bodyHtml = getAppBodyHtml();
@@ -1038,6 +1239,7 @@ describe("Viewer: what the search finds", () => {
     ${"a.b (50 %) <b>"}      | ${"(50 %) <b>"}            | ${["(50 %) <b>"]}
     ${"a.b, a-b"}            | ${"a.b"}                   | ${["a.b"]}
     ${"Zeile"}               | ${"\u0301"}                | ${[]}
+    ${"bis 10:58\u00a0Uhr"}  | ${"10:58 uhr"}             | ${["10:58\u00a0Uhr"]}
   `("“$typedText” in “$lineText” marks $markedTexts", ({ lineText, typedText, markedTexts }) => {
     showViewer("realtime", {}, [0], [], lineText);
     const searchQuery = getElement<HTMLInputElement>("search-query");

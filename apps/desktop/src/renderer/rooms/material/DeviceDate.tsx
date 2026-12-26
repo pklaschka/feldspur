@@ -89,7 +89,7 @@ function CorrectDayForm(props: {
   sessionView: SessionView;
   onDone: () => void;
 }) {
-  const { i18n, t } = useLingui();
+  const { t } = useLingui();
   const { device, clockPlainDateString } = props;
   const { session } = props.sessionView;
   const sessionChangeMutation = useSessionChangeMutation(session.id);
@@ -107,15 +107,10 @@ function CorrectDayForm(props: {
       onSuccess: props.onDone,
     });
   };
-  const clockDayText = formatDate(clockPlainDateString, i18n.locale);
   const correctionText = useCorrectionText(correctionDays ?? 0, device.sourceCount);
   return (
     <form id={props.id} className={styles.deviceDate} onSubmit={submitForm}>
-      <p>
-        <Trans comment="Wrong date of a device's clock; {clockDayText}: the day its clock shows for the earliest file">
-          Nach der Geräteuhr beginnt die erste Datei am <strong>{clockDayText}</strong>.
-        </Trans>
-      </p>
+      <ClockDaySentence clockPlainDateString={clockPlainDateString} />
       <Field
         label={t({ comment: "Wrong date of a device's clock: label of the date field", message: "Richtiger Tag" })}
         hint={correctionDays === null ? undefined : correctionText}
@@ -142,6 +137,23 @@ function CorrectDayForm(props: {
   );
 }
 
+/** The day on which the first file begins by the device's own clock, as the clock has it. */
+function ClockDaySentence({ clockPlainDateString }: { clockPlainDateString: string }) {
+  const { i18n } = useLingui();
+  const clockDayText = formatDate(clockPlainDateString, i18n.locale);
+  return (
+    <p>
+      <Trans comment="Wrong date of a device's clock; {clockDayText}: the day its clock shows for the earliest file">
+        Nach der Geräteuhr beginnt die erste Datei am{" "}
+        <strong>
+          <time dateTime={clockPlainDateString}>{clockDayText}</time>
+        </strong>
+        .
+      </Trans>
+    </p>
+  );
+}
+
 /**
  * What “Berichtigen” will do, for below the date field: how far the files move, or that nothing moves.
  *
@@ -161,11 +173,11 @@ function useCorrectionText(correctionDays: number, fileCount: number): string {
     ? t({
         comment:
           "Wrong date of a device's clock; {fileCount}: files of the device; {dayCount}: days they move to a later day",
-        message: `${plural(fileCount, { one: "# Datei des Geräts rückt", other: "Alle # Dateien des Geräts rücken" })} um ${plural(dayCount, { one: "# Tag", other: "# Tage" })} nach vorn.`,
+        message: `${plural(fileCount, { one: "# Datei des Geräts rückt", other: "Alle # Dateien des Geräts rücken" })} um ${plural(dayCount, { one: "einen Tag", other: "# Tage" })} nach vorn.`,
       })
     : t({
         comment:
           "Wrong date of a device's clock; {fileCount}: files of the device; {dayCount}: days they move to an earlier day",
-        message: `${plural(fileCount, { one: "# Datei des Geräts rückt", other: "Alle # Dateien des Geräts rücken" })} um ${plural(dayCount, { one: "# Tag", other: "# Tage" })} zurück.`,
+        message: `${plural(fileCount, { one: "# Datei des Geräts rückt", other: "Alle # Dateien des Geräts rücken" })} um ${plural(dayCount, { one: "einen Tag", other: "# Tage" })} zurück.`,
       });
 }

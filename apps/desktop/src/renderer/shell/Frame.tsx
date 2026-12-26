@@ -8,10 +8,11 @@ import { use, useEffect, useRef, useState, type ReactNode } from "react";
 import type { ProjectInfo } from "../../shared/api.ts";
 import { useCommand } from "../commands/index.ts";
 import { UnsavedChangesBandContext } from "../errors/index.ts";
-import { SessionActionsProvider } from "../project/index.ts";
+import { SessionActionsProvider, useProjectExportMessage } from "../project/index.ts";
 import { Resizer } from "../ui/index.ts";
 import { NAV_COMMANDS } from "./commands.ts";
 import { History } from "./History.tsx";
+import { leaveFocusedField } from "./leaveFocusedField.ts";
 import { RAIL_WIDTH, getStoredRailWidth, storeRailWidth } from "./place.ts";
 import { useReportedPlace } from "./useReportedPlace.ts";
 import { Rail } from "./Rail.tsx";
@@ -26,9 +27,9 @@ const MAIN_AREA_ID = "shell-main";
 /**
  * The frame around every page of an open project: the bar on the left with the project and its sessions (`Rail`), the
  * handle that resizes it, and next to it the page the address names. It also holds what belongs to the whole project
- * window: the skip link “Zum Inhalt springen”, undo and redo, the search (Ctrl+K), the session dialogs and the changes
- * the project file did not take, which each page shows in its band „Nicht gespeichert“. It remembers the last place
- * per project, so reopening the project leads back there.
+ * window: the skip link “Zum Inhalt springen”, the message when an export of all sessions has ended, undo and redo, the
+ * search (Ctrl+K), the session dialogs and the changes the project file did not take, which each page shows in its band
+ * „Nicht gespeichert“. It remembers the last place per project, so reopening the project leads back there.
  */
 export function Frame(props: { project: ProjectInfo; children: ReactNode }) {
   const { t } = useLingui();
@@ -38,6 +39,7 @@ export function Frame(props: { project: ProjectInfo; children: ReactNode }) {
   useCommand(NAV_COMMANDS.search, () => setIsSearchOpen(true));
   // Reopening the project leads back to where work stopped.
   useReportedPlace(props.project);
+  useProjectExportMessage();
   const unsavedChanges = useUnsavedChanges(props.project.path);
   return (
     <UnsavedChangesContext value={unsavedChanges}>
@@ -58,7 +60,10 @@ export function Frame(props: { project: ProjectInfo; children: ReactNode }) {
             <Rail
               project={props.project}
               width={railWidth}
-              onOverview={() => void navigate({ to: "/overview" })}
+              onOverview={() => {
+                const returnFocus = leaveFocusedField();
+                void navigate({ to: "/overview" }).then(returnFocus);
+              }}
               edge={
                 <Resizer
                   label={t({

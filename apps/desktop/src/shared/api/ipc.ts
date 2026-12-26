@@ -21,7 +21,7 @@ export type IpcReply<R> = { ok: true; value: R } | { ok: false; error: WireError
  * says where the handler is (files under `apps/desktop/src/main/ipc/`) and which step it belongs to:
  *
  * - `project.ts` (project, overview, history, dialogs, menu): `project:`, `citation:`, `clipboard:`, `history:`,
- *   `menu:`
+ *   `menu:`, `shell:`
  * - `researchers.ts` (researchers of the project and who was present at a session): `researchers:`
  * - `backups.ts` (listing and writing backups, opening one as a copy): `backup:`
  * - `sessions.ts` (session, collecting, arranging sources): `session:`, `import:`, `source:`, plus `device:rename`,
@@ -30,12 +30,13 @@ export type IpcReply<R> = { ok: true; value: R } | { ok: false; error: WireError
  * - `device-clock.ts` (syncing, device clocks): the remaining `device:`
  * - `review.ts` (reviewing, diary, context, notes): `episodes:`, `waveform:`, `note:`, `diary:`, `context:`
  * - `recording-transcript.ts` (transcript lines and their import): `recording-transcript:`
- * - `export.ts` (exporting, originals of a session): `export:`, `originals:`, `shell:`
- * - `originals.ts` (originals of the whole project, taking a new version): `originals:project`,
- *   `originals:check-project`, `originals:search-project`, `originals:accept-version`
+ * - `export.ts` (exporting, the defaults for it, checking an export folder): `export:`, `export-run:`,
+ *   `export-folder-check:`
+ * - `originals.ts` (originals of a session and of the whole project, taking a new version): `originals:`,
+ *   `file-check:`
  *
  * Channels ending in `…:progress`, `…:state` and `…-state` are messages from the main process to the UI, not calls.
- * `overlay:` and `still:` are request and reply when drawing for the montage video (`registerOverlayBridge`,
+ * `overlay:` and `image-ref-jpeg:` are request and reply when drawing for the montage video (`registerOverlayBridge`,
  * `apps/desktop/src/main/export-renderer-bridge.ts`), `window:` likewise when the window closes
  * (`apps/desktop/src/main/window-closing.ts`). The order of the entries has no meaning.
  */
@@ -166,26 +167,38 @@ export const IPC = {
   getHistoryState: "history:state",
   changeLog: "history:change-log",
   exportChangeLog: "history:export-change-log",
-  getSessionTranscriptPreview: "export:preview",
-  getExportStatus: "export:status",
-  getExportCard: "export:card",
-  openExportFile: "export:open-file",
   getProjectOverview: "project:overview",
   setProjectDataset: "project:set-dataset",
   saveFieldCalendar: "project:save-field-calendar",
   getSessionPreview: "export:session-preview",
-  setMontageFormat: "export:set-format",
+  logImageRefJPEGFailure: "export:log-image-ref-jpeg-failure",
+  getProjectExportDefaults: "export:defaults",
+  setProjectExportDefaults: "export:set-defaults",
+  chooseExportFolder: "export:choose-export-folder",
+  getMontageVideoBytesPerHour: "export:montage-video-bytes-per-hour",
+  getSessionExportOverview: "export:session-overview",
+  getExportStatus: "export:status",
+  openExportFile: "export:open-file",
+  showSessionExportFolder: "export:show-session-export-folder",
   exportSession: "export:run",
-  cancelExport: "export:cancel",
-  exportProgress: "export:progress",
+  getSessionExportOutcome: "export:session-outcome",
+  dismissSessionExportOutcome: "export:dismiss-session-outcome",
+  chooseOneTimeExportFolder: "export:choose-one-time-folder",
+  forgetOneTimeExportFolder: "export:forget-one-time-folder",
+  showPathToFix: "export:show-path-to-fix",
+  getExportRun: "export-run:running",
+  exportRun: "export-run:state",
+  cancelExportRun: "export-run:cancel",
+  getProjectExportOverview: "export:project-overview",
   exportProject: "export:project",
-  cancelProjectExport: "export:project-cancel",
-  projectExportProgress: "export:project-progress",
+  getProjectExportOutcome: "export:project-outcome",
+  dismissProjectExportOutcome: "export:dismiss-project-outcome",
   openProjectReadme: "export:project-open-readme",
+  showProjectExportFolder: "export:project-show-folder",
   overlayRequest: "overlay:request",
   overlayReply: "overlay:reply",
-  stillRequest: "still:request",
-  stillReply: "still:reply",
+  imageRefJPEGRequest: "image-ref-jpeg:request",
+  imageRefJPEGReply: "image-ref-jpeg:reply",
   showInFolder: "shell:show-in-folder",
   checkOriginals: "originals:check",
   searchOriginals: "originals:search",
@@ -197,9 +210,10 @@ export const IPC = {
   getFileCheckRun: "file-check:running",
   fileCheckRun: "file-check:state",
   cancelFileCheckRun: "originals:cancel",
-  checkFolder: "export:check-folder",
-  cancelFolderCheck: "export:cancel-check-folder",
-  folderCheckProgress: "export:check-folder-progress",
+  checkExportFolder: "export-folder-check:start",
+  getExportFolderCheckRun: "export-folder-check:running",
+  exportFolderCheckRun: "export-folder-check:state",
+  cancelExportFolderCheck: "export-folder-check:cancel",
 } as const;
 
 /**

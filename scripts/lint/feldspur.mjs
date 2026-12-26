@@ -674,6 +674,59 @@ const rules = {
     },
   },
 
+  "folder-not-dir": {
+    meta: { type: "suggestion", schema: [] },
+    create(context) {
+      const sourceCode = context.sourceCode ?? context.getSourceCode();
+      // “dir” as a part of its own: `dir`, `exportDir`, `getBackupDirs`, `EXPORT_DIR`, `by_dir`; not `direction`,
+      // `mkdir` or `Directory`.
+      const FOLDER_ABBREVIATION = /(?:(?<![A-Za-z])dir|Dir)s?(?![a-z])|(?<![A-Za-z])DIRS?(?![A-Za-z])/;
+      // Settings of tools that are called like this there: Vite, electron-builder.
+      const FOREIGN_KEYS = new Set(["outDir", "emptyOutDir", "projectDir"]);
+      const check = (node) => {
+        if (node?.type !== "Identifier" && node?.type !== "PrivateIdentifier") return;
+        if (!FOLDER_ABBREVIATION.test(node.name)) return;
+        const fixedName = node.name
+          .replace(/(?<![A-Za-z])dir(?=s?(?![a-z]))/g, "folder")
+          .replace(/Dir(?=s?(?![a-z]))/g, "Folder")
+          .replace(/(?<![A-Za-z])DIR(?=S?(?![A-Za-z]))/g, "FOLDER");
+        context.report({
+          node,
+          message: `\`${node.name}\`: a folder is called “folder” in names, not “dir”: \`${fixedName}\`, or what the folder is there (AGENTS.md, “Ein Ordner heißt in Namen \`folder\`”).`,
+        });
+      };
+      const checkMember = (node) => {
+        if (!node.computed) check(node.key);
+      };
+      return {
+        // Everything a file declares: variables, parameters, functions, classes, types. A name that is imported as it
+        // is exported comes from the other module or package; only an alias is ours.
+        "Program:exit"() {
+          for (const scope of sourceCode.scopeManager.scopes)
+            for (const variable of scope.variables)
+              for (const definition of variable.defs) {
+                const isAlias =
+                  definition.node.type !== "ImportSpecifier" ||
+                  definition.node.imported.name !== definition.node.local.name;
+                // A class has its name in its own scope a second time.
+                const isSecondClassName = definition.type === "ClassName" && scope.type === "class";
+                if (isAlias && !isSecondClassName) check(definition.name);
+              }
+        },
+        PropertyDefinition: checkMember,
+        MethodDefinition: checkMember,
+        TSPropertySignature: checkMember,
+        TSMethodSignature: checkMember,
+        Property(node) {
+          // In a pattern the key belongs to the object that is taken apart; a shorthand is reported where the name is
+          // declared.
+          if (node.parent.type === "ObjectExpression" && !node.shorthand && !FOREIGN_KEYS.has(node.key.name))
+            checkMember(node);
+        },
+      };
+    },
+  },
+
   "no-number-enum": {
     meta: { type: "suggestion", schema: [] },
     create(context) {

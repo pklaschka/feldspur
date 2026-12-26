@@ -7,13 +7,13 @@
  *
  * Feldspur does not copy originals: the project file remembers path, size and checksum (SHA-256) of each source. Used
  * by the view (`view.ts`, state per source), collecting (`ipc/sessions.ts`), the audio analysis (`ipc/sync.ts`) and
- * above all the export (`export.ts`, `ipc/export.ts`; in the UI `Originals.tsx`).
+ * above all the export (`export-preparation.ts`; in the UI `Originals.tsx`).
  */
 import { stat } from "node:fs/promises";
 import type { Id, ProjectStore, Source } from "@feldspur/core";
 import {
   checkSources,
-  exportVerdict,
+  getExportVerdict,
   findOriginals,
   HashCache,
   log,
@@ -21,6 +21,7 @@ import {
   getQuickFileCheck,
   verifyOriginal,
   type FileCheck,
+  type FileState,
   type Mismatch,
 } from "@feldspur/media";
 import type { FileCheckPhase, OriginalsCheck, OriginalsSearch } from "../shared/api.ts";
@@ -51,9 +52,19 @@ export function getQuickFileChecks(sources: Source[]): Map<Id, FileCheck> {
   return new Map(sources.map((source) => [source.id, getQuickFileCheck(source, hashCache)]));
 }
 
+/**
+ * What the check of the originals before an export will probably find, without reading the files: one that is there in
+ * its size and was not checked yet counts as unchanged.
+ */
+export function getExpectedOriginalStates(sources: Source[]): Map<Id, FileState> {
+  return new Map(
+    [...getQuickFileChecks(sources)].map(([sourceId, { state }]) => [sourceId, state === "unchecked" ? "ok" : state]),
+  );
+}
+
 /** Sort check results for the UI: what blocks the export and what is merely noticeable. */
 function summarize(sources: Source[], checks: FileCheck[], video: boolean): OriginalsCheck {
-  const { blocking, warnings } = exportVerdict(sources, checks, { video });
+  const { blocking, warnings } = getExportVerdict(sources, checks, { video });
   return {
     checks,
     blocking: blocking.map((check) => check.sourceId),
@@ -69,26 +80,13 @@ export async function checkOriginals(
     video: boolean;
     onProgress?: (done: number, total: number, fileName: string) => void;
     onBytes?: (done: number, total: number, fileName: string) => void;
-    signal?: AbortSignal;
+    abortSignal?: AbortSignal;
   },
 ): Promise<OriginalsCheck> {
   const sources = store.listSources(sessionId);
   const { video, ...rest } = options;
   const checks = await checkSources(sources, { cache: hashCache, ...rest });
   return summarize(sources, checks, video);
-}
-
-/**
- * Without reading the files: is anything missing that the export needs? Safeguard in the main process in case the UI
- * skipped the check.
- *
- * @returns Short labels of the sources the export cannot do without; empty when nothing blocks it.
- */
-export function exportBlockers(store: ProjectStore, sessionId: Id, video: boolean): string[] {
-  const sources = store.listSources(sessionId);
-  const states = getQuickFileChecks(sources);
-  const { blocking } = exportVerdict(sources, [...states.values()], { video });
-  return blocking.map((check) => sources.find((source) => source.id === check.sourceId)?.label ?? "?");
 }
 
 /** Ids of the sources the audio analysis has to skip, with the reason. */
@@ -129,10 +127,10 @@ export async function relinkFile(store: ProjectStore, sourceId: Id, path: string
 export async function searchOriginals(
   store: ProjectStore,
   sessionId: Id,
-  dir: string,
+  folder: string,
   onProgress?: (scannedCount: number, phase: FileCheckPhase, fileName: string) => void,
 ): Promise<OriginalsSearch> {
-  return searchOriginalsAmong(store, store.listSources(sessionId), dir, onProgress);
+  return searchOriginalsAmong(store, store.listSources(sessionId), folder, onProgress);
 }
 
 /**
@@ -142,7 +140,7 @@ export async function searchOriginals(
 export async function searchOriginalsAmong(
   store: ProjectStore,
   sources: Source[],
-  dir: string,
+  folder: string,
   onProgress?: (scannedCount: number, phase: FileCheckPhase, fileName: string) => void,
 ): Promise<OriginalsSearch> {
   // First the quick check (missing, size differs), then the checksum for the rest: otherwise an original of the same
@@ -151,7 +149,7 @@ export async function searchOriginalsAmong(
   const needingRelink = new Set(checks.filter((check) => NEEDS_RELINK.has(check.state)).map((check) => check.sourceId));
   const wanted = sources.filter((source) => needingRelink.has(source.id));
   if (!wanted.length) return { relinked: [], rejected: [], stillMissing: [], scannedCount: 0, truncated: false };
-  const findOriginalsResult = await findOriginals(wanted, dir, { cache: hashCache, onProgress });
+  const findOriginalsResult = await findOriginals(wanted, folder, { cache: hashCache, onProgress });
   if (findOriginalsResult.found.length) {
     store.history.record(`${RELINK_STEP}: ${findOriginalsResult.found.length}`, () => {
       for (const found of findOriginalsResult.found) store.updateSource(found.sourceId, { originalPath: found.path });

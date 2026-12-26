@@ -2,27 +2,12 @@
  * The session's scan pages (= „Scanseiten“) in its view (`view.ts`): every image or PDF page of every diary scan with
  * its label, what is entered for it, the entries framed on it and whether it is still open in the task “Tagebuch”.
  */
-import type { DiaryEntryView, ScanPageState, ScanPageView } from "../shared/api.ts";
+import { hasOpenWorkOnScanPage } from "@feldspur/core";
+import type { DiaryEntryView, ScanPageView } from "../shared/api.ts";
 import { getLabelledScanPageOf, type SessionViewBasis } from "./view-basis.ts";
 
 /** Key of a scan page in lookups: scan and page. */
 const toScanPageKey = (sourceId: string, scanPageIndex: number) => `${sourceId}#${scanPageIndex}`;
-
-/**
- * Open while the page has neither a frame nor is marked as empty, or while an entry “Mit Uhrzeit” begins on it without
- * a time.
- */
-function getScanPageState(
-  hasNoDiaryEntry: boolean,
-  diaryEntriesHere: readonly DiaryEntryView[],
-  beginsHere: (diaryEntry: DiaryEntryView) => boolean,
-): ScanPageState {
-  if (!diaryEntriesHere.length) return hasNoDiaryEntry ? "done" : "open";
-  const hasUntimedDiaryEntry = diaryEntriesHere.some(
-    (diaryEntry) => beginsHere(diaryEntry) && diaryEntry.kind === "timed" && diaryEntry.notedAtPlainTimeString === null,
-  );
-  return hasUntimedDiaryEntry ? "open" : "done";
-}
 
 /**
  * Every scan page of the session's diary scans, by scan (short label) and page.
@@ -62,7 +47,15 @@ export function getScanPageViews(basis: SessionViewBasis, diaryEntryViews: reado
         continuedDiaryEntryIds: diaryEntriesHere
           .filter((diaryEntry) => !beginsHere(diaryEntry))
           .map((diaryEntry) => diaryEntry.id),
-        state: getScanPageState(hasNoDiaryEntry, diaryEntriesHere, beginsHere),
+        state: hasOpenWorkOnScanPage(
+          hasNoDiaryEntry,
+          diaryEntriesHere.map((diaryEntry) => ({
+            beginsHere: beginsHere(diaryEntry),
+            lacksTime: diaryEntry.kind === "timed" && diaryEntry.notedAtPlainTimeString === null,
+          })),
+        )
+          ? "open"
+          : "done",
       };
     }),
   );

@@ -13,11 +13,11 @@ import { resolveTimeline } from "../src/resolve.ts";
 import { toPlainTimeString } from "../src/time.ts";
 import { getPlainDateTimeMsAt } from "./scenario.ts";
 
-let dir: string;
+let folder: string;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "feldspur-"));
+  folder = mkdtempSync(join(tmpdir(), "feldspur-"));
 });
-afterEach(() => rmSync(dir, { recursive: true, force: true }));
+afterEach(() => rmSync(folder, { recursive: true, force: true }));
 
 const fakeSha256 = (seedNumber: number) => seedNumber.toString(16).padStart(64, "0");
 
@@ -93,7 +93,7 @@ function seed(store: ProjectStore) {
 describe("Project file", () => {
   it("stores everything and reads it back the same after reopening", () => {
     // Given: a project with session, devices, sources, evidence, anchor and diary
-    const file = join(dir, "test.feldspur");
+    const file = join(folder, "test.feldspur");
     const store = ProjectStore.create(file, { name: "Markt" });
     const { session, audio, video, page } = seed(store);
     // When: it is closed and reopened
@@ -122,7 +122,7 @@ describe("Project file", () => {
   });
 
   it("forms episodes only on request and remembers the choice", () => {
-    const file = join(dir, "episoden.feldspur");
+    const file = join(folder, "episoden.feldspur");
     const store = ProjectStore.create(file, { name: "x" });
     const session = store.addSession({ title: "Markt", date: "2026-09-14" });
     // Then: a new session forms no episodes
@@ -208,7 +208,7 @@ describe("Project file", () => {
   });
 
   it("removes a source with evidence, anchors, frames and empty device", () => {
-    const store = ProjectStore.create(join(dir, "del.feldspur"), { name: "x" });
+    const store = ProjectStore.create(join(folder, "del.feldspur"), { name: "x" });
     const { session, cam, video, page, audio } = seed(store);
     // When: the camera's only video is removed, evidence, anchors and the empty camera disappear
     store.deleteSource(video.id);
@@ -302,9 +302,87 @@ describe("Project file", () => {
     store.close();
   });
 
+  it("lists the sessions of one day in the order they were created", () => {
+    const store = ProjectStore.open(":memory:");
+    for (const title of ["Nachmittag", "Abend", "Vormittag"]) store.addSession({ title, date: "2026-09-15" });
+    store.addSession({ title: "Vortag", date: "2026-09-14" });
+    expect(store.listSessions().map((session) => session.title)).toEqual([
+      "Vortag",
+      "Nachmittag",
+      "Abend",
+      "Vormittag",
+    ]);
+    store.close();
+  });
+
+  describe("the last export of a session", () => {
+    const EXPORT = {
+      files: ["a.docx"],
+      durationMs: 1000,
+      options: { video: false, resolve: false, mixAudio: true, realtime: true },
+      fingerprint: { version: 7, content: "x", originals: {} },
+    };
+
+    it.each`
+      situation                           | exports                                                                                           | lastExportFolder
+      ${"never exported"}                 | ${[]}                                                                                             | ${null}
+      ${"two folders, both finished"}     | ${[{ folder: "/A", day: 16 }, { folder: "/B", day: 17 }]}                                         | ${"/B"}
+      ${"the newer one was not finished"} | ${[{ folder: "/A", day: 16 }, { folder: "/B", day: 17, isIncomplete: true }]}                     | ${"/A"}
+      ${"none was finished"}              | ${[{ folder: "/A", day: 16, isIncomplete: true }, { folder: "/B", day: 17, isIncomplete: true }]} | ${"/B"}
+    `(
+      "is the newest finished one, otherwise the newest: $situation",
+      ({
+        exports,
+        lastExportFolder,
+      }: {
+        exports: { folder: string; day: number; isIncomplete?: boolean }[];
+        lastExportFolder: string | null;
+      }) => {
+        const store = ProjectStore.open(":memory:");
+        const session = store.addSession({ title: "Testmarkt", date: "2026-09-14" });
+        for (const { folder: exportFolder, day, isIncomplete = false } of exports)
+          store.saveExportRecord({
+            ...EXPORT,
+            sessionId: session.id,
+            folder: exportFolder,
+            exportedAt: `2026-09-${day}T09:00:00.000Z`,
+            isIncomplete,
+          });
+        expect(store.getExportRecord(session.id)?.folder ?? null).toBe(lastExportFolder);
+        store.close();
+      },
+    );
+
+    it("leaves out an export whose stored state cannot be read, and keeps the others", () => {
+      // Given: two exports, one of them with a fingerprint no version of Feldspur wrote
+      const file = join(folder, "a.feldspur");
+      const store = ProjectStore.create(file, { name: "A" });
+      const session = store.addSession({ title: "Testmarkt", date: "2026-09-14" });
+      for (const [exportFolder, day] of [
+        ["/A", 16],
+        ["/B", 17],
+      ] as const)
+        store.saveExportRecord({
+          ...EXPORT,
+          sessionId: session.id,
+          folder: exportFolder,
+          exportedAt: `2026-09-${day}T09:00:00.000Z`,
+        });
+      store.close();
+      const db = new Database(file);
+      db.prepare("UPDATE export_records SET fingerprint = '[]' WHERE folder = '/B'").run();
+      db.close();
+      // Then: the readable one is the last export
+      const reopenedStore = ProjectStore.open(file);
+      expect(reopenedStore.listExportRecords(session.id).map((exportRecord) => exportRecord.folder)).toEqual(["/A"]);
+      expect(reopenedStore.getExportRecord(session.id)?.folder).toBe("/A");
+      reopenedStore.close();
+    });
+  });
+
   it("does not open a file from a newer version", () => {
     // Given: a file whose schema is one version newer
-    const file = join(dir, "new.feldspur");
+    const file = join(folder, "new.feldspur");
     const db = new Database(file);
     db.pragma(`user_version = ${SCHEMA_VERSION + 1}`);
     db.close();
@@ -313,7 +391,7 @@ describe("Project file", () => {
   });
 
   it("a new project does not overwrite an existing one", () => {
-    const file = join(dir, "a.feldspur");
+    const file = join(folder, "a.feldspur");
     ProjectStore.create(file, { name: "A" }).close();
     expect(() => ProjectStore.create(file, { name: "B" })).toThrow("core/db.projectExists");
   });

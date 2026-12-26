@@ -38,16 +38,23 @@ export function EvidenceBand({ choices, sourceKind }: EvidenceBandProps) {
   const stepFraction = MARK_STEPS_FRACTION / Math.max(2, ordered.length);
   return (
     <ul className={styles.evidenceBand} data-stacked={ordered.length > MAX_MARKS_IN_A_ROW || undefined}>
-      {ordered.map((choice, index) => (
-        <li
-          key={choice.evidenceId}
-          className={styles.mark}
-          data-kind={choice.isCurrent ? sourceKind : undefined}
-          style={toCSSVars({ "mark-position": `${(FIRST_MARK_FRACTION + index * stepFraction) * 100}%` })}
-        >
-          {getEvidenceKindName(choice.kind, i18n)} {toPlainTimeStringWithSeconds(choice.startPlainDateTimeMs)}
-        </li>
-      ))}
+      {ordered.map((choice, index) => {
+        const startPlainTimeString = toPlainTimeStringWithSeconds(choice.startPlainDateTimeMs);
+        return (
+          <li
+            key={choice.evidenceId}
+            className={styles.mark}
+            data-kind={choice.isCurrent ? sourceKind : undefined}
+            style={toCSSVars({ "mark-position": `${(FIRST_MARK_FRACTION + index * stepFraction) * 100}%` })}
+          >
+            {/* One element, so the mark's gap does not part the words. */}
+            <span>
+              {getEvidenceKindName(choice.kind, i18n)}{" "}
+              <time dateTime={startPlainTimeString}>{startPlainTimeString}</time>
+            </span>
+          </li>
+        );
+      })}
     </ul>
   );
 }

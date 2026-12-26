@@ -45,8 +45,8 @@ export interface DialogProps {
    */
   dismiss?: DialogDismiss;
   /**
-   * Width: `sm` for a question, `md` for a form, `wide` for one with its labels beside the fields, `lg` for something
-   * to look through.
+   * Width: `sm` for a question, `md` for a form, `wide` for one with its labels beside the fields, `list` for a list
+   * whose rows carry a name, a state and a number, `lg` for something to look through.
    */
   size?: keyof typeof SIZES;
   /**
@@ -71,13 +71,15 @@ const SIZES = {
   md: undefined,
   /** For a form with its labels beside the fields. */
   wide: styles.wide,
+  /** For a list to choose from or to read, each row with a name, a state and a number. */
+  list: styles.list,
   /** For something to look through. */
   lg: styles.large,
 } as const satisfies Record<string, string | undefined>;
 
 /** A modal dialog with heading, content and buttons. */
 export function Dialog(props: DialogProps) {
-  const { open, onClose, dismiss = "any", size = "md" } = props;
+  const { open, onClose } = props;
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -100,11 +102,11 @@ export function Dialog(props: DialogProps) {
   return (
     <dialog
       ref={dialog}
-      closedby={CLOSED_BY[dismiss]}
+      closedby={CLOSED_BY[props.dismiss ?? "any"]}
       aria-labelledby={titleId}
       aria-describedby={props.description && !props.bare ? descriptionId : undefined}
       data-bare={props.bare || undefined}
-      className={cx(styles.dialog, SIZES[size])}
+      className={cx(styles.dialog, SIZES[props.size ?? "md"])}
       // Also fires when the caller closes it; only a dialog left by the person is reported.
       onClose={() => open && onClose()}
     >
@@ -130,7 +132,7 @@ export function Dialog(props: DialogProps) {
 /** Heading with the cross, the scrolling content and the buttons: what every dialog but a bare one has. */
 function Framed(props: DialogProps & { titleId: string; descriptionId: string; onLeave: () => void }) {
   const { t } = useLingui();
-  const { titleId, descriptionId, dismiss = "any" } = props;
+  const { titleId, descriptionId } = props;
   return (
     <>
       {/* Plain boxes, not header and footer: outside a section those would be the page's banner and footer. */}
@@ -139,7 +141,7 @@ function Framed(props: DialogProps & { titleId: string; descriptionId: string; o
         <h1 id={titleId} tabIndex={-1} className={styles.title}>
           {props.title}
         </h1>
-        {dismiss !== "none" && (
+        {props.dismiss !== "none" && (
           <IconButton
             icon="close"
             size="sm"

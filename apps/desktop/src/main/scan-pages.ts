@@ -10,7 +10,7 @@ import {
   getFirstDiaryPageLabelsOfFollowingScans,
   countDiaryPagesInLabel,
   getDiaryScansInListOrder,
-  isPDFName,
+  getScanPageCount,
   isRotationDegrees,
   type Id,
   type ProjectStore,
@@ -37,19 +37,6 @@ function requireDiaryScan(store: ProjectStore, sourceId: Id): Source {
   const source = store.getSource(sourceId);
   if (source.kind !== "diary" || source.mainImageId) throw E.notDiaryScan({ label: source.label });
   return source;
-}
-
-/**
- * How many scan pages a scan has: 1 for an image, the page count read from a PDF, at least 1 (a PDF read as having no
- * page still shows as one scan page, saying in its place that it cannot be shown; it would vanish from the list else).
- *
- * @param scanPageCounts The session's known PDF page counts (`ProjectStore.getScanPageCounts`).
- * @returns null for a PDF whose pages are not counted yet.
- */
-export function getScanPageCount(source: Source, scanPageCounts: ReadonlyMap<Id, number>): number | null {
-  if (!isPDFName(source.fileName)) return 1;
-  const scanPageCount = scanPageCounts.get(source.id);
-  return scanPageCount === undefined ? null : Math.max(1, scanPageCount);
 }
 
 /** A scan page index that lies on the scan; a PDF whose pages are not counted yet takes any. */

@@ -296,7 +296,7 @@ try {
   await step("A session of a fraction of a second shows its seconds and plays to its end", async () => {
     frame = await openPreviewOf(shortId);
     const rangeText = await frame.locator("#session-range").textContent();
-    expectThat(rangeText === "11:00:00 – 11:00:00", `Range: ${rangeText}`);
+    expectThat(rangeText === "11:00:00 – 11:00:00\u00a0Uhr", `Range: ${rangeText}`);
     await page.keyboard.press("Space");
     await waitUntil(async () => {
       const { isPlaying, positionSeconds } = await readViewer(frame);

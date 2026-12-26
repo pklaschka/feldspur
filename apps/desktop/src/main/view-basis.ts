@@ -3,12 +3,12 @@
  * resolution and the lookups built once from both. Each part (`view-sources.ts`, `view-devices.ts`, `view-anchors.ts`,
  * `view-episodes.ts`, `view-diary.ts`, `view-notes.ts`) takes it instead of loading or resolving anything itself.
  */
-import { getScanPageCount } from "./scan-pages.ts";
 import {
   findDeviceClockEvidence,
   getDiaryScansInListOrder,
   getLabelledScanPage,
   getLabelledScanPages,
+  getScanPageCount,
   getDeviceClockStartPlainDateTimeMs,
   resolveTimeline,
   type AudioAnalysis,

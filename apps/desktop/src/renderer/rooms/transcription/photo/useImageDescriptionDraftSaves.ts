@@ -8,7 +8,7 @@ import type { SourceView } from "../../../../shared/api.ts";
 import { formatErrorLine } from "../../../errors/index.ts";
 import { usePlatform, useSaveBeforeWindowCloses } from "../../../platform/index.ts";
 import { showToast } from "../../../ui/index.ts";
-import type { SerialSaving } from "../diary/useSerialSaving.ts";
+import type { SessionSaveQueue } from "../diary/useSessionSaveQueue.ts";
 import { useShowSubjectFunction } from "../useShowSubjectFunction.ts";
 import { findUnsavedImageDescriptionDraft, unsavedImageDescriptionDrafts } from "./unsavedImageDescriptionDrafts.ts";
 
@@ -35,13 +35,13 @@ const isUnsaved = ({ draft, savedText }: ImageDescriptionDraftMemory) => draft.t
 export function useSaveImageDescriptionFunction(
   imageId: string,
   memoryRef: RefObject<ImageDescriptionDraftMemory>,
-  saving: SerialSaving,
+  saveQueue: SessionSaveQueue,
   markAllSent: (sentDraft: string) => void,
 ): () => Promise<boolean> {
   const platform = usePlatform();
   return () => {
     clearTimeout(memoryRef.current.pauseTimer);
-    return saving.run(async () => {
+    return saveQueue.run(async () => {
       const memory = memoryRef.current;
       const hasChange = isUnsaved(memory);
       const text = memory.draft.trim();

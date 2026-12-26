@@ -1,18 +1,17 @@
 /**
- * Montage video in selectable resolution and frame rate (issue #250, `MontageFormat` in
- * `packages/media/src/layout.ts`):
+ * Montage video in selectable resolution, frame rate and quality (`MontageFormat` in `packages/media/src/layout.ts`):
  * size and frame timing of the file, overlays in matching size, audio and image the same length, cache per format.
  */
 import { estimateMontageBytes } from "../src/montage-size.ts";
 import { planShots } from "../src/montage-shots.ts";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { applyImport, scanPaths } from "../src/import.ts";
-import { getMontageLayout, type MontageFormat } from "../src/layout.ts";
+import { getMontageLayout, type MontageFormat, type MontageQuality } from "../src/layout.ts";
 import { renderMontage, type OverlayRenderer } from "../src/montage-video.ts";
 import { createSessionTranscript, type SessionTranscript } from "../src/session-transcript.ts";
 import { hasFFmpeg, makeAudio, makeVideo } from "./fixtures.ts";
@@ -39,8 +38,8 @@ function probe(file: string) {
 }
 
 /** Overlay as a transparent PNG in the requested size; remembers which formats were requested. */
-function createTransparentPng(dir: string, width: number, height: number): Buffer {
-  const file = join(dir, `leer-${width}x${height}.png`);
+function createTransparentPng(folder: string, width: number, height: number): Buffer {
+  const file = join(folder, `leer-${width}x${height}.png`);
   execFileSync("ffmpeg", [
     "-v",
     "error",
@@ -57,13 +56,13 @@ function createTransparentPng(dir: string, width: number, height: number): Buffe
 }
 
 describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rate", () => {
-  let dir: string;
+  let folder: string;
   let store: ProjectStore;
   let sessionTranscript: SessionTranscript;
 
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-montage-format-"));
-    const raw = join(dir, "roh");
+    folder = mkdtempSync(join(tmpdir(), "feldspur-montage-format-"));
+    const raw = join(folder, "roh");
     mkdirSync(raw);
     // 5.5 s of audio; 2 s of video in the middle. Before and after it only the audio runs.
     makeAudio(join(raw, "ZOOM0001.m4a"), { seconds: 5.5, creationTime: "2026-09-14T08:15:00.000000Z" });
@@ -75,7 +74,7 @@ describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rat
   });
   afterAll(() => {
     store?.close();
-    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it.each`
@@ -88,20 +87,20 @@ describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rat
     { timeout: 120_000 },
     async ({ width, height, frames }: { width: number; height: number; frames: number }) => {
       // Given: the project exports in this format
-      const format: MontageFormat = { height, fps: frames };
+      const format: MontageFormat = { height, fps: frames, quality: "balanced" };
       const shots = planShots(sessionTranscript, frames);
       expect(shots.map((shot) => shot.videos.length)).toEqual([0, 1, 0]);
       const asked: MontageFormat[] = [];
       const renderOverlay: OverlayRenderer = async (_head, frames, format) => {
         asked.push(format);
         const { width, height } = getMontageLayout(format);
-        return frames.map(() => createTransparentPng(dir, width, height));
+        return frames.map(() => createTransparentPng(folder, width, height));
       };
       // When: the montage video is created
-      const out = join(dir, `montage-${height}p${frames}.mp4`);
+      const out = join(folder, `montage-${height}p${frames}.mp4`);
       await renderMontage(sessionTranscript, out, {
-        workDir: join(dir, `arbeit-${height}`),
-        cacheDir: join(dir, `zwischenspeicher-${height}`),
+        workFolder: join(folder, `arbeit-${height}`),
+        cacheFolder: join(folder, `zwischenspeicher-${height}`),
         overlay: renderOverlay,
         format,
       });
@@ -137,26 +136,57 @@ describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rat
     { timeout: 120_000 },
     async () => {
       // Given: the same session was already exported in 1280 × 720
-      const cacheDir = join(dir, "zwischenspeicher-gemeinsam");
-      await renderMontage(sessionTranscript, join(dir, "standard.mp4"), { workDir: join(dir, "a1"), cacheDir });
-      const before = readdirSync(cacheDir).filter((fileName) => !fileName.startsWith("audio-"));
+      const cacheFolder = join(folder, "zwischenspeicher-gemeinsam");
+      await renderMontage(sessionTranscript, join(folder, "standard.mp4"), {
+        workFolder: join(folder, "a1"),
+        cacheFolder,
+      });
+      const before = readdirSync(cacheFolder).filter((fileName) => !fileName.startsWith("audio-"));
       // When: it is then exported in 640 × 360 at 25 frames/s (same frame boundaries, different size)
-      const out = join(dir, "klein.mp4");
+      const out = join(folder, "klein.mp4");
       await renderMontage(sessionTranscript, out, {
-        workDir: join(dir, "a2"),
-        cacheDir,
-        format: { height: 360, fps: 25 },
+        workFolder: join(folder, "a2"),
+        cacheFolder,
+        format: { height: 360, fps: 25, quality: "balanced" },
       });
       // Then: the video has the new size, and none of the old segments was taken over
       expect([probe(out).width, probe(out).height]).toEqual([640, 360]);
-      const after = readdirSync(cacheDir).filter((fileName) => !fileName.startsWith("audio-"));
+      const after = readdirSync(cacheFolder).filter((fileName) => !fileName.startsWith("audio-"));
       expect(after.some((fileName) => before.includes(fileName))).toBe(false);
+    },
+  );
+
+  it(
+    "another quality renders the segments anew, and only a whole rendering is a measure of its duration",
+    { timeout: 120_000 },
+    async () => {
+      // Given: the session was exported in low quality
+      const cacheFolder = join(folder, "zwischenspeicher-qualitaet");
+      const renderInQuality = (quality: MontageQuality) =>
+        renderMontage(sessionTranscript, join(folder, `${quality}.mp4`), {
+          workFolder: join(folder, `arbeit-${quality}`),
+          cacheFolder,
+          format: { height: 360, fps: 10, quality },
+        });
+      const getSegmentNames = () => readdirSync(cacheFolder).filter((fileName) => !fileName.startsWith("audio-"));
+      const firstResult = await renderInQuality("small");
+      const smallSegmentNames = getSegmentNames();
+      // Then: everything was rendered, so its duration is known
+      expect(firstResult.renderDurationMs).toBeGreaterThan(0);
+      // When: the same again, then everything comes from the cache and says nothing about the duration
+      expect((await renderInQuality("small")).renderDurationMs).toBeNull();
+      expect(getSegmentNames()).toEqual(smallSegmentNames);
+      // When: in high quality, then no segment of the low quality was taken over, but the audio was
+      expect((await renderInQuality("high")).renderDurationMs).toBeNull();
+      expect(getSegmentNames().some((fileName) => smallSegmentNames.includes(fileName))).toBe(false);
+      // And: the picture in high quality takes more space
+      expect(statSync(join(folder, "high.mp4")).size).toBeGreaterThan(statSync(join(folder, "small.mp4")).size);
     },
   );
 
   it("estimates smaller formats smaller and larger ones larger", () => {
     const estimateSize = (height: number, fps: number) =>
-      estimateMontageBytes(sessionTranscript, { height, fps }).video;
+      estimateMontageBytes(sessionTranscript, { height, fps, quality: "balanced" }).video;
     expect(estimateSize(360, 10)).toBeLessThan(estimateSize(540, 15));
     expect(estimateSize(540, 15)).toBeLessThan(estimateSize(720, 25));
     expect(estimateSize(720, 25)).toBeLessThan(estimateSize(1080, 30));

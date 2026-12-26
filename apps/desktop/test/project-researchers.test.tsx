@@ -3,6 +3,7 @@
  * The part “Forschende” of “Projekt und Datensatz” (`apps/desktop/src/renderer/project/Researchers.tsx`): the list,
  * adding and changing a person in the dialog, removing one.
  */
+import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { ResearcherInput } from "../src/shared/api.ts";
 import { createFailure } from "../src/renderer/gallery/errors.tsx";
@@ -67,7 +68,7 @@ describe("adding and changing a researcher", () => {
     await click(getMain().querySelector("section header button"));
     await type(getFields()[0]!, "Testperson D");
     await submit();
-    await settle();
+    await act(settle);
     // Then: the person was sent as entered, the dialog is closed and the list has a fourth row
     expect(addResearcher).toHaveBeenCalledWith({ name: "Testperson D", short: "", orcid: "", note: "" });
     expect(document.querySelector("dialog[open]")).toBeNull();
@@ -85,20 +86,20 @@ describe("adding and changing a researcher", () => {
   });
 
   it("stays open and says why when the main process rejects the ORCID iD", async () => {
-    // Given: a main process that rejects the iD
+    // Given: a main process that rejects the ORCID iD
     const given = "0000-0002-1825-0098";
     await openPage({
       addResearcher: async () => {
         throw createFailure("main/researchers.orcidInvalid", "input", { given });
       },
     });
-    // When: a person with this iD is sent
+    // When: a person with this ORCID iD is sent
     await click(getMain().querySelector("section header button"));
     await type(getFields()[0]!, "Testperson D");
     await type(getFields()[2]!, given);
     await submit();
-    await settle();
-    // Then: the dialog is still there and names the iD
+    await act(settle);
+    // Then: the dialog is still there and names the ORCID iD
     expect(getOpenDialog().querySelector('[role="alert"]')?.textContent).toContain(
       `„${given}“ ist keine gültige ORCID iD.`,
     );
@@ -113,7 +114,7 @@ describe("adding and changing a researcher", () => {
     expect(getFields().map((field) => field.value)).toEqual(["Testperson C", "TC", "", "nur am 10.09. dabei"]);
     await type(getFields()[3]!, "Fotos");
     await submit();
-    await settle();
+    await act(settle);
     // Then: the third person was changed
     expect(updateResearcher).toHaveBeenCalledWith("p3", {
       name: "Testperson C",
@@ -131,7 +132,7 @@ describe("removing a researcher", () => {
     await openPage({ removeResearcher });
     // When: “Entfernen” on the third row
     await chooseMenuItem(2, 1);
-    await settle();
+    await act(settle);
     // Then: the main process was asked to remove them, and the row is gone
     expect(removeResearcher).toHaveBeenCalledWith("p3");
     expect(getRows()).toHaveLength(2);

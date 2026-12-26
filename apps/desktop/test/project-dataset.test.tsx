@@ -10,7 +10,7 @@ import { RESEARCHERS } from "../src/renderer/gallery/researchers.tsx";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { isSameDataset } from "../src/renderer/project/DatasetFields.tsx";
 import type { ProjectOverview } from "../src/shared/api.ts";
-import { click, closeApps, leave, openApp, type } from "./shell-app.tsx";
+import { click, closeApps, leave, openApp, press, type } from "./shell-app.tsx";
 
 beforeEach(() => setLocale("de"));
 afterEach(closeApps);
@@ -83,6 +83,20 @@ describe("“Projekt und Datensatz”", () => {
     expect(save).toHaveBeenCalledTimes(1);
   });
 
+  it("saves what was typed when a key leads to another page before the field was left", async () => {
+    // Given: a title typed, the focus still in its field
+    const save = await openPage();
+    await type(getField("Titel des Datensatzes"), "Zoobesuche");
+    expect(save).not.toHaveBeenCalled();
+
+    // When: the key for the overview takes the page away
+    await press({ key: "0", code: "Digit0", ctrlKey: true });
+
+    // Then: the page is gone, and the title is on its way to the project
+    expect(getField("Titel des Datensatzes")).toBeNull();
+    expect(save).toHaveBeenCalledExactlyOnceWith({ title: "Zoobesuche" });
+  });
+
   it("offers the project's name as the title", async () => {
     const save = await openPage();
     await click(getButton("Zoobesuche"));
@@ -143,6 +157,27 @@ describe("“Projekt und Datensatz”", () => {
     expect(save).toHaveBeenLastCalledWith({ creators: "Kim Beispiel" });
   });
 
+  it("has a field for the role of a contributor, not of a creator, and keeps the role apart from the name", async () => {
+    const save = await openPage();
+    // Given: only the empty row of the contributors has the field
+    const [roleInput, ...otherRoleInputs] = getScope().querySelectorAll<HTMLInputElement>('[aria-label$=": Rolle"]');
+    expect(otherRoleInputs).toEqual([]);
+    expect(roleInput!.closest("fieldset")?.textContent).toContain("Mitwirkende");
+    // When: a role is typed without a name, then it is not saved, and the row says what is missing
+    await type(roleInput!, " Seminarleitung ");
+    await leave(roleInput!);
+    expect(save).not.toHaveBeenCalledWith(expect.objectContaining({ contributors: expect.stringContaining("Sem") }));
+    expect(getScope().querySelector("[data-problem]")?.textContent).toBe("Zu dieser Rolle fehlt der Name.");
+    // When: the name follows
+    const nameInput = roleInput!.closest("[data-person]")!.querySelector("input")!;
+    await type(nameInput, "Jo Muster");
+    await leave(nameInput);
+    // Then: both are saved apart from each other, and the preview shows the role in parentheses
+    expect(save).toHaveBeenLastCalledWith({ contributors: "Jo Muster\tSeminarleitung" });
+    expect(preview()).toEqual(["Mitwirkende: Jo Muster (Seminarleitung)"]);
+    expect(getScope().querySelector("[data-problem]")).toBeNull();
+  });
+
   it("says what is wrong with an ORCID iD once its row is left, and keeps a misformed one out", async () => {
     const save = await openPage();
     const notify = vi.fn((_text: string) => {});
@@ -160,7 +195,7 @@ describe("“Projekt und Datensatz”", () => {
     expect(notify.mock.calls.map((call) => call[0])).toContainEqual(expect.stringContaining("16 Zeichen"));
     expect(getNamedInput("Person 1: ORCID iD").getAttribute("aria-invalid")).toBe("true");
     expect(save).toHaveBeenLastCalledWith({ creators: "Jo Muster" });
-    // A wrong check digit is a hint: the iD is taken over all the same.
+    // A wrong check digit is a hint: the ORCID iD is taken over all the same.
     await type(getNamedInput("Person 1: ORCID iD"), "0000-0002-1825-0098");
     await leave(getNamedInput("Person 1: ORCID iD"));
     expect(getScope().querySelector('[data-problem="checksum"]')?.textContent).toContain("Prüfziffer");
@@ -215,6 +250,12 @@ describe("dataset details of one session", () => {
       /^Wie im Projekt: Titel des Datensatzes: Zoobesuche: Begegnungen am Gehege · Urheber\*innen: Testperson A/,
     );
     expect(getPart().querySelectorAll("input")).toHaveLength(0);
+  });
+
+  it("names the project's contributors with their role in parentheses, not as a part of the name", async () => {
+    await openPage({}, { ...DATASET, contributors: "Jo Muster\tSeminarleitung\nKim Beispiel" });
+    await click(getButton("Für diesen Einsatz ändern"));
+    expect(getPart().textContent).toContain("Wie im Projekt: Jo Muster (Seminarleitung), Kim Beispiel");
   });
 
   it("says so when the project has nothing either", async () => {

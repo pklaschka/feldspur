@@ -13,17 +13,17 @@ import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Locator, type Page } from "playwright-core";
 import { step } from "./step.ts";
 
-const dir = mkdtempSync(join(tmpdir(), "feldspur-e2e-notes-context-"));
-const materialDir = join(dir, "Material");
-mkdirSync(materialDir);
+const folder = mkdtempSync(join(tmpdir(), "feldspur-e2e-notes-context-"));
+const materialFolder = join(folder, "Material");
+mkdirSync(materialFolder);
 const sandbox = process.env.CI || process.getuid?.() === 0 ? ["--no-sandbox"] : [];
-const env = { ...process.env, FELDSPUR_USER_DATA: join(dir, "Benutzerordner"), LANG: "de_DE.UTF-8", LANGUAGE: "de" };
+const env = { ...process.env, FELDSPUR_USER_DATA: join(folder, "Benutzerordner"), LANG: "de_DE.UTF-8", LANGUAGE: "de" };
 const logs: string[] = [];
 
 /** Starts the app with the test's project; called again for the restart. */
 async function launch(): Promise<{ app: ElectronApplication; page: Page }> {
   const startedApp = await electron.launch({
-    args: [".", join(dir, "Test.feldspur"), ...sandbox],
+    args: [".", join(folder, "Test.feldspur"), ...sandbox],
     cwd: join(import.meta.dirname, ".."),
     env,
   });
@@ -40,7 +40,7 @@ const RECORDING_SECONDS = 30;
 
 /** Runs ffmpeg on a made-up input and gives the path of the file it wrote. */
 function createFile(fileName: string, input: string, more: string[] = []): string {
-  const path = join(materialDir, fileName);
+  const path = join(materialFolder, fileName);
   execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-f", "lavfi", "-i", input, ...more, path]);
   return path;
 }
@@ -271,6 +271,6 @@ try {
 } finally {
   if (logs.length) console.error(`Konsole:\n${logs.join("\n")}`);
   await app.close();
-  rmSync(dir, { recursive: true, force: true });
+  rmSync(folder, { recursive: true, force: true });
 }
 process.exit(failed ? 1 : 0);

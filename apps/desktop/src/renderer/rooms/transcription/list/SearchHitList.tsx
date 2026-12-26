@@ -24,7 +24,7 @@ export function SearchHitList(props: { sessionView: SessionView; searchText: str
   return (
     <section className={styles.searchHitList}>
       {/* One element that stays while its text changes: a live region put in with its text is often not read out. */}
-      <p role="status" className={styles.status}>
+      <output className={styles.status}>
         {hitCount === 0
           ? t({
               comment:
@@ -36,7 +36,7 @@ export function SearchHitList(props: { sessionView: SessionView; searchText: str
                 "Room “Transkription”, heading of the hits below the search field of the list; {hitCount}: how many",
               message: plural(hitCount, { one: "# Treffer", other: "# Treffer" }),
             })}
-      </p>
+      </output>
       {hits.map((hit) => (
         <SearchHitLink key={hit.id} hit={hit} sessionId={props.sessionView.session.id} searchText={searchText} />
       ))}
@@ -67,6 +67,7 @@ function getHitTimeText(hit: TranscriptionSearchHit): string | null {
 function SearchHitLink(props: { hit: TranscriptionSearchHit; sessionId: string; searchText: string }) {
   const { hit } = props;
   const hitTimeText = getHitTimeText(hit);
+  const isPlainTime = hit.plainDateTimeMs !== null;
   return (
     <ListRowLink
       to="/session/$sessionId/$room"
@@ -78,7 +79,11 @@ function SearchHitLink(props: { hit: TranscriptionSearchHit; sessionId: string; 
     >
       <span className={styles.place}>
         <b>{hit.label}</b>
-        {hitTimeText !== null && <span className={styles.time}>{hitTimeText}</span>}
+        {hitTimeText !== null && (
+          <span className={styles.time}>
+            {isPlainTime ? <time dateTime={hitTimeText}>{hitTimeText}</time> : hitTimeText}
+          </span>
+        )}
       </span>
       <span className={styles.text}>
         {hit.speaker && <b className={styles.speaker}>{hit.speaker}</b>}

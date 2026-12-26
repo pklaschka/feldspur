@@ -1,0 +1,7 @@
+/* The card about an export into another folder this one time (`OneTimeExportCard.tsx`). */
+@layer app {
+  .oneTimeExportCard {
+    /* Paths have no spaces to break at. */
+    overflow-wrap: anywhere;
+  }
+}

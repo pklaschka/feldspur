@@ -18,6 +18,13 @@
     @container (inline-size >= 62rem) {
       grid-template-columns: minmax(0, 1fr) var(--aside-width);
     }
+
+    /* Beside a form without a table: as in the design, already in a window of 1440 px. */
+    &[data-main-narrow] {
+      @container (inline-size >= 58rem) {
+        grid-template-columns: minmax(0, 1fr) var(--aside-width);
+      }
+    }
   }
 
   .asideColumn {

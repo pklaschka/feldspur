@@ -1,7 +1,7 @@
 /**
  * Overview of the project: the level above the sessions. The field calendar puts all sessions on one clock axis, the
  * key figures below it count what went in and what comes out, as tables for a methods section. Feldspur only counts
- * and measures here; colour marks states (output stale, clock not synced), never amounts.
+ * and measures here; colour marks states (export stale, clock not synced), never amounts.
  *
  * A project without sessions shows the form for the first one instead (`FirstSession`). The numbers are counted by
  * the main process every time the overview opens (`projectOverview`).

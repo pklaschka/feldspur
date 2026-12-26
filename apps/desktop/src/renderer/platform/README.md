@@ -15,7 +15,8 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
   Mutation neu gefragt, weil keine Antwort es mitbringt. `getSessionViewQuery()` holt die Ansicht eines Einsatzes,
   `setSessionView()` setzt sie ein. Die Ansicht ist immer die letzte Antwort: was sich an ihr gegenüber früher
   geändert hat (`placementsBeforeChange`), sagt der Hauptprozess selbst; niemand vergleicht dafür mit einer älteren
-  Ansicht aus dem Zwischenspeicher.
+  Ansicht aus dem Zwischenspeicher. `setSessionView()` mit `onShown` räumt im selben Moment weg, was bis zur Antwort
+  an ihrer Stelle stand (ein Entwurf, ein Text auf dem Weg).
 - `getSessionPreviewQuery()`: was der Raum „Vorschau“ von einem Einsatz zeigt (Viewer und Montage zum Abspielen aus den
   Originalen), je eine Antwort mit und ohne Zwischenzeiten. Veraltet mit jeder neuen Ansicht des Einsatzes
   (`setSessionView()`) und mit neuen Hüllkurven (`invalidateEnvelopes()`); solange neu gefragt wird, bleibt die alte
@@ -51,10 +52,34 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
 - `getEnvelopesQuery()`, `invalidateEnvelopes()`: die Hüllkurven der ausgewerteten Tonspuren eines Einsatzes; nach
   jeder Auswertung gelten sie als veraltet, auch wenn gleich viele Tonspuren ausgewertet sind.
 - `getResearchersQuery()`, `setResearchers()`: die Forschenden des Projekts mit ihren Geräten.
-- `getExportStatusQuery()`: ob die letzte Ausgabe eines Einsatzes noch zum Stand passt (für die Liste „Offen“);
-  `setSessionView()` lässt sie nach jeder Änderung neu fragen.
+- `getExportStatusQuery()`: ob die letzte Ausgabe eines Einsatzes noch zum Stand und zu den Vorgaben passt (für die
+  Liste „Offen“). `getSessionExportOverviewQuery()`: alles, was der Raum „Ausgabe“ von einem Einsatz zeigt, solange
+  keine Ausgabe läuft. `setSessionView()`, `setProject()`, geänderte Vorgaben und eine fertige Ausgabe lassen beide neu
+  fragen. `getProjectExportOverviewQuery()`: dasselbe für „Alle Einsätze ausgeben“.
+- `getProjectExportDefaultsQuery()`, `setProjectExportDefaultsInCache()`: die Vorgaben des Projekts für die Ausgabe (Ordner,
+  Einstellungen); Rückgängig fragt sie neu. `getMontageVideoBytesPerHourQuery()`: wie groß das Montagevideo damit je
+  Stunde wird.
+- `getExportRunQuery()`: die laufende Ausgabe, eines Einsatzes oder aller, wie der Hauptprozess sie ansagt;
+  `followExportRun()` hält sie aktuell, fragt an ihrem Beginn Vorgaben und Verlauf neu (der erste Lauf merkt sich den
+  gewählten Ordner) und an ihrem Ende alles, was sie geändert hat (`PlatformProvider`). Bis Ausgang und Vergleich der Einsätze neu
+  beantwortet sind, bleibt der Lauf so stehen, wie er zuletzt angesagt war: Sonst zeigte der Raum „Ausgabe“ kurz den
+  Stand von vor der Ausgabe.
+  `getSessionExportOutcomeQuery()`, `setSessionExportOutcome()` und `getProjectExportOutcomeQuery()`,
+  `setProjectExportOutcome()`: wie die letzte Ausgabe ausging. Anders als bei den Originalen merkt sich das auch der
+  Hauptprozess, damit ein neu geladenes Fenster es erfährt.
+- `getExportFolderCheckRunQuery()`, `getExportFolderCheckOutcomeQuery()`, `setExportFolderCheckOutcome()`: die Prüfung
+  eines Ausgabeordners gegen seine Prüfsummenliste und wie die letzte ausging; sie gehört keinem Einsatz.
+- `EXPORT_RUN_MUTATION_KEY`, `EXPORT_FOLDER_CHECK_MUTATION_KEY`: Schlüssel der Mutationen, die so etwas starten; was
+  eben angefragt wurde, zählt schon als laufend.
+- `getLastViewedInPreviewPlainDateTimeMsQuery()`, `setLastViewedInPreviewPlainDateTimeMs()`: die zuletzt angesehene Stelle eines Einsatzes,
+  nur im Zwischenspeicher; der Raum „Ausgabe“ zitiert sie.
+- `createExportStandIns()`: fertige Antworten für alle Aufrufe der Ausgabe, für Tests und die Zustandsgalerie; ein Fall
+  sagt nur, was abweicht.
 - `OpenWorkItem`, `OpenWorkGroup`, `OpenWorkContext`, `countOpenWork()`: die Form, in der jeder Raum seine offenen
   Aufgaben für die Liste „Offen“ meldet (`shell`, `RoomEntry.getOpenWorkGroups`).
+- `useSessionOpenWork()`, `SessionOpenWorkProvider`: der Rückweg dazu. Wie viel je Raum im offenen Einsatz noch offen ist
+  und die Funktion, die die Liste „Offen“ öffnet; `shell` (`pages/RoomPage.tsx`) setzt beides, weil Räume `shell` nicht
+  einbinden. Ohne Provider gilt nichts als offen.
 - `getRecentProjectsQuery()`, `getCitationQuery()`: zuletzt geöffnete Projekte und die Version der laufenden App.
 - `readStored()`, `writeStored()`: was sich die Oberfläche auf diesem Rechner merkt (`localStorage`); ohne Speicher
   gelten die Vorgaben und Gemerktes hält bis zum Neustart.
@@ -67,8 +92,12 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
   (`PaintPDFPage`). In der App macht das pdf.js aus dem Original (`pdfPages.tsx`, erst beim ersten PDF nachgeladen,
   Worker als `?url`); Zustandsgalerie und Tests setzen dort ein Ersatzbild ein.
 - `renderImageRefJPEG()`: ein Bild des Einsatztranskripts (`ImageRef`: Foto, Scan oder umrahmter Ausschnitt, auch aus
-  einer PDF-Seite) als JPEG, für die Bilder im eingebetteten Viewer der Vorschau. Adresse und PDF-Zeichner reicht der
+  einer PDF-Seite) als JPEG, für die Bilder im eingebetteten Viewer der Vorschau und für die Ausgabe. Adresse und PDF-Zeichner reicht der
   Aufrufer herein (`useMediaAddress()`, `usePDFPagePainter()`), damit die Zustandsgalerie auch hier Ersatz bekommt.
+- `MontageVideoImageRenderer`: Komponente ohne Aussehen, genau einmal in `shell/App.tsx`. Sie zeichnet für die Ausgabe, was
+  FFmpeg nicht kann, sobald der Hauptprozess danach fragt: die Leisten des Montagevideos (die Funktion dafür reicht `shell`
+  aus `montage` herein, weil `platform` dieses Modul nicht kennt) und Bilder aus PDF-Seiten (`renderImageRefJPEG()`).
+  Geht ein Bild nicht, antwortet sie `null`, und die Ausgabe schreibt ohne dieses Bild weiter.
 - `applyVolume()`, `releaseVolume()`: geben einem Player beim Anhören die Lautstärke, die die Aufnahme im Montagevideo
   hat (Web Audio), und nehmen ihn aus dem Graphen, solange er nicht gebraucht wird (ein späteres `applyVolume()`
   verbindet ihn wieder, denn Web Audio nimmt ein Medienelement nur einmal an); `getAppliedVolumeOfSource()` liest sie
@@ -98,8 +127,9 @@ des eingebetteten Viewers (`rooms/preview/embeddedViewer/page`): sie läuft in e
 
 ## Laufende Vorgänge
 
-Was im Hauptprozess länger läuft und unterwegs berichtet (Einsammeln, Originale prüfen, Tonspuren vergleichen, später
-die Ausgabe), gehört dem Hauptprozess, auch der Stand „läuft gerade“. Die Oberfläche setzt ihn nie selbst zusammen.
+Was im Hauptprozess länger läuft und unterwegs berichtet (Einsammeln, Originale prüfen, Tonspuren vergleichen,
+ausgeben, einen Ausgabeordner prüfen), gehört dem Hauptprozess, auch der Stand „läuft gerade“. Die Oberfläche setzt ihn
+nie selbst zusammen.
 Jeder solche Vorgang hat dieselben drei Teile:
 
 1. **Der Hauptprozess führt den Stand** (`main/collecting.ts`) und sagt ihn bei jeder Änderung vollständig an: läuft

@@ -16,11 +16,11 @@ import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Frame, type Page } from "playwright-core";
 import { step } from "./step.ts";
 
-const dir = mkdtempSync(join(tmpdir(), "feldspur-e2e-embedded-viewer-"));
-const materialDir = join(dir, "Material");
-mkdirSync(materialDir);
+const folder = mkdtempSync(join(tmpdir(), "feldspur-e2e-embedded-viewer-"));
+const materialFolder = join(folder, "Material");
+mkdirSync(materialFolder);
 const sandbox = process.env.CI || process.getuid?.() === 0 ? ["--no-sandbox"] : [];
-const env = { ...process.env, FELDSPUR_USER_DATA: join(dir, "Benutzerordner"), LANG: "de_DE.UTF-8", LANGUAGE: "de" };
+const env = { ...process.env, FELDSPUR_USER_DATA: join(folder, "Benutzerordner"), LANG: "de_DE.UTF-8", LANGUAGE: "de" };
 const logs: string[] = [];
 
 /** The day of the recordings: the day the session is created, so collecting asks nothing about other days. */
@@ -47,7 +47,7 @@ const toEpochSeconds = (plainDateTime: string) =>
  * @param startsAt Local date and time of the first sample, as ISO text.
  */
 function createRecording(fileName: string, startsAt: string, durationSeconds: number, hasPicture: boolean): string {
-  const path = join(materialDir, fileName);
+  const path = join(materialFolder, fileName);
   const picture = hasPicture ? ["-f", "lavfi", "-i", `testsrc=size=320x240:rate=25:duration=${durationSeconds}`] : [];
   const tone = ["-f", "lavfi", "-i", `sine=frequency=${hasPicture ? 440 : 660}:duration=${durationSeconds}`];
   const pictureCoding = hasPicture ? [...H264_ARGS, "-pix_fmt", "yuv420p"] : [];
@@ -71,7 +71,7 @@ function createRecording(fileName: string, startsAt: string, durationSeconds: nu
 
 /** A photo whose name and file date give it a time of day (10:30:20). */
 function createPhoto(): string {
-  const path = join(materialDir, `PXL_${TODAY.replaceAll("-", "")}_103020.jpg`);
+  const path = join(materialFolder, `PXL_${TODAY.replaceAll("-", "")}_103020.jpg`);
   execFileSync("ffmpeg", [
     "-loglevel",
     "error",
@@ -138,7 +138,7 @@ function expectThat(condition: boolean, message: string): void {
 }
 
 const app: ElectronApplication = await electron.launch({
-  args: [".", join(dir, "Test.feldspur"), ...sandbox],
+  args: [".", join(folder, "Test.feldspur"), ...sandbox],
   cwd: join(import.meta.dirname, ".."),
   env,
 });
@@ -259,6 +259,28 @@ try {
     await page.keyboard.press("Escape");
   });
 
+  await step("Space plays after a click on a button, and presses a button reached with the keyboard", async () => {
+    // Given: a click on “Zeile danach” gave it the focus; the montage stands
+    await frame.locator("#next-line").click();
+    const { currentLineIndex } = await readFrame(frame);
+    // When / Then: space plays and pauses
+    await page.keyboard.press("Space");
+    await frame.getByRole("button", { name: "Anhalten" }).waitFor();
+    await page.keyboard.press("Space");
+    await frame.getByRole("button", { name: "Abspielen" }).waitFor();
+    // When: the same button, reached with Tab
+    await frame.locator("#next-line").press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Space");
+    // Then: it goes one line on and nothing plays
+    await frame.waitForFunction(
+      (indexBefore) =>
+        document.querySelector<HTMLElement>('#scroll li[aria-current="true"]')?.dataset.i !== indexBefore,
+      currentLineIndex,
+    );
+    expectThat(!(await readFrame(frame)).isPlaying, "Space on a button reached with Tab plays");
+  });
+
   await step("A letter typed into the frame's search field stays there", async () => {
     await frame.getByRole("button", { name: "Im Einsatztranskript suchen" }).click();
     await page.keyboard.type("e t");
@@ -307,6 +329,6 @@ try {
 } finally {
   if (logs.length) console.error(`Konsole:\n${logs.join("\n")}`);
   await app.close();
-  rmSync(dir, { recursive: true, force: true });
+  rmSync(folder, { recursive: true, force: true });
 }
 process.exit(failed ? 1 : 0);

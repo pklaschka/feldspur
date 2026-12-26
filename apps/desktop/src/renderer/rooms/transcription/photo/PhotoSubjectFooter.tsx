@@ -64,7 +64,7 @@ function TakenAt({ photoSubject }: { photoSubject: SourceView }) {
   const takenAtPlainTimeString = toHourMinutePlainTimeString(photoSubject.startPlainDateTimeMs);
   return (
     <Trans comment="After “Danach:” below the photo subject sheet, behind a photo's short label like F-004; {takenAtPlainTimeString}: a time like 10:52">
-      aufgenommen {takenAtPlainTimeString}
+      aufgenommen <time dateTime={takenAtPlainTimeString}>{takenAtPlainTimeString}</time>
     </Trans>
   );
 }

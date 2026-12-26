@@ -95,6 +95,24 @@ describe("a picture of the session transcript", () => {
   });
 });
 
+describe("a picture that never gets done", () => {
+  it("is given up when its time has run out, and the next one gets its turn", async () => {
+    loadImagesWithSize(400, 300);
+    // Given: two pictures whose decoding never ends take both turns
+    vi.stubGlobal("createImageBitmap", () => new Promise(() => {}));
+    const stuckPictures = [1, 2].map(() =>
+      renderImageRefJPEG({ sourceId: "stuck" }, { ...PHOTO_OPTIONS, timeLimitDurationMs: 50 }),
+    );
+    const failures = Promise.allSettled(stuckPictures);
+    const nextPicture = renderImageRefJPEG({ sourceId: "photo" }, PHOTO_OPTIONS);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    loadImagesWithSize(400, 300);
+    // Then
+    expect(await failures).toMatchObject([{ reason: { name: "TimeoutError" } }, { reason: { name: "TimeoutError" } }]);
+    expect(await nextPicture).toBeInstanceOf(Uint8Array);
+  });
+});
+
 describe("a picture from a page of a PDF", () => {
   it.each`
     frameWidth | pageWidthPx | reason

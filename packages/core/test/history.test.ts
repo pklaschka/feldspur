@@ -223,7 +223,7 @@ describe("undo and redo", () => {
     store.saveExportRecord({
       sessionId: session.id,
       exportedAt: new Date().toISOString(),
-      dir: "/out",
+      folder: "/out",
       files: ["a.docx"],
       durationMs: 1000,
       options: { video: false, resolve: false, mixAudio: true, realtime: true, deviceTracks: false },
@@ -432,8 +432,8 @@ describe("permanent change log", () => {
   });
 
   it("combines changes without a label into one step and survives closing", () => {
-    const dir = mkdtempSync(join(tmpdir(), "feldspur-log-"));
-    const file = join(dir, "p.feldspur");
+    const folder = mkdtempSync(join(tmpdir(), "feldspur-log-"));
+    const file = join(folder, "p.feldspur");
     try {
       // When: session and device are created without a step
       const store = ProjectStore.open(file);
@@ -454,7 +454,7 @@ describe("permanent change log", () => {
       expect(again.history.getChangeLog()).toHaveLength(1);
       again.close();
     } finally {
-      rmSync(dir, { recursive: true, force: true });
+      rmSync(folder, { recursive: true, force: true });
     }
   });
 
@@ -548,7 +548,7 @@ describe("deleting a session", () => {
     store.saveExportRecord({
       sessionId: session.id,
       exportedAt: new Date().toISOString(),
-      dir: "/out",
+      folder: "/out",
       files: ["a.docx"],
       durationMs: 1000,
       options: { video: false, resolve: false, mixAudio: true, realtime: true, deviceTracks: false },

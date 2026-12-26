@@ -8,10 +8,10 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vite-plus/test";
 import { createFileResponse, guessMediaType, parseRange } from "../src/main/media-response.ts";
 
-const dir = mkdtempSync(join(tmpdir(), "feldspur-media-"));
-const file = join(dir, "x.m4a");
+const folder = mkdtempSync(join(tmpdir(), "feldspur-media-"));
+const file = join(folder, "x.m4a");
 writeFileSync(file, Buffer.from("0123456789"));
-afterAll(() => rmSync(dir, { recursive: true, force: true }));
+afterAll(() => rmSync(folder, { recursive: true, force: true }));
 
 describe("Serving originals", () => {
   it.each`

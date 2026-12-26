@@ -4,6 +4,7 @@
  * waveforms show, how far the device's clock is off after the move, and how the refined anchor is handed to the main
  * process.
  */
+import { roundToMultiple } from "@feldspur/core/round";
 import { toMilliseconds } from "@feldspur/core/time";
 import { getPeakLevel, MAX_PEAK_BUCKETS, type Peaks, type WaveformScale } from "@feldspur/core/waveform";
 import type { AnchorInput, AnchorView, DeviceView, SessionView } from "../../../shared/api.ts";
@@ -139,7 +140,7 @@ export function getRefinedAnchorOffsetMs(previousAnchorOffsetMs: number, refinem
  * @returns Start and length of that part, in ms from the start of the file; the start may lie before the file.
  */
 export function getPictureMediaRange(pointMediaMs: number, visibleDurationMs: number) {
-  const centerMediaMs = Math.round(pointMediaMs / visibleDurationMs) * visibleDurationMs;
+  const centerMediaMs = roundToMultiple(pointMediaMs, visibleDurationMs);
   const pictureDurationMs = WAVEFORM_PICTURE_OVERSCAN_FACTOR * visibleDurationMs;
   return { startMediaMs: centerMediaMs - pictureDurationMs / 2, pictureDurationMs };
 }

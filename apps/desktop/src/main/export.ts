@@ -1,265 +1,308 @@
 /**
- * Exporting from the app: run one export into the folder chosen in `ipc/export.ts`, report its progress, cancel it.
+ * Exporting a session from the app: into its folder inside the export folder, as the running export
+ * (`export-run.ts`), with every way it can end as an answer.
  *
- * `ipc/export.ts` receives the UI's calls and calls into here. This file keeps track of which
- * export is currently running (only ever one) and connects the parts: the steps before writing, checking the
- * originals and measuring volume levels (`export-preparation.ts`), the export's folder (`export-folder.ts`), montage
- * video, session transcript and companion log from `packages/media` (`exportSession`), the progress for the UI
- * (`export-progress.ts`) and the record of the last export in the project file. Overlays and stills from PDFs are drawn
+ * `ipc/export.ts` receives the UI's calls and calls `runSessionExport`; an export of all sessions (`project-export.ts`)
+ * calls `exportSessionInRun` once per session. This file connects the parts: the steps before writing
+ * (`export-preparation.ts`), the session's folder (`export-folder.ts`), montage video, session transcript and companion
+ * log from `packages/media` (`exportSession`), the progress (`export-progress.ts`), the record of the last export in
+ * the project file (`export-record.ts`), the estimates that learn from it, and how much space a stopped export lacks
+ * (`export-missing-space.ts`). Overlays and pictures from PDFs are drawn
  * by the UI (`export-renderer-bridge.ts`).
  */
+import { randomUUID } from "node:crypto";
 import { join } from "node:path";
-import { powerSaveBlocker, type WebContents } from "electron";
+import type { WebContents } from "electron";
 import type { ExportSettings, ProjectStore } from "@feldspur/core";
 import {
   getBaseName,
-  createSessionTranscript,
-  getSessionTranscriptOptions,
-  exportFingerprint,
+  createSessionTranscriptForExport,
+  getMontageFormat,
+  getMontageRenderWorkMs,
+  getExportFileKind,
+  getExportFingerprint,
   exportSession,
-  getSessionDataset,
+  log,
+  requireExportFolder,
+  type ExportFileProgress,
+  type ExportResult,
+  type SessionTranscript,
 } from "@feldspur/media";
-import { getNowIso } from "@feldspur/core/time";
-import type { ExportRunResult, ExportChoices } from "../shared/api.ts";
-import { formatSessionChangeLogCsv } from "./changelog.ts";
+import { toFeldspurError, toWire } from "@feldspur/core/errors";
+import type {
+  ExportStartDefaults,
+  SessionExportOutcomeWithoutStartDefaults,
+  SessionExportOutcome,
+  SessionExportOverrides,
+} from "../shared/api.ts";
+import { getExportContents } from "./export-contents.ts";
+import { learnMontageRenderDuration } from "./export-duration.ts";
+import { findFormerSessionExportFolder, getSessionExportFolder, getMontageCacheRoot } from "./export-folder.ts";
+import { getMissingBytes } from "./export-missing-space.ts";
+import { findPathToFix } from "./export-path-to-fix.ts";
+import { allowShowingInFolder } from "./paths-to-show.ts";
+import { countOriginalsCheck, prepareExport } from "./export-preparation.ts";
+import {
+  createExportProgress,
+  WHOLE_EXPORT_RUN,
+  type ExportProgressReporter,
+  type ExportRunStretch,
+} from "./export-progress.ts";
+import { createExportRecordSaver } from "./export-record.ts";
+import { askRendererForOverlays, askRendererForImageRefJPEGs } from "./export-renderer-bridge.ts";
+import {
+  forgetSessionExportOutcome,
+  setProjectExportOutcome,
+  setSessionExportOutcome,
+  trackExportRun,
+  type ExportRunReporter,
+} from "./export-run.ts";
+import { getProjectExportDefaults } from "./project-export-defaults.ts";
 import { learnMontageSize } from "./montage-size.ts";
-import { busy, defineErrors, type ErrorsOf } from "@feldspur/core/errors";
-import { getChosenMontageMode, getExportSettings, getMontageFormat } from "./export-settings.ts";
-import { askRendererForOverlays, askRendererForStills } from "./export-renderer-bridge.ts";
-import { getExportDir, getMontageCacheRoot, isSamePath } from "./export-folder.ts";
-import { createExportProgress, type ExportProgressReporter } from "./export-progress.ts";
-import { prepareExport } from "./export-preparation.ts";
+import { setAsideOneTimeExportFolders, useUpOneTimeExportFolder } from "./one-time-export-folder.ts";
+import { createProjectFolderTopGuard } from "./project-export-folder.ts";
+import { planSessionExport } from "./session-export-plan.ts";
 
-const E = defineErrors("main/export", {
-  exportRunning: busy(),
-});
-/** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
-export type ExportErrors = ErrorsOf<typeof E>;
-
-/** Session of the running export and the switch for cancelling it; both null while nothing runs. */
-let exportingSessionId: string | null = null;
-let runningExportController: AbortController | null = null;
-
-/**
- * “Alle Einsätze ausgeben…” (export all sessions) is running (`project-export.ts`): a sequence of single exports.
- * Between two of them none runs briefly, yet neither may the project be switched nor another export be started.
- */
-let runningBatch: { aborted: boolean } | null = null;
-
-/** Is an export running? Then do not close without asking. */
-export function isExportRunning(): boolean {
-  return exportingSessionId !== null || runningBatch !== null;
-}
-
-/**
- * Start a sequence of exports. `aborted` says whether it has been cancelled in the meantime (then no further session
- * follows), `end` releases the app again.
- */
-export function beginBatch(): { aborted: () => boolean; end: () => void } {
-  if (isExportRunning()) throw E.exportRunning();
-  const ownBatch = { aborted: false };
-  runningBatch = ownBatch;
-  return {
-    aborted: () => ownBatch.aborted,
-    end: () => {
-      if (runningBatch === ownBatch) runningBatch = null;
-    },
-  };
-}
-
-/** Session currently being exported (null = no export). */
-export function getExportingSessionId(): string | null {
-  return exportingSessionId;
-}
-
-/**
- * Stay awake during the export (issue #142): the computer does not go to sleep, but the screen may turn off. The UI
- * draws the overlays and would otherwise be throttled when its window is hidden or the screen is off; that is also
- * switched off for the duration of the export. Returns the cleanup.
- */
-function keepAwake(webContents: WebContents): () => void {
-  const blocker = powerSaveBlocker.start("prevent-app-suspension");
-  const wasThrottled = webContents.isDestroyed() ? null : webContents.getBackgroundThrottling();
-  if (wasThrottled) webContents.setBackgroundThrottling(false);
-  return () => {
-    if (powerSaveBlocker.isStarted(blocker)) powerSaveBlocker.stop(blocker);
-    if (wasThrottled && !webContents.isDestroyed()) webContents.setBackgroundThrottling(true);
-  };
-}
-
-/** Cancel the running export, whichever it is: when the app closes. */
-export function abortExport(): void {
-  if (runningBatch) runningBatch.aborted = true;
-  runningExportController?.abort();
-}
-
-/** Cancel the running export of this session (nothing else). */
-export function cancelExport(sessionId: string): void {
-  if (exportingSessionId !== sessionId) return;
-  // Whoever cancels in the middle of “Alle Einsätze ausgeben…” (export all sessions) means the whole thing.
-  if (runningBatch) runningBatch.aborted = true;
-  runningExportController?.abort();
-}
-
-/** What `runExport` is given besides the export choices. */
-type RunExportOptions = ExportChoices & {
+/** What the export of a session is given besides the session and the folder. */
+interface SessionExportOptions {
+  /** The project's defaults, or them with a one-off deviation. */
+  settings: ExportSettings;
   /** Line about the software (version, DOI) for the LIESMICH (readme). */
   software?: string;
   /** Feldspur with version and address for the metadata (RO-Crate). */
   softwareRef?: { version: string; url: string };
+  /** What `settings` holds only for this export, for an outcome that offers to try again. */
+  overrides?: SessionExportOverrides;
   /** Deliberately skip findings of the check (missing required files still stop the export). */
   acceptOriginals?: boolean;
+  /** Write every file, also those that could be kept in the folder. */
+  rewriteAll?: boolean;
   /** Copy of the project file next to the originals (default yes); the project folder stores it once for all. */
   projectFile?: boolean;
-};
+}
+
+/** What is known of an export while it runs, for the answer when it ends early. */
+interface ExportTrace {
+  /** For the files with their state, and to stop it; null until there is one. */
+  exportProgress: ExportProgressReporter | null;
+  /** The session's folder; null before the check of the originals is over. */
+  sessionExportFolder: string | null;
+}
+
+/** One export of a session: the project, whose window page draws, which session, into which folder. */
+export interface SessionExportJob {
+  store: ProjectStore;
+  /** The window page that draws overlays and pictures. */
+  webContents: WebContents;
+  sessionId: string;
+  /** The export folder; the session gets a subfolder in it. */
+  targetExportFolder: string;
+  options: SessionExportOptions;
+}
+
+/** What an export of a session does beyond its own folder, and which part of the run it is. */
+interface SessionExportSurroundings {
+  runStretch?: ExportRunStretch;
+  /** The session's folder, right before the first file is written. */
+  onWriting?: (sessionExportFolder: string) => void;
+}
+
+/** Lets the estimates of size and duration learn from the montage video, if this export wrote one. */
+function learnFromMontageVideo(
+  sessionTranscript: SessionTranscript,
+  settings: ExportSettings,
+  exportResult: ExportResult,
+  exportFiles: readonly ExportFileProgress[],
+): void {
+  if (!exportFiles.some(({ exportFileKind, state }) => exportFileKind === "montageVideo" && state === "done")) return;
+  const montageFormat = getMontageFormat(settings);
+  const montageFileName = exportResult.files.find((fileName) => getExportFileKind(fileName) === "montageVideo");
+  if (montageFileName)
+    learnMontageSize(
+      sessionTranscript,
+      join(exportResult.folder, montageFileName),
+      settings.deviceTracks,
+      montageFormat,
+    );
+  if (exportResult.montageRenderDurationMs !== null)
+    learnMontageRenderDuration(
+      getMontageRenderWorkMs(sessionTranscript, montageFormat),
+      montageFormat,
+      exportResult.montageRenderDurationMs,
+    );
+}
 
 /**
- * Has `packages/media` write the export's files into `dir` with the state at the start of the export.
+ * The export itself, as far as it goes well: check originals, measure missing volume levels, record the state, have
+ * the files written, record the export. Cancel and errors are thrown.
  *
- * @returns null if the export was cancelled.
+ * @param exportTrace Filled in on the way.
  */
-function writeExportFiles(
-  store: ProjectStore,
-  webContents: WebContents,
-  sessionId: string,
-  dir: string,
-  exportOptions: { settings: ExportSettings; options: RunExportOptions; signal: AbortSignal },
-  progress: ExportProgressReporter,
-): Promise<Awaited<ReturnType<typeof exportSession>> | null> {
-  const { settings, options, signal } = exportOptions;
-  const previousExport = store.getExportRecord(sessionId);
-  return exportSession(store, sessionId, dir, {
-    signal,
-    video: options.video,
-    resolve: options.resolve,
-    overlay: askRendererForOverlays(webContents, signal),
-    renderImage: askRendererForStills(webContents, signal),
-    audioMix: options.mixAudio === false ? "main" : "all",
-    deviceTracks: options.deviceTracks !== false,
-    viewer: options.viewer !== false,
-    format: getMontageFormat(settings),
-    readme: settings.readme,
+async function writeSessionExport(
+  exportRunReporter: ExportRunReporter,
+  { store, webContents, sessionId, targetExportFolder, options }: SessionExportJob,
+  { runStretch = WHOLE_EXPORT_RUN, onWriting }: SessionExportSurroundings,
+  exportTrace: ExportTrace,
+): Promise<SessionExportOutcomeWithoutStartDefaults> {
+  const { abortSignal, changeExportRun } = exportRunReporter;
+  const startedEpochMs = Date.now();
+  requireExportFolder(targetExportFolder);
+  const { settings, exportWorkload } = planSessionExport(store, sessionId, {
+    chosenSettings: options.settings,
+    targetExportFolder,
+    rewriteAll: options.rewriteAll,
+  });
+  const progress = createExportProgress(exportRunReporter, exportWorkload, runStretch);
+  exportTrace.exportProgress = progress;
+  const { originalsCheck, isHeld } = await prepareExport(
+    store,
+    sessionId,
+    { video: settings.video, acceptOriginals: options.acceptOriginals === true, abortSignal },
+    progress,
+  );
+  const originalsCheckCounts = countOriginalsCheck(originalsCheck);
+  if (isHeld) return { outcomeKind: "held", originalsCheck, targetExportFolder, overrides: options.overrides };
+  changeExportRun({ originalsCheckCounts });
+  // State at the start: whatever changes during the export goes into the next one (and makes this one stale).
+  const sessionTranscript = createSessionTranscriptForExport(store, sessionId, settings);
+  const folder = getSessionExportFolder(store, sessionId, targetExportFolder, getBaseName(store, sessionTranscript));
+  exportTrace.sessionExportFolder = folder;
+  const formerSessionExportFolder = findFormerSessionExportFolder(store, sessionId, folder);
+  // The card of the finished export offers to show it (“Früheren Ordner zeigen”).
+  if (formerSessionExportFolder !== null) allowShowingInFolder(formerSessionExportFolder);
+  const exportRecordSaver = createExportRecordSaver(store, {
+    sessionId,
+    folder,
+    settings,
+    fingerprint: getExportFingerprint(store, sessionId, settings, sessionTranscript),
+    montageId: sessionTranscript.header.montageId,
+    montageDurationMs: sessionTranscript.plan.durationMs,
+    newestExportedStepNumber: store.history.getNewestLoggedStepNumber(),
+  });
+  const exportResult = await exportSession(store, sessionId, folder, {
+    ...getExportContents(store, sessionId, settings),
+    sessionTranscript,
+    originalStates: new Map(originalsCheck.checks.map((fileCheck) => [fileCheck.sourceId, fileCheck.state])),
+    abortSignal,
+    overlay: askRendererForOverlays(webContents, abortSignal),
+    renderImage: askRendererForImageRefJPEGs(webContents, abortSignal),
     software: options.software,
-    // State at the start, like the fingerprint.
-    changeLog: settings.changeLog
-      ? formatSessionChangeLogCsv(
-          store.history,
-          sessionId,
-          store.listSources(sessionId).map((source) => source.id),
-        )
-      : undefined,
-    manifest: settings.manifest,
-    roCrate: settings.roCrate,
-    originals: settings.originals,
-    projectFile: options.projectFile,
-    dataset: getSessionDataset(store, sessionId),
     softwareRef: options.softwareRef,
-    ...getSessionTranscriptOptions(store, sessionId, getChosenMontageMode(options)),
-    cacheDir: join(getMontageCacheRoot(), sessionId),
+    projectFile: options.projectFile,
+    cacheFolder: join(getMontageCacheRoot(), sessionId),
     onProgress: progress.reportStep,
     onFiles: progress.reportFiles,
     onMontagePosition: progress.noteMontagePosition,
-    previousFiles: previousExport && isSamePath(previousExport.dir, dir) ? previousExport.files : [],
-    // As soon as files are written into the same folder, the old state no longer holds: if the export fails, is
-    // cancelled or the app crashes, half-written files would otherwise lie there under the note “aktuell” (current).
-    // If the pre-check already fails, nothing has been written yet: keep the state.
+    previousExport: exportRecordSaver.previousExport ?? undefined,
+    rewriteAll: options.rewriteAll,
     onWriting: () => {
-      const lastExport = store.getExportRecord(sessionId);
-      if (lastExport && isSamePath(lastExport.dir, dir)) store.deleteExportRecord(sessionId);
+      exportRecordSaver.noteWriting();
+      onWriting?.(folder);
     },
-  }).catch((error: unknown) => {
-    if (signal.aborted) return null;
-    throw error;
+    onFolderStateChange: exportRecordSaver.noteFolderState,
   });
+  const tookDurationMs = Date.now() - startedEpochMs;
+  exportRecordSaver.saveFinished(exportResult, tookDurationMs);
+  learnFromMontageVideo(sessionTranscript, settings, exportResult, progress.getExportFiles());
+  return {
+    outcomeKind: "written",
+    folder: exportResult.folder,
+    tookDurationMs,
+    originalsCheckCounts,
+    formerSessionExportFolder,
+  };
 }
 
 /**
- * Records the written export in the project file with the state at its start, and lets the size estimate learn from
- * the montage video, if there is one.
+ * Exports one session within a run, from the check of the originals to the record in the project file. Never throws:
+ * however it ends is the answer, and it is kept for a window that asks later (`getSessionExportOutcome`).
+ *
+ * @param surroundings Which part of the run it is, and what else is due before the first file is written.
  */
-function saveLastExport(
-  store: ProjectStore,
-  sessionId: string,
-  exportState: {
-    settings: ExportSettings;
-    options: RunExportOptions;
-    fingerprint: ReturnType<typeof exportFingerprint>;
-  },
-  writtenExport: { dir: string; files: string[]; durationMs: number },
-): void {
-  const { settings, options, fingerprint } = exportState;
-  // Cannot be undone and is not research data: stored outside the history in the project file.
-  store.saveExportRecord({
+export async function exportSessionInRun(
+  exportRunReporter: ExportRunReporter,
+  sessionExportJob: SessionExportJob,
+  surroundings: SessionExportSurroundings = {},
+): Promise<SessionExportOutcome> {
+  const {
     sessionId,
-    exportedAt: getNowIso(),
-    dir: writtenExport.dir,
-    files: writtenExport.files,
-    durationMs: writtenExport.durationMs,
-    options: settings,
-    fingerprint,
-  });
-  const montageFile = writtenExport.files.find((fileName) => fileName.endsWith(".mp4"));
-  if (montageFile)
-    learnMontageSize(
-      store,
-      sessionId,
-      getSessionTranscriptOptions(store, sessionId, getChosenMontageMode(options)),
-      join(writtenExport.dir, montageFile),
-      options.deviceTracks !== false,
-      getMontageFormat(settings),
-    );
+    targetExportFolder,
+    options: { overrides },
+  } = sessionExportJob;
+  const { abortSignal, changeExportRun } = exportRunReporter;
+  const exportTrace: ExportTrace = { exportProgress: null, sessionExportFolder: null };
+  const getExportFiles = (): ExportFileProgress[] => exportTrace.exportProgress?.getExportFiles() ?? [];
+  forgetSessionExportOutcome(sessionId);
+  changeExportRun({ sessionId, exportProgress: null, originalsCheckCounts: null });
+  const { exportFolder, videoHeight } = getProjectExportDefaults(sessionExportJob.store);
+  const startDefaults: ExportStartDefaults = { exportFolder, videoHeight };
+  const outcomeWithoutStartDefaults = await writeSessionExport(
+    exportRunReporter,
+    sessionExportJob,
+    surroundings,
+    exportTrace,
+  )
+    .finally(() => exportTrace.exportProgress?.stop())
+    .catch(async (failure: unknown): Promise<SessionExportOutcomeWithoutStartDefaults> => {
+      if (abortSignal.aborted) {
+        return { outcomeKind: "cancelled", exportFiles: getExportFiles(), targetExportFolder, overrides };
+      }
+      const error = toFeldspurError(failure, "main/export");
+      log("export", `failed: ${error.code}`);
+      const exportFiles = getExportFiles();
+      const { store, options } = sessionExportJob;
+      const stoppedExport = { store, sessionId, targetExportFolder, chosenSettings: options.settings };
+      const missingBytes = await getMissingBytes(error, stoppedExport, exportFiles);
+      const pathToFix = findPathToFix(error, {
+        targetExportFolder,
+        sessionExportFolder: exportTrace.sessionExportFolder,
+      });
+      return {
+        outcomeKind: "failed",
+        error: toWire(error),
+        exportFiles,
+        targetExportFolder,
+        overrides,
+        missingBytes,
+        pathToFix,
+      };
+    });
+  const sessionExportOutcome: SessionExportOutcome = {
+    ...outcomeWithoutStartDefaults,
+    outcomeId: randomUUID(),
+    startDefaults,
+  };
+  setSessionExportOutcome(sessionId, sessionExportOutcome);
+  return sessionExportOutcome;
 }
 
 /**
- * One export from start to end, into the folder `parentDir` (already chosen, see `ipc/export.ts`): check originals,
- * measure missing volume levels, record the state, have the files written, record the export. The result tells the UI
- * whether files were written, the export was cancelled or it was stopped because of the check (`ExportRunResult`).
+ * Exports one session as the running export. If the export folder holds the shared LIESMICH (readme) of an earlier
+ * export of all sessions, that is taken away before the first file changes, and written anew if afterwards every
+ * session in the folder is current again.
+ *
+ * @returns How it ended, also when it failed.
+ * @throws `main/export-run.exportRunning` while another export runs.
  */
-export async function runExport(
-  store: ProjectStore,
-  webContents: WebContents,
-  sessionId: string,
-  parentDir: string,
-  options: RunExportOptions,
-): Promise<ExportRunResult> {
-  // One export after the other: ffmpeg and the overlays need the whole machine.
-  if (exportingSessionId) throw E.exportRunning();
-  exportingSessionId = sessionId;
-  const exportController = new AbortController();
-  runningExportController = exportController;
-  const { signal } = exportController;
-  const sleepAgain = keepAwake(webContents);
-  try {
-    const progress = createExportProgress(webContents, sessionId);
-    const stopBeforeWriting = await prepareExport(store, sessionId, parentDir, { options, signal }, progress);
-    if (stopBeforeWriting) return stopBeforeWriting;
-    // State at the start: whatever changes during the export goes into the next one (and makes this one stale).
-    const settings = getExportSettings(store, sessionId, options);
-    const fingerprint = exportFingerprint(store, sessionId, settings);
-    const sessionTranscriptForName = createSessionTranscript(
-      store,
-      sessionId,
-      getSessionTranscriptOptions(store, sessionId, getChosenMontageMode(options)),
-    );
-    const dir = getExportDir(store, sessionId, parentDir, getBaseName(sessionTranscriptForName));
-    const writtenExport = await writeExportFiles(
-      store,
-      webContents,
-      sessionId,
-      dir,
-      { settings, options, signal },
-      progress,
-    );
-    if (!writtenExport) return { cancelled: true };
-    saveLastExport(store, sessionId, { settings, options, fingerprint }, writtenExport);
-    return {
-      dir: writtenExport.dir,
-      files: writtenExport.files.map((fileName) => join(writtenExport.dir, fileName)),
-      durationMs: writtenExport.durationMs,
-    };
-  } finally {
-    sleepAgain();
-    exportingSessionId = null;
-    runningExportController = null;
-  }
+export async function runSessionExport(sessionExportJob: SessionExportJob): Promise<SessionExportOutcome> {
+  const { store, webContents, sessionId, targetExportFolder, options } = sessionExportJob;
+  return trackExportRun(
+    { exportRunKind: "session", sessionId, projectSessions: null },
+    webContents,
+    async (exportRunReporter) => {
+      // What the last export of all sessions said about each session no longer holds once one of them is exported.
+      setProjectExportOutcome(null);
+      const projectFolderTopGuard = createProjectFolderTopGuard(store, targetExportFolder, options);
+      const takeUpOneTimeExportFolders = setAsideOneTimeExportFolders([sessionId], targetExportFolder);
+      const sessionExportOutcome = await exportSessionInRun(exportRunReporter, sessionExportJob, {
+        onWriting: (sessionExportFolder) => projectFolderTopGuard.removeOutdatedTop(sessionExportFolder),
+      });
+      takeUpOneTimeExportFolders();
+      if (sessionExportOutcome.outcomeKind === "written") {
+        useUpOneTimeExportFolder(sessionId, targetExportFolder);
+        await projectFolderTopGuard.restoreTop();
+      }
+      return sessionExportOutcome;
+    },
+  );
 }

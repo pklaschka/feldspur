@@ -52,7 +52,7 @@ function isAmong(code: string, primaryCodes: readonly string[]): boolean {
 }
 
 /** Why the storage refused a write, read from the error SQLite threw; null for any other error. */
-function findSaveFailure(error: unknown): SaveFailure | null {
+export function findSaveFailure(error: unknown): SaveFailure | null {
   const code = (error as { code?: unknown } | null)?.code;
   if (typeof code !== "string") return null;
   for (const [failure, primaryCodes] of Object.entries(SAVE_FAILURE_CODES)) {

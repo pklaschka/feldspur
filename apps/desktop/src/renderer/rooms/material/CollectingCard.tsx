@@ -32,7 +32,11 @@ export function CollectingCard(props: { sessions: ProjectInfo["sessions"] }) {
         </Trans>
       </strong>
       <span className={styles.sessionAndCount}>
-        {session && <span>{`${formatDate(session.date, i18n.locale)} ${session.title}`}</span>}
+        {session && (
+          <span>
+            <time dateTime={session.date}>{formatDate(session.date, i18n.locale)}</time> {session.title}
+          </span>
+        )}
         {progress?.phase === "reading" && (
           <span>
             <Trans comment="On the card in the bar while collecting; {readCount}, {fileCount}: counts of files">

@@ -15,7 +15,7 @@ export interface ProgressProps {
 }
 
 /**
- * A slim bar that fills from the start: how far a running operation (collecting, writing the output) has come. Without
+ * A slim bar that fills from the start: how far a running operation (collecting, writing the export) has come. Without
  * a value it shows that something runs without saying how far.
  */
 export function Progress(props: ProgressProps) {

@@ -98,7 +98,7 @@ function registerAnalysisIpc(): void {
     let analysis;
     try {
       analysis = await analyzeSession(store, sessionId, {
-        signal: controller.signal,
+        abortSignal: controller.signal,
         skip: findUnreachableSourcesForAnalysis(store, sessionId),
         onProgress: (done, total, fileName) => reportAnalysisRun((now) => ({ ...now, done, total, fileName })),
       });
@@ -274,7 +274,7 @@ function registerFineAlignmentAndVolumeIpc(): void {
     const { total, errors } = await runWhileOpen(
       store,
       measureMissingVolumeLevels(store, sessionId, {
-        signal: controller.signal,
+        abortSignal: controller.signal,
         onProgress: (done, total, fileName) => reportVolumeLevelsMeasurement({ sessionId, done, total, fileName }),
       }),
     ).finally(() => runningVolumeMeasurements.delete(sessionId));

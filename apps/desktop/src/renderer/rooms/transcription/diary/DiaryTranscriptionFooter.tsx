@@ -93,13 +93,13 @@ function UpcomingDiaryEntryDetail({ diaryEntry }: { diaryEntry: DiaryEntryView }
   if (diaryPageLabel !== null && notedAtPlainTimeString !== null)
     return (
       <Trans comment="After “Danach:” below the diary transcription sheet, behind a diary entry's short label like T-02 · 3; {diaryPageLabel}: page of the notebook, {notedAtPlainTimeString}: a time like 11:52">
-        auf S. {diaryPageLabel}, notiert {notedAtPlainTimeString}
+        auf S. {diaryPageLabel}, notiert <time dateTime={notedAtPlainTimeString}>{notedAtPlainTimeString}</time>
       </Trans>
     );
   if (notedAtPlainTimeString !== null)
     return (
       <Trans comment="After “Danach:” below the diary transcription sheet, behind the short label of a diary entry without a page number; {notedAtPlainTimeString}: a time like 11:52">
-        notiert {notedAtPlainTimeString}
+        notiert <time dateTime={notedAtPlainTimeString}>{notedAtPlainTimeString}</time>
       </Trans>
     );
   if (diaryPageLabel !== null)

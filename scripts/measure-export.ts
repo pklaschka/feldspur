@@ -7,7 +7,7 @@
  *   vpx --import ./scripts/raw-imports.mjs scripts/measure-export.ts                 20 minutes of montage
  *   MEASUREMENT_MINUTES=60 vpx --import ./scripts/raw-imports.mjs scripts/measure-export.ts
  *   MEASUREMENT_VIDEO_SHARE=15 …                  video runs only 15 % of the time (default 40)
- *   MEASUREMENT_DIR=/tmp/measurement …              create material there and keep it (second run is faster)
+ *   MEASUREMENT_FOLDER=/tmp/measurement …              create material there and keep it (second run is faster)
  *
  * Three runs are measured: without cache (first export), unchanged once more (everything from the
  * cache) and after a small shift of one source (new montage ID). The overlays are drawn here by
@@ -37,7 +37,7 @@ const { width: MONTAGE_WIDTH, height: MONTAGE_HEIGHT } = getMontageLayout();
 const minutes = Number(process.env.MEASUREMENT_MINUTES ?? 20);
 /** Share of the montage in which a video runs, in percent. The rest is only audio. */
 const videoShare = Number(process.env.MEASUREMENT_VIDEO_SHARE ?? 40);
-const keep = process.env.MEASUREMENT_DIR;
+const keep = process.env.MEASUREMENT_FOLDER;
 const root = keep ?? mkdtempSync(join(tmpdir(), "feldspur-measurement-"));
 mkdirSync(root, { recursive: true });
 const raw = join(root, "roh");
@@ -212,7 +212,7 @@ interface Run {
   frames: number;
 }
 
-async function run(name: string, store: ProjectStore, sessionId: string, cacheDir: string): Promise<Run> {
+async function run(name: string, store: ProjectStore, sessionId: string, cacheFolder: string): Promise<Run> {
   const out = join(root, "ausgabe");
   rmSync(out, { recursive: true, force: true });
   const firstAt = new Map<string, number>();
@@ -235,7 +235,7 @@ async function run(name: string, store: ProjectStore, sessionId: string, cacheDi
   const started = performance.now();
   const exportResult = await exportSession(store, sessionId, out, {
     overlay: renderOverlay,
-    cacheDir,
+    cacheFolder,
     deviceTracks: true,
     viewer: true,
     manifest: true,
@@ -294,12 +294,12 @@ async function main() {
   console.error(
     `Montage ${(plan.plan.durationMs / 60000).toFixed(1)} min, sources on the timeline: ${plan.resolvedTimeline.placements.size}`,
   );
-  const cacheDir = join(root, "zwischenspeicher");
-  rmSync(cacheDir, { recursive: true, force: true });
+  const cacheFolder = join(root, "zwischenspeicher");
+  rmSync(cacheFolder, { recursive: true, force: true });
   const videoEncoder = await findVideoEncoder();
   const runs: Run[] = [];
-  runs.push(await run("first export", store, sessionId, cacheDir));
-  runs.push(await run("unchanged", store, sessionId, cacheDir));
+  runs.push(await run("first export", store, sessionId, cacheFolder));
+  runs.push(await run("unchanged", store, sessionId, cacheFolder));
   // Shift video B by 40 ms (as after a new anchor computation): the montage ID changes, nothing else.
   const videoB = store.listSources(sessionId).find((source) => source.fileName === "VID_B001.mp4")!;
   const placementB = createSessionTranscript(store, sessionId).resolvedTimeline.placements.get(videoB.id)!;
@@ -312,7 +312,7 @@ async function main() {
     uncertaintyMs: 0,
     detail: "measurement: 40 ms later",
   });
-  runs.push(await run("40 ms verschoben", store, sessionId, cacheDir));
+  runs.push(await run("40 ms verschoben", store, sessionId, cacheFolder));
 
   const info = {
     platform: `${platform()}-${arch()}`,

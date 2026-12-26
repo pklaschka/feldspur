@@ -229,7 +229,7 @@ export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
           { click: `${INSPECTOR_SELECTOR} details:first-of-type summary` },
           { click: `${INSPECTOR_SELECTOR} details:first-of-type p + div button:last-child` },
         ],
-        showMeasuringAll(),
+        showMeasuringAll(VIEW_WITH_UNMEASURED_VOLUME, `${ROOM}?source=v2`),
       ),
     ),
   },
@@ -258,10 +258,10 @@ export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
  * The app while “Alle Dateien messen” runs and never ends: once it is asked, the main process says it is at the second
  * of three files.
  */
-function showMeasuringAll() {
+export function showMeasuringAll(sessionView: SessionView, at: string) {
   let tellProgress: Parameters<Platform["onVolumeLevelsMeasurement"]>[0] = () => {};
-  return showApp(`${ROOM}?source=v2`, {
-    getSession: async () => VIEW_WITH_UNMEASURED_VOLUME,
+  return showApp(at, {
+    getSession: async () => sessionView,
     onVolumeLevelsMeasurement: (listener) => {
       tellProgress = listener;
       return () => {};
