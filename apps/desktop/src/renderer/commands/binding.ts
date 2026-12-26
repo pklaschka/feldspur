@@ -14,7 +14,7 @@ import {
   type RegisterableHotkey,
 } from "@tanstack/hotkeys";
 import { isActive, runCommand } from "./active.ts";
-import { getBoundKeysOn, type Command, type KeyPlatform } from "./define.ts";
+import { getBoundKeysOn, isSignKey, type Command, type KeyPlatform } from "./define.ts";
 import { hideTooltipOnEscape, isOverlayOpen } from "./overlays.ts";
 
 /** Labels of the system layout (key by position to character), `null` while not loaded. */
@@ -34,6 +34,8 @@ export const OWN_ARROW_KEYS_PROPS = { "data-own-arrow-keys": true } as const;
 const OWN_ARROW_KEYS_SELECTOR = "[data-own-arrow-keys]";
 /** An arrow key alone or with Shift; with Mod or Alt it is no key a control moves by. */
 const BARE_ARROW_KEY = /^(Shift\+)?Arrow/;
+/** A digit key by its position, alone or with Shift. */
+const DIGIT_KEY = /^(Shift\+)?\[Digit[0-9]\]$/;
 /** Where the focus lies when nothing of the page has it: `<main>` takes it when a page opens or is clicked. */
 const PAGE_SELECTOR = "html, body, main";
 
@@ -45,15 +47,18 @@ export function getCurrentPlatform(): KeyPlatform {
 /**
  * Binds all command keys to the window and returns the function for unbinding. Every registered command is bound, even
  * if it does not currently apply: then the binding does not fire and the key stays with the browser. Nor does it fire
- * while a dialog is open or a menu has the focus, for a command of a room while a popover is open, or while the focused
- * element has a use for the key itself (`isKeyHeldByFocus`). Registration in `define.ts` rules out overlaps.
+ * while a dialog is open or a menu has the focus, for a command of a room while a popover is open, while the focused
+ * element has a use for the key itself (`isKeyHeldByFocus`), or where a digit key types something else that counts
+ * (`isDigitKeyHeldByCharacter`). Registration in `define.ts` rules out overlaps.
  */
 export function bindKeys(commands: readonly Command[], platform: KeyPlatform = getCurrentPlatform()): () => void {
   let isOverlayOpenAtKeyDown = false;
+  let typedCharacter = "";
   // Asked once per press and not once per bound key, because the question walks the whole page (`isDialogOpen`).
   const readOverlayOnKeyDown = (event: KeyboardEvent) => {
     hideTooltipOnEscape(event);
     isOverlayOpenAtKeyDown = isOverlayOpen();
+    typedCharacter = event.key;
   };
   const isHeldByPopover = (command: Command) =>
     isOverlayOpenAtKeyDown && command.scope !== "app" && !command.appliesOverPopover;
@@ -65,7 +70,11 @@ export function bindKeys(commands: readonly Command[], platform: KeyPlatform = g
       manager.register(key as RegisterableHotkey, () => void runCommand(command), {
         platform,
         enabled: () =>
-          isActive(command) && !isKeyHeldByOverlay() && !isHeldByPopover(command) && !isKeyHeldByFocus(key),
+          isActive(command) &&
+          !isKeyHeldByOverlay() &&
+          !isHeldByPopover(command) &&
+          !isKeyHeldByFocus(key) &&
+          !isDigitKeyHeldByCharacter(key, typedCharacter),
         // Not the library's "auto": that lets every key with Ctrl or Cmd through, and Ctrl+Z in a text field would
         // then undo a step of the project instead of the typing.
         ignoreInputs: !command.inInputs,
@@ -134,6 +143,16 @@ function isKeyHeldByFocus(key: string): boolean {
   const focusedElement = document.activeElement;
   if (key === "Enter") return focusedElement !== null && !focusedElement.matches(PAGE_SELECTOR);
   return BARE_ARROW_KEY.test(key) && focusedElement?.closest(OWN_ARROW_KEYS_SELECTOR) != null;
+}
+
+/**
+ * Whether a digit key without Mod or Alt means the character it types instead of its position. On AZERTY the key 6
+ * types “-” and only with Shift “6”: then “-” zooms and Shift and the key are the digit, as in Firefox and as TanStack
+ * Hotkeys itself reads `Mod+6`. Where the digit is typed without Shift, Shift and the key are not the digit.
+ */
+function isDigitKeyHeldByCharacter(key: string, typedCharacter: string): boolean {
+  if (!DIGIT_KEY.test(key)) return false;
+  return key.startsWith("Shift+") ? !/^[0-9]$/.test(typedCharacter) : isSignKey(typedCharacter);
 }
 
 /**

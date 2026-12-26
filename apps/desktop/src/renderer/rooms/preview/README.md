@@ -188,8 +188,8 @@ Zeile (`keySheet.hint` in `shell/rooms.ts`, `isOneOfKeySeries` an den Befehlen).
 `G` (zu einer Uhrzeit springen), `J` und `L` (30 Sekunden zurück und vor) und `?` (Tastenliste) tun im Raum dasselbe wie
 in der ausgegebenen HTML-Datei (`ACTION_OF_KEY` in `packages/media/src/viewer/runtime.ts`): `?` öffnet hier das Blatt
 „Alle Tasten“ der App wie F1, denn die Tastenliste des Viewers gibt es im Raum nicht. `+`, `-` und `?` sind als Zeichen
-gebunden, Buchstaben und Ziffern als Lage. Auf AZERTY tippt die Zifferntaste 6 das `-`; dort gewinnt die Lage („Nur Spur
-6 hören“), verkleinert wird mit dem Ziffernblock (`SIGNS_ON_KEYS_TAKEN_BY_POSITION` im Belegungstest).
+gebunden, Buchstaben und Ziffern als Lage. Auf AZERTY tippt die Zifferntaste 6 das `-` und verkleinert; „Nur Spur 6 hören“
+liegt dort auf Umschalt und der Taste, wie in der HTML-Datei. Eine Ziffer ohne Spur oder ohne Ton tut nichts.
 
 ## Näher am Entwurf als der ausgegebene Viewer
 

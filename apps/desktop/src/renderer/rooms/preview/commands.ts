@@ -21,6 +21,8 @@ import type { EmbeddedViewerActionName } from "./embeddedViewer/messages.ts";
 /**
  * The commands of the room: playing and moving through the montage, the session transcript and the time line of the
  * embedded viewer, the device tracks (solo, mute), the column “Kontext”, and the pencil at the current line.
+ *
+ * The digits also apply with Shift, for keyboards that type them that way (AZERTY); see `bindKeys`.
  */
 export const PREVIEW_COMMANDS = defineCommands("rooms/preview", {
   // lingui-set comment="Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer"
@@ -47,18 +49,77 @@ export const PREVIEW_COMMANDS = defineCommands("rooms/preview", {
   focusSearch: { label: msg`Im Einsatztranskript suchen`, keys: ["Mod+F"], inInputs: true },
   toggleFullscreen: { label: msg`Vollbild an, aus`, keys: ["[KeyF]"], ignoresKeyRepeat: true },
   switchMontageMode: { label: msg`Zwischenzeiten überspringen`, keys: [] },
-  hearAllTracks: { label: msg`Alle Spuren hören`, keys: ["[Digit0]"], isOneOfKeySeries: true },
+  hearAllTracks: {
+    label: msg`Alle Spuren hören`,
+    keys: ["[Digit0]"],
+    unshownKeys: ["Shift+[Digit0]"],
+    isOneOfKeySeries: true,
+  },
   // lingui-reset
   // lingui-set comment="Command in the room “Vorschau” (preview): only the device track with this number (counted from the top of the time line) is heard"
-  soloTrack1: { label: msg`Nur Spur 1 hören`, keys: ["[Digit1]"], ignoresKeyRepeat: true, isOneOfKeySeries: true },
-  soloTrack2: { label: msg`Nur Spur 2 hören`, keys: ["[Digit2]"], ignoresKeyRepeat: true, isOneOfKeySeries: true },
-  soloTrack3: { label: msg`Nur Spur 3 hören`, keys: ["[Digit3]"], ignoresKeyRepeat: true, isOneOfKeySeries: true },
-  soloTrack4: { label: msg`Nur Spur 4 hören`, keys: ["[Digit4]"], ignoresKeyRepeat: true, isOneOfKeySeries: true },
-  soloTrack5: { label: msg`Nur Spur 5 hören`, keys: ["[Digit5]"], ignoresKeyRepeat: true, isOneOfKeySeries: true },
-  soloTrack6: { label: msg`Nur Spur 6 hören`, keys: ["[Digit6]"], ignoresKeyRepeat: true, isOneOfKeySeries: true },
-  soloTrack7: { label: msg`Nur Spur 7 hören`, keys: ["[Digit7]"], ignoresKeyRepeat: true, isOneOfKeySeries: true },
-  soloTrack8: { label: msg`Nur Spur 8 hören`, keys: ["[Digit8]"], ignoresKeyRepeat: true, isOneOfKeySeries: true },
-  soloTrack9: { label: msg`Nur Spur 9 hören`, keys: ["[Digit9]"], ignoresKeyRepeat: true, isOneOfKeySeries: true },
+  soloTrack1: {
+    label: msg`Nur Spur 1 hören`,
+    keys: ["[Digit1]"],
+    unshownKeys: ["Shift+[Digit1]"],
+    ignoresKeyRepeat: true,
+    isOneOfKeySeries: true,
+  },
+  soloTrack2: {
+    label: msg`Nur Spur 2 hören`,
+    keys: ["[Digit2]"],
+    unshownKeys: ["Shift+[Digit2]"],
+    ignoresKeyRepeat: true,
+    isOneOfKeySeries: true,
+  },
+  soloTrack3: {
+    label: msg`Nur Spur 3 hören`,
+    keys: ["[Digit3]"],
+    unshownKeys: ["Shift+[Digit3]"],
+    ignoresKeyRepeat: true,
+    isOneOfKeySeries: true,
+  },
+  soloTrack4: {
+    label: msg`Nur Spur 4 hören`,
+    keys: ["[Digit4]"],
+    unshownKeys: ["Shift+[Digit4]"],
+    ignoresKeyRepeat: true,
+    isOneOfKeySeries: true,
+  },
+  soloTrack5: {
+    label: msg`Nur Spur 5 hören`,
+    keys: ["[Digit5]"],
+    unshownKeys: ["Shift+[Digit5]"],
+    ignoresKeyRepeat: true,
+    isOneOfKeySeries: true,
+  },
+  soloTrack6: {
+    label: msg`Nur Spur 6 hören`,
+    keys: ["[Digit6]"],
+    unshownKeys: ["Shift+[Digit6]"],
+    ignoresKeyRepeat: true,
+    isOneOfKeySeries: true,
+  },
+  soloTrack7: {
+    label: msg`Nur Spur 7 hören`,
+    keys: ["[Digit7]"],
+    unshownKeys: ["Shift+[Digit7]"],
+    ignoresKeyRepeat: true,
+    isOneOfKeySeries: true,
+  },
+  soloTrack8: {
+    label: msg`Nur Spur 8 hören`,
+    keys: ["[Digit8]"],
+    unshownKeys: ["Shift+[Digit8]"],
+    ignoresKeyRepeat: true,
+    isOneOfKeySeries: true,
+  },
+  soloTrack9: {
+    label: msg`Nur Spur 9 hören`,
+    keys: ["[Digit9]"],
+    unshownKeys: ["Shift+[Digit9]"],
+    ignoresKeyRepeat: true,
+    isOneOfKeySeries: true,
+  },
   // lingui-reset
   showKeySheet: {
     label: msg({

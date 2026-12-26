@@ -107,7 +107,7 @@ const PHYSICAL_KEY = /^\[(Key[A-Z]|Digit[0-9]|Comma|Period|Semicolon|Quote|Slash
  * position.
  */
 export function findKeyProblem(binding: string): string | null {
-  if (SIGN_KEY.test(binding)) return null;
+  if (isSignKey(binding)) return null;
   const parts = binding.split("+");
   const key = parts.pop() ?? "";
   const unknown = parts.find((part) => !MODIFIERS.has(part));
@@ -143,6 +143,11 @@ export function defineCommands<const T extends Record<string, CommandInput>>(
   if (clash)
     throw createBugError("renderer/commands", `key ${clash.key} is assigned twice: ${clash.ids.join(" and ")}`);
   return commands as { readonly [K in keyof T & string]: Command };
+}
+
+/** Whether a key is one of the signs `+`, `-`, `=` and `?`, which commands take as a character. */
+export function isSignKey(key: string): boolean {
+  return SIGN_KEY.test(key);
 }
 
 /** The keys of a command on one system that button, menu and key sheet name, the one shown on a button first. */
