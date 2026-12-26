@@ -18,17 +18,17 @@ const createDay = (
   place: "Markt <Ost>",
   marks: [
     {
-      kind: "audio",
+      calendarMarkKind: "audio",
       startPlainDateTimeMs: getPlainDateTimeMsAt(date, startPlainTimeString),
       endPlainDateTimeMs: getPlainDateTimeMsAt(date, endPlainTimeString),
     },
     {
-      kind: "photo",
+      calendarMarkKind: "photo",
       startPlainDateTimeMs: getPlainDateTimeMsAt(date, startPlainTimeString),
       endPlainDateTimeMs: getPlainDateTimeMsAt(date, startPlainTimeString),
     },
     {
-      kind: "diary",
+      calendarMarkKind: "diary",
       startPlainDateTimeMs: getPlainDateTimeMsAt(date, endPlainTimeString),
       endPlainDateTimeMs: getPlainDateTimeMsAt(date, endPlainTimeString),
     },

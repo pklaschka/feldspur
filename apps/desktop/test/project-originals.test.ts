@@ -32,11 +32,11 @@ function seed() {
     mkdirSync(join(folder, folderName), { recursive: true });
     const originalPath = join(folder, folderName, fileName);
     writeFileSync(originalPath, content);
-    const kind = fileName.endsWith(".jpg") ? "diary" : "audio";
+    const sourceKind = fileName.endsWith(".jpg") ? "diary" : "audio";
     return store.addSource({
       sessionId,
       deviceId: null,
-      kind,
+      sourceKind,
       fileName,
       originalPath,
       sizeBytes: Buffer.byteLength(content),

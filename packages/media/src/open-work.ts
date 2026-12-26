@@ -16,22 +16,6 @@ import {
 } from "@feldspur/core";
 import type { SessionTranscript } from "./session-transcript.ts";
 
-/**
- * What is open about each file of a session, in words, by the id of the file; without the files nothing is open about.
- */
-export function getOpenWorkTexts(store: ProjectStore, sessionTranscript: SessionTranscript): Map<Id, string> {
-  const openScanPageCounts = getOpenScanPageCounts(store, sessionTranscript);
-  const openWorkTexts = new Map<Id, string>();
-  for (const source of sessionTranscript.timelineInput.sources) {
-    const openScanPageCount = openScanPageCounts.get(source.id) ?? 0;
-    const openWorkText = openScanPageCount
-      ? `${openScanPageCount} ${openScanPageCount === 1 ? "Scanseite" : "Scanseiten"} nicht eingeordnet`
-      : formatOpenTimeWorkText(source, source.role === "context", sessionTranscript);
-    if (openWorkText) openWorkTexts.set(source.id, openWorkText);
-  }
-  return openWorkTexts;
-}
-
 /** What is open about the time of a file, in words; "" if nothing is. */
 function formatOpenTimeWorkText(
   source: Source,
@@ -41,8 +25,7 @@ function formatOpenTimeWorkText(
   const placement = resolvedTimeline.placements.get(source.id);
   const device = timelineInput.devices.find((candidate) => candidate.id === source.deviceId);
   const openTimeWorkKind = findOpenTimeWorkKind({
-    sourceKind: source.kind,
-    mainImageId: source.mainImageId,
+    ...source,
     placementStatus: isContext ? "context" : (placement?.status ?? "unplaced"),
     conflictState: placement?.conflict.state ?? "none",
     followsUnsyncedClock:
@@ -99,7 +82,7 @@ function getOpenScanPageCounts(store: ProjectStore, { timelineInput }: SessionTr
   const scanPageCounts = store.getScanPageCounts(timelineInput.session.id);
   return new Map(
     timelineInput.sources
-      .filter((source) => source.kind === "diary" && !source.mainImageId)
+      .filter((source) => source.sourceKind === "diary" && !source.mainImageId)
       .map((scan) => {
         const pageKeys = Array.from({ length: getScanPageCount(scan, scanPageCounts) ?? 1 }, (_, scanPageIndex) =>
           toPageKey(scan.id, scanPageIndex),
@@ -107,4 +90,20 @@ function getOpenScanPageCounts(store: ProjectStore, { timelineInput }: SessionTr
         return [scan.id, pageKeys.filter(isOpen).length];
       }),
   );
+}
+
+/**
+ * What is open about each file of a session, in words, by the id of the file; without the files nothing is open about.
+ */
+export function getOpenWorkTexts(store: ProjectStore, sessionTranscript: SessionTranscript): Map<Id, string> {
+  const openScanPageCounts = getOpenScanPageCounts(store, sessionTranscript);
+  const openWorkTexts = new Map<Id, string>();
+  for (const source of sessionTranscript.timelineInput.sources) {
+    const openScanPageCount = openScanPageCounts.get(source.id) ?? 0;
+    const openWorkText = openScanPageCount
+      ? `${openScanPageCount} ${openScanPageCount === 1 ? "Scanseite" : "Scanseiten"} nicht eingeordnet`
+      : formatOpenTimeWorkText(source, source.role === "context", sessionTranscript);
+    if (openWorkText) openWorkTexts.set(source.id, openWorkText);
+  }
+  return openWorkTexts;
 }

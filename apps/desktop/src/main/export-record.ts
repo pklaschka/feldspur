@@ -50,7 +50,7 @@ export function createExportRecordSaver(store: ProjectStore, exportStart: Export
       // As it was spelled the last time: one folder, one record.
       folder: previousExport?.folder ?? folder,
       durationMs: montageDurationMs,
-      options: exportSettings,
+      exportSettings,
       fingerprint,
       montageId,
       newestExportedStepNumber,

@@ -32,7 +32,7 @@ export interface MethodsTable {
   footnotes: string[];
 }
 
-const KIND_TEXT: Record<SourceKind, string> = {
+const SOURCE_KIND_TEXT: Record<SourceKind, string> = {
   video: "Video",
   audio: "Audio",
   photo: "Fotos",
@@ -41,10 +41,10 @@ const KIND_TEXT: Record<SourceKind, string> = {
   gps: "GPS",
   other: "Sonstiges",
 };
-const KIND_ORDER = Object.keys(KIND_TEXT) as SourceKind[];
+const SOURCE_KIND_ORDER = Object.keys(SOURCE_KIND_TEXT) as SourceKind[];
 
 /** Time evidence in the order in which it appears in the cell; words as in the manual (“Zeitbeleg”). */
-const BASIS_TEXT: [MethodsBasis, string][] = [
+const PLACEMENT_BASIS_TEXT: [MethodsBasis, string][] = [
   ["metadata", "Metadaten"],
   ["filename", "Dateiname"],
   ["spoken", "angesagte Uhrzeit"],
@@ -58,10 +58,21 @@ const BASIS_TEXT: [MethodsBasis, string][] = [
   ["none", "ohne Uhrzeit"],
 ];
 
+const pad = (value: number) => String(value).padStart(2, "0");
+
 /** Duration always as h:mm:ss, so “4:10” cannot be read as hours or minutes. */
 export function formatHms(durationMs: number): string {
   const seconds = Math.round(durationMs / 1000);
   return `${Math.floor(seconds / 3600)}:${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)}`;
+}
+
+/** “+0:42”, “−2:47”, from one hour “+1:00:00”. */
+function formatCorrection(correctionMs: number): string {
+  const seconds = Math.round(Math.abs(correctionMs) / 1000);
+  const sign = correctionMs < 0 ? "−" : "+";
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor(seconds / 60) % 60;
+  return hours ? `${sign}${hours}:${pad(minutes)}:${pad(seconds % 60)}` : `${sign}${minutes}:${pad(seconds % 60)}`;
 }
 
 /** „2026-09-14“ → „14.09.2026“. */
@@ -70,20 +81,25 @@ export function formatGermanDate(plainDateString: string): string {
   return year && month && day ? `${day}.${month}.${year}` : plainDateString;
 }
 
+const count = (amount: number, one: string, many: string) => `${amount} ${amount === 1 ? one : many}`;
+
 /**
- * Combine rows from several sessions: per kind and device, with `byKind` only per kind. Devices are created per
+ * Combine rows from several sessions: per kind and device, with `bySourceKind` only per kind. Devices are created per
  * session; whether two days had the same device cannot be said, so the device is then dropped.
  */
-export function combineMaterial(sessions: MethodsNumbers[], options: { byKind?: boolean } = {}): MethodsMaterialRow[] {
+export function combineMaterial(
+  sessions: MethodsNumbers[],
+  options: { bySourceKind?: boolean } = {},
+): MethodsMaterialRow[] {
   const rows = new Map<string, MethodsMaterialRow>();
   for (const session of sessions) {
     for (const row of session.material) {
-      const key = options.byKind ? row.kind : `${row.kind}\n${row.device}`;
+      const key = options.bySourceKind ? row.sourceKind : `${row.sourceKind}\n${row.device}`;
       const sum = rows.get(key);
       if (!sum) {
         rows.set(key, {
           ...row,
-          device: options.byKind ? "" : row.device,
+          device: options.bySourceKind ? "" : row.device,
           basis: { ...row.basis },
           correctionsMs: [...row.correctionsMs],
         });
@@ -99,7 +115,9 @@ export function combineMaterial(sessions: MethodsNumbers[], options: { byKind?: 
     }
   }
   return [...rows.values()].sort(
-    (a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.device.localeCompare(b.device, "de"),
+    (a, b) =>
+      SOURCE_KIND_ORDER.indexOf(a.sourceKind) - SOURCE_KIND_ORDER.indexOf(b.sourceKind) ||
+      a.device.localeCompare(b.device, "de"),
   );
 }
 
@@ -108,17 +126,63 @@ export function combineMaterial(sessions: MethodsNumbers[], options: { byKind?: 
  * clock correction.
  */
 export function formatBasisText(row: MethodsMaterialRow): string {
-  const used = BASIS_TEXT.filter(([basis]) => row.basis[basis]);
+  const used = PLACEMENT_BASIS_TEXT.filter(([basis]) => row.basis[basis]);
   let text =
     used.length === 1
       ? used[0]![1]
       : used.map(([basis, label]) => `${label} (${row.basis[basis]})`).join(", ") ||
-        (row.kind === "diary" ? "notierte Uhrzeit" : "–");
+        (row.sourceKind === "diary" ? "notierte Uhrzeit" : "–");
   const corrections = [...row.correctionsMs].sort((a, b) => a - b);
   if (corrections.length === 1) text += `; Uhr um ${formatCorrection(corrections[0]!)} korrigiert`;
   else if (corrections.length > 1)
     text += `; Uhr korrigiert (${formatCorrection(corrections[0]!)} bis ${formatCorrection(corrections.at(-1)!)})`;
   return text;
+}
+
+function countText(row: MethodsMaterialRow): string {
+  if (row.sourceKind !== "diary" || row.diaryEntries === undefined) return String(row.files);
+  const diaryEntries = count(row.diaryEntries, "Eintrag", "Einträge");
+  return row.files ? `${diaryEntries}, ${count(row.files, "Datei", "Dateien")}` : diaryEntries;
+}
+
+/** “einem Einsatz (14.09.2026)” or “4 Einsätzen (14.09.2026 bis 17.09.2026)”. */
+function formatSessionsDateRange(sessions: MethodsNumbers[]): string {
+  const dates = sessions.map((session) => session.date).sort();
+  const first = dates[0];
+  const last = dates.at(-1);
+  if (!first || !last) return "keinem Einsatz";
+  const days = first === last ? formatGermanDate(first) : `${formatGermanDate(first)} bis ${formatGermanDate(last)}`;
+  return sessions.length === 1 ? `einem Einsatz (${days})` : `${sessions.length} Einsätzen (${days})`;
+}
+
+/**
+ * Line below the input: who was in the field (= „Forschende im Feld“). One session names people in full, several list the
+ * short labels per session; sessions without an entry are left out.
+ *
+ * @returns No line if nobody is entered in any session.
+ */
+function getPresentPersonsFootnotes(sessions: MethodsNumbers[]): string[] {
+  if (sessions.length === 1) {
+    const names = formatPresentPersonNames(sessions[0]!.presentPersons);
+    return names ? [`Forschende im Feld: ${names}`] : [];
+  }
+  const allPresentPersons = sessions.flatMap((session) => session.presentPersons);
+  const isInOneYear = new Set(sessions.map((session) => session.date.slice(0, 4))).size === 1;
+  const formatSessionLabel = (session: MethodsNumbers) => {
+    const day = formatGermanDate(session.date);
+    const isOnlySessionOfDay = sessions.filter((other) => other.date === session.date).length === 1;
+    // The caption of the table names the year already.
+    if (isOnlySessionOfDay) return isInOneYear ? day.replace(/\d{4}$/, "") : day;
+    return `${day} ${session.title}`;
+  };
+  const presentShortsBySession = sessions
+    .filter((session) => session.presentPersons.length)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title))
+    .map(
+      (session) =>
+        `${formatSessionLabel(session)}: ${formatPresentPersonShorts(session.presentPersons, allPresentPersons)}`,
+    );
+  return presentShortsBySession.length ? [`Forschende im Feld: ${presentShortsBySession.join("; ")}`] : [];
 }
 
 /** Input: what went in, per kind and device across all selected sessions. */
@@ -129,11 +193,11 @@ export function getMaterialTable(sessions: MethodsNumbers[]): MethodsTable {
   return {
     caption: `Eingang: Aufzeichnungen aus ${formatSessionsDateRange(sessions)}`,
     head: ["Eingang", ...(several ? [] : ["Gerät"]), "Anzahl", "Dauer (h:mm:ss)", "Zeitbeleg"],
-    rows: combineMaterial(sessions, { byKind: several }).map((row) => [
-      KIND_TEXT[row.kind],
+    rows: combineMaterial(sessions, { bySourceKind: several }).map((row) => [
+      SOURCE_KIND_TEXT[row.sourceKind],
       ...(several ? [] : [row.device || "–"]),
       countText(row),
-      row.kind === "audio" || row.kind === "video" ? formatHms(row.durationMs) : "–",
+      row.sourceKind === "audio" || row.sourceKind === "video" ? formatHms(row.durationMs) : "–",
       formatBasisText(row),
     ]),
     footnotes: getPresentPersonsFootnotes(sessions),
@@ -175,6 +239,8 @@ export function getOutputTable(sessions: MethodsNumbers[]): MethodsTable {
     footnotes: [],
   };
 }
+
+const toMarkdownCell = (text: string) => text.replace(/\|/g, "\\|") || " ";
 
 /** Tables as Markdown, the line about the software below. */
 export function formatMethodsMarkdown(tables: MethodsTable[], software: string): string {
@@ -221,64 +287,3 @@ export function formatMethodsPlainText(tables: MethodsTable[], software: string)
   );
   return [...blocks, software].join("\n\n") + "\n";
 }
-
-const pad = (value: number) => String(value).padStart(2, "0");
-
-/** “+0:42”, “−2:47”, from one hour “+1:00:00”. */
-function formatCorrection(correctionMs: number): string {
-  const seconds = Math.round(Math.abs(correctionMs) / 1000);
-  const sign = correctionMs < 0 ? "−" : "+";
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor(seconds / 60) % 60;
-  return hours ? `${sign}${hours}:${pad(minutes)}:${pad(seconds % 60)}` : `${sign}${minutes}:${pad(seconds % 60)}`;
-}
-
-const count = (amount: number, one: string, many: string) => `${amount} ${amount === 1 ? one : many}`;
-
-function countText(row: MethodsMaterialRow): string {
-  if (row.kind !== "diary" || row.diaryEntries === undefined) return String(row.files);
-  const diaryEntries = count(row.diaryEntries, "Eintrag", "Einträge");
-  return row.files ? `${diaryEntries}, ${count(row.files, "Datei", "Dateien")}` : diaryEntries;
-}
-
-/** “einem Einsatz (14.09.2026)” or “4 Einsätzen (14.09.2026 bis 17.09.2026)”. */
-function formatSessionsDateRange(sessions: MethodsNumbers[]): string {
-  const dates = sessions.map((session) => session.date).sort();
-  const first = dates[0];
-  const last = dates.at(-1);
-  if (!first || !last) return "keinem Einsatz";
-  const days = first === last ? formatGermanDate(first) : `${formatGermanDate(first)} bis ${formatGermanDate(last)}`;
-  return sessions.length === 1 ? `einem Einsatz (${days})` : `${sessions.length} Einsätzen (${days})`;
-}
-
-/**
- * Line below the input: who was in the field (= „Forschende im Feld“). One session names people in full, several list the
- * short labels per session; sessions without an entry are left out.
- *
- * @returns No line if nobody is entered in any session.
- */
-function getPresentPersonsFootnotes(sessions: MethodsNumbers[]): string[] {
-  if (sessions.length === 1) {
-    const names = formatPresentPersonNames(sessions[0]!.presentPersons);
-    return names ? [`Forschende im Feld: ${names}`] : [];
-  }
-  const allPresentPersons = sessions.flatMap((session) => session.presentPersons);
-  const isInOneYear = new Set(sessions.map((session) => session.date.slice(0, 4))).size === 1;
-  const formatSessionLabel = (session: MethodsNumbers) => {
-    const day = formatGermanDate(session.date);
-    const isOnlySessionOfDay = sessions.filter((other) => other.date === session.date).length === 1;
-    // The caption of the table names the year already.
-    if (isOnlySessionOfDay) return isInOneYear ? day.replace(/\d{4}$/, "") : day;
-    return `${day} ${session.title}`;
-  };
-  const presentShortsBySession = sessions
-    .filter((session) => session.presentPersons.length)
-    .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title))
-    .map(
-      (session) =>
-        `${formatSessionLabel(session)}: ${formatPresentPersonShorts(session.presentPersons, allPresentPersons)}`,
-    );
-  return presentShortsBySession.length ? [`Forschende im Feld: ${presentShortsBySession.join("; ")}`] : [];
-}
-
-const toMarkdownCell = (text: string) => text.replace(/\|/g, "\\|") || " ";

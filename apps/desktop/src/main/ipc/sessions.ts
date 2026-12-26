@@ -118,65 +118,6 @@ function registerSessionIpc(): void {
   });
 }
 
-/** Collecting: choosing files or folders, reading and taking them over, and the state of a running collecting. */
-function registerCollectingIpc(): void {
-  handle(IPC.pickFiles, async (_event, pickKind: PickKind) => {
-    const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
-      title: getNativeText(PICK_KINDS[pickKind]),
-      properties: [pickKind === "folders" ? "openDirectory" : "openFile", "multiSelections"],
-    });
-    return dialogResult.canceled ? [] : dialogResult.filePaths;
-  });
-  handle(IPC.getCollecting, () => getCurrentCollecting());
-  handle(IPC.cancelImport, (_event, sessionId: string) => {
-    runningImports.get(sessionId)?.abort();
-    reportCollecting((now) => (now.sessionId === sessionId ? { ...now, cancelling: true } : now));
-  });
-  handle(IPC.importPaths, (_event, sessionId: string, paths: string[]) => importPaths(sessionId, paths));
-}
-
-/**
- * Collecting in two parts: first read (`scanForImport`), then take over in one go. Deliberately not
- * `handleUndoableChange`: collecting is not an undo step and clears the history (`packages/core/src/db/history.ts`);
- * in the change log it appears as “Dateien eingesammelt” (files collected).
- */
-async function importPaths(sessionId: string, paths: string[]): Promise<ImportResult> {
-  const store = requireStore();
-  const scanOutcome = await scanForImport(sessionId, paths, store.getSession(sessionId).timeZone);
-  // Switching the project cancels reading (`closeStore`); then the UI is told of the switch, not of a cancel.
-  requireStillOpen(store);
-  if ("cancelled" in scanOutcome) return scanOutcome;
-  const { plan, skipped, skippedPaths } = scanOutcome;
-  const importResult = applyImport(store, sessionId, plan);
-  linkFollowUps(store, sessionId);
-  updateSessionDateFromMaterial(store, sessionId);
-  // Collecting moved originals again relinks them (same checksum = same file).
-  const relinked = relinkDuplicates(
-    store,
-    importResult.duplicates.map((duplicate) => ({ path: duplicate.candidate.path, existing: duplicate.existing })),
-  );
-  const sessionView = getSessionView(store, sessionId);
-  const addedIds = new Set(importResult.sources.map((addedSource) => addedSource.id));
-  return {
-    added: importResult.sources.length,
-    // For the message afterwards (issue #197), only what newly came into the session counts, with the position it now
-    // has.
-    found: getScanTally(sessionView.sources, addedIds),
-    otherDays: findOtherDays(sessionView.sources, addedIds, sessionView.session.date),
-    duplicates: importResult.duplicates.length - relinked,
-    relinked,
-    warnings: plan.flatMap((plannedFile) =>
-      plannedFile.warnings.map((kind) => ({ fileName: plannedFile.fileName, kind })),
-    ),
-    // Counted per entry: an unreadable folder counts as one, no matter how much is in it.
-    skipped: skipped.length
-      ? toWire(E.filesSkipped({ count: skipped.length, total: plan.length + skipped.length }, { errors: skipped }))
-      : null,
-    skippedPaths,
-    sessionView,
-  };
-}
-
 /** What reading the files for collecting found, or how far it came before it was cancelled. */
 type ScanOutcome =
   | { plan: Awaited<ReturnType<typeof scanPaths>>; skipped: FeldspurError[]; skippedPaths: string[] }
@@ -227,6 +168,65 @@ async function scanForImport(sessionId: string, paths: string[], timeZone: strin
   }
 }
 
+/**
+ * Collecting in two parts: first read (`scanForImport`), then take over in one go. Deliberately not
+ * `handleUndoableChange`: collecting is not an undo step and clears the history (`packages/core/src/db/history.ts`);
+ * in the change log it appears as “Dateien eingesammelt” (files collected).
+ */
+async function importPaths(sessionId: string, paths: string[]): Promise<ImportResult> {
+  const store = requireStore();
+  const scanOutcome = await scanForImport(sessionId, paths, store.getSession(sessionId).timeZone);
+  // Switching the project cancels reading (`closeStore`); then the UI is told of the switch, not of a cancel.
+  requireStillOpen(store);
+  if ("cancelled" in scanOutcome) return scanOutcome;
+  const { plan, skipped, skippedPaths } = scanOutcome;
+  const importResult = applyImport(store, sessionId, plan);
+  linkFollowUps(store, sessionId);
+  updateSessionDateFromMaterial(store, sessionId);
+  // Collecting moved originals again relinks them (same checksum = same file).
+  const relinked = relinkDuplicates(
+    store,
+    importResult.duplicates.map((duplicate) => ({ path: duplicate.candidate.path, existing: duplicate.existing })),
+  );
+  const sessionView = getSessionView(store, sessionId);
+  const addedIds = new Set(importResult.sources.map((addedSource) => addedSource.id));
+  return {
+    added: importResult.sources.length,
+    // For the message afterwards (issue #197), only what newly came into the session counts, with the position it now
+    // has.
+    found: getScanTally(sessionView.sources, addedIds),
+    otherDays: findOtherDays(sessionView.sources, addedIds, sessionView.session.date),
+    duplicates: importResult.duplicates.length - relinked,
+    relinked,
+    warnings: plan.flatMap((plannedFile) =>
+      plannedFile.warnings.map((kind) => ({ fileName: plannedFile.fileName, kind })),
+    ),
+    // Counted per entry: an unreadable folder counts as one, no matter how much is in it.
+    skipped: skipped.length
+      ? toWire(E.filesSkipped({ count: skipped.length, total: plan.length + skipped.length }, { errors: skipped }))
+      : null,
+    skippedPaths,
+    sessionView,
+  };
+}
+
+/** Collecting: choosing files or folders, reading and taking them over, and the state of a running collecting. */
+function registerCollectingIpc(): void {
+  handle(IPC.pickFiles, async (_event, pickKind: PickKind) => {
+    const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
+      title: getNativeText(PICK_KINDS[pickKind]),
+      properties: [pickKind === "folders" ? "openDirectory" : "openFile", "multiSelections"],
+    });
+    return dialogResult.canceled ? [] : dialogResult.filePaths;
+  });
+  handle(IPC.getCollecting, () => getCurrentCollecting());
+  handle(IPC.cancelImport, (_event, sessionId: string) => {
+    runningImports.get(sessionId)?.abort();
+    reportCollecting((now) => (now.sessionId === sessionId ? { ...now, cancelling: true } : now));
+  });
+  handle(IPC.importPaths, (_event, sessionId: string, paths: string[]) => importPaths(sessionId, paths));
+}
+
 /** Arranging sources: removing, moving between sessions, kind, main page and follow-up recording (`../sources.ts`). */
 function registerSourceArrangementIpc(): void {
   handleSessionChange(IPC.removeSource, NOTIFYING_STEP.sourceRemoved, (store, sourceId: string) =>
@@ -260,15 +260,15 @@ function registerSourceArrangementIpc(): void {
       };
     },
   );
-  handleSessionChange(IPC.setSourcesKind, "Bildart geändert", (store, sourceIds: string[], kind: ImageKind) =>
-    setSourcesKind(store, sourceIds, kind),
+  handleSessionChange(IPC.setSourcesKind, "Bildart geändert", (store, sourceIds: string[], sourceKind: ImageKind) =>
+    setSourcesKind(store, sourceIds, sourceKind),
   );
   handleSessionChange(
     IPC.setMainImage,
     (store, sourceId: string, mainImageId: string | null) => {
       const source = store.getSource(sourceId);
       const mainImage = mainImageId === null ? null : store.getSource(mainImageId);
-      if (source.kind !== "photo" || (mainImage && mainImage.kind !== "photo")) return "Seite zugeordnet";
+      if (source.sourceKind !== "photo" || (mainImage && mainImage.sourceKind !== "photo")) return "Seite zugeordnet";
       return mainImage
         ? `Foto gestapelt: ${source.label} auf ${mainImage.label}`
         : `Foto aus dem Stapel gelöst: ${source.label}`;
@@ -285,8 +285,8 @@ function registerSourceArrangementIpc(): void {
     (store, sourceId: string) => `Oberstes Foto gewechselt: ${store.getSource(sourceId).label}`,
     (store, sourceId: string) => setPhotoStackMainImage(store, sourceId),
   );
-  handleSessionChange(IPC.setSourceKind, "Bildart geändert", (store, sourceId: string, kind: ImageKind) =>
-    setSourceKind(store, sourceId, kind),
+  handleSessionChange(IPC.setSourceKind, "Bildart geändert", (store, sourceId: string, sourceKind: ImageKind) =>
+    setSourceKind(store, sourceId, sourceKind),
   );
   handleSessionChange(
     IPC.setImageDescription,

@@ -38,15 +38,15 @@ export function parseDiaryTaskSearch(search: Record<string, unknown>): DiaryTask
   };
 }
 
-/** The room “← Zurück zum Abtippen” opens, as it stands in the address (`/session/<session>/<room>`). */
-export function getDiaryReturnRoom(returnTo: DiaryReturnTarget): string {
-  return DIARY_RETURN_ROOMS[returnTo];
-}
-
 function isScanPageIndex(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 0;
 }
 
 function isDiaryReturnTarget(value: unknown): value is DiaryReturnTarget {
   return typeof value === "string" && Object.hasOwn(DIARY_RETURN_ROOMS, value);
+}
+
+/** The room “← Zurück zum Abtippen” opens, as it stands in the address (`/session/<session>/<room>`). */
+export function getDiaryReturnRoom(returnTo: DiaryReturnTarget): string {
+  return DIARY_RETURN_ROOMS[returnTo];
 }

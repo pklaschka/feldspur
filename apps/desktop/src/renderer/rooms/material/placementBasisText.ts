@@ -10,7 +10,7 @@ import type { SourceView } from "../../../shared/api.ts";
  * What a file's position rests on, in words. `other` is the short label of the file it hangs on (“follows”, “part”);
  * the other kinds do not use it.
  */
-export const BASIS_TEXT = {
+export const PLACEMENT_BASIS_TEXT = {
   // lingui-set comment="Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on"
   metadata: () => msg`Metadaten der Datei`,
   filename: () => msg`Dateiname`,
@@ -31,43 +31,50 @@ export const BASIS_TEXT = {
       comment: "Column “Zeitbeleg”: this image shows the same page as another one; {linkedFileLabel}: its short label",
       message: `weiteres Bild zu ${linkedFileLabel}`,
     }),
-} as const satisfies Record<NonNullable<SourceView["basisKind"]>, (linkedFileLabel: string) => MessageDescriptor>;
+} as const satisfies Record<
+  NonNullable<SourceView["placementBasisKind"]>,
+  (linkedFileLabel: string) => MessageDescriptor
+>;
 
-/** What the position of a file rests on, in words; `null` for a file without one. */
-export function getBasisText(
-  { basisKind, kind }: Pick<SourceView, "basisKind" | "kind">,
-  linkedFileLabel: string,
-): MessageDescriptor | null {
-  if (basisKind === null) return null;
-  if (basisKind === "mainImage" && kind === "photo") return getStackedPhotoBasisText(linkedFileLabel);
-  return BASIS_TEXT[basisKind](linkedFileLabel);
-}
-
-/** A kind of evidence the room has words for; the view types the kind of a piece of evidence only as text. */
-export type BasisKind = keyof typeof BASIS_TEXT;
-
-/**
- * The kinds of evidence a file has besides the one its position rests on, each once: that it continues another
- * recording (where that is not what it rests on), then its switched-on pieces of evidence in the view's order. A
- * confirmation (“geprüft”) is no evidence of its own here: it only says which one counts.
- */
-export function getOtherBasisKinds(source: SourceView): BasisKind[] {
-  const evidenceKinds = source.evidence
-    .filter((evidence) => evidence.enabled && !evidence.chosen && evidence.kind !== "checked")
-    .map((evidence) => evidence.kind)
-    .filter(isBasisKind);
-  const continuesOther = source.continuesSourceId !== null && source.basisKind !== "follows";
-  const kinds = continuesOther ? ["follows" as const, ...evidenceKinds] : evidenceKinds;
-  return [...new Set(kinds)].filter((kind) => kind !== source.basisKind);
-}
-
-/** In place of `BASIS_TEXT.part` for a photo: it lies in a stack of photos that show the same. */
-const getStackedPhotoBasisText = (linkedFileLabel: string) =>
+/** In place of `PLACEMENT_BASIS_TEXT.mainImage` for a photo: it lies in a stack of photos that show the same. */
+const getStackedPhotoPlacementBasisText = (linkedFileLabel: string) =>
   msg({
     comment:
       "Column “Zeitbeleg”: this photo lies in the stack of another one that shows the same; {linkedFileLabel}: its short label",
     message: `im Stapel von ${linkedFileLabel}`,
   });
 
-/** Whether `kind` is a kind of evidence the room has words for. */
-const isBasisKind = (kind: string): kind is BasisKind => Object.hasOwn(BASIS_TEXT, kind);
+/** What the position of a file rests on, in words; `null` for a file without one. */
+export function getPlacementBasisText(
+  { placementBasisKind, sourceKind }: Pick<SourceView, "placementBasisKind" | "sourceKind">,
+  linkedFileLabel: string,
+): MessageDescriptor | null {
+  if (placementBasisKind === null) return null;
+  if (placementBasisKind === "mainImage" && sourceKind === "photo")
+    return getStackedPhotoPlacementBasisText(linkedFileLabel);
+  return PLACEMENT_BASIS_TEXT[placementBasisKind](linkedFileLabel);
+}
+
+/** A kind of evidence the room has words for; the view types the kind of a piece of evidence only as text. */
+export type PlacementBasisKind = keyof typeof PLACEMENT_BASIS_TEXT;
+
+/** Whether `placementBasisKind` is a kind of evidence the room has words for. */
+const isPlacementBasisKind = (placementBasisKind: string): placementBasisKind is PlacementBasisKind =>
+  Object.hasOwn(PLACEMENT_BASIS_TEXT, placementBasisKind);
+
+/**
+ * The kinds of evidence a file has besides the one its position rests on, each once: that it continues another
+ * recording (where that is not what it rests on), then its switched-on pieces of evidence in the view's order. A
+ * confirmation (“geprüft”) is no evidence of its own here: it only says which one counts.
+ */
+export function getOtherPlacementBasisKinds(source: SourceView): PlacementBasisKind[] {
+  const evidenceKinds = source.evidence
+    .filter((evidence) => evidence.enabled && !evidence.chosen && evidence.evidenceKind !== "checked")
+    .map((evidence) => evidence.evidenceKind)
+    .filter(isPlacementBasisKind);
+  const continuesOther = source.continuesSourceId !== null && source.placementBasisKind !== "follows";
+  const placementBasisKinds = continuesOther ? ["follows" as const, ...evidenceKinds] : evidenceKinds;
+  return [...new Set(placementBasisKinds)].filter(
+    (placementBasisKind) => placementBasisKind !== source.placementBasisKind,
+  );
+}

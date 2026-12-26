@@ -53,8 +53,8 @@ describe("Time resolution on the test market", () => {
   });
 
   it("diary: lookback reaches back before the noted-at time", () => {
-    expect(toOptionalPlainTimeString(timeline.diary.get("d1")!.startPlainDateTimeMs)).toBe("10:05:00");
-    expect(toOptionalPlainTimeString(timeline.diary.get("d2")!.startPlainDateTimeMs)).toBe("10:17:00");
+    expect(toOptionalPlainTimeString(timeline.diaryEntryPlacements.get("d1")!.startPlainDateTimeMs)).toBe("10:05:00");
+    expect(toOptionalPlainTimeString(timeline.diaryEntryPlacements.get("d2")!.startPlainDateTimeMs)).toBe("10:17:00");
     expect(toOptionalPlainTimeString(getPlacement("Tagebuch_S01.jpg").startPlainDateTimeMs)).toBe("10:12:00");
     expect(toOptionalPlainTimeString(getPlacement("Tagebuch_S01.jpg").endPlainDateTimeMs)).toBe("10:12:00");
   });
@@ -107,7 +107,7 @@ describe("time resolution: special cases", () => {
     input.evidence.push({
       id: "man",
       sourceId: "IMG_0231.jpg",
-      kind: "manual",
+      evidenceKind: "manual",
       clock: "reference",
       atMediaMs: 0,
       plainDateTimeMs: getPlainDateTimeMsAt(10, 20),
@@ -134,7 +134,7 @@ describe("time resolution: special cases", () => {
     input.evidence.push({
       id: "ansage",
       sourceId: "C0013.MP4",
-      kind: "spoken",
+      evidenceKind: "spoken",
       clock: "reference",
       atMediaMs: 30_000,
       plainDateTimeMs: getPlainDateTimeMsAt(10, 40, 40),
@@ -162,7 +162,7 @@ describe("time resolution: special cases", () => {
     input.evidence.push({
       id: "ansage",
       sourceId: "C0013.MP4",
-      kind: "spoken",
+      evidenceKind: "spoken",
       clock: "reference",
       atMediaMs: 30_000,
       plainDateTimeMs: getPlainDateTimeMsAt(10, 40, 20),
@@ -190,7 +190,7 @@ describe("time resolution: special cases", () => {
       {
         id: "ansage",
         sourceId: "C0013.MP4",
-        kind: "spoken",
+        evidenceKind: "spoken",
         clock: "reference",
         atMediaMs: 30_000,
         plainDateTimeMs: getPlainDateTimeMsAt(10, 40, 20),
@@ -205,7 +205,7 @@ describe("time resolution: special cases", () => {
       {
         id: "chk",
         sourceId: "C0012.MP4",
-        kind: "checked",
+        evidenceKind: "checked",
         clock: "reference",
         atMediaMs: 0,
         plainDateTimeMs: getPlainDateTimeMsAt(10, 16),
@@ -216,10 +216,10 @@ describe("time resolution: special cases", () => {
         enabled: true,
         decision: {
           at: "2026-11-19T16:00:00.000Z",
-          basisId: "ev:C0012.MP4:metadata",
-          basisKind: "metadata",
+          placementBasisId: "ev:C0012.MP4:metadata",
+          placementBasisKind: "metadata",
           reason: "",
-          seen: [{ id: "ev:C0012.MP4:metadata", kind: "metadata", differenceMs: 0 }],
+          seen: [{ id: "ev:C0012.MP4:metadata", evidenceKind: "metadata", differenceMs: 0 }],
         },
       },
     );
@@ -254,7 +254,7 @@ describe("time resolution: special cases", () => {
     input.evidence.push({
       id: "ansage",
       sourceId: "C0012.MP4",
-      kind: "spoken",
+      evidenceKind: "spoken",
       clock: "reference",
       atMediaMs: 10_000,
       plainDateTimeMs: getPlainDateTimeMsAt(10, 16, 10),
@@ -385,7 +385,7 @@ describe("time resolution: special cases", () => {
     const input = createTestMarket();
     input.devices.find((device) => device.id === "phoneB")!.timeZone = "America/New_York";
     const evidence = input.evidence.find((sourceEvidence) => sourceEvidence.sourceId === "IMG_20260914_104050.jpg")!;
-    evidence.kind = "manual";
+    evidence.evidenceKind = "manual";
     evidence.clock = "reference";
     // When: Feldspur computes the timeline
     const pl = resolveTimeline(input).placements.get("IMG_20260914_104050.jpg")!;
@@ -492,7 +492,7 @@ describe("follow-up recordings and pages from several images", () => {
     input.evidence.push({
       id: "ev:Z2",
       sourceId: "Z2",
-      kind: "manual",
+      evidenceKind: "manual",
       clock: "reference",
       atMediaMs: 0,
       plainDateTimeMs: getPlainDateTimeMsAt(11, 0),
@@ -523,7 +523,7 @@ describe("follow-up recordings and pages from several images", () => {
     input.evidence.push({
       id: "ev:Z2",
       sourceId: "Z2",
-      kind: "spoken",
+      evidenceKind: "spoken",
       clock: "reference",
       atMediaMs: 0,
       plainDateTimeMs: getPlainDateTimeMsAt(10, 42),
@@ -560,7 +560,7 @@ describe("follow-up recordings and pages from several images", () => {
       frames: [{ sourceId: "S02b", scanPageIndex: 0, x: 0, y: 0, width: 1, height: 0.5 }],
       notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 35),
       lookbackMs: null,
-      mode: "short",
+      diaryEntryMode: "short",
       shortText: "",
       fullText: "",
       ...CONTEXT_DEFAULTS,
@@ -588,7 +588,7 @@ describe("follow-up recordings and pages from several images", () => {
       frames: [{ sourceId: "Tagebuch_S01.jpg", scanPageIndex: 0, x: 0.7, y: 0, width: 0.3, height: 0.2 }],
       notedAtPlainDateTimeMs: getPlainDateTimeMsAt(11, 59),
       lookbackMs: null,
-      mode: "short",
+      diaryEntryMode: "short",
       shortText: "",
       fullText: "",
       ...CONTEXT_DEFAULTS,
@@ -598,14 +598,14 @@ describe("follow-up recordings and pages from several images", () => {
     const timeline = resolveTimeline(input);
     // Then: the page lies as before, and the note has neither a place on the axis nor in the context
     expect(timeline.placements.get("Tagebuch_S01.jpg")).toEqual(before);
-    expect(timeline.diary.has("note")).toBe(false);
+    expect(timeline.diaryEntryPlacements.has("note")).toBe(false);
     expect(timeline.context.some((contextItem) => contextItem.diaryEntryId === "note")).toBe(false);
   });
 });
 
 describe("which clock a position follows", () => {
   /** A piece of evidence of the photo IMG_0231.jpg of phone A, with what the test sets. */
-  const createPhotoEvidence = (extra: Partial<TimeEvidence> & Pick<TimeEvidence, "id" | "kind" | "clock">) => ({
+  const createPhotoEvidence = (extra: Partial<TimeEvidence> & Pick<TimeEvidence, "id" | "evidenceKind" | "clock">) => ({
     sourceId: "IMG_0231.jpg",
     atMediaMs: 0,
     plainDateTimeMs: getPlainDateTimeMsAt(10, 20),
@@ -630,20 +630,26 @@ describe("which clock a position follows", () => {
   it("a time entered by hand is reference time: a new offset of the device does not move the file", () => {
     // Given: the photo of phone A gets a time by hand
     const input = createTestMarket();
-    input.evidence.push(createPhotoEvidence({ id: "man", kind: "manual", clock: "reference" }));
+    input.evidence.push(createPhotoEvidence({ id: "man", evidenceKind: "manual", clock: "reference" }));
     // Then: its position follows no device clock
     expect(resolveTimeline(input).placements.get("IMG_0231.jpg")!.clock).toBe("reference");
   });
 
   it.each`
-    case                                     | basisId                       | clock
+    case                                     | placementBasisId              | clock
     ${"follows the metadata of the device"}  | ${"ev:IMG_0231.jpg:metadata"} | ${"device"}
     ${"confirms the position without basis"} | ${null}                       | ${"reference"}
-  `("a confirmation that $case lies by the $clock clock", ({ basisId, clock }) => {
+  `("a confirmation that $case lies by the $clock clock", ({ placementBasisId, clock }) => {
     // Given: the photo of phone A is confirmed
     const input = createTestMarket();
-    const decision = { at: "2026-11-18T16:00:00.000Z", basisId, basisKind: "metadata", reason: "", seen: [] };
-    input.evidence.push(createPhotoEvidence({ id: "chk", kind: "checked", clock: "reference", decision }));
+    const decision = {
+      at: "2026-11-18T16:00:00.000Z",
+      placementBasisId,
+      placementBasisKind: "metadata",
+      reason: "",
+      seen: [],
+    };
+    input.evidence.push(createPhotoEvidence({ id: "chk", evidenceKind: "checked", clock: "reference", decision }));
     // When: Feldspur computes the timeline
     const placement = resolveTimeline(input).placements.get("IMG_0231.jpg")!;
     // Then: the position rests on the confirmation and follows the clock of what it confirmed
@@ -665,7 +671,7 @@ describe("what a device's clock showed for a file", () => {
   /** Device-clock evidence of the second camera clip, with what the test sets. */
   const createClipEvidence = (extra: Partial<TimeEvidence> & Pick<TimeEvidence, "id">): TimeEvidence => ({
     sourceId: "C0013.MP4",
-    kind: "metadata",
+    evidenceKind: "metadata",
     clock: "device",
     atMediaMs: 0,
     plainDateTimeMs: getPlainDateTimeMsAt(10, 42, 57),
@@ -680,11 +686,11 @@ describe("what a device's clock showed for a file", () => {
   it("the most precise switched-on evidence of the device clock counts, at equal precision metadata before file name", () => {
     // Given: a precise file name that is switched off, a rough one, and metadata and file name of equal precision
     const evidence = [
-      createClipEvidence({ id: "off", kind: "filename", uncertaintyMs: 10, enabled: false }),
-      createClipEvidence({ id: "rough", kind: "filename", uncertaintyMs: 30_000 }),
-      createClipEvidence({ id: "name", kind: "filename" }),
-      createClipEvidence({ id: "meta", kind: "metadata" }),
-      createClipEvidence({ id: "spoken", kind: "spoken", clock: "reference", uncertaintyMs: 1 }),
+      createClipEvidence({ id: "off", evidenceKind: "filename", uncertaintyMs: 10, enabled: false }),
+      createClipEvidence({ id: "rough", evidenceKind: "filename", uncertaintyMs: 30_000 }),
+      createClipEvidence({ id: "name", evidenceKind: "filename" }),
+      createClipEvidence({ id: "meta", evidenceKind: "metadata" }),
+      createClipEvidence({ id: "spoken", evidenceKind: "spoken", clock: "reference", uncertaintyMs: 1 }),
     ];
     // Then: the metadata says what the clock showed
     expect(findDeviceClockEvidence(evidence)?.id).toBe("meta");

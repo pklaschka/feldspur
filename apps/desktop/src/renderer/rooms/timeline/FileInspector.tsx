@@ -63,7 +63,7 @@ export function FileInspector({ source, sessionView, onClose, onRemoved }: FileI
       })}
     >
       <div className={styles.head}>
-        <strong className={styles.label} data-kind={source.kind}>
+        <strong className={styles.label} data-kind={source.sourceKind}>
           {source.label}
         </strong>
         <h2 className={styles.fileName} title={source.fileName}>

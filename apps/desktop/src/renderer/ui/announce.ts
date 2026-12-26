@@ -20,6 +20,19 @@ export type AnnouncePriority = keyof typeof ARIA_LIVE;
 
 type Notifying = Document & { ariaNotify?: (text: string, options?: { priority: AnnouncePriority }) => void };
 
+let region: HTMLElement | undefined;
+
+/** The stand-in live region, created on first use. */
+function getFallbackRegion(): HTMLElement {
+  if (region?.isConnected) return region;
+  region = document.createElement("div");
+  region.toggleAttribute("data-visually-hidden", true);
+  region.toggleAttribute("data-announcer", true);
+  region.setAttribute("role", "status");
+  document.body.append(region);
+  return region;
+}
+
 /** Tells screen readers a sentence that is also visible somewhere; shows nothing itself. */
 export function announce(text: string, priority: AnnouncePriority = "normal"): void {
   if (!text) return;
@@ -33,17 +46,4 @@ export function announce(text: string, priority: AnnouncePriority = "normal"): v
   // Cleared first so the same sentence twice in a row is read twice.
   target.textContent = "";
   target.textContent = text;
-}
-
-let region: HTMLElement | undefined;
-
-/** The stand-in live region, created on first use. */
-function getFallbackRegion(): HTMLElement {
-  if (region?.isConnected) return region;
-  region = document.createElement("div");
-  region.toggleAttribute("data-visually-hidden", true);
-  region.toggleAttribute("data-announcer", true);
-  region.setAttribute("role", "status");
-  document.body.append(region);
-  return region;
 }

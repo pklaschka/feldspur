@@ -61,14 +61,14 @@ function createRecordingCandidate(deviceLabel: string, startPlainDateTimeMs: Pla
     fileName,
     sizeBytes: 1,
     sha256: candidateCount.toString(16).padStart(64, "0"),
-    kind: "audio",
+    sourceKind: "audio",
     durationMs: toMilliseconds({ minutes: 10 }),
     metadata: {},
     deviceKey: deviceLabel,
     deviceLabel,
     evidence: [
       {
-        kind: "metadata",
+        evidenceKind: "metadata",
         clock: "device",
         atMediaMs: 0,
         plainDateTimeMs: startPlainDateTimeMs,

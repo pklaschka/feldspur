@@ -54,6 +54,16 @@ export function SearchHitList(props: { sessionView: SessionView; searchText: str
   );
 }
 
+/**
+ * The time a hit shows behind its label: the time of day with seconds for what lies on the time axis, the point in
+ * the recording (“8:22”) for a line of a recording without a place, nothing for a diary entry or context item (their
+ * label says which).
+ */
+function getHitTimeText(hit: TranscriptionSearchHit): string | null {
+  if (hit.atMediaMs === null) return null;
+  return hit.plainDateTimeMs === null ? formatDurationDigits(hit.atMediaMs) : toPlainTimeString(hit.plainDateTimeMs);
+}
+
 /** One hit as a link: label and time in the first line, the sentence with marked words below, two lines at most. */
 function SearchHitLink(props: { hit: TranscriptionSearchHit; sessionId: string; searchText: string }) {
   const { hit } = props;
@@ -88,14 +98,4 @@ function SearchHitLink(props: { hit: TranscriptionSearchHit; sessionId: string; 
       </span>
     </ListRowLink>
   );
-}
-
-/**
- * The time a hit shows behind its label: the time of day with seconds for what lies on the time axis, the point in
- * the recording (“8:22”) for a line of a recording without a place, nothing for a diary entry or context item (their
- * label says which).
- */
-function getHitTimeText(hit: TranscriptionSearchHit): string | null {
-  if (hit.atMediaMs === null) return null;
-  return hit.plainDateTimeMs === null ? formatDurationDigits(hit.atMediaMs) : toPlainTimeString(hit.plainDateTimeMs);
 }

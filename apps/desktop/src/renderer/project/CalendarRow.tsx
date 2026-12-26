@@ -157,7 +157,7 @@ function CalendarMarks(props: { session: OverviewSession; axis: Axis }): ReactNo
   const { session, axis } = props;
   return session.marks.map((calendarMark, markIndex) => {
     const startAxisPercent = getAxisPercent(axis, getFromDayStartMs(session.date, calendarMark.startPlainDateTimeMs));
-    const isRecording = calendarMark.kind === "audio" || calendarMark.kind === "video";
+    const isRecording = calendarMark.calendarMarkKind === "audio" || calendarMark.calendarMarkKind === "video";
     const endAxisPercent = isRecording
       ? getAxisPercent(axis, getFromDayStartMs(session.date, calendarMark.endPlainDateTimeMs))
       : undefined;
@@ -165,7 +165,7 @@ function CalendarMarks(props: { session: OverviewSession; axis: Axis }): ReactNo
     return (
       <CalendarMarkSign
         key={markIndex}
-        calendarMarkKind={calendarMark.kind}
+        calendarMarkKind={calendarMark.calendarMarkKind}
         startAxisPercent={startAxisPercent}
         endAxisPercent={endAxisPercent}
       />

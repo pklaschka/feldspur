@@ -16,23 +16,6 @@ import { OpenWorkButton } from "./OpenWorkButton.tsx";
 import styles from "./PageHead.module.css";
 
 /**
- * Header with a title and, in italics next to it, one line that places it (“4 Einsätze · 07.09. bis 19.09.2026”).
- *
- * @param props.title The page's `h1`.
- * @param props.detail Short line next to the title; left out when there is nothing to say.
- * @param props.action The page's main button, among the tools at the right.
- */
-export function PageHead(props: { title: ReactNode; detail?: ReactNode; action?: ReactNode }) {
-  return (
-    <header className={styles.pageHead}>
-      <h1 className={styles.title}>{props.title}</h1>
-      {props.detail && <p className={styles.detail}>{props.detail}</p>}
-      <HeaderTools action={props.action} />
-    </header>
-  );
-}
-
-/**
  * The tools at the right end of every header, in one order on every page: inside a session “10 offen”
  * (`OpenWorkButton`, the list “Offen”), then undo, redo, search, help (Zuri's choice
  * for the session's header, design screen `zeitachse-uebernommen`; the overview's screen `uebersicht` shows the search
@@ -73,5 +56,22 @@ export function HeaderTools(props: { action?: ReactNode }) {
       {props.action}
       <HelpMenu />
     </div>
+  );
+}
+
+/**
+ * Header with a title and, in italics next to it, one line that places it (“4 Einsätze · 07.09. bis 19.09.2026”).
+ *
+ * @param props.title The page's `h1`.
+ * @param props.detail Short line next to the title; left out when there is nothing to say.
+ * @param props.action The page's main button, among the tools at the right.
+ */
+export function PageHead(props: { title: ReactNode; detail?: ReactNode; action?: ReactNode }) {
+  return (
+    <header className={styles.pageHead}>
+      <h1 className={styles.title}>{props.title}</h1>
+      {props.detail && <p className={styles.detail}>{props.detail}</p>}
+      <HeaderTools action={props.action} />
+    </header>
   );
 }

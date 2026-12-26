@@ -12,6 +12,23 @@ const E = defineErrors("main/notes", {
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type NotesErrors = ErrorsOf<typeof E>;
 
+/** Clamp a point to the length of the recording; null stays null. */
+function clampMediaMs(maxMediaMs: number | null, mediaMs: number | null | undefined): number | null {
+  if (mediaMs === null || mediaMs === undefined) return null;
+  if (!Number.isFinite(mediaMs)) throw createBugError("main/notes", "point in the recording is not a finite number");
+  return Math.min(Math.max(0, Math.round(mediaMs)), maxMediaMs ?? Number.MAX_SAFE_INTEGER);
+}
+
+/** Order a stretch: end before start is swapped, end without start is not allowed. */
+function orderRange(max: number | null, fromMediaMs: number | null | undefined, toMediaMs: number | null | undefined) {
+  let from = clampMediaMs(max, fromMediaMs);
+  let to = clampMediaMs(max, toMediaMs);
+  if (from === null) to = null;
+  if (from !== null && to !== null && to < from) [from, to] = [to, from];
+  if (from !== null && to === from) to = null;
+  return { fromMediaMs: from, toMediaMs: to };
+}
+
 /** Returns the session id. */
 export function addNote(store: ProjectStore, sourceId: string, input: SourceNoteInput): string {
   const source = store.getSource(sourceId);
@@ -55,21 +72,4 @@ export function deleteNote(store: ProjectStore, noteId: string): string {
   const note = store.getSourceNote(noteId);
   store.deleteSourceNote(noteId);
   return store.getSource(note.sourceId).sessionId;
-}
-
-/** Order a stretch: end before start is swapped, end without start is not allowed. */
-function orderRange(max: number | null, fromMediaMs: number | null | undefined, toMediaMs: number | null | undefined) {
-  let from = clampMediaMs(max, fromMediaMs);
-  let to = clampMediaMs(max, toMediaMs);
-  if (from === null) to = null;
-  if (from !== null && to !== null && to < from) [from, to] = [to, from];
-  if (from !== null && to === from) to = null;
-  return { fromMediaMs: from, toMediaMs: to };
-}
-
-/** Clamp a point to the length of the recording; null stays null. */
-function clampMediaMs(maxMediaMs: number | null, mediaMs: number | null | undefined): number | null {
-  if (mediaMs === null || mediaMs === undefined) return null;
-  if (!Number.isFinite(mediaMs)) throw createBugError("main/notes", "point in the recording is not a finite number");
-  return Math.min(Math.max(0, Math.round(mediaMs)), maxMediaMs ?? Number.MAX_SAFE_INTEGER);
 }

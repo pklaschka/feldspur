@@ -86,9 +86,63 @@ export class HashCache {
   }
 }
 
+/** A mismatch in a line of the log (English, for developers). */
+function logText(mismatch: Mismatch): string {
+  if (mismatch.kind === "size") return `size ${mismatch.found} instead of ${mismatch.expected} bytes`;
+  if (mismatch.kind === "noAccess") return `not readable (${mismatch.code || "unknown"})`;
+  return mismatch.kind;
+}
+
 type Stat =
   | { ok: true; stamp: FileStamp }
   | { ok: false; state: "missing" | "unreadable"; mismatch: Mismatch & { kind: "notFound" | "notAFile" | "noAccess" } };
+
+function toErrorStat(error: unknown): Stat & { ok: false } {
+  const code = (error as NodeJS.ErrnoException).code;
+  if (code === "ENOENT" || code === "ENOTDIR") return { ok: false, state: "missing", mismatch: { kind: "notFound" } };
+  return { ok: false, state: "unreadable", mismatch: { kind: "noAccess", code: code ?? "" } };
+}
+
+function toStat(path: string, stats: { isFile(): boolean; size: number; mtimeMs: number }): Stat {
+  if (!stats.isFile()) return { ok: false, state: "unreadable", mismatch: { kind: "notAFile" } };
+  return { ok: true, stamp: { path, size: stats.size, mtimeMs: stats.mtimeMs } };
+}
+
+/** Synchronous, only for `getQuickFileCheck` (runs while the view is built). Everything else uses `statLater`. */
+function statNow(path: string): Stat {
+  try {
+    return toStat(path, statSync(path));
+  } catch (error) {
+    return toErrorStat(error);
+  }
+}
+
+async function statLater(path: string): Promise<Stat> {
+  try {
+    return toStat(path, await stat(path));
+  } catch (error) {
+    return toErrorStat(error);
+  }
+}
+
+/**
+ * Verdict from what is known, from cheap to expensive: first there and readable, then the size, finally the checksum.
+ * Without `hash` a file with a matching size stays “unchecked”, never “ok”.
+ */
+function judge(source: Source, stats: Stat, hash: string | undefined): FileCheck {
+  const sourceId = source.id;
+  if (!stats.ok) return { sourceId, state: stats.state, mismatch: stats.mismatch };
+  if (stats.stamp.size !== source.sizeBytes) {
+    return {
+      sourceId,
+      state: "changed",
+      mismatch: { kind: "size", found: stats.stamp.size, expected: source.sizeBytes },
+    };
+  }
+  if (hash === undefined) return { sourceId, state: "unchecked", mismatch: null };
+  if (hash !== source.sha256) return { sourceId, state: "changed", mismatch: { kind: "checksum" } };
+  return { sourceId, state: "ok", mismatch: null };
+}
 
 /**
  * Quick check without reading the file: there, size equal, and an already computed checksum if known.
@@ -299,12 +353,12 @@ export function getExportVerdict(
   checks: FileCheck[],
   options: { video: boolean },
 ): { blocking: FileCheck[]; warnings: FileCheck[] } {
-  const kind = new Map(sources.map((source) => [source.id, source.kind]));
+  const sourceKindById = new Map(sources.map((source) => [source.id, source.sourceKind]));
   const blocking: FileCheck[] = [];
   const warnings: FileCheck[] = [];
   for (const fileCheck of checks) {
     if (fileCheck.state === "ok" || fileCheck.state === "unchecked") continue;
-    const sourceKind = kind.get(fileCheck.sourceId);
+    const sourceKind = sourceKindById.get(fileCheck.sourceId);
     // Without the file the export aborts: the session transcript needs images, the montage video audio and video.
     const needed =
       sourceKind === "photo" ||
@@ -314,58 +368,4 @@ export function getExportVerdict(
     else warnings.push(fileCheck);
   }
   return { blocking, warnings };
-}
-
-/** A mismatch in a line of the log (English, for developers). */
-function logText(mismatch: Mismatch): string {
-  if (mismatch.kind === "size") return `size ${mismatch.found} instead of ${mismatch.expected} bytes`;
-  if (mismatch.kind === "noAccess") return `not readable (${mismatch.code || "unknown"})`;
-  return mismatch.kind;
-}
-
-function toErrorStat(error: unknown): Stat & { ok: false } {
-  const code = (error as NodeJS.ErrnoException).code;
-  if (code === "ENOENT" || code === "ENOTDIR") return { ok: false, state: "missing", mismatch: { kind: "notFound" } };
-  return { ok: false, state: "unreadable", mismatch: { kind: "noAccess", code: code ?? "" } };
-}
-
-/** Synchronous, only for `getQuickFileCheck` (runs while the view is built). Everything else uses `statLater`. */
-function statNow(path: string): Stat {
-  try {
-    return toStat(path, statSync(path));
-  } catch (error) {
-    return toErrorStat(error);
-  }
-}
-
-function toStat(path: string, stats: { isFile(): boolean; size: number; mtimeMs: number }): Stat {
-  if (!stats.isFile()) return { ok: false, state: "unreadable", mismatch: { kind: "notAFile" } };
-  return { ok: true, stamp: { path, size: stats.size, mtimeMs: stats.mtimeMs } };
-}
-
-async function statLater(path: string): Promise<Stat> {
-  try {
-    return toStat(path, await stat(path));
-  } catch (error) {
-    return toErrorStat(error);
-  }
-}
-
-/**
- * Verdict from what is known, from cheap to expensive: first there and readable, then the size, finally the checksum.
- * Without `hash` a file with a matching size stays “unchecked”, never “ok”.
- */
-function judge(source: Source, stats: Stat, hash: string | undefined): FileCheck {
-  const sourceId = source.id;
-  if (!stats.ok) return { sourceId, state: stats.state, mismatch: stats.mismatch };
-  if (stats.stamp.size !== source.sizeBytes) {
-    return {
-      sourceId,
-      state: "changed",
-      mismatch: { kind: "size", found: stats.stamp.size, expected: source.sizeBytes },
-    };
-  }
-  if (hash === undefined) return { sourceId, state: "unchecked", mismatch: null };
-  if (hash !== source.sha256) return { sourceId, state: "changed", mismatch: { kind: "checksum" } };
-  return { sourceId, state: "ok", mismatch: null };
 }

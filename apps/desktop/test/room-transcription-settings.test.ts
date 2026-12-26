@@ -7,7 +7,7 @@ import {
   DEFAULT_SETTINGS,
   parseStoredSettings,
   PLAYBACK_RATES,
-  stepSettings,
+  applyTranscriptionSettingsEvent,
   WAVEFORM_WINDOW_DURATIONS_MS,
 } from "../src/renderer/rooms/transcription/transcriptionSettings.ts";
 
@@ -15,7 +15,7 @@ describe("settings of the room “Transkription”", () => {
   it("start with 30 s, the recording's own tempo and other tracks shown", () => {
     expect(parseStoredSettings(null)).toEqual(DEFAULT_SETTINGS);
     expect(DEFAULT_SETTINGS).toEqual({
-      waveformSpanDurationMs: 30_000,
+      waveformWindowDurationMs: 30_000,
       playbackRate: 1,
       isShowingExternalTranscriptItems: true,
     });
@@ -24,11 +24,11 @@ describe("settings of the room “Transkription”", () => {
   it("read what was stored, and fall back per setting on what is damaged or no longer offered", () => {
     expect(
       parseStoredSettings(
-        '{"waveformSpanDurationMs":120000,"playbackRate":0.75,"isShowingExternalTranscriptItems":false}',
+        '{"waveformWindowDurationMs":120000,"playbackRate":0.75,"isShowingExternalTranscriptItems":false}',
       ),
-    ).toEqual({ waveformSpanDurationMs: 120_000, playbackRate: 0.75, isShowingExternalTranscriptItems: false });
+    ).toEqual({ waveformWindowDurationMs: 120_000, playbackRate: 0.75, isShowingExternalTranscriptItems: false });
     expect(
-      parseStoredSettings('{"waveformSpanDurationMs":7,"playbackRate":3,"isShowingExternalTranscriptItems":"no"}'),
+      parseStoredSettings('{"waveformWindowDurationMs":7,"playbackRate":3,"isShowingExternalTranscriptItems":"no"}'),
     ).toEqual(DEFAULT_SETTINGS);
     expect(parseStoredSettings("{broken")).toEqual(DEFAULT_SETTINGS);
     expect(parseStoredSettings("null")).toEqual(DEFAULT_SETTINGS);
@@ -37,21 +37,32 @@ describe("settings of the room “Transkription”", () => {
   it("take every window duration and tempo that is offered, and nothing else", () => {
     for (const waveformWindowDurationMs of WAVEFORM_WINDOW_DURATIONS_MS)
       expect(
-        stepSettings(DEFAULT_SETTINGS, { type: "setWaveformWindowDuration", waveformWindowDurationMs }),
+        applyTranscriptionSettingsEvent(DEFAULT_SETTINGS, {
+          type: "setWaveformWindowDuration",
+          waveformWindowDurationMs,
+        }),
       ).toMatchObject({
-        waveformSpanDurationMs: waveformWindowDurationMs,
+        waveformWindowDurationMs,
       });
     for (const playbackRate of PLAYBACK_RATES)
-      expect(stepSettings(DEFAULT_SETTINGS, { type: "setPlaybackRate", playbackRate })).toMatchObject({ playbackRate });
-    expect(stepSettings(DEFAULT_SETTINGS, { type: "setWaveformWindowDuration", waveformWindowDurationMs: 1 })).toBe(
+      expect(
+        applyTranscriptionSettingsEvent(DEFAULT_SETTINGS, { type: "setPlaybackRate", playbackRate }),
+      ).toMatchObject({ playbackRate });
+    expect(
+      applyTranscriptionSettingsEvent(DEFAULT_SETTINGS, {
+        type: "setWaveformWindowDuration",
+        waveformWindowDurationMs: 1,
+      }),
+    ).toBe(DEFAULT_SETTINGS);
+    expect(applyTranscriptionSettingsEvent(DEFAULT_SETTINGS, { type: "setPlaybackRate", playbackRate: 3 })).toBe(
       DEFAULT_SETTINGS,
     );
-    expect(stepSettings(DEFAULT_SETTINGS, { type: "setPlaybackRate", playbackRate: 3 })).toBe(DEFAULT_SETTINGS);
   });
 
   it("switch “Andere Spuren zeigen”", () => {
     expect(
-      stepSettings(DEFAULT_SETTINGS, { type: "toggleExternalTranscriptItems" }).isShowingExternalTranscriptItems,
+      applyTranscriptionSettingsEvent(DEFAULT_SETTINGS, { type: "toggleExternalTranscriptItems" })
+        .isShowingExternalTranscriptItems,
     ).toBe(false);
   });
 });

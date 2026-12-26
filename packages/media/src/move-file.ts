@@ -15,22 +15,8 @@ const LOCKED_FILE_ERROR_CODES: ReadonlySet<string | undefined> = new Set(["EBUSY
 const RETRY_COUNT = 10;
 const RETRY_DELAY_DURATION_MS = toMilliseconds({ milliseconds: 100 });
 
-/**
- * Renames a file; where that is not possible (another drive), copies it and leaves the file at `fromPath`. A locked file
- * is tried again for a while.
- */
-export async function moveFile(fromPath: string, toPath: string): Promise<void> {
-  for (let retryIndex = 0; ; retryIndex++) {
-    try {
-      await rename(fromPath, toPath).catch(() => copyFileWhole(fromPath, toPath));
-      return;
-    } catch (error) {
-      const isLocked = LOCKED_FILE_ERROR_CODES.has((error as NodeJS.ErrnoException).code);
-      if (!isLocked || retryIndex >= RETRY_COUNT) throw error;
-      await wait((retryIndex + 1) * RETRY_DELAY_DURATION_MS);
-    }
-  }
-}
+/** What a copy is called while it is written, next to its place. */
+const getCopyInProgressPath = (toPath: string) => `${toPath}.copying`;
 
 /**
  * Copies a file so that `toPath` only ever names a complete one: a copy that ends early (full drive, crash) would
@@ -47,5 +33,19 @@ async function copyFileWhole(fromPath: string, toPath: string): Promise<void> {
   }
 }
 
-/** What a copy is called while it is written, next to its place. */
-const getCopyInProgressPath = (toPath: string) => `${toPath}.copying`;
+/**
+ * Renames a file; where that is not possible (another drive), copies it and leaves the file at `fromPath`. A locked file
+ * is tried again for a while.
+ */
+export async function moveFile(fromPath: string, toPath: string): Promise<void> {
+  for (let retryIndex = 0; ; retryIndex++) {
+    try {
+      await rename(fromPath, toPath).catch(() => copyFileWhole(fromPath, toPath));
+      return;
+    } catch (error) {
+      const isLocked = LOCKED_FILE_ERROR_CODES.has((error as NodeJS.ErrnoException).code);
+      if (!isLocked || retryIndex >= RETRY_COUNT) throw error;
+      await wait((retryIndex + 1) * RETRY_DELAY_DURATION_MS);
+    }
+  }
+}

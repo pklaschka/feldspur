@@ -66,7 +66,7 @@ beforeEach(() => {
   audioId = store.addSource({
     ...base,
     deviceId: recorder.id,
-    kind: "audio",
+    sourceKind: "audio",
     fileName: "REC.m4a",
     sha256: fakeSha256(1),
     durationMs: 600_000,
@@ -74,7 +74,7 @@ beforeEach(() => {
   videoId = store.addSource({
     ...base,
     deviceId: cameraId,
-    kind: "video",
+    sourceKind: "video",
     fileName: "C1.MP4",
     sha256: fakeSha256(2),
     durationMs: 60_000,
@@ -85,7 +85,7 @@ beforeEach(() => {
   ] as const) {
     store.addEvidence({
       sourceId,
-      kind: "metadata",
+      evidenceKind: "metadata",
       clock: "device",
       plainDateTimeMs,
       uncertaintyMs: 1000,

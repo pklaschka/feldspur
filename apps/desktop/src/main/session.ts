@@ -37,6 +37,16 @@ export function createSession(store: ProjectStore, newSession: NewSessionInput):
 }
 
 /**
+ * Does this evidence's time depend on the session date? Times set by hand and announced times yes; a check only if it
+ * followed one of those. A checked position from metadata or file name stays on the file's day.
+ */
+function followsSessionDate(evidence: TimeEvidence): boolean {
+  if (evidence.evidenceKind === "manual" || evidence.evidenceKind === "spoken") return true;
+  const basis = evidence.evidenceKind === "checked" ? evidence.decision?.placementBasisKind : undefined;
+  return basis === "manual" || basis === "spoken";
+}
+
+/**
  * Change title, date, place, time zone, default lookback, episodes and extra fields. If the date moves, all times
  * entered by hand (manual time evidence, announced times, noted-at times in the diary) move with it, because they were
  * meant as times of day on that day. Times from metadata and file names stay as they are, even if their position was
@@ -101,14 +111,4 @@ function moveTypedTimesByDays(store: ProjectStore, sessionId: string, dateChange
         notedAtPlainDateTimeMs: addDays(diaryEntry.notedAtPlainDateTimeMs, dateChangeDays),
       });
   }
-}
-
-/**
- * Does this evidence's time depend on the session date? Times set by hand and announced times yes; a check only if it
- * followed one of those. A checked position from metadata or file name stays on the file's day.
- */
-function followsSessionDate(evidence: TimeEvidence): boolean {
-  if (evidence.kind === "manual" || evidence.kind === "spoken") return true;
-  const basis = evidence.kind === "checked" ? evidence.decision?.basisKind : undefined;
-  return basis === "manual" || basis === "spoken";
 }

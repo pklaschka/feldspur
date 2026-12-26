@@ -14,6 +14,9 @@ const OPEN_OVERLAY_SELECTOR = 'dialog[open], :popover-open:not([popover="manual"
 /** The tooltip shown right now. */
 const OPEN_TOOLTIP_SELECTOR = '[popover="hint"]:popover-open';
 
+/** Whether something is open that Esc closes before a command of the page hears it. */
+export const isOverlayOpen = () => document.querySelector(OPEN_OVERLAY_SELECTOR) !== null;
+
 /**
  * Puts the open tooltip away as Esc goes down, unless a dialog, menu or popover is open (there one press closes one
  * thing). Has to hear the key before the library that binds the keys: that one looks for open popovers of any kind and
@@ -23,6 +26,3 @@ export function hideTooltipOnEscape(event: KeyboardEvent): void {
   if (event.key !== "Escape" || isOverlayOpen()) return;
   document.querySelector<HTMLElement>(OPEN_TOOLTIP_SELECTOR)?.hidePopover();
 }
-
-/** Whether something is open that Esc closes before a command of the page hears it. */
-export const isOverlayOpen = () => document.querySelector(OPEN_OVERLAY_SELECTOR) !== null;

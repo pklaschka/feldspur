@@ -84,6 +84,10 @@ export async function computeEnvelope(path: string, options: { abortSignal?: Abo
   return { rate: ENVELOPE_RATE, db: Float32Array.from(out) };
 }
 
+function toDb(rms: number): number {
+  return rms > 0 ? Math.max(DB_FLOOR, 20 * Math.log10(rms)) : DB_FLOOR;
+}
+
 /** Store the envelope compactly: 1 byte per value, 0.4 dB resolution. */
 export function packEnvelope(envelope: Envelope): Uint8Array<ArrayBuffer> {
   const out = new Uint8Array(envelope.db.length);
@@ -115,6 +119,13 @@ export function getStoredPercentile(envelope: Envelope, fraction: number): numbe
   let valuesUpToLevel = 0;
   const wantedLevel = countByLevel.findIndex((count) => (valuesUpToLevel += count) > wantedIndex);
   return unpackEnvelope(Uint8Array.of(wantedLevel)).db[0]!;
+}
+
+/** As `getStoredPercentile`, but exact, for envelopes just measured; it sorts all values. */
+function getPercentile(values: Float32Array, fraction: number): number {
+  if (values.length === 0) return DB_FLOOR;
+  const sorted = values.toSorted();
+  return sorted[Math.min(sorted.length - 1, Math.floor(fraction * sorted.length))]!;
 }
 
 // ── Idle gaps and loud passages ──────────────────────────────────────────
@@ -244,6 +255,82 @@ export function getOnsetStrength(envelope: Envelope): Float32Array {
 
 /** Minimum rise from one envelope value to the next (dB) from which `getOnsetStrength` counts it. */
 const ONSET_GATE_DB = 4;
+
+function getNextPowerOfTwo(minimum: number): number {
+  let power = 1;
+  while (power < minimum) power <<= 1;
+  return power;
+}
+
+/** In-place Radix-2-FFT. */
+function applyFft(real: Float64Array, imag: Float64Array, inverse: boolean): void {
+  const size = real.length;
+  for (let i = 1, j = 0; i < size; i++) {
+    let bit = size >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      [real[i], real[j]] = [real[j]!, real[i]!];
+      [imag[i], imag[j]] = [imag[j]!, imag[i]!];
+    }
+  }
+  for (let length = 2; length <= size; length <<= 1) {
+    const angle = ((inverse ? 2 : -2) * Math.PI) / length;
+    const stepReal = Math.cos(angle);
+    const stepImag = Math.sin(angle);
+    for (let blockStart = 0; blockStart < size; blockStart += length) {
+      let twiddleReal = 1;
+      let twiddleImag = 0;
+      for (let pairIndex = 0; pairIndex < length / 2; pairIndex++) {
+        const upper = blockStart + pairIndex;
+        const lower = upper + length / 2;
+        const productReal = real[lower]! * twiddleReal - imag[lower]! * twiddleImag;
+        const productImag = real[lower]! * twiddleImag + imag[lower]! * twiddleReal;
+        real[lower] = real[upper]! - productReal;
+        imag[lower] = imag[upper]! - productImag;
+        real[upper] = real[upper]! + productReal;
+        imag[upper] = imag[upper]! + productImag;
+        const nextTwiddleReal = twiddleReal * stepReal - twiddleImag * stepImag;
+        twiddleImag = twiddleReal * stepImag + twiddleImag * stepReal;
+        twiddleReal = nextTwiddleReal;
+      }
+    }
+  }
+  if (inverse) {
+    for (let index = 0; index < size; index++) {
+      real[index] = real[index]! / size;
+      imag[index] = imag[index]! / size;
+    }
+  }
+}
+
+/** corr[lag] = Σ a[i + lag] · b[i] for lag = −(b.length−1) … a.length−1. */
+function crossCorrelate(
+  signalA: Float32Array,
+  signalB: Float32Array,
+): { correlations: Float64Array; zeroIndex: number } {
+  const size = getNextPowerOfTwo(signalA.length + signalB.length);
+  const realA = new Float64Array(size);
+  const imagA = new Float64Array(size);
+  const realB = new Float64Array(size);
+  const imagB = new Float64Array(size);
+  realA.set(signalA);
+  realB.set(signalB);
+  applyFft(realA, imagA, false);
+  applyFft(realB, imagB, false);
+  for (let index = 0; index < size; index++) {
+    // A · conj(B)
+    const productReal = realA[index]! * realB[index]! + imagA[index]! * imagB[index]!;
+    const productImag = imagA[index]! * realB[index]! - realA[index]! * imagB[index]!;
+    realA[index] = productReal;
+    imagA[index] = productImag;
+  }
+  applyFft(realA, imagA, true);
+  const values = new Float64Array(signalA.length + signalB.length - 1);
+  for (let lag = -(signalB.length - 1); lag < signalA.length; lag++)
+    values[lag + signalB.length - 1] = realA[(lag + size) % size]!;
+  return { correlations: values, zeroIndex: signalB.length - 1 };
+}
 
 export interface OffsetEstimate {
   /** B begins this many ms after A (negative = before A). It holds: B at t ≙ A at t + lagMs. */
@@ -378,7 +465,7 @@ export function detectTransients(
 export function getAppliedVolumeFFmpegFilter(appliedVolume: AppliedVolume | null): string {
   if (!appliedVolume) return "";
   const parts = [`volume=${appliedVolume.gainDb.toFixed(1)}dB`];
-  if (appliedVolume.isCompressed) {
+  if (appliedVolume.isVolumeCompressed) {
     const compressor = COMPRESSOR;
     parts.push(
       `acompressor=threshold=${toGain(compressor.thresholdDb).toFixed(5)}:ratio=${compressor.ratio}:knee=${toGain(compressor.kneeDb).toFixed(3)}` +
@@ -388,93 +475,4 @@ export function getAppliedVolumeFFmpegFilter(appliedVolume: AppliedVolume | null
   // level=disabled: otherwise alimiter raises the level itself.
   parts.push(`alimiter=limit=${toGain(LIMIT_DB).toFixed(3)}:level=disabled`);
   return parts.join(",");
-}
-
-// ── Helpers ─────────────────────────────────────────────────────────────
-
-function toDb(rms: number): number {
-  return rms > 0 ? Math.max(DB_FLOOR, 20 * Math.log10(rms)) : DB_FLOOR;
-}
-
-/** As `getStoredPercentile`, but exact, for envelopes just measured; it sorts all values. */
-function getPercentile(values: Float32Array, fraction: number): number {
-  if (values.length === 0) return DB_FLOOR;
-  const sorted = values.toSorted();
-  return sorted[Math.min(sorted.length - 1, Math.floor(fraction * sorted.length))]!;
-}
-
-/** corr[lag] = Σ a[i + lag] · b[i] for lag = −(b.length−1) … a.length−1. */
-function crossCorrelate(
-  signalA: Float32Array,
-  signalB: Float32Array,
-): { correlations: Float64Array; zeroIndex: number } {
-  const size = getNextPowerOfTwo(signalA.length + signalB.length);
-  const realA = new Float64Array(size);
-  const imagA = new Float64Array(size);
-  const realB = new Float64Array(size);
-  const imagB = new Float64Array(size);
-  realA.set(signalA);
-  realB.set(signalB);
-  applyFft(realA, imagA, false);
-  applyFft(realB, imagB, false);
-  for (let index = 0; index < size; index++) {
-    // A · conj(B)
-    const productReal = realA[index]! * realB[index]! + imagA[index]! * imagB[index]!;
-    const productImag = imagA[index]! * realB[index]! - realA[index]! * imagB[index]!;
-    realA[index] = productReal;
-    imagA[index] = productImag;
-  }
-  applyFft(realA, imagA, true);
-  const values = new Float64Array(signalA.length + signalB.length - 1);
-  for (let lag = -(signalB.length - 1); lag < signalA.length; lag++)
-    values[lag + signalB.length - 1] = realA[(lag + size) % size]!;
-  return { correlations: values, zeroIndex: signalB.length - 1 };
-}
-
-function getNextPowerOfTwo(minimum: number): number {
-  let power = 1;
-  while (power < minimum) power <<= 1;
-  return power;
-}
-
-/** In-place Radix-2-FFT. */
-function applyFft(real: Float64Array, imag: Float64Array, inverse: boolean): void {
-  const size = real.length;
-  for (let i = 1, j = 0; i < size; i++) {
-    let bit = size >> 1;
-    for (; j & bit; bit >>= 1) j ^= bit;
-    j ^= bit;
-    if (i < j) {
-      [real[i], real[j]] = [real[j]!, real[i]!];
-      [imag[i], imag[j]] = [imag[j]!, imag[i]!];
-    }
-  }
-  for (let length = 2; length <= size; length <<= 1) {
-    const angle = ((inverse ? 2 : -2) * Math.PI) / length;
-    const stepReal = Math.cos(angle);
-    const stepImag = Math.sin(angle);
-    for (let blockStart = 0; blockStart < size; blockStart += length) {
-      let twiddleReal = 1;
-      let twiddleImag = 0;
-      for (let pairIndex = 0; pairIndex < length / 2; pairIndex++) {
-        const upper = blockStart + pairIndex;
-        const lower = upper + length / 2;
-        const productReal = real[lower]! * twiddleReal - imag[lower]! * twiddleImag;
-        const productImag = real[lower]! * twiddleImag + imag[lower]! * twiddleReal;
-        real[lower] = real[upper]! - productReal;
-        imag[lower] = imag[upper]! - productImag;
-        real[upper] = real[upper]! + productReal;
-        imag[upper] = imag[upper]! + productImag;
-        const nextTwiddleReal = twiddleReal * stepReal - twiddleImag * stepImag;
-        twiddleImag = twiddleReal * stepImag + twiddleImag * stepReal;
-        twiddleReal = nextTwiddleReal;
-      }
-    }
-  }
-  if (inverse) {
-    for (let index = 0; index < size; index++) {
-      real[index] = real[index]! / size;
-      imag[index] = imag[index]! / size;
-    }
-  }
 }

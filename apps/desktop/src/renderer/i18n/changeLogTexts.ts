@@ -43,6 +43,8 @@ const TABLE_TEXT = {
 /** Names of the fields that occur frequently; others stay as in the project file. */
 const FIELD_TEXT = {
   // lingui-set comment="Change log: name of a changed field, in front of its value before and after"
+  source_kind: msg`Art`,
+  evidence_kind: msg`Art`,
   kind: msg`Art`,
   clock: msg`Uhr`,
   plain_date_time_ms: msg`Zeit (Geräteuhr)`,
@@ -99,6 +101,10 @@ const EVIDENCE_KIND_TEXT = {
   // lingui-reset
 } as const satisfies Record<EvidenceKind, MessageDescriptor>;
 
+/** Is the stored kind one of the kinds with a name? Older files may hold others. */
+const isNamedEvidenceKind = (evidenceKind: string): evidenceKind is EvidenceKind =>
+  Object.hasOwn(EVIDENCE_KIND_TEXT, evidenceKind);
+
 /** The name of a step: the label it was recorded with, or the name for what it changed. */
 export function formatStepName(step: Pick<ChangeStep, "label" | "changes">, i18n: I18n): string {
   return step.label || i18n._(UNLABELLED_STEP_TEXT[getUnlabelledStepKind(step.changes)]);
@@ -113,6 +119,47 @@ export function formatRowChange(change: Pick<ChangeEntry, "table" | "op">, i18n:
 /** The name of a field; a field without a name is written as in the project file. */
 export function formatFieldName(field: string, i18n: I18n): string {
   return isLabelledField(field) ? i18n._(FIELD_TEXT[field]) : field;
+}
+
+/** A duration with its sign, as a decision lists how far a time evidence lay off: “+0:04”, “−1 Tag 0:12”, “±0”. */
+function formatSignedDuration(durationMs: number, locale: string): string {
+  if (durationMs === 0) return "±0";
+  return `${durationMs < 0 ? "−" : "+"}${formatDurationDigitsWithDays(durationMs, locale)}`;
+}
+
+/** A decision: what was weighed, each with how far it lay off, and the reason, if one was typed. */
+function formatDecision(decision: StoredDecision, i18n: I18n): string {
+  const seenEvidence =
+    decision.seen
+      .map(({ evidenceKind, differenceMs }) => {
+        const evidenceKindName = isNamedEvidenceKind(evidenceKind)
+          ? i18n._(EVIDENCE_KIND_TEXT[evidenceKind])
+          : evidenceKind;
+        return `${evidenceKindName} ${formatSignedDuration(differenceMs, i18n.locale)}`;
+      })
+      .join(" · ") ||
+    i18n._(
+      msg({
+        comment: "Change log: a conflict was decided with no other time evidence",
+        message: "keine weiteren Belege",
+      }),
+    );
+  const { reason } = decision;
+  return reason
+    ? i18n._(
+        msg({
+          comment:
+            "Change log: a decided conflict; {seenEvidence}: the time evidence weighed, like “Metadaten +0:04 · angesagt ±0”; {reason}: typed by the researcher",
+          message: `Stand beim Entscheiden: ${seenEvidence}; Begründung: ${reason}`,
+        }),
+      )
+    : i18n._(
+        msg({
+          comment:
+            "Change log: a decided conflict; {seenEvidence}: the time evidence weighed, like “Metadaten +0:04 · angesagt ±0”",
+          message: `Stand beim Entscheiden: ${seenEvidence}`,
+        }),
+      );
 }
 
 /** A value of the log in the UI's language (see `getChangeLogValue`); empty as “—”. */
@@ -143,46 +190,4 @@ export function formatChangeLogValue(shownValue: ChangeLogValue, i18n: I18n): st
     case "text":
       return shownValue.text;
   }
-}
-
-/** A decision: what was weighed, each with how far it lay off, and the reason, if one was typed. */
-function formatDecision(decision: StoredDecision, i18n: I18n): string {
-  const seenEvidence =
-    decision.seen
-      .map((seen) => {
-        const evidenceKindName = isNamedEvidenceKind(seen.kind) ? i18n._(EVIDENCE_KIND_TEXT[seen.kind]) : seen.kind;
-        return `${evidenceKindName} ${formatSignedDuration(seen.differenceMs, i18n.locale)}`;
-      })
-      .join(" · ") ||
-    i18n._(
-      msg({
-        comment: "Change log: a conflict was decided with no other time evidence",
-        message: "keine weiteren Belege",
-      }),
-    );
-  const { reason } = decision;
-  return reason
-    ? i18n._(
-        msg({
-          comment:
-            "Change log: a decided conflict; {seenEvidence}: the time evidence weighed, like “Metadaten +0:04 · angesagt ±0”; {reason}: typed by the researcher",
-          message: `Stand beim Entscheiden: ${seenEvidence}; Begründung: ${reason}`,
-        }),
-      )
-    : i18n._(
-        msg({
-          comment:
-            "Change log: a decided conflict; {seenEvidence}: the time evidence weighed, like “Metadaten +0:04 · angesagt ±0”",
-          message: `Stand beim Entscheiden: ${seenEvidence}`,
-        }),
-      );
-}
-
-/** Is the stored kind one of the kinds with a name? Older files may hold others. */
-const isNamedEvidenceKind = (kind: string): kind is EvidenceKind => Object.hasOwn(EVIDENCE_KIND_TEXT, kind);
-
-/** A duration with its sign, as a decision lists how far a time evidence lay off: “+0:04”, “−1 Tag 0:12”, “±0”. */
-function formatSignedDuration(durationMs: number, locale: string): string {
-  if (durationMs === 0) return "±0";
-  return `${durationMs < 0 ? "−" : "+"}${formatDurationDigitsWithDays(durationMs, locale)}`;
 }

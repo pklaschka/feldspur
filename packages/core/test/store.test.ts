@@ -36,7 +36,7 @@ function seed(store: ProjectStore) {
   const audio = store.addSource({
     ...base,
     deviceId: zoom.id,
-    kind: "audio",
+    sourceKind: "audio",
     fileName: "ZOOM0004.m4a",
     sha256: fakeSha256(1),
     durationMs: 1_590_000,
@@ -44,14 +44,14 @@ function seed(store: ProjectStore) {
   const video = store.addSource({
     ...base,
     deviceId: cam.id,
-    kind: "video",
+    sourceKind: "video",
     fileName: "C0012.MP4",
     sha256: fakeSha256(2),
     durationMs: 60_000,
   });
   store.addEvidence({
     sourceId: audio.id,
-    kind: "metadata",
+    evidenceKind: "metadata",
     clock: "device",
     plainDateTimeMs: getPlainDateTimeMsAt(10, 15),
     uncertaintyMs: 1000,
@@ -59,7 +59,7 @@ function seed(store: ProjectStore) {
   });
   store.addEvidence({
     sourceId: video.id,
-    kind: "metadata",
+    evidenceKind: "metadata",
     clock: "device",
     plainDateTimeMs: getPlainDateTimeMsAt(10, 18, 47),
     uncertaintyMs: 1000,
@@ -74,7 +74,7 @@ function seed(store: ProjectStore) {
   const page = store.addSource({
     ...base,
     deviceId: null,
-    kind: "diary",
+    sourceKind: "diary",
     fileName: "Tagebuch_S01.jpg",
     sha256: fakeSha256(3),
     durationMs: null,
@@ -84,7 +84,7 @@ function seed(store: ProjectStore) {
     frames: [{ sourceId: page.id }],
     notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 12),
     lookbackMs: 7 * 60_000,
-    mode: "short",
+    diaryEntryMode: "short",
     shortText: "Ankunft",
   });
   return { session, zoom, cam, audio, video, page };
@@ -101,7 +101,7 @@ describe("Project file", () => {
 
     const again = ProjectStore.open(file);
     // Then: details and sources are the same, and the timeline yields the same positions
-    expect(again.getMeta("name")).toBe("Markt");
+    expect(again.getMeta("project_name")).toBe("Markt");
     expect(again.getMeta("format")).toBe("feldspur-project");
     const input = again.loadResolveInput(session.id);
     expect(input.sources.map((source) => source.label)).toEqual(["A-01", "T-01", "V-01"]);
@@ -272,7 +272,7 @@ describe("Project file", () => {
       store.addSource({
         sessionId: session.id,
         deviceId: null,
-        kind: "audio",
+        sourceKind: "audio",
         fileName: "kopie.m4a",
         originalPath: "/y",
         sizeBytes: 1,
@@ -319,7 +319,7 @@ describe("Project file", () => {
     const EXPORT = {
       files: ["a.docx"],
       durationMs: 1000,
-      options: { video: false, resolve: false, mixAudio: true, realtime: true },
+      exportSettings: { video: false, resolve: false, mixAudio: true, realtime: true },
       fingerprint: { version: 7, content: "x", originals: {} },
     };
 

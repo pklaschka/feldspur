@@ -14,14 +14,13 @@ let isTooltipOpen = false;
 const getShownTooltip = () => (isTooltipOpen ? document.querySelector(".title-tooltip")!.textContent : null);
 const getElement = (id: string) => document.getElementById(id)!;
 
+function movePointerTo(element: Element, pointerType = "mouse") {
+  element.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType }));
+}
 /** Moves the pointer there and waits until a tooltip would have appeared. */
 function rest(element: Element, pointerType?: string) {
   movePointerTo(element, pointerType);
   vi.advanceTimersByTime(INTEREST_DELAY_MS);
-}
-
-function movePointerTo(element: Element, pointerType = "mouse") {
-  element.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType }));
 }
 
 // The script listens on document and window and never lets go: it is attached once for the whole file, as in a page.

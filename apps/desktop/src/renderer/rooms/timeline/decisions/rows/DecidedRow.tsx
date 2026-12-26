@@ -10,7 +10,8 @@ import { RowActionLink, RowActions } from "./RowActions.tsx";
 export function DecidedRow({ decisionPoint, isOpen, onOpen, onTakeBack }: RowProps<"decided">) {
   const { i18n } = useLingui();
   const decision = decisionPoint.source.decision;
-  const basisKindName = decision?.basisId != null ? getEvidenceKindName(decision.basisKind, i18n) : null;
+  const placementBasisKindName =
+    decision?.placementBasisId != null ? getEvidenceKindName(decision.placementBasisKind, i18n) : null;
   const reason = decision?.reason.trim() ?? "";
   return (
     <>
@@ -20,13 +21,13 @@ export function DecidedRow({ decisionPoint, isOpen, onOpen, onTakeBack }: RowPro
         </Trans>
       </Badge>
       <DecisionPointSubject source={decisionPoint.source} isOpen={isOpen} onOpen={() => onOpen(decisionPoint)}>
-        {basisKindName === null ? (
+        {placementBasisKindName === null ? (
           <Trans comment="Row of a decided decision point, after the file's short label: the researcher confirmed the file's place">
             Lage von dir bestätigt
           </Trans>
         ) : (
-          <Trans comment="Row of a decided decision point, after the file's short label; {basisKindName}: kind of time evidence like “Dateiname”">
-            {basisKindName} gilt
+          <Trans comment="Row of a decided decision point, after the file's short label; {placementBasisKindName}: kind of time evidence like “Dateiname”">
+            {placementBasisKindName} gilt
           </Trans>
         )}
         {reason !== "" && <DecisionReason reason={reason} />}

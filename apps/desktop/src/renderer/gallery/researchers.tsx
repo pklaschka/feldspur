@@ -24,8 +24,8 @@ export const RESEARCHERS: ResearcherView[] = [
     creator: true,
     presentSessionIds: [SESSION_ID],
     devices: [
-      { label: "Handy Testperson A", kind: "video", sessions: ["Wochenmarkt Südstadt"] },
-      { label: "Tagebuch", kind: "diary", sessions: ["Wochenmarkt Südstadt", "Sommerfest am Alten Hafen"] },
+      { label: "Handy Testperson A", sourceKind: "video", sessions: ["Wochenmarkt Südstadt"] },
+      { label: "Tagebuch", sourceKind: "diary", sessions: ["Wochenmarkt Südstadt", "Sommerfest am Alten Hafen"] },
     ],
   },
   {
@@ -37,9 +37,9 @@ export const RESEARCHERS: ResearcherView[] = [
     creator: false,
     presentSessionIds: [SESSION_ID],
     devices: [
-      { label: "Audiorekorder ZOOM", kind: "audio", sessions: ["Wochenmarkt Südstadt"] },
-      { label: "Kamera Stativ", kind: "video", sessions: ["Wochenmarkt Südstadt"] },
-      { label: "Fotos Marktstand", kind: "photo", sessions: ["Wochenmarkt Südstadt"] },
+      { label: "Audiorekorder ZOOM", sourceKind: "audio", sessions: ["Wochenmarkt Südstadt"] },
+      { label: "Kamera Stativ", sourceKind: "video", sessions: ["Wochenmarkt Südstadt"] },
+      { label: "Fotos Marktstand", sourceKind: "photo", sessions: ["Wochenmarkt Südstadt"] },
     ],
   },
   {

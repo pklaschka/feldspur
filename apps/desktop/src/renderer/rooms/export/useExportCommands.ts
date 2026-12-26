@@ -16,6 +16,9 @@ export interface ExportCommandHandlers {
   checkExportFolder: (() => void) | null;
 }
 
+/** Does nothing; stands in for the handler of a command that does not apply. */
+const doNothing = () => {};
+
 /**
  * Attaches the handlers to the room's commands for as long as the calling component is mounted; a command whose
  * handler is `null` does not apply, so its key stays with the browser and its buttons are greyed out.
@@ -52,6 +55,3 @@ export function useExportCommands(handlers: ExportCommandHandlers): void {
     handlers.checkExportFolder !== null,
   );
 }
-
-/** Does nothing; stands in for the handler of a command that does not apply. */
-const doNothing = () => {};

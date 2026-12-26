@@ -10,17 +10,21 @@ import { getSessionExportSummary } from "./export-settings.ts";
 import { estimateExportDurationMs } from "./export-workload.ts";
 import { findNothingToExportReason, getNextSessionExport, type NextSessionExport } from "./session-export-overview.ts";
 
-/** What the dialog “Alle Einsätze ausgeben” shows before it starts: every session of the project, by date. */
-export function getProjectExportOverview(store: ProjectStore): ProjectExportOverview {
-  const { exportFolder } = getProjectExportDefaults(store);
-  return {
-    exportFolder,
-    exportFolderReadiness: getExportFolderReadiness(exportFolder),
-    sessions: store
-      .listSessions()
-      .toSorted((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title))
-      .map((session) => getSessionInProjectExportOverview(store, session)),
-  };
+/**
+ * Estimated size of an export: montage video and copies of the originals, as far as they are chosen.
+ *
+ * @returns null if neither is: the small files alone are not estimated.
+ */
+function estimateExportBytes({ exportSettings, montageVideoBytes, originalsBytes }: NextSessionExport): number | null {
+  if (!exportSettings.video && !exportSettings.originals) return null;
+  return (exportSettings.video ? montageVideoBytes : 0) + (exportSettings.originals ? originalsBytes : 0);
+}
+
+/** Size of what the export deletes from the session's folder; null if it deletes nothing. */
+function getDeletedBytes({ plannedExportFiles }: NextSessionExport): number | null {
+  const deletedFiles = plannedExportFiles.filter(({ nextAction }) => nextAction === "remove");
+  if (deletedFiles.length === 0) return null;
+  return deletedFiles.reduce((byteSum, { sizeBytes }) => byteSum + (sizeBytes ?? 0), 0);
 }
 
 /** One session in the dialog. */
@@ -48,19 +52,15 @@ function getSessionInProjectExportOverview(store: ProjectStore, session: FieldSe
   };
 }
 
-/**
- * Estimated size of an export: montage video and copies of the originals, as far as they are chosen.
- *
- * @returns null if neither is: the small files alone are not estimated.
- */
-function estimateExportBytes({ exportSettings, montageVideoBytes, originalsBytes }: NextSessionExport): number | null {
-  if (!exportSettings.video && !exportSettings.originals) return null;
-  return (exportSettings.video ? montageVideoBytes : 0) + (exportSettings.originals ? originalsBytes : 0);
-}
-
-/** Size of what the export deletes from the session's folder; null if it deletes nothing. */
-function getDeletedBytes({ plannedExportFiles }: NextSessionExport): number | null {
-  const deletedFiles = plannedExportFiles.filter(({ nextAction }) => nextAction === "remove");
-  if (deletedFiles.length === 0) return null;
-  return deletedFiles.reduce((byteSum, { sizeBytes }) => byteSum + (sizeBytes ?? 0), 0);
+/** What the dialog “Alle Einsätze ausgeben” shows before it starts: every session of the project, by date. */
+export function getProjectExportOverview(store: ProjectStore): ProjectExportOverview {
+  const { exportFolder } = getProjectExportDefaults(store);
+  return {
+    exportFolder,
+    exportFolderReadiness: getExportFolderReadiness(exportFolder),
+    sessions: store
+      .listSessions()
+      .toSorted((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title))
+      .map((session) => getSessionInProjectExportOverview(store, session)),
+  };
 }

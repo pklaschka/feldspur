@@ -32,18 +32,18 @@ afterEach(() => {
 function seed() {
   const session = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} });
   mkdirSync(join(folder, "alt"));
-  const add = (fileName: string, content: string, kind: "audio" | "photo") => {
+  const add = (fileName: string, content: string, sourceKind: "audio" | "photo") => {
     const originalPath = join(folder, "alt", fileName);
     writeFileSync(originalPath, content);
     return store.addSource({
       sessionId: session.id,
       deviceId: null,
-      kind,
+      sourceKind,
       fileName,
       originalPath,
       sizeBytes: Buffer.byteLength(content),
       sha256: createHash("sha256").update(content).digest("hex"),
-      durationMs: kind === "audio" ? 1000 : null,
+      durationMs: sourceKind === "audio" ? 1000 : null,
       metadata: {},
     });
   };

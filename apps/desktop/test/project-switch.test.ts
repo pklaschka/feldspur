@@ -167,7 +167,7 @@ describe("project switch while a call is computing", () => {
     const source = currentStore.addSource({
       sessionId: currentStore.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} }).id,
       deviceId: null,
-      kind: "audio",
+      sourceKind: "audio",
       fileName: "ZOOM0001.WAV",
       originalPath: join(folder, "does-not-exist", "ZOOM0001.WAV"),
       sizeBytes: 3,

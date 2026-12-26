@@ -62,7 +62,7 @@ export function ConflictInspector({ decisionPoint, sessionView, onClose }: Confl
     >
       <div className={styles.head}>
         <StateBadge decisionPoint={decisionPoint} />
-        <strong className={styles.label} data-kind={source.kind}>
+        <strong className={styles.label} data-kind={source.sourceKind}>
           {source.label}
         </strong>
         <code className={styles.fileName} title={source.fileName}>
@@ -127,57 +127,6 @@ function StateBadge({ decisionPoint }: { decisionPoint: InspectedDecisionPoint }
   );
 }
 
-/** A decided decision point: what applies, the reason, the times that still disagree, and the way back. */
-function DecidedConflict({ decisionPoint, choices, sessionView }: DecisionPointBodyProps<"decided">) {
-  const { i18n } = useLingui();
-  const { source } = decisionPoint;
-  const decision = source.decision;
-  const { takeBackDecision, takeBackMutation } = useTakeBackDecisionMutation(decisionPoint, sessionView.session.id);
-  const basisKindName = decision?.basisId != null ? getEvidenceKindName(decision.basisKind, i18n) : null;
-  const startText =
-    source.startPlainDateTimeMs === null ? "" : toPlainTimeStringWithSeconds(source.startPlainDateTimeMs);
-  const decidedAtText = decision?.at == null ? "" : formatDateTime(decision.at, i18n.locale);
-  const reason = decision?.reason.trim() ?? "";
-  return (
-    <>
-      <h2 className={styles.heading}>
-        {basisKindName === null ? (
-          <Trans comment="Heading in the sidebar of a decided decision point: the researcher confirmed where the file lies; {startText}: like 10:24:12">
-            Du hast die Lage bestätigt: Beginn <time dateTime={startText}>{startText}</time>.
-          </Trans>
-        ) : (
-          <Trans comment="Heading in the sidebar of a decided decision point; {basisKindName}: kind of time evidence like “Dateiname”; {startText}: like 10:24:12">
-            {basisKindName} gilt: Beginn <time dateTime={startText}>{startText}</time>.
-          </Trans>
-        )}
-      </h2>
-      {decision?.at != null && (
-        <p className={styles.summary}>
-          <Trans comment="Sidebar of a decided decision point; {decidedAtText}: day and time of the decision">
-            Entschieden am <time dateTime={decision.at}>{decidedAtText}</time>
-          </Trans>
-        </p>
-      )}
-      {choices.length > 1 && <EvidenceBand choices={choices} sourceKind={source.kind} />}
-      {reason !== "" && (
-        <p className={styles.reason}>
-          <Trans comment="Sidebar of a decided decision point: the reason the researcher wrote down; {reason}: their words">
-            Begründung: „{reason}“
-          </Trans>
-        </p>
-      )}
-      <div className={styles.buttons}>
-        <Button disabled={takeBackMutation.isPending} onClick={takeBackDecision}>
-          <Trans comment="Button in the sidebar of a decided decision point: takes the decision back, the decision point is open again">
-            Entscheidung zurücknehmen
-          </Trans>
-        </Button>
-      </div>
-      {takeBackMutation.error != null && <ErrorNote error={takeBackMutation.error} />}
-    </>
-  );
-}
-
 /** Properties the states of the sidebar share (`OpenConflict` and `DecidedConflict`). */
 export interface DecisionPointBodyProps<Kind extends InspectedDecisionPoint["kind"]> {
   decisionPoint: Extract<InspectedDecisionPoint, { kind: Kind }>;
@@ -214,4 +163,56 @@ function useTakeBackDecisionMutation(
     });
   };
   return { takeBackDecision, takeBackMutation };
+}
+
+/** A decided decision point: what applies, the reason, the times that still disagree, and the way back. */
+function DecidedConflict({ decisionPoint, choices, sessionView }: DecisionPointBodyProps<"decided">) {
+  const { i18n } = useLingui();
+  const { source } = decisionPoint;
+  const decision = source.decision;
+  const { takeBackDecision, takeBackMutation } = useTakeBackDecisionMutation(decisionPoint, sessionView.session.id);
+  const placementBasisKindName =
+    decision?.placementBasisId != null ? getEvidenceKindName(decision.placementBasisKind, i18n) : null;
+  const startText =
+    source.startPlainDateTimeMs === null ? "" : toPlainTimeStringWithSeconds(source.startPlainDateTimeMs);
+  const decidedAtText = decision?.at == null ? "" : formatDateTime(decision.at, i18n.locale);
+  const reason = decision?.reason.trim() ?? "";
+  return (
+    <>
+      <h2 className={styles.heading}>
+        {placementBasisKindName === null ? (
+          <Trans comment="Heading in the sidebar of a decided decision point: the researcher confirmed where the file lies; {startText}: like 10:24:12">
+            Du hast die Lage bestätigt: Beginn <time dateTime={startText}>{startText}</time>.
+          </Trans>
+        ) : (
+          <Trans comment="Heading in the sidebar of a decided decision point; {placementBasisKindName}: kind of time evidence like “Dateiname”; {startText}: like 10:24:12">
+            {placementBasisKindName} gilt: Beginn <time dateTime={startText}>{startText}</time>.
+          </Trans>
+        )}
+      </h2>
+      {decision?.at != null && (
+        <p className={styles.summary}>
+          <Trans comment="Sidebar of a decided decision point; {decidedAtText}: day and time of the decision">
+            Entschieden am <time dateTime={decision.at}>{decidedAtText}</time>
+          </Trans>
+        </p>
+      )}
+      {choices.length > 1 && <EvidenceBand choices={choices} sourceKind={source.sourceKind} />}
+      {reason !== "" && (
+        <p className={styles.reason}>
+          <Trans comment="Sidebar of a decided decision point: the reason the researcher wrote down; {reason}: their words">
+            Begründung: „{reason}“
+          </Trans>
+        </p>
+      )}
+      <div className={styles.buttons}>
+        <Button disabled={takeBackMutation.isPending} onClick={takeBackDecision}>
+          <Trans comment="Button in the sidebar of a decided decision point: takes the decision back, the decision point is open again">
+            Entscheidung zurücknehmen
+          </Trans>
+        </Button>
+      </div>
+      {takeBackMutation.error != null && <ErrorNote error={takeBackMutation.error} />}
+    </>
+  );
 }

@@ -20,6 +20,11 @@ const unsavedEditByTranscriptLineId = new Map<string, UnsavedTranscriptLineEdit>
 askBeforeLosingText(() => unsavedEditByTranscriptLineId.size > 0);
 
 const listeners = new Set<() => void>();
+const notifyListeners = () => listeners.forEach((listener) => listener());
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
 
 /** Keeps what was typed into a line until it is stored; takes the place of an earlier edit of the line. */
 export function keepUnsavedTranscriptLineEdit(
@@ -75,10 +80,4 @@ export function findTranscriptLineWithRefusedEdit(
     forgetUnsavedTranscriptLineEdit(transcriptLine.id);
   }
   return null;
-}
-
-const notifyListeners = () => listeners.forEach((listener) => listener());
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
 }

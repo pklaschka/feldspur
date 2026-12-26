@@ -30,7 +30,7 @@ export function FilePreview({ source }: { source: SourceView }) {
         {kind !== null ? (
           <FileMedia source={source} fileMediaKind={kind} offersRetry={false} />
         ) : (
-          <Icon name={source.kind === "audio" ? "mic" : "file"} />
+          <Icon name={source.sourceKind === "audio" ? "mic" : "file"} />
         )}
       </div>
       {kind !== null && (
@@ -96,10 +96,13 @@ type FileMediaKind = keyof typeof FILE_MEDIA_KINDS;
 
 /** How the picture of a file is shown in its sidebar; `null` when it has none. */
 function getFileMediaKind(source: SourceView): FileMediaKind | null {
-  if (source.isPDF) return source.kind === "diary" ? "picture" : null;
+  if (source.isPDF) return source.sourceKind === "diary" ? "picture" : null;
   if (source.previewable) return "picture";
-  return source.kind === "video" ? "video" : null;
+  return source.sourceKind === "video" ? "video" : null;
 }
+
+/** The picture keeps its proportions by itself (`object-fit`); the lightbox reads them from it. */
+const onMeasuredNoOp = () => {};
 
 /** How many device pixels wide the first page of a PDF scan is drawn: enough for the lightbox on a large screen. */
 const PDF_SCAN_RESOLUTION_WIDTH_PX = 1800;
@@ -143,6 +146,3 @@ function FileMedia({
   // Without `autoplay` and `controls`: the playhead leads, the video follows (`useVideoAtPlayhead`).
   return <video ref={video} src={mediaAddress} preload="metadata" muted playsInline />;
 }
-
-/** The picture keeps its proportions by itself (`object-fit`); the lightbox reads them from it. */
-const onMeasuredNoOp = () => {};

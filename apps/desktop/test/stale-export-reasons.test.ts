@@ -26,7 +26,7 @@ beforeEach(() => {
     originalPath: "/x",
     sizeBytes: 1,
     metadata: {},
-    kind: "video",
+    sourceKind: "video",
     fileName: "C0001.MP4",
     sha256: "1".padStart(64, "0"),
     durationMs: 600_000,

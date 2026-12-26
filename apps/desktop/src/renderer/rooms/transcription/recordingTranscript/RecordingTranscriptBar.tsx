@@ -30,7 +30,7 @@ export function RecordingTranscriptBar(props: RecordingTranscriptBarProps) {
   const audioSourceLabel = audioSource?.label;
   return (
     <header className={styles.recordingTranscriptBar}>
-      <b className={styles.label} data-kind={source.kind}>
+      <b className={styles.label} data-kind={source.sourceKind}>
         {source.label}
       </b>
       <span className={styles.transcriptLineCount}>

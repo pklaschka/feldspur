@@ -26,7 +26,7 @@ function addRecording(label: string, startPlainDateTimeMs: number, durationMs: n
   const sourceId = store.addSource({
     sessionId,
     deviceId,
-    kind: "audio",
+    sourceKind: "audio",
     fileName: `${label}.WAV`,
     originalPath: `/raw/${label}.WAV`,
     sizeBytes: 1,
@@ -35,7 +35,7 @@ function addRecording(label: string, startPlainDateTimeMs: number, durationMs: n
   }).id;
   store.addEvidence({
     sourceId,
-    kind: "manual",
+    evidenceKind: "manual",
     clock: "reference",
     plainDateTimeMs: startPlainDateTimeMs,
     uncertaintyMs: 1000,

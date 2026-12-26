@@ -15,7 +15,7 @@ import {
   type Id,
   type ProjectStore,
 } from "@feldspur/core";
-import type { DiaryPatch, DiaryEntryFrame } from "../shared/api.ts";
+import type { DiaryEntryPatch, DiaryEntryFrame } from "../shared/api.ts";
 import { isTranscribedAfterPatch } from "../shared/diary-transcribed.ts";
 import { dropRefsTo, setDiaryEntryContext } from "./context.ts";
 import { findMarginNoteHost, releaseMarginNotes } from "./margin-notes.ts";
@@ -45,6 +45,42 @@ const E = defineErrors("main/diary", {
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type DiaryErrors = ErrorsOf<typeof E>;
 
+const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+
+/** Clamp a frame to the page (0 … 1, not beyond the edge); without a valid PDF page, scan page 0 applies. */
+function cleanDiaryEntryFrame(frame: DiaryEntryFrame): Required<DiaryEntryFrame> {
+  const left = clamp01(frame.x);
+  const top = clamp01(frame.y);
+  const scanPageIndex = Number.isInteger(frame.scanPageIndex) && frame.scanPageIndex! >= 0 ? frame.scanPageIndex! : 0;
+  return {
+    scanPageIndex,
+    x: left,
+    y: top,
+    width: clamp01(Math.min(frame.width, 1 - left)),
+    height: clamp01(Math.min(frame.height, 1 - top)),
+  };
+}
+
+function requireDiaryScanFile(store: ProjectStore, sourceId: Id) {
+  const source = store.getSource(sourceId);
+  if (source.sourceKind !== "diary") throw E.diaryEntryFrameNeedsDiaryScan();
+  return source;
+}
+
+/**
+ * A frame drawn on a scan page marked as having no entry (= „Auf dieser Scanseite steht kein Eintrag“) takes the mark
+ * away, in the same step as the frame: undoing it brings back both.
+ */
+function clearNoDiaryEntryMark(
+  store: ProjectStore,
+  source: { id: Id; mainImageId: Id | null },
+  scanPageIndex: number,
+): void {
+  const scanId = source.mainImageId ?? source.id;
+  if (store.getScanPage(scanId, scanPageIndex).hasNoDiaryEntry)
+    store.updateScanPage(scanId, scanPageIndex, { hasNoDiaryEntry: false });
+}
+
 /**
  * New entry with a frame on a page (which then no longer counts as having no entry). It takes its form (short form or
  * full text) from the most recently created entry of the session being typed up; before one is, it is “Nur Scan” (scan
@@ -59,12 +95,12 @@ export function createDiaryEntry(
   const cleaned = cleanDiaryEntryFrame(frame);
   if (cleaned.width < 0.01 || cleaned.height < 0.01) throw E.diaryEntryFrameTooSmall();
   // listDiaryEntries returns entries in creation order.
-  const typed = store.listDiaryEntries(source.sessionId).filter((earlier) => earlier.mode !== "scan");
+  const typed = store.listDiaryEntries(source.sessionId).filter((earlier) => earlier.diaryEntryMode !== "scan");
   const diaryEntry = store.addDiaryEntry({
     sessionId: source.sessionId,
     frames: [{ sourceId, ...cleaned }],
     notedAtPlainDateTimeMs: null,
-    mode: typed.at(-1)?.mode ?? "scan",
+    diaryEntryMode: typed.at(-1)?.diaryEntryMode ?? "scan",
   });
   clearNoDiaryEntryMark(store, source, cleaned.scanPageIndex);
   return { sessionId: source.sessionId, diaryEntry };
@@ -164,7 +200,7 @@ export function deleteDiaryEntry(store: ProjectStore, diaryEntryId: Id): Id {
  * Change noted-at time, lookback, title, form and text of an entry; only the fields given. The noted-at time arrives as
  * a time of day without a date and is assigned to the matching day (`parsePlainTimeNear`). Returns the session id.
  */
-export function patchDiaryEntry(store: ProjectStore, diaryEntryId: Id, patch: DiaryPatch): Id {
+export function patchDiaryEntry(store: ProjectStore, diaryEntryId: Id, patch: DiaryEntryPatch): Id {
   const diaryEntry = store.getDiaryEntry(diaryEntryId);
   const session = store.getSession(diaryEntry.sessionId);
   const next: Partial<DiaryEntry> = {};
@@ -185,10 +221,10 @@ export function patchDiaryEntry(store: ProjectStore, diaryEntryId: Id, patch: Di
     next.lookbackMs = lookbackDurationMs;
   }
   if (patch.title !== undefined) next.title = patch.title.trim();
-  if (patch.diaryMode !== undefined) next.mode = patch.diaryMode;
+  if (patch.diaryEntryMode !== undefined) next.diaryEntryMode = patch.diaryEntryMode;
   if (patch.shortText !== undefined) next.shortText = patch.shortText;
   if (patch.fullText !== undefined) next.fullText = patch.fullText;
-  next.isTranscribed = isTranscribedAfterPatch({ ...diaryEntry, diaryMode: diaryEntry.mode }, patch);
+  next.isTranscribed = isTranscribedAfterPatch(diaryEntry, patch);
   store.updateDiaryEntry(diaryEntryId, next);
   return diaryEntry.sessionId;
 }
@@ -200,12 +236,12 @@ export function patchDiaryEntry(store: ProjectStore, diaryEntryId: Id, patch: Di
  */
 export function createDiaryEntryWithoutScan(store: ProjectStore, sessionId: Id): DiaryEntry {
   store.getSession(sessionId);
-  const typed = store.listDiaryEntries(sessionId).filter((diaryEntry) => diaryEntry.mode !== "scan");
+  const typed = store.listDiaryEntries(sessionId).filter((diaryEntry) => diaryEntry.diaryEntryMode !== "scan");
   return store.addDiaryEntry({
     sessionId,
     frames: [],
     notedAtPlainDateTimeMs: null,
-    mode: typed.at(-1)?.mode ?? "full",
+    diaryEntryMode: typed.at(-1)?.diaryEntryMode ?? "full",
   });
 }
 
@@ -216,74 +252,6 @@ export function confirmDiaryEntryEnd(store: ProjectStore, diaryEntryId: Id, isEn
   const diaryEntry = store.getDiaryEntry(diaryEntryId);
   store.updateDiaryEntry(diaryEntryId, { isEndConfirmed });
   return diaryEntry.sessionId;
-}
-
-/**
- * Change the kind of an entry (= „Art des Eintrags“) in one step: „Mit Uhrzeit“, „Kontext“ or „Randnotiz“. A margin
- * note loses its noted-at time and belongs to the entry named, or to the nearest timed entry (`findMarginNoteHost`).
- * An entry that becomes context or a margin note lets go of its own margin notes (`releaseMarginNotes`).
- *
- * @param marginNoteOfDiaryEntryId Only for “marginNote”: the entry it belongs to; omitted = the nearest timed entry.
- * @returns The session id.
- */
-export function setDiaryEntryKind(
-  store: ProjectStore,
-  diaryEntryId: Id,
-  kind: DiaryEntryKind,
-  marginNoteOfDiaryEntryId?: Id,
-): Id {
-  const diaryEntry = store.getDiaryEntry(diaryEntryId);
-  store.transaction(() => {
-    if (kind === "context") {
-      setDiaryEntryContext(store, diaryEntry, true);
-      return;
-    }
-    setDiaryEntryContext(store, diaryEntry, false);
-    if (kind === "timed") {
-      store.updateDiaryEntry(diaryEntryId, { marginNoteOfDiaryEntryId: null });
-      return;
-    }
-    const hostId = getMarginNoteHostId(store, store.getDiaryEntry(diaryEntryId), marginNoteOfDiaryEntryId);
-    releaseMarginNotes(store, diaryEntryId);
-    store.updateDiaryEntry(diaryEntryId, { marginNoteOfDiaryEntryId: hostId, notedAtPlainDateTimeMs: null });
-  });
-  return diaryEntry.sessionId;
-}
-
-/** Clamp a frame to the page (0 … 1, not beyond the edge); without a valid PDF page, scan page 0 applies. */
-function cleanDiaryEntryFrame(frame: DiaryEntryFrame): Required<DiaryEntryFrame> {
-  const left = clamp01(frame.x);
-  const top = clamp01(frame.y);
-  const scanPageIndex = Number.isInteger(frame.scanPageIndex) && frame.scanPageIndex! >= 0 ? frame.scanPageIndex! : 0;
-  return {
-    scanPageIndex,
-    x: left,
-    y: top,
-    width: clamp01(Math.min(frame.width, 1 - left)),
-    height: clamp01(Math.min(frame.height, 1 - top)),
-  };
-}
-
-const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
-
-function requireDiaryScanFile(store: ProjectStore, sourceId: Id) {
-  const source = store.getSource(sourceId);
-  if (source.kind !== "diary") throw E.diaryEntryFrameNeedsDiaryScan();
-  return source;
-}
-
-/**
- * A frame drawn on a scan page marked as having no entry (= „Auf dieser Scanseite steht kein Eintrag“) takes the mark
- * away, in the same step as the frame: undoing it brings back both.
- */
-function clearNoDiaryEntryMark(
-  store: ProjectStore,
-  source: { id: Id; mainImageId: Id | null },
-  scanPageIndex: number,
-): void {
-  const scanId = source.mainImageId ?? source.id;
-  if (store.getScanPage(scanId, scanPageIndex).hasNoDiaryEntry)
-    store.updateScanPage(scanId, scanPageIndex, { hasNoDiaryEntry: false });
 }
 
 /**
@@ -311,4 +279,36 @@ function getMarginNoteHostId(store: ProjectStore, diaryEntry: DiaryEntry, hostId
   const host = findMarginNoteHost(diaryEntriesInReadingOrder, diaryEntry.id);
   if (!host) throw E.marginNoteNeedsDiaryEntry();
   return host.id;
+}
+
+/**
+ * Change the kind of an entry (= „Art des Eintrags“) in one step: „Mit Uhrzeit“, „Kontext“ or „Randnotiz“. A margin
+ * note loses its noted-at time and belongs to the entry named, or to the nearest timed entry (`findMarginNoteHost`).
+ * An entry that becomes context or a margin note lets go of its own margin notes (`releaseMarginNotes`).
+ *
+ * @param marginNoteOfDiaryEntryId Only for “marginNote”: the entry it belongs to; omitted = the nearest timed entry.
+ * @returns The session id.
+ */
+export function setDiaryEntryKind(
+  store: ProjectStore,
+  diaryEntryId: Id,
+  diaryEntryKind: DiaryEntryKind,
+  marginNoteOfDiaryEntryId?: Id,
+): Id {
+  const diaryEntry = store.getDiaryEntry(diaryEntryId);
+  store.transaction(() => {
+    if (diaryEntryKind === "context") {
+      setDiaryEntryContext(store, diaryEntry, true);
+      return;
+    }
+    setDiaryEntryContext(store, diaryEntry, false);
+    if (diaryEntryKind === "timed") {
+      store.updateDiaryEntry(diaryEntryId, { marginNoteOfDiaryEntryId: null });
+      return;
+    }
+    const hostId = getMarginNoteHostId(store, store.getDiaryEntry(diaryEntryId), marginNoteOfDiaryEntryId);
+    releaseMarginNotes(store, diaryEntryId);
+    store.updateDiaryEntry(diaryEntryId, { marginNoteOfDiaryEntryId: hostId, notedAtPlainDateTimeMs: null });
+  });
+  return diaryEntry.sessionId;
 }

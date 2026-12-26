@@ -46,7 +46,7 @@ export interface ViewerData {
    */
   lanes: {
     title: string;
-    kind: "audio" | "video";
+    sourceKind: "audio" | "video";
     /** This device is the session's reference clock. */
     ref: boolean;
     /** Index of its own audio track in the video, otherwise -1. */
@@ -119,6 +119,104 @@ const WAVE_STEP_MS = 250;
 /** Quieter than this counts as silence in the waveform (like WAVEFORM_FLOOR_DB in the app). */
 const WAVE_FLOOR_DB = -60;
 
+/** Boost in dB so quiet recordings also get a readable waveform (loud parts at about −6 dB). */
+function getWaveBoostDb(envelope: Envelope): number {
+  if (!envelope.db.length) return 0;
+  return Math.min(30, Math.max(0, -6 - getStoredPercentile(envelope, 0.98)));
+}
+
+/** Envelope of a section for the timeline: per value the loudest level, 0 … 255. */
+function encodeWaveSection(
+  envelope: Envelope,
+  fromMediaMs: number,
+  durationMs: number,
+  boostDb = 0,
+): { w: string; ws: number } {
+  const stepMs = Math.max(WAVE_STEP_MS, durationMs / WAVE_MAX);
+  const valueCount = Math.max(1, Math.ceil(durationMs / stepMs));
+  const out = Buffer.alloc(valueCount);
+  for (let valueIndex = 0; valueIndex < valueCount; valueIndex++) {
+    const fromIndex = Math.max(0, Math.floor(((fromMediaMs + valueIndex * stepMs) / 1000) * envelope.rate));
+    const toIndex = Math.min(
+      envelope.db.length,
+      Math.max(fromIndex + 1, Math.floor(((fromMediaMs + (valueIndex + 1) * stepMs) / 1000) * envelope.rate)),
+    );
+    let db = -Infinity;
+    for (let envelopeIndex = fromIndex; envelopeIndex < toIndex; envelopeIndex++)
+      if (envelope.db[envelopeIndex]! > db) db = envelope.db[envelopeIndex]!;
+    out[valueIndex] = Math.round(Math.min(1, Math.max(0, 1 - (db + boostDb) / WAVE_FLOOR_DB)) * 255);
+  }
+  return { w: out.toString("base64"), ws: Math.round(stepMs) };
+}
+
+/** Tracks per device with their recordings in video time, in the same order as the device tracks in the video. */
+function getLanes(
+  sessionTranscript: SessionTranscript,
+  audioTracks: { title: string; deviceId?: Id }[],
+  envelopes: Map<Id, Envelope> | undefined,
+  fps: number,
+): ViewerData["lanes"] {
+  // The same montage shots and frame numbers from which `packages/media/src/montage-video.ts` builds the video: that
+  // way the bars lie exactly where the recording can be heard in the video.
+  const montageShots = planShots(sessionTranscript, fps);
+  const frameMs = 1000 / fps;
+  const clips = new Map<
+    Id,
+    { label: string; file: string; startFrame: number; endFrame: number; source: Id; fromMediaMs: number }[]
+  >();
+  const boosts = new Map<Id, number>();
+  const encodeClipWave = (clip: { source: Id; fromMediaMs: number; startFrame: number; endFrame: number }) => {
+    const envelope = envelopes?.get(clip.source);
+    if (!envelope) return {};
+    if (!boosts.has(clip.source)) boosts.set(clip.source, getWaveBoostDb(envelope));
+    return encodeWaveSection(
+      envelope,
+      clip.fromMediaMs,
+      (clip.endFrame - clip.startFrame) * frameMs,
+      boosts.get(clip.source),
+    );
+  };
+  const sourceKindsByDeviceId = new Map<Id, Set<string>>();
+  for (const montageShot of montageShots)
+    for (const audio of montageShot.audios) {
+      const device = audio.source.deviceId;
+      if (!device) continue;
+      if (!sourceKindsByDeviceId.has(device)) sourceKindsByDeviceId.set(device, new Set());
+      sourceKindsByDeviceId.get(device)!.add(audio.source.sourceKind);
+      const list = clips.get(device) ?? [];
+      clips.set(device, list);
+      // If the montage shot follows the previous one of the same source without a gap, they become one continuous bar.
+      const last = list.findLast((clip) => clip.label === audio.source.label);
+      if (last && last.endFrame === montageShot.startFrame) last.endFrame = montageShot.endFrame;
+      else
+        list.push({
+          label: audio.source.label,
+          file: audio.source.fileName,
+          startFrame: montageShot.startFrame,
+          endFrame: montageShot.endFrame,
+          source: audio.source.id,
+          fromMediaMs: audio.fromMediaMs,
+        });
+    }
+  const referenceDeviceId = sessionTranscript.timelineInput.devices.find((device) => device.isReference)?.id;
+  return getDeviceTracks(sessionTranscript, montageShots).map((track) => ({
+    title: track.title,
+    sourceKind: sourceKindsByDeviceId.get(track.deviceId)?.has("video") ? "video" : "audio",
+    ref: track.deviceId === referenceDeviceId,
+    // Track 0 is the mix and belongs to no device, so search from 1.
+    audio: audioTracks.findIndex((audioTrack, index) => index > 0 && audioTrack.deviceId === track.deviceId),
+    clips: (clips.get(track.deviceId) ?? [])
+      .toSorted((a, b) => a.startFrame - b.startFrame)
+      .map((clip) => ({
+        label: clip.label,
+        file: clip.file,
+        m0: Math.round(clip.startFrame * frameMs),
+        m1: Math.round(clip.endFrame * frameMs),
+        ...encodeClipWave(clip),
+      })),
+  }));
+}
+
 /**
  * Assembles the data for the script (sections, audio tracks, device tracks). Exported specifically for tests
  * (`packages/media/test/viewer.test.ts`) and via `packages/media/src/index.ts`.
@@ -164,102 +262,4 @@ export function getViewerData(
           : [],
     ),
   };
-}
-
-/** Tracks per device with their recordings in video time, in the same order as the device tracks in the video. */
-function getLanes(
-  sessionTranscript: SessionTranscript,
-  audioTracks: { title: string; deviceId?: Id }[],
-  envelopes: Map<Id, Envelope> | undefined,
-  fps: number,
-): ViewerData["lanes"] {
-  // The same montage shots and frame numbers from which `packages/media/src/montage-video.ts` builds the video: that
-  // way the bars lie exactly where the recording can be heard in the video.
-  const montageShots = planShots(sessionTranscript, fps);
-  const frameMs = 1000 / fps;
-  const clips = new Map<
-    Id,
-    { label: string; file: string; startFrame: number; endFrame: number; source: Id; fromMediaMs: number }[]
-  >();
-  const boosts = new Map<Id, number>();
-  const encodeClipWave = (clip: { source: Id; fromMediaMs: number; startFrame: number; endFrame: number }) => {
-    const envelope = envelopes?.get(clip.source);
-    if (!envelope) return {};
-    if (!boosts.has(clip.source)) boosts.set(clip.source, getWaveBoostDb(envelope));
-    return encodeWaveSection(
-      envelope,
-      clip.fromMediaMs,
-      (clip.endFrame - clip.startFrame) * frameMs,
-      boosts.get(clip.source),
-    );
-  };
-  const kinds = new Map<Id, Set<string>>();
-  for (const montageShot of montageShots)
-    for (const audio of montageShot.audios) {
-      const device = audio.source.deviceId;
-      if (!device) continue;
-      if (!kinds.has(device)) kinds.set(device, new Set());
-      kinds.get(device)!.add(audio.source.kind);
-      const list = clips.get(device) ?? [];
-      clips.set(device, list);
-      // If the montage shot follows the previous one of the same source without a gap, they become one continuous bar.
-      const last = list.findLast((clip) => clip.label === audio.source.label);
-      if (last && last.endFrame === montageShot.startFrame) last.endFrame = montageShot.endFrame;
-      else
-        list.push({
-          label: audio.source.label,
-          file: audio.source.fileName,
-          startFrame: montageShot.startFrame,
-          endFrame: montageShot.endFrame,
-          source: audio.source.id,
-          fromMediaMs: audio.fromMediaMs,
-        });
-    }
-  const referenceDeviceId = sessionTranscript.timelineInput.devices.find((device) => device.isReference)?.id;
-  return getDeviceTracks(sessionTranscript, montageShots).map((track) => ({
-    title: track.title,
-    kind: kinds.get(track.deviceId)?.has("video") ? "video" : "audio",
-    ref: track.deviceId === referenceDeviceId,
-    // Track 0 is the mix and belongs to no device, so search from 1.
-    audio: audioTracks.findIndex((audioTrack, index) => index > 0 && audioTrack.deviceId === track.deviceId),
-    clips: (clips.get(track.deviceId) ?? [])
-      .toSorted((a, b) => a.startFrame - b.startFrame)
-      .map((clip) => ({
-        label: clip.label,
-        file: clip.file,
-        m0: Math.round(clip.startFrame * frameMs),
-        m1: Math.round(clip.endFrame * frameMs),
-        ...encodeClipWave(clip),
-      })),
-  }));
-}
-
-/** Boost in dB so quiet recordings also get a readable waveform (loud parts at about −6 dB). */
-function getWaveBoostDb(envelope: Envelope): number {
-  if (!envelope.db.length) return 0;
-  return Math.min(30, Math.max(0, -6 - getStoredPercentile(envelope, 0.98)));
-}
-
-/** Envelope of a section for the timeline: per value the loudest level, 0 … 255. */
-function encodeWaveSection(
-  envelope: Envelope,
-  fromMediaMs: number,
-  durationMs: number,
-  boostDb = 0,
-): { w: string; ws: number } {
-  const stepMs = Math.max(WAVE_STEP_MS, durationMs / WAVE_MAX);
-  const valueCount = Math.max(1, Math.ceil(durationMs / stepMs));
-  const out = Buffer.alloc(valueCount);
-  for (let valueIndex = 0; valueIndex < valueCount; valueIndex++) {
-    const fromIndex = Math.max(0, Math.floor(((fromMediaMs + valueIndex * stepMs) / 1000) * envelope.rate));
-    const toIndex = Math.min(
-      envelope.db.length,
-      Math.max(fromIndex + 1, Math.floor(((fromMediaMs + (valueIndex + 1) * stepMs) / 1000) * envelope.rate)),
-    );
-    let db = -Infinity;
-    for (let envelopeIndex = fromIndex; envelopeIndex < toIndex; envelopeIndex++)
-      if (envelope.db[envelopeIndex]! > db) db = envelope.db[envelopeIndex]!;
-    out[valueIndex] = Math.round(Math.min(1, Math.max(0, 1 - (db + boostDb) / WAVE_FLOOR_DB)) * 255);
-  }
-  return { w: out.toString("base64"), ws: Math.round(stepMs) };
 }

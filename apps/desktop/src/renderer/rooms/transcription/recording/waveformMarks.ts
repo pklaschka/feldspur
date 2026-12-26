@@ -24,6 +24,19 @@ export interface WaveformMarks {
   noteBands: WaveformNoteBand[];
 }
 
+const toNoteBand = (sourceNote: SourceNoteView): WaveformNoteBand[] =>
+  sourceNote.fromMediaMs === null
+    ? []
+    : [
+        {
+          sourceNoteId: sourceNote.id,
+          fromMediaMs: sourceNote.fromMediaMs,
+          toMediaMs: Math.max(sourceNote.fromMediaMs, sourceNote.toMediaMs ?? sourceNote.fromMediaMs),
+          isDone: sourceNote.done,
+          text: sourceNote.text,
+        },
+      ];
+
 /** The marks of a recording: its lines and its notes with a time range (a note on the whole file has none). */
 export function getWaveformMarks(
   sessionView: Pick<SessionView, "transcriptLines" | "sourceNotes">,
@@ -57,16 +70,3 @@ export function getWaveformMarksBetween(
     ),
   };
 }
-
-const toNoteBand = (sourceNote: SourceNoteView): WaveformNoteBand[] =>
-  sourceNote.fromMediaMs === null
-    ? []
-    : [
-        {
-          sourceNoteId: sourceNote.id,
-          fromMediaMs: sourceNote.fromMediaMs,
-          toMediaMs: Math.max(sourceNote.fromMediaMs, sourceNote.toMediaMs ?? sourceNote.fromMediaMs),
-          isDone: sourceNote.done,
-          text: sourceNote.text,
-        },
-      ];

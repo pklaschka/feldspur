@@ -5,6 +5,14 @@
  */
 import type { SessionTranscriptEntryOrigin } from "../../../shared/api.ts";
 
+/** Address of the room “Transkription” of a session with what is to be open there. */
+const getTranscriptionAddress = (sessionId: string, search: { source?: string; at?: number; diaryEntry?: string }) =>
+  ({ to: "/session/$sessionId/$room", params: { sessionId, room: "transcription" }, search }) as const;
+
+/** Address of the task “Uhren” of the time axis of a session with what is to be shown there. */
+const getDeviceClocksTaskAddress = (sessionId: string, search: { source?: string; at?: number; episode?: number }) =>
+  ({ to: "/session/$sessionId/timeline/clocks", params: { sessionId }, search }) as const;
+
 /**
  * The address the pencil at a line leads to, by the line's origin
  * (`SessionPreview.sessionTranscriptEntryOrigins`): a transcript line and a diary entry open in the room
@@ -49,11 +57,3 @@ export function getMaterialRoomAddress(sessionId: string) {
 export function getTimelineRoomAddress(sessionId: string) {
   return { to: "/session/$sessionId/timeline", params: { sessionId } } as const;
 }
-
-/** Address of the room “Transkription” of a session with what is to be open there. */
-const getTranscriptionAddress = (sessionId: string, search: { source?: string; at?: number; diaryEntry?: string }) =>
-  ({ to: "/session/$sessionId/$room", params: { sessionId, room: "transcription" }, search }) as const;
-
-/** Address of the task “Uhren” of the time axis of a session with what is to be shown there. */
-const getDeviceClocksTaskAddress = (sessionId: string, search: { source?: string; at?: number; episode?: number }) =>
-  ({ to: "/session/$sessionId/timeline/clocks", params: { sessionId }, search }) as const;

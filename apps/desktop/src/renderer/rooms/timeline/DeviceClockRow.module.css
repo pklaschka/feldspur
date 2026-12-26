@@ -12,7 +12,7 @@
     font-weight: var(--weight-strong);
   }
 
-  .none {
+  .noOffset {
     color: var(--muted);
   }
 }

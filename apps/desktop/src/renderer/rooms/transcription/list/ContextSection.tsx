@@ -8,7 +8,7 @@ import { Icon, LinkButton, toCSSVars } from "../../../ui/index.ts";
 import type { TranscriptionSubject } from "../subject.ts";
 import { getContextLabel, getContextSubjectSearch, isOpenContext } from "../subject.ts";
 import { useShowSubjectFunction } from "../useShowSubjectFunction.ts";
-import { KindMark } from "./KindMark.tsx";
+import { SourceKindMark } from "./SourceKindMark.tsx";
 import { ListRowLink } from "./ListRowLink.tsx";
 import { ListSectionHeader } from "./ListSectionHeader.tsx";
 import { CONTEXT_KEY_ATTRIBUTE, useContextDrag } from "./useContextDrag.ts";
@@ -17,6 +17,18 @@ import styles from "./ContextSection.module.css";
 
 /** The prefix of a context item's key that is a diary entry (`ContextView.key`, stored that way). */
 const DIARY_ENTRY_CONTEXT_KEY_PREFIX = "entry:";
+
+/** How a context item is called in its row: its title, for a file without one its file name, else “ohne Titel”. */
+export function useGetContextNameFunction(sessionView: SessionView): (context: ContextView) => string {
+  const { t } = useLingui();
+  return (context) =>
+    context.title ||
+    sessionView.sources.find((source) => source.id === context.sourceId)?.fileName ||
+    t({
+      comment: "Name of a context item without a title in the list of the room “Transkription”",
+      message: "ohne Titel",
+    });
+}
 
 /**
  * The section “Kontext” of the list on the left of the room “Transkription”: the context items in the order of the
@@ -71,18 +83,6 @@ export function ContextSection(props: { sessionView: SessionView; subject: Trans
   );
 }
 
-/** How a context item is called in its row: its title, for a file without one its file name, else “ohne Titel”. */
-export function useGetContextNameFunction(sessionView: SessionView): (context: ContextView) => string {
-  const { t } = useLingui();
-  return (context) =>
-    context.title ||
-    sessionView.sources.find((source) => source.id === context.sourceId)?.fileName ||
-    t({
-      comment: "Name of a context item without a title in the list of the room “Transkription”",
-      message: "ohne Titel",
-    });
-}
-
 /**
  * The rows of the context items, each a link with a handle at its right end (from two items on), and, while a row is
  * dragged by its handle, the line that shows where it would land.
@@ -94,7 +94,7 @@ function ContextRows(props: {
   contextItems: readonly ContextView[];
   subject: TranscriptionSubject;
   getContextName: (context: ContextView) => string;
-  onMove: (contextKey: string, position: number) => void;
+  onMove: (contextKey: string, contextPosition: number) => void;
 }) {
   const { t } = useLingui();
   const dragHintId = useId();
@@ -128,7 +128,7 @@ function ContextRows(props: {
             className={canReorder ? styles.link : undefined}
             aria-describedby={canReorder ? dragHintId : undefined}
           >
-            <KindMark sourceKind="other" />
+            <SourceKindMark sourceKind="other" />
             <b className={styles.label}>{getContextLabel(context)}</b>
             <span className={styles.name}>{props.getContextName(context)}</span>
           </ListRowLink>

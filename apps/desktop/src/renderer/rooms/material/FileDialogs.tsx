@@ -14,6 +14,9 @@ import { material } from "./store.ts";
 
 import { TimeEntry, useSessionChangeMutation } from "../../files/index.ts";
 
+/** A file as a choice names it: short label and file name. */
+const toFileChoice = (source: SourceView) => ({ value: source.id, label: source.label, description: source.fileName });
+
 /**
  * The dialogs a file's menu opens (`FileMenu`), for the file the room's store names: “Anderes Gerät”, “In anderen
  * Einsatz legen”, “Uhrzeit eintragen”, “Als weiteres Bild zu einer Seite”, “Auf ein anderes Foto stapeln” and “Setzt
@@ -105,9 +108,6 @@ function PageImageDialog({ source, sessionView, onChange, ...dialogProps }: File
     />
   );
 }
-
-/** A file as a choice names it: short label and file name. */
-const toFileChoice = (source: SourceView) => ({ value: source.id, label: source.label, description: source.fileName });
 
 /** “Auf ein anderes Foto stapeln”: the photo goes below the chosen one, with which it then shares time and description. */
 function PhotoStackDialog({ source, sessionView, onChange, ...dialogProps }: FileChoiceDialogProps) {

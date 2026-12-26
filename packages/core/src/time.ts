@@ -120,7 +120,7 @@ const RECORDINGS_RANGE_SOURCE_KINDS: ReadonlySet<SourceKind> = new Set(["audio",
 
 /** A file with its place on the timeline, as far as the day of a typed time needs it; `null`: no place yet. */
 export interface PlacedFile {
-  kind: SourceKind;
+  sourceKind: SourceKind;
   startPlainDateTimeMs: PlainDateTimeMs | null;
   endPlainDateTimeMs: PlainDateTimeMs | null;
 }
@@ -134,7 +134,7 @@ export function getRecordingsPlainDateTimeRange(placedFiles: Iterable<PlacedFile
   let startPlainDateTimeMs = Infinity;
   let endPlainDateTimeMs = -Infinity;
   for (const placedFile of placedFiles) {
-    if (!RECORDINGS_RANGE_SOURCE_KINDS.has(placedFile.kind) || placedFile.startPlainDateTimeMs === null) continue;
+    if (!RECORDINGS_RANGE_SOURCE_KINDS.has(placedFile.sourceKind) || placedFile.startPlainDateTimeMs === null) continue;
     startPlainDateTimeMs = Math.min(startPlainDateTimeMs, placedFile.startPlainDateTimeMs);
     endPlainDateTimeMs = Math.max(endPlainDateTimeMs, placedFile.endPlainDateTimeMs ?? placedFile.startPlainDateTimeMs);
   }
@@ -275,6 +275,8 @@ export function parsePlainDateTimeMs(text: string): PlainDateTimeMs {
   return createPlainDateTimeMs(...parts, Number(fraction.padEnd(3, "0")));
 }
 
+const pad = (value: number, width = 2) => String(value).padStart(width, "0");
+
 // No time (NaN, infinite): the display writes that out instead of throwing, as before with `Date`.
 const NO_PLAIN_TIME_STRING = "NaN:NaN:NaN";
 const NO_PLAIN_DATE_STRING = "NaN-NaN-NaN";
@@ -347,5 +349,3 @@ export function convertPlainDateTimeMsToEpochMs(plainDateTimeMs: PlainDateTimeMs
 export function getNowIso(): string {
   return Temporal.Now.instant().toString({ fractionalSecondDigits: 3 });
 }
-
-const pad = (value: number, width = 2) => String(value).padStart(width, "0");

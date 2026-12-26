@@ -10,6 +10,18 @@ import type { ReactNode } from "react";
 import styles from "./Tooltip.module.css";
 
 /**
+ * Attributes for the control a tooltip belongs to: `<button {...tooltipFor(id)}>`. `describes` is set when the tooltip
+ * says more than the control's name; it is then read as its description.
+ */
+export function getTooltipProps(id: string, describes = false): Record<string, string> {
+  // React passes unknown lowercase attributes through; its types do not know `interestfor` yet.
+  if (describes) return { interestfor: id, "aria-describedby": id };
+  // The browser makes a plain hint the description of its control. Where the hint only repeats the name (and a key
+  // that `aria-keyshortcuts` already tells), that would be read twice; an empty description says there is none.
+  return { interestfor: id, "aria-description": "" };
+}
+
+/**
  * The tooltip itself, placed directly after its control. With `describes` it gets the role `tooltip`; without, it
  * repeats the control's name (icon-only button) and stays out of the way of screen readers, which would read it twice.
  */
@@ -25,16 +37,4 @@ export function Tooltip(props: { id: string; describes?: boolean; children: Reac
       {props.children}
     </span>
   );
-}
-
-/**
- * Attributes for the control a tooltip belongs to: `<button {...tooltipFor(id)}>`. `describes` is set when the tooltip
- * says more than the control's name; it is then read as its description.
- */
-export function getTooltipProps(id: string, describes = false): Record<string, string> {
-  // React passes unknown lowercase attributes through; its types do not know `interestfor` yet.
-  if (describes) return { interestfor: id, "aria-describedby": id };
-  // The browser makes a plain hint the description of its control. Where the hint only repeats the name (and a key
-  // that `aria-keyshortcuts` already tells), that would be read twice; an empty description says there is none.
-  return { interestfor: id, "aria-description": "" };
 }

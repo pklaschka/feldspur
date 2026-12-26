@@ -6,36 +6,18 @@ import { Button, Dialog, Note } from "../../ui/index.ts";
 import { countDeviatingFiles } from "./useExportFolderCheck.ts";
 import styles from "./FolderCheckDialog.module.css";
 
-/**
- * The dialog “Ordner geprüft”: the result of a check of an export folder against its checksum list. It names the
- * folder, says whether all files are unchanged (read out as a status) or how many changed and are missing (read out as
- * an alert) with their names, and lists apart what lies in the folder without being in the list. A check that failed
- * as a whole (no checksum list) shows its error instead. Open while there is an outcome; “Schließen” drops it.
- */
-export function FolderCheckDialog(props: {
-  exportFolderCheckOutcome: ExportFolderCheckOutcome | null;
-  onClose: () => void;
-}) {
-  const { exportFolderCheckOutcome } = props;
+/** A caption with the names of files below it; nothing for an empty list. */
+function FileNameList(props: { caption: string; fileNames: readonly string[]; isQuiet?: boolean }) {
+  if (props.fileNames.length === 0) return null;
   return (
-    <Dialog
-      open={exportFolderCheckOutcome !== null}
-      onClose={props.onClose}
-      title={<Trans comment="Title of the dialog with the result of checking an export folder">Ordner geprüft</Trans>}
-      actions={
-        <Button data-autofocus variant="primary" onClick={props.onClose}>
-          <Trans comment="Dialog “Ordner geprüft”: closes the dialog">Schließen</Trans>
-        </Button>
-      }
-    >
-      {exportFolderCheckOutcome?.outcomeKind === "failed" && <ErrorNote error={exportFolderCheckOutcome.error} />}
-      {exportFolderCheckOutcome?.outcomeKind === "checked" && (
-        <div className={styles.folderCheckDialog}>
-          <p className={styles.folderPath}>{exportFolderCheckOutcome.folderCheck.folder}</p>
-          <FolderCheckResult folderCheck={exportFolderCheckOutcome.folderCheck} />
-        </div>
-      )}
-    </Dialog>
+    <section className={styles.fileNameList} data-quiet={props.isQuiet || undefined}>
+      <h2 className={styles.caption}>{props.caption}</h2>
+      <ul>
+        {props.fileNames.map((fileName) => (
+          <li key={fileName}>{fileName}</li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -89,17 +71,35 @@ function FolderCheckResult(props: { folderCheck: FolderCheck }) {
   );
 }
 
-/** A caption with the names of files below it; nothing for an empty list. */
-function FileNameList(props: { caption: string; fileNames: readonly string[]; isQuiet?: boolean }) {
-  if (props.fileNames.length === 0) return null;
+/**
+ * The dialog “Ordner geprüft”: the result of a check of an export folder against its checksum list. It names the
+ * folder, says whether all files are unchanged (read out as a status) or how many changed and are missing (read out as
+ * an alert) with their names, and lists apart what lies in the folder without being in the list. A check that failed
+ * as a whole (no checksum list) shows its error instead. Open while there is an outcome; “Schließen” drops it.
+ */
+export function FolderCheckDialog(props: {
+  exportFolderCheckOutcome: ExportFolderCheckOutcome | null;
+  onClose: () => void;
+}) {
+  const { exportFolderCheckOutcome } = props;
   return (
-    <section className={styles.fileNameList} data-quiet={props.isQuiet || undefined}>
-      <h2 className={styles.caption}>{props.caption}</h2>
-      <ul>
-        {props.fileNames.map((fileName) => (
-          <li key={fileName}>{fileName}</li>
-        ))}
-      </ul>
-    </section>
+    <Dialog
+      open={exportFolderCheckOutcome !== null}
+      onClose={props.onClose}
+      title={<Trans comment="Title of the dialog with the result of checking an export folder">Ordner geprüft</Trans>}
+      actions={
+        <Button data-autofocus variant="primary" onClick={props.onClose}>
+          <Trans comment="Dialog “Ordner geprüft”: closes the dialog">Schließen</Trans>
+        </Button>
+      }
+    >
+      {exportFolderCheckOutcome?.outcomeKind === "failed" && <ErrorNote error={exportFolderCheckOutcome.error} />}
+      {exportFolderCheckOutcome?.outcomeKind === "checked" && (
+        <div className={styles.folderCheckDialog}>
+          <p className={styles.folderPath}>{exportFolderCheckOutcome.folderCheck.folder}</p>
+          <FolderCheckResult folderCheck={exportFolderCheckOutcome.folderCheck} />
+        </div>
+      )}
+    </Dialog>
   );
 }

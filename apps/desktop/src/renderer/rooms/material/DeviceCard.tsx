@@ -13,7 +13,7 @@ import { DeviceName } from "./DeviceName.tsx";
 import { DeviceTally } from "./DeviceTally.tsx";
 import { FileRow } from "./FileRow.tsx";
 import { FoldLabel } from "./FoldLabel.tsx";
-import { getDeviceClockState, KIND_ICON } from "../../platform/index.ts";
+import { getDeviceClockState, SOURCE_KIND_ICON } from "../../platform/index.ts";
 import { material } from "./store.ts";
 import { useDropTarget } from "./useDropTarget.ts";
 import { useSessionChangeMutation } from "../../files/index.ts";
@@ -81,8 +81,8 @@ export function DeviceCard(props: DeviceCardProps) {
       sectionProps={dropTarget.targetProps}
       className={styles.deviceCard}
       heading={
-        <span className={styles.deviceName} data-kind={device?.kind ?? "other"}>
-          <Icon name={KIND_ICON[device?.kind ?? "other"]} />
+        <span className={styles.deviceName} data-kind={device?.sourceKind ?? "other"}>
+          <Icon name={SOURCE_KIND_ICON[device?.sourceKind ?? "other"]} />
           <DeviceName deviceLabel={deviceLabel} renaming={isRenaming} onDone={finishRenaming} />
         </span>
       }
@@ -163,6 +163,52 @@ function FoldLine(props: { group: DeviceGroup; deviceId: string }) {
   );
 }
 
+/**
+ * The head row of a device's table: the box that chooses all files shown, and the names of the columns.
+ *
+ * @param props.shownSourceIds The files the table shows.
+ * @param props.chosenCount How many of them are chosen.
+ */
+function FileTableHeader(props: { deviceLabel: string; shownSourceIds: readonly string[]; chosenCount: number }) {
+  const { t } = useLingui();
+  const { deviceLabel, shownSourceIds, chosenCount } = props;
+  return (
+    <thead>
+      <tr>
+        <th scope="col" className={styles.chooseAll}>
+          <Checkbox
+            labelHidden
+            checked={chosenCount === shownSourceIds.length}
+            indeterminate={chosenCount > 0 && chosenCount < shownSourceIds.length}
+            onChange={(isChosen) => material.send({ type: "chooseAll", ids: shownSourceIds, isChosen })}
+          >
+            <Trans comment="Name of the box above a device's files that chooses all of them; {deviceLabel}: the device">
+              Alle Dateien von {deviceLabel} auswählen
+            </Trans>
+          </Checkbox>
+        </th>
+        {/* lingui-set comment="Column heading in the table of a device's files" */}
+        <th scope="col">{t`Kurzzeichen`}</th>
+        <th scope="col">{t`Datei`}</th>
+        <th scope="col" data-align="end">
+          {t`Länge`}
+        </th>
+        <th scope="col">{t`Lage`}</th>
+        <th scope="col">{t`Zeitbeleg`}</th>
+        <th scope="col">{t`Original`}</th>
+        {/* lingui-reset */}
+        <th scope="col">
+          <span data-visually-hidden>
+            <Trans comment="Column of the files' table with the menu of each file; read by screen readers only">
+              Aktionen
+            </Trans>
+          </span>
+        </th>
+      </tr>
+    </thead>
+  );
+}
+
 /** Properties of `FileTable`. */
 interface FileTableProps extends FileChoiceProps {
   group: DeviceGroup;
@@ -215,51 +261,5 @@ function FileTable(props: FileTableProps) {
         ))}
       </tbody>
     </Table>
-  );
-}
-
-/**
- * The head row of a device's table: the box that chooses all files shown, and the names of the columns.
- *
- * @param props.shownSourceIds The files the table shows.
- * @param props.chosenCount How many of them are chosen.
- */
-function FileTableHeader(props: { deviceLabel: string; shownSourceIds: readonly string[]; chosenCount: number }) {
-  const { t } = useLingui();
-  const { deviceLabel, shownSourceIds, chosenCount } = props;
-  return (
-    <thead>
-      <tr>
-        <th scope="col" className={styles.chooseAll}>
-          <Checkbox
-            labelHidden
-            checked={chosenCount === shownSourceIds.length}
-            indeterminate={chosenCount > 0 && chosenCount < shownSourceIds.length}
-            onChange={(isChosen) => material.send({ type: "chooseAll", ids: shownSourceIds, isChosen })}
-          >
-            <Trans comment="Name of the box above a device's files that chooses all of them; {deviceLabel}: the device">
-              Alle Dateien von {deviceLabel} auswählen
-            </Trans>
-          </Checkbox>
-        </th>
-        {/* lingui-set comment="Column heading in the table of a device's files" */}
-        <th scope="col">{t`Kurzzeichen`}</th>
-        <th scope="col">{t`Datei`}</th>
-        <th scope="col" data-align="end">
-          {t`Länge`}
-        </th>
-        <th scope="col">{t`Lage`}</th>
-        <th scope="col">{t`Zeitbeleg`}</th>
-        <th scope="col">{t`Original`}</th>
-        {/* lingui-reset */}
-        <th scope="col">
-          <span data-visually-hidden>
-            <Trans comment="Column of the files' table with the menu of each file; read by screen readers only">
-              Aktionen
-            </Trans>
-          </span>
-        </th>
-      </tr>
-    </thead>
   );
 }

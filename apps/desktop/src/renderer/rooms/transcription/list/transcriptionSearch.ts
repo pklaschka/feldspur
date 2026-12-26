@@ -51,32 +51,6 @@ export interface TranscriptionSearchResult {
   hitCount: number;
 }
 
-/**
- * Searches the session for a text. Every word typed must occur (anywhere in a line with its speaker label, in the
- * short form or full text of an entry, in title or text of a context item, in a note); accents and case do not count,
- * as in the search of the header.
- *
- * @param listSearchText What stands in the field; shorter than `MIN_SEARCH_TEXT_LENGTH` finds nothing.
- */
-export function searchTranscription(
-  sessionView: SearchedSessionView,
-  listSearchText: string,
-): TranscriptionSearchResult {
-  const searchedWords = splitNormalizedWords(listSearchText);
-  if (!isSearching(listSearchText) || searchedWords.length === 0) return { hits: [], hitCount: 0 };
-  const matchingHits = getSearchCandidates(sessionView)
-    .filter(({ searchedText }) => {
-      const normalizedText = normalizeForComparing(searchedText);
-      return searchedWords.every((searchedWord) => normalizedText.includes(searchedWord));
-    })
-    .map(({ hit }) => hit);
-  // Stable: hits at the same time, and all without one, keep the order lines, notes, entries, photos, context.
-  const sortedHits = matchingHits.toSorted(
-    (a, b) => (a.plainDateTimeMs ?? Number.POSITIVE_INFINITY) - (b.plainDateTimeMs ?? Number.POSITIVE_INFINITY),
-  );
-  return { hits: sortedHits.slice(0, MAX_SEARCH_HIT_COUNT), hitCount: sortedHits.length };
-}
-
 /** Whether a text of the field is long enough to search for. */
 export const isSearching = (listSearchText: string) => listSearchText.trim().length >= MIN_SEARCH_TEXT_LENGTH;
 
@@ -90,18 +64,6 @@ type SearchedSessionView = Pick<
   SessionView,
   "sources" | "transcriptLines" | "diaryEntries" | "context" | "sourceNotes"
 >;
-
-/** Everything of the session that can be found: lines, notes, diary entries, photos, context items, in this order. */
-function getSearchCandidates(sessionView: SearchedSessionView): SearchCandidate[] {
-  const labelBySourceId = new Map(sessionView.sources.map((source) => [source.id, source.label]));
-  return [
-    ...getTranscriptLineCandidates(sessionView, labelBySourceId),
-    ...getSourceNoteCandidates(sessionView, labelBySourceId),
-    ...getDiaryEntryCandidates(sessionView),
-    ...getPhotoCandidates(sessionView),
-    ...getContextCandidates(sessionView),
-  ];
-}
 
 /** The transcript lines of all recordings; a line is found by its text and its speaker label. */
 function getTranscriptLineCandidates(
@@ -159,7 +121,7 @@ function getSourceNoteCandidates(
  */
 function getDiaryEntryCandidates(sessionView: SearchedSessionView): SearchCandidate[] {
   return sessionView.diaryEntries
-    .filter((diaryEntry) => diaryEntry.kind !== "context")
+    .filter((diaryEntry) => diaryEntry.diaryEntryKind !== "context")
     .map((diaryEntry) => ({
       hit: {
         id: `diaryEntry:${diaryEntry.id}`,
@@ -168,7 +130,7 @@ function getDiaryEntryCandidates(sessionView: SearchedSessionView): SearchCandid
         atMediaMs: null,
         speaker: "",
         text:
-          diaryEntry.diaryMode === "short"
+          diaryEntry.diaryEntryMode === "short"
             ? diaryEntry.shortText || diaryEntry.fullText
             : diaryEntry.fullText || diaryEntry.shortText,
         subjectSearch: { diaryEntry: diaryEntry.id },
@@ -212,4 +174,42 @@ function getContextCandidates(sessionView: SearchedSessionView): SearchCandidate
     },
     searchedText: `${context.title} ${context.text}`,
   }));
+}
+
+/** Everything of the session that can be found: lines, notes, diary entries, photos, context items, in this order. */
+function getSearchCandidates(sessionView: SearchedSessionView): SearchCandidate[] {
+  const labelBySourceId = new Map(sessionView.sources.map((source) => [source.id, source.label]));
+  return [
+    ...getTranscriptLineCandidates(sessionView, labelBySourceId),
+    ...getSourceNoteCandidates(sessionView, labelBySourceId),
+    ...getDiaryEntryCandidates(sessionView),
+    ...getPhotoCandidates(sessionView),
+    ...getContextCandidates(sessionView),
+  ];
+}
+
+/**
+ * Searches the session for a text. Every word typed must occur (anywhere in a line with its speaker label, in the
+ * short form or full text of an entry, in title or text of a context item, in a note); accents and case do not count,
+ * as in the search of the header.
+ *
+ * @param listSearchText What stands in the field; shorter than `MIN_SEARCH_TEXT_LENGTH` finds nothing.
+ */
+export function searchTranscription(
+  sessionView: SearchedSessionView,
+  listSearchText: string,
+): TranscriptionSearchResult {
+  const searchedWords = splitNormalizedWords(listSearchText);
+  if (!isSearching(listSearchText) || searchedWords.length === 0) return { hits: [], hitCount: 0 };
+  const matchingHits = getSearchCandidates(sessionView)
+    .filter(({ searchedText }) => {
+      const normalizedText = normalizeForComparing(searchedText);
+      return searchedWords.every((searchedWord) => normalizedText.includes(searchedWord));
+    })
+    .map(({ hit }) => hit);
+  // Stable: hits at the same time, and all without one, keep the order lines, notes, entries, photos, context.
+  const sortedHits = matchingHits.toSorted(
+    (a, b) => (a.plainDateTimeMs ?? Number.POSITIVE_INFINITY) - (b.plainDateTimeMs ?? Number.POSITIVE_INFINITY),
+  );
+  return { hits: sortedHits.slice(0, MAX_SEARCH_HIT_COUNT), hitCount: sortedHits.length };
 }

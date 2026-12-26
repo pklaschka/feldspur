@@ -47,12 +47,12 @@ export interface VolumeControlProps {
  * or switch stays as it is, and a draft of the slider stays until its next release.
  */
 export function VolumeControl({ sourceId, sessionId, volume }: VolumeControlProps) {
-  const { volumeSetting: setting } = volume;
+  const { volumeSetting } = volume;
   const { t, i18n } = useLingui();
-  const { manualGainDb, changeVolumeSetting, setDraftGainDb, saveDraftGain } = useVolumeChange(
+  const { volumeManualGainDb, changeVolumeSetting, setDraftGainDb, saveDraftGain } = useVolumeChange(
     sourceId,
     sessionId,
-    setting,
+    volumeSetting,
   );
   const explanation = useRef<HTMLParagraphElement>(null);
   const volumeControlRef = useRef<HTMLDivElement>(null);
@@ -68,15 +68,18 @@ export function VolumeControl({ sourceId, sessionId, volume }: VolumeControlProp
           comment: "Name of the choice of how a recording's volume is set (automatic, by hand, unchanged)",
           message: "Lautstärke angleichen",
         })}
-        value={setting.volumeMode}
-        onChange={(mode) => changeVolumeSetting({ volumeMode: mode })}
-        choices={VOLUME_MODES.map((mode) => ({ value: mode, label: i18n._(VOLUME_MODE_TEXT[mode]) }))}
+        value={volumeSetting.volumeMode}
+        onChange={(volumeMode) => changeVolumeSetting({ volumeMode })}
+        choices={VOLUME_MODES.map((volumeMode) => ({ value: volumeMode, label: i18n._(VOLUME_MODE_TEXT[volumeMode]) }))}
       />
-      {setting.volumeMode === "manual" && (
-        <ManualGainSlider manualGainDb={manualGainDb} onDraft={setDraftGainDb} onRelease={saveDraftGain} />
+      {volumeSetting.volumeMode === "manual" && (
+        <ManualGainSlider volumeManualGainDb={volumeManualGainDb} onDraft={setDraftGainDb} onRelease={saveDraftGain} />
       )}
-      {setting.volumeMode !== "off" && (
-        <Switch checked={setting.isCompressed} onChange={(isCompressed) => changeVolumeSetting({ isCompressed })}>
+      {volumeSetting.volumeMode !== "off" && (
+        <Switch
+          checked={volumeSetting.isVolumeCompressed}
+          onChange={(isVolumeCompressed) => changeVolumeSetting({ isVolumeCompressed })}
+        >
           <Trans comment="Switch in “Lautstärke im Montagevideo”: a compressor raises the quiet passages of the recording">
             Leise Stellen anheben
           </Trans>
@@ -85,7 +88,7 @@ export function VolumeControl({ sourceId, sessionId, volume }: VolumeControlProp
       <p ref={explanation} tabIndex={-1} className={styles.explanation}>
         <VolumeEffectSentence volume={volume} />
       </p>
-      {setting.volumeMode === "auto" && !volume.isVolumeLevelMeasured && (
+      {volumeSetting.volumeMode === "auto" && !volume.isVolumeLevelMeasured && (
         <VolumeLevelMeasurement
           sourceId={sourceId}
           sessionId={sessionId}
@@ -106,9 +109,13 @@ export function VolumeControl({ sourceId, sessionId, volume }: VolumeControlProp
  * The slider for the gain by hand with its value beside it. It reports every value in between (`onDraft`) and when
  * the value is let go (`onRelease`: the pointer lifts, an arrow key is released, the focus leaves).
  */
-function ManualGainSlider(props: { manualGainDb: number; onDraft: (gainDb: number) => void; onRelease: () => void }) {
+function ManualGainSlider(props: {
+  volumeManualGainDb: number;
+  onDraft: (gainDb: number) => void;
+  onRelease: () => void;
+}) {
   const { t, i18n } = useLingui();
-  const { manualGainDb, onRelease } = props;
+  const { volumeManualGainDb, onRelease } = props;
   const [minGainDb, maxGainDb] = VOLUME_MANUAL_RANGE_DB;
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- only listens for the end of a change in the slider inside, which handles the keys itself
@@ -118,13 +125,13 @@ function ManualGainSlider(props: { manualGainDb: number; onDraft: (gainDb: numbe
         min={minGainDb}
         max={maxGainDb}
         step={MANUAL_GAIN_STEP_DB}
-        value={manualGainDb}
+        value={volumeManualGainDb}
         onChange={props.onDraft}
-        valueText={formatGainDb(manualGainDb, i18n.locale)}
+        valueText={formatGainDb(volumeManualGainDb, i18n.locale)}
       />
       {/* The slider says its value itself (`valueText`). */}
       <span className={styles.gainValue} aria-hidden="true">
-        {formatGainDb(manualGainDb, i18n.locale)}
+        {formatGainDb(volumeManualGainDb, i18n.locale)}
       </span>
     </div>
   );
@@ -237,7 +244,7 @@ function AllVolumeLevelsMeasurementButton(props: {
  * Changes a recording's volume setting one part at a time, and holds the slider's draft of the gain by hand until it
  * is saved. A change is not sent while another one is on its way (see `VolumeControl`).
  *
- * @returns `manualGainDb`, the gain the slider shows (the draft, else the saved one); `changeVolumeSetting`;
+ * @returns `volumeManualGainDb`, the gain the slider shows (the draft, else the saved one); `changeVolumeSetting`;
  *   `setDraftGainDb` for every value in between; and `saveDraftGain`, which sends the draft unless it is the saved
  *   value.
  */
@@ -245,7 +252,7 @@ function useVolumeChange(sourceId: string, sessionId: string, setting: VolumeSet
   const showErrorToast = useErrorToast();
   const sessionChangeMutation = useSessionChangeMutation(sessionId);
   const [draftGainDb, setDraftGainDb] = useState<number | null>(null);
-  const manualGainDb = draftGainDb ?? setting.manualGainDb;
+  const volumeManualGainDb = draftGainDb ?? setting.volumeManualGainDb;
   const changeVolumeSetting = (change: Partial<VolumeSetting>) => {
     if (sessionChangeMutation.isPending) return;
     const volumeSetting = getVolumeSettingWith(setting, change);
@@ -253,7 +260,7 @@ function useVolumeChange(sourceId: string, sessionId: string, setting: VolumeSet
       // A draft moved on meanwhile stays, to be saved at its own release.
       onSuccess: () =>
         setDraftGainDb((currentDraftGainDb) =>
-          currentDraftGainDb === volumeSetting.manualGainDb ? null : currentDraftGainDb,
+          currentDraftGainDb === volumeSetting.volumeManualGainDb ? null : currentDraftGainDb,
         ),
       onError: (error) => {
         setDraftGainDb(null);
@@ -263,10 +270,10 @@ function useVolumeChange(sourceId: string, sessionId: string, setting: VolumeSet
   };
   const saveDraftGain = () => {
     if (draftGainDb === null) return;
-    if (draftGainDb === setting.manualGainDb) setDraftGainDb(null);
-    else changeVolumeSetting({ manualGainDb: draftGainDb });
+    if (draftGainDb === setting.volumeManualGainDb) setDraftGainDb(null);
+    else changeVolumeSetting({ volumeManualGainDb: draftGainDb });
   };
-  return { manualGainDb, changeVolumeSetting, setDraftGainDb, saveDraftGain };
+  return { volumeManualGainDb, changeVolumeSetting, setDraftGainDb, saveDraftGain };
 }
 
 /** One sentence on what the setting does to this recording right now. */

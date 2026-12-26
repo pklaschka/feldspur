@@ -31,7 +31,7 @@ export function addManualAnchor(store: ProjectStore, input: AnchorInput): Id {
     [sourceA, aAtMediaMs],
     [sourceB, bAtMediaMs],
   ] as const) {
-    if (source.kind === "diary") throw E.diaryTimeFromNote();
+    if (source.sourceKind === "diary") throw E.diaryTimeFromNote();
     if (source.durationMs !== null && atMediaMs > source.durationMs) throw E.positionPastEndOf({ label: source.label });
   }
   store.addAnchor({

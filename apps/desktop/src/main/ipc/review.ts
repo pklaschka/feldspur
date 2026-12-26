@@ -13,7 +13,7 @@ import {
   IPC,
   type ContextDetails,
   type DiaryEntryKind,
-  type DiaryPatch,
+  type DiaryEntryPatch,
   type EpisodeEdge,
   type DiaryEntryFrame,
   type ScanPageLabelInput,
@@ -112,7 +112,7 @@ function registerNoteAndWaveformIpc(): void {
   );
   handle(IPC.getWaveformPeaks, (_event, sourceId: string, fromMediaMs: number, toMediaMs: number, buckets: number) => {
     const source = requireStore().getSource(sourceId);
-    if (source.kind !== "audio" && source.kind !== "video") throw E.noSoundTrack({ label: source.label });
+    if (source.sourceKind !== "audio" && source.sourceKind !== "video") throw E.noSoundTrack({ label: source.label });
     // The UI draws these peaks column by column (fine alignment down to a fifth of a second): decoded as finely as
     // the columns ask for, not capped at the rate that is enough for comparing.
     return readPeaks(source.originalPath, fromMediaMs, toMediaMs, buckets, {
@@ -172,7 +172,7 @@ function registerDiaryIpc(): void {
   handleSessionChange(
     IPC.patchDiaryEntry,
     "Tagebucheintrag geändert",
-    (store, diaryEntryId: string, patch: DiaryPatch) => patchDiaryEntry(store, diaryEntryId, patch),
+    (store, diaryEntryId: string, patch: DiaryEntryPatch) => patchDiaryEntry(store, diaryEntryId, patch),
   );
   handleSessionChange(
     IPC.setDiaryEntryTranscribed,
@@ -183,9 +183,9 @@ function registerDiaryIpc(): void {
   );
   handleSessionChange(
     IPC.setDiaryEntryKind,
-    (_store, _diaryEntryId: string, kind: DiaryEntryKind) => DIARY_ENTRY_KIND_STEP_LABEL[kind],
-    (store, diaryEntryId: string, kind: DiaryEntryKind, marginNoteOfDiaryEntryId?: string) =>
-      setDiaryEntryKind(store, diaryEntryId, kind, marginNoteOfDiaryEntryId),
+    (_store, _diaryEntryId: string, diaryEntryKind: DiaryEntryKind) => DIARY_ENTRY_KIND_STEP_LABEL[diaryEntryKind],
+    (store, diaryEntryId: string, diaryEntryKind: DiaryEntryKind, marginNoteOfDiaryEntryId?: string) =>
+      setDiaryEntryKind(store, diaryEntryId, diaryEntryKind, marginNoteOfDiaryEntryId),
   );
   handleSessionChange(
     IPC.confirmDiaryEntryEnd,
@@ -231,44 +231,6 @@ function registerScanPageIpc(): void {
   );
 }
 
-/** Context (issue #108): the labels name the item, so the change log documents the decision. */
-function registerContextIpc(): void {
-  handleSessionChange(
-    IPC.setContext,
-    (store, key: string, isContext: boolean) =>
-      `${isContext ? "Als Kontext geführt" : "Zurück in die Chronologie"}: ${getContextLocation(store, key)}`,
-    (store, key: string, isContext: boolean) => setContext(store, key, isContext),
-  );
-  handleSessionChange(
-    IPC.setContextDetails,
-    (store, key: string, _details: ContextDetails) => `Kontext geändert: ${getContextName(store, key)}`,
-    (store, key: string, details: ContextDetails) => setContextDetails(store, key, details),
-  );
-  handleSessionChange(
-    IPC.moveContext,
-    (store, key: string, position: number) =>
-      `Kontext umsortiert: ${getContextName(store, key)} von Stelle ${getContextPosition(store, key)} auf ${position}`,
-    (store, key: string, position: number) => moveContext(store, key, position),
-  );
-  handleSessionChange(IPC.sortContextByPage, "Kontext nach Seite geordnet", (store, sessionId: string) =>
-    sortContextByPage(store, sessionId),
-  );
-  handleSessionChange(
-    IPC.setDiaryEntryRefs,
-    getDiaryEntryContextRefsStepLabel,
-    (store, diaryEntryId: string, contextRefs: string[]) => setDiaryEntryRefs(store, diaryEntryId, contextRefs),
-  );
-  handleUndoableChange(
-    IPC.createContextText,
-    "Kontext als Text angelegt",
-    (_event, sessionId: string, contextText: { title: string; text: string }) => {
-      const store = requireStore();
-      const diaryEntryId = createContextText(store, sessionId, contextText);
-      return { sessionView: getSessionView(store, sessionId), key: contextKey.diaryEntry(diaryEntryId) };
-    },
-  );
-}
-
 /**
  * The label of the step that changes an entry's references to context items: the one item set or removed, or just
  * that the references changed.
@@ -291,4 +253,42 @@ function getDiaryEntryContextRefsStepLabel(
   if (addedRefs.length === 1 && !removedRefs.length) return `Verweis gesetzt: → ${getName(addedRefs[0]!)}`;
   if (removedRefs.length === 1 && !addedRefs.length) return `Verweis entfernt: → ${getName(removedRefs[0]!)}`;
   return "Verweise geändert";
+}
+
+/** Context (issue #108): the labels name the item, so the change log documents the decision. */
+function registerContextIpc(): void {
+  handleSessionChange(
+    IPC.setContext,
+    (store, key: string, isContext: boolean) =>
+      `${isContext ? "Als Kontext geführt" : "Zurück in die Chronologie"}: ${getContextLocation(store, key)}`,
+    (store, key: string, isContext: boolean) => setContext(store, key, isContext),
+  );
+  handleSessionChange(
+    IPC.setContextDetails,
+    (store, key: string, _details: ContextDetails) => `Kontext geändert: ${getContextName(store, key)}`,
+    (store, key: string, details: ContextDetails) => setContextDetails(store, key, details),
+  );
+  handleSessionChange(
+    IPC.moveContext,
+    (store, key: string, contextPosition: number) =>
+      `Kontext umsortiert: ${getContextName(store, key)} von Stelle ${getContextPosition(store, key)} auf ${contextPosition}`,
+    (store, key: string, contextPosition: number) => moveContext(store, key, contextPosition),
+  );
+  handleSessionChange(IPC.sortContextByPage, "Kontext nach Seite geordnet", (store, sessionId: string) =>
+    sortContextByPage(store, sessionId),
+  );
+  handleSessionChange(
+    IPC.setDiaryEntryRefs,
+    getDiaryEntryContextRefsStepLabel,
+    (store, diaryEntryId: string, contextRefs: string[]) => setDiaryEntryRefs(store, diaryEntryId, contextRefs),
+  );
+  handleUndoableChange(
+    IPC.createContextText,
+    "Kontext als Text angelegt",
+    (_event, sessionId: string, contextText: { title: string; text: string }) => {
+      const store = requireStore();
+      const diaryEntryId = createContextText(store, sessionId, contextText);
+      return { sessionView: getSessionView(store, sessionId), key: contextKey.diaryEntry(diaryEntryId) };
+    },
+  );
 }

@@ -217,7 +217,9 @@ describe("the bar of chosen files", () => {
       getSession: async () => ({
         ...sessionView,
         // Without the many other photos, so the device's list is not folded.
-        sources: sessionView.sources.filter(({ id, kind }) => kind !== "photo" || ["f2", "f3"].includes(id)),
+        sources: sessionView.sources.filter(
+          ({ id, sourceKind }) => sourceKind !== "photo" || ["f2", "f3"].includes(id),
+        ),
       }),
     });
     await click(getCheckbox("f2"));

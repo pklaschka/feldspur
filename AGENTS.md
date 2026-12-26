@@ -346,8 +346,9 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   `task.diary`, `nextScanPage` oder `decisions.confirm`). Auch `point` steht nie allein: ein Entscheidungspunkt ist
   `decisionPoint` (Glossar „offene Entscheidung“), ein Eintrag der Liste „Offen“ `OpenWorkItem`; geometrische Punkte
   sagen, worauf (`ScanPagePoint`, `AnchorPoint`). Das gilt auch für lokale Namen, Props, Testhilfen, Testnamen,
-  Kennungen der Galerie und Kommentare. Was gespeichert ist, behält seinen alten Namen und sagt am Code, warum
-  (Kontextschlüssel `entry:<id>` in `contextKey`). (#413)
+  Kennungen der Galerie und Kommentare. In der Projektdatei heißt ein Feld genauso wie im Code; ändert sich der
+  Name, benennt eine Migration es mit um (Stufe 36, #432). Einzige Ausnahme sind Kennungen, die selbst gespeicherte
+  Werte sind (Kontextschlüssel `entry:<id>` in `contextKey`); der Code sagt dort, warum. (#413)
 - **`left` allein ist zweideutig.** „Links“ und „verlassen“ heißen im Englischen beide `left`: verlassen heißt
   `outdated…` oder `…WhenLeaving`. Die Webseite, die das Fenster zeigt (die Oberfläche selbst), ist `windowPage`, nicht
   `page` (`isCalledByOutdatedWindowPage`). (#415)
@@ -384,7 +385,7 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   der Code selbst so benennt. (#421)
 - **Kürzel, die ein anderes Wort sind, werden ausgeschrieben.** `thumbnail`, nicht `thumb` (ein `thumb` ist der Griff
   eines Schiebereglers); `normalize…` für das Angleichen von Text vor dem Vergleichen, nicht `fold…`. (#408)
-- **Wahrheitswerte sind kein Befehl.** Ein Schalter heißt nach dem Zustand (`isCompressed`), nicht nach dem Verb
+- **Wahrheitswerte sind kein Befehl.** Ein Schalter heißt nach dem Zustand (`isVolumeCompressed`), nicht nach dem Verb
   (`compress`); die Spalte in der Datenbank heißt wie das Feld (`is_volume_compressed`). (#408)
 - **Was über die Brücke geht, beginnt mit einem Verb**, auch wenn es nur liefert: `getResearchers()`, `getBackups()`,
   `getWaveformPeaks()`, nicht `researchers()`. Der IPC-Schlüssel heißt wie die Funktion. (#408)
@@ -525,6 +526,10 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   davor, und hat er Stile, nennt seine Klasse, welcher `<span>` es ist. Text nur für Screenreader oder nur fürs Auge ist ausgenommen,
   ebenso die Worte eines Bedienelements: ein `<span>` mit Klasse direkt in `<button>`, `<label>`, `<a>` oder
   `<summary>`. Ein zweiter Text darin (Anzahl, Bemerkung) sagt wieder selbst, was er ist, meist `<small>`.
+- **Ein Strich ist kein Text.** Wo ein Wert fehlt, steht `NoValue` aus `ui`, nicht ein nacktes „–“: Screenreader
+  überspringen den Strich oder lesen seinen Namen vor, deshalb steht daneben in Worten, was fehlt. (#432)
+- **Leerzeichen stehen neben dem Element, nicht darin.** `<small>aus den Tonspuren</small> suchen`, nicht
+  `<small>aus den Tonspuren </small>suchen`, auch in den Übersetzungen. (#432)
 - **Eine Spalte wächst nicht mit fremdem Text.** Spalten für beliebigen Inhalt sind `minmax(0, 1fr)`, Text mit
   Pfaden oder Adressen bricht mit `overflow-wrap: anywhere`. Sonst schiebt eine lange Fehlermeldung ihr Formular
   unter die Spalte daneben (Galerie „Übersicht ohne Einsätze“, Regel in `styles/README.md`).

@@ -5,54 +5,6 @@ import { getTranscriptLinesOfRecording } from "../recordingTranscript/transcript
 import { useRecordingTranscriptFile, type RecordingTranscriptFileOutcome } from "./useRecordingTranscriptFile.ts";
 import { useRecordingTranscriptImportMutation } from "./useRecordingTranscriptImportMutation.ts";
 
-/**
- * State and handlers of the import dialog: the chosen file, what was chosen and typed, the question before replacing,
- * and the import itself.
- *
- * @param onClose Takes the dialog away: after an import, on “Abbrechen”, and when the system's file dialog was
- *   cancelled before any file was chosen.
- * @returns `preview` is `null` while there is nothing to import; `isOpen` is false until the first file was chosen.
- */
-export function useImportDialog(sessionView: SessionView, source: SourceView, onClose: () => void) {
-  const { isClosing, closeDialog, closeAfterImport } = useCloseAfterFocusReturn(onClose);
-  const { fileOutcome, chooseFile, isChoosing } = useRecordingTranscriptFile(source.id, onClose);
-  const importMutation = useRecordingTranscriptImportMutation(sessionView, source.id, closeAfterImport);
-  const [mode, setMode] = useState<RecordingTranscriptImportMode>("append");
-  const [speaker, setSpeaker] = useState("");
-  const [isAskingBeforeReplacing, setIsAskingBeforeReplacing] = useState(false);
-  const preview = getImportablePreview(fileOutcome);
-  const existingTranscriptLineCount = getTranscriptLinesOfRecording(sessionView.transcriptLines, source.id).length;
-  const isBusy = isChoosing || importMutation.isPending;
-  const importFile = () => {
-    setIsAskingBeforeReplacing(false);
-    if (preview && !isBusy) importMutation.mutate({ importMode: mode, path: preview.path, speaker: speaker.trim() });
-  };
-  return {
-    isOpen: fileOutcome !== null && !isClosing,
-    closeDialog,
-    fileOutcome,
-    preview,
-    chooseFile,
-    /** A file is being chosen or the import runs: nothing can be changed. */
-    isBusy,
-    isImporting: importMutation.isPending,
-    importError: importMutation.error,
-    existingTranscriptLineCount,
-    mode,
-    setMode,
-    speaker,
-    setSpeaker,
-    /** The main button: asks back before lines go, otherwise imports at once. */
-    submitForm: () => {
-      if (mode === "replace" && existingTranscriptLineCount > 0) setIsAskingBeforeReplacing(true);
-      else importFile();
-    },
-    isAskingBeforeReplacing,
-    cancelReplacing: () => setIsAskingBeforeReplacing(false),
-    importFile,
-  };
-}
-
 /** What the chosen file holds, if it holds a line for the recording; `null` while there is nothing to import. */
 const getImportablePreview = (fileOutcome: RecordingTranscriptFileOutcome | null) =>
   fileOutcome?.kind === "readable" && fileOutcome.preview.transcriptLineCount > 0 ? fileOutcome.preview : null;
@@ -78,6 +30,54 @@ function useCloseAfterFocusReturn(onClosed: () => void) {
     isClosing: closing !== null,
     closeDialog: () => setClosing({ firstImportedTranscriptLineId: null }),
     closeAfterImport: (firstImportedTranscriptLineId: string | null) => setClosing({ firstImportedTranscriptLineId }),
+  };
+}
+
+/**
+ * State and handlers of the import dialog: the chosen file, what was chosen and typed, the question before replacing,
+ * and the import itself.
+ *
+ * @param onClose Takes the dialog away: after an import, on “Abbrechen”, and when the system's file dialog was
+ *   cancelled before any file was chosen.
+ * @returns `preview` is `null` while there is nothing to import; `isOpen` is false until the first file was chosen.
+ */
+export function useImportDialog(sessionView: SessionView, source: SourceView, onClose: () => void) {
+  const { isClosing, closeDialog, closeAfterImport } = useCloseAfterFocusReturn(onClose);
+  const { fileOutcome, chooseFile, isChoosing } = useRecordingTranscriptFile(source.id, onClose);
+  const importMutation = useRecordingTranscriptImportMutation(sessionView, source.id, closeAfterImport);
+  const [importMode, setMode] = useState<RecordingTranscriptImportMode>("append");
+  const [speaker, setSpeaker] = useState("");
+  const [isAskingBeforeReplacing, setIsAskingBeforeReplacing] = useState(false);
+  const preview = getImportablePreview(fileOutcome);
+  const existingTranscriptLineCount = getTranscriptLinesOfRecording(sessionView.transcriptLines, source.id).length;
+  const isBusy = isChoosing || importMutation.isPending;
+  const importFile = () => {
+    setIsAskingBeforeReplacing(false);
+    if (preview && !isBusy) importMutation.mutate({ importMode, path: preview.path, speaker: speaker.trim() });
+  };
+  return {
+    isOpen: fileOutcome !== null && !isClosing,
+    closeDialog,
+    fileOutcome,
+    preview,
+    chooseFile,
+    /** A file is being chosen or the import runs: nothing can be changed. */
+    isBusy,
+    isImporting: importMutation.isPending,
+    importError: importMutation.error,
+    existingTranscriptLineCount,
+    mode: importMode,
+    setMode,
+    speaker,
+    setSpeaker,
+    /** The main button: asks back before lines go, otherwise imports at once. */
+    submitForm: () => {
+      if (importMode === "replace" && existingTranscriptLineCount > 0) setIsAskingBeforeReplacing(true);
+      else importFile();
+    },
+    isAskingBeforeReplacing,
+    cancelReplacing: () => setIsAskingBeforeReplacing(false),
+    importFile,
   };
 }
 

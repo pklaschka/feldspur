@@ -49,6 +49,23 @@ export interface AnalyzeOptions extends IdleOptions {
   abortSignal?: AbortSignal;
 }
 
+/** Store a source's envelope, idle gaps and volume level in the project file (analysis and loudness measurement). */
+function saveAnalysis(store: ProjectStore, sourceId: Id, envelope: Envelope, idle: ReturnType<typeof detectIdle>) {
+  const analysis = {
+    sourceId,
+    envelope: packEnvelope(envelope),
+    envelopeRate: envelope.rate,
+    noiseFloorDb: idle.noiseFloorDb,
+    idle: idle.idle,
+    loudInIdle: idle.loudInIdle,
+    volumeLevelDb: getVolumeLevelDb(envelope.db),
+    version: ANALYSIS_VERSION,
+    analyzedAt: getNowIso(),
+  };
+  store.saveAudioAnalysis(analysis);
+  return analysis;
+}
+
 export interface AnalyzeResult {
   /** Newly analysed sources; those taken from the cache do not count. */
   analyzed: number;
@@ -71,7 +88,9 @@ export async function analyzeSession(
   sessionId: Id,
   options: AnalyzeOptions = {},
 ): Promise<AnalyzeResult> {
-  const sources = store.listSources(sessionId).filter((source) => source.kind === "audio" || source.kind === "video");
+  const sources = store
+    .listSources(sessionId)
+    .filter((source) => source.sourceKind === "audio" || source.sourceKind === "video");
   const existing = new Map(store.listAudioAnalyses(sessionId).map((analysis) => [analysis.sourceId, analysis]));
   const envelopes = new Map<Id, Envelope>();
   const failed: AnalyzeResult["failed"] = [];
@@ -141,11 +160,11 @@ export function getSessionEpisodes(
   sessionId: Id,
   known: { timelineInput?: ResolveInput; resolvedTimeline?: ResolveResult; analyses?: AudioAnalysis[] } = {},
 ): EpisodeResult {
-  const input = known.timelineInput ?? store.loadResolveInput(sessionId);
-  const resolvedTimeline = known.resolvedTimeline ?? resolveTimeline(input);
+  const timelineInput = known.timelineInput ?? store.loadResolveInput(sessionId);
+  const resolvedTimeline = known.resolvedTimeline ?? resolveTimeline(timelineInput);
   const analyses = known.analyses ?? store.listAudioAnalyses(sessionId);
   const idle = new Map<Id, MediaRange[]>(analyses.map((analysis) => [analysis.sourceId, analysis.idle]));
-  return computeEpisodes(input.sources, resolvedTimeline, idle, { edits: store.listEpisodeEdits(sessionId) });
+  return computeEpisodes(timelineInput.sources, resolvedTimeline, idle, { edits: store.listEpisodeEdits(sessionId) });
 }
 
 /** The episodes a montage is planned from (`getMontageEpisodes`). */
@@ -255,7 +274,9 @@ export async function getSessionAppliedVolumes(
     abortSignal?: AbortSignal;
   } = {},
 ): Promise<Map<Id, AppliedVolume | null>> {
-  const sources = store.listSources(sessionId).filter((source) => source.kind === "audio" || source.kind === "video");
+  const sources = store
+    .listSources(sessionId)
+    .filter((source) => source.sourceKind === "audio" || source.sourceKind === "video");
   const volumeLevelDbBySourceId = getVolumeLevels(store, sessionId);
   if (options.measureMissing) {
     const unmeasuredSources = sources.filter(
@@ -281,37 +302,6 @@ export async function getSessionAppliedVolumes(
   return toAppliedVolumes(sources, volumeLevelDbBySourceId);
 }
 
-/** Like `getSessionAppliedVolumes` without measuring: with the volume levels known so far, at once. */
-export function getKnownAppliedVolumes(store: ProjectStore, sessionId: Id): Map<Id, AppliedVolume | null> {
-  const sources = store.listSources(sessionId).filter((source) => source.kind === "audio" || source.kind === "video");
-  return toAppliedVolumes(sources, getVolumeLevels(store, sessionId));
-}
-
-/** “Anhebung 12,0 dB, Kompressor” for the companion log. It begins with a word: “+12,0 dB” would be a formula to Excel. */
-export function formatAppliedVolumeText(appliedVolume: AppliedVolume | null | undefined): string {
-  if (!appliedVolume) return "unverändert";
-  const { gainDb } = appliedVolume;
-  const db = `${gainDb >= 0 ? "Anhebung" : "Absenkung"} ${Math.abs(gainDb).toFixed(1).replace(".", ",")} dB`;
-  return appliedVolume.isCompressed ? `${db}, Kompressor` : db;
-}
-
-/** Store a source's envelope, idle gaps and volume level in the project file (analysis and loudness measurement). */
-function saveAnalysis(store: ProjectStore, sourceId: Id, envelope: Envelope, idle: ReturnType<typeof detectIdle>) {
-  const analysis = {
-    sourceId,
-    envelope: packEnvelope(envelope),
-    envelopeRate: envelope.rate,
-    noiseFloorDb: idle.noiseFloorDb,
-    idle: idle.idle,
-    loudInIdle: idle.loudInIdle,
-    volumeLevelDb: getVolumeLevelDb(envelope.db),
-    version: ANALYSIS_VERSION,
-    analyzedAt: getNowIso(),
-  };
-  store.saveAudioAnalysis(analysis);
-  return analysis;
-}
-
 /** The applied volume per source from its setting and its volume level; not measured counts as `null`. */
 function toAppliedVolumes(
   sources: readonly Source[],
@@ -323,4 +313,20 @@ function toAppliedVolumes(
       getAppliedVolume(getVolumeSetting(source), volumeLevelDbBySourceId.get(source.id) ?? null),
     ]),
   );
+}
+
+/** Like `getSessionAppliedVolumes` without measuring: with the volume levels known so far, at once. */
+export function getKnownAppliedVolumes(store: ProjectStore, sessionId: Id): Map<Id, AppliedVolume | null> {
+  const sources = store
+    .listSources(sessionId)
+    .filter((source) => source.sourceKind === "audio" || source.sourceKind === "video");
+  return toAppliedVolumes(sources, getVolumeLevels(store, sessionId));
+}
+
+/** “Anhebung 12,0 dB, Kompressor” for the companion log. It begins with a word: “+12,0 dB” would be a formula to Excel. */
+export function formatAppliedVolumeText(appliedVolume: AppliedVolume | null | undefined): string {
+  if (!appliedVolume) return "unverändert";
+  const { gainDb } = appliedVolume;
+  const db = `${gainDb >= 0 ? "Anhebung" : "Absenkung"} ${Math.abs(gainDb).toFixed(1).replace(".", ",")} dB`;
+  return appliedVolume.isVolumeCompressed ? `${db}, Kompressor` : db;
 }

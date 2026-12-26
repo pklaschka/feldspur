@@ -17,7 +17,7 @@ import {
 } from "../src/shared/methods-table.ts";
 
 const createRow = (patch: Partial<MethodsMaterialRow>): MethodsMaterialRow => ({
-  kind: "video",
+  sourceKind: "video",
   device: "Kamera",
   files: 1,
   durationMs: 0,
@@ -36,9 +36,15 @@ const createSession = (dayNumber: number, patch: Partial<MethodsSessionSummary> 
   presentPersons: [],
   material: [
     createRow({ files: 10, durationMs: 3_600_000, basis: { metadata: 10 }, correctionsMs: [42_000] }),
-    createRow({ kind: "audio", device: "Rekorder", files: 2, durationMs: 5_400_000, basis: { spoken: 1, follows: 1 } }),
-    createRow({ kind: "photo", device: "Handy", files: 5, basis: { metadata: 4, none: 1 } }),
-    createRow({ kind: "diary", device: "", files: 2, diaryEntries: 7, basis: { diary: 2 } }),
+    createRow({
+      sourceKind: "audio",
+      device: "Rekorder",
+      files: 2,
+      durationMs: 5_400_000,
+      basis: { spoken: 1, follows: 1 },
+    }),
+    createRow({ sourceKind: "photo", device: "Handy", files: 5, basis: { metadata: 4, none: 1 } }),
+    createRow({ sourceKind: "diary", device: "", files: 2, diaryEntries: 7, basis: { diary: 2 } }),
   ],
   expectedExportOutput: {
     sessionTranscriptLineCount: 100 * dayNumber,
@@ -77,7 +83,7 @@ describe("Cell “Zeitbeleg” (time evidence)", () => {
     ${"several clock corrections"}   | ${{ basis: { metadata: 3 }, correctionsMs: [70_000, -167_000] }} | ${"Metadaten; Uhr korrigiert (−2:47 bis +1:10)"}
     ${"sources without time of day"} | ${{ basis: { metadata: 4, none: 1 } }}                           | ${"Metadaten (4), ohne Uhrzeit (1)"}
     ${"context"}                     | ${{ basis: { context: 2 } }}                                     | ${"Kontext, ohne Uhrzeit"}
-    ${"diary with entries only"}     | ${{ kind: "diary", files: 0, diaryEntries: 3 }}                  | ${"notierte Uhrzeit"}
+    ${"diary with entries only"}     | ${{ sourceKind: "diary", files: 0, diaryEntries: 3 }}            | ${"notierte Uhrzeit"}
   `("$scenario: $text", ({ line, text }) => {
     expect(formatBasisText(createRow(line))).toBe(text);
   });
@@ -86,7 +92,7 @@ describe("Cell “Zeitbeleg” (time evidence)", () => {
 describe("input across several sessions", () => {
   it("combines the same kind and the same device into one row", () => {
     const sum = combineMaterial([createSession(1), createSession(2)]);
-    expect(sum.map((row) => [row.kind, row.device, row.files])).toEqual([
+    expect(sum.map((row) => [row.sourceKind, row.device, row.files])).toEqual([
       ["video", "Kamera", 20],
       ["audio", "Rekorder", 4],
       ["photo", "Handy", 10],
@@ -98,7 +104,7 @@ describe("input across several sessions", () => {
 
   it("keeps different devices of the same kind apart", () => {
     const second = createSession(2, { material: [createRow({ device: "Handy", files: 3, basis: { filename: 3 } })] });
-    expect(combineMaterial([createSession(1), second]).map((row) => `${row.kind} ${row.device}`)).toEqual([
+    expect(combineMaterial([createSession(1), second]).map((row) => `${row.sourceKind} ${row.device}`)).toEqual([
       "video Handy",
       "video Kamera",
       "audio Rekorder",
@@ -175,12 +181,12 @@ describe("output per session", () => {
     montage       | scope
     ${"Echtzeit"} | ${"Länge unklar, 2 Quellen weit weg vom Datum, Echtzeit"}
     ${"Episoden"} | ${"1:30:00, Episoden"}
-  `("names for sources far from the date in $montage: $scope (#226)", ({ montage, scope }) => {
+  `("names for sources far from the date in $montage: $scope (#226)", ({ montage: montageModeLabel, scope }) => {
     // Given: two sources lie far from the session's date
     const summary = createSession(1);
     const far = {
       ...summary,
-      expectedExportOutput: { ...summary.expectedExportOutput, farFromDate: 2, montageModeLabel: montage },
+      expectedExportOutput: { ...summary.expectedExportOutput, farFromDate: 2, montageModeLabel },
     };
     // Then: in real time no length is given (the montage bridges the gap), by episodes it is
     expect(getOutputTable([far]).rows[1]).toEqual(["", "Montagevideo", ".mp4", scope, ""]);

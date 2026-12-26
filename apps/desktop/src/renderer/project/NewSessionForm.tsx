@@ -18,22 +18,6 @@ import styles from "./NewSessionForm.module.css";
 type FirstSessionDraft = NewSessionInput & { plainDateString: string };
 
 /**
- * The form with name, date and place of a session to create, and below them an error from creating it.
- *
- * @param props.form The form's state from `useNewSessionForm`; the caller holds it, so it can show the draft elsewhere too.
- * @param props.id For a submit button outside the form (`CreateSessionButton` with `formId`), as in a dialog's actions.
- * @param props.children What follows the fields inside the form, such as its `CreateSessionButton`.
- */
-export function NewSessionForm(props: { form: NewSessionFormState; id?: string; children?: ReactNode }) {
-  return (
-    <form id={props.id} noValidate className={styles.newSessionForm} onSubmit={props.form.submitForm}>
-      <NewSessionFormFields form={props.form} />
-      {props.children}
-    </form>
-  );
-}
-
-/**
  * The form's state and what sending it does.
  *
  * @returns The `draft` with `changeDraft`, `submitForm` for the form, `hasTriedSubmit` (true once sending was tried, so
@@ -75,15 +59,18 @@ export function useNewSessionForm() {
 type NewSessionFormState = ReturnType<typeof useNewSessionForm>;
 
 /**
- * The button that sends a `NewSessionForm` (“Einsatz anlegen”).
+ * The form with name, date and place of a session to create, and below them an error from creating it.
  *
- * @param props.formId The form's id, when the button stands outside it.
+ * @param props.form The form's state from `useNewSessionForm`; the caller holds it, so it can show the draft elsewhere too.
+ * @param props.id For a submit button outside the form (`CreateSessionButton` with `formId`), as in a dialog's actions.
+ * @param props.children What follows the fields inside the form, such as its `CreateSessionButton`.
  */
-export function CreateSessionButton(props: { formId?: string; disabled?: boolean }) {
+export function NewSessionForm(props: { form: NewSessionFormState; id?: string; children?: ReactNode }) {
   return (
-    <Button variant="primary" type="submit" form={props.formId} disabled={props.disabled}>
-      <Trans comment="Button that creates the session from the form">Einsatz anlegen</Trans>
-    </Button>
+    <form id={props.id} noValidate className={styles.newSessionForm} onSubmit={props.form.submitForm}>
+      <NewSessionFormFields form={props.form} />
+      {props.children}
+    </form>
   );
 }
 
@@ -128,5 +115,18 @@ function NewSessionFormFields(props: { form: NewSessionFormState }) {
       </div>
       {props.form.createError && <ErrorNote error={props.form.createError} />}
     </>
+  );
+}
+
+/**
+ * The button that sends a `NewSessionForm` (“Einsatz anlegen”).
+ *
+ * @param props.formId The form's id, when the button stands outside it.
+ */
+export function CreateSessionButton(props: { formId?: string; disabled?: boolean }) {
+  return (
+    <Button variant="primary" type="submit" form={props.formId} disabled={props.disabled}>
+      <Trans comment="Button that creates the session from the form">Einsatz anlegen</Trans>
+    </Button>
   );
 }

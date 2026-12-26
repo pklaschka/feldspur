@@ -14,6 +14,20 @@ import { useSessionChangeMutation } from "../../files/index.ts";
 import styles from "./DeviceDate.module.css";
 
 /**
+ * The day the device's clock showed for its earliest file, before any correction of the day: what the dialog starts
+ * from.
+ *
+ * @returns The calendar day (“2020-01-01”), or `null` if none of the device's files has a time.
+ */
+export function findPlainDateStringShownByClock(device: DeviceView, sessionView: SessionView): string | null {
+  const sourceStartPlainDateTimeMsList = sessionView.sources.flatMap((source) =>
+    source.deviceId === device.id && source.startPlainDateTimeMs !== null ? [source.startPlainDateTimeMs] : [],
+  );
+  if (sourceStartPlainDateTimeMsList.length === 0) return null;
+  return toPlainDateString(addDays(Math.min(...sourceStartPlainDateTimeMsList), -device.dateShiftDays));
+}
+
+/**
  * The dialog “Datum der Geräteuhr war falsch”: says on which day the device's clock puts its first file and asks for
  * the right one. “Berichtigen” moves all files of the device by the days between the two as one undo step and
  * closes; the times of day stay, and so does the clock's offset. The day the clock showed takes the correction back.
@@ -65,20 +79,6 @@ export function DeviceDate(props: {
       )}
     </Dialog>
   );
-}
-
-/**
- * The day the device's clock showed for its earliest file, before any correction of the day: what the dialog starts
- * from.
- *
- * @returns The calendar day (“2020-01-01”), or `null` if none of the device's files has a time.
- */
-export function findPlainDateStringShownByClock(device: DeviceView, sessionView: SessionView): string | null {
-  const sourceStartPlainDateTimeMsList = sessionView.sources.flatMap((source) =>
-    source.deviceId === device.id && source.startPlainDateTimeMs !== null ? [source.startPlainDateTimeMs] : [],
-  );
-  if (sourceStartPlainDateTimeMsList.length === 0) return null;
-  return toPlainDateString(addDays(Math.min(...sourceStartPlainDateTimeMsList), -device.dateShiftDays));
 }
 
 /** The dialog's form, made anew each time it opens, so it starts from the device as it is now. */

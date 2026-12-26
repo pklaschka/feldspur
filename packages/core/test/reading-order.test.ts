@@ -8,7 +8,7 @@ import { compareShortLabels, getDiaryEntriesInReadingOrder, getDiaryScansInListO
 const createScan = (id: string, label: string, mainImageId: string | null = null) => ({
   id,
   label,
-  kind: "diary" as const,
+  sourceKind: "diary" as const,
   mainImageId,
 });
 

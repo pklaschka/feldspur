@@ -9,6 +9,15 @@ const MIDDLE_BUTTON = 1;
 /** The middle mouse button in the bit mask `PointerEvent.buttons`. */
 const MIDDLE_BUTTON_FLAG = 4;
 
+/** The nearest element around `element` that scrolls up and down, or the page's scrolling element. */
+function findVerticalScroller(element: HTMLElement): Element {
+  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+    const { overflowY } = getComputedStyle(parent);
+    if ((overflowY === "auto" || overflowY === "scroll") && parent.scrollHeight > parent.clientHeight) return parent;
+  }
+  return document.scrollingElement ?? document.documentElement;
+}
+
 /**
  * Lets the middle mouse button drag the view of `scroller`: sideways in `scroller`, up and down in the element that
  * scrolls around it. While dragging, the pointer shows a grabbing hand (`data-panning` on `scroller`).
@@ -69,13 +78,4 @@ export function attachMiddleButtonPan(scroller: HTMLElement): () => void {
     scroller.removeEventListener("lostpointercapture", onLostPointerCapture);
     scroller.removeEventListener("mousedown", preventAutoscroll);
   };
-}
-
-/** The nearest element around `element` that scrolls up and down, or the page's scrolling element. */
-function findVerticalScroller(element: HTMLElement): Element {
-  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
-    const { overflowY } = getComputedStyle(parent);
-    if ((overflowY === "auto" || overflowY === "scroll") && parent.scrollHeight > parent.clientHeight) return parent;
-  }
-  return document.scrollingElement ?? document.documentElement;
 }

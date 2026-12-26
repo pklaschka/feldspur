@@ -12,25 +12,10 @@ import type { SessionView, SourceView } from "../../../shared/api.ts";
 import {
   formatDurationDigitsWithDays,
   formatDurationWithDaysAndUnit,
-  KIND_COUNT,
+  SOURCE_KIND_COUNT,
   SOURCE_KINDS,
 } from "../../i18n/index.ts";
 import { getDeviceClockState, setPendingUndoMessageText, type UndoMessageText } from "../../platform/index.ts";
-
-/**
- * Leaves the sentences about a clock that was just synced for the message with “Rückgängig” that follows the step
- * (`setPendingUndoMessageText`). Called as the change succeeds, with the view it answered. Parameters as in
- * `getSyncedClockUndoMessageText`.
- */
-export function setSyncedClockUndoMessageText(
-  stepName: string,
-  deviceId: string,
-  sessionView: SessionView,
-  i18n: I18n,
-): void {
-  const undoMessageText = getSyncedClockUndoMessageText(stepName, deviceId, sessionView, i18n);
-  if (undoMessageText) setPendingUndoMessageText(undoMessageText);
-}
 
 /**
  * What to say after the clock of a device was synced.
@@ -54,6 +39,21 @@ export function getSyncedClockUndoMessageText(
     lead: formatClockSentence(device.label, aheadOfReferenceMs, i18n),
     text: formatMovedFilesSentence(findMovedFiles(deviceId, sessionView), i18n),
   };
+}
+
+/**
+ * Leaves the sentences about a clock that was just synced for the message with “Rückgängig” that follows the step
+ * (`setPendingUndoMessageText`). Called as the change succeeds, with the view it answered. Parameters as in
+ * `getSyncedClockUndoMessageText`.
+ */
+export function setSyncedClockUndoMessageText(
+  stepName: string,
+  deviceId: string,
+  sessionView: SessionView,
+  i18n: I18n,
+): void {
+  const undoMessageText = getSyncedClockUndoMessageText(stepName, deviceId, sessionView, i18n);
+  if (undoMessageText) setPendingUndoMessageText(undoMessageText);
 }
 
 /** “Handy Testperson A geht 0:12 vor.” */
@@ -101,13 +101,13 @@ function formatMovedFilesSentence({ files, placementChangeDurationMs }: MovedFil
   // a sentence.
   const roundedPlacementChangeDurationMs = roundToMultiple(Math.abs(placementChangeDurationMs), SECOND_DURATION_MS);
   if (files.length === 0 || roundedPlacementChangeDurationMs === 0) return "";
-  const kindCounts = SOURCE_KINDS.map((kind) => ({
-    kind,
-    count: files.filter((source) => source.kind === kind).length,
+  const sourceKindCounts = SOURCE_KINDS.map((sourceKind) => ({
+    sourceKind,
+    count: files.filter((source) => source.sourceKind === sourceKind).length,
   }))
     .filter(({ count }) => count > 0)
-    .map(({ kind, count }) => i18n._(KIND_COUNT[kind](count)));
-  const fileList = new Intl.ListFormat(i18n.locale, { type: "conjunction" }).format(kindCounts);
+    .map(({ sourceKind, count }) => i18n._(SOURCE_KIND_COUNT[sourceKind](count)));
+  const fileList = new Intl.ListFormat(i18n.locale, { type: "conjunction" }).format(sourceKindCounts);
   const placementChangeDuration = formatDurationWithDaysAndUnit(placementChangeDurationMs, i18n);
   const fileCount = files.length;
   /* lingui-set comment="Second sentence of the message after a clock was synced; {fileList}: counts per kind, such as “1 Video und 5 Fotos”; {placementChangeDuration}: with its unit, like 0:12 Min. or 1:00:12 Std.; the plural follows the number of files" */

@@ -41,7 +41,7 @@ const NOTES: SourceNoteView[] = [
 const RECORDING_VIEW: SessionView = {
   ...TRANSCRIPTION_VIEW,
   sources: TRANSCRIPTION_VIEW.sources.map((source) =>
-    source.kind === "video" || source.kind === "audio" ? { ...source, volume: DESIGN_VOLUME } : source,
+    source.sourceKind === "video" || source.sourceKind === "audio" ? { ...source, volume: DESIGN_VOLUME } : source,
   ),
   sourceNotes: NOTES,
 };

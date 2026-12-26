@@ -17,7 +17,7 @@ import { getPersonShort } from "@feldspur/core/person-short";
 import { getPersonNameOfDevice, type SessionViewBasis } from "./view-basis.ts";
 
 /** The kinds of sources in the order in which one of them stands for a whole device. */
-const KIND_RANK = ["video", "audio", "photo", "diary", "gps", "note", "other"] as const;
+const SOURCE_KIND_RANK = ["video", "audio", "photo", "diary", "gps", "note", "other"] as const;
 
 /**
  * The kind that stands for a device, for its icon and colour: the first of video, audio, photo, diary … that one of
@@ -25,8 +25,53 @@ const KIND_RANK = ["video", "audio", "photo", "diary", "gps", "note", "other"] a
  *
  * @param kinds The kinds of the device's sources; `other` for a device without sources.
  */
-export function findDominantKind(kinds: readonly SourceKind[]): SourceKind {
-  return KIND_RANK.find((kind) => kinds.includes(kind)) ?? "other";
+export function findDominantSourceKind(kinds: readonly SourceKind[]): SourceKind {
+  return SOURCE_KIND_RANK.find((sourceKind) => kinds.includes(sourceKind)) ?? "other";
+}
+
+/**
+ * How the creation time of a device's recordings is read right now, from where its evidence lies in the files: at
+ * the end once collecting (or the device's setting) took it for the end of recording.
+ *
+ * @returns `null` if none of the evidence is a creation time.
+ */
+function findDetectedStampMeaning(evidence: readonly TimeEvidence[]): Exclude<StampMeaning, "auto"> | null {
+  const stamps = evidence.filter(
+    (stamp) => stamp.evidenceKind === "metadata" && stamp.raw.startsWith("creation_time="),
+  );
+  if (stamps.length === 0) return null;
+  return stamps.some((stamp) => stamp.atMediaMs > 0) ? "end" : "start";
+}
+
+/** A device as the view shows it, with its clock and what its files say about it. */
+function getDeviceView(basis: SessionViewBasis, device: Device): DeviceView {
+  const { timelineInput } = basis;
+  const deviceClock = basis.resolvedTimeline.deviceClocks.get(device.id);
+  const ownSources = timelineInput.sources.filter((source) => source.deviceId === device.id);
+  const ownSourceIds = new Set(ownSources.map((source) => source.id));
+  const ownEvidence = timelineInput.evidence.filter((evidence) => ownSourceIds.has(evidence.sourceId));
+  const person = device.personId ? basis.persons.find((candidate) => candidate.id === device.personId) : undefined;
+  return {
+    id: device.id,
+    label: device.label,
+    sourceKind: findDominantSourceKind(ownSources.map((source) => source.sourceKind)),
+    personId: device.personId,
+    personName: getPersonNameOfDevice(basis, device),
+    personShort: person ? getPersonShort(person) : "",
+    isReference: device.isReference,
+    offsetMs: deviceClock?.offsetMs ?? null,
+    offsetBasis: deviceClock?.basis ?? "unknown",
+    sourceCount: ownSources.length,
+    hasUTCStamps: ownEvidence.some((evidence) => evidence.epochMs !== null),
+    checkedCount: new Set(
+      ownEvidence.filter((evidence) => evidence.evidenceKind === "checked").map((evidence) => evidence.sourceId),
+    ).size,
+    timestampsAreUTC: device.timestampsAreUTC,
+    timeZone: device.timeZone,
+    dateShiftDays: device.dateShiftDays,
+    stampMeaning: device.stampMeaning,
+    detectedStampMeaning: findDetectedStampMeaning(ownEvidence),
+  };
 }
 
 /** All devices of the session, including those without a clock of their own (diary). */
@@ -46,7 +91,7 @@ export function getDevicesWithClock(basis: SessionViewBasis, deviceViews: readon
     return ownSources.length > 0 && ownSources.every((source) => source.role === "context");
   };
   return deviceViews.filter(
-    (device) => device.kind !== "diary" && device.kind !== "note" && !holdsOnlyContext(device.id),
+    (device) => device.sourceKind !== "diary" && device.sourceKind !== "note" && !holdsOnlyContext(device.id),
   );
 }
 
@@ -54,8 +99,61 @@ export function getDevicesWithClock(basis: SessionViewBasis, deviceViews: readon
 interface ConflictCase {
   sourceId: Id;
   deviceId: Id;
-  usedKind: PlacementBasis["kind"];
+  placementBasisKind: PlacementBasis["kind"];
   strongestContradiction: EvidenceComparison;
+}
+
+/** The open (or stale) conflict of a file with a device, if its place has one. */
+function findConflictCase(sourceId: Id, deviceId: Id | null, placement: Placement | undefined): ConflictCase | null {
+  if (!deviceId || !placement || (placement.conflict.state !== "open" && placement.conflict.state !== "stale"))
+    return null;
+  const strongestContradiction = placement.comparison
+    .filter((comparison) => comparison.enabled && comparison.verdict === "conflict")
+    .sort((a, b) => Math.abs(b.differenceMs) - Math.abs(a.differenceMs))[0];
+  return strongestContradiction
+    ? { sourceId, deviceId, placementBasisKind: placement.basis.kind, strongestContradiction }
+    : null;
+}
+
+/**
+ * Whether two conflicts are alike: same device, same kinds of evidence, and the same suspected cause or the same
+ * deviation (within the allowed deviation).
+ */
+function isSameConflict(first: ConflictCase, other: ConflictCase): boolean {
+  const firstContradiction = first.strongestContradiction;
+  const otherContradiction = other.strongestContradiction;
+  if (
+    first.deviceId !== other.deviceId ||
+    first.placementBasisKind !== other.placementBasisKind ||
+    firstContradiction.evidenceKind !== otherContradiction.evidenceKind
+  )
+    return false;
+  if (firstContradiction.cause && firstContradiction.cause === otherContradiction.cause) return true;
+  return (
+    Math.abs(firstContradiction.differenceMs - otherContradiction.differenceMs) <=
+    Math.max(firstContradiction.allowedMs, otherContradiction.allowedMs)
+  );
+}
+
+/** A group of alike conflicts as the view shows it, named after its first case. */
+function getConflictGroupView(basis: SessionViewBasis, cases: readonly ConflictCase[]): ConflictGroupView {
+  const firstCase = cases[0]!;
+  const firstContradiction = firstCase.strongestContradiction;
+  return {
+    key: `${firstCase.deviceId}:${firstCase.placementBasisKind}:${firstContradiction.evidenceKind}:${firstCase.sourceId}`,
+    deviceId: firstCase.deviceId,
+    deviceLabel: basis.deviceById.get(firstCase.deviceId)?.label ?? "",
+    placementBasisKind: firstCase.placementBasisKind,
+    otherEvidenceKind: firstContradiction.evidenceKind,
+    sourceIds: cases.map((conflictCase) => conflictCase.sourceId),
+    differenceMs: firstContradiction.differenceMs,
+    severity: cases.some((conflictCase) => conflictCase.strongestContradiction.severity === "strong")
+      ? "strong"
+      : "clear",
+    cause: cases.every((conflictCase) => conflictCase.strongestContradiction.cause === firstContradiction.cause)
+      ? (firstContradiction.cause ?? null)
+      : null,
+  };
 }
 
 /**
@@ -77,98 +175,4 @@ export function getConflictGroupViews(basis: SessionViewBasis): ConflictGroupVie
   return groups
     .filter((cases) => cases.length >= Math.min(3, Math.max(2, countFilesOfDevice(cases[0]!.deviceId))))
     .map((cases) => getConflictGroupView(basis, cases));
-}
-
-/** A device as the view shows it, with its clock and what its files say about it. */
-function getDeviceView(basis: SessionViewBasis, device: Device): DeviceView {
-  const { timelineInput } = basis;
-  const deviceClock = basis.resolvedTimeline.deviceClocks.get(device.id);
-  const ownSources = timelineInput.sources.filter((source) => source.deviceId === device.id);
-  const ownSourceIds = new Set(ownSources.map((source) => source.id));
-  const ownEvidence = timelineInput.evidence.filter((evidence) => ownSourceIds.has(evidence.sourceId));
-  const person = device.personId ? basis.persons.find((candidate) => candidate.id === device.personId) : undefined;
-  return {
-    id: device.id,
-    label: device.label,
-    kind: findDominantKind(ownSources.map((source) => source.kind)),
-    personId: device.personId,
-    personName: getPersonNameOfDevice(basis, device),
-    personShort: person ? getPersonShort(person) : "",
-    isReference: device.isReference,
-    offsetMs: deviceClock?.offsetMs ?? null,
-    offsetBasis: deviceClock?.basis ?? "unknown",
-    sourceCount: ownSources.length,
-    hasUTCStamps: ownEvidence.some((evidence) => evidence.epochMs !== null),
-    checkedCount: new Set(
-      ownEvidence.filter((evidence) => evidence.kind === "checked").map((evidence) => evidence.sourceId),
-    ).size,
-    timestampsAreUTC: device.timestampsAreUTC,
-    timeZone: device.timeZone,
-    dateShiftDays: device.dateShiftDays,
-    stampMeaning: device.stampMeaning,
-    detectedStampMeaning: findDetectedStampMeaning(ownEvidence),
-  };
-}
-
-/**
- * How the creation time of a device's recordings is read right now, from where its evidence lies in the files: at
- * the end once collecting (or the device's setting) took it for the end of recording.
- *
- * @returns `null` if none of the evidence is a creation time.
- */
-function findDetectedStampMeaning(evidence: readonly TimeEvidence[]): Exclude<StampMeaning, "auto"> | null {
-  const stamps = evidence.filter((stamp) => stamp.kind === "metadata" && stamp.raw.startsWith("creation_time="));
-  if (stamps.length === 0) return null;
-  return stamps.some((stamp) => stamp.atMediaMs > 0) ? "end" : "start";
-}
-
-/** The open (or stale) conflict of a file with a device, if its place has one. */
-function findConflictCase(sourceId: Id, deviceId: Id | null, placement: Placement | undefined): ConflictCase | null {
-  if (!deviceId || !placement || (placement.conflict.state !== "open" && placement.conflict.state !== "stale"))
-    return null;
-  const strongestContradiction = placement.comparison
-    .filter((comparison) => comparison.enabled && comparison.verdict === "conflict")
-    .sort((a, b) => Math.abs(b.differenceMs) - Math.abs(a.differenceMs))[0];
-  return strongestContradiction ? { sourceId, deviceId, usedKind: placement.basis.kind, strongestContradiction } : null;
-}
-
-/**
- * Whether two conflicts are alike: same device, same kinds of evidence, and the same suspected cause or the same
- * deviation (within the allowed deviation).
- */
-function isSameConflict(first: ConflictCase, other: ConflictCase): boolean {
-  const firstContradiction = first.strongestContradiction;
-  const otherContradiction = other.strongestContradiction;
-  if (
-    first.deviceId !== other.deviceId ||
-    first.usedKind !== other.usedKind ||
-    firstContradiction.kind !== otherContradiction.kind
-  )
-    return false;
-  if (firstContradiction.cause && firstContradiction.cause === otherContradiction.cause) return true;
-  return (
-    Math.abs(firstContradiction.differenceMs - otherContradiction.differenceMs) <=
-    Math.max(firstContradiction.allowedMs, otherContradiction.allowedMs)
-  );
-}
-
-/** A group of alike conflicts as the view shows it, named after its first case. */
-function getConflictGroupView(basis: SessionViewBasis, cases: readonly ConflictCase[]): ConflictGroupView {
-  const firstCase = cases[0]!;
-  const firstContradiction = firstCase.strongestContradiction;
-  return {
-    key: `${firstCase.deviceId}:${firstCase.usedKind}:${firstContradiction.kind}:${firstCase.sourceId}`,
-    deviceId: firstCase.deviceId,
-    deviceLabel: basis.deviceById.get(firstCase.deviceId)?.label ?? "",
-    usedKind: firstCase.usedKind,
-    otherKind: firstContradiction.kind,
-    sourceIds: cases.map((conflictCase) => conflictCase.sourceId),
-    differenceMs: firstContradiction.differenceMs,
-    severity: cases.some((conflictCase) => conflictCase.strongestContradiction.severity === "strong")
-      ? "strong"
-      : "clear",
-    cause: cases.every((conflictCase) => conflictCase.strongestContradiction.cause === firstContradiction.cause)
-      ? (firstContradiction.cause ?? null)
-      : null,
-  };
 }

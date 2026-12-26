@@ -2,9 +2,13 @@
  * The sign of a kind of material in the field calendar: in a session's track (`CalendarRow`) at its place on the axis,
  * and in the legend (`FieldCalendar`) beside the kind's name.
  */
-import type { CalendarKind } from "@feldspur/media/field-calendar";
+import type { CalendarMarkKind } from "@feldspur/media/field-calendar";
 import { toCSSVars } from "../ui/index.ts";
 import styles from "./CalendarMarkSign.module.css";
+
+/** A percentage of the axis as the stylesheet reads it (`12.5%`); nothing stays nothing. */
+const formatAxisPercent = (axisPercent: number | undefined) =>
+  axisPercent === undefined ? undefined : `${axisPercent}%`;
 
 /**
  * The sign of a kind: a bar for audio and video, a diamond for photos, a stroke for the diary. The shape tells the
@@ -18,7 +22,7 @@ import styles from "./CalendarMarkSign.module.css";
  * @param props.endAxisPercent Where a bar ends, as a percentage of the axis. Left out for a point in time (photo, diary entry).
  */
 export function CalendarMarkSign(props: {
-  calendarMarkKind: CalendarKind;
+  calendarMarkKind: CalendarMarkKind;
   isInLegend?: boolean;
   startAxisPercent?: number;
   endAxisPercent?: number;
@@ -37,7 +41,3 @@ export function CalendarMarkSign(props: {
     />
   );
 }
-
-/** A percentage of the axis as the stylesheet reads it (`12.5%`); nothing stays nothing. */
-const formatAxisPercent = (axisPercent: number | undefined) =>
-  axisPercent === undefined ? undefined : `${axisPercent}%`;

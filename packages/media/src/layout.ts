@@ -98,6 +98,7 @@ export interface MontageLayout {
 
 /** Smallest scale for text and bars: at 640 × 360 the montage ID is still a good 11 pixels high with it. */
 const MIN_U = 0.8;
+const roundToEven = (size: number) => roundToMultiple(size, 2);
 
 /** Layout of the montage frame in format `format`; in the default format exactly as before issue #250. */
 export function getMontageLayout(format: MontageFormat = DEFAULT_FORMAT): MontageLayout {
@@ -146,5 +147,3 @@ export function getVideoTiles(tileCount: number, layout: MontageLayout = getMont
     height: tileHeight,
   }));
 }
-
-const roundToEven = (size: number) => roundToMultiple(size, 2);

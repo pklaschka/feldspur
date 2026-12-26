@@ -28,6 +28,20 @@ const STORAGE_KEY = "feldspur.language";
 
 const isLocale = (value: unknown): value is Locale => LOCALES.includes(value as Locale);
 
+/**
+ * Remembered choice, otherwise German, whatever the system language is: German is the main language, English only on
+ * request (Help menu). Without storage the choice lasts until restart.
+ */
+function getInitialLocale(): Locale {
+  try {
+    const stored = globalThis.localStorage?.getItem(STORAGE_KEY);
+    if (isLocale(stored)) return stored;
+  } catch {
+    // blocked storage: start in German
+  }
+  return DEFAULT_UI_LOCALE;
+}
+
 i18n.load({ de, en });
 i18n.activate(getInitialLocale());
 // Screen readers pick their voice from `lang`, so it must match from the first frame, not only after a switch.
@@ -42,20 +56,6 @@ export function setLocale(locale: Locale): void {
   } catch {
     // without storage the choice lasts until restart
   }
-}
-
-/**
- * Remembered choice, otherwise German, whatever the system language is: German is the main language, English only on
- * request (Help menu). Without storage the choice lasts until restart.
- */
-function getInitialLocale(): Locale {
-  try {
-    const stored = globalThis.localStorage?.getItem(STORAGE_KEY);
-    if (isLocale(stored)) return stored;
-  } catch {
-    // blocked storage: start in German
-  }
-  return DEFAULT_UI_LOCALE;
 }
 
 export { i18n };

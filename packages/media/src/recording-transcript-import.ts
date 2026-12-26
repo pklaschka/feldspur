@@ -58,8 +58,45 @@ const splitTextLines = (text: string) => text.split(/\r\n?|\n/);
 // leave out the fraction of the second.
 const TIME = /(?:(\d{1,3}):)?(\d{1,2}):(\d{2})(?:[.,](\d{1,3}))?/;
 
+/** The first time in a text (“00:01:02,040”, “01:02.5”, “00:01:02”), in ms; `null` without one. */
+function parseTimestamp(text: string): number | null {
+  const match = TIME.exec(text);
+  if (!match) return null;
+  const [hours, minutes, seconds, fraction] = [
+    Number(match[1] ?? 0),
+    Number(match[2]),
+    Number(match[3]),
+    (match[4] ?? "").padEnd(3, "0"),
+  ];
+  return ((hours * 60 + minutes) * 60 + seconds) * 1000 + Number(fraction);
+}
+
 /** A speaker as diarization names them: “SPEAKER_00”, “Speaker 1”. */
 const DIARIZED_SPEAKER = /^SPEAKER[_ ]?(\d+)$/i;
+
+/** “SPEAKER_00” (diarization) → “S1”; other names (“Interviewer”, “Anna”) stay as they are. */
+function toSpeakerName(raw: string): string {
+  const trimmed = raw.trim();
+  const match = DIARIZED_SPEAKER.exec(trimmed);
+  return match ? `S${Number(match[1]) + 1}` : trimmed;
+}
+
+/**
+ * Split off the speaker at the start of the line: “[SPEAKER_01]: …”, “[Interviewer]: …”, “SPEAKER_01: …”,
+ * “<v Anna>…”. A bracket without a colon names a speaker only if diarization wrote it: “[Musik]” and “[lacht] Ja.” say
+ * what is heard and stay in the text.
+ */
+function splitSpeaker(text: string): { speaker: string; text: string } {
+  const trimmed = text.trim();
+  let match = /^<v(?:\.[^\s>]*)?\s+([^\s>][^>]*)>([\s\S]*?)(?:<\/v>)?$/.exec(trimmed);
+  if (match) return { speaker: toSpeakerName(match[1]!), text: match[2]!.trim() };
+  match = /^\[([^\]]{1,40})\](:?)\s*([\s\S]*)$/.exec(trimmed);
+  if (match && (match[2] || DIARIZED_SPEAKER.test(match[1]!.trim())))
+    return { speaker: toSpeakerName(match[1]!), text: match[3]!.trim() };
+  match = /^(SPEAKER[_ ]?\d+)\s*:\s*([\s\S]*)$/i.exec(trimmed);
+  if (match) return { speaker: toSpeakerName(match[1]!), text: match[2]!.trim() };
+  return { speaker: "", text: trimmed };
+}
 
 /** Characters subtitles have to write as entities, and what they stand for. */
 const SUBTITLE_ENTITIES = {
@@ -83,57 +120,50 @@ const clean = (text: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
+/** A line as it stands in the file, its time `null` if it cannot be read. */
+interface RecordingTranscriptFileLine {
+  atMediaMs: number | null;
+  speaker: string;
+  text: string;
+}
+
+/** The lines of a file with clean text; those without text are nothing, those without a time are only counted. */
+function getParsedRecordingTranscript(
+  recordingTranscriptFileLines: readonly RecordingTranscriptFileLine[],
+): ParsedRecordingTranscript {
+  const transcriptLines: ImportedTranscriptLine[] = [];
+  let untimedTranscriptLineCount = 0;
+  for (const { atMediaMs, speaker, text } of recordingTranscriptFileLines) {
+    const cleaned = clean(text);
+    if (!cleaned) continue;
+    if (atMediaMs === null) untimedTranscriptLineCount++;
+    else transcriptLines.push({ atMediaMs: Math.max(0, atMediaMs), speaker, text: cleaned });
+  }
+  return { transcriptLines, untimedTranscriptLineCount };
+}
+
+/** Where a cue begins, if the line is its “start --> end”; an arrow without a time before it is spoken text. */
+function findCueStartMediaMs(textLine: string): number | null {
+  const arrowIndex = textLine.indexOf("-->");
+  return arrowIndex < 0 ? null : parseTimestamp(textLine.slice(0, arrowIndex));
+}
+
 const isEmptyTextLine = (textLine: string | undefined) => !textLine?.trim();
 const isCueNumber = (textLine: string | undefined) => /^\s*\d+\s*$/.test(textLine ?? "");
 
-/** VTT: an empty line ends a cue; what follows it may be a note, a style or the name of the next cue. */
-const parseVtt = (text: string) =>
-  parseCues(text, (textLines) => {
-    const emptyTextLineIndex = textLines.findIndex(isEmptyTextLine);
-    return emptyTextLineIndex < 0 ? textLines : textLines.slice(0, emptyTextLineIndex);
-  });
-
-/** SRT: an empty line inside a cue is part of its text, since a file has nothing but cues. */
-const parseSrt = (text: string) => parseCues(text);
-
-/** Formats of a transcript file by their extension, each with what splits its content into lines. */
-const RECORDING_TRANSCRIPT_IMPORT_FORMATS = {
-  /** SubRip. */
-  srt: parseSrt,
-  /** WebVTT. */
-  vtt: parseVtt,
-  /** Whisper or WhisperX JSON. */
-  json: parseJson,
-  /** Table with start, end and text, as Whisper writes it. */
-  tsv: parseTsv,
-} as const satisfies Record<string, (text: string) => ParsedRecordingTranscript>;
-
-/** Format of a transcript file: a key of `RECORDING_TRANSCRIPT_IMPORT_FORMATS`, which is also its extension. */
-export type RecordingTranscriptImportFormat = keyof typeof RECORDING_TRANSCRIPT_IMPORT_FORMATS;
-
-/** Extensions for the file dialog. */
-export const RECORDING_TRANSCRIPT_EXTENSIONS = Object.keys(RECORDING_TRANSCRIPT_IMPORT_FORMATS);
-
 /**
- * Splits the content of a transcript file into lines, sorted by their position, and says which format it has
- * (`getRecordingTranscriptImportFormat`). A line whose speaker the file does not name has an empty `speaker`; lines without a
- * readable time are left out and counted.
- *
- * @throws `unknownFormat`; `jsonUnreadable` or `noSegments` for a JSON file; `noTimedLines` if no line has a time.
+ * Whether a line stands where the times of a cue belong but holds none that can be read (“00:0O:12 --> 00:00:14”, or
+ * times without the arrow between them): with a digit in it, at the start of a block or behind the number or name
+ * there. An arrow anywhere else is spoken text.
  */
-export function parseRecordingTranscript(
-  text: string,
-  fileName: string,
-): ParsedRecordingTranscript & { format: RecordingTranscriptImportFormat } {
-  const body = text.replace(/^\uFEFF/, "");
-  const format = getRecordingTranscriptImportFormat(body, fileName);
-  const { transcriptLines, untimedTranscriptLineCount } = RECORDING_TRANSCRIPT_IMPORT_FORMATS[format](body);
-  if (!transcriptLines.length) throw E.noTimedLines();
-  return {
-    format,
-    transcriptLines: transcriptLines.sort((a, b) => a.atMediaMs - b.atMediaMs),
-    untimedTranscriptLineCount,
-  };
+function isUnreadableCueTime(textLines: readonly string[], textLineIndex: number): boolean {
+  const textLine = textLines[textLineIndex]!;
+  const hasArrow = textLine.includes("-->");
+  const hasOnlyTimes = /^[\s\d:.,;<>→–—-]+$/.test(textLine) && textLine.includes(":");
+  if (!/\d/.test(textLine) || (!hasArrow && !hasOnlyTimes)) return false;
+  const [lineBeforePrevious, previousLine] = [textLines[textLineIndex - 2], textLines[textLineIndex - 1]];
+  if (isEmptyTextLine(previousLine) || isCueNumber(previousLine)) return true;
+  return isEmptyTextLine(lineBeforePrevious) && !previousLine!.includes("-->");
 }
 
 /**
@@ -164,91 +194,30 @@ function parseCues(
   return getParsedRecordingTranscript(recordingTranscriptFileLines);
 }
 
-/**
- * Split off the speaker at the start of the line: “[SPEAKER_01]: …”, “[Interviewer]: …”, “SPEAKER_01: …”,
- * “<v Anna>…”. A bracket without a colon names a speaker only if diarization wrote it: “[Musik]” and “[lacht] Ja.” say
- * what is heard and stay in the text.
- */
-function splitSpeaker(text: string): { speaker: string; text: string } {
-  const trimmed = text.trim();
-  let match = /^<v(?:\.[^\s>]*)?\s+([^\s>][^>]*)>([\s\S]*?)(?:<\/v>)?$/.exec(trimmed);
-  if (match) return { speaker: toSpeakerName(match[1]!), text: match[2]!.trim() };
-  match = /^\[([^\]]{1,40})\](:?)\s*([\s\S]*)$/.exec(trimmed);
-  if (match && (match[2] || DIARIZED_SPEAKER.test(match[1]!.trim())))
-    return { speaker: toSpeakerName(match[1]!), text: match[3]!.trim() };
-  match = /^(SPEAKER[_ ]?\d+)\s*:\s*([\s\S]*)$/i.exec(trimmed);
-  if (match) return { speaker: toSpeakerName(match[1]!), text: match[2]!.trim() };
-  return { speaker: "", text: trimmed };
-}
+/** VTT: an empty line ends a cue; what follows it may be a note, a style or the name of the next cue. */
+const parseVtt = (text: string) =>
+  parseCues(text, (textLines) => {
+    const emptyTextLineIndex = textLines.findIndex(isEmptyTextLine);
+    return emptyTextLineIndex < 0 ? textLines : textLines.slice(0, emptyTextLineIndex);
+  });
 
-/** “SPEAKER_00” (diarization) → “S1”; other names (“Interviewer”, “Anna”) stay as they are. */
-function toSpeakerName(raw: string): string {
-  const trimmed = raw.trim();
-  const match = DIARIZED_SPEAKER.exec(trimmed);
-  return match ? `S${Number(match[1]) + 1}` : trimmed;
-}
-
-/** A line as it stands in the file, its time `null` if it cannot be read. */
-interface RecordingTranscriptFileLine {
-  atMediaMs: number | null;
-  speaker: string;
-  text: string;
-}
-
-/** The lines of a file with clean text; those without text are nothing, those without a time are only counted. */
-function getParsedRecordingTranscript(
-  recordingTranscriptFileLines: readonly RecordingTranscriptFileLine[],
-): ParsedRecordingTranscript {
-  const transcriptLines: ImportedTranscriptLine[] = [];
-  let untimedTranscriptLineCount = 0;
-  for (const { atMediaMs, speaker, text } of recordingTranscriptFileLines) {
-    const cleaned = clean(text);
-    if (!cleaned) continue;
-    if (atMediaMs === null) untimedTranscriptLineCount++;
-    else transcriptLines.push({ atMediaMs: Math.max(0, atMediaMs), speaker, text: cleaned });
-  }
-  return { transcriptLines, untimedTranscriptLineCount };
-}
-
-/** Where a cue begins, if the line is its “start --> end”; an arrow without a time before it is spoken text. */
-function findCueStartMediaMs(textLine: string): number | null {
-  const arrowIndex = textLine.indexOf("-->");
-  return arrowIndex < 0 ? null : parseTimestamp(textLine.slice(0, arrowIndex));
-}
-
-/** The first time in a text (“00:01:02,040”, “01:02.5”, “00:01:02”), in ms; `null` without one. */
-function parseTimestamp(text: string): number | null {
-  const match = TIME.exec(text);
-  if (!match) return null;
-  const [hours, minutes, seconds, fraction] = [
-    Number(match[1] ?? 0),
-    Number(match[2]),
-    Number(match[3]),
-    (match[4] ?? "").padEnd(3, "0"),
-  ];
-  return ((hours * 60 + minutes) * 60 + seconds) * 1000 + Number(fraction);
-}
-
-/**
- * Whether a line stands where the times of a cue belong but holds none that can be read (“00:0O:12 --> 00:00:14”, or
- * times without the arrow between them): with a digit in it, at the start of a block or behind the number or name
- * there. An arrow anywhere else is spoken text.
- */
-function isUnreadableCueTime(textLines: readonly string[], textLineIndex: number): boolean {
-  const textLine = textLines[textLineIndex]!;
-  const hasArrow = textLine.includes("-->");
-  const hasOnlyTimes = /^[\s\d:.,;<>→–—-]+$/.test(textLine) && textLine.includes(":");
-  if (!/\d/.test(textLine) || (!hasArrow && !hasOnlyTimes)) return false;
-  const [lineBeforePrevious, previousLine] = [textLines[textLineIndex - 2], textLines[textLineIndex - 1]];
-  if (isEmptyTextLine(previousLine) || isCueNumber(previousLine)) return true;
-  return isEmptyTextLine(lineBeforePrevious) && !previousLine!.includes("-->");
-}
+/** SRT: an empty line inside a cue is part of its text, since a file has nothing but cues. */
+const parseSrt = (text: string) => parseCues(text);
 
 /** A segment as Whisper writes it; what the file really holds is checked field by field. */
 interface WhisperSegment {
   start?: unknown;
   text?: unknown;
   speaker?: unknown;
+}
+
+/** Reads JSON; content that is none (such as a file cut off while it was written) fails as `jsonUnreadable`. */
+function parseJsonText(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch (thrown) {
+    throw E.jsonUnreadable({}, { cause: thrown });
+  }
 }
 
 /** Whisper/WhisperX JSON: { segments: [{ start (s), text, speaker? }] } or an array directly. */
@@ -268,15 +237,6 @@ function parseJson(text: string): ParsedRecordingTranscript {
   return getParsedRecordingTranscript(recordingTranscriptFileLines);
 }
 
-/** Reads JSON; content that is none (such as a file cut off while it was written) fails as `jsonUnreadable`. */
-function parseJsonText(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch (thrown) {
-    throw E.jsonUnreadable({}, { cause: thrown });
-  }
-}
-
 /** Whisper TSV: “start	end	text” in milliseconds, with header line. */
 function parseTsv(text: string): ParsedRecordingTranscript {
   const rows = splitTextLines(text).map((row) => row.split("\t"));
@@ -290,6 +250,27 @@ function parseTsv(text: string): ParsedRecordingTranscript {
   return getParsedRecordingTranscript(recordingTranscriptFileLines);
 }
 
+/** Formats of a transcript file by their extension, each with what splits its content into lines. */
+const RECORDING_TRANSCRIPT_IMPORT_FORMATS = {
+  /** SubRip. */
+  srt: parseSrt,
+  /** WebVTT. */
+  vtt: parseVtt,
+  /** Whisper or WhisperX JSON. */
+  json: parseJson,
+  /** Table with start, end and text, as Whisper writes it. */
+  tsv: parseTsv,
+} as const satisfies Record<string, (text: string) => ParsedRecordingTranscript>;
+
+/** Format of a transcript file: a key of `RECORDING_TRANSCRIPT_IMPORT_FORMATS`, which is also its extension. */
+export type RecordingTranscriptImportFormat = keyof typeof RECORDING_TRANSCRIPT_IMPORT_FORMATS;
+
+/** Extensions for the file dialog. */
+export const RECORDING_TRANSCRIPT_EXTENSIONS = Object.keys(RECORDING_TRANSCRIPT_IMPORT_FORMATS);
+
+const isRecordingTranscriptImportFormat = (extension: string): extension is RecordingTranscriptImportFormat =>
+  Object.hasOwn(RECORDING_TRANSCRIPT_IMPORT_FORMATS, extension);
+
 /**
  * The format of a transcript file, from the extension of `fileName`; with another extension, content with “-->” counts
  * as WebVTT if it says so at its start, otherwise as SubRip.
@@ -301,5 +282,24 @@ function getRecordingTranscriptImportFormat(body: string, fileName: string): Rec
   throw E.unknownFormat();
 }
 
-const isRecordingTranscriptImportFormat = (extension: string): extension is RecordingTranscriptImportFormat =>
-  Object.hasOwn(RECORDING_TRANSCRIPT_IMPORT_FORMATS, extension);
+/**
+ * Splits the content of a transcript file into lines, sorted by their position, and says which format it has
+ * (`getRecordingTranscriptImportFormat`). A line whose speaker the file does not name has an empty `speaker`; lines without a
+ * readable time are left out and counted.
+ *
+ * @throws `unknownFormat`; `jsonUnreadable` or `noSegments` for a JSON file; `noTimedLines` if no line has a time.
+ */
+export function parseRecordingTranscript(
+  text: string,
+  fileName: string,
+): ParsedRecordingTranscript & { format: RecordingTranscriptImportFormat } {
+  const body = text.replace(/^\uFEFF/, "");
+  const format = getRecordingTranscriptImportFormat(body, fileName);
+  const { transcriptLines, untimedTranscriptLineCount } = RECORDING_TRANSCRIPT_IMPORT_FORMATS[format](body);
+  if (!transcriptLines.length) throw E.noTimedLines();
+  return {
+    format,
+    transcriptLines: transcriptLines.sort((a, b) => a.atMediaMs - b.atMediaMs),
+    untimedTranscriptLineCount,
+  };
+}

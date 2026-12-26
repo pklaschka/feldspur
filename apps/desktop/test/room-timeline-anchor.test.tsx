@@ -208,14 +208,14 @@ describe("points of an anchor set by hand", () => {
   });
 
   it.each`
-    file       | chosenObservedTimeSense | expectedKind | case
-    ${"photo"} | ${"heard"}              | ${"manual"}  | ${"a photo shows the time, whatever was chosen"}
-    ${"video"} | ${"seen"}               | ${"manual"}  | ${"a clock in the picture of a video"}
-    ${"video"} | ${"heard"}              | ${"spoken"}  | ${"a time said in a video"}
-    ${"audio"} | ${"seen"}               | ${"spoken"}  | ${"a sound recording says the time, whatever was chosen"}
+    file       | chosenObservedTimeSense | expectedEvidenceKind | case
+    ${"photo"} | ${"heard"}              | ${"manual"}          | ${"a photo shows the time, whatever was chosen"}
+    ${"video"} | ${"seen"}               | ${"manual"}          | ${"a clock in the picture of a video"}
+    ${"video"} | ${"heard"}              | ${"spoken"}          | ${"a time said in a video"}
+    ${"audio"} | ${"seen"}               | ${"spoken"}          | ${"a sound recording says the time, whatever was chosen"}
   `(
-    "hands the main process a time of kind $expectedKind for $case",
-    ({ file, chosenObservedTimeSense, expectedKind }) => {
+    "hands the main process a time of kind $expectedEvidenceKind for $case",
+    ({ file, chosenObservedTimeSense, expectedEvidenceKind }) => {
       // Given
       const source = { photo: PHOTO, video: TRIPOD_VIDEO, audio: RECORDER_AUDIO }[file as "photo" | "video" | "audio"];
       const atMediaMs = file === "photo" ? 0 : 12_500;
@@ -238,7 +238,7 @@ describe("points of an anchor set by hand", () => {
         note: "Turmuhr",
       };
       expect(timeEvidenceInput).toEqual(
-        expectedKind === "manual"
+        expectedEvidenceKind === "manual"
           ? { ...typedTime, evidenceKind: "manual", origin: "read", syncDevice: true }
           : { ...typedTime, evidenceKind: "spoken" },
       );
@@ -275,7 +275,7 @@ describe("“Anker setzen” in the task panel", () => {
         source.id === PHOTO.id
           ? {
               ...source,
-              basisKind: "manual",
+              placementBasisKind: "manual",
               placementClock: "reference",
               startPlainDateTimeMs: getSessionPlainDateTimeMs(10, 30),
               endPlainDateTimeMs: getSessionPlainDateTimeMs(10, 30),
@@ -308,7 +308,7 @@ describe("“Anker setzen” in the task panel", () => {
       ...SESSION_VIEW,
       sources: SESSION_VIEW.sources.map((source) => ({
         ...source,
-        hasAudioAnalysis: source.kind === "audio" || source.kind === "video",
+        hasAudioAnalysis: source.sourceKind === "audio" || source.sourceKind === "video",
       })),
       proposals: [],
     };
@@ -565,7 +565,7 @@ describe("“Anker setzen” in the task panel", () => {
     const sessionView: SessionView = {
       ...SESSION_VIEW,
       sources: SESSION_VIEW.sources.map((source) =>
-        source.deviceId === "phone" && source.kind === "photo"
+        source.deviceId === "phone" && source.sourceKind === "photo"
           ? { ...source, deviceClockStartPlainDateTimeMs: null }
           : source,
       ),
@@ -616,7 +616,7 @@ describe("“Anker setzen” in the task panel", () => {
     const sessionView: SessionView = {
       ...SESSION_VIEW,
       sources: SESSION_VIEW.sources.map((source) =>
-        source.deviceId === "phone" && source.kind === "photo"
+        source.deviceId === "phone" && source.sourceKind === "photo"
           ? { ...source, deviceClockStartPlainDateTimeMs: null }
           : source,
       ),
@@ -723,7 +723,7 @@ describe("the space bar in “Anker setzen”", () => {
   const VIEW_WITH_PHONE_VIDEO: SessionView = {
     ...SESSION_VIEW,
     sources: SESSION_VIEW.sources.map((source) =>
-      source.deviceId === "phone" && source.kind === "photo"
+      source.deviceId === "phone" && source.sourceKind === "photo"
         ? { ...source, deviceClockStartPlainDateTimeMs: null }
         : source,
     ),

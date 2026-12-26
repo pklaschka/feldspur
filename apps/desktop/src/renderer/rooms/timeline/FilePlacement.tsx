@@ -34,18 +34,21 @@ const PLACEMENT_REASON_TEXT = {
         "Sidebar of a file on the time axis: why the file lies there; {linkedFileLabel}: short label of the image of the same page, or of the photo that shows the same",
       message: `Das Bild zeigt dasselbe wie ${linkedFileLabel} und liegt mit ihm.`,
     }),
-} as const satisfies Record<NonNullable<SourceView["basisKind"]>, (linkedFileLabel: string) => MessageDescriptor>;
+} as const satisfies Record<
+  NonNullable<SourceView["placementBasisKind"]>,
+  (linkedFileLabel: string) => MessageDescriptor
+>;
 
 /**
  * “Lage” in the sidebar of a file: from when to when it lies on the time axis (a photo: when), how sure that is
- * with its ± uncertainty (as the main process rates the place, `SourceView.status`), and in one sentence why it lies
+ * with its ± uncertainty (as the main process rates the place, `SourceView.placementStatus`), and in one sentence why it lies
  * there. A file without a time says so; a context file says that it belongs to the whole day instead.
  *
  * @param props.sources The session's files, to name the one this file hangs on.
  */
 export function FilePlacement({ source, sources }: { source: SourceView; sources: readonly SourceView[] }) {
   const { i18n } = useLingui();
-  if (source.status === "context") {
+  if (source.placementStatus === "context") {
     return (
       <p className={styles.reason}>
         <Trans comment="Sidebar of a file on the time axis, under “Lage”: the file is context (= „Kontext“), kept without a time on purpose">
@@ -80,10 +83,10 @@ export function FilePlacement({ source, sources }: { source: SourceView; sources
             </>
           )}
         </strong>
-        <CertaintyBadge isCertain={source.status === "ok"} uncertainty={uncertainty} />
+        <CertaintyBadge isCertain={source.placementStatus === "ok"} uncertainty={uncertainty} />
       </p>
-      {source.basisKind && (
-        <p className={styles.reason}>{i18n._(PLACEMENT_REASON_TEXT[source.basisKind](basisFileLabel))}</p>
+      {source.placementBasisKind && (
+        <p className={styles.reason}>{i18n._(PLACEMENT_REASON_TEXT[source.placementBasisKind](basisFileLabel))}</p>
       )}
     </div>
   );

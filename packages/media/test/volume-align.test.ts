@@ -57,11 +57,11 @@ describeWithFFmpeg("Volume with FFmpeg", () => {
     // When: amplified without compressor, then it lies at −20 dB
     const out = join(folder, "angeglichen.wav");
     const gainDb = -20 - before;
-    runFFmpeg("-i", quiet, "-af", getAppliedVolumeFFmpegFilter({ gainDb, isCompressed: false }), out);
+    runFFmpeg("-i", quiet, "-af", getAppliedVolumeFFmpegFilter({ gainDb, isVolumeCompressed: false }), out);
     expect(getVolumeLevelDb((await computeEnvelope(out)).db)!).toBeCloseTo(-20, 0);
     // When: amplified with compressor, then it lies there to within 2 dB
     const compressed = join(folder, "kompressor.wav");
-    runFFmpeg("-i", quiet, "-af", getAppliedVolumeFFmpegFilter({ gainDb, isCompressed: true }), compressed);
+    runFFmpeg("-i", quiet, "-af", getAppliedVolumeFFmpegFilter({ gainDb, isVolumeCompressed: true }), compressed);
     const after = getVolumeLevelDb((await computeEnvelope(compressed)).db)!;
     expect(Math.abs(after - -20)).toBeLessThan(2);
   });
@@ -72,7 +72,7 @@ describeWithFFmpeg("Volume with FFmpeg", () => {
     createSpeech(loud, { volumeDb: 0 });
     // When: it is amplified by 20 dB
     const out = join(folder, "begrenzt.wav");
-    runFFmpeg("-i", loud, "-af", getAppliedVolumeFFmpegFilter({ gainDb: 20, isCompressed: false }), out);
+    runFFmpeg("-i", loud, "-af", getAppliedVolumeFFmpegFilter({ gainDb: 20, isVolumeCompressed: false }), out);
     const envelope = await computeEnvelope(out);
     // Then: the peaks stay below −0.5 dB
     expect(Math.max(...envelope.db)).toBeLessThanOrEqual(-0.5);

@@ -6,7 +6,7 @@
 import { FeldspurError } from "@feldspur/core/errors";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import type { Mismatch, FileCheckRun, OriginalsSearch, SessionView } from "../src/shared/api.ts";
+import type { Mismatch, FileCheckRun, OriginalsSearchResult, SessionView } from "../src/shared/api.ts";
 import { getMismatchText } from "../src/renderer/errors/index.ts";
 import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
@@ -146,14 +146,14 @@ describe("originals in the room", () => {
 
   it("links what a search found and says why it passed over a file of the same name", async () => {
     // Given
-    const originalsSearch: OriginalsSearch = {
+    const originalsSearchResult: OriginalsSearchResult = {
       relinked: [{ label: "V-04", path: "/Volumes/Neu/C0003.MP4" }],
       rejected: [{ label: "V-05", path: "/Volumes/Neu/Kopie/C0004.MP4", reason: { kind: "checksum" } }],
       stillMissing: ["V-05"],
       scannedCount: 40,
       truncated: false,
     };
-    const searchOriginals = vi.fn(async () => ({ sessionView: createViewWithFile("v4", "ok"), originalsSearch }));
+    const searchOriginals = vi.fn(async () => ({ sessionView: createViewWithFile("v4", "ok"), originalsSearchResult }));
     const { room, button } = await openOriginalsApp(sessionView, { searchOriginals });
 
     // When

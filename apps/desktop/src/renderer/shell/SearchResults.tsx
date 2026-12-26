@@ -8,7 +8,7 @@ import { Fragment, useEffect } from "react";
 import type { ProjectInfo } from "../../shared/api.ts";
 import { formatDate } from "../i18n/index.ts";
 import { getHighlightedParts } from "../platform/index.ts";
-import { useOverflows } from "../ui/index.ts";
+import { NoValue, useOverflows } from "../ui/index.ts";
 import type { Hit, HitGroup } from "./search.ts";
 import { isPlainTimeStringQuery } from "./searchQuery.ts";
 import styles from "./SearchResults.module.css";
@@ -95,6 +95,85 @@ export function HitList(props: {
   );
 }
 
+/** Above the hits of one session: its day and name, and how many hits it has. */
+function HitGroupHeading(props: {
+  headingId: string;
+  session: ProjectInfo["sessions"][number] | undefined;
+  groupHitCount: number;
+}) {
+  const { i18n } = useLingui();
+  const { session, groupHitCount } = props;
+  return (
+    <div className={styles.heading}>
+      <span id={props.headingId} className={styles.session}>
+        {session && (
+          <>
+            <time dateTime={session.date}>{formatDate(session.date, i18n.locale)}</time> {session.title}
+          </>
+        )}
+      </span>
+      <small className={styles.count}>
+        <Plural
+          comment="Search: beside a session's name above its hits; #: how many hits it has"
+          value={groupHitCount}
+          one="# Treffer"
+          other="# Treffer"
+        />
+      </small>
+    </div>
+  );
+}
+
+/**
+ * One hit as an option of the list: its kind, its clock time (a dash without one) and its text with the query's words
+ * marked. Moving the pointer over it makes it the active hit; a click picks it.
+ */
+function HitRow(props: {
+  id: string;
+  hit: Hit;
+  searchedQuery: string;
+  isActive: boolean;
+  onActivate: () => void;
+  onPick: () => void;
+}) {
+  const { hit } = props;
+  const plainTimeString = hit.plainDateTimeMs === null ? null : toPlainTimeString(hit.plainDateTimeMs);
+  return (
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus -- the focus stays in the search field, which walks the options via aria-activedescendant
+    <div
+      id={props.id}
+      role="option"
+      aria-selected={props.isActive}
+      className={styles.hit}
+      onPointerMove={() => props.isActive || props.onActivate()}
+      onClick={props.onPick}
+    >
+      <b className={styles.kind}>{hit.label}</b>
+      <span className={styles.plainTime}>
+        {plainTimeString === null ? (
+          <NoValue>
+            <Trans comment="Read out by screen readers in place of a dash, where a search hit's time of day stands">
+              ohne Uhrzeit
+            </Trans>
+          </NoValue>
+        ) : (
+          <time dateTime={plainTimeString}>{plainTimeString}</time>
+        )}
+      </span>
+      <span className={styles.text}>
+        {hit.speaker && <b className={styles.speaker}>{hit.speaker}</b>}
+        {getHighlightedParts(hit.text, props.searchedQuery).map((textPart, partIndex) =>
+          textPart.hit ? (
+            <mark key={partIndex}>{textPart.text}</mark>
+          ) : (
+            <Fragment key={partIndex}>{textPart.text}</Fragment>
+          ),
+        )}
+      </span>
+    </div>
+  );
+}
+
 /**
  * The line below the list: how many hits, that more exist than are shown, or that there are none and where was
  * searched. A live region, so a screen reader hears the result without leaving the field.
@@ -151,77 +230,6 @@ export function SearchStatus(props: {
           )}
         </p>
       )}
-    </div>
-  );
-}
-
-/** Above the hits of one session: its day and name, and how many hits it has. */
-function HitGroupHeading(props: {
-  headingId: string;
-  session: ProjectInfo["sessions"][number] | undefined;
-  groupHitCount: number;
-}) {
-  const { i18n } = useLingui();
-  const { session, groupHitCount } = props;
-  return (
-    <div className={styles.heading}>
-      <span id={props.headingId} className={styles.session}>
-        {session && (
-          <>
-            <time dateTime={session.date}>{formatDate(session.date, i18n.locale)}</time> {session.title}
-          </>
-        )}
-      </span>
-      <small className={styles.count}>
-        <Plural
-          comment="Search: beside a session's name above its hits; #: how many hits it has"
-          value={groupHitCount}
-          one="# Treffer"
-          other="# Treffer"
-        />
-      </small>
-    </div>
-  );
-}
-
-/**
- * One hit as an option of the list: its kind, its clock time (“–” without one) and its text with the query's words
- * marked. Moving the pointer over it makes it the active hit; a click picks it.
- */
-function HitRow(props: {
-  id: string;
-  hit: Hit;
-  searchedQuery: string;
-  isActive: boolean;
-  onActivate: () => void;
-  onPick: () => void;
-}) {
-  const { hit } = props;
-  const plainTimeString = hit.plainDateTimeMs === null ? null : toPlainTimeString(hit.plainDateTimeMs);
-  return (
-    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus -- the focus stays in the search field, which walks the options via aria-activedescendant
-    <div
-      id={props.id}
-      role="option"
-      aria-selected={props.isActive}
-      className={styles.hit}
-      onPointerMove={() => props.isActive || props.onActivate()}
-      onClick={props.onPick}
-    >
-      <b className={styles.kind}>{hit.label}</b>
-      <span className={styles.plainTime}>
-        {plainTimeString === null ? "–" : <time dateTime={plainTimeString}>{plainTimeString}</time>}
-      </span>
-      <span className={styles.text}>
-        {hit.speaker && <b className={styles.speaker}>{hit.speaker}</b>}
-        {getHighlightedParts(hit.text, props.searchedQuery).map((textPart, partIndex) =>
-          textPart.hit ? (
-            <mark key={partIndex}>{textPart.text}</mark>
-          ) : (
-            <Fragment key={partIndex}>{textPart.text}</Fragment>
-          ),
-        )}
-      </span>
     </div>
   );
 }

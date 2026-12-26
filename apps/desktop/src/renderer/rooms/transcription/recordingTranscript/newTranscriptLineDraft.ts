@@ -117,6 +117,12 @@ export function getNewTranscriptLineDraftWithFailedTranscriptLine(
   };
 }
 
+/** Where the text of a failed line stands in the draft as words of its own; -1 when it does not. */
+const getIndexOfFailedText = (
+  newTranscriptLineDraft: NewTranscriptLineDraft,
+  failedTranscriptLine: NewTranscriptLine,
+) => ` ${newTranscriptLineDraft.text} `.indexOf(` ${failedTranscriptLine.text} `);
+
 /** Whether the text of a line that could not be created still stands in the draft as it came back. */
 export const hasTextOfFailedTranscriptLine = (
   newTranscriptLineDraft: NewTranscriptLineDraft,
@@ -138,9 +144,3 @@ export function getNewTranscriptLineDraftWithoutFailedTranscriptLine(
   const text = textBefore + textBehind;
   return text.trim() ? { ...newTranscriptLineDraft, text } : { ...newTranscriptLineDraft, text: "", atMediaMs: null };
 }
-
-/** Where the text of a failed line stands in the draft as words of its own; -1 when it does not. */
-const getIndexOfFailedText = (
-  newTranscriptLineDraft: NewTranscriptLineDraft,
-  failedTranscriptLine: NewTranscriptLine,
-) => ` ${newTranscriptLineDraft.text} `.indexOf(` ${failedTranscriptLine.text} `);

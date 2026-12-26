@@ -76,6 +76,22 @@ export function formatSubmitLabel(
   );
 }
 
+/** The first sentence of the message after an import: “212 Zeilen eingeordnet.” */
+function formatImportedSentence(
+  mode: RecordingTranscriptImportMode,
+  importedTranscriptLineCount: number,
+  existingTranscriptLineCount: number,
+  i18n: I18n,
+): string {
+  /* lingui-set comment="Message after importing a transcript file; {importedTranscriptLineCount}: lines that were imported, {existingTranscriptLineCount}: lines the recording had before" */
+  if (existingTranscriptLineCount === 0)
+    return i18n._(msg`${plural(importedTranscriptLineCount, { one: "# Zeile", other: "# Zeilen" })} übernommen.`);
+  if (mode === "replace")
+    return i18n._(msg`${plural(existingTranscriptLineCount, { one: "# Zeile", other: "# Zeilen" })} ersetzt.`);
+  return i18n._(msg`${plural(importedTranscriptLineCount, { one: "# Zeile", other: "# Zeilen" })} eingeordnet.`);
+  /* lingui-reset */
+}
+
 /**
  * What the message with “Rückgängig” says after an import: what became of the lines, and how many were left out.
  *
@@ -105,20 +121,4 @@ export function getImportUndoMessageText(
             }),
           ),
   };
-}
-
-/** The first sentence of the message after an import: “212 Zeilen eingeordnet.” */
-function formatImportedSentence(
-  mode: RecordingTranscriptImportMode,
-  importedTranscriptLineCount: number,
-  existingTranscriptLineCount: number,
-  i18n: I18n,
-): string {
-  /* lingui-set comment="Message after importing a transcript file; {importedTranscriptLineCount}: lines that were imported, {existingTranscriptLineCount}: lines the recording had before" */
-  if (existingTranscriptLineCount === 0)
-    return i18n._(msg`${plural(importedTranscriptLineCount, { one: "# Zeile", other: "# Zeilen" })} übernommen.`);
-  if (mode === "replace")
-    return i18n._(msg`${plural(existingTranscriptLineCount, { one: "# Zeile", other: "# Zeilen" })} ersetzt.`);
-  return i18n._(msg`${plural(importedTranscriptLineCount, { one: "# Zeile", other: "# Zeilen" })} eingeordnet.`);
-  /* lingui-reset */
 }

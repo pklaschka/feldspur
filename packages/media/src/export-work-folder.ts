@@ -27,16 +27,6 @@ export async function removeWorkFolder(workFolder: string): Promise<void> {
   );
 }
 
-/** Removes the working folders whose app no longer runs. One whose number another program has by now stays until later. */
-export async function removeOutdatedWorkFolders(): Promise<void> {
-  const entries = await readdir(tmpdir(), { withFileTypes: true }).catch(() => []);
-  for (const entry of entries) {
-    const processId = WORK_FOLDER_NAME.exec(entry.name)?.groups?.processId;
-    if (entry.isDirectory() && processId && !isProcessRunning(Number(processId)))
-      await removeWorkFolder(join(tmpdir(), entry.name));
-  }
-}
-
 /** Whether a process runs, also one of another person (EPERM). */
 function isProcessRunning(processId: number): boolean {
   try {
@@ -44,5 +34,15 @@ function isProcessRunning(processId: number): boolean {
     return true;
   } catch (error) {
     return (error as NodeJS.ErrnoException).code !== "ESRCH";
+  }
+}
+
+/** Removes the working folders whose app no longer runs. One whose number another program has by now stays until later. */
+export async function removeOutdatedWorkFolders(): Promise<void> {
+  const entries = await readdir(tmpdir(), { withFileTypes: true }).catch(() => []);
+  for (const entry of entries) {
+    const processId = WORK_FOLDER_NAME.exec(entry.name)?.groups?.processId;
+    if (entry.isDirectory() && processId && !isProcessRunning(Number(processId)))
+      await removeWorkFolder(join(tmpdir(), entry.name));
   }
 }

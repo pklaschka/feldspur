@@ -174,8 +174,8 @@ describe("accepting suggestions in the main process", () => {
     const camera = store.addDevice({ sessionId, label: "Kamera Stativ" });
     const phone = store.addDevice({ sessionId, label: "Handy Testperson A" });
     const base = { sessionId, originalPath: "/x", sizeBytes: 1, metadata: {}, durationMs: 60_000 };
-    const createSource = (deviceId: string, kind: "audio" | "video", fileName: string, sha256: string) =>
-      store.addSource({ ...base, deviceId, kind, fileName, sha256: sha256.padStart(64, "0") });
+    const createSource = (deviceId: string, sourceKind: "audio" | "video", fileName: string, sha256: string) =>
+      store.addSource({ ...base, deviceId, sourceKind, fileName, sha256: sha256.padStart(64, "0") });
     const audio = createSource(recorder.id, "audio", "ZOOM0001.WAV", "1");
     const clips = [createSource(camera.id, "video", "C0001.MP4", "2")];
     if (withPhone) clips.push(createSource(phone.id, "video", "VID_0001.MP4", "3"));

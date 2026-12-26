@@ -87,30 +87,6 @@ const SOUNDS_INSET_AT_720P_PX = 52;
 /** Between two audio sources. */
 const SOUND_SEPARATOR = "   ·   ";
 
-/**
- * Gives the function that draws the overlay for one moment of the montage (`OverlayFrame`) onto a canvas the size of
- * the montage frame (`montageLayout.width` × `montageLayout.height`) and clears what was there before. Text, bars and
- * spacing grow with `montageLayout.unit`. The page must have loaded `styles/tokens.css` and the app's typeface; a
- * canvas does not wait for a font, so await `document.fonts.load` first (`renderMontageOverlayPNGs` does).
- *
- * @param overlayHeader What stays the same for the whole montage.
- */
-export function createMontageOverlayPainter(
-  context2D: OverlayContext2D,
-  overlayHeader: OverlayHeader,
-  montageLayout: MontageLayout,
-): (overlayFrame: OverlayFrame) => void {
-  const pen = createOverlayPen(context2D, montageLayout, overlayHeader.timeZone);
-  return (overlayFrame) => {
-    context2D.clearRect(0, 0, montageLayout.width, montageLayout.height);
-    context2D.textBaseline = "middle";
-    drawTopBar(pen, overlayHeader, overlayFrame);
-    if (overlayFrame.tiles.length > 0) drawTileLabels(pen, overlayFrame.tiles);
-    else drawMessageWithoutVideo(pen, overlayFrame);
-    drawBottomBar(pen, overlayFrame);
-  };
-}
-
 function createOverlayPen(context2D: OverlayContext2D, montageLayout: MontageLayout, timeZone: string): OverlayPen {
   const overlayStyle = getOverlayStyle();
   const toPx = (lengthAt720pPx: number) => lengthAt720pPx * montageLayout.unit;
@@ -118,6 +94,37 @@ function createOverlayPen(context2D: OverlayContext2D, montageLayout: MontageLay
     context2D.font = `${weight} ${toPx(fontSizeAt720pPx)}px ${overlayStyle.fontFamily}`;
   };
   return { context2D, montageLayout, overlayStyle, toPx, setFont, formatMoment: createMomentFormatter(timeZone) };
+}
+
+/** A position in a file as h:mm:ss: only seconds that have passed count, as on a running clock. */
+const formatMediaPosition = (atMediaMs: number) =>
+  formatHms(Math.floor(atMediaMs / SECOND_DURATION_MS) * SECOND_DURATION_MS);
+
+/** “V-01 Kamera Stativ · C0001.MP4 · 0:12:34” */
+const formatOverlayMedia = ({ label, fileName, atMediaMs }: OverlayMedia) =>
+  `${label} · ${fileName} · ${formatMediaPosition(atMediaMs)}`;
+
+/**
+ * The same without the device, “V-01 · C0001.MP4 · 0:12:34”, where there is little room: short label, file and
+ * position are what finds the place in the original. If that is still too long, the name of the file is cut off.
+ */
+function getShortOverlayMediaText(context2D: OverlayContext2D, overlayMedia: OverlayMedia, maxWidth: number): string {
+  const positionText = ` · ${formatMediaPosition(overlayMedia.atMediaMs)}`;
+  const shortLabel = overlayMedia.label.split(" ")[0]!;
+  const roomWidth = maxWidth - context2D.measureText(positionText).width;
+  return truncateText(context2D, `${shortLabel} · ${overlayMedia.fileName}`, roomWidth) + positionText;
+}
+
+/**
+ * “Wochenmarkt · Echtzeit” as far as it fits. Only the title is cut off or left out: whether the montage is in real
+ * time or cut by episodes decides what a position in the video means.
+ */
+function getSessionText({ context2D, toPx }: OverlayPen, overlayHeader: OverlayHeader, maxWidth: number): string {
+  const { title, montageModeLabel } = overlayHeader;
+  const titleRoomWidth = maxWidth - context2D.measureText(` · ${montageModeLabel}`).width;
+  if (context2D.measureText(title).width > titleRoomWidth && titleRoomWidth < toPx(MIN_SESSION_TITLE_WIDTH_AT_720P_PX))
+    return montageModeLabel;
+  return `${truncateText(context2D, title, titleRoomWidth)} · ${montageModeLabel}`;
 }
 
 /**
@@ -162,18 +169,6 @@ function drawTopBar(pen: OverlayPen, overlayHeader: OverlayHeader, overlayFrame:
   context2D.fillText(sessionText, sessionEndX - context2D.measureText(sessionText).width, middleY);
 }
 
-/**
- * “Wochenmarkt · Echtzeit” as far as it fits. Only the title is cut off or left out: whether the montage is in real
- * time or cut by episodes decides what a position in the video means.
- */
-function getSessionText({ context2D, toPx }: OverlayPen, overlayHeader: OverlayHeader, maxWidth: number): string {
-  const { title, montageModeLabel } = overlayHeader;
-  const titleRoomWidth = maxWidth - context2D.measureText(` · ${montageModeLabel}`).width;
-  if (context2D.measureText(title).width > titleRoomWidth && titleRoomWidth < toPx(MIN_SESSION_TITLE_WIDTH_AT_720P_PX))
-    return montageModeLabel;
-  return `${truncateText(context2D, title, titleRoomWidth)} · ${montageModeLabel}`;
-}
-
 /** Where each running video comes from, at the bottom left of its cell. */
 function drawTileLabels(pen: OverlayPen, tiles: readonly OverlayMedia[]): void {
   const { context2D, montageLayout, overlayStyle, toPx, setFont } = pen;
@@ -202,25 +197,6 @@ function drawTileLabels(pen: OverlayPen, tiles: readonly OverlayMedia[]): void {
       tileBottomY - toPx(TILE_LABEL_MARGIN_BOTTOM_AT_720P_PX + TILE_LABEL_HEIGHT_AT_720P_PX / 2),
     );
   }
-}
-
-/** “V-01 Kamera Stativ · C0001.MP4 · 0:12:34” */
-const formatOverlayMedia = ({ label, fileName, atMediaMs }: OverlayMedia) =>
-  `${label} · ${fileName} · ${formatMediaPosition(atMediaMs)}`;
-
-/** A position in a file as h:mm:ss: only seconds that have passed count, as on a running clock. */
-const formatMediaPosition = (atMediaMs: number) =>
-  formatHms(Math.floor(atMediaMs / SECOND_DURATION_MS) * SECOND_DURATION_MS);
-
-/**
- * The same without the device, “V-01 · C0001.MP4 · 0:12:34”, where there is little room: short label, file and
- * position are what finds the place in the original. If that is still too long, the name of the file is cut off.
- */
-function getShortOverlayMediaText(context2D: OverlayContext2D, overlayMedia: OverlayMedia, maxWidth: number): string {
-  const positionText = ` · ${formatMediaPosition(overlayMedia.atMediaMs)}`;
-  const shortLabel = overlayMedia.label.split(" ")[0]!;
-  const roomWidth = maxWidth - context2D.measureText(positionText).width;
-  return truncateText(context2D, `${shortLabel} · ${overlayMedia.fileName}`, roomWidth) + positionText;
 }
 
 /** What stands in the main area while no video runs: the text of the card, or that there is only sound or nothing. */
@@ -255,47 +231,6 @@ function drawMessageWithoutVideo(pen: OverlayPen, overlayFrame: OverlayFrame): v
   context2D.textAlign = "left";
 }
 
-/** The running audio sources without a picture of their own, or where the sound comes from otherwise. */
-function drawBottomBar(pen: OverlayPen, overlayFrame: OverlayFrame): void {
-  const { context2D, montageLayout, overlayStyle, toPx, setFont } = pen;
-  const { bottom } = montageLayout;
-  const textX = bottom.x + toPx(BAR_PADDING_AT_720P_PX);
-  const middleY = bottom.y + bottom.height / 2;
-  context2D.fillStyle = overlayStyle.barColor;
-  context2D.fillRect(bottom.x, bottom.y, bottom.width, bottom.height);
-  context2D.fillStyle = overlayStyle.lineColor;
-  context2D.fillRect(bottom.x, bottom.y, bottom.width, Math.max(1, Math.round(toPx(BOTTOM_BAR_LINE_WIDTH_AT_720P_PX))));
-  setFont(BOTTOM_BAR_FONT_SIZE_AT_720P_PX);
-  if (overlayFrame.sounds.length === 0) {
-    context2D.fillStyle = overlayStyle.mutedColor;
-    context2D.fillText(overlayFrame.tiles.length > 0 ? "Ton aus den Videos" : "Kein Ton", textX, middleY);
-    return;
-  }
-  context2D.fillStyle = overlayStyle.audioColor;
-  context2D.fillText("Ton", textX, middleY);
-  const soundsX = bottom.x + toPx(SOUNDS_INSET_AT_720P_PX);
-  const maxSoundsWidth = bottom.x + bottom.width - toPx(BAR_PADDING_AT_720P_PX) - soundsX;
-  context2D.fillStyle = overlayStyle.inkColor;
-  context2D.fillText(getSoundsText(context2D, overlayFrame.sounds, maxSoundsWidth), soundsX, middleY);
-}
-
-/**
- * The audio sources in one line no wider than `maxWidth`: whole if they fit, otherwise without the devices, and if
- * that is still too long, with the names of the files cut off, so that short label and position of every source stay.
- */
-function getSoundsText(context2D: OverlayContext2D, sounds: readonly OverlayMedia[], maxWidth: number): string {
-  const fits = (text: string) => context2D.measureText(text).width <= maxWidth;
-  const wholeText = sounds.map(formatOverlayMedia).join(SOUND_SEPARATOR);
-  if (fits(wholeText)) return wholeText;
-  const textWithoutDevices = sounds
-    .map((sound) => getShortOverlayMediaText(context2D, sound, maxWidth))
-    .join(SOUND_SEPARATOR);
-  if (fits(textWithoutDevices)) return textWithoutDevices;
-  const textWithShortenedFileNames = shortenFileNamesToFit(context2D, sounds, maxWidth).join(SOUND_SEPARATOR);
-  // Only with so many sources that not even their short labels and positions fit, the end is cut off.
-  return truncateText(context2D, textWithShortenedFileNames, maxWidth);
-}
-
 /**
  * The audio sources without the devices, the names of the files cut off so far that together they fit into one line no
  * wider than `maxWidth`: each source gets the same share of the line, and what a short one leaves goes to the longer
@@ -321,4 +256,69 @@ function shortenFileNamesToFit(
     roomWidth -= getWidth(soundText);
   }
   return sounds.map((sound) => textBySound.get(sound)!);
+}
+
+/**
+ * The audio sources in one line no wider than `maxWidth`: whole if they fit, otherwise without the devices, and if
+ * that is still too long, with the names of the files cut off, so that short label and position of every source stay.
+ */
+function getSoundsText(context2D: OverlayContext2D, sounds: readonly OverlayMedia[], maxWidth: number): string {
+  const fits = (text: string) => context2D.measureText(text).width <= maxWidth;
+  const wholeText = sounds.map(formatOverlayMedia).join(SOUND_SEPARATOR);
+  if (fits(wholeText)) return wholeText;
+  const textWithoutDevices = sounds
+    .map((sound) => getShortOverlayMediaText(context2D, sound, maxWidth))
+    .join(SOUND_SEPARATOR);
+  if (fits(textWithoutDevices)) return textWithoutDevices;
+  const textWithShortenedFileNames = shortenFileNamesToFit(context2D, sounds, maxWidth).join(SOUND_SEPARATOR);
+  // Only with so many sources that not even their short labels and positions fit, the end is cut off.
+  return truncateText(context2D, textWithShortenedFileNames, maxWidth);
+}
+
+/** The running audio sources without a picture of their own, or where the sound comes from otherwise. */
+function drawBottomBar(pen: OverlayPen, overlayFrame: OverlayFrame): void {
+  const { context2D, montageLayout, overlayStyle, toPx, setFont } = pen;
+  const { bottom } = montageLayout;
+  const textX = bottom.x + toPx(BAR_PADDING_AT_720P_PX);
+  const middleY = bottom.y + bottom.height / 2;
+  context2D.fillStyle = overlayStyle.barColor;
+  context2D.fillRect(bottom.x, bottom.y, bottom.width, bottom.height);
+  context2D.fillStyle = overlayStyle.lineColor;
+  context2D.fillRect(bottom.x, bottom.y, bottom.width, Math.max(1, Math.round(toPx(BOTTOM_BAR_LINE_WIDTH_AT_720P_PX))));
+  setFont(BOTTOM_BAR_FONT_SIZE_AT_720P_PX);
+  if (overlayFrame.sounds.length === 0) {
+    context2D.fillStyle = overlayStyle.mutedColor;
+    context2D.fillText(overlayFrame.tiles.length > 0 ? "Ton aus den Videos" : "Kein Ton", textX, middleY);
+    return;
+  }
+  context2D.fillStyle = overlayStyle.audioColor;
+  context2D.fillText("Ton", textX, middleY);
+  const soundsX = bottom.x + toPx(SOUNDS_INSET_AT_720P_PX);
+  const maxSoundsWidth = bottom.x + bottom.width - toPx(BAR_PADDING_AT_720P_PX) - soundsX;
+  context2D.fillStyle = overlayStyle.inkColor;
+  context2D.fillText(getSoundsText(context2D, overlayFrame.sounds, maxSoundsWidth), soundsX, middleY);
+}
+
+/**
+ * Gives the function that draws the overlay for one moment of the montage (`OverlayFrame`) onto a canvas the size of
+ * the montage frame (`montageLayout.width` × `montageLayout.height`) and clears what was there before. Text, bars and
+ * spacing grow with `montageLayout.unit`. The page must have loaded `styles/tokens.css` and the app's typeface; a
+ * canvas does not wait for a font, so await `document.fonts.load` first (`renderMontageOverlayPNGs` does).
+ *
+ * @param overlayHeader What stays the same for the whole montage.
+ */
+export function createMontageOverlayPainter(
+  context2D: OverlayContext2D,
+  overlayHeader: OverlayHeader,
+  montageLayout: MontageLayout,
+): (overlayFrame: OverlayFrame) => void {
+  const pen = createOverlayPen(context2D, montageLayout, overlayHeader.timeZone);
+  return (overlayFrame) => {
+    context2D.clearRect(0, 0, montageLayout.width, montageLayout.height);
+    context2D.textBaseline = "middle";
+    drawTopBar(pen, overlayHeader, overlayFrame);
+    if (overlayFrame.tiles.length > 0) drawTileLabels(pen, overlayFrame.tiles);
+    else drawMessageWithoutVideo(pen, overlayFrame);
+    drawBottomBar(pen, overlayFrame);
+  };
 }

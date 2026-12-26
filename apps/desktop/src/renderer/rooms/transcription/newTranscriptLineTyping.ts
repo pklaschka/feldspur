@@ -2,25 +2,6 @@ import { useEffect, type RefObject } from "react";
 import { isOverlayOpen } from "../../commands/index.ts";
 import { focusByAttribute, NEW_TRANSCRIPT_LINE_TEXT_FIELD_ATTRIBUTE } from "./focusTargets.ts";
 
-/**
- * Lets one start typing a new line without a click into its field (“Einfach lostippen”).
- *
- * @param roomRef The room; its row for new lines takes the text.
- * @param isRecordingOpen Whether the room shows a recording; without one there is no row to type into.
- */
-export function useTypingIntoNewTranscriptLine(roomRef: RefObject<HTMLElement | null>, isRecordingOpen: boolean): void {
-  // Syncs the keyboard with the row for new lines. Heard at the window: after a click on an empty area the focus is on
-  // the page around the room, where a handler of the room hears nothing.
-  useEffect(() => {
-    if (!isRecordingOpen) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (roomRef.current) focusNewTranscriptLineOnTyping(event, roomRef.current);
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [roomRef, isRecordingOpen]);
-}
-
 /** Where typed text already has a place, or a key means something of its own. */
 const TYPING_TARGET_SELECTOR =
   "input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select, [contenteditable], dialog, [role='menu']";
@@ -42,4 +23,23 @@ function focusNewTranscriptLineOnTyping(event: KeyboardEvent, room: HTMLElement)
   // Asked last: it looks through the whole page, too much for every key typed beside thousands of lines.
   if (isOverlayOpen()) return;
   focusByAttribute(NEW_TRANSCRIPT_LINE_TEXT_FIELD_ATTRIBUTE);
+}
+
+/**
+ * Lets one start typing a new line without a click into its field (“Einfach lostippen”).
+ *
+ * @param roomRef The room; its row for new lines takes the text.
+ * @param isRecordingOpen Whether the room shows a recording; without one there is no row to type into.
+ */
+export function useTypingIntoNewTranscriptLine(roomRef: RefObject<HTMLElement | null>, isRecordingOpen: boolean): void {
+  // Syncs the keyboard with the row for new lines. Heard at the window: after a click on an empty area the focus is on
+  // the page around the room, where a handler of the room hears nothing.
+  useEffect(() => {
+    if (!isRecordingOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (roomRef.current) focusNewTranscriptLineOnTyping(event, roomRef.current);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [roomRef, isRecordingOpen]);
 }

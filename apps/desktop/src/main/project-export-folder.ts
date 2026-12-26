@@ -44,8 +44,29 @@ export interface ProjectFolderTopOptions {
   softwareRef?: { version: string; url: string };
 }
 
+/** The shared LIESMICH in `folder`; null if there is none, or one that Feldspur did not write for all sessions. */
+function findProjectReadmeHtml(folder: string): string | null {
+  try {
+    const html = readFileSync(join(folder, README_NAME), "utf8");
+    return html.slice(0, 2000).includes(PROJECT_README_MARK) ? html : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Does `folder` contain the LIESMICH (readme) of an export of all sessions? */
 export const hasProjectReadme = (folder: string): boolean => findProjectReadmeHtml(folder) !== null;
+
+/**
+ * Whether a shared LIESMICH says that the file next to it (metadata, copy of the project file) comes from the same
+ * export. Without that it is the person's own, whatever its name.
+ */
+const namesFile = (readmeHtml: string | null, fileName: string) =>
+  readmeHtml !== null && readmeHtml.includes(`<code>${escapeHtml(fileName)}</code>`);
+
+/** Whether a shared LIESMICH names one of these session folders, as a link or as plain text. */
+const namesSessionFolder = (readmeHtml: string, folderNames: readonly string[]) =>
+  folderNames.some((folderName) => readmeHtml.includes(`>${escapeHtml(folderName)}/<`));
 
 /** A session folder in a shared LIESMICH, as a link or as plain text; the number is one Feldspur added (#230). */
 const SESSION_FOLDER_IN_README = />(?<baseName>[^<>/]+?)(?<number> \(\d+\))?\/</g;
@@ -134,10 +155,38 @@ export function getExportInFolder(
           exportedAt: lastExport.exportedAt,
           files: lastExport.files,
           fileStamps: lastExport.fileStamps,
-          montageFormat: getMontageFormat(lastExport.options),
+          montageFormat: getMontageFormat(lastExport.exportSettings),
         }
       : null,
   };
+}
+
+/** The sessions with an export in `folder`, whatever state it is in, each with its last one there. */
+const getSessionsExportedInto = (
+  store: ProjectStore,
+  folder: string,
+  settings: ExportSettings,
+): { session: FieldSession; exportRecord: ExportRecord }[] =>
+  store.listSessions().flatMap((session) => {
+    const exportRecord = findLastExportRecord(store, session.id, { ...settings, exportFolder: folder });
+    return exportRecord ? [{ session, exportRecord }] : [];
+  });
+
+/** Folders of other sessions from earlier runs: they stay, and the LIESMICH names them without describing them. */
+function getOtherSessionFolders(
+  store: ProjectStore,
+  folder: string,
+  settings: ExportSettings,
+  sessionsInFolder: ProjectFolder["sessions"],
+): string[] {
+  const folderNames = new Set(sessionsInFolder.map((exportedSession) => exportedSession.folder.toLowerCase()));
+  return getSessionsExportedInto(store, folder, settings)
+    .filter(
+      ({ exportRecord }) =>
+        existsSync(exportRecord.folder) && !folderNames.has(basename(exportRecord.folder).toLowerCase()),
+    )
+    .map(({ exportRecord }) => basename(exportRecord.folder))
+    .sort();
 }
 
 /**
@@ -158,7 +207,7 @@ export async function writeProjectFolderTop(
     store.listSessions().flatMap((session) => store.listDevices(session.id).map((device) => device.personId)),
   );
   const projectFolder: ProjectFolder = {
-    name: store.getMeta("name") || "Projekt",
+    name: store.getMeta("project_name") || "Projekt",
     dataset: getProjectDataset(store),
     researchers: store.listPersons().flatMap((person) => (usedPersonIds.has(person.id) ? [person.name] : [])),
     sessions: sessionsInFolder,
@@ -242,53 +291,4 @@ export function createProjectFolderTopGuard(store: ProjectStore, folder: string,
     }
   };
   return { removeOutdatedTop, restoreTop };
-}
-
-/** The shared LIESMICH in `folder`; null if there is none, or one that Feldspur did not write for all sessions. */
-function findProjectReadmeHtml(folder: string): string | null {
-  try {
-    const html = readFileSync(join(folder, README_NAME), "utf8");
-    return html.slice(0, 2000).includes(PROJECT_README_MARK) ? html : null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Whether a shared LIESMICH says that the file next to it (metadata, copy of the project file) comes from the same
- * export. Without that it is the person's own, whatever its name.
- */
-const namesFile = (readmeHtml: string | null, fileName: string) =>
-  readmeHtml !== null && readmeHtml.includes(`<code>${escapeHtml(fileName)}</code>`);
-
-/** Whether a shared LIESMICH names one of these session folders, as a link or as plain text. */
-const namesSessionFolder = (readmeHtml: string, folderNames: readonly string[]) =>
-  folderNames.some((folderName) => readmeHtml.includes(`>${escapeHtml(folderName)}/<`));
-
-/** The sessions with an export in `folder`, whatever state it is in, each with its last one there. */
-const getSessionsExportedInto = (
-  store: ProjectStore,
-  folder: string,
-  settings: ExportSettings,
-): { session: FieldSession; exportRecord: ExportRecord }[] =>
-  store.listSessions().flatMap((session) => {
-    const exportRecord = findLastExportRecord(store, session.id, { ...settings, exportFolder: folder });
-    return exportRecord ? [{ session, exportRecord }] : [];
-  });
-
-/** Folders of other sessions from earlier runs: they stay, and the LIESMICH names them without describing them. */
-function getOtherSessionFolders(
-  store: ProjectStore,
-  folder: string,
-  settings: ExportSettings,
-  sessionsInFolder: ProjectFolder["sessions"],
-): string[] {
-  const folderNames = new Set(sessionsInFolder.map((exportedSession) => exportedSession.folder.toLowerCase()));
-  return getSessionsExportedInto(store, folder, settings)
-    .filter(
-      ({ exportRecord }) =>
-        existsSync(exportRecord.folder) && !folderNames.has(basename(exportRecord.folder).toLowerCase()),
-    )
-    .map(({ exportRecord }) => basename(exportRecord.folder))
-    .sort();
 }

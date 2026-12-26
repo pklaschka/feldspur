@@ -7,6 +7,17 @@ import { TIMELINE_COMMANDS } from "../commands.ts";
 /** How many confirmations with the mouse it takes before the hint on the keys shows. */
 const NEEDED_MOUSE_CONFIRMATION_COUNT = 3;
 
+/**
+ * The hint on the keys of the task “Zu entscheiden”, shown once: after three decisions or confirmations made with
+ * the mouse, and after “Verstanden” never again (remembered on this computer).
+ *
+ * @returns `isShown`; `countMouseConfirmation`, to call for each confirmation clicked with the mouse; `dismiss`.
+ */
+export function useDecisionKeyHint() {
+  const hint = useOneTimeHint("decisions-keys", NEEDED_MOUSE_CONFIRMATION_COUNT);
+  return { isShown: hint.isShown, countMouseConfirmation: hint.countOccasion, dismiss: hint.dismiss };
+}
+
 /** Properties of `DecisionKeyHint`. */
 export interface DecisionKeyHintProps {
   keyHint: ReturnType<typeof useDecisionKeyHint>;
@@ -37,15 +48,4 @@ export function DecisionKeyHint({ keyHint, className, onDismissed }: DecisionKey
       </Trans>
     </OneTimeHint>
   );
-}
-
-/**
- * The hint on the keys of the task “Zu entscheiden”, shown once: after three decisions or confirmations made with
- * the mouse, and after “Verstanden” never again (remembered on this computer).
- *
- * @returns `isShown`; `countMouseConfirmation`, to call for each confirmation clicked with the mouse; `dismiss`.
- */
-export function useDecisionKeyHint() {
-  const hint = useOneTimeHint("decisions-keys", NEEDED_MOUSE_CONFIRMATION_COUNT);
-  return { isShown: hint.isShown, countMouseConfirmation: hint.countOccasion, dismiss: hint.dismiss };
 }

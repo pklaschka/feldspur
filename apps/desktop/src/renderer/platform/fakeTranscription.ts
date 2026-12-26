@@ -32,6 +32,35 @@ const RECORDING_TRANSCRIPT_IMPORT_PREVIEW: RecordingTranscriptImportPreview = {
   hasSpeakers: false,
 };
 
+/** The lines a stand-in import adds: as many as the preview says, evenly between its first and last point. */
+function createImportedTranscriptLines(
+  sessionView: SessionView,
+  sourceId: string,
+  speaker: string,
+): TranscriptLineView[] {
+  const { transcriptLineCount, firstAtMediaMs, lastAtMediaMs } = RECORDING_TRANSCRIPT_IMPORT_PREVIEW;
+  const firstMediaMs = firstAtMediaMs ?? 0;
+  const stepDurationMs = ((lastAtMediaMs ?? firstMediaMs) - firstMediaMs) / Math.max(1, transcriptLineCount - 1);
+  const startPlainDateTimeMs =
+    sessionView.sources.find((source) => source.id === sourceId)?.startPlainDateTimeMs ?? null;
+  return Array.from({ length: transcriptLineCount }, (_, transcriptLineIndex) => {
+    const atMediaMs = Math.round(firstMediaMs + transcriptLineIndex * stepDurationMs);
+    return {
+      id: `imported-line-${transcriptLineIndex + 1}`,
+      sourceId,
+      atMediaMs,
+      plainDateTimeMs: startPlainDateTimeMs === null ? null : startPlainDateTimeMs + atMediaMs,
+      speaker,
+      text: `Importierte Zeile ${transcriptLineIndex + 1}`,
+      isUnreadImport: true,
+    };
+  });
+}
+
+/** Lines as the main process sends them: per recording by their point in it. */
+const sortTranscriptLines = (transcriptLines: TranscriptLineView[]) =>
+  transcriptLines.toSorted((a, b) => a.sourceId.localeCompare(b.sourceId) || a.atMediaMs - b.atMediaMs);
+
 /**
  * Builds the stand-ins on a session, to be spread into `createFakePlatform`:
  * `createFakePlatform({ ...createTranscriptionStandIns(getSession), … })`. Each call works on what the one before it
@@ -99,32 +128,3 @@ export function createTranscriptionStandIns(getSession: () => Promise<SessionVie
       })),
   };
 }
-
-/** The lines a stand-in import adds: as many as the preview says, evenly between its first and last point. */
-function createImportedTranscriptLines(
-  sessionView: SessionView,
-  sourceId: string,
-  speaker: string,
-): TranscriptLineView[] {
-  const { transcriptLineCount, firstAtMediaMs, lastAtMediaMs } = RECORDING_TRANSCRIPT_IMPORT_PREVIEW;
-  const firstMediaMs = firstAtMediaMs ?? 0;
-  const stepDurationMs = ((lastAtMediaMs ?? firstMediaMs) - firstMediaMs) / Math.max(1, transcriptLineCount - 1);
-  const startPlainDateTimeMs =
-    sessionView.sources.find((source) => source.id === sourceId)?.startPlainDateTimeMs ?? null;
-  return Array.from({ length: transcriptLineCount }, (_, transcriptLineIndex) => {
-    const atMediaMs = Math.round(firstMediaMs + transcriptLineIndex * stepDurationMs);
-    return {
-      id: `imported-line-${transcriptLineIndex + 1}`,
-      sourceId,
-      atMediaMs,
-      plainDateTimeMs: startPlainDateTimeMs === null ? null : startPlainDateTimeMs + atMediaMs,
-      speaker,
-      text: `Importierte Zeile ${transcriptLineIndex + 1}`,
-      isUnreadImport: true,
-    };
-  });
-}
-
-/** Lines as the main process sends them: per recording by their point in it. */
-const sortTranscriptLines = (transcriptLines: TranscriptLineView[]) =>
-  transcriptLines.toSorted((a, b) => a.sourceId.localeCompare(b.sourceId) || a.atMediaMs - b.atMediaMs);

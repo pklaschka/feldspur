@@ -5,6 +5,10 @@ import type { OverviewSession } from "../../shared/api.ts";
 import { Badge } from "../ui/index.ts";
 import styles from "./CalendarSessionFacts.module.css";
 
+/** Where a link to one of the session's rooms leads. */
+const getRoomLinkTarget = (sessionId: string, room: string) =>
+  ({ to: "/session/$sessionId/$room", params: { sessionId, room } }) as const;
+
 /**
  * The facts of a session: how many sources and lines of session transcript it has, then badges for what needs attention
  * (clocks not synced, sources far from the date) and for the state of the last export, each followed by a link to the
@@ -58,10 +62,6 @@ export function CalendarSessionFacts(props: { session: OverviewSession }) {
     </div>
   );
 }
-
-/** Where a link to one of the session's rooms leads. */
-const getRoomLinkTarget = (sessionId: string, room: string) =>
-  ({ to: "/session/$sessionId/$room", params: { sessionId, room } }) as const;
 
 /**
  * What in a session needs a look on its time axis, as badges (clocks not synced, sources far from the date), followed

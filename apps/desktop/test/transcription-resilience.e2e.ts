@@ -36,6 +36,17 @@ async function launch(): Promise<{ app: ElectronApplication; page: Page }> {
   return { app: startedApp, page: window };
 }
 
+/** The day of the recording: the day the session is created, so collecting asks nothing about other days. */
+const TODAY = Temporal.Now.plainDateISO().toString();
+const RECORDING_SECONDS = 30;
+
+/** Runs ffmpeg on a made-up input and gives the path of the file it wrote. */
+function createFile(fileName: string, input: string, more: string[] = []): string {
+  const path = join(materialFolder, fileName);
+  execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-f", "lavfi", "-i", input, ...more, path]);
+  return path;
+}
+
 /** A sound recording whose metadata and file date put it on the time axis at half past ten. */
 function createRecording(): string {
   const start = Temporal.PlainDateTime.from(`${TODAY}T10:30:00`).toZonedDateTime(Temporal.Now.timeZoneId());
@@ -47,17 +58,6 @@ function createRecording(): string {
   ]);
   const endEpochSeconds = start.epochMilliseconds / 1000 + RECORDING_SECONDS;
   utimesSync(path, endEpochSeconds, endEpochSeconds);
-  return path;
-}
-
-/** The day of the recording: the day the session is created, so collecting asks nothing about other days. */
-const TODAY = Temporal.Now.plainDateISO().toString();
-const RECORDING_SECONDS = 30;
-
-/** Runs ffmpeg on a made-up input and gives the path of the file it wrote. */
-function createFile(fileName: string, input: string, more: string[] = []): string {
-  const path = join(materialFolder, fileName);
-  execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-f", "lavfi", "-i", input, ...more, path]);
   return path;
 }
 

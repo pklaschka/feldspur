@@ -23,6 +23,8 @@ const NUDGE_STEP = 0.005;
 /** Below this difference two frames count as the same: rounding noise, a hundredth of a percent of the page. */
 const SAME_BOX_TOLERANCE = 1e-4;
 
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
 /**
  * The frame after a movement in the way `mode`.
  *
@@ -169,5 +171,3 @@ export function getExtraDiaryEntryFrameBox(
     page.rotationDegrees,
   );
 }
-
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));

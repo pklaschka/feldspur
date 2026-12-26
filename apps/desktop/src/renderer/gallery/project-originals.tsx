@@ -3,7 +3,7 @@
  * originals, everything in order after a full check, a check while it runs, what a search came to, and a project
  * without originals.
  */
-import type { OriginalsSearch, ProjectOriginals } from "../../shared/api.ts";
+import type { OriginalsSearchResult, ProjectOriginals } from "../../shared/api.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
 import { SESSION_ID } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
@@ -84,7 +84,7 @@ export const UNCHECKED: ProjectOriginals = {
 };
 
 /** A search in a new folder that found V-04 and passed over a file of the same name for V-05. */
-export const SEARCHED: OriginalsSearch = {
+export const SEARCHED: OriginalsSearchResult = {
   relinked: [{ label: "V-04", path: "/Volumes/Feld-SSD-neu/2026-09-14_Gehege/C0003.MP4" }],
   rejected: [{ label: "V-05", path: "/Volumes/Feld-SSD-neu/Kopien/C0004.MP4", reason: { kind: "checksum" } }],
   stillMissing: ["V-05"],
@@ -135,7 +135,7 @@ export const PROJECT_ORIGINALS_STATES: readonly GalleryState[] = [
       [{ click: "main section header button:nth-of-type(2)" }],
       showApp(ORIGINALS_PATH, {
         getProjectOriginals: async () => AT_RISK,
-        searchProjectOriginals: async () => ({ originals: AFTER_SEARCH, originalsSearch: SEARCHED }),
+        searchProjectOriginals: async () => ({ originals: AFTER_SEARCH, originalsSearchResult: SEARCHED }),
       }),
     ),
   },

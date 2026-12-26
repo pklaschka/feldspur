@@ -118,7 +118,7 @@ describe("moving one file from its menu", () => {
 
 describe("files of another day after collecting", () => {
   const TALLY = {
-    fileCountByKind: { photo: 3 },
+    fileCountBySourceKind: { photo: 3 },
     devices: 1,
     startPlainDateTimeMs: null,
     endPlainDateTimeMs: null,

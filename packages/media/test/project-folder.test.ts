@@ -20,7 +20,7 @@ const createSession = (dayNumber: number, patch: Partial<ProjectFolderSession> =
     date: `2026-09-1${3 + dayNumber}`,
     material: [
       {
-        kind: "video",
+        sourceKind: "video",
         device: "Kamera",
         files: dayNumber,
         durationMs: 60_000,
@@ -43,7 +43,7 @@ const createSession = (dayNumber: number, patch: Partial<ProjectFolderSession> =
   place: "Südstadt",
   marks: [
     {
-      kind: "video",
+      calendarMarkKind: "video",
       startPlainDateTimeMs: Date.parse(`2026-09-1${3 + dayNumber}T10:00:00Z`),
       endPlainDateTimeMs: Date.parse(`2026-09-1${3 + dayNumber}T10:01:00Z`),
     },

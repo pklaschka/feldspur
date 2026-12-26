@@ -66,14 +66,14 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     applyImport(store, id, await scanPaths([raw]));
     return id;
   };
-  const exportTo = async (id: string, out: string, settings: ProjectExportDefaults) => {
+  const exportTo = async (id: string, out: string, exportSettings: ProjectExportDefaults) => {
     const { webContents } = openExportWindow(setWindow);
     const job = {
       store,
       webContents,
       sessionId: id,
       targetExportFolder: out,
-      sessionExportOptions: { exportSettings: settings },
+      sessionExportOptions: { exportSettings },
     };
     const outcome = await runSessionExport(job);
     if (outcome.outcomeKind !== "written") throw new Error(`no export: ${JSON.stringify(outcome)}`);
@@ -114,13 +114,13 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     const { webContents } = openExportWindow(setWindow, (exportRun) => {
       if (exportRun?.exportProgress?.exportStep === "montageVideo") abortExport();
     });
-    const settings = { ...ALL, video: true };
+    const exportSettings = { ...ALL, video: true };
     const job = {
       store,
       webContents,
       sessionId: id,
       targetExportFolder: out,
-      sessionExportOptions: { exportSettings: settings },
+      sessionExportOptions: { exportSettings },
     };
     expect(await runSessionExport(job)).toMatchObject({ outcomeKind: "cancelled", targetExportFolder: out });
     expect(store.getExportRecord(id)).toMatchObject({ isIncomplete: true });
@@ -258,7 +258,7 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
         staleReasons: [],
         missingFileNames: [],
       });
-      expect(getMethodsSummary(store, id, lastExport.options).exported).toBe("current");
+      expect(getMethodsSummary(store, id, lastExport.exportSettings).exported).toBe("current");
     }
     // When: the second one is exported again, it stays in its folder
     expect((await exportTo(two, out, ALL)).folder).toBe(secondOutcome.folder);

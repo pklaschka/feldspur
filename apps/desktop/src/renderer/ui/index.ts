@@ -21,6 +21,7 @@ export { Kbd } from "./Kbd.tsx";
 export { Magnifier } from "./Magnifier.tsx";
 export { Lightbox } from "./Lightbox.tsx";
 export { CommandMenuItem, MenuButton, MenuGroup, MenuItem, MenuSeparator } from "./Menu.tsx";
+export { NoValue } from "./NoValue.tsx";
 export { Note, type NoteProps } from "./Note.tsx";
 export { OneTimeHint } from "./OneTimeHint.tsx";
 export { useOverflows } from "./overflow.ts";

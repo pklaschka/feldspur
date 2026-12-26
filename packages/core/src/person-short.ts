@@ -8,11 +8,6 @@ import type { Person } from "./model.ts";
 /** At most this many characters: the label stands in narrow places. */
 const SHORT_LENGTH = 4;
 
-/** The short label a person is shown with: the one entered, otherwise the initials of the name. */
-export function getPersonShort(person: Pick<Person, "name" | "short">): string {
-  return person.short || getInitials(person.name);
-}
-
 /**
  * The short label Feldspur suggests for a name: the initials of its words, such as “TB” for “Testperson B”.
  *
@@ -26,3 +21,8 @@ export function getInitials(name: string): string {
 
 /** At most `SHORT_LENGTH` characters, counted as people see them, so no letter is cut in half. */
 export const clipShort = (text: string) => [...text].slice(0, SHORT_LENGTH).join("");
+
+/** The short label a person is shown with: the one entered, otherwise the initials of the name. */
+export function getPersonShort(person: Pick<Person, "name" | "short">): string {
+  return person.short || getInitials(person.name);
+}

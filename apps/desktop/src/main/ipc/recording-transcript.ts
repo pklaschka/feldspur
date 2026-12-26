@@ -30,6 +30,47 @@ import { getSessionView } from "../view.ts";
 import { handle } from "./handle.ts";
 import { handleUndoableChange, handleSessionChange } from "./undoable.ts";
 
+/** Asks for a transcript file with the system's dialog; null if it was cancelled. */
+async function chooseRecordingTranscriptPath(): Promise<string | null> {
+  const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
+    title: getNativeText("importRecordingTranscript"),
+    properties: ["openFile"],
+    filters: [{ name: getNativeText("recordingTranscriptFiles"), extensions: RECORDING_TRANSCRIPT_EXTENSIONS }],
+  });
+  return dialogResult.canceled ? null : (dialogResult.filePaths[0] ?? null);
+}
+
+/** What a transcript file holds for a recording; without a path, the file is asked first. Imports nothing. */
+async function previewRecordingTranscriptImport(
+  sourceId: string,
+  path?: string,
+): ReturnType<FeldspurApi["previewRecordingTranscriptImport"]> {
+  const store = requireStore();
+  const chosenPath = path ?? (await chooseRecordingTranscriptPath());
+  if (chosenPath === null) return null;
+  const recordingTranscriptFile = await readRecordingTranscriptFile(chosenPath);
+  requireStillOpen(store);
+  return previewTranscriptLines(store, sourceId, recordingTranscriptFile);
+}
+
+/**
+ * Imports a transcript file into a recording. The file is read again, so what is imported is what it holds now; only
+ * the writing part is an undo step.
+ */
+async function importRecordingTranscript(
+  sourceId: string,
+  input: RecordingTranscriptImportInput,
+): ReturnType<FeldspurApi["importRecordingTranscript"]> {
+  const store = requireStore();
+  const { transcriptLines } = await readRecordingTranscriptFile(input.path);
+  requireStillOpen(store);
+  const { sessionId, ...importedCounts } = store.history.record(
+    RECORDING_TRANSCRIPT_IMPORT_STEP_LABEL[input.importMode],
+    () => importTranscriptLines(store, sourceId, transcriptLines, input),
+  );
+  return { sessionView: getSessionView(store, sessionId), ...importedCounts };
+}
+
 /** The labels of the steps that import a transcript, by how it joins the existing lines. */
 const RECORDING_TRANSCRIPT_IMPORT_STEP_LABEL = {
   append: ROOM_ANNOUNCED_STEP.recordingTranscriptImported,
@@ -87,45 +128,4 @@ export function registerRecordingTranscriptIpc(): void {
   handle(IPC.importRecordingTranscript, (_event, sourceId: string, input: RecordingTranscriptImportInput) =>
     importRecordingTranscript(sourceId, input),
   );
-}
-
-/** What a transcript file holds for a recording; without a path, the file is asked first. Imports nothing. */
-async function previewRecordingTranscriptImport(
-  sourceId: string,
-  path?: string,
-): ReturnType<FeldspurApi["previewRecordingTranscriptImport"]> {
-  const store = requireStore();
-  const chosenPath = path ?? (await chooseRecordingTranscriptPath());
-  if (chosenPath === null) return null;
-  const recordingTranscriptFile = await readRecordingTranscriptFile(chosenPath);
-  requireStillOpen(store);
-  return previewTranscriptLines(store, sourceId, recordingTranscriptFile);
-}
-
-/** Asks for a transcript file with the system's dialog; null if it was cancelled. */
-async function chooseRecordingTranscriptPath(): Promise<string | null> {
-  const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
-    title: getNativeText("importRecordingTranscript"),
-    properties: ["openFile"],
-    filters: [{ name: getNativeText("recordingTranscriptFiles"), extensions: RECORDING_TRANSCRIPT_EXTENSIONS }],
-  });
-  return dialogResult.canceled ? null : (dialogResult.filePaths[0] ?? null);
-}
-
-/**
- * Imports a transcript file into a recording. The file is read again, so what is imported is what it holds now; only
- * the writing part is an undo step.
- */
-async function importRecordingTranscript(
-  sourceId: string,
-  input: RecordingTranscriptImportInput,
-): ReturnType<FeldspurApi["importRecordingTranscript"]> {
-  const store = requireStore();
-  const { transcriptLines } = await readRecordingTranscriptFile(input.path);
-  requireStillOpen(store);
-  const { sessionId, ...importedCounts } = store.history.record(
-    RECORDING_TRANSCRIPT_IMPORT_STEP_LABEL[input.importMode],
-    () => importTranscriptLines(store, sourceId, transcriptLines, input),
-  );
-  return { sessionView: getSessionView(store, sessionId), ...importedCounts };
 }

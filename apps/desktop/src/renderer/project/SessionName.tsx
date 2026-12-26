@@ -13,48 +13,6 @@ import { useSessionMutations } from "./useSessionMutations.ts";
 import styles from "./SessionName.module.css";
 
 /**
- * The header's `h1` with the session's name. While the session is being renamed, a text field stands in its place:
- * Enter or leaving the field saves, Esc keeps the old name, and so does a name left empty. Right after the session was
- * created, its name, date and place stand there as fields (`NewSessionFields`); the header leaves out its own date and
- * place meanwhile (`useSessionActions().newSessionId`).
- */
-export function SessionName(props: { session: ProjectSession }) {
-  const { t } = useLingui();
-  const sessionActions = useSessionActions();
-  const { session } = props;
-  const isNaming = sessionActions.newSessionId === session.id;
-  const isRenaming = isNaming || sessionActions.renamingSessionId === session.id;
-  const { headingRef, handleKeyDown, handleBlur, markFinishedByKey } = useSessionRenaming(session, isRenaming);
-  if (isNaming) return <NewSessionFields session={session} onFinishedByKey={markFinishedByKey} />;
-  if (!isRenaming) {
-    return (
-      <h1 ref={headingRef} tabIndex={-1} className={styles.sessionName}>
-        {session.title}
-      </h1>
-    );
-  }
-  return (
-    <>
-      {/* The page keeps its heading while the name is a field. */}
-      <h1 data-visually-hidden>{session.title}</h1>
-      <TextInput
-        // eslint-disable-next-line jsx-a11y/no-autofocus -- the field appears because the person chose to rename
-        autoFocus
-        aria-label={t({
-          comment: "Name of the text field that replaces the session's name in the header while renaming",
-          message: "Name des Einsatzes",
-        })}
-        className={styles.renameInput}
-        defaultValue={session.title}
-        onFocus={(event) => event.currentTarget.select()}
-        onKeyDown={handleKeyDown}
-        onBlur={handleBlur}
-      />
-    </>
-  );
-}
-
-/**
  * Renaming a session in the header: saving the typed name, and focus after Enter or Esc, which goes to the heading that
  * takes the field's place.
  *
@@ -98,4 +56,46 @@ function useSessionRenaming(session: ProjectSession, isRenaming: boolean) {
     !isFinishedByKeyRef.current && finishRenaming(event.currentTarget.value);
   const markFinishedByKey = () => (isFinishedByKeyRef.current = true);
   return { headingRef, handleKeyDown, handleBlur, markFinishedByKey };
+}
+
+/**
+ * The header's `h1` with the session's name. While the session is being renamed, a text field stands in its place:
+ * Enter or leaving the field saves, Esc keeps the old name, and so does a name left empty. Right after the session was
+ * created, its name, date and place stand there as fields (`NewSessionFields`); the header leaves out its own date and
+ * place meanwhile (`useSessionActions().newSessionId`).
+ */
+export function SessionName(props: { session: ProjectSession }) {
+  const { t } = useLingui();
+  const sessionActions = useSessionActions();
+  const { session } = props;
+  const isNaming = sessionActions.newSessionId === session.id;
+  const isRenaming = isNaming || sessionActions.renamingSessionId === session.id;
+  const { headingRef, handleKeyDown, handleBlur, markFinishedByKey } = useSessionRenaming(session, isRenaming);
+  if (isNaming) return <NewSessionFields session={session} onFinishedByKey={markFinishedByKey} />;
+  if (!isRenaming) {
+    return (
+      <h1 ref={headingRef} tabIndex={-1} className={styles.sessionName}>
+        {session.title}
+      </h1>
+    );
+  }
+  return (
+    <>
+      {/* The page keeps its heading while the name is a field. */}
+      <h1 data-visually-hidden>{session.title}</h1>
+      <TextInput
+        // eslint-disable-next-line jsx-a11y/no-autofocus -- the field appears because the person chose to rename
+        autoFocus
+        aria-label={t({
+          comment: "Name of the text field that replaces the session's name in the header while renaming",
+          message: "Name des Einsatzes",
+        })}
+        className={styles.renameInput}
+        defaultValue={session.title}
+        onFocus={(event) => event.currentTarget.select()}
+        onKeyDown={handleKeyDown}
+        onBlur={handleBlur}
+      />
+    </>
+  );
 }

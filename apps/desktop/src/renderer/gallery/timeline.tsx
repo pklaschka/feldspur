@@ -126,7 +126,7 @@ const MANY_FILES_DURATION_MS = toMilliseconds({ hours: 8 });
 
 /** The files of one kind for the long day, one after the other from 08:00 on. */
 function createManySources(kind: keyof typeof MANY_FILES_BY_KIND): SourceView[] {
-  const templateSource = SESSION_VIEW.sources.find((source) => source.kind === kind)!;
+  const templateSource = SESSION_VIEW.sources.find((source) => source.sourceKind === kind)!;
   const { count, deviceId } = MANY_FILES_BY_KIND[kind];
   const stepDurationMs = MANY_FILES_DURATION_MS / count;
   return Array.from({ length: count }, (_, sourceIndex) => {

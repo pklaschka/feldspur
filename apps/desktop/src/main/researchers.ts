@@ -9,7 +9,7 @@ import { defineErrors, type ErrorsOf, defineInputError } from "@feldspur/core/er
 import { normalizeOrcid, isOrcidChecksumValid, parsePeople, getProjectDataset } from "@feldspur/media/dataset";
 import type { ResearcherInput, ResearcherView } from "../shared/api.ts";
 import { clipShort, getInitials, getPersonShort } from "@feldspur/core/person-short";
-import { findDominantKind } from "./view-devices.ts";
+import { findDominantSourceKind } from "./view-devices.ts";
 
 const E = defineErrors("main/researchers", {
   nameMissing: defineInputError(),
@@ -38,8 +38,38 @@ export function cleanResearcher(given: ResearcherInput): ResearcherInput {
 interface CarriedDevice {
   personId: string | null;
   label: string;
-  kind: SourceKind;
+  sourceKind: SourceKind;
   sessionTitle: string;
+}
+
+/** The devices of all sessions, in the order of the sessions. */
+function getCarriedDevices(store: ProjectStore): CarriedDevice[] {
+  return store.listSessions().flatMap((session) => {
+    const sources = store.listSources(session.id);
+    return store.listDevices(session.id).map((device) => ({
+      personId: device.personId,
+      label: device.label,
+      sourceKind: findDominantSourceKind(
+        sources.filter((source) => source.deviceId === device.id).map((source) => source.sourceKind),
+      ),
+      sessionTitle: session.title,
+    }));
+  });
+}
+
+/**
+ * Devices of one researcher as the list names them: a device is created anew in every session, so those with the same
+ * name and kind count as one, with the sessions it was carried in.
+ */
+function groupDevices(devices: CarriedDevice[]): ResearcherView["devices"] {
+  const groups = new Map<string, ResearcherView["devices"][number]>();
+  for (const { label, sourceKind, sessionTitle } of devices) {
+    const key = JSON.stringify([label, sourceKind]);
+    const group = groups.get(key) ?? { label, sourceKind, sessions: [] };
+    group.sessions.push(sessionTitle);
+    groups.set(key, group);
+  }
+  return [...groups.values()];
 }
 
 /**
@@ -65,32 +95,4 @@ export function getResearchers(store: ProjectStore): ResearcherView[] {
       devices: groupDevices(own),
     };
   });
-}
-
-/** The devices of all sessions, in the order of the sessions. */
-function getCarriedDevices(store: ProjectStore): CarriedDevice[] {
-  return store.listSessions().flatMap((session) => {
-    const sources = store.listSources(session.id);
-    return store.listDevices(session.id).map((device) => ({
-      personId: device.personId,
-      label: device.label,
-      kind: findDominantKind(sources.filter((source) => source.deviceId === device.id).map((source) => source.kind)),
-      sessionTitle: session.title,
-    }));
-  });
-}
-
-/**
- * Devices of one researcher as the list names them: a device is created anew in every session, so those with the same
- * name and kind count as one, with the sessions it was carried in.
- */
-function groupDevices(devices: CarriedDevice[]): ResearcherView["devices"] {
-  const groups = new Map<string, ResearcherView["devices"][number]>();
-  for (const { label, kind, sessionTitle } of devices) {
-    const key = JSON.stringify([label, kind]);
-    const group = groups.get(key) ?? { label, kind, sessions: [] };
-    group.sessions.push(sessionTitle);
-    groups.set(key, group);
-  }
-  return [...groups.values()];
 }

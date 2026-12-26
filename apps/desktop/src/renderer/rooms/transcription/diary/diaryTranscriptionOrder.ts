@@ -26,11 +26,17 @@ const DIARY_TRANSCRIPTION_GROUPS = {
 type DiaryTranscriptionGroup = keyof typeof DIARY_TRANSCRIPTION_GROUPS;
 
 /** Whether an entry is a context item (it stands in the session transcript without a time). */
-export const isContextDiaryEntry = (diaryEntry: DiaryEntryView) => diaryEntry.kind === "context";
+export const isContextDiaryEntry = (diaryEntry: DiaryEntryView) => diaryEntry.diaryEntryKind === "context";
 
 /** Whether an entry is a context item that is only a text, without a scan (“Kontext schreiben, ohne Scan”). */
 export const isContextTextWithoutScan = (diaryEntry: DiaryEntryView) =>
   isContextDiaryEntry(diaryEntry) && diaryEntry.frames.length === 0;
+
+function getDiaryTranscriptionGroup(diaryEntry: DiaryEntryView): DiaryTranscriptionGroup {
+  const hasFrame = diaryEntry.frames.length > 0;
+  if (isContextDiaryEntry(diaryEntry)) return hasFrame ? "framedContext" : "contextWithoutScan";
+  return hasFrame ? "framedDiaryEntry" : "diaryEntryWithoutScan";
+}
 
 /**
  * All diary entries and context items with an entry, in the order typing up leads through them: the entries on scans
@@ -63,6 +69,12 @@ export function getDiaryTranscriptionOrder(sessionView: Pick<SessionView, "diary
     .toSorted((a, b) => compareSortKeys(a.sortKey, b.sortKey))
     .map(({ diaryEntry }) => diaryEntry);
 }
+
+/**
+ * Whether an item has to be typed up before the diary counts as done: every entry, and every context item framed on a
+ * scan. A context text without a scan is written, not typed up.
+ */
+const isCountedForDone = (diaryEntry: DiaryEntryView) => !isContextTextWithoutScan(diaryEntry);
 
 /** The items that still wait to be typed up, in order. */
 export function getUntranscribedDiaryEntries(diaryTranscriptionOrder: readonly DiaryEntryView[]): DiaryEntryView[] {
@@ -144,15 +156,3 @@ export function getDiaryEntryPlaceOnScan(
     diaryEntryCountOnScan: diaryEntriesOfScan.length,
   };
 }
-
-function getDiaryTranscriptionGroup(diaryEntry: DiaryEntryView): DiaryTranscriptionGroup {
-  const hasFrame = diaryEntry.frames.length > 0;
-  if (isContextDiaryEntry(diaryEntry)) return hasFrame ? "framedContext" : "contextWithoutScan";
-  return hasFrame ? "framedDiaryEntry" : "diaryEntryWithoutScan";
-}
-
-/**
- * Whether an item has to be typed up before the diary counts as done: every entry, and every context item framed on a
- * scan. A context text without a scan is written, not typed up.
- */
-const isCountedForDone = (diaryEntry: DiaryEntryView) => !isContextTextWithoutScan(diaryEntry);

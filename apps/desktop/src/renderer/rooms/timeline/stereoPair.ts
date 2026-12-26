@@ -82,7 +82,7 @@ export function getStereoPairSide(source: SourceView, startMediaMs: number): Ste
     sourceId: source.id,
     label: source.label,
     deviceLabel: source.deviceLabel,
-    isVideo: source.kind === "video",
+    isVideo: source.sourceKind === "video",
     startMediaMs,
     startPlainDateTimeMs: source.startPlainDateTimeMs,
     appliedVolume: getAppliedVolumeOfSource(source),
@@ -184,6 +184,21 @@ export async function startPlayers(
   for (const player of [leftPlayer, rightPlayer]) void player.play().catch(() => {});
 }
 
+/** Resolves once the player has reached its new position and holds enough to play on, or the start is called off. */
+function whenPlayable(player: HTMLMediaElement, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const check = () => {
+      if (!signal.aborted && (player.seeking || player.readyState < HTMLMediaElement.HAVE_FUTURE_DATA)) return;
+      for (const type of ["canplay", "seeked"] as const) player.removeEventListener(type, check);
+      signal.removeEventListener("abort", check);
+      resolve();
+    };
+    for (const type of ["canplay", "seeked"] as const) player.addEventListener(type, check);
+    signal.addEventListener("abort", check);
+    check();
+  });
+}
+
 /**
  * Whether the two sounding players drifted apart, further than the ear lets pass (one stalled for its file, say).
  * Both run on the same `AudioContext`, so a drift comes from such a stall, not from running at different speeds.
@@ -216,19 +231,4 @@ export function getPointsInStep(leftPlayer: HTMLMediaElement, pair: StereoPair) 
 /** Puts a player at a point of its file, in ms from its start. */
 export function setPlayerTime(player: HTMLMediaElement, mediaMs: number): void {
   player.currentTime = mediaMs / SECOND_DURATION_MS;
-}
-
-/** Resolves once the player has reached its new position and holds enough to play on, or the start is called off. */
-function whenPlayable(player: HTMLMediaElement, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve) => {
-    const check = () => {
-      if (!signal.aborted && (player.seeking || player.readyState < HTMLMediaElement.HAVE_FUTURE_DATA)) return;
-      for (const type of ["canplay", "seeked"] as const) player.removeEventListener(type, check);
-      signal.removeEventListener("abort", check);
-      resolve();
-    };
-    for (const type of ["canplay", "seeked"] as const) player.addEventListener(type, check);
-    signal.addEventListener("abort", check);
-    check();
-  });
 }

@@ -65,6 +65,13 @@ export function getRecordingListItems(
   });
 }
 
+/**
+ * Whether a recording still waits for its first line: it has none and its original is there. A recording whose
+ * original is missing says “Original fehlt” instead and is not counted, as in the design.
+ */
+const isWithoutTranscriptLines = (recordingListItem: RecordingListItem) =>
+  recordingListItem.transcriptLineCount === 0 && !recordingListItem.isOriginalMissing;
+
 /** How many recordings have no line yet (“2 noch ohne Zeilen”). */
 export const countRecordingsWithoutTranscriptLines = (recordingListItems: readonly RecordingListItem[]) =>
   recordingListItems.filter(isWithoutTranscriptLines).length;
@@ -124,7 +131,7 @@ export function getDiaryListItems(
     };
   };
   const scanItems = sessionView.sources
-    .filter((source) => source.kind === "diary" && !source.mainImageId)
+    .filter((source) => source.sourceKind === "diary" && !source.mainImageId)
     .map((scan) => createDiaryListItem(scan));
   const withoutScanItem = createDiaryListItem(null);
   return withoutScanItem.diaryEntries.length > 0 ? [...scanItems, withoutScanItem] : scanItems;
@@ -155,10 +162,3 @@ export const getPhotoSubjectListItems = (
     photoSubject,
     photoCount: getPhotosOfSubject(sessionView, photoSubject).length,
   }));
-
-/**
- * Whether a recording still waits for its first line: it has none and its original is there. A recording whose
- * original is missing says “Original fehlt” instead and is not counted, as in the design.
- */
-const isWithoutTranscriptLines = (recordingListItem: RecordingListItem) =>
-  recordingListItem.transcriptLineCount === 0 && !recordingListItem.isOriginalMissing;

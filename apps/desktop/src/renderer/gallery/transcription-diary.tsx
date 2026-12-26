@@ -85,7 +85,7 @@ const VIEW_WITH_MANY_REFS: SessionView = (() => {
     ...DIARY_TRANSCRIPTION_VIEW.context[0]!,
     key: `entry:e-extra-context-${index}`,
     diaryEntryId: `e-extra-context-${index}`,
-    position: index + 3,
+    contextPosition: index + 3,
     title: `Standliste ${2019 + index}`,
   }));
   const context = [
@@ -109,7 +109,7 @@ function getViewWithExtraDiaryEntries(extraDiaryEntryCount: number): SessionView
     ...openDiaryEntry,
     id: `e-extra-${index}`,
     diaryEntryNumberInSession: openDiaryEntry.diaryEntryNumberInSession + index + 1,
-    mode: index < 12 ? ("full" as const) : index % 9 === 0 ? ("scan" as const) : ("short" as const),
+    diaryEntryMode: index < 12 ? ("full" as const) : index % 9 === 0 ? ("scan" as const) : ("short" as const),
     shortText: "Gespräch über den neuen Standplan.",
     isTranscribed: index !== 25,
   }));
@@ -177,7 +177,7 @@ export const TRANSCRIPTION_DIARY_STATES: readonly GalleryState[] = [
     title: "Diary transcription sheet of an entry kept as “Nur Scan”: no text field",
     render: showSheet(
       getViewWithChangedDiaryEntries(DIARY_TRANSCRIPTION_VIEW, {
-        [OPEN_DIARY_ENTRY_ID]: { diaryMode: "scan", fullText: "" },
+        [OPEN_DIARY_ENTRY_ID]: { diaryEntryMode: "scan", fullText: "" },
       }),
     ),
   },

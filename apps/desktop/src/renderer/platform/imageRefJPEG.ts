@@ -51,28 +51,6 @@ const MAX_PDF_PAGE_WIDTH_PX = 2400;
 const JPEG_QUALITY = 0.88;
 
 /**
- * Draws an image of the session transcript (`ImageRef`) as JPEG: the whole photo or scan page, or the part its frame
- * encloses, on white where the original is transparent. Only a few are drawn at once, the others wait for their turn.
- *
- * @returns The bytes of the JPEG in a buffer of their own, so `bytes.buffer` can be handed over with `postMessage`.
- * @throws When the original cannot be read, is no picture Chromium knows (HEIC, TIFF), or the PDF has no such page.
- */
-export const renderImageRefJPEG = (
-  imageRef: ImageRef,
-  options: ImageRefJPEGOptions,
-): Promise<Uint8Array<ArrayBuffer>> =>
-  runWhenItsTurn(() => {
-    const endSignals = [
-      ...(options.abortSignal ? [options.abortSignal] : []),
-      ...(options.timeLimitDurationMs === undefined ? [] : [AbortSignal.timeout(options.timeLimitDurationMs)]),
-    ];
-    const signal = AbortSignal.any(endSignals);
-    // Decoding a photo, writing the JPEG and opening a PDF do not listen to a signal: whoever waits is told at once, and
-    // the next picture gets its turn, even if one of them never came back.
-    return Promise.race([rejectWhenAborted(signal), drawImageRefJPEG(imageRef, options, signal)]);
-  });
-
-/**
  * How many pictures are drawn at once: many come into sight together (a jump in the text), and each is held whole while
  * it is drawn.
  */
@@ -92,36 +70,6 @@ async function runWhenItsTurn<Result>(drawPicture: () => Promise<Result>): Promi
     if (letNextStart) letNextStart();
     else runningPictureCount--;
   }
-}
-
-/** Never resolves; rejects with the signal's reason as soon as it is aborted. */
-const rejectWhenAborted = (signal: AbortSignal): Promise<never> =>
-  new Promise((_, reject) => {
-    if (signal.aborted) reject(signal.reason);
-    else signal.addEventListener("abort", () => reject(signal.reason), { once: true });
-  });
-
-/** Does what `renderImageRefJPEG` says, once it is this picture's turn. */
-async function drawImageRefJPEG(
-  imageRef: ImageRef,
-  options: ImageRefJPEGOptions,
-  signal: AbortSignal,
-): Promise<Uint8Array<ArrayBuffer>> {
-  signal.throwIfAborted();
-  const imagePart: ImagePart = imageRef.diaryEntryFrame ?? WHOLE_IMAGE;
-  const picture = options.isPDF
-    ? await drawPDFPage(imageRef, imagePart, options, signal)
-    : await loadImage(options.mediaAddress, signal);
-  let canvas: OffscreenCanvas;
-  try {
-    signal.throwIfAborted();
-    canvas = copyImagePart(picture, imagePart, options.maxWidthPx);
-  } finally {
-    picture.release();
-  }
-  const jpegBlob = await canvas.convertToBlob({ type: "image/jpeg", quality: JPEG_QUALITY });
-  signal.throwIfAborted();
-  return new Uint8Array(await jpegBlob.arrayBuffer());
 }
 
 /**
@@ -154,6 +102,9 @@ async function drawPDFPage(
   };
 }
 
+/** Even, so the picture can also go into a video; never 0, however flat the frame is. */
+const toEvenPx = (sizePx: number) => Math.max(2, roundToMultiple(sizePx, 2));
+
 /** Copies a part of a picture onto a canvas of its own, on white, at most `maxWidthPx` wide. */
 function copyImagePart(picture: LoadedPicture, imagePart: ImagePart, maxWidthPx: number): OffscreenCanvas {
   const partWidthPx = picture.widthPx * imagePart.width;
@@ -178,5 +129,54 @@ function copyImagePart(picture: LoadedPicture, imagePart: ImagePart, maxWidthPx:
   return canvas;
 }
 
-/** Even, so the picture can also go into a video; never 0, however flat the frame is. */
-const toEvenPx = (sizePx: number) => Math.max(2, roundToMultiple(sizePx, 2));
+/**
+ * Draws an image of the session transcript (`ImageRef`) as JPEG: the whole photo or scan page, or the part its frame
+ * encloses, on white where the original is transparent. Only a few are drawn at once, the others wait for their turn.
+ *
+ * @returns The bytes of the JPEG in a buffer of their own, so `bytes.buffer` can be handed over with `postMessage`.
+ * @throws When the original cannot be read, is no picture Chromium knows (HEIC, TIFF), or the PDF has no such page.
+ */
+export const renderImageRefJPEG = (
+  imageRef: ImageRef,
+  options: ImageRefJPEGOptions,
+): Promise<Uint8Array<ArrayBuffer>> =>
+  runWhenItsTurn(() => {
+    const endSignals = [
+      ...(options.abortSignal ? [options.abortSignal] : []),
+      ...(options.timeLimitDurationMs === undefined ? [] : [AbortSignal.timeout(options.timeLimitDurationMs)]),
+    ];
+    const signal = AbortSignal.any(endSignals);
+    // Decoding a photo, writing the JPEG and opening a PDF do not listen to a signal: whoever waits is told at once, and
+    // the next picture gets its turn, even if one of them never came back.
+    return Promise.race([rejectWhenAborted(signal), drawImageRefJPEG(imageRef, options, signal)]);
+  });
+
+/** Never resolves; rejects with the signal's reason as soon as it is aborted. */
+const rejectWhenAborted = (signal: AbortSignal): Promise<never> =>
+  new Promise((_, reject) => {
+    if (signal.aborted) reject(signal.reason);
+    else signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+  });
+
+/** Does what `renderImageRefJPEG` says, once it is this picture's turn. */
+async function drawImageRefJPEG(
+  imageRef: ImageRef,
+  options: ImageRefJPEGOptions,
+  signal: AbortSignal,
+): Promise<Uint8Array<ArrayBuffer>> {
+  signal.throwIfAborted();
+  const imagePart: ImagePart = imageRef.diaryEntryFrame ?? WHOLE_IMAGE;
+  const picture = options.isPDF
+    ? await drawPDFPage(imageRef, imagePart, options, signal)
+    : await loadImage(options.mediaAddress, signal);
+  let canvas: OffscreenCanvas;
+  try {
+    signal.throwIfAborted();
+    canvas = copyImagePart(picture, imagePart, options.maxWidthPx);
+  } finally {
+    picture.release();
+  }
+  const jpegBlob = await canvas.convertToBlob({ type: "image/jpeg", quality: JPEG_QUALITY });
+  signal.throwIfAborted();
+  return new Uint8Array(await jpegBlob.arrayBuffer());
+}

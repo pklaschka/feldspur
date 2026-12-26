@@ -41,6 +41,31 @@ const TILE_STATE_TEXTS = {
 /** How many tiles stand in a row once there are more than that: then they are narrow and carry no number. */
 const NARROW_TILE_COUNT_PER_ROW = 50;
 
+/** How much of an entry's text the tooltip of its tile shows, in characters. */
+const TOOLTIP_TEXT_LENGTH = 80;
+
+/** The beginning of the text an entry stands with in the session transcript; empty for “Nur Scan”. */
+function getTextBeginning({ diaryEntryMode, shortText, fullText }: DiaryEntryView): string {
+  const text = diaryEntryMode === "scan" ? "" : diaryEntryMode === "short" ? shortText : fullText;
+  return text.length > TOOLTIP_TEXT_LENGTH ? `${text.slice(0, TOOLTIP_TEXT_LENGTH).trimEnd()}…` : text;
+}
+
+/** ← and → move the focus from tile to tile, Home and End to the first and last. */
+function moveTileFocus(event: KeyboardEvent<HTMLElement>): void {
+  const tileButtons = [...event.currentTarget.querySelectorAll<HTMLElement>("button")];
+  const focusedIndex = tileButtons.findIndex((tileButton) => tileButton === document.activeElement);
+  const targetIndexByKey: Partial<Record<string, number>> = {
+    ArrowLeft: focusedIndex - 1,
+    ArrowRight: focusedIndex + 1,
+    Home: 0,
+    End: tileButtons.length - 1,
+  };
+  const targetIndex = targetIndexByKey[event.key];
+  if (targetIndex === undefined || event.altKey || event.ctrlKey || event.metaKey) return;
+  event.preventDefault();
+  tileButtons[targetIndex]?.focus();
+}
+
 /** Properties of `DiaryEntryTileStrip`. */
 export interface DiaryEntryTileStripProps {
   sessionView: SessionView;
@@ -105,22 +130,6 @@ export function DiaryEntryTileStrip(props: DiaryEntryTileStripProps) {
   );
 }
 
-/** ← and → move the focus from tile to tile, Home and End to the first and last. */
-function moveTileFocus(event: KeyboardEvent<HTMLElement>): void {
-  const tileButtons = [...event.currentTarget.querySelectorAll<HTMLElement>("button")];
-  const focusedIndex = tileButtons.findIndex((tileButton) => tileButton === document.activeElement);
-  const targetIndexByKey: Partial<Record<string, number>> = {
-    ArrowLeft: focusedIndex - 1,
-    ArrowRight: focusedIndex + 1,
-    Home: 0,
-    End: tileButtons.length - 1,
-  };
-  const targetIndex = targetIndexByKey[event.key];
-  if (targetIndex === undefined || event.altKey || event.ctrlKey || event.metaKey) return;
-  event.preventDefault();
-  tileButtons[targetIndex]?.focus();
-}
-
 /** What the strip is called for screen readers, by which entries stand in it. */
 function useTileStripName(diaryEntry: DiaryEntryView): string {
   const { t } = useLingui();
@@ -179,15 +188,6 @@ function TileButton(props: {
       {!props.isNarrow && tileLabel}
     </button>
   );
-}
-
-/** How much of an entry's text the tooltip of its tile shows, in characters. */
-const TOOLTIP_TEXT_LENGTH = 80;
-
-/** The beginning of the text an entry stands with in the session transcript; empty for “Nur Scan”. */
-function getTextBeginning({ diaryMode, shortText, fullText }: DiaryEntryView): string {
-  const text = diaryMode === "scan" ? "" : diaryMode === "short" ? shortText : fullText;
-  return text.length > TOOLTIP_TEXT_LENGTH ? `${text.slice(0, TOOLTIP_TEXT_LENGTH).trimEnd()}…` : text;
 }
 
 /** What the fillings mean and how many tiles have each (“12 Volltext, 20 Kurzform”); states nothing is in are left out. */

@@ -14,6 +14,42 @@ import { ExportBlockedNote, StatusCard, StatusCardActions, StatusCardNote } from
 type FailedOutcome = Extract<SessionExportOutcome, { outcomeKind: "failed" }>;
 
 /**
+ * The sentence of a failure about space, in the words of `errors/texts`. A drive that filled up while the montage video
+ * was written says so with the missing amount, where the main process could work it out.
+ */
+function SpaceFailureSentence(props: { failedOutcome: FailedOutcome }) {
+  const { i18n } = useLingui();
+  const { error, missingBytes } = props.failedOutcome;
+  const shownError =
+    error.code === DISK_FULL_CODE && missingBytes !== null
+      ? { ...error, code: NOT_ENOUGH_SPACE_CODE, params: { missingBytes, forWhat: "montageVideo" } }
+      : error;
+  return <p>{getShownError(restoreFromWire(shownError), i18n).title}</p>;
+}
+
+/** How much of the export lies in the folder, and that the project is untouched. */
+function WrittenFilesNote(props: { failedOutcome: FailedOutcome }) {
+  const fileCount = props.failedOutcome.exportFiles.length;
+  const writtenFileCount = props.failedOutcome.exportFiles.filter(isExportFileInFolder).length;
+  return (
+    <StatusCardNote>
+      {writtenFileCount === 0 ? (
+        <Trans comment="Room “Ausgabe”, card of a failed export when nothing was written">
+          Es wurde noch nichts in den Ordner geschrieben. Am Projekt hat sich nichts geändert.
+        </Trans>
+      ) : (
+        <Plural
+          comment="Room “Ausgabe”, card of a failed export; #, {fileCount}: how many files were written of how many"
+          value={writtenFileCount}
+          one={`# von ${fileCount} Dateien liegt schon im Ordner. Am Projekt hat sich nichts geändert.`}
+          other={`# von ${fileCount} Dateien liegen schon im Ordner. Am Projekt hat sich nichts geändert.`}
+        />
+      )}
+    </StatusCardNote>
+  );
+}
+
+/**
  * The card of a failed export (design `ordner-fehler`), with a border in the bad colour and read out when it appears:
  * “Die Ausgabe ist nicht fertig geworden.”, the reason in the words of the error (for lack of space only the sentence,
  * otherwise also its details), how many files already lie in the folder, and the ways out one below the other, which
@@ -87,40 +123,4 @@ export function useFailureReason(sessionExportOutcome: SessionExportOutcome | nu
     comment: "Room “Ausgabe”, list of files, behind “nicht geschrieben”; {missingSize}: like “1,2 GB”",
     message: `${missingSize} Platz fehlen`,
   });
-}
-
-/**
- * The sentence of a failure about space, in the words of `errors/texts`. A drive that filled up while the montage video
- * was written says so with the missing amount, where the main process could work it out.
- */
-function SpaceFailureSentence(props: { failedOutcome: FailedOutcome }) {
-  const { i18n } = useLingui();
-  const { error, missingBytes } = props.failedOutcome;
-  const shownError =
-    error.code === DISK_FULL_CODE && missingBytes !== null
-      ? { ...error, code: NOT_ENOUGH_SPACE_CODE, params: { missingBytes, forWhat: "montageVideo" } }
-      : error;
-  return <p>{getShownError(restoreFromWire(shownError), i18n).title}</p>;
-}
-
-/** How much of the export lies in the folder, and that the project is untouched. */
-function WrittenFilesNote(props: { failedOutcome: FailedOutcome }) {
-  const fileCount = props.failedOutcome.exportFiles.length;
-  const writtenFileCount = props.failedOutcome.exportFiles.filter(isExportFileInFolder).length;
-  return (
-    <StatusCardNote>
-      {writtenFileCount === 0 ? (
-        <Trans comment="Room “Ausgabe”, card of a failed export when nothing was written">
-          Es wurde noch nichts in den Ordner geschrieben. Am Projekt hat sich nichts geändert.
-        </Trans>
-      ) : (
-        <Plural
-          comment="Room “Ausgabe”, card of a failed export; #, {fileCount}: how many files were written of how many"
-          value={writtenFileCount}
-          one={`# von ${fileCount} Dateien liegt schon im Ordner. Am Projekt hat sich nichts geändert.`}
-          other={`# von ${fileCount} Dateien liegen schon im Ordner. Am Projekt hat sich nichts geändert.`}
-        />
-      )}
-    </StatusCardNote>
-  );
 }

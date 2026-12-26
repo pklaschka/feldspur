@@ -6,6 +6,14 @@ import { toPlainDateString } from "@feldspur/core/time";
 import { formatDay } from "../i18n/index.ts";
 import { toHourMinutePlainTimeString, type AxisRange } from "./axisRange.ts";
 
+/** Whether a stretch of time begins on one day and ends on another. */
+const isAcrossDays = ({ startPlainDateTimeMs, endPlainDateTimeMs }: AxisRange) =>
+  toPlainDateString(startPlainDateTimeMs) !== toPlainDateString(endPlainDateTimeMs);
+
+/** The day of a moment without its year: “14.09.”. */
+export const formatDayOfMoment = (plainDateTimeMs: number, locale: string) =>
+  formatDay(toPlainDateString(plainDateTimeMs), locale);
+
 /**
  * A moment of a session as its hours and minutes, with the day in front if the session's content lies on several. Day
  * and time stay on one line (a no-break space).
@@ -18,11 +26,3 @@ export function formatMoment(plainDateTimeMs: number, contentRange: AxisRange, l
     ? `${formatDayOfMoment(plainDateTimeMs, locale)}\u00a0${plainTimeString}`
     : plainTimeString;
 }
-
-/** The day of a moment without its year: “14.09.”. */
-export const formatDayOfMoment = (plainDateTimeMs: number, locale: string) =>
-  formatDay(toPlainDateString(plainDateTimeMs), locale);
-
-/** Whether a stretch of time begins on one day and ends on another. */
-const isAcrossDays = ({ startPlainDateTimeMs, endPlainDateTimeMs }: AxisRange) =>
-  toPlainDateString(startPlainDateTimeMs) !== toPlainDateString(endPlainDateTimeMs);

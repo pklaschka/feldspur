@@ -8,6 +8,17 @@ import { createMontageOverlayPainter } from "./montageOverlay.ts";
 import { getOverlayStyle } from "./overlayStyle.ts";
 
 /**
+ * Loads the app's typeface for every character the overlays write: a canvas does not wait for a font, and each script
+ * (Latin, Greek, Cyrillic) is a file of its own that is loaded only once one of its characters is asked for.
+ */
+async function loadOverlayFont(overlayHeader: OverlayHeader, overlayFrames: readonly OverlayFrame[]): Promise<void> {
+  const allTexts = JSON.stringify([overlayHeader, overlayFrames]);
+  // The font belongs to the app. Should it be gone nevertheless, the overlays in the system's typeface are worth more
+  // than an export that stops.
+  await document.fonts.load(`16px ${getOverlayStyle().fontFamily}`, allTexts).catch(() => {});
+}
+
+/**
  * Draws the overlays of the montage video (`createMontageOverlayPainter`), each as a PNG of the size of the montage
  * frame, transparent where the videos show.
  *
@@ -31,15 +42,4 @@ export async function renderMontageOverlayPNGs(
     overlayPNGs.push(new Uint8Array(await pngBlob.arrayBuffer()));
   }
   return overlayPNGs;
-}
-
-/**
- * Loads the app's typeface for every character the overlays write: a canvas does not wait for a font, and each script
- * (Latin, Greek, Cyrillic) is a file of its own that is loaded only once one of its characters is asked for.
- */
-async function loadOverlayFont(overlayHeader: OverlayHeader, overlayFrames: readonly OverlayFrame[]): Promise<void> {
-  const allTexts = JSON.stringify([overlayHeader, overlayFrames]);
-  // The font belongs to the app. Should it be gone nevertheless, the overlays in the system's typeface are worth more
-  // than an export that stops.
-  await document.fonts.load(`16px ${getOverlayStyle().fontFamily}`, allTexts).catch(() => {});
 }

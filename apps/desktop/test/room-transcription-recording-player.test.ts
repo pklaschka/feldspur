@@ -24,7 +24,7 @@ const OTHER_RECORDING: PlayableRecording = {
   appliedVolume: null,
 };
 const SESSION: RecordingPlayerSession = {
-  durationMs: DURATION_MS,
+  recordingDurationMs: DURATION_MS,
   startPlainDateTimeMs: START_PLAIN_DATE_TIME_MS,
   isOriginalMissing: false,
   appliedVolume: null,
@@ -76,14 +76,6 @@ function runFrame(): void {
   for (const frame of frames) frame(0);
 }
 
-/** A player whose medium is attached and ready. */
-function createReadyPlayer(options: Partial<RecordingMediaPlayerOptions> = {}) {
-  const created = createPlayer(options);
-  created.player.attach(asMediaElement(created.medium));
-  created.medium.becomeReady();
-  return created;
-}
-
 function createPlayer(options: Partial<RecordingMediaPlayerOptions> = {}) {
   const audioSourceSounds: StandInMedium[] = [];
   const reportPlainDateTimeMs = vi.fn();
@@ -105,6 +97,14 @@ function createPlayer(options: Partial<RecordingMediaPlayerOptions> = {}) {
   });
   const medium = new StandInMedium();
   return { player, medium, audioSourceSounds, reportPlainDateTimeMs };
+}
+
+/** A player whose medium is attached and ready. */
+function createReadyPlayer(options: Partial<RecordingMediaPlayerOptions> = {}) {
+  const created = createPlayer(options);
+  created.player.attach(asMediaElement(created.medium));
+  created.medium.becomeReady();
+  return created;
 }
 
 describe("player of the open recording", () => {
@@ -172,11 +172,11 @@ describe("player of the open recording", () => {
     });
 
     it("takes the length from the medium where the session does not know it", () => {
-      const { player, medium } = createPlayer({ session: { ...SESSION, durationMs: null } });
-      expect(player.getSnapshot().durationMs).toBe(0);
+      const { player, medium } = createPlayer({ session: { ...SESSION, recordingDurationMs: null } });
+      expect(player.getSnapshot().recordingDurationMs).toBe(0);
       player.attach(asMediaElement(medium));
       medium.becomeReady();
-      expect(player.getSnapshot().durationMs).toBe(DURATION_MS);
+      expect(player.getSnapshot().recordingDurationMs).toBe(DURATION_MS);
     });
 
     it("stops and is loading again once the medium is taken away, and can be attached again", () => {

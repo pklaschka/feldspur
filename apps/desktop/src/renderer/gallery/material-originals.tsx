@@ -2,7 +2,7 @@
  * States of the gallery for the originals in the room “Material”: missing and changed originals, a
  * check while it runs and after it found everything in order, and what a search in a folder came to.
  */
-import type { FileCheckRun, OriginalsSearch } from "../../shared/api.ts";
+import type { FileCheckRun, OriginalsSearchResult } from "../../shared/api.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
 import { SESSION_ID, SESSION_VIEW } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
@@ -32,7 +32,7 @@ const ONE_CHANGED = {
   ),
 };
 /** A search that found V-04 and passed over a file of the same name for V-05. */
-const SEARCHED: OriginalsSearch = {
+const SEARCHED: OriginalsSearchResult = {
   relinked: [{ label: "V-04", path: "/Volumes/Feld-SSD-neu/2026-09-14_Markt/C0003.MP4" }],
   rejected: [{ label: "V-05", path: "/Volumes/Feld-SSD-neu/Kopien/C0004.MP4", reason: { kind: "checksum" } }],
   stillMissing: ["V-05"],
@@ -78,7 +78,7 @@ export const ORIGINALS_STATES: readonly GalleryState[] = [
     render: showAfterSteps(
       [{ click: SEARCH_SELECTOR }],
       showApp(ROOM, {
-        searchOriginals: async () => ({ sessionView: AFTER_SEARCH, originalsSearch: SEARCHED }),
+        searchOriginals: async () => ({ sessionView: AFTER_SEARCH, originalsSearchResult: SEARCHED }),
       }),
     ),
   },

@@ -28,6 +28,23 @@ const DEFAULT_MAX_PEAK_SAMPLE_RATE = 16_000;
 export const FINE_MAX_PEAK_SAMPLE_RATE = 48_000;
 
 /**
+ * Sample rate for decoding a section of `sectionDurationMs`: enough values per bucket for the peaks to be right, but
+ * coarse enough for long sections to be quick.
+ *
+ * @param maxSampleRate The rate is never higher than this, in Hz; only short sections with many buckets reach it.
+ */
+export function getPeakSampleRate(
+  sectionDurationMs: number,
+  buckets: number,
+  maxSampleRate = DEFAULT_MAX_PEAK_SAMPLE_RATE,
+): number {
+  const sectionDurationSeconds = Math.max(0.001, sectionDurationMs / 1000);
+  const wanted = Math.ceil((buckets * 32) / sectionDurationSeconds);
+  const minimumSampleRate = sectionDurationSeconds > 600 ? 500 : 4000;
+  return Math.min(maxSampleRate, Math.max(minimumSampleRate, wanted));
+}
+
+/**
  * Peaks of the section `fromMediaMs` to `toMediaMs` (ms from the start of the file) in `buckets` buckets. If the
  * section reaches past the end of the file, the buckets after it stay empty (0).
  *
@@ -99,21 +116,4 @@ export async function readPeaks(
   for (let bucket = 0; bucket < bucketCount; bucket++)
     rms[bucket] = count[bucket] ? Math.sqrt(sumOfSquares[bucket]! / count[bucket]!) : 0;
   return { fromMediaMs: from, toMediaMs: to, bucketMs: (to - from) / bucketCount, min, max, rms };
-}
-
-/**
- * Sample rate for decoding a section of `sectionDurationMs`: enough values per bucket for the peaks to be right, but
- * coarse enough for long sections to be quick.
- *
- * @param maxSampleRate The rate is never higher than this, in Hz; only short sections with many buckets reach it.
- */
-export function getPeakSampleRate(
-  sectionDurationMs: number,
-  buckets: number,
-  maxSampleRate = DEFAULT_MAX_PEAK_SAMPLE_RATE,
-): number {
-  const sectionDurationSeconds = Math.max(0.001, sectionDurationMs / 1000);
-  const wanted = Math.ceil((buckets * 32) / sectionDurationSeconds);
-  const minimumSampleRate = sectionDurationSeconds > 600 ? 500 : 4000;
-  return Math.min(maxSampleRate, Math.max(minimumSampleRate, wanted));
 }

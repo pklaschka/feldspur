@@ -12,15 +12,6 @@
  * call `log` (via `@feldspur/media`); it is switched on in `apps/desktop/src/main/main.ts`.
  */
 
-/** Where the finished lines go: stderr by default, a sink of its own in tests (`setLogSink`). */
-export type LogSink = (line: string) => void;
-
-const parseLogLevel = (value: string | undefined) =>
-  value === "1" || value === "true" ? true : value === "0" || value === "false" ? false : null;
-
-let enabled = parseLogLevel(process.env.FELDSPUR_LOG) ?? false;
-let sink: LogSink = (line) => process.stderr.write(`${line}\n`);
-
 /** Area of a line (first column after the time of day): the work step it belongs to. */
 export type LogArea =
   | "collect"
@@ -33,15 +24,14 @@ export type LogArea =
   | "originals"
   | "cite";
 
-/** Width of the area column: longest area and one space. */
-const AREA_WIDTH = 11;
+/** Where the finished lines go: stderr by default, a sink of its own in tests (`setLogSink`). */
+export type LogSink = (line: string) => void;
 
-/** One line into the log: time of day, area, text. */
-export function log(area: LogArea, message: string): void {
-  if (!enabled) return;
-  const time = Temporal.Now.plainTimeISO().toString({ fractionalSecondDigits: 3 });
-  sink(`${time} ${area.padEnd(AREA_WIDTH)}${message}`);
-}
+const parseLogLevel = (value: string | undefined) =>
+  value === "1" || value === "true" ? true : value === "0" || value === "false" ? false : null;
+
+let enabled = parseLogLevel(process.env.FELDSPUR_LOG) ?? false;
+let sink: LogSink = (line) => process.stderr.write(`${line}\n`);
 
 /** Switches the log on or off; a set environment variable `FELDSPUR_LOG` always takes precedence. */
 export function setLogEnabled(on: boolean): void {
@@ -57,6 +47,16 @@ export function setLogSink(next: LogSink): LogSink {
   const previous = sink;
   sink = next;
   return previous;
+}
+
+/** Width of the area column: longest area and one space. */
+const AREA_WIDTH = 11;
+
+/** One line into the log: time of day, area, text. */
+export function log(area: LogArea, message: string): void {
+  if (!enabled) return;
+  const time = Temporal.Now.plainTimeISO().toString({ fractionalSecondDigits: 3 });
+  sink(`${time} ${area.padEnd(AREA_WIDTH)}${message}`);
 }
 
 /** File size short and readable, as it appears in the log. */

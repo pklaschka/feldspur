@@ -9,35 +9,6 @@ import { toValidMontageFormat } from "@feldspur/media";
 /** Key in `project_meta` under which the defaults are stored, as JSON. Migration 31 writes it too. */
 const PROJECT_EXPORT_DEFAULTS_KEY = "export_defaults";
 
-/**
- * Changes the defaults of this project. Call it inside an undo step; without a real change nothing is written, so no
- * step arises.
- *
- * Montage video and viewer depend on each other: switching the video off takes the viewer with it, choosing the viewer
- * alone also chooses the video.
- *
- * @returns The defaults after the change.
- */
-export function setProjectExportDefaults(
-  store: ProjectStore,
-  patch: Partial<ProjectExportDefaults>,
-): ProjectExportDefaults {
-  const projectExportDefaults = getProjectExportDefaults(store);
-  const changedDefaults = toValidProjectExportDefaults({
-    ...projectExportDefaults,
-    ...(patch.viewer ? { video: true } : {}),
-    ...patch,
-  });
-  const changedJson = JSON.stringify(changedDefaults);
-  if (changedJson !== JSON.stringify(projectExportDefaults)) store.setMeta(PROJECT_EXPORT_DEFAULTS_KEY, changedJson);
-  return changedDefaults;
-}
-
-/** The defaults of this project; whatever is not stored or not valid is as in a new project. */
-export function getProjectExportDefaults(store: ProjectStore): ProjectExportDefaults {
-  return toValidProjectExportDefaults(getStoredProjectExportDefaults(store));
-}
-
 /** The stored defaults as they stand in the project file; empty without (readable) ones. */
 function getStoredProjectExportDefaults(store: ProjectStore): Record<string, unknown> {
   const storedJson = store.getMeta(PROJECT_EXPORT_DEFAULTS_KEY);
@@ -73,4 +44,33 @@ function toValidProjectExportDefaults(given: Record<string, unknown>): ProjectEx
     videoQuality: montageFormat.quality,
     viewer: projectExportDefaults.viewer && projectExportDefaults.video,
   };
+}
+
+/** The defaults of this project; whatever is not stored or not valid is as in a new project. */
+export function getProjectExportDefaults(store: ProjectStore): ProjectExportDefaults {
+  return toValidProjectExportDefaults(getStoredProjectExportDefaults(store));
+}
+
+/**
+ * Changes the defaults of this project. Call it inside an undo step; without a real change nothing is written, so no
+ * step arises.
+ *
+ * Montage video and viewer depend on each other: switching the video off takes the viewer with it, choosing the viewer
+ * alone also chooses the video.
+ *
+ * @returns The defaults after the change.
+ */
+export function setProjectExportDefaults(
+  store: ProjectStore,
+  patch: Partial<ProjectExportDefaults>,
+): ProjectExportDefaults {
+  const projectExportDefaults = getProjectExportDefaults(store);
+  const changedDefaults = toValidProjectExportDefaults({
+    ...projectExportDefaults,
+    ...(patch.viewer ? { video: true } : {}),
+    ...patch,
+  });
+  const changedJson = JSON.stringify(changedDefaults);
+  if (changedJson !== JSON.stringify(projectExportDefaults)) store.setMeta(PROJECT_EXPORT_DEFAULTS_KEY, changedJson);
+  return changedDefaults;
 }

@@ -5,16 +5,6 @@
  * selected (a path, a checksum, the citation) from being selected all at once by accident.
  */
 
-/**
- * Keeps “Alles auswählen” to text fields, for the whole window. Call once at the root.
- *
- * @returns Lets the window select everything again.
- */
-export function keepSelectAllInFields(): () => void {
-  document.addEventListener("selectstart", preventSelectAllOutsideFields, { capture: true });
-  return () => document.removeEventListener("selectstart", preventSelectAllOutsideFields, { capture: true });
-}
-
 /** Elements that take “Alles auswählen” for their own text. */
 const TEXT_FIELD_SELECTOR = [
   // Boxes, choices, sliders and buttons are inputs too, but have no text of their own.
@@ -30,4 +20,14 @@ const TEXT_FIELD_SELECTOR = [
 function preventSelectAllOutsideFields(event: Event): void {
   const isWholePage = event.target === document.body || event.target === document.documentElement;
   if (isWholePage && !document.activeElement?.matches(TEXT_FIELD_SELECTOR)) event.preventDefault();
+}
+
+/**
+ * Keeps “Alles auswählen” to text fields, for the whole window. Call once at the root.
+ *
+ * @returns Lets the window select everything again.
+ */
+export function keepSelectAllInFields(): () => void {
+  document.addEventListener("selectstart", preventSelectAllOutsideFields, { capture: true });
+  return () => document.removeEventListener("selectstart", preventSelectAllOutsideFields, { capture: true });
 }

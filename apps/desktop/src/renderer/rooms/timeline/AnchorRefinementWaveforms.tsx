@@ -135,7 +135,7 @@ function WaveformCaption({ anchorPoint, isMoved }: { anchorPoint: AnchorPoint; i
   return (
     <p className={styles.caption} data-moved={isMoved || undefined}>
       <span className={styles.captionPatch} aria-hidden="true" />
-      <strong className={styles.recordingLabel} data-kind={anchorPoint.source.kind}>
+      <strong className={styles.recordingLabel} data-kind={anchorPoint.source.sourceKind}>
         {anchorPoint.source.label}
       </strong>
       {isMoved ? (

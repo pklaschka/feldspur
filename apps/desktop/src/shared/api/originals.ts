@@ -17,7 +17,7 @@ export interface OriginalsCheck {
 }
 
 /** Result of searching a folder for missing originals. */
-export interface OriginalsSearch {
+export interface OriginalsSearchResult {
   relinked: { label: string; path: string }[];
   /** Files with the same name that do not match. */
   rejected: { label: string; path: string; reason: Mismatch }[];

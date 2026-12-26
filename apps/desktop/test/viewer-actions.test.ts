@@ -155,6 +155,24 @@ class FakeVideo extends EventTarget {
 /** The video of the viewer shown last, to stop it after the test. */
 let shownVideo: FakeVideo | undefined;
 
+/** The skeleton of the viewer in its app version, from a session with nothing but one context item. */
+function getAppBodyHtml(): string {
+  const store = ProjectStore.open(":memory:");
+  const sessionId = store.addSession({ title: "Test", date: "2026-09-14" }).id;
+  store.addDiaryEntry({
+    sessionId,
+    frames: [],
+    notedAtPlainDateTimeMs: null,
+    role: "context",
+    title: "Lageplan",
+    diaryEntryMode: "short",
+    shortText: "Plan des Markts",
+  });
+  const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode: "realtime" });
+  store.close();
+  return getViewerParts(sessionTranscript, { mediaFileName: "", stills: new Map(), app: true }).body;
+}
+
 interface ShownViewer {
   viewer: ViewerHandle;
   video: FakeVideo;
@@ -194,8 +212,8 @@ function showViewer(
     segments,
     audio: ["Mischung", "Audiorekorder ZOOM", "Kamera Stativ"],
     lanes: [
-      { title: "Audiorekorder ZOOM", kind: "audio", ref: true, audio: 1, clips: [] },
-      { title: "Kamera Stativ", kind: "video", ref: false, audio: 2, clips: [] },
+      { title: "Audiorekorder ZOOM", sourceKind: "audio", ref: true, audio: 1, clips: [] },
+      { title: "Kamera Stativ", sourceKind: "video", ref: false, audio: 2, clips: [] },
     ],
     diaryEntryReferredRanges,
     sessionStartText,
@@ -219,33 +237,6 @@ function showViewer(
   return { viewer: (window as unknown as { feldspur: ViewerHandle }).feldspur, video, mix };
 }
 
-/** The skeleton of the viewer in its app version, from a session with nothing but one context item. */
-function getAppBodyHtml(): string {
-  const store = ProjectStore.open(":memory:");
-  const sessionId = store.addSession({ title: "Test", date: "2026-09-14" }).id;
-  store.addDiaryEntry({
-    sessionId,
-    frames: [],
-    notedAtPlainDateTimeMs: null,
-    role: "context",
-    title: "Lageplan",
-    mode: "short",
-    shortText: "Plan des Markts",
-  });
-  const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode: "realtime" });
-  store.close();
-  return getViewerParts(sessionTranscript, { mediaFileName: "", stills: new Map(), app: true }).body;
-}
-
-/** Types into the time of day field and confirms with Enter. */
-function typePlainTime(typedText: string) {
-  const plainTimeField = getPlainTimeField();
-  plainTimeField.focus();
-  plainTimeField.value = typedText;
-  plainTimeField.dispatchEvent(new Event("input", { bubbles: true }));
-  pressKey("Enter");
-}
-
 const getElement = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const getPlainTimeField = () => getElement<HTMLInputElement>("current-plain-time");
 /** What the message says while it shows, with ordinary spaces for the unbreakable ones. */
@@ -257,6 +248,15 @@ function pressKey(key: string, options: KeyboardEventInit = {}): boolean {
   const keyDown = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...options });
   (document.activeElement ?? document.body).dispatchEvent(keyDown);
   return keyDown.defaultPrevented;
+}
+
+/** Types into the time of day field and confirms with Enter. */
+function typePlainTime(typedText: string) {
+  const plainTimeField = getPlainTimeField();
+  plainTimeField.focus();
+  plainTimeField.value = typedText;
+  plainTimeField.dispatchEvent(new Event("input", { bubbles: true }));
+  pressKey("Enter");
 }
 
 const getDeviceTrackRow = (deviceTrackIndex: number) =>

@@ -150,7 +150,9 @@ describe("table of clocks", () => {
     // Then
     const rowTexts = [...document.querySelectorAll("main tbody tr")].map((row) => row.textContent);
     expect(rowTexts).toHaveLength(sessionView.devices.length);
-    expect(rowTexts[0]).toContain("Rekorder–ReferenzuhrAlle anderen Uhren werden an ihr gemessen.");
+    expect(rowTexts[0]).toContain(
+      "Rekorder–keine, das ist die ReferenzuhrReferenzuhrAlle anderen Uhren werden an ihr gemessen.",
+    );
     expect(getDeviceClockRow("Kamera Stativ").textContent).toContain("geht 2:47 vor");
     expect(getDeviceClockRow("Kamera Stativ").textContent).toContain("A-01 = V-01 bei 10:08:10");
     expect(getDeviceClockRow("Handy Testperson A").textContent).toContain("Vorschlag: 0:12 vor");

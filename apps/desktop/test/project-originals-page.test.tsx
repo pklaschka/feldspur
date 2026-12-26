@@ -87,7 +87,7 @@ describe("checking and searching", () => {
   });
 
   it("searches only for the files of one folder from its row", async () => {
-    const searchProjectOriginals = vi.fn(async () => ({ originals: AFTER_SEARCH, originalsSearch: SEARCHED }));
+    const searchProjectOriginals = vi.fn(async () => ({ originals: AFTER_SEARCH, originalsSearchResult: SEARCHED }));
     await openPage({ searchProjectOriginals });
     await click(getButton("Ordner suchen…"));
     expect(searchProjectOriginals).toHaveBeenCalledWith("/Volumes/Feld-SSD/Zoo/2026-09-14_Gehege");

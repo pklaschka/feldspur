@@ -6,8 +6,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useEffectEvent, useRef } from "react";
 import type { DiaryEntryView } from "../../../../shared/api.ts";
 import { Field, TextArea, TextInput } from "../../../ui/index.ts";
-import { TEXT_FIELD_BY_DIARY_MODE } from "./diaryEntryDraft.ts";
-import { DiaryModeChoice } from "./DiaryModeChoice.tsx";
+import { TEXT_FIELD_BY_DIARY_ENTRY_MODE } from "./diaryEntryDraft.ts";
+import { DiaryEntryModeChoice } from "./DiaryEntryModeChoice.tsx";
 import { isContextDiaryEntry, isContextTextWithoutScan } from "./diaryTranscriptionOrder.ts";
 import type { DiaryEntryDraftHandle } from "./useDiaryEntryDraft.ts";
 import styles from "./DiaryEntryTextFields.module.css";
@@ -18,68 +18,6 @@ export interface DiaryEntryTextFieldsProps {
   /** The entry has its place in the session transcript (`isInSessionTranscript`). */
   isInSessionTranscript: boolean;
   draftHandle: DiaryEntryDraftHandle;
-}
-
-/**
- * Title (context items only), the choice of the form, and the text field that fills the height. “Kurzform” and
- * “Volltext” are two texts; switching shows the other one and loses nothing. With “Nur Scan” the field gives way to
- * “Kein Text. Der Scan steht für sich.” A context text without a scan has no choice: it is always its full text.
- * Opening puts the focus into the text with the cursor at its end, for a context text that is still empty into its
- * title. Whatever is typed saves itself after a pause and when the field is left.
- */
-export function DiaryEntryTextFields(props: DiaryEntryTextFieldsProps) {
-  const { diaryEntry, draftHandle } = props;
-  const { t } = useLingui();
-  const { draft } = draftHandle;
-  const isContext = isContextDiaryEntry(diaryEntry);
-  const isTextOnly = isContextTextWithoutScan(diaryEntry);
-  const textField = TEXT_FIELD_BY_DIARY_MODE[isTextOnly ? "full" : draft.diaryMode];
-  const { titleRef, textRef } = useFocusOnOpening(diaryEntry);
-  const textLabel = isContext
-    ? t({ comment: "Name of the text field of a context item in its sheet, read out only", message: "Text" })
-    : t({
-        comment:
-          "Name of the text field of the diary transcription sheet, read out only: the typed-up text of the diary entry",
-        message: "Text des Eintrags",
-      });
-  return (
-    <div className={styles.diaryEntryTextFields}>
-      {isContext && (
-        <Field label={t({ comment: "Label of the title field of a context item in its sheet", message: "Titel" })}>
-          <TextInput
-            ref={titleRef}
-            value={draft.title}
-            onChange={(event) => draftHandle.changeText("title", event.target.value)}
-            onBlur={() => void draftHandle.saveNow()}
-          />
-        </Field>
-      )}
-      {!isTextOnly && (
-        <DiaryModeChoice
-          diaryMode={draft.diaryMode}
-          isInSessionTranscript={props.isInSessionTranscript}
-          hasScanFrame={diaryEntry.frames.length > 0}
-          onChoose={draftHandle.chooseMode}
-        />
-      )}
-      {textField === null ? (
-        <p className={styles.noText}>
-          <Trans comment="In the place of the text field of the diary transcription sheet while “Nur Scan” is chosen">
-            Kein Text. Der Scan steht für sich.
-          </Trans>
-        </p>
-      ) : (
-        <TextArea
-          ref={textRef}
-          className={styles.text}
-          aria-label={textLabel}
-          value={draft[textField]}
-          onChange={(event) => draftHandle.changeText(textField, event.target.value)}
-          onBlur={() => void draftHandle.saveNow()}
-        />
-      )}
-    </div>
-  );
 }
 
 /** Puts the focus into the fields as the sheet opens; gives the refs for the title and the text field. */
@@ -101,4 +39,66 @@ function useFocusOnOpening(diaryEntry: DiaryEntryView) {
   // for every entry.
   useEffect(() => focusFieldToTypeIn(), []);
   return { titleRef, textRef };
+}
+
+/**
+ * Title (context items only), the choice of the form, and the text field that fills the height. “Kurzform” and
+ * “Volltext” are two texts; switching shows the other one and loses nothing. With “Nur Scan” the field gives way to
+ * “Kein Text. Der Scan steht für sich.” A context text without a scan has no choice: it is always its full text.
+ * Opening puts the focus into the text with the cursor at its end, for a context text that is still empty into its
+ * title. Whatever is typed saves itself after a pause and when the field is left.
+ */
+export function DiaryEntryTextFields(props: DiaryEntryTextFieldsProps) {
+  const { diaryEntry, draftHandle } = props;
+  const { t } = useLingui();
+  const { draft } = draftHandle;
+  const isContext = isContextDiaryEntry(diaryEntry);
+  const isTextOnly = isContextTextWithoutScan(diaryEntry);
+  const textField = TEXT_FIELD_BY_DIARY_ENTRY_MODE[isTextOnly ? "full" : draft.diaryEntryMode];
+  const { titleRef, textRef } = useFocusOnOpening(diaryEntry);
+  const textLabel = isContext
+    ? t({ comment: "Name of the text field of a context item in its sheet, read out only", message: "Text" })
+    : t({
+        comment:
+          "Name of the text field of the diary transcription sheet, read out only: the typed-up text of the diary entry",
+        message: "Text des Eintrags",
+      });
+  return (
+    <div className={styles.diaryEntryTextFields}>
+      {isContext && (
+        <Field label={t({ comment: "Label of the title field of a context item in its sheet", message: "Titel" })}>
+          <TextInput
+            ref={titleRef}
+            value={draft.title}
+            onChange={(event) => draftHandle.changeText("title", event.target.value)}
+            onBlur={() => void draftHandle.saveNow()}
+          />
+        </Field>
+      )}
+      {!isTextOnly && (
+        <DiaryEntryModeChoice
+          diaryEntryMode={draft.diaryEntryMode}
+          isInSessionTranscript={props.isInSessionTranscript}
+          hasScanFrame={diaryEntry.frames.length > 0}
+          onChoose={draftHandle.chooseDiaryEntryMode}
+        />
+      )}
+      {textField === null ? (
+        <p className={styles.noText}>
+          <Trans comment="In the place of the text field of the diary transcription sheet while “Nur Scan” is chosen">
+            Kein Text. Der Scan steht für sich.
+          </Trans>
+        </p>
+      ) : (
+        <TextArea
+          ref={textRef}
+          className={styles.text}
+          aria-label={textLabel}
+          value={draft[textField]}
+          onChange={(event) => draftHandle.changeText(textField, event.target.value)}
+          onBlur={() => void draftHandle.saveNow()}
+        />
+      )}
+    </div>
+  );
 }

@@ -25,7 +25,7 @@ import { showToast } from "../ui/index.ts";
  *   over the whole project that runs, as the main process says it (`null`: none); `isBusy`: some run on originals is
  *   going on or was just asked for, here or in a room; `startCheck` and `startSearch` (a search takes the folder a
  *   table row stands for, or nothing for all originals), with `checkError` and `searchError` of their last call;
- *   `searchResult` holds what the last search came to until `dismissSearchResult`; `cancelRun` asks a running check to
+ *   `originalsSearchResult` holds what the last search came to until `dismissSearchResult`; `cancelRun` asks a running check to
  *   stop; `relink` and `acceptNewVersion` take a file at risk and answer with a message at the upper edge.
  */
 export function useProjectOriginals() {
@@ -60,7 +60,7 @@ function useOriginalsRuns() {
     checkError: checkOriginalsMutation.error,
     startSearch: (folderPath?: string) => !isBusyNow() && searchOriginalsMutation.mutate(folderPath),
     searchError: searchOriginalsMutation.error,
-    searchResult: searchOriginalsMutation.data?.originalsSearch ?? null,
+    originalsSearchResult: searchOriginalsMutation.data?.originalsSearchResult ?? null,
     dismissSearchResult: () => searchOriginalsMutation.reset(),
     cancelRun: () => platform.cancelFileCheckRun().catch(showErrorToast),
   };

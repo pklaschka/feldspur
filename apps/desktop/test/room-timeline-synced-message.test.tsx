@@ -80,9 +80,9 @@ describe("the sentences after a clock was synced", () => {
     // Given: the phone holds one video and two photos
     const [first] = PHONE_FILES;
     const sources = [
-      { ...first!, id: "p-video", kind: "video" as const },
-      { ...first!, id: "p-photo-1", kind: "photo" as const },
-      { ...first!, id: "p-photo-2", kind: "photo" as const },
+      { ...first!, id: "p-video", sourceKind: "video" as const },
+      { ...first!, id: "p-photo-1", sourceKind: "photo" as const },
+      { ...first!, id: "p-photo-2", sourceKind: "photo" as const },
     ];
     const moved = sources.map((source) => ({ ...source, startPlainDateTimeMs: source.startPlainDateTimeMs! + 63_000 }));
 
@@ -101,7 +101,7 @@ describe("the sentences after a clock was synced", () => {
     ${-400}                   | ${""}
   `("a shift of $placementChangeDurationMs ms reads “$expectedText”", ({ placementChangeDurationMs, expectedText }) => {
     // Given: the phone holds one video
-    const sources = [{ ...PHONE_FILES[0]!, id: "p-video", kind: "video" as const }];
+    const sources = [{ ...PHONE_FILES[0]!, id: "p-video", sourceKind: "video" as const }];
     const moved = sources.map((source) => ({
       ...source,
       startPlainDateTimeMs: source.startPlainDateTimeMs! + placementChangeDurationMs,
@@ -118,9 +118,9 @@ describe("the sentences after a clock was synced", () => {
     // Given: the phone holds one diary scan and two files of no known kind
     const [first] = PHONE_FILES;
     const sources = [
-      { ...first!, id: "p-diary", kind: "diary" as const },
-      { ...first!, id: "p-other-1", kind: "other" as const },
-      { ...first!, id: "p-other-2", kind: "other" as const },
+      { ...first!, id: "p-diary", sourceKind: "diary" as const },
+      { ...first!, id: "p-other-1", sourceKind: "other" as const },
+      { ...first!, id: "p-other-2", sourceKind: "other" as const },
     ];
     const moved = sources.map((source) => ({ ...source, startPlainDateTimeMs: source.startPlainDateTimeMs! - 12_000 }));
 

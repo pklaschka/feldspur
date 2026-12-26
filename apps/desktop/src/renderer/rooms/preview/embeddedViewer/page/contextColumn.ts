@@ -5,6 +5,8 @@
 import type { ViewerHandle } from "@feldspur/media/viewer-runtime";
 import type { SendToRoom } from "./viewerPage.ts";
 
+const isContextShown = (appElement: HTMLElement | null) => appElement?.dataset.context === "open";
+
 /** Tells the room when the column opens or closes in the frame. */
 export function reportContextColumn(frameDocument: Document, sendToRoom: SendToRoom): void {
   const appElement = frameDocument.getElementById("app");
@@ -17,6 +19,13 @@ export function reportContextColumn(frameDocument: Document, sendToRoom: SendToR
     sendToRoom({ type: "contextShown", isShowing });
   }).observe(appElement, { attributes: true, attributeFilter: ["data-context"] });
 }
+
+/**
+ * Whether this is an element that can hold the focus. Asked by what it can do, not with `instanceof`: the element is of
+ * the frame's document, whose `HTMLElement` is another than this script's wherever the two documents differ.
+ */
+const isHTMLElement = (element: Element | null): element is HTMLElement =>
+  element !== null && "focus" in element && "blur" in element;
 
 /**
  * Opens or closes the column for the room. The viewer moves the focus into the column it opens, as someone opening it
@@ -32,12 +41,3 @@ export function showContextColumn(frameDocument: Document, viewerHandle: ViewerH
     focusedElement.focus({ preventScroll: true });
   else if (isHTMLElement(frameDocument.activeElement)) frameDocument.activeElement.blur();
 }
-
-const isContextShown = (appElement: HTMLElement | null) => appElement?.dataset.context === "open";
-
-/**
- * Whether this is an element that can hold the focus. Asked by what it can do, not with `instanceof`: the element is of
- * the frame's document, whose `HTMLElement` is another than this script's wherever the two documents differ.
- */
-const isHTMLElement = (element: Element | null): element is HTMLElement =>
-  element !== null && "focus" in element && "blur" in element;

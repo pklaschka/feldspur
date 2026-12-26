@@ -77,6 +77,89 @@ export interface ProjectFolder {
 
 const esc = escapeHtml;
 
+/** “14.09.2026” or “14.09.2026 bis 17.09.2026”; empty without a session. */
+export function formatProjectDates(sessions: readonly ProjectFolderSession[]): string {
+  const dates = sessions.map((session) => session.methodsNumbers.date).sort();
+  const first = dates[0];
+  const last = dates.at(-1);
+  if (!first || !last) return "";
+  return first === last ? formatGermanDate(first) : `${formatGermanDate(first)} bis ${formatGermanDate(last)}`;
+}
+
+/** Day and time of an export for the list, in the computer's time zone: “20.09.2026, 10:15”. */
+function formatExportTime(iso: string): string {
+  let dateTime: Temporal.ZonedDateTime;
+  try {
+    dateTime = Temporal.Instant.from(iso).toZonedDateTimeISO(Temporal.Now.timeZoneId());
+  } catch {
+    return "";
+  }
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${pad(dateTime.day)}.${pad(dateTime.month)}.${dateTime.year}, ${pad(dateTime.hour)}:${pad(dateTime.minute)}`;
+}
+
+/** Address of a file in the subfolder, for a link within the project folder. */
+const toFolderFileHref = (folder: string, file: string) => `${encodeURIComponent(folder)}/${encodeURIComponent(file)}`;
+
+/**
+ * The list of session folders as a table: session, folder, who was present (only if someone is entered in any
+ * session), montage ID, time of export.
+ */
+function formatFolderTableHtml(sessions: readonly ProjectFolderSession[]): string {
+  const hasPresentPersons = sessions.some((session) => session.methodsNumbers.presentPersons.length > 0);
+  const rows = sessions.map((session) => {
+    const methodsNumbers = session.methodsNumbers;
+    const name = session.files.includes(README_NAME)
+      ? `<a href="${esc(toFolderFileHref(session.folder, README_NAME))}">${esc(session.folder)}/</a>`
+      : `${esc(session.folder)}/`;
+    return (
+      `<tr><td>${esc(formatGermanDate(methodsNumbers.date))} ${esc(methodsNumbers.title)}${session.place ? `<br><span class="sub">${esc(session.place)}</span>` : ""}</td>` +
+      `<td>${name}</td>` +
+      (hasPresentPersons ? `<td>${esc(formatPresentPersonNames(methodsNumbers.presentPersons)) || "–"}</td>` : "") +
+      `<td class="nw"><span class="id">${esc(methodsNumbers.expectedExportOutput.montageId)}</span></td>` +
+      `<td class="nw">${esc(formatExportTime(session.exportedAt))}</td></tr>`
+    );
+  });
+  return (
+    `<p class="cap" id="ordner">Einsätze in diesem Ordner</p>` +
+    `<div class="scroll"><table aria-labelledby="ordner">` +
+    `<thead><tr><th scope="col">Einsatz</th><th scope="col">Ordner</th>${hasPresentPersons ? '<th scope="col">Forschende im Feld</th>' : ""}<th scope="col">Montage-ID</th><th scope="col">Ausgegeben am</th></tr></thead>` +
+    `<tbody>${rows.join("")}</tbody></table></div>`
+  );
+}
+
+/** What the kinds of montage in the tables mean (“Echtzeit”, “Episoden”), one sentence for each that occurs. */
+function formatMontageModesText(numbers: readonly MethodsNumbers[]): string {
+  const usedLabels = new Set(numbers.map(({ expectedExportOutput }) => expectedExportOutput.montageModeLabel));
+  return (Object.keys(MONTAGE_MODES) as MontageMode[])
+    .filter((montageMode) => usedLabels.has(MONTAGE_MODES[montageMode]))
+    .map((montageMode) => ` „${MONTAGE_MODES[montageMode]}“ heißt: ${MONTAGE_MODE_EXPLANATIONS[montageMode]}.`)
+    .join("");
+}
+
+/** Note on the one copy of the project file next to the session folders; empty without a copy. */
+function formatProjectFileHtml(folder: ProjectFolder): string {
+  if (!folder.projectFile) return "";
+  return `<p>Neben den Ordnern liegt <code>${esc(folder.projectFile)}</code>, eine Kopie der Projektdatei mit dem Arbeitsstand in Feldspur zum Zeitpunkt der Ausgabe, für alle Einsätze zusammen. Die Originale liegen im Ordner des jeweiligen Einsatzes unter <code>Originale/</code>. Die Projektdatei enthält Pfade des Rechners, auf dem sie entstand.</p>\n`;
+}
+
+/**
+ * Section “Angaben zum Datensatz” (dataset details) for the project: only what is entered; without details and without
+ * metadata it is left out.
+ */
+function formatDatasetHtml(folder: ProjectFolder): string {
+  const entered = getEnteredDatasetFields(folder.dataset);
+  if (!entered.length && !folder.roCrate) return "";
+  const formatMultilineHtml = (text: string) => esc(text).replace(/\r?\n/g, "<br>");
+  const list = entered.length
+    ? `<dl>\n${entered.map(([label, text]) => `<dt>${esc(label)}</dt><dd>${formatMultilineHtml(text)}</dd>`).join("\n")}\n</dl>`
+    : `<p class="note">Zu diesem Datensatz sind keine Angaben eingetragen.</p>`;
+  const json = folder.roCrate
+    ? `\n<p class="note">Dieselben Angaben stehen maschinenlesbar in <code>${RO_CRATE_NAME}</code> (RO-Crate 1.2), dazu die Ordner der Einsätze mit ihren Dateien.</p>`
+    : "";
+  return `<h2>Angaben zum Datensatz</h2>\n${list}${json}\n`;
+}
+
 /** The project folder's LIESMICH as a complete HTML file, without script and without links to the outside. */
 export function formatProjectReadmeHtml(folder: ProjectFolder): string {
   const sessions = [...folder.sessions].sort(
@@ -144,87 +227,4 @@ ${folder.software ? `<p>${esc(folder.software)}</p>` : ""}
 </body>
 </html>
 `;
-}
-
-/** “14.09.2026” or “14.09.2026 bis 17.09.2026”; empty without a session. */
-export function formatProjectDates(sessions: readonly ProjectFolderSession[]): string {
-  const dates = sessions.map((session) => session.methodsNumbers.date).sort();
-  const first = dates[0];
-  const last = dates.at(-1);
-  if (!first || !last) return "";
-  return first === last ? formatGermanDate(first) : `${formatGermanDate(first)} bis ${formatGermanDate(last)}`;
-}
-
-/**
- * The list of session folders as a table: session, folder, who was present (only if someone is entered in any
- * session), montage ID, time of export.
- */
-function formatFolderTableHtml(sessions: readonly ProjectFolderSession[]): string {
-  const hasPresentPersons = sessions.some((session) => session.methodsNumbers.presentPersons.length > 0);
-  const rows = sessions.map((session) => {
-    const numbers = session.methodsNumbers;
-    const name = session.files.includes(README_NAME)
-      ? `<a href="${esc(toFolderFileHref(session.folder, README_NAME))}">${esc(session.folder)}/</a>`
-      : `${esc(session.folder)}/`;
-    return (
-      `<tr><td>${esc(formatGermanDate(numbers.date))} ${esc(numbers.title)}${session.place ? `<br><span class="sub">${esc(session.place)}</span>` : ""}</td>` +
-      `<td>${name}</td>` +
-      (hasPresentPersons ? `<td>${esc(formatPresentPersonNames(numbers.presentPersons)) || "–"}</td>` : "") +
-      `<td class="nw"><span class="id">${esc(numbers.expectedExportOutput.montageId)}</span></td>` +
-      `<td class="nw">${esc(formatExportTime(session.exportedAt))}</td></tr>`
-    );
-  });
-  return (
-    `<p class="cap" id="ordner">Einsätze in diesem Ordner</p>` +
-    `<div class="scroll"><table aria-labelledby="ordner">` +
-    `<thead><tr><th scope="col">Einsatz</th><th scope="col">Ordner</th>${hasPresentPersons ? '<th scope="col">Forschende im Feld</th>' : ""}<th scope="col">Montage-ID</th><th scope="col">Ausgegeben am</th></tr></thead>` +
-    `<tbody>${rows.join("")}</tbody></table></div>`
-  );
-}
-
-/** Day and time of an export for the list, in the computer's time zone: “20.09.2026, 10:15”. */
-function formatExportTime(iso: string): string {
-  let dateTime: Temporal.ZonedDateTime;
-  try {
-    dateTime = Temporal.Instant.from(iso).toZonedDateTimeISO(Temporal.Now.timeZoneId());
-  } catch {
-    return "";
-  }
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${pad(dateTime.day)}.${pad(dateTime.month)}.${dateTime.year}, ${pad(dateTime.hour)}:${pad(dateTime.minute)}`;
-}
-
-/** Address of a file in the subfolder, for a link within the project folder. */
-const toFolderFileHref = (folder: string, file: string) => `${encodeURIComponent(folder)}/${encodeURIComponent(file)}`;
-
-/** What the kinds of montage in the tables mean (“Echtzeit”, “Episoden”), one sentence for each that occurs. */
-function formatMontageModesText(numbers: readonly MethodsNumbers[]): string {
-  const usedLabels = new Set(numbers.map(({ expectedExportOutput }) => expectedExportOutput.montageModeLabel));
-  return (Object.keys(MONTAGE_MODES) as MontageMode[])
-    .filter((montageMode) => usedLabels.has(MONTAGE_MODES[montageMode]))
-    .map((montageMode) => ` „${MONTAGE_MODES[montageMode]}“ heißt: ${MONTAGE_MODE_EXPLANATIONS[montageMode]}.`)
-    .join("");
-}
-
-/** Note on the one copy of the project file next to the session folders; empty without a copy. */
-function formatProjectFileHtml(folder: ProjectFolder): string {
-  if (!folder.projectFile) return "";
-  return `<p>Neben den Ordnern liegt <code>${esc(folder.projectFile)}</code>, eine Kopie der Projektdatei mit dem Arbeitsstand in Feldspur zum Zeitpunkt der Ausgabe, für alle Einsätze zusammen. Die Originale liegen im Ordner des jeweiligen Einsatzes unter <code>Originale/</code>. Die Projektdatei enthält Pfade des Rechners, auf dem sie entstand.</p>\n`;
-}
-
-/**
- * Section “Angaben zum Datensatz” (dataset details) for the project: only what is entered; without details and without
- * metadata it is left out.
- */
-function formatDatasetHtml(folder: ProjectFolder): string {
-  const entered = getEnteredDatasetFields(folder.dataset);
-  if (!entered.length && !folder.roCrate) return "";
-  const formatMultilineHtml = (text: string) => esc(text).replace(/\r?\n/g, "<br>");
-  const list = entered.length
-    ? `<dl>\n${entered.map(([label, text]) => `<dt>${esc(label)}</dt><dd>${formatMultilineHtml(text)}</dd>`).join("\n")}\n</dl>`
-    : `<p class="note">Zu diesem Datensatz sind keine Angaben eingetragen.</p>`;
-  const json = folder.roCrate
-    ? `\n<p class="note">Dieselben Angaben stehen maschinenlesbar in <code>${RO_CRATE_NAME}</code> (RO-Crate 1.2), dazu die Ordner der Einsätze mit ihren Dateien.</p>`
-    : "";
-  return `<h2>Angaben zum Datensatz</h2>\n${list}${json}\n`;
 }

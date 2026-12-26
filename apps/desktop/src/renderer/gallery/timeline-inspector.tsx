@@ -19,6 +19,37 @@ const PHONE_ROW_SELECTOR = "main tbody tr:nth-child(3)";
 /** The sidebar, for the steps that act in it: the room's only sidebar (named without the UI's words). */
 const INSPECTOR_SELECTOR = "main aside";
 
+/** A piece of evidence of the tripod camera's second video as the view lists it. */
+function createEvidence(
+  source: SourceView,
+  given: Pick<EvidenceView, "id" | "evidenceKind" | "chosen" | "enabled">,
+): EvidenceView {
+  const startPlainDateTimeMs = source.startPlainDateTimeMs!;
+  const uncertaintyMs = given.evidenceKind === "metadata" ? 1000 : 60_000;
+  return {
+    ...given,
+    raw: "",
+    own: given.evidenceKind === "spoken",
+    derived: false,
+    uncertaintyMs,
+    compare: {
+      evidenceId: given.id,
+      evidenceKind: given.evidenceKind,
+      startPlainDateTimeMs,
+      uncertaintyMs,
+      // The camera's clock runs ahead, so it showed a later time than it was; an announced time is true already.
+      evidencePlainDateTimeMs:
+        given.evidenceKind === "metadata" ? startPlainDateTimeMs - source.correctionMs : startPlainDateTimeMs,
+      convertedFromUTC: false,
+      correctionMs: given.evidenceKind === "metadata" ? source.correctionMs : 0,
+      differenceMs: 0,
+      allowedMs: uncertaintyMs,
+      verdict: given.chosen ? "chosen" : "agrees",
+      enabled: given.enabled,
+    },
+  };
+}
+
 /** The session with a video whose place rests on its metadata, with an announced time switched off beside it. */
 export const VIEW_WITH_EVIDENCE: SessionView = {
   ...SESSION_VIEW,
@@ -26,17 +57,17 @@ export const VIEW_WITH_EVIDENCE: SessionView = {
     source.id === "v2"
       ? {
           ...source,
-          basisKind: "metadata",
+          placementBasisKind: "metadata",
           uncertaintyMs: 1000,
           volume: {
-            volumeSetting: { volumeMode: "auto", manualGainDb: 0, isCompressed: false },
+            volumeSetting: { volumeMode: "auto", volumeManualGainDb: 0, isVolumeCompressed: false },
             volumeLevelDb: -27.5,
             isVolumeLevelMeasured: true,
             appliedGainDb: 4.5,
           },
           evidence: [
-            createEvidence(source, { id: "ev-v2-metadata", kind: "metadata", chosen: true, enabled: true }),
-            createEvidence(source, { id: "ev-v2-spoken", kind: "spoken", chosen: false, enabled: false }),
+            createEvidence(source, { id: "ev-v2-metadata", evidenceKind: "metadata", chosen: true, enabled: true }),
+            createEvidence(source, { id: "ev-v2-spoken", evidenceKind: "spoken", chosen: false, enabled: false }),
           ],
         }
       : source,
@@ -241,35 +272,4 @@ export function showMeasuringAll(sessionView: SessionView, at: string) {
       return new Promise(() => {});
     },
   });
-}
-
-/** A piece of evidence of the tripod camera's second video as the view lists it. */
-function createEvidence(
-  source: SourceView,
-  given: Pick<EvidenceView, "id" | "kind" | "chosen" | "enabled">,
-): EvidenceView {
-  const startPlainDateTimeMs = source.startPlainDateTimeMs!;
-  const uncertaintyMs = given.kind === "metadata" ? 1000 : 60_000;
-  return {
-    ...given,
-    raw: "",
-    own: given.kind === "spoken",
-    derived: false,
-    uncertaintyMs,
-    compare: {
-      evidenceId: given.id,
-      kind: given.kind,
-      startPlainDateTimeMs,
-      uncertaintyMs,
-      // The camera's clock runs ahead, so it showed a later time than it was; an announced time is true already.
-      evidencePlainDateTimeMs:
-        given.kind === "metadata" ? startPlainDateTimeMs - source.correctionMs : startPlainDateTimeMs,
-      convertedFromUTC: false,
-      correctionMs: given.kind === "metadata" ? source.correctionMs : 0,
-      differenceMs: 0,
-      allowedMs: uncertaintyMs,
-      verdict: given.chosen ? "chosen" : "agrees",
-      enabled: given.enabled,
-    },
-  };
 }

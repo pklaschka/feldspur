@@ -58,7 +58,7 @@ export function getViewWithChangedDiaryEntries(
 export const DIARY_TRANSCRIPTION_VIEW: SessionView = {
   ...getViewWithChangedDiaryEntries(TRANSCRIPTION_VIEW, {
     [OPEN_DIARY_ENTRY_ID]: {
-      diaryMode: "full",
+      diaryEntryMode: "full",
       fullText: OPEN_DIARY_ENTRY_FULL_TEXT,
       isTranscribed: true,
       continuation: null,
@@ -66,7 +66,7 @@ export const DIARY_TRANSCRIPTION_VIEW: SessionView = {
       refs: [FRAMED_CONTEXT_KEY],
     },
     [WAITING_DIARY_ENTRY_ID]: {
-      diaryMode: "scan",
+      diaryEntryMode: "scan",
       fullText: "",
       isTranscribed: false,
       notedAtPlainTimeString: "11:52",
@@ -109,6 +109,38 @@ type DiaryStandIns = Pick<
   | "setPhotoStackMainImage"
 >;
 
+/** A context text as `createContextText` makes it, at the end of the context items. */
+function createContextTextEntry(sessionView: SessionView, diaryEntryId: string, title: string, text: string) {
+  const contextPosition = sessionView.context.length + 1;
+  const diaryEntry: DiaryEntryView = {
+    ...CONTEXT_DIARY_ENTRY_ON_SCAN_SPREAD,
+    id: diaryEntryId,
+    diaryEntryNumberInSession: sessionView.diaryEntries.length + 1,
+    label: `K ${contextPosition}`,
+    title,
+    contextPosition,
+    diaryEntryMode: "full",
+    fullText: text,
+    isTranscribed: true,
+    frames: [],
+  };
+  const context: ContextView = {
+    ...sessionView.context[0]!,
+    key: `entry:${diaryEntryId}`,
+    contextPosition,
+    diaryEntryId,
+    sourceId: null,
+    title,
+    contextMode: "full",
+    text,
+    textEditable: true,
+    canReturn: false,
+    thumbnail: null,
+    mentionedBy: [],
+  };
+  return { diaryEntry, context };
+}
+
 /** The photo kept as context in these states: F-001. */
 export const CONTEXT_PHOTO_ID = "f1";
 
@@ -119,9 +151,9 @@ const PHOTO_CONTEXT: ContextView = {
   contextPosition: 3,
   diaryEntryId: null,
   sourceId: CONTEXT_PHOTO_ID,
-  kind: "photo",
+  sourceKind: "photo",
   title: "Aushang am Eingang",
-  diaryMode: "scan",
+  contextMode: "scan",
   text: "",
   textEditable: false,
   made: "hängt seit dem Frühjahr, fotografiert beim ersten Besuch",
@@ -137,6 +169,44 @@ export const VIEW_WITH_CONTEXT_FILE: SessionView = {
   ...DIARY_TRANSCRIPTION_VIEW,
   context: [...DIARY_TRANSCRIPTION_VIEW.context, PHOTO_CONTEXT],
 };
+
+/** A session with one file changed. */
+const getViewWithSource = (sessionView: SessionView, sourceId: string, changes: Partial<SourceView>): SessionView => ({
+  ...sessionView,
+  sources: sessionView.sources.map((source) => (source.id === sourceId ? { ...source, ...changes } : source)),
+});
+
+/** A session where a photo lies in the stack of another one, or (`mainImageId` null) no longer does. */
+function getViewWithStackedPhoto(sessionView: SessionView, photoId: string, mainImageId: string | null): SessionView {
+  const photo = sessionView.sources.find((source) => source.id === photoId)!;
+  const mainImage = sessionView.sources.find((source) => source.id === mainImageId);
+  if (!mainImage) return getViewWithSource(sessionView, photoId, { mainImageId: null });
+  const imageDescription = [mainImage.imageDescription, photo.imageDescription].filter(Boolean).join("\n\n");
+  return {
+    ...sessionView,
+    sources: sessionView.sources.map((source) => {
+      if (source.id === mainImage.id) return { ...source, imageDescription };
+      // The photos of a stack come along when the stack itself is stacked
+      const isStacked = source.id === photoId || source.mainImageId === photoId;
+      return isStacked ? { ...source, mainImageId: mainImage.id, imageDescription: "" } : source;
+    }),
+  };
+}
+
+/** A session where another image lies on top of its stack and holds the description. */
+function getViewWithMainImage(sessionView: SessionView, imageId: string): SessionView {
+  const mainImage = sessionView.sources.find(
+    (source) => source.id === sessionView.sources.find((image) => image.id === imageId)!.mainImageId,
+  )!;
+  return {
+    ...sessionView,
+    sources: sessionView.sources.map((source) => {
+      if (source.id === imageId) return { ...source, mainImageId: null, imageDescription: mainImage.imageDescription };
+      if (source.id === mainImage.id) return { ...source, mainImageId: imageId, imageDescription: "" };
+      return source.mainImageId === mainImage.id ? { ...source, mainImageId: imageId } : source;
+    }),
+  };
+}
 
 /**
  * Stand-ins for the calls of the diary transcription sheet and the context sheets, to be spread into
@@ -201,75 +271,5 @@ export function createDiaryStandIns(startSessionView: SessionView): DiaryStandIn
         ...sessionView,
         context: sessionView.context.map((context) => (context.key === key ? { ...context, ...details } : context)),
       })),
-  };
-}
-
-/** A context text as `createContextText` makes it, at the end of the context items. */
-function createContextTextEntry(sessionView: SessionView, diaryEntryId: string, title: string, text: string) {
-  const position = sessionView.context.length + 1;
-  const diaryEntry: DiaryEntryView = {
-    ...CONTEXT_DIARY_ENTRY_ON_SCAN_SPREAD,
-    id: diaryEntryId,
-    diaryEntryNumberInSession: sessionView.diaryEntries.length + 1,
-    label: `K ${position}`,
-    title,
-    contextPosition: position,
-    diaryMode: "full",
-    fullText: text,
-    isTranscribed: true,
-    frames: [],
-  };
-  const context: ContextView = {
-    ...sessionView.context[0]!,
-    key: `entry:${diaryEntryId}`,
-    contextPosition: position,
-    diaryEntryId,
-    sourceId: null,
-    title,
-    diaryMode: "full",
-    text,
-    textEditable: true,
-    canReturn: false,
-    thumbnail: null,
-    mentionedBy: [],
-  };
-  return { diaryEntry, context };
-}
-
-/** A session with one file changed. */
-const getViewWithSource = (sessionView: SessionView, sourceId: string, changes: Partial<SourceView>): SessionView => ({
-  ...sessionView,
-  sources: sessionView.sources.map((source) => (source.id === sourceId ? { ...source, ...changes } : source)),
-});
-
-/** A session where a photo lies in the stack of another one, or (`mainImageId` null) no longer does. */
-function getViewWithStackedPhoto(sessionView: SessionView, photoId: string, mainImageId: string | null): SessionView {
-  const photo = sessionView.sources.find((source) => source.id === photoId)!;
-  const mainImage = sessionView.sources.find((source) => source.id === mainImageId);
-  if (!mainImage) return getViewWithSource(sessionView, photoId, { mainImageId: null });
-  const imageDescription = [mainImage.imageDescription, photo.imageDescription].filter(Boolean).join("\n\n");
-  return {
-    ...sessionView,
-    sources: sessionView.sources.map((source) => {
-      if (source.id === mainImage.id) return { ...source, imageDescription };
-      // The photos of a stack come along when the stack itself is stacked
-      const isStacked = source.id === photoId || source.mainImageId === photoId;
-      return isStacked ? { ...source, mainImageId: mainImage.id, imageDescription: "" } : source;
-    }),
-  };
-}
-
-/** A session where another image lies on top of its stack and holds the description. */
-function getViewWithMainImage(sessionView: SessionView, imageId: string): SessionView {
-  const mainImage = sessionView.sources.find(
-    (source) => source.id === sessionView.sources.find((image) => image.id === imageId)!.mainImageId,
-  )!;
-  return {
-    ...sessionView,
-    sources: sessionView.sources.map((source) => {
-      if (source.id === imageId) return { ...source, mainImageId: null, imageDescription: mainImage.imageDescription };
-      if (source.id === mainImage.id) return { ...source, mainImageId: imageId, imageDescription: "" };
-      return source.mainImageId === mainImage.id ? { ...source, mainImageId: imageId } : source;
-    }),
   };
 }

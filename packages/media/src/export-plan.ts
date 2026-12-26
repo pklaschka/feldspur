@@ -61,52 +61,6 @@ export interface ExportNames {
   projectFileName: string | null;
 }
 
-/**
- * One row per kind of file, in the order of `EXPORT_FILE_KINDS`. Sizes come from the files in the folder. Where a
- * montage video or copies of the originals are written anew, the size is null: estimating it is the caller's, because
- * it depends on what this computer learned.
- *
- * “originals” counts as `keep` if every copy can be kept; the copy of the project file next to them is always fresh.
- */
-export function planExportFiles(
-  store: ProjectStore,
-  sessionId: Id,
-  { exportSettings, lastExport, sessionExportFolder, sessionTranscript, originalStates }: ExportPlanOptions,
-): PlannedExportFile[] {
-  const { exportNames, reusableFileKeys } = getNextExport(
-    store,
-    sessionId,
-    { exportSettings, originalStates },
-    sessionTranscript,
-  );
-  const lastFolder: LastFolder | null =
-    sessionExportFolder === null
-      ? null
-      : {
-          folder: sessionExportFolder,
-          state: lastExport && isSamePath(lastExport.folder, sessionExportFolder) ? lastExport : undefined,
-          isProtected: createProtectionCheck(store),
-        };
-  const leftoverFileNames = lastFolder
-    ? getLeftoverFileNames(exportNames, getOwnFileNames(exportNames, lastFolder.folder, lastFolder.state))
-    : [];
-  const planFile = (exportFileKind: ExportFileKind): Pick<PlannedExportFile, "nextAction" | "sizeBytes"> => {
-    const fileNames = exportNames.fileNamesByExportFileKind.get(exportFileKind);
-    if (!lastFolder) return { nextAction: fileNames ? "write" : "none", sizeBytes: null };
-    if (fileNames) return planChosenFile(exportFileKind, fileNames, exportNames.copies, reusableFileKeys, lastFolder);
-    const leftoverPaths = leftoverFileNames
-      .filter((fileName) => getExportFileKind(fileName) === exportFileKind)
-      .map((fileName) => getOutPath(lastFolder.folder, fileName));
-    return planUnchosenFile(leftoverPaths, lastFolder.isProtected);
-  };
-  return (Object.keys(EXPORT_FILE_KINDS) as ExportFileKind[]).map((exportFileKind) => ({
-    exportFileKind,
-    isChosen: exportNames.fileNamesByExportFileKind.has(exportFileKind),
-    ...planFile(exportFileKind),
-    isSizeEstimated: false,
-  }));
-}
-
 /** Names of all files an export with these kinds writes. */
 export function getExportNames(
   store: ProjectStore,
@@ -148,6 +102,16 @@ export function getLeftoverFileNames(exportNames: ExportNames, ownFileNames: rea
   return ownFileNames.filter((fileName) => !plannedFileNames.has(fileName));
 }
 
+/** Size of a file in bytes; null if it is not there. */
+function getFileSizeBytes(path: string): number | null {
+  try {
+    const stats = statSync(path);
+    return stats.isFile() ? stats.size : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Whether a copy of the last export still counts, as far as can be told without reading it (see `copyOriginals`). */
 export function isCopyInFolder(
   { source, path }: { source: Pick<Source, "sizeBytes">; path: string },
@@ -167,16 +131,6 @@ interface LastFolder {
   /** undefined: the last export went elsewhere, or there was none. */
   state: ExportFolderState | undefined;
   isProtected: ProtectionCheck;
-}
-
-/** Size of a file in bytes; null if it is not there. */
-function getFileSizeBytes(path: string): number | null {
-  try {
-    const stats = statSync(path);
-    return stats.isFile() ? stats.size : null;
-  } catch {
-    return null;
-  }
 }
 
 /** What the next export does with a chosen kind of file, and how large it is in the folder. */
@@ -246,4 +200,50 @@ function getNextExport(
     montageVideoOptions,
   );
   return { exportNames, reusableFileKeys };
+}
+
+/**
+ * One row per kind of file, in the order of `EXPORT_FILE_KINDS`. Sizes come from the files in the folder. Where a
+ * montage video or copies of the originals are written anew, the size is null: estimating it is the caller's, because
+ * it depends on what this computer learned.
+ *
+ * “originals” counts as `keep` if every copy can be kept; the copy of the project file next to them is always fresh.
+ */
+export function planExportFiles(
+  store: ProjectStore,
+  sessionId: Id,
+  { exportSettings, lastExport, sessionExportFolder, sessionTranscript, originalStates }: ExportPlanOptions,
+): PlannedExportFile[] {
+  const { exportNames, reusableFileKeys } = getNextExport(
+    store,
+    sessionId,
+    { exportSettings, originalStates },
+    sessionTranscript,
+  );
+  const lastFolder: LastFolder | null =
+    sessionExportFolder === null
+      ? null
+      : {
+          folder: sessionExportFolder,
+          state: lastExport && isSamePath(lastExport.folder, sessionExportFolder) ? lastExport : undefined,
+          isProtected: createProtectionCheck(store),
+        };
+  const leftoverFileNames = lastFolder
+    ? getLeftoverFileNames(exportNames, getOwnFileNames(exportNames, lastFolder.folder, lastFolder.state))
+    : [];
+  const planFile = (exportFileKind: ExportFileKind): Pick<PlannedExportFile, "nextAction" | "sizeBytes"> => {
+    const fileNames = exportNames.fileNamesByExportFileKind.get(exportFileKind);
+    if (!lastFolder) return { nextAction: fileNames ? "write" : "none", sizeBytes: null };
+    if (fileNames) return planChosenFile(exportFileKind, fileNames, exportNames.copies, reusableFileKeys, lastFolder);
+    const leftoverPaths = leftoverFileNames
+      .filter((fileName) => getExportFileKind(fileName) === exportFileKind)
+      .map((fileName) => getOutPath(lastFolder.folder, fileName));
+    return planUnchosenFile(leftoverPaths, lastFolder.isProtected);
+  };
+  return (Object.keys(EXPORT_FILE_KINDS) as ExportFileKind[]).map((exportFileKind) => ({
+    exportFileKind,
+    isChosen: exportNames.fileNamesByExportFileKind.has(exportFileKind),
+    ...planFile(exportFileKind),
+    isSizeEstimated: false,
+  }));
 }

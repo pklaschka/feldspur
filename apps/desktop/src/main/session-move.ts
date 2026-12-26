@@ -24,55 +24,6 @@ export type SessionMoveErrors = ErrorsOf<typeof E>;
 /** Where moved files go: a session id, or `{ newTitle }` for a new session that is created for them. */
 export type SessionTarget = string | { newTitle: string };
 
-/**
- * Move files into another session, or into a new one made for them.
- *
- * @param target A session id, or `{ newTitle }`: the new session follows its material, so it gets the day of the
- *   earliest recording.
- * @returns `from`: the session the files were in; `to`: the one they are in now.
- * @throws `main/session-move.alreadyThere` if the target already holds one of the files (same checksum).
- */
-export function moveSourcesToSession(
-  store: ProjectStore,
-  sourceIds: readonly string[],
-  target: SessionTarget,
-): { fromSessionId: string; toSessionId: string } {
-  const fromSessionId = getSessionOfSources(store, sourceIds);
-  return store.transaction(() => {
-    const sessionSources = store.listSources(fromSessionId);
-    const sources = getChosenWithPageImages(sessionSources, sourceIds);
-    const movedIds = new Set(sources.map((source) => source.id));
-    const toSessionId = findOrCreateTargetSession(store, fromSessionId, target);
-    const duplicate = sources.find((source) => store.findSourceBySha(toSessionId, source.sha256));
-    if (duplicate) throw E.alreadyThere({ fileName: duplicate.fileName });
-    cutTiesToStayingFiles(store, fromSessionId, toSessionId, sessionSources, movedIds);
-    const targetDeviceIds = new Map<string, string>();
-    for (const source of sources) {
-      const device = source.deviceId ? store.getDevice(source.deviceId) : null;
-      if (device && !targetDeviceIds.has(device.id))
-        targetDeviceIds.set(device.id, findOrCreateDeviceIn(store, toSessionId, device));
-      store.rehomeSource(source.id, toSessionId, device ? targetDeviceIds.get(device.id)! : null);
-    }
-    const movedDiaryEntryKeys = moveDiaryEntries(store, fromSessionId, toSessionId, movedIds);
-    dropRefsTo(store, fromSessionId, [
-      ...sources.map((source) => contextKey.source(source.id)),
-      ...movedDiaryEntryKeys,
-    ]);
-    dropRefsTo(
-      store,
-      toSessionId,
-      sessionSources
-        .filter((sessionSource) => !movedIds.has(sessionSource.id))
-        .map((sessionSource) => contextKey.source(sessionSource.id)),
-    );
-    for (const id of targetDeviceIds.keys()) store.deleteDeviceIfEmpty(id);
-    // Either side may have lost or gained its earliest recording.
-    updateSessionDateFromMaterial(store, fromSessionId);
-    updateSessionDateFromMaterial(store, toSessionId);
-    return { fromSessionId, toSessionId };
-  });
-}
-
 /** The chosen files plus what cannot stay without them: the further images of chosen pages. */
 function getChosenWithPageImages(sessionSources: readonly Source[], sourceIds: readonly string[]): Source[] {
   const chosenIds = new Set(sourceIds);
@@ -155,4 +106,53 @@ function moveDiaryEntries(store: ProjectStore, fromId: string, toId: string, mov
     movedDiaryEntryKeys.push(contextKey.diaryEntry(diaryEntry.id));
   }
   return movedDiaryEntryKeys;
+}
+
+/**
+ * Move files into another session, or into a new one made for them.
+ *
+ * @param target A session id, or `{ newTitle }`: the new session follows its material, so it gets the day of the
+ *   earliest recording.
+ * @returns `from`: the session the files were in; `to`: the one they are in now.
+ * @throws `main/session-move.alreadyThere` if the target already holds one of the files (same checksum).
+ */
+export function moveSourcesToSession(
+  store: ProjectStore,
+  sourceIds: readonly string[],
+  target: SessionTarget,
+): { fromSessionId: string; toSessionId: string } {
+  const fromSessionId = getSessionOfSources(store, sourceIds);
+  return store.transaction(() => {
+    const sessionSources = store.listSources(fromSessionId);
+    const sources = getChosenWithPageImages(sessionSources, sourceIds);
+    const movedIds = new Set(sources.map((source) => source.id));
+    const toSessionId = findOrCreateTargetSession(store, fromSessionId, target);
+    const duplicate = sources.find((source) => store.findSourceBySha(toSessionId, source.sha256));
+    if (duplicate) throw E.alreadyThere({ fileName: duplicate.fileName });
+    cutTiesToStayingFiles(store, fromSessionId, toSessionId, sessionSources, movedIds);
+    const targetDeviceIds = new Map<string, string>();
+    for (const source of sources) {
+      const device = source.deviceId ? store.getDevice(source.deviceId) : null;
+      if (device && !targetDeviceIds.has(device.id))
+        targetDeviceIds.set(device.id, findOrCreateDeviceIn(store, toSessionId, device));
+      store.rehomeSource(source.id, toSessionId, device ? targetDeviceIds.get(device.id)! : null);
+    }
+    const movedDiaryEntryKeys = moveDiaryEntries(store, fromSessionId, toSessionId, movedIds);
+    dropRefsTo(store, fromSessionId, [
+      ...sources.map((source) => contextKey.source(source.id)),
+      ...movedDiaryEntryKeys,
+    ]);
+    dropRefsTo(
+      store,
+      toSessionId,
+      sessionSources
+        .filter((sessionSource) => !movedIds.has(sessionSource.id))
+        .map((sessionSource) => contextKey.source(sessionSource.id)),
+    );
+    for (const id of targetDeviceIds.keys()) store.deleteDeviceIfEmpty(id);
+    // Either side may have lost or gained its earliest recording.
+    updateSessionDateFromMaterial(store, fromSessionId);
+    updateSessionDateFromMaterial(store, toSessionId);
+    return { fromSessionId, toSessionId };
+  });
 }

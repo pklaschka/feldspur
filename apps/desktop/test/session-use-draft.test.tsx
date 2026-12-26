@@ -7,6 +7,18 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { useDraft } from "../src/renderer/session/index.ts";
 import { interact, mount } from "./ui-render.tsx";
 
+/** A field with the hook, saving its text on “Save”. */
+function DraftField(props: { savedText: string; save: (text: string) => Promise<unknown> }) {
+  const [draft, changeDraft, , saveOnce] = useDraft(props.savedText);
+  return (
+    <>
+      <output>{draft}</output>
+      <button onClick={() => changeDraft(`${draft}!`)}>Type on</button>
+      <button onClick={() => saveOnce(draft, () => props.save(draft))}>Save</button>
+    </>
+  );
+}
+
 let unmountField = () => {};
 afterEach(() => unmountField());
 
@@ -20,18 +32,6 @@ async function mountField(savedText: string, save: (text: string) => Promise<unk
     save: () => interact(() => saveButton!.click()),
     showSavedText: (nextSavedText: string) => update(<DraftField savedText={nextSavedText} save={save} />),
   };
-}
-
-/** A field with the hook, saving its text on “Save”. */
-function DraftField(props: { savedText: string; save: (text: string) => Promise<unknown> }) {
-  const [draft, changeDraft, , saveOnce] = useDraft(props.savedText);
-  return (
-    <>
-      <output>{draft}</output>
-      <button onClick={() => changeDraft(`${draft}!`)}>Type on</button>
-      <button onClick={() => saveOnce(draft, () => props.save(draft))}>Save</button>
-    </>
-  );
 }
 
 describe("the draft of a field", () => {

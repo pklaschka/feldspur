@@ -18,7 +18,7 @@ export function EvidenceList({ source, sessionId }: { source: SourceView; sessio
   if (source.evidence.length === 0) {
     return (
       <p className={styles.empty}>
-        {source.kind === "diary" ? (
+        {source.sourceKind === "diary" ? (
           <Trans comment="Sidebar of a diary page on the time axis, under “Zeitbelege”: a page has no evidence of its own">
             Eine Tagebuchseite liegt nach den Uhrzeiten ihrer Einträge.
           </Trans>

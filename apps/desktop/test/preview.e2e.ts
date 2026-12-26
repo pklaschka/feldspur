@@ -48,7 +48,7 @@ import { step } from "./step.ts";
 const CAMERA_OFFSET_MS = -13;
 const TYPO_TEXT = "Guten Morgen am Stant.";
 const CORRECTED_TEXT = "Guten Morgen am Stand.";
-const DIARY_TEXT = "Am Stand war es voll, die Händlerin kennt jeden.";
+const DIARY_ENTRY_TEXT = "Am Stand war es voll, die Händlerin kennt jeden.";
 const MARGIN_NOTE_TEXT = "Später nach dem Namen fragen.";
 const PHOTO_DESCRIPTION = "Volle Kisten neben der Waage";
 const SKETCH_TITLE = "Lageplan der Stände";
@@ -123,11 +123,11 @@ try {
         await feldspur.patchDiaryEntry(diaryEntryId, {
           notedAtPlainTimeString: "10:20",
           lookbackMinutes: 10,
-          diaryMode: "full",
+          diaryEntryMode: "full",
           fullText: texts.diary,
         });
         const marginNote = await feldspur.createDiaryEntryWithoutScan(sessionId);
-        await feldspur.patchDiaryEntry(marginNote.diaryEntryId, { diaryMode: "full", fullText: texts.marginNote });
+        await feldspur.patchDiaryEntry(marginNote.diaryEntryId, { diaryEntryMode: "full", fullText: texts.marginNote });
         await feldspur.setDiaryEntryKind(marginNote.diaryEntryId, "marginNote", diaryEntryId);
         await feldspur.stackPhotos([ids.photo, ids.stackedPhoto]);
         await feldspur.setImageDescription(ids.photo, texts.photoDescription);
@@ -154,7 +154,7 @@ try {
         {
           cameraOffsetMs: CAMERA_OFFSET_MS,
           typo: TYPO_TEXT,
-          diary: DIARY_TEXT,
+          diary: DIARY_ENTRY_TEXT,
           marginNote: MARGIN_NOTE_TEXT,
           photoDescription: PHOTO_DESCRIPTION,
           sketchTitle: SKETCH_TITLE,
@@ -310,13 +310,16 @@ try {
     await goToPlainTime(frame, "100030");
     expectThat((await readViewer(frame)).currentLineText.includes("F-001"), "The photo is not current at its time");
     const photoLine = getLines(frame, "F-001");
-    const diaryLine = getLines(frame, DIARY_TEXT);
+    const diaryEntryLine = getLines(frame, DIARY_ENTRY_TEXT);
     expectThat(
       (await photoLine.count()) === 1 && (await photoLine.locator("img").count()) === 2,
       "Photo stack not once",
     );
-    expectThat((await diaryLine.count()) === 1 && (await diaryLine.locator("img").count()) === 1, "Page not once");
-    for (const picture of [...(await photoLine.locator("img").all()), diaryLine.locator("img")]) {
+    expectThat(
+      (await diaryEntryLine.count()) === 1 && (await diaryEntryLine.locator("img").count()) === 1,
+      "Page not once",
+    );
+    for (const picture of [...(await photoLine.locator("img").all()), diaryEntryLine.locator("img")]) {
       await picture.scrollIntoViewIfNeeded();
       const pictureElement = (await picture.elementHandle())!;
       await frame.waitForFunction((image) => (image as HTMLImageElement).naturalWidth > 0, pictureElement);
@@ -324,7 +327,7 @@ try {
     // And: the photo stands with the other photo of its stack and says in words what it shows; the margin note stands with its entry
     await photoLine.getByText(PHOTO_DESCRIPTION).waitFor();
     await photoLine.getByText("Stapel aus 2 Fotos").waitFor();
-    await diaryLine.getByText(`Randnotiz: ${MARGIN_NOTE_TEXT}`).waitFor();
+    await diaryEntryLine.getByText(`Randnotiz: ${MARGIN_NOTE_TEXT}`).waitFor();
     // And: neither lies over the video as well
     expectThat((await frame.locator("#video img").count()) === 0, "A picture lies in the video");
   });
@@ -334,7 +337,7 @@ try {
     const context = frame.getByRole("complementary", { name: "Kontext" });
     expectThat(!(await context.isVisible()), "The context is open before it was asked for");
     // When: the reference in its line is pressed
-    await getLines(frame, DIARY_TEXT)
+    await getLines(frame, DIARY_ENTRY_TEXT)
       .getByRole("button", { name: /^Kontext zeigen/ })
       .click();
     // Then: the column opens at the sketch, with its place of origin; the session transcript stays beside it
@@ -347,7 +350,7 @@ try {
     expectThat(transcriptBox.x + transcriptBox.width <= contextBox.x + 1, "The context covers the session transcript");
     // And: the sketch's mention leads back to the line
     await sketch.getByRole("button", { name: "10:20" }).click();
-    expectThat((await readViewer(frame)).currentLineText.includes(DIARY_TEXT), "The mention leads elsewhere");
+    expectThat((await readViewer(frame)).currentLineText.includes(DIARY_ENTRY_TEXT), "The mention leads elsewhere");
     // When: C twice, then Esc
     await page.keyboard.press("c");
     await context.waitFor({ state: "hidden" });
@@ -536,7 +539,7 @@ try {
       await gainSlider.blur();
       await waitForSession(
         page,
-        ({ sources }) => sources.some(({ volume }) => volume?.volumeSetting.manualGainDb === 15),
+        ({ sources }) => sources.some(({ volume }) => volume?.volumeSetting.volumeManualGainDb === 15),
         "the raised volume is stored",
       );
       await getRooms(page).getByRole("link", { name: "Vorschau" }).click();

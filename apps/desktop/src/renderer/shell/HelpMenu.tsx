@@ -13,6 +13,27 @@ import { PROJECT_COMMANDS } from "../project/index.ts";
 import { TIMELINE_COMMANDS } from "../rooms/timeline/index.ts";
 
 /**
+ * Switches the UI to another language. Native date fields cannot follow at once: Chromium takes their format from the
+ * language it started with (`--lang`, `main/ui-locale.ts`), and the next start takes that from the UI. Unless Feldspur
+ * started in the chosen language, a message says so, in that language. Choosing the language already shown does nothing.
+ */
+function switchUILocale(locale: Locale, i18n: I18n) {
+  if (locale === i18n.locale) return;
+  setLocale(locale);
+  if (new Intl.Locale(navigator.language).language === locale) return;
+  // `i18n` is already switched, so the message is in the chosen language (`t` from the render would be the old one).
+  showToast({
+    tone: "info",
+    text: i18n._(
+      msg({
+        comment: "Message after switching the UI language: native date inputs keep the old date format until restart",
+        message: "Datumsfelder schreiben das Datum erst nach einem Neustart von Feldspur in der gewählten Sprache.",
+      }),
+    ),
+  });
+}
+
+/**
  * The “?” button at the right end of every header and its menu: the handbook, the sheet with all keys, the language of
  * the UI (a switch says when date fields follow) and how to cite Feldspur, and in the room “Zeitachse” its legend. The
  * menu only lists the entries; what they do is attached once in `Help`, or by the room they belong to.
@@ -47,25 +68,4 @@ export function HelpMenu() {
       <CommandMenuItem command={HELP_COMMANDS.cite} />
     </MenuButton>
   );
-}
-
-/**
- * Switches the UI to another language. Native date fields cannot follow at once: Chromium takes their format from the
- * language it started with (`--lang`, `main/ui-locale.ts`), and the next start takes that from the UI. Unless Feldspur
- * started in the chosen language, a message says so, in that language. Choosing the language already shown does nothing.
- */
-function switchUILocale(locale: Locale, i18n: I18n) {
-  if (locale === i18n.locale) return;
-  setLocale(locale);
-  if (new Intl.Locale(navigator.language).language === locale) return;
-  // `i18n` is already switched, so the message is in the chosen language (`t` from the render would be the old one).
-  showToast({
-    tone: "info",
-    text: i18n._(
-      msg({
-        comment: "Message after switching the UI language: native date inputs keep the old date format until restart",
-        message: "Datumsfelder schreiben das Datum erst nach einem Neustart von Feldspur in der gewählten Sprache.",
-      }),
-    ),
-  });
 }

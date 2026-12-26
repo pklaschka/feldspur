@@ -28,7 +28,7 @@ const VIEW_WITHOUT_PROPOSAL: SessionView = {
   ...SESSION_VIEW,
   sources: SESSION_VIEW.sources.map((source) => ({
     ...source,
-    hasAudioAnalysis: source.kind === "audio" || source.kind === "video",
+    hasAudioAnalysis: source.sourceKind === "audio" || source.sourceKind === "video",
   })),
   proposals: [],
 };

@@ -24,7 +24,7 @@ import {
   type FileState,
   type Mismatch,
 } from "@feldspur/media";
-import type { FileCheckPhase, OriginalsCheck, OriginalsSearch } from "../shared/api.ts";
+import type { FileCheckPhase, OriginalsCheck, OriginalsSearchResult } from "../shared/api.ts";
 import {
   defineErrors,
   type ErrorsOf,
@@ -68,6 +68,16 @@ export function getExpectedOriginalStates(sources: Source[]): Map<Id, FileState>
   );
 }
 
+/** Sort check results for the UI: what blocks the export and what is merely noticeable. */
+function summarize(sources: Source[], checks: FileCheck[], video: boolean): OriginalsCheck {
+  const { blocking, warnings } = getExportVerdict(sources, checks, { video });
+  return {
+    checks,
+    blocking: blocking.map((check) => check.sourceId),
+    warnings: warnings.map((check) => check.sourceId),
+  };
+}
+
 /** Fully check all originals of a session (existence, size, SHA-256). */
 export async function checkOriginals(
   store: ProjectStore,
@@ -89,7 +99,7 @@ export async function checkOriginals(
 export function findUnreachableSourcesForAnalysis(store: ProjectStore, sessionId: Id): Map<Id, FeldspurError> {
   const errorBySourceId = new Map<Id, FeldspurError>();
   for (const source of store.listSources(sessionId)) {
-    if (source.kind !== "audio" && source.kind !== "video") continue;
+    if (source.sourceKind !== "audio" && source.sourceKind !== "video") continue;
     const fileCheck = getQuickFileCheck(source, hashCache);
     if (fileCheck.state === "missing" || fileCheck.state === "unreadable") {
       errorBySourceId.set(
@@ -125,7 +135,7 @@ export async function searchOriginals(
   sessionId: Id,
   folder: string,
   onProgress?: (scannedCount: number, phase: FileCheckPhase, fileName: string) => void,
-): Promise<OriginalsSearch> {
+): Promise<OriginalsSearchResult> {
   return searchOriginalsAmong(store, store.listSources(sessionId), folder, onProgress);
 }
 
@@ -138,7 +148,7 @@ export async function searchOriginalsAmong(
   sources: Source[],
   folder: string,
   onProgress?: (scannedCount: number, phase: FileCheckPhase, fileName: string) => void,
-): Promise<OriginalsSearch> {
+): Promise<OriginalsSearchResult> {
   // First the quick check (missing, size differs), then the checksum for the rest: otherwise an original of the same
   // size but changed would go unnoticed.
   const checks = await checkSources(sources, { cache: hashCache });
@@ -211,14 +221,4 @@ export function relinkDuplicates(store: ProjectStore, duplicates: { path: string
     for (const relink of todo) store.updateSource(relink.existing.id, { originalPath: relink.path });
   });
   return todo.length;
-}
-
-/** Sort check results for the UI: what blocks the export and what is merely noticeable. */
-function summarize(sources: Source[], checks: FileCheck[], video: boolean): OriginalsCheck {
-  const { blocking, warnings } = getExportVerdict(sources, checks, { video });
-  return {
-    checks,
-    blocking: blocking.map((check) => check.sourceId),
-    warnings: warnings.map((check) => check.sourceId),
-  };
 }

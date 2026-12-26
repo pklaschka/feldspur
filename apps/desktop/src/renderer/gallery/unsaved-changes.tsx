@@ -12,9 +12,9 @@ import type { GalleryState } from "./states.tsx";
 /** What the main process reports for a rename the project file did not take. */
 const createChangeNotSavedError = () =>
   createFailure("core/db/save.changeNotSaved", "outside", {
-    step: "Gerät umbenannt",
+    stepLabel: "Gerät umbenannt",
     path: PROJECT.path,
-    failure: "unreachable",
+    reason: "unreachable",
   });
 
 const RENAMING_FIELD_SELECTOR = "main section:nth-of-type(3) h2 input";

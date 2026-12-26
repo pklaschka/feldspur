@@ -17,7 +17,7 @@ const at = (plainTimeString: string) =>
 /** Adds a file of a device; with a time of day it lies there, in reference time or by the clock of its device. */
 function addSource(
   id: string,
-  kind: "audio" | "photo" | "diary",
+  sourceKind: "audio" | "photo" | "diary",
   fileName: string,
   {
     deviceId = null,
@@ -29,17 +29,17 @@ function addSource(
     id,
     sessionId,
     deviceId,
-    kind,
+    sourceKind,
     originalPath: `/Feld/${fileName}`,
     fileName,
     sizeBytes: 1,
     sha256: createHash("sha256").update(id).digest("hex"),
-    durationMs: kind === "audio" ? toMilliseconds({ minutes: 10 }) : null,
+    durationMs: sourceKind === "audio" ? toMilliseconds({ minutes: 10 }) : null,
   });
   if (plainTimeString)
     store.addEvidence({
       sourceId: id,
-      kind: clock === "reference" ? "manual" : "metadata",
+      evidenceKind: clock === "reference" ? "manual" : "metadata",
       clock,
       plainDateTimeMs: at(plainTimeString),
       uncertaintyMs: 0,
@@ -70,7 +70,7 @@ beforeEach(() => {
     sessionId,
     notedAtPlainDateTimeMs: at("10:09"),
     lookbackMs: 0,
-    mode: "full",
+    diaryEntryMode: "full",
     fullText: "Ohne Scan",
   });
 });

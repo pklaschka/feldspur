@@ -22,6 +22,17 @@ export interface OpenWorkOfSession {
   openCountByRoomId: Readonly<Record<string, number>>;
 }
 
+/** Asks every room for what is still open in the session (`RoomEntry.getOpenWorkGroups`): pairs of room id and groups. */
+function getOpenWorkGroupsByRoom(
+  sessionView: SessionView,
+  exportStatus: ExportStatus | null | undefined,
+  i18n: I18n,
+): (readonly [roomId: string, OpenWorkGroup[]])[] {
+  const rooms: readonly RoomEntry[] = ROOMS;
+  const context = { locale: i18n.locale, i18n, exportStatus };
+  return rooms.map((room) => [room.id, room.getOpenWorkGroups?.(sessionView, context) ?? []] as const);
+}
+
 /**
  * Puts the list “Offen” of a session together: asks every room for its open work items (`RoomEntry.getOpenWorkGroups`)
  * with the session's view and the state of its last export. Reads the view from the cache without waiting for it (the
@@ -72,15 +83,4 @@ export function useOpenWorkCounts(sessionIds: readonly string[], isShown: boolea
       return [[sessionId, countOpenWork(groups)]];
     }),
   );
-}
-
-/** Asks every room for what is still open in the session (`RoomEntry.getOpenWorkGroups`): pairs of room id and groups. */
-function getOpenWorkGroupsByRoom(
-  sessionView: SessionView,
-  exportStatus: ExportStatus | null | undefined,
-  i18n: I18n,
-): (readonly [roomId: string, OpenWorkGroup[]])[] {
-  const rooms: readonly RoomEntry[] = ROOMS;
-  const context = { locale: i18n.locale, i18n, exportStatus };
-  return rooms.map((room) => [room.id, room.getOpenWorkGroups?.(sessionView, context) ?? []] as const);
 }

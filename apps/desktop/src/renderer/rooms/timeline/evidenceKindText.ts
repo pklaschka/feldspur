@@ -17,19 +17,20 @@ const EVIDENCE_KIND_TEXT = {
   // lingui-reset
 } as const satisfies Record<EvidenceKind, MessageDescriptor>;
 
+/** The view types the kind only as text: is it one of the kinds with a name? */
+const isNamedEvidenceKind = (evidenceKind: string): evidenceKind is EvidenceKind =>
+  Object.hasOwn(EVIDENCE_KIND_TEXT, evidenceKind);
+
 /**
  * The name of a kind of time evidence in the language of the UI (“Metadaten”, “Dateiname”); “Zeitbeleg” for a kind
  * Feldspur has no name for.
  *
- * @param kind The kind as the view gives it (`EvidenceView.kind`, `ConflictGroupView.usedKind`).
+ * @param evidenceKind The kind as the view gives it (`EvidenceView.evidenceKind`, `ConflictGroupView.placementBasisKind`).
  */
-export function getEvidenceKindName(kind: string, i18n: I18n): string {
-  return isNamedEvidenceKind(kind)
-    ? i18n._(EVIDENCE_KIND_TEXT[kind])
+export function getEvidenceKindName(evidenceKind: string, i18n: I18n): string {
+  return isNamedEvidenceKind(evidenceKind)
+    ? i18n._(EVIDENCE_KIND_TEXT[evidenceKind])
     : i18n._(
         msg({ comment: "Name of a piece of time evidence of a kind Feldspur has no name for", message: "Zeitbeleg" }),
       );
 }
-
-/** The view types the kind only as text: is it one of the kinds with a name? */
-const isNamedEvidenceKind = (kind: string): kind is EvidenceKind => Object.hasOwn(EVIDENCE_KIND_TEXT, kind);

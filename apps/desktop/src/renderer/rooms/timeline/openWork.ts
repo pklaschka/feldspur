@@ -154,36 +154,6 @@ function getScanPageOpenWorkItems(sessionView: SessionView): OpenWorkItem[] {
   });
 }
 
-/**
- * One open work item per kind of open decision: “2 Widersprüche, V-03 und V-05”, “1 Quelle ohne Uhrzeit, F-014”,
- * leading to the first. A group of similar contradictions is an open work item of its own and named like its row in “Zu
- * entscheiden”: “1 Widerspruch, 40 Videos von Handy Testperson A”, leading to the group.
- */
-function getDecisionsOpenWorkItems(sessionView: SessionView, i18n: I18n): OpenWorkItem[] {
-  const openDecisionPoints = getDecisionPoints(sessionView).filter(isOpenDecisionPoint);
-  // In the order of the task's list: a group stands where its row stands, the other open work items by kind.
-  const decisionPointsByKey = getGroupedBy(openDecisionPoints, (decisionPoint): string =>
-    decisionPoint.kind === "conflict" && decisionPoint.group ? `group.${decisionPoint.id}` : decisionPoint.kind,
-  );
-  return [...decisionPointsByKey.values()].flatMap((decisionPoints): OpenWorkItem[] => {
-    const firstDecisionPoint = decisionPoints[0]!;
-    const to = {
-      to: TIMELINE_TASKS.decisions.to,
-      params: { sessionId: sessionView.session.id },
-      search: { source: firstDecisionPoint.id },
-    } as const;
-    if (firstDecisionPoint.kind === "conflict" && firstDecisionPoint.group)
-      return [getConflictGroupOpenWorkItem(firstDecisionPoint, i18n, to)];
-    if (!isOpenDecisionKind(firstDecisionPoint.kind)) return [];
-    const labelsText = formatLabelList(
-      decisionPoints.map((decisionPoint) => decisionPoint.source.label),
-      i18n.locale,
-    );
-    const { text, label } = DECISION_POINT_TEXTS[firstDecisionPoint.kind](decisionPoints.length, labelsText);
-    return [{ id: `decision.${firstDecisionPoint.kind}`, count: decisionPoints.length, text, action: { label, to } }];
-  });
-}
-
 /** The kinds of open decisions the list names, each with the words of its open work item: sentence and link. */
 const DECISION_POINT_TEXTS = {
   /** Contradictions between time evidence, a group of similar ones counting once. */
@@ -240,6 +210,36 @@ const DECISION_POINT_TEXTS = {
 type OpenDecisionKind = keyof typeof DECISION_POINT_TEXTS;
 
 const isOpenDecisionKind = (kind: string): kind is OpenDecisionKind => Object.hasOwn(DECISION_POINT_TEXTS, kind);
+
+/**
+ * One open work item per kind of open decision: “2 Widersprüche, V-03 und V-05”, “1 Quelle ohne Uhrzeit, F-014”,
+ * leading to the first. A group of similar contradictions is an open work item of its own and named like its row in “Zu
+ * entscheiden”: “1 Widerspruch, 40 Videos von Handy Testperson A”, leading to the group.
+ */
+function getDecisionsOpenWorkItems(sessionView: SessionView, i18n: I18n): OpenWorkItem[] {
+  const openDecisionPoints = getDecisionPoints(sessionView).filter(isOpenDecisionPoint);
+  // In the order of the task's list: a group stands where its row stands, the other open work items by kind.
+  const decisionPointsByKey = getGroupedBy(openDecisionPoints, (decisionPoint): string =>
+    decisionPoint.kind === "conflict" && decisionPoint.group ? `group.${decisionPoint.id}` : decisionPoint.kind,
+  );
+  return [...decisionPointsByKey.values()].flatMap((decisionPoints): OpenWorkItem[] => {
+    const firstDecisionPoint = decisionPoints[0]!;
+    const to = {
+      to: TIMELINE_TASKS.decisions.to,
+      params: { sessionId: sessionView.session.id },
+      search: { source: firstDecisionPoint.id },
+    } as const;
+    if (firstDecisionPoint.kind === "conflict" && firstDecisionPoint.group)
+      return [getConflictGroupOpenWorkItem(firstDecisionPoint, i18n, to)];
+    if (!isOpenDecisionKind(firstDecisionPoint.kind)) return [];
+    const labelsText = formatLabelList(
+      decisionPoints.map((decisionPoint) => decisionPoint.source.label),
+      i18n.locale,
+    );
+    const { text, label } = DECISION_POINT_TEXTS[firstDecisionPoint.kind](decisionPoints.length, labelsText);
+    return [{ id: `decision.${firstDecisionPoint.kind}`, count: decisionPoints.length, text, action: { label, to } }];
+  });
+}
 
 /**
  * The open work item of a group of similar contradictions: one decision for all its files, counted once like on the

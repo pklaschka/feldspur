@@ -26,17 +26,6 @@ afterEach(() => {
   rmSync(folder, { recursive: true, force: true });
 });
 
-/** A session with one camera whose two clips carry their start as creation time. */
-function seed() {
-  const session = store.addSession({ title: "Markt", date: "2026-09-14", place: "", extra: {} });
-  applyImport(store, session.id, [
-    clip("VID_20260914_101441.mp4", 177_000, "2026-09-14T08:14:42.000000Z"),
-    clip("VID_20260914_101905.mp4", 46_000, "2026-09-14T08:19:05.000000Z"),
-  ]);
-  const [device] = store.listDevices(session.id);
-  return { session, device: device! };
-}
-
 /** A clip as collecting reads it: the name carries local time, the stamp the same moment in UTC. */
 function clip(fileName: string, durationMs: number, creationTime: string): ImportCandidate {
   const media = {
@@ -51,7 +40,7 @@ function clip(fileName: string, durationMs: number, creationTime: string): Impor
     fileName,
     sizeBytes: 1,
     sha256: createHash("sha256").update(fileName).digest("hex"),
-    kind: "video",
+    sourceKind: "video",
     durationMs,
     metadata: { media },
     deviceKey: "model:kamera",
@@ -60,6 +49,17 @@ function clip(fileName: string, durationMs: number, creationTime: string): Impor
     warnings: [],
     pdfPageCount: null,
   };
+}
+
+/** A session with one camera whose two clips carry their start as creation time. */
+function seed() {
+  const session = store.addSession({ title: "Markt", date: "2026-09-14", place: "", extra: {} });
+  applyImport(store, session.id, [
+    clip("VID_20260914_101441.mp4", 177_000, "2026-09-14T08:14:42.000000Z"),
+    clip("VID_20260914_101905.mp4", 46_000, "2026-09-14T08:19:05.000000Z"),
+  ]);
+  const [device] = store.listDevices(session.id);
+  return { session, device: device! };
 }
 
 const getStarts = (sessionId: string) =>
@@ -90,7 +90,7 @@ describe("setDeviceDateShift", () => {
     const at = toPlainDateTimeMs(Temporal.PlainDateTime.from("2026-09-14T11:00"));
     store.addEvidence({
       sourceId: source!.id,
-      kind: "manual",
+      evidenceKind: "manual",
       clock: "reference",
       plainDateTimeMs: at,
       uncertaintyMs: 0,

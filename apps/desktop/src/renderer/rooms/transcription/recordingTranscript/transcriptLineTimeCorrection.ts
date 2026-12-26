@@ -11,6 +11,17 @@ let correctionRun: { correctedTranscriptLineIds: ReadonlySet<string>; nextTransc
   nextTranscriptLineId: null,
 };
 
+/** The button “Zeit hierher” of the first closed line below `row` that this run has not corrected yet. */
+function findNextSetTranscriptLineTimeToPositionButton(row: Element, correctedTranscriptLineIds: ReadonlySet<string>) {
+  for (let nextRow = row.nextElementSibling; nextRow; nextRow = nextRow.nextElementSibling) {
+    const transcriptLineId = nextRow.getAttribute(TRANSCRIPT_LINE_ROW_ATTRIBUTE);
+    if (transcriptLineId === null || correctedTranscriptLineIds.has(transcriptLineId)) continue;
+    const button = nextRow.querySelector<HTMLElement>(`[${SET_TRANSCRIPT_LINE_TIME_TO_POSITION_ATTRIBUTE}]`);
+    if (button) return { transcriptLineId, button };
+  }
+  return null;
+}
+
 /**
  * Puts the focus on “Zeit hierher” of the line that is to be corrected next; after the last one it stays where it is.
  * Correcting another line than that one begins a new run.
@@ -25,15 +36,4 @@ export function goOnToNextTranscriptLineTime(transcriptLineId: string): void {
   const next = row && findNextSetTranscriptLineTimeToPositionButton(row, correctedTranscriptLineIds);
   correctionRun = { correctedTranscriptLineIds, nextTranscriptLineId: next?.transcriptLineId ?? null };
   next?.button.focus();
-}
-
-/** The button “Zeit hierher” of the first closed line below `row` that this run has not corrected yet. */
-function findNextSetTranscriptLineTimeToPositionButton(row: Element, correctedTranscriptLineIds: ReadonlySet<string>) {
-  for (let nextRow = row.nextElementSibling; nextRow; nextRow = nextRow.nextElementSibling) {
-    const transcriptLineId = nextRow.getAttribute(TRANSCRIPT_LINE_ROW_ATTRIBUTE);
-    if (transcriptLineId === null || correctedTranscriptLineIds.has(transcriptLineId)) continue;
-    const button = nextRow.querySelector<HTMLElement>(`[${SET_TRANSCRIPT_LINE_TIME_TO_POSITION_ATTRIBUTE}]`);
-    if (button) return { transcriptLineId, button };
-  }
-  return null;
 }

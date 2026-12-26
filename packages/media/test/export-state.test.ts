@@ -83,15 +83,15 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
   let sessionId: string;
 
   /** As the app stores it after an export. */
-  const saveLastExport = (settings = SETTINGS) =>
+  const saveLastExport = (exportSettings = SETTINGS) =>
     store.saveExportRecord({
       sessionId,
       exportedAt: new Date().toISOString(),
       folder: out,
       files: ["Feldtag.docx", "Feldtag_Begleitprotokoll.csv"],
       durationMs: 1000,
-      options: settings,
-      fingerprint: getExportFingerprint(store, sessionId, settings),
+      exportSettings,
+      fingerprint: getExportFingerprint(store, sessionId, exportSettings),
     });
   const getStatus = (settings = SETTINGS) => compareExport(store, store.getExportRecord(sessionId)!, settings);
   /** Close and reopen the project, as on a restart of the app. */
@@ -157,7 +157,7 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
       sessionId,
       notedAtPlainDateTimeMs: null,
       fullText: "Karte",
-      mode: "full",
+      diaryEntryMode: "full",
     });
     const line = store.addTranscriptLine({ sourceId: photo!.id, atMediaMs: 0, text: "Ja.", isUnreadImport: true });
     saveLastExport();

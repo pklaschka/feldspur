@@ -28,6 +28,13 @@ interface StoppedSessionExport {
   chosenSettings: ExportSettings;
 }
 
+/** How much space `media/export.notEnoughSpace` says is missing, in bytes; null for any other error. */
+function getMissingBytesNamedInError(error: FeldspurError): number | null {
+  if (error.code !== "media/export.notEnoughSpace") return null;
+  const { missingBytes } = error.params as { missingBytes?: unknown };
+  return typeof missingBytes === "number" ? missingBytes : null;
+}
+
 /**
  * How much space is missing for an export that stopped for lack of it, in bytes.
  *
@@ -63,11 +70,4 @@ export async function getMissingBytes(
   } catch (spaceError) {
     return getMissingBytesNamedInError(toFeldspurError(spaceError, "main/export"));
   }
-}
-
-/** How much space `media/export.notEnoughSpace` says is missing, in bytes; null for any other error. */
-function getMissingBytesNamedInError(error: FeldspurError): number | null {
-  if (error.code !== "media/export.notEnoughSpace") return null;
-  const { missingBytes } = error.params as { missingBytes?: unknown };
-  return typeof missingBytes === "number" ? missingBytes : null;
 }

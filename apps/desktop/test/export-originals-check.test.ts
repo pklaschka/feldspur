@@ -71,14 +71,14 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
       steps.push(exportRun.exportProgress);
       onStep();
     });
-    const settings = { ...WITHOUT_VIDEO, video: options.video ?? false };
+    const exportSettings = { ...WITHOUT_VIDEO, video: options.video ?? false };
     const { acceptOriginals } = options;
     const job = {
       store,
       webContents,
       sessionId,
       targetExportFolder,
-      sessionExportOptions: { exportSettings: settings, acceptOriginals },
+      sessionExportOptions: { exportSettings, acceptOriginals },
     };
     return { outcome: await runSessionExport(job), steps };
   };

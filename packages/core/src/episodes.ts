@@ -60,78 +60,6 @@ interface RecordedPart extends PlainDateTimeRange {
   sourceId: Id;
 }
 
-/** A photo, note or diary entry at its point on the timeline, for the gaps it falls into. */
-interface GapItem {
-  id: Id;
-  isDiaryEntry: boolean;
-  plainDateTimeMs: PlainDateTimeMs;
-}
-
-/**
- * Compute a session's episodes and intervals: subtract the idle gaps per recording, add padding, apply manual
- * adjustments, then join everything closer than `mergeGapDurationMs` into one episode. Recordings without a position
- * do not count.
- *
- * @param idleBySource Idle gaps per source, in ms from the start of the file.
- */
-export function computeEpisodes(
-  sources: Source[],
-  resolvedTimeline: ResolveResult,
-  idleBySource: Map<Id, MediaRange[]>,
-  options: EpisodeOptions = {},
-): EpisodeResult {
-  const rangeOptions = { padDurationMs: options.padDurationMs ?? PAD_DURATION_MS, edits: options.edits ?? [] };
-  const recordedParts: RecordedPart[] = [];
-  for (const source of sources) {
-    if (source.kind !== "audio" && source.kind !== "video") continue;
-    const placement = resolvedTimeline.placements.get(source.id);
-    if (!placement || placement.endPlainDateTimeMs <= placement.startPlainDateTimeMs) continue;
-    const idleRanges = idleBySource.get(source.id) ?? [];
-    for (const range of getRecordedRanges(source.id, placement, idleRanges, rangeOptions))
-      recordedParts.push({ sourceId: source.id, ...range });
-  }
-  recordedParts.sort((a, b) => a.startPlainDateTimeMs - b.startPlainDateTimeMs);
-  const episodes = joinIntoEpisodes(recordedParts, options.mergeGapDurationMs ?? MERGE_GAP_DURATION_MS);
-  const gaps = findGaps(findItemsOutsideEpisodes(sources, resolvedTimeline, episodes), episodes);
-  return { episodes, gaps };
-}
-
-/**
- * The parts of one placed recording that are not idle: its place minus the idle gaps, padded by `padDurationMs`
- * (only inwards, never beyond its bounds), then with the manual adjustments for it applied in order.
- */
-function getRecordedRanges(
-  sourceId: Id,
-  placement: PlainDateTimeRange,
-  idleRanges: MediaRange[],
-  options: { padDurationMs: number; edits: NonNullable<EpisodeOptions["edits"]> },
-): PlainDateTimeRange[] {
-  const { startPlainDateTimeMs, endPlainDateTimeMs } = placement;
-  const holes = idleRanges.map((idleRange) => ({
-    startPlainDateTimeMs: startPlainDateTimeMs + idleRange.startMediaMs,
-    endPlainDateTimeMs: startPlainDateTimeMs + idleRange.endMediaMs,
-  }));
-  let parts = subtractRanges({ startPlainDateTimeMs, endPlainDateTimeMs }, holes).map((part) => ({
-    startPlainDateTimeMs: Math.max(startPlainDateTimeMs, part.startPlainDateTimeMs - options.padDurationMs),
-    endPlainDateTimeMs: Math.min(endPlainDateTimeMs, part.endPlainDateTimeMs + options.padDurationMs),
-  }));
-  for (const episodeEdit of options.edits) {
-    if (episodeEdit.sourceId !== sourceId) continue;
-    // The adjustment names positions in the recording; here they become places on the timeline, clamped to the
-    // recording.
-    const editRange = {
-      startPlainDateTimeMs: Math.max(startPlainDateTimeMs, startPlainDateTimeMs + episodeEdit.fromMediaMs),
-      endPlainDateTimeMs: Math.min(endPlainDateTimeMs, startPlainDateTimeMs + episodeEdit.toMediaMs),
-    };
-    if (editRange.endPlainDateTimeMs <= editRange.startPlainDateTimeMs) continue;
-    parts =
-      episodeEdit.mode === "include"
-        ? mergeOverlappingRanges([...parts, editRange])
-        : mergeOverlappingRanges(parts).flatMap((range) => subtractRanges(range, [editRange]));
-  }
-  return mergeOverlappingRanges(parts);
-}
-
 /** A range minus holes in it (all on the same timeline). */
 function subtractRanges(range: PlainDateTimeRange, holes: PlainDateTimeRange[]): PlainDateTimeRange[] {
   let parts: PlainDateTimeRange[] = [range];
@@ -173,6 +101,42 @@ function mergeOverlappingRanges(ranges: PlainDateTimeRange[]): PlainDateTimeRang
   return mergedRanges;
 }
 
+/**
+ * The parts of one placed recording that are not idle: its place minus the idle gaps, padded by `padDurationMs`
+ * (only inwards, never beyond its bounds), then with the manual adjustments for it applied in order.
+ */
+function getRecordedRanges(
+  sourceId: Id,
+  placement: PlainDateTimeRange,
+  idleRanges: MediaRange[],
+  options: { padDurationMs: number; edits: NonNullable<EpisodeOptions["edits"]> },
+): PlainDateTimeRange[] {
+  const { startPlainDateTimeMs, endPlainDateTimeMs } = placement;
+  const holes = idleRanges.map((idleRange) => ({
+    startPlainDateTimeMs: startPlainDateTimeMs + idleRange.startMediaMs,
+    endPlainDateTimeMs: startPlainDateTimeMs + idleRange.endMediaMs,
+  }));
+  let parts = subtractRanges({ startPlainDateTimeMs, endPlainDateTimeMs }, holes).map((part) => ({
+    startPlainDateTimeMs: Math.max(startPlainDateTimeMs, part.startPlainDateTimeMs - options.padDurationMs),
+    endPlainDateTimeMs: Math.min(endPlainDateTimeMs, part.endPlainDateTimeMs + options.padDurationMs),
+  }));
+  for (const episodeEdit of options.edits) {
+    if (episodeEdit.sourceId !== sourceId) continue;
+    // The adjustment names positions in the recording; here they become places on the timeline, clamped to the
+    // recording.
+    const editRange = {
+      startPlainDateTimeMs: Math.max(startPlainDateTimeMs, startPlainDateTimeMs + episodeEdit.fromMediaMs),
+      endPlainDateTimeMs: Math.min(endPlainDateTimeMs, startPlainDateTimeMs + episodeEdit.toMediaMs),
+    };
+    if (editRange.endPlainDateTimeMs <= editRange.startPlainDateTimeMs) continue;
+    parts =
+      episodeEdit.mode === "include"
+        ? mergeOverlappingRanges([...parts, editRange])
+        : mergeOverlappingRanges(parts).flatMap((range) => subtractRanges(range, [editRange]));
+  }
+  return mergeOverlappingRanges(parts);
+}
+
 /** Join the recorded parts, sorted by start, into episodes: a gap shorter than `mergeGapDurationMs` joins them. */
 function joinIntoEpisodes(recordedParts: readonly RecordedPart[], mergeGapDurationMs: number): Episode[] {
   const episodes: Episode[] = [];
@@ -193,20 +157,27 @@ function joinIntoEpisodes(recordedParts: readonly RecordedPart[], mergeGapDurati
   return episodes;
 }
 
+/** A photo, note or diary entry at its point on the timeline, for the gaps it falls into. */
+interface GapItem {
+  id: Id;
+  isDiaryEntry: boolean;
+  plainDateTimeMs: PlainDateTimeMs;
+}
+
 /** The files other than recordings and the diary entries that lie outside every episode, by time. */
 function findItemsOutsideEpisodes(sources: Source[], resolvedTimeline: ResolveResult, episodes: Episode[]): GapItem[] {
   const items = [
     ...sources
-      .filter((source) => source.kind !== "audio" && source.kind !== "video")
+      .filter((source) => source.sourceKind !== "audio" && source.sourceKind !== "video")
       .map((source) => ({
         id: source.id,
         isDiaryEntry: false,
         plainDateTimeMs: resolvedTimeline.placements.get(source.id)?.startPlainDateTimeMs,
       })),
-    ...[...resolvedTimeline.diary.values()].map((diaryPlacement) => ({
-      id: diaryPlacement.diaryEntryId,
+    ...[...resolvedTimeline.diaryEntryPlacements.values()].map((diaryEntryPlacement) => ({
+      id: diaryEntryPlacement.diaryEntryId,
       isDiaryEntry: true,
-      plainDateTimeMs: diaryPlacement.notedAtPlainDateTimeMs,
+      plainDateTimeMs: diaryEntryPlacement.notedAtPlainDateTimeMs,
     })),
   ].filter((item): item is GapItem => item.plainDateTimeMs !== undefined);
   const isInEpisode = (plainDateTimeMs: PlainDateTimeMs) =>
@@ -243,4 +214,33 @@ function findGaps(itemsOutside: readonly GapItem[], episodes: readonly Episode[]
     });
   }
   return gaps;
+}
+
+/**
+ * Compute a session's episodes and intervals: subtract the idle gaps per recording, add padding, apply manual
+ * adjustments, then join everything closer than `mergeGapDurationMs` into one episode. Recordings without a position
+ * do not count.
+ *
+ * @param idleBySource Idle gaps per source, in ms from the start of the file.
+ */
+export function computeEpisodes(
+  sources: Source[],
+  resolvedTimeline: ResolveResult,
+  idleBySource: Map<Id, MediaRange[]>,
+  options: EpisodeOptions = {},
+): EpisodeResult {
+  const rangeOptions = { padDurationMs: options.padDurationMs ?? PAD_DURATION_MS, edits: options.edits ?? [] };
+  const recordedParts: RecordedPart[] = [];
+  for (const source of sources) {
+    if (source.sourceKind !== "audio" && source.sourceKind !== "video") continue;
+    const placement = resolvedTimeline.placements.get(source.id);
+    if (!placement || placement.endPlainDateTimeMs <= placement.startPlainDateTimeMs) continue;
+    const idleRanges = idleBySource.get(source.id) ?? [];
+    for (const range of getRecordedRanges(source.id, placement, idleRanges, rangeOptions))
+      recordedParts.push({ sourceId: source.id, ...range });
+  }
+  recordedParts.sort((a, b) => a.startPlainDateTimeMs - b.startPlainDateTimeMs);
+  const episodes = joinIntoEpisodes(recordedParts, options.mergeGapDurationMs ?? MERGE_GAP_DURATION_MS);
+  const gaps = findGaps(findItemsOutsideEpisodes(sources, resolvedTimeline, episodes), episodes);
+  return { episodes, gaps };
 }

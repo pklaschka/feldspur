@@ -9,7 +9,7 @@
  * asking mutation puts it in with `setFileCheckOutcome`, as it does with the session's new view.
  */
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
-import type { FileCheckRun, OriginalsSearch } from "../../shared/api.ts";
+import type { FileCheckRun, OriginalsSearchResult } from "../../shared/api.ts";
 import type { Platform } from "./platform.ts";
 import { SESSION_KEY } from "./queries.ts";
 
@@ -18,7 +18,7 @@ export type FileCheckOutcome =
   /** Every original was read again; the session's view now knows each state. */
   | { kind: "checked" }
   /** A folder was searched; what was found is already linked. */
-  | { kind: "searched"; originalsSearch: OriginalsSearch }
+  | { kind: "searched"; originalsSearchResult: OriginalsSearchResult }
   /** The run failed as a whole. */
   | { kind: "failed"; error: unknown };
 
@@ -29,6 +29,7 @@ const RUN_KEY = ["file-check", "run"] as const;
  * running before the main process has said so (`useMutationState`, `isMutating`).
  */
 export const FILE_CHECK_MUTATION_KEY = ["file-check", "start"] as const;
+const getOutcomeKey = (sessionId: string) => [SESSION_KEY, sessionId, "file-check", "outcome"] as const;
 
 /** The check or search of originals that runs; `null` while none runs. Asked once, then kept in step. */
 export function getFileCheckRunQuery(platform: Platform) {
@@ -65,5 +66,3 @@ export function getFileCheckOutcomeQuery(sessionId: string) {
 export function setFileCheckOutcome(client: QueryClient, sessionId: string, outcome: FileCheckOutcome | null): void {
   client.setQueryData(getOutcomeKey(sessionId), outcome);
 }
-
-const getOutcomeKey = (sessionId: string) => [SESSION_KEY, sessionId, "file-check", "outcome"] as const;

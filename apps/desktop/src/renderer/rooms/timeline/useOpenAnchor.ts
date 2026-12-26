@@ -3,6 +3,27 @@ import { useEffect, useEffectEvent, type RefObject } from "react";
 import type { AnchorView, SessionView } from "../../../shared/api.ts";
 
 /**
+ * Which set anchor's card is open, as the address says (`?anchor=`), like the selected file. In the address, so that
+ * the marks on the axis and the menu of a device's clock open the card the same way.
+ *
+ * @returns `openAnchorId`: the id in the address, or `null`; `openAnchor`: names another anchor there; `closeAnchor`:
+ *   takes the anchor out of the address. Both functions depend on the router only.
+ */
+export function useOpenAnchorId() {
+  const navigate = useNavigate();
+  const openAnchorId = useSearch({ strict: false }).anchor ?? null;
+  return {
+    openAnchorId,
+    openAnchor: (anchorId: string) => {
+      void navigate({ to: ".", search: (previous) => ({ ...previous, anchor: anchorId }), replace: true });
+    },
+    closeAnchor: () => {
+      void navigate({ to: ".", search: ({ anchor: _anchor, ...rest }) => rest, replace: true });
+    },
+  };
+}
+
+/**
  * The anchor whose card is open, and the card's popover kept in step with it: shown while the address names an anchor
  * of the session, hidden otherwise. An anchor that is gone (deleted, undone elsewhere) leaves the address, so it does
  * not come back by itself with “Wiederholen”.
@@ -36,25 +57,4 @@ export function useOpenAnchor(sessionView: Pick<SessionView, "anchors">, cardRef
     if (isGone) closeGoneAnchor();
   }, [isGone]);
   return { anchor, closeAnchor };
-}
-
-/**
- * Which set anchor's card is open, as the address says (`?anchor=`), like the selected file. In the address, so that
- * the marks on the axis and the menu of a device's clock open the card the same way.
- *
- * @returns `openAnchorId`: the id in the address, or `null`; `openAnchor`: names another anchor there; `closeAnchor`:
- *   takes the anchor out of the address. Both functions depend on the router only.
- */
-export function useOpenAnchorId() {
-  const navigate = useNavigate();
-  const openAnchorId = useSearch({ strict: false }).anchor ?? null;
-  return {
-    openAnchorId,
-    openAnchor: (anchorId: string) => {
-      void navigate({ to: ".", search: (previous) => ({ ...previous, anchor: anchorId }), replace: true });
-    },
-    closeAnchor: () => {
-      void navigate({ to: ".", search: ({ anchor: _anchor, ...rest }) => rest, replace: true });
-    },
-  };
 }

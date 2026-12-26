@@ -44,7 +44,7 @@ describe("the recordings a montage plays", () => {
     fromMediaMs,
     label: sourceId,
     fileName: `${sourceId}.mp4`,
-    kind: "video",
+    sourceKind: "video",
   });
 
   it("come once each, in the order they appear, as in the first shot they run in", () => {
@@ -81,10 +81,10 @@ describe("the overlay at a position of the montage", () => {
     const shot = createShot({
       fromMontageMs: 10_000,
       toMontageMs: 70_000,
-      videos: [{ ...camera, kind: "video" }],
+      videos: [{ ...camera, sourceKind: "video" }],
       audios: [
-        { ...recorder, kind: "audio" },
-        { ...camera, kind: "video" },
+        { ...recorder, sourceKind: "audio" },
+        { ...camera, sourceKind: "video" },
       ],
     });
 

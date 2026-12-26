@@ -9,15 +9,6 @@
  */
 import { toMilliseconds } from "@feldspur/core/time";
 
-/** Write digits only as “m:ss” or “h:mm:ss” (“320” → “3:20”); otherwise unchanged. */
-export function formatDigitsDuration(text: string): string {
-  const digits = text.trim();
-  if (!/^\d{3,}$/.test(digits) || parseDigitsDurationMs(digits) === null) return text;
-  const seconds = digits.slice(-2);
-  const minutes = digits.slice(-4, -2);
-  return digits.length > 4 ? `${Number(digits.slice(0, -4))}:${minutes}:${seconds}` : `${Number(minutes)}:${seconds}`;
-}
-
 /** Digits only: milliseconds. Anything else: undefined (then the notation with a colon applies). Impossible: null. */
 export function parseDigitsDurationMs(text: string): number | null | undefined {
   const digits = text.trim();
@@ -28,4 +19,13 @@ export function parseDigitsDurationMs(text: string): number | null | undefined {
   const hours = digits.length > 4 ? Number(digits.slice(0, -4)) : 0;
   if (seconds > 59 || (digits.length > 4 && minutes > 59)) return null;
   return toMilliseconds({ hours, minutes, seconds });
+}
+
+/** Write digits only as “m:ss” or “h:mm:ss” (“320” → “3:20”); otherwise unchanged. */
+export function formatDigitsDuration(text: string): string {
+  const digits = text.trim();
+  if (!/^\d{3,}$/.test(digits) || parseDigitsDurationMs(digits) === null) return text;
+  const seconds = digits.slice(-2);
+  const minutes = digits.slice(-4, -2);
+  return digits.length > 4 ? `${Number(digits.slice(0, -4))}:${minutes}:${seconds}` : `${Number(minutes)}:${seconds}`;
 }

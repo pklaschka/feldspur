@@ -32,61 +32,35 @@ export interface MontageVideoSettingsProps {
 }
 
 /**
- * The settings of the montage video, below its row in the list of files. Before the first export they stand open
- * (design `ordner-erste`): resolution, frames per second, quality and cut as choices, the size they give, the sound
- * with the menu “Ton ändern”, and the note that they apply to all sessions of the project. Afterwards they are one
- * line (design `ordner`) with the link “Ändern”, which opens the choices below it; “Einklappen” closes them again.
- * Every choice saves at once into the project's defaults.
+ * One choice of the settings with its small caption above, which names the group (`<fieldset>` with its `<legend>`).
+ * With a hint the caption is a button that shows it as a tooltip, on hovering, on focus and on a press.
  */
-export function MontageVideoSettings(props: MontageVideoSettingsProps) {
-  const { i18n } = useLingui();
-  const [isOpenedByChange, setIsOpenedByChange] = useState(false);
-  const settingsId = useId();
-  const summaryId = useId();
-  const { projectExportDefaults } = props;
-  if (props.isAlwaysOpen)
-    return (
-      <section className={styles.montageVideoSettings}>
-        <OpenSettings {...props} />
-        <p className={styles.appliesToAll}>
-          <Trans comment="Room “Ausgabe”, below the open video settings before the first export">
-            Was du hier einstellst, gilt ab jetzt für alle Einsätze des Projekts.
-          </Trans>
-        </p>
-      </section>
-    );
-  const isRealtime = projectExportDefaults.realtime || !props.formsEpisodes;
+function SettingGroup(props: { caption: string; hint?: string; children: ReactNode }) {
+  const tooltipId = useId();
   return (
-    <section className={styles.montageVideoSettings}>
-      <div className={styles.summary}>
-        <p id={summaryId}>{formatMontageVideoSettings(projectExportDefaults, isRealtime, i18n)}</p>
-        <LinkButton
-          aria-expanded={isOpenedByChange}
-          aria-controls={settingsId}
-          // Read out alone, “Ändern” does not say what; the line before it does.
-          aria-describedby={summaryId}
-          onClick={() => setIsOpenedByChange(!isOpenedByChange)}
-        >
-          {isOpenedByChange ? (
-            <Trans comment="Room “Ausgabe”, video settings: link that folds the choices away again">Einklappen</Trans>
-          ) : (
-            <Trans comment="Room “Ausgabe”, video settings: link that opens the choices below the line of settings">
-              Ändern
-            </Trans>
-          )}
-        </LinkButton>
-      </div>
-      <p className={styles.appliesToAll}>
-        <EstimatedSize montageVideoSizeBytes={props.montageVideoSizeBytes} />
-        {" · "}
-        <Trans comment="Room “Ausgabe”, below the line of video settings, continues “ergibt etwa 2,1 GB · ”">
-          gilt für alle Einsätze des Projekts
-        </Trans>
-      </p>
-      <div id={settingsId} hidden={!isOpenedByChange}>
-        {isOpenedByChange && <OpenSettings {...props} />}
-      </div>
-    </section>
+    <fieldset className={styles.settingGroup}>
+      <legend className={styles.caption}>
+        {props.hint ? (
+          <button
+            type="button"
+            className={styles.hintButton}
+            {...getTooltipProps(tooltipId, true)}
+            {...getInvokerProps(tooltipId, "toggle-popover")}
+          >
+            {props.caption}
+          </button>
+        ) : (
+          props.caption
+        )}
+      </legend>
+      {/* Outside the legend: while it shows, its text would otherwise become part of the group's name. */}
+      {props.hint && (
+        <Tooltip id={tooltipId} describes>
+          {props.hint}
+        </Tooltip>
+      )}
+      {props.children}
+    </fieldset>
   );
 }
 
@@ -98,6 +72,41 @@ function EstimatedSize(props: { montageVideoSizeBytes: number }) {
     <Trans comment="Room “Ausgabe”, video settings: estimated size of the montage video; {estimatedSize}: like “2,1 GB”, set bold">
       ergibt etwa <strong className={styles.estimatedSize}>{estimatedSize}</strong>
     </Trans>
+  );
+}
+
+/**
+ * The choice “Schnitt”: “Echtzeit” or “Nach Episoden”. Without episodes in the session the second cannot be chosen,
+ * and the session shows real time whatever the project's default says.
+ */
+function CutChoice(props: MontageVideoSettingsProps & { caption: string }) {
+  const { i18n, t } = useLingui();
+  const { formsEpisodes } = props;
+  const isRealtime = props.projectExportDefaults.realtime || !formsEpisodes;
+  const cuts = Object.keys(MONTAGE_CUTS) as MontageCut[];
+  return (
+    <SettingGroup
+      caption={props.caption}
+      hint={
+        formsEpisodes
+          ? t`Echtzeit: ungeschnitten, so lang wie der Einsatz. Nach Episoden: überspringt die Zwischenzeiten.`
+          : t`Dieser Einsatz bildet keine Episoden. Einschalten kannst du sie auf der Zeitachse.`
+      }
+    >
+      <Segmented
+        size="sm"
+        label={props.caption}
+        value={isRealtime ? "realtime" : "byEpisodes"}
+        onChange={(montageCut: MontageCut) =>
+          props.onChangeProjectExportDefaults({ realtime: MONTAGE_CUTS[montageCut] })
+        }
+        choices={cuts.map((montageCut) => ({
+          value: montageCut,
+          label: formatMontageCut(MONTAGE_CUTS[montageCut], i18n),
+          disabled: montageCut === "byEpisodes" && !formsEpisodes,
+        }))}
+      />
+    </SettingGroup>
   );
 }
 
@@ -164,69 +173,60 @@ function OpenSettings(props: MontageVideoSettingsProps) {
 }
 
 /**
- * One choice of the settings with its small caption above, which names the group (`<fieldset>` with its `<legend>`).
- * With a hint the caption is a button that shows it as a tooltip, on hovering, on focus and on a press.
+ * The settings of the montage video, below its row in the list of files. Before the first export they stand open
+ * (design `ordner-erste`): resolution, frames per second, quality and cut as choices, the size they give, the sound
+ * with the menu “Ton ändern”, and the note that they apply to all sessions of the project. Afterwards they are one
+ * line (design `ordner`) with the link “Ändern”, which opens the choices below it; “Einklappen” closes them again.
+ * Every choice saves at once into the project's defaults.
  */
-function SettingGroup(props: { caption: string; hint?: string; children: ReactNode }) {
-  const tooltipId = useId();
+export function MontageVideoSettings(props: MontageVideoSettingsProps) {
+  const { i18n } = useLingui();
+  const [isOpenedByChange, setIsOpenedByChange] = useState(false);
+  const settingsId = useId();
+  const summaryId = useId();
+  const { projectExportDefaults } = props;
+  if (props.isAlwaysOpen)
+    return (
+      <section className={styles.montageVideoSettings}>
+        <OpenSettings {...props} />
+        <p className={styles.appliesToAll}>
+          <Trans comment="Room “Ausgabe”, below the open video settings before the first export">
+            Was du hier einstellst, gilt ab jetzt für alle Einsätze des Projekts.
+          </Trans>
+        </p>
+      </section>
+    );
+  const isRealtime = projectExportDefaults.realtime || !props.formsEpisodes;
   return (
-    <fieldset className={styles.settingGroup}>
-      <legend className={styles.caption}>
-        {props.hint ? (
-          <button
-            type="button"
-            className={styles.hintButton}
-            {...getTooltipProps(tooltipId, true)}
-            {...getInvokerProps(tooltipId, "toggle-popover")}
-          >
-            {props.caption}
-          </button>
-        ) : (
-          props.caption
-        )}
-      </legend>
-      {/* Outside the legend: while it shows, its text would otherwise become part of the group's name. */}
-      {props.hint && (
-        <Tooltip id={tooltipId} describes>
-          {props.hint}
-        </Tooltip>
-      )}
-      {props.children}
-    </fieldset>
-  );
-}
-
-/**
- * The choice “Schnitt”: “Echtzeit” or “Nach Episoden”. Without episodes in the session the second cannot be chosen,
- * and the session shows real time whatever the project's default says.
- */
-function CutChoice(props: MontageVideoSettingsProps & { caption: string }) {
-  const { i18n, t } = useLingui();
-  const { formsEpisodes } = props;
-  const isRealtime = props.projectExportDefaults.realtime || !formsEpisodes;
-  const cuts = Object.keys(MONTAGE_CUTS) as MontageCut[];
-  return (
-    <SettingGroup
-      caption={props.caption}
-      hint={
-        formsEpisodes
-          ? t`Echtzeit: ungeschnitten, so lang wie der Einsatz. Nach Episoden: überspringt die Zwischenzeiten.`
-          : t`Dieser Einsatz bildet keine Episoden. Einschalten kannst du sie auf der Zeitachse.`
-      }
-    >
-      <Segmented
-        size="sm"
-        label={props.caption}
-        value={isRealtime ? "realtime" : "byEpisodes"}
-        onChange={(montageCut: MontageCut) =>
-          props.onChangeProjectExportDefaults({ realtime: MONTAGE_CUTS[montageCut] })
-        }
-        choices={cuts.map((montageCut) => ({
-          value: montageCut,
-          label: formatMontageCut(MONTAGE_CUTS[montageCut], i18n),
-          disabled: montageCut === "byEpisodes" && !formsEpisodes,
-        }))}
-      />
-    </SettingGroup>
+    <section className={styles.montageVideoSettings}>
+      <div className={styles.summary}>
+        <p id={summaryId}>{formatMontageVideoSettings(projectExportDefaults, isRealtime, i18n)}</p>
+        <LinkButton
+          aria-expanded={isOpenedByChange}
+          aria-controls={settingsId}
+          // Read out alone, “Ändern” does not say what; the line before it does.
+          aria-describedby={summaryId}
+          onClick={() => setIsOpenedByChange(!isOpenedByChange)}
+        >
+          {isOpenedByChange ? (
+            <Trans comment="Room “Ausgabe”, video settings: link that folds the choices away again">Einklappen</Trans>
+          ) : (
+            <Trans comment="Room “Ausgabe”, video settings: link that opens the choices below the line of settings">
+              Ändern
+            </Trans>
+          )}
+        </LinkButton>
+      </div>
+      <p className={styles.appliesToAll}>
+        <EstimatedSize montageVideoSizeBytes={props.montageVideoSizeBytes} />
+        {" · "}
+        <Trans comment="Room “Ausgabe”, below the line of video settings, continues “ergibt etwa 2,1 GB · ”">
+          gilt für alle Einsätze des Projekts
+        </Trans>
+      </p>
+      <div id={settingsId} hidden={!isOpenedByChange}>
+        {isOpenedByChange && <OpenSettings {...props} />}
+      </div>
+    </section>
   );
 }

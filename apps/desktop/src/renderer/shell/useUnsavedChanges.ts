@@ -32,6 +32,50 @@ export interface UnsavedChanges {
 export const UnsavedChangesContext = createContext<UnsavedChanges | null>(null);
 
 /**
+ * The sentences of the band: which changes were not saved and why, with what to do; or which are saved again.
+ *
+ * @param band What the band says; the reason of a red band is that of the newest change.
+ */
+export function formatUnsavedChangesBandTexts(band: UnsavedChangesBand, i18n: I18n): UnsavedChangesBandTexts {
+  if (band.kind === "savedAgain") {
+    const savedCount = band.savedSteps.length;
+    const stepLabel = band.savedSteps[0]!;
+    return {
+      lead: i18n._(
+        msg({ comment: "Bold start of the green band after changes were saved again", message: "Wieder gespeichert." }),
+      ),
+      text: i18n._(
+        msg({
+          comment:
+            "Green band: which changes are saved now; {stepLabel}: name of the only change as the history names it, in German",
+          message: plural(savedCount, {
+            1: `Die Änderung „${stepLabel}“ steht jetzt in der Projektdatei.`,
+            other: "# Änderungen stehen jetzt in der Projektdatei.",
+          }),
+        }),
+      ),
+    };
+  }
+  const unsavedCount = band.unsavedChanges.length;
+  const stepLabel = band.unsavedChanges[0]!.saveFailure.stepLabel;
+  const newestChange = band.unsavedChanges.at(-1)!;
+  return {
+    lead: i18n._(
+      msg({
+        comment:
+          "Bold start of the band when changes could not be written into the project file; {stepLabel}: name of the only change as the history names it, in German",
+        message: plural(unsavedCount, {
+          1: `Die Änderung „${stepLabel}“ wurde nicht gespeichert.`,
+          other: "# Änderungen wurden nicht gespeichert.",
+        }),
+      }),
+    ),
+    // Why the storage refused it and what to do: the hint of the error (`errors/texts/core.ts`).
+    text: getShownError(newestChange.error, i18n).hint ?? "",
+  };
+}
+
+/**
  * Follows every change of the open project: one that the project file does not take appears in the band and is
  * announced at once. Call it once, in the frame; it keeps what it holds while pages change, and shows nothing for
  * another project file than `projectPath`.
@@ -70,49 +114,5 @@ export function useUnsavedChanges(projectPath: string): UnsavedChanges {
         announce(`${lead} ${text}`);
       }),
     closeSavedAgainBand: store.closeSavedAgainBand,
-  };
-}
-
-/**
- * The sentences of the band: which changes were not saved and why, with what to do; or which are saved again.
- *
- * @param band What the band says; the reason of a red band is that of the newest change.
- */
-export function formatUnsavedChangesBandTexts(band: UnsavedChangesBand, i18n: I18n): UnsavedChangesBandTexts {
-  if (band.kind === "savedAgain") {
-    const savedCount = band.savedSteps.length;
-    const stepLabel = band.savedSteps[0]!;
-    return {
-      lead: i18n._(
-        msg({ comment: "Bold start of the green band after changes were saved again", message: "Wieder gespeichert." }),
-      ),
-      text: i18n._(
-        msg({
-          comment:
-            "Green band: which changes are saved now; {stepLabel}: name of the only change as the history names it, in German",
-          message: plural(savedCount, {
-            1: `Die Änderung „${stepLabel}“ steht jetzt in der Projektdatei.`,
-            other: "# Änderungen stehen jetzt in der Projektdatei.",
-          }),
-        }),
-      ),
-    };
-  }
-  const unsavedCount = band.unsavedChanges.length;
-  const stepLabel = band.unsavedChanges[0]!.changeNotSavedValues.stepLabel;
-  const newestChange = band.unsavedChanges.at(-1)!;
-  return {
-    lead: i18n._(
-      msg({
-        comment:
-          "Bold start of the band when changes could not be written into the project file; {stepLabel}: name of the only change as the history names it, in German",
-        message: plural(unsavedCount, {
-          1: `Die Änderung „${stepLabel}“ wurde nicht gespeichert.`,
-          other: "# Änderungen wurden nicht gespeichert.",
-        }),
-      }),
-    ),
-    // Why the storage refused it and what to do: the hint of the error (`errors/texts/core.ts`).
-    text: getShownError(newestChange.error, i18n).hint ?? "",
   };
 }

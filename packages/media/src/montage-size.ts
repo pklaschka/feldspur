@@ -14,6 +14,24 @@ import { type SessionTranscript } from "./session-transcript.ts";
  * the app evens out the rest.
  */
 const VIDEO_KBPS = 3000;
+/**
+ * Size of the image with running video at each quality level, compared with the balanced one. Depends on the encoder,
+ * because the levels ask each one for something else (`montage-encoder.ts`); every system has its own in the app.
+ */
+const QUALITY_SIZE_FACTORS = {
+  /** VideoToolbox (macOS), from one session of a minute exported in all three levels (Zuri, 24.12.2026). */
+  videoToolbox: { small: 0.43, balanced: 1, high: 2.25 },
+  /** OpenH264 (Linux): the mean of calm, medium and very busy invented images (small 0.50 to 0.69, high 1.6 to 2.4). */
+  openH264: { small: 0.61, balanced: 1, high: 1.8 },
+  /** Not measured (Media Foundation on Windows): the middle of all measured encoders, also libx264 (0.49 and 2.1). */
+  unmeasured: { small: 0.5, balanced: 1, high: 2.05 },
+} as const satisfies Record<string, Record<MontageQuality, number>>;
+
+/** The factors of the encoder this system uses in the packaged app. */
+function getQualitySizeFactors(platform: NodeJS.Platform): Record<MontageQuality, number> {
+  if (platform === "darwin") return QUALITY_SIZE_FACTORS.videoToolbox;
+  return platform === "linux" ? QUALITY_SIZE_FACTORS.openH264 : QUALITY_SIZE_FACTORS.unmeasured;
+}
 
 /** Audio track 1 (mix or main source) and each track per device, kbit/s. */
 export const MIX_KBPS = 160;
@@ -44,6 +62,17 @@ export function getPictureScale(format: MontageFormat, still = false): number {
   const pixels =
     (getWidthFor(format.height) * format.height) / (getWidthFor(DEFAULT_FORMAT.height) * DEFAULT_FORMAT.height);
   return still ? pixels : pixels * Math.sqrt(format.fps / DEFAULT_FORMAT.fps);
+}
+
+/** Image bit rate with running video in format `format`, kbit/s, for the size estimate. */
+function getVideoKbps(format: MontageFormat, platform: NodeJS.Platform = process.platform): number {
+  const heightFactor = (SIZE_BY_HEIGHT as Record<number, number>)[format.height] ?? getPictureScale(format, true);
+  return (
+    VIDEO_KBPS *
+    heightFactor *
+    Math.sqrt(format.fps / DEFAULT_FORMAT.fps) *
+    getQualitySizeFactors(platform)[format.quality]
+  );
 }
 
 /** What `estimateMontageBytes` says about the size of a montage video, in bytes. */
@@ -105,34 +134,4 @@ export function estimateMontageBytes(
 export function estimateMontageBytesPerHour(format: MontageFormat, sizeFactor: number): number {
   const kbps = getVideoKbps(format) * sizeFactor + MIX_KBPS;
   return Math.round(((kbps * 1000) / 8) * 3600);
-}
-
-/** Image bit rate with running video in format `format`, kbit/s, for the size estimate. */
-function getVideoKbps(format: MontageFormat, platform: NodeJS.Platform = process.platform): number {
-  const heightFactor = (SIZE_BY_HEIGHT as Record<number, number>)[format.height] ?? getPictureScale(format, true);
-  return (
-    VIDEO_KBPS *
-    heightFactor *
-    Math.sqrt(format.fps / DEFAULT_FORMAT.fps) *
-    getQualitySizeFactors(platform)[format.quality]
-  );
-}
-
-/**
- * Size of the image with running video at each quality level, compared with the balanced one. Depends on the encoder,
- * because the levels ask each one for something else (`montage-encoder.ts`); every system has its own in the app.
- */
-const QUALITY_SIZE_FACTORS = {
-  /** VideoToolbox (macOS), from one session of a minute exported in all three levels (Zuri, 24.12.2026). */
-  videoToolbox: { small: 0.43, balanced: 1, high: 2.25 },
-  /** OpenH264 (Linux): the mean of calm, medium and very busy invented images (small 0.50 to 0.69, high 1.6 to 2.4). */
-  openH264: { small: 0.61, balanced: 1, high: 1.8 },
-  /** Not measured (Media Foundation on Windows): the middle of all measured encoders, also libx264 (0.49 and 2.1). */
-  unmeasured: { small: 0.5, balanced: 1, high: 2.05 },
-} as const satisfies Record<string, Record<MontageQuality, number>>;
-
-/** The factors of the encoder this system uses in the packaged app. */
-function getQualitySizeFactors(platform: NodeJS.Platform): Record<MontageQuality, number> {
-  if (platform === "darwin") return QUALITY_SIZE_FACTORS.videoToolbox;
-  return platform === "linux" ? QUALITY_SIZE_FACTORS.openH264 : QUALITY_SIZE_FACTORS.unmeasured;
 }

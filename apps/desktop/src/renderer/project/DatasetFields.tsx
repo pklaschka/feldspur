@@ -18,6 +18,11 @@ import styles from "./DatasetFields.module.css";
 /** The name of one field of the dataset details. */
 type DatasetKey = keyof DatasetInfo;
 
+/** Whether two sets of details say the same once blanks and empty fields are gone. */
+export function isSameDataset(datasetA: DatasetInfo, datasetB: DatasetInfo): boolean {
+  return JSON.stringify(cleanDataset(datasetA)) === JSON.stringify(cleanDataset(datasetB));
+}
+
 /** Properties of `DatasetFields`. */
 export interface DatasetFieldsProps {
   /** The details in the form, as typed. */
@@ -31,6 +36,70 @@ export interface DatasetFieldsProps {
   projectDataset?: DatasetInfo;
   /** Suggestion for the title as long as none is entered (the name of the project). */
   titleSuggestion?: string;
+}
+
+/** What each group of fields needs: the details as typed, the project's entries for the placeholders, and the setter. */
+interface DatasetGroupProps {
+  dataset: DatasetInfo;
+  /** The project's entries in a session's details, empty for the project itself. */
+  inheritedDataset: DatasetInfo;
+  onFieldChange: (datasetKey: DatasetKey, text: string, isComplete?: boolean) => void;
+}
+
+/** A group of fields under its heading. */
+function DatasetFieldGroup(props: { heading: ReactNode; children: ReactNode }) {
+  return (
+    <section className={styles.datasetGroup}>
+      <h3>{props.heading}</h3>
+      {props.children}
+    </section>
+  );
+}
+
+/**
+ * A free text field with choices below it: a click enters the choice, a second one takes it out again. A choice that
+ * ends in “…” is a beginning to write on.
+ */
+function TextWithChoicesField(props: {
+  label: string;
+  hint: ReactNode;
+  choices: readonly string[];
+  text: string;
+  placeholder: string | undefined;
+  onChange: (text: string, isComplete: boolean) => void;
+}) {
+  const chosenText = props.text.trim();
+  const inputRef = useRef<HTMLInputElement>(null);
+  return (
+    <Field layout="row" label={props.label} hint={props.hint}>
+      <TextInput
+        ref={inputRef}
+        className={styles.projectPlaceholder}
+        value={props.text}
+        placeholder={props.placeholder}
+        onChange={(event) => props.onChange(event.target.value, false)}
+      />
+      <div role="group" aria-label={props.label} className={styles.choiceRow}>
+        {props.choices.map((choice) => {
+          const opensMore = choice.endsWith("…");
+          return (
+            <Button
+              key={choice}
+              size="sm"
+              pressed={opensMore ? undefined : chosenText === choice}
+              onClick={() => {
+                if (!opensMore) return props.onChange(chosenText === choice ? "" : choice, true);
+                props.onChange(choice.slice(0, -1), false);
+                inputRef.current?.focus();
+              }}
+            >
+              {choice}
+            </Button>
+          );
+        })}
+      </div>
+    </Field>
+  );
 }
 
 /**
@@ -55,19 +124,6 @@ export function DatasetFields(props: DatasetFieldsProps) {
       <UseFields {...groupProps} />
     </div>
   );
-}
-
-/** Whether two sets of details say the same once blanks and empty fields are gone. */
-export function isSameDataset(datasetA: DatasetInfo, datasetB: DatasetInfo): boolean {
-  return JSON.stringify(cleanDataset(datasetA)) === JSON.stringify(cleanDataset(datasetB));
-}
-
-/** What each group of fields needs: the details as typed, the project's entries for the placeholders, and the setter. */
-interface DatasetGroupProps {
-  dataset: DatasetInfo;
-  /** The project's entries in a session's details, empty for the project itself. */
-  inheritedDataset: DatasetInfo;
-  onFieldChange: (datasetKey: DatasetKey, text: string, isComplete?: boolean) => void;
 }
 
 /**
@@ -128,16 +184,6 @@ function ContentFields(props: DatasetGroupProps & { isForProject: boolean; title
         />
       </Field>
     </DatasetFieldGroup>
-  );
-}
-
-/** A group of fields under its heading. */
-function DatasetFieldGroup(props: { heading: ReactNode; children: ReactNode }) {
-  return (
-    <section className={styles.datasetGroup}>
-      <h3>{props.heading}</h3>
-      {props.children}
-    </section>
   );
 }
 
@@ -237,51 +283,5 @@ function UseFields({ dataset, inheritedDataset, onFieldChange }: DatasetGroupPro
         onChange={(text, isComplete) => onFieldChange("access", text, isComplete)}
       />
     </DatasetFieldGroup>
-  );
-}
-
-/**
- * A free text field with choices below it: a click enters the choice, a second one takes it out again. A choice that
- * ends in “…” is a beginning to write on.
- */
-function TextWithChoicesField(props: {
-  label: string;
-  hint: ReactNode;
-  choices: readonly string[];
-  text: string;
-  placeholder: string | undefined;
-  onChange: (text: string, isComplete: boolean) => void;
-}) {
-  const chosenText = props.text.trim();
-  const inputRef = useRef<HTMLInputElement>(null);
-  return (
-    <Field layout="row" label={props.label} hint={props.hint}>
-      <TextInput
-        ref={inputRef}
-        className={styles.projectPlaceholder}
-        value={props.text}
-        placeholder={props.placeholder}
-        onChange={(event) => props.onChange(event.target.value, false)}
-      />
-      <div role="group" aria-label={props.label} className={styles.choiceRow}>
-        {props.choices.map((choice) => {
-          const opensMore = choice.endsWith("…");
-          return (
-            <Button
-              key={choice}
-              size="sm"
-              pressed={opensMore ? undefined : chosenText === choice}
-              onClick={() => {
-                if (!opensMore) return props.onChange(chosenText === choice ? "" : choice, true);
-                props.onChange(choice.slice(0, -1), false);
-                inputRef.current?.focus();
-              }}
-            >
-              {choice}
-            </Button>
-          );
-        })}
-      </div>
-    </Field>
   );
 }

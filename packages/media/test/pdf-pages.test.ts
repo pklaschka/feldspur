@@ -40,7 +40,7 @@ function addSessionWithScans(...paths: string[]): { sessionId: string; scans: So
     store.addSource({
       sessionId: session.id,
       deviceId: device.id,
-      kind: "diary",
+      sourceKind: "diary",
       originalPath: path,
       fileName: path.split("/").at(-1)!,
       sizeBytes: 1,

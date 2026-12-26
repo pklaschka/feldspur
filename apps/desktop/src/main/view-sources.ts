@@ -35,99 +35,16 @@ const NO_CONFLICT: ConflictSummary = {
   staleBecause: [],
 };
 
-/**
- * One `SourceView` per file, sorted by place on the timeline (without a place last, then by label). A file without a
- * place (without time) has null in the time fields.
- */
-export function getSourceViews(basis: SessionViewBasis): SourceView[] {
-  const { timelineInput, resolvedTimeline } = basis;
-  const fileChecks = getQuickFileChecks(timelineInput.sources);
-  const volumeLevels = getVolumeLevels(basis.store, basis.sessionId, basis.analyses);
-  const diaryEntriesByScanId = getDiaryEntriesByScanId(basis);
-  const sourceViews = timelineInput.sources.map((source): SourceView => {
-    const placement = resolvedTimeline.placements.get(source.id);
-    const diaryEntriesOnScan = diaryEntriesByScanId.get(getMainSourceId(basis, source.id)) ?? [];
-    const contextDiaryEntryCount = diaryEntriesOnScan.filter((diaryEntry) => diaryEntry.role === "context").length;
-    const isContext =
-      source.kind === "diary"
-        ? contextDiaryEntryCount > 0 && contextDiaryEntryCount === diaryEntriesOnScan.length
-        : getRoleOfSource(basis, source) === "context";
-    const device = source.deviceId ? basis.deviceById.get(source.deviceId) : undefined;
-    return {
-      durationMs: source.durationMs,
-      sizeBytes: source.sizeBytes,
-      sha256: source.sha256,
-      originalPath: source.originalPath,
-      file: fileChecks.get(source.id)!.state,
-      uncertaintyMs: placement?.uncertaintyMs ?? null,
-      evidence: getEvidenceViews(basis, source, placement),
-      hasAudioAnalysis: basis.analysisBySourceId.has(source.id),
-      deviceClockStartPlainDateTimeMs: findDeviceClockStartPlainDateTimeMs(basis, source),
-      ...getPlacedAnalysis(basis, source, placement),
-      previewable: (source.kind === "photo" || source.kind === "diary") && isPreviewableImage(source.fileName),
-      isPDF: isPDF(source.fileName),
-      imageDescription: source.imageDescription,
-      id: source.id,
-      label: source.label,
-      kind: source.kind,
-      mainImageId: source.mainImageId,
-      furtherImageIds: timelineInput.sources
-        .filter((image) => image.mainImageId === source.id)
-        .map((image) => image.id),
-      continuesSourceId: source.continuesSourceId,
-      fileName: source.fileName,
-      deviceId: source.deviceId,
-      deviceLabel: device?.label ?? "",
-      personName: getPersonNameOfDevice(basis, device),
-      basisKind: placement?.basis.kind ?? null,
-      startPlainDateTimeMs: placement?.startPlainDateTimeMs ?? null,
-      endPlainDateTimeMs: placement?.endPlainDateTimeMs ?? null,
-      correctionMs: placement?.deviceCorrectionMs ?? 0,
-      placementClock: placement?.clock ?? null,
-      status: isContext ? "context" : (placement?.status ?? "unplaced"),
-      role: source.kind === "diary" ? "timeline" : getRoleOfSource(basis, source),
-      diaryEntryCount: diaryEntriesOnScan.length,
-      conflict: placement?.conflict ?? NO_CONFLICT,
-      decision: findDecisionView(basis, placement),
-      volume: source.kind === "audio" || source.kind === "video" ? getVolumeView(source, volumeLevels) : null,
-    };
-  });
-  return sourceViews.sort(
-    (a, b) =>
-      (a.startPlainDateTimeMs ?? Infinity) - (b.startPlainDateTimeMs ?? Infinity) || a.label.localeCompare(b.label),
-  );
-}
-
-/**
- * The files the change the view answers moved on the timeline, each with where it lay before.
- *
- * @param previousStartPlainDateTimeMsBySourceId Where the files lay before the change, by source id; empty for a view
- *   that answers no change of the session's files.
- */
-export function getPlacementsBeforeChange(
-  sourceViews: readonly SourceView[],
-  previousStartPlainDateTimeMsBySourceId: ReadonlyMap<Id, PlainDateTimeMs>,
-): PlacementBeforeChangeView[] {
-  return sourceViews.flatMap((sourceView) => {
-    const previousStartPlainDateTimeMs = previousStartPlainDateTimeMsBySourceId.get(sourceView.id);
-    const hasMoved =
-      previousStartPlainDateTimeMs !== undefined &&
-      sourceView.startPlainDateTimeMs !== null &&
-      previousStartPlainDateTimeMs !== sourceView.startPlainDateTimeMs;
-    return hasMoved ? [{ sourceId: sourceView.id, startPlainDateTimeMs: previousStartPlainDateTimeMs }] : [];
-  });
-}
-
 /** The volume of an audio or video source: its setting, the measured volume level and the resulting gain. */
 function getVolumeView(source: Source, volumeLevels: Map<Id, number | null>): VolumeView {
-  const setting = getVolumeSetting(source);
+  const volumeSetting = getVolumeSetting(source);
   const volumeLevelDb = volumeLevels.get(source.id) ?? null;
   return {
-    volumeSetting: setting,
+    volumeSetting,
     volumeLevelDb,
     // Without an audio track there is nothing to measure: the recording is known to be silent.
     isVolumeLevelMeasured: volumeLevels.has(source.id) || !isRecordingWithSound(source),
-    appliedGainDb: getAppliedGainDb(setting, volumeLevelDb),
+    appliedGainDb: getAppliedGainDb(volumeSetting, volumeLevelDb),
   };
 }
 
@@ -136,11 +53,12 @@ function getEvidenceViews(basis: SessionViewBasis, source: Source, placement: Pl
   return (basis.evidenceBySourceId.get(source.id) ?? [])
     .map((evidence) => ({
       id: evidence.id,
-      kind: evidence.kind,
+      evidenceKind: evidence.evidenceKind,
       raw: evidence.raw,
       chosen: placement?.basis.evidenceId === evidence.id,
       enabled: evidence.enabled,
-      own: evidence.kind === "manual" || evidence.kind === "spoken" || evidence.kind === "checked",
+      own:
+        evidence.evidenceKind === "manual" || evidence.evidenceKind === "spoken" || evidence.evidenceKind === "checked",
       derived: evidence.id.startsWith("anchor:"),
       uncertaintyMs: evidence.uncertaintyMs,
       compare: placement?.comparison.find((comparison) => comparison.evidenceId === evidence.id) ?? null,
@@ -161,8 +79,8 @@ function findDecisionView(basis: SessionViewBasis, placement: Placement | undefi
     evidenceId: checkedEvidence.id,
     at: checkedEvidence.decision?.at ?? null,
     reason: checkedEvidence.decision?.reason ?? "",
-    basisKind: checkedEvidence.decision?.basisKind ?? "",
-    basisId: checkedEvidence.decision?.basisId ?? null,
+    placementBasisKind: checkedEvidence.decision?.placementBasisKind ?? "",
+    placementBasisId: checkedEvidence.decision?.placementBasisId ?? null,
   };
 }
 
@@ -195,4 +113,89 @@ function getDiaryEntriesByScanId(basis: SessionViewBasis): Map<Id, DiaryEntry[]>
 /** The role of a file; a further image or PDF page has the role of its main file. */
 function getRoleOfSource(basis: SessionViewBasis, source: Source): Role {
   return source.mainImageId ? (basis.sourceById.get(source.mainImageId)?.role ?? source.role) : source.role;
+}
+
+/**
+ * One `SourceView` per file, sorted by place on the timeline (without a place last, then by label). A file without a
+ * place (without time) has null in the time fields.
+ */
+export function getSourceViews(basis: SessionViewBasis): SourceView[] {
+  const { timelineInput, resolvedTimeline } = basis;
+  const fileChecks = getQuickFileChecks(timelineInput.sources);
+  const volumeLevels = getVolumeLevels(basis.store, basis.sessionId, basis.analyses);
+  const diaryEntriesByScanId = getDiaryEntriesByScanId(basis);
+  const sourceViews = timelineInput.sources.map((source): SourceView => {
+    const placement = resolvedTimeline.placements.get(source.id);
+    const diaryEntriesOnScan = diaryEntriesByScanId.get(getMainSourceId(basis, source.id)) ?? [];
+    const contextDiaryEntryCount = diaryEntriesOnScan.filter((diaryEntry) => diaryEntry.role === "context").length;
+    const isContext =
+      source.sourceKind === "diary"
+        ? contextDiaryEntryCount > 0 && contextDiaryEntryCount === diaryEntriesOnScan.length
+        : getRoleOfSource(basis, source) === "context";
+    const device = source.deviceId ? basis.deviceById.get(source.deviceId) : undefined;
+    return {
+      durationMs: source.durationMs,
+      sizeBytes: source.sizeBytes,
+      sha256: source.sha256,
+      originalPath: source.originalPath,
+      file: fileChecks.get(source.id)!.state,
+      uncertaintyMs: placement?.uncertaintyMs ?? null,
+      evidence: getEvidenceViews(basis, source, placement),
+      hasAudioAnalysis: basis.analysisBySourceId.has(source.id),
+      deviceClockStartPlainDateTimeMs: findDeviceClockStartPlainDateTimeMs(basis, source),
+      ...getPlacedAnalysis(basis, source, placement),
+      previewable:
+        (source.sourceKind === "photo" || source.sourceKind === "diary") && isPreviewableImage(source.fileName),
+      isPDF: isPDF(source.fileName),
+      imageDescription: source.imageDescription,
+      id: source.id,
+      label: source.label,
+      sourceKind: source.sourceKind,
+      mainImageId: source.mainImageId,
+      furtherImageIds: timelineInput.sources
+        .filter((image) => image.mainImageId === source.id)
+        .map((image) => image.id),
+      continuesSourceId: source.continuesSourceId,
+      fileName: source.fileName,
+      deviceId: source.deviceId,
+      deviceLabel: device?.label ?? "",
+      personName: getPersonNameOfDevice(basis, device),
+      placementBasisKind: placement?.basis.kind ?? null,
+      startPlainDateTimeMs: placement?.startPlainDateTimeMs ?? null,
+      endPlainDateTimeMs: placement?.endPlainDateTimeMs ?? null,
+      correctionMs: placement?.deviceCorrectionMs ?? 0,
+      placementClock: placement?.clock ?? null,
+      placementStatus: isContext ? "context" : (placement?.status ?? "unplaced"),
+      role: source.sourceKind === "diary" ? "timeline" : getRoleOfSource(basis, source),
+      diaryEntryCount: diaryEntriesOnScan.length,
+      conflict: placement?.conflict ?? NO_CONFLICT,
+      decision: findDecisionView(basis, placement),
+      volume:
+        source.sourceKind === "audio" || source.sourceKind === "video" ? getVolumeView(source, volumeLevels) : null,
+    };
+  });
+  return sourceViews.sort(
+    (a, b) =>
+      (a.startPlainDateTimeMs ?? Infinity) - (b.startPlainDateTimeMs ?? Infinity) || a.label.localeCompare(b.label),
+  );
+}
+
+/**
+ * The files the change the view answers moved on the timeline, each with where it lay before.
+ *
+ * @param previousStartPlainDateTimeMsBySourceId Where the files lay before the change, by source id; empty for a view
+ *   that answers no change of the session's files.
+ */
+export function getPlacementsBeforeChange(
+  sourceViews: readonly SourceView[],
+  previousStartPlainDateTimeMsBySourceId: ReadonlyMap<Id, PlainDateTimeMs>,
+): PlacementBeforeChangeView[] {
+  return sourceViews.flatMap((sourceView) => {
+    const previousStartPlainDateTimeMs = previousStartPlainDateTimeMsBySourceId.get(sourceView.id);
+    const hasMoved =
+      previousStartPlainDateTimeMs !== undefined &&
+      sourceView.startPlainDateTimeMs !== null &&
+      previousStartPlainDateTimeMs !== sourceView.startPlainDateTimeMs;
+    return hasMoved ? [{ sourceId: sourceView.id, startPlainDateTimeMs: previousStartPlainDateTimeMs }] : [];
+  });
 }

@@ -175,6 +175,12 @@ export function formatContributors(contributors: readonly DatasetContributor[]):
     .join("\n");
 }
 
+/** A person with what is known besides the name in one pair of parentheses: “Jo Muster (Seminarleitung, ORCID …)”. */
+function formatContributorWithAdditions({ name, orcid, contributorRole }: DatasetContributor): string {
+  const additions = [contributorRole, orcid && `ORCID ${orcid}`].filter(Boolean);
+  return additions.length ? `${name} (${additions.join(", ")})` : name;
+}
+
 /**
  * The entered details as pairs “field: text” for the LIESMICH, in the order of `DATASET_FIELDS` and with their line
  * breaks: as entered, only the role of a contributor stands in parentheses after the name.
@@ -186,6 +192,17 @@ export function getEnteredDatasetFields(dataset: DatasetInfo): [label: string, t
     if (!text) return [];
     return [[label, key === "contributors" ? formatContributorsForReadme(text) : text]];
   });
+}
+
+/** The stored text of the contributors for reading; lines without a role stay as entered. */
+function formatContributorsForReadme(contributorsText: string): string {
+  return contributorsText
+    .split(/\r?\n/)
+    .map((line) => {
+      if (!line.includes(CONTRIBUTOR_ROLE_SEPARATOR)) return line;
+      return parseContributors(line).map(formatContributorWithAdditions).join("");
+    })
+    .join("\n");
 }
 
 /**
@@ -351,7 +368,7 @@ export function getFileRole(name: string, format: MontageFormat | undefined): st
 export interface DescribedSource {
   id: Id;
   label: string;
-  kind: SourceKind;
+  sourceKind: SourceKind;
   fileName: string;
   sha256: string;
   device: string | null;
@@ -426,6 +443,16 @@ export interface DescribeOptions {
   copies?: ReadonlyMap<Id, string>;
 }
 
+/** "2026-09-14" → "14.09.2026"; a date that is not a calendar date (older project files) stays as it is. */
+const formatGermanDate = (plainDateString: string) =>
+  isPlainDateString(plainDateString)
+    ? Temporal.PlainDate.from(plainDateString).toLocaleString("de-DE", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+      })
+    : plainDateString;
+
 /** The description of an export: the one data object for LIESMICH and metadata. */
 export function getExportDescription(
   sessionTranscript: SessionTranscript,
@@ -455,7 +482,7 @@ export function getExportDescription(
       return {
         id: source.id,
         label: source.label,
-        kind: source.kind,
+        sourceKind: source.sourceKind,
         fileName: source.fileName,
         sha256: source.sha256,
         device: source.deviceId ? (devices.get(source.deviceId)?.label ?? null) : null,
@@ -511,30 +538,3 @@ export function getExportDescription(
     entered: getEnteredDatasetFields(dataset),
   };
 }
-
-/** A person with what is known besides the name in one pair of parentheses: “Jo Muster (Seminarleitung, ORCID …)”. */
-function formatContributorWithAdditions({ name, orcid, contributorRole }: DatasetContributor): string {
-  const additions = [contributorRole, orcid && `ORCID ${orcid}`].filter(Boolean);
-  return additions.length ? `${name} (${additions.join(", ")})` : name;
-}
-
-/** The stored text of the contributors for reading; lines without a role stay as entered. */
-function formatContributorsForReadme(contributorsText: string): string {
-  return contributorsText
-    .split(/\r?\n/)
-    .map((line) => {
-      if (!line.includes(CONTRIBUTOR_ROLE_SEPARATOR)) return line;
-      return parseContributors(line).map(formatContributorWithAdditions).join("");
-    })
-    .join("\n");
-}
-
-/** "2026-09-14" → "14.09.2026"; a date that is not a calendar date (older project files) stays as it is. */
-const formatGermanDate = (plainDateString: string) =>
-  isPlainDateString(plainDateString)
-    ? Temporal.PlainDate.from(plainDateString).toLocaleString("de-DE", {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-      })
-    : plainDateString;

@@ -2,6 +2,12 @@
 import type { PointerEvent } from "react";
 import type { TimelineViewport } from "./timelineViewport.ts";
 
+/** The fraction of the minimap's line that lies under the pointer. */
+function getPointerAxisFraction(event: globalThis.PointerEvent, minimapLine: HTMLElement): number {
+  const minimapLineBox = minimapLine.getBoundingClientRect();
+  return minimapLineBox.width === 0 ? 0 : (event.clientX - minimapLineBox.left) / minimapLineBox.width;
+}
+
 /**
  * Drags the frame from a press on the line: on the frame it moves from where it was grabbed, beside it the frame's
  * middle jumps there first. The drag ends when the line loses the pointer.
@@ -28,10 +34,4 @@ export function startMinimapFrameDrag(event: PointerEvent<HTMLDivElement>, viewp
   minimapLine.addEventListener("lostpointercapture", () => dragAbortController.abort(), {
     signal: dragAbortController.signal,
   });
-}
-
-/** The fraction of the minimap's line that lies under the pointer. */
-function getPointerAxisFraction(event: globalThis.PointerEvent, minimapLine: HTMLElement): number {
-  const minimapLineBox = minimapLine.getBoundingClientRect();
-  return minimapLineBox.width === 0 ? 0 : (event.clientX - minimapLineBox.left) / minimapLineBox.width;
 }

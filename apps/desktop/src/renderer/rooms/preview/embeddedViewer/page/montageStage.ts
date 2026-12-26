@@ -187,7 +187,7 @@ export class MontageStage {
   ): HTMLElement[] {
     // The montage lists only the videos that have a cell; among what sounds it lists every recording.
     const videosWithoutCell = montagePreviewShot.audios.filter(
-      ({ kind, sourceId }) => kind === "video" && !shownVideos.some((video) => video.sourceId === sourceId),
+      ({ sourceKind, sourceId }) => sourceKind === "video" && !shownVideos.some((video) => video.sourceId === sourceId),
     );
     if (videosWithoutCell.length === 0) return [];
     const shortLabels = videosWithoutCell.map((video) => video.label.split(" ")[0]);

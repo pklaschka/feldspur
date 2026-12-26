@@ -49,64 +49,6 @@ export interface LoadedEmbeddedViewer extends ImageRefJPEGs {
   showContext: (isShowing: boolean) => void;
 }
 
-/**
- * Puts the viewer into the page of `frameWindow` and starts it at the view the room names. Call it once per
- * document. The room hears `viewChanged` as soon as the viewer shows the preview.
- */
-export function loadEmbeddedViewer(
-  frameWindow: Window,
-  message: LoadEmbeddedViewerMessage,
-  sendToRoom: SendToRoom,
-): LoadedEmbeddedViewer {
-  const frameDocument = frameWindow.document;
-  addViewerStyle(frameDocument);
-  // The skeleton comes finished from the main process (`getViewerParts`); every text in it is escaped there.
-  frameDocument.body.innerHTML = message.sessionPreview.bodyHtml;
-
-  const montagePreviewPlayer = createPlayer(frameDocument, message, sendToRoom);
-  const viewerHandle = startViewer(frameWindow, montagePreviewPlayer, message, sendToRoom);
-  setTooltips(frameDocument, message.tooltipByViewerAction);
-  reportContextColumn(frameDocument, sendToRoom);
-  const viewReporting = startViewReporting(frameWindow, viewerHandle, montagePreviewPlayer.video, sendToRoom);
-  const lineRequests = attachLineRequests({
-    frameDocument,
-    viewerHandle,
-    viewReporting,
-    sendToRoom,
-    pause: montagePreviewPlayer.pause,
-  });
-  const imageRefJPEGs = requestImageRefJPEGsInSight(frameDocument, sendToRoom);
-  if (message.takesFocusAtCurrentLine) focusCurrentLine(frameWindow);
-  // The room takes the first report as the sign that the frame shows the preview.
-  viewReporting.reportNow();
-
-  return {
-    ...imageRefJPEGs,
-    release: () => {
-      montagePreviewPlayer.release();
-      imageRefJPEGs.releaseImageRefJPEGs();
-    },
-    setTooltips: (tooltipByViewerAction) => setTooltips(frameDocument, tooltipByViewerAction),
-    runAction: (actionName, deviceTrackIndex) => {
-      if (actionName === EMBEDDED_VIEWER_PAGE_ACTION_NAMES.editCurrentLine) lineRequests.editCurrentLine();
-      else viewerHandle.run(actionName, deviceTrackIndex);
-    },
-    seekToPosition: (positionSeconds, sessionTranscriptEntryIndex) => {
-      const sessionTranscriptLine =
-        sessionTranscriptEntryIndex === null
-          ? null
-          : frameDocument.querySelector<HTMLElement>(
-              `${SESSION_TRANSCRIPT_LINE_SELECTOR}[data-i="${sessionTranscriptEntryIndex}"]`,
-            );
-      viewerHandle.seek(
-        sessionTranscriptLine ? getSessionTranscriptLinePositionSeconds(sessionTranscriptLine) : positionSeconds,
-        { shouldFollow: true, lineIndex: sessionTranscriptEntryIndex ?? undefined },
-      );
-    },
-    showContext: (isShowing) => showContextColumn(frameDocument, viewerHandle, isShowing),
-  };
-}
-
 /** Gives the controls that are commands of the app the tooltips the room sent, with the keys of this keyboard. */
 function setTooltips(
   frameDocument: Document,
@@ -169,6 +111,64 @@ function startViewer(
   hasRestoredPlaybackSettings = true;
   if (viewerViewState) viewerHandle.restore(viewerViewState);
   return viewerHandle;
+}
+
+/**
+ * Puts the viewer into the page of `frameWindow` and starts it at the view the room names. Call it once per
+ * document. The room hears `viewChanged` as soon as the viewer shows the preview.
+ */
+export function loadEmbeddedViewer(
+  frameWindow: Window,
+  message: LoadEmbeddedViewerMessage,
+  sendToRoom: SendToRoom,
+): LoadedEmbeddedViewer {
+  const frameDocument = frameWindow.document;
+  addViewerStyle(frameDocument);
+  // The skeleton comes finished from the main process (`getViewerParts`); every text in it is escaped there.
+  frameDocument.body.innerHTML = message.sessionPreview.bodyHtml;
+
+  const montagePreviewPlayer = createPlayer(frameDocument, message, sendToRoom);
+  const viewerHandle = startViewer(frameWindow, montagePreviewPlayer, message, sendToRoom);
+  setTooltips(frameDocument, message.tooltipByViewerAction);
+  reportContextColumn(frameDocument, sendToRoom);
+  const viewReporting = startViewReporting(frameWindow, viewerHandle, montagePreviewPlayer.video, sendToRoom);
+  const lineRequests = attachLineRequests({
+    frameDocument,
+    viewerHandle,
+    viewReporting,
+    sendToRoom,
+    pause: montagePreviewPlayer.pause,
+  });
+  const imageRefJPEGs = requestImageRefJPEGsInSight(frameDocument, sendToRoom);
+  if (message.takesFocusAtCurrentLine) focusCurrentLine(frameWindow);
+  // The room takes the first report as the sign that the frame shows the preview.
+  viewReporting.reportNow();
+
+  return {
+    ...imageRefJPEGs,
+    release: () => {
+      montagePreviewPlayer.release();
+      imageRefJPEGs.releaseImageRefJPEGs();
+    },
+    setTooltips: (tooltipByViewerAction) => setTooltips(frameDocument, tooltipByViewerAction),
+    runAction: (actionName, deviceTrackIndex) => {
+      if (actionName === EMBEDDED_VIEWER_PAGE_ACTION_NAMES.editCurrentLine) lineRequests.editCurrentLine();
+      else viewerHandle.run(actionName, deviceTrackIndex);
+    },
+    seekToPosition: (positionSeconds, sessionTranscriptEntryIndex) => {
+      const sessionTranscriptLine =
+        sessionTranscriptEntryIndex === null
+          ? null
+          : frameDocument.querySelector<HTMLElement>(
+              `${SESSION_TRANSCRIPT_LINE_SELECTOR}[data-i="${sessionTranscriptEntryIndex}"]`,
+            );
+      viewerHandle.seek(
+        sessionTranscriptLine ? getSessionTranscriptLinePositionSeconds(sessionTranscriptLine) : positionSeconds,
+        { shouldFollow: true, lineIndex: sessionTranscriptEntryIndex ?? undefined },
+      );
+    },
+    showContext: (isShowing) => showContextColumn(frameDocument, viewerHandle, isShowing),
+  };
 }
 
 /**

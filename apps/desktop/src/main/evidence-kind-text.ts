@@ -9,7 +9,7 @@ import type { EvidenceKind } from "@feldspur/core";
 /**
  * Each kind of evidence as the subject of a sentence, with the matching verb (“Metadaten gelten”, “Dateiname gilt”).
  */
-const KIND_SUBJECT = {
+const EVIDENCE_KIND_SUBJECT = {
   metadata: { noun: "Metadaten", holds: "gelten" },
   filename: { noun: "Dateiname", holds: "gilt" },
   spoken: { noun: "Angesagte Uhrzeit", holds: "gilt" },
@@ -18,16 +18,20 @@ const KIND_SUBJECT = {
   checked: { noun: "Bisherige Entscheidung", holds: "gilt" },
 } as const satisfies Record<EvidenceKind, { noun: string; holds: string }>;
 
+/** Whether `evidenceKind` is a kind of evidence with words here; stored decisions carry the kind only as text. */
+const hasEvidenceKindSubject = (evidenceKind: string): evidenceKind is EvidenceKind =>
+  Object.hasOwn(EVIDENCE_KIND_SUBJECT, evidenceKind);
+
 /** Kind of evidence as a word (“Metadaten”); an unknown kind stays as it is. */
-export const getKindName = (kind: string): string => (hasKindSubject(kind) ? KIND_SUBJECT[kind].noun : kind);
+export const getEvidenceKindName = (evidenceKind: string): string =>
+  hasEvidenceKindSubject(evidenceKind) ? EVIDENCE_KIND_SUBJECT[evidenceKind].noun : evidenceKind;
 
 /** The verb matching the kind in number: `plural` for “Metadaten widersprechen”, else `singular`. */
-export const getKindVerb = (kind: string, singular: string, plural: string): string =>
-  hasKindSubject(kind) && KIND_SUBJECT[kind].holds === "gelten" ? plural : singular;
+export const getEvidenceKindVerb = (evidenceKind: string, singular: string, plural: string): string =>
+  hasEvidenceKindSubject(evidenceKind) && EVIDENCE_KIND_SUBJECT[evidenceKind].holds === "gelten" ? plural : singular;
 
 /** “Metadaten gelten”, “Dateiname gilt”: the core of a decision's sentence. */
-export const formatKindHolds = (kind: string): string =>
-  hasKindSubject(kind) ? `${KIND_SUBJECT[kind].noun} ${KIND_SUBJECT[kind].holds}` : `${kind} gilt`;
-
-/** Whether `kind` is a kind of evidence with words here; stored decisions carry the kind only as text. */
-const hasKindSubject = (kind: string): kind is EvidenceKind => Object.hasOwn(KIND_SUBJECT, kind);
+export const formatEvidenceKindHolds = (evidenceKind: string): string =>
+  hasEvidenceKindSubject(evidenceKind)
+    ? `${EVIDENCE_KIND_SUBJECT[evidenceKind].noun} ${EVIDENCE_KIND_SUBJECT[evidenceKind].holds}`
+    : `${evidenceKind} gilt`;

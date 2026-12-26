@@ -30,7 +30,7 @@ const project: ProjectInfo = {
   sessions: [createProjectSession("s1", "Zoo, erster Tag", "2026-09-14")],
 };
 const sessionView = createSessionView("s1", {
-  sources: [createSourceView({ id: "a1", label: "A-01", kind: "audio", fileName: "ZOOM0001.WAV" })],
+  sources: [createSourceView({ id: "a1", label: "A-01", sourceKind: "audio", fileName: "ZOOM0001.WAV" })],
 });
 const createState = (undo: string | null, redo: string | null = null, serial = 1) => ({ undo, redo, serial });
 const createHistoryResult = (label: string | null, more: Partial<HistoryResult> = {}): HistoryResult => ({

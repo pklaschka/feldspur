@@ -12,7 +12,7 @@ import { findUnsyncedDeviceOf, isPlacementUncertain } from "../../session/index.
  * entry says which files the word covers.
  */
 const UNCERTAIN_FILE_KINDS = {
-  photos: (source) => source.kind === "photo",
+  photos: (source) => source.sourceKind === "photo",
   /** Sound or video. */
   recordings: isRecording,
   /** Photos and recordings mixed, or files of another kind (a note, a track recording). */
@@ -38,6 +38,20 @@ export interface UncertainPlacements {
 }
 
 /**
+ * Whether a file counts for the note: it lies on the time axis with a place that is only assumed. Diary scans do not
+ * count (their entries carry the time), nor do the further images of a photo stack (they follow their main image and
+ * have no line of their own).
+ */
+const countsAsUncertainFile = (source: SourceView): boolean =>
+  isPlacementUncertain(source) && source.sourceKind !== "diary" && source.mainImageId === null;
+
+/** The narrowest word that covers all of these files. */
+function getUncertainFileKind(uncertainSources: readonly SourceView[]): UncertainFileKind {
+  if (uncertainSources.every(UNCERTAIN_FILE_KINDS.photos)) return "photos";
+  return uncertainSources.every(UNCERTAIN_FILE_KINDS.recordings) ? "recordings" : "files";
+}
+
+/**
  * The uncertain files of a session, for the note in the room's lead.
  *
  * @returns `null` when no file lies uncertain: then the note shows nothing.
@@ -59,18 +73,4 @@ export function findUncertainPlacements(sessionView: SessionView): UncertainPlac
     firstSourceIdWaitingForDeviceClock,
     unsyncedDevices: [...unsyncedDevices],
   };
-}
-
-/**
- * Whether a file counts for the note: it lies on the time axis with a place that is only assumed. Diary scans do not
- * count (their entries carry the time), nor do the further images of a photo stack (they follow their main image and
- * have no line of their own).
- */
-const countsAsUncertainFile = (source: SourceView): boolean =>
-  isPlacementUncertain(source) && source.kind !== "diary" && source.mainImageId === null;
-
-/** The narrowest word that covers all of these files. */
-function getUncertainFileKind(uncertainSources: readonly SourceView[]): UncertainFileKind {
-  if (uncertainSources.every(UNCERTAIN_FILE_KINDS.photos)) return "photos";
-  return uncertainSources.every(UNCERTAIN_FILE_KINDS.recordings) ? "recordings" : "files";
 }

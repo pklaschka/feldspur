@@ -10,6 +10,41 @@ import { ExportBlockedNote, StatusCard, StatusCardActions, StatusCardNote } from
 /** The export the originals check stopped, as the main process answered it. */
 type HeldOutcome = Extract<SessionExportOutcome, { outcomeKind: "held" }>;
 
+/** The originals without which the export does not work, then the ones that are merely conspicuous. */
+function OriginalsFindingSections(props: { heldOutcome: HeldOutcome; sessionView: SessionView }) {
+  const { originalsCheck } = props.heldOutcome;
+  const { blocking, warnings } = originalsCheck;
+  const blockingCount = blocking.length;
+  const isBlocked = blockingCount > 0;
+  return (
+    <>
+      {isBlocked && (
+        <OriginalsFinding sourceIds={blocking} originalsCheck={originalsCheck} sessionView={props.sessionView}>
+          <Plural
+            comment="Room “Ausgabe”, card “Die Ausgabe hält an.”; #: number of original files that are missing"
+            value={blockingCount}
+            one="Feldspur findet eine Originaldatei nicht, ohne sie geht die Ausgabe nicht"
+            other="Feldspur findet # Originaldateien nicht, ohne sie geht die Ausgabe nicht"
+          />
+        </OriginalsFinding>
+      )}
+      {warnings.length > 0 && (
+        <OriginalsFinding sourceIds={warnings} originalsCheck={originalsCheck} sessionView={props.sessionView}>
+          {isBlocked ? (
+            <Trans comment="Room “Ausgabe”, card “Die Ausgabe hält an.”: caption of the second list, of merely conspicuous originals">
+              Außerdem
+            </Trans>
+          ) : (
+            <Trans comment="Room “Ausgabe”, card “Die Ausgabe hält an.”: caption of the list of conspicuous originals">
+              Auffällig, die Ausgabe geht trotzdem
+            </Trans>
+          )}
+        </OriginalsFinding>
+      )}
+    </>
+  );
+}
+
 /**
  * The card of an export the check of the originals stopped before anything was written, with a border in the warning
  * colour and read out when it appears: “Die Ausgabe hält an.”, the originals without which it does not work, the ones
@@ -59,41 +94,6 @@ export function HeldCard(props: {
       />
       <ExportBlockedNote exportBlockedReason={props.exportBlockedReason} />
     </StatusCard>
-  );
-}
-
-/** The originals without which the export does not work, then the ones that are merely conspicuous. */
-function OriginalsFindingSections(props: { heldOutcome: HeldOutcome; sessionView: SessionView }) {
-  const { originalsCheck } = props.heldOutcome;
-  const { blocking, warnings } = originalsCheck;
-  const blockingCount = blocking.length;
-  const isBlocked = blockingCount > 0;
-  return (
-    <>
-      {isBlocked && (
-        <OriginalsFinding sourceIds={blocking} originalsCheck={originalsCheck} sessionView={props.sessionView}>
-          <Plural
-            comment="Room “Ausgabe”, card “Die Ausgabe hält an.”; #: number of original files that are missing"
-            value={blockingCount}
-            one="Feldspur findet eine Originaldatei nicht, ohne sie geht die Ausgabe nicht"
-            other="Feldspur findet # Originaldateien nicht, ohne sie geht die Ausgabe nicht"
-          />
-        </OriginalsFinding>
-      )}
-      {warnings.length > 0 && (
-        <OriginalsFinding sourceIds={warnings} originalsCheck={originalsCheck} sessionView={props.sessionView}>
-          {isBlocked ? (
-            <Trans comment="Room “Ausgabe”, card “Die Ausgabe hält an.”: caption of the second list, of merely conspicuous originals">
-              Außerdem
-            </Trans>
-          ) : (
-            <Trans comment="Room “Ausgabe”, card “Die Ausgabe hält an.”: caption of the list of conspicuous originals">
-              Auffällig, die Ausgabe geht trotzdem
-            </Trans>
-          )}
-        </OriginalsFinding>
-      )}
-    </>
   );
 }
 

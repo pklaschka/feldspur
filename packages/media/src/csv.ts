@@ -4,11 +4,6 @@
  * (`apps/desktop/src/main/changelog.ts`, imported as `@feldspur/media/csv`).
  */
 
-/** Rows as CSV text; the first row is usually the column headers. */
-export function formatExcelCsv(rows: readonly (readonly unknown[])[]): string {
-  return `﻿${rows.map((row) => row.map(formatCsvCell).join(";")).join("\r\n")}\r\n`;
-}
-
 /**
  * Text that begins with = + - @ tab or carriage return would be taken for a formula by Excel and LibreOffice: “- lacht”
  * would become #NAME?, “=HYPERLINK(…)” a link. A leading apostrophe keeps it text (OWASP recommendation on CSV
@@ -21,3 +16,8 @@ const formatCsvCell = (value: unknown): string => {
   const defused = typeof value === "string" && FORMULA_START.test(raw) ? `'${raw}` : raw;
   return /[;"\r\n]/.test(defused) ? `"${defused.replace(/"/g, '""')}"` : defused;
 };
+
+/** Rows as CSV text; the first row is usually the column headers. */
+export function formatExcelCsv(rows: readonly (readonly unknown[])[]): string {
+  return `﻿${rows.map((row) => row.map(formatCsvCell).join(";")).join("\r\n")}\r\n`;
+}

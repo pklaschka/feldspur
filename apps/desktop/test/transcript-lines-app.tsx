@@ -17,6 +17,17 @@ import { openApp, settle } from "./shell-app.tsx";
 const ROOM = `/session/${SESSION_ID}/transcription`;
 const getSource = (sourceId: string) => TRANSCRIPTION_VIEW.sources.find((source) => source.id === sourceId)!;
 
+function createTranscriptLine(
+  sourceId: string,
+  transcriptLineId: string,
+  plainDateTimeMs: number,
+  speaker: string,
+  text: string,
+) {
+  const atMediaMs = plainDateTimeMs - getSource(sourceId).startPlainDateTimeMs!;
+  return { id: transcriptLineId, sourceId, atMediaMs, plainDateTimeMs, speaker, text, isUnreadImport: false };
+}
+
 /** V-02 with three lines, a line of the recorder A-01 between them, and V-04 (original missing) with one. */
 export const TRANSCRIPT_LINES: TranscriptLineView[] = [
   createTranscriptLine(
@@ -46,7 +57,7 @@ export const TRANSCRIPT_LINES: TranscriptLineView[] = [
 /** Without photos and diary entries: the rows of those are the business of the test of the list items. */
 export const VIEW: SessionView = {
   ...TRANSCRIPTION_VIEW,
-  sources: TRANSCRIPTION_VIEW.sources.filter((source) => source.kind !== "photo"),
+  sources: TRANSCRIPTION_VIEW.sources.filter((source) => source.sourceKind !== "photo"),
   diaryEntries: [],
   transcriptLines: TRANSCRIPT_LINES,
 };
@@ -157,6 +168,16 @@ export async function pressKey(init: KeyboardEventInit): Promise<void> {
   });
 }
 
+/** Silence for the waveform of the playback column beside the lines. */
+const getWaveformPeaks: Platform["getWaveformPeaks"] = async (_sourceId, fromMediaMs, toMediaMs, bucketCount) => ({
+  fromMediaMs,
+  toMediaMs,
+  bucketMs: (toMediaMs - fromMediaMs) / bucketCount,
+  min: new Float32Array(bucketCount),
+  max: new Float32Array(bucketCount),
+  rms: new Float32Array(bucketCount),
+});
+
 /** Opens the room at a recording, with a backend for its lines. */
 export async function openRecording(
   sourceId = "v2",
@@ -175,24 +196,3 @@ export function forgetTypedTranscriptText(): void {
   for (const { id: sourceId } of VIEW.sources)
     transcription.send({ type: "setNewTranscriptLineDraft", sourceId, newTranscriptLineDraft: null });
 }
-
-function createTranscriptLine(
-  sourceId: string,
-  transcriptLineId: string,
-  plainDateTimeMs: number,
-  speaker: string,
-  text: string,
-) {
-  const atMediaMs = plainDateTimeMs - getSource(sourceId).startPlainDateTimeMs!;
-  return { id: transcriptLineId, sourceId, atMediaMs, plainDateTimeMs, speaker, text, isUnreadImport: false };
-}
-
-/** Silence for the waveform of the playback column beside the lines. */
-const getWaveformPeaks: Platform["getWaveformPeaks"] = async (_sourceId, fromMediaMs, toMediaMs, bucketCount) => ({
-  fromMediaMs,
-  toMediaMs,
-  bucketMs: (toMediaMs - fromMediaMs) / bucketCount,
-  min: new Float32Array(bucketCount),
-  max: new Float32Array(bucketCount),
-  rms: new Float32Array(bucketCount),
-});

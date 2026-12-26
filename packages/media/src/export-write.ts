@@ -21,6 +21,9 @@ export function getPartFilePath(path: string): string {
   return `${path.slice(0, path.length - extension.length)}${PART_FILE_MARK}${extension}`;
 }
 
+/** Whether a file name is that of a part file (or of what SQLite puts next to one). */
+const isPartFileName = (fileName: string) => fileName.includes(`${PART_FILE_MARK}.`);
+
 /** Errors of a file briefly held by another program (virus scanner, sync client, network drive). */
 const LOCKED_FILE_ERROR_CODES: ReadonlySet<string | undefined> = new Set(["EBUSY", "EPERM", "EACCES"]);
 /**
@@ -36,6 +39,50 @@ export function getOutPath(outFolder: string, name: string): string {
   const path = resolve(folder, name);
   if (!path.startsWith(folder + sep)) throw createBugError("media/export", `Invalid file name for the export: ${name}`);
   return path;
+}
+
+/**
+ * Puts a complete file in the place of another, in one step. A file someone holds is tried again for a while; if that
+ * does not help, the error names the file in its place, not the part file.
+ */
+async function replaceFile(
+  partPath: string,
+  path: string,
+  { abortSignal, beforeReplacing }: WriteViaPartFileOptions,
+): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    abortSignal?.throwIfAborted();
+    await beforeReplacing?.();
+    // Cancelled just now: the old file stays.
+    abortSignal?.throwIfAborted();
+    try {
+      await rename(partPath, path);
+      return;
+    } catch (error) {
+      const isLocked = LOCKED_FILE_ERROR_CODES.has((error as NodeJS.ErrnoException).code);
+      if (isLocked && attempt < RENAME_ATTEMPT_COUNT)
+        await wait(RENAME_RETRY_DURATION_MS, undefined, { signal: abortSignal });
+      else throw Object.assign(error as Error, { path });
+    }
+  }
+}
+
+/** Waits until a file really lies on the drive, so that a power loss after renaming does not leave an empty file. */
+async function flushFile(path: string): Promise<void> {
+  const fileHandle = await open(path, "r+");
+  try {
+    // Some network drives cannot do it; the file is complete all the same.
+    await fileHandle.sync().catch((error: unknown) => log("export", `not flushed: ${path} (${String(error)})`));
+  } finally {
+    await fileHandle.close();
+  }
+}
+
+/** Removes a part file. On Windows an ffmpeg that just ended holds it for a moment, hence several attempts. */
+async function removePartFile(partPath: string): Promise<void> {
+  await rm(partPath, { force: true, maxRetries: 10, retryDelay: 100 }).catch((error: unknown) =>
+    log("export", `part file stays: ${partPath} (${String(error)})`),
+  );
 }
 
 /** What `writeViaPartFile` minds besides the content. */
@@ -82,51 +129,4 @@ export async function removeLeftPartFiles(folder: string, options: { recursive?:
 /** Name under which a person knows the file at `path`: for a part file that of the file it becomes. */
 export function getShownFileName(path: string): string {
   return basename(path).replace(PART_FILE_MARK, "");
-}
-
-/** Whether a file name is that of a part file (or of what SQLite puts next to one). */
-const isPartFileName = (fileName: string) => fileName.includes(`${PART_FILE_MARK}.`);
-
-/**
- * Puts a complete file in the place of another, in one step. A file someone holds is tried again for a while; if that
- * does not help, the error names the file in its place, not the part file.
- */
-async function replaceFile(
-  partPath: string,
-  path: string,
-  { abortSignal, beforeReplacing }: WriteViaPartFileOptions,
-): Promise<void> {
-  for (let attempt = 1; ; attempt++) {
-    abortSignal?.throwIfAborted();
-    await beforeReplacing?.();
-    // Cancelled just now: the old file stays.
-    abortSignal?.throwIfAborted();
-    try {
-      await rename(partPath, path);
-      return;
-    } catch (error) {
-      const isLocked = LOCKED_FILE_ERROR_CODES.has((error as NodeJS.ErrnoException).code);
-      if (isLocked && attempt < RENAME_ATTEMPT_COUNT)
-        await wait(RENAME_RETRY_DURATION_MS, undefined, { signal: abortSignal });
-      else throw Object.assign(error as Error, { path });
-    }
-  }
-}
-
-/** Waits until a file really lies on the drive, so that a power loss after renaming does not leave an empty file. */
-async function flushFile(path: string): Promise<void> {
-  const fileHandle = await open(path, "r+");
-  try {
-    // Some network drives cannot do it; the file is complete all the same.
-    await fileHandle.sync().catch((error: unknown) => log("export", `not flushed: ${path} (${String(error)})`));
-  } finally {
-    await fileHandle.close();
-  }
-}
-
-/** Removes a part file. On Windows an ffmpeg that just ended holds it for a moment, hence several attempts. */
-async function removePartFile(partPath: string): Promise<void> {
-  await rm(partPath, { force: true, maxRetries: 10, retryDelay: 100 }).catch((error: unknown) =>
-    log("export", `part file stays: ${partPath} (${String(error)})`),
-  );
 }

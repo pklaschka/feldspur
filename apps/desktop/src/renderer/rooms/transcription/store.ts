@@ -20,7 +20,7 @@ import { readNewTranscriptLineDrafts, writeNewTranscriptLineDrafts } from "./sto
 import type { TranscriptionSubjectSearch } from "./subject.ts";
 import {
   parseStoredSettings,
-  stepSettings,
+  applyTranscriptionSettingsEvent,
   type TranscriptionSettings,
   type TranscriptionSettingsEvent,
 } from "./transcriptionSettings.ts";
@@ -163,6 +163,31 @@ const START_STATE: TranscriptionState = {
   scanScrollTopByDiaryEntryId: {},
 };
 
+/** The part of `applyTranscriptionEvent` for the events that only store a value under an id. */
+function applyRememberingEvent(state: TranscriptionState, event: TranscriptionEvent): void {
+  switch (event.type) {
+    case "rememberSubject":
+      state.lastSubjectSearch = event.subjectSearch;
+      // Back at the recording, whichever way: there is nowhere to go back to any more.
+      if (event.subjectSearch.source === state.jumpOriginSourceId) state.jumpOriginSourceId = null;
+      break;
+    case "rememberPosition":
+      state.positionMediaMsBySourceId[event.sourceId] = event.positionMediaMs;
+      break;
+    case "setAudioSource":
+      if (event.audioSourceId === event.sourceId) delete state.audioSourceIdBySourceId[event.sourceId];
+      else state.audioSourceIdBySourceId[event.sourceId] = event.audioSourceId;
+      break;
+    case "setNewTranscriptLineDraft":
+      if (event.newTranscriptLineDraft)
+        state.newTranscriptLineDraftBySourceId[event.sourceId] = event.newTranscriptLineDraft;
+      else delete state.newTranscriptLineDraftBySourceId[event.sourceId];
+      break;
+    case "rememberScanScroll":
+      state.scanScrollTopByDiaryEntryId[event.diaryEntryId] = event.scrollTop;
+  }
+}
+
 /** The next state of the room after an event. */
 export function applyTranscriptionEvent(state: TranscriptionState, event: TranscriptionEvent): void {
   switch (event.type) {
@@ -209,32 +234,7 @@ export function applyTranscriptionEvent(state: TranscriptionState, event: Transc
       state.newNoteRequestSourceId = null;
       break;
     default:
-      stepRemembered(state, event);
-  }
-}
-
-/** The transitions that only store a value from the event under an id. */
-function stepRemembered(state: TranscriptionState, event: TranscriptionEvent): void {
-  switch (event.type) {
-    case "rememberSubject":
-      state.lastSubjectSearch = event.subjectSearch;
-      // Back at the recording, whichever way: there is nowhere to go back to any more.
-      if (event.subjectSearch.source === state.jumpOriginSourceId) state.jumpOriginSourceId = null;
-      break;
-    case "rememberPosition":
-      state.positionMediaMsBySourceId[event.sourceId] = event.positionMediaMs;
-      break;
-    case "setAudioSource":
-      if (event.audioSourceId === event.sourceId) delete state.audioSourceIdBySourceId[event.sourceId];
-      else state.audioSourceIdBySourceId[event.sourceId] = event.audioSourceId;
-      break;
-    case "setNewTranscriptLineDraft":
-      if (event.newTranscriptLineDraft)
-        state.newTranscriptLineDraftBySourceId[event.sourceId] = event.newTranscriptLineDraft;
-      else delete state.newTranscriptLineDraftBySourceId[event.sourceId];
-      break;
-    case "rememberScanScroll":
-      state.scanScrollTopByDiaryEntryId[event.diaryEntryId] = event.scrollTop;
+      applyRememberingEvent(state, event);
   }
 }
 
@@ -263,7 +263,7 @@ const settingsStore = createStore<TranscriptionSettings>()(() => parseStoredSett
 export const transcriptionSettings = {
   /** Sends an event; the only way to change a setting. */
   send(event: TranscriptionSettingsEvent): void {
-    settingsStore.setState(stepSettings(settingsStore.getState(), event), true);
+    settingsStore.setState(applyTranscriptionSettingsEvent(settingsStore.getState(), event), true);
     writeStored(SETTINGS_STORAGE_KEY, JSON.stringify(settingsStore.getState()));
   },
   /** Reads in a component via a selector. */

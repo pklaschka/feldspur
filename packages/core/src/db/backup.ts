@@ -34,7 +34,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import Database from "better-sqlite3";
 import { MIGRATIONS } from "./migrations.ts";
 import { createBugError } from "../errors.ts";
-import { findSaveFailure } from "./save-failure.ts";
+import { findSaveFailureReason } from "./save-failure.ts";
 
 /** Schema version this version writes (stored in the file as `PRAGMA user_version`). */
 export const SCHEMA_VERSION = MIGRATIONS.length;
@@ -84,6 +84,16 @@ export interface BackupInfo {
   size: number;
 }
 
+const getProjectBaseName = (projectPath: string) => basename(projectPath).replace(/\.feldspur$/i, "");
+
+/** Possible backup folders of a project, the one in `NAME_LANGUAGE` first. */
+function getBackupFolders(projectPath: string): string[] {
+  const order: BackupLanguage[] = [NAME_LANGUAGE, NAME_LANGUAGE === "de" ? "en" : "de"];
+  return order.map((language) =>
+    join(dirname(projectPath), `${getProjectBaseName(projectPath)}-${FOLDER_NAMES[language]}`),
+  );
+}
+
 /**
  * Folder for a project's backups: next to the project file. An existing folder is kept in its language; otherwise it
  * is named in `NAME_LANGUAGE`.
@@ -92,6 +102,8 @@ export function getBackupFolder(projectPath: string): string {
   const folders = getBackupFolders(projectPath);
   return folders.find((folder) => existsSync(folder)) ?? folders[0]!;
 }
+
+const pad = (value: number, width = 2) => String(value).padStart(width, "0");
 
 /** Timestamp for file names, from what the computer's clock shows: 2026-11-18_16-47-05. */
 export function formatFileStamp(dateTime: Temporal.PlainDateTime): string {
@@ -122,6 +134,15 @@ export function getBackupFileName(
 // Part of the name after the project name; the optional number after the time distinguishes backups from the same
 // second.
 const BACKUP_NAME_SUFFIX_PATTERN = /^_(\d{4})-(\d\d)-(\d\d)_(\d\d)-(\d\d)-(\d\d)(?:-(\d+))?_([A-Za-z-]+)\.feldspur$/;
+
+/** Files in a folder as `[folder, name]`; none if it does not exist. */
+function getFilesIn(folder: string): [string, string][] {
+  try {
+    return readdirSync(folder).map((name) => [folder, name]);
+  } catch {
+    return [];
+  }
+}
 
 /** Backups in the project's folders (both languages), newest first. Foreign files in the folders are skipped. */
 export function getBackups(projectPath: string): BackupInfo[] {
@@ -268,7 +289,25 @@ export type ProjectFileCheck =
   | { ok: true; name: string | null; schemaVersion: number }
   | { ok: false; problemValues: ProjectFileProblemValues; detail: string };
 
+/** A failed check without values beyond its kind. */
+const fail = (problem: Exclude<ProjectFileProblem, "truncated">, detail = ""): ProjectFileCheck => ({
+  ok: false,
+  problemValues: { problem },
+  detail,
+});
+
 const SQLITE_HEADER = "SQLite format 3\0";
+
+function readHeader(path: string): Buffer {
+  const fileDescriptor = openSync(path, "r");
+  try {
+    const buffer = Buffer.alloc(100);
+    const bytesRead = readSync(fileDescriptor, buffer, 0, 100, 0);
+    return buffer.subarray(0, bytesRead);
+  } finally {
+    closeSync(fileDescriptor);
+  }
+}
 
 /**
  * Checks whether a file can be opened as a Feldspur project, without changing it: is it there, is it an SQLite file, is
@@ -322,12 +361,13 @@ export function checkProjectFile(path: string, options: { nativeBinding?: string
     );
     const format = meta.get("format");
     if (format !== undefined && format !== FILE_FORMAT) return fail("notFeldspur", `format ${format}`);
-    return { ok: true, name: meta.get("name") ?? null, schemaVersion: version };
+    // Files from before migration 36 have the project's name under the key `name`; checking does not migrate them.
+    return { ok: true, name: meta.get("project_name") ?? meta.get("name") ?? null, schemaVersion: version };
   } catch (error) {
     const code = (error as { code?: string }).code ?? "";
     if (code === "SQLITE_NOTADB" || code === "SQLITE_CORRUPT") return fail("damaged", code);
     if (code === "SQLITE_BUSY" || code === "SQLITE_LOCKED") return fail("locked", code);
-    if (findSaveFailure(error) === "readOnly") return fail("readOnly", code);
+    if (findSaveFailureReason(error) === "readOnly") return fail("readOnly", code);
     return fail("cannotOpen", (error as Error).message);
   } finally {
     db?.close();
@@ -366,44 +406,5 @@ export function copyProjectFile(
     }
   } finally {
     db.close();
-  }
-}
-
-const getProjectBaseName = (projectPath: string) => basename(projectPath).replace(/\.feldspur$/i, "");
-
-/** Possible backup folders of a project, the one in `NAME_LANGUAGE` first. */
-function getBackupFolders(projectPath: string): string[] {
-  const order: BackupLanguage[] = [NAME_LANGUAGE, NAME_LANGUAGE === "de" ? "en" : "de"];
-  return order.map((language) =>
-    join(dirname(projectPath), `${getProjectBaseName(projectPath)}-${FOLDER_NAMES[language]}`),
-  );
-}
-
-const pad = (value: number, width = 2) => String(value).padStart(width, "0");
-
-/** Files in a folder as `[folder, name]`; none if it does not exist. */
-function getFilesIn(folder: string): [string, string][] {
-  try {
-    return readdirSync(folder).map((name) => [folder, name]);
-  } catch {
-    return [];
-  }
-}
-
-/** A failed check without values beyond its kind. */
-const fail = (problem: Exclude<ProjectFileProblem, "truncated">, detail = ""): ProjectFileCheck => ({
-  ok: false,
-  problemValues: { problem },
-  detail,
-});
-
-function readHeader(path: string): Buffer {
-  const fileDescriptor = openSync(path, "r");
-  try {
-    const buffer = Buffer.alloc(100);
-    const bytesRead = readSync(fileDescriptor, buffer, 0, 100, 0);
-    return buffer.subarray(0, bytesRead);
-  } finally {
-    closeSync(fileDescriptor);
   }
 }

@@ -53,7 +53,7 @@ describe("identifiers that leave the app", () => {
     store.addDevice({ id: "diary", sessionId: SESSION_ID, label: "Tagebuch", personId: "person-1" });
     const addTestSource = (
       id: string,
-      kind: "audio" | "diary",
+      sourceKind: "audio" | "diary",
       deviceId: string,
       fileName: string,
       seedNumber: number,
@@ -62,12 +62,12 @@ describe("identifiers that leave the app", () => {
         id,
         sessionId: SESSION_ID,
         deviceId,
-        kind,
+        sourceKind,
         originalPath: `/raw/${fileName}`,
         fileName,
         sizeBytes: 1,
         sha256: String(seedNumber).repeat(64),
-        durationMs: kind === "audio" ? 10 * 60_000 : null,
+        durationMs: sourceKind === "audio" ? 10 * 60_000 : null,
         importedAt: IMPORTED_AT,
       });
     addTestSource("audio-1", "audio", "recorder", "ZOOM0001.m4a", 1);
@@ -76,7 +76,7 @@ describe("identifiers that leave the app", () => {
     store.addEvidence({
       id: "evidence-1",
       sourceId: "audio-1",
-      kind: "metadata",
+      evidenceKind: "metadata",
       clock: "device",
       plainDateTimeMs: getPlainDateTimeMs(10, 0),
       uncertaintyMs: 1000,
@@ -88,7 +88,7 @@ describe("identifiers that leave the app", () => {
       sessionId: SESSION_ID,
       frames: [{ sourceId: "page-1", scanPageIndex: 0, x: 0.1, y: 0.2, width: 0.5, height: 0.25 }],
       notedAtPlainDateTimeMs: getPlainDateTimeMs(10, 5),
-      mode: "short",
+      diaryEntryMode: "short",
       shortText: "Ankunft am Stand",
     });
   });
@@ -120,8 +120,8 @@ describe("identifiers that leave the app", () => {
 
   it("keep the fingerprint of the export within one FINGERPRINT_VERSION", () => {
     const fingerprint = getExportFingerprint(store, SESSION_ID, SETTINGS);
-    expect(fingerprint.version).toBe(9);
-    expect(fingerprint.content).toBe("e6732e99c1921424c0da99e2e08eb38bfcb2358faee1be393c15651524d705d2");
+    expect(fingerprint.version).toBe(10);
+    expect(fingerprint.content).toBe("e818924626990ddc76d456fc5a29121d4e887698b4a09eb688f4665d3109f80a");
   });
 
   it("keep both for a time typed by hand, whose clock was stored as “true” before migration 22", () => {
@@ -129,7 +129,7 @@ describe("identifiers that leave the app", () => {
     store.addEvidence({
       id: "evidence-2",
       sourceId: "audio-1",
-      kind: "manual",
+      evidenceKind: "manual",
       clock: "reference",
       plainDateTimeMs: getPlainDateTimeMs(10, 0),
       uncertaintyMs: 1000,
@@ -139,7 +139,7 @@ describe("identifiers that leave the app", () => {
     const sessionTranscript = createSessionTranscript(store, SESSION_ID, { montageMode: "realtime", episodes: false });
     expect(sessionTranscript.header.montageId).toBe("FS-7UWC-EXRN-W7J4");
     expect(getExportFingerprint(store, SESSION_ID, SETTINGS).content).toBe(
-      "cfed0d7b6506c1d0a587e60e111933ca0cba110a2e6fe522985528d3d879d237",
+      "669c3b328f819a9398c65868a7b2f3b0ff86702dc88db09e7f36ab3373fec348",
     );
   });
 
@@ -157,7 +157,7 @@ describe("identifiers that leave the app", () => {
     const sessionTranscript = createSessionTranscript(store, SESSION_ID, { montageMode: "realtime", episodes: false });
     expect(sessionTranscript.header.montageId).toBe("FS-7UWC-EXRN-KU5Z");
     expect(getExportFingerprint(store, SESSION_ID, SETTINGS).content).toBe(
-      "e6732e99c1921424c0da99e2e08eb38bfcb2358faee1be393c15651524d705d2",
+      "e818924626990ddc76d456fc5a29121d4e887698b4a09eb688f4665d3109f80a",
     );
   });
 
@@ -179,7 +179,7 @@ describe("identifiers that leave the app", () => {
     "say nothing about the settings %j, which are compared on their own",
     (settings) => {
       expect(getExportFingerprint(store, SESSION_ID, { ...SETTINGS, ...settings }).content).toBe(
-        "e6732e99c1921424c0da99e2e08eb38bfcb2358faee1be393c15651524d705d2",
+        "e818924626990ddc76d456fc5a29121d4e887698b4a09eb688f4665d3109f80a",
       );
     },
   );

@@ -6,7 +6,7 @@ import { existsSync } from "node:fs";
 import { basename, join } from "node:path";
 import { app, type BrowserWindow } from "electron";
 import { checkProjectFile, ProjectStore, type ProjectFileProblemValues } from "@feldspur/core";
-import { findSaveFailure } from "@feldspur/core/save-failure";
+import { findSaveFailureReason } from "@feldspur/core/save-failure";
 import { IPC, type ProjectInfo } from "../shared/api.ts";
 import { abortExport, forgetExportOutcomes, isExportRunning } from "./export-run.ts";
 import { forgetOneTimeExportFolders } from "./one-time-export-folder.ts";
@@ -85,6 +85,15 @@ export function setWindow(createdWindow: BrowserWindow): void {
   mainWindow = createdWindow;
 }
 
+/** The bundled app loads better-sqlite3 via a file next to the app (see scripts/fetch-electron-sqlite.mjs). */
+function findNativeBinding(): string | undefined {
+  const candidates = [
+    join(process.resourcesPath ?? "", "native", "better_sqlite3.node"),
+    join(app.getAppPath(), "native", `${process.platform}-${process.arch}`, "better_sqlite3.node"),
+  ];
+  return candidates.find((candidatePath) => existsSync(candidatePath));
+}
+
 /** The open project as the UI needs it: path, name and the list of sessions (tabs). */
 export function getProjectInfo(): ProjectInfo | null {
   return store ? requireProjectInfo() : null;
@@ -97,7 +106,7 @@ export function requireProjectInfo(): ProjectInfo {
   const projectStore = requireStore();
   return {
     path: projectStore.path,
-    name: projectStore.getMeta("name") ?? basename(projectStore.path),
+    name: projectStore.getMeta("project_name") ?? basename(projectStore.path),
     sessions: projectStore.listSessions(),
   };
 }
@@ -155,6 +164,20 @@ export function closeStore(): void {
 }
 
 /**
+ * Opens an existing project file and updates one from an older version. That writes, which the check before cannot
+ * know: a file that may only be read is reported like the other files that cannot be opened.
+ */
+function openExistingStore(projectFilePath: string): ProjectStore {
+  try {
+    return ProjectStore.open(projectFilePath, { ...getBindingOptions(), backupBeforeMigration: true });
+  } catch (error) {
+    if (findSaveFailureReason(error) !== "readOnly") throw error;
+    lastFailedPath = projectFilePath;
+    throw E.cannotOpen({ file: basename(projectFilePath), problem: "readOnly" }, { cause: error });
+  }
+}
+
+/**
  * Open or create a project. An existing file is checked first (complete, not damaged, a Feldspur project); if that
  * fails, the previous project stays open.
  *
@@ -191,27 +214,4 @@ export function openStore(projectFilePath: string, options: { create: boolean; f
   mainWindow?.setTitle(`Feldspur · ${projectInfo.name}`);
   rememberProject(projectInfo.path, projectInfo.name);
   return projectInfo;
-}
-
-/** The bundled app loads better-sqlite3 via a file next to the app (see scripts/fetch-electron-sqlite.mjs). */
-function findNativeBinding(): string | undefined {
-  const candidates = [
-    join(process.resourcesPath ?? "", "native", "better_sqlite3.node"),
-    join(app.getAppPath(), "native", `${process.platform}-${process.arch}`, "better_sqlite3.node"),
-  ];
-  return candidates.find((candidatePath) => existsSync(candidatePath));
-}
-
-/**
- * Opens an existing project file and updates one from an older version. That writes, which the check before cannot
- * know: a file that may only be read is reported like the other files that cannot be opened.
- */
-function openExistingStore(projectFilePath: string): ProjectStore {
-  try {
-    return ProjectStore.open(projectFilePath, { ...getBindingOptions(), backupBeforeMigration: true });
-  } catch (error) {
-    if (findSaveFailure(error) !== "readOnly") throw error;
-    lastFailedPath = projectFilePath;
-    throw E.cannotOpen({ file: basename(projectFilePath), problem: "readOnly" }, { cause: error });
-  }
 }

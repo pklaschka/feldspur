@@ -24,6 +24,21 @@ declare const __FELDSPUR_RELEASED__: string;
 /** How long Feldspur waits for Zenodo. */
 const LOOKUP_TIMEOUT_DURATION_MS = toMilliseconds({ seconds: 20 });
 
+/** The DOIs found so far, by app version, each with when Zenodo was asked (ISO, UTC). */
+type StoredDois = Record<string, VersionDoi & { checkedAt: string }>;
+/** Where the DOIs found are remembered: in the app's user data folder, not in the project. */
+const getCitationFilePath = () => join(app.getPath("userData"), "zitieren.json");
+
+/** The remembered DOIs; none if the file is missing or unreadable. */
+function getStoredDois(): StoredDois {
+  try {
+    const parsed = JSON.parse(readFileSync(getCitationFilePath(), "utf8")) as unknown;
+    return parsed && typeof parsed === "object" ? (parsed as StoredDois) : {};
+  } catch {
+    return {};
+  }
+}
+
 /** Version, release date and the DOI already remembered; reads only the file in the user data folder, no network. */
 export function getCitationInfo(): CitationInfo {
   const version = app.getVersion();
@@ -76,20 +91,4 @@ export async function lookupCitationDoi(): Promise<CitationLookup> {
 /** Cancel the running request to Zenodo, if there is one (“Abbrechen” in the dialog). */
 export function cancelCitationLookup(): void {
   runningLookup?.abort();
-}
-
-/** Where the DOIs found are remembered: in the app's user data folder, not in the project. */
-const getCitationFilePath = () => join(app.getPath("userData"), "zitieren.json");
-
-/** The DOIs found so far, by app version, each with when Zenodo was asked (ISO, UTC). */
-type StoredDois = Record<string, VersionDoi & { checkedAt: string }>;
-
-/** The remembered DOIs; none if the file is missing or unreadable. */
-function getStoredDois(): StoredDois {
-  try {
-    const parsed = JSON.parse(readFileSync(getCitationFilePath(), "utf8")) as unknown;
-    return parsed && typeof parsed === "object" ? (parsed as StoredDois) : {};
-  } catch {
-    return {};
-  }
 }

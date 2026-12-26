@@ -6,17 +6,17 @@
 /**
  * The position a context item moves to with Alt + arrow.
  *
- * @param position Where it stands now (1 … n).
+ * @param contextPosition Where it stands now (1 … n).
  * @param contextCount How many context items there are.
  * @returns The new position, or `null` at the end of the list in that direction.
  */
 export function findMovedContextPosition(
-  position: number,
+  contextPosition: number,
   contextMoveDirection: ContextMoveDirection,
   contextCount: number,
 ): number | null {
-  const movedPosition = position + CONTEXT_MOVE_DIRECTIONS[contextMoveDirection];
-  return movedPosition >= 1 && movedPosition <= contextCount ? movedPosition : null;
+  const movedContextPosition = contextPosition + CONTEXT_MOVE_DIRECTIONS[contextMoveDirection];
+  return movedContextPosition >= 1 && movedContextPosition <= contextCount ? movedContextPosition : null;
 }
 
 /** The directions a context item can be moved in with the keyboard, each with the step in positions. */

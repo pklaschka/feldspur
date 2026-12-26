@@ -28,32 +28,6 @@ const MIME_TYPE_BY_FILE_EXTENSION: Record<string, string> = {
   flac: "audio/flac",
 };
 
-/**
- * Response with the file's content or the requested range (206). 415 for a file type that is not served, 416 for an
- * invalid range request. `fileName` only determines the type.
- */
-export function createFileResponse(path: string, fileName: string, rangeHeader: string | null): Response {
-  const type = guessMediaType(fileName);
-  if (!type) return new Response("File type is not served", { status: 415 });
-  const size = statSync(path).size;
-  const range = parseRange(rangeHeader, size);
-  if (range === "invalid") {
-    return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${size}` } });
-  }
-  const [start, end] = range ?? [0, size - 1];
-  const body = Readable.toWeb(createReadStream(path, { start, end })) as ReadableStream<Uint8Array>;
-  const headers: Record<string, string> = {
-    "Content-Type": type,
-    "Content-Length": String(end - start + 1),
-    "Accept-Ranges": "bytes",
-    // The UI runs under file:// (origin "null"); pdf.js loads via XHR and needs CORS for that.
-    "Access-Control-Allow-Origin": "*",
-    "Access-Control-Expose-Headers": "Accept-Ranges, Content-Length, Content-Range",
-  };
-  if (range) headers["Content-Range"] = `bytes ${start}-${end}/${size}`;
-  return new Response(body, { status: range ? 206 : 200, headers });
-}
-
 /** MIME type if the file may be served; otherwise null. */
 export function guessMediaType(fileName: string): string | null {
   const extension = /\.([a-z0-9]+)$/i.exec(fileName)?.[1]?.toLowerCase();
@@ -79,4 +53,30 @@ export function parseRange(header: string | null, size: number): [number, number
   }
   if (start > end || start >= size) return "invalid";
   return [start, end];
+}
+
+/**
+ * Response with the file's content or the requested range (206). 415 for a file type that is not served, 416 for an
+ * invalid range request. `fileName` only determines the type.
+ */
+export function createFileResponse(path: string, fileName: string, rangeHeader: string | null): Response {
+  const type = guessMediaType(fileName);
+  if (!type) return new Response("File type is not served", { status: 415 });
+  const size = statSync(path).size;
+  const range = parseRange(rangeHeader, size);
+  if (range === "invalid") {
+    return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${size}` } });
+  }
+  const [start, end] = range ?? [0, size - 1];
+  const body = Readable.toWeb(createReadStream(path, { start, end })) as ReadableStream<Uint8Array>;
+  const headers: Record<string, string> = {
+    "Content-Type": type,
+    "Content-Length": String(end - start + 1),
+    "Accept-Ranges": "bytes",
+    // The UI runs under file:// (origin "null"); pdf.js loads via XHR and needs CORS for that.
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Expose-Headers": "Accept-Ranges, Content-Length, Content-Range",
+  };
+  if (range) headers["Content-Range"] = `bytes ${start}-${end}/${size}`;
+  return new Response(body, { status: range ? 206 : 200, headers });
 }

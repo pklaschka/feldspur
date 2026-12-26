@@ -116,7 +116,7 @@ const TODAY = Temporal.Now.plainDateISO().toString();
 const SOUND_LEAD_SECONDS = 10;
 /** How far the other recording's sound may be from where the picture puts it (`MAX_DRIFT_SECONDS` plus a frame). */
 const MAX_SOUND_OFFSET_SECONDS = 0.3;
-const DIARY_TEXT = "Am Stand war es voll, die Händlerin kennt jeden beim Vornamen.";
+const DIARY_ENTRY_TEXT = "Am Stand war es voll, die Händlerin kennt jeden beim Vornamen.";
 
 /** The time of day at which the session starts, as the minimap's label names it (“12:29 – 12:31”). */
 async function readSessionStartTime(window: Page): Promise<string> {
@@ -386,7 +386,7 @@ try {
   await step("The diary entry is typed up; “Fertig” says the diary is done", async () => {
     await list.getByRole("link", { name: /^T-01/ }).click();
     const sheet = page.getByRole("region", { name: /abtippen$/ });
-    await sheet.getByRole("textbox").last().fill(DIARY_TEXT);
+    await sheet.getByRole("textbox").last().fill(DIARY_ENTRY_TEXT);
     await sheet.getByText("Gespeichert").waitFor();
     await page.keyboard.press("ControlOrMeta+Enter");
     await page.getByText("Das Tagebuch ist abgetippt.").waitFor();
@@ -406,12 +406,12 @@ try {
     await transcriptAfterRestart.getByText(/2 importierte Zeilen noch nicht gelesen/).waitFor();
     await page.getByRole("region", { name: "Wiedergabe" }).getByRole("button", { name: "Abspielen" }).waitFor();
     await listAfterRestart.getByRole("link", { name: /^T-01.*abgetippt$/ }).click();
-    const diaryText = await page
+    const diaryEntryText = await page
       .getByRole("region", { name: /abtippen$/ })
       .getByRole("textbox")
       .last()
       .inputValue();
-    if (diaryText !== DIARY_TEXT) throw new Error(`Diary text after the restart: ${diaryText}`);
+    if (diaryEntryText !== DIARY_ENTRY_TEXT) throw new Error(`Diary text after the restart: ${diaryEntryText}`);
   });
 
   if (logs.length) throw new Error("Errors in the UI console");

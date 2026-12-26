@@ -76,7 +76,7 @@ describe("order of typing up", () => {
       id: "e-margin",
       diaryEntryNumberInSession: 9,
       label: "T-02 · 4",
-      kind: "marginNote",
+      diaryEntryKind: "marginNote",
       marginNoteOfDiaryEntryId: findDiaryEntry("T-02 · 1").id,
     };
     const sessionView = getViewWithDiaryEntries((diaryEntries) => [...diaryEntries, marginNote]);
@@ -160,7 +160,12 @@ describe("work of the room “Transkription”", () => {
 
   it("counts entries without a time apart, with the margin notes on them: the session transcript leaves them out", () => {
     const entry = findDiaryEntry("T-01 · 1");
-    const marginNote = { ...entry, id: "e-margin", kind: "marginNote" as const, marginNoteOfDiaryEntryId: entry.id };
+    const marginNote = {
+      ...entry,
+      id: "e-margin",
+      diaryEntryKind: "marginNote" as const,
+      marginNoteOfDiaryEntryId: entry.id,
+    };
     const getTallyOf = (notedAtPlainTimeString: string | null) =>
       getDiaryTranscriptionTally({
         diaryEntries: [

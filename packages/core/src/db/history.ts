@@ -206,7 +206,7 @@ export class History {
   }
 
   private maxLoggedStepNumber(): number {
-    return this.sqlite.prepare(`SELECT coalesce(max(step), 0) FROM main.${LOG_TABLE}`).pluck().get() as number;
+    return this.sqlite.prepare(`SELECT coalesce(max(step_number), 0) FROM main.${LOG_TABLE}`).pluck().get() as number;
   }
 
   /** Label the log rows after `after` as one step. Without rows no step is created. */
@@ -214,7 +214,7 @@ export class History {
     if (!this.logging) return;
     const next = this.maxLoggedStepNumber() + 1;
     this.sqlite
-      .prepare(`UPDATE main.${LOG_TABLE} SET step = ?, label = ? WHERE id > ? AND step IS NULL`)
+      .prepare(`UPDATE main.${LOG_TABLE} SET step_number = ?, label = ? WHERE id > ? AND step_number IS NULL`)
       .run(next, label, after);
   }
 
@@ -224,8 +224,8 @@ export class History {
     this.settle();
     const steps = this.sqlite
       .prepare(
-        `SELECT step AS stepNumber, min(at) AS at, max(label) AS label FROM main.${LOG_TABLE}
-         WHERE step IS NOT NULL AND step < ? GROUP BY step ORDER BY step DESC LIMIT ?`,
+        `SELECT step_number AS stepNumber, min(at) AS at, max(label) AS label FROM main.${LOG_TABLE}
+         WHERE step_number IS NOT NULL AND step_number < ? GROUP BY step_number ORDER BY step_number DESC LIMIT ?`,
       )
       .all(options.before ?? Number.MAX_SAFE_INTEGER, options.limit ?? 50) as {
       stepNumber: number;
@@ -235,7 +235,7 @@ export class History {
     if (!steps.length) return [];
     const rows = this.sqlite
       .prepare(
-        `SELECT step AS stepNumber, table_name, op, row_key, before, after FROM main.${LOG_TABLE} WHERE step BETWEEN ? AND ? ORDER BY id`,
+        `SELECT step_number AS stepNumber, table_name, op, row_key, before, after FROM main.${LOG_TABLE} WHERE step_number BETWEEN ? AND ? ORDER BY id`,
       )
       .all(steps.at(-1)!.stepNumber, steps[0]!.stepNumber) as {
       stepNumber: number;
@@ -273,7 +273,7 @@ export class History {
     this.settle();
     return this.sqlite
       .prepare(
-        `SELECT step AS stepNumber, min(at) AS at FROM main.${LOG_TABLE} WHERE step IS NOT NULL GROUP BY step ORDER BY step`,
+        `SELECT step_number AS stepNumber, min(at) AS at FROM main.${LOG_TABLE} WHERE step_number IS NOT NULL GROUP BY step_number ORDER BY step_number`,
       )
       .all() as { stepNumber: number; at: string }[];
   }

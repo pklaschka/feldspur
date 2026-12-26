@@ -23,9 +23,39 @@ import { getNowIso } from "@feldspur/core/time";
 
 /** Keep at most this many projects in the list. */
 const MAX_RECENT_PROJECTS = 12;
+/** The file of the list in the user data folder; its German name stays, as it is on the researchers' machines. */
+const getRecentFilePath = () => join(app.getPath("userData"), "zuletzt-geoeffnet.json");
 
 /** An entry as the file keeps it; folder and whether the file is there are found on reading. */
 type StoredRecentProject = Omit<RecentProject, "missing" | "folder">;
+
+/** The list as the file holds it; empty if the file is missing or unreadable, places that are no place are dropped. */
+function getStoredRecentProjects(): StoredRecentProject[] {
+  try {
+    const storedProjects = JSON.parse(readFileSync(getRecentFilePath(), "utf8")) as unknown;
+    return Array.isArray(storedProjects)
+      ? storedProjects
+          .filter((entry): entry is StoredRecentProject => typeof entry?.path === "string")
+          .map((entry) => ({ ...entry, lastPlace: isLastPlace(entry.lastPlace) ? entry.lastPlace : null }))
+          .slice(0, MAX_RECENT_PROJECTS)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Writes the list to the file; a failure is ignored, as the list is a convenience. */
+function saveStoredRecentProjects(storedProjects: StoredRecentProject[]): void {
+  try {
+    mkdirSync(dirname(getRecentFilePath()), { recursive: true });
+    writeFileSync(getRecentFilePath(), JSON.stringify(storedProjects.slice(0, MAX_RECENT_PROJECTS), null, 2));
+  } catch {
+    // The list is a convenience; everything keeps working without it.
+  }
+}
+
+/** “~” is unusual on Windows; the full path stays there. */
+const getHomeFolder = () => (process.platform === "win32" ? undefined : homedir());
 
 /** The list for the start page; `missing` is checked fresh on every read. */
 export function getRecentProjects(): RecentProject[] {
@@ -53,66 +83,11 @@ export function forgetProject(path: string): RecentProject[] {
   return getRecentProjects();
 }
 
-/**
- * Keeps the place the UI just opened in the open project as the place where work stopped.
- *
- * @param projectPath The project the UI reports the place for. A report that arrives after a switch of project names
- *   the previous one; it is ignored, so it cannot become the place of the project open now.
- * @param place As the UI sends it; checked here, since it comes from outside the main process.
- * @returns The list for the start page, with the place.
- */
-export function rememberLastPlace(store: ProjectStore, projectPath: string, place: PlaceInProject): RecentProject[] {
-  if (projectPath !== store.path) return getRecentProjects();
-  const lastPlace = getLastPlace(store, place);
-  if (lastPlace) setLastPlace(store.path, lastPlace);
-  return getRecentProjects();
-}
-
-/**
- * Before the project closes: names its last place's session and file as they are now (renamed, moved to another day),
- * or forgets the place if the session was deleted.
- */
-export function refreshLastPlace(store: ProjectStore): void {
-  const lastPlace = getStoredRecentProjects().find((entry) => entry.path === store.path)?.lastPlace;
-  if (lastPlace?.kind === "session") setLastPlace(store.path, getLastPlace(store, lastPlace));
-}
-
-/** The list as the file holds it; empty if the file is missing or unreadable, places that are no place are dropped. */
-function getStoredRecentProjects(): StoredRecentProject[] {
-  try {
-    const storedProjects = JSON.parse(readFileSync(getRecentFilePath(), "utf8")) as unknown;
-    return Array.isArray(storedProjects)
-      ? storedProjects
-          .filter((entry): entry is StoredRecentProject => typeof entry?.path === "string")
-          .map((entry) => ({ ...entry, lastPlace: isLastPlace(entry.lastPlace) ? entry.lastPlace : null }))
-          .slice(0, MAX_RECENT_PROJECTS)
-      : [];
-  } catch {
-    return [];
-  }
-}
-
-/** The file of the list in the user data folder; its German name stays, as it is on the researchers' machines. */
-const getRecentFilePath = () => join(app.getPath("userData"), "zuletzt-geoeffnet.json");
-
-/** Writes the list to the file; a failure is ignored, as the list is a convenience. */
-function saveStoredRecentProjects(storedProjects: StoredRecentProject[]): void {
-  try {
-    mkdirSync(dirname(getRecentFilePath()), { recursive: true });
-    writeFileSync(getRecentFilePath(), JSON.stringify(storedProjects.slice(0, MAX_RECENT_PROJECTS), null, 2));
-  } catch {
-    // The list is a convenience; everything keeps working without it.
-  }
-}
-
-/** “~” is unusual on Windows; the full path stays there. */
-const getHomeFolder = () => (process.platform === "win32" ? undefined : homedir());
-
 /** Whether a value read from the file is a place as `getLastPlace` writes it (an older file has none). */
 function isLastPlace(value: unknown): value is LastPlace {
   if (typeof value !== "object" || value === null || !("kind" in value)) return false;
   if (value.kind === "overview") return true;
-  if (value.kind === "project") return "part" in value && typeof value.part === "string";
+  if (value.kind === "project") return "projectPart" in value && typeof value.projectPart === "string";
   const placeFields = value as Record<string, unknown>;
   return (
     value.kind === "session" &&
@@ -125,6 +100,14 @@ function isLastPlace(value: unknown): value is LastPlace {
   );
 }
 
+/** The scan a diary entry begins on, by which the start page names it; `undefined` for an entry without a scan. */
+function findScanOfDiaryEntry(store: ProjectStore, diaryEntry: DiaryEntry | undefined): Source | undefined {
+  const firstFrame = diaryEntry?.frames[0];
+  if (!firstFrame) return undefined;
+  const scanFile = store.getSource(firstFrame.sourceId);
+  return scanFile.mainImageId ? store.getSource(scanFile.mainImageId) : scanFile;
+}
+
 /**
  * The place as the start page keeps it: a session's place with the session's name and day from the project.
  *
@@ -132,7 +115,8 @@ function isLastPlace(value: unknown): value is LastPlace {
  */
 function getLastPlace(store: ProjectStore, place: PlaceInProject): LastPlace | null {
   if (place?.kind === "overview") return { kind: "overview" };
-  if (place?.kind === "project") return typeof place.part === "string" ? { kind: "project", part: place.part } : null;
+  if (place?.kind === "project")
+    return typeof place.projectPart === "string" ? { kind: "project", projectPart: place.projectPart } : null;
   if (place?.kind !== "session" || typeof place.room !== "string") return null;
   const session = store.listSessions().find((candidate) => candidate.id === place.sessionId);
   if (!session) return null;
@@ -159,14 +143,6 @@ function getLastPlace(store: ProjectStore, place: PlaceInProject): LastPlace | n
   };
 }
 
-/** The scan a diary entry begins on, by which the start page names it; `undefined` for an entry without a scan. */
-function findScanOfDiaryEntry(store: ProjectStore, diaryEntry: DiaryEntry | undefined): Source | undefined {
-  const firstFrame = diaryEntry?.frames[0];
-  if (!firstFrame) return undefined;
-  const scanFile = store.getSource(firstFrame.sourceId);
-  return scanFile.mainImageId ? store.getSource(scanFile.mainImageId) : scanFile;
-}
-
 /** Sets the place of the open project's entry; nothing happens without an entry. */
 function setLastPlace(projectPath: string, lastPlace: LastPlace | null): void {
   const storedProjects = getStoredRecentProjects();
@@ -174,4 +150,28 @@ function setLastPlace(projectPath: string, lastPlace: LastPlace | null): void {
   saveStoredRecentProjects(
     storedProjects.map((entry) => (entry.path === projectPath ? { ...entry, lastPlace } : entry)),
   );
+}
+
+/**
+ * Keeps the place the UI just opened in the open project as the place where work stopped.
+ *
+ * @param projectPath The project the UI reports the place for. A report that arrives after a switch of project names
+ *   the previous one; it is ignored, so it cannot become the place of the project open now.
+ * @param place As the UI sends it; checked here, since it comes from outside the main process.
+ * @returns The list for the start page, with the place.
+ */
+export function rememberLastPlace(store: ProjectStore, projectPath: string, place: PlaceInProject): RecentProject[] {
+  if (projectPath !== store.path) return getRecentProjects();
+  const lastPlace = getLastPlace(store, place);
+  if (lastPlace) setLastPlace(store.path, lastPlace);
+  return getRecentProjects();
+}
+
+/**
+ * Before the project closes: names its last place's session and file as they are now (renamed, moved to another day),
+ * or forgets the place if the session was deleted.
+ */
+export function refreshLastPlace(store: ProjectStore): void {
+  const lastPlace = getStoredRecentProjects().find((entry) => entry.path === store.path)?.lastPlace;
+  if (lastPlace?.kind === "session") setLastPlace(store.path, getLastPlace(store, lastPlace));
 }

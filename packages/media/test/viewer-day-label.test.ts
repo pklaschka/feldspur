@@ -18,13 +18,13 @@ function getBodyHtml(startPlainDateTimeMs: number, app: boolean): string {
     originalPath: "/x",
     sizeBytes: 1,
     metadata: {},
-    kind: "audio",
+    sourceKind: "audio",
     fileName: "REC.m4a",
     sha256: "1".padStart(64, "0"),
     durationMs: 40 * 60_000,
   });
   store.addEvidence({
-    kind: "metadata",
+    evidenceKind: "metadata",
     clock: "device",
     uncertaintyMs: 1000,
     detail: "Metadaten",

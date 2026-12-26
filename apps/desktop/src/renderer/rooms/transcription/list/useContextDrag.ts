@@ -24,59 +24,6 @@ export interface ContextDragHandleProps {
 }
 
 /**
- * Reordering the context items by dragging a row's handle (Modern Web Guidance, “drag-and-drop”): the pointer is
- * captured by the handle, the rows stay where they are and a line between two rows shows where the item would land,
- * found from the rows' own positions; letting go moves the item once, Esc cancels.
- *
- * @param rowsRef The element around the rows (it must be `position: relative`, the line is placed from its top).
- * @param contextKeys The keys of the context items in their order.
- * @param onMove Called once on a drop that changes the order, with the item's key and its new position (1 … n).
- * @returns `getHandleProps(contextKey)` for a row's handle, `draggedContextKey` (`null` outside a drag) and
- *   `dropMarkerTop` (px from the top of the rows, `null` for no line).
- */
-export function useContextDrag(
-  rowsRef: RefObject<HTMLDivElement | null>,
-  contextKeys: readonly string[],
-  onMove: (contextKey: string, position: number) => void,
-) {
-  const [contextDrag, setContextDrag] = useState<ContextDrag | null>(null);
-  const [cancelDrag] = useState(() => () => setContextDrag(null));
-  useCancelOnEscape(contextDrag !== null, cancelDrag);
-  const getDroppedPosition = (drag: ContextDrag, dropSlotIndex: number) =>
-    getDroppedContextPosition(contextKeys.indexOf(drag.contextKey), dropSlotIndex);
-  const getHandleProps = (contextKey: string): ContextDragHandleProps => ({
-    onPointerDown(event) {
-      if (event.button !== 0) return;
-      // No text selection and no focus change from the press.
-      event.preventDefault();
-      event.currentTarget.setPointerCapture(event.pointerId);
-      setContextDrag({ contextKey, pointerId: event.pointerId, dropMarkerTop: null });
-    },
-    onPointerMove(event) {
-      if (!contextDrag || event.pointerId !== contextDrag.pointerId || !rowsRef.current) return;
-      const { dropSlotIndex, dropMarkerTop } = findDropSlot(rowsRef.current, event.clientY);
-      const changesOrder = getDroppedPosition(contextDrag, dropSlotIndex) !== null;
-      setContextDrag({ ...contextDrag, dropMarkerTop: changesOrder ? dropMarkerTop : null });
-    },
-    onPointerUp(event) {
-      if (!contextDrag || event.pointerId !== contextDrag.pointerId || !rowsRef.current) return;
-      // From where the pointer was let go: a quick drag may end there without a move having been drawn before.
-      const { dropSlotIndex } = findDropSlot(rowsRef.current, event.clientY);
-      const position = getDroppedPosition(contextDrag, dropSlotIndex);
-      setContextDrag(null);
-      if (position !== null) onMove(contextDrag.contextKey, position);
-    },
-    onPointerCancel: cancelDrag,
-    onLostPointerCapture: cancelDrag,
-  });
-  return {
-    getHandleProps,
-    draggedContextKey: contextDrag?.contextKey ?? null,
-    dropMarkerTop: contextDrag?.dropMarkerTop ?? null,
-  };
-}
-
-/**
  * The gap under the pointer, from the rows' own layout: before the first row whose middle lies below the pointer, after
  * the last row otherwise.
  *
@@ -114,4 +61,57 @@ function useCancelOnEscape(isDragging: boolean, cancelDrag: () => void): void {
     window.addEventListener("keydown", cancelOnEscape, { capture: true });
     return () => window.removeEventListener("keydown", cancelOnEscape, { capture: true });
   }, [isDragging, cancelDrag]);
+}
+
+/**
+ * Reordering the context items by dragging a row's handle (Modern Web Guidance, “drag-and-drop”): the pointer is
+ * captured by the handle, the rows stay where they are and a line between two rows shows where the item would land,
+ * found from the rows' own positions; letting go moves the item once, Esc cancels.
+ *
+ * @param rowsRef The element around the rows (it must be `position: relative`, the line is placed from its top).
+ * @param contextKeys The keys of the context items in their order.
+ * @param onMove Called once on a drop that changes the order, with the item's key and its new position (1 … n).
+ * @returns `getHandleProps(contextKey)` for a row's handle, `draggedContextKey` (`null` outside a drag) and
+ *   `dropMarkerTop` (px from the top of the rows, `null` for no line).
+ */
+export function useContextDrag(
+  rowsRef: RefObject<HTMLDivElement | null>,
+  contextKeys: readonly string[],
+  onMove: (contextKey: string, contextPosition: number) => void,
+) {
+  const [contextDrag, setContextDrag] = useState<ContextDrag | null>(null);
+  const [cancelDrag] = useState(() => () => setContextDrag(null));
+  useCancelOnEscape(contextDrag !== null, cancelDrag);
+  const getContextDropPosition = (drag: ContextDrag, dropSlotIndex: number) =>
+    getDroppedContextPosition(contextKeys.indexOf(drag.contextKey), dropSlotIndex);
+  const getHandleProps = (contextKey: string): ContextDragHandleProps => ({
+    onPointerDown(event) {
+      if (event.button !== 0) return;
+      // No text selection and no focus change from the press.
+      event.preventDefault();
+      event.currentTarget.setPointerCapture(event.pointerId);
+      setContextDrag({ contextKey, pointerId: event.pointerId, dropMarkerTop: null });
+    },
+    onPointerMove(event) {
+      if (!contextDrag || event.pointerId !== contextDrag.pointerId || !rowsRef.current) return;
+      const { dropSlotIndex, dropMarkerTop } = findDropSlot(rowsRef.current, event.clientY);
+      const changesOrder = getContextDropPosition(contextDrag, dropSlotIndex) !== null;
+      setContextDrag({ ...contextDrag, dropMarkerTop: changesOrder ? dropMarkerTop : null });
+    },
+    onPointerUp(event) {
+      if (!contextDrag || event.pointerId !== contextDrag.pointerId || !rowsRef.current) return;
+      // From where the pointer was let go: a quick drag may end there without a move having been drawn before.
+      const { dropSlotIndex } = findDropSlot(rowsRef.current, event.clientY);
+      const contextPosition = getContextDropPosition(contextDrag, dropSlotIndex);
+      setContextDrag(null);
+      if (contextPosition !== null) onMove(contextDrag.contextKey, contextPosition);
+    },
+    onPointerCancel: cancelDrag,
+    onLostPointerCapture: cancelDrag,
+  });
+  return {
+    getHandleProps,
+    draggedContextKey: contextDrag?.contextKey ?? null,
+    dropMarkerTop: contextDrag?.dropMarkerTop ?? null,
+  };
 }

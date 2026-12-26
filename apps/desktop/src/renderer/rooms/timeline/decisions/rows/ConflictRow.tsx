@@ -65,13 +65,13 @@ function ConflictSentence({ decisionPoint }: { decisionPoint: RowProps<"conflict
   const { i18n } = useLingui();
   const choices = getConflictChoices(decisionPoint.source);
   const [usedChoice, otherChoice] = choices;
-  const usedKindName = usedChoice ? getEvidenceKindName(usedChoice.kind, i18n) : "";
-  const otherKindName = otherChoice ? getEvidenceKindName(otherChoice.kind, i18n) : "";
+  const usedEvidenceKindName = usedChoice ? getEvidenceKindName(usedChoice.evidenceKind, i18n) : "";
+  const otherEvidenceKindName = otherChoice ? getEvidenceKindName(otherChoice.evidenceKind, i18n) : "";
   const deviceLabel = decisionPoint.group?.deviceLabel ?? "";
   if (decisionPoint.group)
     return (
-      <Trans comment="Row of a group of similar contradictions in the list of decision points, after the count of files; {usedKindName}, {otherKindName}: kinds of time evidence like “Metadaten”">
-        von {deviceLabel}: {otherKindName} und {usedKindName} nennen verschiedene Uhrzeiten
+      <Trans comment="Row of a group of similar contradictions in the list of decision points, after the count of files; {usedEvidenceKindName}, {otherEvidenceKindName}: kinds of time evidence like “Metadaten”">
+        von {deviceLabel}: {otherEvidenceKindName} und {usedEvidenceKindName} nennen verschiedene Uhrzeiten
       </Trans>
     );
   if (decisionPoint.source.conflict.state === "stale")
@@ -81,8 +81,8 @@ function ConflictSentence({ decisionPoint }: { decisionPoint: RowProps<"conflict
       </Trans>
     );
   return choices.length === 2 ? (
-    <Trans comment="Row of a contradiction in the list of decision points, after the file's short label; {usedKindName}, {otherKindName}: kinds of time evidence like “Metadaten”">
-      {otherKindName} und {usedKindName} nennen verschiedene Uhrzeiten
+    <Trans comment="Row of a contradiction in the list of decision points, after the file's short label; {usedEvidenceKindName}, {otherEvidenceKindName}: kinds of time evidence like “Metadaten”">
+      {otherEvidenceKindName} und {usedEvidenceKindName} nennen verschiedene Uhrzeiten
     </Trans>
   ) : (
     <Trans comment="Row of a contradiction in the list of decision points, after the file's short label">

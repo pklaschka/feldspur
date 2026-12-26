@@ -85,12 +85,18 @@ beforeEach(() => {
   const base = { sessionId, deviceId, originalPath: "/x", sizeBytes: 1, metadata: {} };
   recordingId = store.addSource({
     ...base,
-    kind: "audio",
+    sourceKind: "audio",
     fileName: "REC.m4a",
     sha256: "1".repeat(64),
     durationMs: 60_000,
   }).id;
-  photoId = store.addSource({ ...base, kind: "photo", fileName: "F.jpg", sha256: "2".repeat(64), durationMs: null }).id;
+  photoId = store.addSource({
+    ...base,
+    sourceKind: "photo",
+    fileName: "F.jpg",
+    sha256: "2".repeat(64),
+    durationMs: null,
+  }).id;
   srtPath = join(folder, "REC_whisper.srt");
   writeFileSync(srtPath, SRT);
   electron.dialogResult = { canceled: true, filePaths: [] };

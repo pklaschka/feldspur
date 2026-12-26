@@ -1,7 +1,7 @@
 import { SECOND_DURATION_MS, formatDuration, toPlainTimeString } from "@feldspur/core/time";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { SourceView } from "../../../../shared/api.ts";
-import { KIND_ICON, useMediaAddress } from "../../../platform/index.ts";
+import { SOURCE_KIND_ICON, useMediaAddress } from "../../../platform/index.ts";
 import { Icon, Progress } from "../../../ui/index.ts";
 import { keepTranscriptLineInWorkOnPress } from "../recordingTranscript/transcriptLineEdit.ts";
 import type { RecordingPlayer } from "./recordingPlayer.ts";
@@ -37,9 +37,9 @@ export function RecordingPicture({ source, player }: RecordingPictureProps) {
     preload: "auto",
   } as const;
   return (
-    <figure className={styles.recordingPicture} data-kind={source.kind}>
+    <figure className={styles.recordingPicture} data-kind={source.sourceKind}>
       <div className={styles.screen}>
-        {source.kind === "video" ? (
+        {source.sourceKind === "video" ? (
           // eslint-disable-next-line jsx-a11y/media-has-caption, jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- field recordings have no captions (the lines beside it are being written); the click is a shortcut for the pointer, the keyboard has “Abspielen” below and Esc
           <video
             key={source.id}
@@ -53,7 +53,7 @@ export function RecordingPicture({ source, player }: RecordingPictureProps) {
           <>
             {/* eslint-disable-next-line jsx-a11y/media-has-caption -- field recordings have no captions; the lines beside it are being written */}
             <audio key={source.id} {...mediaProps} />
-            <Icon name={KIND_ICON[source.kind]} />
+            <Icon name={SOURCE_KIND_ICON[source.sourceKind]} />
           </>
         )}
         {isLoading && (

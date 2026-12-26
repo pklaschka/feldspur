@@ -46,6 +46,20 @@ const DESIGN_CSS_FILES = [
   STANDALONE_CSS,
 ];
 
+/**
+ * Takes out of a stylesheet what only its writers read: comments, indentation, line breaks and the space behind a
+ * property's colon. Every exported file carries the text. No rule of the viewer holds a comment sign inside a string.
+ */
+function compactCSS(css: string): string {
+  return css
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .split("\n")
+    .map((line) => line.trim().replace(/^([a-z-]+): /, "$1:"))
+    .filter(Boolean)
+    .map((line) => (/[{};,]$/.test(line) ? line : `${line} `))
+    .join("");
+}
+
 /** The rules of the viewer, both layers; the tokens they name are not in it. */
 export const VIEWER_CSS = compactCSS(
   `@layer skeleton, design;\n@layer skeleton {\n${SKELETON_CSS}\n}\n${DESIGN_CSS_FILES.join("\n")}`,
@@ -94,20 +108,6 @@ function formatStandaloneTokensCSS(): string {
   --font-ui: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-reading: "Source Serif 4", Charter, Georgia, serif;
 }`);
-}
-
-/**
- * Takes out of a stylesheet what only its writers read: comments, indentation, line breaks and the space behind a
- * property's colon. Every exported file carries the text. No rule of the viewer holds a comment sign inside a string.
- */
-function compactCSS(css: string): string {
-  return css
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .split("\n")
-    .map((line) => line.trim().replace(/^([a-z-]+): /, "$1:"))
-    .filter(Boolean)
-    .map((line) => (/[{};,]$/.test(line) ? line : `${line} `))
-    .join("");
 }
 
 /** The tokens as the HTML file carries them, before `VIEWER_CSS`. */

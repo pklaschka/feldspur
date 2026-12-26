@@ -2,6 +2,7 @@
  * How the room “Material” lays out a session: the files grouped by device, further images of a page below their page,
  * long rows of photos folded, and what a device's head says about its clock. Pure functions over the session's view.
  */
+import type { SourceKind } from "@feldspur/core";
 import type { DeviceView, SessionView, SourceView } from "../../../shared/api.ts";
 import { FILTERS, type FilterId } from "./filter.ts";
 import { SOURCE_KINDS } from "../../i18n/index.ts";
@@ -29,6 +30,49 @@ export interface DeviceGroup {
 
 /** From this many photos on, a device's photos fold, so that one camera does not push every other device away. */
 const PHOTO_FOLD_MIN_COUNT = 5;
+
+/**
+ * Whether a file wants a look in this room: no time of day, time evidence in conflict, or its original is not at its
+ * place. Such a file is never folded away.
+ */
+function needsLook(source: SourceView): boolean {
+  const conflict = source.conflict.state === "open" || source.conflict.state === "stale";
+  return FILTERS.untimed(source) || FILTERS.originalMissing(source) || FILTERS.originalChanged(source) || conflict;
+}
+
+/** The files in their order, each further image directly below its main image. */
+function placeFurtherImagesBelowMainImages(sources: readonly SourceView[]): ListedFile[] {
+  const ids = new Set(sources.map((source) => source.id));
+  // Further images by their main image, gathered once: a camera with hundreds of images would otherwise be searched per
+  // file.
+  const furtherImagesByMainImageId = new Map<string, SourceView[]>();
+  for (const source of sources) {
+    if (source.mainImageId && ids.has(source.mainImageId))
+      furtherImagesByMainImageId.set(source.mainImageId, [
+        ...(furtherImagesByMainImageId.get(source.mainImageId) ?? []),
+        source,
+      ]);
+  }
+  return sources.flatMap((source): ListedFile[] => {
+    // A further image whose main image is not in the list (filtered out) stands for itself.
+    if (source.mainImageId && ids.has(source.mainImageId)) return [];
+    const furtherImages = furtherImagesByMainImageId.get(source.id) ?? [];
+    return [{ source, isNested: false }, ...furtherImages.map((image) => ({ source: image, isNested: true }))];
+  });
+}
+
+/**
+ * Folds a long row of photos: what needs a look stays, and so does everything that is not a photo. If that leaves
+ * nothing, the first photo stays, so the device never looks empty.
+ *
+ * @returns The files that stay; all of them when there are too few photos to fold.
+ */
+function foldPhotos(files: readonly ListedFile[]): ListedFile[] {
+  const photos = files.filter((file) => file.source.sourceKind === "photo");
+  if (photos.length < PHOTO_FOLD_MIN_COUNT) return [...files];
+  const kept = files.filter((file) => file.source.sourceKind !== "photo" || needsLook(file.source));
+  return kept.length ? kept : files.slice(0, 1);
+}
 
 /**
  * The session's files grouped by device, in the order of the devices; files without a device come last. A device
@@ -68,7 +112,7 @@ export function getDeviceGroups(
 /** What a device holds, for the line in its head. */
 export interface DeviceTally {
   /** Files per kind, only kinds that occur, in the order of `SOURCE_KINDS`. */
-  fileCounts: { kind: SourceView["kind"]; count: number }[];
+  sourceKindCounts: { sourceKind: SourceKind; count: number }[];
   /** Summed length of the recordings in ms; 0 when there are none or no length is known. */
   durationMs: number;
 }
@@ -79,52 +123,12 @@ export interface DeviceTally {
  * @param sources All files of the device, unfiltered: the head describes the device, not the filter.
  */
 export function getDeviceTally(sources: readonly SourceView[]): DeviceTally {
-  const kinds = SOURCE_KINDS.map((kind) => ({ kind, count: sources.filter((source) => source.kind === kind).length }));
+  const sourceKindCounts = SOURCE_KINDS.map((sourceKind) => ({
+    sourceKind,
+    count: sources.filter((source) => source.sourceKind === sourceKind).length,
+  }));
   return {
-    fileCounts: kinds.filter((entry) => entry.count > 0),
+    sourceKindCounts: sourceKindCounts.filter((entry) => entry.count > 0),
     durationMs: sources.reduce((sum, source) => sum + (source.durationMs ?? 0), 0),
   };
-}
-
-/** The files in their order, each further image directly below its main image. */
-function placeFurtherImagesBelowMainImages(sources: readonly SourceView[]): ListedFile[] {
-  const ids = new Set(sources.map((source) => source.id));
-  // Further images by their main image, gathered once: a camera with hundreds of images would otherwise be searched per
-  // file.
-  const furtherImagesByMainImageId = new Map<string, SourceView[]>();
-  for (const source of sources) {
-    if (source.mainImageId && ids.has(source.mainImageId))
-      furtherImagesByMainImageId.set(source.mainImageId, [
-        ...(furtherImagesByMainImageId.get(source.mainImageId) ?? []),
-        source,
-      ]);
-  }
-  return sources.flatMap((source): ListedFile[] => {
-    // A further image whose main image is not in the list (filtered out) stands for itself.
-    if (source.mainImageId && ids.has(source.mainImageId)) return [];
-    const furtherImages = furtherImagesByMainImageId.get(source.id) ?? [];
-    return [{ source, isNested: false }, ...furtherImages.map((image) => ({ source: image, isNested: true }))];
-  });
-}
-
-/**
- * Folds a long row of photos: what needs a look stays, and so does everything that is not a photo. If that leaves
- * nothing, the first photo stays, so the device never looks empty.
- *
- * @returns The files that stay; all of them when there are too few photos to fold.
- */
-function foldPhotos(files: readonly ListedFile[]): ListedFile[] {
-  const photos = files.filter((file) => file.source.kind === "photo");
-  if (photos.length < PHOTO_FOLD_MIN_COUNT) return [...files];
-  const kept = files.filter((file) => file.source.kind !== "photo" || needsLook(file.source));
-  return kept.length ? kept : files.slice(0, 1);
-}
-
-/**
- * Whether a file wants a look in this room: no time of day, time evidence in conflict, or its original is not at its
- * place. Such a file is never folded away.
- */
-function needsLook(source: SourceView): boolean {
-  const conflict = source.conflict.state === "open" || source.conflict.state === "stale";
-  return FILTERS.untimed(source) || FILTERS.originalMissing(source) || FILTERS.originalChanged(source) || conflict;
 }

@@ -17,42 +17,10 @@ const MADE_UP_SENTENCES = [
 ];
 const MADE_UP_SPEAKERS = ["I: ", "B1: ", "B2: "];
 
-/**
- * A preview with `addedLineCount` more transcript lines than `sessionPreview`, evenly spread between the two
- * neighbouring lines of a recording that lie furthest apart. Each added line has its place in the montage, its time
- * of day and its origin, like a real one. Runs in a browser (it reads the skeleton as a document).
- */
-export function createManyLinesSessionPreview(sessionPreview: SessionPreview, addedLineCount: number): SessionPreview {
-  const { sessionTranscriptEntryOrigins } = sessionPreview;
-  const widestGap = findWidestGap(sessionPreview);
-  const skeleton = document.createElement("template");
-  skeleton.innerHTML = sessionPreview.bodyHtml;
-  const getLine = (sessionTranscriptEntryIndex: number) =>
-    skeleton.content.querySelector(`li.transcript-line[data-i="${sessionTranscriptEntryIndex}"]`);
-  const lineBefore = widestGap && getLine(widestGap.beforeIndex);
-  const lineAfter = widestGap && getLine(widestGap.afterIndex);
-  const originBefore = widestGap && sessionTranscriptEntryOrigins[widestGap.beforeIndex];
-  if (!widestGap || !lineBefore || !lineAfter || originBefore?.kind !== "line") return sessionPreview;
-
-  const gapDurationMs = Number(lineAfter.getAttribute("data-m")) - Number(lineBefore.getAttribute("data-m"));
-  const stepDurationMs = gapDurationMs / (addedLineCount + 1);
-  const places = Array.from({ length: addedLineCount }, (_, addedIndex) => ({
-    addedIndex,
-    offsetDurationMs: Math.round(stepDurationMs * (addedIndex + 1)),
-  }));
-  lineBefore.after(...places.map((place) => createAddedLine(lineBefore, originBefore.plainDateTimeMs, place)));
-  numberLines(skeleton.content);
-  const addedOrigins = places.map(({ offsetDurationMs }) => ({
-    ...originBefore,
-    atMediaMs: originBefore.atMediaMs + offsetDurationMs,
-    plainDateTimeMs: originBefore.plainDateTimeMs + offsetDurationMs,
-  }));
-  return {
-    ...sessionPreview,
-    contentKey: `${sessionPreview.contentKey}-with-${addedLineCount}-lines`,
-    bodyHtml: skeleton.innerHTML,
-    sessionTranscriptEntryOrigins: sessionTranscriptEntryOrigins.toSpliced(widestGap.afterIndex, 0, ...addedOrigins),
-  };
+/** Sets the text of the part of a line that `selector` finds. */
+function setText(sessionTranscriptLine: Element, selector: string, text: string): void {
+  const part = sessionTranscriptLine.querySelector(selector);
+  if (part) part.textContent = text;
 }
 
 /**
@@ -99,12 +67,6 @@ function createAddedLine(
   return addedLine;
 }
 
-/** Sets the text of the part of a line that `selector` finds. */
-function setText(sessionTranscriptLine: Element, selector: string, text: string): void {
-  const part = sessionTranscriptLine.querySelector(selector);
-  if (part) part.textContent = text;
-}
-
 /** Numbers the lines in the order they stand in, as `sessionTranscriptEntryOrigins` counts them. */
 function numberLines(skeleton: DocumentFragment): void {
   skeleton
@@ -112,4 +74,42 @@ function numberLines(skeleton: DocumentFragment): void {
     .forEach((sessionTranscriptLine, sessionTranscriptEntryIndex) =>
       sessionTranscriptLine.setAttribute("data-i", String(sessionTranscriptEntryIndex)),
     );
+}
+
+/**
+ * A preview with `addedLineCount` more transcript lines than `sessionPreview`, evenly spread between the two
+ * neighbouring lines of a recording that lie furthest apart. Each added line has its place in the montage, its time
+ * of day and its origin, like a real one. Runs in a browser (it reads the skeleton as a document).
+ */
+export function createManyLinesSessionPreview(sessionPreview: SessionPreview, addedLineCount: number): SessionPreview {
+  const { sessionTranscriptEntryOrigins } = sessionPreview;
+  const widestGap = findWidestGap(sessionPreview);
+  const skeleton = document.createElement("template");
+  skeleton.innerHTML = sessionPreview.bodyHtml;
+  const getLine = (sessionTranscriptEntryIndex: number) =>
+    skeleton.content.querySelector(`li.transcript-line[data-i="${sessionTranscriptEntryIndex}"]`);
+  const lineBefore = widestGap && getLine(widestGap.beforeIndex);
+  const lineAfter = widestGap && getLine(widestGap.afterIndex);
+  const originBefore = widestGap && sessionTranscriptEntryOrigins[widestGap.beforeIndex];
+  if (!widestGap || !lineBefore || !lineAfter || originBefore?.kind !== "line") return sessionPreview;
+
+  const gapDurationMs = Number(lineAfter.getAttribute("data-m")) - Number(lineBefore.getAttribute("data-m"));
+  const stepDurationMs = gapDurationMs / (addedLineCount + 1);
+  const places = Array.from({ length: addedLineCount }, (_, addedIndex) => ({
+    addedIndex,
+    offsetDurationMs: Math.round(stepDurationMs * (addedIndex + 1)),
+  }));
+  lineBefore.after(...places.map((place) => createAddedLine(lineBefore, originBefore.plainDateTimeMs, place)));
+  numberLines(skeleton.content);
+  const addedOrigins = places.map(({ offsetDurationMs }) => ({
+    ...originBefore,
+    atMediaMs: originBefore.atMediaMs + offsetDurationMs,
+    plainDateTimeMs: originBefore.plainDateTimeMs + offsetDurationMs,
+  }));
+  return {
+    ...sessionPreview,
+    contentKey: `${sessionPreview.contentKey}-with-${addedLineCount}-lines`,
+    bodyHtml: skeleton.innerHTML,
+    sessionTranscriptEntryOrigins: sessionTranscriptEntryOrigins.toSpliced(widestGap.afterIndex, 0, ...addedOrigins),
+  };
 }

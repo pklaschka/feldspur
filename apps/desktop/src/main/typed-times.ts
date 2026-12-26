@@ -73,7 +73,7 @@ export function getPlacedFiles(store: ProjectStore, sessionId: Id): (PlacedFile 
     const placement = placements.get(source.id);
     return {
       sourceId: source.id,
-      kind: source.kind,
+      sourceKind: source.sourceKind,
       startPlainDateTimeMs: placement?.startPlainDateTimeMs ?? null,
       endPlainDateTimeMs: placement?.endPlainDateTimeMs ?? null,
     };

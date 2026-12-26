@@ -20,13 +20,26 @@ export interface MenuActions {
   resetZoom(): void;
 }
 
-/** Sets the application menu as the UI describes it. */
-export function setAppMenu(menus: AppMenu[]): void {
-  const actions: MenuActions = {
-    runCommand: (id) => getMainWindow()?.webContents.send(IPC.menuCommand, id),
-    resetZoom: () => getMainWindow()?.webContents.setZoomLevel(0),
-  };
-  Menu.setApplicationMenu(Menu.buildFromTemplate(getMenuTemplate(menus, actions, !app.isPackaged)));
+/**
+ * One entry sent by the UI as Electron's menu item.
+ *
+ * @returns `null` for an entry Electron shall not get: an unknown kind or a role outside `MENU_ROLES`.
+ */
+function toMenuItemOptions(entry: MenuEntry, actions: MenuActions): MenuItemConstructorOptions | null {
+  if (entry.kind === "separator") return { type: "separator" };
+  if (entry.kind === "command")
+    return {
+      label: String(entry.label),
+      accelerator: entry.accelerator ? String(entry.accelerator) : undefined,
+      // Ignored on macOS, where the menu always binds its keys.
+      registerAccelerator: false,
+      enabled: entry.enabled === true,
+      click: () => actions.runCommand(String(entry.id)),
+    };
+  if (entry.kind !== "role" || !Object.hasOwn(MENU_ROLES, entry.role)) return null;
+  // Not Electron's role: that one comes with Ctrl+0, which opens the overview.
+  if (entry.role === "resetZoom") return { label: String(entry.label), click: () => actions.resetZoom() };
+  return { role: entry.role, label: String(entry.label) };
 }
 
 /**
@@ -50,24 +63,11 @@ export function getMenuTemplate(
   return template;
 }
 
-/**
- * One entry sent by the UI as Electron's menu item.
- *
- * @returns `null` for an entry Electron shall not get: an unknown kind or a role outside `MENU_ROLES`.
- */
-function toMenuItemOptions(entry: MenuEntry, actions: MenuActions): MenuItemConstructorOptions | null {
-  if (entry.kind === "separator") return { type: "separator" };
-  if (entry.kind === "command")
-    return {
-      label: String(entry.label),
-      accelerator: entry.accelerator ? String(entry.accelerator) : undefined,
-      // Ignored on macOS, where the menu always binds its keys.
-      registerAccelerator: false,
-      enabled: entry.enabled === true,
-      click: () => actions.runCommand(String(entry.id)),
-    };
-  if (entry.kind !== "role" || !Object.hasOwn(MENU_ROLES, entry.role)) return null;
-  // Not Electron's role: that one comes with Ctrl+0, which opens the overview.
-  if (entry.role === "resetZoom") return { label: String(entry.label), click: () => actions.resetZoom() };
-  return { role: entry.role, label: String(entry.label) };
+/** Sets the application menu as the UI describes it. */
+export function setAppMenu(menus: AppMenu[]): void {
+  const actions: MenuActions = {
+    runCommand: (id) => getMainWindow()?.webContents.send(IPC.menuCommand, id),
+    resetZoom: () => getMainWindow()?.webContents.setZoomLevel(0),
+  };
+  Menu.setApplicationMenu(Menu.buildFromTemplate(getMenuTemplate(menus, actions, !app.isPackaged)));
 }

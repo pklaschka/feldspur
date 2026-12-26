@@ -10,6 +10,10 @@ import { getContextLabel } from "../subject.ts";
 import { LIST_ROW_ATTRIBUTE } from "./ListRowLink.tsx";
 import { CONTEXT_KEY_ATTRIBUTE } from "./useContextDrag.ts";
 
+/** The key of the context item whose row holds the keyboard focus; `null` while the focus is elsewhere. */
+const findFocusedContextKey = () =>
+  document.activeElement?.closest(`[${CONTEXT_KEY_ATTRIBUTE}]`)?.getAttribute(CONTEXT_KEY_ATTRIBUTE) ?? null;
+
 /**
  * Changing the order of the context items (K 1, K 2 …): `moveContextTo` for a drop, the commands on Alt + arrow for
  * the row that has the keyboard focus, and “Nach Seite ordnen”. Every move is one step for “Rückgängig” and is
@@ -40,20 +44,20 @@ export function useContextOrder(
     movedRow?.querySelector<HTMLElement>(`[${LIST_ROW_ATTRIBUTE}]`)?.focus();
   }, [contextOrder]);
 
-  const moveContextTo = (contextKey: string, position: number, keepsFocus = false) => {
+  const moveContextTo = (contextKey: string, contextPosition: number, keepsFocus = false) => {
     const context = contextItems.find((candidate) => candidate.key === contextKey);
     if (!context) return;
     if (keepsFocus) contextKeyToFocus.current = contextKey;
     const contextLabel = getContextLabel(context);
     const contextName = getContextName(context);
     const contextCount = contextItems.length;
-    sessionChangeMutation.mutate((platform) => platform.moveContext(contextKey, position), {
+    sessionChangeMutation.mutate((platform) => platform.moveContext(contextKey, contextPosition), {
       onSuccess: () =>
         announce(
           t({
             comment:
-              "Read out after a context item was moved in the list of the room “Transkription”; {contextLabel}: its short label before the move, like K 2, {contextName}: its title, {position}: its new place, {contextCount}: how many context items there are",
-            message: `${contextLabel} ${contextName}, jetzt an Stelle ${position} von ${contextCount}`,
+              "Read out after a context item was moved in the list of the room “Transkription”; {contextLabel}: its short label before the move, like K 2, {contextName}: its title, {contextPosition}: its new place, {contextCount}: how many context items there are",
+            message: `${contextLabel} ${contextName}, jetzt an Stelle ${contextPosition} von ${contextCount}`,
           }),
         ),
       // Nothing moved: a later change of the order (undo, a drop) must not pull the focus to this row.
@@ -65,8 +69,9 @@ export function useContextOrder(
   const moveFocusedContext = (contextMoveDirection: ContextMoveDirection) => {
     const context = contextItems.find((candidate) => candidate.key === findFocusedContextKey());
     if (!context) return;
-    const position = findMovedContextPosition(context.contextPosition, contextMoveDirection, contextItems.length);
-    if (position !== null) moveContextTo(context.key, position, true);
+    const { contextPosition } = context;
+    const movedContextPosition = findMovedContextPosition(contextPosition, contextMoveDirection, contextItems.length);
+    if (movedContextPosition !== null) moveContextTo(context.key, movedContextPosition, true);
   };
   useCommand(TRANSCRIPTION_COMMANDS.moveContextUp, () => moveFocusedContext("up"), contextItems.length > 1);
   useCommand(TRANSCRIPTION_COMMANDS.moveContextDown, () => moveFocusedContext("down"), contextItems.length > 1);
@@ -82,7 +87,3 @@ export function useContextOrder(
     });
   return { moveContextTo, sortContextByPage, sessionChangeMutation };
 }
-
-/** The key of the context item whose row holds the keyboard focus; `null` while the focus is elsewhere. */
-const findFocusedContextKey = () =>
-  document.activeElement?.closest(`[${CONTEXT_KEY_ATTRIBUTE}]`)?.getAttribute(CONTEXT_KEY_ATTRIBUTE) ?? null;

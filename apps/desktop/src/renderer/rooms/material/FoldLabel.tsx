@@ -11,7 +11,7 @@ export function FoldLabel(props: { group: DeviceGroup }) {
   if (isUnfolded)
     return <Trans comment="Link below a device's table: folds the long row of photos again">Weniger zeigen</Trans>;
   // Everything left out is a photo; when the table shows none of them, the link can say so.
-  const photoCount = files.filter((file) => file.source.kind === "photo").length;
+  const photoCount = files.filter((file) => file.source.sourceKind === "photo").length;
   return foldedCount === photoCount ? (
     <Plural
       comment="Link below a device's table: shows the device's photos, which the list leaves out by default"

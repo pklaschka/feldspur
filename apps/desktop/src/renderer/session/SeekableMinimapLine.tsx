@@ -44,6 +44,9 @@ const END_KEYS = {
   End: { rangeEnd: "endPlainDateTimeMs", direction: "earlier" },
 } as const satisfies Record<string, { rangeEnd: keyof AxisRange; direction: MinimapSeekDirection }>;
 
+const clampToRange = (range: AxisRange, plainDateTimeMs: number) =>
+  Math.min(range.endPlainDateTimeMs, Math.max(range.startPlainDateTimeMs, plainDateTimeMs));
+
 /** Properties of `SeekableMinimapLine`. */
 export interface SeekableMinimapLineProps {
   className: string;
@@ -113,9 +116,6 @@ export function SeekableMinimapLine(props: SeekableMinimapLineProps) {
     </div>
   );
 }
-
-const clampToRange = (range: AxisRange, plainDateTimeMs: number) =>
-  Math.min(range.endPlainDateTimeMs, Math.max(range.startPlainDateTimeMs, plainDateTimeMs));
 
 /** A moment as the value of the slider: whole seconds from the start of the session's content, kept inside it. */
 const toSliderSeconds = (contentRange: AxisRange, plainDateTimeMs: number) =>

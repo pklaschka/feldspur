@@ -38,46 +38,6 @@ export interface MontagePreviewPlayer extends ViewerHost {
 }
 
 /**
- * Builds the stage (video cells, audio sources, tags over the picture) and returns the playback. It stands at the
- * start of the montage and never starts playing by itself.
- */
-export function createMontagePreviewPlayer(input: MontagePreviewPlayerInput): MontagePreviewPlayer {
-  const frameWindow = input.stageElement.ownerDocument.defaultView ?? window;
-  const montagePlayheadController = new MontagePlayheadController(input.montagePreview.durationMs);
-  const soundSettings: MontageSoundSettings = { volume: 1, isMuted: false, audibleAudioTrackIndices: null };
-  const videoEvents = new EventTarget();
-  const emitVideoEvent = (eventName: string) => videoEvents.dispatchEvent(new Event(eventName));
-  const { syncStage, release } = createStageSync(input, montagePlayheadController, soundSettings);
-  const { play, pause } = createPlayPause(frameWindow, montagePlayheadController, syncStage, emitVideoEvent);
-
-  // The stage shows the first moment without playing.
-  syncStage();
-
-  return {
-    video: createVideoStandIn({
-      montagePlayheadController,
-      soundSettings,
-      videoEvents,
-      emitVideoEvent,
-      syncStage,
-      play,
-      pause,
-      getNowMs: () => frameWindow.performance.now(),
-    }),
-    mix: (audioTrackIndices) => {
-      soundSettings.audibleAudioTrackIndices = audioTrackIndices ? new Set(audioTrackIndices) : null;
-      syncStage();
-    },
-    handlesShortcuts: true,
-    pause,
-    release: () => {
-      pause();
-      release();
-    },
-  };
-}
-
-/**
  * Puts the originals and the tags on the stage.
  *
  * @returns `syncStage` brings picture, sound and tags to where the playhead stands now, `release` lets go of the
@@ -156,6 +116,46 @@ function createPlayPause(
       stopClocks();
       syncStage();
       emitVideoEvent("pause");
+    },
+  };
+}
+
+/**
+ * Builds the stage (video cells, audio sources, tags over the picture) and returns the playback. It stands at the
+ * start of the montage and never starts playing by itself.
+ */
+export function createMontagePreviewPlayer(input: MontagePreviewPlayerInput): MontagePreviewPlayer {
+  const frameWindow = input.stageElement.ownerDocument.defaultView ?? window;
+  const montagePlayheadController = new MontagePlayheadController(input.montagePreview.durationMs);
+  const soundSettings: MontageSoundSettings = { volume: 1, isMuted: false, audibleAudioTrackIndices: null };
+  const videoEvents = new EventTarget();
+  const emitVideoEvent = (eventName: string) => videoEvents.dispatchEvent(new Event(eventName));
+  const { syncStage, release } = createStageSync(input, montagePlayheadController, soundSettings);
+  const { play, pause } = createPlayPause(frameWindow, montagePlayheadController, syncStage, emitVideoEvent);
+
+  // The stage shows the first moment without playing.
+  syncStage();
+
+  return {
+    video: createVideoStandIn({
+      montagePlayheadController,
+      soundSettings,
+      videoEvents,
+      emitVideoEvent,
+      syncStage,
+      play,
+      pause,
+      getNowMs: () => frameWindow.performance.now(),
+    }),
+    mix: (audioTrackIndices) => {
+      soundSettings.audibleAudioTrackIndices = audioTrackIndices ? new Set(audioTrackIndices) : null;
+      syncStage();
+    },
+    handlesShortcuts: true,
+    pause,
+    release: () => {
+      pause();
+      release();
     },
   };
 }

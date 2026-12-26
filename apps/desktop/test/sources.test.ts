@@ -43,7 +43,14 @@ function seed() {
   const gopro = store.addDevice({ sessionId: session.id, label: "GoPro" });
   const base = { sessionId: session.id, originalPath: "/x", sizeBytes: 1, metadata: {} };
   const addAudio = (fileName: string, durationMs: number) =>
-    store.addSource({ ...base, deviceId: rec.id, kind: "audio", fileName, sha256: createNextSha256(), durationMs });
+    store.addSource({
+      ...base,
+      deviceId: rec.id,
+      sourceKind: "audio",
+      fileName,
+      sha256: createNextSha256(),
+      durationMs,
+    });
   const a1 = addAudio("REC001.WAV", 3_600_000);
   const a2 = addAudio("REC002.WAV", 3_600_000);
   const a3 = addAudio("REC003.WAV", 1_200_000);
@@ -55,7 +62,7 @@ function seed() {
   ] as const) {
     store.addEvidence({
       sourceId: src.id,
-      kind: "metadata",
+      evidenceKind: "metadata",
       clock: "device",
       plainDateTimeMs: Date.UTC(2026, 8, 14, Math.floor(hours), (hours % 1) * 60),
       uncertaintyMs: 1000,
@@ -63,13 +70,13 @@ function seed() {
     });
   }
   const addPage = (fileName: string, deviceId: string) =>
-    store.addSource({ ...base, deviceId, kind: "diary", fileName, sha256: createNextSha256(), durationMs: null });
+    store.addSource({ ...base, deviceId, sourceKind: "diary", fileName, sha256: createNextSha256(), durationMs: null });
   const p1 = addPage("S01.jpg", diaryA.id);
   const p1b = addPage("Scan_0007.jpg", diaryB.id);
   const g1 = store.addSource({
     ...base,
     deviceId: gopro.id,
-    kind: "video",
+    sourceKind: "video",
     fileName: "GX010042.MP4",
     sha256: createNextSha256(),
     durationMs: 500_000,
@@ -77,7 +84,7 @@ function seed() {
   const g2 = store.addSource({
     ...base,
     deviceId: gopro.id,
-    kind: "video",
+    sourceKind: "video",
     fileName: "GX020042.MP4",
     sha256: createNextSha256(),
     durationMs: 200_000,
@@ -91,7 +98,7 @@ describe("Maintaining sources", () => {
     setFollows(store, a2.id, a1.id);
     // When: the view is built
     const basisOf = Object.fromEntries(
-      getSessionView(store, session.id).sources.map((source) => [source.id, source.basisKind]),
+      getSessionView(store, session.id).sources.map((source) => [source.id, source.placementBasisKind]),
     );
     // Then: evidence gives its kind, a follow-up recording says so, and what has no position has no basis
     expect(basisOf[a1.id]).toBe("metadata");
@@ -195,7 +202,7 @@ describe("Maintaining sources", () => {
     const extra = store.addSource({
       sessionId: session.id,
       deviceId: diaryA.id,
-      kind: "diary",
+      sourceKind: "diary",
       fileName: "S01b.jpg",
       originalPath: "/x",
       sizeBytes: 1,
@@ -231,7 +238,7 @@ describe("Maintaining sources", () => {
     const { p1, p1b, a1, diaryA } = seed();
     // When: an image is attached to a page, it becomes a diary and goes into the same device
     setMainImage(store, p1b.id, p1.id);
-    expect(store.getSource(p1b.id)).toMatchObject({ mainImageId: p1.id, deviceId: diaryA.id, kind: "diary" });
+    expect(store.getSource(p1b.id)).toMatchObject({ mainImageId: p1.id, deviceId: diaryA.id, sourceKind: "diary" });
     // When: a page is to be attached to itself or audio to a page, the app rejects it
     expect(() => setMainImage(store, p1.id, p1b.id)).toThrow("main/page-images.mainImageOfSelf");
     expect(() => setMainImage(store, a1.id, p1.id)).toThrow("main/page-images.onlyImagesJoin");
@@ -270,7 +277,7 @@ describe("Maintaining sources", () => {
     const otherPage = store.addSource({
       sessionId: session.id,
       deviceId: diaryA.id,
-      kind: "diary",
+      sourceKind: "diary",
       fileName: "S02.jpg",
       originalPath: "/x",
       sizeBytes: 1,
@@ -292,7 +299,7 @@ describe("Maintaining sources", () => {
     const file = store.addSource({
       sessionId: session.id,
       deviceId: photos.id,
-      kind: "photo",
+      sourceKind: "photo",
       originalPath: "/x",
       fileName: "IMG_0001.jpg",
       sizeBytes: 1,
@@ -303,7 +310,7 @@ describe("Maintaining sources", () => {
     expect(file.label).toBe("F-001");
     // When: it is attached to a diary page, it is called T-03 and the empty device is gone
     setMainImage(store, file.id, p1.id);
-    expect(store.getSource(file.id)).toMatchObject({ kind: "diary", label: "T-03" });
+    expect(store.getSource(file.id)).toMatchObject({ sourceKind: "diary", label: "T-03" });
     expect(store.listDevices(session.id).some((device) => device.id === photos.id)).toBe(false);
   });
 
@@ -350,13 +357,13 @@ describe("treating an image as a diary page or a photo", () => {
     const photo = store.addSource({
       ...base,
       deviceId: phone.id,
-      kind: "photo",
+      sourceKind: "photo",
       fileName: "IMG_1.jpg",
       sha256: createNextSha256(),
     });
     store.addEvidence({
       sourceId: photo.id,
-      kind: "metadata",
+      evidenceKind: "metadata",
       clock: "device",
       plainDateTimeMs: Date.UTC(2026, 8, 14, 10, 12, 34),
       uncertaintyMs: 1000,
@@ -365,7 +372,7 @@ describe("treating an image as a diary page or a photo", () => {
     const part = store.addSource({
       ...base,
       deviceId: phone.id,
-      kind: "photo",
+      sourceKind: "photo",
       fileName: "IMG_2.jpg",
       sha256: createNextSha256(),
     });
@@ -383,15 +390,15 @@ describe("treating an image as a diary page or a photo", () => {
     const devices = store.listDevices(session.id);
     expect(devices).toHaveLength(1);
     expect(devices[0]).toMatchObject({ label: "Tagebuch", matchKey: "diary" });
-    expect(page).toMatchObject({ kind: "diary", label: "T-01", deviceId: devices[0]!.id });
-    expect(store.getSource(part.id)).toMatchObject({ kind: "diary", label: "T-02", deviceId: devices[0]!.id });
+    expect(page).toMatchObject({ sourceKind: "diary", label: "T-01", deviceId: devices[0]!.id });
+    expect(store.getSource(part.id)).toMatchObject({ sourceKind: "diary", label: "T-02", deviceId: devices[0]!.id });
     // When: only the additional image is to become a photo, the app rejects it
     expect(() => setSourceKind(store, part.id, "photo")).toThrow("main/page-images.kindFromMainImage");
 
     // When: undone, everything is as before, the phone is the reference clock again
     expect(store.history.undo()).toBe("Bildart geändert");
-    expect(store.getSource(photo.id)).toMatchObject({ kind: "photo", label: "F-001", deviceId: phone.id });
-    expect(store.getSource(part.id)).toMatchObject({ kind: "photo", deviceId: phone.id });
+    expect(store.getSource(photo.id)).toMatchObject({ sourceKind: "photo", label: "F-001", deviceId: phone.id });
+    expect(store.getSource(part.id)).toMatchObject({ sourceKind: "photo", deviceId: phone.id });
     expect(store.getDevice(phone.id).isReference).toBe(true);
   });
 
@@ -401,7 +408,7 @@ describe("treating an image as a diary page or a photo", () => {
     const other = store.addSource({
       ...base,
       deviceId: phone.id,
-      kind: "photo",
+      sourceKind: "photo",
       fileName: "IMG_3.jpg",
       sha256: createNextSha256(),
     });
@@ -410,7 +417,7 @@ describe("treating an image as a diary page or a photo", () => {
     setSourcesKind(store, [photo.id, part.id, other.id], "diary");
 
     // Then: all three are diary pages
-    for (const id of [photo.id, part.id, other.id]) expect(store.getSource(id).kind).toBe("diary");
+    for (const id of [photo.id, part.id, other.id]) expect(store.getSource(id).sourceKind).toBe("diary");
   });
 
   it("uses an existing diary device", () => {
@@ -448,7 +455,7 @@ describe("treating an image as a diary page or a photo", () => {
     setSourceKind(store, photo.id, "photo");
     // Then: it is called F-001 again and is positioned by EXIF
     const back = store.getSource(photo.id);
-    expect(back).toMatchObject({ kind: "photo", label: "F-001" }); // F-001 is free again
+    expect(back).toMatchObject({ sourceKind: "photo", label: "F-001" }); // F-001 is free again
     // Then: like when collecting, it goes to the device named after the model from the EXIF data
     expect(store.getDevice(back.deviceId!)).toMatchObject({ matchKey: "model:fairphone fp5", label: "Fairphone FP5" });
     expect(getSourceView().startPlainDateTimeMs).toBe(Date.UTC(2026, 8, 14, 10, 12, 34));
@@ -460,7 +467,7 @@ describe("treating an image as a diary page or a photo", () => {
     const scan = store.addSource({
       sessionId: session.id,
       deviceId: diaryA.id,
-      kind: "diary",
+      sourceKind: "diary",
       originalPath: "/x",
       fileName: "pics_20260914_101500.png",
       sizeBytes: 1,
@@ -476,7 +483,7 @@ describe("treating an image as a diary page or a photo", () => {
     expect(store.getDevice(source.deviceId!).label).toMatch(/^Fotos/);
     expect(store.getDevice(diaryA.id).id).toBe(diaryA.id); // still has S01.jpg
     const evidences = store.listEvidence(session.id).filter((evidence) => evidence.sourceId === scan.id);
-    expect(evidences.map((evidence) => evidence.kind)).toEqual(["filename"]);
+    expect(evidences.map((evidence) => evidence.evidenceKind)).toEqual(["filename"]);
   });
 
   it("only photos and diary pages can be switched", () => {

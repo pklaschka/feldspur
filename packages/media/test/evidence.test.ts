@@ -59,7 +59,7 @@ describe("Evidence from metadata", () => {
 
 describe("Source kind and device family", () => {
   it.each`
-    file                      | kind
+    file                      | sourceKind
     ${"C0012.MP4"}            | ${"video"}
     ${"ZOOM0004.WAV"}         | ${"audio"}
     ${"IMG_0231.jpg"}         | ${"photo"}
@@ -68,8 +68,8 @@ describe("Source kind and device family", () => {
     ${"track.gpx"}            | ${"gps"}
     ${"notizen.md"}           | ${"note"}
     ${"readme.xyz"}           | ${"other"}
-  `("$file counts as $kind", ({ file, kind }) => {
-    expect(classify(file)).toBe(kind);
+  `("$file counts as $sourceKind", ({ file, sourceKind }) => {
+    expect(classify(file)).toBe(sourceKind);
   });
 
   it("a photo with camera EXIF is never a diary page", () => {

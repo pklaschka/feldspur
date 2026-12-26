@@ -45,18 +45,50 @@ export interface ExportStatusColumnProps {
   headingRef: Ref<HTMLHeadingElement>;
 }
 
-/**
- * The right column of the room “Ausgabe”: the one card that says how the export of the session stands, chosen by the
- * room's state, and below it the small links to the folder of the last export (“Im Viewer ansehen”, “Ordner
- * zeigen”) and “Prüfsummen einer Ausgabe prüfen…”, which is always there. The column stays in view while the list of files scrolls.
- */
-export function ExportStatusColumn(props: ExportStatusColumnProps) {
+/** A small link below the status card that triggers a command, with an icon; greyed out while it does not apply. */
+function CommandLink(props: { command: Command; icon?: IconName }) {
+  const commandInfo = useCommandInfo(props.command);
   return (
-    <aside className={styles.exportStatusColumn}>
-      <StatusCardOfState {...props} />
-      <LinksOfState {...props} />
-    </aside>
+    <LinkButton className={styles.commandLink} disabled={!commandInfo.active} onClick={commandInfo.run}>
+      {props.icon && <Icon name={props.icon} />}
+      {commandInfo.label}
+    </LinkButton>
   );
+}
+
+/** The card of an export that stopped: held by the check of the originals, failed, or cancelled. */
+function StoppedCard(
+  props: ExportStatusColumnProps & {
+    sessionExportOutcome: Extract<ExportRoomState, { roomStateKind: "stopped" }>["sessionExportOutcome"];
+  },
+) {
+  const { sessionExportOutcome, projectExportDefaults, exportBlockedReason, actions, headingRef } = props;
+  const sharedProps = {
+    exportBlockedReason,
+    actions,
+    headingRef,
+    deletedFilesNote: <DeletedFilesNote plannedExportFiles={props.sessionExportOverview.plannedExportFiles} />,
+  };
+  if (sessionExportOutcome.outcomeKind === "held")
+    return (
+      <HeldCard
+        {...sharedProps}
+        heldOutcome={sessionExportOutcome}
+        sessionView={props.sessionView}
+        projectExportDefaults={projectExportDefaults}
+        isExportBlocked={props.isExportBlocked}
+      />
+    );
+  if (sessionExportOutcome.outcomeKind === "failed")
+    return (
+      <FailedCard
+        {...sharedProps}
+        failedOutcome={sessionExportOutcome}
+        projectExportDefaults={projectExportDefaults}
+        isExportBlocked={props.isExportBlocked}
+      />
+    );
+  return <CancelledCard {...sharedProps} cancelledOutcome={sessionExportOutcome} />;
 }
 
 /** The card of the room's state. */
@@ -117,41 +149,6 @@ function StatusCardOfState(props: ExportStatusColumnProps) {
   }
 }
 
-/** The card of an export that stopped: held by the check of the originals, failed, or cancelled. */
-function StoppedCard(
-  props: ExportStatusColumnProps & {
-    sessionExportOutcome: Extract<ExportRoomState, { roomStateKind: "stopped" }>["sessionExportOutcome"];
-  },
-) {
-  const { sessionExportOutcome, projectExportDefaults, exportBlockedReason, actions, headingRef } = props;
-  const sharedProps = {
-    exportBlockedReason,
-    actions,
-    headingRef,
-    deletedFilesNote: <DeletedFilesNote plannedExportFiles={props.sessionExportOverview.plannedExportFiles} />,
-  };
-  if (sessionExportOutcome.outcomeKind === "held")
-    return (
-      <HeldCard
-        {...sharedProps}
-        heldOutcome={sessionExportOutcome}
-        sessionView={props.sessionView}
-        projectExportDefaults={projectExportDefaults}
-        isExportBlocked={props.isExportBlocked}
-      />
-    );
-  if (sessionExportOutcome.outcomeKind === "failed")
-    return (
-      <FailedCard
-        {...sharedProps}
-        failedOutcome={sessionExportOutcome}
-        projectExportDefaults={projectExportDefaults}
-        isExportBlocked={props.isExportBlocked}
-      />
-    );
-  return <CancelledCard {...sharedProps} cancelledOutcome={sessionExportOutcome} />;
-}
-
 /**
  * The links below the card: what can be done with the folder of the last export, by the room's state, and always the
  * check of a folder against its checksum list. It asks for the folder, so it applies whatever stands with this session.
@@ -176,13 +173,16 @@ function LinksOfState(props: ExportStatusColumnProps) {
   );
 }
 
-/** A small link below the status card that triggers a command, with an icon; greyed out while it does not apply. */
-function CommandLink(props: { command: Command; icon?: IconName }) {
-  const commandInfo = useCommandInfo(props.command);
+/**
+ * The right column of the room “Ausgabe”: the one card that says how the export of the session stands, chosen by the
+ * room's state, and below it the small links to the folder of the last export (“Im Viewer ansehen”, “Ordner
+ * zeigen”) and “Prüfsummen einer Ausgabe prüfen…”, which is always there. The column stays in view while the list of files scrolls.
+ */
+export function ExportStatusColumn(props: ExportStatusColumnProps) {
   return (
-    <LinkButton className={styles.commandLink} disabled={!commandInfo.active} onClick={commandInfo.run}>
-      {props.icon && <Icon name={props.icon} />}
-      {commandInfo.label}
-    </LinkButton>
+    <aside className={styles.exportStatusColumn}>
+      <StatusCardOfState {...props} />
+      <LinksOfState {...props} />
+    </aside>
   );
 }

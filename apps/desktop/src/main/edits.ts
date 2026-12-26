@@ -43,75 +43,6 @@ const TIME_ORIGIN_IN_LOG = {
   diary: "aus dem Tagebuch",
 } as const satisfies Record<TimeOrigin, string>;
 
-/** Create a time of day entered by hand or an announced time of day as time evidence. Returns the session id. */
-export function addTimeEvidence(store: ProjectStore, input: TimeEvidenceInput): Id {
-  const source = store.getSource(input.sourceId);
-  if (source.kind === "diary") throw E.diaryTimeFromNote();
-  const session = store.getSession(source.sessionId);
-  const atMediaMs = parseMediaPosition(input.atMediaPosition);
-  if (source.durationMs !== null && atMediaMs > source.durationMs) throw E.positionPastEnd();
-  if (input.evidenceKind === "spoken" && source.kind !== "audio" && source.kind !== "video") {
-    throw E.spokenTimeNeedsSound();
-  }
-  // Reference for the day: the point in the source by its current position, otherwise the session's recordings.
-  const placedFiles = getPlacedFiles(store, session.id);
-  const sourceStartPlainDateTimeMs =
-    placedFiles.find((placedFile) => placedFile.sourceId === source.id)?.startPlainDateTimeMs ?? null;
-  const nearPlainDateTimeRange = getPlainDateTimeRangeNearPoint(
-    sourceStartPlainDateTimeMs === null ? null : sourceStartPlainDateTimeMs + atMediaMs,
-    placedFiles,
-  );
-  const plainDateTimeMs = parsePlainTimeStringNear(session.date, input.plainTimeString, nearPlainDateTimeRange);
-  const whereInMedia = atMediaMs ? ` bei ${input.atMediaPosition.trim()}` : "";
-  const uncertaintyMs = PRECISION_UNCERTAINTY_MS[input.precision];
-  if (input.syncDevice && input.evidenceKind === "manual")
-    syncDeviceClock(store, source.id, atMediaMs, plainDateTimeMs, uncertaintyMs);
-  // A new time replaces an earlier confirmation: what was confirmed was the old position.
-  if (input.evidenceKind === "manual") dropChecks(store, source.sessionId, source.id);
-  store.addEvidence({
-    sourceId: source.id,
-    kind: input.evidenceKind,
-    clock: "reference",
-    atMediaMs,
-    plainDateTimeMs,
-    uncertaintyMs,
-    detail: formatTimeEvidenceDetail(input, whereInMedia),
-    raw: input.plainTimeString.trim(),
-  });
-  return session.id;
-}
-
-/** Only evidence entered by hand may be deleted; evidence read from files can only be switched off. */
-export function removeEvidence(store: ProjectStore, evidenceId: Id): Id {
-  const evidence = store.getEvidence(evidenceId);
-  if (evidence.kind !== "manual" && evidence.kind !== "spoken" && evidence.kind !== "checked")
-    throw E.readEvidenceOnlyDisable();
-  store.deleteEvidence(evidenceId);
-  return store.getSource(evidence.sourceId).sessionId;
-}
-
-/** Switch time evidence on or off: switched-off evidence does not count for the position but stays visible. */
-export function toggleEvidence(store: ProjectStore, evidenceId: Id, enabled: boolean): Id {
-  const evidence = store.getEvidence(evidenceId);
-  store.setEvidenceEnabled(evidenceId, enabled);
-  return store.getSource(evidence.sourceId).sessionId;
-}
-
-/** Set the volume setting of an audio or video source. */
-export function setVolumeSetting(store: ProjectStore, sourceId: Id, volumeSetting: VolumeSetting): Id {
-  const source = store.getSource(sourceId);
-  if (source.kind !== "audio" && source.kind !== "video") throw E.noSound({ label: source.label });
-  const [lowestGainDb, highestGainDb] = VOLUME_MANUAL_RANGE_DB;
-  const manualGainDb = Math.min(highestGainDb, Math.max(lowestGainDb, volumeSetting.manualGainDb));
-  store.updateSource(sourceId, {
-    volumeMode: volumeSetting.volumeMode,
-    // Stored to a tenth of a decibel; finer steps cannot be heard.
-    volumeManualGainDb: roundToDecimals(manualGainDb, 1),
-    isVolumeCompressed: volumeSetting.isCompressed,
-  });
-  return source.sessionId;
-}
-
 /**
  * Derive the clock offset of the whole device from a time set by hand in one file: the device clock showed X at this
  * point, the real time was Y. All other files of the device follow.
@@ -147,4 +78,72 @@ function formatTimeEvidenceDetail(input: TimeEvidenceInput, whereInMedia: string
   const howGiven =
     input.evidenceKind === "spoken" ? `Angesagt${whereInMedia}` : `Von Hand${whereInMedia}${originWords}`;
   return howGiven + (input.note ? `: ${input.note}` : "");
+}
+
+/** Create a time of day entered by hand or an announced time of day as time evidence. Returns the session id. */
+export function addTimeEvidence(store: ProjectStore, input: TimeEvidenceInput): Id {
+  const source = store.getSource(input.sourceId);
+  if (source.sourceKind === "diary") throw E.diaryTimeFromNote();
+  const session = store.getSession(source.sessionId);
+  const atMediaMs = parseMediaPosition(input.atMediaPosition);
+  if (source.durationMs !== null && atMediaMs > source.durationMs) throw E.positionPastEnd();
+  if (input.evidenceKind === "spoken" && source.sourceKind !== "audio" && source.sourceKind !== "video") {
+    throw E.spokenTimeNeedsSound();
+  }
+  // Reference for the day: the point in the source by its current position, otherwise the session's recordings.
+  const placedFiles = getPlacedFiles(store, session.id);
+  const sourceStartPlainDateTimeMs =
+    placedFiles.find((placedFile) => placedFile.sourceId === source.id)?.startPlainDateTimeMs ?? null;
+  const nearPlainDateTimeRange = getPlainDateTimeRangeNearPoint(
+    sourceStartPlainDateTimeMs === null ? null : sourceStartPlainDateTimeMs + atMediaMs,
+    placedFiles,
+  );
+  const plainDateTimeMs = parsePlainTimeStringNear(session.date, input.plainTimeString, nearPlainDateTimeRange);
+  const whereInMedia = atMediaMs ? ` bei ${input.atMediaPosition.trim()}` : "";
+  const uncertaintyMs = PRECISION_UNCERTAINTY_MS[input.precision];
+  if (input.syncDevice && input.evidenceKind === "manual")
+    syncDeviceClock(store, source.id, atMediaMs, plainDateTimeMs, uncertaintyMs);
+  // A new time replaces an earlier confirmation: what was confirmed was the old position.
+  if (input.evidenceKind === "manual") dropChecks(store, source.sessionId, source.id);
+  store.addEvidence({
+    sourceId: source.id,
+    evidenceKind: input.evidenceKind,
+    clock: "reference",
+    atMediaMs,
+    plainDateTimeMs,
+    uncertaintyMs,
+    detail: formatTimeEvidenceDetail(input, whereInMedia),
+    raw: input.plainTimeString.trim(),
+  });
+  return session.id;
+}
+
+/** Only evidence entered by hand may be deleted; evidence read from files can only be switched off. */
+export function removeEvidence(store: ProjectStore, evidenceId: Id): Id {
+  const evidence = store.getEvidence(evidenceId);
+  if (evidence.evidenceKind !== "manual" && evidence.evidenceKind !== "spoken" && evidence.evidenceKind !== "checked")
+    throw E.readEvidenceOnlyDisable();
+  store.deleteEvidence(evidenceId);
+  return store.getSource(evidence.sourceId).sessionId;
+}
+
+/** Switch time evidence on or off: switched-off evidence does not count for the position but stays visible. */
+export function toggleEvidence(store: ProjectStore, evidenceId: Id, enabled: boolean): Id {
+  const evidence = store.getEvidence(evidenceId);
+  store.setEvidenceEnabled(evidenceId, enabled);
+  return store.getSource(evidence.sourceId).sessionId;
+}
+
+/** Set the volume setting of an audio or video source. */
+export function setVolumeSetting(store: ProjectStore, sourceId: Id, volumeSetting: VolumeSetting): Id {
+  const source = store.getSource(sourceId);
+  if (source.sourceKind !== "audio" && source.sourceKind !== "video") throw E.noSound({ label: source.label });
+  const [lowestGainDb, highestGainDb] = VOLUME_MANUAL_RANGE_DB;
+  const volumeManualGainDb = Math.min(highestGainDb, Math.max(lowestGainDb, volumeSetting.volumeManualGainDb));
+  store.updateSource(sourceId, {
+    ...volumeSetting,
+    // Stored to a tenth of a decibel; finer steps cannot be heard.
+    volumeManualGainDb: roundToDecimals(volumeManualGainDb, 1),
+  });
+  return source.sessionId;
 }

@@ -13,6 +13,9 @@ import { defineErrors, type ErrorsOf, defineInputError, defineStateError } from 
 import { IMAGE_KINDS, type ImageKind } from "../shared/api.ts";
 import { getSessionOfSources } from "./sources.ts";
 
+/** Whether `source` is an image, which can be switched between photo and diary page. */
+const isImage = (source: Source) => Object.hasOwn(IMAGE_KINDS, source.sourceKind);
+
 const E = defineErrors("main/page-images", {
   mainImageOfSelf: defineInputError(),
   imagesOtherSessions: defineStateError(),
@@ -27,6 +30,19 @@ const E = defineErrors("main/page-images", {
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type PageImagesErrors = ErrorsOf<typeof E>;
+
+/** How many diary entries have a frame on one of the images. */
+const countDiaryEntriesOnImages = (store: ProjectStore, sessionId: string, imageIds: ReadonlySet<string>) =>
+  store
+    .listDiaryEntries(sessionId)
+    .filter((diaryEntry) => diaryEntry.frames.some((frame) => imageIds.has(frame.sourceId))).length;
+
+/**
+ * The descriptions of images that become one page or stack as one text: each once, a blank line between them, so
+ * nothing that was written gets lost.
+ */
+const joinImageDescriptions = (images: readonly Source[]) =>
+  [...new Set(images.map((image) => image.imageDescription).filter(Boolean))].join("\n\n");
 
 /**
  * Give an image its main image: it becomes a further image of that page or photo, or stands for itself again (null). If
@@ -58,7 +74,7 @@ export function setMainImage(store: ProjectStore, sourceId: string, mainImageId:
   );
   if (diaryEntryCount) {
     const framed = { label: source.label, count: diaryEntryCount };
-    throw source.kind === "photo" && mainImage.kind === "photo"
+    throw source.sourceKind === "photo" && mainImage.sourceKind === "photo"
       ? E.framedPhotoInStack(framed)
       : E.framedImageAsFurtherImage(framed);
   }
@@ -70,10 +86,13 @@ export function setMainImage(store: ProjectStore, sourceId: string, mainImageId:
       store.updateSource(furtherImage.id, { mainImageId: mainImage.id, imageDescription: "" });
     }
     // If the kind changes (photo to diary page), the short label changes too: F-… becomes T-…
-    const label = source.kind === mainImage.kind ? source.label : store.nextLabel(source.sessionId, mainImage.kind);
+    const label =
+      source.sourceKind === mainImage.sourceKind
+        ? source.label
+        : store.nextLabel(source.sessionId, mainImage.sourceKind);
     store.updateSource(sourceId, {
       mainImageId: mainImage.id,
-      kind: mainImage.kind,
+      sourceKind: mainImage.sourceKind,
       deviceId: mainImage.deviceId,
       label,
       imageDescription: "",
@@ -90,7 +109,7 @@ export function setMainImage(store: ProjectStore, sourceId: string, mainImageId:
  */
 export function stackPhotos(store: ProjectStore, sourceIdsTopFirst: readonly string[]): string {
   const sessionId = getSessionOfSources(store, sourceIdsTopFirst);
-  if (sourceIdsTopFirst.some((sourceId) => store.getSource(sourceId).kind !== "photo")) throw E.onlyPhotosStack();
+  if (sourceIdsTopFirst.some((sourceId) => store.getSource(sourceId).sourceKind !== "photo")) throw E.onlyPhotosStack();
   const [mainImageId, ...furtherImageIds] = sourceIdsTopFirst;
   store.transaction(() => {
     for (const furtherImageId of furtherImageIds) {
@@ -115,7 +134,7 @@ const OWN_TIME_EVIDENCE_KINDS: ReadonlySet<string> = new Set<EvidenceKind>(["spo
 export function setPhotoStackMainImage(store: ProjectStore, sourceId: string): string {
   const source = store.getSource(sourceId);
   const { sessionId } = source;
-  if (source.kind !== "photo") throw E.onlyPhotosStack();
+  if (source.sourceKind !== "photo") throw E.onlyPhotosStack();
   if (!source.mainImageId) return sessionId;
   const mainImage = store.getSource(source.mainImageId);
   const diaryEntryCount = countDiaryEntriesOnImages(store, sessionId, new Set([mainImage.id]));
@@ -123,7 +142,7 @@ export function setPhotoStackMainImage(store: ProjectStore, sourceId: string): s
   const hasOwnTime =
     store
       .listEvidence(sessionId)
-      .some((evidence) => evidence.sourceId === mainImage.id && OWN_TIME_EVIDENCE_KINDS.has(evidence.kind)) ||
+      .some((evidence) => evidence.sourceId === mainImage.id && OWN_TIME_EVIDENCE_KINDS.has(evidence.evidenceKind)) ||
     store.listAnchors(sessionId).some((anchor) => [anchor.a.sourceId, anchor.b.sourceId].includes(mainImage.id));
   if (hasOwnTime) throw E.mainImageHasOwnTime({ label: mainImage.label });
   const { imageDescription, title, role, contextOrder, contextMade } = mainImage;
@@ -151,13 +170,13 @@ export function setPhotoStackMainImage(store: ProjectStore, sourceId: string): s
  * device left empty disappears. Time evidence is kept (a diary page is still positioned only by the noted-at times of
  * its entries); if a new photo lacks some, it comes from EXIF and file names.
  */
-export function setSourceKind(store: ProjectStore, sourceId: string, kind: ImageKind): string {
+export function setSourceKind(store: ProjectStore, sourceId: string, sourceKind: ImageKind): string {
   const source = store.getSource(sourceId);
   if (!isImage(source)) throw E.onlyImagesSwitch();
   if (source.mainImageId) throw E.kindFromMainImage();
-  if (source.kind === kind) return source.sessionId;
+  if (source.sourceKind === sourceKind) return source.sessionId;
   const furtherImages = store.listSources(source.sessionId).filter((candidate) => candidate.mainImageId === sourceId);
-  if (kind === "photo") {
+  if (sourceKind === "photo") {
     const ids = new Set([sourceId, ...furtherImages.map((furtherImage) => furtherImage.id)]);
     const diaryEntryCountOnPage = countDiaryEntriesOnImages(store, source.sessionId, ids);
     if (diaryEntryCountOnPage) {
@@ -166,11 +185,15 @@ export function setSourceKind(store: ProjectStore, sourceId: string, kind: Image
   }
   store.transaction(() => {
     const from = source.deviceId ? store.getDevice(source.deviceId) : null;
-    const to = chooseTargetDevice(store, source, kind, from);
+    const to = chooseTargetDevice(store, source, sourceKind, from);
     for (const movedSource of [source, ...furtherImages]) {
-      store.updateSource(movedSource.id, { kind, label: store.nextLabel(source.sessionId, kind), deviceId: to.id });
+      store.updateSource(movedSource.id, {
+        sourceKind,
+        label: store.nextLabel(source.sessionId, sourceKind),
+        deviceId: to.id,
+      });
       if (
-        kind === "photo" &&
+        sourceKind === "photo" &&
         !store.listEvidence(source.sessionId).some((evidence) => evidence.sourceId === movedSource.id)
       ) {
         const exif = (movedSource.metadata.exif ?? null) as ImageExif | null;
@@ -182,10 +205,35 @@ export function setSourceKind(store: ProjectStore, sourceId: string, kind: Image
     for (const id of new Set([source.deviceId, ...furtherImages.map((furtherImage) => furtherImage.deviceId)])) {
       if (!id || id === to.id) continue;
       const wasReference = id === from?.id && from.isReference;
-      if (store.deleteDeviceIfEmpty(id) && wasReference && kind === "photo") store.setReferenceDevice(to.id);
+      if (store.deleteDeviceIfEmpty(id) && wasReference && sourceKind === "photo") store.setReferenceDevice(to.id);
     }
   });
   return source.sessionId;
+}
+
+/** Device for a reclassified image: an existing matching device, otherwise a new one as during collecting. */
+function chooseTargetDevice(store: ProjectStore, source: Source, sourceKind: ImageKind, from: Device | null): Device {
+  const exif = (source.metadata.exif ?? null) as ImageExif | null;
+  const guess = guessDevice(source.fileName, sourceKind, exif, null);
+  const devices = store.listDevices(source.sessionId);
+  const sources = store.listSources(source.sessionId);
+  const holdsOnlyDiary = (device: Device) => {
+    const own = sources.filter(
+      (candidate) =>
+        candidate.deviceId === device.id && candidate.id !== source.id && candidate.mainImageId !== source.id,
+    );
+    return own.length > 0 && own.every((ownSource) => ownSource.sourceKind === "diary");
+  };
+  const found =
+    devices.find((candidateDevice) => candidateDevice.matchKey === guess.key) ??
+    (sourceKind === "diary" ? devices.find(holdsOnlyDiary) : undefined);
+  if (found) return found;
+  return store.addDevice({
+    sessionId: source.sessionId,
+    label: guess.label,
+    matchKey: guess.key,
+    personId: from?.personId ?? null,
+  });
 }
 
 /**
@@ -194,11 +242,11 @@ export function setSourceKind(store: ProjectStore, sourceId: string, kind: Image
  *
  * @returns The session id.
  */
-export function setSourcesKind(store: ProjectStore, sourceIds: readonly string[], kind: ImageKind): string {
+export function setSourcesKind(store: ProjectStore, sourceIds: readonly string[], sourceKind: ImageKind): string {
   const sessionId = getSessionOfSources(store, sourceIds);
   store.transaction(() => {
     for (const id of sourceIds) {
-      if (!store.getSource(id).mainImageId) setSourceKind(store, id, kind);
+      if (!store.getSource(id).mainImageId) setSourceKind(store, id, sourceKind);
     }
   });
   return sessionId;
@@ -207,45 +255,4 @@ export function setSourcesKind(store: ProjectStore, sourceIds: readonly string[]
 /** Say in words what an image shows (= „Bildbeschreibung“); spaces around the text go, empty removes it. */
 export function setImageDescription(store: ProjectStore, sourceId: string, imageDescription: string): string {
   return store.updateSource(sourceId, { imageDescription: imageDescription.trim() }).sessionId;
-}
-
-/** Whether `source` is an image, which can be switched between photo and diary page. */
-const isImage = (source: Source) => Object.hasOwn(IMAGE_KINDS, source.kind);
-
-/** How many diary entries have a frame on one of the images. */
-const countDiaryEntriesOnImages = (store: ProjectStore, sessionId: string, imageIds: ReadonlySet<string>) =>
-  store
-    .listDiaryEntries(sessionId)
-    .filter((diaryEntry) => diaryEntry.frames.some((frame) => imageIds.has(frame.sourceId))).length;
-
-/**
- * The descriptions of images that become one page or stack as one text: each once, a blank line between them, so
- * nothing that was written gets lost.
- */
-const joinImageDescriptions = (images: readonly Source[]) =>
-  [...new Set(images.map((image) => image.imageDescription).filter(Boolean))].join("\n\n");
-
-/** Device for a reclassified image: an existing matching device, otherwise a new one as during collecting. */
-function chooseTargetDevice(store: ProjectStore, source: Source, kind: ImageKind, from: Device | null): Device {
-  const exif = (source.metadata.exif ?? null) as ImageExif | null;
-  const guess = guessDevice(source.fileName, kind, exif, null);
-  const devices = store.listDevices(source.sessionId);
-  const sources = store.listSources(source.sessionId);
-  const holdsOnlyDiary = (device: Device) => {
-    const own = sources.filter(
-      (candidate) =>
-        candidate.deviceId === device.id && candidate.id !== source.id && candidate.mainImageId !== source.id,
-    );
-    return own.length > 0 && own.every((ownSource) => ownSource.kind === "diary");
-  };
-  const found =
-    devices.find((candidateDevice) => candidateDevice.matchKey === guess.key) ??
-    (kind === "diary" ? devices.find(holdsOnlyDiary) : undefined);
-  if (found) return found;
-  return store.addDevice({
-    sessionId: source.sessionId,
-    label: guess.label,
-    matchKey: guess.key,
-    personId: from?.personId ?? null,
-  });
 }

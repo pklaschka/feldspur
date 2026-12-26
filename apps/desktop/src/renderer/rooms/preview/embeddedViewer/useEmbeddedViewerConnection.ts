@@ -49,58 +49,6 @@ export interface EmbeddedViewerConnection {
 }
 
 /**
- * Keeps the embedded viewer in step with the room: gives the frame its content, goes where the address leads,
- * remembers what the frame reports as seen, answers its requests for pictures, and follows the pencil, “Uhr
- * abgleichen”, “Im Material zeigen” and “Alle Tasten” out of the frame. Call it once, beside the `<iframe>`.
- */
-export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput): EmbeddedViewerConnection {
-  const sessionId = input.sessionView.session.id;
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
-  const leaveToEdit = useLeaveToEditFunction();
-  const sendToEmbeddedViewer = createSendToEmbeddedViewer(input.frameRef);
-  const { isLoaded, getShownSessionPreview, getReloadSignal, loadIntoReadyFrame, markAsLoaded } = useFrameContent(
-    input,
-    sendToEmbeddedViewer,
-  );
-  useArrival(input.arrivalPlainDateTimeMs, getShownSessionPreview, sendToEmbeddedViewer);
-  const { deliverImageRefJPEG, stopImageRefJPEGDelivery } = useImageRefJPEGDelivery(sendToEmbeddedViewer);
-
-  useFrameMessages(input.frameRef, (message) => {
-    if (message.type === "ready") return loadIntoReadyFrame();
-    if (message.type === "contextShown")
-      return preview.send({ type: message.isShowing ? "showContext" : "hideContext" });
-    if (message.type === "playbackSettingsChanged")
-      return preview.send({ type: "rememberPlaybackSettings", viewerPlaybackSettings: message.playbackSettings });
-    if (message.type === "messageShown") return void showToast({ tone: "info", text: message.text });
-    if (message.type === "missingOriginalsRequested") return void navigate(getMaterialRoomAddress(sessionId));
-    if (message.type === "keySheetRequested") return runCommand(HELP_COMMANDS.keys);
-    // What follows is about the preview the frame shows; without one it is a late word of the document before.
-    const shownSessionPreview = getShownSessionPreview();
-    if (!shownSessionPreview) return;
-    if (message.type === "viewChanged") {
-      markAsLoaded();
-      // The room “Ausgabe” cites the moment looked at last.
-      const seenPlainDateTimeMs = recordViewerState(shownSessionPreview, message);
-      if (seenPlainDateTimeMs !== null)
-        setLastViewedInPreviewPlainDateTimeMs(queryClient, sessionId, seenPlainDateTimeMs);
-    } else if (message.type === "imageRefJPEGNeeded")
-      void deliverImageRefJPEG(shownSessionPreview, message, getReloadSignal());
-    else if (message.type === "imageRefJPEGNoLongerNeeded") stopImageRefJPEGDelivery(message.imageRefIndex);
-    else if (message.type === "editRequested") {
-      const origin = shownSessionPreview.sessionTranscriptEntryOrigins[message.sessionTranscriptEntryIndex];
-      if (origin) leaveToEdit(getEditAddress(sessionId, origin));
-    } else if (message.type === "deviceClockSyncRequested") {
-      const origin = shownSessionPreview.sessionTranscriptEntryOrigins[message.sessionTranscriptEntryIndex];
-      if (origin && origin.kind !== "episode" && origin.kind !== "diary")
-        leaveToEdit(getDeviceClockSyncAddress(sessionId, origin.id));
-    }
-  });
-
-  return { isLoaded, sendToEmbeddedViewer };
-}
-
-/**
  * Shows the session time the address names (`?plainDateTimeMs=`), in the frame and as the remembered view; also when
  * the same address is opened again.
  */
@@ -155,4 +103,56 @@ function recordViewerState(
   // Only the position: the time axis must not start playing after a change of room.
   playback.tick(rememberedPreviewView.positionPlainDateTimeMs);
   return rememberedPreviewView.positionPlainDateTimeMs;
+}
+
+/**
+ * Keeps the embedded viewer in step with the room: gives the frame its content, goes where the address leads,
+ * remembers what the frame reports as seen, answers its requests for pictures, and follows the pencil, “Uhr
+ * abgleichen”, “Im Material zeigen” and “Alle Tasten” out of the frame. Call it once, beside the `<iframe>`.
+ */
+export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput): EmbeddedViewerConnection {
+  const sessionId = input.sessionView.session.id;
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const leaveToEdit = useLeaveToEditFunction();
+  const sendToEmbeddedViewer = createSendToEmbeddedViewer(input.frameRef);
+  const { isLoaded, getShownSessionPreview, getReloadSignal, loadIntoReadyFrame, markAsLoaded } = useFrameContent(
+    input,
+    sendToEmbeddedViewer,
+  );
+  useArrival(input.arrivalPlainDateTimeMs, getShownSessionPreview, sendToEmbeddedViewer);
+  const { deliverImageRefJPEG, stopImageRefJPEGDelivery } = useImageRefJPEGDelivery(sendToEmbeddedViewer);
+
+  useFrameMessages(input.frameRef, (message) => {
+    if (message.type === "ready") return loadIntoReadyFrame();
+    if (message.type === "contextShown")
+      return preview.send({ type: message.isShowing ? "showContext" : "hideContext" });
+    if (message.type === "playbackSettingsChanged")
+      return preview.send({ type: "rememberPlaybackSettings", viewerPlaybackSettings: message.playbackSettings });
+    if (message.type === "messageShown") return void showToast({ tone: "info", text: message.text });
+    if (message.type === "missingOriginalsRequested") return void navigate(getMaterialRoomAddress(sessionId));
+    if (message.type === "keySheetRequested") return runCommand(HELP_COMMANDS.keys);
+    // What follows is about the preview the frame shows; without one it is a late word of the document before.
+    const shownSessionPreview = getShownSessionPreview();
+    if (!shownSessionPreview) return;
+    if (message.type === "viewChanged") {
+      markAsLoaded();
+      // The room “Ausgabe” cites the moment looked at last.
+      const seenPlainDateTimeMs = recordViewerState(shownSessionPreview, message);
+      if (seenPlainDateTimeMs !== null)
+        setLastViewedInPreviewPlainDateTimeMs(queryClient, sessionId, seenPlainDateTimeMs);
+    } else if (message.type === "imageRefJPEGNeeded")
+      void deliverImageRefJPEG(shownSessionPreview, message, getReloadSignal());
+    else if (message.type === "imageRefJPEGNoLongerNeeded") stopImageRefJPEGDelivery(message.imageRefIndex);
+    else if (message.type === "editRequested") {
+      const origin = shownSessionPreview.sessionTranscriptEntryOrigins[message.sessionTranscriptEntryIndex];
+      if (origin) leaveToEdit(getEditAddress(sessionId, origin));
+    } else if (message.type === "deviceClockSyncRequested") {
+      const origin = shownSessionPreview.sessionTranscriptEntryOrigins[message.sessionTranscriptEntryIndex];
+      if (origin && origin.kind !== "episode" && origin.kind !== "diary")
+        leaveToEdit(getDeviceClockSyncAddress(sessionId, origin.id));
+    }
+  });
+
+  return { isLoaded, sendToEmbeddedViewer };
 }

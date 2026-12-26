@@ -16,6 +16,23 @@ interface StandInNode {
   disconnect: () => void;
 }
 
+function createStandInNode(
+  kind: StandInNode["kind"],
+  context: StandInNode["context"],
+  options: Record<string, number>,
+): StandInNode {
+  const node: StandInNode = {
+    kind,
+    context,
+    options,
+    gain: { value: 1 },
+    next: null,
+    connect: (next) => (node.next = next),
+    disconnect: () => (node.next = null),
+  };
+  return node;
+}
+
 /**
  * The node each player was handed to Web Audio as. Kept across tests: an audio context that outlives a test (the one
  * shared by `applyVolume`) goes on noting its players here.
@@ -95,21 +112,4 @@ export function standInForPlayersAndWebAudio() {
     getRouteOf,
     isPlaying: (player: HTMLMediaElement) => playingPlayers.has(player),
   };
-}
-
-function createStandInNode(
-  kind: StandInNode["kind"],
-  context: StandInNode["context"],
-  options: Record<string, number>,
-): StandInNode {
-  const node: StandInNode = {
-    kind,
-    context,
-    options,
-    gain: { value: 1 },
-    next: null,
-    connect: (next) => (node.next = next),
-    disconnect: () => (node.next = null),
-  };
-  return node;
 }

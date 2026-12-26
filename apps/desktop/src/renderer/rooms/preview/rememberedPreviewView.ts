@@ -36,6 +36,14 @@ export interface RememberedPreviewView {
   visibleTimelineRange: { startPlainDateTimeMs: PlainDateTimeMs; endPlainDateTimeMs: PlainDateTimeMs } | null;
 }
 
+/** Whether two lines, perhaps of two builds of the preview, come from the same thing; their times may differ. */
+function isSameOrigin(origin: NonNullable<EntryOrigin>, otherOrigin: EntryOrigin): boolean {
+  if (origin.kind === "episode")
+    return otherOrigin?.kind === "episode" && otherOrigin.episodeNumber === origin.episodeNumber;
+  if (otherOrigin?.kind !== origin.kind || otherOrigin.id !== origin.id) return false;
+  return !("atMediaMs" in origin && "atMediaMs" in otherOrigin) || origin.atMediaMs === otherOrigin.atMediaMs;
+}
+
 /**
  * The line of the session transcript that begins exactly at a session time. The position alone does not find it: the
  * shots of the montage begin on whole frames, so a session time converted over them may lie up to half a frame before
@@ -52,6 +60,20 @@ export function findSessionTranscriptEntryIndexAt(
     (origin) => origin !== null && origin.kind !== "episode" && origin.plainDateTimeMs === plainDateTimeMs,
   );
   return sessionTranscriptEntryIndex < 0 ? null : sessionTranscriptEntryIndex;
+}
+
+/** The zoomed-in section of the time line as session times; `null` if there is none, or no session time to name. */
+function toRememberedTimelineRange(
+  montagePreview: SessionPreview["montagePreview"],
+  visibleTimelineRange: ViewerViewState["visibleTimelineRange"],
+): RememberedPreviewView["visibleTimelineRange"] {
+  if (!visibleTimelineRange) return null;
+  const { fromSeconds, toSeconds } = visibleTimelineRange;
+  const startPlainDateTimeMs = getPlainDateTimeMsAtMontageMs(montagePreview, fromSeconds * SECOND_DURATION_MS);
+  const endPlainDateTimeMs = getPlainDateTimeMsAtMontageMs(montagePreview, toSeconds * SECOND_DURATION_MS);
+  return startPlainDateTimeMs === null || endPlainDateTimeMs === null
+    ? null
+    : { startPlainDateTimeMs, endPlainDateTimeMs };
 }
 
 /**
@@ -142,26 +164,4 @@ export function getViewAtPlainDateTimeMs(
     searchText: rememberedPreviewView?.searchText ?? "",
     visibleTimelineRange: rememberedPreviewView?.visibleTimelineRange ?? null,
   };
-}
-
-/** Whether two lines, perhaps of two builds of the preview, come from the same thing; their times may differ. */
-function isSameOrigin(origin: NonNullable<EntryOrigin>, otherOrigin: EntryOrigin): boolean {
-  if (origin.kind === "episode")
-    return otherOrigin?.kind === "episode" && otherOrigin.episodeNumber === origin.episodeNumber;
-  if (otherOrigin?.kind !== origin.kind || otherOrigin.id !== origin.id) return false;
-  return !("atMediaMs" in origin && "atMediaMs" in otherOrigin) || origin.atMediaMs === otherOrigin.atMediaMs;
-}
-
-/** The zoomed-in section of the time line as session times; `null` if there is none, or no session time to name. */
-function toRememberedTimelineRange(
-  montagePreview: SessionPreview["montagePreview"],
-  visibleTimelineRange: ViewerViewState["visibleTimelineRange"],
-): RememberedPreviewView["visibleTimelineRange"] {
-  if (!visibleTimelineRange) return null;
-  const { fromSeconds, toSeconds } = visibleTimelineRange;
-  const startPlainDateTimeMs = getPlainDateTimeMsAtMontageMs(montagePreview, fromSeconds * SECOND_DURATION_MS);
-  const endPlainDateTimeMs = getPlainDateTimeMsAtMontageMs(montagePreview, toSeconds * SECOND_DURATION_MS);
-  return startPlainDateTimeMs === null || endPlainDateTimeMs === null
-    ? null
-    : { startPlainDateTimeMs, endPlainDateTimeMs };
 }

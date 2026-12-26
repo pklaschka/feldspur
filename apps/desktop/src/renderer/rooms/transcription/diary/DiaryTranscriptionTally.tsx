@@ -10,28 +10,6 @@ import styles from "./DiaryTranscriptionTally.module.css";
 /** What the tally is counted from. */
 type TalliedSessionView = Pick<SessionView, "diaryEntries" | "context">;
 
-/**
- * The line that takes the place of “Danach:” once “Fertig” was pressed: “Das Tagebuch ist abgetippt.” and how many
- * entries stand in the session transcript, with text and as scan; context items are counted apart.
- */
-export function DiaryTranscriptionTally(props: { sessionView: TalliedSessionView }) {
-  const tallySentence = useFormatTallySentence()(props.sessionView);
-  const doneHeadline = useDoneHeadline();
-  return (
-    <p className={styles.diaryTranscriptionTally}>
-      <b className={styles.headline}>{doneHeadline}</b>
-      <small className={styles.tally}>{tallySentence}</small>
-    </p>
-  );
-}
-
-/** Gives headline and tally of a session's view as one text, for the announcement after “Fertig”. */
-export function useFormatDiaryTranscriptionTallyFunction(): (sessionView: TalliedSessionView) => string {
-  const doneHeadline = useDoneHeadline();
-  const formatTallySentence = useFormatTallySentence();
-  return (sessionView) => `${doneHeadline} ${formatTallySentence(sessionView)}`;
-}
-
 /** Gives the tally as one sentence: “9 Einträge stehen im Einsatztranskript, 7 mit Text, 2 als Scan.” */
 function useFormatTallySentence(): (sessionView: TalliedSessionView) => string {
   const { t } = useLingui();
@@ -81,4 +59,26 @@ function useDoneHeadline(): string {
     comment: "Headline below the diary transcription sheet after “Fertig”: every diary entry is typed up",
     message: "Das Tagebuch ist abgetippt.",
   });
+}
+
+/** Gives headline and tally of a session's view as one text, for the announcement after “Fertig”. */
+export function useFormatDiaryTranscriptionTallyFunction(): (sessionView: TalliedSessionView) => string {
+  const doneHeadline = useDoneHeadline();
+  const formatTallySentence = useFormatTallySentence();
+  return (sessionView) => `${doneHeadline} ${formatTallySentence(sessionView)}`;
+}
+
+/**
+ * The line that takes the place of “Danach:” once “Fertig” was pressed: “Das Tagebuch ist abgetippt.” and how many
+ * entries stand in the session transcript, with text and as scan; context items are counted apart.
+ */
+export function DiaryTranscriptionTally(props: { sessionView: TalliedSessionView }) {
+  const tallySentence = useFormatTallySentence()(props.sessionView);
+  const doneHeadline = useDoneHeadline();
+  return (
+    <p className={styles.diaryTranscriptionTally}>
+      <b className={styles.headline}>{doneHeadline}</b>
+      <small className={styles.tally}>{tallySentence}</small>
+    </p>
+  );
 }

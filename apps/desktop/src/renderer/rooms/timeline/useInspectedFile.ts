@@ -6,6 +6,23 @@ import { getItemSelector } from "./useItemFocus.ts";
 /** The item on the axis that Tab reaches, for a file that has no item of its own (no time yet). */
 const TAB_STOP_ITEM_SELECTOR = `[${ITEM_ID_ATTRIBUTE}][tabindex="0"]`;
 
+/** Any item on the axis. */
+const ITEM_SELECTOR = `[${ITEM_ID_ATTRIBUTE}]`;
+
+/**
+ * The item on the axis that takes the focus when the sidebar of a file that is gone closes: the one Tab reaches, or
+ * else the first, but never the gone file's own item, which is about to vanish. Without any other item, the main
+ * area of the page (`<main>`, which can hold the focus), so the focus does not fall to the start of the page.
+ */
+function findFocusTargetWithoutFile(fileId: string): HTMLElement | null {
+  const fileItemSelector = getItemSelector(fileId);
+  return (
+    document.querySelector<HTMLElement>(`${TAB_STOP_ITEM_SELECTOR}:not(${fileItemSelector})`) ??
+    document.querySelector<HTMLElement>(`${ITEM_SELECTOR}:not(${fileItemSelector})`) ??
+    document.querySelector<HTMLElement>("main")
+  );
+}
+
 /**
  * The file the sidebar is about: the one the address names as selected (`?source=`), if the session holds it. A
  * selected diary entry (`?diaryEntry=`) opens no sidebar.
@@ -34,21 +51,4 @@ export function useInspectedFile(sessionView: SessionView) {
     unselectFile();
   };
   return { inspectedFile, closeInspector, closeInspectorOfRemovedFile };
-}
-
-/** Any item on the axis. */
-const ITEM_SELECTOR = `[${ITEM_ID_ATTRIBUTE}]`;
-
-/**
- * The item on the axis that takes the focus when the sidebar of a file that is gone closes: the one Tab reaches, or
- * else the first, but never the gone file's own item, which is about to vanish. Without any other item, the main
- * area of the page (`<main>`, which can hold the focus), so the focus does not fall to the start of the page.
- */
-function findFocusTargetWithoutFile(fileId: string): HTMLElement | null {
-  const fileItemSelector = getItemSelector(fileId);
-  return (
-    document.querySelector<HTMLElement>(`${TAB_STOP_ITEM_SELECTOR}:not(${fileItemSelector})`) ??
-    document.querySelector<HTMLElement>(`${ITEM_SELECTOR}:not(${fileItemSelector})`) ??
-    document.querySelector<HTMLElement>("main")
-  );
 }

@@ -14,6 +14,26 @@ import styles from "./BackupCopy.module.css";
 import { getInvokerProps } from "../ui/index.ts";
 
 /**
+ * The call that opens a backup as a copy; the copy then becomes the open project and joins the recent list. Without a
+ * request the main process asks for the backup and the copy's place with the system's dialogs.
+ *
+ * @returns A mutation that resolves to the opened copy, or to null if a dialog was cancelled.
+ */
+function useOpenBackupCopyMutation() {
+  const platform = usePlatform();
+  const queryClient = useQueryClient();
+  return useMutation({
+    meta: PROJECT_SWITCH_META,
+    mutationFn: (request: BackupCopyRequest | undefined) => platform.openBackupCopy(request),
+    onSuccess: (project) => {
+      if (!project) return;
+      setProject(queryClient, project);
+      void queryClient.invalidateQueries({ queryKey: getRecentProjectsQuery(platform).queryKey });
+    },
+  });
+}
+
+/**
  * A backup row's button “Als Kopie öffnen” and the sheet it opens below the row: what opening a copy means, where the
  * copy goes (“Speicherort ändern…” asks the system's save dialog), “Abbrechen” and “Kopie öffnen”. The sheet is a
  * `<dialog popover="auto">` anchored at the button: opening moves the focus onto the sheet, Esc or a click elsewhere
@@ -121,24 +141,4 @@ function BackupCopyForm(props: {
       </div>
     </>
   );
-}
-
-/**
- * The call that opens a backup as a copy; the copy then becomes the open project and joins the recent list. Without a
- * request the main process asks for the backup and the copy's place with the system's dialogs.
- *
- * @returns A mutation that resolves to the opened copy, or to null if a dialog was cancelled.
- */
-function useOpenBackupCopyMutation() {
-  const platform = usePlatform();
-  const queryClient = useQueryClient();
-  return useMutation({
-    meta: PROJECT_SWITCH_META,
-    mutationFn: (request: BackupCopyRequest | undefined) => platform.openBackupCopy(request),
-    onSuccess: (project) => {
-      if (!project) return;
-      setProject(queryClient, project);
-      void queryClient.invalidateQueries({ queryKey: getRecentProjectsQuery(platform).queryKey });
-    },
-  });
 }

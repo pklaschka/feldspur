@@ -15,6 +15,10 @@ const SHORTEST_ESTIMATED_DURATION = Temporal.Duration.from({ seconds: 5 });
 /** What was needed is never said to be shorter than this. */
 const SHORTEST_TOOK_DURATION_MS = toMilliseconds({ seconds: 1 });
 
+/** The longer of two durations. */
+const getLongerDuration = (durationA: Temporal.Duration, durationB: Temporal.Duration): Temporal.Duration =>
+  Temporal.Duration.compare(durationA, durationB) < 0 ? durationB : durationA;
+
 /**
  * An estimated duration: from a minute on in whole minutes (“1 Minute”, “20 Minuten”), below in seconds in steps of five
  * (“40 Sekunden”). The sentence around it says “etwa”.
@@ -119,7 +123,3 @@ export function formatMontageVideoSettings(settings: ExportSettings, isRealtime:
     formatMontageAudio(settings, i18n, false),
   ].join(" · ");
 }
-
-/** The longer of two durations. */
-const getLongerDuration = (durationA: Temporal.Duration, durationB: Temporal.Duration): Temporal.Duration =>
-  Temporal.Duration.compare(durationA, durationB) < 0 ? durationB : durationA;

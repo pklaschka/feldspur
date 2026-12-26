@@ -20,22 +20,6 @@ export interface DiaryTranscriptionTally {
   contextCount: number;
 }
 
-/** The tally of the session's diary for the sentence after “Fertig”. */
-export function getDiaryTranscriptionTally(
-  sessionView: Pick<SessionView, "diaryEntries" | "context">,
-): DiaryTranscriptionTally {
-  const ownDiaryEntries = sessionView.diaryEntries.filter((diaryEntry) => !isContextDiaryEntry(diaryEntry));
-  const countedDiaryEntries = ownDiaryEntries.filter((diaryEntry) => isInSessionTranscript(sessionView, diaryEntry));
-  const scanOnlyCount = countedDiaryEntries.filter((diaryEntry) => diaryEntry.diaryMode === "scan").length;
-  return {
-    diaryEntryCount: countedDiaryEntries.length,
-    withTextCount: countedDiaryEntries.length - scanOnlyCount,
-    scanOnlyCount,
-    untimedCount: ownDiaryEntries.length - countedDiaryEntries.length,
-    contextCount: sessionView.context.length,
-  };
-}
-
 /**
  * Whether an entry stands in the session transcript: a context item always, a diary entry once it has a time, a margin
  * note with its entry.
@@ -50,4 +34,20 @@ export function isInSessionTranscript(
       ? diaryEntry
       : sessionView.diaryEntries.find((candidate) => candidate.id === diaryEntry.marginNoteOfDiaryEntryId);
   return (timedDiaryEntry?.notedAtPlainTimeString ?? null) !== null;
+}
+
+/** The tally of the session's diary for the sentence after “Fertig”. */
+export function getDiaryTranscriptionTally(
+  sessionView: Pick<SessionView, "diaryEntries" | "context">,
+): DiaryTranscriptionTally {
+  const ownDiaryEntries = sessionView.diaryEntries.filter((diaryEntry) => !isContextDiaryEntry(diaryEntry));
+  const countedDiaryEntries = ownDiaryEntries.filter((diaryEntry) => isInSessionTranscript(sessionView, diaryEntry));
+  const scanOnlyCount = countedDiaryEntries.filter((diaryEntry) => diaryEntry.diaryEntryMode === "scan").length;
+  return {
+    diaryEntryCount: countedDiaryEntries.length,
+    withTextCount: countedDiaryEntries.length - scanOnlyCount,
+    scanOnlyCount,
+    untimedCount: ownDiaryEntries.length - countedDiaryEntries.length,
+    contextCount: sessionView.context.length,
+  };
 }

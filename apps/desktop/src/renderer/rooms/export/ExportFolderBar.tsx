@@ -7,6 +7,42 @@ import { EXPORT_COMMANDS } from "./commands.ts";
 import { getSessionExportFolderPath } from "./sessionExportFolderPath.ts";
 import styles from "./ExportFolderBar.module.css";
 
+/** The last folder of a path, whichever separator the system uses. */
+const getLastFolderName = (folder: string) => folder.split(/[\\/]/).findLast((part) => part !== "") ?? folder;
+
+/**
+ * The path of the session's folder, shortened: “…/{export folder}/” muted, the session's subfolder in bold. A button,
+ * so the whole path is at hand as its tooltip, with pointer and keyboard; pressing it does nothing.
+ */
+function SessionExportFolderPath(props: {
+  sessionExportFolder: NonNullable<SessionExportOverview["sessionExportFolder"]>;
+}) {
+  const { t } = useLingui();
+  const tooltipId = useId();
+  const sessionFolderPath = getSessionExportFolderPath(props.sessionExportFolder);
+  return (
+    <>
+      <button
+        type="button"
+        className={styles.path}
+        aria-label={t({
+          comment:
+            "Room “Ausgabe”, read out for the shortened path of the export folder; {sessionFolderPath}: the whole path",
+          message: `Ordner dieses Einsatzes: ${sessionFolderPath}`,
+        })}
+        {...getTooltipProps(tooltipId)}
+      >
+        <Icon name="folder" />
+        <span className={styles.shortenedPath}>
+          …/{getLastFolderName(props.sessionExportFolder.parentFolder)}/
+          <strong className={styles.sessionFolder}>{props.sessionExportFolder.folderName}</strong>
+        </span>
+      </button>
+      <Tooltip id={tooltipId}>{sessionFolderPath}</Tooltip>
+    </>
+  );
+}
+
 /**
  * The bar at the top of the room “Ausgabe”: the heading “Ausgabeordner”, the folder this session is written into
  * (shortened, the session's subfolder in bold, the whole path in the tooltip), and the link “Ausgabeordner ändern…”,
@@ -67,39 +103,3 @@ export function ExportFolderBar(props: { sessionExportOverview: SessionExportOve
     </header>
   );
 }
-
-/**
- * The path of the session's folder, shortened: “…/{export folder}/” muted, the session's subfolder in bold. A button,
- * so the whole path is at hand as its tooltip, with pointer and keyboard; pressing it does nothing.
- */
-function SessionExportFolderPath(props: {
-  sessionExportFolder: NonNullable<SessionExportOverview["sessionExportFolder"]>;
-}) {
-  const { t } = useLingui();
-  const tooltipId = useId();
-  const sessionFolderPath = getSessionExportFolderPath(props.sessionExportFolder);
-  return (
-    <>
-      <button
-        type="button"
-        className={styles.path}
-        aria-label={t({
-          comment:
-            "Room “Ausgabe”, read out for the shortened path of the export folder; {sessionFolderPath}: the whole path",
-          message: `Ordner dieses Einsatzes: ${sessionFolderPath}`,
-        })}
-        {...getTooltipProps(tooltipId)}
-      >
-        <Icon name="folder" />
-        <span className={styles.shortenedPath}>
-          …/{getLastFolderName(props.sessionExportFolder.parentFolder)}/
-          <strong className={styles.sessionFolder}>{props.sessionExportFolder.folderName}</strong>
-        </span>
-      </button>
-      <Tooltip id={tooltipId}>{sessionFolderPath}</Tooltip>
-    </>
-  );
-}
-
-/** The last folder of a path, whichever separator the system uses. */
-const getLastFolderName = (folder: string) => folder.split(/[\\/]/).findLast((part) => part !== "") ?? folder;

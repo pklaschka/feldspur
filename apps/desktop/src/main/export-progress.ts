@@ -103,10 +103,10 @@ export function createExportProgress(
       if (countdownTimer !== null) clearInterval(countdownTimer);
     },
     /** Start and end of a step reach the window at once, what lies between them only now and then. */
-    reportStep: (step: ExportStep, done: number, total: number) =>
+    reportStep: (exportStep: ExportStep, done: number, total: number) =>
       report(
-        { exportStep: step, done, total },
-        { canWait: step === exportProgress.exportStep && done !== 0 && done !== total },
+        { exportStep, done, total },
+        { canWait: exportStep === exportProgress.exportStep && done !== 0 && done !== total },
       ),
     reportFiles: (exportFiles: ExportFileProgress[]) => report({ exportFiles }, { canWait: false }),
     /** Kept for the next report; on its own it reports nothing. */

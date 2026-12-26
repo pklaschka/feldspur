@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useId } from "react";
 import type { SessionView } from "../../../../shared/api.ts";
 import { findDiaryEntryToOpen, getDiaryListItems, type DiaryListItem } from "./transcriptionListItems.ts";
-import { KindMark } from "./KindMark.tsx";
+import { SourceKindMark } from "./SourceKindMark.tsx";
 import { ListRowLink } from "./ListRowLink.tsx";
 import { ListSectionHeader } from "./ListSectionHeader.tsx";
 import styles from "./DiarySection.module.css";
@@ -48,7 +48,7 @@ export function DiarySection(props: { sessionView: SessionView; openDiaryEntryId
           search={{ diaryEntry: findDiaryEntryToOpen(diaryListItem)?.id }}
           isOpen={diaryListItem.diaryEntries.some((diaryEntry) => diaryEntry.id === props.openDiaryEntryId)}
         >
-          <KindMark sourceKind="diary" />
+          <SourceKindMark sourceKind="diary" />
           {diaryListItem.scan && <b className={styles.label}>{diaryListItem.scan.label}</b>}
           <span className={styles.name} title={diaryListItem.scan?.fileName}>
             <DiaryRowName diaryListItem={diaryListItem} />

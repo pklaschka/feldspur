@@ -13,8 +13,21 @@ import { dirname, join } from "node:path";
 import { app } from "electron";
 import { DEFAULT_UI_LOCALE } from "../shared/ui-locale.ts";
 
+/** Where the UI's language is kept for the next start: in the app's user data folder. */
+const getUILocaleFilePath = () => join(app.getPath("userData"), "sprache.json");
+
 /** A language code as Chromium takes it for `--lang` (“de”, “en”); anything else sent over IPC is ignored. */
 const LANGUAGE_CODE_PATTERN = /^[a-z]{2,3}$/;
+
+/** The language the UI reported last; German, the UI's own default, if it never did or the file is unreadable. */
+function getRememberedUILocale(): string {
+  try {
+    const stored = (JSON.parse(readFileSync(getUILocaleFilePath(), "utf8")) as { locale?: unknown }).locale;
+    return typeof stored === "string" && LANGUAGE_CODE_PATTERN.test(stored) ? stored : DEFAULT_UI_LOCALE;
+  } catch {
+    return DEFAULT_UI_LOCALE;
+  }
+}
 
 /** Starts Chromium in the UI's last language. Call once, before the app is ready (`main.ts`). */
 export function applyRememberedUILocale(): void {
@@ -34,18 +47,5 @@ export function rememberUILocale(locale: string): void {
     writeFileSync(getUILocaleFilePath(), JSON.stringify({ locale }));
   } catch {
     // Nothing is lost but the date format of the next start.
-  }
-}
-
-/** Where the UI's language is kept for the next start: in the app's user data folder. */
-const getUILocaleFilePath = () => join(app.getPath("userData"), "sprache.json");
-
-/** The language the UI reported last; German, the UI's own default, if it never did or the file is unreadable. */
-function getRememberedUILocale(): string {
-  try {
-    const stored = (JSON.parse(readFileSync(getUILocaleFilePath(), "utf8")) as { locale?: unknown }).locale;
-    return typeof stored === "string" && LANGUAGE_CODE_PATTERN.test(stored) ? stored : DEFAULT_UI_LOCALE;
-  } catch {
-    return DEFAULT_UI_LOCALE;
   }
 }
