@@ -491,12 +491,13 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   `calc()` und Verwandten stehen nur Namen, keine Längen (`feldspur/named-lengths`). Gruppen von Feldern sind
   `<fieldset>` mit `<legend>`: erst das passende Element suchen, dann `role`. (#325, #326)
 - **Das Wichtigste steht oben.** Wer eine Datei öffnet, soll zuerst lesen, worum es darin geht, und danach die Teile.
-  Exportierte Funktionen stehen immer über nicht exportierten; die erste ist die, um
-  die es in der Datei geht: die wie die Datei heißt, sonst die einzige, die auf allen anderen Exporten aufbaut. Ein Helfer steht unter der ersten Funktion, die ihn benutzt. Das gilt auf oberster Ebene, für Komponenten,
-  Hooks und `memo(…)` genauso. Prüft `feldspur/function-order` im ganzen Code. Eine Pfeilfunktion in einer Konstante,
-  die das Modul schon beim Laden braucht, nimmt die Regel aus; andere Gründe stehen als `// order: <Grund>` darüber.
-  Typen und Konstanten prüft sie nicht: Was nur ein Helfer braucht, steht bei ihm. Stehen die Exporte
-  nebeneinander (`useProjectExport.ts`), entscheidet das Review, welcher der wichtigste ist. (#421, #429)
+  Exportierte Funktionen stehen immer über nicht exportierten. Die erste ist die, um die es in der Datei geht: die wie
+  die Datei heißt, sonst die einzige, die auf allen anderen Exporten aufbaut. Ein Helfer steht unter der ersten
+  Funktion, die ihn benutzt. Das gilt auf oberster Ebene, für Komponenten, Hooks und `memo(…)` genauso. Prüft
+  `feldspur/function-order` im ganzen Code. Eine Pfeilfunktion in einer Konstante, die das Modul schon beim Laden
+  braucht, nimmt die Regel aus; andere Gründe stehen als `// order: <Grund>` darüber. Typen, Konstanten und Variablen
+  (`let`) prüft sie nicht: Was nur ein Helfer braucht, steht bei ihm. Stehen die Exporte nebeneinander
+  (`useProjectExport.ts`), entscheidet das Review, welcher der wichtigste ist. (#421, #429)
 - **Eine Komponente je Datei**, außer Teilen eines Ganzen, Spielarten eines Aussehens und den Komponenten einer
   Route; Einzelheiten in `apps/desktop/src/renderer/README.md`. Wer eine zweite eigenständige Komponente in eine Datei
   schreibt, zieht sie heraus. (#327)

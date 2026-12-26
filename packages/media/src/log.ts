@@ -19,6 +19,7 @@ const parseLogLevel = (value: string | undefined) =>
   value === "1" || value === "true" ? true : value === "0" || value === "false" ? false : null;
 
 let enabled = parseLogLevel(process.env.FELDSPUR_LOG) ?? false;
+let sink: LogSink = (line) => process.stderr.write(`${line}\n`);
 
 /** Area of a line (first column after the time of day): the work step it belongs to. */
 export type LogArea =
@@ -78,5 +79,3 @@ export function logCommand(tool: string, args: readonly string[]): string {
   const MAX = 400;
   return [tool, ...args.map((arg) => (arg.length > MAX ? `${quote(arg.slice(0, MAX))}…` : quote(arg)))].join(" ");
 }
-
-let sink: LogSink = (line) => process.stderr.write(`${line}\n`);

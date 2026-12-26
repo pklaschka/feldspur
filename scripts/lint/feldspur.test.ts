@@ -330,8 +330,11 @@ export const getWidth = () => 1;
 /** Doc. */
 export const getArea = () => getWidth() * getWidth();
 `,
-      // Allowed: exports side by side, none of which builds on all others.
-      "ui/order-side-by-side.ts": `/** Doc. */
+      // Allowed: exports side by side, none of which builds on all others, and a variable above them that holds a function.
+      "ui/order-side-by-side.ts": `let onChanged = () => {};
+/** Doc. */
+export const onNextChange = (listener: () => void) => void (onChanged = listener);
+/** Doc. */
 export const getWidth = () => 1;
 /** Doc. */
 export const getArea = () => getWidth() * getWidth();

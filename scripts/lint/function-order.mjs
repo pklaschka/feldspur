@@ -134,7 +134,9 @@ function getDeclaredFunction(statement) {
   const declaration = statement.type.startsWith("Export") ? statement.declaration : statement;
   if (declaration?.type === "FunctionDeclaration" && declaration.id)
     return { nameNode: declaration.id, isHoisted: true };
-  if (declaration?.type !== "VariableDeclaration" || declaration.declarations.length !== 1) return null;
+  // A `let` that holds a function is state of the module (the listener set last), not a helper.
+  if (declaration?.type !== "VariableDeclaration" || declaration.kind !== "const") return null;
+  if (declaration.declarations.length !== 1) return null;
   const [{ id, init }] = declaration.declarations;
   return isFunctionValue(init) ? { nameNode: id, isHoisted: false } : null;
 }
