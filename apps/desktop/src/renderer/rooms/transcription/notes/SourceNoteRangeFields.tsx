@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useId, useRef } from "react";
+import { useRef } from "react";
 import type { SourceView } from "../../../../shared/api.ts";
 import { Button, IconButton } from "../../../ui/index.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
@@ -27,15 +27,14 @@ interface SourceNoteRangeFieldsProps {
  * nothing is heard: the buttons are off and a sentence says why.
  */
 export function SourceNoteRangeFields(props: SourceNoteRangeFieldsProps) {
-  const labelId = useId();
   const isOriginalMissing = props.source.file === "missing";
   return (
-    <div role="group" aria-labelledby={labelId} className={styles.sourceNoteRangeFields}>
-      <span id={labelId} className={styles.label}>
+    <fieldset className={styles.sourceNoteRangeFields}>
+      <legend className={styles.label}>
         <Trans comment="Label in front of the two buttons that set from where to where in the recording a work note applies">
           Zeitspanne
         </Trans>
-      </span>
+      </legend>
       <SourceNoteRangeStart {...props} isDisabled={isOriginalMissing} />
       <SourceNoteRangeEnd {...props} isDisabled={isOriginalMissing || props.sourceNoteRange.fromMediaMs === null} />
       {isOriginalMissing && (
@@ -45,7 +44,7 @@ export function SourceNoteRangeFields(props: SourceNoteRangeFieldsProps) {
           </Trans>
         </p>
       )}
-    </div>
+    </fieldset>
   );
 }
 

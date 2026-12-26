@@ -4,7 +4,7 @@
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
-import { useEffect } from "react";
+import { Fragment, useEffect } from "react";
 import type { ProjectInfo } from "../../shared/api.ts";
 import { formatDate } from "../i18n/index.ts";
 import { getHighlightedParts } from "../platform/index.ts";
@@ -112,14 +112,14 @@ function HitGroupHeading(props: {
           </>
         )}
       </span>
-      <span className={styles.count}>
+      <small className={styles.count}>
         <Plural
           comment="Search: beside a session's name above its hits; #: how many hits it has"
           value={groupHitCount}
           one="# Treffer"
           other="# Treffer"
         />
-      </span>
+      </small>
     </div>
   );
 }
@@ -148,14 +148,18 @@ function HitRow(props: {
       onPointerMove={() => props.isActive || props.onActivate()}
       onClick={props.onPick}
     >
-      <span className={styles.kind}>{hit.label}</span>
+      <b className={styles.kind}>{hit.label}</b>
       <span className={styles.plainTime}>
         {plainTimeString === null ? "–" : <time dateTime={plainTimeString}>{plainTimeString}</time>}
       </span>
       <span className={styles.text}>
-        {hit.speaker && <span className={styles.speaker}>{hit.speaker}</span>}
+        {hit.speaker && <b className={styles.speaker}>{hit.speaker}</b>}
         {getHighlightedParts(hit.text, props.searchedQuery).map((textPart, partIndex) =>
-          textPart.hit ? <mark key={partIndex}>{textPart.text}</mark> : <span key={partIndex}>{textPart.text}</span>,
+          textPart.hit ? (
+            <mark key={partIndex}>{textPart.text}</mark>
+          ) : (
+            <Fragment key={partIndex}>{textPart.text}</Fragment>
+          ),
         )}
       </span>
     </div>

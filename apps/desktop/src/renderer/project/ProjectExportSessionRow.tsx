@@ -56,7 +56,7 @@ export function ProjectExportSessionRow(props: {
         <strong className={styles.title}>
           <time dateTime={plainDateString}>{formatDay(plainDateString, i18n.locale)}</time> {title}
         </strong>{" "}
-        <span className={styles.state}>
+        <small className={styles.state}>
           {i18n._(
             exportState === "empty"
               ? NOTHING_TO_EXPORT_TEXT[nothingToExportReason ?? "noMaterial"]
@@ -81,11 +81,11 @@ export function ProjectExportSessionRow(props: {
               </Trans>
             </>
           )}
-        </span>
+        </small>
       </Checkbox>
-      <span className={styles.size}>
+      <small className={styles.size}>
         {isSessionChoosable(props.session) && sizeBytes !== null ? formatExportSize(sizeBytes, i18n.locale) : "–"}
-      </span>
+      </small>
     </li>
   );
 }

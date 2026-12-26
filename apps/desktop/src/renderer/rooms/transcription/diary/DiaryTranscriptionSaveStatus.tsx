@@ -40,9 +40,9 @@ export function DiaryTranscriptionSaveStatus(props: DiaryTranscriptionSaveStatus
     );
   if (props.hasUnsavedChange || saveQueue.savingStatus === "saving")
     return (
-      <span className={styles.diaryTranscriptionSaveStatus}>
+      <small className={styles.diaryTranscriptionSaveStatus}>
         <Trans comment="Status in the diary transcription sheet while the typed text is being saved">Speichert…</Trans>
-      </span>
+      </small>
     );
   return (
     <SavedMark savedAt={saveQueue.savedAt} isShown={saveQueue.savingStatus === "saved" || props.hasSavedContent} />

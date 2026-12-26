@@ -67,7 +67,7 @@ export function Segmented<T extends string>(props: SegmentedProps<T>) {
           <span className={styles.label} data-text={option.label}>
             {option.label}
           </span>
-          {option.count !== undefined && <span className={styles.count}>{option.count}</span>}
+          {option.count !== undefined && <small className={styles.count}>{option.count}</small>}
         </label>
       ))}
     </div>
@@ -121,7 +121,7 @@ export function SegmentedLink({ label, count, isCurrent, className, ...anchorPro
       <span className={styles.label} data-text={label}>
         {label}
       </span>
-      {count !== undefined && <span className={styles.count}>{count}</span>}
+      {count !== undefined && <small className={styles.count}>{count}</small>}
     </a>
   );
 }

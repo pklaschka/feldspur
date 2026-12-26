@@ -13,11 +13,21 @@
     text-align: start;
   }
 
+  .shortText {
+    display: block;
+  }
+
   .fileName {
-    font-weight: var(--weight-normal);
+    user-select: none;
+  }
+
+  /* A warning by its words; the card draws all but the label alike. */
+  .uncertainPlacement {
+    font-weight: inherit;
   }
 
   .hint {
+    font-size: inherit;
     opacity: 0.75;
   }
 }

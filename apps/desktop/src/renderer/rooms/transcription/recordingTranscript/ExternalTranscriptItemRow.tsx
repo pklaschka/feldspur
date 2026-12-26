@@ -112,10 +112,12 @@ function ExternalTranscriptItemCells(props: {
 }) {
   return (
     <>
+      {/* plain: the first column of the row; the `<time>` stands in it while the point is a time of day */}
       <span className={styles.time}>{props.time}</span>
       <b className={styles.label} data-kind={props.sourceKind}>
         {props.label}
       </b>
+      {/* plain: the last column of the row, whose link says what it leads to */}
       <span className={styles.text}>{props.text}</span>
     </>
   );

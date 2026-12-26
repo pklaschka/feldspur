@@ -83,10 +83,17 @@ function ItemSummary({ timelineItem }: { timelineItem: TimelineItem }) {
   const durationText = formatDurationDigits(endPlainDateTimeMs - startPlainDateTimeMs);
   return (
     <span className={styles.timelineItemHoverCard}>
-      <strong>
-        {timelineItem.kind === "diaryEntry" ? timelineItem.diaryEntry.label : timelineItem.source.label}
-        {timelineItem.kind !== "diaryEntry" && <span className={styles.fileName}> {timelineItem.source.fileName}</span>}
-      </strong>
+      <span>
+        <strong>
+          {timelineItem.kind === "diaryEntry" ? timelineItem.diaryEntry.label : timelineItem.source.label}
+        </strong>
+        {timelineItem.kind !== "diaryEntry" && (
+          <>
+            {" "}
+            <code className={styles.fileName}>{timelineItem.source.fileName}</code>
+          </>
+        )}
+      </span>
       <span>
         {timelineItem.kind === "moment" ? (
           <time dateTime={startPlainTimeString}>{startPlainTimeString}</time>
@@ -98,16 +105,17 @@ function ItemSummary({ timelineItem }: { timelineItem: TimelineItem }) {
         )}
       </span>
       {timelineItem.kind === "diaryEntry" && timelineItem.diaryEntry.shortText && (
-        <span>{timelineItem.diaryEntry.shortText}</span>
+        // plain: the entry in short, a line of the card; as a tooltip the card may hold no paragraph
+        <span className={styles.shortText}>{timelineItem.diaryEntry.shortText}</span>
       )}
       {timelineItem.source && isPlacementUncertain(timelineItem.source) && (
-        <span>
+        <strong className={styles.uncertainPlacement}>
           <Trans comment="On the card of an item of the time axis whose position is uncertain or contradicted">
             Lage ist zu prüfen
           </Trans>
-        </span>
+        </strong>
       )}
-      <span className={styles.hint}>{i18n._(OPEN_HINT[getOpenAction(timelineItem)])}</span>
+      <small className={styles.hint}>{i18n._(OPEN_HINT[getOpenAction(timelineItem)])}</small>
     </span>
   );
 }

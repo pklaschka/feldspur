@@ -35,11 +35,11 @@ export function DiaryTranscriptionFooter(props: DiaryTranscriptionFooterProps) {
       ) : (
         props.upcomingDiaryEntries.length > 0 && (
           <p className={styles.upcoming}>
-            <span className={styles.muted}>
+            <small className={styles.lead}>
               <Trans comment="Label below the diary transcription sheet, before the next two diary entries or context items in the order of typing up">
                 Danach:
               </Trans>
-            </span>
+            </small>
             {props.upcomingDiaryEntries.map((diaryEntry) => (
               <SubjectLink
                 key={diaryEntry.id}
@@ -59,11 +59,9 @@ export function DiaryTranscriptionFooter(props: DiaryTranscriptionFooterProps) {
       )}
       {props.onEditOnTimeline && (
         <p className={styles.timeline}>
-          <span className={styles.muted}>
-            <Trans comment="Question below the diary transcription sheet, before the link “Auf der Zeitachse ändern”">
-              Stimmt eine Uhrzeit oder ein Rahmen nicht?
-            </Trans>
-          </span>
+          <Trans comment="Question below the diary transcription sheet, before the link “Auf der Zeitachse ändern”">
+            Stimmt eine Uhrzeit oder ein Rahmen nicht?
+          </Trans>
           <LinkButton onClick={props.onEditOnTimeline}>
             <Trans comment="Link below the diary transcription sheet: saves the text and opens this diary entry in the room “Zeitachse”, where its time and frame can be changed; from there a link leads back">
               Auf der Zeitachse ändern

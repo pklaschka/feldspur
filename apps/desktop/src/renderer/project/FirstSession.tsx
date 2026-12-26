@@ -56,6 +56,7 @@ function HeadPreview(props: { draft: NewSessionInput; rooms: readonly RoomOutloo
     <Sheet
       className={styles.preview}
       heading={
+        /* plain: the heading around it says what it is; this only draws it quieter than other headings */
         <span className={styles.previewHeading}>
           <Trans comment="Heading of the preview next to the form for the first session">
             So steht der Einsatz dann oben
@@ -71,12 +72,12 @@ function HeadPreview(props: { draft: NewSessionInput; rooms: readonly RoomOutloo
             t({ comment: "Preview: stands where the date will be", message: "Datum" })
           )}
         </span>
-        <span className={styles.name} data-pending={!title || undefined}>
+        <strong className={styles.name} data-pending={!title || undefined}>
           {title || t({ comment: "Preview: stands where the session's name will be", message: "Name" })}
-        </span>
-        <span className={styles.place}>
+        </strong>
+        <p className={styles.place}>
           {place || t({ comment: "Preview: stands where the place will be", message: "Ort" })}
-        </span>
+        </p>
       </div>
       <p className={styles.ahead}>
         <Trans>Danach führen fünf Räume durch den Einsatz</Trans>
@@ -84,11 +85,11 @@ function HeadPreview(props: { draft: NewSessionInput; rooms: readonly RoomOutloo
       <ol className={styles.rooms}>
         {props.rooms.map((room, index) => (
           <li key={room.name}>
+            {/* plain: the number of the entry, drawn in a column of its own; the `<ol>` counts, but shows no markers */}
             <span className={styles.number}>{index + 1}</span>
-            <span>
-              <span className={styles.room}>{room.name}</span>
-              <span className={styles.what}> · {room.workSummary}</span>
-            </span>
+            <p className={styles.roomOutlook}>
+              <strong className={styles.room}>{room.name}</strong> · {room.workSummary}
+            </p>
           </li>
         ))}
       </ol>

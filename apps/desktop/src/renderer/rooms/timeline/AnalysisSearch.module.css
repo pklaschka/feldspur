@@ -24,12 +24,15 @@
 
   /* “aus den Tonspuren”: left out where the task panel is narrow, so the button reads “Vorschläge suchen”. */
   .detail {
+    font-size: inherit;
+
     @container (inline-size < 52rem) {
       display: none;
     }
   }
 
   .fileName {
+    user-select: none;
     color: var(--muted);
   }
 

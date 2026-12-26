@@ -42,11 +42,11 @@ export function PreviousPhotoSubjectOffers(props: PreviousPhotoSubjectOffersProp
               message: `Mit ${previousLabel} stapeln`,
             })}
           </Button>
-          <span className={styles.explanation}>
+          <small className={styles.explanation}>
             <Trans comment="Beside the button “Mit F-002 stapeln”: when to use it, and what it leads to; a subject (= “Motiv”) is what counts once">
               zeigt dasselbe: ein Motiv, eine Beschreibung
             </Trans>
-          </span>
+          </small>
         </div>
       )}
       {isTakeOverOffered && (
@@ -58,9 +58,9 @@ export function PreviousPhotoSubjectOffers(props: PreviousPhotoSubjectOffersProp
               message: `Beschreibung von ${previousLabel} übernehmen`,
             })}
           </Button>
-          <span className={styles.explanation} title={imageDescription}>
+          <small className={styles.explanation} title={imageDescription}>
             {imageDescription}
-          </span>
+          </small>
         </div>
       )}
     </div>

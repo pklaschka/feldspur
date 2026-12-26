@@ -199,8 +199,8 @@ export function MontageVideoSettings(props: MontageVideoSettingsProps) {
   const isRealtime = projectExportDefaults.realtime || !props.formsEpisodes;
   return (
     <section className={styles.montageVideoSettings}>
-      <p className={styles.summary}>
-        <span id={summaryId}>{formatMontageVideoSettings(projectExportDefaults, isRealtime, i18n)}</span>
+      <div className={styles.summary}>
+        <p id={summaryId}>{formatMontageVideoSettings(projectExportDefaults, isRealtime, i18n)}</p>
         <LinkButton
           aria-expanded={isOpenedByChange}
           aria-controls={settingsId}
@@ -216,7 +216,7 @@ export function MontageVideoSettings(props: MontageVideoSettingsProps) {
             </Trans>
           )}
         </LinkButton>
-      </p>
+      </div>
       <p className={styles.appliesToAll}>
         <EstimatedSize montageVideoSizeBytes={props.montageVideoSizeBytes} />
         {" · "}

@@ -42,7 +42,7 @@ export function ConcurrentRecordings(props: {
     });
   };
   return (
-    <span className={styles.concurrentRecordings}>
+    <p className={styles.concurrentRecordings}>
       {t({
         comment:
           "Bar above the transcript lines, in front of the short labels (A-01, V-02) of the other recordings that run at the point heard right now",
@@ -68,6 +68,6 @@ export function ConcurrentRecordings(props: {
           </LinkButton>
         );
       })}
-    </span>
+    </p>
   );
 }

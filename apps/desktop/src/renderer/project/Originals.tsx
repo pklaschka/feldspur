@@ -171,7 +171,7 @@ function RunProgress(props: { activeRun: FileCheckRun; onCancel: () => void }) {
           <strong>
             <FileCheckRunHeadline activeRun={props.activeRun} />
           </strong>{" "}
-          {progress?.fileName && <span className={styles.fileInHand}>{progress.fileName}</span>}
+          {progress?.fileName && <code className={styles.fileInHand}>{progress.fileName}</code>}
         </p>
         {task === "checking" &&
           (cancelling ? (
@@ -248,7 +248,7 @@ function RejectedFile(props: { file: OriginalsSearch["rejected"][number] }) {
   return (
     <li>
       <Trans comment="After a search: a file of the same name that was not taken; {fileLabel}: short label, {filePath}: the file's path">
-        {fileLabel}: <span className={styles.rejectedFilePath}>{filePath}</span> nicht übernommen.
+        {fileLabel}: <code className={styles.rejectedFilePath}>{filePath}</code> nicht übernommen.
       </Trans>{" "}
       {i18n._(getMismatchText(reason))}
     </li>

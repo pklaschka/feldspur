@@ -17,10 +17,13 @@
   /* Pushed to the right end; alone on its line it stays there. */
   .timeline {
     margin-inline-start: auto;
+    color: var(--muted);
   }
 
-  .muted {
+  /* “Danach:” in front of the next photo subject. */
+  .lead {
     color: var(--muted);
+    font-size: inherit;
   }
 
   .label {

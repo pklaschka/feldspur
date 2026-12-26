@@ -15,7 +15,7 @@ export function Tile(props: { label: string; children: ReactNode }) {
   return (
     <li className={styles.tile}>
       {props.children}
-      <span className={styles.name}>{props.label}</span>
+      <p className={styles.name}>{props.label}</p>
     </li>
   );
 }

@@ -5561,8 +5561,8 @@ msgstr "checked"
 
 #. While collecting; {fileName}: name of the file being read right now
 #: apps/desktop/src/renderer/rooms/material/Collecting.tsx
-msgid "gerade {fileName}"
-msgstr "now {fileName}"
+msgid "gerade <0>{fileName}</0>"
+msgstr "now <0>{fileName}</0>"
 
 #. At the end of a row in the list of decision points: this decision point is shown in the sidebar right now
 #: apps/desktop/src/renderer/rooms/timeline/decisions/rows/RowActions.tsx

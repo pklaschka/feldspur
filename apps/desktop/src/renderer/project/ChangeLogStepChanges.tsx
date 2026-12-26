@@ -64,7 +64,7 @@ function ChangeItem(props: { change: ChangeEntry }) {
     <li>
       <p className={styles.changedRow}>
         {formatRowChange(change, i18n)}
-        <span className={styles.rowKey}>#{change.rowKey}</span>
+        <small className={styles.rowKey}>#{change.rowKey}</small>
       </p>
       {fieldChanges.length > 0 && (
         <dl className={styles.changedFields}>

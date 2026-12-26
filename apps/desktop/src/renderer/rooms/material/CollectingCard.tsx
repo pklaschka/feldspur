@@ -33,16 +33,17 @@ export function CollectingCard(props: { sessions: ProjectInfo["sessions"] }) {
       </strong>
       <span className={styles.sessionAndCount}>
         {session && (
-          <span>
+          // plain: one line of the card, which is a link as a whole; this only cuts a long name off
+          <span className={styles.session}>
             <time dateTime={session.date}>{formatDate(session.date, i18n.locale)}</time> {session.title}
           </span>
         )}
         {progress?.phase === "reading" && (
-          <span>
+          <small className={styles.readCount}>
             <Trans comment="On the card in the bar while collecting; {readCount}, {fileCount}: counts of files">
               {readCount} von {fileCount} Dateien
             </Trans>
-          </span>
+          </small>
         )}
       </span>
       <Progress label={t`Einsammeln`} value={getReadingFraction(progress)} className={styles.progressBar} />

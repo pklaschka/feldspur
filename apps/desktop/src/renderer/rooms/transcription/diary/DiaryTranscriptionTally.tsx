@@ -78,7 +78,7 @@ export function DiaryTranscriptionTally(props: { sessionView: TalliedSessionView
   return (
     <p className={styles.diaryTranscriptionTally}>
       <b className={styles.headline}>{doneHeadline}</b>
-      <span className={styles.tally}>{tallySentence}</span>
+      <small className={styles.tally}>{tallySentence}</small>
     </p>
   );
 }

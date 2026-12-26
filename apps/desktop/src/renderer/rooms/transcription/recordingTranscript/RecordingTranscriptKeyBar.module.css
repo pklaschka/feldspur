@@ -45,7 +45,7 @@
       }
 
       /* The edited line is marked in the list itself; its keys matter more than naming it again. */
-      & .keys > b {
+      & .editedTranscriptLine {
         display: none;
       }
     }

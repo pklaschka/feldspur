@@ -32,6 +32,10 @@
     }
   }
 
+  .label {
+    min-inline-size: 0;
+  }
+
   .summary {
     margin-inline-start: auto;
     color: var(--muted);

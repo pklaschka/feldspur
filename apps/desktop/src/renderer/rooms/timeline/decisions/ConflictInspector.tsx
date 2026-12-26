@@ -65,9 +65,9 @@ export function ConflictInspector({ decisionPoint, sessionView, onClose }: Confl
         <strong className={styles.label} data-kind={source.kind}>
           {source.label}
         </strong>
-        <span className={styles.fileName} title={source.fileName}>
+        <code className={styles.fileName} title={source.fileName}>
           {source.fileName}
-        </span>
+        </code>
         <CommandIconButton command={TIMELINE_COMMANDS.closeFileInspector} icon="close" variant="ghost" size="sm" />
       </div>
       {decisionPoint.kind === "decided" ? (

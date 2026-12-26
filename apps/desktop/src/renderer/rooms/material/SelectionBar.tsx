@@ -249,7 +249,7 @@ function DragPicture(props: { sources: readonly SourceView[] }) {
         one="# Datei"
         other="# Dateien"
       />
-      <span>{shownLabels.join(", ")}</span>
+      <small className={styles.shownLabels}>{shownLabels.join(", ")}</small>
     </p>
   );
 }

@@ -59,11 +59,11 @@ export function DecisionPointFilters(props: {
           })
         }
       />
-      <span className={styles.order}>
+      <p className={styles.order}>
         <Trans comment="At the right end above the list of decision points: how the list is sorted">
           Größter Abstand zuerst
         </Trans>
-      </span>
+      </p>
     </div>
   );
 }

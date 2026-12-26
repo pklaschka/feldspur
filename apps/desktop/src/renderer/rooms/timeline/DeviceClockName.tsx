@@ -14,6 +14,7 @@ export function DeviceClockName({ device }: { device: DeviceView }) {
         <span className={styles.kindIcon} data-kind={device.kind}>
           <Icon name={KIND_ICON[device.kind]} />
         </span>
+        {/* plain: the header cell says what it is; this only cuts a long name off at the edge */}
         <span className={styles.label}>{device.label}</span>
       </span>
     </th>

@@ -27,7 +27,7 @@ export function TimelineDoneSummary(props: { doneCounts: TimelineDoneCounts; tak
           Die Zeitachse steht.
         </Trans>
       </strong>{" "}
-      <span className={styles.detail}>
+      <small className={styles.detail}>
         <Plural
           comment="After “Die Zeitachse steht.”: how many clocks are synced; followed by the scan pages and the decisions"
           value={syncedClockCount}
@@ -46,7 +46,7 @@ export function TimelineDoneSummary(props: { doneCounts: TimelineDoneCounts; tak
           one="# Punkt entschieden."
           other="# Punkte entschieden."
         />
-      </span>
+      </small>
     </p>
   );
 }

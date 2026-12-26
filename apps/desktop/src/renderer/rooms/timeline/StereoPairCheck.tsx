@@ -137,10 +137,8 @@ function EarLine({ recording, ear }: { recording: StereoPairSide; ear: keyof Ste
   const { i18n } = useLingui();
   return (
     <li className={styles.ear}>
-      <span>
-        {recording.label} · {recording.deviceLabel}
-      </span>
-      <span className={styles.side}>{i18n._(EAR_TEXTS[ear])}</span>
+      {recording.label} · {recording.deviceLabel}
+      <small className={styles.side}>{i18n._(EAR_TEXTS[ear])}</small>
     </li>
   );
 }

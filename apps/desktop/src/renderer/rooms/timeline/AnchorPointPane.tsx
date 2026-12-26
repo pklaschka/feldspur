@@ -24,12 +24,16 @@ export function AnchorPointPane({ anchorPointKind, heading, controls, file, time
   return (
     <section className={styles.anchorPointPane}>
       <h3 className={styles.heading}>
+        {/* plain: the number of the step, part of the heading; it only steps back behind the words */}
         <span className={styles.stepNumber}>{ANCHOR_POINT_KINDS[anchorPointKind].stepNumber}</span>
         {heading}
       </h3>
       {controls && <div className={styles.controls}>{controls}</div>}
       <div className={styles.body}>
-        {file && <div className={styles.file}>{file}</div>}
+        {file && (
+          // plain: `file` is a picture or a waveform with its controls, not text
+          <div className={styles.file}>{file}</div>
+        )}
         <p className={styles.timeAtPoint}>{timeAtPoint}</p>
       </div>
     </section>

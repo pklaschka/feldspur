@@ -212,6 +212,7 @@ function AxisRow(props: { axis: Axis }) {
           // At the edges flush with the track, so the hour does not stick out of the sheet.
           const edge = hourAxisPercent <= 0 ? "start" : hourAxisPercent >= 100 ? "end" : undefined;
           return (
+            // plain: hours since the start of the day, which run on past midnight (“+1 02:00”); `<time>` has no such time
             <span
               key={tick}
               className={styles.hourLabel}
@@ -243,11 +244,9 @@ function Saved(props: { path: string | null }) {
     <p role="status" className={path ? styles.savedStatus : undefined} data-visually-hidden={!path || undefined}>
       {path && (
         <>
-          <span>
-            <Trans comment="Field calendar: after saving the graphic; {fileName}: its file name">
-              Gespeichert als {fileName}
-            </Trans>
-          </span>
+          <Trans comment="Field calendar: after saving the graphic; {fileName}: its file name">
+            Gespeichert als {fileName}
+          </Trans>
           <Button size="sm" variant="ghost" onClick={() => platform.showInFolder(path).catch(showErrorToast)}>
             <Trans comment="Button: shows the saved file in the system's file manager">Im Ordner zeigen</Trans>
           </Button>
@@ -262,14 +261,14 @@ function PlaceHeading({ place, sessionCount }: { place: string; sessionCount: nu
   return (
     <li className={styles.placeHeading}>
       {place || <Trans comment="Field calendar: caption of the sessions without a place">Ohne Ort</Trans>}
-      <span className={styles.placeSessionCount}>
+      <small className={styles.placeSessionCount}>
         <Plural
           comment="Field calendar: number of sessions at this place"
           value={sessionCount}
           one="# Einsatz"
           other="# Einsätze"
         />
-      </span>
+      </small>
     </li>
   );
 }

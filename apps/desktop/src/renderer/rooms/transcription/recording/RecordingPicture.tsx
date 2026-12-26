@@ -94,7 +94,7 @@ function PositionText({ source, player }: RecordingPictureProps) {
       <strong className={styles.leading}>
         <time dateTime={plainTimeString}>{plainTimeString}</time>
       </strong>{" "}
-      <span>{pointInFile}</span>
+      {pointInFile}
     </>
   );
 }

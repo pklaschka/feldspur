@@ -1064,15 +1064,23 @@ const rules = {
     create(context) {
       if (!inRenderer(context)) return {};
       const sourceCode = context.sourceCode ?? context.getSourceCode();
+      /** The macros of Lingui the file imports; `ui` has a `Select` of its own, which is a control. */
+      const macroNames = new Set();
+      /** The constants of the file that hold elements (`const rowContent = (<>…</>)`). */
+      const elementNames = new Set();
       /** Content that is text or may be: what an expression holds is not known here, only that it is no element. */
       const isText = (child) => {
         if (child.type === "JSXText") return child.value.trim() !== "";
-        if (child.type === "JSXElement") return MACRO_ELEMENTS.has(child.openingElement.name.name);
+        if (child.type === "JSXElement") return macroNames.has(child.openingElement.name.name);
         return child.type === "JSXExpressionContainer" && !holdsElements(child.expression);
       };
       const holdsElements = (expression) =>
         expression.type === "JSXEmptyExpression" ||
-        /(?:^|\.)(?:children|icon)$/.test(sourceCode.getText(expression)) ||
+        // `{" "}` only parts what stands beside it.
+        (expression.type === "Literal" && String(expression.value).trim() === "") ||
+        elementNames.has(expression.name) ||
+        // Slots a caller fills with elements; `actions` and `controls` are buttons and other controls.
+        /(?:^|\.)(?:children|icon|actions?|controls)$/.test(sourceCode.getText(expression)) ||
         /<[A-Za-z>]/.test(sourceCode.getText(expression)) ||
         /^render[A-Z]/.test(expression.callee?.name ?? "");
       /** `{/* plain: … *\/}` as the sibling before the element, or a comment right above it. */
@@ -1088,15 +1096,44 @@ const rules = {
           /\/[/*]\s*plain:\s*\S/.test(sourceCode.getText(before))
         );
       };
+      const hasAttribute = (node, names) =>
+        node.openingElement.attributes.some((attribute) => names.includes(attribute.name?.name));
+      const isInlineText = (node) =>
+        node.type === "JSXElement" && node.openingElement.name.name === "span" && node.children.some(isText);
+      /**
+       * The words of a control, held apart from its icon, its radio button or its edge: the control says what they are.
+       * Only a `<span>` directly in it, with a class that names it, and only one: a second text (a count, a remark) has
+       * to say what it is.
+       */
+      const isWordsOfControl = (node) => {
+        const { parent } = node;
+        if (!isInlineText(node) || !hasAttribute(node, ["className"])) return false;
+        // `{label && <span>…</span>}` stands in the control as well.
+        const holder =
+          parent.type === "LogicalExpression" && parent.parent.type === "JSXExpressionContainer"
+            ? parent.parent.parent
+            : parent;
+        if (holder.type !== "JSXElement" || !CONTROL_ELEMENTS.has(holder.openingElement.name.name)) return false;
+        const inlineTextCount = holder.children.filter((child) => {
+          const { expression } = child;
+          return isInlineText(expression?.type === "LogicalExpression" ? expression.right : child);
+        }).length;
+        return inlineTextCount === 1;
+      };
       return {
+        ImportDeclaration(node) {
+          if (!String(node.source.value).startsWith("@lingui/")) return;
+          for (const { local } of node.specifiers) if (MACRO_ELEMENTS.has(local.name)) macroNames.add(local.name);
+        },
+        VariableDeclarator(node) {
+          if (["JSXElement", "JSXFragment"].includes(node.init?.type)) elementNames.add(node.id.name);
+        },
         JSXElement(node) {
           const tag = node.openingElement.name.name;
           if ((tag !== "div" && tag !== "span") || !node.children.some(isText)) return;
           // Read out only, or for the eye only: neither has an element of its own.
-          const isForOneSense = node.openingElement.attributes.some((attribute) =>
-            ["data-visually-hidden", "aria-hidden"].includes(attribute.name?.name),
-          );
-          if (isForOneSense || isPlainOnPurpose(node)) return;
+          if (hasAttribute(node, ["data-visually-hidden", "aria-hidden"])) return;
+          if (isWordsOfControl(node) || isPlainOnPurpose(node)) return;
           context.report({
             node: node.openingElement,
             message: `\`<${tag}>\` with text or a value in it. Look for the element that says what the text is: \`<p>\` for a sentence, \`<strong>\` for what stands out, \`<time>\` for a time, \`<li>\`, \`<dt>\`/\`<dd>\`, \`<small>\`, \`<output>\`. If it only serves the look and none fits, say so right above it: \`{/* plain: <why> */}\` (AGENTS.md, “Elemente nach ihrer Bedeutung”).`,
@@ -1140,6 +1177,9 @@ const TAKEN_APART = /(Props|Options|Params|Input)$/;
 
 /** Lingui macros in which text may appear. */
 const MACRO_ELEMENTS = new Set(["Trans", "Plural", "Select", "SelectOrdinal"]);
+
+/** Elements and components of `ui` and the router that are a control as a whole, with their words inside. */
+const CONTROL_ELEMENTS = new Set(["button", "a", "label", "summary", "Button", "Link", "LinkButton", "ListRowLink"]);
 
 /** Attributes whose value people read or hear. */
 const TEXT_ATTRIBUTES = new Set([

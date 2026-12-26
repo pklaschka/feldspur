@@ -40,26 +40,24 @@
   }
 
   .nextAction {
+    font-weight: var(--weight-strong);
+
     &[data-next-action="write"] {
       color: var(--accent);
-      font-weight: var(--weight-strong);
     }
 
     /* The next export deletes the file: the row warns. */
     &[data-next-action="remove"] {
       color: var(--warn);
-      font-weight: var(--weight-strong);
     }
   }
 
   /* What became of a file of a stopped export: the tick stands in the line of the text. */
-  .outcome {
-    & > svg {
-      display: inline-block;
-      margin-inline-end: var(--space-1);
-      vertical-align: text-bottom;
-      color: var(--good);
-    }
+  .writtenIcon {
+    display: inline-block;
+    margin-inline-end: var(--space-1);
+    vertical-align: text-bottom;
+    color: var(--good);
   }
 
   .failedToWrite {

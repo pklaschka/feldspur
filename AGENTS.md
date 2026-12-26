@@ -499,7 +499,9 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   Hervorgehobene, `<time dateTime>` für Datum und Uhrzeit. `<div>`/`<span>` bleiben nur für Anordnung oder Aussehen,
   und mit `role` nur, wo kein Element passt (dann mit Grund am Code). (#359) `feldspur/semantic-elements` meldet `<div>`
   und `<span>`, in denen direkt Text oder ein Wert steht; passt wirklich kein Element, steht `{/* plain: <Grund> */}`
-  davor. Text nur für Screenreader oder nur fürs Auge ist ausgenommen.
+  davor, und hat er Stile, nennt seine Klasse, welcher `<span>` es ist. Text nur für Screenreader oder nur fürs Auge ist ausgenommen,
+  ebenso die Worte eines Bedienelements: ein `<span>` mit Klasse direkt in `<button>`, `<label>`, `<a>` oder
+  `<summary>`. Ein zweiter Text darin (Anzahl, Bemerkung) sagt wieder selbst, was er ist, meist `<small>`.
 - **Eine Spalte wächst nicht mit fremdem Text.** Spalten für beliebigen Inhalt sind `minmax(0, 1fr)`, Text mit
   Pfaden oder Adressen bricht mit `overflow-wrap: anywhere`. Sonst schiebt eine lange Fehlermeldung ihr Formular
   unter die Spalte daneben (Galerie „Übersicht ohne Einsätze“, Regel in `styles/README.md`).

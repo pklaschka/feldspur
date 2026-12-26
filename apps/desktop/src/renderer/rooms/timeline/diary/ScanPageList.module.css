@@ -110,6 +110,7 @@
   }
 
   .status {
+    font-size: inherit;
     color: var(--muted);
   }
 

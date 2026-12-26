@@ -75,11 +75,9 @@ function PresentResearcher(props: {
   const { researcherName, researcherShortLabel } = props;
   return (
     <li className={styles.presentResearcherChip}>
-      <span>
-        <Trans comment="Session details: a researcher who was present; {researcherShortLabel}: short label such as “TA”, {researcherName}: name">
-          {researcherShortLabel} · {researcherName}
-        </Trans>
-      </span>
+      <Trans comment="Session details: a researcher who was present; {researcherShortLabel}: short label such as “TA”, {researcherName}: name">
+        {researcherShortLabel} · {researcherName}
+      </Trans>
       <button
         type="button"
         aria-label={t({

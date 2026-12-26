@@ -105,7 +105,7 @@ export function RadioGroup<T extends string>(props: RadioGroupProps<T>) {
           />
           <span className={styles.text}>
             {option.label}
-            {option.description && <span className={styles.description}>{option.description}</span>}
+            {option.description && <small className={styles.description}>{option.description}</small>}
           </span>
         </label>
       ))}

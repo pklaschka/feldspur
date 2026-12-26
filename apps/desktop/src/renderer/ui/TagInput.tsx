@@ -39,6 +39,7 @@ function Tag({ tagText, onRemove }: { tagText: string; onRemove: () => void }) {
   const { t } = useLingui();
   return (
     <span className={styles.tag}>
+      {/* plain: only cuts a long tag off; the tag around it is the thing itself */}
       <span className={styles.text}>{tagText}</span>
       <button
         type="button"

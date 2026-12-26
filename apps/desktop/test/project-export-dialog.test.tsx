@@ -189,7 +189,7 @@ describe("the dialog “Alle Einsätze ausgeben”", () => {
       "Aus den Ordnern der Einsätze löscht Feldspur die Dateien, die in den Vorgaben kein Häkchen mehr haben (2,1 GB).",
     );
     // And: each session says its own part
-    const getStates = () => getRows().map((row) => normalizeSpaces(row.querySelector("strong + span")!.textContent));
+    const getStates = () => getRows().map((row) => normalizeSpaces(row.querySelector("strong + small")!.textContent));
     expect(getStates()).toEqual([
       "Ausgabe veraltet · löscht 1 GB an Dateien ohne Häkchen",
       "Ausgabe veraltet · löscht 1,1 GB an Dateien ohne Häkchen",

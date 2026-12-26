@@ -210,6 +210,7 @@ function LookbackField(props: { draft: SessionDetailsDraft; isFieldLeft: boolean
       error={isWrong && <Trans>Trag eine Zahl von 0 bis 1440 Minuten ein.</Trans>}
       hint={<Trans>So viele Minuten vor der notierten Uhrzeit beginnt, worauf sich ein Eintrag bezieht.</Trans>}
     >
+      {/* plain: holds the number field and its unit side by side; no element says “unit” */}
       <span className={styles.minutesUnit}>
         <TextInput
           inputMode="decimal"

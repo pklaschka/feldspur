@@ -35,7 +35,7 @@ export function RecordingTranscriptKeyBar(props: {
   const allKeys = useCommandInfo(HELP_COMMANDS.keys);
   return (
     <div className={styles.recordingTranscriptKeyBar}>
-      <div className={styles.keys}>
+      <ul className={styles.keys}>
         {editedTranscriptLine ? (
           <EditedTranscriptLineKeys
             source={props.source}
@@ -43,14 +43,14 @@ export function RecordingTranscriptKeyBar(props: {
           />
         ) : (
           <>
-            <span>
+            <li>
               <CommandKey command={TRANSCRIPTION_COMMANDS.togglePlayback} />{" "}
               {t({
                 comment: "Key bar below the transcript, behind the key Esc: what it does while transcribing",
                 message: "Abspielen, Anhalten",
               })}
-            </span>
-            <span>
+            </li>
+            <li>
               <CommandKey command={TRANSCRIPTION_COMMANDS.skipBack} />{" "}
               <CommandKey command={TRANSCRIPTION_COMMANDS.skipForward} />{" "}
               {t({
@@ -58,20 +58,20 @@ export function RecordingTranscriptKeyBar(props: {
                   "Key bar below the transcript, behind the keys F8 and F9: they move the playback 5 seconds back and on",
                 message: "5 s zurück, vor",
               })}
-            </span>
-            <span>
+            </li>
+            <li>
               <Trans comment="Key bar below the transcript; “B1:” stands for any speaker label typed in front of a sentence, shown like a key">
                 <Kbd>B1:</Kbd> vorweg tippen setzt, wer spricht
               </Trans>
-            </span>
-            <span>
+            </li>
+            <li>
               <Trans comment="Key bar below the transcript, behind “B1: vorweg tippen setzt, wer spricht”: a colon and a space alone, typed in front of a sentence, empty the speaker field, for a noise say">
                 <Kbd>:</Kbd> allein: niemand spricht
               </Trans>
-            </span>
+            </li>
           </>
         )}
-      </div>
+      </ul>
       <LinkButton className={styles.allKeys} onClick={allKeys.run} aria-keyshortcuts={allKeys.ariaKeys}>
         {allKeys.label} {allKeys.keyParts && <Kbd keys={allKeys.keyParts} />}
       </LinkButton>
@@ -85,26 +85,28 @@ function EditedTranscriptLineKeys(props: { source: SourceView; transcriptLineTim
   const { transcriptLineTime } = props;
   return (
     <>
-      <b>
-        <Trans comment="Key bar below the transcript while a transcript line is being edited; {transcriptLineTime}: the line's time, such as 10:40:25">
-          Zeile <RecordingPointTime source={props.source}>{transcriptLineTime}</RecordingPointTime> in Arbeit
-        </Trans>
-      </b>
-      <span>
+      <li className={styles.editedTranscriptLine}>
+        <b>
+          <Trans comment="Key bar below the transcript while a transcript line is being edited; {transcriptLineTime}: the line's time, such as 10:40:25">
+            Zeile <RecordingPointTime source={props.source}>{transcriptLineTime}</RecordingPointTime> in Arbeit
+          </Trans>
+        </b>
+      </li>
+      <li>
         <CommandKey command={TRANSCRIPTION_COMMANDS.splitTranscriptLine} />{" "}
         {t({
           comment: "Key bar below the transcript, behind the key that splits the edited line at the text cursor",
           message: "hier teilen",
         })}
-      </span>
-      <span>
+      </li>
+      <li>
         <CommandKey command={TRANSCRIPTION_COMMANDS.finishTranscriptLineEdit} />{" "}
         {t({
           comment:
             "Key bar below the transcript, behind the key Esc while a line is edited: stores the line and ends editing",
           message: "fertig",
         })}
-      </span>
+      </li>
     </>
   );
 }

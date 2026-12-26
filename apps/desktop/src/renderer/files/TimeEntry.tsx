@@ -177,11 +177,11 @@ function PlainTimeField(props: { value: string; onChange: (value: string) => voi
   return (
     <span className={styles.plainTimeField}>
       <PlainTimeInput data-autofocus value={props.value} onChange={props.onChange} />
-      <span className={styles.sessionDate}>
+      <small className={styles.sessionDate}>
         <Trans comment="Entering a time by hand, beside the time field: the day of the session; {sessionDateText}: a date">
           am <time dateTime={props.sessionPlainDateString}>{sessionDateText}</time>
         </Trans>
-      </span>
+      </small>
     </span>
   );
 }

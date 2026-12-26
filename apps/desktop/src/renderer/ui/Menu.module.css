@@ -125,6 +125,11 @@
     font-size: var(--text-small);
   }
 
+  .group {
+    /* A fieldset is by default at least as wide as its widest entry. */
+    min-inline-size: 0;
+  }
+
   /* The small heading of a group of entries. */
   .label {
     padding: var(--space-1) var(--space-2) var(--label-gap);

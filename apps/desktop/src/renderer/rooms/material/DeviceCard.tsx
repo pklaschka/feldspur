@@ -137,6 +137,7 @@ function DeviceFacts(props: {
       {device && <DeviceClockStatus deviceClockState={getDeviceClockState(device, props.sessionView)} />}
       <DeviceTally sources={props.ownSources} />
       {researcherLabel && (
+        // plain: a fact of its own, so the line parts it from the one before with a dot
         <span>
           <Trans comment="In a device's head; {researcherLabel}: initials or name of the researcher who carried the device">
             geführt von {researcherLabel}

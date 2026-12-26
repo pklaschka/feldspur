@@ -130,7 +130,7 @@ function Details(props: { text: string }) {
             Einzelheiten kopieren
           </Trans>
         </Button>
-        {copyOutcome && i18n._(COPY_OUTCOMES[copyOutcome].text)}
+        {copyOutcome && <p>{i18n._(COPY_OUTCOMES[copyOutcome].text)}</p>}
       </div>
     </details>
   );

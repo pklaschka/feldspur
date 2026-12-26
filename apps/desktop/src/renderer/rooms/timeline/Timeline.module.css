@@ -64,6 +64,10 @@
     font-weight: var(--weight-normal);
   }
 
+  .timesInSight {
+    white-space: nowrap;
+  }
+
   .times {
     position: relative;
     /* The last time's text must not widen the axis. */

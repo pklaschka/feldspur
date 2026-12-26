@@ -44,9 +44,7 @@ describe("help menu", () => {
       "English",
       "Feldspur zitieren",
     ]);
-    expect(document.querySelector('header [role="group"]')?.getAttribute("aria-labelledby")).toBe(
-      document.querySelector('header [role="group"] > :first-child')?.id,
-    );
+    expect(document.querySelector("header fieldset > legend")?.textContent).toBe("Sprache");
   });
 
   it.each`

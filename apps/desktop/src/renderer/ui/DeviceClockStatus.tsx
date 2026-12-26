@@ -56,6 +56,7 @@ export function DeviceClockStatus({ deviceClockState, showAnchorIcon }: DeviceCl
         </Trans>
       )}
       {anchorCount > 0 && (
+        // plain: holds the anchor and the number close together within the wider gaps of the line
         <span className={styles.anchors}>
           {showAnchorIcon ? <Icon name="anchor" /> : "·"}
           <Plural
