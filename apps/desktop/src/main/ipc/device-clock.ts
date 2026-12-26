@@ -10,7 +10,7 @@ import { handle } from "./handle.ts";
 import { handleSessionChange } from "./undoable.ts";
 import { setDeviceDateShift, setDeviceOffsetByHand, setDeviceStampMeaning } from "../device-clock.ts";
 import { clearDeviceChecks } from "../decisions.ts";
-import { placeWithTypedTimes } from "../material-date.ts";
+import { changeWithDateFromMaterial } from "../material-date.ts";
 import { getSessionView } from "../view.ts";
 import { requireStore, requireStillOpen } from "../state.ts";
 import { IPC, type FeldspurApi } from "../../shared/api.ts";
@@ -111,7 +111,9 @@ async function rereadDevice(deviceId: string): ReturnType<FeldspurApi["rereadDev
   // An empty step in the history helps nobody.
   const changed = rereadChanges(store, device.sessionId, fileMetadataList)
     ? store.history.record(`${NOTIFYING_STEP.evidenceReread}: ${device.label}`, () =>
-        placeWithTypedTimes(store, device.sessionId, () => applyReread(store, device.sessionId, fileMetadataList)),
+        changeWithDateFromMaterial(store, device.sessionId, () =>
+          applyReread(store, device.sessionId, fileMetadataList),
+        ),
       )
     : 0;
   return { sessionView: getSessionView(store, device.sessionId), changed, missing };

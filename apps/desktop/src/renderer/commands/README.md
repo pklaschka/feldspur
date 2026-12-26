@@ -40,7 +40,7 @@ gemeint ist:
 - **als Lage** (`Mod+[Digit1]`, benannt nach `KeyboardEvent.code`): die Taste an dieser Stelle. Pflicht für
   Ziffern und alle anderen Satzzeichen, weil sie je nach Layout hinter Umschalt oder AltGr liegen.
 
-`unnamedKeys` sind weitere Tasten eines Befehls, die gelten, aber nirgends genannt werden: `=` vergrößert wie `+`, weil
+`unshownKeys` sind weitere Tasten eines Befehls, die gelten, aber nirgends genannt werden: `=` vergrößert wie `+`, weil
 auf US-Tastaturen beide auf derselben Taste liegen.
 
 `defineCommands` lehnt beim Laden ab, was dagegen verstößt oder im selben Bereich doppelt belegt ist. Zwei Räume

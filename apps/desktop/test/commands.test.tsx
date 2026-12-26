@@ -82,7 +82,7 @@ describe("rules for keys", () => {
   });
 
   it("finds overlaps of a key that no label names", () => {
-    const { zoomOn } = defineCommands("rooms/d", { zoomOn: { label: msg`Größer`, keys: ["+"], unnamedKeys: ["="] } });
+    const { zoomOn } = defineCommands("rooms/d", { zoomOn: { label: msg`Größer`, keys: ["+"], unshownKeys: ["="] } });
     const { equalize } = defineCommands("app", { equalize: { label: msg`Angleichen`, keys: ["="] } });
     expect(findConflicts([zoomOn, equalize])).toEqual([{ key: "=", ids: ["rooms/d.zoomOn", "app.equalize"] }]);
   });

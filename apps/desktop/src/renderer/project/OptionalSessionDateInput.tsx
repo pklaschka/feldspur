@@ -11,7 +11,7 @@ import styles from "./OptionalSessionDateInput.module.css";
 /** Properties of `OptionalSessionDateInput`: those of `TextInput` but for its `type`, and what an empty field says. */
 interface OptionalSessionDateInputProps extends Omit<ComponentProps<typeof TextInput>, "type" | "onBlur"> {
   emptyText: string;
-  onHalfTypedChange: (isHalfTyped: boolean) => void;
+  onIsHalfTypedChange: (isHalfTyped: boolean) => void;
 }
 
 /**
@@ -21,28 +21,28 @@ interface OptionalSessionDateInputProps extends Omit<ComponentProps<typeof TextI
  * (`defaultValue`, `name`).
  *
  * A date typed only in part (“12.09.” without a year) has no value for the browser, like an empty field. So that it is
- * not taken for one, the field keeps showing it and reports it (`onHalfTypedChange`), as it is left and as its form is
- * checked (`checkValidity`); the form then shows `HalfTypedDateError` and does not send.
+ * not taken for one, the field keeps showing it and reports it (`onIsHalfTypedChange`), as it is left and as its form
+ * is checked (`checkValidity`); the form then shows `HalfTypedDateError` and does not send.
  *
  * @param props Everything `TextInput` takes except its `type`, and `emptyText`: the words in the empty field, such as
  *   “Datum: aus dem Material” where no label stands beside it.
- * @param props.onHalfTypedChange Says whether the field holds only a part of a date.
+ * @param props.onIsHalfTypedChange Says whether the field holds only a part of a date.
  */
 export function OptionalSessionDateInput(props: OptionalSessionDateInputProps) {
   const { t } = useLingui();
   const tooltipId = useId();
-  const { emptyText, onChange, onHalfTypedChange, ...inputProps } = props;
+  const { emptyText, onChange, onIsHalfTypedChange, ...inputProps } = props;
   const [isDateEmpty, setIsDateEmpty] = useState(!(props.value ?? props.defaultValue));
   const updateIsDateEmptyOnChange = (event: ChangeEvent<HTMLInputElement>) => {
     setIsDateEmpty(event.currentTarget.value === "");
-    if (event.currentTarget.value !== "") onHalfTypedChange(false);
+    if (event.currentTarget.value !== "") onIsHalfTypedChange(false);
     onChange?.(event);
   };
   // A part of a date changes no value, so no change is heard while it is typed.
   const reportHalfTyped = (event: FocusEvent<HTMLInputElement>) => {
     const { value, validity } = event.currentTarget;
     setIsDateEmpty(value === "" && !validity.badInput);
-    onHalfTypedChange(validity.badInput);
+    onIsHalfTypedChange(validity.badInput);
   };
   return (
     <span className={styles.optionalSessionDateInput}>
@@ -51,7 +51,7 @@ export function OptionalSessionDateInput(props: OptionalSessionDateInputProps) {
         type="date"
         onChange={updateIsDateEmptyOnChange}
         onBlur={reportHalfTyped}
-        onInvalid={() => onHalfTypedChange(true)}
+        onInvalid={() => onIsHalfTypedChange(true)}
         {...getTooltipProps(tooltipId, true)}
       />
       {/* Only a picture of a placeholder over the empty field: name and tooltip say the same to a screen reader. */}

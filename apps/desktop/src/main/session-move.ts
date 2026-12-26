@@ -10,7 +10,7 @@
 import { contextKey, type Device, type ProjectStore, type Source } from "@feldspur/core";
 import { defineErrors, type ErrorsOf, defineInputError, defineStateError } from "@feldspur/core/errors";
 import { dropRefsTo } from "./context.ts";
-import { placeWithTypedTimes, updateSessionDateFromMaterial } from "./material-date.ts";
+import { changeWithDateFromMaterial, updateSessionDateFromMaterial } from "./material-date.ts";
 import { getSessionOfSources } from "./sources.ts";
 
 /** Where moved files go: a session id, or `{ newTitle }` for a new session that is created for them. */
@@ -46,7 +46,7 @@ export function moveSourcesToSession(
     const duplicate = sources.find((source) => store.findSourceBySha(toSessionId, source.sha256));
     if (duplicate) throw E.alreadyThere({ fileName: duplicate.fileName });
     // Either side may lose or gain its earliest recording.
-    placeWithTypedTimes(store, toSessionId, () => {
+    changeWithDateFromMaterial(store, toSessionId, () => {
       cutTiesToStayingFiles(store, fromSessionId, toSessionId, sessionSources, movedIds);
       const targetDeviceIds = new Map<string, string>();
       for (const source of sources) {

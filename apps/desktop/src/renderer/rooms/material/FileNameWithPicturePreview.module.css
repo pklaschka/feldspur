@@ -1,6 +1,7 @@
 /*
  * The name of an image file and its larger preview (`FileNameWithPicturePreview.tsx`): `.fileNameWithPicturePreview` is
- * the name (a button) in the table, `.picturePreview` the popover in the top layer of the browser, anchored to the name.
+ * the name (a button) in the table, `.picturePreview` the popover in the top layer of the browser, anchored to the
+ * name.
  */
 @layer app {
   /* The name reads as text of the row; a dotted line says that resting on it shows something. */

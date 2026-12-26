@@ -9,7 +9,7 @@ import { material } from "./store.ts";
 const CHOSEN_FILES_DRAG_TYPE = "application/x-feldspur-chosen";
 
 /** Events that only come while nothing is dragged: the browser holds those of the pointer back during a drag. */
-const EVENTS_WITHOUT_DRAG = ["pointermove", "pointerdown"] as const;
+const POINTER_EVENTS_OUTSIDE_DRAG = ["pointermove", "pointerdown"] as const;
 
 /** Id of the element shown under the pointer while the chosen files are dragged (`SelectionBar`). */
 export const DRAG_PICTURE_ID = "material-drag-picture";
@@ -21,14 +21,14 @@ let scrollAtDragStart: { scrollArea: Element; scrollTopPx: number } | null = nul
  * Ends the drag of the chosen files when the browser never says so: a row that leaves the document while it is dragged
  * hears no `dragend`, and the devices would stay folded and out of reach. The room calls it once.
  */
-export function useEndOfLostDrag(): void {
+export function useEndLostDrag(): void {
   const isDraggingChosen = material.useValue((state) => state.isDraggingChosen);
   // Syncs listeners on the window with a drag running: the first event of the pointer says that it is over.
   useEffect(() => {
     if (!isDraggingChosen) return;
-    for (const eventType of EVENTS_WITHOUT_DRAG) window.addEventListener(eventType, endChosenDrag);
+    for (const eventType of POINTER_EVENTS_OUTSIDE_DRAG) window.addEventListener(eventType, endChosenDrag);
     return () => {
-      for (const eventType of EVENTS_WITHOUT_DRAG) window.removeEventListener(eventType, endChosenDrag);
+      for (const eventType of POINTER_EVENTS_OUTSIDE_DRAG) window.removeEventListener(eventType, endChosenDrag);
     };
   }, [isDraggingChosen]);
 }
@@ -55,7 +55,7 @@ export function startChosenDrag(event: DragEvent): void {
  */
 export function endChosenDrag(): void {
   material.send({ type: "setDraggingChosen", isDragging: false });
-  if (scrollAtDragStart) void restoreScroll(scrollAtDragStart.scrollArea, scrollAtDragStart.scrollTopPx);
+  if (scrollAtDragStart) void holdScrollUntilUnfolded(scrollAtDragStart.scrollArea, scrollAtDragStart.scrollTopPx);
   scrollAtDragStart = null;
 }
 
@@ -73,7 +73,7 @@ function findScrollArea(element: Element): Element | null {
 }
 
 /** Holds the list at a scroll position until the devices have unfolded; before that it is too short to reach it. */
-async function restoreScroll(scrollArea: Element, scrollTopPx: number): Promise<void> {
+async function holdScrollUntilUnfolded(scrollArea: Element, scrollTopPx: number): Promise<void> {
   do {
     await new Promise(requestAnimationFrame);
     scrollArea.scrollTop = scrollTopPx;

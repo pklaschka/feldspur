@@ -72,7 +72,8 @@ export function bindKeys(commands: readonly Command[], platform: KeyPlatform = g
         // A held key fires once until it is let go (`CommandInput.ignoresKeyRepeat`).
         requireReset: command.ignoresKeyRepeat === true,
         // One key may serve commands of two scopes that never apply at once (Esc in “Material” and in “Zeitachse”);
-        // `findConflicts` in `define.ts` rules out overlaps that nobody meant, and `enabled` lets only the active one run.
+        // `findConflicts` in `define.ts` rules out overlaps that nobody meant, and `enabled` lets only the active one
+        // run.
         conflictBehavior: "allow",
       }),
     ),
@@ -125,9 +126,9 @@ function isKeyHeldByOverlay(): boolean {
 }
 
 /**
- * Whether the focused element keeps this key: a bare arrow key where something moves by it (`OWN_ARROW_KEYS_PROPS`), and
- * a bare Enter anywhere but on the page itself. Whoever has a switch, a slider or a scrolling area in focus means that
- * by Enter, not a command that happens to apply; buttons and links the library leaves Enter to already.
+ * Whether the focused element keeps this key: a bare arrow key where something moves by it (`OWN_ARROW_KEYS_PROPS`),
+ * and a bare Enter anywhere but on the page itself. Whoever has a switch, a slider or a scrolling area in focus means
+ * that by Enter, not a command that happens to apply; buttons and links the library leaves Enter to already.
  */
 function isKeyHeldByFocus(key: string): boolean {
   const focusedElement = document.activeElement;

@@ -69,7 +69,7 @@
     }
   }
 
-  /* The buttons that check and collect, at the end of the filters' line; in a narrow room they wrap among themselves. */
+  /* The buttons that check and collect, at the end of the filters' line; in a narrow room they wrap by themselves. */
   .collectButtons {
     display: flex;
     flex-wrap: wrap;

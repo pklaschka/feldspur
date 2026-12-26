@@ -13,8 +13,8 @@ import styles from "./NewSessionFields.module.css";
 /**
  * Name, date and place of a session just created, as fields in its header, with the name chosen to be typed over.
  * Enter or leaving the fields saves what changed, as one step; Esc keeps the session as it was created. Either way the
- * header turns back into its plain form. While the date is typed only in part, the fields stay and say so. Shown by `SessionName` while `useSessionActions().newSessionId` names the
- * session.
+ * header turns back into its plain form. While the date is typed only in part, the fields stay and say so. Shown by
+ * `SessionName` while `useSessionActions().newSessionId` names the session.
  *
  * @param props.onFinishedByKey Called before the fields go because of Enter or Esc, so the heading that takes their
  *   place can take the focus.
@@ -60,7 +60,7 @@ export function NewSessionFields(props: { session: ProjectSession; onFinishedByK
         defaultValue={session.isDateFollowingMaterial ? "" : session.date}
         aria-invalid={isDateHalfTyped}
         aria-errormessage={isDateHalfTyped ? errorId : undefined}
-        onHalfTypedChange={setIsDateHalfTyped}
+        onIsHalfTypedChange={setIsDateHalfTyped}
         emptyText={t({
           comment:
             "New session in the header: shown in the empty date field; the date will be read from the collected files",
@@ -77,7 +77,7 @@ export function NewSessionFields(props: { session: ProjectSession; onFinishedByK
           message: "Ort, freiwillig",
         })}
       />
-      <NamingHint dateErrorId={isDateHalfTyped ? errorId : null} />
+      <NamingHintOrDateError dateErrorId={isDateHalfTyped ? errorId : null} />
     </form>
   );
 }
@@ -87,7 +87,7 @@ export function NewSessionFields(props: { session: ProjectSession; onFinishedByK
  *
  * @param props.dateErrorId Id of the error, which the date field names as its own; `null` while there is none.
  */
-function NamingHint({ dateErrorId }: { dateErrorId: string | null }) {
+function NamingHintOrDateError({ dateErrorId }: { dateErrorId: string | null }) {
   const { t } = useLingui();
   if (dateErrorId !== null) {
     return (

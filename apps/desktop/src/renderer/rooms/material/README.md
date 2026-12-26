@@ -63,7 +63,7 @@ Ergebnis einer Suche.
   Zeile ein („4 Videos zeigen“), damit jedes Gerät in Reichweite des Zeigers liegt; endet das Ziehen (abgelegt oder
   abgebrochen), klappen sie wieder auf. Die Zeilen bleiben dabei im Dokument (`inert`, Höhe 0): Eine gezogene Zeile,
   die verschwände, bekäme ihr `dragend` nie; kommt es trotzdem nicht, beendet die nächste Zeigerbewegung das Ziehen
-  (`useEndOfLostDrag`). Danach steht die Liste wieder da, wo sie beim Losziehen stand (`drag.ts`). Die Höhe läuft über `interpolate-size` (`DeviceCard.module.css`).
+  (`useEndLostDrag`). Danach steht die Liste wieder da, wo sie beim Losziehen stand (`drag.ts`). Die Höhe läuft über `interpolate-size` (`DeviceCard.module.css`).
 - Der Dateiname eines Fotos oder Bildscans zeigt das Bild größer, solange der Zeiger darauf ruht oder die Tastatur auf
   dem Auswahlkästchen der Zeile steht (`interestfor` und `popover="hint"` wie `Tooltip`). Esc schließt erst die Vorschau (`OWN_ESCAPE_PROPS`), das
   nächste hebt die Auswahl auf. Geladen wird das Bild erst, wenn die Vorschau aufgeht; fehlt das Original, gibt es

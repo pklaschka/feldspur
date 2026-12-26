@@ -43,8 +43,8 @@ interface FileChoiceProps {
   /** Ids of the chosen files. */
   chosenIds: ReadonlySet<string>;
   /**
-   * A file was clicked to be chosen, or no longer; `extendRange` (Shift) asks for everything from the file chosen last up
-   * to this one.
+   * A file was clicked to be chosen, or no longer; `extendRange` (Shift) asks for everything from the file chosen last
+   * up to this one.
    */
   onToggleChosen: (sourceId: string, extendRange: boolean) => void;
 }

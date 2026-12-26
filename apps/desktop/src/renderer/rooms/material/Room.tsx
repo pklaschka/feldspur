@@ -25,7 +25,7 @@ import { MATERIAL_COMMANDS } from "./commands.ts";
 import { FileDialogs } from "./FileDialogs.tsx";
 import { DeviceCard } from "./DeviceCard.tsx";
 import { getDeviceGroups } from "./devices.ts";
-import { useEndOfLostDrag } from "./drag.ts";
+import { useEndLostDrag } from "./drag.ts";
 import { DropZone } from "./DropZone.tsx";
 import { Empty } from "./Empty.tsx";
 import { getFileRowId } from "./FileRow.tsx";
@@ -159,7 +159,7 @@ function DeviceCards({ sessionView }: { sessionView: SessionView }) {
       onSuccess: () => material.send({ type: "chooseNone" }),
       onError: showErrorToast,
     });
-  useEndOfLostDrag();
+  useEndLostDrag();
   useScrollToNewFile(sessionView.session.id, shownSourceIds, sessionView.sources);
   useScrollToPointedFile(pointedSource?.id);
   return (

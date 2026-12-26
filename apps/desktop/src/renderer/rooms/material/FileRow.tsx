@@ -40,8 +40,8 @@ export interface FileRowProps {
   /** The file is among the chosen ones. */
   isChosen: boolean;
   /**
-   * The file was clicked to be chosen, or no longer (its box or anywhere else in the row); `extendRange` (Shift) asks for
-   * everything from the file chosen last up to this one.
+   * The file was clicked to be chosen, or no longer (its box or anywhere else in the row); `extendRange` (Shift) asks
+   * for everything from the file chosen last up to this one.
    */
   onToggleChosen: (sourceId: string, extendRange: boolean) => void;
 }
@@ -67,10 +67,11 @@ const ORIGINAL_STATE = {
 
 /**
  * One row of a device's table of files: a box to choose it, short label, file name (for a photo or an image scan with
- * a larger preview while the pointer rests on it or the keyboard is on the box, `FileNameWithPicturePreview`), length, position on the timeline,
- * what that position rests on, how the original stands, and the file's menu (`FileMenu`). A file without a time of day
- * and one whose time evidence is in conflict say so with a badge; the one without a time also offers what to do about
- * it (`UntimedLinks`). Use it inside the `<tbody>` of the table in `DeviceCard`; the columns are fixed there.
+ * a larger preview while the pointer rests on it or the keyboard is on the box, `FileNameWithPicturePreview`), length,
+ * position on the timeline, what that position rests on, how the original stands, and the file's menu (`FileMenu`). A
+ * file without a time of day and one whose time evidence is in conflict say so with a badge; the one without a time
+ * also offers what to do about it (`UntimedLinks`). Use it inside the `<tbody>` of the table in `DeviceCard`; the
+ * columns are fixed there.
  */
 export const FileRow = memo(function FileRow(props: FileRowProps) {
   const { source } = props;

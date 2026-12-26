@@ -351,8 +351,8 @@ describe("new session", () => {
     });
 
     /**
-     * Leaves the date field as Chromium does while only a part of a date stands in it: no value, and `badInput`. happy-dom
-     * does not know that state. The function returned ends it.
+     * Leaves the date field as Chromium does while only a part of a date stands in it: no value, and `badInput`.
+     * happy-dom does not know that state. The function returned ends it.
      */
     function typeHalfADate(dateInput: HTMLInputElement): (isHalfTyped: boolean) => void {
       let isHalfTyped = true;

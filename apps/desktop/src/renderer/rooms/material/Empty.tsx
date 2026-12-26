@@ -17,7 +17,8 @@ import styles from "./Empty.module.css";
 /**
  * The room “Material” of a session without files: an invitation to drop everything the day in the field produced, with
  * buttons that open the system's dialog for files or for folders, one paragraph on what happens to the files in the
- * other rooms, and below it two links (`LinksBelowInvitation`). The whole room takes dropped files (`DropZone`); this only says so.
+ * other rooms, and below it two links (`LinksBelowInvitation`). The whole room takes dropped files (`DropZone`); this
+ * only says so.
  *
  * @param props.sessionId The session the room shows; the entry without a scan is created in it.
  */

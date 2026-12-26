@@ -14,9 +14,9 @@ export const FAR_SKIP_DURATION_MS = toMilliseconds({ seconds: 10 });
 /**
  * What applies in the whole room: playing what lies under the playhead, moving the playhead by a second (← →, with
  * Shift by ten) or to a time of day (`G`), zooming the axis (as characters, so
- * that `+` and `−` work wherever the layout or the number pad has them), the legend of the axis, deleting the anchor whose card is open, closing the sidebar of the selected
- * file, and going to one of the room's tasks (`1`, `2`, `3`, in the order of the tabs; as positions, since digits lie
- * behind Shift on some layouts).
+ * that `+` and `−` work wherever the layout or the number pad has them), the legend of the axis, deleting the anchor
+ * whose card is open, closing the sidebar of the selected file, and going to one of the room's tasks (`1`, `2`, `3`, in
+ * the order of the tabs; as positions, since digits lie behind Shift on some layouts).
  */
 const ROOM_COMMANDS = defineCommands("rooms/timeline", {
   togglePlayback: {
@@ -70,7 +70,7 @@ const ROOM_COMMANDS = defineCommands("rooms/timeline", {
       message: "Zeitachse vergrößern",
     }),
     keys: ["+"],
-    unnamedKeys: ["="],
+    unshownKeys: ["="],
   },
   zoomOut: {
     label: msg({
@@ -176,7 +176,7 @@ const DIARY_COMMANDS = defineCommands("rooms/timeline/diary", {
       message: "Scan vergrößern",
     }),
     keys: ["+"],
-    unnamedKeys: ["="],
+    unshownKeys: ["="],
   },
   zoomScanPageOut: {
     label: msg({

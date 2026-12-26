@@ -5,7 +5,8 @@
  * currently open (`useCommand.ts`).
  *
  * Every key says how it is meant: as a character (`Mod+Z`, `+`: whatever key types it) or as a position
- * (`Mod+[Digit1]`, the key at this place on the keyboard, named after `KeyboardEvent.code`). `Mod` is Ctrl, on the Mac the Command key.
+ * (`Mod+[Digit1]`, the key at this place on the keyboard, named after `KeyboardEvent.code`). `Mod` is Ctrl, on the Mac
+ * the Command key.
  */
 import { createBugError } from "@feldspur/core/errors";
 import type { MessageDescriptor } from "@lingui/core";
@@ -28,7 +29,7 @@ export interface CommandInput {
    * Further keys that run the command but are named nowhere, because they only spare a hand movement: `=` beside `+`,
    * so that on a US keyboard the key that carries both works without Shift.
    */
-  unnamedKeys?: readonly string[];
+  unshownKeys?: readonly string[];
   /** Also applies while typing in a text field. If not set, text input takes precedence. */
   inInputs?: boolean;
   /**
@@ -38,9 +39,9 @@ export interface CommandInput {
    */
   ignoresKeyRepeat?: boolean;
   /**
-   * Applies while a popover is open, though the keys of the rooms wait then: for a command that acts on what the popover
-   * shows (“Anker löschen” on the card of the anchor). Without effect on a command that applies everywhere, which no
-   * popover holds back.
+   * Applies while a popover is open, though the keys of the rooms wait then: for a command that acts on what the
+   * popover shows (“Anker löschen” on the card of the anchor). Without effect on a command that applies everywhere,
+   * which no popover holds back.
    */
   appliesOverPopover?: boolean;
   /**
@@ -149,9 +150,9 @@ export function getKeysOn(command: CommandInput, platform: KeyPlatform): readonl
   return [...command.keys, ...(command.extraKeys?.[platform] ?? [])];
 }
 
-/** Every key that runs a command on one system: those of `getKeysOn` and the ones named nowhere (`unnamedKeys`). */
+/** Every key that runs a command on one system: those of `getKeysOn` and the ones named nowhere (`unshownKeys`). */
 export function getBoundKeysOn(command: CommandInput, platform: KeyPlatform): readonly string[] {
-  return [...getKeysOn(command, platform), ...(command.unnamedKeys ?? [])];
+  return [...getKeysOn(command, platform), ...(command.unshownKeys ?? [])];
 }
 
 /**
@@ -200,7 +201,7 @@ export function findConflicts(
 
 /** All keys of a command across all systems, also those named nowhere. */
 function getAllKeys(command: CommandInput): string[] {
-  return [...command.keys, ...Object.values(command.extraKeys ?? {}).flat(), ...(command.unnamedKeys ?? [])];
+  return [...command.keys, ...Object.values(command.extraKeys ?? {}).flat(), ...(command.unshownKeys ?? [])];
 }
 
 /** Modifier keys in a fixed order so that `Shift+Mod+Z` and `Mod+Shift+Z` are recognised as equal. */

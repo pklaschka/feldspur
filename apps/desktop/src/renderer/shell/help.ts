@@ -13,7 +13,9 @@ export interface KeySheetSection {
   /** The open room, a part of it (a task of “Zeitachse”), or `app`. */
   scope: CommandScope;
   heading: MessageDescriptor;
-  /** The rows in the order the commands are registered in; a row of several commands stands where its first one does. */
+  /**
+   * The rows in the order the commands are registered in; a row of several commands stands where its first one does.
+   */
   rows: readonly KeySheetRow[];
   /** What closes the section without being a row of commands; only the open room's own section has it. */
   hint?: RoomKeySheetInput["hint"];

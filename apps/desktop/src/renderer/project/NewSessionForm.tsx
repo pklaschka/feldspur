@@ -1,7 +1,8 @@
 /**
  * The form that creates the first session: name, date and place, and what sending it does. The date may stay empty:
  * Feldspur then reads it from the material, as for every later session. The overview of a project without sessions
- * (`FirstSession`) shows it; every later session is named in its own header (`NewSessionFields`). After creating, the new session opens in its first room.
+ * (`FirstSession`) shows it; every later session is named in its own header (`NewSessionFields`). After creating, the
+ * new session opens in its first room.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useNavigate } from "@tanstack/react-router";
@@ -124,7 +125,7 @@ function NewSessionFormFields(props: { form: NewSessionFormState }) {
               message: "aus dem Material",
             })}
             onChange={(event) => changeDraft({ plainDateString: event.target.value || null })}
-            onHalfTypedChange={setIsDateHalfTyped}
+            onIsHalfTypedChange={setIsDateHalfTyped}
           />
         </Field>
         <Field label={t({ comment: "New session: label of the field for the place", message: "Ort" })}>

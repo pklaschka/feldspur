@@ -23,8 +23,8 @@ const OPEN_TOOLTIP_SELECTOR = '[popover="hint"]:popover-open:not([data-own-escap
 
 /**
  * Puts the open tooltip away as Esc goes down, unless something is open that takes the key (`isEscapeHeldByOverlay`):
- * one press closes one thing. Has to hear the key before the library that binds the keys: that one looks for open popovers of any kind and
- * would leave Esc to the browser, which only closes the tooltip.
+ * one press closes one thing. Has to hear the key before the library that binds the keys: that one looks for open
+ * popovers of any kind and would leave Esc to the browser, which only closes the tooltip.
  */
 export function hideTooltipOnEscape(event: KeyboardEvent): void {
   if (event.key !== "Escape" || isEscapeHeldByOverlay()) return;

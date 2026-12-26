@@ -13,7 +13,9 @@ export interface TypedTimes {
   diaryEntries: readonly DiaryEntry[];
 }
 
-/** Every time entered by hand in the session: time evidence (see `followsSessionDate`) and noted-at times in the diary. */
+/**
+ * Every time entered by hand in the session: time evidence (see `followsSessionDate`) and noted-at times in the diary.
+ */
 export function listTypedTimes(store: ProjectStore, sessionId: Id): TypedTimes {
   return {
     evidence: store.listEvidence(sessionId).filter(followsSessionDate),

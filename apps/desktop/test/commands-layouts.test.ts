@@ -3,7 +3,8 @@
  * Layout table for keyboard shortcuts: every registered command of the app is actually pressed on eight keyboard
  * layouts and three systems (as a keyboard event through the binding in `commands/binding.ts`). The test fails if a
  * command is unreachable on a layout or a key triggers two commands at once. Two rooms may take the same key, as both
- * are never open at once (`findConflicts`); so each key is pressed with the commands of one room attached, as in the app.
+ * are never open at once (`findConflicts`); so each key is pressed with the commands of one room attached, as in the
+ * app.
  *
  * The layouts are given as what each key types without Shift, and for the signs + − = also where they are typed with
  * Shift; nothing more is needed because the registration (`commands/define.ts`) allows only letters and these signs as
