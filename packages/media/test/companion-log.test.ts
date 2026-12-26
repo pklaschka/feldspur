@@ -136,7 +136,7 @@ describe("Companion log", () => {
     );
     expect(getColumn("Art")).toEqual(
       Object.fromEntries(
-        ["Audio", "Video", "Foto", "Tagebuch", "Notiz"].map((name, index) => [sources[index]!.label, name]),
+        ["Ton", "Video", "Foto", "Tagebuch", "Notiz"].map((name, index) => [sources[index]!.label, name]),
       ),
     );
   });

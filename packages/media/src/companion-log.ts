@@ -30,7 +30,7 @@ export interface CompanionLogDetails {
 
 /** The kind of one file, in words; the methods section (`methods-table.ts`) names the kinds of many. */
 const SOURCE_KIND_NAMES = {
-  audio: "Audio",
+  audio: "Ton",
   video: "Video",
   photo: "Foto",
   diary: "Tagebuch",

@@ -110,8 +110,11 @@ export interface ExportStatus {
  * 9: the companion log goes into the hash as it is written, with its open work, no longer in the form it had before 4.
  * 10: fields renamed along with migration 36: `sourceKind`, `evidenceKind`, `diaryEntryMode`, in the context items
  * `contextMode` and `contextPosition`, in the pages `diaryPageNumber`. Same content, new field names.
+ * 11: the companion log calls a sound recording “Ton”, no longer “Audio”, as the UI and the table for the methods
+ * section do. Only the wording is new. The session transcript keeps “Audio A-01 beginnt”: its text is part of the
+ * montage ID, which must not change for a session nobody touched.
  */
-export const FINGERPRINT_VERSION = 10;
+export const FINGERPRINT_VERSION = 11;
 
 /** The settings that describe the montage video: they only count with a montage video then and now. */
 const VIDEO_DETAIL_SETTINGS: ReadonlySet<keyof ExportSettings> = new Set([

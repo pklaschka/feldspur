@@ -637,7 +637,7 @@ export const MIGRATIONS: readonly string[] = [
   // what a decision weighed) and the evidence a decision rests on, how much of a diary entry stands as text, the
   // settings of an export, the number of a step and the name of the project. A bare “kind”, “mode” or “name” does not
   // say of what. The change log gets the same new names. Only names change, never a value; the montage ID contains none
-  // of them, the export fingerprint does (`FINGERPRINT_VERSION` 10 in `packages/media/src/export-state.ts`).
+  // of them, the export fingerprint does (`FINGERPRINT_VERSION` 10 at the time, in `packages/media/src/export-state.ts`).
   `
   ALTER TABLE sources RENAME COLUMN kind TO source_kind;
   ALTER TABLE time_evidence RENAME COLUMN kind TO evidence_kind;

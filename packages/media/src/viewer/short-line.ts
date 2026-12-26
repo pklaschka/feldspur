@@ -96,7 +96,7 @@ export function getShortLine(
   if (entry.kind === "start")
     return {
       shortLabel,
-      title: `${source.sourceKind === "video" ? "Video" : "Audio"} ${source.fileName} beginnt`,
+      title: `${source.sourceKind === "video" ? "Video" : "Ton"} ${source.fileName} beginnt`,
       details: lineText,
       body: "",
     };

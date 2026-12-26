@@ -120,8 +120,8 @@ describe("identifiers that leave the app", () => {
 
   it("keep the fingerprint of the export within one FINGERPRINT_VERSION", () => {
     const fingerprint = getExportFingerprint(store, SESSION_ID, SETTINGS);
-    expect(fingerprint.version).toBe(10);
-    expect(fingerprint.content).toBe("e818924626990ddc76d456fc5a29121d4e887698b4a09eb688f4665d3109f80a");
+    expect(fingerprint.version).toBe(11);
+    expect(fingerprint.content).toBe("26bddb377c556aaf46126f18618ccce729465198487cd808729d90692d369542");
   });
 
   it("keep both for a time typed by hand, whose clock was stored as “true” before migration 22", () => {
@@ -139,7 +139,7 @@ describe("identifiers that leave the app", () => {
     const sessionTranscript = createSessionTranscript(store, SESSION_ID, { montageMode: "realtime", episodes: false });
     expect(sessionTranscript.header.montageId).toBe("FS-7UWC-EXRN-W7J4");
     expect(getExportFingerprint(store, SESSION_ID, SETTINGS).content).toBe(
-      "669c3b328f819a9398c65868a7b2f3b0ff86702dc88db09e7f36ab3373fec348",
+      "d7532b524d2011b5afb5e7a1714f531de96871fb6ce2a183e33f834913760dfc",
     );
   });
 
@@ -157,7 +157,7 @@ describe("identifiers that leave the app", () => {
     const sessionTranscript = createSessionTranscript(store, SESSION_ID, { montageMode: "realtime", episodes: false });
     expect(sessionTranscript.header.montageId).toBe("FS-7UWC-EXRN-KU5Z");
     expect(getExportFingerprint(store, SESSION_ID, SETTINGS).content).toBe(
-      "e818924626990ddc76d456fc5a29121d4e887698b4a09eb688f4665d3109f80a",
+      "26bddb377c556aaf46126f18618ccce729465198487cd808729d90692d369542",
     );
   });
 
@@ -179,7 +179,7 @@ describe("identifiers that leave the app", () => {
     "say nothing about the settings %j, which are compared on their own",
     (settings) => {
       expect(getExportFingerprint(store, SESSION_ID, { ...SETTINGS, ...settings }).content).toBe(
-        "e818924626990ddc76d456fc5a29121d4e887698b4a09eb688f4665d3109f80a",
+        "26bddb377c556aaf46126f18618ccce729465198487cd808729d90692d369542",
       );
     },
   );
