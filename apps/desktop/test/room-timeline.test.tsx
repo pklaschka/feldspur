@@ -239,11 +239,11 @@ describe("tracks of the axis", () => {
       getAxisFraction(diaryAxisRange, getSessionPlainDateTimeMs(10, minute));
 
     // When
-    const diaryItems = getTracks(DIARY_VIEW_WITH_OVERLAPPING_DIARY_ENTRIES, diaryAxisRange)
+    const diaryEntryItems = getTracks(DIARY_VIEW_WITH_OVERLAPPING_DIARY_ENTRIES, diaryAxisRange)
       .flatMap((track) => track.timelineItems)
       .filter((item) => item.kind === "diaryEntry");
     const getLabelStartOf = (diaryEntryId: string) =>
-      diaryItems.find((item) => item.id === `diary-entry-${diaryEntryId}`)!.labelStartAxisFraction;
+      diaryEntryItems.find((item) => item.id === `diary-entry-${diaryEntryId}`)!.labelStartAxisFraction;
 
     // Then: the first entry has all its length, the others start behind the line before them
     expect(getLabelStartOf("e1")).toBeCloseTo(getNotedAtAxisFraction(8 - 15));

@@ -115,14 +115,14 @@ function toTimelineItem(source: SourceView, axisRange: AxisRange): TimelineItem 
  * The diary entries that start on one of these scans and have a time, as items; with `hasDiaryEntriesWithoutScan` also
  * the entries without a scan that have a time.
  */
-function getDiaryItems(
+function getDiaryEntryItems(
   scans: readonly SourceView[],
-  diary: readonly DiaryEntryView[],
+  diaryEntries: readonly DiaryEntryView[],
   axisRange: AxisRange,
   hasDiaryEntriesWithoutScan: boolean,
 ): TimelineItem[] {
   const scanById = new Map(scans.map((scan) => [scan.id, scan]));
-  const diaryItems = diary.flatMap((diaryEntry): DiaryEntryItem[] => {
+  const diaryEntryItems = diaryEntries.flatMap((diaryEntry): DiaryEntryItem[] => {
     const firstFrame = diaryEntry.frames[0];
     const scan = firstFrame ? scanById.get(firstFrame.sourceId) : undefined;
     const isOnThisTrack = firstFrame ? !!scan : hasDiaryEntriesWithoutScan;
@@ -141,13 +141,13 @@ function getDiaryItems(
     ];
   });
   // A diary has a few dozen entries a day; comparing each with all others stays far below a millisecond.
-  return diaryItems.map((diaryItem) => ({
-    ...diaryItem,
+  return diaryEntryItems.map((diaryEntryItem) => ({
+    ...diaryEntryItem,
     labelStartAxisFraction: Math.max(
-      diaryItem.startAxisFraction,
-      ...diaryItems
+      diaryEntryItem.startAxisFraction,
+      ...diaryEntryItems
         .map(getEndAxisFraction)
-        .filter((endAxisFraction) => endAxisFraction < getEndAxisFraction(diaryItem)),
+        .filter((endAxisFraction) => endAxisFraction < getEndAxisFraction(diaryEntryItem)),
     ),
   }));
 }
@@ -156,7 +156,8 @@ function getDiaryItems(
 type DiaryEntryItem = Extract<TimelineItem, { kind: "diaryEntry" }>;
 
 /** Where a diary entry's noted-at line stands: the end of the time it looks back on. */
-const getEndAxisFraction = (diaryItem: DiaryEntryItem) => diaryItem.startAxisFraction + diaryItem.lengthAxisFraction;
+const getEndAxisFraction = (diaryEntryItem: DiaryEntryItem) =>
+  diaryEntryItem.startAxisFraction + diaryEntryItem.lengthAxisFraction;
 
 /**
  * The tracks of a session: the reference clock first, then the devices by kind, files without a device last in a
@@ -174,13 +175,13 @@ export function getTracks(sessionView: SessionView, axisRange: AxisRange): Track
   const getTrack = (device: DeviceView | null): Track => {
     const sources = sessionView.sources.filter((source) => source.deviceId === (device?.id ?? null));
     const fileItems = sources.flatMap((source) => toTimelineItem(source, axisRange) ?? []);
-    const diaryItems = getDiaryItems(
+    const diaryEntryItems = getDiaryEntryItems(
       sources,
       sessionView.diaryEntries,
       axisRange,
       (device?.id ?? null) === diaryDeviceId,
     );
-    const timelineItems = [...fileItems, ...diaryItems];
+    const timelineItems = [...fileItems, ...diaryEntryItems];
     return {
       device,
       deviceClockState: device && getDeviceClockState(device, sessionView),

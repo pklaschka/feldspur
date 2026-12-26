@@ -919,6 +919,7 @@ describe("migrations of the project file", () => {
     const decisionBefore = JSON.stringify({
       at: DECIDED_AT,
       basisId: "e1",
+      basisKind: "metadata",
       seen: seenBefore,
       reason: 'kind "geprüft"',
     });
@@ -964,7 +965,8 @@ describe("migrations of the project file", () => {
     // Then: every value stands under the new name
     const decision = {
       at: DECIDED_AT,
-      basisId: "e1",
+      placementBasisId: "e1",
+      placementBasisKind: "metadata",
       seen: [
         { id: "e1", evidenceKind: "metadata", differenceMs: 4000 },
         { id: "e2", evidenceKind: "spoken", differenceMs: 0 },

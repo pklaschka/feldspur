@@ -15,7 +15,7 @@ import {
   type Id,
   type ProjectStore,
 } from "@feldspur/core";
-import type { DiaryPatch, DiaryEntryFrame } from "../shared/api.ts";
+import type { DiaryEntryPatch, DiaryEntryFrame } from "../shared/api.ts";
 import { isTranscribedAfterPatch } from "../shared/diary-transcribed.ts";
 import { dropRefsTo, setDiaryEntryContext } from "./context.ts";
 import { findMarginNoteHost, releaseMarginNotes } from "./margin-notes.ts";
@@ -200,7 +200,7 @@ export function deleteDiaryEntry(store: ProjectStore, diaryEntryId: Id): Id {
  * Change noted-at time, lookback, title, form and text of an entry; only the fields given. The noted-at time arrives as
  * a time of day without a date and is assigned to the matching day (`parsePlainTimeNear`). Returns the session id.
  */
-export function patchDiaryEntry(store: ProjectStore, diaryEntryId: Id, patch: DiaryPatch): Id {
+export function patchDiaryEntry(store: ProjectStore, diaryEntryId: Id, patch: DiaryEntryPatch): Id {
   const diaryEntry = store.getDiaryEntry(diaryEntryId);
   const session = store.getSession(diaryEntry.sessionId);
   const next: Partial<DiaryEntry> = {};

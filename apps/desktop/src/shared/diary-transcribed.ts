@@ -4,7 +4,7 @@
  * gallery and tests foresee it with the same rule.
  */
 import type { DiaryEntry } from "@feldspur/core/model";
-import type { DiaryPatch } from "./api.ts";
+import type { DiaryEntryPatch } from "./api.ts";
 
 /** What of an entry decides whether it counts as typed up. */
 export type DiaryEntryForm = Pick<DiaryEntry, "diaryEntryMode" | "shortText" | "fullText" | "isTranscribed">;
@@ -16,7 +16,7 @@ export type DiaryEntryForm = Pick<DiaryEntry, "diaryEntryMode" | "shortText" | "
  *
  * @param diaryEntry The entry before the patch.
  */
-export function isTranscribedAfterPatch(diaryEntry: DiaryEntryForm, patch: DiaryPatch): boolean {
+export function isTranscribedAfterPatch(diaryEntry: DiaryEntryForm, patch: DiaryEntryPatch): boolean {
   if (patch.diaryEntryMode === undefined && patch.shortText === undefined && patch.fullText === undefined)
     return diaryEntry.isTranscribed;
   const diaryEntryMode = patch.diaryEntryMode ?? diaryEntry.diaryEntryMode;

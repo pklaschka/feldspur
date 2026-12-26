@@ -424,8 +424,8 @@ describe("Decisions", () => {
   };
   const createDecision = (seen: Decision["seen"]): Decision => ({
     at: "2026-11-18T16:00:00.000Z",
-    basisId: "exif",
-    basisKind: "metadata",
+    placementBasisId: "exif",
+    placementBasisKind: "metadata",
     reason: "Datei beim Export umbenannt",
     seen,
   });

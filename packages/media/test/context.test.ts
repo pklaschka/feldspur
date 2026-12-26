@@ -126,8 +126,8 @@ describe("Context in the session transcript (issue #108)", () => {
       body: "Kurzform: Standplan",
     });
     expect(sessionTranscript.entries.some((entry) => formatEntryText(entry).includes("Karte 2"))).toBe(true);
-    const diary = sessionTranscript.entries.find((entry) => entry.kind === "diary")!;
-    expect(diary.body).toBe("Kurzform: Streit am Käsestand → Kontext: Karte 2: Standplan");
+    const diaryEntry = sessionTranscript.entries.find((entry) => entry.kind === "diary")!;
+    expect(diaryEntry.body).toBe("Kurzform: Streit am Käsestand → Kontext: Karte 2: Standplan");
     expect(sessionTranscript.header.contextCount).toBe(1);
   });
 

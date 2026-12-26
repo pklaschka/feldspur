@@ -118,10 +118,10 @@ describe("the dialog “Alle Einsätze ausgeben”", () => {
     // Then
     expect(getDialog()?.querySelector("h1")?.textContent).toBe("Alle Einsätze ausgeben");
     expect(getRows().map((row) => normalizeSpaces(row.textContent))).toEqual([
-      "14.09. Einsatz session-1 Ausgabe aktuell, bleibt liegen–",
+      "14.09. Einsatz session-1 Ausgabe aktuell, bleibt liegen–nichts zu schreiben",
       "14.09. Einsatz session-2 noch nicht ausgegeben0,9 GB",
       "14.09. Einsatz session-3 Ausgabe veraltet2,5 GB",
-      "14.09. Einsatz session-4 noch kein Material–",
+      "14.09. Einsatz session-4 noch kein Material–nichts zu schreiben",
     ]);
     expect(getRows().map((_, index) => [getBox(index).checked, getBox(index).disabled])).toEqual([
       [false, true],
@@ -174,7 +174,7 @@ describe("the dialog “Alle Einsätze ausgeben”", () => {
     );
     // Then
     expect(getSummary()).toBe("1 Einsatz, etwa 30 Sek.");
-    expect(getRows()[0]?.textContent).toMatch(/–$/);
+    expect(getRows()[0]?.textContent).toMatch(/–Größe unbekannt$/);
   });
 
   it("says what is deleted from the folders of the chosen sessions, and how much", async () => {

@@ -42,7 +42,7 @@ export function createSession(store: ProjectStore, newSession: NewSessionInput):
  */
 function followsSessionDate(evidence: TimeEvidence): boolean {
   if (evidence.evidenceKind === "manual" || evidence.evidenceKind === "spoken") return true;
-  const basis = evidence.evidenceKind === "checked" ? evidence.decision?.basisKind : undefined;
+  const basis = evidence.evidenceKind === "checked" ? evidence.decision?.placementBasisKind : undefined;
   return basis === "manual" || basis === "spoken";
 }
 

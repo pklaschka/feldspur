@@ -53,8 +53,8 @@ describe("Time resolution on the test market", () => {
   });
 
   it("diary: lookback reaches back before the noted-at time", () => {
-    expect(toOptionalPlainTimeString(timeline.diary.get("d1")!.startPlainDateTimeMs)).toBe("10:05:00");
-    expect(toOptionalPlainTimeString(timeline.diary.get("d2")!.startPlainDateTimeMs)).toBe("10:17:00");
+    expect(toOptionalPlainTimeString(timeline.diaryEntryPlacements.get("d1")!.startPlainDateTimeMs)).toBe("10:05:00");
+    expect(toOptionalPlainTimeString(timeline.diaryEntryPlacements.get("d2")!.startPlainDateTimeMs)).toBe("10:17:00");
     expect(toOptionalPlainTimeString(getPlacement("Tagebuch_S01.jpg").startPlainDateTimeMs)).toBe("10:12:00");
     expect(toOptionalPlainTimeString(getPlacement("Tagebuch_S01.jpg").endPlainDateTimeMs)).toBe("10:12:00");
   });
@@ -216,8 +216,8 @@ describe("time resolution: special cases", () => {
         enabled: true,
         decision: {
           at: "2026-11-19T16:00:00.000Z",
-          basisId: "ev:C0012.MP4:metadata",
-          basisKind: "metadata",
+          placementBasisId: "ev:C0012.MP4:metadata",
+          placementBasisKind: "metadata",
           reason: "",
           seen: [{ id: "ev:C0012.MP4:metadata", evidenceKind: "metadata", differenceMs: 0 }],
         },
@@ -598,7 +598,7 @@ describe("follow-up recordings and pages from several images", () => {
     const timeline = resolveTimeline(input);
     // Then: the page lies as before, and the note has neither a place on the axis nor in the context
     expect(timeline.placements.get("Tagebuch_S01.jpg")).toEqual(before);
-    expect(timeline.diary.has("note")).toBe(false);
+    expect(timeline.diaryEntryPlacements.has("note")).toBe(false);
     expect(timeline.context.some((contextItem) => contextItem.diaryEntryId === "note")).toBe(false);
   });
 });
@@ -636,13 +636,19 @@ describe("which clock a position follows", () => {
   });
 
   it.each`
-    case                                     | basisId                       | clock
+    case                                     | placementBasisId              | clock
     ${"follows the metadata of the device"}  | ${"ev:IMG_0231.jpg:metadata"} | ${"device"}
     ${"confirms the position without basis"} | ${null}                       | ${"reference"}
-  `("a confirmation that $case lies by the $clock clock", ({ basisId, clock }) => {
+  `("a confirmation that $case lies by the $clock clock", ({ placementBasisId, clock }) => {
     // Given: the photo of phone A is confirmed
     const input = createTestMarket();
-    const decision = { at: "2026-11-18T16:00:00.000Z", basisId, basisKind: "metadata", reason: "", seen: [] };
+    const decision = {
+      at: "2026-11-18T16:00:00.000Z",
+      placementBasisId,
+      placementBasisKind: "metadata",
+      reason: "",
+      seen: [],
+    };
     input.evidence.push(createPhotoEvidence({ id: "chk", evidenceKind: "checked", clock: "reference", decision }));
     // When: Feldspur computes the timeline
     const placement = resolveTimeline(input).placements.get("IMG_0231.jpg")!;

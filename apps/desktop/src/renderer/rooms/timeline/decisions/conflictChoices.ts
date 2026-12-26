@@ -27,12 +27,12 @@ export interface ConflictChoice {
  * still disagree. Switched-off evidence and the decision itself (“Von dir geprüft”) are no choices.
  */
 export function getConflictChoices(source: SourceView): ConflictChoice[] {
-  const basisId = source.decision?.basisId ?? null;
+  const placementBasisId = source.decision?.placementBasisId ?? null;
   const choices: ConflictChoice[] = [];
   for (const evidence of source.evidence) {
     const { compare } = evidence;
     if (!compare || !evidence.enabled || evidence.evidenceKind === "checked") continue;
-    const isCurrent = basisId === null ? evidence.chosen : evidence.id === basisId;
+    const isCurrent = placementBasisId === null ? evidence.chosen : evidence.id === placementBasisId;
     if (!isCurrent && compare.verdict !== "conflict") continue;
     choices.push({
       evidenceId: evidence.id,

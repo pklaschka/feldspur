@@ -116,11 +116,11 @@ export function getCalendarMarks(sessionTranscript: SessionTranscript): Calendar
           source.sourceKind === "photo" ? placement.startPlainDateTimeMs : placement.endPlainDateTimeMs,
       });
   }
-  for (const diaryPlacement of resolvedTimeline.diary.values())
+  for (const diaryEntryPlacement of resolvedTimeline.diaryEntryPlacements.values())
     marks.push({
       calendarMarkKind: "diary",
-      startPlainDateTimeMs: diaryPlacement.notedAtPlainDateTimeMs,
-      endPlainDateTimeMs: diaryPlacement.notedAtPlainDateTimeMs,
+      startPlainDateTimeMs: diaryEntryPlacement.notedAtPlainDateTimeMs,
+      endPlainDateTimeMs: diaryEntryPlacement.notedAtPlainDateTimeMs,
     });
   // Ranges first so points lie on top; otherwise by time.
   return marks

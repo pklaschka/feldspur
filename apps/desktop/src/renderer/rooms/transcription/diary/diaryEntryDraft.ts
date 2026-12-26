@@ -2,7 +2,7 @@
  * What is typed in the diary transcription sheet and not saved yet, and the change that saves it. Pure calculation,
  * tested in `apps/desktop/test/room-transcription-diary-draft.test.ts`.
  */
-import type { DiaryEntryView, DiaryEntryMode, DiaryPatch } from "../../../../shared/api.ts";
+import type { DiaryEntryView, DiaryEntryMode, DiaryEntryPatch } from "../../../../shared/api.ts";
 
 /** The fields of a diary entry the diary transcription sheet changes. */
 export interface DiaryEntryDraft {
@@ -76,13 +76,13 @@ export const TEXT_FIELD_BY_DIARY_ENTRY_MODE = {
  * @returns The fields to send, or `null` when the project already holds the draft. A changed text always takes the
  *   form along, so the main process sees text and form together.
  */
-export function getDiaryPatch(
+export function getDiaryEntryPatch(
   draft: DiaryEntryDraft,
   saved: DiaryEntryDraft,
   isDiaryEntryModeChosen: boolean,
   isTranscribed: boolean,
-): DiaryPatch | null {
-  const patch: DiaryPatch = {};
+): DiaryEntryPatch | null {
+  const patch: DiaryEntryPatch = {};
   if (draft.shortText !== saved.shortText) patch.shortText = draft.shortText;
   if (draft.fullText !== saved.fullText) patch.fullText = draft.fullText;
   const hasTextChange = patch.shortText !== undefined || patch.fullText !== undefined;

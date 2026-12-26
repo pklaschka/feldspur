@@ -79,8 +79,8 @@ function findDecisionView(basis: SessionViewBasis, placement: Placement | undefi
     evidenceId: checkedEvidence.id,
     at: checkedEvidence.decision?.at ?? null,
     reason: checkedEvidence.decision?.reason ?? "",
-    basisKind: checkedEvidence.decision?.basisKind ?? "",
-    basisId: checkedEvidence.decision?.basisId ?? null,
+    placementBasisKind: checkedEvidence.decision?.placementBasisKind ?? "",
+    placementBasisId: checkedEvidence.decision?.placementBasisId ?? null,
   };
 }
 
@@ -160,7 +160,7 @@ export function getSourceViews(basis: SessionViewBasis): SourceView[] {
       deviceId: source.deviceId,
       deviceLabel: device?.label ?? "",
       personName: getPersonNameOfDevice(basis, device),
-      basisKind: placement?.basis.kind ?? null,
+      placementBasisKind: placement?.basis.kind ?? null,
       startPlainDateTimeMs: placement?.startPlainDateTimeMs ?? null,
       endPlainDateTimeMs: placement?.endPlainDateTimeMs ?? null,
       correctionMs: placement?.deviceCorrectionMs ?? 0,

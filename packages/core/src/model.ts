@@ -253,9 +253,9 @@ export const Decision = z.object({
   /** When it was decided (ISO, UTC). */
   at: z.iso.datetime(),
   /** Evidence that is to apply; null = position confirmed without choosing evidence. */
-  basisId: Id.nullable(),
+  placementBasisId: Id.nullable(),
   /** Kind of the chosen evidence, so the sentence still holds when the evidence has been deleted. */
-  basisKind: z.string().default(""),
+  placementBasisKind: z.string().default(""),
   reason: z.string().default(""),
   /** State at decision time: offset of each piece of evidence from the decided position. */
   seen: z.array(z.object({ id: Id, evidenceKind: z.string(), differenceMs: z.number().int() })).default([]),

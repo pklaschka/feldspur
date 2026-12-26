@@ -2,7 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import type { EvidenceView } from "../../../shared/api.ts";
 import { formatDurationDigitsWithDays, formatUncertainty } from "../../i18n/index.ts";
-import { Badge, Switch } from "../../ui/index.ts";
+import { Badge, NoValue, Switch } from "../../ui/index.ts";
 import { getEvidenceKindName } from "./evidenceKindText.ts";
 import { getEvidenceTimes } from "./fileInspector.ts";
 import styles from "./EvidenceListItem.module.css";
@@ -46,7 +46,11 @@ export function EvidenceListItem({ evidence, onEnabledChange }: EvidenceListItem
             </Trans>
           </Badge>
         ) : evidence.enabled ? (
-          <span aria-hidden="true">–</span>
+          <NoValue>
+            <Trans comment="Read out by screen readers in place of a dash at the end of a line of time evidence: it is switched on, but the file's place rests on another one">
+              gilt hier nicht
+            </Trans>
+          </NoValue>
         ) : (
           <Trans comment="At the end of a line of time evidence: it is switched off and does not count">aus</Trans>
         )}

@@ -44,7 +44,7 @@ const SOURCE_KIND_TEXT: Record<SourceKind, string> = {
 const SOURCE_KIND_ORDER = Object.keys(SOURCE_KIND_TEXT) as SourceKind[];
 
 /** Time evidence in the order in which it appears in the cell; words as in the manual (“Zeitbeleg”). */
-const BASIS_TEXT: [MethodsBasis, string][] = [
+const PLACEMENT_BASIS_TEXT: [MethodsBasis, string][] = [
   ["metadata", "Metadaten"],
   ["filename", "Dateiname"],
   ["spoken", "angesagte Uhrzeit"],
@@ -126,7 +126,7 @@ export function combineMaterial(
  * clock correction.
  */
 export function formatBasisText(row: MethodsMaterialRow): string {
-  const used = BASIS_TEXT.filter(([basis]) => row.basis[basis]);
+  const used = PLACEMENT_BASIS_TEXT.filter(([basis]) => row.basis[basis]);
   let text =
     used.length === 1
       ? used[0]![1]

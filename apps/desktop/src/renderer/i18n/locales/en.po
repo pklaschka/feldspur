@@ -132,16 +132,6 @@ msgstr "{atMediaDigits} of {durationDigits}"
 msgid "{audioSourceLabel} läuft hier nicht. Du hörst {ownLabel}."
 msgstr "{audioSourceLabel} does not run here. You hear {ownLabel}."
 
-#. Row of a decided decision point, after the file's short label; {basisKindName}: kind of time evidence like “Dateiname”
-#: apps/desktop/src/renderer/rooms/timeline/decisions/rows/DecidedRow.tsx
-msgid "{basisKindName} gilt"
-msgstr "{basisKindName} applies"
-
-#. Heading in the sidebar of a decided decision point; {basisKindName}: kind of time evidence like “Dateiname”; {startText}: like 10:24:12
-#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictInspector.tsx
-msgid "{basisKindName} gilt: Beginn <0>{startText}</0>."
-msgstr "{basisKindName} applies: starts at <0>{startText}</0>."
-
 #. Room “Ausgabe”, card “Die Ausgabe hält an.”; #: number of original files that are missing
 #: apps/desktop/src/renderer/rooms/export/status/HeldCard.tsx
 msgid "{blockingCount, plural, one {Feldspur findet eine Originaldatei nicht, ohne sie geht die Ausgabe nicht} other {Feldspur findet # Originaldateien nicht, ohne sie geht die Ausgabe nicht}}"
@@ -1036,15 +1026,15 @@ msgstr "{originalCount, plural, one {One original file has been changed since: {
 msgid "{originalCount, plural, one {Feldspur findet eine Originaldatei nicht mehr: {sourceLabelList}} other {Feldspur findet # Originaldateien nicht mehr: {sourceLabelList}}}"
 msgstr "{originalCount, plural, one {Feldspur no longer finds one original file: {sourceLabelList}} other {Feldspur no longer finds # original files: {sourceLabelList}}}"
 
-#. Name of the “+1” after the time evidence a file's position rests on; #: how many more it has
-#: apps/desktop/src/renderer/rooms/material/OtherEvidence.tsx
-msgid "{otherBasisKindCount, plural, one {# weiterer Zeitbeleg} other {# weitere Zeitbelege}}"
-msgstr "{otherBasisKindCount, plural, one {# more piece of time evidence} other {# more pieces of time evidence}}"
-
 #. Row of a contradiction in the list of decision points, after the file's short label; {usedEvidenceKindName}, {otherEvidenceKindName}: kinds of time evidence like “Metadaten”
 #: apps/desktop/src/renderer/rooms/timeline/decisions/rows/ConflictRow.tsx
 msgid "{otherEvidenceKindName} und {usedEvidenceKindName} nennen verschiedene Uhrzeiten"
 msgstr "{otherEvidenceKindName} and {usedEvidenceKindName} name different times"
+
+#. Name of the “+1” after the time evidence a file's position rests on; #: how many more it has
+#: apps/desktop/src/renderer/rooms/material/OtherEvidence.tsx
+msgid "{otherPlacementBasisKindCount, plural, one {# weiterer Zeitbeleg} other {# weitere Zeitbelege}}"
+msgstr "{otherPlacementBasisKindCount, plural, one {# more piece of time evidence} other {# more pieces of time evidence}}"
 
 #. People of a dataset: button; {personLabel}: the person's name, or “Person 2” before one is typed
 #: apps/desktop/src/renderer/project/PersonRow.tsx
@@ -1070,6 +1060,16 @@ msgstr "{photoSubjectCount, plural, one {# subject} other {# subjects}}"
 #: apps/desktop/src/renderer/rooms/transcription/list/PhotoSection.tsx
 msgid "{photoSubjectCountText}, {describedCount} beschrieben"
 msgstr "{photoSubjectCountText}, {describedCount} described"
+
+#. Row of a decided decision point, after the file's short label; {placementBasisKindName}: kind of time evidence like “Dateiname”
+#: apps/desktop/src/renderer/rooms/timeline/decisions/rows/DecidedRow.tsx
+msgid "{placementBasisKindName} gilt"
+msgstr "{placementBasisKindName} applies"
+
+#. Heading in the sidebar of a decided decision point; {placementBasisKindName}: kind of time evidence like “Dateiname”; {startText}: like 10:24:12
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictInspector.tsx
+msgid "{placementBasisKindName} gilt: Beginn <0>{startText}</0>."
+msgstr "{placementBasisKindName} applies: starts at <0>{startText}</0>."
 
 #. Read out as the value of the waveform's slider; {positionText}: where the playback stands, like 8:22; {durationText}: length of the recording, like 19:04
 #: apps/desktop/src/renderer/rooms/transcription/recording/RecordingWaveform.tsx
@@ -1819,6 +1819,11 @@ msgstr "Offset"
 msgid "Abweichung der Uhr von {deviceLabel}"
 msgstr "Clock offset of {deviceLabel}"
 
+#. Read out by screen readers in place of a dash, in the column “Abweichung”: how far the device's clock is off is not known yet
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockRow.tsx
+msgid "Abweichung unbekannt"
+msgstr "Offset unknown"
+
 #. Entry in a device's menu in the table of clocks in the room “Zeitachse”
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockMenu.tsx
 msgid "Abweichung von Hand ändern"
@@ -2272,7 +2277,7 @@ msgstr "announced"
 
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
 #. Room “Zeitachse”, sidebar of a file and list of decision points: name of a kind of time evidence
-#: apps/desktop/src/renderer/rooms/material/basisText.ts
+#: apps/desktop/src/renderer/rooms/material/placementBasisText.ts
 #: apps/desktop/src/renderer/rooms/timeline/evidenceKindText.ts
 msgid "Angesagte Uhrzeit"
 msgstr "Time announced"
@@ -2310,7 +2315,7 @@ msgstr "Listen: {leftLabel} left ear, {rightLabel} right"
 #. Legend of the time axis: name of a shape, or the sentence that explains it
 #. Room “Zeitachse”, sidebar of a file and list of decision points: name of a kind of time evidence
 #: apps/desktop/src/renderer/i18n/changeLogTexts.ts
-#: apps/desktop/src/renderer/rooms/material/basisText.ts
+#: apps/desktop/src/renderer/rooms/material/placementBasisText.ts
 #: apps/desktop/src/renderer/rooms/timeline/evidenceKindText.ts
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
 msgid "Anker"
@@ -3383,7 +3388,7 @@ msgstr "Files from {deviceLabel}"
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
 #. Room “Zeitachse”, sidebar of a file and list of decision points: name of a kind of time evidence
 #: apps/desktop/src/renderer/i18n/changeLogTexts.ts
-#: apps/desktop/src/renderer/rooms/material/basisText.ts
+#: apps/desktop/src/renderer/rooms/material/placementBasisText.ts
 #: apps/desktop/src/renderer/rooms/timeline/evidenceKindText.ts
 msgid "Dateiname"
 msgstr "File name"
@@ -5707,6 +5712,11 @@ msgstr "Applies to all times of this field session: timestamps in UTC are shown 
 msgid "Gilt für den ganzen Stapel."
 msgstr "Applies to the whole stack."
 
+#. Read out by screen readers in place of a dash at the end of a line of time evidence: it is switched on, but the file's place rests on another one
+#: apps/desktop/src/renderer/rooms/timeline/EvidenceListItem.tsx
+msgid "gilt hier nicht"
+msgstr "does not apply here"
+
 #. Button in the corner of a file's picture in its sidebar: shows the photo, scan or video large
 #. Button in the corner of a picture (the scan of a diary entry, a file kept as context) in the room “Transkription”: shows it large
 #: apps/desktop/src/renderer/rooms/timeline/FilePreview.tsx
@@ -5725,6 +5735,11 @@ msgstr "Size"
 #: apps/desktop/src/renderer/project/OriginalFolders.tsx
 msgid "Größe stimmt"
 msgstr "Size matches"
+
+#. Read out by screen readers in place of a dash, where the size of a session's export stands
+#: apps/desktop/src/renderer/project/ProjectExportSessionRow.tsx
+msgid "Größe unbekannt"
+msgstr "Size unknown"
 
 #. Page “Originaldateien”: why a file counts as changed
 #: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
@@ -6008,7 +6023,7 @@ msgid "im rechten Ohr"
 msgstr "in the right ear"
 
 #. Column “Zeitbeleg”: this photo lies in the stack of another one that shows the same; {linkedFileLabel}: its short label
-#: apps/desktop/src/renderer/rooms/material/basisText.ts
+#: apps/desktop/src/renderer/rooms/material/placementBasisText.ts
 msgid "im Stapel von {linkedFileLabel}"
 msgstr "in the stack of {linkedFileLabel}"
 
@@ -6304,6 +6319,11 @@ msgstr "No file of this field session has a time of day yet. In Material you can
 msgid "Keine Datei gewählt."
 msgstr "No file chosen."
 
+#. Read out by screen readers in place of a dash, in the column “Dauer” of a photo or a scan
+#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+msgid "keine Dauer"
+msgstr "no duration"
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Keine Quellen gewählt."
 msgstr "No sources chosen."
@@ -6331,6 +6351,11 @@ msgstr "no other time evidence"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Keine Zeile der Datei liegt innerhalb von {sourceLabel}."
 msgstr "No line of the file lies within {sourceLabel}."
+
+#. Read out by screen readers in place of a dash, in the column “Abweichung”: this is the reference clock, which cannot be off
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockRow.tsx
+msgid "keine, das ist die Referenzuhr"
+msgstr "none, this is the reference clock"
 
 #. Heading of the key figures on the project overview
 #: apps/desktop/src/renderer/project/Metrics.tsx
@@ -6602,6 +6627,11 @@ msgstr "Level the volume"
 msgid "Lautstärke im Montagevideo"
 msgstr "Volume in the montage video"
 
+#. Read out by screen readers in place of a dash, in the change log: the field holds no value
+#: apps/desktop/src/renderer/project/ChangeLogStepChanges.tsx
+msgid "leer"
+msgstr "empty"
+
 #. Hint at the emptied offset field of a clock
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockOffsetRow.tsx
 msgid "Leer: Die Abweichung von Hand entfällt."
@@ -6827,7 +6857,7 @@ msgid "Metadaten"
 msgstr "Metadata"
 
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
-#: apps/desktop/src/renderer/rooms/material/basisText.ts
+#: apps/desktop/src/renderer/rooms/material/placementBasisText.ts
 msgid "Metadaten der Datei"
 msgstr "File metadata"
 
@@ -7327,6 +7357,11 @@ msgstr "Nothing open"
 msgid "Nichts offen."
 msgstr "Nothing open."
 
+#. Read out by screen readers in place of a dash, where the size of a session's export stands: nothing would be written for this session
+#: apps/desktop/src/renderer/project/ProjectExportSessionRow.tsx
+msgid "nichts zu schreiben"
+msgstr "nothing to write"
+
 #. Person of a device: the choice that names nobody
 #: apps/desktop/src/renderer/rooms/material/DevicePerson.tsx
 msgid "Niemand"
@@ -7528,7 +7563,7 @@ msgid "Notierzeit"
 msgstr "Time noted"
 
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
-#: apps/desktop/src/renderer/rooms/material/basisText.ts
+#: apps/desktop/src/renderer/rooms/material/placementBasisText.ts
 msgid "Notierzeit im Tagebuch"
 msgstr "Time noted in the diary"
 
@@ -7819,6 +7854,7 @@ msgstr "Without a title, every export is named after field session and date."
 #. Filter above the list of a session's files; a count follows the word
 #. Filter mark above the list of decision points in the room “Zeitachse”, followed by a count
 #. Mark of a row in the list of decision points: the file has no time of day
+#. Read out by screen readers in place of a dash, where a search hit's time of day stands
 #. Row of a photo in the list of the room “Transkription”: the photo has no time
 #: apps/desktop/src/renderer/rooms/material/FileRow.tsx
 #: apps/desktop/src/renderer/rooms/material/Filters.tsx
@@ -7829,6 +7865,7 @@ msgstr "Without a title, every export is named after field session and date."
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionFooter.tsx
 #: apps/desktop/src/renderer/rooms/transcription/list/PhotoSection.tsx
 #: apps/desktop/src/renderer/rooms/transcription/photo/PhotoSubjectFooter.tsx
+#: apps/desktop/src/renderer/shell/SearchResults.tsx
 msgid "ohne Uhrzeit"
 msgstr "no time of day"
 
@@ -8600,7 +8637,7 @@ msgid "Seitenzählung…"
 msgstr "Page numbering…"
 
 #. Column “Zeitbeleg”: this recording continues another one; {linkedFileLabel}: its short label, e.g. V-04
-#: apps/desktop/src/renderer/rooms/material/basisText.ts
+#: apps/desktop/src/renderer/rooms/material/placementBasisText.ts
 msgid "setzt {linkedFileLabel} fort"
 msgstr "continues {linkedFileLabel}"
 
@@ -9479,6 +9516,11 @@ msgstr "Moved or new drive?"
 msgid "Umschalt"
 msgstr "Shift"
 
+#. Read out by screen readers in place of a dash, in “Neu: Metadaten nennt Beginn –.”
+#: apps/desktop/src/renderer/rooms/timeline/decisions/StaleDecisionNote.tsx
+msgid "unbekannt"
+msgstr "unknown"
+
 #. {typedTimeZone}: what was typed
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Unbekannte Zeitzone „{typedTimeZone}“."
@@ -9686,7 +9728,7 @@ msgstr "No file from this device is placed on the timeline by its clock yet. Wit
 
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
 #. Room “Zeitachse”, sidebar of a file and list of decision points: name of a kind of time evidence
-#: apps/desktop/src/renderer/rooms/material/basisText.ts
+#: apps/desktop/src/renderer/rooms/material/placementBasisText.ts
 #: apps/desktop/src/renderer/rooms/timeline/evidenceKindText.ts
 msgid "Von dir geprüft"
 msgstr "Checked by you"
@@ -9704,7 +9746,7 @@ msgstr "by hand"
 
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
 #. Room “Zeitachse”, sidebar of a file and list of decision points: name of a kind of time evidence
-#: apps/desktop/src/renderer/rooms/material/basisText.ts
+#: apps/desktop/src/renderer/rooms/material/placementBasisText.ts
 #: apps/desktop/src/renderer/rooms/timeline/evidenceKindText.ts
 msgid "Von Hand eingetragen"
 msgstr "Entered by hand"
@@ -9813,8 +9855,8 @@ msgstr "Suggestion: {deviceLabel} runs {clockOffsetDigits} ahead."
 
 #. Button in the task panel of the room “Zeitachse”: compares the audio tracks and suggests clock offsets. The marked words are left out where space is tight; the rest must still read as a button
 #: apps/desktop/src/renderer/rooms/timeline/AnalysisSearch.tsx
-msgid "Vorschläge <0>aus den Tonspuren </0>suchen"
-msgstr "Find suggestions<0> in the audio tracks</0>"
+msgid "Vorschläge <0>aus den Tonspuren</0> suchen"
+msgstr "Find suggestions <0>in the audio tracks</0>"
 
 #. While the audio tracks are compared: all are read, the suggestions are worked out
 #: apps/desktop/src/renderer/rooms/timeline/AnalysisSearch.tsx
@@ -10026,7 +10068,7 @@ msgid "Weiteres Bild der Seite · der Eintrag ist umrahmt"
 msgstr "Further picture of the page · the entry is framed"
 
 #. Column “Zeitbeleg”: this image shows the same page as another one; {linkedFileLabel}: its short label
-#: apps/desktop/src/renderer/rooms/material/basisText.ts
+#: apps/desktop/src/renderer/rooms/material/placementBasisText.ts
 msgid "weiteres Bild zu {linkedFileLabel}"
 msgstr "further image of {linkedFileLabel}"
 

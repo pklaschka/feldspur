@@ -99,7 +99,7 @@ export function getDevicesWithClock(basis: SessionViewBasis, deviceViews: readon
 interface ConflictCase {
   sourceId: Id;
   deviceId: Id;
-  usedBasisKind: PlacementBasis["kind"];
+  placementBasisKind: PlacementBasis["kind"];
   strongestContradiction: EvidenceComparison;
 }
 
@@ -111,7 +111,7 @@ function findConflictCase(sourceId: Id, deviceId: Id | null, placement: Placemen
     .filter((comparison) => comparison.enabled && comparison.verdict === "conflict")
     .sort((a, b) => Math.abs(b.differenceMs) - Math.abs(a.differenceMs))[0];
   return strongestContradiction
-    ? { sourceId, deviceId, usedBasisKind: placement.basis.kind, strongestContradiction }
+    ? { sourceId, deviceId, placementBasisKind: placement.basis.kind, strongestContradiction }
     : null;
 }
 
@@ -124,7 +124,7 @@ function isSameConflict(first: ConflictCase, other: ConflictCase): boolean {
   const otherContradiction = other.strongestContradiction;
   if (
     first.deviceId !== other.deviceId ||
-    first.usedBasisKind !== other.usedBasisKind ||
+    first.placementBasisKind !== other.placementBasisKind ||
     firstContradiction.evidenceKind !== otherContradiction.evidenceKind
   )
     return false;
@@ -140,10 +140,10 @@ function getConflictGroupView(basis: SessionViewBasis, cases: readonly ConflictC
   const firstCase = cases[0]!;
   const firstContradiction = firstCase.strongestContradiction;
   return {
-    key: `${firstCase.deviceId}:${firstCase.usedBasisKind}:${firstContradiction.evidenceKind}:${firstCase.sourceId}`,
+    key: `${firstCase.deviceId}:${firstCase.placementBasisKind}:${firstContradiction.evidenceKind}:${firstCase.sourceId}`,
     deviceId: firstCase.deviceId,
     deviceLabel: basis.deviceById.get(firstCase.deviceId)?.label ?? "",
-    usedBasisKind: firstCase.usedBasisKind,
+    placementBasisKind: firstCase.placementBasisKind,
     otherEvidenceKind: firstContradiction.evidenceKind,
     sourceIds: cases.map((conflictCase) => conflictCase.sourceId),
     differenceMs: firstContradiction.differenceMs,

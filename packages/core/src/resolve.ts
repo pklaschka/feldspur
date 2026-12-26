@@ -189,7 +189,7 @@ export interface Placement {
  * Position of a diary entry: noted-at time and the lookback before it (`startPlainDateTimeMs` … `endPlainDateTimeMs`,
  * the latter = noted-at time).
  */
-export interface DiaryPlacement {
+export interface DiaryEntryPlacement {
   diaryEntryId: Id;
   notedAtPlainDateTimeMs: PlainDateTimeMs;
   /** Start of the lookback. This is where the entry is placed in the session transcript. */
@@ -245,7 +245,7 @@ export interface ResolveResult {
   /** Per device (key: device id). */
   deviceClocks: Map<Id, DeviceClock>;
   /** Per dated diary entry of the chronology (key: entry id). */
-  diary: Map<Id, DiaryPlacement>;
+  diaryEntryPlacements: Map<Id, DiaryEntryPlacement>;
   /** Evidence derived from anchors (not stored, only computed). */
   derivedEvidence: TimeEvidence[];
   /** Contradictions between anchors and already certain positions. */
@@ -486,16 +486,16 @@ function getCandidates(
 function followBasis(candidates: Candidate[]): Candidate[] {
   return candidates.map((candidate) => {
     const decision = candidate.evidence.evidenceKind === "checked" ? candidate.evidence.decision : null;
-    if (!decision?.basisId) return candidate;
+    if (!decision?.placementBasisId) return candidate;
     const basis = candidates.find(
       (basisCandidate) =>
-        basisCandidate.evidence.id === decision.basisId &&
+        basisCandidate.evidence.id === decision.placementBasisId &&
         basisCandidate.evidence.enabled &&
         basisCandidate.evidence.clock === "device",
     );
     if (!basis) return candidate;
     const seenDifferenceMs =
-      decision.seen.find((seenEvidence) => seenEvidence.id === decision.basisId)?.differenceMs ?? 0;
+      decision.seen.find((seenEvidence) => seenEvidence.id === decision.placementBasisId)?.differenceMs ?? 0;
     return {
       ...candidate,
       startPlainDateTimeMs: basis.startPlainDateTimeMs - seenDifferenceMs,
@@ -651,7 +651,11 @@ function summarizeConflicts(best: Candidate, comparison: EvidenceComparison[]): 
 }
 
 /** Diary pages (scans) have no time evidence of their own: they lie where their dated entries were noted. */
-function placeDiaryPages(input: ResolveInput, diary: Map<Id, DiaryPlacement>, placements: Map<Id, Placement>): void {
+function placeDiaryPages(
+  input: ResolveInput,
+  diaryEntryPlacements: Map<Id, DiaryEntryPlacement>,
+  placements: Map<Id, Placement>,
+): void {
   // Frames on further images of a page count for its main image.
   const mainImageIdBySourceId = new Map(input.sources.map((source) => [source.id, source.mainImageId ?? source.id]));
   for (const source of input.sources) {
@@ -664,15 +668,17 @@ function placeDiaryPages(input: ResolveInput, diary: Map<Id, DiaryPlacement>, pl
         diaryEntry.frames.some((frame) => mainImageIdBySourceId.get(frame.sourceId) === source.id),
     );
     const placed = diaryEntries
-      .map((diaryEntry) => diary.get(diaryEntry.id))
-      .filter((diaryPlacement): diaryPlacement is DiaryPlacement => !!diaryPlacement);
+      .map((diaryEntry) => diaryEntryPlacements.get(diaryEntry.id))
+      .filter((diaryEntryPlacement): diaryEntryPlacement is DiaryEntryPlacement => !!diaryEntryPlacement);
     if (placed.length === 0) continue; // stays “zuordnen” (to be placed)
     const missing = diaryEntries.length - placed.length;
     placements.set(source.id, {
       sourceId: source.id,
       // Pages stand where notes were taken; the lookback belongs to the individual entry.
-      startPlainDateTimeMs: Math.min(...placed.map((diaryPlacement) => diaryPlacement.notedAtPlainDateTimeMs)),
-      endPlainDateTimeMs: Math.max(...placed.map((diaryPlacement) => diaryPlacement.notedAtPlainDateTimeMs)),
+      startPlainDateTimeMs: Math.min(
+        ...placed.map((diaryEntryPlacement) => diaryEntryPlacement.notedAtPlainDateTimeMs),
+      ),
+      endPlainDateTimeMs: Math.max(...placed.map((diaryEntryPlacement) => diaryEntryPlacement.notedAtPlainDateTimeMs)),
       uncertaintyMs: toMilliseconds({ minutes: 1 }),
       clock: "reference",
       basis: {
@@ -701,11 +707,11 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
   const hasReference = input.devices.some((device) => device.isReference);
 
   // Diary entries depend only on the noted-at time, not on devices. Context entries and margin notes have no position.
-  const diary = new Map<Id, DiaryPlacement>();
+  const diaryEntryPlacements = new Map<Id, DiaryEntryPlacement>();
   for (const diaryEntry of input.diaryEntries) {
     if (diaryEntry.notedAtPlainDateTimeMs === null || getDiaryEntryKind(diaryEntry) !== "timed") continue;
     const back = diaryEntry.lookbackMs ?? session.diaryLookbackMs;
-    diary.set(diaryEntry.id, {
+    diaryEntryPlacements.set(diaryEntry.id, {
       diaryEntryId: diaryEntry.id,
       notedAtPlainDateTimeMs: diaryEntry.notedAtPlainDateTimeMs,
       startPlainDateTimeMs: diaryEntry.notedAtPlainDateTimeMs - back,
@@ -927,7 +933,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
           ? otherCands.find((otherCandidate) => otherCandidate.evidence.id === otherPlacement.basis.evidenceId)
               ?.evidence
           : undefined;
-        const followedId = usedEv?.evidenceKind === "checked" ? usedEv.decision?.basisId : undefined;
+        const followedId = usedEv?.evidenceKind === "checked" ? usedEv.decision?.placementBasisId : undefined;
         const onDeviceClock =
           usedEv?.clock === "device" ||
           (!!followedId &&
@@ -1043,7 +1049,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
     }
   }
 
-  placeDiaryPages(input, diary, placements);
+  placeDiaryPages(input, diaryEntryPlacements, placements);
   // Further images lie exactly where their main image lies.
   for (const pageImage of input.sources) {
     if (!pageImage.mainImageId) continue;
@@ -1075,10 +1081,10 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
   }
 
   return {
-    context: getContextItems(input, diary, wouldStart),
+    context: getContextItems(input, diaryEntryPlacements, wouldStart),
     placements,
     deviceClocks: clocks,
-    diary,
+    diaryEntryPlacements,
     derivedEvidence: derived,
     anchorConflicts,
   };
@@ -1150,7 +1156,7 @@ function compareContextLocations(a: ContextLocation, b: ContextLocation): number
 /** The session's context items in export order: desired position, then location. */
 export function getContextItems(
   input: ResolveInput,
-  diary: Map<Id, DiaryPlacement>,
+  diaryEntryPlacements: Map<Id, DiaryEntryPlacement>,
   wouldStart: Map<Id, PlainDateTimeMs> = new Map(),
 ): ContextItem[] {
   type Raw = Omit<ContextItem, "contextPosition" | "mentionedBy"> & { order: number | null; location: ContextLocation };
@@ -1185,12 +1191,12 @@ export function getContextItems(
   );
   const mentions = new Map<string, { diaryEntryId: Id; notedAtPlainDateTimeMs: PlainDateTimeMs }[]>();
   for (const diaryEntry of input.diaryEntries) {
-    const diaryPlacement = diary.get(diaryEntry.id);
-    if (!diaryPlacement) continue;
+    const diaryEntryPlacement = diaryEntryPlacements.get(diaryEntry.id);
+    if (!diaryEntryPlacement) continue;
     for (const contextRef of new Set(diaryEntry.contextRefs))
       mentions.set(contextRef, [
         ...(mentions.get(contextRef) ?? []),
-        { diaryEntryId: diaryEntry.id, notedAtPlainDateTimeMs: diaryPlacement.notedAtPlainDateTimeMs },
+        { diaryEntryId: diaryEntry.id, notedAtPlainDateTimeMs: diaryEntryPlacement.notedAtPlainDateTimeMs },
       ]);
   }
   return raw.map(({ order: _o, location: _l, ...rest }, index) => ({

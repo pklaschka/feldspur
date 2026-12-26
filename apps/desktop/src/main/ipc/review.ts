@@ -13,7 +13,7 @@ import {
   IPC,
   type ContextDetails,
   type DiaryEntryKind,
-  type DiaryPatch,
+  type DiaryEntryPatch,
   type EpisodeEdge,
   type DiaryEntryFrame,
   type ScanPageLabelInput,
@@ -172,7 +172,7 @@ function registerDiaryIpc(): void {
   handleSessionChange(
     IPC.patchDiaryEntry,
     "Tagebucheintrag geändert",
-    (store, diaryEntryId: string, patch: DiaryPatch) => patchDiaryEntry(store, diaryEntryId, patch),
+    (store, diaryEntryId: string, patch: DiaryEntryPatch) => patchDiaryEntry(store, diaryEntryId, patch),
   );
   handleSessionChange(
     IPC.setDiaryEntryTranscribed,

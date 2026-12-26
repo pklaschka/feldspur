@@ -7,7 +7,7 @@ import type { SessionView } from "./session.ts";
 import type {
   ContextDetails,
   DiaryEntryKind,
-  DiaryPatch,
+  DiaryEntryPatch,
   DiaryEntryFrame,
   ScanPageLabelInput,
   SourceNoteInput,
@@ -67,7 +67,7 @@ export interface TranscriptionApi {
     diaryPageNumber: number | null,
   ): Promise<SessionView>;
   deleteDiaryEntry(diaryEntryId: string): Promise<SessionView>;
-  patchDiaryEntry(diaryEntryId: string, patch: DiaryPatch): Promise<SessionView>;
+  patchDiaryEntry(diaryEntryId: string, patch: DiaryEntryPatch): Promise<SessionView>;
   /** Treat as context (on) or back into the chronology; key = “source:…” or “entry:…”. */
   setContext(key: string, on: boolean): Promise<SessionView>;
   /** Title and “Entstanden” (created) of a context item. */

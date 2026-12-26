@@ -129,18 +129,18 @@ describe("what a track shows of the anchor that is being set", () => {
   });
 
   it.each`
-    place                                                            | basisKind    | placementClock | isMoved
-    ${"rests on a time typed by hand"}                               | ${"manual"}  | ${"true"}      | ${false}
-    ${"was confirmed and the confirmation follows the device clock"} | ${"checked"} | ${"device"}    | ${true}
-    ${"was confirmed as it lay by a time that is true already"}      | ${"checked"} | ${"true"}      | ${false}
+    place                                                            | placementBasisKind | placementClock | isMoved
+    ${"rests on a time typed by hand"}                               | ${"manual"}        | ${"true"}      | ${false}
+    ${"was confirmed and the confirmation follows the device clock"} | ${"checked"}       | ${"device"}    | ${true}
+    ${"was confirmed as it lay by a time that is true already"}      | ${"checked"}       | ${"true"}      | ${false}
   `(
     "moves the first photo along (isMoved: $isMoved) when its place $place, as the main process says",
-    ({ basisKind, placementClock, isMoved }) => {
+    ({ placementBasisKind, placementClock, isMoved }) => {
       // Given: the main process says which clock the first photo's place follows
       const viewWithFirstPhoto: SessionView = {
         ...SESSION_VIEW,
         sources: SESSION_VIEW.sources.map((source) =>
-          source.id === FIRST_PHOTO.source.id ? { ...source, basisKind, placementClock } : source,
+          source.id === FIRST_PHOTO.source.id ? { ...source, placementBasisKind, placementClock } : source,
         ),
       };
       const photoTrack = getTracks(viewWithFirstPhoto, RANGE).find((track) => track.device?.id === "camera")!;

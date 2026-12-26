@@ -264,7 +264,9 @@ export function createSessionTranscript(
     ...timelineInput.sources
       .filter((source) => source.sourceKind !== "audio" && source.sourceKind !== "video")
       .map((source) => resolvedTimeline.placements.get(source.id)?.startPlainDateTimeMs),
-    ...[...resolvedTimeline.diary.values()].map((diaryPlacement) => diaryPlacement.notedAtPlainDateTimeMs),
+    ...[...resolvedTimeline.diaryEntryPlacements.values()].map(
+      (diaryEntryPlacement) => diaryEntryPlacement.notedAtPlainDateTimeMs,
+    ),
   ].filter((plainDateTimeMs): plainDateTimeMs is number => plainDateTimeMs !== undefined);
   // Intervals contain photos and diary entries; diary pages show through their entries.
   const plan = planMontage(
@@ -274,7 +276,7 @@ export function createSessionTranscript(
         ? photos.has(id)
           ? resolvedTimeline.placements.get(id)?.startPlainDateTimeMs
           : undefined
-        : resolvedTimeline.diary.get(id)?.notedAtPlainDateTimeMs,
+        : resolvedTimeline.diaryEntryPlacements.get(id)?.notedAtPlainDateTimeMs,
     {
       // Without a single episode there is nothing to cut by.
       montageMode: hasOnlyPauses ? "realtime" : options.montageMode,

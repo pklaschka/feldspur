@@ -89,7 +89,7 @@ function formatDecisionSentence(
   decision: Decision,
   startPlainDateTimeMs: PlainDateTimeMs,
 ): string {
-  const { basisId, basisKind, reason, seen } = decision;
+  const { placementBasisId, placementBasisKind, reason, seen } = decision;
   const conflictingEvidenceIds = new Set(
     currentPlacement.comparison
       .filter((comparison) => comparison.verdict === "conflict" && comparison.enabled)
@@ -104,11 +104,11 @@ function formatDecisionSentence(
   // The sentence names the evidence that contradicts the chosen time (rounding stays out).
   const contradictingEvidence = seen.filter(
     (seenEvidence) =>
-      seenEvidence.id !== basisId &&
+      seenEvidence.id !== placementBasisId &&
       (conflictingEvidenceIds.has(seenEvidence.id) || Math.abs(seenEvidence.differenceMs) > ROUNDING_TOLERANCE_MS),
   );
   return [
-    `Entschieden: ${formatEvidenceKindHolds(basisKind)} (${toPlainTimeString(startPlainDateTimeMs)}).`,
+    `Entschieden: ${formatEvidenceKindHolds(placementBasisKind)} (${toPlainTimeString(startPlainDateTimeMs)}).`,
     ...contradictingEvidence.map((seenEvidence) => {
       const differs = getEvidenceKindVerb(seenEvidence.evidenceKind, "weicht", "weichen");
       const differenceText = formatDuration(seenEvidence.differenceMs, { sign: true });
@@ -151,11 +151,19 @@ export function decidePlacement(store: ProjectStore, input: DecideInput): Id {
   const { basis } = currentPlacement;
   const priorDecision = basis.kind === "checked" ? store.getEvidence(basis.evidenceId!).decision : null;
   const followsPriorDecision = chosenComparison?.evidenceKind === "checked";
-  const basisKind = followsPriorDecision
-    ? (priorDecision?.basisKind ?? "checked")
+  const placementBasisKind = followsPriorDecision
+    ? (priorDecision?.placementBasisKind ?? "checked")
     : (chosenComparison?.evidenceKind ?? basis.kind);
-  const basisId = followsPriorDecision ? (priorDecision?.basisId ?? null) : (chosenComparison?.evidenceId ?? null);
-  const decision: Decision = { at: getNowIso(), basisId, basisKind, reason: input.reason.trim(), seen };
+  const placementBasisId = followsPriorDecision
+    ? (priorDecision?.placementBasisId ?? null)
+    : (chosenComparison?.evidenceId ?? null);
+  const decision: Decision = {
+    at: getNowIso(),
+    placementBasisId,
+    placementBasisKind,
+    reason: input.reason.trim(),
+    seen,
+  };
   const sentence = formatDecisionSentence(currentPlacement, decision, startPlainDateTimeMs);
   dropChecks(store, session.id, source.id);
   store.addEvidence({

@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { SourceView } from "../../../../shared/api.ts";
 import { formatDateTime, formatDurationWithUnit } from "../../../i18n/index.ts";
-import { Note } from "../../../ui/index.ts";
+import { NoValue, Note } from "../../../ui/index.ts";
 import { getEvidenceKindName } from "../evidenceKindText.ts";
 import { toPlainTimeStringWithSeconds } from "./decisionPointText.ts";
 import styles from "./StaleDecisionNote.module.css";
@@ -49,7 +49,15 @@ function StaleChangeSentence(props: { change: SourceView["conflict"]["staleBecau
   const evidence = source.evidence.find((candidate) => candidate.id === change.evidenceId);
   const evidenceKindName = getEvidenceKindName(evidence?.evidenceKind ?? "", i18n);
   if (change.decidedDifferenceMs === null) {
-    const timeText = evidence?.compare ? toPlainTimeStringWithSeconds(evidence.compare.startPlainDateTimeMs) : "–";
+    const timeText = evidence?.compare ? (
+      toPlainTimeStringWithSeconds(evidence.compare.startPlainDateTimeMs)
+    ) : (
+      <NoValue>
+        <Trans comment="Read out by screen readers in place of a dash, in “Neu: Metadaten nennt Beginn –.”">
+          unbekannt
+        </Trans>
+      </NoValue>
+    );
     return (
       <Trans comment="Sidebar of a contradiction to look at anew: a piece of evidence that is new since the decision; {evidenceKindName}: like “Metadaten”; {timeText}: like 10:31:40">
         Neu: {evidenceKindName} nennt Beginn {timeText}.

@@ -176,7 +176,7 @@ function getConflictDecidedLabel(store: ProjectStore, decideInput: DecideInput):
   const holdsText = chosenEvidence
     ? formatEvidenceKindHolds(
         chosenEvidence.evidenceKind === "checked"
-          ? (chosenEvidence.decision?.basisKind ?? "checked")
+          ? (chosenEvidence.decision?.placementBasisKind ?? "checked")
           : chosenEvidence.evidenceKind,
       )
     : "Lage passt";

@@ -11,9 +11,9 @@ import { isRecording, toMediaPosition, type ObservedTimePrecision } from "./anch
 /** The file another one hangs on, by what its place rests on: the recording it continues, or the page it shows. */
 export function findBasisFile(source: SourceView, sources: readonly SourceView[]): SourceView | null {
   const otherId =
-    source.basisKind === "follows"
+    source.placementBasisKind === "follows"
       ? source.continuesSourceId
-      : source.basisKind === "mainImage"
+      : source.placementBasisKind === "mainImage"
         ? source.mainImageId
         : null;
   return sources.find((candidate) => candidate.id === otherId) ?? null;

@@ -634,10 +634,10 @@ export const MIGRATIONS: readonly string[] = [
       AND json_type(json_extract(after, '$.value'), '$.exportDir') IS NOT NULL;
   `,
   // 36: The project file names what the code names, word for word: the kind of a source and of a time evidence (also in
-  // what a decision weighed), how much of a diary entry stands as text, the settings of an export, the number of a step
-  // and the name of the project. A bare “kind”, “mode” or “name” does not say of what. The change log gets the same new
-  // names. Only names change, never a value; the montage ID contains none of them, the export fingerprint does
-  // (`FINGERPRINT_VERSION` 10 in `packages/media/src/export-state.ts`).
+  // what a decision weighed) and the evidence a decision rests on, how much of a diary entry stands as text, the
+  // settings of an export, the number of a step and the name of the project. A bare “kind”, “mode” or “name” does not
+  // say of what. The change log gets the same new names. Only names change, never a value; the montage ID contains none
+  // of them, the export fingerprint does (`FINGERPRINT_VERSION` 10 in `packages/media/src/export-state.ts`).
   `
   ALTER TABLE sources RENAME COLUMN kind TO source_kind;
   ALTER TABLE time_evidence RENAME COLUMN kind TO evidence_kind;
@@ -686,6 +686,40 @@ export const MIGRATIONS: readonly string[] = [
     ))))
     WHERE table_name = 'time_evidence' AND json_valid(after) AND json_type(after, '$.decision') = 'text'
       AND json_valid(json_extract(after, '$.decision')) AND json_type(json_extract(after, '$.decision'), '$.seen') = 'array';
+  UPDATE time_evidence
+    SET decision = json_set(json_remove(decision, '$.basisId'), '$.placementBasisId', json_extract(decision, '$.basisId'))
+    WHERE json_valid(decision) AND json_type(decision, '$.basisId') IS NOT NULL;
+  UPDATE change_log
+    SET before = json_set(before, '$.decision', '' || json_set(
+      json_remove(json_extract(before, '$.decision'), '$.basisId'),
+      '$.placementBasisId', json_extract(json_extract(before, '$.decision'), '$.basisId')))
+    WHERE table_name = 'time_evidence' AND json_valid(before) AND json_type(before, '$.decision') = 'text'
+      AND json_valid(json_extract(before, '$.decision'))
+      AND json_type(json_extract(before, '$.decision'), '$.basisId') IS NOT NULL;
+  UPDATE change_log
+    SET after = json_set(after, '$.decision', '' || json_set(
+      json_remove(json_extract(after, '$.decision'), '$.basisId'),
+      '$.placementBasisId', json_extract(json_extract(after, '$.decision'), '$.basisId')))
+    WHERE table_name = 'time_evidence' AND json_valid(after) AND json_type(after, '$.decision') = 'text'
+      AND json_valid(json_extract(after, '$.decision'))
+      AND json_type(json_extract(after, '$.decision'), '$.basisId') IS NOT NULL;
+  UPDATE time_evidence
+    SET decision = json_set(json_remove(decision, '$.basisKind'), '$.placementBasisKind', json_extract(decision, '$.basisKind'))
+    WHERE json_valid(decision) AND json_type(decision, '$.basisKind') IS NOT NULL;
+  UPDATE change_log
+    SET before = json_set(before, '$.decision', '' || json_set(
+      json_remove(json_extract(before, '$.decision'), '$.basisKind'),
+      '$.placementBasisKind', json_extract(json_extract(before, '$.decision'), '$.basisKind')))
+    WHERE table_name = 'time_evidence' AND json_valid(before) AND json_type(before, '$.decision') = 'text'
+      AND json_valid(json_extract(before, '$.decision'))
+      AND json_type(json_extract(before, '$.decision'), '$.basisKind') IS NOT NULL;
+  UPDATE change_log
+    SET after = json_set(after, '$.decision', '' || json_set(
+      json_remove(json_extract(after, '$.decision'), '$.basisKind'),
+      '$.placementBasisKind', json_extract(json_extract(after, '$.decision'), '$.basisKind')))
+    WHERE table_name = 'time_evidence' AND json_valid(after) AND json_type(after, '$.decision') = 'text'
+      AND json_valid(json_extract(after, '$.decision'))
+      AND json_type(json_extract(after, '$.decision'), '$.basisKind') IS NOT NULL;
   UPDATE project_meta SET key = 'project_name' WHERE key = 'name';
   UPDATE change_log SET before = json_set(before, '$.key', 'project_name')
     WHERE table_name = 'project_meta' AND json_valid(before) AND json_extract(before, '$.key') = 'name';

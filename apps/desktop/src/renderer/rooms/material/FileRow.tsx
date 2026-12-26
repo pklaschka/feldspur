@@ -10,8 +10,8 @@ import { memo } from "react";
 import { flushSync } from "react-dom";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { formatDurationDigits } from "../../i18n/index.ts";
-import { Badge, Checkbox, Icon, LinkButton, type BadgeTone } from "../../ui/index.ts";
-import { getBasisText } from "./basisText.ts";
+import { Badge, Checkbox, Icon, LinkButton, NoValue, type BadgeTone } from "../../ui/index.ts";
+import { getPlacementBasisText } from "./placementBasisText.ts";
 import { endChosenDrag, startChosenDrag } from "./drag.ts";
 import { FileMenu } from "./FileMenu.tsx";
 import { OtherEvidence } from "./OtherEvidence.tsx";
@@ -114,7 +114,9 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
       <td className={styles.fileName} title={source.fileName}>
         {source.fileName}
       </td>
-      <td data-align="end">{source.durationMs === null ? <NoValue /> : formatDurationDigits(source.durationMs)}</td>
+      <td data-align="end">
+        <Duration durationMs={source.durationMs} />
+      </td>
       <td className={styles.placement}>
         <PlacementCell source={source} />
       </td>
@@ -139,7 +141,7 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
 function BasisCell(props: { source: SourceView; linkedFileLabel: string; sessionView: SessionView }) {
   const { i18n } = useLingui();
   const { source } = props;
-  const basisText = getBasisText(source, props.linkedFileLabel);
+  const basisText = getPlacementBasisText(source, props.linkedFileLabel);
   return (
     <>
       {source.startPlainDateTimeMs === null && source.placementStatus !== "context" && (
@@ -249,7 +251,14 @@ function RelinkableState(props: {
   );
 }
 
-/** A dash where a column has nothing to say; screen readers hear an empty cell. */
-function NoValue() {
-  return <span aria-hidden="true">–</span>;
+/** The column “Dauer”: how long a recording is; a dash for a photo or a scan. */
+function Duration({ durationMs }: { durationMs: number | null }) {
+  if (durationMs !== null) return formatDurationDigits(durationMs);
+  return (
+    <NoValue>
+      <Trans comment="Read out by screen readers in place of a dash, in the column “Dauer” of a photo or a scan">
+        keine Dauer
+      </Trans>
+    </NoValue>
+  );
 }

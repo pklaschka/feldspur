@@ -642,7 +642,11 @@ describe("Deciding a contradiction", () => {
     const after = getSourceView(session.id, src.id);
     expect(after.placementStatus).toBe("ok");
     expect(after.conflict.state).toBe("decided");
-    expect(after.decision).toMatchObject({ reason: "umbenannt", basisKind: "metadata", basisId: exif.id });
+    expect(after.decision).toMatchObject({
+      reason: "umbenannt",
+      placementBasisKind: "metadata",
+      placementBasisId: exif.id,
+    });
     expect(store.getEvidence(after.decision!.evidenceId).detail).toBe(
       "Entschieden: Metadaten gelten (10:32:07). Dateiname weicht ab (+13:23). Begründung: umbenannt",
     );
@@ -732,7 +736,11 @@ describe("Deciding a contradiction", () => {
     expect(checked).toHaveLength(1);
     const decided = getSourceView(session.id, src.id);
     expect(decided.conflict.state).toBe("decided");
-    expect(decided.decision).toMatchObject({ reason: "neu", basisKind: "spoken", basisId: spoken.id });
+    expect(decided.decision).toMatchObject({
+      reason: "neu",
+      placementBasisKind: "spoken",
+      placementBasisId: spoken.id,
+    });
     expect(toPlainTimeString(decided.startPlainDateTimeMs!)).toBe("10:31:10");
     // When: it is taken back, the earlier decision does not come back: the contradiction is open
     store.deleteEvidence(decided.decision!.evidenceId);
@@ -765,7 +773,7 @@ describe("Deciding a contradiction", () => {
     const sessionView = getSessionView(store, session.id);
     expect(sessionView.conflictGroups).toHaveLength(1);
     expect(sessionView.conflictGroups[0]).toMatchObject({
-      usedBasisKind: "metadata",
+      placementBasisKind: "metadata",
       otherEvidenceKind: "filename",
       sourceIds: ids,
     });

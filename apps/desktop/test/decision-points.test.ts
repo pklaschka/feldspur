@@ -38,8 +38,8 @@ const createDecision = (at: string) => ({
   evidenceId: `checked-${at}`,
   at,
   reason: "",
-  basisKind: "filename",
-  basisId: null,
+  placementBasisKind: "filename",
+  placementBasisId: null,
 });
 
 const createView = (sources: SourceView[], more: Partial<SessionView> = {}): SessionView => ({
@@ -88,7 +88,7 @@ describe("decision points of “Zu entscheiden”", () => {
           key: "phone:metadata:filename",
           deviceId: "phone",
           deviceLabel: "Handy Testperson A",
-          usedBasisKind: "metadata",
+          placementBasisKind: "metadata",
           otherEvidenceKind: "filename",
           sourceIds: groupVideos.map((video) => video.id),
           differenceMs: 7_200_000,
@@ -122,7 +122,7 @@ describe("decision points of “Zu entscheiden”", () => {
           key: "g",
           deviceId: "phone",
           deviceLabel: "Handy Testperson A",
-          usedBasisKind: "metadata",
+          placementBasisKind: "metadata",
           otherEvidenceKind: "filename",
           sourceIds: ["c1", "c2"],
           differenceMs: 7_200_000,

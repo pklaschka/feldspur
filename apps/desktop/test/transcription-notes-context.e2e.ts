@@ -88,7 +88,7 @@ async function drag(window: Page, from: Locator, to: { x: number; y: number }): 
 }
 
 const IMAGE_DESCRIPTION = "Eine leere Bühne mit bunten Balken";
-const DIARY_TEXT = "Der Aufbau dauert länger als sonst.";
+const DIARY_ENTRY_TEXT = "Der Aufbau dauert länger als sonst.";
 const getList = (window: Page) => window.getByRole("navigation", { name: "Aufnahmen, Tagebuch und Kontext" });
 const getRooms = (window: Page) => window.getByRole("navigation", { name: "Räume" });
 const getSheet = (window: Page) => window.getByRole("region", { name: /abtippen$/ });
@@ -208,14 +208,14 @@ try {
 
   await step("The diary entry keeps its text on the way to the time axis and back", async () => {
     await getList(page).getByRole("link", { name: /^T-01/ }).click();
-    await getSheet(page).getByRole("textbox").last().fill(DIARY_TEXT);
+    await getSheet(page).getByRole("textbox").last().fill(DIARY_ENTRY_TEXT);
     // At once, before the pause in which the text saves itself
     await page.getByRole("button", { name: "Auf der Zeitachse ändern" }).click();
     await page.waitForURL(/\/timeline\/diary/);
     await page.getByRole("article", { name: "Eintrag T-01 · 1" }).waitFor();
     await page.getByRole("button", { name: /Zurück zum Abtippen/ }).click();
-    const diaryText = await getSheet(page).getByRole("textbox").last().inputValue();
-    if (diaryText !== DIARY_TEXT) throw new Error(`Diary text after the way back: ${diaryText}`);
+    const diaryEntryText = await getSheet(page).getByRole("textbox").last().inputValue();
+    if (diaryEntryText !== DIARY_ENTRY_TEXT) throw new Error(`Diary text after the way back: ${diaryEntryText}`);
   });
 
   await step("A photo is described, which its row in the list and the search show", async () => {
@@ -246,8 +246,8 @@ try {
     await app.close();
     ({ app, page } = await launch());
     await getSheet(page).getByRole("textbox").last().waitFor();
-    const diaryText = await getSheet(page).getByRole("textbox").last().inputValue();
-    if (diaryText !== DIARY_TEXT) throw new Error(`Diary text after the restart: ${diaryText}`);
+    const diaryEntryText = await getSheet(page).getByRole("textbox").last().inputValue();
+    if (diaryEntryText !== DIARY_ENTRY_TEXT) throw new Error(`Diary text after the restart: ${diaryEntryText}`);
     await waitForContextOrder(page, ["Marktordnung", "Wetter", "Lageplan"]);
     await getList(page).getByRole("button", { name: "1 Motiv, 1 beschrieben" }).waitFor();
     await getList(page).getByRole("link", { name: /^A-01/ }).click();

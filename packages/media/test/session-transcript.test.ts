@@ -314,12 +314,12 @@ describe("Diary entries in the session transcript", () => {
     // When: the session transcript is built
     const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode: "realtime" });
     // Then: the margin note stands below its entry with its frame, and is no line of its own
-    const diaryLines = sessionTranscript.entries.filter((transcriptEntry) => transcriptEntry.kind === "diary");
-    expect(diaryLines.map((diaryLine) => [diaryLine.head, diaryLine.body])).toEqual([
+    const diaryEntryLines = sessionTranscript.entries.filter((transcriptEntry) => transcriptEntry.kind === "diary");
+    expect(diaryEntryLines.map((diaryEntryLine) => [diaryEntryLine.head, diaryEntryLine.body])).toEqual([
       ["Tagebuch T-01 · S. A1 (Tagebuch)", "Kurzform: Ankunft\nRandnotiz: Kurzform: Regen"],
       ["Tagebuch", "Kurzform: Nachgetragen"],
     ]);
-    expect(diaryLines[0]!.images.map((image) => image.diaryEntryFrame?.x)).toEqual([0, 0.75]);
+    expect(diaryEntryLines[0]!.images.map((image) => image.diaryEntryFrame?.x)).toEqual([0, 0.75]);
     store.close();
   });
 
@@ -357,10 +357,10 @@ describe("Diary entries in the session transcript", () => {
     // When: the session transcript is built
     const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode: "realtime" });
     // Then: the margin notes and the entries noted at the same time stand from top to bottom, as the task lists them
-    const diaryBodies = sessionTranscript.entries
+    const diaryEntryBodies = sessionTranscript.entries
       .filter((transcriptEntry) => transcriptEntry.kind === "diary")
-      .map((diaryLine) => diaryLine.body);
-    expect(diaryBodies).toEqual([
+      .map((diaryEntryLine) => diaryEntryLine.body);
+    expect(diaryEntryBodies).toEqual([
       "Kurzform: Oben\nRandnotiz: Kurzform: Erste Randnotiz\nRandnotiz: Kurzform: Zweite Randnotiz",
       "Kurzform: Mitte",
       "Kurzform: Unten",

@@ -127,7 +127,7 @@ const HIT_FINDERS: { [K in JumpTargetKind]: (sessionView: SessionView, lookup: L
       label: diaryEntry.label,
       text: [diaryEntry.shortText, diaryEntry.fullText].filter(Boolean).join(" · ") || searchWords.untyped,
     })),
-  // What a position rests on is not searched: it arrives as a kind (`basisKind`), and its sentence differs per
+  // What a position rests on is not searched: it arrives as a kind (`placementBasisKind`), and its sentence differs per
   // language.
   source: (sessionView) =>
     sessionView.sources.map((source) => ({

@@ -56,7 +56,7 @@ export interface SourceView {
    * (follow-up recording, see `continuesSourceId`) or “mainImage” (further image of a page or a photo stack, see
    * `mainImageId`); null = no position yet. The UI writes the sentence.
    */
-  basisKind: PlacementBasis["kind"] | null;
+  placementBasisKind: PlacementBasis["kind"] | null;
   /** Position on the timeline; null = no time yet. Computed, never stored. */
   startPlainDateTimeMs: number | null;
   endPlainDateTimeMs: number | null;
@@ -118,8 +118,8 @@ export interface DecisionView {
   /** null for older confirmations without a stored state. */
   at: string | null;
   reason: string;
-  basisKind: string;
-  basisId: string | null;
+  placementBasisKind: string;
+  placementBasisId: string | null;
 }
 
 /** Similar conflicts of several files of one device (e.g. a whole camera set wrong). */
@@ -128,7 +128,7 @@ export interface ConflictGroupView {
   deviceId: string;
   deviceLabel: string;
   /** Kind of the evidence used and of the contradicting evidence. */
-  usedBasisKind: string;
+  placementBasisKind: string;
   otherEvidenceKind: string;
   sourceIds: string[];
   /** Typical deviation (that of the first file). */

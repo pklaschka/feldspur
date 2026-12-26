@@ -5,7 +5,7 @@ import { Plural, useLingui } from "@lingui/react/macro";
 import { useId } from "react";
 import type { SourceView } from "../../../shared/api.ts";
 import { getTooltipProps, Tooltip } from "../../ui/index.ts";
-import { BASIS_TEXT, getOtherBasisKinds } from "./basisText.ts";
+import { PLACEMENT_BASIS_TEXT, getOtherPlacementBasisKinds } from "./placementBasisText.ts";
 import styles from "./OtherEvidence.module.css";
 import { getInvokerProps } from "../../ui/index.ts";
 
@@ -20,9 +20,9 @@ import { getInvokerProps } from "../../ui/index.ts";
 export function OtherEvidence(props: { source: SourceView; linkedFileLabel: string }) {
   const { i18n } = useLingui();
   const tooltipId = useId();
-  const otherBasisKinds = getOtherBasisKinds(props.source);
-  const otherBasisKindCount = otherBasisKinds.length;
-  if (otherBasisKindCount === 0) return null;
+  const otherPlacementBasisKinds = getOtherPlacementBasisKinds(props.source);
+  const otherPlacementBasisKindCount = otherPlacementBasisKinds.length;
+  if (otherPlacementBasisKindCount === 0) return null;
   // The tooltip also opens on a press, so it can be read without a pointer that hovers (a toggletip).
   return (
     <>
@@ -32,21 +32,21 @@ export function OtherEvidence(props: { source: SourceView; linkedFileLabel: stri
         {...getTooltipProps(tooltipId, true)}
         {...getInvokerProps(tooltipId, "toggle-popover")}
       >
-        <span aria-hidden="true">+{otherBasisKindCount}</span>
+        <span aria-hidden="true">+{otherPlacementBasisKindCount}</span>
         <span data-visually-hidden>
           <Plural
             comment="Name of the “+1” after the time evidence a file's position rests on; #: how many more it has"
-            value={otherBasisKindCount}
+            value={otherPlacementBasisKindCount}
             one="# weiterer Zeitbeleg"
             other="# weitere Zeitbelege"
           />
         </span>
       </button>
       <Tooltip id={tooltipId} describes>
-        {otherBasisKinds.map((basisKind) => (
+        {otherPlacementBasisKinds.map((placementBasisKind) => (
           /* plain: one line of the tooltip, which is a `<span>` itself and so may hold neither list nor paragraphs */
-          <span key={basisKind} className={styles.otherBasisKind}>
-            {i18n._(BASIS_TEXT[basisKind](props.linkedFileLabel))}
+          <span key={placementBasisKind} className={styles.otherPlacementBasisKind}>
+            {i18n._(PLACEMENT_BASIS_TEXT[placementBasisKind](props.linkedFileLabel))}
           </span>
         ))}
       </Tooltip>

@@ -57,7 +57,7 @@ export const VIEW_WITH_EVIDENCE: SessionView = {
     source.id === "v2"
       ? {
           ...source,
-          basisKind: "metadata",
+          placementBasisKind: "metadata",
           uncertaintyMs: 1000,
           volume: {
             volumeSetting: { volumeMode: "auto", volumeManualGainDb: 0, isVolumeCompressed: false },

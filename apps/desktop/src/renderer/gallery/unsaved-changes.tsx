@@ -12,7 +12,7 @@ import type { GalleryState } from "./states.tsx";
 /** What the main process reports for a rename the project file did not take. */
 const createChangeNotSavedError = () =>
   createFailure("core/db/save.changeNotSaved", "outside", {
-    step: "Gerät umbenannt",
+    stepLabel: "Gerät umbenannt",
     path: PROJECT.path,
     reason: "unreachable",
   });

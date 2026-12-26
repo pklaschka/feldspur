@@ -10,7 +10,7 @@ import {
   getLabelledScan,
   getScanAndDiaryPageLabel,
   type DiaryEntry,
-  type DiaryPlacement,
+  type DiaryEntryPlacement,
   type Id,
   type MontagePlan,
   type ResolveInput,
@@ -224,7 +224,10 @@ const formatHoursAndMinutes = (plainDateTimeMs: PlainDateTimeMs) => toPlainTimeS
  */
 function getReferredRange(
   plan: MontagePlan,
-  { startPlainDateTimeMs, endPlainDateTimeMs }: Pick<DiaryPlacement, "startPlainDateTimeMs" | "endPlainDateTimeMs">,
+  {
+    startPlainDateTimeMs,
+    endPlainDateTimeMs,
+  }: Pick<DiaryEntryPlacement, "startPlainDateTimeMs" | "endPlainDateTimeMs">,
 ): Pick<SessionTranscriptEntry, "referredRangeMontageMs" | "referredPlainDateTimeRange"> {
   const firstSegment = plan.segments[0];
   const lastSegment = plan.segments.at(-1);
@@ -305,9 +308,9 @@ export function createDiaryEntryDrafts(
   });
   const marginNotesByDiaryEntryId = groupMarginNotes(diaryEntriesInReadingOrder);
   for (const diaryEntry of diaryEntriesInReadingOrder) {
-    const diaryPlacement = resolvedTimeline.diary.get(diaryEntry.id);
-    if (!diaryPlacement) continue;
-    const { notedAtPlainDateTimeMs, startPlainDateTimeMs, endPlainDateTimeMs } = diaryPlacement;
+    const diaryEntryPlacement = resolvedTimeline.diaryEntryPlacements.get(diaryEntry.id);
+    if (!diaryEntryPlacement) continue;
+    const { notedAtPlainDateTimeMs, startPlainDateTimeMs, endPlainDateTimeMs } = diaryEntryPlacement;
     const montageMs = plan.toMontageMs(notedAtPlainDateTimeMs, diaryEntry.id);
     if (montageMs === null) continue;
     // References to context items in the same paragraph, so no second time mark is needed. Resting ones are missing.
@@ -330,7 +333,7 @@ export function createDiaryEntryDrafts(
           frames.map((diaryEntryFrame) => ({ sourceId: diaryEntryFrame.sourceId, diaryEntryFrame })),
         ),
         ...(contextRefs.length ? { contextRefs } : {}),
-        ...getReferredRange(plan, diaryPlacement),
+        ...getReferredRange(plan, diaryEntryPlacement),
         origin: { kind: "diary", id: diaryEntry.id, plainDateTimeMs: notedAtPlainDateTimeMs },
       },
       notedAtPlainDateTimeMs,

@@ -34,7 +34,10 @@ const PLACEMENT_REASON_TEXT = {
         "Sidebar of a file on the time axis: why the file lies there; {linkedFileLabel}: short label of the image of the same page, or of the photo that shows the same",
       message: `Das Bild zeigt dasselbe wie ${linkedFileLabel} und liegt mit ihm.`,
     }),
-} as const satisfies Record<NonNullable<SourceView["basisKind"]>, (linkedFileLabel: string) => MessageDescriptor>;
+} as const satisfies Record<
+  NonNullable<SourceView["placementBasisKind"]>,
+  (linkedFileLabel: string) => MessageDescriptor
+>;
 
 /**
  * “Lage” in the sidebar of a file: from when to when it lies on the time axis (a photo: when), how sure that is
@@ -82,8 +85,8 @@ export function FilePlacement({ source, sources }: { source: SourceView; sources
         </strong>
         <CertaintyBadge isCertain={source.placementStatus === "ok"} uncertainty={uncertainty} />
       </p>
-      {source.basisKind && (
-        <p className={styles.reason}>{i18n._(PLACEMENT_REASON_TEXT[source.basisKind](basisFileLabel))}</p>
+      {source.placementBasisKind && (
+        <p className={styles.reason}>{i18n._(PLACEMENT_REASON_TEXT[source.placementBasisKind](basisFileLabel))}</p>
       )}
     </div>
   );

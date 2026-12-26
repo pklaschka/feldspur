@@ -79,8 +79,8 @@ afterEach(() => {
 
 describe("Diary line in the viewer", () => {
   it("shows the context buttons after the diary entry's own text, before its margin notes", () => {
-    const diaryLine = showViewer();
-    const parts = [...diaryLine.querySelectorAll(".line-content > .body, .line-content > .context-refs")];
+    const diaryEntryLine = showViewer();
+    const parts = [...diaryEntryLine.querySelectorAll(".line-content > .body, .line-content > .context-refs")];
     expect(parts.map((part) => [part.className, part.textContent!.trim()])).toEqual([
       ["body", "Kurzform: Ankunft am Markt"],
       ["context-refs", "→ K 1Lageplan"],

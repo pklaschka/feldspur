@@ -66,8 +66,8 @@ const createConfirmation = (sourceId: string, minute: number, reason = ""): Deci
   evidenceId: `checked-${sourceId}`,
   at: `2026-09-15T09:${String(minute).padStart(2, "0")}:00Z`,
   reason,
-  basisKind: "metadata",
-  basisId: null,
+  placementBasisKind: "metadata",
+  placementBasisId: null,
 });
 
 /** The phone reads its metadata as the start of a recording, so a time at the end stands out as a contradiction. */
@@ -91,7 +91,7 @@ export const VIEW_TO_DECIDE: SessionView = {
       return {
         ...source,
         placementClock: "reference",
-        basisKind: "filename",
+        placementBasisKind: "filename",
         evidence: createFileNameAndMetadata(source),
       };
     if (source.deviceId === "camera" && source.startPlainDateTimeMs !== null)
@@ -100,7 +100,7 @@ export const VIEW_TO_DECIDE: SessionView = {
     if (confirmedIndex >= 0)
       return {
         ...source,
-        basisKind: "checked",
+        placementBasisKind: "checked",
         decision: createConfirmation(
           source.id,
           10 + confirmedIndex,
@@ -119,14 +119,14 @@ export const VIEW_DECIDED: SessionView = {
       ? {
           ...source,
           placementStatus: "ok",
-          basisKind: "checked",
+          placementBasisKind: "checked",
           conflict: { ...source.conflict, state: "decided" },
           decision: {
             evidenceId: "checked-v3",
             at: "2026-09-16T08:30:00Z",
             reason: "Pixel schreibt das Aufnahmeende in die Metadaten.",
-            basisKind: "filename",
-            basisId: "ev-v3-filename",
+            placementBasisKind: "filename",
+            placementBasisId: "ev-v3-filename",
           },
         }
       : source,
@@ -183,7 +183,7 @@ const GROUP_VIDEOS: SourceView[] = Array.from({ length: GROUP_SIZE }, (_, videoI
     endPlainDateTimeMs: startPlainDateTimeMs + toMilliseconds({ seconds: 40 }),
     durationMs: toMilliseconds({ seconds: 40 }),
     placementClock: "reference",
-    basisKind: "filename",
+    placementBasisKind: "filename",
     placementStatus: "check",
     conflict: {
       state: "open",
@@ -222,7 +222,7 @@ export const VIEW_WITH_GROUP: SessionView = {
       key: "phone:filename:metadata",
       deviceId: "phone",
       deviceLabel: "Handy Testperson A",
-      usedBasisKind: "filename",
+      placementBasisKind: "filename",
       otherEvidenceKind: "metadata",
       sourceIds: GROUP_VIDEOS.map((video) => video.id),
       differenceMs: toMilliseconds({ hours: 1 }),

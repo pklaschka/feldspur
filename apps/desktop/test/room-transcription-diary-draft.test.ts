@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { DIARY_ENTRY_ON_IMAGE } from "../src/renderer/gallery/timeline-diary-fixture.ts";
 import {
-  getDiaryPatch,
+  getDiaryEntryPatch,
   getShownDiaryEntryMode,
   isTranscribedAfterSaving,
   type DiaryEntryDraft,
@@ -39,33 +39,33 @@ describe("the form a diary entry opens with", () => {
 
 describe("the change that saves a draft", () => {
   it("sends nothing when the project already holds the draft", () => {
-    expect(getDiaryPatch(SAVED, SAVED, false, false)).toBeNull();
+    expect(getDiaryEntryPatch(SAVED, SAVED, false, false)).toBeNull();
   });
 
   it("sends nothing for the form an untouched entry is merely shown with", () => {
-    expect(getDiaryPatch({ ...SAVED, diaryEntryMode: "full" }, SAVED, false, false)).toBeNull();
+    expect(getDiaryEntryPatch({ ...SAVED, diaryEntryMode: "full" }, SAVED, false, false)).toBeNull();
   });
 
   it("sends a changed text together with its form", () => {
-    expect(getDiaryPatch({ ...SAVED, diaryEntryMode: "full", fullText: "Text" }, SAVED, false, false)).toEqual({
+    expect(getDiaryEntryPatch({ ...SAVED, diaryEntryMode: "full", fullText: "Text" }, SAVED, false, false)).toEqual({
       diaryEntryMode: "full",
       fullText: "Text",
     });
   });
 
   it("sends a form chosen by a click", () => {
-    expect(getDiaryPatch({ ...SAVED, diaryEntryMode: "short" }, SAVED, true, false)).toEqual({
+    expect(getDiaryEntryPatch({ ...SAVED, diaryEntryMode: "short" }, SAVED, true, false)).toEqual({
       diaryEntryMode: "short",
     });
   });
 
   it("sends “Nur Scan” chosen by a click even where the project says so already, until the entry is typed up", () => {
-    expect(getDiaryPatch(SAVED, SAVED, true, false)).toEqual({ diaryEntryMode: "scan" });
-    expect(getDiaryPatch(SAVED, SAVED, true, true)).toBeNull();
+    expect(getDiaryEntryPatch(SAVED, SAVED, true, false)).toEqual({ diaryEntryMode: "scan" });
+    expect(getDiaryEntryPatch(SAVED, SAVED, true, true)).toBeNull();
   });
 
   it("sends a changed title alone, without the form", () => {
-    expect(getDiaryPatch({ ...SAVED, title: "Lageplan" }, SAVED, false, true)).toEqual({ title: "Lageplan" });
+    expect(getDiaryEntryPatch({ ...SAVED, title: "Lageplan" }, SAVED, false, true)).toEqual({ title: "Lageplan" });
   });
 });
 

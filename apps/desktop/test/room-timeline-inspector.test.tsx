@@ -60,7 +60,7 @@ describe("what the sidebar says about a file", () => {
 
   it("finds the recording a follow-up recording hangs on", () => {
     // Given: a recording that continues the first video
-    const followUp: SourceView = { ...VIDEO, basisKind: "follows", continuesSourceId: "v1" };
+    const followUp: SourceView = { ...VIDEO, placementBasisKind: "follows", continuesSourceId: "v1" };
 
     // Then: it hangs on that video; a recording with its own time hangs on none
     expect(findBasisFile(followUp, SESSION_VIEW.sources)?.id).toBe("v1");

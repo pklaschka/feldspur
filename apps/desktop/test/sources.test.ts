@@ -98,7 +98,7 @@ describe("Maintaining sources", () => {
     setFollows(store, a2.id, a1.id);
     // When: the view is built
     const basisOf = Object.fromEntries(
-      getSessionView(store, session.id).sources.map((source) => [source.id, source.basisKind]),
+      getSessionView(store, session.id).sources.map((source) => [source.id, source.placementBasisKind]),
     );
     // Then: evidence gives its kind, a follow-up recording says so, and what has no position has no basis
     expect(basisOf[a1.id]).toBe("metadata");

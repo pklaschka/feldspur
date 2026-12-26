@@ -91,11 +91,12 @@ describe("searching the audio tracks for suggestions", () => {
   it("has a button whose name stays whole, with the words marked that give way where the task panel is narrow", async () => {
     // Given
     const app = await openSearchingApp();
-    // Then: the name is the long one, and “Vorschläge suchen” is what is left without the marked words
+    // Then: the name is the long one, and “Vorschläge suchen” is what is left without the marked words; the browser
+    // shows the two spaces around them as one
     const button = app.getButton(SEARCH)!;
     const marked = button.querySelector("small[class]")!;
-    expect(marked.textContent).toBe("aus den Tonspuren ");
-    expect(button.textContent!.replace(marked.textContent!, "")).toBe("Vorschläge suchen");
+    expect(marked.textContent).toBe("aus den Tonspuren");
+    expect(button.textContent!.replace(marked.textContent!, "").replace(/\s+/, " ")).toBe("Vorschläge suchen");
   });
 
   it("shows a search that already runs when the window opens, as the main process tells it", async () => {

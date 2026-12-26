@@ -174,10 +174,10 @@ function findItemsOutsideEpisodes(sources: Source[], resolvedTimeline: ResolveRe
         isDiaryEntry: false,
         plainDateTimeMs: resolvedTimeline.placements.get(source.id)?.startPlainDateTimeMs,
       })),
-    ...[...resolvedTimeline.diary.values()].map((diaryPlacement) => ({
-      id: diaryPlacement.diaryEntryId,
+    ...[...resolvedTimeline.diaryEntryPlacements.values()].map((diaryEntryPlacement) => ({
+      id: diaryEntryPlacement.diaryEntryId,
       isDiaryEntry: true,
-      plainDateTimeMs: diaryPlacement.notedAtPlainDateTimeMs,
+      plainDateTimeMs: diaryEntryPlacement.notedAtPlainDateTimeMs,
     })),
   ].filter((item): item is GapItem => item.plainDateTimeMs !== undefined);
   const isInEpisode = (plainDateTimeMs: PlainDateTimeMs) =>

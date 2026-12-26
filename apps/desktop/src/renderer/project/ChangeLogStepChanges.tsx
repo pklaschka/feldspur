@@ -2,7 +2,7 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { ChangeEntry } from "@feldspur/core";
 import { useState } from "react";
 import { getChangeLogValue, getFieldChanges } from "../../shared/changelog.ts";
-import { Icon, LinkButton } from "../ui/index.ts";
+import { Icon, LinkButton, NoValue } from "../ui/index.ts";
 import { formatChangeLogValue, formatFieldName, formatRowChange } from "../i18n/index.ts";
 import styles from "./ChangeLogStepChanges.module.css";
 
@@ -57,8 +57,17 @@ export function ChangeLogStepChanges({ changes }: { changes: readonly ChangeEntr
 function ChangeItem(props: { change: ChangeEntry }) {
   const { i18n } = useLingui();
   const { change } = props;
-  const formatShownValue = (field: string, value: unknown) =>
-    formatChangeLogValue(getChangeLogValue(field, value, SHOWN_VALUE_LENGTH), i18n);
+  const renderShownValue = (field: string, value: unknown) => {
+    const shownValue = getChangeLogValue(field, value, SHOWN_VALUE_LENGTH);
+    if (shownValue.kind !== "empty") return formatChangeLogValue(shownValue, i18n);
+    return (
+      <NoValue>
+        <Trans comment="Read out by screen readers in place of a dash, in the change log: the field holds no value">
+          leer
+        </Trans>
+      </NoValue>
+    );
+  };
   const fieldChanges = getFieldChanges(change);
   return (
     <li>
@@ -76,9 +85,9 @@ function ChangeItem(props: { change: ChangeEntry }) {
               <div key={fieldChange.field}>
                 <dt>{formatFieldName(fieldChange.field, i18n)}</dt>
                 <dd>
-                  {showsBefore && <del>{formatShownValue(fieldChange.field, fieldChange.before)}</del>}
+                  {showsBefore && <del>{renderShownValue(fieldChange.field, fieldChange.before)}</del>}
                   {showsBefore && showsAfter && " → "}
-                  {showsAfter && <ins>{formatShownValue(fieldChange.field, fieldChange.after)}</ins>}
+                  {showsAfter && <ins>{renderShownValue(fieldChange.field, fieldChange.after)}</ins>}
                 </dd>
               </div>
             );

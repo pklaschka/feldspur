@@ -59,12 +59,14 @@ describe("search of the room “Transkription”", () => {
   it("finds diary entries, context items and notes, those without a time last", () => {
     // Given a typed-up entry, the context item “Zwischenstand” and a note on V-02
     // When each is searched for
-    const diaryHits = searchTranscription(TRANSCRIPTION_VIEW, "zufahrt frei").hits.filter((hit) => hit.speaker === "");
+    const diaryEntryHits = searchTranscription(TRANSCRIPTION_VIEW, "zufahrt frei").hits.filter(
+      (hit) => hit.speaker === "",
+    );
     const contextHits = searchTranscription(TRANSCRIPTION_VIEW, "zwischenstand").hits;
     const noteHits = searchTranscription(VIEW_WITH_NOTE, "marktaufsicht").hits;
     // Then each leads to its own place
-    expect(diaryHits.map((hit) => hit.label)).toContain("T-01 · 1");
-    expect(diaryHits.find((hit) => hit.label === "T-01 · 1")!.subjectSearch).toEqual({ diaryEntry: "e1" });
+    expect(diaryEntryHits.map((hit) => hit.label)).toContain("T-01 · 1");
+    expect(diaryEntryHits.find((hit) => hit.label === "T-01 · 1")!.subjectSearch).toEqual({ diaryEntry: "e1" });
     expect(contextHits.at(-1)).toMatchObject({ label: "K 1", plainDateTimeMs: null });
     expect(noteHits).toHaveLength(1);
     expect(noteHits[0]).toMatchObject({

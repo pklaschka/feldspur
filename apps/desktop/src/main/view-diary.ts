@@ -123,7 +123,7 @@ function getDiaryEntryView(
   marginNoteIds: string[],
 ): DiaryEntryView {
   const { resolvedTimeline } = basis;
-  const diaryPlacement = resolvedTimeline.diary.get(diaryEntry.id);
+  const diaryEntryPlacement = resolvedTimeline.diaryEntryPlacements.get(diaryEntry.id);
   const contextPosition =
     resolvedTimeline.context.find((contextItem) => contextItem.diaryEntryId === diaryEntry.id)?.contextPosition ?? null;
   return {
@@ -145,10 +145,10 @@ function getDiaryEntryView(
       diaryEntry.notedAtPlainDateTimeMs === null
         ? null
         : toPlainTimeString(diaryEntry.notedAtPlainDateTimeMs, { smallestUnit: "minute" }),
-    lookbackRange: diaryPlacement
+    lookbackRange: diaryEntryPlacement
       ? {
-          startPlainDateTimeMs: diaryPlacement.startPlainDateTimeMs,
-          endPlainDateTimeMs: diaryPlacement.endPlainDateTimeMs,
+          startPlainDateTimeMs: diaryEntryPlacement.startPlainDateTimeMs,
+          endPlainDateTimeMs: diaryEntryPlacement.endPlainDateTimeMs,
         }
       : null,
     lookbackMinutes: diaryEntry.lookbackMs === null ? null : getLookbackMinutes(diaryEntry.lookbackMs),

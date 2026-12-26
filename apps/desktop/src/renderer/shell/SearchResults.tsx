@@ -8,7 +8,7 @@ import { Fragment, useEffect } from "react";
 import type { ProjectInfo } from "../../shared/api.ts";
 import { formatDate } from "../i18n/index.ts";
 import { getHighlightedParts } from "../platform/index.ts";
-import { useOverflows } from "../ui/index.ts";
+import { NoValue, useOverflows } from "../ui/index.ts";
 import type { Hit, HitGroup } from "./search.ts";
 import { isPlainTimeStringQuery } from "./searchQuery.ts";
 import styles from "./SearchResults.module.css";
@@ -125,7 +125,7 @@ function HitGroupHeading(props: {
 }
 
 /**
- * One hit as an option of the list: its kind, its clock time (“–” without one) and its text with the query's words
+ * One hit as an option of the list: its kind, its clock time (a dash without one) and its text with the query's words
  * marked. Moving the pointer over it makes it the active hit; a click picks it.
  */
 function HitRow(props: {
@@ -150,7 +150,15 @@ function HitRow(props: {
     >
       <b className={styles.kind}>{hit.label}</b>
       <span className={styles.plainTime}>
-        {plainTimeString === null ? "–" : <time dateTime={plainTimeString}>{plainTimeString}</time>}
+        {plainTimeString === null ? (
+          <NoValue>
+            <Trans comment="Read out by screen readers in place of a dash, where a search hit's time of day stands">
+              ohne Uhrzeit
+            </Trans>
+          </NoValue>
+        ) : (
+          <time dateTime={plainTimeString}>{plainTimeString}</time>
+        )}
       </span>
       <span className={styles.text}>
         {hit.speaker && <b className={styles.speaker}>{hit.speaker}</b>}

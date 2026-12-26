@@ -281,7 +281,7 @@ export interface ContextDetails {
 }
 
 /** Change a diary entry; only fields that are set are taken over. */
-export interface DiaryPatch {
+export interface DiaryEntryPatch {
   /** Noted-at time as a time of day (“10:12”); empty = remove. */
   notedAtPlainTimeString?: string;
   /** Title as a context item. */

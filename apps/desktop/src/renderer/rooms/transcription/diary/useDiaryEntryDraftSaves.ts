@@ -8,7 +8,7 @@ import type { DiaryEntryView, SessionView } from "../../../../shared/api.ts";
 import { formatErrorLine } from "../../../errors/index.ts";
 import { usePlatform, useSaveBeforeWindowCloses } from "../../../platform/index.ts";
 import { showToast } from "../../../ui/index.ts";
-import { getDiaryPatch, getSavedDiaryEntryDraft, type DiaryEntryDraft } from "./diaryEntryDraft.ts";
+import { getDiaryEntryPatch, getSavedDiaryEntryDraft, type DiaryEntryDraft } from "./diaryEntryDraft.ts";
 import { findUnsavedDiaryEntryDraft, unsavedDiaryEntryDrafts } from "./unsavedDiaryEntryDrafts.ts";
 import type { SessionSaveQueue } from "./useSessionSaveQueue.ts";
 import { useShowSubjectFunction } from "../useShowSubjectFunction.ts";
@@ -45,7 +45,7 @@ export interface DraftMemory {
 
 /** The change that brings the project to the draft; `null` when it is there already. */
 const getOpenPatch = ({ draft, sent, isDiaryEntryModeChosen, ownReply }: DraftMemory) =>
-  getDiaryPatch(draft, sent, isDiaryEntryModeChosen, ownReply.isTranscribed);
+  getDiaryEntryPatch(draft, sent, isDiaryEntryModeChosen, ownReply.isTranscribed);
 
 /**
  * The saves of the draft, each through the sheet's queue.

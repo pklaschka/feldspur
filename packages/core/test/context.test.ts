@@ -90,7 +90,7 @@ describe("context: deliberately without time of day", () => {
     // Given: a map without noted-at time next to a dated entry on the same page
     const timeline = resolveTimeline(createMarketWithMap());
     // Then: it stands as context, and the page still counts as certain
-    expect(timeline.diary.has("karte")).toBe(false);
+    expect(timeline.diaryEntryPlacements.has("karte")).toBe(false);
     expect(timeline.context.map((contextItem) => contextItem.key)).toEqual(["entry:karte"]);
     const page = timeline.placements.get("Tagebuch_S01.jpg")!;
     expect(page.status).toBe("ok");
@@ -106,7 +106,7 @@ describe("context: deliberately without time of day", () => {
     );
     const timeline = resolveTimeline(input);
     // Then: the time is named, but the page is still placed only via the dated entry
-    expect(timeline.diary.has("karte")).toBe(false);
+    expect(timeline.diaryEntryPlacements.has("karte")).toBe(false);
     expect(toOptionalPlainTimeString(timeline.context[0]!.notedAtPlainDateTimeMs)).toBe("13:05:00");
     // The page is still placed only via the dated entry.
     expect(toOptionalPlainTimeString(timeline.placements.get("Tagebuch_S01.jpg")!.endPlainDateTimeMs)).toBe("10:12:00");
