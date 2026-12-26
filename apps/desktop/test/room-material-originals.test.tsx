@@ -43,16 +43,22 @@ describe("why a file is not the original", () => {
 });
 
 describe("originals in the room", () => {
-  it("says first that nothing in the project is lost, and narrows the list to the files concerned", async () => {
+  it("says in one line that nothing in the project is lost and offers the search; the filter narrows the list", async () => {
     // Given: V-04 and V-05 are not at their place
     const { room, button } = await openOriginalsApp(sessionView);
 
-    // Then
-    expect(room().textContent).toContain("Feldspur findet 2 Originaldateien nicht.");
-    expect(room().textContent).toContain("Im Projekt ist nichts verloren");
+    // Then: the sentence, the short addition and the neutral button, and no link of its own to narrow the list
+    expect(room().textContent).toContain(
+      "Feldspur findet 2 Originaldateien nicht. Im Projekt ist nichts verloren. Oft ist nur die Festplatte nicht angeschlossen.",
+    );
+    expect(button("Originale suchen…")).toBeDefined();
+    expect(button("Nur diese zeigen")).toBeUndefined();
 
-    // When
-    await click(button("Nur diese zeigen"));
+    // When: the filter “Original fehlt” is chosen
+    const missingOriginalChip = [...room().querySelectorAll("fieldset label")].find((label) =>
+      label.textContent.startsWith("Original fehlt"),
+    );
+    await click(missingOriginalChip?.querySelector("input"));
 
     // Then: only the two files are listed
     expect([...room().querySelectorAll("tbody th")].map((cell) => cell.textContent)).toEqual(["V-04", "V-05"]);

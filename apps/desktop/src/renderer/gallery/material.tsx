@@ -13,6 +13,7 @@ import { MATERIAL_ROOM_PATH as ROOM, UNFOLD_SELECTOR } from "./material-selector
 import { ORIGINALS_STATES } from "./material-originals.tsx";
 import { WITH_OTHER_DAY, WITH_REMARKS } from "./material-results.ts";
 import type { GalleryState } from "./states.tsx";
+import { withScanPictures } from "./timeline-diary.tsx";
 
 /** “Dateien einsammeln…” in the empty room. */
 const COLLECT_SELECTOR = "[data-dropzone] button";
@@ -54,8 +55,18 @@ const READING: Collecting["progress"] = {
 
 const SEND = 'dialog[open] button[type="submit"]';
 
-/** A file's menu and what its entries open. */
+/** A file's menu and what its entries open, and the larger preview of an image. */
 const FILE_STATES: readonly GalleryState[] = [
+  {
+    id: "material-file-picture-preview",
+    group: "rooms/material",
+    title: "Material: the larger preview of a photo, as while the pointer rests on its file name",
+    // The address points at the photo, so its row is in view.
+    render: showAfterSteps(
+      [{ showPopover: "main #file-f14 figure[popover]" }],
+      withScanPictures(showApp(`${ROOM}?source=f14`)),
+    ),
+  },
   {
     id: "material-file-menu",
     group: "rooms/material",
@@ -138,7 +149,7 @@ const FILE_STATES: readonly GalleryState[] = [
     title: "Material: entering a time of day for a photo that has none",
     render: showAfterSteps(
       [
-        { click: "main #file-f14 td button:first-of-type" },
+        { click: "main #file-f14 td span > button:first-of-type" },
         { type: "1105", into: "dialog[open] form input[type=text]" },
       ],
       showApp(ROOM),
@@ -236,7 +247,7 @@ export const MATERIAL_STATES: readonly GalleryState[] = [
 
 /** A filter above the list by its position. */
 function filter(position: number) {
-  return `main [role="radiogroup"] label:nth-of-type(${position}) input`;
+  return `main fieldset label:nth-of-type(${position}) input`;
 }
 
 /** The main process is collecting into the session and stands at `progress` (or still searches for files). */

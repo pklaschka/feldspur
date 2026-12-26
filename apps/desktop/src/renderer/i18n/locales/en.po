@@ -164,8 +164,8 @@ msgstr "{changedCount, plural, one {# changed} other {# changed}}"
 
 #. Note about changed originals, after the first sentence that counts them
 #: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
-msgid "{changedCount, plural, one {Sie ist nicht mehr die Datei vom Einsammeln: Größe oder Prüfsumme sind anders. Zeiten und Mitschrift bleiben, wie sie sind, und beziehen sich auf die Datei vom Einsammeln. Eine unveränderte Kopie lässt sich neu verknüpfen.} other {Sie sind nicht mehr die Dateien vom Einsammeln: Größe oder Prüfsumme sind anders. Zeiten und Mitschrift bleiben, wie sie sind, und beziehen sich auf die Dateien vom Einsammeln. Unveränderte Kopien lassen sich neu verknüpfen.}}"
-msgstr "{changedCount, plural, one {It is no longer the file that was collected: its size or checksum differs. Times and transcript stay as they are and refer to the file that was collected. An unchanged copy can be linked again.} other {They are no longer the files that were collected: their size or checksum differs. Times and transcript stay as they are and refer to the files that were collected. Unchanged copies can be linked again.}}"
+msgid "{changedCount, plural, one {Sie ist nicht mehr die Datei vom Einsammeln. Eine unveränderte Kopie lässt sich neu verknüpfen.} other {Sie sind nicht mehr die Dateien vom Einsammeln. Unveränderte Kopien lassen sich neu verknüpfen.}}"
+msgstr "{changedCount, plural, one {It is no longer the file that was collected. An unchanged copy can be linked again.} other {They are no longer the files that were collected. Unchanged copies can be linked again.}}"
 
 #. Dialog “Ordner geprüft”: files differ from the checksum list; all three are counts of files
 #: apps/desktop/src/renderer/rooms/export/FolderCheckDialog.tsx
@@ -429,15 +429,10 @@ msgstr "{doneCount, plural, one {Feldspur is searching the folder: # file looked
 msgid "{doneScanPageCount, plural, one {# Scanseite eingeordnet,} other {# Scanseiten eingeordnet,}}"
 msgstr "{doneScanPageCount, plural, one {# scan page sorted,} other {# scan pages sorted,}}"
 
-#. Shown under the pointer while files are dragged; #: how many
-#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
-msgid "{draggedCount, plural, one {# Datei} other {# Dateien}}"
-msgstr "{draggedCount, plural, one {# file} other {# files}}"
-
-#. In a device's head while chosen files are dragged over it; #: how many
+#. In a device's head while chosen files are dragged over it; {fileCountText}: their count with their kind in the language of the UI, e.g. “3 Fotos” or “3 Dateien”
 #: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
-msgid "{draggedCount, plural, one {Loslassen legt # Datei zu diesem Gerät. Sie bekommt seine Uhr.} other {Loslassen legt # Dateien zu diesem Gerät. Sie bekommen seine Uhr.}}"
-msgstr "{draggedCount, plural, one {Letting go puts # file under this device. It gets its clock.} other {Letting go puts # files under this device. They get its clock.}}"
+msgid "{draggedCount, plural, one {Loslassen legt die Datei zu diesem Gerät. Sie bekommt seine Uhr.} other {Loslassen legt die {fileCountText} zu diesem Gerät. Sie bekommen seine Uhr.}}"
+msgstr "{draggedCount, plural, one {Letting go puts the file under this device. It gets its clock.} other {Letting go puts the {fileCountText} under this device. They get its clock.}}"
 
 #. Second sentence of the message after importing a transcript file; {droppedTranscriptLineCount}: lines of the file that were not imported
 #: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
@@ -575,8 +570,10 @@ msgid "{fileCount, plural, one {# Datei zieht mit Zeitbelegen, Mitschrift und No
 msgstr "{fileCount, plural, one {# file moves with its time evidence, transcript and notes and gets a new label there.} other {# files move with their time evidence, transcripts and notes and get new labels there.}}"
 
 #. A count of files of mixed kinds in the list of decision points (task “Zu entscheiden”) in the room “Zeitachse”
+#. A count of files of mixed kinds in the room “Material”: what a drag carries, what a folded device holds
 #. Room “Ausgabe”, card “Der Ordner steht.”: number of files of the last export
 #: apps/desktop/src/renderer/rooms/export/status/FinishedCard.tsx
+#: apps/desktop/src/renderer/rooms/material/fileCountText.ts
 #: apps/desktop/src/renderer/rooms/timeline/decisions/decisionPointText.ts
 msgid "{fileCount, plural, one {# Datei} other {# Dateien}}"
 msgstr "{fileCount, plural, one {# file} other {# files}}"
@@ -647,6 +644,11 @@ msgstr "{fileCount, plural, one {Feldspur is looking for files: # found.} other 
 #: apps/desktop/src/renderer/rooms/timeline/openWork.ts
 msgid "{fileCount, plural, one {Für eine entscheiden} other {Für alle # entscheiden}}"
 msgstr "{fileCount, plural, one {Decide for one} other {Decide for all #}}"
+
+#. Stands in for a device's files while they are folded away during a drag; {fileCountText}: their count with their kind in the language of the UI, e.g. “4 Videos” or “6 Dateien”
+#: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
+msgid "{fileCountText} zeigen"
+msgstr "Show {fileCountText}"
 
 #. Heading of a file's picture shown large: its short label like V-02 and its file name
 #: apps/desktop/src/renderer/rooms/timeline/FilePreview.tsx
@@ -5999,13 +6001,15 @@ msgstr "The folder “{folderName}” already contains a file “{fileName}” t
 msgid "Im Ordner zeigen"
 msgstr "Show in folder"
 
+#. Note about originals that are not found, after the sentence that counts them
 #: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
-msgid "Im Projekt ist nichts verloren: Zeiten, Mitschrift, Notizen und Tagebuchtexte sind vollständig. Oft ist nur die Festplatte nicht angeschlossen oder ein Ordner umbenannt. Für Vorschau, Tonanalyse und Ausgabe braucht Feldspur die Originale."
-msgstr "Nothing in the project is lost: times, transcripts, notes and diary texts are complete. Often the drive is just not connected or a folder was renamed. Feldspur needs the originals for Preview, audio analysis and Export."
+msgid "Im Projekt ist nichts verloren. Oft ist nur die Festplatte nicht angeschlossen."
+msgstr "Nothing in the project is lost. Often the drive is just not connected."
 
+#. Note about originals, after the sentence that counts the missing and the changed ones
 #: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
-msgid "Im Projekt ist nichts verloren: Zeiten, Mitschrift, Notizen und Tagebuchtexte sind vollständig. Veränderte Dateien sind nicht mehr die vom Einsammeln."
-msgstr "Nothing in the project is lost: times, transcripts, notes and diary texts are complete. Changed files are no longer the ones that were collected."
+msgid "Im Projekt ist nichts verloren. Veränderte Dateien sind nicht mehr die vom Einsammeln."
+msgstr "Nothing in the project is lost. Changed files are no longer the ones that were collected."
 
 #: apps/desktop/src/renderer/project/SessionDataset.tsx
 msgid "Im Projekt ist noch nichts eingetragen."
@@ -7641,11 +7645,6 @@ msgstr "Only the name is needed. You can change everything here later."
 msgid "Nur diese Spur hören; 0: alle hören"
 msgstr "Hear only this track; 0: hear all"
 
-#. Link in the note about originals: narrows the list to the files concerned
-#: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
-msgid "Nur diese zeigen"
-msgstr "Show only these"
-
 #. Dataset preview: marks a line that holds for this session only
 #: apps/desktop/src/renderer/project/DatasetPreview.tsx
 msgid "nur dieser Einsatz"
@@ -7667,11 +7666,6 @@ msgstr "Only photos and diary pages can be joined into one page."
 #: apps/desktop/src/renderer/project/projectExportTexts.ts
 msgid "nur Kontext, nichts auf der Zeitachse"
 msgstr "only context, nothing on the timeline"
-
-#. Link in the note about originals: narrows the list to the files whose original is not found
-#: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
-msgid "Nur nicht gefundene zeigen"
-msgstr "Show only those not found"
 
 #: apps/desktop/src/renderer/project/SessionDataset.tsx
 msgid "Nur nötig, wenn dieser Einsatz etwas anderes sagen soll als das Projekt."

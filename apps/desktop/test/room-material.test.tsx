@@ -282,7 +282,7 @@ describe("the room in the app", () => {
     [...host.querySelectorAll("main section h2")].map((heading) => heading.textContent);
   const getFiles = (host: Element) => [...host.querySelectorAll("main tbody th")].map((th) => th.textContent);
   const filter = (host: Element, name: string) =>
-    [...host.querySelectorAll<HTMLInputElement>('main [role="radiogroup"] label')]
+    [...host.querySelectorAll<HTMLInputElement>("main fieldset label")]
       .find((label) => label.textContent.startsWith(name))!
       .querySelector("input");
 
@@ -306,6 +306,33 @@ describe("the room in the app", () => {
     // Then
     expect(filter(host, "ohne Uhrzeit")?.checked).toBe(true);
     expect([getDevices(host), getFiles(host)]).toEqual([["Fotos Gehege"], ["F-014"]]);
+  });
+
+  it("offers the filters as chips, each with the count of its files", async () => {
+    const { host } = await openRoom();
+    const chipLabels = [...host.querySelectorAll("main fieldset label")].map((label) => label.textContent);
+    expect(chipLabels.slice(0, 3)).toEqual(["Alle 24", "Video 5", "Ton 2"]);
+    expect(chipLabels).toContain("Original fehlt 2");
+  });
+
+  it("shows a photo's name as a button that takes a larger preview and chooses the file, a recording's as text", async () => {
+    // Given: the camera's photos are folded but for F-014, the videos have plain names
+    const { host } = await openRoom();
+    const getNameButton = (sourceId: string) =>
+      host.querySelector<HTMLButtonElement>(`#file-${sourceId} td > button[aria-pressed]`);
+
+    // Then: only the image offers a preview, and it is a hint, not loaded before it opens
+    expect(getNameButton("v1")).toBeNull();
+    const photoNameButton = getNameButton("f14")!;
+    expect(photoNameButton.textContent).toBe("IMG_0234.jpg");
+    const picturePreview = host.querySelector(`[id="${photoNameButton.getAttribute("interestfor")}"]`)!;
+    expect(picturePreview.getAttribute("popover")).toBe("hint");
+    expect(picturePreview.querySelector("img")).toBeNull();
+
+    // When: the name is pressed, then the file is chosen like by a click in its row
+    await click(photoNameButton);
+    expect(host.querySelector("#file-f14")?.hasAttribute("data-chosen")).toBe(true);
+    expect(photoNameButton.getAttribute("aria-pressed")).toBe("true");
   });
 
   it("unfolds a device's photos on request and folds them again", async () => {

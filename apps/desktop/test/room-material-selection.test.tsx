@@ -51,7 +51,7 @@ describe("choosing files in the list", () => {
     expect(getBar()).toBeNull();
     await click(getCheckbox("v1"));
     expect(count()).toBe("1 Datei gewählt");
-    expect(document.querySelector('main [role="radiogroup"]')?.closest("[inert]")).not.toBeNull();
+    expect(document.querySelector("main fieldset")!.closest("[inert]")).not.toBeNull();
     expect(getFileRow("v1").hasAttribute("data-chosen")).toBe(true);
   });
 
@@ -267,12 +267,34 @@ describe("dragging the chosen files", () => {
     // When: they hover over the recorder (the first device)
     await drag(getDevice(1), "dragover", CHOSEN);
     // Then
-    expect(getDevice(1).textContent).toContain("Loslassen legt 2 Dateien zu diesem Gerät.");
+    expect(getDevice(1).textContent).toContain("Loslassen legt die 2 Videos zu diesem Gerät. Sie bekommen seine Uhr.");
 
     // When: dropped
     await drag(getDevice(1), "drop", CHOSEN);
     expect(moveSources).toHaveBeenCalledWith(["v1", "v2"], "recorder");
     expect(getBar()).toBeNull();
+  });
+
+  it("folds the files of devices that hold none of the dragged files, and unfolds them when the drag ends", async () => {
+    // Given: a video of the tripod's camera (the second device) is chosen
+    await openRoom();
+    await click(getCheckbox("v1"));
+    const getFoldedDeviceLabels = () =>
+      [1, 2, 3].filter((position) => getDevice(position).querySelector("table")!.closest("[inert]") !== null);
+    expect(getFoldedDeviceLabels()).toEqual([]);
+
+    // When: the drag starts
+    await drag(getFileRow("v1"), "dragstart", []);
+    // Then: the recorder and the phone fold their files and say what they hold; the camera keeps its own in sight
+    expect(getFoldedDeviceLabels()).toEqual([1, 3]);
+    expect(getDevice(1).textContent).toContain("2 Tonaufnahmen zeigen");
+    expect(getDevice(2).textContent).not.toContain("zeigen");
+
+    // When: the drag is given up
+    await drag(getFileRow("v1"), "dragend", []);
+    // Then: everything is as before
+    expect(getFoldedDeviceLabels()).toEqual([]);
+    expect(getDevice(1).textContent).not.toContain("2 Tonaufnahmen zeigen");
   });
 
   it("takes no drop on the device that holds all chosen files, and none of files from the system", async () => {
