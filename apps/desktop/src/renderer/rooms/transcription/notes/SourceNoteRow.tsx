@@ -7,7 +7,7 @@ import { announce, Checkbox } from "../../../ui/index.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { RecordingPointTime } from "../RecordingPointTime.tsx";
 import { transcription } from "../store.ts";
-import { formatSourceNoteSpanEnds, type SourceNoteSpan } from "./sourceNoteSpan.ts";
+import { formatSourceNoteRangeEnds, type SourceNoteRange } from "./sourceNoteRange.ts";
 import styles from "./SourceNoteRow.module.css";
 
 /** Properties of `SourceNoteRow`. */
@@ -23,7 +23,7 @@ interface SourceNoteRowProps {
 }
 
 /**
- * A note to be read: the box that ticks it off, its span, its text. A click on the span takes the playback to its
+ * A note to be read: the box that ticks it off, its range, its text. A click on the range takes the playback to its
  * start, a click on the text opens the fields. What is done is struck through and stays in its place. A note a jump led
  * to (“Öffnen” in the list “Offen”, a click on its band in the waveform) is tinted for a moment and has the focus on
  * its box.
@@ -69,7 +69,7 @@ export function SourceNoteRow(props: SourceNoteRowProps) {
   );
 }
 
-/** Span and text of the note, each a button, reading as one paragraph. */
+/** Range and text of the note, each a button, reading as one paragraph. */
 function SourceNoteContent({ sourceNote, source, player, takesFocus, onEdit }: SourceNoteRowProps) {
   const { t } = useLingui();
   const { fromMediaMs } = sourceNote;
@@ -80,8 +80,8 @@ function SourceNoteContent({ sourceNote, source, player, takesFocus, onEdit }: S
   return (
     <div className={styles.content}>
       {fromMediaMs !== null && (
-        <button type="button" className={styles.span} onClick={() => player.seek(fromMediaMs)}>
-          <SourceNoteSpanText source={source} sourceNoteSpan={sourceNote} />
+        <button type="button" className={styles.sourceNoteRange} onClick={() => player.seek(fromMediaMs)}>
+          <SourceNoteRangeText source={source} sourceNoteRange={sourceNote} />
         </button>
       )}
       <button
@@ -93,8 +93,8 @@ function SourceNoteContent({ sourceNote, source, player, takesFocus, onEdit }: S
         onClick={onEdit}
       >
         {fromMediaMs !== null && (
-          <span aria-hidden="true" className={styles.spanSpace}>
-            <SourceNoteSpanText source={source} sourceNoteSpan={sourceNote} />
+          <span aria-hidden="true" className={styles.sourceNoteRangeSpace}>
+            <SourceNoteRangeText source={source} sourceNoteRange={sourceNote} />
           </span>
         )}
         {sourceNote.text}
@@ -103,14 +103,14 @@ function SourceNoteContent({ sourceNote, source, player, takesFocus, onEdit }: S
   );
 }
 
-/** The span of a note as its row writes it: “10:47 – 10:52”, or “10:47” for a single point. */
-function SourceNoteSpanText(props: { source: SourceView; sourceNoteSpan: SourceNoteSpan }) {
+/** The range of a note as its row writes it: “10:47 – 10:52”, or “10:47” for a single point. */
+function SourceNoteRangeText(props: { source: SourceView; sourceNoteRange: SourceNoteRange }) {
   const { source } = props;
-  const { from: fromText, to: toText } = formatSourceNoteSpanEnds(source, props.sourceNoteSpan);
+  const { from: fromText, to: toText } = formatSourceNoteRangeEnds(source, props.sourceNoteRange);
   if (fromText === null) return null;
   if (toText === null) return <RecordingPointTime source={source}>{fromText}</RecordingPointTime>;
   return (
-    <Trans comment="Span of time of a work note in a recording, such as 10:47 – 10:52">
+    <Trans comment="Time range of a work note in a recording, such as 10:47 – 10:52">
       <RecordingPointTime source={source}>{fromText}</RecordingPointTime> –{" "}
       <RecordingPointTime source={source}>{toText}</RecordingPointTime>
     </Trans>

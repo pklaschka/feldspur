@@ -212,7 +212,7 @@ function useSearchHits(
       : [...allSessions].sort((a, b) => +(b.id === openSessionId) - +(a.id === openSessionId));
   // One index per session, built once per view (`indexSession`). The React Compiler keeps `combine` and the search
   // below as they are while their inputs stay the same, so marking another hit with the pointer searches nothing again.
-  const sessionIndexes = useQueries({
+  const sessionSearchIndices = useQueries({
     queries: searchedSessions.map((session) => getSessionViewQuery(platform, session.id)),
     combine: (sessionViewQueries) =>
       sessionViewQueries.map((sessionViewQuery) =>
@@ -220,7 +220,10 @@ function useSearchHits(
       ),
   });
   const searchResult = searchSessions(
-    searchedSessions.map((session, sessionIndex) => ({ id: session.id, index: sessionIndexes[sessionIndex] ?? null })),
+    searchedSessions.map((session, sessionIndex) => ({
+      id: session.id,
+      index: sessionSearchIndices[sessionIndex] ?? null,
+    })),
     searchedQuery,
     SHOWN_HIT_LIMIT,
   );

@@ -11,7 +11,7 @@ import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
 import { MissingOriginalNote } from "../MissingOriginalNote.tsx";
 import { SourceNotes } from "../notes/SourceNotes.tsx";
 import { transcriptionSettings } from "../store.ts";
-import { WAVEFORM_SPAN_DURATIONS_MS } from "../transcriptionSettings.ts";
+import { WAVEFORM_WINDOW_DURATIONS_MS } from "../transcriptionSettings.ts";
 import { AudioSourceChoice } from "./AudioSourceChoice.tsx";
 import { PlaybackControls } from "./PlaybackControls.tsx";
 import { QuietPartsSwitch } from "./QuietPartsSwitch.tsx";
@@ -74,7 +74,7 @@ export function RecordingPane({ sessionView, source, player }: RecordingPaneProp
             }
           />
           <div className={styles.waveformSettings}>
-            <WaveformSpanChoice />
+            <WaveformWindowDurationChoice />
             <QuietPartsSwitch sessionView={sessionView} player={player} />
           </div>
           <RecordingWaveform
@@ -130,50 +130,53 @@ function RecordingPaneHeader({ source }: { source: SourceView }) {
 }
 
 /** “Ausschnitt”: how much time the waveform shows, 10 s, 30 s or 2 min; kept on this machine. */
-function WaveformSpanChoice() {
+function WaveformWindowDurationChoice() {
   const { t } = useLingui();
-  const formatWaveformSpan = useFormatWaveformSpanFunction();
-  const waveformSpanDurationMs = transcriptionSettings.useValue((settings) => settings.waveformSpanDurationMs);
+  const formatWaveformWindowDuration = useFormatWaveformWindowDurationFunction();
+  const waveformWindowDurationMs = transcriptionSettings.useValue((settings) => settings.waveformSpanDurationMs);
   const label = t({
     comment:
       "Label and name of the choice above the waveform in the room “Transkription”: how much time the waveform shows (10 s, 30 s, 2 min)",
     message: "Ausschnitt",
   });
   return (
-    <div className={styles.waveformSpanChoice}>
+    <div className={styles.waveformWindowDurationChoice}>
       <span aria-hidden="true">{label}</span>
       <Segmented
         size="sm"
         label={label}
-        value={String(waveformSpanDurationMs)}
-        onChange={(chosenSpan) =>
-          transcriptionSettings.send({ type: "setWaveformSpan", waveformSpanDurationMs: Number(chosenSpan) })
+        value={String(waveformWindowDurationMs)}
+        onChange={(chosenWindowDurationText) =>
+          transcriptionSettings.send({
+            type: "setWaveformWindowDuration",
+            waveformWindowDurationMs: Number(chosenWindowDurationText),
+          })
         }
-        choices={WAVEFORM_SPAN_DURATIONS_MS.map((spanDurationMs) => ({
-          value: String(spanDurationMs),
-          label: formatWaveformSpan(spanDurationMs),
+        choices={WAVEFORM_WINDOW_DURATIONS_MS.map((offeredWindowDurationMs) => ({
+          value: String(offeredWindowDurationMs),
+          label: formatWaveformWindowDuration(offeredWindowDurationMs),
         }))}
       />
     </div>
   );
 }
 
-/** Gives the function that writes a span of the waveform as the choice “Ausschnitt” names it: “30 s”, “2 min”. */
-function useFormatWaveformSpanFunction(): (spanDurationMs: number) => string {
+/** Gives the function that writes how much time the waveform shows, as “Ausschnitt” names it: “30 s”, “2 min”. */
+function useFormatWaveformWindowDurationFunction(): (waveformWindowDurationMs: number) => string {
   const { t } = useLingui();
-  return (spanDurationMs) => {
-    const spanSeconds = spanDurationMs / SECOND_DURATION_MS;
-    const spanMinutes = spanDurationMs / MINUTE_DURATION_MS;
-    return spanDurationMs < MINUTE_DURATION_MS
+  return (waveformWindowDurationMs) => {
+    const waveformWindowSeconds = waveformWindowDurationMs / SECOND_DURATION_MS;
+    const waveformWindowMinutes = waveformWindowDurationMs / MINUTE_DURATION_MS;
+    return waveformWindowDurationMs < MINUTE_DURATION_MS
       ? t({
           comment:
             "Choice “Ausschnitt” above the waveform in the room “Transkription”: how much time the waveform shows, in seconds",
-          message: `${spanSeconds} s`,
+          message: `${waveformWindowSeconds} s`,
         })
       : t({
           comment:
             "Choice “Ausschnitt” above the waveform in the room “Transkription”: how much time the waveform shows, in minutes",
-          message: `${spanMinutes} min`,
+          message: `${waveformWindowMinutes} min`,
         });
   };
 }

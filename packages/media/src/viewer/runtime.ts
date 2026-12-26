@@ -626,12 +626,14 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   }
   // The time a diary entry refers to, as a bar that fades out towards its start; below the marks.
   for (const diaryEntryReferredRange of viewerData.diaryEntryReferredRanges ?? []) {
-    const spanElement = createElement("i", "diary-entry-referred-range");
-    spanElement.style.left = formatPercent(diaryEntryReferredRange.m0 / 1000);
-    spanElement.style.width = formatPercent((diaryEntryReferredRange.m1 - diaryEntryReferredRange.m0) / 1000);
+    const diaryEntryReferredRangeBar = createElement("i", "diary-entry-referred-range");
+    diaryEntryReferredRangeBar.style.left = formatPercent(diaryEntryReferredRange.m0 / 1000);
+    diaryEntryReferredRangeBar.style.width = formatPercent(
+      (diaryEntryReferredRange.m1 - diaryEntryReferredRange.m0) / 1000,
+    );
     // The entry's own times: the edges of the bar may lie on a card, where the time of day stands still.
-    spanElement.title = `Tagebucheintrag bezieht sich auf ${toPlainTimeString(diaryEntryReferredRange.c0, false)}–${toPlainTimeString(diaryEntryReferredRange.c1, false)}${CLOCK_WORD}`;
-    getElement("marks").append(spanElement);
+    diaryEntryReferredRangeBar.title = `Tagebucheintrag bezieht sich auf ${toPlainTimeString(diaryEntryReferredRange.c0, false)}–${toPlainTimeString(diaryEntryReferredRange.c1, false)}${CLOCK_WORD}`;
+    getElement("marks").append(diaryEntryReferredRangeBar);
   }
   for (const entry of entries) {
     if (entry.kind !== "photo" && entry.kind !== "diary") continue;
@@ -2063,8 +2065,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     reportPlaybackSettings();
   }
   function reportPlaybackSettings() {
-    const getTitles = (laneIndexes: Set<number>) =>
-      lanes.filter((_, laneIndex) => laneIndexes.has(laneIndex)).map((laneRow) => laneRow.lane.title);
+    const getTitles = (laneIndices: Set<number>) =>
+      lanes.filter((_, laneIndex) => laneIndices.has(laneIndex)).map((laneRow) => laneRow.lane.title);
     host?.onPlaybackSettingsChange?.({
       playbackRate: state.rate,
       volume: state.volume,

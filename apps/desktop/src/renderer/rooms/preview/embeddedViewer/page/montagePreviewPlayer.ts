@@ -127,7 +127,7 @@ function createPlayPause(
 export function createMontagePreviewPlayer(input: MontagePreviewPlayerInput): MontagePreviewPlayer {
   const frameWindow = input.stageElement.ownerDocument.defaultView ?? window;
   const montagePlayheadController = new MontagePlayheadController(input.montagePreview.durationMs);
-  const soundSettings: MontageSoundSettings = { volume: 1, isMuted: false, audibleAudioTrackIndexes: null };
+  const soundSettings: MontageSoundSettings = { volume: 1, isMuted: false, audibleAudioTrackIndices: null };
   const videoEvents = new EventTarget();
   const emitVideoEvent = (eventName: string) => videoEvents.dispatchEvent(new Event(eventName));
   const { syncStage, release } = createStageSync(input, montagePlayheadController, soundSettings);
@@ -147,8 +147,8 @@ export function createMontagePreviewPlayer(input: MontagePreviewPlayerInput): Mo
       pause,
       getNowMs: () => frameWindow.performance.now(),
     }),
-    mix: (audioTrackIndexes) => {
-      soundSettings.audibleAudioTrackIndexes = audioTrackIndexes ? new Set(audioTrackIndexes) : null;
+    mix: (audioTrackIndices) => {
+      soundSettings.audibleAudioTrackIndices = audioTrackIndices ? new Set(audioTrackIndices) : null;
       syncStage();
     },
     handlesShortcuts: true,

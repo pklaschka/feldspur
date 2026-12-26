@@ -4,13 +4,13 @@
  */
 @layer app {
   .newTranscriptLineMark {
-    /* Where it lies, counted in spans from the start of the file; written by the component. */
-    --mark-start-spans: 0;
+    /* Where it lies, counted in tiles from the start of the file; written by the component. */
+    --mark-start-tiles: 0;
     --foot-size: calc(2 * var(--grid));
 
     position: absolute;
     inset-block: 0;
-    inset-inline-start: calc(var(--mark-start-spans) * 100%);
+    inset-inline-start: calc(var(--mark-start-tiles) * 100%);
     border-inline-start: var(--hairline) dashed var(--accent);
     opacity: 0.7;
     pointer-events: none;

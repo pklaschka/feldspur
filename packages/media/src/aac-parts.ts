@@ -134,7 +134,7 @@ export async function encodeAacParts(options: AacPartsOptions): Promise<void> {
   const count = Math.max(1, Math.round(total / part));
   // Blocks of the whole track: one encoder priming block, then one per started 1024 samples.
   const blocks = Math.ceil(total / BLOCK) + 1;
-  const pieces = await Promise.all(
+  const encodedParts = await Promise.all(
     Array.from({ length: count }, (_, partIndex) =>
       options.slot(async () => {
         abortSignal?.throwIfAborted();
@@ -179,7 +179,7 @@ export async function encodeAacParts(options: AacPartsOptions): Promise<void> {
     ),
   );
   abortSignal?.throwIfAborted();
-  const found = pieces.reduce((blockSum, piece) => blockSum + piece.blocks, 0);
+  const found = encodedParts.reduce((blockSum, encodedPart) => blockSum + encodedPart.blocks, 0);
   if (found !== blocks)
     throw createBugError("media/aac-parts", `Audio track ${options.tag}: ${found} instead of ${blocks} AAC blocks`);
   // Join, then wrap into .m4a without encoding. The bitstream filter sets the times as ffmpeg writes them when encoding
@@ -187,9 +187,9 @@ export async function encodeAacParts(options: AacPartsOptions): Promise<void> {
   const joined = join(options.folder, `${options.tag}.aac`);
   const target = createWriteStream(joined);
   try {
-    for (const piece of pieces) {
-      if (!target.write(await readFile(piece.aac))) await new Promise<void>((go) => target.once("drain", go));
-      await rm(piece.aac, { force: true });
+    for (const encodedPart of encodedParts) {
+      if (!target.write(await readFile(encodedPart.aac))) await new Promise<void>((go) => target.once("drain", go));
+      await rm(encodedPart.aac, { force: true });
     }
   } finally {
     target.end();

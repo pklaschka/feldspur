@@ -109,10 +109,10 @@ const LATER_RECORDER_TRANSCRIPT_LINES = Array.from({ length: 359 }, (_, transcri
 /** The photos taken during V-02 that the design does not show there: moved behind its end. */
 const PHOTO_IDS_AFTER_VIDEO = new Set(["f11", "f12", "f13", "f15", "f16", "f17"]);
 
-/** The two notes of the design on V-02: one with a span of time, one for the whole file that is ticked off. */
+/** The two notes of the design on V-02: one with a time range, one for the whole file that is ticked off. */
 const DESIGN_NOTES: SourceNoteView[] = [
   {
-    id: "note-span",
+    id: "note-range",
     sourceId: VIDEO.id,
     fromMediaMs: getSessionPlainDateTimeMs(10, 47) - VIDEO.startPlainDateTimeMs!,
     toMediaMs: getSessionPlainDateTimeMs(10, 52) - VIDEO.startPlainDateTimeMs!,

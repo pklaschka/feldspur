@@ -26,7 +26,7 @@ function setText(sessionTranscriptLine: Element, selector: string, text: string)
 /**
  * The two neighbouring transcript lines of one recording that lie furthest apart: the added lines go between them.
  *
- * @returns Their indexes in `sessionTranscriptEntryOrigins`; `null` when no recording has two lines.
+ * @returns Their indices in `sessionTranscriptEntryOrigins`; `null` when no recording has two lines.
  */
 function findWidestGap(sessionPreview: SessionPreview): { beforeIndex: number; afterIndex: number } | null {
   let widestGap: { beforeIndex: number; afterIndex: number; durationMs: number } | null = null;

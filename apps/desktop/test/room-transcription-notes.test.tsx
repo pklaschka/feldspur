@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * Room “Transkription”: “Notizen zur Datei” (`notes/`): writing a note with and without a span, changing, ticking off
+ * Room “Transkription”: “Notizen zur Datei” (`notes/`): writing a note with and without a range, changing, ticking off
  * and deleting one, and the ways that lead to them (command, time axis, list “Offen”).
  */
 import { act } from "react";
@@ -89,7 +89,7 @@ afterEach(() => {
 });
 
 describe("a new note", () => {
-  it("is about the whole file when no span is set, and gives the focus back to the link", async () => {
+  it("is about the whole file when no range is set, and gives the focus back to the link", async () => {
     const { addSourceNote } = await openNotes([]);
     // When the link is followed, then the text field has the focus and nothing can be stored yet
     await click(getNewNoteLink());
@@ -111,7 +111,7 @@ describe("a new note", () => {
     expect(document.activeElement).toBe(getNewNoteLink());
   });
 
-  it("takes its span by ear and swaps an end that lies before the start", async () => {
+  it("takes its range by ear and swaps an end that lies before the start", async () => {
     const { addSourceNote, history } = await openNotes([]);
     await click(getNewNoteLink());
     await type(getTextField(), "Umzug");
@@ -127,7 +127,7 @@ describe("a new note", () => {
     expect(addSourceNote.mock.calls[0]![1]).toEqual({ text: "Umzug", fromMediaMs: 60_000, toMediaMs: 120_000 });
   });
 
-  it("loses its end with × there, and the whole span with × at the start", async () => {
+  it("loses its end with × there, and the whole range with × at the start", async () => {
     const { history } = await openNotes([]);
     await click(getNewNoteLink());
     await click(findButton("Von: hier"));
@@ -205,7 +205,7 @@ describe("a note there is", () => {
     expect(document.querySelector("[data-announcer]")?.textContent).toBe("erledigt");
   });
 
-  it("takes the playback to its start on a click on its span", async () => {
+  it("takes the playback to its start on a click on its range", async () => {
     await openNotes([createNote()]);
     await click(getItems()[0]!.querySelector("button:not([aria-description])"));
     // Then a new start set now lies at that point
@@ -216,7 +216,7 @@ describe("a note there is", () => {
     expect(newNote.textContent).toContain(getItems()[0]!.querySelector("button:not([aria-description])")!.textContent!);
   });
 
-  it("stores text and span in one step on Enter and gives the focus back to the text", async () => {
+  it("stores text and range in one step on Enter and gives the focus back to the text", async () => {
     const { updateSourceNote } = await openNotes([createNote()]);
     await click(getTextButton(getItems()[0]!));
     expect(document.activeElement).toBe(getTextField());

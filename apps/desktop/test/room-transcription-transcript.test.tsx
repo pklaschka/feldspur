@@ -126,14 +126,14 @@ describe("room “Transkription”: the lines of a recording", () => {
     // Given V-02 at 8:22, reached by a jump: the line would begin right there
     await openRecording("v2", createTranscriptLineBackend(), "&at=502000");
     const getMark = () => document.querySelector<HTMLElement>("[class*=newTranscriptLineMark]")!;
-    const markStart = getMark().style.getPropertyValue("--mark-start-spans");
+    const markStart = getMark().style.getPropertyValue("--mark-start-tiles");
     expect(Number(markStart) * transcriptionSettings.get().waveformSpanDurationMs).toBeCloseTo(502_000);
     // When typing begins and the playback goes on
     await type(getNewTranscriptLineField(), "Die");
     await pressKey({ key: "F9" });
     // Then the mark is settled and has not moved
     expect(getMark().hasAttribute("data-settled")).toBe(true);
-    expect(getMark().style.getPropertyValue("--mark-start-spans")).toBe(markStart);
+    expect(getMark().style.getPropertyValue("--mark-start-tiles")).toBe(markStart);
   });
 
   it("leads back to the recording a jump came from, at the point it stood at", async () => {

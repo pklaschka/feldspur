@@ -14,7 +14,7 @@ import { useWaveformSeeking, WAVEFORM_NOTE_BAND_ATTRIBUTE } from "./useWaveformS
 import { getWaveformMarksBetween, type WaveformMarks } from "./waveformMarks.ts";
 import { WAVEFORM_OVERVIEW_ATTRIBUTE, WaveformOverview } from "./WaveformOverview.tsx";
 import { WAVEFORM_TILE_COLUMN_COUNT, WaveformTilePicture } from "./WaveformTilePicture.tsx";
-import { getWaveformTileIndexes, getWaveformWindow } from "./waveformWindow.ts";
+import { getWaveformTileIndices, getWaveformWindow } from "./waveformWindow.ts";
 import styles from "./RecordingWaveform.module.css";
 
 /** Properties of `RecordingWaveform`. */
@@ -23,32 +23,29 @@ export interface RecordingWaveformProps {
   sourceId: string;
   /** Its player: the waveform follows its point and seeks through it. */
   player: RecordingPlayer;
-  /** The recording's lines and notes with a span of time (`getWaveformMarks`). */
+  /** The recording's lines and notes with a time range (`getWaveformMarks`). */
   waveformMarks: WaveformMarks;
 }
 
 /**
- * The waveform of the open recording: the sound around the point of the playback over the chosen span (“Ausschnitt”),
+ * The waveform of the open recording: the sound around the point of the playback over the chosen window (“Ausschnitt”),
  * the mark of the playback standing at a quarter of the width while the sound runs through below it (near the ends of
- * the file the mark wanders instead; a file shorter than the span ends with a stroke and an empty area), a stroke per transcript line, a
- * band per note with a span of time, and a broken line where the next line will begin (`NewTranscriptLineMark`). Below it
- * a slim strip stands for the whole file. All of it is one slider (“Stelle in der Aufnahme”): a press or drag seeks,
- * ← and → go a second, with Shift five, Home and End to the ends. While the peaks load it shows a flat line; if they
- * cannot be had it says so below, and the playback goes on. It follows the player without React drawing anew.
+ * the file the mark wanders instead; a file shorter than the window ends with a stroke and an empty area), a stroke per
+ * transcript line, a band per note with a time range, and a broken line where the next line will begin
+ * (`NewTranscriptLineMark`). Below it a slim strip stands for the whole file. All of it is one slider (“Stelle in der
+ * Aufnahme”): a press or drag seeks, ← and → go a second, with Shift five, Home and End to the ends. While the
+ * peaks load it shows a flat line; if they cannot be had it says so below, and the playback goes on. It follows the
+ * player without React drawing anew.
  */
 export function RecordingWaveform({ sourceId, player, waveformMarks }: RecordingWaveformProps) {
-  const spanDurationMs = transcriptionSettings.useValue((settings) => settings.waveformSpanDurationMs);
+  const waveformWindowDurationMs = transcriptionSettings.useValue((settings) => settings.waveformSpanDurationMs);
   const durationMs = useRecordingPlayerValue(player, (snapshot) => snapshot.durationMs);
-  const { tileIndexes, peaksQueries } = useWaveformTiles(sourceId, player, spanDurationMs);
+  const { tileIndices, peaksQueries } = useWaveformTiles(sourceId, player, waveformWindowDurationMs);
   const peaksError = peaksQueries.find((peaksQuery) => peaksQuery.error)?.error;
-  const sliderRef = useWaveformFollowingPlayer(player, spanDurationMs);
-  const seeking = useWaveformSeeking(player, spanDurationMs);
+  const sliderRef = useWaveformFollowingPlayer(player, waveformWindowDurationMs);
+  const seeking = useWaveformSeeking(player, waveformWindowDurationMs);
   const sliderValue = useSliderValue(player);
-  const shownMarks = getWaveformMarksBetween(
-    waveformMarks,
-    tileIndexes[0]! * spanDurationMs,
-    (tileIndexes.at(-1)! + 1) * spanDurationMs,
-  );
+  const shownMarks = getWaveformMarksInTiles(waveformMarks, tileIndices, waveformWindowDurationMs);
   return (
     <>
       <div
@@ -65,19 +62,23 @@ export function RecordingWaveform({ sourceId, player, waveformMarks }: Recording
       >
         <div className={styles.window}>
           <div className={styles.film}>
-            {tileIndexes.map((tileIndex, queryIndex) => (
+            {tileIndices.map((tileIndex, queryIndex) => (
               <WaveformTilePicture
                 key={tileIndex}
                 tileIndex={tileIndex}
                 peaks={peaksQueries[queryIndex]?.data ?? null}
               />
             ))}
-            <WaveformMarkLayer waveformMarks={shownMarks} spanDurationMs={spanDurationMs} durationMs={durationMs} />
+            <WaveformMarkLayer
+              waveformMarks={shownMarks}
+              waveformWindowDurationMs={waveformWindowDurationMs}
+              durationMs={durationMs}
+            />
             <NewTranscriptLineMark
               sourceId={sourceId}
               player={player}
               transcriptLineAtMediaMsList={waveformMarks.transcriptLineAtMediaMsList}
-              spanDurationMs={spanDurationMs}
+              waveformWindowDurationMs={waveformWindowDurationMs}
             />
           </div>
           <i className={styles.playbackMark} />
@@ -103,27 +104,40 @@ export function RecordingWaveform({ sourceId, player, waveformMarks }: Recording
  * neighbour on each side, so the next peaks are there before the playback reaches them. Changes only when the
  * playback crosses into another tile, not with every report of its point.
  */
-function useWaveformTiles(sourceId: string, player: RecordingPlayer, spanDurationMs: number) {
+function useWaveformTiles(sourceId: string, player: RecordingPlayer, waveformWindowDurationMs: number) {
   const platform = usePlatform();
   // As a text: the same tiles give the same value, so the waveform is drawn anew only when the tiles change.
-  const tileIndexesText = useRecordingPlayerValue(player, (snapshot) =>
-    getWaveformTileIndexes(
-      getWaveformWindow(snapshot.positionMediaMs, spanDurationMs, snapshot.durationMs),
-      spanDurationMs,
+  const tileIndicesText = useRecordingPlayerValue(player, (snapshot) =>
+    getWaveformTileIndices(
+      getWaveformWindow(snapshot.positionMediaMs, waveformWindowDurationMs, snapshot.durationMs),
+      waveformWindowDurationMs,
       snapshot.durationMs,
     ).join(" "),
   );
-  const tileIndexes = tileIndexesText.split(" ").map(Number);
+  const tileIndices = tileIndicesText.split(" ").map(Number);
   const peaksQueries = useQueries({
-    queries: tileIndexes.map((tileIndex) =>
+    queries: tileIndices.map((tileIndex) =>
       getWaveformPeaksQuery(platform, sourceId, {
-        fromMediaMs: tileIndex * spanDurationMs,
-        toMediaMs: (tileIndex + 1) * spanDurationMs,
+        fromMediaMs: tileIndex * waveformWindowDurationMs,
+        toMediaMs: (tileIndex + 1) * waveformWindowDurationMs,
         bucketCount: WAVEFORM_TILE_COLUMN_COUNT,
       }),
     ),
   });
-  return { tileIndexes, peaksQueries };
+  return { tileIndices, peaksQueries };
+}
+
+/** The marks inside the tiles the waveform holds; `tileIndices` are in order and at least one. */
+function getWaveformMarksInTiles(
+  waveformMarks: WaveformMarks,
+  tileIndices: readonly number[],
+  waveformWindowDurationMs: number,
+): WaveformMarks {
+  return getWaveformMarksBetween(
+    waveformMarks,
+    tileIndices[0]! * waveformWindowDurationMs,
+    (tileIndices.at(-1)! + 1) * waveformWindowDurationMs,
+  );
 }
 
 /**
@@ -159,9 +173,13 @@ function useSliderValue(player: RecordingPlayer) {
  * The strokes and bands in the film of the waveform, and the empty area behind the end of the file: each at its point of the recording, so they move with the sound.
  * A band of a note carries the note's id for the press on it, and its text as a title.
  */
-function WaveformMarkLayer(props: { waveformMarks: WaveformMarks; spanDurationMs: number; durationMs: number }) {
+function WaveformMarkLayer(props: {
+  waveformMarks: WaveformMarks;
+  waveformWindowDurationMs: number;
+  durationMs: number;
+}) {
   const { t } = useLingui();
-  const { waveformMarks, spanDurationMs } = props;
+  const { waveformMarks, waveformWindowDurationMs } = props;
   const transcriptLineTitle = t({
     comment:
       "Title of a small stroke in the waveform of the room “Transkription”: a transcript line stands at this point",
@@ -171,7 +189,7 @@ function WaveformMarkLayer(props: { waveformMarks: WaveformMarks; spanDurationMs
     <>
       <i
         className={styles.afterFileEnd}
-        style={toCSSVars({ "mark-start-spans": String(props.durationMs / spanDurationMs) })}
+        style={toCSSVars({ "mark-start-tiles": String(props.durationMs / waveformWindowDurationMs) })}
       />
       {waveformMarks.noteBands.map((noteBand) => (
         <i
@@ -182,8 +200,8 @@ function WaveformMarkLayer(props: { waveformMarks: WaveformMarks; spanDurationMs
           title={noteBand.text}
           {...{ [WAVEFORM_NOTE_BAND_ATTRIBUTE]: noteBand.sourceNoteId }}
           style={toCSSVars({
-            "mark-start-spans": String(noteBand.fromMediaMs / spanDurationMs),
-            "mark-length-spans": String((noteBand.toMediaMs - noteBand.fromMediaMs) / spanDurationMs),
+            "mark-start-tiles": String(noteBand.fromMediaMs / waveformWindowDurationMs),
+            "mark-length-tiles": String((noteBand.toMediaMs - noteBand.fromMediaMs) / waveformWindowDurationMs),
           })}
         />
       ))}
@@ -193,7 +211,7 @@ function WaveformMarkLayer(props: { waveformMarks: WaveformMarks; spanDurationMs
           key={`${atMediaMs} ${transcriptLineIndex}`}
           className={styles.transcriptLineMark}
           title={transcriptLineTitle}
-          style={toCSSVars({ "mark-start-spans": String(atMediaMs / spanDurationMs) })}
+          style={toCSSVars({ "mark-start-tiles": String(atMediaMs / waveformWindowDurationMs) })}
         />
       ))}
     </>
@@ -207,7 +225,7 @@ function WaveformMarkLayer(props: { waveformMarks: WaveformMarks; spanDurationMs
  *
  * @returns The ref for the slider element.
  */
-function useWaveformFollowingPlayer(player: RecordingPlayer, spanDurationMs: number) {
+function useWaveformFollowingPlayer(player: RecordingPlayer, waveformWindowDurationMs: number) {
   const sliderRef = useRef<HTMLDivElement>(null);
   // Syncs the slider's CSS variables with the player's point, which lives outside React and changes up to 60 times a
   // second while it plays.
@@ -216,8 +234,8 @@ function useWaveformFollowingPlayer(player: RecordingPlayer, spanDurationMs: num
       const slider = sliderRef.current;
       if (!slider) return;
       const { positionMediaMs, durationMs } = player.getSnapshot();
-      const waveformWindow = getWaveformWindow(positionMediaMs, spanDurationMs, durationMs);
-      slider.style.setProperty("--window-start-spans", String(waveformWindow.fromMediaMs / spanDurationMs));
+      const waveformWindow = getWaveformWindow(positionMediaMs, waveformWindowDurationMs, durationMs);
+      slider.style.setProperty("--window-start-tiles", String(waveformWindow.fromMediaMs / waveformWindowDurationMs));
       slider.style.setProperty("--playback-mark-fraction", String(waveformWindow.markFraction));
       slider
         .querySelector<HTMLElement>(`[${WAVEFORM_OVERVIEW_ATTRIBUTE}]`)
@@ -225,6 +243,6 @@ function useWaveformFollowingPlayer(player: RecordingPlayer, spanDurationMs: num
     };
     writePosition();
     return player.subscribe(writePosition);
-  }, [player, spanDurationMs]);
+  }, [player, waveformWindowDurationMs]);
   return sliderRef;
 }

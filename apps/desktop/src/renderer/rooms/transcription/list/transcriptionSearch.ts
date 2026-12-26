@@ -31,7 +31,7 @@ export interface TranscriptionSearchHit {
   label: string;
   /** Where the hit lies on the time axis; `null` without a time (context, a recording without a place). */
   plainDateTimeMs: number | null;
-  /** For a line or a note with a span: the point in the recording, in ms from the start of the file; else `null`. */
+  /** For a line or a note with a range: the point in the recording, in ms from the start of the file; else `null`. */
   atMediaMs: number | null;
   /** Speaker label of a line (“B1”); empty otherwise. */
   speaker: string;
@@ -85,7 +85,7 @@ function getTranscriptLineCandidates(
   }));
 }
 
-/** The notes on files; one with a span of time lies at its start, one on the whole file has no time. */
+/** The notes on files; one with a time range lies at its start, one on the whole file has no time. */
 function getSourceNoteCandidates(
   sessionView: SearchedSessionView,
   labelBySourceId: Map<string, string>,

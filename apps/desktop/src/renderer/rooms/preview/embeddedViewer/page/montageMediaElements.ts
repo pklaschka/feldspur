@@ -40,7 +40,7 @@ export interface MontageSoundSettings {
   volume: number;
   isMuted: boolean;
   /** The audio tracks to be heard (solo and mute at the device tracks); `null`: all sources. */
-  audibleAudioTrackIndexes: ReadonlySet<number> | null;
+  audibleAudioTrackIndices: ReadonlySet<number> | null;
 }
 
 /** How the montage shall sound and run right now. */
@@ -206,8 +206,8 @@ export class MontageMediaElements {
     setListeningGain(mediaElement, playbackState.volume);
     const audioTrackIndex = this.#originals.audioTrackIndexBySourceId[sourceId];
     const isAudible =
-      playbackState.audibleAudioTrackIndexes === null ||
-      (audioTrackIndex !== undefined && playbackState.audibleAudioTrackIndexes.has(audioTrackIndex));
+      playbackState.audibleAudioTrackIndices === null ||
+      (audioTrackIndex !== undefined && playbackState.audibleAudioTrackIndices.has(audioTrackIndex));
     mediaElement.muted = playbackState.isMuted || !isAudible;
     mediaElement.playbackRate = playbackState.playbackRate;
     this.#bringToPlayhead(mediaElement, runningOriginal.atMediaMs / SECOND_DURATION_MS, playbackState);
