@@ -43,7 +43,7 @@ describe("dialog “Transkript importieren”", () => {
     // Given V-02 with 38 lines and a file without speakers
     const { importRecordingTranscript } = await openImport("v2");
     const dialogText = getImportDialog().textContent;
-    expect(dialogText).toContain("SubRip, 212 Zeilen, 0:04 bis 18:51");
+    expect(dialogText).toContain("SubRip, 212 Zeilen, 0:00:04 bis 0:18:51");
     expect(dialogText).toContain("V-02 hat schon 38 Zeilen");
     expect(dialogText).toContain("Die Datei nennt keine Sprecher.");
     expect(dialogText).toContain("Feldspur selbst transkribiert nicht.");

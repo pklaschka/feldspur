@@ -27,6 +27,11 @@ export interface DialogProps {
   /** Buttons at the lower right, in a foot with a surface of its own below a line; the one that goes on stands last. */
   actions?: ReactNode;
   /**
+   * What stands at the start of the foot, opposite the buttons: a link that helps with the dialog, such as “Welche
+   * Formate gehen?”. Only shown together with `actions`; what the link unfolds belongs into the content, not the foot.
+   */
+  footerStart?: ReactNode;
+  /**
    * `any` (default): Esc or a click beside the dialog. `esc`: Esc only, for forms a stray click should not lose.
    * `none`: only the buttons, for a step that must be answered.
    */
@@ -230,7 +235,15 @@ function Framed(props: DialogProps & { titleId: string; descriptionId: string; o
         )}
         {props.children}
       </div>
-      {props.actions && <div className={styles.actions}>{props.actions}</div>}
+      {props.actions && (
+        <div className={styles.actions}>
+          {props.footerStart && (
+            // plain: only sets what the caller gives at the start of the footer; the content says what it is
+            <div className={styles.footerStart}>{props.footerStart}</div>
+          )}
+          {props.actions}
+        </div>
+      )}
     </>
   );
 }

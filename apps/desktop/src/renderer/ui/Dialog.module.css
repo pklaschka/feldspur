@@ -141,6 +141,7 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
+    align-items: center;
     gap: var(--space-2);
     margin-block-start: var(--space-2);
     border-block-start: var(--hairline) solid var(--line);
@@ -149,5 +150,12 @@
     border-end-end-radius: var(--radius-surface);
     padding: var(--space-3) var(--space-5);
     background-color: var(--panel-2);
+  }
+
+  /* A link at the start of the foot: it takes the room left of the buttons and stands on their middle line. */
+  .footerStart {
+    display: flex;
+    align-items: center;
+    margin-inline-end: auto;
   }
 }

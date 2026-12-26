@@ -169,6 +169,18 @@ export function formatDurationDigits(durationMs: number, fraction?: DurationFrac
 }
 
 /**
+ * Formats a duration with its hours always written: “0:00:04”, “0:18:51”, “2:29:00”. For a point in a recording that
+ * stands where it could be taken for a time of day: “0:04” reads like four minutes past midnight, “0:00:04” does not.
+ * Hours keep counting past 24, as in `formatDurationDigits`.
+ *
+ * @param durationMs The duration in milliseconds; written without its sign.
+ */
+export function formatDurationDigitsWithHours(durationMs: number): string {
+  const { hours, minutes, seconds } = toDurationParts(durationMs, "hour");
+  return `${hours}:${padTwoDigits(minutes)}:${padTwoDigits(seconds)}`;
+}
+
+/**
  * Formats a duration like `formatDurationDigits`, but with whole days named in front (“1 Tag 0:12” in German,
  * “1 day 0:12” in English). For how far a clock is off, since a clock that is a day off was set to a wrong date, and
  * for how far files move when such an offset changes.

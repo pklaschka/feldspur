@@ -246,7 +246,7 @@ try {
     await answerFileDialogWith(app, [createSRT("C0002_whisper.srt")]);
     await playback.getByRole("button", { name: "Transkript importieren…" }).click();
     const importDialog = page.getByRole("dialog", { name: "Transkript importieren" });
-    await importDialog.getByText("SubRip, 2 Zeilen, 0:04 bis 0:21").waitFor();
+    await importDialog.getByText("SubRip, 2 Zeilen, 0:00:04 bis 0:00:21").waitFor();
     await importDialog.getByText(/^1 Zeile liegt hinter dem Ende der Aufnahme/).waitFor();
     await importDialog.getByText(/^1 Zeile der Datei hat keine lesbare Zeit/).waitFor();
     await importDialog.getByRole("button", { name: "2 Zeilen einordnen" }).click();

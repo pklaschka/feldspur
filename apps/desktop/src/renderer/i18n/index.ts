@@ -7,6 +7,7 @@ export {
   formatDay,
   formatDurationDigits,
   formatDurationDigitsWithDays,
+  formatDurationDigitsWithHours,
   formatDurationShort,
   formatDurationWithDaysAndUnit,
   formatDurationWithUnit,
