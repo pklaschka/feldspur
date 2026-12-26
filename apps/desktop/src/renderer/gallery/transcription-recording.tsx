@@ -21,6 +21,8 @@ const ROOM = `/session/${SESSION_ID}/transcription`;
 const RECORDING_PANE_SELECTOR = "main section section";
 /** “Abspielen”: the first button of the column that runs a command with a key. */
 const PLAYBACK_BUTTON_SELECTOR = `${RECORDING_PANE_SELECTOR} button[aria-keyshortcuts]:not(:disabled, [aria-disabled="true"])`;
+/** “Groß ansehen” in the corner of the video: the one button of the column that opens a dialog. */
+const ENLARGE_BUTTON_SELECTOR = `${RECORDING_PANE_SELECTOR} figure button[aria-haspopup="dialog"]`;
 /** The choice “Ton hören von”. */
 const AUDIO_SOURCE_SELECT_SELECTOR = `${RECORDING_PANE_SELECTOR} select`;
 
@@ -94,6 +96,12 @@ export const TRANSCRIPTION_RECORDING_STATES: readonly GalleryState[] = [
         {SHOW_VIDEO()}
       </WindowFrame>
     ),
+  },
+  {
+    id: "transcription-recording-video-large",
+    group: "rooms/transcription",
+    title: "Video of the open recording shown large (“Groß ansehen”): the lightbox with its name and “Abspielen”",
+    render: showAfterSteps([{ click: ENLARGE_BUTTON_SELECTOR }], SHOW_VIDEO),
   },
   {
     id: "transcription-recording-audio",

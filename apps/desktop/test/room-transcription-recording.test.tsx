@@ -165,6 +165,46 @@ describe("room “Transkription”: playback column", () => {
     });
   });
 
+  describe("“Groß ansehen”", () => {
+    it.each`
+      way                              | open
+      ${"a double click on the video"} | ${() => fire(getMedium(), new MouseEvent("dblclick", { bubbles: true }))}
+      ${"the button in its corner"}    | ${() => click(getEnlargeButton())}
+    `("shows the video large with $way, at the point of the playback", async ({ open }) => {
+      // Given V-02 at 8:22
+      await openRoom("source=v2&at=502000");
+      expect(getLargeVideo()).toBeNull();
+      // When
+      await open();
+      // Then the lightbox names the file and shows a silent picture at the same point
+      expect(getLightbox()!.querySelector("h1")!.textContent).toBe("V-02 · C0002.MP4");
+      expect(getLargeVideo()!.muted).toBe(true);
+      expect(Math.round(getLargeVideo()!.currentTime * 1000)).toBe(502_000);
+    });
+
+    it("plays and pauses from the lightbox, by its button and by the space bar, both pictures together", async () => {
+      // Given the video of V-02 shown large
+      await openRoom("source=v2&at=502000");
+      await click(getEnlargeButton());
+      // When “Abspielen” in the heading is clicked
+      await click(getLightboxButton("Abspielen"));
+      // Then the room's player plays, and the large picture runs along
+      expect(players.isPlaying(getMedium())).toBe(true);
+      expect(players.isPlaying(getLargeVideo()!)).toBe(true);
+      // When the space bar is pressed in the lightbox
+      await fire(getLightbox()!, new KeyboardEvent("keydown", { key: " ", bubbles: true }));
+      // Then both stand
+      expect(players.isPlaying(getMedium())).toBe(false);
+      expect(players.isPlaying(getLargeVideo()!)).toBe(false);
+      expect(getLightboxButton("Abspielen")).toBeDefined();
+    });
+
+    it("is not offered for a sound recording", async () => {
+      await openRoom("source=a1");
+      expect(getEnlargeButton()).toBeNull();
+    });
+  });
+
   describe("waveform", () => {
     it("is a slider that says where the playback stands", async () => {
       await openRoom("source=v2&at=502000");
@@ -384,6 +424,26 @@ describe("room “Transkription”: playback column", () => {
 
 function getButton(text: string) {
   return [...getPane().querySelectorAll<HTMLButtonElement>("button")].find((button) =>
+    button.textContent.includes(text),
+  )!;
+}
+
+/** “Groß ansehen” in the corner of the video; `null` where it is not offered. */
+function getEnlargeButton() {
+  return getPane().querySelector<HTMLButtonElement>('button[aria-label="Groß ansehen"]');
+}
+
+/** The second, large picture of the recording; `null` while it is not shown large. */
+function getLargeVideo() {
+  return getLightbox()?.querySelector<HTMLVideoElement>("video") ?? null;
+}
+
+function getLightbox() {
+  return document.querySelector<HTMLDialogElement>("dialog[open]");
+}
+
+function getLightboxButton(text: string) {
+  return [...getLightbox()!.querySelectorAll<HTMLButtonElement>("button")].find((button) =>
     button.textContent.includes(text),
   )!;
 }
