@@ -4,7 +4,8 @@
  */
 @layer app {
   .withAside {
-    container-type: inline-size;
+    /* The name is asked by the fields of a form (`ui/Field.module.css`): on a narrow page their labels move up. */
+    container: form-page / inline-size;
   }
 
   .mainAndAside {

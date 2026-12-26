@@ -11,6 +11,7 @@ import {
   type Platform,
 } from "../platform/index.ts";
 import { App } from "../shell/index.ts";
+import { WindowFrame } from "./stage/index.ts";
 import { CITATION, ENVELOPES, PROJECT, RECENT, SESSION_ID, SESSION_VIEW } from "./fixtures.ts";
 import { OVERVIEW } from "./overview-fixture.ts";
 import { WAITING_STEP_ATTRIBUTE } from "./waitingStep.ts";
@@ -29,6 +30,9 @@ export type GalleryStep =
   | { dragOver: string }
   /** Opens a popover that otherwise only the pointer resting on its control opens (a hint). */
   | { showPopover: string };
+
+/** A window as narrow as the app allows (`minWidth` in `src/main/main.ts`), in pixels. */
+const NARROW_WINDOW_SIZE = { width: 900, height: 640 } as const;
 
 /** What the main process answers in every state unless the state says otherwise. */
 const REPLIES: Partial<Platform> = {
@@ -120,6 +124,14 @@ export function showAfterSteps(steps: readonly GalleryStep[], render: () => Reac
     return render();
   }
   return () => <Acted />;
+}
+
+/**
+ * A state of the whole app in a window as narrow as the app allows, so that whatever does not fit there is seen. Not
+ * for states with an open dialog or menu, which measure the real window (`WindowFrame`).
+ */
+export function showInNarrowWindow(render: () => ReactNode): () => ReactNode {
+  return () => <WindowFrame {...NARROW_WINDOW_SIZE}>{render()}</WindowFrame>;
 }
 
 /** The element a step acts on, by its selector. */

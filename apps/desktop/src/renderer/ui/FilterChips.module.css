@@ -1,7 +1,7 @@
 /*
- * Filter chips (`FilterChips.tsx`): round choices side by side that wrap. `.filterChips` is the row, each choice a
- * `.chip` (the label around its radio button, which itself is not drawn). A tone (`.warn`, `.bad`, beside `.chip`)
- * colours a chip that is not chosen.
+ * Filter chips (`FilterChips.tsx`): round choices side by side that wrap; a choice longer than the row breaks its
+ * text. `.filterChips` is the row, each choice a `.chip` (the label around its radio button, which itself is not
+ * drawn). A tone (`.warn`, `.bad`, beside `.chip`) colours a chip that is not chosen.
  */
 @layer ui {
   .filterChips {
@@ -27,7 +27,7 @@
     color: var(--chip-text-color);
     font-size: var(--text-small);
     line-height: var(--chip-line-height);
-    white-space: nowrap;
+    overflow-wrap: anywhere;
     cursor: pointer;
     transition-property: background-color, color;
     transition-duration: var(--motion-fast);

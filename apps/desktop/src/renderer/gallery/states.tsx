@@ -15,6 +15,7 @@ import { EXPORT_GALLERY_STATES } from "./export-room.tsx";
 import { PREVIEW_ROOM_STATES } from "./preview-room.tsx";
 import { TIMELINE_STATES } from "./timeline.tsx";
 import { PROJECT_ORIGINALS_STATES } from "./project-originals.tsx";
+import { PROJECT_NARROW_WINDOW_STATES } from "./project-narrow-window.tsx";
 import { PROJECT_EXPORT_GALLERY_STATES } from "./project-export.tsx";
 import { RESEARCHER_STATES } from "./researchers.tsx";
 import { SESSION_STATES } from "./sessions.tsx";
@@ -238,6 +239,7 @@ export const STATES: readonly GalleryState[] = [
   ...SESSION_STATES,
   ...RESEARCHER_STATES,
   ...PROJECT_ORIGINALS_STATES,
+  ...PROJECT_NARROW_WINDOW_STATES,
   ...PROJECT_EXPORT_GALLERY_STATES,
   {
     id: "session-unknown",

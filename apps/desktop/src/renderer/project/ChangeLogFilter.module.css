@@ -6,6 +6,8 @@
   .changeLogFilter {
     /* Width of the search field, as in the design. */
     --query-width: 15rem;
+    /* Below this width the chips take the whole line and the field moves below them. */
+    --chips-min-width: 20rem;
 
     display: flex;
     flex-wrap: wrap;
@@ -15,7 +17,7 @@
 
   /* The chips take the room the field leaves and wrap inside it. */
   .sessionChips {
-    flex: 1 1 0;
+    flex: 1 1 var(--chips-min-width);
   }
 
   /* The icon stands inside the field, at its start. */

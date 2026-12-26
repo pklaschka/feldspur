@@ -13,7 +13,9 @@
     flex-wrap: wrap;
     align-items: center;
     align-content: center;
-    gap: var(--space-2);
+    /* Lines close together: two of them are no higher than the two lines of filters in the same narrow room, so the
+       list below stays where it is. */
+    gap: var(--space-1) var(--space-2);
     padding-block: var(--space-2);
     /*
      * The band runs from edge to edge of the room, as in the design, with a line below it. Drawn as a border image
@@ -25,12 +27,22 @@
     @media (forced-colors: active) {
       border-block-end: var(--hairline) solid CanvasText;
     }
+
+    /* In the narrowest window everything moves closer, so “Auswahl aufheben” still fits on the line of the buttons. */
+    @container selection-bar (inline-size < 42rem) {
+      column-gap: var(--space-1);
+    }
   }
 
   .chosenCount {
     margin-inline-end: var(--space-2);
     font-weight: var(--weight-strong);
     font-variant-numeric: tabular-nums;
+
+    @container selection-bar (inline-size < 42rem) {
+      margin-inline-end: 0;
+      font-size: var(--text-small);
+    }
   }
 
   /* After the link, as far to the end as there is room; where the bar is narrow it gives way. */
@@ -53,6 +65,10 @@
   .chooseNoneLink {
     margin-inline-start: var(--space-1);
     font-size: var(--text-small);
+
+    @container selection-bar (inline-size < 42rem) {
+      margin-inline-start: 0;
+    }
   }
 
   /* The picture of a drag: drawn where nobody sees it, because the browser can only copy what is laid out. */
