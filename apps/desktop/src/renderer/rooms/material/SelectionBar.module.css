@@ -50,7 +50,7 @@
   }
 
   /* “Auswahl aufheben”, a small link after the buttons. */
-  .letGo {
+  .chooseNoneLink {
     margin-inline-start: var(--space-1);
     font-size: var(--text-small);
   }

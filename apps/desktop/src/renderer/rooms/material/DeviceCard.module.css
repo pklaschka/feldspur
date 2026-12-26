@@ -120,7 +120,7 @@
   }
 
   /* The line that stands in for the folded files, in the file names' column like the line that unfolds photos. */
-  .foldedWhileDraggingLine {
+  .foldedFilesLine {
     overflow: clip;
     border-block-start: var(--hairline) solid var(--line);
     padding: var(--space-2) var(--space-4);
@@ -137,8 +137,13 @@
   }
 
   .fileTable {
+    /* Enough of a file name to tell it from the next, and to rest the pointer on. */
+    --file-name-min-width: 10rem;
     /* Below this width the table scrolls sideways instead of cutting the file names down to nothing. */
-    --least-width: 46rem;
+    --least-width: calc(
+      var(--choose-width) + var(--label-width) + var(--file-name-min-width) + var(--length-width) +
+        var(--placement-width) + var(--evidence-width) + var(--original-width) + var(--more-width)
+    );
 
     border-block-start: var(--hairline) solid var(--line);
 
@@ -158,7 +163,7 @@
   }
 
   /* In a narrow window the columns of fixed shape give room to the file names. */
-  @container (inline-size < 64rem) {
+  @container (inline-size < 70rem) {
     .fileTable,
     .foldLine {
       --label-width: 5.5rem;

@@ -568,12 +568,10 @@ msgstr "{fileCount, plural, one {# Datei rückt {placementChangeDuration} späte
 msgid "{fileCount, plural, one {# Datei zieht mit Zeitbelegen, Mitschrift und Notizen um und bekommt dort ein neues Kurzzeichen.} other {# Dateien ziehen mit Zeitbelegen, Mitschrift und Notizen um und bekommen dort neue Kurzzeichen.}}"
 msgstr "{fileCount, plural, one {# Datei zieht mit Zeitbelegen, Mitschrift und Notizen um und bekommt dort ein neues Kurzzeichen.} other {# Dateien ziehen mit Zeitbelegen, Mitschrift und Notizen um und bekommen dort neue Kurzzeichen.}}"
 
-#. A count of files of mixed kinds in the list of decision points (task “Zu entscheiden”) in the room “Zeitachse”
-#. A count of files of mixed kinds in the room “Material”: what a drag carries, what a folded device holds
+#. A count of files of mixed kinds, such as what a drag carries, what a folded device holds or what a decision is about; stands inside other sentences
 #. Room “Ausgabe”, card “Der Ordner steht.”: number of files of the last export
+#: apps/desktop/src/renderer/i18n/kinds.ts
 #: apps/desktop/src/renderer/rooms/export/status/FinishedCard.tsx
-#: apps/desktop/src/renderer/rooms/material/fileCountText.ts
-#: apps/desktop/src/renderer/rooms/timeline/decisions/decisionPointText.ts
 msgid "{fileCount, plural, one {# Datei} other {# Dateien}}"
 msgstr "{fileCount, plural, one {# Datei} other {# Dateien}}"
 
@@ -3220,6 +3218,11 @@ msgstr "Daraus folgt: {deviceLabel} geht {clockOffsetDigits} vor."
 #: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
 msgid "Daraus folgt: {deviceLabel} geht richtig."
 msgstr "Daraus folgt: {deviceLabel} geht richtig."
+
+#. In the larger preview of a photo in the list of files, in place of the picture: its original could not be read just now
+#: apps/desktop/src/renderer/rooms/material/FileNameWithPicturePreview.tsx
+msgid "Das Bild lässt sich gerade nicht anzeigen."
+msgstr "Das Bild lässt sich gerade nicht anzeigen."
 
 #. Sidebar of a file on the time axis: why the file lies there; {linkedFileLabel}: short label of the image of the same page, or of the photo that shows the same
 #: apps/desktop/src/renderer/rooms/timeline/FilePlacement.tsx

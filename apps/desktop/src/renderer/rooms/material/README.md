@@ -17,7 +17,6 @@ aller Befehle in `shell`) und `CollectingCard`, die Karte „Einsammeln läuft�
 | `DeviceDate.tsx`                                                   | Dialog „Datum der Geräteuhr war falsch“: alle Dateien des Geräts um ganze Tage        |
 | `FileRow.tsx`                                                      | eine Datei: Kurzzeichen, Länge, Lage, Zeitbeleg, Zustand des Originals                |
 | `FileNameWithPicturePreview.tsx`                                   | Dateiname eines Fotos oder Bildscans mit größerer Vorschau beim Überfahren und Fokus  |
-| `fileCountText.ts`                                                 | „3 Fotos“ oder „5 Dateien“: Anzahl mit Art für Ziehen und eingeklappte Geräte         |
 | `collect.ts`, `collectText.ts`                                     | Einsammeln starten, verfolgen, abbrechen (`useCollect`); die Sätze dazu               |
 | `DropZone.tsx`, `Empty.tsx`                                        | der ganze Raum nimmt abgelegte Dateien; Einladung im leeren Einsatz                   |
 | `Collecting.tsx`, `Collected.tsx`                                  | Fortschritt im Raum; was nach dem Einsammeln noch einen Blick braucht                 |
@@ -63,10 +62,12 @@ Ergebnis einer Suche.
 - Während die Auswahl gezogen wird, klappen Geräte, die keine der gezogenen Dateien enthalten, ihre Dateien auf eine
   Zeile ein („4 Videos zeigen“), damit jedes Gerät in Reichweite des Zeigers liegt; endet das Ziehen (abgelegt oder
   abgebrochen), klappen sie wieder auf. Die Zeilen bleiben dabei im Dokument (`inert`, Höhe 0): Eine gezogene Zeile,
-  die verschwände, bekäme ihr `dragend` nie. Die Höhe läuft über `interpolate-size` (`DeviceCard.module.css`).
-- Der Dateiname eines Fotos oder Bildscans zeigt das Bild größer, solange der Zeiger darauf ruht oder die Tastatur ihn
-  fokussiert (`interestfor` und `popover="hint"` wie `Tooltip`; Esc schließt). Geladen wird das Bild erst, wenn die
-  Vorschau aufgeht. Ein Druck auf den Namen wählt die Datei wie ein Klick in die Zeile. PDF-Scans und Videos haben
+  die verschwände, bekäme ihr `dragend` nie; kommt es trotzdem nicht, beendet die nächste Zeigerbewegung das Ziehen
+  (`useEndOfLostDrag`). Danach steht die Liste wieder da, wo sie beim Losziehen stand (`drag.ts`). Die Höhe läuft über `interpolate-size` (`DeviceCard.module.css`).
+- Der Dateiname eines Fotos oder Bildscans zeigt das Bild größer, solange der Zeiger darauf ruht oder die Tastatur auf
+  dem Auswahlkästchen der Zeile steht (`interestfor` und `popover="hint"` wie `Tooltip`). Esc schließt erst die Vorschau (`OWN_ESCAPE_PROPS`), das
+  nächste hebt die Auswahl auf. Geladen wird das Bild erst, wenn die Vorschau aufgeht; fehlt das Original, gibt es
+  keine. Der Name ist kein eigener Halt für Tab, denn wählen kann man mit dem Kästchen. Ein Druck auf den Namen wählt die Datei wie ein Klick in die Zeile. PDF-Scans und Videos haben
   keine Vorschau hier; ihre Großansicht ist auf der Zeitachse.
 - Eine Datei, die neu in der Liste steht (nach dem Einsammeln, nach „Rückgängig“), rollt in den Blick
   (`useScrollToNewFile`); beim Öffnen des Raums und beim Wechsel des Einsatzes bewegt sich nichts.

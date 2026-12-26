@@ -25,6 +25,7 @@ import { MATERIAL_COMMANDS } from "./commands.ts";
 import { FileDialogs } from "./FileDialogs.tsx";
 import { DeviceCard } from "./DeviceCard.tsx";
 import { getDeviceGroups } from "./devices.ts";
+import { useEndOfLostDrag } from "./drag.ts";
 import { DropZone } from "./DropZone.tsx";
 import { Empty } from "./Empty.tsx";
 import { getFileRowId } from "./FileRow.tsx";
@@ -112,9 +113,8 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
 
 /**
  * The line above the list (design: `material`): the filters as chips and, beside them at the end of the same line,
- * the buttons that check the originals and collect. While files are chosen,
- * the bar of chosen files lies over it (`isCovered`); it keeps its place, unseen and out of reach, so the list below
- * does not move (`Room.module.css`).
+ * the buttons that check the originals and collect. While files are chosen, the bar of chosen files lies over it
+ * (`isCovered`); it keeps its place, unseen and out of reach, so the list below does not move (`Room.module.css`).
  */
 function ListToolbar(props: { sources: SessionView["sources"]; isCovered: boolean }) {
   return (
@@ -159,6 +159,7 @@ function DeviceCards({ sessionView }: { sessionView: SessionView }) {
       onSuccess: () => material.send({ type: "chooseNone" }),
       onError: showErrorToast,
     });
+  useEndOfLostDrag();
   useScrollToNewFile(sessionView.session.id, shownSourceIds, sessionView.sources);
   useScrollToPointedFile(pointedSource?.id);
   return (

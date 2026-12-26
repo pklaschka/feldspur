@@ -1,6 +1,6 @@
 /*
- * The name of an image file and its larger preview (`FileNameWithPicturePreview.tsx`): `.fileNameWithPicturePreview` is the name (a button)
- * in the table, `.picturePreview` the popover in the top layer of the browser, anchored to the name.
+ * The name of an image file and its larger preview (`FileNameWithPicturePreview.tsx`): `.fileNameWithPicturePreview` is
+ * the name (a button) in the table, `.picturePreview` the popover in the top layer of the browser, anchored to the name.
  */
 @layer app {
   /* The name reads as text of the row; a dotted line says that resting on it shows something. */
@@ -21,7 +21,7 @@
     interest-delay: var(--delay-interest) var(--delay-leave);
     transition: text-decoration-color var(--motion-fast) var(--ease-out);
 
-    &:is(:hover, :focus-visible) {
+    &:hover {
       text-decoration-color: var(--accent);
     }
   }
@@ -58,7 +58,10 @@
       display: grid;
       gap: var(--space-1);
       justify-items: center;
+      box-sizing: content-box;
       min-inline-size: var(--picture-min-size);
+      /* The box itself is held to the picture's size: a wide original would else stretch it far beyond the picture. */
+      max-inline-size: var(--picture-max-size);
       min-block-size: var(--picture-min-size);
       opacity: 1;
 
@@ -69,14 +72,13 @@
   }
 
   .picture {
-    max-inline-size: min(var(--picture-max-size), 100%);
+    max-inline-size: 100%;
     max-block-size: var(--picture-max-size);
     border-radius: var(--radius-row);
     object-fit: contain;
   }
 
   .fileNameCaption {
-    max-inline-size: var(--picture-max-size);
     font-size: var(--text-small);
     overflow-wrap: anywhere;
   }

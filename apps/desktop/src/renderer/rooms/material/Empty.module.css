@@ -47,4 +47,9 @@
   .handbookLink {
     font-size: var(--text-small);
   }
+
+  /* The dot between the two links. */
+  .linkSeparator {
+    color: var(--muted);
+  }
 }
