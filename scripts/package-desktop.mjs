@@ -37,6 +37,9 @@ const rootPkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 const version = process.env.FELDSPUR_VERSION || rootPkg.version;
 const electronVersion = require("electron/package.json").version;
 
+/** How hard electron-builder compresses the packages: "store" (not at all) for test builds, otherwise its default. */
+const PACKAGE_COMPRESSION = process.env.FELDSPUR_PACKAGE_COMPRESSION === "store" ? "store" : "normal";
+
 const association = { ext: "feldspur", name: "Feldspur-Projekt", description: "Feldspur-Projekt", role: "Editor" };
 
 requirePrerequisite(join(desktop, "out", "main", "main.cjs"), "vp run @feldspur/desktop#build");
@@ -112,6 +115,9 @@ const files = await build({
     directories: { output: join(release, "dist") },
     files: ["out/**/*", "package.json"],
     asar: true,
+    // Test builds in pull requests pack without compressing (FELDSPUR_PACKAGE_COMPRESSION=store): compressing the
+    // tar.gz alone took four and a half of the five minutes on Linux. Releases keep electron-builder's default.
+    compression: PACKAGE_COMPRESSION,
     npmRebuild: false,
     nodeGypRebuild: false,
     extraResources: [{ from: res, to: ".", filter: ["**/*"] }],

@@ -89,6 +89,9 @@ jobs:
       - run: node scripts/package-desktop.mjs
         env:
           FELDSPUR_VERSION: ${{ inputs.version }}
+          # Testbauten in Pull Requests packen ohne Kompression: Unter Linux brauchte allein das tar.gz viereinhalb
+          # der fünf Minuten. Releases und Läufe von Hand komprimieren wie bisher.
+          FELDSPUR_PACKAGE_COMPRESSION: ${{ github.event_name == 'pull_request' && inputs.version == '' && 'store' || 'normal' }}
 
       - name: Rauchtest mit dem fertigen Paket (Linux)
         if: runner.os == 'Linux'
