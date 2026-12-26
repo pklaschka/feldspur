@@ -3,7 +3,7 @@
  * the message after a clock was synced on the timeline), and rooms do not know each other, so the words live here.
  * The icons of the kinds are `SOURCE_KIND_ICON` in `platform`.
  */
-import type { MessageDescriptor } from "@lingui/core";
+import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import type { SourceKind } from "@feldspur/core";
 
@@ -28,3 +28,22 @@ export const SOURCE_KIND_COUNT = {
 
 /** The kinds of sources in the order a list of counts names them. */
 export const SOURCE_KINDS = Object.keys(SOURCE_KIND_COUNT) as SourceKind[];
+
+/**
+ * A count of files in words: by their kind when all are of one (“3 Fotos”, “40 Videos”), else “12 Dateien”.
+ *
+ * @param sources The files counted; at least one.
+ */
+export function formatFileCount(sources: readonly { sourceKind: SourceKind }[], i18n: I18n): string {
+  const fileCount = sources.length;
+  const firstSourceKind = sources[0]?.sourceKind;
+  if (firstSourceKind !== undefined && sources.every((source) => source.sourceKind === firstSourceKind))
+    return i18n._(SOURCE_KIND_COUNT[firstSourceKind](fileCount));
+  return i18n._(
+    msg({
+      comment:
+        "A count of files of mixed kinds, such as what a drag carries, what a folded device holds or what a decision is about; stands inside other sentences",
+      message: plural(fileCount, { one: "# Datei", other: "# Dateien" }),
+    }),
+  );
+}

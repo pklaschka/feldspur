@@ -37,6 +37,7 @@ function DatasetPage(props: { savedDataset: DatasetInfo; projectName: string }) 
   const isSaved = saveMutation.isSuccess && !saveMutation.isPending;
   return (
     <WithAside
+      asideLayout="besideNarrowForm"
       aside={
         <Sheet
           quiet

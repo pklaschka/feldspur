@@ -4,8 +4,9 @@
  * (`apps/desktop/test/commands-layouts.test.ts`) can read it. What a command does is attached by the component
  * currently open (`useCommand.ts`).
  *
- * Every key says how it is meant: as a character (`Mod+Z`, the letter wherever it is) or as a position (`Mod+[Digit1]`,
- * the key at this place on the keyboard, named after `KeyboardEvent.code`). `Mod` is Ctrl, on the Mac the Command key.
+ * Every key says how it is meant: as a character (`Mod+Z`, `+`: whatever key types it) or as a position
+ * (`Mod+[Digit1]`, the key at this place on the keyboard, named after `KeyboardEvent.code`). `Mod` is Ctrl, on the Mac
+ * the Command key.
  */
 import { createBugError } from "@feldspur/core/errors";
 import type { MessageDescriptor } from "@lingui/core";
@@ -24,6 +25,11 @@ export interface CommandInput {
   keys: readonly string[];
   /** Further keys that are only customary on one system (such as Ctrl Y for “Redo” on Windows). */
   extraKeys?: Partial<Record<KeyPlatform, readonly string[]>>;
+  /**
+   * Further keys that run the command but are named nowhere, because they only spare a hand movement: `=` beside `+`,
+   * so that on a US keyboard the key that carries both works without Shift.
+   */
+  unshownKeys?: readonly string[];
   /** Also applies while typing in a text field. If not set, text input takes precedence. */
   inInputs?: boolean;
   /**
@@ -33,9 +39,15 @@ export interface CommandInput {
    */
   ignoresKeyRepeat?: boolean;
   /**
+   * Applies while a popover is open, though the keys of the rooms wait then: for a command that acts on what the
+   * popover shows (“Anker löschen” on the card of the anchor). Without effect on a command that applies everywhere,
+   * which no popover holds back.
+   */
+  appliesOverPopover?: boolean;
+  /**
    * One of a series of like keys (the digits 1 to 9 for the device tracks of the preview). Such a command has no row
-   * of its own on the “Alle Tasten” (all keys) sheet, where the room tells of the series in one row
-   * (`RoomEntry.keySheetHint`), and no entry in the application menu.
+   * of its own on the “Alle Tasten” (all keys) sheet, where the room tells of the series in one row (the `hint` of
+   * `RoomEntry.keySheet`), and no entry in the application menu.
    */
   isOneOfKeySeries?: boolean;
 }
@@ -47,10 +59,17 @@ export interface Command extends CommandInput {
   scope: CommandScope;
 }
 
-/** Two commands (`ids`) that take the same key (`key`) in the same scope. */
+/** Two commands (`ids`) that take the same key (`key`) and can apply at the same time. */
 export interface KeyConflict {
   key: string;
   ids: [string, string];
+}
+
+/** Two commands that share a key on purpose, though their scopes overlap. */
+export interface IntendedKeySharing {
+  commands: readonly [Command, Command];
+  /** What makes sure that only one of the two acts. */
+  reason: string;
 }
 
 /**
@@ -73,14 +92,22 @@ const MODIFIERS = new Set(["Mod", "Shift", "Alt"]);
 /** Named keys that are directly reachable at the same place on every layout. */
 const NAMED_KEYS =
   /^(Enter|Escape|Space|Tab|Backspace|Delete|Home|End|PageUp|PageDown|Arrow(Up|Down|Left|Right)|F([1-9]|1[0-2]))$/;
+/**
+ * Signs that may be given as a character, without a modifier: every layout types them, on the main keys or with Shift,
+ * and so does the number pad. As positions they would sit on whatever the layout has there (`´` and `ß` on a German
+ * keyboard).
+ */
+const SIGN_KEY = /^[+=-]$/;
 const PHYSICAL_KEY = /^\[(Key[A-Z]|Digit[0-9]|Comma|Period|Semicolon|Quote|Slash|Minus|Equal|Backquote)\]$/;
 
 /**
  * Checks a key against the rules for keyboard layouts and returns the reason if it does not work. As characters only
- * letters and named keys are allowed: digits and punctuation lie behind Shift or AltGr depending on the layout (on
- * AZERTY, for instance, all digits) and therefore must be given as a position.
+ * letters, named keys and, without a modifier, the signs `+`, `-` and `=` are allowed: digits and other punctuation lie
+ * behind Shift or AltGr depending on the layout (on AZERTY, for instance, all digits) and therefore must be given as a
+ * position.
  */
 export function findKeyProblem(binding: string): string | null {
+  if (SIGN_KEY.test(binding)) return null;
   const parts = binding.split("+");
   const key = parts.pop() ?? "";
   const unknown = parts.find((part) => !MODIFIERS.has(part));
@@ -118,25 +145,53 @@ export function defineCommands<const T extends Record<string, CommandInput>>(
   return commands as { readonly [K in keyof T & string]: Command };
 }
 
-/** The keys of a command on one system, the displayed one first. */
+/** The keys of a command on one system that button, menu and key sheet name, the one shown on a button first. */
 export function getKeysOn(command: CommandInput, platform: KeyPlatform): readonly string[] {
   return [...command.keys, ...(command.extraKeys?.[platform] ?? [])];
 }
 
+/** Every key that runs a command on one system: those of `getKeysOn` and the ones named nowhere (`unshownKeys`). */
+export function getBoundKeysOn(command: CommandInput, platform: KeyPlatform): readonly string[] {
+  return [...getKeysOn(command, platform), ...(command.unshownKeys ?? [])];
+}
+
 /**
- * Keys that two commands take at once. Two commands collide if they are in the same scope or one of them applies
- * everywhere; two rooms may assign the same key differently because both are never open at once. Whether a character
- * and a position mean the same key on a particular layout is checked by the layout test.
+ * Whether commands of two scopes can apply at the same time: the scopes are the same, one of them is `app`, or one is a
+ * part of the other (`rooms/timeline/diary` of `rooms/timeline`). Two rooms are never open at once, and neither are two
+ * parts of a room.
  */
-export function findConflicts(commands: readonly Command[]): KeyConflict[] {
+export function canScopesOverlap(scope: CommandScope, otherScope: CommandScope): boolean {
+  return (
+    scope === otherScope ||
+    scope === "app" ||
+    otherScope === "app" ||
+    scope.startsWith(`${otherScope}/`) ||
+    otherScope.startsWith(`${scope}/`)
+  );
+}
+
+/**
+ * Keys that two commands take at once. Two commands collide if their scopes can overlap (`canScopesOverlap`). Whether a
+ * character and a position mean the same key on a particular layout is checked by the layout test.
+ *
+ * @param intendedKeySharings The pairs that share a key on purpose; they are left out.
+ */
+export function findConflicts(
+  commands: readonly Command[],
+  intendedKeySharings: readonly IntendedKeySharing[] = [],
+): KeyConflict[] {
+  const isIntended = (command: Command, otherCommand: Command) =>
+    intendedKeySharings.some(
+      (keySharing) => keySharing.commands.includes(command) && keySharing.commands.includes(otherCommand),
+    );
   const seen = new Map<string, Command[]>();
   const conflicts: KeyConflict[] = [];
   for (const command of commands) {
     for (const key of new Set(getAllKeys(command).map(normalizeBinding))) {
       const others = seen.get(key) ?? [];
       for (const other of others) {
-        const overlap = other.scope === command.scope || other.scope === "app" || command.scope === "app";
-        if (overlap) conflicts.push({ key, ids: [other.id, command.id] });
+        if (canScopesOverlap(other.scope, command.scope) && !isIntended(other, command))
+          conflicts.push({ key, ids: [other.id, command.id] });
       }
       seen.set(key, [...others, command]);
     }
@@ -144,9 +199,9 @@ export function findConflicts(commands: readonly Command[]): KeyConflict[] {
   return conflicts;
 }
 
-/** All keys of a command across all systems. */
+/** All keys of a command across all systems, also those named nowhere. */
 function getAllKeys(command: CommandInput): string[] {
-  return [...command.keys, ...Object.values(command.extraKeys ?? {}).flat()];
+  return [...command.keys, ...Object.values(command.extraKeys ?? {}).flat(), ...(command.unshownKeys ?? [])];
 }
 
 /** Modifier keys in a fixed order so that `Shift+Mod+Z` and `Mod+Shift+Z` are recognised as equal. */

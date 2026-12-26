@@ -2,8 +2,10 @@ import { useLingui } from "@lingui/react/macro";
 import { useEffect, useId, useRef } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { useErrorToast } from "../../errors/index.ts";
+import { useCommand } from "../../commands/index.ts";
 import { Button, Slider, Switch } from "../../ui/index.ts";
 import type { AxisRange } from "../../session/index.ts";
+import { TIMELINE_COMMANDS } from "./commands.ts";
 import type { TimelineViewport } from "./timelineViewport.ts";
 import { Legend } from "./Legend.tsx";
 import { PlaybackButton } from "./PlaybackButton.tsx";
@@ -22,6 +24,8 @@ export interface TimelineToolbarProps {
 
 /** The slider counts the zoom in this many steps from “everything fits” to closest. */
 const ZOOM_STEPS = 100;
+/** How far `+` and `−` move the slider, as a fraction of its length. */
+const ZOOM_KEY_SLIDER_FRACTION = 0.1;
 
 /**
  * The bar above the time axis: at its start “Abspielen”, the time under the playhead and the switch “Episoden
@@ -71,7 +75,10 @@ export function TimelineToolbar({ viewport, axisRange, session }: TimelineToolba
   );
 }
 
-/** The zoom of the time axis as a slider, from “everything fits” to closest. */
+/**
+ * The zoom of the time axis as a slider, from “everything fits” to closest. The commands `zoomIn` and `zoomOut` (`+`,
+ * `−`) move it by a tenth of its length.
+ */
 function ZoomSlider({ viewport }: { viewport: TimelineViewport }) {
   const { t } = useLingui();
   const zoomSlider = useRef<HTMLInputElement>(null);
@@ -84,6 +91,12 @@ function ZoomSlider({ viewport }: { viewport: TimelineViewport }) {
     writeZoomSliderValue();
     return viewport.subscribe(writeZoomSliderValue);
   }, [viewport]);
+  const zoomBy = (sliderFractionChange: number) =>
+    viewport.zoomToSliderFraction(
+      Math.min(Math.max(viewport.getSnapshot().sliderFraction + sliderFractionChange, 0), 1),
+    );
+  useCommand(TIMELINE_COMMANDS.zoomIn, () => zoomBy(ZOOM_KEY_SLIDER_FRACTION));
+  useCommand(TIMELINE_COMMANDS.zoomOut, () => zoomBy(-ZOOM_KEY_SLIDER_FRACTION));
   return (
     <Slider
       icon="zoom"

@@ -10,7 +10,7 @@ import { getContinuationDiaryEntryFrameBox } from "./diaryEntryFrameEdit.ts";
 import { getDiaryEntriesWithoutScan, type DiaryPlace } from "./scanPages.ts";
 import type { ScanPageDiaryEntryListProps } from "./ScanPageDiaryEntryList.tsx";
 import type { ScanPageListProps } from "./ScanPageList.tsx";
-import type { useDiaryEntryCreateMutation } from "./useDiaryEntryCreateMutation.ts";
+import type { useDiaryEntryCreateMutation } from "../../../files/index.ts";
 import type { DiaryPlaceInAddress } from "./useDiaryPlace.ts";
 import type { ExtraFrame } from "./useExtraFrame.ts";
 

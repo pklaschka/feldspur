@@ -41,43 +41,6 @@
     min-inline-size: var(--min-width);
   }
 
-  /* The date field and the words shown in it while it is empty lie on top of each other; the wider one sets the width,
-     so the field does not jump when it is focused. */
-  .dateField {
-    display: grid;
-    flex: none;
-    align-items: center;
-
-    & > input,
-    & > .datePlaceholder {
-      grid-area: 1 / 1;
-    }
-
-    & > input {
-      justify-self: stretch;
-      min-inline-size: 0;
-    }
-
-    /* Empty and not focused, the field shows the words instead of the browser's “TT.MM.JJJJ” and calendar button. */
-    &:has(.datePlaceholder):not(:focus-within) > input {
-      &::-webkit-datetime-edit,
-      &::-webkit-calendar-picker-indicator {
-        visibility: hidden;
-      }
-    }
-
-    &:focus-within > .datePlaceholder {
-      visibility: hidden;
-    }
-  }
-
-  .datePlaceholder {
-    padding-inline: calc(var(--space-2) + var(--hairline));
-    color: var(--muted);
-    white-space: nowrap;
-    pointer-events: none;
-  }
-
   .namingHint {
     flex: 0 1 auto;
     min-inline-size: 0;
@@ -89,5 +52,16 @@
     @container (inline-size < 44rem) {
       display: none;
     }
+  }
+
+  /* Stands in the hint's place, also in a narrow window. */
+  .dateError {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: var(--space-1);
+    min-inline-size: 0;
+    color: var(--bad);
+    font-size: var(--text-small);
   }
 }

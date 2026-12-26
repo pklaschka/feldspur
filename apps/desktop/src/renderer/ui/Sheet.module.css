@@ -1,11 +1,13 @@
 /*
  * Sheet (`Sheet.tsx`; DESIGN.md, “Elevation”): a sheet of paper on the work surface. With `data-quiet` an
- * explanatory box on the second paper tone, without a shadow.
+ * explanatory box on the second paper tone, without a shadow, its heading small and in capitals like a caption.
  */
 @layer ui {
   .sheet {
     /* The sentence below the heading: close to it, closer than a step of the grid. */
     --description-gap: 2px;
+    /* What heading and description need beside the buttons; where less is left, the buttons move below them. */
+    --titles-min-width: 12rem;
 
     border: var(--hairline) solid var(--line);
     border-radius: var(--radius-surface);
@@ -16,6 +18,15 @@
     &[data-quiet] {
       background-color: var(--panel-2);
       box-shadow: none;
+
+      /* The heading of a box that only explains stands back, as in the design: a caption, not a title. */
+      & .heading {
+        color: var(--muted);
+        font-family: var(--font-ui);
+        font-size: var(--text-label);
+        letter-spacing: var(--tracking-capitals);
+        text-transform: uppercase;
+      }
     }
 
     /* The content reaches the edges and is cut to the round corners; only the header keeps the sheet's room. */
@@ -32,13 +43,14 @@
 
   .header {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
-    gap: var(--space-3);
+    gap: var(--space-2) var(--space-3);
     margin-block-end: var(--space-3);
   }
 
   .titles {
-    flex: 1;
+    flex: 1 1 var(--titles-min-width);
     min-inline-size: 0;
   }
 
@@ -57,7 +69,7 @@
 
   .actions {
     display: flex;
-    flex: none;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
   }

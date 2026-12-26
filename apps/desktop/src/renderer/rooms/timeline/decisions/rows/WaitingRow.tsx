@@ -1,6 +1,6 @@
+import { formatFileCount } from "../../../../i18n/index.ts";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Badge } from "../../../../ui/index.ts";
-import { formatFileCount } from "../decisionPointText.ts";
 import type { RowProps } from "./DecisionPointRow.tsx";
 import { RowActionButton, RowActionLink, RowActions } from "./RowActions.tsx";
 import { RowSentence } from "./RowSentence.tsx";

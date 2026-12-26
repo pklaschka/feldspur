@@ -10,9 +10,9 @@ import { SESSION_COMMANDS } from "./commands.ts";
 import { useSessionActions } from "./SessionActions.tsx";
 
 /**
- * The menu on a session's row in the bar on the left (“Mehr zu …”): opens the session's details (“Einsatzdaten…”),
- * renames it or deletes it. The menu only says what is wanted; the dialogs belong to the session actions
- * (`SessionActionsProvider`).
+ * The menu on a session's row in the bar on the left (“Mehr zu …”): opens the session's details (“Einsatzdaten…”,
+ * with what they hold beside it), renames it or deletes it; a sentence at its foot says what deleting does. The menu
+ * only says what is wanted; the dialogs belong to the session actions (`SessionActionsProvider`).
  *
  * @param props.className Classes for the button, which the bar shows only on the row in use.
  */
@@ -32,8 +32,18 @@ export function SessionMenu(props: { session: ProjectSession; className?: string
         comment: "Name of the button with three dots next to a session in the bar; {sessionTitle}: the session's name",
         message: `Mehr zu „${sessionTitle}“`,
       })}
+      note={t({
+        comment: "Sentence at the foot of a session's menu, below the entry “Einsatz löschen…”",
+        message: "Löschen nimmt den Einsatz aus dem Projekt. Die Originaldateien bleiben, wo sie sind.",
+      })}
     >
-      <MenuItem icon="pen" onSelect={() => sessionActions.openDetails(sessionId)}>
+      <MenuItem
+        detail={t({
+          comment: "Entry “Einsatzdaten…” in a session's menu, at its right edge: what the dialog it opens holds",
+          message: "Datum, Ort, Zeitzone",
+        })}
+        onSelect={() => sessionActions.openDetails(sessionId)}
+      >
         {t(SESSION_COMMANDS.sessionDetails.label)}
       </MenuItem>
       <MenuItem
@@ -44,7 +54,7 @@ export function SessionMenu(props: { session: ProjectSession; className?: string
         {t({ comment: "Entry in a session's menu: renames the session", message: "Umbenennen" })}
       </MenuItem>
       <MenuSeparator />
-      <MenuItem onSelect={() => sessionActions.askToDelete(sessionId)}>
+      <MenuItem isDestructive onSelect={() => sessionActions.askToDelete(sessionId)}>
         {t(SESSION_COMMANDS.deleteSession.label)}
       </MenuItem>
     </MenuButton>

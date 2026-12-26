@@ -9,7 +9,7 @@ import { drawDiaryEntryFrame } from "./diaryTaskHandlers.ts";
 import { PageNumberingSheet } from "./PageNumberingSheet.tsx";
 import { findNeighbourScanPage, getScanPagesOfScan, hasFollowingScansOfDevice, type DiaryPlace } from "./scanPages.ts";
 import { ScanPageWorkspace, type ScanPageWorkspaceProps } from "./ScanPageWorkspace.tsx";
-import type { useDiaryEntryCreateMutation } from "./useDiaryEntryCreateMutation.ts";
+import type { useDiaryEntryCreateMutation } from "../../../files/index.ts";
 import type { DiaryPlaceInAddress } from "./useDiaryPlace.ts";
 import type { ExtraFrame } from "./useExtraFrame.ts";
 

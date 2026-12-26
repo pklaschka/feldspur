@@ -47,9 +47,9 @@
     grid-area: 1 / 1;
     /* Its own height, not that of its row: stretched, it would reach over the line of filters where that wraps. */
     align-self: start;
+    /* From the top of the room down to the lower edge of the filters' line: the band has no gap above it. */
     min-block-size: calc(var(--room-padding-top) + var(--toolbar-height));
     margin-block-start: calc(-1 * var(--room-padding-top));
-    padding-block-start: var(--room-padding-top);
     background-color: var(--background);
   }
 
@@ -60,18 +60,19 @@
     grid-area: 1 / 1;
     min-block-size: var(--toolbar-height);
 
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+
     &[data-covered] {
       visibility: hidden;
     }
-
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
   }
 
-  /* The buttons that collect, at the end of the row. */
+  /* The buttons that check and collect, at the end of the filters' line; in a narrow room they wrap by themselves. */
   .collectButtons {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
     margin-inline-start: auto;
   }

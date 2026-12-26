@@ -9,6 +9,7 @@ import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { Link, Outlet } from "@tanstack/react-router";
+import { Icon, type IconName } from "../ui/index.ts";
 import styles from "./ProjectSettings.module.css";
 
 /**
@@ -33,13 +34,23 @@ const PROJECT_PART_LABEL = {
 /** A part of the page: the keys of `PROJECT_PART_LABEL`. */
 export type ProjectPart = keyof typeof PROJECT_PART_LABEL;
 
+/** The icon before the name of each part in the navigation, as in the design. */
+const PROJECT_PART_ICON = {
+  dataset: "box",
+  researchers: "people",
+  export: "video",
+  backups: "disk",
+  log: "history",
+  originals: "folder",
+} as const satisfies Record<ProjectPart, IconName>;
+
 /** The parts in the order of their navigation. */
 const PROJECT_PARTS = Object.keys(PROJECT_PART_LABEL) as ProjectPart[];
 
 /**
  * The frame of the page “Projekt und Datensatz” (design screen `projekt`): the navigation between the parts in a column
  * at the side and, beside it, the part that is open (the child route of `/project`). The entries are links to the
- * parts' addresses; the open one carries `aria-current`.
+ * parts' addresses, each with an icon before its name; the open one carries `aria-current`.
  */
 export function ProjectSettings() {
   const { t, i18n } = useLingui();
@@ -51,6 +62,7 @@ export function ProjectSettings() {
       >
         {PROJECT_PARTS.map((projectPart) => (
           <Link key={projectPart} to={`/project/${projectPart}` as const} className={styles.partLink}>
+            <Icon name={PROJECT_PART_ICON[projectPart]} />
             {i18n._(PROJECT_PART_LABEL[projectPart])}
           </Link>
         ))}

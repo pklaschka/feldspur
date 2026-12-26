@@ -15,6 +15,7 @@ import { EXPORT_GALLERY_STATES } from "./export-room.tsx";
 import { PREVIEW_ROOM_STATES } from "./preview-room.tsx";
 import { TIMELINE_STATES } from "./timeline.tsx";
 import { PROJECT_ORIGINALS_STATES } from "./project-originals.tsx";
+import { PROJECT_NARROW_WINDOW_STATES } from "./project-narrow-window.tsx";
 import { PROJECT_EXPORT_GALLERY_STATES } from "./project-export.tsx";
 import { RESEARCHER_STATES } from "./researchers.tsx";
 import { SESSION_STATES } from "./sessions.tsx";
@@ -46,6 +47,11 @@ export interface GalleryState {
    * run with `FELDSPUR_DESIGN_COMPARE` puts both side by side; layout and controls must match (see AGENTS.md).
    */
   design?: string;
+  /**
+   * The state is the loading placeholder “Lädt …” itself, because its data never comes. The check run then waits for
+   * the placeholder; in every other state it waits for it to go, and reports one that stays.
+   */
+  showsLoadingPlaceholder?: boolean;
   render: () => ReactNode;
 }
 
@@ -183,7 +189,7 @@ export const STATES: readonly GalleryState[] = [
     id: "help-menu",
     design: "hilfe-menue",
     group: "shell",
-    title: "Help menu: handbook, all keys, language, citation",
+    title: "Help menu: handbook, all keys, checking an export, legend, citation",
     render: showAfterSteps([{ click: HELP_BUTTON_SELECTOR }], showApp(`/session/${SESSION_ID}/timeline`)),
   },
   {
@@ -233,6 +239,7 @@ export const STATES: readonly GalleryState[] = [
   ...SESSION_STATES,
   ...RESEARCHER_STATES,
   ...PROJECT_ORIGINALS_STATES,
+  ...PROJECT_NARROW_WINDOW_STATES,
   ...PROJECT_EXPORT_GALLERY_STATES,
   {
     id: "session-unknown",
@@ -244,6 +251,7 @@ export const STATES: readonly GalleryState[] = [
     id: "start-loading",
     group: "shell",
     title: "Project still loading",
+    showsLoadingPlaceholder: true,
     render: showApp("/", { getCurrentProject: () => new Promise(() => {}) }),
   },
   {

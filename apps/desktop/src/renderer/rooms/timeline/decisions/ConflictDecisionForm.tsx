@@ -1,6 +1,7 @@
 /**
  * “Welche Uhrzeit gilt?” in the sidebar of a contradiction (`ConflictInspector`): the form that decides it.
  */
+import { formatFileCount } from "../../../i18n/index.ts";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState } from "react";
 import type { SessionView } from "../../../../shared/api.ts";
@@ -15,7 +16,6 @@ import { ConflictDecisionButtons } from "./ConflictDecisionButtons.tsx";
 import { ConflictDecisionKeysNote } from "./ConflictDecisionKeysNote.tsx";
 import { ConflictDecisionReasonLabel } from "./ConflictDecisionReasonLabel.tsx";
 import type { DecisionPoint } from "./decisionPoints.ts";
-import { formatFileCount } from "./decisionPointText.ts";
 import { useRecordConflictDecisionMutation } from "./useRecordConflictDecisionMutation.ts";
 import styles from "./ConflictDecisionForm.module.css";
 

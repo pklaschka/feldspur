@@ -14,7 +14,7 @@ export interface SheetProps {
   description?: ReactNode;
   /** Controls at the top right, next to the heading. */
   actions?: ReactNode;
-  /** Explanatory box: sits on the second paper tone and casts no shadow. */
+  /** Explanatory box: sits on the second paper tone and casts no shadow; its heading is small and in capitals. */
   quiet?: boolean;
   /**
    * The content runs to the sheet's edges, such as a table whose lines reach from side to side. The head keeps its

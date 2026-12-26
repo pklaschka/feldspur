@@ -14,7 +14,7 @@ import {
   PDF_SCAN_ID,
 } from "../src/renderer/gallery/timeline-diary-fixture.ts";
 import { getViewWithEveryScanPageDone } from "../src/renderer/gallery/timeline-views.ts";
-import { resetRoomStores, type Platform } from "../src/renderer/platform/index.ts";
+import { playback, resetRoomStores, type Platform } from "../src/renderer/platform/index.ts";
 import type { SessionView } from "../src/shared/api.ts";
 import { click, closeApps, openApp, press, type } from "./shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
@@ -192,16 +192,16 @@ describe("task “Tagebuch”: around the scan", () => {
     expect(getZoomFactor()).toBe("1");
 
     // When
-    await press({ code: "Equal", key: "=" });
+    await press({ code: "BracketRight", key: "+" });
     const zoomedInOnce = Number(getZoomFactor());
-    await press({ code: "Equal", key: "=" });
+    await press({ code: "BracketRight", key: "+" });
 
     // Then
     expect(zoomedInOnce).toBeGreaterThan(1);
     expect(Number(getZoomFactor())).toBeGreaterThan(zoomedInOnce);
 
     // When: − once
-    await press({ code: "Minus", key: "-" });
+    await press({ code: "Slash", key: "-" });
 
     // Then
     expect(Number(getZoomFactor())).toBeCloseTo(zoomedInOnce);
@@ -223,6 +223,22 @@ describe("task “Tagebuch”: around the scan", () => {
 
     // Then
     expect(Number(getZoomFactor())).toBeGreaterThan(1);
+  });
+
+  it("leaves the arrow keys to the scan page that has the focus, so they scroll it sideways", async () => {
+    // Given: a room, where ← and → move the playhead, and the focus on the area the scan page scrolls in
+    await openDiaryTask(SCAN_SPREAD);
+    playback.seek(DIARY_VIEW.sources.find((source) => source.startPlainDateTimeMs !== null)!.startPlainDateTimeMs!);
+    const { positionPlainDateTimeMs } = playback.get();
+    const scrollArea = getTaskPanel().querySelector<HTMLElement>('[style*="--zoom-factor"]')!;
+    scrollArea.focus();
+
+    // When
+    await press({ code: "ArrowRight", key: "ArrowRight" });
+
+    // Then
+    expect(document.activeElement).toBe(scrollArea);
+    expect(playback.get().positionPlainDateTimeMs).toBe(positionPlainDateTimeMs);
   });
 
   it("counts every turn of the wheel, also several before the scan page is drawn anew (a touchpad pinching fast)", async () => {

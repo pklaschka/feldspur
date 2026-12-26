@@ -136,11 +136,18 @@
     color: var(--ink-2);
   }
 
+  /* The foot with the buttons: a surface of its own below a line, as in the design. */
   .actions {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: var(--space-2);
-    padding: var(--space-3) var(--space-5) var(--space-4);
+    margin-block-start: var(--space-2);
+    border-block-start: var(--hairline) solid var(--line);
+    /* The surface follows the round lower corners of the dialog. */
+    border-end-start-radius: var(--radius-surface);
+    border-end-end-radius: var(--radius-surface);
+    padding: var(--space-3) var(--space-5);
+    background-color: var(--panel-2);
   }
 }

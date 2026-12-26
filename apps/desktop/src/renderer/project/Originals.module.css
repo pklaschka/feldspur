@@ -5,6 +5,7 @@
 @layer app {
   .originals {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
     container-type: inline-size;
   }
@@ -12,6 +13,7 @@
   /* Inside the sheet: what runs, what a search came to, the notes, the table, one below the other. */
   .sheetContent {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
   }
 

@@ -12,9 +12,8 @@ import {
   type OpenWorkContext,
   type OpenWorkGroup,
 } from "../../platform/index.ts";
-import { formatDurationDigitsWithDays, formatLabelList } from "../../i18n/index.ts";
+import { formatDurationDigitsWithDays, formatFileCount, formatLabelList } from "../../i18n/index.ts";
 import { getDecisionPoints, isOpenDecisionPoint, type DecisionPoint } from "./decisions/decisionPoints.ts";
-import { formatFileCount } from "./decisions/decisionPointText.ts";
 import { isOpenScanPage } from "./diary/diaryProgress.ts";
 import { TIMELINE_TASKS } from "./tasks.ts";
 

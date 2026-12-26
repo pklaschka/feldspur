@@ -32,7 +32,8 @@ describe("UI shell", () => {
 
   it("shows the two ways in without a project, and no bar", async () => {
     const { host } = await openShell("/", null);
-    expect(getTexts(host, "main button").slice(0, 2)).toEqual(["Neues Projekt…", "Projekt öffnen…"]);
+    // The second way names its key in the button
+    expect(getTexts(host, "main button").slice(0, 2)).toEqual(["Neues Projekt…", "Projekt öffnen…StrgO"]);
     expect(host.querySelector("nav")).toBeNull();
   });
 
@@ -183,19 +184,15 @@ describe("UI shell", () => {
     expect(host.querySelector('nav[aria-label="Projekt"]')).not.toBeNull();
   });
 
-  it("switches the language in the help menu without reloading and names it on the document", async () => {
+  it("switches the language without reloading and names it on the document", async () => {
     const { host } = await openShell("/session/s1/timeline");
-    const english = [...host.querySelectorAll('[role="menuitemcheckbox"]')].find(
-      (menuItem) => menuItem.textContent === "English",
-    )!;
-    // When: someone picks “English”
-    await act(async () => (english as HTMLElement).click());
+    // When: the language becomes English (the help menu offers no choice of it any more)
+    await act(async () => setLocale("en"));
     // Then: tabs, bar and labels are in English
     const tabs = host.querySelector('nav[aria-label="Rooms"]')!;
     expect(tabs.querySelector('[aria-current="page"]')?.textContent).toBe("Timeline");
     expect(host.querySelector('nav[aria-label="Project"] a')?.textContent).toBe("Overview");
     expect(getHead(host)?.querySelector("p")?.textContent).toBe("14 Sept 2026");
-    expect(english.getAttribute("aria-checked")).toBe("true");
     expect(document.documentElement.lang).toBe("en");
   });
 

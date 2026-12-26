@@ -173,6 +173,20 @@ const PATHS = {
       <path d="M9 11V8a3 3 0 0 1 6 0v3" />
     </>
   ),
+  /** Two people: the researchers of a project. */
+  people: (
+    <>
+      <circle cx="9" cy="9" r="3.5" />
+      <path d="M3 20a6 6 0 0 1 12 0M16 6a3 3 0 0 1 0 6M17 14a5 5 0 0 1 4 6" />
+    </>
+  ),
+  /** A disk: the backups of a project. */
+  disk: (
+    <>
+      <path d="M5 4h11l3 3v13H5z" />
+      <path d="M8 4v5h7V4M8 20v-6h8v6" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 /** Name of a line icon. */

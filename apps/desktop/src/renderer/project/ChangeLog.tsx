@@ -45,6 +45,7 @@ export function ChangeLog() {
   const shownError = changeLogQuery.error ?? changeLogSaveMutation.error;
   return (
     <WithAside
+      asideLayout="belowTable"
       aside={<ChangeLogPurposeNote />}
       note={<Trans>Hier wird nichts zurückgenommen. Dafür gibt es Rückgängig und die Sicherungen.</Trans>}
     >

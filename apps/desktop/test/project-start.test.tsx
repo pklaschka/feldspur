@@ -32,7 +32,8 @@ describe("start page", () => {
     await openApp("/", null, { getRecentProjects: async () => RECENT });
     expect(document.querySelector("main h1")?.textContent).toBe("Feldspur");
     expect(getButton("Neues Projekt…")).toBeDefined();
-    expect(getButton("Projekt öffnen…")).toBeDefined();
+    // The way in by opening names its key on itself, as in the design.
+    expect(getButton("Projekt öffnen…StrgO")?.querySelector("kbd")?.textContent).toBe("StrgO");
     expect(document.querySelector("main h2")?.textContent).toBe("Zuletzt geöffnet");
     expect(getRecentProjectRows().map((row) => row.textContent)).toEqual([
       "Zoo~/Forschung21.09.2026",

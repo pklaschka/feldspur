@@ -2,6 +2,7 @@
  * One device of the session as a sheet: its head (name, clock, what it holds) and the table of its files
  * (`FileRow`). A long row of photos is folded; the line below the table unfolds it.
  */
+import { formatFileCount } from "../../i18n/index.ts";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
@@ -26,8 +27,13 @@ export interface DeviceCardProps extends FileChoiceProps {
   sessionView: SessionView;
   /** Id of the file the address points at; its row is marked. */
   currentSourceId: string | undefined;
-  /** How many chosen files could be dropped on this device; 0 when it holds them all already, or none is chosen. */
-  droppableCount: number;
+  /** The chosen files that could be dropped on this device; empty when it holds them all already, or none is chosen. */
+  droppableSources: readonly SourceView[];
+  /**
+   * The chosen files are being dragged and none of them is this device's: its files fold away for as long as the drag
+   * runs, so that every device is within reach of the pointer.
+   */
+  isFoldedWhileDragging: boolean;
   /** The chosen files were dropped on this device. */
   onDropChosen: (deviceId: string) => void;
 }
@@ -37,8 +43,8 @@ interface FileChoiceProps {
   /** Ids of the chosen files. */
   chosenIds: ReadonlySet<string>;
   /**
-   * A file was clicked to be chosen or let go; `extendRange` (Shift) asks for everything from the file chosen last up
-   * to this one.
+   * A file was clicked to be chosen, or no longer; `extendRange` (Shift) asks for everything from the file chosen last
+   * up to this one.
    */
   onToggleChosen: (sourceId: string, extendRange: boolean) => void;
 }
@@ -52,14 +58,13 @@ interface FileTableProps extends FileChoiceProps {
 }
 
 /**
- * A device of the session with its files: the head names the device, says how its clock stands (“Referenzuhr”, “geht
- * 2:47 vor · 1 Anker”, “Uhr nicht abgeglichen”) and counts what it holds; below it a table lists the files with
- * length, position, time evidence and the state of the original. From five photos on, a device's photos are folded
- * down to those that need a look; a link below the table shows them all. Each row has a box that chooses its file,
- * and the box above them chooses all files shown; the chosen files can be dropped on another device, whose head
- * then says what letting go does. The button “⋯” opens the device's menu
- * (`DeviceMenu`); “Umbenennen” turns the name into a field. Files that belong to no device come as a group of their
- * own (`group.device` is `null`), without a menu.
+ * A device of the session with its files. The head, one line, names the device, says how its clock stands
+ * (`DeviceClockStatus`) and what it holds; the button “⋯” opens the device's menu (`DeviceMenu`), whose “Umbenennen”
+ * turns the name into a field. Below it a table lists the files (`FileRow`); a long row of photos is folded down to
+ * those that need a look, and a link shows them all. The chosen files can be dropped on another device, whose head then
+ * says what letting go does; while they are dragged, a device that holds none of them folds its files away
+ * (`isFoldedWhileDragging`). Files that belong to no device come as a group of their own (`group.device` is `null`),
+ * without a menu.
  */
 export function DeviceCard(props: DeviceCardProps) {
   const { t } = useLingui();
@@ -80,69 +85,109 @@ export function DeviceCard(props: DeviceCardProps) {
     });
   };
   const dropTarget = useDropTarget({
-    disabled: !device || props.droppableCount === 0,
+    disabled: !device || props.droppableSources.length === 0,
     onDrop: () => device && props.onDropChosen(device.id),
   });
   return (
     <Sheet
       flush
-      sectionProps={dropTarget.targetProps}
+      // The sheet is named by its device; the head below is the room's own, in one line as in the design.
+      sectionProps={{ ...dropTarget.targetProps, "aria-label": deviceLabel }}
       className={styles.deviceCard}
-      heading={
-        <span className={styles.deviceName} data-kind={device?.sourceKind ?? "other"}>
+    >
+      <header className={styles.deviceHeader}>
+        <h2 className={styles.deviceName} data-kind={device?.sourceKind ?? "other"}>
           <Icon name={SOURCE_KIND_ICON[device?.sourceKind ?? "other"]} />
           <DeviceName deviceLabel={deviceLabel} renaming={isRenaming} onDone={finishRenaming} />
-        </span>
-      }
-      actions={device && <DeviceMenu device={device} sessionView={sessionView} onRename={() => setIsRenaming(true)} />}
-      description={
-        dropTarget.isOver ? (
-          <DropNote draggedCount={props.droppableCount} />
-        ) : (
-          <DeviceFacts device={device} ownSources={ownSources} sessionView={sessionView} />
-        )
-      }
-    >
-      {group.shownFiles.length > 0 && (
-        <FileTable
-          group={group}
+        </h2>
+        <DeviceFacts
+          device={device}
+          ownSources={ownSources}
           sessionView={sessionView}
-          deviceLabel={deviceLabel}
-          currentSourceId={props.currentSourceId}
-          chosenIds={props.chosenIds}
-          onToggleChosen={props.onToggleChosen}
+          draggedSourcesOverDevice={dropTarget.isOver ? props.droppableSources : []}
         />
-      )}
-      {device && (group.foldedCount > 0 || group.isUnfolded) && <FoldLine group={group} deviceId={device.id} />}
+        {device && (
+          <div className={styles.deviceActions}>
+            <DeviceMenu device={device} sessionView={sessionView} onRename={() => setIsRenaming(true)} />
+          </div>
+        )}
+      </header>
+      {props.isFoldedWhileDragging && ownSources.length > 0 && <FoldedFilesLine ownSources={ownSources} />}
+      <DeviceFiles
+        group={group}
+        sessionView={sessionView}
+        deviceLabel={deviceLabel}
+        currentSourceId={props.currentSourceId}
+        chosenIds={props.chosenIds}
+        onToggleChosen={props.onToggleChosen}
+        isFoldedWhileDragging={props.isFoldedWhileDragging}
+      />
     </Sheet>
   );
 }
 
-/** In a device's head while the chosen files hover over it: what letting go does. */
-function DropNote({ draggedCount }: { draggedCount: number }) {
+/**
+ * A device's table of files and the line that unfolds its photos. While `isFoldedWhileDragging`, both fold away to
+ * nothing, out of reach, and come back when the drag ends (`DeviceCard.module.css`); they stay in the document, so a
+ * dragged row never loses its place.
+ */
+function DeviceFiles(props: FileTableProps & { isFoldedWhileDragging: boolean }) {
+  const { group, isFoldedWhileDragging, ...fileTableProps } = props;
+  const { device } = group;
   return (
-    <strong className={styles.dropNote}>
-      <Plural
-        comment="In a device's head while chosen files are dragged over it; #: how many"
-        value={draggedCount}
-        one="Loslassen legt # Datei zu diesem Gerät. Sie bekommt seine Uhr."
-        other="Loslassen legt # Dateien zu diesem Gerät. Sie bekommen seine Uhr."
-      />
-    </strong>
+    <div
+      className={styles.deviceFiles}
+      data-folded-while-dragging={isFoldedWhileDragging || undefined}
+      inert={isFoldedWhileDragging}
+    >
+      {group.shownFiles.length > 0 && <FileTable group={group} {...fileTableProps} />}
+      {device && (group.foldedCount > 0 || group.isUnfolded) && <FoldLine group={group} deviceId={device.id} />}
+    </div>
   );
 }
 
-/** Below a device's name: how its clock stands, what it holds, and who carried it. */
+/**
+ * The line that stands in for a device's files while a drag has folded them away, in the words of the design (“4
+ * Videos zeigen”). Nothing can press it during a drag; the files come back by themselves when the drag ends.
+ */
+function FoldedFilesLine({ ownSources }: { ownSources: readonly SourceView[] }) {
+  const { i18n } = useLingui();
+  const fileCountText = formatFileCount(ownSources, i18n);
+  return (
+    <p className={styles.foldedFilesLine}>
+      <Trans comment="Stands in for a device's files while they are folded away during a drag; {fileCountText}: their count with their kind in the language of the UI, e.g. “4 Videos” or “6 Dateien”">
+        {fileCountText} zeigen
+      </Trans>
+    </p>
+  );
+}
+
+/**
+ * Beside a device's name: how its clock stands, what it holds, and who carried it. While chosen files hover over the
+ * device (`draggedSourcesOverDevice`), the clock stays and the rest gives way to what letting go does.
+ */
 function DeviceFacts(props: {
   device: DeviceGroup["device"];
   ownSources: readonly SourceView[];
   sessionView: SessionView;
+  draggedSourcesOverDevice: readonly SourceView[];
 }) {
   const { device } = props;
   const researcherLabel = device?.personShort || device?.personName;
+  const deviceClockStatus = device && (
+    <DeviceClockStatus deviceClockState={getDeviceClockState(device, props.sessionView)} />
+  );
+  if (props.draggedSourcesOverDevice.length > 0) {
+    return (
+      <p className={styles.deviceFacts} data-drop-note>
+        {deviceClockStatus}
+        <DropNote draggedSources={props.draggedSourcesOverDevice} />
+      </p>
+    );
+  }
   return (
-    <span className={styles.deviceFacts}>
-      {device && <DeviceClockStatus deviceClockState={getDeviceClockState(device, props.sessionView)} />}
+    <p className={styles.deviceFacts}>
+      {deviceClockStatus}
       <DeviceTally sources={props.ownSources} />
       {researcherLabel && (
         // plain: one of several facts in a line; the CSS sets a dot between them
@@ -152,7 +197,27 @@ function DeviceFacts(props: {
           </Trans>
         </span>
       )}
-    </span>
+    </p>
+  );
+}
+
+/**
+ * In a device's head while the chosen files hover over it: what letting go does, naming the files by their kind where
+ * they share one (“die 3 Fotos”).
+ */
+function DropNote({ draggedSources }: { draggedSources: readonly SourceView[] }) {
+  const { i18n } = useLingui();
+  const fileCountText = formatFileCount(draggedSources, i18n);
+  const draggedCount = draggedSources.length;
+  return (
+    <strong className={styles.dropNote}>
+      <Plural
+        comment="In a device's head while chosen files are dragged over it; {fileCountText}: their count with their kind in the language of the UI, e.g. “3 Fotos” or “3 Dateien”"
+        value={draggedCount}
+        one="Loslassen legt die Datei zu diesem Gerät. Sie bekommt seine Uhr."
+        other={`Loslassen legt die ${fileCountText} zu diesem Gerät. Sie bekommen seine Uhr.`}
+      />
+    </strong>
   );
 }
 

@@ -36,6 +36,8 @@ interface View {
   id: string;
   /** Screen of the design the state implements, if any. */
   design: string;
+  /** The state shows the loading placeholder on purpose (`GalleryState.showsLoadingPlaceholder`). */
+  showsLoadingPlaceholder: boolean;
   lang: "de" | "en";
   scheme: "light" | "dark";
 }
@@ -54,6 +56,16 @@ const STEP_TIMEOUT_MS = 5000;
 
 /** How long the embedded viewer may take to show the preview before the state counts as not reached. */
 const EMBEDDED_VIEWER_TIMEOUT_MS = 10_000;
+
+/** The loading placeholder (`Pending`) in both languages of the gallery. */
+const LOADING_PLACEHOLDER_TEXT = /^(Lädt …|Loading …)$/;
+
+/**
+ * From this long after a state is first drawn, a page that is still loading shows the placeholder: the app holds it
+ * back for 200 ms (`PENDING_DELAY_DURATION_MS` in `src/renderer/shell/router.tsx`), and before that an empty page would
+ * pass for a loaded one.
+ */
+const PLACEHOLDER_SHOWN_AFTER_MS = 300;
 
 let runs = 0;
 
@@ -134,6 +146,7 @@ async function getViews(page: Page): Promise<View[]> {
     buttons.map((button) => ({
       id: button.getAttribute("data-state") ?? "",
       design: button.getAttribute("data-design") ?? "",
+      showsLoadingPlaceholder: button.hasAttribute("data-shows-loading-placeholder"),
     })),
   );
   if (!states.length || states.some(({ id }) => !id)) throw new Error("The overview lists no states");
@@ -141,7 +154,7 @@ async function getViews(page: Page): Promise<View[]> {
   if (!matching.length) throw new Error(`No state starts with ${only.join(", ")}`);
   if (compare)
     return matching.filter(({ design }) => design).map((state) => ({ ...state, lang: "de", scheme: "light" }));
-  const chosen = only.length ? matching : [{ id: "", design: "" }, ...matching];
+  const chosen = only.length ? matching : [{ id: "", design: "", showsLoadingPlaceholder: false }, ...matching];
   const views = (["light", "dark"] as const).flatMap((scheme) =>
     (["de", "en"] as const).flatMap((lang) =>
       // The overview itself exists only in German.
@@ -156,7 +169,8 @@ async function getViews(page: Page): Promise<View[]> {
  * Stores the design screen of `view` (left) and the state as the gallery draws it (right) as one image, both at the
  * size the design was drawn for. Reviewers check that the same controls sit in the same places, not pixels.
  */
-async function compareWithDesign(page: Page, base: string, { id, design }: View): Promise<void> {
+async function compareWithDesign(page: Page, base: string, view: View): Promise<void> {
+  const { id, design } = view;
   await page.setViewportSize(COMPARE_SIZE);
   await page.goto(`${designPage}?s=${design}`);
   await page.evaluate(() => document.fonts.ready);
@@ -164,9 +178,12 @@ async function compareWithDesign(page: Page, base: string, { id, design }: View)
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await page.goto(`${base}?state=${id}&lang=de`);
   await page.locator("#root > *").first().waitFor();
+  const firstDrawnAt = performance.now();
   const stuckStep = await findStuckStep(page);
   if (stuckStep !== null) findings.push(`${id}: step never found its element: ${stuckStep}`);
   if (!(await waitForEmbeddedViewer(page))) findings.push(`${id}: the embedded viewer never showed the preview`);
+  const loadingFinding = await findLoadingProblem(page, view, firstDrawnAt);
+  if (loadingFinding) findings.push(`${id}: ${loadingFinding}`);
   await page.waitForTimeout(150);
   const right = (await page.screenshot()).toString("base64");
   const caption = (text: string) => `<p style="margin:0 0 8px;font:600 20px sans-serif;color:#fff">${text}</p>`;
@@ -199,6 +216,29 @@ async function findStuckStep(page: Page): Promise<string | null> {
 }
 
 /**
+ * Waits until the loading placeholder has given way to the content. A room may still wait for data of its own after
+ * its steps are taken (seen in the room “Ausgabe”, whose right side was photographed as “Lädt …”). In a state that is
+ * the placeholder itself, waits for it to come instead: happy-dom never shows it, so it is checked here.
+ *
+ * @param firstDrawnAt When the state was first drawn, by `performance.now()`.
+ * @returns What is wrong; `null` when the page shows what the state is about.
+ */
+async function findLoadingProblem(page: Page, view: View, firstDrawnAt: number): Promise<string | null> {
+  const placeholder = page.getByText(LOADING_PLACEHOLDER_TEXT).first();
+  try {
+    if (view.showsLoadingPlaceholder) {
+      await placeholder.waitFor({ timeout: STEP_TIMEOUT_MS });
+      return null;
+    }
+    await page.waitForTimeout(Math.max(0, firstDrawnAt + PLACEHOLDER_SHOWN_AFTER_MS - performance.now()));
+    await placeholder.waitFor({ state: "hidden", timeout: STEP_TIMEOUT_MS });
+    return null;
+  } catch {
+    return `the loading placeholder never ${view.showsLoadingPlaceholder ? "came" : "left"}`;
+  }
+}
+
+/**
  * Waits until the embedded viewer of the room “Vorschau”, if the state shows one, has taken in the preview: the room
  * marks its frame with `data-loaded` once the page in it reports its view.
  *
@@ -215,7 +255,8 @@ async function waitForEmbeddedViewer(page: Page): Promise<boolean> {
 }
 
 /** Opens one view in `page`, runs axe over it and notes its findings. */
-async function check(page: Page, base: string, { id, lang, scheme }: View): Promise<void> {
+async function check(page: Page, base: string, view: View): Promise<void> {
+  const { id, lang, scheme } = view;
   const name = `${id || "uebersicht"}-${lang}-${scheme}`;
   // With less motion every transition ends at once. The check is about the state a step leads to, and a menu that fades
   // out as its dialog opens would otherwise be measured half-transparent, depending on how fast the window drew (seen
@@ -223,16 +264,17 @@ async function check(page: Page, base: string, { id, lang, scheme }: View): Prom
   await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
   await page.goto(id ? `${base}?state=${id}&lang=${lang}` : base);
   await page.locator("#root > *").first().waitFor();
+  const firstDrawnAt = performance.now();
   await freeMemory(page);
   // The read error appears only after the “Lädt …” (loading) placeholder; the message is checked, not the placeholder.
   if (id === "start-error") await page.getByRole("alert").waitFor();
-  // “Lädt …” only appears when the answer takes noticeably long; happy-dom never shows it, so it is checked here.
-  if (id === "start-loading") await page.locator("main").waitFor();
   const stuckStep = await findStuckStep(page);
   if (stuckStep !== null) findings.push(`${name}: step never found its element: ${stuckStep}`);
   // The overview shows each state in a frame of its own; none of them is the embedded viewer.
   if (id && !(await waitForEmbeddedViewer(page)))
     findings.push(`${name}: the embedded viewer never showed the preview`);
+  const loadingFinding = await findLoadingProblem(page, view, firstDrawnAt);
+  if (loadingFinding) findings.push(`${name}: ${loadingFinding}`);
   // The note in place of a picture appears only after the last failed attempt to draw it, a few seconds later.
   if (id === "preview-picture-unreadable")
     await page.frameLocator("main iframe").locator(".no-image").first().waitFor();

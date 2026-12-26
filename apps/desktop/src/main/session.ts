@@ -3,12 +3,13 @@
  * (`session:create`, `session:update`), operated in the header of a new session (`src/renderer/project/NewSessionFields.tsx`)
  * and in `src/renderer/project/SessionDetails.tsx`. Without Electron, so it can be tested directly.
  */
-import type { ProjectStore, TimeEvidence } from "@feldspur/core";
-import { addDays, countDaysBetween, isPlainDateString } from "@feldspur/core/time";
+import type { ProjectStore } from "@feldspur/core";
+import { countDaysBetween, isPlainDateString } from "@feldspur/core/time";
 import { cleanDataset } from "@feldspur/media";
 import type { NewSessionInput, SessionPatch } from "../shared/api.ts";
 import { getLookbackDurationMs } from "./lookback.ts";
 import { updateSessionDateFromMaterial } from "./material-date.ts";
+import { listTypedTimes, moveTypedTimesByDays } from "./typed-time-moves.ts";
 import { defineErrors, type ErrorsOf, defineInputError } from "@feldspur/core/errors";
 
 const E = defineErrors("main/session", {
@@ -83,32 +84,8 @@ export function updateSessionDetails(store: ProjectStore, sessionId: string, pat
   const dateChangeDays = next.date ? (countDaysBetween(before.date, next.date) ?? 0) : 0;
   store.transaction(() => {
     store.updateSession(sessionId, next);
-    if (dateChangeDays) moveTypedTimesByDays(store, sessionId, dateChangeDays);
+    moveTypedTimesByDays(store, listTypedTimes(store, sessionId), dateChangeDays);
     // Last, so a date that follows the material again starts from the times as they now are.
     updateSessionDateFromMaterial(store, sessionId);
   });
-}
-
-/** Moves every time entered by hand in the session (see `followsSessionDate`, diary noted-at times) by whole days. */
-function moveTypedTimesByDays(store: ProjectStore, sessionId: string, dateChangeDays: number): void {
-  for (const evidence of store.listEvidence(sessionId)) {
-    if (!followsSessionDate(evidence)) continue;
-    store.updateEvidenceTime(evidence.id, addDays(evidence.plainDateTimeMs, dateChangeDays));
-  }
-  for (const diaryEntry of store.listDiaryEntries(sessionId)) {
-    if (diaryEntry.notedAtPlainDateTimeMs !== null)
-      store.updateDiaryEntry(diaryEntry.id, {
-        notedAtPlainDateTimeMs: addDays(diaryEntry.notedAtPlainDateTimeMs, dateChangeDays),
-      });
-  }
-}
-
-/**
- * Does this evidence's time depend on the session date? Times set by hand and announced times yes; a check only if it
- * followed one of those. A checked position from metadata or file name stays on the file's day.
- */
-function followsSessionDate(evidence: TimeEvidence): boolean {
-  if (evidence.evidenceKind === "manual" || evidence.evidenceKind === "spoken") return true;
-  const basis = evidence.evidenceKind === "checked" ? evidence.decision?.placementBasisKind : undefined;
-  return basis === "manual" || basis === "spoken";
 }

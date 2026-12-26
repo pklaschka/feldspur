@@ -2,7 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { SECOND_DURATION_MS, toMilliseconds } from "@feldspur/core/time";
 import { useEffect, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { onPosition, playback } from "../platform/index.ts";
-import { getPlainDateTimeMsAtAxisFraction, type AxisRange } from "./axisRange.ts";
+import { clampToRange, getPlainDateTimeMsAtAxisFraction, type AxisRange } from "./axisRange.ts";
 import { formatMoment } from "./moment.ts";
 
 /** Properties of `SeekableMinimapLine`. */
@@ -162,8 +162,4 @@ function toSliderSeconds(contentRange: AxisRange, plainDateTimeMs: number) {
   return Math.round(
     (clampToRange(contentRange, plainDateTimeMs) - contentRange.startPlainDateTimeMs) / SECOND_DURATION_MS,
   );
-}
-
-function clampToRange(range: AxisRange, plainDateTimeMs: number) {
-  return Math.min(range.endPlainDateTimeMs, Math.max(range.startPlainDateTimeMs, plainDateTimeMs));
 }

@@ -1,0 +1,40 @@
+/*
+ * A date field that may stay empty (`OptionalSessionDateInput.tsx`): the field and the words shown in it while it is
+ * empty lie on top of each other; the wider one sets the width, so the field does not jump when it is focused.
+ */
+@layer app {
+  .optionalSessionDateInput {
+    display: grid;
+    flex: none;
+    align-items: center;
+
+    & > input,
+    & > .emptyText {
+      grid-area: 1 / 1;
+    }
+
+    & > input {
+      justify-self: stretch;
+      min-inline-size: 0;
+    }
+
+    /* Empty and not focused, the field shows the words instead of the browser's “TT.MM.JJJJ” and calendar button. */
+    &:has(.emptyText):not(:focus-within) > input {
+      &::-webkit-datetime-edit,
+      &::-webkit-calendar-picker-indicator {
+        visibility: hidden;
+      }
+    }
+
+    &:focus-within > .emptyText {
+      visibility: hidden;
+    }
+  }
+
+  .emptyText {
+    padding-inline: calc(var(--space-2) + var(--hairline));
+    color: var(--muted);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+}

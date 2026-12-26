@@ -4,6 +4,7 @@
  */
 import { useState, type DragEvent } from "react";
 import { endChosenDrag, isChosenFilesDrag } from "./drag.ts";
+import { material } from "./store.ts";
 
 /**
  * A place the chosen files can be dragged onto. Spread `targetProps` on the element that is the place: it then takes the
@@ -15,6 +16,9 @@ import { endChosenDrag, isChosenFilesDrag } from "./drag.ts";
  */
 export function useDropTarget(options: { disabled?: boolean; onDrop: () => void }) {
   const [isOver, setIsOver] = useState(false);
+  const isDraggingChosen = material.useValue((state) => state.isDraggingChosen);
+  // A drag given up with Esc ends without leaving the place.
+  if (isOver && !isDraggingChosen) setIsOver(false);
   const acceptsDrag = (event: DragEvent) => !options.disabled && isChosenFilesDrag(event);
   const allowDrop = (event: DragEvent) => {
     if (!acceptsDrag(event)) return;

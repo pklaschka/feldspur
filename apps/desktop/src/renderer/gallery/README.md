@@ -32,6 +32,9 @@ Setzt ein Zustand einen Bildschirm des Entwurfs um, nennt `design` ihn (`docs/re
 Mit `FELDSPUR_DESIGN_COMPARE=<Ordner>` legt `vp run gallery` statt der Prüfung je solchem Zustand ein Bild „Entwurf |
 Galerie“ ab (deutsch, hell, 1440 × 900). Wozu und was dabei zählt: AGENTS.md, „Entwurf umsetzen“.
 
+Ist ein Zustand der Ladehinweis „Lädt …“ selbst, sagt er es mit `showsLoadingPlaceholder`: Der Prüflauf wartet dann
+auf den Hinweis. In jedem anderen Zustand wartet er, bis der Hinweis weg ist, und meldet einen, der bleibt.
+
 Einzeln aufrufen: `gallery.html?state=<Kennung>`, dazu `&lang=en` für Englisch. Hell oder dunkel folgt dem System.
 
 ## Was axe nicht sieht

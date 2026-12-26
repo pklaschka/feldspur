@@ -36,7 +36,7 @@ import styles from "./Rail.module.css";
 export function Rail(props: { project: ProjectInfo; width: number; edge: ReactNode; onOverview: () => void }) {
   const { t } = useLingui();
   const overview = useCommandInfo(NAV_COMMANDS.overview);
-  const newSessionCommand = useCommandInfo(SESSION_COMMANDS.newSession);
+  const newSessionCommandInfo = useCommandInfo(SESSION_COMMANDS.newSession);
   useCommand(NAV_COMMANDS.overview, props.onOverview);
   return (
     <nav
@@ -57,9 +57,9 @@ export function Rail(props: { project: ProjectInfo; width: number; edge: ReactNo
           <Trans comment="Caption above the list of sessions in the bar on the left">Einsätze</Trans>
         </Caption>
         <SessionList sessions={props.project.sessions} />
-        <button type="button" className={styles.entry} onClick={newSessionCommand.run}>
+        <button type="button" className={styles.entry} onClick={newSessionCommandInfo.run}>
           <Icon name="plus" />
-          {newSessionCommand.label}
+          {newSessionCommandInfo.label}
         </button>
         <footer className={styles.footer}>
           <CollectingCard sessions={props.project.sessions} />

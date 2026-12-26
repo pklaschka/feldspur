@@ -6,6 +6,7 @@
 import { useLingui } from "@lingui/react/macro";
 import type { RefObject } from "react";
 import type { DiaryEntryView, ScanPageView, SourceView } from "../../../../shared/api.ts";
+import { OWN_ARROW_KEYS_PROPS } from "../../../commands/index.ts";
 import { toCSSVars } from "../../../ui/index.ts";
 import { useShownScanPageAspectRatio, type DiaryEntryFrameBox } from "../../../session/index.ts";
 import { SCAN_SPREAD_SIDES, type ScanSpreadSide } from "./scanSpreadSides.ts";
@@ -83,6 +84,8 @@ export function ScanPageCanvas(props: ScanPageCanvasProps) {
         data-side={shownSide}
         // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a zoomed page scrolls and must be reachable by keyboard (axe: scrollable-region-focusable); it also takes the focus of a removed frame
         tabIndex={0}
+        // The arrow keys scroll it, sideways too; without this ← and → would move the playhead.
+        {...OWN_ARROW_KEYS_PROPS}
         style={toCSSVars({
           "shown-aspect-ratio": String(shownAspectRatio),
           "zoom-factor": String(zoomFactor),

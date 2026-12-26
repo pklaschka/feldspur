@@ -1,9 +1,25 @@
 /**
- * States of the gallery for the room “Material” while files are chosen: the bar of chosen files, its menu, and a drag.
+ * States of the gallery for the room “Material” while files are chosen: the bar of chosen files, its menu, and a drag
+ * (as it starts, and over a device).
  */
-import { showAfterSteps, showApp } from "./acting.tsx";
+import { showAfterSteps, showApp, showInNarrowWindow } from "./acting.tsx";
 import { MATERIAL_ROOM_PATH as ROOM, UNFOLD_SELECTOR } from "./material-selectors.ts";
 import type { GalleryState } from "./states.tsx";
+
+/** The link that unfolds the photos of the fourth device (the camera). */
+const CAMERA_UNFOLD_SELECTOR = 'main section:nth-of-type(4) p button[aria-expanded="false"]';
+/** The third device (the phone), as a place to drop files on. */
+const PHONE_SELECTOR = "main section:nth-of-type(3)";
+
+/** The room with three files of two devices chosen. */
+const SHOW_THREE_CHOSEN = showAfterSteps(
+  [
+    { click: getFileCheckboxSelector("v1") },
+    { click: getFileCheckboxSelector("v2") },
+    { click: getFileCheckboxSelector("f14") },
+  ],
+  showApp(ROOM),
+);
 
 /** Several files chosen, and what the bar offers for them. */
 export const CHOSEN_STATES: readonly GalleryState[] = [
@@ -12,20 +28,36 @@ export const CHOSEN_STATES: readonly GalleryState[] = [
     design: "material-auswahl",
     group: "rooms/material",
     title: "Material: three files of two devices are chosen",
-    render: showAfterSteps(
-      [
-        { click: getFileCheckboxSelector("v1") },
-        { click: getFileCheckboxSelector("v2") },
-        { click: getFileCheckboxSelector("f14") },
-      ],
-      showApp(ROOM),
-    ),
+    render: SHOW_THREE_CHOSEN,
+  },
+  {
+    id: "material-chosen-window-900x640",
+    group: "rooms/material",
+    title: "Material: three files are chosen in the narrowest window; the bar stays on one line",
+    render: showInNarrowWindow(SHOW_THREE_CHOSEN),
   },
   {
     id: "material-chosen-dragging",
     group: "rooms/material",
     title: "Material: a file that was not chosen is dragged; the bar offers a new device",
     render: showAfterSteps([{ click: getFileCheckboxSelector("v1") }, { dragStart: "main #file-v2" }], showApp(ROOM)),
+  },
+  {
+    id: "material-chosen-dragging-over-device",
+    design: "material-auswahl",
+    group: "rooms/material",
+    title: "Material: three photos are dragged over the phone; devices that hold none of them fold their files",
+    render: showAfterSteps(
+      [
+        { click: CAMERA_UNFOLD_SELECTOR },
+        { click: getFileCheckboxSelector("f11") },
+        { click: getFileCheckboxSelector("f12") },
+        { click: getFileCheckboxSelector("f13") },
+        { dragStart: "main #file-f11" },
+        { dragOver: PHONE_SELECTOR },
+      ],
+      showApp(ROOM),
+    ),
   },
   {
     id: "material-chosen-photos",
@@ -35,7 +67,7 @@ export const CHOSEN_STATES: readonly GalleryState[] = [
       [
         { click: UNFOLD_SELECTOR },
         { click: 'main section:nth-of-type(4) thead input[type="checkbox"]' },
-        { click: 'main section[aria-label] button[aria-haspopup="menu"]' },
+        { click: 'main section:has(> output) button[aria-haspopup="menu"]' },
       ],
       showApp(ROOM),
     ),

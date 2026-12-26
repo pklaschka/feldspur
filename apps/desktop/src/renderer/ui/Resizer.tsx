@@ -7,6 +7,7 @@
  * whoever lays out the panels: they hold it, pass it in and remember it.
  */
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
+import { OWN_ARROW_KEYS_PROPS } from "../commands/index.ts";
 import { cx } from "./cx.ts";
 import styles from "./Resizer.module.css";
 
@@ -84,6 +85,7 @@ export function Resizer(props: ResizerProps) {
         tabIndex={0}
         data-dragging={dragStart !== null || undefined}
         className={styles.handle}
+        {...OWN_ARROW_KEYS_PROPS}
         onPointerDown={onPointerDown}
         onPointerMove={(event) => dragStart && setWidth(dragStart.width + direction * (event.clientX - dragStart.x))}
         onPointerUp={() => setDragStart(null)}

@@ -42,18 +42,18 @@ export type MaterialEvent =
   | { type: "openFileDialog"; dialog: FileDialogRequest }
   /** Closes the dialog about files that is open. */
   | { type: "closeFileDialog" }
-  /** Chooses a file that is not chosen, or lets a chosen one go. */
+  /** Chooses a file that is not chosen, or takes it out of the chosen ones. */
   | { type: "toggleChosen"; id: string }
   /**
    * Chooses every file from the one chosen last up to this one (Shift). `order` is the list as it is shown, which only
    * the page knows.
    */
   | { type: "chooseRangeTo"; id: string; order: readonly string[] }
-  /** Chooses this file and lets every other one go: a drag that starts on a file that is not chosen. */
+  /** Chooses this file and no other: a drag that starts on a file that is not chosen. */
   | { type: "chooseOnly"; id: string }
-  /** Chooses several files at once or lets them go: the box above a device's files. */
+  /** Chooses several files at once, or none of them: the box above a device's files. */
   | { type: "chooseAll"; ids: readonly string[]; isChosen: boolean }
-  /** Lets every file go. */
+  /** Clears the selection. */
   | { type: "chooseNone" }
   /** A drag of the chosen files starts or ends (dropped anywhere, or given up). */
   | { type: "setDraggingChosen"; isDragging: boolean };
