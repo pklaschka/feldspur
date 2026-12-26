@@ -14,6 +14,7 @@ import { Badge, Checkbox, Icon, LinkButton, NoValue, type BadgeTone } from "../.
 import { getPlacementBasisText } from "./placementBasisText.ts";
 import { endChosenDrag, startChosenDrag } from "./drag.ts";
 import { FileMenu } from "./FileMenu.tsx";
+import { canShowPicturePreview, FileNameWithPicturePreview } from "./FileNameWithPicturePreview.tsx";
 import { OtherEvidence } from "./OtherEvidence.tsx";
 import { needsRelink, useRelink } from "./relink.ts";
 import styles from "./FileRow.module.css";
@@ -60,7 +61,8 @@ const ORIGINAL_STATE = {
 } as const satisfies Record<SourceView["file"], { text: MessageDescriptor; tone: BadgeTone | undefined }>;
 
 /**
- * One row of a device's table of files: a box to choose it, short label, file name, length, position on the timeline,
+ * One row of a device's table of files: a box to choose it, short label, file name (for a photo or an image scan with
+ * a larger preview while the pointer rests on it, `FileNameWithPicturePreview`), length, position on the timeline,
  * what that position rests on, how the original stands, and the file's menu (`FileMenu`). A file without a time of day
  * and one whose time evidence is in conflict say so with a badge; the one without a time also offers what to do about
  * it (`UntimedLinks`). Use it inside the `<tbody>` of the table in `DeviceCard`; the columns are fixed there.
@@ -108,9 +110,11 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
       <th scope="row" className={styles.fileLabel} data-kind={sourceKind} data-nested={props.isNested || undefined}>
         {fileLabel}
       </th>
-      <td className={styles.fileName} title={source.fileName}>
-        {source.fileName}
-      </td>
+      <FileNameCell
+        source={source}
+        isChosen={props.isChosen}
+        onToggleChosen={(extendRange) => props.onToggleChosen(source.id, extendRange)}
+      />
       <td data-align="end">
         <Duration durationMs={source.durationMs} />
       </td>
@@ -133,6 +137,31 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
 /** Id of a file's row in the document, so the room can scroll it into view. */
 export function getFileRowId(sourceId: string) {
   return `file-${sourceId}`;
+}
+
+/**
+ * The column “Datei”: the file's name, cut where it is too long. The name of a photo or an image scan shows the image
+ * larger while the pointer rests on it (`FileNameWithPicturePreview`); every other name has the whole name as its
+ * tooltip.
+ */
+function FileNameCell(props: {
+  source: SourceView;
+  isChosen: boolean;
+  onToggleChosen: (extendRange: boolean) => void;
+}) {
+  const { source } = props;
+  if (!canShowPicturePreview(source)) {
+    return (
+      <td className={styles.fileName} title={source.fileName}>
+        {source.fileName}
+      </td>
+    );
+  }
+  return (
+    <td>
+      <FileNameWithPicturePreview source={source} isChosen={props.isChosen} onToggleChosen={props.onToggleChosen} />
+    </td>
+  );
 }
 
 /**

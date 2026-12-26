@@ -12,11 +12,11 @@ import type { FileCheckOutcome } from "../../platform/index.ts";
 import { CommandButton, Icon, LinkButton, Note } from "../../ui/index.ts";
 import { MATERIAL_COMMANDS } from "./commands.ts";
 import { FILTERS } from "./filter.ts";
-import { material } from "./store.ts";
 import styles from "./FileCheckNote.module.css";
 
 /**
- * The note about the session's originals: while some are missing or changed, what that means and “Originale suchen…”;
+ * The note about the session's originals: while some are missing or changed, one line that says so and offers
+ * “Originale suchen…”;
  * after a check that found everything in order, that it did; after a search, what it linked, what it passed over and
  * why, and what is still open; after a failure, the error. Shows nothing when there is nothing to say.
  *
@@ -84,7 +84,11 @@ export function FileCheckNote(props: {
   );
 }
 
-/** The note while originals are missing or changed: what that means, “Originale suchen…”, and a search's findings. */
+/**
+ * The note while originals are missing or changed, one line in the quiet red of the design (`material`): the sentence
+ * that counts them, a short addition, and the neutral button “Originale suchen…” at the end. A search's findings stand
+ * below that line.
+ */
 function NotAtPlaceNote(props: {
   missingCount: number;
   changedCount: number;
@@ -92,29 +96,16 @@ function NotAtPlaceNote(props: {
   isBusy: boolean;
 }) {
   const { missingCount, changedCount } = props;
-  const showOnlyAffected = () =>
-    material.send({ type: "setFilter", filter: missingCount ? "originalMissing" : "originalChanged" });
   return (
     <Note
-      tone="warn"
-      title={<NotAtPlaceSummary missingCount={missingCount} changedCount={changedCount} />}
-      actions={
-        !props.isBusy && <CommandButton command={MATERIAL_COMMANDS.searchOriginals} size="sm" variant="primary" />
-      }
+      tone="bad"
+      actions={!props.isBusy && <CommandButton command={MATERIAL_COMMANDS.searchOriginals} size="sm" icon="folder" />}
     >
-      <p className={styles.notAtPlaceText}>
-        <NotAtPlaceDetail missingCount={missingCount} changedCount={changedCount} />{" "}
-        <LinkButton onClick={showOnlyAffected}>
-          {missingCount && changedCount ? (
-            <Trans comment="Link in the note about originals: narrows the list to the files whose original is not found">
-              Nur nicht gefundene zeigen
-            </Trans>
-          ) : (
-            <Trans comment="Link in the note about originals: narrows the list to the files concerned">
-              Nur diese zeigen
-            </Trans>
-          )}
-        </LinkButton>
+      <p>
+        <strong className={styles.notAtPlaceSummary}>
+          <NotAtPlaceSummary missingCount={missingCount} changedCount={changedCount} />
+        </strong>{" "}
+        <NotAtPlaceDetail missingCount={missingCount} changedCount={changedCount} />
       </p>
       {props.searchFindings}
     </Note>
@@ -151,23 +142,20 @@ function NotAtPlaceSummary(props: { missingCount: number; changedCount: number }
   );
 }
 
-/** What that means for the project, and what helps. */
+/** The short addition after the first sentence: what that means for the project, or what helps. */
 function NotAtPlaceDetail(props: { missingCount: number; changedCount: number }) {
   const { missingCount, changedCount } = props;
   if (missingCount && changedCount) {
     return (
-      <Trans>
-        Im Projekt ist nichts verloren: Zeiten, Mitschrift, Notizen und Tagebuchtexte sind vollständig. Veränderte
-        Dateien sind nicht mehr die vom Einsammeln.
+      <Trans comment="Note about originals, after the sentence that counts the missing and the changed ones">
+        Im Projekt ist nichts verloren. Veränderte Dateien sind nicht mehr die vom Einsammeln.
       </Trans>
     );
   }
   if (missingCount) {
     return (
-      <Trans>
-        Im Projekt ist nichts verloren: Zeiten, Mitschrift, Notizen und Tagebuchtexte sind vollständig. Oft ist nur die
-        Festplatte nicht angeschlossen oder ein Ordner umbenannt. Für Vorschau, Tonanalyse und Ausgabe braucht Feldspur
-        die Originale.
+      <Trans comment="Note about originals that are not found, after the sentence that counts them">
+        Im Projekt ist nichts verloren. Oft ist nur die Festplatte nicht angeschlossen.
       </Trans>
     );
   }
@@ -175,8 +163,8 @@ function NotAtPlaceDetail(props: { missingCount: number; changedCount: number })
     <Plural
       comment="Note about changed originals, after the first sentence that counts them"
       value={changedCount}
-      one="Sie ist nicht mehr die Datei vom Einsammeln: Größe oder Prüfsumme sind anders. Zeiten und Mitschrift bleiben, wie sie sind, und beziehen sich auf die Datei vom Einsammeln. Eine unveränderte Kopie lässt sich neu verknüpfen."
-      other="Sie sind nicht mehr die Dateien vom Einsammeln: Größe oder Prüfsumme sind anders. Zeiten und Mitschrift bleiben, wie sie sind, und beziehen sich auf die Dateien vom Einsammeln. Unveränderte Kopien lassen sich neu verknüpfen."
+      one="Sie ist nicht mehr die Datei vom Einsammeln. Eine unveränderte Kopie lässt sich neu verknüpfen."
+      other="Sie sind nicht mehr die Dateien vom Einsammeln. Unveränderte Kopien lassen sich neu verknüpfen."
     />
   );
 }

@@ -6,8 +6,9 @@ import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { getCurrentPlatform, useCommandInfo, useEscapeCommand } from "../../commands/index.ts";
 import { MATERIAL_COMMANDS } from "./commands.ts";
 import { useErrorToast } from "../../errors/index.ts";
-import { Button, Kbd, MenuButton, MenuItem, MenuSeparator } from "../../ui/index.ts";
+import { Button, Kbd, LinkButton, MenuButton, MenuItem, MenuSeparator } from "../../ui/index.ts";
 import { DRAG_PICTURE_ID } from "./drag.ts";
+import { formatFileCount } from "./fileCountText.ts";
 import { getChosenPhotoStack, getKindToSwitchAllTo } from "./fileTasks.ts";
 import { NewDeviceZone } from "./NewDeviceZone.tsx";
 import styles from "./SelectionBar.module.css";
@@ -18,11 +19,11 @@ import { useSessionChangeMutation } from "../../files/index.ts";
 const DRAG_PICTURE_LABEL_LIMIT = 3;
 
 /**
- * The bar that lies over the filters while files are chosen; the room keeps their place, so the list below does not
- * move (`Room.module.css`). It says how many files are chosen and acts on all of them as one undo step: put them under
+ * The bar that lies over the filters while files are chosen, a soft band across the room as in the design
+ * (`material-auswahl`); the room keeps the filters' place, so the list below does not move (`Room.module.css`). It says how many files are chosen and acts on all of them as one undo step: put them under
  * another device (a menu of the devices, and “Neues Gerät…”, which asks for a name), move them into another session
- * (a dialog), stack photos that show the same, treat images as diary pages or photos, take them out of the session. “Auswahl aufheben” (or Esc, while no
- * dialog or menu is open) lets them go. While the chosen files are dragged, the buttons give way to the place for a
+ * (a dialog), stack photos that show the same, treat images as diary pages or photos, take them out of the session. The link “Auswahl aufheben” after the buttons (or Esc, while no
+ * dialog or menu is open) lets them go; a hint on choosing and dragging ends the line where there is room. While the chosen files are dragged, the buttons give way to the place for a
  * new device (`NewDeviceZone`). The room places it so that it stays at the top while the list scrolls beneath it.
  * After a step that worked the selection is let go too. Use it only with at least one chosen file.
  *
@@ -57,12 +58,10 @@ export function SelectionBar(props: { sources: readonly SourceView[]; sessionVie
           }
         />
       ) : (
-        <>
-          <ChosenFilesActions sources={sources} sessionView={props.sessionView} />
-          <ChoosingHint />
-        </>
+        <ChosenFilesActions sources={sources} sessionView={props.sessionView} />
       )}
-      <LetGoButton onLetGo={() => material.send({ type: "chooseNone" })} />
+      <LetGoLink onLetGo={() => material.send({ type: "chooseNone" })} />
+      {!isDraggingChosen && <ChoosingHint />}
       <DragPicture sources={sources} />
     </section>
   );
@@ -153,24 +152,16 @@ function SessionMoveButton(props: { chosenSourceIds: readonly string[] }) {
 }
 
 /**
- * “Auswahl aufheben” with its key, at the end of the bar. Esc belongs to whatever lies on top (a dialog, a menu) before
- * it lets the selection go (`useEscapeCommand`).
+ * The link “Auswahl aufheben” directly after the buttons, as in the design. Esc does the same; the key belongs to
+ * whatever lies on top (a dialog, a menu) before it lets the selection go (`useEscapeCommand`).
  */
-function LetGoButton(props: { onLetGo: () => void }) {
+function LetGoLink(props: { onLetGo: () => void }) {
   const chooseNoneCommandInfo = useCommandInfo(MATERIAL_COMMANDS.chooseNone);
   useEscapeCommand(MATERIAL_COMMANDS.chooseNone, props.onLetGo);
   return (
-    <Button
-      variant="ghost"
-      size="sm"
-      icon="close"
-      className={styles.letGo}
-      onClick={props.onLetGo}
-      aria-keyshortcuts={chooseNoneCommandInfo.ariaKeys}
-    >
+    <LinkButton className={styles.letGo} onClick={props.onLetGo} aria-keyshortcuts={chooseNoneCommandInfo.ariaKeys}>
       {chooseNoneCommandInfo.label}
-      {chooseNoneCommandInfo.keys && <Kbd keys={chooseNoneCommandInfo.keyParts} />}
-    </Button>
+    </LinkButton>
   );
 }
 
@@ -218,8 +209,8 @@ function DeviceMoveMenu(props: {
 }
 
 /**
- * How to choose more files with the pointer and what dragging does, after the buttons. It gives way where the bar is
- * narrow; the same is said in the handbook.
+ * How to choose more files with the pointer and what dragging does, at the end of the bar. It gives way where the bar
+ * is narrow; the same is said in the handbook.
  */
 function ChoosingHint() {
   const { t } = useLingui();
@@ -235,20 +226,16 @@ function ChoosingHint() {
 }
 
 /**
- * What hangs on the pointer while the chosen files are dragged: how many, and the first short labels. Drawn outside
+ * What hangs on the pointer while the chosen files are dragged: how many, by their kind where they share one (“3
+ * Fotos”), and the first short labels. Drawn outside
  * the window; the browser takes the picture of a drag from an element that is laid out.
  */
 function DragPicture(props: { sources: readonly SourceView[] }) {
+  const { i18n } = useLingui();
   const shownLabels = props.sources.slice(0, DRAG_PICTURE_LABEL_LIMIT).map((source) => source.label);
-  const draggedCount = props.sources.length;
   return (
     <p id={DRAG_PICTURE_ID} className={styles.dragPicture} aria-hidden="true">
-      <Plural
-        comment="Shown under the pointer while files are dragged; #: how many"
-        value={draggedCount}
-        one="# Datei"
-        other="# Dateien"
-      />
+      {formatFileCount(props.sources, i18n)}
       <small className={styles.shownLabels}>{shownLabels.join(", ")}</small>
     </p>
   );

@@ -21,6 +21,26 @@
     container-type: inline-size;
   }
 
+  /*
+   * The head of the device, one line: icon and name, how the clock stands, what the device holds, and the menu at the
+   * end. In a narrow room the facts wrap below the name; the menu keeps its corner.
+   */
+  .deviceHeader {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-2) var(--space-4);
+  }
+
+  /* The menu “⋯”, pushed to the end of the head's first line. */
+  .deviceActions {
+    display: flex;
+    flex: none;
+    order: 1;
+    margin-inline-start: auto;
+  }
+
   /* Icon and name of the device; the icon sits on a soft ground in the colour of the device's kind. */
   .deviceName {
     --kind-color: var(--kind-other);
@@ -29,6 +49,9 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
+    font-weight: var(--weight-strong);
+    font-size: var(--text-title);
+    line-height: var(--leading-tight);
 
     & > svg {
       box-sizing: content-box;
@@ -59,17 +82,57 @@
     }
   }
 
-  /* The line below the name: the clock, then what the device holds, parted by dots. */
+  /* Beside the name: the clock, then what the device holds, parted by dots. */
   .deviceFacts {
     display: flex;
+    flex: 1;
     flex-wrap: wrap;
     align-items: center;
     column-gap: var(--space-2);
+    min-inline-size: 0;
+    color: var(--ink-2);
+    font-size: var(--text-small);
 
-    & > * + *::before {
+    &:not([data-drop-note]) > * + *::before {
       content: "·";
       margin-inline-end: var(--space-2);
       color: var(--muted);
+    }
+  }
+
+  /*
+   * The device's files. While chosen files are dragged and none is this device's, they fold away to nothing and come
+   * back when the drag ends; `interpolate-size` lets the height run between `auto` and 0 (Modern Web Guidance,
+   * “animate-to-intrinsic-sizes”). With reduced motion the time is 0 (`tokens.css`).
+   */
+  .deviceFiles {
+    overflow: clip;
+    interpolate-size: allow-keywords;
+    transition:
+      block-size var(--motion-slow) var(--ease-in-out),
+      visibility var(--motion-slow);
+
+    /* Hidden once folded, so the clipped rows are nowhere, also not for a tool that measures the page. */
+    &[data-folded-while-dragging] {
+      block-size: 0;
+      visibility: hidden;
+    }
+  }
+
+  /* The line that stands in for the folded files, in the file names' column like the line that unfolds photos. */
+  .foldedWhileDraggingLine {
+    overflow: clip;
+    border-block-start: var(--hairline) solid var(--line);
+    padding: var(--space-2) var(--space-4);
+    padding-inline-start: calc(var(--label-width) + var(--space-3));
+    color: var(--accent);
+    font-size: var(--text-small);
+    interpolate-size: allow-keywords;
+    transition: block-size var(--motion-slow) var(--ease-in-out);
+
+    @starting-style {
+      block-size: 0;
+      padding-block: 0;
     }
   }
 
@@ -112,9 +175,10 @@
     outline-offset: var(--frame-gap);
   }
 
-  /* The sentence that takes the place of the facts while files hover over the device. */
+  /* The sentence that takes the place of what the device holds while files hover over it; the clock stays. */
   .dropNote {
     color: var(--accent);
+    font-weight: var(--weight-strong);
   }
 
   .chooseColumn {

@@ -111,7 +111,8 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
 }
 
 /**
- * The line above the list: the filters, and the buttons that check the originals and collect. While files are chosen,
+ * The line above the list (design: `material`): the filters as chips and, beside them at the end of the same line,
+ * the buttons that check the originals and collect. While files are chosen,
  * the bar of chosen files lies over it (`isCovered`); it keeps its place, unseen and out of reach, so the list below
  * does not move (`Room.module.css`).
  */
@@ -120,9 +121,9 @@ function ListToolbar(props: { sources: SessionView["sources"]; isCovered: boolea
     <div className={styles.listToolbar} data-covered={props.isCovered || undefined} inert={props.isCovered}>
       <Filters counts={countFilterMatches(props.sources)} />
       <span className={styles.collectButtons}>
-        <CommandButton command={MATERIAL_COMMANDS.checkOriginals} icon="shield" />
-        <CommandButton command={MATERIAL_COMMANDS.collectFolders} icon="folder" />
-        <CommandButton command={MATERIAL_COMMANDS.collectFiles} icon="plus" />
+        <CommandButton command={MATERIAL_COMMANDS.checkOriginals} size="sm" icon="shield" />
+        <CommandButton command={MATERIAL_COMMANDS.collectFolders} size="sm" icon="folder" />
+        <CommandButton command={MATERIAL_COMMANDS.collectFiles} size="sm" icon="plus" />
       </span>
     </div>
   );
@@ -151,6 +152,7 @@ function DeviceCards({ sessionView }: { sessionView: SessionView }) {
     );
   const chosenFiles = getChosenSources(sessionView, [...chosenIds]);
   const chosenFileIds = chosenFiles.map((source) => source.id);
+  const isDraggingChosen = material.useValue((state) => state.isDraggingChosen);
   const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
   const moveChosenTo = (deviceId: string) =>
     sessionChangeMutation.mutate((platform) => platform.moveSources(chosenFileIds, deviceId), {
@@ -177,7 +179,10 @@ function DeviceCards({ sessionView }: { sessionView: SessionView }) {
           chosenIds={chosenIds}
           onToggleChosen={toggleChosen}
           // A device that holds every chosen file already is no place to drop them.
-          droppableCount={chosenFiles.some((source) => source.deviceId !== group.device?.id) ? chosenFiles.length : 0}
+          droppableSources={chosenFiles.some((source) => source.deviceId !== group.device?.id) ? chosenFiles : []}
+          isFoldedWhileDragging={
+            isDraggingChosen && chosenFiles.every((source) => source.deviceId !== (group.device?.id ?? null))
+          }
           onDropChosen={moveChosenTo}
         />
       ))}

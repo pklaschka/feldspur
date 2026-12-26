@@ -5,8 +5,9 @@
     gap: var(--space-2);
   }
 
-  .notAtPlaceText {
-    max-inline-size: var(--measure);
+  /* The sentence that counts the originals, set off from the addition that follows it in the same line. */
+  .notAtPlaceSummary {
+    font-weight: var(--weight-strong);
   }
 
   /* Below the warning's own sentences, set apart by a line: what the last search came to. */
@@ -21,6 +22,8 @@
   /* What a search linked again is good news inside a warning: it says so with the colour and mark of “in order”. */
   .relinkedLine {
     & > svg {
+      /* In the line of the sentence; as a block the mark stood on a line of its own. */
+      display: inline-block;
       margin-inline-end: var(--space-1);
       color: var(--good);
       vertical-align: middle;

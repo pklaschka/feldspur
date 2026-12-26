@@ -1,0 +1,9 @@
+/* The filters above the list of files (`Filters.tsx`): chips that share their line with the room's buttons. */
+@layer app {
+  .filters {
+    /* Below this width the chips take a line of their own and the buttons move below them. */
+    --least-width: 20rem;
+
+    flex: 1 1 var(--least-width);
+  }
+}

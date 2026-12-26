@@ -17,13 +17,18 @@ import { WAITING_STEP_ATTRIBUTE } from "./waitingStep.ts";
 
 /**
  * One step towards a state that only appears after an action: a click, text typed into a field (or a value chosen in a
- * list), leaving one, or the start of a drag that is never dropped.
+ * list), leaving one, the start of a drag that is never dropped, that drag hovering over an element, or a hint
+ * shown as if the pointer rested on its control.
  */
 export type GalleryStep =
   | { click: string }
   | { type: string; into: string }
   | { leave: string }
-  | { dragStart: string };
+  | { dragStart: string }
+  /** Needs a `dragStart` before it: the drag carries what that start put into it. */
+  | { dragOver: string }
+  /** Opens a popover that otherwise only the pointer resting on its control opens (a hint). */
+  | { showPopover: string };
 
 /** What the main process answers in every state unless the state says otherwise. */
 const REPLIES: Partial<Platform> = {
@@ -69,6 +74,8 @@ export function showAfterSteps(steps: readonly GalleryStep[], render: () => Reac
     useLayoutEffect(() => {
       const root = document.documentElement;
       let nextStepIndex = 0;
+      // What the running drag carries: filled by the handler of `dragStart`, read by that of `dragOver`.
+      let draggedData = new DataTransfer();
       const markWaitingStep = () => {
         const step = steps[nextStepIndex];
         if (step) root.setAttribute(WAITING_STEP_ATTRIBUTE, getStepSelector(step));
@@ -85,9 +92,16 @@ export function showAfterSteps(steps: readonly GalleryStep[], render: () => Reac
         if ("click" in step) return target.click();
         if ("leave" in step) return void target.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
         if ("dragStart" in step) {
-          const dragStart = new DragEvent("dragstart", { bubbles: true, dataTransfer: new DataTransfer() });
-          return void target.dispatchEvent(dragStart);
+          draggedData = new DataTransfer();
+          return void target.dispatchEvent(new DragEvent("dragstart", { bubbles: true, dataTransfer: draggedData }));
         }
+        if ("showPopover" in step) {
+          // Shown from its control, so the hint is anchored to it as when the pointer rests there.
+          const control = document.querySelector<HTMLElement>(`[interestfor="${CSS.escape(target.id)}"]`);
+          return target.showPopover(control ? { source: control } : undefined);
+        }
+        if ("dragOver" in step)
+          return void target.dispatchEvent(new DragEvent("dragover", { bubbles: true, dataTransfer: draggedData }));
         // React only notices a value that was set the way typing sets it, or choosing from a list.
         const isSelect = target instanceof HTMLSelectElement;
         const fieldPrototype = isSelect
@@ -110,5 +124,9 @@ export function showAfterSteps(steps: readonly GalleryStep[], render: () => Reac
 
 /** The element a step acts on, by its selector. */
 function getStepSelector(step: GalleryStep) {
-  return "click" in step ? step.click : "leave" in step ? step.leave : "dragStart" in step ? step.dragStart : step.into;
+  if ("click" in step) return step.click;
+  if ("leave" in step) return step.leave;
+  if ("dragStart" in step) return step.dragStart;
+  if ("dragOver" in step) return step.dragOver;
+  return "showPopover" in step ? step.showPopover : step.into;
 }
