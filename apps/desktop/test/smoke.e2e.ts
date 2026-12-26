@@ -25,6 +25,8 @@ const PDF_SCAN_PAGE_COUNT = 12;
 
 /** The heading of the room “Vorschau” (its beginning). */
 const PREVIEW_HEADING = "Hier kommt alles zusammen";
+/** Where the app stores the chosen language (`src/renderer/i18n/locale.ts`). */
+const LANGUAGE_STORAGE_KEY = "feldspur.language";
 // FELDSPUR_E2E_APP=<executable> checks the finished package instead of the development state.
 const packaged = process.env.FELDSPUR_E2E_APP;
 const sandbox = process.env.CI || process.getuid?.() === 0 ? ["--no-sandbox"] : [];
@@ -119,18 +121,21 @@ try {
     await page.getByRole("heading", { name: PREVIEW_HEADING }).waitFor();
   });
 
-  await step("The language switches without reloading and stays chosen after reloading", async () => {
-    await page.getByRole("button", { name: "Hilfe" }).click();
-    await page.getByRole("menuitemcheckbox", { name: "English" }).click();
+  await step("A language chosen in an earlier version still applies, and without one the UI is German", async () => {
+    // Given: “English” is stored; the app itself offers no choice of language at the moment
+    await page.evaluate((key) => localStorage.setItem(key, "en"), LANGUAGE_STORAGE_KEY);
+    // When
+    await page.reload();
+    // Then
     await page.getByRole("heading", { name: "Here everything comes together" }).waitFor();
     await page.getByRole("navigation", { name: "Rooms" }).getByRole("link", { name: "Timeline" }).waitFor();
-    await page.reload();
-    await page.getByRole("heading", { name: "Here everything comes together" }).waitFor();
     if (process.env.FELDSPUR_SCREENSHOT) {
       await page.screenshot({ path: process.env.FELDSPUR_SCREENSHOT.replace(/\.png$/, "-en.png") });
     }
-    await page.getByRole("button", { name: "Help" }).click();
-    await page.getByRole("menuitemcheckbox", { name: "Deutsch" }).click();
+    // When: nothing is stored any more
+    await page.evaluate((key) => localStorage.removeItem(key), LANGUAGE_STORAGE_KEY);
+    await page.reload();
+    // Then
     await page.getByRole("heading", { name: PREVIEW_HEADING }).waitFor();
   });
 

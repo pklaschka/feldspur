@@ -46,6 +46,11 @@ export interface GalleryState {
    * run with `FELDSPUR_DESIGN_COMPARE` puts both side by side; layout and controls must match (see AGENTS.md).
    */
   design?: string;
+  /**
+   * The state is the loading placeholder “Lädt …” itself, because its data never comes. The check run then waits for
+   * the placeholder; in every other state it waits for it to go, and reports one that stays.
+   */
+  showsLoadingPlaceholder?: boolean;
   render: () => ReactNode;
 }
 
@@ -244,6 +249,7 @@ export const STATES: readonly GalleryState[] = [
     id: "start-loading",
     group: "shell",
     title: "Project still loading",
+    showsLoadingPlaceholder: true,
     render: showApp("/", { getCurrentProject: () => new Promise(() => {}) }),
   },
   {
