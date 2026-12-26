@@ -93,7 +93,7 @@ bekommen ihren Namen genauso: erst Vorschlag mit Varianten, dann bauen. Was dazu
 | „Automatisch ausrichten“ und sein Ergebnis                                        | `alignAutomatically()`, `AutomaticAlignmentResult`                                                                                                                                                                           |
 | Strich, wo die Welle vorher lag                                                   | `PreviousAlignmentMark`                                                                                                                                                                                                      |
 | „Lautstärke im Montagevideo“ in der Seitenleiste einer Aufnahme                   | `VolumeControl` (Texte der Arten `VOLUME_MODE_TEXT`), Satz darunter `VolumeEffectSentence`; ändern `useVolumeChange()`, `getVolumeSettingWith()`; „Pegel messen“ `VolumeLevelMeasurement`, `useVolumeLevelMeasureMutation()` |
-| Was eingestellt ist, und was daraus folgt                                         | `VolumeSetting` (`mode`, `manualGainDb`, `isCompressed`); `VolumeView` (`setting`, `volumeLevelDb`, `isVolumeLevelMeasured`, `appliedGainDb`)                                                                                |
+| Was eingestellt ist, und was daraus folgt                                         | `VolumeSetting` (`volumeMode`, `manualGainDb`, `isCompressed`); `VolumeView` (`volumeSetting`, `volumeLevelDb`, `isVolumeLevelMeasured`, `appliedGainDb`)                                                                    |
 
 ## Die Achse ist HTML
 

@@ -52,7 +52,7 @@ Die Regeln stehen in `scripts/lint/feldspur.mjs` und laufen mit `vp lint`. Jede 
   Ausnahme mit Begründung: `// union: <warum>` über der Deklaration, der Eigenschaft oder der Anweisung.
 - **Eine Komponente je Datei** (vom Review geprüft): Eine exportierte Komponente, die man für sich einsetzt, hat ihre
   eigene `Name.tsx` mit `Name.module.css`. Zusammen bleiben nur Teile, die es allein nicht gibt (`Menu` mit
-  `MenuItem`, `Frame` mit `Page`, `PageHead` mit `HeaderTools`, `Split` mit `Pane` in der Galerie), Spielarten eines
+  `MenuItem`, `Frame` mit `AppPage`, `PageHead` mit `HeaderTools`, `Split` mit `Pane` in der Galerie), Spielarten eines
   Aussehens, die ein Stylesheet teilen (`Button`, `IconButton`, `CommandButton`; `TextInput`, `TextArea`, `Select`;
   `Checkbox` und `RadioGroup`; `Field` und `FieldGroup`), und die Komponenten einer Route (Seite, Fehler, Warten).
   Der Kopf einer solchen Datei sagt, warum sie zusammen stehen. Teilen sich zwei eigenständige Komponenten Logik, wird

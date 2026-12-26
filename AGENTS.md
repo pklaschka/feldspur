@@ -108,9 +108,10 @@ Fehler tragen Kennung, Modul, Art und Werte, aber keinen Satz für Menschen (`pa
 schreibt die Oberfläche in ihrer Sprache (`apps/desktop/src/renderer/errors`, README dort).
 
 - Nie `throw new Error("Satz")` (Lint-Regel `feldspur/no-plain-error`). Jedes Modul meldet seine Fehler oben an:
-  `const E = defineErrors("main/session", { titleEmpty: input(), dateFormat: input<{ given: string }>() })`, geworfen
-  wird `E.dateFormat({ given })`. Arten: `input` (Eingabe), `state` (passt nicht zum Stand), `busy` (gerade belegt),
-  `missing` (nicht mehr da), `outside` (Datei, Platte, Netz, Werkzeug). Was es nicht geben dürfte: `createBugError(modul, text)`.
+  `const E = defineErrors("main/session", { titleEmpty: defineInputError(), dateFormat: defineInputError<{ given: string }>() })`,
+  geworfen wird `E.dateFormat({ given })`. Arten: `defineInputError` (Eingabe), `defineStateError` (passt nicht zum
+  Stand), `defineBusyError` (gerade belegt), `defineMissingError` (nicht mehr da), `defineOutsideError` (Datei, Platte,
+  Netz, Werkzeug). Was es nicht geben dürfte: `createBugError(modul, text)`.
 - Zu jeder Kennung gehört ein Text in `renderer/errors/texts/{core,media,main}.ts`; der Typ erzwingt das, und
   `apps/desktop/test/error-texts.test.tsx` vergleicht beide Listen. Den Typ `…Errors` des Moduls in die Liste seines
   Pakets eintragen (`packages/core/src/error-codes.ts`, `packages/media/src/error-codes.ts`,
