@@ -169,14 +169,16 @@ export async function pressKey(init: KeyboardEventInit): Promise<void> {
 }
 
 /** Silence for the waveform of the playback column beside the lines. */
-const getWaveformPeaks: Platform["getWaveformPeaks"] = async (_sourceId, fromMediaMs, toMediaMs, bucketCount) => ({
-  fromMediaMs,
-  toMediaMs,
-  bucketMs: (toMediaMs - fromMediaMs) / bucketCount,
-  min: new Float32Array(bucketCount),
-  max: new Float32Array(bucketCount),
-  rms: new Float32Array(bucketCount),
-});
+async function getWaveformPeaks(_sourceId: string, fromMediaMs: number, toMediaMs: number, bucketCount: number) {
+  return {
+    fromMediaMs,
+    toMediaMs,
+    bucketMs: (toMediaMs - fromMediaMs) / bucketCount,
+    min: new Float32Array(bucketCount),
+    max: new Float32Array(bucketCount),
+    rms: new Float32Array(bucketCount),
+  };
+}
 
 /** Opens the room at a recording, with a backend for its lines. */
 export async function openRecording(

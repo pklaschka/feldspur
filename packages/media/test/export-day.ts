@@ -17,8 +17,8 @@ import type { ExportOptions, ExportResult } from "../src/export-options.ts";
 import { planExportFiles } from "../src/export-plan.ts";
 import { getExportFingerprint } from "../src/export-state.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
-import { toValidMontageFormat } from "../src/layout.ts";
-import type { OverlayRenderer } from "../src/montage-video.ts";
+import { type MontageFormat, toValidMontageFormat } from "../src/layout.ts";
+import type { OverlayFrame, OverlayHeader } from "../src/montage-video.ts";
 import { getSessionTranscriptOptions } from "../src/session-transcript.ts";
 import { makeDiaryPage, makePhoto, makeSyncAudio, makeSyncVideo, runFFmpeg, SMALL } from "./fixtures.ts";
 
@@ -102,7 +102,11 @@ export function copyFolder(fromFolder: string, toFolder: string): void {
 
 let transparentPng: Buffer | null = null;
 /** Overlays without content; what they show is not what these tests are about. */
-export const drawNothing: OverlayRenderer = async (_header, frames, format) => {
+export async function drawNothing(
+  _header: OverlayHeader,
+  frames: OverlayFrame[],
+  format: MontageFormat,
+): Promise<Buffer[]> {
   transparentPng ??= runFFmpeg(
     "-f",
     "lavfi",
@@ -117,7 +121,7 @@ export const drawNothing: OverlayRenderer = async (_header, frames, format) => {
     "-",
   );
   return frames.map(() => transparentPng!);
-};
+}
 
 /** The session's export into the folder of the day, as the app looks it up: every folder has its own record. */
 const findRecordOfOutFolder = ({ store, sessionId, outFolder }: ExportDay) =>

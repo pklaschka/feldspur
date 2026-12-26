@@ -6,7 +6,7 @@
  */
 import type { ReactNode } from "react";
 import type { SessionView, SourceView } from "../../shared/api.ts";
-import { MediaAddressProvider, PDFPagePainterProvider, type PaintPDFPage, type Platform } from "../platform/index.ts";
+import { MediaAddressProvider, PDFPagePainterProvider, type Platform } from "../platform/index.ts";
 import { PREVIEW_COMMANDS } from "../rooms/preview/index.ts";
 import { showApp } from "./acting.tsx";
 import { createFailure } from "./errors.tsx";
@@ -62,7 +62,12 @@ const getAddressWithUnreadablePictures = (sourceId: string) =>
 const DIARY_PAGE_PICTURE_ADDRESS = new URL("./diary-page.svg", import.meta.url).href;
 
 /** Paints the drawn diary page in place of a PDF page: the gallery has neither the file nor the worker of pdf.js. */
-const paintDiaryPagePicture: PaintPDFPage = async (canvas, _pdfPage, widthPx, signal) => {
+async function paintDiaryPagePicture(
+  canvas: HTMLCanvasElement,
+  _pdfPage: object,
+  widthPx: number,
+  signal: AbortSignal,
+): Promise<void> {
   const picture = new Image();
   picture.src = DIARY_PAGE_PICTURE_ADDRESS;
   await picture.decode();
@@ -70,7 +75,7 @@ const paintDiaryPagePicture: PaintPDFPage = async (canvas, _pdfPage, widthPx, si
   canvas.width = widthPx;
   canvas.height = Math.round((widthPx * picture.naturalHeight) / picture.naturalWidth);
   canvas.getContext("2d")?.drawImage(picture, 0, 0, canvas.width, canvas.height);
-};
+}
 
 /**
  * The room “Vorschau” with a session's view and the answers of the main process that go with it.
@@ -114,7 +119,7 @@ const framesWithContextOpened = new WeakSet<HTMLIFrameElement>();
  * design does, so the gallery waits for that focus and takes it off again (without a click before it, it would draw
  * its ring).
  */
-const runContextCommand: Platform["onMenuCommand"] = (runCommand) => {
+function runContextCommand(runCommand: (id: string) => void): () => void {
   const timer = setInterval(() => {
     const frame = document.querySelector<HTMLIFrameElement>("main iframe[data-loaded]");
     if (!frame) return;
@@ -126,7 +131,7 @@ const runContextCommand: Platform["onMenuCommand"] = (runCommand) => {
     clearInterval(timer);
   }, LOOK_DURATION_MS);
   return () => clearInterval(timer);
-};
+}
 
 /**
  * The answers of a main process that can build the preview once in real time, and then no more. The preview is asked

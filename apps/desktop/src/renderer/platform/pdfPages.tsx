@@ -63,7 +63,12 @@ function loadPDFDocument(sourceId: string): Promise<PDFDocument> {
 }
 
 /** Draws a PDF page with pdf.js from the source's original: what `PDFPagePainterProvider` holds in the app. */
-const paintPDFPageWithPDFJS: PaintPDFPage = async (canvas, pdfPage, widthPx, signal) => {
+async function paintPDFPageWithPDFJS(
+  canvas: HTMLCanvasElement,
+  pdfPage: PDFPage,
+  widthPx: number,
+  signal: AbortSignal,
+): Promise<void> {
   const pdfDocument = await loadPDFDocument(pdfPage.sourceId);
   const page = await pdfDocument.getPage(pdfPage.scanPageIndex + 1);
   signal.throwIfAborted();
@@ -86,7 +91,7 @@ const paintPDFPageWithPDFJS: PaintPDFPage = async (canvas, pdfPage, widthPx, sig
   canvas.width = draft.width;
   canvas.height = draft.height;
   canvas.getContext("2d")?.drawImage(draft, 0, 0);
-};
+}
 
 /**
  * Replaces how pages of PDFs are drawn for everything below: wrap it around a view that runs without the main process

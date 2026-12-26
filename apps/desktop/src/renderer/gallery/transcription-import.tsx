@@ -19,14 +19,14 @@ const ROOM = `/session/${SESSION_ID}/transcription`;
 const LOOK_DURATION_MS = 20;
 
 /** Runs “Transkript importieren…” like the application menu does, as soon as the room shows an open recording. */
-const runImportCommand: Platform["onMenuCommand"] = (runCommand) => {
+function runImportCommand(runCommand: (id: string) => void): () => void {
   const timer = setInterval(() => {
     if (!document.querySelector('nav a[aria-current="true"]')) return;
     clearInterval(timer);
     runCommand(TRANSCRIPTION_COMMANDS.importRecordingTranscript.id);
   }, LOOK_DURATION_MS);
   return () => clearInterval(timer);
-};
+}
 
 /** The dialog is there: a click on its heading changes nothing, but the state is only checked once it was found. */
 const WAIT_FOR_DIALOG: GalleryStep = { click: "dialog[open] h1" };

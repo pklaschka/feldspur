@@ -36,12 +36,14 @@ export const DESIGN_VOLUME: VolumeView = {
 };
 
 /** The reply to `getWaveformPeaks` with the speech-like waveform. */
-export const getSpeechLikePeaks: Platform["getWaveformPeaks"] = async (
-  _sourceId,
-  fromMediaMs,
-  toMediaMs,
-  bucketCount,
-) => createSpeechLikePeaks(fromMediaMs, toMediaMs, bucketCount);
+export async function getSpeechLikePeaks(
+  _sourceId: string,
+  fromMediaMs: number,
+  toMediaMs: number,
+  bucketCount: number,
+): Promise<Peaks> {
+  return createSpeechLikePeaks(fromMediaMs, toMediaMs, bucketCount);
+}
 
 /**
  * The whole app at an address of the room “Transkription”, its recordings able to play and their waveform drawn from

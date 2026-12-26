@@ -30,7 +30,7 @@ import {
   findVideoEncoder,
   getMontageLayout,
   type OverlayFrame,
-  type OverlayRenderer,
+  type OverlayHeader,
 } from "@feldspur/media";
 
 const { width: MONTAGE_WIDTH, height: MONTAGE_HEIGHT } = getMontageLayout();
@@ -183,14 +183,14 @@ function encodeOverlayPng(frame: OverlayFrame): Buffer {
   ]);
 }
 
-const renderOverlay: OverlayRenderer = async (_head, frames) => {
+async function renderOverlay(_header: OverlayHeader, frames: OverlayFrame[]): Promise<Buffer[]> {
   const out: Buffer[] = [];
   for (const frame of frames) {
     out.push(encodeOverlayPng(frame));
     await new Promise((resolve) => setImmediate(resolve));
   }
   return out;
-};
+}
 
 interface Run {
   name: string;

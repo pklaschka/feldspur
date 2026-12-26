@@ -6,7 +6,7 @@
  */
 import type { ReactNode } from "react";
 import type { SessionView } from "../../shared/api.ts";
-import { MediaAddressProvider, PDFPagePainterProvider, type PaintPDFPage } from "../platform/index.ts";
+import { MediaAddressProvider, PDFPagePainterProvider } from "../platform/index.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
 import { SESSION_ID } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
@@ -51,7 +51,12 @@ const FIRST_SINGLE_PAGE_INDEX = 3;
  * Paints a drawn page onto the canvas in place of a PDF page, a double page or a single one as the fixture says: the
  * gallery has neither the file nor the worker of pdf.js.
  */
-const paintPagePicture: PaintPDFPage = async (canvas, pdfPage, widthPx, signal) => {
+async function paintPagePicture(
+  canvas: HTMLCanvasElement,
+  pdfPage: { scanPageIndex: number },
+  widthPx: number,
+  signal: AbortSignal,
+): Promise<void> {
   const picture = new Image();
   picture.src = pdfPage.scanPageIndex < FIRST_SINGLE_PAGE_INDEX ? SCAN_SPREAD_PICTURE_ADDRESS : PAGE_PICTURE_ADDRESS;
   await picture.decode();
@@ -59,7 +64,7 @@ const paintPagePicture: PaintPDFPage = async (canvas, pdfPage, widthPx, signal) 
   canvas.width = widthPx;
   canvas.height = Math.round((widthPx * picture.naturalHeight) / picture.naturalWidth);
   canvas.getContext("2d")?.drawImage(picture, 0, 0, canvas.width, canvas.height);
-};
+}
 
 /**
  * Shows the state with drawn pages in place of the diary scans: images and PDF pages (the gallery has neither the files
