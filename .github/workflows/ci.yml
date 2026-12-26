@@ -1,12 +1,12 @@
 name: CI
 
-# Die Prüfungen laufen nebeneinander statt nacheinander, damit ein Pull Request nach rund fünf Minuten sein Ergebnis hat
+# Die Prüfungen laufen nebeneinander statt nacheinander, damit ein Pull Request nach rund vier Minuten sein Ergebnis hat
 # (in einem Job hintereinander waren es im Dezember 2026 rund 18 Minuten, davon 9 für die Zustandsgalerie):
 #
 #   statisch   `vp run check`: Format, Lint, Typen, knip, Kataloge
 #   test       `vp test run`, auf zwei Jobs verteilt (--shard)
-#   e2e        Rauchtests der gebauten App (nur Linux)
-#   galerie    jeder Zustand der Zustandsgalerie durch axe, auf drei Jobs verteilt (nur Linux)
+#   e2e        Rauchtests der gebauten App, auf zwei Jobs verteilt (nur Linux)
+#   galerie    jeder Zustand der Zustandsgalerie durch axe, auf vier Jobs verteilt (nur Linux)
 #   check      wartet auf alle und trägt den Namen der Pflichtprüfung, „check (ubuntu-latest)“
 #
 # Wer einen Job dazunimmt, trägt ihn bei `check` unter `needs` ein; sonst kann ein Pull Request trotz roter Prüfung
@@ -47,9 +47,11 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # Auf wie viele Jobs sich Tests und Zustandsgalerie verteilen; die Listen `teil` unten zählen genauso weit.
+  # Auf wie viele Jobs sich Tests, Rauchtests und Zustandsgalerie verteilen; die Listen `teil` unten zählen genauso
+  # weit.
   TEST_TEILE: 2
-  GALERIE_TEILE: 3
+  E2E_TEILE: 2
+  GALERIE_TEILE: 4
 
 jobs:
   statisch:
@@ -84,14 +86,22 @@ jobs:
       # an dem scripts/lint/feldspur.test.ts scheitert.
       - run: vp run test --shard=${{ matrix.teil }}/${{ env.TEST_TEILE }}
 
+  # Die Rauchtests (apps/desktop/test/*.e2e.ts) laufen einzeln nacheinander; test/run-e2e.ts verteilt sie reihum auf
+  # die Teile. Jeder Teil baut die App selbst (rund 15 Sekunden).
   e2e:
-    name: e2e (ubuntu-latest)
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: [1, 2]
+    name: e2e (ubuntu-latest, ${{ matrix.teil }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/einrichten
       - name: Desktop-Rauchtest
+        env:
+          FELDSPUR_E2E_SHARD: ${{ matrix.teil }}/${{ env.E2E_TEILE }}
         run: |
           vp run @feldspur/desktop#native
           xvfb-run -a vp run e2e
@@ -101,7 +111,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        teil: [1, 2, 3]
+        teil: [1, 2, 3, 4]
     name: galerie (ubuntu-latest, ${{ matrix.teil }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
