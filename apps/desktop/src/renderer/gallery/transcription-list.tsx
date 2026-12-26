@@ -20,6 +20,12 @@ const WITHOUT_TRANSCRIPT_LINES_SWITCH_SELECTOR = "main nav button[aria-pressed]"
 /** The search field above the list. */
 const SEARCH_FIELD_SELECTOR = 'main nav input[type="search"]';
 
+/** The choice “Reihenfolge” below the heading of “Aufnahmen”: the one select of the list. */
+const RECORDING_ORDER_SELECT_SELECTOR = "main nav select";
+
+/** The value of “nach Kürzel” in that choice (`RECORDING_ORDERS` of the room). */
+const RECORDING_ORDER_BY_LABEL = "byLabel";
+
 /** The states of the list, in the order of the overview. */
 export const TRANSCRIPTION_LIST_STATES: readonly GalleryState[] = [
   {
@@ -34,6 +40,12 @@ export const TRANSCRIPTION_LIST_STATES: readonly GalleryState[] = [
     group: "rooms/transcription",
     title: "List narrowed to recordings without lines: the switch reads “Alle zeigen”, the open recording stays",
     render: showAfterSteps([{ click: WITHOUT_TRANSCRIPT_LINES_SWITCH_SELECTOR }], showRoom()),
+  },
+  {
+    id: "transcription-list-by-label",
+    group: "rooms/transcription",
+    title: "List with the recordings in the order of their labels (“Reihenfolge: nach Kürzel”) instead of by time",
+    render: showAfterSteps([{ type: RECORDING_ORDER_BY_LABEL, into: RECORDING_ORDER_SELECT_SELECTOR }], showRoom()),
   },
   {
     id: "transcription-list-search",

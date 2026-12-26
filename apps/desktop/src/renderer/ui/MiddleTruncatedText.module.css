@@ -1,0 +1,26 @@
+/*
+ * Text cut in its middle (`MiddleTruncatedText.tsx`): a row of two parts on one line. The start shrinks and ends in an
+ * ellipsis, the end keeps its width.
+ */
+@layer ui {
+  .middleTruncatedText {
+    /* What stays of the start at least: a character and the ellipsis. A text shorter than this is hardly wider for it. */
+    --least-cut-start-width: 3ch;
+
+    display: flex;
+    min-inline-size: 0;
+    overflow: hidden;
+    white-space: pre;
+  }
+
+  .cutStart {
+    flex: 0 1 auto;
+    min-inline-size: var(--least-cut-start-width);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .keptEnd {
+    flex: none;
+  }
+}

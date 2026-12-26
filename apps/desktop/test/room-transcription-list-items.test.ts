@@ -18,7 +18,7 @@ import {
   getRecordingListItems,
 } from "../src/renderer/rooms/transcription/list/transcriptionListItems.ts";
 
-const RECORDING_LIST_ITEMS = getRecordingListItems(TRANSCRIPTION_VIEW);
+const RECORDING_LIST_ITEMS = getRecordingListItems(TRANSCRIPTION_VIEW, "byTime");
 
 describe("recordings in the list of the room “Transkription”", () => {
   it("lists sound and video recordings in the order of the session with their line counts", () => {
@@ -42,6 +42,15 @@ describe("recordings in the list of the room “Transkription”", () => {
     });
   });
 
+  it("lists the recordings by their short label where that order is chosen", () => {
+    // When the recordings are listed by label
+    const recordingListItemsByLabel = getRecordingListItems(TRANSCRIPTION_VIEW, "byLabel");
+    // Then both sound recordings come first, and the videos by their number
+    expect(getLabels(recordingListItemsByLabel)).toEqual(["A-01", "A-02", "V-01", "V-02", "V-03", "V-04", "V-05"]);
+    // And the word “Zeilen” still stands at the first row with lines
+    expect(recordingListItemsByLabel[0]).toMatchObject({ hasTranscriptLineWord: true });
+  });
+
   it("writes the word “Zeilen” only for the first recording with lines", () => {
     expect(RECORDING_LIST_ITEMS.filter((recordingListItem) => recordingListItem.hasTranscriptLineWord)).toHaveLength(1);
     expect(RECORDING_LIST_ITEMS[0]).toMatchObject({ hasTranscriptLineWord: true, transcriptLineCount: 360 });
@@ -59,18 +68,21 @@ describe("recordings in the list of the room “Transkription”", () => {
 
   it("counts open notes and unread imported lines per recording", () => {
     // Given two notes on V-02, one of them ticked off, and three imported lines of V-01 not read yet
-    const recordingListItems = getRecordingListItems({
-      ...TRANSCRIPTION_VIEW,
-      sourceNotes: [
-        { id: "n1", sourceId: "v2", fromMediaMs: null, toMediaMs: null, text: "prüfen", done: false },
-        { id: "n2", sourceId: "v2", fromMediaMs: null, toMediaMs: null, text: "erledigt", done: true },
-      ],
-      transcriptLines: TRANSCRIPTION_VIEW.transcriptLines.map((transcriptLine, transcriptLineIndex) =>
-        transcriptLine.sourceId === "v1" && transcriptLineIndex % 5 === 0
-          ? { ...transcriptLine, isUnreadImport: true }
-          : transcriptLine,
-      ),
-    });
+    const recordingListItems = getRecordingListItems(
+      {
+        ...TRANSCRIPTION_VIEW,
+        sourceNotes: [
+          { id: "n1", sourceId: "v2", fromMediaMs: null, toMediaMs: null, text: "prüfen", done: false },
+          { id: "n2", sourceId: "v2", fromMediaMs: null, toMediaMs: null, text: "erledigt", done: true },
+        ],
+        transcriptLines: TRANSCRIPTION_VIEW.transcriptLines.map((transcriptLine, transcriptLineIndex) =>
+          transcriptLine.sourceId === "v1" && transcriptLineIndex % 5 === 0
+            ? { ...transcriptLine, isUnreadImport: true }
+            : transcriptLine,
+        ),
+      },
+      "byTime",
+    );
     // Then each row carries its own counts
     const findItem = (id: string) => recordingListItems.find((recordingListItem) => recordingListItem.source.id === id);
     expect(findItem("v2")).toMatchObject({ openNoteCount: 1, unreadImportTranscriptLineCount: 0 });

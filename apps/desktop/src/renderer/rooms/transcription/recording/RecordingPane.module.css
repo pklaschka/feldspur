@@ -104,7 +104,6 @@
       white-space: nowrap;
       font-size: var(--text-title);
       font-family: var(--font-reading);
-      text-overflow: ellipsis;
     }
 
     & .device {
@@ -112,7 +111,6 @@
       min-inline-size: 0;
       overflow: hidden;
       color: var(--muted);
-      text-overflow: ellipsis;
       font-size: var(--text-small);
     }
 

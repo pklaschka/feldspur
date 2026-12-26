@@ -8,6 +8,7 @@ import {
   Badge,
   Caption,
   LinkButton,
+  MiddleTruncatedText,
   Button,
   CommandButton,
   CommandIconButton,
@@ -45,6 +46,12 @@ export const UI_BASICS: readonly GalleryState[] = [
     render: () => <OneTimeHints />,
   },
   { id: "ui-icon", group: "ui", title: "Icons", render: () => <Icons /> },
+  {
+    id: "ui-middle-truncated-text",
+    group: "ui",
+    title: "Text cut in its middle: start and end of a name stay readable where its place is too narrow",
+    render: () => <MiddleTruncatedTexts />,
+  },
 ];
 
 /** Buttons of every kind, one row per kind. */
@@ -252,6 +259,28 @@ function Icons() {
           </Tile>
         ))}
       </Tiles>
+    </Stage>
+  );
+}
+
+/** A long file name and a long name without an extension, in a place too narrow for them and in one they fit in. */
+function MiddleTruncatedTexts() {
+  const fileName = "PXL_20260914_084112345_Drehkreuz_Eingang_Nord_2412.mp4";
+  const deviceName = "Rekorder am Eingang Nord, zweites Gerät von links";
+  return (
+    <Stage title="In der Mitte gekürzter Text">
+      <StageRow label="Too narrow">
+        <Column width="small">
+          <MiddleTruncatedText text={fileName} />
+          <MiddleTruncatedText text={deviceName} />
+        </Column>
+      </StageRow>
+      <StageRow label="Wide enough">
+        <Column>
+          <MiddleTruncatedText text={fileName} />
+          <MiddleTruncatedText text={deviceName} />
+        </Column>
+      </StageRow>
     </Stage>
   );
 }

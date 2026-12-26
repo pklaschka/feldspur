@@ -12,23 +12,31 @@ import {
 } from "../src/renderer/rooms/transcription/transcriptionSettings.ts";
 
 describe("settings of the room “Transkription”", () => {
-  it("start with 30 s, the recording's own tempo and other tracks shown", () => {
+  it("start with 30 s, the recording's own tempo, other tracks shown and the recordings by time", () => {
     expect(parseStoredSettings(null)).toEqual(DEFAULT_SETTINGS);
     expect(DEFAULT_SETTINGS).toEqual({
       waveformWindowDurationMs: 30_000,
       playbackRate: 1,
       isShowingExternalTranscriptItems: true,
+      recordingOrder: "byTime",
     });
   });
 
   it("read what was stored, and fall back per setting on what is damaged or no longer offered", () => {
     expect(
       parseStoredSettings(
-        '{"waveformWindowDurationMs":120000,"playbackRate":0.75,"isShowingExternalTranscriptItems":false}',
+        '{"waveformWindowDurationMs":120000,"playbackRate":0.75,"isShowingExternalTranscriptItems":false,"recordingOrder":"byLabel"}',
       ),
-    ).toEqual({ waveformWindowDurationMs: 120_000, playbackRate: 0.75, isShowingExternalTranscriptItems: false });
+    ).toEqual({
+      waveformWindowDurationMs: 120_000,
+      playbackRate: 0.75,
+      isShowingExternalTranscriptItems: false,
+      recordingOrder: "byLabel",
+    });
     expect(
-      parseStoredSettings('{"waveformWindowDurationMs":7,"playbackRate":3,"isShowingExternalTranscriptItems":"no"}'),
+      parseStoredSettings(
+        '{"waveformWindowDurationMs":7,"playbackRate":3,"isShowingExternalTranscriptItems":"no","recordingOrder":"bySize"}',
+      ),
     ).toEqual(DEFAULT_SETTINGS);
     expect(parseStoredSettings("{broken")).toEqual(DEFAULT_SETTINGS);
     expect(parseStoredSettings("null")).toEqual(DEFAULT_SETTINGS);
@@ -57,6 +65,13 @@ describe("settings of the room “Transkription”", () => {
     expect(applyTranscriptionSettingsEvent(DEFAULT_SETTINGS, { type: "setPlaybackRate", playbackRate: 3 })).toBe(
       DEFAULT_SETTINGS,
     );
+  });
+
+  it("take the order of the recordings that was chosen", () => {
+    expect(
+      applyTranscriptionSettingsEvent(DEFAULT_SETTINGS, { type: "setRecordingOrder", recordingOrder: "byLabel" })
+        .recordingOrder,
+    ).toBe("byLabel");
   });
 
   it("switch “Andere Spuren zeigen”", () => {

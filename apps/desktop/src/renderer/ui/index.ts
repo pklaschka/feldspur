@@ -27,6 +27,7 @@ export { OneTimeHint } from "./OneTimeHint.tsx";
 export { useOverflows } from "./overflow.ts";
 export { usePaintedCanvas } from "./paintedCanvas.ts";
 export { MessagePage } from "./MessagePage.tsx";
+export { MiddleTruncatedText } from "./MiddleTruncatedText.tsx";
 export { Placeholder } from "./Placeholder.tsx";
 export { Progress } from "./Progress.tsx";
 export { Caption } from "./Caption.tsx";

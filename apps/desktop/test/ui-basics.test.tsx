@@ -14,6 +14,7 @@ import {
   CommandButton,
   CommandIconButton,
   IconButton,
+  MiddleTruncatedText,
   Note,
   Segmented,
   Sheet,
@@ -32,6 +33,25 @@ beforeEach(() => setLocale("de"));
 afterEach(() => {
   mounted?.unmount();
   mounted = undefined;
+});
+
+describe("MiddleTruncatedText", () => {
+  it.each`
+    text                          | cutStart                  | keptEnd
+    ${"PXL_20260914_0412.mp4"}    | ${"PXL_20260914_"}        | ${"0412.mp4"}
+    ${"Rekorder am Eingang Nord"} | ${"Rekorder am Eingang "} | ${"Nord"}
+    ${"C0003.MP4"}                | ${"C0003.MP4"}            | ${""}
+    ${"V-2"}                      | ${"V-2"}                  | ${""}
+  `(
+    "splits “$text” into “$cutStart” that may be cut and “$keptEnd” that stays, and holds the whole text",
+    async ({ text, cutStart, keptEnd }) => {
+      const host = await show(<MiddleTruncatedText text={text} />);
+      const [cutStartPart, keptEndPart] = [...host.querySelectorAll("span > span")];
+      expect(cutStartPart!.textContent).toBe(cutStart);
+      expect(keptEndPart!.textContent).toBe(keptEnd);
+      expect(host.textContent).toBe(text);
+    },
+  );
 });
 
 describe("Button", () => {

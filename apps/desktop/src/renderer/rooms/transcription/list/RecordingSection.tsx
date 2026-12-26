@@ -1,10 +1,22 @@
 import { plural } from "@lingui/core/macro";
 import { Plural, useLingui } from "@lingui/react/macro";
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { useId } from "react";
 import { getFileNameWithoutExtension } from "../../../files/index.ts";
 import type { SessionView } from "../../../../shared/api.ts";
-import { Badge, cx, Icon, LinkButton } from "../../../ui/index.ts";
-import { transcription } from "../store.ts";
+import {
+  Badge,
+  cx,
+  getTooltipProps,
+  Icon,
+  LinkButton,
+  MiddleTruncatedText,
+  Select,
+  Tooltip,
+} from "../../../ui/index.ts";
+import { transcription, transcriptionSettings } from "../store.ts";
+import { isRecordingOrder, RECORDING_ORDERS, type RecordingOrder } from "../transcriptionSettings.ts";
 import {
   countRecordingsWithoutTranscriptLines,
   filterRecordingListItems,
@@ -24,11 +36,29 @@ const STATE_MARK_LOOKS = {
   openNote: styles.openNote,
 } as const satisfies Record<string, string>;
 
+/** How each order of the recordings is called in the choice “Reihenfolge” under the heading “Aufnahmen”. */
+const RECORDING_ORDER_TEXT = {
+  byTime: msg({
+    comment:
+      "Choice of the order of the recordings in the list of the room “Transkription”, after the label “Reihenfolge”: by the time each recording begins",
+    message: "nach Zeit",
+  }),
+  byLabel: msg({
+    comment:
+      "Choice of the order of the recordings in the list of the room “Transkription”, after the label “Reihenfolge”: by the short label of each recording, like A-01, V-02",
+    message: "nach Kürzel",
+  }),
+} as const satisfies Record<RecordingOrder, MessageDescriptor>;
+
+/** From how many recordings on the list offers to choose their order: one alone has none. */
+const LEAST_RECORDING_COUNT_TO_ORDER = 2;
+
 /**
  * The section “Aufnahmen” of the list on the left of the room “Transkription”: one row per sound or video recording
  * with the state of its lines (“360 Zeilen”, “14”, “noch nichts”, “Original fehlt”), and in the heading the switch
- * “2 noch ohne Zeilen”, which narrows the rows to recordings without lines (then “Alle zeigen”). Nothing for a
- * session without recordings.
+ * “2 noch ohne Zeilen”, which narrows the rows to recordings without lines (then “Alle zeigen”). Below the heading
+ * “Reihenfolge” chooses whether the rows stand by time or by short label; the choice is kept on this machine. A
+ * file name that does not fit is cut in its middle, and the whole name stands in the row's tooltip. Nothing for a session without recordings.
  *
  * @param props.openSourceId Id of the recording the room shows; `null` while it shows something else.
  */
@@ -38,7 +68,8 @@ export function RecordingSection(props: { sessionView: SessionView; openSourceId
   const isShowingRecordingsWithoutTranscriptLinesOnly = transcription.useValue(
     (state) => state.isShowingRecordingsWithoutTranscriptLinesOnly,
   );
-  const recordingListItems = getRecordingListItems(props.sessionView);
+  const recordingOrder = transcriptionSettings.useValue((settings) => settings.recordingOrder);
+  const recordingListItems = getRecordingListItems(props.sessionView, recordingOrder);
   if (recordingListItems.length === 0) return null;
   const withoutTranscriptLinesCount = countRecordingsWithoutTranscriptLines(recordingListItems);
   const shownRecordingListItems = filterRecordingListItems(
@@ -59,25 +90,84 @@ export function RecordingSection(props: { sessionView: SessionView; openSourceId
           />
         )}
       </ListSectionHeader>
+      {recordingListItems.length >= LEAST_RECORDING_COUNT_TO_ORDER && (
+        <RecordingOrderChoice recordingOrder={recordingOrder} />
+      )}
       {shownRecordingListItems.map((recordingListItem) => (
-        <ListRowLink
+        <RecordingRow
           key={recordingListItem.source.id}
-          to="/session/$sessionId/$room"
-          params={{ sessionId: props.sessionView.session.id, room: "transcription" }}
-          search={{ source: recordingListItem.source.id }}
+          sessionId={props.sessionView.session.id}
+          recordingListItem={recordingListItem}
           isOpen={recordingListItem.source.id === props.openSourceId}
-        >
-          <SourceKindMark sourceKind={recordingListItem.source.sourceKind} />
-          <b className={styles.label} data-kind={recordingListItem.source.sourceKind}>
-            {recordingListItem.source.label}
-          </b>
-          <span className={styles.name} title={recordingListItem.source.fileName}>
-            {getFileNameWithoutExtension(recordingListItem.source.fileName)}
-          </span>
-          <RecordingState recordingListItem={recordingListItem} />
-        </ListRowLink>
+        />
       ))}
     </section>
+  );
+}
+
+/**
+ * “Reihenfolge” under the heading “Aufnahmen”: whether the recordings stand by time (the default) or by their short
+ * label. The choice is one of the room's settings and holds across sessions and restarts.
+ */
+function RecordingOrderChoice(props: { recordingOrder: RecordingOrder }) {
+  const { t } = useLingui();
+  const selectId = useId();
+  return (
+    <p className={styles.recordingOrderChoice}>
+      <label htmlFor={selectId}>
+        {t({
+          comment:
+            "Label of the choice under the heading “Aufnahmen” in the list of the room “Transkription”: in which order the recordings stand; the choice follows, “nach Zeit” or “nach Kürzel”",
+          message: "Reihenfolge",
+        })}
+      </label>
+      <Select
+        id={selectId}
+        className={styles.recordingOrderSelect}
+        value={props.recordingOrder}
+        onChange={(event) => {
+          const chosenRecordingOrder = event.target.value;
+          if (isRecordingOrder(chosenRecordingOrder))
+            transcriptionSettings.send({ type: "setRecordingOrder", recordingOrder: chosenRecordingOrder });
+        }}
+      >
+        {Object.keys(RECORDING_ORDERS).map((offeredRecordingOrder) => (
+          <option key={offeredRecordingOrder} value={offeredRecordingOrder}>
+            {t(RECORDING_ORDER_TEXT[offeredRecordingOrder as RecordingOrder])}
+          </option>
+        ))}
+      </Select>
+    </p>
+  );
+}
+
+/**
+ * The row of one recording, a link that opens it: mark of its kind, short label, file name without its extension (cut
+ * in the middle where it does not fit) and state. The whole file name stands in the row's tooltip, which the keyboard
+ * reaches too.
+ */
+function RecordingRow(props: { sessionId: string; recordingListItem: RecordingListItem; isOpen: boolean }) {
+  const { source } = props.recordingListItem;
+  const tooltipId = useId();
+  return (
+    <>
+      <ListRowLink
+        to="/session/$sessionId/$room"
+        params={{ sessionId: props.sessionId, room: "transcription" }}
+        search={{ source: source.id }}
+        isOpen={props.isOpen}
+        {...getTooltipProps(tooltipId)}
+      >
+        <SourceKindMark sourceKind={source.sourceKind} />
+        <b className={styles.label} data-kind={source.sourceKind}>
+          {source.label}
+        </b>
+        <MiddleTruncatedText className={styles.name} text={getFileNameWithoutExtension(source.fileName)} />
+        <RecordingState recordingListItem={props.recordingListItem} />
+      </ListRowLink>
+      {/* The row already names the file for screen readers; the tooltip adds only the extension. */}
+      <Tooltip id={tooltipId}>{source.fileName}</Tooltip>
+    </>
   );
 }
 
