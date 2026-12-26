@@ -13,44 +13,13 @@ import { transcription } from "../src/renderer/rooms/transcription/store.ts";
 import type { SessionView } from "../src/shared/api.ts";
 import { click, closeApps, createSessionView, openApp, settle, type } from "./shell-app.tsx";
 
+const ROOM = `/session/${SESSION_ID}/transcription`;
+
 // happy-dom cannot run pdf.js: the diary transcription sheet says so in the place of a PDF scan page.
 vi.mock("pdfjs-dist", () => ({
   GlobalWorkerOptions: {},
   getDocument: () => ({ promise: Promise.reject(new TypeError("no pdf.js in tests")) }),
 }));
-
-const ROOM = `/session/${SESSION_ID}/transcription`;
-
-const getList = () => document.querySelector("main nav")!;
-const getRows = () => [...getList().querySelectorAll<HTMLAnchorElement>("a[data-list-row]")];
-const getRowTexts = () => getRows().map(getSeenText);
-const findRow = (start: string) => getRows().find((row) => row.textContent.startsWith(start))!;
-const getOpenRow = () => getList().querySelector('a[aria-current="true"]');
-const getSearchField = () => getList().querySelector<HTMLInputElement>('input[type="search"]')!;
-const getWithoutTranscriptLinesSwitch = () => getList().querySelector<HTMLButtonElement>("button[aria-pressed]")!;
-
-/** The text of a row as it is seen: without what only screen readers get. */
-const getSeenText = (row: Element) => {
-  const copy = row.cloneNode(true) as Element;
-  for (const hidden of copy.querySelectorAll("[data-visually-hidden]")) hidden.remove();
-  return copy.textContent;
-};
-
-/**
- * Presses Alt + an arrow key on the document. happy-dom answers `getModifierState("AltGraph")` with yes whenever Alt
- * is held, and the key binding then takes the press for a typed character; the event says what a browser would.
- */
-async function pressAltArrow(key: "ArrowUp" | "ArrowDown"): Promise<void> {
-  const event = new KeyboardEvent("keydown", { key, code: key, altKey: true, bubbles: true });
-  Object.defineProperty(event, "getModifierState", { value: (modifier: string) => modifier === "Alt" });
-  await act(async () => {
-    document.dispatchEvent(event);
-    await settle();
-  });
-}
-
-const openRoom = (at: string, calls: Partial<Platform> = {}, sessionView: SessionView = TRANSCRIPTION_VIEW) =>
-  openApp(at, PROJECT, { getSession: async () => sessionView, ...calls });
 
 describe("room “Transkription”: address and list", () => {
   afterEach(() => {
@@ -176,21 +145,21 @@ describe("room “Transkription”: address and list", () => {
   });
 
   it.each`
-    key            | rowStart | position
+    key            | rowStart | contextPosition
     ${"ArrowUp"}   | ${"K 2"} | ${1}
     ${"ArrowDown"} | ${"K 1"} | ${2}
   `(
-    "moves the focused context item $rowStart with Alt + $key to position $position",
-    async ({ key, rowStart, position }) => {
+    "moves the focused context item $rowStart with Alt + $key to position $contextPosition",
+    async ({ key, rowStart, contextPosition }) => {
       // Given the keyboard focus on a context row
       const moveContext = vi.fn(async (..._args: unknown[]) => TRANSCRIPTION_VIEW);
       await openRoom(`${ROOM}?source=v2`, { moveContext });
       findRow(rowStart).focus();
       // When Alt + arrow is pressed
       await pressAltArrow(key);
-      // Then the item is moved to the position before or after
-      const contextKey = TRANSCRIPTION_VIEW.context.find((context) => context.contextPosition !== position)!.key;
-      expect(moveContext).toHaveBeenCalledExactlyOnceWith(contextKey, position);
+      // Then the item is moved to the contextPosition before or after
+      const contextKey = TRANSCRIPTION_VIEW.context.find((context) => context.contextPosition !== contextPosition)!.key;
+      expect(moveContext).toHaveBeenCalledExactlyOnceWith(contextKey, contextPosition);
     },
   );
 
@@ -211,3 +180,52 @@ describe("room “Transkription”: address and list", () => {
     expect(sortContextByPage).toHaveBeenCalledExactlyOnceWith(SESSION_ID);
   });
 });
+
+function getRowTexts() {
+  return getRows().map(getSeenText);
+}
+
+function getRows() {
+  return [...getList().querySelectorAll<HTMLAnchorElement>("a[data-list-row]")];
+}
+
+function getList() {
+  return document.querySelector("main nav")!;
+}
+
+function findRow(start: string) {
+  return getRows().find((row) => row.textContent.startsWith(start))!;
+}
+function getOpenRow() {
+  return getList().querySelector('a[aria-current="true"]');
+}
+function getSearchField() {
+  return getList().querySelector<HTMLInputElement>('input[type="search"]')!;
+}
+function getWithoutTranscriptLinesSwitch() {
+  return getList().querySelector<HTMLButtonElement>("button[aria-pressed]")!;
+}
+
+/** The text of a row as it is seen: without what only screen readers get. */
+function getSeenText(row: Element) {
+  const copy = row.cloneNode(true) as Element;
+  for (const hidden of copy.querySelectorAll("[data-visually-hidden]")) hidden.remove();
+  return copy.textContent;
+}
+
+/**
+ * Presses Alt + an arrow key on the document. happy-dom answers `getModifierState("AltGraph")` with yes whenever Alt
+ * is held, and the key binding then takes the press for a typed character; the event says what a browser would.
+ */
+async function pressAltArrow(key: "ArrowUp" | "ArrowDown"): Promise<void> {
+  const event = new KeyboardEvent("keydown", { key, code: key, altKey: true, bubbles: true });
+  Object.defineProperty(event, "getModifierState", { value: (modifier: string) => modifier === "Alt" });
+  await act(async () => {
+    document.dispatchEvent(event);
+    await settle();
+  });
+}
+
+function openRoom(at: string, calls: Partial<Platform> = {}, sessionView: SessionView = TRANSCRIPTION_VIEW) {
+  return openApp(at, PROJECT, { getSession: async () => sessionView, ...calls });
+}

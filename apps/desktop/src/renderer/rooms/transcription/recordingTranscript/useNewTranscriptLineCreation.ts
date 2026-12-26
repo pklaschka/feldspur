@@ -24,6 +24,13 @@ export interface NewTranscriptLineCreation {
   createTranscriptLine: (newTranscriptLine: NewTranscriptLine) => void;
 }
 
+/** A line on its way, and what became of it. */
+interface TranscriptLineBeingCreated {
+  transcriptLine: TranscriptLineView;
+  /** The id of the project's own line once the call has answered. */
+  createdTranscriptLineId: string | null;
+}
+
 /** Ids of lines on their way begin with this, so none can be mistaken for a line of the project. */
 const TRANSCRIPT_LINE_BEING_CREATED_ID_PREFIX = "transcript-line-being-created-";
 
@@ -130,28 +137,6 @@ function useFailedTranscriptLineTexts(sourceId: string) {
   };
 }
 
-/** Changes the draft of a recording's new line in the room's store, from what it holds at that moment. */
-function changeNewTranscriptLineDraft(
-  sourceId: string,
-  getChangedDraft: (newTranscriptLineDraft: NewTranscriptLineDraft) => NewTranscriptLineDraft,
-): void {
-  transcription.send({
-    type: "setNewTranscriptLineDraft",
-    sourceId,
-    newTranscriptLineDraft: getChangedDraft(getNewTranscriptLineDraftOfRecording(sourceId)),
-  });
-}
-
-const getNewTranscriptLineDraftOfRecording = (sourceId: string) =>
-  transcription.get().newTranscriptLineDraftBySourceId[sourceId] ?? EMPTY_NEW_TRANSCRIPT_LINE_DRAFT;
-
-/** A line on its way, and what became of it. */
-interface TranscriptLineBeingCreated {
-  transcriptLine: TranscriptLineView;
-  /** The id of the project's own line once the call has answered. */
-  createdTranscriptLineId: string | null;
-}
-
 /**
  * The lines on their way. Each stands in the list until the project's own line does: the answer reaches the cache
  * before the components hear of it, and a line forgotten right away would be gone for a moment.
@@ -179,4 +164,20 @@ function useTranscriptLinesBeingCreated(projectTranscriptLines: readonly Transcr
       notifyManager.schedule(() => forgetTranscriptLine(transcriptLineId));
     },
   };
+}
+
+/** Changes the draft of a recording's new line in the room's store, from what it holds at that moment. */
+function changeNewTranscriptLineDraft(
+  sourceId: string,
+  getChangedDraft: (newTranscriptLineDraft: NewTranscriptLineDraft) => NewTranscriptLineDraft,
+): void {
+  transcription.send({
+    type: "setNewTranscriptLineDraft",
+    sourceId,
+    newTranscriptLineDraft: getChangedDraft(getNewTranscriptLineDraftOfRecording(sourceId)),
+  });
+}
+
+function getNewTranscriptLineDraftOfRecording(sourceId: string) {
+  return transcription.get().newTranscriptLineDraftBySourceId[sourceId] ?? EMPTY_NEW_TRANSCRIPT_LINE_DRAFT;
 }

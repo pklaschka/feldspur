@@ -14,6 +14,9 @@ import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
 // happy-dom cannot run pdf.js: a stand-in opens every PDF as one page of 600 × 800 points and draws nothing.
 const pdfPageRender = vi.hoisted(() => vi.fn(() => ({ promise: Promise.resolve(), cancel: () => undefined })));
+
+const ROOM = `/session/${SESSION_ID}/timeline/clocks`;
+
 vi.mock("pdfjs-dist", () => ({
   GlobalWorkerOptions: {},
   getDocument: () => ({
@@ -26,14 +29,8 @@ vi.mock("pdfjs-dist", () => ({
   }),
 }));
 
-const ROOM = `/session/${SESSION_ID}/timeline/clocks`;
 const VIDEO = VIEW_WITH_EVIDENCE.sources.find((source) => source.id === "v2")!;
-const PHOTO = VIEW_WITH_EVIDENCE.sources.find((source) => source.kind === "photo" && source.previewable)!;
-
-const getSidebar = () => document.querySelector('aside[aria-label="Ausgewählte Datei"]')!;
-const getEnlargeButton = () => getSidebar().querySelector<HTMLButtonElement>('button[aria-label="Groß ansehen"]');
-const openSidebarOf = (sourceId: string) =>
-  openApp(`${ROOM}?source=${sourceId}`, PROJECT, { getSession: async () => VIEW_WITH_EVIDENCE });
+const PHOTO = VIEW_WITH_EVIDENCE.sources.find((source) => source.sourceKind === "photo" && source.previewable)!;
 
 describe("the picture in a file's sidebar", () => {
   beforeEach(() => {
@@ -105,10 +102,10 @@ describe("the picture in a file's sidebar", () => {
   });
 
   it.each`
-    kind       | sourceId
+    sourceKind | sourceId
     ${"video"} | ${VIDEO.id}
     ${"photo"} | ${PHOTO.id}
-  `("shows the $kind large behind “Groß ansehen”, closed again by the cross", async ({ sourceId }) => {
+  `("shows the $sourceKind large behind “Groß ansehen”, closed again by the cross", async ({ sourceId }) => {
     // Given
     await openSidebarOf(sourceId);
 
@@ -218,7 +215,19 @@ describe("the picture in a file's sidebar", () => {
   });
 
   it("offers no “Groß ansehen” for a sound recording", async () => {
-    await openSidebarOf(VIEW_WITH_EVIDENCE.sources.find((source) => source.kind === "audio")!.id);
+    await openSidebarOf(VIEW_WITH_EVIDENCE.sources.find((source) => source.sourceKind === "audio")!.id);
     expect(getEnlargeButton()).toBeNull();
   });
 });
+
+function getEnlargeButton() {
+  return getSidebar().querySelector<HTMLButtonElement>('button[aria-label="Groß ansehen"]');
+}
+
+function getSidebar() {
+  return document.querySelector('aside[aria-label="Ausgewählte Datei"]')!;
+}
+
+function openSidebarOf(sourceId: string) {
+  return openApp(`${ROOM}?source=${sourceId}`, PROJECT, { getSession: async () => VIEW_WITH_EVIDENCE });
+}

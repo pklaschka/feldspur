@@ -16,7 +16,9 @@ import type { SessionViewBasis } from "./view-basis.ts";
  */
 export function getEpisodeAndGapViews(basis: SessionViewBasis): { episodes: EpisodeView[] | null; gaps: GapView[] } {
   const { timelineInput, resolvedTimeline, analyses } = basis;
-  const recordings = timelineInput.sources.filter((source) => source.kind === "audio" || source.kind === "video");
+  const recordings = timelineInput.sources.filter(
+    (source) => source.sourceKind === "audio" || source.sourceKind === "video",
+  );
   // Videos without an audio track have nothing to analyse: if there are no others, the episodes are as they run.
   const isAnalysisAwaited = !analyses.length && (recordings.length === 0 || recordings.some(isRecordingWithSound));
   if (!timelineInput.session.episodes || isAnalysisAwaited) return { episodes: null, gaps: [] };

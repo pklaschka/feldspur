@@ -1,3 +1,4 @@
+import type { SourceKind } from "@feldspur/core";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
@@ -71,57 +72,13 @@ export const ExternalTranscriptItemRow = memo(function ExternalTranscriptItemRow
             </RecordingPointTime>
           }
           label={externalTranscriptItem.source.label}
-          sourceKind={externalTranscriptItem.source.kind}
+          sourceKind={externalTranscriptItem.source.sourceKind}
           text={transcriptLine.speaker ? `${transcriptLine.speaker}: ${transcriptLine.text}` : transcriptLine.text}
         />
       </Link>
     </li>
   );
 }, isSameExternalTranscriptItemRow);
-
-/** Offers the way back to the open recording at the place a row leads to (`JumpOriginBar`). */
-const rememberJumpOrigin = (source: SourceView) =>
-  transcription.send({ type: "rememberJumpOrigin", sourceId: source.id });
-
-/**
- * Whether two rows show the same thing: the parts of the item are compared, the item itself is built anew each time.
- */
-function isSameExternalTranscriptItemRow(
-  before: ExternalTranscriptItemRowProps,
-  after: ExternalTranscriptItemRowProps,
-): boolean {
-  const beforeItem = before.externalTranscriptItem;
-  const afterItem = after.externalTranscriptItem;
-  if (before.sessionId !== after.sessionId || before.source !== after.source) return false;
-  if (beforeItem.kind !== afterItem.kind || beforeItem.atMediaMs !== afterItem.atMediaMs) return false;
-  if (beforeItem.kind === "diaryEntry")
-    return afterItem.kind === "diaryEntry" && beforeItem.diaryEntry === afterItem.diaryEntry;
-  if (beforeItem.source !== (afterItem as typeof beforeItem).source) return false;
-  return (
-    beforeItem.kind !== "externalTranscriptLine" ||
-    beforeItem.transcriptLine === (afterItem as typeof beforeItem).transcriptLine
-  );
-}
-
-/** What stands in every such row: its time, the short label of where it comes from in that kind's colour, its text. */
-function ExternalTranscriptItemCells(props: {
-  time: ReactNode;
-  label: string;
-  sourceKind: SourceView["kind"];
-  text: string;
-}) {
-  return (
-    <>
-      {/* plain: only the column; `props.time` brings its own `<time>` if it is a time of day */}
-      <span className={styles.time}>{props.time}</span>
-      <b className={styles.label} data-kind={props.sourceKind}>
-        {props.label}
-      </b>
-      {/* plain: the last column of the row, whose link says what it leads to */}
-      <span className={styles.text}>{props.text}</span>
-    </>
-  );
-}
 
 /** Another recording that begins while the open one runs: its time and label; a click opens it at its start. */
 function RecordingStartRow(props: {
@@ -148,7 +105,7 @@ function RecordingStartRow(props: {
             </RecordingPointTime>
           }
           label={startingSource.label}
-          sourceKind={startingSource.kind}
+          sourceKind={startingSource.sourceKind}
           text={t({
             comment:
               "Row between the transcript lines at the time another recording (sound or video) begins, behind its short label like V-01, room “Transkription”",
@@ -157,6 +114,21 @@ function RecordingStartRow(props: {
         />
       </Link>
     </li>
+  );
+}
+
+/** What stands in every such row: its time, the short label of where it comes from in that kind's colour, its text. */
+function ExternalTranscriptItemCells(props: { time: ReactNode; label: string; sourceKind: SourceKind; text: string }) {
+  return (
+    <>
+      {/* plain: only the column; `props.time` brings its own `<time>` if it is a time of day */}
+      <span className={styles.time}>{props.time}</span>
+      <b className={styles.label} data-kind={props.sourceKind}>
+        {props.label}
+      </b>
+      {/* plain: the last column of the row, whose link says what it leads to */}
+      <span className={styles.text}>{props.text}</span>
+    </>
   );
 }
 
@@ -234,5 +206,30 @@ function PhotoRow(props: { sessionId: string; source: SourceView; photo: SourceV
         />
       </Link>
     </li>
+  );
+}
+
+/** Offers the way back to the open recording at the place a row leads to (`JumpOriginBar`). */
+function rememberJumpOrigin(source: SourceView) {
+  return transcription.send({ type: "rememberJumpOrigin", sourceId: source.id });
+}
+
+/**
+ * Whether two rows show the same thing: the parts of the item are compared, the item itself is built anew each time.
+ */
+function isSameExternalTranscriptItemRow(
+  before: ExternalTranscriptItemRowProps,
+  after: ExternalTranscriptItemRowProps,
+): boolean {
+  const beforeItem = before.externalTranscriptItem;
+  const afterItem = after.externalTranscriptItem;
+  if (before.sessionId !== after.sessionId || before.source !== after.source) return false;
+  if (beforeItem.kind !== afterItem.kind || beforeItem.atMediaMs !== afterItem.atMediaMs) return false;
+  if (beforeItem.kind === "diaryEntry")
+    return afterItem.kind === "diaryEntry" && beforeItem.diaryEntry === afterItem.diaryEntry;
+  if (beforeItem.source !== (afterItem as typeof beforeItem).source) return false;
+  return (
+    beforeItem.kind !== "externalTranscriptLine" ||
+    beforeItem.transcriptLine === (afterItem as typeof beforeItem).transcriptLine
   );
 }

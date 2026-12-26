@@ -5,13 +5,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { COMPRESSOR, getAppliedGainDb, VOLUME_TARGET_DB, getAppliedVolume, getVolumeLevelDb } from "../src/volume.ts";
 
-const createSetting = (patch: Partial<Parameters<typeof getAppliedGainDb>[0]> = {}) => ({
-  volumeMode: "auto" as const,
-  manualGainDb: 0,
-  isCompressed: true,
-  ...patch,
-});
-
 describe("Volume level", () => {
   it("measures what is spoken, long pauses barely change it", () => {
     // Given: 1000 measuring points of speech at −30 dB, plus 9000 measuring points of pause at −75 dB
@@ -44,17 +37,20 @@ describe("gain", () => {
   });
 
   it("by hand the set value applies up to 40 dB, switched off nothing", () => {
-    expect(getAppliedGainDb(createSetting({ volumeMode: "manual", manualGainDb: 7.5 }), -60)).toBe(7.5);
-    expect(getAppliedGainDb(createSetting({ volumeMode: "manual", manualGainDb: 99 }), null)).toBe(40);
+    expect(getAppliedGainDb(createSetting({ volumeMode: "manual", volumeManualGainDb: 7.5 }), -60)).toBe(7.5);
+    expect(getAppliedGainDb(createSetting({ volumeMode: "manual", volumeManualGainDb: 99 }), null)).toBe(40);
     expect(getAppliedGainDb(createSetting({ volumeMode: "off" }), -60)).toBe(0);
   });
 
   it("the setting takes effect as soon as it is on and amplifies or compresses", () => {
     // -20 dBFS is the level “automatisch” matches to: no gain there, so only the compressor can be left to apply.
     expect(getAppliedVolume(createSetting({ volumeMode: "off" }), -40)).toBeNull();
-    expect(getAppliedVolume(createSetting({ isCompressed: false }), VOLUME_TARGET_DB)).toBeNull();
-    expect(getAppliedVolume(createSetting(), VOLUME_TARGET_DB)).toEqual({ gainDb: 0, isCompressed: true });
-    expect(getAppliedVolume(createSetting({ isCompressed: false }), -40)).toEqual({ gainDb: 20, isCompressed: false });
+    expect(getAppliedVolume(createSetting({ isVolumeCompressed: false }), VOLUME_TARGET_DB)).toBeNull();
+    expect(getAppliedVolume(createSetting(), VOLUME_TARGET_DB)).toEqual({ gainDb: 0, isVolumeCompressed: true });
+    expect(getAppliedVolume(createSetting({ isVolumeCompressed: false }), -40)).toEqual({
+      gainDb: 20,
+      isVolumeCompressed: false,
+    });
   });
 
   it("makeup gain as in Web Audio: (1 / gain at 0 dBFS)^0.6", () => {
@@ -62,3 +58,12 @@ describe("gain", () => {
     expect(COMPRESSOR.makeupDb).toBeCloseTo(-0.6 * at0, 1);
   });
 });
+
+function createSetting(patch: Partial<Parameters<typeof getAppliedGainDb>[0]> = {}) {
+  return {
+    volumeMode: "auto" as const,
+    volumeManualGainDb: 0,
+    isVolumeCompressed: true,
+    ...patch,
+  };
+}

@@ -19,6 +19,14 @@ import {
 import { Column, StageRow, Stage } from "./stage/index.ts";
 import type { GalleryState } from "./states.tsx";
 
+/** The states of the form controls, in the order of the overview. */
+export const UI_FIELDS: readonly GalleryState[] = [
+  { id: "ui-field", group: "ui", title: "Field: text, select, hint, error", render: () => <TextFields /> },
+  { id: "ui-choice", group: "ui", title: "Checkbox, radio group and filter chips", render: () => <Choices /> },
+  { id: "ui-slider", group: "ui", title: "Slider: one value on a stretch", render: () => <Sliders /> },
+  { id: "ui-plain-time-tags", group: "ui", title: "Time field and tag field", render: () => <PlainTimeAndTags /> },
+];
+
 function TextFields() {
   const [title, setTitle] = useState("Wochenmarkt, zweiter Besuch");
   const [zone, setZone] = useState("Europe/Berlin");
@@ -192,11 +200,3 @@ function PlainTimeAndTags() {
     </Stage>
   );
 }
-
-/** The states of the form controls, in the order of the overview. */
-export const UI_FIELDS: readonly GalleryState[] = [
-  { id: "ui-field", group: "ui", title: "Field: text, select, hint, error", render: () => <TextFields /> },
-  { id: "ui-choice", group: "ui", title: "Checkbox, radio group and filter chips", render: () => <Choices /> },
-  { id: "ui-slider", group: "ui", title: "Slider: one value on a stretch", render: () => <Sliders /> },
-  { id: "ui-plain-time-tags", group: "ui", title: "Time field and tag field", render: () => <PlainTimeAndTags /> },
-];

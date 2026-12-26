@@ -6,15 +6,31 @@
 import { MINUTE_DURATION_MS, toMilliseconds, toPlainTimeString } from "@feldspur/core/time";
 import type { SessionView } from "../../shared/api.ts";
 
+/** The stretch of time the axis spans. */
+export interface AxisRange {
+  startPlainDateTimeMs: number;
+  endPlainDateTimeMs: number;
+}
+
 /** Room before the first and after the last file, so nothing sticks to the edge. */
 const RANGE_MARGIN_DURATION_MS = toMilliseconds({ minutes: 2 });
 /** The axis starts and ends on a multiple of this, so the ruler begins with a round time. */
 const RANGE_STEP_DURATION_MS = toMilliseconds({ minutes: 5 });
 
-/** The stretch of time the axis spans. */
-export interface AxisRange {
-  startPlainDateTimeMs: number;
-  endPlainDateTimeMs: number;
+/** The strip with the whole session names at most this many times, however long the session is. */
+const OVERVIEW_TICK_COUNT = 8;
+/** The distances between two times on the strip, in minutes. */
+const OVERVIEW_TICK_STEPS_MINUTES = [15, 30, 60, 120, 240, 480, 1440] as const;
+
+/**
+ * The stretch of time the axis spans: the session's content (`getContentRange`) with a little room on both sides,
+ * rounded outwards to five minutes.
+ *
+ * @returns `null` while nothing in the session has a position.
+ */
+export function getAxisRange(sessionView: Pick<SessionView, "sources" | "diaryEntries">): AxisRange | null {
+  const contentRange = getContentRange(sessionView);
+  return contentRange && getAxisRangeAround(contentRange);
 }
 
 /**
@@ -42,17 +58,6 @@ export function getContentRange(sessionView: Pick<SessionView, "sources" | "diar
   return Number.isFinite(startPlainDateTimeMs) ? { startPlainDateTimeMs, endPlainDateTimeMs } : null;
 }
 
-/**
- * The stretch of time the axis spans: the session's content (`getContentRange`) with a little room on both sides,
- * rounded outwards to five minutes.
- *
- * @returns `null` while nothing in the session has a position.
- */
-export function getAxisRange(sessionView: Pick<SessionView, "sources" | "diaryEntries">): AxisRange | null {
-  const contentRange = getContentRange(sessionView);
-  return contentRange && getAxisRangeAround(contentRange);
-}
-
 /** The stretch of time an axis spans for a content range: with a little room on both sides, rounded to five minutes. */
 export function getAxisRangeAround(contentRange: AxisRange): AxisRange {
   return {
@@ -66,27 +71,27 @@ export function getAxisRangeAround(contentRange: AxisRange): AxisRange {
 }
 
 /** How long the axis is. */
-export const getAxisDurationMs = (axisRange: AxisRange) =>
-  axisRange.endPlainDateTimeMs - axisRange.startPlainDateTimeMs;
+export function getAxisDurationMs(axisRange: AxisRange) {
+  return axisRange.endPlainDateTimeMs - axisRange.startPlainDateTimeMs;
+}
 
 /**
  * Where a moment lies on the axis, as a fraction of its length: 0 at its start, 1 at its end. Moments outside give
  * fractions outside 0 … 1.
  */
-export const getAxisFraction = (axisRange: AxisRange, plainDateTimeMs: number) =>
-  (plainDateTimeMs - axisRange.startPlainDateTimeMs) / getAxisDurationMs(axisRange);
+export function getAxisFraction(axisRange: AxisRange, plainDateTimeMs: number) {
+  return (plainDateTimeMs - axisRange.startPlainDateTimeMs) / getAxisDurationMs(axisRange);
+}
 
 /** The moment at a fraction of the axis; the reverse of `getAxisFraction`. */
-export const getPlainDateTimeMsAtAxisFraction = (axisRange: AxisRange, axisFraction: number) =>
-  axisRange.startPlainDateTimeMs + axisFraction * getAxisDurationMs(axisRange);
+export function getPlainDateTimeMsAtAxisFraction(axisRange: AxisRange, axisFraction: number) {
+  return axisRange.startPlainDateTimeMs + axisFraction * getAxisDurationMs(axisRange);
+}
 
 /** A fraction of the axis written for the stylesheet: “12.5%”. */
-export const formatPercent = (axisFraction: number) => `${Number((axisFraction * 100).toFixed(4))}%`;
-
-/** The strip with the whole session names at most this many times, however long the session is. */
-const OVERVIEW_TICK_COUNT = 8;
-/** The distances between two times on the strip, in minutes. */
-const OVERVIEW_TICK_STEPS_MINUTES = [15, 30, 60, 120, 240, 480, 1440] as const;
+export function formatPercent(axisFraction: number) {
+  return `${Number((axisFraction * 100).toFixed(4))}%`;
+}
 
 /**
  * The distance between two times on the strip with the whole session (`Minimap`), which always shows the whole axis:
@@ -115,5 +120,6 @@ export function getTickPlainDateTimeMsList(axisRange: AxisRange, tickStepDuratio
 }
 
 /** Hours and minutes of a moment, as the ruler and the strip with the whole session write it: “10:00”. */
-export const toHourMinutePlainTimeString = (plainDateTimeMs: number) =>
-  toPlainTimeString(plainDateTimeMs, { smallestUnit: "minute" });
+export function toHourMinutePlainTimeString(plainDateTimeMs: number) {
+  return toPlainTimeString(plainDateTimeMs, { smallestUnit: "minute" });
+}

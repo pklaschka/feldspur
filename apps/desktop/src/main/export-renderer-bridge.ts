@@ -18,8 +18,6 @@ export type ExportRendererBridgeErrors = ErrorsOf<typeof E>;
 
 /** This many overlays go to the UI in one request. */
 const OVERLAYS_PER_REQUEST = 60;
-/** Sequence number by which a reply from the UI finds its request. */
-let nextRequestId = 1;
 
 /**
  * Requests to the UI (overlays, pictures) still waiting for a reply. Each ends at the latest on cancel, timeout or when
@@ -37,6 +35,9 @@ const RELOADED_PAGE_TIMEOUT_DURATION_MS = toMilliseconds({ seconds: 10 });
 const goneWindowPageCounts = new WeakMap<WebContents, number>();
 /** Told when the page of a window goes away: whatever was asked of it gets no reply any more. */
 const windowPageGoneListeners = new Set<(webContents: WebContents) => void>();
+
+/** Sequence number by which a reply from the UI finds its request. */
+let nextRequestId = 1;
 
 /**
  * Has the UI draw an image section as JPEG (ffmpeg cannot read PDF pages). A page that is loaded anew meanwhile is
@@ -106,28 +107,6 @@ export function askRendererForOverlays(webContents: WebContents, abortSignal: Ab
 }
 
 /**
- * Starts watching the page of a window, once per window. Only a new document in the window itself counts: a frame that
- * loads (the viewer in the room “Vorschau”) or a new address in the same document leaves the UI as it is.
- *
- * @returns How often its page has gone away since the watching began.
- */
-function watchWindowPage(webContents: WebContents): number {
-  const goneCount = goneWindowPageCounts.get(webContents);
-  if (goneCount !== undefined) return goneCount;
-  const noteGone = () => {
-    goneWindowPageCounts.set(webContents, (goneWindowPageCounts.get(webContents) ?? 0) + 1);
-    for (const listener of windowPageGoneListeners) listener(webContents);
-  };
-  goneWindowPageCounts.set(webContents, 0);
-  webContents.on("render-process-gone", noteGone);
-  webContents.on("destroyed", noteGone);
-  webContents.on("did-start-navigation", ({ isMainFrame, isSameDocument }) => {
-    if (isMainFrame && !isSameDocument) noteGone();
-  });
-  return 0;
-}
-
-/**
  * Send a request to the UI (`send` gets the number) and wait for its reply. The reply arrives in
  * `registerOverlayBridge`; the counterpart is `onOverlayRequest`/`onImageRefJPEGRequest` in
  * `apps/desktop/src/preload/preload.ts`.
@@ -183,4 +162,26 @@ function askRenderer<T>(
     windowPageGoneListeners.add(onGone);
     send(requestId);
   });
+}
+
+/**
+ * Starts watching the page of a window, once per window. Only a new document in the window itself counts: a frame that
+ * loads (the viewer in the room “Vorschau”) or a new address in the same document leaves the UI as it is.
+ *
+ * @returns How often its page has gone away since the watching began.
+ */
+function watchWindowPage(webContents: WebContents): number {
+  const goneCount = goneWindowPageCounts.get(webContents);
+  if (goneCount !== undefined) return goneCount;
+  const noteGone = () => {
+    goneWindowPageCounts.set(webContents, (goneWindowPageCounts.get(webContents) ?? 0) + 1);
+    for (const listener of windowPageGoneListeners) listener(webContents);
+  };
+  goneWindowPageCounts.set(webContents, 0);
+  webContents.on("render-process-gone", noteGone);
+  webContents.on("destroyed", noteGone);
+  webContents.on("did-start-navigation", ({ isMainFrame, isSameDocument }) => {
+    if (isMainFrame && !isSameDocument) noteGone();
+  });
+  return 0;
 }

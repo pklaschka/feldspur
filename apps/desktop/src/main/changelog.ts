@@ -7,7 +7,7 @@
  * - As CSV: one row per changed field, like the companion log (= „Begleitprotokoll“) with semicolons and a BOM, so that
  *   Excel and LibreOffice read umlauts correctly. Two users: “Änderungsprotokoll speichern” (save change log) for the
  *   whole project (`ipc/project.ts`) and the file `…_Aenderungsprotokoll.csv` in a session's export folder
- *   (`export.ts`).
+ *   (`session-export.ts`).
  *
  * Both use the German names of `apps/desktop/src/shared/changelog.ts`; the UI writes its own in its language. The
  * search therefore finds the German names of areas, fields and kinds of change, and the labels steps were recorded
@@ -27,22 +27,28 @@ import {
   OP_LABEL,
 } from "../shared/changelog.ts";
 
-/** Column heads of the CSV file; German like every export of Feldspur. */
-const CSV_HEADER = ["Zeit (UTC)", "Schritt", "Aktion", "Bereich", "Art", "Zeile", "Feld", "vorher", "nachher"];
-
-/** Change log of the whole project, oldest steps first, with everything as the project file has it. */
-export function formatChangeLogCsv(history: History): string {
-  return formatExcelCsv([CSV_HEADER, ...toChangeLogRows(getAllSteps(history))]);
-}
-
 /** Sessions per source id; a source moved to another session belongs to both. */
 type SessionIdsBySource = Map<string, Set<string>>;
+
+/** The field with the path of an original (`sources`). */
+const ORIGINAL_PATH_FIELD = "original_path";
+
+/** Steps read from the log per query while the whole log is collected for a CSV file. */
+const STEPS_PER_QUERY = 500;
+
+/** Column heads of the CSV file; German like every export of Feldspur. */
+const CSV_HEADER = ["Zeit (UTC)", "Schritt", "Aktion", "Bereich", "Art", "Zeile", "Feld", "vorher", "nachher"];
 
 /** Columns that name a source; a row with one belongs to that source's session. */
 const SOURCE_COLUMNS = ["source_id", "a_source_id", "b_source_id"] as const;
 
 /** Steps read from the log per round while a page is filled with steps that match. */
 const STEPS_PER_ROUND = 200;
+
+/** Change log of the whole project, oldest steps first, with everything as the project file has it. */
+export function formatChangeLogCsv(history: History): string {
+  return formatExcelCsv([CSV_HEADER, ...toChangeLogRows(getAllSteps(history))]);
+}
 
 /**
  * A page of the change log for the UI, newest steps first, each with the sessions it concerns.
@@ -116,11 +122,11 @@ export function getBackupChangeSummaries(history: History, backups: readonly Bac
   const getEpochMs = (iso: string) => Temporal.Instant.from(iso).epochMilliseconds;
   const steps = history
     .getLoggedStepTimes()
-    .map((stepTime) => ({ step: stepTime.stepNumber, epochMs: getEpochMs(stepTime.at) }));
+    .map((stepTime) => ({ stepNumber: stepTime.stepNumber, epochMs: getEpochMs(stepTime.at) }));
   /** The numbers of the steps that began at or before a moment, oldest first. */
   const getStepNumbersUntil = (iso: string) => {
     const untilEpochMs = getEpochMs(iso);
-    return steps.filter((step) => step.epochMs <= untilEpochMs).map((step) => step.step);
+    return steps.filter((step) => step.epochMs <= untilEpochMs).map((step) => step.stepNumber);
   };
   return backups.map((backup, index) => {
     const heldStepNumbers = getStepNumbersUntil(backup.createdAt);
@@ -148,12 +154,10 @@ export function formatSessionChangeLogCsv(
   ]);
 }
 
-/** The field with the path of an original (`sources`). */
-const ORIGINAL_PATH_FIELD = "original_path";
-
 /** A value for a file that leaves the computer: of the path of an original only the last folder and the file name. */
-const hideComputerPath = (field: string, value: unknown): unknown =>
-  field === ORIGINAL_PATH_FIELD && typeof value === "string" ? formatShortOriginalPath(value) : value;
+function hideComputerPath(field: string, value: unknown): unknown {
+  return field === ORIGINAL_PATH_FIELD && typeof value === "string" ? formatShortOriginalPath(value) : value;
+}
 
 /**
  * Steps as table rows (columns as in `CSV_HEADER`); a change without a changed field gets a row without a field.
@@ -193,9 +197,6 @@ function toChangeLogRows(
   return rows;
 }
 
-/** Steps read from the log per query while the whole log is collected for a CSV file. */
-const STEPS_PER_QUERY = 500;
-
 /** All steps of the log, newest first. */
 function getAllSteps(history: History): ChangeStep[] {
   const steps: ChangeStep[] = [];
@@ -206,6 +207,22 @@ function getAllSteps(history: History): ChangeStep[] {
     before = page.at(-1)!.stepNumber;
   }
   return steps;
+}
+
+/**
+ * Only the changes that concern a session (issue #204): the session itself, everything with its session_id and
+ * everything on its sources (including ones deleted since). Project-wide things such as persons stay out, so that a
+ * session's export folder reveals nothing about other sessions.
+ */
+function filterSessionSteps(steps: ChangeStep[], sessionId: string, sourceIds: Iterable<string> = []): ChangeStep[] {
+  const sessionIdsBySource = getSessionIdsBySource(
+    steps.flatMap((step) => step.changes),
+    [...sourceIds].map((sourceId) => [sourceId, sessionId] as const),
+  );
+  const concernsSession = (change: ChangeEntry) => getChangeSessionIds(change, sessionIdsBySource).has(sessionId);
+  return steps
+    .map((step) => ({ ...step, changes: step.changes.filter(concernsSession) }))
+    .filter((step) => step.changes.length > 0);
 }
 
 /**
@@ -245,22 +262,8 @@ function getChangeSessionIds(change: ChangeEntry, sessionIdsBySource: SessionIds
 }
 
 /** The value of a column in a logged row: after the change, or before it if the row was deleted. */
-const getColumnValue = (change: ChangeEntry, column: string) => change.after?.[column] ?? change.before?.[column];
-
-/**
- * Only the changes that concern a session (issue #204): the session itself, everything with its session_id and
- * everything on its sources (including ones deleted since). Project-wide things such as persons stay out, so that a
- * session's export folder reveals nothing about other sessions.
- */
-function filterSessionSteps(steps: ChangeStep[], sessionId: string, sourceIds: Iterable<string> = []): ChangeStep[] {
-  const sessionIdsBySource = getSessionIdsBySource(
-    steps.flatMap((step) => step.changes),
-    [...sourceIds].map((sourceId) => [sourceId, sessionId] as const),
-  );
-  const concernsSession = (change: ChangeEntry) => getChangeSessionIds(change, sessionIdsBySource).has(sessionId);
-  return steps
-    .map((step) => ({ ...step, changes: step.changes.filter(concernsSession) }))
-    .filter((step) => step.changes.length > 0);
+function getColumnValue(change: ChangeEntry, column: string) {
+  return change.after?.[column] ?? change.before?.[column];
 }
 
 /** Everything of a step a search looks at, in the words the UI shows: label, areas, kinds, fields, values. */

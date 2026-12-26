@@ -9,9 +9,6 @@ import { createPlainDateTimeMs, MINUTE_DURATION_MS } from "@feldspur/core/time";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { addEpisodeAround, getTimelineEnvelopes, moveEpisodeEdge } from "../src/main/episodes.ts";
 
-const getPlainDateTimeMs = (hour: number, minute: number, second = 0) =>
-  createPlainDateTimeMs(2026, 9, 14, hour, minute, second);
-
 let store: ProjectStore;
 let sessionId: string;
 beforeEach(() => {
@@ -19,39 +16,6 @@ beforeEach(() => {
   sessionId = store.addSession({ title: "Wochenmarkt", date: "2026-09-14", place: "", extra: {} }).id;
 });
 afterEach(() => store.close());
-
-/** A recording with a time typed by hand (reference time) that starts at `startPlainDateTimeMs`, `durationMs` long. */
-function addRecording(label: string, startPlainDateTimeMs: number, durationMs: number): string {
-  const deviceId = store.addDevice({ sessionId, label }).id;
-  const sourceId = store.addSource({
-    sessionId,
-    deviceId,
-    kind: "audio",
-    fileName: `${label}.WAV`,
-    originalPath: `/raw/${label}.WAV`,
-    sizeBytes: 1,
-    sha256: createHash("sha256").update(label).digest("hex"),
-    durationMs,
-  }).id;
-  store.addEvidence({
-    sourceId,
-    kind: "manual",
-    clock: "reference",
-    plainDateTimeMs: startPlainDateTimeMs,
-    uncertaintyMs: 1000,
-    detail: "Von Hand",
-  });
-  return sourceId;
-}
-
-/** The stored adjustments, by recording, without id and time of creation. */
-const getEdits = () =>
-  store.listEpisodeEdits(sessionId).map(({ sourceId, fromMediaMs, toMediaMs, mode }) => ({
-    sourceId,
-    fromMediaMs,
-    toMediaMs,
-    mode,
-  }));
 
 describe("moving a boundary of an episode", () => {
   it("adds the stretch to the recording running there, counted from the start of the file", () => {
@@ -181,3 +145,41 @@ describe("envelopes for the timeline", () => {
     expect(envelopes[recorderId]).toEqual({ rate: 4, loudnessValues: new Uint8Array([30, 20, 0, 250]) });
   });
 });
+
+function getPlainDateTimeMs(hour: number, minute: number, second = 0) {
+  return createPlainDateTimeMs(2026, 9, 14, hour, minute, second);
+}
+
+/** A recording with a time typed by hand (reference time) that starts at `startPlainDateTimeMs`, `durationMs` long. */
+function addRecording(label: string, startPlainDateTimeMs: number, durationMs: number): string {
+  const deviceId = store.addDevice({ sessionId, label }).id;
+  const sourceId = store.addSource({
+    sessionId,
+    deviceId,
+    sourceKind: "audio",
+    fileName: `${label}.WAV`,
+    originalPath: `/raw/${label}.WAV`,
+    sizeBytes: 1,
+    sha256: createHash("sha256").update(label).digest("hex"),
+    durationMs,
+  }).id;
+  store.addEvidence({
+    sourceId,
+    evidenceKind: "manual",
+    clock: "reference",
+    plainDateTimeMs: startPlainDateTimeMs,
+    uncertaintyMs: 1000,
+    detail: "Von Hand",
+  });
+  return sourceId;
+}
+
+/** The stored adjustments, by recording, without id and time of creation. */
+function getEdits() {
+  return store.listEpisodeEdits(sessionId).map(({ sourceId, fromMediaMs, toMediaMs, mode }) => ({
+    sourceId,
+    fromMediaMs,
+    toMediaMs,
+    mode,
+  }));
+}

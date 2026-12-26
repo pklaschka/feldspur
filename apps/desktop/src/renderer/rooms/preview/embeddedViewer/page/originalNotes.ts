@@ -50,13 +50,15 @@ export function showOriginalNotes(
 }
 
 /** “3 Originale liegen nicht an ihrem Platz. Ihr Bild und Ton fehlen in der Vorschau.” */
-const formatMissingOriginals = (missingCount: number) =>
-  missingCount === 1
+function formatMissingOriginals(missingCount: number) {
+  return missingCount === 1
     ? "1 Original liegt nicht an seinem Platz. Sein Bild und Ton fehlen in der Vorschau."
     : `${missingCount} Originale liegen nicht an ihrem Platz. Ihr Bild und Ton fehlen in der Vorschau.`;
+}
 
 /** “C0002.MP4 lässt sich nicht abspielen.” */
-const formatUnplayableOriginals = (fileNames: readonly string[]) =>
-  fileNames.length === 1
+function formatUnplayableOriginals(fileNames: readonly string[]) {
+  return fileNames.length === 1
     ? `${fileNames[0]} lässt sich nicht abspielen.`
     : `${fileNames.length} Originale lassen sich nicht abspielen: ${fileNames.join(", ")}.`;
+}

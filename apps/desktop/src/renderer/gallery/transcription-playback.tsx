@@ -12,7 +12,7 @@ import { withPlayableRecordings } from "./timeline-media.tsx";
 
 /** A volume setting as the design shows it: matched automatically, “Leises anheben” on. */
 export const DESIGN_VOLUME: VolumeView = {
-  volumeSetting: { volumeMode: "auto", manualGainDb: 0, isCompressed: true },
+  volumeSetting: { volumeMode: "auto", volumeManualGainDb: 0, isVolumeCompressed: true },
   volumeLevelDb: -26,
   isVolumeLevelMeasured: true,
   appliedGainDb: 6,
@@ -30,12 +30,14 @@ export function showRoomWithPlayableRecordings(at: string, calls: Partial<Platfo
 }
 
 /** The reply to `getWaveformPeaks` with the speech-like waveform. */
-export const getSpeechLikePeaks: Platform["getWaveformPeaks"] = async (
-  _sourceId,
-  fromMediaMs,
-  toMediaMs,
-  bucketCount,
-) => createSpeechLikePeaks(fromMediaMs, toMediaMs, bucketCount);
+export async function getSpeechLikePeaks(
+  _sourceId: string,
+  fromMediaMs: number,
+  toMediaMs: number,
+  bucketCount: number,
+): Promise<Peaks> {
+  return createSpeechLikePeaks(fromMediaMs, toMediaMs, bucketCount);
+}
 
 /**
  * Waveform peaks in place of a real sound track: stretches of speech of uneven loudness with pauses between them,

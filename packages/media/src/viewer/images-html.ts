@@ -47,5 +47,6 @@ function formatEmbeddedImageHtml(imageRef: ImageRef, still: Still | null, captio
 }
 
 /** The place of an image the app loads itself, by its number in `ViewerParts.images`. */
-const formatImagePlaceHtml = (imageRef: ImageRef, imageRefIndex: number, caption: string) =>
-  `<button class="image" type="button" aria-label="Bild vergrößern: ${escapeHtml(caption)}"><img data-img="${imageRefIndex}" alt="${escapeHtml(imageRef.imageDescription ?? caption)}"></button>`;
+function formatImagePlaceHtml(imageRef: ImageRef, imageRefIndex: number, caption: string) {
+  return `<button class="image" type="button" aria-label="Bild vergrößern: ${escapeHtml(caption)}"><img data-img="${imageRefIndex}" alt="${escapeHtml(imageRef.imageDescription ?? caption)}"></button>`;
+}

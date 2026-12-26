@@ -9,15 +9,6 @@ import { isTurnedSideways } from "./diaryEntryFrameBox.ts";
 import { ScanPagePicture, type ScanPagePictureProps } from "./ScanPagePicture.tsx";
 import styles from "./ShownScanPagePicture.module.css";
 
-/** How many device pixels wide a PDF page is drawn unless a place asks for more. */
-const PDF_RESOLUTION_WIDTH_PX = 1800;
-
-/**
- * Width by height of a page before its picture has measured itself: one upright page (A-series), or two side by side.
- */
-const ESTIMATED_SCAN_PAGE_ASPECT_RATIO = 0.707;
-const ESTIMATED_SCAN_SPREAD_ASPECT_RATIO = 1.414;
-
 /** Properties of `ShownScanPagePicture`. */
 export interface ShownScanPagePictureProps {
   scan: ScanPagePictureProps["scan"];
@@ -33,6 +24,15 @@ export interface ShownScanPagePictureProps {
   /** What lies on the page in percent of it, such as the frames of the entries. */
   children?: ReactNode;
 }
+
+/** How many device pixels wide a PDF page is drawn unless a place asks for more. */
+const PDF_RESOLUTION_WIDTH_PX = 1800;
+
+/**
+ * Width by height of a page before its picture has measured itself: one upright page (A-series), or two side by side.
+ */
+const ESTIMATED_SCAN_PAGE_ASPECT_RATIO = 0.707;
+const ESTIMATED_SCAN_SPREAD_ASPECT_RATIO = 1.414;
 
 /**
  * A scan page turned clockwise by its `rotationDegrees`, as wide as its parent and as high as its proportions make

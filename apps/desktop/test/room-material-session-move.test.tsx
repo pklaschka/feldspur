@@ -12,40 +12,16 @@ import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { click, closeApps, openApp, settle, type } from "./shell-app.tsx";
 
+type Target = string | { newTitle: string };
+
 const sessionView = SESSION_VIEW;
 const ROOM = `/session/${SESSION_ID}/material`;
-type Target = string | { newTitle: string };
 
 beforeEach(() => setLocale("de"));
 afterEach(() => {
   closeApps();
   resetRoomStores();
 });
-
-const getFileRow = (id: string) => document.querySelector(`main #file-${id}`)!;
-const getCheckbox = (id: string) => getFileRow(id).querySelector<HTMLInputElement>('input[type="checkbox"]')!;
-const getBar = () => document.querySelector('main section[aria-label="Auswahl"]');
-const getButton = (within: Element, text: string) =>
-  [...within.querySelectorAll("button")].find((candidate) => candidate.textContent.startsWith(text));
-const getOpenDialog = () => document.querySelector("dialog[open]");
-const getRadioButtons = () => [...getOpenDialog()!.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
-const getChoiceLabels = () =>
-  [...getOpenDialog()!.querySelectorAll("fieldset label")].map((label) => label.textContent);
-const getNewSessionNameField = () => getOpenDialog()!.querySelector<HTMLInputElement>('input:not([type="radio"])');
-const submit = () => click(getOpenDialog()!.querySelector('button[type="submit"]'));
-const getStatusNoteTexts = () => [...document.querySelectorAll('main [role="status"]')].map((note) => note.textContent);
-const getOtherDayNote = () =>
-  [...document.querySelectorAll('main [role="status"]')].find((note) => note.textContent.includes("stamm"));
-
-/** The reply of the main process: the files are gone from this session. */
-const createSessionMoved = (ids: string[]): SessionMoved => ({
-  sessionView: { ...sessionView, sources: sessionView.sources.filter((source) => !ids.includes(source.id)) },
-  project: PROJECT,
-  sessionId: "session-2",
-});
-const createMover = () => vi.fn(async (ids: string[], _target: Target) => createSessionMoved(ids));
-const openRoom = (calls: Parameters<typeof openApp>[2] = {}) =>
-  openApp(ROOM, PROJECT, { getSession: async () => sessionView, ...calls });
 
 describe("moving chosen files into another session", () => {
   it("offers the other sessions with their day, and a new one", async () => {
@@ -118,7 +94,7 @@ describe("moving one file from its menu", () => {
 
 describe("files of another day after collecting", () => {
   const TALLY = {
-    fileCountByKind: { photo: 3 },
+    fileCountBySourceKind: { photo: 3 },
     devices: 1,
     startPlainDateTimeMs: null,
     endPlainDateTimeMs: null,
@@ -175,3 +151,59 @@ describe("files of another day after collecting", () => {
     expect(getOtherDayNote()).toBeUndefined();
   });
 });
+
+function getCheckbox(id: string) {
+  return getFileRow(id).querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+}
+
+function getFileRow(id: string) {
+  return document.querySelector(`main #file-${id}`)!;
+}
+
+function getBar() {
+  return document.querySelector('main section[aria-label="Auswahl"]');
+}
+function getButton(within: Element, text: string) {
+  return [...within.querySelectorAll("button")].find((candidate) => candidate.textContent.startsWith(text));
+}
+
+function getRadioButtons() {
+  return [...getOpenDialog()!.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
+}
+
+function getOpenDialog() {
+  return document.querySelector("dialog[open]");
+}
+
+function getChoiceLabels() {
+  return [...getOpenDialog()!.querySelectorAll("fieldset label")].map((label) => label.textContent);
+}
+function getNewSessionNameField() {
+  return getOpenDialog()!.querySelector<HTMLInputElement>('input:not([type="radio"])');
+}
+function submit() {
+  return click(getOpenDialog()!.querySelector('button[type="submit"]'));
+}
+function getStatusNoteTexts() {
+  return [...document.querySelectorAll('main [role="status"]')].map((note) => note.textContent);
+}
+function getOtherDayNote() {
+  return [...document.querySelectorAll('main [role="status"]')].find((note) => note.textContent.includes("stamm"));
+}
+
+function createMover() {
+  return vi.fn(async (ids: string[], _target: Target) => createSessionMoved(ids));
+}
+
+/** The reply of the main process: the files are gone from this session. */
+function createSessionMoved(ids: string[]): SessionMoved {
+  return {
+    sessionView: { ...sessionView, sources: sessionView.sources.filter((source) => !ids.includes(source.id)) },
+    project: PROJECT,
+    sessionId: "session-2",
+  };
+}
+
+function openRoom(calls: Parameters<typeof openApp>[2] = {}) {
+  return openApp(ROOM, PROJECT, { getSession: async () => sessionView, ...calls });
+}

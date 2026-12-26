@@ -53,4 +53,6 @@ export function setAnalysisError(client: QueryClient, sessionId: string, error: 
   client.setQueryData(getErrorKey(sessionId), error);
 }
 
-const getErrorKey = (sessionId: string) => [SESSION_KEY, sessionId, "analysis", "error"] as const;
+function getErrorKey(sessionId: string) {
+  return [SESSION_KEY, sessionId, "analysis", "error"] as const;
+}

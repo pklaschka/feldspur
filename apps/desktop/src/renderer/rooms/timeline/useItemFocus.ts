@@ -36,4 +36,6 @@ export function useItemFocus(tracks: readonly Track[], selectedItemId: string | 
 }
 
 /** The selector of an item's element on the axis. */
-export const getItemSelector = (itemId: string) => `[${ITEM_ID_ATTRIBUTE}="${CSS.escape(itemId)}"]`;
+export function getItemSelector(itemId: string) {
+  return `[${ITEM_ID_ATTRIBUTE}="${CSS.escape(itemId)}"]`;
+}

@@ -6,32 +6,6 @@
  */
 import type { SessionView, SourceView } from "../../../../shared/api.ts";
 
-/** Whether an image has a description in words. */
-export const hasImageDescription = (photo: Pick<SourceView, "imageDescription">) => photo.imageDescription !== "";
-
-/**
- * The photo subjects the room lists, by the time they were taken, those without a time last. A photo below another one
- * in a stack is no subject of its own, and a photo kept as context stands under “Kontext”.
- */
-export function getPhotoSubjects(sessionView: Pick<SessionView, "sources" | "context">): SourceView[] {
-  const contextSourceIds = new Set(sessionView.context.map((context) => context.sourceId));
-  return sessionView.sources
-    .filter((source) => source.kind === "photo" && source.mainImageId === null && !contextSourceIds.has(source.id))
-    .toSorted(
-      (a, b) =>
-        (a.startPlainDateTimeMs ?? Number.POSITIVE_INFINITY) - (b.startPlainDateTimeMs ?? Number.POSITIVE_INFINITY) ||
-        a.label.localeCompare(b.label, undefined, { numeric: true }),
-    );
-}
-
-/**
- * The photos of a subject, the one on top first; a single photo is the only one of its subject.
- */
-export const getPhotosOfSubject = (
-  sessionView: Pick<SessionView, "sources">,
-  photoSubject: SourceView,
-): SourceView[] => [photoSubject, ...sessionView.sources.filter((source) => source.mainImageId === photoSubject.id)];
-
 /** Where a photo stands: its subject among the photo subjects, and itself among the photos of that subject. */
 export interface PhotoPlace {
   photoSubject: SourceView;
@@ -42,6 +16,43 @@ export interface PhotoPlace {
   /** From 1; the first lies on top. */
   photoNumber: number;
   photoCount: number;
+}
+
+/** The photo subjects around the open one, each `null` where there is none. */
+export interface PhotoSubjectNeighbors {
+  previousPhotoSubject: SourceView | null;
+  nextPhotoSubject: SourceView | null;
+  /** The first one without a description after the open one; none after it: the first before it. */
+  nextPhotoSubjectWithoutDescription: SourceView | null;
+}
+
+/** Whether an image has a description in words. */
+export function hasImageDescription(photo: Pick<SourceView, "imageDescription">) {
+  return photo.imageDescription !== "";
+}
+
+/**
+ * The photo subjects the room lists, by the time they were taken, those without a time last. A photo below another one
+ * in a stack is no subject of its own, and a photo kept as context stands under “Kontext”.
+ */
+export function getPhotoSubjects(sessionView: Pick<SessionView, "sources" | "context">): SourceView[] {
+  const contextSourceIds = new Set(sessionView.context.map((context) => context.sourceId));
+  return sessionView.sources
+    .filter(
+      (source) => source.sourceKind === "photo" && source.mainImageId === null && !contextSourceIds.has(source.id),
+    )
+    .toSorted(
+      (a, b) =>
+        (a.startPlainDateTimeMs ?? Number.POSITIVE_INFINITY) - (b.startPlainDateTimeMs ?? Number.POSITIVE_INFINITY) ||
+        a.label.localeCompare(b.label, undefined, { numeric: true }),
+    );
+}
+
+/**
+ * The photos of a subject, the one on top first; a single photo is the only one of its subject.
+ */
+export function getPhotosOfSubject(sessionView: Pick<SessionView, "sources">, photoSubject: SourceView): SourceView[] {
+  return [photoSubject, ...sessionView.sources.filter((source) => source.mainImageId === photoSubject.id)];
 }
 
 /** The place of a photo one can describe on the photo subject sheet; `undefined` for any other file. */
@@ -65,14 +76,6 @@ export function findPhotoPlace(
     photoNumber: photos.indexOf(photo) + 1,
     photoCount: photos.length,
   };
-}
-
-/** The photo subjects around the open one, each `null` where there is none. */
-export interface PhotoSubjectNeighbors {
-  previousPhotoSubject: SourceView | null;
-  nextPhotoSubject: SourceView | null;
-  /** The first one without a description after the open one; none after it: the first before it. */
-  nextPhotoSubjectWithoutDescription: SourceView | null;
 }
 
 /** What stands before and after a photo subject in the order of describing. */

@@ -36,86 +36,13 @@ import { preview } from "../src/renderer/rooms/preview/store.ts";
 import type { SessionPreview, SessionView } from "../src/shared/api.ts";
 import { click, closeApps, createSessionView, openApp, press, settle } from "./shell-app.tsx";
 
-const ROOM = `/session/${SESSION_ID}/preview`;
-
 /** What the room finds where the frame's window would be: it notes the messages and how often it was reloaded. */
 interface FrameStandIn {
   postMessage: ReturnType<typeof vi.fn<(message: RoomToEmbeddedViewerMessage) => void>>;
   location: { reload: ReturnType<typeof vi.fn<() => void>> };
 }
 
-const getFrame = () => document.querySelector<HTMLIFrameElement>("main iframe")!;
-
-const getSentMessages = (frameStandIn: FrameStandIn) => frameStandIn.postMessage.mock.calls.map(([message]) => message);
-const getSentMessageTypes = (frameStandIn: FrameStandIn) => getSentMessages(frameStandIn).map(({ type }) => type);
-const getLoadMessages = (frameStandIn: FrameStandIn) =>
-  getSentMessages(frameStandIn).filter((message): message is LoadEmbeddedViewerMessage => message.type === "load");
-
-const getSentImageRefJPEGs = (frameStandIn: FrameStandIn) =>
-  getSentMessages(frameStandIn).filter(({ type }) => type === "imageRefJPEG");
-
-/** The view the frame reports at a position of the montage, following along. */
-const createViewerViewState = (positionSeconds: number): ViewerViewState => ({
-  positionSeconds,
-  isFollowing: true,
-  topLine: null,
-  currentSessionTranscriptEntryIndex: null,
-  searchText: "",
-  visibleTimelineRange: null,
-});
-
-const getSessionTimeAt = (sessionPreview: SessionPreview, positionSeconds: number) =>
-  getPlainDateTimeMsAtMontageMs(sessionPreview.montagePreview, positionSeconds * 1000)!;
-
-/** Opens the room with the session of the designs and a frame that has said `ready`. */
-async function openRoomWithFrame(
-  at = ROOM,
-  calls: Partial<Platform> = {},
-  sessionView: SessionView = PREVIEW_VIEW,
-  options: Parameters<typeof openApp>[3] = {},
-) {
-  const app = await openApp(
-    at,
-    PROJECT,
-    { getSession: async () => sessionView, ...SESSION_PREVIEW_STAND_INS, ...calls },
-    options,
-  );
-  const frameStandIn = putFrameStandIn();
-  await sayFromFrame(frameStandIn, { type: "ready" });
-  return { ...app, frameStandIn };
-}
-
-/** Puts a stand-in in the place of the frame's window, as happy-dom loads no page into it. */
-function putFrameStandIn(): FrameStandIn {
-  const frameStandIn: FrameStandIn = { postMessage: vi.fn(), location: { reload: vi.fn() } };
-  Object.defineProperty(getFrame(), "contentWindow", { value: frameStandIn, configurable: true });
-  return frameStandIn;
-}
-
-/** Lets the frame say something to the room, as its page would with `postMessage`. */
-async function sayFromFrame(frameStandIn: FrameStandIn, message: EmbeddedViewerToRoomMessage): Promise<void> {
-  await act(async () => {
-    window.dispatchEvent(
-      new MessageEvent("message", {
-        data: message,
-        origin: location.origin,
-        source: frameStandIn as unknown as MessageEventSource,
-      }),
-    );
-    await settle();
-  });
-}
-
-/** Takes the place of the canvas the pictures are drawn on: happy-dom draws nothing. */
-class StandInOffscreenCanvas {
-  getContext = () => ({ fillRect: () => {}, drawImage: () => {} });
-  convertToBlob = async () => new Blob(["jpeg"], { type: "image/jpeg" });
-}
-
-const getLead = () => document.querySelector("main header")!;
-const getGapSwitch = () => getLead().querySelector<HTMLInputElement>('input[role="switch"]')!;
-const getLeadLinks = () => [...getLead().querySelectorAll("a")].map((link) => link.textContent);
-const getHeadings = () => [...document.querySelectorAll("main h2")].map((heading) => heading.textContent);
+const ROOM = `/session/${SESSION_ID}/preview`;
 
 afterEach(() => {
   closeApps();
@@ -142,29 +69,29 @@ describe("room “Vorschau”: the lead", () => {
   it.each<{ files: string; sources: Parameters<typeof createSourceView>[0][]; badge: string }>([
     {
       files: "one photo",
-      sources: [{ id: "f1", label: "F-01", kind: "photo", fileName: "1.jpg" }],
+      sources: [{ id: "f1", label: "F-01", sourceKind: "photo", fileName: "1.jpg" }],
       badge: "1 Foto liegt noch unsicher",
     },
     {
       files: "two recordings",
       sources: [
-        { id: "v1", label: "V-01", kind: "video", fileName: "1.mp4" },
-        { id: "a1", label: "A-01", kind: "audio", fileName: "1.wav" },
+        { id: "v1", label: "V-01", sourceKind: "video", fileName: "1.mp4" },
+        { id: "a1", label: "A-01", sourceKind: "audio", fileName: "1.wav" },
       ],
       badge: "2 Aufnahmen liegen noch unsicher",
     },
     {
       files: "a photo and a recording",
       sources: [
-        { id: "f1", label: "F-01", kind: "photo", fileName: "1.jpg" },
-        { id: "v1", label: "V-01", kind: "video", fileName: "1.mp4" },
+        { id: "f1", label: "F-01", sourceKind: "photo", fileName: "1.jpg" },
+        { id: "v1", label: "V-01", sourceKind: "video", fileName: "1.mp4" },
       ],
       badge: "2 Dateien liegen noch unsicher",
     },
   ])("notes $files that lie uncertain", async ({ sources, badge }) => {
     // Given: files whose place follows the unsynced clock of “Fotos Marktstand”
     const uncertainSources = sources.map((source) =>
-      createSourceView({ ...source, deviceId: "camera", startPlainDateTimeMs: 1000, status: "check" }),
+      createSourceView({ ...source, deviceId: "camera", startPlainDateTimeMs: 1000, placementStatus: "check" }),
     );
     await openRoomWithFrame(ROOM, {}, { ...PREVIEW_VIEW_ALL_CERTAIN, sources: uncertainSources });
     // Then: the badge counts them, and the link leads to the clock
@@ -191,12 +118,12 @@ describe("room “Vorschau”: the lead", () => {
     const uncertainRecording = createSourceView({
       id: "a9",
       label: "A-09",
-      kind: "audio",
+      sourceKind: "audio",
       fileName: "9.wav",
       deviceId: "recorder",
       startPlainDateTimeMs: Date.UTC(2026, 8, 14, 10, 30),
       placementClock: "reference",
-      status: "check",
+      placementStatus: "check",
     });
     const { history } = await openRoomWithFrame(
       ROOM,
@@ -481,17 +408,17 @@ describe("room “Vorschau”: the embedded viewer", () => {
 
   it("starts the frame anew when the volume of a recording changes while the preview's content stays", async () => {
     // Given: a session whose first recording is raised by hand, open in the room
-    const createViewWithGain = (manualGainDb: number): SessionView => ({
+    const createViewWithGain = (volumeManualGainDb: number): SessionView => ({
       ...PREVIEW_VIEW,
       sources: PREVIEW_VIEW.sources.map((source) =>
         source.id === "a1"
           ? {
               ...source,
               volume: {
-                volumeSetting: { volumeMode: "manual", manualGainDb, isCompressed: false },
+                volumeSetting: { volumeMode: "manual", volumeManualGainDb, isVolumeCompressed: false },
                 volumeLevelDb: null,
                 isVolumeLevelMeasured: false,
-                appliedGainDb: manualGainDb,
+                appliedGainDb: volumeManualGainDb,
               },
             }
           : source,
@@ -510,7 +437,10 @@ describe("room “Vorschau”: the embedded viewer", () => {
       },
       createViewWithGain(12),
     );
-    expect(getLoadMessages(frameStandIn)[0]!.appliedVolumeBySourceId.a1).toEqual({ gainDb: 12, isCompressed: false });
+    expect(getLoadMessages(frameStandIn)[0]!.appliedVolumeBySourceId.a1).toEqual({
+      gainDb: 12,
+      isVolumeCompressed: false,
+    });
     // When: undo brings another gain back
     await press({ key: "z", code: "KeyZ", ctrlKey: true });
     await sayFromFrame(frameStandIn, { type: "ready" });
@@ -686,6 +616,12 @@ describe("room “Vorschau”: the embedded viewer", () => {
   });
 });
 
+/** Takes the place of the canvas the pictures are drawn on: happy-dom draws nothing. */
+class StandInOffscreenCanvas {
+  getContext = () => ({ fillRect: () => {}, drawImage: () => {} });
+  convertToBlob = async () => new Blob(["jpeg"], { type: "image/jpeg" });
+}
+
 describe("room “Vorschau”: the pictures for the frame", () => {
   it.each`
     isInStrictMode | windowKind
@@ -720,12 +656,6 @@ describe("room “Vorschau”: the pictures for the frame", () => {
     expect(receivedByteCounts[1]).toBe(receivedByteCounts[0]);
   });
 });
-
-/** Lets the pictures be drawn without a canvas; what `fetch` answers is up to the test. */
-function putDrawingStandIns(): void {
-  vi.stubGlobal("createImageBitmap", async () => ({ width: 400, height: 300, close: () => {} }));
-  vi.stubGlobal("OffscreenCanvas", StandInOffscreenCanvas);
-}
 
 describe("room “Vorschau”: a picture that fails", () => {
   /** Lets the waits between two attempts (1 s and 2 s) pass at once; everything shorter takes its time. */
@@ -974,3 +904,101 @@ describe("room “Vorschau”: the names of the actions", () => {
     ]);
   });
 });
+
+function getSentMessageTypes(frameStandIn: FrameStandIn) {
+  return getSentMessages(frameStandIn).map(({ type }) => type);
+}
+
+function getSentMessages(frameStandIn: FrameStandIn) {
+  return frameStandIn.postMessage.mock.calls.map(([message]) => message);
+}
+
+function getLoadMessages(frameStandIn: FrameStandIn) {
+  return getSentMessages(frameStandIn).filter(
+    (message): message is LoadEmbeddedViewerMessage => message.type === "load",
+  );
+}
+
+function getSentImageRefJPEGs(frameStandIn: FrameStandIn) {
+  return getSentMessages(frameStandIn).filter(({ type }) => type === "imageRefJPEG");
+}
+
+/** The view the frame reports at a position of the montage, following along. */
+function createViewerViewState(positionSeconds: number): ViewerViewState {
+  return {
+    positionSeconds,
+    isFollowing: true,
+    topLine: null,
+    currentSessionTranscriptEntryIndex: null,
+    searchText: "",
+    visibleTimelineRange: null,
+  };
+}
+
+function getSessionTimeAt(sessionPreview: SessionPreview, positionSeconds: number) {
+  return getPlainDateTimeMsAtMontageMs(sessionPreview.montagePreview, positionSeconds * 1000)!;
+}
+
+/** Opens the room with the session of the designs and a frame that has said `ready`. */
+async function openRoomWithFrame(
+  at = ROOM,
+  calls: Partial<Platform> = {},
+  sessionView: SessionView = PREVIEW_VIEW,
+  options: Parameters<typeof openApp>[3] = {},
+) {
+  const app = await openApp(
+    at,
+    PROJECT,
+    { getSession: async () => sessionView, ...SESSION_PREVIEW_STAND_INS, ...calls },
+    options,
+  );
+  const frameStandIn = putFrameStandIn();
+  await sayFromFrame(frameStandIn, { type: "ready" });
+  return { ...app, frameStandIn };
+}
+
+/** Puts a stand-in in the place of the frame's window, as happy-dom loads no page into it. */
+function putFrameStandIn(): FrameStandIn {
+  const frameStandIn: FrameStandIn = { postMessage: vi.fn(), location: { reload: vi.fn() } };
+  Object.defineProperty(getFrame(), "contentWindow", { value: frameStandIn, configurable: true });
+  return frameStandIn;
+}
+
+function getFrame() {
+  return document.querySelector<HTMLIFrameElement>("main iframe")!;
+}
+
+/** Lets the frame say something to the room, as its page would with `postMessage`. */
+async function sayFromFrame(frameStandIn: FrameStandIn, message: EmbeddedViewerToRoomMessage): Promise<void> {
+  await act(async () => {
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data: message,
+        origin: location.origin,
+        source: frameStandIn as unknown as MessageEventSource,
+      }),
+    );
+    await settle();
+  });
+}
+
+function getGapSwitch() {
+  return getLead().querySelector<HTMLInputElement>('input[role="switch"]')!;
+}
+
+function getLead() {
+  return document.querySelector("main header")!;
+}
+
+function getLeadLinks() {
+  return [...getLead().querySelectorAll("a")].map((link) => link.textContent);
+}
+function getHeadings() {
+  return [...document.querySelectorAll("main h2")].map((heading) => heading.textContent);
+}
+
+/** Lets the pictures be drawn without a canvas; what `fetch` answers is up to the test. */
+function putDrawingStandIns(): void {
+  vi.stubGlobal("createImageBitmap", async () => ({ width: 400, height: 300, close: () => {} }));
+  vi.stubGlobal("OffscreenCanvas", StandInOffscreenCanvas);
+}

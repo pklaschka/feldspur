@@ -9,7 +9,15 @@ import { defineErrors, type ErrorsOf, defineInputError } from "@feldspur/core/er
 import { normalizeOrcid, isOrcidChecksumValid, parsePeople, getProjectDataset } from "@feldspur/media/dataset";
 import type { ResearcherInput, ResearcherView } from "../shared/api.ts";
 import { clipShort, getInitials, getPersonShort } from "@feldspur/core/person-short";
-import { findDominantKind } from "./view-devices.ts";
+import { findDominantSourceKind } from "./view-devices.ts";
+
+/** A device as a session holds it, with what the list needs to group it. */
+interface CarriedDevice {
+  personId: string | null;
+  label: string;
+  sourceKind: SourceKind;
+  sessionTitle: string;
+}
 
 const E = defineErrors("main/researchers", {
   nameMissing: defineInputError(),
@@ -17,30 +25,6 @@ const E = defineErrors("main/researchers", {
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type ResearchersErrors = ErrorsOf<typeof E>;
-
-/**
- * Checks and tidies what was entered for a researcher.
- *
- * @returns The values as they are stored: trimmed, the short label filled from the name when left empty, the ORCID iD
- *   in four blocks.
- * @throws `nameMissing` without a name, `orcidInvalid` if the ORCID iD has the wrong form or check digit.
- */
-export function cleanResearcher(given: ResearcherInput): ResearcherInput {
-  const name = given.name.trim();
-  if (!name) throw E.nameMissing();
-  const typed = given.orcid.trim();
-  const orcid = typed ? normalizeOrcid(typed) : "";
-  if (orcid === null || (orcid && !isOrcidChecksumValid(orcid))) throw E.orcidInvalid({ given: typed });
-  return { name, short: clipShort(given.short.trim()) || getInitials(name), orcid, note: given.note.trim() };
-}
-
-/** A device as a session holds it, with what the list needs to group it. */
-interface CarriedDevice {
-  personId: string | null;
-  label: string;
-  kind: SourceKind;
-  sessionTitle: string;
-}
 
 /**
  * All researchers of the project in the order they were added, each with the devices they carried.
@@ -67,6 +51,22 @@ export function getResearchers(store: ProjectStore): ResearcherView[] {
   });
 }
 
+/**
+ * Checks and tidies what was entered for a researcher.
+ *
+ * @returns The values as they are stored: trimmed, the short label filled from the name when left empty, the ORCID iD
+ *   in four blocks.
+ * @throws `nameMissing` without a name, `orcidInvalid` if the ORCID iD has the wrong form or check digit.
+ */
+export function cleanResearcher(given: ResearcherInput): ResearcherInput {
+  const name = given.name.trim();
+  if (!name) throw E.nameMissing();
+  const typed = given.orcid.trim();
+  const orcid = typed ? normalizeOrcid(typed) : "";
+  if (orcid === null || (orcid && !isOrcidChecksumValid(orcid))) throw E.orcidInvalid({ given: typed });
+  return { name, short: clipShort(given.short.trim()) || getInitials(name), orcid, note: given.note.trim() };
+}
+
 /** The devices of all sessions, in the order of the sessions. */
 function getCarriedDevices(store: ProjectStore): CarriedDevice[] {
   return store.listSessions().flatMap((session) => {
@@ -74,7 +74,9 @@ function getCarriedDevices(store: ProjectStore): CarriedDevice[] {
     return store.listDevices(session.id).map((device) => ({
       personId: device.personId,
       label: device.label,
-      kind: findDominantKind(sources.filter((source) => source.deviceId === device.id).map((source) => source.kind)),
+      sourceKind: findDominantSourceKind(
+        sources.filter((source) => source.deviceId === device.id).map((source) => source.sourceKind),
+      ),
       sessionTitle: session.title,
     }));
   });
@@ -86,9 +88,9 @@ function getCarriedDevices(store: ProjectStore): CarriedDevice[] {
  */
 function groupDevices(devices: CarriedDevice[]): ResearcherView["devices"] {
   const groups = new Map<string, ResearcherView["devices"][number]>();
-  for (const { label, kind, sessionTitle } of devices) {
-    const key = JSON.stringify([label, kind]);
-    const group = groups.get(key) ?? { label, kind, sessions: [] };
+  for (const { label, sourceKind, sessionTitle } of devices) {
+    const key = JSON.stringify([label, sourceKind]);
+    const group = groups.get(key) ?? { label, sourceKind, sessions: [] };
     group.sessions.push(sessionTitle);
     groups.set(key, group);
   }

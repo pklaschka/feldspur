@@ -8,13 +8,13 @@ import { setDeviceOffsetByHand } from "../src/main/device-clock.ts";
 import { getChangeLogReasons } from "../src/main/stale-export-reasons.ts";
 import { addTranscriptLine } from "../src/main/recording-transcript.ts";
 
+/** The times of an export; which steps it holds says its number, whatever the clock said. */
+const LAST_EXPORT = { exportedAt: "2020-01-01T00:00:00Z", tookDurationMs: 0 } as ExportRecord;
+
 let store: ProjectStore;
 let sessionId: string;
 let sourceId: string;
 let deviceId: string;
-
-/** The times of an export; which steps it holds says its number, whatever the clock said. */
-const LAST_EXPORT = { exportedAt: "2020-01-01T00:00:00Z", tookDurationMs: 0 } as ExportRecord;
 
 beforeEach(() => {
   store = ProjectStore.open(":memory:");
@@ -26,17 +26,13 @@ beforeEach(() => {
     originalPath: "/x",
     sizeBytes: 1,
     metadata: {},
-    kind: "video",
+    sourceKind: "video",
     fileName: "C0001.MP4",
     sha256: "1".padStart(64, "0"),
     durationMs: 600_000,
   }).id;
   return () => store.close();
 });
-
-const record = <T>(label: string, work: () => T): T => store.history.record(label, work);
-const addLine = (text: string) =>
-  record("Zeile angelegt", () => addTranscriptLine(store, sourceId, { atMediaMs: 1_000, speaker: "", text }));
 
 describe("what changed since the last export", () => {
   /** Exports what is there, makes the change and reads the reasons. */
@@ -169,3 +165,11 @@ describe("what changed since the last export", () => {
     },
   );
 });
+
+function addLine(text: string) {
+  return record("Zeile angelegt", () => addTranscriptLine(store, sourceId, { atMediaMs: 1_000, speaker: "", text }));
+}
+
+function record<T>(label: string, work: () => T): T {
+  return store.history.record(label, work);
+}

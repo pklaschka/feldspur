@@ -24,11 +24,16 @@ const E = defineErrors("media/write-check", {
 /** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
 export type WriteCheckErrors = ErrorsOf<typeof E>;
 
-/** The error for a full drive, where no amount can be named. */
-export const createDiskFullError = () => E.diskFull();
-
 /** What ffmpeg reports about a full drive, on Linux and macOS and on Windows. */
 const TOOL_DISK_FULL_MESSAGE = /No space left on device|not enough space on the disk/i;
+
+/** The permission bits that let anyone write a file; Windows clears them all for a file marked read-only. */
+const WRITE_PERMISSION_BITS = 0o222;
+
+/** The error for a full drive, where no amount can be named. */
+export function createDiskFullError() {
+  return E.diskFull();
+}
 
 /**
  * Turns the known write errors (EBUSY/EPERM, ENOSPC, EACCES/EROFS, EISDIR) into an error with its own code, for which the
@@ -113,9 +118,6 @@ export async function ensureFolderWritable(folder: string): Promise<void> {
     await rm(probePath, { force: true, maxRetries: 3, retryDelay: 100 }).catch(() => {});
   }
 }
-
-/** The permission bits that let anyone write a file; Windows clears them all for a file marked read-only. */
-const WRITE_PERMISSION_BITS = 0o222;
 
 /**
  * Whether an error says that one existing file is write-protected: it lies there and could not even be opened. A file

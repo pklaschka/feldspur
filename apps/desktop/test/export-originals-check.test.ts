@@ -31,7 +31,7 @@ vi.mock("electron", () => ({
   ipcMain: { on: () => {}, handle: () => {} },
   powerSaveBlocker: (power.blocker = fakePowerSaveBlocker()),
 }));
-const { runSessionExport } = await import("../src/main/export.ts");
+const { runSessionExport } = await import("../src/main/session-export.ts");
 const { abortExport, isExportRunning } = await import("../src/main/export-run.ts");
 const { getExportSettings } = await import("../src/main/export-settings.ts");
 const { getExpectedOriginalStates } = await import("../src/main/originals.ts");
@@ -71,14 +71,14 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
       steps.push(exportRun.exportProgress);
       onStep();
     });
-    const settings = { ...WITHOUT_VIDEO, video: options.video ?? false };
+    const exportSettings = { ...WITHOUT_VIDEO, video: options.video ?? false };
     const { acceptOriginals } = options;
     const job = {
       store,
       webContents,
       sessionId,
       targetExportFolder,
-      sessionExportOptions: { exportSettings: settings, acceptOriginals },
+      sessionExportOptions: { exportSettings, acceptOriginals },
     };
     return { outcome: await runSessionExport(job), steps };
   };

@@ -68,7 +68,7 @@ export function createTestMarket() {
   const createSource = (
     id: string,
     label: string,
-    kind: Source["kind"],
+    sourceKind: Source["sourceKind"],
     deviceId: string,
     durationMs: number | null,
   ): Source => ({
@@ -76,7 +76,7 @@ export function createTestMarket() {
     sessionId: "s1",
     deviceId,
     label,
-    kind,
+    sourceKind,
     title: id,
     originalPath: `/feld/${id}`,
     fileName: id,
@@ -107,20 +107,20 @@ export function createTestMarket() {
   ];
   const createTimeEvidence = (
     sourceId: string,
-    kind: TimeEvidence["kind"],
+    evidenceKind: TimeEvidence["evidenceKind"],
     plainDateTimeMs: PlainDateTimeMs,
     unc: number,
     extra: Partial<TimeEvidence> = {},
   ): TimeEvidence => ({
-    id: `ev:${sourceId}:${kind}`,
+    id: `ev:${sourceId}:${evidenceKind}`,
     sourceId,
-    kind,
-    clock: kind === "manual" || kind === "spoken" ? "reference" : "device",
+    evidenceKind,
+    clock: evidenceKind === "manual" || evidenceKind === "spoken" ? "reference" : "device",
     atMediaMs: 0,
     plainDateTimeMs,
     epochMs: null,
     uncertaintyMs: unc,
-    detail: kind,
+    detail: evidenceKind,
     raw: "",
     enabled: true,
     ...extra,
@@ -156,7 +156,7 @@ export function createTestMarket() {
       frames: [{ sourceId: "Tagebuch_S01.jpg", scanPageIndex: 0, x: 0, y: 0, width: 1, height: 1 }],
       notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 12),
       lookbackMs: 7 * 60_000,
-      mode: "scan",
+      diaryEntryMode: "scan",
       shortText: "",
       fullText: "",
       ...CONTEXT_DEFAULTS,
@@ -167,7 +167,7 @@ export function createTestMarket() {
       frames: [{ sourceId: "Tagebuch_S02.jpg", scanPageIndex: 0, x: 0, y: 0, width: 1, height: 1 }],
       notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 25),
       lookbackMs: 8 * 60_000,
-      mode: "short",
+      diaryEntryMode: "short",
       shortText: "Käsestand",
       fullText: "",
       ...CONTEXT_DEFAULTS,
@@ -176,5 +176,6 @@ export function createTestMarket() {
   return { session, devices, sources, evidence, anchors, diaryEntries };
 }
 
-export const getPlainDateTimeMsAt = (hours: number, minutes: number, seconds = 0) =>
-  createPlainDateTimeMs(2026, 9, 14, hours, minutes, seconds);
+export function getPlainDateTimeMsAt(hours: number, minutes: number, seconds = 0) {
+  return createPlainDateTimeMs(2026, 9, 14, hours, minutes, seconds);
+}

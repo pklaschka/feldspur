@@ -20,9 +20,6 @@ export type MethodsNumbers = Pick<
   "title" | "date" | "material" | "expectedExportOutput" | "presentPersons"
 >;
 
-/** Section of the manual with the template text that explains what montage video and session transcript are. */
-export const METHODS_HANDBOOK_URL = "https://purl.archive.org/feldspur#sec-methodenteil";
-
 /** A finished table as text: heading, header row, rows, lines below it. Markdown, HTML and text are made from it. */
 export interface MethodsTable {
   caption: string;
@@ -32,7 +29,10 @@ export interface MethodsTable {
   footnotes: string[];
 }
 
-const KIND_TEXT: Record<SourceKind, string> = {
+/** Section of the manual with the template text that explains what montage video and session transcript are. */
+export const METHODS_HANDBOOK_URL = "https://purl.archive.org/feldspur#sec-methodenteil";
+
+const SOURCE_KIND_TEXT: Record<SourceKind, string> = {
   video: "Video",
   audio: "Audio",
   photo: "Fotos",
@@ -41,10 +41,10 @@ const KIND_TEXT: Record<SourceKind, string> = {
   gps: "GPS",
   other: "Sonstiges",
 };
-const KIND_ORDER = Object.keys(KIND_TEXT) as SourceKind[];
+const SOURCE_KIND_ORDER = Object.keys(SOURCE_KIND_TEXT) as SourceKind[];
 
 /** Time evidence in the order in which it appears in the cell; words as in the manual (“Zeitbeleg”). */
-const BASIS_TEXT: [MethodsBasis, string][] = [
+const PLACEMENT_BASIS_TEXT: [MethodsBasis, string][] = [
   ["metadata", "Metadaten"],
   ["filename", "Dateiname"],
   ["spoken", "angesagte Uhrzeit"],
@@ -57,6 +57,8 @@ const BASIS_TEXT: [MethodsBasis, string][] = [
   ["context", "Kontext, ohne Uhrzeit"],
   ["none", "ohne Uhrzeit"],
 ];
+
+const esc = escapeHtml;
 
 /** Duration always as h:mm:ss, so “4:10” cannot be read as hours or minutes. */
 export function formatHms(durationMs: number): string {
@@ -71,19 +73,22 @@ export function formatGermanDate(plainDateString: string): string {
 }
 
 /**
- * Combine rows from several sessions: per kind and device, with `byKind` only per kind. Devices are created per
+ * Combine rows from several sessions: per kind and device, with `bySourceKind` only per kind. Devices are created per
  * session; whether two days had the same device cannot be said, so the device is then dropped.
  */
-export function combineMaterial(sessions: MethodsNumbers[], options: { byKind?: boolean } = {}): MethodsMaterialRow[] {
+export function combineMaterial(
+  sessions: MethodsNumbers[],
+  options: { bySourceKind?: boolean } = {},
+): MethodsMaterialRow[] {
   const rows = new Map<string, MethodsMaterialRow>();
   for (const session of sessions) {
     for (const row of session.material) {
-      const key = options.byKind ? row.kind : `${row.kind}\n${row.device}`;
+      const key = options.bySourceKind ? row.sourceKind : `${row.sourceKind}\n${row.device}`;
       const sum = rows.get(key);
       if (!sum) {
         rows.set(key, {
           ...row,
-          device: options.byKind ? "" : row.device,
+          device: options.bySourceKind ? "" : row.device,
           basis: { ...row.basis },
           correctionsMs: [...row.correctionsMs],
         });
@@ -99,7 +104,9 @@ export function combineMaterial(sessions: MethodsNumbers[], options: { byKind?: 
     }
   }
   return [...rows.values()].sort(
-    (a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.device.localeCompare(b.device, "de"),
+    (a, b) =>
+      SOURCE_KIND_ORDER.indexOf(a.sourceKind) - SOURCE_KIND_ORDER.indexOf(b.sourceKind) ||
+      a.device.localeCompare(b.device, "de"),
   );
 }
 
@@ -108,12 +115,12 @@ export function combineMaterial(sessions: MethodsNumbers[], options: { byKind?: 
  * clock correction.
  */
 export function formatBasisText(row: MethodsMaterialRow): string {
-  const used = BASIS_TEXT.filter(([basis]) => row.basis[basis]);
+  const used = PLACEMENT_BASIS_TEXT.filter(([basis]) => row.basis[basis]);
   let text =
     used.length === 1
       ? used[0]![1]
       : used.map(([basis, label]) => `${label} (${row.basis[basis]})`).join(", ") ||
-        (row.kind === "diary" ? "notierte Uhrzeit" : "–");
+        (row.sourceKind === "diary" ? "notierte Uhrzeit" : "–");
   const corrections = [...row.correctionsMs].sort((a, b) => a - b);
   if (corrections.length === 1) text += `; Uhr um ${formatCorrection(corrections[0]!)} korrigiert`;
   else if (corrections.length > 1)
@@ -129,11 +136,11 @@ export function getMaterialTable(sessions: MethodsNumbers[]): MethodsTable {
   return {
     caption: `Eingang: Aufzeichnungen aus ${formatSessionsDateRange(sessions)}`,
     head: ["Eingang", ...(several ? [] : ["Gerät"]), "Anzahl", "Dauer (h:mm:ss)", "Zeitbeleg"],
-    rows: combineMaterial(sessions, { byKind: several }).map((row) => [
-      KIND_TEXT[row.kind],
+    rows: combineMaterial(sessions, { bySourceKind: several }).map((row) => [
+      SOURCE_KIND_TEXT[row.sourceKind],
       ...(several ? [] : [row.device || "–"]),
       countText(row),
-      row.kind === "audio" || row.kind === "video" ? formatHms(row.durationMs) : "–",
+      row.sourceKind === "audio" || row.sourceKind === "video" ? formatHms(row.durationMs) : "–",
       formatBasisText(row),
     ]),
     footnotes: getPresentPersonsFootnotes(sessions),
@@ -141,8 +148,9 @@ export function getMaterialTable(sessions: MethodsNumbers[]): MethodsTable {
 }
 
 /** Sessions from which something can be exported (at least one source with a time of day). */
-export const filterSessionsWithExport = <T extends MethodsNumbers>(sessions: T[]): T[] =>
-  sessions.filter((session) => session.expectedExportOutput.durationMs > 0);
+export function filterSessionsWithExport<T extends MethodsNumbers>(sessions: T[]): T[] {
+  return sessions.filter((session) => session.expectedExportOutput.durationMs > 0);
+}
 
 /** Output: per session the session transcript and, if it is exported too, the montage video. */
 export function getOutputTable(sessions: MethodsNumbers[]): MethodsTable {
@@ -191,8 +199,6 @@ export function formatMethodsMarkdown(tables: MethodsTable[], software: string):
   return [...blocks, software].join("\n\n") + "\n";
 }
 
-const esc = escapeHtml;
-
 /** Tables as HTML for the clipboard: Word, LibreOffice and Pages paste real tables from it. */
 export function formatMethodsHtml(tables: MethodsTable[], software: string): string {
   const cell = "border:1px solid #888;padding:3px 6px;text-align:left;vertical-align:top";
@@ -222,8 +228,6 @@ export function formatMethodsPlainText(tables: MethodsTable[], software: string)
   return [...blocks, software].join("\n\n") + "\n";
 }
 
-const pad = (value: number) => String(value).padStart(2, "0");
-
 /** “+0:42”, “−2:47”, from one hour “+1:00:00”. */
 function formatCorrection(correctionMs: number): string {
   const seconds = Math.round(Math.abs(correctionMs) / 1000);
@@ -233,12 +237,18 @@ function formatCorrection(correctionMs: number): string {
   return hours ? `${sign}${hours}:${pad(minutes)}:${pad(seconds % 60)}` : `${sign}${minutes}:${pad(seconds % 60)}`;
 }
 
-const count = (amount: number, one: string, many: string) => `${amount} ${amount === 1 ? one : many}`;
+function pad(value: number) {
+  return String(value).padStart(2, "0");
+}
 
 function countText(row: MethodsMaterialRow): string {
-  if (row.kind !== "diary" || row.diaryEntries === undefined) return String(row.files);
+  if (row.sourceKind !== "diary" || row.diaryEntries === undefined) return String(row.files);
   const diaryEntries = count(row.diaryEntries, "Eintrag", "Einträge");
   return row.files ? `${diaryEntries}, ${count(row.files, "Datei", "Dateien")}` : diaryEntries;
+}
+
+function count(amount: number, one: string, many: string) {
+  return `${amount} ${amount === 1 ? one : many}`;
 }
 
 /** “einem Einsatz (14.09.2026)” or “4 Einsätzen (14.09.2026 bis 17.09.2026)”. */
@@ -281,4 +291,6 @@ function getPresentPersonsFootnotes(sessions: MethodsNumbers[]): string[] {
   return presentShortsBySession.length ? [`Forschende im Feld: ${presentShortsBySession.join("; ")}`] : [];
 }
 
-const toMarkdownCell = (text: string) => text.replace(/\|/g, "\\|") || " ";
+function toMarkdownCell(text: string) {
+  return text.replace(/\|/g, "\\|") || " ";
+}

@@ -18,7 +18,7 @@ const sessionView = SESSION_VIEW;
 const NO_FILES: SessionView = { ...sessionView, sources: [], allDevices: [], devices: [] };
 const ROOM = `/session/${SESSION_ID}/material`;
 const TALLY = {
-  fileCountByKind: { video: 1, photo: 4 },
+  fileCountBySourceKind: { video: 1, photo: 4 },
   devices: 1,
   startPlainDateTimeMs: 37_142_000,
   endPlainDateTimeMs: 37_900_000,
@@ -35,17 +35,6 @@ const TAKEN: ImportResult = {
   otherDays: [],
   sessionView,
 };
-const createReadingProgress = (done: number, total: number): NonNullable<Collecting["progress"]> => ({
-  phase: "reading",
-  done,
-  total,
-  bytesDone: done * 100,
-  bytesTotal: total * 100,
-  path: "/Volumes/Feld/C0001.MP4",
-  reused: 0,
-  bytesReused: 0,
-  found: TALLY,
-});
 
 beforeEach(() => setLocale("de"));
 
@@ -57,7 +46,12 @@ describe("the message after collecting", () => {
   });
 
   it("leaves out the span when no file carries a time", () => {
-    const found = { ...TALLY, fileCountByKind: { diary: 2 }, startPlainDateTimeMs: null, endPlainDateTimeMs: null };
+    const found = {
+      ...TALLY,
+      fileCountBySourceKind: { diary: 2 },
+      startPlainDateTimeMs: null,
+      endPlainDateTimeMs: null,
+    };
     expect(formatCollectedText({ ...TAKEN, added: 2, found }, i18n)).toBe("Eingesammelt: 2 Tagebuchscans.");
   });
 
@@ -376,3 +370,17 @@ describe("collecting in the app", () => {
     expect(button("Dateien einsammeln…")?.disabled).toBe(false);
   });
 });
+
+function createReadingProgress(done: number, total: number): NonNullable<Collecting["progress"]> {
+  return {
+    phase: "reading",
+    done,
+    total,
+    bytesDone: done * 100,
+    bytesTotal: total * 100,
+    path: "/Volumes/Feld/C0001.MP4",
+    reused: 0,
+    bytesReused: 0,
+    found: TALLY,
+  };
+}

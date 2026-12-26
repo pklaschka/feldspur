@@ -19,12 +19,6 @@ const CLOCK_WORD_PLACES = {
 } as const satisfies Record<string, { clockWord: string; plainTimePattern: RegExp }>;
 type ClockWordPlace = keyof typeof CLOCK_WORD_PLACES;
 
-/** “Uhr” behind the times of day. Only for text Feldspur wrote itself: what people wrote stays as it is. */
-export function toTextWithClockWord(text: string, place: ClockWordPlace): string {
-  const { clockWord, plainTimePattern } = CLOCK_WORD_PLACES[place];
-  return text.replace(plainTimePattern, `$&${clockWord}`);
-}
-
 /**
  * Where Feldspur itself writes times of day into the text of a line, per kind of line. The text also holds what people wrote
  * (file names, notes, reasons), so each pattern names the words around the time.
@@ -39,6 +33,16 @@ const PLAIN_TIMES_IN_TEXT_PATTERN: Partial<Record<SessionTranscriptEntry["kind"]
   start: /Zeit: (?:Geprüft: Lage passt \(vorher )*Entschieden: [^(\n]*\(\d{2}:\d{2}:\d{2}(?=\)\.)/,
 };
 
+/** The times at the end of a context item's details: “ · notiert 13:05 · erwähnt um 10:24, 10:30”. */
+const PLAIN_TIMES_IN_CONTEXT_DETAILS_PATTERN =
+  /(?: · notiert \d{2}:\d{2})?(?: · erwähnt um \d{2}:\d{2}(?:, \d{2}:\d{2})*)?$/;
+
+/** “Uhr” behind the times of day. Only for text Feldspur wrote itself: what people wrote stays as it is. */
+export function toTextWithClockWord(text: string, place: ClockWordPlace): string {
+  const { clockWord, plainTimePattern } = CLOCK_WORD_PLACES[place];
+  return text.replace(plainTimePattern, `$&${clockWord}`);
+}
+
 /** The text of a line with “Uhr” behind the times of day that Feldspur wrote into it. */
 export function toLineTextWithClockWord(
   { kind: sessionTranscriptKind, body }: Pick<SessionTranscriptEntry, "kind" | "body">,
@@ -50,12 +54,9 @@ export function toLineTextWithClockWord(
     : body;
 }
 
-/** The times at the end of a context item's details: “ · notiert 13:05 · erwähnt um 10:24, 10:30”. */
-const PLAIN_TIMES_IN_CONTEXT_DETAILS_PATTERN =
-  /(?: · notiert \d{2}:\d{2})?(?: · erwähnt um \d{2}:\d{2}(?:, \d{2}:\d{2})*)?$/;
-
 /** The details of a context item (`SessionTranscriptContext.details`) with “Uhr” behind the times of day at its end. */
-export const toContextDetailsWithClockWord = (details: string, place: ClockWordPlace): string =>
-  details.replace(PLAIN_TIMES_IN_CONTEXT_DETAILS_PATTERN, (plainTimesText) =>
+export function toContextDetailsWithClockWord(details: string, place: ClockWordPlace): string {
+  return details.replace(PLAIN_TIMES_IN_CONTEXT_DETAILS_PATTERN, (plainTimesText) =>
     toTextWithClockWord(plainTimesText, place),
   );
+}

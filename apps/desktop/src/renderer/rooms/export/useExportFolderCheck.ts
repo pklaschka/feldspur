@@ -18,6 +18,9 @@ import {
 } from "../../platform/index.ts";
 import { showToast } from "../../ui/index.ts";
 
+/** By folder: takes the message about its last check away again; does nothing once that is closed. */
+const dismissCheckedToastByFolder = new Map<string, () => void>();
+
 /**
  * The check of an export folder as the room follows it.
  *
@@ -37,13 +40,6 @@ export function useExportFolderCheck() {
     },
   };
 }
-
-/** How many files of a checked folder differ from its checksum list: changed or missing. */
-export const countDeviatingFiles = (folderCheck: FolderCheck) =>
-  folderCheck.changedFileNames.length + folderCheck.missingFileNames.length;
-
-/** By folder: takes the message about its last check away again; does nothing once that is closed. */
-const dismissCheckedToastByFolder = new Map<string, () => void>();
 
 /**
  * The function that starts the check of an export folder, for the room and for the command “Prüfsummen einer Ausgabe prüfen…”, which
@@ -95,6 +91,11 @@ export function useStartExportFolderCheckFunction() {
   };
 }
 
+/** How many files of a checked folder differ from its checksum list: changed or missing. */
+export function countDeviatingFiles(folderCheck: FolderCheck) {
+  return folderCheck.changedFileNames.length + folderCheck.missingFileNames.length;
+}
+
 /**
  * The message after a check ended while the person was at another place: “Ordner geprüft: alle 8 Dateien unverändert.”
  * or how many differ, with “Ansehen”. It stays until it is closed or the same folder has been
@@ -139,4 +140,6 @@ function showCheckedToast(folderCheck: FolderCheck, i18n: I18n, onShow: () => vo
 }
 
 /** The address of a room “Ausgabe”; there a result always opens as a dialog. */
-const isExportRoomPathname = (pathname: string) => /^\/session\/[^/]+\/export\/?$/.test(pathname);
+function isExportRoomPathname(pathname: string) {
+  return /^\/session\/[^/]+\/export\/?$/.test(pathname);
+}

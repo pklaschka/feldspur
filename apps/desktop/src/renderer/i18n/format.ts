@@ -6,6 +6,26 @@ import type { I18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
 
+/** How `formatDurationDigits` writes fractions of a second. */
+export interface DurationFractionOptions {
+  /** How many digits follow the seconds: 1 writes tenths (“2:47,3”). */
+  fractionDigits: number;
+  /** The UI language (`i18n.locale`); it decides the decimal sign. */
+  locale: string;
+}
+
+/** How `formatSecondsDigits` writes the number: its decimals and whether it carries a sign. */
+type SecondsDigitsOptions = Pick<
+  Intl.NumberFormatOptions,
+  "minimumFractionDigits" | "maximumFractionDigits" | "signDisplay"
+>;
+
+/** From this size on an export is given in GB. */
+const SMALLEST_EXPORT_IN_GIGABYTES = 1e8;
+
+/** How many short labels a list names before it stops with “…”: a row of the list “Offen” stays one line. */
+const MAX_NAMED_LABELS = 3;
+
 /**
  * The language tag `Intl` formats with: British English for English, so the day comes before the month as in German
  * and times read 14:02, not 02:02 PM.
@@ -94,15 +114,6 @@ export function formatBytes(bytes: number, locale: string): string {
   );
 }
 
-/** How `formatSecondsDigits` writes the number: its decimals and whether it carries a sign. */
-type SecondsDigitsOptions = Pick<
-  Intl.NumberFormatOptions,
-  "minimumFractionDigits" | "maximumFractionDigits" | "signDisplay"
->;
-
-/** From this size on an export is given in GB. */
-const SMALLEST_EXPORT_IN_GIGABYTES = 1e8;
-
 /**
  * The estimated size of an export, which is mostly its montage video: in GB also below one (“0,6 GB” in German, “0.6
  * GB” in English), so that sessions and quality levels compare at a glance; only small ones as `formatBytes` writes
@@ -130,14 +141,6 @@ export function formatExportSize(bytes: number, locale: string): string {
 export function formatSecondsDigits(durationMs: number, locale: string, options: SecondsDigitsOptions = {}): string {
   const seconds = Temporal.Duration.from({ milliseconds: Math.round(durationMs) }).total("seconds");
   return new Intl.NumberFormat(toIntlLocale(locale), options).format(seconds);
-}
-
-/** How `formatDurationDigits` writes fractions of a second. */
-export interface DurationFractionOptions {
-  /** How many digits follow the seconds: 1 writes tenths (“2:47,3”). */
-  fractionDigits: number;
-  /** The UI language (`i18n.locale`); it decides the decimal sign. */
-  locale: string;
 }
 
 /**
@@ -229,9 +232,6 @@ export function formatDurationShort(durationMs: number, locale: string): string 
   return new Intl.DurationFormat(toIntlLocale(locale), { style: "short" }).format(parts);
 }
 
-/** How many short labels a list names before it stops with “…”: a row of the list “Offen” stays one line. */
-const MAX_NAMED_LABELS = 3;
-
 /**
  * Formats short labels of files as a list in the UI language: “V-04 und V-05”, “V-01, V-02 und V-03” (“V-04 and
  * V-05” in English). More than three are cut after the third with “…”.
@@ -251,15 +251,21 @@ export function formatLabelList(labels: readonly string[], locale: string): stri
  * @param largestUnit The largest unit that counts on: hours keep counting past 24 with `"hour"`.
  */
 // union: the two largest units of `Temporal.Duration.round` the formats here count up to
-const toDurationParts = (durationMs: number, largestUnit: "day" | "hour") =>
-  Temporal.Duration.from({ milliseconds: Math.abs(durationMs) }).round({ largestUnit, smallestUnit: "second" });
+function toDurationParts(durationMs: number, largestUnit: "day" | "hour") {
+  return Temporal.Duration.from({ milliseconds: Math.abs(durationMs) }).round({ largestUnit, smallestUnit: "second" });
+}
 
 /** Hours, minutes and seconds as a clock shows them: “13:02”, or “2:29:00” from one hour on. */
-const formatClockDigits = ({ hours, minutes, seconds }: Temporal.Duration) =>
-  hours > 0 ? `${hours}:${padTwoDigits(minutes)}:${padTwoDigits(seconds)}` : `${minutes}:${padTwoDigits(seconds)}`;
+function formatClockDigits({ hours, minutes, seconds }: Temporal.Duration) {
+  return hours > 0
+    ? `${hours}:${padTwoDigits(minutes)}:${padTwoDigits(seconds)}`
+    : `${minutes}:${padTwoDigits(seconds)}`;
+}
 
 /** Two digits: 4 → “04”. */
-const padTwoDigits = (value: number) => String(value).padStart(2, "0");
+function padTwoDigits(value: number) {
+  return String(value).padStart(2, "0");
+}
 
 /** Puts the unit behind the digits of a duration: hours when they count hours, minutes otherwise. */
 function formatWithUnit(durationDigits: string, isHours: boolean, i18n: I18n): string {

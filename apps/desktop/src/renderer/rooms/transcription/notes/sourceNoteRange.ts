@@ -13,31 +13,14 @@ import { getPlainDateTimeMsAtMediaMs, toHourMinutePlainTimeString } from "../../
  */
 export type SourceNoteRange = Pick<SourceNoteView, "fromMediaMs" | "toMediaMs">;
 
-/** The range of a note on the whole file. */
-export const WHOLE_FILE_RANGE: SourceNoteRange = { fromMediaMs: null, toMediaMs: null };
-
-/** “Von: hier”: the range with this point as its start; if its end lies before it, the two change places. */
-export function getSourceNoteRangeWithStart(sourceNoteRange: SourceNoteRange, atMediaMs: number): SourceNoteRange {
-  return sourceNoteRange.toMediaMs === null
-    ? { fromMediaMs: atMediaMs, toMediaMs: null }
-    : createSourceNoteRange(atMediaMs, sourceNoteRange.toMediaMs);
-}
-
-/**
- * “Bis: hier”: the range with this point as its end; if its start lies after it, the two change places. Without a start
- * the point becomes the start.
- */
-export function getSourceNoteRangeWithEnd(sourceNoteRange: SourceNoteRange, atMediaMs: number): SourceNoteRange {
-  return sourceNoteRange.fromMediaMs === null
-    ? { fromMediaMs: atMediaMs, toMediaMs: null }
-    : createSourceNoteRange(sourceNoteRange.fromMediaMs, atMediaMs);
-}
-
 /** The two ends of a range in words; `null` for an end that is not set. */
 export interface SourceNoteRangeTexts {
   from: string | null;
   to: string | null;
 }
+
+/** The range of a note on the whole file. */
+export const WHOLE_FILE_RANGE: SourceNoteRange = { fromMediaMs: null, toMediaMs: null };
 
 /**
  * How the ends of a range read: as times of day (“10:47”) for a recording that lies on the time axis, otherwise as
@@ -56,6 +39,23 @@ export function formatSourceNoteRange(
   const to = format(toMediaMs, toHourMinutePlainTimeString);
   if (from === null || from !== to) return { from, to };
   return { from: format(fromMediaMs, toPlainTimeString), to: format(toMediaMs, toPlainTimeString) };
+}
+
+/** “Von: hier”: the range with this point as its start; if its end lies before it, the two change places. */
+export function getSourceNoteRangeWithStart(sourceNoteRange: SourceNoteRange, atMediaMs: number): SourceNoteRange {
+  return sourceNoteRange.toMediaMs === null
+    ? { fromMediaMs: atMediaMs, toMediaMs: null }
+    : createSourceNoteRange(atMediaMs, sourceNoteRange.toMediaMs);
+}
+
+/**
+ * “Bis: hier”: the range with this point as its end; if its start lies after it, the two change places. Without a start
+ * the point becomes the start.
+ */
+export function getSourceNoteRangeWithEnd(sourceNoteRange: SourceNoteRange, atMediaMs: number): SourceNoteRange {
+  return sourceNoteRange.fromMediaMs === null
+    ? { fromMediaMs: atMediaMs, toMediaMs: null }
+    : createSourceNoteRange(sourceNoteRange.fromMediaMs, atMediaMs);
 }
 
 /**

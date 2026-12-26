@@ -83,33 +83,6 @@ describe("playhead of the montage player", () => {
   });
 });
 
-const createMontagePreviewMedia = (
-  sourceId: string,
-  kind: MontagePreviewMedia["kind"],
-  fromMediaMs: number,
-): MontagePreviewMedia => ({
-  sourceId,
-  fromMediaMs,
-  label: sourceId.toUpperCase(),
-  fileName: `${sourceId}.${kind === "video" ? "mp4" : "wav"}`,
-  kind,
-});
-const createShot = (
-  fromMontageMs: number,
-  toMontageMs: number,
-  shot: Partial<MontagePreviewShot>,
-): MontagePreviewShot => ({
-  fromMontageMs,
-  toMontageMs,
-  kind: "gap",
-  startPlainDateTimeMs: Date.UTC(2026, 8, 14, 10) + fromMontageMs,
-  title: "",
-  body: "",
-  videos: [],
-  audios: [],
-  ...shot,
-});
-
 const RECORDER = createMontagePreviewMedia("a1", "audio", 0);
 /**
  * Ten seconds of the recorder alone, then twenty with the tripod camera (which sounds too), a card of three seconds,
@@ -164,3 +137,30 @@ describe("what the montage plays at a position", () => {
     expect(getMontageMomentAt(emptyMontagePreview, 0)).toEqual({ shotIndex: -1, videos: [], sounds: [] });
   });
 });
+
+function createMontagePreviewMedia(
+  sourceId: string,
+  kind: MontagePreviewMedia["sourceKind"],
+  fromMediaMs: number,
+): MontagePreviewMedia {
+  return {
+    sourceId,
+    fromMediaMs,
+    label: sourceId.toUpperCase(),
+    fileName: `${sourceId}.${kind === "video" ? "mp4" : "wav"}`,
+    sourceKind: kind,
+  };
+}
+function createShot(fromMontageMs: number, toMontageMs: number, shot: Partial<MontagePreviewShot>): MontagePreviewShot {
+  return {
+    fromMontageMs,
+    toMontageMs,
+    kind: "gap",
+    startPlainDateTimeMs: Date.UTC(2026, 8, 14, 10) + fromMontageMs,
+    title: "",
+    body: "",
+    videos: [],
+    audios: [],
+    ...shot,
+  };
+}

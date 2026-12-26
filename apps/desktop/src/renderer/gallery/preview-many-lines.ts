@@ -7,6 +7,12 @@ import { toPlainTimeString } from "@feldspur/core/time";
 import { formatHms } from "@feldspur/media/methods-table";
 import type { SessionPreview } from "../../shared/api.ts";
 
+/** The place of an added line: how far behind the line before the gap it stands, and its number among the added ones. */
+interface AddedLinePlace {
+  addedIndex: number;
+  offsetDurationMs: number;
+}
+
 /** What the added lines say, in turn; made up. The search finds “Stand” in two of every five. */
 const MADE_UP_SENTENCES = [
   "Der Stand daneben ist heute leer geblieben.",
@@ -70,12 +76,6 @@ function findWidestGap(sessionPreview: SessionPreview): { beforeIndex: number; a
       widestGap = { beforeIndex: sessionTranscriptEntryIndex, afterIndex: sessionTranscriptEntryIndex + 1, durationMs };
   });
   return widestGap;
-}
-
-/** The place of an added line: how far behind the line before the gap it stands, and its number among the added ones. */
-interface AddedLinePlace {
-  addedIndex: number;
-  offsetDurationMs: number;
 }
 
 /** An added line: the line before the gap once more, with the time, speaker and sentence of its own place. */

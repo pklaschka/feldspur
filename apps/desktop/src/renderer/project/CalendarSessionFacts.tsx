@@ -59,10 +59,6 @@ export function CalendarSessionFacts(props: { session: OverviewSession }) {
   );
 }
 
-/** Where a link to one of the session's rooms leads. */
-const getRoomLinkTarget = (sessionId: string, room: string) =>
-  ({ to: "/session/$sessionId/$room", params: { sessionId, room } }) as const;
-
 /**
  * What in a session needs a look on its time axis, as badges (clocks not synced, sources far from the date), followed
  * by the link to the time axis; nothing when all is well.
@@ -131,4 +127,9 @@ function ExportStateBadge(props: { session: OverviewSession }) {
         </Badge>
       );
   }
+}
+
+/** Where a link to one of the session's rooms leads. */
+function getRoomLinkTarget(sessionId: string, room: string) {
+  return { to: "/session/$sessionId/$room", params: { sessionId, room } } as const;
 }

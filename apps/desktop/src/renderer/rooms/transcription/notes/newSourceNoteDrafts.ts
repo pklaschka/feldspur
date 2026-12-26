@@ -11,10 +11,6 @@ export interface SourceNoteDraft extends SourceNoteRange {
   text: string;
 }
 
-/** Whether two drafts have the same text and the same range. */
-export const isSameSourceNoteDraft = (one: SourceNoteDraft, other: SourceNoteDraft): boolean =>
-  one.text === other.text && one.fromMediaMs === other.fromMediaMs && one.toMediaMs === other.toMediaMs;
-
 /** The new notes being written. */
 interface NewSourceNoteDraftsState {
   /** The draft by the recording's id; no entry: no new note is open there. */
@@ -82,3 +78,8 @@ export const newSourceNoteDrafts = createRoomStore<NewSourceNoteDraftsState, New
 askBeforeLosingText(() =>
   Object.values(newSourceNoteDrafts.get().draftBySourceId).some((draft) => draft.text.trim() !== ""),
 );
+
+/** Whether two drafts have the same text and the same range. */
+export function isSameSourceNoteDraft(one: SourceNoteDraft, other: SourceNoteDraft): boolean {
+  return one.text === other.text && one.fromMediaMs === other.fromMediaMs && one.toMediaMs === other.toMediaMs;
+}

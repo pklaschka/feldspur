@@ -15,9 +15,6 @@ import { PeopleField } from "./PeopleField.tsx";
 import { useResearchers } from "./useResearchers.ts";
 import styles from "./DatasetFields.module.css";
 
-/** The name of one field of the dataset details. */
-type DatasetKey = keyof DatasetInfo;
-
 /** Properties of `DatasetFields`. */
 export interface DatasetFieldsProps {
   /** The details in the form, as typed. */
@@ -31,6 +28,17 @@ export interface DatasetFieldsProps {
   projectDataset?: DatasetInfo;
   /** Suggestion for the title as long as none is entered (the name of the project). */
   titleSuggestion?: string;
+}
+
+/** The name of one field of the dataset details. */
+type DatasetKey = keyof DatasetInfo;
+
+/** What each group of fields needs: the details as typed, the project's entries for the placeholders, and the setter. */
+interface DatasetGroupProps {
+  dataset: DatasetInfo;
+  /** The project's entries in a session's details, empty for the project itself. */
+  inheritedDataset: DatasetInfo;
+  onFieldChange: (datasetKey: DatasetKey, text: string, isComplete?: boolean) => void;
 }
 
 /**
@@ -60,14 +68,6 @@ export function DatasetFields(props: DatasetFieldsProps) {
 /** Whether two sets of details say the same once blanks and empty fields are gone. */
 export function isSameDataset(datasetA: DatasetInfo, datasetB: DatasetInfo): boolean {
   return JSON.stringify(cleanDataset(datasetA)) === JSON.stringify(cleanDataset(datasetB));
-}
-
-/** What each group of fields needs: the details as typed, the project's entries for the placeholders, and the setter. */
-interface DatasetGroupProps {
-  dataset: DatasetInfo;
-  /** The project's entries in a session's details, empty for the project itself. */
-  inheritedDataset: DatasetInfo;
-  onFieldChange: (datasetKey: DatasetKey, text: string, isComplete?: boolean) => void;
 }
 
 /**

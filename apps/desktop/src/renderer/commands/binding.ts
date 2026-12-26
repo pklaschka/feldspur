@@ -17,13 +17,16 @@ import { isActive, runCommand } from "./active.ts";
 import { getKeysOn, type Command, type KeyPlatform } from "./define.ts";
 import { hideTooltipOnEscape } from "./overlays.ts";
 
+/** Labels of the system layout (key by position to character), `null` while not loaded. */
+export type LayoutMap = ReadonlyMap<string, string> | null;
+
+/** A menu has keys of its own while the focus is in it. */
+const MENU_SELECTOR = "[role='menu']";
+
 /** The system the app runs on; determines what `Mod` means and what keys are called. */
 export function getCurrentPlatform(): KeyPlatform {
   return detectPlatform() === "mac" ? "mac" : detectPlatform() === "windows" ? "windows" : "linux";
 }
-
-/** A menu has keys of its own while the focus is in it. */
-const MENU_SELECTOR = "[role='menu']";
 
 /**
  * Binds all command keys to the window and returns the function for unbinding. Every registered command is bound, even
@@ -55,9 +58,6 @@ export function bindKeys(commands: readonly Command[], platform: KeyPlatform = g
     for (const handle of handles) handle.unregister();
   };
 }
-
-/** Labels of the system layout (key by position to character), `null` while not loaded. */
-export type LayoutMap = ReadonlyMap<string, string> | null;
 
 /** Loads the system's layout and reports changes; shaped for `useSyncExternalStore`. */
 export function subscribeLayout(listener: () => void): () => void {

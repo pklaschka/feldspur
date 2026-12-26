@@ -1,62 +1,12 @@
-/**
- * The saves of an image description's draft: what is sent to the project and when, and what happens to a text that has
- * not arrived when the sheet is left.
- */
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useEffectEvent, type RefObject } from "react";
 import type { SourceView } from "../../../../shared/api.ts";
 import { formatErrorLine } from "../../../errors/index.ts";
-import { usePlatform, useSaveBeforeWindowCloses } from "../../../platform/index.ts";
+import { useSaveBeforeWindowCloses } from "../../../platform/index.ts";
 import { showToast } from "../../../ui/index.ts";
-import type { SessionSaveQueue } from "../diary/useSessionSaveQueue.ts";
 import { useShowSubjectFunction } from "../useShowSubjectFunction.ts";
+import { isImageDescriptionDraftUnsaved, type ImageDescriptionDraftMemory } from "./imageDescriptionDraftMemory.ts";
 import { findUnsavedImageDescriptionDraft, unsavedImageDescriptionDrafts } from "./unsavedImageDescriptionDrafts.ts";
-
-/** What the field keeps outside rendering about its draft and the project. */
-export interface ImageDescriptionDraftMemory {
-  /** The draft as the handlers left it, for saves that run later or while the sheet is being left. */
-  draft: string;
-  /** What the project holds as far as the field knows: what it opened with, sent, or was told from elsewhere. */
-  savedText: string;
-  /** Why the last save failed; `null` while none did. */
-  lastError: unknown;
-  /** The timer of the pause after the last key press. */
-  pauseTimer: ReturnType<typeof setTimeout> | undefined;
-}
-
-/**
- * Gives the function that saves the draft now, through the queue of the field.
- *
- * @param markAllSent Called with the draft a save is about to send.
- */
-export function useSaveImageDescriptionFunction(
-  imageId: string,
-  memoryRef: RefObject<ImageDescriptionDraftMemory>,
-  saveQueue: SessionSaveQueue,
-  markAllSent: (sentDraft: string) => void,
-): () => Promise<boolean> {
-  const platform = usePlatform();
-  return () => {
-    clearTimeout(memoryRef.current.pauseTimer);
-    return saveQueue.run(async () => {
-      const memory = memoryRef.current;
-      const hasChange = isUnsaved(memory);
-      const text = memory.draft.trim();
-      markAllSent(memory.draft);
-      if (!hasChange) return null;
-      const previousSavedText = memory.savedText;
-      // Before the reply: the session's view may arrive first, and is then known as the field's own save.
-      memory.savedText = text;
-      try {
-        return await platform.setImageDescription(imageId, text);
-      } catch (error) {
-        memory.savedText = previousSavedText;
-        memory.lastError = error;
-        throw error;
-      }
-    });
-  };
-}
 
 /**
  * Saves on the way out what the project does not hold yet. The draft is kept meanwhile
@@ -75,7 +25,7 @@ export function useSavingImageDescriptionOnLeaving(
   // Saves what is not saved yet. The draft is kept until that worked; if it fails, a message leads back to the photo.
   const saveOnLeaving = useEffectEvent(async () => {
     const memory = memoryRef.current;
-    if (!isUnsaved(memory)) return forgetKeptDraft();
+    if (!isImageDescriptionDraftUnsaved(memory)) return forgetKeptDraft();
     const unsavedDraft = { draft: memory.draft, savedText: memory.savedText };
     unsavedImageDescriptionDrafts.send({ type: "keepDraft", sourceId, unsavedDraft });
     if (await saveNow()) return forgetKeptDraft();
@@ -97,9 +47,6 @@ export function useSavingImageDescriptionOnLeaving(
     return () => void saveOnLeaving();
   }, []);
 }
-
-/** Whether the project does not hold the draft yet. Blanks at its ends do not count, the project drops them. */
-const isUnsaved = ({ draft, savedText }: ImageDescriptionDraftMemory) => draft.trim() !== savedText;
 
 /** Says that a description did not arrive after its sheet was left, with the way back to it: the sheet still has it. */
 function useShowNotSavedToastFunction(sessionId: string, image: SourceView): (error: unknown) => void {

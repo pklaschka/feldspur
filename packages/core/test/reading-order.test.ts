@@ -5,24 +5,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { compareShortLabels, getDiaryEntriesInReadingOrder, getDiaryScansInListOrder } from "../src/reading-order.ts";
 
-const createScan = (id: string, label: string, mainImageId: string | null = null) => ({
-  id,
-  label,
-  kind: "diary" as const,
-  mainImageId,
-});
-
-const createDiaryEntry = (
-  name: string,
-  sourceId: string | null,
-  place: { scanPageIndex?: number; x?: number; y?: number } = {},
-) => ({
-  name,
-  frames: sourceId
-    ? [{ sourceId, scanPageIndex: place.scanPageIndex ?? 0, x: place.x ?? 0, y: place.y ?? 0, width: 0.4, height: 0.1 }]
-    : [],
-});
-
 describe("Short labels", () => {
   it.each`
     before    | after
@@ -71,3 +53,34 @@ describe("Diary entries in reading order", () => {
     expect(ordered.map((diaryEntry) => diaryEntry.name)).toEqual(["first", "second"]);
   });
 });
+
+function createScan(id: string, label: string, mainImageId: string | null = null) {
+  return {
+    id,
+    label,
+    sourceKind: "diary" as const,
+    mainImageId,
+  };
+}
+
+function createDiaryEntry(
+  name: string,
+  sourceId: string | null,
+  place: { scanPageIndex?: number; x?: number; y?: number } = {},
+) {
+  return {
+    name,
+    frames: sourceId
+      ? [
+          {
+            sourceId,
+            scanPageIndex: place.scanPageIndex ?? 0,
+            x: place.x ?? 0,
+            y: place.y ?? 0,
+            width: 0.4,
+            height: 0.1,
+          },
+        ]
+      : [],
+  };
+}

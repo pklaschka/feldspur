@@ -13,6 +13,14 @@ import { getViewerScript } from "../../../packages/media/src/viewer/html.ts";
 import type { Mp4AudioInfo, Mp4AudioTrack } from "../../../packages/media/src/viewer/mp4-audio.ts";
 import { stubHighlights } from "./stand-in-highlights.ts";
 
+interface ViewerWindow {
+  feldspur: {
+    state: { knownHandle: unknown };
+    grant: (file: File, handle: null) => Promise<boolean>;
+    setTrackControl: (mode: "mix" | "free") => void;
+  };
+}
+
 const AUDIO_TRACK: Mp4AudioTrack = {
   index: 0,
   trackId: 2,
@@ -27,63 +35,7 @@ const AUDIO_TRACK: Mp4AudioTrack = {
   durations: new Float64Array(),
 };
 
-/** Shows the page of a montage with one device and grants access to a video with this comment and length. */
-function grantVideo(comment: string, durationSeconds = 60): Promise<boolean> {
-  showPage({ durationSeconds, trackCount: 3, comment, audio: [AUDIO_TRACK, AUDIO_TRACK] });
-  return getViewer().grant(new File([], "Markt.mp4"), null);
-}
-
-interface ViewerWindow {
-  feldspur: {
-    state: { knownHandle: unknown };
-    grant: (file: File, handle: null) => Promise<boolean>;
-    setTrackControl: (mode: "mix" | "free") => void;
-  };
-}
-const getViewer = () => (window as unknown as ViewerWindow).feldspur;
-
-/**
- * Starts the script of the page for a montage of one minute with an audio track for each device after the mix.
- *
- * @param info What the script reads from the video file.
- * @param prepareVideo Changes the page's `<video>` before the script starts.
- */
-function showPage(info: Mp4AudioInfo, prepareVideo: (video: HTMLVideoElement) => void = () => {}): void {
-  const deviceNames = info.audio.slice(1).map((_, deviceIndex) => `Gerät ${deviceIndex + 1}`);
-  document.body.innerHTML = getPageHtml();
-  const viewerDataElement = document.getElementById("feldspur-daten")!;
-  const viewerData = JSON.parse(viewerDataElement.textContent) as Record<string, unknown>;
-  Object.assign(viewerData, {
-    montageId: "FS-AAAA-BBBB-CCCC",
-    durationMs: 60_000,
-    audio: ["Mischung aller Geräte", ...deviceNames],
-    lanes: deviceNames.map((title, deviceIndex) => ({
-      title,
-      kind: "audio",
-      ref: false,
-      audio: deviceIndex + 1,
-      clips: [],
-    })),
-  });
-  viewerDataElement.textContent = JSON.stringify(viewerData);
-  prepareVideo(document.querySelector("video")!);
-  runViewer(() => Promise.resolve(info));
-}
-
-/** The page of an exported HTML file in the document, from a session without material. */
-function getPageHtml(): string {
-  const store = ProjectStore.open(":memory:");
-  const sessionId = store.addSession({ title: "Test", date: "2026-09-14" }).id;
-  const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode: "realtime" });
-  store.close();
-  return getViewerParts(sessionTranscript, { mediaFileName: "Wochenmarkt.mp4", stills: new Map() }).body;
-}
-
-const getText = (id: string) => document.getElementById(id)!.textContent;
-const getToastText = () =>
-  document.getElementById("toast")!.classList.contains("show") ? getText("toast").replaceAll("\u00a0", " ") : "";
-const clickSolo = (deviceIndex: number) =>
-  document.querySelector<HTMLElement>(`.lane[data-lane="${deviceIndex}"] .solo`)!.click();
+const SAMPLE_RATE = 48_000;
 
 beforeEach(() => {
   stubHighlights();
@@ -192,7 +144,6 @@ describe("Viewer: a video the browser remembers (“Erneut freigeben”)", () =>
   });
 });
 
-const SAMPLE_RATE = 48_000;
 /** A minute of audio in packets of half a second. */
 const PLAYABLE_TRACK: Mp4AudioTrack = {
   ...AUDIO_TRACK,
@@ -217,93 +168,6 @@ class WebKitAudioData {
   close() {
     this.timestamp = 0;
   }
-}
-
-/**
- * Stands in for the decoder and the audio output of a browser.
- *
- * @param canDecode Whether the decoder gives anything back.
- * @param canPlay Whether what is started reaches the output.
- * @returns The clock of the output, and where in it the sources were started, each with the second of its buffer.
- */
-function stubSoundOutput({ canDecode = true, canPlay = true } = {}) {
-  const output = { currentTime: 100, starts: [] as { when: number; offset: number }[] };
-  vi.stubGlobal(
-    "AudioDecoder",
-    class {
-      static isConfigSupported = () => Promise.resolve({ supported: true });
-      state = "configured";
-      private readonly callbacks: { output: (audioData: WebKitAudioData) => void };
-      constructor(callbacks: { output: (audioData: WebKitAudioData) => void }) {
-        this.callbacks = callbacks;
-      }
-      configure() {}
-      decode({ timestamp }: { timestamp: number }) {
-        if (canDecode) this.callbacks.output(new WebKitAudioData(timestamp));
-      }
-      flush = () => Promise.resolve();
-      close() {
-        this.state = "closed";
-      }
-    },
-  );
-  vi.stubGlobal(
-    "EncodedAudioChunk",
-    class {
-      timestamp: number;
-      constructor({ timestamp }: { timestamp: number }) {
-        this.timestamp = timestamp;
-      }
-    },
-  );
-  vi.stubGlobal(
-    "AudioContext",
-    class {
-      destination = {};
-      get currentTime() {
-        return output.currentTime;
-      }
-      createGain = () => ({ gain: { value: 1 }, connect: () => {} });
-      createAnalyser = () => ({
-        fftSize: 16,
-        connect: () => {},
-        getFloatTimeDomainData: (samples: Float32Array) => samples.fill(canPlay && output.starts.length ? 0.5 : 0),
-      });
-      createBuffer = (_channelCount: number, frameCount: number, sampleRate: number) => {
-        const samples = new Float32Array(frameCount);
-        return {
-          sampleRate,
-          duration: frameCount / sampleRate,
-          copyToChannel: (source: Float32Array, _channel: number, frameOffset: number) =>
-            samples.set(source, frameOffset),
-          getChannelData: () => samples,
-        };
-      };
-      createBufferSource = () => ({
-        connect: () => {},
-        addEventListener: () => {},
-        stop: () => {},
-        disconnect: () => {},
-        start: (when: number, offset = 0) => output.starts.push({ when, offset }),
-      });
-      resume = () => Promise.resolve();
-      close = () => Promise.resolve();
-    },
-  );
-  return output;
-}
-
-/** Makes the `<video>` say that it plays at `currentTime`. */
-const letPlayAt = (currentTime: number) => (video: HTMLVideoElement) => {
-  Object.defineProperty(video, "paused", { configurable: true, get: () => false });
-  Object.defineProperty(video, "currentTime", { configurable: true, writable: true, value: currentTime });
-};
-
-/** Shows a page with one device whose video plays at second 10, grants the video and puts the device solo. */
-async function hearDeviceAlone() {
-  showPage({ durationSeconds: 60, trackCount: 3, comment: "", audio: [PLAYABLE_TRACK, PLAYABLE_TRACK] }, letPlayAt(10));
-  await getViewer().grant(new File(["x".repeat(200)], "Markt.mp4"), null);
-  clickSolo(0);
 }
 
 describe("Viewer: own playback of a device track", () => {
@@ -365,22 +229,6 @@ describe("Viewer: own playback of a device track", () => {
     expect(getText("mix-state")).toBe("Nur Gerät 1");
   });
 });
-
-/** The audio tracks of a video as WebKit offers them; `canSwitch`: whether it takes what is set. */
-function createBrowserTracks(trackCount: number, canSwitch = true) {
-  let enabledTrackIndex = 0;
-  return Array.from({ length: trackCount }, (_, trackIndex) => ({
-    get enabled() {
-      return enabledTrackIndex === trackIndex;
-    },
-    // Only one track at a time, as in Safari: switching off the chosen one leaves none.
-    set enabled(isEnabled: boolean) {
-      if (!canSwitch) return;
-      if (isEnabled) enabledTrackIndex = trackIndex;
-      else if (enabledTrackIndex === trackIndex) enabledTrackIndex = -1;
-    },
-  }));
-}
 
 describe("Viewer: a browser that switches the audio tracks itself (Safari)", () => {
   beforeEach(() => void stubSoundOutput());
@@ -543,3 +391,167 @@ describe("Viewer: a browser that switches the audio tracks itself (Safari)", () 
     expect(getStep()).toBe("2");
   });
 });
+
+/** Shows the page of a montage with one device and grants access to a video with this comment and length. */
+function grantVideo(comment: string, durationSeconds = 60): Promise<boolean> {
+  showPage({ durationSeconds, trackCount: 3, comment, audio: [AUDIO_TRACK, AUDIO_TRACK] });
+  return getViewer().grant(new File([], "Markt.mp4"), null);
+}
+
+function getViewer() {
+  return (window as unknown as ViewerWindow).feldspur;
+}
+
+/**
+ * Starts the script of the page for a montage of one minute with an audio track for each device after the mix.
+ *
+ * @param info What the script reads from the video file.
+ * @param prepareVideo Changes the page's `<video>` before the script starts.
+ */
+function showPage(info: Mp4AudioInfo, prepareVideo: (video: HTMLVideoElement) => void = () => {}): void {
+  const deviceNames = info.audio.slice(1).map((_, deviceIndex) => `Gerät ${deviceIndex + 1}`);
+  document.body.innerHTML = getPageHtml();
+  const viewerDataElement = document.getElementById("feldspur-daten")!;
+  const viewerData = JSON.parse(viewerDataElement.textContent) as Record<string, unknown>;
+  Object.assign(viewerData, {
+    montageId: "FS-AAAA-BBBB-CCCC",
+    durationMs: 60_000,
+    audio: ["Mischung aller Geräte", ...deviceNames],
+    lanes: deviceNames.map((title, deviceIndex) => ({
+      title,
+      kind: "audio",
+      ref: false,
+      audio: deviceIndex + 1,
+      clips: [],
+    })),
+  });
+  viewerDataElement.textContent = JSON.stringify(viewerData);
+  prepareVideo(document.querySelector("video")!);
+  runViewer(() => Promise.resolve(info));
+}
+
+/** The page of an exported HTML file in the document, from a session without material. */
+function getPageHtml(): string {
+  const store = ProjectStore.open(":memory:");
+  const sessionId = store.addSession({ title: "Test", date: "2026-09-14" }).id;
+  const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode: "realtime" });
+  store.close();
+  return getViewerParts(sessionTranscript, { mediaFileName: "Wochenmarkt.mp4", stills: new Map() }).body;
+}
+
+function getToastText() {
+  return document.getElementById("toast")!.classList.contains("show") ? getText("toast").replaceAll("\u00a0", " ") : "";
+}
+
+function getText(id: string) {
+  return document.getElementById(id)!.textContent;
+}
+
+/**
+ * Stands in for the decoder and the audio output of a browser.
+ *
+ * @param canDecode Whether the decoder gives anything back.
+ * @param canPlay Whether what is started reaches the output.
+ * @returns The clock of the output, and where in it the sources were started, each with the second of its buffer.
+ */
+function stubSoundOutput({ canDecode = true, canPlay = true } = {}) {
+  const output = { currentTime: 100, starts: [] as { when: number; offset: number }[] };
+  vi.stubGlobal(
+    "AudioDecoder",
+    class {
+      static isConfigSupported = () => Promise.resolve({ supported: true });
+      state = "configured";
+      private readonly callbacks: { output: (audioData: WebKitAudioData) => void };
+      constructor(callbacks: { output: (audioData: WebKitAudioData) => void }) {
+        this.callbacks = callbacks;
+      }
+      configure() {}
+      decode({ timestamp }: { timestamp: number }) {
+        if (canDecode) this.callbacks.output(new WebKitAudioData(timestamp));
+      }
+      flush = () => Promise.resolve();
+      close() {
+        this.state = "closed";
+      }
+    },
+  );
+  vi.stubGlobal(
+    "EncodedAudioChunk",
+    class {
+      timestamp: number;
+      constructor({ timestamp }: { timestamp: number }) {
+        this.timestamp = timestamp;
+      }
+    },
+  );
+  vi.stubGlobal(
+    "AudioContext",
+    class {
+      destination = {};
+      get currentTime() {
+        return output.currentTime;
+      }
+      createGain = () => ({ gain: { value: 1 }, connect: () => {} });
+      createAnalyser = () => ({
+        fftSize: 16,
+        connect: () => {},
+        getFloatTimeDomainData: (samples: Float32Array) => samples.fill(canPlay && output.starts.length ? 0.5 : 0),
+      });
+      createBuffer = (_channelCount: number, frameCount: number, sampleRate: number) => {
+        const samples = new Float32Array(frameCount);
+        return {
+          sampleRate,
+          duration: frameCount / sampleRate,
+          copyToChannel: (source: Float32Array, _channel: number, frameOffset: number) =>
+            samples.set(source, frameOffset),
+          getChannelData: () => samples,
+        };
+      };
+      createBufferSource = () => ({
+        connect: () => {},
+        addEventListener: () => {},
+        stop: () => {},
+        disconnect: () => {},
+        start: (when: number, offset = 0) => output.starts.push({ when, offset }),
+      });
+      resume = () => Promise.resolve();
+      close = () => Promise.resolve();
+    },
+  );
+  return output;
+}
+
+/** Shows a page with one device whose video plays at second 10, grants the video and puts the device solo. */
+async function hearDeviceAlone() {
+  showPage({ durationSeconds: 60, trackCount: 3, comment: "", audio: [PLAYABLE_TRACK, PLAYABLE_TRACK] }, letPlayAt(10));
+  await getViewer().grant(new File(["x".repeat(200)], "Markt.mp4"), null);
+  clickSolo(0);
+}
+
+function clickSolo(deviceIndex: number) {
+  return document.querySelector<HTMLElement>(`.lane[data-lane="${deviceIndex}"] .solo`)!.click();
+}
+
+/** Makes the `<video>` say that it plays at `currentTime`. */
+function letPlayAt(currentTime: number) {
+  return (video: HTMLVideoElement) => {
+    Object.defineProperty(video, "paused", { configurable: true, get: () => false });
+    Object.defineProperty(video, "currentTime", { configurable: true, writable: true, value: currentTime });
+  };
+}
+
+/** The audio tracks of a video as WebKit offers them; `canSwitch`: whether it takes what is set. */
+function createBrowserTracks(trackCount: number, canSwitch = true) {
+  let enabledTrackIndex = 0;
+  return Array.from({ length: trackCount }, (_, trackIndex) => ({
+    get enabled() {
+      return enabledTrackIndex === trackIndex;
+    },
+    // Only one track at a time, as in Safari: switching off the chosen one leaves none.
+    set enabled(isEnabled: boolean) {
+      if (!canSwitch) return;
+      if (isEnabled) enabledTrackIndex = trackIndex;
+      else if (enabledTrackIndex === trackIndex) enabledTrackIndex = -1;
+    },
+  }));
+}

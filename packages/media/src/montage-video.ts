@@ -60,9 +60,6 @@ import { probeMedia } from "./probe.ts";
 import { runTool, STALL_MS, ToolError } from "./process.ts";
 import { toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
 
-/** Sample rate of the audio in the montage video, in Hz. */
-const RATE = 48_000;
-
 /** What stays the same for the whole montage (header). */
 export interface OverlayHeader {
   title: string;
@@ -111,31 +108,6 @@ export type OverlayRenderer = (
   /** Format of the montage video: size of the PNGs and layout of the frame (`getMontageLayout`). */
   format: MontageFormat,
 ) => Promise<Buffer[]>;
-
-/**
- * Hardware decoding of the videos (`-hwaccel auto`) as long as it works. Normally ffmpeg falls back to software by
- * itself; but the static ffmpeg on Linux lacks the devices without graphics driver libraries (libva, CUDA), and it
- * crashes. If a segment fails with hardware decoding and succeeds without, Feldspur renders without until restart.
- * Deliberately no pattern in the error output: the messages differ per system and driver (VAAPI, VideoToolbox, D3D11),
- * a crash often leaves none at all.
- */
-let hwaccel = true;
-
-/** Name of the first audio track, depending on the mix. */
-export function formatMixTrackTitle(audioMixSetting: AudioMixSetting = "all"): string {
-  return audioMixSetting === "main" ? "Hauptquelle" : "Mischung aller Geräte";
-}
-
-/** Header of the overlays; the montage ID in short form, as it appears in the video (`montageVideoId`). */
-export function getOverlayHeader(sessionTranscript: SessionTranscript): OverlayHeader {
-  const header = sessionTranscript.header;
-  return {
-    title: header.title,
-    montageId: header.montageVideoId,
-    montageModeLabel: header.montageModeLabel,
-    timeZone: sessionTranscript.timelineInput.session.timeZone,
-  };
-}
 
 export interface MontageVideoOptions {
   /** Working folder of the export; renderMontage creates the subfolder `montage` for intermediate files in it. */
@@ -187,11 +159,6 @@ export interface MontagePosition {
   endPlainDateTimeMs: PlainDateTimeMs;
 }
 
-/** Longer shots are split into segments of this length (in seconds): renderable in parallel, fine progress. */
-const CHUNK_S = 60;
-/** Increase when the look or structure of the segments changes, so old ones are not reused. */
-export const LOOK_VERSION = 9;
-
 /** What is in the finished video, as far as other files of the export need it (the viewer). */
 export interface MontageResult {
   /** Audio tracks in their order; track 1 is the mix, then one per device. */
@@ -201,6 +168,42 @@ export interface MontageResult {
    * cache, because then it says nothing about how long this computer takes.
    */
   renderDurationMs: number | null;
+}
+
+/** Sample rate of the audio in the montage video, in Hz. */
+const RATE = 48_000;
+
+/** Longer shots are split into segments of this length (in seconds): renderable in parallel, fine progress. */
+const CHUNK_S = 60;
+/** Increase when the look or structure of the segments changes, so old ones are not reused. */
+export const LOOK_VERSION = 9;
+
+/** This long a session's cache stays after its last export. */
+const MONTAGE_CACHE_MAX_AGE_MS = toMilliseconds({ days: 30 });
+
+/**
+ * Hardware decoding of the videos (`-hwaccel auto`) as long as it works. Normally ffmpeg falls back to software by
+ * itself; but the static ffmpeg on Linux lacks the devices without graphics driver libraries (libva, CUDA), and it
+ * crashes. If a segment fails with hardware decoding and succeeds without, Feldspur renders without until restart.
+ * Deliberately no pattern in the error output: the messages differ per system and driver (VAAPI, VideoToolbox, D3D11),
+ * a crash often leaves none at all.
+ */
+let hwaccel = true;
+
+/** Name of the first audio track, depending on the mix. */
+export function formatMixTrackTitle(audioMixSetting: AudioMixSetting = "all"): string {
+  return audioMixSetting === "main" ? "Hauptquelle" : "Mischung aller Geräte";
+}
+
+/** Header of the overlays; the montage ID in short form, as it appears in the video (`montageVideoId`). */
+export function getOverlayHeader(sessionTranscript: SessionTranscript): OverlayHeader {
+  const header = sessionTranscript.header;
+  return {
+    title: header.title,
+    montageId: header.montageVideoId,
+    montageModeLabel: header.montageModeLabel,
+    timeZone: sessionTranscript.timelineInput.session.timeZone,
+  };
 }
 
 /**
@@ -733,9 +736,6 @@ export function formatChapterFile(sessionTranscript: SessionTranscript): string 
   return `${lines.join("\n")}\n`;
 }
 
-/** This long a session's cache stays after its last export. */
-const MONTAGE_CACHE_MAX_AGE_MS = toMilliseconds({ days: 30 });
-
 /**
  * Remove caches of sessions that have not been exported for longer than `maxAgeMs`. Finished segments only speed up the
  * next export; otherwise about one montage video per session stays on disk permanently. Not already when a session is
@@ -759,8 +759,9 @@ export async function pruneMontageCache(
   return removed;
 }
 
-const removeHwaccel = (args: string[]) =>
-  args.filter((arg, index) => arg !== "-hwaccel" && args[index - 1] !== "-hwaccel");
+function removeHwaccel(args: string[]) {
+  return args.filter((arg, index) => arg !== "-hwaccel" && args[index - 1] !== "-hwaccel");
+}
 
 /** ffmpeg with progress: reports the output time already written in ms. */
 async function runFFmpegWithProgress(
@@ -886,7 +887,7 @@ function getStillTimes(stills: number, frameCount: number, fps: number): string[
 function createSoundCheck(abortSignal?: AbortSignal): (source: Source) => Promise<boolean> {
   const soundCheckByOriginalPath = new Map<string, Promise<boolean>>();
   return (source) => {
-    if (source.kind === "audio") return Promise.resolve(true);
+    if (source.sourceKind === "audio") return Promise.resolve(true);
     let soundCheck = soundCheckByOriginalPath.get(source.originalPath);
     if (!soundCheck) {
       soundCheck = probeMedia(source.originalPath, { abortSignal }).then(

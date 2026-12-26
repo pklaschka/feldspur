@@ -61,6 +61,14 @@ export interface ExportNames {
   projectFileName: string | null;
 }
 
+/** The folder the next export would write, as the last one left it. */
+interface LastFolder {
+  folder: string;
+  /** undefined: the last export went elsewhere, or there was none. */
+  state: ExportFolderState | undefined;
+  isProtected: ProtectionCheck;
+}
+
 /**
  * One row per kind of file, in the order of `EXPORT_FILE_KINDS`. Sizes come from the files in the folder. Where a
  * montage video or copies of the originals are written anew, the size is null: estimating it is the caller's, because
@@ -161,24 +169,6 @@ export function isCopyInFolder(
   );
 }
 
-/** The folder the next export would write, as the last one left it. */
-interface LastFolder {
-  folder: string;
-  /** undefined: the last export went elsewhere, or there was none. */
-  state: ExportFolderState | undefined;
-  isProtected: ProtectionCheck;
-}
-
-/** Size of a file in bytes; null if it is not there. */
-function getFileSizeBytes(path: string): number | null {
-  try {
-    const stats = statSync(path);
-    return stats.isFile() ? stats.size : null;
-  } catch {
-    return null;
-  }
-}
-
 /** What the next export does with a chosen kind of file, and how large it is in the folder. */
 function planChosenFile(
   exportFileKind: ExportFileKind,
@@ -203,6 +193,16 @@ function planChosenFile(
     nextAction: canBeKept ? "keep" : "write",
     sizeBytes: areAllThere && !isSizeUnknown ? sizes.reduce<number>((byteSum, size) => byteSum + (size ?? 0), 0) : null,
   };
+}
+
+/** Size of a file in bytes; null if it is not there. */
+function getFileSizeBytes(path: string): number | null {
+  try {
+    const stats = statSync(path);
+    return stats.isFile() ? stats.size : null;
+  } catch {
+    return null;
+  }
 }
 
 /** What the next export does with a kind of file that is not chosen: take out what lies there of it. */

@@ -124,24 +124,6 @@ const MANY_FILES_BY_KIND = {
 /** The many files lie one after the other over this much of a field day, from 08:00 on. */
 const MANY_FILES_DURATION_MS = toMilliseconds({ hours: 8 });
 
-/** The files of one kind for the long day, one after the other from 08:00 on. */
-function createManySources(kind: keyof typeof MANY_FILES_BY_KIND): SourceView[] {
-  const templateSource = SESSION_VIEW.sources.find((source) => source.kind === kind)!;
-  const { count, deviceId } = MANY_FILES_BY_KIND[kind];
-  const stepDurationMs = MANY_FILES_DURATION_MS / count;
-  return Array.from({ length: count }, (_, sourceIndex) => {
-    const startPlainDateTimeMs = getSessionPlainDateTimeMs(8, 0) + sourceIndex * stepDurationMs;
-    return {
-      ...templateSource,
-      id: `${kind}-${sourceIndex}`,
-      label: `${templateSource.label.slice(0, 1)}-${sourceIndex + 1}`,
-      deviceId,
-      startPlainDateTimeMs,
-      endPlainDateTimeMs: kind === "photo" ? startPlainDateTimeMs : startPlainDateTimeMs + stepDurationMs * 0.8,
-    };
-  });
-}
-
 /** A long day: 708 files, as the large test project holds them (for measuring and for “Harden”). */
 const VIEW_WITH_MANY_FILES: SessionView = {
   ...SESSION_VIEW,
@@ -275,3 +257,21 @@ export const TIMELINE_STATES: GalleryState[] = [
     render: showApp(ROOM, { getSession: async () => VIEW_WITH_MANY_FILES }),
   },
 ];
+
+/** The files of one kind for the long day, one after the other from 08:00 on. */
+function createManySources(kind: keyof typeof MANY_FILES_BY_KIND): SourceView[] {
+  const templateSource = SESSION_VIEW.sources.find((source) => source.sourceKind === kind)!;
+  const { count, deviceId } = MANY_FILES_BY_KIND[kind];
+  const stepDurationMs = MANY_FILES_DURATION_MS / count;
+  return Array.from({ length: count }, (_, sourceIndex) => {
+    const startPlainDateTimeMs = getSessionPlainDateTimeMs(8, 0) + sourceIndex * stepDurationMs;
+    return {
+      ...templateSource,
+      id: `${kind}-${sourceIndex}`,
+      label: `${templateSource.label.slice(0, 1)}-${sourceIndex + 1}`,
+      deviceId,
+      startPlainDateTimeMs,
+      endPlainDateTimeMs: kind === "photo" ? startPlainDateTimeMs : startPlainDateTimeMs + stepDurationMs * 0.8,
+    };
+  });
+}

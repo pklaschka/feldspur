@@ -1,6 +1,6 @@
 import { Plural, Trans } from "@lingui/react/macro";
 import { memo } from "react";
-import { KIND_ICON } from "../../platform/index.ts";
+import { SOURCE_KIND_ICON } from "../../platform/index.ts";
 import { Badge, DeviceClockStatus, Icon } from "../../ui/index.ts";
 import { AnchorMark } from "./AnchorMark.tsx";
 import { TRACK_HEADER_ATTRIBUTE } from "./timelineViewport.ts";
@@ -109,18 +109,18 @@ export const TimelineTrack = memo(function TimelineTrack(props: TimelineTrackPro
  */
 function TimelineTrackHeader(props: { track: Track; scanPageCount: number; openScanPageCount: number }) {
   const { device, deviceClockState } = props.track;
-  const kind = device?.kind ?? "other";
+  const sourceKind = device?.sourceKind ?? "other";
   return (
     <div className={styles.trackHeader} {...{ [TRACK_HEADER_ATTRIBUTE]: true }}>
-      <span className={styles.kindIcon} data-kind={kind}>
-        <Icon name={KIND_ICON[kind]} />
+      <span className={styles.sourceKindIcon} data-kind={sourceKind}>
+        <Icon name={SOURCE_KIND_ICON[sourceKind]} />
       </span>
       <div className={styles.headerText}>
         <h3 className={styles.deviceName}>
           {device?.label ?? <Trans comment="Name of the track for files that belong to no device">Ohne Gerät</Trans>}
         </h3>
         <div className={styles.deviceClock}>
-          {kind === "diary" ? (
+          {sourceKind === "diary" ? (
             <DiaryTrackSummary {...props} />
           ) : (
             deviceClockState && <DeviceClockStatus deviceClockState={deviceClockState} showAnchorIcon />

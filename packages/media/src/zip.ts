@@ -5,6 +5,20 @@
 import { closeSync, fstatSync, openSync, readSync } from "node:fs";
 import { crc32, deflateRawSync, inflateRawSync } from "node:zlib";
 
+/** A file to be written into an archive. */
+export interface ZipEntry {
+  /** Path in the archive, such as `xl/workbook.xml`. */
+  name: string;
+  content: Buffer;
+}
+
+/** Where a file lies in an archive, as the archive's directory says. */
+interface ZipDirectoryEntry {
+  method: number;
+  packedBytes: number;
+  localHeaderOffset: number;
+}
+
 const LOCAL_HEADER_SIGNATURE = 0x04034b50;
 const LOCAL_HEADER_BYTES = 30;
 const DIRECTORY_ENTRY_SIGNATURE = 0x02014b50;
@@ -17,13 +31,6 @@ const METHOD_STORED = 0;
 const METHOD_DEFLATED = 8;
 /** Largest directory or file `findZipEntry` reads: what Feldspur looks for is tiny, and a broken file may claim more. */
 const MAX_READ_BYTES = 4 * 1024 ** 2;
-
-/** A file to be written into an archive. */
-export interface ZipEntry {
-  /** Path in the archive, such as `xl/workbook.xml`. */
-  name: string;
-  content: Buffer;
-}
 
 /** ZIP archive (Deflate). The same content yields the same archive byte for byte. */
 export function createZip(entries: ZipEntry[]): Buffer {
@@ -114,13 +121,6 @@ export function findZipEntry(archivePath: string, entryName: string): Buffer | n
   } finally {
     if (fileDescriptor !== null) closeSync(fileDescriptor);
   }
-}
-
-/** Where a file lies in an archive, as the archive's directory says. */
-interface ZipDirectoryEntry {
-  method: number;
-  packedBytes: number;
-  localHeaderOffset: number;
 }
 
 /** The entry named `entryName` in the directory of an archive; null if there is none. */

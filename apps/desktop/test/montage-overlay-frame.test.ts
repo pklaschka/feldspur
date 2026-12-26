@@ -6,18 +6,6 @@ import { describe, expect, it } from "vite-plus/test";
 import type { MontagePreviewMedia, MontagePreviewShot } from "../src/shared/api.ts";
 import { findShotIndexAt, getMontagePreviewMediaBySourceId, getOverlayFrameAt } from "../src/renderer/montage/index.ts";
 
-const createShot = (
-  shot: Partial<MontagePreviewShot> & Pick<MontagePreviewShot, "fromMontageMs" | "toMontageMs">,
-): MontagePreviewShot => ({
-  kind: "episode",
-  startPlainDateTimeMs: 2_000_000,
-  title: "",
-  body: "",
-  videos: [],
-  audios: [],
-  ...shot,
-});
-
 const CARD = createShot({ fromMontageMs: 0, toMontageMs: 3000, kind: "card", startPlainDateTimeMs: 1_000_000 });
 const EPISODE = createShot({ fromMontageMs: 3000, toMontageMs: 63_000 });
 
@@ -44,7 +32,7 @@ describe("the recordings a montage plays", () => {
     fromMediaMs,
     label: sourceId,
     fileName: `${sourceId}.mp4`,
-    kind: "video",
+    sourceKind: "video",
   });
 
   it("come once each, in the order they appear, as in the first shot they run in", () => {
@@ -81,10 +69,10 @@ describe("the overlay at a position of the montage", () => {
     const shot = createShot({
       fromMontageMs: 10_000,
       toMontageMs: 70_000,
-      videos: [{ ...camera, kind: "video" }],
+      videos: [{ ...camera, sourceKind: "video" }],
       audios: [
-        { ...recorder, kind: "audio" },
-        { ...camera, kind: "video" },
+        { ...recorder, sourceKind: "audio" },
+        { ...camera, sourceKind: "video" },
       ],
     });
 
@@ -97,3 +85,17 @@ describe("the overlay at a position of the montage", () => {
     expect(overlayFrame.montageMs).toBe(17_000);
   });
 });
+
+function createShot(
+  shot: Partial<MontagePreviewShot> & Pick<MontagePreviewShot, "fromMontageMs" | "toMontageMs">,
+): MontagePreviewShot {
+  return {
+    kind: "episode",
+    startPlainDateTimeMs: 2_000_000,
+    title: "",
+    body: "",
+    videos: [],
+    audios: [],
+    ...shot,
+  };
+}

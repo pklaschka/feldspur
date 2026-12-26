@@ -5,9 +5,6 @@ import { showAfterSteps, showApp } from "./acting.tsx";
 import { MATERIAL_ROOM_PATH as ROOM, UNFOLD_SELECTOR } from "./material-selectors.ts";
 import type { GalleryState } from "./states.tsx";
 
-/** The box that chooses a file, by the file's id in the fixture. */
-const getFileCheckboxSelector = (id: string) => `main #file-${id} input[type="checkbox"]`;
-
 /** Several files chosen, and what the bar offers for them. */
 export const CHOSEN_STATES: readonly GalleryState[] = [
   {
@@ -44,3 +41,8 @@ export const CHOSEN_STATES: readonly GalleryState[] = [
     ),
   },
 ];
+
+/** The box that chooses a file, by the file's id in the fixture. */
+function getFileCheckboxSelector(id: string) {
+  return `main #file-${id} input[type="checkbox"]`;
+}

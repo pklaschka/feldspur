@@ -4,18 +4,6 @@
  */
 import type { ProjectExportDefaults, SessionExportOutcome, SessionExportRequest } from "../../../shared/api.ts";
 
-/**
- * The request that tries a stopped export again: into the same folder, with the same deviations from the defaults
- * (“Dieses Mal in 540p ausgeben”), unless another resolution was chosen since: the later choice counts.
- */
-export const getRepeatedRequest = (
-  { targetExportFolder, overrides, startDefaults }: Exclude<SessionExportOutcome, { outcomeKind: "written" }>,
-  { videoHeight }: ProjectExportDefaults,
-): SessionExportRequest => ({
-  targetExportFolder,
-  overrides: startDefaults.videoHeight === videoHeight ? overrides : undefined,
-});
-
 /** The calls of the room “Ausgabe” that its parts trigger with a button or link. */
 export interface ExportRoomActions {
   /** Starts the export with what differs from the defaults this one time; does nothing while an export runs. */
@@ -30,4 +18,18 @@ export interface ExportRoomActions {
   copyText: (text: string) => void;
   /** Opens a section of the handbook in the browser, by the id of its heading. */
   openHandbookSection: (anchor: string) => void;
+}
+
+/**
+ * The request that tries a stopped export again: into the same folder, with the same deviations from the defaults
+ * (“Dieses Mal in 540p ausgeben”), unless another resolution was chosen since: the later choice counts.
+ */
+export function getRepeatedRequest(
+  { targetExportFolder, overrides, startDefaults }: Exclude<SessionExportOutcome, { outcomeKind: "written" }>,
+  { videoHeight }: ProjectExportDefaults,
+): SessionExportRequest {
+  return {
+    targetExportFolder,
+    overrides: startDefaults.videoHeight === videoHeight ? overrides : undefined,
+  };
 }

@@ -64,4 +64,6 @@ export function getMontageMsAtPlainDateTimeMs(
 }
 
 /** Whether a shot stands for a skipped gap: a card that shows the start of the gap, however far it has run. */
-const isGapCard = (montagePreviewShot: MontagePreviewShot) => montagePreviewShot.kind === "card";
+function isGapCard(montagePreviewShot: MontagePreviewShot) {
+  return montagePreviewShot.kind === "card";
+}

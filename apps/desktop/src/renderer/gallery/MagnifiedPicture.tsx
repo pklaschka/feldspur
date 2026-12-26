@@ -23,4 +23,6 @@ export function MagnifiedPicture() {
 }
 
 /** Finds the photo the lens copies from. */
-const getPicture = () => document.querySelector<HTMLImageElement>("[data-magnified-picture]");
+function getPicture() {
+  return document.querySelector<HTMLImageElement>("[data-magnified-picture]");
+}

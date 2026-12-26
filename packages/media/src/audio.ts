@@ -19,6 +19,74 @@ import { runTool, STALL_MS } from "./process.ts";
 import { createBugError } from "@feldspur/core/errors";
 import { toMilliseconds } from "@feldspur/core/time";
 
+/** Loudness envelope of a recording from the start of the file. */
+export interface Envelope {
+  /** Values per second (usually: ENVELOPE_RATE). */
+  rate: number;
+  /** RMS-Pegel je 10 ms in dBFS (DB_FLOOR … 0). */
+  db: Float32Array;
+}
+
+/** Range within a file, in ms from the start of the file (not time of day). */
+export interface MediaRange {
+  startMediaMs: number;
+  endMediaMs: number;
+}
+
+export interface LoudEvent {
+  /** Loudest point of the event, in ms from the start of the file. */
+  atMediaMs: number;
+  /** How far above the noise floor, in dB. */
+  aboveFloorDb: number;
+}
+
+export interface IdleAnalysis {
+  /** Grundrauschen (10. Perzentil), in dBFS. */
+  noiseFloorDb: number;
+  /** Silent ranges from the minimum length, in ms from the start of the file. */
+  idle: MediaRange[];
+  /** Short loud passages within the silence (watchdog): voices, claps, doors. */
+  loudInIdle: LoudEvent[];
+}
+
+export interface IdleOptions {
+  /** Silence only counts as an idle gap from this length on. Concept: 5 minutes. */
+  minIdleMs?: number;
+  /** Threshold above the noise floor below which it counts as silent. */
+  silenceMarginDb?: number;
+  /** From this much above the noise floor a point in an idle gap counts as loud. */
+  loudMarginDb?: number;
+  /** Window size for deciding “something happens here”. */
+  windowMs?: number;
+  /** This much non-silence must be in a window for it to count as active. */
+  minActiveMs?: number;
+}
+
+export interface OffsetEstimate {
+  /** B begins this many ms after A (negative = before A). It holds: B at t ≙ A at t + lagMs. */
+  lagMs: number;
+  /** Height of the peak, normalized (0 … 1). */
+  score: number;
+  /** Distance of the peak to the second highest point (≥ 1; unambiguous from about 1.5). */
+  distinctness: number;
+}
+
+export interface OffsetOptions {
+  /** Expected offset, if known (e.g. from metadata). */
+  expectedLagMs?: number;
+  /** Search only ± this far around the expected offset. */
+  searchDurationMs?: number;
+}
+
+export interface Transient {
+  /** Peak, in ms from the start of the file. */
+  atMediaMs: number;
+  /** Anstieg in dB innerhalb von 20 ms. */
+  riseDb: number;
+  /** Level of the peak in dBFS. */
+  peakDb: number;
+}
+
 /** Values per second in the envelope. */
 export const ENVELOPE_RATE = 100;
 /** Sample rate in Hz at which ffmpeg decodes for the envelope. */
@@ -27,13 +95,11 @@ const SAMPLES_PER_FRAME = DECODE_RATE / ENVELOPE_RATE;
 /** Lower bound in dB, so digital silence does not yield −∞. */
 export const DB_FLOOR = -100;
 
-/** Loudness envelope of a recording from the start of the file. */
-export interface Envelope {
-  /** Values per second (usually: ENVELOPE_RATE). */
-  rate: number;
-  /** RMS-Pegel je 10 ms in dBFS (DB_FLOOR … 0). */
-  db: Float32Array;
-}
+/** How many different loudness values a stored envelope can hold (0 … 250, see `packEnvelope`). */
+const PACKED_LEVEL_COUNT = 251;
+
+/** Minimum rise from one envelope value to the next (dB) from which `getOnsetStrength` counts it. */
+const ONSET_GATE_DB = 4;
 
 /** Compute the envelope of an audio or video file (first audio track, mixed to mono). */
 export async function computeEnvelope(path: string, options: { abortSignal?: AbortSignal } = {}): Promise<Envelope> {
@@ -99,9 +165,6 @@ export function unpackEnvelope(bytes: Uint8Array, rate = ENVELOPE_RATE): Envelop
   return { rate, db };
 }
 
-/** How many different loudness values a stored envelope can hold (0 … 250, see `packEnvelope`). */
-const PACKED_LEVEL_COUNT = 251;
-
 /**
  * The loudness below which the given fraction of an envelope lies, at the resolution in which envelopes are stored
  * (0.4 dB). It counts instead of sorting: an envelope of eight hours has almost 3 million values, and the preview asks
@@ -115,43 +178,6 @@ export function getStoredPercentile(envelope: Envelope, fraction: number): numbe
   let valuesUpToLevel = 0;
   const wantedLevel = countByLevel.findIndex((count) => (valuesUpToLevel += count) > wantedIndex);
   return unpackEnvelope(Uint8Array.of(wantedLevel)).db[0]!;
-}
-
-// ── Idle gaps and loud passages ──────────────────────────────────────────
-
-/** Range within a file, in ms from the start of the file (not time of day). */
-export interface MediaRange {
-  startMediaMs: number;
-  endMediaMs: number;
-}
-
-export interface LoudEvent {
-  /** Loudest point of the event, in ms from the start of the file. */
-  atMediaMs: number;
-  /** How far above the noise floor, in dB. */
-  aboveFloorDb: number;
-}
-
-export interface IdleAnalysis {
-  /** Grundrauschen (10. Perzentil), in dBFS. */
-  noiseFloorDb: number;
-  /** Silent ranges from the minimum length, in ms from the start of the file. */
-  idle: MediaRange[];
-  /** Short loud passages within the silence (watchdog): voices, claps, doors. */
-  loudInIdle: LoudEvent[];
-}
-
-export interface IdleOptions {
-  /** Silence only counts as an idle gap from this length on. Concept: 5 minutes. */
-  minIdleMs?: number;
-  /** Threshold above the noise floor below which it counts as silent. */
-  silenceMarginDb?: number;
-  /** From this much above the noise floor a point in an idle gap counts as loud. */
-  loudMarginDb?: number;
-  /** Window size for deciding “something happens here”. */
-  windowMs?: number;
-  /** This much non-silence must be in a window for it to count as active. */
-  minActiveMs?: number;
 }
 
 /**
@@ -216,8 +242,6 @@ export function detectIdle(envelope: Envelope, options: IdleOptions = {}): IdleA
   return { noiseFloorDb: roundToDecimals(floor, 1), idle, loudInIdle };
 }
 
-// ── Versatz per Kreuzkorrelation ─────────────────────────────────────────
-
 /**
  * Onset strength: how strongly the level rises compared with shortly before.
  * Claps, syllable onsets and doors give sharp peaks; steady
@@ -240,25 +264,6 @@ export function getOnsetStrength(envelope: Envelope): Float32Array {
   const norm = Math.sqrt(sumOfSquares) || 1;
   for (let index = 0; index < out.length; index++) out[index] = out[index]! / norm;
   return out;
-}
-
-/** Minimum rise from one envelope value to the next (dB) from which `getOnsetStrength` counts it. */
-const ONSET_GATE_DB = 4;
-
-export interface OffsetEstimate {
-  /** B begins this many ms after A (negative = before A). It holds: B at t ≙ A at t + lagMs. */
-  lagMs: number;
-  /** Height of the peak, normalized (0 … 1). */
-  score: number;
-  /** Distance of the peak to the second highest point (≥ 1; unambiguous from about 1.5). */
-  distinctness: number;
-}
-
-export interface OffsetOptions {
-  /** Expected offset, if known (e.g. from metadata). */
-  expectedLagMs?: number;
-  /** Search only ± this far around the expected offset. */
-  searchDurationMs?: number;
 }
 
 /**
@@ -325,17 +330,6 @@ export function estimateOffset(
   };
 }
 
-// ── Sync-Signale (Klatschen, Klappe) ─────────────────────────────────────
-
-export interface Transient {
-  /** Peak, in ms from the start of the file. */
-  atMediaMs: number;
-  /** Anstieg in dB innerhalb von 20 ms. */
-  riseDb: number;
-  /** Level of the peak in dBFS. */
-  peakDb: number;
-}
-
 /**
  * Find sharp, short sounds: fast rise, high peak, fast
  * decay. Claps and clapperboards look like that, speech usually does not,
@@ -369,8 +363,6 @@ export function detectTransients(
   return out;
 }
 
-// ── Volume ──────────────────────────────────────────────────────────────
-
 /**
  * The matching FFmpeg filter chain, with the same values as when listening in the app (Web Audio):
  * gain, compressor with makeup gain, limiter. Empty if there is nothing to do.
@@ -378,7 +370,7 @@ export function detectTransients(
 export function getAppliedVolumeFFmpegFilter(appliedVolume: AppliedVolume | null): string {
   if (!appliedVolume) return "";
   const parts = [`volume=${appliedVolume.gainDb.toFixed(1)}dB`];
-  if (appliedVolume.isCompressed) {
+  if (appliedVolume.isVolumeCompressed) {
     const compressor = COMPRESSOR;
     parts.push(
       `acompressor=threshold=${toGain(compressor.thresholdDb).toFixed(5)}:ratio=${compressor.ratio}:knee=${toGain(compressor.kneeDb).toFixed(3)}` +
@@ -389,8 +381,6 @@ export function getAppliedVolumeFFmpegFilter(appliedVolume: AppliedVolume | null
   parts.push(`alimiter=limit=${toGain(LIMIT_DB).toFixed(3)}:level=disabled`);
   return parts.join(",");
 }
-
-// ── Helpers ─────────────────────────────────────────────────────────────
 
 function toDb(rms: number): number {
   return rms > 0 ? Math.max(DB_FLOOR, 20 * Math.log10(rms)) : DB_FLOOR;

@@ -19,77 +19,6 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(folder, { recursive: true, force: true }));
 
-const fakeSha256 = (seedNumber: number) => seedNumber.toString(16).padStart(64, "0");
-
-function seed(store: ProjectStore) {
-  const session = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "Testmarkt", extra: { doi: "" } });
-  const person = store.addPerson({ name: "Testperson A" });
-  const zoom = store.addDevice({
-    sessionId: session.id,
-    label: "Diktiergerät",
-    personId: person.id,
-    isReference: true,
-    offsetBasis: "reference",
-  });
-  const cam = store.addDevice({ sessionId: session.id, label: "Kamera A", personId: person.id });
-  const base = { sessionId: session.id, originalPath: "/x", sizeBytes: 1, metadata: {} };
-  const audio = store.addSource({
-    ...base,
-    deviceId: zoom.id,
-    kind: "audio",
-    fileName: "ZOOM0004.m4a",
-    sha256: fakeSha256(1),
-    durationMs: 1_590_000,
-  });
-  const video = store.addSource({
-    ...base,
-    deviceId: cam.id,
-    kind: "video",
-    fileName: "C0012.MP4",
-    sha256: fakeSha256(2),
-    durationMs: 60_000,
-  });
-  store.addEvidence({
-    sourceId: audio.id,
-    kind: "metadata",
-    clock: "device",
-    plainDateTimeMs: getPlainDateTimeMsAt(10, 15),
-    uncertaintyMs: 1000,
-    detail: "Metadaten",
-  });
-  store.addEvidence({
-    sourceId: video.id,
-    kind: "metadata",
-    clock: "device",
-    plainDateTimeMs: getPlainDateTimeMsAt(10, 18, 47),
-    uncertaintyMs: 1000,
-    detail: "Metadaten",
-  });
-  store.addAnchor({
-    sessionId: session.id,
-    kind: "clap",
-    a: { sourceId: audio.id, atMediaMs: 80_000 },
-    b: { sourceId: video.id, atMediaMs: 20_000 },
-  });
-  const page = store.addSource({
-    ...base,
-    deviceId: null,
-    kind: "diary",
-    fileName: "Tagebuch_S01.jpg",
-    sha256: fakeSha256(3),
-    durationMs: null,
-  });
-  store.addDiaryEntry({
-    sessionId: session.id,
-    frames: [{ sourceId: page.id }],
-    notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 12),
-    lookbackMs: 7 * 60_000,
-    mode: "short",
-    shortText: "Ankunft",
-  });
-  return { session, zoom, cam, audio, video, page };
-}
-
 describe("Project file", () => {
   it("stores everything and reads it back the same after reopening", () => {
     // Given: a project with session, devices, sources, evidence, anchor and diary
@@ -101,7 +30,7 @@ describe("Project file", () => {
 
     const again = ProjectStore.open(file);
     // Then: details and sources are the same, and the timeline yields the same positions
-    expect(again.getMeta("name")).toBe("Markt");
+    expect(again.getMeta("project_name")).toBe("Markt");
     expect(again.getMeta("format")).toBe("feldspur-project");
     const input = again.loadResolveInput(session.id);
     expect(input.sources.map((source) => source.label)).toEqual(["A-01", "T-01", "V-01"]);
@@ -272,7 +201,7 @@ describe("Project file", () => {
       store.addSource({
         sessionId: session.id,
         deviceId: null,
-        kind: "audio",
+        sourceKind: "audio",
         fileName: "kopie.m4a",
         originalPath: "/y",
         sizeBytes: 1,
@@ -319,7 +248,7 @@ describe("Project file", () => {
     const EXPORT = {
       files: ["a.docx"],
       durationMs: 1000,
-      options: { video: false, resolve: false, mixAudio: true, realtime: true },
+      exportSettings: { video: false, resolve: false, mixAudio: true, realtime: true },
       fingerprint: { version: 7, content: "x", originals: {} },
     };
 
@@ -396,3 +325,76 @@ describe("Project file", () => {
     expect(() => ProjectStore.create(file, { projectName: "B" })).toThrow("core/db.projectExists");
   });
 });
+
+function seed(store: ProjectStore) {
+  const session = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "Testmarkt", extra: { doi: "" } });
+  const person = store.addPerson({ name: "Testperson A" });
+  const zoom = store.addDevice({
+    sessionId: session.id,
+    label: "Diktiergerät",
+    personId: person.id,
+    isReference: true,
+    offsetBasis: "reference",
+  });
+  const cam = store.addDevice({ sessionId: session.id, label: "Kamera A", personId: person.id });
+  const base = { sessionId: session.id, originalPath: "/x", sizeBytes: 1, metadata: {} };
+  const audio = store.addSource({
+    ...base,
+    deviceId: zoom.id,
+    sourceKind: "audio",
+    fileName: "ZOOM0004.m4a",
+    sha256: fakeSha256(1),
+    durationMs: 1_590_000,
+  });
+  const video = store.addSource({
+    ...base,
+    deviceId: cam.id,
+    sourceKind: "video",
+    fileName: "C0012.MP4",
+    sha256: fakeSha256(2),
+    durationMs: 60_000,
+  });
+  store.addEvidence({
+    sourceId: audio.id,
+    evidenceKind: "metadata",
+    clock: "device",
+    plainDateTimeMs: getPlainDateTimeMsAt(10, 15),
+    uncertaintyMs: 1000,
+    detail: "Metadaten",
+  });
+  store.addEvidence({
+    sourceId: video.id,
+    evidenceKind: "metadata",
+    clock: "device",
+    plainDateTimeMs: getPlainDateTimeMsAt(10, 18, 47),
+    uncertaintyMs: 1000,
+    detail: "Metadaten",
+  });
+  store.addAnchor({
+    sessionId: session.id,
+    kind: "clap",
+    a: { sourceId: audio.id, atMediaMs: 80_000 },
+    b: { sourceId: video.id, atMediaMs: 20_000 },
+  });
+  const page = store.addSource({
+    ...base,
+    deviceId: null,
+    sourceKind: "diary",
+    fileName: "Tagebuch_S01.jpg",
+    sha256: fakeSha256(3),
+    durationMs: null,
+  });
+  store.addDiaryEntry({
+    sessionId: session.id,
+    frames: [{ sourceId: page.id }],
+    notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 12),
+    lookbackMs: 7 * 60_000,
+    diaryEntryMode: "short",
+    shortText: "Ankunft",
+  });
+  return { session, zoom, cam, audio, video, page };
+}
+
+function fakeSha256(seedNumber: number) {
+  return seedNumber.toString(16).padStart(64, "0");
+}

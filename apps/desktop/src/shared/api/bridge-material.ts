@@ -11,7 +11,7 @@ import type {
   VolumeLevelsMeasurement,
 } from "./material.ts";
 import type { AlignRefineInput, AlignResult, AnchorInput, AnalysisRun } from "./clocks.ts";
-import type { OriginalsCheck, FileCheckRun, OriginalsSearch, ProjectOriginals } from "./originals.ts";
+import type { OriginalsCheck, FileCheckRun, OriginalsSearchResult, ProjectOriginals } from "./originals.ts";
 import type { ImportResult, SessionMoved, SessionView } from "./session.ts";
 
 /** Room “Material”: collecting, devices, arranging sources, time evidence and sync, checking originals. */
@@ -74,7 +74,7 @@ export interface MaterialApi {
    */
   moveSourcesToSession(sourceIds: string[], target: string | { newTitle: string }): Promise<SessionMoved>;
   /** Treat several images as diary pages or as photos at once (one undo step). */
-  setSourcesKind(sourceIds: string[], kind: ImageKind): Promise<SessionView>;
+  setSourcesKind(sourceIds: string[], sourceKind: ImageKind): Promise<SessionView>;
   /** Put all sources of `fromDeviceId` under `intoDeviceId`; its clock offset then applies to all. */
   mergeDevices(fromDeviceId: string, intoDeviceId: string): Promise<SessionView>;
   /** Take a device out of the session with all its files; the originals stay. An undo step with a message. */
@@ -91,7 +91,7 @@ export interface MaterialApi {
   /** Make another image the main image of its photo stack: it lies on top, and the stack has its time and short label. */
   setPhotoStackMainImage(sourceId: string): Promise<SessionView>;
   /** Treat an image as a diary page or as a photo (new short label, matching device). */
-  setSourceKind(sourceId: string, kind: ImageKind): Promise<SessionView>;
+  setSourceKind(sourceId: string, sourceKind: ImageKind): Promise<SessionView>;
   /** Say in words what an image shows (“Bildbeschreibung”); empty removes the description. */
   setImageDescription(sourceId: string, imageDescription: string): Promise<SessionView>;
   /** Mark a recording as the continuation of prevId; null detaches it. */
@@ -172,7 +172,9 @@ export interface MaterialApi {
    */
   checkOriginals(sessionId: string, video: boolean): Promise<OriginalsCheck>;
   /** Choose a folder and search it for missing originals; linked only with a matching checksum. null = cancelled. */
-  searchOriginals(sessionId: string): Promise<{ sessionView: SessionView; originalsSearch: OriginalsSearch } | null>;
+  searchOriginals(
+    sessionId: string,
+  ): Promise<{ sessionView: SessionView; originalsSearchResult: OriginalsSearchResult } | null>;
   /** Choose a file for a source; linked only with a matching checksum, otherwise an error. null = cancelled. */
   relinkOriginal(sourceId: string): Promise<SessionView | null>;
   /**
@@ -191,7 +193,7 @@ export interface MaterialApi {
    */
   searchProjectOriginals(
     folder?: string,
-  ): Promise<{ originals: ProjectOriginals; originalsSearch: OriginalsSearch } | null>;
+  ): Promise<{ originals: ProjectOriginals; originalsSearchResult: OriginalsSearchResult } | null>;
   /** The check or search of originals that runs right now; `null` while none runs. */
   getFileCheckRun(): Promise<FileCheckRun | null>;
   /** The check or search of originals in full, whenever it changes; `null` once it is over. */

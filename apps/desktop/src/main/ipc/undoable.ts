@@ -11,6 +11,9 @@ import { updateSessionDateFromMaterial } from "../material-date.ts";
 import { getSessionView } from "../view.ts";
 import type { CallArgs, CallChannel, CallReply, SessionView } from "../../shared/api.ts";
 
+/** A channel whose call replies with the new view of the changed session: its reply type takes a `SessionView`. */
+type SessionChangeChannel = { [C in CallChannel]: SessionView extends CallReply<C> ? C : never }[CallChannel];
+
 /**
  * Register an IPC call that changes data, as one undo step with the label `label`. Whatever `handler` returns goes back
  * to the UI; if it builds a view as well, that happens in the same step, which does no harm because it writes nothing.
@@ -27,9 +30,6 @@ export function handleUndoableChange<C extends CallChannel>(
     return store.history.record(text, () => handler(event, ...args));
   });
 }
-
-/** A channel whose call replies with the new view of the changed session: its reply type takes a `SessionView`. */
-type SessionChangeChannel = { [C in CallChannel]: SessionView extends CallReply<C> ? C : never }[CallChannel];
 
 /**
  * Register an IPC call that changes one session, as one undo step: `change` returns the id of the changed session, and

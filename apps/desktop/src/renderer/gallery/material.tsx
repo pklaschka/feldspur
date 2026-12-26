@@ -14,9 +14,6 @@ import { ORIGINALS_STATES } from "./material-originals.tsx";
 import { WITH_OTHER_DAY, WITH_REMARKS } from "./material-results.ts";
 import type { GalleryState } from "./states.tsx";
 
-/** A filter above the list by its position. */
-const filter = (position: number) => `main [role="radiogroup"] label:nth-of-type(${position}) input`;
-
 /** “Dateien einsammeln…” in the empty room. */
 const COLLECT_SELECTOR = "[data-dropzone] button";
 /** “Ordner einsammeln…” above the list, after “Originale prüfen”. */
@@ -47,7 +44,7 @@ const READING: Collecting["progress"] = {
   reused: 0,
   bytesReused: 0,
   found: {
-    fileCountByKind: { video: 1, photo: 2 },
+    fileCountBySourceKind: { video: 1, photo: 2 },
     devices: 1,
     startPlainDateTimeMs: null,
     endPlainDateTimeMs: null,
@@ -55,23 +52,6 @@ const READING: Collecting["progress"] = {
   },
 };
 
-/** The main process is collecting into the session and stands at `progress` (or still searches for files). */
-function getCollectingCalls(progress: Collecting["progress"]): Partial<Platform> {
-  return { getCollecting: async () => ({ sessionId: SESSION_ID, progress, cancelling: false }) };
-}
-
-/** A collecting run that the click on “wählen…” starts and that ends at once with `result`. */
-function getCollectedCalls(result: ImportResult): Partial<Platform> {
-  return {
-    pickFiles: async () => ["/Volumes/Feld"],
-    importPaths: async () => result,
-  };
-}
-
-/** The menu of a file by its id in the fixture, and one of its entries by position. */
-const getFileMenuSelector = (id: string) => `main #file-${id} button[aria-haspopup="menu"]`;
-const getFileEntrySelector = (id: string, position: number) =>
-  `main #file-${id} [role="menu"] [role="menuitem"]:nth-of-type(${position})`;
 const SEND = 'dialog[open] button[type="submit"]';
 
 /** A file's menu and what its entries open. */
@@ -253,3 +233,29 @@ export const MATERIAL_STATES: readonly GalleryState[] = [
     ),
   },
 ];
+
+/** A filter above the list by its position. */
+function filter(position: number) {
+  return `main [role="radiogroup"] label:nth-of-type(${position}) input`;
+}
+
+/** The main process is collecting into the session and stands at `progress` (or still searches for files). */
+function getCollectingCalls(progress: Collecting["progress"]): Partial<Platform> {
+  return { getCollecting: async () => ({ sessionId: SESSION_ID, progress, cancelling: false }) };
+}
+
+/** A collecting run that the click on “wählen…” starts and that ends at once with `result`. */
+function getCollectedCalls(result: ImportResult): Partial<Platform> {
+  return {
+    pickFiles: async () => ["/Volumes/Feld"],
+    importPaths: async () => result,
+  };
+}
+
+/** The menu of a file by its id in the fixture, and one of its entries by position. */
+function getFileMenuSelector(id: string) {
+  return `main #file-${id} button[aria-haspopup="menu"]`;
+}
+function getFileEntrySelector(id: string, position: number) {
+  return `main #file-${id} [role="menu"] [role="menuitem"]:nth-of-type(${position})`;
+}

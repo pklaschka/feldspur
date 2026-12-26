@@ -48,4 +48,6 @@ async function copyFileWhole(fromPath: string, toPath: string): Promise<void> {
 }
 
 /** What a copy is called while it is written, next to its place. */
-const getCopyInProgressPath = (toPath: string) => `${toPath}.copying`;
+function getCopyInProgressPath(toPath: string) {
+  return `${toPath}.copying`;
+}

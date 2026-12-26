@@ -7,6 +7,8 @@
  */
 import type { FileCheck, FileState, Mismatch } from "@feldspur/media";
 
+export type { FolderCheck, Mismatch } from "@feldspur/media";
+
 /** Result of a full check of the originals (existence, size, SHA-256). */
 export interface OriginalsCheck {
   checks: FileCheck[];
@@ -17,7 +19,7 @@ export interface OriginalsCheck {
 }
 
 /** Result of searching a folder for missing originals. */
-export interface OriginalsSearch {
+export interface OriginalsSearchResult {
   relinked: { label: string; path: string }[];
   /** Files with the same name that do not match. */
   rejected: { label: string; path: string; reason: Mismatch }[];
@@ -68,8 +70,6 @@ export interface ProjectOriginals {
   checkedAt: string | null;
 }
 
-export type { FolderCheck, Mismatch } from "@feldspur/media";
-
 /**
  * A check or search of originals that runs. The main process holds it and says it in full whenever it changes
  * (`onFileCheckRun`, `getFileCheckRun`); at most one runs at a time.
@@ -85,6 +85,16 @@ export interface FileCheckRun {
   cancelling: boolean;
 }
 
+/** How far a check or search of the originals has come (`FileCheckRun.progress`). */
+export interface FileCheckProgress {
+  /** A check only reads (`checking`); a search first looks through the folder (`showSearch`), then reads. */
+  phase: FileCheckPhase;
+  done: number;
+  /** 0 = unknown (when searching a folder). */
+  total: number;
+  fileName: string;
+}
+
 /** What a check or search of the originals is doing right now (`FileCheckProgress.phase`). */
 const FILE_CHECK_PHASES = {
   /** Reading files in full and comparing their checksums. */
@@ -95,13 +105,3 @@ const FILE_CHECK_PHASES = {
 
 /** A key of `FILE_CHECK_PHASES`. */
 export type FileCheckPhase = keyof typeof FILE_CHECK_PHASES;
-
-/** How far a check or search of the originals has come (`FileCheckRun.progress`). */
-export interface FileCheckProgress {
-  /** A check only reads (`checking`); a search first looks through the folder (`showSearch`), then reads. */
-  phase: FileCheckPhase;
-  done: number;
-  /** 0 = unknown (when searching a folder). */
-  total: number;
-  fileName: string;
-}

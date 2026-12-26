@@ -8,6 +8,8 @@ import { DEFAULT_UI_LOCALE } from "../../shared/ui-locale.ts";
 import { messages as de } from "./locales/de.po";
 import { messages as en } from "./locales/en.po";
 
+export { i18n };
+
 /**
  * Languages the UI is available in, each named in its own language, so it can be found even by someone who cannot
  * read the one shown. The first one is the source.
@@ -25,8 +27,6 @@ export const LOCALES = Object.keys(LOCALE_NAME) as readonly Locale[];
 
 /** Key under which the chosen language is stored in `localStorage`. */
 const STORAGE_KEY = "feldspur.language";
-
-const isLocale = (value: unknown): value is Locale => LOCALES.includes(value as Locale);
 
 i18n.load({ de, en });
 i18n.activate(getInitialLocale());
@@ -58,4 +58,6 @@ function getInitialLocale(): Locale {
   return DEFAULT_UI_LOCALE;
 }
 
-export { i18n };
+function isLocale(value: unknown): value is Locale {
+  return LOCALES.includes(value as Locale);
+}

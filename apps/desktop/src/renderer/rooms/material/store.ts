@@ -5,22 +5,6 @@
 import { createRoomStore } from "../../platform/index.ts";
 import type { FilterId } from "./filter.ts";
 
-/** The keys of the room's file dialogs, one per dialog; each dialog is about one file. */
-const FILE_DIALOG_KEYS = {
-  /** Putting the file under another device, or a new one. */
-  deviceMoveDialog: "deviceMoveDialog",
-  /** Making an image a further image of a diary page. */
-  pageImageDialog: "pageImageDialog",
-  /** Stacking a photo onto another that shows the same. */
-  photoStackDialog: "photoStackDialog",
-  /** Marking a recording as the continuation of another. */
-  continuationDialog: "continuationDialog",
-  /** Entering a time of day by hand. */
-  timeEntryDialog: "timeEntryDialog",
-  /** Moving the file into another session, or a new one. */
-  sessionMoveDialog: "sessionMoveDialog",
-} as const satisfies Record<string, string>;
-
 /** A dialog that is open: what it is for and which file it is about. */
 export interface FileDialogRequest {
   kind: keyof typeof FILE_DIALOG_KEYS;
@@ -74,6 +58,22 @@ export type MaterialEvent =
   /** A drag of the chosen files starts or ends (dropped anywhere, or given up). */
   | { type: "setDraggingChosen"; isDragging: boolean };
 
+/** The keys of the room's file dialogs, one per dialog; each dialog is about one file. */
+const FILE_DIALOG_KEYS = {
+  /** Putting the file under another device, or a new one. */
+  deviceMoveDialog: "deviceMoveDialog",
+  /** Making an image a further image of a diary page. */
+  pageImageDialog: "pageImageDialog",
+  /** Stacking a photo onto another that shows the same. */
+  photoStackDialog: "photoStackDialog",
+  /** Marking a recording as the continuation of another. */
+  continuationDialog: "continuationDialog",
+  /** Entering a time of day by hand. */
+  timeEntryDialog: "timeEntryDialog",
+  /** Moving the file into another session, or a new one. */
+  sessionMoveDialog: "sessionMoveDialog",
+} as const satisfies Record<string, string>;
+
 /** The room as it opens: every file shown by the filter “all”, nothing chosen, no dialog. */
 const INITIAL_MATERIAL_STATE: MaterialState = {
   filter: "all",
@@ -83,6 +83,13 @@ const INITIAL_MATERIAL_STATE: MaterialState = {
   rangeAnchorId: null,
   isDraggingChosen: false,
 };
+
+/** The store of the room “Material”. */
+export const material = createRoomStore<MaterialState, MaterialEvent>(
+  "material",
+  INITIAL_MATERIAL_STATE,
+  applyMaterialEvent,
+);
 
 /** The next state of the room after an event. */
 export function applyMaterialEvent(state: MaterialState, event: MaterialEvent): void {
@@ -139,10 +146,3 @@ function getIdsInRange(order: readonly string[], fromId: string | null, toId: st
   if (from < 0 || to < 0) return [toId];
   return order.slice(Math.min(from, to), Math.max(from, to) + 1);
 }
-
-/** The store of the room “Material”. */
-export const material = createRoomStore<MaterialState, MaterialEvent>(
-  "material",
-  INITIAL_MATERIAL_STATE,
-  applyMaterialEvent,
-);

@@ -125,7 +125,7 @@ export function setScanPageRotation(
 /** A diary scan (main file, not a further image of a page), or the error that it is none. */
 function requireDiaryScan(store: ProjectStore, sourceId: Id): Source {
   const source = store.getSource(sourceId);
-  if (source.kind !== "diary" || source.mainImageId) throw E.notDiaryScan({ label: source.label });
+  if (source.sourceKind !== "diary" || source.mainImageId) throw E.notDiaryScan({ label: source.label });
   return source;
 }
 

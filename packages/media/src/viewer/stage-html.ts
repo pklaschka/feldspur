@@ -9,21 +9,6 @@ import { ICON, escapeHtml, formatKeyTooltipAttributes, formatSvg } from "./html-
 import { formatDisplayDate, formatSessionEdges } from "./viewer-data.ts";
 import type { ViewerOptions } from "./viewer-options.ts";
 
-/**
- * The head of the HTML file: symbol, title, day and place of the session. The file stands alone in a browser window;
- * in the app the head of the window says the same, so the skeleton there has none.
- */
-export function formatViewerHeadHtml({ header }: SessionTranscript): string {
-  const subtitle = [formatDisplayDate(header.date), header.place].filter(Boolean).join(" · ");
-  return `<header class="title">
-  ${APP_ICON_SVG}
-  <h1>${escapeHtml(header.title)}</h1>
-  <span class="subtitle">${escapeHtml(subtitle)}</span>
-  <span class="grow"></span>
-  <span class="wordmark" aria-hidden="true">Feldspur</span>
-</header>`;
-}
-
 /** Which device tracks are heard (filled by the script), with the way back to all of them. */
 const MIX_STATE_HTML = `<span id="mix-state"></span><span class="grow"></span><button class="button small" id="mix-reset" type="button" style="visibility:hidden">Alle hören</button>`;
 
@@ -52,6 +37,21 @@ ${formatTimelineLegendHtml(sessionTranscript, isApp)}
 ${formatFactsHtml(facts)}
     </div>
   </section>`;
+}
+
+/**
+ * The head of the HTML file: symbol, title, day and place of the session. The file stands alone in a browser window;
+ * in the app the head of the window says the same, so the skeleton there has none.
+ */
+export function formatViewerHeadHtml({ header }: SessionTranscript): string {
+  const subtitle = [formatDisplayDate(header.date), header.place].filter(Boolean).join(" · ");
+  return `<header class="title">
+  ${APP_ICON_SVG}
+  <h1>${escapeHtml(header.title)}</h1>
+  <span class="subtitle">${escapeHtml(subtitle)}</span>
+  <span class="grow"></span>
+  <span class="wordmark" aria-hidden="true">Feldspur</span>
+</header>`;
 }
 
 /** The montage video, and what stands in its place when it does not lie beside the file. */

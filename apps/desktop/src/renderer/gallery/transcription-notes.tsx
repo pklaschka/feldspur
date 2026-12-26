@@ -58,33 +58,8 @@ const MANY_NOTES: SourceNoteView[] = [
   },
 ];
 
-/** The session of the room with other notes. */
-const withNotes = (sourceNotes: SourceNoteView[], changed: Partial<SessionView> = {}): SessionView => ({
-  ...TRANSCRIPTION_VIEW,
-  sourceNotes,
-  ...changed,
-});
-
 /** Where the made-up waveform above the notes has its loud moment, in ms from the start of the file. */
 const LOUD_MOMENT_MEDIA_MS = 500_000;
-
-/** The room at V-02 with these notes, after some steps. */
-const showNotes = (sessionView: SessionView, steps: readonly GalleryStep[] = [], calls: Partial<Platform> = {}) =>
-  showAfterSteps(
-    steps,
-    withPlayableRecordings(
-      showApp(`/session/${SESSION_ID}/transcription?source=v2&at=502000`, {
-        getSession: async () => sessionView,
-        getWaveformPeaks: async (_sourceId, fromMediaMs, toMediaMs, bucketCount) =>
-          createPeaksWithLoudMoment(fromMediaMs, toMediaMs, bucketCount, LOUD_MOMENT_MEDIA_MS),
-        ...calls,
-      }),
-    ),
-  );
-
-/** V-02 with other facts about the file. */
-const withChangedVideo = (changed: Partial<SessionView["sources"][number]>): SessionView["sources"] =>
-  TRANSCRIPTION_VIEW.sources.map((source) => (source.id === "v2" ? { ...source, ...changed } : source));
 
 const OPEN_NEW_NOTE: GalleryStep = { click: "[data-new-note-link]" };
 const OPEN_FIRST_NOTE: GalleryStep = { click: "[data-source-notes] li:first-child button[aria-description]" };
@@ -157,3 +132,32 @@ export const TRANSCRIPTION_NOTES_STATES: readonly GalleryState[] = [
     ),
   },
 ];
+
+/** The session of the room with other notes. */
+function withNotes(sourceNotes: SourceNoteView[], changed: Partial<SessionView> = {}): SessionView {
+  return {
+    ...TRANSCRIPTION_VIEW,
+    sourceNotes,
+    ...changed,
+  };
+}
+
+/** The room at V-02 with these notes, after some steps. */
+function showNotes(sessionView: SessionView, steps: readonly GalleryStep[] = [], calls: Partial<Platform> = {}) {
+  return showAfterSteps(
+    steps,
+    withPlayableRecordings(
+      showApp(`/session/${SESSION_ID}/transcription?source=v2&at=502000`, {
+        getSession: async () => sessionView,
+        getWaveformPeaks: async (_sourceId, fromMediaMs, toMediaMs, bucketCount) =>
+          createPeaksWithLoudMoment(fromMediaMs, toMediaMs, bucketCount, LOUD_MOMENT_MEDIA_MS),
+        ...calls,
+      }),
+    ),
+  );
+}
+
+/** V-02 with other facts about the file. */
+function withChangedVideo(changed: Partial<SessionView["sources"][number]>): SessionView["sources"] {
+  return TRANSCRIPTION_VIEW.sources.map((source) => (source.id === "v2" ? { ...source, ...changed } : source));
+}

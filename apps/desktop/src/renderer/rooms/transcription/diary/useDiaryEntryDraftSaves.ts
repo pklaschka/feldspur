@@ -8,13 +8,34 @@ import type { DiaryEntryView, SessionView } from "../../../../shared/api.ts";
 import { formatErrorLine } from "../../../errors/index.ts";
 import { usePlatform, useSaveBeforeWindowCloses } from "../../../platform/index.ts";
 import { showToast } from "../../../ui/index.ts";
-import { getDiaryPatch, getSavedDiaryEntryDraft, type DiaryEntryDraft } from "./diaryEntryDraft.ts";
+import { getDiaryEntryPatch, getSavedDiaryEntryDraft, type DiaryEntryDraft } from "./diaryEntryDraft.ts";
 import { findUnsavedDiaryEntryDraft, unsavedDiaryEntryDrafts } from "./unsavedDiaryEntryDrafts.ts";
 import type { SessionSaveQueue } from "./useSessionSaveQueue.ts";
 import { useShowSubjectFunction } from "../useShowSubjectFunction.ts";
 
 /** What of an entry the project can change under an open sheet: the fields of the draft, and whether it is typed up. */
 export type SavedDiaryEntryState = DiaryEntryDraft & Pick<DiaryEntryView, "isTranscribed">;
+
+/** What the sheet keeps outside rendering about its draft and the project. */
+export interface DraftMemory {
+  /** The draft as the handlers left it, for saves that run later or while the sheet is being left. */
+  draft: DiaryEntryDraft;
+  /** What the sheet has sent to the project (at first: the entry it opened with); the next save sends what differs. */
+  sent: DiaryEntryDraft;
+  /**
+   * The entry as the project answered it to the sheet's own saves (it may have tidied a text): a project that shows
+   * anything else was changed from elsewhere.
+   */
+  ownReply: SavedDiaryEntryState;
+  /** The form was chosen by a click since the sheet opened. */
+  isDiaryEntryModeChosen: boolean;
+  /** Nothing is saved any more (the entry was deleted). */
+  isSavingStopped: boolean;
+  /** Why the last save failed; `null` while none did. */
+  lastError: unknown;
+  /** The timer of the pause after the last key press. */
+  pauseTimer: ReturnType<typeof setTimeout> | undefined;
+}
 
 /**
  * The saves of the draft, each through the sheet's queue.
@@ -59,39 +80,12 @@ export function useDiaryEntryDraftSaves(
     if (!(await saveNow())) return false;
     return saveQueue.run(async () => {
       const memory = memoryRef.current;
-      const isScanToConfirm = memory.draft.diaryMode === "scan" && !memory.ownReply.isTranscribed;
+      const isScanToConfirm = memory.draft.diaryEntryMode === "scan" && !memory.ownReply.isTranscribed;
       if (!isScanToConfirm || memory.isSavingStopped) return null;
       return callProject(() => platform.setDiaryEntryTranscribed(diaryEntryId, true));
     });
   };
   return { saveNow, saveAndConfirm };
-}
-
-/** What the project holds of an entry that the sheet follows. */
-export const getSavedDiaryEntryState = (diaryEntry: DiaryEntryView): SavedDiaryEntryState => ({
-  ...getSavedDiaryEntryDraft(diaryEntry),
-  isTranscribed: diaryEntry.isTranscribed,
-});
-
-/** What the sheet keeps outside rendering about its draft and the project. */
-export interface DraftMemory {
-  /** The draft as the handlers left it, for saves that run later or while the sheet is being left. */
-  draft: DiaryEntryDraft;
-  /** What the sheet has sent to the project (at first: the entry it opened with); the next save sends what differs. */
-  sent: DiaryEntryDraft;
-  /**
-   * The entry as the project answered it to the sheet's own saves (it may have tidied a text): a project that shows
-   * anything else was changed from elsewhere.
-   */
-  ownReply: SavedDiaryEntryState;
-  /** The form was chosen by a click since the sheet opened. */
-  isModeChosen: boolean;
-  /** Nothing is saved any more (the entry was deleted). */
-  isSavingStopped: boolean;
-  /** Why the last save failed; `null` while none did. */
-  lastError: unknown;
-  /** The timer of the pause after the last key press. */
-  pauseTimer: ReturnType<typeof setTimeout> | undefined;
 }
 
 /**
@@ -112,8 +106,8 @@ export function useSavingOnLeaving(
     const memory = memoryRef.current;
     // All of it arrived, or the entry is gone: a draft kept from an earlier failure is out of date.
     if (memory.isSavingStopped || getOpenPatch(memory) === null) return forgetKeptDraft();
-    const { draft, isModeChosen } = memory;
-    const unsavedDraft = { draft, isModeChosen, savedDraft: getSavedDiaryEntryDraft(diaryEntry) };
+    const { draft, isDiaryEntryModeChosen } = memory;
+    const unsavedDraft = { draft, isDiaryEntryModeChosen, savedDraft: getSavedDiaryEntryDraft(diaryEntry) };
     unsavedDiaryEntryDrafts.send({ type: "keepDraft", diaryEntryId, unsavedDraft });
     if (await saveNow()) return forgetKeptDraft();
     showNotSavedToast(memory.lastError);
@@ -135,9 +129,13 @@ export function useSavingOnLeaving(
   }, []);
 }
 
-/** The change that brings the project to the draft; `null` when it is there already. */
-const getOpenPatch = ({ draft, sent, isModeChosen, ownReply }: DraftMemory) =>
-  getDiaryPatch(draft, sent, isModeChosen, ownReply.isTranscribed);
+/** What the project holds of an entry that the sheet follows. */
+export function getSavedDiaryEntryState(diaryEntry: DiaryEntryView): SavedDiaryEntryState {
+  return {
+    ...getSavedDiaryEntryDraft(diaryEntry),
+    isTranscribed: diaryEntry.isTranscribed,
+  };
+}
 
 /** Says that a text did not arrive after its sheet was left, with the way back to it: the sheet still has it. */
 function useShowNotSavedToastFunction(sessionId: string, diaryEntry: DiaryEntryView): (error: unknown) => void {
@@ -163,4 +161,9 @@ function useShowNotSavedToastFunction(sessionId: string, diaryEntry: DiaryEntryV
         run: () => showSubject({ diaryEntry: diaryEntry.id }),
       },
     });
+}
+
+/** The change that brings the project to the draft; `null` when it is there already. */
+function getOpenPatch({ draft, sent, isDiaryEntryModeChosen, ownReply }: DraftMemory) {
+  return getDiaryEntryPatch(draft, sent, isDiaryEntryModeChosen, ownReply.isTranscribed);
 }

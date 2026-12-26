@@ -13,6 +13,9 @@ import { dropRefsTo } from "./context.ts";
 import { updateSessionDateFromMaterial } from "./material-date.ts";
 import { getSessionOfSources } from "./sources.ts";
 
+/** Where moved files go: a session id, or `{ newTitle }` for a new session that is created for them. */
+export type SessionTarget = string | { newTitle: string };
+
 const E = defineErrors("main/session-move", {
   sameSession: defineStateError(),
   titleMissing: defineInputError(),
@@ -20,9 +23,6 @@ const E = defineErrors("main/session-move", {
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type SessionMoveErrors = ErrorsOf<typeof E>;
-
-/** Where moved files go: a session id, or `{ newTitle }` for a new session that is created for them. */
-export type SessionTarget = string | { newTitle: string };
 
 /**
  * Move files into another session, or into a new one made for them.

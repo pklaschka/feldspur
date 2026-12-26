@@ -43,12 +43,6 @@ export interface ExportFolderInventoryOptions {
   onClaim: () => void;
 }
 
-/** Whether a kind of file has a key under which it can be kept in the folder. */
-const hasKey = (
-  exportFileKind: ExportFileKind | null,
-  keys: ReusableFileKeys,
-): exportFileKind is keyof ReusableFileKeys => exportFileKind !== null && exportFileKind in keys;
-
 /** What lay in the place of a file when `claim` was called for it first. */
 interface FileClaim {
   /** The stamp noted for the file until then, which `claim` took back; undefined if none was known. */
@@ -257,4 +251,12 @@ export class ExportFolderInventory {
     else if (claim?.notedStamp !== undefined) this.#stampByFileName.set(fileName, claim.notedStamp);
     else if (claim && claim.stampThen !== stampNow) this.forget(fileName);
   }
+}
+
+/** Whether a kind of file has a key under which it can be kept in the folder. */
+function hasKey(
+  exportFileKind: ExportFileKind | null,
+  keys: ReusableFileKeys,
+): exportFileKind is keyof ReusableFileKeys {
+  return exportFileKind !== null && exportFileKind in keys;
 }

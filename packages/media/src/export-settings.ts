@@ -39,25 +39,29 @@ export function getChosenExportFileKinds(settings: FileChoiceSettings): Set<Expo
 }
 
 /** The format that an export with these settings renders. */
-export const getMontageFormat = (settings: ExportSettings): MontageFormat =>
-  toValidMontageFormat({ height: settings.videoHeight, fps: settings.videoFps, quality: settings.videoQuality });
+export function getMontageFormat(settings: ExportSettings): MontageFormat {
+  return toValidMontageFormat({ height: settings.videoHeight, fps: settings.videoFps, quality: settings.videoQuality });
+}
 
 /** What an export with these settings lets people hear, as the exporter takes it. */
-export const getAudioMixSetting = (settings: Pick<ExportSettings, "mixAudio">): AudioMixSetting =>
-  settings.mixAudio ? "all" : "main";
+export function getAudioMixSetting(settings: Pick<ExportSettings, "mixAudio">): AudioMixSetting {
+  return settings.mixAudio ? "all" : "main";
+}
 
 /** The kind of montage these settings ask for; a session without episodes stays in real time all the same. */
-export const getChosenMontageMode = (settings: Pick<ExportSettings, "realtime">): MontageMode =>
-  settings.realtime ? "realtime" : "episodes";
+export function getChosenMontageMode(settings: Pick<ExportSettings, "realtime">): MontageMode {
+  return settings.realtime ? "realtime" : "episodes";
+}
 
 /** The session as an export with these settings tells it. */
-export const createSessionTranscriptForExport = (
+export function createSessionTranscriptForExport(
   store: ProjectStore,
   sessionId: Id,
   settings: Pick<ExportSettings, "realtime">,
-): SessionTranscript =>
-  createSessionTranscript(
+): SessionTranscript {
+  return createSessionTranscript(
     store,
     sessionId,
     getSessionTranscriptOptions(store, sessionId, getChosenMontageMode(settings)),
   );
+}

@@ -39,6 +39,10 @@ export function useTranscriptLineStepping(
 }
 
 /** The id of the own line whose row in the list holds the keyboard focus right now; `null` for none. */
-const getFocusedTranscriptLineId = (): string | null =>
-  document.activeElement?.closest(`[${TRANSCRIPT_LINE_ROW_ATTRIBUTE}]`)?.getAttribute(TRANSCRIPT_LINE_ROW_ATTRIBUTE) ??
-  null;
+function getFocusedTranscriptLineId(): string | null {
+  return (
+    document.activeElement
+      ?.closest(`[${TRANSCRIPT_LINE_ROW_ATTRIBUTE}]`)
+      ?.getAttribute(TRANSCRIPT_LINE_ROW_ATTRIBUTE) ?? null
+  );
+}

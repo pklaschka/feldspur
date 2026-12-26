@@ -113,7 +113,9 @@ export function getSubjectSearch(subject: TranscriptionSubject): TranscriptionSu
 }
 
 /** The short label of a context item by its place in the session transcript (“K 2”); the same in every language. */
-export const getContextLabel = (context: Pick<ContextView, "contextPosition">) => `K ${context.contextPosition}`;
+export function getContextLabel(context: Pick<ContextView, "contextPosition">) {
+  return `K ${context.contextPosition}`;
+}
 
 /** The address values under which a context item opens: its entry in the diary transcription sheet, or its file. */
 export function getContextSubjectSearch(context: ContextView): TranscriptionSubjectSearch {

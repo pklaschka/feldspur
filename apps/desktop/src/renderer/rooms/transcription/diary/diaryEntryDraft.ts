@@ -2,49 +2,20 @@
  * What is typed in the diary transcription sheet and not saved yet, and the change that saves it. Pure calculation,
  * tested in `apps/desktop/test/room-transcription-diary-draft.test.ts`.
  */
-import type { DiaryEntryView, DiaryMode, DiaryPatch } from "../../../../shared/api.ts";
+import type { DiaryEntryView, DiaryEntryMode, DiaryEntryPatch } from "../../../../shared/api.ts";
 
 /** The fields of a diary entry the diary transcription sheet changes. */
 export interface DiaryEntryDraft {
   /** The form chosen under “Wie viel tippst du ab?”. */
-  diaryMode: DiaryMode;
+  diaryEntryMode: DiaryEntryMode;
   shortText: string;
   fullText: string;
   /** Title as a context item; stays empty for an entry that is none. */
   title: string;
 }
 
-/** The fields of the draft as the project holds them. */
-export const getSavedDiaryEntryDraft = (diaryEntry: DiaryEntryView): DiaryEntryDraft => ({
-  diaryMode: diaryEntry.diaryMode,
-  shortText: diaryEntry.shortText,
-  fullText: diaryEntry.fullText,
-  title: diaryEntry.title,
-});
-
-/** Whether two drafts say the same in every field. */
-export const isSameDiaryEntryDraft = (one: DiaryEntryDraft, other: DiaryEntryDraft) =>
-  one.diaryMode === other.diaryMode &&
-  one.title === other.title &&
-  one.shortText === other.shortText &&
-  one.fullText === other.fullText;
-
 /** The form a new entry has before anyone chose: its scan alone. */
-const UNTOUCHED_MODE: DiaryMode = "scan";
-
-/**
- * The form the sheet shows before a choice. An entry nobody touched (not typed up, still “Nur Scan”, no text) opens
- * with “Volltext” and an empty field, although the project still says “Nur Scan”: one starts typing at once, and
- * “Nur Scan” is a deliberate click.
- */
-export function getShownDiaryMode(diaryEntry: DiaryEntryView): DiaryMode {
-  const isUntouched =
-    !diaryEntry.isTranscribed &&
-    diaryEntry.diaryMode === UNTOUCHED_MODE &&
-    diaryEntry.shortText === "" &&
-    diaryEntry.fullText === "";
-  return isUntouched ? "full" : diaryEntry.diaryMode;
-}
+const UNTOUCHED_DIARY_ENTRY_MODE: DiaryEntryMode = "scan";
 
 /** The fields of the draft that are typed text. */
 const DRAFT_TEXT_FIELDS = {
@@ -60,35 +31,70 @@ const DRAFT_TEXT_FIELDS = {
 export type DraftTextField = keyof typeof DRAFT_TEXT_FIELDS;
 
 /** The text field of the draft a form shows; `null` for “Nur Scan”, which has none. */
-export const TEXT_FIELD_BY_DIARY_MODE = {
+export const TEXT_FIELD_BY_DIARY_ENTRY_MODE = {
   scan: null,
   short: "shortText",
   full: "fullText",
-} as const satisfies Record<DiaryMode, DraftTextField | null>;
+} as const satisfies Record<DiaryEntryMode, DraftTextField | null>;
+
+/** The fields of the draft as the project holds them. */
+export function getSavedDiaryEntryDraft(diaryEntry: DiaryEntryView): DiaryEntryDraft {
+  return {
+    diaryEntryMode: diaryEntry.diaryEntryMode,
+    shortText: diaryEntry.shortText,
+    fullText: diaryEntry.fullText,
+    title: diaryEntry.title,
+  };
+}
+
+/** Whether two drafts say the same in every field. */
+export function isSameDiaryEntryDraft(one: DiaryEntryDraft, other: DiaryEntryDraft) {
+  return (
+    one.diaryEntryMode === other.diaryEntryMode &&
+    one.title === other.title &&
+    one.shortText === other.shortText &&
+    one.fullText === other.fullText
+  );
+}
+
+/**
+ * The form the sheet shows before a choice. An entry nobody touched (not typed up, still “Nur Scan”, no text) opens
+ * with “Volltext” and an empty field, although the project still says “Nur Scan”: one starts typing at once, and
+ * “Nur Scan” is a deliberate click.
+ */
+export function getShownDiaryEntryMode(diaryEntry: DiaryEntryView): DiaryEntryMode {
+  const isUntouched =
+    !diaryEntry.isTranscribed &&
+    diaryEntry.diaryEntryMode === UNTOUCHED_DIARY_ENTRY_MODE &&
+    diaryEntry.shortText === "" &&
+    diaryEntry.fullText === "";
+  return isUntouched ? "full" : diaryEntry.diaryEntryMode;
+}
 
 /**
  * The change that brings the project to the draft.
  *
  * @param saved The fields as the project holds them.
- * @param isModeChosen The form was chosen by a click since the sheet opened: “Nur Scan” is then saved even where the
+ * @param isDiaryEntryModeChosen The form was chosen by a click since the sheet opened: “Nur Scan” is then saved even where the
  *   project already says so, because the choice is what makes the entry count as typed up.
  * @param isTranscribed Whether the entry counts as typed up in the project.
  * @returns The fields to send, or `null` when the project already holds the draft. A changed text always takes the
  *   form along, so the main process sees text and form together.
  */
-export function getDiaryPatch(
+export function getDiaryEntryPatch(
   draft: DiaryEntryDraft,
   saved: DiaryEntryDraft,
-  isModeChosen: boolean,
+  isDiaryEntryModeChosen: boolean,
   isTranscribed: boolean,
-): DiaryPatch | null {
-  const patch: DiaryPatch = {};
+): DiaryEntryPatch | null {
+  const patch: DiaryEntryPatch = {};
   if (draft.shortText !== saved.shortText) patch.shortText = draft.shortText;
   if (draft.fullText !== saved.fullText) patch.fullText = draft.fullText;
   const hasTextChange = patch.shortText !== undefined || patch.fullText !== undefined;
-  const isChosenModeNew =
-    isModeChosen && (draft.diaryMode !== saved.diaryMode || (draft.diaryMode === "scan" && !isTranscribed));
-  if (hasTextChange || isChosenModeNew) patch.diaryMode = draft.diaryMode;
+  const isChosenDiaryEntryModeNew =
+    isDiaryEntryModeChosen &&
+    (draft.diaryEntryMode !== saved.diaryEntryMode || (draft.diaryEntryMode === "scan" && !isTranscribed));
+  if (hasTextChange || isChosenDiaryEntryModeNew) patch.diaryEntryMode = draft.diaryEntryMode;
   if (draft.title !== saved.title) patch.title = draft.title;
   return Object.keys(patch).length > 0 ? patch : null;
 }
@@ -100,9 +106,9 @@ export function getDiaryPatch(
  */
 export function isTranscribedAfterSaving(
   draft: DiaryEntryDraft,
-  diaryEntry: Pick<DiaryEntryView, "diaryMode" | "isTranscribed">,
+  diaryEntry: Pick<DiaryEntryView, "diaryEntryMode" | "isTranscribed">,
 ): boolean {
-  const textField = TEXT_FIELD_BY_DIARY_MODE[draft.diaryMode];
+  const textField = TEXT_FIELD_BY_DIARY_ENTRY_MODE[draft.diaryEntryMode];
   if (textField === null || draft[textField].trim() !== "") return true;
-  return diaryEntry.isTranscribed && draft.diaryMode === diaryEntry.diaryMode;
+  return diaryEntry.isTranscribed && draft.diaryEntryMode === diaryEntry.diaryEntryMode;
 }

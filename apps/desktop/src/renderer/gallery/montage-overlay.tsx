@@ -19,17 +19,6 @@ const STAND_CAMERA = { label: "V-02 Kamera Stativ", fileName: "C0002.MP4", atMed
 const PHONE = { label: "V-03 Handy Testperson A", fileName: "PXL_20260914_104107123.mp4", atMediaMs: 47_000 };
 const RECORDER = { label: "A-01 Audiorekorder ZOOM", fileName: "ZOOM0001.WAV", atMediaMs: 2_347_000 };
 
-const createOverlayFrame = (plainDateTimeString: string, more: Partial<OverlayFrame>): OverlayFrame => ({
-  montageMs: 0,
-  plainDateTimeMs: toPlainDateTimeMs(Temporal.PlainDateTime.from(plainDateTimeString)),
-  kind: "episode",
-  title: "Episode 1",
-  body: "",
-  tiles: [],
-  sounds: [],
-  ...more,
-});
-
 /** One moment per kind, by what it shows. */
 const OVERLAY_FRAMES = {
   "One recording": createOverlayFrame("2026-09-14T10:41:07", { tiles: [STAND_CAMERA], sounds: [RECORDER] }),
@@ -59,3 +48,16 @@ export const MONTAGE_OVERLAY_STATES: readonly GalleryState[] = FRAME_HEIGHTS.map
     </Stage>
   ),
 }));
+
+function createOverlayFrame(plainDateTimeString: string, more: Partial<OverlayFrame>): OverlayFrame {
+  return {
+    montageMs: 0,
+    plainDateTimeMs: toPlainDateTimeMs(Temporal.PlainDateTime.from(plainDateTimeString)),
+    kind: "episode",
+    title: "Episode 1",
+    body: "",
+    tiles: [],
+    sounds: [],
+    ...more,
+  };
+}

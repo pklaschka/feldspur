@@ -54,15 +54,13 @@ export function useSourceNoteEditing(sessionId: string, sourceNote: SourceNoteVi
 }
 
 /** What of a stored note its fields can change. */
-export const getSavedSourceNoteDraft = ({ text, fromMediaMs, toMediaMs }: SourceNoteView): SourceNoteDraft => ({
-  text,
-  fromMediaMs,
-  toMediaMs,
-});
-
-/** The draft of an open note; the stored values once the project holds others than those it was made on (undo). */
-const getCurrentDraft = ({ draft, savedDraft }: SourceNoteEdit, projectDraft: SourceNoteDraft) =>
-  isSameSourceNoteDraft(savedDraft, projectDraft) ? draft : projectDraft;
+export function getSavedSourceNoteDraft({ text, fromMediaMs, toMediaMs }: SourceNoteView): SourceNoteDraft {
+  return {
+    text,
+    fromMediaMs,
+    toMediaMs,
+  };
+}
 
 /**
  * The two changes the fields of a stored note make in the project.
@@ -113,4 +111,9 @@ function useFindLatestSourceNoteFunction(sessionId: string, sourceNoteId: string
     (sessionView ?? queryClient.getQueryData(getSessionViewQuery(platform, sessionId).queryKey))?.sourceNotes.find(
       (candidate) => candidate.id === sourceNoteId,
     );
+}
+
+/** The draft of an open note; the stored values once the project holds others than those it was made on (undo). */
+function getCurrentDraft({ draft, savedDraft }: SourceNoteEdit, projectDraft: SourceNoteDraft) {
+  return isSameSourceNoteDraft(savedDraft, projectDraft) ? draft : projectDraft;
 }

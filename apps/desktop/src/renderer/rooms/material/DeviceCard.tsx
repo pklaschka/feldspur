@@ -13,22 +13,11 @@ import { DeviceName } from "./DeviceName.tsx";
 import { DeviceTally } from "./DeviceTally.tsx";
 import { FileRow } from "./FileRow.tsx";
 import { FoldLabel } from "./FoldLabel.tsx";
-import { getDeviceClockState, KIND_ICON } from "../../platform/index.ts";
+import { getDeviceClockState, SOURCE_KIND_ICON } from "../../platform/index.ts";
 import { material } from "./store.ts";
 import { useDropTarget } from "./useDropTarget.ts";
 import { useSessionChangeMutation } from "../../files/index.ts";
 import styles from "./DeviceCard.module.css";
-
-/** What a list of files needs to know about the chosen ones. */
-interface FileChoiceProps {
-  /** Ids of the chosen files. */
-  chosenIds: ReadonlySet<string>;
-  /**
-   * A file was clicked to be chosen or let go; `extendRange` (Shift) asks for everything from the file chosen last up
-   * to this one.
-   */
-  onToggleChosen: (sourceId: string, extendRange: boolean) => void;
-}
 
 /** Properties of `DeviceCard`. */
 export interface DeviceCardProps extends FileChoiceProps {
@@ -41,6 +30,25 @@ export interface DeviceCardProps extends FileChoiceProps {
   droppableCount: number;
   /** The chosen files were dropped on this device. */
   onDropChosen: (deviceId: string) => void;
+}
+
+/** What a list of files needs to know about the chosen ones. */
+interface FileChoiceProps {
+  /** Ids of the chosen files. */
+  chosenIds: ReadonlySet<string>;
+  /**
+   * A file was clicked to be chosen or let go; `extendRange` (Shift) asks for everything from the file chosen last up
+   * to this one.
+   */
+  onToggleChosen: (sourceId: string, extendRange: boolean) => void;
+}
+
+/** Properties of `FileTable`. */
+interface FileTableProps extends FileChoiceProps {
+  group: DeviceGroup;
+  sessionView: SessionView;
+  deviceLabel: string;
+  currentSourceId: string | undefined;
 }
 
 /**
@@ -81,8 +89,8 @@ export function DeviceCard(props: DeviceCardProps) {
       sectionProps={dropTarget.targetProps}
       className={styles.deviceCard}
       heading={
-        <span className={styles.deviceName} data-kind={device?.kind ?? "other"}>
-          <Icon name={KIND_ICON[device?.kind ?? "other"]} />
+        <span className={styles.deviceName} data-kind={device?.sourceKind ?? "other"}>
+          <Icon name={SOURCE_KIND_ICON[device?.sourceKind ?? "other"]} />
           <DeviceName deviceLabel={deviceLabel} renaming={isRenaming} onDone={finishRenaming} />
         </span>
       }
@@ -161,14 +169,6 @@ function FoldLine(props: { group: DeviceGroup; deviceId: string }) {
       </LinkButton>
     </p>
   );
-}
-
-/** Properties of `FileTable`. */
-interface FileTableProps extends FileChoiceProps {
-  group: DeviceGroup;
-  sessionView: SessionView;
-  deviceLabel: string;
-  currentSourceId: string | undefined;
 }
 
 /** The table of a device's files; the columns have the same width in every device. */

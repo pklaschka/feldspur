@@ -8,13 +8,10 @@ import { Fragment, useEffect } from "react";
 import type { ProjectInfo } from "../../shared/api.ts";
 import { formatDate } from "../i18n/index.ts";
 import { getHighlightedParts } from "../platform/index.ts";
-import { useOverflows } from "../ui/index.ts";
+import { NoValue, useOverflows } from "../ui/index.ts";
 import type { Hit, HitGroup } from "./search.ts";
 import { isPlainTimeStringQuery } from "./searchQuery.ts";
 import styles from "./SearchResults.module.css";
-
-/** Longest query, in characters, that “Nichts gefunden für …” repeats whole; a longer one ends in “…”. */
-const SHOWN_QUERY_MAX_LENGTH = 40;
 
 /** A hit with its place in the list (for the keys) and the session it is in. */
 export interface ListedHit {
@@ -24,15 +21,8 @@ export interface ListedHit {
   listIndex: number;
 }
 
-/** Numbers the hits through all groups, in the order they are shown. */
-export function getListedHits(hitGroups: readonly HitGroup[]): ListedHit[] {
-  return hitGroups
-    .flatMap((hitGroup) => hitGroup.hits.map((hit) => ({ hit, sessionId: hitGroup.sessionId })))
-    .map((sessionHit, listIndex) => ({ ...sessionHit, listIndex }));
-}
-
-/** Id of the option at this place; the field names it as the active one. */
-export const getOptionId = (listId: string, listIndex: number) => `${listId}-${listIndex}`;
+/** Longest query, in characters, that “Nichts gefunden für …” repeats whole; a longer one ends in “…”. */
+const SHOWN_QUERY_MAX_LENGTH = 40;
 
 /**
  * The list of hits below the search field, grouped by session with the open session first, or the line that says that
@@ -155,6 +145,18 @@ export function SearchStatus(props: {
   );
 }
 
+/** Numbers the hits through all groups, in the order they are shown. */
+export function getListedHits(hitGroups: readonly HitGroup[]): ListedHit[] {
+  return hitGroups
+    .flatMap((hitGroup) => hitGroup.hits.map((hit) => ({ hit, sessionId: hitGroup.sessionId })))
+    .map((sessionHit, listIndex) => ({ ...sessionHit, listIndex }));
+}
+
+/** Id of the option at this place; the field names it as the active one. */
+export function getOptionId(listId: string, listIndex: number) {
+  return `${listId}-${listIndex}`;
+}
+
 /** Above the hits of one session: its day and name, and how many hits it has. */
 function HitGroupHeading(props: {
   headingId: string;
@@ -185,7 +187,7 @@ function HitGroupHeading(props: {
 }
 
 /**
- * One hit as an option of the list: its kind, its clock time (“–” without one) and its text with the query's words
+ * One hit as an option of the list: its kind, its clock time (a dash without one) and its text with the query's words
  * marked. Moving the pointer over it makes it the active hit; a click picks it.
  */
 function HitRow(props: {
@@ -210,7 +212,15 @@ function HitRow(props: {
     >
       <b className={styles.kind}>{hit.label}</b>
       <span className={styles.plainTime}>
-        {plainTimeString === null ? "–" : <time dateTime={plainTimeString}>{plainTimeString}</time>}
+        {plainTimeString === null ? (
+          <NoValue>
+            <Trans comment="Read out by screen readers in place of a dash, where a search hit's time of day stands">
+              ohne Uhrzeit
+            </Trans>
+          </NoValue>
+        ) : (
+          <time dateTime={plainTimeString}>{plainTimeString}</time>
+        )}
       </span>
       <span className={styles.text}>
         {hit.speaker && <b className={styles.speaker}>{hit.speaker}</b>}

@@ -44,32 +44,7 @@ import * as schema from "./schema.ts";
 import { getNowIso, type PlainDateTimeMs } from "../time.ts";
 import { defineErrors, type ErrorsOf, defineMissingError, defineOutsideError, defineStateError } from "../errors.ts";
 
-const E = defineErrors("core/db", {
-  projectExists: defineStateError<{ path: string }>(),
-  schemaTooNew: defineOutsideError<{ found: number; supported: number }>(),
-  migrationBackupFailed: defineOutsideError<{ reason: string }>(),
-  backupWouldReplaceProject: defineStateError(),
-  notFound: defineMissingError<{ what: string; id: string }>(),
-});
-/** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
-export type DbErrors = ErrorsOf<typeof E>;
-
 export { FILE_FORMAT, SCHEMA_VERSION };
-
-/** Short label per kind of source: letter and number of digits of the running number (V-01, F-001). */
-const LABEL_PREFIX: Record<SourceKind, { prefix: string; digits: number }> = {
-  video: { prefix: "V", digits: 2 },
-  audio: { prefix: "A", digits: 2 },
-  photo: { prefix: "F", digits: 3 },
-  diary: { prefix: "T", digits: 2 },
-  note: { prefix: "N", digits: 2 },
-  gps: { prefix: "G", digits: 2 },
-  other: { prefix: "X", digits: 2 },
-};
-
-// Input: like the Zod schema before defaults are applied; the id may be missing and is then assigned.
-type In<T extends z.ZodType> = z.input<T>;
-type WithOptionalId<T> = Omit<T, "id"> & { id?: Id };
 
 /** Options when opening or creating a project file. */
 export interface OpenOptions {
@@ -85,30 +60,30 @@ export interface OpenOptions {
   backupBeforeMigration?: boolean;
 }
 
-/**
- * Brings a project file just opened to the schema of this version, after a backup if `options` ask for one. A file from
- * a newer version is refused; if anything fails, the file stays at its old state.
- */
-function updateSchema(sqlite: Database.Database, path: string, options: OpenOptions): void {
-  sqlite.pragma("journal_mode = WAL");
-  sqlite.pragma("foreign_keys = ON");
-  const version = sqlite.pragma("user_version", { simple: true }) as number;
-  if (version > SCHEMA_VERSION) throw E.schemaTooNew({ found: version, supported: SCHEMA_VERSION });
-  if (options.backupBeforeMigration && version > 0 && version < SCHEMA_VERSION) {
-    try {
-      vacuumInto(sqlite, getNextBackupPath(path, "before-update"));
-    } catch (error) {
-      throw E.migrationBackupFailed({ reason: (error as Error).message }, { cause: error });
-    }
-    rotateBackups(path, "before-update");
-  }
-  // All missing stages in one transaction: if one fails, the file stays at its old state.
-  sqlite.transaction(() => {
-    for (let migrationVersion = version; migrationVersion < SCHEMA_VERSION; migrationVersion++)
-      sqlite.exec(MIGRATIONS[migrationVersion]!);
-    sqlite.pragma(`user_version = ${SCHEMA_VERSION}`);
-  })();
-}
+// Input: like the Zod schema before defaults are applied; the id may be missing and is then assigned.
+type In<T extends z.ZodType> = z.input<T>;
+type WithOptionalId<T> = Omit<T, "id"> & { id?: Id };
+
+const E = defineErrors("core/db", {
+  projectExists: defineStateError<{ path: string }>(),
+  schemaTooNew: defineOutsideError<{ found: number; supported: number }>(),
+  migrationBackupFailed: defineOutsideError<{ reason: string }>(),
+  backupWouldReplaceProject: defineStateError(),
+  notFound: defineMissingError<{ what: string; id: string }>(),
+});
+/** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
+export type DbErrors = ErrorsOf<typeof E>;
+
+/** Short label per kind of source: letter and number of digits of the running number (V-01, F-001). */
+const LABEL_PREFIX: Record<SourceKind, { prefix: string; digits: number }> = {
+  video: { prefix: "V", digits: 2 },
+  audio: { prefix: "A", digits: 2 },
+  photo: { prefix: "F", digits: 3 },
+  diary: { prefix: "T", digits: 2 },
+  note: { prefix: "N", digits: 2 },
+  gps: { prefix: "G", digits: 2 },
+  other: { prefix: "X", digits: 2 },
+};
 
 /**
  * An open project file. There is one instance per project; create via `ProjectStore.create` or `ProjectStore.open`,
@@ -130,11 +105,11 @@ export class ProjectStore {
   /** Create a new project file. Fails if the file already is a project. */
   static create(path: string, options: { projectName: string } & OpenOptions): ProjectStore {
     const store = ProjectStore.open(path, options);
-    if (store.getMeta("name") !== undefined) {
+    if (store.getMeta("project_name") !== undefined) {
       store.close();
       throw E.projectExists({ path });
     }
-    store.setMeta("name", options.projectName);
+    store.setMeta("project_name", options.projectName);
     store.setMeta("created_at", getNowIso());
     return store;
   }
@@ -178,7 +153,7 @@ export class ProjectStore {
   }
 
   /**
-   * Read a detail of the project file (table `project_meta`): `name`, `format`, `created_at`, after “Als Kopie öffnen”
+   * Read a detail of the project file (table `project_meta`): `project_name`, `format`, `created_at`, after “Als Kopie öffnen”
    * (open as copy) also `restored_from` and `restored_at`.
    */
   getMeta(key: string): string | undefined {
@@ -384,8 +359,8 @@ export class ProjectStore {
   // ── Sources ──────────────────────────────────────────────────────────────
 
   /** Next free short label in the session: V-03, F-012 … */
-  nextLabel(sessionId: Id, kind: SourceKind): string {
-    const { prefix, digits } = LABEL_PREFIX[kind];
+  nextLabel(sessionId: Id, sourceKind: SourceKind): string {
+    const { prefix, digits } = LABEL_PREFIX[sourceKind];
     const used = this.db
       .select({ label: schema.sources.label })
       .from(schema.sources)
@@ -406,7 +381,7 @@ export class ProjectStore {
     const source = Source.parse({
       ...input,
       id: input.id ?? randomUUID(),
-      label: input.label ?? this.nextLabel(input.sessionId, input.kind),
+      label: input.label ?? this.nextLabel(input.sessionId, input.sourceKind),
       importedAt: input.importedAt ?? getNowIso(),
     });
     this.db.insert(schema.sources).values(source).run();
@@ -446,7 +421,7 @@ export class ProjectStore {
       Pick<
         Source,
         | "deviceId"
-        | "kind"
+        | "sourceKind"
         | "title"
         | "label"
         | "mainImageId"
@@ -499,7 +474,7 @@ export class ProjectStore {
    */
   rehomeSource(id: Id, sessionId: Id, deviceId: Id | null): Source {
     const source = this.getSource(id);
-    const label = this.nextLabel(sessionId, source.kind);
+    const label = this.nextLabel(sessionId, source.sourceKind);
     this.db.update(schema.sources).set({ sessionId, deviceId, label }).where(eq(schema.sources.id, id)).run();
     return this.getSource(id);
   }
@@ -964,4 +939,29 @@ export class ProjectStore {
       diaryEntries: this.listDiaryEntries(sessionId),
     };
   }
+}
+
+/**
+ * Brings a project file just opened to the schema of this version, after a backup if `options` ask for one. A file from
+ * a newer version is refused; if anything fails, the file stays at its old state.
+ */
+function updateSchema(sqlite: Database.Database, path: string, options: OpenOptions): void {
+  sqlite.pragma("journal_mode = WAL");
+  sqlite.pragma("foreign_keys = ON");
+  const version = sqlite.pragma("user_version", { simple: true }) as number;
+  if (version > SCHEMA_VERSION) throw E.schemaTooNew({ found: version, supported: SCHEMA_VERSION });
+  if (options.backupBeforeMigration && version > 0 && version < SCHEMA_VERSION) {
+    try {
+      vacuumInto(sqlite, getNextBackupPath(path, "before-update"));
+    } catch (error) {
+      throw E.migrationBackupFailed({ reason: (error as Error).message }, { cause: error });
+    }
+    rotateBackups(path, "before-update");
+  }
+  // All missing stages in one transaction: if one fails, the file stays at its old state.
+  sqlite.transaction(() => {
+    for (let migrationVersion = version; migrationVersion < SCHEMA_VERSION; migrationVersion++)
+      sqlite.exec(MIGRATIONS[migrationVersion]!);
+    sqlite.pragma(`user_version = ${SCHEMA_VERSION}`);
+  })();
 }

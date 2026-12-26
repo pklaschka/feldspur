@@ -36,26 +36,6 @@ const CANCELLED: SessionExportOutcomeWithoutStartDefaults = {
   targetExportFolder: EXPORT_FOLDER,
 };
 
-/** Opens the room; `more` replaces calls of the stand-ins and gets them, for calls that build on another. */
-async function openRoom(
-  options: ExportStandInOptions,
-  more: (stand: ReturnType<typeof createExportStandIns>) => Parameters<typeof openApp>[2] = () => ({}),
-) {
-  const stand = createExportStandIns(options);
-  await openApp(`/session/${SESSION_ID}/export`, PROJECT, {
-    getSession: async () => SESSION_VIEW,
-    ...stand,
-    ...more(stand),
-  });
-  await act(settle);
-}
-const getMainText = () => document.querySelector("main")!.textContent.replace(/\s/g, " ");
-const getButton = (text: string) =>
-  [...document.querySelectorAll<HTMLButtonElement>("main button")].find((button) => button.textContent === text);
-const getBoxes = () => [...document.querySelectorAll<HTMLInputElement>('main li input[type="checkbox"]')];
-const getRow = (name: string) =>
-  [...document.querySelectorAll("main li")].find((row) => row.querySelector("strong")?.textContent === name);
-
 describe("what stays open to change", () => {
   it.each<{ state: string; options: ExportStandInOptions }>([
     { state: "current", options: { sessionExportOverview: CURRENT_OVERVIEW } },
@@ -467,3 +447,29 @@ describe("a file in the folder that stops the export", () => {
     expect(getButton("Im Ordner zeigen")).toBeUndefined();
   });
 });
+
+/** Opens the room; `more` replaces calls of the stand-ins and gets them, for calls that build on another. */
+async function openRoom(
+  options: ExportStandInOptions,
+  more: (stand: ReturnType<typeof createExportStandIns>) => Parameters<typeof openApp>[2] = () => ({}),
+) {
+  const stand = createExportStandIns(options);
+  await openApp(`/session/${SESSION_ID}/export`, PROJECT, {
+    getSession: async () => SESSION_VIEW,
+    ...stand,
+    ...more(stand),
+  });
+  await act(settle);
+}
+function getMainText() {
+  return document.querySelector("main")!.textContent.replace(/\s/g, " ");
+}
+function getButton(text: string) {
+  return [...document.querySelectorAll<HTMLButtonElement>("main button")].find((button) => button.textContent === text);
+}
+function getBoxes() {
+  return [...document.querySelectorAll<HTMLInputElement>('main li input[type="checkbox"]')];
+}
+function getRow(name: string) {
+  return [...document.querySelectorAll("main li")].find((row) => row.querySelector("strong")?.textContent === name);
+}

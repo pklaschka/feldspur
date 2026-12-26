@@ -73,7 +73,7 @@ export function useRecordingPlayer(sessionView: SessionView, source: SourceView 
 /** What the player needs of the session, from its view. */
 function getRecordingPlayerSession(sessionView: SessionView, source: SourceView): RecordingPlayerSession {
   return {
-    durationMs: source.durationMs,
+    recordingDurationMs: source.durationMs,
     startPlainDateTimeMs: source.startPlainDateTimeMs,
     isOriginalMissing: source.file === "missing",
     appliedVolume: getAppliedVolumeOfSource(source),

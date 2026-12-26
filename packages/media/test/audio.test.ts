@@ -15,36 +15,6 @@ import {
   type Envelope,
 } from "../src/audio.ts";
 
-/** Build an envelope from sections: [seconds, dB]. */
-function createEnvelope(parts: [number, number][]): Envelope {
-  const db: number[] = [];
-  for (const [seconds, level] of parts)
-    for (let index = 0; index < seconds * 100; index++) db.push(level + ((index * 7919) % 13) / 13 - 0.5);
-  return { rate: 100, db: Float32Array.from(db) };
-}
-
-function getEnvelopeWithClap(envelope: Envelope, atSec: number): Envelope {
-  const db = Float32Array.from(envelope.db);
-  const clapStartFrame = Math.round(atSec * 100);
-  [-10, -14, -22, -30, -38, -44].forEach((clapDb, clapFrame) => (db[clapStartFrame + clapFrame] = clapDb));
-  return { rate: envelope.rate, db };
-}
-
-/** Pseudo-random speech pattern, so the correlation has a clear peak. */
-function createTalk(seconds: number, seed: number): Envelope {
-  const db: number[] = [];
-  let randomState = seed;
-  let level = -55;
-  for (let index = 0; index < seconds * 100; index++) {
-    if (index % 25 === 0) {
-      randomState = (randomState * 1103515245 + 12345) % 2 ** 31;
-      level = randomState % 3 === 0 ? -55 : -30 + (randomState % 10);
-    }
-    db.push(level);
-  }
-  return { rate: 100, db: Float32Array.from(db) };
-}
-
 describe("Idle gaps", () => {
   it("finds long silence and reports loud spots in it", () => {
     // Given: 1 min conversation, 10 min silence with a clap at 5:00, 1 min conversation
@@ -145,3 +115,33 @@ describe("getStoredPercentile", () => {
     expect(getStoredPercentile(stored, fraction)).toBe(expectedDb);
   });
 });
+
+/** Build an envelope from sections: [seconds, dB]. */
+function createEnvelope(parts: [number, number][]): Envelope {
+  const db: number[] = [];
+  for (const [seconds, level] of parts)
+    for (let index = 0; index < seconds * 100; index++) db.push(level + ((index * 7919) % 13) / 13 - 0.5);
+  return { rate: 100, db: Float32Array.from(db) };
+}
+
+function getEnvelopeWithClap(envelope: Envelope, atSec: number): Envelope {
+  const db = Float32Array.from(envelope.db);
+  const clapStartFrame = Math.round(atSec * 100);
+  [-10, -14, -22, -30, -38, -44].forEach((clapDb, clapFrame) => (db[clapStartFrame + clapFrame] = clapDb));
+  return { rate: envelope.rate, db };
+}
+
+/** Pseudo-random speech pattern, so the correlation has a clear peak. */
+function createTalk(seconds: number, seed: number): Envelope {
+  const db: number[] = [];
+  let randomState = seed;
+  let level = -55;
+  for (let index = 0; index < seconds * 100; index++) {
+    if (index % 25 === 0) {
+      randomState = (randomState * 1103515245 + 12345) % 2 ** 31;
+      level = randomState % 3 === 0 ? -55 : -30 + (randomState % 10);
+    }
+    db.push(level);
+  }
+  return { rate: 100, db: Float32Array.from(db) };
+}

@@ -42,9 +42,10 @@ export function TimelineMinimap(props: TimelineMinimapProps) {
 }
 
 /** The marks of everything on the tracks but the diary entries, track by track from the top. */
-const getMinimapMarksOfTracks = (tracks: readonly Track[]) =>
-  getMinimapMarks(
+function getMinimapMarksOfTracks(tracks: readonly Track[]) {
+  return getMinimapMarks(
     tracks.flatMap((track) =>
       track.timelineItems.flatMap((timelineItem) => (timelineItem.kind === "diaryEntry" ? [] : [timelineItem.source])),
     ),
   );
+}

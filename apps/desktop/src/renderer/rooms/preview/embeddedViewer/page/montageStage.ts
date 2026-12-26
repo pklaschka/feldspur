@@ -24,33 +24,6 @@ const MONTAGE_ID_EXPLANATION =
 const VIDEOS_WITHOUT_CELL_EXPLANATION = `Das Bild zeigt höchstens ${MAX_TILES} Videos zugleich. Von den übrigen läuft nur der Ton.`;
 
 /**
- * “V-02 · Kamera Stativ”: short label and device of a recording, as the design writes them. `MontagePreviewMedia.label`
- * carries both with a space between (“V-02 Kamera Stativ”); a short label has no space of its own.
- */
-export function formatRecordingTag(montagePreviewMediaLabel: string): string {
-  const [shortLabel = "", ...deviceWords] = montagePreviewMediaLabel.split(" ");
-  return deviceWords.length > 0 ? `${shortLabel} · ${deviceWords.join(" ")}` : shortLabel;
-}
-
-/**
- * The text on the card of a skipped gap, with “Uhr” behind its times of day: “10:58:00–11:40:00 Uhr” in its first line,
- * below it what the session transcript says about the gap, durations among it.
- */
-function formatSkippedGapCardText(cardBody: string): string {
-  const [plainTimesText = "", ...gapTextLines] = cardBody.split("\n");
-  return [
-    toTextWithClockWord(plainTimesText, "screen"),
-    ...gapTextLines.map((gapTextLine) => toLineTextWithClockWord({ kind: "card", body: gapTextLine }, "screen")),
-  ].join("\n");
-}
-
-/** The whole picture as the area the videos share: the preview has no bars above and below them. */
-const getStageLayout = (montageLayout: MontageLayout): MontageLayout => ({
-  ...montageLayout,
-  main: { x: 0, y: 0, width: montageLayout.width, height: montageLayout.height },
-});
-
-/**
  * The tags and notices over the videos, as elements that fill the stage. `show` brings them to a moment of the
  * montage; it touches the page only where something changed (the time of day once a second, the rest per shot).
  */
@@ -187,7 +160,7 @@ export class MontageStage {
   ): HTMLElement[] {
     // The montage lists only the videos that have a cell; among what sounds it lists every recording.
     const videosWithoutCell = montagePreviewShot.audios.filter(
-      ({ kind, sourceId }) => kind === "video" && !shownVideos.some((video) => video.sourceId === sourceId),
+      ({ sourceKind, sourceId }) => sourceKind === "video" && !shownVideos.some((video) => video.sourceId === sourceId),
     );
     if (videosWithoutCell.length === 0) return [];
     const shortLabels = videosWithoutCell.map((video) => video.label.split(" ")[0]);
@@ -239,4 +212,33 @@ export class MontageStage {
     );
     return [messageElement, recordingsElement];
   }
+}
+
+/**
+ * “V-02 · Kamera Stativ”: short label and device of a recording, as the design writes them. `MontagePreviewMedia.label`
+ * carries both with a space between (“V-02 Kamera Stativ”); a short label has no space of its own.
+ */
+export function formatRecordingTag(montagePreviewMediaLabel: string): string {
+  const [shortLabel = "", ...deviceWords] = montagePreviewMediaLabel.split(" ");
+  return deviceWords.length > 0 ? `${shortLabel} · ${deviceWords.join(" ")}` : shortLabel;
+}
+
+/**
+ * The text on the card of a skipped gap, with “Uhr” behind its times of day: “10:58:00–11:40:00 Uhr” in its first line,
+ * below it what the session transcript says about the gap, durations among it.
+ */
+function formatSkippedGapCardText(cardBody: string): string {
+  const [plainTimesText = "", ...gapTextLines] = cardBody.split("\n");
+  return [
+    toTextWithClockWord(plainTimesText, "screen"),
+    ...gapTextLines.map((gapTextLine) => toLineTextWithClockWord({ kind: "card", body: gapTextLine }, "screen")),
+  ].join("\n");
+}
+
+/** The whole picture as the area the videos share: the preview has no bars above and below them. */
+function getStageLayout(montageLayout: MontageLayout): MontageLayout {
+  return {
+    ...montageLayout,
+    main: { x: 0, y: 0, width: montageLayout.width, height: montageLayout.height },
+  };
 }

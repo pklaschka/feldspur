@@ -5,15 +5,6 @@
 import { useEffect, useRef } from "react";
 import styles from "./Magnifier.module.css";
 
-/** A point on the picture as shown: fractions of its width (`x`) and height (`y`), 0 … 1 from the top left. */
-interface MagnifierPoint {
-  x: number;
-  y: number;
-}
-
-/** What the lens can copy from: a picture, a drawn canvas or a video frame. */
-type MagnifiedElement = HTMLImageElement | HTMLCanvasElement | HTMLVideoElement;
-
 /** Properties of `Magnifier`. */
 export interface MagnifierProps {
   /**
@@ -31,6 +22,15 @@ export interface MagnifierProps {
   /** How many times larger the lens shows; 2 by default. */
   magnification?: number;
 }
+
+/** A point on the picture as shown: fractions of its width (`x`) and height (`y`), 0 … 1 from the top left. */
+interface MagnifierPoint {
+  x: number;
+  y: number;
+}
+
+/** What the lens can copy from: a picture, a drawn canvas or a video frame. */
+type MagnifiedElement = HTMLImageElement | HTMLCanvasElement | HTMLVideoElement;
 
 /** Clockwise, as CSS turns a picture: one degree. */
 const DEGREE_RADIANS = Math.PI / 180;

@@ -36,6 +36,16 @@ const PARALLEL_VIDEOS = [
   ["v5", "PXL_20260914_235000.mp4", "otherPhone", "Handy Testperson B", "23:50", "00:10+1"],
 ] as const;
 
+if (import.meta.main) {
+  const paths = Object.entries(createSessionPreviewFixtures()).map(([fileName, sessionPreview]) => {
+    const path = join(GALLERY_FOLDER, fileName);
+    writeFileSync(path, `${JSON.stringify(sessionPreview, null, 2)}\n`);
+    return path;
+  });
+  // `vp check` also looks at the layout of JSON files.
+  process.exitCode = spawnSync("vp", ["fmt", ...paths], { stdio: "inherit" }).status ?? 1;
+}
+
 /** The answers for the gallery by the name of their file in `renderer/gallery/`. */
 export function createSessionPreviewFixtures(): Record<string, SessionPreview> {
   return {
@@ -59,8 +69,12 @@ export function createSessionPreviewFixtures(): Record<string, SessionPreview> {
 function createUndatedStore(): ProjectStore {
   const store = createMarketStore(false);
   addDevices(store);
-  addFile(store, { id: "a1", label: "A-01", kind: "audio", fileName: "ZOOM0001.WAV", deviceId: "recorder" }, null);
-  addFile(store, { id: "f1", label: "F-001", kind: "photo", fileName: "IMG_0221.jpg", deviceId: "camera" }, null);
+  addFile(
+    store,
+    { id: "a1", label: "A-01", sourceKind: "audio", fileName: "ZOOM0001.WAV", deviceId: "recorder" },
+    null,
+  );
+  addFile(store, { id: "f1", label: "F-001", sourceKind: "photo", fileName: "IMG_0221.jpg", deviceId: "camera" }, null);
   return store;
 }
 
@@ -70,7 +84,7 @@ function createOneDeviceStore(): ProjectStore {
   store.addDevice({ sessionId: SESSION_ID, ...RECORDER });
   addRecording(
     store,
-    { id: "a1", label: "A-01", kind: "audio", fileName: "ZOOM0001.WAV", deviceId: "recorder" },
+    { id: "a1", label: "A-01", sourceKind: "audio", fileName: "ZOOM0001.WAV", deviceId: "recorder" },
     "10:02",
     "10:20",
   );
@@ -94,12 +108,18 @@ function createOneDeviceStore(): ProjectStore {
 function createParallelVideosStore(): ProjectStore {
   const store = createMarketStore(false);
   addDevices(store);
-  const recorder = { id: "a1", label: "A-01", kind: "audio", fileName: "ZOOM0001.WAV", deviceId: "recorder" } as const;
+  const recorder = {
+    id: "a1",
+    label: "A-01",
+    sourceKind: "audio",
+    fileName: "ZOOM0001.WAV",
+    deviceId: "recorder",
+  } as const;
   addRecording(store, recorder, "23:30", "00:30+1");
   for (const [id, fileName, deviceId, deviceLabel, start, end] of PARALLEL_VIDEOS) {
     if (deviceLabel)
       store.addDevice({ sessionId: SESSION_ID, id: deviceId, label: deviceLabel, offsetBasis: "manual" });
-    addRecording(store, { id, label: id.replace("v", "V-0"), kind: "video", fileName, deviceId }, start, end);
+    addRecording(store, { id, label: id.replace("v", "V-0"), sourceKind: "video", fileName, deviceId }, start, end);
   }
   return store;
 }
@@ -111,14 +131,4 @@ function withStore<T>(store: ProjectStore, getAnswer: (store: ProjectStore) => T
   } finally {
     store.close();
   }
-}
-
-if (import.meta.main) {
-  const paths = Object.entries(createSessionPreviewFixtures()).map(([fileName, sessionPreview]) => {
-    const path = join(GALLERY_FOLDER, fileName);
-    writeFileSync(path, `${JSON.stringify(sessionPreview, null, 2)}\n`);
-    return path;
-  });
-  // `vp check` also looks at the layout of JSON files.
-  process.exitCode = spawnSync("vp", ["fmt", ...paths], { stdio: "inherit" }).status ?? 1;
 }

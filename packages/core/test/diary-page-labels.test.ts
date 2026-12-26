@@ -14,27 +14,6 @@ import {
   type ScanPageLabelInput,
 } from "../src/diary-page-labels.ts";
 
-/** What is entered for one scan page: a label, a double page, or both. */
-const enter = (
-  scanPageIndex: number,
-  ownDiaryPageLabel: string | null,
-  isScanSpread: boolean | null = null,
-): ScanPageLabelInput => ({
-  scanPageIndex,
-  ownDiaryPageLabel,
-  isScanSpread,
-});
-
-const scan = (scanPages: ScanPageLabelInput[] = [], fileName = "Tagebuch_S01.jpg") => ({
-  label: "T-01",
-  fileName,
-  scanPages,
-});
-
-/** The labels of the scan pages, in page order. */
-const getLabels = (scanPages: ScanPageLabelInput[], scanPageCount: number) =>
-  getLabelledScanPages(scanPages, scanPageCount).map((labelledScanPage) => labelledScanPage.diaryPageLabel);
-
 describe("labels of scan pages", () => {
   it.each`
     entered                             | labels
@@ -152,3 +131,29 @@ describe("page numbering in the diary", () => {
     expect(getDiaryPageLabelOfFrame([], { scanPageIndex: 0, x: 0, width: 1 })).toBeNull();
   });
 });
+
+/** What is entered for one scan page: a label, a double page, or both. */
+function enter(
+  scanPageIndex: number,
+  ownDiaryPageLabel: string | null,
+  isScanSpread: boolean | null = null,
+): ScanPageLabelInput {
+  return {
+    scanPageIndex,
+    ownDiaryPageLabel,
+    isScanSpread,
+  };
+}
+
+function scan(scanPages: ScanPageLabelInput[] = [], fileName = "Tagebuch_S01.jpg") {
+  return {
+    label: "T-01",
+    fileName,
+    scanPages,
+  };
+}
+
+/** The labels of the scan pages, in page order. */
+function getLabels(scanPages: ScanPageLabelInput[], scanPageCount: number) {
+  return getLabelledScanPages(scanPages, scanPageCount).map((labelledScanPage) => labelledScanPage.diaryPageLabel);
+}

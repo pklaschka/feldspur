@@ -38,8 +38,22 @@ export interface SessionActions {
   finishNewSession: (patch: SessionPatch) => void;
 }
 
+/** The dialog that is open and the session it is about. */
+interface ShownSessionDialog {
+  dialogKey: keyof typeof SESSION_DIALOG_KEYS;
+  sessionId: string;
+}
+
 /** Carries the session actions from `SessionActionsProvider` to `useSessionActions`; `null` outside the provider. */
 const SessionActionsContext = createContext<SessionActions | null>(null);
+
+/** The keys of the dialogs about one session, one per dialog; at most one is open. */
+const SESSION_DIALOG_KEYS = {
+  /** “Einsatzdaten”: name, date, place and who was there. */
+  sessionDetailsDialog: "sessionDetailsDialog",
+  /** The question before a session is deleted. */
+  deleteSessionDialog: "deleteSessionDialog",
+} as const satisfies Record<string, string>;
 
 /**
  * The session actions of the open project.
@@ -51,20 +65,6 @@ export function useSessionActions(): SessionActions {
   if (!sessionActions)
     throw createBugError("renderer/project", "useSessionActions is used outside a SessionActionsProvider");
   return sessionActions;
-}
-
-/** The keys of the dialogs about one session, one per dialog; at most one is open. */
-const SESSION_DIALOG_KEYS = {
-  /** “Einsatzdaten”: name, date, place and who was there. */
-  sessionDetailsDialog: "sessionDetailsDialog",
-  /** The question before a session is deleted. */
-  deleteSessionDialog: "deleteSessionDialog",
-} as const satisfies Record<string, string>;
-
-/** The dialog that is open and the session it is about. */
-interface ShownSessionDialog {
-  dialogKey: keyof typeof SESSION_DIALOG_KEYS;
-  sessionId: string;
 }
 
 /**

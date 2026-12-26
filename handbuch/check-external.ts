@@ -6,16 +6,16 @@ const pattern =
   /(src|href)=["']https?:\/\/[^"']+\.(js|css|woff2?|ttf|otf)["']|<script[^>]+src=["']https?:|@import url\(["']?https?:/;
 const error: string[] = [];
 
+walk(outFolder);
+if (error.length) {
+  console.error(`External resources in the website:\n${error.join("\n")}`);
+  Deno.exit(1);
+}
+
 function walk(folder: string) {
   for (const entry of Deno.readDirSync(folder)) {
     const path = `${folder}/${entry.name}`;
     if (entry.isDirectory) walk(path);
     else if (/\.(html|css|js)$/.test(entry.name) && pattern.test(Deno.readTextFileSync(path))) error.push(path);
   }
-}
-
-walk(outFolder);
-if (error.length) {
-  console.error(`External resources in the website:\n${error.join("\n")}`);
-  Deno.exit(1);
 }

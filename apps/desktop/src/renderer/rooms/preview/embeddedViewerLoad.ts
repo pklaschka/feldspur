@@ -56,4 +56,6 @@ export function getLoadKey(sessionPreview: SessionPreview, embeddedViewerSources
 }
 
 /** Whether a file's original cannot be loaded from its place: it is gone or cannot be read. */
-const isOriginalOutOfReach = (source: SourceView) => source.file === "missing" || source.file === "unreadable";
+function isOriginalOutOfReach(source: SourceView) {
+  return source.file === "missing" || source.file === "unreadable";
+}

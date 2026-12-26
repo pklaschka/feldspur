@@ -63,6 +63,74 @@ export interface ViewerPlaybackSettings {
 }
 
 /**
+ * What is seen in the viewer, in seconds of the montage (the viewer's own scale): what the room “Vorschau” (preview)
+ * hears from its embedded viewer and hands back with `ViewerHandle.restore`.
+ */
+export interface ViewerViewState {
+  /** Playback position, in seconds from the start of the montage. */
+  positionSeconds: number;
+  /** “läuft mit”: the session transcript follows the playback. */
+  isFollowing: boolean;
+  /**
+   * The line at the top of the session transcript: its position in seconds of the montage and its distance to the
+   * upper edge of the list in px. `null`: none in particular, the current line counts.
+   */
+  topLine: { positionSeconds: number; offsetFromTopPx: number } | null;
+  /**
+   * The current line, as index in `SessionPreview.sessionTranscriptEntryOrigins` (`data-i`); `null`: none, or the
+   * position alone decides. Several lines can begin at the same time (a recording and a photo), and the position would
+   * always mean the last of them.
+   */
+  currentSessionTranscriptEntryIndex: number | null;
+  /** What stands in the search field of the session transcript, as typed; empty: nothing is searched for. */
+  searchText: string;
+  /** The section of the timeline that is zoomed in on, in seconds of the montage; `null`: the whole montage. */
+  visibleTimelineRange: { fromSeconds: number; toSeconds: number } | null;
+}
+
+/** What `runViewer` hangs on `window.feldspur`, as far as the app's embedded viewer and the tests use it. */
+export interface ViewerHandle {
+  /**
+   * `time`: position in s of the montage; `currentIndex`: index of the current line (`data-i`), −1 = none;
+   * `searchText`: as typed; `viewFrom`, `viewTo`: visible section of the timeline in s of the montage.
+   */
+  state: {
+    time: number;
+    isPlaying: boolean;
+    isFollowing: boolean;
+    currentIndex: number;
+    searchText: string;
+    viewFrom: number;
+    viewTo: number;
+  };
+  /**
+   * Carries out an action.
+   *
+   * @param deviceTrackIndex Only for `soloTrack` and `muteTrack`: the device track of the timeline, counted from 0.
+   *   With it `soloTrack` lets only this track be heard (as the digit keys do). Without it both apply to the track
+   *   that has the focus or lies under the pointer.
+   * @returns `false` if there was nothing to do (e.g. `soloTrack` without a track under the pointer).
+   */
+  run: (actionName: ViewerActionName, deviceTrackIndex?: number) => boolean;
+  /** Jumps to a position (s of the montage). */
+  seek: (seconds: number, options?: SeekOptions) => void;
+  /** Restores a view seen before, without animation. */
+  restore: (viewerViewState: ViewerViewState) => void;
+  /** Takes over remembered playback settings; tracks that are not there any more are left out. */
+  restorePlaybackSettings: (playbackSettings: ViewerPlaybackSettings) => void;
+  /** Opens or closes the context column; without argument it toggles. */
+  toggleContext: (shouldOpen?: boolean) => void;
+}
+
+/** How a jump lands (`ViewerHandle.seek`), beside its position. */
+interface SeekOptions {
+  /** Switches “läuft mit” (follows) back on. */
+  shouldFollow?: boolean;
+  /** The line that is meant (`data-i`); without it, of several lines that begin there the last becomes the current one. */
+  lineIndex?: number;
+}
+
+/**
  * What the viewer can do under a name. The viewer's own key table (in `runViewer`) and the commands of the app (room
  * “Vorschau” (preview)) both refer to these names; `ViewerHandle.run` carries one out. The one list for the script,
  * the room and the page in its frame. Only the type reaches `runViewer` (the function is embedded by itself and must
@@ -124,74 +192,6 @@ export type ViewerActionName = keyof typeof VIEWER_ACTION_NAMES;
  * does itself: the page of the room “Vorschau” (preview) hears the click and leads to the clock.
  */
 export const DEVICE_CLOCK_SYNC_ACTION_NAME = "syncDeviceClock";
-
-/**
- * What is seen in the viewer, in seconds of the montage (the viewer's own scale): what the room “Vorschau” (preview)
- * hears from its embedded viewer and hands back with `ViewerHandle.restore`.
- */
-export interface ViewerViewState {
-  /** Playback position, in seconds from the start of the montage. */
-  positionSeconds: number;
-  /** “läuft mit”: the session transcript follows the playback. */
-  isFollowing: boolean;
-  /**
-   * The line at the top of the session transcript: its position in seconds of the montage and its distance to the
-   * upper edge of the list in px. `null`: none in particular, the current line counts.
-   */
-  topLine: { positionSeconds: number; offsetFromTopPx: number } | null;
-  /**
-   * The current line, as index in `SessionPreview.sessionTranscriptEntryOrigins` (`data-i`); `null`: none, or the
-   * position alone decides. Several lines can begin at the same time (a recording and a photo), and the position would
-   * always mean the last of them.
-   */
-  currentSessionTranscriptEntryIndex: number | null;
-  /** What stands in the search field of the session transcript, as typed; empty: nothing is searched for. */
-  searchText: string;
-  /** The section of the timeline that is zoomed in on, in seconds of the montage; `null`: the whole montage. */
-  visibleTimelineRange: { fromSeconds: number; toSeconds: number } | null;
-}
-
-/** How a jump lands (`ViewerHandle.seek`), beside its position. */
-interface SeekOptions {
-  /** Switches “läuft mit” (follows) back on. */
-  shouldFollow?: boolean;
-  /** The line that is meant (`data-i`); without it, of several lines that begin there the last becomes the current one. */
-  lineIndex?: number;
-}
-
-/** What `runViewer` hangs on `window.feldspur`, as far as the app's embedded viewer and the tests use it. */
-export interface ViewerHandle {
-  /**
-   * `time`: position in s of the montage; `currentIndex`: index of the current line (`data-i`), −1 = none;
-   * `searchText`: as typed; `viewFrom`, `viewTo`: visible section of the timeline in s of the montage.
-   */
-  state: {
-    time: number;
-    isPlaying: boolean;
-    isFollowing: boolean;
-    currentIndex: number;
-    searchText: string;
-    viewFrom: number;
-    viewTo: number;
-  };
-  /**
-   * Carries out an action.
-   *
-   * @param deviceTrackIndex Only for `soloTrack` and `muteTrack`: the device track of the timeline, counted from 0.
-   *   With it `soloTrack` lets only this track be heard (as the digit keys do). Without it both apply to the track
-   *   that has the focus or lies under the pointer.
-   * @returns `false` if there was nothing to do (e.g. `soloTrack` without a track under the pointer).
-   */
-  run: (actionName: ViewerActionName, deviceTrackIndex?: number) => boolean;
-  /** Jumps to a position (s of the montage). */
-  seek: (seconds: number, options?: SeekOptions) => void;
-  /** Restores a view seen before, without animation. */
-  restore: (viewerViewState: ViewerViewState) => void;
-  /** Takes over remembered playback settings; tracks that are not there any more are left out. */
-  restorePlaybackSettings: (playbackSettings: ViewerPlaybackSettings) => void;
-  /** Opens or closes the context column; without argument it toggles. */
-  toggleContext: (shouldOpen?: boolean) => void;
-}
 
 /**
  * Entry point of the viewer, called once when the page loads. `readMp4` is `readMp4Audio`
@@ -656,7 +656,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   // moves into a track, that one counts, until the pointer comes to a track again.
   let hoveredLaneIndex = -1;
   const lanes = viewerData.lanes.map((lane, laneIndex) => {
-    const row = createElement("div", `timeline-row lane kind-${lane.kind}`);
+    const row = createElement("div", `timeline-row lane kind-${lane.sourceKind}`);
     row.dataset.lane = String(laneIndex);
     row.addEventListener("pointerenter", () => (hoveredLaneIndex = laneIndex));
     row.addEventListener("focusin", () => (hoveredLaneIndex = -1));
@@ -666,7 +666,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     const labelCell = createElement("div", "timeline-label");
     labelCell.insertAdjacentHTML(
       "beforeend",
-      `<span class="kind-badge"><svg class="svg-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="${lane.kind === "video" ? VIDEO_ICON_PATH : AUDIO_ICON_PATH}"/></svg></span>`,
+      `<span class="kind-badge"><svg class="svg-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="${lane.sourceKind === "video" ? VIDEO_ICON_PATH : AUDIO_ICON_PATH}"/></svg></span>`,
     );
     const name = createElement("span", "name", lane.title);
     name.title = lane.title + (lane.ref ? " (Referenzuhr)" : "");
@@ -1669,7 +1669,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       input.accept = "video/mp4,.mp4";
       input.addEventListener("change", () => {
         const file = input.files?.[0];
-        resolve(file ? { file: file, handle: null } : null);
+        resolve(file ? { file, handle: null } : null);
       });
       input.addEventListener("cancel", () => resolve(null));
       input.click();
@@ -1720,7 +1720,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     mp4AudioInfo: Mp4AudioInfo;
     audioContext: AudioContext;
     master: GainNode;
-    /** One gain node per audio track of the file (index like `info.audio`). */
+    /** One gain node per audio track of the file (index like `mp4AudioInfo.audio`). */
     gains: GainNode[];
     /** Measures what the device tracks really give (`checkIsAudible`). */
     meter: AnalyserNode;
@@ -1770,22 +1770,22 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
    * devices every choice is one of them or both, which the browser plays by itself.
    */
   const canVideoFileBeNeeded = () => hasBrowserTracks() && controllable.length > 2 && canUseEngine();
-  function createEngine(file: File, info: Mp4AudioInfo): Engine {
+  function createEngine(file: File, mp4AudioInfo: Mp4AudioInfo): Engine {
     const audioContext = new AudioContext({ latencyHint: "playback" });
     const master = audioContext.createGain();
     master.connect(audioContext.destination);
     // Before the volume: a volume of zero is not a fault.
     const meter = audioContext.createAnalyser();
     meter.connect(master);
-    const gains = info.audio.map(() => {
+    const gains = mp4AudioInfo.audio.map(() => {
       const gain = audioContext.createGain();
       gain.connect(meter);
       return gain;
     });
     return {
       file,
-      mp4AudioInfo: info,
-      audioContext: audioContext,
+      mp4AudioInfo,
+      audioContext,
       master,
       meter,
       gains,
@@ -2244,12 +2244,12 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
    * Whether this is the montage video the page belongs to. Length and number of audio tracks alone do not tell: another
    * session can have the same, and its sound would then play to this picture.
    */
-  function isExpectedVideo(info: Mp4AudioInfo): boolean {
-    const montageVideoId = findMontageVideoId(info);
+  function isExpectedVideo(mp4AudioInfo: Mp4AudioInfo): boolean {
+    const montageVideoId = findMontageVideoId(mp4AudioInfo);
     return (
       (montageVideoId === undefined || montageVideoId === videoKey) &&
-      info.audio.length === viewerData.audio.length &&
-      Math.abs(info.durationSeconds - DURATION_SECONDS) <= 2
+      mp4AudioInfo.audio.length === viewerData.audio.length &&
+      Math.abs(mp4AudioInfo.durationSeconds - DURATION_SECONDS) <= 2
     );
   }
 
@@ -2281,27 +2281,32 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   async function grantTracks(file: File, handle: FileSystemFileHandle | null, quiet = false): Promise<boolean> {
     getElement("track-control-wait").hidden = quiet;
     getElement("track-control-error").hidden = true;
-    let info: Mp4AudioInfo | null = null;
+    let mp4AudioInfo: Mp4AudioInfo | null = null;
     try {
-      info = await readMp4(
+      mp4AudioInfo = await readMp4(
         async (offset, length) => new Uint8Array(await file.slice(offset, offset + length).arrayBuffer()),
         file.size,
       );
     } catch {
-      info = null;
+      mp4AudioInfo = null;
     }
     getElement("track-control-wait").hidden = true;
-    if (!info || !isExpectedVideo(info)) {
+    if (!mp4AudioInfo || !isExpectedVideo(mp4AudioInfo)) {
       if (!quiet)
         showTrackControlError(
           "Das ist ein anderes Video.",
-          info
-            ? formatVideoFacts(file.name, info.durationSeconds, info.audio.length, findMontageVideoId(info))
+          mp4AudioInfo
+            ? formatVideoFacts(
+                file.name,
+                mp4AudioInfo.durationSeconds,
+                mp4AudioInfo.audio.length,
+                findMontageVideoId(mp4AudioInfo),
+              )
             : `${file.name} · kein MP4-Video`,
         );
       return false;
     }
-    const track = info.audio[1] ?? info.audio[0]!;
+    const track = mp4AudioInfo.audio[1] ?? mp4AudioInfo.audio[0]!;
     const support = await AudioDecoder.isConfigSupported({
       codec: track.codec,
       sampleRate: track.sampleRate,
@@ -2316,7 +2321,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       stopEngine();
       void engine.audioContext.close().catch(() => {});
     }
-    engine = createEngine(file, info);
+    engine = createEngine(file, mp4AudioInfo);
     if (handle) await requestVideoStore("readwrite", (store) => store.put(handle, videoKey));
     setTrackControl("free");
     return true;
@@ -2390,9 +2395,9 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     state.query = toSearchableText(state.searchText.trim()).folded;
     state.hits = entries
       .filter(isVisible)
-      .flatMap((entry) =>
-        entry.bodies.flatMap((body) =>
-          findMatches(body.node, body.text).map((match) => ({ transcriptEntry: entry, match })),
+      .flatMap((transcriptEntry) =>
+        transcriptEntry.bodies.flatMap((body) =>
+          findMatches(body.node, body.text).map((match) => ({ transcriptEntry, match })),
         ),
       );
     const contextMatches = contextItems.flatMap((item) => (item.body ? findMatches(item.body, item.text) : []));

@@ -2,6 +2,10 @@ import { useEffect, type RefObject } from "react";
 import { isOverlayOpen } from "../../commands/index.ts";
 import { focusByAttribute, NEW_TRANSCRIPT_LINE_TEXT_FIELD_ATTRIBUTE } from "./focusTargets.ts";
 
+/** Where typed text already has a place, or a key means something of its own. */
+const TYPING_TARGET_SELECTOR =
+  "input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select, [contenteditable], dialog, [role='menu']";
+
 /**
  * Lets one start typing a new line without a click into its field (“Einfach lostippen”).
  *
@@ -20,10 +24,6 @@ export function useTypingIntoNewTranscriptLine(roomRef: RefObject<HTMLElement | 
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [roomRef, isRecordingOpen]);
 }
-
-/** Where typed text already has a place, or a key means something of its own. */
-const TYPING_TARGET_SELECTOR =
-  "input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select, [contenteditable], dialog, [role='menu']";
 
 /**
  * “Einfach lostippen”: a printable character typed while the focus is in no text field moves the focus into the row for

@@ -30,7 +30,7 @@ vi.mock("electron", () => ({
   ipcMain: { on: () => {}, handle: () => {} },
   powerSaveBlocker: fakePowerSaveBlocker(),
 }));
-const { runSessionExport } = await import("../src/main/export.ts");
+const { runSessionExport } = await import("../src/main/session-export.ts");
 const { abortExport, getSessionExportOutcome } = await import("../src/main/export-run.ts");
 const { getOneTimeExportFolder, setOneTimeExportFolder } = await import("../src/main/one-time-export-folder.ts");
 const { setWindow } = await import("../src/main/state.ts");
@@ -41,15 +41,6 @@ const { getProjectExportOverview } = await import("../src/main/project-export-ov
 const { getSessionExportOverview } = await import("../src/main/session-export-overview.ts");
 
 const SETTINGS = ProjectExportDefaults.parse({ video: false, roCrate: false });
-
-/** Every file below a folder with its content. */
-const readFolder = (folder: string) =>
-  Object.fromEntries(
-    readdirSync(folder, { recursive: true, withFileTypes: true })
-      .filter((entry) => entry.isFile())
-      .map((entry) => join(entry.parentPath, entry.name))
-      .map((path) => [path, readFileSync(path, "hex")]),
-  );
 
 describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
   let folder: string;
@@ -79,28 +70,28 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
   });
 
   /** Exports into a folder and returns the session's folder there. */
-  const exportTo = async (targetExportFolder: string, settings: ProjectExportDefaults = SETTINGS) => {
+  const exportTo = async (targetExportFolder: string, exportSettings: ProjectExportDefaults = SETTINGS) => {
     const { webContents } = openExportWindow(setWindow);
     const outcome = await runSessionExport({
       store,
       webContents,
       sessionId,
       targetExportFolder,
-      sessionExportOptions: { exportSettings: settings },
+      sessionExportOptions: { exportSettings },
     });
     if (outcome.outcomeKind !== "written") throw new Error(`no export: ${JSON.stringify(outcome)}`);
     return outcome.folder;
   };
 
   /** Exports although something is in the way, and returns the error. */
-  const failToExport = async (settings: ProjectExportDefaults) => {
+  const failToExport = async (exportSettings: ProjectExportDefaults) => {
     const { webContents } = openExportWindow(setWindow);
     const outcome = await runSessionExport({
       store,
       webContents,
       sessionId,
       targetExportFolder: out,
-      sessionExportOptions: { exportSettings: settings },
+      sessionExportOptions: { exportSettings },
     });
     return outcome.outcomeKind === "failed" ? outcome.error : outcome;
   };
@@ -253,11 +244,10 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
     expect(getSessionExportOutcome(sessionId)).toMatchObject({ outcomeKind: "failed", pathToFix: transcriptPath });
     // And: “Alle Einsätze ausgeben” leaves the session alone while its export is current, and stops at the file in the
     // same way once it would write the session
-    const { exportFolder: _exportFolder, ...settings } = getProjectExportDefaults(store);
+    const { exportFolder: _exportFolder, ...exportSettings } = getProjectExportDefaults(store);
     const exportAllSessions = async () => {
       const { webContents } = openExportWindow(setWindow);
-      return (await runProjectExport(store, webContents, out, { exportSettings: settings, sessionIds: [sessionId] }))
-        .sessions;
+      return (await runProjectExport(store, webContents, out, { exportSettings, sessionIds: [sessionId] })).sessions;
     };
     expect(await exportAllSessions()).toMatchObject([{ outcome: { outcomeKind: "unchanged" } }]);
     store.updateSession(sessionId, { place: "Nordstadt" });
@@ -302,7 +292,7 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
   });
 
   it("never stops on the way through export, export again, cancelled export, renamed session, export again", async () => {
-    const settings = { ...SETTINGS, originals: true, roCrate: true };
+    const exportSettings = { ...SETTINGS, originals: true, roCrate: true };
     /** Cancels once the first file of the export lies in the folder. */
     const cancelExport = async () => {
       const { webContents } = openExportWindow(setWindow, (exportRun) => {
@@ -313,14 +303,14 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
         webContents,
         sessionId,
         targetExportFolder: out,
-        sessionExportOptions: { exportSettings: settings },
+        sessionExportOptions: { exportSettings },
       });
       expect(outcome.outcomeKind).toBe("cancelled");
     };
     const exportAllSessions = async (outcomeKind: "written" | "unchanged") => {
       const { webContents } = openExportWindow(setWindow);
       const { sessions } = await runProjectExport(store, webContents, out, {
-        exportSettings: settings,
+        exportSettings,
         sessionIds: [sessionId],
       });
       expect(sessions).toMatchObject([{ outcome: { outcomeKind } }]);
@@ -328,19 +318,19 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
     // The whole way twice: the second round starts from a folder that has been through everything. Any file taken for
     // changed would stop an export, and `exportTo` would throw.
     for (const round of [1, 2]) {
-      await exportTo(out, settings);
-      await exportTo(out, settings);
+      await exportTo(out, exportSettings);
+      await exportTo(out, exportSettings);
       store.updateSession(sessionId, { place: `Nordstadt ${round}` });
       await cancelExport();
-      await exportTo(out, settings);
+      await exportTo(out, exportSettings);
       // Fewer files: the copies of the originals and the metadata are taken out.
       await exportTo(out, SETTINGS);
       // Another name and back: each folder keeps its own export.
       store.updateSession(sessionId, { title: "Flohmarkt" });
-      await exportTo(out, settings);
+      await exportTo(out, exportSettings);
       await cancelExport();
       store.updateSession(sessionId, { title: "Wochenmarkt" });
-      await exportTo(out, settings);
+      await exportTo(out, exportSettings);
       store.updateSession(sessionId, { place: `Südstadt ${round}` });
       await exportAllSessions("written");
       await exportAllSessions("unchanged");
@@ -441,10 +431,10 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
       inDialog: "stale",
     });
     // And: “Alle Einsätze ausgeben” does write it, and then it is current everywhere
-    const { exportFolder: _exportFolder, ...settings } = getProjectExportDefaults(store);
+    const { exportFolder: _exportFolder, ...exportSettings } = getProjectExportDefaults(store);
     const { webContents } = openExportWindow(setWindow);
     const { sessions } = await runProjectExport(store, webContents, out, {
-      exportSettings: settings,
+      exportSettings,
       sessionIds: [sessionId],
     });
     expect(sessions).toMatchObject([{ outcome: { outcomeKind: "written" } }]);
@@ -545,3 +535,13 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
     });
   });
 });
+
+/** Every file below a folder with its content. */
+function readFolder(folder: string) {
+  return Object.fromEntries(
+    readdirSync(folder, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => join(entry.parentPath, entry.name))
+      .map((path) => [path, readFileSync(path, "hex")]),
+  );
+}

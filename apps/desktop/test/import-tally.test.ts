@@ -4,25 +4,12 @@ import { toPlainDateTimeMs } from "@feldspur/core/time";
 import { getScanTally } from "../src/main/import-tally.ts";
 import type { SourceView } from "../src/shared/api.ts";
 
-const getPlainDateTimeMsAt = (plainTimeString: string) =>
-  toPlainDateTimeMs(Temporal.PlainDate.from("2026-09-14").toPlainDateTime(plainTimeString));
-const createSourceView = (patch: Partial<SourceView>) =>
-  ({
-    id: "x",
-    kind: "video",
-    deviceId: "d1",
-    startPlainDateTimeMs: null,
-    endPlainDateTimeMs: null,
-    durationMs: null,
-    ...patch,
-  }) as SourceView;
-
 describe("message after collecting", () => {
   // Given: two new recordings, a new diary and an already existing recording from a third device
   const sources = [
     createSourceView({
       id: "v",
-      kind: "video",
+      sourceKind: "video",
       deviceId: "kamera",
       startPlainDateTimeMs: getPlainDateTimeMsAt("09:57"),
       endPlainDateTimeMs: getPlainDateTimeMsAt("10:57"),
@@ -30,16 +17,16 @@ describe("message after collecting", () => {
     }),
     createSourceView({
       id: "a",
-      kind: "audio",
+      sourceKind: "audio",
       deviceId: "rekorder",
       startPlainDateTimeMs: getPlainDateTimeMsAt("12:00"),
       endPlainDateTimeMs: getPlainDateTimeMsAt("13:42"),
       durationMs: 6_120_000,
     }),
-    createSourceView({ id: "s", kind: "diary", deviceId: "tagebuch" }),
+    createSourceView({ id: "s", sourceKind: "diary", deviceId: "tagebuch" }),
     createSourceView({
       id: "alt",
-      kind: "audio",
+      sourceKind: "audio",
       deviceId: "handy",
       startPlainDateTimeMs: getPlainDateTimeMsAt("07:00"),
       endPlainDateTimeMs: getPlainDateTimeMsAt("18:00"),
@@ -49,7 +36,7 @@ describe("message after collecting", () => {
 
   it("counts only the newly added sources, devices without the diary, span and length as on the timeline", () => {
     expect(getScanTally(sources, new Set(["v", "a", "s"]))).toEqual({
-      fileCountByKind: { video: 1, audio: 1, diary: 1 },
+      fileCountBySourceKind: { video: 1, audio: 1, diary: 1 },
       devices: 2,
       startPlainDateTimeMs: getPlainDateTimeMsAt("09:57"),
       endPlainDateTimeMs: getPlainDateTimeMsAt("13:42"),
@@ -59,7 +46,7 @@ describe("message after collecting", () => {
 
   it("is empty if nothing new was added", () => {
     expect(getScanTally(sources, new Set())).toEqual({
-      fileCountByKind: {},
+      fileCountBySourceKind: {},
       devices: 0,
       startPlainDateTimeMs: null,
       endPlainDateTimeMs: null,
@@ -67,3 +54,18 @@ describe("message after collecting", () => {
     });
   });
 });
+
+function getPlainDateTimeMsAt(plainTimeString: string) {
+  return toPlainDateTimeMs(Temporal.PlainDate.from("2026-09-14").toPlainDateTime(plainTimeString));
+}
+function createSourceView(patch: Partial<SourceView>) {
+  return {
+    id: "x",
+    sourceKind: "video",
+    deviceId: "d1",
+    startPlainDateTimeMs: null,
+    endPlainDateTimeMs: null,
+    durationMs: null,
+    ...patch,
+  } as SourceView;
+}

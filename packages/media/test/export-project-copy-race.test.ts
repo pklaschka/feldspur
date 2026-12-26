@@ -10,6 +10,8 @@ import { createExportDay, DAY_SETTINGS, exportDay, removeExportDay, type ExportD
 import { hasFFmpeg } from "./fixtures.ts";
 
 const fileSystem = vi.hoisted(() => ({ beforeRemoving: null as ((path: string) => void) | null }));
+const PROJECT_COPY_NAME = "Test.feldspur";
+
 vi.mock("node:fs/promises", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:fs/promises")>();
   const rm: typeof actual.rm = async (path, options) => {
@@ -18,8 +20,6 @@ vi.mock("node:fs/promises", async (importOriginal) => {
   };
   return { ...actual, rm, default: { ...actual, rm } };
 });
-
-const PROJECT_COPY_NAME = "Test.feldspur";
 
 describe.skipIf(!hasFFmpeg())("A copy of the project file saved right before the export replaces it", () => {
   let day: ExportDay;

@@ -26,47 +26,6 @@ afterEach(() => {
   rmSync(folder, { recursive: true, force: true });
 });
 
-/** A session with one camera whose two clips carry their start as creation time. */
-function seed() {
-  const session = store.addSession({ title: "Markt", date: "2026-09-14", place: "", extra: {} });
-  applyImport(store, session.id, [
-    clip("VID_20260914_101441.mp4", 177_000, "2026-09-14T08:14:42.000000Z"),
-    clip("VID_20260914_101905.mp4", 46_000, "2026-09-14T08:19:05.000000Z"),
-  ]);
-  const [device] = store.listDevices(session.id);
-  return { session, device: device! };
-}
-
-/** A clip as collecting reads it: the name carries local time, the stamp the same moment in UTC. */
-function clip(fileName: string, durationMs: number, creationTime: string): ImportCandidate {
-  const media = {
-    durationMs,
-    hasVideo: true,
-    hasAudio: true,
-    tags: { creation_time: creationTime },
-    formatName: "mp4",
-  };
-  return {
-    path: `/feld/${fileName}`,
-    fileName,
-    sizeBytes: 1,
-    sha256: createHash("sha256").update(fileName).digest("hex"),
-    kind: "video",
-    durationMs,
-    metadata: { media },
-    deviceKey: "model:kamera",
-    deviceLabel: "Kamera",
-    evidence: [...getEvidenceFromMediaTags(media), ...getEvidenceFromFilename(fileName)],
-    warnings: [],
-    pdfPageCount: null,
-  };
-}
-
-const getStarts = (sessionId: string) =>
-  getSessionView(store, sessionId).sources.map((source) => source.startPlainDateTimeMs!);
-const getStamps = (sessionId: string) =>
-  store.listEvidence(sessionId).filter((evidence) => evidence.raw.startsWith("creation_time="));
-
 describe("setDeviceDateShift", () => {
   it("moves everything the device clock shows by whole days and keeps the times of day", () => {
     const { session, device } = seed();
@@ -90,7 +49,7 @@ describe("setDeviceDateShift", () => {
     const at = toPlainDateTimeMs(Temporal.PlainDateTime.from("2026-09-14T11:00"));
     store.addEvidence({
       sourceId: source!.id,
-      kind: "manual",
+      evidenceKind: "manual",
       clock: "reference",
       plainDateTimeMs: at,
       uncertaintyMs: 0,
@@ -189,3 +148,46 @@ describe("setDeviceStampMeaning", () => {
     expect(store.getDevice(device.id).stampMeaning).toBe("auto");
   });
 });
+
+/** A session with one camera whose two clips carry their start as creation time. */
+function seed() {
+  const session = store.addSession({ title: "Markt", date: "2026-09-14", place: "", extra: {} });
+  applyImport(store, session.id, [
+    clip("VID_20260914_101441.mp4", 177_000, "2026-09-14T08:14:42.000000Z"),
+    clip("VID_20260914_101905.mp4", 46_000, "2026-09-14T08:19:05.000000Z"),
+  ]);
+  const [device] = store.listDevices(session.id);
+  return { session, device: device! };
+}
+
+/** A clip as collecting reads it: the name carries local time, the stamp the same moment in UTC. */
+function clip(fileName: string, durationMs: number, creationTime: string): ImportCandidate {
+  const media = {
+    durationMs,
+    hasVideo: true,
+    hasAudio: true,
+    tags: { creation_time: creationTime },
+    formatName: "mp4",
+  };
+  return {
+    path: `/feld/${fileName}`,
+    fileName,
+    sizeBytes: 1,
+    sha256: createHash("sha256").update(fileName).digest("hex"),
+    sourceKind: "video",
+    durationMs,
+    metadata: { media },
+    deviceKey: "model:kamera",
+    deviceLabel: "Kamera",
+    evidence: [...getEvidenceFromMediaTags(media), ...getEvidenceFromFilename(fileName)],
+    warnings: [],
+    pdfPageCount: null,
+  };
+}
+
+function getStarts(sessionId: string) {
+  return getSessionView(store, sessionId).sources.map((source) => source.startPlainDateTimeMs!);
+}
+function getStamps(sessionId: string) {
+  return store.listEvidence(sessionId).filter((evidence) => evidence.raw.startsWith("creation_time="));
+}

@@ -4,6 +4,13 @@
  */
 import type { SessionView, SourceNoteView } from "../../../../shared/api.ts";
 
+/** What the waveform marks for one recording. */
+export interface WaveformMarks {
+  /** The points of the recording's transcript lines, in ms from the start of the file, in order. */
+  transcriptLineAtMediaMsList: number[];
+  noteBands: WaveformNoteBand[];
+}
+
 /** A work note as the waveform marks it. */
 interface WaveformNoteBand {
   sourceNoteId: string;
@@ -15,13 +22,6 @@ interface WaveformNoteBand {
   isDone: boolean;
   /** The note's text, shown when the pointer rests on the band. */
   text: string;
-}
-
-/** What the waveform marks for one recording. */
-export interface WaveformMarks {
-  /** The points of the recording's transcript lines, in ms from the start of the file, in order. */
-  transcriptLineAtMediaMsList: number[];
-  noteBands: WaveformNoteBand[];
 }
 
 /** The marks of a recording: its lines and its notes with a time range (a note on the whole file has none). */
@@ -58,8 +58,8 @@ export function getWaveformMarksBetween(
   };
 }
 
-const toNoteBand = (sourceNote: SourceNoteView): WaveformNoteBand[] =>
-  sourceNote.fromMediaMs === null
+function toNoteBand(sourceNote: SourceNoteView): WaveformNoteBand[] {
+  return sourceNote.fromMediaMs === null
     ? []
     : [
         {
@@ -70,3 +70,4 @@ const toNoteBand = (sourceNote: SourceNoteView): WaveformNoteBand[] =>
           text: sourceNote.text,
         },
       ];
+}

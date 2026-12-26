@@ -22,9 +22,6 @@ import {
 import { useFormatDiaryTranscriptionTallyFunction } from "./DiaryTranscriptionTally.tsx";
 import type { DiaryEntryDraftHandle } from "./useDiaryEntryDraft.ts";
 
-/** The room after “Transkription”, where a second “Fertig” leads. */
-const ROOM_AFTER_DIARY_TRANSCRIPTION = "preview";
-
 /** What `useDiaryTranscriptionSteps` gives the sheet. */
 export interface DiaryTranscriptionSteps {
   diaryTranscriptionOrder: DiaryEntryView[];
@@ -46,6 +43,9 @@ export interface DiaryTranscriptionSteps {
   /** Saves and opens another entry (a flag on the whole scan page). */
   openDiaryEntry: (diaryEntryId: string) => void;
 }
+
+/** The room after “Transkription”, where a second “Fertig” leads. */
+const ROOM_AFTER_DIARY_TRANSCRIPTION = "preview";
 
 /**
  * The steps of the diary transcription sheet for the open entry, and the commands `showNextDiaryEntry`,

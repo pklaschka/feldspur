@@ -10,15 +10,12 @@ import { formatDurationDigits, setLocale } from "../src/renderer/i18n/index.ts";
 import { getDeviceClockState, resetRoomStores } from "../src/renderer/platform/index.ts";
 import { getDeviceGroups, getDeviceTally } from "../src/renderer/rooms/material/devices.ts";
 import { countFilterMatches, getOfferedFilters } from "../src/renderer/rooms/material/filter.ts";
-import { getOtherBasisKinds } from "../src/renderer/rooms/material/basisText.ts";
+import { getOtherPlacementBasisKinds } from "../src/renderer/rooms/material/placementBasisText.ts";
 import { applyMaterialEvent, type MaterialState } from "../src/renderer/rooms/material/store.ts";
 import { click, closeApps, openApp } from "./shell-app.tsx";
 
 const sessionView = SESSION_VIEW;
 const ROOM = `/session/${SESSION_ID}/material`;
-const getDevice = (label: string) => sessionView.allDevices.find((device) => device.label === label)!;
-const getLabels = (group: { shownFiles: { source: { label: string } }[] }) =>
-  group.shownFiles.map((file) => file.source.label);
 
 describe("filters of the list", () => {
   it("count the files each filter lets through", () => {
@@ -120,9 +117,9 @@ describe("a device's head", () => {
     const tally = getDeviceTally(phone);
 
     // Then
-    expect(tally.fileCounts).toEqual([
-      { kind: "video", count: 1 },
-      { kind: "photo", count: 5 },
+    expect(tally.sourceKindCounts).toEqual([
+      { sourceKind: "video", count: 1 },
+      { sourceKind: "photo", count: 5 },
     ]);
     expect(tally.durationMs).toBe(448_000);
   });
@@ -130,22 +127,22 @@ describe("a device's head", () => {
 
 describe("the further time evidence of a file", () => {
   const source = SESSION_VIEW.sources.find((candidate) => candidate.id === "v5")!;
-  const getEvidence = (kind: string, chosen = false, enabled = true) => ({
+  const getEvidence = (evidenceKind: string, chosen = false, enabled = true) => ({
     ...source.evidence[0]!,
-    kind,
+    evidenceKind,
     chosen,
     enabled,
   });
 
   it.each`
-    case                                              | basisKind     | continues | evidence                                                                                           | others
-    ${"follows, was announced and has metadata"}      | ${"follows"}  | ${true}   | ${[getEvidence("spoken"), getEvidence("metadata")]}                                                | ${["spoken", "metadata"]}
-    ${"rests on the announcement, continues one"}     | ${"spoken"}   | ${true}   | ${[getEvidence("spoken", true), getEvidence("metadata")]}                                          | ${["follows", "metadata"]}
-    ${"has the same kind twice and one switched off"} | ${"metadata"} | ${false}  | ${[getEvidence("metadata", true), getEvidence("metadata"), getEvidence("filename", false, false)]} | ${[]}
-    ${"is confirmed"}                                 | ${"checked"}  | ${false}  | ${[getEvidence("checked", true), getEvidence("metadata")]}                                         | ${["metadata"]}
-  `("a file that $case has $others besides", ({ basisKind, continues, evidence, others }) => {
-    const given = { ...source, basisKind, continuesSourceId: continues ? "v4" : null, evidence };
-    expect(getOtherBasisKinds(given)).toEqual(others);
+    case                                              | placementBasisKind | continues | evidence                                                                                           | others
+    ${"follows, was announced and has metadata"}      | ${"follows"}       | ${true}   | ${[getEvidence("spoken"), getEvidence("metadata")]}                                                | ${["spoken", "metadata"]}
+    ${"rests on the announcement, continues one"}     | ${"spoken"}        | ${true}   | ${[getEvidence("spoken", true), getEvidence("metadata")]}                                          | ${["follows", "metadata"]}
+    ${"has the same kind twice and one switched off"} | ${"metadata"}      | ${false}  | ${[getEvidence("metadata", true), getEvidence("metadata"), getEvidence("filename", false, false)]} | ${[]}
+    ${"is confirmed"}                                 | ${"checked"}       | ${false}  | ${[getEvidence("checked", true), getEvidence("metadata")]}                                         | ${["metadata"]}
+  `("a file that $case has $others besides", ({ placementBasisKind, continues, evidence, others }) => {
+    const given = { ...source, placementBasisKind, continuesSourceId: continues ? "v4" : null, evidence };
+    expect(getOtherPlacementBasisKinds(given)).toEqual(others);
   });
 });
 
@@ -253,20 +250,20 @@ describe("the room in the app", () => {
     expect(document.querySelector("main #file-v4 td:nth-of-type(5) button")).toBeNull();
   });
   it.each`
-    case                                               | basisKind     | placementClock | saysCorrected
-    ${"lies by its device's clock"}                    | ${"metadata"} | ${"device"}    | ${true}
-    ${"was confirmed where its device's clock put it"} | ${"checked"}  | ${"device"}    | ${true}
-    ${"follows a recording that lies by the clock"}    | ${"follows"}  | ${"device"}    | ${true}
-    ${"lies by a time typed by hand"}                  | ${"manual"}   | ${"true"}      | ${false}
-    ${"lies by a time said in it"}                     | ${"spoken"}   | ${"true"}      | ${false}
+    case                                               | placementBasisKind | placementClock | saysCorrected
+    ${"lies by its device's clock"}                    | ${"metadata"}      | ${"device"}    | ${true}
+    ${"was confirmed where its device's clock put it"} | ${"checked"}       | ${"device"}    | ${true}
+    ${"follows a recording that lies by the clock"}    | ${"follows"}       | ${"device"}    | ${true}
+    ${"lies by a time typed by hand"}                  | ${"manual"}        | ${"true"}      | ${false}
+    ${"lies by a time said in it"}                     | ${"spoken"}        | ${"true"}      | ${false}
   `(
     "a file of a corrected clock that $case says the clock was corrected: $saysCorrected",
-    async ({ basisKind, placementClock, saysCorrected }) => {
+    async ({ placementBasisKind, placementClock, saysCorrected }) => {
       // Given: V-01 belongs to a camera whose clock is corrected
       const session: SessionView = {
         ...sessionView,
         sources: sessionView.sources.map((source) =>
-          source.id === "v1" ? { ...source, basisKind, placementClock } : source,
+          source.id === "v1" ? { ...source, placementBasisKind, placementClock } : source,
         ),
       };
 
@@ -334,3 +331,10 @@ describe("the room in the app", () => {
     expect(host.querySelector('main tr[aria-current="true"] th')?.textContent).toBe("F-012");
   });
 });
+
+function getDevice(label: string) {
+  return sessionView.allDevices.find((device) => device.label === label)!;
+}
+function getLabels(group: { shownFiles: { source: { label: string } }[] }) {
+  return group.shownFiles.map((file) => file.source.label);
+}

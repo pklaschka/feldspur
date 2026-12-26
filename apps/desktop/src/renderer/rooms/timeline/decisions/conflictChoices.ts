@@ -10,7 +10,7 @@ import type { DeviceView, SourceView } from "../../../../shared/api.ts";
 /** One piece of time evidence the researcher may let apply: a choice under “Welche Uhrzeit gilt?”. */
 export interface ConflictChoice {
   evidenceId: string;
-  kind: EvidenceKind;
+  evidenceKind: EvidenceKind;
   /** Where the file would begin if this piece applied. */
   startPlainDateTimeMs: number;
   /** How precise the place would be (±). */
@@ -21,30 +21,16 @@ export interface ConflictChoice {
   isCurrent: boolean;
 }
 
-/**
- * The pieces of evidence that contradict each other, the one the place rests on first: for an open contradiction the
- * chosen piece and every piece in conflict with it; for a decided one the piece the decision named and those that
- * still disagree. Switched-off evidence and the decision itself (“Von dir geprüft”) are no choices.
- */
-export function getConflictChoices(source: SourceView): ConflictChoice[] {
-  const basisId = source.decision?.basisId ?? null;
-  const choices: ConflictChoice[] = [];
-  for (const evidence of source.evidence) {
-    const { compare } = evidence;
-    if (!compare || !evidence.enabled || evidence.kind === "checked") continue;
-    const isCurrent = basisId === null ? evidence.chosen : evidence.id === basisId;
-    if (!isCurrent && compare.verdict !== "conflict") continue;
-    choices.push({
-      evidenceId: evidence.id,
-      kind: evidence.kind,
-      startPlainDateTimeMs: compare.startPlainDateTimeMs,
-      uncertaintyMs: compare.uncertaintyMs,
-      moveMs: compare.differenceMs,
-      isCurrent,
-    });
-  }
-  return choices.toSorted((first, second) => Number(second.isCurrent) - Number(first.isCurrent));
-}
+/** The probable cause of a contradiction, with what its sentence needs. */
+export type LikelyCause =
+  | {
+      kind: "stampIsEnd";
+      /** The start the other piece names, the length, and the time the metadata name (start plus length). */
+      startPlainDateTimeMs: number;
+      durationMs: number;
+      endPlainDateTimeMs: number;
+    }
+  | { kind: Exclude<LikelyCauseKind, "stampIsEnd"> };
 
 /** How far a difference may miss the length of the recording and still count as “exactly its length”. */
 const LENGTH_MATCH_TOLERANCE_MS = toMilliseconds({ seconds: 2 });
@@ -66,16 +52,30 @@ const LIKELY_CAUSE_KINDS = {
 /** A kind of probable cause: the keys of `LIKELY_CAUSE_KINDS`. */
 type LikelyCauseKind = keyof typeof LIKELY_CAUSE_KINDS;
 
-/** The probable cause of a contradiction, with what its sentence needs. */
-export type LikelyCause =
-  | {
-      kind: "stampIsEnd";
-      /** The start the other piece names, the length, and the time the metadata name (start plus length). */
-      startPlainDateTimeMs: number;
-      durationMs: number;
-      endPlainDateTimeMs: number;
-    }
-  | { kind: Exclude<LikelyCauseKind, "stampIsEnd"> };
+/**
+ * The pieces of evidence that contradict each other, the one the place rests on first: for an open contradiction the
+ * chosen piece and every piece in conflict with it; for a decided one the piece the decision named and those that
+ * still disagree. Switched-off evidence and the decision itself (“Von dir geprüft”) are no choices.
+ */
+export function getConflictChoices(source: SourceView): ConflictChoice[] {
+  const placementBasisId = source.decision?.placementBasisId ?? null;
+  const choices: ConflictChoice[] = [];
+  for (const evidence of source.evidence) {
+    const { compare } = evidence;
+    if (!compare || !evidence.enabled || evidence.evidenceKind === "checked") continue;
+    const isCurrent = placementBasisId === null ? evidence.chosen : evidence.id === placementBasisId;
+    if (!isCurrent && compare.verdict !== "conflict") continue;
+    choices.push({
+      evidenceId: evidence.id,
+      evidenceKind: evidence.evidenceKind,
+      startPlainDateTimeMs: compare.startPlainDateTimeMs,
+      uncertaintyMs: compare.uncertaintyMs,
+      moveMs: compare.differenceMs,
+      isCurrent,
+    });
+  }
+  return choices.toSorted((first, second) => Number(second.isCurrent) - Number(first.isCurrent));
+}
 
 /**
  * The probable cause of the contradiction between the choices, if the data show one: the metadata lie later than
@@ -90,7 +90,7 @@ export function getLikelyCause(
   choices: readonly ConflictChoice[],
   device: DeviceView | null,
 ): LikelyCause | null {
-  const metadataChoice = choices.find((choice) => choice.kind === "metadata");
+  const metadataChoice = choices.find((choice) => choice.evidenceKind === "metadata");
   // How the device's metadata are read now: as settled, or as detected while the setting is “auto”.
   const stampMeaning = device?.stampMeaning === "auto" ? device.detectedStampMeaning : device?.stampMeaning;
   if (metadataChoice && source.durationMs !== null && source.durationMs > 0 && stampMeaning !== "end") {

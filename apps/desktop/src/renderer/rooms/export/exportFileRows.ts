@@ -8,6 +8,19 @@ import { msg } from "@lingui/core/macro";
 import type { ProjectExportDefaults, ExportFileKind } from "../../../shared/api.ts";
 import type { IconName } from "../../ui/index.ts";
 
+/** What the list says about one kind of file. */
+export interface ExportFileRowText {
+  group: ExportFileGroup;
+  icon: IconName;
+  name: MessageDescriptor;
+  /** The ending or fixed file name behind the name, in monospace; not translated. `null`: a folder, no ending. */
+  fileEnding: string | null;
+  /** What the file is for; `null` where the row writes it itself because it carries numbers. */
+  purpose: MessageDescriptor | null;
+  /** The switch of the defaults that chooses it; `null`: always included. */
+  defaultsKey: keyof ProjectExportDefaults | null;
+}
+
 /** The three groups of the list, in its order, each with its heading. */
 export const EXPORT_FILE_GROUPS = {
   // lingui-set comment="Room “Ausgabe”: heading of a group in the list of files"
@@ -21,19 +34,6 @@ export const EXPORT_FILE_GROUPS = {
 } as const satisfies Record<string, MessageDescriptor>;
 /** A group of the list of files (`EXPORT_FILE_GROUPS`). */
 export type ExportFileGroup = keyof typeof EXPORT_FILE_GROUPS;
-
-/** What the list says about one kind of file. */
-export interface ExportFileRowText {
-  group: ExportFileGroup;
-  icon: IconName;
-  name: MessageDescriptor;
-  /** The ending or fixed file name behind the name, in monospace; not translated. `null`: a folder, no ending. */
-  fileEnding: string | null;
-  /** What the file is for; `null` where the row writes it itself because it carries numbers. */
-  purpose: MessageDescriptor | null;
-  /** The switch of the defaults that chooses it; `null`: always included. */
-  defaultsKey: keyof ProjectExportDefaults | null;
-}
 
 /** Name, ending, icon and purpose of each kind of file, as the design writes them. */
 export const EXPORT_FILE_ROWS = {

@@ -22,36 +22,6 @@ afterEach(() => {
   rmSync(folder, { recursive: true, force: true });
 });
 
-/** A PDF with the given number of pages, one line of invented text on each. */
-function createPDFScan(fileName: string, scanPageCount: number): string {
-  const path = join(folder, fileName);
-  makePDF(
-    path,
-    Array.from({ length: scanPageCount }, (_, scanPageIndex) => [`Seite ${scanPageIndex + 1}`]),
-  );
-  return path;
-}
-
-/** A session with diary scans already collected, as before migration 26: no page count stored. */
-function addSessionWithScans(...paths: string[]): { sessionId: string; scans: Source[] } {
-  const session = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} });
-  const device = store.addDevice({ sessionId: session.id, label: "Tagebuch" });
-  const scans = paths.map((path, index) =>
-    store.addSource({
-      sessionId: session.id,
-      deviceId: device.id,
-      kind: "diary",
-      originalPath: path,
-      fileName: path.split("/").at(-1)!,
-      sizeBytes: 1,
-      sha256: String(index + 1).padStart(64, "0"),
-      metadata: {},
-      durationMs: null,
-    }),
-  );
-  return { sessionId: session.id, scans };
-}
-
 describe("Counting the scan pages of a PDF scan", () => {
   it("counts the scan pages of a PDF", async () => {
     expect(await countPDFPages(createPDFScan("Tagebuch.pdf", 3))).toBe(3);
@@ -132,3 +102,33 @@ describe("warnings of pdf.js while it loads", () => {
     expect(isPDFJSDrawingSetupWarning(new Error("Warning: Cannot polyfill `Path2D`"))).toBe(false);
   });
 });
+
+/** A PDF with the given number of pages, one line of invented text on each. */
+function createPDFScan(fileName: string, scanPageCount: number): string {
+  const path = join(folder, fileName);
+  makePDF(
+    path,
+    Array.from({ length: scanPageCount }, (_, scanPageIndex) => [`Seite ${scanPageIndex + 1}`]),
+  );
+  return path;
+}
+
+/** A session with diary scans already collected, as before migration 26: no page count stored. */
+function addSessionWithScans(...paths: string[]): { sessionId: string; scans: Source[] } {
+  const session = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} });
+  const device = store.addDevice({ sessionId: session.id, label: "Tagebuch" });
+  const scans = paths.map((path, index) =>
+    store.addSource({
+      sessionId: session.id,
+      deviceId: device.id,
+      sourceKind: "diary",
+      originalPath: path,
+      fileName: path.split("/").at(-1)!,
+      sizeBytes: 1,
+      sha256: String(index + 1).padStart(64, "0"),
+      metadata: {},
+      durationMs: null,
+    }),
+  );
+  return { sessionId: session.id, scans };
+}

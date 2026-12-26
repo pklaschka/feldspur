@@ -10,20 +10,6 @@ import { getCollectingQuery, setCollected, setSessionView, usePlatform } from ".
 import { showToast } from "../../ui/index.ts";
 import { formatCollectedText } from "./collectText.ts";
 
-/** The file name at the end of a path, without its folders; for Windows and POSIX paths. */
-export const getFileName = (path: string) => path.split(/[\\/]/).pop() ?? path;
-
-/**
- * How much of the reading is done, from 0 to 1, by bytes read: the checksums of large videos decide how long
- * collecting takes, not the number of files.
- *
- * @returns `undefined` while files are still being searched for (nobody knows yet how many there are).
- */
-export function getReadingFraction(progress: Collecting["progress"]): number | undefined {
-  if (progress?.phase !== "reading") return undefined;
-  return progress.bytesTotal > 0 ? progress.bytesDone / progress.bytesTotal : progress.done / (progress.total || 1);
-}
-
 /** Names the mutation in the cache, so that a second start can see the first before any report has come back. */
 const COLLECT_KEY = ["rooms/material", "collect"] as const;
 
@@ -73,4 +59,20 @@ export function useCollect() {
         platform.cancelImport(collectingRun.sessionId).catch(showErrorToast);
     },
   };
+}
+
+/** The file name at the end of a path, without its folders; for Windows and POSIX paths. */
+export function getFileName(path: string) {
+  return path.split(/[\\/]/).pop() ?? path;
+}
+
+/**
+ * How much of the reading is done, from 0 to 1, by bytes read: the checksums of large videos decide how long
+ * collecting takes, not the number of files.
+ *
+ * @returns `undefined` while files are still being searched for (nobody knows yet how many there are).
+ */
+export function getReadingFraction(progress: Collecting["progress"]): number | undefined {
+  if (progress?.phase !== "reading") return undefined;
+  return progress.bytesTotal > 0 ? progress.bytesDone / progress.bytesTotal : progress.done / (progress.total || 1);
 }

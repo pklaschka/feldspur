@@ -10,6 +10,16 @@ import { EXPORT_FILE_ROWS } from "./exportFileRows.ts";
 import { formatVideoHeight, MONTAGE_QUALITY_TEXT } from "../../i18n/index.ts";
 import { formatMontageCut } from "./exportTexts.ts";
 
+/** The shape of a reason by its `staleReasonKind`; two kinds share one (`originalsChanged`, `originalsMissing`). */
+type StaleReasonOfKind<StaleReasonKind extends StaleExportReason["staleReasonKind"]> =
+  StaleExportReason extends infer Reason
+    ? Reason extends { staleReasonKind: infer ReasonKind }
+      ? StaleReasonKind extends ReasonKind
+        ? Reason
+        : never
+      : never
+    : never;
+
 /** The name of each setting of an export, as the list of files and the video settings name it. */
 const SETTING_NAME = {
   video: EXPORT_FILE_ROWS.montageVideo.name,
@@ -29,16 +39,6 @@ const SETTING_NAME = {
   videoQuality: msg`Qualität`,
   // lingui-reset
 } as const satisfies Record<keyof ExportSettings, MessageDescriptor>;
-
-/** The shape of a reason by its `staleReasonKind`; two kinds share one (`originalsChanged`, `originalsMissing`). */
-type StaleReasonOfKind<StaleReasonKind extends StaleExportReason["staleReasonKind"]> =
-  StaleExportReason extends infer Reason
-    ? Reason extends { staleReasonKind: infer ReasonKind }
-      ? StaleReasonKind extends ReasonKind
-        ? Reason
-        : never
-      : never
-    : never;
 
 /** The sentence of each reason, by its kind. */
 const REASON_TEXT = {

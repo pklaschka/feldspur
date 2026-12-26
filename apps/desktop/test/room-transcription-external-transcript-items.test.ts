@@ -13,22 +13,8 @@ import {
 } from "../src/renderer/rooms/transcription/recordingTranscript/externalTranscriptItems.ts";
 import type { SessionView, TranscriptLineView } from "../src/shared/api.ts";
 
-const getSource = (sourceId: string) => TRANSCRIPTION_VIEW.sources.find((source) => source.id === sourceId)!;
 /** V-02 runs 10:33:12 to 10:52:16; the recorder A-01 runs all the while, V-03 has ended before. */
 const VIDEO = getSource("v2");
-
-function createTranscriptLine(sourceId: string, transcriptLineId: string, plainDateTimeMs: number): TranscriptLineView {
-  const atMediaMs = plainDateTimeMs - getSource(sourceId).startPlainDateTimeMs!;
-  return {
-    id: transcriptLineId,
-    sourceId,
-    atMediaMs,
-    plainDateTimeMs,
-    speaker: "B1",
-    text: transcriptLineId,
-    isUnreadImport: false,
-  };
-}
 
 const OWN_TRANSCRIPT_LINE = createTranscriptLine("v2", "own", getSessionPlainDateTimeMs(10, 40, 11));
 const VIEW: SessionView = {
@@ -78,10 +64,10 @@ describe("other tracks during a recording", () => {
     // When the other tracks of V-02 are asked for
     const externalTranscriptItems = getExternalTranscriptItems({ ...VIEW, diaryEntries: [diaryEntry] }, VIDEO);
     // Then the entry stands at 10:45 in the recording
-    const diaryItem = externalTranscriptItems.find(
+    const diaryEntryItem = externalTranscriptItems.find(
       (externalTranscriptItem) => externalTranscriptItem.kind === "diaryEntry",
     )!;
-    expect(diaryItem.atMediaMs).toBe(notedAtPlainDateTimeMs - VIDEO.startPlainDateTimeMs!);
+    expect(diaryEntryItem.atMediaMs).toBe(notedAtPlainDateTimeMs - VIDEO.startPlainDateTimeMs!);
   });
 
   it("shows where another recording begins, with or without lines, but not one that follows on", () => {
@@ -176,3 +162,20 @@ describe("the rows of the list of lines", () => {
     ]);
   });
 });
+
+function createTranscriptLine(sourceId: string, transcriptLineId: string, plainDateTimeMs: number): TranscriptLineView {
+  const atMediaMs = plainDateTimeMs - getSource(sourceId).startPlainDateTimeMs!;
+  return {
+    id: transcriptLineId,
+    sourceId,
+    atMediaMs,
+    plainDateTimeMs,
+    speaker: "B1",
+    text: transcriptLineId,
+    isUnreadImport: false,
+  };
+}
+
+function getSource(sourceId: string) {
+  return TRANSCRIPTION_VIEW.sources.find((source) => source.id === sourceId)!;
+}

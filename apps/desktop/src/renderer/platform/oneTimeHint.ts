@@ -18,11 +18,6 @@ interface OneTimeHintState {
 const statesByHintId = new Map<string, OneTimeHintState>();
 const listeners = new Set<() => void>();
 
-/** For tests: forgets what was read, so the next reading comes from storage again. */
-export function resetOneTimeHints(): void {
-  statesByHintId.clear();
-}
-
 /**
  * A hint that appears once the occasion for it happened `neededOccasionCount` times and stays until it is dismissed;
  * after that it never shows again on this machine.
@@ -48,6 +43,11 @@ export function useOneTimeHint(hintId: string, neededOccasionCount: number) {
   };
 }
 
+/** For tests: forgets what was read, so the next reading comes from storage again. */
+export function resetOneTimeHints(): void {
+  statesByHintId.clear();
+}
+
 function getState(hintId: string): OneTimeHintState {
   const known = statesByHintId.get(hintId);
   if (known) return known;
@@ -62,7 +62,9 @@ function getState(hintId: string): OneTimeHintState {
   return state;
 }
 
-const getStorageKey = (hintId: string) => `feldspur.hint.${hintId}`;
+function getStorageKey(hintId: string) {
+  return `feldspur.hint.${hintId}`;
+}
 
 function setState(hintId: string, state: OneTimeHintState): void {
   statesByHintId.set(hintId, state);

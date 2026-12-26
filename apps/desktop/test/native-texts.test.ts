@@ -6,12 +6,6 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { NATIVE_TEXT_KEYS, type NativeTexts } from "../src/shared/native-texts.ts";
 import { getNativeText, setNativeTexts, setNativeTextsListener } from "../src/main/native-texts.ts";
 
-/** Every text as its key, except the ones a test words itself. */
-const createNativeTexts = (texts: Partial<NativeTexts>): NativeTexts => ({
-  ...(Object.fromEntries(Object.keys(NATIVE_TEXT_KEYS).map((key) => [key, key])) as NativeTexts),
-  ...texts,
-});
-
 describe("texts of the system's windows", () => {
   it("are empty before the UI has sent them, so the system's own words show", () => {
     expect(getNativeText("openProject")).toBe("");
@@ -41,3 +35,11 @@ describe("texts of the system's windows", () => {
     expect(getNativeText("aboutLicense")).toBe("Licensed under the MIT License");
   });
 });
+
+/** Every text as its key, except the ones a test words itself. */
+function createNativeTexts(texts: Partial<NativeTexts>): NativeTexts {
+  return {
+    ...(Object.fromEntries(Object.keys(NATIVE_TEXT_KEYS).map((key) => [key, key])) as NativeTexts),
+    ...texts,
+  };
+}

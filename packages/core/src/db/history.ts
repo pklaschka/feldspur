@@ -26,31 +26,6 @@ import {
 } from "./inverse-statements.ts";
 import { getStepError } from "./save-failure.ts";
 
-/**
- * Tables that only hold intermediate results or the state of the last export. They are logged as well, but do not clear
- * the history and do not appear in the change log.
- */
-const CACHE_TABLES = new Set(["audio_analysis", "export_records", "scan_page_counts"]);
-/**
- * Columns that hold work state, by their table: how far somebody got, like a scroll position, not what they recorded.
- * A change to these columns alone is no step, does not clear the history and does not appear in the change log. Undoing
- * or redoing another change to the row leaves them as they are now; a row that comes back gets them back with it.
- */
-const WORK_STATE_COLUMNS: Readonly<Record<string, readonly string[]>> = {
-  transcript_lines: ["is_unread_import"],
-};
-/** The permanent change log itself: never undone, never logged. */
-const LOG_TABLE = "change_log";
-/** Keep at most this many steps. */
-const MAX_STEPS = 100;
-
-/** A step in the history: label and its range in the log `temp.undolog` (seq from–to). */
-interface HistoryStep {
-  label: string;
-  from: number;
-  to: number;
-}
-
 /** A logged change to one row. */
 export interface ChangeEntry {
   table: string;
@@ -89,19 +64,30 @@ export interface TouchedRow {
   row: Record<string, unknown>;
 }
 
-// Quote a name as an SQL identifier, or a text as an SQL string literal, safely.
-const toSqlIdentifier = (name: string) => `"${name.replace(/"/g, '""')}"`;
-const toSqlStringLiteral = (text: string) => `'${text.replace(/'/g, "''")}'`;
+/** A step in the history: label and its range in the log `temp.undolog` (seq from–to). */
+interface HistoryStep {
+  label: string;
+  from: number;
+  to: number;
+}
 
-/** Condition of an update trigger: at least one of the columns has another value than before. */
-const toChangedConditionSql = (columnNames: readonly string[]) =>
-  columnNames
-    .map((columnName) => `OLD.${toSqlIdentifier(columnName)} IS NOT NEW.${toSqlIdentifier(columnName)}`)
-    .join(" OR ");
-
-/** A row as the change log stores it (`before`, `after`: JSON of its columns); null where the row did not exist. */
-const parseLoggedRow = (json: string | null): Record<string, unknown> | null =>
-  json === null ? null : (JSON.parse(json) as Record<string, unknown>);
+/**
+ * Tables that only hold intermediate results or the state of the last export. They are logged as well, but do not clear
+ * the history and do not appear in the change log.
+ */
+const CACHE_TABLES = new Set(["audio_analysis", "export_records", "scan_page_counts"]);
+/**
+ * Columns that hold work state, by their table: how far somebody got, like a scroll position, not what they recorded.
+ * A change to these columns alone is no step, does not clear the history and does not appear in the change log. Undoing
+ * or redoing another change to the row leaves them as they are now; a row that comes back gets them back with it.
+ */
+const WORK_STATE_COLUMNS: Readonly<Record<string, readonly string[]>> = {
+  transcript_lines: ["is_unread_import"],
+};
+/** The permanent change log itself: never undone, never logged. */
+const LOG_TABLE = "change_log";
+/** Keep at most this many steps. */
+const MAX_STEPS = 100;
 
 /**
  * History of an open project file. The constructor creates temporary triggers for every table; new tables are therefore
@@ -206,7 +192,7 @@ export class History {
   }
 
   private maxLoggedStepNumber(): number {
-    return this.sqlite.prepare(`SELECT coalesce(max(step), 0) FROM main.${LOG_TABLE}`).pluck().get() as number;
+    return this.sqlite.prepare(`SELECT coalesce(max(step_number), 0) FROM main.${LOG_TABLE}`).pluck().get() as number;
   }
 
   /** Label the log rows after `after` as one step. Without rows no step is created. */
@@ -214,7 +200,7 @@ export class History {
     if (!this.logging) return;
     const next = this.maxLoggedStepNumber() + 1;
     this.sqlite
-      .prepare(`UPDATE main.${LOG_TABLE} SET step = ?, label = ? WHERE id > ? AND step IS NULL`)
+      .prepare(`UPDATE main.${LOG_TABLE} SET step_number = ?, label = ? WHERE id > ? AND step_number IS NULL`)
       .run(next, label, after);
   }
 
@@ -224,8 +210,8 @@ export class History {
     this.settle();
     const steps = this.sqlite
       .prepare(
-        `SELECT step AS stepNumber, min(at) AS at, max(label) AS label FROM main.${LOG_TABLE}
-         WHERE step IS NOT NULL AND step < ? GROUP BY step ORDER BY step DESC LIMIT ?`,
+        `SELECT step_number AS stepNumber, min(at) AS at, max(label) AS label FROM main.${LOG_TABLE}
+         WHERE step_number IS NOT NULL AND step_number < ? GROUP BY step_number ORDER BY step_number DESC LIMIT ?`,
       )
       .all(options.before ?? Number.MAX_SAFE_INTEGER, options.limit ?? 50) as {
       stepNumber: number;
@@ -235,7 +221,7 @@ export class History {
     if (!steps.length) return [];
     const rows = this.sqlite
       .prepare(
-        `SELECT step AS stepNumber, table_name, op, row_key, before, after FROM main.${LOG_TABLE} WHERE step BETWEEN ? AND ? ORDER BY id`,
+        `SELECT step_number AS stepNumber, table_name, op, row_key, before, after FROM main.${LOG_TABLE} WHERE step_number BETWEEN ? AND ? ORDER BY id`,
       )
       .all(steps.at(-1)!.stepNumber, steps[0]!.stepNumber) as {
       stepNumber: number;
@@ -273,7 +259,7 @@ export class History {
     this.settle();
     return this.sqlite
       .prepare(
-        `SELECT step AS stepNumber, min(at) AS at FROM main.${LOG_TABLE} WHERE step IS NOT NULL GROUP BY step ORDER BY step`,
+        `SELECT step_number AS stepNumber, min(at) AS at FROM main.${LOG_TABLE} WHERE step_number IS NOT NULL GROUP BY step_number ORDER BY step_number`,
       )
       .all() as { stepNumber: number; at: string }[];
   }
@@ -506,4 +492,25 @@ export class History {
       this.sqlite.prepare("DELETE FROM temp.undolog WHERE seq BETWEEN ? AND ?").run(step.from, step.to);
     this.redoStack = [];
   }
+}
+
+function toSqlStringLiteral(text: string) {
+  return `'${text.replace(/'/g, "''")}'`;
+}
+
+/** Condition of an update trigger: at least one of the columns has another value than before. */
+function toChangedConditionSql(columnNames: readonly string[]) {
+  return columnNames
+    .map((columnName) => `OLD.${toSqlIdentifier(columnName)} IS NOT NEW.${toSqlIdentifier(columnName)}`)
+    .join(" OR ");
+}
+
+// Quote a name as an SQL identifier, or a text as an SQL string literal, safely.
+function toSqlIdentifier(name: string) {
+  return `"${name.replace(/"/g, '""')}"`;
+}
+
+/** A row as the change log stores it (`before`, `after`: JSON of its columns); null where the row did not exist. */
+function parseLoggedRow(json: string | null): Record<string, unknown> | null {
+  return json === null ? null : (JSON.parse(json) as Record<string, unknown>);
 }

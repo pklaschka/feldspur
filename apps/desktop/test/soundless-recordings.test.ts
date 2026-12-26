@@ -18,29 +18,6 @@ beforeEach(() => {
 });
 afterEach(() => store.close());
 
-/** A ten-minute video from 10:00 whose `metadata` holds what ffprobe said about its audio track. */
-function addVideo(label: string, hasAudio: boolean) {
-  const sourceId = store.addSource({
-    sessionId,
-    deviceId: store.addDevice({ sessionId, label }).id,
-    kind: "video",
-    fileName: `${label}.MP4`,
-    originalPath: `/raw/${label}.MP4`,
-    sizeBytes: 1,
-    sha256: createHash("sha256").update(label).digest("hex"),
-    durationMs: 10 * MINUTE_DURATION_MS,
-    metadata: { media: { hasAudio, hasVideo: true } },
-  }).id;
-  store.addEvidence({
-    sourceId,
-    kind: "manual",
-    clock: "reference",
-    plainDateTimeMs: createPlainDateTimeMs(2026, 9, 14, 10, 0),
-    uncertaintyMs: 1000,
-    detail: "Von Hand",
-  });
-}
-
 describe("videos without an audio track", () => {
   it("leave nothing to measure when there are no other recordings: the episodes are there", () => {
     // Given
@@ -70,3 +47,26 @@ describe("videos without an audio track", () => {
     expect(areEpisodesProvisional(sessionView)).toBe(true);
   });
 });
+
+/** A ten-minute video from 10:00 whose `metadata` holds what ffprobe said about its audio track. */
+function addVideo(label: string, hasAudio: boolean) {
+  const sourceId = store.addSource({
+    sessionId,
+    deviceId: store.addDevice({ sessionId, label }).id,
+    sourceKind: "video",
+    fileName: `${label}.MP4`,
+    originalPath: `/raw/${label}.MP4`,
+    sizeBytes: 1,
+    sha256: createHash("sha256").update(label).digest("hex"),
+    durationMs: 10 * MINUTE_DURATION_MS,
+    metadata: { media: { hasAudio, hasVideo: true } },
+  }).id;
+  store.addEvidence({
+    sourceId,
+    evidenceKind: "manual",
+    clock: "reference",
+    plainDateTimeMs: createPlainDateTimeMs(2026, 9, 14, 10, 0),
+    uncertaintyMs: 1000,
+    detail: "Von Hand",
+  });
+}

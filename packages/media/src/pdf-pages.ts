@@ -29,9 +29,6 @@ const E = defineErrors("media/pdf-pages", {
 /** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
 export type PDFPagesErrors = ErrorsOf<typeof E>;
 
-/** pdf.js, loaded once on first use: it is large, and most sessions have no PDF. */
-let pdfJSLoading: Promise<typeof import("pdfjs-dist/legacy/build/pdf.mjs")> | null = null;
-
 /**
  * What pdf.js warns about while it loads in Node without `@napi-rs/canvas` (the packaged app has no node_modules): it
  * cannot draw then. This module only counts pages and never draws, so these warnings say nothing here.
@@ -39,49 +36,8 @@ let pdfJSLoading: Promise<typeof import("pdfjs-dist/legacy/build/pdf.mjs")> | nu
 const DRAWING_SETUP_WARNING =
   /^Warning: Cannot (load "@napi-rs\/canvas"|polyfill `(DOMMatrix|Path2D)`|access the `require`)/;
 
-/**
- * Count the pages of the session's PDF scans that have no count yet, or whose original changed since; store each count
- * (`ProjectStore.saveScanPageCount`). A PDF that cannot be read is logged and left uncounted; it counts as one page.
- *
- * @param skipSha256 Checksums not to try again (files that could not be read before); those that fail now are added.
- * @returns How many PDFs got a count.
- */
-export async function countMissingScanPages(
-  store: ProjectStore,
-  sessionId: Id,
-  skipSha256: Set<string> = new Set(),
-): Promise<number> {
-  const scanPageCounts = store.getScanPageCounts(sessionId);
-  const uncountedScans = store
-    .listSources(sessionId)
-    .filter((source) => source.kind === "diary" && isPDFName(source.fileName))
-    .filter((source) => !scanPageCounts.has(source.id) && !skipSha256.has(source.sha256));
-  let counted = 0;
-  for (const scan of uncountedScans) {
-    try {
-      const scanPageCount = await countPDFPages(scan.originalPath);
-      store.saveScanPageCount(scan.id, scan.sha256, scanPageCount);
-      log("collect", `counts ${scanPageCount} pages in ${scan.label} ${scan.fileName}`);
-      counted++;
-    } catch (error) {
-      skipSha256.add(scan.sha256);
-      const cause = (error as Error).cause;
-      log(
-        "collect",
-        `cannot count the pages of ${scan.label} ${scan.fileName}: ${cause instanceof Error ? cause.message : String(cause)}`,
-      );
-    }
-  }
-  return counted;
-}
-
-/**
- * Whether a warning is one of those pdf.js writes while it loads without a way to draw (`DRAWING_SETUP_WARNING`);
- * every other warning, also from pdf.js, is not.
- */
-export function isPDFJSDrawingSetupWarning(message: unknown): boolean {
-  return typeof message === "string" && DRAWING_SETUP_WARNING.test(message);
-}
+/** pdf.js, loaded once on first use: it is large, and most sessions have no PDF. */
+let pdfJSLoading: Promise<typeof import("pdfjs-dist/legacy/build/pdf.mjs")> | null = null;
 
 /**
  * How many pages a PDF has. Reads the whole file, but draws nothing.
@@ -103,6 +59,50 @@ export async function countPDFPages(path: string): Promise<number> {
   } catch (error) {
     throw E.pdfUnreadable({ fileName }, { cause: error });
   }
+}
+
+/**
+ * Whether a warning is one of those pdf.js writes while it loads without a way to draw (`DRAWING_SETUP_WARNING`);
+ * every other warning, also from pdf.js, is not.
+ */
+export function isPDFJSDrawingSetupWarning(message: unknown): boolean {
+  return typeof message === "string" && DRAWING_SETUP_WARNING.test(message);
+}
+
+/**
+ * Count the pages of the session's PDF scans that have no count yet, or whose original changed since; store each count
+ * (`ProjectStore.saveScanPageCount`). A PDF that cannot be read is logged and left uncounted; it counts as one page.
+ *
+ * @param skipSha256 Checksums not to try again (files that could not be read before); those that fail now are added.
+ * @returns How many PDFs got a count.
+ */
+export async function countMissingScanPages(
+  store: ProjectStore,
+  sessionId: Id,
+  skipSha256: Set<string> = new Set(),
+): Promise<number> {
+  const scanPageCounts = store.getScanPageCounts(sessionId);
+  const uncountedScans = store
+    .listSources(sessionId)
+    .filter((source) => source.sourceKind === "diary" && isPDFName(source.fileName))
+    .filter((source) => !scanPageCounts.has(source.id) && !skipSha256.has(source.sha256));
+  let counted = 0;
+  for (const scan of uncountedScans) {
+    try {
+      const scanPageCount = await countPDFPages(scan.originalPath);
+      store.saveScanPageCount(scan.id, scan.sha256, scanPageCount);
+      log("collect", `counts ${scanPageCount} pages in ${scan.label} ${scan.fileName}`);
+      counted++;
+    } catch (error) {
+      skipSha256.add(scan.sha256);
+      const cause = (error as Error).cause;
+      log(
+        "collect",
+        `cannot count the pages of ${scan.label} ${scan.fileName}: ${cause instanceof Error ? cause.message : String(cause)}`,
+      );
+    }
+  }
+  return counted;
 }
 
 /**

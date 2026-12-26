@@ -10,9 +10,6 @@ import { join } from "node:path";
 import { toMilliseconds } from "@feldspur/core/time";
 import { app, type BrowserWindow } from "electron";
 
-/** A page that crashes again this soon after it was loaded anew would do so for ever: from then on the person decides. */
-const CRASHES_AGAIN_DURATION_MS = toMilliseconds({ minutes: 1 });
-
 /** What the recovery asks and tells the person. */
 export interface WindowRecoverySteps {
   /** Asked when the page crashed again right after it was loaded anew: whether to try once more. */
@@ -27,6 +24,9 @@ export interface WindowRecoverySteps {
   /** Runs when the person does not want to load the page once more. */
   quit: () => void;
 }
+
+/** A page that crashes again this soon after it was loaded anew would do so for ever: from then on the person decides. */
+const CRASHES_AGAIN_DURATION_MS = toMilliseconds({ minutes: 1 });
 
 /**
  * Loads the page of `window` anew when its process is gone, and offers to when it hangs. Notes both, and when a helper
@@ -100,4 +100,6 @@ function noteWindowProblem(problem: string): void {
 }
 
 /** The file with the problems of the window, for a report. Names no project and no file of the person. */
-const getWindowProblemsPath = () => join(app.getPath("logs"), "window-problems.log");
+function getWindowProblemsPath() {
+  return join(app.getPath("logs"), "window-problems.log");
+}

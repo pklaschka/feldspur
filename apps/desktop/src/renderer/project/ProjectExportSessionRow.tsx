@@ -4,7 +4,7 @@ import { msg } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { ProjectExportState, SessionInProjectExportOverview } from "../../shared/api.ts";
 import { formatBytes, formatDay, formatExportSize } from "../i18n/index.ts";
-import { Checkbox } from "../ui/index.ts";
+import { Checkbox, NoValue } from "../ui/index.ts";
 import { NOTHING_TO_EXPORT_TEXT } from "./projectExportTexts.ts";
 import styles from "./ProjectExportSessionRow.module.css";
 
@@ -37,7 +37,7 @@ export function ProjectExportSessionRow(props: {
   onChosenChange: (isChosen: boolean) => void;
 }) {
   const { i18n } = useLingui();
-  const { title, plainDateString, exportState, nothingToExportReason, sizeBytes, deletedSizeBytes } = props.session;
+  const { title, plainDateString, exportState, nothingToExportReason, deletedSizeBytes } = props.session;
   const { openWorkCount, isChosen } = props;
   const deletedSize = isChosen && deletedSizeBytes !== null ? formatBytes(deletedSizeBytes, i18n.locale) : null;
   return (
@@ -80,12 +80,35 @@ export function ProjectExportSessionRow(props: {
         </small>
       </Checkbox>
       <small className={styles.size}>
-        {isSessionChoosable(props.session) && sizeBytes !== null ? formatExportSize(sizeBytes, i18n.locale) : "–"}
+        <ExportSize session={props.session} />
       </small>
     </li>
   );
 }
 
 /** Whether a session has something new to write, so that it can be chosen and is from the start. */
-export const isSessionChoosable = ({ exportState }: SessionInProjectExportOverview): boolean =>
-  exportState === "never" || exportState === "stale";
+export function isSessionChoosable({ exportState }: SessionInProjectExportOverview): boolean {
+  return exportState === "never" || exportState === "stale";
+}
+
+/** How much an export of the session would write; a dash where that is nothing or not known. */
+function ExportSize({ session }: { session: SessionInProjectExportOverview }) {
+  const { i18n } = useLingui();
+  if (!isSessionChoosable(session))
+    return (
+      <NoValue>
+        <Trans comment="Read out by screen readers in place of a dash, where the size of a session's export stands: nothing would be written for this session">
+          nichts zu schreiben
+        </Trans>
+      </NoValue>
+    );
+  if (session.sizeBytes === null)
+    return (
+      <NoValue>
+        <Trans comment="Read out by screen readers in place of a dash, where the size of a session's export stands">
+          Größe unbekannt
+        </Trans>
+      </NoValue>
+    );
+  return formatExportSize(session.sizeBytes, i18n.locale);
+}

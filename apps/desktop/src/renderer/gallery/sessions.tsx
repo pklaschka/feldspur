@@ -14,7 +14,6 @@ import type { GalleryState } from "./states.tsx";
 const ROOM = `/session/${SESSION_ID}/material`;
 /** The menu of the first session in the bar, and one of its entries by position. */
 const SESSION_MENU = 'nav li button[aria-haspopup="menu"]';
-const getMenuEntrySelector = (position: number) => `nav li [role="menu"] [role="menuitem"]:nth-of-type(${position})`;
 
 /** The session with a licence and keywords of its own. */
 const OWN_DATASET = {
@@ -31,37 +30,6 @@ const OWN_CONTRIBUTORS = {
   ...SESSION_VIEW,
   session: { ...SESSION_VIEW.session, dataset: { contributors: CONTRIBUTORS_TEXT } },
 };
-
-/** A stand-in that keeps the dataset details it is given, as the project does. */
-function getKeepingDatasetCalls(): Partial<Platform> {
-  let stored = OVERVIEW.dataset;
-  return {
-    getProjectOverview: async () => ({ ...OVERVIEW, dataset: stored }),
-    setProjectDataset: async (dataset) => (stored = dataset),
-  };
-}
-
-/**
- * A stand-in that creates the session “Neuer Einsatz” without files, as the command does: its date follows the
- * material, so the header's date field is empty; the day it carries meanwhile is fixed instead of today.
- */
-function getNewSessionCalls(): Partial<Platform> {
-  const newSession = {
-    ...createProjectSession("session-new", "Neuer Einsatz", "2026-09-28"),
-    place: "",
-    isDateFollowingMaterial: true,
-  };
-  return {
-    createSession: async () => ({ ...PROJECT, sessions: [...PROJECT.sessions, newSession] }),
-    getSession: async () => ({
-      ...SESSION_VIEW,
-      session: { ...SESSION_VIEW.session, ...newSession },
-      sources: [],
-      allDevices: [],
-      devices: [],
-    }),
-  };
-}
 
 /** “Projekt und Datensatz” with its form, from the first visit to a form that has just saved. */
 const DATASET_STATES: readonly GalleryState[] = [
@@ -310,6 +278,41 @@ export const SESSION_STATES: readonly GalleryState[] = [
     ),
   },
 ];
+
+function getMenuEntrySelector(position: number) {
+  return `nav li [role="menu"] [role="menuitem"]:nth-of-type(${position})`;
+}
+
+/** A stand-in that keeps the dataset details it is given, as the project does. */
+function getKeepingDatasetCalls(): Partial<Platform> {
+  let stored = OVERVIEW.dataset;
+  return {
+    getProjectOverview: async () => ({ ...OVERVIEW, dataset: stored }),
+    setProjectDataset: async (dataset) => (stored = dataset),
+  };
+}
+
+/**
+ * A stand-in that creates the session “Neuer Einsatz” without files, as the command does: its date follows the
+ * material, so the header's date field is empty; the day it carries meanwhile is fixed instead of today.
+ */
+function getNewSessionCalls(): Partial<Platform> {
+  const newSession = {
+    ...createProjectSession("session-new", "Neuer Einsatz", "2026-09-28"),
+    place: "",
+    isDateFollowingMaterial: true,
+  };
+  return {
+    createSession: async () => ({ ...PROJECT, sessions: [...PROJECT.sessions, newSession] }),
+    getSession: async () => ({
+      ...SESSION_VIEW,
+      session: { ...SESSION_VIEW.session, ...newSession },
+      sources: [],
+      allDevices: [],
+      devices: [],
+    }),
+  };
+}
 
 /** A stand-in that deletes the second session, which had no files yet, as one step of the history. */
 function getDeletingSessionCalls(): Partial<Platform> {

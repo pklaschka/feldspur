@@ -25,11 +25,18 @@ import {
   type AnySQLiteColumn,
 } from "drizzle-orm/sqlite-core";
 
-// Column shorthands: JSON stored as text, or boolean as 0/1.
-const json = <T>(name: string) => text(name, { mode: "json" }).$type<T>();
-const bool = (name: string) => integer(name, { mode: "boolean" });
+/** A frame of a diary entry, as stored as JSON in `diary_entries.frames` (`DiaryEntry.frames`). */
+export interface DiaryEntryFrameRow {
+  sourceId: string;
+  scanPageIndex?: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  diaryPageNumber?: number | null;
+}
 
-/** Details about the project file itself as key and value, e.g. `name`, `format`, `created_at`. */
+/** Details about the project file itself as key and value, e.g. `project_name`, `format`, `created_at`. */
 export const projectMeta = sqliteTable("project_meta", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
@@ -117,7 +124,7 @@ export const sources = sqliteTable(
       .references(() => sessions.id, { onDelete: "cascade" }),
     deviceId: text("device_id").references(() => devices.id, { onDelete: "set null" }),
     label: text("label").notNull(),
-    kind: text("kind", { enum: ["video", "audio", "photo", "diary", "note", "gps", "other"] }).notNull(),
+    sourceKind: text("source_kind", { enum: ["video", "audio", "photo", "diary", "note", "gps", "other"] }).notNull(),
     title: text("title").notNull().default(""),
     originalPath: text("original_path").notNull(),
     fileName: text("file_name").notNull(),
@@ -158,7 +165,9 @@ export const evidence = sqliteTable(
     sourceId: text("source_id")
       .notNull()
       .references(() => sources.id, { onDelete: "cascade" }),
-    kind: text("kind", { enum: ["metadata", "filename", "spoken", "anchor", "manual", "checked"] }).notNull(),
+    evidenceKind: text("evidence_kind", {
+      enum: ["metadata", "filename", "spoken", "anchor", "manual", "checked"],
+    }).notNull(),
     clock: text("clock", { enum: ["device", "reference"] }).notNull(),
     atMediaMs: integer("at_media_ms").notNull().default(0),
     plainDateTimeMs: integer("plain_date_time_ms").notNull(),
@@ -198,17 +207,6 @@ export const anchors = sqliteTable(
   (table) => [index("anchors_session").on(table.sessionId)],
 );
 
-/** A frame of a diary entry, as stored as JSON in `diary_entries.frames` (`DiaryEntry.frames`). */
-export interface DiaryEntryFrameRow {
-  sourceId: string;
-  scanPageIndex?: number;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  diaryPageNumber?: number | null;
-}
-
 export const diaryEntries = sqliteTable(
   "diary_entries",
   {
@@ -221,7 +219,7 @@ export const diaryEntries = sqliteTable(
       .default(sql`'[]'`),
     notedAtPlainDateTimeMs: integer("noted_at_plain_date_time_ms"),
     lookbackMs: integer("lookback_ms"),
-    mode: text("mode", { enum: ["scan", "short", "full"] })
+    diaryEntryMode: text("diary_entry_mode", { enum: ["scan", "short", "full"] })
       .notNull()
       .default("scan"),
     shortText: text("short_text").notNull().default(""),
@@ -327,7 +325,7 @@ export const episodeEdits = sqliteTable(
 
 /**
  * Permanent change log. Written only by triggers (see history.ts); one row per changed row, with the columns before and
- * after as JSON. `step` groups the rows of one action, `label` is its label (empty for changes without a label, such as
+ * after as JSON. `stepNumber` groups the rows of one action, `label` is its label (empty for changes without a label, such as
  * collecting).
  */
 export const changeLog = sqliteTable(
@@ -335,7 +333,7 @@ export const changeLog = sqliteTable(
   {
     id: integer("id").primaryKey({ autoIncrement: true }),
     at: text("at").notNull(),
-    step: integer("step"),
+    stepNumber: integer("step_number"),
     label: text("label"),
     tableName: text("table_name").notNull(),
     op: text("op", { enum: ["insert", "update", "delete"] }).notNull(),
@@ -343,7 +341,7 @@ export const changeLog = sqliteTable(
     before: text("before"),
     after: text("after"),
   },
-  (table) => [index("change_log_step").on(table.step)],
+  (table) => [index("change_log_step_number").on(table.stepNumber)],
 );
 
 /** Cached audio analysis per source (`AudioAnalysis`); can be recomputed at any time. */
@@ -378,7 +376,7 @@ export const exportRecords = sqliteTable(
       .notNull()
       .default(sql`'[]'`),
     durationMs: integer("duration_ms").notNull(),
-    options: json<ExportSettings>("options")
+    exportSettings: json<ExportSettings>("export_settings")
       .notNull()
       .default(sql`'{}'`),
     fingerprint: json<ExportFingerprint>("fingerprint")
@@ -397,3 +395,11 @@ export const exportRecords = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.sessionId, table.folder] })],
 );
+
+// Column shorthands: JSON stored as text, or boolean as 0/1.
+function json<T>(name: string) {
+  return text(name, { mode: "json" }).$type<T>();
+}
+function bool(name: string) {
+  return integer(name, { mode: "boolean" });
+}

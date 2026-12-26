@@ -29,12 +29,6 @@ import {
   getDiaryEntryFramesOnScanPage,
 } from "../src/renderer/session/scan/diaryEntryFramesOnScanPage.ts";
 
-/** The scan page a place shows, as “<scan>#<scan page index>”; “Ohne Scan” or nothing otherwise. */
-function getPlaceName(place: ReturnType<typeof findDiaryPlace>): string | null {
-  if (place === null) return null;
-  return place.kind === "scanPage" ? `${place.scanPage.sourceId}#${place.scanPage.scanPageIndex}` : "withoutScan";
-}
-
 describe("scan pages of a session", () => {
   it("counts the scan pages that are still open", () => {
     expect(countOpenScanPages(DIARY_VIEW)).toBe(3);
@@ -200,3 +194,9 @@ describe("diary entries and frames of a place", () => {
     expect(hasFollowingScansOfDevice(view, { ...imageScan!, ...sameDevice, label: "T-100" })).toBe(false);
   });
 });
+
+/** The scan page a place shows, as “<scan>#<scan page index>”; “Ohne Scan” or nothing otherwise. */
+function getPlaceName(place: ReturnType<typeof findDiaryPlace>): string | null {
+  if (place === null) return null;
+  return place.kind === "scanPage" ? `${place.scanPage.sourceId}#${place.scanPage.scanPageIndex}` : "withoutScan";
+}

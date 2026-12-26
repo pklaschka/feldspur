@@ -14,19 +14,6 @@ import { IconButton } from "./Button.tsx";
 import { cx } from "./cx.ts";
 import styles from "./Dialog.module.css";
 
-/** The ways a dialog may be left without one of its buttons, each with its value of the attribute `closedby`. */
-const CLOSED_BY = {
-  /** Esc or a click beside the dialog. */
-  any: "any",
-  /** Esc only, for forms a stray click should not lose. */
-  esc: "closerequest",
-  /** Only the buttons, for a step that must be answered. */
-  none: "none",
-} as const satisfies Record<string, string>;
-
-/** How a dialog may be left without one of its buttons. */
-type DialogDismiss = keyof typeof CLOSED_BY;
-
 /** Properties of `Dialog`. */
 export interface DialogProps {
   /** Whether the dialog is shown. The caller holds this and sets it to false in `onClose`. */
@@ -67,6 +54,19 @@ export interface DialogProps {
   className?: string;
   children?: ReactNode;
 }
+
+/** The ways a dialog may be left without one of its buttons, each with its value of the attribute `closedby`. */
+const CLOSED_BY = {
+  /** Esc or a click beside the dialog. */
+  any: "any",
+  /** Esc only, for forms a stray click should not lose. */
+  esc: "closerequest",
+  /** Only the buttons, for a step that must be answered. */
+  none: "none",
+} as const satisfies Record<string, string>;
+
+/** How a dialog may be left without one of its buttons. */
+type DialogDismiss = keyof typeof CLOSED_BY;
 
 /** The widths of a dialog, each with its class in `Dialog.module.css`; the usual one needs none. */
 const SIZES = {

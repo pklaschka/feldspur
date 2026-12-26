@@ -119,7 +119,7 @@ export function moveSources(
  * so the others stay together and nothing written gets lost.
  */
 function handOverPhotoStack(store: ProjectStore, mainImage: Source): void {
-  if (mainImage.kind !== "photo") return;
+  if (mainImage.sourceKind !== "photo") return;
   const [nextImage, ...furtherImages] = store
     .listSources(mainImage.sessionId)
     .filter((source) => source.mainImageId === mainImage.id);

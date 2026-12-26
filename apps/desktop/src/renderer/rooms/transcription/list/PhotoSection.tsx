@@ -6,7 +6,7 @@ import { toHourMinutePlainTimeString } from "../../../session/index.ts";
 import { Icon } from "../../../ui/index.ts";
 import { hasImageDescription } from "../photo/photoSubjectOrder.ts";
 import { transcription } from "../store.ts";
-import { KindMark } from "./KindMark.tsx";
+import { SourceKindMark } from "./SourceKindMark.tsx";
 import { LIST_ROW_ATTRIBUTE, ListRowLink } from "./ListRowLink.tsx";
 import { ListSectionHeader } from "./ListSectionHeader.tsx";
 import { getPhotoSubjectListItems, type PhotoSubjectListItem } from "./transcriptionListItems.ts";
@@ -49,7 +49,7 @@ export function PhotoSection(props: { sessionView: SessionView; openPhotoSubject
         aria-controls={isExpanded ? rowsId : undefined}
         onClick={() => transcription.send({ type: "togglePhotoSection" })}
       >
-        <KindMark sourceKind="photo" />
+        <SourceKindMark sourceKind="photo" />
         {describedCount === 0
           ? photoSubjectCountText
           : t({

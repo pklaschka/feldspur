@@ -4,21 +4,6 @@
  * implementation is `recordingMediaPlayer.ts`.
  */
 
-/** In which state the medium of a recording is. */
-const RECORDING_PLAYER_STATUSES = {
-  /** The medium is not ready yet; a `seek` is kept and applied once it is. */
-  loading: true,
-  /** It can play. */
-  ready: true,
-  /** The format cannot be played here. */
-  unplayable: true,
-  /** The original file is missing. */
-  missing: true,
-} as const satisfies Record<string, true>;
-
-/** State of a recording's medium: a key of `RECORDING_PLAYER_STATUSES`. */
-export type RecordingPlayerStatus = keyof typeof RECORDING_PLAYER_STATUSES;
-
 /** What the player says about itself at one moment; a new object only when something changed. */
 export interface RecordingPlayerSnapshot {
   /** The recording that is open. */
@@ -37,7 +22,7 @@ export interface RecordingPlayerSnapshot {
    */
   activeMediaMs: number;
   /** Length of the recording in ms. */
-  durationMs: number;
+  recordingDurationMs: number;
   isPlaying: boolean;
   /** Tempo: one of `PLAYBACK_RATES` (`transcriptionSettings.ts`). */
   playbackRate: number;
@@ -74,3 +59,18 @@ export interface RecordingPlayer {
   /** Stops and lets go of the medium. A medium handed over later (`attach`) makes the player work again. */
   dispose(): void;
 }
+
+/** In which state the medium of a recording is. */
+const RECORDING_PLAYER_STATUSES = {
+  /** The medium is not ready yet; a `seek` is kept and applied once it is. */
+  loading: true,
+  /** It can play. */
+  ready: true,
+  /** The format cannot be played here. */
+  unplayable: true,
+  /** The original file is missing. */
+  missing: true,
+} as const satisfies Record<string, true>;
+
+/** State of a recording's medium: a key of `RECORDING_PLAYER_STATUSES`. */
+export type RecordingPlayerStatus = keyof typeof RECORDING_PLAYER_STATUSES;

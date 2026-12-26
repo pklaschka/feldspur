@@ -11,22 +11,6 @@ import { createBugError } from "@feldspur/core/errors";
 import type { MessageDescriptor } from "@lingui/core";
 
 /**
- * The operating systems by which keys can differ, each with what stands between the keys of a combination when it is
- * written out (`⇧⌘Z` on the Mac, `Strg+Umschalt+Z` elsewhere).
- */
-export const KEY_JOINER = {
-  /** macOS: Cmd where the others have Ctrl. */
-  mac: "",
-  /** Windows: Ctrl; may add keys customary only there (such as Ctrl Y for “Redo”). */
-  windows: "+",
-  /** Linux desktops: Ctrl, like Windows; extra keys are set apart from Windows'. */
-  linux: "+",
-} as const satisfies Record<string, string>;
-
-/** Operating system by which keys can differ. */
-export type KeyPlatform = keyof typeof KEY_JOINER;
-
-/**
  * Where a command applies: `app` everywhere, otherwise the name of the module registering it (such as
  * `rooms/timeline`).
  */
@@ -62,6 +46,28 @@ export interface Command extends CommandInput {
   id: string;
   scope: CommandScope;
 }
+
+/** Two commands (`ids`) that take the same key (`key`) in the same scope. */
+export interface KeyConflict {
+  key: string;
+  ids: [string, string];
+}
+
+/**
+ * The operating systems by which keys can differ, each with what stands between the keys of a combination when it is
+ * written out (`⇧⌘Z` on the Mac, `Strg+Umschalt+Z` elsewhere).
+ */
+export const KEY_JOINER = {
+  /** macOS: Cmd where the others have Ctrl. */
+  mac: "",
+  /** Windows: Ctrl; may add keys customary only there (such as Ctrl Y for “Redo”). */
+  windows: "+",
+  /** Linux desktops: Ctrl, like Windows; extra keys are set apart from Windows'. */
+  linux: "+",
+} as const satisfies Record<string, string>;
+
+/** Operating system by which keys can differ. */
+export type KeyPlatform = keyof typeof KEY_JOINER;
 
 const MODIFIERS = new Set(["Mod", "Shift", "Alt"]);
 /** Named keys that are directly reachable at the same place on every layout. */
@@ -115,12 +121,6 @@ export function defineCommands<const T extends Record<string, CommandInput>>(
 /** The keys of a command on one system, the displayed one first. */
 export function getKeysOn(command: CommandInput, platform: KeyPlatform): readonly string[] {
   return [...command.keys, ...(command.extraKeys?.[platform] ?? [])];
-}
-
-/** Two commands (`ids`) that take the same key (`key`) in the same scope. */
-export interface KeyConflict {
-  key: string;
-  ids: [string, string];
 }
 
 /**

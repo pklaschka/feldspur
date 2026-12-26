@@ -53,4 +53,6 @@ export function DropZone(props: { isBusy: boolean; onDrop: (paths: string[]) => 
 }
 
 /** Whether the drag carries files from outside the window, not text or a dragged row. */
-const hasFiles = (event: DragEvent) => event.dataTransfer.types.includes("Files");
+function hasFiles(event: DragEvent) {
+  return event.dataTransfer.types.includes("Files");
+}

@@ -29,7 +29,10 @@ export function getHighlightedParts(text: string, query: string): { text: string
 }
 
 /** Form for comparing: without accents, lower case, ß as ss. */
-export const normalizeForComparing = (text: string) =>
-  text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ß/g, "ss");
+export function normalizeForComparing(text: string) {
+  return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ß/g, "ss");
+}
 /** The words of a query in the form for comparing; empty when it has none. */
-export const splitNormalizedWords = (query: string) => normalizeForComparing(query).split(/\s+/).filter(Boolean);
+export function splitNormalizedWords(query: string) {
+  return normalizeForComparing(query).split(/\s+/).filter(Boolean);
+}

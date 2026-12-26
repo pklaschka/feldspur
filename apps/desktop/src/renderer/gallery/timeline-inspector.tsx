@@ -26,17 +26,17 @@ export const VIEW_WITH_EVIDENCE: SessionView = {
     source.id === "v2"
       ? {
           ...source,
-          basisKind: "metadata",
+          placementBasisKind: "metadata",
           uncertaintyMs: 1000,
           volume: {
-            volumeSetting: { volumeMode: "auto", manualGainDb: 0, isCompressed: false },
+            volumeSetting: { volumeMode: "auto", volumeManualGainDb: 0, isVolumeCompressed: false },
             volumeLevelDb: -27.5,
             isVolumeLevelMeasured: true,
             appliedGainDb: 4.5,
           },
           evidence: [
-            createEvidence(source, { id: "ev-v2-metadata", kind: "metadata", chosen: true, enabled: true }),
-            createEvidence(source, { id: "ev-v2-spoken", kind: "spoken", chosen: false, enabled: false }),
+            createEvidence(source, { id: "ev-v2-metadata", evidenceKind: "metadata", chosen: true, enabled: true }),
+            createEvidence(source, { id: "ev-v2-spoken", evidenceKind: "spoken", chosen: false, enabled: false }),
           ],
         }
       : source,
@@ -246,26 +246,26 @@ export function showMeasuringAll(sessionView: SessionView, at: string) {
 /** A piece of evidence of the tripod camera's second video as the view lists it. */
 function createEvidence(
   source: SourceView,
-  given: Pick<EvidenceView, "id" | "kind" | "chosen" | "enabled">,
+  given: Pick<EvidenceView, "id" | "evidenceKind" | "chosen" | "enabled">,
 ): EvidenceView {
   const startPlainDateTimeMs = source.startPlainDateTimeMs!;
-  const uncertaintyMs = given.kind === "metadata" ? 1000 : 60_000;
+  const uncertaintyMs = given.evidenceKind === "metadata" ? 1000 : 60_000;
   return {
     ...given,
     raw: "",
-    own: given.kind === "spoken",
+    own: given.evidenceKind === "spoken",
     derived: false,
     uncertaintyMs,
     compare: {
       evidenceId: given.id,
-      kind: given.kind,
+      evidenceKind: given.evidenceKind,
       startPlainDateTimeMs,
       uncertaintyMs,
       // The camera's clock runs ahead, so it showed a later time than it was; an announced time is true already.
       evidencePlainDateTimeMs:
-        given.kind === "metadata" ? startPlainDateTimeMs - source.correctionMs : startPlainDateTimeMs,
+        given.evidenceKind === "metadata" ? startPlainDateTimeMs - source.correctionMs : startPlainDateTimeMs,
       convertedFromUTC: false,
-      correctionMs: given.kind === "metadata" ? source.correctionMs : 0,
+      correctionMs: given.evidenceKind === "metadata" ? source.correctionMs : 0,
       differenceMs: 0,
       allowedMs: uncertaintyMs,
       verdict: given.chosen ? "chosen" : "agrees",

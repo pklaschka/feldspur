@@ -16,6 +16,17 @@ import { fakeWebContents } from "./fake-webcontents.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "feldspur-analysis-"));
 const electron = vi.hoisted(() => ({ handlers: new Map<string, (...args: unknown[]) => unknown>() }));
+
+/** What the window heard about the running search, in order. */
+const announcedRuns: (AnalysisRun | null)[] = [];
+
+const FINISHED = { analyzed: 2, total: 2, failed: [], proposals: [] };
+
+let projectCount = 0;
+let sessionId = "";
+/** The development log (`handle.ts`), where refused or failed searches are expected to appear. */
+let log: MockInstance<typeof console.error>;
+
 vi.mock("electron", () => ({
   app: {
     getPath: () => folder,
@@ -44,8 +55,6 @@ const { registerIpc } = await import("../src/main/ipc/index.ts");
 const { closeStore, openStore, requireStore, setWindow } = await import("../src/main/state.ts");
 registerIpc();
 
-/** What the window heard about the running search, in order. */
-const announcedRuns: (AnalysisRun | null)[] = [];
 setWindow({
   webContents: fakeWebContents((channel: string, announcedRun: AnalysisRun | null) => {
     if (channel === IPC.analysisRun) announcedRuns.push(announcedRun);
@@ -53,25 +62,6 @@ setWindow({
   setTitle: () => {},
 } as unknown as BrowserWindow);
 
-/** Like the bridge: take the answer out of the envelope, throw an error in it as `FeldspurError`. */
-const call = async (channel: string, ...args: unknown[]) => {
-  const reply = (await electron.handlers.get(channel)!({ sender: fakeWebContents() }, ...args)) as IpcReply<unknown>;
-  if (reply.ok) return reply.value;
-  throw restoreFromWire(reply.error);
-};
-
-/** A comparing that waits until it is stopped, as `analyzeSession` does when its signal is aborted. */
-const waitForStop: typeof analyzeSession = (_store, _sessionId, options) =>
-  new Promise((_resolve, reject) =>
-    options?.abortSignal?.addEventListener("abort", () => reject(options.abortSignal?.reason)),
-  );
-
-const FINISHED = { analyzed: 2, total: 2, failed: [], proposals: [] };
-
-let projectCount = 0;
-let sessionId = "";
-/** The development log (`handle.ts`), where refused or failed searches are expected to appear. */
-let log: MockInstance<typeof console.error>;
 beforeEach(() => {
   log = vi.spyOn(console, "error").mockImplementation(() => {});
   openStore(join(folder, `Projekt-${++projectCount}.feldspur`), { create: true });
@@ -174,8 +164,8 @@ describe("accepting suggestions in the main process", () => {
     const camera = store.addDevice({ sessionId, label: "Kamera Stativ" });
     const phone = store.addDevice({ sessionId, label: "Handy Testperson A" });
     const base = { sessionId, originalPath: "/x", sizeBytes: 1, metadata: {}, durationMs: 60_000 };
-    const createSource = (deviceId: string, kind: "audio" | "video", fileName: string, sha256: string) =>
-      store.addSource({ ...base, deviceId, kind, fileName, sha256: sha256.padStart(64, "0") });
+    const createSource = (deviceId: string, sourceKind: "audio" | "video", fileName: string, sha256: string) =>
+      store.addSource({ ...base, deviceId, sourceKind, fileName, sha256: sha256.padStart(64, "0") });
     const audio = createSource(recorder.id, "audio", "ZOOM0001.WAV", "1");
     const clips = [createSource(camera.id, "video", "C0001.MP4", "2")];
     if (withPhone) clips.push(createSource(phone.id, "video", "VID_0001.MP4", "3"));
@@ -217,3 +207,17 @@ describe("accepting suggestions in the main process", () => {
     expect(requireStore().history.getState().undo).toBe("Vorschläge übernommen: 2");
   });
 });
+
+/** Like the bridge: take the answer out of the envelope, throw an error in it as `FeldspurError`. */
+async function call(channel: string, ...args: unknown[]) {
+  const reply = (await electron.handlers.get(channel)!({ sender: fakeWebContents() }, ...args)) as IpcReply<unknown>;
+  if (reply.ok) return reply.value;
+  throw restoreFromWire(reply.error);
+}
+
+/** A comparing that waits until it is stopped, as `analyzeSession` does when its signal is aborted. */
+function waitForStop(...[, , options]: Parameters<typeof analyzeSession>): ReturnType<typeof analyzeSession> {
+  return new Promise((_resolve, reject) =>
+    options?.abortSignal?.addEventListener("abort", () => reject(options.abortSignal?.reason)),
+  );
+}

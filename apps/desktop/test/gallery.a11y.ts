@@ -31,20 +31,78 @@ interface Violation {
 }
 type AxeWindow = { axe: { run: (options: unknown) => Promise<{ violations: Violation[] }> } };
 
+/** One view to check: a state (empty for the overview) in a language and color scheme. */
+interface View {
+  id: string;
+  /** Screen of the design the state implements, if any. */
+  design: string;
+  lang: "de" | "en";
+  scheme: "light" | "dark";
+}
+
 const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const shots = process.env.FELDSPUR_GALLERY_SHOTS;
+
+/** Window size of the comparison: the design was drawn for 1440 × 900. */
+const COMPARE_SIZE = { width: 1440, height: 900 };
+
+const errors: string[] = [];
+const findings: string[] = [];
+
+/** How long a step of a state may wait for its element before the state counts as not reached. */
+const STEP_TIMEOUT_MS = 5000;
+
+/** How long the embedded viewer may take to show the preview before the state counts as not reached. */
+const EMBEDDED_VIEWER_TIMEOUT_MS = 10_000;
+
+let runs = 0;
+
 if (shots) mkdirSync(shots, { recursive: true });
 const compare = process.env.FELDSPUR_DESIGN_COMPARE;
 if (compare) mkdirSync(compare, { recursive: true });
 /** The approved design as a clickable mock-up; `?s=<screen>` opens one screen. */
 const designPage = pathToFileURL(resolve(import.meta.dirname, "../../../docs/redesign/entwurf/mock.html")).href;
-/** Window size of the comparison: the design was drawn for 1440 × 900. */
-const COMPARE_SIZE = { width: 1440, height: 900 };
+
 const sandbox = process.env.CI || process.getuid?.() === 0 ? ["--no-sandbox"] : [];
 const only = (process.env.FELDSPUR_GALLERY_ONLY ?? "").split(",").filter(Boolean);
 // One window per core, at most four. Measured on 4 cores with 270 views: 1 window 110 s, 2 windows 60 s, 4 windows 38
 // s.
 const windows = Number(process.env.FELDSPUR_GALLERY_WINDOWS) || Math.min(4, cpus().length);
+
+const shard = getShard();
+
+const app = await electron.launch({
+  args: ["--js-flags=--expose-gc", join(import.meta.dirname, "gallery-window.cjs"), ...sandbox],
+  env: { ...process.env, FELDSPUR_GALLERY_WINDOWS: String(windows) },
+});
+
+try {
+  const pages = await getGalleryPages();
+  const base = pages[0]!.url().split("?")[0]!;
+  const queue = await getViews(pages[0]!);
+  // Every window takes the next view from the shared queue until none is left.
+  await Promise.all(
+    pages.map(async (page) => {
+      for (let view = queue.shift(); view; view = queue.shift())
+        await (compare ? compareWithDesign(page, base, view) : check(page, base, view));
+    }),
+  );
+} finally {
+  await app.close();
+}
+
+// Console errors are expected only in the state that shows a read error.
+const unexpected = errors.filter((text) => !text.includes("main/state.cannotOpen"));
+for (const line of [...findings.sort(), ...unexpected.map((text) => `Konsole: ${text}`)]) console.error(line);
+if (findings.length || unexpected.length) {
+  console.error(`state gallery: ${findings.length} findings, ${unexpected.length} console errors`);
+  process.exit(1);
+}
+if (compare) console.log(`design comparison: ${runs} images in ${compare}`);
+else {
+  const part = shard.count > 1 ? ` (part ${shard.index} of ${shard.count})` : "";
+  console.log(`state gallery ok: ${runs} views without findings in ${windows} windows${part}`);
+}
 
 /** The part of the views this run checks: `index` of `count` equal parts, counted from 1. Without the variable, all. */
 function getShard(): { index: number; count: number } {
@@ -55,24 +113,6 @@ function getShard(): { index: number; count: number } {
     throw new Error(`FELDSPUR_GALLERY_SHARD is “${value}”, expected for example 2/3`);
   return { index: index!, count: count! };
 }
-const shard = getShard();
-
-/** One view to check: a state (empty for the overview) in a language and color scheme. */
-interface View {
-  id: string;
-  /** Screen of the design the state implements, if any. */
-  design: string;
-  lang: "de" | "en";
-  scheme: "light" | "dark";
-}
-
-const app = await electron.launch({
-  args: ["--js-flags=--expose-gc", join(import.meta.dirname, "gallery-window.cjs"), ...sandbox],
-  env: { ...process.env, FELDSPUR_GALLERY_WINDOWS: String(windows) },
-});
-const errors: string[] = [];
-const findings: string[] = [];
-let runs = 0;
 
 /** All pages of the gallery, once every window has loaded it. */
 async function getGalleryPages(): Promise<Page[]> {
@@ -140,9 +180,6 @@ async function compareWithDesign(page: Page, base: string, { id, design }: View)
   runs++;
 }
 
-/** How long a step of a state may wait for its element before the state counts as not reached. */
-const STEP_TIMEOUT_MS = 5000;
-
 /**
  * Waits until the steps of a state are taken (`showAfterSteps`).
  *
@@ -161,9 +198,6 @@ async function findStuckStep(page: Page): Promise<string | null> {
   }
 }
 
-/** How long the embedded viewer may take to show the preview before the state counts as not reached. */
-const EMBEDDED_VIEWER_TIMEOUT_MS = 10_000;
-
 /**
  * Waits until the embedded viewer of the room “Vorschau”, if the state shows one, has taken in the preview: the room
  * marks its frame with `data-loaded` once the page in it reports its view.
@@ -179,13 +213,6 @@ async function waitForEmbeddedViewer(page: Page): Promise<boolean> {
     return false;
   }
 }
-
-/**
- * Gives back the memory of the views before. Chromium keeps the pages a window has left until it runs short, and does
- * not see that the windows beside it do the same: with several hundred views they took 16 GB together, and the machine
- * ended one of them.
- */
-const freeMemory = (page: Page): Promise<void> => page.evaluate(() => (window as unknown as { gc: () => void }).gc());
 
 /** Opens one view in `page`, runs axe over it and notes its findings. */
 async function check(page: Page, base: string, { id, lang, scheme }: View): Promise<void> {
@@ -226,30 +253,11 @@ async function check(page: Page, base: string, { id, lang, scheme }: View): Prom
   runs++;
 }
 
-try {
-  const pages = await getGalleryPages();
-  const base = pages[0]!.url().split("?")[0]!;
-  const queue = await getViews(pages[0]!);
-  // Every window takes the next view from the shared queue until none is left.
-  await Promise.all(
-    pages.map(async (page) => {
-      for (let view = queue.shift(); view; view = queue.shift())
-        await (compare ? compareWithDesign(page, base, view) : check(page, base, view));
-    }),
-  );
-} finally {
-  await app.close();
-}
-
-// Console errors are expected only in the state that shows a read error.
-const unexpected = errors.filter((text) => !text.includes("main/state.cannotOpen"));
-for (const line of [...findings.sort(), ...unexpected.map((text) => `Konsole: ${text}`)]) console.error(line);
-if (findings.length || unexpected.length) {
-  console.error(`state gallery: ${findings.length} findings, ${unexpected.length} console errors`);
-  process.exit(1);
-}
-if (compare) console.log(`design comparison: ${runs} images in ${compare}`);
-else {
-  const part = shard.count > 1 ? ` (part ${shard.index} of ${shard.count})` : "";
-  console.log(`state gallery ok: ${runs} views without findings in ${windows} windows${part}`);
+/**
+ * Gives back the memory of the views before. Chromium keeps the pages a window has left until it runs short, and does
+ * not see that the windows beside it do the same: with several hundred views they took 16 GB together, and the machine
+ * ended one of them.
+ */
+function freeMemory(page: Page): Promise<void> {
+  return page.evaluate(() => (window as unknown as { gc: () => void }).gc());
 }

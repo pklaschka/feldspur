@@ -17,21 +17,6 @@ afterEach(() => {
   mounted = undefined;
 });
 
-/** Shows a picture with a button on it, as a scan page with “Erneut laden”. */
-async function showPicture(onReload: () => void) {
-  mounted = await mount(
-    <EnlargeablePicture title="T-01" largePicture={<img alt="groß" />}>
-      <img alt="klein" />
-      <button type="button" onClick={onReload}>
-        Erneut laden
-      </button>
-    </EnlargeablePicture>,
-  );
-  return mounted.host;
-}
-
-const isShownLarge = () => document.querySelector("dialog[open]") !== null;
-
 describe("a picture that can be shown large", () => {
   it("opens large with a click on it, and with “Groß ansehen”", async () => {
     for (const selector of ["img[alt=klein]", "button[aria-label='Groß ansehen']"]) {
@@ -51,3 +36,20 @@ describe("a picture that can be shown large", () => {
     expect(isShownLarge()).toBe(false);
   });
 });
+
+/** Shows a picture with a button on it, as a scan page with “Erneut laden”. */
+async function showPicture(onReload: () => void) {
+  mounted = await mount(
+    <EnlargeablePicture title="T-01" largePicture={<img alt="groß" />}>
+      <img alt="klein" />
+      <button type="button" onClick={onReload}>
+        Erneut laden
+      </button>
+    </EnlargeablePicture>,
+  );
+  return mounted.host;
+}
+
+function isShownLarge() {
+  return document.querySelector("dialog[open]") !== null;
+}

@@ -80,38 +80,8 @@ export interface SessionView {
   projectDataset: DatasetInfo;
 }
 
-/** Collecting cancelled: nothing was taken over. */
-interface ImportCancelled {
-  cancelled: { read: number; total: number };
-}
-
 /** What `importPaths` replies: taken over or cancelled. */
 export type ImportResult = ImportOutcome | ImportCancelled;
-
-/** Result of collecting. */
-interface ImportOutcome {
-  /** Newly created sources. */
-  added: number;
-  /** Files already present (same checksum), not added again. */
-  duplicates: number;
-  /** Of those: already present, original was missing, now linked to the new file. */
-  relinked: number;
-  /** Newly added sources per kind, with devices and time span according to device time (issue #197). */
-  found: ScanTally;
-  /** What reading could not find out about files that were taken over, one entry per file and finding. */
-  warnings: { fileName: string; kind: ImportWarning }[];
-  /**
-   * Unreadable files and folders, skipped: an aggregate error (`main/ipc/sessions.filesSkipped`) with one individual
-   * error per entry; null if everything was readable. Travels as part of the reply, not as a thrown error: the UI turns
-   * it into a `FeldspurError` with `restoreFromWire` before showing it.
-   */
-  skipped: WireError | null;
-  /** Paths of the skipped files and folders, for “Erneut versuchen” (try again); empty if nothing was skipped. */
-  skippedPaths: string[];
-  /** New files that lie on another day than the session, by day; empty if all are from the session's day. */
-  otherDays: OtherDay[];
-  sessionView: SessionView;
-}
 
 /** Where an undone step changed something, so that “Zeigen” (show) can jump there. */
 export type HistoryTarget =
@@ -190,4 +160,34 @@ export interface ChangeLogRequest {
   sessionId?: string;
   /** Only steps whose texts contain this, ignoring case: label, area, field, values before and after. */
   query?: string;
+}
+
+/** Collecting cancelled: nothing was taken over. */
+interface ImportCancelled {
+  cancelled: { read: number; total: number };
+}
+
+/** Result of collecting. */
+interface ImportOutcome {
+  /** Newly created sources. */
+  added: number;
+  /** Files already present (same checksum), not added again. */
+  duplicates: number;
+  /** Of those: already present, original was missing, now linked to the new file. */
+  relinked: number;
+  /** Newly added sources per kind, with devices and time span according to device time (issue #197). */
+  found: ScanTally;
+  /** What reading could not find out about files that were taken over, one entry per file and finding. */
+  warnings: { fileName: string; kind: ImportWarning }[];
+  /**
+   * Unreadable files and folders, skipped: an aggregate error (`main/ipc/sessions.filesSkipped`) with one individual
+   * error per entry; null if everything was readable. Travels as part of the reply, not as a thrown error: the UI turns
+   * it into a `FeldspurError` with `restoreFromWire` before showing it.
+   */
+  skipped: WireError | null;
+  /** Paths of the skipped files and folders, for “Erneut versuchen” (try again); empty if nothing was skipped. */
+  skippedPaths: string[];
+  /** New files that lie on another day than the session, by day; empty if all are from the session's day. */
+  otherDays: OtherDay[];
+  sessionView: SessionView;
 }

@@ -19,8 +19,6 @@ import { toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
 /** Time evidence (`TimeEvidence`) before storing: still without id and without source. */
 export type EvidenceDraft = Omit<TimeEvidence, "id" | "sourceId" | "enabled">;
 
-const ISO_RE = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?\s*(Z|[+-]\d{2}:?\d{2})?$/;
-
 export interface ParsedStamp {
   /** Wall-clock time as written, in ms (as if it were UTC, like `PlainDateTimeMs` in the core). */
   plainDateTimeMs: PlainDateTimeMs;
@@ -29,6 +27,8 @@ export interface ParsedStamp {
   /** Zone as written (“Z”, “+02:00”, “+0200”); null = none. */
   zone: string | null;
 }
+
+const ISO_RE = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?\s*(Z|[+-]\d{2}:?\d{2})?$/;
 
 /**
  * Read timestamps: "2026-09-14T10:18:47.000000Z", "2026-09-14T10:15:00+0200", "2026:09:14 10:12:34" (EXIF).
@@ -80,7 +80,7 @@ export function getEvidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
   const appleStamp = apple ? parseStamp(apple) : null;
   if (apple && appleStamp) {
     out.push({
-      kind: "metadata",
+      evidenceKind: "metadata",
       clock: "device",
       atMediaMs: 0,
       plainDateTimeMs: appleStamp.plainDateTimeMs,
@@ -94,7 +94,7 @@ export function getEvidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
   if (xml && out.length === 0) {
     const zoneText = xml.stamp.zone && xml.stamp.zone !== "Z" ? `, Zeitzone der Kamera ${xml.stamp.zone}` : "";
     out.push({
-      kind: "metadata",
+      evidenceKind: "metadata",
       clock: "device",
       atMediaMs: 0,
       plainDateTimeMs: xml.stamp.plainDateTimeMs,
@@ -116,7 +116,7 @@ export function getEvidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
     const stamp = parseStamp(`${bwfDate.replace(/[:/]/g, "-")}T${bwfTime.replace(/[-.]/g, ":")}`);
     if (stamp) {
       out.push({
-        kind: "metadata",
+        evidenceKind: "metadata",
         clock: "device",
         atMediaMs: 0,
         plainDateTimeMs: stamp.plainDateTimeMs,
@@ -132,7 +132,7 @@ export function getEvidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
   const ctStamp = creationTime ? parseStamp(creationTime) : null;
   if (creationTime && ctStamp && out.length === 0) {
     out.push({
-      kind: "metadata",
+      evidenceKind: "metadata",
       clock: "device",
       atMediaMs: 0,
       // Many devices write local time with "Z". Read as written; true UTC
@@ -181,7 +181,7 @@ export function getEvidenceFromExif(exif: ImageExif | null): EvidenceDraft[] {
   const subSecondMs = exif.subSec ? Number(`0.${exif.subSec.replace(/\D/g, "")}`) * 1000 : 0;
   return [
     {
-      kind: "metadata",
+      evidenceKind: "metadata",
       clock: "device",
       atMediaMs: 0,
       plainDateTimeMs: stamp.plainDateTimeMs + Math.round(subSecondMs),
@@ -202,7 +202,7 @@ export function getEvidenceFromFilename(fileName: string, customPattern?: string
   if (!filenameTime) return [];
   return [
     {
-      kind: "filename",
+      evidenceKind: "filename",
       clock: "device",
       atMediaMs: 0,
       plainDateTimeMs: filenameTime.plainDateTimeMs,
@@ -216,6 +216,6 @@ export function getEvidenceFromFilename(fileName: string, customPattern?: string
 }
 
 /** Which evidence makes sense for a source kind. For diary scans the scan time is not a noted-at time. */
-export function isEvidenceUsefulFor(kind: SourceKind): boolean {
-  return kind !== "diary" && kind !== "note";
+export function isEvidenceUsefulFor(sourceKind: SourceKind): boolean {
+  return sourceKind !== "diary" && sourceKind !== "note";
 }

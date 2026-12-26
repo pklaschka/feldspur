@@ -25,6 +25,19 @@ import styles from "./Backups.module.css";
 /** How many of the newest backups the list shows before “N ältere Sicherungen zeigen”, as in the design. */
 const NEWEST_BACKUPS_SHOWN = 6;
 
+/** Why a backup was written, as its badge says it; one entry per kind of backup. */
+const BACKUP_REASON = {
+  /** Written by Feldspur itself: on opening, on closing, every 30 minutes. */
+  automatic: msg({ comment: "Backups: reason of a backup Feldspur wrote by itself", message: "automatisch" }),
+  /** Written before the project file was updated for a new version of Feldspur. */
+  "before-update": msg({
+    comment: "Backups: reason of a backup written before the project file was updated for a new version",
+    message: "vor neuer Version",
+  }),
+  /** Asked for by the user. */
+  manual: msg({ comment: "Backups: reason of a backup the user asked for", message: "von Hand" }),
+} as const satisfies Record<BackupInfo["kind"], MessageDescriptor>;
+
 /**
  * The part “Sicherungen” of “Projekt und Datensatz” (design screen `projekt-sicherungen`): the list of backups of the
  * open project, newest first (those Feldspur wrote by itself and those made by hand), the older ones folded away; in
@@ -78,29 +91,6 @@ export function Backups() {
       </WithAside>
     </section>
   );
-}
-
-/** The list of backups and the calls that make one now and show their folder. */
-function useBackups() {
-  const { t } = useLingui();
-  const platform = usePlatform();
-  const queryClient = useQueryClient();
-  const query = getBackupsQuery(platform);
-  const { data: overview, error } = useQuery(query);
-  const createBackupMutation = useMutation({
-    mutationFn: () => platform.createBackup(),
-    onSuccess: (backupPath) => {
-      showToast({
-        text: t({
-          comment: "Message after a backup was written by hand; {backupPath}: path of the file",
-          message: `Gesichert: ${backupPath}`,
-        }),
-      });
-      return queryClient.invalidateQueries({ queryKey: query.queryKey, exact: true });
-    },
-  });
-  const showBackupFolderMutation = useMutation({ mutationFn: () => platform.showBackupFolder() });
-  return { overview, error, createBackupMutation, showBackupFolderMutation };
 }
 
 /**
@@ -187,19 +177,6 @@ function BackupListHeader() {
   );
 }
 
-/** Why a backup was written, as its badge says it; one entry per kind of backup. */
-const BACKUP_REASON = {
-  /** Written by Feldspur itself: on opening, on closing, every 30 minutes. */
-  automatic: msg({ comment: "Backups: reason of a backup Feldspur wrote by itself", message: "automatisch" }),
-  /** Written before the project file was updated for a new version of Feldspur. */
-  "before-update": msg({
-    comment: "Backups: reason of a backup written before the project file was updated for a new version",
-    message: "vor neuer Version",
-  }),
-  /** Asked for by the user. */
-  manual: msg({ comment: "Backups: reason of a backup the user asked for", message: "von Hand" }),
-} as const satisfies Record<BackupInfo["kind"], MessageDescriptor>;
-
 /** One backup: when, why, its newest changes, how large, and the button that opens it as a copy. */
 function BackupRow(props: { backup: ListedBackup }) {
   const { i18n } = useLingui();
@@ -265,4 +242,27 @@ function BackupScheduleNote(props: { overview: BackupOverview }) {
       </div>
     </Sheet>
   );
+}
+
+/** The list of backups and the calls that make one now and show their folder. */
+function useBackups() {
+  const { t } = useLingui();
+  const platform = usePlatform();
+  const queryClient = useQueryClient();
+  const query = getBackupsQuery(platform);
+  const { data: overview, error } = useQuery(query);
+  const createBackupMutation = useMutation({
+    mutationFn: () => platform.createBackup(),
+    onSuccess: (backupPath) => {
+      showToast({
+        text: t({
+          comment: "Message after a backup was written by hand; {backupPath}: path of the file",
+          message: `Gesichert: ${backupPath}`,
+        }),
+      });
+      return queryClient.invalidateQueries({ queryKey: query.queryKey, exact: true });
+    },
+  });
+  const showBackupFolderMutation = useMutation({ mutationFn: () => platform.showBackupFolder() });
+  return { overview, error, createBackupMutation, showBackupFolderMutation };
 }

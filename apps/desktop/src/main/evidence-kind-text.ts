@@ -9,7 +9,7 @@ import type { EvidenceKind } from "@feldspur/core";
 /**
  * Each kind of evidence as the subject of a sentence, with the matching verb (“Metadaten gelten”, “Dateiname gilt”).
  */
-const KIND_SUBJECT = {
+const EVIDENCE_KIND_SUBJECT = {
   metadata: { noun: "Metadaten", holds: "gelten" },
   filename: { noun: "Dateiname", holds: "gilt" },
   spoken: { noun: "Angesagte Uhrzeit", holds: "gilt" },
@@ -19,15 +19,25 @@ const KIND_SUBJECT = {
 } as const satisfies Record<EvidenceKind, { noun: string; holds: string }>;
 
 /** Kind of evidence as a word (“Metadaten”); an unknown kind stays as it is. */
-export const getKindName = (kind: string): string => (hasKindSubject(kind) ? KIND_SUBJECT[kind].noun : kind);
+export function getEvidenceKindName(evidenceKind: string): string {
+  return hasEvidenceKindSubject(evidenceKind) ? EVIDENCE_KIND_SUBJECT[evidenceKind].noun : evidenceKind;
+}
 
 /** The verb matching the kind in number: `plural` for “Metadaten widersprechen”, else `singular`. */
-export const getKindVerb = (kind: string, singular: string, plural: string): string =>
-  hasKindSubject(kind) && KIND_SUBJECT[kind].holds === "gelten" ? plural : singular;
+export function getEvidenceKindVerb(evidenceKind: string, singular: string, plural: string): string {
+  return hasEvidenceKindSubject(evidenceKind) && EVIDENCE_KIND_SUBJECT[evidenceKind].holds === "gelten"
+    ? plural
+    : singular;
+}
 
 /** “Metadaten gelten”, “Dateiname gilt”: the core of a decision's sentence. */
-export const formatKindHolds = (kind: string): string =>
-  hasKindSubject(kind) ? `${KIND_SUBJECT[kind].noun} ${KIND_SUBJECT[kind].holds}` : `${kind} gilt`;
+export function formatEvidenceKindHolds(evidenceKind: string): string {
+  return hasEvidenceKindSubject(evidenceKind)
+    ? `${EVIDENCE_KIND_SUBJECT[evidenceKind].noun} ${EVIDENCE_KIND_SUBJECT[evidenceKind].holds}`
+    : `${evidenceKind} gilt`;
+}
 
-/** Whether `kind` is a kind of evidence with words here; stored decisions carry the kind only as text. */
-const hasKindSubject = (kind: string): kind is EvidenceKind => Object.hasOwn(KIND_SUBJECT, kind);
+/** Whether `evidenceKind` is a kind of evidence with words here; stored decisions carry the kind only as text. */
+function hasEvidenceKindSubject(evidenceKind: string): evidenceKind is EvidenceKind {
+  return Object.hasOwn(EVIDENCE_KIND_SUBJECT, evidenceKind);
+}

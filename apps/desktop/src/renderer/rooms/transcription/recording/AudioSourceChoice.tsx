@@ -84,12 +84,6 @@ export function AudioSourceChoice({ sessionView, source, player }: AudioSourceCh
   );
 }
 
-/** The other recordings whose sound can be chosen for the open one, as the files of the session. */
-const getCandidateSources = (sessionView: SessionView, source: SourceView): SourceView[] =>
-  getAudioSourceCandidatesOfSession(sessionView, source).flatMap(
-    (recording) => sessionView.sources.find((candidateSource) => candidateSource.id === recording.sourceId) ?? [],
-  );
-
 /** What the tooltip of “Ton hören von” says: what the choice is for, or why there is nothing to choose. */
 function AudioSourceHint(props: { hasCandidates: boolean }) {
   return props.hasCandidates ? (
@@ -119,5 +113,12 @@ function AudioSourceStatus({ audioSourceLabel, ownLabel }: { audioSourceLabel: s
         </Trans>
       )}
     </p>
+  );
+}
+
+/** The other recordings whose sound can be chosen for the open one, as the files of the session. */
+function getCandidateSources(sessionView: SessionView, source: SourceView): SourceView[] {
+  return getAudioSourceCandidatesOfSession(sessionView, source).flatMap(
+    (recording) => sessionView.sources.find((candidateSource) => candidateSource.id === recording.sourceId) ?? [],
   );
 }

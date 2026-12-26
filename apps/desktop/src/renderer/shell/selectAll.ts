@@ -5,6 +5,14 @@
  * selected (a path, a checksum, the citation) from being selected all at once by accident.
  */
 
+/** Elements that take “Alles auswählen” for their own text. */
+const TEXT_FIELD_SELECTOR = [
+  // Boxes, choices, sliders and buttons are inputs too, but have no text of their own.
+  "input:not([type='checkbox'], [type='radio'], [type='range'], [type='button'], [type='submit'], [type='reset'], [type='color'], [type='file'])",
+  "textarea",
+  "[contenteditable]:not([contenteditable='false'])",
+].join(", ");
+
 /**
  * Keeps “Alles auswählen” to text fields, for the whole window. Call once at the root.
  *
@@ -14,14 +22,6 @@ export function keepSelectAllInFields(): () => void {
   document.addEventListener("selectstart", preventSelectAllOutsideFields, { capture: true });
   return () => document.removeEventListener("selectstart", preventSelectAllOutsideFields, { capture: true });
 }
-
-/** Elements that take “Alles auswählen” for their own text. */
-const TEXT_FIELD_SELECTOR = [
-  // Boxes, choices, sliders and buttons are inputs too, but have no text of their own.
-  "input:not([type='checkbox'], [type='radio'], [type='range'], [type='button'], [type='submit'], [type='reset'], [type='color'], [type='file'])",
-  "textarea",
-  "[contenteditable]:not([contenteditable='false'])",
-].join(", ");
 
 /**
  * A selection that begins at the page itself is “Alles auswählen”: a selection made with the pointer begins at the

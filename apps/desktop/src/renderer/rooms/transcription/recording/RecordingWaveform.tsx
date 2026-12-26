@@ -38,8 +38,8 @@ export interface RecordingWaveformProps {
  * player without React drawing anew.
  */
 export function RecordingWaveform({ sourceId, player, waveformMarks }: RecordingWaveformProps) {
-  const waveformWindowDurationMs = transcriptionSettings.useValue((settings) => settings.waveformSpanDurationMs);
-  const durationMs = useRecordingPlayerValue(player, (snapshot) => snapshot.durationMs);
+  const waveformWindowDurationMs = transcriptionSettings.useValue((settings) => settings.waveformWindowDurationMs);
+  const recordingDurationMs = useRecordingPlayerValue(player, (snapshot) => snapshot.recordingDurationMs);
   const { tileIndices, peaksQueries } = useWaveformTiles(sourceId, player, waveformWindowDurationMs);
   const peaksError = peaksQueries.find((peaksQuery) => peaksQuery.error)?.error;
   const sliderRef = useWaveformFollowingPlayer(player, waveformWindowDurationMs);
@@ -72,7 +72,7 @@ export function RecordingWaveform({ sourceId, player, waveformMarks }: Recording
             <WaveformMarkLayer
               waveformMarks={shownMarks}
               waveformWindowDurationMs={waveformWindowDurationMs}
-              durationMs={durationMs}
+              recordingDurationMs={recordingDurationMs}
             />
             <NewTranscriptLineMark
               sourceId={sourceId}
@@ -83,7 +83,7 @@ export function RecordingWaveform({ sourceId, player, waveformMarks }: Recording
           </div>
           <i className={styles.playbackMark} />
         </div>
-        <WaveformOverview durationMs={durationMs} waveformMarks={waveformMarks} />
+        <WaveformOverview recordingDurationMs={recordingDurationMs} waveformMarks={waveformMarks} />
       </div>
       {peaksError && (
         <div className={styles.peaksError}>
@@ -100,83 +100,13 @@ export function RecordingWaveform({ sourceId, player, waveformMarks }: Recording
 }
 
 /**
- * The tiles the waveform holds right now and the queries for their peaks: the tiles the shown stretch touches and a
- * neighbour on each side, so the next peaks are there before the playback reaches them. Changes only when the
- * playback crosses into another tile, not with every report of its point.
- */
-function useWaveformTiles(sourceId: string, player: RecordingPlayer, waveformWindowDurationMs: number) {
-  const platform = usePlatform();
-  // As a text: the same tiles give the same value, so the waveform is drawn anew only when the tiles change.
-  const tileIndicesText = useRecordingPlayerValue(player, (snapshot) =>
-    getWaveformTileIndices(
-      getWaveformWindow(snapshot.positionMediaMs, waveformWindowDurationMs, snapshot.durationMs),
-      waveformWindowDurationMs,
-      snapshot.durationMs,
-    ).join(" "),
-  );
-  const tileIndices = tileIndicesText.split(" ").map(Number);
-  const peaksQueries = useQueries({
-    queries: tileIndices.map((tileIndex) =>
-      getWaveformPeaksQuery(platform, sourceId, {
-        fromMediaMs: tileIndex * waveformWindowDurationMs,
-        toMediaMs: (tileIndex + 1) * waveformWindowDurationMs,
-        bucketCount: WAVEFORM_TILE_COLUMN_COUNT,
-      }),
-    ),
-  });
-  return { tileIndices, peaksQueries };
-}
-
-/** The marks inside the tiles the waveform holds; `tileIndices` are in order and at least one. */
-function getWaveformMarksInTiles(
-  waveformMarks: WaveformMarks,
-  tileIndices: readonly number[],
-  waveformWindowDurationMs: number,
-): WaveformMarks {
-  return getWaveformMarksBetween(
-    waveformMarks,
-    tileIndices[0]! * waveformWindowDurationMs,
-    (tileIndices.at(-1)! + 1) * waveformWindowDurationMs,
-  );
-}
-
-/**
- * What the waveform's slider says to assistive technology: its name and where the playback stands, in whole seconds
- * (“8:22 von 19:04”), so it is said anew once a second at most.
- */
-function useSliderValue(player: RecordingPlayer) {
-  const { t } = useLingui();
-  const durationMs = useRecordingPlayerValue(player, (snapshot) => snapshot.durationMs);
-  const positionSeconds = useRecordingPlayerValue(player, (snapshot) =>
-    Math.floor(snapshot.positionMediaMs / SECOND_DURATION_MS),
-  );
-  const positionText = formatDuration(positionSeconds * SECOND_DURATION_MS);
-  const durationText = formatDuration(durationMs);
-  return {
-    "aria-label": t({
-      comment:
-        "Name of the slider that is the waveform of the recording open in the room “Transkription”: where the playback stands in the file",
-      message: "Stelle in der Aufnahme",
-    }),
-    "aria-valuemin": 0,
-    "aria-valuemax": Math.floor(durationMs / SECOND_DURATION_MS),
-    "aria-valuenow": positionSeconds,
-    "aria-valuetext": t({
-      comment:
-        "Read out as the value of the waveform's slider; {positionText}: where the playback stands, like 8:22; {durationText}: length of the recording, like 19:04",
-      message: `${positionText} von ${durationText}`,
-    }),
-  };
-}
-
-/**
  * The strokes and bands in the film of the waveform, and the empty area behind the end of the file: each at its point of the recording, so they move with the sound.
  * A band of a note carries the note's id for the press on it, and its text as a title.
  */
 function WaveformMarkLayer(props: {
   waveformMarks: WaveformMarks;
   waveformWindowDurationMs: number;
-  durationMs: number;
+  recordingDurationMs: number;
 }) {
   const { t } = useLingui();
   const { waveformMarks, waveformWindowDurationMs } = props;
@@ -189,7 +119,7 @@ function WaveformMarkLayer(props: {
     <>
       <i
         className={styles.afterFileEnd}
-        style={toCSSVars({ "mark-start-tiles": String(props.durationMs / waveformWindowDurationMs) })}
+        style={toCSSVars({ "mark-start-tiles": String(props.recordingDurationMs / waveformWindowDurationMs) })}
       />
       {waveformMarks.noteBands.map((noteBand) => (
         <i
@@ -219,6 +149,63 @@ function WaveformMarkLayer(props: {
 }
 
 /**
+ * The tiles the waveform holds right now and the queries for their peaks: the tiles the shown stretch touches and a
+ * neighbour on each side, so the next peaks are there before the playback reaches them. Changes only when the
+ * playback crosses into another tile, not with every report of its point.
+ */
+function useWaveformTiles(sourceId: string, player: RecordingPlayer, waveformWindowDurationMs: number) {
+  const platform = usePlatform();
+  // As a text: the same tiles give the same value, so the waveform is drawn anew only when the tiles change.
+  const tileIndicesText = useRecordingPlayerValue(player, (snapshot) =>
+    getWaveformTileIndices(
+      getWaveformWindow(snapshot.positionMediaMs, waveformWindowDurationMs, snapshot.recordingDurationMs),
+      waveformWindowDurationMs,
+      snapshot.recordingDurationMs,
+    ).join(" "),
+  );
+  const tileIndices = tileIndicesText.split(" ").map(Number);
+  const peaksQueries = useQueries({
+    queries: tileIndices.map((tileIndex) =>
+      getWaveformPeaksQuery(platform, sourceId, {
+        fromMediaMs: tileIndex * waveformWindowDurationMs,
+        toMediaMs: (tileIndex + 1) * waveformWindowDurationMs,
+        bucketCount: WAVEFORM_TILE_COLUMN_COUNT,
+      }),
+    ),
+  });
+  return { tileIndices, peaksQueries };
+}
+
+/**
+ * What the waveform's slider says to assistive technology: its name and where the playback stands, in whole seconds
+ * (“8:22 von 19:04”), so it is said anew once a second at most.
+ */
+function useSliderValue(player: RecordingPlayer) {
+  const { t } = useLingui();
+  const recordingDurationMs = useRecordingPlayerValue(player, (snapshot) => snapshot.recordingDurationMs);
+  const positionSeconds = useRecordingPlayerValue(player, (snapshot) =>
+    Math.floor(snapshot.positionMediaMs / SECOND_DURATION_MS),
+  );
+  const positionText = formatDuration(positionSeconds * SECOND_DURATION_MS);
+  const durationText = formatDuration(recordingDurationMs);
+  return {
+    "aria-label": t({
+      comment:
+        "Name of the slider that is the waveform of the recording open in the room “Transkription”: where the playback stands in the file",
+      message: "Stelle in der Aufnahme",
+    }),
+    "aria-valuemin": 0,
+    "aria-valuemax": Math.floor(recordingDurationMs / SECOND_DURATION_MS),
+    "aria-valuenow": positionSeconds,
+    "aria-valuetext": t({
+      comment:
+        "Read out as the value of the waveform's slider; {positionText}: where the playback stands, like 8:22; {durationText}: length of the recording, like 19:04",
+      message: `${positionText} von ${durationText}`,
+    }),
+  };
+}
+
+/**
  * Keeps the waveform in step with the player without drawing through React: writes where the shown stretch starts,
  * where the mark stands in it and how much of the file is played onto the slider and its strip as CSS variables, now
  * and at every report of the player.
@@ -233,16 +220,32 @@ function useWaveformFollowingPlayer(player: RecordingPlayer, waveformWindowDurat
     const writePosition = () => {
       const slider = sliderRef.current;
       if (!slider) return;
-      const { positionMediaMs, durationMs } = player.getSnapshot();
-      const waveformWindow = getWaveformWindow(positionMediaMs, waveformWindowDurationMs, durationMs);
+      const { positionMediaMs, recordingDurationMs } = player.getSnapshot();
+      const waveformWindow = getWaveformWindow(positionMediaMs, waveformWindowDurationMs, recordingDurationMs);
       slider.style.setProperty("--window-start-tiles", String(waveformWindow.fromMediaMs / waveformWindowDurationMs));
       slider.style.setProperty("--playback-mark-fraction", String(waveformWindow.markFraction));
       slider
         .querySelector<HTMLElement>(`[${WAVEFORM_OVERVIEW_ATTRIBUTE}]`)
-        ?.style.setProperty("--file-progress-fraction", String(durationMs > 0 ? positionMediaMs / durationMs : 0));
+        ?.style.setProperty(
+          "--file-progress-fraction",
+          String(recordingDurationMs > 0 ? positionMediaMs / recordingDurationMs : 0),
+        );
     };
     writePosition();
     return player.subscribe(writePosition);
   }, [player, waveformWindowDurationMs]);
   return sliderRef;
+}
+
+/** The marks inside the tiles the waveform holds; `tileIndices` are in order and at least one. */
+function getWaveformMarksInTiles(
+  waveformMarks: WaveformMarks,
+  tileIndices: readonly number[],
+  waveformWindowDurationMs: number,
+): WaveformMarks {
+  return getWaveformMarksBetween(
+    waveformMarks,
+    tileIndices[0]! * waveformWindowDurationMs,
+    (tileIndices.at(-1)! + 1) * waveformWindowDurationMs,
+  );
 }

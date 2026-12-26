@@ -99,7 +99,7 @@ export function formatUnsavedChangesBandTexts(band: UnsavedChangesBand, i18n: I1
     };
   }
   const unsavedCount = band.unsavedChanges.length;
-  const stepLabel = band.unsavedChanges[0]!.changeNotSavedValues.stepLabel;
+  const stepLabel = band.unsavedChanges[0]!.saveFailure.stepLabel;
   const newestChange = band.unsavedChanges.at(-1)!;
   return {
     lead: i18n._(

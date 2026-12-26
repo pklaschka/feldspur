@@ -6,6 +6,18 @@ import type { WireError } from "@feldspur/core/errors";
 import { RESOLUTIONS } from "@feldspur/media/layout";
 import type { ExportSpaceNeed } from "../../../../shared/api.ts";
 
+/** What the card of a failed export needs to know about its error. */
+export interface ExportFailureDiagnosis {
+  /** Whether space is missing; the card then shows the sentence without a note around it. */
+  isAboutSpace: boolean;
+  /** What the space is missing for; `null`: not said, or not about space. */
+  spaceNeed: ExportSpaceNeed | null;
+  /** The remedies, the first being the main button. */
+  remedies: readonly ExportFailureRemedy[];
+  /** The frame height “Dieses Mal in …” would export in; `null` where that remedy is not offered. */
+  smallerVideoHeight: number | null;
+}
+
 /** The remedies a failed export can offer, in no order. */
 const EXPORT_FAILURE_REMEDIES = {
   /** “Erneut versuchen”, into the same folder. */
@@ -46,18 +58,6 @@ const REMEDIES_BY_CODE: Readonly<Record<string, readonly ExportFailureRemedy[]>>
   "media/export.originalInFolder": ["otherFolder", "retry"],
   "media/export.projectFileInFolder": ["otherFolder", "retry"],
 };
-
-/** What the card of a failed export needs to know about its error. */
-export interface ExportFailureDiagnosis {
-  /** Whether space is missing; the card then shows the sentence without a note around it. */
-  isAboutSpace: boolean;
-  /** What the space is missing for; `null`: not said, or not about space. */
-  spaceNeed: ExportSpaceNeed | null;
-  /** The remedies, the first being the main button. */
-  remedies: readonly ExportFailureRemedy[];
-  /** The frame height “Dieses Mal in …” would export in; `null` where that remedy is not offered. */
-  smallerVideoHeight: number | null;
-}
 
 /**
  * Reads the error of a failed export.

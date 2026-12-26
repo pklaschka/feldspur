@@ -18,24 +18,18 @@ import { shouldForwardKeyToApp } from "../src/renderer/rooms/preview/embeddedVie
 import { formatSessionEdges } from "../../../packages/media/src/viewer/viewer-data.ts";
 import { getHighlightedTexts, stubHighlights } from "./stand-in-highlights.ts";
 
-const HOUR_MS = 3_600_000;
-/** Session time on the field day (or `day` of September 2026) as `PlainDateTimeMs`. */
-const getPlainDateTimeMsAt = (hours: number, minutes: number, seconds = 0, day = 14) =>
-  Date.UTC(2026, 8, day, hours, minutes, seconds);
-
-/** A view to restore, following along; without a line the position decides which one is the current. */
-const createViewerViewState = (positionSeconds: number, currentLineIndex: number | null = null): ViewerViewState => ({
-  positionSeconds,
-  isFollowing: true,
-  topLine: null,
-  currentSessionTranscriptEntryIndex: currentLineIndex,
-  searchText: "",
-  visibleTimelineRange: null,
-});
-
 /** The data the page carries for its script (`ViewerData` in `viewer/viewer-data.ts`). */
 type ViewerData = ReturnType<typeof getViewerData>;
 type ViewerSegment = ViewerData["segments"][number];
+
+interface ShownViewer {
+  viewer: ViewerHandle;
+  video: FakeVideo;
+  mix: MockInstance<ViewerHost["mix"]>;
+}
+
+const HOUR_MS = 3_600_000;
+
 /** 09:57:30 – 10:57:30 episode 1, half an hour between, 11:27:30 – 12:27:30 episode 2; the gap plays in real time. */
 const REALTIME_SEGMENTS: ViewerSegment[] = [
   { k: "e", n: 1, m0: 0, m1: HOUR_MS, c0: getPlainDateTimeMsAt(9, 57, 30), c1: getPlainDateTimeMsAt(10, 57, 30) },
@@ -129,6 +123,29 @@ const DIARY_ENTRY_REFERRED_RANGE = {
   c1: getPlainDateTimeMsAt(10, 22, 30),
 };
 
+/** The video of the viewer shown last, to stop it after the test. */
+let shownVideo: FakeVideo | undefined;
+
+// The script listens on the document and never lets go (a page runs it once). Between tests its listeners are
+// removed by hand, otherwise an earlier viewer would answer the keys of the next one.
+let documentListeners: MockInstance<typeof document.addEventListener>;
+beforeEach(() => {
+  stubHighlights();
+  documentListeners = vi.spyOn(document, "addEventListener");
+});
+afterEach(async () => {
+  // A playing viewer asks for frame after frame, also when its page is gone.
+  if (shownVideo?.paused === false) shownVideo.pause();
+  (document.activeElement as HTMLElement | null)?.blur();
+  // Let the frames the script has asked for run while its page still stands.
+  for (let frameCount = 0; frameCount < 3; frameCount++) await new Promise((resolve) => requestAnimationFrame(resolve));
+  for (const [type, listener, options] of documentListeners.mock.calls)
+    document.removeEventListener(type, listener, options);
+  documentListeners.mockRestore();
+  vi.unstubAllGlobals();
+  document.body.innerHTML = "";
+});
+
 /** As much of a `<video>` as the viewer uses: plays and pauses at once, never loads anything. */
 class FakeVideo extends EventTarget {
   currentTime = 0;
@@ -151,139 +168,6 @@ class FakeVideo extends EventTarget {
     return null;
   }
 }
-
-/** The video of the viewer shown last, to stop it after the test. */
-let shownVideo: FakeVideo | undefined;
-
-interface ShownViewer {
-  viewer: ViewerHandle;
-  video: FakeVideo;
-  mix: MockInstance<ViewerHost["mix"]>;
-}
-
-/**
- * Puts the viewer's page into the document with hand-made data and starts its script as the app does.
- *
- * @param cut Which sections the montage has (`SEGMENTS_BY_CUT`).
- * @param hostOptions What the app sets on `ViewerHost` beyond playback and mix.
- * @param lineSecondsList Where the lines begin, in s of the montage.
- * @param diaryEntryReferredRanges The periods diary entries refer to.
- * @param firstLineText What the first line says; the others are numbered.
- */
-function showViewer(
-  cut: keyof typeof SEGMENTS_BY_CUT = "realtime",
-  hostOptions: Pick<ViewerHost, "handlesShortcuts" | "onPlaybackSettingsChange" | "showMessage"> = {},
-  lineSecondsList: readonly number[] = LINE_SECONDS,
-  diaryEntryReferredRanges: ViewerData["diaryEntryReferredRanges"] = [DIARY_ENTRY_REFERRED_RANGE],
-  firstLineText = "Zeile 1",
-  fileOnlyHtml = "",
-): ShownViewer {
-  document.body.innerHTML = getAppBodyHtml() + fileOnlyHtml;
-  const segments = SEGMENTS_BY_CUT[cut];
-  const [sessionStartText, sessionEndText] = formatSessionEdges(
-    segments.map(({ c0, c1 }) => ({ startPlainDateTimeMs: c0, endPlainDateTimeMs: c1 })),
-  );
-  const viewerData: ViewerData = {
-    v: 2,
-    title: "Test",
-    date: "14.09.2026",
-    montageId: "FS-AAAA-BBBB-CCCC",
-    mediaFile: "",
-    durationMs: segments.at(-1)!.m1,
-    realtime: segments.every((segment) => segment.k !== "c"),
-    segments,
-    audio: ["Mischung", "Audiorekorder ZOOM", "Kamera Stativ"],
-    lanes: [
-      { title: "Audiorekorder ZOOM", kind: "audio", ref: true, audio: 1, clips: [] },
-      { title: "Kamera Stativ", kind: "video", ref: false, audio: 2, clips: [] },
-    ],
-    diaryEntryReferredRanges,
-    sessionStartText,
-    sessionEndText,
-  };
-  document.getElementById("feldspur-daten")!.textContent = JSON.stringify(viewerData);
-  document.getElementById("transcript")!.innerHTML = lineSecondsList
-    .map(
-      (lineSeconds, lineIndex) =>
-        `<li class="transcript-line kind-line" data-i="${lineIndex}" data-m="${lineSeconds * 1000}"><div class="line-content"><span class="body">Zeile ${lineIndex + 1}</span> <button class="context-ref" type="button" data-ctx="ctx-${(lineIndex % 2) + 1}">K</button></div></li>`,
-    )
-    .join("");
-  const firstLineBody = document.querySelector("#transcript .body");
-  if (firstLineBody) firstLineBody.textContent = firstLineText;
-  document.getElementById("context-list")!.innerHTML =
-    '<li class="context-item" id="ctx-1"><h3>Zwischenstand</h3></li><li class="context-item" id="ctx-2"><h3>Lageplan</h3></li>';
-  const video = new FakeVideo();
-  shownVideo = video;
-  const mix = vi.fn<ViewerHost["mix"]>();
-  runViewer(readMp4Audio, { video: video as unknown as HTMLVideoElement, mix, ...hostOptions });
-  return { viewer: (window as unknown as { feldspur: ViewerHandle }).feldspur, video, mix };
-}
-
-/** The skeleton of the viewer in its app version, from a session with nothing but one context item. */
-function getAppBodyHtml(): string {
-  const store = ProjectStore.open(":memory:");
-  const sessionId = store.addSession({ title: "Test", date: "2026-09-14" }).id;
-  store.addDiaryEntry({
-    sessionId,
-    frames: [],
-    notedAtPlainDateTimeMs: null,
-    role: "context",
-    title: "Lageplan",
-    mode: "short",
-    shortText: "Plan des Markts",
-  });
-  const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode: "realtime" });
-  store.close();
-  return getViewerParts(sessionTranscript, { mediaFileName: "", stills: new Map(), app: true }).body;
-}
-
-/** Types into the time of day field and confirms with Enter. */
-function typePlainTime(typedText: string) {
-  const plainTimeField = getPlainTimeField();
-  plainTimeField.focus();
-  plainTimeField.value = typedText;
-  plainTimeField.dispatchEvent(new Event("input", { bubbles: true }));
-  pressKey("Enter");
-}
-
-const getElement = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-const getPlainTimeField = () => getElement<HTMLInputElement>("current-plain-time");
-/** What the message says while it shows, with ordinary spaces for the unbreakable ones. */
-const getToastText = () =>
-  getElement("toast").classList.contains("show") ? getElement("toast").textContent.replaceAll("\u00a0", " ") : "";
-
-/** Presses a key where the focus is (or on the page); returns whether the viewer took it. */
-function pressKey(key: string, options: KeyboardEventInit = {}): boolean {
-  const keyDown = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...options });
-  (document.activeElement ?? document.body).dispatchEvent(keyDown);
-  return keyDown.defaultPrevented;
-}
-
-const getDeviceTrackRow = (deviceTrackIndex: number) =>
-  document.querySelector<HTMLElement>(`.lane[data-lane="${deviceTrackIndex}"]`)!;
-const isPressed = (deviceTrackIndex: number, buttonKind: "solo" | "mute") =>
-  getDeviceTrackRow(deviceTrackIndex).querySelector(`.track-button.${buttonKind}`)!.getAttribute("aria-pressed") ===
-  "true";
-
-// The script listens on the document and never lets go (a page runs it once). Between tests its listeners are
-// removed by hand, otherwise an earlier viewer would answer the keys of the next one.
-let documentListeners: MockInstance<typeof document.addEventListener>;
-beforeEach(() => {
-  stubHighlights();
-  documentListeners = vi.spyOn(document, "addEventListener");
-});
-afterEach(async () => {
-  // A playing viewer asks for frame after frame, also when its page is gone.
-  if (shownVideo?.paused === false) shownVideo.pause();
-  (document.activeElement as HTMLElement | null)?.blur();
-  // Let the frames the script has asked for run while its page still stands.
-  for (let frameCount = 0; frameCount < 3; frameCount++) await new Promise((resolve) => requestAnimationFrame(resolve));
-  for (const [type, listener, options] of documentListeners.mock.calls)
-    document.removeEventListener(type, listener, options);
-  documentListeners.mockRestore();
-  vi.unstubAllGlobals();
-  document.body.innerHTML = "";
-});
 
 describe("Viewer: buttons « » and the timeline", () => {
   it("steps to the next and the previous line", () => {
@@ -1320,3 +1204,138 @@ describe("Viewer in the app: playback settings", () => {
     expect(getElement("volume").style.getPropertyValue("--volume")).toBe("40%");
   });
 });
+
+/** Session time on the field day (or `day` of September 2026) as `PlainDateTimeMs`. */
+function getPlainDateTimeMsAt(hours: number, minutes: number, seconds = 0, day = 14) {
+  return Date.UTC(2026, 8, day, hours, minutes, seconds);
+}
+
+/** A view to restore, following along; without a line the position decides which one is the current. */
+function createViewerViewState(positionSeconds: number, currentLineIndex: number | null = null): ViewerViewState {
+  return {
+    positionSeconds,
+    isFollowing: true,
+    topLine: null,
+    currentSessionTranscriptEntryIndex: currentLineIndex,
+    searchText: "",
+    visibleTimelineRange: null,
+  };
+}
+
+/**
+ * Puts the viewer's page into the document with hand-made data and starts its script as the app does.
+ *
+ * @param cut Which sections the montage has (`SEGMENTS_BY_CUT`).
+ * @param hostOptions What the app sets on `ViewerHost` beyond playback and mix.
+ * @param lineSecondsList Where the lines begin, in s of the montage.
+ * @param diaryEntryReferredRanges The periods diary entries refer to.
+ * @param firstLineText What the first line says; the others are numbered.
+ */
+function showViewer(
+  cut: keyof typeof SEGMENTS_BY_CUT = "realtime",
+  hostOptions: Pick<ViewerHost, "handlesShortcuts" | "onPlaybackSettingsChange" | "showMessage"> = {},
+  lineSecondsList: readonly number[] = LINE_SECONDS,
+  diaryEntryReferredRanges: ViewerData["diaryEntryReferredRanges"] = [DIARY_ENTRY_REFERRED_RANGE],
+  firstLineText = "Zeile 1",
+  fileOnlyHtml = "",
+): ShownViewer {
+  document.body.innerHTML = getAppBodyHtml() + fileOnlyHtml;
+  const segments = SEGMENTS_BY_CUT[cut];
+  const [sessionStartText, sessionEndText] = formatSessionEdges(
+    segments.map(({ c0, c1 }) => ({ startPlainDateTimeMs: c0, endPlainDateTimeMs: c1 })),
+  );
+  const viewerData: ViewerData = {
+    v: 2,
+    title: "Test",
+    date: "14.09.2026",
+    montageId: "FS-AAAA-BBBB-CCCC",
+    mediaFile: "",
+    durationMs: segments.at(-1)!.m1,
+    realtime: segments.every((segment) => segment.k !== "c"),
+    segments,
+    audio: ["Mischung", "Audiorekorder ZOOM", "Kamera Stativ"],
+    lanes: [
+      { title: "Audiorekorder ZOOM", sourceKind: "audio", ref: true, audio: 1, clips: [] },
+      { title: "Kamera Stativ", sourceKind: "video", ref: false, audio: 2, clips: [] },
+    ],
+    diaryEntryReferredRanges,
+    sessionStartText,
+    sessionEndText,
+  };
+  document.getElementById("feldspur-daten")!.textContent = JSON.stringify(viewerData);
+  document.getElementById("transcript")!.innerHTML = lineSecondsList
+    .map(
+      (lineSeconds, lineIndex) =>
+        `<li class="transcript-line kind-line" data-i="${lineIndex}" data-m="${lineSeconds * 1000}"><div class="line-content"><span class="body">Zeile ${lineIndex + 1}</span> <button class="context-ref" type="button" data-ctx="ctx-${(lineIndex % 2) + 1}">K</button></div></li>`,
+    )
+    .join("");
+  const firstLineBody = document.querySelector("#transcript .body");
+  if (firstLineBody) firstLineBody.textContent = firstLineText;
+  document.getElementById("context-list")!.innerHTML =
+    '<li class="context-item" id="ctx-1"><h3>Zwischenstand</h3></li><li class="context-item" id="ctx-2"><h3>Lageplan</h3></li>';
+  const video = new FakeVideo();
+  shownVideo = video;
+  const mix = vi.fn<ViewerHost["mix"]>();
+  runViewer(readMp4Audio, { video: video as unknown as HTMLVideoElement, mix, ...hostOptions });
+  return { viewer: (window as unknown as { feldspur: ViewerHandle }).feldspur, video, mix };
+}
+
+/** The skeleton of the viewer in its app version, from a session with nothing but one context item. */
+function getAppBodyHtml(): string {
+  const store = ProjectStore.open(":memory:");
+  const sessionId = store.addSession({ title: "Test", date: "2026-09-14" }).id;
+  store.addDiaryEntry({
+    sessionId,
+    frames: [],
+    notedAtPlainDateTimeMs: null,
+    role: "context",
+    title: "Lageplan",
+    diaryEntryMode: "short",
+    shortText: "Plan des Markts",
+  });
+  const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode: "realtime" });
+  store.close();
+  return getViewerParts(sessionTranscript, { mediaFileName: "", stills: new Map(), app: true }).body;
+}
+
+/** What the message says while it shows, with ordinary spaces for the unbreakable ones. */
+function getToastText() {
+  return getElement("toast").classList.contains("show")
+    ? getElement("toast").textContent.replaceAll("\u00a0", " ")
+    : "";
+}
+
+function getElement<T extends HTMLElement = HTMLElement>(id: string) {
+  return document.getElementById(id) as T;
+}
+
+/** Types into the time of day field and confirms with Enter. */
+function typePlainTime(typedText: string) {
+  const plainTimeField = getPlainTimeField();
+  plainTimeField.focus();
+  plainTimeField.value = typedText;
+  plainTimeField.dispatchEvent(new Event("input", { bubbles: true }));
+  pressKey("Enter");
+}
+
+function getPlainTimeField() {
+  return getElement<HTMLInputElement>("current-plain-time");
+}
+
+/** Presses a key where the focus is (or on the page); returns whether the viewer took it. */
+function pressKey(key: string, options: KeyboardEventInit = {}): boolean {
+  const keyDown = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...options });
+  (document.activeElement ?? document.body).dispatchEvent(keyDown);
+  return keyDown.defaultPrevented;
+}
+
+function isPressed(deviceTrackIndex: number, buttonKind: "solo" | "mute") {
+  return (
+    getDeviceTrackRow(deviceTrackIndex).querySelector(`.track-button.${buttonKind}`)!.getAttribute("aria-pressed") ===
+    "true"
+  );
+}
+
+function getDeviceTrackRow(deviceTrackIndex: number) {
+  return document.querySelector<HTMLElement>(`.lane[data-lane="${deviceTrackIndex}"]`)!;
+}

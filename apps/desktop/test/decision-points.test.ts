@@ -20,43 +20,14 @@ import {
 
 const PHONE = { deviceId: "phone", deviceLabel: "Handy Testperson A" };
 
-const createConflictVideo = (number: number, differenceMs: number, more: Partial<SourceView> = {}) =>
-  createSourceView({
-    id: `c${number}`,
-    label: `V-${10 + number}`,
-    kind: "video",
-    fileName: `clip${number}.mp4`,
-    startPlainDateTimeMs: getSessionPlainDateTimeMs(11, number),
-    status: "check",
-    placementClock: "reference",
-    conflict: { state: "open", severity: "strong", worstDifferenceMs: differenceMs, count: 1, staleBecause: [] },
-    ...PHONE,
-    ...more,
-  });
-
-const createDecision = (at: string) => ({
-  evidenceId: `checked-${at}`,
-  at,
-  reason: "",
-  basisKind: "filename",
-  basisId: null,
-});
-
-const createView = (sources: SourceView[], more: Partial<SessionView> = {}): SessionView => ({
-  ...SESSION_VIEW,
-  sources,
-  ...more,
-});
-
-const getSummary = (sessionView: SessionView) =>
-  getDecisionPoints(sessionView).map((decisionPoint) => `${decisionPoint.kind}:${decisionPoint.id}`);
-
 describe("decision points of “Zu entscheiden”", () => {
   it("finds in the sample session the contradiction of V-03, the photo without a time and the photos that wait for their clock", () => {
     // Given: the photos of the unsynced camera lie uncertain, as the main process marks them
     const sessionView = createView(
       SESSION_VIEW.sources.map((source) =>
-        source.deviceId === "camera" && source.startPlainDateTimeMs !== null ? { ...source, status: "check" } : source,
+        source.deviceId === "camera" && source.startPlainDateTimeMs !== null
+          ? { ...source, placementStatus: "check" }
+          : source,
       ),
     );
 
@@ -86,8 +57,8 @@ describe("decision points of “Zu entscheiden”", () => {
           key: "phone:metadata:filename",
           deviceId: "phone",
           deviceLabel: "Handy Testperson A",
-          usedKind: "metadata",
-          otherKind: "filename",
+          placementBasisKind: "metadata",
+          otherEvidenceKind: "filename",
           sourceIds: groupVideos.map((video) => video.id),
           differenceMs: 7_200_000,
           severity: "strong",
@@ -108,7 +79,7 @@ describe("decision points of “Zu entscheiden”", () => {
   it("keeps a group whose files are decided but one as a single decision point of that file", () => {
     const videos = [
       createConflictVideo(1, 7_200_000, {
-        status: "ok",
+        placementStatus: "ok",
         conflict: { state: "decided", severity: "strong", worstDifferenceMs: 7_200_000, count: 1, staleBecause: [] },
         decision: createDecision("2026-09-15T10:00:00"),
       }),
@@ -120,8 +91,8 @@ describe("decision points of “Zu entscheiden”", () => {
           key: "g",
           deviceId: "phone",
           deviceLabel: "Handy Testperson A",
-          usedKind: "metadata",
-          otherKind: "filename",
+          placementBasisKind: "metadata",
+          otherEvidenceKind: "filename",
           sourceIds: ["c1", "c2"],
           differenceMs: 7_200_000,
           severity: "strong",
@@ -136,19 +107,19 @@ describe("decision points of “Zu entscheiden”", () => {
   });
 
   it.each`
-    scenario                                 | given                                                                                                                                                                           | expected
-    ${"an uncertain place no clock settles"} | ${{ status: "check", placementClock: "reference" }}                                                                                                                             | ${["uncertain:x"]}
-    ${"a certain place"}                     | ${{ status: "ok" }}                                                                                                                                                             | ${[]}
-    ${"a scan of the diary without a time"}  | ${{ kind: "diary", status: "unplaced", startPlainDateTimeMs: null }}                                                                                                            | ${[]}
-    ${"a further image of a page"}           | ${{ status: "check", mainImageId: "t1" }}                                                                                                                                       | ${[]}
-    ${"a contradiction to check again"}      | ${{ status: "check", conflict: { state: "stale", severity: "clear", worstDifferenceMs: 90_000, count: 1, staleBecause: [] }, decision: createDecision("2026-09-15T10:00:00") }} | ${["conflict:x"]}
-    ${"a confirmed place"}                   | ${{ status: "ok", decision: createDecision("2026-09-15T10:00:00") }}                                                                                                            | ${["decided:x"]}
-    ${"a file kept as context"}              | ${{ status: "context", startPlainDateTimeMs: null }}                                                                                                                            | ${[]}
+    scenario                                 | given                                                                                                                                                                                    | expected
+    ${"an uncertain place no clock settles"} | ${{ placementStatus: "check", placementClock: "reference" }}                                                                                                                             | ${["uncertain:x"]}
+    ${"a certain place"}                     | ${{ placementStatus: "ok" }}                                                                                                                                                             | ${[]}
+    ${"a scan of the diary without a time"}  | ${{ sourceKind: "diary", placementStatus: "unplaced", startPlainDateTimeMs: null }}                                                                                                      | ${[]}
+    ${"a further image of a page"}           | ${{ placementStatus: "check", mainImageId: "t1" }}                                                                                                                                       | ${[]}
+    ${"a contradiction to check again"}      | ${{ placementStatus: "check", conflict: { state: "stale", severity: "clear", worstDifferenceMs: 90_000, count: 1, staleBecause: [] }, decision: createDecision("2026-09-15T10:00:00") }} | ${["conflict:x"]}
+    ${"a confirmed place"}                   | ${{ placementStatus: "ok", decision: createDecision("2026-09-15T10:00:00") }}                                                                                                            | ${["decided:x"]}
+    ${"a file kept as context"}              | ${{ placementStatus: "context", startPlainDateTimeMs: null }}                                                                                                                            | ${[]}
   `("$scenario gives $expected", ({ given, expected }) => {
     const source = createSourceView({
       id: "x",
       label: "F-001",
-      kind: "photo",
+      sourceKind: "photo",
       fileName: "x.jpg",
       startPlainDateTimeMs: getSessionPlainDateTimeMs(11, 0),
       ...given,
@@ -159,11 +130,11 @@ describe("decision points of “Zu entscheiden”", () => {
   it("shows under each filter its kind, under “Alle” everything not decided, and counts decisions apart", () => {
     const sessionView = createView([
       createConflictVideo(1, 60_000),
-      createSourceView({ id: "u", label: "F-002", kind: "photo", fileName: "u.jpg" }),
+      createSourceView({ id: "u", label: "F-002", sourceKind: "photo", fileName: "u.jpg" }),
       createSourceView({
         id: "d",
         label: "F-003",
-        kind: "photo",
+        sourceKind: "photo",
         fileName: "d.jpg",
         startPlainDateTimeMs: getSessionPlainDateTimeMs(11, 30),
         decision: createDecision("2026-09-15T10:00:00"),
@@ -184,7 +155,7 @@ describe("“Nächster Punkt”", () => {
   const sessionView = createView([
     createConflictVideo(1, 300_000),
     createConflictVideo(2, 200_000),
-    createSourceView({ id: "u", label: "F-002", kind: "photo", fileName: "u.jpg" }),
+    createSourceView({ id: "u", label: "F-002", sourceKind: "photo", fileName: "u.jpg" }),
   ]);
   const decisionPoints = getDecisionPoints(sessionView);
 
@@ -219,3 +190,40 @@ describe("“Nächster Punkt”", () => {
     expect(findFirstOpenDecisionPoint(orderedIds, [])).toBeNull();
   });
 });
+
+function createConflictVideo(number: number, differenceMs: number, more: Partial<SourceView> = {}) {
+  return createSourceView({
+    id: `c${number}`,
+    label: `V-${10 + number}`,
+    sourceKind: "video",
+    fileName: `clip${number}.mp4`,
+    startPlainDateTimeMs: getSessionPlainDateTimeMs(11, number),
+    placementStatus: "check",
+    placementClock: "reference",
+    conflict: { state: "open", severity: "strong", worstDifferenceMs: differenceMs, count: 1, staleBecause: [] },
+    ...PHONE,
+    ...more,
+  });
+}
+
+function createDecision(at: string) {
+  return {
+    evidenceId: `checked-${at}`,
+    at,
+    reason: "",
+    placementBasisKind: "filename",
+    placementBasisId: null,
+  };
+}
+
+function createView(sources: SourceView[], more: Partial<SessionView> = {}): SessionView {
+  return {
+    ...SESSION_VIEW,
+    sources,
+    ...more,
+  };
+}
+
+function getSummary(sessionView: SessionView) {
+  return getDecisionPoints(sessionView).map((decisionPoint) => `${decisionPoint.kind}:${decisionPoint.id}`);
+}

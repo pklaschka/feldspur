@@ -33,11 +33,14 @@ export function showContextColumn(frameDocument: Document, viewerHandle: ViewerH
   else if (isHTMLElement(frameDocument.activeElement)) frameDocument.activeElement.blur();
 }
 
-const isContextShown = (appElement: HTMLElement | null) => appElement?.dataset.context === "open";
+function isContextShown(appElement: HTMLElement | null) {
+  return appElement?.dataset.context === "open";
+}
 
 /**
  * Whether this is an element that can hold the focus. Asked by what it can do, not with `instanceof`: the element is of
  * the frame's document, whose `HTMLElement` is another than this script's wherever the two documents differ.
  */
-const isHTMLElement = (element: Element | null): element is HTMLElement =>
-  element !== null && "focus" in element && "blur" in element;
+function isHTMLElement(element: Element | null): element is HTMLElement {
+  return element !== null && "focus" in element && "blur" in element;
+}

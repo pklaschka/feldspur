@@ -19,8 +19,33 @@ import { computeFileSha256 } from "./hash.ts";
 import { parseManifest, type OriginalCopy } from "./originals-copy.ts";
 import { ensureFolderWritable, ensureWritable } from "./write-check.ts";
 
-/** Longest path most Windows programs can open, in characters (260 with the closing zero). */
-const MAX_WINDOWS_PATH_LENGTH = 259;
+/** What `prepareFolder` checks. */
+export interface FolderChecks {
+  outFolder: string;
+  /** Names of the files this export writes; without the kept ones. */
+  fileNamesToWrite: readonly string[];
+  /** Names of the files it takes out. */
+  fileNamesToRemove: readonly string[];
+  /** The files in the folder that Feldspur wrote (`getOwnFileNames`). */
+  ownFileNames: readonly string[];
+  /** The stamps the last export noted for its files (`ExportRecord.fileStamps`); empty if there was none. */
+  fileStampsAtLastExport: Readonly<Record<string, string>>;
+  copies: readonly OriginalCopy[];
+  /** Name of the project file's copy and path of the open project file. */
+  projectFile: { copyName: string | null; openPath: string };
+  spaceNeeds: readonly SpaceNeed[];
+  isProtected: ProtectionCheck;
+  /** Cancels reading the files whose stamp is off (`findChangedFile`). */
+  abortSignal: AbortSignal | undefined;
+  /** How many of the files whose stamp is off are read, and how many there are. */
+  onStampCheckProgress: ((doneCount: number, totalCount: number) => void) | undefined;
+}
+
+/**
+ * Files whose stamp is off from the last export's, but which lie there as an export wrote them: the stamp each had when
+ * it was read (`getFileStampText`), by its name.
+ */
+export type VouchedFileStamps = ReadonlyMap<string, string>;
 
 /** What `prepareFolder` leaves for the export that follows. */
 export interface PreparedFolder {
@@ -28,6 +53,17 @@ export interface PreparedFolder {
   removeCreatedFolders: () => Promise<void>;
   vouchedFileStamps: VouchedFileStamps;
 }
+
+/** Files the export would replace or take out, and of which the stamps leave open whether someone changed them. */
+interface UnprovenFiles {
+  /** The stamp is off from the one the last export noted (`isFileChangedSince`). */
+  offStamp: readonly string[];
+  /** The project file knows no stamp: it is from before the export in the folder (opened from an older backup). */
+  withoutStamp: readonly string[];
+}
+
+/** Longest path most Windows programs can open, in characters (260 with the closing zero). */
+const MAX_WINDOWS_PATH_LENGTH = 259;
 
 /** Runs all checks and creates the folder if it is missing. */
 export async function prepareFolder(folderChecks: FolderChecks): Promise<PreparedFolder> {
@@ -79,42 +115,6 @@ export function ensurePathLengths(paths: readonly string[], platform: NodeJS.Pla
  */
 export function requireExportFolder(folder: string): void {
   if (!statSync(folder, { throwIfNoEntry: false })?.isDirectory()) throw EXPORT_ERRORS.exportFolderMissing({ folder });
-}
-
-/** What `prepareFolder` checks. */
-export interface FolderChecks {
-  outFolder: string;
-  /** Names of the files this export writes; without the kept ones. */
-  fileNamesToWrite: readonly string[];
-  /** Names of the files it takes out. */
-  fileNamesToRemove: readonly string[];
-  /** The files in the folder that Feldspur wrote (`getOwnFileNames`). */
-  ownFileNames: readonly string[];
-  /** The stamps the last export noted for its files (`ExportRecord.fileStamps`); empty if there was none. */
-  fileStampsAtLastExport: Readonly<Record<string, string>>;
-  copies: readonly OriginalCopy[];
-  /** Name of the project file's copy and path of the open project file. */
-  projectFile: { copyName: string | null; openPath: string };
-  spaceNeeds: readonly SpaceNeed[];
-  isProtected: ProtectionCheck;
-  /** Cancels reading the files whose stamp is off (`findChangedFile`). */
-  abortSignal: AbortSignal | undefined;
-  /** How many of the files whose stamp is off are read, and how many there are. */
-  onStampCheckProgress: ((doneCount: number, totalCount: number) => void) | undefined;
-}
-
-/**
- * Files whose stamp is off from the last export's, but which lie there as an export wrote them: the stamp each had when
- * it was read (`getFileStampText`), by its name.
- */
-export type VouchedFileStamps = ReadonlyMap<string, string>;
-
-/** Files the export would replace or take out, and of which the stamps leave open whether someone changed them. */
-interface UnprovenFiles {
-  /** The stamp is off from the one the last export noted (`isFileChangedSince`). */
-  offStamp: readonly string[];
-  /** The project file knows no stamp: it is from before the export in the folder (opened from an older backup). */
-  withoutStamp: readonly string[];
 }
 
 /** Throws if the export would overwrite the open project file or an original. */

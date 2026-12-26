@@ -9,9 +9,6 @@ import { ConflictChoiceConsequence } from "./ConflictChoiceConsequence.tsx";
 import { ConflictChoiceLabel } from "./ConflictChoiceLabel.tsx";
 import type { ConflictChoice } from "./conflictChoices.ts";
 
-/** The value of the choice “Keine der beiden”: no piece of evidence applies, a time is entered by hand. */
-export const NONE_OF_THE_CHOICES = "none";
-
 /** Properties of `ConflictChoiceRadioGroup`. */
 export interface ConflictChoiceRadioGroupProps {
   choices: readonly ConflictChoice[];
@@ -21,6 +18,9 @@ export interface ConflictChoiceRadioGroupProps {
   pickedId: string;
   onPickedIdChange: (pickedId: string) => void;
 }
+
+/** The value of the choice “Keine der beiden”: no piece of evidence applies, a time is entered by hand. */
+export const NONE_OF_THE_CHOICES = "none";
 
 /**
  * The choices under the heading “Welche Uhrzeit gilt?” as cards: each piece of evidence with where the file would begin

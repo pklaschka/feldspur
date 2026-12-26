@@ -59,40 +59,6 @@ const CANCELLED: SessionExportOutcome = {
   startDefaults: { exportFolder: "/Volumes/Feld/Ausgabe", videoHeight: 720 },
 };
 
-/** A cache in which everything about the export of session `s1` was asked for once. */
-async function createFilledCache(options: ExportStandInOptions = {}, calls: Partial<Platform> = {}) {
-  const client = createQueryClient();
-  const platform = createFakePlatform({
-    ...createExportStandIns(options),
-    getExportStatus: async () => null,
-    ...calls,
-  });
-  const queries = {
-    projectExportDefaults: getProjectExportDefaultsQuery(platform),
-    bytesPerHour: getMontageVideoBytesPerHourQuery(platform),
-    exportStatus: getExportStatusQuery(platform, "s1"),
-    sessionExportOverview: getSessionExportOverviewQuery(platform, "s1"),
-    projectExportOverview: getProjectExportOverviewQuery(platform),
-    exportRun: getExportRunQuery(platform),
-    sessionExportOutcome: getSessionExportOutcomeQuery(platform, "s1"),
-    projectExportOutcome: getProjectExportOutcomeQuery(platform),
-  };
-  await client.fetchQuery(queries.projectExportDefaults);
-  await client.fetchQuery(queries.bytesPerHour);
-  await client.fetchQuery(queries.exportStatus);
-  await client.fetchQuery(queries.sessionExportOverview);
-  await client.fetchQuery(queries.projectExportOverview);
-  await client.fetchQuery(queries.exportRun);
-  await client.fetchQuery(queries.sessionExportOutcome);
-  await client.fetchQuery(queries.projectExportOutcome);
-  /** Names of the answers that count as out of date. */
-  const getOutdated = () =>
-    Object.entries(queries)
-      .filter(([, { queryKey }]) => client.getQueryState(queryKey)?.isInvalidated)
-      .map(([name]) => name);
-  return { client, platform, queries, getOutdated };
-}
-
 describe("the cached answers about the export", () => {
   it("compares the session with its last export again after a change to it", async () => {
     // Given
@@ -294,3 +260,37 @@ describe("the check of an export folder in the cache", () => {
     expect(client.getQueryData(getExportFolderCheckOutcomeQuery().queryKey)).toEqual(exportFolderCheckOutcome);
   });
 });
+
+/** A cache in which everything about the export of session `s1` was asked for once. */
+async function createFilledCache(options: ExportStandInOptions = {}, calls: Partial<Platform> = {}) {
+  const client = createQueryClient();
+  const platform = createFakePlatform({
+    ...createExportStandIns(options),
+    getExportStatus: async () => null,
+    ...calls,
+  });
+  const queries = {
+    projectExportDefaults: getProjectExportDefaultsQuery(platform),
+    bytesPerHour: getMontageVideoBytesPerHourQuery(platform),
+    exportStatus: getExportStatusQuery(platform, "s1"),
+    sessionExportOverview: getSessionExportOverviewQuery(platform, "s1"),
+    projectExportOverview: getProjectExportOverviewQuery(platform),
+    exportRun: getExportRunQuery(platform),
+    sessionExportOutcome: getSessionExportOutcomeQuery(platform, "s1"),
+    projectExportOutcome: getProjectExportOutcomeQuery(platform),
+  };
+  await client.fetchQuery(queries.projectExportDefaults);
+  await client.fetchQuery(queries.bytesPerHour);
+  await client.fetchQuery(queries.exportStatus);
+  await client.fetchQuery(queries.sessionExportOverview);
+  await client.fetchQuery(queries.projectExportOverview);
+  await client.fetchQuery(queries.exportRun);
+  await client.fetchQuery(queries.sessionExportOutcome);
+  await client.fetchQuery(queries.projectExportOutcome);
+  /** Names of the answers that count as out of date. */
+  const getOutdated = () =>
+    Object.entries(queries)
+      .filter(([, { queryKey }]) => client.getQueryState(queryKey)?.isInvalidated)
+      .map(([name]) => name);
+  return { client, platform, queries, getOutdated };
+}

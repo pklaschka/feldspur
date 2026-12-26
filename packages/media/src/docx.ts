@@ -61,6 +61,9 @@ export const SESSION_TRANSCRIPT_CONTEXT_COLOR = "1D2B33";
 /** Colour of source and time of day behind the text, of a head that stands there once more, and of the heading lines. */
 export const SESSION_TRANSCRIPT_PLAIN_TIME_COLOR = "5F6B73";
 
+/** Greatest height of an image in px: with a line of text above and below it still fits on a page (A4, 930 px). */
+const MAX_IMAGE_HEIGHT = 800;
+
 /** The whole document as bytes: title, header details, how the time marks are to be read, section “Kontext” (if present), then “Chronologie”. */
 export async function createSessionTranscriptDocx(
   sessionTranscript: SessionTranscript,
@@ -167,30 +170,33 @@ function toEntryParagraph(
 }
 
 /** The time mark at the end of a paragraph: where in the video the line after it begins. Nothing if none follows. */
-const toTimeMarkRuns = (nextEntry: SessionTranscriptEntry | undefined): TextRun[] =>
-  nextEntry ? [new TextRun({ text: ` ${formatTimeMark(nextEntry.montageMs)}` })] : [];
+function toTimeMarkRuns(nextEntry: SessionTranscriptEntry | undefined): TextRun[] {
+  return nextEntry ? [new TextRun({ text: ` ${formatTimeMark(nextEntry.montageMs)}` })] : [];
+}
 
 /** The head of a line once more after a line break, for f4 (`f4-transcript.ts`); grey, as it says nothing new. */
-const toRepeatedHeadRun = (head: string): TextRun =>
-  new TextRun({ text: `${head}: `, break: 1, color: SESSION_TRANSCRIPT_PLAIN_TIME_COLOR });
+function toRepeatedHeadRun(head: string): TextRun {
+  return new TextRun({ text: `${head}: `, break: 1, color: SESSION_TRANSCRIPT_PLAIN_TIME_COLOR });
+}
 
 /**
  * The lines of a text, with line breaks within the same paragraph: raw in <w:t> Word and MAXQDA read them as spaces, and
  * in MAXQDA a paragraph of its own would be a line without a time mark.
  */
-const toTextLineRuns = (textLines: F4TextLine[], head: string, look: { italics?: boolean } = {}): TextRun[] =>
-  textLines.flatMap(({ text, isHeadRepeated }, index) =>
+function toTextLineRuns(textLines: F4TextLine[], head: string, look: { italics?: boolean } = {}): TextRun[] {
+  return textLines.flatMap(({ text, isHeadRepeated }, index) =>
     isHeadRepeated
       ? [toRepeatedHeadRun(head), new TextRun({ ...look, text })]
       : [new TextRun({ ...look, text, break: index > 0 ? 1 : undefined })],
   );
+}
 
 /**
  * The line before the first one, built like the last (“Ende: Ende der Montage”): its time mark says where the first line
  * begins. Behind the heading, f4 would take “Chronologie #00” for a speaker.
  */
-const toMontageStartParagraph = (firstEntry: SessionTranscriptEntry): Paragraph =>
-  new Paragraph({
+function toMontageStartParagraph(firstEntry: SessionTranscriptEntry): Paragraph {
+  return new Paragraph({
     children: [
       new TextRun({ text: "Beginn: ", bold: true }),
       new TextRun({ text: "Beginn der Montage" }),
@@ -198,6 +204,7 @@ const toMontageStartParagraph = (firstEntry: SessionTranscriptEntry): Paragraph 
     ],
     spacing: { before: 60 },
   });
+}
 
 /** One run per image; if the still is missing (null), a note pointing to the original file stands there. */
 function toImageRuns(images: ImageRef[], stills: (Still | null)[], width: number): (ImageRun | TextRun)[] {
@@ -217,9 +224,6 @@ function toImageRuns(images: ImageRef[], stills: (Still | null)[], width: number
     });
   });
 }
-
-/** Greatest height of an image in px: with a line of text above and below it still fits on a page (A4, 930 px). */
-const MAX_IMAGE_HEIGHT = 800;
 
 /** Size of a still in the document: at most `width` wide and `MAX_IMAGE_HEIGHT` high, never enlarged. */
 function getImageSize(still: Still, width: number): { width: number; height: number } {

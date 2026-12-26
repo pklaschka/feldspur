@@ -45,4 +45,6 @@ export function learnMontageRenderDuration(
 }
 
 /** Under which name the ratios of a format are kept: how the time grows with the picture differs per computer. */
-const getMontageVideoKind = ({ height, fps }: MontageFormat) => `${height}p${fps}`;
+function getMontageVideoKind({ height, fps }: MontageFormat) {
+  return `${height}p${fps}`;
+}

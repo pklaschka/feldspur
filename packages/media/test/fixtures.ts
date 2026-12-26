@@ -7,6 +7,20 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { MontageFormat } from "../src/layout.ts";
 
+/** Video arguments per codec beside H.264: HEVC (libx265) and MPEG-4 Part 2, which the app window does not play. */
+const VIDEO_CODEC_ARGS = {
+  hevc: ["-c:v", "libx265", "-preset", "ultrafast", "-x265-params", "log-level=error"],
+  mpeg4: ["-c:v", "mpeg4"],
+} as const;
+
+/**
+ * Smallest montage format (360p, 10 frames/s): for tests that need a real video but check neither its size nor its
+ * frame rate. Encodes several times faster than the default 720p25.
+ */
+export const SMALL: MontageFormat = { height: 360, fps: 10, quality: "balanced" };
+
+let h264Args: string[] | null = null;
+
 export function hasFFmpeg(): boolean {
   try {
     execFileSync("ffmpeg", ["-version"], { stdio: "ignore" });
@@ -17,9 +31,10 @@ export function hasFFmpeg(): boolean {
   }
 }
 
-export const runFFmpeg = (...args: string[]) => execFileSync("ffmpeg", ["-v", "error", "-y", ...args]);
+export function runFFmpeg(...args: string[]) {
+  return execFileSync("ffmpeg", ["-v", "error", "-y", ...args]);
+}
 
-let h264Args: string[] | null = null;
 /**
  * H.264 encoder for generated videos: libx264 where available (development, macOS, Windows). The LGPL version from the
  * installer, with which CI checks on Linux, has OpenH264 instead.
@@ -40,12 +55,6 @@ export function hasX265(): boolean {
     return false;
   }
 }
-
-/** Video arguments per codec beside H.264: HEVC (libx265) and MPEG-4 Part 2, which the app window does not play. */
-const VIDEO_CODEC_ARGS = {
-  hevc: ["-c:v", "libx265", "-preset", "ultrafast", "-x265-params", "log-level=error"],
-  mpeg4: ["-c:v", "mpeg4"],
-} as const;
 
 export function makeVideo(
   path: string,
@@ -324,9 +333,3 @@ function formatAudioExpression(options: { talk?: [number, number][]; claps?: num
   );
   return [noise, ...talkExpressions, ...claps].join("+");
 }
-
-/**
- * Smallest montage format (360p, 10 frames/s): for tests that need a real video but check neither its size nor its
- * frame rate. Encodes several times faster than the default 720p25.
- */
-export const SMALL: MontageFormat = { height: 360, fps: 10, quality: "balanced" };

@@ -54,4 +54,4 @@ export function useExportCommands(handlers: ExportCommandHandlers): void {
 }
 
 /** Does nothing; stands in for the handler of a command that does not apply. */
-const doNothing = () => {};
+function doNothing() {}

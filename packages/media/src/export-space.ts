@@ -18,14 +18,6 @@ import { estimateMontageBytes } from "./montage-size.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
 import { createDiskFullError } from "./write-check.ts";
 
-const MEGABYTE_BYTES = 1024 ** 2;
-/** The files besides video and copies: session transcript with images, viewer, tables, LIESMICH. */
-const OTHER_FILES_BYTES = 50 * MEGABYTE_BYTES;
-/** The size of the montage video is an estimate; this much more must be free. */
-const ESTIMATE_MARGIN_FACTOR = 1.15;
-/** Uncompressed sound in the working folder: 48 kHz, two channels, 16 bit (`montage-video.ts`). */
-const PCM_BYTES_PER_SECOND = 48_000 * 2 * 2;
-
 /** Something an export needs space for, and where. */
 export interface SpaceNeed {
   folder: string;
@@ -39,6 +31,14 @@ export interface DriveSpace {
   driveId: string;
   freeBytes: number;
 }
+
+const MEGABYTE_BYTES = 1024 ** 2;
+/** The files besides video and copies: session transcript with images, viewer, tables, LIESMICH. */
+const OTHER_FILES_BYTES = 50 * MEGABYTE_BYTES;
+/** The size of the montage video is an estimate; this much more must be free. */
+const ESTIMATE_MARGIN_FACTOR = 1.15;
+/** Uncompressed sound in the working folder: 48 kHz, two channels, 16 bit (`montage-video.ts`). */
+const PCM_BYTES_PER_SECOND = 48_000 * 2 * 2;
 
 /**
  * Throws `media/export.notEnoughSpace` if a drive has too little space for what goes onto it; needs on the same drive

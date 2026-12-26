@@ -3,9 +3,6 @@
  * in which tiles its peaks are fetched. Pure, tested in `apps/desktop/test/room-transcription-waveform-window.test.ts`.
  */
 
-/** Where in the waveform the mark of the playback stands while the recording reaches beyond both edges. */
-const WAVEFORM_MARK_FRACTION = 0.25;
-
 /** The stretch of a recording the waveform shows, and where the mark of the playback stands in it. */
 export interface WaveformWindow {
   /** The left edge, in ms from the start of the file. */
@@ -16,6 +13,9 @@ export interface WaveformWindow {
   markFraction: number;
 }
 
+/** Where in the waveform the mark of the playback stands while the recording reaches beyond both edges. */
+const WAVEFORM_MARK_FRACTION = 0.25;
+
 /**
  * The stretch the waveform shows: the mark of the playback stands at a quarter of the width and the sound runs through
  * below it. Near the start and the end of the file the stretch stops at the file's edge and the mark wanders instead.
@@ -23,14 +23,14 @@ export interface WaveformWindow {
  *
  * @param positionMediaMs Where the playback stands, in ms from the start of the file.
  * @param waveformWindowDurationMs How much time the waveform shows (“Ausschnitt”).
- * @param durationMs Length of the recording.
+ * @param recordingDurationMs Length of the recording.
  */
 export function getWaveformWindow(
   positionMediaMs: number,
   waveformWindowDurationMs: number,
-  durationMs: number,
+  recordingDurationMs: number,
 ): WaveformWindow {
-  const latestFromMediaMs = Math.max(0, durationMs - waveformWindowDurationMs);
+  const latestFromMediaMs = Math.max(0, recordingDurationMs - waveformWindowDurationMs);
   const fromMediaMs = Math.min(
     latestFromMediaMs,
     Math.max(0, positionMediaMs - WAVEFORM_MARK_FRACTION * waveformWindowDurationMs),
@@ -52,9 +52,9 @@ export function getWaveformWindow(
 export function getWaveformTileIndices(
   waveformWindow: Pick<WaveformWindow, "fromMediaMs" | "toMediaMs">,
   waveformWindowDurationMs: number,
-  durationMs: number,
+  recordingDurationMs: number,
 ): number[] {
-  const lastTileIndex = Math.max(0, Math.ceil(durationMs / waveformWindowDurationMs) - 1);
+  const lastTileIndex = Math.max(0, Math.ceil(recordingDurationMs / waveformWindowDurationMs) - 1);
   const firstShownTileIndex = Math.floor(waveformWindow.fromMediaMs / waveformWindowDurationMs);
   const lastShownTileIndex = Math.ceil(waveformWindow.toMediaMs / waveformWindowDurationMs) - 1;
   const tileIndices: number[] = [];
@@ -76,9 +76,9 @@ export function getWaveformTileIndices(
 export function getMediaMsAtWaveformFraction(
   waveformWindow: Pick<WaveformWindow, "fromMediaMs" | "toMediaMs">,
   waveformFraction: number,
-  durationMs: number,
+  recordingDurationMs: number,
 ): number {
   const fraction = Math.min(1, Math.max(0, waveformFraction));
   const mediaMs = waveformWindow.fromMediaMs + fraction * (waveformWindow.toMediaMs - waveformWindow.fromMediaMs);
-  return Math.round(Math.min(durationMs, Math.max(0, mediaMs)));
+  return Math.round(Math.min(recordingDurationMs, Math.max(0, mediaMs)));
 }

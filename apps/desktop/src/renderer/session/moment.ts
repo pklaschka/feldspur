@@ -20,9 +20,11 @@ export function formatMoment(plainDateTimeMs: number, contentRange: AxisRange, l
 }
 
 /** The day of a moment without its year: “14.09.”. */
-export const formatDayOfMoment = (plainDateTimeMs: number, locale: string) =>
-  formatDay(toPlainDateString(plainDateTimeMs), locale);
+export function formatDayOfMoment(plainDateTimeMs: number, locale: string) {
+  return formatDay(toPlainDateString(plainDateTimeMs), locale);
+}
 
 /** Whether a stretch of time begins on one day and ends on another. */
-const isAcrossDays = ({ startPlainDateTimeMs, endPlainDateTimeMs }: AxisRange) =>
-  toPlainDateString(startPlainDateTimeMs) !== toPlainDateString(endPlainDateTimeMs);
+function isAcrossDays({ startPlainDateTimeMs, endPlainDateTimeMs }: AxisRange) {
+  return toPlainDateString(startPlainDateTimeMs) !== toPlainDateString(endPlainDateTimeMs);
+}

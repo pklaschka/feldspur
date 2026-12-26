@@ -40,6 +40,8 @@ export interface NameForReview extends NameDeclaration {
 /** Lines shown before and after the line that uses a name. */
 const EXCERPT_MARGIN_LINE_COUNT = 2;
 
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main(process.argv.slice(2));
+
 /**
  * Finds the names that are new in a changed file: the file did not declare the name before, and more changed files
  * declare it now than before. So a name that only moved to another file is not new, but a field renamed to a word that
@@ -116,9 +118,6 @@ export function hideCommentsAndImports(code: string): string {
     .replace(/^(?:import|export)\s[^;=()]*?from\s+"[^"]+";/gm, blank);
 }
 
-const getDeclarationsWithPath = (files: readonly CodeFile[]) =>
-  files.flatMap((file) => getNameDeclarations(file).map((declaration) => ({ ...declaration, path: file.path })));
-
 /**
  * Finds a place that uses the name, never a line that declares it: first in another file, or, if other changed files
  * declare the same name for something of their own, first in the file itself.
@@ -149,6 +148,10 @@ function findUsage(
   return null;
 }
 
+function getDeclarationsWithPath(files: readonly CodeFile[]) {
+  return files.flatMap((file) => getNameDeclarations(file).map((declaration) => ({ ...declaration, path: file.path })));
+}
+
 /** The files that declare each name. */
 function getDeclaringPathsByName(
   declarations: readonly { name: string; path: string }[],
@@ -157,9 +160,6 @@ function getDeclaringPathsByName(
   for (const { name, path } of declarations) pathsByName.set(name, (pathsByName.get(name) ?? new Set()).add(path));
   return pathsByName;
 }
-
-const belongsInNameReview = (path: string) =>
-  /\.tsx?$/.test(path) && !/\.d\.ts$|\.test\.tsx?$|(?:^|\/)(?:test|gallery)\//.test(path);
 
 function main([outputFolder, base = "origin/main"]: string[]): void {
   if (!outputFolder) throw new Error("Needs the output folder: vpx scripts/names-for-review.ts <folder> [base]");
@@ -195,4 +195,6 @@ function main([outputFolder, base = "origin/main"]: string[]): void {
   console.log(`${names.length} new names: ${join(folder, "names.md")}, ${join(folder, "definitions.md")}`);
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main(process.argv.slice(2));
+function belongsInNameReview(path: string) {
+  return /\.tsx?$/.test(path) && !/\.d\.ts$|\.test\.tsx?$|(?:^|\/)(?:test|gallery)\//.test(path);
+}

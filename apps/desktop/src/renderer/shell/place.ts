@@ -37,6 +37,12 @@ interface AddressInFrame {
   search: Record<string, unknown>;
 }
 
+/** Width of the bar in CSS pixels: narrowest, widest and the one it starts with (as in the design). */
+export const RAIL_WIDTH = { min: 176, max: 360, initial: 216 } as const;
+
+/** Where the width of the bar is remembered on this machine (`localStorage`). */
+const RAIL_WIDTH_STORAGE_KEY = "feldspur.railWidth";
+
 /**
  * Finds the place an address inside the frame names.
  *
@@ -50,8 +56,10 @@ export function findPlace(address: AddressInFrame, project: ProjectInfo): Place 
   if (segments[0] === "project") {
     // A place remembered before the parts had their own addresses.
     if (segments.length === 1) return { to: "/project/dataset" };
-    const [, part, ...restSegments] = segments;
-    return part !== undefined && isProjectPart(part) && restSegments.length === 0 ? { to: `/project/${part}` } : null;
+    const [, projectPart, ...restSegments] = segments;
+    return projectPart !== undefined && isProjectPart(projectPart) && restSegments.length === 0
+      ? { to: `/project/${projectPart}` }
+      : null;
   }
   const [firstSegment, sessionId, room, task, ...restSegments] = segments;
   if (firstSegment !== "session" || !sessionId || !room || restSegments.length > 0) return null;
@@ -91,7 +99,7 @@ export function toPlaceInProject(place: Place): PlaceInProject {
     const task = findTimelineTaskOfPath(place.to);
     return { kind: "session", sessionId: place.params.sessionId, room: "timeline", ...(task && { task }) };
   }
-  return { kind: "project", part: place.to.slice("/project/".length) };
+  return { kind: "project", projectPart: place.to.slice("/project/".length) };
 }
 
 /**
@@ -103,12 +111,6 @@ export function getStartPlace(project: ProjectInfo, recentProjects: readonly Rec
   const lastPlace = recentProjects.find((recentProject) => recentProject.path === project.path)?.lastPlace;
   return (lastPlace && findPlace(getLastPlaceAddress(lastPlace), project)) ?? { to: "/overview" };
 }
-
-/** Width of the bar in CSS pixels: narrowest, widest and the one it starts with (as in the design). */
-export const RAIL_WIDTH = { min: 176, max: 360, initial: 216 } as const;
-
-/** Where the width of the bar is remembered on this machine (`localStorage`). */
-const RAIL_WIDTH_STORAGE_KEY = "feldspur.railWidth";
 
 /** The remembered width of the bar, kept inside its limits. */
 export function getStoredRailWidth(): number {
@@ -135,7 +137,7 @@ function findTimelineTaskOfPath(path: string): TimelineTaskId | undefined {
 /** The address of a place the main process kept, such as `/session/s1/transcription?source=v2`. */
 function getLastPlaceAddress(lastPlace: LastPlace): AddressInFrame {
   if (lastPlace.kind === "overview") return { pathname: "/overview", search: {} };
-  if (lastPlace.kind === "project") return { pathname: `/project/${lastPlace.part}`, search: {} };
+  if (lastPlace.kind === "project") return { pathname: `/project/${lastPlace.projectPart}`, search: {} };
   const taskPath = lastPlace.task === undefined ? "" : `/${lastPlace.task}`;
   return {
     pathname: `/session/${lastPlace.sessionId}/${lastPlace.room}${taskPath}`,

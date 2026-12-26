@@ -14,6 +14,23 @@ import type {
 } from "../../../shared/api.ts";
 import type { ExportRoomState } from "./exportRoomState.ts";
 
+/** One row of the list of files as a state of the room shows it. */
+export interface ExportFileListRow {
+  exportFileKind: ExportFileKind;
+  /** Whether the defaults include the file. */
+  isChosen: boolean;
+  /** A checkbox stands in front of the row; otherwise, while an export runs, the mark. */
+  isChoosable: boolean;
+  /** How far the file of a running or stopped export is; `null`: no export has something to say about it. */
+  exportFileProgressMark: ExportFileProgressMark | null;
+  /** What the next export does with the file, where the row says so instead of a size; `null`: it shows the size. */
+  announcedNextAction: Exclude<ExportFileNextAction, "none"> | null;
+  /** Size in bytes for the right column; `null`: not known or not shown. */
+  sizeBytes: number | null;
+  /** Whether the row describes the outcome of a stopped export instead of the file's purpose. */
+  describesOutcome: boolean;
+}
+
 /** How far a file of a running or ended export is, as the mark in front of its row shows it. */
 const EXPORT_FILE_PROGRESS_MARKS = {
   /** ✓ In the folder: written, or left there because it still matches. */
@@ -39,23 +56,6 @@ const MARK_BY_FILE_STATE = {
 
 /** Of several files of one kind the mark that says most: a failure before work in progress before what is open. */
 const MARK_RANK: readonly ExportFileProgressMark[] = ["failedToWrite", "beingWritten", "notYetWritten", "inFolder"];
-
-/** One row of the list of files as a state of the room shows it. */
-export interface ExportFileListRow {
-  exportFileKind: ExportFileKind;
-  /** Whether the defaults include the file. */
-  isChosen: boolean;
-  /** A checkbox stands in front of the row; otherwise, while an export runs, the mark. */
-  isChoosable: boolean;
-  /** How far the file of a running or stopped export is; `null`: no export has something to say about it. */
-  exportFileProgressMark: ExportFileProgressMark | null;
-  /** What the next export does with the file, where the row says so instead of a size; `null`: it shows the size. */
-  announcedNextAction: Exclude<ExportFileNextAction, "none"> | null;
-  /** Size in bytes for the right column; `null`: not known or not shown. */
-  sizeBytes: number | null;
-  /** Whether the row describes the outcome of a stopped export instead of the file's purpose. */
-  describesOutcome: boolean;
-}
 
 /** The rows of the list of files in a state of the room, in the order of `EXPORT_FILE_KINDS`. */
 export function getExportFileListRows(
@@ -87,34 +87,6 @@ export function getExportFileListRows(
       return getChoiceRows(orderedFiles, false);
   }
 }
-
-/**
- * The rows while files can be chosen, which is always but during an export.
- *
- * @param hasLastExport Whether there is an export in the folder the next one changes: then the rows say how.
- */
-function getChoiceRows(plannedExportFiles: readonly PlannedExportFile[], hasLastExport: boolean): ExportFileListRow[] {
-  return plannedExportFiles.map((plannedExportFile) => {
-    const { nextAction } = plannedExportFile;
-    const announcedNextAction = hasLastExport && nextAction !== "none" ? nextAction : null;
-    return {
-      exportFileKind: plannedExportFile.exportFileKind,
-      isChosen: plannedExportFile.isChosen,
-      isChoosable: true,
-      exportFileProgressMark: null,
-      announcedNextAction,
-      sizeBytes: announcedNextAction ? null : getShownSizeBytes(plannedExportFile),
-      describesOutcome: false,
-    };
-  });
-}
-
-/**
- * The size for the right column. The estimated size of the montage video is left out there: the video settings
- * say it (“ergibt etwa 2,1 GB”), and a video that is not chosen says what leaving it out saves.
- */
-const getShownSizeBytes = ({ exportFileKind, sizeBytes, isSizeEstimated }: PlannedExportFile) =>
-  exportFileKind === "montageVideo" && isSizeEstimated ? null : sizeBytes;
 
 /** The rows of a running export: only its files, each with its mark; every one is open before anything is written. */
 function getRunningRows(
@@ -159,6 +131,14 @@ function getExportFileProgressMark(
 }
 
 /**
+ * The size for the right column. The estimated size of the montage video is left out there: the video settings
+ * say it (“ergibt etwa 2,1 GB”), and a video that is not chosen says what leaving it out saves.
+ */
+function getShownSizeBytes({ exportFileKind, sizeBytes, isSizeEstimated }: PlannedExportFile) {
+  return exportFileKind === "montageVideo" && isSizeEstimated ? null : sizeBytes;
+}
+
+/**
  * The rows of a stopped export: every kind of file can be chosen for the next attempt, and those the export handled
  * say what became of them.
  */
@@ -184,24 +164,47 @@ function getStoppedRows(
   });
 }
 
+/**
+ * The rows while files can be chosen, which is always but during an export.
+ *
+ * @param hasLastExport Whether there is an export in the folder the next one changes: then the rows say how.
+ */
+function getChoiceRows(plannedExportFiles: readonly PlannedExportFile[], hasLastExport: boolean): ExportFileListRow[] {
+  return plannedExportFiles.map((plannedExportFile) => {
+    const { nextAction } = plannedExportFile;
+    const announcedNextAction = hasLastExport && nextAction !== "none" ? nextAction : null;
+    return {
+      exportFileKind: plannedExportFile.exportFileKind,
+      isChosen: plannedExportFile.isChosen,
+      isChoosable: true,
+      exportFileProgressMark: null,
+      announcedNextAction,
+      sizeBytes: announcedNextAction ? null : getShownSizeBytes(plannedExportFile),
+      describesOutcome: false,
+    };
+  });
+}
+
 /** The rows while the last export matches: what lies in the folder with its size, and what could be added. */
-const getCurrentRows = (
+function getCurrentRows(
   plannedExportFiles: readonly PlannedExportFile[],
   { sizeBytesByExportFileKind }: LastSessionExport,
-): ExportFileListRow[] =>
-  getChoiceRows(plannedExportFiles, false).map((choiceRow) =>
+): ExportFileListRow[] {
+  return getChoiceRows(plannedExportFiles, false).map((choiceRow) =>
     choiceRow.isChosen
       ? { ...choiceRow, sizeBytes: sizeBytesByExportFileKind[choiceRow.exportFileKind] ?? null }
       : choiceRow,
   );
+}
 
 /**
  * The rows while the project knows of no export in the folder. Files of Feldspur may lie there all the same, for example
  * from a copy of the project; what the export deletes of them is said, everything else is new to the folder.
  */
-const getFirstExportRows = (plannedExportFiles: readonly PlannedExportFile[]): ExportFileListRow[] =>
-  getChoiceRows(plannedExportFiles, false).map((choiceRow, rowIndex) =>
+function getFirstExportRows(plannedExportFiles: readonly PlannedExportFile[]): ExportFileListRow[] {
+  return getChoiceRows(plannedExportFiles, false).map((choiceRow, rowIndex) =>
     plannedExportFiles[rowIndex]!.nextAction === "remove"
       ? { ...choiceRow, announcedNextAction: "remove", sizeBytes: null }
       : choiceRow,
   );
+}

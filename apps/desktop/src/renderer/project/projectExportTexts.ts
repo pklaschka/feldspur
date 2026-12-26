@@ -38,5 +38,6 @@ export function getProjectExportOutcomeTitle(projectExportOutcome: ProjectExport
 }
 
 /** Whether the export folder could not be used at all, so that no session was begun. */
-export const isNotBegun = ({ exportFolderError, sessions }: ProjectExportOutcome): boolean =>
-  exportFolderError !== null && sessions.every(({ outcome }) => outcome.outcomeKind === "pending");
+export function isNotBegun({ exportFolderError, sessions }: ProjectExportOutcome): boolean {
+  return exportFolderError !== null && sessions.every(({ outcome }) => outcome.outcomeKind === "pending");
+}

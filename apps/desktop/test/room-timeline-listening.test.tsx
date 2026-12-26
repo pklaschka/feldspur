@@ -17,7 +17,6 @@ const ROOM = `/session/${SESSION_ID}/timeline`;
 const PROPOSAL = SESSION_VIEW.proposals[0]!;
 /** Ties the recorder's A-01 (6:10 in) to the start of the tripod camera's V-01. */
 const ANCHOR = SESSION_VIEW.anchors[0]!;
-const toStereoPairPoints = (proposal: Pick<typeof PROPOSAL, "a" | "b">) => ({ left: proposal.a, right: proposal.b });
 
 describe("the two recordings of a suggestion", () => {
   it("start the same span before the moment the suggestion names", () => {
@@ -527,3 +526,7 @@ describe("listening to a set anchor", () => {
     expect(getTaskPanel().querySelector("tbody")).not.toBeNull();
   });
 });
+
+function toStereoPairPoints(proposal: Pick<typeof PROPOSAL, "a" | "b">) {
+  return { left: proposal.a, right: proposal.b };
+}

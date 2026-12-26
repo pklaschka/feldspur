@@ -70,22 +70,6 @@ const EXPORT_OVERVIEW: ProjectExportOverview = {
 
 const OPEN_DIALOG: readonly GalleryStep[] = [{ click: 'header button[data-action="exportAllSessions"]' }];
 
-/** The dialog “Alle Einsätze ausgeben” over the overview; `part` holds what differs from the design. */
-const showExportDialog = (part: Partial<ProjectExportOverview> = {}) =>
-  showAfterSteps(
-    OPEN_DIALOG,
-    showApp("/overview", createExportStandIns({ projectExportOverview: { ...EXPORT_OVERVIEW, ...part } })),
-  );
-
-/** A session in the result, with its place among those of the design (0 for the first). */
-const createExportSession = (
-  index: number,
-  outcome: ProjectExportSessionOutcome = { outcomeKind: "written" },
-): SessionInProjectExportOutcome => {
-  const { sessionId, title, plainDateString } = EXPORT_OVERVIEW.sessions[index]!;
-  return { sessionId, title, plainDateString, outcome };
-};
-
 /** The states of the page “Vorgaben für die Ausgabe” and of the dialogs on exporting all sessions. */
 export const PROJECT_EXPORT_GALLERY_STATES: readonly GalleryState[] = [
   {
@@ -266,3 +250,20 @@ export const PROJECT_EXPORT_GALLERY_STATES: readonly GalleryState[] = [
     ),
   },
 ];
+
+/** The dialog “Alle Einsätze ausgeben” over the overview; `part` holds what differs from the design. */
+function showExportDialog(part: Partial<ProjectExportOverview> = {}) {
+  return showAfterSteps(
+    OPEN_DIALOG,
+    showApp("/overview", createExportStandIns({ projectExportOverview: { ...EXPORT_OVERVIEW, ...part } })),
+  );
+}
+
+/** A session in the result, with its place among those of the design (0 for the first). */
+function createExportSession(
+  index: number,
+  outcome: ProjectExportSessionOutcome = { outcomeKind: "written" },
+): SessionInProjectExportOutcome {
+  const { sessionId, title, plainDateString } = EXPORT_OVERVIEW.sessions[index]!;
+  return { sessionId, title, plainDateString, outcome };
+}

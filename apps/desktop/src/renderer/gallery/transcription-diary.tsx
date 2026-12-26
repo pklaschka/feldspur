@@ -21,29 +21,6 @@ import {
   WAITING_DIARY_ENTRY_ID,
 } from "./transcription-diary-fixture.ts";
 
-const getRoomPath = (diaryEntryId: string) => `/session/${SESSION_ID}/transcription?diaryEntry=${diaryEntryId}`;
-
-/** The diary transcription sheet of an entry of a session, with the stand-ins of the sheet's calls. */
-const showSheet = (
-  sessionView: SessionView = DIARY_TRANSCRIPTION_VIEW,
-  diaryEntryId: string = OPEN_DIARY_ENTRY_ID,
-  calls: Parameters<typeof showApp>[1] = {},
-) =>
-  withScanPictures(
-    showApp(getRoomPath(diaryEntryId), {
-      getSession: async () => sessionView,
-      ...createDiaryStandIns(sessionView),
-      ...calls,
-    }),
-  );
-
-/** The same sheet with a PDF scan whose pages cannot be drawn. */
-const withBrokenPDF = (render: () => ReactNode) => () => (
-  <PDFPagePainterProvider value={() => Promise.reject(createFailure("main/state.cannotOpen", "outside"))}>
-    {render()}
-  </PDFPagePainterProvider>
-);
-
 /** A session whose scan pages are shown turned by 90 degrees. */
 const VIEW_WITH_TURNED_SCAN: SessionView = {
   ...DIARY_TRANSCRIPTION_VIEW,
@@ -85,7 +62,7 @@ const VIEW_WITH_MANY_REFS: SessionView = (() => {
     ...DIARY_TRANSCRIPTION_VIEW.context[0]!,
     key: `entry:e-extra-context-${index}`,
     diaryEntryId: `e-extra-context-${index}`,
-    position: index + 3,
+    contextPosition: index + 3,
     title: `Standliste ${2019 + index}`,
   }));
   const context = [
@@ -101,25 +78,6 @@ const VIEW_WITH_MANY_REFS: SessionView = (() => {
     context,
   };
 })();
-
-/** A scan with that many more entries, most of them typed up as “Kurzform”: what the strip of tiles is for. */
-function getViewWithExtraDiaryEntries(extraDiaryEntryCount: number): SessionView {
-  const openDiaryEntry = DIARY_TRANSCRIPTION_VIEW.diaryEntries.find(({ id }) => id === OPEN_DIARY_ENTRY_ID)!;
-  const extraDiaryEntries = Array.from({ length: extraDiaryEntryCount }, (_, index) => ({
-    ...openDiaryEntry,
-    id: `e-extra-${index}`,
-    diaryEntryNumberInSession: openDiaryEntry.diaryEntryNumberInSession + index + 1,
-    mode: index < 12 ? ("full" as const) : index % 9 === 0 ? ("scan" as const) : ("short" as const),
-    shortText: "Gespräch über den neuen Standplan.",
-    isTranscribed: index !== 25,
-  }));
-  return {
-    ...DIARY_TRANSCRIPTION_VIEW,
-    diaryEntries: DIARY_TRANSCRIPTION_VIEW.diaryEntries.flatMap((diaryEntry) =>
-      diaryEntry.id === OPEN_DIARY_ENTRY_ID ? [diaryEntry, ...extraDiaryEntries] : [diaryEntry],
-    ),
-  };
-}
 
 const SHOW_DEFAULT_SHEET = showSheet();
 
@@ -177,7 +135,7 @@ export const TRANSCRIPTION_DIARY_STATES: readonly GalleryState[] = [
     title: "Diary transcription sheet of an entry kept as “Nur Scan”: no text field",
     render: showSheet(
       getViewWithChangedDiaryEntries(DIARY_TRANSCRIPTION_VIEW, {
-        [OPEN_DIARY_ENTRY_ID]: { diaryMode: "scan", fullText: "" },
+        [OPEN_DIARY_ENTRY_ID]: { diaryEntryMode: "scan", fullText: "" },
       }),
     ),
   },
@@ -248,3 +206,50 @@ export const TRANSCRIPTION_DIARY_STATES: readonly GalleryState[] = [
     render: showSheet(VIEW_WITH_MANY_REFS),
   },
 ];
+
+/** The diary transcription sheet of an entry of a session, with the stand-ins of the sheet's calls. */
+function showSheet(
+  sessionView: SessionView = DIARY_TRANSCRIPTION_VIEW,
+  diaryEntryId: string = OPEN_DIARY_ENTRY_ID,
+  calls: Parameters<typeof showApp>[1] = {},
+) {
+  return withScanPictures(
+    showApp(getRoomPath(diaryEntryId), {
+      getSession: async () => sessionView,
+      ...createDiaryStandIns(sessionView),
+      ...calls,
+    }),
+  );
+}
+
+function getRoomPath(diaryEntryId: string) {
+  return `/session/${SESSION_ID}/transcription?diaryEntry=${diaryEntryId}`;
+}
+
+/** The same sheet with a PDF scan whose pages cannot be drawn. */
+function withBrokenPDF(render: () => ReactNode) {
+  return () => (
+    <PDFPagePainterProvider value={() => Promise.reject(createFailure("main/state.cannotOpen", "outside"))}>
+      {render()}
+    </PDFPagePainterProvider>
+  );
+}
+
+/** A scan with that many more entries, most of them typed up as “Kurzform”: what the strip of tiles is for. */
+function getViewWithExtraDiaryEntries(extraDiaryEntryCount: number): SessionView {
+  const openDiaryEntry = DIARY_TRANSCRIPTION_VIEW.diaryEntries.find(({ id }) => id === OPEN_DIARY_ENTRY_ID)!;
+  const extraDiaryEntries = Array.from({ length: extraDiaryEntryCount }, (_, index) => ({
+    ...openDiaryEntry,
+    id: `e-extra-${index}`,
+    diaryEntryNumberInSession: openDiaryEntry.diaryEntryNumberInSession + index + 1,
+    diaryEntryMode: index < 12 ? ("full" as const) : index % 9 === 0 ? ("scan" as const) : ("short" as const),
+    shortText: "Gespräch über den neuen Standplan.",
+    isTranscribed: index !== 25,
+  }));
+  return {
+    ...DIARY_TRANSCRIPTION_VIEW,
+    diaryEntries: DIARY_TRANSCRIPTION_VIEW.diaryEntries.flatMap((diaryEntry) =>
+      diaryEntry.id === OPEN_DIARY_ENTRY_ID ? [diaryEntry, ...extraDiaryEntries] : [diaryEntry],
+    ),
+  };
+}

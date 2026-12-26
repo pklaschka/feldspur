@@ -25,4 +25,6 @@ export function hideTooltipOnEscape(event: KeyboardEvent): void {
 }
 
 /** Whether something is open that Esc closes before a command of the page hears it. */
-export const isOverlayOpen = () => document.querySelector(OPEN_OVERLAY_SELECTOR) !== null;
+export function isOverlayOpen() {
+  return document.querySelector(OPEN_OVERLAY_SELECTOR) !== null;
+}

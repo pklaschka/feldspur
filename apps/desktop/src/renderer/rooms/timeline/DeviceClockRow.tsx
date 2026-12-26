@@ -3,14 +3,11 @@ import { useEffect, useRef, type ReactNode } from "react";
 import type { DeviceClockState, DeviceView, ProposalView, SessionView } from "../../../shared/api.ts";
 import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
 import { findDeviceProposal, getDeviceClockState, type Platform } from "../../platform/index.ts";
-import { useSettle } from "../../ui/index.ts";
+import { NoValue, useSettle } from "../../ui/index.ts";
 import { DeviceClockActions } from "./DeviceClockActions.tsx";
 import { DeviceClockName } from "./DeviceClockName.tsx";
 import { DeviceClockBasis } from "./DeviceClockBasis.tsx";
 import styles from "./DeviceClockRow.module.css";
-
-/** The button “⋯” at the end of the row, which opens `DeviceClockMenu`. */
-const MENU_BUTTON_SELECTOR = 'button[aria-haspopup="menu"]';
 
 /** Asks the row of a device to take the focus; a new object for each request. */
 export interface RowFocusRequest {
@@ -43,6 +40,9 @@ export interface DeviceClockRowProps {
   /** The device's clock was synced a moment ago; the row says so and settles (`useSettle`). */
   isJustSynced?: boolean;
 }
+
+/** The button “⋯” at the end of the row, which opens `DeviceClockMenu`. */
+const MENU_BUTTON_SELECTOR = 'button[aria-haspopup="menu"]';
 
 /**
  * One device in the table of clocks: its name, how far its clock is off (“geht 2:47 vor”), what that follows from
@@ -103,8 +103,19 @@ function DeviceClockOffset({ deviceClockState }: { deviceClockState: DeviceClock
   const aheadOfReferenceMs = deviceClockState.aheadOfReferenceMs ?? 0;
   if (deviceClockState.kind !== "synced")
     return (
-      // plain: a dash for “no offset known”; no element says that
-      <span className={styles.none}>–</span>
+      <span className={styles.noOffset}>
+        <NoValue>
+          {deviceClockState.kind === "reference" ? (
+            <Trans comment="Read out by screen readers in place of a dash, in the column “Abweichung”: this is the reference clock, which cannot be off">
+              keine, das ist die Referenzuhr
+            </Trans>
+          ) : (
+            <Trans comment="Read out by screen readers in place of a dash, in the column “Abweichung”: how far the device's clock is off is not known yet">
+              Abweichung unbekannt
+            </Trans>
+          )}
+        </NoValue>
+      </span>
     );
   const clockOffsetDigits = (
     <b className={styles.offset}>{formatDurationDigitsWithDays(aheadOfReferenceMs, i18n.locale)}</b>

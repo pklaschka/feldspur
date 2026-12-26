@@ -9,15 +9,6 @@
  */
 import { defineErrors, type ErrorsOf, defineInputError } from "@feldspur/core/errors";
 
-const E = defineErrors("media/recording-transcript-import", {
-  jsonUnreadable: defineInputError(),
-  noSegments: defineInputError(),
-  unknownFormat: defineInputError(),
-  noTimedLines: defineInputError(),
-});
-/** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
-export type RecordingTranscriptImportErrors = ErrorsOf<typeof E>;
-
 /** A line read in, not yet related to a source. */
 export interface ImportedTranscriptLine {
   /** Start of the line in ms from the start of the recording. */
@@ -36,23 +27,28 @@ interface ParsedRecordingTranscript {
   untimedTranscriptLineCount: number;
 }
 
-/**
- * The text of a transcript file. Subtitle programs write more than UTF-8: with a byte order mark the file says that it
- * is UTF-16; bytes that are no valid UTF-8 come from an older Windows program (Windows-1252), whose umlauts would
- * otherwise be lost.
- */
-export function decodeRecordingTranscriptFile(bytes: Uint8Array): string {
-  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes);
-  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder("utf-16be").decode(bytes);
-  try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-  } catch {
-    return new TextDecoder("windows-1252").decode(bytes);
-  }
+/** A line as it stands in the file, its time `null` if it cannot be read. */
+interface RecordingTranscriptFileLine {
+  atMediaMs: number | null;
+  speaker: string;
+  text: string;
 }
 
-/** The lines of a text, whichever line ends it was written with (Windows, Unix, old Mac). */
-const splitTextLines = (text: string) => text.split(/\r\n?|\n/);
+/** A segment as Whisper writes it; what the file really holds is checked field by field. */
+interface WhisperSegment {
+  start?: unknown;
+  text?: unknown;
+  speaker?: unknown;
+}
+
+const E = defineErrors("media/recording-transcript-import", {
+  jsonUnreadable: defineInputError(),
+  noSegments: defineInputError(),
+  unknownFormat: defineInputError(),
+  noTimedLines: defineInputError(),
+});
+/** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
+export type RecordingTranscriptImportErrors = ErrorsOf<typeof E>;
 
 // Hours at most three digits: bounded repetitions, so long digit sequences are not checked quadratically. Some programs
 // leave out the fraction of the second.
@@ -71,31 +67,6 @@ const SUBTITLE_ENTITIES = {
   "&rlm;": "",
 } as const satisfies Record<string, string>;
 
-/**
- * Remove markup from subtitles (`<i>`, `<font …>`, `<c.colour>`, `<00:01.000>` …), write entities as the characters
- * they stand for, whitespace to a single space.
- */
-const clean = (text: string) =>
-  text
-    .replace(/<br\s*\/?>/gi, " ")
-    .replace(/<\/?(?:i|b|u|c|v|font|lang|ruby|rt)(?:[\s.][^<>]*)?>|<[\d:.]+>/gi, "")
-    .replace(/&(?:amp|lt|gt|nbsp|lrm|rlm);/g, (entity) => SUBTITLE_ENTITIES[entity as keyof typeof SUBTITLE_ENTITIES])
-    .replace(/\s+/g, " ")
-    .trim();
-
-const isEmptyTextLine = (textLine: string | undefined) => !textLine?.trim();
-const isCueNumber = (textLine: string | undefined) => /^\s*\d+\s*$/.test(textLine ?? "");
-
-/** VTT: an empty line ends a cue; what follows it may be a note, a style or the name of the next cue. */
-const parseVtt = (text: string) =>
-  parseCues(text, (textLines) => {
-    const emptyTextLineIndex = textLines.findIndex(isEmptyTextLine);
-    return emptyTextLineIndex < 0 ? textLines : textLines.slice(0, emptyTextLineIndex);
-  });
-
-/** SRT: an empty line inside a cue is part of its text, since a file has nothing but cues. */
-const parseSrt = (text: string) => parseCues(text);
-
 /** Formats of a transcript file by their extension, each with what splits its content into lines. */
 const RECORDING_TRANSCRIPT_IMPORT_FORMATS = {
   /** SubRip. */
@@ -113,6 +84,21 @@ export type RecordingTranscriptImportFormat = keyof typeof RECORDING_TRANSCRIPT_
 
 /** Extensions for the file dialog. */
 export const RECORDING_TRANSCRIPT_EXTENSIONS = Object.keys(RECORDING_TRANSCRIPT_IMPORT_FORMATS);
+
+/**
+ * The text of a transcript file. Subtitle programs write more than UTF-8: with a byte order mark the file says that it
+ * is UTF-16; bytes that are no valid UTF-8 come from an older Windows program (Windows-1252), whose umlauts would
+ * otherwise be lost.
+ */
+export function decodeRecordingTranscriptFile(bytes: Uint8Array): string {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes);
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder("utf-16be").decode(bytes);
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder("windows-1252").decode(bytes);
+  }
+}
 
 /**
  * Splits the content of a transcript file into lines, sorted by their position, and says which format it has
@@ -134,6 +120,18 @@ export function parseRecordingTranscript(
     transcriptLines: transcriptLines.sort((a, b) => a.atMediaMs - b.atMediaMs),
     untimedTranscriptLineCount,
   };
+}
+
+/** VTT: an empty line ends a cue; what follows it may be a note, a style or the name of the next cue. */
+function parseVtt(text: string) {
+  return parseCues(text, (textLines) => {
+    const emptyTextLineIndex = textLines.findIndex(isEmptyTextLine);
+    return emptyTextLineIndex < 0 ? textLines : textLines.slice(0, emptyTextLineIndex);
+  });
+}
+
+function isEmptyTextLine(textLine: string | undefined) {
+  return !textLine?.trim();
 }
 
 /**
@@ -164,6 +162,11 @@ function parseCues(
   return getParsedRecordingTranscript(recordingTranscriptFileLines);
 }
 
+/** The lines of a text, whichever line ends it was written with (Windows, Unix, old Mac). */
+function splitTextLines(text: string) {
+  return text.split(/\r\n?|\n/);
+}
+
 /**
  * Split off the speaker at the start of the line: “[SPEAKER_01]: …”, “[Interviewer]: …”, “SPEAKER_01: …”,
  * “<v Anna>…”. A bracket without a colon names a speaker only if diarization wrote it: “[Musik]” and “[lacht] Ja.” say
@@ -188,13 +191,6 @@ function toSpeakerName(raw: string): string {
   return match ? `S${Number(match[1]) + 1}` : trimmed;
 }
 
-/** A line as it stands in the file, its time `null` if it cannot be read. */
-interface RecordingTranscriptFileLine {
-  atMediaMs: number | null;
-  speaker: string;
-  text: string;
-}
-
 /** The lines of a file with clean text; those without text are nothing, those without a time are only counted. */
 function getParsedRecordingTranscript(
   recordingTranscriptFileLines: readonly RecordingTranscriptFileLine[],
@@ -208,6 +204,19 @@ function getParsedRecordingTranscript(
     else transcriptLines.push({ atMediaMs: Math.max(0, atMediaMs), speaker, text: cleaned });
   }
   return { transcriptLines, untimedTranscriptLineCount };
+}
+
+/**
+ * Remove markup from subtitles (`<i>`, `<font …>`, `<c.colour>`, `<00:01.000>` …), write entities as the characters
+ * they stand for, whitespace to a single space.
+ */
+function clean(text: string) {
+  return text
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(/<\/?(?:i|b|u|c|v|font|lang|ruby|rt)(?:[\s.][^<>]*)?>|<[\d:.]+>/gi, "")
+    .replace(/&(?:amp|lt|gt|nbsp|lrm|rlm);/g, (entity) => SUBTITLE_ENTITIES[entity as keyof typeof SUBTITLE_ENTITIES])
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /** Where a cue begins, if the line is its “start --> end”; an arrow without a time before it is spoken text. */
@@ -229,6 +238,10 @@ function parseTimestamp(text: string): number | null {
   return ((hours * 60 + minutes) * 60 + seconds) * 1000 + Number(fraction);
 }
 
+function isCueNumber(textLine: string | undefined) {
+  return /^\s*\d+\s*$/.test(textLine ?? "");
+}
+
 /**
  * Whether a line stands where the times of a cue belong but holds none that can be read (“00:0O:12 --> 00:00:14”, or
  * times without the arrow between them): with a digit in it, at the start of a block or behind the number or name
@@ -244,11 +257,9 @@ function isUnreadableCueTime(textLines: readonly string[], textLineIndex: number
   return isEmptyTextLine(lineBeforePrevious) && !previousLine!.includes("-->");
 }
 
-/** A segment as Whisper writes it; what the file really holds is checked field by field. */
-interface WhisperSegment {
-  start?: unknown;
-  text?: unknown;
-  speaker?: unknown;
+/** SRT: an empty line inside a cue is part of its text, since a file has nothing but cues. */
+function parseSrt(text: string) {
+  return parseCues(text);
 }
 
 /** Whisper/WhisperX JSON: { segments: [{ start (s), text, speaker? }] } or an array directly. */
@@ -301,5 +312,6 @@ function getRecordingTranscriptImportFormat(body: string, fileName: string): Rec
   throw E.unknownFormat();
 }
 
-const isRecordingTranscriptImportFormat = (extension: string): extension is RecordingTranscriptImportFormat =>
-  Object.hasOwn(RECORDING_TRANSCRIPT_IMPORT_FORMATS, extension);
+function isRecordingTranscriptImportFormat(extension: string): extension is RecordingTranscriptImportFormat {
+  return Object.hasOwn(RECORDING_TRANSCRIPT_IMPORT_FORMATS, extension);
+}

@@ -22,12 +22,6 @@ import type { SessionTranscript } from "./session-transcript.ts";
 import type { Cell } from "./xlsx.ts";
 
 /**
- * Increase when document variables or companion log are written differently from the same content, or the montage video
- * is joined differently from the same segments (for the segments themselves: `LOOK_VERSION`).
- */
-const KEPT_FILES_VERSION = 1;
-
-/**
  * What lies in the session's export folder from an export, as the project file remembers it: which files, and what
  * tells the next export whether it may leave them there.
  */
@@ -35,8 +29,39 @@ export type ExportFolderState = Pick<ExportRecord, "files" | "reusableFileKeys" 
   // Left out while an export runs: only its record says whether it finished.
   Partial<Pick<ExportRecord, "isIncomplete">>;
 
+/** The three files that can be kept: their keys, and the content of the two that are ready at once. */
+export interface KeepableFiles {
+  reusableFileKeys: ReusableFileKeys;
+  documentVariables: Cell[][];
+  companionLog: string;
+}
+
+/** What determines the montage video besides the session transcript. */
+interface MontageVideoKeyOptions {
+  format: MontageFormat;
+  audioMixSetting: AudioMixSetting;
+  /** Whether each device gets an audio track of its own after the mix. */
+  deviceTracks: boolean;
+  /** What is done to the sound per source, as for `renderMontage`. */
+  appliedVolumes: ReadonlyMap<Id, AppliedVolume | null>;
+  /** Whether time of day and origin are drawn into the picture. */
+  hasOverlays: boolean;
+}
+
+/**
+ * Increase when document variables or companion log are written differently from the same content, or the montage video
+ * is joined differently from the same segments (for the segments themselves: `LOOK_VERSION`).
+ */
+const KEPT_FILES_VERSION = 1;
+
 /** What `getFileStampText` says about a file that is not there. */
 export const MISSING_FILE_STAMP = "missing";
+
+/**
+ * How far the time of a file may be off from its stamp while it still counts as the same: drives with FAT keep it to two
+ * seconds, and some report the coarser value only once they are plugged in again.
+ */
+const FILE_STAMP_TOLERANCE_DURATION_MS = toMilliseconds({ seconds: 2 });
 
 /** “size:mtime” of the file, or “missing”. Does not read the file. */
 export function getFileStampText(path: string): string {
@@ -47,12 +72,6 @@ export function getFileStampText(path: string): string {
     return MISSING_FILE_STAMP;
   }
 }
-
-/**
- * How far the time of a file may be off from its stamp while it still counts as the same: drives with FAT keep it to two
- * seconds, and some report the coarser value only once they are plugged in again.
- */
-const FILE_STAMP_TOLERANCE_DURATION_MS = toMilliseconds({ seconds: 2 });
 
 /**
  * Whether someone changed a file since an export wrote it: it is there, with another size or another time than its
@@ -80,18 +99,6 @@ export function getSizeBytesFromStamp(fileStamp: string | undefined): number | n
   return Number.isFinite(sizeBytes) ? sizeBytes : null;
 }
 
-/** What determines the montage video besides the session transcript. */
-interface MontageVideoKeyOptions {
-  format: MontageFormat;
-  audioMixSetting: AudioMixSetting;
-  /** Whether each device gets an audio track of its own after the mix. */
-  deviceTracks: boolean;
-  /** What is done to the sound per source, as for `renderMontage`. */
-  appliedVolumes: ReadonlyMap<Id, AppliedVolume | null>;
-  /** Whether time of day and origin are drawn into the picture. */
-  hasOverlays: boolean;
-}
-
 /** Whether a file of the last export still lies in the folder exactly as that export left it. */
 export function isFileUntouched(outFolder: string, fileName: string, lastExportState: ExportFolderState): boolean {
   const stampAtExport = lastExportState.fileStamps[fileName];
@@ -115,13 +122,6 @@ export function canKeepFile(
   const key = reusableFileKeys[exportFileKind];
   if (key === null || !lastExportState || lastExportState.reusableFileKeys[exportFileKind] !== key) return false;
   return isFileUntouched(outFolder, fileName, lastExportState);
-}
-
-/** The three files that can be kept: their keys, and the content of the two that are ready at once. */
-export interface KeepableFiles {
-  reusableFileKeys: ReusableFileKeys;
-  documentVariables: Cell[][];
-  companionLog: string;
 }
 
 /**
@@ -164,11 +164,6 @@ function parseFileStamp(fileStamp: string | undefined): { sizeBytes: number; mod
     : null;
 }
 
-const toKey = (content: unknown) =>
-  createHash("sha256")
-    .update(JSON.stringify([KEPT_FILES_VERSION, content]))
-    .digest("hex");
-
 /**
  * Key of the montage video: everything that goes into picture, sound, chapters and metadata. Not the encoder, so that a
  * project opened on another computer keeps its video.
@@ -206,11 +201,17 @@ function getMontageVideoKey(
         videos.map(getMediaRefParts),
         audios.map((audio) => [
           ...getMediaRefParts(audio),
-          audio.source.kind,
+          audio.source.sourceKind,
           audio.source.deviceId,
           appliedVolumes.get(audio.source.id) ?? null,
         ]),
       ],
     ),
   });
+}
+
+function toKey(content: unknown) {
+  return createHash("sha256")
+    .update(JSON.stringify([KEPT_FILES_VERSION, content]))
+    .digest("hex");
 }

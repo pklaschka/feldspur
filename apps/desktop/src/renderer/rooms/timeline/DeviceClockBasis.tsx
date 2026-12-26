@@ -89,11 +89,6 @@ export function DeviceClockBasis(props: DeviceClockBasisProps) {
   );
 }
 
-/** Whether an anchor was set by hand (“Anker setzen”) rather than accepted from a suggestion. */
-function isSetByHand(anchor: AnchorView): boolean {
-  return anchor.kind === "manual";
-}
-
 /** After the anchor of a clock that was synced here a moment ago: how. */
 function JustSyncedNote({ isSetByHand }: { isSetByHand: boolean }) {
   return (
@@ -155,7 +150,7 @@ function UnsyncedBasis({ device, sessionView }: { device: DeviceView; sessionVie
           nicht abgeglichen
         </Trans>
       </Badge>
-      {device.kind === "photo" && (
+      {device.sourceKind === "photo" && (
         <p className={styles.sentence}>
           <Trans comment="In the table of clocks next to “nicht abgeglichen” for a device that records no sound">
             Kein Ton, also kein Vorschlag
@@ -208,4 +203,9 @@ function AnchorSentence({ anchor, sessionView }: { anchor: AnchorView; sessionVi
       {firstFileLabel} bei {firstAtMediaDigits} = {secondFileLabel} bei {secondAtMediaDigits}
     </Trans>
   );
+}
+
+/** Whether an anchor was set by hand (“Anker setzen”) rather than accepted from a suggestion. */
+function isSetByHand(anchor: AnchorView): boolean {
+  return anchor.kind === "manual";
 }

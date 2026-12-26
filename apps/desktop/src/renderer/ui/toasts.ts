@@ -5,21 +5,6 @@
  */
 import type { IconName } from "./Icon.tsx";
 
-/**
- * What a message can tell, each with the icon that stands before its sentence, so it is not left to the words alone.
- */
-export const TOAST_TONE_ICONS = {
-  /** Something was done. */
-  good: "check",
-  /** Something failed or was not found. */
-  bad: "warning",
-  /** A hint: nothing happened, and what to do instead. */
-  info: "info",
-} as const satisfies Record<string, IconName>;
-
-/** What a message tells. */
-type ToastTone = keyof typeof TOAST_TONE_ICONS;
-
 /** A message after an action. */
 export interface ToastInput {
   /** What the message tells; without it, that something was done (`good`). */
@@ -41,12 +26,34 @@ export interface ToastEntry extends ToastInput {
   id: number;
 }
 
+/**
+ * What a message can tell, each with the icon that stands before its sentence, so it is not left to the words alone.
+ */
+export const TOAST_TONE_ICONS = {
+  /** Something was done. */
+  good: "check",
+  /** Something failed or was not found. */
+  bad: "warning",
+  /** A hint: nothing happened, and what to do instead. */
+  info: "info",
+} as const satisfies Record<string, IconName>;
+
+/** What a message tells. */
+type ToastTone = keyof typeof TOAST_TONE_ICONS;
+
 /** More than this many at once nobody reads; the oldest gives way. */
 const MOST = 3;
 
+const listeners = new Set<() => void>();
+
 let toastEntries: readonly ToastEntry[] = [];
 let nextToastId = 1;
-const listeners = new Set<() => void>();
+
+/** For `useSyncExternalStore`: tells `listener` about every change. */
+export function subscribeToasts(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
 
 /** Shows a message; the returned function takes it away again. */
 export function showToast(input: ToastInput): () => void {
@@ -62,12 +69,8 @@ export function dismissToast(toastId: number): void {
 }
 
 /** For `useSyncExternalStore`: the messages currently listed. */
-export const getCurrentToasts = (): readonly ToastEntry[] => toastEntries;
-
-/** For `useSyncExternalStore`: tells `listener` about every change. */
-export function subscribeToasts(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
+export function getCurrentToasts(): readonly ToastEntry[] {
+  return toastEntries;
 }
 
 function setEntries(changedEntries: readonly ToastEntry[]) {

@@ -13,6 +13,13 @@ import type { ImageRef } from "./session-transcript.ts";
 import { runTool, STILL_TIMEOUT_MS } from "./process.ts";
 import { defineErrors, type ErrorsOf, defineOutsideError } from "@feldspur/core/errors";
 
+/** Finished still: JPEG data and size in pixels. */
+export interface Still {
+  jpegData: Buffer;
+  width: number;
+  height: number;
+}
+
 const E = defineErrors("media/stills", {
   stillUnreadable: defineOutsideError<{ fileName: string }>(),
 });
@@ -20,13 +27,6 @@ const E = defineErrors("media/stills", {
 export type StillsErrors = ErrorsOf<typeof E>;
 
 const RASTER = /\.(jpe?g|png|webp|tiff?|bmp|gif|heic|heif)$/i;
-
-/** Finished still: JPEG data and size in pixels. */
-export interface Still {
-  jpegData: Buffer;
-  width: number;
-  height: number;
-}
 
 /**
  * Still as JPEG, at most maxWidth wide. A frame (relative coordinates)
@@ -72,10 +72,10 @@ export async function renderStill(
     ],
     { abortSignal: options.abortSignal, timeoutMs: STILL_TIMEOUT_MS },
   );
-  const data = await readFile(out);
-  const size = getJpegSize(data);
+  const jpegData = await readFile(out);
+  const size = getJpegSize(jpegData);
   if (!size) throw E.stillUnreadable({ fileName: source.fileName });
-  return { jpegData: data, ...size };
+  return { jpegData, ...size };
 }
 
 /** Can the section be produced with ffmpeg? PDFs cannot (that would need a PDF renderer). */

@@ -4,6 +4,7 @@
  * points are handed to the main process. The time of the moment may also be read or heard in the device's own file
  * (“Uhrzeit ist zu sehen oder zu hören”): then the typed time takes the place of the second point.
  */
+import type { SourceKind } from "@feldspur/core";
 import {
   getPlainDateTimeMsNear,
   getPlainDateTimeRangeNearPoint,
@@ -26,6 +27,15 @@ export interface AnchorPoint {
 }
 
 /**
+ * A point in a file where only the file's id is at hand: as the room's store keeps the points of an anchor that is
+ * being set, and as listening takes the two points of a suggestion or a set anchor (`getStereoPair`).
+ */
+export interface StoredAnchorPoint {
+  sourceId: string;
+  atMediaMs: number;
+}
+
+/**
  * The two points of an anchor that is being set, in the order of the flow, each with the number of its step
  * (“Schritt 1”, “Stelle 1”).
  */
@@ -40,15 +50,6 @@ export const ANCHOR_POINT_KINDS = {
 export type AnchorPointKind = keyof typeof ANCHOR_POINT_KINDS;
 
 /**
- * A point in a file where only the file's id is at hand: as the room's store keeps the points of an anchor that is
- * being set, and as listening takes the two points of a suggestion or a set anchor (`getStereoPair`).
- */
-export interface StoredAnchorPoint {
-  sourceId: string;
-  atMediaMs: number;
-}
-
-/**
  * How exactly the two points show the same moment: per choice the ± uncertainty in milliseconds the anchor keeps
  * (`AnchorView.uncertaintyMs`), the most exact first.
  */
@@ -61,6 +62,9 @@ export const ANCHOR_PRECISION_UNCERTAINTY_MS = {
   halfMinute: toMilliseconds({ seconds: 30 }),
 } as const satisfies Record<string, number>;
 
+/** How exactly an anchor set by hand hits the moment: the keys of `ANCHOR_PRECISION_UNCERTAINTY_MS`. */
+export type AnchorPrecision = keyof typeof ANCHOR_PRECISION_UNCERTAINTY_MS;
+
 /**
  * The smallest offset or move that “Anker setzen” names: it speaks in whole seconds (`formatDurationDigitsWithDays` and
  * `formatDurationDigits` round), so less than this reads as a clock that runs right and files that stay, not as
@@ -68,15 +72,50 @@ export const ANCHOR_PRECISION_UNCERTAINTY_MS = {
  */
 export const SMALLEST_SHOWN_ANCHOR_OFFSET_MS = toMilliseconds({ milliseconds: 500 });
 
-/** How exactly an anchor set by hand hits the moment: the keys of `ANCHOR_PRECISION_UNCERTAINTY_MS`. */
-export type AnchorPrecision = keyof typeof ANCHOR_PRECISION_UNCERTAINTY_MS;
-
 /** Kinds of files that run in time, so a point in them can be searched. */
-const RECORDING_KINDS: ReadonlySet<SourceView["kind"]> = new Set(["audio", "video"]);
+const RECORDING_KINDS: ReadonlySet<SourceKind> = new Set(["audio", "video"]);
+
+/**
+ * How the time is there at the point in the device's own file, each with how the main process records it. A photo can
+ * only show it and a sound recording only say it; a video can do both, so there the flow asks.
+ */
+const OBSERVED_TIME_SENSES = {
+  /** A clock in the picture: recorded as a time read off a clock that sets the device's clock (“abgelesen”). */
+  seen: { evidenceKind: "manual", origin: "read", syncDevice: true },
+  /** A time said aloud: recorded as an announced time at the point (“Angesagt”). */
+  heard: { evidenceKind: "spoken" },
+} as const satisfies Record<string, Pick<TimeEvidenceInput, "evidenceKind" | "origin" | "syncDevice">>;
+
+/** How the time is there at the point: the keys of `OBSERVED_TIME_SENSES`. */
+export type ObservedTimeSense = keyof typeof OBSERVED_TIME_SENSES;
+
+/**
+ * How exactly a time that is read or heard can be typed: per level the flow offers the ± uncertainty in milliseconds,
+ * the most exact first. The levels are those of every time typed by hand (`PRECISION_UNCERTAINTY_MS`), without the
+ * roughest.
+ */
+export const OBSERVED_TIME_PRECISION_UNCERTAINTY_MS = {
+  /** A clock that shows seconds, or a time said to the second. */
+  exact: PRECISION_UNCERTAINTY_MS.exact,
+  /** A clock that shows minutes. */
+  approx: PRECISION_UNCERTAINTY_MS.approx,
+  /** A clock far away or hard to read. */
+  near: PRECISION_UNCERTAINTY_MS.near,
+} as const satisfies Partial<Record<Precision, number>>;
+
+/** How exactly a time that is read or heard was typed: the keys of `OBSERVED_TIME_PRECISION_UNCERTAINTY_MS`. */
+export type ObservedTimePrecision = keyof typeof OBSERVED_TIME_PRECISION_UNCERTAINTY_MS;
+
+/**
+ * A typed time of day as the main process reads it (`parsePlainTimeString`): hours, then minutes and seconds with two
+ * digits each. What `PlainTimeInput` reports while a part is still being typed (“10:2”, “10:”, “10:20:4”) does not
+ * match, so nothing follows from half a time, and nothing is handed on that the main process would refuse.
+ */
+const COMPLETE_PLAIN_TIME_STRING_PATTERN = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
 
 /** Whether a file runs in time (a recording) rather than showing one moment (a photo). */
 export function isRecording(source: SourceView): boolean {
-  return RECORDING_KINDS.has(source.kind);
+  return RECORDING_KINDS.has(source.sourceKind);
 }
 
 /**
@@ -189,56 +228,19 @@ export function toAnchorInput(
 }
 
 /**
- * How the time is there at the point in the device's own file, each with how the main process records it. A photo can
- * only show it and a sound recording only say it; a video can do both, so there the flow asks.
- */
-const OBSERVED_TIME_SENSES = {
-  /** A clock in the picture: recorded as a time read off a clock that sets the device's clock (“abgelesen”). */
-  seen: { evidenceKind: "manual", origin: "read", syncDevice: true },
-  /** A time said aloud: recorded as an announced time at the point (“Angesagt”). */
-  heard: { evidenceKind: "spoken" },
-} as const satisfies Record<string, Pick<TimeEvidenceInput, "evidenceKind" | "origin" | "syncDevice">>;
-
-/** How the time is there at the point: the keys of `OBSERVED_TIME_SENSES`. */
-export type ObservedTimeSense = keyof typeof OBSERVED_TIME_SENSES;
-
-/**
  * How the time is there at the point of a file: a photo shows it, a sound recording says it.
  *
  * @returns `null` for a video, where either can be true and the flow asks (`chosenObservedTimeSense`).
  */
 export function findObservedTimeSenseOfFile(source: SourceView): ObservedTimeSense | null {
-  if (source.kind === "video") return null;
+  if (source.sourceKind === "video") return null;
   return isRecording(source) ? "heard" : "seen";
 }
 
-/**
- * How exactly a time that is read or heard can be typed: per level the flow offers the ± uncertainty in milliseconds,
- * the most exact first. The levels are those of every time typed by hand (`PRECISION_UNCERTAINTY_MS`), without the
- * roughest.
- */
-export const OBSERVED_TIME_PRECISION_UNCERTAINTY_MS = {
-  /** A clock that shows seconds, or a time said to the second. */
-  exact: PRECISION_UNCERTAINTY_MS.exact,
-  /** A clock that shows minutes. */
-  approx: PRECISION_UNCERTAINTY_MS.approx,
-  /** A clock far away or hard to read. */
-  near: PRECISION_UNCERTAINTY_MS.near,
-} as const satisfies Partial<Record<Precision, number>>;
-
-/** How exactly a time that is read or heard was typed: the keys of `OBSERVED_TIME_PRECISION_UNCERTAINTY_MS`. */
-export type ObservedTimePrecision = keyof typeof OBSERVED_TIME_PRECISION_UNCERTAINTY_MS;
-
-/**
- * A typed time of day as the main process reads it (`parsePlainTimeString`): hours, then minutes and seconds with two
- * digits each. What `PlainTimeInput` reports while a part is still being typed (“10:2”, “10:”, “10:20:4”) does not
- * match, so nothing follows from half a time, and nothing is handed on that the main process would refuse.
- */
-const COMPLETE_PLAIN_TIME_STRING_PATTERN = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
-
 /** Whether a typed time of day is complete, so that something can follow from it and the main process takes it. */
-export const isCompletePlainTimeString = (plainTimeString: string): boolean =>
-  COMPLETE_PLAIN_TIME_STRING_PATTERN.test(plainTimeString.trim());
+export function isCompletePlainTimeString(plainTimeString: string): boolean {
+  return COMPLETE_PLAIN_TIME_STRING_PATTERN.test(plainTimeString.trim());
+}
 
 /**
  * How far the device's clock is off if the typed time was to be read or heard at the point: what the clock showed

@@ -12,6 +12,40 @@ import { escapeReservedName, getNameStart } from "./safe-name.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
 import type { FieldSession, Id, ProjectStore } from "@feldspur/core";
 
+/** Longest name from a title, in characters. */
+const MAX_NAME_LENGTH = 80;
+/**
+ * Longest name from a title in bytes. Linux allows 255 for a file name; the rest is for date and endings
+ * (“2026-09-14_…_Episoden_Aenderungsprotokoll.feldspur-teil.csv”).
+ */
+const MAX_NAME_BYTES = 180;
+
+/** What may follow the plain stem in the name of a session's folder: number of the session, cut, free folder. */
+const FOLDER_NAME_REST = /^(?<sessionSuffix>-\d+)?(?:_episoden)?(?: \(\d+\))?$/;
+
+/**
+ * Name of each kind of file in the session's export folder, in the order the export writes them: first the small files
+ * that are always included, so that they already lie in the folder if the long montage video fails; at the end the
+ * files that describe all others. `Originale/` stands for all copies of the originals and the project file next to
+ * them.
+ */
+export const FILE_NAME_BY_EXPORT_FILE_KIND = {
+  sessionTranscript: (base) => `${base}.docx`,
+  documentVariables: (base) => `${base}_Variablen.xlsx`,
+  companionLog: (base) => `${base}_Begleitprotokoll.csv`,
+  montageVideo: (base) => `${base}.mp4`,
+  viewer: (base) => `${base}.html`,
+  editList: (base) => `${base}_Resolve.fcpxml`,
+  originals: () => `${ORIGINALS_FOLDER}/`,
+  changeLog: (base) => `${base}_Aenderungsprotokoll.csv`,
+  readme: () => README_NAME,
+  roCrate: () => RO_CRATE_NAME,
+  checksumList: () => MANIFEST_NAME,
+} as const satisfies Record<ExportFileKind, (base: string) => string>;
+
+/** The kinds of files in the order the export writes them (`FILE_NAME_BY_EXPORT_FILE_KIND`). */
+export const EXPORT_FILE_KINDS_IN_WRITING_ORDER = Object.keys(FILE_NAME_BY_EXPORT_FILE_KIND) as ExportFileKind[];
+
 /** File name without characters that bother Windows or macOS; the project file's copy keeps its name otherwise. */
 export function toSafeName(text: string): string {
   const cleanName = text
@@ -68,19 +102,13 @@ export function getBaseName(
  * `Originale/` by their checksum.
  */
 export function getProjectFileName(store: ProjectStore): string {
-  return `${toSafeName(store.getMeta("name") || "Projekt")}.feldspur`;
+  return `${toSafeName(store.getMeta("project_name") || "Projekt")}.feldspur`;
 }
 
-/** Longest name from a title, in characters. */
-const MAX_NAME_LENGTH = 80;
-/**
- * Longest name from a title in bytes. Linux allows 255 for a file name; the rest is for date and endings
- * (“2026-09-14_…_Episoden_Aenderungsprotokoll.feldspur-teil.csv”).
- */
-const MAX_NAME_BYTES = 180;
-
 /** The beginning of a cleaned text that is short enough for a file name. */
-const shortenName = (cleanName: string) => getNameStart(cleanName, MAX_NAME_LENGTH, MAX_NAME_BYTES);
+function shortenName(cleanName: string) {
+  return getNameStart(cleanName, MAX_NAME_LENGTH, MAX_NAME_BYTES);
+}
 
 /**
  * The stem of a session's file names: “{date}_{title}”, and with “-2”, “-3” … if an earlier session of the project has
@@ -108,14 +136,14 @@ function getStem(store: ProjectStore, sessionId: Id, date: string): string {
 }
 
 /** “{date}_{title}”: what the names of a session's export begin with, as long as no other session shares both. */
-const getPlainStem = ({ date, title }: Pick<FieldSession, "date" | "title">) =>
-  `${date}_${formatTitleForFileName(title)}`;
+function getPlainStem({ date, title }: Pick<FieldSession, "date" | "title">) {
+  return `${date}_${formatTitleForFileName(title)}`;
+}
 
 /** Folders and files whose names differ only in case are the same to macOS and Windows. */
-const toNameKey = (name: string) => name.normalize("NFC").toLowerCase();
-
-/** What may follow the plain stem in the name of a session's folder: number of the session, cut, free folder. */
-const FOLDER_NAME_REST = /^(?<sessionSuffix>-\d+)?(?:_episoden)?(?: \(\d+\))?$/;
+function toNameKey(name: string) {
+  return name.normalize("NFC").toLowerCase();
+}
 
 /** The stem a session's last export used, as its folder says; null without one, or if date or title changed since. */
 function findRememberedStem(store: ProjectStore, session: FieldSession): string | null {
@@ -127,26 +155,3 @@ function findRememberedStem(store: ProjectStore, session: FieldSession): string 
   const rest = FOLDER_NAME_REST.exec(folderNameKey.slice(toNameKey(plainStem).length));
   return rest ? `${plainStem}${rest.groups?.sessionSuffix ?? ""}` : null;
 }
-
-/**
- * Name of each kind of file in the session's export folder, in the order the export writes them: first the small files
- * that are always included, so that they already lie in the folder if the long montage video fails; at the end the
- * files that describe all others. `Originale/` stands for all copies of the originals and the project file next to
- * them.
- */
-export const FILE_NAME_BY_EXPORT_FILE_KIND = {
-  sessionTranscript: (base) => `${base}.docx`,
-  documentVariables: (base) => `${base}_Variablen.xlsx`,
-  companionLog: (base) => `${base}_Begleitprotokoll.csv`,
-  montageVideo: (base) => `${base}.mp4`,
-  viewer: (base) => `${base}.html`,
-  editList: (base) => `${base}_Resolve.fcpxml`,
-  originals: () => `${ORIGINALS_FOLDER}/`,
-  changeLog: (base) => `${base}_Aenderungsprotokoll.csv`,
-  readme: () => README_NAME,
-  roCrate: () => RO_CRATE_NAME,
-  checksumList: () => MANIFEST_NAME,
-} as const satisfies Record<ExportFileKind, (base: string) => string>;
-
-/** The kinds of files in the order the export writes them (`FILE_NAME_BY_EXPORT_FILE_KIND`). */
-export const EXPORT_FILE_KINDS_IN_WRITING_ORDER = Object.keys(FILE_NAME_BY_EXPORT_FILE_KIND) as ExportFileKind[];

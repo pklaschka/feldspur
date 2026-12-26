@@ -19,6 +19,12 @@ import { z } from "zod";
 import { MONTAGE_QUALITIES, type MontageQuality } from "./montage.ts";
 import { toMilliseconds } from "./time.ts";
 
+/**
+ * How much text a context item brings (`ContextView`, `LabelledContextItem`): the same three forms as a diary entry.
+ * A source with text counts as “full”, one without as “scan”.
+ */
+export type ContextMode = DiaryEntryMode;
+
 /** Identifier of a row in the project file. `ProjectStore` assigns a UUID if none is given. */
 export const Id = z.string().min(1);
 export type Id = z.infer<typeof Id>;
@@ -187,7 +193,7 @@ export const Source = z.object({
   deviceId: Id.nullable(),
   /** Short label in the source citation: V-01, A-01, F-001, T-01. */
   label: z.string().min(1),
-  kind: SourceKind,
+  sourceKind: SourceKind,
   title: z.string().default(""),
   /** Path of the original file at import time. Originals are never changed. */
   originalPath: z.string(),
@@ -253,12 +259,12 @@ export const Decision = z.object({
   /** When it was decided (ISO, UTC). */
   at: z.iso.datetime(),
   /** Evidence that is to apply; null = position confirmed without choosing evidence. */
-  basisId: Id.nullable(),
+  placementBasisId: Id.nullable(),
   /** Kind of the chosen evidence, so the sentence still holds when the evidence has been deleted. */
-  basisKind: z.string().default(""),
+  placementBasisKind: z.string().default(""),
   reason: z.string().default(""),
   /** State at decision time: offset of each piece of evidence from the decided position. */
-  seen: z.array(z.object({ id: Id, kind: z.string(), differenceMs: z.number().int() })).default([]),
+  seen: z.array(z.object({ id: Id, evidenceKind: z.string(), differenceMs: z.number().int() })).default([]),
 });
 export type Decision = z.infer<typeof Decision>;
 
@@ -287,7 +293,7 @@ export type EvidenceClock = z.infer<typeof EvidenceClock>;
 export const TimeEvidence = z.object({
   id: Id,
   sourceId: Id,
-  kind: EvidenceKind,
+  evidenceKind: EvidenceKind,
   /**
    * Which clock the time was read from (`EvidenceClock`). Diary pages get no time evidence: their position follows from
    * the entries (`DiaryEntry.notedAtPlainDateTimeMs`), because one page can carry several times of day.
@@ -344,8 +350,8 @@ export const SyncAnchor = z.object({
 export type SyncAnchor = z.infer<typeof SyncAnchor>;
 
 /** How far a diary entry is typed up: “scan” = scan only, “short” = short form, “full” = full text. */
-export const DiaryMode = z.enum(["scan", "short", "full"]);
-export type DiaryMode = z.infer<typeof DiaryMode>;
+export const DiaryEntryMode = z.enum(["scan", "short", "full"]);
+export type DiaryEntryMode = z.infer<typeof DiaryEntryMode>;
 
 /**
  * A diary entry (= „Tagebucheintrag“). Scan pages and diary entries are two different things: a diary entry lies as one
@@ -377,7 +383,7 @@ export const DiaryEntry = z.object({
   notedAtPlainDateTimeMs: PlainDateTimeMs.nullable(),
   /** Different lookback for this entry; null = the session's default. */
   lookbackMs: z.number().int().nonnegative().nullable().default(null),
-  mode: DiaryMode.default("scan"),
+  diaryEntryMode: DiaryEntryMode.default("scan"),
   shortText: z.string().default(""),
   fullText: z.string().default(""),
   /** Chronology or context (see Role). A context entry without a frame is a text without a scan. */
@@ -399,7 +405,7 @@ export const DiaryEntry = z.object({
   /** The researcher said the entry ends on its page (= „Nein, der Eintrag endet hier“): no continuation is asked. */
   isEndConfirmed: z.boolean().default(false),
   /**
-   * It is decided how much of the entry stands as text (= „abgetippt“): its form was chosen or its text typed. `mode`
+   * It is decided how much of the entry stands as text (= „abgetippt“): its form was chosen or its text typed. `diaryEntryMode`
    * alone cannot say it, because “scan” is also the default of an entry nobody has looked at yet. Work state only: it
    * is not part of the export.
    */
@@ -420,12 +426,6 @@ export const DiaryEntryKind = z.enum([
 ]);
 export type DiaryEntryKind = z.infer<typeof DiaryEntryKind>;
 
-/** The kind of a diary entry: a margin note if it belongs to another diary entry, otherwise by its role. */
-export function getDiaryEntryKind(diaryEntry: Pick<DiaryEntry, "marginNoteOfDiaryEntryId" | "role">): DiaryEntryKind {
-  if (diaryEntry.marginNoteOfDiaryEntryId !== null) return "marginNote";
-  return diaryEntry.role === "context" ? "context" : "timed";
-}
-
 /**
  * How far a scan page can be shown turned (= „Scan um 90° drehen“), in degrees clockwise, each with the turn one more
  * press of the button gives (90° further, after 270° back to the file).
@@ -443,11 +443,6 @@ export const ROTATION_DEGREES = {
 
 /** How far a scan page is shown turned, in degrees clockwise: a key of `ROTATION_DEGREES` (0, 90, 180 or 270). */
 export type RotationDegrees = keyof typeof ROTATION_DEGREES;
-
-/** Whether a number is a turn a scan page can have (a key of `ROTATION_DEGREES`). */
-export function isRotationDegrees(degrees: number): degrees is RotationDegrees {
-  return Object.hasOwn(ROTATION_DEGREES, degrees);
-}
 
 export const RotationDegrees = z.custom<RotationDegrees>(
   (value) => typeof value === "number" && isRotationDegrees(value),
@@ -651,7 +646,7 @@ export const ExportRecord = z.object({
   files: z.array(z.string()),
   /** Length of the montage in ms. */
   durationMs: z.number().int().nonnegative(),
-  options: ExportSettings,
+  exportSettings: ExportSettings,
   fingerprint: ExportFingerprint,
   /** Montage ID of the exported state, all three blocks; empty for exports from before v0.6.0. */
   montageId: z.string().default(""),
@@ -670,3 +665,14 @@ export const ExportRecord = z.object({
   isIncomplete: z.boolean().default(false),
 });
 export type ExportRecord = z.infer<typeof ExportRecord>;
+
+/** The kind of a diary entry: a margin note if it belongs to another diary entry, otherwise by its role. */
+export function getDiaryEntryKind(diaryEntry: Pick<DiaryEntry, "marginNoteOfDiaryEntryId" | "role">): DiaryEntryKind {
+  if (diaryEntry.marginNoteOfDiaryEntryId !== null) return "marginNote";
+  return diaryEntry.role === "context" ? "context" : "timed";
+}
+
+/** Whether a number is a turn a scan page can have (a key of `ROTATION_DEGREES`). */
+export function isRotationDegrees(degrees: number): degrees is RotationDegrees {
+  return Object.hasOwn(ROTATION_DEGREES, degrees);
+}

@@ -9,16 +9,11 @@ import type { TranscriptionSubjectSearch } from "../subject.ts";
 import { SubjectLink } from "./SubjectLink.tsx";
 import styles from "./ReferenceLine.module.css";
 
-/** A muted label and, behind it, chips and whatever else belongs to them; wraps when the room is narrow. */
-export function ReferenceLine(props: { label: string; children: ReactNode }) {
-  return (
-    <div className={styles.referenceLine} role="group" aria-label={props.label}>
-      <span className={styles.label} aria-hidden="true">
-        {props.label}
-      </span>
-      {props.children}
-    </div>
-  );
+/** Properties of `MentionedBy`. */
+export interface MentionedByProps {
+  sessionView: SessionView;
+  /** The context item whose mentions are listed. */
+  context: Pick<ContextView, "mentionedBy">;
 }
 
 /** Properties of `ReferenceChip`. */
@@ -32,6 +27,18 @@ interface ReferenceChipProps {
   subjectName: string;
   /** A control at the chip's end, such as the cross that removes a reference. */
   children?: ReactNode;
+}
+
+/** A muted label and, behind it, chips and whatever else belongs to them; wraps when the room is narrow. */
+export function ReferenceLine(props: { label: string; children: ReactNode }) {
+  return (
+    <div className={styles.referenceLine} role="group" aria-label={props.label}>
+      <span className={styles.label} aria-hidden="true">
+        {props.label}
+      </span>
+      {props.children}
+    </div>
+  );
 }
 
 /**
@@ -54,13 +61,6 @@ export function ReferenceChip(props: ReferenceChipProps) {
       {children}
     </span>
   );
-}
-
-/** Properties of `MentionedBy`. */
-export interface MentionedByProps {
-  sessionView: SessionView;
-  /** The context item whose mentions are listed. */
-  context: Pick<ContextView, "mentionedBy">;
 }
 
 /**

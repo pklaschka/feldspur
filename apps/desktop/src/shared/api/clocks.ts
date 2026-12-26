@@ -40,12 +40,6 @@ export interface AnchorView {
   b: AnchorPointView;
 }
 
-/** One of the two points of an anchor: point `atMediaMs` (from the start of the file) in a source. */
-interface AnchorPointView {
-  sourceId: string;
-  atMediaMs: number;
-}
-
 /**
  * Result of “Einrasten” (snap): the best point in B for the point in A, within the search window around the previous
  * one.
@@ -84,26 +78,6 @@ export interface AnchorInput {
 }
 
 /**
- * What a device's head says about its clock. This list is the source of `DeviceClockStateKind`; the words
- * are written where the state is shown.
- */
-const DEVICE_CLOCK_STATES = {
-  /** The session's reference clock: all others are measured against it. */
-  reference: true,
-  /** The offset from the reference clock is known. */
-  synced: true,
-  /** Not synced yet, but the audio analysis suggests an offset. */
-  proposed: true,
-  /** Has a clock of its own and no offset yet. */
-  unsynced: true,
-  /** Needs no sync: a diary, notes, or only context. */
-  none: true,
-} as const satisfies Record<string, true>;
-
-/** How a device's clock stands: a key of `DEVICE_CLOCK_STATES`. */
-type DeviceClockStateKind = keyof typeof DEVICE_CLOCK_STATES;
-
-/**
  * A device's clock as the UI shows it; `getDeviceClockState()` in the renderer's `platform` reads it off the session.
  */
 export interface DeviceClockState {
@@ -123,7 +97,7 @@ export interface DeviceView {
   id: string;
   label: string;
   /** Predominant source kind, for icon and colour. */
-  kind: SourceKind;
+  sourceKind: SourceKind;
   /** The researcher who carried the device; null if nobody is named. */
   personId: string | null;
   personName: string;
@@ -189,3 +163,29 @@ export interface AnalysisRun {
   /** “Abbrechen” was asked for; it is over once the file in hand is left. */
   cancelling: boolean;
 }
+
+/** One of the two points of an anchor: point `atMediaMs` (from the start of the file) in a source. */
+interface AnchorPointView {
+  sourceId: string;
+  atMediaMs: number;
+}
+
+/**
+ * What a device's head says about its clock. This list is the source of `DeviceClockStateKind`; the words
+ * are written where the state is shown.
+ */
+const DEVICE_CLOCK_STATES = {
+  /** The session's reference clock: all others are measured against it. */
+  reference: true,
+  /** The offset from the reference clock is known. */
+  synced: true,
+  /** Not synced yet, but the audio analysis suggests an offset. */
+  proposed: true,
+  /** Has a clock of its own and no offset yet. */
+  unsynced: true,
+  /** Needs no sync: a diary, notes, or only context. */
+  none: true,
+} as const satisfies Record<string, true>;
+
+/** How a device's clock stands: a key of `DEVICE_CLOCK_STATES`. */
+type DeviceClockStateKind = keyof typeof DEVICE_CLOCK_STATES;

@@ -1,9 +1,9 @@
 /**
  * The export folder as the shared folder of all sessions: its top with the LIESMICH (readme) across all sessions, the
  * metadata (RO-Crate) and, with the originals, the copy of the project file. An export of all sessions
- * (`project-export.ts`) writes this top; the export of a single session (`export.ts`) into the same folder keeps it
- * honest: it never creates one, but renews the one that is there, or takes it away when it no longer holds. The session
- * folders themselves are written by `export.ts`.
+ * (`project-export.ts`) writes this top; the export of a single session (`session-export.ts`) into the same folder
+ * keeps it honest: it never creates one, but renews the one that is there, or takes it away when it no longer holds.
+ * The session folders themselves are written by `session-export.ts`.
  *
  * The person chose this folder, so other things may lie in it. Feldspur recognises its own top by the LIESMICH and
  * touches nothing that the LIESMICH does not speak for.
@@ -44,11 +44,21 @@ export interface ProjectFolderTopOptions {
   softwareRef?: { version: string; url: string };
 }
 
-/** Does `folder` contain the LIESMICH (readme) of an export of all sessions? */
-export const hasProjectReadme = (folder: string): boolean => findProjectReadmeHtml(folder) !== null;
+/** The state of a session's last export, if it lies in the export folder. */
+interface ExportInFolder {
+  /** Key figures of the session with the settings of the next export. */
+  methodsSummary: MethodsSessionSummary;
+  /** The session as the shared LIESMICH describes it; null if its last export is not in the folder or not current. */
+  sessionInFolder: ProjectFolder["sessions"][number] | null;
+}
 
 /** A session folder in a shared LIESMICH, as a link or as plain text; the number is one Feldspur added (#230). */
 const SESSION_FOLDER_IN_README = />(?<baseName>[^<>/]+?)(?<number> \(\d+\))?\/</g;
+
+/** Does `folder` contain the LIESMICH (readme) of an export of all sessions? */
+export function hasProjectReadme(folder: string): boolean {
+  return findProjectReadmeHtml(folder) !== null;
+}
 
 /**
  * Whether the shared LIESMICH in `folder` belongs to another project: its session folders hold exports, but none of a
@@ -103,14 +113,6 @@ export function removeProjectFolderTop(store: ProjectStore, folder: string): voi
   }
 }
 
-/** The state of a session's last export, if it lies in the export folder. */
-interface ExportInFolder {
-  /** Key figures of the session with the settings of the next export. */
-  methodsSummary: MethodsSessionSummary;
-  /** The session as the shared LIESMICH describes it; null if its last export is not in the folder or not current. */
-  sessionInFolder: ProjectFolder["sessions"][number] | null;
-}
-
 /** Whether a session's last export lies in `folder` and matches the session and the settings as they are now. */
 export function getExportInFolder(
   store: ProjectStore,
@@ -134,7 +136,7 @@ export function getExportInFolder(
           exportedAt: lastExport.exportedAt,
           files: lastExport.files,
           fileStamps: lastExport.fileStamps,
-          montageFormat: getMontageFormat(lastExport.options),
+          montageFormat: getMontageFormat(lastExport.exportSettings),
         }
       : null,
   };
@@ -158,7 +160,7 @@ export async function writeProjectFolderTop(
     store.listSessions().flatMap((session) => store.listDevices(session.id).map((device) => device.personId)),
   );
   const projectFolder: ProjectFolder = {
-    name: store.getMeta("name") || "Projekt",
+    name: store.getMeta("project_name") || "Projekt",
     dataset: getProjectDataset(store),
     researchers: store.listPersons().flatMap((person) => (usedPersonIds.has(person.id) ? [person.name] : [])),
     sessions: sessionsInFolder,
@@ -258,23 +260,14 @@ function findProjectReadmeHtml(folder: string): string | null {
  * Whether a shared LIESMICH says that the file next to it (metadata, copy of the project file) comes from the same
  * export. Without that it is the person's own, whatever its name.
  */
-const namesFile = (readmeHtml: string | null, fileName: string) =>
-  readmeHtml !== null && readmeHtml.includes(`<code>${escapeHtml(fileName)}</code>`);
+function namesFile(readmeHtml: string | null, fileName: string) {
+  return readmeHtml !== null && readmeHtml.includes(`<code>${escapeHtml(fileName)}</code>`);
+}
 
 /** Whether a shared LIESMICH names one of these session folders, as a link or as plain text. */
-const namesSessionFolder = (readmeHtml: string, folderNames: readonly string[]) =>
-  folderNames.some((folderName) => readmeHtml.includes(`>${escapeHtml(folderName)}/<`));
-
-/** The sessions with an export in `folder`, whatever state it is in, each with its last one there. */
-const getSessionsExportedInto = (
-  store: ProjectStore,
-  folder: string,
-  settings: ExportSettings,
-): { session: FieldSession; exportRecord: ExportRecord }[] =>
-  store.listSessions().flatMap((session) => {
-    const exportRecord = findLastExportRecord(store, session.id, { ...settings, exportFolder: folder });
-    return exportRecord ? [{ session, exportRecord }] : [];
-  });
+function namesSessionFolder(readmeHtml: string, folderNames: readonly string[]) {
+  return folderNames.some((folderName) => readmeHtml.includes(`>${escapeHtml(folderName)}/<`));
+}
 
 /** Folders of other sessions from earlier runs: they stay, and the LIESMICH names them without describing them. */
 function getOtherSessionFolders(
@@ -291,4 +284,16 @@ function getOtherSessionFolders(
     )
     .map(({ exportRecord }) => basename(exportRecord.folder))
     .sort();
+}
+
+/** The sessions with an export in `folder`, whatever state it is in, each with its last one there. */
+function getSessionsExportedInto(
+  store: ProjectStore,
+  folder: string,
+  settings: ExportSettings,
+): { session: FieldSession; exportRecord: ExportRecord }[] {
+  return store.listSessions().flatMap((session) => {
+    const exportRecord = findLastExportRecord(store, session.id, { ...settings, exportFolder: folder });
+    return exportRecord ? [{ session, exportRecord }] : [];
+  });
 }

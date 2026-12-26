@@ -10,7 +10,7 @@ import {
   getLabelledScan,
   getScanAndDiaryPageLabel,
   type DiaryEntry,
-  type DiaryPlacement,
+  type DiaryEntryPlacement,
   type Id,
   type MontagePlan,
   type ResolveInput,
@@ -94,8 +94,13 @@ export function createSourceDrafts(basis: SessionTranscriptEntryBasis): SessionT
   const { drafts, push } = createDraftList();
   for (const source of timelineInput.sources) {
     const placement = resolvedTimeline.placements.get(source.id);
-    const isPhoto = source.kind === "photo";
-    if (!placement || source.mainImageId || (!isPhoto && source.kind !== "audio" && source.kind !== "video")) continue;
+    const isPhoto = source.sourceKind === "photo";
+    if (
+      !placement ||
+      source.mainImageId ||
+      (!isPhoto && source.sourceKind !== "audio" && source.sourceKind !== "video")
+    )
+      continue;
     const { startPlainDateTimeMs } = placement;
     const montageMs = plan.toMontageMs(startPlainDateTimeMs, isPhoto ? source.id : undefined);
     if (montageMs === null) continue;
@@ -128,7 +133,7 @@ export function createSourceDrafts(basis: SessionTranscriptEntryBasis): SessionT
       {
         ...shared,
         kind: "start",
-        head: `${source.kind === "video" ? "Video" : "Audio"} ${source.label} beginnt`,
+        head: `${source.sourceKind === "video" ? "Video" : "Audio"} ${source.label} beginnt`,
         body: `${fileAndPerson}${continuationText}. ${timeBasisText}`,
       },
       startPlainDateTimeMs,
@@ -158,9 +163,9 @@ export function createDiaryEntryDrafts(
   });
   const marginNotesByDiaryEntryId = groupMarginNotes(diaryEntriesInReadingOrder);
   for (const diaryEntry of diaryEntriesInReadingOrder) {
-    const diaryPlacement = resolvedTimeline.diary.get(diaryEntry.id);
-    if (!diaryPlacement) continue;
-    const { notedAtPlainDateTimeMs, startPlainDateTimeMs, endPlainDateTimeMs } = diaryPlacement;
+    const diaryEntryPlacement = resolvedTimeline.diaryEntryPlacements.get(diaryEntry.id);
+    if (!diaryEntryPlacement) continue;
+    const { notedAtPlainDateTimeMs, startPlainDateTimeMs, endPlainDateTimeMs } = diaryEntryPlacement;
     const montageMs = plan.toMontageMs(notedAtPlainDateTimeMs, diaryEntry.id);
     if (montageMs === null) continue;
     // References to context items in the same paragraph, so no second time mark is needed. Resting ones are missing.
@@ -183,7 +188,7 @@ export function createDiaryEntryDrafts(
           frames.map((diaryEntryFrame) => ({ sourceId: diaryEntryFrame.sourceId, diaryEntryFrame })),
         ),
         ...(contextRefs.length ? { contextRefs } : {}),
-        ...getReferredRange(plan, diaryPlacement),
+        ...getReferredRange(plan, diaryEntryPlacement),
         origin: { kind: "diary", id: diaryEntry.id, plainDateTimeMs: notedAtPlainDateTimeMs },
       },
       notedAtPlainDateTimeMs,
@@ -289,19 +294,20 @@ function createEpisodeEntry(
 }
 
 /** Recordings that ran in an interval without an episode there. */
-const findIdleSources = (
+function findIdleSources(
   { timelineInput, resolvedTimeline }: SessionTranscriptEntryBasis,
   segment: MontageSegment,
-): Source[] =>
-  timelineInput.sources.filter((source) => {
+): Source[] {
+  return timelineInput.sources.filter((source) => {
     const placement = resolvedTimeline.placements.get(source.id);
     return (
       placement &&
-      (source.kind === "audio" || source.kind === "video") &&
+      (source.sourceKind === "audio" || source.sourceKind === "video") &&
       placement.startPlainDateTimeMs < segment.endPlainDateTimeMs &&
       placement.endPlainDateTimeMs > segment.startPlainDateTimeMs
     );
   });
+}
 
 /** “Prüfhinweis: laut um …”: when the idle recordings of an interval are loud after all; empty: never. */
 function formatLoudSpots(
@@ -327,10 +333,13 @@ function formatLoudSpots(
 }
 
 /** The name of a source's file with device and person: “C0001.MP4, Kamera Stativ, Testperson B”. */
-const formatFileAndPerson = (source: Source, getPersonName: SessionTranscriptEntryBasis["getPersonName"]) =>
-  [source.fileName, getPersonName(source)].filter(Boolean).join(", ");
+function formatFileAndPerson(source: Source, getPersonName: SessionTranscriptEntryBasis["getPersonName"]) {
+  return [source.fileName, getPersonName(source)].filter(Boolean).join(", ");
+}
 
-const formatHoursAndMinutes = (plainDateTimeMs: PlainDateTimeMs) => toPlainTimeString(plainDateTimeMs).slice(0, 5);
+function formatHoursAndMinutes(plainDateTimeMs: PlainDateTimeMs) {
+  return toPlainTimeString(plainDateTimeMs).slice(0, 5);
+}
 
 /**
  * The period a diary entry refers to, as positions in the montage (`SessionTranscriptEntry.referredRangeMontageMs`)
@@ -341,7 +350,10 @@ const formatHoursAndMinutes = (plainDateTimeMs: PlainDateTimeMs) => toPlainTimeS
  */
 function getReferredRange(
   plan: MontagePlan,
-  { startPlainDateTimeMs, endPlainDateTimeMs }: Pick<DiaryPlacement, "startPlainDateTimeMs" | "endPlainDateTimeMs">,
+  {
+    startPlainDateTimeMs,
+    endPlainDateTimeMs,
+  }: Pick<DiaryEntryPlacement, "startPlainDateTimeMs" | "endPlainDateTimeMs">,
 ): Pick<SessionTranscriptEntry, "referredRangeMontageMs" | "referredPlainDateTimeRange"> {
   const firstSegment = plan.segments[0];
   const lastSegment = plan.segments.at(-1);
@@ -358,10 +370,14 @@ function getReferredRange(
 /** The text of a diary entry as the session transcript writes it: its form, and its text if it is typed up. */
 function formatDiaryEntryText(diaryEntry: DiaryEntry): string {
   const text =
-    diaryEntry.mode === "full" ? diaryEntry.fullText : diaryEntry.mode === "short" ? diaryEntry.shortText : "";
-  const diaryModeLabel =
-    diaryEntry.mode === "full" ? "Volltext" : diaryEntry.mode === "short" ? "Kurzform" : "nur Scan";
-  return text ? `${diaryModeLabel}: ${text}` : diaryModeLabel;
+    diaryEntry.diaryEntryMode === "full"
+      ? diaryEntry.fullText
+      : diaryEntry.diaryEntryMode === "short"
+        ? diaryEntry.shortText
+        : "";
+  const diaryEntryModeLabel =
+    diaryEntry.diaryEntryMode === "full" ? "Volltext" : diaryEntry.diaryEntryMode === "short" ? "Kurzform" : "nur Scan";
+  return text ? `${diaryEntryModeLabel}: ${text}` : diaryEntryModeLabel;
 }
 
 /** Margin notes (= „Randnotizen“) by the diary entry they belong to: they have no position of their own. */

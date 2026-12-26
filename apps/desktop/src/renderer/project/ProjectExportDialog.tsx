@@ -15,8 +15,9 @@ import { Button, Dialog, Field } from "../ui/index.ts";
 import { ExportFolderControl } from "./ExportFolderControl.tsx";
 import { isSessionChoosable, ProjectExportSessionRow } from "./ProjectExportSessionRow.tsx";
 import { ProjectExportSummary } from "./ProjectExportSummary.tsx";
+import { useIsExportRunning } from "./useIsExportRunning.ts";
 import { useProjectExportDefaults } from "./useProjectExportDefaults.ts";
-import { useIsExportRunning, useStartProjectExportFunction } from "./useProjectExport.ts";
+import { useStartProjectExportFunction } from "./useStartProjectExportFunction.ts";
 import styles from "./ProjectExportDialog.module.css";
 
 /** What is wrong with the export folder on this computer; `null` where nothing is. */
@@ -121,28 +122,6 @@ export function ProjectExportDialog(props: {
   );
 }
 
-/**
- * Which sessions are exported: all that can be, until the person takes one out.
- *
- * @returns `chosenSessions`; `chooseSession(sessionId, isChosen)`; `resetChoice()`, for when the dialog closes.
- */
-function useSessionChoice(sessions: readonly SessionInProjectExportOverview[]) {
-  // Sessions the person took out (ids).
-  const [skippedSessionIds, setSkippedSessionIds] = useState<ReadonlySet<string>>(new Set());
-  return {
-    chosenSessions: sessions.filter(
-      (session) => isSessionChoosable(session) && !skippedSessionIds.has(session.sessionId),
-    ),
-    chooseSession: (sessionId: string, isChosen: boolean) =>
-      setSkippedSessionIds(
-        isChosen
-          ? new Set([...skippedSessionIds].filter((skippedSessionId) => skippedSessionId !== sessionId))
-          : new Set([...skippedSessionIds, sessionId]),
-      ),
-    resetChoice: () => setSkippedSessionIds(new Set()),
-  };
-}
-
 /** That the export deletes files the defaults no longer include, and how much; in which sessions say their rows. Nothing while it deletes nothing. */
 function DeletedFilesNote(props: { chosenSessions: readonly SessionInProjectExportOverview[] }) {
   const { i18n } = useLingui();
@@ -193,4 +172,26 @@ function ExportFolderSection(props: { exportFolder: string | null; exportFolderR
       </p>
     </section>
   );
+}
+
+/**
+ * Which sessions are exported: all that can be, until the person takes one out.
+ *
+ * @returns `chosenSessions`; `chooseSession(sessionId, isChosen)`; `resetChoice()`, for when the dialog closes.
+ */
+function useSessionChoice(sessions: readonly SessionInProjectExportOverview[]) {
+  // Sessions the person took out (ids).
+  const [skippedSessionIds, setSkippedSessionIds] = useState<ReadonlySet<string>>(new Set());
+  return {
+    chosenSessions: sessions.filter(
+      (session) => isSessionChoosable(session) && !skippedSessionIds.has(session.sessionId),
+    ),
+    chooseSession: (sessionId: string, isChosen: boolean) =>
+      setSkippedSessionIds(
+        isChosen
+          ? new Set([...skippedSessionIds].filter((skippedSessionId) => skippedSessionId !== sessionId))
+          : new Set([...skippedSessionIds, sessionId]),
+      ),
+    resetChoice: () => setSkippedSessionIds(new Set()),
+  };
 }

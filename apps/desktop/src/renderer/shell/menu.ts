@@ -15,6 +15,15 @@ import { TIMELINE_COMMANDS } from "../rooms/timeline/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../rooms/transcription/index.ts";
 import { ALL_COMMANDS, EDIT_COMMANDS, NAV_COMMANDS, ROOM_COMMANDS } from "./commands.ts";
 
+/** What choosing an entry does: run a command of the UI, or act on the typing in the focused text field. */
+export type MenuAction = { run: Command } | { edit: TextEdit };
+
+/** Makes the entries of the menu bar: a role of the system, or a command with its first key and whether it applies. */
+interface MenuEntryMaker {
+  toRoleEntry: (menuRole: MenuRole) => MenuEntry;
+  toCommandEntry: (command: Command) => MenuEntry;
+}
+
 /** Names of what the system does itself; it has no texts in our languages for them. */
 const ROLE = {
   // lingui-set comment="Entry in the application menu (menu bar), named as usual on desktop systems"
@@ -47,14 +56,17 @@ const TITLE = {
   // lingui-reset
 } as const satisfies Record<string, MessageDescriptor>;
 
+/** In a text field, these two entries act on the typing, as their keys do there. */
+const TEXT_EDIT = {
+  [EDIT_COMMANDS.undo.id]: "undo",
+  [EDIT_COMMANDS.redo.id]: "redo",
+} as const satisfies Record<string, TextEdit>;
+
 /** A line between groups of entries. */
 const SEPARATOR: MenuEntry = { kind: "separator" };
 
-/** Makes the entries of the menu bar: a role of the system, or a command with its first key and whether it applies. */
-interface MenuEntryMaker {
-  toRoleEntry: (menuRole: MenuRole) => MenuEntry;
-  toCommandEntry: (command: Command) => MenuEntry;
-}
+/** Modifier keys that keep a key from typing: with one of them, a key in a text field is no input. */
+const NON_TYPING_MODIFIERS = new Set(["Mod", "Alt"]);
 
 /**
  * Builds the application menu in the UI language: one function per menu, read top to bottom like the menu bar.
@@ -94,9 +106,6 @@ export function getAppMenus(i18n: I18n, platform: KeyPlatform, active: ReadonlyS
   ];
 }
 
-/** What choosing an entry does: run a command of the UI, or act on the typing in the focused text field. */
-export type MenuAction = { run: Command } | { edit: TextEdit };
-
 /**
  * Decides what an entry chosen in the application menu does.
  *
@@ -116,20 +125,11 @@ export function getMenuAction(id: string, focused: Element | null): MenuAction |
   return textEdit && typing ? { edit: textEdit } : { run: command };
 }
 
-/** In a text field, these two entries act on the typing, as their keys do there. */
-const TEXT_EDIT = {
-  [EDIT_COMMANDS.undo.id]: "undo",
-  [EDIT_COMMANDS.redo.id]: "redo",
-} as const satisfies Record<string, TextEdit>;
-
 /** What the command with this id does to the typing in a text field; `undefined` for every other command. */
 function getTextEdit(id: string): TextEdit | undefined {
   const textEditTable: Readonly<Record<string, TextEdit>> = TEXT_EDIT;
   return Object.hasOwn(textEditTable, id) ? textEditTable[id] : undefined;
 }
-
-/** Modifier keys that keep a key from typing: with one of them, a key in a text field is no input. */
-const NON_TYPING_MODIFIERS = new Set(["Mod", "Alt"]);
 
 /**
  * Whether the menu may show (and so on the Mac bind) this key. On macOS the menu takes every key the window did not

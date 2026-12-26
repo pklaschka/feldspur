@@ -5,13 +5,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { keepSelectAllInFields } from "../src/renderer/shell/selectAll.ts";
 
-/** What the browser sends before it selects: from the page for “Alles auswählen”, from the text under the pointer. */
-const startSelecting = (target: EventTarget) => {
-  const selectStart = new Event("selectstart", { bubbles: true, cancelable: true });
-  target.dispatchEvent(selectStart);
-  return selectStart;
-};
-
 describe("“Alles auswählen”", () => {
   let release: () => void = () => {};
   beforeEach(() => {
@@ -38,3 +31,10 @@ describe("“Alles auswählen”", () => {
     expect(startSelecting(document.querySelector("p")!.firstChild!).defaultPrevented).toBe(false);
   });
 });
+
+/** What the browser sends before it selects: from the page for “Alles auswählen”, from the text under the pointer. */
+function startSelecting(target: EventTarget) {
+  const selectStart = new Event("selectstart", { bubbles: true, cancelable: true });
+  target.dispatchEvent(selectStart);
+  return selectStart;
+}

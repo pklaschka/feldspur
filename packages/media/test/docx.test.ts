@@ -15,35 +15,6 @@ import {
   getParagraphTexts,
 } from "./docx-text.ts";
 
-/** The paragraphs from the heading “Chronologie” on. */
-async function getChronology(
-  entries: SessionTranscriptEntry[],
-  stills: Map<SessionTranscriptEntry, (Still | null)[]> = new Map(),
-): Promise<string[]> {
-  const docx = await createSessionTranscriptDocx(createFakeSessionTranscript(entries), {
-    mediaFileName: "m.mp4",
-    isMontageVideoIncluded: true,
-    stills,
-  });
-  const paragraphTexts = getParagraphTexts(getDocumentXml(docx));
-  return paragraphTexts.slice(paragraphTexts.findIndex((paragraphText) => paragraphText.startsWith("Chronologie")));
-}
-
-/** The paragraphs between the header details and the first section after them. */
-async function getTimeMarkGuide(sessionTranscript: SessionTranscript, isMontageVideoIncluded: boolean) {
-  const options = { mediaFileName: "m.mp4", isMontageVideoIncluded, stills: new Map() };
-  const paragraphTexts = getParagraphTexts(
-    getDocumentXml(await createSessionTranscriptDocx(sessionTranscript, options)),
-  );
-  const start = paragraphTexts.indexOf("So sind die Zeitmarken zu lesen");
-  const end = paragraphTexts.findIndex((paragraphText) => /^(Kontext|Chronologie)$/.test(paragraphText));
-  return {
-    guide: paragraphTexts.slice(start, end),
-    textBeforeChronology: paragraphTexts.slice(0, end).join("\n"),
-    start,
-  };
-}
-
 describe("Session transcript .docx: an f4 transcript", () => {
   it("ends each line with the time mark at which the next one begins; the first behind the beginning of the montage", async () => {
     expect(
@@ -193,7 +164,7 @@ describe("Session transcript .docx: an f4 transcript", () => {
   it("writes “Uhr” behind the times of a context item, not into what someone entered", async () => {
     const contextItem: SessionTranscriptContext = {
       key: "k",
-      position: 1,
+      contextPosition: 1,
       head: "Kontext · Plan von 10:00",
       details: " · entstanden: gegen 9:30 · notiert 10:05 · erwähnt um 10:24, 10:30",
       body: "Volltext: Treffen 10:15",
@@ -219,7 +190,7 @@ describe("Session transcript .docx: an f4 transcript", () => {
       [
         {
           key: "k",
-          position: 1,
+          contextPosition: 1,
           head: "Kontext · #00:02:00-0#",
           details: " · #00:03:00-0#",
           body: "#00:04:00-0#",
@@ -315,7 +286,7 @@ describe("Session transcript .docx: context (issue #108)", () => {
   };
   const map: SessionTranscriptContext = {
     key: "entry:karte",
-    position: 1,
+    contextPosition: 1,
     head: "Kontext · Karte 2: Standplan",
     details: " · Tagebuch T-01 · S. 3 (Testperson A) · erwähnt um 10:24",
     body: "Kurzform: Standplan\nBrunnen",
@@ -363,3 +334,32 @@ describe("Session transcript .docx: context (issue #108)", () => {
     expect(text).not.toContain("Diese Stücke");
   });
 });
+
+/** The paragraphs from the heading “Chronologie” on. */
+async function getChronology(
+  entries: SessionTranscriptEntry[],
+  stills: Map<SessionTranscriptEntry, (Still | null)[]> = new Map(),
+): Promise<string[]> {
+  const docx = await createSessionTranscriptDocx(createFakeSessionTranscript(entries), {
+    mediaFileName: "m.mp4",
+    isMontageVideoIncluded: true,
+    stills,
+  });
+  const paragraphTexts = getParagraphTexts(getDocumentXml(docx));
+  return paragraphTexts.slice(paragraphTexts.findIndex((paragraphText) => paragraphText.startsWith("Chronologie")));
+}
+
+/** The paragraphs between the header details and the first section after them. */
+async function getTimeMarkGuide(sessionTranscript: SessionTranscript, isMontageVideoIncluded: boolean) {
+  const options = { mediaFileName: "m.mp4", isMontageVideoIncluded, stills: new Map() };
+  const paragraphTexts = getParagraphTexts(
+    getDocumentXml(await createSessionTranscriptDocx(sessionTranscript, options)),
+  );
+  const start = paragraphTexts.indexOf("So sind die Zeitmarken zu lesen");
+  const end = paragraphTexts.findIndex((paragraphText) => /^(Kontext|Chronologie)$/.test(paragraphText));
+  return {
+    guide: paragraphTexts.slice(start, end),
+    textBeforeChronology: paragraphTexts.slice(0, end).join("\n"),
+    start,
+  };
+}

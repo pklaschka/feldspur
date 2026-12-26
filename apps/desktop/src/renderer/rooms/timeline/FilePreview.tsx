@@ -10,6 +10,23 @@ import { PlaybackButton } from "./PlaybackButton.tsx";
 import { useVideoAtPlayhead } from "./useVideoAtPlayhead.ts";
 import styles from "./FilePreview.module.css";
 
+/** A control that Space presses; within the lightbox these are its buttons. */
+const SPACE_PRESSED_CONTROL_SELECTOR = "button";
+
+/** How a file's picture is shown in its sidebar; `null` for a file without one (sound, a document). */
+const FILE_MEDIA_KINDS = {
+  /** A photo or an image scan, or a PDF scan of the diary: the image itself, or its first scan page. */
+  picture: "picture",
+  /** A video, at the frame under the playhead. */
+  video: "video",
+} as const satisfies Record<string, string>;
+
+/** How a file's picture is shown (`FILE_MEDIA_KINDS`). */
+type FileMediaKind = keyof typeof FILE_MEDIA_KINDS;
+
+/** How many device pixels wide the first page of a PDF scan is drawn: enough for the lightbox on a large screen. */
+const PDF_SCAN_RESOLUTION_WIDTH_PX = 1800;
+
 /**
  * The picture of a file in its sidebar (`FileInspector`): a photo or scan itself, a video at the frame under the
  * playhead, running along while the axis plays (silent; the sound comes from the axis), a sign for sound and anything
@@ -30,7 +47,7 @@ export function FilePreview({ source }: { source: SourceView }) {
         {kind !== null ? (
           <FileMedia source={source} fileMediaKind={kind} offersRetry={false} />
         ) : (
-          <Icon name={source.kind === "audio" ? "mic" : "file"} />
+          <Icon name={source.sourceKind === "audio" ? "mic" : "file"} />
         )}
       </div>
       {kind !== null && (
@@ -65,44 +82,6 @@ export function FilePreview({ source }: { source: SourceView }) {
     </div>
   );
 }
-
-/** A control that Space presses; within the lightbox these are its buttons. */
-const SPACE_PRESSED_CONTROL_SELECTOR = "button";
-
-/**
- * The keydown handler of the lightbox of a video: Space starts or stops playing, as on the axis (Zuri, 21.12.2026).
- * An open dialog holds the commands' keys (`commands/binding.ts`), so the lightbox hands the key over. A focused
- * button keeps Space: the cross closes, and on “Abspielen” the room has played already
- * (`togglePlaybackOnSpaceKeyDown`, which prevents the default).
- */
-function togglePlaybackOnSpaceKeyDownInLightbox(event: KeyboardEvent<HTMLDialogElement>): void {
-  const hasModifier = event.ctrlKey || event.metaKey || event.altKey || event.shiftKey;
-  if (event.key !== " " || hasModifier || event.repeat || event.defaultPrevented) return;
-  if ((event.target as HTMLElement).closest(SPACE_PRESSED_CONTROL_SELECTOR)) return;
-  event.preventDefault();
-  runCommand(TIMELINE_COMMANDS.togglePlayback);
-}
-
-/** How a file's picture is shown in its sidebar; `null` for a file without one (sound, a document). */
-const FILE_MEDIA_KINDS = {
-  /** A photo or an image scan, or a PDF scan of the diary: the image itself, or its first scan page. */
-  picture: "picture",
-  /** A video, at the frame under the playhead. */
-  video: "video",
-} as const satisfies Record<string, string>;
-
-/** How a file's picture is shown (`FILE_MEDIA_KINDS`). */
-type FileMediaKind = keyof typeof FILE_MEDIA_KINDS;
-
-/** How the picture of a file is shown in its sidebar; `null` when it has none. */
-function getFileMediaKind(source: SourceView): FileMediaKind | null {
-  if (source.isPDF) return source.kind === "diary" ? "picture" : null;
-  if (source.previewable) return "picture";
-  return source.kind === "video" ? "video" : null;
-}
-
-/** How many device pixels wide the first page of a PDF scan is drawn: enough for the lightbox on a large screen. */
-const PDF_SCAN_RESOLUTION_WIDTH_PX = 1800;
 
 /**
  * The photo or scan as an image, a PDF scan's first page drawn into a canvas, or the video in step with the playhead.
@@ -144,5 +123,26 @@ function FileMedia({
   return <video ref={video} src={mediaAddress} preload="metadata" muted playsInline />;
 }
 
+/**
+ * The keydown handler of the lightbox of a video: Space starts or stops playing, as on the axis (Zuri, 21.12.2026).
+ * An open dialog holds the commands' keys (`commands/binding.ts`), so the lightbox hands the key over. A focused
+ * button keeps Space: the cross closes, and on “Abspielen” the room has played already
+ * (`togglePlaybackOnSpaceKeyDown`, which prevents the default).
+ */
+function togglePlaybackOnSpaceKeyDownInLightbox(event: KeyboardEvent<HTMLDialogElement>): void {
+  const hasModifier = event.ctrlKey || event.metaKey || event.altKey || event.shiftKey;
+  if (event.key !== " " || hasModifier || event.repeat || event.defaultPrevented) return;
+  if ((event.target as HTMLElement).closest(SPACE_PRESSED_CONTROL_SELECTOR)) return;
+  event.preventDefault();
+  runCommand(TIMELINE_COMMANDS.togglePlayback);
+}
+
+/** How the picture of a file is shown in its sidebar; `null` when it has none. */
+function getFileMediaKind(source: SourceView): FileMediaKind | null {
+  if (source.isPDF) return source.sourceKind === "diary" ? "picture" : null;
+  if (source.previewable) return "picture";
+  return source.sourceKind === "video" ? "video" : null;
+}
+
 /** The picture keeps its proportions by itself (`object-fit`); the lightbox reads them from it. */
-const onMeasuredNoOp = () => {};
+function onMeasuredNoOp() {}

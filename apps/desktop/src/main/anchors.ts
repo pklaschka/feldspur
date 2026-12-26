@@ -10,6 +10,14 @@ import { PRECISION_UNCERTAINTY_MS, type AnchorInput } from "../shared/api.ts";
 import { defineErrors, type ErrorsOf, defineInputError, defineStateError } from "@feldspur/core/errors";
 import { parseMediaPosition } from "./typed-times.ts";
 
+/** A suggestion as weighed by the bulk acceptance. */
+export interface ProposalPick {
+  id: Id;
+  /** null = source without a device; then the suggestion counts on its own. */
+  deviceId: Id | null;
+  confidence: number | null;
+}
+
 const E = defineErrors("main/anchors", {
   anchorSameSource: defineInputError(),
   anchorOtherSession: defineStateError(),
@@ -18,6 +26,27 @@ const E = defineErrors("main/anchors", {
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type AnchorsErrors = ErrorsOf<typeof E>;
+
+/**
+ * Accept several suggestions at once: per device the most confident one, after which all further suggestions for these
+ * devices are settled. Returns the number of accepted suggestions.
+ */
+export function confirmAnchors(store: ProjectStore, sessionId: Id, anchorIds: Id[]): number {
+  const pickedAnchorIds = findProposalsToConfirm(store, sessionId, anchorIds);
+  store.transaction(() => {
+    const syncedDeviceIds = new Set<Id>();
+    for (const anchorId of pickedAnchorIds) {
+      store.confirmAnchor(anchorId);
+      const deviceId = store.getSource(store.getAnchor(anchorId).b.sourceId).deviceId;
+      if (deviceId) syncedDeviceIds.add(deviceId);
+    }
+    for (const otherAnchor of store.listAnchors(sessionId)) {
+      const deviceId = otherAnchor.proposed ? store.getSource(otherAnchor.b.sourceId).deviceId : null;
+      if (deviceId && syncedDeviceIds.has(deviceId)) store.deleteAnchor(otherAnchor.id);
+    }
+  });
+  return pickedAnchorIds.length;
+}
 
 /** “This point in A is the same moment as this point in B.” */
 export function addManualAnchor(store: ProjectStore, input: AnchorInput): Id {
@@ -31,7 +60,7 @@ export function addManualAnchor(store: ProjectStore, input: AnchorInput): Id {
     [sourceA, aAtMediaMs],
     [sourceB, bAtMediaMs],
   ] as const) {
-    if (source.kind === "diary") throw E.diaryTimeFromNote();
+    if (source.sourceKind === "diary") throw E.diaryTimeFromNote();
     if (source.durationMs !== null && atMediaMs > source.durationMs) throw E.positionPastEndOf({ label: source.label });
   }
   store.addAnchor({
@@ -68,14 +97,6 @@ export function replaceAnchor(store: ProjectStore, anchorId: Id, input: AnchorIn
   });
 }
 
-/** A suggestion as weighed by the bulk acceptance. */
-export interface ProposalPick {
-  id: Id;
-  /** null = source without a device; then the suggestion counts on its own. */
-  deviceId: Id | null;
-  confidence: number | null;
-}
-
 /**
  * Per device only the suggestion with the highest confidence; the others are settled with it. On a tie, the first one
  * named wins. Devices in the order of the input.
@@ -103,25 +124,4 @@ export function findProposalsToConfirm(store: ProjectStore, sessionId: Id, ancho
       confidence: anchor.confidence,
     })),
   );
-}
-
-/**
- * Accept several suggestions at once: per device the most confident one, after which all further suggestions for these
- * devices are settled. Returns the number of accepted suggestions.
- */
-export function confirmAnchors(store: ProjectStore, sessionId: Id, anchorIds: Id[]): number {
-  const pickedAnchorIds = findProposalsToConfirm(store, sessionId, anchorIds);
-  store.transaction(() => {
-    const syncedDeviceIds = new Set<Id>();
-    for (const anchorId of pickedAnchorIds) {
-      store.confirmAnchor(anchorId);
-      const deviceId = store.getSource(store.getAnchor(anchorId).b.sourceId).deviceId;
-      if (deviceId) syncedDeviceIds.add(deviceId);
-    }
-    for (const otherAnchor of store.listAnchors(sessionId)) {
-      const deviceId = otherAnchor.proposed ? store.getSource(otherAnchor.b.sourceId).deviceId : null;
-      if (deviceId && syncedDeviceIds.has(deviceId)) store.deleteAnchor(otherAnchor.id);
-    }
-  });
-  return pickedAnchorIds.length;
 }

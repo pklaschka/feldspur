@@ -14,27 +14,6 @@ import {
 } from "../src/renderer/rooms/timeline/diary/pageNumbering.ts";
 import type { ScanPageView } from "../src/shared/api.ts";
 
-/** A scan page of one scan as the session's view has it. */
-const createScanPage = (
-  scanPageIndex: number,
-  ownDiaryPageLabel: string | null,
-  isScanSpread: boolean,
-): ScanPageView => ({
-  sourceId: "t2",
-  scanPageIndex,
-  diaryPageLabel: null,
-  ownDiaryPageLabel,
-  isScanSpread,
-  rotationDegrees: 0,
-  hasNoDiaryEntry: false,
-  diaryEntryIds: [],
-  continuedDiaryEntryIds: [],
-  state: "open",
-});
-
-const getLabels = (rows: Parameters<typeof getCountedRows>[0]) =>
-  getCountedRows(rows).map((countedRow) => countedRow.diaryPageLabel);
-
 describe("page numbering sheet", () => {
   it("opens with the labels entered and enters a double page only where counting alone would say otherwise", () => {
     // Given: “2–3”, then two pages counted on as double pages, then a single page counted on, then “A1”
@@ -126,3 +105,23 @@ describe("page numbering sheet", () => {
     },
   );
 });
+
+/** A scan page of one scan as the session's view has it. */
+function createScanPage(scanPageIndex: number, ownDiaryPageLabel: string | null, isScanSpread: boolean): ScanPageView {
+  return {
+    sourceId: "t2",
+    scanPageIndex,
+    diaryPageLabel: null,
+    ownDiaryPageLabel,
+    isScanSpread,
+    rotationDegrees: 0,
+    hasNoDiaryEntry: false,
+    diaryEntryIds: [],
+    continuedDiaryEntryIds: [],
+    state: "open",
+  };
+}
+
+function getLabels(rows: Parameters<typeof getCountedRows>[0]) {
+  return getCountedRows(rows).map((countedRow) => countedRow.diaryPageLabel);
+}

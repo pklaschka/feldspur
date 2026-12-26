@@ -9,13 +9,6 @@ import { PROBE_TIMEOUT_MS, runTool } from "./process.ts";
 import { getPictureScale } from "./montage-size.ts";
 import { log } from "./log.ts";
 
-/**
- * Upper limit of the image bit rate (kbit/s) at 1280 × 720 and 25 frames/s, where an encoder needs one. It only applies
- * to very busy images (moving water, leaves in the wind); with 3000 kbit/s such images broke into blocks (issue #252).
- * In other formats it grows or shrinks like the image (`getMaxVideoKbps`).
- */
-const MAX_VIDEO_KBPS = 8000;
-
 /** What a quality level asks of each encoder. */
 interface EncoderQuality {
   /** libx264 `-crf`: lower is better. */
@@ -31,6 +24,13 @@ interface EncoderQuality {
   /** MPEG-4 `-q:v`: lower is better. */
   mpeg4Quantizer: string;
 }
+
+/**
+ * Upper limit of the image bit rate (kbit/s) at 1280 × 720 and 25 frames/s, where an encoder needs one. It only applies
+ * to very busy images (moving water, leaves in the wind); with 3000 kbit/s such images broke into blocks (issue #252).
+ * In other formats it grows or shrinks like the image (`getMaxVideoKbps`).
+ */
+const MAX_VIDEO_KBPS = 8000;
 
 /**
  * The quality levels of the montage video per encoder. The balanced one is measured for all of them on calm, medium and

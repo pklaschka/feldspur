@@ -9,21 +9,6 @@ const HTML_ENTITY_BY_CHARACTER: Record<string, string> = {
   '"': "&quot;",
   "'": "&#39;",
 };
-/** Text as it may stand in the page and in a quoted attribute. */
-export const escapeHtml = (text: string) =>
-  text.replace(/[&<>"']/g, (character) => HTML_ENTITY_BY_CHARACTER[character]!);
-/**
- * The attributes of an element whose explanation names keys: the plain `title`, and beside it which words are keys.
- * An explanation without keys needs only a `title`.
- */
-export const formatKeyTooltipAttributes = (text: KeyTooltip["text"], ...parts: KeyTooltip["tooltipParts"]) =>
-  `title="${escapeHtml(text)}" data-tooltip-parts="${escapeHtml(JSON.stringify(parts))}"`;
-
-/** Video time like “1:02:03”. */
-export function formatVideoTime(montageMs: number): string {
-  const totalSeconds = Math.floor(montageMs / SECOND_DURATION_MS);
-  return `${Math.floor(totalSeconds / 3600)}:${padTwoDigits(Math.floor(totalSeconds / 60) % 60)}:${padTwoDigits(totalSeconds % 60)}`;
-}
 
 /**
  * Icons of the line kinds as SVG paths on a 16 grid. The keys are partly `SessionTranscriptEntry.kind`
@@ -40,14 +25,37 @@ export const ICON: Record<string, string> = {
   card: "M4 8h.01M8 8h.01M12 8h.01",
   end: "M4 3v10M4 3.3h8v5H4",
 };
-/** The icon of a line kind (`ICON`), as wide as the text beside it is high. */
-export const formatIconSvg = (kind: string) =>
-  `<svg class="svg-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="${ICON[kind]}"/></svg>`;
-/** A drawing on the 16 grid as an icon; `className` only where the script or a rule must find this one. */
-export const formatSvg = (path: string, className = "svg-icon") =>
-  `<svg class="${className}" viewBox="0 0 16 16" aria-hidden="true"><path d="${path}"/></svg>`;
-
-const padTwoDigits = (value: number) => String(value).padStart(2, "0");
 
 /** The “✕” that closes a dialog or the column “Kontext”. */
 export const CLOSE_ICON = formatSvg("m4 4 8 8M12 4l-8 8");
+
+/** Text as it may stand in the page and in a quoted attribute. */
+export function escapeHtml(text: string) {
+  return text.replace(/[&<>"']/g, (character) => HTML_ENTITY_BY_CHARACTER[character]!);
+}
+/**
+ * The attributes of an element whose explanation names keys: the plain `title`, and beside it which words are keys.
+ * An explanation without keys needs only a `title`.
+ */
+export function formatKeyTooltipAttributes(text: KeyTooltip["text"], ...parts: KeyTooltip["tooltipParts"]) {
+  return `title="${escapeHtml(text)}" data-tooltip-parts="${escapeHtml(JSON.stringify(parts))}"`;
+}
+
+/** Video time like “1:02:03”. */
+export function formatVideoTime(montageMs: number): string {
+  const totalSeconds = Math.floor(montageMs / SECOND_DURATION_MS);
+  return `${Math.floor(totalSeconds / 3600)}:${padTwoDigits(Math.floor(totalSeconds / 60) % 60)}:${padTwoDigits(totalSeconds % 60)}`;
+}
+
+/** The icon of a line kind (`ICON`), as wide as the text beside it is high. */
+export function formatIconSvg(kind: string) {
+  return `<svg class="svg-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="${ICON[kind]}"/></svg>`;
+}
+/** A drawing on the 16 grid as an icon; `className` only where the script or a rule must find this one. */
+export function formatSvg(path: string, className = "svg-icon") {
+  return `<svg class="${className}" viewBox="0 0 16 16" aria-hidden="true"><path d="${path}"/></svg>`;
+}
+
+function padTwoDigits(value: number) {
+  return String(value).padStart(2, "0");
+}

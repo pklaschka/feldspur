@@ -10,30 +10,6 @@ import { interact, mount } from "./ui-render.tsx";
 let unmountField = () => {};
 afterEach(() => unmountField());
 
-async function mountField(savedText: string, save: (text: string) => Promise<unknown>) {
-  const { host, update, unmount } = await mount(<DraftField savedText={savedText} save={save} />);
-  unmountField = unmount;
-  const [typeOnButton, saveButton] = host.querySelectorAll("button");
-  return {
-    getDraft: () => host.querySelector("output")!.textContent,
-    typeOn: () => interact(() => typeOnButton!.click()),
-    save: () => interact(() => saveButton!.click()),
-    showSavedText: (nextSavedText: string) => update(<DraftField savedText={nextSavedText} save={save} />),
-  };
-}
-
-/** A field with the hook, saving its text on “Save”. */
-function DraftField(props: { savedText: string; save: (text: string) => Promise<unknown> }) {
-  const [draft, changeDraft, , saveOnce] = useDraft(props.savedText);
-  return (
-    <>
-      <output>{draft}</output>
-      <button onClick={() => changeDraft(`${draft}!`)}>Type on</button>
-      <button onClick={() => saveOnce(draft, () => props.save(draft))}>Save</button>
-    </>
-  );
-}
-
 describe("the draft of a field", () => {
   it("is saved once while the save is on its way", async () => {
     const save = vi.fn(() => new Promise(() => {}));
@@ -78,3 +54,27 @@ describe("the draft of a field", () => {
     expect(field.getDraft()).toBe("Lageplan!");
   });
 });
+
+/** A field with the hook, saving its text on “Save”. */
+function DraftField(props: { savedText: string; save: (text: string) => Promise<unknown> }) {
+  const [draft, changeDraft, , saveOnce] = useDraft(props.savedText);
+  return (
+    <>
+      <output>{draft}</output>
+      <button onClick={() => changeDraft(`${draft}!`)}>Type on</button>
+      <button onClick={() => saveOnce(draft, () => props.save(draft))}>Save</button>
+    </>
+  );
+}
+
+async function mountField(savedText: string, save: (text: string) => Promise<unknown>) {
+  const { host, update, unmount } = await mount(<DraftField savedText={savedText} save={save} />);
+  unmountField = unmount;
+  const [typeOnButton, saveButton] = host.querySelectorAll("button");
+  return {
+    getDraft: () => host.querySelector("output")!.textContent,
+    typeOn: () => interact(() => typeOnButton!.click()),
+    save: () => interact(() => saveButton!.click()),
+    showSavedText: (nextSavedText: string) => update(<DraftField savedText={nextSavedText} save={save} />),
+  };
+}

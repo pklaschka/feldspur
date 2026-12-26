@@ -9,6 +9,35 @@ import { normalizeForComparing, splitNormalizedWords } from "../platform/index.t
 import { parsePlainTimeStringRange } from "./searchQuery.ts";
 import type { JumpTargetKind, JumpTargetSearch } from "./jumpTarget.ts";
 
+/** Something that can be found, and at the same time a hit: what all hits have, and what its kind points at. */
+export type Hit = { [K in JumpTargetKind]: HitBase & { kind: K } & PointsAt[K] }[JumpTargetKind];
+
+/** The few words the entries need in the UI language; the dialog passes them from the catalog. */
+export interface SearchWords {
+  /** The language these words are in; the index is rebuilt when it changes. */
+  language: string;
+  /** In place of the text of a diary entry that has none yet. */
+  untyped: string;
+  /** Appended to a work note that is ticked off. */
+  done: string;
+  /** Short name of an episode. */
+  episode: (episodeNumber: number) => string;
+}
+
+/**
+ * Everything in a session that can be found, in the order of the time of day; entries without one come last.
+ * Built by `indexSession`, searched by `search`.
+ */
+export type SearchIndex = readonly SearchEntry[];
+
+/** The hits of one session. */
+export interface HitGroup {
+  sessionId: string;
+  hits: Hit[];
+  /** All matches in this session, also those beyond the limit. */
+  total: number;
+}
+
 /** What every hit has, whatever it points at. */
 interface HitBase {
   /**
@@ -44,23 +73,8 @@ interface PointsAt {
   episode: { episode: number };
 }
 
-/** Something that can be found, and at the same time a hit: what all hits have, and what its kind points at. */
-export type Hit = { [K in JumpTargetKind]: HitBase & { kind: K } & PointsAt[K] }[JumpTargetKind];
-
 /** A hit of one kind. */
 type HitOf<K extends JumpTargetKind> = Extract<Hit, { kind: K }>;
-
-/** The few words the entries need in the UI language; the dialog passes them from the catalog. */
-export interface SearchWords {
-  /** The language these words are in; the index is rebuilt when it changes. */
-  language: string;
-  /** In place of the text of a diary entry that has none yet. */
-  untyped: string;
-  /** Appended to a work note that is ticked off. */
-  done: string;
-  /** Short name of an episode. */
-  episode: (episodeNumber: number) => string;
-}
 
 /** A findable entry together with what a query is compared against. */
 interface SearchEntry {
@@ -76,22 +90,12 @@ interface SearchEntry {
   endPlainTimeString: string | null;
 }
 
-/**
- * Everything in a session that can be found, in the order of the time of day; entries without one come last.
- * Built by `indexSession`, searched by `search`.
- */
-export type SearchIndex = readonly SearchEntry[];
-
 /** What the finders share: the sources' short names and start times by id, and the words in the UI language. */
 interface Lookup {
   labelBySourceId: ReadonlyMap<string, string>;
   startBySourceId: ReadonlyMap<string, PlainDateTimeMs | null>;
   searchWords: SearchWords;
 }
-
-/** Whether “Transkription” has a sheet for the image: a photo, or an image kept as context, but no diary scan. */
-const isDescribable = (sessionView: SessionView, image: SessionView["sources"][number]) =>
-  image.kind === "photo" || sessionView.context.some((context) => context.sourceId === image.id);
 
 /** Per kind, how its entries are read out of a session's view. A new kind of jump target needs its finder here. */
 const HIT_FINDERS: { [K in JumpTargetKind]: (sessionView: SessionView, lookup: Lookup) => HitOf<K>[] } = {
@@ -127,7 +131,7 @@ const HIT_FINDERS: { [K in JumpTargetKind]: (sessionView: SessionView, lookup: L
       label: diaryEntry.label,
       text: [diaryEntry.shortText, diaryEntry.fullText].filter(Boolean).join(" · ") || searchWords.untyped,
     })),
-  // What a position rests on is not searched: it arrives as a kind (`basisKind`), and its sentence differs per
+  // What a position rests on is not searched: it arrives as a kind (`placementBasisKind`), and its sentence differs per
   // language.
   source: (sessionView) =>
     sessionView.sources.map((source) => ({
@@ -234,15 +238,8 @@ export function toJumpTargetSearch(hit: Hit): JumpTargetSearch {
  * The jump target a hit points at in the room “Vorschau”, which knows places only by their session time. A hit without
  * one (a file without a time) names none: the preview then opens where it was last seen.
  */
-export const toPreviewSearch = ({ plainDateTimeMs }: Hit): JumpTargetSearch =>
-  plainDateTimeMs === null ? {} : { plainDateTimeMs };
-
-/** The hits of one session. */
-export interface HitGroup {
-  sessionId: string;
-  hits: Hit[];
-  /** All matches in this session, also those beyond the limit. */
-  total: number;
+export function toPreviewSearch({ plainDateTimeMs }: Hit): JumpTargetSearch {
+  return plainDateTimeMs === null ? {} : { plainDateTimeMs };
 }
 
 /**
@@ -269,6 +266,11 @@ export function searchSessions(
     hitGroups.push({ sessionId: session.id, hits: sessionHits.hits, total: sessionHits.total });
   }
   return { groups: hitGroups, total };
+}
+
+/** Whether “Transkription” has a sheet for the image: a photo, or an image kept as context, but no diary scan. */
+function isDescribable(sessionView: SessionView, image: SessionView["sources"][number]) {
+  return image.sourceKind === "photo" || sessionView.context.some((context) => context.sourceId === image.id);
 }
 
 /**

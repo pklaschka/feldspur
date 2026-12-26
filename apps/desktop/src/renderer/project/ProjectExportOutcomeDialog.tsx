@@ -14,9 +14,14 @@ import { usePlatform } from "../platform/index.ts";
 import { Button, Dialog, Note } from "../ui/index.ts";
 import { ProjectExportOutcomeRow } from "./ProjectExportOutcomeRow.tsx";
 import { getProjectExportOutcomeTitle, isNotBegun } from "./projectExportTexts.ts";
-import { useIsExportRunning, useProjectExportOutcome, useStartProjectExportFunction } from "./useProjectExport.ts";
+import { useIsExportRunning } from "./useIsExportRunning.ts";
 import { useProjectExportDefaults } from "./useProjectExportDefaults.ts";
+import { useProjectExportOutcome } from "./useProjectExportOutcome.ts";
+import { useStartProjectExportFunction } from "./useStartProjectExportFunction.ts";
 import styles from "./ProjectExportOutcomeDialog.module.css";
+
+/** Start of the name of the readme among the files the export wrote on top of the sessions' folders. */
+const README_NAME_START = "LIESMICH";
 
 /**
  * Shows itself as soon as an export of all sessions has ended and until it is closed; then the main process forgets how
@@ -85,25 +90,6 @@ function OutcomeDialog(props: { open: boolean; projectExportOutcome: ProjectExpo
       <FolderLinksNotes folderLinks={folderLinks} />
     </Dialog>
   );
-}
-
-/** The ways into the folder. What fails there is said in the dialog, since messages wait while a dialog is open. */
-function useFolderLinks() {
-  const platform = usePlatform();
-  const showFolderMutation = useMutation({ mutationFn: () => platform.showProjectExportFolder() });
-  const openReadmeMutation = useMutation({ mutationFn: () => platform.openProjectReadme() });
-  const showPathToFixMutation = useMutation({ mutationFn: () => platform.showPathToFix(null) });
-  return {
-    showFolder: () => showFolderMutation.mutate(),
-    openReadme: () => openReadmeMutation.mutate(),
-    /** Shows what is in the way of the export in the file manager, marked in its folder. */
-    showPathToFix: () => showPathToFixMutation.mutate(),
-    /** “LIESMICH öffnen” found no file: it was moved or deleted since the export. */
-    isReadmeMissing: openReadmeMutation.data === false,
-    /** “Ordner zeigen” or “Im Ordner zeigen” opened no folder: it was moved or deleted since the export. */
-    isFolderMissing: showFolderMutation.data === false || showPathToFixMutation.data === false,
-    error: showFolderMutation.error ?? openReadmeMutation.error ?? showPathToFixMutation.error,
-  };
 }
 
 /** What did not work with the ways into the folder; nothing while all did. */
@@ -204,12 +190,6 @@ function OutcomeActions(props: {
   );
 }
 
-/** Start of the name of the readme among the files the export wrote on top of the sessions' folders. */
-const README_NAME_START = "LIESMICH";
-/** Whether this export wrote the readme that describes all sessions. */
-const isReadmeWritten = ({ files }: ProjectExportOutcome) =>
-  files.some((fileName) => fileName.startsWith(README_NAME_START));
-
 /** What stands below the sessions about the readme they share; nothing where the folder's error says it already. */
 function ReadmeNote(props: { projectExportOutcome: ProjectExportOutcome }) {
   const { projectExportOutcome } = props;
@@ -224,4 +204,28 @@ function ReadmeNote(props: { projectExportOutcome: ProjectExportOutcome }) {
       )}
     </p>
   );
+}
+
+/** The ways into the folder. What fails there is said in the dialog, since messages wait while a dialog is open. */
+function useFolderLinks() {
+  const platform = usePlatform();
+  const showFolderMutation = useMutation({ mutationFn: () => platform.showProjectExportFolder() });
+  const openReadmeMutation = useMutation({ mutationFn: () => platform.openProjectReadme() });
+  const showPathToFixMutation = useMutation({ mutationFn: () => platform.showPathToFix(null) });
+  return {
+    showFolder: () => showFolderMutation.mutate(),
+    openReadme: () => openReadmeMutation.mutate(),
+    /** Shows what is in the way of the export in the file manager, marked in its folder. */
+    showPathToFix: () => showPathToFixMutation.mutate(),
+    /** “LIESMICH öffnen” found no file: it was moved or deleted since the export. */
+    isReadmeMissing: openReadmeMutation.data === false,
+    /** “Ordner zeigen” or “Im Ordner zeigen” opened no folder: it was moved or deleted since the export. */
+    isFolderMissing: showFolderMutation.data === false || showPathToFixMutation.data === false,
+    error: showFolderMutation.error ?? openReadmeMutation.error ?? showPathToFixMutation.error,
+  };
+}
+
+/** Whether this export wrote the readme that describes all sessions. */
+function isReadmeWritten({ files }: ProjectExportOutcome) {
+  return files.some((fileName) => fileName.startsWith(README_NAME_START));
 }

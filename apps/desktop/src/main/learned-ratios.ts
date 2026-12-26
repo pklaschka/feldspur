@@ -54,9 +54,6 @@ export function learnRatio(learnedEstimate: LearnedEstimate, montageVideoKind: s
   );
 }
 
-const getRatioFilePath = (learnedEstimate: LearnedEstimate) =>
-  join(app.getPath("userData"), RATIO_FILE_NAMES[learnedEstimate]);
-
 /**
  * The kept ratios per kind of montage video, most recent last; empty if the file is missing or unreadable.
  *
@@ -81,4 +78,10 @@ function getStoredRatiosByMontageVideoKind(learnedEstimate: LearnedEstimate): Re
   }
 }
 
-const isRatio = (value: unknown): value is number => typeof value === "number" && value > 0;
+function getRatioFilePath(learnedEstimate: LearnedEstimate) {
+  return join(app.getPath("userData"), RATIO_FILE_NAMES[learnedEstimate]);
+}
+
+function isRatio(value: unknown): value is number {
+  return typeof value === "number" && value > 0;
+}

@@ -28,8 +28,6 @@ const SETTINGS: ExportSettings = {
   videoFps: 25,
   videoQuality: "balanced",
 };
-const getPlainDateTimeMsAt = (hours: number, minutes: number, seconds = 0) =>
-  Date.UTC(2026, 8, 14, hours, minutes, seconds);
 
 describe("Context in the session transcript (issue #108)", () => {
   let folder: string;
@@ -49,7 +47,7 @@ describe("Context in the session transcript (issue #108)", () => {
     const diary = store.addDevice({ sessionId, label: "Tagebuch", personId: person.id });
     const fakeSha256 = (seedNumber: number) => String(seedNumber).repeat(64).slice(0, 64);
     const addTestSource = (
-      kind: "audio" | "photo" | "diary" | "note",
+      sourceKind: "audio" | "photo" | "diary" | "note",
       deviceId: string,
       fileName: string,
       seedNumber: number,
@@ -58,7 +56,7 @@ describe("Context in the session transcript (issue #108)", () => {
       store.addSource({
         sessionId,
         deviceId,
-        kind,
+        sourceKind,
         originalPath: join(folder, fileName),
         fileName,
         sizeBytes: 1,
@@ -72,7 +70,7 @@ describe("Context in the session transcript (issue #108)", () => {
     const note = addTestSource("note", diary.id, "zusammenfassung.txt", 4);
     store.addEvidence({
       sourceId: audio,
-      kind: "metadata",
+      evidenceKind: "metadata",
       clock: "device",
       plainDateTimeMs: getPlainDateTimeMsAt(10, 15),
       uncertaintyMs: 1000,
@@ -80,7 +78,7 @@ describe("Context in the session transcript (issue #108)", () => {
     });
     store.addEvidence({
       sourceId: photo,
-      kind: "metadata",
+      evidenceKind: "metadata",
       clock: "device",
       plainDateTimeMs: getPlainDateTimeMsAt(9, 41, 12),
       uncertaintyMs: 1000,
@@ -90,7 +88,7 @@ describe("Context in the session transcript (issue #108)", () => {
       sessionId,
       frames: [{ sourceId: page, scanPageIndex: 0, x: 0, y: 0, width: 1, height: 0.4 }],
       notedAtPlainDateTimeMs: null,
-      mode: "short",
+      diaryEntryMode: "short",
       shortText: "Standplan",
       role: "context",
       title: "Karte 2: Standplan",
@@ -101,7 +99,7 @@ describe("Context in the session transcript (issue #108)", () => {
       sessionId,
       frames: [{ sourceId: page, scanPageIndex: 0, x: 0, y: 0.5, width: 1, height: 0.5 }],
       notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 24),
-      mode: "short",
+      diaryEntryMode: "short",
       shortText: "Streit am Käsestand",
     }).id;
     ids = { audio, photo, page, note, d1 };
@@ -126,8 +124,8 @@ describe("Context in the session transcript (issue #108)", () => {
       body: "Kurzform: Standplan",
     });
     expect(sessionTranscript.entries.some((entry) => formatEntryText(entry).includes("Karte 2"))).toBe(true);
-    const diary = sessionTranscript.entries.find((entry) => entry.kind === "diary")!;
-    expect(diary.body).toBe("Kurzform: Streit am Käsestand → Kontext: Karte 2: Standplan");
+    const diaryEntry = sessionTranscript.entries.find((entry) => entry.kind === "diary")!;
+    expect(diaryEntry.body).toBe("Kurzform: Streit am Käsestand → Kontext: Karte 2: Standplan");
     expect(sessionTranscript.header.contextCount).toBe(1);
   });
 
@@ -227,3 +225,7 @@ describe("Context in the session transcript (issue #108)", () => {
     expect(createSessionTranscript(store, sessionId).header.montageVideoId).toBe(before);
   });
 });
+
+function getPlainDateTimeMsAt(hours: number, minutes: number, seconds = 0) {
+  return Date.UTC(2026, 8, 14, hours, minutes, seconds);
+}

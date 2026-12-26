@@ -8,7 +8,6 @@ const ep: EpisodeResult = {
   episodes: [{ index: 1, startPlainDateTimeMs: 600 * MIN, endPlainDateTimeMs: 630 * MIN, sourceIds: ["a"] }],
   gaps: [{ startPlainDateTimeMs: 630 * MIN, endPlainDateTimeMs: 640 * MIN, sourceIds: ["foto"], diaryEntryIds: [] }],
 };
-const getItemPlainDateTimeMs = () => 640 * MIN;
 
 describe("tail after the last event", () => {
   it("lets the real-time video end one minute after the last photo", () => {
@@ -62,3 +61,7 @@ describe("tail after the last event", () => {
     expect(planMontage(ep, getItemPlainDateTimeMs).durationMs).toBe(40 * MIN);
   });
 });
+
+function getItemPlainDateTimeMs() {
+  return 640 * MIN;
+}

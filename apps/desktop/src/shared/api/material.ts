@@ -25,12 +25,7 @@ import type { EvidenceClock, EvidenceKind, Role } from "@feldspur/core/model";
 import type { FileState, ScanProgress } from "@feldspur/media";
 import { toMilliseconds } from "@feldspur/core/time";
 
-/**
- * State of a source in the UI: as in the time resolution (certain, check, without time), plus “context” = deliberately
- * without a time of day, stands before the chronology (issue #108). Context is not an open issue.
- */
-// union: the states of the time resolution (`PlacementStatus`), plus the one state only the view knows
-type SourceStatus = PlacementStatus | "context";
+export type { ScanTally } from "@feldspur/media";
 
 /**
  * A source (`Source`) in the view: the file with its computed position on the timeline, all time evidence
@@ -40,7 +35,7 @@ export interface SourceView {
   id: string;
   /** Short label, e.g. “V-01”. */
   label: string;
-  kind: SourceKind;
+  sourceKind: SourceKind;
   /** Further image of a page or a photo stack: id of its main image; null = stands for itself. */
   mainImageId: string | null;
   /** Ids of the further images of this page or photo stack. */
@@ -56,7 +51,7 @@ export interface SourceView {
    * (follow-up recording, see `continuesSourceId`) or “mainImage” (further image of a page or a photo stack, see
    * `mainImageId`); null = no position yet. The UI writes the sentence.
    */
-  basisKind: PlacementBasis["kind"] | null;
+  placementBasisKind: PlacementBasis["kind"] | null;
   /** Position on the timeline; null = no time yet. Computed, never stored. */
   startPlainDateTimeMs: number | null;
   endPlainDateTimeMs: number | null;
@@ -98,7 +93,7 @@ export interface SourceView {
   previewable: boolean;
   /** PDF file (scan), displayed with pdf.js. */
   isPDF: boolean;
-  status: SourceStatus;
+  placementStatus: SourcePlacementStatus;
   /** Role of the source itself (diary pages: always “timeline”; they become context through their entries). */
   role: Role;
   /** Diary pages: this many entries the page has in total. */
@@ -118,8 +113,8 @@ export interface DecisionView {
   /** null for older confirmations without a stored state. */
   at: string | null;
   reason: string;
-  basisKind: string;
-  basisId: string | null;
+  placementBasisKind: string;
+  placementBasisId: string | null;
 }
 
 /** Similar conflicts of several files of one device (e.g. a whole camera set wrong). */
@@ -128,8 +123,8 @@ export interface ConflictGroupView {
   deviceId: string;
   deviceLabel: string;
   /** Kind of the evidence used and of the contradicting evidence. */
-  usedKind: string;
-  otherKind: string;
+  placementBasisKind: string;
+  otherEvidenceKind: string;
   sourceIds: string[];
   /** Typical deviation (that of the first file). */
   differenceMs: number;
@@ -184,7 +179,7 @@ export interface DecideManyInput {
 export interface EvidenceView {
   id: string;
   /** Where the time comes from; “checked” is „geprüft“ in the UI. */
-  kind: EvidenceKind;
+  evidenceKind: EvidenceKind;
   /** Raw value as read or entered. */
   raw: string;
   /** The position rests on this evidence. */
@@ -201,6 +196,47 @@ export interface EvidenceView {
    */
   compare: EvidenceComparison | null;
 }
+
+/**
+ * Time of day entered by hand (“manual”) or announced time of day (“spoken”) as new time evidence (`addTimeEvidence`).
+ */
+export interface TimeEvidenceInput {
+  sourceId: string;
+  evidenceKind: Extract<EvidenceKind, "manual" | "spoken">;
+  /** "10:15" or "10:15:30" */
+  plainTimeString: string;
+  /** Point in the recording, "3:20"; empty = start. */
+  atMediaPosition: string;
+  precision: Precision;
+  /** Only for "manual": where the person knows the time from. Without it the log says only “Von Hand”. */
+  origin?: TimeOrigin;
+  note: string;
+  /**
+   * Only for "manual": set the device's clock accordingly, so all other files of the device move along (offset = device
+   * clock of this file minus entered time).
+   */
+  syncDevice?: boolean;
+}
+
+/**
+ * The collecting run in the main process. The main process says it in full whenever it changes
+ * (`onCollecting`) and on request (`getCollecting`); at most one runs at a time.
+ */
+export interface Collecting {
+  /** The session the files go to. */
+  sessionId: string;
+  /** How far reading has come (see `ScanProgress` in `@feldspur/media`); `null` until the first file is found. */
+  progress: ScanProgress | null;
+  /** “Abbrechen” was asked for; it is over once reading has stopped. */
+  cancelling: boolean;
+}
+
+/**
+ * State of a source in the UI: as in the time resolution (certain, check, without time), plus “context” = deliberately
+ * without a time of day, stands before the chronology (issue #108). Context is not an open issue.
+ */
+// union: the states of the time resolution (`PlacementStatus`), plus the one state only the view knows
+type SourcePlacementStatus = PlacementStatus | "context";
 
 /**
  * The kinds of source an image can be, switched by hand (`setSourceKind`, `setSourcesKind`); each a `SourceKind` of
@@ -248,29 +284,6 @@ export const TIME_ORIGIN = {
 export type TimeOrigin = keyof typeof TIME_ORIGIN;
 
 /**
- * Time of day entered by hand (“manual”) or announced time of day (“spoken”) as new time evidence (`addTimeEvidence`).
- */
-export interface TimeEvidenceInput {
-  sourceId: string;
-  evidenceKind: Extract<EvidenceKind, "manual" | "spoken">;
-  /** "10:15" or "10:15:30" */
-  plainTimeString: string;
-  /** Point in the recording, "3:20"; empty = start. */
-  atMediaPosition: string;
-  precision: Precision;
-  /** Only for "manual": where the person knows the time from. Without it the log says only “Von Hand”. */
-  origin?: TimeOrigin;
-  note: string;
-  /**
-   * Only for "manual": set the device's clock accordingly, so all other files of the device move along (offset = device
-   * clock of this file minus entered time).
-   */
-  syncDevice?: boolean;
-}
-
-export type { ScanTally } from "@feldspur/media";
-
-/**
  * What the dialog for collecting lets choose, each with the native text that titles its window
  * (`shared/native-texts.ts`). This list is the source of `PickKind`.
  */
@@ -283,16 +296,3 @@ export const PICK_KINDS = {
 
 /** What the dialog for collecting lets choose: a key of `PICK_KINDS`. */
 export type PickKind = keyof typeof PICK_KINDS;
-
-/**
- * The collecting run in the main process. The main process says it in full whenever it changes
- * (`onCollecting`) and on request (`getCollecting`); at most one runs at a time.
- */
-export interface Collecting {
-  /** The session the files go to. */
-  sessionId: string;
-  /** How far reading has come (see `ScanProgress` in `@feldspur/media`); `null` until the first file is found. */
-  progress: ScanProgress | null;
-  /** “Abbrechen” was asked for; it is over once reading has stopped. */
-  cancelling: boolean;
-}

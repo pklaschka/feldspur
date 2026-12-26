@@ -15,15 +15,6 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
-/** Cache of a session, last exported `days` days ago. */
-function createCacheEntry(name: string, days: number) {
-  const folder = join(root, name);
-  mkdirSync(folder);
-  writeFileSync(join(folder, "abschnitt.mp4"), "x");
-  const modifiedAt = new Date(Date.now() - days * DAY);
-  utimesSync(folder, modifiedAt, modifiedAt);
-}
-
 describe("Montage cache", () => {
   it("clears away only sessions that have not been exported for 30 days", async () => {
     // Given: three sessions, exported 2, 29 and 45 days ago
@@ -41,3 +32,12 @@ describe("Montage cache", () => {
     expect(await pruneMontageCache(join(root, "does-not-exist"))).toEqual([]);
   });
 });
+
+/** Cache of a session, last exported `days` days ago. */
+function createCacheEntry(name: string, days: number) {
+  const folder = join(root, name);
+  mkdirSync(folder);
+  writeFileSync(join(folder, "abschnitt.mp4"), "x");
+  const modifiedAt = new Date(Date.now() - days * DAY);
+  utimesSync(folder, modifiedAt, modifiedAt);
+}

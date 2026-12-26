@@ -16,9 +16,6 @@ import { MontagePlayheadController } from "./montagePlayheadController.ts";
 import { MontageStage } from "./montageStage.ts";
 import { createVideoStandIn } from "./videoStandIn.ts";
 
-/** How often the originals are brought to the playhead while it runs, in ms. */
-const SYNC_INTERVAL_DURATION_MS = toMilliseconds({ milliseconds: 100 });
-
 /** What the montage player needs beside the montage. */
 export interface MontagePreviewPlayerInput {
   /** The stage (`#video-element` of the skeleton): the player puts its videos and the tags over them there. */
@@ -36,6 +33,9 @@ export interface MontagePreviewPlayer extends ViewerHost {
   /** Stops playing for good and lets go of the originals, as the page goes away. */
   release: () => void;
 }
+
+/** How often the originals are brought to the playhead while it runs, in ms. */
+const SYNC_INTERVAL_DURATION_MS = toMilliseconds({ milliseconds: 100 });
 
 /**
  * Builds the stage (video cells, audio sources, tags over the picture) and returns the playback. It stands at the

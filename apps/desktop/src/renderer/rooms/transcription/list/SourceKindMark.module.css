@@ -1,6 +1,6 @@
-/* The round mark of a kind of file in front of a row of the list (`KindMark.tsx`). */
+/* The round mark of a kind of file in front of a row of the list (`SourceKindMark.tsx`). */
 @layer app {
-  .kindMark {
+  .sourceKindMark {
     --mark-size: var(--target);
     --mark-icon-size: calc(3.5 * var(--grid));
     --kind-color: var(--kind-other);

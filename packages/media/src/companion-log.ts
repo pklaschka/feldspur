@@ -20,6 +20,14 @@ import { formatHms } from "./methods-table.ts";
 import { formatShortOriginalPath } from "./original-path.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
 
+/** What the companion log says beyond the session itself. */
+export interface CompanionLogDetails {
+  /** What is done to the sound of each recording; without it the column says “unverändert” (unchanged) everywhere. */
+  appliedVolumes?: ReadonlyMap<Id, AppliedVolume | null>;
+  /** The originals as the check before the export found them; without it the column stays empty. */
+  originalStates?: ReadonlyMap<Id, FileState>;
+}
+
 /** The kind of one file, in words; the methods section (`methods-table.ts`) names the kinds of many. */
 const SOURCE_KIND_NAMES = {
   audio: "Audio",
@@ -39,14 +47,6 @@ const ORIGINAL_STATE_TEXTS = {
   missing: "fehlt",
   unreadable: "nicht lesbar",
 } as const satisfies Record<FileState, string>;
-
-/** What the companion log says beyond the session itself. */
-export interface CompanionLogDetails {
-  /** What is done to the sound of each recording; without it the column says “unverändert” (unchanged) everywhere. */
-  appliedVolumes?: ReadonlyMap<Id, AppliedVolume | null>;
-  /** The originals as the check before the export found them; without it the column stays empty. */
-  originalStates?: ReadonlyMap<Id, FileState>;
-}
 
 /** The columns every companion log has, in their order. */
 const COLUMN_NAMES = [
@@ -80,11 +80,13 @@ const CONTEXT_COLUMN_NAMES = ["Rolle", "Kontext", "Kontext entstanden"];
  * Companion log: evidence per source (semicolon, UTF-8 with BOM for Excel). One row per source of the session, also for
  * those without a position on the timeline.
  */
-export const formatCompanionLogCsv = (
+export function formatCompanionLogCsv(
   store: ProjectStore,
   sessionTranscript: SessionTranscript,
   details?: CompanionLogDetails,
-): string => formatExcelCsv(getCompanionLogTable(store, sessionTranscript, details));
+): string {
+  return formatExcelCsv(getCompanionLogTable(store, sessionTranscript, details));
+}
 
 /** The companion log as a table: a header row, then one row per source in the order of `input.sources`. */
 function getCompanionLogTable(
@@ -105,7 +107,7 @@ function getCompanionLogTable(
     const montageStartMs = placement ? plan.toMontageMs(placement.startPlainDateTimeMs, source.id) : null;
     return [
       source.label,
-      SOURCE_KIND_NAMES[source.kind],
+      SOURCE_KIND_NAMES[source.sourceKind],
       source.fileName,
       formatShortOriginalPath(source.originalPath),
       source.sha256,
@@ -123,7 +125,9 @@ function getCompanionLogTable(
       montageStartMs === null ? "" : formatHms(montageStartMs),
       source.mainImageId ? (sourceLabels.get(source.mainImageId) ?? "") : "",
       source.continuesSourceId ? (sourceLabels.get(source.continuesSourceId) ?? "") : "",
-      source.kind === "audio" || source.kind === "video" ? formatAppliedVolumeText(appliedVolumes.get(source.id)) : "",
+      source.sourceKind === "audio" || source.sourceKind === "video"
+        ? formatAppliedVolumeText(appliedVolumes.get(source.id))
+        : "",
       ...(hasContext ? getContextCells(source, sessionTranscript) : []),
     ];
   });
@@ -135,15 +139,17 @@ function getContextCells(source: Source, sessionTranscript: SessionTranscript): 
   const role = formatSourceRole(source, sessionTranscript);
   if (source.mainImageId) return [role, "", ""];
   const diaryEntryByKey = new Map(
-    source.kind === "diary"
+    source.sourceKind === "diary"
       ? getDiaryEntriesOf(source, sessionTranscript).map((diaryEntry) => [`entry:${diaryEntry.id}`, diaryEntry])
       : [],
   );
-  const contextItemKeys = source.kind === "diary" ? [...diaryEntryByKey.keys()] : [`source:${source.id}`];
+  const contextItemKeys = source.sourceKind === "diary" ? [...diaryEntryByKey.keys()] : [`source:${source.id}`];
   const contextItems = contextItemKeys.flatMap(
     (contextItemKey) => sessionTranscript.context.find(({ key }) => key === contextItemKey) ?? [],
   );
-  const names = contextItems.map(({ position, head }) => `${position}: ${head.replace(/^Kontext · /, "")}`);
+  const names = contextItems.map(
+    ({ contextPosition, head }) => `${contextPosition}: ${head.replace(/^Kontext · /, "")}`,
+  );
   const whenMade = contextItems.map(({ key }) => (diaryEntryByKey.get(key) ?? source).contextMade);
   return [role, names.join("; "), [...new Set(whenMade)].filter(Boolean).join("; ")];
 }
@@ -162,7 +168,7 @@ function formatSourceRole(source: Source, sessionTranscript: SessionTranscript):
   const { sources } = sessionTranscript.timelineInput;
   const mainSource = source.mainImageId ? sources.find(({ id }) => id === source.mainImageId) : source;
   if (!mainSource) return "";
-  if (mainSource.kind !== "diary") return mainSource.role === "context" ? "Kontext" : "Chronologie";
+  if (mainSource.sourceKind !== "diary") return mainSource.role === "context" ? "Kontext" : "Chronologie";
   const roles = new Set(getDiaryEntriesOf(mainSource, sessionTranscript).map((diaryEntry) => diaryEntry.role));
   if (roles.has("context") && roles.has("timeline")) return "Chronologie und Kontext";
   return roles.has("context") ? "Kontext" : "Chronologie";
@@ -183,5 +189,6 @@ function formatTimeOrigin(source: Source, sessionTranscript: SessionTranscript):
 }
 
 /** “um +0:02:47”, as the table for the methods section says it. It begins with a word: “+…” would be a formula to Excel. */
-const formatDeviceCorrection = (deviceCorrectionMs: number): string =>
-  `um ${deviceCorrectionMs < 0 ? "−" : "+"}${formatHms(Math.abs(deviceCorrectionMs))}`;
+function formatDeviceCorrection(deviceCorrectionMs: number): string {
+  return `um ${deviceCorrectionMs < 0 ? "−" : "+"}${formatHms(Math.abs(deviceCorrectionMs))}`;
+}

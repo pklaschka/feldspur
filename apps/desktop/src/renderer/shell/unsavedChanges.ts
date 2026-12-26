@@ -18,20 +18,7 @@
  * what was held for the old file is not shown for the new one.
  */
 import type { Mutation, QueryClient } from "@tanstack/react-query";
-import { findChangeNotSavedValues, type ChangeNotSavedValues } from "@feldspur/core/save-failure";
-
-/** Any mutation of the app: the band only runs it again and reads its error. */
-type AnyMutation = Mutation<unknown, unknown, unknown, unknown>;
-
-/** A change the project file did not take, held so „Erneut versuchen“ can run it again. */
-interface UnsavedChange {
-  /** The failed mutation; running it again repeats the change. */
-  mutation: AnyMutation;
-  /** Its last error, for the sentence that says why it was not saved and what to do. */
-  error: unknown;
-  /** What the error says: step, file, reason. */
-  changeNotSavedValues: ChangeNotSavedValues;
-}
+import { findSaveFailure, type SaveFailure } from "@feldspur/core/save-failure";
 
 /**
  * What the band says: that changes were not saved (red, with „Erneut versuchen“), or that they are saved again (green,
@@ -76,6 +63,19 @@ export interface UnsavedChangesStore {
   closeSavedAgainBand: () => void;
 }
 
+/** Any mutation of the app: the band only runs it again and reads its error. */
+type AnyMutation = Mutation<unknown, unknown, unknown, unknown>;
+
+/** A change the project file did not take, held so „Erneut versuchen“ can run it again. */
+interface UnsavedChange {
+  /** The failed mutation; running it again repeats the change. */
+  mutation: AnyMutation;
+  /** Its last error, for the sentence that says why it was not saved and what to do. */
+  error: unknown;
+  /** What the error says: step, file, reason. */
+  saveFailure: SaveFailure;
+}
+
 /** Creates the band's state for one window (once, in the frame). */
 export function createUnsavedChangesStore(): UnsavedChangesStore {
   let band: UnsavedChangesBand | null = null;
@@ -89,13 +89,13 @@ export function createUnsavedChangesStore(): UnsavedChangesStore {
   async function runHeldChangesAgain(heldChanges: readonly UnsavedChange[]) {
     const settledMutations = new Set<AnyMutation>();
     const savedSteps: string[] = [];
-    for (const { mutation, changeNotSavedValues } of heldChanges) {
+    for (const { mutation, saveFailure } of heldChanges) {
       try {
         await mutation.execute(mutation.state.variables);
-        savedSteps.push(changeNotSavedValues.stepLabel);
+        savedSteps.push(saveFailure.stepLabel);
       } catch (error) {
         // Refused again: it took its new error in the band (`followMutations`), and the later ones wait behind it.
-        if (findChangeNotSavedValues(error)) break;
+        if (findSaveFailure(error)) break;
       }
       settledMutations.add(mutation);
     }
@@ -111,12 +111,12 @@ export function createUnsavedChangesStore(): UnsavedChangesStore {
     followMutations: (client, onUnsavedChange) =>
       client.getMutationCache().subscribe((event) => {
         if (event.type !== "updated" || event.action.type !== "error") return;
-        const values = findChangeNotSavedValues(event.action.error);
-        if (!values) return;
+        const saveFailure = findSaveFailure(event.action.error);
+        if (!saveFailure) return;
         const change: UnsavedChange = {
           mutation: event.mutation,
           error: event.action.error,
-          changeNotSavedValues: values,
+          saveFailure,
         };
         setBand(getBandWithUnsavedChange(band, change));
         onUnsavedChange(change);
@@ -137,15 +137,15 @@ export function createUnsavedChangesStore(): UnsavedChangesStore {
 /** The band with one more failed change; a change already held takes its new error in its place. */
 function getBandWithUnsavedChange(band: UnsavedChangesBand | null, change: UnsavedChange): UnsavedChangesBand {
   const heldChanges =
-    band?.kind === "unsaved" && band.projectPath === change.changeNotSavedValues.path ? band.unsavedChanges : [];
+    band?.kind === "unsaved" && band.projectPath === change.saveFailure.path ? band.unsavedChanges : [];
   const isHeld = heldChanges.some((heldChange) => heldChange.mutation === change.mutation);
   return {
     kind: "unsaved",
-    projectPath: change.changeNotSavedValues.path,
+    projectPath: change.saveFailure.path,
     unsavedChanges: isHeld
       ? heldChanges.map((heldChange) => (heldChange.mutation === change.mutation ? change : heldChange))
       : [...heldChanges, change],
-    isRetrying: band?.kind === "unsaved" && band.projectPath === change.changeNotSavedValues.path && band.isRetrying,
+    isRetrying: band?.kind === "unsaved" && band.projectPath === change.saveFailure.path && band.isRetrying,
   };
 }
 

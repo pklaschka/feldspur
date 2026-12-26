@@ -9,9 +9,10 @@
  * The fingerprint is deliberately cautious: better “Veraltet” (outdated) once too often than showing an old export as
  * current.
  *
- * Context: the room “Ausgabe” (export) and the overview. `apps/desktop/src/main/export.ts` computes the fingerprint at
- * the start of an export (`getExportFingerprint`), afterwards stores it in the export state (`ExportRecord`) and later
- * compares with `compareExport`; `packages/media/src/methods-summary.ts` uses the same comparison for the overview.
+ * Context: the room “Ausgabe” (export) and the overview. `apps/desktop/src/main/session-export.ts` computes the
+ * fingerprint at the start of an export (`getExportFingerprint`), afterwards stores it in the export state
+ * (`ExportRecord`) and later compares with `compareExport`; `packages/media/src/methods-summary.ts` uses the same
+ * comparison for the overview.
  */
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -32,30 +33,6 @@ import { getDocumentVariables } from "./document-variables.ts";
 import { getSessionDataset } from "./dataset.ts";
 import { createSessionTranscriptForExport } from "./export-settings.ts";
 import { formatEntryText, type SessionTranscript } from "./session-transcript.ts";
-
-/**
- * Method of the fingerprint. Increase when what goes into an export changes, or when field names that go into the hash
- * change. 3: fields renamed for v0.6.0 (`…PlainDateTimeMs`, `continuesSourceId`, frames with `width`/`height`, the
- * volume setting `volumeMode`/`volumeManualGainDb`/`isVolumeCompressed`); exports from before say “older version”
- * instead of “content changed”. The volume fields and the montage segments' `startPlainDateTimeMs`/`endPlainDateTimeMs`
- * joined 3 while it was unreleased: no published version wrote a 3 without them. 4: the sources lost
- * `firstPage`/`pageSpread` (migration 26); a diary scan's numbering now lives in its scan pages and reaches an export
- * only through the page labels in the entries' text, so the hashed sources differ from 3 even where nothing exported
- * changed. The devices' `timestampsAreUTC` (before `timestampsAreUtc`, #413), the frames' `scanPageIndex` (before
- * `page`, migration 26), the images' `diaryEntryFrame` (before `region`, #413), the sources' `mainImageId` (before
- * `partOf`, migration 29), the header's `montageModeLabel` (before `modeLabel`), the further photos of a stack in the
- * entries' images and the document name without “Feldtag_” in the document variables joined 4 while it was unreleased.
- * 5: the session transcript is written as an f4 transcript (`f4-transcript.ts`). Same content, so the hash and the montage
- * ID stay; the number alone says that a .docx from before has the old form.
- * 6: in the .docx “Uhr” stands behind the times of day, and the images of a line stand before its time mark. Again only
- * the form is new; the montage video, whose key does not contain this number, stays in the folder.
- * 7: in the .docx no line reads as a false speaker in f4: the first time mark has a line of its own (“Beginn”), and the
- * head of a line stands once more after a line break. Again only the form is new.
- * 8: the metadata (RO-Crate) follows the recommendations of RO-Crate 1.2: address of Feldspur, montage ID as a node,
- * size of every source, links from the dataset to recordings and export. Again only the form is new.
- * 9: the companion log goes into the hash as it is written, with its open work, no longer in the form it had before 4.
- */
-export const FINGERPRINT_VERSION = 9;
 
 /**
  * Why the last export no longer matches the session and the chosen settings, as keys and values; the UI writes the
@@ -90,6 +67,16 @@ export type StaleExportReason =
   | { staleReasonKind: "originalsChanged" | "originalsMissing"; sourceLabels: string[] }
   | { staleReasonKind: "sourcesAddedOrRemoved"; addedCount: number; removedCount: number };
 
+/** One setting that was different at the last export; a reason of `StaleExportReason`. */
+export type ExportSettingChange = {
+  [Setting in keyof ExportSettings]: {
+    staleReasonKind: "settingChanged";
+    settingKey: Setting;
+    before: ExportSettings[Setting];
+    now: ExportSettings[Setting];
+  };
+}[keyof ExportSettings];
+
 /** Result of `compareExport` for the display “Aktuell” (current) or “Veraltet” (outdated). */
 export interface ExportStatus {
   /** The last export as stored in the project file. */
@@ -99,6 +86,40 @@ export interface ExportStatus {
   /** Files of the export that are no longer in the folder. */
   missingFileNames: string[];
 }
+
+/**
+ * Method of the fingerprint. Increase when what goes into an export changes, or when field names that go into the hash
+ * change. 3: fields renamed for v0.6.0 (`…PlainDateTimeMs`, `continuesSourceId`, frames with `width`/`height`, the
+ * volume setting `volumeMode`/`volumeManualGainDb`/`isVolumeCompressed`); exports from before say “older version”
+ * instead of “content changed”. The volume fields and the montage segments' `startPlainDateTimeMs`/`endPlainDateTimeMs`
+ * joined 3 while it was unreleased: no published version wrote a 3 without them. 4: the sources lost
+ * `firstPage`/`pageSpread` (migration 26); a diary scan's numbering now lives in its scan pages and reaches an export
+ * only through the page labels in the entries' text, so the hashed sources differ from 3 even where nothing exported
+ * changed. The devices' `timestampsAreUTC` (before `timestampsAreUtc`, #413), the frames' `scanPageIndex` (before
+ * `page`, migration 26), the images' `diaryEntryFrame` (before `region`, #413), the sources' `mainImageId` (before
+ * `partOf`, migration 29), the header's `montageModeLabel` (before `modeLabel`), the further photos of a stack in the
+ * entries' images and the document name without “Feldtag_” in the document variables joined 4 while it was unreleased.
+ * 5: the session transcript is written as an f4 transcript (`f4-transcript.ts`). Same content, so the hash and the montage
+ * ID stay; the number alone says that a .docx from before has the old form.
+ * 6: in the .docx “Uhr” stands behind the times of day, and the images of a line stand before its time mark. Again only
+ * the form is new; the montage video, whose key does not contain this number, stays in the folder.
+ * 7: in the .docx no line reads as a false speaker in f4: the first time mark has a line of its own (“Beginn”), and the
+ * head of a line stands once more after a line break. Again only the form is new.
+ * 8: the metadata (RO-Crate) follows the recommendations of RO-Crate 1.2: address of Feldspur, montage ID as a node,
+ * size of every source, links from the dataset to recordings and export. Again only the form is new.
+ * 9: the companion log goes into the hash as it is written, with its open work, no longer in the form it had before 4.
+ * 10: fields renamed along with migration 36: `sourceKind`, `evidenceKind`, `diaryEntryMode`, in the context items
+ * `contextMode` and `contextPosition`, in the pages `diaryPageNumber`. Same content, new field names.
+ */
+export const FINGERPRINT_VERSION = 10;
+
+/** The settings that describe the montage video: they only count with a montage video then and now. */
+const VIDEO_DETAIL_SETTINGS: ReadonlySet<keyof ExportSettings> = new Set([
+  "videoHeight",
+  "videoFps",
+  "videoQuality",
+  "deviceTracks",
+]);
 
 /**
  * Compare the last export with the current state. `settings` are the currently chosen settings: an export with other
@@ -115,7 +136,7 @@ export function compareExport(
   const then = exportRecord.fingerprint;
   if (then.version !== now.version) staleReasons.push({ staleReasonKind: "olderVersion" });
   else if (then.content !== now.content) staleReasons.push({ staleReasonKind: "contentChanged" });
-  staleReasons.push(...getSettingChanges(exportRecord.options, settings));
+  staleReasons.push(...getSettingChanges(exportRecord.exportSettings, settings));
   // Originals: size and modification time per source, compared with the state at export.
   const sources = new Map<Id, Source>(store.listSources(exportRecord.sessionId).map((source) => [source.id, source]));
   const getSourceLabel = (id: Id) => sources.get(id)?.label ?? "?";
@@ -156,39 +177,21 @@ export function getExportFingerprint(
   return { version: FINGERPRINT_VERSION, content: getContentHash(store, sessionId, sessionTranscript), originals };
 }
 
-/** One setting that was different at the last export; a reason of `StaleExportReason`. */
-export type ExportSettingChange = {
-  [Setting in keyof ExportSettings]: {
-    staleReasonKind: "settingChanged";
-    settingKey: Setting;
-    before: ExportSettings[Setting];
-    now: ExportSettings[Setting];
-  };
-}[keyof ExportSettings];
-
-/** The settings that describe the montage video: they only count with a montage video then and now. */
-const VIDEO_DETAIL_SETTINGS: ReadonlySet<keyof ExportSettings> = new Set([
-  "videoHeight",
-  "videoFps",
-  "videoQuality",
-  "deviceTracks",
-]);
-
 /** The settings that differ between two exports, in the order of `ExportSettings`. */
 export function getSettingChanges(before: ExportSettings, now: ExportSettings): ExportSettingChange[] {
   // Older exports did not know every setting; the model says what a missing one meant.
   const completeBefore = ExportSettings.parse(before);
   return (Object.keys(ExportSettings.shape) as (keyof ExportSettings)[])
-    .filter((setting) => completeBefore[setting] !== now[setting])
-    .filter((setting) => !VIDEO_DETAIL_SETTINGS.has(setting) || (completeBefore.video && now.video))
+    .filter((settingKey) => completeBefore[settingKey] !== now[settingKey])
+    .filter((settingKey) => !VIDEO_DETAIL_SETTINGS.has(settingKey) || (completeBefore.video && now.video))
     .map(
-      (setting) =>
+      (settingKey) =>
         // The setting's name and its two values belong together; TypeScript cannot follow that through the variable.
         ({
           staleReasonKind: "settingChanged",
-          settingKey: setting,
-          before: completeBefore[setting],
-          now: now[setting],
+          settingKey,
+          before: completeBefore[settingKey],
+          now: now[settingKey],
         }) as ExportSettingChange,
     );
 }
@@ -260,4 +263,6 @@ function toStableJson(value: unknown): string {
   });
 }
 
-const getSha256 = (text: string) => createHash("sha256").update(text).digest("hex");
+function getSha256(text: string) {
+  return createHash("sha256").update(text).digest("hex");
+}

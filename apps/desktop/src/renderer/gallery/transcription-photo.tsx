@@ -24,17 +24,9 @@ import {
   VIEW_WITH_MANY_PHOTOS,
 } from "./transcription-photo-fixture.ts";
 
-/** The room with a photo open; every photo shows the stand-in picture of the gallery. */
-const showPhoto = (photoId: string, sessionView: SessionView = PHOTO_VIEW, calls: Partial<Platform> = {}) =>
-  showApp(`/session/${SESSION_ID}/transcription?source=${photoId}`, {
-    getSession: async () => sessionView,
-    ...createDiaryStandIns(sessionView),
-    ...calls,
-  });
-
 /** The photos in the order of the sheet: the one without a time is the last. */
 const lastPhoto = DIARY_TRANSCRIPTION_VIEW.sources.find(
-  (source) => source.kind === "photo" && source.startPlainDateTimeMs === null,
+  (source) => source.sourceKind === "photo" && source.startPlainDateTimeMs === null,
 )!;
 
 /** The states of the photos, in the order of the overview. */
@@ -115,3 +107,12 @@ export const TRANSCRIPTION_PHOTO_STATES: readonly GalleryState[] = [
     ),
   },
 ];
+
+/** The room with a photo open; every photo shows the stand-in picture of the gallery. */
+function showPhoto(photoId: string, sessionView: SessionView = PHOTO_VIEW, calls: Partial<Platform> = {}) {
+  return showApp(`/session/${SESSION_ID}/transcription?source=${photoId}`, {
+    getSession: async () => sessionView,
+    ...createDiaryStandIns(sessionView),
+    ...calls,
+  });
+}

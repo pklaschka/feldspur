@@ -13,7 +13,7 @@ import {
   IPC,
   type ContextDetails,
   type DiaryEntryKind,
-  type DiaryPatch,
+  type DiaryEntryPatch,
   type EpisodeEdge,
   type DiaryEntryFrame,
   type ScanPageLabelInput,
@@ -65,6 +65,13 @@ const E = defineErrors("main/ipc/review", {
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type ReviewIpcErrors = ErrorsOf<typeof E>;
 
+/** The labels of the steps that change an entry's kind, by the kind it gets. */
+const DIARY_ENTRY_KIND_STEP_LABEL = {
+  timed: "Als Eintrag mit Uhrzeit geführt",
+  context: "Als Kontext geführt",
+  marginNote: "Als Randnotiz geführt",
+} as const satisfies Record<DiaryEntryKind, string>;
+
 /** Registers the calls for reviewing and transcribing, one group after the other. */
 export function registerReviewIpc(): void {
   registerEpisodeIpc();
@@ -112,7 +119,7 @@ function registerNoteAndWaveformIpc(): void {
   );
   handle(IPC.getWaveformPeaks, (_event, sourceId: string, fromMediaMs: number, toMediaMs: number, buckets: number) => {
     const source = requireStore().getSource(sourceId);
-    if (source.kind !== "audio" && source.kind !== "video") throw E.noSoundTrack({ label: source.label });
+    if (source.sourceKind !== "audio" && source.sourceKind !== "video") throw E.noSoundTrack({ label: source.label });
     // The UI draws these peaks column by column (fine alignment down to a fifth of a second): decoded as finely as
     // the columns ask for, not capped at the rate that is enough for comparing.
     return readPeaks(source.originalPath, fromMediaMs, toMediaMs, buckets, {
@@ -172,7 +179,7 @@ function registerDiaryIpc(): void {
   handleSessionChange(
     IPC.patchDiaryEntry,
     "Tagebucheintrag geändert",
-    (store, diaryEntryId: string, patch: DiaryPatch) => patchDiaryEntry(store, diaryEntryId, patch),
+    (store, diaryEntryId: string, patch: DiaryEntryPatch) => patchDiaryEntry(store, diaryEntryId, patch),
   );
   handleSessionChange(
     IPC.setDiaryEntryTranscribed,
@@ -183,9 +190,9 @@ function registerDiaryIpc(): void {
   );
   handleSessionChange(
     IPC.setDiaryEntryKind,
-    (_store, _diaryEntryId: string, kind: DiaryEntryKind) => DIARY_ENTRY_KIND_STEP_LABEL[kind],
-    (store, diaryEntryId: string, kind: DiaryEntryKind, marginNoteOfDiaryEntryId?: string) =>
-      setDiaryEntryKind(store, diaryEntryId, kind, marginNoteOfDiaryEntryId),
+    (_store, _diaryEntryId: string, diaryEntryKind: DiaryEntryKind) => DIARY_ENTRY_KIND_STEP_LABEL[diaryEntryKind],
+    (store, diaryEntryId: string, diaryEntryKind: DiaryEntryKind, marginNoteOfDiaryEntryId?: string) =>
+      setDiaryEntryKind(store, diaryEntryId, diaryEntryKind, marginNoteOfDiaryEntryId),
   );
   handleSessionChange(
     IPC.confirmDiaryEntryEnd,
@@ -195,13 +202,6 @@ function registerDiaryIpc(): void {
   );
   registerScanPageIpc();
 }
-
-/** The labels of the steps that change an entry's kind, by the kind it gets. */
-const DIARY_ENTRY_KIND_STEP_LABEL = {
-  timed: "Als Eintrag mit Uhrzeit geführt",
-  context: "Als Kontext geführt",
-  marginNote: "Als Randnotiz geführt",
-} as const satisfies Record<DiaryEntryKind, string>;
 
 /** Scan pages: numbering, no entry, turning. */
 function registerScanPageIpc(): void {
@@ -246,9 +246,9 @@ function registerContextIpc(): void {
   );
   handleSessionChange(
     IPC.moveContext,
-    (store, key: string, position: number) =>
-      `Kontext umsortiert: ${getContextName(store, key)} von Stelle ${getContextPosition(store, key)} auf ${position}`,
-    (store, key: string, position: number) => moveContext(store, key, position),
+    (store, key: string, contextPosition: number) =>
+      `Kontext umsortiert: ${getContextName(store, key)} von Stelle ${getContextPosition(store, key)} auf ${contextPosition}`,
+    (store, key: string, contextPosition: number) => moveContext(store, key, contextPosition),
   );
   handleSessionChange(IPC.sortContextByPage, "Kontext nach Seite geordnet", (store, sessionId: string) =>
     sortContextByPage(store, sessionId),

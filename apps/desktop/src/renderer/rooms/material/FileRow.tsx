@@ -10,8 +10,8 @@ import { memo } from "react";
 import { flushSync } from "react-dom";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { formatDurationDigits } from "../../i18n/index.ts";
-import { Badge, Checkbox, Icon, LinkButton, type BadgeTone } from "../../ui/index.ts";
-import { getBasisText } from "./basisText.ts";
+import { Badge, Checkbox, Icon, LinkButton, NoValue, type BadgeTone } from "../../ui/index.ts";
+import { getPlacementBasisText } from "./placementBasisText.ts";
 import { endChosenDrag, startChosenDrag } from "./drag.ts";
 import { FileMenu } from "./FileMenu.tsx";
 import { OtherEvidence } from "./OtherEvidence.tsx";
@@ -19,25 +19,6 @@ import { needsRelink, useRelink } from "./relink.ts";
 import styles from "./FileRow.module.css";
 import { material } from "./store.ts";
 import { UntimedLinks } from "./UntimedLinks.tsx";
-
-/**
- * How an original stands, in words, and whether that is worth a badge. The quick check knows no more than this; the
- * full check with checksums is the button “Originale prüfen”.
- */
-const ORIGINAL_STATE = {
-  // lingui-set comment="Column “Original” of the files' table: how the original file stands"
-  /** There, and size and checksum are those from collecting. */
-  ok: { text: msg`unverändert`, tone: undefined },
-  /** There with the right size; the checksum has not been computed again. */
-  unchecked: { text: msg`da, noch nicht geprüft`, tone: undefined },
-  /** There, but no longer the file that was collected. */
-  changed: { text: msg`verändert`, tone: "warn" },
-  /** Not at its place; often only the disk is not attached. */
-  missing: { text: msg`fehlt`, tone: "bad" },
-  /** At its place, but Feldspur may not read it. */
-  unreadable: { text: msg`nicht lesbar`, tone: "bad" },
-  // lingui-reset
-} as const satisfies Record<SourceView["file"], { text: MessageDescriptor; tone: BadgeTone | undefined }>;
 
 /** Properties of `FileRow`. */
 export interface FileRowProps {
@@ -60,6 +41,25 @@ export interface FileRowProps {
 }
 
 /**
+ * How an original stands, in words, and whether that is worth a badge. The quick check knows no more than this; the
+ * full check with checksums is the button “Originale prüfen”.
+ */
+const ORIGINAL_STATE = {
+  // lingui-set comment="Column “Original” of the files' table: how the original file stands"
+  /** There, and size and checksum are those from collecting. */
+  ok: { text: msg`unverändert`, tone: undefined },
+  /** There with the right size; the checksum has not been computed again. */
+  unchecked: { text: msg`da, noch nicht geprüft`, tone: undefined },
+  /** There, but no longer the file that was collected. */
+  changed: { text: msg`verändert`, tone: "warn" },
+  /** Not at its place; often only the disk is not attached. */
+  missing: { text: msg`fehlt`, tone: "bad" },
+  /** At its place, but Feldspur may not read it. */
+  unreadable: { text: msg`nicht lesbar`, tone: "bad" },
+  // lingui-reset
+} as const satisfies Record<SourceView["file"], { text: MessageDescriptor; tone: BadgeTone | undefined }>;
+
+/**
  * One row of a device's table of files: a box to choose it, short label, file name, length, position on the timeline,
  * what that position rests on, how the original stands, and the file's menu (`FileMenu`). A file without a time of day
  * and one whose time evidence is in conflict say so with a badge; the one without a time also offers what to do about
@@ -67,7 +67,7 @@ export interface FileRowProps {
  */
 export const FileRow = memo(function FileRow(props: FileRowProps) {
   const { source } = props;
-  const fileLabel = source.label;
+  const { label: fileLabel, sourceKind } = source;
   return (
     <tr
       id={getFileRowId(source.id)}
@@ -105,13 +105,15 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
           </Trans>
         </Checkbox>
       </td>
-      <th scope="row" className={styles.fileLabel} data-kind={source.kind} data-nested={props.isNested || undefined}>
+      <th scope="row" className={styles.fileLabel} data-kind={sourceKind} data-nested={props.isNested || undefined}>
         {fileLabel}
       </th>
       <td className={styles.fileName} title={source.fileName}>
         {source.fileName}
       </td>
-      <td data-align="end">{source.durationMs === null ? <NoValue /> : formatDurationDigits(source.durationMs)}</td>
+      <td data-align="end">
+        <Duration durationMs={source.durationMs} />
+      </td>
       <td className={styles.placement}>
         <PlacementCell source={source} />
       </td>
@@ -129,7 +131,9 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
 });
 
 /** Id of a file's row in the document, so the room can scroll it into view. */
-export const getFileRowId = (sourceId: string) => `file-${sourceId}`;
+export function getFileRowId(sourceId: string) {
+  return `file-${sourceId}`;
+}
 
 /**
  * The column “Zeitbeleg”: what the file's position rests on, whether the device's clock was corrected for it, how
@@ -139,10 +143,10 @@ export const getFileRowId = (sourceId: string) => `file-${sourceId}`;
 function BasisCell(props: { source: SourceView; linkedFileLabel: string; sessionView: SessionView }) {
   const { i18n } = useLingui();
   const { source } = props;
-  const basisText = getBasisText(source, props.linkedFileLabel);
+  const basisText = getPlacementBasisText(source, props.linkedFileLabel);
   return (
     <>
-      {source.startPlainDateTimeMs === null && source.status !== "context" && (
+      {source.startPlainDateTimeMs === null && source.placementStatus !== "context" && (
         <span className={styles.untimed}>
           <UntimedLinks source={source} sessionView={props.sessionView} />
         </span>
@@ -190,8 +194,8 @@ function OriginalState(props: { source: SourceView; sessionId: string }) {
 
 /** Where the file lies on the timeline: a time of day, a range, or why it has none. */
 function PlacementCell(props: { source: SourceView }) {
-  const { status, startPlainDateTimeMs, endPlainDateTimeMs } = props.source;
-  if (status === "context") {
+  const { placementStatus, startPlainDateTimeMs, endPlainDateTimeMs } = props.source;
+  if (placementStatus === "context") {
     return (
       <Badge>
         <Trans comment="Badge on a file kept without a time of day on purpose, beside the chronology">Kontext</Trans>
@@ -249,7 +253,14 @@ function RelinkableState(props: {
   );
 }
 
-/** A dash where a column has nothing to say; screen readers hear an empty cell. */
-function NoValue() {
-  return <span aria-hidden="true">–</span>;
+/** The column “Dauer”: how long a recording is; a dash for a photo or a scan. */
+function Duration({ durationMs }: { durationMs: number | null }) {
+  if (durationMs !== null) return formatDurationDigits(durationMs);
+  return (
+    <NoValue>
+      <Trans comment="Read out by screen readers in place of a dash, in the column “Dauer” of a photo or a scan">
+        keine Dauer
+      </Trans>
+    </NoValue>
+  );
 }

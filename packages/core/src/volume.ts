@@ -18,6 +18,28 @@ import { roundToDecimals } from "./round.ts";
 import { toMilliseconds } from "./time.ts";
 import type { Source } from "./model.ts";
 
+/**
+ * “auto” = match to the common volume level, “manual” = by hand, “off” = audio unchanged; the list is the stored
+ * `Source.volumeMode` (`packages/core/src/model.ts`).
+ */
+export type VolumeMode = Source["volumeMode"];
+
+/** How loud a source plays: the setting the person makes per recording. */
+export interface VolumeSetting {
+  volumeMode: VolumeMode;
+  /** The gain by hand, in dB. Only counts for “manual”, but is kept in the other modes. */
+  volumeManualGainDb: number;
+  /** Whether the compressor raises quiet passages. */
+  isVolumeCompressed: boolean;
+}
+
+/** What is done to a source's sound, in the montage video and when listening in the app alike. */
+export interface AppliedVolume {
+  gainDb: number;
+  /** Whether the compressor (`COMPRESSOR`) raises quiet passages. */
+  isVolumeCompressed: boolean;
+}
+
 /** Volume level that “automatisch” (automatic) matches to (dBFS, mean over the loud passages). */
 export const VOLUME_TARGET_DB = -20;
 /** Limits of the automatic gain: do not pull very quiet recordings up into the noise. */
@@ -52,36 +74,15 @@ export const COMPRESSOR = {
 /** Limiter at the end, so amplified peaks do not clip. */
 export const LIMIT_DB = -1;
 
-/**
- * “auto” = match to the common volume level, “manual” = by hand, “off” = audio unchanged; the list is the stored
- * `Source.volumeMode` (`packages/core/src/model.ts`).
- */
-export type VolumeMode = Source["volumeMode"];
-
-/** How loud a source plays: the setting the person makes per recording. */
-export interface VolumeSetting {
-  volumeMode: VolumeMode;
-  /** The gain by hand, in dB. Only counts for “manual”, but is kept in the other modes. */
-  manualGainDb: number;
-  /** Whether the compressor raises quiet passages. */
-  isCompressed: boolean;
-}
-
-/** The volume setting of a source, from its three saved fields. */
-export function getVolumeSetting(
-  source: Pick<Source, "volumeMode" | "volumeManualGainDb" | "isVolumeCompressed">,
-): VolumeSetting {
-  return {
-    volumeMode: source.volumeMode,
-    manualGainDb: source.volumeManualGainDb,
-    isCompressed: source.isVolumeCompressed,
-  };
-}
-
 /** Below this level (dBFS) the envelope is silence or noise and does not count for the volume level. */
 const SILENCE_GATE_DB = -60;
 /** What lies this many dB below the mean of the audible rest does not count either (pauses, distant sound). */
 const RELATIVE_GATE_DB = 15;
+
+/** The volume setting of a source: only its three fields, without the rest of the source. */
+export function getVolumeSetting({ volumeMode, volumeManualGainDb, isVolumeCompressed }: VolumeSetting): VolumeSetting {
+  return { volumeMode, volumeManualGainDb, isVolumeCompressed };
+}
 
 /**
  * Volume level from the envelope (dBFS per 10 ms): based on EBU R 128 with two thresholds. First silence and noise
@@ -106,19 +107,12 @@ export function getAppliedGainDb(volumeSetting: VolumeSetting, volumeLevelDb: nu
   if (volumeSetting.volumeMode === "off") return 0;
   if (volumeSetting.volumeMode === "manual") {
     const [minDb, maxDb] = VOLUME_MANUAL_RANGE_DB;
-    return Math.min(maxDb, Math.max(minDb, volumeSetting.manualGainDb));
+    return Math.min(maxDb, Math.max(minDb, volumeSetting.volumeManualGainDb));
   }
   // Automatic, but not measured yet: change nothing until the analysis has run.
   if (volumeLevelDb === null) return 0;
   const gainDb = VOLUME_TARGET_DB - volumeLevelDb;
   return roundToDecimals(Math.min(VOLUME_MAX_BOOST_DB, Math.max(VOLUME_MAX_CUT_DB, gainDb)), 1);
-}
-
-/** What is done to a source's sound, in the montage video and when listening in the app alike. */
-export interface AppliedVolume {
-  gainDb: number;
-  /** Whether the compressor (`COMPRESSOR`) raises quiet passages. */
-  isCompressed: boolean;
 }
 
 /**
@@ -130,11 +124,15 @@ export interface AppliedVolume {
  */
 export function getAppliedVolume(volumeSetting: VolumeSetting, volumeLevelDb: number | null): AppliedVolume | null {
   const gainDb = getAppliedGainDb(volumeSetting, volumeLevelDb);
-  return isVolumeApplied(volumeSetting, gainDb) ? { gainDb, isCompressed: volumeSetting.isCompressed } : null;
+  return isVolumeApplied(volumeSetting, gainDb)
+    ? { gainDb, isVolumeCompressed: volumeSetting.isVolumeCompressed }
+    : null;
 }
 
 /** dB → factor for the amplitude (+6 dB ≈ double). */
-export const toGain = (db: number) => 10 ** (db / 20);
+export function toGain(db: number) {
+  return 10 ** (db / 20);
+}
 
 /** The mean power of the levels above `gateDb`, back in dB; null if none lies above it. */
 function getMeanPowerDb(envelopeDb: ArrayLike<number>, gateDb: number): number | null {
@@ -153,5 +151,5 @@ function getMeanPowerDb(envelopeDb: ArrayLike<number>, gateDb: number): number |
 
 /** Whether processing happens at all (otherwise pass the audio through unchanged). */
 function isVolumeApplied(volumeSetting: VolumeSetting, appliedGainDb: number): boolean {
-  return volumeSetting.volumeMode !== "off" && (appliedGainDb !== 0 || volumeSetting.isCompressed);
+  return volumeSetting.volumeMode !== "off" && (appliedGainDb !== 0 || volumeSetting.isVolumeCompressed);
 }

@@ -58,10 +58,6 @@ function ChosenSum(props: { chosenSessions: readonly SessionInProjectExportOverv
   );
 }
 
-/** Adds up what is known of every session; `null` as soon as one value is missing. */
-const sumIfKnown = (values: readonly (number | null)[]): number | null =>
-  values.reduce<number | null>((sum, value) => (sum === null || value === null ? null : sum + value), 0);
-
 /** The sum where the size is not known: “2 Einsätze, etwa 1 Min.”, without a duration only “2 Einsätze”. */
 function SumWithoutSize(props: { chosenCountText: string; exportDurationMs: number | null }) {
   const { i18n } = useLingui();
@@ -73,4 +69,9 @@ function SumWithoutSize(props: { chosenCountText: string; exportDurationMs: numb
       {chosenCountText}, etwa {durationText}
     </Trans>
   );
+}
+
+/** Adds up what is known of every session; `null` as soon as one value is missing. */
+function sumIfKnown(values: readonly (number | null)[]): number | null {
+  return values.reduce<number | null>((sum, value) => (sum === null || value === null ? null : sum + value), 0);
 }

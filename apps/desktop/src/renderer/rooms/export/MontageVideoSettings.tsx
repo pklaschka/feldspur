@@ -9,16 +9,6 @@ import { MontageAudioMenu } from "./MontageAudioMenu.tsx";
 import { formatMontageAudio, formatMontageCut, formatMontageVideoSettings } from "./exportTexts.ts";
 import styles from "./MontageVideoSettings.module.css";
 
-/** The two cuts of the montage as values of a choice. */
-const MONTAGE_CUTS = {
-  /** As long as the session. */
-  realtime: true,
-  /** Skips the time between episodes. */
-  byEpisodes: false,
-} as const satisfies Record<string, boolean>;
-/** A cut of the montage (`MONTAGE_CUTS`). */
-type MontageCut = keyof typeof MONTAGE_CUTS;
-
 /** What the video settings need to know. */
 export interface MontageVideoSettingsProps {
   projectExportDefaults: ProjectExportDefaults;
@@ -30,6 +20,16 @@ export interface MontageVideoSettingsProps {
   isAlwaysOpen: boolean;
   onChangeProjectExportDefaults: (patch: Partial<ProjectExportDefaults>) => void;
 }
+
+/** The two cuts of the montage as values of a choice. */
+const MONTAGE_CUTS = {
+  /** As long as the session. */
+  realtime: true,
+  /** Skips the time between episodes. */
+  byEpisodes: false,
+} as const satisfies Record<string, boolean>;
+/** A cut of the montage (`MONTAGE_CUTS`). */
+type MontageCut = keyof typeof MONTAGE_CUTS;
 
 /**
  * The settings of the montage video, below its row in the list of files. Before the first export they stand open
@@ -87,17 +87,6 @@ export function MontageVideoSettings(props: MontageVideoSettingsProps) {
         {isOpenedByChange && <OpenSettings {...props} />}
       </div>
     </section>
-  );
-}
-
-/** “ergibt etwa 2,1 GB”: the estimated size of the montage video, the number in ink. */
-function EstimatedSize(props: { montageVideoSizeBytes: number }) {
-  const { i18n } = useLingui();
-  const estimatedSize = formatBytes(props.montageVideoSizeBytes, i18n.locale);
-  return (
-    <Trans comment="Room “Ausgabe”, video settings: estimated size of the montage video; {estimatedSize}: like “2,1 GB”, set bold">
-      ergibt etwa <strong className={styles.estimatedSize}>{estimatedSize}</strong>
-    </Trans>
   );
 }
 
@@ -193,6 +182,17 @@ function SettingGroup(props: { caption: string; hint?: string; children: ReactNo
       )}
       {props.children}
     </fieldset>
+  );
+}
+
+/** “ergibt etwa 2,1 GB”: the estimated size of the montage video, the number in ink. */
+function EstimatedSize(props: { montageVideoSizeBytes: number }) {
+  const { i18n } = useLingui();
+  const estimatedSize = formatBytes(props.montageVideoSizeBytes, i18n.locale);
+  return (
+    <Trans comment="Room “Ausgabe”, video settings: estimated size of the montage video; {estimatedSize}: like “2,1 GB”, set bold">
+      ergibt etwa <strong className={styles.estimatedSize}>{estimatedSize}</strong>
+    </Trans>
   );
 }
 

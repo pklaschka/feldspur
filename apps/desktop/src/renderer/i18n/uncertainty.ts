@@ -9,22 +9,13 @@ import { MINUTE_DURATION_MS } from "@feldspur/core/time";
 import { formatDurationShort, formatSecondsDigits } from "./format.ts";
 
 /**
- * The choices of a precision with their words (“auf 1 s”, “auf 5 s”, “auf 30 s”), in the order of the table, for a
- * `Segmented`.
- *
- * @param uncertaintyMsByPrecision Per precision the ± in milliseconds it stands for, the most exact first.
- * @param i18n The catalog of the UI language.
+ * The question above the choices of a precision, wherever a time of day is typed by hand (material, sidebar of a file,
+ * “Anker setzen”), so it reads the same everywhere.
  */
-export function getPrecisionChoices<PrecisionLevel extends string>(
-  uncertaintyMsByPrecision: Readonly<Record<PrecisionLevel, number>>,
-  i18n: I18n,
-): { value: PrecisionLevel; label: string }[] {
-  // `Object.keys` widens the table's keys to `string`; they are exactly its precisions.
-  return (Object.keys(uncertaintyMsByPrecision) as PrecisionLevel[]).map((precision) => ({
-    value: precision,
-    label: formatPrecisionChoice(uncertaintyMsByPrecision[precision], i18n),
-  }));
-}
+export const PRECISION_QUESTION = msg({
+  comment: "Label above the choices of how exactly a typed time of day is known (“auf 1 Min.”, “auf 5 Min.”)",
+  message: "Wie genau?",
+});
 
 /**
  * Formats a ± uncertainty with its unit, as the design writes it: below a minute in seconds with up to two decimals
@@ -47,15 +38,6 @@ export function formatUncertainty(uncertaintyMs: number, i18n: I18n): string {
 }
 
 /**
- * The question above the choices of a precision, wherever a time of day is typed by hand (material, sidebar of a file,
- * “Anker setzen”), so it reads the same everywhere.
- */
-export const PRECISION_QUESTION = msg({
-  comment: "Label above the choices of how exactly a typed time of day is known (“auf 1 Min.”, “auf 5 Min.”)",
-  message: "Wie genau?",
-});
-
-/**
  * Formats one choice of how exactly a time is known, as the design writes it: “auf 1 s”, “auf 5 Min.”.
  *
  * @param uncertaintyMs The ± in milliseconds the choice stands for.
@@ -70,4 +52,22 @@ export function formatPrecisionChoice(uncertaintyMs: number, i18n: I18n): string
       message: `auf ${uncertainty}`,
     }),
   );
+}
+
+/**
+ * The choices of a precision with their words (“auf 1 s”, “auf 5 s”, “auf 30 s”), in the order of the table, for a
+ * `Segmented`.
+ *
+ * @param uncertaintyMsByPrecision Per precision the ± in milliseconds it stands for, the most exact first.
+ * @param i18n The catalog of the UI language.
+ */
+export function getPrecisionChoices<PrecisionLevel extends string>(
+  uncertaintyMsByPrecision: Readonly<Record<PrecisionLevel, number>>,
+  i18n: I18n,
+): { value: PrecisionLevel; label: string }[] {
+  // `Object.keys` widens the table's keys to `string`; they are exactly its precisions.
+  return (Object.keys(uncertaintyMsByPrecision) as PrecisionLevel[]).map((precision) => ({
+    value: precision,
+    label: formatPrecisionChoice(uncertaintyMsByPrecision[precision], i18n),
+  }));
 }

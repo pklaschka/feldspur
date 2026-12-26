@@ -86,16 +86,6 @@ export function EpisodeTrack({ sessionView, axisRange, viewport }: EpisodeTrackP
   );
 }
 
-/** Where a stretch of time lies on the track lane, cut to the axis: `--start-axis-fraction` and `--length-axis-fraction` for the stylesheet. */
-function getPlacementOnTrackLane(axisRange: AxisRange, startPlainDateTimeMs: number, endPlainDateTimeMs: number) {
-  const startAxisFraction = getAxisFraction(axisRange, Math.max(startPlainDateTimeMs, axisRange.startPlainDateTimeMs));
-  const endAxisFraction = getAxisFraction(axisRange, Math.min(endPlainDateTimeMs, axisRange.endPlainDateTimeMs));
-  return toCSSVars({
-    "start-axis-fraction": formatPercent(startAxisFraction),
-    "length-axis-fraction": formatPercent(endAxisFraction - startAxisFraction),
-  });
-}
-
 /** The episodes as a list, so screen readers say how many there are; each is placed on the track lane by itself. */
 function EpisodeList({
   episodes,
@@ -154,4 +144,14 @@ function EpisodeTrackHeader({
       <EpisodeMenu {...menuProps} />
     </header>
   );
+}
+
+/** Where a stretch of time lies on the track lane, cut to the axis: `--start-axis-fraction` and `--length-axis-fraction` for the stylesheet. */
+function getPlacementOnTrackLane(axisRange: AxisRange, startPlainDateTimeMs: number, endPlainDateTimeMs: number) {
+  const startAxisFraction = getAxisFraction(axisRange, Math.max(startPlainDateTimeMs, axisRange.startPlainDateTimeMs));
+  const endAxisFraction = getAxisFraction(axisRange, Math.min(endPlainDateTimeMs, axisRange.endPlainDateTimeMs));
+  return toCSSVars({
+    "start-axis-fraction": formatPercent(startAxisFraction),
+    "length-axis-fraction": formatPercent(endAxisFraction - startAxisFraction),
+  });
 }

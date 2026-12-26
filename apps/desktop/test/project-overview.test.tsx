@@ -31,23 +31,6 @@ beforeEach(() => {
 });
 afterEach(closeApps);
 
-const openPage = (calls: Parameters<typeof openApp>[2] = {}) =>
-  openApp("/overview", PROJECT, { getProjectOverview: async () => OVERVIEW, ...calls });
-/** The rows of the field calendar: the items of the first list on the page (the legend's list comes after it). */
-const getCalendarRows = () => [
-  ...(document.querySelector("main ul")?.querySelectorAll<HTMLElement>(":scope > li:not([aria-hidden])") ?? []),
-];
-const getSectionByHeading = (heading: string) =>
-  [...document.querySelectorAll("main section")].find(
-    (section) => section.querySelector("h2")?.textContent === heading,
-  )!;
-const getButton = (name: string) =>
-  [...document.querySelectorAll("main button")].find((button) => button.textContent === name);
-const getStatuses = () =>
-  [...document.querySelectorAll('main :is(output, [role="status"])')]
-    .map((status) => status.textContent)
-    .filter(Boolean);
-
 describe("arithmetic of the field calendar", () => {
   it("groups the sessions by place, in the order of each place's first day, those without a place last", () => {
     const createSessionAt = (place: string, date: string) => ({ ...FIRST, place, date });
@@ -210,3 +193,26 @@ describe("overview while counting", () => {
     expect(document.querySelector("main")?.textContent).toContain("Das hat nicht geklappt");
   });
 });
+
+function openPage(calls: Parameters<typeof openApp>[2] = {}) {
+  return openApp("/overview", PROJECT, { getProjectOverview: async () => OVERVIEW, ...calls });
+}
+/** The rows of the field calendar: the items of the first list on the page (the legend's list comes after it). */
+function getCalendarRows() {
+  return [
+    ...(document.querySelector("main ul")?.querySelectorAll<HTMLElement>(":scope > li:not([aria-hidden])") ?? []),
+  ];
+}
+function getSectionByHeading(heading: string) {
+  return [...document.querySelectorAll("main section")].find(
+    (section) => section.querySelector("h2")?.textContent === heading,
+  )!;
+}
+function getButton(name: string) {
+  return [...document.querySelectorAll("main button")].find((button) => button.textContent === name);
+}
+function getStatuses() {
+  return [...document.querySelectorAll('main :is(output, [role="status"])')]
+    .map((status) => status.textContent)
+    .filter(Boolean);
+}

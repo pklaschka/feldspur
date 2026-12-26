@@ -142,14 +142,6 @@ function ClosedTranscriptLine(props: TranscriptLineRowProps & { transcriptLineTi
   );
 }
 
-/** Where in a line's text a click landed, as an index into the text; `null` when the browser cannot say. */
-function findClickedCaretIndex(event: MouseEvent<HTMLElement>): number | null {
-  // A click by keyboard (Enter on the focused text) has no place: the cursor goes to the end.
-  if (event.detail === 0) return null;
-  const caretPosition = document.caretPositionFromPoint?.(event.clientX, event.clientY);
-  return caretPosition && event.currentTarget.contains(caretPosition.offsetNode) ? caretPosition.offset : null;
-}
-
 /**
  * “Zeit hierher” on a closed line, an icon beside its time: sets the time mark to the point heard without taking the
  * line up. Pressing it while another line is in work leaves that one open. A plain button with a `title`, not
@@ -221,4 +213,12 @@ function UnreadImportMark(props: { sessionId: string; transcriptLineId: string }
       />
     </>
   );
+}
+
+/** Where in a line's text a click landed, as an index into the text; `null` when the browser cannot say. */
+function findClickedCaretIndex(event: MouseEvent<HTMLElement>): number | null {
+  // A click by keyboard (Enter on the focused text) has no place: the cursor goes to the end.
+  if (event.detail === 0) return null;
+  const caretPosition = document.caretPositionFromPoint?.(event.clientX, event.clientY);
+  return caretPosition && event.currentTarget.contains(caretPosition.offsetNode) ? caretPosition.offset : null;
 }

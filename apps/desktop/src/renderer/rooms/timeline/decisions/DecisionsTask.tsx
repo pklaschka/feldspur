@@ -32,6 +32,12 @@ import { useDecisionPointActionsMutation } from "./useDecisionPointActionsMutati
 import { useDecisionPoints } from "./useDecisionPoints.ts";
 import styles from "./DecisionsTask.module.css";
 
+/** Properties of `DecisionPointList`. */
+interface DecisionPointListProps {
+  sessionView: SessionView;
+  decisionPointNavigation: ReturnType<typeof useDecisionPoints>;
+}
+
 /**
  * The task “Zu entscheiden”, the content of the task panel at `/session/<session>/timeline/decisions` (a child route of
  * the room): the head with the tabs, “Nächster Punkt” (`N`; Shift `N` goes back), “Wie funktioniert das?”
@@ -90,12 +96,6 @@ function NextDecisionPointButton() {
       </CommandButton>
     </span>
   );
-}
-
-/** Properties of `DecisionPointList`. */
-interface DecisionPointListProps {
-  sessionView: SessionView;
-  decisionPointNavigation: ReturnType<typeof useDecisionPoints>;
 }
 
 /**
@@ -160,10 +160,20 @@ function DecisionPointList({ sessionView, decisionPointNavigation }: DecisionPoi
   );
 }
 
-/** Whether a row is that of the decision point shown; one that waits for a clock is never shown by itself. */
-function isShownDecisionPoint(decisionPoint: DecisionPoint, shownDecisionPoint: FileDecisionPoint | null): boolean {
+/** What the list says when it has no row: nothing is left to decide, or the filter shows nothing. */
+function EmptyListMessage({ isFiltered }: { isFiltered: boolean }) {
   return (
-    shownDecisionPoint !== null && decisionPoint.kind !== "waitsForClock" && decisionPoint.id === shownDecisionPoint.id
+    <p className={styles.empty}>
+      {isFiltered ? (
+        <Trans comment="In the list of decision points while a filter is chosen that shows no decision point">
+          Kein Punkt dieser Art.
+        </Trans>
+      ) : (
+        <Trans comment="In the list of decision points when nothing is left: no contradiction, no file without a time">
+          Nichts mehr zu entscheiden. Kein Widerspruch zwischen Zeitbelegen, keine Datei ohne Uhrzeit.
+        </Trans>
+      )}
+    </p>
   );
 }
 
@@ -194,19 +204,9 @@ function useListFocus(shownDecisionPoint: FileDecisionPoint | null) {
   return ref;
 }
 
-/** What the list says when it has no row: nothing is left to decide, or the filter shows nothing. */
-function EmptyListMessage({ isFiltered }: { isFiltered: boolean }) {
+/** Whether a row is that of the decision point shown; one that waits for a clock is never shown by itself. */
+function isShownDecisionPoint(decisionPoint: DecisionPoint, shownDecisionPoint: FileDecisionPoint | null): boolean {
   return (
-    <p className={styles.empty}>
-      {isFiltered ? (
-        <Trans comment="In the list of decision points while a filter is chosen that shows no decision point">
-          Kein Punkt dieser Art.
-        </Trans>
-      ) : (
-        <Trans comment="In the list of decision points when nothing is left: no contradiction, no file without a time">
-          Nichts mehr zu entscheiden. Kein Widerspruch zwischen Zeitbelegen, keine Datei ohne Uhrzeit.
-        </Trans>
-      )}
-    </p>
+    shownDecisionPoint !== null && decisionPoint.kind !== "waitsForClock" && decisionPoint.id === shownDecisionPoint.id
   );
 }

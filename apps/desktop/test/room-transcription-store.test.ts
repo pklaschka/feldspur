@@ -10,13 +10,6 @@ import {
   type TranscriptionEvent,
 } from "../src/renderer/rooms/transcription/store.ts";
 
-/** The room's state at the start of a session, after the events given. */
-const getStateAfter = (...events: TranscriptionEvent[]) =>
-  events.reduce(
-    (state, event) => produce(state, (draft) => applyTranscriptionEvent(draft, event)),
-    transcription.get(),
-  );
-
 describe("state of the room “Transkription”", () => {
   it("keeps the point of each recording by its id", () => {
     const state = getStateAfter(
@@ -102,3 +95,11 @@ describe("state of the room “Transkription”", () => {
     });
   });
 });
+
+/** The room's state at the start of a session, after the events given. */
+function getStateAfter(...events: TranscriptionEvent[]) {
+  return events.reduce(
+    (state, event) => produce(state, (draft) => applyTranscriptionEvent(draft, event)),
+    transcription.get(),
+  );
+}

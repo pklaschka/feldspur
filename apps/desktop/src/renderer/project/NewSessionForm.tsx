@@ -17,6 +17,9 @@ import styles from "./NewSessionForm.module.css";
 /** What the form holds: the first session always gets a date, today's until another is typed. */
 type FirstSessionDraft = NewSessionInput & { plainDateString: string };
 
+/** The state of a new session's form, as `useNewSessionForm` returns it. */
+type NewSessionFormState = ReturnType<typeof useNewSessionForm>;
+
 /**
  * The form with name, date and place of a session to create, and below them an error from creating it.
  *
@@ -30,6 +33,19 @@ export function NewSessionForm(props: { form: NewSessionFormState; id?: string; 
       <NewSessionFormFields form={props.form} />
       {props.children}
     </form>
+  );
+}
+
+/**
+ * The button that sends a `NewSessionForm` (“Einsatz anlegen”).
+ *
+ * @param props.formId The form's id, when the button stands outside it.
+ */
+export function CreateSessionButton(props: { formId?: string; disabled?: boolean }) {
+  return (
+    <Button variant="primary" type="submit" form={props.formId} disabled={props.disabled}>
+      <Trans comment="Button that creates the session from the form">Einsatz anlegen</Trans>
+    </Button>
   );
 }
 
@@ -69,22 +85,6 @@ export function useNewSessionForm() {
     createError: createSessionMutation.error,
     isPending: createSessionMutation.isPending,
   };
-}
-
-/** The state of a new session's form, as `useNewSessionForm` returns it. */
-type NewSessionFormState = ReturnType<typeof useNewSessionForm>;
-
-/**
- * The button that sends a `NewSessionForm` (“Einsatz anlegen”).
- *
- * @param props.formId The form's id, when the button stands outside it.
- */
-export function CreateSessionButton(props: { formId?: string; disabled?: boolean }) {
-  return (
-    <Button variant="primary" type="submit" form={props.formId} disabled={props.disabled}>
-      <Trans comment="Button that creates the session from the form">Einsatz anlegen</Trans>
-    </Button>
-  );
 }
 
 /** Name, date and place of the session to create. */

@@ -15,99 +15,23 @@ import { step } from "./step.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "feldspur-e2e-notes-context-"));
 const materialFolder = join(folder, "Material");
+const logs: string[] = [];
+const RECORDING_SECONDS = 30;
+
+const IMAGE_DESCRIPTION = "Eine leere Bühne mit bunten Balken";
+const DIARY_ENTRY_TEXT = "Der Aufbau dauert länger als sonst.";
+
+let failed = false;
+
 mkdirSync(materialFolder);
 const sandbox = process.env.CI || process.getuid?.() === 0 ? ["--no-sandbox"] : [];
 const env = { ...process.env, FELDSPUR_USER_DATA: join(folder, "Benutzerordner"), LANG: "de_DE.UTF-8", LANGUAGE: "de" };
-const logs: string[] = [];
-
-/** Starts the app with the test's project; called again for the restart. */
-async function launch(): Promise<{ app: ElectronApplication; page: Page }> {
-  const startedApp = await electron.launch({
-    args: [".", join(folder, "Test.feldspur"), ...sandbox],
-    cwd: join(import.meta.dirname, ".."),
-    env,
-  });
-  const window = await startedApp.firstWindow();
-  window.on("console", (message) => message.type() === "error" && logs.push(message.text()));
-  window.on("pageerror", (error) => logs.push(String(error)));
-  await window.setViewportSize({ width: 1280, height: 800 });
-  return { app: startedApp, page: window };
-}
-
-/** A sound recording whose metadata and file date put it on the time axis at half past ten. */
-function createRecording(): string {
-  const start = Temporal.PlainDateTime.from(`${TODAY}T10:30:00`).toZonedDateTime(Temporal.Now.timeZoneId());
-  const path = createFile("ZOOM0001.m4a", `sine=frequency=660:duration=${RECORDING_SECONDS}`, [
-    "-metadata",
-    `creation_time=${start.toInstant().toString()}`,
-    "-c:a",
-    "aac",
-  ]);
-  const endEpochSeconds = start.epochMilliseconds / 1000 + RECORDING_SECONDS;
-  utimesSync(path, endEpochSeconds, endEpochSeconds);
-  return path;
-}
 
 /** The day of the recording: the day the session is created, so collecting asks nothing about other days. */
 const TODAY = Temporal.Now.plainDateISO().toString();
-const RECORDING_SECONDS = 30;
-
-/** Runs ffmpeg on a made-up input and gives the path of the file it wrote. */
-function createFile(fileName: string, input: string, more: string[] = []): string {
-  const path = join(materialFolder, fileName);
-  execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-f", "lavfi", "-i", input, ...more, path]);
-  return path;
-}
-
-/**
- * A photo whose name puts it on the time axis during the recording.
- *
- * @param second The second of the minute it was taken in, from 10 to 59.
- */
-function createPhoto(second: number): string {
-  const path = createFile(
-    `PXL_${TODAY.replaceAll("-", "")}_1030${second}.jpg`,
-    `testsrc=size=${800 + second}x600:duration=1`,
-    ["-frames:v", "1"],
-  );
-  const epochSeconds =
-    Temporal.PlainDateTime.from(`${TODAY}T10:30:${second}`).toZonedDateTime(Temporal.Now.timeZoneId())
-      .epochMilliseconds / 1000;
-  utimesSync(path, epochSeconds, epochSeconds);
-  return path;
-}
-
-/** Drags with the mouse from the middle of one element to a point, in steps as a hand does. */
-async function drag(window: Page, from: Locator, to: { x: number; y: number }): Promise<void> {
-  await from.hover();
-  const box = (await from.boundingBox())!;
-  await window.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await window.mouse.down();
-  await window.mouse.move(to.x, to.y, { steps: 12 });
-  await window.mouse.up();
-}
-
-const IMAGE_DESCRIPTION = "Eine leere Bühne mit bunten Balken";
-const DIARY_TEXT = "Der Aufbau dauert länger als sonst.";
-const getList = (window: Page) => window.getByRole("navigation", { name: "Aufnahmen, Tagebuch und Kontext" });
-const getRooms = (window: Page) => window.getByRole("navigation", { name: "Räume" });
-const getSheet = (window: Page) => window.getByRole("region", { name: /abtippen$/ });
-const getContextRows = (window: Page) => getList(window).locator("[data-context-key]");
-
-/** Waits until the context items stand in this order. */
-async function waitForContextOrder(window: Page, names: readonly string[]): Promise<void> {
-  for (const [rowIndex, name] of names.entries())
-    await getContextRows(window)
-      .nth(rowIndex)
-      .filter({ hasText: `K ${rowIndex + 1}` })
-      .filter({ hasText: name })
-      .waitFor();
-  const rowCount = await getContextRows(window).count();
-  if (rowCount !== names.length) throw new Error(`${rowCount} context items instead of ${names.length}`);
-}
 
 let { app, page } = await launch();
-let failed = false;
+
 try {
   await step("A recording and a diary scan are collected, and an entry is framed", async () => {
     await page.getByRole("textbox", { name: "Name" }).fill("Testmarkt");
@@ -208,14 +132,14 @@ try {
 
   await step("The diary entry keeps its text on the way to the time axis and back", async () => {
     await getList(page).getByRole("link", { name: /^T-01/ }).click();
-    await getSheet(page).getByRole("textbox").last().fill(DIARY_TEXT);
+    await getSheet(page).getByRole("textbox").last().fill(DIARY_ENTRY_TEXT);
     // At once, before the pause in which the text saves itself
     await page.getByRole("button", { name: "Auf der Zeitachse ändern" }).click();
     await page.waitForURL(/\/timeline\/diary/);
     await page.getByRole("article", { name: "Eintrag T-01 · 1" }).waitFor();
     await page.getByRole("button", { name: /Zurück zum Abtippen/ }).click();
-    const diaryText = await getSheet(page).getByRole("textbox").last().inputValue();
-    if (diaryText !== DIARY_TEXT) throw new Error(`Diary text after the way back: ${diaryText}`);
+    const diaryEntryText = await getSheet(page).getByRole("textbox").last().inputValue();
+    if (diaryEntryText !== DIARY_ENTRY_TEXT) throw new Error(`Diary text after the way back: ${diaryEntryText}`);
   });
 
   await step("A photo is described, which its row in the list and the search show", async () => {
@@ -246,8 +170,8 @@ try {
     await app.close();
     ({ app, page } = await launch());
     await getSheet(page).getByRole("textbox").last().waitFor();
-    const diaryText = await getSheet(page).getByRole("textbox").last().inputValue();
-    if (diaryText !== DIARY_TEXT) throw new Error(`Diary text after the restart: ${diaryText}`);
+    const diaryEntryText = await getSheet(page).getByRole("textbox").last().inputValue();
+    if (diaryEntryText !== DIARY_ENTRY_TEXT) throw new Error(`Diary text after the restart: ${diaryEntryText}`);
     await waitForContextOrder(page, ["Marktordnung", "Wetter", "Lageplan"]);
     await getList(page).getByRole("button", { name: "1 Motiv, 1 beschrieben" }).waitFor();
     await getList(page).getByRole("link", { name: /^A-01/ }).click();
@@ -274,3 +198,93 @@ try {
   rmSync(folder, { recursive: true, force: true });
 }
 process.exit(failed ? 1 : 0);
+
+/** Starts the app with the test's project; called again for the restart. */
+async function launch(): Promise<{ app: ElectronApplication; page: Page }> {
+  const startedApp = await electron.launch({
+    args: [".", join(folder, "Test.feldspur"), ...sandbox],
+    cwd: join(import.meta.dirname, ".."),
+    env,
+  });
+  const window = await startedApp.firstWindow();
+  window.on("console", (message) => message.type() === "error" && logs.push(message.text()));
+  window.on("pageerror", (error) => logs.push(String(error)));
+  await window.setViewportSize({ width: 1280, height: 800 });
+  return { app: startedApp, page: window };
+}
+
+/** A sound recording whose metadata and file date put it on the time axis at half past ten. */
+function createRecording(): string {
+  const start = Temporal.PlainDateTime.from(`${TODAY}T10:30:00`).toZonedDateTime(Temporal.Now.timeZoneId());
+  const path = createFile("ZOOM0001.m4a", `sine=frequency=660:duration=${RECORDING_SECONDS}`, [
+    "-metadata",
+    `creation_time=${start.toInstant().toString()}`,
+    "-c:a",
+    "aac",
+  ]);
+  const endEpochSeconds = start.epochMilliseconds / 1000 + RECORDING_SECONDS;
+  utimesSync(path, endEpochSeconds, endEpochSeconds);
+  return path;
+}
+
+/** Runs ffmpeg on a made-up input and gives the path of the file it wrote. */
+function createFile(fileName: string, input: string, more: string[] = []): string {
+  const path = join(materialFolder, fileName);
+  execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-f", "lavfi", "-i", input, ...more, path]);
+  return path;
+}
+
+/**
+ * A photo whose name puts it on the time axis during the recording.
+ *
+ * @param second The second of the minute it was taken in, from 10 to 59.
+ */
+function createPhoto(second: number): string {
+  const path = createFile(
+    `PXL_${TODAY.replaceAll("-", "")}_1030${second}.jpg`,
+    `testsrc=size=${800 + second}x600:duration=1`,
+    ["-frames:v", "1"],
+  );
+  const epochSeconds =
+    Temporal.PlainDateTime.from(`${TODAY}T10:30:${second}`).toZonedDateTime(Temporal.Now.timeZoneId())
+      .epochMilliseconds / 1000;
+  utimesSync(path, epochSeconds, epochSeconds);
+  return path;
+}
+
+/** Drags with the mouse from the middle of one element to a point, in steps as a hand does. */
+async function drag(window: Page, from: Locator, to: { x: number; y: number }): Promise<void> {
+  await from.hover();
+  const box = (await from.boundingBox())!;
+  await window.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await window.mouse.down();
+  await window.mouse.move(to.x, to.y, { steps: 12 });
+  await window.mouse.up();
+}
+
+function getRooms(window: Page) {
+  return window.getByRole("navigation", { name: "Räume" });
+}
+function getSheet(window: Page) {
+  return window.getByRole("region", { name: /abtippen$/ });
+}
+
+/** Waits until the context items stand in this order. */
+async function waitForContextOrder(window: Page, names: readonly string[]): Promise<void> {
+  for (const [rowIndex, name] of names.entries())
+    await getContextRows(window)
+      .nth(rowIndex)
+      .filter({ hasText: `K ${rowIndex + 1}` })
+      .filter({ hasText: name })
+      .waitFor();
+  const rowCount = await getContextRows(window).count();
+  if (rowCount !== names.length) throw new Error(`${rowCount} context items instead of ${names.length}`);
+}
+
+function getContextRows(window: Page) {
+  return getList(window).locator("[data-context-key]");
+}
+
+function getList(window: Page) {
+  return window.getByRole("navigation", { name: "Aufnahmen, Tagebuch und Kontext" });
+}

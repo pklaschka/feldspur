@@ -4,16 +4,6 @@
  */
 import { toPlainTimeString, type PlainDateTimeMs } from "@feldspur/core/time";
 
-/** The moments the card “Der Ordner steht.” can cite. */
-const CITED_MOMENTS = {
-  /** The moment looked at last in the room “Vorschau” since the project was opened. */
-  lastViewedInPreview: true,
-  /** The first line of the session transcript, while no moment was looked at. */
-  firstSessionTranscriptLine: true,
-} as const satisfies Record<string, true>;
-/** The moment a citation names (`CITED_MOMENTS`). */
-export type CitedMoment = keyof typeof CITED_MOMENTS;
-
 /** What a citation is built from. */
 export interface CitationParts {
   /** The creators as entered in the details of the dataset: one per line, optionally followed by an ORCID. */
@@ -25,6 +15,19 @@ export interface CitationParts {
   /** The cited moment, as date and time at the session's place; `null`: the citation names none. */
   plainDateTimeMs: PlainDateTimeMs | null;
 }
+
+/** The moments the card “Der Ordner steht.” can cite. */
+const CITED_MOMENTS = {
+  /** The moment looked at last in the room “Vorschau” since the project was opened. */
+  lastViewedInPreview: true,
+  /** The first line of the session transcript, while no moment was looked at. */
+  firstSessionTranscriptLine: true,
+} as const satisfies Record<string, true>;
+/** The moment a citation names (`CITED_MOMENTS`). */
+export type CitedMoment = keyof typeof CITED_MOMENTS;
+
+/** An ORCID at the end of a line, bare or as an address, with what separates it from the name. */
+const ORCID_PATTERN = /[\s,;]*(?:https?:\/\/orcid\.org\/)?\d{4}-\d{4}-\d{4}-\d{3}[\dX]\s*$/i;
 
 /**
  * The citation of a moment: “{creators} ({year}): {session title}. Einsatztranskript, {montage ID}, {HH:MM:SS}.” The
@@ -39,9 +42,6 @@ export function formatMomentCitation(parts: CitationParts): string {
   const momentText = parts.plainDateTimeMs === null ? "" : `, ${toPlainTimeString(parts.plainDateTimeMs)}`;
   return `${closedLead} Einsatztranskript, ${parts.montageId}${momentText}.`;
 }
-
-/** An ORCID at the end of a line, bare or as an address, with what separates it from the name. */
-const ORCID_PATTERN = /[\s,;]*(?:https?:\/\/orcid\.org\/)?\d{4}-\d{4}-\d{4}-\d{3}[\dX]\s*$/i;
 
 /** The names of the creators as entered, without their ORCIDs; empty lines are left out. */
 function getCreatorNames(creators: string | undefined): string[] {

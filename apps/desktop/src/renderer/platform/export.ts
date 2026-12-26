@@ -72,7 +72,10 @@ export function setLastViewedInPreviewPlainDateTimeMs(
   client.setQueryData(getLastViewedInPreviewKey(sessionId), plainDateTimeMs);
 }
 
-const getExportStatusKey = (sessionId: string) => [...getExportComparisonKey(sessionId), "status"] as const;
+function getExportStatusKey(sessionId: string) {
+  return [...getExportComparisonKey(sessionId), "status"] as const;
+}
 
-const getLastViewedInPreviewKey = (sessionId: string) =>
-  [SESSION_KEY, sessionId, "lastViewedInPreviewPlainDateTime"] as const;
+function getLastViewedInPreviewKey(sessionId: string) {
+  return [SESSION_KEY, sessionId, "lastViewedInPreviewPlainDateTime"] as const;
+}

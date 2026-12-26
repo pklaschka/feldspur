@@ -11,9 +11,10 @@ import { ENVELOPES, PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/ga
 import { resetRoomStores, type Platform } from "../src/renderer/platform/index.ts";
 import { click, closeApps, getToasts, openApp, settle } from "./shell-app.tsx";
 
+type AnalysisResult = Awaited<ReturnType<Platform["analyze"]>>;
+
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const SEARCH = "Vorschläge aus den Tonspuren suchen";
-type AnalysisResult = Awaited<ReturnType<Platform["analyze"]>>;
 
 /** The session before any search: no suggestion, no audio track compared. */
 const BEFORE_SEARCH: SessionView = { ...SESSION_VIEW, proposals: [] };
@@ -22,65 +23,9 @@ const WITHOUT_MATCH: SessionView = {
   ...BEFORE_SEARCH,
   sources: SESSION_VIEW.sources.map((source) => ({
     ...source,
-    hasAudioAnalysis: source.kind === "audio" || source.kind === "video",
+    hasAudioAnalysis: source.sourceKind === "audio" || source.sourceKind === "video",
   })),
 };
-
-/** An app whose main process compares audio tracks until the test lets the search end. */
-async function openSearchingApp(calls: Partial<Platform> = {}) {
-  let finishSearch: (result: AnalysisResult) => void = () => {};
-  let failSearch: (error: unknown) => void = () => {};
-  const searchAnswer = new Promise<AnalysisResult>((resolve, reject) => {
-    finishSearch = resolve;
-    failSearch = reject;
-  });
-  // The main process holds the run and says it in full whenever it changes.
-  let currentRun: AnalysisRun | null = null;
-  let hearRun: (announcedRun: AnalysisRun | null) => void = () => {};
-  const announceRun = (nextRun: AnalysisRun | null) => hearRun((currentRun = nextRun));
-  const mainProcess = {
-    getSession: vi.fn(async () => BEFORE_SEARCH),
-    getAnalysisRun: vi.fn(async () => currentRun),
-    onAnalysisRun: vi.fn((listener: typeof hearRun) => {
-      hearRun = listener;
-      return () => {};
-    }),
-    analyze: vi.fn((sessionId: string) => {
-      announceRun({ sessionId, done: 0, total: 0, fileName: "", cancelling: false });
-      return searchAnswer;
-    }),
-    cancelAnalyze: vi.fn(async () => announceRun(currentRun && { ...currentRun, cancelling: true })),
-    ...calls,
-  };
-  const app = await openApp(ROOM, PROJECT, mainProcess);
-  const getRoom = () => app.host.querySelector("main")!;
-  const settleAfter = (action: () => void) =>
-    act(async () => {
-      action();
-      await settle();
-    });
-  return {
-    ...app,
-    mainProcess,
-    getRoom,
-    getButton: (name: string) =>
-      [...getRoom().querySelectorAll("button")].find((button) => button.textContent === name),
-    getProgressBar: () => getRoom().querySelector("progress"),
-    getSearchStatus: () => getRoom().querySelector("output"),
-    reportProgress: (done: number, total: number, fileName: string) =>
-      settleAfter(() => announceRun(currentRun && { ...currentRun, done, total, fileName })),
-    endSearch: (result: AnalysisResult) =>
-      settleAfter(() => {
-        announceRun(null);
-        finishSearch(result);
-      }),
-    failSearch: (error: unknown) =>
-      settleAfter(() => {
-        announceRun(null);
-        failSearch(error);
-      }),
-  };
-}
 
 describe("searching the audio tracks for suggestions", () => {
   afterEach(() => {
@@ -91,11 +36,12 @@ describe("searching the audio tracks for suggestions", () => {
   it("has a button whose name stays whole, with the words marked that give way where the task panel is narrow", async () => {
     // Given
     const app = await openSearchingApp();
-    // Then: the name is the long one, and “Vorschläge suchen” is what is left without the marked words
+    // Then: the name is the long one, and “Vorschläge suchen” is what is left without the marked words; the browser
+    // shows the two spaces around them as one
     const button = app.getButton(SEARCH)!;
     const marked = button.querySelector("small[class]")!;
-    expect(marked.textContent).toBe("aus den Tonspuren ");
-    expect(button.textContent!.replace(marked.textContent!, "")).toBe("Vorschläge suchen");
+    expect(marked.textContent).toBe("aus den Tonspuren");
+    expect(button.textContent!.replace(marked.textContent!, "").replace(/\s+/, " ")).toBe("Vorschläge suchen");
   });
 
   it("shows a search that already runs when the window opens, as the main process tells it", async () => {
@@ -301,3 +247,59 @@ describe("searching the audio tracks for suggestions", () => {
     expect(document.activeElement).toBe(app.getButton(SEARCH));
   });
 });
+
+/** An app whose main process compares audio tracks until the test lets the search end. */
+async function openSearchingApp(calls: Partial<Platform> = {}) {
+  let finishSearch: (result: AnalysisResult) => void = () => {};
+  let failSearch: (error: unknown) => void = () => {};
+  const searchAnswer = new Promise<AnalysisResult>((resolve, reject) => {
+    finishSearch = resolve;
+    failSearch = reject;
+  });
+  // The main process holds the run and says it in full whenever it changes.
+  let currentRun: AnalysisRun | null = null;
+  let hearRun: (announcedRun: AnalysisRun | null) => void = () => {};
+  const announceRun = (nextRun: AnalysisRun | null) => hearRun((currentRun = nextRun));
+  const mainProcess = {
+    getSession: vi.fn(async () => BEFORE_SEARCH),
+    getAnalysisRun: vi.fn(async () => currentRun),
+    onAnalysisRun: vi.fn((listener: typeof hearRun) => {
+      hearRun = listener;
+      return () => {};
+    }),
+    analyze: vi.fn((sessionId: string) => {
+      announceRun({ sessionId, done: 0, total: 0, fileName: "", cancelling: false });
+      return searchAnswer;
+    }),
+    cancelAnalyze: vi.fn(async () => announceRun(currentRun && { ...currentRun, cancelling: true })),
+    ...calls,
+  };
+  const app = await openApp(ROOM, PROJECT, mainProcess);
+  const getRoom = () => app.host.querySelector("main")!;
+  const settleAfter = (action: () => void) =>
+    act(async () => {
+      action();
+      await settle();
+    });
+  return {
+    ...app,
+    mainProcess,
+    getRoom,
+    getButton: (name: string) =>
+      [...getRoom().querySelectorAll("button")].find((button) => button.textContent === name),
+    getProgressBar: () => getRoom().querySelector("progress"),
+    getSearchStatus: () => getRoom().querySelector("output"),
+    reportProgress: (done: number, total: number, fileName: string) =>
+      settleAfter(() => announceRun(currentRun && { ...currentRun, done, total, fileName })),
+    endSearch: (result: AnalysisResult) =>
+      settleAfter(() => {
+        announceRun(null);
+        finishSearch(result);
+      }),
+    failSearch: (error: unknown) =>
+      settleAfter(() => {
+        announceRun(null);
+        failSearch(error);
+      }),
+  };
+}

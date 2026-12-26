@@ -13,6 +13,20 @@ import {
 } from "./timeline-diary-fixture.ts";
 import { TRANSCRIPTION_VIEW } from "./transcription-fixture.ts";
 
+/** The calls `createDiaryStandIns` answers. */
+type DiaryStandIns = Pick<
+  Platform,
+  | "patchDiaryEntry"
+  | "setDiaryEntryTranscribed"
+  | "setDiaryEntryRefs"
+  | "createContextText"
+  | "deleteDiaryEntry"
+  | "setContextDetails"
+  | "setImageDescription"
+  | "setMainImage"
+  | "setPhotoStackMainImage"
+>;
+
 /** The entry the designs show open: T-02 · 2. */
 export const OPEN_DIARY_ENTRY_ID = DIARY_ENTRY_REACHING_EDGE.id;
 /** The entry after it, T-02 · 3, which still waits in the designs. */
@@ -40,25 +54,11 @@ const CONTINUATION_FRAME: DiaryEntryView["frames"][number] = {
   height: 0.25,
 };
 
-/** A view with some of its diary entries changed. */
-export function getViewWithChangedDiaryEntries(
-  sessionView: SessionView,
-  changeByDiaryEntryId: Record<string, Partial<DiaryEntryView>>,
-): SessionView {
-  return {
-    ...sessionView,
-    diaryEntries: sessionView.diaryEntries.map((diaryEntry) => ({
-      ...diaryEntry,
-      ...changeByDiaryEntryId[diaryEntry.id],
-    })),
-  };
-}
-
 /** The session as `text-tagebuch` shows it. */
 export const DIARY_TRANSCRIPTION_VIEW: SessionView = {
   ...getViewWithChangedDiaryEntries(TRANSCRIPTION_VIEW, {
     [OPEN_DIARY_ENTRY_ID]: {
-      diaryMode: "full",
+      diaryEntryMode: "full",
       fullText: OPEN_DIARY_ENTRY_FULL_TEXT,
       isTranscribed: true,
       continuation: null,
@@ -66,7 +66,7 @@ export const DIARY_TRANSCRIPTION_VIEW: SessionView = {
       refs: [FRAMED_CONTEXT_KEY],
     },
     [WAITING_DIARY_ENTRY_ID]: {
-      diaryMode: "scan",
+      diaryEntryMode: "scan",
       fullText: "",
       isTranscribed: false,
       notedAtPlainTimeString: "11:52",
@@ -95,20 +95,6 @@ export const TRANSCRIBED_DIARY_VIEW: SessionView = getViewWithChangedDiaryEntrie
   [FRAMED_CONTEXT_DIARY_ENTRY_ID]: { isTranscribed: true },
 });
 
-/** The calls `createDiaryStandIns` answers. */
-type DiaryStandIns = Pick<
-  Platform,
-  | "patchDiaryEntry"
-  | "setDiaryEntryTranscribed"
-  | "setDiaryEntryRefs"
-  | "createContextText"
-  | "deleteDiaryEntry"
-  | "setContextDetails"
-  | "setImageDescription"
-  | "setMainImage"
-  | "setPhotoStackMainImage"
->;
-
 /** The photo kept as context in these states: F-001. */
 export const CONTEXT_PHOTO_ID = "f1";
 
@@ -119,9 +105,9 @@ const PHOTO_CONTEXT: ContextView = {
   contextPosition: 3,
   diaryEntryId: null,
   sourceId: CONTEXT_PHOTO_ID,
-  kind: "photo",
+  sourceKind: "photo",
   title: "Aushang am Eingang",
-  diaryMode: "scan",
+  contextMode: "scan",
   text: "",
   textEditable: false,
   made: "hängt seit dem Frühjahr, fotografiert beim ersten Besuch",
@@ -137,6 +123,20 @@ export const VIEW_WITH_CONTEXT_FILE: SessionView = {
   ...DIARY_TRANSCRIPTION_VIEW,
   context: [...DIARY_TRANSCRIPTION_VIEW.context, PHOTO_CONTEXT],
 };
+
+/** A view with some of its diary entries changed. */
+export function getViewWithChangedDiaryEntries(
+  sessionView: SessionView,
+  changeByDiaryEntryId: Record<string, Partial<DiaryEntryView>>,
+): SessionView {
+  return {
+    ...sessionView,
+    diaryEntries: sessionView.diaryEntries.map((diaryEntry) => ({
+      ...diaryEntry,
+      ...changeByDiaryEntryId[diaryEntry.id],
+    })),
+  };
+}
 
 /**
  * Stand-ins for the calls of the diary transcription sheet and the context sheets, to be spread into
@@ -206,15 +206,15 @@ export function createDiaryStandIns(startSessionView: SessionView): DiaryStandIn
 
 /** A context text as `createContextText` makes it, at the end of the context items. */
 function createContextTextEntry(sessionView: SessionView, diaryEntryId: string, title: string, text: string) {
-  const position = sessionView.context.length + 1;
+  const contextPosition = sessionView.context.length + 1;
   const diaryEntry: DiaryEntryView = {
     ...CONTEXT_DIARY_ENTRY_ON_SCAN_SPREAD,
     id: diaryEntryId,
     diaryEntryNumberInSession: sessionView.diaryEntries.length + 1,
-    label: `K ${position}`,
+    label: `K ${contextPosition}`,
     title,
-    contextPosition: position,
-    diaryMode: "full",
+    contextPosition,
+    diaryEntryMode: "full",
     fullText: text,
     isTranscribed: true,
     frames: [],
@@ -222,11 +222,11 @@ function createContextTextEntry(sessionView: SessionView, diaryEntryId: string, 
   const context: ContextView = {
     ...sessionView.context[0]!,
     key: `entry:${diaryEntryId}`,
-    contextPosition: position,
+    contextPosition,
     diaryEntryId,
     sourceId: null,
     title,
-    diaryMode: "full",
+    contextMode: "full",
     text,
     textEditable: true,
     canReturn: false,
@@ -235,12 +235,6 @@ function createContextTextEntry(sessionView: SessionView, diaryEntryId: string, 
   };
   return { diaryEntry, context };
 }
-
-/** A session with one file changed. */
-const getViewWithSource = (sessionView: SessionView, sourceId: string, changes: Partial<SourceView>): SessionView => ({
-  ...sessionView,
-  sources: sessionView.sources.map((source) => (source.id === sourceId ? { ...source, ...changes } : source)),
-});
 
 /** A session where a photo lies in the stack of another one, or (`mainImageId` null) no longer does. */
 function getViewWithStackedPhoto(sessionView: SessionView, photoId: string, mainImageId: string | null): SessionView {
@@ -256,6 +250,14 @@ function getViewWithStackedPhoto(sessionView: SessionView, photoId: string, main
       const isStacked = source.id === photoId || source.mainImageId === photoId;
       return isStacked ? { ...source, mainImageId: mainImage.id, imageDescription: "" } : source;
     }),
+  };
+}
+
+/** A session with one file changed. */
+function getViewWithSource(sessionView: SessionView, sourceId: string, changes: Partial<SourceView>): SessionView {
+  return {
+    ...sessionView,
+    sources: sessionView.sources.map((source) => (source.id === sourceId ? { ...source, ...changes } : source)),
   };
 }
 

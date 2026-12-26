@@ -20,7 +20,9 @@ let currentRun: FileCheckRun | null = null;
 let currentController: AbortController | null = null;
 
 /** The check or search that runs right now; `null` while none runs. */
-export const getCurrentFileCheckRun = (): FileCheckRun | null => currentRun;
+export function getCurrentFileCheckRun(): FileCheckRun | null {
+  return currentRun;
+}
 
 /**
  * Runs a check or search as the one run on originals: says that it starts, passes every progress on, and says that it

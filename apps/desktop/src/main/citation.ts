@@ -12,17 +12,23 @@ import { pickVersionDoi, getZenodoVersionUrl, type VersionDoi } from "../shared/
 import { getNowIso, toMilliseconds } from "@feldspur/core/time";
 import { defineErrors, type ErrorsOf, defineOutsideError } from "@feldspur/core/errors";
 
+/** Release date of the version; set by the build (`apps/desktop/vite.config.ts`, from CITATION.cff). */
+declare const __FELDSPUR_RELEASED__: string;
+
+/** The DOIs found so far, by app version, each with when Zenodo was asked (ISO, UTC). */
+type StoredDois = Record<string, VersionDoi & { checkedAt: string }>;
+
 const E = defineErrors("main/citation", {
   zenodoStatus: defineOutsideError<{ status: number }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type CitationErrors = ErrorsOf<typeof E>;
 
-/** Release date of the version; set by the build (`apps/desktop/vite.config.ts`, from CITATION.cff). */
-declare const __FELDSPUR_RELEASED__: string;
-
 /** How long Feldspur waits for Zenodo. */
 const LOOKUP_TIMEOUT_DURATION_MS = toMilliseconds({ seconds: 20 });
+
+/** Running request to Zenodo, for cancelling; at most one. */
+let runningLookup: AbortController | null = null;
 
 /** Version, release date and the DOI already remembered; reads only the file in the user data folder, no network. */
 export function getCitationInfo(): CitationInfo {
@@ -34,9 +40,6 @@ export function getCitationInfo(): CitationInfo {
     versionDoi: storedDoi && typeof storedDoi.doi === "string" ? storedDoi : null,
   };
 }
-
-/** Running request to Zenodo, for cancelling; at most one. */
-let runningLookup: AbortController | null = null;
 
 /** Looks up the DOI of the running version on Zenodo; only after a button press in the dialog. */
 export async function lookupCitationDoi(): Promise<CitationLookup> {
@@ -78,12 +81,6 @@ export function cancelCitationLookup(): void {
   runningLookup?.abort();
 }
 
-/** Where the DOIs found are remembered: in the app's user data folder, not in the project. */
-const getCitationFilePath = () => join(app.getPath("userData"), "zitieren.json");
-
-/** The DOIs found so far, by app version, each with when Zenodo was asked (ISO, UTC). */
-type StoredDois = Record<string, VersionDoi & { checkedAt: string }>;
-
 /** The remembered DOIs; none if the file is missing or unreadable. */
 function getStoredDois(): StoredDois {
   try {
@@ -92,4 +89,9 @@ function getStoredDois(): StoredDois {
   } catch {
     return {};
   }
+}
+
+/** Where the DOIs found are remembered: in the app's user data folder, not in the project. */
+function getCitationFilePath() {
+  return join(app.getPath("userData"), "zitieren.json");
 }

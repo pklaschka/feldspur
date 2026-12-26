@@ -10,9 +10,6 @@ import { type SessionTranscript } from "../session-transcript.ts";
 import { type ViewerOptions } from "./viewer-options.ts";
 import { getDeviceTracks, planShots } from "../montage-shots.ts";
 
-/** Version of the embedded data (feldspur-daten). */
-const VIEWER_DATA_VERSION = 2;
-
 /**
  * Data for the script; everything else is in the page as HTML. Times in ms video time.
  * Stored as JSON in the element `feldspur-daten` and read as `viewerData` in `packages/media/src/viewer/runtime.ts`.
@@ -46,7 +43,7 @@ export interface ViewerData {
    */
   lanes: {
     title: string;
-    kind: "audio" | "video";
+    sourceKind: "audio" | "video";
     /** This device is the session's reference clock. */
     ref: boolean;
     /** Index of its own audio track in the video, otherwise -1. */
@@ -62,56 +59,8 @@ export interface ViewerData {
   diaryEntryReferredRanges: { m0: number; m1: number; c0: number; c1: number }[];
 }
 
-/**
- * Session time (`plainDateTimeMs`) at a position of the montage; in a card the start of the interval. Inverse of
- * `MontagePlan.toMontage`. In the browser `getPlainDateTimeMsAt` in `packages/media/src/viewer/runtime.ts` computes the
- * same from the embedded sections; both must match.
- */
-export function getPlainDateTimeMsAtMontage(plan: MontagePlan, montageMs: number): number {
-  const segment =
-    plan.segments.find(
-      (planSegment) =>
-        montageMs >= planSegment.montageStartMs && montageMs < planSegment.montageStartMs + planSegment.montageMs,
-    ) ?? plan.segments.at(-1);
-  if (!segment) return 0;
-  const linear = segment.kind === "episode" || plan.montageMode === "realtime";
-  return linear
-    ? segment.startPlainDateTimeMs +
-        Math.min(montageMs - segment.montageStartMs, segment.endPlainDateTimeMs - segment.startPlainDateTimeMs)
-    : segment.startPlainDateTimeMs;
-}
-
-/** “2026-09-14” → “14.09.2026”; everything else stays as it is. */
-export function formatDisplayDate(plainDateString: string): string {
-  const [year, month, day] = plainDateString.split("-");
-  return year && month && day ? `${day}.${month}.${year}` : plainDateString;
-}
-
-/** The day of a moment without its year, as it stands before a time of day: “14.09.”. */
-export const formatDisplayDay = (plainDateTimeMs: number): string =>
-  formatDisplayDate(toPlainDateString(plainDateTimeMs)).slice(0, "14.09.".length);
-
-/**
- * Start and end of a montage as time of day: “09:57” and “13:42”; both empty while nothing lies on the time axis. If it
- * runs past midnight, each with its day in front (“14.09. 22:57”), day and time not to be broken apart; if both lie in
- * the same minute, with seconds.
- */
-export function formatSessionEdges(
-  segments: readonly Pick<MontagePlan["segments"][number], "startPlainDateTimeMs" | "endPlainDateTimeMs">[],
-): [string, string] {
-  const [firstSegment, lastSegment] = [segments[0], segments.at(-1)];
-  if (!firstSegment || !lastSegment) return ["", ""];
-  const { startPlainDateTimeMs } = firstSegment;
-  const { endPlainDateTimeMs } = lastSegment;
-  const isWithinOneDay = toPlainDateString(startPlainDateTimeMs) === toPlainDateString(endPlainDateTimeMs);
-  const formatEdges = (smallestUnit: "minute" | "second"): [string, string] => {
-    const formatEdge = (plainDateTimeMs: number) =>
-      `${isWithinOneDay ? "" : `${formatDisplayDay(plainDateTimeMs)}\u00a0`}${toPlainTimeString(plainDateTimeMs, { smallestUnit })}`;
-    return [formatEdge(startPlainDateTimeMs), formatEdge(endPlainDateTimeMs)];
-  };
-  const [startText, endText] = formatEdges("minute");
-  return startText === endText ? formatEdges("second") : [startText, endText];
-}
+/** Version of the embedded data (feldspur-daten). */
+const VIEWER_DATA_VERSION = 2;
 
 /** Waveform: at most this many values per recording, not finer than WAVE_STEP_MS. */
 const WAVE_MAX = 4000;
@@ -166,6 +115,58 @@ export function getViewerData(
   };
 }
 
+/**
+ * Session time (`plainDateTimeMs`) at a position of the montage; in a card the start of the interval. Inverse of
+ * `MontagePlan.toMontage`. In the browser `getPlainDateTimeMsAt` in `packages/media/src/viewer/runtime.ts` computes the
+ * same from the embedded sections; both must match.
+ */
+export function getPlainDateTimeMsAtMontage(plan: MontagePlan, montageMs: number): number {
+  const segment =
+    plan.segments.find(
+      (planSegment) =>
+        montageMs >= planSegment.montageStartMs && montageMs < planSegment.montageStartMs + planSegment.montageMs,
+    ) ?? plan.segments.at(-1);
+  if (!segment) return 0;
+  const linear = segment.kind === "episode" || plan.montageMode === "realtime";
+  return linear
+    ? segment.startPlainDateTimeMs +
+        Math.min(montageMs - segment.montageStartMs, segment.endPlainDateTimeMs - segment.startPlainDateTimeMs)
+    : segment.startPlainDateTimeMs;
+}
+
+/** “2026-09-14” → “14.09.2026”; everything else stays as it is. */
+export function formatDisplayDate(plainDateString: string): string {
+  const [year, month, day] = plainDateString.split("-");
+  return year && month && day ? `${day}.${month}.${year}` : plainDateString;
+}
+
+/** The day of a moment without its year, as it stands before a time of day: “14.09.”. */
+export function formatDisplayDay(plainDateTimeMs: number): string {
+  return formatDisplayDate(toPlainDateString(plainDateTimeMs)).slice(0, "14.09.".length);
+}
+
+/**
+ * Start and end of a montage as time of day: “09:57” and “13:42”; both empty while nothing lies on the time axis. If it
+ * runs past midnight, each with its day in front (“14.09. 22:57”), day and time not to be broken apart; if both lie in
+ * the same minute, with seconds.
+ */
+export function formatSessionEdges(
+  segments: readonly Pick<MontagePlan["segments"][number], "startPlainDateTimeMs" | "endPlainDateTimeMs">[],
+): [string, string] {
+  const [firstSegment, lastSegment] = [segments[0], segments.at(-1)];
+  if (!firstSegment || !lastSegment) return ["", ""];
+  const { startPlainDateTimeMs } = firstSegment;
+  const { endPlainDateTimeMs } = lastSegment;
+  const isWithinOneDay = toPlainDateString(startPlainDateTimeMs) === toPlainDateString(endPlainDateTimeMs);
+  const formatEdges = (smallestUnit: "minute" | "second"): [string, string] => {
+    const formatEdge = (plainDateTimeMs: number) =>
+      `${isWithinOneDay ? "" : `${formatDisplayDay(plainDateTimeMs)}\u00a0`}${toPlainTimeString(plainDateTimeMs, { smallestUnit })}`;
+    return [formatEdge(startPlainDateTimeMs), formatEdge(endPlainDateTimeMs)];
+  };
+  const [startText, endText] = formatEdges("minute");
+  return startText === endText ? formatEdges("second") : [startText, endText];
+}
+
 /** Tracks per device with their recordings in video time, in the same order as the device tracks in the video. */
 function getLanes(
   sessionTranscript: SessionTranscript,
@@ -193,13 +194,13 @@ function getLanes(
       boosts.get(clip.source),
     );
   };
-  const kinds = new Map<Id, Set<string>>();
+  const sourceKindsByDeviceId = new Map<Id, Set<string>>();
   for (const montageShot of montageShots)
     for (const audio of montageShot.audios) {
       const device = audio.source.deviceId;
       if (!device) continue;
-      if (!kinds.has(device)) kinds.set(device, new Set());
-      kinds.get(device)!.add(audio.source.kind);
+      if (!sourceKindsByDeviceId.has(device)) sourceKindsByDeviceId.set(device, new Set());
+      sourceKindsByDeviceId.get(device)!.add(audio.source.sourceKind);
       const list = clips.get(device) ?? [];
       clips.set(device, list);
       // If the montage shot follows the previous one of the same source without a gap, they become one continuous bar.
@@ -218,7 +219,7 @@ function getLanes(
   const referenceDeviceId = sessionTranscript.timelineInput.devices.find((device) => device.isReference)?.id;
   return getDeviceTracks(sessionTranscript, montageShots).map((track) => ({
     title: track.title,
-    kind: kinds.get(track.deviceId)?.has("video") ? "video" : "audio",
+    sourceKind: sourceKindsByDeviceId.get(track.deviceId)?.has("video") ? "video" : "audio",
     ref: track.deviceId === referenceDeviceId,
     // Track 0 is the mix and belongs to no device, so search from 1.
     audio: audioTracks.findIndex((audioTrack, index) => index > 0 && audioTrack.deviceId === track.deviceId),

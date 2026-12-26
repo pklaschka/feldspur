@@ -12,13 +12,10 @@ import { toPlainTimeString, type Id, type Source } from "@feldspur/core";
 import { CLOCK_WORD_ON_SCREEN, toLineTextWithClockWord, toTextWithClockWord } from "../clock-word.ts";
 import type { SessionTranscript, SessionTranscriptEntry } from "../session-transcript.ts";
 
-/** What a short label names: a recording (“A-01”, “V-02”), a photo (“F-010”) or a diary entry (“T-02 · 2”). */
-type ShortLabelKind = Extract<Source["kind"], "audio" | "video" | "photo" | "diary">;
-
 /** A line of the session transcript in its short form. */
 export interface ShortLine {
   /** The short label at the front, with what it names; `null`: the line has none (episode, gap). */
-  shortLabel: { text: string; kind: ShortLabelKind } | null;
+  shortLabel: { text: string; sourceKind: ShortLabelKind } | null;
   /** What stands behind the label in a few words, “Foto IMG_0230.jpg”; empty at a transcript line. */
   title: string;
   /** What the short form leaves out, in the wording of the session transcript; empty: nothing is left out. */
@@ -26,6 +23,9 @@ export interface ShortLine {
   /** The text of the line that stays as it is (a diary entry's without “Volltext: ”). */
   body: string;
 }
+
+/** What a short label names: a recording (“A-01”, “V-02”), a photo (“F-010”) or a diary entry (“T-02 · 2”). */
+type ShortLabelKind = Extract<Source["sourceKind"], "audio" | "video" | "photo" | "diary">;
 
 /**
  * The short form of a line.
@@ -60,7 +60,7 @@ export function getShortLine(
     const diaryEntryLabel = diaryEntryLabelById.get(origin.id);
     return diaryEntryLabel
       ? {
-          shortLabel: { text: diaryEntryLabel, kind: "diary" },
+          shortLabel: { text: diaryEntryLabel, sourceKind: "diary" },
           title: getDiaryTimesText(entry.plainTimeString),
           details: entry.head,
           body: omitFullTextLabel(lineText),
@@ -71,8 +71,9 @@ export function getShortLine(
     origin && origin.kind !== "episode"
       ? sessionTranscript.timelineInput.sources.find(({ id }) => id === origin.id)
       : undefined;
-  if (!source || (source.kind !== "audio" && source.kind !== "video" && source.kind !== "photo")) return null;
-  const shortLabel = { text: source.label, kind: source.kind };
+  if (!source || (source.sourceKind !== "audio" && source.sourceKind !== "video" && source.sourceKind !== "photo"))
+    return null;
+  const shortLabel = { text: source.label, sourceKind: source.sourceKind };
   if (entry.kind === "line") {
     const deviceLabel = sessionTranscript.timelineInput.devices.find((device) => device.id === source.deviceId)?.label;
     return {
@@ -95,7 +96,7 @@ export function getShortLine(
   if (entry.kind === "start")
     return {
       shortLabel,
-      title: `${source.kind === "video" ? "Video" : "Audio"} ${source.fileName} beginnt`,
+      title: `${source.sourceKind === "video" ? "Video" : "Audio"} ${source.fileName} beginnt`,
       details: lineText,
       body: "",
     };
@@ -107,11 +108,9 @@ export function getShortLine(
  * what differs is said (“Kurzform: …”, “nur Scan”, “Randnotiz: …”). Every entry and margin note begins its own line
  * with its form.
  */
-export const omitFullTextLabel = (body: string): string =>
-  body.replace(/^Volltext: /, "").replace(/^(Randnotiz: )Volltext: /gm, "$1");
-
-/** A time of day to the minute, “10:41”. */
-const toMinuteString = (plainDateTimeMs: number) => toPlainTimeString(plainDateTimeMs, { smallestUnit: "minute" });
+export function omitFullTextLabel(body: string): string {
+  return body.replace(/^Volltext: /, "").replace(/^(Randnotiz: )Volltext: /gm, "$1");
+}
 
 /**
  * “notiert 10:56 Uhr, bezieht sich auf 10:41 – 10:56 Uhr” from the time text of a diary line (“10:56 (notiert, bezieht
@@ -143,4 +142,9 @@ function getGapTitle({ plan }: SessionTranscript, entry: SessionTranscriptEntry)
   return episodeBefore?.kind === "episode" && entry.head !== "Leerlauf"
     ? `Ende Episode ${episodeBefore.episode.index} · ${until}`
     : until;
+}
+
+/** A time of day to the minute, “10:41”. */
+function toMinuteString(plainDateTimeMs: number) {
+  return toPlainTimeString(plainDateTimeMs, { smallestUnit: "minute" });
 }

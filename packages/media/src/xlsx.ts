@@ -14,6 +14,12 @@ import { createZip } from "./zip.ts";
 export type Cell = string | number | null;
 
 /**
+ * Marks a property of an Office file as a custom one, whose name the file itself defines. Fixed by the file format:
+ * every custom property of every Office file carries this same id (`FMTID_UserDefinedProperties`).
+ */
+const CUSTOM_PROPERTY_FORMAT_ID = "{D5CDD505-2E9C-101B-9397-08002B2CF9AE}";
+
+/**
  * Table as .xlsx; the first row is the column headers.
  *
  * @param documentProperties Custom properties of the file, which the table does not show.
@@ -78,12 +84,6 @@ function formatSheetXml(rows: Cell[][]): string {
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${body}</sheetData></worksheet>`;
 }
-
-/**
- * Marks a property of an Office file as a custom one, whose name the file itself defines. Fixed by the file format:
- * every custom property of every Office file carries this same id (`FMTID_UserDefinedProperties`).
- */
-const CUSTOM_PROPERTY_FORMAT_ID = "{D5CDD505-2E9C-101B-9397-08002B2CF9AE}";
 
 /** The part of an Office file with its custom properties. */
 function formatCustomPropertiesXml(documentProperties: readonly DocumentProperty[]): string {

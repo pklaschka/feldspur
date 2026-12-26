@@ -9,6 +9,19 @@ import type { ChangeLogStep } from "../shared/api.ts";
 import { formatStepLabel, getFieldChanges } from "../shared/changelog.ts";
 import { getSessionStepsAfter } from "./changelog.ts";
 
+/** One line below “Seitdem geändert”, with the steps it stands for. */
+interface ChangeGroup {
+  /** Newest first. */
+  steps: ChangeLogStep[];
+  staleReason: StaleExportReason;
+}
+
+/** A row before the first and after the last of its changes; null: it was not there. */
+interface NetRowChange extends Pick<ChangeEntry, "before" | "after"> {
+  /** The recording it belongs to, also where it came and went; null for a row that belongs to none. */
+  sourceId: string | null;
+}
+
 /** This many groups of changes are named; the steps of the rest are only counted. */
 const NAMED_GROUP_COUNT = 4;
 
@@ -21,12 +34,6 @@ const CLOCK_OFFSET_COLUMNS: ReadonlySet<string> = new Set([
 
 /** The column that says whether an imported transcript line was read yet: work state, not part of the transcript. */
 const READ_COLUMN = "is_unread_import";
-
-/** A row before the first and after the last of its changes; null: it was not there. */
-interface NetRowChange extends Pick<ChangeEntry, "before" | "after"> {
-  /** The recording it belongs to, also where it came and went; null for a row that belongs to none. */
-  sourceId: string | null;
-}
 
 /**
  * What changed in a session since its last export: the groups with the most steps, newest first, and how many further
@@ -54,13 +61,6 @@ export function getChangeLogReasons(
     ...changeGroups.filter((group) => namedGroups.has(group)).map((group) => group.staleReason),
     ...(unnamedSteps.size ? [{ staleReasonKind: "moreChangeLogSteps" as const, stepCount: unnamedSteps.size }] : []),
   ];
-}
-
-/** One line below “Seitdem geändert”, with the steps it stands for. */
-interface ChangeGroup {
-  /** Newest first. */
-  steps: ChangeLogStep[];
-  staleReason: StaleExportReason;
 }
 
 /** The changes as groups: one per transcript and clock, and one per name of the steps that did anything else. */
@@ -151,8 +151,9 @@ function getTranscriptReason(sourceLabel: string, lineChanges: readonly NetRowCh
 }
 
 /** The offset of a clock set by hand; null for any other clock, whose offset the row does not tell. */
-const getManualOffsetMs = (deviceRow: Record<string, unknown> | null): number | null =>
-  deviceRow?.offset_basis === "manual" && !deviceRow.is_reference ? Number(deviceRow.clock_offset_ms) : null;
+function getManualOffsetMs(deviceRow: Record<string, unknown> | null): number | null {
+  return deviceRow?.offset_basis === "manual" && !deviceRow.is_reference ? Number(deviceRow.clock_offset_ms) : null;
+}
 
 /** Which transcript or clock a change belongs to; null for a change to anything else. */
 function getOutcomeKey(change: ChangeEntry): string | null {
@@ -161,10 +162,13 @@ function getOutcomeKey(change: ChangeEntry): string | null {
 }
 
 /** A change that touches nothing of a device but how far its clock is off. */
-const isClockOffsetChange = (change: ChangeEntry) =>
-  change.table === "devices" &&
-  change.op === "update" &&
-  getFieldChanges(change).every(({ field }) => CLOCK_OFFSET_COLUMNS.has(field));
+function isClockOffsetChange(change: ChangeEntry) {
+  return (
+    change.table === "devices" &&
+    change.op === "update" &&
+    getFieldChanges(change).every(({ field }) => CLOCK_OFFSET_COLUMNS.has(field))
+  );
+}
 
 /**
  * The newest step of the change log that is in an export. Its record says so since v0.6.0; an older one says only when

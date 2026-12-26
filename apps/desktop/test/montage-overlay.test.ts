@@ -24,37 +24,6 @@ const HEADER: OverlayHeader = {
 const CAMERA = { label: "V-02 Kamera Stativ", fileName: "C0002.MP4", atMediaMs: 754_900 };
 const RECORDER = { label: "A-01 Rekorder", fileName: "ZOOM0001.WAV", atMediaMs: 3_600_000 };
 
-const createOverlayFrame = (overlayFrame: Partial<OverlayFrame>): OverlayFrame => ({
-  montageMs: 0,
-  plainDateTimeMs: toPlainDateTimeMs(Temporal.PlainDateTime.from("2026-09-14T10:41:07")),
-  kind: "episode",
-  title: "Episode 1",
-  body: "",
-  tiles: [],
-  sounds: [],
-  ...overlayFrame,
-});
-
-function getWrittenTexts(overlayFrame: Partial<OverlayFrame>, header = HEADER) {
-  const { context2D, writtenTexts } = createNotingContext2D();
-  createMontageOverlayPainter(context2D, header, LAYOUT)(createOverlayFrame(overlayFrame));
-  return writtenTexts;
-}
-
-/** A canvas that notes what is written on it. */
-function createNotingContext2D() {
-  const writtenTexts: { text: string; x: number; y: number }[] = [];
-  const context2D = {
-    measureText: (text: string) => ({ width: [...text].length * CHARACTER_WIDTH }),
-    clearRect: () => {},
-    fillRect: () => {},
-    fillText: (text: string, startX: number, middleY: number) => writtenTexts.push({ text, x: startX, y: middleY }),
-  } as unknown as OffscreenCanvasRenderingContext2D;
-  return { context2D, writtenTexts };
-}
-
-const getTexts = (...given: Parameters<typeof getWrittenTexts>) => getWrittenTexts(...given).map(({ text }) => text);
-
 describe("the bar at the top", () => {
   it("names day and time, episode, session and montage ID", () => {
     expect(getTexts({})).toEqual(
@@ -258,3 +227,38 @@ describe("the pictures for the montage video", () => {
     }
   });
 });
+
+function getTexts(...given: Parameters<typeof getWrittenTexts>) {
+  return getWrittenTexts(...given).map(({ text }) => text);
+}
+
+function getWrittenTexts(overlayFrame: Partial<OverlayFrame>, header = HEADER) {
+  const { context2D, writtenTexts } = createNotingContext2D();
+  createMontageOverlayPainter(context2D, header, LAYOUT)(createOverlayFrame(overlayFrame));
+  return writtenTexts;
+}
+
+function createOverlayFrame(overlayFrame: Partial<OverlayFrame>): OverlayFrame {
+  return {
+    montageMs: 0,
+    plainDateTimeMs: toPlainDateTimeMs(Temporal.PlainDateTime.from("2026-09-14T10:41:07")),
+    kind: "episode",
+    title: "Episode 1",
+    body: "",
+    tiles: [],
+    sounds: [],
+    ...overlayFrame,
+  };
+}
+
+/** A canvas that notes what is written on it. */
+function createNotingContext2D() {
+  const writtenTexts: { text: string; x: number; y: number }[] = [];
+  const context2D = {
+    measureText: (text: string) => ({ width: [...text].length * CHARACTER_WIDTH }),
+    clearRect: () => {},
+    fillRect: () => {},
+    fillText: (text: string, startX: number, middleY: number) => writtenTexts.push({ text, x: startX, y: middleY }),
+  } as unknown as OffscreenCanvasRenderingContext2D;
+  return { context2D, writtenTexts };
+}

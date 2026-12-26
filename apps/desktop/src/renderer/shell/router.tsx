@@ -64,6 +64,12 @@ interface RouterContext {
   platform: Platform;
 }
 
+declare module "@tanstack/react-router" {
+  interface Register {
+    router: ReturnType<typeof createAppRouter>;
+  }
+}
+
 /** A project answers within a few milliseconds; only a wait longer than this shows “Lädt …”. */
 const PENDING_DELAY_DURATION_MS = toMilliseconds({ milliseconds: 200 });
 
@@ -120,7 +126,7 @@ const projectIndexRoute = createRoute({
   },
 });
 
-// The parts of “Projekt und Datensatz”, in the order of `PART_LABEL` in `project/ProjectSettings.tsx`.
+// The parts of “Projekt und Datensatz”, in the order of `PROJECT_PART_LABEL` in `project/ProjectSettings.tsx`.
 const datasetRoute = createRoute({ getParentRoute: () => projectRoute, path: "dataset", component: DatasetPart });
 const researchersRoute = createRoute({
   getParentRoute: () => projectRoute,
@@ -248,10 +254,4 @@ export function createAppRouter(context: RouterContext, history: RouterHistory =
     defaultPendingComponent: Pending,
     defaultPendingMinMs: 0,
   });
-}
-
-declare module "@tanstack/react-router" {
-  interface Register {
-    router: ReturnType<typeof createAppRouter>;
-  }
 }

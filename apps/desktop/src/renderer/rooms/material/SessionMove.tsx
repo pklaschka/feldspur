@@ -139,33 +139,6 @@ function SessionChoiceForm(props: {
   );
 }
 
-/**
- * The sessions files can go to, as choices: every other session of the project with its day, then “Neuer Einsatz”.
- *
- * @param sessionId The session the files are in; it is not offered.
- */
-function useSessionOptions(sessionId: string) {
-  const { i18n, t } = useLingui();
-  const platform = usePlatform();
-  const { data: project } = useQuery(getProjectQuery(platform));
-  const otherSessions = (project?.sessions ?? [])
-    .filter((otherSession) => otherSession.id !== sessionId)
-    .map((otherSession) => ({
-      value: otherSession.id,
-      label: otherSession.title,
-      description: <time dateTime={otherSession.date}>{formatDate(otherSession.date, i18n.locale)}</time>,
-    }));
-  const newSessionOption = {
-    value: NEW_SESSION_CHOICE,
-    label: t({ comment: "Moving files: the choice that creates a session for them", message: "Neuer Einsatz" }),
-    description: t({
-      comment: "Moving files: below the choice of a new session",
-      message: "bekommt den Tag der Dateien, Ort und Zeitzone von diesem Einsatz",
-    }),
-  };
-  return [...otherSessions, newSessionOption];
-}
-
 /** Says that no target session is chosen yet, once “Verlegen” was pressed without one. */
 function MissingSessionNote() {
   return (
@@ -211,4 +184,31 @@ function WhatIsLostSentence() {
       </Trans>
     </p>
   );
+}
+
+/**
+ * The sessions files can go to, as choices: every other session of the project with its day, then “Neuer Einsatz”.
+ *
+ * @param sessionId The session the files are in; it is not offered.
+ */
+function useSessionOptions(sessionId: string) {
+  const { i18n, t } = useLingui();
+  const platform = usePlatform();
+  const { data: project } = useQuery(getProjectQuery(platform));
+  const otherSessions = (project?.sessions ?? [])
+    .filter((otherSession) => otherSession.id !== sessionId)
+    .map((otherSession) => ({
+      value: otherSession.id,
+      label: otherSession.title,
+      description: <time dateTime={otherSession.date}>{formatDate(otherSession.date, i18n.locale)}</time>,
+    }));
+  const newSessionOption = {
+    value: NEW_SESSION_CHOICE,
+    label: t({ comment: "Moving files: the choice that creates a session for them", message: "Neuer Einsatz" }),
+    description: t({
+      comment: "Moving files: below the choice of a new session",
+      message: "bekommt den Tag der Dateien, Ort und Zeitzone von diesem Einsatz",
+    }),
+  };
+  return [...otherSessions, newSessionOption];
 }

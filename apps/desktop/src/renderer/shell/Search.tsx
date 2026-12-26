@@ -20,6 +20,17 @@ import { HitList, getListedHits, getOptionId, SearchStatus, type ListedHit } fro
 import { getRoomPlace, getRoomPlaceAddress } from "./jumpTarget.ts";
 import styles from "./Search.module.css";
 
+declare module "@tanstack/react-router" {
+  /** What a navigation can carry besides the address, in the router's `state`. */
+  interface HistoryState {
+    /**
+     * When a hit was opened. It makes every opening a navigation of its own: the router drops one to the address that
+     * is open already, and the same hit chosen again would lead nowhere.
+     */
+    searchHitOpenedAtMs?: number;
+  }
+}
+
 /** More hits than this nobody reads through; the line below the list says how to narrow the search. */
 const SHOWN_HIT_LIMIT = 60;
 
@@ -120,118 +131,6 @@ function SearchBody(props: { project: ProjectInfo; onClose: () => void }) {
 }
 
 /**
- * The keys in the search field: ↑ ↓ move the active hit, Enter opens it, Alt+Enter opens it in the preview. Focus
- * stays in the field all along.
- */
-function handleHitKey(
-  event: KeyboardEvent,
-  listedHits: readonly ListedHit[],
-  activeHitIndex: number,
-  setActiveHitIndex: (activeHitIndex: number) => void,
-  openHit: (listedHit: ListedHit | undefined, inPreview: boolean) => void,
-) {
-  // While an input method composes a character, its keys are not ours.
-  if (event.nativeEvent.isComposing) return;
-  const hitStep = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
-  if (hitStep) {
-    event.preventDefault();
-    setActiveHitIndex(Math.max(0, Math.min(listedHits.length - 1, activeHitIndex + hitStep)));
-  } else if (event.key === "Enter") {
-    event.preventDefault();
-    openHit(listedHits[activeHitIndex], event.altKey);
-  }
-}
-
-declare module "@tanstack/react-router" {
-  /** What a navigation can carry besides the address, in the router's `state`. */
-  interface HistoryState {
-    /**
-     * When a hit was opened. It makes every opening a navigation of its own: the router drops one to the address that
-     * is open already, and the same hit chosen again would lead nowhere.
-     */
-    searchHitOpenedAtMs?: number;
-  }
-}
-
-/**
- * Opens a hit: closes the dialog and goes to the jump target in the room where it is worked on, or with `inPreview` to
- * its session time in the preview. Does nothing without a hit.
- */
-function useOpenHit(onClose: () => void) {
-  const navigate = useNavigate();
-  return (listedHit: ListedHit | undefined, inPreview: boolean) => {
-    if (!listedHit) return;
-    onClose();
-    const { sessionId, hit } = listedHit;
-    const roomPlaceAddress = inPreview
-      ? getRoomPlaceAddress(sessionId, { room: "preview" }, toPreviewSearch(hit))
-      : getRoomPlaceAddress(sessionId, getRoomPlace(hit.kind), toJumpTargetSearch(hit));
-    void navigate({ ...roomPlaceAddress, state: { searchHitOpenedAtMs: Date.now() } });
-  };
-}
-
-/**
- * The hits for a query: the sessions searched (the open one first, or only it), each indexed once per view, and the
- * hits found in them, numbered through all groups.
- *
- * @param openSessionId The session that is open, if any.
- */
-function useSearchHits(
-  project: ProjectInfo,
-  openSessionId: string | undefined,
-  searchScope: SearchScope,
-  searchedQuery: string,
-) {
-  const platform = usePlatform();
-  const searchWords = useSearchWords();
-  const allSessions = project.sessions;
-  // The open session first: what is nearest to the work at hand stands at the top.
-  const searchedSessions =
-    searchScope === "session"
-      ? allSessions.filter((session) => session.id === openSessionId)
-      : [...allSessions].sort((a, b) => +(b.id === openSessionId) - +(a.id === openSessionId));
-  // One index per session, built once per view (`indexSession`). The React Compiler keeps `combine` and the search
-  // below as they are while their inputs stay the same, so marking another hit with the pointer searches nothing again.
-  const sessionSearchIndices = useQueries({
-    queries: searchedSessions.map((session) => getSessionViewQuery(platform, session.id)),
-    combine: (sessionViewQueries) =>
-      sessionViewQueries.map((sessionViewQuery) =>
-        sessionViewQuery.data ? indexSession(sessionViewQuery.data, searchWords) : null,
-      ),
-  });
-  const searchResult = searchSessions(
-    searchedSessions.map((session, sessionIndex) => ({
-      id: session.id,
-      index: sessionSearchIndices[sessionIndex] ?? null,
-    })),
-    searchedQuery,
-    SHOWN_HIT_LIMIT,
-  );
-  return { searchedSessions, searchResult, listedHits: getListedHits(searchResult.groups) };
-}
-
-/**
- * The words the findable entries need, from the catalog, with the language they are in: `indexSession` keeps a
- * session's index for as long as that language stays the same.
- */
-function useSearchWords(): SearchWords {
-  const { t, i18n } = useLingui();
-  return {
-    language: i18n.locale,
-    untyped: t({
-      comment: "Search: in place of the text of a diary entry not typed yet",
-      message: "(noch nicht abgetippt)",
-    }),
-    done: t({ comment: "Search: appended to a work note that is ticked off", message: "erledigt" }),
-    episode: (episodeNumber) =>
-      t({
-        comment: "Search: short name of an episode; {episodeNumber}: its number",
-        message: `Episode ${episodeNumber}`,
-      }),
-  };
-}
-
-/**
  * The search field with the choice where to search and the key that closes the dialog. The field is a combobox that
  * controls the list of hits and names its active option.
  *
@@ -316,4 +215,105 @@ function KeyHints(props: { withHits: boolean }) {
       </li>
     </ul>
   );
+}
+
+/**
+ * Opens a hit: closes the dialog and goes to the jump target in the room where it is worked on, or with `inPreview` to
+ * its session time in the preview. Does nothing without a hit.
+ */
+function useOpenHit(onClose: () => void) {
+  const navigate = useNavigate();
+  return (listedHit: ListedHit | undefined, inPreview: boolean) => {
+    if (!listedHit) return;
+    onClose();
+    const { sessionId, hit } = listedHit;
+    const roomPlaceAddress = inPreview
+      ? getRoomPlaceAddress(sessionId, { room: "preview" }, toPreviewSearch(hit))
+      : getRoomPlaceAddress(sessionId, getRoomPlace(hit.kind), toJumpTargetSearch(hit));
+    void navigate({ ...roomPlaceAddress, state: { searchHitOpenedAtMs: Date.now() } });
+  };
+}
+
+/**
+ * The hits for a query: the sessions searched (the open one first, or only it), each indexed once per view, and the
+ * hits found in them, numbered through all groups.
+ *
+ * @param openSessionId The session that is open, if any.
+ */
+function useSearchHits(
+  project: ProjectInfo,
+  openSessionId: string | undefined,
+  searchScope: SearchScope,
+  searchedQuery: string,
+) {
+  const platform = usePlatform();
+  const searchWords = useSearchWords();
+  const allSessions = project.sessions;
+  // The open session first: what is nearest to the work at hand stands at the top.
+  const searchedSessions =
+    searchScope === "session"
+      ? allSessions.filter((session) => session.id === openSessionId)
+      : [...allSessions].sort((a, b) => +(b.id === openSessionId) - +(a.id === openSessionId));
+  // One index per session, built once per view (`indexSession`). The React Compiler keeps `combine` and the search
+  // below as they are while their inputs stay the same, so marking another hit with the pointer searches nothing again.
+  const sessionSearchIndices = useQueries({
+    queries: searchedSessions.map((session) => getSessionViewQuery(platform, session.id)),
+    combine: (sessionViewQueries) =>
+      sessionViewQueries.map((sessionViewQuery) =>
+        sessionViewQuery.data ? indexSession(sessionViewQuery.data, searchWords) : null,
+      ),
+  });
+  const searchResult = searchSessions(
+    searchedSessions.map((session, sessionIndex) => ({
+      id: session.id,
+      index: sessionSearchIndices[sessionIndex] ?? null,
+    })),
+    searchedQuery,
+    SHOWN_HIT_LIMIT,
+  );
+  return { searchedSessions, searchResult, listedHits: getListedHits(searchResult.groups) };
+}
+
+/**
+ * The words the findable entries need, from the catalog, with the language they are in: `indexSession` keeps a
+ * session's index for as long as that language stays the same.
+ */
+function useSearchWords(): SearchWords {
+  const { t, i18n } = useLingui();
+  return {
+    language: i18n.locale,
+    untyped: t({
+      comment: "Search: in place of the text of a diary entry not typed yet",
+      message: "(noch nicht abgetippt)",
+    }),
+    done: t({ comment: "Search: appended to a work note that is ticked off", message: "erledigt" }),
+    episode: (episodeNumber) =>
+      t({
+        comment: "Search: short name of an episode; {episodeNumber}: its number",
+        message: `Episode ${episodeNumber}`,
+      }),
+  };
+}
+
+/**
+ * The keys in the search field: ↑ ↓ move the active hit, Enter opens it, Alt+Enter opens it in the preview. Focus
+ * stays in the field all along.
+ */
+function handleHitKey(
+  event: KeyboardEvent,
+  listedHits: readonly ListedHit[],
+  activeHitIndex: number,
+  setActiveHitIndex: (activeHitIndex: number) => void,
+  openHit: (listedHit: ListedHit | undefined, inPreview: boolean) => void,
+) {
+  // While an input method composes a character, its keys are not ours.
+  if (event.nativeEvent.isComposing) return;
+  const hitStep = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+  if (hitStep) {
+    event.preventDefault();
+    setActiveHitIndex(Math.max(0, Math.min(listedHits.length - 1, activeHitIndex + hitStep)));
+  } else if (event.key === "Enter") {
+    event.preventDefault();
+    openHit(listedHits[activeHitIndex], event.altKey);
+  }
 }

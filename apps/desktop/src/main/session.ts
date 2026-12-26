@@ -108,7 +108,7 @@ function moveTypedTimesByDays(store: ProjectStore, sessionId: string, dateChange
  * followed one of those. A checked position from metadata or file name stays on the file's day.
  */
 function followsSessionDate(evidence: TimeEvidence): boolean {
-  if (evidence.kind === "manual" || evidence.kind === "spoken") return true;
-  const basis = evidence.kind === "checked" ? evidence.decision?.basisKind : undefined;
+  if (evidence.evidenceKind === "manual" || evidence.evidenceKind === "spoken") return true;
+  const basis = evidence.evidenceKind === "checked" ? evidence.decision?.placementBasisKind : undefined;
   return basis === "manual" || basis === "spoken";
 }

@@ -24,6 +24,16 @@ import { useDiaryPlace, type DiaryPlaceInAddress } from "./useDiaryPlace.ts";
 import { useExtraFrame } from "./useExtraFrame.ts";
 import styles from "./DiaryTask.module.css";
 
+/** Properties of `DiaryTaskBody`. */
+interface DiaryTaskBodyProps {
+  sessionView: SessionView;
+  diaryPlace: DiaryPlaceInAddress;
+  /** The mutation that creates entries, shared with “+ Eintrag ohne Scan” in the head, so its failure shows here. */
+  createMutation: ReturnType<typeof useDiaryEntryCreateMutation>;
+  freshDiaryEntryId: string | null;
+  onFreshDiaryEntryChange: (diaryEntryId: string | null) => void;
+}
+
 /**
  * The task “Tagebuch”, the content of the task panel at `/session/<session>/timeline/diary` (a child route of the
  * room): the head with the tabs, the sentence on what the task is about (“Dann das Tagebuch.”), “+ Eintrag ohne Scan”
@@ -131,16 +141,6 @@ function DiaryTaskLead({ selectedDiaryEntryLabel }: { selectedDiaryEntryLabel: s
   );
 }
 
-/** Properties of `DiaryTaskBody`. */
-interface DiaryTaskBodyProps {
-  sessionView: SessionView;
-  diaryPlace: DiaryPlaceInAddress;
-  /** The mutation that creates entries, shared with “+ Eintrag ohne Scan” in the head, so its failure shows here. */
-  createMutation: ReturnType<typeof useDiaryEntryCreateMutation>;
-  freshDiaryEntryId: string | null;
-  onFreshDiaryEntryChange: (diaryEntryId: string | null) => void;
-}
-
 /**
  * The three columns of the task “Tagebuch” (`ScanPageList`, `ShownDiaryPlace`, `ScanPageDiaryEntryList`) and what a
  * handling in one does to the others: a frame drawn on the scan becomes a new entry that is selected and takes the
@@ -172,7 +172,11 @@ function DiaryTaskBody(props: DiaryTaskBodyProps) {
     <div className={styles.diaryTask}>
       <ScanPageList
         timedDiaryEntryIds={
-          new Set(sessionView.diaryEntries.filter(({ kind }) => kind === "timed").map((diaryEntry) => diaryEntry.id))
+          new Set(
+            sessionView.diaryEntries
+              .filter(({ diaryEntryKind }) => diaryEntryKind === "timed")
+              .map((diaryEntry) => diaryEntry.id),
+          )
         }
         scanGroups={getScanGroups(sessionView)}
         diaryEntryWithoutScanCount={getDiaryEntriesWithoutScan(sessionView).length}

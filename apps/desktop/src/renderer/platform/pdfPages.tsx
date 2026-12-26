@@ -7,14 +7,6 @@ import { createContext, use } from "react";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { getMediaUrl } from "../../shared/api.ts";
 
-/** One page of a PDF source. */
-interface PDFPage {
-  /** The source (a diary scan) whose original is the PDF. */
-  sourceId: string;
-  /** Which page of the PDF, counted from 0. */
-  scanPageIndex: number;
-}
-
 /**
  * Draws one page of a PDF onto a canvas, upright as the file holds it, and sets the canvas's size to the picture's
  * (so `canvas.width / canvas.height` is the page's aspect ratio afterwards).
@@ -29,22 +21,46 @@ export type PaintPDFPage = (
   signal: AbortSignal,
 ) => Promise<void>;
 
+/** One page of a PDF source. */
+interface PDFPage {
+  /** The source (a diary scan) whose original is the PDF. */
+  sourceId: string;
+  /** Which page of the PDF, counted from 0. */
+  scanPageIndex: number;
+}
+
+type PDFJS = typeof import("pdfjs-dist");
+type PDFDocument = Awaited<ReturnType<PDFJS["getDocument"]>["promise"]>;
+
 /**
  * Upper limit for the pixels of one drawn page (about 4096 × 4096): larger canvases cost much memory and may stay
  * white.
  */
 const MAX_PICTURE_PIXELS = 16_777_216;
 
-type PDFJS = typeof import("pdfjs-dist");
-type PDFDocument = Awaited<ReturnType<PDFJS["getDocument"]>["promise"]>;
-
-let pdfJSPromise: Promise<PDFJS> | null = null;
-
 /** The opened PDFs by source: each is opened once while the UI runs; a failure is not remembered. */
 const pdfDocuments = new Map<string, Promise<PDFDocument>>();
 
+let pdfJSPromise: Promise<PDFJS> | null = null;
+
+/**
+ * Replaces how pages of PDFs are drawn for everything below: wrap it around a view that runs without the main process
+ * (the state gallery, tests), with a function that paints a stand-in. The app needs no provider.
+ */
+export const PDFPagePainterProvider = createContext<PaintPDFPage>(paintPDFPageWithPDFJS);
+
+/** The function that draws a page of a PDF source onto a canvas (`PaintPDFPage`). */
+export function usePDFPagePainter(): PaintPDFPage {
+  return use(PDFPagePainterProvider);
+}
+
 /** Draws a PDF page with pdf.js from the source's original: what `PDFPagePainterProvider` holds in the app. */
-const paintPDFPageWithPDFJS: PaintPDFPage = async (canvas, pdfPage, widthPx, signal) => {
+async function paintPDFPageWithPDFJS(
+  canvas: HTMLCanvasElement,
+  pdfPage: PDFPage,
+  widthPx: number,
+  signal: AbortSignal,
+): Promise<void> {
   const pdfDocument = await loadPDFDocument(pdfPage.sourceId);
   const page = await pdfDocument.getPage(pdfPage.scanPageIndex + 1);
   signal.throwIfAborted();
@@ -67,17 +83,6 @@ const paintPDFPageWithPDFJS: PaintPDFPage = async (canvas, pdfPage, widthPx, sig
   canvas.width = draft.width;
   canvas.height = draft.height;
   canvas.getContext("2d")?.drawImage(draft, 0, 0);
-};
-
-/**
- * Replaces how pages of PDFs are drawn for everything below: wrap it around a view that runs without the main process
- * (the state gallery, tests), with a function that paints a stand-in. The app needs no provider.
- */
-export const PDFPagePainterProvider = createContext<PaintPDFPage>(paintPDFPageWithPDFJS);
-
-/** The function that draws a page of a PDF source onto a canvas (`PaintPDFPage`). */
-export function usePDFPagePainter(): PaintPDFPage {
-  return use(PDFPagePainterProvider);
 }
 
 function loadPDFDocument(sourceId: string): Promise<PDFDocument> {

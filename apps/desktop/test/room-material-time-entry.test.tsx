@@ -14,30 +14,12 @@ import { click, closeApps, openApp, settle, type } from "./shell-app.tsx";
 
 const sessionView = SESSION_VIEW;
 const ROOM = `/session/${SESSION_ID}/material`;
-const getSource = (id: string) => sessionView.sources.find((candidate) => candidate.id === id)!;
 
 beforeEach(() => setLocale("de"));
 afterEach(() => {
   closeApps();
   resetRoomStores();
 });
-
-const getFileRow = (id: string) => document.querySelector(`main #file-${id}`)!;
-const getOpenDialog = () => document.querySelector("dialog[open]");
-const getField = () => getOpenDialog()!.querySelector<HTMLInputElement>('form input[type="text"]')!;
-const getChosen = () =>
-  [...getOpenDialog()!.querySelectorAll<HTMLInputElement>('[role="radiogroup"] input:checked')].map(
-    (input) => input.closest("label")!.textContent,
-  );
-const getChoice = (text: string) =>
-  [...getOpenDialog()!.querySelectorAll("[role=radiogroup] label")]
-    .find((label) => label.textContent === text)!
-    .querySelector("input");
-const submit = () => click(getOpenDialog()!.querySelector('button[type="submit"]'));
-/** The links in the row of a file without a time of day, by position. */
-const getRowLink = (id: string, position: number) => getFileRow(id).querySelectorAll("td > span > button")[position];
-const openRoom = (calls: Parameters<typeof openApp>[2] = {}) =>
-  openApp(ROOM, PROJECT, { getSession: async () => sessionView, ...calls });
 
 describe("what a time by hand can lean on", () => {
   it("frames a file by the timed files of its device before and after it by name", () => {
@@ -145,3 +127,41 @@ describe("the dialog for a time by hand", () => {
     expect(getOpenDialog()!.textContent).not.toContain("Lieber als Kontext führen");
   });
 });
+
+function getSource(id: string) {
+  return sessionView.sources.find((candidate) => candidate.id === id)!;
+}
+
+function getField() {
+  return getOpenDialog()!.querySelector<HTMLInputElement>('form input[type="text"]')!;
+}
+
+function getOpenDialog() {
+  return document.querySelector("dialog[open]");
+}
+
+function getChosen() {
+  return [...getOpenDialog()!.querySelectorAll<HTMLInputElement>('[role="radiogroup"] input:checked')].map(
+    (input) => input.closest("label")!.textContent,
+  );
+}
+function getChoice(text: string) {
+  return [...getOpenDialog()!.querySelectorAll("[role=radiogroup] label")]
+    .find((label) => label.textContent === text)!
+    .querySelector("input");
+}
+function submit() {
+  return click(getOpenDialog()!.querySelector('button[type="submit"]'));
+}
+/** The links in the row of a file without a time of day, by position. */
+function getRowLink(id: string, position: number) {
+  return getFileRow(id).querySelectorAll("td > span > button")[position];
+}
+
+function getFileRow(id: string) {
+  return document.querySelector(`main #file-${id}`)!;
+}
+
+function openRoom(calls: Parameters<typeof openApp>[2] = {}) {
+  return openApp(ROOM, PROJECT, { getSession: async () => sessionView, ...calls });
+}

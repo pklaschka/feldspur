@@ -26,6 +26,22 @@ export interface Version {
 const VERSION_RE = /^(\d+)\.(\d+)\.(\d+)(?:-(alpha|beta|rc)\.(\d+))?$/;
 const PRE_ORDER = ["alpha", "beta", "rc"];
 
+const CHANGELOG_HEAD = `# Changelog
+
+Änderungen an der Feldspur-App. Die Einträge entstehen beim Release automatisch aus den Titeln der
+zusammengeführten Pull Requests (siehe \`.github/release.yml\` für die Rubriken). Vorabversionen (\`-rc.N\` usw.)
+werden beim zugehörigen Release zu einem Abschnitt zusammengefasst.
+`;
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  try {
+    main(process.argv.slice(2));
+  } catch (error) {
+    console.error(`::error::${(error as Error).message}`);
+    process.exit(1);
+  }
+}
+
 /** Parses “0.2.0”, “v0.2.0” or “0.2.0-rc.1”; everything else is an error with an understandable text. */
 export function parseVersion(text: string): Version {
   const versionMatch = VERSION_RE.exec(text.trim().replace(/^v/, ""));
@@ -39,7 +55,9 @@ export function parseVersion(text: string): Version {
 }
 
 /** Vorabversion (alpha, beta, rc) statt Release? */
-export const isPrerelease = (version: string): boolean => parseVersion(version).pre !== null;
+export function isPrerelease(version: string): boolean {
+  return parseVersion(version).pre !== null;
+}
 
 /** Semver-Reihenfolge: 0.2.0-alpha.1 < 0.2.0-rc.1 < 0.2.0 < 0.2.1. */
 export function compareVersions(a: string, b: string): number {
@@ -108,13 +126,6 @@ export function tidyGeneratedNotes(raw: string): string {
   return hasEntries ? text : `Keine über Pull Requests erfassten Änderungen.\n\n${text}`.trim();
 }
 
-const CHANGELOG_HEAD = `# Changelog
-
-Änderungen an der Feldspur-App. Die Einträge entstehen beim Release automatisch aus den Titeln der
-zusammengeführten Pull Requests (siehe \`.github/release.yml\` für die Rubriken). Vorabversionen (\`-rc.N\` usw.)
-werden beim zugehörigen Release zu einem Abschnitt zusammengefasst.
-`;
-
 /** Insert a new section at the top; for a release replace the sections of its pre-releases. */
 export function updateChangelog(current: string | null, version: string, date: string, notes: string): string {
   const text = (current ?? CHANGELOG_HEAD).replace(/\r\n/g, "\n");
@@ -136,9 +147,6 @@ export function updateChangelog(current: string | null, version: string, date: s
     .join("\n\n")
     .replace(/\n{3,}/g, "\n\n");
 }
-
-/** Use text literally in a regular expression. */
-const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** Get a version's section from CHANGELOG.md. */
 export function getChangelogSection(changelog: string, version: string): string {
@@ -226,6 +234,11 @@ export function bumpFiles(root: string, version: string, date: string): string[]
   return touched;
 }
 
+/** Use text literally in a regular expression. */
+function escapeRegExp(text: string) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 function main(argv: string[]): void {
   const root = join(dirname(fileURLToPath(import.meta.url)), "..");
   const [cmd, version, file] = argv;
@@ -269,13 +282,4 @@ function main(argv: string[]): void {
 /** All tags of the repo that start with “v” (needs the full history, not just a shallow checkout). */
 function getGitTags(root: string): string[] {
   return execFileSync("git", ["tag", "--list", "v*"], { cwd: root, encoding: "utf8" }).split("\n").filter(Boolean);
-}
-
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  try {
-    main(process.argv.slice(2));
-  } catch (error) {
-    console.error(`::error::${(error as Error).message}`);
-    process.exit(1);
-  }
 }

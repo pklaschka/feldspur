@@ -14,6 +14,9 @@ import { isSearching } from "./transcriptionSearch.ts";
 import { SearchHitList } from "./SearchHitList.tsx";
 import styles from "./TranscriptionList.module.css";
 
+/** The keys that step through the rows of the list, each with the step in rows. */
+const ROW_STEP_BY_KEY = { ArrowUp: -1, ArrowDown: 1 } as const satisfies Record<string, 1 | -1>;
+
 /**
  * The list on the left of the room “Transkription” (262 px, scrolling by itself): the search field, then the sections
  * “Aufnahmen”, “Tagebuch”, “Kontext” and “Fotos”. Every row is a link to a subject of the room; the one that is open
@@ -64,9 +67,6 @@ export function TranscriptionList(props: { sessionView: SessionView; subject: Tr
     </nav>
   );
 }
-
-/** The keys that step through the rows of the list, each with the step in rows. */
-const ROW_STEP_BY_KEY = { ArrowUp: -1, ArrowDown: 1 } as const satisfies Record<string, 1 | -1>;
 
 /**
  * ↑ and ↓ on a row move the keyboard focus to the row before or after it, across the sections; with Alt the keys

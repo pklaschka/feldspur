@@ -24,7 +24,7 @@ describe("sessions with the same date and title", () => {
       folder: `/ausgabe/${folderName}`,
       files: [],
       durationMs: 0,
-      options: ProjectExportDefaults.parse({}),
+      exportSettings: ProjectExportDefaults.parse({}),
       fingerprint: { version: 1, content: "", originals: {} },
     });
 

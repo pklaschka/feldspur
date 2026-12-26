@@ -239,7 +239,7 @@ function EntryOutcomeNote(props: { source: SourceView; plainTimeString: string; 
   const uncertainty = formatUncertainty(PRECISION_UNCERTAINTY_MS[props.precision], i18n);
   return (
     <Note>
-      {props.source.kind === "photo" ? (
+      {props.source.sourceKind === "photo" ? (
         <Trans comment="Entering a time by hand: what follows for a photo; {plainTimeString}: time of day, {uncertainty}: e.g. “5 Min.”">
           Das Foto liegt dann bei{" "}
           <strong>

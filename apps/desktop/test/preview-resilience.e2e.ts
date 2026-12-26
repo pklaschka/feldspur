@@ -57,32 +57,6 @@ const runningApp = await launch(["--force-renderer-accessibility=complete"]);
 const { app, page } = runningApp;
 let failed = false;
 
-/** Creates a session with these files over the app's bridge; the page itself is not told. */
-const createSession = (title: string, filePaths: string[]): Promise<string> =>
-  page.evaluate(
-    async ([sessionTitle, paths]) => {
-      const { feldspur } = window as unknown as { feldspur: FeldspurApi };
-      const { sessions } = await feldspur.createSession({ title: sessionTitle, plainDateString: null, place: "" });
-      const { id } = sessions.find((session) => session.title === sessionTitle)!;
-      await feldspur.importPaths(id, paths);
-      return id;
-    },
-    [title, filePaths] as const,
-  );
-
-/** Goes to a room of a session as a link would. */
-const goTo = (sessionId: string, room = "preview") =>
-  page.evaluate((hash) => {
-    location.hash = hash;
-  }, `#/session/${sessionId}/${room}`);
-
-/** Opens the preview of a session anew, so what was prepared over the bridge is seen. */
-async function openPreviewOf(sessionId: string) {
-  await goTo(sessionId);
-  await page.reload();
-  return getLoadedFrame(page);
-}
-
 try {
   let marketId = "";
   let shortId = "";
@@ -394,3 +368,31 @@ try {
   removeFiles();
 }
 process.exit(failed ? 1 : 0);
+
+/** Creates a session with these files over the app's bridge; the page itself is not told. */
+function createSession(title: string, filePaths: string[]): Promise<string> {
+  return page.evaluate(
+    async ([sessionTitle, paths]) => {
+      const { feldspur } = window as unknown as { feldspur: FeldspurApi };
+      const { sessions } = await feldspur.createSession({ title: sessionTitle, plainDateString: null, place: "" });
+      const { id } = sessions.find((session) => session.title === sessionTitle)!;
+      await feldspur.importPaths(id, paths);
+      return id;
+    },
+    [title, filePaths] as const,
+  );
+}
+
+/** Opens the preview of a session anew, so what was prepared over the bridge is seen. */
+async function openPreviewOf(sessionId: string) {
+  await goTo(sessionId);
+  await page.reload();
+  return getLoadedFrame(page);
+}
+
+/** Goes to a room of a session as a link would. */
+function goTo(sessionId: string, room = "preview") {
+  return page.evaluate((hash) => {
+    location.hash = hash;
+  }, `#/session/${sessionId}/${room}`);
+}

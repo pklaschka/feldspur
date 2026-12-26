@@ -10,13 +10,6 @@ import { createRenderWorkProgress } from "../../../packages/media/src/montage-re
 import type { MontageShot } from "../../../packages/media/src/montage-shots.ts";
 
 const learned = vi.hoisted(() => ({ renderDurationMs: null as number | null }));
-vi.mock("electron", () => ({ app: { getPath: () => "" } }));
-vi.mock("../src/main/export-duration.ts", () => ({
-  estimateMontageRenderDurationMs: () => learned.renderDurationMs,
-}));
-const { createExportProgress, WHOLE_EXPORT_RUN } = await import("../src/main/export-progress.ts");
-const { createRemainingDurationCountdown } = await import("../src/main/remaining-duration.ts");
-
 const FORMAT: MontageFormat = { height: 360, fps: 10, quality: "small" };
 const SEGMENT_SECONDS = 50;
 
@@ -41,62 +34,12 @@ const WHOLE_DURATION_SECONDS = 535;
 /** A minute without video took this long, one with video the rest of its stretch. */
 const STILL_SEGMENT_SECONDS = 0.3;
 
-/** Exports the day and returns what is shown after each segment, with the time that then really remains. */
-function replayFieldDay(): { elapsedSeconds: number; shownSeconds: number | null; trueSeconds: number }[] {
-  const segments = getFieldDaySegments();
-  const renderWorkProgress = createRenderWorkProgress(
-    segments.map(({ segment }) => segment),
-    FORMAT.fps,
-  );
-  const changeExportRun = vi.fn();
-  const progress = createExportProgress(
-    { abortSignal: new AbortController().signal, changeExportRun },
-    {
-      checkedBytes: 0,
-      copiedBytes: 0,
-      imageCount: 0,
-      montageVideo: { renderWorkMs: renderWorkProgress.getWorkMs().total, montageFormat: FORMAT },
-    },
-    WHOLE_EXPORT_RUN,
-  );
-  progress.reportStep("montageVideo", 0, renderWorkProgress.getWorkMs().total);
-  const startedEpochMs = Date.now();
-  const shown = segments.map(({ segment, durationMs }) => {
-    vi.advanceTimersByTime(durationMs);
-    renderWorkProgress.noteFinished(segment, durationMs);
-    const { done, total } = renderWorkProgress.getWorkMs();
-    progress.reportStep("montageVideo", done, total);
-    const elapsedSeconds = (Date.now() - startedEpochMs) / SECOND_DURATION_MS;
-    const { remainingDurationMs } = changeExportRun.mock.lastCall![0];
-    return {
-      elapsedSeconds,
-      shownSeconds: remainingDurationMs === null ? null : remainingDurationMs / SECOND_DURATION_MS,
-      trueSeconds: WHOLE_DURATION_SECONDS - elapsedSeconds,
-    };
-  });
-  progress.stop();
-  return shown;
-}
-
-/** The segments of the day in order, each with the time it took. */
-function getFieldDaySegments(): { segment: MontageShot; durationMs: number }[] {
-  return FIELD_DAY_STRETCHES.flatMap(({ segmentCount, videoSegmentCount, durationSeconds }) => {
-    const stillCount = segmentCount - videoSegmentCount;
-    const stillSeconds = videoSegmentCount === 0 ? durationSeconds / segmentCount : STILL_SEGMENT_SECONDS;
-    const videoSeconds = (durationSeconds - stillCount * stillSeconds) / Math.max(1, videoSegmentCount);
-    return Array.from({ length: segmentCount }, (_, segmentIndex) => {
-      // The segments with video are spread evenly over the stretch.
-      const countVideosUpTo = (index: number) => Math.floor((index * videoSegmentCount) / segmentCount);
-      const hasVideo = countVideosUpTo(segmentIndex + 1) > countVideosUpTo(segmentIndex);
-      const segment = {
-        startFrame: 0,
-        endFrame: SEGMENT_SECONDS * FORMAT.fps,
-        videos: hasVideo ? [{}] : [],
-      } as unknown as MontageShot;
-      return { segment, durationMs: (hasVideo ? videoSeconds : stillSeconds) * SECOND_DURATION_MS };
-    });
-  });
-}
+vi.mock("electron", () => ({ app: { getPath: () => "" } }));
+vi.mock("../src/main/export-duration.ts", () => ({
+  estimateMontageRenderDurationMs: () => learned.renderDurationMs,
+}));
+const { createExportProgress, WHOLE_EXPORT_RUN } = await import("../src/main/export-progress.ts");
+const { createRemainingDurationCountdown } = await import("../src/main/remaining-duration.ts");
 
 beforeEach(() => void vi.useFakeTimers({ now: 1_000_000 }));
 afterEach(() => {
@@ -169,3 +112,60 @@ describe("the shown remaining time", () => {
     expect(countDown(300_000, 2000)).toBe(300_000);
   });
 });
+
+/** Exports the day and returns what is shown after each segment, with the time that then really remains. */
+function replayFieldDay(): { elapsedSeconds: number; shownSeconds: number | null; trueSeconds: number }[] {
+  const segments = getFieldDaySegments();
+  const renderWorkProgress = createRenderWorkProgress(
+    segments.map(({ segment }) => segment),
+    FORMAT.fps,
+  );
+  const changeExportRun = vi.fn();
+  const progress = createExportProgress(
+    { abortSignal: new AbortController().signal, changeExportRun },
+    {
+      checkedBytes: 0,
+      copiedBytes: 0,
+      imageCount: 0,
+      montageVideo: { renderWorkMs: renderWorkProgress.getWorkMs().total, montageFormat: FORMAT },
+    },
+    WHOLE_EXPORT_RUN,
+  );
+  progress.reportStep("montageVideo", 0, renderWorkProgress.getWorkMs().total);
+  const startedEpochMs = Date.now();
+  const shown = segments.map(({ segment, durationMs }) => {
+    vi.advanceTimersByTime(durationMs);
+    renderWorkProgress.noteFinished(segment, durationMs);
+    const { done, total } = renderWorkProgress.getWorkMs();
+    progress.reportStep("montageVideo", done, total);
+    const elapsedSeconds = (Date.now() - startedEpochMs) / SECOND_DURATION_MS;
+    const { remainingDurationMs } = changeExportRun.mock.lastCall![0];
+    return {
+      elapsedSeconds,
+      shownSeconds: remainingDurationMs === null ? null : remainingDurationMs / SECOND_DURATION_MS,
+      trueSeconds: WHOLE_DURATION_SECONDS - elapsedSeconds,
+    };
+  });
+  progress.stop();
+  return shown;
+}
+
+/** The segments of the day in order, each with the time it took. */
+function getFieldDaySegments(): { segment: MontageShot; durationMs: number }[] {
+  return FIELD_DAY_STRETCHES.flatMap(({ segmentCount, videoSegmentCount, durationSeconds }) => {
+    const stillCount = segmentCount - videoSegmentCount;
+    const stillSeconds = videoSegmentCount === 0 ? durationSeconds / segmentCount : STILL_SEGMENT_SECONDS;
+    const videoSeconds = (durationSeconds - stillCount * stillSeconds) / Math.max(1, videoSegmentCount);
+    return Array.from({ length: segmentCount }, (_, segmentIndex) => {
+      // The segments with video are spread evenly over the stretch.
+      const countVideosUpTo = (index: number) => Math.floor((index * videoSegmentCount) / segmentCount);
+      const hasVideo = countVideosUpTo(segmentIndex + 1) > countVideosUpTo(segmentIndex);
+      const segment = {
+        startFrame: 0,
+        endFrame: SEGMENT_SECONDS * FORMAT.fps,
+        videos: hasVideo ? [{}] : [],
+      } as unknown as MontageShot;
+      return { segment, durationMs: (hasVideo ? videoSeconds : stillSeconds) * SECOND_DURATION_MS };
+    });
+  });
+}

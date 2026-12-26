@@ -2,11 +2,6 @@ import { getPeakLevel, type Peaks } from "@feldspur/core/waveform";
 import { toCSSVars, usePaintedCanvas } from "../../../ui/index.ts";
 import styles from "./WaveformTilePicture.module.css";
 
-/** Into how many columns the peaks of one tile are divided: two per CSS pixel of the playback column. */
-export const WAVEFORM_TILE_COLUMN_COUNT = 720;
-/** Height of a tile's picture in canvas pixels; the style sheet stretches it to the waveform's height. */
-const WAVEFORM_TILE_HEIGHT_PX = 148;
-
 /** Properties of `WaveformTilePicture`. */
 export interface WaveformTilePictureProps {
   /** Which tile this is, counted from 0 at the start of the file; it lies that many tiles from the start. */
@@ -14,6 +9,11 @@ export interface WaveformTilePictureProps {
   /** The tile's peaks; `null` while they load or could not be had, and then nothing is drawn. */
   peaks: Peaks | null;
 }
+
+/** Into how many columns the peaks of one tile are divided: two per CSS pixel of the playback column. */
+export const WAVEFORM_TILE_COLUMN_COUNT = 720;
+/** Height of a tile's picture in canvas pixels; the style sheet stretches it to the waveform's height. */
+const WAVEFORM_TILE_HEIGHT_PX = 148;
 
 /**
  * One tile of the waveform in the room “Transkription”: the sound of one window as a picture, mirrored

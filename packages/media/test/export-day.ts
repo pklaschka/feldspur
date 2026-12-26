@@ -17,10 +17,21 @@ import type { ExportOptions, ExportResult } from "../src/export-options.ts";
 import { planExportFiles } from "../src/export-plan.ts";
 import { getExportFingerprint } from "../src/export-state.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
-import { toValidMontageFormat } from "../src/layout.ts";
-import type { OverlayRenderer } from "../src/montage-video.ts";
+import { type MontageFormat, toValidMontageFormat } from "../src/layout.ts";
+import type { OverlayFrame, OverlayHeader } from "../src/montage-video.ts";
 import { getSessionTranscriptOptions } from "../src/session-transcript.ts";
 import { makeDiaryPage, makePhoto, makeSyncAudio, makeSyncVideo, runFFmpeg, SMALL } from "./fixtures.ts";
+
+export interface ExportDay {
+  folder: string;
+  /** Folder with the originals. */
+  rawFolder: string;
+  /** Folder the export goes to; created by the first one. */
+  outFolder: string;
+  projectPath: string;
+  store: ProjectStore;
+  sessionId: Id;
+}
 
 /** Common part of the file names of its export. */
 export const BASE_NAME = "2026-09-14_Testmarkt";
@@ -36,26 +47,17 @@ export const DAY_SETTINGS: ExportSettings = {
   videoFps: SMALL.fps,
 };
 
-export interface ExportDay {
-  folder: string;
-  /** Folder with the originals. */
-  rawFolder: string;
-  /** Folder the export goes to; created by the first one. */
-  outFolder: string;
-  projectPath: string;
-  store: ProjectStore;
-  sessionId: Id;
-}
+let transparentPng: Buffer | null = null;
 
 /** Exports as the app does: options from the settings, with the session's last export in the same folder. */
 export async function exportDay(
   day: ExportDay,
-  settings: ExportSettings = DAY_SETTINGS,
+  exportSettings: ExportSettings = DAY_SETTINGS,
   options: ExportOptions = {},
 ): Promise<ExportResult> {
   const { store, sessionId, outFolder } = day;
   const lastExport = findRecordOfOutFolder(day);
-  const fingerprint = getExportFingerprint(store, sessionId, settings);
+  const fingerprint = getExportFingerprint(store, sessionId, exportSettings);
   const saveRecord = (record: {
     files: string[];
     reusableFileKeys: ReusableFileKeys;
@@ -66,7 +68,7 @@ export async function exportDay(
       exportedAt: new Date().toISOString(),
       folder: outFolder,
       durationMs: 1000,
-      options: settings,
+      exportSettings,
       fingerprint,
       isIncomplete: true,
       files: record.files,
@@ -74,23 +76,23 @@ export async function exportDay(
       fileStamps: record.fileStamps,
     });
   const result = await exportSession(store, sessionId, outFolder, {
-    video: settings.video,
-    viewer: settings.viewer,
-    resolve: settings.resolve,
-    readme: settings.readme,
-    manifest: settings.manifest,
-    roCrate: settings.roCrate,
-    originals: settings.originals,
-    changeLog: settings.changeLog ? "Zeit;Was\r\n" : undefined,
-    audioMixSetting: settings.mixAudio ? "all" : "main",
-    deviceTracks: settings.deviceTracks,
+    video: exportSettings.video,
+    viewer: exportSettings.viewer,
+    resolve: exportSettings.resolve,
+    readme: exportSettings.readme,
+    manifest: exportSettings.manifest,
+    roCrate: exportSettings.roCrate,
+    originals: exportSettings.originals,
+    changeLog: exportSettings.changeLog ? "Zeit;Was\r\n" : undefined,
+    audioMixSetting: exportSettings.mixAudio ? "all" : "main",
+    deviceTracks: exportSettings.deviceTracks,
     format: toValidMontageFormat({
-      height: settings.videoHeight,
-      fps: settings.videoFps,
-      quality: settings.videoQuality,
+      height: exportSettings.videoHeight,
+      fps: exportSettings.videoFps,
+      quality: exportSettings.videoQuality,
     }),
     overlay: drawNothing,
-    ...getSessionTranscriptOptions(store, sessionId, settings.realtime ? "realtime" : "episodes"),
+    ...getSessionTranscriptOptions(store, sessionId, exportSettings.realtime ? "realtime" : "episodes"),
     previousExport: lastExport ?? undefined,
     onFolderStateChange: saveRecord,
     ...options,
@@ -126,7 +128,7 @@ export async function createExportDay(): Promise<ExportDay> {
     sessionId,
     frames: [{ sourceId: findSource(day, "Tagebuch_S01.jpg").id, x: 0, y: 0, width: 1, height: 0.5 }],
     notedAtPlainDateTimeMs: Date.UTC(2026, 8, 14, 10, 15, 2),
-    mode: "short",
+    diaryEntryMode: "short",
     shortText: "Ankunft",
   });
   return day;
@@ -137,8 +139,9 @@ export function removeExportDay(day: ExportDay | undefined): void {
   if (day) rmSync(day.folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 }
 
-export const findSource = ({ store, sessionId }: ExportDay, fileName: string) =>
-  store.listSources(sessionId).find((source) => source.fileName === fileName)!;
+export function findSource({ store, sessionId }: ExportDay, fileName: string) {
+  return store.listSources(sessionId).find((source) => source.fileName === fileName)!;
+}
 
 /** The same day with a copy of the project file, so that a test can change it without the others noticing. */
 export function branchExportDay(day: ExportDay, name: string): ExportDay {
@@ -153,9 +156,12 @@ export function copyFolder(fromFolder: string, toFolder: string): void {
   for (const fileName of readdirSync(fromFolder)) copyFileSync(join(fromFolder, fileName), join(toFolder, fileName));
 }
 
-let transparentPng: Buffer | null = null;
 /** Overlays without content; what they show is not what these tests are about. */
-export const drawNothing: OverlayRenderer = async (_header, frames, format) => {
+export async function drawNothing(
+  _header: OverlayHeader,
+  frames: OverlayFrame[],
+  format: MontageFormat,
+): Promise<Buffer[]> {
   transparentPng ??= runFFmpeg(
     "-f",
     "lavfi",
@@ -170,13 +176,13 @@ export const drawNothing: OverlayRenderer = async (_header, frames, format) => {
     "-",
   );
   return frames.map(() => transparentPng!);
-};
+}
 
 /** What the room “Ausgabe” announces for the next export, by kind. */
-export function getNextActions(day: ExportDay, settings: ExportSettings = DAY_SETTINGS) {
+export function getNextActions(day: ExportDay, exportSettings: ExportSettings = DAY_SETTINGS) {
   const { store, sessionId, outFolder } = day;
   const plannedFiles = planExportFiles(store, sessionId, {
-    exportSettings: settings,
+    exportSettings,
     lastExport: findRecordOfOutFolder(day),
     sessionExportFolder: outFolder,
   });
@@ -184,5 +190,6 @@ export function getNextActions(day: ExportDay, settings: ExportSettings = DAY_SE
 }
 
 /** The session's export into the folder of the day, as the app looks it up: every folder has its own record. */
-const findRecordOfOutFolder = ({ store, sessionId, outFolder }: ExportDay) =>
-  store.listExportRecords(sessionId).find(({ folder }) => folder === outFolder) ?? null;
+function findRecordOfOutFolder({ store, sessionId, outFolder }: ExportDay) {
+  return store.listExportRecords(sessionId).find(({ folder }) => folder === outFolder) ?? null;
+}

@@ -58,7 +58,7 @@ export function DiaryTranscriptionSheet({ sessionView, diaryEntry }: DiaryTransc
         <DiaryEntryTileStrip
           sessionView={sessionView}
           diaryEntry={diaryEntry}
-          openTileState={draftHandle.isTranscribedAfterSaving ? draftHandle.draft.diaryMode : "untranscribed"}
+          openTileState={draftHandle.isTranscribedAfterSaving ? draftHandle.draft.diaryEntryMode : "untranscribed"}
           onOpenDiaryEntry={steps.openDiaryEntry}
         />
         <Sheet className={styles.sheet}>

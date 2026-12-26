@@ -12,35 +12,9 @@ import { findBestLag, refineAlignment } from "../src/align.ts";
 import { computeEnvelope, getAppliedVolumeFFmpegFilter } from "../src/audio.ts";
 import { hasFFmpeg } from "./fixtures.ts";
 
-const runFFmpeg = (...args: string[]) => execFileSync("ffmpeg", ["-v", "error", "-y", ...args]);
-let folder: string;
-
-/**
- * “Speech”: noise that swells and fades in irregular syllables (same random seed =
- * same pattern). delay shifts the content backwards, volume makes it quieter.
- */
-function createSpeech(path: string, options: { delayMs?: number; volumeDb?: number; seconds?: number } = {}) {
-  const durationSeconds = options.seconds ?? 12;
-  const gate = "if(gt(sin(2*PI*t*2.3)+sin(2*PI*t*3.7+1)+sin(2*PI*t*0.9+2),0.6),1,0.03)";
-  runFFmpeg(
-    "-f",
-    "lavfi",
-    "-i",
-    `anoisesrc=d=${durationSeconds}:c=pink:r=16000:a=0.5:seed=7`,
-    "-af",
-    [
-      `volume='${gate}':eval=frame`,
-      `adelay=${options.delayMs ?? 0}:all=1`,
-      `volume=${options.volumeDb ?? 0}dB`,
-      `atrim=0:${durationSeconds}`,
-    ].join(","),
-    "-ar",
-    "16000",
-    path,
-  );
-}
-
 const describeWithFFmpeg = hasFFmpeg() ? describe : describe.skip;
+
+let folder: string;
 
 describeWithFFmpeg("Volume with FFmpeg", () => {
   beforeAll(() => {
@@ -57,11 +31,11 @@ describeWithFFmpeg("Volume with FFmpeg", () => {
     // When: amplified without compressor, then it lies at −20 dB
     const out = join(folder, "angeglichen.wav");
     const gainDb = -20 - before;
-    runFFmpeg("-i", quiet, "-af", getAppliedVolumeFFmpegFilter({ gainDb, isCompressed: false }), out);
+    runFFmpeg("-i", quiet, "-af", getAppliedVolumeFFmpegFilter({ gainDb, isVolumeCompressed: false }), out);
     expect(getVolumeLevelDb((await computeEnvelope(out)).db)!).toBeCloseTo(-20, 0);
     // When: amplified with compressor, then it lies there to within 2 dB
     const compressed = join(folder, "kompressor.wav");
-    runFFmpeg("-i", quiet, "-af", getAppliedVolumeFFmpegFilter({ gainDb, isCompressed: true }), compressed);
+    runFFmpeg("-i", quiet, "-af", getAppliedVolumeFFmpegFilter({ gainDb, isVolumeCompressed: true }), compressed);
     const after = getVolumeLevelDb((await computeEnvelope(compressed)).db)!;
     expect(Math.abs(after - -20)).toBeLessThan(2);
   });
@@ -72,7 +46,7 @@ describeWithFFmpeg("Volume with FFmpeg", () => {
     createSpeech(loud, { volumeDb: 0 });
     // When: it is amplified by 20 dB
     const out = join(folder, "begrenzt.wav");
-    runFFmpeg("-i", loud, "-af", getAppliedVolumeFFmpegFilter({ gainDb: 20, isCompressed: false }), out);
+    runFFmpeg("-i", loud, "-af", getAppliedVolumeFFmpegFilter({ gainDb: 20, isVolumeCompressed: false }), out);
     const envelope = await computeEnvelope(out);
     // Then: the peaks stay below −0.5 dB
     expect(Math.max(...envelope.db)).toBeLessThanOrEqual(-0.5);
@@ -134,3 +108,32 @@ describeWithFFmpeg("Einrasten", () => {
     expect(findBestLag(dbA, dbB, 100)!.lag).toBe(37);
   });
 });
+
+/**
+ * “Speech”: noise that swells and fades in irregular syllables (same random seed =
+ * same pattern). delay shifts the content backwards, volume makes it quieter.
+ */
+function createSpeech(path: string, options: { delayMs?: number; volumeDb?: number; seconds?: number } = {}) {
+  const durationSeconds = options.seconds ?? 12;
+  const gate = "if(gt(sin(2*PI*t*2.3)+sin(2*PI*t*3.7+1)+sin(2*PI*t*0.9+2),0.6),1,0.03)";
+  runFFmpeg(
+    "-f",
+    "lavfi",
+    "-i",
+    `anoisesrc=d=${durationSeconds}:c=pink:r=16000:a=0.5:seed=7`,
+    "-af",
+    [
+      `volume='${gate}':eval=frame`,
+      `adelay=${options.delayMs ?? 0}:all=1`,
+      `volume=${options.volumeDb ?? 0}dB`,
+      `atrim=0:${durationSeconds}`,
+    ].join(","),
+    "-ar",
+    "16000",
+    path,
+  );
+}
+
+function runFFmpeg(...args: string[]) {
+  return execFileSync("ffmpeg", ["-v", "error", "-y", ...args]);
+}

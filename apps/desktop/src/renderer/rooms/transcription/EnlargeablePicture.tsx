@@ -3,9 +3,6 @@ import { useState, type MouseEvent, type ReactNode } from "react";
 import { cx, IconButton, Lightbox } from "../../ui/index.ts";
 import styles from "./EnlargeablePicture.module.css";
 
-/** A control inside the picture that keeps its own click: the flag of a frame, “Erneut laden”, “Groß ansehen”. */
-const OWN_CLICK_SELECTOR = "button";
-
 /** Properties of `EnlargeablePicture`. */
 export interface EnlargeablePictureProps {
   /** The picture as it stands in its sheet. */
@@ -20,6 +17,9 @@ export interface EnlargeablePictureProps {
   /** The picture has no width of its own and takes the one it is given (a whole scan page), not that of its content. */
   isFillingWidth?: boolean;
 }
+
+/** A control inside the picture that keeps its own click: the flag of a frame, “Erneut laden”, “Groß ansehen”. */
+const OWN_CLICK_SELECTOR = "button";
 
 /**
  * A picture in a sheet of the room with the way to see it large: a click on it, or the button “Groß ansehen” in its

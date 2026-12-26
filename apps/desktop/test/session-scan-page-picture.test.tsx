@@ -10,37 +10,11 @@ import { ScanPagePicture, type ScanPagePictureProps } from "../src/renderer/sess
 import { Lightbox } from "../src/renderer/ui/index.ts";
 import { interact, mount } from "./ui-render.tsx";
 
-const IMAGE_SCAN = { id: "t1", kind: "diary", isPDF: false, fileName: "seite-1.jpg" } as const;
-const PDF_SCAN = { id: "t2", kind: "diary", isPDF: true, fileName: "heft.pdf" } as const;
+const IMAGE_SCAN = { id: "t1", sourceKind: "diary", isPDF: false, fileName: "seite-1.jpg" } as const;
+const PDF_SCAN = { id: "t2", sourceKind: "diary", isPDF: true, fileName: "heft.pdf" } as const;
 
 let unmount = () => {};
 afterEach(() => unmount());
-
-/** Mounts the picture of a page, PDF pages drawn by `paintPDFPage`. */
-async function mountPicture(props: Partial<ScanPagePictureProps>, paintPDFPage: PaintPDFPage = async () => {}) {
-  const onFailureChange = vi.fn();
-  const createPicture = (more: Partial<ScanPagePictureProps> = {}) => (
-    <PDFPagePainterProvider value={paintPDFPage}>
-      <ScanPagePicture
-        scan={IMAGE_SCAN}
-        scanPageIndex={0}
-        resolutionWidthPx={100}
-        onMeasured={() => {}}
-        onFailureChange={onFailureChange}
-        {...props}
-        {...more}
-      />
-    </PDFPagePainterProvider>
-  );
-  const mounted = await mount(createPicture());
-  unmount = mounted.unmount;
-  await act(async () => {});
-  return {
-    ...mounted,
-    onFailureChange,
-    showWith: (more: Partial<ScanPagePictureProps>) => mounted.update(createPicture(more)),
-  };
-}
 
 describe("a scan page that cannot be shown", () => {
   it("says so in the place of an image, and shows the image again after “Erneut laden”", async () => {
@@ -82,7 +56,7 @@ describe("a scan page that cannot be shown", () => {
 it("names a scan as such, and any other picture by its file", async () => {
   const { host, showWith } = await mountPicture({});
   expect(host.querySelector("img")!.alt).toBe("Scan seite-1.jpg");
-  await showWith({ scan: { ...IMAGE_SCAN, kind: "photo", fileName: "aushang.jpg" } });
+  await showWith({ scan: { ...IMAGE_SCAN, sourceKind: "photo", fileName: "aushang.jpg" } });
   expect(host.querySelector("img")!.alt).toBe("aushang.jpg");
 });
 
@@ -106,3 +80,29 @@ describe("a picture shown large", () => {
     expect(Number(area.style.getPropertyValue("--picture-aspect-ratio"))).toBeCloseTo(shownAspectRatio);
   });
 });
+
+/** Mounts the picture of a page, PDF pages drawn by `paintPDFPage`. */
+async function mountPicture(props: Partial<ScanPagePictureProps>, paintPDFPage: PaintPDFPage = async () => {}) {
+  const onFailureChange = vi.fn();
+  const createPicture = (more: Partial<ScanPagePictureProps> = {}) => (
+    <PDFPagePainterProvider value={paintPDFPage}>
+      <ScanPagePicture
+        scan={IMAGE_SCAN}
+        scanPageIndex={0}
+        resolutionWidthPx={100}
+        onMeasured={() => {}}
+        onFailureChange={onFailureChange}
+        {...props}
+        {...more}
+      />
+    </PDFPagePainterProvider>
+  );
+  const mounted = await mount(createPicture());
+  unmount = mounted.unmount;
+  await act(async () => {});
+  return {
+    ...mounted,
+    onFailureChange,
+    showWith: (more: Partial<ScanPagePictureProps>) => mounted.update(createPicture(more)),
+  };
+}

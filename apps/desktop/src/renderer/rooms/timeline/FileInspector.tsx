@@ -15,17 +15,6 @@ import { SpokenTimeEntry } from "./SpokenTimeEntry.tsx";
 import { VOLUME_MODE_TEXT, VolumeControl } from "./VolumeControl.tsx";
 import styles from "./FileInspector.module.css";
 
-/** How the original of a file stands, in the words of the line “Datei und Prüfsumme”. */
-const ORIGINAL_STATE_TEXT = {
-  // lingui-set comment="Sidebar of a file on the time axis, line “Datei und Prüfsumme”: how the original file stands"
-  ok: msg`Original unverändert`,
-  unchecked: msg`Original noch nicht geprüft`,
-  changed: msg`Original verändert`,
-  missing: msg`Original fehlt`,
-  unreadable: msg`Original nicht lesbar`,
-  // lingui-reset
-} as const satisfies Record<SourceView["file"], MessageDescriptor>;
-
 /** Properties of `FileInspector`. */
 export interface FileInspectorProps {
   /** The file the sidebar is about: the one selected on the time axis. */
@@ -39,6 +28,17 @@ export interface FileInspectorProps {
    */
   onRemoved: (removedFileId: string) => void;
 }
+
+/** How the original of a file stands, in the words of the line “Datei und Prüfsumme”. */
+const ORIGINAL_STATE_TEXT = {
+  // lingui-set comment="Sidebar of a file on the time axis, line “Datei und Prüfsumme”: how the original file stands"
+  ok: msg`Original unverändert`,
+  unchecked: msg`Original noch nicht geprüft`,
+  changed: msg`Original verändert`,
+  missing: msg`Original fehlt`,
+  unreadable: msg`Original nicht lesbar`,
+  // lingui-reset
+} as const satisfies Record<SourceView["file"], MessageDescriptor>;
 
 /**
  * The sidebar of the file that is selected on the time axis: its short label and name, its device and length, its
@@ -63,7 +63,7 @@ export function FileInspector({ source, sessionView, onClose, onRemoved }: FileI
       })}
     >
       <div className={styles.head}>
-        <strong className={styles.label} data-kind={source.kind}>
+        <strong className={styles.label} data-kind={source.sourceKind}>
           {source.label}
         </strong>
         <h2 className={styles.fileName} title={source.fileName}>

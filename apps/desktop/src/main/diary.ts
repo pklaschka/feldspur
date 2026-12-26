@@ -15,7 +15,7 @@ import {
   type Id,
   type ProjectStore,
 } from "@feldspur/core";
-import type { DiaryPatch, DiaryEntryFrame } from "../shared/api.ts";
+import type { DiaryEntryPatch, DiaryEntryFrame } from "../shared/api.ts";
 import { isTranscribedAfterPatch } from "../shared/diary-transcribed.ts";
 import { dropRefsTo, setDiaryEntryContext } from "./context.ts";
 import { findMarginNoteHost, releaseMarginNotes } from "./margin-notes.ts";
@@ -59,12 +59,12 @@ export function createDiaryEntry(
   const cleaned = cleanDiaryEntryFrame(frame);
   if (cleaned.width < 0.01 || cleaned.height < 0.01) throw E.diaryEntryFrameTooSmall();
   // listDiaryEntries returns entries in creation order.
-  const typed = store.listDiaryEntries(source.sessionId).filter((earlier) => earlier.mode !== "scan");
+  const typed = store.listDiaryEntries(source.sessionId).filter((earlier) => earlier.diaryEntryMode !== "scan");
   const diaryEntry = store.addDiaryEntry({
     sessionId: source.sessionId,
     frames: [{ sourceId, ...cleaned }],
     notedAtPlainDateTimeMs: null,
-    mode: typed.at(-1)?.mode ?? "scan",
+    diaryEntryMode: typed.at(-1)?.diaryEntryMode ?? "scan",
   });
   clearNoDiaryEntryMark(store, source, cleaned.scanPageIndex);
   return { sessionId: source.sessionId, diaryEntry };
@@ -164,7 +164,7 @@ export function deleteDiaryEntry(store: ProjectStore, diaryEntryId: Id): Id {
  * Change noted-at time, lookback, title, form and text of an entry; only the fields given. The noted-at time arrives as
  * a time of day without a date and is assigned to the matching day (`parsePlainTimeNear`). Returns the session id.
  */
-export function patchDiaryEntry(store: ProjectStore, diaryEntryId: Id, patch: DiaryPatch): Id {
+export function patchDiaryEntry(store: ProjectStore, diaryEntryId: Id, patch: DiaryEntryPatch): Id {
   const diaryEntry = store.getDiaryEntry(diaryEntryId);
   const session = store.getSession(diaryEntry.sessionId);
   const next: Partial<DiaryEntry> = {};
@@ -185,10 +185,10 @@ export function patchDiaryEntry(store: ProjectStore, diaryEntryId: Id, patch: Di
     next.lookbackMs = lookbackDurationMs;
   }
   if (patch.title !== undefined) next.title = patch.title.trim();
-  if (patch.diaryMode !== undefined) next.mode = patch.diaryMode;
+  if (patch.diaryEntryMode !== undefined) next.diaryEntryMode = patch.diaryEntryMode;
   if (patch.shortText !== undefined) next.shortText = patch.shortText;
   if (patch.fullText !== undefined) next.fullText = patch.fullText;
-  next.isTranscribed = isTranscribedAfterPatch({ ...diaryEntry, diaryMode: diaryEntry.mode }, patch);
+  next.isTranscribed = isTranscribedAfterPatch(diaryEntry, patch);
   store.updateDiaryEntry(diaryEntryId, next);
   return diaryEntry.sessionId;
 }
@@ -200,12 +200,12 @@ export function patchDiaryEntry(store: ProjectStore, diaryEntryId: Id, patch: Di
  */
 export function createDiaryEntryWithoutScan(store: ProjectStore, sessionId: Id): DiaryEntry {
   store.getSession(sessionId);
-  const typed = store.listDiaryEntries(sessionId).filter((diaryEntry) => diaryEntry.mode !== "scan");
+  const typed = store.listDiaryEntries(sessionId).filter((diaryEntry) => diaryEntry.diaryEntryMode !== "scan");
   return store.addDiaryEntry({
     sessionId,
     frames: [],
     notedAtPlainDateTimeMs: null,
-    mode: typed.at(-1)?.mode ?? "full",
+    diaryEntryMode: typed.at(-1)?.diaryEntryMode ?? "full",
   });
 }
 
@@ -229,17 +229,17 @@ export function confirmDiaryEntryEnd(store: ProjectStore, diaryEntryId: Id, isEn
 export function setDiaryEntryKind(
   store: ProjectStore,
   diaryEntryId: Id,
-  kind: DiaryEntryKind,
+  diaryEntryKind: DiaryEntryKind,
   marginNoteOfDiaryEntryId?: Id,
 ): Id {
   const diaryEntry = store.getDiaryEntry(diaryEntryId);
   store.transaction(() => {
-    if (kind === "context") {
+    if (diaryEntryKind === "context") {
       setDiaryEntryContext(store, diaryEntry, true);
       return;
     }
     setDiaryEntryContext(store, diaryEntry, false);
-    if (kind === "timed") {
+    if (diaryEntryKind === "timed") {
       store.updateDiaryEntry(diaryEntryId, { marginNoteOfDiaryEntryId: null });
       return;
     }
@@ -264,11 +264,13 @@ function cleanDiaryEntryFrame(frame: DiaryEntryFrame): Required<DiaryEntryFrame>
   };
 }
 
-const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+function clamp01(value: number) {
+  return Math.min(1, Math.max(0, value));
+}
 
 function requireDiaryScanFile(store: ProjectStore, sourceId: Id) {
   const source = store.getSource(sourceId);
-  if (source.kind !== "diary") throw E.diaryEntryFrameNeedsDiaryScan();
+  if (source.sourceKind !== "diary") throw E.diaryEntryFrameNeedsDiaryScan();
   return source;
 }
 

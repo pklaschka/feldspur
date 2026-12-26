@@ -45,37 +45,18 @@ export interface F4TranscriptLine {
 /** Head of a transcript line without a speaker: without it, f4 would look for the speaker in the text. */
 const HEAD_WITHOUT_SPEAKER = "Mitschrift";
 
+/**
+ * A time between “#”, in any of the notations f4 and MAXQDA know, with the letters or digits directly around it. All
+ * “#” in a row go with it: of “##00:00:10-0##” a time mark would be left otherwise.
+ */
+const TIME_MARK_PATTERN =
+  /([\p{L}\p{N}]?)#+[ \t]*(\d{1,2}(?:[:.]\d{2}){1,3}(?:[-.,]\d+)?)[ \t]*#+(?=([\p{L}\p{N}]?))/gu;
+
 /** Everything a program may read as the end of a line, not only “\n”: it would begin a new paragraph in f4. */
 const LINE_BREAK_PATTERN = /\r\n|[\n\r\v\f\u0085\u2028\u2029]/;
 
-/**
- * The heading line of a context item, “Kontext: Standplan”, and its details behind it, “ · notiert 13:05 Uhr”. The colon
- * replaces the “ · ” of `SessionTranscriptContext.head`: times in name and details would make all of it a speaker.
- */
-export const toF4ContextHeading = ({ head, details }: Pick<SessionTranscriptContext, "head" | "details">) => ({
-  head: "Kontext",
-  name: toTextWithoutTimeMarks(toSingleLine(head.replace(/^Kontext · /, ""))),
-  details: formatContextDetailsForDocument(details.split(LINE_BREAK_PATTERN).join(" ")),
-});
-
 /** The label at the front of a context item's text, which is its head: “Volltext: Drei Reihen …”. */
 const CONTEXT_TEXT_LABEL_PATTERN = /^(Volltext|Kurzform|Bildbeschreibung): /;
-
-/** The text of a context item: its first line begins with a label or is only “nur Scan”; later lines repeat the label. */
-export function toF4ContextText(body: string): { head: string; textLines: F4TextLine[] } {
-  const head = CONTEXT_TEXT_LABEL_PATTERN.exec(body)?.[1] ?? "Kontext";
-  return { head, textLines: toF4TextLines(body, head, { isTimeMarkAfterText: false }) };
-}
-
-/** A detail of the document's header on one line, “Forschende: Testperson Eins”; the name can be typed (“Treff 10:30”). */
-export const formatF4HeaderLine = (name: string, value: string) =>
-  `${toF4Head(name, "Angabe")}: ${toTextWithoutTimeMarks(toSingleLine(value))}`;
-
-/** The title of the document; one with a colon (“Markt 10:30”) gets a name in front, or f4 takes “Markt 10” for one. */
-export function formatF4Title(title: string): string {
-  const singleLineTitle = toTextWithoutTimeMarks(toSingleLine(title));
-  return singleLineTitle.includes(":") ? `Einsatz: ${singleLineTitle}` : singleLineTitle;
-}
 
 /** The labels Feldspur writes at the beginning of a line below the first one, per kind of line. */
 const LABEL_PATTERN: Partial<Record<SessionTranscriptEntry["kind"], RegExp>> = {
@@ -84,15 +65,45 @@ const LABEL_PATTERN: Partial<Record<SessionTranscriptEntry["kind"], RegExp>> = {
 };
 
 /**
+ * The heading line of a context item, “Kontext: Standplan”, and its details behind it, “ · notiert 13:05 Uhr”. The colon
+ * replaces the “ · ” of `SessionTranscriptContext.head`: times in name and details would make all of it a speaker.
+ */
+export function toF4ContextHeading({ head, details }: Pick<SessionTranscriptContext, "head" | "details">) {
+  return {
+    head: "Kontext",
+    name: toTextWithoutTimeMarks(toSingleLine(head.replace(/^Kontext · /, ""))),
+    details: formatContextDetailsForDocument(details.split(LINE_BREAK_PATTERN).join(" ")),
+  };
+}
+
+/** The text of a context item: its first line begins with a label or is only “nur Scan”; later lines repeat the label. */
+export function toF4ContextText(body: string): { head: string; textLines: F4TextLine[] } {
+  const head = CONTEXT_TEXT_LABEL_PATTERN.exec(body)?.[1] ?? "Kontext";
+  return { head, textLines: toF4TextLines(body, head, { isTimeMarkAfterText: false }) };
+}
+
+/** A detail of the document's header on one line, “Forschende: Testperson Eins”; the name can be typed (“Treff 10:30”). */
+export function formatF4HeaderLine(name: string, value: string) {
+  return `${toF4Head(name, "Angabe")}: ${toTextWithoutTimeMarks(toSingleLine(value))}`;
+}
+
+/** The title of the document; one with a colon (“Markt 10:30”) gets a name in front, or f4 takes “Markt 10” for one. */
+export function formatF4Title(title: string): string {
+  const singleLineTitle = toTextWithoutTimeMarks(toSingleLine(title));
+  return singleLineTitle.includes(":") ? `Einsatz: ${singleLineTitle}` : singleLineTitle;
+}
+
+/**
  * The speakers of a session transcript as they stand before the colon of their lines (`F4TranscriptLine.head`); lines
  * without a speaker add none.
  */
-export const getF4SpeakerHeads = (entries: readonly SessionTranscriptEntry[]): ReadonlySet<string> =>
-  new Set(
+export function getF4SpeakerHeads(entries: readonly SessionTranscriptEntry[]): ReadonlySet<string> {
+  return new Set(
     entries
       .filter((entry) => entry.kind === "line" && entry.speaker)
       .map((entry) => toF4Head(getHeadAndText(entry).head, HEAD_WITHOUT_SPEAKER)),
   );
+}
 
 /**
  * A line of the session transcript in the parts of an f4 transcript, without its time mark.
@@ -140,11 +151,18 @@ export function getTimeMarkGuide(isMontageVideoIncluded: boolean): string[] {
 }
 
 /**
- * A time between “#”, in any of the notations f4 and MAXQDA know, with the letters or digits directly around it. All
- * “#” in a row go with it: of “##00:00:10-0##” a time mark would be left otherwise.
+ * A name as it can stand before the colon: that colon is the only one up to there, since f4 ends the speaker at the
+ * first. “Gast 10:40” becomes “Gast 10.40”.
+ *
+ * @param nameIfEmpty What stands there if nothing is left of the name.
  */
-const TIME_MARK_PATTERN =
-  /([\p{L}\p{N}]?)#+[ \t]*(\d{1,2}(?:[:.]\d{2}){1,3}(?:[-.,]\d+)?)[ \t]*#+(?=([\p{L}\p{N}]?))/gu;
+function toF4Head(name: string, nameIfEmpty: string) {
+  return (
+    toTextWithoutTimeMarks(toSingleLine(name))
+      .replace(/[\s:]+$/, "")
+      .replaceAll(":", ".") || nameIfEmpty
+  );
+}
 
 /**
  * The text without the “#” around times: a time mark somebody typed or imported would otherwise count as one of the
@@ -158,23 +176,13 @@ function toTextWithoutTimeMarks(text: string): string {
   );
 }
 
-const toSingleLine = (text: string) =>
-  text
+function toSingleLine(text: string) {
+  return text
     .split(LINE_BREAK_PATTERN)
     .map((textLine) => textLine.trim())
     .filter(Boolean)
     .join(" ");
-
-/**
- * A name as it can stand before the colon: that colon is the only one up to there, since f4 ends the speaker at the
- * first. “Gast 10:40” becomes “Gast 10.40”.
- *
- * @param nameIfEmpty What stands there if nothing is left of the name.
- */
-const toF4Head = (name: string, nameIfEmpty: string) =>
-  toTextWithoutTimeMarks(toSingleLine(name))
-    .replace(/[\s:]+$/, "")
-    .replaceAll(":", ".") || nameIfEmpty;
+}
 
 /**
  * The lines of a text that follows “{head}: ”.
@@ -214,11 +222,14 @@ function toF4TextLines(
 }
 
 /** “10:42 (notiert)” becomes “10:42, notiert”, since it stands in parentheses itself. */
-const toTextWithoutParentheses = (text: string) => text.replace(/\s*\(/g, ", ").replaceAll(")", "");
+function toTextWithoutParentheses(text: string) {
+  return text.replace(/\s*\(/g, ", ").replaceAll(")", "");
+}
 
 /** The details of a context item as the document writes them: “Uhr” behind the times, no time marks. */
-const formatContextDetailsForDocument = (details: string) =>
-  toTextWithoutTimeMarks(toContextDetailsWithClockWord(details, "document"));
+function formatContextDetailsForDocument(details: string) {
+  return toTextWithoutTimeMarks(toContextDetailsWithClockWord(details, "document"));
+}
 
 /** Head and text of a transcript line: the speaker stands at the front of `body`, the recording in `head`. */
 function getHeadAndText(entry: SessionTranscriptEntry) {

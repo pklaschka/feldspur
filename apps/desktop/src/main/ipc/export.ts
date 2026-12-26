@@ -5,7 +5,7 @@
  * Counterparts in the UI (`apps/desktop/src/renderer/`): the rooms “Ausgabe” (`rooms/export/`) and “Vorschau”
  * (`rooms/preview/`), “Alle Einsätze ausgeben” and the defaults (`project/ProjectExport….tsx`). The export is not an
  * undo step: it does not change research data, only the record of the last export; a change of the defaults is one. The
- * export's work is in `../export.ts`.
+ * export's work is in `../session-export.ts`.
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -23,7 +23,7 @@ import {
   type SessionExportOutcome,
 } from "../../shared/api.ts";
 import { getProjectExportDefaults, setProjectExportDefaults } from "../project-export-defaults.ts";
-import { runSessionExport } from "../export.ts";
+import { runSessionExport } from "../session-export.ts";
 import {
   abortExport,
   forgetSessionExportOutcome,
@@ -61,6 +61,9 @@ import { formatSoftwareLine } from "../../shared/methods-table.ts";
 import { ALL_VERSIONS_DOI } from "../../shared/citation.ts";
 import { getParentWindow, requireStore, requireStillOpen, runWhileOpen } from "../state.ts";
 import { createBugError } from "@feldspur/core/errors";
+
+/** Label of the undo step for every change of the defaults. */
+const DEFAULTS_STEP_LABEL = "Vorgaben für die Ausgabe geändert";
 
 /** Registers the calls for exporting, one group after the other. */
 export function registerExportIpc(): void {
@@ -119,9 +122,6 @@ async function getOrChooseExportFolder(
   );
   return chosenFolder;
 }
-
-/** Label of the undo step for every change of the defaults. */
-const DEFAULTS_STEP_LABEL = "Vorgaben für die Ausgabe geändert";
 
 /**
  * The system's folder dialog for the folder to export into.
@@ -292,10 +292,11 @@ function isKnownTargetExportFolder(store: ProjectStore, sessionId: string, folde
 }
 
 /** The export of a session into `folder`, as the project remembers it. */
-const findExportRecordOfFolder = (sessionId: string, folder: string) =>
-  requireStore()
+function findExportRecordOfFolder(sessionId: string, folder: string) {
+  return requireStore()
     .listExportRecords(sessionId)
     .find((exportRecord) => exportRecord.folder === folder);
+}
 
 /** The running export and how the last ones ended, also for a window that was reloaded. */
 function registerExportRunIpc(): void {

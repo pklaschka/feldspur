@@ -16,7 +16,7 @@
   }
 
   /* One kind of evidence per line. */
-  .otherKind {
+  .otherPlacementBasisKind {
     display: block;
   }
 }

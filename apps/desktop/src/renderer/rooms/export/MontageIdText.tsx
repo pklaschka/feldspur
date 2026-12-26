@@ -31,9 +31,6 @@ export function MontageIdText(props: { montageId: string; previousMontageId?: st
   );
 }
 
-/** The blocks of a montage ID after its prefix: `FS-53SQ-NM6H-MSXX` → `53SQ`, `NM6H`, `MSXX`. */
-const getMontageIdBlocks = (montageId: string) => montageId.split("-").slice(1);
-
 /** What screen readers say after the ID: “geändert: Block 2 und 3”; nothing while no block changed. */
 function ChangedBlocksAnnouncement(props: { changedBlockNumbers: readonly number[] }) {
   const { i18n, t } = useLingui();
@@ -51,4 +48,9 @@ function ChangedBlocksAnnouncement(props: { changedBlockNumbers: readonly number
       })}
     </span>
   );
+}
+
+/** The blocks of a montage ID after its prefix: `FS-53SQ-NM6H-MSXX` → `53SQ`, `NM6H`, `MSXX`. */
+function getMontageIdBlocks(montageId: string) {
+  return montageId.split("-").slice(1);
 }

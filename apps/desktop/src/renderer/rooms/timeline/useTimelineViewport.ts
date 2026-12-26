@@ -46,5 +46,6 @@ export function useTimelineViewport(axisRange: AxisRange | null): TimelineViewpo
 }
 
 /** A viewport for an axis, opening where the room was left last. */
-const createViewport = (axisRange: AxisRange) =>
-  new TimelineViewport(axisRange, timeline.get().rememberedViewport ?? undefined);
+function createViewport(axisRange: AxisRange) {
+  return new TimelineViewport(axisRange, timeline.get().rememberedViewport ?? undefined);
+}

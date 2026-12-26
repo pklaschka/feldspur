@@ -59,7 +59,7 @@ export function ConcurrentRecordings(props: {
           <LinkButton
             key={concurrentSource.id}
             className={styles.label}
-            data-kind={concurrentSource.kind}
+            data-kind={concurrentSource.sourceKind}
             title={name}
             aria-label={name}
             onClick={() => openAtSameMoment(concurrentSource)}

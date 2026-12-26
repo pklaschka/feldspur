@@ -1,7 +1,7 @@
 /**
  * What the next export of a session into a folder does (`planSessionExport`): the same plan for the room “Ausgabe”
- * (`session-export-overview.ts`), for the export itself (`export.ts`) and for its share of an export of all sessions
- * (`project-export.ts`), so that what the room announces is what happens. Read-only.
+ * (`session-export-overview.ts`), for the export itself (`session-export.ts`) and for its share of an export of all
+ * sessions (`project-export.ts`), so that what the room announces is what happens. Read-only.
  */
 import type { ExportSettings, ProjectStore } from "@feldspur/core";
 import {
@@ -39,15 +39,15 @@ export function planSessionExport(
   sessionId: string,
   options: { chosenSettings: ExportSettings; targetExportFolder: string | null; rewriteAll?: boolean },
 ): SessionExportPlan {
-  const settings = getExportSettings(store, sessionId, options.chosenSettings);
-  const sessionTranscript = createSessionTranscriptForExport(store, sessionId, settings);
+  const exportSettings = getExportSettings(store, sessionId, options.chosenSettings);
+  const sessionTranscript = createSessionTranscriptForExport(store, sessionId, exportSettings);
   const { targetExportFolder } = options;
   const sessionExportFolder =
     targetExportFolder === null
       ? null
       : getSessionExportFolder(store, sessionId, targetExportFolder, getBaseName(store, sessionTranscript));
   const plannedExportFiles = planExportFiles(store, sessionId, {
-    exportSettings: settings,
+    exportSettings,
     lastExport:
       targetExportFolder === null || sessionExportFolder === null
         ? null
@@ -60,10 +60,10 @@ export function planSessionExport(
     originalStates: getExpectedOriginalStates(sessionTranscript.timelineInput.sources),
   });
   return {
-    exportSettings: settings,
+    exportSettings,
     sessionTranscript,
     sessionExportFolder,
     plannedExportFiles,
-    exportWorkload: getExportWorkload(sessionTranscript, settings, plannedExportFiles, options.rewriteAll),
+    exportWorkload: getExportWorkload(sessionTranscript, exportSettings, plannedExportFiles, options.rewriteAll),
   };
 }

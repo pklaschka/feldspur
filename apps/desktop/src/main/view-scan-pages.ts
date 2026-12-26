@@ -48,7 +48,7 @@ export function getScanPageViews(basis: SessionViewBasis, diaryEntryViews: reado
           hasNoDiaryEntry,
           diaryEntriesHere.map((diaryEntry) => ({
             beginsHere: beginsHere(diaryEntry),
-            lacksTime: diaryEntry.kind === "timed" && diaryEntry.notedAtPlainTimeString === null,
+            lacksTime: diaryEntry.diaryEntryKind === "timed" && diaryEntry.notedAtPlainTimeString === null,
           })),
         )
           ? "open"
@@ -59,4 +59,6 @@ export function getScanPageViews(basis: SessionViewBasis, diaryEntryViews: reado
 }
 
 /** Key of a scan page in lookups: scan and page. */
-const toScanPageKey = (sourceId: string, scanPageIndex: number) => `${sourceId}#${scanPageIndex}`;
+function toScanPageKey(sourceId: string, scanPageIndex: number) {
+  return `${sourceId}#${scanPageIndex}`;
+}

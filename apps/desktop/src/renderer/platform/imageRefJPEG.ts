@@ -51,17 +51,24 @@ const MAX_PDF_PAGE_WIDTH_PX = 2400;
 const JPEG_QUALITY = 0.88;
 
 /**
+ * How many pictures are drawn at once: many come into sight together (a jump in the text), and each is held whole while
+ * it is drawn.
+ */
+const MAX_PICTURES_AT_ONCE = 2;
+
+const waitingPictures: (() => void)[] = [];
+
+let runningPictureCount = 0;
+
+/**
  * Draws an image of the session transcript (`ImageRef`) as JPEG: the whole photo or scan page, or the part its frame
  * encloses, on white where the original is transparent. Only a few are drawn at once, the others wait for their turn.
  *
  * @returns The bytes of the JPEG in a buffer of their own, so `bytes.buffer` can be handed over with `postMessage`.
  * @throws When the original cannot be read, is no picture Chromium knows (HEIC, TIFF), or the PDF has no such page.
  */
-export const renderImageRefJPEG = (
-  imageRef: ImageRef,
-  options: ImageRefJPEGOptions,
-): Promise<Uint8Array<ArrayBuffer>> =>
-  runWhenItsTurn(() => {
+export function renderImageRefJPEG(imageRef: ImageRef, options: ImageRefJPEGOptions): Promise<Uint8Array<ArrayBuffer>> {
+  return runWhenItsTurn(() => {
     const endSignals = [
       ...(options.abortSignal ? [options.abortSignal] : []),
       ...(options.timeLimitDurationMs === undefined ? [] : [AbortSignal.timeout(options.timeLimitDurationMs)]),
@@ -71,14 +78,7 @@ export const renderImageRefJPEG = (
     // the next picture gets its turn, even if one of them never came back.
     return Promise.race([rejectWhenAborted(signal), drawImageRefJPEG(imageRef, options, signal)]);
   });
-
-/**
- * How many pictures are drawn at once: many come into sight together (a jump in the text), and each is held whole while
- * it is drawn.
- */
-const MAX_PICTURES_AT_ONCE = 2;
-let runningPictureCount = 0;
-const waitingPictures: (() => void)[] = [];
+}
 
 /** Runs `drawPicture` as soon as fewer than `MAX_PICTURES_AT_ONCE` are being drawn, in the order they were asked for. */
 async function runWhenItsTurn<Result>(drawPicture: () => Promise<Result>): Promise<Result> {
@@ -95,11 +95,12 @@ async function runWhenItsTurn<Result>(drawPicture: () => Promise<Result>): Promi
 }
 
 /** Never resolves; rejects with the signal's reason as soon as it is aborted. */
-const rejectWhenAborted = (signal: AbortSignal): Promise<never> =>
-  new Promise((_, reject) => {
+function rejectWhenAborted(signal: AbortSignal): Promise<never> {
+  return new Promise((_, reject) => {
     if (signal.aborted) reject(signal.reason);
     else signal.addEventListener("abort", () => reject(signal.reason), { once: true });
   });
+}
 
 /** Does what `renderImageRefJPEG` says, once it is this picture's turn. */
 async function drawImageRefJPEG(
@@ -179,4 +180,6 @@ function copyImagePart(picture: LoadedPicture, imagePart: ImagePart, maxWidthPx:
 }
 
 /** Even, so the picture can also go into a video; never 0, however flat the frame is. */
-const toEvenPx = (sizePx: number) => Math.max(2, roundToMultiple(sizePx, 2));
+function toEvenPx(sizePx: number) {
+  return Math.max(2, roundToMultiple(sizePx, 2));
+}

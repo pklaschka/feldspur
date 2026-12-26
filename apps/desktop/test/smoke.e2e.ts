@@ -23,96 +23,6 @@ const PDF_SCAN_NAME = "Tagebuch_Heft.pdf";
 /** Its pages: twelve, as the notebook of T-02 (scenario T-02); each becomes a scan page. */
 const PDF_SCAN_PAGE_COUNT = 12;
 
-/**
- * The files to collect: a diary scan by its name, a diary scan as a PDF of twelve pages, a photo with a time in its
- * name, one with nothing but its file date. All are dated to the photo's day, so collecting asks nothing about other
- * days.
- */
-function createPicturesToCollect(): string[] {
-  const materialFolder = join(folder, "Material");
-  mkdirSync(materialFolder);
-  const fileEpochSeconds =
-    Temporal.PlainDateTime.from("2026-09-14T10:52").toZonedDateTime(Temporal.Now.timeZoneId()).epochMilliseconds / 1000;
-  const pictures = ["Tagebuch_Seite_1.png", "IMG_20260914_104050.png", "Marktstand.png"].map((fileName, fileIndex) => {
-    const path = join(materialFolder, fileName);
-    // Different greys, so collecting does not take them for copies of one file.
-    writeFileSync(path, createGreyPng(64, 90, 160 + fileIndex * 30));
-    utimesSync(path, fileEpochSeconds, fileEpochSeconds);
-    return path;
-  });
-  const pdfPath = join(materialFolder, PDF_SCAN_NAME);
-  writeFileSync(pdfPath, createBoxesPDF(PDF_SCAN_PAGE_COUNT));
-  utimesSync(pdfPath, fileEpochSeconds, fileEpochSeconds);
-  return [...pictures, pdfPath];
-}
-
-/**
- * A plain grey PNG picture of `width` × `height` pixels, made on the spot: the test needs no files of its own.
- *
- * @param grey Brightness from 0 (black) to 255 (white); pictures that differ in it are different files.
- */
-function createGreyPng(width: number, height: number, grey: number): Buffer {
-  const chunk = (type: string, data: Buffer) => {
-    const typeAndData = Buffer.concat([Buffer.from(type, "ascii"), data]);
-    const length = Buffer.alloc(4);
-    length.writeUInt32BE(data.length);
-    const crc = Buffer.alloc(4);
-    crc.writeUInt32BE(getPngCrc(typeAndData));
-    return Buffer.concat([length, typeAndData, crc]);
-  };
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(width, 0);
-  header.writeUInt32BE(height, 4);
-  header.set([8, 0, 0, 0, 0], 8); // 8 bits, greyscale, no interlacing
-  // Each row starts with its filter byte (0 = none).
-  const rows = Buffer.alloc((width + 1) * height, grey);
-  for (let row = 0; row < height; row++) rows[row * (width + 1)] = 0;
-  return Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    chunk("IHDR", header),
-    chunk("IDAT", deflateSync(rows)),
-    chunk("IEND", Buffer.alloc(0)),
-  ]);
-}
-
-/** CRC-32 of a PNG chunk (type and data), as the format asks for. */
-function getPngCrc(bytes: Buffer): number {
-  let crc = 0xffff_ffff;
-  for (const byte of bytes) {
-    crc ^= byte;
-    for (let bit = 0; bit < 8; bit++) crc = crc & 1 ? (crc >>> 1) ^ 0xedb8_8320 : crc >>> 1;
-  }
-  return (crc ^ 0xffff_ffff) >>> 0;
-}
-
-/**
- * A PDF of `scanPageCount` pages, each with a dark box on light paper, written by hand: the test needs no PDF library.
- * Collecting counts its pages with pdf.js in the main process; the task “Tagebuch” draws them with pdf.js.
- */
-function createBoxesPDF(scanPageCount: number): Buffer {
-  const objects = ["<< /Type /Catalog /Pages 2 0 R >>", ""];
-  const pageIds: number[] = [];
-  for (let scanPageIndex = 0; scanPageIndex < scanPageCount; scanPageIndex++) {
-    const stream = `0.96 0.94 0.88 rg 0 0 420 595 re f\n0.15 0.15 0.2 rg ${40 + scanPageIndex * 20} 300 200 160 re f`;
-    objects.push(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
-    const contentId = objects.length;
-    objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 420 595] /Contents ${contentId} 0 R >>`);
-    pageIds.push(objects.length);
-  }
-  objects[1] = `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${scanPageCount} >>`;
-  let pdf = "%PDF-1.4\n";
-  const offsets = objects.map((body, objectIndex) => {
-    const offset = pdf.length;
-    pdf += `${objectIndex + 1} 0 obj\n${body}\nendobj\n`;
-    return offset;
-  });
-  const xrefOffset = pdf.length;
-  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-  for (const offset of offsets) pdf += `${String(offset).padStart(10, "0")} 00000 n \n`;
-  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
-  return Buffer.from(pdf, "latin1");
-}
-
 /** The heading of the room “Vorschau” (its beginning). */
 const PREVIEW_HEADING = "Hier kommt alles zusammen";
 // FELDSPUR_E2E_APP=<executable> checks the finished package instead of the development state.
@@ -125,16 +35,20 @@ const app = await electron.launch(
     ? { executablePath: packaged, args: [join(folder, "Test.feldspur"), ...sandbox], env }
     : { args: [".", join(folder, "Test.feldspur"), ...sandbox], cwd: join(import.meta.dirname, ".."), env },
 );
-let failed = false;
-let sessionId = "";
+
 // What the main process writes: pdf.js must not warn there (e.g. that it lacks DOMMatrix or Path2D; it warns with
 // `console.warn`, which ends on stderr).
 const mainProcessOutput: string[] = [];
+
+const logs: string[] = [];
+
+let failed = false;
+let sessionId = "";
+
 for (const stream of [app.process().stdout, app.process().stderr]) {
   stream?.on("data", (chunk: Buffer) => mainProcessOutput.push(String(chunk)));
 }
 const page = await app.firstWindow();
-const logs: string[] = [];
 page.on("console", (message) => message.type() === "error" && logs.push(message.text()));
 page.on("pageerror", (error) => logs.push(String(error)));
 try {
@@ -447,3 +361,93 @@ try {
   rmSync(folder, { recursive: true, force: true });
 }
 process.exit(failed ? 1 : 0);
+
+/**
+ * The files to collect: a diary scan by its name, a diary scan as a PDF of twelve pages, a photo with a time in its
+ * name, one with nothing but its file date. All are dated to the photo's day, so collecting asks nothing about other
+ * days.
+ */
+function createPicturesToCollect(): string[] {
+  const materialFolder = join(folder, "Material");
+  mkdirSync(materialFolder);
+  const fileEpochSeconds =
+    Temporal.PlainDateTime.from("2026-09-14T10:52").toZonedDateTime(Temporal.Now.timeZoneId()).epochMilliseconds / 1000;
+  const pictures = ["Tagebuch_Seite_1.png", "IMG_20260914_104050.png", "Marktstand.png"].map((fileName, fileIndex) => {
+    const path = join(materialFolder, fileName);
+    // Different greys, so collecting does not take them for copies of one file.
+    writeFileSync(path, createGreyPng(64, 90, 160 + fileIndex * 30));
+    utimesSync(path, fileEpochSeconds, fileEpochSeconds);
+    return path;
+  });
+  const pdfPath = join(materialFolder, PDF_SCAN_NAME);
+  writeFileSync(pdfPath, createBoxesPDF(PDF_SCAN_PAGE_COUNT));
+  utimesSync(pdfPath, fileEpochSeconds, fileEpochSeconds);
+  return [...pictures, pdfPath];
+}
+
+/**
+ * A plain grey PNG picture of `width` × `height` pixels, made on the spot: the test needs no files of its own.
+ *
+ * @param grey Brightness from 0 (black) to 255 (white); pictures that differ in it are different files.
+ */
+function createGreyPng(width: number, height: number, grey: number): Buffer {
+  const chunk = (type: string, data: Buffer) => {
+    const typeAndData = Buffer.concat([Buffer.from(type, "ascii"), data]);
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(getPngCrc(typeAndData));
+    return Buffer.concat([length, typeAndData, crc]);
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header.set([8, 0, 0, 0, 0], 8); // 8 bits, greyscale, no interlacing
+  // Each row starts with its filter byte (0 = none).
+  const rows = Buffer.alloc((width + 1) * height, grey);
+  for (let row = 0; row < height; row++) rows[row * (width + 1)] = 0;
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", header),
+    chunk("IDAT", deflateSync(rows)),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+/** CRC-32 of a PNG chunk (type and data), as the format asks for. */
+function getPngCrc(bytes: Buffer): number {
+  let crc = 0xffff_ffff;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit++) crc = crc & 1 ? (crc >>> 1) ^ 0xedb8_8320 : crc >>> 1;
+  }
+  return (crc ^ 0xffff_ffff) >>> 0;
+}
+
+/**
+ * A PDF of `scanPageCount` pages, each with a dark box on light paper, written by hand: the test needs no PDF library.
+ * Collecting counts its pages with pdf.js in the main process; the task “Tagebuch” draws them with pdf.js.
+ */
+function createBoxesPDF(scanPageCount: number): Buffer {
+  const objects = ["<< /Type /Catalog /Pages 2 0 R >>", ""];
+  const pageIds: number[] = [];
+  for (let scanPageIndex = 0; scanPageIndex < scanPageCount; scanPageIndex++) {
+    const stream = `0.96 0.94 0.88 rg 0 0 420 595 re f\n0.15 0.15 0.2 rg ${40 + scanPageIndex * 20} 300 200 160 re f`;
+    objects.push(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
+    const contentId = objects.length;
+    objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 420 595] /Contents ${contentId} 0 R >>`);
+    pageIds.push(objects.length);
+  }
+  objects[1] = `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${scanPageCount} >>`;
+  let pdf = "%PDF-1.4\n";
+  const offsets = objects.map((body, objectIndex) => {
+    const offset = pdf.length;
+    pdf += `${objectIndex + 1} 0 obj\n${body}\nendobj\n`;
+    return offset;
+  });
+  const xrefOffset = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (const offset of offsets) pdf += `${String(offset).padStart(10, "0")} 00000 n \n`;
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
+  return Buffer.from(pdf, "latin1");
+}

@@ -17,18 +17,6 @@ import { getDiaryTranscriptionTally } from "../src/renderer/rooms/transcription/
 import { getDiaryListItems } from "../src/renderer/rooms/transcription/list/transcriptionListItems.ts";
 import type { DiaryEntryView, SessionView } from "../src/shared/api.ts";
 
-const getLabels = (diaryEntries: readonly DiaryEntryView[]) => diaryEntries.map((diaryEntry) => diaryEntry.label);
-const findDiaryEntry = (label: string) =>
-  TRANSCRIPTION_VIEW.diaryEntries.find((diaryEntry) => diaryEntry.label === label)!;
-
-/** The session of the design with changed diary entries. */
-const getViewWithDiaryEntries = (
-  change: (diaryEntries: DiaryEntryView[]) => DiaryEntryView[],
-): Pick<SessionView, "sources" | "diaryEntries" | "context"> => ({
-  ...TRANSCRIPTION_VIEW,
-  diaryEntries: change(TRANSCRIPTION_VIEW.diaryEntries),
-});
-
 describe("order of typing up", () => {
   it("leads through the entries on scans first, then framed context, then what has no scan", () => {
     // Given the session of the design and an entry without a scan
@@ -76,7 +64,7 @@ describe("order of typing up", () => {
       id: "e-margin",
       diaryEntryNumberInSession: 9,
       label: "T-02 · 4",
-      kind: "marginNote",
+      diaryEntryKind: "marginNote",
       marginNoteOfDiaryEntryId: findDiaryEntry("T-02 · 1").id,
     };
     const sessionView = getViewWithDiaryEntries((diaryEntries) => [...diaryEntries, marginNote]);
@@ -160,7 +148,12 @@ describe("work of the room “Transkription”", () => {
 
   it("counts entries without a time apart, with the margin notes on them: the session transcript leaves them out", () => {
     const entry = findDiaryEntry("T-01 · 1");
-    const marginNote = { ...entry, id: "e-margin", kind: "marginNote" as const, marginNoteOfDiaryEntryId: entry.id };
+    const marginNote = {
+      ...entry,
+      id: "e-margin",
+      diaryEntryKind: "marginNote" as const,
+      marginNoteOfDiaryEntryId: entry.id,
+    };
     const getTallyOf = (notedAtPlainTimeString: string | null) =>
       getDiaryTranscriptionTally({
         diaryEntries: [
@@ -184,3 +177,20 @@ describe("work of the room “Transkription”", () => {
     });
   });
 });
+
+function getLabels(diaryEntries: readonly DiaryEntryView[]) {
+  return diaryEntries.map((diaryEntry) => diaryEntry.label);
+}
+function findDiaryEntry(label: string) {
+  return TRANSCRIPTION_VIEW.diaryEntries.find((diaryEntry) => diaryEntry.label === label)!;
+}
+
+/** The session of the design with changed diary entries. */
+function getViewWithDiaryEntries(
+  change: (diaryEntries: DiaryEntryView[]) => DiaryEntryView[],
+): Pick<SessionView, "sources" | "diaryEntries" | "context"> {
+  return {
+    ...TRANSCRIPTION_VIEW,
+    diaryEntries: change(TRANSCRIPTION_VIEW.diaryEntries),
+  };
+}

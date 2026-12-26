@@ -126,5 +126,6 @@ function createImportedTranscriptLines(
 }
 
 /** Lines as the main process sends them: per recording by their point in it. */
-const sortTranscriptLines = (transcriptLines: TranscriptLineView[]) =>
-  transcriptLines.toSorted((a, b) => a.sourceId.localeCompare(b.sourceId) || a.atMediaMs - b.atMediaMs);
+function sortTranscriptLines(transcriptLines: TranscriptLineView[]) {
+  return transcriptLines.toSorted((a, b) => a.sourceId.localeCompare(b.sourceId) || a.atMediaMs - b.atMediaMs);
+}

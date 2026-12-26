@@ -48,9 +48,6 @@ export type ErrorKind = "input" | "state" | "busy" | "missing" | "outside" | "bu
 /** Values an error brings along. Only what can be transferred over IPC and inserted into a sentence. */
 export type ErrorParams = Record<string, string | number>;
 
-/** Code for everything nobody expected (`createBugError`, `toFeldspurError`). */
-export const UNEXPECTED = "unexpected";
-
 /** One link of the cause chain, in a form that can be transferred over IPC. For development, not translated. */
 export interface CauseInfo {
   /** `name` of the error, such as `Error`, `TypeError`, `FeldspurError`; for something other than an error its type. */
@@ -64,9 +61,6 @@ export interface CauseInfo {
   /** For `AggregateError` and aggregate errors: the errors inside. */
   errors?: CauseInfo[] | undefined;
 }
-
-/** A cause chain is followed this deep; beyond that there is only a note that it continues. */
-export const CAUSE_DEPTH = 8;
 
 /** How an error travels from the main process to the UI (`apps/desktop/src/main/ipc/handle.ts`). */
 export interface WireError {
@@ -85,6 +79,44 @@ export interface WireError {
   errors?: WireError[] | undefined;
 }
 
+/** What can be passed along with the values when throwing. */
+export interface ThrowOptions {
+  cause?: unknown;
+  /** Addition for development; never appears in the UI except in the details. */
+  detail?: string;
+  /**
+   * Individual errors: this makes the error an aggregate error. Anything foreign inside becomes an unexpected error
+   * from the module that registered it (`toFeldspurError`).
+   */
+  errors?: readonly unknown[];
+}
+
+/** Registration of an error: its kind and, only as a type, its values. */
+export interface ErrorDef<P extends ErrorParams = ErrorParams> {
+  readonly kind: ErrorKind;
+  /** Carries only the type of the values; empty at runtime. */
+  readonly params?: P;
+}
+
+/** A registered error: calling it creates it, `code` names the code, `is` recognizes it. */
+export interface ErrorFactory<C extends string, P extends ErrorParams> {
+  (...args: {} extends P ? [params?: P, options?: ThrowOptions] : [params: P, options?: ThrowOptions]): FeldspurError;
+  readonly code: C;
+  /** Carries only the type of the values (for `ErrorsOf`); not present at runtime. */
+  readonly paramsType?: P;
+  /** Is `error` this error? Also holds after transfer to the UI. */
+  is(error: unknown): error is FeldspurError;
+}
+
+/** Codes and their values from a registration, for the list of all errors (`ErrorTexts` in the UI). */
+export type ErrorsOf<F> = {
+  [K in keyof F as F[K] extends { readonly code: infer C extends string } ? C : never]: F[K] extends {
+    readonly paramsType?: infer P;
+  }
+    ? Exclude<P, undefined>
+    : never;
+};
+
 interface FeldspurErrorInit {
   code: string;
   origin: string;
@@ -95,6 +127,58 @@ interface FeldspurErrorInit {
   cause?: unknown;
   channel?: string | undefined;
   errors?: readonly FeldspurError[] | undefined;
+}
+
+type Factories<O extends string, D extends Record<string, ErrorDef>> = {
+  readonly [K in keyof D & string]: ErrorFactory<`${O}.${K}`, D[K] extends ErrorDef<infer P> ? P : never>;
+};
+
+/** Code for everything nobody expected (`createBugError`, `toFeldspurError`). */
+export const UNEXPECTED = "unexpected";
+
+/** A cause chain is followed this deep; beyond that there is only a note that it continues. */
+export const CAUSE_DEPTH = 8;
+
+/** An input does not fit. */
+export const defineInputError = defineError("input");
+/** The action does not fit the state. */
+export const defineStateError = defineError("state");
+/** Something else is running right now. */
+export const defineBusyError = defineError("busy");
+/** Something is not (or no longer) there. */
+export const defineMissingError = defineError("missing");
+/** The environment does not cooperate. */
+export const defineOutsideError = defineError("outside");
+
+const WIRE_MARK = "feldspur-error:";
+
+/**
+ * Register a module's errors. `origin` is the place in the code (`core/db`, `media/export`, `main/session`); the code
+ * of each error is `<origin>.<name>`.
+ */
+export function defineErrors<const O extends string, const D extends Record<string, ErrorDef>>(
+  origin: O,
+  defs: D,
+): Factories<O, D> {
+  const out: Record<string, unknown> = {};
+  for (const [name, { kind }] of Object.entries(defs)) {
+    const code = `${origin}.${name}`;
+    const make = (params?: ErrorParams, options?: ThrowOptions) =>
+      new FeldspurError({
+        code,
+        origin,
+        kind,
+        params,
+        detail: options?.detail,
+        cause: options?.cause,
+        errors: options?.errors?.map((nestedError) => toFeldspurError(nestedError, origin)),
+      });
+    out[name] = Object.assign(make, {
+      code,
+      is: (error: unknown) => error instanceof FeldspurError && error.code === code,
+    });
+  }
+  return out as Factories<O, D>;
 }
 
 /** Every error Feldspur throws itself. Structure and usage at the top of this file. */
@@ -171,92 +255,6 @@ export function toCauseInfo(cause: unknown, depth = 0, path: Set<unknown> = new 
   return info;
 }
 
-/** What can be passed along with the values when throwing. */
-export interface ThrowOptions {
-  cause?: unknown;
-  /** Addition for development; never appears in the UI except in the details. */
-  detail?: string;
-  /**
-   * Individual errors: this makes the error an aggregate error. Anything foreign inside becomes an unexpected error
-   * from the module that registered it (`toFeldspurError`).
-   */
-  errors?: readonly unknown[];
-}
-
-/** Registration of an error: its kind and, only as a type, its values. */
-export interface ErrorDef<P extends ErrorParams = ErrorParams> {
-  readonly kind: ErrorKind;
-  /** Carries only the type of the values; empty at runtime. */
-  readonly params?: P;
-}
-
-const defineError =
-  (kind: ErrorKind) =>
-  <P extends ErrorParams = {}>(): ErrorDef<P> => ({ kind });
-
-/** An input does not fit. */
-export const defineInputError = defineError("input");
-/** The action does not fit the state. */
-export const defineStateError = defineError("state");
-/** Something else is running right now. */
-export const defineBusyError = defineError("busy");
-/** Something is not (or no longer) there. */
-export const defineMissingError = defineError("missing");
-/** The environment does not cooperate. */
-export const defineOutsideError = defineError("outside");
-
-/** A registered error: calling it creates it, `code` names the code, `is` recognizes it. */
-export interface ErrorFactory<C extends string, P extends ErrorParams> {
-  (...args: {} extends P ? [params?: P, options?: ThrowOptions] : [params: P, options?: ThrowOptions]): FeldspurError;
-  readonly code: C;
-  /** Carries only the type of the values (for `ErrorsOf`); not present at runtime. */
-  readonly paramsType?: P;
-  /** Is `error` this error? Also holds after transfer to the UI. */
-  is(error: unknown): error is FeldspurError;
-}
-
-type Factories<O extends string, D extends Record<string, ErrorDef>> = {
-  readonly [K in keyof D & string]: ErrorFactory<`${O}.${K}`, D[K] extends ErrorDef<infer P> ? P : never>;
-};
-
-/**
- * Register a module's errors. `origin` is the place in the code (`core/db`, `media/export`, `main/session`); the code
- * of each error is `<origin>.<name>`.
- */
-export function defineErrors<const O extends string, const D extends Record<string, ErrorDef>>(
-  origin: O,
-  defs: D,
-): Factories<O, D> {
-  const out: Record<string, unknown> = {};
-  for (const [name, { kind }] of Object.entries(defs)) {
-    const code = `${origin}.${name}`;
-    const make = (params?: ErrorParams, options?: ThrowOptions) =>
-      new FeldspurError({
-        code,
-        origin,
-        kind,
-        params,
-        detail: options?.detail,
-        cause: options?.cause,
-        errors: options?.errors?.map((nestedError) => toFeldspurError(nestedError, origin)),
-      });
-    out[name] = Object.assign(make, {
-      code,
-      is: (error: unknown) => error instanceof FeldspurError && error.code === code,
-    });
-  }
-  return out as Factories<O, D>;
-}
-
-/** Codes and their values from a registration, for the list of all errors (`ErrorTexts` in the UI). */
-export type ErrorsOf<F> = {
-  [K in keyof F as F[K] extends { readonly code: infer C extends string } ? C : never]: F[K] extends {
-    readonly paramsType?: infer P;
-  }
-    ? Exclude<P, undefined>
-    : never;
-};
-
 /**
  * Error for “the code does not expect this”: a state that should not exist. `detail` is for development; the UI shows a
  * general text.
@@ -307,8 +305,6 @@ export function restoreFromWire(wireError: WireError): FeldspurError {
   return error;
 }
 
-const WIRE_MARK = "feldspur-error:";
-
 /**
  * For the bridge (`preload.ts`): over `contextBridge` only `message` arrives from a thrown error. The transferred error
  * therefore travels as text in `message` and is unpacked again in `platform/bridge.ts`.
@@ -352,4 +348,8 @@ function toSafeString(value: unknown): string {
   } catch {
     return Object.prototype.toString.call(value);
   }
+}
+
+function defineError(kind: ErrorKind) {
+  return <P extends ErrorParams = {}>(): ErrorDef<P> => ({ kind });
 }

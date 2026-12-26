@@ -26,7 +26,7 @@ vi.mock("electron", () => ({
 vi.mock("../src/main/project-export-defaults.ts", () => ({
   getProjectExportDefaults: () => project.projectExportDefaults,
 }));
-const { runSessionExport } = await import("../src/main/export.ts");
+const { runSessionExport } = await import("../src/main/session-export.ts");
 const { getMontageIdChange, getSessionExportability, getSessionExportOverview } =
   await import("../src/main/session-export-overview.ts");
 const { getProjectExportOverview } = await import("../src/main/project-export-overview.ts");
@@ -34,9 +34,6 @@ const { forgetExportOutcomes, getSessionExportOutcome, setSessionExportOutcome }
   await import("../src/main/export-run.ts");
 const { forgetOneTimeExportFolders, setOneTimeExportFolder } = await import("../src/main/one-time-export-folder.ts");
 const { setWindow } = await import("../src/main/state.ts");
-
-const setDefaults = (projectExportDefaults: Partial<ProjectExportDefaults>) =>
-  (project.projectExportDefaults = ProjectExportDefaults.parse({ video: false, ...projectExportDefaults }));
 
 describe("the part of a montage ID that changed", () => {
   it.each`
@@ -89,7 +86,7 @@ describe("a session without anything to export", () => {
     const store = ProjectStore.open(":memory:");
     store.addSession({ title: "Leer", date: "2026-09-15", extra: {} });
     const sessionId = store.addSession({ title: "Tagebuch", date: "2026-09-16", extra: {} }).id;
-    store.addDiaryEntry({ sessionId, notedAtPlainDateTimeMs: null, mode: "short", shortText: "Ankunft" });
+    store.addDiaryEntry({ sessionId, notedAtPlainDateTimeMs: null, diaryEntryMode: "short", shortText: "Ankunft" });
     // When, Then
     expect(getProjectExportOverview(store).sessions.map((session) => session.nothingToExportReason)).toEqual([
       "noMaterial",
@@ -202,13 +199,13 @@ describe.skipIf(!hasFFmpeg())("a session with a recording", () => {
   });
   const exportSession = async (targetExportFolder = out) => {
     const { webContents } = openExportWindow(setWindow);
-    const settings = project.projectExportDefaults as ProjectExportDefaults;
+    const exportSettings = project.projectExportDefaults as ProjectExportDefaults;
     const outcome = await runSessionExport({
       store,
       webContents,
       sessionId,
       targetExportFolder,
-      sessionExportOptions: { exportSettings: settings },
+      sessionExportOptions: { exportSettings },
     });
     expect(outcome).toMatchObject({ outcomeKind: "written" });
   };
@@ -387,3 +384,7 @@ describe.skipIf(!hasFFmpeg())("a session with a recording", () => {
     expect(store.listExportRecords(sessionId).map((exportRecord) => exportRecord.folder)).toContain(firstFolder);
   });
 });
+
+function setDefaults(projectExportDefaults: Partial<ProjectExportDefaults>) {
+  return (project.projectExportDefaults = ProjectExportDefaults.parse({ video: false, ...projectExportDefaults }));
+}

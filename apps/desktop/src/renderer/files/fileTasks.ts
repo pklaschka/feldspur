@@ -3,26 +3,11 @@
  * it can leave the chronology, whether it takes a time by hand, and which files of its device frame when it was made.
  * Pure functions; the dialog “Uhrzeit eintragen” (`TimeEntry.tsx`) and the rooms only show what these return.
  */
+import type { SourceKind } from "@feldspur/core";
 import type { SessionView, SourceView } from "../../shared/api.ts";
 
 /** The kinds of recordings: sound and video. */
-const RECORDING_KINDS: ReadonlySet<SourceView["kind"]> = new Set(["audio", "video"]);
-
-/** Whether a file is a recording: sound or video. Only recordings continue one another. */
-export const isRecording = (source: SourceView) => RECORDING_KINDS.has(source.kind);
-
-/**
- * Whether the episodes of a session can still change because the sound tracks are not all measured yet: only that pass
- * finds the quiet stretches the episodes are cut at. Without recordings there is nothing to measure.
- */
-export const areEpisodesProvisional = ({
-  session,
-  episodes,
-  analyzedCount,
-  recordingWithSoundCount,
-  sources,
-}: SessionView) =>
-  session.episodes && sources.some(isRecording) && (episodes === null || analyzedCount < recordingWithSoundCount);
+const RECORDING_KINDS: ReadonlySet<SourceKind> = new Set(["audio", "video"]);
 
 /** Which choice about context (= „Kontext“) the menu of a file offers, by how the file stands to the chronology. */
 export const CONTEXT_CHOICE = {
@@ -38,13 +23,37 @@ export const CONTEXT_CHOICE = {
   none: "none",
 } as const satisfies Record<string, string>;
 
+/** File names in the order a device numbers them: “IMG_9” before “IMG_10”. */
+const FILE_NAME_ORDER = new Intl.Collator(undefined, { numeric: true });
+
+/** Whether a file is a recording: sound or video. Only recordings continue one another. */
+export function isRecording(source: SourceView) {
+  return RECORDING_KINDS.has(source.sourceKind);
+}
+
+/**
+ * Whether the episodes of a session can still change because the sound tracks are not all measured yet: only that pass
+ * finds the quiet stretches the episodes are cut at. Without recordings there is nothing to measure.
+ */
+export function areEpisodesProvisional({
+  session,
+  episodes,
+  analyzedCount,
+  recordingWithSoundCount,
+  sources,
+}: SessionView) {
+  return (
+    session.episodes && sources.some(isRecording) && (episodes === null || analyzedCount < recordingWithSoundCount)
+  );
+}
+
 /** Which choice about context the menu of `source` offers: one of the keys of `CONTEXT_CHOICE`. */
 export function getContextChoice(source: SourceView, sessionView: SessionView): keyof typeof CONTEXT_CHOICE {
   if (source.mainImageId) return "none";
-  if (source.status === "context") return "back";
+  if (source.placementStatus === "context") return "back";
   if (isRecording(source)) return "recording";
   const hasDatedDiaryEntries =
-    source.kind === "diary" &&
+    source.sourceKind === "diary" &&
     sessionView.diaryEntries.some(
       (diaryEntry) =>
         diaryEntry.role === "timeline" &&
@@ -58,10 +67,9 @@ export function getContextChoice(source: SourceView, sessionView: SessionView): 
  * Whether a file takes a time of day typed by hand as evidence: not a diary page, whose time is the noted-at time of
  * its entries.
  */
-export const acceptsTimeEvidence = (source: SourceView) => source.kind !== "diary" && !source.mainImageId;
-
-/** File names in the order a device numbers them: “IMG_9” before “IMG_10”. */
-const FILE_NAME_ORDER = new Intl.Collator(undefined, { numeric: true });
+export function acceptsTimeEvidence(source: SourceView) {
+  return source.sourceKind !== "diary" && !source.mainImageId;
+}
 
 /**
  * The files of the same device that stand right before and after a file by name and have a time of day. A camera
@@ -72,7 +80,7 @@ export function getTimedNeighbours(
   source: SourceView,
   sessionView: SessionView,
 ): { before: SourceView | null; after: SourceView | null } {
-  const hasTime = (other: SourceView) => other.startPlainDateTimeMs !== null && other.status !== "context";
+  const hasTime = (other: SourceView) => other.startPlainDateTimeMs !== null && other.placementStatus !== "context";
   const sameDeviceFiles = sessionView.sources
     .filter((other) => other.deviceId === source.deviceId && (other.id === source.id || hasTime(other)))
     .toSorted((a, b) => FILE_NAME_ORDER.compare(a.fileName, b.fileName));

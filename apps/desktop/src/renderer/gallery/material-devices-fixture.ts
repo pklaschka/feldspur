@@ -6,33 +6,12 @@
 import type { AnchorView, DeviceView, ProposalView } from "../../shared/api.ts";
 import { SOURCES } from "./material-fixture.ts";
 
-/** A device with everything the view carries; `given` says what differs from an unsynced device. */
-const createDeviceView = (
-  given: Partial<DeviceView> & Pick<DeviceView, "id" | "label" | "kind" | "personShort">,
-): DeviceView => ({
-  // The researchers of the gallery (`RESEARCHERS`): “TA” is Testperson A with the id `p1`, “TB” is B with `p2`.
-  personId: given.personShort === "TA" ? "p1" : "p2",
-  personName: `Testperson ${given.personShort.slice(1)}`,
-  isReference: false,
-  offsetMs: null,
-  offsetBasis: "unknown",
-  sourceCount: SOURCES.filter((source) => source.deviceId === given.id).length,
-  hasUTCStamps: false,
-  checkedCount: 0,
-  timestampsAreUTC: false,
-  timeZone: null,
-  dateShiftDays: 0,
-  stampMeaning: "auto",
-  detectedStampMeaning: given.kind === "video" || given.kind === "audio" ? "start" : null,
-  ...given,
-});
-
 /** The devices of the sample session, the diary included. */
 export const DEVICES: DeviceView[] = [
   createDeviceView({
     id: "recorder",
     label: "Rekorder",
-    kind: "audio",
+    sourceKind: "audio",
     personShort: "TB",
     isReference: true,
     offsetMs: 0,
@@ -40,7 +19,7 @@ export const DEVICES: DeviceView[] = [
   createDeviceView({
     id: "tripod",
     label: "Kamera Stativ",
-    kind: "video",
+    sourceKind: "video",
     personShort: "TB",
     offsetMs: 167_000,
     offsetBasis: "anchor",
@@ -49,7 +28,7 @@ export const DEVICES: DeviceView[] = [
   createDeviceView({
     id: "phone",
     label: "Handy Testperson A",
-    kind: "video",
+    sourceKind: "video",
     personShort: "TA",
     hasUTCStamps: true,
     timestampsAreUTC: true,
@@ -57,8 +36,8 @@ export const DEVICES: DeviceView[] = [
     // Collecting took its creation times for the end of recording (as phones write them).
     detectedStampMeaning: "end",
   }),
-  createDeviceView({ id: "camera", label: "Fotos Gehege", kind: "photo", personShort: "TB" }),
-  createDeviceView({ id: "diary", label: "Tagebuch", kind: "diary", personShort: "TA" }),
+  createDeviceView({ id: "camera", label: "Fotos Gehege", sourceKind: "photo", personShort: "TB" }),
+  createDeviceView({ id: "diary", label: "Tagebuch", sourceKind: "diary", personShort: "TA" }),
 ];
 
 /** The one anchor set so far: a clap heard by the recorder and seen by the camera on the tripod. */
@@ -94,3 +73,26 @@ export const PROPOSALS: ProposalView[] = [
     b: { sourceId: "v3", atMediaMs: 20_000 },
   },
 ];
+
+/** A device with everything the view carries; `given` says what differs from an unsynced device. */
+function createDeviceView(
+  given: Partial<DeviceView> & Pick<DeviceView, "id" | "label" | "sourceKind" | "personShort">,
+): DeviceView {
+  return {
+    // The researchers of the gallery (`RESEARCHERS`): “TA” is Testperson A with the id `p1`, “TB” is B with `p2`.
+    personId: given.personShort === "TA" ? "p1" : "p2",
+    personName: `Testperson ${given.personShort.slice(1)}`,
+    isReference: false,
+    offsetMs: null,
+    offsetBasis: "unknown",
+    sourceCount: SOURCES.filter((source) => source.deviceId === given.id).length,
+    hasUTCStamps: false,
+    checkedCount: 0,
+    timestampsAreUTC: false,
+    timeZone: null,
+    dateShiftDays: 0,
+    stampMeaning: "auto",
+    detectedStampMeaning: given.sourceKind === "video" || given.sourceKind === "audio" ? "start" : null,
+    ...given,
+  };
+}

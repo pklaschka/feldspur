@@ -35,6 +35,17 @@ export interface ExportWorkload {
   } | null;
 }
 
+/** How far an export is, by time. */
+export interface ExportTimeProgress {
+  /** Share of the export that is done, 0 to 1, weighted by expected time. */
+  doneFraction: number;
+  /** Null while it cannot be said. */
+  remainingDurationMs: number | null;
+}
+
+/** The parts of an export the bar and the time that is left are made of. */
+type ExportPart = keyof ReturnType<typeof getPartDurationsMs>;
+
 /** All files besides montage video and copies of the originals, together, without the stills in them. */
 const OTHER_FILES_DURATION_MS = toMilliseconds({ seconds: 4 });
 /** Making one still. */
@@ -100,22 +111,12 @@ export function estimateExportDurationMs(exportWorkload: ExportWorkload): number
   );
 }
 
-/** The parts of an export the bar and the time that is left are made of. */
-type ExportPart = keyof ReturnType<typeof getPartDurationsMs>;
-
 /** Weight of an export in the bar of an export of all sessions: its expected duration with the check. */
-export const getExportWeightMs = (exportWorkload: ExportWorkload): number =>
-  Object.values(getPartDurationsMs(exportWorkload)).reduce(
+export function getExportWeightMs(exportWorkload: ExportWorkload): number {
+  return Object.values(getPartDurationsMs(exportWorkload)).reduce(
     (durationSumMs, durationMs) => durationSumMs + durationMs,
     0,
   );
-
-/** How far an export is, by time. */
-export interface ExportTimeProgress {
-  /** Share of the export that is done, 0 to 1, weighted by expected time. */
-  doneFraction: number;
-  /** Null while it cannot be said. */
-  remainingDurationMs: number | null;
 }
 
 /**
@@ -160,17 +161,6 @@ export function getExportTimeProgress(
   };
 }
 
-const getOriginalsDurationMs = (bytes: number) => bytes / ORIGINALS_BYTES_PER_MS;
-
-const getOtherFilesDurationMs = ({ imageCount }: ExportWorkload) =>
-  OTHER_FILES_DURATION_MS + imageCount * STILL_DURATION_MS;
-
-/** How long the montage video takes; 0 if none is rendered, null while this computer has not learned it. */
-function estimateMontageVideoDurationMs({ montageVideo }: ExportWorkload): number | null {
-  if (!montageVideo) return 0;
-  return estimateMontageRenderDurationMs(montageVideo.renderWorkMs, montageVideo.montageFormat);
-}
-
 /** Expected duration of each part of an export, for weighting them in the bar; never null, so the bar always moves. */
 function getPartDurationsMs(exportWorkload: ExportWorkload) {
   return {
@@ -181,13 +171,31 @@ function getPartDurationsMs(exportWorkload: ExportWorkload) {
   };
 }
 
+function getOriginalsDurationMs(bytes: number) {
+  return bytes / ORIGINALS_BYTES_PER_MS;
+}
+
+function getOtherFilesDurationMs({ imageCount }: ExportWorkload) {
+  return OTHER_FILES_DURATION_MS + imageCount * STILL_DURATION_MS;
+}
+
 /** A rough duration of rendering for the bar, while this computer has not learned it. */
-const getUnlearnedRenderDurationMs = ({ montageVideo }: ExportWorkload) =>
-  montageVideo ? montageVideo.renderWorkMs * getPictureScale(montageVideo.montageFormat) * UNLEARNED_RENDER_RATIO : 0;
+function getUnlearnedRenderDurationMs({ montageVideo }: ExportWorkload) {
+  return montageVideo
+    ? montageVideo.renderWorkMs * getPictureScale(montageVideo.montageFormat) * UNLEARNED_RENDER_RATIO
+    : 0;
+}
+
+/** How long the montage video takes; 0 if none is rendered, null while this computer has not learned it. */
+function estimateMontageVideoDurationMs({ montageVideo }: ExportWorkload): number | null {
+  if (!montageVideo) return 0;
+  return estimateMontageRenderDurationMs(montageVideo.renderWorkMs, montageVideo.montageFormat);
+}
 
 /** Steps that run before anything is written. */
-const isBeforeWriting = ({ exportStep, exportFiles }: ExportProgress) =>
-  !exportFiles && (exportStep === "originalsCheck" || exportStep === "volumeLevelMeasurement");
+function isBeforeWriting({ exportStep, exportFiles }: ExportProgress) {
+  return !exportFiles && (exportStep === "originalsCheck" || exportStep === "volumeLevelMeasurement");
+}
 
 /** The share of each part that is done, 0 to 1. */
 function getPartFractions(exportProgress: ExportProgress): Record<ExportPart, number> {

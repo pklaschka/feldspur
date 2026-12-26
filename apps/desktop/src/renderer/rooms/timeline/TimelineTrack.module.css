@@ -39,7 +39,7 @@
     background-color: var(--panel);
   }
 
-  .kindIcon {
+  .sourceKindIcon {
     --kind-color: var(--kind-other);
     --kind-soft-color: var(--panel-2);
 

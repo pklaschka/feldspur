@@ -5,6 +5,9 @@
  * (`ViewerHost.handlesShortcuts`), so no key has two meanings.
  */
 
+/** The app's window as far as the forwarding needs it: its document's body, and its own class of key events. */
+type AppWindow = { document: Pick<Document, "body">; KeyboardEvent: typeof KeyboardEvent };
+
 /** Keys that belong to the text field they are pressed in, with Ctrl or ⌘: undo, redo, select all, clipboard. */
 const TEXT_EDITING_KEYS = new Set(["z", "y", "a", "c", "x", "v"]);
 /** Keys a slider (`<input type="range">`) moves with. */
@@ -40,9 +43,6 @@ export function shouldForwardKeyToApp(event: KeyboardEvent): boolean {
   if (SLIDER_KEYS.has(event.key) && target?.closest("input[type='range']")) return false;
   return true;
 }
-
-/** The app's window as far as the forwarding needs it: its document's body, and its own class of key events. */
-type AppWindow = { document: Pick<Document, "body">; KeyboardEvent: typeof KeyboardEvent };
 
 /**
  * Forwards a key press inside the embedded viewer to the app's commands, before the frame hears it. Only for one that
@@ -106,7 +106,9 @@ export function leaveFullscreenOnEscape(frameWindow: Window): void {
   });
 }
 
-const isFunctionKey = (key: string) => /^F\d{1,2}$/.test(key);
+function isFunctionKey(key: string) {
+  return /^F\d{1,2}$/.test(key);
+}
 
 /** The same key event for the app's window: its commands are bound there and judge key, position and modifiers. */
 function toAppKeyEvent(appWindow: AppWindow, event: KeyboardEvent): KeyboardEvent {

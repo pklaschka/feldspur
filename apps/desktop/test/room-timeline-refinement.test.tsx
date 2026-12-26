@@ -16,18 +16,10 @@ import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 const ROOM = `/session/${SESSION_ID}/timeline`;
 /** Ties the recorder's A-01 (6:10 in) to the start of the tripod camera's V-01. */
 const ANCHOR = SESSION_VIEW.anchors[0]!;
-const createAnchor = (more: Partial<AnchorView>): AnchorView => ({ ...ANCHOR, ...more });
+
 /** The anchor at a point well inside both files, so the device's waveform can move both ways. */
 const INNER_ANCHOR = createAnchor({ b: { sourceId: ANCHOR.b.sourceId, atMediaMs: 60_000 } });
 const INNER_REFINEMENT = findAnchorRefinement(INNER_ANCHOR, SESSION_VIEW, 167_000)!;
-const createPeaks = (fromMediaMs: number, levels: number[], bucketMs: number): Peaks => ({
-  fromMediaMs,
-  toMediaMs: fromMediaMs + levels.length * bucketMs,
-  bucketMs,
-  max: Float32Array.from(levels),
-  min: Float32Array.from(levels, (level) => -level),
-  rms: Float32Array.from(levels),
-});
 
 describe("fine alignment in the task panel", () => {
   let players: ReturnType<typeof standInForPlayersAndWebAudio>;
@@ -542,3 +534,18 @@ describe("fine alignment in the task panel", () => {
     expect(getTaskPanel().querySelector("table")).not.toBeNull();
   });
 });
+
+function createAnchor(more: Partial<AnchorView>): AnchorView {
+  return { ...ANCHOR, ...more };
+}
+
+function createPeaks(fromMediaMs: number, levels: number[], bucketMs: number): Peaks {
+  return {
+    fromMediaMs,
+    toMediaMs: fromMediaMs + levels.length * bucketMs,
+    bucketMs,
+    max: Float32Array.from(levels),
+    min: Float32Array.from(levels, (level) => -level),
+    rms: Float32Array.from(levels),
+  };
+}

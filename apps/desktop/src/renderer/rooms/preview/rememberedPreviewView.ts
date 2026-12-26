@@ -8,12 +8,6 @@ import type { ViewerViewState } from "@feldspur/media/viewer-runtime";
 import type { SessionPreview } from "../../../shared/api.ts";
 import { getMontageMsAtPlainDateTimeMs, getPlainDateTimeMsAtMontageMs } from "./montagePosition.ts";
 
-/** The parts of a preview the conversions need. */
-type MontageAndOrigins = Pick<SessionPreview, "montagePreview" | "sessionTranscriptEntryOrigins">;
-
-/** Where a line of the session transcript comes from; `null`: a card or the end, which come from nothing. */
-type EntryOrigin = SessionPreview["sessionTranscriptEntryOrigins"][number];
-
 /** What was last seen in the room “Vorschau”, as session times. */
 export interface RememberedPreviewView {
   /** The playback position, as session time. */
@@ -36,23 +30,11 @@ export interface RememberedPreviewView {
   visibleTimelineRange: { startPlainDateTimeMs: PlainDateTimeMs; endPlainDateTimeMs: PlainDateTimeMs } | null;
 }
 
-/**
- * The line of the session transcript that begins exactly at a session time. The position alone does not find it: the
- * shots of the montage begin on whole frames, so a session time converted over them may lie up to half a frame before
- * its line, and the line above would be the current one.
- *
- * @returns Its index in `sessionTranscriptEntryOrigins`; of several lines the last, as the viewer chooses. `null` if
- *   none begins there; the head of an episode is no line.
- */
-export function findSessionTranscriptEntryIndexAt(
-  { sessionTranscriptEntryOrigins }: Pick<SessionPreview, "sessionTranscriptEntryOrigins">,
-  plainDateTimeMs: PlainDateTimeMs,
-): number | null {
-  const sessionTranscriptEntryIndex = sessionTranscriptEntryOrigins.findLastIndex(
-    (origin) => origin !== null && origin.kind !== "episode" && origin.plainDateTimeMs === plainDateTimeMs,
-  );
-  return sessionTranscriptEntryIndex < 0 ? null : sessionTranscriptEntryIndex;
-}
+/** The parts of a preview the conversions need. */
+type MontageAndOrigins = Pick<SessionPreview, "montagePreview" | "sessionTranscriptEntryOrigins">;
+
+/** Where a line of the session transcript comes from; `null`: a card or the end, which come from nothing. */
+type EntryOrigin = SessionPreview["sessionTranscriptEntryOrigins"][number];
 
 /**
  * What the viewer reports as seen, as session times of the montage it shows.
@@ -83,6 +65,24 @@ export function toRememberedPreviewView(
     searchText: viewerViewState.searchText,
     visibleTimelineRange: toRememberedTimelineRange(montagePreview, viewerViewState.visibleTimelineRange),
   };
+}
+
+/**
+ * The line of the session transcript that begins exactly at a session time. The position alone does not find it: the
+ * shots of the montage begin on whole frames, so a session time converted over them may lie up to half a frame before
+ * its line, and the line above would be the current one.
+ *
+ * @returns Its index in `sessionTranscriptEntryOrigins`; of several lines the last, as the viewer chooses. `null` if
+ *   none begins there; the head of an episode is no line.
+ */
+export function findSessionTranscriptEntryIndexAt(
+  { sessionTranscriptEntryOrigins }: Pick<SessionPreview, "sessionTranscriptEntryOrigins">,
+  plainDateTimeMs: PlainDateTimeMs,
+): number | null {
+  const sessionTranscriptEntryIndex = sessionTranscriptEntryOrigins.findLastIndex(
+    (origin) => origin !== null && origin.kind !== "episode" && origin.plainDateTimeMs === plainDateTimeMs,
+  );
+  return sessionTranscriptEntryIndex < 0 ? null : sessionTranscriptEntryIndex;
 }
 
 /**

@@ -23,45 +23,6 @@ import { click, closeApps, fire, openApp, settle, type } from "./shell-app.tsx";
 
 const STAND_INS = createTranscriptionStandIns(async () => TRANSCRIPTION_VIEW);
 
-const createPreview = (changed: Partial<RecordingTranscriptImportPreview> = {}): RecordingTranscriptImportPreview => ({
-  path: "/Aufnahmen/C0002_whisper.srt",
-  fileName: "C0002_whisper.srt",
-  format: "srt",
-  transcriptLineCount: 212,
-  droppedTranscriptLineCount: 0,
-  untimedTranscriptLineCount: 0,
-  firstAtMediaMs: 4_000,
-  lastAtMediaMs: 1_131_000,
-  hasSpeakers: false,
-  ...changed,
-});
-
-const getOpenDialogs = () => [...document.querySelectorAll<HTMLDialogElement>("dialog[open]")];
-const getImportDialog = () => getOpenDialogs().find((dialog) => dialog.querySelector("form"))!;
-const findButton = (text: string, within: ParentNode = document) =>
-  [...within.querySelectorAll("button")].find((button) => button.textContent === text);
-const getSpeakerField = () => getImportDialog().querySelector<HTMLInputElement>("input[type=text]")!;
-const getSubmitButton = () => getImportDialog().querySelector<HTMLButtonElement>("button[type=submit]")!;
-/** Sends the form as the main button or Enter does. */
-const submitForm = () =>
-  fire(getImportDialog().querySelector("form")!, new Event("submit", { bubbles: true, cancelable: true }));
-
-/** Opens the room at a recording and asks for the import, as the button and the command do. */
-async function openImport(sourceId: string, calls: Partial<Platform> = {}) {
-  const importRecordingTranscript = vi.fn(STAND_INS.importRecordingTranscript);
-  await openApp(`/session/${SESSION_ID}/transcription?source=${sourceId}`, PROJECT, {
-    getSession: async () => TRANSCRIPTION_VIEW,
-    previewRecordingTranscriptImport: async () => createPreview(),
-    importRecordingTranscript,
-    ...calls,
-  });
-  await act(async () => {
-    transcription.send({ type: "openRecordingTranscriptImport", sourceId });
-    await settle();
-  });
-  return { importRecordingTranscript };
-}
-
 describe("dialog “Transkript importieren”", () => {
   afterEach(() => {
     closeApps();
@@ -233,3 +194,57 @@ describe("the message after an import", () => {
     },
   );
 });
+
+function findButton(text: string, within: ParentNode = document) {
+  return [...within.querySelectorAll("button")].find((button) => button.textContent === text);
+}
+function getSpeakerField() {
+  return getImportDialog().querySelector<HTMLInputElement>("input[type=text]")!;
+}
+
+function getImportDialog() {
+  return getOpenDialogs().find((dialog) => dialog.querySelector("form"))!;
+}
+
+function getOpenDialogs() {
+  return [...document.querySelectorAll<HTMLDialogElement>("dialog[open]")];
+}
+
+function getSubmitButton() {
+  return getImportDialog().querySelector<HTMLButtonElement>("button[type=submit]")!;
+}
+/** Sends the form as the main button or Enter does. */
+function submitForm() {
+  return fire(getImportDialog().querySelector("form")!, new Event("submit", { bubbles: true, cancelable: true }));
+}
+
+/** Opens the room at a recording and asks for the import, as the button and the command do. */
+async function openImport(sourceId: string, calls: Partial<Platform> = {}) {
+  const importRecordingTranscript = vi.fn(STAND_INS.importRecordingTranscript);
+  await openApp(`/session/${SESSION_ID}/transcription?source=${sourceId}`, PROJECT, {
+    getSession: async () => TRANSCRIPTION_VIEW,
+    previewRecordingTranscriptImport: async () => createPreview(),
+    importRecordingTranscript,
+    ...calls,
+  });
+  await act(async () => {
+    transcription.send({ type: "openRecordingTranscriptImport", sourceId });
+    await settle();
+  });
+  return { importRecordingTranscript };
+}
+
+function createPreview(changed: Partial<RecordingTranscriptImportPreview> = {}): RecordingTranscriptImportPreview {
+  return {
+    path: "/Aufnahmen/C0002_whisper.srt",
+    fileName: "C0002_whisper.srt",
+    format: "srt",
+    transcriptLineCount: 212,
+    droppedTranscriptLineCount: 0,
+    untimedTranscriptLineCount: 0,
+    firstAtMediaMs: 4_000,
+    lastAtMediaMs: 1_131_000,
+    hasSpeakers: false,
+    ...changed,
+  };
+}

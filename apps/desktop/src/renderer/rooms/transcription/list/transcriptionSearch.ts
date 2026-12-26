@@ -14,12 +14,6 @@ import type { TranscriptionHighlight } from "../store.ts";
 import type { TranscriptionSubjectSearch } from "../subject.ts";
 import { getContextLabel, getContextSubjectSearch } from "../subject.ts";
 
-/** From how many characters on the field searches; below, the list shows its sections. */
-const MIN_SEARCH_TEXT_LENGTH = 2;
-
-/** How many hits the list shows at most; beyond that it asks to type more exactly. */
-export const MAX_SEARCH_HIT_COUNT = 200;
-
 /** One place the search found. */
 export interface TranscriptionSearchHit {
   /** Unique among the hits. */
@@ -51,6 +45,23 @@ export interface TranscriptionSearchResult {
   hitCount: number;
 }
 
+/** Something that can be found: the hit it would be, and the text the words are looked for in. */
+interface SearchCandidate {
+  hit: TranscriptionSearchHit;
+  searchedText: string;
+}
+
+type SearchedSessionView = Pick<
+  SessionView,
+  "sources" | "transcriptLines" | "diaryEntries" | "context" | "sourceNotes"
+>;
+
+/** From how many characters on the field searches; below, the list shows its sections. */
+const MIN_SEARCH_TEXT_LENGTH = 2;
+
+/** How many hits the list shows at most; beyond that it asks to type more exactly. */
+export const MAX_SEARCH_HIT_COUNT = 200;
+
 /**
  * Searches the session for a text. Every word typed must occur (anywhere in a line with its speaker label, in the
  * short form or full text of an entry, in title or text of a context item, in a note); accents and case do not count,
@@ -78,18 +89,9 @@ export function searchTranscription(
 }
 
 /** Whether a text of the field is long enough to search for. */
-export const isSearching = (listSearchText: string) => listSearchText.trim().length >= MIN_SEARCH_TEXT_LENGTH;
-
-/** Something that can be found: the hit it would be, and the text the words are looked for in. */
-interface SearchCandidate {
-  hit: TranscriptionSearchHit;
-  searchedText: string;
+export function isSearching(listSearchText: string) {
+  return listSearchText.trim().length >= MIN_SEARCH_TEXT_LENGTH;
 }
-
-type SearchedSessionView = Pick<
-  SessionView,
-  "sources" | "transcriptLines" | "diaryEntries" | "context" | "sourceNotes"
->;
 
 /** Everything of the session that can be found: lines, notes, diary entries, photos, context items, in this order. */
 function getSearchCandidates(sessionView: SearchedSessionView): SearchCandidate[] {
@@ -159,7 +161,7 @@ function getSourceNoteCandidates(
  */
 function getDiaryEntryCandidates(sessionView: SearchedSessionView): SearchCandidate[] {
   return sessionView.diaryEntries
-    .filter((diaryEntry) => diaryEntry.kind !== "context")
+    .filter((diaryEntry) => diaryEntry.diaryEntryKind !== "context")
     .map((diaryEntry) => ({
       hit: {
         id: `diaryEntry:${diaryEntry.id}`,
@@ -168,7 +170,7 @@ function getDiaryEntryCandidates(sessionView: SearchedSessionView): SearchCandid
         atMediaMs: null,
         speaker: "",
         text:
-          diaryEntry.diaryMode === "short"
+          diaryEntry.diaryEntryMode === "short"
             ? diaryEntry.shortText || diaryEntry.fullText
             : diaryEntry.fullText || diaryEntry.shortText,
         subjectSearch: { diaryEntry: diaryEntry.id },

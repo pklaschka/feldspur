@@ -17,78 +17,20 @@ import { step } from "./step.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "feldspur-e2e-resilience-"));
 const materialFolder = join(folder, "Material");
+const logs: string[] = [];
+const RECORDING_SECONDS = 30;
+
+let failed = false;
+
 mkdirSync(materialFolder);
 const sandbox = process.env.CI || process.getuid?.() === 0 ? ["--no-sandbox"] : [];
 const env = { ...process.env, FELDSPUR_USER_DATA: join(folder, "Benutzerordner"), LANG: "de_DE.UTF-8", LANGUAGE: "de" };
-const logs: string[] = [];
-
-/** Starts the app with the test's project; called again for the restart. */
-async function launch(): Promise<{ app: ElectronApplication; page: Page }> {
-  const startedApp = await electron.launch({
-    args: [".", join(folder, "Test.feldspur"), ...sandbox],
-    cwd: join(import.meta.dirname, ".."),
-    env,
-  });
-  const window = await startedApp.firstWindow();
-  window.on("console", (message) => message.type() === "error" && logs.push(message.text()));
-  window.on("pageerror", (error) => logs.push(String(error)));
-  await window.setViewportSize({ width: 1280, height: 800 });
-  return { app: startedApp, page: window };
-}
-
-/** A sound recording whose metadata and file date put it on the time axis at half past ten. */
-function createRecording(): string {
-  const start = Temporal.PlainDateTime.from(`${TODAY}T10:30:00`).toZonedDateTime(Temporal.Now.timeZoneId());
-  const path = createFile("ZOOM0001.m4a", `sine=frequency=660:duration=${RECORDING_SECONDS}`, [
-    "-metadata",
-    `creation_time=${start.toInstant().toString()}`,
-    "-c:a",
-    "aac",
-  ]);
-  const endEpochSeconds = start.epochMilliseconds / 1000 + RECORDING_SECONDS;
-  utimesSync(path, endEpochSeconds, endEpochSeconds);
-  return path;
-}
 
 /** The day of the recording: the day the session is created, so collecting asks nothing about other days. */
 const TODAY = Temporal.Now.plainDateISO().toString();
-const RECORDING_SECONDS = 30;
-
-/** Runs ffmpeg on a made-up input and gives the path of the file it wrote. */
-function createFile(fileName: string, input: string, more: string[] = []): string {
-  const path = join(materialFolder, fileName);
-  execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-f", "lavfi", "-i", input, ...more, path]);
-  return path;
-}
-
-const getList = (window: Page) => window.getByRole("navigation", { name: "Aufnahmen, Tagebuch und Kontext" });
-const getRooms = (window: Page) => window.getByRole("navigation", { name: "Räume" });
-const getSheet = (window: Page) => window.getByRole("region", { name: /abtippen$/ });
-const getRecordingTranscript = (window: Page) => window.getByRole("region", { name: "Mitschrift" });
-const getNewLineField = (window: Page) => getRecordingTranscript(window).getByRole("textbox", { name: "Neue Zeile" });
-const getLine = (window: Page, text: string) =>
-  getRecordingTranscript(window).getByRole("listitem").getByRole("button", { name: text, exact: true });
-
-/** Fails unless `found` is `expected`. */
-function expectEqual(found: unknown, expected: unknown, what: string): void {
-  if (JSON.stringify(found) !== JSON.stringify(expected))
-    throw new Error(`${what}: ${JSON.stringify(found)} instead of ${JSON.stringify(expected)}`);
-}
-
-/** The project file held by another program: every change fails until it is let go. */
-function lockProjectFile(): { release: () => void } {
-  const otherProgram = new DatabaseSync(join(folder, "Test.feldspur"), { timeout: 5000 });
-  otherProgram.exec("BEGIN IMMEDIATE");
-  return {
-    release: () => {
-      otherProgram.exec("ROLLBACK");
-      otherProgram.close();
-    },
-  };
-}
 
 let { app, page } = await launch();
-let failed = false;
+
 try {
   await step("A recording and a diary scan are collected, and an entry is framed", async () => {
     await page.getByRole("textbox", { name: "Name" }).fill("Testmarkt");
@@ -335,3 +277,78 @@ try {
   rmSync(folder, { recursive: true, force: true });
 }
 process.exit(failed ? 1 : 0);
+
+/** Starts the app with the test's project; called again for the restart. */
+async function launch(): Promise<{ app: ElectronApplication; page: Page }> {
+  const startedApp = await electron.launch({
+    args: [".", join(folder, "Test.feldspur"), ...sandbox],
+    cwd: join(import.meta.dirname, ".."),
+    env,
+  });
+  const window = await startedApp.firstWindow();
+  window.on("console", (message) => message.type() === "error" && logs.push(message.text()));
+  window.on("pageerror", (error) => logs.push(String(error)));
+  await window.setViewportSize({ width: 1280, height: 800 });
+  return { app: startedApp, page: window };
+}
+
+/** A sound recording whose metadata and file date put it on the time axis at half past ten. */
+function createRecording(): string {
+  const start = Temporal.PlainDateTime.from(`${TODAY}T10:30:00`).toZonedDateTime(Temporal.Now.timeZoneId());
+  const path = createFile("ZOOM0001.m4a", `sine=frequency=660:duration=${RECORDING_SECONDS}`, [
+    "-metadata",
+    `creation_time=${start.toInstant().toString()}`,
+    "-c:a",
+    "aac",
+  ]);
+  const endEpochSeconds = start.epochMilliseconds / 1000 + RECORDING_SECONDS;
+  utimesSync(path, endEpochSeconds, endEpochSeconds);
+  return path;
+}
+
+/** Runs ffmpeg on a made-up input and gives the path of the file it wrote. */
+function createFile(fileName: string, input: string, more: string[] = []): string {
+  const path = join(materialFolder, fileName);
+  execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-f", "lavfi", "-i", input, ...more, path]);
+  return path;
+}
+
+function getList(window: Page) {
+  return window.getByRole("navigation", { name: "Aufnahmen, Tagebuch und Kontext" });
+}
+function getRooms(window: Page) {
+  return window.getByRole("navigation", { name: "Räume" });
+}
+function getSheet(window: Page) {
+  return window.getByRole("region", { name: /abtippen$/ });
+}
+
+function getNewLineField(window: Page) {
+  return getRecordingTranscript(window).getByRole("textbox", { name: "Neue Zeile" });
+}
+
+function getRecordingTranscript(window: Page) {
+  return window.getByRole("region", { name: "Mitschrift" });
+}
+
+function getLine(window: Page, text: string) {
+  return getRecordingTranscript(window).getByRole("listitem").getByRole("button", { name: text, exact: true });
+}
+
+/** Fails unless `found` is `expected`. */
+function expectEqual(found: unknown, expected: unknown, what: string): void {
+  if (JSON.stringify(found) !== JSON.stringify(expected))
+    throw new Error(`${what}: ${JSON.stringify(found)} instead of ${JSON.stringify(expected)}`);
+}
+
+/** The project file held by another program: every change fails until it is let go. */
+function lockProjectFile(): { release: () => void } {
+  const otherProgram = new DatabaseSync(join(folder, "Test.feldspur"), { timeout: 5000 });
+  otherProgram.exec("BEGIN IMMEDIATE");
+  return {
+    release: () => {
+      otherProgram.exec("ROLLBACK");
+      otherProgram.close();
+    },
+  };
+}

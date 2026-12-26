@@ -17,13 +17,19 @@ import type { SessionTranscript } from "./session-transcript.ts";
  * out from the segments and times noted during it), where the graphics chip encodes and drawing the overlays counts.
  */
 const STILL_RENDER_WORK = 0.05;
-
-/** Work of rendering the whole montage video, in milliseconds of montage with one running video. */
-export const getMontageRenderWorkMs = (sessionTranscript: SessionTranscript, { fps }: MontageFormat): number =>
-  sumRenderWorkMs(planShots(sessionTranscript, fps), fps);
+/**
+ * What each further video running at the same time adds: it is decoded and scaled, but encoded together. Measured: 0.2
+ * at 720p, 0.6 at 360p.
+ */
+const FURTHER_VIDEO_RENDER_WORK = 0.5;
 
 /** From this many finished segments with and as many without video on, their own times say how they compare. */
 const MEASURED_FROM_SEGMENT_COUNT = 3;
+
+/** Work of rendering the whole montage video, in milliseconds of montage with one running video. */
+export function getMontageRenderWorkMs(sessionTranscript: SessionTranscript, { fps }: MontageFormat): number {
+  return sumRenderWorkMs(planShots(sessionTranscript, fps), fps);
+}
 
 /**
  * Follows how much of the rendering is done while `renderMontage` runs. How a second without video compares with one
@@ -71,11 +77,9 @@ export function createRenderWorkProgress(segmentsToRender: readonly MontageShot[
   };
 }
 
-/**
- * What each further video running at the same time adds: it is decoded and scaled, but encoded together. Measured: 0.2
- * at 720p, 0.6 at 360p.
- */
-const FURTHER_VIDEO_RENDER_WORK = 0.5;
+function sumRenderWorkMs(shots: readonly MontageShot[], fps: number, stillRenderWork?: number) {
+  return shots.reduce((workMs, shot) => workMs + getShotRenderWorkMs(shot, countFrames(shot), fps, stillRenderWork), 0);
+}
 
 /** Work of rendering `frameCount` frames of a shot, in milliseconds of montage with one running video. */
 function getShotRenderWorkMs(
@@ -89,7 +93,6 @@ function getShotRenderWorkMs(
   return frameCount * getFrameDurationMs(fps) * renderWorkPerMs;
 }
 
-const countFrames = (shot: MontageShot) => shot.endFrame - shot.startFrame;
-
-const sumRenderWorkMs = (shots: readonly MontageShot[], fps: number, stillRenderWork?: number) =>
-  shots.reduce((workMs, shot) => workMs + getShotRenderWorkMs(shot, countFrames(shot), fps, stillRenderWork), 0);
+function countFrames(shot: MontageShot) {
+  return shot.endFrame - shot.startFrame;
+}

@@ -47,6 +47,9 @@ export interface RoCrateOptions {
   software?: { version: string; url: string };
 }
 
+/** The parts of the graph under construction that the steps below add to (`createGraph`). */
+type CrateGraph = ReturnType<typeof createGraph>;
+
 /** Kind of source in words, as in the handbook. */
 const KIND_TEXT: Record<string, string> = {
   video: "Video",
@@ -57,9 +60,6 @@ const KIND_TEXT: Record<string, string> = {
   gps: "Wegaufzeichnung",
   other: "Datei",
 };
-
-/** The parts of the graph under construction that the steps below add to (`createGraph`). */
-type CrateGraph = ReturnType<typeof createGraph>;
 
 /** The metadata of an export as JSON text. */
 export function createRoCrateJson(description: ExportDescription, options: RoCrateOptions): string {
@@ -182,7 +182,7 @@ function addFilesAndSources(
           "@type": "File",
           name: describedSource.fileName,
           identifier: describedSource.label,
-          description: `${KIND_TEXT[describedSource.kind] ?? "Datei"} ${describedSource.label}, ${describedSource.copy ? "Kopie der Originaldatei" : "Originaldatei (nicht in diesem Ordner)"}`,
+          description: `${KIND_TEXT[describedSource.sourceKind] ?? "Datei"} ${describedSource.label}, ${describedSource.copy ? "Kopie der Originaldatei" : "Originaldatei (nicht in diesem Ordner)"}`,
           contentSize: String(describedSource.sizeBytes),
           ...(type ? { encodingFormat: type } : {}),
           sha256: describedSource.sha256,

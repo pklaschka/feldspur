@@ -14,6 +14,12 @@ import {
   type DiaryEntryFrameNudgeKey,
 } from "../../../session/index.ts";
 
+/** A scan page as far as the frames on it need it: how it is turned and whether it shows a double page. */
+interface ScanPageLayout {
+  rotationDegrees: RotationDegrees;
+  isScanSpread: boolean;
+}
+
 /** The smallest frame, also when one is drawn: 1 % of the page. */
 export const MIN_DIARY_ENTRY_FRAME_SIZE = 0.01;
 
@@ -22,6 +28,12 @@ const NUDGE_STEP = 0.005;
 
 /** Below this difference two frames count as the same: rounding noise, a hundredth of a percent of the page. */
 const SAME_BOX_TOLERANCE = 1e-4;
+
+/** How high the frame is that continues an entry at the top of the next scan page: a quarter of the page as shown. */
+const CONTINUATION_HEIGHT = 0.25;
+
+/** Gap between a frame and a further frame put below it with the keyboard, as a fraction of the page's height. */
+const EXTRA_DIARY_ENTRY_FRAME_GAP = 0.02;
 
 /**
  * The frame after a movement in the way `mode`.
@@ -91,15 +103,6 @@ export function isSameDiaryEntryFrameBox(firstBox: DiaryEntryFrameBox, secondBox
   );
 }
 
-/** How high the frame is that continues an entry at the top of the next scan page: a quarter of the page as shown. */
-const CONTINUATION_HEIGHT = 0.25;
-
-/** A scan page as far as the frames on it need it: how it is turned and whether it shows a double page. */
-interface ScanPageLayout {
-  rotationDegrees: RotationDegrees;
-  isScanSpread: boolean;
-}
-
 /**
  * The frame with which an entry goes on at the top of the next scan page (“Ja, Rahmen auf S. 4 fortsetzen”): as wide
  * as the entry's last frame and in the same column, a quarter of the page high. On a double page it starts on the
@@ -137,9 +140,6 @@ export function getContinuationDiaryEntryFrameBox(
   );
 }
 
-/** Gap between a frame and a further frame put below it with the keyboard, as a fraction of the page's height. */
-const EXTRA_DIARY_ENTRY_FRAME_GAP = 0.02;
-
 /**
  * Where a further frame of an entry goes on the same scan page when it is put there with the keyboard (“Rahmen
  * einsetzen” while “Weiteren Rahmen ziehen” is on): as large as the entry's last frame there; on a double page in the
@@ -170,4 +170,6 @@ export function getExtraDiaryEntryFrameBox(
   );
 }
 
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value));
+}

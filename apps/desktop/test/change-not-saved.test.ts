@@ -14,6 +14,12 @@ import { fakeWebContents } from "./fake-webcontents.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "feldspur-not-saved-"));
 const electron = vi.hoisted(() => ({ handlers: new Map<string, (...args: unknown[]) => unknown>() }));
+
+let projectCount = 0;
+let projectPath = "";
+let sessionId = "";
+let deviceId = "";
+
 vi.mock("electron", () => ({
   app: {
     getPath: () => folder,
@@ -35,13 +41,6 @@ vi.mock("electron", () => ({
 const { registerIpc } = await import("../src/main/ipc/index.ts");
 const { closeStore, openStore, requireStore } = await import("../src/main/state.ts");
 registerIpc();
-
-/** Like the bridge: take the answer out of the envelope, throw an error in it as `FeldspurError`. */
-const call = async (channel: string, ...args: unknown[]): Promise<unknown> => {
-  const reply = (await electron.handlers.get(channel)!({ sender: fakeWebContents() }, ...args)) as IpcReply<unknown>;
-  if (reply.ok) return reply.value;
-  throw restoreFromWire(reply.error);
-};
 
 describe("a project file from an older version that may only be read", () => {
   it("says so on opening, and the open project stays open", () => {
@@ -65,10 +64,6 @@ describe("a project file from an older version that may only be read", () => {
   });
 });
 
-let projectCount = 0;
-let projectPath = "";
-let sessionId = "";
-let deviceId = "";
 beforeEach(() => {
   closeStore();
   projectPath = join(folder, `Projekt-${++projectCount}.feldspur`);
@@ -97,7 +92,7 @@ describe("a change the project file does not take", () => {
       expect.objectContaining({
         code: "core/db/save.changeNotSaved",
         kind: "outside",
-        params: { stepLabel: "Gerät umbenannt", path: projectPath, failure: "readOnly" },
+        params: { stepLabel: "Gerät umbenannt", path: projectPath, reason: "readOnly" },
       }),
     );
     // And: the development log names it like any error from outside
@@ -111,3 +106,10 @@ describe("a change the project file does not take", () => {
     );
   });
 });
+
+/** Like the bridge: take the answer out of the envelope, throw an error in it as `FeldspurError`. */
+async function call(channel: string, ...args: unknown[]): Promise<unknown> {
+  const reply = (await electron.handlers.get(channel)!({ sender: fakeWebContents() }, ...args)) as IpcReply<unknown>;
+  if (reply.ok) return reply.value;
+  throw restoreFromWire(reply.error);
+}

@@ -21,17 +21,6 @@ export interface TrackItemGhost {
   lengthAxisFraction: number | null;
 }
 
-/** The keys of where the ghosts of a track show its files; `TimelineItemGhost` draws each in its own colour. */
-const GHOST_PLACEMENTS = {
-  /** Where the files lay before their device's clock was synced: muted. */
-  before: "before",
-  /** Where they would move with the anchor that is being set: in the accent colour. */
-  after: "after",
-} as const satisfies Record<string, string>;
-
-/** Where the ghosts of a track show its files: where they lay before, or where they would move. */
-export type GhostPlacement = keyof typeof GHOST_PLACEMENTS;
-
 /** What a track shows besides its items and anchors while its device's clock changes or just changed. */
 export interface TrackPlacementPreview {
   /** `before`: the ghosts show where the files lay; `after`: where they would move. */
@@ -48,6 +37,17 @@ export interface TrackPlacementPreview {
    */
   placementChange: { axisFraction: number; placementChangeDurationMs: number } | null;
 }
+
+/** The keys of where the ghosts of a track show its files; `TimelineItemGhost` draws each in its own colour. */
+const GHOST_PLACEMENTS = {
+  /** Where the files lay before their device's clock was synced: muted. */
+  before: "before",
+  /** Where they would move with the anchor that is being set: in the accent colour. */
+  after: "after",
+} as const satisfies Record<string, string>;
+
+/** Where the ghosts of a track show its files: where they lay before, or where they would move. */
+export type GhostPlacement = keyof typeof GHOST_PLACEMENTS;
 
 /**
  * The preview of the anchor that is being set. For the track of its device: the first point as a mark, and, once
@@ -142,17 +142,20 @@ export function getPreviousStartAxisFractionByItemId(
 }
 
 /** The files of a track that lie on the axis as bars or diamonds; diary entries follow no device clock. */
-const getFileItems = (track: Track) =>
-  track.timelineItems.filter(
+function getFileItems(track: Track) {
+  return track.timelineItems.filter(
     (timelineItem): timelineItem is Exclude<TimelineItem, { kind: "diaryEntry" }> => timelineItem.kind !== "diaryEntry",
   );
+}
 
 /**
  * Whether a file's place follows its device's clock, so that an anchor for the clock moves it, as the main process
  * says (`placementClock`): not when the place rests on a time that is true already (typed, said, from an anchor with
  * another device's file), and a confirmed place only when the confirmation follows a time of the device's clock.
  */
-const followsDeviceClock = (source: SourceView): boolean => source.placementClock === "device";
+function followsDeviceClock(source: SourceView): boolean {
+  return source.placementClock === "device";
+}
 
 function toGhost(item: TimelineItem, startPlainDateTimeMs: PlainDateTimeMs, axisRange: AxisRange): TrackItemGhost {
   return {

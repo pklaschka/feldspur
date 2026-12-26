@@ -39,7 +39,7 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
   let sessionId: string;
   const findSource = (fileName: string) => store.listSources(sessionId).find((source) => source.fileName === fileName)!;
   const getSummary = (settings = SETTINGS) => getMethodsSummary(store, sessionId, settings);
-  const getRows = (kind: string) => getSummary().material.filter((row) => row.kind === kind);
+  const getRows = (kind: string) => getSummary().material.filter((row) => row.sourceKind === kind);
 
   // Given: an aligned market day with recorder, camera, two photos, a diary page with one entry
   // and a typed entry without scan
@@ -61,14 +61,14 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
       sessionId,
       frames: [{ sourceId: findSource("Tagebuch_S01.jpg").id, scanPageIndex: 0, x: 0, y: 0, width: 1, height: 0.5 }],
       notedAtPlainDateTimeMs: Date.UTC(2026, 8, 14, 10, 12),
-      mode: "short",
+      diaryEntryMode: "short",
       shortText: "Ankunft, Stände bauen auf",
     });
     store.addDiaryEntry({
       sessionId,
       frames: [],
       notedAtPlainDateTimeMs: Date.UTC(2026, 8, 14, 10, 20),
-      mode: "short",
+      diaryEntryMode: "short",
       shortText: "Erster Kunde",
     });
   });
@@ -79,7 +79,7 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
 
   it("counts as clock without alignment only devices with their own clock, not the diary", () => {
     // Given: recorder (reference) and camera (anchor) are aligned, the photos and the diary are open
-    const withoutClock = store.listSources(sessionId).filter((source) => source.kind === "diary");
+    const withoutClock = store.listSources(sessionId).filter((source) => source.sourceKind === "diary");
     expect(withoutClock.length).toBeGreaterThan(0);
     // Then: only the photo device counts, as on the “Abgleichen” (align) tab
     expect(getSummary().unsynced).toBe(1);
@@ -92,7 +92,7 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
   });
 
   it("sums up the duration only for audio and video", () => {
-    const audio = store.listSources(sessionId).filter((source) => source.kind === "audio");
+    const audio = store.listSources(sessionId).filter((source) => source.sourceKind === "audio");
     expect(getRows("audio").reduce((durationSum, row) => durationSum + row.durationMs, 0)).toBe(
       audio.reduce((durationSum, source) => durationSum + (source.durationMs ?? 0), 0),
     );
@@ -109,7 +109,7 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
         sessionId,
         notedAtPlainDateTimeMs: null,
         role: "context",
-        mode: "full",
+        diaryEntryMode: "full",
         fullText: "Standplan",
       }),
     );
@@ -179,7 +179,7 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
       folder,
       files: [],
       durationMs: 1000,
-      options: SETTINGS,
+      exportSettings: SETTINGS,
       fingerprint: getExportFingerprint(store, sessionId, SETTINGS),
     });
     expect(getSummary()).toMatchObject({ exported: "current", exportedAt: "2026-09-15T08:00:00.000Z" });
@@ -197,7 +197,7 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
       folder: join(folder, "deleted"),
       files: ["2026-09-14_Testmarkt.docx"],
       durationMs: 1000,
-      options: SETTINGS,
+      exportSettings: SETTINGS,
       fingerprint: getExportFingerprint(store, sessionId, SETTINGS),
     });
     // Then: it counts as missing, not as current

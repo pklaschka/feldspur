@@ -19,19 +19,10 @@ import { getAxisRange } from "../src/renderer/session/axisRange.ts";
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const RANGE = getAxisRange(SESSION_VIEW)!;
 const TRACKS = getTracks(SESSION_VIEW, RANGE);
-const getTrack = (deviceId: string) => TRACKS.find((track) => track.device?.id === deviceId)!;
 const PHOTO_TRACK = getTrack("camera");
 const PHONE_TRACK = getTrack("phone");
-/** An item of the axis that is a file; the test fails if it is a diary entry. */
-function getFileItem(item: TimelineItem | undefined): Exclude<TimelineItem, { kind: "diaryEntry" }> {
-  if (item?.kind !== "recording" && item?.kind !== "moment") expect.unreachable("a file on the axis");
-  return item;
-}
-
 const FIRST_PHOTO = getFileItem(PHOTO_TRACK.timelineItems[0]);
-/** The session after the phone's suggestion was accepted: its clock runs 0:12 ahead, its files lie 12 s earlier. */
-const withSyncedPhone = <Device extends { id: string }>(device: Device) =>
-  device.id === "phone" ? { ...device, offsetMs: 12_000, offsetBasis: "anchor" } : device;
+
 const AFTER_ACCEPTING: SessionView = {
   ...SESSION_VIEW,
   devices: SESSION_VIEW.devices.map(withSyncedPhone),
@@ -43,7 +34,7 @@ const AFTER_ACCEPTING: SessionView = {
           startPlainDateTimeMs: source.startPlainDateTimeMs - 12_000,
           endPlainDateTimeMs: source.endPlainDateTimeMs! - 12_000,
           correctionMs: -12_000,
-          status: "ok",
+          placementStatus: "ok",
         }
       : source,
   ),
@@ -129,18 +120,18 @@ describe("what a track shows of the anchor that is being set", () => {
   });
 
   it.each`
-    place                                                            | basisKind    | placementClock | isMoved
-    ${"rests on a time typed by hand"}                               | ${"manual"}  | ${"true"}      | ${false}
-    ${"was confirmed and the confirmation follows the device clock"} | ${"checked"} | ${"device"}    | ${true}
-    ${"was confirmed as it lay by a time that is true already"}      | ${"checked"} | ${"true"}      | ${false}
+    place                                                            | placementBasisKind | placementClock | isMoved
+    ${"rests on a time typed by hand"}                               | ${"manual"}        | ${"true"}      | ${false}
+    ${"was confirmed and the confirmation follows the device clock"} | ${"checked"}       | ${"device"}    | ${true}
+    ${"was confirmed as it lay by a time that is true already"}      | ${"checked"}       | ${"true"}      | ${false}
   `(
     "moves the first photo along (isMoved: $isMoved) when its place $place, as the main process says",
-    ({ basisKind, placementClock, isMoved }) => {
+    ({ placementBasisKind, placementClock, isMoved }) => {
       // Given: the main process says which clock the first photo's place follows
       const viewWithFirstPhoto: SessionView = {
         ...SESSION_VIEW,
         sources: SESSION_VIEW.sources.map((source) =>
-          source.id === FIRST_PHOTO.source.id ? { ...source, basisKind, placementClock } : source,
+          source.id === FIRST_PHOTO.source.id ? { ...source, placementBasisKind, placementClock } : source,
         ),
       };
       const photoTrack = getTracks(viewWithFirstPhoto, RANGE).find((track) => track.device?.id === "camera")!;
@@ -335,3 +326,18 @@ describe("the time axis while a clock changes", () => {
     expect(getGhosts("Handy Testperson A")).toHaveLength(0);
   });
 });
+
+function getTrack(deviceId: string) {
+  return TRACKS.find((track) => track.device?.id === deviceId)!;
+}
+
+/** An item of the axis that is a file; the test fails if it is a diary entry. */
+function getFileItem(item: TimelineItem | undefined): Exclude<TimelineItem, { kind: "diaryEntry" }> {
+  if (item?.kind !== "recording" && item?.kind !== "moment") expect.unreachable("a file on the axis");
+  return item;
+}
+
+/** The session after the phone's suggestion was accepted: its clock runs 0:12 ahead, its files lie 12 s earlier. */
+function withSyncedPhone<Device extends { id: string }>(device: Device) {
+  return device.id === "phone" ? { ...device, offsetMs: 12_000, offsetBasis: "anchor" } : device;
+}

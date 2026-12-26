@@ -25,41 +25,11 @@ import { getProjectFileName } from "../src/export-names.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { hasFFmpeg, makePhoto } from "./fixtures.ts";
 
-const computeSha256 = (content: string | Buffer) => createHash("sha256").update(content).digest("hex");
-
 let folder: string;
 beforeAll(() => {
   folder = mkdtempSync(join(tmpdir(), "feldspur-originals-"));
 });
 afterAll(() => rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
-
-/** An invented source with a real file on disk. */
-function createSource(
-  label: string,
-  fileName: string,
-  deviceId: string | null,
-  content = `${label}:${fileName}`,
-): Source {
-  const raw = join(folder, "roh", label);
-  mkdirSync(raw, { recursive: true });
-  const originalPath = join(raw, fileName);
-  writeFileSync(originalPath, content);
-  return {
-    label,
-    fileName,
-    deviceId,
-    originalPath,
-    sizeBytes: Buffer.byteLength(content),
-    sha256: computeSha256(content),
-  } as Source;
-}
-/** The session's folder: the export has created it before it copies. */
-function createOutFolder(name: string): string {
-  const outFolder = join(folder, name);
-  mkdirSync(outFolder, { recursive: true });
-  return outFolder;
-}
-const createDevice = (id: string, label: string) => ({ id, label }) as Device;
 
 describe("Copy plan", () => {
   it("creates one folder per device and puts the short label before the file name", () => {
@@ -408,3 +378,38 @@ describe.skipIf(!hasFFmpeg())("Export with originals", () => {
     for (const fileName of copies) expect(existsSync(join(out, ...fileName.split("/")))).toBe(true);
   });
 });
+
+/** An invented source with a real file on disk. */
+function createSource(
+  label: string,
+  fileName: string,
+  deviceId: string | null,
+  content = `${label}:${fileName}`,
+): Source {
+  const raw = join(folder, "roh", label);
+  mkdirSync(raw, { recursive: true });
+  const originalPath = join(raw, fileName);
+  writeFileSync(originalPath, content);
+  return {
+    label,
+    fileName,
+    deviceId,
+    originalPath,
+    sizeBytes: Buffer.byteLength(content),
+    sha256: computeSha256(content),
+  } as Source;
+}
+
+function computeSha256(content: string | Buffer) {
+  return createHash("sha256").update(content).digest("hex");
+}
+
+/** The session's folder: the export has created it before it copies. */
+function createOutFolder(name: string): string {
+  const outFolder = join(folder, name);
+  mkdirSync(outFolder, { recursive: true });
+  return outFolder;
+}
+function createDevice(id: string, label: string) {
+  return { id, label } as Device;
+}

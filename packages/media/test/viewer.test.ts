@@ -57,7 +57,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       sessionId,
       frames: [{ sourceId: findSource("Tagebuch_S01.jpg").id, scanPageIndex: 0, x: 0, y: 0, width: 1, height: 0.5 }],
       notedAtPlainDateTimeMs: Date.UTC(2026, 8, 14, 10, 16),
-      mode: "short",
+      diaryEntryMode: "short",
       shortText: "Ankunft, Stände bauen auf",
     });
     store.addTranscriptLine({

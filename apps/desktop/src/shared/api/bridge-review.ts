@@ -7,7 +7,7 @@ import type { SessionView } from "./session.ts";
 import type {
   ContextDetails,
   DiaryEntryKind,
-  DiaryPatch,
+  DiaryEntryPatch,
   DiaryEntryFrame,
   ScanPageLabelInput,
   SourceNoteInput,
@@ -49,7 +49,7 @@ export interface TranscriptionApi {
    */
   setDiaryEntryKind(
     diaryEntryId: string,
-    kind: DiaryEntryKind,
+    diaryEntryKind: DiaryEntryKind,
     marginNoteOfDiaryEntryId?: string,
   ): Promise<SessionView>;
   /** Answer the continuation question: true = „Nein, der Eintrag endet hier“, false = ask again. */
@@ -67,13 +67,13 @@ export interface TranscriptionApi {
     diaryPageNumber: number | null,
   ): Promise<SessionView>;
   deleteDiaryEntry(diaryEntryId: string): Promise<SessionView>;
-  patchDiaryEntry(diaryEntryId: string, patch: DiaryPatch): Promise<SessionView>;
+  patchDiaryEntry(diaryEntryId: string, patch: DiaryEntryPatch): Promise<SessionView>;
   /** Treat as context (on) or back into the chronology; key = “source:…” or “entry:…”. */
   setContext(key: string, on: boolean): Promise<SessionView>;
   /** Title and “Entstanden” (created) of a context item. */
   setContextDetails(key: string, details: ContextDetails): Promise<SessionView>;
   /** Move a context item to position (1 … n). */
-  moveContext(key: string, position: number): Promise<SessionView>;
+  moveContext(key: string, contextPosition: number): Promise<SessionView>;
   /** Sort context once by location. */
   sortContextByPage(sessionId: string): Promise<SessionView>;
   /** A diary entry's references to context items (replaces all). */

@@ -10,8 +10,8 @@
  * `verifyFolder` checks an export folder against its `manifest-sha256.txt`: what is missing, what has changed, what has
  * been added. It needs no project and works with any folder Feldspur exported.
  *
- * Context: `exportSession` (`export.ts`) plans and copies, `apps/desktop/src/main/export.ts` passes the choice through,
- * the check is run by `apps/desktop/src/main/export-folder-check-run.ts`.
+ * Context: `exportSession` (`export.ts`) plans and copies, `apps/desktop/src/main/session-export.ts` passes the choice
+ * through, the check is run by `apps/desktop/src/main/export-folder-check-run.ts`.
  */
 import { createReadStream, createWriteStream, existsSync } from "node:fs";
 import { mkdir, readdir, readFile, rm, stat } from "node:fs/promises";
@@ -27,50 +27,10 @@ import { writeViaPartFile } from "./export-write.ts";
 import { escapeReservedName, getNameStart } from "./safe-name.ts";
 import { defineErrors, type ErrorsOf, defineOutsideError, defineStateError } from "@feldspur/core/errors";
 
-const E = defineErrors("media/originals-copy", {
-  copyMismatch: defineOutsideError<{ label: string; fileName: string }>(),
-  noManifest: defineStateError<{ name: string }>(),
-  manifestEmpty: defineStateError<{ name: string }>(),
-});
-/** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
-export type OriginalsCopyErrors = ErrorsOf<typeof E>;
-
-/** Subfolder of the copies in the session's export folder. */
-export const ORIGINALS_FOLDER = "Originale";
-
 /** One copy: which source goes where (path in the session's export folder, with “/”). */
 export interface OriginalCopy {
   source: Source;
   path: string;
-}
-
-/**
- * Where each source is copied: `Originale/<device>/<short label>_<file name>`; sources without a device go to
- * `Originale/Ohne_Gerät/`. Two devices with similar-sounding names get separate folders (“Kamera”, “Kamera_2”).
- */
-export function planOriginals(sources: readonly Source[], devices: readonly Device[]): OriginalCopy[] {
-  const folderNameByDeviceId = new Map<string | null, string>();
-  const used = new Set<string>();
-  const getDeviceFolder = (id: string | null) => {
-    if (!folderNameByDeviceId.has(id)) {
-      const label = id ? (devices.find((device) => device.id === id)?.label ?? "Gerät") : "Ohne Gerät";
-      const base = toSafePathPart(label);
-      let name = base;
-      for (let suffix = 2; used.has(name.toLowerCase()); suffix++) name = `${base}_${suffix}`;
-      used.add(name.toLowerCase());
-      folderNameByDeviceId.set(id, name);
-    }
-    return folderNameByDeviceId.get(id)!;
-  };
-  return sources.map((source) => ({
-    source,
-    path: `${ORIGINALS_FOLDER}/${getDeviceFolder(source.deviceId)}/${toSafePathPart(`${source.label}_${source.fileName}`)}`,
-  }));
-}
-
-/** Total size of the originals in bytes, for the note at the switch and the space check. */
-export function countOriginalsBytes(sources: readonly Source[]): number {
-  return sources.reduce((byteSum, source) => byteSum + source.sizeBytes, 0);
 }
 
 /** What `copyOriginals` did. */
@@ -102,6 +62,65 @@ export interface CopyOriginalsOptions {
   onCopyComplete?: (path: string) => void;
   /** A copy lies in the folder, complete and checked. */
   onCopyInFolder?: (path: string) => void;
+}
+
+/** Result of “Prüfsummen einer Ausgabe prüfen…” (check folder). */
+export interface FolderCheck {
+  folder: string;
+  /** Number of files in the checksum list. */
+  listedFileCount: number;
+  /** Of those, unchanged. */
+  unchangedFileCount: number;
+  /** In the list, but not in the folder. */
+  missingFileNames: string[];
+  /** In the folder, but with a different checksum. */
+  changedFileNames: string[];
+  /** In the folder, but not in the list (e.g. added later). Not an error, only a note. */
+  unlistedFileNames: string[];
+}
+
+const E = defineErrors("media/originals-copy", {
+  copyMismatch: defineOutsideError<{ label: string; fileName: string }>(),
+  noManifest: defineStateError<{ name: string }>(),
+  manifestEmpty: defineStateError<{ name: string }>(),
+});
+/** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
+export type OriginalsCopyErrors = ErrorsOf<typeof E>;
+
+/** Subfolder of the copies in the session's export folder. */
+export const ORIGINALS_FOLDER = "Originale";
+
+/** Longest folder or file name, in characters and in bytes (Linux allows 255, the part file needs a few). */
+const MAX_PART_LENGTH = 120;
+const MAX_PART_BYTES = 240;
+
+/**
+ * Where each source is copied: `Originale/<device>/<short label>_<file name>`; sources without a device go to
+ * `Originale/Ohne_Gerät/`. Two devices with similar-sounding names get separate folders (“Kamera”, “Kamera_2”).
+ */
+export function planOriginals(sources: readonly Source[], devices: readonly Device[]): OriginalCopy[] {
+  const folderNameByDeviceId = new Map<string | null, string>();
+  const used = new Set<string>();
+  const getDeviceFolder = (id: string | null) => {
+    if (!folderNameByDeviceId.has(id)) {
+      const label = id ? (devices.find((device) => device.id === id)?.label ?? "Gerät") : "Ohne Gerät";
+      const base = toSafePathPart(label);
+      let name = base;
+      for (let suffix = 2; used.has(name.toLowerCase()); suffix++) name = `${base}_${suffix}`;
+      used.add(name.toLowerCase());
+      folderNameByDeviceId.set(id, name);
+    }
+    return folderNameByDeviceId.get(id)!;
+  };
+  return sources.map((source) => ({
+    source,
+    path: `${ORIGINALS_FOLDER}/${getDeviceFolder(source.deviceId)}/${toSafePathPart(`${source.label}_${source.fileName}`)}`,
+  }));
+}
+
+/** Total size of the originals in bytes, for the note at the switch and the space check. */
+export function countOriginalsBytes(sources: readonly Source[]): number {
+  return sources.reduce((byteSum, source) => byteSum + source.sizeBytes, 0);
 }
 
 /**
@@ -174,21 +193,6 @@ export async function pruneOriginalsFolder(outFolder: string): Promise<void> {
     return empty;
   };
   if (await walk(root)) await rm(root, { recursive: true });
-}
-
-/** Result of “Prüfsummen einer Ausgabe prüfen…” (check folder). */
-export interface FolderCheck {
-  folder: string;
-  /** Number of files in the checksum list. */
-  listedFileCount: number;
-  /** Of those, unchanged. */
-  unchangedFileCount: number;
-  /** In the list, but not in the folder. */
-  missingFileNames: string[];
-  /** In the folder, but with a different checksum. */
-  changedFileNames: string[];
-  /** In the folder, but not in the list (e.g. added later). Not an error, only a note. */
-  unlistedFileNames: string[];
 }
 
 /** Lines of the checksum list: `<64 hex>  <path>` (sha256sum format, also with `*` before the path). */
@@ -266,10 +270,6 @@ export async function verifyFolder(
   return folderCheck;
 }
 
-/** Longest folder or file name, in characters and in bytes (Linux allows 255, the part file needs a few). */
-const MAX_PART_LENGTH = 120;
-const MAX_PART_BYTES = 240;
-
 /**
  * Folder or file name without characters that bother Windows or macOS; empty becomes “_”. Very long names are shortened
  * in the middle so the extension stays: without it nobody would later know what kind of file it is.
@@ -341,4 +341,6 @@ async function findFiles(folder: string): Promise<string[]> {
  * One spelling of a path for comparing: the checksum list writes umlauts composed (NFC), a folder that was zipped on a
  * Mac or lies on some network drives has them decomposed (NFD). To the eye both are the same name.
  */
-const normalizePathForComparing = (path: string) => path.normalize("NFC");
+function normalizePathForComparing(path: string) {
+  return path.normalize("NFC");
+}

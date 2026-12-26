@@ -11,6 +11,34 @@ import { type SessionTranscript } from "./session-transcript.ts";
 /** episode: episode; gap: interval in real time; card: short card for a skipped interval. */
 export type MontageShotKind = "episode" | "gap" | "card";
 
+/** A recording running in a shot, with the position at which the shot begins in it. */
+export interface MediaRef {
+  source: Source;
+  /** Position in the file at the start of the shot. */
+  fromMediaMs: number;
+  /** Short label and device, e.g. “V-01 Kamera Stativ”. */
+  label: string;
+}
+
+/**
+ * Shot of the montage: a period in which the same recordings run throughout, or a card. Within a shot the frame
+ * layout does not change (which videos in which cell, which audio sources).
+ */
+export interface MontageShot {
+  /** Boundaries in frames from the start of the montage; `endFrame` no longer belongs to the shot. */
+  startFrame: number;
+  endFrame: number;
+  kind: MontageShotKind;
+  /** Time point at the start of the shot in session time (`plainDateTimeMs`); it runs along except in cards. */
+  startPlainDateTimeMs: PlainDateTimeMs;
+  title: string;
+  body: string;
+  /** Simultaneously running videos (at most MAX_TILES), side by side in the main area. */
+  videos: MediaRef[];
+  /** Running audio sources, the main source first (reference device, otherwise the longest). */
+  audios: MediaRef[];
+}
+
 /** One audio track of its own per device in the montage video. */
 export interface DeviceTrack {
   deviceId: Id;
@@ -43,34 +71,8 @@ export function getDeviceTracks(
 }
 
 /** Duration of one frame in ms at `fps` frames per second. */
-export const getFrameDurationMs = (fps: number) => SECOND_DURATION_MS / fps;
-
-/** A recording running in a shot, with the position at which the shot begins in it. */
-export interface MediaRef {
-  source: Source;
-  /** Position in the file at the start of the shot. */
-  fromMediaMs: number;
-  /** Short label and device, e.g. “V-01 Kamera Stativ”. */
-  label: string;
-}
-
-/**
- * Shot of the montage: a period in which the same recordings run throughout, or a card. Within a shot the frame
- * layout does not change (which videos in which cell, which audio sources).
- */
-export interface MontageShot {
-  /** Boundaries in frames from the start of the montage; `endFrame` no longer belongs to the shot. */
-  startFrame: number;
-  endFrame: number;
-  kind: MontageShotKind;
-  /** Time point at the start of the shot in session time (`plainDateTimeMs`); it runs along except in cards. */
-  startPlainDateTimeMs: PlainDateTimeMs;
-  title: string;
-  body: string;
-  /** Simultaneously running videos (at most MAX_TILES), side by side in the main area. */
-  videos: MediaRef[];
-  /** Running audio sources, the main source first (reference device, otherwise the longest). */
-  audios: MediaRef[];
+export function getFrameDurationMs(fps: number) {
+  return SECOND_DURATION_MS / fps;
 }
 
 /** Shots of the montage: boundaries where a recording begins or ends, in frames at `fps` frames per second. */
@@ -79,7 +81,7 @@ export function planShots(sessionTranscript: SessionTranscript, fps: number = DE
   const devices = new Map(timelineInput.devices.map((device) => [device.id, device]));
   const place = (id: Id) => resolvedTimeline.placements.get(id);
   const recordings = timelineInput.sources.filter(
-    (source) => (source.kind === "audio" || source.kind === "video") && place(source.id),
+    (source) => (source.sourceKind === "audio" || source.sourceKind === "video") && place(source.id),
   );
   const refDevice = timelineInput.devices.find((device) => device.isReference)?.id;
   const toFrame = (montageMs: number) => Math.round(montageMs / getFrameDurationMs(fps));
@@ -135,17 +137,19 @@ export function planShots(sessionTranscript: SessionTranscript, fps: number = DE
       const mid = (cutPlainDateTimeMs + nextCutPlainDateTimeMs) / 2;
       const running = recordings.filter((recording) => isCovering(recording, mid));
       const videos = running
-        .filter((recording) => recording.kind === "video")
+        .filter((recording) => recording.sourceKind === "video")
         .sort((a, b) => place(a.id)!.startPlainDateTimeMs - place(b.id)!.startPlainDateTimeMs)
         .slice(0, MAX_TILES);
-      const audioOnly = running.filter((recording) => recording.kind === "audio");
+      const audioOnly = running.filter((recording) => recording.sourceKind === "audio");
       // Main source: the audio recording of the reference device, otherwise the longest audio recording, otherwise the
       // first video.
       const mainAudio =
         audioOnly.find((recording) => recording.deviceId === refDevice) ??
         audioOnly.toSorted((a, b) => getPlacementLength(place(b.id)!) - getPlacementLength(place(a.id)!))[0] ??
         videos[0];
-      const sounding = running.filter((recording) => recording.kind === "audio" || recording.kind === "video");
+      const sounding = running.filter(
+        (recording) => recording.sourceKind === "audio" || recording.sourceKind === "video",
+      );
       const audios = mainAudio ? [mainAudio, ...sounding.filter((recording) => recording !== mainAudio)] : sounding;
       const toMediaRef = (source: Source): MediaRef => ({
         source,
@@ -176,4 +180,6 @@ export function planShots(sessionTranscript: SessionTranscript, fps: number = DE
   return shots.filter((shot) => shot.endFrame > shot.startFrame);
 }
 
-const getPlacementLength = (placement: Placement) => placement.endPlainDateTimeMs - placement.startPlainDateTimeMs;
+function getPlacementLength(placement: Placement) {
+  return placement.endPlainDateTimeMs - placement.startPlainDateTimeMs;
+}

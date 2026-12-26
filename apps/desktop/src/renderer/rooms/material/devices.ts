@@ -2,16 +2,10 @@
  * How the room “Material” lays out a session: the files grouped by device, further images of a page below their page,
  * long rows of photos folded, and what a device's head says about its clock. Pure functions over the session's view.
  */
+import type { SourceKind } from "@feldspur/core";
 import type { DeviceView, SessionView, SourceView } from "../../../shared/api.ts";
 import { FILTERS, type FilterId } from "./filter.ts";
 import { SOURCE_KINDS } from "../../i18n/index.ts";
-
-/** A file as the list shows it. */
-interface ListedFile {
-  source: SourceView;
-  /** A further image of the page listed above it. */
-  isNested: boolean;
-}
 
 /** A device with the files the list shows for it. */
 export interface DeviceGroup {
@@ -25,6 +19,21 @@ export interface DeviceGroup {
   foldedCount: number;
   /** Whether the list can be folded again: it shows files that folding would leave out. */
   isUnfolded: boolean;
+}
+
+/** What a device holds, for the line in its head. */
+export interface DeviceTally {
+  /** Files per kind, only kinds that occur, in the order of `SOURCE_KINDS`. */
+  sourceKindCounts: { sourceKind: SourceKind; count: number }[];
+  /** Summed length of the recordings in ms; 0 when there are none or no length is known. */
+  durationMs: number;
+}
+
+/** A file as the list shows it. */
+interface ListedFile {
+  source: SourceView;
+  /** A further image of the page listed above it. */
+  isNested: boolean;
 }
 
 /** From this many photos on, a device's photos fold, so that one camera does not push every other device away. */
@@ -65,23 +74,18 @@ export function getDeviceGroups(
   return groupWithoutDevice.files.length ? [...deviceGroups, groupWithoutDevice] : deviceGroups;
 }
 
-/** What a device holds, for the line in its head. */
-export interface DeviceTally {
-  /** Files per kind, only kinds that occur, in the order of `SOURCE_KINDS`. */
-  fileCounts: { kind: SourceView["kind"]; count: number }[];
-  /** Summed length of the recordings in ms; 0 when there are none or no length is known. */
-  durationMs: number;
-}
-
 /**
  * Counts a device's files per kind and sums the length of its recordings.
  *
  * @param sources All files of the device, unfiltered: the head describes the device, not the filter.
  */
 export function getDeviceTally(sources: readonly SourceView[]): DeviceTally {
-  const kinds = SOURCE_KINDS.map((kind) => ({ kind, count: sources.filter((source) => source.kind === kind).length }));
+  const sourceKindCounts = SOURCE_KINDS.map((sourceKind) => ({
+    sourceKind,
+    count: sources.filter((source) => source.sourceKind === sourceKind).length,
+  }));
   return {
-    fileCounts: kinds.filter((entry) => entry.count > 0),
+    sourceKindCounts: sourceKindCounts.filter((entry) => entry.count > 0),
     durationMs: sources.reduce((sum, source) => sum + (source.durationMs ?? 0), 0),
   };
 }
@@ -114,9 +118,9 @@ function placeFurtherImagesBelowMainImages(sources: readonly SourceView[]): List
  * @returns The files that stay; all of them when there are too few photos to fold.
  */
 function foldPhotos(files: readonly ListedFile[]): ListedFile[] {
-  const photos = files.filter((file) => file.source.kind === "photo");
+  const photos = files.filter((file) => file.source.sourceKind === "photo");
   if (photos.length < PHOTO_FOLD_MIN_COUNT) return [...files];
-  const kept = files.filter((file) => file.source.kind !== "photo" || needsLook(file.source));
+  const kept = files.filter((file) => file.source.sourceKind !== "photo" || needsLook(file.source));
   return kept.length ? kept : files.slice(0, 1);
 }
 

@@ -22,21 +22,6 @@ const COPY_NAME = "Originale/Kamera/V-01_C0001.MP4";
 const GENERATOR_MARK = '<!doctype html><meta name="generator" content="Feldspur">';
 const CHECKSUM = "0".repeat(64);
 
-/** The names of the next export into the folder; only what `getOwnFileNames` reads of them. */
-const createExportNames = (originalsNames: readonly string[] = []): ExportNames => ({
-  base: BASE_NAME,
-  fileNamesByExportFileKind: new Map(originalsNames.length ? [["originals", originalsNames]] : []),
-  copies: [],
-  projectFileName: null,
-});
-
-const createLastExport = (lastExport: Partial<ExportFolderState>): ExportFolderState => ({
-  files: [],
-  reusableFileKeys: ReusableFileKeys.parse({}),
-  fileStamps: {},
-  ...lastExport,
-});
-
 describe("Files of its own in an export folder", () => {
   let outFolder: string;
   const writeFiles = (contentByFileName: Record<string, string>) => {
@@ -115,3 +100,22 @@ describe("Files of its own in an export folder", () => {
     expect(isForeignFile(VIEWER_NAME)).toBe(false);
   });
 });
+
+/** The names of the next export into the folder; only what `getOwnFileNames` reads of them. */
+function createExportNames(originalsNames: readonly string[] = []): ExportNames {
+  return {
+    base: BASE_NAME,
+    fileNamesByExportFileKind: new Map(originalsNames.length ? [["originals", originalsNames]] : []),
+    copies: [],
+    projectFileName: null,
+  };
+}
+
+function createLastExport(lastExport: Partial<ExportFolderState>): ExportFolderState {
+  return {
+    files: [],
+    reusableFileKeys: ReusableFileKeys.parse({}),
+    fileStamps: {},
+    ...lastExport,
+  };
+}

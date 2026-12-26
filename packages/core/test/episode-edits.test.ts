@@ -8,15 +8,13 @@ import type { Source } from "../src/model.ts";
 import type { ResolveResult } from "../src/resolve.ts";
 
 const MIN = 60_000;
-const audio = { id: "a", kind: "audio" } as Source;
+const audio = { id: "a", sourceKind: "audio" } as Source;
 // Recording 10:00–11:00 (here 0–60 min), silence from minute 10 to 50.
 const resolvedTimeline = {
   placements: new Map([["a", { startPlainDateTimeMs: 0, endPlainDateTimeMs: 60 * MIN }]]),
-  diary: new Map(),
+  diaryEntryPlacements: new Map(),
 } as unknown as ResolveResult;
 const idle = new Map([["a", [{ startMediaMs: 10 * MIN, endMediaMs: 50 * MIN }]]]);
-const getSpans = (episodeResult: ReturnType<typeof computeEpisodes>) =>
-  episodeResult.episodes.map((episode) => [episode.startPlainDateTimeMs / MIN, episode.endPlainDateTimeMs / MIN]);
 
 describe("Episodes by hand", () => {
   it("without adjustment two episodes form around the silence", () => {
@@ -64,3 +62,10 @@ describe("Episodes by hand", () => {
     expect(getSpans(result)[0]).toEqual([0, 7]);
   });
 });
+
+function getSpans(episodeResult: ReturnType<typeof computeEpisodes>) {
+  return episodeResult.episodes.map((episode) => [
+    episode.startPlainDateTimeMs / MIN,
+    episode.endPlainDateTimeMs / MIN,
+  ]);
+}

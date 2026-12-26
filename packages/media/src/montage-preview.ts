@@ -22,7 +22,7 @@ export interface MontagePreviewMedia {
   /** Short label and device, e.g. “V-01 Kamera Stativ”. */
   label: string;
   fileName: string;
-  kind: "audio" | "video";
+  sourceKind: "audio" | "video";
 }
 
 /** A shot of the montage (`MontageShot`) for the preview: period in which the same recordings run, or a card. */
@@ -63,21 +63,25 @@ export function getMontagePreview(
   };
 }
 
-const toMontagePreviewShot = (shot: MontageShot, fps: number): MontagePreviewShot => ({
-  fromMontageMs: (shot.startFrame * SECOND_DURATION_MS) / fps,
-  toMontageMs: (shot.endFrame * SECOND_DURATION_MS) / fps,
-  kind: shot.kind,
-  startPlainDateTimeMs: shot.startPlainDateTimeMs,
-  title: shot.title,
-  body: shot.body,
-  videos: shot.videos.map(toMontagePreviewMedia),
-  audios: shot.audios.map(toMontagePreviewMedia),
-});
+function toMontagePreviewShot(shot: MontageShot, fps: number): MontagePreviewShot {
+  return {
+    fromMontageMs: (shot.startFrame * SECOND_DURATION_MS) / fps,
+    toMontageMs: (shot.endFrame * SECOND_DURATION_MS) / fps,
+    kind: shot.kind,
+    startPlainDateTimeMs: shot.startPlainDateTimeMs,
+    title: shot.title,
+    body: shot.body,
+    videos: shot.videos.map(toMontagePreviewMedia),
+    audios: shot.audios.map(toMontagePreviewMedia),
+  };
+}
 
-const toMontagePreviewMedia = (mediaRef: MediaRef): MontagePreviewMedia => ({
-  sourceId: mediaRef.source.id,
-  fromMediaMs: mediaRef.fromMediaMs,
-  label: mediaRef.label,
-  fileName: mediaRef.source.fileName,
-  kind: mediaRef.source.kind === "video" ? "video" : "audio",
-});
+function toMontagePreviewMedia(mediaRef: MediaRef): MontagePreviewMedia {
+  return {
+    sourceId: mediaRef.source.id,
+    fromMediaMs: mediaRef.fromMediaMs,
+    label: mediaRef.label,
+    fileName: mediaRef.source.fileName,
+    sourceKind: mediaRef.source.sourceKind === "video" ? "video" : "audio",
+  };
+}

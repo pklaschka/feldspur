@@ -8,17 +8,13 @@ import { TRANSCRIPTION_VIEW } from "../src/renderer/gallery/transcription-fixtur
 import { getDiaryEntryTiles } from "../src/renderer/rooms/transcription/diary/diaryEntryTiles.ts";
 import type { DiaryEntryView } from "../src/shared/api.ts";
 
-const findDiaryEntry = (label: string) =>
-  TRANSCRIPTION_VIEW.diaryEntries.find((diaryEntry) => diaryEntry.label === label)!;
-const withDiaryEntries = (diaryEntries: DiaryEntryView[]) => ({ ...TRANSCRIPTION_VIEW, diaryEntries });
-
 describe("tiles of the diary entries", () => {
   it("shows the entries of the open scan by their number, each as far as it is typed up", () => {
     // Given T-02 with one entry as “Kurzform” and one that is preset to “Volltext” but not typed up
     const sessionView = withDiaryEntries(
       TRANSCRIPTION_VIEW.diaryEntries.map((diaryEntry) => {
-        if (diaryEntry.label === "T-02 · 1") return { ...diaryEntry, diaryMode: "short", isTranscribed: true };
-        if (diaryEntry.label === "T-02 · 3") return { ...diaryEntry, diaryMode: "full", isTranscribed: false };
+        if (diaryEntry.label === "T-02 · 1") return { ...diaryEntry, diaryEntryMode: "short", isTranscribed: true };
+        if (diaryEntry.label === "T-02 · 3") return { ...diaryEntry, diaryEntryMode: "full", isTranscribed: false };
         return diaryEntry;
       }),
     );
@@ -40,3 +36,10 @@ describe("tiles of the diary entries", () => {
     expect(getOpenedTileLabels(findDiaryEntry("K 2"))).toEqual(["K 2", "K 1"]);
   });
 });
+
+function findDiaryEntry(label: string) {
+  return TRANSCRIPTION_VIEW.diaryEntries.find((diaryEntry) => diaryEntry.label === label)!;
+}
+function withDiaryEntries(diaryEntries: DiaryEntryView[]) {
+  return { ...TRANSCRIPTION_VIEW, diaryEntries };
+}

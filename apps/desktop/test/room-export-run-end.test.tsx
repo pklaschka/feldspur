@@ -18,10 +18,6 @@ afterEach(() => {
   resetRoomStores();
 });
 
-const getMainText = () => document.querySelector("main")!.textContent.replace(/\s/g, " ");
-const getButton = (text: string) =>
-  [...document.querySelectorAll<HTMLButtonElement>("main button")].find((button) => button.textContent === text);
-
 describe("the end of an export", () => {
   it("keeps the running card until the folder is known anew, then gives “Der Ordner steht.” the focus", async () => {
     // Given: a session that was never exported; the main process answers the overview late once the export is over
@@ -121,3 +117,10 @@ describe("the end of an export", () => {
     expect(getMainText()).not.toContain("Noch nicht ausgegeben.");
   });
 });
+
+function getMainText() {
+  return document.querySelector("main")!.textContent.replace(/\s/g, " ");
+}
+function getButton(text: string) {
+  return [...document.querySelectorAll<HTMLButtonElement>("main button")].find((button) => button.textContent === text);
+}

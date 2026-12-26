@@ -13,7 +13,9 @@ const WORK_FOLDER_PREFIX = "feldspur-export-";
 const WORK_FOLDER_NAME = new RegExp(`^${WORK_FOLDER_PREFIX}(?<processId>\\d+)-[^-]+$`);
 
 /** Creates the working folder of an export. */
-export const createWorkFolder = (): Promise<string> => mkdtemp(join(tmpdir(), `${WORK_FOLDER_PREFIX}${process.pid}-`));
+export function createWorkFolder(): Promise<string> {
+  return mkdtemp(join(tmpdir(), `${WORK_FOLDER_PREFIX}${process.pid}-`));
+}
 
 /**
  * Removes the working folder. After a cancellation ffmpeg on Windows briefly keeps files in it open (EBUSY): several

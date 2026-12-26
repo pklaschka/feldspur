@@ -49,7 +49,7 @@ export function getSourceViews(basis: SessionViewBasis): SourceView[] {
     const diaryEntriesOnScan = diaryEntriesByScanId.get(getMainSourceId(basis, source.id)) ?? [];
     const contextDiaryEntryCount = diaryEntriesOnScan.filter((diaryEntry) => diaryEntry.role === "context").length;
     const isContext =
-      source.kind === "diary"
+      source.sourceKind === "diary"
         ? contextDiaryEntryCount > 0 && contextDiaryEntryCount === diaryEntriesOnScan.length
         : getRoleOfSource(basis, source) === "context";
     const device = source.deviceId ? basis.deviceById.get(source.deviceId) : undefined;
@@ -64,12 +64,13 @@ export function getSourceViews(basis: SessionViewBasis): SourceView[] {
       hasAudioAnalysis: basis.analysisBySourceId.has(source.id),
       deviceClockStartPlainDateTimeMs: findDeviceClockStartPlainDateTimeMs(basis, source),
       ...getPlacedAnalysis(basis, source, placement),
-      previewable: (source.kind === "photo" || source.kind === "diary") && isPreviewableImage(source.fileName),
+      previewable:
+        (source.sourceKind === "photo" || source.sourceKind === "diary") && isPreviewableImage(source.fileName),
       isPDF: isPDF(source.fileName),
       imageDescription: source.imageDescription,
       id: source.id,
       label: source.label,
-      kind: source.kind,
+      sourceKind: source.sourceKind,
       mainImageId: source.mainImageId,
       furtherImageIds: timelineInput.sources
         .filter((image) => image.mainImageId === source.id)
@@ -79,17 +80,18 @@ export function getSourceViews(basis: SessionViewBasis): SourceView[] {
       deviceId: source.deviceId,
       deviceLabel: device?.label ?? "",
       personName: getPersonNameOfDevice(basis, device),
-      basisKind: placement?.basis.kind ?? null,
+      placementBasisKind: placement?.basis.kind ?? null,
       startPlainDateTimeMs: placement?.startPlainDateTimeMs ?? null,
       endPlainDateTimeMs: placement?.endPlainDateTimeMs ?? null,
       correctionMs: placement?.deviceCorrectionMs ?? 0,
       placementClock: placement?.clock ?? null,
-      status: isContext ? "context" : (placement?.status ?? "unplaced"),
-      role: source.kind === "diary" ? "timeline" : getRoleOfSource(basis, source),
+      placementStatus: isContext ? "context" : (placement?.status ?? "unplaced"),
+      role: source.sourceKind === "diary" ? "timeline" : getRoleOfSource(basis, source),
       diaryEntryCount: diaryEntriesOnScan.length,
       conflict: placement?.conflict ?? NO_CONFLICT,
       decision: findDecisionView(basis, placement),
-      volume: source.kind === "audio" || source.kind === "video" ? getVolumeView(source, volumeLevels) : null,
+      volume:
+        source.sourceKind === "audio" || source.sourceKind === "video" ? getVolumeView(source, volumeLevels) : null,
     };
   });
   return sourceViews.sort(
@@ -120,14 +122,14 @@ export function getPlacementsBeforeChange(
 
 /** The volume of an audio or video source: its setting, the measured volume level and the resulting gain. */
 function getVolumeView(source: Source, volumeLevels: Map<Id, number | null>): VolumeView {
-  const setting = getVolumeSetting(source);
+  const volumeSetting = getVolumeSetting(source);
   const volumeLevelDb = volumeLevels.get(source.id) ?? null;
   return {
-    volumeSetting: setting,
+    volumeSetting,
     volumeLevelDb,
     // Without an audio track there is nothing to measure: the recording is known to be silent.
     isVolumeLevelMeasured: volumeLevels.has(source.id) || !isRecordingWithSound(source),
-    appliedGainDb: getAppliedGainDb(setting, volumeLevelDb),
+    appliedGainDb: getAppliedGainDb(volumeSetting, volumeLevelDb),
   };
 }
 
@@ -136,11 +138,12 @@ function getEvidenceViews(basis: SessionViewBasis, source: Source, placement: Pl
   return (basis.evidenceBySourceId.get(source.id) ?? [])
     .map((evidence) => ({
       id: evidence.id,
-      kind: evidence.kind,
+      evidenceKind: evidence.evidenceKind,
       raw: evidence.raw,
       chosen: placement?.basis.evidenceId === evidence.id,
       enabled: evidence.enabled,
-      own: evidence.kind === "manual" || evidence.kind === "spoken" || evidence.kind === "checked",
+      own:
+        evidence.evidenceKind === "manual" || evidence.evidenceKind === "spoken" || evidence.evidenceKind === "checked",
       derived: evidence.id.startsWith("anchor:"),
       uncertaintyMs: evidence.uncertaintyMs,
       compare: placement?.comparison.find((comparison) => comparison.evidenceId === evidence.id) ?? null,
@@ -161,8 +164,8 @@ function findDecisionView(basis: SessionViewBasis, placement: Placement | undefi
     evidenceId: checkedEvidence.id,
     at: checkedEvidence.decision?.at ?? null,
     reason: checkedEvidence.decision?.reason ?? "",
-    basisKind: checkedEvidence.decision?.basisKind ?? "",
-    basisId: checkedEvidence.decision?.basisId ?? null,
+    placementBasisKind: checkedEvidence.decision?.placementBasisKind ?? "",
+    placementBasisId: checkedEvidence.decision?.placementBasisId ?? null,
   };
 }
 

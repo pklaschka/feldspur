@@ -9,6 +9,21 @@ import { FilePicker } from "./FilePicker.tsx";
 import { FramePicker } from "./FramePicker.tsx";
 import type { ReferenceTimeOrigin } from "./ReferencePointPane.tsx";
 
+/** Properties of `DeviceClockPointPane`. */
+export interface DeviceClockPointPaneProps {
+  deviceLabel: string;
+  /** The device's files that lie on the axis by its clock. */
+  files: readonly SourceView[];
+  deviceClockPoint: AnchorPoint;
+  onChange: (deviceClockPoint: AnchorPoint) => void;
+  /** Where the time of the moment comes from, as chosen in the second pane; the hint follows it. */
+  referenceTimeOrigin: ReferenceTimeOrigin;
+  /** The recording the shared playback plays in “Anker setzen”, `null` while there is none. */
+  playedFileId: string | null;
+  /** Called as the controls of a recording in this pane are used: from then on the shared playback plays it. */
+  onClaimPlayback: (fileId: string) => void;
+}
+
 /**
  * What the file of the first point can be, each with the words above the time the device's clock showed there. A
  * diary scan counts as a photo: it, too, shows one moment.
@@ -57,21 +72,6 @@ const DEVICE_CLOCK_POINT_HINT = {
     }),
   },
 } as const satisfies Record<ReferenceTimeOrigin, Record<DeviceClockFileKind, MessageDescriptor>>;
-
-/** Properties of `DeviceClockPointPane`. */
-export interface DeviceClockPointPaneProps {
-  deviceLabel: string;
-  /** The device's files that lie on the axis by its clock. */
-  files: readonly SourceView[];
-  deviceClockPoint: AnchorPoint;
-  onChange: (deviceClockPoint: AnchorPoint) => void;
-  /** Where the time of the moment comes from, as chosen in the second pane; the hint follows it. */
-  referenceTimeOrigin: ReferenceTimeOrigin;
-  /** The recording the shared playback plays in “Anker setzen”, `null` while there is none. */
-  playedFileId: string | null;
-  /** Called as the controls of a recording in this pane are used: from then on the shared playback plays it. */
-  onClaimPlayback: (fileId: string) => void;
-}
 
 /**
  * The first pane of “Anker setzen”: a point in a file of the device whose clock is to be synced. The `FilePicker` below

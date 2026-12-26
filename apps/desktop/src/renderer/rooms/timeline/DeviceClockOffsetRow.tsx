@@ -23,6 +23,22 @@ export interface DeviceClockOffsetRowProps {
   onClose: () => void;
 }
 
+/** Properties of `OffsetFields`. */
+interface OffsetFieldsProps {
+  device: DeviceView;
+  text: string;
+  direction: OffsetDirection;
+  isInvalid: boolean;
+  /** Id of the cell with the sentence that explains the field. */
+  hintId: string;
+  onTextChange: (text: string) => void;
+  onDirectionChange: (direction: OffsetDirection) => void;
+  /** Enter in the field: keep the entry (does nothing while it is no offset). */
+  onKeep: () => void;
+  /** Esc in the field: give the entry up. */
+  onCancel: () => void;
+}
+
 /**
  * A device's row in the table of clocks while its offset is typed by hand: a field for the offset (“1:03”, also
  * “1:02:03”, “103” or “1 T 0:12”) with the choice “geht vor” or “geht nach” next to it, a sentence that says what
@@ -90,31 +106,6 @@ export function DeviceClockOffsetRow({ device, onChange, onClose }: DeviceClockO
       </td>
     </tr>
   );
-}
-
-/**
- * The whole offset of a device as the field shows it: its offset and the days by which its clock's date was
- * corrected; `null` while neither is set.
- */
-function getAheadOfReferenceMs(device: DeviceView): number | null {
-  if (device.offsetMs === null && device.dateShiftDays === 0) return null;
-  return (device.offsetMs ?? 0) - toMilliseconds({ days: device.dateShiftDays });
-}
-
-/** Properties of `OffsetFields`. */
-interface OffsetFieldsProps {
-  device: DeviceView;
-  text: string;
-  direction: OffsetDirection;
-  isInvalid: boolean;
-  /** Id of the cell with the sentence that explains the field. */
-  hintId: string;
-  onTextChange: (text: string) => void;
-  onDirectionChange: (direction: OffsetDirection) => void;
-  /** Enter in the field: keep the entry (does nothing while it is no offset). */
-  onKeep: () => void;
-  /** Esc in the field: give the entry up. */
-  onCancel: () => void;
 }
 
 /** The field for the offset and the choice “geht vor” or “geht nach” beside it, in the cell “Abweichung”. */
@@ -223,4 +214,13 @@ function OffsetHint(props: {
       </Trans>
     </>
   );
+}
+
+/**
+ * The whole offset of a device as the field shows it: its offset and the days by which its clock's date was
+ * corrected; `null` while neither is set.
+ */
+function getAheadOfReferenceMs(device: DeviceView): number | null {
+  if (device.offsetMs === null && device.dateShiftDays === 0) return null;
+  return (device.offsetMs ?? 0) - toMilliseconds({ days: device.dateShiftDays });
 }

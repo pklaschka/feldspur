@@ -16,78 +16,6 @@ import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Frame, type Page } from "playwright-core";
 import { step } from "./step.ts";
 
-const folder = mkdtempSync(join(tmpdir(), "feldspur-e2e-embedded-viewer-"));
-const materialFolder = join(folder, "Material");
-mkdirSync(materialFolder);
-const sandbox = process.env.CI || process.getuid?.() === 0 ? ["--no-sandbox"] : [];
-const env = { ...process.env, FELDSPUR_USER_DATA: join(folder, "Benutzerordner"), LANG: "de_DE.UTF-8", LANGUAGE: "de" };
-const logs: string[] = [];
-
-/** The day of the recordings: the day the session is created, so collecting asks nothing about other days. */
-const TODAY = Temporal.Now.plainDateISO().toString();
-/** How far the sound recording starts before the video, in seconds: the montage starts with sound alone. */
-const SOUND_LEAD_SECONDS = 10;
-
-/**
- * H.264 encoder for the generated video: libx264 where ffmpeg has it; the LGPL build the CI and the package use has
- * libopenh264 instead.
- */
-const H264_ARGS = / libx264 /.test(execFileSync("ffmpeg", ["-hide_banner", "-encoders"], { encoding: "utf8" }))
-  ? ["-c:v", "libx264", "-preset", "ultrafast"]
-  : ["-c:v", "libopenh264"];
-
-/** The moment a local date and time names, in seconds since 1970. */
-const toEpochSeconds = (plainDateTime: string) =>
-  Temporal.PlainDateTime.from(plainDateTime).toZonedDateTime(Temporal.Now.timeZoneId()).epochMilliseconds / 1000;
-
-/**
- * A real recording made by ffmpeg: a tone, with a test picture for a video. Its metadata and file date say when it
- * was recorded, so collecting places it on the time axis.
- *
- * @param startsAt Local date and time of the first sample, as ISO text.
- */
-function createRecording(fileName: string, startsAt: string, durationSeconds: number, hasPicture: boolean): string {
-  const path = join(materialFolder, fileName);
-  const picture = hasPicture ? ["-f", "lavfi", "-i", `testsrc=size=320x240:rate=25:duration=${durationSeconds}`] : [];
-  const tone = ["-f", "lavfi", "-i", `sine=frequency=${hasPicture ? 440 : 660}:duration=${durationSeconds}`];
-  const pictureCoding = hasPicture ? [...H264_ARGS, "-pix_fmt", "yuv420p"] : [];
-  const creationTime = Temporal.Instant.fromEpochMilliseconds(toEpochSeconds(startsAt) * 1000).toString();
-  execFileSync("ffmpeg", [
-    "-loglevel",
-    "error",
-    "-y",
-    ...picture,
-    ...tone,
-    "-metadata",
-    `creation_time=${creationTime}`,
-    ...pictureCoding,
-    "-c:a",
-    "aac",
-    path,
-  ]);
-  utimesSync(path, toEpochSeconds(startsAt) + durationSeconds, toEpochSeconds(startsAt) + durationSeconds);
-  return path;
-}
-
-/** A photo whose name and file date give it a time of day (10:30:20). */
-function createPhoto(): string {
-  const path = join(materialFolder, `PXL_${TODAY.replaceAll("-", "")}_103020.jpg`);
-  execFileSync("ffmpeg", [
-    "-loglevel",
-    "error",
-    "-y",
-    "-f",
-    "lavfi",
-    "-i",
-    "testsrc=size=800x600:duration=1",
-    "-frames:v",
-    "1",
-    path,
-  ]);
-  utimesSync(path, toEpochSeconds(`${TODAY}T10:30:20`), toEpochSeconds(`${TODAY}T10:30:20`));
-  return path;
-}
-
 /** What the test reads from the frame in one go. */
 interface FrameReading {
   /** Position of the viewer in seconds of the montage. */
@@ -101,41 +29,29 @@ interface FrameReading {
   isFocusOnCurrentLine: boolean;
 }
 
-/** Reads the state of the viewer and of the originals it plays. */
-const readFrame = (frame: Frame): Promise<FrameReading> =>
-  frame.evaluate(() => {
-    const viewerState = (window as unknown as { feldspur: { state: { time: number; isPlaying: boolean } } }).feldspur
-      .state;
-    const currentLine = document.querySelector<HTMLElement>('#scroll li[aria-current="true"]');
-    return {
-      positionSeconds: viewerState.time,
-      isPlaying: viewerState.isPlaying,
-      runningOriginals: [...document.querySelectorAll<HTMLMediaElement>("#video-element video, #video-element audio")]
-        .filter((mediaElement) => !mediaElement.paused)
-        .map((mediaElement) => ({
-          tagName: mediaElement.tagName,
-          address: mediaElement.currentSrc,
-          currentTime: mediaElement.currentTime,
-          isAudible: !mediaElement.muted && mediaElement.volume > 0,
-          width: mediaElement instanceof HTMLVideoElement ? mediaElement.videoWidth : 0,
-        })),
-      currentLineIndex: currentLine?.dataset.i ?? "",
-      isFocusOnCurrentLine: currentLine !== null && document.activeElement === currentLine,
-    };
-  });
+const folder = mkdtempSync(join(tmpdir(), "feldspur-e2e-embedded-viewer-"));
+const materialFolder = join(folder, "Material");
+const logs: string[] = [];
 
-/** The frame of the embedded viewer once it shows the preview. */
-async function getLoadedFrame(window: Page): Promise<Frame> {
-  const frameElement = await window.locator("main iframe[data-loaded]").elementHandle({ timeout: 30_000 });
-  const frame = await frameElement?.contentFrame();
-  if (!frame) throw new Error("The embedded viewer has no frame");
-  return frame;
-}
+/** How far the sound recording starts before the video, in seconds: the montage starts with sound alone. */
+const SOUND_LEAD_SECONDS = 10;
 
-/** Fails with `message` unless `condition` holds. */
-function expectThat(condition: boolean, message: string): void {
-  if (!condition) throw new Error(message);
-}
+let failed = false;
+
+mkdirSync(materialFolder);
+const sandbox = process.env.CI || process.getuid?.() === 0 ? ["--no-sandbox"] : [];
+const env = { ...process.env, FELDSPUR_USER_DATA: join(folder, "Benutzerordner"), LANG: "de_DE.UTF-8", LANGUAGE: "de" };
+
+/** The day of the recordings: the day the session is created, so collecting asks nothing about other days. */
+const TODAY = Temporal.Now.plainDateISO().toString();
+
+/**
+ * H.264 encoder for the generated video: libx264 where ffmpeg has it; the LGPL build the CI and the package use has
+ * libopenh264 instead.
+ */
+const H264_ARGS = / libx264 /.test(execFileSync("ffmpeg", ["-hide_banner", "-encoders"], { encoding: "utf8" }))
+  ? ["-c:v", "libx264", "-preset", "ultrafast"]
+  : ["-c:v", "libopenh264"];
 
 const app: ElectronApplication = await electron.launch({
   args: [".", join(folder, "Test.feldspur"), ...sandbox],
@@ -147,7 +63,7 @@ page.on("console", (message) => message.type() === "error" && logs.push(message.
 page.on("pageerror", (error) => logs.push(String(error)));
 await page.setViewportSize({ width: 1440, height: 900 });
 const rooms = page.getByRole("navigation", { name: "Räume" });
-let failed = false;
+
 try {
   await step("A video, a sound recording that starts earlier and a photo are collected", async () => {
     await page.getByRole("heading", { name: "Noch kein Einsatz" }).waitFor();
@@ -332,3 +248,93 @@ try {
   rmSync(folder, { recursive: true, force: true });
 }
 process.exit(failed ? 1 : 0);
+
+/**
+ * A real recording made by ffmpeg: a tone, with a test picture for a video. Its metadata and file date say when it
+ * was recorded, so collecting places it on the time axis.
+ *
+ * @param startsAt Local date and time of the first sample, as ISO text.
+ */
+function createRecording(fileName: string, startsAt: string, durationSeconds: number, hasPicture: boolean): string {
+  const path = join(materialFolder, fileName);
+  const picture = hasPicture ? ["-f", "lavfi", "-i", `testsrc=size=320x240:rate=25:duration=${durationSeconds}`] : [];
+  const tone = ["-f", "lavfi", "-i", `sine=frequency=${hasPicture ? 440 : 660}:duration=${durationSeconds}`];
+  const pictureCoding = hasPicture ? [...H264_ARGS, "-pix_fmt", "yuv420p"] : [];
+  const creationTime = Temporal.Instant.fromEpochMilliseconds(toEpochSeconds(startsAt) * 1000).toString();
+  execFileSync("ffmpeg", [
+    "-loglevel",
+    "error",
+    "-y",
+    ...picture,
+    ...tone,
+    "-metadata",
+    `creation_time=${creationTime}`,
+    ...pictureCoding,
+    "-c:a",
+    "aac",
+    path,
+  ]);
+  utimesSync(path, toEpochSeconds(startsAt) + durationSeconds, toEpochSeconds(startsAt) + durationSeconds);
+  return path;
+}
+
+/** The moment a local date and time names, in seconds since 1970. */
+function toEpochSeconds(plainDateTime: string) {
+  return Temporal.PlainDateTime.from(plainDateTime).toZonedDateTime(Temporal.Now.timeZoneId()).epochMilliseconds / 1000;
+}
+
+/** A photo whose name and file date give it a time of day (10:30:20). */
+function createPhoto(): string {
+  const path = join(materialFolder, `PXL_${TODAY.replaceAll("-", "")}_103020.jpg`);
+  execFileSync("ffmpeg", [
+    "-loglevel",
+    "error",
+    "-y",
+    "-f",
+    "lavfi",
+    "-i",
+    "testsrc=size=800x600:duration=1",
+    "-frames:v",
+    "1",
+    path,
+  ]);
+  utimesSync(path, toEpochSeconds(`${TODAY}T10:30:20`), toEpochSeconds(`${TODAY}T10:30:20`));
+  return path;
+}
+
+/** Reads the state of the viewer and of the originals it plays. */
+function readFrame(frame: Frame): Promise<FrameReading> {
+  return frame.evaluate(() => {
+    const viewerState = (window as unknown as { feldspur: { state: { time: number; isPlaying: boolean } } }).feldspur
+      .state;
+    const currentLine = document.querySelector<HTMLElement>('#scroll li[aria-current="true"]');
+    return {
+      positionSeconds: viewerState.time,
+      isPlaying: viewerState.isPlaying,
+      runningOriginals: [...document.querySelectorAll<HTMLMediaElement>("#video-element video, #video-element audio")]
+        .filter((mediaElement) => !mediaElement.paused)
+        .map((mediaElement) => ({
+          tagName: mediaElement.tagName,
+          address: mediaElement.currentSrc,
+          currentTime: mediaElement.currentTime,
+          isAudible: !mediaElement.muted && mediaElement.volume > 0,
+          width: mediaElement instanceof HTMLVideoElement ? mediaElement.videoWidth : 0,
+        })),
+      currentLineIndex: currentLine?.dataset.i ?? "",
+      isFocusOnCurrentLine: currentLine !== null && document.activeElement === currentLine,
+    };
+  });
+}
+
+/** The frame of the embedded viewer once it shows the preview. */
+async function getLoadedFrame(window: Page): Promise<Frame> {
+  const frameElement = await window.locator("main iframe[data-loaded]").elementHandle({ timeout: 30_000 });
+  const frame = await frameElement?.contentFrame();
+  if (!frame) throw new Error("The embedded viewer has no frame");
+  return frame;
+}
+
+/** Fails with `message` unless `condition` holds. */
+function expectThat(condition: boolean, message: string): void {
+  if (!condition) throw new Error(message);
+}

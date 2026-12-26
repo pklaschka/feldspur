@@ -53,6 +53,13 @@ interface SessionTranscriptLine {
   dayText: string | null;
 }
 
+const EDIT_HINT: Record<Exclude<SessionTranscriptEntryOrigin["kind"], "source">, string> = {
+  line: "Diese Zeile in der Transkription bearbeiten",
+  diary: "Diesen Eintrag in der Transkription bearbeiten",
+  sync: "Den Anker dieser Aufnahme auf der Zeitachse zeigen",
+  episode: "Diese Episode auf der Zeitachse zeigen",
+};
+
 /** All lines of the session transcript, in their order. */
 export function formatSessionTranscriptEntriesHtml(input: SessionTranscriptEntriesInput): string {
   const { sessionTranscript, app } = input;
@@ -128,7 +135,9 @@ function formatTimeButtonHtml({ plan }: SessionTranscript, { entry, dayText }: S
 }
 
 /** “10:16”, when a diary entry was noted, from its time text “10:16 (notiert, bezieht sich auf ca. 10:01–10:16)”. */
-const getNotedAtPlainTimeString = ({ plainTimeString }: SessionTranscriptEntry) => plainTimeString.slice(0, 5);
+function getNotedAtPlainTimeString({ plainTimeString }: SessionTranscriptEntry) {
+  return plainTimeString.slice(0, 5);
+}
 
 /** The icon of the line kind; a dot at a transcript line. */
 function formatKindIconHtml(entry: SessionTranscriptEntry): string {
@@ -254,8 +263,9 @@ function formatTextWithContextRefsHtml(
 /**
  * What a short line leaves out, for those who do not see its tooltip: the same words, read out after the short form.
  */
-const formatShortLineDetailsHtml = (shortLine: ShortLine) =>
-  shortLine.details ? `<span class="visually-hidden"> (${escapeHtml(shortLine.details)}) </span>` : "";
+function formatShortLineDetailsHtml(shortLine: ShortLine) {
+  return shortLine.details ? `<span class="visually-hidden"> (${escapeHtml(shortLine.details)}) </span>` : "";
+}
 
 /**
  * The front of a short line (only in the app): the short label in the colour of its kind, then the few words of the
@@ -268,7 +278,7 @@ function formatShortLineHeadHtml(shortLine: ShortLine, kind: SessionTranscriptEn
   const { shortLabel } = shortLine;
   const formatLabelHtml = (attribute = "") =>
     shortLabel
-      ? `<span class="source source-${shortLabel.kind}"${attribute}>${escapeHtml(shortLabel.text)}</span>`
+      ? `<span class="source source-${shortLabel.sourceKind}"${attribute}>${escapeHtml(shortLabel.text)}</span>`
       : "";
   if (kind === "line") return `${formatLabelHtml(titleAttribute)} `;
   const label = formatLabelHtml();
@@ -294,9 +304,3 @@ function getEditHint(origin: SessionTranscriptEntryOrigin): string {
     return origin.isPhoto ? "Dieses Foto in der Transkription öffnen" : "Diese Aufnahme auf der Zeitachse zeigen";
   return EDIT_HINT[origin.kind];
 }
-const EDIT_HINT: Record<Exclude<SessionTranscriptEntryOrigin["kind"], "source">, string> = {
-  line: "Diese Zeile in der Transkription bearbeiten",
-  diary: "Diesen Eintrag in der Transkription bearbeiten",
-  sync: "Den Anker dieser Aufnahme auf der Zeitachse zeigen",
-  episode: "Diese Episode auf der Zeitachse zeigen",
-};

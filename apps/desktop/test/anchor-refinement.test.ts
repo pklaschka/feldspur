@@ -24,18 +24,10 @@ import { showsUndoMessage } from "../src/renderer/shell/history.ts";
 
 /** Ties the recorder's A-01 (6:10 in) to the start of the tripod camera's V-01. */
 const ANCHOR = SESSION_VIEW.anchors[0]!;
-const createAnchor = (more: Partial<AnchorView>): AnchorView => ({ ...ANCHOR, ...more });
+
 /** The anchor at a point well inside both files, so the device's waveform can move both ways. */
 const INNER_ANCHOR = createAnchor({ b: { sourceId: ANCHOR.b.sourceId, atMediaMs: 60_000 } });
 const INNER_REFINEMENT = findAnchorRefinement(INNER_ANCHOR, SESSION_VIEW, 167_000)!;
-const createPeaks = (fromMediaMs: number, levels: number[], bucketMs: number): Peaks => ({
-  fromMediaMs,
-  toMediaMs: fromMediaMs + levels.length * bucketMs,
-  bucketMs,
-  max: Float32Array.from(levels),
-  min: Float32Array.from(levels, (level) => -level),
-  rms: Float32Array.from(levels),
-});
 
 describe("an anchor as fine alignment sees it", () => {
   it("lets the recording of the anchored device move and the other stand still, whichever end it is", () => {
@@ -57,7 +49,7 @@ describe("an anchor as fine alignment sees it", () => {
 
   it("finds nothing to align when a file is gone or is no recording", () => {
     // Given
-    const photo = SESSION_VIEW.sources.find((source) => source.kind === "photo")!;
+    const photo = SESSION_VIEW.sources.find((source) => source.sourceKind === "photo")!;
 
     // Then
     expect(
@@ -208,3 +200,18 @@ describe("the picture of a waveform", () => {
     expect(showsUndoMessage("Anker geändert: A-01 = V-01")).toBe(true);
   });
 });
+
+function createAnchor(more: Partial<AnchorView>): AnchorView {
+  return { ...ANCHOR, ...more };
+}
+
+function createPeaks(fromMediaMs: number, levels: number[], bucketMs: number): Peaks {
+  return {
+    fromMediaMs,
+    toMediaMs: fromMediaMs + levels.length * bucketMs,
+    bucketMs,
+    max: Float32Array.from(levels),
+    min: Float32Array.from(levels, (level) => -level),
+    rms: Float32Array.from(levels),
+  };
+}

@@ -33,9 +33,12 @@ export function preventPressOnSpaceKeyUp(event: KeyboardEvent<HTMLElement>): voi
 }
 
 /** Whether a key event is the space bar, without Ctrl, Cmd or Alt, on a control on which it plays. */
-const isSpaceThatPlays = (event: KeyboardEvent<HTMLElement>) =>
-  event.key === " " &&
-  !event.ctrlKey &&
-  !event.metaKey &&
-  !event.altKey &&
-  (event.target as HTMLElement).hasAttribute(SPACE_PLAYS_ATTRIBUTE);
+function isSpaceThatPlays(event: KeyboardEvent<HTMLElement>) {
+  return (
+    event.key === " " &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.altKey &&
+    (event.target as HTMLElement).hasAttribute(SPACE_PLAYS_ATTRIBUTE)
+  );
+}

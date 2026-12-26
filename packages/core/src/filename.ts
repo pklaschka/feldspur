@@ -11,12 +11,6 @@
 import { isValidPlainDateTime, createPlainDateTimeMs, type PlainDateTimeMs, toMilliseconds } from "./time.ts";
 import { defineErrors, type ErrorsOf, defineInputError } from "./errors.ts";
 
-const E = defineErrors("core/filename", {
-  patternNeeds: defineInputError<{ pattern: string; need: string }>(),
-});
-/** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
-export type FilenameErrors = ErrorsOf<typeof E>;
-
 /** Time of day a file name states, together with its precision. */
 export interface FilenameTime {
   /** Middle of the possible period. */
@@ -49,6 +43,12 @@ interface BuiltinPattern {
   re: RegExp;
   utc?: boolean;
 }
+
+const E = defineErrors("core/filename", {
+  patternNeeds: defineInputError<{ pattern: string; need: string }>(),
+});
+/** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
+export type FilenameErrors = ErrorsOf<typeof E>;
 
 /**
  * A file name with milliseconds denotes the moment the app created the recording. Some time passes until the first

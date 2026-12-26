@@ -82,6 +82,17 @@ export interface Track {
   anchorPointPlacements: AnchorPointPlacement[];
 }
 
+/** A diary entry as an item on a track. */
+type DiaryEntryItem = Extract<TimelineItem, { kind: "diaryEntry" }>;
+
+/** Where an item stands on the axis: its track, and its place among the items of that track. */
+interface ItemPlace {
+  tracks: readonly Track[];
+  trackIndex: number;
+  timelineItems: readonly TimelineItem[];
+  itemIndex: number;
+}
+
 /** Where a device's track stands by the kind of the device, from the top; the reference clock always comes first. */
 const TRACK_RANK_BY_KIND = {
   video: 0,
@@ -91,53 +102,10 @@ const TRACK_RANK_BY_KIND = {
   note: 4,
   gps: 5,
   other: 6,
-} as const satisfies Record<DeviceView["kind"], number>;
+} as const satisfies Record<DeviceView["sourceKind"], number>;
 
-/** A diary entry as an item on a track. */
-type DiaryEntryItem = Extract<TimelineItem, { kind: "diaryEntry" }>;
-
-/**
- * The tracks of a session: the reference clock first, then the devices by kind, files without a device last in a
- * track of their own. A device without anything on the axis keeps its track, so its head can say what is missing.
- */
-export function getTracks(sessionView: SessionView, axisRange: AxisRange): Track[] {
-  const devices = sessionView.allDevices.toSorted(
-    (a, b) => Number(b.isReference) - Number(a.isReference) || TRACK_RANK_BY_KIND[a.kind] - TRACK_RANK_BY_KIND[b.kind],
-  );
-  // Entries without a scan belong to no file: they lie in the track of the (first) diary, or, in a session without a
-  // diary device, in the track of the files without a device, which then shows even without files.
-  const diaryDeviceId = devices.find((device) => device.kind === "diary")?.id ?? null;
-  const getTrack = (device: DeviceView | null): Track => {
-    const sources = sessionView.sources.filter((source) => source.deviceId === (device?.id ?? null));
-    const fileItems = sources.flatMap((source) => toTimelineItem(source, axisRange) ?? []);
-    const diaryItems = getDiaryItems(
-      sources,
-      sessionView.diaryEntries,
-      axisRange,
-      (device?.id ?? null) === diaryDeviceId,
-    );
-    const timelineItems = [...fileItems, ...diaryItems];
-    return {
-      device,
-      deviceClockState: device && getDeviceClockState(device, sessionView),
-      sources,
-      timelineItems: timelineItems.toSorted((a, b) => a.startAxisFraction - b.startAxisFraction),
-      anchorPointPlacements: [],
-    };
-  };
-  const trackWithoutDevice = getTrack(null);
-  const hasTrackWithoutDevice = trackWithoutDevice.sources.length > 0 || trackWithoutDevice.timelineItems.length > 0;
-  const tracks = [...devices.map(getTrack), ...(hasTrackWithoutDevice ? [trackWithoutDevice] : [])];
-  return getTracksWithAnchorPointPlacements(tracks, sessionView, axisRange);
-}
-
-/** Where an item stands on the axis: its track, and its place among the items of that track. */
-interface ItemPlace {
-  tracks: readonly Track[];
-  trackIndex: number;
-  timelineItems: readonly TimelineItem[];
-  itemIndex: number;
-}
+/** Below this, two points of an anchor are the same moment as the axis writes it (hh:mm:ss, rounded). */
+const SAME_MOMENT_TOLERANCE_MS = toMilliseconds({ milliseconds: 500 });
 
 /** The ways along a track, each with the step it takes among the track's items. */
 const ITEM_STEPS = {
@@ -154,10 +122,6 @@ const TRACK_STEPS = {
   /** The tracks above (ArrowUp). */
   above: -1,
 } as const satisfies Record<string, number>;
-
-/** The next or previous item along the same track; `null` past either end. */
-const findItemAlongTrack = ({ timelineItems, itemIndex }: ItemPlace, itemDirection: keyof typeof ITEM_STEPS) =>
-  timelineItems[itemIndex + ITEM_STEPS[itemDirection]]?.id ?? null;
 
 /**
  * The keys that lead from one item on the axis to another, as `KeyboardEvent.key` names them, each with the item it
@@ -181,10 +145,48 @@ const ITEM_MOVES = {
 /** A key that leads from one item on the axis to another (`findItemIdForKey`). */
 export type ItemMoveKey = keyof typeof ITEM_MOVES;
 
+/**
+ * The tracks of a session: the reference clock first, then the devices by kind, files without a device last in a
+ * track of their own. A device without anything on the axis keeps its track, so its head can say what is missing.
+ */
+export function getTracks(sessionView: SessionView, axisRange: AxisRange): Track[] {
+  const devices = sessionView.allDevices.toSorted(
+    (a, b) =>
+      Number(b.isReference) - Number(a.isReference) ||
+      TRACK_RANK_BY_KIND[a.sourceKind] - TRACK_RANK_BY_KIND[b.sourceKind],
+  );
+  // Entries without a scan belong to no file: they lie in the track of the (first) diary, or, in a session without a
+  // diary device, in the track of the files without a device, which then shows even without files.
+  const diaryDeviceId = devices.find((device) => device.sourceKind === "diary")?.id ?? null;
+  const getTrack = (device: DeviceView | null): Track => {
+    const sources = sessionView.sources.filter((source) => source.deviceId === (device?.id ?? null));
+    const fileItems = sources.flatMap((source) => toTimelineItem(source, axisRange) ?? []);
+    const diaryEntryItems = getDiaryEntryItems(
+      sources,
+      sessionView.diaryEntries,
+      axisRange,
+      (device?.id ?? null) === diaryDeviceId,
+    );
+    const timelineItems = [...fileItems, ...diaryEntryItems];
+    return {
+      device,
+      deviceClockState: device && getDeviceClockState(device, sessionView),
+      sources,
+      timelineItems: timelineItems.toSorted((a, b) => a.startAxisFraction - b.startAxisFraction),
+      anchorPointPlacements: [],
+    };
+  };
+  const trackWithoutDevice = getTrack(null);
+  const hasTrackWithoutDevice = trackWithoutDevice.sources.length > 0 || trackWithoutDevice.timelineItems.length > 0;
+  const tracks = [...devices.map(getTrack), ...(hasTrackWithoutDevice ? [trackWithoutDevice] : [])];
+  return getTracksWithAnchorPointPlacements(tracks, sessionView, axisRange);
+}
+
 /** Whether a key, as `KeyboardEvent.key` names it, leads from one item to another. */
-export const isItemMoveKey = (key: string): key is ItemMoveKey =>
+export function isItemMoveKey(key: string): key is ItemMoveKey {
   // `Object.hasOwn`, not `in`: “toString” and the like are no moves.
-  Object.hasOwn(ITEM_MOVES, key);
+  return Object.hasOwn(ITEM_MOVES, key);
+}
 
 /**
  * The item a key leads to from the focused one. ← and → walk along the track, ↑ and ↓ change to the next track that
@@ -207,7 +209,7 @@ export function findItemIdForKey(tracks: readonly Track[], fromItemId: string, k
  * the further images of a stack of photos, which lie exactly where the one on top lies.
  */
 function toTimelineItem(source: SourceView, axisRange: AxisRange): TimelineItem | null {
-  if (source.startPlainDateTimeMs === null || source.kind === "diary" || source.mainImageId !== null) return null;
+  if (source.startPlainDateTimeMs === null || source.sourceKind === "diary" || source.mainImageId !== null) return null;
   const startAxisFraction = getAxisFraction(axisRange, source.startPlainDateTimeMs);
   const hasLength = source.endPlainDateTimeMs !== null && source.endPlainDateTimeMs > source.startPlainDateTimeMs;
   if (!hasLength) return { kind: "moment", id: source.id, source, startAxisFraction };
@@ -224,14 +226,14 @@ function toTimelineItem(source: SourceView, axisRange: AxisRange): TimelineItem 
  * The diary entries that start on one of these scans and have a time, as items; with `hasDiaryEntriesWithoutScan` also
  * the entries without a scan that have a time.
  */
-function getDiaryItems(
+function getDiaryEntryItems(
   scans: readonly SourceView[],
-  diary: readonly DiaryEntryView[],
+  diaryEntries: readonly DiaryEntryView[],
   axisRange: AxisRange,
   hasDiaryEntriesWithoutScan: boolean,
 ): TimelineItem[] {
   const scanById = new Map(scans.map((scan) => [scan.id, scan]));
-  const diaryItems = diary.flatMap((diaryEntry): DiaryEntryItem[] => {
+  const diaryEntryItems = diaryEntries.flatMap((diaryEntry): DiaryEntryItem[] => {
     const firstFrame = diaryEntry.frames[0];
     const scan = firstFrame ? scanById.get(firstFrame.sourceId) : undefined;
     const isOnThisTrack = firstFrame ? !!scan : hasDiaryEntriesWithoutScan;
@@ -250,19 +252,21 @@ function getDiaryItems(
     ];
   });
   // A diary has a few dozen entries a day; comparing each with all others stays far below a millisecond.
-  return diaryItems.map((diaryItem) => ({
-    ...diaryItem,
+  return diaryEntryItems.map((diaryEntryItem) => ({
+    ...diaryEntryItem,
     labelStartAxisFraction: Math.max(
-      diaryItem.startAxisFraction,
-      ...diaryItems
+      diaryEntryItem.startAxisFraction,
+      ...diaryEntryItems
         .map(getEndAxisFraction)
-        .filter((endAxisFraction) => endAxisFraction < getEndAxisFraction(diaryItem)),
+        .filter((endAxisFraction) => endAxisFraction < getEndAxisFraction(diaryEntryItem)),
     ),
   }));
 }
 
 /** Where a diary entry's noted-at line stands: the end of the time it looks back on. */
-const getEndAxisFraction = (diaryItem: DiaryEntryItem) => diaryItem.startAxisFraction + diaryItem.lengthAxisFraction;
+function getEndAxisFraction(diaryEntryItem: DiaryEntryItem) {
+  return diaryEntryItem.startAxisFraction + diaryEntryItem.lengthAxisFraction;
+}
 
 /**
  * The tracks with the points of the set anchors on them. A point whose file has no position, or is on no track, gets no
@@ -311,9 +315,6 @@ function getTracksWithAnchorPointPlacements(
   }));
 }
 
-/** Below this, two points of an anchor are the same moment as the axis writes it (hh:mm:ss, rounded). */
-const SAME_MOMENT_TOLERANCE_MS = toMilliseconds({ milliseconds: 500 });
-
 /**
  * Whether both points of an anchor lie on the same track at the same moment, as when it ties two files of one device
  * and agrees with its clock: two marks would lie on top of each other, so the track shows one. Apart, each keeps its
@@ -327,6 +328,11 @@ function isOnePlace(points: readonly { trackIndex: number; momentPlainDateTimeMs
     firstPoint.trackIndex === secondPoint.trackIndex &&
     Math.abs(firstPoint.momentPlainDateTimeMs - secondPoint.momentPlainDateTimeMs) < SAME_MOMENT_TOLERANCE_MS
   );
+}
+
+/** The next or previous item along the same track; `null` past either end. */
+function findItemAlongTrack({ timelineItems, itemIndex }: ItemPlace, itemDirection: keyof typeof ITEM_STEPS) {
+  return timelineItems[itemIndex + ITEM_STEPS[itemDirection]]?.id ?? null;
 }
 
 /**

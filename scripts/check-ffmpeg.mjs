@@ -41,6 +41,20 @@ export const REQUIRED = {
   ],
 };
 
+/** 2×2 pixels, semi-transparent, like the overlays from the renderer (RGBA, deflate). */
+const PNG_BASE64 =
+  "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEUlEQVR4nGP4//9/AwgzwBgAgKAN9bWuqBwAAAAASUVORK5CYII=";
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const ffmpeg = process.argv[2] ?? "ffmpeg";
+  const problems = checkFFmpeg(ffmpeg);
+  if (problems.length) {
+    console.error(`${ffmpeg} cannot do everything Feldspur needs:\n- ${problems.join("\n- ")}`);
+    process.exit(1);
+  }
+  console.log(`${ffmpeg}: all components for collecting and exporting present`);
+}
+
 /**
  * Checks ffmpeg in two stages: first the lists, then a real run as in the export
  * (PNG sequence as overlay over a colour fill, PNG as JPEG still).
@@ -122,18 +136,4 @@ export function missing(lists, required = REQUIRED) {
     if (gone.length) out[kind] = gone;
   }
   return out;
-}
-
-/** 2×2 pixels, semi-transparent, like the overlays from the renderer (RGBA, deflate). */
-const PNG_BASE64 =
-  "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEUlEQVR4nGP4//9/AwgzwBgAgKAN9bWuqBwAAAAASUVORK5CYII=";
-
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const ffmpeg = process.argv[2] ?? "ffmpeg";
-  const problems = checkFFmpeg(ffmpeg);
-  if (problems.length) {
-    console.error(`${ffmpeg} cannot do everything Feldspur needs:\n- ${problems.join("\n- ")}`);
-    process.exit(1);
-  }
-  console.log(`${ffmpeg}: all components for collecting and exporting present`);
 }

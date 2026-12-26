@@ -26,20 +26,6 @@ import {
   type VolumeLevelsMeasurement,
 } from "../shared/api.ts";
 
-/**
- * A call to the main process, typed by its channel against the method of `FeldspurApi` that sends on it (as the handler
- * in `apps/desktop/src/main/ipc/` is). The reply comes in an envelope (`IpcReply`); an error in it is thrown here. Only
- * the text of an error survives `contextBridge`, so it travels packed inside it (`encodeWire`) and becomes a
- * `FeldspurError` again in `apps/desktop/src/renderer/platform/bridge.ts`.
- */
-async function call<C extends CallChannel>(channel: C, ...args: CallArgs<C>): Promise<CallReply<C>> {
-  // What arrives over IPC is untyped; the handler replied with the same `CallReply<C>` (`handle` in
-  // main/ipc/handle.ts).
-  const reply = (await ipcRenderer.invoke(channel, ...args)) as IpcReply<CallReply<C>>;
-  if (reply.ok) return reply.value;
-  throw new Error(encodeWire(reply.error));
-}
-
 const api: FeldspurApi = {
   newProject: () => call(IPC.newProject),
   openProject: () => call(IPC.openProject),
@@ -115,14 +101,14 @@ const api: FeldspurApi = {
   removeSources: (ids) => call(IPC.removeSources, ids),
   moveSources: (ids, target) => call(IPC.moveSources, ids, target),
   moveSourcesToSession: (ids, target) => call(IPC.moveSourcesToSession, ids, target),
-  setSourcesKind: (ids, kind) => call(IPC.setSourcesKind, ids, kind),
+  setSourcesKind: (ids, sourceKind) => call(IPC.setSourcesKind, ids, sourceKind),
   mergeDevices: (from, into) => call(IPC.mergeDevices, from, into),
   removeDevice: (id) => call(IPC.removeDevice, id),
   setDevicePerson: (id, personId) => call(IPC.setDevicePerson, id, personId),
   setMainImage: (id, mainImageId) => call(IPC.setMainImage, id, mainImageId),
   stackPhotos: (sourceIdsTopFirst) => call(IPC.stackPhotos, sourceIdsTopFirst),
   setPhotoStackMainImage: (sourceId) => call(IPC.setPhotoStackMainImage, sourceId),
-  setSourceKind: (id, kind) => call(IPC.setSourceKind, id, kind),
+  setSourceKind: (id, sourceKind) => call(IPC.setSourceKind, id, sourceKind),
   setImageDescription: (sourceId, imageDescription) => call(IPC.setImageDescription, sourceId, imageDescription),
   setFollows: (id, prevId) => call(IPC.setFollows, id, prevId),
   addTranscriptLine: (id, transcriptLine) => call(IPC.addTranscriptLine, id, transcriptLine),
@@ -172,8 +158,8 @@ const api: FeldspurApi = {
   },
   createDiaryEntry: (sourceId, frame) => call(IPC.createDiaryEntry, sourceId, frame),
   createDiaryEntryWithoutScan: (sessionId) => call(IPC.createDiaryEntryWithoutScan, sessionId),
-  setDiaryEntryKind: (diaryEntryId, kind, marginNoteOfDiaryEntryId) =>
-    call(IPC.setDiaryEntryKind, diaryEntryId, kind, marginNoteOfDiaryEntryId),
+  setDiaryEntryKind: (diaryEntryId, diaryEntryKind, marginNoteOfDiaryEntryId) =>
+    call(IPC.setDiaryEntryKind, diaryEntryId, diaryEntryKind, marginNoteOfDiaryEntryId),
   confirmDiaryEntryEnd: (diaryEntryId, isEndConfirmed) => call(IPC.confirmDiaryEntryEnd, diaryEntryId, isEndConfirmed),
   addDiaryEntryFrame: (diaryEntryId, sourceId, frame) => call(IPC.addDiaryEntryFrame, diaryEntryId, sourceId, frame),
   removeDiaryEntryFrame: (diaryEntryId, index) => call(IPC.removeDiaryEntryFrame, diaryEntryId, index),
@@ -186,7 +172,7 @@ const api: FeldspurApi = {
     call(IPC.setDiaryEntryTranscribed, diaryEntryId, isTranscribed),
   setContext: (key, on) => call(IPC.setContext, key, on),
   setContextDetails: (key, details) => call(IPC.setContextDetails, key, details),
-  moveContext: (key, position) => call(IPC.moveContext, key, position),
+  moveContext: (key, contextPosition) => call(IPC.moveContext, key, contextPosition),
   sortContextByPage: (sessionId) => call(IPC.sortContextByPage, sessionId),
   setDiaryEntryRefs: (diaryEntryId, refs) => call(IPC.setDiaryEntryRefs, diaryEntryId, refs),
   createContextText: (sessionId, input) => call(IPC.createContextText, sessionId, input),
@@ -289,3 +275,17 @@ const api: FeldspurApi = {
 };
 
 contextBridge.exposeInMainWorld("feldspur", api);
+
+/**
+ * A call to the main process, typed by its channel against the method of `FeldspurApi` that sends on it (as the handler
+ * in `apps/desktop/src/main/ipc/` is). The reply comes in an envelope (`IpcReply`); an error in it is thrown here. Only
+ * the text of an error survives `contextBridge`, so it travels packed inside it (`encodeWire`) and becomes a
+ * `FeldspurError` again in `apps/desktop/src/renderer/platform/bridge.ts`.
+ */
+async function call<C extends CallChannel>(channel: C, ...args: CallArgs<C>): Promise<CallReply<C>> {
+  // What arrives over IPC is untyped; the handler replied with the same `CallReply<C>` (`handle` in
+  // main/ipc/handle.ts).
+  const reply = (await ipcRenderer.invoke(channel, ...args)) as IpcReply<CallReply<C>>;
+  if (reply.ok) return reply.value;
+  throw new Error(encodeWire(reply.error));
+}

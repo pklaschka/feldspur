@@ -6,6 +6,9 @@ import { getItemSelector } from "./useItemFocus.ts";
 /** The item on the axis that Tab reaches, for a file that has no item of its own (no time yet). */
 const TAB_STOP_ITEM_SELECTOR = `[${ITEM_ID_ATTRIBUTE}][tabindex="0"]`;
 
+/** Any item on the axis. */
+const ITEM_SELECTOR = `[${ITEM_ID_ATTRIBUTE}]`;
+
 /**
  * The file the sidebar is about: the one the address names as selected (`?source=`), if the session holds it. A
  * selected diary entry (`?diaryEntry=`) opens no sidebar.
@@ -35,9 +38,6 @@ export function useInspectedFile(sessionView: SessionView) {
   };
   return { inspectedFile, closeInspector, closeInspectorOfRemovedFile };
 }
-
-/** Any item on the axis. */
-const ITEM_SELECTOR = `[${ITEM_ID_ATTRIBUTE}]`;
 
 /**
  * The item on the axis that takes the focus when the sidebar of a file that is gone closes: the one Tab reaches, or

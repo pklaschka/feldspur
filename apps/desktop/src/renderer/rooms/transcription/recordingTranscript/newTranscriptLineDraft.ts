@@ -6,9 +6,6 @@
 import type { NewTranscriptLineDraft } from "../store.ts";
 import { parseLeadingSpeaker, toOneParagraph } from "./transcriptLines.ts";
 
-/** The draft of a recording nobody has typed in yet. */
-export const EMPTY_NEW_TRANSCRIPT_LINE_DRAFT: NewTranscriptLineDraft = { speaker: "", text: "", atMediaMs: null };
-
 /** A line as `addTranscriptLine` takes it. */
 export interface NewTranscriptLine {
   /** The time mark, in ms from the start of the file. */
@@ -22,6 +19,9 @@ export interface MovedSpeaker {
   speaker: string;
   previousSpeaker: string;
 }
+
+/** The draft of a recording nobody has typed in yet. */
+export const EMPTY_NEW_TRANSCRIPT_LINE_DRAFT: NewTranscriptLineDraft = { speaker: "", text: "", atMediaMs: null };
 
 /**
  * The draft after its text was typed in. The time mark freezes with the first character (not at
@@ -118,10 +118,12 @@ export function getNewTranscriptLineDraftWithFailedTranscriptLine(
 }
 
 /** Whether the text of a line that could not be created still stands in the draft as it came back. */
-export const hasTextOfFailedTranscriptLine = (
+export function hasTextOfFailedTranscriptLine(
   newTranscriptLineDraft: NewTranscriptLineDraft,
   failedTranscriptLine: NewTranscriptLine,
-): boolean => getIndexOfFailedText(newTranscriptLineDraft, failedTranscriptLine) !== -1;
+): boolean {
+  return getIndexOfFailedText(newTranscriptLineDraft, failedTranscriptLine) !== -1;
+}
 
 /**
  * The draft after a line that could not be created was created after all (“Erneut versuchen”): its text, which had come
@@ -140,7 +142,6 @@ export function getNewTranscriptLineDraftWithoutFailedTranscriptLine(
 }
 
 /** Where the text of a failed line stands in the draft as words of its own; -1 when it does not. */
-const getIndexOfFailedText = (
-  newTranscriptLineDraft: NewTranscriptLineDraft,
-  failedTranscriptLine: NewTranscriptLine,
-) => ` ${newTranscriptLineDraft.text} `.indexOf(` ${failedTranscriptLine.text} `);
+function getIndexOfFailedText(newTranscriptLineDraft: NewTranscriptLineDraft, failedTranscriptLine: NewTranscriptLine) {
+  return ` ${newTranscriptLineDraft.text} `.indexOf(` ${failedTranscriptLine.text} `);
+}

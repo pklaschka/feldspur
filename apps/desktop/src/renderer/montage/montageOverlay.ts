@@ -205,12 +205,14 @@ function drawTileLabels(pen: OverlayPen, tiles: readonly OverlayMedia[]): void {
 }
 
 /** “V-01 Kamera Stativ · C0001.MP4 · 0:12:34” */
-const formatOverlayMedia = ({ label, fileName, atMediaMs }: OverlayMedia) =>
-  `${label} · ${fileName} · ${formatMediaPosition(atMediaMs)}`;
+function formatOverlayMedia({ label, fileName, atMediaMs }: OverlayMedia) {
+  return `${label} · ${fileName} · ${formatMediaPosition(atMediaMs)}`;
+}
 
 /** A position in a file as h:mm:ss: only seconds that have passed count, as on a running clock. */
-const formatMediaPosition = (atMediaMs: number) =>
-  formatHms(Math.floor(atMediaMs / SECOND_DURATION_MS) * SECOND_DURATION_MS);
+function formatMediaPosition(atMediaMs: number) {
+  return formatHms(Math.floor(atMediaMs / SECOND_DURATION_MS) * SECOND_DURATION_MS);
+}
 
 /**
  * The same without the device, “V-01 · C0001.MP4 · 0:12:34”, where there is little room: short label, file and

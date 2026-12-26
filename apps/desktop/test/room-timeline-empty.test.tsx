@@ -30,25 +30,6 @@ const NEW_DIARY_ENTRY_WITH_TIME: DiaryEntryView = {
   },
 };
 
-const getMain = () => document.querySelector("main")!;
-const getTaskPanel = () => getMain().querySelector('section[aria-label="Arbeitsbereich"]');
-const getTabNames = () =>
-  [...getTaskPanel()!.querySelectorAll('nav[aria-label="Aufgabe"] a')].map((tab) => tab.textContent);
-const getCurrentTabName = () =>
-  getTaskPanel()!.querySelector('nav[aria-label="Aufgabe"] a[aria-current="page"]')?.textContent;
-const getButton = (name: string) =>
-  [...getTaskPanel()!.querySelectorAll("button")].find((button) => button.textContent === name);
-const getDiaryEntryCard = () => getTaskPanel()!.querySelector("article");
-const getFieldOfCard = (label: string) => {
-  const fieldLabel = [...getDiaryEntryCard()!.querySelectorAll("label")].find((candidate) =>
-    candidate.textContent.startsWith(label),
-  )!;
-  return document.getElementById(fieldLabel.htmlFor) as HTMLInputElement;
-};
-
-const openEmptyRoom = (at: string = ROOM, calls: Partial<Platform> = {}) =>
-  openApp(at, PROJECT, { getSession: async () => EMPTY_VIEW, ...calls });
-
 describe("room “Zeitachse” of a session without files", () => {
   beforeEach(() => standInForPlayersAndWebAudio());
   afterEach(() => {
@@ -124,3 +105,37 @@ describe("room “Zeitachse” of a session without files", () => {
     expect(document.activeElement).toBe(getFieldOfCard("Notiert um"));
   });
 });
+
+function getTabNames() {
+  return [...getTaskPanel()!.querySelectorAll('nav[aria-label="Aufgabe"] a')].map((tab) => tab.textContent);
+}
+
+function getTaskPanel() {
+  return getMain().querySelector('section[aria-label="Arbeitsbereich"]');
+}
+
+function getMain() {
+  return document.querySelector("main")!;
+}
+
+function getCurrentTabName() {
+  return getTaskPanel()!.querySelector('nav[aria-label="Aufgabe"] a[aria-current="page"]')?.textContent;
+}
+function getButton(name: string) {
+  return [...getTaskPanel()!.querySelectorAll("button")].find((button) => button.textContent === name);
+}
+
+function getFieldOfCard(label: string) {
+  const fieldLabel = [...getDiaryEntryCard()!.querySelectorAll("label")].find((candidate) =>
+    candidate.textContent.startsWith(label),
+  )!;
+  return document.getElementById(fieldLabel.htmlFor) as HTMLInputElement;
+}
+
+function getDiaryEntryCard() {
+  return getTaskPanel()!.querySelector("article");
+}
+
+function openEmptyRoom(at: string = ROOM, calls: Partial<Platform> = {}) {
+  return openApp(at, PROJECT, { getSession: async () => EMPTY_VIEW, ...calls });
+}

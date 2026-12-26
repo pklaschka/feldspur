@@ -27,7 +27,6 @@ const COMMANDS = defineCommands("test/ui", {
 });
 
 let mounted: Awaited<ReturnType<typeof mount>> | undefined;
-const show = async (element: Parameters<typeof mount>[0]) => (mounted = await mount(element)).host;
 
 beforeEach(() => setLocale("de"));
 afterEach(() => {
@@ -183,3 +182,7 @@ describe("Sheet, note and badge", () => {
     expect(host.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
   });
 });
+
+async function show(element: Parameters<typeof mount>[0]) {
+  return (mounted = await mount(element)).host;
+}

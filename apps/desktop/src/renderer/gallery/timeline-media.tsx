@@ -13,6 +13,13 @@ const SILENT_RECORDING_DURATION_MS = toMilliseconds({ minutes: 23 });
 /** The fewest samples a player takes, so the silence stays small. */
 const SILENT_RECORDING_SAMPLE_RATE = 3000;
 
+/** The gallery's picture, in place of every photo. */
+const PICTURE_ADDRESS = new URL("./picture.svg", import.meta.url).href;
+/** The photos of the session: they show the picture, where a silent recording would show nothing. */
+const PHOTO_IDS = new Set(
+  SESSION_VIEW.sources.filter((source) => source.sourceKind === "photo").map((source) => source.id),
+);
+
 let silentRecordingAddress: string | null = null;
 
 /**
@@ -46,11 +53,6 @@ export function getSilentRecordingAddress(): string {
   silentRecordingAddress = `data:audio/wav;base64,${btoa(headerText)}${"gICA".repeat(groupCount)}`;
   return silentRecordingAddress;
 }
-
-/** The gallery's picture, in place of every photo. */
-const PICTURE_ADDRESS = new URL("./picture.svg", import.meta.url).href;
-/** The photos of the session: they show the picture, where a silent recording would show nothing. */
-const PHOTO_IDS = new Set(SESSION_VIEW.sources.filter((source) => source.kind === "photo").map((source) => source.id));
 
 /** Shows the state with photos that show a picture and recordings whose players can be moved. */
 export function withPicturesAndPlayableRecordings(render: () => ReactNode): () => ReactNode {

@@ -80,7 +80,7 @@ function TargetRecording({ source }: { source: SourceView }) {
         <Trans comment="Import dialog, label in front of the recording the transcript file is for">Für</Trans>
       </dt>
       <dd>
-        <b className={styles.recordingLabel} data-kind={source.kind}>
+        <b className={styles.recordingLabel} data-kind={source.sourceKind}>
           {source.label}
         </b>{" "}
         {source.fileName}{" "}

@@ -23,38 +23,6 @@ import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
 const TASK = `/session/${SESSION_ID}/timeline/decisions`;
 
-const getRoom = () => document.querySelector("main")!;
-const getList = () => getRoom().querySelector('section[aria-label="Punkte zu entscheiden"]')!;
-const getRows = () => [...getList().querySelectorAll("li[data-decision-point-id]")];
-const getRow = (decisionPointId: string) => getList().querySelector(`li[data-decision-point-id="${decisionPointId}"]`)!;
-const getInspector = () => getRoom().querySelector('aside[aria-label="Geöffneter Punkt"]');
-const getButton = (within: Element, text: string) =>
-  [...within.querySelectorAll("button")].find((button) => button.textContent.startsWith(text));
-const getChips = () => [...getList().querySelectorAll('[role="radiogroup"] label, fieldset label')];
-const getUncertainPlacementSourceIds = (sessionView: SessionView) =>
-  getDecisionPoints(sessionView)
-    .filter((decisionPoint) => decisionPoint.kind === "uncertain")
-    .map((decisionPoint) => decisionPoint.id);
-const openDecisionsTask = (search: string, sessionView: SessionView, calls: Partial<Platform> = {}) =>
-  openApp(`${TASK}${search}`, PROJECT, { getSession: async () => sessionView, ...calls });
-
-/** Lets a key go, as the browser reports it. */
-async function release(init: KeyboardEventInit): Promise<void> {
-  await act(async () => {
-    document.dispatchEvent(new KeyboardEvent("keyup", { bubbles: true, ...init }));
-    await settle();
-  });
-}
-
-/** A mouse click as the browser reports it: `detail` counts the clicks, a key press on a button gives 0. */
-async function clickWithMouse(element: Element | null | undefined): Promise<void> {
-  await act(async () => {
-    element!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
-    await settle();
-    await settle();
-  });
-}
-
 describe("task “Zu entscheiden”", () => {
   beforeEach(() => {
     standInForPlayersAndWebAudio();
@@ -442,7 +410,7 @@ describe("task “Zu entscheiden”", () => {
       withSyncedCamera({
         ...VIEW_TO_DECIDE,
         sources: VIEW_TO_DECIDE.sources.map((source) =>
-          sourceIds.includes(source.id) ? { ...source, status: "ok" } : source,
+          sourceIds.includes(source.id) ? { ...source, placementStatus: "ok" } : source,
         ),
       });
     const confirmPlacement = vi
@@ -514,3 +482,53 @@ describe("task “Zu entscheiden”", () => {
     });
   });
 });
+
+function getRows() {
+  return [...getList().querySelectorAll("li[data-decision-point-id]")];
+}
+
+function getList() {
+  return getRoom().querySelector('section[aria-label="Punkte zu entscheiden"]')!;
+}
+
+function getRoom() {
+  return document.querySelector("main")!;
+}
+
+function getRow(decisionPointId: string) {
+  return getList().querySelector(`li[data-decision-point-id="${decisionPointId}"]`)!;
+}
+function getInspector() {
+  return getRoom().querySelector('aside[aria-label="Geöffneter Punkt"]');
+}
+function getButton(within: Element, text: string) {
+  return [...within.querySelectorAll("button")].find((button) => button.textContent.startsWith(text));
+}
+function getChips() {
+  return [...getList().querySelectorAll('[role="radiogroup"] label, fieldset label')];
+}
+function getUncertainPlacementSourceIds(sessionView: SessionView) {
+  return getDecisionPoints(sessionView)
+    .filter((decisionPoint) => decisionPoint.kind === "uncertain")
+    .map((decisionPoint) => decisionPoint.id);
+}
+function openDecisionsTask(search: string, sessionView: SessionView, calls: Partial<Platform> = {}) {
+  return openApp(`${TASK}${search}`, PROJECT, { getSession: async () => sessionView, ...calls });
+}
+
+/** Lets a key go, as the browser reports it. */
+async function release(init: KeyboardEventInit): Promise<void> {
+  await act(async () => {
+    document.dispatchEvent(new KeyboardEvent("keyup", { bubbles: true, ...init }));
+    await settle();
+  });
+}
+
+/** A mouse click as the browser reports it: `detail` counts the clicks, a key press on a button gives 0. */
+async function clickWithMouse(element: Element | null | undefined): Promise<void> {
+  await act(async () => {
+    element!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
+    await settle();
+    await settle();
+  });
+}

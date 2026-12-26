@@ -88,24 +88,6 @@ export function ChangeLog() {
   );
 }
 
-/** Saves the whole log as CSV, asked where with the system's dialog, and says where it went. */
-function useChangeLogSaveMutation() {
-  const { t } = useLingui();
-  const platform = usePlatform();
-  return useMutation({
-    mutationFn: () => platform.exportChangeLog(),
-    // A cancelled file dialog returns null; then nothing was saved and nothing is said.
-    onSuccess: (savedPath) =>
-      savedPath &&
-      showToast({
-        text: t({
-          comment: "Message after the change log was saved; {savedPath}: path of the file",
-          message: `Gespeichert: ${savedPath}`,
-        }),
-      }),
-  });
-}
-
 /** The steps as a table: when, which session, what was done, and the changes, folded in the last column. */
 function ChangeLogTable(props: { steps: readonly ChangeLogStep[]; sessions: readonly ProjectSession[] }) {
   const { t } = useLingui();
@@ -222,5 +204,23 @@ function SessionNames(props: { sessionIds: readonly string[]; sessions: readonly
         )}
       </Fragment>
     );
+  });
+}
+
+/** Saves the whole log as CSV, asked where with the system's dialog, and says where it went. */
+function useChangeLogSaveMutation() {
+  const { t } = useLingui();
+  const platform = usePlatform();
+  return useMutation({
+    mutationFn: () => platform.exportChangeLog(),
+    // A cancelled file dialog returns null; then nothing was saved and nothing is said.
+    onSuccess: (savedPath) =>
+      savedPath &&
+      showToast({
+        text: t({
+          comment: "Message after the change log was saved; {savedPath}: path of the file",
+          message: `Gespeichert: ${savedPath}`,
+        }),
+      }),
   });
 }

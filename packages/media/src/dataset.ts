@@ -20,6 +20,106 @@ import { formatText, type MontageFormat } from "./layout.ts";
 import { toPresentPerson, type PresentPerson } from "./present-persons.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
 
+/** A person from the details: name, optionally with ORCID iD (only the 16 digits, without address). */
+export interface DatasetPerson {
+  name: string;
+  orcid?: string;
+}
+
+/**
+ * A contributor (= „Mitwirkende“): a person, optionally with the role in which they contributed. The role never is part
+ * of the name: the name identifies the person in the metadata, and only there does the role stand on its own.
+ */
+export interface DatasetContributor extends DatasetPerson {
+  /** The role in the researchers' own words, e.g. “Seminarleitung”; missing if none is entered. */
+  contributorRole?: string;
+}
+
+/** The license as entered: its text, and its address if it is a known one (`findLicenseUrl`). */
+export interface DatasetLicense {
+  name: string;
+  url: string | null;
+}
+
+/** A source as LIESMICH and metadata name it: without a path on one's own computer. */
+export interface DescribedSource {
+  id: Id;
+  label: string;
+  sourceKind: SourceKind;
+  fileName: string;
+  sha256: string;
+  device: string | null;
+  person: string | null;
+  /** Start and end on the timeline as UTC (ISO 8601); null without a position, end only for ranges. */
+  start: string | null;
+  end: string | null;
+  sizeBytes: number;
+  /**
+   * Path of the copy in the session's export folder (`Originale/…`, issue #208); null if the original was not copied
+   * along.
+   */
+  copy: string | null;
+}
+
+/** A device with the sources that come from it. */
+export interface DescribedDevice {
+  id: Id;
+  label: string;
+  person: string | null;
+  sources: Id[];
+}
+
+/** The shared description of an export: details, the session's key figures and files in the folder. */
+export interface ExportDescription {
+  /** Name of the dataset: the entered title, otherwise session and date. */
+  title: string;
+  /** Was the title entered (in the project or in the session)? */
+  titleEntered: boolean;
+  /** Creators; without an entry the researchers on the devices. */
+  creators: DatasetPerson[];
+  creatorsEntered: boolean;
+  contributors: DatasetContributor[];
+  /** The people entered as present in the field (= „Forschende im Feld“); empty: nobody entered. */
+  presentPersons: PresentPerson[];
+  description: string | null;
+  keywords: string[];
+  license: DatasetLicense | null;
+  access: string | null;
+  partOf: string | null;
+  session: {
+    title: string;
+    date: string;
+    place: string;
+    timeZone: string;
+    montageId: string;
+    montageModeLabel: string;
+  };
+  /** Start and end of the montage as UTC (ISO 8601); null if nothing lies on the timeline. */
+  start: string | null;
+  end: string | null;
+  devices: DescribedDevice[];
+  sources: DescribedSource[];
+  /** Files in the folder with their purpose, in the order they were written. */
+  files: { name: string; role: string }[];
+  /** The entered details as pairs “field: value” for the LIESMICH; prefilled values are not included. */
+  entered: [label: string, value: string][];
+}
+
+/** What `getExportDescription` needs besides the session transcript. */
+export interface DescribeOptions {
+  /** Dataset details, already merged (`mergeDataset`). */
+  dataset?: DatasetInfo;
+  /** People of the project, to assign devices to their researchers. */
+  persons?: readonly Person[];
+  /** People entered as present in the field at the session (= „Forschende im Feld“, `getPresentPersons`). */
+  presentPersons?: readonly Person[];
+  /** Files of the export in the folder, in the order they were written. */
+  files: string[];
+  format?: MontageFormat;
+  /** Copies of the originals in the folder per source (issue #208). */
+  copies?: ReadonlyMap<Id, string>;
+}
+
 /** File name of the LIESMICH in the session's export folder. */
 export const README_NAME = "LIESMICH.html";
 /** Checksum list in the folder (issue #204). */
@@ -37,6 +137,114 @@ export const DATASET_FIELDS: readonly { key: keyof DatasetInfo; label: string }[
   { key: "license", label: "Lizenz" },
   { key: "access", label: "Zugang" },
   { key: "partOf", label: "Gehört zu" },
+];
+
+/** Key in `project_meta` under which the project's details are stored as JSON. */
+const PROJECT_KEY = "dataset";
+
+/**
+ * Stands between a contributor and their role in the stored text. No stored name holds a tab: `formatPeople` turns
+ * every whitespace into a space, and migration 32 of the project file did so for older files.
+ */
+const CONTRIBUTOR_ROLE_SEPARATOR = "\t";
+
+/** ORCID iD with or without address; an “ORCID” or “ORCID iD:” in front belongs to it and not to the name. */
+const ORCID_RE = /(?:\bORCID(?:\s+iD)?\s*:?\s*)?(?:https?:\/\/orcid\.org\/)?(\d{4}-\d{4}-\d{4}-\d{3}[\dX])/i;
+
+/**
+ * Known licences: short name (as typed), address and full German name. Case does not matter. The names are those of the
+ * German licence texts (`<address>legalcode.de`, “Creative Commons … Public License”): since 4.0 it is “Share Alike”
+ * there, no longer “Weitergabe unter gleichen Bedingungen”. Compared with those texts on 25 December 2026.
+ */
+const LICENSES: { pattern: RegExp; url: string; fullName: string }[] = [
+  {
+    pattern: /^cc[\s-]*by[\s-]*4\.0$/i,
+    url: "https://creativecommons.org/licenses/by/4.0/",
+    fullName: "Creative Commons Namensnennung 4.0 International",
+  },
+  {
+    pattern: /^cc[\s-]*by[\s-]*sa[\s-]*4\.0$/i,
+    url: "https://creativecommons.org/licenses/by-sa/4.0/",
+    fullName: "Creative Commons Namensnennung – Share Alike 4.0 International",
+  },
+  {
+    pattern: /^cc[\s-]*by[\s-]*nc[\s-]*4\.0$/i,
+    url: "https://creativecommons.org/licenses/by-nc/4.0/",
+    fullName: "Creative Commons Namensnennung – Nicht kommerziell 4.0 International",
+  },
+  {
+    pattern: /^cc[\s-]*by[\s-]*nc[\s-]*sa[\s-]*4\.0$/i,
+    url: "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    fullName: "Creative Commons Namensnennung – Nicht kommerziell – Share Alike 4.0 International",
+  },
+  {
+    pattern: /^cc[\s-]*by[\s-]*nd[\s-]*4\.0$/i,
+    url: "https://creativecommons.org/licenses/by-nd/4.0/",
+    fullName: "Creative Commons Namensnennung – Keine Bearbeitungen 4.0 International",
+  },
+  {
+    pattern: /^cc[\s-]*by[\s-]*nc[\s-]*nd[\s-]*4\.0$/i,
+    url: "https://creativecommons.org/licenses/by-nc-nd/4.0/",
+    fullName: "Creative Commons Namensnennung – Nicht kommerziell – Keine Bearbeitungen 4.0 International",
+  },
+  {
+    pattern: /^cc0(?:[\s-]*1\.0)?$/i,
+    url: "https://creativecommons.org/publicdomain/zero/1.0/",
+    fullName: "Creative Commons CC0 1.0 Universell",
+  },
+];
+
+/** Suggestions for the field “Lizenz” (licence) (without preselection). */
+export const LICENSE_SUGGESTIONS = [
+  "CC BY 4.0",
+  "CC BY-SA 4.0",
+  "CC BY-NC 4.0",
+  "CC BY-NC-SA 4.0",
+  "CC BY-NC-ND 4.0",
+  "CC0 1.0",
+  "Alle Rechte vorbehalten",
+];
+
+/**
+ * Suggestions for the field “Zugang” (access), without preselection and with the most restrictive first: with sensitive
+ * data nothing should sound “open” unless someone enters it that way.
+ */
+export const ACCESS_SUGGESTIONS = [
+  "Nur für das Projektteam",
+  "Auf Anfrage bei den Urheber*innen",
+  "Gesperrt bis …",
+  "Offen zugänglich",
+];
+
+/** What a file of the export is for, recognized by the end of its name. Order matters: specific before general. */
+const FILE_ROLE: [RegExp, string][] = [
+  [/\.mp4$/, "Montagevideo: die Aufnahmen aller Geräte auf einer Zeitachse, mit Uhrzeit, Herkunft und Montage-ID"],
+  [/^LIESMICH\.html$/, "LIESMICH: diese Datei"],
+  [/\.html$/, "Viewer: Einsatztranskript und Montagevideo zusammen im Browser ansehen"],
+  [/_Variablen\.xlsx$/, "Dokumentvariablen für MAXQDA: die Angaben zum Einsatz"],
+  [/_Begleitprotokoll\.csv$/, "Begleitprotokoll: Herkunft, Prüfsumme und Zeitbeleg jeder Datei"],
+  [
+    /_Aenderungsprotokoll\.csv$/,
+    "Änderungsprotokoll: jede Änderung an diesem Einsatz mit Zeit und den Werten vorher und nachher; ein technisches Protokoll mit den Feldnamen der Projektdatei",
+  ],
+  [/^manifest-sha256\.txt$/, "Prüfsummenliste: SHA-256 jeder anderen Datei im Ordner, prüfbar mit sha256sum -c"],
+  [
+    /^ro-crate-metadata\.json$/,
+    "Metadaten (RO-Crate): dieselbe Beschreibung maschinenlesbar, für Archive und Repositorien",
+  ],
+  [/^Originale\//, "Kopie einer Originaldatei, Kurzzeichen wie im Begleitprotokoll"],
+  [
+    /^[^/]+\.feldspur$/,
+    "Projektdatei: Arbeitsstand in Feldspur zum Zeitpunkt der Ausgabe; enthält Pfade des Rechners, auf dem sie entstand",
+  ],
+  [
+    /_Resolve\.fcpxml$/,
+    "Schnittliste für DaVinci Resolve: dieselbe Montage ohne Einblendungen; enthält Pfade des Rechners, auf dem sie entstand",
+  ],
+  [
+    /\.docx$/,
+    "Einsatztranskript: Mitschrift, Tagebuch und Fotos in zeitlicher Folge, als f4-Transkript mit Zeitmarken zum Montagevideo",
+  ],
 ];
 
 /** Details without surrounding whitespace and without empty fields. */
@@ -65,9 +273,6 @@ export function getDatasetLines(dataset: DatasetInfo): [string, string][] {
   });
 }
 
-/** Key in `project_meta` under which the project's details are stored as JSON. */
-const PROJECT_KEY = "dataset";
-
 /** Dataset details for the whole project; empty without a (valid) entry. */
 export function getProjectDataset(store: ProjectStore): DatasetInfo {
   const raw = store.getMeta(PROJECT_KEY);
@@ -94,30 +299,6 @@ export function getSessionDataset(store: ProjectStore, sessionId: Id): DatasetIn
 export function mergeDataset(project: DatasetInfo | null | undefined, session: DatasetInfo | null | undefined) {
   return { ...cleanDataset(project), ...cleanDataset(session) };
 }
-
-/** A person from the details: name, optionally with ORCID iD (only the 16 digits, without address). */
-export interface DatasetPerson {
-  name: string;
-  orcid?: string;
-}
-
-/**
- * A contributor (= „Mitwirkende“): a person, optionally with the role in which they contributed. The role never is part
- * of the name: the name identifies the person in the metadata, and only there does the role stand on its own.
- */
-export interface DatasetContributor extends DatasetPerson {
-  /** The role in the researchers' own words, e.g. “Seminarleitung”; missing if none is entered. */
-  contributorRole?: string;
-}
-
-/**
- * Stands between a contributor and their role in the stored text. No stored name holds a tab: `formatPeople` turns
- * every whitespace into a space, and migration 32 of the project file did so for older files.
- */
-const CONTRIBUTOR_ROLE_SEPARATOR = "\t";
-
-/** ORCID iD with or without address; an “ORCID” or “ORCID iD:” in front belongs to it and not to the name. */
-const ORCID_RE = /(?:\bORCID(?:\s+iD)?\s*:?\s*)?(?:https?:\/\/orcid\.org\/)?(\d{4}-\d{4}-\d{4}-\d{3}[\dX])/i;
 
 /**
  * People one per line; an ORCID iD anywhere in the line is recognized and taken out of the name, together with the
@@ -223,77 +404,6 @@ export function toKeywordList(text: string | undefined): string[] {
   ];
 }
 
-/**
- * Known licences: short name (as typed), address and full German name. Case does not matter. The names are those of the
- * German licence texts (`<address>legalcode.de`, “Creative Commons … Public License”): since 4.0 it is “Share Alike”
- * there, no longer “Weitergabe unter gleichen Bedingungen”. Compared with those texts on 25 December 2026.
- */
-const LICENSES: { pattern: RegExp; url: string; fullName: string }[] = [
-  {
-    pattern: /^cc[\s-]*by[\s-]*4\.0$/i,
-    url: "https://creativecommons.org/licenses/by/4.0/",
-    fullName: "Creative Commons Namensnennung 4.0 International",
-  },
-  {
-    pattern: /^cc[\s-]*by[\s-]*sa[\s-]*4\.0$/i,
-    url: "https://creativecommons.org/licenses/by-sa/4.0/",
-    fullName: "Creative Commons Namensnennung – Share Alike 4.0 International",
-  },
-  {
-    pattern: /^cc[\s-]*by[\s-]*nc[\s-]*4\.0$/i,
-    url: "https://creativecommons.org/licenses/by-nc/4.0/",
-    fullName: "Creative Commons Namensnennung – Nicht kommerziell 4.0 International",
-  },
-  {
-    pattern: /^cc[\s-]*by[\s-]*nc[\s-]*sa[\s-]*4\.0$/i,
-    url: "https://creativecommons.org/licenses/by-nc-sa/4.0/",
-    fullName: "Creative Commons Namensnennung – Nicht kommerziell – Share Alike 4.0 International",
-  },
-  {
-    pattern: /^cc[\s-]*by[\s-]*nd[\s-]*4\.0$/i,
-    url: "https://creativecommons.org/licenses/by-nd/4.0/",
-    fullName: "Creative Commons Namensnennung – Keine Bearbeitungen 4.0 International",
-  },
-  {
-    pattern: /^cc[\s-]*by[\s-]*nc[\s-]*nd[\s-]*4\.0$/i,
-    url: "https://creativecommons.org/licenses/by-nc-nd/4.0/",
-    fullName: "Creative Commons Namensnennung – Nicht kommerziell – Keine Bearbeitungen 4.0 International",
-  },
-  {
-    pattern: /^cc0(?:[\s-]*1\.0)?$/i,
-    url: "https://creativecommons.org/publicdomain/zero/1.0/",
-    fullName: "Creative Commons CC0 1.0 Universell",
-  },
-];
-
-/** The license as entered: its text, and its address if it is a known one (`findLicenseUrl`). */
-export interface DatasetLicense {
-  name: string;
-  url: string | null;
-}
-
-/** Suggestions for the field “Lizenz” (licence) (without preselection). */
-export const LICENSE_SUGGESTIONS = [
-  "CC BY 4.0",
-  "CC BY-SA 4.0",
-  "CC BY-NC 4.0",
-  "CC BY-NC-SA 4.0",
-  "CC BY-NC-ND 4.0",
-  "CC0 1.0",
-  "Alle Rechte vorbehalten",
-];
-
-/**
- * Suggestions for the field “Zugang” (access), without preselection and with the most restrictive first: with sensitive
- * data nothing should sound “open” unless someone enters it that way.
- */
-export const ACCESS_SUGGESTIONS = [
-  "Nur für das Projektteam",
-  "Auf Anfrage bei den Urheber*innen",
-  "Gesperrt bis …",
-  "Offen zugänglich",
-];
-
 /** Address of the licence: an entered address itself or that of a known licence; otherwise null. */
 export function findLicenseUrl(text: string | undefined): string | null {
   const trimmed = (text ?? "").trim();
@@ -302,39 +412,9 @@ export function findLicenseUrl(text: string | undefined): string | null {
 }
 
 /** What a known licence is called in full, by its address (`findLicenseUrl`); null for every other one. */
-export const findLicenseDescription = (licenseUrl: string | null): string | null =>
-  LICENSES.find(({ url }) => url === licenseUrl)?.fullName ?? null;
-
-/** What a file of the export is for, recognized by the end of its name. Order matters: specific before general. */
-const FILE_ROLE: [RegExp, string][] = [
-  [/\.mp4$/, "Montagevideo: die Aufnahmen aller Geräte auf einer Zeitachse, mit Uhrzeit, Herkunft und Montage-ID"],
-  [/^LIESMICH\.html$/, "LIESMICH: diese Datei"],
-  [/\.html$/, "Viewer: Einsatztranskript und Montagevideo zusammen im Browser ansehen"],
-  [/_Variablen\.xlsx$/, "Dokumentvariablen für MAXQDA: die Angaben zum Einsatz"],
-  [/_Begleitprotokoll\.csv$/, "Begleitprotokoll: Herkunft, Prüfsumme und Zeitbeleg jeder Datei"],
-  [
-    /_Aenderungsprotokoll\.csv$/,
-    "Änderungsprotokoll: jede Änderung an diesem Einsatz mit Zeit und den Werten vorher und nachher; ein technisches Protokoll mit den Feldnamen der Projektdatei",
-  ],
-  [/^manifest-sha256\.txt$/, "Prüfsummenliste: SHA-256 jeder anderen Datei im Ordner, prüfbar mit sha256sum -c"],
-  [
-    /^ro-crate-metadata\.json$/,
-    "Metadaten (RO-Crate): dieselbe Beschreibung maschinenlesbar, für Archive und Repositorien",
-  ],
-  [/^Originale\//, "Kopie einer Originaldatei, Kurzzeichen wie im Begleitprotokoll"],
-  [
-    /^[^/]+\.feldspur$/,
-    "Projektdatei: Arbeitsstand in Feldspur zum Zeitpunkt der Ausgabe; enthält Pfade des Rechners, auf dem sie entstand",
-  ],
-  [
-    /_Resolve\.fcpxml$/,
-    "Schnittliste für DaVinci Resolve: dieselbe Montage ohne Einblendungen; enthält Pfade des Rechners, auf dem sie entstand",
-  ],
-  [
-    /\.docx$/,
-    "Einsatztranskript: Mitschrift, Tagebuch und Fotos in zeitlicher Folge, als f4-Transkript mit Zeitmarken zum Montagevideo",
-  ],
-];
+export function findLicenseDescription(licenseUrl: string | null): string | null {
+  return LICENSES.find(({ url }) => url === licenseUrl)?.fullName ?? null;
+}
 
 /**
  * What the file `name` is for; empty if Feldspur does not know it.
@@ -345,85 +425,6 @@ const FILE_ROLE: [RegExp, string][] = [
 export function getFileRole(name: string, format: MontageFormat | undefined): string {
   const text = FILE_ROLE.find(([pattern]) => pattern.test(name))?.[1] ?? "";
   return format && name.endsWith(".mp4") ? `${text} (${formatText(format)})` : text;
-}
-
-/** A source as LIESMICH and metadata name it: without a path on one's own computer. */
-export interface DescribedSource {
-  id: Id;
-  label: string;
-  kind: SourceKind;
-  fileName: string;
-  sha256: string;
-  device: string | null;
-  person: string | null;
-  /** Start and end on the timeline as UTC (ISO 8601); null without a position, end only for ranges. */
-  start: string | null;
-  end: string | null;
-  sizeBytes: number;
-  /**
-   * Path of the copy in the session's export folder (`Originale/…`, issue #208); null if the original was not copied
-   * along.
-   */
-  copy: string | null;
-}
-
-/** A device with the sources that come from it. */
-export interface DescribedDevice {
-  id: Id;
-  label: string;
-  person: string | null;
-  sources: Id[];
-}
-
-/** The shared description of an export: details, the session's key figures and files in the folder. */
-export interface ExportDescription {
-  /** Name of the dataset: the entered title, otherwise session and date. */
-  title: string;
-  /** Was the title entered (in the project or in the session)? */
-  titleEntered: boolean;
-  /** Creators; without an entry the researchers on the devices. */
-  creators: DatasetPerson[];
-  creatorsEntered: boolean;
-  contributors: DatasetContributor[];
-  /** The people entered as present in the field (= „Forschende im Feld“); empty: nobody entered. */
-  presentPersons: PresentPerson[];
-  description: string | null;
-  keywords: string[];
-  license: DatasetLicense | null;
-  access: string | null;
-  partOf: string | null;
-  session: {
-    title: string;
-    date: string;
-    place: string;
-    timeZone: string;
-    montageId: string;
-    montageModeLabel: string;
-  };
-  /** Start and end of the montage as UTC (ISO 8601); null if nothing lies on the timeline. */
-  start: string | null;
-  end: string | null;
-  devices: DescribedDevice[];
-  sources: DescribedSource[];
-  /** Files in the folder with their purpose, in the order they were written. */
-  files: { name: string; role: string }[];
-  /** The entered details as pairs “field: value” for the LIESMICH; prefilled values are not included. */
-  entered: [label: string, value: string][];
-}
-
-/** What `getExportDescription` needs besides the session transcript. */
-export interface DescribeOptions {
-  /** Dataset details, already merged (`mergeDataset`). */
-  dataset?: DatasetInfo;
-  /** People of the project, to assign devices to their researchers. */
-  persons?: readonly Person[];
-  /** People entered as present in the field at the session (= „Forschende im Feld“, `getPresentPersons`). */
-  presentPersons?: readonly Person[];
-  /** Files of the export in the folder, in the order they were written. */
-  files: string[];
-  format?: MontageFormat;
-  /** Copies of the originals in the folder per source (issue #208). */
-  copies?: ReadonlyMap<Id, string>;
 }
 
 /** The description of an export: the one data object for LIESMICH and metadata. */
@@ -455,7 +456,7 @@ export function getExportDescription(
       return {
         id: source.id,
         label: source.label,
-        kind: source.kind,
+        sourceKind: source.sourceKind,
         fileName: source.fileName,
         sha256: source.sha256,
         device: source.deviceId ? (devices.get(source.deviceId)?.label ?? null) : null,
@@ -512,12 +513,6 @@ export function getExportDescription(
   };
 }
 
-/** A person with what is known besides the name in one pair of parentheses: “Jo Muster (Seminarleitung, ORCID …)”. */
-function formatContributorWithAdditions({ name, orcid, contributorRole }: DatasetContributor): string {
-  const additions = [contributorRole, orcid && `ORCID ${orcid}`].filter(Boolean);
-  return additions.length ? `${name} (${additions.join(", ")})` : name;
-}
-
 /** The stored text of the contributors for reading; lines without a role stay as entered. */
 function formatContributorsForReadme(contributorsText: string): string {
   return contributorsText
@@ -529,12 +524,19 @@ function formatContributorsForReadme(contributorsText: string): string {
     .join("\n");
 }
 
+/** A person with what is known besides the name in one pair of parentheses: “Jo Muster (Seminarleitung, ORCID …)”. */
+function formatContributorWithAdditions({ name, orcid, contributorRole }: DatasetContributor): string {
+  const additions = [contributorRole, orcid && `ORCID ${orcid}`].filter(Boolean);
+  return additions.length ? `${name} (${additions.join(", ")})` : name;
+}
+
 /** "2026-09-14" → "14.09.2026"; a date that is not a calendar date (older project files) stays as it is. */
-const formatGermanDate = (plainDateString: string) =>
-  isPlainDateString(plainDateString)
+function formatGermanDate(plainDateString: string) {
+  return isPlainDateString(plainDateString)
     ? Temporal.PlainDate.from(plainDateString).toLocaleString("de-DE", {
         day: "2-digit",
         month: "2-digit",
         year: "numeric",
       })
     : plainDateString;
+}

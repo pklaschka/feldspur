@@ -6,27 +6,6 @@
 import type { DiaryEntryView, SessionView, SourceView, TranscriptLineView } from "../../../../shared/api.ts";
 import { isRecording } from "../../../files/index.ts";
 
-/** A line written to another recording that runs at the same time, at its point in the open recording. */
-interface ExternalTranscriptLine {
-  kind: "externalTranscriptLine";
-  key: string;
-  /** The point in the open recording, in ms from the start of its file. */
-  atMediaMs: number;
-  /** The other recording. */
-  source: SourceView;
-  transcriptLine: TranscriptLineView;
-}
-
-/** Another recording begins while the open one runs, whether it has lines or not. */
-interface RecordingStart {
-  kind: "recordingStart";
-  key: string;
-  /** The point in the open recording, in ms from the start of its file. */
-  atMediaMs: number;
-  /** The recording that begins. */
-  source: SourceView;
-}
-
 /** Something of another track, at its point in the open recording. Read only; each leads to where it comes from. */
 export type ExternalTranscriptItem =
   | ExternalTranscriptLine
@@ -50,6 +29,39 @@ export type TranscriptListItem =
     }
   | { kind: "externalTranscriptItem"; key: string; atMediaMs: number; externalTranscriptItem: ExternalTranscriptItem };
 
+/** A line written to another recording that runs at the same time, at its point in the open recording. */
+interface ExternalTranscriptLine {
+  kind: "externalTranscriptLine";
+  key: string;
+  /** The point in the open recording, in ms from the start of its file. */
+  atMediaMs: number;
+  /** The other recording. */
+  source: SourceView;
+  transcriptLine: TranscriptLineView;
+}
+
+/** Another recording begins while the open one runs, whether it has lines or not. */
+interface RecordingStart {
+  kind: "recordingStart";
+  key: string;
+  /** The point in the open recording, in ms from the start of its file. */
+  atMediaMs: number;
+  /** The recording that begins. */
+  source: SourceView;
+}
+
+/**
+ * Which of two rows at the very same point stands first: a recording that begins, diary and photos, then lines of
+ * other tracks, own lines last.
+ */
+const SAME_TIME_RANKS = {
+  recordingStart: 0,
+  diaryEntry: 1,
+  photo: 1,
+  externalTranscriptLine: 2,
+  ownTranscriptLine: 3,
+} as const satisfies Record<string, number>;
+
 /**
  * What stands in other tracks during a recording: the starts of other recordings, their lines, photos and diary entries
  * with a time of day inside the recording's time on the time axis, by time.
@@ -71,7 +83,7 @@ export function getExternalTranscriptItems(
     ...getExternalTranscriptLines(sessionView, source, startPlainDateTimeMs, isDuringRecording),
   ];
   for (const photo of sessionView.sources) {
-    if (photo.kind !== "photo" || photo.mainImageId !== null || !isDuringRecording(photo.startPlainDateTimeMs))
+    if (photo.sourceKind !== "photo" || photo.mainImageId !== null || !isDuringRecording(photo.startPlainDateTimeMs))
       continue;
     const atMediaMs = photo.startPlainDateTimeMs - startPlainDateTimeMs;
     externalTranscriptItems.push({ kind: "photo", key: `photo:${photo.id}`, atMediaMs, source: photo });
@@ -218,21 +230,10 @@ function getExternalTranscriptLines(
   return externalTranscriptLines;
 }
 
-/**
- * Which of two rows at the very same point stands first: a recording that begins, diary and photos, then lines of
- * other tracks, own lines last.
- */
-const SAME_TIME_RANKS = {
-  recordingStart: 0,
-  diaryEntry: 1,
-  photo: 1,
-  externalTranscriptLine: 2,
-  ownTranscriptLine: 3,
-} as const satisfies Record<string, number>;
-
-const getSameTimeRank = (transcriptListItem: TranscriptListItem) =>
-  SAME_TIME_RANKS[
+function getSameTimeRank(transcriptListItem: TranscriptListItem) {
+  return SAME_TIME_RANKS[
     transcriptListItem.kind === "ownTranscriptLine"
       ? "ownTranscriptLine"
       : transcriptListItem.externalTranscriptItem.kind
   ];
+}

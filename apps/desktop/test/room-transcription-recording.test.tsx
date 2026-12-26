@@ -23,7 +23,7 @@ const V2_START_PLAIN_DATE_TIME_MS = getSessionPlainDateTimeMs(10, 33) + 12_000;
 const V2_DURATION_MS = 1_144_000;
 
 const VOLUME: VolumeView = {
-  volumeSetting: { volumeMode: "auto", manualGainDb: 0, isCompressed: false },
+  volumeSetting: { volumeMode: "auto", volumeManualGainDb: 0, isVolumeCompressed: false },
   volumeLevelDb: -26,
   isVolumeLevelMeasured: true,
   appliedGainDb: 6,
@@ -33,16 +33,6 @@ const VIEW_WITH_VOLUME: SessionView = {
   ...TRANSCRIPTION_VIEW,
   sources: TRANSCRIPTION_VIEW.sources.map((source) => (source.id === "v2" ? { ...source, volume: VOLUME } : source)),
 };
-
-const getPane = () => document.querySelector<HTMLElement>("main section section")!;
-const getMedium = () => getPane().querySelector<HTMLMediaElement>("video, audio")!;
-const getButton = (text: string) =>
-  [...getPane().querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent.includes(text))!;
-const getWaveform = () => getPane().querySelector<HTMLElement>('[role="slider"]')!;
-const getAudioSourceSelect = () => getPane().querySelector<HTMLSelectElement>("select")!;
-const getQuietPartsSwitch = () => getPane().querySelector<HTMLInputElement>('input[role="switch"]')!;
-const getMinimap = () => document.querySelector<HTMLElement>('main [role="slider"]')!;
-const getPositionMediaMs = () => Math.round(getMedium().currentTime * 1000);
 
 const getWaveformPeaks = vi.fn<Platform["getWaveformPeaks"]>(
   async (_sourceId, fromMediaMs, toMediaMs, bucketCount) => ({
@@ -54,24 +44,6 @@ const getWaveformPeaks = vi.fn<Platform["getWaveformPeaks"]>(
     rms: new Float32Array(bucketCount),
   }),
 );
-
-const openRoom = (search: string, calls: Partial<Platform> = {}, sessionView: SessionView = TRANSCRIPTION_VIEW) =>
-  openApp(`${ROOM}?${search}`, PROJECT, { getSession: async () => sessionView, getWaveformPeaks, ...calls });
-
-const pressKey = (key: string, more: KeyboardEventInit = {}) => press({ key, code: key, ...more });
-
-/** Presses the pointer on the waveform at a fraction of its width (it is 300 px wide in these tests). */
-async function pressPointerOnWaveform(eventType: string, waveformFraction: number, target: Element = getWaveform()) {
-  const waveform = getWaveform();
-  waveform.getBoundingClientRect = () => new DOMRect(0, 0, 300, 72);
-  waveform.setPointerCapture = () => {};
-  for (const part of waveform.querySelectorAll<HTMLElement>("*"))
-    part.getBoundingClientRect = () => new DOMRect(0, 72, 300, 4);
-  await fire(
-    target,
-    new PointerEvent(eventType, { clientX: waveformFraction * 300, button: 0, pointerId: 1, bubbles: true }),
-  );
-}
 
 describe("room “Transkription”: playback column", () => {
   let players: ReturnType<typeof standInForPlayersAndWebAudio>;
@@ -334,7 +306,10 @@ describe("room “Transkription”: playback column", () => {
       await openRoom("source=v2", { setVolumeSetting }, VIEW_WITH_VOLUME);
       expect(getQuietPartsSwitch().checked).toBe(false);
       await click(getQuietPartsSwitch());
-      expect(setVolumeSetting).toHaveBeenCalledExactlyOnceWith("v2", { ...VOLUME.volumeSetting, isCompressed: true });
+      expect(setVolumeSetting).toHaveBeenCalledExactlyOnceWith("v2", {
+        ...VOLUME.volumeSetting,
+        isVolumeCompressed: true,
+      });
     });
 
     it("is greyed out for a recording without a volume setting", async () => {
@@ -406,3 +381,55 @@ describe("room “Transkription”: playback column", () => {
     });
   });
 });
+
+function getButton(text: string) {
+  return [...getPane().querySelectorAll<HTMLButtonElement>("button")].find((button) =>
+    button.textContent.includes(text),
+  )!;
+}
+
+function getPane() {
+  return document.querySelector<HTMLElement>("main section section")!;
+}
+
+function getAudioSourceSelect() {
+  return getPane().querySelector<HTMLSelectElement>("select")!;
+}
+function getQuietPartsSwitch() {
+  return getPane().querySelector<HTMLInputElement>('input[role="switch"]')!;
+}
+function getMinimap() {
+  return document.querySelector<HTMLElement>('main [role="slider"]')!;
+}
+function getPositionMediaMs() {
+  return Math.round(getMedium().currentTime * 1000);
+}
+
+function getMedium() {
+  return getPane().querySelector<HTMLMediaElement>("video, audio")!;
+}
+
+function openRoom(search: string, calls: Partial<Platform> = {}, sessionView: SessionView = TRANSCRIPTION_VIEW) {
+  return openApp(`${ROOM}?${search}`, PROJECT, { getSession: async () => sessionView, getWaveformPeaks, ...calls });
+}
+
+function pressKey(key: string, more: KeyboardEventInit = {}) {
+  return press({ key, code: key, ...more });
+}
+
+/** Presses the pointer on the waveform at a fraction of its width (it is 300 px wide in these tests). */
+async function pressPointerOnWaveform(eventType: string, waveformFraction: number, target: Element = getWaveform()) {
+  const waveform = getWaveform();
+  waveform.getBoundingClientRect = () => new DOMRect(0, 0, 300, 72);
+  waveform.setPointerCapture = () => {};
+  for (const part of waveform.querySelectorAll<HTMLElement>("*"))
+    part.getBoundingClientRect = () => new DOMRect(0, 72, 300, 4);
+  await fire(
+    target,
+    new PointerEvent(eventType, { clientX: waveformFraction * 300, button: 0, pointerId: 1, bubbles: true }),
+  );
+}
+
+function getWaveform() {
+  return getPane().querySelector<HTMLElement>('[role="slider"]')!;
+}

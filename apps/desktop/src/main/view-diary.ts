@@ -79,10 +79,10 @@ export function getContextViews(basis: SessionViewBasis, diaryEntryViews: readon
     contextPosition: labelledItem.item.contextPosition,
     diaryEntryId: labelledItem.diaryEntry?.id ?? null,
     sourceId: labelledItem.source?.id ?? null,
-    kind: labelledItem.kind,
+    sourceKind: labelledItem.sourceKind,
     title: labelledItem.title,
     personName: labelledItem.person,
-    diaryMode: labelledItem.diaryMode,
+    contextMode: labelledItem.contextMode,
     text: labelledItem.text,
     textEditable: !!labelledItem.diaryEntry,
     made: labelledItem.made,
@@ -128,8 +128,9 @@ function getDiaryEntryNumbersOnScan(
 }
 
 /** The scan an entry begins on (for a further image of a page the scan of that page); `null` without a scan. */
-const findScanIdOfDiaryEntry = (basis: SessionViewBasis, { frames: [firstFrame] }: DiaryEntry): Id | null =>
-  firstFrame ? getMainSourceId(basis, firstFrame.sourceId) : null;
+function findScanIdOfDiaryEntry(basis: SessionViewBasis, { frames: [firstFrame] }: DiaryEntry): Id | null {
+  return firstFrame ? getMainSourceId(basis, firstFrame.sourceId) : null;
+}
 
 /**
  * An entry as the view shows it.
@@ -147,12 +148,12 @@ function getDiaryEntryView(
   marginNoteIds: string[],
 ): DiaryEntryView {
   const { resolvedTimeline } = basis;
-  const diaryPlacement = resolvedTimeline.diary.get(diaryEntry.id);
+  const diaryEntryPlacement = resolvedTimeline.diaryEntryPlacements.get(diaryEntry.id);
   const contextPosition =
     resolvedTimeline.context.find((contextItem) => contextItem.diaryEntryId === diaryEntry.id)?.contextPosition ?? null;
   return {
     role: diaryEntry.role,
-    kind: getDiaryEntryKind(diaryEntry),
+    diaryEntryKind: getDiaryEntryKind(diaryEntry),
     marginNoteOfDiaryEntryId: diaryEntry.marginNoteOfDiaryEntryId,
     marginNoteIds,
     isEndConfirmed: diaryEntry.isEndConfirmed,
@@ -169,14 +170,14 @@ function getDiaryEntryView(
       diaryEntry.notedAtPlainDateTimeMs === null
         ? null
         : toPlainTimeString(diaryEntry.notedAtPlainDateTimeMs, { smallestUnit: "minute" }),
-    lookbackRange: diaryPlacement
+    lookbackRange: diaryEntryPlacement
       ? {
-          startPlainDateTimeMs: diaryPlacement.startPlainDateTimeMs,
-          endPlainDateTimeMs: diaryPlacement.endPlainDateTimeMs,
+          startPlainDateTimeMs: diaryEntryPlacement.startPlainDateTimeMs,
+          endPlainDateTimeMs: diaryEntryPlacement.endPlainDateTimeMs,
         }
       : null,
     lookbackMinutes: diaryEntry.lookbackMs === null ? null : getLookbackMinutes(diaryEntry.lookbackMs),
-    diaryMode: diaryEntry.mode,
+    diaryEntryMode: diaryEntry.diaryEntryMode,
     shortText: diaryEntry.shortText,
     fullText: diaryEntry.fullText,
     frames: diaryEntry.frames.map((frame) => {
@@ -255,7 +256,8 @@ function findNextScanPage(
 function findContextThumbnail(basis: SessionViewBasis, labelledItem: LabelledContextItem): ContextView["thumbnail"] {
   const firstFrame = labelledItem.diaryEntry?.frames[0];
   const thumbnailSource = labelledItem.source ?? (firstFrame ? basis.sourceById.get(firstFrame.sourceId) : undefined);
-  if (!thumbnailSource || (thumbnailSource.kind !== "photo" && thumbnailSource.kind !== "diary")) return null;
+  if (!thumbnailSource || (thumbnailSource.sourceKind !== "photo" && thumbnailSource.sourceKind !== "diary"))
+    return null;
   return {
     sourceId: thumbnailSource.id,
     frame: firstFrame

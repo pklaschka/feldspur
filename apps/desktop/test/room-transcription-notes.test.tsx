@@ -15,72 +15,7 @@ import type { SessionView, SourceNoteInput, SourceNoteView } from "../src/shared
 import { click, closeApps, fire, getToasts, openApp, settle, settleAfter, type } from "./shell-app.tsx";
 
 const ROOM = `/session/${SESSION_ID}/transcription`;
-const createNote = (more: Partial<SourceNoteView> = {}): SourceNoteView => ({
-  id: "n1",
-  sourceId: "v2",
-  fromMediaMs: 60_000,
-  toMediaMs: null,
-  text: "noch mitschreiben",
-  done: false,
-  ...more,
-});
 const WHOLE_FILE_NOTE = createNote({ id: "n2", fromMediaMs: null, text: "Namen prüfen" });
-
-const getSection = () => document.querySelector("[data-source-notes]")!;
-const getItems = () => [...getSection().querySelectorAll("li")];
-const findButton = (text: string) =>
-  [...getSection().querySelectorAll("button")].find(
-    (button) => button.textContent === text || button.getAttribute("aria-label") === text,
-  );
-const getTextField = () => getSection().querySelector("textarea")!;
-const getTextButton = (item: Element) => item.querySelector("button[aria-description]");
-const getNewNoteLink = () => findButton("Notiz, auf Wunsch mit Zeitspanne");
-const pressIn = (field: Element, key: string, more: KeyboardEventInit = {}) => {
-  const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...more });
-  return fire(field, event).then(() => event);
-};
-
-/** Opens the room at V-02 with a main process that keeps the notes. */
-async function openNotes(
-  startNotes: SourceNoteView[],
-  calls: Partial<Platform> = {},
-  address = "?source=v2&at=120000",
-) {
-  let sessionView: SessionView = { ...TRANSCRIPTION_VIEW, sourceNotes: startNotes };
-  const change = (sourceNotes: SourceNoteView[]) => (sessionView = { ...sessionView, sourceNotes });
-  const addSourceNote = vi.fn(async (sourceId: string, input: SourceNoteInput) =>
-    change([
-      ...sessionView.sourceNotes,
-      createNote({ id: "new", sourceId, fromMediaMs: null, ...input } as SourceNoteView),
-    ]),
-  );
-  const updateSourceNote = vi.fn(async (noteId: string, patch: SourceNoteInput) =>
-    change(
-      sessionView.sourceNotes.map((note) => (note.id === noteId ? ({ ...note, ...patch } as SourceNoteView) : note)),
-    ),
-  );
-  const deleteSourceNote = vi.fn(async (noteId: string) =>
-    change(sessionView.sourceNotes.filter((note) => note.id !== noteId)),
-  );
-  let runMenuCommand: (commandId: string) => void = () => {};
-  const opened = await openApp(`${ROOM}${address}`, PROJECT, {
-    getSession: async () => sessionView,
-    addSourceNote,
-    updateSourceNote,
-    deleteSourceNote,
-    onMenuCommand: (runCommand) => {
-      runMenuCommand = runCommand;
-      return () => {};
-    },
-    ...calls,
-  });
-  const runCommand = (commandId: string) => settleAfter(() => runMenuCommand(commandId));
-  return { ...opened, addSourceNote, updateSourceNote, deleteSourceNote, runCommand };
-}
-
-/** The playback goes to a point, as an address with `?at=` sends it there. */
-const listenAt = (history: Awaited<ReturnType<typeof openNotes>>["history"], atMediaMs: number) =>
-  settleAfter(() => history.push(`${ROOM}?source=v2&at=${atMediaMs}`));
 
 afterEach(() => {
   closeApps();
@@ -369,7 +304,7 @@ describe("a note whose change does not arrive at once", () => {
     const notSaved = createFailure("core/db/save.changeNotSaved", "outside", {
       stepLabel: "Notiz geändert",
       path: PROJECT.path,
-      failure: "unreachable",
+      reason: "unreachable",
     });
     const { updateSourceNote, addSourceNote } = await openNotes([createNote()]);
     updateSourceNote.mockRejectedValueOnce(notSaved);
@@ -472,3 +407,87 @@ describe("ways to the notes", () => {
     expect(document.activeElement).toBe(item.querySelector("input"));
   });
 });
+
+function getItems() {
+  return [...getSection().querySelectorAll("li")];
+}
+
+function getSection() {
+  return document.querySelector("[data-source-notes]")!;
+}
+
+function getTextField() {
+  return getSection().querySelector("textarea")!;
+}
+function getTextButton(item: Element) {
+  return item.querySelector("button[aria-description]");
+}
+function getNewNoteLink() {
+  return findButton("Notiz, auf Wunsch mit Zeitspanne");
+}
+
+function findButton(text: string) {
+  return [...getSection().querySelectorAll("button")].find(
+    (button) => button.textContent === text || button.getAttribute("aria-label") === text,
+  );
+}
+
+function pressIn(field: Element, key: string, more: KeyboardEventInit = {}) {
+  const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...more });
+  return fire(field, event).then(() => event);
+}
+
+/** Opens the room at V-02 with a main process that keeps the notes. */
+async function openNotes(
+  startNotes: SourceNoteView[],
+  calls: Partial<Platform> = {},
+  address = "?source=v2&at=120000",
+) {
+  let sessionView: SessionView = { ...TRANSCRIPTION_VIEW, sourceNotes: startNotes };
+  const change = (sourceNotes: SourceNoteView[]) => (sessionView = { ...sessionView, sourceNotes });
+  const addSourceNote = vi.fn(async (sourceId: string, input: SourceNoteInput) =>
+    change([
+      ...sessionView.sourceNotes,
+      createNote({ id: "new", sourceId, fromMediaMs: null, ...input } as SourceNoteView),
+    ]),
+  );
+  const updateSourceNote = vi.fn(async (noteId: string, patch: SourceNoteInput) =>
+    change(
+      sessionView.sourceNotes.map((note) => (note.id === noteId ? ({ ...note, ...patch } as SourceNoteView) : note)),
+    ),
+  );
+  const deleteSourceNote = vi.fn(async (noteId: string) =>
+    change(sessionView.sourceNotes.filter((note) => note.id !== noteId)),
+  );
+  let runMenuCommand: (commandId: string) => void = () => {};
+  const opened = await openApp(`${ROOM}${address}`, PROJECT, {
+    getSession: async () => sessionView,
+    addSourceNote,
+    updateSourceNote,
+    deleteSourceNote,
+    onMenuCommand: (runCommand) => {
+      runMenuCommand = runCommand;
+      return () => {};
+    },
+    ...calls,
+  });
+  const runCommand = (commandId: string) => settleAfter(() => runMenuCommand(commandId));
+  return { ...opened, addSourceNote, updateSourceNote, deleteSourceNote, runCommand };
+}
+
+function createNote(more: Partial<SourceNoteView> = {}): SourceNoteView {
+  return {
+    id: "n1",
+    sourceId: "v2",
+    fromMediaMs: 60_000,
+    toMediaMs: null,
+    text: "noch mitschreiben",
+    done: false,
+    ...more,
+  };
+}
+
+/** The playback goes to a point, as an address with `?at=` sends it there. */
+function listenAt(history: Awaited<ReturnType<typeof openNotes>>["history"], atMediaMs: number) {
+  return settleAfter(() => history.push(`${ROOM}?source=v2&at=${atMediaMs}`));
+}

@@ -11,13 +11,14 @@ import type { MontagePreview, MontagePreviewMedia, MontagePreviewShot } from "..
  * @param montageMs Position in the montage, in ms from its start.
  * @returns The index in `shots`: the first before the start, the last after the end; -1 without shots.
  */
-export const findShotIndexAt = (shots: readonly MontagePreviewShot[], montageMs: number): number =>
-  shots.length === 0
+export function findShotIndexAt(shots: readonly MontagePreviewShot[], montageMs: number): number {
+  return shots.length === 0
     ? -1
     : Math.max(
         0,
         shots.findLastIndex((shot) => shot.fromMontageMs <= montageMs),
       );
+}
 
 /**
  * The recordings a montage plays, by source id, in the order they first appear; each as it stands in the first shot it

@@ -73,12 +73,6 @@ export function RecordingTranscriptKeyBar(props: {
   );
 }
 
-/** The key of a command as printed on the person's keyboard, from the register (so ⌘ and a changed key are right). */
-function CommandKey(props: { command: Command }) {
-  const { keyParts } = useCommandInfo(props.command);
-  return keyParts ? <Kbd keys={keyParts} /> : null;
-}
-
 /** What the key bar shows while a line is edited: which line, and the keys that act on it. */
 function EditedTranscriptLineKeys(props: { source: SourceView; transcriptLineTime: string }) {
   const { t } = useLingui();
@@ -109,4 +103,10 @@ function EditedTranscriptLineKeys(props: { source: SourceView; transcriptLineTim
       </li>
     </>
   );
+}
+
+/** The key of a command as printed on the person's keyboard, from the register (so ⌘ and a changed key are right). */
+function CommandKey(props: { command: Command }) {
+  const { keyParts } = useCommandInfo(props.command);
+  return keyParts ? <Kbd keys={keyParts} /> : null;
 }

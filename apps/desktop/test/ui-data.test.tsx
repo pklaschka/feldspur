@@ -9,7 +9,6 @@ import { Resizer, ScrollList, Table, useSettle } from "../src/renderer/ui/index.
 import { interact, mount } from "./ui-render.tsx";
 
 let mounted: Awaited<ReturnType<typeof mount>> | undefined;
-const show = async (element: Parameters<typeof mount>[0]) => (mounted = await mount(element)).host;
 
 afterEach(() => {
   mounted?.unmount();
@@ -184,3 +183,7 @@ describe("“Settles”", () => {
     expect(/settle/.test(place.className)).toBe(false);
   });
 });
+
+async function show(element: Parameters<typeof mount>[0]) {
+  return (mounted = await mount(element)).host;
+}

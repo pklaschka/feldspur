@@ -18,6 +18,61 @@ import { formatFileCount } from "./decisions/decisionPointText.ts";
 import { isOpenScanPage } from "./diary/diaryProgress.ts";
 import { TIMELINE_TASKS } from "./tasks.ts";
 
+/** The kinds of open decisions the list names, each with the words of its open work item: sentence and link. */
+const DECISION_POINT_TEXTS = {
+  /** Contradictions between time evidence, a group of similar ones counting once. */
+  conflict: (decisionPointCount: number, labelsText: string) => ({
+    text: msg({
+      comment:
+        "Open work item in the list “Offen”: contradictions between time evidence; {labelsText}: short labels of the files like V-03; <0>…</0> is bold",
+      message: plural(decisionPointCount, {
+        one: `<0># Widerspruch</0>, ${labelsText}`,
+        other: `<0># Widersprüche</0>, ${labelsText}`,
+      }),
+    }),
+    label: msg({
+      comment: "Link at an open work item in the list “Offen”: leads to the contradiction",
+      message: "Entscheiden",
+    }),
+  }),
+  /** Files without a time of day. */
+  untimed: (decisionPointCount: number, labelsText: string) => ({
+    text: msg({
+      comment:
+        "Open work item in the list “Offen”: files without a time of day; {labelsText}: short labels of the files like F-014; <0>…</0> is bold",
+      message: plural(decisionPointCount, {
+        one: `<0># Quelle</0> ohne Uhrzeit, ${labelsText}`,
+        other: `<0># Quellen</0> ohne Uhrzeit, ${labelsText}`,
+      }),
+    }),
+    label: msg({
+      comment: "Link at an open work item in the list “Offen”: leads to the file without a time",
+      message: "Uhrzeit eintragen",
+    }),
+  }),
+  /** Files whose place is uncertain for a reason no clock settles. */
+  uncertain: (decisionPointCount: number, labelsText: string) => ({
+    text: msg({
+      comment:
+        "Open work item in the list “Offen”: files whose place on the time axis is uncertain; {labelsText}: their short labels; <0>…</0> is bold",
+      message: plural(decisionPointCount, {
+        one: `<0># Lage</0> unsicher, ${labelsText}`,
+        other: `<0># Lagen</0> unsicher, ${labelsText}`,
+      }),
+    }),
+    label: msg({
+      comment: "Link at an open work item in the list “Offen”: leads to the uncertain file",
+      message: "Lage prüfen",
+    }),
+  }),
+} as const satisfies Record<
+  string,
+  (decisionPointCount: number, labelsText: string) => Pick<OpenWorkItem, "text"> & { label: MessageDescriptor }
+>;
+
+/** A kind of decision that waits for the researcher: the keys of `DECISION_POINT_TEXTS`. */
+type OpenDecisionKind = keyof typeof DECISION_POINT_TEXTS;
+
 /**
  * The open work items of the room, one group per task of the time axis (“Zeitachse · Uhren”, “· Tagebuch”, “· Zu
  * entscheiden”); a task of the time axis with nothing open has no group.
@@ -184,62 +239,9 @@ function getDecisionsOpenWorkItems(sessionView: SessionView, i18n: I18n): OpenWo
   });
 }
 
-/** The kinds of open decisions the list names, each with the words of its open work item: sentence and link. */
-const DECISION_POINT_TEXTS = {
-  /** Contradictions between time evidence, a group of similar ones counting once. */
-  conflict: (decisionPointCount: number, labelsText: string) => ({
-    text: msg({
-      comment:
-        "Open work item in the list “Offen”: contradictions between time evidence; {labelsText}: short labels of the files like V-03; <0>…</0> is bold",
-      message: plural(decisionPointCount, {
-        one: `<0># Widerspruch</0>, ${labelsText}`,
-        other: `<0># Widersprüche</0>, ${labelsText}`,
-      }),
-    }),
-    label: msg({
-      comment: "Link at an open work item in the list “Offen”: leads to the contradiction",
-      message: "Entscheiden",
-    }),
-  }),
-  /** Files without a time of day. */
-  untimed: (decisionPointCount: number, labelsText: string) => ({
-    text: msg({
-      comment:
-        "Open work item in the list “Offen”: files without a time of day; {labelsText}: short labels of the files like F-014; <0>…</0> is bold",
-      message: plural(decisionPointCount, {
-        one: `<0># Quelle</0> ohne Uhrzeit, ${labelsText}`,
-        other: `<0># Quellen</0> ohne Uhrzeit, ${labelsText}`,
-      }),
-    }),
-    label: msg({
-      comment: "Link at an open work item in the list “Offen”: leads to the file without a time",
-      message: "Uhrzeit eintragen",
-    }),
-  }),
-  /** Files whose place is uncertain for a reason no clock settles. */
-  uncertain: (decisionPointCount: number, labelsText: string) => ({
-    text: msg({
-      comment:
-        "Open work item in the list “Offen”: files whose place on the time axis is uncertain; {labelsText}: their short labels; <0>…</0> is bold",
-      message: plural(decisionPointCount, {
-        one: `<0># Lage</0> unsicher, ${labelsText}`,
-        other: `<0># Lagen</0> unsicher, ${labelsText}`,
-      }),
-    }),
-    label: msg({
-      comment: "Link at an open work item in the list “Offen”: leads to the uncertain file",
-      message: "Lage prüfen",
-    }),
-  }),
-} as const satisfies Record<
-  string,
-  (decisionPointCount: number, labelsText: string) => Pick<OpenWorkItem, "text"> & { label: MessageDescriptor }
->;
-
-/** A kind of decision that waits for the researcher: the keys of `DECISION_POINT_TEXTS`. */
-type OpenDecisionKind = keyof typeof DECISION_POINT_TEXTS;
-
-const isOpenDecisionKind = (kind: string): kind is OpenDecisionKind => Object.hasOwn(DECISION_POINT_TEXTS, kind);
+function isOpenDecisionKind(kind: string): kind is OpenDecisionKind {
+  return Object.hasOwn(DECISION_POINT_TEXTS, kind);
+}
 
 /**
  * The open work item of a group of similar contradictions: one decision for all its files, counted once like on the

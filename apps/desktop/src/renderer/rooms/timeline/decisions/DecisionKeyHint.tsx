@@ -4,9 +4,6 @@ import { useOneTimeHint } from "../../../platform/index.ts";
 import { Kbd, OneTimeHint } from "../../../ui/index.ts";
 import { TIMELINE_COMMANDS } from "../commands.ts";
 
-/** How many confirmations with the mouse it takes before the hint on the keys shows. */
-const NEEDED_MOUSE_CONFIRMATION_COUNT = 3;
-
 /** Properties of `DecisionKeyHint`. */
 export interface DecisionKeyHintProps {
   keyHint: ReturnType<typeof useDecisionKeyHint>;
@@ -14,6 +11,9 @@ export interface DecisionKeyHintProps {
   /** After “Verstanden”: the button is gone, the caller gives the focus a place. */
   onDismissed: () => void;
 }
+
+/** How many confirmations with the mouse it takes before the hint on the keys shows. */
+const NEEDED_MOUSE_CONFIRMATION_COUNT = 3;
 
 /**
  * “Schneller geht es mit der Tastatur …”: the keys that store a decision and step through the decision points, as a

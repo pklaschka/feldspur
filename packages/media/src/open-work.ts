@@ -41,8 +41,7 @@ function formatOpenTimeWorkText(
   const placement = resolvedTimeline.placements.get(source.id);
   const device = timelineInput.devices.find((candidate) => candidate.id === source.deviceId);
   const openTimeWorkKind = findOpenTimeWorkKind({
-    sourceKind: source.kind,
-    mainImageId: source.mainImageId,
+    ...source,
     placementStatus: isContext ? "context" : (placement?.status ?? "unplaced"),
     conflictState: placement?.conflict.state ?? "none",
     followsUnsyncedClock:
@@ -99,7 +98,7 @@ function getOpenScanPageCounts(store: ProjectStore, { timelineInput }: SessionTr
   const scanPageCounts = store.getScanPageCounts(timelineInput.session.id);
   return new Map(
     timelineInput.sources
-      .filter((source) => source.kind === "diary" && !source.mainImageId)
+      .filter((source) => source.sourceKind === "diary" && !source.mainImageId)
       .map((scan) => {
         const pageKeys = Array.from({ length: getScanPageCount(scan, scanPageCounts) ?? 1 }, (_, scanPageIndex) =>
           toPageKey(scan.id, scanPageIndex),

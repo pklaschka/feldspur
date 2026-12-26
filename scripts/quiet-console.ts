@@ -12,14 +12,6 @@ import { afterEach, beforeEach } from "vite-plus/test";
 const original = { error: console.error, warn: console.warn };
 let unexpected: string[] = [];
 
-/** Passes the line on as before and remembers it for the check after the test. */
-const guard =
-  (level: keyof typeof original) =>
-  (...args: unknown[]) => {
-    unexpected.push(`console.${level}: ${args.map(String).join(" ")}`);
-    original[level](...args);
-  };
-
 beforeEach(() => {
   unexpected = [];
   console.error = guard("error");
@@ -33,3 +25,11 @@ afterEach(() => {
   const lines = unexpected.map((line) => line.split("\n")[0]).join("\n  ");
   throw new Error(`Unexpected output on the console (see AGENTS.md, “vp run test bleibt still”):\n  ${lines}`);
 });
+
+/** Passes the line on as before and remembers it for the check after the test. */
+function guard(level: keyof typeof original) {
+  return (...args: unknown[]) => {
+    unexpected.push(`console.${level}: ${args.map(String).join(" ")}`);
+    original[level](...args);
+  };
+}

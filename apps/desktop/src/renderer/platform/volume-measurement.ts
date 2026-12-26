@@ -37,4 +37,6 @@ export function followVolumeLevelsMeasurement(platform: Platform, client: QueryC
   );
 }
 
-const getMeasurementKey = (sessionId: string) => [SESSION_KEY, sessionId, "volumeLevels", "measurement"] as const;
+function getMeasurementKey(sessionId: string) {
+  return [SESSION_KEY, sessionId, "volumeLevels", "measurement"] as const;
+}

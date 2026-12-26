@@ -6,6 +6,14 @@ import type { NativeTextKey, NativeTexts } from "../shared/native-texts.ts";
 
 /** The texts the UI sent last; empty until it has sent any. */
 let nativeTexts: Partial<NativeTexts> = {};
+/** Called after new texts arrived, for what words itself only once (the about panel). */
+let onNativeTextsChanged = () => {};
+
+/** Takes over the texts the UI sent. */
+export function setNativeTexts(texts: NativeTexts): void {
+  nativeTexts = texts;
+  onNativeTextsChanged();
+}
 
 /**
  * A text for a window of the operating system.
@@ -19,16 +27,7 @@ export function getNativeText(key: NativeTextKey, values: Record<string, string>
   return text.replaceAll(/\{(\w+)\}/g, (placeholder, name: string) => values[name] ?? placeholder);
 }
 
-/** Takes over the texts the UI sent. */
-export function setNativeTexts(texts: NativeTexts): void {
-  nativeTexts = texts;
-  onNativeTextsChanged();
-}
-
 /** Runs `listener` whenever new texts arrived; one listener, the last one set. */
 export function setNativeTextsListener(listener: () => void): void {
   onNativeTextsChanged = listener;
 }
-
-/** Called after new texts arrived, for what words itself only once (the about panel). */
-let onNativeTextsChanged = () => {};

@@ -84,9 +84,6 @@ export function DeviceClockTask() {
   );
 }
 
-const setJustSyncedDevices = (deviceIds: readonly string[]) =>
-  timeline.send({ type: "setJustSyncedDevices", deviceIds });
-
 /**
  * The head of the task panel with the table of clocks below it, or, while a suggestion or a set anchor is listened to,
  * with the pane `ProposalCheckFlow` or `AnchorCheckFlow` in the table's place.
@@ -159,19 +156,6 @@ function TableWithHeader(props: {
 }
 
 /**
- * The device of the pane that was open last, whichever of the two it was (suggestion or set anchor): its row takes the
- * focus as the table comes back, if the focus went with the pane. Kept apart from the store: still known once what the
- * pane was about is gone.
- *
- * @param listenedDeviceId The device of the pane open now; `null` while none is.
- */
-function useLastListenedDeviceId(listenedDeviceId: string | null): string | null {
-  const [lastListenedDeviceId, setLastListenedDeviceId] = useState<string | null>(null);
-  if (listenedDeviceId !== null && listenedDeviceId !== lastListenedDeviceId) setLastListenedDeviceId(listenedDeviceId);
-  return lastListenedDeviceId;
-}
-
-/**
  * The body of the task “Uhren”: a sentence that says what it is about (not once all three tasks are done, when the head
  * says so), what went wrong in the last search for suggestions, if anything, and the table of clocks, or, in a session
  * without a device with a clock, a sentence in its place.
@@ -210,4 +194,21 @@ function DeviceClockTaskBody(
       )}
     </>
   );
+}
+
+/**
+ * The device of the pane that was open last, whichever of the two it was (suggestion or set anchor): its row takes the
+ * focus as the table comes back, if the focus went with the pane. Kept apart from the store: still known once what the
+ * pane was about is gone.
+ *
+ * @param listenedDeviceId The device of the pane open now; `null` while none is.
+ */
+function useLastListenedDeviceId(listenedDeviceId: string | null): string | null {
+  const [lastListenedDeviceId, setLastListenedDeviceId] = useState<string | null>(null);
+  if (listenedDeviceId !== null && listenedDeviceId !== lastListenedDeviceId) setLastListenedDeviceId(listenedDeviceId);
+  return lastListenedDeviceId;
+}
+
+function setJustSyncedDevices(deviceIds: readonly string[]) {
+  return timeline.send({ type: "setJustSyncedDevices", deviceIds });
 }

@@ -138,13 +138,15 @@ export interface ExportResult {
 }
 
 /** Which files these options ask for; without a word about it the montage video is included, the others are not. */
-export const getFileChoiceSettings = (options: ExportOptions): FileChoiceSettings => ({
-  video: options.video !== false,
-  viewer: options.viewer === true,
-  resolve: options.resolve === true,
-  originals: options.originals === true,
-  changeLog: options.changeLog !== undefined,
-  readme: options.readme === true,
-  roCrate: options.roCrate === true,
-  manifest: options.manifest === true,
-});
+export function getFileChoiceSettings(options: ExportOptions): FileChoiceSettings {
+  return {
+    video: options.video !== false,
+    viewer: options.viewer === true,
+    resolve: options.resolve === true,
+    originals: options.originals === true,
+    changeLog: options.changeLog !== undefined,
+    readme: options.readme === true,
+    roCrate: options.roCrate === true,
+    manifest: options.manifest === true,
+  };
+}

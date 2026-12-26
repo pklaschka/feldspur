@@ -57,7 +57,7 @@ export function useFileCheck(sessionId: string) {
       invalidateProjectOriginals(queryClient);
       setFileCheckOutcome(queryClient, searchedSessionId, {
         kind: "searched",
-        originalsSearch: searchReply.originalsSearch,
+        originalsSearchResult: searchReply.originalsSearchResult,
       });
     },
     onError: rememberFailure,

@@ -13,6 +13,26 @@ import type { Platform } from "./platform.ts";
 
 const HISTORY_KEY = ["history"] as const;
 
+const PROJECT_KEY = ["project"] as const;
+/** First part of the key of everything that belongs to one session. */
+export const SESSION_KEY = "session";
+
+/** Key of the project's figures; what is asked again with them (undo, redo) lies below it. */
+export const OVERVIEW_KEY = ["overview"] as const;
+
+const RESEARCHERS_KEY = [...OVERVIEW_KEY, "researchers"] as const;
+
+const ORIGINALS_KEY = [...OVERVIEW_KEY, "originals"] as const;
+
+/** This many steps of the change log per call; the next page starts before the oldest step already there. */
+const LOG_PAGE = 50;
+
+/**
+ * Third part of the keys of what compares a session's last export with the session and the project's defaults
+ * (`export.ts`).
+ */
+const EXPORT_COMPARISON = "exportComparison";
+
 /** One cache per window (and per test). */
 export function createQueryClient(): QueryClient {
   const client: QueryClient = new QueryClient({
@@ -27,10 +47,6 @@ export function createQueryClient(): QueryClient {
   });
   return client;
 }
-
-const PROJECT_KEY = ["project"] as const;
-/** First part of the key of everything that belongs to one session. */
-export const SESSION_KEY = "session";
 
 /** The open project with the list of its sessions; `null` while none is open. */
 export function getProjectQuery(platform: Platform) {
@@ -53,9 +69,6 @@ export function setProject(client: QueryClient, project: ProjectInfo | null): vo
   void invalidateExportComparisons(client);
 }
 
-/** Key of the project's figures; what is asked again with them (undo, redo) lies below it. */
-export const OVERVIEW_KEY = ["overview"] as const;
-
 /**
  * Key figures of all sessions for the project overview. The main process counts them on request; nothing pushes them,
  * so whoever shows them asks anew each time (`staleTime: 0`) and meanwhile shows the last count.
@@ -63,8 +76,6 @@ export const OVERVIEW_KEY = ["overview"] as const;
 export function getProjectOverviewQuery(platform: Platform) {
   return queryOptions({ queryKey: OVERVIEW_KEY, queryFn: () => platform.getProjectOverview(), staleTime: 0 });
 }
-
-const RESEARCHERS_KEY = [...OVERVIEW_KEY, "researchers"] as const;
 
 /**
  * The researchers of the project with the devices they carried. Its key lies below that of the overview, so undo and
@@ -99,8 +110,6 @@ export function invalidateOtherSessionViews(client: QueryClient, exceptSessionId
   });
 }
 
-const ORIGINALS_KEY = [...OVERVIEW_KEY, "originals"] as const;
-
 /**
  * How the originals of the whole project stand (page “Originaldateien”). Its key lies below that of the overview, so
  * undo and redo, which count the project anew, also ask for it again; nothing else invalidates it except a change to
@@ -128,9 +137,6 @@ export function invalidateProjectOriginals(client: QueryClient): void {
 export function getBackupsQuery(platform: Platform) {
   return queryOptions({ queryKey: ["backups"], queryFn: () => platform.getBackups(), staleTime: 0 });
 }
-
-/** This many steps of the change log per call; the next page starts before the oldest step already there. */
-const LOG_PAGE = 50;
 
 /**
  * The project's change log, newest steps first, page by page. Its key lies below that of the history, so it is asked
@@ -173,13 +179,10 @@ export function invalidateHistory(client: QueryClient): void {
   void client.invalidateQueries({ queryKey: HISTORY_KEY });
 }
 
-/**
- * Third part of the keys of what compares a session's last export with the session and the project's defaults
- * (`export.ts`).
- */
-const EXPORT_COMPARISON = "exportComparison";
 /** First three parts of the key of everything that compares a session's last export with its state now. */
-export const getExportComparisonKey = (sessionId: string) => [SESSION_KEY, sessionId, EXPORT_COMPARISON] as const;
+export function getExportComparisonKey(sessionId: string) {
+  return [SESSION_KEY, sessionId, EXPORT_COMPARISON] as const;
+}
 
 /**
  * Marks as out of date how the last exports of all sessions compare with the project, for steps that reach beyond one
@@ -335,13 +338,19 @@ function insertSessionView(client: QueryClient, sessionId: string, sessionView: 
   });
 }
 
-const getSessionViewKey = (sessionId: string) => [SESSION_KEY, sessionId, "view"] as const;
+function getSessionViewKey(sessionId: string) {
+  return [SESSION_KEY, sessionId, "view"] as const;
+}
 
-const getEnvelopesKey = (sessionId: string) => [SESSION_KEY, sessionId, "envelopes"] as const;
-
-const getSessionPreviewKey = (sessionId: string) => [SESSION_KEY, sessionId, "preview"] as const;
+function getEnvelopesKey(sessionId: string) {
+  return [SESSION_KEY, sessionId, "envelopes"] as const;
+}
 
 /** Marks a session's preview as out of date, with and without skipped gaps; a shown one is asked for again at once. */
 function invalidateSessionPreview(client: QueryClient, sessionId: string): void {
   void client.invalidateQueries({ queryKey: getSessionPreviewKey(sessionId) });
+}
+
+function getSessionPreviewKey(sessionId: string) {
+  return [SESSION_KEY, sessionId, "preview"] as const;
 }

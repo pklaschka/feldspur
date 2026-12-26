@@ -1,6 +1,6 @@
 /**
  * Exporting a session: cancellation, errors and a reloaded window in the middle of it
- * (`apps/desktop/src/main/export.ts`). Afterwards the recorded state of the last export must never present a
+ * (`apps/desktop/src/main/session-export.ts`). Afterwards the recorded state of the last export must never present a
  * half-finished export as current, the way it ended can be asked for, and the computer may sleep again. Needs ffmpeg,
  * otherwise skipped.
  */
@@ -23,7 +23,7 @@ vi.mock("electron", () => ({
   ipcMain: { on: () => {}, handle: () => {} },
   powerSaveBlocker: (power.blocker = fakePowerSaveBlocker()),
 }));
-const { runSessionExport } = await import("../src/main/export.ts");
+const { runSessionExport } = await import("../src/main/session-export.ts");
 const { abortExport, getSessionExportOutcome, isExportRunning } = await import("../src/main/export-run.ts");
 const { setWindow } = await import("../src/main/state.ts");
 

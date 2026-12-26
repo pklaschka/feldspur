@@ -5,7 +5,30 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { AppMenu } from "../src/shared/api.ts";
 
+type Item = {
+  label?: string;
+  role?: string;
+  type?: string;
+  accelerator?: string;
+  enabled?: boolean;
+  click?: () => void;
+};
+
 const built = vi.hoisted(() => ({ template: [] as unknown[], sent: [] as unknown[][], zoom: [] as number[] }));
+
+const MENUS: AppMenu[] = [
+  {
+    label: "Bearbeiten",
+    role: "editMenu",
+    entries: [
+      { kind: "command", id: "app.undo", label: "Rückgängig", accelerator: "CmdOrCtrl+Z", enabled: true },
+      { kind: "command", id: "app.cite", label: "Feldspur zitieren", enabled: false },
+      { kind: "separator" },
+      { kind: "role", role: "copy", label: "Kopieren" },
+      { kind: "role", role: "resetZoom", label: "Originalgröße" },
+    ],
+  },
+];
 
 vi.mock("electron", () => ({
   app: { isPackaged: true },
@@ -24,30 +47,6 @@ vi.mock("../src/main/state.ts", () => ({
 }));
 
 const { getMenuTemplate, setAppMenu } = await import("../src/main/menu.ts");
-
-type Item = {
-  label?: string;
-  role?: string;
-  type?: string;
-  accelerator?: string;
-  enabled?: boolean;
-  click?: () => void;
-};
-const getItems = (template: unknown[], menu = 0) => (template[menu] as { submenu: Item[] }).submenu;
-
-const MENUS: AppMenu[] = [
-  {
-    label: "Bearbeiten",
-    role: "editMenu",
-    entries: [
-      { kind: "command", id: "app.undo", label: "Rückgängig", accelerator: "CmdOrCtrl+Z", enabled: true },
-      { kind: "command", id: "app.cite", label: "Feldspur zitieren", enabled: false },
-      { kind: "separator" },
-      { kind: "role", role: "copy", label: "Kopieren" },
-      { kind: "role", role: "resetZoom", label: "Originalgröße" },
-    ],
-  },
-];
 
 describe("application menu", () => {
   const actions = { runCommand: vi.fn(), resetZoom: vi.fn() };
@@ -110,3 +109,7 @@ describe("application menu", () => {
     expect(built.zoom).toEqual([0]);
   });
 });
+
+function getItems(template: unknown[], menu = 0) {
+  return (template[menu] as { submenu: Item[] }).submenu;
+}

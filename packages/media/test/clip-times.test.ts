@@ -25,42 +25,6 @@ import { applyImport, applyReread, scanPaths, isLocalStampLikely, type ImportCan
 import type { MediaProbe } from "../src/probe.ts";
 import { runFFmpeg, getH264Args, hasFFmpeg } from "./fixtures.ts";
 
-// Invented recordings following the pattern of a Pixel phone: name = start in UTC, creation_time = end (+ ~2 s).
-const probe = (durationMs: number, tags: Record<string, string>, extra: Partial<MediaProbe> = {}): MediaProbe => ({
-  durationMs,
-  hasVideo: true,
-  hasAudio: true,
-  tags,
-  formatName: "mov,mp4",
-  ...extra,
-});
-
-function createCandidate(fileName: string, probe: MediaProbe, deviceKey = "model:pixel"): ImportCandidate {
-  return {
-    path: `/feld/${fileName}`,
-    fileName,
-    sizeBytes: 1,
-    sha256: createHash("sha256").update(fileName).digest("hex"),
-    kind: "video",
-    durationMs: probe.durationMs,
-    metadata: { media: probe },
-    deviceKey,
-    deviceLabel: "Testhandy",
-    evidence: [...getEvidenceFromMediaTags(probe), ...getEvidenceFromFilename(fileName)],
-    warnings: [],
-    pdfPageCount: null,
-  };
-}
-
-const createPixelEvidence = () => [
-  createCandidate("PXL_20260914_081441849.mp4", probe(177_040, { creation_time: "2026-09-14T08:17:41.000000Z" })),
-  createCandidate("PXL_20260914_081905477.mp4", probe(46_642, { creation_time: "2026-09-14T08:19:55.000000Z" })),
-  createCandidate("PXL_20260914_082301120.mp4", probe(8_200, { creation_time: "2026-09-14T08:23:11.000000Z" })),
-];
-
-const findCreationTime = (candidate: ImportCandidate) =>
-  candidate.evidence.find((evidence) => evidence.raw.startsWith("creation_time="))!;
-
 describe("creation_time: start or end?", () => {
   it("recognizes the end when file name + length match the stamp", () => {
     // Given: three Pixel clips whose name carries the start and whose stamp carries the end
@@ -361,7 +325,7 @@ describe("Re-read time evidence", () => {
     store.setEvidenceEnabled(disabledEvidence.id, false);
     const manual = store.addEvidence({
       sourceId: clipSource!.id,
-      kind: "manual",
+      evidenceKind: "manual",
       clock: "reference",
       atMediaMs: 0,
       plainDateTimeMs: createPlainDateTimeMs(2026, 9, 14, 9, 18, 30),
@@ -527,3 +491,44 @@ describe("RC findings v0.3.0", () => {
     },
   );
 });
+
+function createPixelEvidence() {
+  return [
+    createCandidate("PXL_20260914_081441849.mp4", probe(177_040, { creation_time: "2026-09-14T08:17:41.000000Z" })),
+    createCandidate("PXL_20260914_081905477.mp4", probe(46_642, { creation_time: "2026-09-14T08:19:55.000000Z" })),
+    createCandidate("PXL_20260914_082301120.mp4", probe(8_200, { creation_time: "2026-09-14T08:23:11.000000Z" })),
+  ];
+}
+
+// Invented recordings following the pattern of a Pixel phone: name = start in UTC, creation_time = end (+ ~2 s).
+function probe(durationMs: number, tags: Record<string, string>, extra: Partial<MediaProbe> = {}): MediaProbe {
+  return {
+    durationMs,
+    hasVideo: true,
+    hasAudio: true,
+    tags,
+    formatName: "mov,mp4",
+    ...extra,
+  };
+}
+
+function createCandidate(fileName: string, probe: MediaProbe, deviceKey = "model:pixel"): ImportCandidate {
+  return {
+    path: `/feld/${fileName}`,
+    fileName,
+    sizeBytes: 1,
+    sha256: createHash("sha256").update(fileName).digest("hex"),
+    sourceKind: "video",
+    durationMs: probe.durationMs,
+    metadata: { media: probe },
+    deviceKey,
+    deviceLabel: "Testhandy",
+    evidence: [...getEvidenceFromMediaTags(probe), ...getEvidenceFromFilename(fileName)],
+    warnings: [],
+    pdfPageCount: null,
+  };
+}
+
+function findCreationTime(candidate: ImportCandidate) {
+  return candidate.evidence.find((evidence) => evidence.raw.startsWith("creation_time="))!;
+}

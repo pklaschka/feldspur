@@ -15,122 +15,8 @@ const MONTAGE_ID = "FS-AAAA-BBBB-CCCC";
 const EXPORTED_AT = "2026-11-27T20:00:00Z";
 const SOFTWARE = { version: "0.6.0", url: "https://doi.org/10.5281/zenodo.24289969" };
 
-const createSource = (sourceNumber: number, copy: string | null = null): ExportDescription["sources"][number] => ({
-  id: `source-${sourceNumber}`,
-  label: `F-00${sourceNumber}`,
-  kind: "photo",
-  fileName: `IMG_${sourceNumber}.jpg`,
-  sha256: String(sourceNumber).repeat(64),
-  device: "Kamera",
-  person: "Mara Beispiel",
-  start: "2026-09-14T08:16:30Z",
-  end: null,
-  sizeBytes: 1000 * sourceNumber,
-  copy,
-});
-
-/** An export with one of everything: one author, one contributor with a role, one device with one photo. */
-const createDescription = (patch: Partial<ExportDescription> = {}): ExportDescription => ({
-  title: "Marktstudie",
-  titleEntered: true,
-  creators: [{ name: "Mara Beispiel", orcid: "0000-0002-1825-0097" }],
-  creatorsEntered: true,
-  contributors: [{ name: "Jo Muster", contributorRole: "Seminarleitung" }],
-  presentPersons: [{ name: "Mara Beispiel", short: "MB" }],
-  description: null,
-  keywords: ["Markt"],
-  license: { name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" },
-  access: null,
-  partOf: "Seminar",
-  session: {
-    title: "Straßenfest",
-    date: "2026-09-14",
-    place: "Südstadt",
-    timeZone: "Europe/Berlin",
-    montageId: MONTAGE_ID,
-    montageModeLabel: "Echtzeit",
-  },
-  start: "2026-09-14T08:16:30Z",
-  end: "2026-09-14T08:16:35Z",
-  devices: [{ id: "device-1", label: "Kamera", person: "Mara Beispiel", sources: ["source-1"] }],
-  sources: [createSource(1)],
-  files: [{ name: "2026-09-14_Straßenfest.docx", role: "Einsatztranskript" }],
-  entered: [],
-  ...patch,
-});
-
-const createSession = (dayOfMonth: number): ProjectFolderSession => ({
-  folder: `2026-09-${dayOfMonth}_Straßenfest`,
-  methodsNumbers: {
-    title: "Straßenfest",
-    date: `2026-09-${dayOfMonth}`,
-    material: [],
-    expectedExportOutput: {
-      sessionTranscriptLineCount: 1,
-      context: 0,
-      durationMs: 60_000,
-      montageModeLabel: "Echtzeit",
-      montageId: MONTAGE_ID,
-      montageVideoId: "FS-AAAA-BBBB",
-      video: false,
-      farFromDate: 0,
-    },
-    presentPersons: [{ name: "Jo Muster", short: "JM" }],
-  },
-  place: "Südstadt",
-  marks: [],
-  exportedAt: EXPORTED_AT,
-  files: ["Straßenfest.docx", "ro-crate-metadata.json"],
-  fileStamps: { "Straßenfest.docx": "4200:1790000000000", "ro-crate-metadata.json": "missing" },
-  montageFormat: { height: 360, fps: 25, quality: "balanced" },
-});
-
-const createProjectFolder = (patch: Partial<ProjectFolder> = {}): ProjectFolder => ({
-  name: "Marktstudie",
-  dataset: {
-    creators: "Mara Beispiel, 0000-0002-1825-0097",
-    contributors: "Jo Muster\tSeminarleitung",
-    license: "CC BY 4.0",
-  },
-  researchers: [],
-  sessions: [createSession(14)],
-  roCrate: true,
-  others: [],
-  projectFile: "Marktstudie.feldspur",
-  ...patch,
-});
-
-const getSessionGraph = (patch: Partial<ExportDescription> = {}) =>
-  parseGraph(
-    createRoCrateJson(createDescription(patch), { exportedAt: EXPORTED_AT, sizes: new Map(), software: SOFTWARE }),
-  );
-const getProjectGraph = (patch: Partial<ProjectFolder> = {}) =>
-  parseGraph(
-    createProjectRoCrateJson(createProjectFolder(patch), {
-      exportedAt: EXPORTED_AT,
-      sizes: new Map([
-        ["LIESMICH.html", 1200],
-        ["Marktstudie.feldspur", 90_000],
-      ]),
-      software: SOFTWARE,
-    }),
-  );
-const parseGraph = (json: string) => (JSON.parse(json) as { "@graph": CrateNode[] })["@graph"];
-const getNode = (graph: CrateNode[], id: string) => graph.find((node) => node["@id"] === id)!;
-
 /** The specifications the metadata follows: they stand outside and are named by address alone, as RO-Crate wants it. */
 const SPECIFICATION_URLS = ["https://w3id.org/ro/crate/1.2", "https://w3id.org/ro/crate"];
-
-/** Every reference in the graph: the node and property it stands in, and what it points to. */
-const getReferences = (graph: CrateNode[]) =>
-  graph.flatMap((node) =>
-    Object.entries(node).flatMap(([property, value]) =>
-      [value]
-        .flat()
-        .filter((entry): entry is { "@id": string } => typeof entry === "object" && entry !== null && "@id" in entry)
-        .map((reference) => ({ from: node["@id"], property, to: reference["@id"] })),
-    ),
-  );
 
 const GRAPHS = {
   "a session with one of everything": () => getSessionGraph(),
@@ -240,3 +126,134 @@ describe("Metadata from what the project knows", () => {
     },
   );
 });
+
+function getSessionGraph(patch: Partial<ExportDescription> = {}) {
+  return parseGraph(
+    createRoCrateJson(createDescription(patch), { exportedAt: EXPORTED_AT, sizes: new Map(), software: SOFTWARE }),
+  );
+}
+
+/** An export with one of everything: one author, one contributor with a role, one device with one photo. */
+function createDescription(patch: Partial<ExportDescription> = {}): ExportDescription {
+  return {
+    title: "Marktstudie",
+    titleEntered: true,
+    creators: [{ name: "Mara Beispiel", orcid: "0000-0002-1825-0097" }],
+    creatorsEntered: true,
+    contributors: [{ name: "Jo Muster", contributorRole: "Seminarleitung" }],
+    presentPersons: [{ name: "Mara Beispiel", short: "MB" }],
+    description: null,
+    keywords: ["Markt"],
+    license: { name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" },
+    access: null,
+    partOf: "Seminar",
+    session: {
+      title: "Straßenfest",
+      date: "2026-09-14",
+      place: "Südstadt",
+      timeZone: "Europe/Berlin",
+      montageId: MONTAGE_ID,
+      montageModeLabel: "Echtzeit",
+    },
+    start: "2026-09-14T08:16:30Z",
+    end: "2026-09-14T08:16:35Z",
+    devices: [{ id: "device-1", label: "Kamera", person: "Mara Beispiel", sources: ["source-1"] }],
+    sources: [createSource(1)],
+    files: [{ name: "2026-09-14_Straßenfest.docx", role: "Einsatztranskript" }],
+    entered: [],
+    ...patch,
+  };
+}
+
+function createSource(sourceNumber: number, copy: string | null = null): ExportDescription["sources"][number] {
+  return {
+    id: `source-${sourceNumber}`,
+    label: `F-00${sourceNumber}`,
+    sourceKind: "photo",
+    fileName: `IMG_${sourceNumber}.jpg`,
+    sha256: String(sourceNumber).repeat(64),
+    device: "Kamera",
+    person: "Mara Beispiel",
+    start: "2026-09-14T08:16:30Z",
+    end: null,
+    sizeBytes: 1000 * sourceNumber,
+    copy,
+  };
+}
+
+function getProjectGraph(patch: Partial<ProjectFolder> = {}) {
+  return parseGraph(
+    createProjectRoCrateJson(createProjectFolder(patch), {
+      exportedAt: EXPORTED_AT,
+      sizes: new Map([
+        ["LIESMICH.html", 1200],
+        ["Marktstudie.feldspur", 90_000],
+      ]),
+      software: SOFTWARE,
+    }),
+  );
+}
+
+function createProjectFolder(patch: Partial<ProjectFolder> = {}): ProjectFolder {
+  return {
+    name: "Marktstudie",
+    dataset: {
+      creators: "Mara Beispiel, 0000-0002-1825-0097",
+      contributors: "Jo Muster\tSeminarleitung",
+      license: "CC BY 4.0",
+    },
+    researchers: [],
+    sessions: [createSession(14)],
+    roCrate: true,
+    others: [],
+    projectFile: "Marktstudie.feldspur",
+    ...patch,
+  };
+}
+
+function createSession(dayOfMonth: number): ProjectFolderSession {
+  return {
+    folder: `2026-09-${dayOfMonth}_Straßenfest`,
+    methodsNumbers: {
+      title: "Straßenfest",
+      date: `2026-09-${dayOfMonth}`,
+      material: [],
+      expectedExportOutput: {
+        sessionTranscriptLineCount: 1,
+        context: 0,
+        durationMs: 60_000,
+        montageModeLabel: "Echtzeit",
+        montageId: MONTAGE_ID,
+        montageVideoId: "FS-AAAA-BBBB",
+        video: false,
+        farFromDate: 0,
+      },
+      presentPersons: [{ name: "Jo Muster", short: "JM" }],
+    },
+    place: "Südstadt",
+    marks: [],
+    exportedAt: EXPORTED_AT,
+    files: ["Straßenfest.docx", "ro-crate-metadata.json"],
+    fileStamps: { "Straßenfest.docx": "4200:1790000000000", "ro-crate-metadata.json": "missing" },
+    montageFormat: { height: 360, fps: 25, quality: "balanced" },
+  };
+}
+
+function parseGraph(json: string) {
+  return (JSON.parse(json) as { "@graph": CrateNode[] })["@graph"];
+}
+function getNode(graph: CrateNode[], id: string) {
+  return graph.find((node) => node["@id"] === id)!;
+}
+
+/** Every reference in the graph: the node and property it stands in, and what it points to. */
+function getReferences(graph: CrateNode[]) {
+  return graph.flatMap((node) =>
+    Object.entries(node).flatMap(([property, value]) =>
+      [value]
+        .flat()
+        .filter((entry): entry is { "@id": string } => typeof entry === "object" && entry !== null && "@id" in entry)
+        .map((reference) => ({ from: node["@id"], property, to: reference["@id"] })),
+    ),
+  );
+}

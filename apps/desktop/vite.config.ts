@@ -18,7 +18,6 @@ type PackConfig = Extract<NonNullable<UserConfig["pack"]>, unknown[]>[number];
 const released = /^date-released:\s*"?(\d{4}-\d{2}-\d{2})"?/m.exec(
   readFileSync(new URL("../../CITATION.cff", import.meta.url), "utf8"),
 )?.[1];
-if (!released) throw new Error("CITATION.cff: date-released missing");
 
 /** Imports with “?raw” yield the file as its text; `vp build` and the tests can do that by themselves, `vp pack` not. */
 const rawImports = {
@@ -33,6 +32,11 @@ const rawImports = {
         }
       : null,
 };
+
+/** The page inside the frame of the room “Vorschau”, an entry of its own in the app and in the state gallery. */
+export const EMBEDDED_VIEWER_PAGE = "src/renderer/embedded-viewer.html";
+
+if (!released) throw new Error("CITATION.cff: date-released missing");
 
 const shared: PackConfig = {
   plugins: [rawImports],
@@ -54,9 +58,6 @@ const shared: PackConfig = {
     neverBundle: ["electron", "electron-devtools-installer"],
   },
 };
-
-/** The page inside the frame of the room “Vorschau”, an entry of its own in the app and in the state gallery. */
-export const EMBEDDED_VIEWER_PAGE = "src/renderer/embedded-viewer.html";
 
 /** Setup of the UI; the state gallery (`vite.gallery.config.ts`) builds with the same one. */
 export const renderer = {

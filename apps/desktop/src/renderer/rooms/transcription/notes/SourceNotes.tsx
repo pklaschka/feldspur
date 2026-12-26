@@ -100,4 +100,6 @@ function SourceNoteList({ sessionView, source, player }: SourceNotesProps) {
 }
 
 /** The id of a note's element in the list. */
-const getSourceNoteElementId = (sourceNoteId: string) => `source-note-${sourceNoteId}`;
+function getSourceNoteElementId(sourceNoteId: string) {
+  return `source-note-${sourceNoteId}`;
+}

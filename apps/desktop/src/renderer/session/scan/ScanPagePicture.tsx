@@ -12,7 +12,7 @@ import styles from "./ScanPagePicture.module.css";
 /** Properties of `ScanPagePicture`. */
 export interface ScanPagePictureProps {
   /** The scan (an image or a PDF), or another file with a picture, such as a photo kept as context. */
-  scan: Pick<SourceView, "id" | "kind" | "isPDF" | "fileName">;
+  scan: Pick<SourceView, "id" | "sourceKind" | "isPDF" | "fileName">;
   /** Which page of a PDF, from 0; 0 for an image. */
   scanPageIndex: number;
   /** How many device pixels wide a PDF page is drawn; changes when the page is zoomed far in. */
@@ -26,6 +26,9 @@ export interface ScanPagePictureProps {
   /** Offers “Erneut laden” with the sentence that the picture cannot be shown; on by default. */
   offersRetry?: boolean;
 }
+
+/** Properties of the picture itself: those of `ScanPagePicture`, and what it calls when it cannot be shown. */
+type PictureProps = ScanPagePictureProps & { onFailed: () => void };
 
 /**
  * The picture of a scan page, upright as the file holds it: an `<img>` for an image scan, a `<canvas>` for a page of a
@@ -77,19 +80,6 @@ function ImagePicture({ scan, onMeasured, onFailed }: PictureProps) {
       onError={onFailed}
     />
   );
-}
-
-/** Properties of the picture itself: those of `ScanPagePicture`, and what it calls when it cannot be shown. */
-type PictureProps = ScanPagePictureProps & { onFailed: () => void };
-
-/** The name of the picture for screen readers. */
-function usePictureName({ kind, fileName }: ScanPagePictureProps["scan"]): string {
-  const { t } = useLingui();
-  if (kind !== "diary") return fileName;
-  return t({
-    comment: "Name of the picture of a scanned diary page for screen readers; {fileName} is the scan's file name",
-    message: `Scan ${fileName}`,
-  });
 }
 
 /** A page of a PDF, drawn by pdf.js. */
@@ -149,4 +139,14 @@ function PictureFailure(props: {
       )}
     </div>
   );
+}
+
+/** The name of the picture for screen readers. */
+function usePictureName({ sourceKind, fileName }: ScanPagePictureProps["scan"]): string {
+  const { t } = useLingui();
+  if (sourceKind !== "diary") return fileName;
+  return t({
+    comment: "Name of the picture of a scanned diary page for screen readers; {fileName} is the scan's file name",
+    message: `Scan ${fileName}`,
+  });
 }

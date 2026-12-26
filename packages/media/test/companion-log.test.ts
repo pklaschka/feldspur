@@ -8,8 +8,6 @@ import { getExportFingerprint } from "../src/export-state.ts";
 import { formatCompanionLogCsv, type CompanionLogDetails } from "../src/companion-log.ts";
 import { createSessionTranscript } from "../src/session-transcript.ts";
 
-const getPlainDateTimeMsAt = (hours: number, minutes = 0) => Date.UTC(2026, 8, 14, hours, minutes);
-
 describe("Companion log", () => {
   let store: ProjectStore;
   let sessionId: string;
@@ -25,11 +23,11 @@ describe("Companion log", () => {
   afterEach(() => store.close());
 
   let sourceCount = 0;
-  const addSource = (sourceKind: Source["kind"], deviceId: string, more: Partial<Source> = {}) =>
+  const addSource = (sourceKind: Source["sourceKind"], deviceId: string, more: Partial<Source> = {}) =>
     store.addSource({
       sessionId,
       deviceId,
-      kind: sourceKind,
+      sourceKind,
       fileName: `Datei-${++sourceCount}`,
       originalPath: "/x",
       sizeBytes: 1,
@@ -41,7 +39,7 @@ describe("Companion log", () => {
   const addTime = (source: Source, plainDateTimeMs: number, evidenceKind: "metadata" | "filename" = "metadata") =>
     store.addEvidence({
       sourceId: source.id,
-      kind: evidenceKind,
+      evidenceKind,
       clock: "device",
       uncertaintyMs: 1000,
       detail: "Metadaten",
@@ -90,7 +88,7 @@ describe("Companion log", () => {
         sessionId,
         frames: [{ sourceId: scan.id, scanPageIndex, x: 0, y: 0, width: 1, height: 1 }],
         notedAtPlainDateTimeMs,
-        mode: "short",
+        diaryEntryMode: "short",
         shortText: "Ankunft",
       });
     addDiaryEntry(0, getPlainDateTimeMsAt(10));
@@ -156,8 +154,8 @@ describe("Companion log", () => {
     const late = addSource("video", cameraId, { durationMs: 60_000 });
     addTime(late, getPlainDateTimeMsAt(10));
     const appliedVolumes = new Map([
-      [reference.id, { gainDb: 1.1, isCompressed: true }],
-      [late.id, { gainDb: -2, isCompressed: false }],
+      [reference.id, { gainDb: 1.1, isVolumeCompressed: true }],
+      [late.id, { gainDb: -2, isVolumeCompressed: false }],
     ]);
     // Then
     expect(getColumn("Unsicherheit (h:mm:ss)")[reference.label]).toBe("± 0:00:01");
@@ -175,3 +173,7 @@ describe("Companion log", () => {
     );
   });
 });
+
+function getPlainDateTimeMsAt(hours: number, minutes = 0) {
+  return Date.UTC(2026, 8, 14, hours, minutes);
+}

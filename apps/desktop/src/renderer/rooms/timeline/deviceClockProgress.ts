@@ -25,5 +25,6 @@ export function isEveryDeviceClockSynced(sessionView: Pick<SessionView, "devices
 }
 
 /** The devices whose clock is measured against the reference clock: every device with a clock but the reference. */
-const getMeasuredDevices = (sessionView: Pick<SessionView, "devices">) =>
-  sessionView.devices.filter((device) => !device.isReference);
+function getMeasuredDevices(sessionView: Pick<SessionView, "devices">) {
+  return sessionView.devices.filter((device) => !device.isReference);
+}

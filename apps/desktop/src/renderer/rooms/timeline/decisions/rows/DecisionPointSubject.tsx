@@ -27,7 +27,7 @@ export function DecisionPointSubject({ source, label, isOpen, onOpen, children }
       aria-current={isOpen ? "true" : undefined}
       onClick={onOpen}
     >
-      <strong className={styles.label} data-kind={source.kind}>
+      <strong className={styles.label} data-kind={source.sourceKind}>
         {label ?? source.label}
       </strong>{" "}
       {children}

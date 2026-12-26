@@ -18,14 +18,6 @@ const PROJECT: ProjectInfo = {
   sessions: [createProjectSession("s1", "Zoo, erster Tag", "2026-09-14")],
 };
 
-const createRecentProject = (name: string, missing = false): RecentProject => ({
-  path: `/Beispiel/${name}.feldspur`,
-  name,
-  openedAt: "2026-09-21T16:40:00Z",
-  folder: "~/Forschung",
-  missing,
-  lastPlace: null,
-});
 const RECENT = [
   createRecentProject("Zoo"),
   createRecentProject("Otter-Test"),
@@ -34,10 +26,6 @@ const RECENT = [
 
 beforeEach(() => setLocale("de"));
 afterEach(closeApps);
-
-const getRecentProjectRows = () => [...document.querySelectorAll<HTMLElement>("main [data-project-row]")];
-const getButton = (name: string) =>
-  [...document.querySelectorAll("main button")].find((button) => button.textContent.trim() === name);
 
 describe("start page", () => {
   it("names the app, offers a new project and opening one, and lists the recent projects", async () => {
@@ -59,7 +47,7 @@ describe("start page", () => {
     ${{ kind: "session", sessionId: "s1", room: "timeline", task: "diary", sessionTitle: "Zoo, erster Tag", sessionPlainDateString: "2026-09-14" }}                            | ${"zuletzt: 14.09. Zoo, erster Tag · Zeitachse · Tagebuch"}
     ${{ kind: "session", sessionId: "s1", room: "transcription", sessionTitle: "Zoo, erster Tag", sessionPlainDateString: "2026-09-14", sourceId: "v2", sourceLabel: "V-02" }} | ${"zuletzt: 14.09. Zoo, erster Tag · Transkription von V-02"}
     ${{ kind: "session", sessionId: "s1", room: "attic", sessionTitle: "Zoo, erster Tag", sessionPlainDateString: "2026-09-14" }}                                              | ${"zuletzt: 14.09. Zoo, erster Tag"}
-    ${{ kind: "project", part: "backups" }}                                                                                                                                    | ${"zuletzt: Projekt und Datensatz · Sicherungen"}
+    ${{ kind: "project", projectPart: "backups" }}                                                                                                                             | ${"zuletzt: Projekt und Datensatz · Sicherungen"}
     ${{ kind: "overview" }}                                                                                                                                                    | ${"zuletzt: Übersicht"}
   `("says where work stopped in a recent project: “$sentence”", async ({ lastPlace, sentence }) => {
     await openApp("/", null, { getRecentProjects: async () => [{ ...createRecentProject("Zoo"), lastPlace }] });
@@ -258,3 +246,21 @@ describe("files dropped where nothing takes them", () => {
     await act(async () => void drag("drop", document.body));
   });
 });
+
+function createRecentProject(name: string, missing = false): RecentProject {
+  return {
+    path: `/Beispiel/${name}.feldspur`,
+    name,
+    openedAt: "2026-09-21T16:40:00Z",
+    folder: "~/Forschung",
+    missing,
+    lastPlace: null,
+  };
+}
+
+function getRecentProjectRows() {
+  return [...document.querySelectorAll<HTMLElement>("main [data-project-row]")];
+}
+function getButton(name: string) {
+  return [...document.querySelectorAll("main button")].find((button) => button.textContent.trim() === name);
+}

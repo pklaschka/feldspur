@@ -11,26 +11,6 @@ import { getSessionPlainDateTimeMs } from "./material-fixture.ts";
 /** The device whose nine photos lie uncertain in the designs. */
 const MARKET_STALL_CAMERA_ID = "camera";
 
-const isMarketStallPhoto = (source: SourceView) =>
-  source.kind === "photo" && source.deviceId === MARKET_STALL_CAMERA_ID;
-
-/** A photo of “Fotos Marktstand” as the designs show it: lying where its unsynced clock puts it, so only assumed. */
-function getUncertainMarketStallPhoto(source: SourceView): SourceView {
-  return {
-    ...source,
-    deviceLabel: "Fotos Marktstand",
-    file: "ok",
-    status: "check",
-    placementClock: "device",
-    startPlainDateTimeMs: source.startPlainDateTimeMs ?? getSessionPlainDateTimeMs(13, 20),
-  };
-}
-
-/** A file of the session as the designs show it: its original at its place, and its place certain. */
-function getCertainSource(source: SourceView): SourceView {
-  return { ...source, file: "ok", status: source.status === "check" ? "ok" : source.status };
-}
-
 /**
  * The session of the designs: every original is at its place, and every place is certain but those of the nine photos
  * of “Fotos Marktstand”.
@@ -69,7 +49,9 @@ export const PREVIEW_VIEW: SessionView = {
 /** The same session with every place certain: the lead shows no note. */
 export const PREVIEW_VIEW_ALL_CERTAIN: SessionView = {
   ...PREVIEW_VIEW,
-  sources: PREVIEW_VIEW.sources.map((source) => (source.status === "check" ? { ...source, status: "ok" } : source)),
+  sources: PREVIEW_VIEW.sources.map((source) =>
+    source.placementStatus === "check" ? { ...source, placementStatus: "ok" } : source,
+  ),
 };
 
 /** The same session with the originals of two recordings gone from their place. */
@@ -86,3 +68,24 @@ export const PREVIEW_VIEW_WITHOUT_EPISODES: SessionView = {
   session: { ...PREVIEW_VIEW.session, episodes: false },
   episodes: null,
 };
+
+function isMarketStallPhoto(source: SourceView) {
+  return source.sourceKind === "photo" && source.deviceId === MARKET_STALL_CAMERA_ID;
+}
+
+/** A photo of “Fotos Marktstand” as the designs show it: lying where its unsynced clock puts it, so only assumed. */
+function getUncertainMarketStallPhoto(source: SourceView): SourceView {
+  return {
+    ...source,
+    deviceLabel: "Fotos Marktstand",
+    file: "ok",
+    placementStatus: "check",
+    placementClock: "device",
+    startPlainDateTimeMs: source.startPlainDateTimeMs ?? getSessionPlainDateTimeMs(13, 20),
+  };
+}
+
+/** A file of the session as the designs show it: its original at its place, and its place certain. */
+function getCertainSource(source: SourceView): SourceView {
+  return { ...source, file: "ok", placementStatus: source.placementStatus === "check" ? "ok" : source.placementStatus };
+}

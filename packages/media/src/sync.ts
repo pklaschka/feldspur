@@ -225,4 +225,6 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
   return out;
 }
 
-const isAv = (source: Source) => source.kind === "audio" || source.kind === "video";
+function isAv(source: Source) {
+  return source.sourceKind === "audio" || source.sourceKind === "video";
+}

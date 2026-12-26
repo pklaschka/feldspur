@@ -26,6 +26,9 @@ import { ConflictInspector } from "./decisions/ConflictInspector.tsx";
 import { findInspectedDecisionPoint } from "./decisions/decisionPoints.ts";
 import styles from "./Room.module.css";
 
+/** Before the envelopes are there, and for a session without analysed sound: none, always the same object. */
+const NO_ENVELOPES = {};
+
 /**
  * The room “Zeitachse” of a session: at the top the minimap with the whole day and a frame around the part one sees,
  * below it a bar with “Abspielen”, the time under the playhead and the zoom, and then the time axis itself, with a
@@ -42,9 +45,6 @@ export function TimelineRoom({ sessionId }: { sessionId: string }) {
   // A new session starts with its own zoom and scroll position.
   return <TimelineRoomContent key={sessionId} sessionView={sessionView} />;
 }
-
-/** Before the envelopes are there, and for a session without analysed sound: none, always the same object. */
-const NO_ENVELOPES = {};
 
 /**
  * The room of one session, with or without something on the axis: minimap, bar and tracks share one zoom and scroll

@@ -3,22 +3,6 @@
  * `apps/desktop/test/room-transcription-context-positions.test.ts`.
  */
 
-/**
- * The position a context item moves to with Alt + arrow.
- *
- * @param position Where it stands now (1 … n).
- * @param contextCount How many context items there are.
- * @returns The new position, or `null` at the end of the list in that direction.
- */
-export function findMovedContextPosition(
-  position: number,
-  contextMoveDirection: ContextMoveDirection,
-  contextCount: number,
-): number | null {
-  const movedPosition = position + CONTEXT_MOVE_DIRECTIONS[contextMoveDirection];
-  return movedPosition >= 1 && movedPosition <= contextCount ? movedPosition : null;
-}
-
 /** The directions a context item can be moved in with the keyboard, each with the step in positions. */
 const CONTEXT_MOVE_DIRECTIONS = {
   /** Earlier in the session transcript: K 2 becomes K 1. */
@@ -29,6 +13,22 @@ const CONTEXT_MOVE_DIRECTIONS = {
 
 /** A direction to move a context item in: a key of `CONTEXT_MOVE_DIRECTIONS`. */
 export type ContextMoveDirection = keyof typeof CONTEXT_MOVE_DIRECTIONS;
+
+/**
+ * The position a context item moves to with Alt + arrow.
+ *
+ * @param contextPosition Where it stands now (1 … n).
+ * @param contextCount How many context items there are.
+ * @returns The new position, or `null` at the end of the list in that direction.
+ */
+export function findMovedContextPosition(
+  contextPosition: number,
+  contextMoveDirection: ContextMoveDirection,
+  contextCount: number,
+): number | null {
+  const movedContextPosition = contextPosition + CONTEXT_MOVE_DIRECTIONS[contextMoveDirection];
+  return movedContextPosition >= 1 && movedContextPosition <= contextCount ? movedContextPosition : null;
+}
 
 /**
  * The position a dragged context item lands on.

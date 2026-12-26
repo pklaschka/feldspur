@@ -16,6 +16,17 @@ import {
 } from "./diaryEntryTiles.ts";
 import styles from "./DiaryEntryTileStrip.module.css";
 
+/** Properties of `DiaryEntryTileStrip`. */
+export interface DiaryEntryTileStripProps {
+  sessionView: SessionView;
+  /** The open entry. */
+  diaryEntry: DiaryEntryView;
+  /** How it stands with what is typed and chosen right now. */
+  openTileState: DiaryEntryTileState;
+  /** Saves the open entry and opens another one. */
+  onOpenDiaryEntry: (diaryEntryId: string) => void;
+}
+
 /** How each state is called on a tile and in the legend. */
 const TILE_STATE_TEXTS = {
   full: msg({
@@ -41,16 +52,8 @@ const TILE_STATE_TEXTS = {
 /** How many tiles stand in a row once there are more than that: then they are narrow and carry no number. */
 const NARROW_TILE_COUNT_PER_ROW = 50;
 
-/** Properties of `DiaryEntryTileStrip`. */
-export interface DiaryEntryTileStripProps {
-  sessionView: SessionView;
-  /** The open entry. */
-  diaryEntry: DiaryEntryView;
-  /** How it stands with what is typed and chosen right now. */
-  openTileState: DiaryEntryTileState;
-  /** Saves the open entry and opens another one. */
-  onOpenDiaryEntry: (diaryEntryId: string) => void;
-}
+/** How much of an entry's text the tooltip of its tile shows, in characters. */
+const TOOLTIP_TEXT_LENGTH = 80;
 
 /**
  * One tile per entry of the open scan (or per context item), filled as far as it is typed up: “Volltext” whole,
@@ -105,42 +108,6 @@ export function DiaryEntryTileStrip(props: DiaryEntryTileStripProps) {
   );
 }
 
-/** ← and → move the focus from tile to tile, Home and End to the first and last. */
-function moveTileFocus(event: KeyboardEvent<HTMLElement>): void {
-  const tileButtons = [...event.currentTarget.querySelectorAll<HTMLElement>("button")];
-  const focusedIndex = tileButtons.findIndex((tileButton) => tileButton === document.activeElement);
-  const targetIndexByKey: Partial<Record<string, number>> = {
-    ArrowLeft: focusedIndex - 1,
-    ArrowRight: focusedIndex + 1,
-    Home: 0,
-    End: tileButtons.length - 1,
-  };
-  const targetIndex = targetIndexByKey[event.key];
-  if (targetIndex === undefined || event.altKey || event.ctrlKey || event.metaKey) return;
-  event.preventDefault();
-  tileButtons[targetIndex]?.focus();
-}
-
-/** What the strip is called for screen readers, by which entries stand in it. */
-function useTileStripName(diaryEntry: DiaryEntryView): string {
-  const { t } = useLingui();
-  if (isContextDiaryEntry(diaryEntry))
-    return t({
-      comment: "Name of the strip of context items above the diary transcription sheet, read out only",
-      message: "Kontext mit Text",
-    });
-  return diaryEntry.frames.length > 0
-    ? t({
-        comment: "Name of the strip of diary entries above the diary transcription sheet, read out only",
-        message: "Einträge dieses Scans",
-      })
-    : t({
-        comment:
-          "Name of the strip of diary entries above the diary transcription sheet, read out only: the entries that have no scan",
-        message: "Einträge ohne Scan",
-      });
-}
-
 /** One entry: its number on the filling of its state; name and tooltip say both in words, the tooltip also its text. */
 function TileButton(props: {
   tile: DiaryEntryTile;
@@ -181,15 +148,6 @@ function TileButton(props: {
   );
 }
 
-/** How much of an entry's text the tooltip of its tile shows, in characters. */
-const TOOLTIP_TEXT_LENGTH = 80;
-
-/** The beginning of the text an entry stands with in the session transcript; empty for “Nur Scan”. */
-function getTextBeginning({ diaryMode, shortText, fullText }: DiaryEntryView): string {
-  const text = diaryMode === "scan" ? "" : diaryMode === "short" ? shortText : fullText;
-  return text.length > TOOLTIP_TEXT_LENGTH ? `${text.slice(0, TOOLTIP_TEXT_LENGTH).trimEnd()}…` : text;
-}
-
 /** What the fillings mean and how many tiles have each (“12 Volltext, 20 Kurzform”); states nothing is in are left out. */
 function TileLegend({ tiles }: { tiles: readonly DiaryEntryTile[] }) {
   const { i18n } = useLingui();
@@ -208,4 +166,46 @@ function TileLegend({ tiles }: { tiles: readonly DiaryEntryTile[] }) {
       })}
     </ul>
   );
+}
+
+/** What the strip is called for screen readers, by which entries stand in it. */
+function useTileStripName(diaryEntry: DiaryEntryView): string {
+  const { t } = useLingui();
+  if (isContextDiaryEntry(diaryEntry))
+    return t({
+      comment: "Name of the strip of context items above the diary transcription sheet, read out only",
+      message: "Kontext mit Text",
+    });
+  return diaryEntry.frames.length > 0
+    ? t({
+        comment: "Name of the strip of diary entries above the diary transcription sheet, read out only",
+        message: "Einträge dieses Scans",
+      })
+    : t({
+        comment:
+          "Name of the strip of diary entries above the diary transcription sheet, read out only: the entries that have no scan",
+        message: "Einträge ohne Scan",
+      });
+}
+
+/** The beginning of the text an entry stands with in the session transcript; empty for “Nur Scan”. */
+function getTextBeginning({ diaryEntryMode, shortText, fullText }: DiaryEntryView): string {
+  const text = diaryEntryMode === "scan" ? "" : diaryEntryMode === "short" ? shortText : fullText;
+  return text.length > TOOLTIP_TEXT_LENGTH ? `${text.slice(0, TOOLTIP_TEXT_LENGTH).trimEnd()}…` : text;
+}
+
+/** ← and → move the focus from tile to tile, Home and End to the first and last. */
+function moveTileFocus(event: KeyboardEvent<HTMLElement>): void {
+  const tileButtons = [...event.currentTarget.querySelectorAll<HTMLElement>("button")];
+  const focusedIndex = tileButtons.findIndex((tileButton) => tileButton === document.activeElement);
+  const targetIndexByKey: Partial<Record<string, number>> = {
+    ArrowLeft: focusedIndex - 1,
+    ArrowRight: focusedIndex + 1,
+    Home: 0,
+    End: tileButtons.length - 1,
+  };
+  const targetIndex = targetIndexByKey[event.key];
+  if (targetIndex === undefined || event.altKey || event.ctrlKey || event.metaKey) return;
+  event.preventDefault();
+  tileButtons[targetIndex]?.focus();
 }

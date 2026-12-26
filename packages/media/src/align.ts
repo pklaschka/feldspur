@@ -13,9 +13,6 @@ import { roundToDecimals } from "@feldspur/core/round";
 import { toMilliseconds } from "@feldspur/core/time";
 import { readPeaks } from "./waveform.ts";
 
-/** Bin width for snapping. */
-export const ALIGN_FRAME_MS = toMilliseconds({ milliseconds: 2 });
-
 /** Result of `findBestLag`. */
 export interface LagEstimate {
   /** Shift of B in bins: B[i + lag] matches A[i]. */
@@ -37,6 +34,9 @@ export interface RefineInput {
   /** This much around the point in A is compared (per side, in ms, default 4000). */
   windowMs?: number;
 }
+
+/** Bin width for snapping. */
+export const ALIGN_FRAME_MS = toMilliseconds({ milliseconds: 2 });
 
 /**
  * Search for the point in B that best matches the point in A. null if there is nothing comparable.

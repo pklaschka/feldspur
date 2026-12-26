@@ -62,7 +62,36 @@ export interface FileStamp {
   mtimeMs: number;
 }
 
-const getStampKey = (stamp: FileStamp) => `${stamp.path}|${stamp.size}|${stamp.mtimeMs}`;
+/** Result of `verifyOriginal`; `reason` says, as values, why the file is not the original. */
+export type VerifyResult = { ok: true; stamp: FileStamp } | { ok: false; reason: Mismatch };
+
+/** Result of `findOriginals`. */
+export interface FindResult {
+  /** Found and confirmed by checksum. */
+  found: { sourceId: Id; path: string }[];
+  /** Files with the same name that do not match (different size or checksum): not taken over. */
+  rejected: { sourceId: Id; path: string; reason: Mismatch & { kind: "size" | "checksum" } }[];
+  /** Files searched. */
+  scanned: number;
+  /** The search stopped at maxFiles. */
+  truncated: boolean;
+}
+
+export interface FindOptions {
+  cache?: HashCache;
+  /** Look at at most this many files (protection against searching whole drives). */
+  maxFiles?: number;
+  /** At most this many levels of subfolders (default 8). */
+  maxDepth?: number;
+  onProgress?: (scanned: number, phase: "searching" | "checking", fileName: string) => void;
+}
+
+type Stat =
+  | { ok: true; stamp: FileStamp }
+  | { ok: false; state: "missing" | "unreadable"; mismatch: Mismatch & { kind: "notFound" | "notAFile" | "noAccess" } };
+
+/** States in which the stored file is not (or no longer) the original. */
+export const NEEDS_RELINK: ReadonlySet<FileState> = new Set(["missing", "unreadable", "changed"]);
 
 /**
  * Computed checksums, so a second check (or the export right after the check) does not read videos hours long again.
@@ -85,10 +114,6 @@ export class HashCache {
     return checksum;
   }
 }
-
-type Stat =
-  | { ok: true; stamp: FileStamp }
-  | { ok: false; state: "missing" | "unreadable"; mismatch: Mismatch & { kind: "notFound" | "notAFile" | "noAccess" } };
 
 /**
  * Quick check without reading the file: there, size equal, and an already computed checksum if known.
@@ -154,12 +179,6 @@ export async function checkSources(
   return out;
 }
 
-/** States in which the stored file is not (or no longer) the original. */
-export const NEEDS_RELINK: ReadonlySet<FileState> = new Set(["missing", "unreadable", "changed"]);
-
-/** Result of `verifyOriginal`; `reason` says, as values, why the file is not the original. */
-export type VerifyResult = { ok: true; stamp: FileStamp } | { ok: false; reason: Mismatch };
-
 /** Is the file at path exactly the original of src? Only then may the path be taken over. */
 export async function verifyOriginal(source: Source, path: string, cache?: HashCache): Promise<VerifyResult> {
   const stats = await statLater(path);
@@ -175,27 +194,6 @@ export async function verifyOriginal(source: Source, path: string, cache?: HashC
   }
   if (hash !== source.sha256) return { ok: false, reason: { kind: "checksum" } };
   return { ok: true, stamp: stats.stamp };
-}
-
-/** Result of `findOriginals`. */
-export interface FindResult {
-  /** Found and confirmed by checksum. */
-  found: { sourceId: Id; path: string }[];
-  /** Files with the same name that do not match (different size or checksum): not taken over. */
-  rejected: { sourceId: Id; path: string; reason: Mismatch & { kind: "size" | "checksum" } }[];
-  /** Files searched. */
-  scanned: number;
-  /** The search stopped at maxFiles. */
-  truncated: boolean;
-}
-
-export interface FindOptions {
-  cache?: HashCache;
-  /** Look at at most this many files (protection against searching whole drives). */
-  maxFiles?: number;
-  /** At most this many levels of subfolders (default 8). */
-  maxDepth?: number;
-  onProgress?: (scanned: number, phase: "searching" | "checking", fileName: string) => void;
 }
 
 /**
@@ -299,12 +297,12 @@ export function getExportVerdict(
   checks: FileCheck[],
   options: { video: boolean },
 ): { blocking: FileCheck[]; warnings: FileCheck[] } {
-  const kind = new Map(sources.map((source) => [source.id, source.kind]));
+  const sourceKindById = new Map(sources.map((source) => [source.id, source.sourceKind]));
   const blocking: FileCheck[] = [];
   const warnings: FileCheck[] = [];
   for (const fileCheck of checks) {
     if (fileCheck.state === "ok" || fileCheck.state === "unchecked") continue;
-    const sourceKind = kind.get(fileCheck.sourceId);
+    const sourceKind = sourceKindById.get(fileCheck.sourceId);
     // Without the file the export aborts: the session transcript needs images, the montage video audio and video.
     const needed =
       sourceKind === "photo" ||
@@ -316,17 +314,15 @@ export function getExportVerdict(
   return { blocking, warnings };
 }
 
+function getStampKey(stamp: FileStamp) {
+  return `${stamp.path}|${stamp.size}|${stamp.mtimeMs}`;
+}
+
 /** A mismatch in a line of the log (English, for developers). */
 function logText(mismatch: Mismatch): string {
   if (mismatch.kind === "size") return `size ${mismatch.found} instead of ${mismatch.expected} bytes`;
   if (mismatch.kind === "noAccess") return `not readable (${mismatch.code || "unknown"})`;
   return mismatch.kind;
-}
-
-function toErrorStat(error: unknown): Stat & { ok: false } {
-  const code = (error as NodeJS.ErrnoException).code;
-  if (code === "ENOENT" || code === "ENOTDIR") return { ok: false, state: "missing", mismatch: { kind: "notFound" } };
-  return { ok: false, state: "unreadable", mismatch: { kind: "noAccess", code: code ?? "" } };
 }
 
 /** Synchronous, only for `getQuickFileCheck` (runs while the view is built). Everything else uses `statLater`. */
@@ -336,6 +332,12 @@ function statNow(path: string): Stat {
   } catch (error) {
     return toErrorStat(error);
   }
+}
+
+function toErrorStat(error: unknown): Stat & { ok: false } {
+  const code = (error as NodeJS.ErrnoException).code;
+  if (code === "ENOENT" || code === "ENOTDIR") return { ok: false, state: "missing", mismatch: { kind: "notFound" } };
+  return { ok: false, state: "unreadable", mismatch: { kind: "noAccess", code: code ?? "" } };
 }
 
 function toStat(path: string, stats: { isFile(): boolean; size: number; mtimeMs: number }): Stat {

@@ -6,15 +6,15 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { formatDurationWithUnit, formatUncertainty } from "../../../i18n/index.ts";
 import type { ConflictChoice } from "./conflictChoices.ts";
 
-/** From this uncertainty on a choice says how precise the place would be; below it the place counts as certain. */
-const NOTABLE_UNCERTAINTY_MS = toMilliseconds({ seconds: 2 });
-
 /** Properties of `ConflictChoiceConsequence`. */
 export interface ConflictChoiceConsequenceProps {
   choice: ConflictChoice;
   /** The file's short label, such as V-03. */
   fileLabel: string;
 }
+
+/** From this uncertainty on a choice says how precise the place would be; below it the place counts as certain. */
+const NOTABLE_UNCERTAINTY_MS = toMilliseconds({ seconds: 2 });
 
 /**
  * The line below a choice under “Welche Uhrzeit gilt?”: what follows from it, “dann bleibt V-03, wo es jetzt liegt” or

@@ -113,7 +113,7 @@ export function createMontageFcpxml(
       const id = getAssetId(
         source.originalPath,
         source.fileName,
-        source.kind === "video" ? "av" : "audio",
+        source.sourceKind === "video" ? "av" : "audio",
         source.durationMs,
       );
       children.push(
@@ -161,7 +161,8 @@ ${spine.join("\n")}
  * Name of the format as Final Cut Pro and Resolve know it. Only for the formats that exist there under a name; the
  * others (640 × 360, 960 × 540, 10 and 15 frames/s) describe dimensions and frame duration alone.
  */
-const formatName = (format: MontageFormat) =>
-  (format.height === 720 || format.height === 1080) && (format.fps === 25 || format.fps === 30)
+function formatName(format: MontageFormat) {
+  return (format.height === 720 || format.height === 1080) && (format.fps === 25 || format.fps === 30)
     ? ` name="FFVideoFormat${format.height}p${format.fps}"`
     : "";
+}

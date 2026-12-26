@@ -31,28 +31,6 @@ afterEach(() => {
   rmSync(folder, { recursive: true, force: true });
 });
 
-/** Made-up session with two diary scans, one image each. */
-function seed() {
-  const session = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} });
-  const device = store.addDevice({ sessionId: session.id, label: "Tagebuch" });
-  const base = {
-    sessionId: session.id,
-    deviceId: device.id,
-    kind: "diary" as const,
-    originalPath: "/x",
-    sizeBytes: 1,
-    metadata: {},
-    durationMs: null,
-  };
-  const p1 = store.addSource({ ...base, fileName: "S01.jpg", sha256: "1".padStart(64, "0") });
-  const p2 = store.addSource({ ...base, fileName: "S02.jpg", sha256: "2".padStart(64, "0") });
-  return { session, p1, p2 };
-}
-
-/** The entry's view, by id. */
-const getDiaryEntryView = (sessionId: string, diaryEntryId: string) =>
-  getSessionView(store, sessionId).diaryEntries.find((diaryEntry) => diaryEntry.id === diaryEntryId)!;
-
 describe("Margin notes", () => {
   /** An entry with a time at the top of page 1 and, below it, one without, which becomes its margin note. */
   function seedDiaryEntryWithMarginNote() {
@@ -68,7 +46,7 @@ describe("Margin notes", () => {
     const { session, timedDiaryEntry, marginNote } = seedDiaryEntryWithMarginNote();
     // Then: the note hangs on the entry, has no place on the axis and is no context item
     expect(getDiaryEntryView(session.id, marginNote.id)).toMatchObject({
-      kind: "marginNote",
+      diaryEntryKind: "marginNote",
       marginNoteOfDiaryEntryId: timedDiaryEntry.id,
       notedAtPlainTimeString: null,
       lookbackRange: null,
@@ -87,7 +65,7 @@ describe("Margin notes", () => {
     deleteDiaryEntry(store, timedDiaryEntry.id);
     // Then
     expect(getDiaryEntryView(session.id, marginNote.id)).toMatchObject({
-      kind: "timed",
+      diaryEntryKind: "timed",
       marginNoteOfDiaryEntryId: null,
       notedAtPlainTimeString: null,
     });
@@ -105,9 +83,9 @@ describe("Margin notes", () => {
     // When
     setDiaryEntryKind(store, timedDiaryEntry.id, newKind, newKind === "marginNote" ? nextDiaryEntry.id : undefined);
     // Then
-    expect(getDiaryEntryView(session.id, timedDiaryEntry.id).kind).toBe(newKind);
+    expect(getDiaryEntryView(session.id, timedDiaryEntry.id).diaryEntryKind).toBe(newKind);
     expect(getDiaryEntryView(session.id, marginNote.id)).toMatchObject({
-      kind: "timed",
+      diaryEntryKind: "timed",
       marginNoteOfDiaryEntryId: null,
     });
   });
@@ -117,8 +95,8 @@ describe("Margin notes", () => {
     // When
     setContext(store, contextKey.diaryEntry(timedDiaryEntry.id), true);
     // Then
-    expect(getDiaryEntryView(session.id, timedDiaryEntry.id).kind).toBe("context");
-    expect(getDiaryEntryView(session.id, marginNote.id).kind).toBe("timed");
+    expect(getDiaryEntryView(session.id, timedDiaryEntry.id).diaryEntryKind).toBe("context");
+    expect(getDiaryEntryView(session.id, marginNote.id).diaryEntryKind).toBe("timed");
   });
 
   it("a margin note becomes a diary entry with a time again", () => {
@@ -127,7 +105,7 @@ describe("Margin notes", () => {
     setDiaryEntryKind(store, marginNote.id, "timed");
     // Then
     expect(getDiaryEntryView(session.id, marginNote.id)).toMatchObject({
-      kind: "timed",
+      diaryEntryKind: "timed",
       marginNoteOfDiaryEntryId: null,
     });
   });
@@ -142,7 +120,7 @@ describe("Margin notes", () => {
     setDiaryEntryKind(store, firstDiaryEntry.id, "marginNote");
     // Then
     expect(getDiaryEntryView(session.id, firstDiaryEntry.id)).toMatchObject({
-      kind: "marginNote",
+      diaryEntryKind: "marginNote",
       marginNoteOfDiaryEntryId: timedDiaryEntry.id,
     });
   });
@@ -211,7 +189,7 @@ describe("Diary entries without a scan", () => {
     patchDiaryEntry(store, diaryEntry.id, { notedAtPlainTimeString: "11:00", shortText: "Nachgetragen" });
     // Then
     expect(getDiaryEntryView(session.id, diaryEntry.id)).toMatchObject({
-      kind: "timed",
+      diaryEntryKind: "timed",
       frames: [],
       label: "T · 1",
       notedAtPlainTimeString: "11:00",
@@ -259,3 +237,26 @@ describe("Whether a diary entry goes on", () => {
     expect(getDiaryEntryView(session.id, lastDiaryEntry.id).continuation).toBeNull();
   });
 });
+
+/** Made-up session with two diary scans, one image each. */
+function seed() {
+  const session = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} });
+  const device = store.addDevice({ sessionId: session.id, label: "Tagebuch" });
+  const base = {
+    sessionId: session.id,
+    deviceId: device.id,
+    sourceKind: "diary" as const,
+    originalPath: "/x",
+    sizeBytes: 1,
+    metadata: {},
+    durationMs: null,
+  };
+  const p1 = store.addSource({ ...base, fileName: "S01.jpg", sha256: "1".padStart(64, "0") });
+  const p2 = store.addSource({ ...base, fileName: "S02.jpg", sha256: "2".padStart(64, "0") });
+  return { session, p1, p2 };
+}
+
+/** The entry's view, by id. */
+function getDiaryEntryView(sessionId: string, diaryEntryId: string) {
+  return getSessionView(store, sessionId).diaryEntries.find((diaryEntry) => diaryEntry.id === diaryEntryId)!;
+}

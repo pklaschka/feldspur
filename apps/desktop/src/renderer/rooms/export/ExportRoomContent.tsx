@@ -83,6 +83,45 @@ export function ExportRoomContent(props: ExportRoomContentProps) {
   );
 }
 
+/** The list of files as the room's state shows it, with the row “Originale geprüft” and the video settings. */
+function ExportRoomFileList(props: {
+  exportRoomState: ExportRoomState;
+  sessionExportOverview: SessionExportOverview;
+  projectExportDefaults: ProjectExportDefaults;
+  exportRun: ExportRun | null;
+  isStarting: boolean;
+  onChangeProjectExportDefaults: (patch: Partial<ProjectExportDefaults>) => void;
+}) {
+  const { exportRoomState, sessionExportOverview, projectExportDefaults } = props;
+  const failureReason = useFailureReason(
+    exportRoomState.roomStateKind === "stopped" ? exportRoomState.sessionExportOutcome : null,
+  );
+  return (
+    <ExportFileList
+      exportFileListRows={getExportFileListRows(exportRoomState, sessionExportOverview.plannedExportFiles)}
+      sessionExportOverview={sessionExportOverview}
+      projectExportDefaults={projectExportDefaults}
+      isRealtime={projectExportDefaults.realtime || !sessionExportOverview.formsEpisodes}
+      montagePosition={props.exportRun?.exportProgress?.montagePosition ?? null}
+      failureReason={failureReason}
+      isChoiceDisabled={exportRoomState.roomStateKind === "nothingToExport" || props.isStarting}
+      onChangeProjectExportDefaults={props.onChangeProjectExportDefaults}
+      originalsCheckedRow={getOriginalsCheckedRow(exportRoomState)}
+      montageVideoSettings={
+        exportRoomState.roomStateKind === "nothingToExport" ? undefined : (
+          <MontageVideoSettings
+            projectExportDefaults={projectExportDefaults}
+            montageVideoSizeBytes={sessionExportOverview.montageVideoEstimate.sizeBytes}
+            formsEpisodes={sessionExportOverview.formsEpisodes}
+            isAlwaysOpen={getShownExport(exportRoomState, sessionExportOverview) === null}
+            onChangeProjectExportDefaults={props.onChangeProjectExportDefaults}
+          />
+        )
+      }
+    />
+  );
+}
+
 /**
  * Moves the focus to the heading of the status card when an export of this session starts or ends, and when another
  * folder is chosen for the next export or given up again, so screen readers read the new card and the keyboard goes on
@@ -123,45 +162,6 @@ function useExportBlockedReason(otherExportRun: ExportRun | null): string | unde
     comment: "Room “Ausgabe”, at the disabled button “Ausgeben”; {sessionTitle}: the session being exported",
     message: `Es läuft schon eine Ausgabe: ${sessionTitle}`,
   });
-}
-
-/** The list of files as the room's state shows it, with the row “Originale geprüft” and the video settings. */
-function ExportRoomFileList(props: {
-  exportRoomState: ExportRoomState;
-  sessionExportOverview: SessionExportOverview;
-  projectExportDefaults: ProjectExportDefaults;
-  exportRun: ExportRun | null;
-  isStarting: boolean;
-  onChangeProjectExportDefaults: (patch: Partial<ProjectExportDefaults>) => void;
-}) {
-  const { exportRoomState, sessionExportOverview, projectExportDefaults } = props;
-  const failureReason = useFailureReason(
-    exportRoomState.roomStateKind === "stopped" ? exportRoomState.sessionExportOutcome : null,
-  );
-  return (
-    <ExportFileList
-      exportFileListRows={getExportFileListRows(exportRoomState, sessionExportOverview.plannedExportFiles)}
-      sessionExportOverview={sessionExportOverview}
-      projectExportDefaults={projectExportDefaults}
-      isRealtime={projectExportDefaults.realtime || !sessionExportOverview.formsEpisodes}
-      montagePosition={props.exportRun?.exportProgress?.montagePosition ?? null}
-      failureReason={failureReason}
-      isChoiceDisabled={exportRoomState.roomStateKind === "nothingToExport" || props.isStarting}
-      onChangeProjectExportDefaults={props.onChangeProjectExportDefaults}
-      originalsCheckedRow={getOriginalsCheckedRow(exportRoomState)}
-      montageVideoSettings={
-        exportRoomState.roomStateKind === "nothingToExport" ? undefined : (
-          <MontageVideoSettings
-            projectExportDefaults={projectExportDefaults}
-            montageVideoSizeBytes={sessionExportOverview.montageVideoEstimate.sizeBytes}
-            formsEpisodes={sessionExportOverview.formsEpisodes}
-            isAlwaysOpen={getShownExport(exportRoomState, sessionExportOverview) === null}
-            onChangeProjectExportDefaults={props.onChangeProjectExportDefaults}
-          />
-        )
-      }
-    />
-  );
 }
 
 /** The row “Originale geprüft” of the list, while an export runs and directly after it; nothing otherwise. */

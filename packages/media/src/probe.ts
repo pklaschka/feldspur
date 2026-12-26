@@ -28,6 +28,19 @@ export interface MediaProbe {
   videoCodec?: string;
 }
 
+/** EXIF details of an image, unchanged as text; interpretation (time zone, time evidence) happens when collecting. */
+export interface ImageExif {
+  make?: string;
+  model?: string;
+  /** "2026:09:14 10:12:34" as in the file. */
+  dateTimeOriginal?: string;
+  /** Fraction of a second of the capture time (`SubSecTimeOriginal`), as a digit sequence. */
+  subSec?: string;
+  /** Offset from UTC the camera recorded (`OffsetTimeOriginal`), e.g. "+02:00". */
+  offsetTime?: string;
+  gps?: { latitude: number; longitude: number };
+}
+
 interface FfprobeJson {
   format?: { duration?: string; format_name?: string; tags?: Record<string, string> };
   streams?: {
@@ -84,22 +97,9 @@ export async function probeMedia(path: string, options: { abortSignal?: AbortSig
  * Whether a file is an audio or video recording whose sound can be measured. A video that ffprobe found to have no audio
  * track when it was collected (`inspectFile`) is not: decoding its sound would only fail, each time anew.
  */
-export function isRecordingWithSound({ kind: sourceKind, metadata }: Pick<Source, "kind" | "metadata">): boolean {
+export function isRecordingWithSound({ sourceKind, metadata }: Pick<Source, "sourceKind" | "metadata">): boolean {
   const mediaProbe = metadata.media as Partial<MediaProbe> | undefined;
   return sourceKind === "audio" || (sourceKind === "video" && mediaProbe?.hasAudio !== false);
-}
-
-/** EXIF details of an image, unchanged as text; interpretation (time zone, time evidence) happens when collecting. */
-export interface ImageExif {
-  make?: string;
-  model?: string;
-  /** "2026:09:14 10:12:34" as in the file. */
-  dateTimeOriginal?: string;
-  /** Fraction of a second of the capture time (`SubSecTimeOriginal`), as a digit sequence. */
-  subSec?: string;
-  /** Offset from UTC the camera recorded (`OffsetTimeOriginal`), e.g. "+02:00". */
-  offsetTime?: string;
-  gps?: { latitude: number; longitude: number };
 }
 
 /** EXIF of an image; null if the file is not readable or contains none of the wanted details. */

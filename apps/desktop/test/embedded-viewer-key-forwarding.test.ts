@@ -22,25 +22,6 @@ const FOCUS_PLACES = {
   slider: '<input type="range">',
 } as const satisfies Record<string, string>;
 
-/** Dispatches the press and asks, while it is under way, whether it would be forwarded. */
-function isForwarded(focusPlace: keyof typeof FOCUS_PLACES, key: string, modifiers: KeyboardEventInit = {}): boolean {
-  const { target, event } = pressAt(focusPlace, key, modifiers);
-  let isForwardedToApp = false;
-  target.addEventListener("keydown", (dispatchedEvent) => {
-    isForwardedToApp = shouldForwardKeyToApp(dispatchedEvent as KeyboardEvent);
-  });
-  target.dispatchEvent(event);
-  return isForwardedToApp;
-}
-
-/** A key press at one of the places; the event is not dispatched yet. */
-function pressAt(focusPlace: keyof typeof FOCUS_PLACES, key: string, modifiers: KeyboardEventInit = {}) {
-  document.body.innerHTML = FOCUS_PLACES[focusPlace];
-  const target = document.body.firstElementChild!;
-  const event = new KeyboardEvent("keydown", { key, code: key, bubbles: true, cancelable: true, ...modifiers });
-  return { target, event };
-}
-
 afterEach(() => {
   document.body.innerHTML = "";
   delete document.documentElement.dataset.focusOrigin;
@@ -111,21 +92,6 @@ describe("keys inside the embedded viewer: what is forwarded to the app", () => 
     expect(isForwardedToApp).toBe(false);
   });
 });
-
-/**
- * A stand-in for the window of the app whose commands take the keys in `takenKeys`. Its body is an element outside
- * the test's document, so what is dispatched there does not come back to the frame's own listeners.
- */
-function createAppWindow(takenKeys: string[]) {
-  const appBody = document.createElement("body");
-  const heardEvents: KeyboardEvent[] = [];
-  for (const eventType of ["keydown", "keyup"] as const)
-    appBody.addEventListener(eventType, (event) => {
-      heardEvents.push(event);
-      if (eventType === "keydown" && takenKeys.includes(event.key)) event.preventDefault();
-    });
-  return { appWindow: { document: { body: appBody }, KeyboardEvent }, heardEvents };
-}
 
 describe("keys inside the embedded viewer: a press the app took", () => {
   it("is spent: nothing else in the frame hears it, and the browser does nothing with it", () => {
@@ -205,3 +171,37 @@ describe("Esc in the full screen of the montage", () => {
     expect(isForwarded("line", "Escape")).toBe(true);
   });
 });
+
+/** Dispatches the press and asks, while it is under way, whether it would be forwarded. */
+function isForwarded(focusPlace: keyof typeof FOCUS_PLACES, key: string, modifiers: KeyboardEventInit = {}): boolean {
+  const { target, event } = pressAt(focusPlace, key, modifiers);
+  let isForwardedToApp = false;
+  target.addEventListener("keydown", (dispatchedEvent) => {
+    isForwardedToApp = shouldForwardKeyToApp(dispatchedEvent as KeyboardEvent);
+  });
+  target.dispatchEvent(event);
+  return isForwardedToApp;
+}
+
+/** A key press at one of the places; the event is not dispatched yet. */
+function pressAt(focusPlace: keyof typeof FOCUS_PLACES, key: string, modifiers: KeyboardEventInit = {}) {
+  document.body.innerHTML = FOCUS_PLACES[focusPlace];
+  const target = document.body.firstElementChild!;
+  const event = new KeyboardEvent("keydown", { key, code: key, bubbles: true, cancelable: true, ...modifiers });
+  return { target, event };
+}
+
+/**
+ * A stand-in for the window of the app whose commands take the keys in `takenKeys`. Its body is an element outside
+ * the test's document, so what is dispatched there does not come back to the frame's own listeners.
+ */
+function createAppWindow(takenKeys: string[]) {
+  const appBody = document.createElement("body");
+  const heardEvents: KeyboardEvent[] = [];
+  for (const eventType of ["keydown", "keyup"] as const)
+    appBody.addEventListener(eventType, (event) => {
+      heardEvents.push(event);
+      if (eventType === "keydown" && takenKeys.includes(event.key)) event.preventDefault();
+    });
+  return { appWindow: { document: { body: appBody }, KeyboardEvent }, heardEvents };
+}

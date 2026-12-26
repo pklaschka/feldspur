@@ -22,14 +22,6 @@ const SESSION_OUTCOME = "exportOutcome";
 export const EXPORT_RUN_MUTATION_KEY = ["exportRun", "start"] as const;
 
 /**
- * The export that runs, of a session or of all; `null` while none runs. Asked once, then kept in step. After its end it
- * stays a moment longer, until what it changed is answered (`followExportRun`).
- */
-export function getExportRunQuery(platform: Platform) {
-  return queryOptions({ queryKey: RUN_KEY, queryFn: () => platform.getExportRun(), staleTime: Infinity });
-}
-
-/**
  * Listens to what the main process says about the running export and puts it into the cache, whichever part of the app
  * started it. When it starts, the project's defaults and the history are asked for again: the first export asks for the
  * export folder and keeps it as the default (an undo step) before it starts, but is answered only at its end. How the
@@ -80,6 +72,14 @@ export function followExportRun(platform: Platform, client: QueryClient): () => 
   });
 }
 
+/**
+ * The export that runs, of a session or of all; `null` while none runs. Asked once, then kept in step. After its end it
+ * stays a moment longer, until what it changed is answered (`followExportRun`).
+ */
+export function getExportRunQuery(platform: Platform) {
+  return queryOptions({ queryKey: RUN_KEY, queryFn: () => platform.getExportRun(), staleTime: Infinity });
+}
+
 /** How the last export of the session ended; `null` when there is nothing left to say. */
 export function getSessionExportOutcomeQuery(platform: Platform, sessionId: string) {
   return queryOptions({
@@ -115,4 +115,6 @@ export function setProjectExportOutcome(client: QueryClient, projectExportOutcom
   client.setQueryData(PROJECT_OUTCOME_KEY, projectExportOutcome);
 }
 
-const getSessionOutcomeKey = (sessionId: string) => [SESSION_KEY, sessionId, SESSION_OUTCOME] as const;
+function getSessionOutcomeKey(sessionId: string) {
+  return [SESSION_KEY, sessionId, SESSION_OUTCOME] as const;
+}

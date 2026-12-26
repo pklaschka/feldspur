@@ -32,53 +32,12 @@ import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
 import { RESEARCHERS } from "../src/renderer/gallery/researchers.tsx";
 import { click, closeApps, createSessionView, leave, openApp, press, settle, getToasts, type } from "./shell-app.tsx";
 
-/** A session of the sample project, at the given place (none unless given). */
-const createSessionAt = (id: string, title: string, date: string, place = ""): ProjectSession => ({
-  ...createProjectSession(id, title, date),
-  place,
-});
-const createProjectWith = (...sessions: ProjectSession[]): ProjectInfo => ({
-  path: "/tmp/zoo.feldspur",
-  name: "Zoobesuche",
-  sessions,
-});
-/** What deleting a session answers: the project without it, its name and how many files it had. */
-const createSessionDeletion = (
-  deleted: ProjectSession,
-  deletedSessionSourceCount: number,
-  ...rest: ProjectSession[]
-) => ({
-  project: createProjectWith(...rest),
-  deletedSessionTitle: deleted.title,
-  deletedSessionSourceCount,
-});
 const S1 = createSessionAt("s1", "Zoo, erster Tag", "2026-09-14", "Zoo");
 const S2 = createSessionAt("s2", "Zoo, zweiter Tag", "2026-09-21");
 const PROJECT = createProjectWith(S1, S2);
-/** The view of a session in which nothing has been collected, with these extra fields. */
-const createView = (of: ProjectSession, extra: Record<string, string> = {}) =>
-  createSessionView(of.id, { session: { ...of, extra }, diaryLookbackMinutes: 30 });
 
 beforeEach(() => setLocale("de"));
 afterEach(closeApps);
-
-const openDialog = () => document.querySelector<HTMLDialogElement>("dialog[open]");
-const getDialogButton = (name: string) =>
-  [...(openDialog()?.querySelectorAll("button") ?? [])].find((button) => button.textContent.trim() === name);
-const getField = (label: string) => {
-  const scope = openDialog() ?? document.querySelector("main")!;
-  const found = [...scope.querySelectorAll("label")].find((labelElement) => labelElement.textContent === label);
-  return document.getElementById(found?.htmlFor ?? "") as HTMLInputElement;
-};
-const getErrors = () =>
-  [...document.querySelectorAll('[id$="-error"]')].map((errorElement) => errorElement.textContent);
-
-async function pressKey(target: Element, name: string) {
-  await act(async () => {
-    target.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true }));
-    await settle();
-  });
-}
 
 describe("what is saved from the session's details", () => {
   const saved = {
@@ -611,3 +570,57 @@ describe("the cache after a session is deleted", () => {
     unmount();
   });
 });
+
+/** A session of the sample project, at the given place (none unless given). */
+function createSessionAt(id: string, title: string, date: string, place = ""): ProjectSession {
+  return {
+    ...createProjectSession(id, title, date),
+    place,
+  };
+}
+
+/** What deleting a session answers: the project without it, its name and how many files it had. */
+function createSessionDeletion(deleted: ProjectSession, deletedSessionSourceCount: number, ...rest: ProjectSession[]) {
+  return {
+    project: createProjectWith(...rest),
+    deletedSessionTitle: deleted.title,
+    deletedSessionSourceCount,
+  };
+}
+
+function createProjectWith(...sessions: ProjectSession[]): ProjectInfo {
+  return {
+    path: "/tmp/zoo.feldspur",
+    name: "Zoobesuche",
+    sessions,
+  };
+}
+
+/** The view of a session in which nothing has been collected, with these extra fields. */
+function createView(of: ProjectSession, extra: Record<string, string> = {}) {
+  return createSessionView(of.id, { session: { ...of, extra }, diaryLookbackMinutes: 30 });
+}
+
+function getDialogButton(name: string) {
+  return [...(openDialog()?.querySelectorAll("button") ?? [])].find((button) => button.textContent.trim() === name);
+}
+
+function openDialog() {
+  return document.querySelector<HTMLDialogElement>("dialog[open]");
+}
+
+function getField(label: string) {
+  const scope = openDialog() ?? document.querySelector("main")!;
+  const found = [...scope.querySelectorAll("label")].find((labelElement) => labelElement.textContent === label);
+  return document.getElementById(found?.htmlFor ?? "") as HTMLInputElement;
+}
+function getErrors() {
+  return [...document.querySelectorAll('[id$="-error"]')].map((errorElement) => errorElement.textContent);
+}
+
+async function pressKey(target: Element, name: string) {
+  await act(async () => {
+    target.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true }));
+    await settle();
+  });
+}

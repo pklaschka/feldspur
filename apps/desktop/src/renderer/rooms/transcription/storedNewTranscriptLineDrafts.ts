@@ -22,16 +22,19 @@ export function parseStoredNewTranscriptLineDrafts(storedText: string | null): N
 }
 
 /** The drafts left on this machine. */
-export const readNewTranscriptLineDrafts = (): NewTranscriptLineDrafts =>
-  parseStoredNewTranscriptLineDrafts(readStored(DRAFTS_STORAGE_KEY));
+export function readNewTranscriptLineDrafts(): NewTranscriptLineDrafts {
+  return parseStoredNewTranscriptLineDrafts(readStored(DRAFTS_STORAGE_KEY));
+}
 
 /** Remembers the drafts that have a text. */
-export const writeNewTranscriptLineDrafts = (drafts: NewTranscriptLineDrafts): void =>
-  writeStored(DRAFTS_STORAGE_KEY, JSON.stringify(getDraftsWithText(drafts)));
+export function writeNewTranscriptLineDrafts(drafts: NewTranscriptLineDrafts): void {
+  return writeStored(DRAFTS_STORAGE_KEY, JSON.stringify(getDraftsWithText(drafts)));
+}
 
 /** Keeps what is worth it: without a text, the speaker label alone starts afresh. */
-const getDraftsWithText = (drafts: object): NewTranscriptLineDrafts =>
-  Object.fromEntries(Object.entries(drafts).filter(([, draft]) => isDraftWithText(draft)));
+function getDraftsWithText(drafts: object): NewTranscriptLineDrafts {
+  return Object.fromEntries(Object.entries(drafts).filter(([, draft]) => isDraftWithText(draft)));
+}
 
 /** Whether a stored value is a draft with a text. */
 function isDraftWithText(value: unknown): value is NewTranscriptLineDraft {

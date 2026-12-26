@@ -43,6 +43,8 @@ const TABLE_TEXT = {
 /** Names of the fields that occur frequently; others stay as in the project file. */
 const FIELD_TEXT = {
   // lingui-set comment="Change log: name of a changed field, in front of its value before and after"
+  source_kind: msg`Art`,
+  evidence_kind: msg`Art`,
   kind: msg`Art`,
   clock: msg`Uhr`,
   plain_date_time_ms: msg`Zeit (Geräteuhr)`,
@@ -149,9 +151,11 @@ export function formatChangeLogValue(shownValue: ChangeLogValue, i18n: I18n): st
 function formatDecision(decision: StoredDecision, i18n: I18n): string {
   const seenEvidence =
     decision.seen
-      .map((seen) => {
-        const evidenceKindName = isNamedEvidenceKind(seen.kind) ? i18n._(EVIDENCE_KIND_TEXT[seen.kind]) : seen.kind;
-        return `${evidenceKindName} ${formatSignedDuration(seen.differenceMs, i18n.locale)}`;
+      .map(({ evidenceKind, differenceMs }) => {
+        const evidenceKindName = isNamedEvidenceKind(evidenceKind)
+          ? i18n._(EVIDENCE_KIND_TEXT[evidenceKind])
+          : evidenceKind;
+        return `${evidenceKindName} ${formatSignedDuration(differenceMs, i18n.locale)}`;
       })
       .join(" · ") ||
     i18n._(
@@ -179,7 +183,9 @@ function formatDecision(decision: StoredDecision, i18n: I18n): string {
 }
 
 /** Is the stored kind one of the kinds with a name? Older files may hold others. */
-const isNamedEvidenceKind = (kind: string): kind is EvidenceKind => Object.hasOwn(EVIDENCE_KIND_TEXT, kind);
+function isNamedEvidenceKind(evidenceKind: string): evidenceKind is EvidenceKind {
+  return Object.hasOwn(EVIDENCE_KIND_TEXT, evidenceKind);
+}
 
 /** A duration with its sign, as a decision lists how far a time evidence lay off: “+0:04”, “−1 Tag 0:12”, “±0”. */
 function formatSignedDuration(durationMs: number, locale: string): string {

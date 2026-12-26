@@ -51,9 +51,11 @@ export function getTimelineRoomAddress(sessionId: string) {
 }
 
 /** Address of the room “Transkription” of a session with what is to be open there. */
-const getTranscriptionAddress = (sessionId: string, search: { source?: string; at?: number; diaryEntry?: string }) =>
-  ({ to: "/session/$sessionId/$room", params: { sessionId, room: "transcription" }, search }) as const;
+function getTranscriptionAddress(sessionId: string, search: { source?: string; at?: number; diaryEntry?: string }) {
+  return { to: "/session/$sessionId/$room", params: { sessionId, room: "transcription" }, search } as const;
+}
 
 /** Address of the task “Uhren” of the time axis of a session with what is to be shown there. */
-const getDeviceClocksTaskAddress = (sessionId: string, search: { source?: string; at?: number; episode?: number }) =>
-  ({ to: "/session/$sessionId/timeline/clocks", params: { sessionId }, search }) as const;
+function getDeviceClocksTaskAddress(sessionId: string, search: { source?: string; at?: number; episode?: number }) {
+  return { to: "/session/$sessionId/timeline/clocks", params: { sessionId }, search } as const;
+}

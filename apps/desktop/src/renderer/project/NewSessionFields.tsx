@@ -67,6 +67,45 @@ export function NewSessionFields(props: { session: ProjectSession; onFinishedByK
 }
 
 /**
+ * The date of a session just created. While the date follows the material the field is empty and says so in place of
+ * a value (the date input has no placeholder of its own); a tooltip tells that the date can be typed all the same.
+ */
+function DateField(props: { session: ProjectSession }) {
+  const { t } = useLingui();
+  const tooltipId = useId();
+  const { session } = props;
+  const [isDateEmpty, setIsDateEmpty] = useState(session.isDateFollowingMaterial);
+  return (
+    <span className={styles.dateField}>
+      <TextInput
+        name="date"
+        type="date"
+        aria-label={t({
+          comment: "New session in the header: name of the field for the day in the field",
+          message: "Datum",
+        })}
+        defaultValue={session.isDateFollowingMaterial ? "" : session.date}
+        onChange={(event) => setIsDateEmpty(event.currentTarget.value === "")}
+        {...getTooltipProps(tooltipId, true)}
+      />
+      {/* Only a picture of a placeholder over the empty field: name and tooltip say the same to a screen reader. */}
+      {isDateEmpty && (
+        <span className={styles.datePlaceholder} aria-hidden>
+          {t({
+            comment:
+              "New session in the header: shown in the empty date field; the date will be read from the collected files",
+            message: "Datum: aus dem Material",
+          })}
+        </span>
+      )}
+      <Tooltip id={tooltipId} describes>
+        {t`Feldspur liest das Datum aus dem Material. Du kannst es hier schon eintragen.`}
+      </Tooltip>
+    </span>
+  );
+}
+
+/**
  * How naming a session just created ends: Enter or leaving the fields saves what changed, as one step; Esc keeps the
  * session as it was created.
  *
@@ -105,43 +144,4 @@ function getNamingPatch(form: HTMLFormElement, session: ProjectSession): Session
     ...(isDateTyped ? { plainDateString } : undefined),
     ...(place !== session.place ? { place } : undefined),
   };
-}
-
-/**
- * The date of a session just created. While the date follows the material the field is empty and says so in place of
- * a value (the date input has no placeholder of its own); a tooltip tells that the date can be typed all the same.
- */
-function DateField(props: { session: ProjectSession }) {
-  const { t } = useLingui();
-  const tooltipId = useId();
-  const { session } = props;
-  const [isDateEmpty, setIsDateEmpty] = useState(session.isDateFollowingMaterial);
-  return (
-    <span className={styles.dateField}>
-      <TextInput
-        name="date"
-        type="date"
-        aria-label={t({
-          comment: "New session in the header: name of the field for the day in the field",
-          message: "Datum",
-        })}
-        defaultValue={session.isDateFollowingMaterial ? "" : session.date}
-        onChange={(event) => setIsDateEmpty(event.currentTarget.value === "")}
-        {...getTooltipProps(tooltipId, true)}
-      />
-      {/* Only a picture of a placeholder over the empty field: name and tooltip say the same to a screen reader. */}
-      {isDateEmpty && (
-        <span className={styles.datePlaceholder} aria-hidden>
-          {t({
-            comment:
-              "New session in the header: shown in the empty date field; the date will be read from the collected files",
-            message: "Datum: aus dem Material",
-          })}
-        </span>
-      )}
-      <Tooltip id={tooltipId} describes>
-        {t`Feldspur liest das Datum aus dem Material. Du kannst es hier schon eintragen.`}
-      </Tooltip>
-    </span>
-  );
 }

@@ -31,6 +31,25 @@ import { getPlainDateTimeMsAt, getAxisPercent, type Axis } from "./calendar.ts";
 import { CalendarSessionFacts } from "./CalendarSessionFacts.tsx";
 import styles from "./CalendarRow.module.css";
 
+/** What a row and its track need to know. */
+interface CalendarRowProps {
+  /** The session with its marks and counted facts, as the main process counted them for the overview. */
+  session: OverviewSession;
+  /** The axis all rows share (`getCalendarAxis`). */
+  axis: Axis;
+  /** Whether the session counts in the key figures and the graphic. */
+  isChosen: boolean;
+  /** Sets or removes the tick. */
+  onChosenChange: (isChosen: boolean) => void;
+  /** Opens the session's timeline at a point in session time (`PlainDateTimeMs`); `undefined` just opens it. */
+  onOpenAt: (plainDateTimeMs: PlainDateTimeMs | undefined) => void;
+  /**
+   * Called as the pointer moves over the track, with the fraction of the axis under it: 0 at the left edge, 1 at the
+   * right. `null` when it leaves. The list draws one line through all rows from it (`showHoverAt` in `FieldCalendar`).
+   */
+  onHover: (axisFraction: number | null) => void;
+}
+
 /**
  * One session's row in the field calendar of the overview: a tick that decides whether the session counts in the key
  * figures, its day and name (a link into the session), the track that shows what was recorded when on the shared
@@ -66,25 +85,6 @@ export function CalendarRow(props: CalendarRowProps) {
       <CalendarSessionFacts session={session} />
     </li>
   );
-}
-
-/** What a row and its track need to know. */
-interface CalendarRowProps {
-  /** The session with its marks and counted facts, as the main process counted them for the overview. */
-  session: OverviewSession;
-  /** The axis all rows share (`getCalendarAxis`). */
-  axis: Axis;
-  /** Whether the session counts in the key figures and the graphic. */
-  isChosen: boolean;
-  /** Sets or removes the tick. */
-  onChosenChange: (isChosen: boolean) => void;
-  /** Opens the session's timeline at a point in session time (`PlainDateTimeMs`); `undefined` just opens it. */
-  onOpenAt: (plainDateTimeMs: PlainDateTimeMs | undefined) => void;
-  /**
-   * Called as the pointer moves over the track, with the fraction of the axis under it: 0 at the left edge, 1 at the
-   * right. `null` when it leaves. The list draws one line through all rows from it (`showHoverAt` in `FieldCalendar`).
-   */
-  onHover: (axisFraction: number | null) => void;
 }
 
 /**
@@ -157,7 +157,7 @@ function CalendarMarks(props: { session: OverviewSession; axis: Axis }): ReactNo
   const { session, axis } = props;
   return session.marks.map((calendarMark, markIndex) => {
     const startAxisPercent = getAxisPercent(axis, getFromDayStartMs(session.date, calendarMark.startPlainDateTimeMs));
-    const isRecording = calendarMark.kind === "audio" || calendarMark.kind === "video";
+    const isRecording = calendarMark.calendarMarkKind === "audio" || calendarMark.calendarMarkKind === "video";
     const endAxisPercent = isRecording
       ? getAxisPercent(axis, getFromDayStartMs(session.date, calendarMark.endPlainDateTimeMs))
       : undefined;
@@ -165,7 +165,7 @@ function CalendarMarks(props: { session: OverviewSession; axis: Axis }): ReactNo
     return (
       <CalendarMarkSign
         key={markIndex}
-        calendarMarkKind={calendarMark.kind}
+        calendarMarkKind={calendarMark.calendarMarkKind}
         startAxisPercent={startAxisPercent}
         endAxisPercent={endAxisPercent}
       />

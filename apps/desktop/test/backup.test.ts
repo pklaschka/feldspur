@@ -31,9 +31,6 @@ afterEach(() => {
   rmSync(folder, { recursive: true, force: true });
 });
 
-const addSession = (title: string) => store.addSession({ title, date: "2026-09-14", place: "", extra: {} });
-const getAutomaticBackups = () => getBackups(store.path).filter((backup) => backup.kind === "automatic");
-
 describe("Automatic backup", () => {
   it("does not back up a newly created project right on opening", () => {
     auto.attach(store, { fresh: true });
@@ -133,3 +130,10 @@ describe("the list of backups", () => {
     );
   });
 });
+
+function addSession(title: string) {
+  return store.addSession({ title, date: "2026-09-14", place: "", extra: {} });
+}
+function getAutomaticBackups() {
+  return getBackups(store.path).filter((backup) => backup.kind === "automatic");
+}

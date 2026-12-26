@@ -31,6 +31,22 @@ const COMMANDS = defineCommands("gallery", {
   next: { label: { id: "gallery.next", message: "Weiter zur Zeitachse" }, keys: [] },
 });
 
+/** The states of the basic building blocks, in the order of the overview. */
+export const UI_BASICS: readonly GalleryState[] = [
+  { id: "ui-button", group: "ui", title: "Button", render: () => <Buttons /> },
+  { id: "ui-tooltip", group: "ui", title: "Tooltip, open", render: () => <OpenTooltip /> },
+  { id: "ui-badge", group: "ui", title: "Badge, key and caption", render: () => <Badges /> },
+  { id: "ui-sheet", group: "ui", title: "Sheet", render: () => <Sheets /> },
+  { id: "ui-note", group: "ui", title: "Note in place", render: () => <Notes /> },
+  {
+    id: "ui-one-time-hint",
+    group: "ui",
+    title: "One-time hint: a tip with “Verstanden”, after which it never shows again",
+    render: () => <OneTimeHints />,
+  },
+  { id: "ui-icon", group: "ui", title: "Icons", render: () => <Icons /> },
+];
+
 /** Buttons of every kind, one row per kind. */
 function Buttons() {
   return (
@@ -239,19 +255,3 @@ function Icons() {
     </Stage>
   );
 }
-
-/** The states of the basic building blocks, in the order of the overview. */
-export const UI_BASICS: readonly GalleryState[] = [
-  { id: "ui-button", group: "ui", title: "Button", render: () => <Buttons /> },
-  { id: "ui-tooltip", group: "ui", title: "Tooltip, open", render: () => <OpenTooltip /> },
-  { id: "ui-badge", group: "ui", title: "Badge, key and caption", render: () => <Badges /> },
-  { id: "ui-sheet", group: "ui", title: "Sheet", render: () => <Sheets /> },
-  { id: "ui-note", group: "ui", title: "Note in place", render: () => <Notes /> },
-  {
-    id: "ui-one-time-hint",
-    group: "ui",
-    title: "One-time hint: a tip with “Verstanden”, after which it never shows again",
-    render: () => <OneTimeHints />,
-  },
-  { id: "ui-icon", group: "ui", title: "Icons", render: () => <Icons /> },
-];

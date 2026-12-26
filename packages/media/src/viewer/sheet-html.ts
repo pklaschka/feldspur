@@ -4,8 +4,6 @@
  */
 import { escapeHtml, formatKeyTooltipAttributes, formatSvg } from "./html-parts.ts";
 
-const SEARCH_ICON = formatSvg("M10.5 10.5 14 14M11.5 7a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0Z");
-
 /** What the sheet of the session transcript shows. */
 export interface SheetInput {
   /** The lines of the session transcript as HTML (`session-transcript-entry-html.ts`). */
@@ -16,6 +14,8 @@ export interface SheetInput {
   contextCount: number;
   isApp: boolean;
 }
+
+const SEARCH_ICON = formatSvg("M10.5 10.5 14 14M11.5 7a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0Z");
 
 /** How the page is read; below the details of the session, and not on paper. */
 const USAGE_HINT_HTML =

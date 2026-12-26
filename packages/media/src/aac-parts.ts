@@ -19,38 +19,6 @@ import { finished } from "node:stream/promises";
 import { runTool } from "./process.ts";
 import { createBugError } from "@feldspur/core/errors";
 
-/** Samples per AAC block. */
-const BLOCK = 1024;
-/** Bytes per sampling point in the raw audio (16 bit, stereo). */
-const BYTES = 4;
-/** Length of a part in blocks: 5625 × 1024 samples are exactly two minutes at 48 kHz. */
-const PART_BLOCKS = 5625;
-/**
- * Lead-in in blocks (a good five seconds): that is how long the encoder's rate control needs after a restart until it
- * computes as in the middle of the track. Measured on pink noise: with 32 blocks the first seconds after the seam are a
- * good 2 dB noisier than when encoded in one piece, with 256 blocks no difference is measurable anymore.
- */
-const LEAD = 256;
-/** Lead-out in blocks: the encoder looks one block ahead to choose the window shape. */
-const TAIL = 4;
-
-/** At most `limit` tasks at the same time; more wait until one is done. */
-export function createLimiter(limit: number): <T>(work: () => Promise<T>) => Promise<T> {
-  let free = Math.max(1, limit);
-  const waiting: (() => void)[] = [];
-  return async (work) => {
-    if (free > 0) free--;
-    else await new Promise<void>((go) => waiting.push(go));
-    try {
-      return await work();
-    } finally {
-      const next = waiting.shift();
-      if (next) next();
-      else free++;
-    }
-  };
-}
-
 export interface AacPartsOptions {
   /** Raw audio pieces in their order: PCM, 16 bit, stereo, without header. */
   pcmFiles: string[];
@@ -69,6 +37,21 @@ export interface AacPartsOptions {
   /** Length of a part in blocks; shorter only for tests. */
   partBlocks?: number;
 }
+
+/** Samples per AAC block. */
+const BLOCK = 1024;
+/** Bytes per sampling point in the raw audio (16 bit, stereo). */
+const BYTES = 4;
+/** Length of a part in blocks: 5625 × 1024 samples are exactly two minutes at 48 kHz. */
+const PART_BLOCKS = 5625;
+/**
+ * Lead-in in blocks (a good five seconds): that is how long the encoder's rate control needs after a restart until it
+ * computes as in the middle of the track. Measured on pink noise: with 32 blocks the first seconds after the seam are a
+ * good 2 dB noisier than when encoded in one piece, with 256 blocks no difference is measurable anymore.
+ */
+const LEAD = 256;
+/** Lead-out in blocks: the encoder looks one block ahead to choose the window shape. */
+const TAIL = 4;
 
 /** Encodes the pieces of an audio track to AAC in parts at the same time and writes them as .m4a to `out`. */
 export async function encodeAacParts(options: AacPartsOptions): Promise<void> {
@@ -149,6 +132,23 @@ export async function encodeAacParts(options: AacPartsOptions): Promise<void> {
   const times = `setts=ts=TS-${BLOCK}/${options.rate}/TB:duration=if(eq(N\\,${blocks - 1})\\,${rest}/${options.rate}/TB\\,DURATION)`;
   await run(["-i", joined, "-c", "copy", "-bsf:a", times, options.out]);
   await rm(joined, { force: true });
+}
+
+/** At most `limit` tasks at the same time; more wait until one is done. */
+export function createLimiter(limit: number): <T>(work: () => Promise<T>) => Promise<T> {
+  let free = Math.max(1, limit);
+  const waiting: (() => void)[] = [];
+  return async (work) => {
+    if (free > 0) free--;
+    else await new Promise<void>((go) => waiting.push(go));
+    try {
+      return await work();
+    } finally {
+      const next = waiting.shift();
+      if (next) next();
+      else free++;
+    }
+  };
 }
 
 /** Writes samples `from` to `to` (counted across all pieces) as raw audio to `out`. */

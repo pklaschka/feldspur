@@ -1,8 +1,14 @@
 import { useEffect, useState, type PointerEvent, type RefObject } from "react";
 import { getDroppedContextPosition } from "./contextPositions.ts";
 
-/** Marks the row of a context item with its key, so drag and keyboard find the rows in the page. */
-export const CONTEXT_KEY_ATTRIBUTE = "data-context-key";
+/** What the handle of a context row needs: the pointer handlers of the drag. */
+export interface ContextDragHandleProps {
+  onPointerDown: (event: PointerEvent<HTMLElement>) => void;
+  onPointerMove: (event: PointerEvent<HTMLElement>) => void;
+  onPointerUp: (event: PointerEvent<HTMLElement>) => void;
+  onPointerCancel: () => void;
+  onLostPointerCapture: () => void;
+}
 
 /** A drag of a context item by its handle, while it lasts. */
 interface ContextDrag {
@@ -14,14 +20,8 @@ interface ContextDrag {
   dropMarkerTop: number | null;
 }
 
-/** What the handle of a context row needs: the pointer handlers of the drag. */
-export interface ContextDragHandleProps {
-  onPointerDown: (event: PointerEvent<HTMLElement>) => void;
-  onPointerMove: (event: PointerEvent<HTMLElement>) => void;
-  onPointerUp: (event: PointerEvent<HTMLElement>) => void;
-  onPointerCancel: () => void;
-  onLostPointerCapture: () => void;
-}
+/** Marks the row of a context item with its key, so drag and keyboard find the rows in the page. */
+export const CONTEXT_KEY_ATTRIBUTE = "data-context-key";
 
 /**
  * Reordering the context items by dragging a row's handle (Modern Web Guidance, “drag-and-drop”): the pointer is
@@ -37,12 +37,12 @@ export interface ContextDragHandleProps {
 export function useContextDrag(
   rowsRef: RefObject<HTMLDivElement | null>,
   contextKeys: readonly string[],
-  onMove: (contextKey: string, position: number) => void,
+  onMove: (contextKey: string, contextPosition: number) => void,
 ) {
   const [contextDrag, setContextDrag] = useState<ContextDrag | null>(null);
   const [cancelDrag] = useState(() => () => setContextDrag(null));
   useCancelOnEscape(contextDrag !== null, cancelDrag);
-  const getDroppedPosition = (drag: ContextDrag, dropSlotIndex: number) =>
+  const getContextDropPosition = (drag: ContextDrag, dropSlotIndex: number) =>
     getDroppedContextPosition(contextKeys.indexOf(drag.contextKey), dropSlotIndex);
   const getHandleProps = (contextKey: string): ContextDragHandleProps => ({
     onPointerDown(event) {
@@ -55,16 +55,16 @@ export function useContextDrag(
     onPointerMove(event) {
       if (!contextDrag || event.pointerId !== contextDrag.pointerId || !rowsRef.current) return;
       const { dropSlotIndex, dropMarkerTop } = findDropSlot(rowsRef.current, event.clientY);
-      const changesOrder = getDroppedPosition(contextDrag, dropSlotIndex) !== null;
+      const changesOrder = getContextDropPosition(contextDrag, dropSlotIndex) !== null;
       setContextDrag({ ...contextDrag, dropMarkerTop: changesOrder ? dropMarkerTop : null });
     },
     onPointerUp(event) {
       if (!contextDrag || event.pointerId !== contextDrag.pointerId || !rowsRef.current) return;
       // From where the pointer was let go: a quick drag may end there without a move having been drawn before.
       const { dropSlotIndex } = findDropSlot(rowsRef.current, event.clientY);
-      const position = getDroppedPosition(contextDrag, dropSlotIndex);
+      const contextPosition = getContextDropPosition(contextDrag, dropSlotIndex);
       setContextDrag(null);
-      if (position !== null) onMove(contextDrag.contextKey, position);
+      if (contextPosition !== null) onMove(contextDrag.contextKey, contextPosition);
     },
     onPointerCancel: cancelDrag,
     onLostPointerCapture: cancelDrag,
@@ -74,26 +74,6 @@ export function useContextDrag(
     draggedContextKey: contextDrag?.contextKey ?? null,
     dropMarkerTop: contextDrag?.dropMarkerTop ?? null,
   };
-}
-
-/**
- * The gap under the pointer, from the rows' own layout: before the first row whose middle lies below the pointer, after
- * the last row otherwise.
- *
- * @param clientY Where the pointer is, in px from the top of the window.
- * @returns The gap (0 before the first row, n after the last of n) and where its line is drawn, in px from the top of
- *   `rowsElement`.
- */
-function findDropSlot(rowsElement: HTMLElement, clientY: number): { dropSlotIndex: number; dropMarkerTop: number } {
-  const rowsTop = rowsElement.getBoundingClientRect().top;
-  const rowBoxes = [...rowsElement.querySelectorAll(`[${CONTEXT_KEY_ATTRIBUTE}]`)].map((row) =>
-    row.getBoundingClientRect(),
-  );
-  const firstRowBelowIndex = rowBoxes.findIndex((rowBox) => clientY < rowBox.top + rowBox.height / 2);
-  const dropSlotIndex = firstRowBelowIndex === -1 ? rowBoxes.length : firstRowBelowIndex;
-  const slotEdge =
-    dropSlotIndex === rowBoxes.length ? (rowBoxes.at(-1)?.bottom ?? rowsTop) : rowBoxes[dropSlotIndex]!.top;
-  return { dropSlotIndex, dropMarkerTop: slotEdge - rowsTop };
 }
 
 /**
@@ -114,4 +94,24 @@ function useCancelOnEscape(isDragging: boolean, cancelDrag: () => void): void {
     window.addEventListener("keydown", cancelOnEscape, { capture: true });
     return () => window.removeEventListener("keydown", cancelOnEscape, { capture: true });
   }, [isDragging, cancelDrag]);
+}
+
+/**
+ * The gap under the pointer, from the rows' own layout: before the first row whose middle lies below the pointer, after
+ * the last row otherwise.
+ *
+ * @param clientY Where the pointer is, in px from the top of the window.
+ * @returns The gap (0 before the first row, n after the last of n) and where its line is drawn, in px from the top of
+ *   `rowsElement`.
+ */
+function findDropSlot(rowsElement: HTMLElement, clientY: number): { dropSlotIndex: number; dropMarkerTop: number } {
+  const rowsTop = rowsElement.getBoundingClientRect().top;
+  const rowBoxes = [...rowsElement.querySelectorAll(`[${CONTEXT_KEY_ATTRIBUTE}]`)].map((row) =>
+    row.getBoundingClientRect(),
+  );
+  const firstRowBelowIndex = rowBoxes.findIndex((rowBox) => clientY < rowBox.top + rowBox.height / 2);
+  const dropSlotIndex = firstRowBelowIndex === -1 ? rowBoxes.length : firstRowBelowIndex;
+  const slotEdge =
+    dropSlotIndex === rowBoxes.length ? (rowBoxes.at(-1)?.bottom ?? rowsTop) : rowBoxes[dropSlotIndex]!.top;
+  return { dropSlotIndex, dropMarkerTop: slotEdge - rowsTop };
 }

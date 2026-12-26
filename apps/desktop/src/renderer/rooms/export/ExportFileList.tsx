@@ -17,15 +17,6 @@ import { ExportFileRow } from "./ExportFileRow.tsx";
 import { EXPORT_FILE_GROUPS, EXPORT_FILE_ROWS, type ExportFileGroup } from "./exportFileRows.ts";
 import styles from "./ExportFileList.module.css";
 
-/** What the right column says the next export does with a file. */
-const NEXT_ACTION_TEXT = {
-  // lingui-set comment="Room “Ausgabe”, list of files, right column: what the next export does with the file"
-  write: msg`wird neu geschrieben`,
-  keep: msg`bleibt liegen`,
-  remove: msg`wird aus dem Ordner gelöscht`,
-  // lingui-reset
-} as const;
-
 /** What the list needs to know besides its rows. */
 export interface ExportFileListProps {
   exportFileListRows: readonly ExportFileListRow[];
@@ -45,6 +36,15 @@ export interface ExportFileListProps {
   /** The video settings, below the row of the montage video. */
   montageVideoSettings?: ReactNode;
 }
+
+/** What the right column says the next export does with a file. */
+const NEXT_ACTION_TEXT = {
+  // lingui-set comment="Room “Ausgabe”, list of files, right column: what the next export does with the file"
+  write: msg`wird neu geschrieben`,
+  keep: msg`bleibt liegen`,
+  remove: msg`wird aus dem Ordner gelöscht`,
+  // lingui-reset
+} as const;
 
 /**
  * The list of files in the room “Ausgabe”, one sheet: the row “Originale geprüft” (during and after an export), then
@@ -130,27 +130,6 @@ function ExportFileListRowItem(props: ExportFileListProps & { exportFileListRow:
   );
 }
 
-/** The change of the defaults behind a tick: the viewer brings the montage video along, the video takes the viewer with it. */
-function getChoicePatch(exportFileKind: ExportFileKind, isChosen: boolean): Partial<ProjectExportDefaults> {
-  if (exportFileKind === "viewer" && isChosen) return { video: true, viewer: true };
-  if (exportFileKind === "montageVideo" && !isChosen) return { video: false, viewer: false };
-  const { defaultsKey } = EXPORT_FILE_ROWS[exportFileKind];
-  return defaultsKey ? { [defaultsKey]: isChosen } : {};
-}
-
-/** The right column of a row: what the next export does with the file, or its size; `null`: neither is known. */
-function getExportFileAside(exportFileListRow: ExportFileListRow, i18n: I18n): ReactNode {
-  const { announcedNextAction, sizeBytes } = exportFileListRow;
-  if (announcedNextAction === "keep") return i18n._(NEXT_ACTION_TEXT.keep);
-  if (announcedNextAction)
-    return (
-      <strong className={styles.nextAction} data-next-action={announcedNextAction}>
-        {i18n._(NEXT_ACTION_TEXT[announcedNextAction])}
-      </strong>
-    );
-  return sizeBytes === null ? null : formatBytes(sizeBytes, i18n.locale);
-}
-
 /** What stands behind the name of a row: the outcome of a stopped export, or what the file is for. */
 function ExportFilePurposeOfRow(props: ExportFileListProps & { exportFileListRow: ExportFileListRow }) {
   const { t } = useLingui();
@@ -200,4 +179,25 @@ function ExportFileOutcome(props: { exportFileListRow: ExportFileListRow; failur
       {props.failureReason && ` · ${props.failureReason}`}
     </>
   );
+}
+
+/** The change of the defaults behind a tick: the viewer brings the montage video along, the video takes the viewer with it. */
+function getChoicePatch(exportFileKind: ExportFileKind, isChosen: boolean): Partial<ProjectExportDefaults> {
+  if (exportFileKind === "viewer" && isChosen) return { video: true, viewer: true };
+  if (exportFileKind === "montageVideo" && !isChosen) return { video: false, viewer: false };
+  const { defaultsKey } = EXPORT_FILE_ROWS[exportFileKind];
+  return defaultsKey ? { [defaultsKey]: isChosen } : {};
+}
+
+/** The right column of a row: what the next export does with the file, or its size; `null`: neither is known. */
+function getExportFileAside(exportFileListRow: ExportFileListRow, i18n: I18n): ReactNode {
+  const { announcedNextAction, sizeBytes } = exportFileListRow;
+  if (announcedNextAction === "keep") return i18n._(NEXT_ACTION_TEXT.keep);
+  if (announcedNextAction)
+    return (
+      <strong className={styles.nextAction} data-next-action={announcedNextAction}>
+        {i18n._(NEXT_ACTION_TEXT[announcedNextAction])}
+      </strong>
+    );
+  return sizeBytes === null ? null : formatBytes(sizeBytes, i18n.locale);
 }

@@ -32,4 +32,6 @@ export function endChosenDrag(): void {
 }
 
 /** Whether a drag carries the chosen files of the room. */
-export const isChosenFilesDrag = (event: DragEvent) => event.dataTransfer.types.includes(CHOSEN_FILES_DRAG_TYPE);
+export function isChosenFilesDrag(event: DragEvent) {
+  return event.dataTransfer.types.includes(CHOSEN_FILES_DRAG_TYPE);
+}

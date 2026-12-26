@@ -60,6 +60,11 @@ import {
   toWire,
 } from "@feldspur/core/errors";
 
+/** What reading the files for collecting found, or how far it came before it was cancelled. */
+type ScanOutcome =
+  | { plan: Awaited<ReturnType<typeof scanPaths>>; skipped: FeldspurError[]; skippedPaths: string[] }
+  | Extract<ImportResult, { cancelled: unknown }>;
+
 const E = defineErrors("main/ipc/sessions", {
   importRunning: defineBusyError(),
   deleteWhileImport: defineBusyError(),
@@ -177,11 +182,6 @@ async function importPaths(sessionId: string, paths: string[]): Promise<ImportRe
   };
 }
 
-/** What reading the files for collecting found, or how far it came before it was cancelled. */
-type ScanOutcome =
-  | { plan: Awaited<ReturnType<typeof scanPaths>>; skipped: FeldspurError[]; skippedPaths: string[] }
-  | Extract<ImportResult, { cancelled: unknown }>;
-
 /**
  * The first part of collecting: reads the files (checksum, metadata; takes time and can be cancelled) and reports how
  * far it is. Writes nothing to the project; `scanCache` remembers what was read for a next attempt after a cancel.
@@ -260,15 +260,15 @@ function registerSourceArrangementIpc(): void {
       };
     },
   );
-  handleSessionChange(IPC.setSourcesKind, "Bildart geändert", (store, sourceIds: string[], kind: ImageKind) =>
-    setSourcesKind(store, sourceIds, kind),
+  handleSessionChange(IPC.setSourcesKind, "Bildart geändert", (store, sourceIds: string[], sourceKind: ImageKind) =>
+    setSourcesKind(store, sourceIds, sourceKind),
   );
   handleSessionChange(
     IPC.setMainImage,
     (store, sourceId: string, mainImageId: string | null) => {
       const source = store.getSource(sourceId);
       const mainImage = mainImageId === null ? null : store.getSource(mainImageId);
-      if (source.kind !== "photo" || (mainImage && mainImage.kind !== "photo")) return "Seite zugeordnet";
+      if (source.sourceKind !== "photo" || (mainImage && mainImage.sourceKind !== "photo")) return "Seite zugeordnet";
       return mainImage
         ? `Foto gestapelt: ${source.label} auf ${mainImage.label}`
         : `Foto aus dem Stapel gelöst: ${source.label}`;
@@ -285,8 +285,8 @@ function registerSourceArrangementIpc(): void {
     (store, sourceId: string) => `Oberstes Foto gewechselt: ${store.getSource(sourceId).label}`,
     (store, sourceId: string) => setPhotoStackMainImage(store, sourceId),
   );
-  handleSessionChange(IPC.setSourceKind, "Bildart geändert", (store, sourceId: string, kind: ImageKind) =>
-    setSourceKind(store, sourceId, kind),
+  handleSessionChange(IPC.setSourceKind, "Bildart geändert", (store, sourceId: string, sourceKind: ImageKind) =>
+    setSourceKind(store, sourceId, sourceKind),
   );
   handleSessionChange(
     IPC.setImageDescription,

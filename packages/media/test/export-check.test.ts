@@ -9,14 +9,6 @@ import { formatTitleForFileName, toSafeName } from "../src/export-names.ts";
 import { ensureSpace, type DriveSpace, type SpaceNeed } from "../src/export-space.ts";
 import { planOriginals } from "../src/originals-copy.ts";
 
-/** Two drives: folders under /tmp lie on the system's drive, all others on the external one. */
-const createDrives =
-  (freeBytes: { system: number; external: number }) =>
-  async (folder: string): Promise<DriveSpace> => {
-    const driveId = folder.startsWith("/tmp") ? "system" : "external";
-    return { driveId, freeBytes: freeBytes[driveId] };
-  };
-
 describe("Space check", () => {
   const spaceNeeds: SpaceNeed[] = [
     { folder: "/ziel", bytes: 50, forWhat: null },
@@ -134,3 +126,11 @@ describe("Names for every system", () => {
     expect(Buffer.byteLength(longName)).toBeLessThanOrEqual(240);
   });
 });
+
+/** Two drives: folders under /tmp lie on the system's drive, all others on the external one. */
+function createDrives(freeBytes: { system: number; external: number }) {
+  return async (folder: string): Promise<DriveSpace> => {
+    const driveId = folder.startsWith("/tmp") ? "system" : "external";
+    return { driveId, freeBytes: freeBytes[driveId] };
+  };
+}

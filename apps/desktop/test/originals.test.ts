@@ -28,28 +28,6 @@ afterEach(() => {
   rmSync(folder, { recursive: true, force: true });
 });
 
-/** Made-up session: one audio recording and one photo, both as real (small) files. */
-function seed() {
-  const session = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} });
-  mkdirSync(join(folder, "alt"));
-  const add = (fileName: string, content: string, kind: "audio" | "photo") => {
-    const originalPath = join(folder, "alt", fileName);
-    writeFileSync(originalPath, content);
-    return store.addSource({
-      sessionId: session.id,
-      deviceId: null,
-      kind,
-      fileName,
-      originalPath,
-      sizeBytes: Buffer.byteLength(content),
-      sha256: createHash("sha256").update(content).digest("hex"),
-      durationMs: kind === "audio" ? 1000 : null,
-      metadata: {},
-    });
-  };
-  return { session, audio: add("ZOOM0001.WAV", "ton", "audio"), photo: add("IMG_1.jpg", "bild", "photo") };
-}
-
 describe("relinking originals", () => {
   it("detects a moved folder and relinks it without collecting again", async () => {
     const { session, audio, photo } = seed();
@@ -148,3 +126,25 @@ describe("check before the export", () => {
     );
   });
 });
+
+/** Made-up session: one audio recording and one photo, both as real (small) files. */
+function seed() {
+  const session = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} });
+  mkdirSync(join(folder, "alt"));
+  const add = (fileName: string, content: string, sourceKind: "audio" | "photo") => {
+    const originalPath = join(folder, "alt", fileName);
+    writeFileSync(originalPath, content);
+    return store.addSource({
+      sessionId: session.id,
+      deviceId: null,
+      sourceKind,
+      fileName,
+      originalPath,
+      sizeBytes: Buffer.byteLength(content),
+      sha256: createHash("sha256").update(content).digest("hex"),
+      durationMs: sourceKind === "audio" ? 1000 : null,
+      metadata: {},
+    });
+  };
+  return { session, audio: add("ZOOM0001.WAV", "ton", "audio"), photo: add("IMG_1.jpg", "bild", "photo") };
+}

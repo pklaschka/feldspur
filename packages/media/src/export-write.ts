@@ -12,14 +12,18 @@ import { createBugError } from "@feldspur/core/errors";
 import { toMilliseconds } from "@feldspur/core/time";
 import { log } from "./log.ts";
 
+/** What `writeViaPartFile` minds besides the content. */
+interface WriteViaPartFileOptions {
+  abortSignal?: AbortSignal;
+  /**
+   * Called when the part file is complete and lies on the drive, right before each attempt to give it its name; what
+   * throws here keeps it from that. Between two attempts the person may have saved the file that lies there.
+   */
+  beforeReplacing?: () => void | Promise<void>;
+}
+
 /** What marks a part file; it stands before the extension, because ffmpeg recognizes the format by the extension. */
 const PART_FILE_MARK = ".feldspur-teil";
-
-/** Path of the part file for a file: `…/Tag.mp4` → `…/Tag.feldspur-teil.mp4`. */
-export function getPartFilePath(path: string): string {
-  const extension = extname(path);
-  return `${path.slice(0, path.length - extension.length)}${PART_FILE_MARK}${extension}`;
-}
 
 /** Errors of a file briefly held by another program (virus scanner, sync client, network drive). */
 const LOCKED_FILE_ERROR_CODES: ReadonlySet<string | undefined> = new Set(["EBUSY", "EPERM", "EACCES"]);
@@ -30,22 +34,18 @@ const LOCKED_FILE_ERROR_CODES: ReadonlySet<string | undefined> = new Set(["EBUSY
 const RENAME_ATTEMPT_COUNT = 10;
 const RENAME_RETRY_DURATION_MS = toMilliseconds({ milliseconds: 500 });
 
+/** Path of the part file for a file: `…/Tag.mp4` → `…/Tag.feldspur-teil.mp4`. */
+export function getPartFilePath(path: string): string {
+  const extension = extname(path);
+  return `${path.slice(0, path.length - extension.length)}${PART_FILE_MARK}${extension}`;
+}
+
 /** Path of an export file in the target folder; aborts if a name would lead out of the folder after all. */
 export function getOutPath(outFolder: string, name: string): string {
   const folder = resolve(outFolder);
   const path = resolve(folder, name);
   if (!path.startsWith(folder + sep)) throw createBugError("media/export", `Invalid file name for the export: ${name}`);
   return path;
-}
-
-/** What `writeViaPartFile` minds besides the content. */
-interface WriteViaPartFileOptions {
-  abortSignal?: AbortSignal;
-  /**
-   * Called when the part file is complete and lies on the drive, right before each attempt to give it its name; what
-   * throws here keeps it from that. Between two attempts the person may have saved the file that lies there.
-   */
-  beforeReplacing?: () => void | Promise<void>;
 }
 
 /**
@@ -85,7 +85,9 @@ export function getShownFileName(path: string): string {
 }
 
 /** Whether a file name is that of a part file (or of what SQLite puts next to one). */
-const isPartFileName = (fileName: string) => fileName.includes(`${PART_FILE_MARK}.`);
+function isPartFileName(fileName: string) {
+  return fileName.includes(`${PART_FILE_MARK}.`);
+}
 
 /**
  * Puts a complete file in the place of another, in one step. A file someone holds is tried again for a while; if that

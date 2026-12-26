@@ -8,12 +8,10 @@ import type { SourceView } from "../../../../shared/api.ts";
 import { getSessionViewQuery, usePlatform } from "../../../platform/index.ts";
 import { TYPING_PAUSE_DURATION_MS } from "../diary/useDiaryEntryDraft.ts";
 import { useSessionSaveQueue, type SessionSaveQueue } from "../diary/useSessionSaveQueue.ts";
+import type { ImageDescriptionDraftMemory } from "./imageDescriptionDraftMemory.ts";
 import { findUnsavedImageDescriptionDraft } from "./unsavedImageDescriptionDrafts.ts";
-import {
-  useSaveImageDescriptionFunction,
-  useSavingImageDescriptionOnLeaving,
-  type ImageDescriptionDraftMemory,
-} from "./useImageDescriptionDraftSaves.ts";
+import { useSaveImageDescriptionFunction } from "./useSaveImageDescriptionFunction.ts";
+import { useSavingImageDescriptionOnLeaving } from "./useSavingImageDescriptionOnLeaving.ts";
 
 /** What `useImageDescriptionDraft` gives the sheet. */
 export interface ImageDescriptionDraftHandle {

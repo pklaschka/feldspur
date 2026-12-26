@@ -41,7 +41,7 @@ Ergebnis einer Suche.
   von Query (`platform/README.md`, „Laufende Vorgänge“). Deshalb übersteht es den Wechsel von Raum und Einsatz.
   `useCollect` fragt nur an (eine gewöhnliche Mutation), setzt die Antwort ein und zeigt die Meldung. Es läuft
   höchstens ein Einsammeln zur selben Zeit.
-- Der Hauptprozess liefert Werte (`basisKind`, `file`, `conflict.state`), die Sätze dazu stehen hier (`BASIS_TEXT`,
+- Der Hauptprozess liefert Werte (`placementBasisKind`, `file`, `conflict.state`), die Sätze dazu stehen hier (`PLACEMENT_BASIS_TEXT`,
   `FILE_STATE`).
 - Ab fünf Fotos faltet ein Gerät seine Fotos weg, außer denen, die einen Blick brauchen (ohne Uhrzeit, Widerspruch,
   Original nicht am Platz). Ein Filter zeigt immer alle Treffer.

@@ -23,58 +23,13 @@ import { transcription } from "../src/renderer/rooms/transcription/store.ts";
 import type { SessionView } from "../src/shared/api.ts";
 import { click, closeApps, closeToasts, fire, getToasts, leave, openApp, press, settle, type } from "./shell-app.tsx";
 
+const ROOM = `/session/${SESSION_ID}/transcription`;
+
 // happy-dom cannot run pdf.js: every PDF page fails to draw, and the sheet says so in the picture's place.
 vi.mock("pdfjs-dist", () => ({
   GlobalWorkerOptions: {},
   getDocument: () => ({ promise: Promise.reject(new TypeError("no pdf.js in tests")) }),
 }));
-
-const ROOM = `/session/${SESSION_ID}/transcription`;
-
-const getSheet = () => document.querySelector("main nav ~ section")!;
-const getTextField = () => getSheet().querySelector<HTMLTextAreaElement>("textarea");
-const findButton = (text: string, within: Element = getSheet()) =>
-  [...within.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent.startsWith(text));
-const findModeButton = (text: string) =>
-  [...getSheet().querySelectorAll<HTMLElement>('[role="radio"], input[type="radio"]')].find(
-    (choice) => (choice.closest("label") ?? choice).textContent === text,
-  )!;
-const findMenuItem = (text: string) =>
-  [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((menuItem) =>
-    menuItem.textContent.startsWith(text),
-  );
-const getMainText = () => document.querySelector("main")!.textContent;
-
-const getTiles = () => [
-  ...getSheet().querySelectorAll<HTMLButtonElement>('nav[aria-label="Einträge dieses Scans"] button'),
-];
-
-/** Opens the room at a diary entry, with the stand-ins of the sheet's calls watched. */
-async function openSheet(
-  diaryEntryId: string = OPEN_DIARY_ENTRY_ID,
-  sessionView: SessionView = DIARY_TRANSCRIPTION_VIEW,
-  calls: Partial<Platform> = {},
-) {
-  const standIns = createDiaryStandIns(sessionView);
-  const watched = {
-    patchDiaryEntry: vi.fn(standIns.patchDiaryEntry),
-    setDiaryEntryTranscribed: vi.fn(standIns.setDiaryEntryTranscribed),
-    setDiaryEntryRefs: vi.fn(standIns.setDiaryEntryRefs),
-    createContextText: vi.fn(standIns.createContextText),
-    deleteDiaryEntry: vi.fn(standIns.deleteDiaryEntry),
-  };
-  const app = await openApp(`${ROOM}?diaryEntry=${diaryEntryId}`, PROJECT, {
-    getSession: async () => sessionView,
-    ...standIns,
-    ...watched,
-    ...calls,
-  });
-  return { ...app, ...watched };
-}
-
-/** Waits until the pause after typing has passed and the save has answered. */
-const waitForTypingPause = () =>
-  act(() => new Promise<void>((resolve) => setTimeout(resolve, TYPING_PAUSE_DURATION_MS + 150)));
 
 describe("room “Transkription”: typing up a diary entry", () => {
   afterEach(() => {
@@ -101,7 +56,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
     expect(patchDiaryEntry).not.toHaveBeenCalled();
     await waitForTypingPause();
     expect(patchDiaryEntry).toHaveBeenCalledExactlyOnceWith(OPEN_DIARY_ENTRY_ID, {
-      diaryMode: "full",
+      diaryEntryMode: "full",
       fullText: "Neuer Text",
     });
     expect(getSheet().textContent).toContain("Gespeichert");
@@ -113,7 +68,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
     await type(getTextField()!, "Neuer Text");
     await leave(getTextField()!);
     expect(patchDiaryEntry).toHaveBeenCalledExactlyOnceWith(OPEN_DIARY_ENTRY_ID, {
-      diaryMode: "full",
+      diaryEntryMode: "full",
       fullText: "Neuer Text",
     });
   });
@@ -121,22 +76,22 @@ describe("room “Transkription”: typing up a diary entry", () => {
   it("keeps both texts when the form is switched, and saves the form at once", async () => {
     const { patchDiaryEntry } = await openSheet();
     // When “Kurzform” is chosen and a short text typed
-    await click(findModeButton("Kurzform"));
+    await click(findDiaryEntryModeButton("Kurzform"));
     expect(patchDiaryEntry).toHaveBeenLastCalledWith(
       OPEN_DIARY_ENTRY_ID,
-      expect.objectContaining({ diaryMode: "short" }),
+      expect.objectContaining({ diaryEntryMode: "short" }),
     );
     expect(getTextField()!.value).toBe("");
     expect(getSheet().textContent).toContain("Die Kurzform steht im Einsatztranskript, der Scan dazu.");
     await type(getTextField()!, "Kurz gesagt");
     await leave(getTextField()!);
     // Then switching back shows the full text again, and the short one is still there
-    await click(findModeButton("Volltext"));
+    await click(findDiaryEntryModeButton("Volltext"));
     expect(getTextField()!.value).toBe(OPEN_DIARY_ENTRY_FULL_TEXT);
-    await click(findModeButton("Kurzform"));
+    await click(findDiaryEntryModeButton("Kurzform"));
     expect(getTextField()!.value).toBe("Kurz gesagt");
     // And “Nur Scan” has no field
-    await click(findModeButton("Nur Scan"));
+    await click(findDiaryEntryModeButton("Nur Scan"));
     expect(getTextField()).toBeNull();
     expect(getSheet().textContent).toContain("Kein Text. Der Scan steht für sich.");
   });
@@ -168,7 +123,10 @@ describe("room “Transkription”: typing up a diary entry", () => {
     expect(document.activeElement).toBe(getTiles()[2]);
     await click(getTiles()[0]!);
     // Then the text is stored and the first entry is open
-    expect(patchDiaryEntry).toHaveBeenCalledWith(OPEN_DIARY_ENTRY_ID, { diaryMode: "full", fullText: "Neuer Text" });
+    expect(patchDiaryEntry).toHaveBeenCalledWith(OPEN_DIARY_ENTRY_ID, {
+      diaryEntryMode: "full",
+      fullText: "Neuer Text",
+    });
     expect(getSheet().textContent).toContain("Eintrag 1 von 3");
     expect(getTiles()[0]!.getAttribute("aria-current")).toBe("true");
   });
@@ -192,8 +150,8 @@ describe("room “Transkription”: typing up a diary entry", () => {
 
   it("counts “Nur Scan” as typed up once it is chosen on purpose", async () => {
     const { patchDiaryEntry } = await openSheet(WAITING_DIARY_ENTRY_ID);
-    await click(findModeButton("Nur Scan"));
-    expect(patchDiaryEntry).toHaveBeenCalledExactlyOnceWith(WAITING_DIARY_ENTRY_ID, { diaryMode: "scan" });
+    await click(findDiaryEntryModeButton("Nur Scan"));
+    expect(patchDiaryEntry).toHaveBeenCalledExactlyOnceWith(WAITING_DIARY_ENTRY_ID, { diaryEntryMode: "scan" });
     expect(await patchDiaryEntry.mock.results[0]!.value).toMatchObject({
       diaryEntries: expect.arrayContaining([
         expect.objectContaining({ id: WAITING_DIARY_ENTRY_ID, isTranscribed: true }),
@@ -210,7 +168,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
     await type(getTextField()!, "Neuer Text");
     await goOn();
     expect(patchDiaryEntry).toHaveBeenCalledExactlyOnceWith(OPEN_DIARY_ENTRY_ID, {
-      diaryMode: "full",
+      diaryEntryMode: "full",
       fullText: "Neuer Text",
     });
     expect(history.location.search).toBe(`?diaryEntry=${WAITING_DIARY_ENTRY_ID}`);
@@ -228,7 +186,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
     await type(getTextField()!, "Neuer Text");
     await press({ key: "PageDown", code: "PageDown" });
     expect(patchDiaryEntry).toHaveBeenCalledExactlyOnceWith(OPEN_DIARY_ENTRY_ID, {
-      diaryMode: "full",
+      diaryEntryMode: "full",
       fullText: "Neuer Text",
     });
     expect(history.location.search).toBe(`?diaryEntry=${WAITING_DIARY_ENTRY_ID}`);
@@ -341,7 +299,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
     await act(settle);
     // Then the text is saved, and the diary task opens at the entry and knows where to return
     expect(patchDiaryEntry).toHaveBeenCalledExactlyOnceWith(OPEN_DIARY_ENTRY_ID, {
-      diaryMode: "full",
+      diaryEntryMode: "full",
       fullText: "Noch nicht gespeichert",
     });
     expect(history.location.pathname).toBe(`/session/${SESSION_ID}/timeline/diary`);
@@ -396,7 +354,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
   });
 
   it("shows an entry framed on a further image of a page", async () => {
-    const [scan] = DIARY_TRANSCRIPTION_VIEW.sources.filter((source) => source.kind === "diary" && !source.isPDF);
+    const [scan] = DIARY_TRANSCRIPTION_VIEW.sources.filter((source) => source.sourceKind === "diary" && !source.isPDF);
     const withFurtherImage: SessionView = {
       ...getViewWithChangedDiaryEntries(DIARY_TRANSCRIPTION_VIEW, {
         [OPEN_DIARY_ENTRY_ID]: {
@@ -417,3 +375,62 @@ describe("room “Transkription”: typing up a diary entry", () => {
     expect(getSheet().textContent).toContain("Weiteres Bild der Seite · der Eintrag ist umrahmt");
   });
 });
+
+function getTextField() {
+  return getSheet().querySelector<HTMLTextAreaElement>("textarea");
+}
+
+function getSheet() {
+  return document.querySelector("main nav ~ section")!;
+}
+
+function findButton(text: string, within: Element = getSheet()) {
+  return [...within.querySelectorAll<HTMLButtonElement>("button")].find((button) =>
+    button.textContent.startsWith(text),
+  );
+}
+function findDiaryEntryModeButton(text: string) {
+  return [...getSheet().querySelectorAll<HTMLElement>('[role="radio"], input[type="radio"]')].find(
+    (choice) => (choice.closest("label") ?? choice).textContent === text,
+  )!;
+}
+function findMenuItem(text: string) {
+  return [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((menuItem) =>
+    menuItem.textContent.startsWith(text),
+  );
+}
+function getMainText() {
+  return document.querySelector("main")!.textContent;
+}
+
+function getTiles() {
+  return [...getSheet().querySelectorAll<HTMLButtonElement>('nav[aria-label="Einträge dieses Scans"] button')];
+}
+
+/** Opens the room at a diary entry, with the stand-ins of the sheet's calls watched. */
+async function openSheet(
+  diaryEntryId: string = OPEN_DIARY_ENTRY_ID,
+  sessionView: SessionView = DIARY_TRANSCRIPTION_VIEW,
+  calls: Partial<Platform> = {},
+) {
+  const standIns = createDiaryStandIns(sessionView);
+  const watched = {
+    patchDiaryEntry: vi.fn(standIns.patchDiaryEntry),
+    setDiaryEntryTranscribed: vi.fn(standIns.setDiaryEntryTranscribed),
+    setDiaryEntryRefs: vi.fn(standIns.setDiaryEntryRefs),
+    createContextText: vi.fn(standIns.createContextText),
+    deleteDiaryEntry: vi.fn(standIns.deleteDiaryEntry),
+  };
+  const app = await openApp(`${ROOM}?diaryEntry=${diaryEntryId}`, PROJECT, {
+    getSession: async () => sessionView,
+    ...standIns,
+    ...watched,
+    ...calls,
+  });
+  return { ...app, ...watched };
+}
+
+/** Waits until the pause after typing has passed and the save has answered. */
+function waitForTypingPause() {
+  return act(() => new Promise<void>((resolve) => setTimeout(resolve, TYPING_PAUSE_DURATION_MS + 150)));
+}

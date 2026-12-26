@@ -32,15 +32,6 @@ import { proposeAnchors, type AnchorProposal } from "./sync.ts";
 import { getNowIso } from "@feldspur/core/time";
 import { defineErrors, type ErrorsOf, type FeldspurError, defineOutsideError } from "@feldspur/core/errors";
 
-const E = defineErrors("media/analyze", {
-  sourceUnreadable: defineOutsideError<{ fileName: string }>(),
-});
-/** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
-export type AnalyzeErrors = ErrorsOf<typeof E>;
-
-/** Increase when the envelope or idle detection changes. */
-export const ANALYSIS_VERSION = 1;
-
 export interface AnalyzeOptions extends IdleOptions {
   onProgress?: (done: number, total: number, fileName: string) => void;
   /** Sources that cannot be read (e.g. original file missing), with error: appear under failed. */
@@ -62,6 +53,22 @@ export interface AnalyzeResult {
   proposals: AnchorProposal[];
 }
 
+/** The episodes a montage is planned from (`getMontageEpisodes`). */
+export interface MontageEpisodes {
+  episodeResult: EpisodeResult;
+  /** Whether all recordings counted as pauses; `episodeResult` then has them as they ran. */
+  hasOnlyPauses: boolean;
+}
+
+const E = defineErrors("media/analyze", {
+  sourceUnreadable: defineOutsideError<{ fileName: string }>(),
+});
+/** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
+export type AnalyzeErrors = ErrorsOf<typeof E>;
+
+/** Increase when the envelope or idle detection changes. */
+export const ANALYSIS_VERSION = 1;
+
 /**
  * Analyse all audio and video sources of a session (`FieldSession`) and suggest anchors from them. The suggestions
  * replace all previous unconfirmed suggestions of the session; confirmed anchors stay.
@@ -71,7 +78,9 @@ export async function analyzeSession(
   sessionId: Id,
   options: AnalyzeOptions = {},
 ): Promise<AnalyzeResult> {
-  const sources = store.listSources(sessionId).filter((source) => source.kind === "audio" || source.kind === "video");
+  const sources = store
+    .listSources(sessionId)
+    .filter((source) => source.sourceKind === "audio" || source.sourceKind === "video");
   const existing = new Map(store.listAudioAnalyses(sessionId).map((analysis) => [analysis.sourceId, analysis]));
   const envelopes = new Map<Id, Envelope>();
   const failed: AnalyzeResult["failed"] = [];
@@ -141,18 +150,11 @@ export function getSessionEpisodes(
   sessionId: Id,
   known: { timelineInput?: ResolveInput; resolvedTimeline?: ResolveResult; analyses?: AudioAnalysis[] } = {},
 ): EpisodeResult {
-  const input = known.timelineInput ?? store.loadResolveInput(sessionId);
-  const resolvedTimeline = known.resolvedTimeline ?? resolveTimeline(input);
+  const timelineInput = known.timelineInput ?? store.loadResolveInput(sessionId);
+  const resolvedTimeline = known.resolvedTimeline ?? resolveTimeline(timelineInput);
   const analyses = known.analyses ?? store.listAudioAnalyses(sessionId);
   const idle = new Map<Id, MediaRange[]>(analyses.map((analysis) => [analysis.sourceId, analysis.idle]));
-  return computeEpisodes(input.sources, resolvedTimeline, idle, { edits: store.listEpisodeEdits(sessionId) });
-}
-
-/** The episodes a montage is planned from (`getMontageEpisodes`). */
-export interface MontageEpisodes {
-  episodeResult: EpisodeResult;
-  /** Whether all recordings counted as pauses; `episodeResult` then has them as they ran. */
-  hasOnlyPauses: boolean;
+  return computeEpisodes(timelineInput.sources, resolvedTimeline, idle, { edits: store.listEpisodeEdits(sessionId) });
 }
 
 /**
@@ -255,7 +257,9 @@ export async function getSessionAppliedVolumes(
     abortSignal?: AbortSignal;
   } = {},
 ): Promise<Map<Id, AppliedVolume | null>> {
-  const sources = store.listSources(sessionId).filter((source) => source.kind === "audio" || source.kind === "video");
+  const sources = store
+    .listSources(sessionId)
+    .filter((source) => source.sourceKind === "audio" || source.sourceKind === "video");
   const volumeLevelDbBySourceId = getVolumeLevels(store, sessionId);
   if (options.measureMissing) {
     const unmeasuredSources = sources.filter(
@@ -283,7 +287,9 @@ export async function getSessionAppliedVolumes(
 
 /** Like `getSessionAppliedVolumes` without measuring: with the volume levels known so far, at once. */
 export function getKnownAppliedVolumes(store: ProjectStore, sessionId: Id): Map<Id, AppliedVolume | null> {
-  const sources = store.listSources(sessionId).filter((source) => source.kind === "audio" || source.kind === "video");
+  const sources = store
+    .listSources(sessionId)
+    .filter((source) => source.sourceKind === "audio" || source.sourceKind === "video");
   return toAppliedVolumes(sources, getVolumeLevels(store, sessionId));
 }
 
@@ -292,7 +298,7 @@ export function formatAppliedVolumeText(appliedVolume: AppliedVolume | null | un
   if (!appliedVolume) return "unverändert";
   const { gainDb } = appliedVolume;
   const db = `${gainDb >= 0 ? "Anhebung" : "Absenkung"} ${Math.abs(gainDb).toFixed(1).replace(".", ",")} dB`;
-  return appliedVolume.isCompressed ? `${db}, Kompressor` : db;
+  return appliedVolume.isVolumeCompressed ? `${db}, Kompressor` : db;
 }
 
 /** Store a source's envelope, idle gaps and volume level in the project file (analysis and loudness measurement). */

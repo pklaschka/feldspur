@@ -2,8 +2,8 @@
  * Export: session transcript (.docx), document variables (.xlsx), companion log (.csv) and montage video into one
  * folder.
  *
- * Context: last step of the app. The UI triggers the export via IPC; `apps/desktop/src/main/export.ts` chooses folder
- * and settings and calls `exportSession`. This file runs an export from start to end; its parts:
+ * Context: last step of the app. The UI triggers the export via IPC; `apps/desktop/src/main/session-export.ts` chooses
+ * folder and settings and calls `exportSession`. This file runs an export from start to end; its parts:
  *
  * - `export-options.ts`: what is asked for and what comes back
  * - `export-plan.ts`, `export-folder-plan.ts`, `export-names.ts`: which files, under which names, in which order
@@ -50,6 +50,9 @@ import { log, logSince } from "./log.ts";
 import { createSessionTranscript, type SessionTranscript } from "./session-transcript.ts";
 import { toFriendlyWriteErrorIn } from "./write-check.ts";
 
+/** What is known before an export looks at its folder. */
+type ExportJobBasis = Pick<ExportJob, "exportOptions" | "sessionTranscript" | "appliedVolumes" | "workFolder">;
+
 /**
  * Export a session (`FieldSession`) to `outFolder`. Up to and including the stills nothing in the folder changes:
  * session transcript, volume levels, the plan which files are written and which are kept, all checks. Then what does
@@ -64,30 +67,33 @@ export async function exportSession(
   store: ProjectStore,
   sessionId: Id,
   outFolder: string,
-  options: ExportOptions = {},
+  exportOptions: ExportOptions = {},
 ): Promise<ExportResult> {
-  const { abortSignal } = options;
+  const { abortSignal } = exportOptions;
   abortSignal?.throwIfAborted();
   const started = performance.now();
   const sessionTranscript =
-    options.sessionTranscript ??
-    createSessionTranscript(store, sessionId, { montageMode: options.montageMode, episodes: options.episodes });
+    exportOptions.sessionTranscript ??
+    createSessionTranscript(store, sessionId, {
+      montageMode: exportOptions.montageMode,
+      episodes: exportOptions.episodes,
+    });
   if (sessionTranscript.plan.durationMs <= 0)
     throw sessionTranscript.context.length ? EXPORT_ERRORS.onlyContext() : EXPORT_ERRORS.nothingTimed();
-  logStart(getBaseName(store, sessionTranscript), sessionTranscript, outFolder, options);
+  logStart(getBaseName(store, sessionTranscript), sessionTranscript, outFolder, exportOptions);
   // Levels are only measured for the montage video (decodes whole files); without video what has already been measured
   // applies. The app already measures before (`apps/desktop/src/main/export-preparation.ts`); only what was not
   // readable then remains here, and the step is reported a second time.
   const appliedVolumes = await getSessionAppliedVolumes(store, sessionId, {
-    measureMissing: options.video !== false,
+    measureMissing: exportOptions.video !== false,
     abortSignal,
-    onProgress: (done, total) => options.onProgress?.("volumeLevelMeasurement", done, total),
+    onProgress: (done, total) => exportOptions.onProgress?.("volumeLevelMeasurement", done, total),
   });
   const workFolder = await createWorkFolder();
   let isWriting = false;
   try {
     const { exportJob, folderPlan, isProtected } = await prepareExportJob(store, outFolder, {
-      exportOptions: options,
+      exportOptions,
       sessionTranscript,
       appliedVolumes,
       workFolder,
@@ -95,7 +101,7 @@ export async function exportSession(
     // From here on the folder belongs to this export, also if it ends early.
     isWriting = true;
     await writeFolder(exportJob, folderPlan, isProtected);
-    options.onProgress?.("finished", 1, 1);
+    exportOptions.onProgress?.("finished", 1, 1);
     const files = exportJob.folder.getFinishedFileNames();
     log("export", `done after ${logSince(started)}: ${files.join(", ")}`);
     return {
@@ -182,9 +188,6 @@ function getErrorWhileWriting(exportError: unknown, outFolder: string): unknown 
     ? EXPORT_ERRORS.sessionExportFolderGone({ folderName: basename(outFolder) }, { cause: exportError })
     : EXPORT_ERRORS.exportFolderMissing({ folder: exportFolder }, { cause: exportError });
 }
-
-/** What is known before an export looks at its folder. */
-type ExportJobBasis = Pick<ExportJob, "exportOptions" | "sessionTranscript" | "appliedVolumes" | "workFolder">;
 
 /**
  * Everything that comes before the first file: the plan which files are written and which are kept, all checks, the

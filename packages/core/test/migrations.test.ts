@@ -37,8 +37,6 @@ const FROZEN = [
   "4be265cdc492802f",
 ];
 
-const getFingerprint = (sql: string) => createHash("sha256").update(sql).digest("hex").slice(0, 16);
-
 let folder: string;
 let file: string;
 beforeEach(() => {
@@ -749,7 +747,7 @@ describe("migrations of the project file", () => {
     // Then: the export is still there; its keys, stamps and duration are unknown, and it counts as finished
     expect(store.getExportRecord("s1")).toMatchObject({
       files: ["Feldtag.docx"],
-      options: { video: false, videoQuality: "balanced" },
+      exportSettings: { video: false, videoQuality: "balanced" },
       montageId: "",
       tookDurationMs: null,
       reusableFileKeys: { montageVideo: null, documentVariables: null, companionLog: null },
@@ -906,6 +904,113 @@ describe("migrations of the project file", () => {
     store.close();
   });
 
+  it("name the renamed columns, keys and change log entries as the code does (stage 36)", () => {
+    // Given: a project file of stage 35 with a decided contradiction, a diary entry, an export and their change log
+    const db = new Database(file);
+    for (let stage = 0; stage < 35; stage++) db.exec(MIGRATIONS[stage]!);
+    db.pragma("user_version = 35");
+    const DECIDED_AT = "2026-09-15T08:00:00.000Z";
+    const seenBefore = [
+      { id: "e1", kind: "metadata", differenceMs: 4000 },
+      { id: "e2", kind: "spoken", differenceMs: 0 },
+    ];
+    const decisionBefore = JSON.stringify({
+      at: DECIDED_AT,
+      basisId: "e1",
+      basisKind: "metadata",
+      seen: seenBefore,
+      reason: 'kind "geprüft"',
+    });
+    db.prepare("INSERT INTO project_meta (key, value) VALUES ('name', 'Markt')").run();
+    db.exec(`
+      INSERT INTO sessions (id, title, date, time_zone, diary_lookback_ms)
+        VALUES ('s1', 'Wochenmarkt', '2026-09-14', 'Europe/Berlin', 600000);
+      INSERT INTO devices (id, session_id, label) VALUES ('d1', 's1', 'Kamera');
+      INSERT INTO sources (id, session_id, device_id, label, kind, original_path, file_name, size_bytes, sha256, imported_at)
+        VALUES ('v1', 's1', 'd1', 'V-01', 'video', '/raw/C0001.MP4', 'C0001.MP4', 1, '${"a".repeat(64)}', '2026-09-14T18:00:00.000Z');
+      INSERT INTO diary_entries (id, session_id, mode, short_text) VALUES ('t1', 's1', 'short', 'Ankunft');
+      INSERT INTO export_records (session_id, exported_at, folder, files, duration_ms, options, fingerprint)
+        VALUES ('s1', '2026-09-16T16:20:00.000Z', '/Ausgabe', '[]', 1000, '{"video":false,"resolve":false,"mixAudio":true,"realtime":true}',
+          '{"version":9,"content":"c","originals":{}}');
+    `);
+    const insertEvidence = db.prepare(
+      "INSERT INTO time_evidence (id, source_id, kind, clock, plain_date_time_ms, uncertainty_ms, detail, decision) VALUES (?, 'v1', ?, 'reference', 0, 0, '', ?)",
+    );
+    insertEvidence.run("e1", "metadata", null);
+    insertEvidence.run("e3", "checked", decisionBefore);
+    const insertLog = db.prepare(
+      "INSERT INTO change_log (step, at, label, table_name, op, row_key, before, after) VALUES (?, '2026-09-16T16:00:00.000Z', 'Schritt', ?, 'update', 'x', ?, ?)",
+    );
+    const insertLoggedChange = (stepNumber: number, table: string, before: object, after: object) =>
+      insertLog.run(stepNumber, table, JSON.stringify(before), JSON.stringify(after));
+    insertLoggedChange(1, "sources", { id: "v1", kind: "photo" }, { id: "v1", kind: "video" });
+    insertLoggedChange(
+      2,
+      "time_evidence",
+      { id: "e3", kind: "checked", decision: null },
+      { id: "e3", kind: "checked", decision: decisionBefore },
+    );
+    insertLoggedChange(3, "diary_entries", { id: "t1", mode: "scan" }, { id: "t1", mode: "short" });
+    insertLoggedChange(4, "project_meta", { key: "name", value: "name" }, { key: "name", value: "Markt" });
+    // An anchor's `kind` and an episode edit's `mode` keep their names.
+    insertLoggedChange(5, "sync_anchors", { id: "a1", kind: "clap" }, { id: "a1", kind: "manual" });
+    insertLoggedChange(6, "episode_edits", { id: "p1", mode: "include" }, { id: "p1", mode: "exclude" });
+    db.close();
+
+    // When: Feldspur opens it
+    const store = ProjectStore.open(file);
+
+    // Then: every value stands under the new name
+    const decision = {
+      at: DECIDED_AT,
+      placementBasisId: "e1",
+      placementBasisKind: "metadata",
+      seen: [
+        { id: "e1", evidenceKind: "metadata", differenceMs: 4000 },
+        { id: "e2", evidenceKind: "spoken", differenceMs: 0 },
+      ],
+      reason: 'kind "geprüft"',
+    };
+    expect(store.getMeta("project_name")).toBe("Markt");
+    expect(store.getMeta("name")).toBeUndefined();
+    expect(store.getSource("v1").sourceKind).toBe("video");
+    expect(store.getEvidence("e1")).toMatchObject({ evidenceKind: "metadata", decision: null });
+    expect(store.getEvidence("e3")).toMatchObject({ evidenceKind: "checked", decision });
+    expect(store.getDiaryEntry("t1").diaryEntryMode).toBe("short");
+    expect(store.getExportRecord("s1")!.exportSettings.video).toBe(false);
+    // And: so it does in the change log, where a decision stays a text; steps keep their numbers
+    const getLoggedRows = (table: string) => {
+      const [firstChange] = store.history.getLoggedChanges(table);
+      return [firstChange!.before, firstChange!.after];
+    };
+    expect(getLoggedRows("sources")).toEqual([
+      { id: "v1", source_kind: "photo" },
+      { id: "v1", source_kind: "video" },
+    ]);
+    const [evidenceBefore, evidenceAfter] = getLoggedRows("time_evidence");
+    expect(evidenceBefore).toEqual({ id: "e3", evidence_kind: "checked", decision: null });
+    expect(JSON.parse(evidenceAfter!.decision as string)).toEqual(decision);
+    expect(evidenceAfter!.evidence_kind).toBe("checked");
+    expect(getLoggedRows("diary_entries")).toEqual([
+      { id: "t1", diary_entry_mode: "scan" },
+      { id: "t1", diary_entry_mode: "short" },
+    ]);
+    expect(getLoggedRows("project_meta")).toEqual([
+      { key: "project_name", value: "name" },
+      { key: "project_name", value: "Markt" },
+    ]);
+    expect(getLoggedRows("sync_anchors")).toEqual([
+      { id: "a1", kind: "clap" },
+      { id: "a1", kind: "manual" },
+    ]);
+    expect(getLoggedRows("episode_edits")).toEqual([
+      { id: "p1", mode: "include" },
+      { id: "p1", mode: "exclude" },
+    ]);
+    expect(store.history.getNewestLoggedStepNumber()).toBeGreaterThanOrEqual(6);
+    store.close();
+  });
+
   it.each(Array.from({ length: SCHEMA_VERSION - 1 }, (_, index) => index + 1))(
     "lift an empty file from state %i to today's without errors",
     (version) => {
@@ -920,3 +1025,7 @@ describe("migrations of the project file", () => {
     },
   );
 });
+
+function getFingerprint(sql: string) {
+  return createHash("sha256").update(sql).digest("hex").slice(0, 16);
+}

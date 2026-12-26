@@ -22,6 +22,22 @@ import type { MediaProbe } from "./probe.ts";
 import type { EvidenceDraft } from "./evidence.ts";
 import type { ImportCandidate } from "./import.ts";
 
+/** A clip with camera timecode and a clock evidence it can be compared against. */
+interface TimedClip {
+  /** Position in the list of the device's clips. */
+  index: number;
+  /** Clock evidence at the start of the file (camera clock, to the second). */
+  base: EvidenceDraft;
+  /** Timecode as written in the file. */
+  timecode: string;
+  /** Timecode of the first frame as true time since the timecode's midnight, in ms. */
+  timecodeFromDayStartMs: number;
+  /** Duration of one frame in ms. */
+  frameMs: number;
+  /** Frame rate as a fraction (“30000/1001”), only for the evidence's raw text. */
+  fps: string;
+}
+
 const QUARTER_HOUR = toMilliseconds({ minutes: 15 });
 const DAY = toMilliseconds({ hours: 24 });
 /** The widest gap between time zones: an offset beyond it is no time zone. */
@@ -46,6 +62,13 @@ const OVERLAP_MS = toMilliseconds({ seconds: 2 });
 export const END_STAMP_UNCERTAINTY_MS = toMilliseconds({ seconds: 3 });
 
 /**
+ * This far the distances clock − timecode of two clips may differ for them to count as one free-running timecode: 1 s
+ * from truncating the clock to whole seconds, plus some leeway because the camera does not read its clock at exactly
+ * the same moment as the first frame (measured on a Panasonic HC-X1500: a good 1.1 s).
+ */
+const TC_SPREAD_MS = toMilliseconds({ seconds: 1, milliseconds: 500 });
+
+/**
  * Sharpen the time evidence of all clips per device: read creation_time as the end of recording where the device writes
  * it that way, and add frame-exact evidence from the camera timecode. Other files stay unchanged.
  *
@@ -58,7 +81,7 @@ export function refineClipTimes(
 ): ImportCandidate[] {
   const byDevice = new Map<string, number[]>();
   candidates.forEach((candidate, index) => {
-    if (candidate.kind !== "video" && candidate.kind !== "audio") return;
+    if (candidate.sourceKind !== "video" && candidate.sourceKind !== "audio") return;
     byDevice.set(candidate.deviceKey, [...(byDevice.get(candidate.deviceKey) ?? []), index]);
   });
   const out = [...candidates];
@@ -100,7 +123,7 @@ export function detectCreationTimeMeaning(
   candidate: Pick<ImportCandidate, "evidence" | "durationMs">,
 ): "start" | "end" | null {
   const creationTime = candidate.evidence.find(isCreationTime);
-  const name = candidate.evidence.find((evidence) => evidence.kind === "filename");
+  const name = candidate.evidence.find((evidence) => evidence.evidenceKind === "filename");
   const durationMs = candidate.durationMs;
   if (!creationTime || !name || !durationMs || name.uncertaintyMs > 1_000) return null;
   const bothHaveEpochMs = creationTime.epochMs != null && name.epochMs != null;
@@ -157,29 +180,6 @@ export function parseTimecodeFrames(timecode: string, nominalFps: number): numbe
   return ((hours * 60 + minutes) * 60 + seconds) * nominalFps + frames;
 }
 
-/** A clip with camera timecode and a clock evidence it can be compared against. */
-interface TimedClip {
-  /** Position in the list of the device's clips. */
-  index: number;
-  /** Clock evidence at the start of the file (camera clock, to the second). */
-  base: EvidenceDraft;
-  /** Timecode as written in the file. */
-  timecode: string;
-  /** Timecode of the first frame as true time since the timecode's midnight, in ms. */
-  timecodeFromDayStartMs: number;
-  /** Duration of one frame in ms. */
-  frameMs: number;
-  /** Frame rate as a fraction (“30000/1001”), only for the evidence's raw text. */
-  fps: string;
-}
-
-/**
- * This far the distances clock − timecode of two clips may differ for them to count as one free-running timecode: 1 s
- * from truncating the clock to whole seconds, plus some leeway because the camera does not read its clock at exactly
- * the same moment as the first frame (measured on a Panasonic HC-X1500: a good 1.1 s).
- */
-const TC_SPREAD_MS = toMilliseconds({ seconds: 1, milliseconds: 500 });
-
 /**
  * Distance camera clock − timecode from several clips. The clock presumably truncates to whole seconds: each clip then
  * says “the distance lies in [r, r + 1 s)”. The intersection of all clips gets narrower with every clip. If the clips
@@ -230,18 +230,19 @@ export function groupByTimecode(
  * Distance clock − timecode relative to the day (−12 h to +12 h): the clock is a point in time, the timecode time since
  * midnight.
  */
-export const formatOffset = (offsetMs: number) => {
+export function formatOffset(offsetMs: number) {
   const offsetWithinDayMs = ((((offsetMs + DAY / 2) % DAY) + DAY) % DAY) - DAY / 2;
   const sign = offsetWithinDayMs < 0 ? "−" : "+";
   const tenths = Math.round(Math.abs(offsetWithinDayMs) / 100);
   const hours = Math.floor(tenths / 36_000);
   const minutes = Math.floor((tenths % 36_000) / 600);
   return `${sign}${hours}:${pad(minutes)}:${((tenths % 600) / 10).toFixed(1).padStart(4, "0")}`;
-};
+}
 
 /** The evidence from the general creation_time, as long as it is still read as the start of recording. */
-const isCreationTime = (evidence: EvidenceDraft) =>
-  evidence.kind === "metadata" && evidence.raw.startsWith("creation_time=") && evidence.atMediaMs === 0;
+function isCreationTime(evidence: EvidenceDraft) {
+  return evidence.evidenceKind === "metadata" && evidence.raw.startsWith("creation_time=") && evidence.atMediaMs === 0;
+}
 
 /** Distance to the nearest multiple of a quarter hour (time zones), at most 14 hours; otherwise Infinity. */
 function getGridResidual(offsetMs: number, grid: boolean): number {
@@ -294,7 +295,9 @@ function getResiduals(clips: { plainDateTimeMs: PlainDateTimeMs; timecodeFromDay
   });
 }
 
-const pad = (value: number) => String(value).padStart(2, "0");
+function pad(value: number) {
+  return String(value).padStart(2, "0");
+}
 
 /** Evidence from the camera timecode for all clips of a device whose timecode runs freely. */
 function getTimecodeEvidence(candidates: ImportCandidate[]): Map<number, EvidenceDraft> {
@@ -319,7 +322,7 @@ function toTimedClip(candidate: ImportCandidate, index: number): TimedClip | nul
   const timecode = probe?.tags["timecode"];
   const rate = probe?.frameRate;
   // The most precise clock evidence at the start of the file: Apple, camera XML or creation_time.
-  const base = candidate.evidence.find((evidence) => evidence.kind === "metadata" && evidence.atMediaMs === 0);
+  const base = candidate.evidence.find((evidence) => evidence.evidenceKind === "metadata" && evidence.atMediaMs === 0);
   if (!timecode || !rate || !base) return null;
   const nominal = Math.round(rate.num / rate.den);
   const frames = parseTimecodeFrames(timecode, nominal);
@@ -343,7 +346,7 @@ function createTimecodeDraft(
 ): EvidenceDraft {
   const plainDateTimeMs = Math.round(clip.timecodeFromDayStartMs + offset.offsetMs);
   return {
-    kind: "metadata",
+    evidenceKind: "metadata",
     clock: "device",
     atMediaMs: 0,
     plainDateTimeMs,

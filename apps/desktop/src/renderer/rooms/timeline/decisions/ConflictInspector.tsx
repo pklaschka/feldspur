@@ -35,6 +35,13 @@ export interface ConflictInspectorProps {
   onClose: () => void;
 }
 
+/** Properties the states of the sidebar share (`OpenConflict` and `DecidedConflict`). */
+export interface DecisionPointBodyProps<Kind extends InspectedDecisionPoint["kind"]> {
+  decisionPoint: Extract<InspectedDecisionPoint, { kind: Kind }>;
+  choices: readonly ConflictChoice[];
+  sessionView: SessionView;
+}
+
 /**
  * The sidebar of the decision point that is open in the task “Zu entscheiden”, in the place of the sidebar of a file
  * (`FileInspector`) and wider: a mark for its state, the file, a sentence on what is the matter, the times the pieces
@@ -62,7 +69,7 @@ export function ConflictInspector({ decisionPoint, sessionView, onClose }: Confl
     >
       <div className={styles.head}>
         <StateBadge decisionPoint={decisionPoint} />
-        <strong className={styles.label} data-kind={source.kind}>
+        <strong className={styles.label} data-kind={source.sourceKind}>
           {source.label}
         </strong>
         <code className={styles.fileName} title={source.fileName}>
@@ -83,23 +90,6 @@ export function ConflictInspector({ decisionPoint, sessionView, onClose }: Confl
       )}
     </aside>
   );
-}
-
-/**
- * Takes the focus onto the sidebar when the selection jumped to its decision point (a decision was stored, `N` was
- * pressed).
- *
- * @returns `ref` for the sidebar.
- */
-function useInspectorFocus(decisionPointId: string) {
-  const ref = useRef<HTMLElement>(null);
-  const focusSerial = useDecisionPointFocusSerial();
-  // Syncs the focus with a request to move it to this decision point (`requestDecisionPointFocus`): the sidebar takes
-  // it when the request is for its decision point.
-  useEffect(() => {
-    if (focusSerial !== 0 && takeDecisionPointFocusRequest(decisionPointId)) ref.current?.focus();
-  }, [focusSerial, decisionPointId]);
-  return ref;
 }
 
 /** The mark at the head: “≠ Widerspruch”, “≠ Neu prüfen” or “Entschieden”. */
@@ -133,7 +123,8 @@ function DecidedConflict({ decisionPoint, choices, sessionView }: DecisionPointB
   const { source } = decisionPoint;
   const decision = source.decision;
   const { takeBackDecision, takeBackMutation } = useTakeBackDecisionMutation(decisionPoint, sessionView.session.id);
-  const basisKindName = decision?.basisId != null ? getEvidenceKindName(decision.basisKind, i18n) : null;
+  const placementBasisKindName =
+    decision?.placementBasisId != null ? getEvidenceKindName(decision.placementBasisKind, i18n) : null;
   const startText =
     source.startPlainDateTimeMs === null ? "" : toPlainTimeStringWithSeconds(source.startPlainDateTimeMs);
   const decidedAtText = decision?.at == null ? "" : formatDateTime(decision.at, i18n.locale);
@@ -141,13 +132,13 @@ function DecidedConflict({ decisionPoint, choices, sessionView }: DecisionPointB
   return (
     <>
       <h2 className={styles.heading}>
-        {basisKindName === null ? (
+        {placementBasisKindName === null ? (
           <Trans comment="Heading in the sidebar of a decided decision point: the researcher confirmed where the file lies; {startText}: like 10:24:12">
             Du hast die Lage bestätigt: Beginn <time dateTime={startText}>{startText}</time>.
           </Trans>
         ) : (
-          <Trans comment="Heading in the sidebar of a decided decision point; {basisKindName}: kind of time evidence like “Dateiname”; {startText}: like 10:24:12">
-            {basisKindName} gilt: Beginn <time dateTime={startText}>{startText}</time>.
+          <Trans comment="Heading in the sidebar of a decided decision point; {placementBasisKindName}: kind of time evidence like “Dateiname”; {startText}: like 10:24:12">
+            {placementBasisKindName} gilt: Beginn <time dateTime={startText}>{startText}</time>.
           </Trans>
         )}
       </h2>
@@ -158,7 +149,7 @@ function DecidedConflict({ decisionPoint, choices, sessionView }: DecisionPointB
           </Trans>
         </p>
       )}
-      {choices.length > 1 && <EvidenceBand choices={choices} sourceKind={source.kind} />}
+      {choices.length > 1 && <EvidenceBand choices={choices} sourceKind={source.sourceKind} />}
       {reason !== "" && (
         <p className={styles.reason}>
           <Trans comment="Sidebar of a decided decision point: the reason the researcher wrote down; {reason}: their words">
@@ -178,11 +169,21 @@ function DecidedConflict({ decisionPoint, choices, sessionView }: DecisionPointB
   );
 }
 
-/** Properties the states of the sidebar share (`OpenConflict` and `DecidedConflict`). */
-export interface DecisionPointBodyProps<Kind extends InspectedDecisionPoint["kind"]> {
-  decisionPoint: Extract<InspectedDecisionPoint, { kind: Kind }>;
-  choices: readonly ConflictChoice[];
-  sessionView: SessionView;
+/**
+ * Takes the focus onto the sidebar when the selection jumped to its decision point (a decision was stored, `N` was
+ * pressed).
+ *
+ * @returns `ref` for the sidebar.
+ */
+function useInspectorFocus(decisionPointId: string) {
+  const ref = useRef<HTMLElement>(null);
+  const focusSerial = useDecisionPointFocusSerial();
+  // Syncs the focus with a request to move it to this decision point (`requestDecisionPointFocus`): the sidebar takes
+  // it when the request is for its decision point.
+  useEffect(() => {
+    if (focusSerial !== 0 && takeDecisionPointFocusRequest(decisionPointId)) ref.current?.focus();
+  }, [focusSerial, decisionPointId]);
+  return ref;
 }
 
 /**

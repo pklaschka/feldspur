@@ -42,6 +42,14 @@ export interface DecisionPointRowProps extends DecisionPointActions {
 }
 
 /**
+ * Properties of the row of one kind of decision point: those of `DecisionPointRow`, with the decision point narrowed to
+ * that kind.
+ */
+export type RowProps<Kind extends DecisionPoint["kind"]> = DecisionPointRowProps & {
+  decisionPoint: Extract<DecisionPoint, { kind: Kind }>;
+};
+
+/**
  * A row of the list of decision points: the mark of its kind (“≠ 7:28 Min.”, “ohne Uhrzeit”, “wartet auf die Uhr”,
  * “entschieden”), the file's short label with a sentence (a button that opens the decision point), and its actions as
  * links at the end, as in the design. The open row is set off and says “gerade geöffnet”. A group of similar
@@ -65,11 +73,3 @@ export function DecisionPointRow(props: DecisionPointRowProps) {
     </li>
   );
 }
-
-/**
- * Properties of the row of one kind of decision point: those of `DecisionPointRow`, with the decision point narrowed to
- * that kind.
- */
-export type RowProps<Kind extends DecisionPoint["kind"]> = DecisionPointRowProps & {
-  decisionPoint: Extract<DecisionPoint, { kind: Kind }>;
-};

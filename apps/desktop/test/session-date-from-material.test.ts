@@ -15,6 +15,10 @@ import { fakeWebContents } from "./fake-webcontents.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "feldspur-material-date-"));
 const electron = vi.hoisted(() => ({ handlers: new Map<string, (...args: unknown[]) => unknown>() }));
+
+let projectCount = 0;
+let candidateCount = 0;
+
 vi.mock("electron", () => ({
   app: {
     getPath: () => folder,
@@ -42,64 +46,6 @@ vi.mock("@feldspur/media", async (importOriginal) => ({
 const { registerIpc } = await import("../src/main/ipc/index.ts");
 const { closeStore, openStore, requireStore } = await import("../src/main/state.ts");
 registerIpc();
-
-/** Like the bridge: take the answer out of the envelope, throw an error in it as `FeldspurError`. */
-const call = async <T>(channel: string, ...args: unknown[]): Promise<T> => {
-  const reply = (await electron.handlers.get(channel)!({ sender: fakeWebContents() }, ...args)) as IpcReply<T>;
-  if (reply.ok) return reply.value;
-  throw restoreFromWire(reply.error);
-};
-
-let projectCount = 0;
-let candidateCount = 0;
-
-/** A recording as reading finds it: one device per label, its start by the device's clock from the metadata. */
-function createRecordingCandidate(deviceLabel: string, startPlainDateTimeMs: PlainDateTimeMs): ImportCandidate {
-  const fileName = `${deviceLabel}-${++candidateCount}.m4a`;
-  return {
-    path: join(folder, fileName),
-    fileName,
-    sizeBytes: 1,
-    sha256: candidateCount.toString(16).padStart(64, "0"),
-    kind: "audio",
-    durationMs: toMilliseconds({ minutes: 10 }),
-    metadata: {},
-    deviceKey: deviceLabel,
-    deviceLabel,
-    evidence: [
-      {
-        kind: "metadata",
-        clock: "device",
-        atMediaMs: 0,
-        plainDateTimeMs: startPlainDateTimeMs,
-        epochMs: null,
-        uncertaintyMs: 1000,
-        detail: "",
-        raw: "",
-      },
-    ],
-    warnings: [],
-    pdfPageCount: null,
-  };
-}
-
-/** Collect these recordings into the session, as dropping them into the material room does. */
-async function collect(sessionId: string, ...candidates: ImportCandidate[]): Promise<void> {
-  scanning.candidates = candidates;
-  await call(IPC.importPaths, sessionId, ["/dropped"]);
-}
-
-/** Create a session the way the header does: without a date. */
-async function createSessionWithoutDate(): Promise<string> {
-  const project = await call<ProjectInfo>(IPC.createSession, {
-    title: "Neuer Einsatz",
-    plainDateString: null,
-    place: "",
-  });
-  return project.sessions.find((session) => session.title === "Neuer Einsatz")!.id;
-}
-
-const getSession = (sessionId: string) => requireStore().getSession(sessionId);
 
 beforeEach(() => {
   closeStore();
@@ -194,3 +140,60 @@ describe("a date set by hand", () => {
     expect(getSession(sessionId).date).toBe("2026-09-12");
   });
 });
+
+/** A recording as reading finds it: one device per label, its start by the device's clock from the metadata. */
+function createRecordingCandidate(deviceLabel: string, startPlainDateTimeMs: PlainDateTimeMs): ImportCandidate {
+  const fileName = `${deviceLabel}-${++candidateCount}.m4a`;
+  return {
+    path: join(folder, fileName),
+    fileName,
+    sizeBytes: 1,
+    sha256: candidateCount.toString(16).padStart(64, "0"),
+    sourceKind: "audio",
+    durationMs: toMilliseconds({ minutes: 10 }),
+    metadata: {},
+    deviceKey: deviceLabel,
+    deviceLabel,
+    evidence: [
+      {
+        evidenceKind: "metadata",
+        clock: "device",
+        atMediaMs: 0,
+        plainDateTimeMs: startPlainDateTimeMs,
+        epochMs: null,
+        uncertaintyMs: 1000,
+        detail: "",
+        raw: "",
+      },
+    ],
+    warnings: [],
+    pdfPageCount: null,
+  };
+}
+
+/** Collect these recordings into the session, as dropping them into the material room does. */
+async function collect(sessionId: string, ...candidates: ImportCandidate[]): Promise<void> {
+  scanning.candidates = candidates;
+  await call(IPC.importPaths, sessionId, ["/dropped"]);
+}
+
+/** Like the bridge: take the answer out of the envelope, throw an error in it as `FeldspurError`. */
+async function call<T>(channel: string, ...args: unknown[]): Promise<T> {
+  const reply = (await electron.handlers.get(channel)!({ sender: fakeWebContents() }, ...args)) as IpcReply<T>;
+  if (reply.ok) return reply.value;
+  throw restoreFromWire(reply.error);
+}
+
+/** Create a session the way the header does: without a date. */
+async function createSessionWithoutDate(): Promise<string> {
+  const project = await call<ProjectInfo>(IPC.createSession, {
+    title: "Neuer Einsatz",
+    plainDateString: null,
+    place: "",
+  });
+  return project.sessions.find((session) => session.title === "Neuer Einsatz")!.id;
+}
+
+function getSession(sessionId: string) {
+  return requireStore().getSession(sessionId);
+}

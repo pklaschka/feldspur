@@ -11,10 +11,18 @@ import {
   getRecordingListItems,
   type RecordingListItem,
 } from "./transcriptionListItems.ts";
-import { KindMark } from "./KindMark.tsx";
+import { SourceKindMark } from "./SourceKindMark.tsx";
 import { ListRowLink } from "./ListRowLink.tsx";
 import { ListSectionHeader } from "./ListSectionHeader.tsx";
 import styles from "./RecordingSection.module.css";
+
+/** The small marks behind a recording's state, each with its class in `RecordingSection.module.css`. */
+const STATE_MARK_LOOKS = {
+  /** A dot in the accent colour: imported lines are not read yet. */
+  unreadImport: styles.unreadImport,
+  /** A small pen: notes on the file are open. */
+  openNote: styles.openNote,
+} as const satisfies Record<string, string>;
 
 /**
  * The section “Aufnahmen” of the list on the left of the room “Transkription”: one row per sound or video recording
@@ -59,8 +67,8 @@ export function RecordingSection(props: { sessionView: SessionView; openSourceId
           search={{ source: recordingListItem.source.id }}
           isOpen={recordingListItem.source.id === props.openSourceId}
         >
-          <KindMark sourceKind={recordingListItem.source.kind} />
-          <b className={styles.label} data-kind={recordingListItem.source.kind}>
+          <SourceKindMark sourceKind={recordingListItem.source.sourceKind} />
+          <b className={styles.label} data-kind={recordingListItem.source.sourceKind}>
             {recordingListItem.source.label}
           </b>
           <span className={styles.name} title={recordingListItem.source.fileName}>
@@ -171,14 +179,6 @@ function RecordingState({ recordingListItem }: { recordingListItem: RecordingLis
     </span>
   );
 }
-
-/** The small marks behind a recording's state, each with its class in `RecordingSection.module.css`. */
-const STATE_MARK_LOOKS = {
-  /** A dot in the accent colour: imported lines are not read yet. */
-  unreadImport: styles.unreadImport,
-  /** A small pen: notes on the file are open. */
-  openNote: styles.openNote,
-} as const satisfies Record<string, string>;
 
 /** A small mark behind a recording's state; its meaning is its tooltip and is read out. */
 function StateMark(props: { look: keyof typeof STATE_MARK_LOOKS; text: string }) {

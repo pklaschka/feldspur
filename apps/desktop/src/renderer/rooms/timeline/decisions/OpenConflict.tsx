@@ -39,7 +39,7 @@ export function OpenConflict({ decisionPoint, choices, sessionView }: DecisionPo
     <>
       <ConflictHeading decisionPoint={decisionPoint} choiceCount={choices.length} />
       {isStale && <StaleDecisionNote source={source} />}
-      <EvidenceBand choices={choices} sourceKind={source.kind} />
+      <EvidenceBand choices={choices} sourceKind={source.sourceKind} />
       <DistanceLine source={source} choices={choices} />
       {cause && device && (
         <LikelyCauseNote

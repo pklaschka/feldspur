@@ -18,7 +18,9 @@ const SEPARATOR = /[:.,h ]/;
  *
  * @param options Whether the field takes seconds.
  */
-export const getPlainTimeStringLength = (options: PlainTimeStringOptions = {}) => (options.seconds ? 8 : 5);
+export function getPlainTimeStringLength(options: PlainTimeStringOptions = {}) {
+  return options.seconds ? 8 : 5;
+}
 
 /**
  * The mask while typing: only digits, the colon comes by itself (“1030” shows “10:30”). A first digit above 2 is the

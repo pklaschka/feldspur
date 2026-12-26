@@ -30,9 +30,6 @@ import { formatPresentPersonNames } from "./present-persons.ts";
 import { F4_IMPORT_TEXT, README_CSS, formatTableHtml } from "./readme.ts";
 import { escapeHtml } from "./xml.ts";
 
-/** Marker in the head of a project folder's LIESMICH: by it Feldspur recognizes its folder again. */
-export const PROJECT_README_MARK = '<meta name="feldspur-projektordner"';
-
 /** A session in the project folder, as of its export. */
 export interface ProjectFolderSession {
   /** Name of the subfolder. */
@@ -74,6 +71,9 @@ export interface ProjectFolder {
    */
   projectFile?: string;
 }
+
+/** Marker in the head of a project folder's LIESMICH: by it Feldspur recognizes its folder again. */
+export const PROJECT_README_MARK = '<meta name="feldspur-projektordner"';
 
 const esc = escapeHtml;
 
@@ -162,15 +162,15 @@ export function formatProjectDates(sessions: readonly ProjectFolderSession[]): s
 function formatFolderTableHtml(sessions: readonly ProjectFolderSession[]): string {
   const hasPresentPersons = sessions.some((session) => session.methodsNumbers.presentPersons.length > 0);
   const rows = sessions.map((session) => {
-    const numbers = session.methodsNumbers;
+    const methodsNumbers = session.methodsNumbers;
     const name = session.files.includes(README_NAME)
       ? `<a href="${esc(toFolderFileHref(session.folder, README_NAME))}">${esc(session.folder)}/</a>`
       : `${esc(session.folder)}/`;
     return (
-      `<tr><td>${esc(formatGermanDate(numbers.date))} ${esc(numbers.title)}${session.place ? `<br><span class="sub">${esc(session.place)}</span>` : ""}</td>` +
+      `<tr><td>${esc(formatGermanDate(methodsNumbers.date))} ${esc(methodsNumbers.title)}${session.place ? `<br><span class="sub">${esc(session.place)}</span>` : ""}</td>` +
       `<td>${name}</td>` +
-      (hasPresentPersons ? `<td>${esc(formatPresentPersonNames(numbers.presentPersons)) || "–"}</td>` : "") +
-      `<td class="nw"><span class="id">${esc(numbers.expectedExportOutput.montageId)}</span></td>` +
+      (hasPresentPersons ? `<td>${esc(formatPresentPersonNames(methodsNumbers.presentPersons)) || "–"}</td>` : "") +
+      `<td class="nw"><span class="id">${esc(methodsNumbers.expectedExportOutput.montageId)}</span></td>` +
       `<td class="nw">${esc(formatExportTime(session.exportedAt))}</td></tr>`
     );
   });
@@ -195,7 +195,9 @@ function formatExportTime(iso: string): string {
 }
 
 /** Address of a file in the subfolder, for a link within the project folder. */
-const toFolderFileHref = (folder: string, file: string) => `${encodeURIComponent(folder)}/${encodeURIComponent(file)}`;
+function toFolderFileHref(folder: string, file: string) {
+  return `${encodeURIComponent(folder)}/${encodeURIComponent(file)}`;
+}
 
 /** What the kinds of montage in the tables mean (“Echtzeit”, “Episoden”), one sentence for each that occurs. */
 function formatMontageModesText(numbers: readonly MethodsNumbers[]): string {

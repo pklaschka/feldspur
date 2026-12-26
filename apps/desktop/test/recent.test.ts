@@ -9,11 +9,12 @@ import { ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 let userData = "";
+let store: ProjectStore;
+
 vi.mock("electron", () => ({ app: { getPath: () => userData, addRecentDocument: () => {} } }));
 const { getRecentProjects, refreshLastPlace, rememberLastPlace, rememberProject, forgetProject } =
   await import("../src/main/recent.ts");
 
-let store: ProjectStore;
 beforeEach(() => {
   userData = mkdtempSync(join(tmpdir(), "feldspur-recent-"));
   store = ProjectStore.create(join(userData, "Zoo.feldspur"), { projectName: "Zoo" });
@@ -23,24 +24,6 @@ afterEach(() => {
   store.close();
   rmSync(userData, { recursive: true, force: true });
 });
-
-const addSession = (title: string) => store.addSession({ title, date: "2026-09-14", place: "", extra: {} });
-/** A made-up video of the session, labelled “V-01”. */
-const addVideo = (sessionId: string) => {
-  const device = store.addDevice({ sessionId, label: "Kamera" });
-  return store.addSource({
-    sessionId,
-    deviceId: device.id,
-    originalPath: "/x/C0001.MP4",
-    sizeBytes: 1,
-    metadata: {},
-    kind: "video",
-    fileName: "C0001.MP4",
-    sha256: "1".padStart(64, "0"),
-    durationMs: 60_000,
-  });
-};
-const getLastPlace = () => getRecentProjects().find((entry) => entry.path === store.path)?.lastPlace;
 
 describe("where work stopped", () => {
   it("is not known for a project just opened", () => {
@@ -138,7 +121,7 @@ describe("where work stopped", () => {
     // Given
     rememberLastPlace(store, store.path, { kind: "overview" });
     // When
-    rememberLastPlace(store, join(userData, "Vorher.feldspur"), { kind: "project", part: "log" });
+    rememberLastPlace(store, join(userData, "Vorher.feldspur"), { kind: "project", projectPart: "log" });
     // Then
     expect(getLastPlace()).toEqual({ kind: "overview" });
   });
@@ -161,7 +144,7 @@ describe("where work stopped", () => {
 
   it("goes with the entry when the entry is taken off the list", () => {
     // Given
-    rememberLastPlace(store, store.path, { kind: "project", part: "log" });
+    rememberLastPlace(store, store.path, { kind: "project", projectPart: "log" });
     // When
     const recent = forgetProject(store.path);
     // Then
@@ -191,3 +174,25 @@ describe("where work stopped", () => {
     expect(getRecentProjects()).toEqual([expect.objectContaining({ path: store.path, lastPlace: null })]);
   });
 });
+
+function addSession(title: string) {
+  return store.addSession({ title, date: "2026-09-14", place: "", extra: {} });
+}
+/** A made-up video of the session, labelled “V-01”. */
+function addVideo(sessionId: string) {
+  const device = store.addDevice({ sessionId, label: "Kamera" });
+  return store.addSource({
+    sessionId,
+    deviceId: device.id,
+    originalPath: "/x/C0001.MP4",
+    sizeBytes: 1,
+    metadata: {},
+    sourceKind: "video",
+    fileName: "C0001.MP4",
+    sha256: "1".padStart(64, "0"),
+    durationMs: 60_000,
+  });
+}
+function getLastPlace() {
+  return getRecentProjects().find((entry) => entry.path === store.path)?.lastPlace;
+}

@@ -6,6 +6,9 @@
  */
 import type { Id, ProjectStore } from "@feldspur/core";
 
+/** A frame as far as its place on a scan page counts: the page it lies on and its box (relative, 0 … 1). */
+type PlacedFrame = { scanId: Id; scanPageIndex: number; x: number; y: number; width: number; height: number };
+
 /**
  * The margin notes of an entry become entries “Mit Uhrzeit” (timed) of their own again, still without a time, so they
  * count as open. Called before the entry is deleted or stops being an entry with a time. Does nothing for an entry
@@ -17,9 +20,6 @@ export function releaseMarginNotes(store: ProjectStore, diaryEntryId: Id): void 
     if (marginNote.marginNoteOfDiaryEntryId === diaryEntryId)
       store.updateDiaryEntry(marginNote.id, { marginNoteOfDiaryEntryId: null, notedAtPlainDateTimeMs: null });
 }
-
-/** A frame as far as its place on a scan page counts: the page it lies on and its box (relative, 0 … 1). */
-type PlacedFrame = { scanId: Id; scanPageIndex: number; x: number; y: number; width: number; height: number };
 
 /**
  * The entry a new margin note belongs to when nobody names one: the entry “Mit Uhrzeit” (timed) with a frame closest

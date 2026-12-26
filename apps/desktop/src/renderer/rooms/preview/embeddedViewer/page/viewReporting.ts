@@ -11,11 +11,6 @@ import {
   type SendToRoom,
 } from "./viewerPage.ts";
 
-/** How often the page looks whether the view changed, in ms; a jump is reported at once. */
-const REPORT_INTERVAL_DURATION_MS = toMilliseconds({ milliseconds: 400 });
-/** Positions closer together than this count as the same view: 250 ms. */
-const POSITION_STEPS_PER_SECOND = 4;
-
 /** Reports the view to the room at once; by itself it is reported whenever it changed. */
 export interface ViewReporting {
   /** Reports the view now, also when it did not change. */
@@ -26,6 +21,11 @@ export interface ViewReporting {
    */
   reportCurrentLine: () => void;
 }
+
+/** How often the page looks whether the view changed, in ms; a jump is reported at once. */
+const REPORT_INTERVAL_DURATION_MS = toMilliseconds({ milliseconds: 400 });
+/** Positions closer together than this count as the same view: 250 ms. */
+const POSITION_STEPS_PER_SECOND = 4;
 
 /**
  * Starts reporting the view of the viewer in `frameWindow` to the room: every 400 ms if it changed, and right after a
@@ -115,8 +115,9 @@ function getVisibleTimelineRange(
 }
 
 /** What tells one report from the next: equal key, and the room knows this view already. */
-const getReportKey = (viewerViewState: ViewerViewState) =>
-  JSON.stringify({
+function getReportKey(viewerViewState: ViewerViewState) {
+  return JSON.stringify({
     ...viewerViewState,
     positionSeconds: Math.round(viewerViewState.positionSeconds * POSITION_STEPS_PER_SECOND),
   });
+}

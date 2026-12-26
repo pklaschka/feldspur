@@ -30,21 +30,8 @@ const project: ProjectInfo = {
   sessions: [createProjectSession("s1", "Zoo, erster Tag", "2026-09-14")],
 };
 const sessionView = createSessionView("s1", {
-  sources: [createSourceView({ id: "a1", label: "A-01", kind: "audio", fileName: "ZOOM0001.WAV" })],
+  sources: [createSourceView({ id: "a1", label: "A-01", sourceKind: "audio", fileName: "ZOOM0001.WAV" })],
 });
-const createState = (undo: string | null, redo: string | null = null, serial = 1) => ({ undo, redo, serial });
-const createHistoryResult = (label: string | null, more: Partial<HistoryResult> = {}): HistoryResult => ({
-  label,
-  project,
-  sessionView: null,
-  historyTarget: null,
-  ...more,
-});
-const getButton = (host: Element, name: string) =>
-  host.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)!;
-const getToastButton = (name: string) =>
-  [...document.querySelectorAll<HTMLElement>("[data-toast] button")].find((button) => button.textContent === name);
-const openShell = (at: string, calls: Partial<Platform>) => openApp(at, project, calls);
 
 describe("undo and redo in the header", () => {
   beforeEach(() => setLocale("de"));
@@ -326,3 +313,27 @@ describe("history without React", () => {
     expect(findShownPlace({ kind: "source", sourceId: "b7" }, sessionView)).toBeNull();
   });
 });
+
+function createState(undo: string | null, redo: string | null = null, serial = 1) {
+  return { undo, redo, serial };
+}
+function createHistoryResult(label: string | null, more: Partial<HistoryResult> = {}): HistoryResult {
+  return {
+    label,
+    project,
+    sessionView: null,
+    historyTarget: null,
+    ...more,
+  };
+}
+function getButton(host: Element, name: string) {
+  return host.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)!;
+}
+function getToastButton(name: string) {
+  return [...document.querySelectorAll<HTMLElement>("[data-toast] button")].find(
+    (button) => button.textContent === name,
+  );
+}
+function openShell(at: string, calls: Partial<Platform>) {
+  return openApp(at, project, calls);
+}

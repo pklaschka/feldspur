@@ -8,7 +8,7 @@ import { Icon, LinkButton, toCSSVars } from "../../../ui/index.ts";
 import type { TranscriptionSubject } from "../subject.ts";
 import { getContextLabel, getContextSubjectSearch, isOpenContext } from "../subject.ts";
 import { useShowSubjectFunction } from "../useShowSubjectFunction.ts";
-import { KindMark } from "./KindMark.tsx";
+import { SourceKindMark } from "./SourceKindMark.tsx";
 import { ListRowLink } from "./ListRowLink.tsx";
 import { ListSectionHeader } from "./ListSectionHeader.tsx";
 import { CONTEXT_KEY_ATTRIBUTE, useContextDrag } from "./useContextDrag.ts";
@@ -94,7 +94,7 @@ function ContextRows(props: {
   contextItems: readonly ContextView[];
   subject: TranscriptionSubject;
   getContextName: (context: ContextView) => string;
-  onMove: (contextKey: string, position: number) => void;
+  onMove: (contextKey: string, contextPosition: number) => void;
 }) {
   const { t } = useLingui();
   const dragHintId = useId();
@@ -128,7 +128,7 @@ function ContextRows(props: {
             className={canReorder ? styles.link : undefined}
             aria-describedby={canReorder ? dragHintId : undefined}
           >
-            <KindMark sourceKind="other" />
+            <SourceKindMark sourceKind="other" />
             <b className={styles.label}>{getContextLabel(context)}</b>
             <span className={styles.name}>{props.getContextName(context)}</span>
           </ListRowLink>

@@ -102,4 +102,6 @@ function SessionExportFolderPath(props: {
 }
 
 /** The last folder of a path, whichever separator the system uses. */
-const getLastFolderName = (folder: string) => folder.split(/[\\/]/).findLast((part) => part !== "") ?? folder;
+function getLastFolderName(folder: string) {
+  return folder.split(/[\\/]/).findLast((part) => part !== "") ?? folder;
+}

@@ -12,6 +12,14 @@ import { usePlatform } from "../platform/index.ts";
 import { Button } from "../ui/index.ts";
 import styles from "./CitationCopyButtons.module.css";
 
+/** Copying to the clipboard and how it ended, as `useCopyOutcome` returns it. */
+interface CopyOutcomeHandle {
+  /** `null` before copying and after `clearCopyOutcome`. */
+  copyOutcome: CopyOutcome | null;
+  copyText: (text: string) => void;
+  clearCopyOutcome: () => void;
+}
+
 /** Name of the file at the top of the repository; the same in every language. */
 const CITATION_FILE_NAME = "CITATION.cff";
 
@@ -25,14 +33,6 @@ const COPY_OUTCOME_TEXTS = {
 
 /** How copying the citation ended. */
 type CopyOutcome = keyof typeof COPY_OUTCOME_TEXTS;
-
-/** Copying to the clipboard and how it ended, as `useCopyOutcome` returns it. */
-interface CopyOutcomeHandle {
-  /** `null` before copying and after `clearCopyOutcome`. */
-  copyOutcome: CopyOutcome | null;
-  copyText: (text: string) => void;
-  clearCopyOutcome: () => void;
-}
 
 /**
  * “Zitat kopieren”, “BibTeX kopieren” and “CITATION.cff zeigen”, beside them how copying ended and below them, once

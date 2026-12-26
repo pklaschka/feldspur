@@ -30,9 +30,44 @@ import type { SourceKind } from "./model.ts";
  */
 export type PlainDateTimeMs = number;
 
+/** A span on the timeline from one point to another (both included). */
+export interface PlainDateTimeRange {
+  startPlainDateTimeMs: PlainDateTimeMs;
+  endPlainDateTimeMs: PlainDateTimeMs;
+}
+
+/** A file with its place on the timeline, as far as the day of a typed time needs it; `null`: no place yet. */
+export interface PlacedFile {
+  sourceKind: SourceKind;
+  startPlainDateTimeMs: PlainDateTimeMs | null;
+  endPlainDateTimeMs: PlainDateTimeMs | null;
+}
+
 const PLAIN_DATE_TIME_PATTERN = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:[.,](\d{1,3}))?)?$/;
 
 const MS_PER = { day: 86_400_000, hour: 3_600_000, minute: 60_000, second: 1000 };
+
+/** This far beyond the edge of the range a time is near, the neighbouring day is still a candidate (issue #152). */
+const NEAR_DAY_MARGIN_DURATION_MS = toMilliseconds({ hours: 3 });
+
+/**
+ * Kinds of files whose places make up the time range of the session's recordings. Diary pages do not count, because
+ * their place depends on times typed by hand; notes, tracks and other files carry no time of their own.
+ */
+const RECORDINGS_RANGE_SOURCE_KINDS: ReadonlySet<SourceKind> = new Set(["audio", "video", "photo"]);
+
+/**
+ * One second in milliseconds (`toMilliseconds({ seconds: 1 })`): for turning milliseconds into the seconds that media
+ * elements and Web Audio count in, and back.
+ */
+export const SECOND_DURATION_MS = toMilliseconds({ seconds: 1 });
+
+/** One minute in milliseconds (`toMilliseconds({ minutes: 1 })`): for turning milliseconds into minutes and back. */
+export const MINUTE_DURATION_MS = toMilliseconds({ minutes: 1 });
+
+// No time (NaN, infinite): the display writes that out instead of throwing, as before with `Date`.
+const NO_PLAIN_TIME_STRING = "NaN:NaN:NaN";
+const NO_PLAIN_DATE_STRING = "NaN-NaN-NaN";
 
 /** A calendar date with time of day, without zone, as PlainDateTimeMs; the way back from `toPlainDateTime`. */
 export function toPlainDateTimeMs(plainDateTime: Temporal.PlainDateTime): PlainDateTimeMs {
@@ -64,15 +99,6 @@ export function addDays(plainDateTimeMs: PlainDateTimeMs, days: number): PlainDa
   const whole = Math.floor(plainDateTimeMs);
   return toPlainDateTimeMs(toPlainDateTime(whole).add({ days })) + (plainDateTimeMs - whole);
 }
-
-/** A span on the timeline from one point to another (both included). */
-export interface PlainDateTimeRange {
-  startPlainDateTimeMs: PlainDateTimeMs;
-  endPlainDateTimeMs: PlainDateTimeMs;
-}
-
-/** This far beyond the edge of the range a time is near, the neighbouring day is still a candidate (issue #152). */
-const NEAR_DAY_MARGIN_DURATION_MS = toMilliseconds({ hours: 3 });
 
 /**
  * The day a time of day without a date means: if a session runs past midnight, “00:02” usually means the next day.
@@ -113,19 +139,6 @@ export function getPlainDateTimeMsNear(
 }
 
 /**
- * Kinds of files whose places make up the time range of the session's recordings. Diary pages do not count, because
- * their place depends on times typed by hand; notes, tracks and other files carry no time of their own.
- */
-const RECORDINGS_RANGE_SOURCE_KINDS: ReadonlySet<SourceKind> = new Set(["audio", "video", "photo"]);
-
-/** A file with its place on the timeline, as far as the day of a typed time needs it; `null`: no place yet. */
-export interface PlacedFile {
-  kind: SourceKind;
-  startPlainDateTimeMs: PlainDateTimeMs | null;
-  endPlainDateTimeMs: PlainDateTimeMs | null;
-}
-
-/**
  * The time range of the session's recordings (audio, video, photos) by their current place.
  *
  * @returns `null` as long as none of them is placed.
@@ -134,7 +147,7 @@ export function getRecordingsPlainDateTimeRange(placedFiles: Iterable<PlacedFile
   let startPlainDateTimeMs = Infinity;
   let endPlainDateTimeMs = -Infinity;
   for (const placedFile of placedFiles) {
-    if (!RECORDINGS_RANGE_SOURCE_KINDS.has(placedFile.kind) || placedFile.startPlainDateTimeMs === null) continue;
+    if (!RECORDINGS_RANGE_SOURCE_KINDS.has(placedFile.sourceKind) || placedFile.startPlainDateTimeMs === null) continue;
     startPlainDateTimeMs = Math.min(startPlainDateTimeMs, placedFile.startPlainDateTimeMs);
     endPlainDateTimeMs = Math.max(endPlainDateTimeMs, placedFile.endPlainDateTimeMs ?? placedFile.startPlainDateTimeMs);
   }
@@ -173,15 +186,6 @@ export function countDaysBetween(from: string, to: string): number | null {
 export function toMilliseconds(duration: Temporal.DurationLike): number {
   return Temporal.Duration.from(duration).total("milliseconds");
 }
-
-/**
- * One second in milliseconds (`toMilliseconds({ seconds: 1 })`): for turning milliseconds into the seconds that media
- * elements and Web Audio count in, and back.
- */
-export const SECOND_DURATION_MS = toMilliseconds({ seconds: 1 });
-
-/** One minute in milliseconds (`toMilliseconds({ minutes: 1 })`): for turning milliseconds into minutes and back. */
-export const MINUTE_DURATION_MS = toMilliseconds({ minutes: 1 });
 
 /**
  * Date and time of day (month 1–12) → PlainDateTimeMs. Validates nothing; `isValidPlainDateTime` is for that. Fields
@@ -275,10 +279,6 @@ export function parsePlainDateTimeMs(text: string): PlainDateTimeMs {
   return createPlainDateTimeMs(...parts, Number(fraction.padEnd(3, "0")));
 }
 
-// No time (NaN, infinite): the display writes that out instead of throwing, as before with `Date`.
-const NO_PLAIN_TIME_STRING = "NaN:NaN:NaN";
-const NO_PLAIN_DATE_STRING = "NaN-NaN-NaN";
-
 /** PlainDateTimeMs → "2026-09-14T10:15:00" (with `.sss` if needed or wanted). */
 export function formatPlainDateTimeMs(
   plainDateTimeMs: PlainDateTimeMs,
@@ -348,4 +348,6 @@ export function getNowIso(): string {
   return Temporal.Now.instant().toString({ fractionalSecondDigits: 3 });
 }
 
-const pad = (value: number, width = 2) => String(value).padStart(width, "0");
+function pad(value: number, width = 2) {
+  return String(value).padStart(width, "0");
+}

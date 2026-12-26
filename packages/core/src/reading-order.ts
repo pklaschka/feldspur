@@ -8,6 +8,36 @@
 import type { DiaryEntry, Source } from "./model.ts";
 import { getScanSpreadSideSortKey, getLabelledScanPage, type ScanPageLabelInput } from "./diary-page-labels.ts";
 
+/** What the reading order needs to know about an entry: its frames, the first one deciding its place. */
+type ReadingOrderDiaryEntry = Pick<DiaryEntry, "frames">;
+
+/** What the reading order needs to know about the session: its sources and what is entered for its scan pages. */
+interface ReadingOrderBasis {
+  sources: readonly Pick<Source, "id" | "sourceKind" | "mainImageId" | "label">[];
+  /** What is entered for scan pages (`ScanPage`), of the whole session; decides which pages are double pages. */
+  scanPages: readonly (ScanPageLabelInput & { sourceId: string })[];
+}
+
+/** Where an entry's first frame lies, as the values compared one after the other. */
+interface ReadingPlace {
+  /** Place of the scan in the list of scans (`getDiaryScansInListOrder`); `Infinity` if the scan is not listed. */
+  scanPosition: number;
+  /** Short label of the further image of a page the frame lies on; empty on the main file. */
+  furtherImageLabel: string;
+  scanPageIndex: number;
+  /** 0 for the left page or a single page, 1 for the right page of a double page. */
+  scanSpreadSideSortKey: number;
+  y: number;
+  x: number;
+}
+
+/** What `findReadingPlace` looks up, built once per sorting. */
+interface ReadingOrderLookup {
+  sourceById: ReadonlyMap<string, ReadingOrderBasis["sources"][number]>;
+  /** Place of each diary scan in the list of scans. */
+  scanPositionById: ReadonlyMap<string, number>;
+}
+
 /**
  * Compares short labels (“T-01”, “F-12”) by their number where they have one: “T-99” before “T-100”, not after it as
  * text would.
@@ -52,42 +82,12 @@ export function compareShortLabels(a: string, b: string): number {
  *
  * @param sources The session's sources, in any order.
  */
-export function getDiaryScansInListOrder<T extends Pick<Source, "kind" | "mainImageId" | "label">>(
+export function getDiaryScansInListOrder<T extends Pick<Source, "sourceKind" | "mainImageId" | "label">>(
   sources: readonly T[],
 ): T[] {
   return sources
-    .filter((source) => source.kind === "diary" && !source.mainImageId)
+    .filter((source) => source.sourceKind === "diary" && !source.mainImageId)
     .toSorted((a, b) => compareShortLabels(a.label, b.label));
-}
-
-/** What the reading order needs to know about an entry: its frames, the first one deciding its place. */
-type ReadingOrderDiaryEntry = Pick<DiaryEntry, "frames">;
-
-/** What the reading order needs to know about the session: its sources and what is entered for its scan pages. */
-interface ReadingOrderBasis {
-  sources: readonly Pick<Source, "id" | "kind" | "mainImageId" | "label">[];
-  /** What is entered for scan pages (`ScanPage`), of the whole session; decides which pages are double pages. */
-  scanPages: readonly (ScanPageLabelInput & { sourceId: string })[];
-}
-
-/** Where an entry's first frame lies, as the values compared one after the other. */
-interface ReadingPlace {
-  /** Place of the scan in the list of scans (`getDiaryScansInListOrder`); `Infinity` if the scan is not listed. */
-  scanPosition: number;
-  /** Short label of the further image of a page the frame lies on; empty on the main file. */
-  furtherImageLabel: string;
-  scanPageIndex: number;
-  /** 0 for the left page or a single page, 1 for the right page of a double page. */
-  scanSpreadSideSortKey: number;
-  y: number;
-  x: number;
-}
-
-/** What `findReadingPlace` looks up, built once per sorting. */
-interface ReadingOrderLookup {
-  sourceById: ReadonlyMap<string, ReadingOrderBasis["sources"][number]>;
-  /** Place of each diary scan in the list of scans. */
-  scanPositionById: ReadonlyMap<string, number>;
 }
 
 /** The place of an entry's first frame in reading order; null for an entry without a scan. */

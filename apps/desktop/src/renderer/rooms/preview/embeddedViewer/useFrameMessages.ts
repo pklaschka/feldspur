@@ -33,7 +33,7 @@ export function useFrameMessages(
 }
 
 /** The way to the page inside the frame. */
-export const createSendToEmbeddedViewer =
-  (frameRef: RefObject<HTMLIFrameElement | null>): SendToEmbeddedViewer =>
-  (message, transfer = []) =>
+export function createSendToEmbeddedViewer(frameRef: RefObject<HTMLIFrameElement | null>): SendToEmbeddedViewer {
+  return (message, transfer = []) =>
     frameRef.current?.contentWindow?.postMessage(message, getMessageTargetOrigin(), transfer);
+}

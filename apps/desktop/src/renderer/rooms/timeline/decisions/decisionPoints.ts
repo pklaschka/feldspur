@@ -9,28 +9,6 @@ import { findUnsyncedDeviceOf } from "../../../session/index.ts";
 import type { DecisionPointFilter } from "./decisionsTaskSearch.ts";
 
 /**
- * The kinds of decision points, each with whether it waits for the researcher (`isOpen`): those count on the tab and
- * are what “Nächster Punkt” steps through.
- */
-const DECISION_POINT_KINDS = {
-  /** Time evidence of a file names different times, or did so anew since a decision; also several files as a group. */
-  conflict: { isOpen: true },
-  /** A file without a time of day. */
-  untimed: { isOpen: true },
-  /** A file whose place is uncertain for a reason no clock settles: the researcher looks and confirms it. */
-  uncertain: { isOpen: true },
-  /**
-   * Files that lie uncertain until their device's clock is synced: the task “Uhren” settles them, so they do not count.
-   */
-  waitsForClock: { isOpen: false },
-  /** A file whose place the researcher decided or confirmed; kept to look at and to take back. */
-  decided: { isOpen: false },
-} as const satisfies Record<string, { isOpen: boolean }>;
-
-/** A kind of decision point: the keys of `DECISION_POINT_KINDS`. */
-export type DecisionPointKind = keyof typeof DECISION_POINT_KINDS;
-
-/**
  * A decision point of the task “Zu entscheiden”. `id` is what the address names as the decision point shown
  * (`?source=`): the id of the decision point's file, for a group that of its first file; for `waitsForClock`, which
  * cannot be opened, the device's id.
@@ -56,6 +34,44 @@ export type DecisionPoint =
 /** A decision point that is about one file and can be opened in the address. */
 export type FileDecisionPoint = Exclude<DecisionPoint, { kind: "waitsForClock" }>;
 
+/** A decision point with a sidebar of its own (`ConflictInspector`): a contradiction, or a decision with its reason. */
+// union: picks two of the kinds of `DECISION_POINT_KINDS`
+export type InspectedDecisionPoint = Extract<DecisionPoint, { kind: "conflict" | "decided" }>;
+
+/**
+ * The kinds of decision points, each with whether it waits for the researcher (`isOpen`): those count on the tab and
+ * are what “Nächster Punkt” steps through.
+ */
+const DECISION_POINT_KINDS = {
+  /** Time evidence of a file names different times, or did so anew since a decision; also several files as a group. */
+  conflict: { isOpen: true },
+  /** A file without a time of day. */
+  untimed: { isOpen: true },
+  /** A file whose place is uncertain for a reason no clock settles: the researcher looks and confirms it. */
+  uncertain: { isOpen: true },
+  /**
+   * Files that lie uncertain until their device's clock is synced: the task “Uhren” settles them, so they do not count.
+   */
+  waitsForClock: { isOpen: false },
+  /** A file whose place the researcher decided or confirmed; kept to look at and to take back. */
+  decided: { isOpen: false },
+} as const satisfies Record<string, { isOpen: boolean }>;
+
+/** A kind of decision point: the keys of `DECISION_POINT_KINDS`. */
+export type DecisionPointKind = keyof typeof DECISION_POINT_KINDS;
+
+const LABEL_ORDER = new Intl.Collator(undefined, { numeric: true });
+
+/** The directions “Nächster Punkt” walks in; the value is the step in the list of open decision points. */
+const DECISION_POINT_STEPS = {
+  /** The open decision point after the current one (“Nächster Punkt”, N). */
+  next: 1,
+  /** The open decision point before the current one (Shift N). */
+  previous: -1,
+} as const satisfies Record<string, number>;
+/** A direction of “Nächster Punkt”: `"next"` or `"previous"`. */
+export type DecisionPointStep = keyof typeof DECISION_POINT_STEPS;
+
 /**
  * Every decision point of the task “Zu entscheiden” in the order of its list: contradictions with the largest distance
  * first (“Größter Abstand zuerst”), then files without a time, then uncertain positions by time, then what waits for a
@@ -76,7 +92,7 @@ export function getDecisionPoints(sessionView: SessionView): DecisionPoint[] {
     .map((source) => ({ kind: "uncertain", id: source.id, source }));
   const decidedDecisionPoints: DecisionPoint[] = sessionView.sources
     // Diary scans belong to the task “Tagebuch”, further images follow their page.
-    .filter((source) => source.kind !== "diary" && !source.mainImageId)
+    .filter((source) => source.sourceKind !== "diary" && !source.mainImageId)
     .filter((source) => source.decision !== null && !sourcesByOpenTimeWorkKind.conflict.includes(source))
     .toSorted((first, second) => (second.decision?.at ?? "").localeCompare(first.decision?.at ?? ""))
     .map((source) => ({ kind: "decided", id: source.id, source }));
@@ -89,17 +105,14 @@ export function getDecisionPoints(sessionView: SessionView): DecisionPoint[] {
   ];
 }
 
-/** A decision point with a sidebar of its own (`ConflictInspector`): a contradiction, or a decision with its reason. */
-// union: picks two of the kinds of `DECISION_POINT_KINDS`
-export type InspectedDecisionPoint = Extract<DecisionPoint, { kind: "conflict" | "decided" }>;
-
 /**
  * Whether the room shows the sidebar of a contradiction (`ConflictInspector`) for the decision point shown, in place of
  * the sidebar of the file: for a contradiction and for a decision, which it shows with its reason. A file without a
  * time and an uncertain place are settled in their rows; their file keeps its usual sidebar.
  */
-export const hasConflictInspector = (decisionPoint: FileDecisionPoint): decisionPoint is InspectedDecisionPoint =>
-  decisionPoint.kind === "conflict" || decisionPoint.kind === "decided";
+export function hasConflictInspector(decisionPoint: FileDecisionPoint): decisionPoint is InspectedDecisionPoint {
+  return decisionPoint.kind === "conflict" || decisionPoint.kind === "decided";
+}
 
 /**
  * The decision point the sidebar of a contradiction shows for a selected file, while the task “Zu entscheiden” is open.
@@ -112,8 +125,9 @@ export function findInspectedDecisionPoint(sessionView: SessionView, sourceId: s
 }
 
 /** Whether a decision point waits for the researcher: a contradiction, a file without a time, an uncertain position. */
-export const isOpenDecisionPoint = (decisionPoint: DecisionPoint): decisionPoint is FileDecisionPoint =>
-  DECISION_POINT_KINDS[decisionPoint.kind].isOpen;
+export function isOpenDecisionPoint(decisionPoint: DecisionPoint): decisionPoint is FileDecisionPoint {
+  return DECISION_POINT_KINDS[decisionPoint.kind].isOpen;
+}
 
 /**
  * The number of decision points still to decide (“Punkte, die nur du entscheiden kannst”), as the tab of the task “Zu
@@ -149,16 +163,6 @@ export function findDecisionPointOfFile(
   }
   return null;
 }
-
-/** The directions “Nächster Punkt” walks in; the value is the step in the list of open decision points. */
-const DECISION_POINT_STEPS = {
-  /** The open decision point after the current one (“Nächster Punkt”, N). */
-  next: 1,
-  /** The open decision point before the current one (Shift N). */
-  previous: -1,
-} as const satisfies Record<string, number>;
-/** A direction of “Nächster Punkt”: `"next"` or `"previous"`. */
-export type DecisionPointStep = keyof typeof DECISION_POINT_STEPS;
 
 /**
  * The next or previous open decision point from the one shown, all the way round, as “Nächster Punkt” (N, Shift N)
@@ -241,9 +245,7 @@ function getSourcesByOpenTimeWorkKind(sessionView: SessionView): Record<OpenTime
   };
   for (const source of sessionView.sources) {
     const openTimeWorkKind = findOpenTimeWorkKind({
-      sourceKind: source.kind,
-      mainImageId: source.mainImageId,
-      placementStatus: source.status,
+      ...source,
       conflictState: source.conflict.state,
       followsUnsyncedClock: findUnsyncedDeviceOf(source, sessionView) !== null,
     });
@@ -288,8 +290,6 @@ function getConflictDecisionPoints(conflictSources: readonly SourceView[], sessi
       (b.kind === "conflict" ? b.distanceMs : 0) - (a.kind === "conflict" ? a.distanceMs : 0) || compareByLabel(a, b),
   );
 }
-
-const LABEL_ORDER = new Intl.Collator(undefined, { numeric: true });
 
 function compareByLabel(a: DecisionPoint, b: DecisionPoint): number {
   const getLabel = (decisionPoint: DecisionPoint) =>

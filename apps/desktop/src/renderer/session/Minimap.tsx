@@ -17,25 +17,6 @@ import { Playhead } from "./Playhead.tsx";
 import { SeekableMinimapLine, type MinimapSeekDirection } from "./SeekableMinimapLine.tsx";
 import styles from "./Minimap.module.css";
 
-/** Midnight is a multiple of this in `PlainDateTimeMs`; the tick there names the day that begins. */
-const DAY_DURATION_MS = toMilliseconds({ days: 1 });
-
-/** Properties of `Minimap` in every use. */
-interface MinimapContentProps {
-  /** From when to when the session's content reaches (`getContentRange`): the times in front of the strip. */
-  fromPlainDateTimeMs: number;
-  toPlainDateTimeMs: number;
-  /** One bar per recording (`getMinimapMarks`). */
-  bars: readonly MinimapBar[];
-  /** One dot per thing at a single moment, such as a photo (`getMinimapMarks`). */
-  dots: readonly MinimapDot[];
-  /**
-   * Where the playhead stands, `null` for nowhere. Left out, the playhead follows the shared playback by itself,
-   * without React drawing anew at every step; that is the way while something can play.
-   */
-  positionPlainDateTimeMs?: number | null;
-}
-
 /** Properties of `Minimap`: either a click on the strip sets the time, or what lies on the strip takes the pointer. */
 export type MinimapProps = MinimapContentProps &
   (
@@ -58,6 +39,25 @@ export type MinimapProps = MinimapContentProps &
         onLinePointerDown: (event: PointerEvent<HTMLDivElement>) => void;
       }
   );
+
+/** Properties of `Minimap` in every use. */
+interface MinimapContentProps {
+  /** From when to when the session's content reaches (`getContentRange`): the times in front of the strip. */
+  fromPlainDateTimeMs: number;
+  toPlainDateTimeMs: number;
+  /** One bar per recording (`getMinimapMarks`). */
+  bars: readonly MinimapBar[];
+  /** One dot per thing at a single moment, such as a photo (`getMinimapMarks`). */
+  dots: readonly MinimapDot[];
+  /**
+   * Where the playhead stands, `null` for nowhere. Left out, the playhead follows the shared playback by itself,
+   * without React drawing anew at every step; that is the way while something can play.
+   */
+  positionPlainDateTimeMs?: number | null;
+}
+
+/** Midnight is a multiple of this in `PlainDateTimeMs`; the tick there names the day that begins. */
+const DAY_DURATION_MS = toMilliseconds({ days: 1 });
 
 /**
  * The strip with the whole session in one narrow line: a thin bar per recording and a diamond per photo, the hours as
@@ -151,7 +151,7 @@ const MinimapMarks = memo(function MinimapMarks({
           <span
             key={bar.id}
             className={styles.bar}
-            data-kind={bar.kind}
+            data-kind={bar.sourceKind}
             style={toCSSVars({
               "axis-fraction": formatPercent(startAxisFraction),
               "length-axis-fraction": formatPercent(lengthAxisFraction),

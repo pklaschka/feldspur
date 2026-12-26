@@ -7,39 +7,6 @@ import { describe, expect, it } from "vite-plus/test";
 import { createSessionTranscript } from "../src/session-transcript.ts";
 import { getViewerParts } from "../src/viewer/html.ts";
 
-/** The session transcript of a recording of 40 minutes from this moment on, with one line said after 30, as HTML. */
-function getBodyHtml(startPlainDateTimeMs: number, app: boolean): string {
-  const store = ProjectStore.open(":memory:");
-  const sessionId = store.addSession({ title: "Nacht", date: "2026-09-14" }).id;
-  const device = store.addDevice({ sessionId, label: "Rekorder" });
-  const recording = store.addSource({
-    sessionId,
-    deviceId: device.id,
-    originalPath: "/x",
-    sizeBytes: 1,
-    metadata: {},
-    kind: "audio",
-    fileName: "REC.m4a",
-    sha256: "1".padStart(64, "0"),
-    durationMs: 40 * 60_000,
-  });
-  store.addEvidence({
-    kind: "metadata",
-    clock: "device",
-    uncertaintyMs: 1000,
-    detail: "Metadaten",
-    sourceId: recording.id,
-    plainDateTimeMs: startPlainDateTimeMs,
-  });
-  store.addTranscriptLine({ sourceId: recording.id, atMediaMs: 30 * 60_000, speaker: "B1", text: "Gute Nacht." });
-  const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode: "realtime" });
-  store.close();
-  return getViewerParts(sessionTranscript, { mediaFileName: "x.mp4", stills: new Map(), app }).body;
-}
-
-const getDayTexts = (bodyHtml: string) =>
-  [...bodyHtml.matchAll(/<span class="line-day">([^<]*)<\/span>/g)].map(([, dayText]) => dayText);
-
 describe("the day in the session transcript", () => {
   it.each`
     app      | where
@@ -56,3 +23,37 @@ describe("the day in the session transcript", () => {
     expect(getDayTexts(getBodyHtml(Date.UTC(2026, 8, 14, 10, 0), true))).toEqual([]);
   });
 });
+
+/** The session transcript of a recording of 40 minutes from this moment on, with one line said after 30, as HTML. */
+function getBodyHtml(startPlainDateTimeMs: number, app: boolean): string {
+  const store = ProjectStore.open(":memory:");
+  const sessionId = store.addSession({ title: "Nacht", date: "2026-09-14" }).id;
+  const device = store.addDevice({ sessionId, label: "Rekorder" });
+  const recording = store.addSource({
+    sessionId,
+    deviceId: device.id,
+    originalPath: "/x",
+    sizeBytes: 1,
+    metadata: {},
+    sourceKind: "audio",
+    fileName: "REC.m4a",
+    sha256: "1".padStart(64, "0"),
+    durationMs: 40 * 60_000,
+  });
+  store.addEvidence({
+    evidenceKind: "metadata",
+    clock: "device",
+    uncertaintyMs: 1000,
+    detail: "Metadaten",
+    sourceId: recording.id,
+    plainDateTimeMs: startPlainDateTimeMs,
+  });
+  store.addTranscriptLine({ sourceId: recording.id, atMediaMs: 30 * 60_000, speaker: "B1", text: "Gute Nacht." });
+  const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode: "realtime" });
+  store.close();
+  return getViewerParts(sessionTranscript, { mediaFileName: "x.mp4", stills: new Map(), app }).body;
+}
+
+function getDayTexts(bodyHtml: string) {
+  return [...bodyHtml.matchAll(/<span class="line-day">([^<]*)<\/span>/g)].map(([, dayText]) => dayText);
+}

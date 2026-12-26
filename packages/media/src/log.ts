@@ -12,14 +12,6 @@
  * call `log` (via `@feldspur/media`); it is switched on in `apps/desktop/src/main/main.ts`.
  */
 
-/** Where the finished lines go: stderr by default, a sink of its own in tests (`setLogSink`). */
-export type LogSink = (line: string) => void;
-
-const parseLogLevel = (value: string | undefined) =>
-  value === "1" || value === "true" ? true : value === "0" || value === "false" ? false : null;
-
-let enabled = parseLogLevel(process.env.FELDSPUR_LOG) ?? false;
-
 /** Area of a line (first column after the time of day): the work step it belongs to. */
 export type LogArea =
   | "collect"
@@ -32,8 +24,15 @@ export type LogArea =
   | "originals"
   | "cite";
 
+/** Where the finished lines go: stderr by default, a sink of its own in tests (`setLogSink`). */
+export type LogSink = (line: string) => void;
+
+let enabled = parseLogLevel(process.env.FELDSPUR_LOG) ?? false;
+
 /** Width of the area column: longest area and one space. */
 const AREA_WIDTH = 11;
+
+let sink: LogSink = (line) => process.stderr.write(`${line}\n`);
 
 /** One line into the log: time of day, area, text. */
 export function log(area: LogArea, message: string): void {
@@ -79,4 +78,6 @@ export function logCommand(tool: string, args: readonly string[]): string {
   return [tool, ...args.map((arg) => (arg.length > MAX ? `${quote(arg.slice(0, MAX))}…` : quote(arg)))].join(" ");
 }
 
-let sink: LogSink = (line) => process.stderr.write(`${line}\n`);
+function parseLogLevel(value: string | undefined) {
+  return value === "1" || value === "true" ? true : value === "0" || value === "false" ? false : null;
+}

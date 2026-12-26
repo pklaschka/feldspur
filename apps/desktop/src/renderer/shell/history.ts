@@ -11,6 +11,13 @@ import { NOTIFYING_STEP } from "../../shared/steps.ts";
 import type { DiaryTaskSearch } from "../rooms/timeline/index.ts";
 import { getRoomPlace, type RoomPlace, type JumpTargetSearch } from "./jumpTarget.ts";
 
+/**
+ * Where a step changed something: a place in the open session (room, and task where the room has tasks) and the jump
+ * target in it. A scan page is a jump target only the task “Tagebuch” knows (`?scan=&scanPageIndex=`), so it stands
+ * beside the jump target of every room.
+ */
+export type ShownPlace = RoomPlace & { search: JumpTargetSearch & Pick<DiaryTaskSearch, "scan" | "scanPageIndex"> };
+
 /** The names of the steps after which a message with “Rückgängig” appears, as the main process assigns them. */
 const NOTIFYING_STEP_NAMES: ReadonlySet<string> = new Set(Object.values(NOTIFYING_STEP));
 
@@ -30,13 +37,6 @@ export function showsUndoMessage(label: string): boolean {
 export function getStepName(label: string): string {
   return label.split(":")[0]!;
 }
-
-/**
- * Where a step changed something: a place in the open session (room, and task where the room has tasks) and the jump
- * target in it. A scan page is a jump target only the task “Tagebuch” knows (`?scan=&scanPageIndex=`), so it stands
- * beside the jump target of every room.
- */
-export type ShownPlace = RoomPlace & { search: JumpTargetSearch & Pick<DiaryTaskSearch, "scan" | "scanPageIndex"> };
 
 /**
  * Where “Zeigen” leads after undoing or redoing a step.

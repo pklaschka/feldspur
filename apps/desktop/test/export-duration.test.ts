@@ -10,6 +10,8 @@ import { DEFAULT_FORMAT, type MontageFormat } from "@feldspur/media";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const userData = mkdtempSync(join(tmpdir(), "feldspur-duration-"));
+const SMALL_FORMAT: MontageFormat = { height: 360, fps: 25, quality: "balanced" };
+
 vi.mock("electron", () => ({ app: { getPath: () => userData } }));
 const { estimateMontageRenderDurationMs, learnMontageRenderDuration } = await import("../src/main/export-duration.ts");
 
@@ -17,7 +19,6 @@ const estimateFilePath = join(userData, "dauerschaetzung.json");
 const HOUR_DURATION_MS = toMilliseconds({ hours: 1 });
 /** The work of rendering one hour in which one video runs. */
 const HOUR_WORK_MS = HOUR_DURATION_MS;
-const SMALL_FORMAT: MontageFormat = { height: 360, fps: 25, quality: "balanced" };
 
 beforeEach(() => rmSync(estimateFilePath, { force: true }));
 

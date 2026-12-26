@@ -12,15 +12,6 @@ export const PHOTO_DESCRIPTION =
 /** The photos below in the stack of the photo `UNDESCRIBED_PHOTO_ID`. */
 export const STACKED_PHOTO_IDS = ["f3-2", "f3-3"] as const;
 
-/** Changes some files of a session. */
-export const getViewWithChangedSources = (
-  sessionView: SessionView,
-  changesBySourceId: Readonly<Record<string, Partial<SourceView>>>,
-): SessionView => ({
-  ...sessionView,
-  sources: sessionView.sources.map((source) => ({ ...source, ...changesBySourceId[source.id] })),
-});
-
 /** The session with a description on two photos. */
 export const PHOTO_VIEW: SessionView = getViewWithChangedSources(DIARY_TRANSCRIPTION_VIEW, {
   [DESCRIBED_PHOTO_ID]: { imageDescription: PHOTO_DESCRIPTION },
@@ -60,3 +51,14 @@ export const VIEW_WITH_MANY_PHOTOS: SessionView = {
     }),
   ],
 };
+
+/** Changes some files of a session. */
+export function getViewWithChangedSources(
+  sessionView: SessionView,
+  changesBySourceId: Readonly<Record<string, Partial<SourceView>>>,
+): SessionView {
+  return {
+    ...sessionView,
+    sources: sessionView.sources.map((source) => ({ ...source, ...changesBySourceId[source.id] })),
+  };
+}

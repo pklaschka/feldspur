@@ -10,6 +10,15 @@ import { renderImageRefJPEG, type PaintPDFPage } from "../src/renderer/platform/
 const context2D = { fillStyle: "", fillRect: vi.fn(), drawImage: vi.fn() };
 const createdCanvases: { width: number; height: number }[] = [];
 
+const closeBitmap = vi.fn();
+
+const paintPDFPage = vi.fn<PaintPDFPage>(async (canvas, _pdfPage, widthPx) => {
+  Object.assign(canvas, { width: widthPx, height: widthPx * 1.5 });
+});
+
+const PHOTO_OPTIONS = { isPDF: false, mediaAddress: "blob:photo", paintPDFPage, maxWidthPx: 1000 };
+const PDF_OPTIONS = { ...PHOTO_OPTIONS, isPDF: true };
+
 class StandInOffscreenCanvas {
   constructor(
     readonly width: number,
@@ -20,24 +29,6 @@ class StandInOffscreenCanvas {
   getContext = () => context2D;
   convertToBlob = async (options: { type: string }) => new Blob(["jpeg"], { type: options.type });
 }
-
-const closeBitmap = vi.fn();
-
-/** Lets every original load as a picture of this size. */
-function loadImagesWithSize(width: number, height: number) {
-  vi.stubGlobal("fetch", async () => new Response("photo"));
-  vi.stubGlobal("createImageBitmap", async () => ({ width, height, close: closeBitmap }));
-}
-
-const paintPDFPage = vi.fn<PaintPDFPage>(async (canvas, _pdfPage, widthPx) => {
-  Object.assign(canvas, { width: widthPx, height: widthPx * 1.5 });
-});
-
-const PHOTO_OPTIONS = { isPDF: false, mediaAddress: "blob:photo", paintPDFPage, maxWidthPx: 1000 };
-const PDF_OPTIONS = { ...PHOTO_OPTIONS, isPDF: true };
-
-/** The rectangle of the original that was copied: x, y, width, height in pixels. */
-const getCopiedPart = () => context2D.drawImage.mock.lastCall!.slice(1, 5);
 
 beforeEach(() => {
   vi.stubGlobal("OffscreenCanvas", StandInOffscreenCanvas);
@@ -145,3 +136,14 @@ describe("a picture from a page of a PDF", () => {
     expect(createdCanvases).toEqual([]);
   });
 });
+
+/** Lets every original load as a picture of this size. */
+function loadImagesWithSize(width: number, height: number) {
+  vi.stubGlobal("fetch", async () => new Response("photo"));
+  vi.stubGlobal("createImageBitmap", async () => ({ width, height, close: closeBitmap }));
+}
+
+/** The rectangle of the original that was copied: x, y, width, height in pixels. */
+function getCopiedPart() {
+  return context2D.drawImage.mock.lastCall!.slice(1, 5);
+}

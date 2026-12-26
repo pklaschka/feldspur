@@ -14,7 +14,6 @@ import { getPlainDateTimeMsAtMediaMs } from "../src/renderer/session/placement.t
 import { interact, mount } from "./ui-render.tsx";
 
 const TEN_O_CLOCK = Date.UTC(2026, 8, 14, 10);
-const at = (minutes: number) => TEN_O_CLOCK + minutes * MINUTE_DURATION_MS;
 
 let unmount = () => {};
 afterEach(() => {
@@ -22,36 +21,18 @@ afterEach(() => {
   playback.reset();
 });
 
-/** The strip of a session from 10:00 to 11:00 as a slider; the axis spans 9:55 to 11:05. */
-async function mountSeekableMinimap(positionPlainDateTimeMs?: number | null) {
-  const onSeek = vi.fn();
-  const mounted = await mount(
-    <Minimap
-      fromPlainDateTimeMs={at(0)}
-      toPlainDateTimeMs={at(60)}
-      bars={[]}
-      dots={[]}
-      positionPlainDateTimeMs={positionPlainDateTimeMs}
-      onSeek={onSeek}
-    />,
-  );
-  unmount = mounted.unmount;
-  const slider = mounted.host.querySelector<HTMLElement>('[role="slider"]')!;
-  const pressKey = (key: string, modifiers: KeyboardEventInit = {}) =>
-    interact(() => slider.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, ...modifiers })));
-  return { slider, onSeek, pressKey, playhead: mounted.host.querySelector<HTMLElement>("[data-playhead]")! };
-}
-
 describe("marks of the strip with the whole session", () => {
   it("draws a bar for a file with a length and a dot for one at a moment, and leaves out the rest", () => {
     const { bars, dots } = getMinimapMarks([
-      { id: "sound", kind: "audio", startPlainDateTimeMs: at(0), endPlainDateTimeMs: at(5) },
-      { id: "photo", kind: "photo", startPlainDateTimeMs: at(1), endPlainDateTimeMs: null },
-      { id: "empty", kind: "video", startPlainDateTimeMs: at(2), endPlainDateTimeMs: at(2) },
-      { id: "scan", kind: "diary", startPlainDateTimeMs: at(3), endPlainDateTimeMs: null },
-      { id: "untimed", kind: "photo", startPlainDateTimeMs: null, endPlainDateTimeMs: null },
+      { id: "sound", sourceKind: "audio", startPlainDateTimeMs: at(0), endPlainDateTimeMs: at(5) },
+      { id: "photo", sourceKind: "photo", startPlainDateTimeMs: at(1), endPlainDateTimeMs: null },
+      { id: "empty", sourceKind: "video", startPlainDateTimeMs: at(2), endPlainDateTimeMs: at(2) },
+      { id: "scan", sourceKind: "diary", startPlainDateTimeMs: at(3), endPlainDateTimeMs: null },
+      { id: "untimed", sourceKind: "photo", startPlainDateTimeMs: null, endPlainDateTimeMs: null },
     ]);
-    expect(bars).toEqual([{ id: "sound", kind: "audio", startPlainDateTimeMs: at(0), endPlainDateTimeMs: at(5) }]);
+    expect(bars).toEqual([
+      { id: "sound", sourceKind: "audio", startPlainDateTimeMs: at(0), endPlainDateTimeMs: at(5) },
+    ]);
     expect(dots.map((dot) => dot.id)).toEqual(["photo", "empty"]);
   });
 });
@@ -162,3 +143,27 @@ describe("strip with a session past midnight", () => {
     expect(slider.parentElement!.querySelector("p > span:last-child")!.textContent).toBe("10:00\u00a0– 11:00");
   });
 });
+
+/** The strip of a session from 10:00 to 11:00 as a slider; the axis spans 9:55 to 11:05. */
+async function mountSeekableMinimap(positionPlainDateTimeMs?: number | null) {
+  const onSeek = vi.fn();
+  const mounted = await mount(
+    <Minimap
+      fromPlainDateTimeMs={at(0)}
+      toPlainDateTimeMs={at(60)}
+      bars={[]}
+      dots={[]}
+      positionPlainDateTimeMs={positionPlainDateTimeMs}
+      onSeek={onSeek}
+    />,
+  );
+  unmount = mounted.unmount;
+  const slider = mounted.host.querySelector<HTMLElement>('[role="slider"]')!;
+  const pressKey = (key: string, modifiers: KeyboardEventInit = {}) =>
+    interact(() => slider.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, ...modifiers })));
+  return { slider, onSeek, pressKey, playhead: mounted.host.querySelector<HTMLElement>("[data-playhead]")! };
+}
+
+function at(minutes: number) {
+  return TEN_O_CLOCK + minutes * MINUTE_DURATION_MS;
+}

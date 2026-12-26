@@ -10,9 +10,6 @@ import { TaskPanelFlowHeader } from "./TaskPanelFlowHeader.tsx";
 import type { useStereoPairPlayer } from "./useStereoPairPlayer.ts";
 import styles from "./StereoPairCheck.module.css";
 
-/** What `useStereoPairPlayer` hands to the pane that shows its two players. */
-type StereoPairPlayer = ReturnType<typeof useStereoPairPlayer>;
-
 /** Properties of `StereoPairCheck`. */
 export interface StereoPairCheckProps {
   /** The two recordings that sound together. */
@@ -28,6 +25,17 @@ export interface StereoPairCheckProps {
   /** The buttons of the flow, below the two lines that say which recording sounds in which ear. */
   children: ReactNode;
 }
+
+/** What `useStereoPairPlayer` hands to the pane that shows its two players. */
+type StereoPairPlayer = ReturnType<typeof useStereoPairPlayer>;
+
+/** Where each recording of the pair sounds, in the words of the list below the hint. */
+const EAR_TEXTS = {
+  // lingui-set comment="In the pane “Zur Kontrolle anhören” next to a recording: where it sounds"
+  left: msg`im linken Ohr`,
+  right: msg`im rechten Ohr`,
+  // lingui-reset
+} as const satisfies Record<keyof StereoPair, MessageDescriptor>;
 
 /**
  * The pane “Zur Kontrolle anhören” in the task panel, as `ProposalCheckFlow` (a suggestion) and `AnchorCheckFlow` (a
@@ -141,14 +149,6 @@ function StereoPairCheckPlayers(props: {
     </>
   );
 }
-
-/** Where each recording of the pair sounds, in the words of the list below the hint. */
-const EAR_TEXTS = {
-  // lingui-set comment="In the pane “Zur Kontrolle anhören” next to a recording: where it sounds"
-  left: msg`im linken Ohr`,
-  right: msg`im rechten Ohr`,
-  // lingui-reset
-} as const satisfies Record<keyof StereoPair, MessageDescriptor>;
 
 /**
  * A line of the list below the hint, one per recording of the pair: its label and device on the left, on the right

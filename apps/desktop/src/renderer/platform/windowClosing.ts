@@ -30,14 +30,6 @@ type SavePhase = keyof typeof savesBeforeClosing;
 const lossChecks: (() => boolean)[] = [];
 
 /**
- * Has the person asked before the window closes or another project opens while `hasUnsavedText` says that typed text would be lost: one that is
- * kept only until restart and that no save brings into the project by itself. Called once, by the module that keeps it.
- */
-export function askBeforeLosingText(hasUnsavedText: () => boolean): void {
-  lossChecks.push(hasUnsavedText);
-}
-
-/**
  * `meta` of a mutation that switches the project. The main process answers it only once everything typed is saved, so
  * saving must not wait for it.
  */
@@ -68,6 +60,14 @@ export function useSaveBeforeWindowCloses(save: () => unknown, phase: SavePhase 
     saves.add(saveBeforeClosing);
     return () => void saves.delete(saveBeforeClosing);
   }, [phase]);
+}
+
+/**
+ * Has the person asked before the window closes or another project opens while `hasUnsavedText` says that typed text would be lost: one that is
+ * kept only until restart and that no save brings into the project by itself. Called once, by the module that keeps it.
+ */
+export function askBeforeLosingText(hasUnsavedText: () => boolean): void {
+  lossChecks.push(hasUnsavedText);
 }
 
 /**
@@ -104,11 +104,13 @@ async function runSaves(phase: SavePhase): Promise<boolean> {
 }
 
 /** Lets the page draw and the calls asked for go out. */
-const waitForNextTask = () => new Promise((resolve) => setTimeout(resolve));
+function waitForNextTask() {
+  return new Promise((resolve) => setTimeout(resolve));
+}
 
 /** Whether a change is on its way that the window has to wait for. */
-const hasAwaitedChange = (client: QueryClient, closingAtMs: number) =>
-  client
+function hasAwaitedChange(client: QueryClient, closingAtMs: number) {
+  return client
     .getMutationCache()
     .getAll()
     .some(
@@ -117,3 +119,4 @@ const hasAwaitedChange = (client: QueryClient, closingAtMs: number) =>
         state.status === "pending" &&
         (state.submittedAt >= closingAtMs || Date.now() - closingAtMs < EARLIER_CHANGES_WAIT_DURATION_MS),
     );
+}

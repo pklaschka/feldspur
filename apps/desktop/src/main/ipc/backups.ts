@@ -77,26 +77,6 @@ export function registerBackupsIpc(): void {
 }
 
 /**
- * Where the copy goes, asked with the system's save dialog.
- *
- * @returns The chosen path with the ending `.feldspur`; null if the dialog was cancelled.
- */
-async function askForCopyPath(suggestedPath: string): Promise<string | null> {
-  const dialogResult = await dialog.showSaveDialog(getParentWindow(), {
-    title: getNativeText("saveBackupCopy"),
-    defaultPath: suggestedPath,
-    filters: getProjectFilesFilter(),
-  });
-  return dialogResult.canceled || !dialogResult.filePath ? null : toProjectFilePath(dialogResult.filePath);
-}
-
-/** Filter of the file dialogs: project files only. */
-const getProjectFilesFilter = () => [{ name: getNativeText("projectFiles"), extensions: ["feldspur"] }];
-
-/** A path from a save dialog, with the ending of a project file. */
-const toProjectFilePath = (path: string) => (path.endsWith(".feldspur") ? path : `${path}.feldspur`);
-
-/**
  * A backup file that is not in the list, and where its copy goes, both asked with the system's dialogs.
  *
  * @returns null if either dialog was cancelled.
@@ -122,8 +102,34 @@ async function askForOtherBackupCopy(): Promise<BackupCopyRequest | null> {
   return copyPath ? { backupPath, copyPath } : null;
 }
 
+/** Filter of the file dialogs: project files only. */
+function getProjectFilesFilter() {
+  return [{ name: getNativeText("projectFiles"), extensions: ["feldspur"] }];
+}
+
 /** The project the backups belong to: the open one, or the one that just failed to open. */
-const getBackedUpProjectPath = () => getLastFailedPath() ?? getCurrentStore()?.path ?? null;
+function getBackedUpProjectPath() {
+  return getLastFailedPath() ?? getCurrentStore()?.path ?? null;
+}
+
+/**
+ * Where the copy goes, asked with the system's save dialog.
+ *
+ * @returns The chosen path with the ending `.feldspur`; null if the dialog was cancelled.
+ */
+async function askForCopyPath(suggestedPath: string): Promise<string | null> {
+  const dialogResult = await dialog.showSaveDialog(getParentWindow(), {
+    title: getNativeText("saveBackupCopy"),
+    defaultPath: suggestedPath,
+    filters: getProjectFilesFilter(),
+  });
+  return dialogResult.canceled || !dialogResult.filePath ? null : toProjectFilePath(dialogResult.filePath);
+}
+
+/** A path from a save dialog, with the ending of a project file. */
+function toProjectFilePath(path: string) {
+  return path.endsWith(".feldspur") ? path : `${path}.feldspur`;
+}
 
 /** Throws unless the file can be opened as a Feldspur project. */
 function requireReadableBackup(backupPath: string): void {

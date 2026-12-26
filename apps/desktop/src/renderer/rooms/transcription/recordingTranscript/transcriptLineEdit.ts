@@ -25,6 +25,12 @@ let nextCaret: { transcriptLineId: string; caretIndex: number | null } | null = 
 /** The recording whose lines are on the screen; `null` while the room shows something else, or another room is open. */
 let shownSourceId: string | null = null;
 
+/** “fertig” (Esc): stores the edited line and puts the focus back into the row for new lines. */
+export function finishTranscriptLineEdit(): void {
+  editTranscriptLine(null);
+  focusByAttribute(NEW_TRANSCRIPT_LINE_TEXT_FIELD_ATTRIBUTE);
+}
+
 /** The editor that has just opened hands over its draft. There is one editor at a time; the next one replaces it. */
 export function setEditedTranscriptLineDraft(transcriptLineDraft: EditedTranscriptLineDraft): void {
   editedTranscriptLineDraft = transcriptLineDraft;
@@ -76,12 +82,6 @@ export function reopenTranscriptLineEditor(sourceId: string, transcriptLineId: s
  */
 export function keepTranscriptLineInWorkOnPress(event: MouseEvent): void {
   if (transcription.get().editedTranscriptLineId !== null) event.preventDefault();
-}
-
-/** “fertig” (Esc): stores the edited line and puts the focus back into the row for new lines. */
-export function finishTranscriptLineEdit(): void {
-  editTranscriptLine(null);
-  focusByAttribute(NEW_TRANSCRIPT_LINE_TEXT_FIELD_ATTRIBUTE);
 }
 
 /**

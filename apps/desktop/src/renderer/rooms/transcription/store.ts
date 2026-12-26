@@ -20,13 +20,10 @@ import { readNewTranscriptLineDrafts, writeNewTranscriptLineDrafts } from "./sto
 import type { TranscriptionSubjectSearch } from "./subject.ts";
 import {
   parseStoredSettings,
-  stepSettings,
+  applyTranscriptionSettingsEvent,
   type TranscriptionSettings,
   type TranscriptionSettingsEvent,
 } from "./transcriptionSettings.ts";
-
-/** How long something a jump led to stays highlighted (a line after a search hit, a note opened from “Offen”). */
-export const HIGHLIGHT_DURATION_MS = toMilliseconds({ seconds: 2 });
 
 /** The line being written in the row at the bottom (“Eingabezeile”), kept so it survives leaving the recording. */
 export interface NewTranscriptLineDraft {
@@ -145,6 +142,9 @@ export type TranscriptionEvent =
   /** The scan of a diary entry was scrolled. */
   | { type: "rememberScanScroll"; diaryEntryId: string; scrollTop: number };
 
+/** How long something a jump led to stays highlighted (a line after a search hit, a note opened from “Offen”). */
+export const HIGHLIGHT_DURATION_MS = toMilliseconds({ seconds: 2 });
+
 /** The state before anything was opened in a session: empty but for the drafts of the last run. */
 const START_STATE: TranscriptionState = {
   lastSubjectSearch: null,
@@ -162,6 +162,41 @@ const START_STATE: TranscriptionState = {
   newNoteRequestSourceId: null,
   scanScrollTopByDiaryEntryId: {},
 };
+
+/** The store of the room “Transkription” for one open session. */
+export const transcription = createRoomStore<TranscriptionState, TranscriptionEvent>(
+  "transcription",
+  START_STATE,
+  applyTranscriptionEvent,
+  ({ newTranscriptLineDraftBySourceId }) => ({ newTranscriptLineDraftBySourceId }),
+);
+
+/** Under which name the settings lie in `localStorage`. */
+const SETTINGS_STORAGE_KEY = "feldspur.transcription.settings";
+
+/**
+ * The store of the room's settings, with the same three ways in as a room store: `send` an event (which also stores
+ * the settings on this machine), `useValue` in a component, `get` outside React.
+ */
+export const transcriptionSettings = {
+  /** Sends an event; the only way to change a setting. */
+  send(event: TranscriptionSettingsEvent): void {
+    settingsStore.setState(applyTranscriptionSettingsEvent(settingsStore.getState(), event), true);
+    writeStored(SETTINGS_STORAGE_KEY, JSON.stringify(settingsStore.getState()));
+  },
+  /** Reads in a component via a selector. */
+  useValue: <T>(select: (settings: TranscriptionSettings) => T): T => useStore(settingsStore, select),
+  /** Reads outside React, for instance in a command's handler. */
+  get: (): TranscriptionSettings => settingsStore.getState(),
+};
+
+// For as long as the window is open.
+transcription.subscribe(({ newTranscriptLineDraftBySourceId }, previousState) => {
+  if (newTranscriptLineDraftBySourceId !== previousState.newTranscriptLineDraftBySourceId)
+    writeNewTranscriptLineDrafts(newTranscriptLineDraftBySourceId);
+});
+
+const settingsStore = createStore<TranscriptionSettings>()(() => parseStoredSettings(readStored(SETTINGS_STORAGE_KEY)));
 
 /** The next state of the room after an event. */
 export function applyTranscriptionEvent(state: TranscriptionState, event: TranscriptionEvent): void {
@@ -209,12 +244,12 @@ export function applyTranscriptionEvent(state: TranscriptionState, event: Transc
       state.newNoteRequestSourceId = null;
       break;
     default:
-      stepRemembered(state, event);
+      applyRememberingEvent(state, event);
   }
 }
 
-/** The transitions that only store a value from the event under an id. */
-function stepRemembered(state: TranscriptionState, event: TranscriptionEvent): void {
+/** The part of `applyTranscriptionEvent` for the events that only store a value under an id. */
+function applyRememberingEvent(state: TranscriptionState, event: TranscriptionEvent): void {
   switch (event.type) {
     case "rememberSubject":
       state.lastSubjectSearch = event.subjectSearch;
@@ -237,37 +272,3 @@ function stepRemembered(state: TranscriptionState, event: TranscriptionEvent): v
       state.scanScrollTopByDiaryEntryId[event.diaryEntryId] = event.scrollTop;
   }
 }
-
-/** The store of the room “Transkription” for one open session. */
-export const transcription = createRoomStore<TranscriptionState, TranscriptionEvent>(
-  "transcription",
-  START_STATE,
-  applyTranscriptionEvent,
-  ({ newTranscriptLineDraftBySourceId }) => ({ newTranscriptLineDraftBySourceId }),
-);
-// For as long as the window is open.
-transcription.subscribe(({ newTranscriptLineDraftBySourceId }, previousState) => {
-  if (newTranscriptLineDraftBySourceId !== previousState.newTranscriptLineDraftBySourceId)
-    writeNewTranscriptLineDrafts(newTranscriptLineDraftBySourceId);
-});
-
-/** Under which name the settings lie in `localStorage`. */
-const SETTINGS_STORAGE_KEY = "feldspur.transcription.settings";
-
-const settingsStore = createStore<TranscriptionSettings>()(() => parseStoredSettings(readStored(SETTINGS_STORAGE_KEY)));
-
-/**
- * The store of the room's settings, with the same three ways in as a room store: `send` an event (which also stores
- * the settings on this machine), `useValue` in a component, `get` outside React.
- */
-export const transcriptionSettings = {
-  /** Sends an event; the only way to change a setting. */
-  send(event: TranscriptionSettingsEvent): void {
-    settingsStore.setState(stepSettings(settingsStore.getState(), event), true);
-    writeStored(SETTINGS_STORAGE_KEY, JSON.stringify(settingsStore.getState()));
-  },
-  /** Reads in a component via a selector. */
-  useValue: <T>(select: (settings: TranscriptionSettings) => T): T => useStore(settingsStore, select),
-  /** Reads outside React, for instance in a command's handler. */
-  get: (): TranscriptionSettings => settingsStore.getState(),
-};

@@ -5,6 +5,14 @@ import type { RecordingPlayer } from "./recordingPlayer.ts";
 import { WAVEFORM_OVERVIEW_ATTRIBUTE } from "./WaveformOverview.tsx";
 import { getMediaMsAtWaveformFraction, getWaveformWindow } from "./waveformWindow.ts";
 
+/** The stretch of the recording a press maps onto while the pointer stays down: from edge to edge of what it hit. */
+interface SeekDrag {
+  fromMediaMs: number;
+  toMediaMs: number;
+  /** The element whose width the stretch spans: the waveform, or the strip with the whole file. */
+  element: Element;
+}
+
 /** Marks the band of a note in the waveform with the note's id: a press on it points the note out in the list. */
 export const WAVEFORM_NOTE_BAND_ATTRIBUTE = "data-source-note-id";
 
@@ -19,19 +27,11 @@ const SEEK_KEY_TARGETS = {
   ArrowRight: ({ positionMediaMs }, stepDurationMs) => positionMediaMs + stepDurationMs,
   ArrowUp: ({ positionMediaMs }, stepDurationMs) => positionMediaMs + stepDurationMs,
   Home: () => 0,
-  End: ({ durationMs }) => durationMs,
+  End: ({ recordingDurationMs }) => recordingDurationMs,
 } as const satisfies Record<
   string,
-  (snapshot: { positionMediaMs: number; durationMs: number }, stepDurationMs: number) => number
+  (snapshot: { positionMediaMs: number; recordingDurationMs: number }, stepDurationMs: number) => number
 >;
-
-/** The stretch of the recording a press maps onto while the pointer stays down: from edge to edge of what it hit. */
-interface SeekDrag {
-  fromMediaMs: number;
-  toMediaMs: number;
-  /** The element whose width the stretch spans: the waveform, or the strip with the whole file. */
-  element: Element;
-}
 
 /**
  * Seeking in the waveform with pointer and keyboard. A press goes to the point under the pointer and dragging goes
@@ -51,15 +51,18 @@ export function useWaveformSeeking(player: RecordingPlayer, waveformWindowDurati
     const box = drag.element.getBoundingClientRect();
     if (box.width === 0) return;
     const fraction = (event.clientX - box.left) / box.width;
-    player.seek(getMediaMsAtWaveformFraction(drag, fraction, player.getSnapshot().durationMs));
+    player.seek(getMediaMsAtWaveformFraction(drag, fraction, player.getSnapshot().recordingDurationMs));
   };
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
     if (event.button !== 0 || !(event.target instanceof Element)) return;
-    const { positionMediaMs, durationMs } = player.getSnapshot();
+    const { positionMediaMs, recordingDurationMs } = player.getSnapshot();
     const overview = event.target.closest(`[${WAVEFORM_OVERVIEW_ATTRIBUTE}]`);
     seekDrag.current = overview
-      ? { fromMediaMs: 0, toMediaMs: durationMs, element: overview }
-      : { ...getWaveformWindow(positionMediaMs, waveformWindowDurationMs, durationMs), element: event.currentTarget };
+      ? { fromMediaMs: 0, toMediaMs: recordingDurationMs, element: overview }
+      : {
+          ...getWaveformWindow(positionMediaMs, waveformWindowDurationMs, recordingDurationMs),
+          element: event.currentTarget,
+        };
     event.currentTarget.setPointerCapture(event.pointerId);
     seekToPointer(event);
     const sourceNoteId = event.target

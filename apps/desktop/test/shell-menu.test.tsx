@@ -16,6 +16,8 @@ import { NATIVE_TEXT_KEYS, type NativeTexts } from "../src/shared/native-texts.t
 import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
 import { closeApps, openApp, settle } from "./shell-app.tsx";
 
+type CommandEntry = Extract<MenuEntry, { kind: "command" }>;
+
 const PROJECT: ProjectInfo = {
   path: "/tmp/zoo.feldspur",
   name: "Zoobesuche",
@@ -24,11 +26,6 @@ const PROJECT: ProjectInfo = {
 
 beforeEach(() => setLocale("de"));
 afterEach(closeApps);
-
-type CommandEntry = Extract<MenuEntry, { kind: "command" }>;
-const getCommands = (menus: AppMenu[]) =>
-  menus.flatMap((menu) => menu.entries).filter((entry): entry is CommandEntry => entry.kind === "command");
-const findEntry = (menus: AppMenu[], id: string) => getCommands(menus).find((item) => item.id === id);
 
 describe("key notation of the menu", () => {
   it.each`
@@ -251,3 +248,11 @@ describe("the UI's language for native date fields", () => {
     expect(rememberUILocale).toHaveBeenLastCalledWith("en");
   });
 });
+
+function findEntry(menus: AppMenu[], id: string) {
+  return getCommands(menus).find((item) => item.id === id);
+}
+
+function getCommands(menus: AppMenu[]) {
+  return menus.flatMap((menu) => menu.entries).filter((entry): entry is CommandEntry => entry.kind === "command");
+}

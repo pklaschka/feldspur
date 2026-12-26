@@ -14,9 +14,6 @@ import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
 import { createSourceView } from "../src/renderer/gallery/material-fixture.ts";
 import { click, closeApps, createSessionView, openApp, press, settle } from "./shell-app.tsx";
 
-/** A point in time on the made-up session day (1970-01-01, the day of `PlainDateTimeMs` 0). */
-const getPlainDateTimeMsAt = (hour: number, minute: number, second = 0) =>
-  createPlainDateTimeMs(1970, 1, 1, hour, minute, second);
 const WORDS = {
   language: "de",
   untyped: "(noch nicht abgetippt)",
@@ -30,7 +27,7 @@ const sessionView = createSessionView("s2", {
     createSourceView({
       id: "a1",
       label: "A-01",
-      kind: "audio",
+      sourceKind: "audio",
       deviceLabel: "Rekorder",
       fileName: "Marktplatz.wav",
       personName: "Kim",
@@ -39,7 +36,7 @@ const sessionView = createSessionView("s2", {
     createSourceView({
       id: "t1",
       label: "T-01",
-      kind: "diary",
+      sourceKind: "diary",
       deviceLabel: "Tagebuch",
       fileName: "Heft.pdf",
       personName: "",
@@ -81,14 +78,14 @@ const sessionView = createSessionView("s2", {
         endPlainDateTimeMs: getPlainDateTimeMsAt(10, 30),
       },
       lookbackMinutes: null,
-      diaryMode: "short",
+      diaryEntryMode: "short",
       frames: [{ sourceId: "t1", diaryPageNumber: 1, diaryPageLabel: "1", x: 0, y: 0, width: 1, height: 1 }],
       role: "timeline",
       title: "",
       contextMade: "",
       refs: [],
       contextPosition: null,
-      kind: "timed",
+      diaryEntryKind: "timed",
       marginNoteOfDiaryEntryId: null,
       marginNoteIds: [],
       isEndConfirmed: false,
@@ -106,19 +103,6 @@ const sessionView = createSessionView("s2", {
     },
   ],
 });
-
-/** The index of a session whose transcript has exactly these lines. */
-const indexLines = (...texts: string[]) =>
-  indexSession(
-    {
-      ...sessionView,
-      sourceNotes: [],
-      diaryEntries: [],
-      episodes: [],
-      transcriptLines: texts.map((text) => ({ ...sessionView.transcriptLines[0]!, text })),
-    },
-    WORDS,
-  );
 
 describe("what a search finds", () => {
   // Given: a recording with two transcript lines, a note, a diary entry and an episode
@@ -396,3 +380,22 @@ describe("search dialog", () => {
     expect(dialog.querySelector<HTMLInputElement>('[role="combobox"]')?.value).toBe("");
   });
 });
+
+/** A point in time on the made-up session day (1970-01-01, the day of `PlainDateTimeMs` 0). */
+function getPlainDateTimeMsAt(hour: number, minute: number, second = 0) {
+  return createPlainDateTimeMs(1970, 1, 1, hour, minute, second);
+}
+
+/** The index of a session whose transcript has exactly these lines. */
+function indexLines(...texts: string[]) {
+  return indexSession(
+    {
+      ...sessionView,
+      sourceNotes: [],
+      diaryEntries: [],
+      episodes: [],
+      transcriptLines: texts.map((text) => ({ ...sessionView.transcriptLines[0]!, text })),
+    },
+    WORDS,
+  );
+}

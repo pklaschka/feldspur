@@ -8,11 +8,6 @@ import type { DiaryEntryView } from "../../../../shared/api.ts";
 import { announce } from "../../../ui/index.ts";
 import type { DiaryPlace } from "./scanPages.ts";
 
-/** Whatever lies on top of the page and takes Esc for itself (as in `commands/useEscapeCommand.ts`). */
-const OPEN_OVERLAY_SELECTOR = 'dialog[open], :popover-open:not([popover="manual"])';
-/** Fields keep Esc for themselves: there it puts back what was saved. */
-const TEXT_FIELD_SELECTOR = "input, textarea, select, [contenteditable]";
-
 /** What `useExtraFrame` gives the task “Tagebuch”. */
 export interface ExtraFrame {
   /** The entry the next frame drawn on the scan page shown belongs to; `null` while “Weiteren Rahmen ziehen” is off. */
@@ -22,6 +17,11 @@ export interface ExtraFrame {
   /** Esc, “Abbrechen”, or the frame was drawn: the next frame is a new entry again. */
   stopExtraFrame: () => void;
 }
+
+/** Whatever lies on top of the page and takes Esc for itself (as in `commands/useEscapeCommand.ts`). */
+const OPEN_OVERLAY_SELECTOR = 'dialog[open], :popover-open:not([popover="manual"])';
+/** Fields keep Esc for themselves: there it puts back what was saved. */
+const TEXT_FIELD_SELECTOR = "input, textarea, select, [contenteditable]";
 
 /**
  * Holds which entry gets the next frame drawn on the scan page shown. It holds only for the scan page where it was

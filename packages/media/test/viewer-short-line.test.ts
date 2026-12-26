@@ -7,28 +7,6 @@ import type { MontageSegment } from "@feldspur/core";
 import type { SessionTranscript, SessionTranscriptEntry } from "../src/session-transcript.ts";
 import { getShortLine } from "../src/viewer/short-line.ts";
 
-/** 14.09.2026 at this time of day, as `PlainDateTimeMs`. */
-const at = (hours: number, minutes: number) => Date.UTC(2026, 8, 14, hours, minutes);
-
-const createEpisodeSegment = (index: number, startMs: number, endMs: number, montageStartMs: number) =>
-  ({
-    kind: "episode",
-    episode: { index },
-    startPlainDateTimeMs: startMs,
-    endPlainDateTimeMs: endMs,
-    montageStartMs,
-    montageMs: endMs - startMs,
-  }) as MontageSegment;
-
-const createGapSegment = (startMs: number, endMs: number, montageStartMs: number) =>
-  ({
-    kind: "card",
-    startPlainDateTimeMs: startMs,
-    endPlainDateTimeMs: endMs,
-    montageStartMs,
-    montageMs: 3000,
-  }) as MontageSegment;
-
 /** Lead-in, episode 1, gap, episode 2, tail; every gap is a card of three seconds. */
 const SESSION_TRANSCRIPT = {
   plan: {
@@ -42,15 +20,6 @@ const SESSION_TRANSCRIPT = {
   },
   timelineInput: { sources: [], devices: [] },
 } as unknown as SessionTranscript;
-
-const createGapLine = (montageMs: number, head = "Zwischentafel"): SessionTranscriptEntry => ({
-  montageMs,
-  kind: "card",
-  plainTimeString: "10:58:00–11:40:00",
-  head,
-  body: "42:00 ohne Episode. A-01 lief weiter (Leerlauf)",
-  images: [],
-});
 
 describe("short lines of the app's preview", () => {
   it.each`
@@ -103,15 +72,54 @@ describe("short lines of the app's preview", () => {
   });
 
   it("a diary entry the app has no label for stays in its full wording", () => {
-    const diaryLine: SessionTranscriptEntry = {
+    const diaryEntryLine: SessionTranscriptEntry = {
       ...createGapLine(0, "Tagebuch T-01"),
       kind: "diary",
       origin: { kind: "diary", id: "diary-entry-1", plainDateTimeMs: at(10, 16) },
     };
-    expect(getShortLine(SESSION_TRANSCRIPT, diaryLine, new Map())).toBeNull();
-    expect(getShortLine(SESSION_TRANSCRIPT, diaryLine, new Map([["diary-entry-1", "T-01 · 1"]]))?.shortLabel).toEqual({
+    expect(getShortLine(SESSION_TRANSCRIPT, diaryEntryLine, new Map())).toBeNull();
+    expect(
+      getShortLine(SESSION_TRANSCRIPT, diaryEntryLine, new Map([["diary-entry-1", "T-01 · 1"]]))?.shortLabel,
+    ).toEqual({
       text: "T-01 · 1",
-      kind: "diary",
+      sourceKind: "diary",
     });
   });
 });
+
+/** 14.09.2026 at this time of day, as `PlainDateTimeMs`. */
+function at(hours: number, minutes: number) {
+  return Date.UTC(2026, 8, 14, hours, minutes);
+}
+
+function createEpisodeSegment(index: number, startMs: number, endMs: number, montageStartMs: number) {
+  return {
+    kind: "episode",
+    episode: { index },
+    startPlainDateTimeMs: startMs,
+    endPlainDateTimeMs: endMs,
+    montageStartMs,
+    montageMs: endMs - startMs,
+  } as MontageSegment;
+}
+
+function createGapSegment(startMs: number, endMs: number, montageStartMs: number) {
+  return {
+    kind: "card",
+    startPlainDateTimeMs: startMs,
+    endPlainDateTimeMs: endMs,
+    montageStartMs,
+    montageMs: 3000,
+  } as MontageSegment;
+}
+
+function createGapLine(montageMs: number, head = "Zwischentafel"): SessionTranscriptEntry {
+  return {
+    montageMs,
+    kind: "card",
+    plainTimeString: "10:58:00–11:40:00",
+    head,
+    body: "42:00 ohne Episode. A-01 lief weiter (Leerlauf)",
+    images: [],
+  };
+}

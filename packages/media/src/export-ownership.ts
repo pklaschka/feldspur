@@ -25,8 +25,6 @@ import { toPathKey } from "./same-path.ts";
 /** This much of a file is read to recognize it; the marks stand in its first lines. */
 const FILE_START_BYTES = 4096;
 
-const hasGeneratorMark = (path: string) => readFileStart(path).includes('<meta name="generator" content="Feldspur">');
-
 /**
  * Whether a file itself says that Feldspur wrote it. Kinds that are missing here do not say so in their first lines;
  * without record and checksum list they count as the person's.
@@ -84,6 +82,10 @@ export function createForeignFileCheck(outFolder: string, ownFileNames: readonly
     const path = getOutPath(outFolder, fileName);
     return !ownPathKeys.has(toPathKey(path)) && existsSync(path);
   };
+}
+
+function hasGeneratorMark(path: string) {
+  return readFileStart(path).includes('<meta name="generator" content="Feldspur">');
 }
 
 /** The beginning of a file as text; empty if it is not there or cannot be read. */

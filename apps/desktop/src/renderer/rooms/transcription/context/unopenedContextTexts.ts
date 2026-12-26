@@ -55,5 +55,6 @@ export function useUnopenedContextTextRemoval(sessionId: string): void {
 }
 
 /** Whether an entry is a context text with neither a title nor a word in it. */
-const isEmptyContextText = (diaryEntry: DiaryEntryView) =>
-  isContextTextWithoutScan(diaryEntry) && diaryEntry.title.trim() === "" && diaryEntry.fullText.trim() === "";
+function isEmptyContextText(diaryEntry: DiaryEntryView) {
+  return isContextTextWithoutScan(diaryEntry) && diaryEntry.title.trim() === "" && diaryEntry.fullText.trim() === "";
+}

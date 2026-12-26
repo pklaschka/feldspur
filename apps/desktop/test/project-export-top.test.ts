@@ -29,7 +29,7 @@ vi.mock("electron", () => ({
   ipcMain: { on: () => {}, handle: () => {} },
   powerSaveBlocker: fakePowerSaveBlocker(),
 }));
-const { runSessionExport } = await import("../src/main/export.ts");
+const { runSessionExport } = await import("../src/main/session-export.ts");
 const { abortExport, getCurrentExportRun, getProjectExportOutcome, getSessionExportOutcome } =
   await import("../src/main/export-run.ts");
 const { setProjectExportDefaults } = await import("../src/main/project-export-defaults.ts");
@@ -62,7 +62,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
   beforeEach(async () => {
     out = createExportFolder(folder, `ausgabe-${++projectCount}`);
     store = ProjectStore.open(":memory:");
-    store.setMeta("name", "Marktstudie");
+    store.setMeta("project_name", "Marktstudie");
     sessionIds = [];
     for (const title of ["Wochenmarkt", "Flohmarkt"]) {
       const sessionId = store.addSession({ title, date: "2026-09-14", extra: {} }).id;
@@ -72,15 +72,15 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
     return () => store.close();
   });
 
-  const exportAll = (settings = SETTINGS) =>
-    runProjectExport(store, openExportWindow(setWindow).webContents, out, { exportSettings: settings, sessionIds });
-  const exportOne = (sessionId: string, settings = SETTINGS, givenStore = store) =>
+  const exportAll = (exportSettings = SETTINGS) =>
+    runProjectExport(store, openExportWindow(setWindow).webContents, out, { exportSettings, sessionIds });
+  const exportOne = (sessionId: string, exportSettings = SETTINGS, givenStore = store) =>
     runSessionExport({
       store: givenStore,
       webContents: openExportWindow(setWindow).webContents,
       sessionId,
       targetExportFolder: out,
-      sessionExportOptions: { exportSettings: settings },
+      sessionExportOptions: { exportSettings },
     });
   const TOP_FILES = ["LIESMICH.html", "ro-crate-metadata.json", "Marktstudie.feldspur"];
   const getTopFiles = () => TOP_FILES.filter((fileName) => existsSync(join(out, fileName)));
@@ -146,7 +146,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
   it("of another project is not replaced by an export of all sessions of this one", async () => {
     // Given: the folder holds the export of all sessions of another project, one of the same date and title
     const otherStore = ProjectStore.open(":memory:");
-    otherStore.setMeta("name", "Marktstudie");
+    otherStore.setMeta("project_name", "Marktstudie");
     const otherSessionId = otherStore.addSession({ title: "Wochenmarkt", date: "2026-09-14", extra: {} }).id;
     applyImport(otherStore, otherSessionId, await scanPaths([raw]));
     const exportOther = () =>

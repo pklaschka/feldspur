@@ -9,9 +9,6 @@ import type { EvidenceView, SourceView } from "../../shared/api.ts";
 
 const SESSION_DAY = Temporal.PlainDate.from("2026-09-14");
 
-/** A time of day on the day of the gallery's session, as the main process counts it (local milliseconds). */
-export const getSessionPlainDateTimeMs = (hour: number, minute: number, second = 0) =>
-  toPlainDateTimeMs(SESSION_DAY.toPlainDateTime({ hour, minute, second }));
 const NO_CONFLICT: SourceView["conflict"] = {
   state: "none",
   severity: null,
@@ -20,9 +17,144 @@ const NO_CONFLICT: SourceView["conflict"] = {
   staleBecause: [],
 };
 
+const RECORDER = { deviceId: "recorder", deviceLabel: "Rekorder", personName: "TB" };
+const TRIPOD = { deviceId: "tripod", deviceLabel: "Kamera Stativ", personName: "TB", correctionMs: -167_000 };
+const PHONE = { deviceId: "phone", deviceLabel: "Handy Testperson A", personName: "TA" };
+const CAMERA = { deviceId: "camera", deviceLabel: "Fotos Gehege", personName: "TB" };
+const DIARY = { deviceId: "diary", deviceLabel: "Tagebuch", personName: "TA" };
+
+/** The files of the sample session, in the order of the timeline, files without a time of day last. */
+export const SOURCES: SourceView[] = [
+  createRecording(
+    { id: "a1", label: "A-01", sourceKind: "audio", fileName: "ZOOM0001.WAV", ...RECORDER },
+    getSessionPlainDateTimeMs(10, 2),
+    getSessionPlainDateTimeMs(12, 31),
+  ),
+  createRecording(
+    { id: "v1", label: "V-01", sourceKind: "video", fileName: "C0001.MP4", ...TRIPOD },
+    getSessionPlainDateTimeMs(10, 8, 10),
+    getSessionPlainDateTimeMs(10, 21, 12),
+  ),
+  ...[1, 2, 3, 4, 5].map((photoNumber) =>
+    createPhoto(
+      photoNumber,
+      getSessionPlainDateTimeMs(10, 12 + photoNumber, 7 * photoNumber),
+      PHONE,
+      `PXL_20260914_1012${10 + photoNumber}.jpg`,
+    ),
+  ),
+  createPhoto(9, getSessionPlainDateTimeMs(10, 19, 44), CAMERA, "IMG_0229.jpg"),
+  createRecording(
+    {
+      id: "v3",
+      label: "V-03",
+      sourceKind: "video",
+      fileName: "PXL_20260914_102412.mp4",
+      placementStatus: "check",
+      conflict: { state: "open", severity: "strong", worstDifferenceMs: 448_000, count: 1, staleBecause: [] },
+      ...PHONE,
+    },
+    getSessionPlainDateTimeMs(10, 24, 12),
+    getSessionPlainDateTimeMs(10, 31, 40),
+  ),
+  createRecording(
+    { id: "v2", label: "V-02", sourceKind: "video", fileName: "C0002.MP4", ...TRIPOD },
+    getSessionPlainDateTimeMs(10, 33, 12),
+    getSessionPlainDateTimeMs(10, 52, 16),
+  ),
+  ...[10, 11, 12, 13, 15, 16, 17].map((photoNumber) =>
+    createPhoto(
+      photoNumber,
+      getSessionPlainDateTimeMs(10, 30 + photoNumber, 3 * photoNumber),
+      CAMERA,
+      `IMG_02${20 + photoNumber}.jpg`,
+    ),
+  ),
+  createRecording(
+    {
+      id: "v4",
+      label: "V-04",
+      sourceKind: "video",
+      fileName: "C0003.MP4",
+      file: "missing",
+      ...TRIPOD,
+    },
+    getSessionPlainDateTimeMs(11, 44),
+    getSessionPlainDateTimeMs(12, 10, 10),
+  ),
+  createRecording(
+    {
+      id: "v5",
+      label: "V-05",
+      sourceKind: "video",
+      fileName: "C0004.MP4",
+      file: "missing",
+      continuesSourceId: "v4",
+      placementBasisKind: "follows",
+      // Continues V-04, and someone announced the time too, less precisely; the file's own time counts once more.
+      evidence: [
+        createUnusedEvidence("ev-v5-spoken", "spoken", 60_000),
+        createUnusedEvidence("ev-v5-metadata", "metadata", 1000),
+      ],
+      ...TRIPOD,
+    },
+    getSessionPlainDateTimeMs(12, 10, 10),
+    getSessionPlainDateTimeMs(12, 28, 10),
+  ),
+  createRecording(
+    { id: "a2", label: "A-02", sourceKind: "audio", fileName: "ZOOM0002.WAV", ...RECORDER },
+    getSessionPlainDateTimeMs(13, 5),
+    getSessionPlainDateTimeMs(13, 40),
+  ),
+  createSourceView({
+    id: "t1",
+    label: "T-01",
+    sourceKind: "diary",
+    fileName: "Heft_Seite_1.jpg",
+    startPlainDateTimeMs: getSessionPlainDateTimeMs(10, 41),
+    endPlainDateTimeMs: getSessionPlainDateTimeMs(10, 56),
+    placementBasisKind: "diary",
+    placementClock: "reference",
+    deviceClockStartPlainDateTimeMs: null,
+    hasAudioAnalysis: false,
+    furtherImageIds: ["t1b"],
+    ...DIARY,
+  }),
+  createSourceView({
+    id: "t1b",
+    label: "T-01b",
+    sourceKind: "diary",
+    fileName: "Heft_Seite_1_Ausschnitt.jpg",
+    startPlainDateTimeMs: getSessionPlainDateTimeMs(10, 41),
+    endPlainDateTimeMs: getSessionPlainDateTimeMs(10, 56),
+    placementBasisKind: "mainImage",
+    placementClock: "reference",
+    deviceClockStartPlainDateTimeMs: null,
+    hasAudioAnalysis: false,
+    mainImageId: "t1",
+    ...DIARY,
+  }),
+  createPhoto(14, null, CAMERA, "IMG_0234.jpg"),
+  createSourceView({
+    id: "t2",
+    label: "T-02",
+    sourceKind: "diary",
+    fileName: "Heft.pdf",
+    placementStatus: "context",
+    role: "context",
+    isPDF: true,
+    ...DIARY,
+  }),
+];
+
+/** A time of day on the day of the gallery's session, as the main process counts it (local milliseconds). */
+export function getSessionPlainDateTimeMs(hour: number, minute: number, second = 0) {
+  return toPlainDateTimeMs(SESSION_DAY.toPlainDateTime({ hour, minute, second }));
+}
+
 /** A file with everything the view carries; `given` says what differs from an unremarkable recording. */
 export function createSourceView(
-  given: Partial<SourceView> & Pick<SourceView, "id" | "label" | "kind" | "fileName">,
+  given: Partial<SourceView> & Pick<SourceView, "id" | "label" | "sourceKind" | "fileName">,
 ): SourceView {
   const timed = given.startPlainDateTimeMs !== undefined && given.startPlainDateTimeMs !== null;
   const correctionMs = given.correctionMs ?? 0;
@@ -33,7 +165,7 @@ export function createSourceView(
     deviceId: null,
     deviceLabel: "",
     personName: "",
-    basisKind: timed ? "metadata" : null,
+    placementBasisKind: timed ? "metadata" : null,
     startPlainDateTimeMs: null,
     endPlainDateTimeMs: given.startPlainDateTimeMs ?? null,
     correctionMs,
@@ -52,9 +184,9 @@ export function createSourceView(
     idle: [],
     loudAtPlainDateTimeMs: [],
     imageDescription: "",
-    previewable: given.kind === "photo",
+    previewable: given.sourceKind === "photo",
     isPDF: false,
-    status: timed ? "ok" : "unplaced",
+    placementStatus: timed ? "ok" : "unplaced",
     role: "timeline",
     diaryEntryCount: 0,
     conflict: NO_CONFLICT,
@@ -65,161 +197,40 @@ export function createSourceView(
 }
 
 /** A piece of time evidence the position does not rest on, as the view lists it beside the one used. */
-const createUnusedEvidence = (id: string, kind: EvidenceView["kind"], uncertaintyMs: number): EvidenceView => ({
-  id,
-  kind,
-  raw: "",
-  chosen: false,
-  enabled: true,
-  own: kind === "spoken",
-  derived: false,
-  uncertaintyMs,
-  compare: null,
-});
+function createUnusedEvidence(
+  id: string,
+  evidenceKind: EvidenceView["evidenceKind"],
+  uncertaintyMs: number,
+): EvidenceView {
+  return {
+    id,
+    evidenceKind,
+    raw: "",
+    chosen: false,
+    enabled: true,
+    own: evidenceKind === "spoken",
+    derived: false,
+    uncertaintyMs,
+    compare: null,
+  };
+}
 
-const createRecording = (
-  given: Pick<SourceView, "id" | "label" | "kind" | "fileName"> & Partial<SourceView>,
+function createRecording(
+  given: Pick<SourceView, "id" | "label" | "sourceKind" | "fileName"> & Partial<SourceView>,
   from: number,
   to: number,
-) => createSourceView({ startPlainDateTimeMs: from, endPlainDateTimeMs: to, durationMs: to - from, ...given });
+) {
+  return createSourceView({ startPlainDateTimeMs: from, endPlainDateTimeMs: to, durationMs: to - from, ...given });
+}
 
-const RECORDER = { deviceId: "recorder", deviceLabel: "Rekorder", personName: "TB" };
-const TRIPOD = { deviceId: "tripod", deviceLabel: "Kamera Stativ", personName: "TB", correctionMs: -167_000 };
-const PHONE = { deviceId: "phone", deviceLabel: "Handy Testperson A", personName: "TA" };
-const CAMERA = { deviceId: "camera", deviceLabel: "Fotos Gehege", personName: "TB" };
-const DIARY = { deviceId: "diary", deviceLabel: "Tagebuch", personName: "TA" };
-
-const createPhoto = (number: number, at: number | null, device: typeof PHONE | typeof CAMERA, name: string) =>
-  createSourceView({
+function createPhoto(number: number, at: number | null, device: typeof PHONE | typeof CAMERA, name: string) {
+  return createSourceView({
     id: `f${number}`,
     label: `F-${String(number).padStart(3, "0")}`,
-    kind: "photo",
+    sourceKind: "photo",
     fileName: name,
     startPlainDateTimeMs: at,
     sizeBytes: 4_200_000,
     ...device,
   });
-
-/** The files of the sample session, in the order of the timeline, files without a time of day last. */
-export const SOURCES: SourceView[] = [
-  createRecording(
-    { id: "a1", label: "A-01", kind: "audio", fileName: "ZOOM0001.WAV", ...RECORDER },
-    getSessionPlainDateTimeMs(10, 2),
-    getSessionPlainDateTimeMs(12, 31),
-  ),
-  createRecording(
-    { id: "v1", label: "V-01", kind: "video", fileName: "C0001.MP4", ...TRIPOD },
-    getSessionPlainDateTimeMs(10, 8, 10),
-    getSessionPlainDateTimeMs(10, 21, 12),
-  ),
-  ...[1, 2, 3, 4, 5].map((photoNumber) =>
-    createPhoto(
-      photoNumber,
-      getSessionPlainDateTimeMs(10, 12 + photoNumber, 7 * photoNumber),
-      PHONE,
-      `PXL_20260914_1012${10 + photoNumber}.jpg`,
-    ),
-  ),
-  createPhoto(9, getSessionPlainDateTimeMs(10, 19, 44), CAMERA, "IMG_0229.jpg"),
-  createRecording(
-    {
-      id: "v3",
-      label: "V-03",
-      kind: "video",
-      fileName: "PXL_20260914_102412.mp4",
-      status: "check",
-      conflict: { state: "open", severity: "strong", worstDifferenceMs: 448_000, count: 1, staleBecause: [] },
-      ...PHONE,
-    },
-    getSessionPlainDateTimeMs(10, 24, 12),
-    getSessionPlainDateTimeMs(10, 31, 40),
-  ),
-  createRecording(
-    { id: "v2", label: "V-02", kind: "video", fileName: "C0002.MP4", ...TRIPOD },
-    getSessionPlainDateTimeMs(10, 33, 12),
-    getSessionPlainDateTimeMs(10, 52, 16),
-  ),
-  ...[10, 11, 12, 13, 15, 16, 17].map((photoNumber) =>
-    createPhoto(
-      photoNumber,
-      getSessionPlainDateTimeMs(10, 30 + photoNumber, 3 * photoNumber),
-      CAMERA,
-      `IMG_02${20 + photoNumber}.jpg`,
-    ),
-  ),
-  createRecording(
-    {
-      id: "v4",
-      label: "V-04",
-      kind: "video",
-      fileName: "C0003.MP4",
-      file: "missing",
-      ...TRIPOD,
-    },
-    getSessionPlainDateTimeMs(11, 44),
-    getSessionPlainDateTimeMs(12, 10, 10),
-  ),
-  createRecording(
-    {
-      id: "v5",
-      label: "V-05",
-      kind: "video",
-      fileName: "C0004.MP4",
-      file: "missing",
-      continuesSourceId: "v4",
-      basisKind: "follows",
-      // Continues V-04, and someone announced the time too, less precisely; the file's own time counts once more.
-      evidence: [
-        createUnusedEvidence("ev-v5-spoken", "spoken", 60_000),
-        createUnusedEvidence("ev-v5-metadata", "metadata", 1000),
-      ],
-      ...TRIPOD,
-    },
-    getSessionPlainDateTimeMs(12, 10, 10),
-    getSessionPlainDateTimeMs(12, 28, 10),
-  ),
-  createRecording(
-    { id: "a2", label: "A-02", kind: "audio", fileName: "ZOOM0002.WAV", ...RECORDER },
-    getSessionPlainDateTimeMs(13, 5),
-    getSessionPlainDateTimeMs(13, 40),
-  ),
-  createSourceView({
-    id: "t1",
-    label: "T-01",
-    kind: "diary",
-    fileName: "Heft_Seite_1.jpg",
-    startPlainDateTimeMs: getSessionPlainDateTimeMs(10, 41),
-    endPlainDateTimeMs: getSessionPlainDateTimeMs(10, 56),
-    basisKind: "diary",
-    placementClock: "reference",
-    deviceClockStartPlainDateTimeMs: null,
-    hasAudioAnalysis: false,
-    furtherImageIds: ["t1b"],
-    ...DIARY,
-  }),
-  createSourceView({
-    id: "t1b",
-    label: "T-01b",
-    kind: "diary",
-    fileName: "Heft_Seite_1_Ausschnitt.jpg",
-    startPlainDateTimeMs: getSessionPlainDateTimeMs(10, 41),
-    endPlainDateTimeMs: getSessionPlainDateTimeMs(10, 56),
-    basisKind: "mainImage",
-    placementClock: "reference",
-    deviceClockStartPlainDateTimeMs: null,
-    hasAudioAnalysis: false,
-    mainImageId: "t1",
-    ...DIARY,
-  }),
-  createPhoto(14, null, CAMERA, "IMG_0234.jpg"),
-  createSourceView({
-    id: "t2",
-    label: "T-02",
-    kind: "diary",
-    fileName: "Heft.pdf",
-    status: "context",
-    role: "context",
-    isPDF: true,
-    ...DIARY,
-  }),
-];
+}

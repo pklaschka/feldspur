@@ -1,9 +1,9 @@
 /**
  * “Alle Einsätze ausgeben” (export all sessions) in the overview (issue #209): export the chosen sessions one after
  * another into the export folder, one subfolder per session, exactly as the export of a single session does
- * (`exportSessionInRun` in `export.ts`), all of it as one running export (`export-run.ts`). On top, a LIESMICH (readme)
- * is written with the tables across all sessions, the field calendar and the list of folders, and on request also the
- * metadata (RO-Crate) for the whole project (`project-export-folder.ts`).
+ * (`exportSessionInRun` in `session-export.ts`), all of it as one running export (`export-run.ts`). On top, a LIESMICH
+ * (readme) is written with the tables across all sessions, the field calendar and the list of folders, and on request
+ * also the metadata (RO-Crate) for the whole project (`project-export-folder.ts`).
  *
  * Two rules keep the folder honest:
  * - A session whose export in the folder already matches the current state and settings is not exported again.
@@ -29,7 +29,7 @@ import type {
   ProjectExportSessionOutcome,
   SessionExportOutcome,
 } from "../shared/api.ts";
-import { exportSessionInRun } from "./export.ts";
+import { exportSessionInRun } from "./session-export.ts";
 import { findPathToFix } from "./export-path-to-fix.ts";
 import { setAsideOneTimeExportFolders } from "./one-time-export-folder.ts";
 import type { ExportRunStretch } from "./export-progress.ts";
@@ -56,17 +56,6 @@ import {
   type WireError,
 } from "@feldspur/core/errors";
 
-const E = defineErrors("main/project-export", {
-  /** A file the export would write at the top of the folder lies there already and is not Feldspur's own. */
-  foreignReadme: defineStateError<{ folder: string; name: string }>(),
-  /** The export of all sessions of another project lies in the folder; its LIESMICH would be replaced. */
-  otherProjectInFolder: defineStateError<{ folder: string }>(),
-  projectFileInFolder: defineStateError(),
-  sessionChangedDuringExport: defineStateError(),
-});
-/** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
-export type ProjectExportErrors = ErrorsOf<typeof E>;
-
 /** What `runProjectExport` is given besides the folder: the settings, the software and the sessions. */
 type ProjectExportOptions = ProjectFolderTopOptions & {
   sessionIds: readonly string[];
@@ -89,6 +78,17 @@ interface ProjectExportJob {
   chosenSessions: readonly ChosenSession[];
 }
 
+const E = defineErrors("main/project-export", {
+  /** A file the export would write at the top of the folder lies there already and is not Feldspur's own. */
+  foreignReadme: defineStateError<{ folder: string; name: string }>(),
+  /** The export of all sessions of another project lies in the folder; its LIESMICH would be replaced. */
+  otherProjectInFolder: defineStateError<{ folder: string }>(),
+  projectFileInFolder: defineStateError(),
+  sessionChangedDuringExport: defineStateError(),
+});
+/** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
+export type ProjectExportErrors = ErrorsOf<typeof E>;
+
 /**
  * Exports the chosen sessions into the export folder as the running export and, if afterwards all of them lie
  * there in their current state, writes the shared LIESMICH.
@@ -101,20 +101,20 @@ export async function runProjectExport(
   store: ProjectStore,
   webContents: WebContents,
   folder: string,
-  options: ProjectExportOptions,
+  projectExportOptions: ProjectExportOptions,
 ): Promise<ProjectExportOutcome> {
   const chosenSessions = store
     .listSessions()
-    .filter((session) => options.sessionIds.includes(session.id))
+    .filter((session) => projectExportOptions.sessionIds.includes(session.id))
     .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title))
-    .map((session) => ({ session, exportWorkload: getWorkloadInFolder(store, session, folder, options) }));
+    .map((session) => ({ session, exportWorkload: getWorkloadInFolder(store, session, folder, projectExportOptions) }));
   return trackExportRun(
     { exportRunKind: "project", sessionId: null, projectSessions: getPendingSessions(chosenSessions) },
     webContents,
     async (exportRunReporter) => {
       setProjectExportOutcome(null);
-      const takeUpOneTimeExportFolders = setAsideOneTimeExportFolders(options.sessionIds, folder);
-      const projectExportJob = { store, webContents, folder, projectExportOptions: options, chosenSessions };
+      const takeUpOneTimeExportFolders = setAsideOneTimeExportFolders(projectExportOptions.sessionIds, folder);
+      const projectExportJob = { store, webContents, folder, projectExportOptions, chosenSessions };
       const projectExportOutcome = await exportProjectInRun(exportRunReporter, projectExportJob).finally(
         takeUpOneTimeExportFolders,
       );
@@ -125,30 +125,27 @@ export async function runProjectExport(
 }
 
 /** Path of the shared LIESMICH (readme) in an export folder, if it is there and Feldspur's own; otherwise null. */
-export const findProjectReadmePath = (folder: string): string | null =>
-  hasProjectReadme(folder) ? join(folder, README_NAME) : null;
+export function findProjectReadmePath(folder: string): string | null {
+  return hasProjectReadme(folder) ? join(folder, README_NAME) : null;
+}
 
 /** What exporting this session into the folder has to do; null if it is current there or has nothing to export. */
 function getWorkloadInFolder(
   store: ProjectStore,
   session: FieldSession,
-  folder: string,
+  targetExportFolder: string,
   options: ProjectExportOptions,
 ): ExportWorkload | null {
-  const { methodsSummary, sessionInFolder } = getExportInFolder(store, session, folder, options.exportSettings);
+  const { methodsSummary, sessionInFolder } = getExportInFolder(
+    store,
+    session,
+    targetExportFolder,
+    options.exportSettings,
+  );
   if (sessionInFolder || methodsSummary.expectedExportOutput.durationMs <= 0) return null;
-  return planSessionExport(store, session.id, { chosenSettings: options.exportSettings, targetExportFolder: folder })
+  return planSessionExport(store, session.id, { chosenSettings: options.exportSettings, targetExportFolder })
     .exportWorkload;
 }
-
-/** The chosen sessions as they stand before the first one is exported. */
-const getPendingSessions = (chosenSessions: readonly ChosenSession[]): SessionInProjectExportOutcome[] =>
-  chosenSessions.map(({ session }) => ({
-    sessionId: session.id,
-    title: session.title,
-    plainDateString: session.date,
-    outcome: { outcomeKind: "pending" },
-  }));
 
 /** The whole export of all sessions within its run. A folder that cannot be used is an outcome, too. */
 async function exportProjectInRun(
@@ -359,4 +356,14 @@ function toExportFolderFailure(
     exportFolderError: toWire(exportFolderError),
     pathToFix: findPathToFix(exportFolderError, { targetExportFolder: folder, sessionExportFolder: null }),
   };
+}
+
+/** The chosen sessions as they stand before the first one is exported. */
+function getPendingSessions(chosenSessions: readonly ChosenSession[]): SessionInProjectExportOutcome[] {
+  return chosenSessions.map(({ session }) => ({
+    sessionId: session.id,
+    title: session.title,
+    plainDateString: session.date,
+    outcome: { outcomeKind: "pending" },
+  }));
 }

@@ -14,19 +14,6 @@ const project: ProjectInfo = {
   name: "Feldforschung",
   sessions: [createProjectSession("s1", "Zoo", "2026-09-14")],
 };
-const createSessionTarget = (room: string, search = {}) => ({
-  to: "/session/$sessionId/$room",
-  params: { sessionId: "s1", room },
-  search,
-});
-/** The place of a task of the room “Zeitachse” in session `s1`. */
-const createTimelineTarget = (task: string) => ({
-  to: `/session/$sessionId/timeline/${task}`,
-  params: { sessionId: "s1" },
-  search: {},
-});
-/** An address inside the frame, with the values after its `?`. */
-const getAddress = (pathname: string, search = {}) => ({ pathname, search });
 
 describe("place remembered per project", () => {
   beforeEach(() => localStorage.clear());
@@ -80,10 +67,10 @@ describe("place remembered per project", () => {
   it.each`
     lastPlace                                                    | start
     ${SESSION_PLACE}                                             | ${createSessionTarget("preview")}
-    ${{ kind: "project", part: "backups" }}                      | ${{ to: "/project/backups" }}
+    ${{ kind: "project", projectPart: "backups" }}               | ${{ to: "/project/backups" }}
     ${{ kind: "overview" }}                                      | ${{ to: "/overview" }}
     ${{ ...SESSION_PLACE, room: "basement" }}                    | ${{ to: "/overview" }}
-    ${{ kind: "project", part: "attic" }}                        | ${{ to: "/overview" }}
+    ${{ kind: "project", projectPart: "attic" }}                 | ${{ to: "/overview" }}
     ${{ ...SESSION_PLACE, room: "timeline", task: "decisions" }} | ${createTimelineTarget("decisions")}
     ${{ ...SESSION_PLACE, room: "timeline" }}                    | ${createTimelineTarget("clocks")}
   `(
@@ -104,7 +91,7 @@ describe("place remembered per project", () => {
   it.each`
     address                         | place
     ${"/overview"}                  | ${{ kind: "overview" }}
-    ${"/project/log"}               | ${{ kind: "project", part: "log" }}
+    ${"/project/log"}               | ${{ kind: "project", projectPart: "log" }}
     ${"/session/s1/preview"}        | ${{ kind: "session", sessionId: "s1", room: "preview" }}
     ${"/session/s1/timeline/diary"} | ${{ kind: "session", sessionId: "s1", room: "timeline", task: "diary" }}
   `("reports “$address” to the main process as $place.kind", ({ address, place }) => {
@@ -168,3 +155,23 @@ describe("calendar day in the UI language", () => {
     expect(formatDate("gestern", "de")).toBe("gestern");
   });
 });
+
+function createSessionTarget(room: string, search = {}) {
+  return {
+    to: "/session/$sessionId/$room",
+    params: { sessionId: "s1", room },
+    search,
+  };
+}
+/** The place of a task of the room “Zeitachse” in session `s1`. */
+function createTimelineTarget(task: string) {
+  return {
+    to: `/session/$sessionId/timeline/${task}`,
+    params: { sessionId: "s1" },
+    search: {},
+  };
+}
+/** An address inside the frame, with the values after its `?`. */
+function getAddress(pathname: string, search = {}) {
+  return { pathname, search };
+}

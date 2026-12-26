@@ -84,6 +84,9 @@ export function guardStrayDrops(target: EventTarget, onStray: () => void): () =>
   };
 }
 
-const isFileDrag = (event: DragEvent) => event.dataTransfer?.types.includes("Files") ?? false;
-const isInDropZone = (target: EventTarget | null) =>
-  target instanceof Element && target.closest(DROPZONE_SELECTOR) !== null;
+function isFileDrag(event: DragEvent) {
+  return event.dataTransfer?.types.includes("Files") ?? false;
+}
+function isInDropZone(target: EventTarget | null) {
+  return target instanceof Element && target.closest(DROPZONE_SELECTOR) !== null;
+}

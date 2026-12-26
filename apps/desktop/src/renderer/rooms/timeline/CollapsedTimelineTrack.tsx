@@ -8,6 +8,9 @@ import { TRACK_HEADER_ATTRIBUTE } from "./timelineViewport.ts";
 import type { TimelineItem, Track } from "./tracks.ts";
 import styles from "./CollapsedTimelineTrack.module.css";
 
+/** A recording as the row draws it: a thin line in the colour of its kind. */
+type ComparedRecording = Extract<TimelineItem, { kind: "recording" }>;
+
 /**
  * One low row of the time axis in the mode `focus="diary"`: every audio and video recording of the session as a thin
  * line where it lies, sound above, video below, in the colour of its kind. The row stands also in a session without
@@ -39,7 +42,7 @@ export function CollapsedTimelineTrack({ tracks }: { tracks: readonly Track[] })
           <span
             key={recording.id}
             className={styles.recordingLine}
-            data-kind={recording.source.kind === "video" ? "video" : "audio"}
+            data-kind={recording.source.sourceKind === "video" ? "video" : "audio"}
             aria-hidden="true"
             style={toCSSVars({
               "start-axis-fraction": formatPercent(recording.startAxisFraction),
@@ -52,13 +55,12 @@ export function CollapsedTimelineTrack({ tracks }: { tracks: readonly Track[] })
   );
 }
 
-/** A recording as the row draws it: a thin line in the colour of its kind. */
-type ComparedRecording = Extract<TimelineItem, { kind: "recording" }>;
-
 /** The recordings of all tracks, sound first: sound lies above video in the row, as in the design. */
 function getComparedRecordings(tracks: readonly Track[]): ComparedRecording[] {
   const recordings = tracks.flatMap((track) =>
     track.timelineItems.filter((timelineItem): timelineItem is ComparedRecording => timelineItem.kind === "recording"),
   );
-  return recordings.toSorted((a, b) => Number(a.source.kind === "video") - Number(b.source.kind === "video"));
+  return recordings.toSorted(
+    (a, b) => Number(a.source.sourceKind === "video") - Number(b.source.sourceKind === "video"),
+  );
 }

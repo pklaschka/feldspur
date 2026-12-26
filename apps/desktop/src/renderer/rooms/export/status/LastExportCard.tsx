@@ -110,12 +110,6 @@ function StaleReasonList(props: { lastExport: LastSessionExport; sessionId: stri
   );
 }
 
-/** Whether the next export leaves the montage video of the last one in the folder. */
-const isMontageVideoKept = (sessionExportOverview: SessionExportOverview): boolean =>
-  sessionExportOverview.plannedExportFiles.some(
-    ({ exportFileKind, nextAction }) => exportFileKind === "montageVideo" && nextAction === "keep",
-  );
-
 /**
  * The link “Trotzdem alles neu schreiben” with its tooltip: exports everything anew, also the montage video.
  *
@@ -259,4 +253,11 @@ function countNextExportFiles(sessionExportOverview: SessionExportOverview) {
     fileCount: handledFiles.length,
     writtenFileCount: handledFiles.filter(({ nextAction }) => nextAction === "write").length,
   };
+}
+
+/** Whether the next export leaves the montage video of the last one in the folder. */
+function isMontageVideoKept(sessionExportOverview: SessionExportOverview): boolean {
+  return sessionExportOverview.plannedExportFiles.some(
+    ({ exportFileKind, nextAction }) => exportFileKind === "montageVideo" && nextAction === "keep",
+  );
 }

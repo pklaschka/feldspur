@@ -13,67 +13,6 @@ import { createSourceView, getSessionPlainDateTimeMs } from "./material-fixture.
 /** How far the metadata of V-03 lie behind its file name: the video's length, 7:28. */
 const CONFLICT_DIFFERENCE_MS = toMilliseconds({ minutes: 7, seconds: 28 });
 
-/** A piece of evidence that names `startPlainDateTimeMs` as the file's start, compared with where the file lies. */
-function createComparedEvidence(
-  source: SourceView,
-  given: { id: string; evidenceKind: EvidenceKind; startPlainDateTimeMs: number; chosen?: boolean },
-): EvidenceView {
-  const chosen = given.chosen ?? false;
-  const differenceMs = given.startPlainDateTimeMs - source.startPlainDateTimeMs!;
-  return {
-    id: given.id,
-    kind: given.evidenceKind,
-    raw: "",
-    chosen,
-    enabled: true,
-    own: false,
-    derived: false,
-    uncertaintyMs: toMilliseconds({ seconds: 1 }),
-    compare: {
-      evidenceId: given.id,
-      kind: given.evidenceKind,
-      startPlainDateTimeMs: given.startPlainDateTimeMs,
-      uncertaintyMs: toMilliseconds({ seconds: 1 }),
-      evidencePlainDateTimeMs: given.startPlainDateTimeMs,
-      convertedFromUTC: false,
-      correctionMs: 0,
-      differenceMs,
-      allowedMs: toMilliseconds({ seconds: 2 }),
-      verdict: chosen ? "chosen" : differenceMs === 0 ? "agrees" : "conflict",
-      ...(chosen || differenceMs === 0 ? {} : { severity: "strong" as const }),
-      enabled: true,
-    },
-  };
-}
-
-/** The two pieces of evidence of a phone video: its file name (used) and its metadata, later by the video's length. */
-const createFileNameAndMetadata = (source: SourceView): EvidenceView[] => [
-  createComparedEvidence(source, {
-    id: `ev-${source.id}-filename`,
-    evidenceKind: "filename",
-    startPlainDateTimeMs: source.startPlainDateTimeMs!,
-    chosen: true,
-  }),
-  createComparedEvidence(source, {
-    id: `ev-${source.id}-metadata`,
-    evidenceKind: "metadata",
-    startPlainDateTimeMs: source.startPlainDateTimeMs! + (source.durationMs ?? CONFLICT_DIFFERENCE_MS),
-  }),
-];
-
-/** A confirmation of a photo's place, made on the day after the session. */
-const createConfirmation = (sourceId: string, minute: number, reason = ""): DecisionView => ({
-  evidenceId: `checked-${sourceId}`,
-  at: `2026-09-15T09:${String(minute).padStart(2, "0")}:00Z`,
-  reason,
-  basisKind: "metadata",
-  basisId: null,
-});
-
-/** The phone reads its metadata as the start of a recording, so a time at the end stands out as a contradiction. */
-const withPhoneReadingStart = (device: DeviceView): DeviceView =>
-  device.id === "phone" ? { ...device, detectedStampMeaning: "start" } : device;
-
 /** The three photos of the phone whose place was confirmed. */
 const CONFIRMED_PHOTO_IDS = ["f1", "f2", "f3"];
 
@@ -91,15 +30,16 @@ export const VIEW_TO_DECIDE: SessionView = {
       return {
         ...source,
         placementClock: "reference",
-        basisKind: "filename",
+        placementBasisKind: "filename",
         evidence: createFileNameAndMetadata(source),
       };
-    if (source.deviceId === "camera" && source.startPlainDateTimeMs !== null) return { ...source, status: "check" };
+    if (source.deviceId === "camera" && source.startPlainDateTimeMs !== null)
+      return { ...source, placementStatus: "check" };
     const confirmedIndex = CONFIRMED_PHOTO_IDS.indexOf(source.id);
     if (confirmedIndex >= 0)
       return {
         ...source,
-        basisKind: "checked",
+        placementBasisKind: "checked",
         decision: createConfirmation(
           source.id,
           10 + confirmedIndex,
@@ -117,15 +57,15 @@ export const VIEW_DECIDED: SessionView = {
     source.id === "v3"
       ? {
           ...source,
-          status: "ok",
-          basisKind: "checked",
+          placementStatus: "ok",
+          placementBasisKind: "checked",
           conflict: { ...source.conflict, state: "decided" },
           decision: {
             evidenceId: "checked-v3",
             at: "2026-09-16T08:30:00Z",
             reason: "Pixel schreibt das Aufnahmeende in die Metadaten.",
-            basisKind: "filename",
-            basisId: "ev-v3-filename",
+            placementBasisKind: "filename",
+            placementBasisId: "ev-v3-filename",
           },
         }
       : source,
@@ -139,7 +79,7 @@ export const VIEW_STALE: SessionView = {
     source.id === "v3"
       ? {
           ...source,
-          status: "check",
+          placementStatus: "check",
           conflict: {
             ...source.conflict,
             state: "stale",
@@ -174,7 +114,7 @@ const GROUP_VIDEOS: SourceView[] = Array.from({ length: GROUP_SIZE }, (_, videoI
   const video = createSourceView({
     id: `g${videoIndex + 1}`,
     label: `V-${String(videoIndex + 10).padStart(2, "0")}`,
-    kind: "video",
+    sourceKind: "video",
     fileName: `GX01${String(videoIndex + 1).padStart(4, "0")}.MP4`,
     deviceId: "phone",
     deviceLabel: "Handy Testperson A",
@@ -182,8 +122,8 @@ const GROUP_VIDEOS: SourceView[] = Array.from({ length: GROUP_SIZE }, (_, videoI
     endPlainDateTimeMs: startPlainDateTimeMs + toMilliseconds({ seconds: 40 }),
     durationMs: toMilliseconds({ seconds: 40 }),
     placementClock: "reference",
-    basisKind: "filename",
-    status: "check",
+    placementBasisKind: "filename",
+    placementStatus: "check",
     conflict: {
       state: "open",
       severity: "strong",
@@ -221,8 +161,8 @@ export const VIEW_WITH_GROUP: SessionView = {
       key: "phone:filename:metadata",
       deviceId: "phone",
       deviceLabel: "Handy Testperson A",
-      usedKind: "filename",
-      otherKind: "metadata",
+      placementBasisKind: "filename",
+      otherEvidenceKind: "metadata",
       sourceIds: GROUP_VIDEOS.map((video) => video.id),
       differenceMs: toMilliseconds({ hours: 1 }),
       severity: "strong",
@@ -235,8 +175,74 @@ export const VIEW_WITH_GROUP: SessionView = {
 export const VIEW_NOTHING_TO_DECIDE: SessionView = {
   ...SESSION_VIEW,
   sources: SESSION_VIEW.sources
-    .filter((source) => source.status !== "unplaced")
+    .filter((source) => source.placementStatus !== "unplaced")
     .map((source) =>
-      source.id === "v3" ? { ...source, status: "ok", conflict: SESSION_VIEW.sources[0]!.conflict } : source,
+      source.id === "v3" ? { ...source, placementStatus: "ok", conflict: SESSION_VIEW.sources[0]!.conflict } : source,
     ),
 };
+
+/** The two pieces of evidence of a phone video: its file name (used) and its metadata, later by the video's length. */
+function createFileNameAndMetadata(source: SourceView): EvidenceView[] {
+  return [
+    createComparedEvidence(source, {
+      id: `ev-${source.id}-filename`,
+      evidenceKind: "filename",
+      startPlainDateTimeMs: source.startPlainDateTimeMs!,
+      chosen: true,
+    }),
+    createComparedEvidence(source, {
+      id: `ev-${source.id}-metadata`,
+      evidenceKind: "metadata",
+      startPlainDateTimeMs: source.startPlainDateTimeMs! + (source.durationMs ?? CONFLICT_DIFFERENCE_MS),
+    }),
+  ];
+}
+
+/** A piece of evidence that names `startPlainDateTimeMs` as the file's start, compared with where the file lies. */
+function createComparedEvidence(
+  source: SourceView,
+  given: { id: string; evidenceKind: EvidenceKind; startPlainDateTimeMs: number; chosen?: boolean },
+): EvidenceView {
+  const chosen = given.chosen ?? false;
+  const differenceMs = given.startPlainDateTimeMs - source.startPlainDateTimeMs!;
+  return {
+    id: given.id,
+    evidenceKind: given.evidenceKind,
+    raw: "",
+    chosen,
+    enabled: true,
+    own: false,
+    derived: false,
+    uncertaintyMs: toMilliseconds({ seconds: 1 }),
+    compare: {
+      evidenceId: given.id,
+      evidenceKind: given.evidenceKind,
+      startPlainDateTimeMs: given.startPlainDateTimeMs,
+      uncertaintyMs: toMilliseconds({ seconds: 1 }),
+      evidencePlainDateTimeMs: given.startPlainDateTimeMs,
+      convertedFromUTC: false,
+      correctionMs: 0,
+      differenceMs,
+      allowedMs: toMilliseconds({ seconds: 2 }),
+      verdict: chosen ? "chosen" : differenceMs === 0 ? "agrees" : "conflict",
+      ...(chosen || differenceMs === 0 ? {} : { severity: "strong" as const }),
+      enabled: true,
+    },
+  };
+}
+
+/** A confirmation of a photo's place, made on the day after the session. */
+function createConfirmation(sourceId: string, minute: number, reason = ""): DecisionView {
+  return {
+    evidenceId: `checked-${sourceId}`,
+    at: `2026-09-15T09:${String(minute).padStart(2, "0")}:00Z`,
+    reason,
+    placementBasisKind: "metadata",
+    placementBasisId: null,
+  };
+}
+
+/** The phone reads its metadata as the start of a recording, so a time at the end stands out as a contradiction. */
+function withPhoneReadingStart(device: DeviceView): DeviceView {
+  return device.id === "phone" ? { ...device, detectedStampMeaning: "start" } : device;
+}

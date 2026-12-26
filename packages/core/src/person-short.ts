@@ -25,4 +25,6 @@ export function getInitials(name: string): string {
 }
 
 /** At most `SHORT_LENGTH` characters, counted as people see them, so no letter is cut in half. */
-export const clipShort = (text: string) => [...text].slice(0, SHORT_LENGTH).join("");
+export function clipShort(text: string) {
+  return [...text].slice(0, SHORT_LENGTH).join("");
+}

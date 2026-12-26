@@ -63,6 +63,17 @@ import { setAsideOneTimeExportFolders, useUpOneTimeExportFolder } from "./one-ti
 import { createProjectFolderTopGuard } from "./project-export-folder.ts";
 import { planSessionExport } from "./session-export-plan.ts";
 
+/** One export of a session: the project, whose window page draws, which session, into which folder. */
+export interface SessionExportJob {
+  store: ProjectStore;
+  /** The window page that draws overlays and pictures. */
+  webContents: WebContents;
+  sessionId: string;
+  /** The export folder; the session gets a subfolder in it. */
+  targetExportFolder: string;
+  sessionExportOptions: SessionExportOptions;
+}
+
 /** What the export of a session is given besides the session and the folder. */
 interface SessionExportOptions {
   /** The project's defaults, or them with a one-off deviation. */
@@ -90,17 +101,6 @@ interface ExportTrace {
   exportProgress: ExportProgressReporter | null;
   /** The session's folder; null before the check of the originals is over. */
   sessionExportFolder: string | null;
-}
-
-/** One export of a session: the project, whose window page draws, which session, into which folder. */
-export interface SessionExportJob {
-  store: ProjectStore;
-  /** The window page that draws overlays and pictures. */
-  webContents: WebContents;
-  sessionId: string;
-  /** The export folder; the session gets a subfolder in it. */
-  targetExportFolder: string;
-  sessionExportOptions: SessionExportOptions;
 }
 
 /** What an export of a session does beyond its own folder, and which part of the run it is. */

@@ -25,6 +25,13 @@ import type {
   TranscriptLinePatch,
 } from "../shared/api.ts";
 
+/** A transcript file as `readRecordingTranscriptFile` returns it. */
+interface RecordingTranscriptFile extends ReturnType<typeof parseRecordingTranscript> {
+  path: string;
+  /** Name of the file without its folder. */
+  fileName: string;
+}
+
 const E = defineErrors("main/recording-transcript", {
   notAv: defineStateError<{ label: string }>(),
   splitOutsideTranscriptLine: defineInputError(),
@@ -35,6 +42,9 @@ const E = defineErrors("main/recording-transcript", {
 export type RecordingTranscriptErrors = ErrorsOf<typeof E>;
 
 const AUDIO_VIDEO_KINDS = new Set(["audio", "video"]);
+
+/** How far after the end of the recording an imported line may begin; it then moves to the end. */
+const IMPORT_END_TOLERANCE_DURATION_MS = toMilliseconds({ seconds: 1 });
 
 /** New line at a point in the recording; speaker and text without surrounding whitespace. */
 export function addTranscriptLine(
@@ -128,13 +138,6 @@ export async function readRecordingTranscriptFile(path: string): Promise<Recordi
   return { path, fileName, ...parseRecordingTranscript(decodeRecordingTranscriptFile(bytes), fileName) };
 }
 
-/** A transcript file as `readRecordingTranscriptFile` returns it. */
-interface RecordingTranscriptFile extends ReturnType<typeof parseRecordingTranscript> {
-  path: string;
-  /** Name of the file without its folder. */
-  fileName: string;
-}
-
 /** What importing a transcript file into a recording would bring; changes nothing. */
 export function previewTranscriptLines(
   store: ProjectStore,
@@ -217,12 +220,9 @@ function clampAt(store: ProjectStore, sourceId: string, atMediaMs: number): numb
 /** The recording with this id; fails for anything that is neither audio nor video. */
 function getRecording(store: ProjectStore, sourceId: string): Source {
   const source = store.getSource(sourceId);
-  if (!AUDIO_VIDEO_KINDS.has(source.kind)) throw E.notAv({ label: source.label });
+  if (!AUDIO_VIDEO_KINDS.has(source.sourceKind)) throw E.notAv({ label: source.label });
   return source;
 }
-
-/** How far after the end of the recording an imported line may begin; it then moves to the end. */
-const IMPORT_END_TOLERANCE_DURATION_MS = toMilliseconds({ seconds: 1 });
 
 /** The lines of a transcript file that lie inside the recording. */
 function getTranscriptLinesInsideRecording(

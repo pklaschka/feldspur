@@ -76,14 +76,6 @@ function SourceNoteRangeStart(props: SourceNoteRangeFieldsProps & { isDisabled: 
   );
 }
 
-/**
- * The point heard right now, in whole ms from the start of the file. A function for the click handlers of both buttons:
- * it asks the player of the open recording anew at each press. Nothing is read or kept when this module loads.
- */
-function getHeardMediaMs(player: RecordingPlayer): number {
-  return Math.round(player.getSnapshot().positionMediaMs);
-}
-
 /** “Bis: hier”, or “Bis 10:52” with ×, which leaves the note at its single point. */
 function SourceNoteRangeEnd(props: SourceNoteRangeFieldsProps & { isDisabled: boolean }) {
   const { t } = useLingui();
@@ -158,4 +150,12 @@ function SourceNoteRangePoint(props: {
       )}
     </span>
   );
+}
+
+/**
+ * The point heard right now, in whole ms from the start of the file. A function for the click handlers of both buttons:
+ * it asks the player of the open recording anew at each press. Nothing is read or kept when this module loads.
+ */
+function getHeardMediaMs(player: RecordingPlayer): number {
+  return Math.round(player.getSnapshot().positionMediaMs);
 }

@@ -6,6 +6,9 @@ import { type Id, type MontagePlan, type ResolveResult, type Source } from "@fel
 import { type ImageRef } from "./session-transcript.ts";
 import { createHash } from "node:crypto";
 
+// Without easily confused characters (0/O, 1/I).
+const ID_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+
 /**
  * Field names of a frame as they go into the montage ID. Frames used to store `w` and `h`; since migration 19 of the
  * project file they are `width` and `height`, and since migration 26 the scan page is `scanPageIndex`, not `page`, and
@@ -19,23 +22,6 @@ const FRAME_FIELD_IN_MONTAGE_ID: Record<string, string> = {
   height: "h",
   diaryPageNumber: "pageNo",
 };
-
-/** The frame with the field names the montage ID has always used (see `FRAME_FIELD_IN_MONTAGE_ID`). */
-export function toFrameAsInMontageId(
-  diaryEntryFrame: NonNullable<ImageRef["diaryEntryFrame"]>,
-): Record<string, unknown> {
-  return Object.fromEntries(
-    Object.entries(diaryEntryFrame).map(([field, value]) => [FRAME_FIELD_IN_MONTAGE_ID[field] ?? field, value]),
-  );
-}
-
-/**
- * Third block of the montage ID: everything that is in the session transcript (head, lines with time mark, images,
- * context). Changes with every word, but also when lines stand at a different position in the video.
- */
-export function getTextBlock(content: unknown): string {
-  return toIdChars(content, 4);
-}
 
 /**
  * The first two blocks of the montage ID: session, kind of montage and position of the sources. Sources go in with
@@ -66,8 +52,22 @@ export function getMontageId(
   return `FS-${id.slice(0, 4)}-${id.slice(4)}`;
 }
 
-// Without easily confused characters (0/O, 1/I).
-const ID_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+/** The frame with the field names the montage ID has always used (see `FRAME_FIELD_IN_MONTAGE_ID`). */
+export function toFrameAsInMontageId(
+  diaryEntryFrame: NonNullable<ImageRef["diaryEntryFrame"]>,
+): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(diaryEntryFrame).map(([field, value]) => [FRAME_FIELD_IN_MONTAGE_ID[field] ?? field, value]),
+  );
+}
+
+/**
+ * Third block of the montage ID: everything that is in the session transcript (head, lines with time mark, images,
+ * context). Changes with every word, but also when lines stand at a different position in the video.
+ */
+export function getTextBlock(content: unknown): string {
+  return toIdChars(content, 4);
+}
 
 /** The first `length` bytes of a SHA-1 as characters from `ID_ALPHABET`. */
 function toIdChars(json: unknown, length: number): string {

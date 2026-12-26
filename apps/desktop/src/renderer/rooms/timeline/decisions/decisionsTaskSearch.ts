@@ -7,6 +7,15 @@ import { msg } from "@lingui/core/macro";
 import type { DecisionPointKind } from "./decisionPoints.ts";
 
 /**
+ * The values after the `?` that belong to the task “Zu entscheiden”. Without them the list shows every open decision
+ * point.
+ */
+export interface DecisionsTaskSearch {
+  /** Which decision points the list shows; missing: all still to decide. */
+  filter?: DecisionPointFilter;
+}
+
+/**
  * The filters above the list of decision points, each with the name on its mark (“Alle 2 | Widerspruch 1 | ohne Uhrzeit
  * 1 | Entschieden 3” in the design). Without a filter the list shows all decision points still to decide (“Alle”). Each
  * key is the kind of decision point the filter shows (`DecisionPointKind`).
@@ -26,15 +35,6 @@ export const DECISION_POINT_FILTERS = {
 
 /** A filter of the list of decision points: the keys of `DECISION_POINT_FILTERS`. */
 export type DecisionPointFilter = keyof typeof DECISION_POINT_FILTERS;
-
-/**
- * The values after the `?` that belong to the task “Zu entscheiden”. Without them the list shows every open decision
- * point.
- */
-export interface DecisionsTaskSearch {
-  /** Which decision points the list shows; missing: all still to decide. */
-  filter?: DecisionPointFilter;
-}
 
 /**
  * Reads the values of the task “Zu entscheiden” out of the raw values after the `?`; whatever does not fit is dropped.

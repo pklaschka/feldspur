@@ -16,17 +16,6 @@ export interface ContextItemTarget {
   name: string;
 }
 
-/** Where references to each context item of a session transcript lead, by the item's key. */
-export const getContextItemTargetByKey = (
-  contextItems: readonly SessionTranscriptContext[],
-): Map<string, ContextItemTarget> =>
-  new Map(
-    contextItems.map(({ key, head }, contextItemIndex) => {
-      const contextPosition = contextItemIndex + 1;
-      return [key, { elementId: `ctx-${contextPosition}`, contextPosition, name: head.replace(/^Kontext · /, "") }];
-    }),
-  );
-
 /** What the column is built from. */
 export interface ContextColumnInput {
   sessionTranscript: SessionTranscript;
@@ -38,6 +27,29 @@ export interface ContextColumnInput {
     /** Takes in the images the app has to load. */
     imageRefsToLoad: ImageRef[];
   } | null;
+}
+
+/** What a context item is shown with. */
+interface ContextItemInput {
+  contextItem: SessionTranscriptContext;
+  contextItemTarget: ContextItemTarget;
+  stills: readonly (Still | null)[];
+  /** The positions of the lines that refer to it, in ms of the video. */
+  mentionsMontageMs: readonly number[];
+  /** What only the app needs; `null`: the HTML file. */
+  app: ContextColumnInput["app"];
+}
+
+/** Where references to each context item of a session transcript lead, by the item's key. */
+export function getContextItemTargetByKey(
+  contextItems: readonly SessionTranscriptContext[],
+): Map<string, ContextItemTarget> {
+  return new Map(
+    contextItems.map(({ key, head }, contextItemIndex) => {
+      const contextPosition = contextItemIndex + 1;
+      return [key, { elementId: `ctx-${contextPosition}`, contextPosition, name: head.replace(/^Kontext · /, "") }];
+    }),
+  );
 }
 
 /** The column “Kontext” with all its items. */
@@ -64,17 +76,6 @@ ${contextItemsHtml}
     </ol>
     <p class="context-hint">Ein Verweis im Einsatztranskript springt hierher.</p>
   </aside>`;
-}
-
-/** What a context item is shown with. */
-interface ContextItemInput {
-  contextItem: SessionTranscriptContext;
-  contextItemTarget: ContextItemTarget;
-  stills: readonly (Still | null)[];
-  /** The positions of the lines that refer to it, in ms of the video. */
-  mentionsMontageMs: readonly number[];
-  /** What only the app needs; `null`: the HTML file. */
-  app: ContextColumnInput["app"];
 }
 
 /** One item of the column: number, name, details, images and text. */
