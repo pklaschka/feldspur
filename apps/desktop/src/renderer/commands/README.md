@@ -11,7 +11,7 @@ braucht kein React:
 
 ```ts
 export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
-  zoomIn: { label: msg`Vergrößern`, keys: ["Mod+[Equal]"] },
+  zoomIn: { label: msg`Vergrößern`, keys: ["+"] },
 });
 ```
 
@@ -35,8 +35,13 @@ gemeint ist:
 
 - **als Zeichen** (`Mod+Z`): der Buchstabe, wo immer er liegt. Auf Layouts ohne lateinische Buchstaben gilt die
   Lage der US-Belegung. „Rückgängig“ liegt so auf Deutsch wie auf US auf dem Z.
+- **als Zeichen `+`, `-`, `=`**, nur ohne weitere Taste: das getippte Zeichen, ob mit Umschalt, an anderer Stelle
+  (auf Deutsch liegt `+` neben dem Ü) oder auf dem Ziffernblock.
 - **als Lage** (`Mod+[Digit1]`, benannt nach `KeyboardEvent.code`): die Taste an dieser Stelle. Pflicht für
-  Ziffern und Satzzeichen, weil sie je nach Layout hinter Umschalt oder AltGr liegen.
+  Ziffern und alle anderen Satzzeichen, weil sie je nach Layout hinter Umschalt oder AltGr liegen.
+
+`unnamedKeys` sind weitere Tasten eines Befehls, die gelten, aber nirgends genannt werden: `=` vergrößert wie `+`, weil
+auf US-Tastaturen beide auf derselben Taste liegen.
 
 `defineCommands` lehnt beim Laden ab, was dagegen verstößt oder im selben Bereich doppelt belegt ist. Zwei Räume
 gelten nie zugleich und dürfen dieselbe Taste belegen (Esc in „Material“ und „Zeitachse“); die Bindung lässt das zu
@@ -47,14 +52,16 @@ durch und schlägt fehl, wenn einer unerreichbar ist oder zwei auf derselben Tas
 Ein Teil eines Raums, der nicht immer gilt, meldet seine Befehle in einem eigenen Bereich an (`rooms/timeline/diary`
 für die Aufgabe „Tagebuch“, `rooms/transcription/lineEdit`). So darf er eine Taste des Raums anders belegen (`+` und
 `−` zoomen in „Tagebuch“ die Scanseite, sonst die Zeitachse); wer die Handlungen anhängt, sorgt dafür, dass nur eine
-von beiden gilt.
+von beiden gilt. `findConflicts` meldet jede solche Doppelbelegung zwischen einem Raum und seinen Teilen; die gewollten
+Paare stehen mit Grund in `INTENDED_KEY_SHARINGS` (`shell/commands.ts`).
 
 ## Blatt „Alle Tasten“
 
 Das Blatt (`shell/KeySheet.tsx`) liest die angemeldeten Befehle. Was ein Modul darüber hinaus sagt, hat seine Form in
 `sheet.ts`: Zeilen, die mehrere Befehle zusammenfassen (`KeySheetRow`, etwa „← → 1 s zurück, vor“), und Teile mit
-eigenem Bereich und eigener Überschrift (`KeySheetPart`, die Aufgaben der Zeitachse). Ein Raum gibt beides in
-`RoomEntry.keySheet` an; ohne Angabe bekommt jeder Befehl seines Bereichs eine eigene Zeile.
+eigenem Bereich und eigener Überschrift (`KeySheetSectionInput`, die Aufgaben der Zeitachse). Ein Raum gibt beides in
+`RoomEntry.keySheet` an (`RoomKeySheetInput`), dazu einen Hinweis (`hint`) auf das, was keine Zeile von Befehlen ist;
+ohne Angabe bekommt jeder Befehl seines Bereichs eine eigene Zeile.
 
 Angezeigt wird, was auf der Tastatur der Person steht (`formatKeyLabel`): Namen wie „Strg“ in der Sprache der
 Oberfläche, das Zeichen aus dem Layout des Systems.
@@ -67,8 +74,15 @@ erledigt TanStack Hotkeys mit `ignoreInputs`). Solange ein Dialog offen ist oder
 Tasten aller Befehle ganz (`binding.ts`): die Seite dahinter ist nicht erreichbar. Knöpfe und das Anwendungsmenü
 rufen den Befehl weiter direkt.
 
+Hinter einem offenen Popover (Zeichenerklärung, Liste „Offen“) warten die Befehle der Räume, nicht die für überall. Ein
+Befehl, der gerade zu einem Popover gehört (Entf an der Karte eines Ankers), setzt `appliesOverPopover`. Ein
+`popover="hint"` hält nichts auf.
+
+Ein bloßes Enter löst einen Befehl nur aus, solange der Fokus auf der Seite selbst liegt: Wer einen Schalter oder Regler
+im Fokus hat, meint nicht den Befehl, der gerade gilt.
+
 Was sich selbst mit den Pfeiltasten bewegt, aber keine ARIA-Rolle hat, an der die Bibliothek das erkennt (die Kästen
-auf den Spuren der Zeitachse, der Rahmen auf der Tagesleiste), trägt `OWN_ARROW_KEYS_PROPS`. Solange der Fokus darin
+auf den Spuren der Zeitachse, der Rahmen auf der Tagesleiste, der Griff einer Leiste, die rollende Scanseite), trägt `OWN_ARROW_KEYS_PROPS`. Solange der Fokus darin
 steht, warten Befehle auf einer bloßen Pfeiltaste (auch mit Umschalt), so wie bei einem Regler.
 
 Eine gehaltene Taste wiederholt einen Befehl, wie der Browser es tut. Ein Befehl, der etwas festhält und weitergeht
@@ -82,6 +96,8 @@ auf Esc („Auswahl aufheben“ im Material, „Seitenleiste schließen“ in de
 mit `useEscapeCommand` statt `useCommand` an: Er läuft nur, wenn beim Herunterdrücken der Taste nichts offen war.
 Bedeutet Esc zeitweise etwas anderes, während der Knopf des Befehls weiter gilt (Zeile in Arbeit: Esc ist „fertig“,
 „Abspielen“ spielt), sagt das der letzte Parameter `isKeyTaken`.
+Ein `popover="hint"`, das mehr ist als ein Tooltip (die größere Vorschau eines Fotos), trägt `OWN_ESCAPE_PROPS`: Esc
+schließt erst die Vorschau.
 Ein `popover="manual"` zählt nicht, denn Esc schließt ihn nicht (der Platz der Meldungen, `ToastRegion`). Auch ein
 Tooltip zählt nicht: Ihn hat niemand geöffnet, er steht nach jedem Klick auf „Abspielen“ da. Derselbe Druck schließt
 ihn und löst den Befehl aus.
@@ -99,5 +115,6 @@ Taste vorher ab (`stopPropagation`), so dass kein Befehl sie hört.
   Vorabversion, hier austauschbar)
 - `label.ts`: Tastennamen in der Sprache der Oberfläche
 - `accelerator.ts`: dieselbe Taste in der Schreibweise des Anwendungsmenüs (`CmdOrCtrl+Shift+Z`)
-- `useCommand.ts`: die Hooks für Komponenten (`useKeyLabels` nennt alle Tasten eines Befehls, für „Alle Tasten“)
+- `useCommand.ts`: die Hooks für Komponenten (`useKeyLabels` nennt alle Tasten eines Befehls, `useKeyLabelParts` eine Taste ohne
+  Befehl wie Tab; beide für „Alle Tasten“)
 - `useEscapeCommand.ts`: Befehle auf Esc, die dem den Vortritt lassen, was oben liegt

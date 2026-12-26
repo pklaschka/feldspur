@@ -6,7 +6,7 @@
  */
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import { beforeEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   attachHandler,
   bindKeys,
@@ -31,6 +31,9 @@ describe("rules for keys", () => {
     ${"Space"}         | ${true}
     ${"[KeyJ]"}        | ${true}
     ${"Alt+ArrowLeft"} | ${true}
+    ${"+"}             | ${true}
+    ${"-"}             | ${true}
+    ${"="}             | ${true}
     ${"Mod+1"}         | ${false}
     ${"Mod+/"}         | ${false}
     ${"Mod++"}         | ${false}
@@ -65,6 +68,23 @@ describe("rules for keys", () => {
     expect(findConflicts([...Object.values(app), ...Object.values(commandsA)])).toEqual([
       { key: "Mod+K", ids: ["app.search", "rooms/a.paste"] },
     ]);
+  });
+
+  it("finds overlaps between a room and a part of it, not between two parts, and leaves out the pairs meant so", () => {
+    // Given
+    const { zoomIn } = defineCommands("rooms/c", { zoomIn: { label: msg`Größer`, keys: ["+"] } });
+    const { zoomPage } = defineCommands("rooms/c/scan", { zoomPage: { label: msg`Größer`, keys: ["+"] } });
+    const { zoomPhoto } = defineCommands("rooms/c/photo", { zoomPhoto: { label: msg`Größer`, keys: ["+"] } });
+    // Then
+    expect(findConflicts([zoomPage, zoomPhoto])).toEqual([]);
+    expect(findConflicts([zoomIn, zoomPage])).toEqual([{ key: "+", ids: ["rooms/c.zoomIn", "rooms/c/scan.zoomPage"] }]);
+    expect(findConflicts([zoomIn, zoomPage], [{ commands: [zoomPage, zoomIn], reason: "never both" }])).toEqual([]);
+  });
+
+  it("finds overlaps of a key that no label names", () => {
+    const { zoomOn } = defineCommands("rooms/d", { zoomOn: { label: msg`Größer`, keys: ["+"], unnamedKeys: ["="] } });
+    const { equalize } = defineCommands("app", { equalize: { label: msg`Angleichen`, keys: ["="] } });
+    expect(findConflicts([zoomOn, equalize])).toEqual([{ key: "=", ids: ["rooms/d.zoomOn", "app.equalize"] }]);
   });
 });
 
@@ -175,6 +195,64 @@ describe("keys that belong to something else", () => {
   });
 });
 
+describe("keys of a room", () => {
+  const { accept, stepBack, removeCard } = defineCommands("rooms/keys", {
+    accept: { label: msg`Übernehmen`, keys: ["Enter"] },
+    stepBack: { label: msg`Zurück`, keys: ["ArrowLeft"] },
+    removeCard: { label: msg`Löschen`, keys: ["Delete"], appliesOverPopover: true },
+  });
+  const { help } = defineCommands("app", { help: { label: msg`Hilfe`, keys: ["F1"] } });
+  let runIds: string[];
+  let undo: (() => void)[];
+
+  beforeEach(() => {
+    runIds = [];
+    const commands = [accept, stepBack, removeCard, help];
+    undo = [bindKeys(commands, "linux")];
+    for (const command of commands) undo.push(attachHandler(command, () => runIds.push(command.id)));
+  });
+  afterEach(() => {
+    undo.forEach((stop) => stop());
+    document.body.replaceChildren();
+    vi.restoreAllMocks();
+  });
+
+  it.each`
+    focused                                                  | ranIds                                          | scenario
+    ${"<main tabindex='-1'></main>"}                         | ${["rooms/keys.accept", "rooms/keys.stepBack"]} | ${"the page itself"}
+    ${"<button role='switch' aria-checked='true'></button>"} | ${["rooms/keys.stepBack"]}                      | ${"a switch"}
+    ${"<div tabindex='0'></div>"}                            | ${["rooms/keys.stepBack"]}                      | ${"an area that scrolls"}
+    ${"<div tabindex='0' data-own-arrow-keys='true'></div>"} | ${[]}                                           | ${"what moves by the arrow keys"}
+  `("Enter and a bare arrow key with the focus on $scenario run $ranIds", ({ focused, ranIds }) => {
+    // Given
+    document.body.innerHTML = focused;
+    const focusedElement = document.body.querySelector<HTMLElement>("[tabindex], button")!;
+    focusedElement.focus();
+    // When
+    pressOn(focusedElement, "Enter");
+    pressOn(focusedElement, "ArrowLeft");
+    // Then
+    expect(runIds).toEqual(ranIds);
+  });
+
+  it("wait while a popover is open, except the one that belongs to it and the keys of the app", () => {
+    // Given: an open popover; happy-dom has no top layer, so the selector that asks for it is answered here
+    const popover = document.createElement("div");
+    const querySelector = document.querySelector.bind(document);
+    vi.spyOn(document, "querySelector").mockImplementation((selector: string) =>
+      selector.startsWith("dialog[open], :popover-open") ? popover : querySelector(selector),
+    );
+    // When
+    for (const key of ["Enter", "ArrowLeft", "Delete", "F1"]) pressOn(document.body, key);
+    // Then
+    expect(runIds).toEqual(["rooms/keys.removeCard", "app.help"]);
+  });
+
+  function pressOn(target: Element, key: string) {
+    target.dispatchEvent(new KeyboardEvent("keydown", { key, code: key, bubbles: true, cancelable: true }));
+  }
+});
+
 describe("Labels", () => {
   beforeEach(() => setLocale("de"));
   const azerty = new Map([["Digit1", "&"]]);
@@ -189,6 +267,8 @@ describe("Labels", () => {
     ${"Mod+[Digit1]"} | ${"windows"} | ${"de"}  | ${azerty} | ${"Strg+&"}
     ${"Space"}        | ${"linux"}   | ${"de"}  | ${null}   | ${"Leertaste"}
     ${"Mod+Enter"}    | ${"linux"}   | ${"de"}  | ${null}   | ${"Strg+↵"}
+    ${"-"}            | ${"linux"}   | ${"de"}  | ${null}   | ${"−"}
+    ${"Shift+Tab"}    | ${"linux"}   | ${"de"}  | ${null}   | ${"Umschalt+Tab"}
   `("$key on $system in $language: $text", ({ key, system, language, layout, text }) => {
     setLocale(language);
     expect(formatKeyLabel(key, system, layout, i18n)).toBe(text);

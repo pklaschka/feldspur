@@ -174,7 +174,8 @@ neu (`key`), damit Entwürfe, Zeilen auf dem Weg ins Projekt und die Rollpositio
   übergeht still manche Funktion, etwa mit Vorgabewerten im zerlegten Parameter; bei Zweifel nachmessen.
 - Die Liste ist ein Block und keine Flex-Spalte, und ob sie leer ist, sagt `data-without-rows` statt `:empty`.
   Mit `:empty` gestaltet der Browser bei jeder neuen Zeile alle Zeilen neu.
-- Kein `querySelector` über die ganze Seite je Tastendruck (`commands/binding.ts` fragt die Dialogliste des Browsers).
+- Kein `querySelector` über die ganze Seite je gebundener Taste (`commands/binding.ts` fragt die Dialogliste des
+  Browsers und sucht nach offenen Popovern einmal je Tastendruck).
 
 Gemessen am 22.12.2026 in Electron (Galerie `transcription-transcript-many-lines`, 3000 Zeilen, Wiedergabe läuft
 und meldet jedes Bild, Xvfb ohne Grafikkarte): ein Zeichen in der neuen Zeile 3,7 ms (p95 4,9, höchstens 5,6), in

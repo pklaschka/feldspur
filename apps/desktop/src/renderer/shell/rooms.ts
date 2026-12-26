@@ -6,7 +6,7 @@ import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import type { ComponentType } from "react";
 import type { SessionView } from "../../shared/api.ts";
-import type { KeySheetPart, KeySheetRow } from "../commands/index.ts";
+import type { RoomKeySheetInput } from "../commands/index.ts";
 import type { OpenWorkContext, OpenWorkGroup } from "../platform/index.ts";
 import { getMaterialOpenWorkGroups, MaterialRoom } from "../rooms/material/index.ts";
 import { getExportOpenWorkGroups, ExportRoom } from "../rooms/export/index.ts";
@@ -19,7 +19,7 @@ import {
   TimelineRoom,
   type TimelineTaskId,
 } from "../rooms/timeline/index.ts";
-import { isTranscriptionWorkDone, TranscriptionRoom } from "../rooms/transcription/index.ts";
+import { isTranscriptionWorkDone, TRANSCRIPTION_KEY_SHEET, TranscriptionRoom } from "../rooms/transcription/index.ts";
 
 /** The words of the button in the header that leads on to a room (“Weiter zur Zeitachse”); translated when shown. */
 export interface OnwardButtonText {
@@ -62,16 +62,10 @@ export interface RoomEntry {
    */
   getOpenWorkGroups?: (sessionView: SessionView, context: OpenWorkContext) => OpenWorkGroup[];
   /**
-   * What the keyboard does in the room without a command of the registry behind it (typing anywhere lands in the row
-   * for new lines): a row of its own at the end of the room's keys on the sheet “Alle Tasten”.
+   * How the room's keys stand on the sheet “Alle Tasten”. Without it every command of the room's scope has its own row,
+   * and those of other scopes are not listed.
    */
-  keySheetHint?: { keys: MessageDescriptor; label: MessageDescriptor };
-  /**
-   * How the room's commands stand on the sheet “Alle Tasten”: the rows that tell of several commands at once, and
-   * the parts of the room whose commands have a scope and a heading of their own (the tasks of “Zeitachse”). Without
-   * it every command of the room's scope has its own row, and those of other scopes are not listed.
-   */
-  keySheet?: { sharedKeyRows: readonly KeySheetRow[]; keySheetParts: readonly KeySheetPart[] };
+  keySheet?: RoomKeySheetInput;
   /**
    * The room's page, below the session's header; it loads the session's view itself. What is open in the other rooms
    * it reads with `useSessionOpenWork` (`platform`).
@@ -148,18 +142,7 @@ export const ROOMS = [
       message: "Aufnahmen abtippen",
     }),
     isWorkDone: isTranscriptionWorkDone,
-    keySheetHint: {
-      keys: msg({
-        comment:
-          "Sheet “Alle Tasten”, room “Transkription”, in the column of the keys: no key but simply starting to type",
-        message: "Einfach lostippen",
-      }),
-      label: msg({
-        comment:
-          "Sheet “Alle Tasten”, room “Transkription”, after “Einfach lostippen”: what is typed outside a field lands in the row for a new transcript line",
-        message: "Schreibt in die neue Zeile, auch ohne Klick ins Feld",
-      }),
-    },
+    keySheet: TRANSCRIPTION_KEY_SHEET,
     Component: TranscriptionRoom,
   },
   {
@@ -177,17 +160,19 @@ export const ROOMS = [
       message: "das Ergebnis abspielen, bevor es ausgegeben wird",
     }),
     // The room reports nothing to “Offen” and never makes “Weiter zur Ausgabe” the main button (design, `vorschau`).
-    keySheetHint: {
-      keys: msg({
-        comment:
-          "Sheet “Alle Tasten”, room “Vorschau”, in the column of the keys: the digit keys 1 to 9 and the digit 0",
-        message: "1 … 9, 0",
-      }),
-      label: msg({
-        comment:
-          "Sheet “Alle Tasten”, room “Vorschau”, after “1 … 9, 0”: a digit lets only the device track with that number be heard, 0 all of them again",
-        message: "Nur diese Spur hören; 0: alle hören",
-      }),
+    keySheet: {
+      hint: {
+        keys: msg({
+          comment:
+            "Sheet “Alle Tasten”, room “Vorschau”, in the column of the keys: the digit keys 1 to 9 and the digit 0",
+          message: "1 … 9, 0",
+        }),
+        label: msg({
+          comment:
+            "Sheet “Alle Tasten”, room “Vorschau”, after “1 … 9, 0”: a digit lets only the device track with that number be heard, 0 all of them again",
+          message: "Nur diese Spur hören; 0: alle hören",
+        }),
+      },
     },
     Component: PreviewRoom,
   },

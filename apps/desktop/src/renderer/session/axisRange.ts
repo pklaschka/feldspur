@@ -88,6 +88,11 @@ export function getPlainDateTimeMsAtAxisFraction(axisRange: AxisRange, axisFract
   return axisRange.startPlainDateTimeMs + axisFraction * getAxisDurationMs(axisRange);
 }
 
+/** The moment itself, or the nearer end of the range where it lies outside. */
+export function clampToRange(range: AxisRange, plainDateTimeMs: number) {
+  return Math.min(range.endPlainDateTimeMs, Math.max(range.startPlainDateTimeMs, plainDateTimeMs));
+}
+
 /** A fraction of the axis written for the stylesheet: “12.5%”. */
 export function formatPercent(axisFraction: number) {
   return `${Number((axisFraction * 100).toFixed(4))}%`;

@@ -80,6 +80,20 @@ describe("keys for the playhead", () => {
     expect(playback.get().positionPlainDateTimeMs).toBe(getSessionPlainDateTimeMs(11, 0, 30));
   });
 
+  it("leaves the arrow keys to the handle that resizes the rail", async () => {
+    // Given
+    await openApp(ROOM, PROJECT, { getSession: async () => SESSION_VIEW });
+    await settleAfter(() => playback.seek(getSessionPlainDateTimeMs(11, 0, 30)));
+    const resizeHandle = document.querySelector<HTMLElement>("[role='separator'][tabindex='0']")!;
+    await settleAfter(() => resizeHandle.focus());
+
+    // When
+    await press({ key: "ArrowLeft", code: "ArrowLeft" });
+
+    // Then: the playhead stays
+    expect(playback.get().positionPlainDateTimeMs).toBe(getSessionPlainDateTimeMs(11, 0, 30));
+  });
+
   it("G leads to the field for the time with what it shows selected, and a typed time moves the playhead", async () => {
     // Given
     await openApp(ROOM, PROJECT, { getSession: async () => SESSION_VIEW });
@@ -105,21 +119,21 @@ describe("keys for the playhead", () => {
 
 describe("keys for the zoom of the axis", () => {
   it("+ and − move the zoom by a tenth of the slider, and not past its ends", async () => {
-    // Given: the whole axis fits
+    // Given: the whole axis fits; the signs lie where a German keyboard and the number pad have them
     await openApp(ROOM, PROJECT, { getSession: async () => SESSION_VIEW });
     expect(getZoomSlider().value).toBe("0");
 
     // When
-    await press({ key: "=", code: "Equal" });
-    await press({ key: "=", code: "Equal" });
+    await press({ key: "+", code: "BracketRight" });
+    await press({ key: "+", code: "NumpadAdd" });
 
     // Then
     expect(getZoomSlider().value).toBe("20");
 
     // When
-    await press({ key: "-", code: "Minus" });
-    await press({ key: "-", code: "Minus" });
-    await press({ key: "-", code: "Minus" });
+    await press({ key: "-", code: "Slash" });
+    await press({ key: "-", code: "NumpadSubtract" });
+    await press({ key: "-", code: "Slash" });
 
     // Then
     expect(getZoomSlider().value).toBe("0");

@@ -17,16 +17,39 @@ export interface KeySheetRow {
    * Commands the row's words tell of without showing their keys (“Mit Umschalt 10 s”); they get no row of their own.
    */
   coveredCommands?: readonly Command[];
-  /** What the row says the keys do; without it the names of the commands, with commas between. */
+  /**
+   * What the row says the keys do; without it the names of the commands, with commas between. The sheet fills in
+   * `{shiftKey}`: the Shift key as it is printed on this keyboard (“Umschalt”, on the Mac “⇧”).
+   */
   label?: MessageDescriptor;
   /**
-   * The commands are a run of like keys (Mod 1 to Mod 5): the row shows the first and the last with “…” between.
+   * The commands are a series of like keys (Mod 1 to Mod 5): the row shows the first and the last with “…” between.
    */
-  isRange?: boolean;
+  isKeySeries?: boolean;
 }
 
-/** A part of a module with a scope of its own (a task of a room), and the heading its commands stand under. */
-export interface KeySheetPart {
+/**
+ * A section of the sheet as a room declares it: a part of the room with a scope of its own (a task, a sheet), and the
+ * heading its commands stand under. The sheet makes a `KeySheetSection` of it (`shell/help.ts`).
+ */
+export interface KeySheetSectionInput {
   scope: CommandScope;
   heading: MessageDescriptor;
+}
+
+/** What a room says about its keys for the sheet; what it leaves out follows from its registered commands. */
+export interface RoomKeySheetInput {
+  /** The rows that tell of several commands of the room at once, or of one in other words than its name. */
+  sharedKeySheetRows?: readonly KeySheetRow[];
+  /**
+   * The parts of the room whose commands have a scope of their own, in the order of their sections on the sheet.
+   * Commands of a scope that is not named here are not listed.
+   */
+  sectionInputs?: readonly KeySheetSectionInput[];
+  /**
+   * What the keyboard does in the room that no row can tell: without a command of the registry behind it (typing
+   * anywhere lands in the row for new lines), or on a series of keys (`CommandInput.isOneOfKeySeries`). It closes the
+   * section “In diesem Raum”; `keys` stands where the keys would.
+   */
+  hint?: { keys: MessageDescriptor; label: MessageDescriptor };
 }

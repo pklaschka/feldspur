@@ -7,14 +7,14 @@ import { msg } from "@lingui/core/macro";
 import { defineCommands } from "../../commands/index.ts";
 
 /** How far the arrow keys move the playhead, in ms. */
-export const SEEK_DURATION_MS = toMilliseconds({ seconds: 1 });
+export const SKIP_DURATION_MS = toMilliseconds({ seconds: 1 });
 /** How far the arrow keys move the playhead with Shift, in ms. */
-export const FAR_SEEK_DURATION_MS = toMilliseconds({ seconds: 10 });
+export const FAR_SKIP_DURATION_MS = toMilliseconds({ seconds: 10 });
 
 /**
  * What applies in the whole room: playing what lies under the playhead, moving the playhead by a second (← →, with
- * Shift by ten) or to a time of day (`G`), zooming the axis (as positions: the keys that carry `+` and `−` on a US
- * keyboard), the legend of the axis, deleting the anchor whose card is open, closing the sidebar of the selected
+ * Shift by ten) or to a time of day (`G`), zooming the axis (as characters, so
+ * that `+` and `−` work wherever the layout or the number pad has them), the legend of the axis, deleting the anchor whose card is open, closing the sidebar of the selected
  * file, and going to one of the room's tasks (`1`, `2`, `3`, in the order of the tabs; as positions, since digits lie
  * behind Shift on some layouts).
  */
@@ -27,28 +27,28 @@ const ROOM_COMMANDS = defineCommands("rooms/timeline", {
     }),
     keys: ["Space"],
   },
-  seekBack: {
+  skipBack: {
     label: msg({
       comment: "Command in the room “Zeitachse”: moves the playhead one second back",
       message: "1 s zurück",
     }),
     keys: ["ArrowLeft"],
   },
-  seekForward: {
+  skipForward: {
     label: msg({
       comment: "Command in the room “Zeitachse”: moves the playhead one second on",
       message: "1 s vor",
     }),
     keys: ["ArrowRight"],
   },
-  seekFarBack: {
+  skipFarBack: {
     label: msg({
       comment: "Command in the room “Zeitachse”: moves the playhead ten seconds back",
       message: "10 s zurück",
     }),
     keys: ["Shift+ArrowLeft"],
   },
-  seekFarForward: {
+  skipFarForward: {
     label: msg({
       comment: "Command in the room “Zeitachse”: moves the playhead ten seconds on",
       message: "10 s vor",
@@ -69,14 +69,15 @@ const ROOM_COMMANDS = defineCommands("rooms/timeline", {
       comment: "Command in the room “Zeitachse”: shows the time axis larger, so less time fits the width",
       message: "Zeitachse vergrößern",
     }),
-    keys: ["[Equal]"],
+    keys: ["+"],
+    unnamedKeys: ["="],
   },
   zoomOut: {
     label: msg({
       comment: "Command in the room “Zeitachse”: shows the time axis smaller, so more time fits the width",
       message: "Zeitachse verkleinern",
     }),
-    keys: ["[Minus]"],
+    keys: ["-"],
   },
   showLegend: {
     label: msg({
@@ -93,6 +94,8 @@ const ROOM_COMMANDS = defineCommands("rooms/timeline", {
       message: "Anker löschen",
     }),
     keys: ["Delete"],
+    // The card is a popover.
+    appliesOverPopover: true,
   },
   closeFileInspector: {
     label: msg({
@@ -144,8 +147,8 @@ const CLOCKS_COMMANDS = defineCommands("rooms/timeline/clocks", {
 });
 
 /**
- * For the task “Tagebuch”: paging through the scan pages, zooming the scan (as positions: the keys that carry `+`,
- * `−` and `0` on a US keyboard), turning it, and removing the frame whose flag has the focus (Backspace; Delete is
+ * For the task “Tagebuch”: paging through the scan pages, zooming the scan (`+` and `−` as characters, `0`
+ * as a position), turning it, and removing the frame whose flag has the focus (Backspace; Delete is
  * the anchor's, and the flag takes it itself).
  */
 const DIARY_COMMANDS = defineCommands("rooms/timeline/diary", {
@@ -172,14 +175,15 @@ const DIARY_COMMANDS = defineCommands("rooms/timeline/diary", {
       comment: "Command in the task “Tagebuch” and name of the button + above the scan: shows the scan page larger",
       message: "Scan vergrößern",
     }),
-    keys: ["[Equal]"],
+    keys: ["+"],
+    unnamedKeys: ["="],
   },
   zoomScanPageOut: {
     label: msg({
       comment: "Command in the task “Tagebuch” and name of the button − above the scan: shows the scan page smaller",
       message: "Scan verkleinern",
     }),
-    keys: ["[Minus]"],
+    keys: ["-"],
   },
   resetScanPageZoom: {
     label: msg({

@@ -15,7 +15,7 @@
     display: grid;
     gap: var(--space-2) var(--column-gap);
 
-    &[data-columns="2"] {
+    &[data-two-columns] {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
   }
@@ -47,7 +47,12 @@
     }
   }
 
-  .note {
+  /* Stands between the first and the last key of a series, quieter than both. */
+  .keySeriesEllipsis {
+    color: var(--muted);
+  }
+
+  .letterKeysNote {
     font-size: var(--text-small);
   }
 

@@ -1491,6 +1491,16 @@ msgstr "+ 5 s"
 msgid "± {seconds} s"
 msgstr "± {seconds} s"
 
+#. Note on the sheet with all keyboard shortcuts; <0/>: the keys Ctrl + Enter (on the Mac Cmd + Enter) as printed on the keyboard
+#: apps/desktop/src/renderer/shell/KeySheet.tsx
+msgid "<0/> heißt „festhalten und weiter“."
+msgstr "<0/> heißt „festhalten und weiter“."
+
+#. Foot of the sheet with all keyboard shortcuts; <0/>: the key Tab, <1/>: the keys Shift + Tab, as printed on the keyboard
+#: apps/desktop/src/renderer/shell/KeySheet.tsx
+msgid "<0/> und <1/> gehen durch alle Bedienelemente."
+msgstr "<0/> und <1/> gehen durch alle Bedienelemente."
+
 #. Key bar below the transcript, behind “B1: vorweg tippen setzt, wer spricht”: a colon and a space alone, typed in front of a sentence, empty the speaker field, for a noise say
 #: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/RecordingTranscriptKeyBar.tsx
 msgid "<0>:</0> allein: niemand spricht"
@@ -1643,10 +1653,10 @@ msgstr "1 s vor"
 msgid "1 s zurück"
 msgstr "1 s zurück"
 
-#. Sheet “Alle Tasten”, room “Zeitachse”, after the keys ← and →: they move the playhead one second back or on, with Shift held ten seconds; “Umschalt” is the name of the Shift key
+#. Sheet “Alle Tasten”, room “Zeitachse”, after the keys ← and →: they move the playhead one second back or on, with Shift held ten seconds; {shiftKey}: the Shift key as printed on the keyboard, “Umschalt” or “⇧”
 #: apps/desktop/src/renderer/rooms/timeline/keySheet.ts
-msgid "1 s zurück, vor. Mit Umschalt 10 s"
-msgstr "1 s zurück, vor. Mit Umschalt 10 s"
+msgid "1 s zurück, vor. Mit {shiftKey} 10 s"
+msgstr "1 s zurück, vor. Mit {shiftKey} 10 s"
 
 #. Command in the room “Zeitachse”: moves the playhead ten seconds on
 #: apps/desktop/src/renderer/rooms/timeline/commands.ts
@@ -2957,6 +2967,16 @@ msgstr "Beide Seiten"
 msgid "Beides ausgeben"
 msgstr "Beides ausgeben"
 
+#. Heading on the sheet “Alle Tasten”, room “Transkription”: keys while a transcript line is edited
+#: apps/desktop/src/renderer/rooms/transcription/keySheet.ts
+msgid "Beim Bearbeiten einer Zeile"
+msgstr "Beim Bearbeiten einer Zeile"
+
+#. Heading on the sheet “Alle Tasten”, room “Transkription”: keys while a photo gets its description
+#: apps/desktop/src/renderer/rooms/transcription/keySheet.ts
+msgid "Beim Beschreiben eines Fotos"
+msgstr "Beim Beschreiben eines Fotos"
+
 #: apps/desktop/src/renderer/project/Backups.tsx
 msgid "Beim Öffnen, beim Schließen und alle 30 Minuten, wenn sich etwas geändert hat. Außerdem vor jeder Umstellung auf eine neue Feldspur-Version."
 msgstr "Beim Öffnen, beim Schließen und alle 30 Minuten, wenn sich etwas geändert hat. Außerdem vor jeder Umstellung auf eine neue Feldspur-Version."
@@ -3135,10 +3155,10 @@ msgstr "Bricht ab…"
 msgid "Bricht alle Einsätze ab."
 msgstr "Bricht alle Einsätze ab."
 
-#. Note on the sheet with all keyboard shortcuts; “Strg Enter” is the key combination Ctrl + Enter as printed on the keyboard
+#. Note on the sheet with all keyboard shortcuts
 #: apps/desktop/src/renderer/shell/KeySheet.tsx
-msgid "Buchstabentasten gelten, solange du nicht in einem Feld schreibst. <0>Strg Enter</0> heißt überall „festhalten und weiter“."
-msgstr "Buchstabentasten gelten, solange du nicht in einem Feld schreibst. <0>Strg Enter</0> heißt überall „festhalten und weiter“."
+msgid "Buchstabentasten gelten, solange du nicht in einem Feld schreibst."
+msgstr "Buchstabentasten gelten, solange du nicht in einem Feld schreibst."
 
 #. Button: shows the file with the citation details below; “CITATION.cff” is its name
 #: apps/desktop/src/renderer/shell/CitationCopyButtons.tsx
@@ -4525,7 +4545,7 @@ msgid "Eine Zeile von {recordingLabel} ist nicht gespeichert."
 msgstr "Eine Zeile von {recordingLabel} ist nicht gespeichert."
 
 #. Sheet “Alle Tasten”, room “Transkription”, in the column of the keys: no key but simply starting to type
-#: apps/desktop/src/renderer/shell/rooms.ts
+#: apps/desktop/src/renderer/rooms/transcription/keySheet.ts
 msgid "Einfach lostippen"
 msgstr "Einfach lostippen"
 
@@ -5039,9 +5059,7 @@ msgstr "Es wurde noch nichts in den Ordner geschrieben. Am Projekt hat sich nich
 
 #. Label of the Escape key, as printed on the keyboard
 #. Name of a key as printed on the keyboard
-#. Name of a key as printed on the keyboard
 #: apps/desktop/src/renderer/commands/label.ts
-#: apps/desktop/src/renderer/shell/KeySheet.tsx
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Esc"
 msgstr "Esc"
@@ -6190,6 +6208,11 @@ msgstr "In den folgenden Scans weiterzählen"
 #: apps/desktop/src/renderer/project/Originals.tsx
 msgid "In den Vorgaben für die Ausgabe einschalten"
 msgstr "In den Vorgaben für die Ausgabe einschalten"
+
+#. Heading on the sheet “Alle Tasten”, room “Transkription”: keys while a context item in the list on the left has the keyboard focus
+#: apps/desktop/src/renderer/rooms/transcription/keySheet.ts
+msgid "In der Liste, auf einem Kontextstück"
+msgstr "In der Liste, auf einem Kontextstück"
 
 #. After a search for originals that found none
 #. After a search for originals that found none
@@ -8630,7 +8653,7 @@ msgid "Schreibt auch das Montagevideo neu, etwa {rewriteDuration}"
 msgstr "Schreibt auch das Montagevideo neu, etwa {rewriteDuration}"
 
 #. Sheet “Alle Tasten”, room “Transkription”, after “Einfach lostippen”: what is typed outside a field lands in the row for a new transcript line
-#: apps/desktop/src/renderer/shell/rooms.ts
+#: apps/desktop/src/renderer/rooms/transcription/keySheet.ts
 msgid "Schreibt in die neue Zeile, auch ohne Klick ins Feld"
 msgstr "Schreibt in die neue Zeile, auch ohne Klick ins Feld"
 
@@ -9100,10 +9123,10 @@ msgstr "Suchen in"
 msgid "SVG-Grafik"
 msgstr "SVG-Grafik"
 
-#. Foot of the sheet with all keyboard shortcuts; names of keys as printed on the keyboard
-#: apps/desktop/src/renderer/shell/KeySheet.tsx
-msgid "Tab und Umschalt Tab gehen durch alle Bedienelemente."
-msgstr "Tab und Umschalt Tab gehen durch alle Bedienelemente."
+#. Name of a key as printed on the keyboard
+#: apps/desktop/src/renderer/commands/label.ts
+msgid "Tab"
+msgstr "Tab"
 
 #. Name of the format of a transcript file: a table with tabs (.tsv)
 #: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
@@ -10515,10 +10538,10 @@ msgstr "Zeitachse · Zu entscheiden"
 msgid "Zeitachse vergrößern"
 msgstr "Zeitachse vergrößern"
 
-#. Sheet “Alle Tasten”, room “Zeitachse”, after the keys + and −
+#. Sheet “Alle Tasten”, room “Zeitachse”, after the keys + and −; while the task “Tagebuch” is open they zoom the scan instead
 #: apps/desktop/src/renderer/rooms/timeline/keySheet.ts
-msgid "Zeitachse vergrößern, verkleinern"
-msgstr "Zeitachse vergrößern, verkleinern"
+msgid "Zeitachse vergrößern, verkleinern (nicht im Tagebuch)"
+msgstr "Zeitachse vergrößern, verkleinern (nicht im Tagebuch)"
 
 #. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
 #. Command in the room “Zeitachse”: shows the time axis smaller, so more time fits the width
@@ -10723,10 +10746,10 @@ msgstr "Zu dieser Rolle fehlt der Name."
 msgid "Zu einer Uhrzeit springen"
 msgstr "Zu einer Uhrzeit springen"
 
-#. Sheet “Alle Tasten”, room “Zeitachse”, after the key G: it leads to the field for a time of day, where digits and Enter move the playhead (1432 is 14:32)
+#. Sheet “Alle Tasten”, room “Zeitachse”, after the key G: it leads to the field for a time of day, where digits and Enter move the playhead (1432 is 14:32); the field is not there while the task “Tagebuch” is open
 #: apps/desktop/src/renderer/rooms/timeline/keySheet.ts
-msgid "Zu einer Uhrzeit springen, etwa 1432, dann Enter"
-msgstr "Zu einer Uhrzeit springen, etwa 1432, dann Enter"
+msgid "Zu einer Uhrzeit springen, etwa 1432, dann Enter (nicht im Tagebuch)"
+msgstr "Zu einer Uhrzeit springen, etwa 1432, dann Enter (nicht im Tagebuch)"
 
 #. Tab in the task panel of the room “Zeitachse”: one of its tasks
 #: apps/desktop/src/renderer/rooms/timeline/tasks.ts

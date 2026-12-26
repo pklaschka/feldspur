@@ -5,13 +5,24 @@
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Fragment, type ReactNode } from "react";
-import { HELP_COMMANDS, useKeyLabels, type Command, type KeySheetRow } from "../commands/index.ts";
+import {
+  HELP_COMMANDS,
+  useCommandInfo,
+  useKeyLabelParts,
+  useKeyLabels,
+  type Command,
+  type KeySheetRow,
+} from "../commands/index.ts";
+import { TIMELINE_COMMANDS } from "../rooms/timeline/index.ts";
 import { Caption, Dialog, Kbd, Note } from "../ui/index.ts";
-import { ALL_COMMANDS, APP_KEY_SHEET_ROWS } from "./commands.ts";
-import { getKeySections, type KeySection } from "./help.ts";
-import { findRoom } from "./rooms.ts";
+import { ALL_COMMANDS, SHARED_APP_KEY_SHEET_ROWS } from "./commands.ts";
+import { getKeySheetSections, type KeySheetSection } from "./help.ts";
+import { findRoom, type RoomId } from "./rooms.ts";
 import { useOpenRoomId } from "./useOpenRoomId.ts";
 import styles from "./KeySheet.module.css";
+
+/** In this room Mod + Enter exports; the sheet then does not say that it records a decision and goes on. */
+const ROOM_WHERE_MOD_ENTER_EXPORTS: RoomId = "export";
 
 /**
  * The dialog “Alle Tasten” (F1): every command that has a key, with the key as it is on this keyboard. Related keys
@@ -24,11 +35,8 @@ export function KeySheet(props: { open: boolean; onClose: () => void }) {
   const { t } = useLingui();
   const roomId = useOpenRoomId();
   const room = roomId ? findRoom(roomId) : undefined;
-  const keySections = getKeySections(ALL_COMMANDS, room, APP_KEY_SHEET_ROWS);
-  const roomSections = keySections.filter((keySection) => keySection.id !== "app");
-  const appSection = keySections.find((keySection) => keySection.id === "app");
+  const { roomSections, appSection } = getKeySheetSections(ALL_COMMANDS, room, SHARED_APP_KEY_SHEET_ROWS);
   const roomName = room && roomSections.length > 0 ? t(room.label) : null;
-  const roomHint = room?.keySheetHint;
   return (
     <Dialog
       className={styles.keySheet}
@@ -46,71 +54,92 @@ export function KeySheet(props: { open: boolean; onClose: () => void }) {
       }
       actions={<KeySheetFooter />}
     >
-      <div className={styles.columns} data-columns={roomName ? 2 : 1}>
-        {roomSections.length > 0 && (
-          <div className={styles.column}>
-            {roomSections.map((keySection) => (
-              <KeySectionGroup key={keySection.id} keySection={keySection}>
-                {keySection.id === "room" && roomHint && <KeyRow keys={t(roomHint.keys)} label={t(roomHint.label)} />}
-              </KeySectionGroup>
-            ))}
-          </div>
-        )}
-        <div className={styles.column}>
-          {appSection && (
-            <KeySectionGroup keySection={appSection}>
-              <KeyRow
-                keys={<Kbd>{t({ comment: "Name of a key as printed on the keyboard", message: "Esc" })}</Kbd>}
-                label={t({
-                  comment: "Sheet “Alle Tasten”, after the key Esc: it closes the dialog, menu or sheet that is open",
-                  message: "Schließt, was gerade offen ist.",
-                })}
-              />
-            </KeySectionGroup>
-          )}
-          <LetterKeysNote />
-        </div>
+      <div className={styles.columns} data-two-columns={roomName !== null || undefined}>
+        {roomName && <RoomKeysColumn roomSections={roomSections} />}
+        <AppKeysColumn appSection={appSection} saysModEnterRecords={roomId !== ROOM_WHERE_MOD_ENTER_EXPORTS} />
       </div>
     </Dialog>
   );
 }
 
-/** The yellow note below “Überall”: when bare letters act as keys, and what Mod + Enter means. */
-function LetterKeysNote() {
+/** The left column: the keys of the open room, then those of its parts. */
+function RoomKeysColumn({ roomSections }: { roomSections: readonly KeySheetSection[] }) {
   return (
-    <Note tone="warn" className={styles.note}>
-      <Trans comment="Note on the sheet with all keyboard shortcuts; “Strg Enter” is the key combination Ctrl + Enter as printed on the keyboard">
-        Buchstabentasten gelten, solange du nicht in einem Feld schreibst. <strong>Strg Enter</strong> heißt überall
-        „festhalten und weiter“.
+    <div className={styles.column}>
+      {roomSections.map((roomSection) => (
+        <KeySheetSectionRows key={roomSection.scope} keySheetSection={roomSection} />
+      ))}
+    </div>
+  );
+}
+
+/** The right column, the only one outside a room: the keys that apply everywhere, with Esc, and the note below them. */
+function AppKeysColumn(props: { appSection: KeySheetSection; saysModEnterRecords: boolean }) {
+  const { t } = useLingui();
+  return (
+    <div className={styles.column}>
+      <KeySheetSectionRows keySheetSection={props.appSection}>
+        <KeyRow
+          keys={<Kbd keys={useKeyLabelParts("Escape")} />}
+          label={t({
+            comment: "Sheet “Alle Tasten”, after the key Esc: it closes the dialog, menu or sheet that is open",
+            message: "Schließt, was gerade offen ist.",
+          })}
+        />
+      </KeySheetSectionRows>
+      <LetterKeysNote saysModEnterRecords={props.saysModEnterRecords} />
+    </div>
+  );
+}
+
+/** The yellow note below “Überall”: when bare letters act as keys, and what Mod + Enter means. */
+function LetterKeysNote({ saysModEnterRecords }: { saysModEnterRecords: boolean }) {
+  const recordDecisionKeyParts = useCommandInfo(TIMELINE_COMMANDS.recordDecision).keyParts;
+  return (
+    <Note tone="warn" className={styles.letterKeysNote}>
+      <Trans comment="Note on the sheet with all keyboard shortcuts">
+        Buchstabentasten gelten, solange du nicht in einem Feld schreibst.
       </Trans>
+      {saysModEnterRecords && (
+        <>
+          {" "}
+          <Trans comment="Note on the sheet with all keyboard shortcuts; <0/>: the keys Ctrl + Enter (on the Mac Cmd + Enter) as printed on the keyboard">
+            <Kbd keys={recordDecisionKeyParts} /> heißt „festhalten und weiter“.
+          </Trans>
+        </>
+      )}
     </Note>
   );
 }
 
 /** The foot of the sheet: how Tab moves. Printing the cheat sheet comes with stage 10. */
 function KeySheetFooter() {
+  const forwardKeyParts = useKeyLabelParts("Tab");
+  const backwardKeyParts = useKeyLabelParts("Shift+Tab");
   return (
     <p className={styles.footer}>
-      <Trans comment="Foot of the sheet with all keyboard shortcuts; names of keys as printed on the keyboard">
-        Tab und Umschalt Tab gehen durch alle Bedienelemente.
+      <Trans comment="Foot of the sheet with all keyboard shortcuts; <0/>: the key Tab, <1/>: the keys Shift + Tab, as printed on the keyboard">
+        <Kbd keys={forwardKeyParts} /> und <Kbd keys={backwardKeyParts} /> gehen durch alle Bedienelemente.
       </Trans>
     </p>
   );
 }
 
-/** One group of rows under its heading; `children` are further rows at its end, for what has no command. */
-function KeySectionGroup(props: { keySection: KeySection; children?: ReactNode }) {
+/** The rows of one section under its heading; `children` are further rows at its end, for what has no command. */
+function KeySheetSectionRows(props: { keySheetSection: KeySheetSection; children?: ReactNode }) {
   const { t } = useLingui();
-  const sectionHeading = t(props.keySection.heading);
+  const { heading, rows, hint } = props.keySheetSection;
+  const sectionHeading = t(heading);
   return (
     <section aria-label={sectionHeading}>
       <Caption as="h2" className={styles.heading}>
         {sectionHeading}
       </Caption>
       <dl>
-        {props.keySection.rows.map((row) => (
+        {rows.map((row) => (
           <CommandKeyRow key={row.commands[0]?.id} keySheetRow={row} />
         ))}
+        {hint && <KeyRow keys={t(hint.keys)} label={t(hint.label)} />}
         {props.children}
       </dl>
     </section>
@@ -119,23 +148,32 @@ function KeySectionGroup(props: { keySection: KeySection; children?: ReactNode }
 
 /**
  * The row of one command or of several that belong together: their keys on this system, then what they do (the
- * row's own words, else the commands' names). A run of like keys shows its first and last with “…” between.
+ * row's own words, else the commands' names). A series of like keys shows its first and last with “…” between.
  */
 function CommandKeyRow({ keySheetRow }: { keySheetRow: KeySheetRow }) {
-  const { t } = useLingui();
-  const row = keySheetRow;
-  const firstCommand = row.commands[0];
-  const lastCommand = row.commands.at(-1);
-  const shownCommands = row.isRange && firstCommand && lastCommand ? [firstCommand, lastCommand] : row.commands;
+  const { t, i18n } = useLingui();
+  const shiftKey = useKeyLabelParts("Shift").join("");
+  const { commands, label: rowLabel, isKeySeries } = keySheetRow;
+  const shownCommands = isKeySeries
+    ? commands.filter((_, commandIndex) => commandIndex === 0 || commandIndex === commands.length - 1)
+    : commands;
   return (
     <KeyRow
       keys={shownCommands.map((command, commandIndex) => (
         <Fragment key={command.id}>
-          {row.isRange && commandIndex > 0 && <span aria-hidden="true">…</span>}
+          {isKeySeries && commandIndex > 0 && (
+            <span className={styles.keySeriesEllipsis} aria-hidden="true">
+              …
+            </span>
+          )}
           <CommandKeys command={command} />
         </Fragment>
       ))}
-      label={row.label ? t(row.label) : row.commands.map((command) => t(command.label)).join(", ")}
+      label={
+        rowLabel
+          ? i18n._({ ...rowLabel, values: { shiftKey } })
+          : commands.map((command) => t(command.label)).join(", ")
+      }
     />
   );
 }

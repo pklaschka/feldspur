@@ -4,34 +4,35 @@
  * `docs/redesign/entwurf`.
  */
 import { msg } from "@lingui/core/macro";
-import type { KeySheetPart, KeySheetRow } from "../../commands/index.ts";
+import type { KeySheetRow, KeySheetSectionInput, RoomKeySheetInput } from "../../commands/index.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
 import { TIMELINE_TASKS, type TimelineTaskId } from "./tasks.ts";
 
 /** The rows that tell of several of the room's commands at once, or of one in other words than its name. */
-const SHARED_KEY_ROWS: readonly KeySheetRow[] = [
+const SHARED_KEY_SHEET_ROWS: readonly KeySheetRow[] = [
   {
-    commands: [TIMELINE_COMMANDS.seekBack, TIMELINE_COMMANDS.seekForward],
-    coveredCommands: [TIMELINE_COMMANDS.seekFarBack, TIMELINE_COMMANDS.seekFarForward],
+    commands: [TIMELINE_COMMANDS.skipBack, TIMELINE_COMMANDS.skipForward],
+    coveredCommands: [TIMELINE_COMMANDS.skipFarBack, TIMELINE_COMMANDS.skipFarForward],
     label: msg({
       comment:
-        "Sheet “Alle Tasten”, room “Zeitachse”, after the keys ← and →: they move the playhead one second back or on, with Shift held ten seconds; “Umschalt” is the name of the Shift key",
-      message: "1 s zurück, vor. Mit Umschalt 10 s",
+        "Sheet “Alle Tasten”, room “Zeitachse”, after the keys ← and →: they move the playhead one second back or on, with Shift held ten seconds; {shiftKey}: the Shift key as printed on the keyboard, “Umschalt” or “⇧”",
+      message: "1 s zurück, vor. Mit {shiftKey} 10 s",
     }),
   },
   {
     commands: [TIMELINE_COMMANDS.focusPlaybackTime],
     label: msg({
       comment:
-        "Sheet “Alle Tasten”, room “Zeitachse”, after the key G: it leads to the field for a time of day, where digits and Enter move the playhead (1432 is 14:32)",
-      message: "Zu einer Uhrzeit springen, etwa 1432, dann Enter",
+        "Sheet “Alle Tasten”, room “Zeitachse”, after the key G: it leads to the field for a time of day, where digits and Enter move the playhead (1432 is 14:32); the field is not there while the task “Tagebuch” is open",
+      message: "Zu einer Uhrzeit springen, etwa 1432, dann Enter (nicht im Tagebuch)",
     }),
   },
   {
     commands: [TIMELINE_COMMANDS.zoomIn, TIMELINE_COMMANDS.zoomOut],
     label: msg({
-      comment: "Sheet “Alle Tasten”, room “Zeitachse”, after the keys + and −",
-      message: "Zeitachse vergrößern, verkleinern",
+      comment:
+        "Sheet “Alle Tasten”, room “Zeitachse”, after the keys + and −; while the task “Tagebuch” is open they zoom the scan instead",
+      message: "Zeitachse vergrößern, verkleinern (nicht im Tagebuch)",
     }),
   },
   {
@@ -71,7 +72,7 @@ const SHARED_KEY_ROWS: readonly KeySheetRow[] = [
 ];
 
 /** The three tasks in the order of their tabs, each with the scope of its commands and its tab's name as heading. */
-const TASK_KEY_SHEET_PARTS: readonly KeySheetPart[] = (Object.keys(TIMELINE_TASKS) as TimelineTaskId[]).map(
+const TASK_SECTION_INPUTS: readonly KeySheetSectionInput[] = (Object.keys(TIMELINE_TASKS) as TimelineTaskId[]).map(
   (taskId) => ({
     scope: `rooms/timeline/${taskId}`,
     heading: TIMELINE_TASKS[taskId].label,
@@ -79,4 +80,7 @@ const TASK_KEY_SHEET_PARTS: readonly KeySheetPart[] = (Object.keys(TIMELINE_TASK
 );
 
 /** What the room “Zeitachse” says about its commands for the sheet “Alle Tasten”. */
-export const TIMELINE_KEY_SHEET = { sharedKeyRows: SHARED_KEY_ROWS, keySheetParts: TASK_KEY_SHEET_PARTS } as const;
+export const TIMELINE_KEY_SHEET: RoomKeySheetInput = {
+  sharedKeySheetRows: SHARED_KEY_SHEET_ROWS,
+  sectionInputs: TASK_SECTION_INPUTS,
+};

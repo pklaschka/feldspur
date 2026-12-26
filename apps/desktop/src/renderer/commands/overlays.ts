@@ -11,20 +11,32 @@
  */
 const OPEN_OVERLAY_SELECTOR = 'dialog[open], :popover-open:not([popover="manual"], [popover="hint"])';
 
+/**
+ * Attributes for a `popover="hint"` that Esc closes before a command of the page hears it: more than a tooltip, such as
+ * the larger preview of a picture. It holds back Esc alone; the other keys of the room still work behind it.
+ */
+export const OWN_ESCAPE_PROPS = { "data-own-escape": true } as const;
+
+const OPEN_WITH_OWN_ESCAPE_SELECTOR = "[data-own-escape]:popover-open";
 /** The tooltip shown right now. */
-const OPEN_TOOLTIP_SELECTOR = '[popover="hint"]:popover-open';
+const OPEN_TOOLTIP_SELECTOR = '[popover="hint"]:popover-open:not([data-own-escape])';
 
 /**
- * Puts the open tooltip away as Esc goes down, unless a dialog, menu or popover is open (there one press closes one
- * thing). Has to hear the key before the library that binds the keys: that one looks for open popovers of any kind and
+ * Puts the open tooltip away as Esc goes down, unless something is open that takes the key (`isEscapeHeldByOverlay`):
+ * one press closes one thing. Has to hear the key before the library that binds the keys: that one looks for open popovers of any kind and
  * would leave Esc to the browser, which only closes the tooltip.
  */
 export function hideTooltipOnEscape(event: KeyboardEvent): void {
-  if (event.key !== "Escape" || isOverlayOpen()) return;
+  if (event.key !== "Escape" || isEscapeHeldByOverlay()) return;
   document.querySelector<HTMLElement>(OPEN_TOOLTIP_SELECTOR)?.hidePopover();
 }
 
 /** Whether something is open that Esc closes before a command of the page hears it. */
+export function isEscapeHeldByOverlay() {
+  return isOverlayOpen() || document.querySelector(OPEN_WITH_OWN_ESCAPE_SELECTOR) !== null;
+}
+
+/** Whether a dialog, menu or popover lies on the page that someone opened; the keys of the room wait behind it. */
 export function isOverlayOpen() {
   return document.querySelector(OPEN_OVERLAY_SELECTOR) !== null;
 }

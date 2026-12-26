@@ -31,14 +31,14 @@ export function PlaybackTimeField({ axisRange }: { axisRange: AxisRange }) {
     const positionPlainDateTimeMs = findFirstOccurrenceInAxisRange(axisRange, plainTimeString);
     if (positionPlainDateTimeMs !== null) playback.seek(positionPlainDateTimeMs);
   };
-  const field = useRef<HTMLInputElement>(null);
+  const plainTimeInputRef = useRef<HTMLInputElement>(null);
   useCommand(TIMELINE_COMMANDS.focusPlaybackTime, () => {
-    field.current?.focus();
-    field.current?.select();
+    plainTimeInputRef.current?.focus();
+    plainTimeInputRef.current?.select();
   });
   return (
     <PlainTimeInput
-      ref={field}
+      ref={plainTimeInputRef}
       className={styles.playbackTimeField}
       seconds
       value={typedPlainTimeString ?? positionPlainTimeString}

@@ -91,8 +91,10 @@ function ZoomSlider({ viewport }: { viewport: TimelineViewport }) {
     writeZoomSliderValue();
     return viewport.subscribe(writeZoomSliderValue);
   }, [viewport]);
-  const zoomBy = (sliderFraction: number) =>
-    viewport.zoomToSliderFraction(Math.min(Math.max(viewport.getSnapshot().sliderFraction + sliderFraction, 0), 1));
+  const zoomBy = (sliderFractionChange: number) =>
+    viewport.zoomToSliderFraction(
+      Math.min(Math.max(viewport.getSnapshot().sliderFraction + sliderFractionChange, 0), 1),
+    );
   useCommand(TIMELINE_COMMANDS.zoomIn, () => zoomBy(ZOOM_KEY_SLIDER_FRACTION));
   useCommand(TIMELINE_COMMANDS.zoomOut, () => zoomBy(-ZOOM_KEY_SLIDER_FRACTION));
   return (

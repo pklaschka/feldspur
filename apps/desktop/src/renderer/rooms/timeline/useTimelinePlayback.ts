@@ -1,8 +1,8 @@
 import type { SessionView } from "../../../shared/api.ts";
 import { useCommand } from "../../commands/index.ts";
 import { playback } from "../../platform/index.ts";
-import { getPlayableRecordings, type AxisRange } from "../../session/index.ts";
-import { FAR_SEEK_DURATION_MS, SEEK_DURATION_MS, TIMELINE_COMMANDS } from "./commands.ts";
+import { clampToRange, getPlayableRecordings, type AxisRange } from "../../session/index.ts";
+import { FAR_SKIP_DURATION_MS, SKIP_DURATION_MS, TIMELINE_COMMANDS } from "./commands.ts";
 import { hasNoRecordingToPlay, timeline } from "./store.ts";
 import { usePlayer } from "./usePlayer.ts";
 
@@ -29,15 +29,14 @@ export function useTimelinePlayback(sessionView: SessionView, contentRange: Axis
     },
     isPlaybackAvailable,
   );
-  const seekBy = (durationMs: number) => {
+  const skipBy = (durationMs: number) => {
     if (!contentRange) return;
     const positionPlainDateTimeMs = playback.get().positionPlainDateTimeMs ?? contentRange.startPlainDateTimeMs;
-    const { startPlainDateTimeMs, endPlainDateTimeMs } = contentRange;
-    playback.seek(Math.min(Math.max(positionPlainDateTimeMs + durationMs, startPlainDateTimeMs), endPlainDateTimeMs));
+    playback.seek(clampToRange(contentRange, positionPlainDateTimeMs + durationMs));
   };
-  const canSeek = contentRange !== null && !hasOwnPlayers;
-  useCommand(TIMELINE_COMMANDS.seekBack, () => seekBy(-SEEK_DURATION_MS), canSeek);
-  useCommand(TIMELINE_COMMANDS.seekForward, () => seekBy(SEEK_DURATION_MS), canSeek);
-  useCommand(TIMELINE_COMMANDS.seekFarBack, () => seekBy(-FAR_SEEK_DURATION_MS), canSeek);
-  useCommand(TIMELINE_COMMANDS.seekFarForward, () => seekBy(FAR_SEEK_DURATION_MS), canSeek);
+  const canSkip = contentRange !== null && !hasOwnPlayers;
+  useCommand(TIMELINE_COMMANDS.skipBack, () => skipBy(-SKIP_DURATION_MS), canSkip);
+  useCommand(TIMELINE_COMMANDS.skipForward, () => skipBy(SKIP_DURATION_MS), canSkip);
+  useCommand(TIMELINE_COMMANDS.skipFarBack, () => skipBy(-FAR_SKIP_DURATION_MS), canSkip);
+  useCommand(TIMELINE_COMMANDS.skipFarForward, () => skipBy(FAR_SKIP_DURATION_MS), canSkip);
 }

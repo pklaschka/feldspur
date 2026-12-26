@@ -3,6 +3,7 @@
  * scan pages with their frames, recordings that play along the time). See `README.md`.
  */
 export {
+  clampToRange,
   formatPercent,
   getAxisDurationMs,
   getAxisFraction,

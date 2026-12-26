@@ -4,7 +4,7 @@
  */
 import { useEffect, useEffectEvent, useRef } from "react";
 import type { Command } from "./define.ts";
-import { isOverlayOpen } from "./overlays.ts";
+import { isEscapeHeldByOverlay } from "./overlays.ts";
 import { useCommand } from "./useCommand.ts";
 
 /**
@@ -34,7 +34,7 @@ export function useEscapeCommand(
     if (!enabled) return;
     const noteOverlayAtEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      escapePress.current = { isHeldBack: isOverlayOpen() || isEscapeTaken() };
+      escapePress.current = { isHeldBack: isEscapeHeldByOverlay() || isEscapeTaken() };
       // The key binding runs the command while the press is handed out; the note is for that press only.
       setTimeout(() => {
         escapePress.current = null;

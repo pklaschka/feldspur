@@ -11,7 +11,7 @@ import { timeline } from "./store.ts";
  * clock first, as the table shows them. A command applies only while there is such a row.
  *
  * @param devices The devices in the order of the table's rows.
- * @param onAcceptProposal Accepts the suggestion as the device's anchor, like the row's “Übernehmen”, but leaves the
+ * @param onAcceptProposal Accepts the suggestion as its device's anchor, like the row's “Übernehmen”, but leaves the
  *   focus where it is: the next Enter shall reach the next row, not a button.
  */
 export function useDeviceClockCommands(
@@ -19,28 +19,37 @@ export function useDeviceClockCommands(
   sessionView: SessionView,
   onAcceptProposal: (deviceId: string, proposal: ProposalView) => void,
 ): void {
-  const unsyncedDevices = devices.filter((device) => !device.isReference && device.offsetMs === null);
-  const waiting = unsyncedDevices
-    .map((device) => ({ deviceId: device.id, proposal: findDeviceProposal(device, sessionView) }))
-    .find(({ proposal }) => proposal !== null);
-  const waitingProposal = waiting?.proposal ?? null;
-  const deviceToAnchor =
-    unsyncedDevices.find((device) => findDeviceProposal(device, sessionView) === null) ?? unsyncedDevices[0];
+  const unsyncedDevicesWithProposal = devices
+    .filter((device) => !device.isReference && device.offsetMs === null)
+    .map((device) => ({ device, proposal: findDeviceProposal(device, sessionView) }));
+  const deviceToAccept = unsyncedDevicesWithProposal.find(({ proposal }) => proposal !== null)?.device;
+  const firstWaitingProposal = deviceToAccept ? findDeviceProposal(deviceToAccept, sessionView) : null;
+  const deviceToAnchor = (
+    unsyncedDevicesWithProposal.find(({ proposal }) => proposal === null) ?? unsyncedDevicesWithProposal[0]
+  )?.device;
   useCommand(
     TIMELINE_COMMANDS.acceptProposal,
-    () => waiting && waitingProposal && onAcceptProposal(waiting.deviceId, waitingProposal),
-    waitingProposal !== null,
+    () => deviceToAccept && firstWaitingProposal && onAcceptProposal(deviceToAccept.id, firstWaitingProposal),
+    firstWaitingProposal !== null,
   );
   useCommand(
     TIMELINE_COMMANDS.checkProposal,
-    () =>
-      waitingProposal &&
-      timeline.send({ type: "startFlow", flow: { kind: "proposalCheck", anchorId: waitingProposal.anchorId } }),
-    waitingProposal !== null,
+    () => firstWaitingProposal && startProposalCheck(firstWaitingProposal.anchorId),
+    firstWaitingProposal !== null,
   );
   useCommand(
     TIMELINE_COMMANDS.setAnchor,
-    () => deviceToAnchor && timeline.send({ type: "startFlow", flow: { kind: "anchor", deviceId: deviceToAnchor.id } }),
+    () => deviceToAnchor && startAnchorFlow(deviceToAnchor.id),
     deviceToAnchor !== undefined,
   );
+}
+
+/** Opens the pane that lets the two recordings of a suggestion sound together. */
+function startProposalCheck(anchorId: string): void {
+  timeline.send({ type: "startFlow", flow: { kind: "proposalCheck", anchorId } });
+}
+
+/** Opens “Anker setzen” for a device. */
+function startAnchorFlow(deviceId: string): void {
+  timeline.send({ type: "startFlow", flow: { kind: "anchor", deviceId } });
 }
