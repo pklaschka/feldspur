@@ -60,6 +60,11 @@ export interface DialogProps {
    * keyboard can scroll what does not fit (WCAG “scrollable region must have keyboard access”).
    */
   isTextOnly?: boolean;
+  /**
+   * Class for the `<dialog>` itself: the one named after the caller's file. The parts of the content already stand one
+   * below the other; `--content-gap` says how far apart.
+   */
+  className?: string;
   children?: ReactNode;
 }
 
@@ -106,7 +111,7 @@ export function Dialog(props: DialogProps) {
       aria-labelledby={titleId}
       aria-describedby={props.description && !props.bare ? descriptionId : undefined}
       data-bare={props.bare || undefined}
-      className={cx(styles.dialog, SIZES[props.size ?? "md"])}
+      className={cx(styles.dialog, SIZES[props.size ?? "md"], props.className)}
       // Also fires when the caller closes it; only a dialog left by the person is reported.
       onClose={() => open && onClose()}
     >

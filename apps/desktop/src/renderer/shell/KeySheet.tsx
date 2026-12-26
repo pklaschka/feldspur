@@ -25,6 +25,7 @@ export function KeySheet(props: { open: boolean; onClose: () => void }) {
   const roomName = room && keySections.some((keySection) => keySection.id === "room") ? t(room.label) : null;
   return (
     <Dialog
+      className={styles.keySheet}
       open={props.open}
       onClose={props.onClose}
       size="md"
@@ -38,20 +39,18 @@ export function KeySheet(props: { open: boolean; onClose: () => void }) {
           : t(HELP_COMMANDS.keys.label)
       }
     >
-      <div className={styles.keySheet}>
-        {keySections.map((keySection) => (
-          <KeySectionGroup
-            key={keySection.id}
-            keySection={keySection}
-            hint={keySection.id === "room" ? room?.keySheetHint : undefined}
-          />
-        ))}
-        <p className={styles.footer}>
-          <Trans comment="Foot of the sheet with all keyboard shortcuts; names of keys as printed on the keyboard">
-            Esc schließt, was gerade offen ist. Tab und Umschalt+Tab gehen durch alle Bedienelemente.
-          </Trans>
-        </p>
-      </div>
+      {keySections.map((keySection) => (
+        <KeySectionGroup
+          key={keySection.id}
+          keySection={keySection}
+          hint={keySection.id === "room" ? room?.keySheetHint : undefined}
+        />
+      ))}
+      <p className={styles.footer}>
+        <Trans comment="Foot of the sheet with all keyboard shortcuts; names of keys as printed on the keyboard">
+          Esc schließt, was gerade offen ist. Tab und Umschalt+Tab gehen durch alle Bedienelemente.
+        </Trans>
+      </p>
     </Dialog>
   );
 }

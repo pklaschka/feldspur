@@ -1,9 +1,6 @@
 /* “Feldspur zitieren” (`Citation.tsx`): the citation, its buttons, and which DOI it carries. */
 @layer app {
   .citation {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-3);
     /* The dialog has no buttons at its foot that would keep the last line off the edge. */
     padding-block-end: var(--space-3);
   }

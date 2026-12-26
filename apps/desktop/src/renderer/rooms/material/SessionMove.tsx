@@ -37,6 +37,7 @@ export function SessionMove(props: {
   const fileCount = props.sources.length;
   return (
     <Dialog
+      className={styles.sessionMove}
       open={fileCount > 0}
       onClose={props.onClose}
       title={t({
@@ -114,7 +115,7 @@ function SessionChoiceForm(props: {
     );
   };
   return (
-    <form id={props.id} noValidate className={styles.sessionMove} onSubmit={submitForm}>
+    <form id={props.id} noValidate onSubmit={submitForm}>
       <RadioGroup
         legend={t({
           comment: "Moving files into another session: name of the group of choices",

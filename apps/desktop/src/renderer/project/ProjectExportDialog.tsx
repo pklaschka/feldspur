@@ -65,6 +65,7 @@ export function ProjectExportDialog(props: {
   };
   return (
     <Dialog
+      className={styles.projectExportDialog}
       open={props.open}
       onClose={leave}
       size="list"
@@ -97,27 +98,25 @@ export function ProjectExportDialog(props: {
         </>
       }
     >
-      <div className={styles.projectExportDialog}>
-        {error && <ErrorNote error={error} />}
-        <ul>
-          {overview?.sessions.map((session) => (
-            <ProjectExportSessionRow
-              key={session.sessionId}
-              session={session}
-              isChosen={chosenSessions.includes(session)}
-              openWorkCount={props.openWorkCountBySessionId[session.sessionId] ?? 0}
-              onChosenChange={(isChosen) => chooseSession(session.sessionId, isChosen)}
-            />
-          ))}
-        </ul>
-        <DeletedFilesNote chosenSessions={chosenSessions} />
-        {overview && (
-          <ExportFolderSection
-            exportFolder={overview.exportFolder}
-            exportFolderReadiness={overview.exportFolderReadiness}
+      {error && <ErrorNote error={error} />}
+      <ul>
+        {overview?.sessions.map((session) => (
+          <ProjectExportSessionRow
+            key={session.sessionId}
+            session={session}
+            isChosen={chosenSessions.includes(session)}
+            openWorkCount={props.openWorkCountBySessionId[session.sessionId] ?? 0}
+            onChosenChange={(isChosen) => chooseSession(session.sessionId, isChosen)}
           />
-        )}
-      </div>
+        ))}
+      </ul>
+      <DeletedFilesNote chosenSessions={chosenSessions} />
+      {overview && (
+        <ExportFolderSection
+          exportFolder={overview.exportFolder}
+          exportFolderReadiness={overview.exportFolderReadiness}
+        />
+      )}
     </Dialog>
   );
 }

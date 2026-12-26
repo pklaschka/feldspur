@@ -33,6 +33,7 @@ export function FileMove(props: {
   const fileCount = sources.length;
   return (
     <Dialog
+      className={styles.fileMove}
       open={fileCount > 0}
       onClose={props.onClose}
       title={t({ comment: "Heading of the dialog that puts a file under another device", message: "Anderes Gerät" })}
@@ -113,7 +114,7 @@ function DeviceChoiceForm(props: {
     label: t({ comment: "Moving a file: the choice that creates a device for it", message: "Neues Gerät" }),
   };
   return (
-    <form id={props.id} noValidate className={styles.fileMove} onSubmit={submitForm}>
+    <form id={props.id} noValidate onSubmit={submitForm}>
       <RadioGroup
         legend={t({ comment: "Moving a file: name of the group of choices", message: "Zielgerät" })}
         value={chosenDeviceId}

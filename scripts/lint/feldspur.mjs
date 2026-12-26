@@ -160,6 +160,25 @@ function isExplainedAbove(sourceCode, node, word) {
   return false;
 }
 
+/** The class named after the file: `DeviceDate.tsx` → `deviceDate`. */
+function getMainClass(file) {
+  const name = file
+    .split("/")
+    .at(-1)
+    .replace(/\.tsx?$/, "");
+  return name.charAt(0).toLowerCase() + name.slice(1);
+}
+
+/** Whether a node stands in the content of a `<Dialog>`, not in the dialog's own attributes. */
+function isInsideDialog(node) {
+  for (let child = node; child.parent; child = child.parent) {
+    const { parent } = child;
+    if (parent.type === "JSXElement" && parent.openingElement.name.name === "Dialog" && parent.openingElement !== child)
+      return true;
+  }
+  return false;
+}
+
 /** Justification after a marker (`long-file: …`); empty does not count. */
 function reason(comment, word) {
   const reasonMatch = new RegExp(`${word}:\\s*(\\S.*)`).exec(comment.value);
@@ -421,6 +440,11 @@ const rules = {
             return;
           }
           used.add(name);
+          if (name === getMainClass(file) && isInsideDialog(node))
+            context.report({
+              node,
+              message: `\`.${name}\` is named after the file, so it belongs on the dialog itself: \`<Dialog className={styles.${name}}>\`. An element inside that needs a class of its own is \`dialogContent\` (styles/README.md).`,
+            });
           if (!classes.has(name))
             context.report({
               node,

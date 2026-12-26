@@ -19,6 +19,7 @@ export function FolderCheckDialog(props: {
   const { exportFolderCheckOutcome } = props;
   return (
     <Dialog
+      className={styles.folderCheckDialog}
       open={exportFolderCheckOutcome !== null}
       onClose={props.onClose}
       title={<Trans comment="Title of the dialog with the result of checking an export folder">Ordner geprüft</Trans>}
@@ -30,10 +31,10 @@ export function FolderCheckDialog(props: {
     >
       {exportFolderCheckOutcome?.outcomeKind === "failed" && <ErrorNote error={exportFolderCheckOutcome.error} />}
       {exportFolderCheckOutcome?.outcomeKind === "checked" && (
-        <div className={styles.folderCheckDialog}>
+        <>
           <p className={styles.folderPath}>{exportFolderCheckOutcome.folderCheck.folder}</p>
           <FolderCheckResult folderCheck={exportFolderCheckOutcome.folderCheck} />
-        </div>
+        </>
       )}
     </Dialog>
   );

@@ -44,6 +44,7 @@ export function Search(props: { project: ProjectInfo; open: boolean; onClose: ()
   const { t } = useLingui();
   return (
     <Dialog
+      className={styles.search}
       bare
       size="lg"
       open={props.open}
@@ -249,7 +250,7 @@ function SearchField(props: {
 }) {
   const { t, i18n } = useLingui();
   return (
-    <search className={styles.search}>
+    <search>
       <Icon name="search" />
       <input
         data-autofocus

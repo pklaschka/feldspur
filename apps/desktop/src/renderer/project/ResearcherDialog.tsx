@@ -24,6 +24,7 @@ export function ResearcherDialog(props: { open: boolean; researcher?: Researcher
   const formId = useId();
   return (
     <Dialog
+      className={styles.researcherDialog}
       open={props.open}
       onClose={props.onClose}
       dismiss="esc"
@@ -75,7 +76,7 @@ function ResearcherForm(props: { id: string; researcher?: ResearcherView; onDone
     );
   };
   return (
-    <form id={props.id} noValidate className={styles.researcherDialog} onSubmit={submit}>
+    <form id={props.id} noValidate onSubmit={submit}>
       <NameAndShort draft={draft} nameMissing={hasTriedSubmit && !draft.name.trim()} onChange={change} />
       <Field
         label={t({ comment: "Researcher: label of the field for the ORCID iD", message: "ORCID iD" })}

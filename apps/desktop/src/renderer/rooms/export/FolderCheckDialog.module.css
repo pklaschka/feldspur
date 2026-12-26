@@ -1,22 +1,19 @@
 /* The dialog “Ordner geprüft” (`FolderCheckDialog.tsx`): the folder, the result, and the lists of file names. */
 @layer app {
   .folderCheckDialog {
-    display: grid;
-    gap: var(--space-3);
-    min-inline-size: 0;
+    /* Paths and names of files break instead of running out of the dialog. */
+    overflow-wrap: anywhere;
   }
 
   .folderPath {
     color: var(--muted);
     font-size: var(--text-small);
-    overflow-wrap: anywhere;
   }
 
   .fileNameList {
     display: grid;
     gap: var(--space-1);
     font-size: var(--text-small);
-    overflow-wrap: anywhere;
 
     /* What is no error steps back. */
     &[data-quiet] {
