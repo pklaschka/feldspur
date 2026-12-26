@@ -30,7 +30,7 @@ export function JumpOriginBar({ sessionView }: { sessionView: SessionView }) {
   return (
     <div className={styles.jumpOriginBar}>
       <LinkButton className={styles.back} onClick={() => showSubject({ source: jumpOrigin.id })}>
-        <Icon iconName="back" className={styles.icon} />
+        <Icon name="back" className={styles.icon} />
         {/* One element, so the link's gap does not part the words. */}
         <span>
           <Trans comment="Link above the lines of a recording or a diary entry after a jump from another recording: leads back there; {jumpOriginLabel}: that recording's short label like A-01, {positionText}: where its playback stood, a time of day like 10:41:34 or a point in the file like 8:22">

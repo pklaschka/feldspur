@@ -30,7 +30,7 @@ export type BadgeTone = keyof typeof TONES;
 export function Badge(props: { tone?: BadgeTone; icon?: IconName; className?: string; children: ReactNode }) {
   return (
     <span className={cx(styles.badge, TONES[props.tone ?? "plain"], props.className)}>
-      {props.icon && <Icon iconName={props.icon} />}
+      {props.icon && <Icon name={props.icon} />}
       {props.children}
     </span>
   );

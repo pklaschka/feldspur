@@ -185,7 +185,8 @@ export const ICON_NAMES = Object.keys(PATHS) as IconName[];
  * A line icon in the colour of the text around it. Decorative by design (`aria-hidden`): the word next to it or the name
  * of the control says what is meant.
  */
-export function Icon(props: { iconName: IconName; className?: string }) {
+// generic: always read beside the element, `<Icon name="close" />`
+export function Icon(props: { name: IconName; className?: string }) {
   return (
     <svg
       aria-hidden="true"
@@ -197,7 +198,7 @@ export function Icon(props: { iconName: IconName; className?: string }) {
       strokeLinejoin="round"
       className={cx(styles.icon, props.className)}
     >
-      {PATHS[props.iconName]}
+      {PATHS[props.name]}
     </svg>
   );
 }

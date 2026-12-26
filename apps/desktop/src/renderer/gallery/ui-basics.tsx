@@ -232,7 +232,7 @@ function Icons() {
       <Tiles>
         {ICON_NAMES.map((name) => (
           <Tile key={name} label={name}>
-            <Icon iconName={name} />
+            <Icon name={name} />
           </Tile>
         ))}
       </Tiles>

@@ -71,7 +71,7 @@ export function ChangeLogFilter(props: { search: ChangeLogSearch; sessions: read
         ]}
       />
       <label className={styles.queryField}>
-        <Icon iconName="search" />
+        <Icon name="search" />
         <TextInput
           type="search"
           aria-label={t({ comment: "Change log: name of the search field", message: "Im Protokoll suchen" })}

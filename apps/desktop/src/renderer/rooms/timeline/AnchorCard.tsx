@@ -89,7 +89,7 @@ function AnchorCardBody(props: {
     <>
       <div className={styles.head}>
         <h2 id={headingId} className={styles.heading}>
-          <Icon iconName="anchor" />
+          <Icon name="anchor" />
           <AnchorTitle anchor={anchor} sessionView={sessionView} />
         </h2>
         <IconButton

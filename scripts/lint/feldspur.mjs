@@ -975,6 +975,14 @@ const rules = {
       const isDiscriminator = (node) =>
         (node.key.name === "kind" || node.key.name === "type") &&
         node.typeAnnotation?.typeAnnotation?.type === "TSLiteralType";
+      /** `Extract<Mark, { kind: "photo" }>` picks cases of a union by a field that is named elsewhere. */
+      const isUnionFilter = (node) => {
+        const reference = node.parent?.parent?.parent;
+        return (
+          reference?.type === "TSTypeReference" &&
+          (reference.typeName.name === "Extract" || reference.typeName.name === "Exclude")
+        );
+      };
       /** Whether the field is read beside a name that says of what (`device.name`), not taken out of props. */
       const hasOwner = (node) => {
         let holder = node.parent;
@@ -991,7 +999,7 @@ const rules = {
       };
       return {
         TSPropertySignature(node) {
-          if (!node.computed && !isDiscriminator(node)) check(node.key, node, hasOwner(node));
+          if (!node.computed && !isDiscriminator(node) && !isUnionFilter(node)) check(node.key, node, hasOwner(node));
         },
         FunctionDeclaration: checkDeclaration,
         ClassDeclaration: checkDeclaration,

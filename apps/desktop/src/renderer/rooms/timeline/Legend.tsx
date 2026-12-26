@@ -110,7 +110,7 @@ function LegendEntries() {
       <LegendEntry
         sample={
           <i className={styles.anchorSample}>
-            <Icon iconName="anchor" />
+            <Icon name="anchor" />
           </i>
         }
         shapeName={t`Anker`}

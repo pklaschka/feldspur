@@ -125,7 +125,7 @@ function RecordingFramePicker(props: FramePickerProps) {
 function NoPicture({ sourceKind }: { sourceKind: SourceView["kind"] }) {
   return (
     <span className={styles.noPicture}>
-      <Icon iconName={KIND_ICON[sourceKind]} />
+      <Icon name={KIND_ICON[sourceKind]} />
     </span>
   );
 }

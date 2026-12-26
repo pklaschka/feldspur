@@ -104,7 +104,7 @@ export function Field(props: FieldProps) {
         <FieldContext value={{ id, describedBy, invalid: Boolean(props.error) }}>{props.children}</FieldContext>
         {props.error && (
           <p id={errorId} ref={errorElement} className={styles.error}>
-            <Icon iconName="warning" />
+            <Icon name="warning" />
             <span>{props.error}</span>
           </p>
         )}

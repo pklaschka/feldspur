@@ -238,8 +238,8 @@ export function useTitle(title: string, onShown: () => void) {
 }
 `,
       // Reported: `signal`, `rows`, `kind` in props, `state` in the parameter and the export `Settings`. Allowed: a
-      // qualified name, a name read beside its owner (`device.name`), the field that tells the cases of a union apart
-      // and a reason above.
+      // qualified name, a name read beside its owner (`device.name`), the field that tells the cases of a union apart,
+      // also where it picks one of them, and a reason above.
       "ui/generic.ts": `/** Doc. */
 export interface Device {
   name: string;
@@ -251,6 +251,8 @@ export interface Device {
 }
 /** Doc. */
 export type Material = { kind: "photo" } | { kind: "clip" };
+/** Doc. */
+export const showMaterial = <Kind extends string>(props: { material: Extract<Material, { kind: Kind }> }) => props;
 /** Doc. */
 export interface DeviceProps {
   kind: string;

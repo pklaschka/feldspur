@@ -24,7 +24,7 @@ export function ChangeLogStepChanges({ changes }: { changes: readonly ChangeEntr
   return (
     <details className={styles.changeLogStepChanges} onToggle={(event) => setIsUnfolded(event.currentTarget.open)}>
       <summary className={styles.changeCount}>
-        <Icon iconName="chevron" />
+        <Icon name="chevron" />
         <Plural
           comment="Change log: how many changes one step made, on the line that unfolds them"
           value={changeCount}

@@ -134,7 +134,7 @@ function ContextRows(props: {
           </ListRowLink>
           {canReorder && (
             <span className={styles.handle} title={dragHint} {...getHandleProps(context.key)}>
-              <Icon iconName="grip" />
+              <Icon name="grip" />
             </span>
           )}
         </div>
@@ -171,7 +171,7 @@ function NewContextTextLink(props: { sessionId: string }) {
         disabled={createMutation.isPending}
         onClick={() => createMutation.mutate()}
       >
-        <Icon iconName="plus" />
+        <Icon name="plus" />
         <Trans comment="Link below the context items in the list of the room “Transkription”: makes a new context item that is only a title and a text, without a scan, and opens it">
           Kontext schreiben, ohne Scan
         </Trans>

@@ -74,7 +74,7 @@ function ExportFileOutcome(props: { exportFileListRow: ExportFileListRow; failur
   if (exportFileProgressMark !== "failedToWrite")
     return (
       <span className={styles.outcome}>
-        <Icon iconName="check" />
+        <Icon name="check" />
         {t(EXPORT_FILE_PROGRESS_MARK_TEXT[exportFileProgressMark])}
       </span>
     );
@@ -178,7 +178,7 @@ export function ExportFileList(props: ExportFileListProps) {
               <Caption as="h3">{t(EXPORT_FILE_GROUPS[group])}</Caption>
               {group === "always" && (
                 <span className={styles.lockNote}>
-                  <Icon iconName="lock" />
+                  <Icon name="lock" />
                   <Trans comment="Room “Ausgabe”, behind the heading “Immer dabei” of the list of files">
                     lässt sich nicht abwählen
                   </Trans>

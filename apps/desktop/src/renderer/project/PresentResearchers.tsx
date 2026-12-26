@@ -89,7 +89,7 @@ function PresentResearcher(props: {
         disabled={props.disabled}
         onClick={props.onRemove}
       >
-        <Icon iconName="close" />
+        <Icon name="close" />
       </button>
     </li>
   );

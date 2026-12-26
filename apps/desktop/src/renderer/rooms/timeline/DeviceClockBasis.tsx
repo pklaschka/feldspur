@@ -58,7 +58,7 @@ export function DeviceClockBasis(props: DeviceClockBasisProps) {
         <ul className={styles.anchors}>
           {anchors.map((anchor) => (
             <li key={anchor.id} className={styles.anchor}>
-              <Icon iconName="anchor" />
+              <Icon name="anchor" />
               {/* One element, so the mark's gap does not part the words. */}
               <span>
                 <AnchorSentence anchor={anchor} sessionView={sessionView} />

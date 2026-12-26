@@ -20,7 +20,7 @@ export function Disclosure({ label, summary, children }: DisclosureProps) {
   return (
     <details className={styles.disclosure}>
       <summary className={styles.line}>
-        <Icon iconName="chevron" className={styles.chevron} />
+        <Icon name="chevron" className={styles.chevron} />
         <span>{label}</span>
         {summary !== undefined && <span className={styles.summary}>{summary}</span>}
       </summary>

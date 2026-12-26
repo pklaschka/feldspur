@@ -247,7 +247,7 @@ function SearchField(props: {
   const { t, i18n } = useLingui();
   return (
     <search className={styles.search}>
-      <Icon iconName="search" />
+      <Icon name="search" />
       <input
         data-autofocus
         role="combobox"

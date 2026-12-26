@@ -59,7 +59,7 @@ export function PhotoSection(props: { sessionView: SessionView; openPhotoSubject
                 message: `${photoSubjectCountText}, ${describedCount} beschrieben`,
               })}
         </span>
-        <Icon iconName="chevron" className={styles.chevron} />
+        <Icon name="chevron" className={styles.chevron} />
       </button>
       {isExpanded && (
         <div id={rowsId}>

@@ -84,7 +84,7 @@ export function ScanPageDiaryEntryList(props: ScanPageDiaryEntryListProps) {
       {place.kind === "scanPage" && (
         <>
           <p className={styles.drawHint}>
-            <Icon iconName="plus" />
+            <Icon name="plus" />
             <Trans comment="Hint below the diary entries of a scan page: how the next entry is created">
               Zieh auf dem Scan einen Rahmen um den nächsten Eintrag.
             </Trans>

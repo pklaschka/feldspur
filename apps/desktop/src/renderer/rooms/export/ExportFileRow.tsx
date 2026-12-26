@@ -41,7 +41,7 @@ export function ExportFileRow(props: {
   return (
     <li className={styles.exportFileRow} data-not-chosen={props.isNotChosen || undefined}>
       {props.lead}
-      <Icon iconName={props.icon} className={styles.icon} />
+      <Icon name={props.icon} className={styles.icon} />
       <p className={styles.text}>
         <strong className={styles.name}>{props.rowTitle}</strong>
         {props.fileEnding && (

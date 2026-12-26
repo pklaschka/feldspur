@@ -35,7 +35,7 @@ export function ExportFolderControl(props: {
   return (
     <div className={styles.exportFolderControl}>
       <span className={cx(styles.pathField, hasIcon && styles.withIcon)}>
-        {hasIcon && <Icon iconName="folder" />}
+        {hasIcon && <Icon name="folder" />}
         <TextInput
           readOnly
           value={exportFolder ? shortenHomeFolder(exportFolder) : ""}

@@ -61,7 +61,7 @@ export const AnchorMark = memo(function AnchorMark({
         {...getInvokerProps(anchorCardId, "show-popover")}
         onClick={() => onOpen(anchor.id)}
       >
-        <Icon iconName="anchor" />
+        <Icon name="anchor" />
       </button>
     </>
   );

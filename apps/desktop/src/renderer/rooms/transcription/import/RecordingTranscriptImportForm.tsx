@@ -59,7 +59,7 @@ function ChosenFile(props: { preview: RecordingTranscriptImportPreview; isBusy: 
   const { i18n } = useLingui();
   return (
     <div className={styles.chosenFile}>
-      <Icon iconName="file" />
+      <Icon name="file" />
       <p className={styles.fileText}>
         <strong>{props.preview.fileName}</strong>
         <span className={styles.fileSummary}>{formatFileSummary(props.preview, i18n)}</span>

@@ -17,7 +17,7 @@ export function NewDeviceZone(props: { onOpenDialog: () => void }) {
   const dropTarget = useDropTarget({ onDrop: props.onOpenDialog });
   return (
     <button type="button" className={styles.newDeviceZone} {...dropTarget.targetProps} onClick={props.onOpenDialog}>
-      <Icon iconName="plus" />
+      <Icon name="plus" />
       <span>
         <Trans comment="Place in the bar of chosen files while they are dragged; the bold part names it">
           <strong>Neues Gerät:</strong> hier loslassen, wenn die Dateien von einem Gerät stammen, das noch nicht in der

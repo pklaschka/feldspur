@@ -57,7 +57,7 @@ export function DeviceClockStatus({ deviceClockState, showAnchorIcon }: DeviceCl
       )}
       {anchorCount > 0 && (
         <span className={styles.anchors}>
-          {showAnchorIcon ? <Icon iconName="anchor" /> : "·"}
+          {showAnchorIcon ? <Icon name="anchor" /> : "·"}
           <Plural
             comment="How many anchors tie a device's recordings to other recordings"
             value={anchorCount}

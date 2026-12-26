@@ -184,7 +184,7 @@ const STATE_MARK_LOOKS = {
 function StateMark(props: { look: keyof typeof STATE_MARK_LOOKS; text: string }) {
   return (
     <span className={cx(styles.stateMark, STATE_MARK_LOOKS[props.look])} title={props.text}>
-      {props.look === "openNote" && <Icon iconName="pen" />}
+      {props.look === "openNote" && <Icon name="pen" />}
       <span data-visually-hidden>{props.text}</span>
     </span>
   );

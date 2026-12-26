@@ -45,7 +45,7 @@ export function DropZone(props: { isBusy: boolean; onDrop: (paths: string[]) => 
       {props.children}
       {isFilesOver && (
         <p className={styles.dropHint}>
-          <Icon iconName="plus" />
+          <Icon name="plus" />
           <Trans comment="Shown while files are dragged over the room “Material”">
             Loslassen, um die Dateien einzusammeln
           </Trans>

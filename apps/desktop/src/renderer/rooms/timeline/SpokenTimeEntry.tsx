@@ -50,7 +50,7 @@ export function SpokenTimeEntry({ source, sessionId }: { source: SourceView; ses
   if (!isOpen) {
     return (
       <LinkButton ref={opener} className={styles.opener} onClick={() => setIsOpen(true)}>
-        <Icon iconName="plus" />
+        <Icon name="plus" />
         {isRecording(source) ? (
           <Trans comment="Link under “Zeitbelege” in the sidebar of a recording: opens a form for a time of day said or shown at a point of the recording">
             Uhrzeit eintragen oder Stelle mit Uhrzeit markieren

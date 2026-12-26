@@ -30,7 +30,7 @@ export function FilePreview({ source }: { source: SourceView }) {
         {kind !== null ? (
           <FileMedia source={source} fileMediaKind={kind} offersRetry={false} />
         ) : (
-          <Icon iconName={source.kind === "audio" ? "mic" : "file"} />
+          <Icon name={source.kind === "audio" ? "mic" : "file"} />
         )}
       </div>
       {kind !== null && (

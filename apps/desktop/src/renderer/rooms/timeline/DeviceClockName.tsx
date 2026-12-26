@@ -12,7 +12,7 @@ export function DeviceClockName({ device }: { device: DeviceView }) {
     <th scope="row">
       <span className={styles.deviceClockName}>
         <span className={styles.kindIcon} data-kind={device.kind}>
-          <Icon iconName={KIND_ICON[device.kind]} />
+          <Icon name={KIND_ICON[device.kind]} />
         </span>
         <span className={styles.label}>{device.label}</span>
       </span>

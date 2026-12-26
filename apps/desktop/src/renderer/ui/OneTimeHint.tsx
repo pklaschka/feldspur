@@ -33,7 +33,7 @@ export function OneTimeHint(props: OneTimeHintProps) {
     <div role="status" className={cx(styles.oneTimeHint, props.className)} data-shown={props.shown || undefined}>
       {props.shown && (
         <>
-          <Icon iconName="info" />
+          <Icon name="info" />
           <p className={styles.text}>{props.children}</p>
           <Button size="sm" variant="ghost" onClick={props.onDismiss}>
             <Trans comment="Button on a hint that is shown once: the person has read it, it never shows again">

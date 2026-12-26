@@ -58,7 +58,7 @@ export function ProjectExportOutcomeRow(props: {
   const { outcome } = session;
   return (
     <li className={styles.projectExportOutcomeRow} data-outcome={outcome.outcomeKind}>
-      <Icon iconName={OUTCOME_ICON[outcome.outcomeKind]} />
+      <Icon name={OUTCOME_ICON[outcome.outcomeKind]} />
       <p className={styles.sentence}>
         <strong>
           <time dateTime={session.plainDateString}>{formatDay(session.plainDateString, i18n.locale)}</time>{" "}

@@ -37,7 +37,7 @@ export function PendingAnchorMark({ axisFraction, anchorPointKind }: PendingAnch
       style={toCSSVars({ "axis-fraction": formatPercent(axisFraction) })}
       title={label}
     >
-      <Icon iconName="anchor" />
+      <Icon name="anchor" />
     </span>
   );
 }

@@ -123,7 +123,7 @@ function RecentProjectRow(props: {
   const { name: projectName, folder, missing, openedAt, lastPlace } = props.recentProject;
   const rowContent = (
     <>
-      <Icon iconName="file" />
+      <Icon name="file" />
       <span className={styles.projectLabels}>
         <span className={styles.projectName} data-missing={missing || undefined}>
           {projectName}

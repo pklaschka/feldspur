@@ -147,7 +147,7 @@ function WaveformCaption({ anchorPoint, isMoved }: { anchorPoint: AnchorPoint; i
           {deviceLabel} · bleibt stehen
         </Trans>
       )}
-      {isMoved && <Icon iconName="grip" />}
+      {isMoved && <Icon name="grip" />}
     </p>
   );
 }

@@ -20,7 +20,7 @@ export function ExportFolderCheckLink(props: {
     const { doneCount, totalCount } = exportFolderCheckRun;
     return (
       <p className={styles.exportFolderCheckLink}>
-        <Icon iconName="shield" />
+        <Icon name="shield" />
         <Trans comment="Room “Ausgabe”, below the status card while a folder is checked against its checksum list; both are counts of files">
           Prüft {doneCount} von {totalCount} Dateien …
         </Trans>
@@ -37,7 +37,7 @@ export function ExportFolderCheckLink(props: {
       disabled={!checkExportFolder.active}
       onClick={checkExportFolder.run}
     >
-      <Icon iconName="shield" />
+      <Icon name="shield" />
       {checkExportFolder.label}
     </LinkButton>
   );

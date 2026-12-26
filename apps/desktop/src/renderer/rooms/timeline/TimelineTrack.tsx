@@ -113,7 +113,7 @@ function TimelineTrackHeader(props: { track: Track; scanPageCount: number; openS
   return (
     <div className={styles.trackHeader} {...{ [TRACK_HEADER_ATTRIBUTE]: true }}>
       <span className={styles.kindIcon} data-kind={kind}>
-        <Icon iconName={KIND_ICON[kind]} />
+        <Icon name={KIND_ICON[kind]} />
       </span>
       <div className={styles.headerText}>
         <h3 className={styles.deviceName}>

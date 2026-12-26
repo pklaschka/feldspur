@@ -11,7 +11,7 @@ import styles from "./KindMark.module.css";
 export function KindMark(props: { sourceKind: SourceKind }) {
   return (
     <span className={styles.kindMark} data-kind={props.sourceKind} aria-hidden="true">
-      <Icon iconName={KIND_ICON[props.sourceKind]} />
+      <Icon name={KIND_ICON[props.sourceKind]} />
     </span>
   );
 }

@@ -63,7 +63,7 @@ export function NewSourceNote(props: { sessionId: string; source: SourceView; pl
           {...{ [NEW_SOURCE_NOTE_LINK_ATTRIBUTE]: "" }}
           onClick={() => openNewSourceNote(null)}
         >
-          <Icon iconName="plus" />
+          <Icon name="plus" />
           <Trans comment="Link below the work notes on a recording: opens the fields for a new note, which can carry a span of time">
             Notiz, auf Wunsch mit Zeitspanne
           </Trans>

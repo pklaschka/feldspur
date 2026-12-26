@@ -36,7 +36,7 @@ export interface SliderProps {
 export function Slider({ ref, ...props }: SliderProps) {
   return (
     <label className={cx(styles.slider, props.className)}>
-      {props.icon && <Icon iconName={props.icon} />}
+      {props.icon && <Icon name={props.icon} />}
       <input
         type="range"
         ref={ref}
