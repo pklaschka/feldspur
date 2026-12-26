@@ -2649,6 +2649,16 @@ msgstr "No still image could be read from {fileName}."
 msgid "Aus dem Einsatz nehmen"
 msgstr "Take out of the field session"
 
+#. First session: shown in the empty date field below the label “Datum”; the date will be read from the collected files
+#: apps/desktop/src/renderer/project/NewSessionForm.tsx
+msgid "aus dem Material"
+msgstr "from the material"
+
+#. Session details, below the date: the date is the day of the earliest recording; {firstPlainTimeString}: its time of day, hh:mm
+#: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
+msgid "Aus dem Material gelesen: erste Datei um <0>{firstPlainTimeString}</0>."
+msgstr "Read from the material: first file at <0>{firstPlainTimeString}</0>."
+
 #. Button beside the tiles of a stack of photos: the photo shown becomes a subject of its own again
 #: apps/desktop/src/renderer/rooms/transcription/photo/PhotoStackActions.tsx
 msgid "Aus dem Stapel lösen"
@@ -3424,15 +3434,15 @@ msgstr "Date of the device's clock was wrong"
 msgid "Datum der Geräteuhr war falsch…"
 msgstr "Date of the device's clock was wrong…"
 
+#. Entry “Einsatzdaten…” in a session's menu, at its right edge: what the dialog it opens holds
+#: apps/desktop/src/renderer/project/SessionMenu.tsx
+msgid "Datum, Ort, Zeitzone"
+msgstr "Date, place, time zone"
+
 #. New session in the header: shown in the empty date field; the date will be read from the collected files
 #: apps/desktop/src/renderer/project/NewSessionFields.tsx
 msgid "Datum: aus dem Material"
 msgstr "Date: from the material"
-
-#. Message after switching the UI language: native date inputs keep the old date format until restart
-#: apps/desktop/src/renderer/shell/HelpMenu.tsx
-msgid "Datumsfelder schreiben das Datum erst nach einem Neustart von Feldspur in der gewählten Sprache."
-msgstr "Date fields write dates in the chosen language only after Feldspur is restarted."
 
 #. Room “Ausgabe”, card “Der Ordner steht.”: how long the export took; {tookDuration}: like “19 Min.”
 #: apps/desktop/src/renderer/rooms/export/status/FinishedCard.tsx
@@ -4324,6 +4334,11 @@ msgstr "Real time: uncut, as long as the field session. By episodes: skips the t
 msgid "Ein Abschnitt, in dem etwas läuft. Die Enden lassen sich ziehen. Die Zwischenzeiten kann das Montagevideo überspringen."
 msgstr "A stretch in which something is going on. Its ends can be dragged. The montage video can skip the gaps between episodes."
 
+#. Session details, below the date, after the sentence on where the date comes from: what changing the day does
+#: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
+msgid "Ein anderer Tag nimmt von Hand eingetragene Uhrzeiten mit, Zeiten aus Dateien bleiben."
+msgstr "Another day takes times entered by hand along, times from files stay."
+
 #. Why a change was not saved and what to do; follows “Die Änderung … wurde nicht gespeichert.”
 #: apps/desktop/src/renderer/errors/texts/core.ts
 msgid "Ein anderes Programm sperrt die Projektdatei gerade. Versuch es gleich noch einmal."
@@ -4647,6 +4662,11 @@ msgstr "Delete entry"
 #: apps/desktop/src/renderer/rooms/timeline/diary/DiaryTask.tsx
 msgid "Eintrag ohne Scan"
 msgstr "Entry without scan"
+
+#. Link in the empty room “Material”, after “Tagebuch nicht gescannt?”: creates a diary entry that has no scan and opens it on the time axis, where its time is noted
+#: apps/desktop/src/renderer/rooms/material/Empty.tsx
+msgid "Eintrag ohne Scan anlegen"
+msgstr "Create entry without scan"
 
 #. Name of the button × on the card of a diary entry that has frames on a scan; can be undone
 #: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryCardHeader.tsx
@@ -5118,7 +5138,7 @@ msgstr "Feldspur cannot show or play this format but includes the file in the ex
 msgid "Feldspur legt eine Kopie an und öffnet sie an Stelle deines Projekts. Dein Projekt bleibt unverändert und steht weiter unter „Zuletzt geöffnet“. Willst du bei diesem Stand weitermachen, arbeite in der Kopie weiter."
 msgstr "Feldspur makes a copy and opens it in place of your project. Your project stays unchanged and remains under “Recently opened”. To carry on from this state, keep working in the copy."
 
-#: apps/desktop/src/renderer/project/NewSessionFields.tsx
+#: apps/desktop/src/renderer/project/DateFromMaterialInput.tsx
 msgid "Feldspur liest das Datum aus dem Material. Du kannst es hier schon eintragen."
 msgstr "Feldspur reads the date from the material. You can enter it here already."
 
@@ -6747,6 +6767,11 @@ msgstr "Licensed under the EUPL-1.2"
 msgid "Löschen"
 msgstr "Delete"
 
+#. Sentence at the foot of a session's menu, below the entry “Einsatz löschen…”
+#: apps/desktop/src/renderer/project/SessionMenu.tsx
+msgid "Löschen nimmt den Einsatz aus dem Projekt. Die Originaldateien bleiben, wo sie sind."
+msgstr "Deleting takes the field session out of the project. The original files stay where they are."
+
 #. Dialog that exports all sessions, after a session's name: files of its last export whose tick was taken away in the defaults are deleted; {deletedSize}: like “2,1 GB”
 #: apps/desktop/src/renderer/project/ProjectExportSessionRow.tsx
 msgid "löscht {deletedSize} an Dateien ohne Häkchen"
@@ -6930,10 +6955,6 @@ msgstr "Merge with another device…"
 #: apps/desktop/src/renderer/project/ProjectExportDefaultsPage.tsx
 msgid "Mit diesen Vorgaben gibst du in der Übersicht alle Einsätze in einem Zug aus."
 msgstr "With these defaults you export all field sessions in one go from the overview."
-
-#: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
-msgid "Mit einem anderen Tag wandern von Hand eingetragene Uhrzeiten und die Notierzeiten im Tagebuch mit. Zeiten aus Dateien bleiben, wie sie sind."
-msgstr "With another day, times entered by hand and the noted times in the diary move along. Times from files stay as they are."
 
 #. Choice of the switch “Art des Eintrags” on the card of a diary entry
 #: apps/desktop/src/renderer/rooms/timeline/diary/diaryEntryKinds.ts
@@ -8861,11 +8882,6 @@ msgstr "Saving…"
 msgid "Spiel sie ab und schreib unten mit. Enter legt die Zeile an. Ihre Zeitmarke liegt kurz vor der Stelle, an der du zu tippen beginnst; die gestrichelte Linie in der Wellenform zeigt sie. Esc hält die Wiedergabe an und startet sie wieder. Wer spricht, tippst du vorweg: B1: und dann den Satz. Ein Doppelpunkt allein steht für niemanden, etwa bei einem Geräusch."
 msgstr "Play it and write along below. Enter creates the line. Its time mark lies just before the point where you begin to type; the dashed line in the waveform shows it. Esc pauses the playback and starts it again. Type who speaks in front: B1: and then the sentence. A colon alone stands for nobody, for a noise say."
 
-#. Heading in the help menu above the choice of the UI language
-#: apps/desktop/src/renderer/shell/HelpMenu.tsx
-msgid "Sprache"
-msgstr "Language"
-
 #. Read out when a speaker label typed in front of a new transcript line (“B1: ”) moved into the speaker field; {speaker}: the label
 #: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/useNewTranscriptLineTyping.ts
 msgid "Sprecher {speaker}"
@@ -9053,6 +9069,11 @@ msgstr "Table"
 msgid "Tagebuch"
 msgstr "Diary"
 
+#. Below the invitation of the empty room “Material”, before the link “Eintrag ohne Scan anlegen”
+#: apps/desktop/src/renderer/rooms/material/Empty.tsx
+msgid "Tagebuch nicht gescannt?"
+msgstr "Diary not scanned?"
+
 #. Session details: label of the field for how many minutes a diary entry reaches back
 #: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
 msgid "Tagebuch reicht zurück"
@@ -9221,7 +9242,6 @@ msgstr "Comparing audio tracks"
 msgid "Tonspuren werden verglichen."
 msgstr "Comparing the audio tracks."
 
-#: apps/desktop/src/renderer/project/NewSessionForm.tsx
 #: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
 msgid "Trag den Tag ein, an dem du im Feld warst."
 msgstr "Enter the day you were in the field."
@@ -9751,6 +9771,11 @@ msgstr "by hand"
 msgid "Von Hand eingetragen"
 msgstr "Entered by hand"
 
+#. Session details, below the date: the date was typed, not read from files
+#: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
+msgid "Von Hand eingetragen."
+msgstr "Entered by hand."
+
 #. Entry in a file's menu: the image stops being a further image of a page; {linkedFileLabel}: the page
 #: apps/desktop/src/renderer/rooms/material/FileMenu.tsx
 msgid "Von Seite {linkedFileLabel} lösen"
@@ -10143,10 +10168,12 @@ msgstr "Whisper JSON"
 
 #. Badge on a file whose pieces of time evidence contradict each other
 #. Filter mark above the list of decision points in the room “Zeitachse”, followed by a count
+#. Legend of the time axis: name of a shape, or the sentence that explains it
 #. Mark at the head of the sidebar of a contradiction between pieces of time evidence
 #: apps/desktop/src/renderer/rooms/material/FileRow.tsx
 #: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictInspector.tsx
 #: apps/desktop/src/renderer/rooms/timeline/decisions/decisionsTaskSearch.ts
+#: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
 msgid "Widerspruch"
 msgstr "Conflict"
 
@@ -10228,6 +10255,11 @@ msgstr "Redo"
 #: apps/desktop/src/renderer/shell/History.tsx
 msgid "Wiederholt: {stepLabel}"
 msgstr "Redone: {stepLabel}"
+
+#. Session details, below the date: the date will follow the collected files once one of them has a time
+#: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
+msgid "Wird aus dem Material gelesen, sobald eine Datei eine Uhrzeit hat."
+msgstr "Is read from the material as soon as a file has a time."
 
 #. Room “Ausgabe”, list of files, right column: what the next export does with the file
 #: apps/desktop/src/renderer/rooms/export/ExportFileList.tsx
@@ -10735,7 +10767,6 @@ msgid "Zuordnen"
 msgstr "Assign"
 
 #. Button in the list “Offen” when nothing is open: opens the room “Ausgabe”
-#: apps/desktop/src/renderer/project/CalendarSessionFacts.tsx
 #: apps/desktop/src/renderer/shell/OpenWorkSheet.tsx
 msgid "Zur Ausgabe"
 msgstr "Go to Export"
@@ -10779,7 +10810,6 @@ msgstr "Go to line"
 
 #. Link in the room “Vorschau” of a session without timed files: leads to the room “Zeitachse”
 #. Room “Ausgabe”, card of a session with nothing to export: link to the room “Zeitachse”
-#: apps/desktop/src/renderer/project/CalendarSessionFacts.tsx
 #: apps/desktop/src/renderer/rooms/export/status/NothingToExportCard.tsx
 #: apps/desktop/src/renderer/rooms/preview/PreviewMessage.tsx
 msgid "Zur Zeitachse"
@@ -10826,6 +10856,11 @@ msgstr "An additional audio track per device"
 #: apps/desktop/src/renderer/project/OriginalFolders.tsx
 msgid "Zustand"
 msgstr "State"
+
+#. Legend of the time axis: name of a shape, or the sentence that explains it
+#: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
+msgid "Zwei Zeitbelege nennen verschiedene Uhrzeiten. Steht unter „Zu entscheiden“."
+msgstr "Two pieces of time evidence give different times. Listed under “To decide”."
 
 #. Legend of the time axis: name of a shape, or the sentence that explains it
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
