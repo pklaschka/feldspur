@@ -177,6 +177,8 @@ Seitennavigation in „Projekt und Datensatz“ (Zuri, 13.12.2026).
   Liste in der `README.md` dort): welche Knöpfe und Bedienelemente es gibt, wo sie sitzen, was über, neben oder in
   was liegt, welche Navigation eine Seite hat, wie ein Ablauf Schritt für Schritt aussieht. Funktionssammlung,
   Bestandsliste und Szenarien sagen, _was_ da sein muss; die Attrappe sagt, _wie_ es aussieht und bedient wird.
+- **Ausnahmen stehen in `docs/redesign/entwurf/abweichungen.md`:** Dort hat Zuri in Stufe 8.5 jede bewusste Abweichung
+  einzeln entschieden, dort gilt die App. Kommt eine dazu oder fällt eine weg, die Datei im selben PR nachziehen.
 - **Nicht pixelgenau.** Größen, Abstände, Farben und Schrift kommen aus `styles/tokens.css`, auch wo die Attrappe
   andere Werte hat. Lieber ein gut passendes Token als Zeilen CSS für einen genauen Wert. Ergebnis soll sichtbar
   der Entwurf sein, keine andere App.
