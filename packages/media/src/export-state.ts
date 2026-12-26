@@ -9,9 +9,10 @@
  * The fingerprint is deliberately cautious: better “Veraltet” (outdated) once too often than showing an old export as
  * current.
  *
- * Context: the room “Ausgabe” (export) and the overview. `apps/desktop/src/main/export.ts` computes the fingerprint at
- * the start of an export (`getExportFingerprint`), afterwards stores it in the export state (`ExportRecord`) and later
- * compares with `compareExport`; `packages/media/src/methods-summary.ts` uses the same comparison for the overview.
+ * Context: the room “Ausgabe” (export) and the overview. `apps/desktop/src/main/session-export.ts` computes the
+ * fingerprint at the start of an export (`getExportFingerprint`), afterwards stores it in the export state
+ * (`ExportRecord`) and later compares with `compareExport`; `packages/media/src/methods-summary.ts` uses the same
+ * comparison for the overview.
  */
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";

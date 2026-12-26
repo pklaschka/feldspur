@@ -1,7 +1,7 @@
 /**
  * What the next export of a session into a folder does (`planSessionExport`): the same plan for the room “Ausgabe”
- * (`session-export-overview.ts`), for the export itself (`export.ts`) and for its share of an export of all sessions
- * (`project-export.ts`), so that what the room announces is what happens. Read-only.
+ * (`session-export-overview.ts`), for the export itself (`session-export.ts`) and for its share of an export of all
+ * sessions (`project-export.ts`), so that what the room announces is what happens. Read-only.
  */
 import type { ExportSettings, ProjectStore } from "@feldspur/core";
 import {

@@ -1,6 +1,6 @@
 /**
- * The steps of an export before anything is written (`exportSessionInRun` in `export.ts`): check the originals, then
- * measure missing volume levels. The findings of the check can end the export; a cancel ends either step with the
+ * The steps of an export before anything is written (`exportSessionInRun` in `session-export.ts`): check the originals,
+ * then measure missing volume levels. The findings of the check can end the export; a cancel ends either step with the
  * error of the signal.
  */
 import type { ProjectStore } from "@feldspur/core";

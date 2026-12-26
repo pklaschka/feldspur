@@ -30,7 +30,7 @@ vi.mock("electron", () => ({
   ipcMain: { on: () => {}, handle: () => {} },
   powerSaveBlocker: fakePowerSaveBlocker(),
 }));
-const { runSessionExport } = await import("../src/main/export.ts");
+const { runSessionExport } = await import("../src/main/session-export.ts");
 const { abortExport, getSessionExportOutcome } = await import("../src/main/export-run.ts");
 const { getOneTimeExportFolder, setOneTimeExportFolder } = await import("../src/main/one-time-export-folder.ts");
 const { setWindow } = await import("../src/main/state.ts");

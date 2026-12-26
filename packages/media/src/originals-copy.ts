@@ -10,8 +10,8 @@
  * `verifyFolder` checks an export folder against its `manifest-sha256.txt`: what is missing, what has changed, what has
  * been added. It needs no project and works with any folder Feldspur exported.
  *
- * Context: `exportSession` (`export.ts`) plans and copies, `apps/desktop/src/main/export.ts` passes the choice through,
- * the check is run by `apps/desktop/src/main/export-folder-check-run.ts`.
+ * Context: `exportSession` (`export.ts`) plans and copies, `apps/desktop/src/main/session-export.ts` passes the choice
+ * through, the check is run by `apps/desktop/src/main/export-folder-check-run.ts`.
  */
 import { createReadStream, createWriteStream, existsSync } from "node:fs";
 import { mkdir, readdir, readFile, rm, stat } from "node:fs/promises";

@@ -1,7 +1,7 @@
 /**
  * Where exports are written: the project's export folder and how it stands, the folder of a session's export inside
- * it, and the montage caches. Used by the export of a session (`export.ts`), of all sessions (`project-export.ts`) and
- * what the UI shows before one (`session-export-overview.ts`, `project-export-overview.ts`).
+ * it, and the montage caches. Used by the export of a session (`session-export.ts`), of all sessions
+ * (`project-export.ts`) and what the UI shows before one (`session-export-overview.ts`, `project-export-overview.ts`).
  */
 import { accessSync, constants, existsSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";

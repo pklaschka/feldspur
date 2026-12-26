@@ -2,7 +2,7 @@
  * How much space an export of a session lacks that stopped for it, for the card that offers remedies (“Platz
  * geschaffen, erneut versuchen”, a smaller video).
  *
- * Context: `exportSessionInRun` (`export.ts`) asks once an export failed.
+ * Context: `exportSessionInRun` (`session-export.ts`) asks once an export failed.
  */
 import { join } from "node:path";
 import type { ExportSettings, ProjectStore } from "@feldspur/core";

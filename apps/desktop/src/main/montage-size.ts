@@ -5,8 +5,9 @@
  * costs compared with another one depends on the encoder and on the material. The sound has a fixed bit rate and is not
  * part of the factor.
  *
- * Context: `session-export-overview.ts` shows the estimate in the room “Ausgabe” (`estimateMontageSize`), `export.ts`
- * learns after each export that rendered a video (`learnMontageSize`). The base estimate comes from `packages/media`.
+ * Context: `session-export-overview.ts` shows the estimate in the room “Ausgabe” (`estimateMontageSize`),
+ * `session-export.ts` learns after each export that rendered a video (`learnMontageSize`). The base estimate comes from
+ * `packages/media`.
  */
 import { statSync } from "node:fs";
 import {

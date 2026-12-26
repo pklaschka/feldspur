@@ -26,7 +26,7 @@ vi.mock("electron", () => ({
 vi.mock("../src/main/project-export-defaults.ts", () => ({
   getProjectExportDefaults: () => project.projectExportDefaults,
 }));
-const { runSessionExport } = await import("../src/main/export.ts");
+const { runSessionExport } = await import("../src/main/session-export.ts");
 const { getMontageIdChange, getSessionExportability, getSessionExportOverview } =
   await import("../src/main/session-export-overview.ts");
 const { getProjectExportOverview } = await import("../src/main/project-export-overview.ts");

@@ -1,8 +1,8 @@
 /**
  * The folder the next export of a session goes into this one time (“Einmalig in anderen Ordner ausgeben…”), instead of
  * the project's export folder. Nothing starts when it is chosen: the room “Ausgabe” first shows what the export would
- * do there (`session-export-overview.ts`). It holds until a finished export has used it up (`export.ts`), the person
- * goes back to the export folder, or the project closes; it is never stored in the project file.
+ * do there (`session-export-overview.ts`). It holds until a finished export has used it up (`session-export.ts`), the
+ * person goes back to the export folder, or the project closes; it is never stored in the project file.
  *
  * “Alle Einsätze ausgeben” does not know it and writes into the export folder. Meanwhile, and as long as the room says
  * how that stopped, the folder is set aside: the room is about the folder that is written.

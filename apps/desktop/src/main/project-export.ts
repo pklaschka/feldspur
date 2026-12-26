@@ -1,9 +1,9 @@
 /**
  * “Alle Einsätze ausgeben” (export all sessions) in the overview (issue #209): export the chosen sessions one after
  * another into the export folder, one subfolder per session, exactly as the export of a single session does
- * (`exportSessionInRun` in `export.ts`), all of it as one running export (`export-run.ts`). On top, a LIESMICH (readme)
- * is written with the tables across all sessions, the field calendar and the list of folders, and on request also the
- * metadata (RO-Crate) for the whole project (`project-export-folder.ts`).
+ * (`exportSessionInRun` in `session-export.ts`), all of it as one running export (`export-run.ts`). On top, a LIESMICH
+ * (readme) is written with the tables across all sessions, the field calendar and the list of folders, and on request
+ * also the metadata (RO-Crate) for the whole project (`project-export-folder.ts`).
  *
  * Two rules keep the folder honest:
  * - A session whose export in the folder already matches the current state and settings is not exported again.
@@ -29,7 +29,7 @@ import type {
   ProjectExportSessionOutcome,
   SessionExportOutcome,
 } from "../shared/api.ts";
-import { exportSessionInRun } from "./export.ts";
+import { exportSessionInRun } from "./session-export.ts";
 import { findPathToFix } from "./export-path-to-fix.ts";
 import { setAsideOneTimeExportFolders } from "./one-time-export-folder.ts";
 import type { ExportRunStretch } from "./export-progress.ts";

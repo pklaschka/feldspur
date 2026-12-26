@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { ProjectExportDefaults, type ProjectStore } from "@feldspur/core";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { IPC, type IpcReply, type SessionExportOutcome } from "../src/shared/api.ts";
-import type { SessionExportJob } from "../src/main/export.ts";
+import type { SessionExportJob } from "../src/main/session-export.ts";
 
 const electron = vi.hoisted(() => ({
   handlers: new Map<string, (...args: unknown[]) => unknown>(),
@@ -38,7 +38,7 @@ vi.mock("electron", () => ({
   powerSaveBlocker: {},
 }));
 vi.mock("../src/main/native-texts.ts", () => ({ getNativeText: (key: string) => key }));
-vi.mock("../src/main/export.ts", () => ({ runSessionExport: work.runSessionExport }));
+vi.mock("../src/main/session-export.ts", () => ({ runSessionExport: work.runSessionExport }));
 vi.mock("../src/main/project-export.ts", () => ({
   runProjectExport: work.runProjectExport,
   findProjectReadmePath: () => null,

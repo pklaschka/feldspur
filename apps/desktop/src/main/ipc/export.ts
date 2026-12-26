@@ -5,7 +5,7 @@
  * Counterparts in the UI (`apps/desktop/src/renderer/`): the rooms “Ausgabe” (`rooms/export/`) and “Vorschau”
  * (`rooms/preview/`), “Alle Einsätze ausgeben” and the defaults (`project/ProjectExport….tsx`). The export is not an
  * undo step: it does not change research data, only the record of the last export; a change of the defaults is one. The
- * export's work is in `../export.ts`.
+ * export's work is in `../session-export.ts`.
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -23,7 +23,7 @@ import {
   type SessionExportOutcome,
 } from "../../shared/api.ts";
 import { getProjectExportDefaults, setProjectExportDefaults } from "../project-export-defaults.ts";
-import { runSessionExport } from "../export.ts";
+import { runSessionExport } from "../session-export.ts";
 import {
   abortExport,
   forgetSessionExportOutcome,

@@ -1,6 +1,6 @@
 /**
- * What an export that filled up the drive says is missing (`apps/desktop/src/main/export.ts`), although the check
- * beforehand had found enough. The export itself and the free space are made up; the recording is real and needs
+ * What an export that filled up the drive says is missing (`apps/desktop/src/main/session-export.ts`), although the
+ * check beforehand had found enough. The export itself and the free space are made up; the recording is real and needs
  * ffmpeg, otherwise skipped.
  */
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
@@ -33,7 +33,7 @@ vi.mock("@feldspur/media", async (importOriginal) => {
   };
   return { ...media, exportSession };
 });
-const { runSessionExport } = await import("../src/main/export.ts");
+const { runSessionExport } = await import("../src/main/session-export.ts");
 const { setWindow } = await import("../src/main/state.ts");
 
 describe.skipIf(!hasFFmpeg())("an export that filled up the drive", () => {

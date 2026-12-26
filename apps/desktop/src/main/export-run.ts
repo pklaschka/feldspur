@@ -1,8 +1,8 @@
 /**
  * The export that runs, of one session or of all, as the UI gets to know it, and how the last ones ended. The main
- * process holds both, like the check of originals (`file-check-run.ts`): `export.ts` and `project-export.ts` run their
- * work through `trackExportRun`, every change is said in full to the main window (`IPC.exportRun`), whichever window
- * page asked for the export, and a page that was reloaded can ask for the run and for how it ended.
+ * process holds both, like the check of originals (`file-check-run.ts`): `session-export.ts` and `project-export.ts`
+ * run their work through `trackExportRun`, every change is said in full to the main window (`IPC.exportRun`), whichever
+ * window page asked for the export, and a page that was reloaded can ask for the run and for how it ended.
  *
  * At most one runs at a time: ffmpeg and the overlays need the whole machine. Between two sessions of “Alle Einsätze
  * ausgeben” (export all sessions) it is still the same run, so nothing can come in between.

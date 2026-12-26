@@ -8,7 +8,7 @@ Einstieg: `src/index.ts`; was auch die Oberfläche braucht, hat eigene Einstiege
 ## Wie eine Ausgabe entsteht
 
 `exportSession` (`src/export.ts`) schreibt den Ordner eines Einsatzes. Welcher Ordner das ist und mit welchen
-Vorgaben, entscheidet die App (`apps/desktop/src/main/export.ts`).
+Vorgaben, entscheidet die App (`apps/desktop/src/main/session-export.ts`).
 
 1. **Plan** (`export-settings.ts`, `export-plan.ts`, `export-folder-plan.ts`, `export-names.ts`): was die Vorgaben
    bedeuten, welche Dateien entstehen und unter welchen Namen. Der Raum „Ausgabe“ zeigt denselben Plan vorher an.

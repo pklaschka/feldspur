@@ -1,6 +1,7 @@
 /**
- * “Ausgeben” (export) step, again into the same folder (`apps/desktop/src/main/export.ts`): old files are cleaned up,
- * the checksum list is correct, and two sessions do not get in each other's way. Needs ffmpeg, otherwise skipped.
+ * “Ausgeben” (export) step, again into the same folder (`apps/desktop/src/main/session-export.ts`): old files are
+ * cleaned up, the checksum list is correct, and two sessions do not get in each other's way. Needs ffmpeg, otherwise
+ * skipped.
  */
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -22,7 +23,7 @@ vi.mock("electron", () => ({
   powerSaveBlocker: fakePowerSaveBlocker(),
   shell: { showItemInFolder: () => {} },
 }));
-const { runSessionExport } = await import("../src/main/export.ts");
+const { runSessionExport } = await import("../src/main/session-export.ts");
 const { showAllowedPathInFolder } = await import("../src/main/paths-to-show.ts");
 const { abortExport } = await import("../src/main/export-run.ts");
 const { setWindow } = await import("../src/main/state.ts");

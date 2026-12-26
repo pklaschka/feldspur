@@ -1,9 +1,9 @@
 /**
  * The export folder as the shared folder of all sessions: its top with the LIESMICH (readme) across all sessions, the
  * metadata (RO-Crate) and, with the originals, the copy of the project file. An export of all sessions
- * (`project-export.ts`) writes this top; the export of a single session (`export.ts`) into the same folder keeps it
- * honest: it never creates one, but renews the one that is there, or takes it away when it no longer holds. The session
- * folders themselves are written by `export.ts`.
+ * (`project-export.ts`) writes this top; the export of a single session (`session-export.ts`) into the same folder
+ * keeps it honest: it never creates one, but renews the one that is there, or takes it away when it no longer holds.
+ * The session folders themselves are written by `session-export.ts`.
  *
  * The person chose this folder, so other things may lie in it. Feldspur recognises its own top by the LIESMICH and
  * touches nothing that the LIESMICH does not speak for.

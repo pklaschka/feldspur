@@ -7,7 +7,7 @@
  * - As CSV: one row per changed field, like the companion log (= „Begleitprotokoll“) with semicolons and a BOM, so that
  *   Excel and LibreOffice read umlauts correctly. Two users: “Änderungsprotokoll speichern” (save change log) for the
  *   whole project (`ipc/project.ts`) and the file `…_Aenderungsprotokoll.csv` in a session's export folder
- *   (`export.ts`).
+ *   (`session-export.ts`).
  *
  * Both use the German names of `apps/desktop/src/shared/changelog.ts`; the UI writes its own in its language. The
  * search therefore finds the German names of areas, fields and kinds of change, and the labels steps were recorded

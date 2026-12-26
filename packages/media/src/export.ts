@@ -2,8 +2,8 @@
  * Export: session transcript (.docx), document variables (.xlsx), companion log (.csv) and montage video into one
  * folder.
  *
- * Context: last step of the app. The UI triggers the export via IPC; `apps/desktop/src/main/export.ts` chooses folder
- * and settings and calls `exportSession`. This file runs an export from start to end; its parts:
+ * Context: last step of the app. The UI triggers the export via IPC; `apps/desktop/src/main/session-export.ts` chooses
+ * folder and settings and calls `exportSession`. This file runs an export from start to end; its parts:
  *
  * - `export-options.ts`: what is asked for and what comes back
  * - `export-plan.ts`, `export-folder-plan.ts`, `export-names.ts`: which files, under which names, in which order
