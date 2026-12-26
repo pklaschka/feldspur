@@ -237,9 +237,9 @@ export function useTitle(title: string, onShown: () => void) {
   useEffect(() => reportShown(), []);
 }
 `,
-      // Reported: `signal`, `rows`, `kind` in props, `state` in the parameter and the export `Settings`. Allowed: a
-      // qualified name, a name read beside its owner (`device.name`), the field that tells the cases of a union apart,
-      // also where it picks one of them, and a reason above.
+      // Reported: `signal`, `kind` and `rows` in props, `state` in the parameter and the export `Settings`. Allowed: a
+      // qualified name, a name read beside its owner (`device.name`, `device.rows`), the field that tells the cases of a
+      // union apart, also where it picks one of them, and a reason above.
       "ui/generic.ts": `/** Doc. */
 export interface Device {
   name: string;
@@ -257,6 +257,7 @@ export const showMaterial = <Kind extends string>(props: { material: Extract<Mat
 export interface DeviceProps {
   kind: string;
   deviceKind: string;
+  rows: string[];
 }
 /** Doc. */
 export const describeDevice = ({ state }: { state: string }) => state;

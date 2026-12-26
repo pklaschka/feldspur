@@ -133,8 +133,7 @@ export function getBackupFileName(
 
 // Part of the name after the project name; the optional number after the time distinguishes backups from the same
 // second.
-const BACKUP_NAME_AFTER_PROJECT_PATTERN =
-  /^_(\d{4})-(\d\d)-(\d\d)_(\d\d)-(\d\d)-(\d\d)(?:-(\d+))?_([A-Za-z-]+)\.feldspur$/;
+const BACKUP_NAME_SUFFIX_PATTERN = /^_(\d{4})-(\d\d)-(\d\d)_(\d\d)-(\d\d)-(\d\d)(?:-(\d+))?_([A-Za-z-]+)\.feldspur$/;
 
 /** Files in a folder as `[folder, name]`; none if it does not exist. */
 function getFilesIn(folder: string): [string, string][] {
@@ -151,7 +150,7 @@ export function getBackups(projectPath: string): BackupInfo[] {
   const out: (BackupInfo & { seq: number })[] = [];
   for (const [folder, fileName] of getBackupFolders(projectPath).flatMap(getFilesIn)) {
     if (!fileName.startsWith(prefix)) continue;
-    const match = BACKUP_NAME_AFTER_PROJECT_PATTERN.exec(fileName.slice(prefix.length - 1));
+    const match = BACKUP_NAME_SUFFIX_PATTERN.exec(fileName.slice(prefix.length - 1));
     const kind = match && KIND_OF_NAME.get(match[8]!);
     if (!match || !kind) continue;
     const [, year, month, day, hour, minute, second, sequence] = match;

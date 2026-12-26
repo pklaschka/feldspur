@@ -27,7 +27,7 @@ afterEach(closeApps);
 
 type CommandEntry = Extract<MenuEntry, { kind: "command" }>;
 const getCommands = (menus: AppMenu[]) =>
-  menus.flatMap((menu) => menu.menuEntries).filter((entry): entry is CommandEntry => entry.kind === "command");
+  menus.flatMap((menu) => menu.entries).filter((entry): entry is CommandEntry => entry.kind === "command");
 const findEntry = (menus: AppMenu[], id: string) => getCommands(menus).find((item) => item.id === id);
 
 describe("key notation of the menu", () => {
@@ -68,7 +68,7 @@ describe("menus built from the commands", () => {
     ]);
     // On the Mac “Über Feldspur” (about) belongs to the app's menu, elsewhere to the help menu
     const getRoles = (menu: AppMenu | undefined) =>
-      menu?.menuEntries.flatMap((item) => (item.kind === "role" ? [item.role] : []));
+      menu?.entries.flatMap((item) => (item.kind === "role" ? [item.role] : []));
     expect(getRoles(mac[0])).toContain("about");
     expect(getRoles(mac.at(-1))).not.toContain("about");
     expect(getRoles(getAppMenus(i18n, "windows", new Set()).at(-1))).toContain("about");

@@ -146,10 +146,10 @@ function WaveformWindowDurationChoice() {
         size="sm"
         label={label}
         value={String(waveformWindowDurationMs)}
-        onChange={(chosenWindowDurationText) =>
+        onChange={(chosenWindowDurationMsString) =>
           transcriptionSettings.send({
             type: "setWaveformWindowDuration",
-            waveformWindowDurationMs: Number(chosenWindowDurationText),
+            waveformWindowDurationMs: Number(chosenWindowDurationMsString),
           })
         }
         choices={WAVEFORM_WINDOW_DURATIONS_MS.map((offeredWindowDurationMs) => ({

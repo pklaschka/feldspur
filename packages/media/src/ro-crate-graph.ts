@@ -4,7 +4,7 @@
  * under construction with its head, and the software that made it.
  */
 
-import { findLicenseDescription, type DatasetContributor, type DatasetPerson } from "./dataset.ts";
+import { findLicenseDescription, type DatasetContributor, type DatasetLicense, type DatasetPerson } from "./dataset.ts";
 
 /** Feldspur's project page, the `url` in CITATION.cff. RO-Crate requires a `url` even if the identifier is a DOI. */
 const SOFTWARE_PAGE_URL = "https://purl.archive.org/feldspur";
@@ -184,14 +184,14 @@ export function addCrateHead(add: (node: Node) => unknown, metadataFileName: str
  */
 export function addLicenseNode(
   add: (node: Node) => NodeRef,
-  license: { licenseName: string; url: string | null } | null,
+  license: DatasetLicense | null,
 ): NodeRef | typeof NO_LICENSE {
   if (!license) return NO_LICENSE;
   const description = findLicenseDescription(license.url);
   return add({
     "@id": license.url ?? "#lizenz",
     "@type": "CreativeWork",
-    name: license.licenseName,
+    name: license.name,
     ...(description ? { description } : {}),
   });
 }

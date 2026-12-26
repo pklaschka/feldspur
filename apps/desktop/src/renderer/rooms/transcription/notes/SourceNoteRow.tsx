@@ -7,7 +7,7 @@ import { announce, Checkbox } from "../../../ui/index.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { RecordingPointTime } from "../RecordingPointTime.tsx";
 import { transcription } from "../store.ts";
-import { formatSourceNoteRangeEnds, type SourceNoteRange } from "./sourceNoteRange.ts";
+import { formatSourceNoteRange, type SourceNoteRange } from "./sourceNoteRange.ts";
 import styles from "./SourceNoteRow.module.css";
 
 /** Properties of `SourceNoteRow`. */
@@ -106,7 +106,7 @@ function SourceNoteContent({ sourceNote, source, player, takesFocus, onEdit }: S
 /** The range of a note as its row writes it: “10:47 – 10:52”, or “10:47” for a single point. */
 function SourceNoteRangeText(props: { source: SourceView; sourceNoteRange: SourceNoteRange }) {
   const { source } = props;
-  const { from: fromText, to: toText } = formatSourceNoteRangeEnds(source, props.sourceNoteRange);
+  const { from: fromText, to: toText } = formatSourceNoteRange(source, props.sourceNoteRange);
   if (fromText === null) return null;
   if (toText === null) return <RecordingPointTime source={source}>{fromText}</RecordingPointTime>;
   return (

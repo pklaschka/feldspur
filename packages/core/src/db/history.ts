@@ -86,7 +86,7 @@ export interface HistoryState {
 /** A row the last step changed, with its columns (before or after, whichever exists). */
 export interface TouchedRow {
   table: string;
-  columnValues: Record<string, unknown>;
+  row: Record<string, unknown>;
 }
 
 // Quote a name as an SQL identifier, or a text as an SQL string literal, safely.
@@ -488,7 +488,7 @@ export class History {
         else this.sqlite.exec(getGroupSql(group));
         for (const statement of group) {
           const row = rowBefore ?? findRow(statement);
-          if (row) touched.push({ table: statement.table, columnValues: row });
+          if (row) touched.push({ table: statement.table, row });
         }
       }
       // Executed backwards: reverse, so the order of the original action applies.

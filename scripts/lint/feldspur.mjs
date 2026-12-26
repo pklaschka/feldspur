@@ -1161,18 +1161,24 @@ const QUANTITY_NAME =
 const GENERIC_NAMES = new Set(
   [
     ["kinds", "types", "mode", "step"],
-    ["signal", "event", "handler", "callback", "options", "settings", "setting", "config", "params", "props"],
-    ["number", "numbers", "values", "data", "info", "result", "results", "item", "items", "list"],
-    ["entry", "entries", "record", "records", "row", "rows", "line", "lines", "page", "pages", "point", "points"],
+    ["signal", "event", "handler", "callback", "options", "settings", "setting", "config", "props"],
+    ["number", "numbers", "data", "info", "result", "results", "list"],
+    ["page", "pages", "point", "points"],
     ["part", "parts", "view", "views", "range", "ranges", "offset", "position", "input", "output", "target"],
   ].flat(),
 );
 
 /**
- * Names that are clear beside their owner (`device.name`, `exportFile.state`) but not once they stand alone. Reported
- * only in types whose fields are taken apart where they are used: props, options, parameters.
+ * Names that are clear beside their owner (`device.name`, `exportFile.state`, `sessionTranscript.entries`) but not once
+ * they stand alone. Reported in types whose fields are taken apart where they are used (props, options, parameters) and
+ * at the top level of a file.
  */
-const GENERIC_NAMES_WITHOUT_OWNER = new Set(["kind", "type", "name", "status", "state"]);
+const GENERIC_NAMES_WITHOUT_OWNER = new Set(
+  [
+    ["kind", "type", "name", "status", "state", "params", "values", "item", "items"],
+    ["entry", "entries", "record", "records", "row", "rows", "line", "lines"],
+  ].flat(),
+);
 const TAKEN_APART = /(Props|Options|Params|Input)$/;
 
 /** Lingui macros in which text may appear. */

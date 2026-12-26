@@ -439,7 +439,7 @@ describe("treating an image as a diary page or a photo", () => {
     expect(() => setSourceKind(store, photo.id, "photo")).toThrow(
       expect.objectContaining({
         code: "main/page-images.hasDiaryEntries",
-        errorParams: expect.objectContaining({ count: 1 }),
+        params: expect.objectContaining({ count: 1 }),
       }),
     );
 

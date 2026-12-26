@@ -120,7 +120,7 @@ describe("a device's head", () => {
     const tally = getDeviceTally(phone);
 
     // Then
-    expect(tally.sourceKindCounts).toEqual([
+    expect(tally.fileCounts).toEqual([
       { kind: "video", count: 1 },
       { kind: "photo", count: 5 },
     ]);

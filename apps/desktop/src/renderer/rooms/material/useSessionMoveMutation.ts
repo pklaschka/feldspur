@@ -8,7 +8,7 @@ import { setProject, setSessionView, invalidateOtherSessionViews, usePlatform } 
 /** What to move, and where to: a session id, or `{ newTitle }` for a new session. */
 interface SessionMoveRequest {
   sourceIds: readonly string[];
-  targetSession: string | { newTitle: string };
+  sessionMoveTarget: string | { newTitle: string };
 }
 
 /**
@@ -23,7 +23,7 @@ export function useSessionMoveMutation(sessionId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (request: SessionMoveRequest) =>
-      platform.moveSourcesToSession([...request.sourceIds], request.targetSession),
+      platform.moveSourcesToSession([...request.sourceIds], request.sessionMoveTarget),
     onSuccess: (reply) => {
       setProject(queryClient, reply.project);
       setSessionView(queryClient, sessionId, reply.sessionView);

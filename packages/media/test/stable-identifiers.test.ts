@@ -100,7 +100,7 @@ describe("identifiers that leave the app", () => {
     // diary entry appears with its frame.
     expect(sessionTranscript.resolvedTimeline.placements.get("audio-2")?.basis.kind).toBe("follows");
     expect(
-      sessionTranscript.sessionTranscriptEntries.flatMap((entry) => entry.images.map((image) => image.diaryEntryFrame)),
+      sessionTranscript.entries.flatMap((entry) => entry.images.map((image) => image.diaryEntryFrame)),
     ).toContainEqual(expect.objectContaining({ x: 0.1, y: 0.2 }));
     expect(sessionTranscript.header.montageId).toBe("FS-7UWC-EXRN-KU5Z");
   });

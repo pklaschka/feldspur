@@ -134,7 +134,7 @@ describe("backups", () => {
       code: "main/ipc/backups.copyPathTaken",
       origin: "main/ipc/backups",
       kind: "input",
-      errorParams: { path: "/Anderswo/Zoo alt.feldspur" },
+      params: { path: "/Anderswo/Zoo alt.feldspur" },
     });
     const openBackupCopy = vi.fn(() => Promise.reject(copyPathTaken));
     await openPage({ chooseBackupCopyPath, openBackupCopy });
@@ -203,7 +203,7 @@ describe("backups", () => {
           code: "main/backup.autoBackupFailed",
           origin: "main/backup",
           kind: "outside" as const,
-          errorParams: {},
+          params: {},
           message: "x",
         },
       }),

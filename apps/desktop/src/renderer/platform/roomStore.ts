@@ -11,8 +11,8 @@
  * material.send({ type: "select", id });
  * ```
  *
- * `applyMaterialEvent` may change the state like a draft (Immer) or return a new one. Reading goes through selectors,
- * pure functions with their own test in one file per room.
+ * The transition of a room may change the state like a draft (Immer) or return a new one. Reading goes through
+ * selectors, pure functions with their own test in one file per room.
  */
 import { produce, type Draft } from "immer";
 import { useStore } from "zustand";

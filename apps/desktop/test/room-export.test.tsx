@@ -246,7 +246,7 @@ describe("what a failed export offers", () => {
     code,
     origin: code.split(".")[0]!,
     kind: "outside" as const,
-    errorParams: params,
+    params,
     message: code,
   });
 
@@ -401,8 +401,8 @@ describe("the room against the main process", () => {
   it("says that the time at the montage video is a place in the field day", async () => {
     // Given: the video is rendered up to 11:09 of the session
     const montagePosition = {
-      segmentNumber: 230,
-      segmentCount: 631,
+      renderSegmentNumber: 230,
+      renderSegmentCount: 631,
       plainDateTimeMs: Date.UTC(2026, 8, 14, 11, 9),
       endPlainDateTimeMs: Date.UTC(2026, 8, 14, 13, 45),
     };
@@ -432,7 +432,7 @@ describe("the room against the main process", () => {
     await openRoom({
       sessionExportOutcome: {
         outcomeKind: "failed",
-        error: { code: "media/somewhere.unknown", origin: "media", kind: "bug", errorParams: {}, message: "" },
+        error: { code: "media/somewhere.unknown", origin: "media", kind: "bug", params: {}, message: "" },
         exportFiles: [],
         targetExportFolder: "/Volumes/Feld/Ausgabe",
         missingBytes: null,
@@ -453,7 +453,7 @@ describe("the room against the main process", () => {
           code: "media/export.exportFolderMissing",
           origin: "media/export",
           kind: "missing",
-          errorParams: { folder: "/Volumes/Feld/Ausgabe" },
+          params: { folder: "/Volumes/Feld/Ausgabe" },
           message: "",
         },
         exportFiles: [],
@@ -493,7 +493,7 @@ describe("the room against the main process", () => {
             code: "media/export.notEnoughSpace",
             origin: "media/export",
             kind: "outside",
-            errorParams: { missingBytes: 1.2e9, forWhat: "montageVideo" },
+            params: { missingBytes: 1.2e9, forWhat: "montageVideo" },
             message: "",
           },
           exportFiles: [],
@@ -525,7 +525,7 @@ describe("the room against the main process", () => {
         code: "media/export.notEnoughSpace",
         origin: "media/export",
         kind: "outside",
-        errorParams: { missingBytes: 1.2e9, forWhat: "workFolder" },
+        params: { missingBytes: 1.2e9, forWhat: "workFolder" },
         message: "",
       },
       exportFiles: [],

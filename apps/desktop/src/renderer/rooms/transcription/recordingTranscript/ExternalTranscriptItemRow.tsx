@@ -112,7 +112,7 @@ function ExternalTranscriptItemCells(props: {
 }) {
   return (
     <>
-      {/* plain: the first column of the row; the `<time>` stands in it while the point is a time of day */}
+      {/* plain: only the column; `props.time` brings its own `<time>` if it is a time of day */}
       <span className={styles.time}>{props.time}</span>
       <b className={styles.label} data-kind={props.sourceKind}>
         {props.label}

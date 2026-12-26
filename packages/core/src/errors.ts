@@ -3,9 +3,9 @@
  *
  * An error carries two separate things:
  *
- * - For people using the app: a fixed code (`code`) and its values (`errorParams`). The UI looks up the sentence
- *   someone reads under the code in its catalog (`apps/desktop/src/renderer/errors/`), in the UI language. The error
- *   itself holds no sentence for people using the app.
+ * - For people using the app: a fixed code (`code`) and its values (`params`). The UI looks up the sentence someone
+ *   reads under the code in its catalog (`apps/desktop/src/renderer/errors/`), in the UI language. The error itself
+ *   holds no sentence for people using the app.
  * - For development: `message` (code, values, an addition if needed), `origin` (the module that registered the error),
  *   `cause` and the stack. That goes into the log and into the “Einzelheiten” (details) of the message.
  *
@@ -73,7 +73,7 @@ export interface WireError {
   code: string;
   origin: string;
   kind: ErrorKind;
-  errorParams: ErrorParams;
+  params: ErrorParams;
   /** Text for development. */
   message: string;
   stack?: string | undefined;
@@ -89,7 +89,7 @@ interface FeldspurErrorInit {
   code: string;
   origin: string;
   kind: ErrorKind;
-  errorParams?: ErrorParams | undefined;
+  params?: ErrorParams | undefined;
   /** Addition for development, after code and values. */
   detail?: string | undefined;
   cause?: unknown;
@@ -105,7 +105,7 @@ export class FeldspurError extends Error {
   /** Module that registered the error, such as `core/db` or `main/session`. */
   readonly origin: string;
   readonly kind: ErrorKind;
-  readonly errorParams: ErrorParams;
+  readonly params: ErrorParams;
   /** Addition for development, such as the first lines of ffmpeg's error output. */
   readonly detail: string | undefined;
   /** IPC channel, if the error came from the main process. */
@@ -123,7 +123,7 @@ export class FeldspurError extends Error {
     this.code = init.code;
     this.origin = init.origin;
     this.kind = init.kind;
-    this.errorParams = init.errorParams ?? {};
+    this.params = init.params ?? {};
     this.detail = init.detail;
     this.channel = init.channel;
     this.errors = init.errors ?? [];
@@ -137,7 +137,7 @@ export class FeldspurError extends Error {
 }
 
 function formatDevMessage(init: FeldspurErrorInit): string {
-  const params = init.errorParams && Object.keys(init.errorParams).length ? ` ${JSON.stringify(init.errorParams)}` : "";
+  const params = init.params && Object.keys(init.params).length ? ` ${JSON.stringify(init.params)}` : "";
   const errors = init.errors?.length ? ` [${init.errors.length} Einzelfehler]` : "";
   return `${init.code}${params}${errors}${init.detail ? `: ${init.detail}` : ""}`;
 }
@@ -212,7 +212,7 @@ export interface ThrowOptions {
 export interface ErrorDef<P extends ErrorParams = ErrorParams> {
   readonly kind: ErrorKind;
   /** Carries only the type of the values; empty at runtime. */
-  readonly errorParams?: P;
+  readonly params?: P;
 }
 
 const defineError =
@@ -260,7 +260,7 @@ export function defineErrors<const O extends string, const D extends Record<stri
         code,
         origin,
         kind,
-        errorParams: params,
+        params,
         detail: options?.detail,
         cause: options?.cause,
         errors: options?.errors?.map((nestedError) => toFeldspurError(nestedError, origin)),
@@ -305,7 +305,7 @@ export function toWire(error: FeldspurError, channel?: string): WireError {
     code: error.code,
     origin: error.origin,
     kind: error.kind,
-    errorParams: error.errorParams,
+    params: error.params,
     message: error.message,
     stack: error.stack,
     cause: error.causeChain,
@@ -320,7 +320,7 @@ export function restoreFromWire(wireError: WireError): FeldspurError {
     code: wireError.code,
     origin: wireError.origin,
     kind: wireError.kind,
-    errorParams: wireError.errorParams,
+    params: wireError.params,
     channel: wireError.channel,
     errors: wireError.errors?.map(restoreFromWire),
   });

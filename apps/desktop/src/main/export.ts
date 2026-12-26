@@ -71,7 +71,10 @@ interface SessionExportOptions {
   software?: string;
   /** Feldspur with version and address for the metadata (RO-Crate). */
   softwareRef?: { version: string; url: string };
-  /** What `exportSettings` holds only for this export, for an outcome that offers to try again. */
+  /**
+   * The settings that differ from the project's defaults for this export only; the outcome carries them so that trying
+   * again uses them.
+   */
   overrides?: SessionExportOverrides;
   /** Deliberately skip findings of the check (missing required files still stop the export). */
   acceptOriginals?: boolean;

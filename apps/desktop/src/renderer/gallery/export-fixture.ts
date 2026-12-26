@@ -125,8 +125,8 @@ export const EXPORT_RUN: ExportRun = {
     total: 46,
     exportFiles: createExportFiles(3, "active"),
     montagePosition: {
-      segmentNumber: 14,
-      segmentCount: 46,
+      renderSegmentNumber: 14,
+      renderSegmentCount: 46,
       plainDateTimeMs: getSessionPlainDateTimeMs(10, 41),
       endPlainDateTimeMs: getSessionPlainDateTimeMs(13, 45),
     },
@@ -138,11 +138,11 @@ export const EXPORT_RUN: ExportRun = {
 };
 
 /** An error as the main process reports it in an outcome. */
-export const createWireError = (code: string, params: WireError["errorParams"]): WireError => ({
+export const createWireError = (code: string, params: WireError["params"]): WireError => ({
   code,
   origin: code.split(".")[0]!,
   kind: "outside",
-  errorParams: params,
+  params,
   message: `${code} ${JSON.stringify(params)}`,
 });
 

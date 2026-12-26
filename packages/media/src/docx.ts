@@ -221,8 +221,8 @@ function formatContextCount(count: number | undefined): string {
 }
 
 /** Section on how the time marks are to be read; nothing without a line, since there is no time mark then. */
-function toTimeMarkGuideSection({ sessionTranscriptEntries }: SessionTranscript, options: DocxOptions): Paragraph[] {
-  if (!sessionTranscriptEntries.length) return [];
+function toTimeMarkGuideSection({ entries }: SessionTranscript, options: DocxOptions): Paragraph[] {
+  if (!entries.length) return [];
   return [
     new Paragraph({ text: "So sind die Zeitmarken zu lesen", heading: HeadingLevel.HEADING_2 }),
     ...getTimeMarkGuide(options.isMontageVideoIncluded).map((text) => new Paragraph({ text })),
@@ -278,7 +278,7 @@ export async function createSessionTranscriptDocx(
           new Paragraph({ text: "" }),
           ...toTimeMarkGuideSection(sessionTranscript, options),
           ...toContextSection(sessionTranscript, options, width),
-          ...toChronologySection(sessionTranscript.sessionTranscriptEntries, options, width),
+          ...toChronologySection(sessionTranscript.entries, options, width),
         ],
       },
     ],

@@ -34,13 +34,13 @@ describe("Space check", () => {
   `("adds up what goes onto the same drive ($external, $system)", async ({ external, system, params }) => {
     const check = ensureSpace(spaceNeeds, createDrives({ external, system }));
     if (params === null) await expect(check).resolves.toBeUndefined();
-    else await expect(check).rejects.toMatchObject({ code: "media/export.notEnoughSpace", errorParams: params });
+    else await expect(check).rejects.toMatchObject({ code: "media/export.notEnoughSpace", params });
   });
 
   it("adds up everything if there is only one drive", async () => {
     const oneDrive = async () => ({ driveId: "system", freeBytes: 1149 });
     await expect(ensureSpace(spaceNeeds, oneDrive)).rejects.toMatchObject({
-      errorParams: { missingBytes: 1, forWhat: "originals" },
+      params: { missingBytes: 1, forWhat: "originals" },
     });
   });
 
@@ -76,9 +76,7 @@ describe("Path length", () => {
     const longestPath = createPath(partFileLength);
     const check = () => ensurePathLengths(["C:\\kurz.csv", longestPath], platform);
     if (isTooLong)
-      expect(check).toThrow(
-        expect.objectContaining({ code: "media/export.pathTooLong", errorParams: { longestPath } }),
-      );
+      expect(check).toThrow(expect.objectContaining({ code: "media/export.pathTooLong", params: { longestPath } }));
     else expect(check).not.toThrow();
   });
 });

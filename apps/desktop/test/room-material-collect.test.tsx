@@ -267,14 +267,14 @@ describe("collecting in the app", () => {
       code: "main/ipc/sessions.filesSkipped",
       origin: "main/ipc/sessions",
       kind: "outside" as const,
-      errorParams: { count: 1, total: 6 },
+      params: { count: 1, total: 6 },
       message: "",
       errors: [
         {
           code: "media/import.fileUnreadable",
           origin: "media/import",
           kind: "outside" as const,
-          errorParams: { fileName: "DSC_0090.MOV" },
+          params: { fileName: "DSC_0090.MOV" },
           message: "",
         },
       ],
@@ -304,14 +304,14 @@ describe("collecting in the app", () => {
       code: "main/ipc/sessions.filesSkipped",
       origin: "main/ipc/sessions",
       kind: "outside" as const,
-      errorParams: { count: 1, total: 7 },
+      params: { count: 1, total: 7 },
       message: "",
       errors: [
         {
           code: "media/import.fileDamaged",
           origin: "media/import",
           kind: "outside" as const,
-          errorParams: { fileName: "DSC_0090.MOV" },
+          params: { fileName: "DSC_0090.MOV" },
           message: "",
         },
       ],

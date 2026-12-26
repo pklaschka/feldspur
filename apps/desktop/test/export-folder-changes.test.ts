@@ -221,7 +221,7 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
     // Then: it names the file, and the folder is as before
     expect(error).toMatchObject({
       code: "media/export.foreignFileInFolder",
-      errorParams: { folderName: "2026-09-14_Wochenmarkt", fileName: "LIESMICH.html" },
+      params: { folderName: "2026-09-14_Wochenmarkt", fileName: "LIESMICH.html" },
     });
     expect(readFolder(sessionExportFolder)).toEqual(filesBefore);
     // And: the main process knows which file to show
@@ -246,7 +246,7 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
     // Then: it names the file, nothing changed, and the main process knows which file to show
     expect(error).toMatchObject({
       code: "media/export.changedFileInFolder",
-      errorParams: { folderName: "2026-09-14_Wochenmarkt", fileName: "2026-09-14_Wochenmarkt.docx" },
+      params: { folderName: "2026-09-14_Wochenmarkt", fileName: "2026-09-14_Wochenmarkt.docx" },
     });
     expect(readFolder(sessionExportFolder)).toEqual(filesBefore);
     expect(store.getExportRecord(sessionId)).toEqual(recordBefore);
@@ -367,7 +367,7 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
     expect(await exportTo(out, chosenSettings)).toBe(sessionExportFolder);
     expect(await failToExport({ ...chosenSettings, roCrate: true })).toMatchObject({
       code: "media/export.foreignFileInFolder",
-      errorParams: { fileName: "ro-crate-metadata.json" },
+      params: { fileName: "ro-crate-metadata.json" },
     });
     expect(readFileSync(ownPath, "utf8")).toBe("my own");
   });

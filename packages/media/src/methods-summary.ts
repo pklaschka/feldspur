@@ -60,7 +60,7 @@ export interface MethodsSessionSummary {
   /** Devices whose clock is not synced yet (without the reference device). */
   unsynced: number;
   /** What the export with the chosen settings would yield now. */
-  exportOutput: {
+  expectedExportOutput: {
     /** Lines of the session transcript (chronology). */
     sessionTranscriptLineCount: number;
     /** Context items before the chronology. */
@@ -98,7 +98,7 @@ const KIND_ORDER: SourceKind[] = ["video", "audio", "photo", "diary", "note", "g
 export function getMethodsNumbers(
   sessionTranscript: SessionTranscript,
   video: boolean,
-): Pick<MethodsSessionSummary, "title" | "date" | "material" | "sources" | "unsynced" | "exportOutput"> {
+): Pick<MethodsSessionSummary, "title" | "date" | "material" | "sources" | "unsynced" | "expectedExportOutput"> {
   const { timelineInput, resolvedTimeline } = sessionTranscript;
   const devices = new Map(timelineInput.devices.map((device) => [device.id, device.label]));
   const rows = new Map<string, MethodsMaterialRow>();
@@ -167,8 +167,8 @@ export function getMethodsNumbers(
         (resolvedTimeline.deviceClocks.get(listedDevice.id)?.offsetMs ?? null) === null
       );
     }).length,
-    exportOutput: {
-      sessionTranscriptLineCount: sessionTranscript.sessionTranscriptEntries.length,
+    expectedExportOutput: {
+      sessionTranscriptLineCount: sessionTranscript.entries.length,
       context: sessionTranscript.context.length,
       durationMs: sessionTranscript.plan.durationMs,
       montageModeLabel: sessionTranscript.header.montageModeLabel,

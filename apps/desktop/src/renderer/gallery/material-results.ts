@@ -11,7 +11,7 @@ const createUnreadableError = (fileName: string, code: string, message: string):
   code: "media/import.fileUnreadable",
   origin: "media/import",
   kind: "outside",
-  errorParams: { fileName },
+  params: { fileName },
   message: `media/import.fileUnreadable ${JSON.stringify({ fileName })}`,
   cause: { name: "Error", message: `${code}: ${message}`, code },
 });
@@ -36,7 +36,7 @@ export const WITH_REMARKS: ImportResult = {
     code: "main/ipc/sessions.filesSkipped",
     origin: "main/ipc/sessions",
     kind: "outside",
-    errorParams: { count: 1, total: 7 },
+    params: { count: 1, total: 7 },
     message: 'main/ipc/sessions.filesSkipped {"count":1,"total":7} [1 Einzelfehler]',
     channel: "session:import",
     errors: [

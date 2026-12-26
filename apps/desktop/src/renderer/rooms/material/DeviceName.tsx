@@ -11,9 +11,9 @@ import styles from "./DeviceName.module.css";
  * name to `onDone`, Esc and a name left empty or unchanged hand over `null`. The caller holds `renaming` and saves.
  * After Enter or Esc focus goes to the name, so the keyboard stays where it was.
  */
-export function DeviceName(props: { deviceName: string; renaming: boolean; onDone: (name: string | null) => void }) {
+export function DeviceName(props: { deviceLabel: string; renaming: boolean; onDone: (name: string | null) => void }) {
   const { t } = useLingui();
-  const { deviceName, renaming } = props;
+  const { deviceLabel, renaming } = props;
   const text = useRef<HTMLSpanElement>(null);
   // Set when a key ended the renaming: the field is gone then, and focus needs a place.
   const byKey = useRef(false);
@@ -25,7 +25,7 @@ export function DeviceName(props: { deviceName: string; renaming: boolean; onDon
   }, [renaming]);
   const finish = (typed: string | null) => {
     const next = typed?.trim();
-    props.onDone(next && next !== deviceName ? next : null);
+    props.onDone(next && next !== deviceLabel ? next : null);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing) return;
@@ -38,14 +38,14 @@ export function DeviceName(props: { deviceName: string; renaming: boolean; onDon
     return (
       // plain: the heading around it says what it is; this only takes the focus after renaming
       <span ref={text} tabIndex={-1} className={styles.deviceName}>
-        {deviceName}
+        {deviceLabel}
       </span>
     );
   }
   return (
     <>
       {/* The sheet keeps its name while the name is a field. */}
-      <span data-visually-hidden>{deviceName}</span>
+      <span data-visually-hidden>{deviceLabel}</span>
       <TextInput
         // eslint-disable-next-line jsx-a11y/no-autofocus -- the field appears because the person chose to rename
         autoFocus
@@ -54,7 +54,7 @@ export function DeviceName(props: { deviceName: string; renaming: boolean; onDon
           message: "Name des Geräts",
         })}
         className={styles.renaming}
-        defaultValue={deviceName}
+        defaultValue={deviceLabel}
         onFocus={(event) => event.currentTarget.select()}
         onKeyDown={onKeyDown}
         // A field that goes because of a key has already finished.

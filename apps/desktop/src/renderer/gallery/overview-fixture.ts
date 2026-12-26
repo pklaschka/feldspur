@@ -33,7 +33,7 @@ function createOverviewSession(index: number, part: Partial<OverviewSession>): O
     material: [],
     sources: 0,
     unsynced: 0,
-    exportOutput: {
+    expectedExportOutput: {
       sessionTranscriptLineCount: 0,
       context: 0,
       durationMs: 0,
@@ -101,7 +101,7 @@ export const OVERVIEW: ProjectOverview = {
           correctionsMs: [],
         },
       ],
-      exportOutput: {
+      expectedExportOutput: {
         ...SHARED_EXPORT_OUTPUT,
         sessionTranscriptLineCount: 96,
         durationMs: toMilliseconds({ minutes: 78 }),
@@ -142,7 +142,7 @@ export const OVERVIEW: ProjectOverview = {
         },
         { kind: "photo", device: "Telefon", files: 15, durationMs: 0, basis: { metadata: 15 }, correctionsMs: [] },
       ],
-      exportOutput: {
+      expectedExportOutput: {
         ...SHARED_EXPORT_OUTPUT,
         sessionTranscriptLineCount: 412,
         durationMs: toMilliseconds({ minutes: 225 }),

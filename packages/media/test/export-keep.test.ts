@@ -357,7 +357,7 @@ describe.skipIf(!hasFFmpeg())("Files that stay in the folder", () => {
     // Then: it is not kept as Feldspur's file, and not replaced either: the export stops at it
     await expect(nextExport).rejects.toMatchObject({
       code: "media/export.changedFileInFolder",
-      errorParams: { fileName: COMPANION_LOG_NAME },
+      params: { fileName: COMPANION_LOG_NAME },
     });
     expect(isTouched).toBe(true);
     expect(readFileSync(join(day.outFolder, COMPANION_LOG_NAME), "utf8")).toBe("von Hand");

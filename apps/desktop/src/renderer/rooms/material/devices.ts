@@ -111,7 +111,7 @@ export function getDeviceGroups(
 /** What a device holds, for the line in its head. */
 export interface DeviceTally {
   /** Files per kind, only kinds that occur, in the order of `SOURCE_KINDS`. */
-  sourceKindCounts: { kind: SourceView["kind"]; count: number }[];
+  fileCounts: { kind: SourceView["kind"]; count: number }[];
   /** Summed length of the recordings in ms; 0 when there are none or no length is known. */
   durationMs: number;
 }
@@ -124,7 +124,7 @@ export interface DeviceTally {
 export function getDeviceTally(sources: readonly SourceView[]): DeviceTally {
   const kinds = SOURCE_KINDS.map((kind) => ({ kind, count: sources.filter((source) => source.kind === kind).length }));
   return {
-    sourceKindCounts: kinds.filter((entry) => entry.count > 0),
+    fileCounts: kinds.filter((entry) => entry.count > 0),
     durationMs: sources.reduce((sum, source) => sum + (source.durationMs ?? 0), 0),
   };
 }

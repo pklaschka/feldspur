@@ -81,6 +81,6 @@ export function getStepError(thrown: unknown, step: string, path: string): unkno
  */
 export function findChangeNotSavedValues(error: unknown): ChangeNotSavedValues | null {
   if (!E.changeNotSaved.is(error)) return null;
-  const { stepLabel, path, failure } = error.errorParams;
+  const { stepLabel, path, failure } = error.params;
   return { stepLabel: String(stepLabel), path: String(path), failure: failure as SaveFailure };
 }

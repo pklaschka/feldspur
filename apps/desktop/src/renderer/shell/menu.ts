@@ -113,12 +113,12 @@ export function getAppMenus(i18n: I18n, platform: KeyPlatform, active: ReadonlyS
     // On the Mac, quitting belongs to the app's own menu.
     {
       label: i18n._(TITLE.file),
-      menuEntries: isMac ? getFileEntries(entryMaker) : [...getFileEntries(entryMaker), SEPARATOR, toRoleEntry("quit")],
+      entries: isMac ? getFileEntries(entryMaker) : [...getFileEntries(entryMaker), SEPARATOR, toRoleEntry("quit")],
     },
-    { label: i18n._(TITLE.edit), role: "editMenu", menuEntries: getEditEntries(entryMaker) },
-    { label: i18n._(TITLE.view), menuEntries: getViewEntries(entryMaker) },
-    { label: i18n._(TITLE.window), role: "windowMenu", menuEntries: [toRoleEntry("minimize"), toRoleEntry("close")] },
-    { label: i18n._(TITLE.help), role: "help", menuEntries: getHelpEntries(entryMaker, isMac) },
+    { label: i18n._(TITLE.edit), role: "editMenu", entries: getEditEntries(entryMaker) },
+    { label: i18n._(TITLE.view), entries: getViewEntries(entryMaker) },
+    { label: i18n._(TITLE.window), role: "windowMenu", entries: [toRoleEntry("minimize"), toRoleEntry("close")] },
+    { label: i18n._(TITLE.help), role: "help", entries: getHelpEntries(entryMaker, isMac) },
   ];
 }
 
@@ -127,7 +127,7 @@ function getMacAppMenu({ toRoleEntry }: MenuEntryMaker): AppMenu {
   return {
     label: "Feldspur",
     role: "appMenu",
-    menuEntries: [
+    entries: [
       toRoleEntry("about"),
       SEPARATOR,
       toRoleEntry("hide"),

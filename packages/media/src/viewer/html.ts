@@ -190,6 +190,6 @@ ${formatDialogsHtml({ mediaFileName: options.mediaFileName, hasContext: contextI
     css: isApp ? VIEWER_CSS : `${formatFontCSS()}\n${STANDALONE_VIEWER_TOKENS_CSS}\n${VIEWER_CSS}`,
     body,
     images: imageRefsToLoad,
-    origins: isApp ? sessionTranscript.sessionTranscriptEntries.map((entry) => entry.origin ?? null) : [],
+    origins: isApp ? sessionTranscript.entries.map((entry) => entry.origin ?? null) : [],
   };
 }

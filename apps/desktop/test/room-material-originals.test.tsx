@@ -174,7 +174,7 @@ describe("originals in the room", () => {
       code: "main/originals.notTheOriginal",
       origin: "main/originals",
       kind: "state",
-      errorParams: { label: "V-04", reason: "size", code: "" },
+      params: { label: "V-04", reason: "size", code: "" },
     });
     const relinkOriginal = vi
       .fn<Platform["relinkOriginal"]>()

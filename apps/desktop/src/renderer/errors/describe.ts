@@ -61,7 +61,7 @@ export function getShownError(error: unknown, i18n: I18n): ShownError {
 }
 
 function getErrorTexts(error: FeldspurError, i18n: I18n): { title: string; hint: string | null } {
-  const text = getErrorText(error.code, error.errorParams);
+  const text = getErrorText(error.code, error.params);
   return { title: i18n._(text.title), hint: text.hint ? i18n._(text.hint) : null };
 }
 
@@ -72,7 +72,7 @@ function getErrorTexts(error: FeldspurError, i18n: I18n): { title: string; hint:
 function formatDetails(error: FeldspurError, withStack = true): string {
   const lines = [`code: ${error.code}`, `origin: ${error.origin}`];
   if (error.channel) lines.push(`channel: ${error.channel}`);
-  if (Object.keys(error.errorParams).length) lines.push(`params: ${JSON.stringify(error.errorParams)}`);
+  if (Object.keys(error.params).length) lines.push(`params: ${JSON.stringify(error.params)}`);
   lines.push(`message: ${error.message}`);
   // A foreign error (`toFeldspurError`) is both the first link of the chain and the stack of the whole: once is enough.
   if (error.causeChain)

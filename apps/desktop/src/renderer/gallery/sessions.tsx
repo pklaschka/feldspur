@@ -168,7 +168,7 @@ const PROJECT_PARTS: readonly GalleryState[] = [
           code: "main/backup.autoBackupFailed",
           origin: "main/backup",
           kind: "outside",
-          errorParams: {},
+          params: {},
           message: "main/backup.autoBackupFailed {}",
           cause: { name: "Error", message: "ENOSPC: no space left on device", code: "ENOSPC" },
         },

@@ -233,7 +233,7 @@ function MethodsTableView(props: { methodsTable: MethodsTable }) {
       </thead>
       <tbody>
         {/* Rows and cells have no identity beyond their place in the table. */}
-        {methodsTable.tableRows.map((tableRow, rowIndex) => (
+        {methodsTable.rows.map((tableRow, rowIndex) => (
           <tr key={rowIndex}>
             {tableRow.map((cellText, columnIndex) => (
               <td
@@ -246,7 +246,7 @@ function MethodsTableView(props: { methodsTable: MethodsTable }) {
             ))}
           </tr>
         ))}
-        {methodsTable.tableRows.length === 0 && (
+        {methodsTable.rows.length === 0 && (
           <tr>
             <td colSpan={methodsTable.head.length} className={styles.emptyTableCell}>
               <Trans>Nichts auszugeben: Keine Quelle liegt auf der Zeitachse.</Trans>

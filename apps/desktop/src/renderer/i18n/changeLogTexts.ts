@@ -129,8 +129,8 @@ function formatDecision(decision: StoredDecision, i18n: I18n): string {
   const seenEvidence =
     decision.seen
       .map((seen) => {
-        const kindName = isNamedEvidenceKind(seen.kind) ? i18n._(EVIDENCE_KIND_TEXT[seen.kind]) : seen.kind;
-        return `${kindName} ${formatSignedDuration(seen.differenceMs, i18n.locale)}`;
+        const evidenceKindName = isNamedEvidenceKind(seen.kind) ? i18n._(EVIDENCE_KIND_TEXT[seen.kind]) : seen.kind;
+        return `${evidenceKindName} ${formatSignedDuration(seen.differenceMs, i18n.locale)}`;
       })
       .join(" · ") ||
     i18n._(

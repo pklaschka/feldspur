@@ -43,9 +43,9 @@ export function getWaveformWindow(
 }
 
 /**
- * The tiles whose peaks the waveform holds for a stretch: a tile is as long as the window and they lie edge to edge from
- * the start of the file, so their peaks are fetched once and found again. Besides the tiles the stretch touches, the
- * neighbour on each side is named too, so its peaks are there before the playback reaches it.
+ * The tiles whose peaks the waveform holds for the window shown. Each tile is as long as the window; the tiles lie edge
+ * to edge from the start of the file, so their peaks are fetched once and found again. Besides the tiles the window
+ * touches, the neighbour on each side is named too, so its peaks are there before the playback reaches it.
  *
  * @returns The tiles' numbers, counted from 0 at the start of the file, in order; none lies beyond the file's end.
  */

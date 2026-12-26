@@ -93,5 +93,5 @@ export interface AppMenu {
   label: string;
   /** Tells macOS which menu this is, so the system adds what belongs there (window list, search in the help menu). */
   role?: SubmenuRole;
-  menuEntries: MenuEntry[];
+  entries: MenuEntry[];
 }

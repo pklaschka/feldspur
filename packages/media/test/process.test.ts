@@ -36,7 +36,7 @@ describe.skipIf(!hasFFmpeg())("runTool", () => {
     setToolPaths({ ffmpeg: join(tmpdir(), "feldspur-no-ffmpeg") });
     await expect(runTool("ffmpeg", ["-version"])).rejects.toMatchObject({
       code: "media/process.toolNotStarted",
-      errorParams: { tool: "ffmpeg" },
+      params: { tool: "ffmpeg" },
     });
   });
 

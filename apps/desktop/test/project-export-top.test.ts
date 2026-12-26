@@ -161,7 +161,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
     // Then
     expect(outcome.exportFolderError).toMatchObject({
       code: "main/project-export.otherProjectInFolder",
-      errorParams: { folder: out },
+      params: { folder: out },
     });
     expect(outcome.sessions.map(({ outcome: { outcomeKind } }) => outcomeKind)).toEqual(["pending", "pending"]);
     expect(readFileSync(join(out, "LIESMICH.html"), "utf8")).toBe(readmeHtml);
@@ -233,7 +233,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
     // And: with metadata of its own the export stops before it changes anything
     expect((await exportAll()).exportFolderError).toMatchObject({
       code: "main/project-export.foreignReadme",
-      errorParams: { name: "ro-crate-metadata.json" },
+      params: { name: "ro-crate-metadata.json" },
     });
     expect(getTopFiles()).toEqual(TOP_FILES);
   });

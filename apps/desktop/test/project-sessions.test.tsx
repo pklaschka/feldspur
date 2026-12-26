@@ -267,7 +267,7 @@ describe("new session", () => {
       code: "main/session.titleEmpty",
       origin: "main/session",
       kind: "input",
-      errorParams: {},
+      params: {},
     });
     const updateSession = vi.fn(() => Promise.reject(titleEmpty));
     await createWithKey({ updateSession });

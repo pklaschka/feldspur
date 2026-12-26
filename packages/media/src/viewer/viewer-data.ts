@@ -248,7 +248,7 @@ export function getViewerData(
     sessionEndText,
     audio: audioTracks.map((audioTrack) => audioTrack.title),
     lanes: getLanes(sessionTranscript, audioTracks, options.envelopes, options.fps ?? DEFAULT_FORMAT.fps),
-    diaryEntryReferredRanges: sessionTranscript.sessionTranscriptEntries.flatMap(
+    diaryEntryReferredRanges: sessionTranscript.entries.flatMap(
       ({ referredRangeMontageMs, referredPlainDateTimeRange }) =>
         referredRangeMontageMs && referredPlainDateTimeRange
           ? [

@@ -240,8 +240,8 @@ export function getContextViews(basis: SessionViewBasis, diaryEntryViews: readon
     basis.scanPages,
   );
   return contextItems.map((labelledItem) => ({
-    key: labelledItem.contextItem.key,
-    contextPosition: labelledItem.contextItem.contextPosition,
+    key: labelledItem.item.key,
+    contextPosition: labelledItem.item.contextPosition,
     diaryEntryId: labelledItem.diaryEntry?.id ?? null,
     sourceId: labelledItem.source?.id ?? null,
     kind: labelledItem.kind,
@@ -252,9 +252,9 @@ export function getContextViews(basis: SessionViewBasis, diaryEntryViews: readon
     textEditable: !!labelledItem.diaryEntry,
     made: labelledItem.made,
     notedAtPlainTimeString: labelledItem.notedAtPlainTimeString,
-    wouldStartPlainDateTimeMs: labelledItem.contextItem.wouldStartPlainDateTimeMs,
+    wouldStartPlainDateTimeMs: labelledItem.item.wouldStartPlainDateTimeMs,
     canReturn: !labelledItem.diaryEntry || labelledItem.diaryEntry.frames.length > 0,
-    mentionedBy: labelledItem.contextItem.mentionedBy.map((mentioningDiaryEntry) => {
+    mentionedBy: labelledItem.item.mentionedBy.map((mentioningDiaryEntry) => {
       const diaryEntry = timelineInput.diaryEntries.find(
         (candidate) => candidate.id === mentioningDiaryEntry.diaryEntryId,
       );

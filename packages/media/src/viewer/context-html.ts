@@ -96,7 +96,7 @@ export function formatContextColumnHtml(input: ContextColumnInput): string {
         contextItem,
         contextItemTarget: contextItemTargetByKey.get(contextItem.key)!,
         stills: contextStills.get(contextItem) ?? [],
-        mentionsMontageMs: sessionTranscript.sessionTranscriptEntries
+        mentionsMontageMs: sessionTranscript.entries
           .filter((entry) => entry.contextRefs?.includes(contextItem.key))
           .map((entry) => entry.montageMs),
         app,

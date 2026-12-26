@@ -74,7 +74,7 @@ function setProjectDatasetFields(
   if (keywords.length) root.keywords = keywords.join(", ");
   root.license = addLicenseNode(
     add,
-    dataset.license ? { licenseName: dataset.license, url: findLicenseUrl(dataset.license) } : null,
+    dataset.license ? { name: dataset.license, url: findLicenseUrl(dataset.license) } : null,
   );
   if (dataset.access) root.conditionsOfAccess = dataset.access;
   if (dataset.partOf)
@@ -126,8 +126,8 @@ function addSessionFolders(
       "@id": sessionFolderId,
       "@type": "Dataset",
       name: `${numbers.title} · ${formatGermanDate(numbers.date)}`,
-      description: `Ausgabe des Einsatzes, Montage-ID ${numbers.exportOutput.montageId} (${numbers.exportOutput.montageModeLabel})`,
-      identifier: addMontageIdNode(crateGraph, numbers.exportOutput.montageId),
+      description: `Ausgabe des Einsatzes, Montage-ID ${numbers.expectedExportOutput.montageId} (${numbers.expectedExportOutput.montageModeLabel})`,
+      identifier: addMontageIdNode(crateGraph, numbers.expectedExportOutput.montageId),
       datePublished: session.exportedAt,
       temporalCoverage: numbers.date,
       ...(session.place ? { contentLocation: placeRef.get(session.place) } : {}),

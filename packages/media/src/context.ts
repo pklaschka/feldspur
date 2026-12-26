@@ -29,7 +29,7 @@ import type { ImageRef } from "./session-transcript.ts";
 /** A context item, fully labelled. It is either a diary entry (`diaryEntry`) or a whole source. */
 export interface LabelledContextItem {
   /** Position and references from time resolution. */
-  contextItem: ContextItem;
+  item: ContextItem;
   /** The diary entry; null if the item is a source. */
   diaryEntry: DiaryEntry | null;
   /** The source (photo, note, …); null if the item is a diary entry. */
@@ -84,16 +84,16 @@ export function getLabelledContextItems(
     const device = source?.deviceId ? devices.get(source.deviceId) : undefined;
     return [device?.label, getPersonOfSourceDevice(source)].filter(Boolean).join(", ");
   };
-  return resolvedTimeline.context.map((contextItem) => {
-    const mentionedAt = contextItem.mentionedBy.map((mention) => formatHoursAndMinutes(mention.notedAtPlainDateTimeMs));
-    if (contextItem.sourceId) {
-      const source = sourceById.get(contextItem.sourceId)!;
+  return resolvedTimeline.context.map((item) => {
+    const mentionedAt = item.mentionedBy.map((mention) => formatHoursAndMinutes(mention.notedAtPlainDateTimeMs));
+    if (item.sourceId) {
+      const source = sourceById.get(item.sourceId)!;
       const text = source.kind === "note" ? (getNoteText(source) ?? "") : source.imageDescription;
       const word = KIND_WORD[source.kind] ?? "Datei";
       const find = `${word} ${source.label}, ${source.fileName}`;
       const furtherImages = input.sources.filter((inputSource) => inputSource.mainImageId === source.id);
       return {
-        contextItem,
+        item,
         diaryEntry: null,
         source,
         kind: source.kind,
@@ -111,7 +111,7 @@ export function getLabelledContextItems(
       };
     }
     // Otherwise a diary entry. Device and person come from the scan its first frame lies on.
-    const diaryEntry = diaryEntries.get(contextItem.diaryEntryId!)!;
+    const diaryEntry = diaryEntries.get(item.diaryEntryId!)!;
     const first = diaryEntry.frames[0] ? sourceById.get(diaryEntry.frames[0].sourceId) : undefined;
     const scan = first?.mainImageId ? sourceById.get(first.mainImageId) : first;
     const find =
@@ -121,7 +121,7 @@ export function getLabelledContextItems(
     const text =
       diaryEntry.mode === "full" ? diaryEntry.fullText : diaryEntry.mode === "short" ? diaryEntry.shortText : "";
     return {
-      contextItem,
+      item,
       diaryEntry,
       source: null,
       kind: "diary",

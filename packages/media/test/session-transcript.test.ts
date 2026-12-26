@@ -71,9 +71,7 @@ describe("Session transcript by episodes", () => {
     // When: the session transcript is built by episodes
     const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode: "episodes" });
     // Then: both are on the interval card, the earlier entry first
-    const kinds = sessionTranscript.sessionTranscriptEntries
-      .filter((entry) => entry.montageMs === 0)
-      .map((entry) => entry.kind);
+    const kinds = sessionTranscript.entries.filter((entry) => entry.montageMs === 0).map((entry) => entry.kind);
     expect(kinds[0]).toBe("card");
     expect(kinds.indexOf("diary")).toBeLessThan(kinds.indexOf("photo"));
     store.close();
@@ -132,7 +130,7 @@ describe("Session whose recordings count as pauses throughout", () => {
     expect(sessionTranscript.header.montageModeLabel).toBe("Echtzeit");
     expect(sessionTranscript.plan.durationMs).toBeGreaterThanOrEqual(600_000);
     expect(sessionTranscript.episodes).toBe(false);
-    expect(sessionTranscript.sessionTranscriptEntries.map((entry) => entry.kind)).toEqual(["start", "end"]);
+    expect(sessionTranscript.entries.map((entry) => entry.kind)).toEqual(["start", "end"]);
     store.close();
   });
 
@@ -182,10 +180,10 @@ describe("Tail after the last event", () => {
     // When: the session transcript is built in real time
     const sessionTranscript = createSessionTranscript(store, sessionId);
     // Then: the photo is at 9:50 in the video, and the video runs until 10:50 instead of 10:00
-    expect(sessionTranscript.sessionTranscriptEntries.find((entry) => entry.kind === "photo")?.montageMs).toBe(590_000);
+    expect(sessionTranscript.entries.find((entry) => entry.kind === "photo")?.montageMs).toBe(590_000);
     expect(sessionTranscript.plan.durationMs).toBe(650_000);
     // And: the tail gets no line of its own in the session transcript
-    expect(sessionTranscript.sessionTranscriptEntries.filter((entry) => entry.kind === "card")).toEqual([]);
+    expect(sessionTranscript.entries.filter((entry) => entry.kind === "card")).toEqual([]);
     store.close();
   });
 });
@@ -214,8 +212,7 @@ describe("Photos in the session transcript", () => {
     const evidence = { kind: "metadata" as const, clock: "device" as const, uncertaintyMs: 1000, detail: "Metadaten" };
     store.addEvidence({ ...evidence, sourceId: audio.id, plainDateTimeMs: getPlainDateTimeMsAt(10, 15) });
     store.addEvidence({ ...evidence, sourceId: photo.id, plainDateTimeMs: getPlainDateTimeMsAt(10, 20) });
-    const getPhotoEntry = () =>
-      createSessionTranscript(store, sessionId).sessionTranscriptEntries.find(({ kind }) => kind === "photo")!;
+    const getPhotoEntry = () => createSessionTranscript(store, sessionId).entries.find(({ kind }) => kind === "photo")!;
     const undescribedEntry = getPhotoEntry();
     const undescribedMontageId = createSessionTranscript(store, sessionId).header.montageId;
     expect(undescribedEntry.body).not.toContain("Bildbeschreibung");
@@ -239,9 +236,7 @@ describe("Photos in the session transcript", () => {
     });
     store.updateSource(furtherPhoto.id, { mainImageId: photo.id });
     // Then: the one entry shows both, the photo on top first
-    expect(
-      createSessionTranscript(store, sessionId).sessionTranscriptEntries.filter(({ kind }) => kind === "photo"),
-    ).toHaveLength(1);
+    expect(createSessionTranscript(store, sessionId).entries.filter(({ kind }) => kind === "photo")).toHaveLength(1);
     expect(getPhotoEntry().images).toEqual([
       { sourceId: photo.id, imageDescription: "Zwei Kisten vor dem Stand" },
       { sourceId: furtherPhoto.id },
@@ -304,9 +299,7 @@ describe("Diary entries in the session transcript", () => {
     // When: the session transcript is built
     const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode: "realtime" });
     // Then: the margin note stands below its entry with its frame, and is no line of its own
-    const diaryLines = sessionTranscript.sessionTranscriptEntries.filter(
-      (transcriptEntry) => transcriptEntry.kind === "diary",
-    );
+    const diaryLines = sessionTranscript.entries.filter((transcriptEntry) => transcriptEntry.kind === "diary");
     expect(diaryLines.map((diaryLine) => [diaryLine.head, diaryLine.body])).toEqual([
       ["Tagebuch T-01 · S. A1 (Tagebuch)", "Kurzform: Ankunft\nRandnotiz: Kurzform: Regen"],
       ["Tagebuch", "Kurzform: Nachgetragen"],
@@ -349,7 +342,7 @@ describe("Diary entries in the session transcript", () => {
     // When: the session transcript is built
     const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode: "realtime" });
     // Then: the margin notes and the entries noted at the same time stand from top to bottom, as the task lists them
-    const diaryBodies = sessionTranscript.sessionTranscriptEntries
+    const diaryBodies = sessionTranscript.entries
       .filter((transcriptEntry) => transcriptEntry.kind === "diary")
       .map((diaryLine) => diaryLine.body);
     expect(diaryBodies).toEqual([
@@ -401,7 +394,7 @@ describe("The period a diary entry refers to", () => {
     });
     const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode });
     store.close();
-    return sessionTranscript.sessionTranscriptEntries.find((entry) => entry.kind === "diary")!.referredRangeMontageMs;
+    return sessionTranscript.entries.find((entry) => entry.kind === "diary")!.referredRangeMontageMs;
   }
 
   // With episodes the gap 10:10–11:00 is a card of three seconds: the second recording begins at 603 000 ms.

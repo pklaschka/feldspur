@@ -67,7 +67,7 @@ export function formatTableHtml(table: MethodsTable, id: string): string {
     `<p class="cap" id="${id}">${esc(table.caption)}</p>` +
     `<div class="scroll"><table aria-labelledby="${id}">` +
     `<thead><tr>${table.head.map((heading) => `<th scope="col">${esc(heading)}</th>`).join("")}</tr></thead>` +
-    `<tbody>${table.tableRows.map((row) => `<tr>${row.map(formatCell).join("")}</tr>`).join("")}</tbody></table></div>` +
+    `<tbody>${table.rows.map((row) => `<tr>${row.map(formatCell).join("")}</tr>`).join("")}</tbody></table></div>` +
     table.footnotes.map((footnote) => `<p class="note">${esc(footnote)}</p>`).join("")
   );
 }

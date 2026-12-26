@@ -62,7 +62,7 @@ describe("Counting the scan pages of a PDF scan", () => {
     writeFileSync(notPDFPath, "kein PDF");
     await expect(countPDFPages(notPDFPath)).rejects.toMatchObject({
       code: "media/pdf-pages.pdfUnreadable",
-      errorParams: { fileName: "kaputt.pdf" },
+      params: { fileName: "kaputt.pdf" },
     });
     await expect(countPDFPages(join(folder, "fehlt.pdf"))).rejects.toMatchObject({
       code: "media/pdf-pages.pdfUnreadable",

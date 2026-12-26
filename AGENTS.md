@@ -440,8 +440,9 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   (`anchorOffsetMs` aus den zwei Stellen eines Ankers, `refinementOffsetMs` aus dem Feinabgleich). Ein zweites Wort
   zu erfinden (`shift`, `nudge`), nur um `offset` nicht doppelt zu vergeben, ist der falsche Ausweg. (#394)
   `feldspur/generic-names` meldet solche Wörter, wenn sie allein als Feld, Typ oder Name auf oberster Ebene stehen, auch
-  `signal` (`abortSignal`). Wörter wie `name` oder `state` meldet sie nur in Props, Optionen und Parametern: Neben
-  ihrem Besitzer (`device.name`) sind sie klar, herausgelöst nicht. `kind` und `type` bleiben als Feld, das die Fälle
+  `signal` (`abortSignal`). Wörter wie `name`, `state`, `entries` oder `rows` meldet sie als Feld nur in Props,
+  Optionen und Parametern: Neben ihrem Besitzer (`device.name`, `sessionTranscript.entries`) sind sie klar, herausgelöst
+  nicht, und `sessionTranscript.sessionTranscriptEntries` stottert nur. `kind` und `type` bleiben als Feld, das die Fälle
   eines Typs unterscheidet. Schreibt ein Format oder eine Bibliothek den Namen vor, steht `// generic: <Grund>` darüber.
 - **Entschiedene Wörter kommen nicht zurück.** Lehnt Zuri ein Wort ab, in einem Review oder in der Namens-App, kommt es im
   selben PR mit seinem Ersatz in `RETIRED_WORDS` (`scripts/lint/feldspur.mjs`). `feldspur/retired-words` meldet es dann

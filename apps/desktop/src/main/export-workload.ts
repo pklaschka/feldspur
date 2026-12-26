@@ -77,7 +77,7 @@ export function getExportWorkload(
   return {
     checkedBytes: originalsBytes,
     copiedBytes: isWritten("originals") ? originalsBytes : 0,
-    imageCount: [...sessionTranscript.sessionTranscriptEntries, ...sessionTranscript.context].reduce(
+    imageCount: [...sessionTranscript.entries, ...sessionTranscript.context].reduce(
       (imageSum, { images }) => imageSum + images.length,
       0,
     ),

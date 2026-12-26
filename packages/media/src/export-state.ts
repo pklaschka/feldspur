@@ -90,7 +90,7 @@ function getContentHash(store: ProjectStore, sessionId: Id, sessionTranscript: S
     toStableJson({
       base: getBaseName(store, sessionTranscript),
       header: sessionTranscript.header,
-      entries: sessionTranscript.sessionTranscriptEntries.map((entry) => [
+      entries: sessionTranscript.entries.map((entry) => [
         entry.montageMs,
         entry.kind,
         formatEntryText(entry),

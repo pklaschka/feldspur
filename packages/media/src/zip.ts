@@ -18,8 +18,15 @@ const METHOD_DEFLATED = 8;
 /** Largest directory or file `findZipEntry` reads: what Feldspur looks for is tiny, and a broken file may claim more. */
 const MAX_READ_BYTES = 4 * 1024 ** 2;
 
+/** A file to be written into an archive. */
+export interface ZipEntry {
+  /** Path in the archive, such as `xl/workbook.xml`. */
+  name: string;
+  content: Buffer;
+}
+
 /** ZIP archive (Deflate). The same content yields the same archive byte for byte. */
-export function createZip(entries: { entryName: string; content: Buffer }[]): Buffer {
+export function createZip(entries: ZipEntry[]): Buffer {
   const locals: Buffer[] = [];
   const central: Buffer[] = [];
   let offset = 0;
@@ -27,7 +34,7 @@ export function createZip(entries: { entryName: string; content: Buffer }[]): Bu
   const time = 0;
   const date = (0 << 9) | (1 << 5) | 1;
   for (const entry of entries) {
-    const name = Buffer.from(entry.entryName, "utf8");
+    const name = Buffer.from(entry.name, "utf8");
     const packed = deflateRawSync(entry.content);
     const crc = crc32(entry.content);
     const local = Buffer.alloc(LOCAL_HEADER_BYTES);

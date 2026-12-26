@@ -88,7 +88,7 @@ export function createMontageFcpxml(
 
   // Marker per line of the session transcript, at the matching position in the matching shot.
   const formatMarkersIn = (shot: MontageShot, localStart: number) =>
-    sessionTranscript.sessionTranscriptEntries
+    sessionTranscript.entries
       .filter(
         (entry) =>
           entry.kind !== "end" &&

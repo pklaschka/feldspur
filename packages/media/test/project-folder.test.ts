@@ -28,7 +28,7 @@ const createSession = (dayNumber: number, patch: Partial<ProjectFolderSession> =
         correctionsMs: [],
       },
     ],
-    exportOutput: {
+    expectedExportOutput: {
       sessionTranscriptLineCount: 10 * dayNumber,
       context: 0,
       durationMs: 60_000,
@@ -120,7 +120,7 @@ describe("Project folder LIESMICH", () => {
     const episodesSession = createSession(2);
     episodesSession.methodsNumbers = {
       ...episodesSession.methodsNumbers,
-      exportOutput: { ...episodesSession.methodsNumbers.exportOutput, montageModeLabel: "Episoden" },
+      expectedExportOutput: { ...episodesSession.methodsNumbers.expectedExportOutput, montageModeLabel: "Episoden" },
     };
     const formatHtml = (sessions: ProjectFolderSession[]) => formatProjectReadmeHtml(createProjectFolder({ sessions }));
     // Then

@@ -116,7 +116,7 @@ function formatFolderTableHtml(sessions: readonly ProjectFolderSession[]): strin
       `<tr><td>${esc(formatGermanDate(numbers.date))} ${esc(numbers.title)}${session.place ? `<br><span class="sub">${esc(session.place)}</span>` : ""}</td>` +
       `<td>${name}</td>` +
       (hasPresentPersons ? `<td>${esc(formatPresentPersonNames(numbers.presentPersons)) || "–"}</td>` : "") +
-      `<td class="nw"><span class="id">${esc(numbers.exportOutput.montageId)}</span></td>` +
+      `<td class="nw"><span class="id">${esc(numbers.expectedExportOutput.montageId)}</span></td>` +
       `<td class="nw">${esc(formatExportTime(session.exportedAt))}</td></tr>`
     );
   });
@@ -130,7 +130,7 @@ function formatFolderTableHtml(sessions: readonly ProjectFolderSession[]): strin
 
 /** What the kinds of montage in the tables mean (“Echtzeit”, “Episoden”), one sentence for each that occurs. */
 function formatMontageModesText(numbers: readonly MethodsNumbers[]): string {
-  const usedLabels = new Set(numbers.map(({ exportOutput }) => exportOutput.montageModeLabel));
+  const usedLabels = new Set(numbers.map(({ expectedExportOutput }) => expectedExportOutput.montageModeLabel));
   return (Object.keys(MONTAGE_MODES) as MontageMode[])
     .filter((montageMode) => usedLabels.has(MONTAGE_MODES[montageMode]))
     .map((montageMode) => ` „${MONTAGE_MODES[montageMode]}“ heißt: ${MONTAGE_MODE_EXPLANATIONS[montageMode]}.`)

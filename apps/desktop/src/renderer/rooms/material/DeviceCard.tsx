@@ -83,7 +83,7 @@ export function DeviceCard(props: DeviceCardProps) {
       heading={
         <span className={styles.deviceName} data-kind={device?.kind ?? "other"}>
           <Icon name={KIND_ICON[device?.kind ?? "other"]} />
-          <DeviceName deviceName={deviceLabel} renaming={isRenaming} onDone={finishRenaming} />
+          <DeviceName deviceLabel={deviceLabel} renaming={isRenaming} onDone={finishRenaming} />
         </span>
       }
       actions={device && <DeviceMenu device={device} sessionView={sessionView} onRename={() => setIsRenaming(true)} />}
@@ -137,7 +137,7 @@ function DeviceFacts(props: {
       {device && <DeviceClockStatus deviceClockState={getDeviceClockState(device, props.sessionView)} />}
       <DeviceTally sources={props.ownSources} />
       {researcherLabel && (
-        // plain: a fact of its own, so the line parts it from the one before with a dot
+        // plain: one of several facts in a line; the CSS sets a dot between them
         <span>
           <Trans comment="In a device's head; {researcherLabel}: initials or name of the researcher who carried the device">
             geführt von {researcherLabel}

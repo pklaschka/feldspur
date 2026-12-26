@@ -4,7 +4,7 @@
 davon sagen, wo sie suchen muss.
 
 Ein Fehler in Feldspur (`FeldspurError`, `packages/core/src/errors.ts`) trägt eine feste Kennung (`code`), sein
-Modul (`origin`), eine Art (`kind`) und Werte (`errorParams`), aber keinen Satz für Menschen. Den Satz schlägt dieses
+Modul (`origin`), eine Art (`kind`) und Werte (`params`), aber keinen Satz für Menschen. Den Satz schlägt dieses
 Modul unter der Kennung nach, in der Sprache der Oberfläche.
 
 **Nach außen** (`index.ts`):

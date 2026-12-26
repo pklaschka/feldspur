@@ -57,7 +57,7 @@ export function getMenuTemplate(
   const template = menus.map((menu): MenuItemConstructorOptions => ({
     label: String(menu.label),
     role: menu.role && Object.hasOwn(SUBMENU_ROLES, menu.role) ? menu.role : undefined,
-    submenu: menu.menuEntries.map((entry) => toMenuItemOptions(entry, actions)).filter((options) => options !== null),
+    submenu: menu.entries.map((entry) => toMenuItemOptions(entry, actions)).filter((options) => options !== null),
   }));
   if (development) template.push({ label: "Development", submenu: [{ role: "reload" }, { role: "toggleDevTools" }] });
   return template;

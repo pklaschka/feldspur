@@ -4,9 +4,9 @@ import type { SourceView } from "../../../../shared/api.ts";
 import { Button, IconButton } from "../../../ui/index.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import {
-  formatSourceNoteRangeEnds,
-  setSourceNoteRangeEnd,
-  setSourceNoteRangeStart,
+  formatSourceNoteRange,
+  getSourceNoteRangeWithEnd,
+  getSourceNoteRangeWithStart,
   WHOLE_FILE_RANGE,
   type SourceNoteRange,
 } from "./sourceNoteRange.ts";
@@ -60,7 +60,7 @@ function getHeardMediaMs(player: RecordingPlayer): number {
 function SourceNoteRangeStart(props: SourceNoteRangeFieldsProps & { isDisabled: boolean }) {
   const { t } = useLingui();
   const { sourceNoteRange, onSourceNoteRangeChange } = props;
-  const { from: fromText } = formatSourceNoteRangeEnds(props.source, sourceNoteRange);
+  const { from: fromText } = formatSourceNoteRange(props.source, sourceNoteRange);
   const unsetText = t({
     comment: "Button at a work note: the note's range starts at the point of the recording heard right now",
     message: "Von: hier",
@@ -78,7 +78,7 @@ function SourceNoteRangeStart(props: SourceNoteRangeFieldsProps & { isDisabled: 
         comment: "Name of the button × behind “Von 10:47”: the note then applies to the whole file",
         message: "Zeitspanne entfernen",
       })}
-      onSet={() => onSourceNoteRangeChange(setSourceNoteRangeStart(sourceNoteRange, getHeardMediaMs(props.player)))}
+      onSet={() => onSourceNoteRangeChange(getSourceNoteRangeWithStart(sourceNoteRange, getHeardMediaMs(props.player)))}
       onRemove={() => onSourceNoteRangeChange(WHOLE_FILE_RANGE)}
     />
   );
@@ -88,7 +88,7 @@ function SourceNoteRangeStart(props: SourceNoteRangeFieldsProps & { isDisabled: 
 function SourceNoteRangeEnd(props: SourceNoteRangeFieldsProps & { isDisabled: boolean }) {
   const { t } = useLingui();
   const { sourceNoteRange, onSourceNoteRangeChange } = props;
-  const { to: toText } = formatSourceNoteRangeEnds(props.source, sourceNoteRange);
+  const { to: toText } = formatSourceNoteRange(props.source, sourceNoteRange);
   const unsetText = t({
     comment: "Button at a work note: the note's range ends at the point of the recording heard right now",
     message: "Bis: hier",
@@ -106,7 +106,7 @@ function SourceNoteRangeEnd(props: SourceNoteRangeFieldsProps & { isDisabled: bo
         comment: "Name of the button × behind “Bis 10:52”: the note then applies to a single point",
         message: "Ende der Zeitspanne entfernen",
       })}
-      onSet={() => onSourceNoteRangeChange(setSourceNoteRangeEnd(sourceNoteRange, getHeardMediaMs(props.player)))}
+      onSet={() => onSourceNoteRangeChange(getSourceNoteRangeWithEnd(sourceNoteRange, getHeardMediaMs(props.player)))}
       onRemove={() => onSourceNoteRangeChange({ ...sourceNoteRange, toMediaMs: null })}
     />
   );

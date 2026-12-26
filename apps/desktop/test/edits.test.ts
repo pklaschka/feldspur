@@ -793,7 +793,7 @@ describe("checking times of day", () => {
     expect(() => parsePlainTimeString(input)).toThrow(
       expect.objectContaining({
         code: "main/typed-times.plainTimeInvalid",
-        errorParams: { given: input, format: "hh:mm[:ss]" },
+        params: { given: input, format: "hh:mm[:ss]" },
       }),
     );
   });
@@ -804,13 +804,13 @@ describe("checking times of day", () => {
     expect(() => parsePlainTimeString("10:15:30", { seconds: false })).toThrow(
       expect.objectContaining({
         code: "main/typed-times.plainTimeInvalid",
-        errorParams: { given: "10:15:30", format: "hh:mm" },
+        params: { given: "10:15:30", format: "hh:mm" },
       }),
     );
     expect(() => parsePlainTimeString("99:99", { seconds: false })).toThrow(
       expect.objectContaining({
         code: "main/typed-times.plainTimeInvalid",
-        errorParams: { given: "99:99", format: "hh:mm" },
+        params: { given: "99:99", format: "hh:mm" },
       }),
     );
   });

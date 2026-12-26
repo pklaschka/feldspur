@@ -283,6 +283,12 @@ const LICENSES: { pattern: RegExp; url: string; fullName: string }[] = [
   },
 ];
 
+/** The license as entered: its text, and its address if it is a known one (`findLicenseUrl`). */
+export interface DatasetLicense {
+  name: string;
+  url: string | null;
+}
+
 /** Suggestions for the field “Lizenz” (licence) (without preselection). */
 export const LICENSE_SUGGESTIONS = [
   "CC BY 4.0",
@@ -400,7 +406,7 @@ export interface ExportDescription {
   presentPersons: PresentPerson[];
   description: string | null;
   keywords: string[];
-  license: { licenseName: string; url: string | null } | null;
+  license: DatasetLicense | null;
   access: string | null;
   partOf: string | null;
   session: {
@@ -513,7 +519,7 @@ export function getExportDescription(
     presentPersons: (options.presentPersons ?? []).map(toPresentPerson),
     description: dataset.description ?? null,
     keywords: toKeywordList(dataset.keywords),
-    license: dataset.license ? { licenseName: dataset.license, url: findLicenseUrl(dataset.license) } : null,
+    license: dataset.license ? { name: dataset.license, url: findLicenseUrl(dataset.license) } : null,
     access: dataset.access ?? null,
     partOf: dataset.partOf ?? null,
     session: {

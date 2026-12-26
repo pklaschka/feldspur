@@ -91,12 +91,9 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
     expect(html).toContain("Wie lange schon? &lt;/script&gt;&lt;b&gt;");
     expect(html).toContain("<h1>Testmarkt &lt;&amp;&gt;</h1>");
     const sessionTranscript = createSessionTranscript(store, sessionId);
-    expect(html.match(/<li class="transcript-line kind-/g)?.length).toBe(
-      sessionTranscript.sessionTranscriptEntries.length,
-    );
+    expect(html.match(/<li class="transcript-line kind-/g)?.length).toBe(sessionTranscript.entries.length);
     // Time marks as in the .docx.
-    for (const entry of sessionTranscript.sessionTranscriptEntries)
-      expect(html).toContain(formatTimeMark(entry.montageMs));
+    for (const entry of sessionTranscript.entries) expect(html).toContain(formatTimeMark(entry.montageMs));
     // Images embedded (photo and diary section).
     expect(html.match(/<img src="data:image\/jpeg;base64,/g)?.length).toBe(2);
     expect(html).toContain('<span class="speaker">B1: </span>');
@@ -227,9 +224,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       ${"Klatschen in"}            | ${"sync"}   | ${"Den Anker dieser Aufnahme auf der Zeitachse zeigen"}
     `("the pencil on “$line” says: $hint", ({ line, kind, hint }) => {
       const { sessionTranscript, parts } = getAppParts();
-      const lineIndex = sessionTranscript.sessionTranscriptEntries.findIndex((entry) =>
-        entry.body.includes(line as string),
-      );
+      const lineIndex = sessionTranscript.entries.findIndex((entry) => entry.body.includes(line as string));
       const lineHtml = new RegExp(`<li class="transcript-line kind-\\w+" data-i="${lineIndex}" .*?</li>`, "s").exec(
         parts.body,
       )![0];
@@ -244,9 +239,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
     it("knows recording and position for the transcription line, the entry for the diary entry", () => {
       const { sessionTranscript, parts } = getAppParts();
       const getOriginOf = (text: string) =>
-        parts.origins[
-          sessionTranscript.sessionTranscriptEntries.findIndex((transcriptEntry) => transcriptEntry.body.includes(text))
-        ];
+        parts.origins[sessionTranscript.entries.findIndex((transcriptEntry) => transcriptEntry.body.includes(text))];
       expect(getOriginOf("Wie lange schon?")).toMatchObject({ id: findSource("ZOOM0001.m4a").id, atMediaMs: 10_000 });
       // The entry, not the source: only it says which page (e.g. of a PDF) should open
       const diaryEntry = store
@@ -255,9 +248,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       expect(getOriginOf("Ankunft, Stände bauen")).toMatchObject({ id: diaryEntry.id });
       // Then: cards and the end have nothing to edit
       expect(
-        parts.origins[
-          sessionTranscript.sessionTranscriptEntries.findIndex((transcriptEntry) => transcriptEntry.kind === "end")
-        ],
+        parts.origins[sessionTranscript.entries.findIndex((transcriptEntry) => transcriptEntry.kind === "end")],
       ).toBeNull();
     });
 
@@ -495,9 +486,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
     it("gives the script the time each diary entry refers to, and the legend says what the bar means", () => {
       const { sessionTranscript, body } = getFile();
       const data = getViewerData(sessionTranscript, { mediaFileName: "x.mp4" });
-      const entriesWithReferredRange = sessionTranscript.sessionTranscriptEntries.filter(
-        (entry) => entry.referredRangeMontageMs,
-      );
+      const entriesWithReferredRange = sessionTranscript.entries.filter((entry) => entry.referredRangeMontageMs);
       expect(data.v).toBe(2);
       expect(entriesWithReferredRange.length).toBeGreaterThan(0);
       expect(data.diaryEntryReferredRanges).toEqual(

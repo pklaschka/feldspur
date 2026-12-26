@@ -96,7 +96,7 @@ function logStart(
   const format = (exportFileKind: ExportFileKind) => (chosenExportFileKinds.has(exportFileKind) ? "yes" : "no");
   log(
     "export",
-    `starts ${baseName} to ${outFolder} (montage video ${format("montageVideo")}, viewer ${format("viewer")}, originals ${format("originals")}, LIESMICH ${format("readme")}, metadata ${format("roCrate")}, change log ${format("changeLog")}, checksums ${format("checksumList")}, edit list ${format("editList")}, ${sessionTranscript.sessionTranscriptEntries.length} entries, ${formatDuration(sessionTranscript.plan.durationMs)})`,
+    `starts ${baseName} to ${outFolder} (montage video ${format("montageVideo")}, viewer ${format("viewer")}, originals ${format("originals")}, LIESMICH ${format("readme")}, metadata ${format("roCrate")}, change log ${format("changeLog")}, checksums ${format("checksumList")}, edit list ${format("editList")}, ${sessionTranscript.entries.length} entries, ${formatDuration(sessionTranscript.plan.durationMs)})`,
   );
 }
 

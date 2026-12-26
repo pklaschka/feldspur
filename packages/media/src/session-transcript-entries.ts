@@ -38,7 +38,7 @@ export interface SessionTranscriptEntryBasis {
 
 /** An entry before sorting, with the time of day that decides at the same position in the video (issue #153). */
 export interface SessionTranscriptEntryDraft {
-  sessionTranscriptEntry: SessionTranscriptEntry;
+  entry: SessionTranscriptEntry;
   /** Missing for cards and episodes: they stand first at their position. */
   plainDateTimeMs?: number;
 }
@@ -47,7 +47,7 @@ export interface SessionTranscriptEntryDraft {
 function createDraftList() {
   const drafts: SessionTranscriptEntryDraft[] = [];
   const push = (draft: Omit<SessionTranscriptEntry, "images"> & { images?: ImageRef[] }, plainDateTimeMs?: number) =>
-    drafts.push({ sessionTranscriptEntry: { images: [], ...draft }, plainDateTimeMs });
+    drafts.push({ entry: { images: [], ...draft }, plainDateTimeMs });
   return { drafts, push };
 }
 

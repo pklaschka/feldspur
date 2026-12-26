@@ -88,7 +88,7 @@ function getWorkloadInFolder(
   options: ProjectExportOptions,
 ): ExportWorkload | null {
   const { methodsSummary, sessionInFolder } = getExportInFolder(store, session, folder, options.exportSettings);
-  if (sessionInFolder || methodsSummary.exportOutput.durationMs <= 0) return null;
+  if (sessionInFolder || methodsSummary.expectedExportOutput.durationMs <= 0) return null;
   return planSessionExport(store, session.id, { chosenSettings: options.exportSettings, targetExportFolder: folder })
     .exportWorkload;
 }
@@ -155,7 +155,7 @@ async function exportSessionIntoFolder(
       folder,
       projectExportOptions.exportSettings,
     );
-    if (methodsSummary.exportOutput.durationMs <= 0) {
+    if (methodsSummary.expectedExportOutput.durationMs <= 0) {
       const sessionTranscript = createSessionTranscriptForExport(
         store,
         session.id,

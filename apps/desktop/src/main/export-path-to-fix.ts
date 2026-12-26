@@ -35,7 +35,7 @@ function getPathOfFileNamedInError(error: FeldspurError, fileName: string, folde
  * @returns null if there is nothing to do in a folder, for example for lack of space or with a drive unplugged.
  */
 export function findPathToFix(error: FeldspurError, folders: StoppedExportFolders): string | null {
-  const params = error.errorParams as Record<string, string>;
+  const params = error.params as Record<string, string>;
   switch (error.code) {
     case "media/export.foreignFileInFolder":
     case "media/export.changedFileInFolder":

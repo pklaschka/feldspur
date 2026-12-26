@@ -155,7 +155,7 @@ describe("showing the backup folder", () => {
     // Then
     await expect(showing).rejects.toMatchObject({
       code: "main/ipc/backups.backupFolderNotShown",
-      errorParams: { path: expect.stringContaining("-Sicherungen") },
+      params: { path: expect.stringContaining("-Sicherungen") },
     });
   });
 });

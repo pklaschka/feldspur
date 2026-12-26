@@ -20,13 +20,11 @@ export type Place =
   | { to: `/project/${ProjectPart}` }
   | {
       to: "/session/$sessionId/$room";
-      // generic: a place is handed to the router as it is, and TanStack Router calls the values of a path `params`.
       params: { sessionId: string; room: string };
       search: { source?: string; diaryEntry?: string };
     }
   | {
       to: (typeof TIMELINE_TASKS)[TimelineTaskId]["to"];
-      // generic: as above, the name TanStack Router gives it.
       params: { sessionId: string };
       search: Record<string, never>;
     };

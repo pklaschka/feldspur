@@ -52,11 +52,11 @@ export type SyncIpcErrors = ErrorsOf<typeof E>;
 function getEvidenceLabel(
   store: ProjectStore,
   evidenceId: string,
-): { source: string; kindName: string; checked: boolean } {
+): { source: string; evidenceKindName: string; checked: boolean } {
   const evidence = store.getEvidence(evidenceId);
   return {
     source: store.getSource(evidence.sourceId).label,
-    kindName: getKindName(evidence.kind),
+    evidenceKindName: getKindName(evidence.kind),
     checked: evidence.kind === "checked",
   };
 }
@@ -216,7 +216,7 @@ function registerPlacementIpc(): void {
     IPC.setEvidenceEnabled,
     (store, evidenceId: string, enabled: boolean) => {
       const evidenceLabels = getEvidenceLabel(store, evidenceId);
-      return `Zeitbeleg ${enabled ? "eingeschaltet" : "abgeschaltet"}: ${evidenceLabels.source}, ${evidenceLabels.kindName}`;
+      return `Zeitbeleg ${enabled ? "eingeschaltet" : "abgeschaltet"}: ${evidenceLabels.source}, ${evidenceLabels.evidenceKindName}`;
     },
     (store, evidenceId: string, enabled: boolean) => toggleEvidence(store, evidenceId, enabled),
   );
@@ -227,7 +227,7 @@ function registerPlacementIpc(): void {
       const evidenceLabels = getEvidenceLabel(store, evidenceId);
       return evidenceLabels.checked
         ? `${NOTIFYING_STEP.decisionWithdrawn}: ${evidenceLabels.source}`
-        : `${NOTIFYING_STEP.evidenceDeleted}: ${evidenceLabels.source}, ${evidenceLabels.kindName}`;
+        : `${NOTIFYING_STEP.evidenceDeleted}: ${evidenceLabels.source}, ${evidenceLabels.evidenceKindName}`;
     },
     (store, evidenceId: string) => removeEvidence(store, evidenceId),
   );

@@ -21,7 +21,7 @@
     user-select: none;
   }
 
-  /* A warning by its words; the card draws all but the label alike. */
+  /* Not bold: the words are the warning; only the label is bold on this card. */
   .uncertainPlacement {
     font-weight: inherit;
   }

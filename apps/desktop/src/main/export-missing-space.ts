@@ -31,7 +31,7 @@ interface StoppedSessionExport {
 /** How much space `media/export.notEnoughSpace` says is missing, in bytes; null for any other error. */
 function getMissingBytesNamedInError(error: FeldspurError): number | null {
   if (error.code !== "media/export.notEnoughSpace") return null;
-  const { missingBytes } = error.errorParams as { missingBytes?: unknown };
+  const { missingBytes } = error.params as { missingBytes?: unknown };
   return typeof missingBytes === "number" ? missingBytes : null;
 }
 

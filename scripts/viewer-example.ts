@@ -87,7 +87,7 @@ try {
   );
   const still = drawStill(folder);
   const viewerOptions = {
-    stills: new Map(sessionTranscript.sessionTranscriptEntries.map((entry) => [entry, entry.images.map(() => still)])),
+    stills: new Map(sessionTranscript.entries.map((entry) => [entry, entry.images.map(() => still)])),
     contextStills: new Map(
       sessionTranscript.context.map((contextItem) => [contextItem, contextItem.images.map(() => still)]),
     ),

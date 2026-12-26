@@ -282,7 +282,7 @@ describe("Large folder: progress, cancellation, second attempt", () => {
         file: "kaputt.mp4",
         error: expect.objectContaining({
           code: "media/import.fileUnreadable",
-          errorParams: { fileName: "kaputt.mp4" },
+          params: { fileName: "kaputt.mp4" },
           causeChain: expect.objectContaining({ code: "ENOENT" }),
         }),
       },
@@ -324,7 +324,7 @@ describe.skipIf(!hasFFmpeg())("Files Feldspur reads but does not take", () => {
     const found = await scanPaths([folder], { onSkipped: (_path, error) => skipped.push(error) });
     expect(found).toEqual([]);
     expect(skipped).toEqual([
-      expect.objectContaining({ code: "media/import.fileDamaged", errorParams: { fileName: "DSC_0090.MOV" } }),
+      expect.objectContaining({ code: "media/import.fileDamaged", params: { fileName: "DSC_0090.MOV" } }),
     ]);
     rmSync(join(folder, "DSC_0090.MOV"));
   });

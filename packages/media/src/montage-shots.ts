@@ -65,7 +65,7 @@ export function planShots(sessionTranscript: SessionTranscript, fps: number = DE
   for (const seg of plan.segments) {
     // Short card for a skipped interval.
     if (seg.kind === "card" && plan.montageMode !== "realtime") {
-      const card = sessionTranscript.sessionTranscriptEntries.find(
+      const card = sessionTranscript.entries.find(
         (entry) => entry.kind === "card" && entry.montageMs === seg.montageStartMs,
       );
       shots.push({

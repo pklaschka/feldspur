@@ -17,7 +17,7 @@ export interface PageNumberingTableProps {
   /** The scan pages as they are being entered, in page order. */
   pageNumberingRows: readonly PageNumberingRow[];
   /** Something was typed or ticked: the rows with that change. */
-  onRowsChange: (rows: PageNumberingRow[]) => void;
+  onPageNumberingRowsChange: (pageNumberingRows: PageNumberingRow[]) => void;
 }
 
 /**
@@ -25,7 +25,7 @@ export interface PageNumberingTableProps {
  * counted on from the page before; the placeholder shows what it counts to) and the box “Doppelseite” (a range typed in
  * the field ticks it by itself).
  */
-export function PageNumberingTable({ pageNumberingRows, onRowsChange }: PageNumberingTableProps) {
+export function PageNumberingTable({ pageNumberingRows, onPageNumberingRowsChange }: PageNumberingTableProps) {
   const { t } = useLingui();
   const countedRows = getCountedRows(pageNumberingRows);
   return (
@@ -51,7 +51,9 @@ export function PageNumberingTable({ pageNumberingRows, onRowsChange }: PageNumb
                     message: `Seite im Tagebuch für Scanseite ${scanPageNumber}`,
                   })}
                   onChange={(event) =>
-                    onRowsChange(getRowsWithTypedLabel(pageNumberingRows, row.scanPageIndex, event.currentTarget.value))
+                    onPageNumberingRowsChange(
+                      getRowsWithTypedLabel(pageNumberingRows, row.scanPageIndex, event.currentTarget.value),
+                    )
                   }
                 />
               </td>
@@ -59,7 +61,7 @@ export function PageNumberingTable({ pageNumberingRows, onRowsChange }: PageNumb
                 <Checkbox
                   checked={countedRow.isScanSpread}
                   onChange={(isScanSpread) =>
-                    onRowsChange(getRowsWithScanSpread(pageNumberingRows, row.scanPageIndex, isScanSpread))
+                    onPageNumberingRowsChange(getRowsWithScanSpread(pageNumberingRows, row.scanPageIndex, isScanSpread))
                   }
                 >
                   <Trans comment="Box in a row of the sheet “Seitenzählung”: the scan page shows two pages of the notebook side by side">

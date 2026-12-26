@@ -57,7 +57,7 @@ describe("a project file from an older version that may only be read", () => {
     expect(() => openStore(otherPath, { create: false })).toThrow(
       expect.objectContaining({
         code: "main/state.cannotOpen",
-        errorParams: { file: "Schreibgeschuetzt.feldspur", problem: "readOnly" },
+        params: { file: "Schreibgeschuetzt.feldspur", problem: "readOnly" },
       }),
     );
     expect(requireStore().path).toBe(openPath);
@@ -97,7 +97,7 @@ describe("a change the project file does not take", () => {
       expect.objectContaining({
         code: "core/db/save.changeNotSaved",
         kind: "outside",
-        errorParams: { stepLabel: "Gerät umbenannt", path: projectPath, failure: "readOnly" },
+        params: { stepLabel: "Gerät umbenannt", path: projectPath, failure: "readOnly" },
       }),
     );
     // And: the development log names it like any error from outside

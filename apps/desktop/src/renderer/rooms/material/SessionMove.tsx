@@ -128,7 +128,8 @@ function SessionChoiceForm(props: {
     sessionMoveMutation.mutate(
       {
         sourceIds: props.sources.map((source) => source.id),
-        targetSession: chosenSessionId === NEW_SESSION_CHOICE ? { newTitle: newSessionTitle.trim() } : chosenSessionId,
+        sessionMoveTarget:
+          chosenSessionId === NEW_SESSION_CHOICE ? { newTitle: newSessionTitle.trim() } : chosenSessionId,
       },
       {
         // The step's own message (with “Rückgängig”) says what happened; the selection has nothing left to act on.

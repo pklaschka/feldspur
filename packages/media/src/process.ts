@@ -63,7 +63,7 @@ export class ToolError extends FeldspurError {
       code: options?.notStarted ? E.toolNotStarted.code : E.toolFailed.code,
       origin: "media/process",
       kind: "outside",
-      errorParams: { tool },
+      params: { tool },
       detail,
       cause: options?.cause,
     });

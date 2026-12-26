@@ -17,16 +17,12 @@ import type { GalleryState } from "./states.tsx";
  * @param kind What kind of error it is; `outside` and `bug` get a cause chain for the details.
  * @param params Values for the text; without them the example values for this code (`FAILURE_PARAMS`).
  */
-export function createFailure(
-  code: string,
-  kind: ErrorKind,
-  params: WireError["errorParams"] = getExampleParams(code),
-) {
+export function createFailure(code: string, kind: ErrorKind, params: WireError["params"] = getExampleParams(code)) {
   return restoreFromWire({
     code,
     origin: code.split(".")[0]!,
     kind,
-    errorParams: params,
+    params,
     message: `${code} ${JSON.stringify(params)}`,
     stack: "FeldspurError: Beispiel\n    at openStore (state.ts:115)\n    at handle (ipc/handle.ts:20)",
     cause: kind === "outside" || kind === "bug" ? EXAMPLE_CAUSE : undefined,
@@ -49,7 +45,7 @@ function createCollectedError() {
     code: "media/import.fileUnreadable",
     origin: "media/import",
     kind: "outside",
-    errorParams: { fileName },
+    params: { fileName },
     message: `media/import.fileUnreadable ${JSON.stringify({ fileName })}`,
     cause: { name: "Error", message: `${code}: ${message}`, code },
   });
@@ -57,7 +53,7 @@ function createCollectedError() {
     code: "main/ipc/sessions.filesSkipped",
     origin: "main/ipc/sessions",
     kind: "outside",
-    errorParams: { count: 3, total: 40 },
+    params: { count: 3, total: 40 },
     message: 'main/ipc/sessions.filesSkipped {"count":3,"total":40} [3 Einzelfehler]',
     channel: "session:import",
     errors: [
@@ -72,11 +68,11 @@ function createCollectedError() {
 const FAILURE_PARAMS = {
   "main/state.cannotOpen": { file: "Zoo 2026.feldspur", problem: "notFeldspur" },
   "main/session.dateFormat": { given: "12.3." },
-} as const satisfies Record<string, WireError["errorParams"]>;
+} as const satisfies Record<string, WireError["params"]>;
 
 /** The example values for a code, or none. */
-function getExampleParams(code: string): WireError["errorParams"] {
-  const table: Readonly<Record<string, WireError["errorParams"]>> = FAILURE_PARAMS;
+function getExampleParams(code: string): WireError["params"] {
+  const table: Readonly<Record<string, WireError["params"]>> = FAILURE_PARAMS;
   return (Object.hasOwn(table, code) && table[code]) || {};
 }
 

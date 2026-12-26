@@ -77,7 +77,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode: "episodes" });
     // Then: card with diary at the front, transcription and photo at their time of day in the episode
     expect(sessionTranscript.episodes).toBe(true);
-    const lines = sessionTranscript.sessionTranscriptEntries.map(formatEntryText);
+    const lines = sessionTranscript.entries.map(formatEntryText);
     // Diary before the first recording: its own card at the very front.
     expect(lines[0]).toMatch(/^#00:00:00-0# Uhrzeit .*Zwischentafel/);
     expect(lines.find((textLine) => textLine.includes("Tagebuch"))).toMatch(
@@ -85,13 +85,13 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     );
     const episode = sessionTranscript.plan.segments.find((segment) => segment.kind === "episode")!;
     expect(toPlainTimeString(episode.startPlainDateTimeMs)).toBe("10:15:00");
-    const line = sessionTranscript.sessionTranscriptEntries.find((entry) => entry.kind === "line")!;
+    const line = sessionTranscript.entries.find((entry) => entry.kind === "line")!;
     expect(line.montageMs).toBe(episode.montageStartMs + 10_000);
     expect(formatEntryText(line)).toContain("Uhrzeit 10:15:10 · B1: Wie lange schon?");
     // Photo in the middle of the episode at its time of day.
-    const photo = sessionTranscript.sessionTranscriptEntries.find((entry) => entry.kind === "photo")!;
+    const photo = sessionTranscript.entries.find((entry) => entry.kind === "photo")!;
     expect(photo.montageMs).toBe(episode.montageStartMs + 90_000);
-    expect(sessionTranscript.sessionTranscriptEntries.at(-1)!.montageMs).toBe(sessionTranscript.plan.durationMs);
+    expect(sessionTranscript.entries.at(-1)!.montageMs).toBe(sessionTranscript.plan.durationMs);
   });
 
   it("runs in real time without any request and names no episodes", () => {
@@ -101,17 +101,17 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     expect(sessionTranscript.plan.montageMode).toBe("realtime");
     expect(sessionTranscript.episodes).toBe(false);
     expect(sessionTranscript.header.montageModeLabel).toBe("Echtzeit");
-    const lines = sessionTranscript.sessionTranscriptEntries.map(formatEntryText);
+    const lines = sessionTranscript.entries.map(formatEntryText);
     expect(lines.some((textLine) => /Episode|Zwischentafel|Zwischenzeit/.test(textLine))).toBe(false);
     // Video time = time of day from the first event (diary 10:12, noted).
-    const line = sessionTranscript.sessionTranscriptEntries.find((entry) => entry.kind === "line")!;
+    const line = sessionTranscript.entries.find((entry) => entry.kind === "line")!;
     const first = sessionTranscript.plan.segments[0]!.startPlainDateTimeMs;
     expect(formatEntryText(line)).toContain("Uhrzeit 10:15:10 · B1: Wie lange schon?");
     expect(sessionTranscript.plan.toMontageMs(first + 60_000)).toBe(60_000);
     // When: episodes are named, then the real-time montage stays the same length, only with episode lines
     const named = createSessionTranscript(store, sessionId, { episodes: true });
     expect(named.plan.durationMs).toBe(sessionTranscript.plan.durationMs);
-    expect(named.sessionTranscriptEntries.some((entry) => entry.kind === "episode")).toBe(true);
+    expect(named.entries.some((entry) => entry.kind === "episode")).toBe(true);
     expect(named.header.montageId).not.toBe(sessionTranscript.header.montageId);
   });
 

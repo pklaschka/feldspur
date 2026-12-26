@@ -238,11 +238,10 @@ export function getSessionExportOverview(store: ProjectStore, sessionId: string)
     plannedExportFiles: nextSessionExport.plannedExportFiles,
     montageDurationMs,
     formsEpisodes: sessionTranscript.episodes,
-    sessionTranscriptLineCount: sessionTranscript.sessionTranscriptEntries.length,
+    sessionTranscriptLineCount: sessionTranscript.entries.length,
     // A card between episodes has no origin; it never comes first.
     firstSessionTranscriptLinePlainDateTimeMs:
-      sessionTranscript.sessionTranscriptEntries.find((transcriptEntry) => transcriptEntry.origin)?.origin
-        ?.plainDateTimeMs ?? null,
+      sessionTranscript.entries.find((transcriptEntry) => transcriptEntry.origin)?.origin?.plainDateTimeMs ?? null,
     montageVideoEstimate: {
       sizeBytes: nextSessionExport.montageVideoBytes,
       renderDurationMs: estimateMontageRenderDurationMs(

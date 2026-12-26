@@ -22,15 +22,18 @@ function createSourceNoteRange(oneMediaMs: number, otherMediaMs: number): Source
   return { fromMediaMs: Math.min(oneMediaMs, otherMediaMs), toMediaMs: Math.max(oneMediaMs, otherMediaMs) };
 }
 
-/** “Von: hier”: the range starts at this point; if its end lies before it, the two change places. */
-export function setSourceNoteRangeStart(sourceNoteRange: SourceNoteRange, atMediaMs: number): SourceNoteRange {
+/** “Von: hier”: the range with this point as its start; if its end lies before it, the two change places. */
+export function getSourceNoteRangeWithStart(sourceNoteRange: SourceNoteRange, atMediaMs: number): SourceNoteRange {
   return sourceNoteRange.toMediaMs === null
     ? { fromMediaMs: atMediaMs, toMediaMs: null }
     : createSourceNoteRange(atMediaMs, sourceNoteRange.toMediaMs);
 }
 
-/** “Bis: hier”: the range ends at this point; if its start lies after it, the two change places. */
-export function setSourceNoteRangeEnd(sourceNoteRange: SourceNoteRange, atMediaMs: number): SourceNoteRange {
+/**
+ * “Bis: hier”: the range with this point as its end; if its start lies after it, the two change places. Without a start
+ * the point becomes the start.
+ */
+export function getSourceNoteRangeWithEnd(sourceNoteRange: SourceNoteRange, atMediaMs: number): SourceNoteRange {
   return sourceNoteRange.fromMediaMs === null
     ? { fromMediaMs: atMediaMs, toMediaMs: null }
     : createSourceNoteRange(sourceNoteRange.fromMediaMs, atMediaMs);
@@ -46,7 +49,7 @@ export interface SourceNoteRangeTexts {
  * How the ends of a range read: as times of day (“10:47”) for a recording that lies on the time axis, otherwise as
  * points in the file (“8:22”). A range within one minute is written with its seconds, as both ends would read the same.
  */
-export function formatSourceNoteRangeEnds(
+export function formatSourceNoteRange(
   source: Pick<SourceView, "startPlainDateTimeMs">,
   { fromMediaMs, toMediaMs }: SourceNoteRange,
 ): SourceNoteRangeTexts {

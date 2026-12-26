@@ -125,10 +125,8 @@ describe("Context in the session transcript (issue #108)", () => {
       details: " · Tagebuch T-01 (Testperson A) · entstanden: am Vorabend · erwähnt um 10:24",
       body: "Kurzform: Standplan",
     });
-    expect(sessionTranscript.sessionTranscriptEntries.some((entry) => formatEntryText(entry).includes("Karte 2"))).toBe(
-      true,
-    );
-    const diary = sessionTranscript.sessionTranscriptEntries.find((entry) => entry.kind === "diary")!;
+    expect(sessionTranscript.entries.some((entry) => formatEntryText(entry).includes("Karte 2"))).toBe(true);
+    const diary = sessionTranscript.entries.find((entry) => entry.kind === "diary")!;
     expect(diary.body).toBe("Kurzform: Streit am Käsestand → Kontext: Karte 2: Standplan");
     expect(sessionTranscript.header.contextCount).toBe(1);
   });
@@ -146,7 +144,7 @@ describe("Context in the session transcript (issue #108)", () => {
     ]);
     expect(sessionTranscript.context[1]!.images).toEqual([{ sourceId: ids.photo }]);
     expect(sessionTranscript.context[2]!.body).toBe("Volltext: Zwischenstand\nerste Runde");
-    expect(sessionTranscript.sessionTranscriptEntries.some((entry) => entry.kind === "photo")).toBe(false);
+    expect(sessionTranscript.entries.some((entry) => entry.kind === "photo")).toBe(false);
     expect(sessionTranscript.header.sources).toContain("F-001");
     expect(sessionTranscript.header.sources).toContain("N-01");
   });

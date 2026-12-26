@@ -237,8 +237,8 @@ export interface MontageVideoOptions {
  */
 export interface MontagePosition {
   /** Segment from 1 and number of segments. */
-  segmentNumber: number;
-  segmentCount: number;
+  renderSegmentNumber: number;
+  renderSegmentCount: number;
   /** Date and time at the session's place at this position and at the end of the montage (`PlainDateTimeMs`). */
   plainDateTimeMs: PlainDateTimeMs;
   endPlainDateTimeMs: PlainDateTimeMs;
@@ -607,8 +607,8 @@ export async function renderMontage(
       const openPart = parts[unfinishedIndex];
       if (openPart)
         options.onPosition?.({
-          segmentNumber: unfinishedIndex + 1,
-          segmentCount: parts.length,
+          renderSegmentNumber: unfinishedIndex + 1,
+          renderSegmentCount: parts.length,
           plainDateTimeMs: getPlainDateTimeMsAt(openPart, doneFrames.get(unfinishedIndex) ?? 0),
           endPlainDateTimeMs: endPlainDateTimeMs,
         });

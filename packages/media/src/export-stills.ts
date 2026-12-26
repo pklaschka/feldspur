@@ -65,7 +65,7 @@ export async function renderExportStills(
     }
     return list;
   };
-  const withImages = sessionTranscript.sessionTranscriptEntries.filter((entry) => entry.images.length);
+  const withImages = sessionTranscript.entries.filter((entry) => entry.images.length);
   const stills: ExportStills["stills"] = new Map();
   for (const [index, entry] of withImages.entries()) {
     options.onProgress(index, withImages.length);
