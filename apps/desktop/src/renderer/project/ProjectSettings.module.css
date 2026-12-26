@@ -1,7 +1,7 @@
 /*
  * The page “Projekt und Datensatz” (`ProjectSettings.tsx`): the navigation between the parts in a column at the side
- * (`.parts`, as in the design) and beside it the part that is open (`.part`). The entries are links; the open one
- * carries `aria-current`.
+ * (`.partNavigation`, as in the design) and beside it the part that is open (`.openPart`). The entries are links with
+ * an icon before the name; the open one carries `aria-current`.
  */
 @layer app {
   .projectSettings {
@@ -25,6 +25,9 @@
     /* An entry is lower than a button: the column is a navigation, not a set of actions. */
     --padding-block: 6px;
 
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
     border-radius: var(--radius-control);
     padding: var(--padding-block) var(--space-3);
     color: var(--ink-2);
