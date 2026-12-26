@@ -75,7 +75,7 @@ describe.skipIf(!hasFFmpeg())("A file of the last export that someone changed si
   const isDocx = (path: string) => readFileSync(path).subarray(0, 2).toString() === "PK";
   const getStopAt = (fileName: string) => ({
     code: "media/export.changedFileInFolder",
-    params: { folderName: basename(day.outFolder), fileName },
+    errorParams: { folderName: basename(day.outFolder), fileName },
   });
 
   it("stops the export before anything changes, until the file is out of the way", async () => {
@@ -276,7 +276,7 @@ describe.skipIf(!hasFFmpeg())("A file of the last export that someone changed si
     // Then: it is theirs, although the last export had a file of that name
     await expect(nextExport).rejects.toMatchObject({
       code: "media/export.foreignFileInFolder",
-      params: { folderName: basename(day.outFolder), fileName: README_FILE_NAME },
+      errorParams: { folderName: basename(day.outFolder), fileName: README_FILE_NAME },
     });
     expect(readFileSync(readmePath, "utf8")).toBe("meine Fassung");
     // And: the next export stops at it as well
@@ -292,7 +292,7 @@ describe.skipIf(!hasFFmpeg())("A file of the last export that someone changed si
     // Then: it is neither taken out with the files that describe the folder nor replaced
     await expect(firstExport).rejects.toMatchObject({
       code: "media/export.foreignFileInFolder",
-      params: { folderName: basename(day.outFolder), fileName: README_FILE_NAME },
+      errorParams: { folderName: basename(day.outFolder), fileName: README_FILE_NAME },
     });
     expect(readFileSync(readmePath, "utf8")).toBe("meine Fassung");
   });

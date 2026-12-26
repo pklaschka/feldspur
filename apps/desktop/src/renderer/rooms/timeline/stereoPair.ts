@@ -133,8 +133,8 @@ export function connectToEars(leftPlayer: HTMLMediaElement, rightPlayer: HTMLMed
     ] as const) {
       const ear = new StereoPannerNode(routing.audioContext, { pan });
       const volumeRouting = createVolumeRouting(routing.audioContext, null);
-      routing.audioContext.createMediaElementSource(player).connect(volumeRouting.input);
-      volumeRouting.output.connect(ear).connect(routing.audioContext.destination);
+      routing.audioContext.createMediaElementSource(player).connect(volumeRouting.inputNode);
+      volumeRouting.outputNode.connect(ear).connect(routing.audioContext.destination);
       routing.volumeRoutings.set(player, volumeRouting);
       earRoutings.set(player, routing);
     }

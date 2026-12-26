@@ -92,7 +92,7 @@ describe("dialog “Transkript importieren”", () => {
     await submitForm();
     // Then the lines join, the dialog is gone and the first imported line is pointed out
     expect(importRecordingTranscript).toHaveBeenCalledExactlyOnceWith("v2", {
-      mode: "append",
+      importMode: "append",
       path: "/Aufnahmen/C0002_whisper.srt",
       speaker: "B1",
     });
@@ -130,7 +130,7 @@ describe("dialog “Transkript importieren”", () => {
     // When it is confirmed the next time, then the lines are replaced
     await submitForm();
     await click(findButton("Ersetzen", getOpenDialogs().at(-1)));
-    expect(importRecordingTranscript.mock.calls[0]![1].mode).toBe("replace");
+    expect(importRecordingTranscript.mock.calls[0]![1].importMode).toBe("replace");
     expect(getOpenDialogs()).toHaveLength(0);
   });
 

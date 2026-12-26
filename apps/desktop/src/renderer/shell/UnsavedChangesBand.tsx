@@ -22,7 +22,7 @@ const BAND_TONES = {
 
 /**
  * The band „Nicht gespeichert“ of the open project, or nothing while there is nothing to say. Place it once per page,
- * between the header and the main area (`Page` does that).
+ * between the header and the main area (`AppPage` does that).
  *
  * @param props.unsavedChanges What `useUnsavedChanges` in the frame holds.
  * @param props.onClosed Called after the green band was closed with its cross, which took the focus with it.

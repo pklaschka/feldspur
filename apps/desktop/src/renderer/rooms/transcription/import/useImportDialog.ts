@@ -53,7 +53,7 @@ export function useImportDialog(sessionView: SessionView, source: SourceView, on
   const isBusy = isChoosing || importMutation.isPending;
   const importFile = () => {
     setIsAskingBeforeReplacing(false);
-    if (preview && !isBusy) importMutation.mutate({ mode, path: preview.path, speaker: speaker.trim() });
+    if (preview && !isBusy) importMutation.mutate({ importMode: mode, path: preview.path, speaker: speaker.trim() });
   };
   return {
     isOpen: fileOutcome !== null && !isClosing,

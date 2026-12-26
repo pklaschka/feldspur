@@ -6,11 +6,11 @@
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import type { ProjectStore, StampMeaning } from "@feldspur/core";
-import { defineErrors, type ErrorsOf, input } from "@feldspur/core/errors";
+import { defineErrors, type ErrorsOf, defineInputError } from "@feldspur/core/errors";
 import { reapplyStored } from "@feldspur/media";
 
 const E = defineErrors("main/device-clock", {
-  daysNotWhole: input<{ given: number }>(),
+  daysNotWhole: defineInputError<{ given: number }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type DeviceClockErrors = ErrorsOf<typeof E>;

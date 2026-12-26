@@ -11,11 +11,11 @@
 import { resolveTimeline, type EpisodeEdit, type Id, type ProjectStore } from "@feldspur/core";
 import { toMilliseconds, type PlainDateTimeRange } from "@feldspur/core/time";
 import type { EpisodeEdge } from "../shared/api.ts";
-import { createBugError, defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
+import { createBugError, defineErrors, type ErrorsOf, defineStateError } from "@feldspur/core/errors";
 
 const E = defineErrors("main/episodes", {
-  noRecordingThere: state(),
-  noRecordingAt: state(),
+  noRecordingThere: defineStateError(),
+  noRecordingAt: defineStateError(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type EpisodesErrors = ErrorsOf<typeof E>;

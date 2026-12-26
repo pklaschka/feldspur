@@ -1,6 +1,6 @@
 /**
  * Work steps of an export, in the order they run, as the export reports them on the way (`ExportOptions.onProgress`;
- * in the app `ExportProgress.step`). They travel as keys, not as names: the UI writes the name of a step in its
+ * in the app `ExportProgress.exportStep`). They travel as keys, not as names: the UI writes the name of a step in its
  * language. The comment of each entry says what `done` and `total` count in it.
  */
 export const EXPORT_STEPS = {

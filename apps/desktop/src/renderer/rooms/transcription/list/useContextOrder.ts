@@ -69,7 +69,7 @@ export function useContextOrder(
   const moveFocusedContext = (contextMoveDirection: ContextMoveDirection) => {
     const context = contextItems.find((candidate) => candidate.key === findFocusedContextKey());
     if (!context) return;
-    const position = findMovedContextPosition(context.position, contextMoveDirection, contextItems.length);
+    const position = findMovedContextPosition(context.contextPosition, contextMoveDirection, contextItems.length);
     if (position !== null) moveContextTo(context.key, position, true);
   };
   useCommand(TRANSCRIPTION_COMMANDS.moveContextUp, () => moveFocusedContext("up"), contextItems.length > 1);

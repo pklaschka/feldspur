@@ -6,7 +6,7 @@
 import { MINUTE_DURATION_MS, toPlainTimeString } from "@feldspur/core/time";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SessionView } from "../src/shared/api.ts";
-import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { getSessionPlainDateTimeMs } from "../src/renderer/gallery/material-fixture.ts";
 import { DIARY_VIEW_WITH_OVERLAPPING_DIARY_ENTRIES } from "../src/renderer/gallery/timeline-diary-fixture.ts";
 import { runCommand } from "../src/renderer/commands/index.ts";
@@ -33,7 +33,7 @@ import {
 import { getEnvelopeShape } from "../src/renderer/rooms/timeline/envelope.ts";
 import { getOpenTarget } from "../src/renderer/rooms/timeline/open.ts";
 import { TIMELINE_COMMANDS } from "../src/renderer/rooms/timeline/commands.ts";
-import { step, type TimelineState } from "../src/renderer/rooms/timeline/store.ts";
+import { applyTimelineEvent, type TimelineState } from "../src/renderer/rooms/timeline/store.ts";
 import {
   findItemIdForKey,
   getTracks,
@@ -59,7 +59,7 @@ import {
   type Sound,
 } from "../src/renderer/session/sounds.ts";
 
-const sessionView = VIEW;
+const sessionView = SESSION_VIEW;
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const axisRange = getAxisRange(sessionView)!;
 const tracks = getTracks(sessionView, axisRange);
@@ -552,7 +552,7 @@ describe("what the room remembers", () => {
     const rememberedViewport = { pxPerMinute: 12, startPlainDateTimeMs: getSessionPlainDateTimeMs(11, 0) };
 
     // When
-    step(state, { type: "rememberViewport", rememberedViewport });
+    applyTimelineEvent(state, { type: "rememberViewport", rememberedViewport });
 
     // Then
     expect(state.rememberedViewport).toEqual(rememberedViewport);

@@ -37,7 +37,7 @@ import { findLastExportRecord, getSessionExportSummary } from "./export-settings
  * What the top of the export folder is written from: the project's defaults and the software for LIESMICH and metadata.
  */
 export interface ProjectFolderTopOptions {
-  settings: ExportSettings;
+  exportSettings: ExportSettings;
   /** Line about the software (version, DOI) for the LIESMICH (readme). */
   software?: string;
   /** Feldspur with version and address for the metadata (RO-Crate). */
@@ -149,7 +149,7 @@ export function getExportInFolder(
     sessionInFolder: isCurrent
       ? {
           folder: basename(lastExport.folder),
-          numbers: methodsSummary,
+          methodsNumbers: methodsSummary,
           place: session.place ?? "",
           marks: methodsSummary.marks,
           exportedAt: lastExport.exportedAt,
@@ -200,7 +200,7 @@ export async function writeProjectFolderTop(
   store: ProjectStore,
   folder: string,
   sessionsInFolder: ProjectFolder["sessions"],
-  { settings, software, softwareRef }: ProjectFolderTopOptions,
+  { exportSettings, software, softwareRef }: ProjectFolderTopOptions,
 ): Promise<string[]> {
   const projectFileName = getProjectFileName(store);
   const usedPersonIds = new Set(
@@ -211,16 +211,16 @@ export async function writeProjectFolderTop(
     dataset: getProjectDataset(store),
     researchers: store.listPersons().flatMap((person) => (usedPersonIds.has(person.id) ? [person.name] : [])),
     sessions: sessionsInFolder,
-    roCrate: settings.roCrate,
+    roCrate: exportSettings.roCrate,
     software,
-    others: getOtherSessionFolders(store, folder, settings, sessionsInFolder),
-    ...(settings.originals ? { projectFile: projectFileName } : {}),
+    others: getOtherSessionFolders(store, folder, exportSettings, sessionsInFolder),
+    ...(exportSettings.originals ? { projectFile: projectFileName } : {}),
   };
   try {
     const writtenFiles = [README_NAME];
     const readmeHtml = formatProjectReadmeHtml(projectFolder);
     await writeViaPartFile(join(folder, README_NAME), (partPath) => writeFile(partPath, readmeHtml, "utf8"));
-    if (settings.originals) {
+    if (exportSettings.originals) {
       // A self-consistent copy (VACUUM INTO) with the state the session folders show.
       await writeViaPartFile(join(folder, projectFileName), async (partPath) => store.backupTo(partPath));
       writtenFiles.push(projectFileName);
@@ -256,7 +256,7 @@ export function createProjectFolderTopGuard(store: ProjectStore, folder: string,
     const readmeHtml = findProjectReadmeHtml(folder);
     const ownFolderNames = [
       basename(sessionExportFolder),
-      ...getSessionsExportedInto(store, folder, options.settings).map(({ exportRecord }) =>
+      ...getSessionsExportedInto(store, folder, options.exportSettings).map(({ exportRecord }) =>
         basename(exportRecord.folder),
       ),
     ];
@@ -274,11 +274,11 @@ export function createProjectFolderTopGuard(store: ProjectStore, folder: string,
   const restoreTop = async (): Promise<void> => {
     if (!hadTop) return;
     try {
-      const sessionsInFolder = getSessionsExportedInto(store, folder, options.settings).map(
-        ({ session }) => getExportInFolder(store, session, folder, options.settings).sessionInFolder,
+      const sessionsInFolder = getSessionsExportedInto(store, folder, options.exportSettings).map(
+        ({ session }) => getExportInFolder(store, session, folder, options.exportSettings).sessionInFolder,
       );
       if (sessionsInFolder.some((sessionInFolder) => sessionInFolder === null)) return;
-      const foreignFile = findForeignTopFile(store, folder, options.settings);
+      const foreignFile = findForeignTopFile(store, folder, options.exportSettings);
       if (foreignFile) return log("export", `shared readme not written: ${foreignFile} is not from Feldspur`);
       await writeProjectFolderTop(
         store,

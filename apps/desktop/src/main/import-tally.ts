@@ -32,7 +32,7 @@ export function getScanTally(sources: readonly SourceView[], ids: ReadonlySet<st
     endPlainDateTimeMs =
       endPlainDateTimeMs === null ? sourceEndPlainDateTimeMs : Math.max(endPlainDateTimeMs, sourceEndPlainDateTimeMs);
   }
-  return { kinds, devices: devices.size, startPlainDateTimeMs, endPlainDateTimeMs, durationMs };
+  return { fileCountByKind: kinds, devices: devices.size, startPlainDateTimeMs, endPlainDateTimeMs, durationMs };
 }
 
 /**

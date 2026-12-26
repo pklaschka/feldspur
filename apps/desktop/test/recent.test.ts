@@ -16,7 +16,7 @@ const { getRecentProjects, refreshLastPlace, rememberLastPlace, rememberProject,
 let store: ProjectStore;
 beforeEach(() => {
   userData = mkdtempSync(join(tmpdir(), "feldspur-recent-"));
-  store = ProjectStore.create(join(userData, "Zoo.feldspur"), { name: "Zoo" });
+  store = ProjectStore.create(join(userData, "Zoo.feldspur"), { projectName: "Zoo" });
   rememberProject(store.path, "Zoo");
 });
 afterEach(() => {

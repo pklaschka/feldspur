@@ -143,7 +143,7 @@ export function getChangeLogQuery(platform: Platform, filter: { sessionId?: stri
     queryKey: [...HISTORY_KEY, "log", filter],
     queryFn: ({ pageParam }) => platform.changeLog({ limit: LOG_PAGE, before: pageParam, ...filter }),
     initialPageParam: undefined as number | undefined,
-    getNextPageParam: (last) => (last.length === LOG_PAGE ? last.at(-1)?.step : undefined),
+    getNextPageParam: (last) => (last.length === LOG_PAGE ? last.at(-1)?.stepNumber : undefined),
     staleTime: 0,
   });
 }

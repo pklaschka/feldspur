@@ -182,7 +182,7 @@ function OriginalState(props: { source: SourceView; sessionId: string }) {
   if (originalState.tone) return <Badge tone={originalState.tone}>{i18n._(originalState.text)}</Badge>;
   return (
     <span className={styles.originalState}>
-      {file === "ok" && <Icon name="check" />}
+      {file === "ok" && <Icon iconName="check" />}
       {i18n._(originalState.text)}
     </span>
   );

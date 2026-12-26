@@ -17,13 +17,17 @@ import {
 import type { SessionTranscript } from "./session-transcript.ts";
 
 /** What is open about the time of a file, in words; "" if nothing is. */
-function formatOpenTimeWorkText(source: Source, isContext: boolean, { input, resolvedTimeline }: SessionTranscript) {
+function formatOpenTimeWorkText(
+  source: Source,
+  isContext: boolean,
+  { timelineInput, resolvedTimeline }: SessionTranscript,
+) {
   const placement = resolvedTimeline.placements.get(source.id);
-  const device = input.devices.find((candidate) => candidate.id === source.deviceId);
+  const device = timelineInput.devices.find((candidate) => candidate.id === source.deviceId);
   const openTimeWorkKind = findOpenTimeWorkKind({
-    kind: source.kind,
+    sourceKind: source.kind,
     mainImageId: source.mainImageId,
-    status: isContext ? "context" : (placement?.status ?? "unplaced"),
+    placementStatus: isContext ? "context" : (placement?.status ?? "unplaced"),
     conflictState: placement?.conflict.state ?? "none",
     followsUnsyncedClock:
       placement?.clock === "device" &&
@@ -54,18 +58,18 @@ function formatConflictText({ state, worstDifferenceMs }: Placement["conflict"])
 }
 
 /** How many pages of each diary scan are not yet sorted, by the id of the scan. */
-function getOpenScanPageCounts(store: ProjectStore, { input }: SessionTranscript): Map<Id, number> {
-  const mainImageIdById = new Map(input.sources.map((source) => [source.id, source.mainImageId ?? source.id]));
+function getOpenScanPageCounts(store: ProjectStore, { timelineInput }: SessionTranscript): Map<Id, number> {
+  const mainImageIdById = new Map(timelineInput.sources.map((source) => [source.id, source.mainImageId ?? source.id]));
   const toPageKey = (scanId: Id, scanPageIndex: number) => `${scanId}#${scanPageIndex}`;
   const getPageKeyOfFrame = (frame: { sourceId: Id; scanPageIndex?: number }) =>
     toPageKey(mainImageIdById.get(frame.sourceId) ?? frame.sourceId, frame.scanPageIndex ?? 0);
   const emptyPageKeys = new Set(
     store
-      .listScanPages(input.session.id)
+      .listScanPages(timelineInput.session.id)
       .filter((scanPage) => scanPage.hasNoDiaryEntry)
       .map((scanPage) => toPageKey(scanPage.sourceId, scanPage.scanPageIndex)),
   );
-  const diaryEntries = input.diaryEntries.map((diaryEntry) => ({
+  const diaryEntries = timelineInput.diaryEntries.map((diaryEntry) => ({
     pageKeys: diaryEntry.frames.map(getPageKeyOfFrame),
     lacksTime: getDiaryEntryKind(diaryEntry) === "timed" && diaryEntry.notedAtPlainDateTimeMs === null,
   }));
@@ -76,9 +80,9 @@ function getOpenScanPageCounts(store: ProjectStore, { input }: SessionTranscript
         .filter(({ pageKeys }) => pageKeys.includes(pageKey))
         .map(({ pageKeys, lacksTime }) => ({ beginsHere: pageKeys[0] === pageKey, lacksTime })),
     );
-  const scanPageCounts = store.getScanPageCounts(input.session.id);
+  const scanPageCounts = store.getScanPageCounts(timelineInput.session.id);
   return new Map(
-    input.sources
+    timelineInput.sources
       .filter((source) => source.kind === "diary" && !source.mainImageId)
       .map((scan) => {
         const pageKeys = Array.from({ length: getScanPageCount(scan, scanPageCounts) ?? 1 }, (_, scanPageIndex) =>
@@ -95,7 +99,7 @@ function getOpenScanPageCounts(store: ProjectStore, { input }: SessionTranscript
 export function getOpenWorkTexts(store: ProjectStore, sessionTranscript: SessionTranscript): Map<Id, string> {
   const openScanPageCounts = getOpenScanPageCounts(store, sessionTranscript);
   const openWorkTexts = new Map<Id, string>();
-  for (const source of sessionTranscript.input.sources) {
+  for (const source of sessionTranscript.timelineInput.sources) {
     const openScanPageCount = openScanPageCounts.get(source.id) ?? 0;
     const openWorkText = openScanPageCount
       ? `${openScanPageCount} ${openScanPageCount === 1 ? "Scanseite" : "Scanseiten"} nicht eingeordnet`

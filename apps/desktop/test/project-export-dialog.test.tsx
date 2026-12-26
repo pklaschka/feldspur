@@ -360,7 +360,7 @@ describe("how “Alle Einsätze ausgeben” ended", () => {
       code: "media/export.exportFolderMissing",
       origin: "media/export",
       kind: "missing",
-      params: { folder: EXPORT_FOLDER },
+      errorParams: { folder: EXPORT_FOLDER },
     }),
   );
 
@@ -398,7 +398,7 @@ describe("how “Alle Einsätze ausgeben” ended", () => {
           code,
           origin: "main/project-export",
           kind: "state",
-          params: { folder: EXPORT_FOLDER, name: "LIESMICH.html" },
+          errorParams: { folder: EXPORT_FOLDER, name: "LIESMICH.html" },
         }),
       );
       const projectExportOutcome = createResult({ isComplete: false, files: [], exportFolderError: folderError });

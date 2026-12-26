@@ -25,7 +25,7 @@ export function PhotoSubjectBar(props: PhotoSubjectBarProps) {
   return (
     <SheetBar
       label={photo.label}
-      kind="photo"
+      labelColorSourceKind="photo"
       plainTimeString={startPlainDateTimeMs === null ? null : toHourMinutePlainTimeString(startPlainDateTimeMs)}
       title={
         photoCount > 1

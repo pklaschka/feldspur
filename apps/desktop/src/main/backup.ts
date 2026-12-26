@@ -29,11 +29,11 @@ import {
 import type { BackupOverview, ListedBackup } from "../shared/api.ts";
 import { getBackupChangeSummaries } from "./changelog.ts";
 import { log } from "@feldspur/media";
-import { defineErrors, type ErrorsOf, outside, toWire, type WireError } from "@feldspur/core/errors";
+import { defineErrors, type ErrorsOf, defineOutsideError, toWire, type WireError } from "@feldspur/core/errors";
 import { toMilliseconds } from "@feldspur/core/time";
 
 const E = defineErrors("main/backup", {
-  autoBackupFailed: outside(),
+  autoBackupFailed: defineOutsideError(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type BackupErrors = ErrorsOf<typeof E>;

@@ -12,17 +12,17 @@ import {
   encodeWire,
   FeldspurError,
   restoreFromWire,
-  input,
-  outside,
+  defineInputError,
+  defineOutsideError,
   toFeldspurError,
   toWire,
   UNEXPECTED,
 } from "../src/errors.ts";
 
 const E = defineErrors("main/session", {
-  titleEmpty: input(),
-  dateFormat: input<{ given: string }>(),
-  diskFull: outside(),
+  titleEmpty: defineInputError(),
+  dateFormat: defineInputError<{ given: string }>(),
+  diskFull: defineOutsideError(),
 });
 
 describe("registering and throwing errors", () => {
@@ -33,7 +33,7 @@ describe("registering and throwing errors", () => {
       code: "main/session.dateFormat",
       origin: "main/session",
       kind: "input",
-      params: { given: "12.3." },
+      errorParams: { given: "12.3." },
       message: 'main/session.dateFormat {"given":"12.3."}',
     });
   });
@@ -158,7 +158,7 @@ describe("transfer", () => {
     const wire = toWire(E.dateFormat({ given: "„12.3.“" }), "session:update");
     // contextBridge passes on only `message` of an error, Electron puts its own prefix in front
     const bridged = new Error(`Error invoking remote method 'session:update': Error: ${encodeWire(wire)}`);
-    expect(decodeWire(bridged)).toMatchObject({ code: "main/session.dateFormat", params: { given: "„12.3.“" } });
+    expect(decodeWire(bridged)).toMatchObject({ code: "main/session.dateFormat", errorParams: { given: "„12.3.“" } });
   });
 
   it("does not take a plain Error for a transferred one", () => {
@@ -169,8 +169,8 @@ describe("transfer", () => {
 
 describe("Aggregate errors", () => {
   const importErrors = defineErrors("media/import", {
-    filesSkipped: outside<{ count: number; total: number }>(),
-    fileUnreadable: outside<{ fileName: string }>(),
+    filesSkipped: defineOutsideError<{ count: number; total: number }>(),
+    fileUnreadable: defineOutsideError<{ fileName: string }>(),
   });
 
   it("carries its individual errors; anything foreign in it becomes an unexpected error from the module", () => {
@@ -189,7 +189,7 @@ describe("Aggregate errors", () => {
     const got = restoreFromWire(JSON.parse(JSON.stringify(toWire(sent, "session:import"))));
     expect(got.errors).toHaveLength(1);
     expect(got.errors[0]).toBeInstanceOf(FeldspurError);
-    expect(got.errors[0]).toMatchObject({ code: "media/import.fileUnreadable", params: { fileName: "a.wav" } });
+    expect(got.errors[0]).toMatchObject({ code: "media/import.fileUnreadable", errorParams: { fileName: "a.wav" } });
     expect(got.errors[0]!.causeText).toBe("Error: EACCES");
     expect(toWire(E.titleEmpty()).errors).toBeUndefined();
   });

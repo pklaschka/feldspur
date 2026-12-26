@@ -4,11 +4,18 @@
  */
 import { produce } from "immer";
 import { describe, expect, it } from "vite-plus/test";
-import { step, transcription, type TranscriptionEvent } from "../src/renderer/rooms/transcription/store.ts";
+import {
+  applyTranscriptionEvent,
+  transcription,
+  type TranscriptionEvent,
+} from "../src/renderer/rooms/transcription/store.ts";
 
 /** The room's state at the start of a session, after the events given. */
 const getStateAfter = (...events: TranscriptionEvent[]) =>
-  events.reduce((state, event) => produce(state, (draft) => step(draft, event)), transcription.get());
+  events.reduce(
+    (state, event) => produce(state, (draft) => applyTranscriptionEvent(draft, event)),
+    transcription.get(),
+  );
 
 describe("state of the room “Transkription”", () => {
   it("keeps the point of each recording by its id", () => {
@@ -24,7 +31,7 @@ describe("state of the room “Transkription”", () => {
     const stateWithOtherAudioSource = getStateAfter({ type: "setAudioSource", sourceId: "v2", audioSourceId: "a1" });
     expect(stateWithOtherAudioSource.audioSourceIdBySourceId).toEqual({ v2: "a1" });
     const stateWithOwnAudioSource = produce(stateWithOtherAudioSource, (draft) =>
-      step(draft, { type: "setAudioSource", sourceId: "v2", audioSourceId: "v2" }),
+      applyTranscriptionEvent(draft, { type: "setAudioSource", sourceId: "v2", audioSourceId: "v2" }),
     );
     expect(stateWithOwnAudioSource.audioSourceIdBySourceId).toEqual({});
   });
@@ -34,7 +41,11 @@ describe("state of the room “Transkription”", () => {
     const withDraft = getStateAfter({ type: "setNewTranscriptLineDraft", sourceId: "v2", newTranscriptLineDraft });
     expect(withDraft.newTranscriptLineDraftBySourceId).toEqual({ v2: newTranscriptLineDraft });
     const created = produce(withDraft, (draft) =>
-      step(draft, { type: "setNewTranscriptLineDraft", sourceId: "v2", newTranscriptLineDraft: null }),
+      applyTranscriptionEvent(draft, {
+        type: "setNewTranscriptLineDraft",
+        sourceId: "v2",
+        newTranscriptLineDraft: null,
+      }),
     );
     expect(created.newTranscriptLineDraftBySourceId).toEqual({});
   });
@@ -82,7 +93,9 @@ describe("state of the room “Transkription”", () => {
       { type: "endHighlight" },
       { type: "takeNewNoteRequest" },
     ] as const;
-    expect(over.reduce((before, event) => produce(before, (draft) => step(draft, event)), state)).toMatchObject({
+    expect(
+      over.reduce((before, event) => produce(before, (draft) => applyTranscriptionEvent(draft, event)), state),
+    ).toMatchObject({
       editedTranscriptLineId: null,
       highlight: null,
       newNoteRequestSourceId: null,

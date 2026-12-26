@@ -1,6 +1,6 @@
 /**
  * Names of the work steps of an export, as the progress shows them. The main process reports the running step as a key
- * (`ExportProgress.step`, list `EXPORT_STEPS` in `packages/media/src/export-steps.ts`); its name is written here.
+ * (`ExportProgress.exportStep`, list `EXPORT_STEPS` in `packages/media/src/export-steps.ts`); its name is written here.
  */
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";

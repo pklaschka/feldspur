@@ -77,17 +77,17 @@ export const COMPANION_LOG_START = COLUMN_NAMES.slice(0, 3).join(";");
 const CONTEXT_COLUMN_NAMES = ["Rolle", "Kontext", "Kontext entstanden"];
 
 /** The diary entries with a frame on a scan or on one of its further images. */
-function getDiaryEntriesOf(source: Source, { input }: SessionTranscript): DiaryEntry[] {
-  const furtherImages = input.sources.filter((inputSource) => inputSource.mainImageId === source.id);
+function getDiaryEntriesOf(source: Source, { timelineInput }: SessionTranscript): DiaryEntry[] {
+  const furtherImages = timelineInput.sources.filter((inputSource) => inputSource.mainImageId === source.id);
   const imageIds = new Set([source, ...furtherImages].map((image) => image.id));
-  return input.diaryEntries.filter((diaryEntry) =>
+  return timelineInput.diaryEntries.filter((diaryEntry) =>
     diaryEntry.frames.some((diaryEntryFrame) => imageIds.has(diaryEntryFrame.sourceId)),
   );
 }
 
 /** Whether a source belongs to the chronology or to the context; a scan as its entries do, a further image as its main image. */
 function formatSourceRole(source: Source, sessionTranscript: SessionTranscript): string {
-  const { sources } = sessionTranscript.input;
+  const { sources } = sessionTranscript.timelineInput;
   const mainSource = source.mainImageId ? sources.find(({ id }) => id === source.mainImageId) : source;
   if (!mainSource) return "";
   if (mainSource.kind !== "diary") return mainSource.role === "context" ? "Kontext" : "Chronologie";
@@ -138,13 +138,13 @@ function getCompanionLogTable(
   sessionTranscript: SessionTranscript,
   { appliedVolumes = new Map(), originalStates = new Map() }: CompanionLogDetails = {},
 ): string[][] {
-  const { input, resolvedTimeline, plan } = sessionTranscript;
+  const { timelineInput, resolvedTimeline, plan } = sessionTranscript;
   const hasContext = sessionTranscript.context.length > 0;
-  const devices = new Map(input.devices.map((device) => [device.id, device]));
+  const devices = new Map(timelineInput.devices.map((device) => [device.id, device]));
   const personNames = new Map(store.listPersons().map((person) => [person.id, person.name]));
-  const sourceLabels = new Map(input.sources.map((source) => [source.id, source.label]));
+  const sourceLabels = new Map(timelineInput.sources.map((source) => [source.id, source.label]));
   const openWorkTexts = getOpenWorkTexts(store, sessionTranscript);
-  const rows = input.sources.map((source) => {
+  const rows = timelineInput.sources.map((source) => {
     const originalState = originalStates.get(source.id);
     const placement = resolvedTimeline.placements.get(source.id);
     const device = source.deviceId ? devices.get(source.deviceId) : undefined;

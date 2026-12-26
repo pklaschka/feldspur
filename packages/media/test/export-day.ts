@@ -64,7 +64,7 @@ export async function createExportDay(): Promise<ExportDay> {
   makePhoto(join(rawFolder, "IMG_20260914_101503.jpg"), "0x8a4fbf");
   makeDiaryPage(join(rawFolder, "Tagebuch_S01.jpg"), 1);
   const projectPath = join(folder, "Projekt.feldspur");
-  const store = ProjectStore.create(projectPath, { name: "Test" });
+  const store = ProjectStore.create(projectPath, { projectName: "Test" });
   const sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14" }).id;
   applyImport(store, sessionId, await scanPaths([rawFolder]));
   const day = { folder, rawFolder, outFolder: join(folder, "Ausgabe"), projectPath, store, sessionId };
@@ -180,7 +180,7 @@ export async function exportDay(
 export function getNextActions(day: ExportDay, settings: ExportSettings = DAY_SETTINGS) {
   const { store, sessionId, outFolder } = day;
   const plannedFiles = planExportFiles(store, sessionId, {
-    settings,
+    exportSettings: settings,
     lastExport: findRecordOfOutFolder(day),
     sessionExportFolder: outFolder,
   });

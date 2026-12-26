@@ -6,27 +6,27 @@ import { findOpenTimeWorkKind, hasOpenWorkOnScanPage } from "../src/open-work.ts
 
 describe("what is open about the time of a file", () => {
   const CERTAIN_FILE = {
-    kind: "photo",
+    sourceKind: "photo",
     mainImageId: null,
-    status: "ok",
+    placementStatus: "ok",
     conflictState: "none",
     followsUnsyncedClock: false,
   } as const;
 
   it.each`
-    situation                                      | file                                                                      | openTimeWorkKind
-    ${"a certain place"}                           | ${{}}                                                                     | ${null}
-    ${"no time"}                                   | ${{ status: "unplaced" }}                                                 | ${"untimed"}
-    ${"context, deliberately without a time"}      | ${{ status: "context" }}                                                  | ${null}
-    ${"an uncertain place"}                        | ${{ status: "check" }}                                                    | ${"uncertain"}
-    ${"an uncertain place by an unsynced clock"}   | ${{ status: "check", followsUnsyncedClock: true }}                        | ${"waitsForClock"}
-    ${"a certain place by an unsynced clock"}      | ${{ followsUnsyncedClock: true }}                                         | ${null}
-    ${"a contradiction"}                           | ${{ status: "check", conflictState: "open" }}                             | ${"conflict"}
-    ${"a contradiction at a clock"}                | ${{ conflictState: "open", followsUnsyncedClock: true, status: "check" }} | ${"conflict"}
-    ${"a contradiction, new since the decision"}   | ${{ status: "check", conflictState: "stale" }}                            | ${"conflict"}
-    ${"a decided contradiction"}                   | ${{ conflictState: "decided" }}                                           | ${null}
-    ${"a diary scan without a time"}               | ${{ kind: "diary", status: "unplaced" }}                                  | ${null}
-    ${"a further image of a stack without a time"} | ${{ mainImageId: "photo-1", status: "unplaced" }}                         | ${null}
+    situation                                      | file                                                                               | openTimeWorkKind
+    ${"a certain place"}                           | ${{}}                                                                              | ${null}
+    ${"no time"}                                   | ${{ placementStatus: "unplaced" }}                                                 | ${"untimed"}
+    ${"context, deliberately without a time"}      | ${{ placementStatus: "context" }}                                                  | ${null}
+    ${"an uncertain place"}                        | ${{ placementStatus: "check" }}                                                    | ${"uncertain"}
+    ${"an uncertain place by an unsynced clock"}   | ${{ placementStatus: "check", followsUnsyncedClock: true }}                        | ${"waitsForClock"}
+    ${"a certain place by an unsynced clock"}      | ${{ followsUnsyncedClock: true }}                                                  | ${null}
+    ${"a contradiction"}                           | ${{ placementStatus: "check", conflictState: "open" }}                             | ${"conflict"}
+    ${"a contradiction at a clock"}                | ${{ conflictState: "open", followsUnsyncedClock: true, placementStatus: "check" }} | ${"conflict"}
+    ${"a contradiction, new since the decision"}   | ${{ placementStatus: "check", conflictState: "stale" }}                            | ${"conflict"}
+    ${"a decided contradiction"}                   | ${{ conflictState: "decided" }}                                                    | ${null}
+    ${"a diary scan without a time"}               | ${{ sourceKind: "diary", placementStatus: "unplaced" }}                            | ${null}
+    ${"a further image of a stack without a time"} | ${{ mainImageId: "photo-1", placementStatus: "unplaced" }}                         | ${null}
   `("$situation: $openTimeWorkKind", ({ file, openTimeWorkKind }) => {
     expect(findOpenTimeWorkKind({ ...CERTAIN_FILE, ...file })).toBe(openTimeWorkKind);
   });

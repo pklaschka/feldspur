@@ -119,7 +119,7 @@ describe("Checkbox and radio group", () => {
         legend="Schnitt"
         value="realtime"
         onChange={onChange}
-        options={[
+        choices={[
           { value: "realtime", label: "Echtzeit" },
           { value: "episodes", label: "Nach Episoden" },
         ]}

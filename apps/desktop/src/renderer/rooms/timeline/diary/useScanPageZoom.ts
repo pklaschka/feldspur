@@ -16,6 +16,15 @@ interface PointInStage {
   y: number;
 }
 
+/** Where a spot that must stay in place while zooming lies: in the scrolled content and in the stage. */
+interface AnchoredSpot {
+  /** As a fraction of the width of the scrolled content. */
+  contentFractionX: number;
+  /** As a fraction of the height of the scrolled content. */
+  contentFractionY: number;
+  pointInStage: PointInStage;
+}
+
 /** What `useScanPageZoom` gives the view of a scan page. */
 export interface ScanPageZoom {
   /** 1 = the whole page fits (small scans are enlarged for that), above it zoomed in. */
@@ -38,11 +47,8 @@ export interface ScanPageZoom {
 export function useScanPageZoom(): ScanPageZoom {
   const stageRef = useRef<HTMLDivElement>(null);
   const [zoomFactor, setZoomFactor] = useState(1);
-  // Where the spot that must stay in place lay before the zoom: as a fraction of the scrolled content, and in the
-  // stage.
-  const anchoredSpotRef = useRef<{ contentFractionX: number; contentFractionY: number; point: PointInStage } | null>(
-    null,
-  );
+  // Where the spot that must stay in place lay before the zoom.
+  const anchoredSpotRef = useRef<AnchoredSpot | null>(null);
   // The zoom factor last asked for, which several wheel events between two renders (a touchpad pinches fast) build on;
   // the state alone would give each of them the same old factor and swallow all but the last.
   const requestedZoomFactorRef = useRef(1);
@@ -58,11 +64,11 @@ export function useScanPageZoom(): ScanPageZoom {
     requestedZoomFactorRef.current = clampedZoomFactor;
     // A spot already waiting for the layout stays: it was measured before the first of these zooms.
     if (stage && !anchoredSpotRef.current) {
-      const point = at ?? { x: stage.clientWidth / 2, y: stage.clientHeight / 2 };
+      const pointInStage = at ?? { x: stage.clientWidth / 2, y: stage.clientHeight / 2 };
       anchoredSpotRef.current = {
-        contentFractionX: (stage.scrollLeft + point.x) / Math.max(1, stage.scrollWidth),
-        contentFractionY: (stage.scrollTop + point.y) / Math.max(1, stage.scrollHeight),
-        point,
+        contentFractionX: (stage.scrollLeft + pointInStage.x) / Math.max(1, stage.scrollWidth),
+        contentFractionY: (stage.scrollTop + pointInStage.y) / Math.max(1, stage.scrollHeight),
+        pointInStage,
       };
     }
     setZoomFactor(clampedZoomFactor);
@@ -74,8 +80,8 @@ export function useScanPageZoom(): ScanPageZoom {
     const anchoredSpot = anchoredSpotRef.current;
     if (!stage || !anchoredSpot) return;
     anchoredSpotRef.current = null;
-    stage.scrollLeft = anchoredSpot.contentFractionX * stage.scrollWidth - anchoredSpot.point.x;
-    stage.scrollTop = anchoredSpot.contentFractionY * stage.scrollHeight - anchoredSpot.point.y;
+    stage.scrollLeft = anchoredSpot.contentFractionX * stage.scrollWidth - anchoredSpot.pointInStage.x;
+    stage.scrollTop = anchoredSpot.contentFractionY * stage.scrollHeight - anchoredSpot.pointInStage.y;
   }, [zoomFactor]);
   // Zooms with Ctrl or Cmd and the wheel; the spot under the pointer stays where it is.
   const zoomWithWheel = useEffectEvent((event: WheelEvent) => {

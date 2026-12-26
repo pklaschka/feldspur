@@ -6,7 +6,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SessionView } from "../src/shared/api.ts";
-import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import {
   getJustSyncedPlacementPreview,
@@ -17,8 +17,8 @@ import { click, closeApps, openApp, type } from "./shell-app.tsx";
 import { getAxisRange } from "../src/renderer/session/axisRange.ts";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
-const RANGE = getAxisRange(VIEW)!;
-const TRACKS = getTracks(VIEW, RANGE);
+const RANGE = getAxisRange(SESSION_VIEW)!;
+const TRACKS = getTracks(SESSION_VIEW, RANGE);
 const getTrack = (deviceId: string) => TRACKS.find((track) => track.device?.id === deviceId)!;
 const PHOTO_TRACK = getTrack("camera");
 const PHONE_TRACK = getTrack("phone");
@@ -33,10 +33,10 @@ const FIRST_PHOTO = getFileItem(PHOTO_TRACK.timelineItems[0]);
 const withSyncedPhone = <Device extends { id: string }>(device: Device) =>
   device.id === "phone" ? { ...device, offsetMs: 12_000, offsetBasis: "anchor" } : device;
 const AFTER_ACCEPTING: SessionView = {
-  ...VIEW,
-  devices: VIEW.devices.map(withSyncedPhone),
-  allDevices: VIEW.allDevices.map(withSyncedPhone),
-  sources: VIEW.sources.map((source) =>
+  ...SESSION_VIEW,
+  devices: SESSION_VIEW.devices.map(withSyncedPhone),
+  allDevices: SESSION_VIEW.allDevices.map(withSyncedPhone),
+  sources: SESSION_VIEW.sources.map((source) =>
     source.deviceId === "phone" && source.startPlainDateTimeMs !== null
       ? {
           ...source,
@@ -48,7 +48,7 @@ const AFTER_ACCEPTING: SessionView = {
       : source,
   ),
   // As the main process answers the change: where the phone's files lay before.
-  placementsBeforeChange: VIEW.sources.flatMap((source) =>
+  placementsBeforeChange: SESSION_VIEW.sources.flatMap((source) =>
     source.deviceId === "phone" && source.startPlainDateTimeMs !== null
       ? [{ sourceId: source.id, startPlainDateTimeMs: source.startPlainDateTimeMs }]
       : [],
@@ -138,8 +138,8 @@ describe("what a track shows of the anchor that is being set", () => {
     ({ basisKind, placementClock, isMoved }) => {
       // Given: the main process says which clock the first photo's place follows
       const viewWithFirstPhoto: SessionView = {
-        ...VIEW,
-        sources: VIEW.sources.map((source) =>
+        ...SESSION_VIEW,
+        sources: SESSION_VIEW.sources.map((source) =>
           source.id === FIRST_PHOTO.source.id ? { ...source, basisKind, placementClock } : source,
         ),
       };
@@ -187,7 +187,7 @@ describe("what a track shows of the anchor that is being set", () => {
 
 describe("what a track shows right after its clock was synced", () => {
   const previousStartBySourceId = new Map(
-    VIEW.sources.flatMap((source) =>
+    SESSION_VIEW.sources.flatMap((source) =>
       source.startPlainDateTimeMs === null ? [] : [[source.id, source.startPlainDateTimeMs]],
     ),
   );
@@ -243,7 +243,7 @@ describe("the time axis while a clock changes", () => {
 
   it("marks the first point while an anchor is set, says how far the files would move, and forgets both after", async () => {
     // Given
-    await openApp(ROOM, PROJECT, { getSession: async () => VIEW });
+    await openApp(ROOM, PROJECT, { getSession: async () => SESSION_VIEW });
 
     // When
     await click(getButton(getClockRow("Fotos Gehege"), "Anker setzen"));
@@ -274,7 +274,7 @@ describe("the time axis while a clock changes", () => {
   it("shows where the files lay before as a suggestion is accepted, and lets them move from there into place", async () => {
     // Given
     const confirmAnchor = vi.fn(async () => AFTER_ACCEPTING);
-    await openApp(ROOM, PROJECT, { getSession: async () => VIEW, confirmAnchor });
+    await openApp(ROOM, PROJECT, { getSession: async () => SESSION_VIEW, confirmAnchor });
     expect(getGhosts("Handy Testperson A")).toHaveLength(0);
 
     // When
@@ -307,7 +307,7 @@ describe("the time axis while a clock changes", () => {
     };
     let isAccepted = false;
     await openApp(ROOM, PROJECT, {
-      getSession: async () => VIEW,
+      getSession: async () => SESSION_VIEW,
       confirmAnchor: async () => {
         isAccepted = true;
         return AFTER_ACCEPTING;
@@ -316,7 +316,12 @@ describe("the time axis while a clock changes", () => {
         isAccepted
           ? { undo: "Vorschlag übernommen: Handy Testperson A", redo: null, serial: 1 }
           : { undo: null, redo: null, serial: 0 },
-      undo: async () => ({ label: "Anker gesetzt", project: PROJECT, sessionView: viewWithOlderAnchor, target: null }),
+      undo: async () => ({
+        label: "Anker gesetzt",
+        project: PROJECT,
+        sessionView: viewWithOlderAnchor,
+        historyTarget: null,
+      }),
     });
     await click(getButton(getClockRow("Handy Testperson A"), "Übernehmen"));
     expect(getGhosts("Handy Testperson A")).toHaveLength(AFTER_ACCEPTING.placementsBeforeChange.length);

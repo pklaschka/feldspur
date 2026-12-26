@@ -15,7 +15,10 @@ import { formatPresentPersonNames, formatPresentPersonShorts } from "./present-p
 import { escapeHtml } from "./xml.ts";
 
 /** What the tables need from a session (without the export state). */
-export type MethodsNumbers = Pick<MethodsSessionSummary, "title" | "date" | "material" | "output" | "presentPersons">;
+export type MethodsNumbers = Pick<
+  MethodsSessionSummary,
+  "title" | "date" | "material" | "exportOutput" | "presentPersons"
+>;
 
 /** Section of the manual with the template text that explains what montage video and session transcript are. */
 export const METHODS_HANDBOOK_URL = "https://purl.archive.org/feldspur#sec-methodenteil";
@@ -24,7 +27,7 @@ export const METHODS_HANDBOOK_URL = "https://purl.archive.org/feldspur#sec-metho
 export interface MethodsTable {
   caption: string;
   head: string[];
-  rows: string[][];
+  tableRows: string[][];
   /** Sentences below the table that belong to it, such as who was in the field; empty: none. */
   footnotes: string[];
 }
@@ -185,7 +188,7 @@ export function getMaterialTable(sessions: MethodsNumbers[]): MethodsTable {
   return {
     caption: `Eingang: Aufzeichnungen aus ${formatSessionsDateRange(sessions)}`,
     head: ["Eingang", ...(several ? [] : ["Gerät"]), "Anzahl", "Dauer (h:mm:ss)", "Zeitbeleg"],
-    rows: combineMaterial(sessions, { byKind: several }).map((row) => [
+    tableRows: combineMaterial(sessions, { byKind: several }).map((row) => [
       KIND_TEXT[row.kind],
       ...(several ? [] : [row.device || "–"]),
       countText(row),
@@ -198,7 +201,7 @@ export function getMaterialTable(sessions: MethodsNumbers[]): MethodsTable {
 
 /** Sessions from which something can be exported (at least one source with a time of day). */
 export const filterSessionsWithExport = <T extends MethodsNumbers>(sessions: T[]): T[] =>
-  sessions.filter((session) => session.output.durationMs > 0);
+  sessions.filter((session) => session.exportOutput.durationMs > 0);
 
 /** Output: per session the session transcript and, if it is exported too, the montage video. */
 export function getOutputTable(sessions: MethodsNumbers[]): MethodsTable {
@@ -206,8 +209,8 @@ export function getOutputTable(sessions: MethodsNumbers[]): MethodsTable {
   for (const session of filterSessionsWithExport(sessions).sort(
     (a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title),
   )) {
-    const output = session.output;
-    const lines = count(output.lines, "Zeile", "Zeilen");
+    const output = session.exportOutput;
+    const lines = count(output.sessionTranscriptLineCount, "Zeile", "Zeilen");
     rows.push([
       `${formatGermanDate(session.date)} ${session.title}`,
       "Einsatztranskript",
@@ -227,7 +230,7 @@ export function getOutputTable(sessions: MethodsNumbers[]): MethodsTable {
   return {
     caption: `Ausgabe: Einsatztranskript und Montagevideo${sessions.length === 1 ? "" : " je Einsatz"}`,
     head: ["Einsatz", "Ausgabe", "Datei", "Umfang", "Montage-ID"],
-    rows,
+    tableRows: rows,
     footnotes: [],
   };
 }
@@ -242,7 +245,7 @@ export function formatMethodsMarkdown(tables: MethodsTable[], software: string):
       "",
       `| ${table.head.map(toMarkdownCell).join(" | ")} |`,
       `| ${table.head.map(() => "---").join(" | ")} |`,
-      ...table.rows.map((row) => `| ${row.map(toMarkdownCell).join(" | ")} |`),
+      ...table.tableRows.map((row) => `| ${row.map(toMarkdownCell).join(" | ")} |`),
       ...table.footnotes.flatMap((footnote) => ["", footnote]),
     ].join("\n"),
   );
@@ -259,7 +262,7 @@ export function formatMethodsHtml(tables: MethodsTable[], software: string): str
       `<p><b>${esc(table.caption)}</b></p>\n` +
       `<table style="border-collapse:collapse">` +
       `<thead><tr>${table.head.map((heading) => `<th style="${cell}">${esc(heading)}</th>`).join("")}</tr></thead>` +
-      `<tbody>${table.rows
+      `<tbody>${table.tableRows
         .map((row) => `<tr>${row.map((tableCell) => `<td style="${cell}">${esc(tableCell)}</td>`).join("")}</tr>`)
         .join("")}</tbody></table>\n` +
       table.footnotes.map((footnote) => `<p>${esc(footnote)}</p>\n`).join(""),
@@ -273,7 +276,7 @@ export function formatMethodsPlainText(tables: MethodsTable[], software: string)
   const blocks = tables.map((table) =>
     [
       table.caption,
-      ...[table.head, ...table.rows].map((row) => row.map(clean).join("\t")),
+      ...[table.head, ...table.tableRows].map((row) => row.map(clean).join("\t")),
       ...table.footnotes.map(clean),
     ].join("\n"),
   );

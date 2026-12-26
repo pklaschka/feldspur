@@ -51,14 +51,21 @@ import {
 } from "../state.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
 import { handleUndoableChange, handleSessionChange } from "./undoable.ts";
-import { busy, defineErrors, type ErrorsOf, type FeldspurError, outside, toWire } from "@feldspur/core/errors";
+import {
+  defineBusyError,
+  defineErrors,
+  type ErrorsOf,
+  type FeldspurError,
+  defineOutsideError,
+  toWire,
+} from "@feldspur/core/errors";
 
 const E = defineErrors("main/ipc/sessions", {
-  importRunning: busy(),
-  deleteWhileImport: busy(),
-  deleteWhileExport: busy(),
-  deleteWhileAnalysis: busy(),
-  filesSkipped: outside<{ count: number; total: number }>(),
+  importRunning: defineBusyError(),
+  deleteWhileImport: defineBusyError(),
+  deleteWhileExport: defineBusyError(),
+  deleteWhileAnalysis: defineBusyError(),
+  filesSkipped: defineOutsideError<{ count: number; total: number }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type SessionsIpcErrors = ErrorsOf<typeof E>;

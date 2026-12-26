@@ -43,11 +43,11 @@ function findDetectedStampMeaning(evidence: readonly TimeEvidence[]): Exclude<St
 
 /** A device as the view shows it, with its clock and what its files say about it. */
 function getDeviceView(basis: SessionViewBasis, device: Device): DeviceView {
-  const { input } = basis;
+  const { timelineInput } = basis;
   const deviceClock = basis.resolvedTimeline.deviceClocks.get(device.id);
-  const ownSources = input.sources.filter((source) => source.deviceId === device.id);
+  const ownSources = timelineInput.sources.filter((source) => source.deviceId === device.id);
   const ownSourceIds = new Set(ownSources.map((source) => source.id));
-  const ownEvidence = input.evidence.filter((evidence) => ownSourceIds.has(evidence.sourceId));
+  const ownEvidence = timelineInput.evidence.filter((evidence) => ownSourceIds.has(evidence.sourceId));
   const person = device.personId ? basis.persons.find((candidate) => candidate.id === device.personId) : undefined;
   return {
     id: device.id,
@@ -74,7 +74,7 @@ function getDeviceView(basis: SessionViewBasis, device: Device): DeviceView {
 
 /** All devices of the session, including those without a clock of their own (diary). */
 export function getDeviceViews(basis: SessionViewBasis): DeviceView[] {
-  return basis.input.devices.map((device) => getDeviceView(basis, device));
+  return basis.timelineInput.devices.map((device) => getDeviceView(basis, device));
 }
 
 /**
@@ -83,7 +83,9 @@ export function getDeviceViews(basis: SessionViewBasis): DeviceView[] {
  */
 export function getDevicesWithClock(basis: SessionViewBasis, deviceViews: readonly DeviceView[]): DeviceView[] {
   const holdsOnlyContext = (deviceId: Id) => {
-    const ownSources = basis.input.sources.filter((source) => source.deviceId === deviceId && !source.mainImageId);
+    const ownSources = basis.timelineInput.sources.filter(
+      (source) => source.deviceId === deviceId && !source.mainImageId,
+    );
     return ownSources.length > 0 && ownSources.every((source) => source.role === "context");
   };
   return deviceViews.filter(
@@ -155,7 +157,7 @@ function getConflictGroupView(basis: SessionViewBasis, cases: readonly ConflictC
  * deviation) or the same suspected cause. From three files, for devices with only two files already from two.
  */
 export function getConflictGroupViews(basis: SessionViewBasis): ConflictGroupView[] {
-  const { sources } = basis.input;
+  const { sources } = basis.timelineInput;
   const groups: ConflictCase[][] = [];
   for (const source of sources) {
     const conflictCase = findConflictCase(source.id, source.deviceId, basis.resolvedTimeline.placements.get(source.id));

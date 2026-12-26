@@ -59,7 +59,7 @@ function registerSessionOriginalsIpc(): void {
         ),
       ),
     );
-    return { sessionView: getSessionView(store, sessionId), result: originalsSearch };
+    return { sessionView: getSessionView(store, sessionId), originalsSearch };
   });
   handle(IPC.relinkOriginal, async (_event, sourceId: string) => {
     const store = requireStore();
@@ -119,7 +119,7 @@ function registerProjectOriginalsIpc(): void {
         ),
       ),
     );
-    return { originals: getProjectOriginals(store), result };
+    return { originals: getProjectOriginals(store), originalsSearch: result };
   });
 
   handle(IPC.acceptOriginalVersion, async (_event, sourceId: string) => {

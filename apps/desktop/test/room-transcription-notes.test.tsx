@@ -367,7 +367,7 @@ describe("a note whose change does not arrive at once", () => {
 
   it("closes the fields once “Erneut versuchen” of the band has stored the change", async () => {
     const notSaved = createFailure("core/db/save.changeNotSaved", "outside", {
-      step: "Notiz geändert",
+      stepLabel: "Notiz geändert",
       path: PROJECT.path,
       failure: "unreachable",
     });

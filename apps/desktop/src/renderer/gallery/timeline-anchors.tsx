@@ -5,7 +5,7 @@
  */
 import type { DeviceView, SessionView } from "../../shared/api.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
-import { SESSION_ID, VIEW } from "./fixtures.ts";
+import { SESSION_ID, SESSION_VIEW } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
 import {
   createPeaksWithLoudMoment,
@@ -21,15 +21,15 @@ const ROOM = `/session/${SESSION_ID}/timeline`;
 const ANCHOR_MARK_SELECTOR = 'main li:nth-child(2) button[aria-haspopup="dialog"][aria-expanded]';
 
 const [TRIPOD_FIRST_VIDEO, TRIPOD_SECOND_VIDEO] = ["v1", "v2"].map((sourceId) =>
-  VIEW.sources.find((source) => source.id === sourceId)!,
+  SESSION_VIEW.sources.find((source) => source.id === sourceId)!,
 );
 /** The session with a second anchor that ties the start of the tripod camera's second video to its first one. */
 const VIEW_WITH_ANCHOR_ON_ONE_TRACK: SessionView = {
-  ...VIEW,
+  ...SESSION_VIEW,
   anchors: [
-    ...VIEW.anchors,
+    ...SESSION_VIEW.anchors,
     {
-      ...VIEW.anchors[0]!,
+      ...SESSION_VIEW.anchors[0]!,
       id: "anchor-same-track",
       a: { sourceId: "v2", atMediaMs: 0 },
       b: {
@@ -45,8 +45,8 @@ const VIEW_WITH_ANCHOR_ON_ONE_TRACK: SessionView = {
  * of the phone in “Anker setzen” is its video.
  */
 const VIEW_WITH_PHONE_VIDEO_FIRST: SessionView = {
-  ...VIEW,
-  sources: VIEW.sources.map((source) =>
+  ...SESSION_VIEW,
+  sources: SESSION_VIEW.sources.map((source) =>
     source.deviceId === "phone" && source.kind === "photo"
       ? { ...source, deviceClockStartPlainDateTimeMs: null }
       : source,
@@ -63,7 +63,7 @@ function getAnchorSettingCalls() {
   return {
     addAnchor: async () => {
       isAnchorSet = true;
-      return getViewWithCameraAnchored(VIEW, true);
+      return getViewWithCameraAnchored(SESSION_VIEW, true);
     },
     getHistoryState: async () =>
       isAnchorSet ? { undo: "Anker gesetzt", redo: null, serial: 1 } : { undo: null, redo: null, serial: 0 },
@@ -79,9 +79,9 @@ const withPhotoClockSetFromObservedTime = (device: DeviceView): DeviceView =>
 
 /** The session after the time read in a photo set the photos' clock. */
 const VIEW_AFTER_OBSERVED_TIME: SessionView = {
-  ...VIEW,
-  devices: VIEW.devices.map(withPhotoClockSetFromObservedTime),
-  allDevices: VIEW.allDevices.map(withPhotoClockSetFromObservedTime),
+  ...SESSION_VIEW,
+  devices: SESSION_VIEW.devices.map(withPhotoClockSetFromObservedTime),
+  allDevices: SESSION_VIEW.allDevices.map(withPhotoClockSetFromObservedTime),
 };
 
 /** The steps that read a time in the photo the flow shows first. */

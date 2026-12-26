@@ -72,7 +72,7 @@ function VisibleDurationChoice(props: {
         label={visibleDurationLabel}
         value={props.visibleDuration}
         onChange={props.onChange}
-        options={[
+        choices={[
           // lingui-set comment="Choice of “Ausschnitt” in fine alignment: how many seconds the waveforms show"
           { value: "fifthOfASecond", label: t`0,2 s` },
           { value: "oneSecond", label: t`1 s` },
@@ -99,7 +99,7 @@ function ScaleChoice(props: { scale: WaveformScale; onChange: (scale: WaveformSc
         label={scaleLabel}
         value={props.scale}
         onChange={props.onChange}
-        options={[
+        choices={[
           {
             value: "log",
             label: t({

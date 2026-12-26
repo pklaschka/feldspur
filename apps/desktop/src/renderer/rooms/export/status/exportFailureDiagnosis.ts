@@ -49,7 +49,7 @@ const REMEDIES_BY_CODE: Readonly<Record<string, readonly ExportFailureRemedy[]>>
 
 /** What the space is missing for, as far as the error says. */
 function getSpaceNeed(error: WireError): ExportSpaceNeed | null {
-  const { forWhat } = error.params;
+  const { forWhat } = error.errorParams;
   return forWhat === "montageVideo" || forWhat === "originals" || forWhat === "workFolder" ? forWhat : null;
 }
 

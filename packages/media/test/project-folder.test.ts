@@ -15,7 +15,7 @@ import { createProjectRoCrateJson } from "../src/ro-crate-project.ts";
 /** Invented session in the project folder; `dayNumber` distinguishes day, title and montage ID. */
 const createSession = (dayNumber: number, patch: Partial<ProjectFolderSession> = {}): ProjectFolderSession => ({
   folder: `2026-09-1${3 + dayNumber}_Markt ${dayNumber}`,
-  numbers: {
+  methodsNumbers: {
     title: `Markt ${dayNumber}`,
     date: `2026-09-1${3 + dayNumber}`,
     material: [
@@ -28,8 +28,8 @@ const createSession = (dayNumber: number, patch: Partial<ProjectFolderSession> =
         correctionsMs: [],
       },
     ],
-    output: {
-      lines: 10 * dayNumber,
+    exportOutput: {
+      sessionTranscriptLineCount: 10 * dayNumber,
       context: 0,
       durationMs: 60_000,
       montageModeLabel: "Echtzeit",
@@ -68,7 +68,7 @@ const createProjectFolder = (patch: Partial<ProjectFolder> = {}): ProjectFolder 
 /** The same session with people entered as present in the field (= „Forschende im Feld“). */
 const createSessionWithPresentPersons = (dayNumber: number, presentPersons: PresentPerson[]) => {
   const session = createSession(dayNumber);
-  return { ...session, numbers: { ...session.numbers, presentPersons } };
+  return { ...session, methodsNumbers: { ...session.methodsNumbers, presentPersons } };
 };
 
 describe("Project folder LIESMICH", () => {
@@ -118,9 +118,9 @@ describe("Project folder LIESMICH", () => {
     // Given: one session in real time, one cut by episodes
     const realtimeSession = createSession(1);
     const episodesSession = createSession(2);
-    episodesSession.numbers = {
-      ...episodesSession.numbers,
-      output: { ...episodesSession.numbers.output, montageModeLabel: "Episoden" },
+    episodesSession.methodsNumbers = {
+      ...episodesSession.methodsNumbers,
+      exportOutput: { ...episodesSession.methodsNumbers.exportOutput, montageModeLabel: "Episoden" },
     };
     const formatHtml = (sessions: ProjectFolderSession[]) => formatProjectReadmeHtml(createProjectFolder({ sessions }));
     // Then

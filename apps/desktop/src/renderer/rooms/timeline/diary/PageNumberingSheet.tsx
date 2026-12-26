@@ -80,7 +80,7 @@ export function PageNumberingSheet(props: PageNumberingSheetProps) {
             einträgst.
           </Trans>
         </p>
-        <PageNumberingTable rows={rows} onRowsChange={setRows} />
+        <PageNumberingTable pageNumberingRows={rows} onRowsChange={setRows} />
         <PageNumberingSheetFooter
           firstDiaryPageLabel={firstDiaryPageLabel}
           onCountFromFirst={canCountFromFirst(rows) ? () => setRows(getRowsCountingFromFirst(rows)) : undefined}

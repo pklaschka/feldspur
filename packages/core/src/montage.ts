@@ -89,6 +89,7 @@ export type MontageSegment =
       gap: Gap;
       startPlainDateTimeMs: PlainDateTimeMs;
       endPlainDateTimeMs: PlainDateTimeMs;
+      // generic: the segments go into the fingerprint of an export with their field names (`export-state.ts`).
       items: CardItem[];
       montageStartMs: number;
       montageMs: number;

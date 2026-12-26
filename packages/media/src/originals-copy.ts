@@ -25,12 +25,12 @@ import { log, logSize } from "./log.ts";
 import { isSameFile } from "./export-protection.ts";
 import { writeViaPartFile } from "./export-write.ts";
 import { escapeReservedName, getNameStart } from "./safe-name.ts";
-import { defineErrors, type ErrorsOf, outside, state } from "@feldspur/core/errors";
+import { defineErrors, type ErrorsOf, defineOutsideError, defineStateError } from "@feldspur/core/errors";
 
 const E = defineErrors("media/originals-copy", {
-  copyMismatch: outside<{ label: string; fileName: string }>(),
-  noManifest: state<{ name: string }>(),
-  manifestEmpty: state<{ name: string }>(),
+  copyMismatch: defineOutsideError<{ label: string; fileName: string }>(),
+  noManifest: defineStateError<{ name: string }>(),
+  manifestEmpty: defineStateError<{ name: string }>(),
 });
 /** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
 export type OriginalsCopyErrors = ErrorsOf<typeof E>;

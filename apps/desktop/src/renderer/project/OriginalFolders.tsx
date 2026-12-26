@@ -75,7 +75,7 @@ function OriginalFolderRow(props: { folder: OriginalsFolder; onSearch: () => voi
     <tr>
       <th scope="row" className={styles.folderCell}>
         <span className={styles.folderLabel}>
-          <Icon name="folder" />
+          <Icon iconName="folder" />
           <span className={styles.folderPath}>{folder.path}</span>
         </span>
       </th>
@@ -183,7 +183,7 @@ function FolderState(props: { folder: OriginalsFolder; onSearch: () => void; isB
   }
   return (
     <span className={styles.unchangedState}>
-      <Icon name="check" />
+      <Icon iconName="check" />
       <Trans comment="Table of folders: every file is the one that was collected">unverändert</Trans>
     </span>
   );

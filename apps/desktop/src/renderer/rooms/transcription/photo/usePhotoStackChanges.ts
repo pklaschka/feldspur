@@ -43,6 +43,6 @@ export function usePhotoStackChanges(
       : null,
     putPhotoOnTop: () => void saveAndChange((platform) => platform.setPhotoStackMainImage(photo.id)),
     takePhotoOut: () => void saveAndChange((platform) => platform.setMainImage(photo.id, null)),
-    isBlocked: draftHandle.saveQueue.status === "failed" || sessionChangeMutation.isPending,
+    isBlocked: draftHandle.saveQueue.savingStatus === "failed" || sessionChangeMutation.isPending,
   };
 }

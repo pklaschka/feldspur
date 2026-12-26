@@ -39,7 +39,7 @@ function createListedBackup(
  */
 export const CHANGE_LOG: ChangeLogStep[] = [
   {
-    step: 214,
+    stepNumber: 214,
     at: "2026-11-30T13:21:07Z",
     label: "Angaben zum Datensatz geändert",
     sessionIds: [],
@@ -54,7 +54,7 @@ export const CHANGE_LOG: ChangeLogStep[] = [
     ],
   },
   {
-    step: 213,
+    stepNumber: 213,
     at: "2026-11-30T13:18:40Z",
     label: "Zeitbeleg gewählt",
     sessionIds: [SESSION_ID],
@@ -85,7 +85,7 @@ export const CHANGE_LOG: ChangeLogStep[] = [
     ],
   },
   {
-    step: 212,
+    stepNumber: 212,
     at: "2026-11-29T17:44:02Z",
     label: null,
     sessionIds: [SESSION_ID],
@@ -100,7 +100,7 @@ export const CHANGE_LOG: ChangeLogStep[] = [
     ],
   },
   {
-    step: 211,
+    stepNumber: 211,
     at: "2026-11-29T17:40:15Z",
     label: "Notiz gelöscht",
     sessionIds: [SESSION_ID],

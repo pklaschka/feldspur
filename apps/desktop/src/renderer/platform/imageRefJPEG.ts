@@ -19,7 +19,7 @@ export interface ImageRefJPEGOptions {
   /** How many pixels wide the picture is at most; a smaller original is never enlarged. */
   maxWidthPx: number;
   /** Stops the drawing; the promise then rejects with the signal's reason. */
-  signal?: AbortSignal;
+  abortSignal?: AbortSignal;
   /**
    * How long the drawing may take once it is this picture's turn; the promise then rejects with a `TimeoutError`.
    * Missing: as long as it takes.
@@ -142,7 +142,7 @@ export const renderImageRefJPEG = (
 ): Promise<Uint8Array<ArrayBuffer>> =>
   runWhenItsTurn(() => {
     const endSignals = [
-      ...(options.signal ? [options.signal] : []),
+      ...(options.abortSignal ? [options.abortSignal] : []),
       ...(options.timeLimitDurationMs === undefined ? [] : [AbortSignal.timeout(options.timeLimitDurationMs)]),
     ];
     const signal = AbortSignal.any(endSignals);

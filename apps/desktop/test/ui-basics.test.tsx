@@ -132,7 +132,7 @@ describe("Segmented choice", () => {
   ] as const;
 
   it("is a named group of radio buttons with exactly one chosen", async () => {
-    const host = await show(<Segmented label="Aufgabe" value="diary" onChange={() => {}} options={options} />);
+    const host = await show(<Segmented label="Aufgabe" value="diary" onChange={() => {}} choices={options} />);
     const group = host.querySelector("[role='radiogroup']")!;
     expect(group.getAttribute("aria-label")).toBe("Aufgabe");
     const radios = [...host.querySelectorAll<HTMLInputElement>("input[type='radio']")];
@@ -143,7 +143,7 @@ describe("Segmented choice", () => {
 
   it("reports the value of the choice that was clicked", async () => {
     const onChange = vi.fn();
-    const host = await show(<Segmented label="Aufgabe" value="diary" onChange={onChange} options={options} />);
+    const host = await show(<Segmented label="Aufgabe" value="diary" onChange={onChange} choices={options} />);
     await interact(() => host.querySelector<HTMLInputElement>("input[type='radio']")!.click());
     expect(onChange).toHaveBeenCalledWith("clocks");
   });

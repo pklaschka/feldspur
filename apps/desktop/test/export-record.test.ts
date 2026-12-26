@@ -32,7 +32,7 @@ describe("the record of an export that writes", () => {
     createExportRecordSaver(store, {
       sessionId,
       folder,
-      settings: ProjectExportDefaults.parse({}),
+      exportSettings: ProjectExportDefaults.parse({}),
       fingerprint: { version: 1, content: "", originals: {} } as never,
       montageId: "FS-AAAA-BBBB-CCCC",
       montageDurationMs: 60_000,

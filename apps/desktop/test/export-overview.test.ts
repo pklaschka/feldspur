@@ -208,7 +208,7 @@ describe.skipIf(!hasFFmpeg())("a session with a recording", () => {
       webContents,
       sessionId,
       targetExportFolder,
-      options: { settings },
+      sessionExportOptions: { exportSettings: settings },
     });
     expect(outcome).toMatchObject({ outcomeKind: "written" });
   };

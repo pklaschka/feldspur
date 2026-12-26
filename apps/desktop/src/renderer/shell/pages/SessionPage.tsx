@@ -7,7 +7,7 @@ import { Outlet, useParams } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { resetRoomStores } from "../../platform/index.ts";
 import { useProject } from "../../project/index.ts";
-import { Page } from "../Frame.tsx";
+import { AppPage } from "../Frame.tsx";
 import { PageHead } from "../PageHead.tsx";
 import { findRoom } from "../rooms.ts";
 import { SessionHead } from "../SessionHead.tsx";
@@ -29,15 +29,18 @@ export function SessionPage() {
   });
   if (!session) {
     return (
-      <Page label={notFound} header={<PageHead title={notFound} />}>
+      <AppPage label={notFound} header={<PageHead title={notFound} />}>
         <NotFound inFrame />
-      </Page>
+      </AppPage>
     );
   }
   const openRoom = findRoom(room);
   return (
-    <Page label={openRoom ? i18n._(openRoom.label) : notFound} header={<SessionHead session={session} room={room} />}>
+    <AppPage
+      label={openRoom ? i18n._(openRoom.label) : notFound}
+      header={<SessionHead session={session} room={room} />}
+    >
       <Outlet />
-    </Page>
+    </AppPage>
   );
 }

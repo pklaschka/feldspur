@@ -59,7 +59,7 @@ function ChosenFile(props: { preview: RecordingTranscriptImportPreview; isBusy: 
   const { i18n } = useLingui();
   return (
     <div className={styles.chosenFile}>
-      <Icon name="file" />
+      <Icon iconName="file" />
       <p className={styles.fileText}>
         <strong>{props.preview.fileName}</strong>
         <span className={styles.fileSummary}>{formatFileSummary(props.preview, i18n)}</span>
@@ -120,7 +120,7 @@ function ModeChoice(props: Pick<RecordingTranscriptImportFormProps, "source" | "
         value={mode}
         onChange={setMode}
         className={styles.modeChoice}
-        options={[
+        choices={[
           {
             value: "append",
             label: t({

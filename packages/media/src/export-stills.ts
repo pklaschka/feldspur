@@ -36,7 +36,7 @@ async function getStill(
 ): Promise<Still | null> {
   if (canRenderStill(source)) {
     log("export", `still ${name} from ${source.originalPath}`);
-    return renderStill(source, ref, workFolder, { name, abortSignal });
+    return renderStill(source, ref, workFolder, { stillName: name, abortSignal });
   }
   if (!renderImage) {
     log("export", `no still for ${source.originalPath} (format without preview)`);
@@ -46,7 +46,7 @@ async function getStill(
   const data = await renderImage(source, ref).catch(() => null);
   const size = data && getJpegSize(data);
   if (!data || !size) log("export", `  still ${name} failed`);
-  return data && size ? { data, ...size } : null;
+  return data && size ? { jpegData: data, ...size } : null;
 }
 
 /** Makes the stills of all lines and context items. */
@@ -54,7 +54,7 @@ export async function renderExportStills(
   sessionTranscript: SessionTranscript,
   options: ExportStillsOptions,
 ): Promise<ExportStills> {
-  const sources = new Map(sessionTranscript.input.sources.map((source) => [source.id, source]));
+  const sources = new Map(sessionTranscript.timelineInput.sources.map((source) => [source.id, source]));
   let stillCount = 0;
   const renderImages = async (images: readonly ImageRef[]) => {
     options.abortSignal?.throwIfAborted();
@@ -65,7 +65,7 @@ export async function renderExportStills(
     }
     return list;
   };
-  const withImages = sessionTranscript.entries.filter((entry) => entry.images.length);
+  const withImages = sessionTranscript.sessionTranscriptEntries.filter((entry) => entry.images.length);
   const stills: ExportStills["stills"] = new Map();
   for (const [index, entry] of withImages.entries()) {
     options.onProgress(index, withImages.length);

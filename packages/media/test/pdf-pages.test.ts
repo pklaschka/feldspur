@@ -15,7 +15,7 @@ let folder: string;
 let store: ProjectStore;
 beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), "feldspur-pdf-pages-"));
-  store = ProjectStore.create(join(folder, "t.feldspur"), { name: "Test" });
+  store = ProjectStore.create(join(folder, "t.feldspur"), { projectName: "Test" });
 });
 afterEach(() => {
   store.close();
@@ -62,7 +62,7 @@ describe("Counting the scan pages of a PDF scan", () => {
     writeFileSync(notPDFPath, "kein PDF");
     await expect(countPDFPages(notPDFPath)).rejects.toMatchObject({
       code: "media/pdf-pages.pdfUnreadable",
-      params: { fileName: "kaputt.pdf" },
+      errorParams: { fileName: "kaputt.pdf" },
     });
     await expect(countPDFPages(join(folder, "fehlt.pdf"))).rejects.toMatchObject({
       code: "media/pdf-pages.pdfUnreadable",

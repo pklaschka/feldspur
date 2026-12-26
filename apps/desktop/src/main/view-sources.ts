@@ -40,7 +40,7 @@ function getVolumeView(source: Source, volumeLevels: Map<Id, number | null>): Vo
   const setting = getVolumeSetting(source);
   const volumeLevelDb = volumeLevels.get(source.id) ?? null;
   return {
-    setting,
+    volumeSetting: setting,
     volumeLevelDb,
     // Without an audio track there is nothing to measure: the recording is known to be silent.
     isVolumeLevelMeasured: volumeLevels.has(source.id) || !isRecordingWithSound(source),
@@ -72,7 +72,7 @@ function getEvidenceViews(basis: SessionViewBasis, source: Source, placement: Pl
  */
 function findDecisionView(basis: SessionViewBasis, placement: Placement | undefined): DecisionView | null {
   if (placement?.basis.kind !== "checked") return null;
-  const checkedEvidence = basis.input.evidence.find((evidence) => evidence.id === placement.basis.evidenceId);
+  const checkedEvidence = basis.timelineInput.evidence.find((evidence) => evidence.id === placement.basis.evidenceId);
   if (!checkedEvidence) return null;
   return {
     evidenceId: checkedEvidence.id,
@@ -103,7 +103,7 @@ function getPlacedAnalysis(
 /** The diary entries on each scan (issue #108), to show a scan with only context entries as “Kontext”. */
 function getDiaryEntriesByScanId(basis: SessionViewBasis): Map<Id, DiaryEntry[]> {
   const diaryEntriesByScanId = new Map<Id, DiaryEntry[]>();
-  for (const diaryEntry of basis.input.diaryEntries)
+  for (const diaryEntry of basis.timelineInput.diaryEntries)
     for (const scanId of new Set(diaryEntry.frames.map((frame) => getMainSourceId(basis, frame.sourceId))))
       diaryEntriesByScanId.set(scanId, [...(diaryEntriesByScanId.get(scanId) ?? []), diaryEntry]);
   return diaryEntriesByScanId;
@@ -119,11 +119,11 @@ function getRoleOfSource(basis: SessionViewBasis, source: Source): Role {
  * place (without time) has null in the time fields.
  */
 export function getSourceViews(basis: SessionViewBasis): SourceView[] {
-  const { input, resolvedTimeline } = basis;
-  const fileChecks = getQuickFileChecks(input.sources);
+  const { timelineInput, resolvedTimeline } = basis;
+  const fileChecks = getQuickFileChecks(timelineInput.sources);
   const volumeLevels = getVolumeLevels(basis.store, basis.sessionId, basis.analyses);
   const diaryEntriesByScanId = getDiaryEntriesByScanId(basis);
-  const sourceViews = input.sources.map((source): SourceView => {
+  const sourceViews = timelineInput.sources.map((source): SourceView => {
     const placement = resolvedTimeline.placements.get(source.id);
     const diaryEntriesOnScan = diaryEntriesByScanId.get(getMainSourceId(basis, source.id)) ?? [];
     const contextDiaryEntryCount = diaryEntriesOnScan.filter((diaryEntry) => diaryEntry.role === "context").length;
@@ -150,7 +150,9 @@ export function getSourceViews(basis: SessionViewBasis): SourceView[] {
       label: source.label,
       kind: source.kind,
       mainImageId: source.mainImageId,
-      furtherImageIds: input.sources.filter((image) => image.mainImageId === source.id).map((image) => image.id),
+      furtherImageIds: timelineInput.sources
+        .filter((image) => image.mainImageId === source.id)
+        .map((image) => image.id),
       continuesSourceId: source.continuesSourceId,
       fileName: source.fileName,
       deviceId: source.deviceId,

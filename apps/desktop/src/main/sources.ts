@@ -7,14 +7,14 @@
  * maintained in `devices.ts`, images as pages in `page-images.ts`, follow-up recordings in `follow-ups.ts`.
  */
 import { contextKey, type ProjectStore, type Source } from "@feldspur/core";
-import { defineErrors, type ErrorsOf, input, state } from "@feldspur/core/errors";
+import { defineErrors, type ErrorsOf, defineInputError, defineStateError } from "@feldspur/core/errors";
 import { dropRefsTo } from "./context.ts";
 
 const E = defineErrors("main/sources", {
-  deviceOtherSession: state(),
-  deviceNameMissing: input(),
-  nothingChosen: input(),
-  filesOtherSessions: state(),
+  deviceOtherSession: defineStateError(),
+  deviceNameMissing: defineInputError(),
+  nothingChosen: defineInputError(),
+  filesOtherSessions: defineStateError(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type SourcesErrors = ErrorsOf<typeof E>;

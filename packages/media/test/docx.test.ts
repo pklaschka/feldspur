@@ -114,7 +114,7 @@ describe("Session transcript .docx: an f4 transcript", () => {
   });
 
   describe("with images", () => {
-    const STILL: Still = { data: Buffer.from("jpg"), width: 640, height: 400 };
+    const STILL: Still = { jpegData: Buffer.from("jpg"), width: 640, height: 400 };
     const createImageEntry = (imageCount: number, entry: Partial<SessionTranscriptEntry> = {}) =>
       createEntry({
         kind: "photo",

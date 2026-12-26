@@ -32,7 +32,7 @@ function SessionExportFolderPath(props: {
         })}
         {...getTooltipProps(tooltipId)}
       >
-        <Icon name="folder" />
+        <Icon iconName="folder" />
         <span>
           …/{getLastFolderName(props.sessionExportFolder.parentFolder)}/
           <strong className={styles.sessionFolder}>{props.sessionExportFolder.folderName}</strong>

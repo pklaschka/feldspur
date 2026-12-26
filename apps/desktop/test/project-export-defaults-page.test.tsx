@@ -149,7 +149,12 @@ describe("the page “Vorgaben für die Ausgabe”", () => {
         getHistoryState: async () => ({ undo: "Vorgaben für die Ausgabe geändert", redo: null, serial: 1 }),
         undo: async () => {
           isUndone = true;
-          return { label: "Vorgaben für die Ausgabe geändert", project: PROJECT, sessionView: null, target: null };
+          return {
+            label: "Vorgaben für die Ausgabe geändert",
+            project: PROJECT,
+            sessionView: null,
+            historyTarget: null,
+          };
         },
       },
     );

@@ -14,7 +14,7 @@ import {
   IMAGE_SCAN_ID,
   PDF_SCAN_ID,
 } from "../src/renderer/gallery/timeline-diary-fixture.ts";
-import { VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { countOpenScanPages } from "../src/renderer/rooms/timeline/diary/diaryProgress.ts";
 import {
   findDiaryPlace,
@@ -38,7 +38,7 @@ function getPlaceName(place: ReturnType<typeof findDiaryPlace>): string | null {
 describe("scan pages of a session", () => {
   it("counts the scan pages that are still open", () => {
     expect(countOpenScanPages(DIARY_VIEW)).toBe(3);
-    expect(countOpenScanPages(VIEW)).toBe(0);
+    expect(countOpenScanPages(SESSION_VIEW)).toBe(0);
   });
 
   it("groups the scan pages by their scan", () => {
@@ -81,7 +81,7 @@ describe("scan pages of a session", () => {
 
     // Then
     expect(getPlaceName(findDiaryPlace(sortedView, {}))).toBe(`${IMAGE_SCAN_ID}#0`);
-    expect(findDiaryPlace({ ...VIEW, diaryEntries: [] }, {})).toBeNull();
+    expect(findDiaryPlace({ ...SESSION_VIEW, diaryEntries: [] }, {})).toBeNull();
   });
 
   it("moves from scan page to scan page across the scans and stops at both ends", () => {

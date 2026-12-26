@@ -3,13 +3,13 @@
  * (`rooms/preview/uncertainPlacements.ts`).
  */
 import { describe, expect, it } from "vite-plus/test";
-import { VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { createSourceView } from "../src/renderer/gallery/material-fixture.ts";
 import { findUncertainPlacements } from "../src/renderer/rooms/preview/uncertainPlacements.ts";
 import type { DeviceView, SessionView, SourceView } from "../src/shared/api.ts";
 
 const createDevice = (id: string, change: Partial<DeviceView> = {}): DeviceView => ({
-  ...VIEW.devices[0]!,
+  ...SESSION_VIEW.devices[0]!,
   id,
   label: id,
   isReference: false,
@@ -36,7 +36,11 @@ const createUncertainSource = (
     ...change,
   });
 
-const createView = (sources: SourceView[], devices: DeviceView[]): SessionView => ({ ...VIEW, sources, devices });
+const createView = (sources: SourceView[], devices: DeviceView[]): SessionView => ({
+  ...SESSION_VIEW,
+  sources,
+  devices,
+});
 
 const UNSYNCED_PHONE = createDevice("phone");
 const UNSYNCED_CAMERA = createDevice("camera");

@@ -102,7 +102,7 @@ function FileDisclosures({ source, sessionId }: { source: SourceView; sessionId:
               Lautstärke im Montagevideo
             </Trans>
           }
-          summary={i18n._(VOLUME_MODE_TEXT[source.volume.setting.mode])}
+          summary={i18n._(VOLUME_MODE_TEXT[source.volume.volumeSetting.volumeMode])}
         >
           <VolumeControl sourceId={source.id} sessionId={sessionId} volume={source.volume} />
         </Disclosure>

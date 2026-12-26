@@ -72,14 +72,14 @@ const UNTIMED_CONSEQUENCE = msg({
  * The question “Wie viel tippst du ab?” with the switch [Nur Scan | Kurzform | Volltext] and, behind it, the sentence
  * on what the chosen form puts into the session transcript.
  *
- * @param props.mode The form shown as chosen.
+ * @param props.diaryMode The form shown as chosen.
  * @param props.isInSessionTranscript Whether the entry stands there at all (`isInSessionTranscript`); if not, the
  *   sentence says why.
  * @param props.hasScanFrame Whether the entry is framed on a scan, so that a scan crop goes with its text.
  * @param props.onChoose Called with the form clicked; the sheet saves it at once.
  */
 export function DiaryModeChoice(props: {
-  mode: DiaryMode;
+  diaryMode: DiaryMode;
   isInSessionTranscript: boolean;
   hasScanFrame: boolean;
   onChoose: (mode: DiaryMode) => void;
@@ -91,9 +91,9 @@ export function DiaryModeChoice(props: {
     message: "Wie viel tippst du ab?",
   });
   const formConsequence =
-    props.mode === "full" && !props.hasScanFrame
+    props.diaryMode === "full" && !props.hasScanFrame
       ? FULL_TEXT_WITHOUT_SCAN_CONSEQUENCE
-      : DIARY_MODE_TEXTS[props.mode].consequence;
+      : DIARY_MODE_TEXTS[props.diaryMode].consequence;
   return (
     <div className={styles.diaryModeChoice}>
       <span className={styles.question} aria-hidden="true">
@@ -102,9 +102,9 @@ export function DiaryModeChoice(props: {
       <Segmented
         label={question}
         size="sm"
-        value={props.mode}
+        value={props.diaryMode}
         onChange={props.onChoose}
-        options={(Object.keys(DIARY_MODE_TEXTS) as DiaryMode[]).map((mode) => ({
+        choices={(Object.keys(DIARY_MODE_TEXTS) as DiaryMode[]).map((mode) => ({
           value: mode,
           label: t(DIARY_MODE_TEXTS[mode].label),
         }))}

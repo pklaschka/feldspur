@@ -26,7 +26,7 @@ import type { ImageRef, SessionTranscriptEntry } from "./session-transcript.ts";
 
 /** What every kind of entry is made from. */
 export interface SessionTranscriptEntryBasis {
-  input: ResolveInput;
+  timelineInput: ResolveInput;
   resolvedTimeline: ResolveResult;
   plan: MontagePlan;
   sourceById: ReadonlyMap<Id, Source>;
@@ -38,7 +38,7 @@ export interface SessionTranscriptEntryBasis {
 
 /** An entry before sorting, with the time of day that decides at the same position in the video (issue #153). */
 export interface SessionTranscriptEntryDraft {
-  entry: SessionTranscriptEntry;
+  sessionTranscriptEntry: SessionTranscriptEntry;
   /** Missing for cards and episodes: they stand first at their position. */
   plainDateTimeMs?: number;
 }
@@ -47,7 +47,7 @@ export interface SessionTranscriptEntryDraft {
 function createDraftList() {
   const drafts: SessionTranscriptEntryDraft[] = [];
   const push = (draft: Omit<SessionTranscriptEntry, "images"> & { images?: ImageRef[] }, plainDateTimeMs?: number) =>
-    drafts.push({ entry: { images: [], ...draft }, plainDateTimeMs });
+    drafts.push({ sessionTranscriptEntry: { images: [], ...draft }, plainDateTimeMs });
   return { drafts, push };
 }
 
@@ -75,8 +75,11 @@ function createEpisodeEntry(
 }
 
 /** Recordings that ran in an interval without an episode there. */
-const findIdleSources = ({ input, resolvedTimeline }: SessionTranscriptEntryBasis, segment: MontageSegment): Source[] =>
-  input.sources.filter((source) => {
+const findIdleSources = (
+  { timelineInput, resolvedTimeline }: SessionTranscriptEntryBasis,
+  segment: MontageSegment,
+): Source[] =>
+  timelineInput.sources.filter((source) => {
     const placement = resolvedTimeline.placements.get(source.id);
     return (
       placement &&
@@ -158,9 +161,9 @@ const formatFileAndPerson = (source: Source, getPersonName: SessionTranscriptEnt
 
 /** Where audio and video recordings begin, and the photos. */
 export function createSourceDrafts(basis: SessionTranscriptEntryBasis): SessionTranscriptEntryDraft[] {
-  const { input, resolvedTimeline, plan, getPersonName, getSourceLabel } = basis;
+  const { timelineInput, resolvedTimeline, plan, getPersonName, getSourceLabel } = basis;
   const { drafts, push } = createDraftList();
-  for (const source of input.sources) {
+  for (const source of timelineInput.sources) {
     const placement = resolvedTimeline.placements.get(source.id);
     const isPhoto = source.kind === "photo";
     if (!placement || source.mainImageId || (!isPhoto && source.kind !== "audio" && source.kind !== "video")) continue;
@@ -175,7 +178,7 @@ export function createSourceDrafts(basis: SessionTranscriptEntryBasis): SessionT
       origin: { kind: "source", id: source.id, isPhoto, plainDateTimeMs: startPlainDateTimeMs },
     } as const;
     if (isPhoto) {
-      const furtherImages = input.sources.filter(({ mainImageId }) => mainImageId === source.id);
+      const furtherImages = timelineInput.sources.filter(({ mainImageId }) => mainImageId === source.id);
       push(
         {
           ...shared,
@@ -282,13 +285,13 @@ export function createDiaryEntryDrafts(
   scanPages: ScanPage[],
   contextNameByKey: ReadonlyMap<string, string>,
 ): SessionTranscriptEntryDraft[] {
-  const { input, resolvedTimeline, plan } = basis;
+  const { timelineInput, resolvedTimeline, plan } = basis;
   const { drafts, push } = createDraftList();
   // Diary: at the start of the lookback. In reading order (= „Lesereihenfolge“, as the task “Tagebuch” lists them),
   // so that entries with the same noted-at time and the margin notes of one entry stand as they do there. Sorting by
   // the noted-at time is left to `createSessionTranscript`; it keeps this order where the times are equal.
-  const diaryEntriesInReadingOrder = getDiaryEntriesInReadingOrder(input.diaryEntries, {
-    sources: input.sources,
+  const diaryEntriesInReadingOrder = getDiaryEntriesInReadingOrder(timelineInput.diaryEntries, {
+    sources: timelineInput.sources,
     scanPages,
   });
   const marginNotesByDiaryEntryId = groupMarginNotes(diaryEntriesInReadingOrder);
@@ -329,9 +332,9 @@ export function createDiaryEntryDrafts(
 
 /** Confirmed claps as sync signal. */
 export function createSyncSignalDrafts(basis: SessionTranscriptEntryBasis): SessionTranscriptEntryDraft[] {
-  const { input, resolvedTimeline, plan, getSourceLabel } = basis;
+  const { timelineInput, resolvedTimeline, plan, getSourceLabel } = basis;
   const { drafts, push } = createDraftList();
-  for (const anchor of input.anchors) {
+  for (const anchor of timelineInput.anchors) {
     if (anchor.proposed || anchor.kind !== "clap") continue;
     const clapPlacement = resolvedTimeline.placements.get(anchor.a.sourceId);
     if (!clapPlacement) continue;

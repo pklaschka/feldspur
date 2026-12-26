@@ -73,7 +73,7 @@ export interface RecordingTranscriptImportPreview {
 
 /** How a transcript file is imported (`importRecordingTranscript`). */
 export interface RecordingTranscriptImportInput {
-  mode: RecordingTranscriptImportMode;
+  importMode: RecordingTranscriptImportMode;
   /** The file, as the preview named it. */
   path: string;
   /** Speaker abbreviation for the lines whose speaker the file does not name; empty = those stay without one. */
@@ -191,7 +191,7 @@ export interface DiaryEntryView {
   lookbackRange: { startPlainDateTimeMs: number; endPlainDateTimeMs: number } | null;
   /** Own lookback in minutes; null = the session's default. */
   lookbackMinutes: number | null;
-  mode: DiaryMode;
+  diaryMode: DiaryMode;
   shortText: string;
   fullText: string;
   /**
@@ -238,7 +238,7 @@ export interface ContextView {
   /** “entry:<id>” or “source:<id>”. */
   key: string;
   /** 1 … n in the order of the session transcript. */
-  position: number;
+  contextPosition: number;
   diaryEntryId: string | null;
   sourceId: string | null;
   /** Kind of the source (photo, note …) or “diary” for diary entries and texts without a scan. */
@@ -247,7 +247,7 @@ export interface ContextView {
   title: string;
   personName: string;
   /** Form of the text: scan only, short form, full text; for photos “scan”, for note files “full”. */
-  mode: DiaryMode;
+  diaryMode: DiaryMode;
   /** Text as it appears in the document (short form, full text or the content of a text file). */
   text: string;
   /** Text can be edited here (text without a scan). */
@@ -287,7 +287,7 @@ export interface DiaryPatch {
   /** Title as a context item. */
   title?: string;
   lookbackMinutes?: number | null;
-  mode?: DiaryMode;
+  diaryMode?: DiaryMode;
   shortText?: string;
   fullText?: string;
 }

@@ -6,7 +6,7 @@
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { Collecting, ImportResult, SessionView } from "../src/shared/api.ts";
-import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { i18n } from "../src/renderer/i18n/locale.ts";
 import { resetRoomStores, type Platform } from "../src/renderer/platform/index.ts";
@@ -14,11 +14,11 @@ import { getReadingFraction, getFileName } from "../src/renderer/rooms/material/
 import { formatCollectedText } from "../src/renderer/rooms/material/collectText.ts";
 import { click, closeApps, openApp, settle, getToasts } from "./shell-app.tsx";
 
-const sessionView = VIEW;
+const sessionView = SESSION_VIEW;
 const NO_FILES: SessionView = { ...sessionView, sources: [], allDevices: [], devices: [] };
 const ROOM = `/session/${SESSION_ID}/material`;
 const TALLY = {
-  kinds: { video: 1, photo: 4 },
+  fileCountByKind: { video: 1, photo: 4 },
   devices: 1,
   startPlainDateTimeMs: 37_142_000,
   endPlainDateTimeMs: 37_900_000,
@@ -57,7 +57,7 @@ describe("the message after collecting", () => {
   });
 
   it("leaves out the span when no file carries a time", () => {
-    const found = { ...TALLY, kinds: { diary: 2 }, startPlainDateTimeMs: null, endPlainDateTimeMs: null };
+    const found = { ...TALLY, fileCountByKind: { diary: 2 }, startPlainDateTimeMs: null, endPlainDateTimeMs: null };
     expect(formatCollectedText({ ...TAKEN, added: 2, found }, i18n)).toBe("Eingesammelt: 2 Tagebuchscans.");
   });
 
@@ -267,14 +267,14 @@ describe("collecting in the app", () => {
       code: "main/ipc/sessions.filesSkipped",
       origin: "main/ipc/sessions",
       kind: "outside" as const,
-      params: { count: 1, total: 6 },
+      errorParams: { count: 1, total: 6 },
       message: "",
       errors: [
         {
           code: "media/import.fileUnreadable",
           origin: "media/import",
           kind: "outside" as const,
-          params: { fileName: "DSC_0090.MOV" },
+          errorParams: { fileName: "DSC_0090.MOV" },
           message: "",
         },
       ],
@@ -304,14 +304,14 @@ describe("collecting in the app", () => {
       code: "main/ipc/sessions.filesSkipped",
       origin: "main/ipc/sessions",
       kind: "outside" as const,
-      params: { count: 1, total: 7 },
+      errorParams: { count: 1, total: 7 },
       message: "",
       errors: [
         {
           code: "media/import.fileDamaged",
           origin: "media/import",
           kind: "outside" as const,
-          params: { fileName: "DSC_0090.MOV" },
+          errorParams: { fileName: "DSC_0090.MOV" },
           message: "",
         },
       ],

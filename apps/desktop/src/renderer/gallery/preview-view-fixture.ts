@@ -5,7 +5,7 @@
  * uncertain because that device's clock is not synced.
  */
 import type { SessionView, SourceView } from "../../shared/api.ts";
-import { VIEW } from "./fixtures.ts";
+import { SESSION_VIEW } from "./fixtures.ts";
 import { getSessionPlainDateTimeMs } from "./material-fixture.ts";
 
 /** The device whose nine photos lie uncertain in the designs. */
@@ -36,12 +36,12 @@ function getCertainSource(source: SourceView): SourceView {
  * of “Fotos Marktstand”.
  */
 export const PREVIEW_VIEW: SessionView = {
-  ...VIEW,
-  session: { ...VIEW.session, episodes: true },
-  sources: VIEW.sources.map((source) =>
+  ...SESSION_VIEW,
+  session: { ...SESSION_VIEW.session, episodes: true },
+  sources: SESSION_VIEW.sources.map((source) =>
     isMarketStallPhoto(source) ? getUncertainMarketStallPhoto(source) : getCertainSource(source),
   ),
-  devices: VIEW.devices.map((device) =>
+  devices: SESSION_VIEW.devices.map((device) =>
     device.id === MARKET_STALL_CAMERA_ID ? { ...device, label: "Fotos Marktstand" } : device,
   ),
   episodes: [

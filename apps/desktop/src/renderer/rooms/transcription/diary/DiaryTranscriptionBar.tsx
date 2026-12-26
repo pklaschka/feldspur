@@ -60,7 +60,7 @@ export function DiaryTranscriptionBar(props: DiaryTranscriptionBarProps) {
     <SheetBar
       // “T-02 · 2” names the scan before the dot; a context item's whole label is its name.
       label={isContext ? diaryEntry.label : (diaryEntry.label.split(" · ")[0] ?? diaryEntry.label)}
-      kind={isContext ? "other" : "diary"}
+      labelColorSourceKind={isContext ? "other" : "diary"}
       plainTimeString={diaryEntry.notedAtPlainTimeString}
       title={
         isContext

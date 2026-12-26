@@ -194,10 +194,10 @@ export function toAnchorInput(
  */
 const OBSERVED_TIME_SENSES = {
   /** A clock in the picture: recorded as a time read off a clock that sets the device's clock (“abgelesen”). */
-  seen: { kind: "manual", origin: "read", syncDevice: true },
+  seen: { evidenceKind: "manual", origin: "read", syncDevice: true },
   /** A time said aloud: recorded as an announced time at the point (“Angesagt”). */
-  heard: { kind: "spoken" },
-} as const satisfies Record<string, Pick<TimeEvidenceInput, "kind" | "origin" | "syncDevice">>;
+  heard: { evidenceKind: "spoken" },
+} as const satisfies Record<string, Pick<TimeEvidenceInput, "evidenceKind" | "origin" | "syncDevice">>;
 
 /** How the time is there at the point: the keys of `OBSERVED_TIME_SENSES`. */
 export type ObservedTimeSense = keyof typeof OBSERVED_TIME_SENSES;

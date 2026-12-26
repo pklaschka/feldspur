@@ -8,15 +8,15 @@
  * a device that already matches there (same `matchKey`) takes the files instead.
  */
 import { contextKey, type Device, type ProjectStore, type Source } from "@feldspur/core";
-import { defineErrors, type ErrorsOf, input, state } from "@feldspur/core/errors";
+import { defineErrors, type ErrorsOf, defineInputError, defineStateError } from "@feldspur/core/errors";
 import { dropRefsTo } from "./context.ts";
 import { updateSessionDateFromMaterial } from "./material-date.ts";
 import { getSessionOfSources } from "./sources.ts";
 
 const E = defineErrors("main/session-move", {
-  sameSession: state(),
-  titleMissing: input(),
-  alreadyThere: state<{ fileName: string }>(),
+  sameSession: defineStateError(),
+  titleMissing: defineInputError(),
+  alreadyThere: defineStateError<{ fileName: string }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type SessionMoveErrors = ErrorsOf<typeof E>;

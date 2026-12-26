@@ -77,7 +77,7 @@ export function History() {
       invalidateOtherSessionViews(queryClient, sessionId);
       if (!historyStep.label) return;
       const stepLabel = historyStep.label;
-      const shownPlace = sessionId ? findShownPlace(historyStep.target, historyStep.sessionView) : null;
+      const shownPlace = sessionId ? findShownPlace(historyStep.historyTarget, historyStep.sessionView) : null;
       showStepToast({
         text: i18n._(STEP_DONE_TEXT[isRedo ? "redo" : "undo"](stepLabel)),
         action: { label: isRedo ? undoLabel : redoLabel, run: () => historyStepMutation.mutate(!isRedo) },

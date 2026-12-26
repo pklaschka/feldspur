@@ -4,7 +4,7 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { ProjectSettings, useProject } from "../../project/index.ts";
-import { Page } from "../Frame.tsx";
+import { AppPage } from "../Frame.tsx";
 import { PageHead } from "../PageHead.tsx";
 import { NotFound } from "./NotFound.tsx";
 
@@ -17,9 +17,9 @@ export function ProjectPage() {
     message: "Projekt und Datensatz",
   });
   return (
-    <Page label={title} header={<PageHead title={title} detail={project?.path} />}>
+    <AppPage label={title} header={<PageHead title={title} detail={project?.path} />}>
       <ProjectSettings />
-    </Page>
+    </AppPage>
   );
 }
 

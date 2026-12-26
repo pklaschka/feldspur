@@ -53,7 +53,7 @@ export function RecordingPicture({ source, player }: RecordingPictureProps) {
           <>
             {/* eslint-disable-next-line jsx-a11y/media-has-caption -- field recordings have no captions; the lines beside it are being written */}
             <audio key={source.id} {...mediaProps} />
-            <Icon name={KIND_ICON[source.kind]} />
+            <Icon iconName={KIND_ICON[source.kind]} />
           </>
         )}
         {isLoading && (

@@ -22,17 +22,17 @@ const formatAxisPercent = (axisPercent: number | undefined) =>
  * @param props.endAxisPercent Where a bar ends, as a percentage of the axis. Left out for a point in time (photo, diary entry).
  */
 export function CalendarMarkSign(props: {
-  kind: CalendarKind;
+  calendarMarkKind: CalendarKind;
   isInLegend?: boolean;
   startAxisPercent?: number;
   endAxisPercent?: number;
 }) {
-  const { kind } = props;
+  const { calendarMarkKind } = props;
   return (
     <span
       aria-hidden="true"
       className={styles.calendarMarkSign}
-      data-kind={kind}
+      data-kind={calendarMarkKind}
       data-in-legend={props.isInLegend || undefined}
       style={toCSSVars({
         "start-axis-percent": formatAxisPercent(props.startAxisPercent),

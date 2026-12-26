@@ -26,7 +26,7 @@ export interface ShownError {
    * For an aggregate error, the individual errors, each with title and hint; otherwise empty. Their details are in
    * `details`.
    */
-  parts: { title: string; hint: string | null; code: string }[];
+  individualErrors: { title: string; hint: string | null; code: string }[];
 }
 
 /**
@@ -53,7 +53,7 @@ export function getShownError(error: unknown, i18n: I18n): ShownError {
     kind: feldspurError.kind,
     code: feldspurError.code,
     details: withDetails ? formatDetails(feldspurError) : null,
-    parts: feldspurError.errors.map((collectedError) => ({
+    individualErrors: feldspurError.errors.map((collectedError) => ({
       ...getErrorTexts(collectedError, i18n),
       code: collectedError.code,
     })),
@@ -61,7 +61,7 @@ export function getShownError(error: unknown, i18n: I18n): ShownError {
 }
 
 function getErrorTexts(error: FeldspurError, i18n: I18n): { title: string; hint: string | null } {
-  const text = getErrorText(error.code, error.params);
+  const text = getErrorText(error.code, error.errorParams);
   return { title: i18n._(text.title), hint: text.hint ? i18n._(text.hint) : null };
 }
 
@@ -72,7 +72,7 @@ function getErrorTexts(error: FeldspurError, i18n: I18n): { title: string; hint:
 function formatDetails(error: FeldspurError, withStack = true): string {
   const lines = [`code: ${error.code}`, `origin: ${error.origin}`];
   if (error.channel) lines.push(`channel: ${error.channel}`);
-  if (Object.keys(error.params).length) lines.push(`params: ${JSON.stringify(error.params)}`);
+  if (Object.keys(error.errorParams).length) lines.push(`params: ${JSON.stringify(error.errorParams)}`);
   lines.push(`message: ${error.message}`);
   // A foreign error (`toFeldspurError`) is both the first link of the chain and the stack of the whole: once is enough.
   if (error.causeChain)

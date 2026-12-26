@@ -15,9 +15,9 @@ import { findNothingToExportReason, getNextSessionExport, type NextSessionExport
  *
  * @returns null if neither is: the small files alone are not estimated.
  */
-function estimateExportBytes({ settings, montageVideoBytes, originalsBytes }: NextSessionExport): number | null {
-  if (!settings.video && !settings.originals) return null;
-  return (settings.video ? montageVideoBytes : 0) + (settings.originals ? originalsBytes : 0);
+function estimateExportBytes({ exportSettings, montageVideoBytes, originalsBytes }: NextSessionExport): number | null {
+  if (!exportSettings.video && !exportSettings.originals) return null;
+  return (exportSettings.video ? montageVideoBytes : 0) + (exportSettings.originals ? originalsBytes : 0);
 }
 
 /** Size of what the export deletes from the session's folder; null if it deletes nothing. */

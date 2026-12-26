@@ -48,7 +48,7 @@ export function DiarySection(props: { sessionView: SessionView; openDiaryEntryId
           search={{ diaryEntry: findDiaryEntryToOpen(diaryListItem)?.id }}
           isOpen={diaryListItem.diaryEntries.some((diaryEntry) => diaryEntry.id === props.openDiaryEntryId)}
         >
-          <KindMark kind="diary" />
+          <KindMark sourceKind="diary" />
           {diaryListItem.scan && <b className={styles.label}>{diaryListItem.scan.label}</b>}
           <span className={styles.name} title={diaryListItem.scan?.fileName}>
             <DiaryRowName diaryListItem={diaryListItem} />

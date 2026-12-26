@@ -18,7 +18,7 @@ const AUDIO_TRACK: Mp4AudioTrack = {
   trackId: 2,
   title: "Mischung aller Geräte",
   codec: "mp4a.40.2",
-  config: null,
+  audioSpecificConfig: null,
   sampleRate: 48_000,
   channels: 2,
   offsets: new Float64Array(),

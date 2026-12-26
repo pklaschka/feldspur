@@ -11,11 +11,11 @@ export function Tiles(props: { children: ReactNode }) {
 }
 
 /** One tile of `Tiles`: the thing shown (an icon), and its name below it. */
-export function Tile(props: { name: string; children: ReactNode }) {
+export function Tile(props: { label: string; children: ReactNode }) {
   return (
     <li className={styles.tile}>
       {props.children}
-      <span className={styles.name}>{props.name}</span>
+      <span className={styles.name}>{props.label}</span>
     </li>
   );
 }

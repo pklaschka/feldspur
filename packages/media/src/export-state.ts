@@ -90,7 +90,7 @@ function getContentHash(store: ProjectStore, sessionId: Id, sessionTranscript: S
     toStableJson({
       base: getBaseName(store, sessionTranscript),
       header: sessionTranscript.header,
-      entries: sessionTranscript.entries.map((entry) => [
+      entries: sessionTranscript.sessionTranscriptEntries.map((entry) => [
         entry.montageMs,
         entry.kind,
         formatEntryText(entry),
@@ -110,10 +110,10 @@ function getContentHash(store: ProjectStore, sessionId: Id, sessionTranscript: S
       ),
       // Without the sources' context fields (issue #108) and image description: they change the fingerprint only via
       // `context` and `entries`.
-      sources: sessionTranscript.input.sources.map(
+      sources: sessionTranscript.timelineInput.sources.map(
         ({ role: _r, contextOrder: _o, contextMade: _m, imageDescription: _d, ...rest }) => rest,
       ),
-      devices: sessionTranscript.input.devices,
+      devices: sessionTranscript.timelineInput.devices,
       persons,
       levels,
       // With the open work of every file, but without the applied volume and the state of the originals: the measured
@@ -138,7 +138,8 @@ export function getExportFingerprint(
   sessionTranscript: SessionTranscript = createSessionTranscriptForExport(store, sessionId, settings),
 ): ExportFingerprint {
   const originals: Record<string, string> = {};
-  for (const source of sessionTranscript.input.sources) originals[source.id] = getFileStampText(source.originalPath);
+  for (const source of sessionTranscript.timelineInput.sources)
+    originals[source.id] = getFileStampText(source.originalPath);
   return { version: FINGERPRINT_VERSION, content: getContentHash(store, sessionId, sessionTranscript), originals };
 }
 
@@ -179,7 +180,7 @@ export type StaleExportReason =
 export type ExportSettingChange = {
   [Setting in keyof ExportSettings]: {
     staleReasonKind: "settingChanged";
-    setting: Setting;
+    settingKey: Setting;
     before: ExportSettings[Setting];
     now: ExportSettings[Setting];
   };
@@ -188,7 +189,7 @@ export type ExportSettingChange = {
 /** Result of `compareExport` for the display “Aktuell” (current) or “Veraltet” (outdated). */
 export interface ExportStatus {
   /** The last export as stored in the project file. */
-  record: ExportRecord;
+  lastExport: ExportRecord;
   /** Empty = the export still matches the project. */
   staleReasons: StaleExportReason[];
   /** Files of the export that are no longer in the folder. */
@@ -215,7 +216,7 @@ export function getSettingChanges(before: ExportSettings, now: ExportSettings): 
         // The setting's name and its two values belong together; TypeScript cannot follow that through the variable.
         ({
           staleReasonKind: "settingChanged",
-          setting,
+          settingKey: setting,
           before: completeBefore[setting],
           now: now[setting],
         }) as ExportSettingChange,
@@ -258,5 +259,5 @@ export function compareExport(
   if (then.version === now.version && (addedCount || removedCount))
     staleReasons.push({ staleReasonKind: "sourcesAddedOrRemoved", addedCount, removedCount });
   const missingFileNames = exportRecord.files.filter((file) => !existsSync(join(exportRecord.folder, file)));
-  return { record: exportRecord, staleReasons, missingFileNames };
+  return { lastExport: exportRecord, staleReasons, missingFileNames };
 }

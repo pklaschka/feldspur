@@ -70,7 +70,7 @@ function useProjectChangeAdoption(
 ): void {
   const platform = usePlatform();
   const queryClient = useQueryClient();
-  const { mode, shortText, fullText, title, isTranscribed } = diaryEntry;
+  const { diaryMode, shortText, fullText, title, isTranscribed } = diaryEntry;
   // Takes over the entry from the project unless it is what this sheet stored.
   const adoptProjectChange = useEffectEvent(() => {
     // From the cache, not from the last rendering: that one may lie one own save behind.
@@ -87,11 +87,11 @@ function useProjectChangeAdoption(
     // A choice that was undone is not made again as the sheet is left.
     memory.isModeChosen = false;
     clearTimeout(memory.pauseTimer);
-    adoptDraft({ ...memory.sent, mode: getShownDiaryMode(latestDiaryEntry) });
+    adoptDraft({ ...memory.sent, diaryMode: getShownDiaryMode(latestDiaryEntry) });
   });
   // Syncs the draft (state of the sheet) with the entry in the project whenever the project's fields change: its own
   // saves come back unchanged, anything else replaces what the sheet shows.
-  useEffect(() => adoptProjectChange(), [mode, shortText, fullText, title, isTranscribed]);
+  useEffect(() => adoptProjectChange(), [diaryMode, shortText, fullText, title, isTranscribed]);
 }
 
 /**
@@ -104,7 +104,7 @@ export function useDiaryEntryDraft(sessionId: string, diaryEntry: DiaryEntryView
   const saveQueue = useSessionSaveQueue(sessionId);
   const [unsavedDraft] = useState(() => findUnsavedDiaryEntryDraft(diaryEntry));
   const [draft, setDraft] = useState<DiaryEntryDraft>(
-    unsavedDraft?.draft ?? { ...getSavedDiaryEntryDraft(diaryEntry), mode: getShownDiaryMode(diaryEntry) },
+    unsavedDraft?.draft ?? { ...getSavedDiaryEntryDraft(diaryEntry), diaryMode: getShownDiaryMode(diaryEntry) },
   );
   const [hasUnsavedChange, setHasUnsavedChange] = useState(unsavedDraft !== null);
   const memoryRef = useRef<DraftMemory>({
@@ -136,7 +136,7 @@ export function useDiaryEntryDraft(sessionId: string, diaryEntry: DiaryEntryView
     },
     chooseMode: (mode) => {
       memoryRef.current.isModeChosen = true;
-      applyDraft({ ...memoryRef.current.draft, mode }, hasUnsavedChange);
+      applyDraft({ ...memoryRef.current.draft, diaryMode: mode }, hasUnsavedChange);
       void saveNow();
     },
     saveNow,

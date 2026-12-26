@@ -25,14 +25,20 @@ import {
   type Mismatch,
 } from "@feldspur/media";
 import type { FileCheckPhase, OriginalsCheck, OriginalsSearch } from "../shared/api.ts";
-import { defineErrors, type ErrorsOf, type FeldspurError, missing, state } from "@feldspur/core/errors";
+import {
+  defineErrors,
+  type ErrorsOf,
+  type FeldspurError,
+  defineMissingError,
+  defineStateError,
+} from "@feldspur/core/errors";
 
 const E = defineErrors("main/originals", {
   /**
    * `reason`: the kind of mismatch; `code`: the system's error code when the file was not readable, otherwise empty.
    */
-  notTheOriginal: state<{ label: string; reason: Mismatch["kind"]; code: string }>(),
-  originalUnreachable: missing<{ fileName: string }>(),
+  notTheOriginal: defineStateError<{ label: string; reason: Mismatch["kind"]; code: string }>(),
+  originalUnreachable: defineMissingError<{ fileName: string }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type OriginalsErrors = ErrorsOf<typeof E>;

@@ -73,7 +73,13 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
     });
     const settings = { ...WITHOUT_VIDEO, video: options.video ?? false };
     const { acceptOriginals } = options;
-    const job = { store, webContents, sessionId, targetExportFolder, options: { settings, acceptOriginals } };
+    const job = {
+      store,
+      webContents,
+      sessionId,
+      targetExportFolder,
+      sessionExportOptions: { exportSettings: settings, acceptOriginals },
+    };
     return { outcome: await runSessionExport(job), steps };
   };
 
@@ -85,13 +91,13 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
       originalsCheckCounts: { unchangedCount: 1, missingCount: 0, changedCount: 0 },
     });
     // Then: the check is the first step and counts the file's bytes
-    expect(steps[0]?.step).toBe("originalsCheck");
-    const checks = steps.filter((step) => step.step === "originalsCheck");
+    expect(steps[0]?.exportStep).toBe("originalsCheck");
+    const checks = steps.filter((step) => step.exportStep === "originalsCheck");
     expect(checks.at(-1)).toMatchObject({ done: checks.at(-1)!.total });
     expect(checks.at(-1)!.total).toBe(store.listSources(sessionId)[0]!.sizeBytes);
     // Then: all check steps come before the first step that writes
-    const firstOther = steps.findIndex((step) => step.step !== "originalsCheck");
-    expect(steps.slice(firstOther).some((step) => step.step === "originalsCheck")).toBe(false);
+    const firstOther = steps.findIndex((step) => step.exportStep !== "originalsCheck");
+    expect(steps.slice(firstOther).some((step) => step.exportStep === "originalsCheck")).toBe(false);
   });
 
   it("stops on a changed original without writing, and names the chosen folder", async () => {
@@ -118,7 +124,7 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
     const companionLogName = lastExport.files.find((fileName) => fileName.endsWith("_Begleitprotokoll.csv"))!;
     expect(readFileSync(join(lastExport.folder, companionLogName), "utf8")).toContain(";geändert;");
     const plannedCompanionLog = planExportFiles(store, sessionId, {
-      settings: getExportSettings(store, sessionId, WITHOUT_VIDEO),
+      exportSettings: getExportSettings(store, sessionId, WITHOUT_VIDEO),
       lastExport,
       sessionExportFolder: lastExport.folder,
       originalStates: getExpectedOriginalStates(store.listSources(sessionId)),

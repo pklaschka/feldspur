@@ -8,10 +8,10 @@ import styles from "./KindMark.module.css";
  * (video, sound, diary, photo, other) on the soft tone of its colour, as in the design. Decorative: the row's short
  * label says the kind in words.
  */
-export function KindMark(props: { kind: SourceKind }) {
+export function KindMark(props: { sourceKind: SourceKind }) {
   return (
-    <span className={styles.kindMark} data-kind={props.kind} aria-hidden="true">
-      <Icon name={KIND_ICON[props.kind]} />
+    <span className={styles.kindMark} data-kind={props.sourceKind} aria-hidden="true">
+      <Icon iconName={KIND_ICON[props.sourceKind]} />
     </span>
   );
 }

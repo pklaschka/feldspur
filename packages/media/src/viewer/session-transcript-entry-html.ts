@@ -44,7 +44,7 @@ export interface SessionTranscriptEntriesInput {
 
 /** One line, with what is worked out for it alone. */
 interface SessionTranscriptLine {
-  entry: SessionTranscriptEntry;
+  sessionTranscriptEntry: SessionTranscriptEntry;
   /** Only in the app: the line in its short form, as the design writes it. `null`: in its full wording. */
   shortLine: ShortLine | null;
   /** Whether a transcript line names its recording: only where that differs from the transcript line before it. */
@@ -58,10 +58,13 @@ interface SessionTranscriptLine {
  * by the entry. Empty for a session on a single day: there the time alone says enough. The head of an episode carries
  * none, the line below it does.
  */
-function getDayTextByEntry({ plan, entries }: SessionTranscript): ReadonlyMap<SessionTranscriptEntry, string> {
+function getDayTextByEntry({
+  plan,
+  sessionTranscriptEntries,
+}: SessionTranscript): ReadonlyMap<SessionTranscriptEntry, string> {
   const dayTextByEntry = new Map<SessionTranscriptEntry, string>();
   let lastDayText = "";
-  for (const entry of entries) {
+  for (const entry of sessionTranscriptEntries) {
     if (entry.kind === "episode") continue;
     // By the line's own time where it has one: in a skipped gap the montage stands still at the gap's start.
     const dayText = formatDisplayDay(
@@ -78,14 +81,18 @@ export function formatSessionTranscriptEntriesHtml(input: SessionTranscriptEntri
   const { sessionTranscript, app } = input;
   const dayTextByEntry = getDayTextByEntry(sessionTranscript);
   let lastSourceName = "";
-  return sessionTranscript.entries
+  return sessionTranscript.sessionTranscriptEntries
     .map((entry, sessionTranscriptEntryIndex) => {
       const sourceName = entry.kind === "line" ? entry.head : "";
       const isSourceNamed = sourceName !== "" && sourceName !== lastSourceName;
       if (isSourceNamed) lastSourceName = sourceName;
       const shortLine = app ? getShortLine(sessionTranscript, entry, app.diaryEntryLabelById) : null;
       const dayText = dayTextByEntry.get(entry) ?? null;
-      return formatEntryHtml(input, { entry, shortLine, isSourceNamed, dayText }, sessionTranscriptEntryIndex);
+      return formatEntryHtml(
+        input,
+        { sessionTranscriptEntry: entry, shortLine, isSourceNamed, dayText },
+        sessionTranscriptEntryIndex,
+      );
     })
     .join("\n");
 }
@@ -99,13 +106,13 @@ function formatEntryHtml(
   line: SessionTranscriptLine,
   sessionTranscriptEntryIndex: number,
 ): string {
-  const { entry } = line;
+  const { sessionTranscriptEntry } = line;
   const contentHtml =
-    entry.kind === "episode"
+    sessionTranscriptEntry.kind === "episode"
       ? formatEpisodeContentHtml(input.sessionTranscript, line)
       : formatLineContentHtml(input, line);
-  const pencilHtml = input.app && entry.origin ? formatPencilHtml(entry.origin) : "";
-  return `<li class="transcript-line kind-${entry.kind}" data-i="${sessionTranscriptEntryIndex}" data-m="${Math.round(entry.montageMs)}">${formatTimeButtonHtml(input.sessionTranscript, line)}${formatKindIconHtml(entry)}<div class="line-content">${contentHtml}</div>${pencilHtml}</li>`;
+  const pencilHtml = input.app && sessionTranscriptEntry.origin ? formatPencilHtml(sessionTranscriptEntry.origin) : "";
+  return `<li class="transcript-line kind-${sessionTranscriptEntry.kind}" data-i="${sessionTranscriptEntryIndex}" data-m="${Math.round(sessionTranscriptEntry.montageMs)}">${formatTimeButtonHtml(input.sessionTranscript, line)}${formatKindIconHtml(sessionTranscriptEntry)}<div class="line-content">${contentHtml}</div>${pencilHtml}</li>`;
 }
 
 /** “10:16”, when a diary entry was noted, from its time text “10:16 (notiert, bezieht sich auf ca. 10:01–10:16)”. */
@@ -116,18 +123,21 @@ const getNotedAtPlainTimeString = ({ plainTimeString }: SessionTranscriptEntry) 
  * .docx. Which one is visible is chosen in the viewer under “Ansicht” (view) (CSS via `data-line-time`). The day stands
  * above the time of day where a new one begins.
  */
-function formatTimeButtonHtml({ plan }: SessionTranscript, { entry, dayText }: SessionTranscriptLine): string {
+function formatTimeButtonHtml(
+  { plan }: SessionTranscript,
+  { sessionTranscriptEntry, dayText }: SessionTranscriptLine,
+): string {
   const plainTimeText = toTextWithClockWord(
-    entry.kind === "diary"
-      ? getNotedAtPlainTimeString(entry)
-      : (entry.plainTimeString.split("–")[0] ?? "") ||
-          toPlainTimeString(getPlainDateTimeMsAtMontage(plan, entry.montageMs)),
+    sessionTranscriptEntry.kind === "diary"
+      ? getNotedAtPlainTimeString(sessionTranscriptEntry)
+      : (sessionTranscriptEntry.plainTimeString.split("–")[0] ?? "") ||
+          toPlainTimeString(getPlainDateTimeMsAtMontage(plan, sessionTranscriptEntry.montageMs)),
     "screen",
   );
   const moment = dayText ? `${dayText} ${plainTimeText}` : plainTimeText;
-  const label = entry.kind === "end" ? "Zum Ende springen" : `Zu ${moment} springen`;
+  const label = sessionTranscriptEntry.kind === "end" ? "Zum Ende springen" : `Zu ${moment} springen`;
   const dayHtml = dayText ? `<span class="line-day">${dayText}</span>` : "";
-  return `<button class="line-time-button tabular-digits" type="button" aria-label="${escapeHtml(label)}"><span class="line-plain-time">${dayHtml}${escapeHtml(plainTimeText)}</span><span class="line-video-time">${formatVideoTime(entry.montageMs)}</span><span class="line-time-mark">${formatTimeMark(entry.montageMs)}</span></button>`;
+  return `<button class="line-time-button tabular-digits" type="button" aria-label="${escapeHtml(label)}"><span class="line-plain-time">${dayHtml}${escapeHtml(plainTimeText)}</span><span class="line-video-time">${formatVideoTime(sessionTranscriptEntry.montageMs)}</span><span class="line-time-mark">${formatTimeMark(sessionTranscriptEntry.montageMs)}</span></button>`;
 }
 
 /** The icon of the line kind; a dot at a transcript line. */
@@ -138,8 +148,12 @@ function formatKindIconHtml(entry: SessionTranscriptEntry): string {
 }
 
 /** Episode head with a small site map: one strip per section, as wide as its duration, this episode emphasized. */
-function formatEpisodeContentHtml({ plan }: SessionTranscript, { entry, shortLine }: SessionTranscriptLine): string {
-  const episodeNumber = entry.origin?.kind === "episode" ? entry.origin.episodeNumber : 0;
+function formatEpisodeContentHtml(
+  { plan }: SessionTranscript,
+  { sessionTranscriptEntry, shortLine }: SessionTranscriptLine,
+): string {
+  const episodeNumber =
+    sessionTranscriptEntry.origin?.kind === "episode" ? sessionTranscriptEntry.origin.episodeNumber : 0;
   const episodeCount = plan.segments.filter((segment) => segment.kind === "episode").length;
   const stripsHtml = plan.segments
     .map((segment) => {
@@ -150,32 +164,37 @@ function formatEpisodeContentHtml({ plan }: SessionTranscript, { entry, shortLin
     .join("");
   const rangeHtml = shortLine
     ? `<span class="body tabular-digits" title="${escapeHtml(shortLine.details)}">${escapeHtml(shortLine.title)}</span>${formatShortLineDetailsHtml(shortLine)}`
-    : `<span class="body tabular-digits">${escapeHtml(toLineTextWithClockWord(entry, "screen"))}</span>`;
-  return `<h2>${escapeHtml(entry.head)}</h2>${rangeHtml}<span class="where" title="Episode ${episodeNumber} von ${episodeCount}">${stripsHtml}</span>`;
+    : `<span class="body tabular-digits">${escapeHtml(toLineTextWithClockWord(sessionTranscriptEntry, "screen"))}</span>`;
+  return `<h2>${escapeHtml(sessionTranscriptEntry.head)}</h2>${rangeHtml}<span class="where" title="Episode ${episodeNumber} von ${episodeCount}">${stripsHtml}</span>`;
 }
 
 /** Everything beside the margin at a line that is no episode head: title, speaker, text, context and images. */
 function formatLineContentHtml(input: SessionTranscriptEntriesInput, line: SessionTranscriptLine): string {
-  const { entry, shortLine } = line;
-  const lineText = shortLine ? shortLine.body : toLineTextWithClockWord(entry, "screen");
-  const speakerPrefix = entry.kind === "line" && entry.speaker ? `${entry.speaker}: ` : "";
+  const { sessionTranscriptEntry, shortLine } = line;
+  const lineText = shortLine ? shortLine.body : toLineTextWithClockWord(sessionTranscriptEntry, "screen");
+  const speakerPrefix =
+    sessionTranscriptEntry.kind === "line" && sessionTranscriptEntry.speaker
+      ? `${sessionTranscriptEntry.speaker}: `
+      : "";
   const hasSpeaker = speakerPrefix !== "" && lineText.startsWith(speakerPrefix);
   const text = hasSpeaker ? lineText.slice(speakerPrefix.length) : lineText;
   return [
-    shortLine ? formatShortLineHeadHtml(shortLine, entry.kind) : formatFullLineHeadHtml(line),
+    shortLine ? formatShortLineHeadHtml(shortLine, sessionTranscriptEntry.kind) : formatFullLineHeadHtml(line),
     hasSpeaker ? `<span class="speaker">${escapeHtml(speakerPrefix)}</span>` : "",
-    formatUncertainMarkHtml(input, entry),
+    formatUncertainMarkHtml(input, sessionTranscriptEntry),
     formatInlineTimeHtml(line),
     // A diary entry, and what follows the title of a short photo line (photo stack, description), starts on a line of
     // its own.
-    entry.kind === "diary" || (shortLine && entry.kind === "photo" && text) ? "<br>" : "",
+    sessionTranscriptEntry.kind === "diary" || (shortLine && sessionTranscriptEntry.kind === "photo" && text)
+      ? "<br>"
+      : "",
     formatTextWithContextRefsHtml(input, line, text),
     formatImagesHtml(
       {
-        imageRefs: entry.images,
-        stills: input.stills.get(entry) ?? [],
-        caption: `${entry.head} · ${toTextWithClockWord(entry.kind === "diary" ? getNotedAtPlainTimeString(entry) : entry.plainTimeString, "screen")}`,
-        isScanOnly: /: nur Scan$|^nur Scan/.test(entry.body),
+        imageRefs: sessionTranscriptEntry.images,
+        stills: input.stills.get(sessionTranscriptEntry) ?? [],
+        caption: `${sessionTranscriptEntry.head} · ${toTextWithClockWord(sessionTranscriptEntry.kind === "diary" ? getNotedAtPlainTimeString(sessionTranscriptEntry) : sessionTranscriptEntry.plainTimeString, "screen")}`,
+        isScanOnly: /: nur Scan$|^nur Scan/.test(sessionTranscriptEntry.body),
       },
       input.app?.imageRefsToLoad,
     ),
@@ -183,13 +202,13 @@ function formatLineContentHtml(input: SessionTranscriptEntriesInput, line: Sessi
 }
 
 /** The front of a line in its full wording: its title, at a transcript line the recording. */
-function formatFullLineHeadHtml({ entry, isSourceNamed }: SessionTranscriptLine): string {
-  if (entry.kind !== "line") {
-    const separator = entry.kind === "diary" || entry.kind === "card" ? "" : ": ";
-    return `<span class="line-title">${escapeHtml(entry.head)}${separator}</span>`;
+function formatFullLineHeadHtml({ sessionTranscriptEntry, isSourceNamed }: SessionTranscriptLine): string {
+  if (sessionTranscriptEntry.kind !== "line") {
+    const separator = sessionTranscriptEntry.kind === "diary" || sessionTranscriptEntry.kind === "card" ? "" : ": ";
+    return `<span class="line-title">${escapeHtml(sessionTranscriptEntry.head)}${separator}</span>`;
   }
   return isSourceNamed
-    ? `<span class="source" title="Mitschrift aus ${escapeHtml(entry.head)}">${escapeHtml(entry.head)}</span> `
+    ? `<span class="source" title="Mitschrift aus ${escapeHtml(sessionTranscriptEntry.head)}">${escapeHtml(sessionTranscriptEntry.head)}</span> `
     : "";
 }
 
@@ -205,16 +224,16 @@ function formatUncertainMarkHtml({ app }: SessionTranscriptEntriesInput, { kind,
 }
 
 /** The times behind the title in the full wording: what a diary entry refers to, and from when to when a gap lasts. */
-function formatInlineTimeHtml({ entry, shortLine }: SessionTranscriptLine): string {
+function formatInlineTimeHtml({ sessionTranscriptEntry, shortLine }: SessionTranscriptLine): string {
   if (shortLine) return "";
-  if (entry.kind === "diary") {
-    const notedText = entry.plainTimeString.replace(/^\S+ \(/, "").replace(/\)$/, "");
-    return notedText === entry.plainTimeString
+  if (sessionTranscriptEntry.kind === "diary") {
+    const notedText = sessionTranscriptEntry.plainTimeString.replace(/^\S+ \(/, "").replace(/\)$/, "");
+    return notedText === sessionTranscriptEntry.plainTimeString
       ? ""
       : `<span class="inline-plain-time tabular-digits"> · ${escapeHtml(toTextWithClockWord(notedText, "screen"))}</span>`;
   }
-  return entry.kind === "card" && entry.plainTimeString
-    ? `<span class="inline-plain-time tabular-digits"> · ${escapeHtml(toTextWithClockWord(entry.plainTimeString, "screen"))} · </span>`
+  return sessionTranscriptEntry.kind === "card" && sessionTranscriptEntry.plainTimeString
+    ? `<span class="inline-plain-time tabular-digits"> · ${escapeHtml(toTextWithClockWord(sessionTranscriptEntry.plainTimeString, "screen"))} · </span>`
     : "";
 }
 
@@ -227,10 +246,10 @@ function formatInlineTimeHtml({ entry, shortLine }: SessionTranscriptLine): stri
  */
 function formatTextWithContextRefsHtml(
   { contextItemTargetByKey }: SessionTranscriptEntriesInput,
-  { entry, shortLine }: SessionTranscriptLine,
+  { sessionTranscriptEntry, shortLine }: SessionTranscriptLine,
   text: string,
 ): string {
-  const contextItemTargets = (entry.contextRefs ?? []).flatMap((contextRef) => {
+  const contextItemTargets = (sessionTranscriptEntry.contextRefs ?? []).flatMap((contextRef) => {
     const contextItemTarget = contextItemTargetByKey.get(contextRef);
     return contextItemTarget ? [contextItemTarget] : [];
   });
@@ -240,8 +259,8 @@ function formatTextWithContextRefsHtml(
   const ownText = hasRefs ? text.slice(0, refsTextIndex) : text;
   const textAfterRefs = hasRefs ? text.slice(refsTextIndex + refsText.length) : "";
   const contextButtonsHtml = contextItemTargets.map(
-    ({ elementId, number, name }) =>
-      `<button class="context-ref" type="button" data-ctx="${elementId}" aria-label="Kontext zeigen: ${escapeHtml(name)}"><span class="context-mark" aria-hidden="true">→ K ${number}</span>${escapeHtml(name)}</button>`,
+    ({ elementId, contextPosition, name }) =>
+      `<button class="context-ref" type="button" data-ctx="${elementId}" aria-label="Kontext zeigen: ${escapeHtml(name)}"><span class="context-mark" aria-hidden="true">→ K ${contextPosition}</span>${escapeHtml(name)}</button>`,
   );
   return [
     // A short line whose text is all in its title has no text of its own.

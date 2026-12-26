@@ -69,7 +69,12 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     out: string,
     settings: ProjectExportDefaults,
     more: { software?: string; acceptOriginalsSessionIds?: string[] } = {},
-  ) => runProjectExport(store, openExportWindow(setWindow).webContents, out, { settings, sessionIds, ...more });
+  ) =>
+    runProjectExport(store, openExportWindow(setWindow).webContents, out, {
+      exportSettings: settings,
+      sessionIds,
+      ...more,
+    });
   const getOutcomes = (projectExport: { sessions: { outcome: { outcomeKind: string } }[] }) =>
     projectExport.sessions.map(({ outcome }) => outcome.outcomeKind);
 
@@ -80,7 +85,7 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     const { webContents, exportRuns } = openExportWindow(setWindow);
     // When: both are exported into the project folder, with metadata
     const result = await runProjectExport(store, webContents, out, {
-      settings: { ...OPTS, roCrate: true },
+      exportSettings: { ...OPTS, roCrate: true },
       sessionIds: ids,
       software: "Feldspur 0.5.0",
     });

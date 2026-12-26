@@ -42,14 +42,14 @@ import { History } from "./history.ts";
 import { MIGRATIONS } from "./migrations.ts";
 import * as schema from "./schema.ts";
 import { getNowIso, type PlainDateTimeMs } from "../time.ts";
-import { defineErrors, type ErrorsOf, missing, outside, state } from "../errors.ts";
+import { defineErrors, type ErrorsOf, defineMissingError, defineOutsideError, defineStateError } from "../errors.ts";
 
 const E = defineErrors("core/db", {
-  projectExists: state<{ path: string }>(),
-  schemaTooNew: outside<{ found: number; supported: number }>(),
-  migrationBackupFailed: outside<{ reason: string }>(),
-  backupWouldReplaceProject: state(),
-  notFound: missing<{ what: string; id: string }>(),
+  projectExists: defineStateError<{ path: string }>(),
+  schemaTooNew: defineOutsideError<{ found: number; supported: number }>(),
+  migrationBackupFailed: defineOutsideError<{ reason: string }>(),
+  backupWouldReplaceProject: defineStateError(),
+  notFound: defineMissingError<{ what: string; id: string }>(),
 });
 /** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
 export type DbErrors = ErrorsOf<typeof E>;
@@ -128,13 +128,13 @@ export class ProjectStore {
   }
 
   /** Create a new project file. Fails if the file already is a project. */
-  static create(path: string, options: { name: string } & OpenOptions): ProjectStore {
+  static create(path: string, options: { projectName: string } & OpenOptions): ProjectStore {
     const store = ProjectStore.open(path, options);
     if (store.getMeta("name") !== undefined) {
       store.close();
       throw E.projectExists({ path });
     }
-    store.setMeta("name", options.name);
+    store.setMeta("name", options.projectName);
     store.setMeta("created_at", getNowIso());
     return store;
   }

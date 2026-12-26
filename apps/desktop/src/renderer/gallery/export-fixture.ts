@@ -15,7 +15,7 @@ import type {
   SessionExportOutcomeWithoutStartDefaults,
 } from "../../shared/api.ts";
 import type { ExportStandInOptions } from "../platform/index.ts";
-import { SESSION_ID, VIEW } from "./fixtures.ts";
+import { SESSION_ID, SESSION_VIEW } from "./fixtures.ts";
 import { getSessionPlainDateTimeMs } from "./material-fixture.ts";
 
 /** The export folder of the project. */
@@ -120,13 +120,13 @@ export const EXPORT_RUN: ExportRun = {
   sessionId: SESSION_ID,
   isCancelling: false,
   exportProgress: {
-    step: "montageVideo",
+    exportStep: "montageVideo",
     done: 14,
     total: 46,
     exportFiles: createExportFiles(3, "active"),
     montagePosition: {
-      part: 14,
-      parts: 46,
+      segmentNumber: 14,
+      segmentCount: 46,
       plainDateTimeMs: getSessionPlainDateTimeMs(10, 41),
       endPlainDateTimeMs: getSessionPlainDateTimeMs(13, 45),
     },
@@ -138,11 +138,11 @@ export const EXPORT_RUN: ExportRun = {
 };
 
 /** An error as the main process reports it in an outcome. */
-export const createWireError = (code: string, params: WireError["params"]): WireError => ({
+export const createWireError = (code: string, params: WireError["errorParams"]): WireError => ({
   code,
   origin: code.split(".")[0]!,
   kind: "outside",
-  params,
+  errorParams: params,
   message: `${code} ${JSON.stringify(params)}`,
 });
 
@@ -187,7 +187,7 @@ export const NO_SPACE: Extract<SessionExportOutcomeWithoutStartDefaults, { outco
   pathToFix: null,
 };
 
-const [FIRST_SOURCE, SECOND_SOURCE] = VIEW.sources;
+const [FIRST_SOURCE, SECOND_SOURCE] = SESSION_VIEW.sources;
 
 /** An export the originals check holds: one file is gone, one has changed. */
 export const HELD: SessionExportOutcomeWithoutStartDefaults = {

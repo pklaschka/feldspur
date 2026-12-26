@@ -15,7 +15,7 @@ export interface ScanPagePoint {
 /** The frame that is being dragged: which one, how, from where, and where it is now (all on the page as shown). */
 interface DraggedDiaryEntryFrame {
   frameKey: string;
-  mode: DiaryEntryFrameEditMode;
+  editMode: DiaryEntryFrameEditMode;
   startPoint: ScanPagePoint;
   startBox: DiaryEntryFrameBox;
   box: DiaryEntryFrameBox;
@@ -73,14 +73,14 @@ export function useDiaryEntryFrameEditing(
     isDragging: draggedFrame !== null,
     startDrag: (frameKey, mode, startPoint, savedBox) => {
       const startBox = getCurrentShownDiaryEntryFrameBox(frameKey, savedBox);
-      setDraggedFrame({ frameKey, mode, startPoint, startBox, box: startBox });
+      setDraggedFrame({ frameKey, editMode: mode, startPoint, startBox, box: startBox });
     },
     moveDrag: (point) => {
       if (!draggedFrame) return;
-      const { mode, startBox, startPoint } = draggedFrame;
+      const { editMode, startBox, startPoint } = draggedFrame;
       setDraggedFrame({
         ...draggedFrame,
-        box: editDiaryEntryFrameBox(startBox, mode, point.x - startPoint.x, point.y - startPoint.y),
+        box: editDiaryEntryFrameBox(startBox, editMode, point.x - startPoint.x, point.y - startPoint.y),
       });
     },
     endDrag: () => {

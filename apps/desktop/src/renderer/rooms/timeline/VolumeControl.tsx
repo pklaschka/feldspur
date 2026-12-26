@@ -47,7 +47,7 @@ export interface VolumeControlProps {
  * or switch stays as it is, and a draft of the slider stays until its next release.
  */
 export function VolumeControl({ sourceId, sessionId, volume }: VolumeControlProps) {
-  const { setting } = volume;
+  const { volumeSetting: setting } = volume;
   const { t, i18n } = useLingui();
   const { manualGainDb, changeVolumeSetting, setDraftGainDb, saveDraftGain } = useVolumeChange(
     sourceId,
@@ -68,14 +68,14 @@ export function VolumeControl({ sourceId, sessionId, volume }: VolumeControlProp
           comment: "Name of the choice of how a recording's volume is set (automatic, by hand, unchanged)",
           message: "Lautstärke angleichen",
         })}
-        value={setting.mode}
-        onChange={(mode) => changeVolumeSetting({ mode })}
-        options={VOLUME_MODES.map((mode) => ({ value: mode, label: i18n._(VOLUME_MODE_TEXT[mode]) }))}
+        value={setting.volumeMode}
+        onChange={(mode) => changeVolumeSetting({ volumeMode: mode })}
+        choices={VOLUME_MODES.map((mode) => ({ value: mode, label: i18n._(VOLUME_MODE_TEXT[mode]) }))}
       />
-      {setting.mode === "manual" && (
+      {setting.volumeMode === "manual" && (
         <ManualGainSlider manualGainDb={manualGainDb} onDraft={setDraftGainDb} onRelease={saveDraftGain} />
       )}
-      {setting.mode !== "off" && (
+      {setting.volumeMode !== "off" && (
         <Switch checked={setting.isCompressed} onChange={(isCompressed) => changeVolumeSetting({ isCompressed })}>
           <Trans comment="Switch in “Lautstärke im Montagevideo”: a compressor raises the quiet passages of the recording">
             Leise Stellen anheben
@@ -85,7 +85,7 @@ export function VolumeControl({ sourceId, sessionId, volume }: VolumeControlProp
       <p ref={explanation} tabIndex={-1} className={styles.explanation}>
         <VolumeEffectSentence volume={volume} />
       </p>
-      {setting.mode === "auto" && !volume.isVolumeLevelMeasured && (
+      {setting.volumeMode === "auto" && !volume.isVolumeLevelMeasured && (
         <VolumeLevelMeasurement
           sourceId={sourceId}
           sessionId={sessionId}
@@ -273,10 +273,10 @@ function useVolumeChange(sourceId: string, sessionId: string, setting: VolumeSet
 function VolumeEffectSentence({ volume }: { volume: VolumeView }) {
   const { i18n } = useLingui();
   const appliedGainText = formatGainDb(volume.appliedGainDb, i18n.locale);
-  if (volume.setting.mode === "off") {
+  if (volume.volumeSetting.volumeMode === "off") {
     return <Trans comment="Under the volume setting “unverändert”">Der Ton klingt genau wie in der Datei.</Trans>;
   }
-  if (volume.setting.mode === "manual") {
+  if (volume.volumeSetting.volumeMode === "manual") {
     return <Trans comment="Under the volume setting “von Hand”">Gilt beim Anhören und im Montagevideo.</Trans>;
   }
   if (!volume.isVolumeLevelMeasured) {

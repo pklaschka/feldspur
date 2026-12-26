@@ -29,7 +29,7 @@ import {
 export interface SessionViewBasis {
   store: ProjectStore;
   sessionId: Id;
-  input: ResolveInput;
+  timelineInput: ResolveInput;
   resolvedTimeline: ResolveResult;
   /** The audio analyses of the session's files; empty before “Vorschläge aus den Tonspuren suchen”. */
   analyses: AudioAnalysis[];
@@ -76,7 +76,7 @@ export function getSessionViewBasis(store: ProjectStore, sessionId: Id): Session
   return {
     store,
     sessionId,
-    input,
+    timelineInput: input,
     resolvedTimeline,
     analyses,
     analysisBySourceId: new Map(analyses.map((analysis) => [analysis.sourceId, analysis])),
@@ -124,7 +124,7 @@ export function findDeviceClockStartPlainDateTimeMs(basis: SessionViewBasis, sou
   const deviceClockEvidence = findDeviceClockEvidence(basis.evidenceBySourceId.get(source.id) ?? []);
   const device = source.deviceId ? basis.deviceById.get(source.deviceId) : undefined;
   return deviceClockEvidence
-    ? getDeviceClockStartPlainDateTimeMs(deviceClockEvidence, device, basis.input.session.timeZone)
+    ? getDeviceClockStartPlainDateTimeMs(deviceClockEvidence, device, basis.timelineInput.session.timeZone)
     : null;
 }
 

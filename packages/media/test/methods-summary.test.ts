@@ -136,8 +136,8 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
 
   it("describes the export like the session transcript: lines, length and montage ID", () => {
     const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode: "realtime" });
-    expect(getSummary().output).toMatchObject({
-      lines: sessionTranscript.entries.length,
+    expect(getSummary().exportOutput).toMatchObject({
+      sessionTranscriptLineCount: sessionTranscript.sessionTranscriptEntries.length,
       durationMs: sessionTranscript.plan.durationMs,
       montageModeLabel: "Echtzeit",
       montageId: sessionTranscript.header.montageId,
@@ -234,7 +234,7 @@ describe.skipIf(!hasFFmpeg())("Sources far from the session's date (#226)", () =
     applyImport(store, sessionId, await scanPaths([folder]));
     const summary = getMethodsSummary(store, sessionId, SETTINGS);
     // Then: the row counts what lies far away
-    expect(summary.output.farFromDate).toBe(far);
+    expect(summary.exportOutput.farFromDate).toBe(far);
     // And: the field calendar shows only what belongs to the day, so the axis stays readable
     expect(summary.marks).toHaveLength(marks);
     expect(
@@ -243,7 +243,7 @@ describe.skipIf(!hasFFmpeg())("Sources far from the session's date (#226)", () =
       ),
     ).toBe(true);
     // And: the key figures name no length with five-digit hours
-    const scope = getOutputTable([summary]).rows.find((row) => row[1] === "Montagevideo")![3];
+    const scope = getOutputTable([summary]).tableRows.find((row) => row[1] === "Montagevideo")![3];
     expect(scope).toBe(`Länge unklar, ${far === 1 ? "1 Quelle" : `${far} Quellen`} weit weg vom Datum, Echtzeit`);
   });
 });

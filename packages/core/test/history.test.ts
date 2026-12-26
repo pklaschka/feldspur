@@ -73,7 +73,9 @@ describe("a step over many rows", () => {
     const line = store.addTranscriptLine({ sourceId: source.id, atMediaMs: 0, text: "VALUES(99, rowid=99" });
     store.history.record("Zeile geändert", () => store.updateTranscriptLine(line.id, { text: "Neu" }));
     store.history.undo();
-    expect(store.history.getLastTouchedRows()).toMatchObject([{ table: "transcript_lines", row: { id: line.id } }]);
+    expect(store.history.getLastTouchedRows()).toMatchObject([
+      { table: "transcript_lines", columnValues: { id: line.id } },
+    ]);
   });
 });
 
@@ -171,12 +173,15 @@ describe("undo and redo", () => {
     expect(store.history.getLastTouchedRows()).toEqual([
       {
         table: "transcript_lines",
-        row: expect.objectContaining({ id: line.id, source_id: source.id, at_media_ms: 12_000 }),
+        columnValues: expect.objectContaining({ id: line.id, source_id: source.id, at_media_ms: 12_000 }),
       },
     ]);
     // When: redone, the line is named again
     store.history.redo();
-    expect(store.history.getLastTouchedRows()[0]).toMatchObject({ table: "transcript_lines", row: { id: line.id } });
+    expect(store.history.getLastTouchedRows()[0]).toMatchObject({
+      table: "transcript_lines",
+      columnValues: { id: line.id },
+    });
   });
 
   it("several steps in a row, a new action discards redo", () => {
@@ -262,7 +267,7 @@ describe("undo and redo", () => {
       expect.objectContaining({
         code: "core/db/save.changeNotSaved",
         kind: "outside",
-        params: { step: "Gerät umbenannt", path: ":memory:", failure: "readOnly" },
+        errorParams: { stepLabel: "Gerät umbenannt", path: ":memory:", failure: "readOnly" },
       }),
     );
     // And: nothing was kept, and there is no step to undo
@@ -288,7 +293,7 @@ describe("undo and redo", () => {
         store.history.record("Notiz geändert", () => {
           throw Object.assign(new Error("refused"), { code: sqliteCode });
         });
-      expect(refusedWrite).toThrow(expect.objectContaining({ params: expect.objectContaining({ failure }) }));
+      expect(refusedWrite).toThrow(expect.objectContaining({ errorParams: expect.objectContaining({ failure }) }));
     },
   );
 
@@ -467,7 +472,7 @@ describe("permanent change log", () => {
     const first = store.history.getChangeLog({ limit: 2 });
     expect(first.map((step) => step.label)).toEqual(["→ D", "→ C"]);
     // When: paging on from the oldest of them, the next ones
-    const more = store.history.getChangeLog({ limit: 2, before: first.at(-1)!.step });
+    const more = store.history.getChangeLog({ limit: 2, before: first.at(-1)!.stepNumber });
     // At the very beginning: the creation without a label.
     expect(more.map((step) => step.label)).toEqual(["→ B", null]);
   });
@@ -618,7 +623,7 @@ describe("deleting a session", () => {
   it("reports an unknown session", () => {
     const { store } = setup();
     expect(() => store.deleteSession("does-not-exist")).toThrow(
-      expect.objectContaining({ code: "core/db.notFound", params: { what: "session", id: "does-not-exist" } }),
+      expect.objectContaining({ code: "core/db.notFound", errorParams: { what: "session", id: "does-not-exist" } }),
     );
   });
 });

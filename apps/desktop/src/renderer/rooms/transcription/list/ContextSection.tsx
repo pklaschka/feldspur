@@ -128,13 +128,13 @@ function ContextRows(props: {
             className={canReorder ? styles.link : undefined}
             aria-describedby={canReorder ? dragHintId : undefined}
           >
-            <KindMark kind="other" />
+            <KindMark sourceKind="other" />
             <b className={styles.label}>{getContextLabel(context)}</b>
             <span className={styles.name}>{props.getContextName(context)}</span>
           </ListRowLink>
           {canReorder && (
             <span className={styles.handle} title={dragHint} {...getHandleProps(context.key)}>
-              <Icon name="grip" />
+              <Icon iconName="grip" />
             </span>
           )}
         </div>
@@ -171,7 +171,7 @@ function NewContextTextLink(props: { sessionId: string }) {
         disabled={createMutation.isPending}
         onClick={() => createMutation.mutate()}
       >
-        <Icon name="plus" />
+        <Icon iconName="plus" />
         <Trans comment="Link below the context items in the list of the room “Transkription”: makes a new context item that is only a title and a text, without a scan, and opens it">
           Kontext schreiben, ohne Scan
         </Trans>

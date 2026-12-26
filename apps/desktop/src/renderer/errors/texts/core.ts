@@ -43,7 +43,7 @@ export const CORE_TEXTS: ErrorTexts<CoreErrors> = {
     title: msg`Dieser Eintrag ist nicht mehr da.`,
     hint: msg`Öffne den Einsatz noch einmal, dann stimmt die Ansicht wieder.`,
   },
-  "core/db/save.changeNotSaved": ({ step: stepLabel, failure }) => ({
+  "core/db/save.changeNotSaved": ({ stepLabel, failure }) => ({
     title: msg({
       comment:
         "{stepLabel}: name of the change as the history names it, in German (“Gerät umbenannt”), as in “Rückgängig gemacht: …”",

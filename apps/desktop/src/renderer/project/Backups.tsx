@@ -253,7 +253,7 @@ function BackupScheduleNote(props: { overview: BackupOverview }) {
           </p>
         )}
         <p className={styles.backupFolder}>
-          <Icon name="folder" />
+          <Icon iconName="folder" />
           {/* The visible line is the path alone; for screen readers it says what the path is. */}
           <span data-visually-hidden>
             <Trans comment="Backups: said before the path of the folder with the backups, for screen readers">

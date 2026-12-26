@@ -123,11 +123,11 @@ try {
         await feldspur.patchDiaryEntry(diaryEntryId, {
           notedAtPlainTimeString: "10:20",
           lookbackMinutes: 10,
-          mode: "full",
+          diaryMode: "full",
           fullText: texts.diary,
         });
         const marginNote = await feldspur.createDiaryEntryWithoutScan(sessionId);
-        await feldspur.patchDiaryEntry(marginNote.diaryEntryId, { mode: "full", fullText: texts.marginNote });
+        await feldspur.patchDiaryEntry(marginNote.diaryEntryId, { diaryMode: "full", fullText: texts.marginNote });
         await feldspur.setDiaryEntryKind(marginNote.diaryEntryId, "marginNote", diaryEntryId);
         await feldspur.stackPhotos([ids.photo, ids.stackedPhoto]);
         await feldspur.setImageDescription(ids.photo, texts.photoDescription);
@@ -507,7 +507,7 @@ try {
       const measureInMontage = async () => {
         const { volume } = (await readSessionView(page)).sources.find((source) => source.fileName === "ZOOM0001.m4a")!;
         const { getAppliedVolumeFFmpegFilter } = await import("../../../packages/media/src/audio.ts");
-        const filter = getAppliedVolumeFFmpegFilter(getAppliedVolume(volume!.setting, volume!.volumeLevelDb));
+        const filter = getAppliedVolumeFFmpegFilter(getAppliedVolume(volume!.volumeSetting, volume!.volumeLevelDb));
         // Seconds 2.5 to 3.2 of the recording, when the compressor has settled, as in the preview.
         const statistics = execFileSync(
           "sh",
@@ -536,7 +536,7 @@ try {
       await gainSlider.blur();
       await waitForSession(
         page,
-        ({ sources }) => sources.some(({ volume }) => volume?.setting.manualGainDb === 15),
+        ({ sources }) => sources.some(({ volume }) => volume?.volumeSetting.manualGainDb === 15),
         "the raised volume is stored",
       );
       await getRooms(page).getByRole("link", { name: "Vorschau" }).click();

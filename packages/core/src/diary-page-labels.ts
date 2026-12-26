@@ -101,11 +101,11 @@ export function countDiaryPagesInLabel(diaryPageLabel: string): 1 | 2 | null {
 }
 
 /** Where counting goes on: what stands before the number and the next number; null = counting stopped. */
-type NextDiaryPage = { prefix: string; number: number } | null;
+type NextDiaryPage = { prefix: string; diaryPageNumber: number } | null;
 
 /** The label of a counted scan page: one number, or two for a double page (the prefix before both). */
 function formatCountedLabel(nextDiaryPage: NonNullable<NextDiaryPage>, isScanSpread: boolean): string {
-  const { prefix, number } = nextDiaryPage;
+  const { prefix, diaryPageNumber: number } = nextDiaryPage;
   return isScanSpread ? `${prefix}${number}–${prefix}${number + 1}` : `${prefix}${number}`;
 }
 
@@ -113,7 +113,10 @@ function formatCountedLabel(nextDiaryPage: NonNullable<NextDiaryPage>, isScanSpr
 function getNextDiaryPageAfter(diaryPageLabel: string): NextDiaryPage {
   const countableLabel = parseCountableLabel(diaryPageLabel);
   if (!countableLabel) return null;
-  return { prefix: countableLabel.prefix, number: (countableLabel.lastNumber ?? countableLabel.firstNumber) + 1 };
+  return {
+    prefix: countableLabel.prefix,
+    diaryPageNumber: (countableLabel.lastNumber ?? countableLabel.firstNumber) + 1,
+  };
 }
 
 /**
@@ -152,7 +155,10 @@ export function getLabelledScanPages(
       isScanSpread,
     });
     if (nextDiaryPage)
-      nextDiaryPage = { prefix: nextDiaryPage.prefix, number: nextDiaryPage.number + (isScanSpread ? 2 : 1) };
+      nextDiaryPage = {
+        prefix: nextDiaryPage.prefix,
+        diaryPageNumber: nextDiaryPage.diaryPageNumber + (isScanSpread ? 2 : 1),
+      };
   }
   return labelledScanPages;
 }

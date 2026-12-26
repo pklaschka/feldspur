@@ -3,7 +3,7 @@
  * until the pointer comes.
  */
 import { Magnifier } from "../ui/index.ts";
-import { Row, Stage } from "./stage/index.ts";
+import { StageRow, Stage } from "./stage/index.ts";
 import styles from "./MagnifiedPicture.module.css";
 
 const PICTURE_ADDRESS = new URL("./picture.svg", import.meta.url).href;
@@ -15,12 +15,12 @@ const getPicture = () => document.querySelector<HTMLImageElement>("[data-magnifi
 export function MagnifiedPicture() {
   return (
     <Stage title="Magnifier">
-      <Row label="Resting on a spot, twice as large">
+      <StageRow label="Resting on a spot, twice as large">
         <div className={styles.magnifiedPicture}>
           <img className={styles.picture} src={PICTURE_ADDRESS} alt="Beispielfoto" data-magnified-picture />
           <Magnifier getMagnifiedElement={getPicture} restingPoint={{ x: 0.4, y: 0.5 }} />
         </div>
-      </Row>
+      </StageRow>
     </Stage>
   );
 }

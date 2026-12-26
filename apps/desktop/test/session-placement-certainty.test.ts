@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 import type { SessionView, SourceView } from "../src/shared/api.ts";
-import { VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { createSourceView } from "../src/renderer/gallery/material-fixture.ts";
 import { findUnsyncedDeviceOf, isPlacementUncertain } from "../src/renderer/session/index.ts";
 
@@ -29,8 +29,8 @@ describe("the device whose clock keeps a file uncertain", () => {
     status: "check",
   });
   const getViewWithCamera = (change: Partial<SessionView["devices"][number]>): SessionView => ({
-    ...VIEW,
-    devices: VIEW.devices.map((device) =>
+    ...SESSION_VIEW,
+    devices: SESSION_VIEW.devices.map((device) =>
       device.id === "camera" ? { ...device, isReference: false, offsetMs: null, ...change } : device,
     ),
   });

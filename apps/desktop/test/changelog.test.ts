@@ -22,7 +22,7 @@ let folder: string;
 let store: ProjectStore;
 beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), "feldspur-log-"));
-  store = ProjectStore.create(join(folder, "t.feldspur"), { name: "Test" });
+  store = ProjectStore.create(join(folder, "t.feldspur"), { projectName: "Test" });
 });
 afterEach(() => {
   store.close();
@@ -157,7 +157,7 @@ describe("change log in the UI", () => {
     const nextPage = getChangeLogSteps(store, {
       limit: 2,
       sessionId: weeklyMarket.session.id,
-      before: firstPage.at(-1)!.step,
+      before: firstPage.at(-1)!.stepNumber,
     });
     // Then
     expect(getLabels(firstPage)).toEqual(["Quelle entfernt", "Zeile angelegt"]);

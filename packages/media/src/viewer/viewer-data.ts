@@ -198,7 +198,7 @@ function getLanes(
           fromMediaMs: audio.fromMediaMs,
         });
     }
-  const referenceDeviceId = sessionTranscript.input.devices.find((device) => device.isReference)?.id;
+  const referenceDeviceId = sessionTranscript.timelineInput.devices.find((device) => device.isReference)?.id;
   return getDeviceTracks(sessionTranscript, montageShots).map((track) => ({
     title: track.title,
     kind: kinds.get(track.deviceId)?.has("video") ? "video" : "audio",
@@ -248,7 +248,7 @@ export function getViewerData(
     sessionEndText,
     audio: audioTracks.map((audioTrack) => audioTrack.title),
     lanes: getLanes(sessionTranscript, audioTracks, options.envelopes, options.fps ?? DEFAULT_FORMAT.fps),
-    diaryEntryReferredRanges: sessionTranscript.entries.flatMap(
+    diaryEntryReferredRanges: sessionTranscript.sessionTranscriptEntries.flatMap(
       ({ referredRangeMontageMs, referredPlainDateTimeRange }) =>
         referredRangeMontageMs && referredPlainDateTimeRange
           ? [

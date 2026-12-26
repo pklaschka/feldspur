@@ -38,7 +38,7 @@ export interface ProjectFolderSession {
   /** Name of the subfolder. */
   folder: string;
   /** Key figures of the session (the same as in the overview and the session's LIESMICH). */
-  numbers: MethodsNumbers;
+  methodsNumbers: MethodsNumbers;
   place: string;
   /** Marks for the field calendar. */
   marks: CalendarMark[];
@@ -79,7 +79,7 @@ const esc = escapeHtml;
 
 /** “14.09.2026” or “14.09.2026 bis 17.09.2026”; empty without a session. */
 export function formatProjectDates(sessions: readonly ProjectFolderSession[]): string {
-  const dates = sessions.map((session) => session.numbers.date).sort();
+  const dates = sessions.map((session) => session.methodsNumbers.date).sort();
   const first = dates[0];
   const last = dates.at(-1);
   if (!first || !last) return "";
@@ -106,9 +106,9 @@ const toFolderFileHref = (folder: string, file: string) => `${encodeURIComponent
  * session), montage ID, time of export.
  */
 function formatFolderTableHtml(sessions: readonly ProjectFolderSession[]): string {
-  const hasPresentPersons = sessions.some((session) => session.numbers.presentPersons.length > 0);
+  const hasPresentPersons = sessions.some((session) => session.methodsNumbers.presentPersons.length > 0);
   const rows = sessions.map((session) => {
-    const numbers = session.numbers;
+    const numbers = session.methodsNumbers;
     const name = session.files.includes(README_NAME)
       ? `<a href="${esc(toFolderFileHref(session.folder, README_NAME))}">${esc(session.folder)}/</a>`
       : `${esc(session.folder)}/`;
@@ -116,7 +116,7 @@ function formatFolderTableHtml(sessions: readonly ProjectFolderSession[]): strin
       `<tr><td>${esc(formatGermanDate(numbers.date))} ${esc(numbers.title)}${session.place ? `<br><span class="sub">${esc(session.place)}</span>` : ""}</td>` +
       `<td>${name}</td>` +
       (hasPresentPersons ? `<td>${esc(formatPresentPersonNames(numbers.presentPersons)) || "–"}</td>` : "") +
-      `<td class="nw"><span class="id">${esc(numbers.output.montageId)}</span></td>` +
+      `<td class="nw"><span class="id">${esc(numbers.exportOutput.montageId)}</span></td>` +
       `<td class="nw">${esc(formatExportTime(session.exportedAt))}</td></tr>`
     );
   });
@@ -130,7 +130,7 @@ function formatFolderTableHtml(sessions: readonly ProjectFolderSession[]): strin
 
 /** What the kinds of montage in the tables mean (“Echtzeit”, “Episoden”), one sentence for each that occurs. */
 function formatMontageModesText(numbers: readonly MethodsNumbers[]): string {
-  const usedLabels = new Set(numbers.map(({ output }) => output.montageModeLabel));
+  const usedLabels = new Set(numbers.map(({ exportOutput }) => exportOutput.montageModeLabel));
   return (Object.keys(MONTAGE_MODES) as MontageMode[])
     .filter((montageMode) => usedLabels.has(MONTAGE_MODES[montageMode]))
     .map((montageMode) => ` „${MONTAGE_MODES[montageMode]}“ heißt: ${MONTAGE_MODE_EXPLANATIONS[montageMode]}.`)
@@ -163,16 +163,18 @@ function formatDatasetHtml(folder: ProjectFolder): string {
 /** The project folder's LIESMICH as a complete HTML file, without script and without links to the outside. */
 export function formatProjectReadmeHtml(folder: ProjectFolder): string {
   const sessions = [...folder.sessions].sort(
-    (a, b) => a.numbers.date.localeCompare(b.numbers.date) || a.numbers.title.localeCompare(b.numbers.title),
+    (a, b) =>
+      a.methodsNumbers.date.localeCompare(b.methodsNumbers.date) ||
+      a.methodsNumbers.title.localeCompare(b.methodsNumbers.title),
   );
-  const numbers = sessions.map((session) => session.numbers);
+  const numbers = sessions.map((session) => session.methodsNumbers);
   const tables = [getMaterialTable(numbers), getOutputTable(numbers)];
   const title = cleanDataset(folder.dataset).title ?? folder.name;
   const count = sessions.length === 1 ? "einem Einsatz" : `${sessions.length} Einsätzen`;
   const calendar = createFieldCalendarSvg(
     sessions.map((session) => ({
-      date: session.numbers.date,
-      title: session.numbers.title,
+      date: session.methodsNumbers.date,
+      title: session.methodsNumbers.title,
       place: session.place,
       marks: session.marks,
     })),

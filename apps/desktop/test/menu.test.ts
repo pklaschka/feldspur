@@ -39,7 +39,7 @@ const MENUS: AppMenu[] = [
   {
     label: "Bearbeiten",
     role: "editMenu",
-    entries: [
+    menuEntries: [
       { kind: "command", id: "app.undo", label: "Rückgängig", accelerator: "CmdOrCtrl+Z", enabled: true },
       { kind: "command", id: "app.cite", label: "Feldspur zitieren", enabled: false },
       { kind: "separator" },
@@ -87,7 +87,7 @@ describe("application menu", () => {
       {
         label: "X",
         role: "fileMenu",
-        entries: [{ kind: "role", role: "toggleDevTools", label: "Tools" }, { kind: "other" }],
+        menuEntries: [{ kind: "role", role: "toggleDevTools", label: "Tools" }, { kind: "other" }],
       },
     ] as unknown as AppMenu[];
     const [menu] = getMenuTemplate(strange, actions, false) as { role?: string; submenu: Item[] }[];

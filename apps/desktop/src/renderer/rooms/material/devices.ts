@@ -4,7 +4,7 @@
  */
 import type { DeviceView, SessionView, SourceView } from "../../../shared/api.ts";
 import { FILTERS, type FilterId } from "./filter.ts";
-import { KINDS } from "../../i18n/index.ts";
+import { SOURCE_KINDS } from "../../i18n/index.ts";
 
 /** A file as the list shows it. */
 interface ListedFile {
@@ -110,8 +110,8 @@ export function getDeviceGroups(
 
 /** What a device holds, for the line in its head. */
 export interface DeviceTally {
-  /** Files per kind, only kinds that occur, in the order of `KINDS`. */
-  kinds: { kind: SourceView["kind"]; count: number }[];
+  /** Files per kind, only kinds that occur, in the order of `SOURCE_KINDS`. */
+  sourceKindCounts: { kind: SourceView["kind"]; count: number }[];
   /** Summed length of the recordings in ms; 0 when there are none or no length is known. */
   durationMs: number;
 }
@@ -122,9 +122,9 @@ export interface DeviceTally {
  * @param sources All files of the device, unfiltered: the head describes the device, not the filter.
  */
 export function getDeviceTally(sources: readonly SourceView[]): DeviceTally {
-  const kinds = KINDS.map((kind) => ({ kind, count: sources.filter((source) => source.kind === kind).length }));
+  const kinds = SOURCE_KINDS.map((kind) => ({ kind, count: sources.filter((source) => source.kind === kind).length }));
   return {
-    kinds: kinds.filter((entry) => entry.count > 0),
+    sourceKindCounts: kinds.filter((entry) => entry.count > 0),
     durationMs: sources.reduce((sum, source) => sum + (source.durationMs ?? 0), 0),
   };
 }

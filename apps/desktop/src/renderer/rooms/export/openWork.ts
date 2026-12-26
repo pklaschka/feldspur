@@ -17,7 +17,7 @@ export function getExportOpenWorkGroups(sessionView: SessionView, context: OpenW
   const { exportStatus } = context;
   if (!exportStatus || isExportCurrent(exportStatus)) return [];
   // The moment of the export, as a day of the computer's calendar: the researcher exported here.
-  const exportPlainDate = Temporal.Instant.from(exportStatus.record.exportedAt)
+  const exportPlainDate = Temporal.Instant.from(exportStatus.lastExport.exportedAt)
     .toZonedDateTimeISO(Temporal.Now.timeZoneId())
     .toPlainDate();
   const exportDateText = formatDay(exportPlainDate.toString(), context.locale);

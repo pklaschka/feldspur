@@ -76,7 +76,11 @@ export interface RecentProject {
  */
 export type PlaceInProject =
   | { kind: "overview" }
-  | { kind: "project"; part: string }
+  | {
+      kind: "project";
+      // generic: `recent.ts` stores the place with its field names in the list of recent projects.
+      part: string;
+    }
   | ({ kind: "session"; sessionId: string; room: string; task?: string } & FileOrDiaryEntryInPlace);
 
 /** What a room that works on one thing at a time has open: a file or a diary entry, never both, or nothing. */

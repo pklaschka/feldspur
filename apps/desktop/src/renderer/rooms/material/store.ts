@@ -92,7 +92,7 @@ function getIdsInRange(order: readonly string[], fromId: string | null, toId: st
 }
 
 /** The next state of the room after an event. */
-export function step(state: MaterialState, event: MaterialEvent): void {
+export function applyMaterialEvent(state: MaterialState, event: MaterialEvent): void {
   switch (event.type) {
     case "setFilter":
       state.filter = event.filter;
@@ -141,4 +141,8 @@ export function step(state: MaterialState, event: MaterialEvent): void {
 }
 
 /** The store of the room “Material”. */
-export const material = createRoomStore<MaterialState, MaterialEvent>("material", INITIAL_MATERIAL_STATE, step);
+export const material = createRoomStore<MaterialState, MaterialEvent>(
+  "material",
+  INITIAL_MATERIAL_STATE,
+  applyMaterialEvent,
+);

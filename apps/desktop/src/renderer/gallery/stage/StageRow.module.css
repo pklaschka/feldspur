@@ -3,7 +3,7 @@
  * when they are wide.
  */
 @layer app {
-  .row {
+  .stageRow {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);

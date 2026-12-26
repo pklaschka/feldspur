@@ -12,7 +12,7 @@ import { createZip, findZipEntry } from "../src/zip.ts";
  * An archive whose directory gives its first file a size no archive of this length can hold: what a broken or hostile
  * file may claim.
  */
-function getArchiveWithImpossibleFileSize(entries: { name: string; data: Buffer }[]): Buffer {
+function getArchiveWithImpossibleFileSize(entries: { entryName: string; content: Buffer }[]): Buffer {
   const archive = createZip(entries);
   const directoryOffset = archive.readUInt32LE(archive.length - 6);
   // Packed size of the first directory entry (offset 20 in it).
@@ -22,8 +22,8 @@ function getArchiveWithImpossibleFileSize(entries: { name: string; data: Buffer 
 
 describe("one file out of an archive", () => {
   const ENTRIES = [
-    { name: "erste.txt", data: Buffer.from("eins ".repeat(500)) },
-    { name: "Ordner/Größe.txt", data: Buffer.from("zwei") },
+    { entryName: "erste.txt", content: Buffer.from("eins ".repeat(500)) },
+    { entryName: "Ordner/Größe.txt", content: Buffer.from("zwei") },
   ];
   let folder: string;
   let path: string;
@@ -33,9 +33,9 @@ describe("one file out of an archive", () => {
   });
   afterEach(() => rmSync(folder, { recursive: true, force: true }));
 
-  it.each(ENTRIES)("reads $name", ({ name, data }) => {
+  it.each(ENTRIES)("reads $entryName", ({ entryName, content }) => {
     writeFileSync(path, createZip(ENTRIES));
-    expect(findZipEntry(path, name)?.equals(data)).toBe(true);
+    expect(findZipEntry(path, entryName)?.equals(content)).toBe(true);
   });
 
   it("reads an archive that ends with a comment", () => {

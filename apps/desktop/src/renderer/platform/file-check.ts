@@ -18,7 +18,7 @@ export type FileCheckOutcome =
   /** Every original was read again; the session's view now knows each state. */
   | { kind: "checked" }
   /** A folder was searched; what was found is already linked. */
-  | { kind: "searched"; result: OriginalsSearch }
+  | { kind: "searched"; originalsSearch: OriginalsSearch }
   /** The run failed as a whole. */
   | { kind: "failed"; error: unknown };
 

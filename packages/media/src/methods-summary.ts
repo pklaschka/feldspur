@@ -60,9 +60,9 @@ export interface MethodsSessionSummary {
   /** Devices whose clock is not synced yet (without the reference device). */
   unsynced: number;
   /** What the export with the chosen settings would yield now. */
-  output: {
+  exportOutput: {
     /** Lines of the session transcript (chronology). */
-    lines: number;
+    sessionTranscriptLineCount: number;
     /** Context items before the chronology. */
     context: number;
     /** Length of the montage video. */
@@ -98,23 +98,23 @@ const KIND_ORDER: SourceKind[] = ["video", "audio", "photo", "diary", "note", "g
 export function getMethodsNumbers(
   sessionTranscript: SessionTranscript,
   video: boolean,
-): Pick<MethodsSessionSummary, "title" | "date" | "material" | "sources" | "unsynced" | "output"> {
-  const { input, resolvedTimeline } = sessionTranscript;
-  const devices = new Map(input.devices.map((device) => [device.id, device.label]));
+): Pick<MethodsSessionSummary, "title" | "date" | "material" | "sources" | "unsynced" | "exportOutput"> {
+  const { timelineInput, resolvedTimeline } = sessionTranscript;
+  const devices = new Map(timelineInput.devices.map((device) => [device.id, device.label]));
   const rows = new Map<string, MethodsMaterialRow>();
   /** Context is a source in this role or a diary page whose entries are all context. */
   const isContext = (main: Source): boolean => {
     if (main.kind !== "diary") return main.role === "context";
     const imageIds = new Set([
       main.id,
-      ...input.sources.filter((source) => source.mainImageId === main.id).map((source) => source.id),
+      ...timelineInput.sources.filter((source) => source.mainImageId === main.id).map((source) => source.id),
     ]);
-    const diaryEntries = input.diaryEntries.filter((diaryEntry) =>
+    const diaryEntries = timelineInput.diaryEntries.filter((diaryEntry) =>
       diaryEntry.frames.some((diaryEntryFrame) => imageIds.has(diaryEntryFrame.sourceId)),
     );
     return diaryEntries.length > 0 && diaryEntries.every((diaryEntry) => diaryEntry.role === "context");
   };
-  for (const source of input.sources) {
+  for (const source of timelineInput.sources) {
     const diary = source.kind === "diary";
     const device = diary ? "" : ((source.deviceId && devices.get(source.deviceId)) ?? "");
     const key = `${source.kind}\n${device}`;
@@ -127,7 +127,7 @@ export function getMethodsNumbers(
     if (source.kind === "audio" || source.kind === "video") row.durationMs += source.durationMs ?? 0;
     const placement = resolvedTimeline.placements.get(source.id);
     const main = source.mainImageId
-      ? input.sources.find((inputSource) => inputSource.id === source.mainImageId)
+      ? timelineInput.sources.find((inputSource) => inputSource.id === source.mainImageId)
       : source;
     const basis: MethodsBasis = placement ? placement.basis.kind : main && isContext(main) ? "context" : "none";
     row.basis[basis] = (row.basis[basis] ?? 0) + 1;
@@ -136,7 +136,9 @@ export function getMethodsNumbers(
   }
   // Diary entries count also without scan (“Text ohne Scan”): then there is a row without files. A context text typed in
   // the app is stored as an entry too, but does not come from the diary.
-  const diaryEntries = input.diaryEntries.filter((entry) => entry.role !== "context" || entry.frames.length > 0);
+  const diaryEntries = timelineInput.diaryEntries.filter(
+    (entry) => entry.role !== "context" || entry.frames.length > 0,
+  );
   if (diaryEntries.length) {
     const key = "diary\n";
     const row = rows.get(key) ?? { kind: "diary", device: "", files: 0, durationMs: 0, basis: {}, correctionsMs: [] };
@@ -148,14 +150,14 @@ export function getMethodsNumbers(
   );
   for (const materialRow of material) materialRow.correctionsMs.sort((a, b) => a - b);
   return {
-    title: sessionTranscript.input.session.title,
-    date: sessionTranscript.input.session.date,
+    title: sessionTranscript.timelineInput.session.title,
+    date: sessionTranscript.timelineInput.session.date,
     material,
-    sources: input.sources.filter((source) => !source.mainImageId).length,
+    sources: timelineInput.sources.filter((source) => !source.mainImageId).length,
     // As in the “Abgleichen” (sync) step: devices without their own clock (diary only, notes) and pure context devices
     // do not count.
-    unsynced: input.devices.filter((listedDevice) => {
-      const own = input.sources.filter((source) => source.deviceId === listedDevice.id && !source.mainImageId);
+    unsynced: timelineInput.devices.filter((listedDevice) => {
+      const own = timelineInput.sources.filter((source) => source.deviceId === listedDevice.id && !source.mainImageId);
       const hasClock = own.some(
         (ownSource) => ownSource.kind !== "diary" && ownSource.kind !== "note" && ownSource.role !== "context",
       );
@@ -165,8 +167,8 @@ export function getMethodsNumbers(
         (resolvedTimeline.deviceClocks.get(listedDevice.id)?.offsetMs ?? null) === null
       );
     }).length,
-    output: {
-      lines: sessionTranscript.entries.length,
+    exportOutput: {
+      sessionTranscriptLineCount: sessionTranscript.sessionTranscriptEntries.length,
       context: sessionTranscript.context.length,
       durationMs: sessionTranscript.plan.durationMs,
       montageModeLabel: sessionTranscript.header.montageModeLabel,

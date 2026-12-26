@@ -50,7 +50,7 @@ function CommandLink(props: { command: Command; icon?: IconName }) {
   const commandInfo = useCommandInfo(props.command);
   return (
     <LinkButton className={styles.commandLink} disabled={!commandInfo.active} onClick={commandInfo.run}>
-      {props.icon && <Icon name={props.icon} />}
+      {props.icon && <Icon iconName={props.icon} />}
       {commandInfo.label}
     </LinkButton>
   );

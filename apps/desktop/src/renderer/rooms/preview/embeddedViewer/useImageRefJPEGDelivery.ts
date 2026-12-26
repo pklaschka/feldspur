@@ -89,7 +89,7 @@ export function useImageRefJPEGDelivery(sendToEmbeddedViewer: SendToEmbeddedView
           mediaAddress: getMediaAddress(imageRef.sourceId),
           paintPDFPage,
           maxWidthPx: IMAGE_REF_JPEG_MAX_WIDTH_PX,
-          signal,
+          abortSignal: signal,
           timeLimitDurationMs: DRAWING_TIME_LIMIT_DURATION_MS,
         }),
       // Query asks this after every failed attempt, also the last, but not once the picture is given up.

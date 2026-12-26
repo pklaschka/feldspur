@@ -37,7 +37,7 @@ export function getSessionView(
   previousStartPlainDateTimeMsBySourceId: ReadonlyMap<Id, PlainDateTimeMs> = new Map(),
 ): SessionView {
   const basis = getSessionViewBasis(store, sessionId);
-  const { session } = basis.input;
+  const { session } = basis.timelineInput;
   const sources = getSourceViews(basis);
   const allDevices = getDeviceViews(basis);
   const diaryEntries = getDiaryEntryViews(basis);
@@ -59,7 +59,7 @@ export function getSessionView(
     ...getEpisodeAndGapViews(basis),
     episodeEditCount: session.episodes ? store.listEpisodeEdits(sessionId).length : 0,
     analyzedCount: basis.analyses.length,
-    recordingWithSoundCount: basis.input.sources.filter(isRecordingWithSound).length,
+    recordingWithSoundCount: basis.timelineInput.sources.filter(isRecordingWithSound).length,
     projectDataset: getProjectDataset(store),
   };
 }

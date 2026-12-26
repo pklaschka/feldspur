@@ -48,7 +48,7 @@ export function FileCheckNote(props: {
     );
   }
   const searchFindings =
-    outcome?.kind === "searched" ? <OriginalsSearchFindings originalsSearch={outcome.result} /> : null;
+    outcome?.kind === "searched" ? <OriginalsSearchFindings originalsSearch={outcome.originalsSearch} /> : null;
   if (missingCount + changedCount > 0) {
     return (
       <NotAtPlaceNote
@@ -188,7 +188,7 @@ function OriginalsSearchFindings(props: { originalsSearch: OriginalsSearch }) {
   return (
     <div className={styles.searchFindings}>
       <p className={relinkedCount > 0 ? styles.relinkedLine : undefined}>
-        {relinkedCount > 0 && <Icon name="check" />}
+        {relinkedCount > 0 && <Icon iconName="check" />}
         {relinkedCount > 0 ? (
           <Plural
             comment="After a search for originals; {relinkedLabelsText}: the short labels of the files linked again, e.g. “V-04, V-05”"

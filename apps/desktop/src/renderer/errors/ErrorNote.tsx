@@ -49,14 +49,14 @@ type CopyOutcome = keyof typeof COPY_OUTCOMES;
 /**
  * Shows the sentence, hint and, where it helps, details to copy for a caught error.
  *
- * @param props.renderPartAction For an aggregate error: a way on behind one individual error (a link), by its code and
- *   its place in the list; nothing for none.
+ * @param props.renderIndividualErrorAction For an aggregate error: a way on behind one individual error (a link),
+ *   by its code and its place in the list; nothing for none.
  * @param props.isInsideAlert The note stands in something that is an alert itself; a second one inside it would be read
  *   twice.
  */
 export function ErrorNote(props: {
   error: unknown;
-  renderPartAction?: (code: string, index: number) => ReactNode;
+  renderIndividualErrorAction?: (code: string, index: number) => ReactNode;
   isInsideAlert?: boolean;
 }) {
   const { i18n } = useLingui();
@@ -65,7 +65,12 @@ export function ErrorNote(props: {
     <div data-error-code={shown.code} data-error-kind={shown.kind} className={styles.errorNote}>
       <Note tone={TONE[shown.kind]} role={props.isInsideAlert ? undefined : "alert"} title={shown.title}>
         {shown.hint && <p>{shown.hint}</p>}
-        {shown.parts.length > 0 && <Parts parts={shown.parts} renderAction={props.renderPartAction} />}
+        {shown.individualErrors.length > 0 && (
+          <IndividualErrors
+            individualErrors={shown.individualErrors}
+            renderAction={props.renderIndividualErrorAction}
+          />
+        )}
         {shown.details && <Details text={shown.details} />}
       </Note>
     </div>
@@ -73,8 +78,8 @@ export function ErrorNote(props: {
 }
 
 /** The individual errors of an aggregate error, each with its hint and the way on the caller offers. */
-function Parts(props: {
-  parts: ReturnType<typeof getShownError>["parts"];
+function IndividualErrors(props: {
+  individualErrors: ReturnType<typeof getShownError>["individualErrors"];
   renderAction: ((code: string, index: number) => ReactNode) | undefined;
 }) {
   const { t } = useLingui();
@@ -88,9 +93,10 @@ function Parts(props: {
         message: "Im Einzelnen",
       })}
     >
-      {props.parts.map((part, partIndex) => (
-        <li key={partIndex} data-error-code={part.code}>
-          {part.title} {part.hint} {props.renderAction?.(part.code, partIndex)}
+      {props.individualErrors.map((individualError, individualErrorIndex) => (
+        <li key={individualErrorIndex} data-error-code={individualError.code}>
+          {individualError.title} {individualError.hint}{" "}
+          {props.renderAction?.(individualError.code, individualErrorIndex)}
         </li>
       ))}
     </ul>

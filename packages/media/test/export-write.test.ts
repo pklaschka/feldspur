@@ -90,7 +90,7 @@ describe("Writing via a part file", () => {
       // When: the new one is written
       const error = await writeViaPartFile(path, (partPath) => writeFile(partPath, "neu")).catch(toFriendlyWriteError);
       // Then: the message says which file to close; the old one is whole, no part file is left
-      expect(error).toMatchObject({ code: "media/write-check.fileOpenElsewhere", params: { file: "Tag.docx" } });
+      expect(error).toMatchObject({ code: "media/write-check.fileOpenElsewhere", errorParams: { file: "Tag.docx" } });
       expect(readFileSync(path, "utf8")).toBe("alt");
       expect(readdirSync(folder)).toEqual(["Tag.docx"]);
     },
@@ -127,7 +127,7 @@ describe("Writing via a part file", () => {
     code        | whatIsWrong                            | expectedError
     ${"EROFS"}  | ${"the drive can only be read"}        | ${{ code: "media/write-check.noWriteAccess" }}
     ${"EACCES"} | ${"the folder must not be changed"}    | ${{ code: "media/write-check.noWriteAccess" }}
-    ${"EISDIR"} | ${"a folder has the name of the file"} | ${{ code: "media/write-check.isFolder", params: { file: "Tag.docx" } }}
+    ${"EISDIR"} | ${"a folder has the name of the file"} | ${{ code: "media/write-check.isFolder", errorParams: { file: "Tag.docx" } }}
   `("names it if $whatIsWrong ($code)", ({ code, expectedError }) => {
     const systemError = Object.assign(new Error(code), { code, path });
     expect(toFriendlyWriteError(systemError)).toMatchObject(expectedError);

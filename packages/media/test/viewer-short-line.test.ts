@@ -40,7 +40,7 @@ const SESSION_TRANSCRIPT = {
       createGapSegment(at(12, 31), at(12, 32), 6_426_000),
     ],
   },
-  input: { sources: [], devices: [] },
+  timelineInput: { sources: [], devices: [] },
 } as unknown as SessionTranscript;
 
 const createGapLine = (montageMs: number, head = "Zwischentafel"): SessionTranscriptEntry => ({

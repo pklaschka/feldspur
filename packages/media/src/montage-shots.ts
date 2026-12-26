@@ -44,13 +44,13 @@ export interface MontageShot {
 
 /** Shots of the montage: boundaries where a recording begins or ends, in frames at `fps` frames per second. */
 export function planShots(sessionTranscript: SessionTranscript, fps: number = DEFAULT_FORMAT.fps): MontageShot[] {
-  const { input, resolvedTimeline, plan } = sessionTranscript;
-  const devices = new Map(input.devices.map((device) => [device.id, device]));
+  const { timelineInput, resolvedTimeline, plan } = sessionTranscript;
+  const devices = new Map(timelineInput.devices.map((device) => [device.id, device]));
   const place = (id: Id) => resolvedTimeline.placements.get(id);
-  const recordings = input.sources.filter(
+  const recordings = timelineInput.sources.filter(
     (source) => (source.kind === "audio" || source.kind === "video") && place(source.id),
   );
-  const refDevice = input.devices.find((device) => device.isReference)?.id;
+  const refDevice = timelineInput.devices.find((device) => device.isReference)?.id;
   const toFrame = (montageMs: number) => Math.round(montageMs / getFrameDurationMs(fps));
   const isCovering = (source: Source, plainDateTimeMs: PlainDateTimeMs) => {
     const placement = place(source.id)!;
@@ -65,7 +65,7 @@ export function planShots(sessionTranscript: SessionTranscript, fps: number = DE
   for (const seg of plan.segments) {
     // Short card for a skipped interval.
     if (seg.kind === "card" && plan.montageMode !== "realtime") {
-      const card = sessionTranscript.entries.find(
+      const card = sessionTranscript.sessionTranscriptEntries.find(
         (entry) => entry.kind === "card" && entry.montageMs === seg.montageStartMs,
       );
       shots.push({
@@ -172,7 +172,7 @@ export function getDeviceTracks(
       if (!sounding.has(id)) sounding.set(id, new Set());
       sounding.get(id)!.add(audio.source.label);
     }
-  return sessionTranscript.input.devices
+  return sessionTranscript.timelineInput.devices
     .filter((device) => sounding.has(device.id))
     .toSorted((a, b) => Number(b.isReference) - Number(a.isReference))
     .map((device) => ({ deviceId: device.id, title: device.label, labels: [...sounding.get(device.id)!].sort() }));

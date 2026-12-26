@@ -10,7 +10,7 @@ import type {
   ProjectExportOverview,
 } from "../../shared/api.ts";
 import { createExportStandIns } from "../platform/index.ts";
-import { showAfterSteps, showApp, type Step } from "./acting.tsx";
+import { showAfterSteps, showApp, type GalleryStep } from "./acting.tsx";
 import { createFailure } from "./errors.tsx";
 import { createWireError } from "./export-fixture.ts";
 import type { GalleryState } from "./states.tsx";
@@ -68,7 +68,7 @@ const EXPORT_OVERVIEW: ProjectExportOverview = {
   ],
 };
 
-const OPEN_DIALOG: readonly Step[] = [{ click: 'header button[data-action="exportAllSessions"]' }];
+const OPEN_DIALOG: readonly GalleryStep[] = [{ click: 'header button[data-action="exportAllSessions"]' }];
 
 /** The dialog “Alle Einsätze ausgeben” over the overview; `part` holds what differs from the design. */
 const showExportDialog = (part: Partial<ProjectExportOverview> = {}) =>

@@ -42,7 +42,7 @@ const NOTES: SourceNoteView[] = [
 
 /** The last export, on 16 September, from before the session changed. */
 export const STALE_EXPORT: ExportStatus = {
-  record: {
+  lastExport: {
     sessionId: SESSION_ID,
     exportedAt: "2026-09-16T15:00:00.000Z",
     folder: "/Volumes/Feld/Ausgabe",

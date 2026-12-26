@@ -28,9 +28,9 @@ export function FilePreview({ source }: { source: SourceView }) {
     <div className={styles.filePreview}>
       <div className={styles.picture} aria-hidden="true">
         {kind !== null ? (
-          <FileMedia source={source} kind={kind} offersRetry={false} />
+          <FileMedia source={source} fileMediaKind={kind} offersRetry={false} />
         ) : (
-          <Icon name={source.kind === "audio" ? "mic" : "file"} />
+          <Icon iconName={source.kind === "audio" ? "mic" : "file"} />
         )}
       </div>
       {kind !== null && (
@@ -58,7 +58,7 @@ export function FilePreview({ source }: { source: SourceView }) {
               </Trans>
             }
           >
-            <FileMedia source={source} kind={kind} offersRetry />
+            <FileMedia source={source} fileMediaKind={kind} offersRetry />
           </Lightbox>
         </>
       )}
@@ -113,18 +113,26 @@ const PDF_SCAN_RESOLUTION_WIDTH_PX = 1800;
  * @param props.offersRetry Whether a picture that cannot be shown offers to try again: only where it is not hidden from
  *   screen readers.
  */
-function FileMedia({ source, kind, offersRetry }: { source: SourceView; kind: FileMediaKind; offersRetry: boolean }) {
+function FileMedia({
+  source,
+  fileMediaKind,
+  offersRetry,
+}: {
+  source: SourceView;
+  fileMediaKind: FileMediaKind;
+  offersRetry: boolean;
+}) {
   const getMediaAddress = useMediaAddress();
   const mediaAddress = getMediaAddress(source.id);
   const video = useRef<HTMLVideoElement>(null);
   const { startPlainDateTimeMs, endPlainDateTimeMs } = source;
   useVideoAtPlayhead(
     video,
-    kind === "video" && startPlainDateTimeMs !== null && endPlainDateTimeMs !== null
+    fileMediaKind === "video" && startPlainDateTimeMs !== null && endPlainDateTimeMs !== null
       ? { startPlainDateTimeMs, endPlainDateTimeMs }
       : null,
   );
-  if (kind === "picture") {
+  if (fileMediaKind === "picture") {
     return (
       <ScanPagePicture
         scan={source}

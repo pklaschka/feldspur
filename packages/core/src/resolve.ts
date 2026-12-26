@@ -217,7 +217,7 @@ export interface ContextItem {
   diaryEntryId?: Id;
   sourceId?: Id;
   /** 1 … n in the order of the session transcript. */
-  position: number;
+  contextPosition: number;
   /** Noted-at time of a context entry as information; it places nothing. */
   notedAtPlainDateTimeMs: PlainDateTimeMs | null;
   /** Where the item would lie if it came back into the chronology; null = then “ohne Uhrzeit” (without time of day). */
@@ -1150,7 +1150,7 @@ export function getContextItems(
   diary: Map<Id, DiaryPlacement>,
   wouldStart: Map<Id, PlainDateTimeMs> = new Map(),
 ): ContextItem[] {
-  type Raw = Omit<ContextItem, "position" | "mentionedBy"> & { order: number | null; location: ContextLocation };
+  type Raw = Omit<ContextItem, "contextPosition" | "mentionedBy"> & { order: number | null; location: ContextLocation };
   const raw: Raw[] = [];
   for (const source of input.sources) {
     if (source.role !== "context" || source.mainImageId || source.kind === "diary") continue;
@@ -1192,7 +1192,7 @@ export function getContextItems(
   }
   return raw.map(({ order: _o, location: _l, ...rest }, index) => ({
     ...rest,
-    position: index + 1,
+    contextPosition: index + 1,
     mentionedBy: (mentions.get(rest.key) ?? []).toSorted((a, b) => a.notedAtPlainDateTimeMs - b.notedAtPlainDateTimeMs),
   }));
 }

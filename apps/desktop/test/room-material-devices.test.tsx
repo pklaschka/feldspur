@@ -5,13 +5,13 @@
  */
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { RESEARCHERS } from "../src/renderer/gallery/researchers.tsx";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { click, closeApps, fire, openApp, settle, getToasts, type } from "./shell-app.tsx";
 
-const sessionView = VIEW;
+const sessionView = SESSION_VIEW;
 const ROOM = `/session/${SESSION_ID}/material`;
 /** The phone: its files carry UTC timestamps, and one of them is confirmed. */
 const PHONE = sessionView.allDevices.find((device) => device.id === "phone")!;
@@ -58,7 +58,7 @@ describe("the menu of a device", () => {
   });
 
   it("makes the device the session's reference clock", async () => {
-    const setAsReferenceClock = vi.fn(async () => VIEW);
+    const setAsReferenceClock = vi.fn(async () => SESSION_VIEW);
     await openRoom({ setAsReferenceClock });
     await click(getPhoneSheet().querySelector('header button[aria-haspopup="menu"]'));
     await click(getDeviceMenuEntries().find((entry) => entry.textContent === "Als Referenzuhr nehmen"));

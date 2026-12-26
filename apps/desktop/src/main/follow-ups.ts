@@ -6,15 +6,15 @@
  * (`PlacementBasis` "follows" in `packages/core/src/resolve.ts`).
  */
 import { getEffectivePlainDateTimeMs, type ProjectStore } from "@feldspur/core";
-import { defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
+import { defineErrors, type ErrorsOf, defineStateError } from "@feldspur/core/errors";
 import { toMilliseconds } from "@feldspur/core/time";
 
 const E = defineErrors("main/follow-ups", {
-  recordingsOtherSessions: state(),
-  onlyAvFollow: state(),
-  lengthUnknown: state<{ label: string }>(),
-  followCycle: state(),
-  alreadyFollowed: state<{ taken: string; prev: string }>(),
+  recordingsOtherSessions: defineStateError(),
+  onlyAvFollow: defineStateError(),
+  lengthUnknown: defineStateError<{ label: string }>(),
+  followCycle: defineStateError(),
+  alreadyFollowed: defineStateError<{ taken: string; prev: string }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type FollowUpsErrors = ErrorsOf<typeof E>;

@@ -26,7 +26,7 @@ import {
 const createRefusal = () => Object.assign(new Error("refused"), { code: "main/state.projectSwitched" });
 const createChangeNotSavedError = () =>
   createFailure("core/db/save.changeNotSaved", "outside", {
-    step: "Mitschrift geändert",
+    stepLabel: "Mitschrift geändert",
     path: PROJECT.path,
     failure: "unreachable",
   });

@@ -42,9 +42,9 @@ const getMontageVideoName = ({ exportNames }: ExportJob) =>
   FILE_NAME_BY_EXPORT_FILE_KIND.montageVideo(exportNames.base);
 
 async function writeSessionTranscript(exportJob: ExportJob): Promise<void> {
-  exportJob.options.onProgress?.("sessionTranscript", 0, 1);
+  exportJob.exportOptions.onProgress?.("sessionTranscript", 0, 1);
   const docx = await createSessionTranscriptDocx(exportJob.sessionTranscript, {
-    isMontageVideoIncluded: exportJob.options.video !== false,
+    isMontageVideoIncluded: exportJob.exportOptions.video !== false,
     mediaFileName: getMontageVideoName(exportJob),
     ...exportJob.stills,
   });
@@ -53,7 +53,7 @@ async function writeSessionTranscript(exportJob: ExportJob): Promise<void> {
 
 function writeDocumentVariables(exportJob: ExportJob): Promise<void> {
   const xlsx = createXlsx(exportJob.keepableFiles.documentVariables, "Dokumentvariablen", [
-    getSessionProperty(exportJob.sessionTranscript.input.session.id),
+    getSessionProperty(exportJob.sessionTranscript.timelineInput.session.id),
   ]);
   return writeData(exportJob, "documentVariables", "document variables", xlsx);
 }
@@ -62,35 +62,35 @@ const writeCompanionLog = (exportJob: ExportJob) =>
   writeData(exportJob, "companionLog", "companion log", exportJob.keepableFiles.companionLog);
 
 function writeMontageVideo(exportJob: ExportJob): Promise<void> {
-  const { options, sessionTranscript, folder } = exportJob;
+  const { exportOptions, sessionTranscript, folder } = exportJob;
   return folder.writeFile("montageVideo", "montage video", async (partPath) => {
     exportJob.montageResult = await renderMontage(sessionTranscript, partPath, {
       workFolder: exportJob.workFolder,
-      overlay: options.overlay,
-      cacheFolder: options.cacheFolder,
-      audioMixSetting: options.audioMixSetting,
-      deviceTracks: options.deviceTracks,
+      overlay: exportOptions.overlay,
+      cacheFolder: exportOptions.cacheFolder,
+      audioMixSetting: exportOptions.audioMixSetting,
+      deviceTracks: exportOptions.deviceTracks,
       format: exportJob.format,
       appliedVolumes: exportJob.appliedVolumes,
-      abortSignal: options.abortSignal,
-      onProgress: (done, total) => options.onProgress?.("montageVideo", done, total),
-      onPosition: options.onMontagePosition,
+      abortSignal: exportOptions.abortSignal,
+      onProgress: (done, total) => exportOptions.onProgress?.("montageVideo", done, total),
+      onPosition: exportOptions.onMontagePosition,
     });
   });
 }
 
 async function writeViewer(exportJob: ExportJob): Promise<void> {
-  const { options, sessionTranscript, format, analyses } = exportJob;
-  options.onProgress?.("viewer", 0, 1);
+  const { exportOptions, sessionTranscript, format, analyses } = exportJob;
+  exportOptions.onProgress?.("viewer", 0, 1);
   exportJob.folder.start("viewer");
   // A kept video has the tracks it would get now.
   const audioTracks =
     exportJob.montageResult?.audioTracks ??
     (await planMontageAudioTracks(sessionTranscript, {
-      audioMixSetting: options.audioMixSetting,
-      deviceTracks: options.deviceTracks,
+      audioMixSetting: exportOptions.audioMixSetting,
+      deviceTracks: exportOptions.deviceTracks,
       format,
-      abortSignal: options.abortSignal,
+      abortSignal: exportOptions.abortSignal,
     }));
   const html = formatSessionTranscriptHtml(sessionTranscript, {
     mediaFileName: getMontageVideoName(exportJob),
@@ -106,10 +106,10 @@ async function writeViewer(exportJob: ExportJob): Promise<void> {
 }
 
 function writeEditList(exportJob: ExportJob): Promise<void> {
-  const { options, sessionTranscript, format, exportNames } = exportJob;
+  const { exportOptions, sessionTranscript, format, exportNames } = exportJob;
   const xml = createMontageFcpxml(sessionTranscript, planShots(sessionTranscript, format.fps), {
     projectName: exportNames.base,
-    audioMixSetting: options.audioMixSetting,
+    audioMixSetting: exportOptions.audioMixSetting,
     format,
   });
   return writeData(exportJob, "editList", "edit list", xml);
@@ -117,7 +117,7 @@ function writeEditList(exportJob: ExportJob): Promise<void> {
 
 /** The copies of the originals, and next to them a self-consistent copy of the project file, also while it is open. */
 async function writeOriginals(exportJob: ExportJob): Promise<void> {
-  const { options, folder, store, reusableState, knownChecksums } = exportJob;
+  const { exportOptions, folder, store, reusableState, knownChecksums } = exportJob;
   const { copies, projectFileName } = exportJob.exportNames;
   folder.start("originals");
   const copyResult = await copyOriginals(exportJob.outFolder, copies, {
@@ -126,8 +126,8 @@ async function writeOriginals(exportJob: ExportJob): Promise<void> {
     // Someone may have changed the copy while the montage video was rendered: then it is read.
     getKnownChecksum: (path) =>
       reusableState && isFileUntouched(exportJob.outFolder, path, reusableState) ? knownChecksums.get(path) : undefined,
-    abortSignal: options.abortSignal,
-    onProgress: (done, total) => options.onProgress?.("originalsCopy", done, total),
+    abortSignal: exportOptions.abortSignal,
+    onProgress: (done, total) => exportOptions.onProgress?.("originalsCopy", done, total),
     onCopyComplete: (path) => folder.claim(path),
     onCopyInFolder: (path) => folder.addCopy(path),
   });
@@ -135,7 +135,7 @@ async function writeOriginals(exportJob: ExportJob): Promise<void> {
   if (projectFileName) {
     const path = folder.getPath(projectFileName);
     await writeViaPartFile(path, async (partPath) => store.backupTo(partPath), {
-      abortSignal: options.abortSignal,
+      abortSignal: exportOptions.abortSignal,
       beforeReplacing: async () => {
         folder.claim(projectFileName);
         // Someone may have opened the earlier copy: SQLite would take the journals it left for part of the new one.
@@ -157,7 +157,7 @@ async function writeOriginals(exportJob: ExportJob): Promise<void> {
 }
 
 async function writeChangeLog(exportJob: ExportJob): Promise<void> {
-  await writeData(exportJob, "changeLog", "change log", exportJob.options.changeLog ?? "");
+  await writeData(exportJob, "changeLog", "change log", exportJob.exportOptions.changeLog ?? "");
 }
 
 /**
@@ -165,15 +165,15 @@ async function writeChangeLog(exportJob: ExportJob): Promise<void> {
  * they name every file of the export, including themselves and the checksum list.
  */
 function getExportDescriptionForJob(exportJob: ExportJob): ExportDescription {
-  const { options, exportNames, copyResult, folder } = exportJob;
+  const { exportOptions, exportNames, copyResult, folder } = exportJob;
   const { copies, fileNamesByExportFileKind } = exportNames;
   return getExportDescription(exportJob.sessionTranscript, {
     copies: new Map(
       copies.filter((copy) => copyResult.files.includes(copy.path)).map((copy) => [copy.source.id, copy.path] as const),
     ),
-    dataset: options.dataset,
+    dataset: exportOptions.dataset,
     persons: exportJob.persons,
-    presentPersons: options.presentPersons,
+    presentPersons: exportOptions.presentPersons,
     files: [
       ...folder.getFinishedFileNames().filter((fileName) => fileName !== README_NAME),
       ...(fileNamesByExportFileKind.get("readme") ?? []),
@@ -184,7 +184,7 @@ function getExportDescriptionForJob(exportJob: ExportJob): ExportDescription {
 }
 
 function writeReadme(exportJob: ExportJob): Promise<void> {
-  const { options, exportNames, folder, copyResult } = exportJob;
+  const { exportOptions, exportNames, folder, copyResult } = exportJob;
   const html = formatReadmeHtml(exportJob.sessionTranscript, {
     files: [
       ...folder.getFinishedFileNames(),
@@ -192,9 +192,9 @@ function writeReadme(exportJob: ExportJob): Promise<void> {
       ...(exportNames.fileNamesByExportFileKind.get("roCrate") ?? []),
       ...(exportNames.fileNamesByExportFileKind.get("checksumList") ?? []),
     ],
-    video: options.video !== false,
+    video: exportOptions.video !== false,
     format: exportJob.format,
-    software: options.software,
+    software: exportOptions.software,
     description: getExportDescriptionForJob(exportJob),
     missingOriginals: copyResult.missing.map((source) => source.label),
   });
@@ -202,15 +202,15 @@ function writeReadme(exportJob: ExportJob): Promise<void> {
 }
 
 async function writeRoCrate(exportJob: ExportJob): Promise<void> {
-  const { options, folder } = exportJob;
+  const { exportOptions, folder } = exportJob;
   // Sizes of the files already written; the checksum list is only created afterwards and appears without a size.
   const sizes = new Map<string, number>();
   for (const fileName of folder.getFinishedFileNames())
     sizes.set(fileName, (await stat(folder.getPath(fileName))).size);
   const json = createRoCrateJson(getExportDescriptionForJob(exportJob), {
-    exportedAt: options.exportedAt ?? getNowIso(),
+    exportedAt: exportOptions.exportedAt ?? getNowIso(),
     sizes,
-    software: options.softwareRef,
+    software: exportOptions.softwareRef,
   });
   await writeData(exportJob, "roCrate", "metadata", json);
 }

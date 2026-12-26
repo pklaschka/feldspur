@@ -54,7 +54,7 @@ export function DiaryEntryTextFields(props: DiaryEntryTextFieldsProps) {
   const { draft } = draftHandle;
   const isContext = isContextDiaryEntry(diaryEntry);
   const isTextOnly = isContextTextWithoutScan(diaryEntry);
-  const textField = TEXT_FIELD_BY_DIARY_MODE[isTextOnly ? "full" : draft.mode];
+  const textField = TEXT_FIELD_BY_DIARY_MODE[isTextOnly ? "full" : draft.diaryMode];
   const { titleRef, textRef } = useFocusOnOpening(diaryEntry);
   const textLabel = isContext
     ? t({ comment: "Name of the text field of a context item in its sheet, read out only", message: "Text" })
@@ -77,7 +77,7 @@ export function DiaryEntryTextFields(props: DiaryEntryTextFieldsProps) {
       )}
       {!isTextOnly && (
         <DiaryModeChoice
-          mode={draft.mode}
+          diaryMode={draft.diaryMode}
           isInSessionTranscript={props.isInSessionTranscript}
           hasScanFrame={diaryEntry.frames.length > 0}
           onChoose={draftHandle.chooseMode}

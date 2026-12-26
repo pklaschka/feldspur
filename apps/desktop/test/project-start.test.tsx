@@ -72,7 +72,7 @@ describe("start page", () => {
       code: "main/state.cannotOpen",
       origin: "main/state",
       kind: "outside" as const,
-      params: { file, problem: "notFeldspur" },
+      errorParams: { file, problem: "notFeldspur" },
       message: "main/state.cannotOpen",
     });
     let tellOpenFailed = () => {};

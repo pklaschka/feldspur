@@ -8,18 +8,18 @@ import { randomUUID } from "node:crypto";
 import { statSync } from "node:fs";
 import { open, rm } from "node:fs/promises";
 import { basename, dirname, join, resolve, sep } from "node:path";
-import { defineErrors, type ErrorsOf, outside } from "@feldspur/core/errors";
+import { defineErrors, type ErrorsOf, defineOutsideError } from "@feldspur/core/errors";
 import { getPartFilePath, getShownFileName } from "./export-write.ts";
 import { ToolError } from "./process.ts";
 
 const E = defineErrors("media/write-check", {
-  fileOpenElsewhere: outside<{ file: string }>(),
-  someFileOpenElsewhere: outside(),
-  diskFull: outside(),
-  noWriteAccess: outside<{ folder: string }>(),
+  fileOpenElsewhere: defineOutsideError<{ file: string }>(),
+  someFileOpenElsewhere: defineOutsideError(),
+  diskFull: defineOutsideError(),
+  noWriteAccess: defineOutsideError<{ folder: string }>(),
   /** One file that lies there must not be changed, while its folder may be. */
-  fileWriteProtected: outside<{ file: string }>(),
-  isFolder: outside<{ file: string }>(),
+  fileWriteProtected: defineOutsideError<{ file: string }>(),
+  isFolder: defineOutsideError<{ file: string }>(),
 });
 /** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
 export type WriteCheckErrors = ErrorsOf<typeof E>;

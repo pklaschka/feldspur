@@ -68,7 +68,7 @@ export function getSessionPreview(store: ProjectStore, sessionId: Id, montageMod
         .map((analysis) => [analysis.sourceId, unpackEnvelope(analysis.envelope, analysis.envelopeRate)]),
     ),
   });
-  const sourceById = new Map(sessionTranscript.input.sources.map((source) => [source.id, source]));
+  const sourceById = new Map(sessionTranscript.timelineInput.sources.map((source) => [source.id, source]));
   const sessionPreviewContent = {
     bodyHtml: viewerParts.body,
     montagePreview: getMontagePreview(sessionTranscript, format),
@@ -103,9 +103,9 @@ export function logImageRefJPEGFailure(store: ProjectStore, imageRefJPEGFailure:
  * The files whose position Feldspur only assumes (status “prüfen”). Diary scans do not count: their entries stand in
  * the session transcript, not they themselves.
  */
-function getUncertainPlacementSourceIds({ input, resolvedTimeline }: SessionTranscript): Set<Id> {
+function getUncertainPlacementSourceIds({ timelineInput, resolvedTimeline }: SessionTranscript): Set<Id> {
   return new Set(
-    input.sources
+    timelineInput.sources
       .filter((source) => source.kind !== "diary" && resolvedTimeline.placements.get(source.id)?.status === "check")
       .map((source) => source.id),
   );
@@ -113,14 +113,14 @@ function getUncertainPlacementSourceIds({ input, resolvedTimeline }: SessionTran
 
 /** Which audio track of the montage a source is heard in; sources of devices without a track of their own are missing. */
 function getAudioTrackIndexBySourceId(
-  { input }: SessionTranscript,
+  { timelineInput }: SessionTranscript,
   audioTracks: MontageAudioTrack[],
 ): Record<Id, number> {
   const trackIndexByDeviceId = new Map(
     audioTracks.flatMap(({ deviceId }, trackIndex) => (deviceId ? [[deviceId, trackIndex] as const] : [])),
   );
   return Object.fromEntries(
-    input.sources.flatMap(({ id, deviceId }) => {
+    timelineInput.sources.flatMap(({ id, deviceId }) => {
       const trackIndex = deviceId ? trackIndexByDeviceId.get(deviceId) : undefined;
       return trackIndex === undefined ? [] : [[id, trackIndex] as const];
     }),

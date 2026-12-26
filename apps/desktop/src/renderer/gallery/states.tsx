@@ -5,10 +5,10 @@
  */
 import type { ReactNode } from "react";
 import type { Platform } from "../platform/index.ts";
-import { showAfterSteps, showApp, type Step } from "./acting.tsx";
+import { showAfterSteps, showApp, type GalleryStep } from "./acting.tsx";
 import { Placeholder } from "../ui/index.ts";
 import { ERROR_STATES, createFailure } from "./errors.tsx";
-import { CITATION, PROJECT, SESSION_ID, VIEW } from "./fixtures.ts";
+import { CITATION, PROJECT, SESSION_ID, SESSION_VIEW } from "./fixtures.ts";
 import { MATERIAL_STATES } from "./material.tsx";
 import { MONTAGE_OVERLAY_STATES } from "./montage-overlay.tsx";
 import { EXPORT_GALLERY_STATES } from "./export-room.tsx";
@@ -64,7 +64,7 @@ function showSearch(at: string, query: string, all = false): () => ReactNode {
 const HELP_BUTTON_SELECTOR = 'header button[aria-haspopup="menu"]';
 
 /** A dialog of the help menu, opened through the menu: `entry` selects the menu entry. */
-function showHelp(at: string, entry: string, more: readonly Step[] = [], calls: Partial<Platform> = {}) {
+function showHelp(at: string, entry: string, more: readonly GalleryStep[] = [], calls: Partial<Platform> = {}) {
   return showAfterSteps(
     [{ click: HELP_BUTTON_SELECTOR }, { click: `header [role="menu"] ${entry}` }, ...more],
     showApp(at, calls),
@@ -173,8 +173,8 @@ export const STATES: readonly GalleryState[] = [
         undo: async () => ({
           label: "Notiz gelöscht",
           project: PROJECT,
-          sessionView: VIEW,
-          target: { kind: "note", sourceId: "a1", atMediaMs: 61_000 },
+          sessionView: SESSION_VIEW,
+          historyTarget: { kind: "note", sourceId: "a1", atMediaMs: 61_000 },
         }),
       }),
     ),

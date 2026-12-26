@@ -37,7 +37,7 @@ export interface SegmentedProps<T extends string> {
   /** The chosen option; `null` while none is chosen (something else takes the place of all of them). */
   value: T | null;
   onChange: (value: T) => void;
-  options: readonly SegmentedOption<T>[];
+  choices: readonly SegmentedOption<T>[];
   size?: keyof typeof SIZES;
   /** Stretches the row to the full width, all choices equally wide. */
   fill?: boolean;
@@ -54,7 +54,7 @@ export function Segmented<T extends string>(props: SegmentedProps<T>) {
       data-fill={props.fill || undefined}
       className={cx(styles.segmented, SIZES[props.size ?? "md"], props.className)}
     >
-      {props.options.map((option) => (
+      {props.choices.map((option) => (
         <label key={option.value} className={styles.segment}>
           <input
             type="radio"

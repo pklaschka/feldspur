@@ -144,9 +144,9 @@ describe("page of the embedded viewer: after load", () => {
       tooltipByViewerAction: {
         togglePlayback: {
           text: "Abspielen oder anhalten (Leertaste)",
-          parts: ["Abspielen oder anhalten ", ["Leertaste"]],
+          tooltipParts: ["Abspielen oder anhalten ", ["Leertaste"]],
         },
-        soloTrack: { text: "Solo (S)", parts: ["Solo ", ["S"]] },
+        soloTrack: { text: "Solo (S)", tooltipParts: ["Solo ", ["S"]] },
       },
     });
     expect(document.getElementById("play")!.title).toBe("Abspielen oder anhalten (Leertaste)");
@@ -161,10 +161,10 @@ describe("page of the embedded viewer: after load", () => {
   it("takes other tooltips while it stands, as after a change of language", () => {
     const { loadedEmbeddedViewer } = loadPage({
       tooltipByViewerAction: {
-        togglePlayback: { text: "Abspielen (Leertaste)", parts: ["Abspielen ", ["Leertaste"]] },
+        togglePlayback: { text: "Abspielen (Leertaste)", tooltipParts: ["Abspielen ", ["Leertaste"]] },
       },
     });
-    loadedEmbeddedViewer.setTooltips({ togglePlayback: { text: "Play (Space)", parts: ["Play ", ["Space"]] } });
+    loadedEmbeddedViewer.setTooltips({ togglePlayback: { text: "Play (Space)", tooltipParts: ["Play ", ["Space"]] } });
     expect(document.getElementById("play")!.title).toBe("Play (Space)");
   });
 });

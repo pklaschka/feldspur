@@ -19,7 +19,7 @@ import { toMilliseconds } from "@feldspur/core/time";
 import { spawn } from "node:child_process";
 import { log, logCommand, logSince } from "./log.ts";
 import { getToolPaths } from "./tools.ts";
-import { defineErrors, type ErrorsOf, FeldspurError, outside } from "@feldspur/core/errors";
+import { defineErrors, type ErrorsOf, FeldspurError, defineOutsideError } from "@feldspur/core/errors";
 
 export type Tool = "ffmpeg" | "ffprobe";
 
@@ -37,8 +37,8 @@ export interface RunToolOptions {
 }
 
 const E = defineErrors("media/process", {
-  toolFailed: outside<{ tool: string }>(),
-  toolNotStarted: outside<{ tool: string }>(),
+  toolFailed: defineOutsideError<{ tool: string }>(),
+  toolNotStarted: defineOutsideError<{ tool: string }>(),
 });
 /** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
 export type ProcessErrors = ErrorsOf<typeof E>;
@@ -63,7 +63,7 @@ export class ToolError extends FeldspurError {
       code: options?.notStarted ? E.toolNotStarted.code : E.toolFailed.code,
       origin: "media/process",
       kind: "outside",
-      params: { tool },
+      errorParams: { tool },
       detail,
       cause: options?.cause,
     });

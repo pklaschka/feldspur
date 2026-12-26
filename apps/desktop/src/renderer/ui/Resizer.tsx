@@ -24,8 +24,9 @@ const PANEL_SIDE_DIRECTIONS = {
 /** The side of the handle the panel lies on. */
 type PanelSide = keyof typeof PANEL_SIDE_DIRECTIONS;
 
-const STEP = 16;
-const LARGE_STEP = 64;
+/** How far one press of an arrow key moves the edge, and with Shift. */
+const ARROW_KEY_STEP_PX = 16;
+const LARGE_ARROW_KEY_STEP_PX = 64;
 
 /** Properties of `Resizer`. */
 export interface ResizerProps {
@@ -62,7 +63,7 @@ export function Resizer(props: ResizerProps) {
     setDragStart({ x: event.clientX, width: value });
   };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const step = event.shiftKey ? LARGE_STEP : STEP;
+    const step = event.shiftKey ? LARGE_ARROW_KEY_STEP_PX : ARROW_KEY_STEP_PX;
     if (event.key === "ArrowLeft") setWidth(value - direction * step);
     else if (event.key === "ArrowRight") setWidth(value + direction * step);
     else if (event.key === "Home") setWidth(min);

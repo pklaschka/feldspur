@@ -33,8 +33,8 @@ function createOverviewSession(index: number, part: Partial<OverviewSession>): O
     material: [],
     sources: 0,
     unsynced: 0,
-    output: {
-      lines: 0,
+    exportOutput: {
+      sessionTranscriptLineCount: 0,
       context: 0,
       durationMs: 0,
       montageModeLabel: "Echtzeit",
@@ -50,7 +50,7 @@ function createOverviewSession(index: number, part: Partial<OverviewSession>): O
   };
 }
 
-const OUTPUT = { context: 0, montageModeLabel: "Echtzeit", video: true, farFromDate: 0 };
+const SHARED_EXPORT_OUTPUT = { context: 0, montageModeLabel: "Echtzeit", video: true, farFromDate: 0 };
 
 /** Dataset details of a project that has filled them in. */
 export const DATASET: DatasetInfo = {
@@ -101,9 +101,9 @@ export const OVERVIEW: ProjectOverview = {
           correctionsMs: [],
         },
       ],
-      output: {
-        ...OUTPUT,
-        lines: 96,
+      exportOutput: {
+        ...SHARED_EXPORT_OUTPUT,
+        sessionTranscriptLineCount: 96,
         durationMs: toMilliseconds({ minutes: 78 }),
         montageId: "FS-RBAV-DDHU-CP6G",
         montageVideoId: "FS-RBAV-DDHU",
@@ -142,9 +142,9 @@ export const OVERVIEW: ProjectOverview = {
         },
         { kind: "photo", device: "Telefon", files: 15, durationMs: 0, basis: { metadata: 15 }, correctionsMs: [] },
       ],
-      output: {
-        ...OUTPUT,
-        lines: 412,
+      exportOutput: {
+        ...SHARED_EXPORT_OUTPUT,
+        sessionTranscriptLineCount: 412,
         durationMs: toMilliseconds({ minutes: 225 }),
         montageId: "FS-53SQ-KK2P-9RTA",
         montageVideoId: "FS-53SQ-KK2P",

@@ -81,8 +81,8 @@ export function AnchorRefinementWaveforms(props: AnchorRefinementWaveformsProps)
         <ListenPlayhead referencePoint={referencePoint} visibleDurationMs={visibleDurationMs} />
       </div>
       {/* Beside the slider, not in it: what lies inside a slider is not read out. */}
-      <WaveformCaption point={referencePoint} isMoved={false} />
-      <WaveformCaption point={deviceClockPoint} isMoved />
+      <WaveformCaption anchorPoint={referencePoint} isMoved={false} />
+      <WaveformCaption anchorPoint={deviceClockPoint} isMoved />
     </div>
   );
 }
@@ -130,13 +130,13 @@ function useSliderProps(anchorRefinement: AnchorRefinement, refinementOffsetMs: 
  * What stands in the corner of a waveform's half: a patch in the waveform's colour, its recording (in the colour of
  * its kind, as on the time axis), the device, and whether the waveform stands still or is dragged.
  */
-function WaveformCaption({ point, isMoved }: { point: AnchorPoint; isMoved: boolean }) {
-  const deviceLabel = point.source.deviceLabel;
+function WaveformCaption({ anchorPoint, isMoved }: { anchorPoint: AnchorPoint; isMoved: boolean }) {
+  const deviceLabel = anchorPoint.source.deviceLabel;
   return (
     <p className={styles.caption} data-moved={isMoved || undefined}>
       <span className={styles.captionPatch} aria-hidden="true" />
-      <strong className={styles.recordingLabel} data-kind={point.source.kind}>
-        {point.source.label}
+      <strong className={styles.recordingLabel} data-kind={anchorPoint.source.kind}>
+        {anchorPoint.source.label}
       </strong>
       {isMoved ? (
         <Trans comment="On the lower waveform of fine alignment, after the short label of the recording; {deviceLabel}: name of its device">
@@ -147,7 +147,7 @@ function WaveformCaption({ point, isMoved }: { point: AnchorPoint; isMoved: bool
           {deviceLabel} · bleibt stehen
         </Trans>
       )}
-      {isMoved && <Icon name="grip" />}
+      {isMoved && <Icon iconName="grip" />}
     </p>
   );
 }

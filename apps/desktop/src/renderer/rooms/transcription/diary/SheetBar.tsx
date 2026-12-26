@@ -11,7 +11,7 @@ export interface SheetBarProps {
   /** The short label of what is open (“T-02”, “K 2”). */
   label: string;
   /** Whose colour the label has: that of the diary, of photos, or for a context item that of other files. */
-  kind: SourceKind;
+  labelColorSourceKind: SourceKind;
   /** The time of day it is about (“10:56”), shown large in front; `null` without one. */
   plainTimeString: string | null;
   /** What is open, in words (“Eintrag 2 von 3”, “Kontext”). */
@@ -35,7 +35,7 @@ export function SheetBar(props: SheetBarProps) {
         </strong>
       )}
       <div className={styles.name}>
-        <b className={styles.label} data-kind={props.kind}>
+        <b className={styles.label} data-kind={props.labelColorSourceKind}>
           {props.label}
         </b>
         <h3 className={styles.title}>{props.title}</h3>

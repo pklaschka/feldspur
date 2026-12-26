@@ -9,7 +9,12 @@ import type { I18n } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
-import { formatDurationDigitsWithDays, formatDurationWithDaysAndUnit, KIND_COUNT, KINDS } from "../../i18n/index.ts";
+import {
+  formatDurationDigitsWithDays,
+  formatDurationWithDaysAndUnit,
+  KIND_COUNT,
+  SOURCE_KINDS,
+} from "../../i18n/index.ts";
 import { getDeviceClockState, setPendingUndoMessageText, type UndoMessageText } from "../../platform/index.ts";
 
 /**
@@ -96,7 +101,10 @@ function formatMovedFilesSentence({ files, placementChangeDurationMs }: MovedFil
   // a sentence.
   const roundedPlacementChangeDurationMs = roundToMultiple(Math.abs(placementChangeDurationMs), SECOND_DURATION_MS);
   if (files.length === 0 || roundedPlacementChangeDurationMs === 0) return "";
-  const kindCounts = KINDS.map((kind) => ({ kind, count: files.filter((source) => source.kind === kind).length }))
+  const kindCounts = SOURCE_KINDS.map((kind) => ({
+    kind,
+    count: files.filter((source) => source.kind === kind).length,
+  }))
     .filter(({ count }) => count > 0)
     .map(({ kind, count }) => i18n._(KIND_COUNT[kind](count)));
   const fileList = new Intl.ListFormat(i18n.locale, { type: "conjunction" }).format(kindCounts);

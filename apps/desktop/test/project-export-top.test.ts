@@ -73,14 +73,14 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
   });
 
   const exportAll = (settings = SETTINGS) =>
-    runProjectExport(store, openExportWindow(setWindow).webContents, out, { settings, sessionIds });
+    runProjectExport(store, openExportWindow(setWindow).webContents, out, { exportSettings: settings, sessionIds });
   const exportOne = (sessionId: string, settings = SETTINGS, givenStore = store) =>
     runSessionExport({
       store: givenStore,
       webContents: openExportWindow(setWindow).webContents,
       sessionId,
       targetExportFolder: out,
-      options: { settings },
+      sessionExportOptions: { exportSettings: settings },
     });
   const TOP_FILES = ["LIESMICH.html", "ro-crate-metadata.json", "Marktstudie.feldspur"];
   const getTopFiles = () => TOP_FILES.filter((fileName) => existsSync(join(out, fileName)));
@@ -151,7 +151,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
     applyImport(otherStore, otherSessionId, await scanPaths([raw]));
     const exportOther = () =>
       runProjectExport(otherStore, openExportWindow(setWindow).webContents, out, {
-        settings: SETTINGS,
+        exportSettings: SETTINGS,
         sessionIds: [otherSessionId],
       });
     expect(await exportOther()).toMatchObject({ isComplete: true });
@@ -161,7 +161,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
     // Then
     expect(outcome.exportFolderError).toMatchObject({
       code: "main/project-export.otherProjectInFolder",
-      params: { folder: out },
+      errorParams: { folder: out },
     });
     expect(outcome.sessions.map(({ outcome: { outcomeKind } }) => outcomeKind)).toEqual(["pending", "pending"]);
     expect(readFileSync(join(out, "LIESMICH.html"), "utf8")).toBe(readmeHtml);
@@ -199,7 +199,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
         webContents: openExportWindow(setWindow).webContents,
         sessionId: sessionIds[0]!,
         targetExportFolder: linkedOut,
-        options: { settings: SETTINGS },
+        sessionExportOptions: { exportSettings: SETTINGS },
       });
       // Then: the file the app writes into is still the one in the folder
       expect(outcome).toMatchObject({ outcomeKind: "written" });
@@ -209,7 +209,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
     it("refuses an export of all sessions that would replace the open project file", async () => {
       // When
       const outcome = await runProjectExport(openedStore, openExportWindow(setWindow).webContents, linkedOut, {
-        settings: SETTINGS,
+        exportSettings: SETTINGS,
         sessionIds,
       });
       // Then
@@ -233,7 +233,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
     // And: with metadata of its own the export stops before it changes anything
     expect((await exportAll()).exportFolderError).toMatchObject({
       code: "main/project-export.foreignReadme",
-      params: { name: "ro-crate-metadata.json" },
+      errorParams: { name: "ro-crate-metadata.json" },
     });
     expect(getTopFiles()).toEqual(TOP_FILES);
   });
@@ -245,7 +245,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
         mkdirSync(join(out, "LIESMICH.html", "eigenes"), { recursive: true });
     });
     // When
-    const outcome = await runProjectExport(store, webContents, out, { settings: SETTINGS, sessionIds });
+    const outcome = await runProjectExport(store, webContents, out, { exportSettings: SETTINGS, sessionIds });
     // Then
     expect(outcome.sessions.map(({ outcome: { outcomeKind } }) => outcomeKind)).toEqual(["written", "written"]);
     expect(outcome).toMatchObject({ isComplete: false, files: [] });
@@ -259,7 +259,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
       if (exportRun?.projectSessions?.[0]?.outcome.outcomeKind === "written") abortExport();
     });
     // When
-    const result = await runProjectExport(store, webContents, out, { settings: SETTINGS, sessionIds });
+    const result = await runProjectExport(store, webContents, out, { exportSettings: SETTINGS, sessionIds });
     // Then
     expect(result).toMatchObject({ isComplete: false });
     expect(result.sessions.map(({ outcome: { outcomeKind } }) => outcomeKind)).toEqual(["written", "pending"]);
@@ -303,7 +303,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
           getSessionExportOverview(store, exportRun.sessionId).sessionExportFolder?.parentFolder,
         );
     });
-    const { sessions } = await runProjectExport(store, webContents, out, { settings: SETTINGS, sessionIds });
+    const { sessions } = await runProjectExport(store, webContents, out, { exportSettings: SETTINGS, sessionIds });
     // Then: the room named the export folder all the time
     expect([...parentFoldersWhileRunning]).toEqual([out]);
     expect(sessions.map(({ outcome: { outcomeKind } }) => outcomeKind).toSorted()).toEqual(["failed", "written"]);

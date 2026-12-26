@@ -5,7 +5,7 @@
  * `timeline-diary.tsx` and the tests of the task “Tagebuch”. All made up.
  */
 import type { DiaryEntryView, ScanPageView, SessionView } from "../../shared/api.ts";
-import { VIEW } from "./fixtures.ts";
+import { SESSION_VIEW } from "./fixtures.ts";
 import { getSessionPlainDateTimeMs } from "./material-fixture.ts";
 
 /** The scan with one page, an image. */
@@ -16,7 +16,7 @@ export const PDF_SCAN_ID = "t2";
 /** What every entry of the fixture has in common: nothing typed up, no context details, nothing confirmed. */
 const DIARY_ENTRY_BASE = {
   lookbackMinutes: null,
-  mode: "scan",
+  diaryMode: "scan",
   shortText: "",
   fullText: "",
   role: "timeline",
@@ -218,8 +218,8 @@ const SCAN_FILE_NAMES: Record<string, string> = { [IMAGE_SCAN_ID]: "Tagebuch_S1.
  * The session with its field diary: two scans, six scan pages (three of them open), four entries on them, one after.
  */
 export const DIARY_VIEW: SessionView = {
-  ...VIEW,
-  sources: VIEW.sources.map((source) =>
+  ...SESSION_VIEW,
+  sources: SESSION_VIEW.sources.map((source) =>
     source.id in SCAN_FILE_NAMES
       ? { ...source, fileName: SCAN_FILE_NAMES[source.id]!, previewable: true, status: "ok", role: "timeline" }
       : source,

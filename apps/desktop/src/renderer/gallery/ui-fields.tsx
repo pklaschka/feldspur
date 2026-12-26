@@ -16,7 +16,7 @@ import {
   TextArea,
   TextInput,
 } from "../ui/index.ts";
-import { Column, Row, Stage } from "./stage/index.ts";
+import { Column, StageRow, Stage } from "./stage/index.ts";
 import type { GalleryState } from "./states.tsx";
 
 function TextFields() {
@@ -72,10 +72,10 @@ function Sliders() {
   const [zoom, setZoom] = useState(30);
   return (
     <Stage title="Regler">
-      <Row label="Slider: with an icon, plain">
+      <StageRow label="Slider: with an icon, plain">
         <Slider label="Zeitachse vergrößern" icon="zoom" min={0} max={100} step={1} value={zoom} onChange={setZoom} />
         <Slider label="Lautstärke" min={0} max={100} step={5} value={zoom} onChange={setZoom} />
-      </Row>
+      </StageRow>
     </Stage>
   );
 }
@@ -89,7 +89,7 @@ function CardChoices() {
       legend="Welche Uhrzeit gilt? (as cards)"
       value={cut}
       onChange={setCut}
-      options={[
+      choices={[
         {
           value: "realtime",
           label: "Dateiname: Beginn 10:24:12",
@@ -112,7 +112,7 @@ function Choices() {
   const [session, setSession] = useState("all");
   return (
     <Stage title="Kästchen und Auswahl">
-      <Row label="Filter chips: one chosen, wrapping in a narrow column" column>
+      <StageRow label="Filter chips: one chosen, wrapping in a narrow column" column>
         <Column width="narrow">
           <FilterChips
             label="Einsatz"
@@ -126,8 +126,8 @@ function Choices() {
             ]}
           />
         </Column>
-      </Row>
-      <Row label="Checkbox: on, off, always on, always off, not available" column>
+      </StageRow>
+      <StageRow label="Checkbox: on, off, always on, always off, not available" column>
         <Checkbox checked={viewer} onChange={setViewer}>
           Viewer
         </Checkbox>
@@ -143,12 +143,12 @@ function Choices() {
         <Checkbox checked={false} onChange={() => {}} disabled>
           Schnittliste für DaVinci Resolve
         </Checkbox>
-      </Row>
+      </StageRow>
       <RadioGroup
         legend="Schnitt des Montagevideos"
         value={cut}
         onChange={setCut}
-        options={[
+        choices={[
           { value: "realtime", label: "Echtzeit", description: "Das Video läuft so lang wie der Einsatz." },
           {
             value: "episodes",
@@ -170,7 +170,7 @@ function PlainTimeAndTags() {
   const [none, setNone] = useState<string[]>([]);
   return (
     <Stage title="Uhrzeit und Schlagworte">
-      <Row label="Time field: minutes, with seconds, not a time">
+      <StageRow label="Time field: minutes, with seconds, not a time">
         <Field label="Notiert um">
           <PlainTimeInput value={noted} onChange={setNoted} />
         </Field>
@@ -180,7 +180,7 @@ function PlainTimeAndTags() {
         <Field label="Uhr des Geräts" error="Diese Uhrzeit gibt es nicht.">
           <PlainTimeInput value={wrong} onChange={setWrong} />
         </Field>
-      </Row>
+      </StageRow>
       <Column width="narrow">
         <Field label="Schlagworte" hint="Enter oder Komma schließt ein Schlagwort ab.">
           <TagInput value={tags} onChange={setTags} />

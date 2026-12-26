@@ -37,8 +37,8 @@ export function ExportFileProgressMarkSign(props: {
       data-mark={exportFileProgressMark}
       className={styles.exportFileProgressMarkSign}
     >
-      {exportFileProgressMark === "inFolder" && <Icon name="check" />}
-      {exportFileProgressMark === "failedToWrite" && <Icon name="close" />}
+      {exportFileProgressMark === "inFolder" && <Icon iconName="check" />}
+      {exportFileProgressMark === "failedToWrite" && <Icon iconName="close" />}
     </span>
   );
 }

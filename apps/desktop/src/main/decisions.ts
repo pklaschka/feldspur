@@ -18,16 +18,22 @@ import {
 } from "@feldspur/core";
 import type { DecideInput, DecideManyInput } from "../shared/api.ts";
 import { getNowIso, toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
-import { defineErrors, type ErrorsOf, input, missing, state } from "@feldspur/core/errors";
+import {
+  defineErrors,
+  type ErrorsOf,
+  defineInputError,
+  defineMissingError,
+  defineStateError,
+} from "@feldspur/core/errors";
 import { formatKindHolds, getKindName, getKindVerb } from "./evidence-kind-text.ts";
 
 const E = defineErrors("main/decisions", {
-  diaryTimeFromNote: state(),
-  timeFromMainImage: state(),
-  notOnTimeline: state(),
-  placementChanged: state(),
-  evidenceNotOfSource: missing(),
-  noSources: input(),
+  diaryTimeFromNote: defineStateError(),
+  timeFromMainImage: defineStateError(),
+  notOnTimeline: defineStateError(),
+  placementChanged: defineStateError(),
+  evidenceNotOfSource: defineMissingError(),
+  noSources: defineInputError(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type DecisionsErrors = ErrorsOf<typeof E>;
@@ -175,7 +181,9 @@ export function decideMany(store: ProjectStore, input: DecideManyInput): Id {
     const source = store.getSource(sourceId);
     sessionId = source.sessionId;
     const placement = resolveTimeline(store.loadResolveInput(source.sessionId)).placements.get(sourceId);
-    const comparison = placement?.comparison.find((candidate) => candidate.kind === input.kind && candidate.enabled);
+    const comparison = placement?.comparison.find(
+      (candidate) => candidate.kind === input.evidenceKind && candidate.enabled,
+    );
     if (!placement || !comparison) continue;
     decidePlacement(store, {
       sourceId,

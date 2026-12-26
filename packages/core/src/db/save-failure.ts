@@ -10,7 +10,7 @@
  * Imports nothing that needs SQLite, so the UI can recognize the error (`findChangeNotSavedValues`). SQLite's errors are
  * recognized by their result code, as `checkProjectFile` does (`backup.ts`).
  */
-import { defineErrors, FeldspurError, outside, type ErrorsOf } from "../errors.ts";
+import { defineErrors, FeldspurError, defineOutsideError, type ErrorsOf } from "../errors.ts";
 
 /**
  * Why the storage refused a change, each with the SQLite result codes that say so (primary codes, which also cover
@@ -34,14 +34,14 @@ export type SaveFailure = keyof typeof SAVE_FAILURE_CODES;
 /** What the error `changeNotSaved` carries (a type, not an interface, so it counts as `ErrorParams`). */
 export type ChangeNotSavedValues = {
   /** Label of the step that was not saved, as the history names it (“Gerät umbenannt”). */
-  step: string;
+  stepLabel: string;
   /** Path of the project file. */
   path: string;
   failure: SaveFailure;
 };
 
 const E = defineErrors("core/db/save", {
-  changeNotSaved: outside<ChangeNotSavedValues>(),
+  changeNotSaved: defineOutsideError<ChangeNotSavedValues>(),
 });
 /** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
 export type SaveErrors = ErrorsOf<typeof E>;
@@ -72,7 +72,7 @@ export function findSaveFailure(error: unknown): SaveFailure | null {
 export function getStepError(thrown: unknown, step: string, path: string): unknown {
   if (thrown instanceof FeldspurError) return thrown;
   const failure = findSaveFailure(thrown);
-  return failure ? E.changeNotSaved({ step, path, failure }, { cause: thrown }) : thrown;
+  return failure ? E.changeNotSaved({ stepLabel: step, path, failure }, { cause: thrown }) : thrown;
 }
 
 /**
@@ -81,6 +81,6 @@ export function getStepError(thrown: unknown, step: string, path: string): unkno
  */
 export function findChangeNotSavedValues(error: unknown): ChangeNotSavedValues | null {
   if (!E.changeNotSaved.is(error)) return null;
-  const { step, path, failure } = error.params;
-  return { step: String(step), path: String(path), failure: failure as SaveFailure };
+  const { stepLabel, path, failure } = error.errorParams;
+  return { stepLabel: String(stepLabel), path: String(path), failure: failure as SaveFailure };
 }

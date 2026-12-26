@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 import type { SessionView, SourceView } from "../src/shared/api.ts";
-import { VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { createSourceView, getSessionPlainDateTimeMs } from "../src/renderer/gallery/material-fixture.ts";
 import {
   countDecidedDecisionPoints,
@@ -43,7 +43,7 @@ const createDecision = (at: string) => ({
 });
 
 const createView = (sources: SourceView[], more: Partial<SessionView> = {}): SessionView => ({
-  ...VIEW,
+  ...SESSION_VIEW,
   sources,
   ...more,
 });
@@ -55,7 +55,7 @@ describe("decision points of “Zu entscheiden”", () => {
   it("finds in the sample session the contradiction of V-03, the photo without a time and the photos that wait for their clock", () => {
     // Given: the photos of the unsynced camera lie uncertain, as the main process marks them
     const sessionView = createView(
-      VIEW.sources.map((source) =>
+      SESSION_VIEW.sources.map((source) =>
         source.deviceId === "camera" && source.startPlainDateTimeMs !== null ? { ...source, status: "check" } : source,
       ),
     );

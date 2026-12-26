@@ -49,7 +49,7 @@ describe("message after collecting", () => {
 
   it("counts only the newly added sources, devices without the diary, span and length as on the timeline", () => {
     expect(getScanTally(sources, new Set(["v", "a", "s"]))).toEqual({
-      kinds: { video: 1, audio: 1, diary: 1 },
+      fileCountByKind: { video: 1, audio: 1, diary: 1 },
       devices: 2,
       startPlainDateTimeMs: getPlainDateTimeMsAt("09:57"),
       endPlainDateTimeMs: getPlainDateTimeMsAt("13:42"),
@@ -59,7 +59,7 @@ describe("message after collecting", () => {
 
   it("is empty if nothing new was added", () => {
     expect(getScanTally(sources, new Set())).toEqual({
-      kinds: {},
+      fileCountByKind: {},
       devices: 0,
       startPlainDateTimeMs: null,
       endPlainDateTimeMs: null,

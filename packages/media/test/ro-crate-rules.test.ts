@@ -39,7 +39,7 @@ const createDescription = (patch: Partial<ExportDescription> = {}): ExportDescri
   presentPersons: [{ name: "Mara Beispiel", short: "MB" }],
   description: null,
   keywords: ["Markt"],
-  license: { name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" },
+  license: { licenseName: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" },
   access: null,
   partOf: "Seminar",
   session: {
@@ -61,12 +61,12 @@ const createDescription = (patch: Partial<ExportDescription> = {}): ExportDescri
 
 const createSession = (dayOfMonth: number): ProjectFolderSession => ({
   folder: `2026-09-${dayOfMonth}_Straßenfest`,
-  numbers: {
+  methodsNumbers: {
     title: "Straßenfest",
     date: `2026-09-${dayOfMonth}`,
     material: [],
-    output: {
-      lines: 1,
+    exportOutput: {
+      sessionTranscriptLineCount: 1,
       context: 0,
       durationMs: 60_000,
       montageModeLabel: "Echtzeit",
@@ -145,7 +145,7 @@ const GRAPHS = {
   "a session without license and people": () =>
     getSessionGraph({ license: null, creators: [], contributors: [], presentPersons: [] }),
   "a session with a license in own words": () =>
-    getSessionGraph({ license: { name: "Alle Rechte vorbehalten", url: null } }),
+    getSessionGraph({ license: { licenseName: "Alle Rechte vorbehalten", url: null } }),
   "all sessions, with one": () => getProjectGraph(),
   "all sessions, with two of the same montage ID and without details": () =>
     getProjectGraph({ sessions: [createSession(14), createSession(15)], dataset: {}, projectFile: undefined }),

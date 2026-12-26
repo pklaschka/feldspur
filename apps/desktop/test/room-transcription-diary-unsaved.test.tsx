@@ -170,7 +170,7 @@ describe("the form of a diary entry", () => {
         label: "Tagebucheintrag geändert",
         project: PROJECT,
         sessionView: DIARY_TRANSCRIPTION_VIEW,
-        target: null,
+        historyTarget: null,
       }),
     });
     await click(getModeButton("Nur Scan"));

@@ -19,7 +19,7 @@ let folder: string;
 let store: ProjectStore;
 beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), "feldspur-src-"));
-  store = ProjectStore.create(join(folder, "t.feldspur"), { name: "Test" });
+  store = ProjectStore.create(join(folder, "t.feldspur"), { projectName: "Test" });
 });
 afterEach(() => {
   store.close();
@@ -439,7 +439,7 @@ describe("treating an image as a diary page or a photo", () => {
     expect(() => setSourceKind(store, photo.id, "photo")).toThrow(
       expect.objectContaining({
         code: "main/page-images.hasDiaryEntries",
-        params: expect.objectContaining({ count: 1 }),
+        errorParams: expect.objectContaining({ count: 1 }),
       }),
     );
 

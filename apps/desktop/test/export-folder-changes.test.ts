@@ -86,7 +86,7 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
       webContents,
       sessionId,
       targetExportFolder,
-      options: { settings },
+      sessionExportOptions: { exportSettings: settings },
     });
     if (outcome.outcomeKind !== "written") throw new Error(`no export: ${JSON.stringify(outcome)}`);
     return outcome.folder;
@@ -100,7 +100,7 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
       webContents,
       sessionId,
       targetExportFolder: out,
-      options: { settings },
+      sessionExportOptions: { exportSettings: settings },
     });
     return outcome.outcomeKind === "failed" ? outcome.error : outcome;
   };
@@ -111,7 +111,7 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
     const openWorkExport = getExportStatus(store, sessionId);
     return {
       roomFolder: roomExport?.folder,
-      openWorkFolder: openWorkExport?.record.folder,
+      openWorkFolder: openWorkExport?.lastExport.folder,
       isStaleInRoom: roomExport && !isExportCurrent(roomExport),
       isStaleInOpenWork: openWorkExport && !isExportCurrent(openWorkExport),
       inOverview: getOverviewSessions(store)[0]!.exported,
@@ -221,7 +221,7 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
     // Then: it names the file, and the folder is as before
     expect(error).toMatchObject({
       code: "media/export.foreignFileInFolder",
-      params: { folderName: "2026-09-14_Wochenmarkt", fileName: "LIESMICH.html" },
+      errorParams: { folderName: "2026-09-14_Wochenmarkt", fileName: "LIESMICH.html" },
     });
     expect(readFolder(sessionExportFolder)).toEqual(filesBefore);
     // And: the main process knows which file to show
@@ -246,7 +246,7 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
     // Then: it names the file, nothing changed, and the main process knows which file to show
     expect(error).toMatchObject({
       code: "media/export.changedFileInFolder",
-      params: { folderName: "2026-09-14_Wochenmarkt", fileName: "2026-09-14_Wochenmarkt.docx" },
+      errorParams: { folderName: "2026-09-14_Wochenmarkt", fileName: "2026-09-14_Wochenmarkt.docx" },
     });
     expect(readFolder(sessionExportFolder)).toEqual(filesBefore);
     expect(store.getExportRecord(sessionId)).toEqual(recordBefore);
@@ -256,7 +256,8 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
     const { exportFolder: _exportFolder, ...settings } = getProjectExportDefaults(store);
     const exportAllSessions = async () => {
       const { webContents } = openExportWindow(setWindow);
-      return (await runProjectExport(store, webContents, out, { settings, sessionIds: [sessionId] })).sessions;
+      return (await runProjectExport(store, webContents, out, { exportSettings: settings, sessionIds: [sessionId] }))
+        .sessions;
     };
     expect(await exportAllSessions()).toMatchObject([{ outcome: { outcomeKind: "unchanged" } }]);
     store.updateSession(sessionId, { place: "Nordstadt" });
@@ -288,15 +289,15 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
       webContents,
       sessionId,
       targetExportFolder: out,
-      options: { settings: SETTINGS },
+      sessionExportOptions: { exportSettings: SETTINGS },
     });
     // Then: it goes through; before the first file the window was told the step and how many files are read
     expect(outcome).toMatchObject({ outcomeKind: "written", folder: sessionExportFolder });
     const stepsBeforeWriting = exportRuns.flatMap((exportRun) =>
       exportRun?.exportProgress && exportRun.exportProgress.exportFiles === null ? [exportRun.exportProgress] : [],
     );
-    expect(stepsBeforeWriting).toContainEqual(expect.objectContaining({ step: "checksumList", done: 0 }));
-    expect(stepsBeforeWriting.find(({ step }) => step === "checksumList")!.total).toBeGreaterThan(1);
+    expect(stepsBeforeWriting).toContainEqual(expect.objectContaining({ exportStep: "checksumList", done: 0 }));
+    expect(stepsBeforeWriting.find(({ exportStep }) => exportStep === "checksumList")!.total).toBeGreaterThan(1);
     expect(store.getExportRecord(sessionId)).toMatchObject({ isIncomplete: false });
   });
 
@@ -312,13 +313,16 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
         webContents,
         sessionId,
         targetExportFolder: out,
-        options: { settings },
+        sessionExportOptions: { exportSettings: settings },
       });
       expect(outcome.outcomeKind).toBe("cancelled");
     };
     const exportAllSessions = async (outcomeKind: "written" | "unchanged") => {
       const { webContents } = openExportWindow(setWindow);
-      const { sessions } = await runProjectExport(store, webContents, out, { settings, sessionIds: [sessionId] });
+      const { sessions } = await runProjectExport(store, webContents, out, {
+        exportSettings: settings,
+        sessionIds: [sessionId],
+      });
       expect(sessions).toMatchObject([{ outcome: { outcomeKind } }]);
     };
     // The whole way twice: the second round starts from a folder that has been through everything. Any file taken for
@@ -363,7 +367,7 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
     expect(await exportTo(out, chosenSettings)).toBe(sessionExportFolder);
     expect(await failToExport({ ...chosenSettings, roCrate: true })).toMatchObject({
       code: "media/export.foreignFileInFolder",
-      params: { fileName: "ro-crate-metadata.json" },
+      errorParams: { fileName: "ro-crate-metadata.json" },
     });
     expect(readFileSync(ownPath, "utf8")).toBe("my own");
   });
@@ -439,7 +443,10 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
     // And: “Alle Einsätze ausgeben” does write it, and then it is current everywhere
     const { exportFolder: _exportFolder, ...settings } = getProjectExportDefaults(store);
     const { webContents } = openExportWindow(setWindow);
-    const { sessions } = await runProjectExport(store, webContents, out, { settings, sessionIds: [sessionId] });
+    const { sessions } = await runProjectExport(store, webContents, out, {
+      exportSettings: settings,
+      sessionIds: [sessionId],
+    });
     expect(sessions).toMatchObject([{ outcome: { outcomeKind: "written" } }]);
     expect(getLastExports()).toMatchObject({
       isStaleInRoom: false,

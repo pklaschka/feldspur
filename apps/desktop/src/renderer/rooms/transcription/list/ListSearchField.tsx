@@ -35,7 +35,7 @@ export function ListSearchField() {
   };
   return (
     <div className={styles.listSearchField}>
-      <Icon name="search" className={styles.icon} />
+      <Icon iconName="search" className={styles.icon} />
       <TextInput
         type="search"
         className={styles.input}

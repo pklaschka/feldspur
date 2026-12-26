@@ -44,7 +44,7 @@ function SavingsWithoutMontageVideo(props: { montageVideoEstimate: SessionExport
 
 /** “Abschnitt 2 von 5 · Stelle im Einsatztag: 10:41 Uhr”: how far the rendering of the montage video is. */
 function MontagePositionText(props: { montagePosition: MontagePosition }) {
-  const { part: segmentNumber, parts: segmentCount, plainDateTimeMs } = props.montagePosition;
+  const { segmentNumber, segmentCount, plainDateTimeMs } = props.montagePosition;
   const plainTimeString = toPlainTimeString(plainDateTimeMs, { smallestUnit: "minute" });
   return (
     <Trans comment="Room “Ausgabe”, row of the montage video while it is rendered; {segmentNumber}, {segmentCount}: numbers; {plainTimeString}: time of day in the session (not now, not the remaining time) up to which the video is rendered, like 10:41">

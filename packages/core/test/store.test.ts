@@ -94,7 +94,7 @@ describe("Project file", () => {
   it("stores everything and reads it back the same after reopening", () => {
     // Given: a project with session, devices, sources, evidence, anchor and diary
     const file = join(folder, "test.feldspur");
-    const store = ProjectStore.create(file, { name: "Markt" });
+    const store = ProjectStore.create(file, { projectName: "Markt" });
     const { session, audio, video, page } = seed(store);
     // When: it is closed and reopened
     store.close();
@@ -123,7 +123,7 @@ describe("Project file", () => {
 
   it("forms episodes only on request and remembers the choice", () => {
     const file = join(folder, "episoden.feldspur");
-    const store = ProjectStore.create(file, { name: "x" });
+    const store = ProjectStore.create(file, { projectName: "x" });
     const session = store.addSession({ title: "Markt", date: "2026-09-14" });
     // Then: a new session forms no episodes
     expect(session.episodes).toBe(false);
@@ -208,7 +208,7 @@ describe("Project file", () => {
   });
 
   it("removes a source with evidence, anchors, frames and empty device", () => {
-    const store = ProjectStore.create(join(folder, "del.feldspur"), { name: "x" });
+    const store = ProjectStore.create(join(folder, "del.feldspur"), { projectName: "x" });
     const { session, cam, video, page, audio } = seed(store);
     // When: the camera's only video is removed, evidence, anchors and the empty camera disappear
     store.deleteSource(video.id);
@@ -356,7 +356,7 @@ describe("Project file", () => {
     it("leaves out an export whose stored state cannot be read, and keeps the others", () => {
       // Given: two exports, one of them with a fingerprint no version of Feldspur wrote
       const file = join(folder, "a.feldspur");
-      const store = ProjectStore.create(file, { name: "A" });
+      const store = ProjectStore.create(file, { projectName: "A" });
       const session = store.addSession({ title: "Testmarkt", date: "2026-09-14" });
       for (const [exportFolder, day] of [
         ["/A", 16],
@@ -392,7 +392,7 @@ describe("Project file", () => {
 
   it("a new project does not overwrite an existing one", () => {
     const file = join(folder, "a.feldspur");
-    ProjectStore.create(file, { name: "A" }).close();
-    expect(() => ProjectStore.create(file, { name: "B" })).toThrow("core/db.projectExists");
+    ProjectStore.create(file, { projectName: "A" }).close();
+    expect(() => ProjectStore.create(file, { projectName: "B" })).toThrow("core/db.projectExists");
   });
 });

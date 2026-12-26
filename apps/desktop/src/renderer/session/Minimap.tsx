@@ -86,7 +86,7 @@ export function Minimap(props: MinimapProps) {
   return (
     <div className={styles.minimap}>
       <p className={styles.sessionTimes} title={onSeek && seekTitle}>
-        <Icon name="clock" />
+        <Icon iconName="clock" />
         <span data-visually-hidden>
           {t({
             comment:

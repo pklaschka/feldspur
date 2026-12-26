@@ -4,7 +4,7 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { Overview, ProjectExportOutcomeDialog, SessionDateRange, useProject } from "../../project/index.ts";
-import { Page } from "../Frame.tsx";
+import { AppPage } from "../Frame.tsx";
 import { PageHead } from "../PageHead.tsx";
 import { ProjectExportButton } from "../ProjectExportButton.tsx";
 import { ROOMS } from "../rooms.ts";
@@ -15,7 +15,7 @@ export function OverviewPage() {
   const { project } = useProject();
   if (!project) return null;
   return (
-    <Page
+    <AppPage
       label={t({ comment: "Name of the main area of the project overview", message: "Übersicht" })}
       header={
         <PageHead
@@ -27,6 +27,6 @@ export function OverviewPage() {
     >
       <Overview rooms={ROOMS.map((room) => ({ name: i18n._(room.label), workSummary: i18n._(room.workSummary) }))} />
       <ProjectExportOutcomeDialog />
-    </Page>
+    </AppPage>
   );
 }

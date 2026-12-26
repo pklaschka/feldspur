@@ -16,15 +16,15 @@ import {
   type ProjectStore,
   type Source,
 } from "@feldspur/core";
-import { defineErrors, type ErrorsOf, input, state } from "@feldspur/core/errors";
+import { defineErrors, type ErrorsOf, defineInputError, defineStateError } from "@feldspur/core/errors";
 import type { ScanPageLabelInput } from "../shared/api.ts";
 
 const E = defineErrors("main/scan-pages", {
-  notDiaryScan: state<{ label: string }>(),
-  scanPageIndex: input<{ scanPageIndex: number }>(),
-  diaryPageLabelTooLong: input<{ maxLength: number }>(),
-  rotationDegrees: input(),
-  scanPageCountUnknown: state<{ label: string }>(),
+  notDiaryScan: defineStateError<{ label: string }>(),
+  scanPageIndex: defineInputError<{ scanPageIndex: number }>(),
+  diaryPageLabelTooLong: defineInputError<{ maxLength: number }>(),
+  rotationDegrees: defineInputError(),
+  scanPageCountUnknown: defineStateError<{ label: string }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type ScanPagesErrors = ErrorsOf<typeof E>;

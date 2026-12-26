@@ -1,7 +1,7 @@
 /**
  * What the root route draws: the open route with what belongs to the whole window, and the two pages that stand in for
  * the app when it could not load or while the project is not there yet. Outside the frame the whole window is the main
- * region (`main`); inside it `Page` provides header and main region.
+ * region (`main`); inside it `AppPage` provides header and main region.
  */
 import { useLingui } from "@lingui/react/macro";
 import { Outlet } from "@tanstack/react-router";

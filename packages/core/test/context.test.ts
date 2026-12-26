@@ -40,7 +40,11 @@ describe("context: deliberately without time of day", () => {
     // Then: it stands as context, with the time of day it would otherwise have
     expect(timeline.placements.has("IMG_0231.jpg")).toBe(false);
     expect(timeline.context).toHaveLength(1);
-    expect(timeline.context[0]).toMatchObject({ key: "source:IMG_0231.jpg", sourceId: "IMG_0231.jpg", position: 1 });
+    expect(timeline.context[0]).toMatchObject({
+      key: "source:IMG_0231.jpg",
+      sourceId: "IMG_0231.jpg",
+      contextPosition: 1,
+    });
     expect(toOptionalPlainTimeString(timeline.context[0]!.wouldStartPlainDateTimeMs)).toBe(
       toOptionalPlainTimeString(
         resolveTimeline(createTestMarket()).placements.get("IMG_0231.jpg")!.startPlainDateTimeMs,
@@ -153,7 +157,7 @@ describe("context: deliberately without time of day", () => {
     // When: Feldspur computes the timeline
     const timeline = resolveTimeline(input);
     // Then: first the desired position, then diary, then photos, text last
-    expect(timeline.context.map((contextItem) => [contextItem.position, contextItem.key])).toEqual([
+    expect(timeline.context.map((contextItem) => [contextItem.contextPosition, contextItem.key])).toEqual([
       [1, "source:IMG_0232.jpg"],
       [2, "entry:karte"],
       [3, "source:IMG_0231.jpg"],

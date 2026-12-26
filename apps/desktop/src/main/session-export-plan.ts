@@ -19,7 +19,7 @@ import { getExpectedOriginalStates } from "./originals.ts";
 /** What the next export of a session does. */
 export interface SessionExportPlan {
   /** The settings as they determine the result of this session (`getExportSettings`). */
-  settings: ExportSettings;
+  exportSettings: ExportSettings;
   sessionTranscript: SessionTranscript;
   /** The session's folder in the export folder; null while no export folder is chosen. */
   sessionExportFolder: string | null;
@@ -47,7 +47,7 @@ export function planSessionExport(
       ? null
       : getSessionExportFolder(store, sessionId, targetExportFolder, getBaseName(store, sessionTranscript));
   const plannedExportFiles = planExportFiles(store, sessionId, {
-    settings,
+    exportSettings: settings,
     lastExport:
       targetExportFolder === null || sessionExportFolder === null
         ? null
@@ -57,10 +57,10 @@ export function planSessionExport(
           }),
     sessionExportFolder,
     sessionTranscript,
-    originalStates: getExpectedOriginalStates(sessionTranscript.input.sources),
+    originalStates: getExpectedOriginalStates(sessionTranscript.timelineInput.sources),
   });
   return {
-    settings,
+    exportSettings: settings,
     sessionTranscript,
     sessionExportFolder,
     plannedExportFiles,

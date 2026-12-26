@@ -5,7 +5,7 @@
  */
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import {
@@ -15,7 +15,7 @@ import {
 } from "../src/renderer/rooms/material/fileTasks.ts";
 import { click, closeApps, fire, openApp, press, settle, settleAfter, type } from "./shell-app.tsx";
 
-const sessionView = VIEW;
+const sessionView = SESSION_VIEW;
 const ROOM = `/session/${SESSION_ID}/material`;
 const getSources = (...ids: string[]) => getChosenSources(sessionView, ids);
 

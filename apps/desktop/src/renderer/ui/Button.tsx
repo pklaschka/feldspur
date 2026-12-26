@@ -74,9 +74,9 @@ export function Button(props: ButtonProps) {
         {...rest}
         className={cx(styles.button, VARIANTS[variant ?? "default"], SIZES[size ?? "md"], className)}
       >
-        {icon && <Icon name={icon} />}
+        {icon && <Icon iconName={icon} />}
         {children}
-        {iconEnd && <Icon name={iconEnd} />}
+        {iconEnd && <Icon iconName={iconEnd} />}
       </button>
       {tooltip && (
         <Tooltip id={tooltipId} describes>
@@ -122,7 +122,7 @@ export function IconButton(props: IconButtonProps) {
         {...rest}
         className={cx(styles.button, VARIANTS[variant ?? "ghost"], SIZES[size ?? "md"], styles.square, className)}
       >
-        <Icon name={icon} />
+        <Icon iconName={icon} />
       </button>
       {popup}
       <Tooltip id={tooltipId}>

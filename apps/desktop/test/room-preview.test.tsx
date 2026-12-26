@@ -345,7 +345,7 @@ describe("room “Vorschau”: the embedded viewer", () => {
     // And: the tooltips of the controls that are commands, with their keys
     expect(loadMessage.tooltipByViewerAction.showPreviousLine).toEqual({
       text: "Zur vorigen Zeile (↑)",
-      parts: ["Zur vorigen Zeile ", ["↑"]],
+      tooltipParts: ["Zur vorigen Zeile ", ["↑"]],
     });
     expect(loadMessage.tooltipByViewerAction.soloTrack?.text).toBe("Solo: nur diese Spur hören (S)");
   });
@@ -488,7 +488,7 @@ describe("room “Vorschau”: the embedded viewer", () => {
           ? {
               ...source,
               volume: {
-                setting: { mode: "manual", manualGainDb, isCompressed: false },
+                volumeSetting: { volumeMode: "manual", manualGainDb, isCompressed: false },
                 volumeLevelDb: null,
                 isVolumeLevelMeasured: false,
                 appliedGainDb: manualGainDb,
@@ -505,7 +505,7 @@ describe("room “Vorschau”: the embedded viewer", () => {
           label: "Lautstärke geändert",
           project: PROJECT,
           sessionView: createViewWithGain(6),
-          target: null,
+          historyTarget: null,
         }),
       },
       createViewWithGain(12),

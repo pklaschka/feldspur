@@ -30,10 +30,10 @@ import { computeEnvelope, detectIdle, packEnvelope, unpackEnvelope, type Envelop
 import { isRecordingWithSound } from "./probe.ts";
 import { proposeAnchors, type AnchorProposal } from "./sync.ts";
 import { getNowIso } from "@feldspur/core/time";
-import { defineErrors, type ErrorsOf, type FeldspurError, outside } from "@feldspur/core/errors";
+import { defineErrors, type ErrorsOf, type FeldspurError, defineOutsideError } from "@feldspur/core/errors";
 
 const E = defineErrors("media/analyze", {
-  sourceUnreadable: outside<{ fileName: string }>(),
+  sourceUnreadable: defineOutsideError<{ fileName: string }>(),
 });
 /** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
 export type AnalyzeErrors = ErrorsOf<typeof E>;
@@ -156,9 +156,9 @@ export async function analyzeSession(
 export function getSessionEpisodes(
   store: ProjectStore,
   sessionId: Id,
-  known: { input?: ResolveInput; resolvedTimeline?: ResolveResult; analyses?: AudioAnalysis[] } = {},
+  known: { timelineInput?: ResolveInput; resolvedTimeline?: ResolveResult; analyses?: AudioAnalysis[] } = {},
 ): EpisodeResult {
-  const input = known.input ?? store.loadResolveInput(sessionId);
+  const input = known.timelineInput ?? store.loadResolveInput(sessionId);
   const resolvedTimeline = known.resolvedTimeline ?? resolveTimeline(input);
   const analyses = known.analyses ?? store.listAudioAnalyses(sessionId);
   const idle = new Map<Id, MediaRange[]>(analyses.map((analysis) => [analysis.sourceId, analysis.idle]));
@@ -180,7 +180,7 @@ export interface MontageEpisodes {
 export function getMontageEpisodes(
   store: ProjectStore,
   sessionId: Id,
-  known: { input: ResolveInput; resolvedTimeline: ResolveResult; analyses: AudioAnalysis[] },
+  known: { timelineInput: ResolveInput; resolvedTimeline: ResolveResult; analyses: AudioAnalysis[] },
 ): MontageEpisodes {
   const episodeResult = getSessionEpisodes(store, sessionId, known);
   if (episodeResult.episodes.length) return { episodeResult, hasOnlyPauses: false };
@@ -241,7 +241,7 @@ export async function measureMissingVolumeLevels(
   const unmeasuredSources = store
     .listSources(sessionId)
     .filter(isRecordingWithSound)
-    .filter((source) => formsEpisodes || getVolumeSetting(source).mode === "auto")
+    .filter((source) => formsEpisodes || getVolumeSetting(source).volumeMode === "auto")
     .filter((source) => !volumeLevelDbBySourceId.has(source.id));
   const errors: FeldspurError[] = [];
   for (const [index, source] of unmeasuredSources.entries()) {
@@ -278,7 +278,7 @@ export async function getSessionAppliedVolumes(
     const unmeasuredSources = sources.filter(
       (source) =>
         isRecordingWithSound(source) &&
-        getVolumeSetting(source).mode === "auto" &&
+        getVolumeSetting(source).volumeMode === "auto" &&
         !volumeLevelDbBySourceId.has(source.id),
     );
     for (const [index, source] of unmeasuredSources.entries()) {

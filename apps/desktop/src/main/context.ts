@@ -24,15 +24,15 @@ import {
 } from "@feldspur/core";
 import type { ContextDetails } from "../shared/api.ts";
 import { releaseMarginNotes } from "./margin-notes.ts";
-import { createBugError, defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
+import { createBugError, defineErrors, type ErrorsOf, defineStateError } from "@feldspur/core/errors";
 
 const E = defineErrors("main/context", {
-  avNotContext: state(),
-  textStaysContext: state(),
-  notDiaryScan: state(),
-  diaryScanHasDiaryEntriesWithTime: state(),
-  notContextNow: state(),
-  otherSession: state(),
+  avNotContext: defineStateError(),
+  textStaysContext: defineStateError(),
+  notDiaryScan: defineStateError(),
+  diaryScanHasDiaryEntriesWithTime: defineStateError(),
+  notContextNow: defineStateError(),
+  otherSession: defineStateError(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type ContextErrors = ErrorsOf<typeof E>;

@@ -92,7 +92,9 @@ ${formatLanesHeaderHtml(isApp)}
 
 /** What the marks of the timeline mean. */
 function formatTimelineLegendHtml(sessionTranscript: SessionTranscript, isApp: boolean): string {
-  const hasDiaryEntryReferredRanges = sessionTranscript.entries.some((entry) => entry.referredRangeMontageMs);
+  const hasDiaryEntryReferredRanges = sessionTranscript.sessionTranscriptEntries.some(
+    (entry) => entry.referredRangeMontageMs,
+  );
   // The app explains the word where one sets the episodes; the file stands alone.
   const gapLabel = !isApp && sessionTranscript.episodes ? "Zwischenzeit (Zeit zwischen den Episoden)" : "Zwischenzeit";
   return `    <div class="timeline-legend"><span><i class="legend-photo"></i>Foto</span><span><i class="legend-diary"></i>Tagebuch</span><span id="hit-legend" hidden><i class="legend-hit"></i>Treffer</span><span><i class="legend-gap"></i>${gapLabel}</span>${hasDiaryEntryReferredRanges ? '<span><i class="legend-diary-entry-referred-range"></i>Zeit, auf die sich ein Tagebucheintrag bezieht</span>' : ""}${isApp ? `<span class="legend-mix">${MIX_STATE_HTML}</span>` : ""}</div>`;

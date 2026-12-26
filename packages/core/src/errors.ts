@@ -3,9 +3,9 @@
  *
  * An error carries two separate things:
  *
- * - For people using the app: a fixed code (`code`) and its values (`params`). The UI looks up the sentence someone
- *   reads under the code in its catalog (`apps/desktop/src/renderer/errors/`), in the UI language. The error itself
- *   holds no sentence for people using the app.
+ * - For people using the app: a fixed code (`code`) and its values (`errorParams`). The UI looks up the sentence
+ *   someone reads under the code in its catalog (`apps/desktop/src/renderer/errors/`), in the UI language. The error
+ *   itself holds no sentence for people using the app.
  * - For development: `message` (code, values, an addition if needed), `origin` (the module that registered the error),
  *   `cause` and the stack. That goes into the log and into the “Einzelheiten” (details) of the message.
  *
@@ -13,8 +13,8 @@
  *
  * ```ts
  * const E = defineErrors("main/session", {
- *   titleEmpty: input(),
- *   dateFormat: input<{ given: string }>(),
+ *   titleEmpty: defineInputError(),
+ *   dateFormat: defineInputError<{ given: string }>(),
  * });
  * throw E.dateFormat({ given: patch.date });
  * ```
@@ -73,7 +73,7 @@ export interface WireError {
   code: string;
   origin: string;
   kind: ErrorKind;
-  params: ErrorParams;
+  errorParams: ErrorParams;
   /** Text for development. */
   message: string;
   stack?: string | undefined;
@@ -89,7 +89,7 @@ interface FeldspurErrorInit {
   code: string;
   origin: string;
   kind: ErrorKind;
-  params?: ErrorParams | undefined;
+  errorParams?: ErrorParams | undefined;
   /** Addition for development, after code and values. */
   detail?: string | undefined;
   cause?: unknown;
@@ -105,7 +105,7 @@ export class FeldspurError extends Error {
   /** Module that registered the error, such as `core/db` or `main/session`. */
   readonly origin: string;
   readonly kind: ErrorKind;
-  readonly params: ErrorParams;
+  readonly errorParams: ErrorParams;
   /** Addition for development, such as the first lines of ffmpeg's error output. */
   readonly detail: string | undefined;
   /** IPC channel, if the error came from the main process. */
@@ -123,7 +123,7 @@ export class FeldspurError extends Error {
     this.code = init.code;
     this.origin = init.origin;
     this.kind = init.kind;
-    this.params = init.params ?? {};
+    this.errorParams = init.errorParams ?? {};
     this.detail = init.detail;
     this.channel = init.channel;
     this.errors = init.errors ?? [];
@@ -137,7 +137,7 @@ export class FeldspurError extends Error {
 }
 
 function formatDevMessage(init: FeldspurErrorInit): string {
-  const params = init.params && Object.keys(init.params).length ? ` ${JSON.stringify(init.params)}` : "";
+  const params = init.errorParams && Object.keys(init.errorParams).length ? ` ${JSON.stringify(init.errorParams)}` : "";
   const errors = init.errors?.length ? ` [${init.errors.length} Einzelfehler]` : "";
   return `${init.code}${params}${errors}${init.detail ? `: ${init.detail}` : ""}`;
 }
@@ -212,7 +212,7 @@ export interface ThrowOptions {
 export interface ErrorDef<P extends ErrorParams = ErrorParams> {
   readonly kind: ErrorKind;
   /** Carries only the type of the values; empty at runtime. */
-  readonly params?: P;
+  readonly errorParams?: P;
 }
 
 const defineError =
@@ -220,15 +220,15 @@ const defineError =
   <P extends ErrorParams = {}>(): ErrorDef<P> => ({ kind });
 
 /** An input does not fit. */
-export const input = defineError("input");
+export const defineInputError = defineError("input");
 /** The action does not fit the state. */
-export const state = defineError("state");
+export const defineStateError = defineError("state");
 /** Something else is running right now. */
-export const busy = defineError("busy");
+export const defineBusyError = defineError("busy");
 /** Something is not (or no longer) there. */
-export const missing = defineError("missing");
+export const defineMissingError = defineError("missing");
 /** The environment does not cooperate. */
-export const outside = defineError("outside");
+export const defineOutsideError = defineError("outside");
 
 /** A registered error: calling it creates it, `code` names the code, `is` recognizes it. */
 export interface ErrorFactory<C extends string, P extends ErrorParams> {
@@ -260,7 +260,7 @@ export function defineErrors<const O extends string, const D extends Record<stri
         code,
         origin,
         kind,
-        params,
+        errorParams: params,
         detail: options?.detail,
         cause: options?.cause,
         errors: options?.errors?.map((nestedError) => toFeldspurError(nestedError, origin)),
@@ -305,7 +305,7 @@ export function toWire(error: FeldspurError, channel?: string): WireError {
     code: error.code,
     origin: error.origin,
     kind: error.kind,
-    params: error.params,
+    errorParams: error.errorParams,
     message: error.message,
     stack: error.stack,
     cause: error.causeChain,
@@ -320,7 +320,7 @@ export function restoreFromWire(wireError: WireError): FeldspurError {
     code: wireError.code,
     origin: wireError.origin,
     kind: wireError.kind,
-    params: wireError.params,
+    errorParams: wireError.errorParams,
     channel: wireError.channel,
     errors: wireError.errors?.map(restoreFromWire),
   });

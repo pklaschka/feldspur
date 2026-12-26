@@ -112,12 +112,12 @@ export function getShortLine(
   }
   const source =
     origin && origin.kind !== "episode"
-      ? sessionTranscript.input.sources.find(({ id }) => id === origin.id)
+      ? sessionTranscript.timelineInput.sources.find(({ id }) => id === origin.id)
       : undefined;
   if (!source || (source.kind !== "audio" && source.kind !== "video" && source.kind !== "photo")) return null;
   const shortLabel = { text: source.label, kind: source.kind };
   if (entry.kind === "line") {
-    const deviceLabel = sessionTranscript.input.devices.find((device) => device.id === source.deviceId)?.label;
+    const deviceLabel = sessionTranscript.timelineInput.devices.find((device) => device.id === source.deviceId)?.label;
     return {
       shortLabel,
       title: "",

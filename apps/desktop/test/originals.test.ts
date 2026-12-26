@@ -21,7 +21,7 @@ let folder: string;
 let store: ProjectStore;
 beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), "feldspur-orig-"));
-  store = ProjectStore.create(join(folder, "t.feldspur"), { name: "Test" });
+  store = ProjectStore.create(join(folder, "t.feldspur"), { projectName: "Test" });
 });
 afterEach(() => {
   store.close();
@@ -92,7 +92,7 @@ describe("relinking originals", () => {
     // When: it is chosen individually or via search, the app rejects it and the audio stays open
     await expect(relinkFile(store, audio.id, join(folder, "fremd", "ZOOM0001.WAV"))).rejects.toMatchObject({
       code: "main/originals.notTheOriginal",
-      params: { label: audio.label, reason: "checksum", code: "" },
+      errorParams: { label: audio.label, reason: "checksum", code: "" },
     });
     const searchResult = await searchOriginals(store, session.id, join(folder, "fremd"));
     expect(searchResult.relinked).toEqual([]);

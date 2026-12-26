@@ -15,6 +15,7 @@ export interface SliderProps {
   min: number;
   max: number;
   /** Smallest change; the arrow keys move by it. */
+  // generic: like `min` and `max` the attribute of `<input type="range">` it is handed to.
   step: number;
   /**
    * The value. Leave it out for a slider whose value changes many times per second from outside React (the zoom while
@@ -35,7 +36,7 @@ export interface SliderProps {
 export function Slider({ ref, ...props }: SliderProps) {
   return (
     <label className={cx(styles.slider, props.className)}>
-      {props.icon && <Icon name={props.icon} />}
+      {props.icon && <Icon iconName={props.icon} />}
       <input
         type="range"
         ref={ref}

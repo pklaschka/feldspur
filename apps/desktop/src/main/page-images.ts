@@ -9,7 +9,7 @@
  */
 import type { Device, EvidenceKind, ProjectStore, Source } from "@feldspur/core";
 import { guessDevice, getEvidenceFromExif, getEvidenceFromFilename, type ImageExif } from "@feldspur/media";
-import { defineErrors, type ErrorsOf, input, state } from "@feldspur/core/errors";
+import { defineErrors, type ErrorsOf, defineInputError, defineStateError } from "@feldspur/core/errors";
 import { IMAGE_KINDS, type ImageKind } from "../shared/api.ts";
 import { getSessionOfSources } from "./sources.ts";
 
@@ -17,16 +17,16 @@ import { getSessionOfSources } from "./sources.ts";
 const isImage = (source: Source) => Object.hasOwn(IMAGE_KINDS, source.kind);
 
 const E = defineErrors("main/page-images", {
-  mainImageOfSelf: input(),
-  imagesOtherSessions: state(),
-  onlyImagesJoin: state(),
-  onlyImagesSwitch: state(),
-  kindFromMainImage: state(),
-  hasDiaryEntries: state<{ label: string; count: number }>(),
-  framedImageAsFurtherImage: state<{ label: string; count: number }>(),
-  framedPhotoInStack: state<{ label: string; count: number }>(),
-  onlyPhotosStack: state(),
-  mainImageHasOwnTime: state<{ label: string }>(),
+  mainImageOfSelf: defineInputError(),
+  imagesOtherSessions: defineStateError(),
+  onlyImagesJoin: defineStateError(),
+  onlyImagesSwitch: defineStateError(),
+  kindFromMainImage: defineStateError(),
+  hasDiaryEntries: defineStateError<{ label: string; count: number }>(),
+  framedImageAsFurtherImage: defineStateError<{ label: string; count: number }>(),
+  framedPhotoInStack: defineStateError<{ label: string; count: number }>(),
+  onlyPhotosStack: defineStateError(),
+  mainImageHasOwnTime: defineStateError<{ label: string }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type PageImagesErrors = ErrorsOf<typeof E>;

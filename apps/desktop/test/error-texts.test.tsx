@@ -67,7 +67,7 @@ const createFailure = (code: string, kind: ErrorKind, params: Record<string, str
     code,
     origin: code.split(".")[0]!,
     kind,
-    params,
+    errorParams: params,
     message: `${code} roh`,
     channel: "session:update",
   });
@@ -165,7 +165,7 @@ describe("details for development", () => {
           code: "main/state.cannotOpen",
           origin: "main/state",
           kind: "outside",
-          params: { file: "Zoo.feldspur", problem: "empty" },
+          errorParams: { file: "Zoo.feldspur", problem: "empty" },
           cause: new Error("ffmpeg exited with 1", { cause: disk }),
         }),
       ),
@@ -181,14 +181,14 @@ describe("Aggregate errors", () => {
       code: "main/ipc/sessions.filesSkipped",
       origin: "main/ipc/sessions",
       kind: "outside",
-      params: { count: 2, total: 40 },
+      errorParams: { count: 2, total: 40 },
       message: "main/ipc/sessions.filesSkipped roh",
       errors: [
         {
           code: "media/import.fileUnreadable",
           origin: "media/import",
           kind: "outside",
-          params: { fileName: "ZOOM0007.WAV" },
+          errorParams: { fileName: "ZOOM0007.WAV" },
           message: "media/import.fileUnreadable roh",
           cause: { name: "Error", message: "EACCES: permission denied", code: "EACCES" },
         },
@@ -196,7 +196,7 @@ describe("Aggregate errors", () => {
           code: "media/import.folderUnreadable",
           origin: "media/import",
           kind: "outside",
-          params: { folderName: "Kamera 2" },
+          errorParams: { folderName: "Kamera 2" },
           message: "media/import.folderUnreadable roh",
         },
       ],
@@ -205,7 +205,7 @@ describe("Aggregate errors", () => {
   it("names how many out of how many, and each individual error with its own sentence", () => {
     const shown = getShownError(createCollectedError(), i18n);
     expect(shown.title).toBe("2 von 40 Dateien ließen sich nicht einsammeln.");
-    expect(shown.parts.map((part) => part.title)).toEqual([
+    expect(shown.individualErrors.map((part) => part.title)).toEqual([
       "ZOOM0007.WAV: Die Datei ließ sich nicht lesen.",
       "Kamera 2: Der Ordner ließ sich nicht öffnen.",
     ]);
@@ -214,7 +214,7 @@ describe("Aggregate errors", () => {
   });
 
   it("counts correctly in the singular and in English", () => {
-    const one = restoreFromWire({ ...toWire(createCollectedError()), params: { count: 1, total: 3 } });
+    const one = restoreFromWire({ ...toWire(createCollectedError()), errorParams: { count: 1, total: 3 } });
     expect(getShownError(one, i18n).title).toBe("Eine von 3 Dateien ließ sich nicht einsammeln.");
     setLocale("en");
     expect(getShownError(one, i18n).title).toBe("One of 3 files could not be collected.");
@@ -257,7 +257,7 @@ describe("bridge", () => {
       code: "main/state.noProject",
       origin: "main/state",
       kind: "state" as const,
-      params: {},
+      errorParams: {},
       message: "main/state.noProject",
     };
     const api = addErrorRevival(

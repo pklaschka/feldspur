@@ -26,7 +26,7 @@ export function ScanSpreadSideSwitch({ shownSide, onShownSideChange }: ScanSprea
       })}
       value={shownSide}
       onChange={onShownSideChange}
-      options={(Object.keys(SCAN_SPREAD_SIDES) as ScanSpreadSide[]).map((side) => ({
+      choices={(Object.keys(SCAN_SPREAD_SIDES) as ScanSpreadSide[]).map((side) => ({
         value: side,
         label: t(SCAN_SPREAD_SIDES[side].label),
       }))}

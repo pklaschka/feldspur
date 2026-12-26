@@ -134,7 +134,7 @@ describe("backups", () => {
       code: "main/ipc/backups.copyPathTaken",
       origin: "main/ipc/backups",
       kind: "input",
-      params: { path: "/Anderswo/Zoo alt.feldspur" },
+      errorParams: { path: "/Anderswo/Zoo alt.feldspur" },
     });
     const openBackupCopy = vi.fn(() => Promise.reject(copyPathTaken));
     await openPage({ chooseBackupCopyPath, openBackupCopy });
@@ -203,7 +203,7 @@ describe("backups", () => {
           code: "main/backup.autoBackupFailed",
           origin: "main/backup",
           kind: "outside" as const,
-          params: {},
+          errorParams: {},
           message: "x",
         },
       }),
@@ -319,7 +319,7 @@ describe("change log", () => {
     const getPage = (from: number) =>
       Array.from({ length: 50 }, (_, index) => ({
         ...CHANGE_LOG[0]!,
-        step: from - index,
+        stepNumber: from - index,
         label: `Schritt ${from - index}`,
       }));
     const changeLog = vi.fn(async (opts: { before?: number }) => (opts.before ? CHANGE_LOG : getPage(300)));

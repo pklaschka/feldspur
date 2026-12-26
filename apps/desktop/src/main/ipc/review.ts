@@ -57,10 +57,10 @@ import { requireStore } from "../state.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
 import { registerRecordingTranscriptIpc } from "./recording-transcript.ts";
 import { handleUndoableChange, handleSessionChange } from "./undoable.ts";
-import { defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
+import { defineErrors, type ErrorsOf, defineStateError } from "@feldspur/core/errors";
 
 const E = defineErrors("main/ipc/review", {
-  noSoundTrack: state<{ label: string }>(),
+  noSoundTrack: defineStateError<{ label: string }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type ReviewIpcErrors = ErrorsOf<typeof E>;

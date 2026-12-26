@@ -22,7 +22,7 @@ let now: number;
 let auto: AutoBackup;
 beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), "feldspur-auto-"));
-  store = ProjectStore.create(join(folder, "t.feldspur"), { name: "Test" });
+  store = ProjectStore.create(join(folder, "t.feldspur"), { projectName: "Test" });
   now = new Date(2026, 10, 18, 9, 0, 0).getTime();
   auto = new AutoBackup(() => now);
 });

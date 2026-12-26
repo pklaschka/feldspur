@@ -305,7 +305,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     // What is searched for: as typed, and as `toSearchableText` folds it.
     searchText: "",
     query: "",
-    hits: [] as { entry: Entry; match: Range }[],
+    hits: [] as { transcriptEntry: Entry; match: Range }[],
     hitIndex: -1,
     // Device tracks switched to solo and mute (index in `lanes`).
     solo: new Set<number>(),
@@ -332,7 +332,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
 
   // ───── Lines (already in the page as HTML) ─────
   interface Entry {
-    item: HTMLElement;
+    lineElement: HTMLElement;
     time: number;
     kind: string;
     /**
@@ -342,14 +342,14 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     bodies: { node: HTMLElement; text: string }[];
   }
   const entries: Entry[] = [...transcriptList.children].map((node) => {
-    const item = node as HTMLElement;
-    const bodyNodes = item.classList.contains("kind-episode")
+    const lineElement = node as HTMLElement;
+    const bodyNodes = lineElement.classList.contains("kind-episode")
       ? []
-      : [...item.querySelectorAll<HTMLElement>(".line-content > .body")];
+      : [...lineElement.querySelectorAll<HTMLElement>(".line-content > .body")];
     return {
-      item,
-      time: Number(item.dataset.m) / 1000,
-      kind: (/\bkind-(\w+)/.exec(item.className) ?? ["", ""])[1]!,
+      lineElement,
+      time: Number(lineElement.dataset.m) / 1000,
+      kind: (/\bkind-(\w+)/.exec(lineElement.className) ?? ["", ""])[1]!,
       bodies: bodyNodes.map((bodyNode) => ({ node: bodyNode, text: bodyNode.textContent ?? "" })),
     };
   });
@@ -358,7 +358,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   const GROUP_OF: Record<string, string> = { start: "tech", sync: "tech", card: "tech" };
   const isVisible = (entry: Entry) => !hiddenKinds.has(GROUP_OF[entry.kind] ?? entry.kind);
   entries.forEach((entry, entryIndex) =>
-    entry.item.addEventListener("click", (event) => {
+    entry.lineElement.addEventListener("click", (event) => {
       const selection = getSelection();
       if (
         (selection && !selection.isCollapsed) ||
@@ -637,13 +637,19 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     if (entry.kind !== "photo" && entry.kind !== "diary") continue;
     const tickMark = createElement("i", `tick ${entry.kind}`);
     tickMark.style.left = formatPercent(entry.time);
-    tickMark.title = `${entry.item.querySelector(".line-title")?.textContent?.replace(/:\s*$/, "") ?? ""} · ${toPlainTimeStringAt(entry.time, false)}${CLOCK_WORD}`;
+    tickMark.title = `${entry.lineElement.querySelector(".line-title")?.textContent?.replace(/:\s*$/, "") ?? ""} · ${toPlainTimeStringAt(entry.time, false)}${CLOCK_WORD}`;
     getElement("marks").append(tickMark);
   }
   const AUDIO_ICON_PATH = "M8 2.5a2 2 0 0 1 2 2v3.5a2 2 0 0 1-4 0V4.5a2 2 0 0 1 2-2ZM4 8a4 4 0 0 0 8 0M8 12v2.5";
   const VIDEO_ICON_PATH =
     "M3 5.5h7.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1ZM11.5 8.2 15 6v6l-3.5-2.2";
-  const waves: { path: Element; data: Uint8Array; step: number; startSeconds: number; durationSeconds: number }[] = [];
+  const waves: {
+    path: Element;
+    peaks: Uint8Array;
+    secondsPerPeak: number;
+    startSeconds: number;
+    durationSeconds: number;
+  }[] = [];
   // Device track the pointer came to last (index in `lanes`), −1 = none: the keys S and M apply to it. Once the focus
   // moves into a track, that one counts, until the pointer comes to a track again.
   let hoveredLaneIndex = -1;
@@ -716,8 +722,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
         svg.setAttribute("viewBox", `0 0 ${durationSeconds} 100`);
         waves.push({
           path: svg.firstElementChild!,
-          data,
-          step: clip.ws / 1000,
+          peaks: data,
+          secondsPerPeak: clip.ws / 1000,
           startSeconds,
           durationSeconds,
         });
@@ -780,7 +786,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     const viewLength = state.viewTo - state.viewFrom;
     for (const wave of waves) {
       // Bar width in seconds: bound to a fixed grid so nothing flickers when shifting.
-      const bar = Math.max(wave.step, (viewLength / state.trackWidth) * BAR_PX);
+      const bar = Math.max(wave.secondsPerPeak, (viewLength / state.trackWidth) * BAR_PX);
       const firstBar = Math.max(0, Math.floor((state.viewFrom - viewLength * 0.5 - wave.startSeconds) / bar));
       const endBar = Math.min(
         Math.ceil(wave.durationSeconds / bar),
@@ -788,14 +794,14 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       );
       let path = "";
       for (let barIndex = firstBar; barIndex < endBar; barIndex++) {
-        const fromIndex = Math.floor((barIndex * bar) / wave.step);
+        const fromIndex = Math.floor((barIndex * bar) / wave.secondsPerPeak);
         const toIndex = Math.min(
-          wave.data.length,
-          Math.max(fromIndex + 1, Math.floor(((barIndex + 1) * bar) / wave.step)),
+          wave.peaks.length,
+          Math.max(fromIndex + 1, Math.floor(((barIndex + 1) * bar) / wave.secondsPerPeak)),
         );
         let peak = 0;
         for (let waveIndex = fromIndex; waveIndex < toIndex; waveIndex++)
-          if (wave.data[waveIndex]! > peak) peak = wave.data[waveIndex]!;
+          if (wave.peaks[waveIndex]! > peak) peak = wave.peaks[waveIndex]!;
         const halfHeight = (0.05 + (peak / 255) * 0.95) * 46;
         path += `M${((barIndex + 0.5) * bar).toFixed(3)} ${(50 - halfHeight).toFixed(1)}V${(50 + halfHeight).toFixed(1)}`;
       }
@@ -1091,9 +1097,9 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     getElement("sheet").dataset.follows = String(isFollowing);
     getElement("follow").setAttribute("aria-checked", String(isFollowing));
     const anchor = topLine
-      ? entries.find((entry) => entry.time >= topLine.positionSeconds - 0.0005 && isVisible(entry))?.item
+      ? entries.find((entry) => entry.time >= topLine.positionSeconds - 0.0005 && isVisible(entry))?.lineElement
       : undefined;
-    const current = state.currentIndex >= 0 ? entries[state.currentIndex]!.item : undefined;
+    const current = state.currentIndex >= 0 ? entries[state.currentIndex]!.lineElement : undefined;
     const item = anchor ?? (isFollowing ? current : undefined);
     if (!item) return updateBackButton();
     scroller.style.visibility = "hidden";
@@ -1168,9 +1174,9 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     )
       current = chosenLineIndex;
     if (current !== state.currentIndex) {
-      if (state.currentIndex >= 0) entries[state.currentIndex]?.item.removeAttribute("aria-current");
+      if (state.currentIndex >= 0) entries[state.currentIndex]?.lineElement.removeAttribute("aria-current");
       state.currentIndex = current;
-      if (current >= 0) entries[current]!.item.setAttribute("aria-current", "true");
+      if (current >= 0) entries[current]!.lineElement.setAttribute("aria-current", "true");
       if (state.isFollowing && !isOpening) scrollToCurrent(false);
       noteAnchor();
     }
@@ -1212,7 +1218,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     adjust();
   }
   function scrollToCurrent(always: boolean) {
-    const item = state.currentIndex >= 0 ? entries[state.currentIndex]!.item : null;
+    const item = state.currentIndex >= 0 ? entries[state.currentIndex]!.lineElement : null;
     if (!item) return;
     const top = getOffsetInScroller(item);
     const height = scroller.clientHeight;
@@ -1229,12 +1235,12 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     scrollSmoothlyTo(item, want);
   }
   /** The line smooth scrolling is on its way to, and how far (px) below the top edge of the text it shall stand. */
-  let scrollTarget: { item: HTMLElement; want: number } | null = null;
+  let scrollTarget: { lineElement: HTMLElement; want: number } | null = null;
   function scrollSmoothlyTo(item: HTMLElement, want: number) {
     if (reducedMotion.matches) return scrollLineTo(item, want);
     // One still adjusting towards another line would hold the text back.
     lastScrollLineRun++;
-    scrollTarget = { item, want };
+    scrollTarget = { lineElement: item, want };
     state.scriptScrollUntil = performance.now() + 900;
     scroller.scrollTo({ top: Math.max(0, scroller.scrollTop + getOffsetInScroller(item) - want), behavior: "smooth" });
     // Safari before 26.2 never says that scrolling ended; without it the text would no longer keep its place either.
@@ -1245,8 +1251,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   function settleScrolling() {
     const target = scrollTarget;
     scrollTarget = null;
-    if (target && Math.abs(getOffsetInScroller(target.item) - target.want) >= 24)
-      scrollLineTo(target.item, target.want);
+    if (target && Math.abs(getOffsetInScroller(target.lineElement) - target.want) >= 24)
+      scrollLineTo(target.lineElement, target.want);
   }
   scroller.addEventListener("scrollend", settleScrolling);
   function setFollow(on: boolean, quiet?: boolean) {
@@ -1258,7 +1264,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   }
   /** Button “back to the current position”: only without following and when the current line is out of view. */
   function updateBackButton() {
-    const item = state.currentIndex >= 0 ? entries[state.currentIndex]!.item : null;
+    const item = state.currentIndex >= 0 ? entries[state.currentIndex]!.lineElement : null;
     const button = getElement("back");
     if (!item) {
       button.classList.remove("show");
@@ -1309,14 +1315,16 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       noting = false;
       const scrollerTop = scroller.getBoundingClientRect().top;
       const currentEntry = state.isFollowing ? entries[state.currentIndex] : undefined;
-      const currentTop = currentEntry ? getOffsetInScroller(currentEntry.item) : -1;
+      const currentTop = currentEntry ? getOffsetInScroller(currentEntry.lineElement) : -1;
       const anchorEntry =
         currentTop >= 0 && currentTop < scroller.clientHeight
           ? currentEntry
           : entries.find(
-              (entry) => entry.item.offsetParent !== null && entry.item.getBoundingClientRect().bottom > scrollerTop,
+              (entry) =>
+                entry.lineElement.offsetParent !== null &&
+                entry.lineElement.getBoundingClientRect().bottom > scrollerTop,
             );
-      anchor = anchorEntry ? { li: anchorEntry.item, dy: getOffsetInScroller(anchorEntry.item) } : null;
+      anchor = anchorEntry ? { li: anchorEntry.lineElement, dy: getOffsetInScroller(anchorEntry.lineElement) } : null;
     });
   }
   new ResizeObserver(() => {
@@ -1707,7 +1715,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   /** Own audio playback of the device tracks from the granted video file. */
   interface Engine {
     file: File;
-    info: Mp4AudioInfo;
+    mp4AudioInfo: Mp4AudioInfo;
     audioContext: AudioContext;
     master: GainNode;
     /** One gain node per audio track of the file (index like `info.audio`). */
@@ -1774,7 +1782,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     });
     return {
       file,
-      info,
+      mp4AudioInfo: info,
       audioContext: audioContext,
       master,
       meter,
@@ -1825,7 +1833,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       codec: track.codec,
       sampleRate: track.sampleRate,
       numberOfChannels: track.channels,
-      ...(track.config ? { description: track.config } : {}),
+      ...(track.audioSpecificConfig ? { description: track.audioSpecificConfig } : {}),
     });
     for (let packetIndex = decodeFrom; packetIndex < toIndex; packetIndex++) {
       const offset = track.offsets[packetIndex]! - from;
@@ -1865,7 +1873,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     const key = `${trackIndex}:${blockIndex}`;
     let pending = engine.cache.get(key);
     if (!pending) {
-      const decoding = decodeBlock(engine, engine.info.audio[trackIndex]!, blockIndex).then((decodedBlock) => {
+      const decoding = decodeBlock(engine, engine.mp4AudioInfo.audio[trackIndex]!, blockIndex).then((decodedBlock) => {
         // A block dropped from the cache meanwhile would stay here for good.
         if (engine.cache.get(key) === decoding) engine.decodedBlocks.set(key, decodedBlock);
         return decodedBlock;
@@ -1873,7 +1881,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       pending = decoding;
       engine.cache.set(key, pending);
       // At most about one minute of audio per track in memory.
-      if (engine.cache.size > 30 * engine.info.audio.length) {
+      if (engine.cache.size > 30 * engine.mp4AudioInfo.audio.length) {
         const oldestKey = engine.cache.keys().next().value!;
         engine.cache.delete(oldestKey);
         engine.decodedBlocks.delete(oldestKey);
@@ -2296,7 +2304,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       codec: track.codec,
       sampleRate: track.sampleRate,
       numberOfChannels: track.channels,
-      ...(track.config ? { description: track.config } : {}),
+      ...(track.audioSpecificConfig ? { description: track.audioSpecificConfig } : {}),
     }).catch(() => ({ supported: false }));
     if (!support.supported) {
       if (!quiet) showTrackControlError("Dieser Browser kann den Ton nicht lesen.", `${file.name} · ${track.codec}`);
@@ -2381,7 +2389,9 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     state.hits = entries
       .filter(isVisible)
       .flatMap((entry) =>
-        entry.bodies.flatMap((body) => findMatches(body.node, body.text).map((match) => ({ entry, match }))),
+        entry.bodies.flatMap((body) =>
+          findMatches(body.node, body.text).map((match) => ({ transcriptEntry: entry, match })),
+        ),
       );
     const contextMatches = contextItems.flatMap((item) => (item.body ? findMatches(item.body, item.text) : []));
     highlight("search-match", [...state.hits.map((hit) => hit.match), ...contextMatches]);
@@ -2391,7 +2401,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       .forEach((hitMark) => hitMark.remove());
     for (const hit of state.hits) {
       const tick = createElement("i", "tick hit");
-      tick.style.left = formatPercent(hit.entry.time);
+      tick.style.left = formatPercent(hit.transcriptEntry.time);
       getElement("marks").append(tick);
     }
     const hasQuery = !!state.query;
@@ -2409,7 +2419,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       : "block";
     // Invalid value, so `updateForPosition` determines the current line anew (visibility may have changed). It no
     // longer knows the line that was current: that one gives up the mark here.
-    entries[state.currentIndex]?.item.removeAttribute("aria-current");
+    entries[state.currentIndex]?.lineElement.removeAttribute("aria-current");
     state.currentIndex = -2;
     updateForPosition();
   }
@@ -2420,7 +2430,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     highlight("current-search-match", [hit.match]);
     getElement("search-count").textContent = `${state.hitIndex + 1} von ${state.hits.length}`;
     if (state.isFollowing) setFollow(false);
-    scrollSmoothlyTo(hit.entry.item, scroller.clientHeight * 0.3);
+    scrollSmoothlyTo(hit.transcriptEntry.lineElement, scroller.clientHeight * 0.3);
   }
   const queryInput = getElement<HTMLInputElement>("search-query");
   // Only in the app: the field is folded away behind the magnifier button and opens in its place.

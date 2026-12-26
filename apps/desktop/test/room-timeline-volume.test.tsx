@@ -9,7 +9,7 @@ import { COMPRESSOR, LIMIT_DB, type AppliedVolume } from "@feldspur/core/volume"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { toWire } from "@feldspur/core/errors";
 import { createFailure } from "../src/renderer/gallery/errors.tsx";
-import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import {
   applyVolume,
   getAppliedVolumeOfSource,
@@ -30,7 +30,7 @@ const LIMITER_ON_ROUTE = `compressor ${LIMIT_DB} dB 1:20`;
 
 /** The volume of a recording as the view carries it; by default automatic, measured at −26 dBFS, so raised by 6 dB. */
 const createVolumeView = (more: Partial<VolumeView> = {}): VolumeView => ({
-  setting: { mode: "auto", manualGainDb: 0, isCompressed: false },
+  volumeSetting: { volumeMode: "auto", manualGainDb: 0, isCompressed: false },
   volumeLevelDb: -26,
   isVolumeLevelMeasured: true,
   appliedGainDb: 6,
@@ -39,8 +39,8 @@ const createVolumeView = (more: Partial<VolumeView> = {}): VolumeView => ({
 
 /** The session of the fixtures with the given volume on one of its recordings. */
 const createViewWithVolume = (sourceId: string, volume: VolumeView): SessionView => ({
-  ...VIEW,
-  sources: VIEW.sources.map((source) => (source.id === sourceId ? { ...source, volume } : source)),
+  ...SESSION_VIEW,
+  sources: SESSION_VIEW.sources.map((source) => (source.id === sourceId ? { ...source, volume } : source)),
 });
 
 /** A measurement that ends when the test says so. */
@@ -54,16 +54,16 @@ function holdMeasurement(): { promise: Promise<SessionView>; resolve: (sessionVi
 
 describe("the volume a recording sounds with in the app", () => {
   it.each`
-    setting                                                        | volumeLevelDb | appliedVolume
-    ${{ mode: "auto", manualGainDb: 0, isCompressed: false }}      | ${-26}        | ${{ gainDb: 6, isCompressed: false }}
-    ${{ mode: "auto", manualGainDb: 0, isCompressed: true }}       | ${-26}        | ${{ gainDb: 6, isCompressed: true }}
-    ${{ mode: "manual", manualGainDb: -4.5, isCompressed: false }} | ${-26}        | ${{ gainDb: -4.5, isCompressed: false }}
-    ${{ mode: "off", manualGainDb: 12, isCompressed: true }}       | ${-26}        | ${null}
-    ${{ mode: "auto", manualGainDb: 0, isCompressed: false }}      | ${null}       | ${null}
+    setting                                                              | volumeLevelDb | appliedVolume
+    ${{ volumeMode: "auto", manualGainDb: 0, isCompressed: false }}      | ${-26}        | ${{ gainDb: 6, isCompressed: false }}
+    ${{ volumeMode: "auto", manualGainDb: 0, isCompressed: true }}       | ${-26}        | ${{ gainDb: 6, isCompressed: true }}
+    ${{ volumeMode: "manual", manualGainDb: -4.5, isCompressed: false }} | ${-26}        | ${{ gainDb: -4.5, isCompressed: false }}
+    ${{ volumeMode: "off", manualGainDb: 12, isCompressed: true }}       | ${-26}        | ${null}
+    ${{ volumeMode: "auto", manualGainDb: 0, isCompressed: false }}      | ${null}       | ${null}
   `(
     "is what the montage video applies: $setting at $volumeLevelDb dBFS gives $appliedVolume",
     ({ setting, volumeLevelDb, appliedVolume }) => {
-      const volume = createVolumeView({ setting, volumeLevelDb });
+      const volume = createVolumeView({ volumeSetting: setting, volumeLevelDb });
       expect(getAppliedVolumeOfSource({ volume })).toEqual(appliedVolume);
     },
   );
@@ -278,7 +278,7 @@ describe("listening in the room with the volume of the montage video", () => {
     // Given: the phone's video (right ear) is raised and compressed, the recorder (left ear) stays as it is
     const sessionView = createViewWithVolume(
       "v3",
-      createVolumeView({ setting: { mode: "auto", manualGainDb: 0, isCompressed: true } }),
+      createVolumeView({ volumeSetting: { volumeMode: "auto", manualGainDb: 0, isCompressed: true } }),
     );
     await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
 
@@ -322,7 +322,7 @@ describe("“Pegel messen” in the sidebar of a recording", () => {
 
   it("is not offered for a volume set by hand, which needs no measurement", async () => {
     // Given
-    const byHand = { ...UNMEASURED, setting: { ...UNMEASURED.setting, mode: "manual" as const } };
+    const byHand = { ...UNMEASURED, volumeSetting: { ...UNMEASURED.volumeSetting, volumeMode: "manual" as const } };
 
     // When
     await openApp(`${ROOM}?source=v2`, PROJECT, { getSession: async () => createViewWithVolume("v2", byHand) });

@@ -28,7 +28,7 @@ export function ExtraFrameNote(props: ExtraFrameNoteProps) {
   const { diaryEntryLabel } = props;
   return (
     <p className={styles.extraFrameNote}>
-      <Icon name="plus" />
+      <Icon iconName="plus" />
       <span>
         <Trans comment="Above the scan in the task “Tagebuch” after “Weiteren Rahmen ziehen” on the card of an entry; {diaryEntryLabel} is the entry's short label such as “T-02 · 2”. The two links after it put the frame in with the keyboard and cancel">
           Zieh auf dem Scan einen weiteren Rahmen für {diaryEntryLabel}. Esc bricht ab.

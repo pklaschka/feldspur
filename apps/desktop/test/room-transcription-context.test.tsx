@@ -89,7 +89,7 @@ describe("room “Transkription”: context items", () => {
     await type(getTextField(), "Es ist eng.");
     await leave(getTextField());
     expect(patchDiaryEntry).toHaveBeenLastCalledWith(CONTEXT_TEXT_DIARY_ENTRY_ID, {
-      mode: "full",
+      diaryMode: "full",
       fullText: "Es ist eng.",
     });
     // And the list shows the new title

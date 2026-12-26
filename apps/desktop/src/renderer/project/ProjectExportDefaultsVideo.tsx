@@ -41,7 +41,7 @@ function PictureFields({ projectExportDefaults, onChange }: ProjectExportDefault
           label={resolutionLabel}
           value={String(projectExportDefaults.videoHeight)}
           onChange={(heightText) => onChange({ videoHeight: Number(heightText) })}
-          options={RESOLUTIONS.map((height) => ({ value: String(height), label: formatVideoHeight(height) }))}
+          choices={RESOLUTIONS.map((height) => ({ value: String(height), label: formatVideoHeight(height) }))}
         />
       </FieldGroup>
       <FieldGroup layout="row" label={frameRateLabel}>
@@ -49,7 +49,7 @@ function PictureFields({ projectExportDefaults, onChange }: ProjectExportDefault
           label={frameRateLabel}
           value={String(projectExportDefaults.videoFps)}
           onChange={(frameRateText) => onChange({ videoFps: Number(frameRateText) })}
-          options={FRAME_RATES.map((frameRate) => ({ value: String(frameRate), label: String(frameRate) }))}
+          choices={FRAME_RATES.map((frameRate) => ({ value: String(frameRate), label: String(frameRate) }))}
         />
       </FieldGroup>
       <FieldGroup layout="row" label={qualityLabel}>
@@ -58,7 +58,7 @@ function PictureFields({ projectExportDefaults, onChange }: ProjectExportDefault
             label={qualityLabel}
             value={projectExportDefaults.videoQuality}
             onChange={(videoQuality) => onChange({ videoQuality })}
-            options={QUALITIES.map((quality) => ({ value: quality, label: i18n._(MONTAGE_QUALITY_TEXT[quality]) }))}
+            choices={QUALITIES.map((quality) => ({ value: quality, label: i18n._(MONTAGE_QUALITY_TEXT[quality]) }))}
           />
           <VideoSizePerHour />
         </div>

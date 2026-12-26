@@ -16,7 +16,7 @@ export const escapeHtml = (text: string) =>
  * The attributes of an element whose explanation names keys: the plain `title`, and beside it which words are keys.
  * An explanation without keys needs only a `title`.
  */
-export const formatKeyTooltipAttributes = (text: KeyTooltip["text"], ...parts: KeyTooltip["parts"]) =>
+export const formatKeyTooltipAttributes = (text: KeyTooltip["text"], ...parts: KeyTooltip["tooltipParts"]) =>
   `title="${escapeHtml(text)}" data-tooltip-parts="${escapeHtml(JSON.stringify(parts))}"`;
 const padTwoDigits = (value: number) => String(value).padStart(2, "0");
 

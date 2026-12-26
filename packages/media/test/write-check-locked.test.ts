@@ -17,7 +17,7 @@ describe("ensureWritable with a locked file", () => {
     const { ensureWritable } = await import("../src/write-check.ts");
     await expect(ensureWritable(["/ziel/Tag.docx"])).rejects.toMatchObject({
       code: "media/write-check.fileOpenElsewhere",
-      params: { file: "Tag.docx" },
+      errorParams: { file: "Tag.docx" },
     });
   });
 });

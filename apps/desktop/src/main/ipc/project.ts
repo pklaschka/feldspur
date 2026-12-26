@@ -47,10 +47,10 @@ import {
   requireStillOpen,
   takePendingExternalOpenError,
 } from "../state.ts";
-import { defineErrors, type ErrorsOf, missing } from "@feldspur/core/errors";
+import { defineErrors, type ErrorsOf, defineMissingError } from "@feldspur/core/errors";
 
 const E = defineErrors("main/ipc/project", {
-  projectNotFound: missing<{ path: string }>(),
+  projectNotFound: defineMissingError<{ path: string }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type ProjectIpcErrors = ErrorsOf<typeof E>;
@@ -69,7 +69,7 @@ function stepThroughHistory(redo: boolean, sessionId: string | null): HistoryRes
     label,
     project: requireProjectInfo(),
     sessionView,
-    target: label && sessionView ? findHistoryTarget(store.history.getLastTouchedRows(), sessionView) : null,
+    historyTarget: label && sessionView ? findHistoryTarget(store.history.getLastTouchedRows(), sessionView) : null,
   };
 }
 

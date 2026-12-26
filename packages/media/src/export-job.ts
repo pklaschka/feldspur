@@ -19,7 +19,7 @@ import type { SessionTranscript } from "./session-transcript.ts";
 export interface ExportJob {
   store: ProjectStore;
   outFolder: string;
-  options: ExportOptions;
+  exportOptions: ExportOptions;
   /** The options with their defaults. */
   format: MontageFormat;
   sessionTranscript: SessionTranscript;

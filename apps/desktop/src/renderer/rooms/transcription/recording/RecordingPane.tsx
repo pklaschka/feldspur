@@ -149,7 +149,7 @@ function WaveformSpanChoice() {
         onChange={(chosenSpan) =>
           transcriptionSettings.send({ type: "setWaveformSpan", waveformSpanDurationMs: Number(chosenSpan) })
         }
-        options={WAVEFORM_SPAN_DURATIONS_MS.map((spanDurationMs) => ({
+        choices={WAVEFORM_SPAN_DURATIONS_MS.map((spanDurationMs) => ({
           value: String(spanDurationMs),
           label: formatWaveformSpan(spanDurationMs),
         }))}

@@ -29,7 +29,7 @@ import type { ImageRef } from "./session-transcript.ts";
 /** A context item, fully labelled. It is either a diary entry (`diaryEntry`) or a whole source. */
 export interface LabelledContextItem {
   /** Position and references from time resolution. */
-  item: ContextItem;
+  contextItem: ContextItem;
   /** The diary entry; null if the item is a source. */
   diaryEntry: DiaryEntry | null;
   /** The source (photo, note, …); null if the item is a diary entry. */
@@ -47,7 +47,7 @@ export interface LabelledContextItem {
   /** Only the person; empty if no person is assigned to the device. */
   person: string;
   /** How much text comes with it: full text, short form or only the scan. Sources without text count as “scan”. */
-  mode: DiaryMode;
+  diaryMode: DiaryMode;
   /** Text without prefix. */
   text: string;
   /** Free text on when the item was made (“am Vorabend”); empty = none. */
@@ -84,16 +84,16 @@ export function getLabelledContextItems(
     const device = source?.deviceId ? devices.get(source.deviceId) : undefined;
     return [device?.label, getPersonOfSourceDevice(source)].filter(Boolean).join(", ");
   };
-  return resolvedTimeline.context.map((item) => {
-    const mentionedAt = item.mentionedBy.map((mention) => formatHoursAndMinutes(mention.notedAtPlainDateTimeMs));
-    if (item.sourceId) {
-      const source = sourceById.get(item.sourceId)!;
+  return resolvedTimeline.context.map((contextItem) => {
+    const mentionedAt = contextItem.mentionedBy.map((mention) => formatHoursAndMinutes(mention.notedAtPlainDateTimeMs));
+    if (contextItem.sourceId) {
+      const source = sourceById.get(contextItem.sourceId)!;
       const text = source.kind === "note" ? (getNoteText(source) ?? "") : source.imageDescription;
       const word = KIND_WORD[source.kind] ?? "Datei";
       const find = `${word} ${source.label}, ${source.fileName}`;
       const furtherImages = input.sources.filter((inputSource) => inputSource.mainImageId === source.id);
       return {
-        item,
+        contextItem,
         diaryEntry: null,
         source,
         kind: source.kind,
@@ -102,7 +102,7 @@ export function getLabelledContextItems(
         find,
         who: formatDeviceAndPerson(source),
         person: getPersonOfSourceDevice(source),
-        mode: text ? "full" : "scan",
+        diaryMode: text ? "full" : "scan",
         text,
         made: source.contextMade,
         notedAtPlainTimeString: null,
@@ -111,7 +111,7 @@ export function getLabelledContextItems(
       };
     }
     // Otherwise a diary entry. Device and person come from the scan its first frame lies on.
-    const diaryEntry = diaryEntries.get(item.diaryEntryId!)!;
+    const diaryEntry = diaryEntries.get(contextItem.diaryEntryId!)!;
     const first = diaryEntry.frames[0] ? sourceById.get(diaryEntry.frames[0].sourceId) : undefined;
     const scan = first?.mainImageId ? sourceById.get(first.mainImageId) : first;
     const find =
@@ -121,7 +121,7 @@ export function getLabelledContextItems(
     const text =
       diaryEntry.mode === "full" ? diaryEntry.fullText : diaryEntry.mode === "short" ? diaryEntry.shortText : "";
     return {
-      item,
+      contextItem,
       diaryEntry,
       source: null,
       kind: "diary",
@@ -130,7 +130,7 @@ export function getLabelledContextItems(
       find,
       who: formatDeviceAndPerson(scan),
       person: getPersonOfSourceDevice(scan),
-      mode: diaryEntry.mode,
+      diaryMode: diaryEntry.mode,
       text,
       made: diaryEntry.contextMade,
       notedAtPlainTimeString:
@@ -164,6 +164,6 @@ export function formatContextBody(contextItem: LabelledContextItem): string {
   if (contextItem.source?.imageDescription) return formatImageDescription(contextItem.source);
   if (contextItem.source) return contextItem.text ? `Volltext: ${contextItem.text}` : "";
   const diaryModeLabel =
-    contextItem.mode === "full" ? "Volltext" : contextItem.mode === "short" ? "Kurzform" : "nur Scan";
+    contextItem.diaryMode === "full" ? "Volltext" : contextItem.diaryMode === "short" ? "Kurzform" : "nur Scan";
   return contextItem.text ? `${diaryModeLabel}: ${contextItem.text}` : diaryModeLabel;
 }

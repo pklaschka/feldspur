@@ -44,7 +44,7 @@ export function createExportProgress(
   runStretch: ExportRunStretch,
 ) {
   let exportProgress: ExportProgress = {
-    step: "originalsCheck",
+    exportStep: "originalsCheck",
     done: 0,
     total: 1,
     exportFiles: null,
@@ -62,7 +62,7 @@ export function createExportProgress(
     exportProgress = { ...exportProgress, ...change };
     countdownTimer ??= setInterval(() => report({}, { canWait: true }), COUNTDOWN_INTERVAL_DURATION_MS);
     const nowEpochMs = Date.now();
-    const isMontageVideoStep = exportProgress.step === "montageVideo";
+    const isMontageVideoStep = exportProgress.exportStep === "montageVideo";
     if (isMontageVideoStep && montageVideoStartedEpochMs === null) {
       montageVideoStartedEpochMs = nowEpochMs;
       // Only now it is known what comes from the cache. That can be nearly everything: no slow drift toward it.
@@ -104,7 +104,10 @@ export function createExportProgress(
     },
     /** Start and end of a step reach the window at once, what lies between them only now and then. */
     reportStep: (step: ExportStep, done: number, total: number) =>
-      report({ step, done, total }, { canWait: step === exportProgress.step && done !== 0 && done !== total }),
+      report(
+        { exportStep: step, done, total },
+        { canWait: step === exportProgress.exportStep && done !== 0 && done !== total },
+      ),
     reportFiles: (exportFiles: ExportFileProgress[]) => report({ exportFiles }, { canWait: false }),
     /** Kept for the next report; on its own it reports nothing. */
     noteMontagePosition: (position: MontagePosition) => {

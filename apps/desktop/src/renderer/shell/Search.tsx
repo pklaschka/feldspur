@@ -247,7 +247,7 @@ function SearchField(props: {
   const { t, i18n } = useLingui();
   return (
     <search className={styles.search}>
-      <Icon name="search" />
+      <Icon iconName="search" />
       <input
         data-autofocus
         role="combobox"
@@ -269,7 +269,7 @@ function SearchField(props: {
         label={t({ comment: "Search: name of the choice where to search", message: "Suchen in" })}
         value={props.searchScope}
         onChange={props.onSearchScopeChange}
-        options={(Object.keys(SEARCH_SCOPES) as SearchScope[]).map((searchScope) => ({
+        choices={(Object.keys(SEARCH_SCOPES) as SearchScope[]).map((searchScope) => ({
           value: searchScope,
           label: i18n._(SEARCH_SCOPES[searchScope]),
           disabled: searchScope === "session" && !props.canSearchOpenSession,

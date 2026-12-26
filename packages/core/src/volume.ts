@@ -60,7 +60,7 @@ export type VolumeMode = Source["volumeMode"];
 
 /** How loud a source plays: the setting the person makes per recording. */
 export interface VolumeSetting {
-  mode: VolumeMode;
+  volumeMode: VolumeMode;
   /** The gain by hand, in dB. Only counts for “manual”, but is kept in the other modes. */
   manualGainDb: number;
   /** Whether the compressor raises quiet passages. */
@@ -71,7 +71,11 @@ export interface VolumeSetting {
 export function getVolumeSetting(
   source: Pick<Source, "volumeMode" | "volumeManualGainDb" | "isVolumeCompressed">,
 ): VolumeSetting {
-  return { mode: source.volumeMode, manualGainDb: source.volumeManualGainDb, isCompressed: source.isVolumeCompressed };
+  return {
+    volumeMode: source.volumeMode,
+    manualGainDb: source.volumeManualGainDb,
+    isCompressed: source.isVolumeCompressed,
+  };
 }
 
 /** Below this level (dBFS) the envelope is silence or noise and does not count for the volume level. */
@@ -114,8 +118,8 @@ export function getVolumeLevelDb(envelopeDb: ArrayLike<number>): number | null {
  * @param volumeLevelDb The measured volume level of the source; `null` = not measured yet or silent.
  */
 export function getAppliedGainDb(volumeSetting: VolumeSetting, volumeLevelDb: number | null): number {
-  if (volumeSetting.mode === "off") return 0;
-  if (volumeSetting.mode === "manual") {
+  if (volumeSetting.volumeMode === "off") return 0;
+  if (volumeSetting.volumeMode === "manual") {
     const [minDb, maxDb] = VOLUME_MANUAL_RANGE_DB;
     return Math.min(maxDb, Math.max(minDb, volumeSetting.manualGainDb));
   }
@@ -127,7 +131,7 @@ export function getAppliedGainDb(volumeSetting: VolumeSetting, volumeLevelDb: nu
 
 /** Whether processing happens at all (otherwise pass the audio through unchanged). */
 function isVolumeApplied(volumeSetting: VolumeSetting, appliedGainDb: number): boolean {
-  return volumeSetting.mode !== "off" && (appliedGainDb !== 0 || volumeSetting.isCompressed);
+  return volumeSetting.volumeMode !== "off" && (appliedGainDb !== 0 || volumeSetting.isCompressed);
 }
 
 /** What is done to a source's sound, in the montage video and when listening in the app alike. */

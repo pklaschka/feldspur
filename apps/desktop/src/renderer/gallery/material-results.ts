@@ -5,13 +5,13 @@
  */
 import type { WireError } from "@feldspur/core/errors";
 import type { ImportResult } from "../../shared/api.ts";
-import { VIEW } from "./fixtures.ts";
+import { SESSION_VIEW } from "./fixtures.ts";
 
 const createUnreadableError = (fileName: string, code: string, message: string): WireError => ({
   code: "media/import.fileUnreadable",
   origin: "media/import",
   kind: "outside",
-  params: { fileName },
+  errorParams: { fileName },
   message: `media/import.fileUnreadable ${JSON.stringify({ fileName })}`,
   cause: { name: "Error", message: `${code}: ${message}`, code },
 });
@@ -22,7 +22,7 @@ export const WITH_REMARKS: ImportResult = {
   duplicates: 1,
   relinked: 0,
   found: {
-    kinds: { video: 1, photo: 5 },
+    fileCountByKind: { video: 1, photo: 5 },
     devices: 1,
     startPlainDateTimeMs: 37_142_000,
     endPlainDateTimeMs: 37_900_000,
@@ -36,7 +36,7 @@ export const WITH_REMARKS: ImportResult = {
     code: "main/ipc/sessions.filesSkipped",
     origin: "main/ipc/sessions",
     kind: "outside",
-    params: { count: 1, total: 7 },
+    errorParams: { count: 1, total: 7 },
     message: 'main/ipc/sessions.filesSkipped {"count":1,"total":7} [1 Einzelfehler]',
     channel: "session:import",
     errors: [
@@ -49,7 +49,7 @@ export const WITH_REMARKS: ImportResult = {
   },
   skippedPaths: ["/Volumes/Feld/DSC_0090.MOV"],
   otherDays: [],
-  sessionView: VIEW,
+  sessionView: SESSION_VIEW,
 };
 
 /** Three photos taken over that the camera dates to the day after the session. */

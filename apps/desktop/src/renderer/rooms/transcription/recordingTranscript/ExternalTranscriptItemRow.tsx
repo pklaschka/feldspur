@@ -95,7 +95,7 @@ export const ExternalTranscriptItemRow = memo(function ExternalTranscriptItemRow
             </RecordingPointTime>
           }
           label={externalTranscriptItem.source.label}
-          kind={externalTranscriptItem.source.kind}
+          sourceKind={externalTranscriptItem.source.kind}
           text={transcriptLine.speaker ? `${transcriptLine.speaker}: ${transcriptLine.text}` : transcriptLine.text}
         />
       </Link>
@@ -107,13 +107,13 @@ export const ExternalTranscriptItemRow = memo(function ExternalTranscriptItemRow
 function ExternalTranscriptItemCells(props: {
   time: ReactNode;
   label: string;
-  kind: SourceView["kind"];
+  sourceKind: SourceView["kind"];
   text: string;
 }) {
   return (
     <>
       <span className={styles.time}>{props.time}</span>
-      <b className={styles.label} data-kind={props.kind}>
+      <b className={styles.label} data-kind={props.sourceKind}>
         {props.label}
       </b>
       <span className={styles.text}>{props.text}</span>
@@ -146,7 +146,7 @@ function RecordingStartRow(props: {
             </RecordingPointTime>
           }
           label={startingSource.label}
-          kind={startingSource.kind}
+          sourceKind={startingSource.kind}
           text={t({
             comment:
               "Row between the transcript lines at the time another recording (sound or video) begins, behind its short label like V-01, room “Transkription”",
@@ -183,7 +183,7 @@ function DiaryEntryRow(props: {
             notedAtPlainTimeString !== null && <time dateTime={notedAtPlainTimeString}>{notedAtPlainTimeString}</time>
           }
           label={diaryEntry.label}
-          kind="diary"
+          sourceKind="diary"
           text={
             diaryEntry.shortText ||
             diaryEntry.fullText ||
@@ -220,7 +220,7 @@ function PhotoRow(props: { sessionId: string; source: SourceView; photo: SourceV
             </RecordingPointTime>
           }
           label={photo.label}
-          kind="photo"
+          sourceKind="photo"
           text={
             photo.imageDescription ||
             t({

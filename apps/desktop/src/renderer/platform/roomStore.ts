@@ -5,14 +5,14 @@
  *
  * ```ts
  * // rooms/material/store.ts
- * export const material = createRoomStore("material", START, step);
+ * export const material = createRoomStore("material", START, applyMaterialEvent);
  * // component
  * const ids = material.useValue(selectIds);
  * material.send({ type: "select", id });
  * ```
  *
- * `step` may change the state like a draft (Immer) or return a new one. Reading goes through selectors, pure functions
- * with their own test in one file per room.
+ * `applyMaterialEvent` may change the state like a draft (Immer) or return a new one. Reading goes through selectors,
+ * pure functions with their own test in one file per room.
  */
 import { produce, type Draft } from "immer";
 import { useStore } from "zustand";
@@ -44,10 +44,14 @@ const resets: (() => void)[] = [];
  * @param getKeptState What stays when the session switches: text someone typed that the project does not hold yet. By
  *   default nothing.
  */
-export function createRoomStore<State extends object, Event extends { type: string }>(
+export function createRoomStore<
+  State extends object,
+  // generic: the Redux DevTools read the name of an event from its field `type`.
+  Event extends { type: string },
+>(
   name: string,
   start: State,
-  step: (state: Draft<State>, event: Event) => State | void,
+  applyEvent: (state: Draft<State>, event: Event) => State | void,
   getKeptState: (state: State) => Partial<State> = () => ({}),
 ): RoomStore<State, Event> {
   const store = createStore<State>()(devtools(() => start, { name: `feldspur/${name}`, enabled: import.meta.env.DEV }));
@@ -56,7 +60,7 @@ export function createRoomStore<State extends object, Event extends { type: stri
   // resolves drafts inside a returned state (`{ ...state, … }` holds one for every nested object): what is left of a
   // draft in the store cannot be sent to a frame or to the main process.
   const getNextState = (state: State, event: Event): State =>
-    produce(state, (draft: Draft<State>) => step(draft, event) as Draft<State> | void);
+    produce(state, (draft: Draft<State>) => applyEvent(draft, event) as Draft<State> | void);
   return {
     send: (event) => store.setState((state) => getNextState(state, event), true, event),
     useValue: (select) => useStore(store, select),

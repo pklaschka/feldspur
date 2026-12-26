@@ -34,7 +34,7 @@ function findAnchorOffsetMs(basis: SessionViewBasis, anchor: Pick<SyncAnchor, "a
 
 /** The suggestions from the audio analysis not accepted yet. */
 export function getProposalViews(basis: SessionViewBasis): ProposalView[] {
-  return basis.input.anchors
+  return basis.timelineInput.anchors
     .filter((anchor) => anchor.proposed)
     .map((anchor) => {
       const referenceSource = basis.sourceById.get(anchor.a.sourceId);
@@ -63,7 +63,7 @@ export function getAnchorViews(basis: SessionViewBasis): AnchorView[] {
       anchorConflict.differenceMs,
     ]),
   );
-  return basis.input.anchors
+  return basis.timelineInput.anchors
     .filter((anchor) => !anchor.proposed)
     .map((anchor) => ({
       id: anchor.id,

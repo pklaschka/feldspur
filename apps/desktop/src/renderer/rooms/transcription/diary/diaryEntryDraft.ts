@@ -7,7 +7,7 @@ import type { DiaryEntryView, DiaryMode, DiaryPatch } from "../../../../shared/a
 /** The fields of a diary entry the diary transcription sheet changes. */
 export interface DiaryEntryDraft {
   /** The form chosen under “Wie viel tippst du ab?”. */
-  mode: DiaryMode;
+  diaryMode: DiaryMode;
   shortText: string;
   fullText: string;
   /** Title as a context item; stays empty for an entry that is none. */
@@ -16,7 +16,7 @@ export interface DiaryEntryDraft {
 
 /** The fields of the draft as the project holds them. */
 export const getSavedDiaryEntryDraft = (diaryEntry: DiaryEntryView): DiaryEntryDraft => ({
-  mode: diaryEntry.mode,
+  diaryMode: diaryEntry.diaryMode,
   shortText: diaryEntry.shortText,
   fullText: diaryEntry.fullText,
   title: diaryEntry.title,
@@ -24,7 +24,7 @@ export const getSavedDiaryEntryDraft = (diaryEntry: DiaryEntryView): DiaryEntryD
 
 /** Whether two drafts say the same in every field. */
 export const isSameDiaryEntryDraft = (one: DiaryEntryDraft, other: DiaryEntryDraft) =>
-  one.mode === other.mode &&
+  one.diaryMode === other.diaryMode &&
   one.title === other.title &&
   one.shortText === other.shortText &&
   one.fullText === other.fullText;
@@ -40,10 +40,10 @@ const UNTOUCHED_MODE: DiaryMode = "scan";
 export function getShownDiaryMode(diaryEntry: DiaryEntryView): DiaryMode {
   const isUntouched =
     !diaryEntry.isTranscribed &&
-    diaryEntry.mode === UNTOUCHED_MODE &&
+    diaryEntry.diaryMode === UNTOUCHED_MODE &&
     diaryEntry.shortText === "" &&
     diaryEntry.fullText === "";
-  return isUntouched ? "full" : diaryEntry.mode;
+  return isUntouched ? "full" : diaryEntry.diaryMode;
 }
 
 /** The fields of the draft that are typed text. */
@@ -86,8 +86,9 @@ export function getDiaryPatch(
   if (draft.shortText !== saved.shortText) patch.shortText = draft.shortText;
   if (draft.fullText !== saved.fullText) patch.fullText = draft.fullText;
   const hasTextChange = patch.shortText !== undefined || patch.fullText !== undefined;
-  const isChosenModeNew = isModeChosen && (draft.mode !== saved.mode || (draft.mode === "scan" && !isTranscribed));
-  if (hasTextChange || isChosenModeNew) patch.mode = draft.mode;
+  const isChosenModeNew =
+    isModeChosen && (draft.diaryMode !== saved.diaryMode || (draft.diaryMode === "scan" && !isTranscribed));
+  if (hasTextChange || isChosenModeNew) patch.diaryMode = draft.diaryMode;
   if (draft.title !== saved.title) patch.title = draft.title;
   return Object.keys(patch).length > 0 ? patch : null;
 }
@@ -99,9 +100,9 @@ export function getDiaryPatch(
  */
 export function isTranscribedAfterSaving(
   draft: DiaryEntryDraft,
-  diaryEntry: Pick<DiaryEntryView, "mode" | "isTranscribed">,
+  diaryEntry: Pick<DiaryEntryView, "diaryMode" | "isTranscribed">,
 ): boolean {
-  const textField = TEXT_FIELD_BY_DIARY_MODE[draft.mode];
+  const textField = TEXT_FIELD_BY_DIARY_MODE[draft.diaryMode];
   if (textField === null || draft[textField].trim() !== "") return true;
-  return diaryEntry.isTranscribed && draft.mode === diaryEntry.mode;
+  return diaryEntry.isTranscribed && draft.diaryMode === diaryEntry.diaryMode;
 }

@@ -45,7 +45,7 @@ const LOG_TABLE = "change_log";
 const MAX_STEPS = 100;
 
 /** A step in the history: label and its range in the log `temp.undolog` (seq from–to). */
-interface Step {
+interface HistoryStep {
   label: string;
   from: number;
   to: number;
@@ -65,7 +65,7 @@ export interface ChangeEntry {
 
 /** A step in the permanent log: one action with all rows it changed. */
 export interface ChangeStep {
-  step: number;
+  stepNumber: number;
   /** ISO time (UTC) of the first change. */
   at: string;
   /** Label of the action; null for changes without a label (collecting, audio analysis). */
@@ -86,7 +86,7 @@ export interface HistoryState {
 /** A row the last step changed, with its columns (before or after, whichever exists). */
 export interface TouchedRow {
   table: string;
-  row: Record<string, unknown>;
+  columnValues: Record<string, unknown>;
 }
 
 // Quote a name as an SQL identifier, or a text as an SQL string literal, safely.
@@ -108,8 +108,8 @@ const parseLoggedRow = (json: string | null): Record<string, unknown> | null =>
  * included automatically.
  */
 export class History {
-  private undoStack: Step[] = [];
-  private redoStack: Step[] = [];
+  private undoStack: HistoryStep[] = [];
+  private redoStack: HistoryStep[] = [];
   /** Last log row that belongs to a known step (or has already been checked). */
   private seen = 0;
   /** Siehe `HistoryState.serial`. */
@@ -129,6 +129,7 @@ export class History {
     const hasLog = tables.includes(LOG_TABLE);
     for (const table of tables) {
       if (table === LOG_TABLE) continue;
+      // generic: SQLite calls the column of `table_info` that holds the name of a column `name`.
       const columnNames = (
         sqlite.prepare(`PRAGMA main.table_info(${toSqlIdentifier(table)})`).all() as { name: string }[]
       ).map((column) => column.name);
@@ -223,30 +224,30 @@ export class History {
     this.settle();
     const steps = this.sqlite
       .prepare(
-        `SELECT step, min(at) AS at, max(label) AS label FROM main.${LOG_TABLE}
+        `SELECT step AS stepNumber, min(at) AS at, max(label) AS label FROM main.${LOG_TABLE}
          WHERE step IS NOT NULL AND step < ? GROUP BY step ORDER BY step DESC LIMIT ?`,
       )
       .all(options.before ?? Number.MAX_SAFE_INTEGER, options.limit ?? 50) as {
-      step: number;
+      stepNumber: number;
       at: string;
       label: string | null;
     }[];
     if (!steps.length) return [];
     const rows = this.sqlite
       .prepare(
-        `SELECT step, table_name, op, row_key, before, after FROM main.${LOG_TABLE} WHERE step BETWEEN ? AND ? ORDER BY id`,
+        `SELECT step AS stepNumber, table_name, op, row_key, before, after FROM main.${LOG_TABLE} WHERE step BETWEEN ? AND ? ORDER BY id`,
       )
-      .all(steps.at(-1)!.step, steps[0]!.step) as {
-      step: number;
+      .all(steps.at(-1)!.stepNumber, steps[0]!.stepNumber) as {
+      stepNumber: number;
       table_name: string;
       op: ChangeEntry["op"];
       row_key: string;
       before: string | null;
       after: string | null;
     }[];
-    const stepByNumber = new Map(steps.map((step) => [step.step, { ...step, changes: [] as ChangeEntry[] }]));
+    const stepByNumber = new Map(steps.map((step) => [step.stepNumber, { ...step, changes: [] as ChangeEntry[] }]));
     for (const row of rows)
-      stepByNumber.get(row.step)?.changes.push({
+      stepByNumber.get(row.stepNumber)?.changes.push({
         table: row.table_name,
         op: row.op,
         rowKey: row.row_key,
@@ -267,12 +268,14 @@ export class History {
    * Number and time (ISO, UTC, of its first change) of every step in the permanent log, oldest first, without labels
    * and changes: for placing steps between two moments. One query that reads every log row but parses none.
    */
-  getLoggedStepTimes(): { step: number; at: string }[] {
+  getLoggedStepTimes(): { stepNumber: number; at: string }[] {
     if (!this.logging) return [];
     this.settle();
     return this.sqlite
-      .prepare(`SELECT step, min(at) AS at FROM main.${LOG_TABLE} WHERE step IS NOT NULL GROUP BY step ORDER BY step`)
-      .all() as { step: number; at: string }[];
+      .prepare(
+        `SELECT step AS stepNumber, min(at) AS at FROM main.${LOG_TABLE} WHERE step IS NOT NULL GROUP BY step ORDER BY step`,
+      )
+      .all() as { stepNumber: number; at: string }[];
   }
 
   /**
@@ -454,7 +457,7 @@ export class History {
   }
 
   /** Run a step's statements backwards; the triggers provide the opposite step along the way. */
-  private replay(step: Step, logLabel: string): Step {
+  private replay(step: HistoryStep, logLabel: string): HistoryStep {
     return this.sqlite.transaction(() => {
       const logFrom = this.maxLogId();
       // Rows with foreign keys come back in reverse order: check only at the end.
@@ -485,7 +488,7 @@ export class History {
         else this.sqlite.exec(getGroupSql(group));
         for (const statement of group) {
           const row = rowBefore ?? findRow(statement);
-          if (row) touched.push({ table: statement.table, row });
+          if (row) touched.push({ table: statement.table, columnValues: row });
         }
       }
       // Executed backwards: reverse, so the order of the original action applies.

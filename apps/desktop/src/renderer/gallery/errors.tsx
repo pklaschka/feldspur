@@ -17,12 +17,16 @@ import type { GalleryState } from "./states.tsx";
  * @param kind What kind of error it is; `outside` and `bug` get a cause chain for the details.
  * @param params Values for the text; without them the example values for this code (`FAILURE_PARAMS`).
  */
-export function createFailure(code: string, kind: ErrorKind, params: WireError["params"] = getExampleParams(code)) {
+export function createFailure(
+  code: string,
+  kind: ErrorKind,
+  params: WireError["errorParams"] = getExampleParams(code),
+) {
   return restoreFromWire({
     code,
     origin: code.split(".")[0]!,
     kind,
-    params,
+    errorParams: params,
     message: `${code} ${JSON.stringify(params)}`,
     stack: "FeldspurError: Beispiel\n    at openStore (state.ts:115)\n    at handle (ipc/handle.ts:20)",
     cause: kind === "outside" || kind === "bug" ? EXAMPLE_CAUSE : undefined,
@@ -45,7 +49,7 @@ function createCollectedError() {
     code: "media/import.fileUnreadable",
     origin: "media/import",
     kind: "outside",
-    params: { fileName },
+    errorParams: { fileName },
     message: `media/import.fileUnreadable ${JSON.stringify({ fileName })}`,
     cause: { name: "Error", message: `${code}: ${message}`, code },
   });
@@ -53,7 +57,7 @@ function createCollectedError() {
     code: "main/ipc/sessions.filesSkipped",
     origin: "main/ipc/sessions",
     kind: "outside",
-    params: { count: 3, total: 40 },
+    errorParams: { count: 3, total: 40 },
     message: 'main/ipc/sessions.filesSkipped {"count":3,"total":40} [3 Einzelfehler]',
     channel: "session:import",
     errors: [
@@ -68,11 +72,11 @@ function createCollectedError() {
 const FAILURE_PARAMS = {
   "main/state.cannotOpen": { file: "Zoo 2026.feldspur", problem: "notFeldspur" },
   "main/session.dateFormat": { given: "12.3." },
-} as const satisfies Record<string, WireError["params"]>;
+} as const satisfies Record<string, WireError["errorParams"]>;
 
 /** The example values for a code, or none. */
-function getExampleParams(code: string): WireError["params"] {
-  const table: Readonly<Record<string, WireError["params"]>> = FAILURE_PARAMS;
+function getExampleParams(code: string): WireError["errorParams"] {
+  const table: Readonly<Record<string, WireError["errorParams"]>> = FAILURE_PARAMS;
   return (Object.hasOwn(table, code) && table[code]) || {};
 }
 
@@ -92,7 +96,7 @@ function note(code: string, kind: ErrorKind, error: () => unknown = () => create
 }
 
 /** One gallery state per kind of error, each with a code whose text is typical for that kind. */
-const KINDS: readonly GalleryState[] = [
+const ERROR_KIND_STATES: readonly GalleryState[] = [
   ["input", "Input does not fit (input)", "main/session.dateFormat", "input"] as const,
   ["busy", "Something else is running (busy)", "main/ipc/sessions.deleteWhileImport", "busy"] as const,
   ["state", "Does not fit the current state (state)", "main/decisions.placementChanged", "state"] as const,
@@ -117,4 +121,4 @@ const COLLECTED_STATE: GalleryState = {
  * The gallery states for error messages: one per kind of error (as `ErrorNote` shows it) and one for an error that
  * collects several (for instance files that could not be read).
  */
-export const ERROR_STATES: readonly GalleryState[] = [...KINDS, COLLECTED_STATE];
+export const ERROR_STATES: readonly GalleryState[] = [...ERROR_KIND_STATES, COLLECTED_STATE];

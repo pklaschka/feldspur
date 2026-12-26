@@ -47,15 +47,22 @@ import {
   type ProjectFolderTopOptions,
 } from "./project-export-folder.ts";
 import { findNothingToExportReason } from "./session-export-overview.ts";
-import { defineErrors, type ErrorsOf, state, toFeldspurError, toWire, type WireError } from "@feldspur/core/errors";
+import {
+  defineErrors,
+  type ErrorsOf,
+  defineStateError,
+  toFeldspurError,
+  toWire,
+  type WireError,
+} from "@feldspur/core/errors";
 
 const E = defineErrors("main/project-export", {
   /** A file the export would write at the top of the folder lies there already and is not Feldspur's own. */
-  foreignReadme: state<{ folder: string; name: string }>(),
+  foreignReadme: defineStateError<{ folder: string; name: string }>(),
   /** The export of all sessions of another project lies in the folder; its LIESMICH would be replaced. */
-  otherProjectInFolder: state<{ folder: string }>(),
-  projectFileInFolder: state(),
-  sessionChangedDuringExport: state(),
+  otherProjectInFolder: defineStateError<{ folder: string }>(),
+  projectFileInFolder: defineStateError(),
+  sessionChangedDuringExport: defineStateError(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type ProjectExportErrors = ErrorsOf<typeof E>;
@@ -80,9 +87,9 @@ function getWorkloadInFolder(
   folder: string,
   options: ProjectExportOptions,
 ): ExportWorkload | null {
-  const { methodsSummary, sessionInFolder } = getExportInFolder(store, session, folder, options.settings);
-  if (sessionInFolder || methodsSummary.output.durationMs <= 0) return null;
-  return planSessionExport(store, session.id, { chosenSettings: options.settings, targetExportFolder: folder })
+  const { methodsSummary, sessionInFolder } = getExportInFolder(store, session, folder, options.exportSettings);
+  if (sessionInFolder || methodsSummary.exportOutput.durationMs <= 0) return null;
+  return planSessionExport(store, session.id, { chosenSettings: options.exportSettings, targetExportFolder: folder })
     .exportWorkload;
 }
 
@@ -126,7 +133,7 @@ interface ProjectExportJob {
   store: ProjectStore;
   webContents: WebContents;
   folder: string;
-  options: ProjectExportOptions;
+  projectExportOptions: ProjectExportOptions;
   chosenSessions: readonly ChosenSession[];
 }
 
@@ -137,17 +144,22 @@ interface ProjectExportJob {
  */
 async function exportSessionIntoFolder(
   exportRunReporter: ExportRunReporter,
-  { store, webContents, folder, options, chosenSessions }: ProjectExportJob,
+  { store, webContents, folder, projectExportOptions, chosenSessions }: ProjectExportJob,
   sessionIndex: number,
 ): Promise<ProjectExportSessionOutcome> {
   const { session } = chosenSessions[sessionIndex]!;
   try {
-    const { methodsSummary, sessionInFolder } = getExportInFolder(store, session, folder, options.settings);
-    if (methodsSummary.output.durationMs <= 0) {
+    const { methodsSummary, sessionInFolder } = getExportInFolder(
+      store,
+      session,
+      folder,
+      projectExportOptions.exportSettings,
+    );
+    if (methodsSummary.exportOutput.durationMs <= 0) {
       const sessionTranscript = createSessionTranscriptForExport(
         store,
         session.id,
-        getExportSettings(store, session.id, options.settings),
+        getExportSettings(store, session.id, projectExportOptions.exportSettings),
       );
       const nothingToExportReason = findNothingToExportReason(store, session.id, sessionTranscript);
       return { outcomeKind: "empty", nothingToExportReason: nothingToExportReason ?? "noMaterial" };
@@ -160,11 +172,11 @@ async function exportSessionIntoFolder(
         webContents,
         sessionId: session.id,
         targetExportFolder: folder,
-        options: {
-          settings: options.settings,
-          software: options.software,
-          softwareRef: options.softwareRef,
-          acceptOriginals: options.acceptOriginalsSessionIds?.includes(session.id),
+        sessionExportOptions: {
+          exportSettings: projectExportOptions.exportSettings,
+          software: projectExportOptions.software,
+          softwareRef: projectExportOptions.softwareRef,
+          acceptOriginals: projectExportOptions.acceptOriginalsSessionIds?.includes(session.id),
           // With the originals, the project file goes once for all sessions into the top of the folder, not into every
           // session folder: it is the same for all and would otherwise be there ten times for ten sessions.
           projectFile: false,
@@ -187,7 +199,7 @@ async function exportSessionIntoFolder(
  *   longer) in the folder.
  */
 function checkSessionsInFolder(
-  { store, folder, options }: ProjectExportJob,
+  { store, folder, projectExportOptions }: ProjectExportJob,
   projectSessions: readonly SessionInProjectExportOutcome[],
 ): {
   sessionsInFolder: ProjectFolder["sessions"];
@@ -200,7 +212,8 @@ function checkSessionsInFolder(
   const checkedSessions = projectSessions.map((projectSession) => {
     if (projectSession.outcome.outcomeKind === "empty") return projectSession;
     const session = sessionById.get(projectSession.sessionId);
-    const sessionInFolder = session && getExportInFolder(store, session, folder, options.settings).sessionInFolder;
+    const sessionInFolder =
+      session && getExportInFolder(store, session, folder, projectExportOptions.exportSettings).sessionInFolder;
     if (sessionInFolder) {
       sessionsInFolder.push(sessionInFolder);
       return projectSession;
@@ -224,11 +237,11 @@ function checkSessionsInFolder(
  */
 function prepareProjectFolder(store: ProjectStore, folder: string, options: ProjectExportOptions): void {
   requireExportFolder(folder);
-  const { settings } = options;
-  if (settings.originals && isSameFile(join(folder, getProjectFileName(store)), store.path))
+  const { exportSettings } = options;
+  if (exportSettings.originals && isSameFile(join(folder, getProjectFileName(store)), store.path))
     throw E.projectFileInFolder();
   if (isTopOfOtherProject(store, folder)) throw E.otherProjectInFolder({ folder });
-  const foreignFile = findForeignTopFile(store, folder, settings);
+  const foreignFile = findForeignTopFile(store, folder, exportSettings);
   if (foreignFile) throw E.foreignReadme({ folder, name: foreignFile });
   removeProjectFolderTop(store, folder);
 }
@@ -238,7 +251,7 @@ async function exportSessionsIntoFolder(
   exportRunReporter: ExportRunReporter,
   projectExportJob: ProjectExportJob,
 ): Promise<ProjectExportOutcome> {
-  const { store, folder, options, chosenSessions } = projectExportJob;
+  const { store, folder, projectExportOptions, chosenSessions } = projectExportJob;
   const { abortSignal, changeExportRun } = exportRunReporter;
   let projectSessions = getPendingSessions(chosenSessions);
   for (const [sessionIndex] of chosenSessions.entries()) {
@@ -258,7 +271,7 @@ async function exportSessionsIntoFolder(
   if (!isComplete)
     return { ...projectExportOutcome, isComplete: false, files: [], exportFolderError: null, pathToFix: null };
   try {
-    const files = await writeProjectFolderTop(store, folder, sessionsInFolder, options);
+    const files = await writeProjectFolderTop(store, folder, sessionsInFolder, projectExportOptions);
     return { ...projectExportOutcome, isComplete: true, files, exportFolderError: null, pathToFix: null };
   } catch (error) {
     // The sessions are exported all the same; only what stands on top of them is missing.
@@ -293,9 +306,9 @@ async function exportProjectInRun(
   exportRunReporter: ExportRunReporter,
   projectExportJob: ProjectExportJob,
 ): Promise<ProjectExportOutcome> {
-  const { store, folder, options, chosenSessions } = projectExportJob;
+  const { store, folder, projectExportOptions, chosenSessions } = projectExportJob;
   try {
-    prepareProjectFolder(store, folder, options);
+    prepareProjectFolder(store, folder, projectExportOptions);
   } catch (error) {
     return {
       folder,
@@ -334,7 +347,7 @@ export async function runProjectExport(
     async (exportRunReporter) => {
       setProjectExportOutcome(null);
       const takeUpOneTimeExportFolders = setAsideOneTimeExportFolders(options.sessionIds, folder);
-      const projectExportJob = { store, webContents, folder, options, chosenSessions };
+      const projectExportJob = { store, webContents, folder, projectExportOptions: options, chosenSessions };
       const projectExportOutcome = await exportProjectInRun(exportRunReporter, projectExportJob).finally(
         takeUpOneTimeExportFolders,
       );

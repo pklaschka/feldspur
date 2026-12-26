@@ -21,7 +21,7 @@ import {
   Tooltip,
   getTooltipProps,
 } from "../ui/index.ts";
-import { Column, Row, Stage, Tile, Tiles } from "./stage/index.ts";
+import { Column, StageRow, Stage, Tile, Tiles } from "./stage/index.ts";
 import type { GalleryState } from "./states.tsx";
 
 // Developer page: the names are not in the catalog, so they are given as plain descriptors.
@@ -35,7 +35,7 @@ const COMMANDS = defineCommands("gallery", {
 function Buttons() {
   return (
     <Stage title="Knopf">
-      <Row label="Variants">
+      <StageRow label="Variants">
         <Button variant="primary" iconEnd="arrow">
           Alles da? Weiter zur Zeitachse
         </Button>
@@ -47,8 +47,8 @@ function Buttons() {
         <Button variant="attention" icon="list">
           10 offen
         </Button>
-      </Row>
-      <Row label="Small, as in rows and bars">
+      </StageRow>
+      <StageRow label="Small, as in rows and bars">
         <Button size="sm" variant="primary">
           Übernehmen
         </Button>
@@ -58,8 +58,8 @@ function Buttons() {
         <Button size="sm" variant="ghost">
           Wie funktioniert das?
         </Button>
-      </Row>
-      <Row label="Pressed and disabled">
+      </StageRow>
+      <StageRow label="Pressed and disabled">
         <Button pressed icon="headphones">
           Zusammen anhören
         </Button>
@@ -70,19 +70,19 @@ function Buttons() {
         <Button variant="primary" disabled>
           Ausgeben
         </Button>
-      </Row>
-      <Row label="Icon only (name as tooltip)">
+      </StageRow>
+      <StageRow label="Icon only (name as tooltip)">
         <IconButton icon="more" label="Weitere Aktionen" />
         <IconButton icon="help" label="Hilfe" variant="default" />
         <IconButton icon="close" label="Schließen" size="sm" />
         <IconButton icon="play" label="Abspielen" keys={["Leertaste"]} variant="default" />
-      </Row>
+      </StageRow>
       <CommandButtonRow />
-      <Row label="With a tooltip that adds something">
+      <StageRow label="With a tooltip that adds something">
         <Button icon="undo" tooltip="Nimmt „Quelle entfernt“ zurück">
           Rückgängig
         </Button>
-      </Row>
+      </StageRow>
     </Stage>
   );
 }
@@ -92,12 +92,12 @@ function CommandButtonRow() {
   useCommand(COMMANDS.undo, () => {});
   useCommand(COMMANDS.next, () => {});
   return (
-    <Row label="From a command (name, key, active or not)">
+    <StageRow label="From a command (name, key, active or not)">
       <CommandIconButton command={COMMANDS.undo} icon="undo" />
       <CommandIconButton command={COMMANDS.redo} icon="redo" />
       <CommandButton command={COMMANDS.undo} icon="undo" />
       <CommandButton command={COMMANDS.next} variant="primary" iconEnd="arrow" />
-    </Row>
+    </StageRow>
   );
 }
 
@@ -113,7 +113,7 @@ function OpenTooltip() {
   }, []);
   return (
     <Stage title="Tooltip">
-      <Row label="Open, below its control">
+      <StageRow label="Open, below its control">
         <span ref={tooltip}>
           <Button ref={button} {...getTooltipProps("gallery-tooltip", true)}>
             Abweichung
@@ -122,7 +122,7 @@ function OpenTooltip() {
             Um so viel geht die Uhr des Geräts vor oder nach. <Kbd>F2</Kbd>
           </Tooltip>
         </span>
-      </Row>
+      </StageRow>
     </Stage>
   );
 }
@@ -130,7 +130,7 @@ function OpenTooltip() {
 function Badges() {
   return (
     <Stage title="Marke">
-      <Row label="Tones">
+      <StageRow label="Tones">
         <Badge>4 Einträge</Badge>
         <Badge tone="accent">gewählt</Badge>
         <Badge tone="warn">3 Scanseiten offen</Badge>
@@ -139,8 +139,8 @@ function Badges() {
         <Badge tone="strong" icon="anchor">
           A-01 = V-02 bei 10:36:10
         </Badge>
-      </Row>
-      <Row label="With an icon">
+      </StageRow>
+      <StageRow label="With an icon">
         <Badge tone="warn" icon="warning">
           Lage unsicher
         </Badge>
@@ -148,20 +148,20 @@ function Badges() {
           belegt
         </Badge>
         <Badge icon="lock">immer dabei</Badge>
-      </Row>
-      <Row label="Key">
+      </StageRow>
+      <StageRow label="Key">
         <Kbd keys={["Strg", "K"]} />
         <Kbd>Leertaste</Kbd>
         <Kbd keys={["⇧", "⌘", "Z"]} />
         <Kbd>F1</Kbd>
-      </Row>
-      <Row label="LinkButton">
+      </StageRow>
+      <StageRow label="LinkButton">
         <LinkButton>Handbuch im Browser öffnen</LinkButton>
-      </Row>
-      <Row label="Caption">
+      </StageRow>
+      <StageRow label="Caption">
         <Caption>Einsätze</Caption>
         <Caption>Erschienen</Caption>
-      </Row>
+      </StageRow>
     </Stage>
   );
 }
@@ -231,8 +231,8 @@ function Icons() {
     <Stage title="Zeichen">
       <Tiles>
         {ICON_NAMES.map((name) => (
-          <Tile key={name} name={name}>
-            <Icon name={name} />
+          <Tile key={name} label={name}>
+            <Icon iconName={name} />
           </Tile>
         ))}
       </Tiles>

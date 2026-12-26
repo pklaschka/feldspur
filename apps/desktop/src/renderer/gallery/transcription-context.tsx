@@ -40,7 +40,7 @@ const VIEW_WITH_NEW_CONTEXT_TEXT: SessionView = {
       ...DIARY_TRANSCRIPTION_VIEW.context[0]!,
       key: `entry:${NEW_CONTEXT_TEXT_ID}`,
       diaryEntryId: NEW_CONTEXT_TEXT_ID,
-      position: 3,
+      contextPosition: 3,
       title: "",
       text: "",
     },

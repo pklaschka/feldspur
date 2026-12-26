@@ -78,7 +78,7 @@ const RECORDING_COUNT = SOURCES.filter((source) => source.kind === "audio" || so
  * What a session holds, complete as the main process answers it (`getSessionView`): devices and files from
  * `material-fixture.ts`, a transcript, one diary entry, no context, notes or episodes yet.
  */
-export const VIEW: SessionView = {
+export const SESSION_VIEW: SessionView = {
   session: { ...PROJECT.sessions[0]!, extra: { DOI: "10.1234/zoo" } },
   diaryLookbackMinutes: 15,
   analyzedCount: RECORDING_COUNT,
@@ -124,7 +124,7 @@ export const VIEW: SessionView = {
         endPlainDateTimeMs: getSessionPlainDateTimeMs(10, 56),
       },
       lookbackMinutes: null,
-      mode: "short",
+      diaryMode: "short",
       frames: [{ sourceId: "t2", diaryPageNumber: 2, diaryPageLabel: "2", x: 0.1, y: 0.2, width: 0.8, height: 0.3 }],
       role: "timeline",
       title: "",
@@ -149,8 +149,8 @@ export const VIEW: SessionView = {
 
 /** The same session where photo F-003 lies in the stack of F-002: both show the same. */
 export const VIEW_WITH_PHOTO_STACK: SessionView = {
-  ...VIEW,
-  sources: VIEW.sources.map((source) => {
+  ...SESSION_VIEW,
+  sources: SESSION_VIEW.sources.map((source) => {
     if (source.id === "f2") return { ...source, furtherImageIds: ["f3"] };
     if (source.id === "f3") return { ...source, mainImageId: "f2", basisKind: "mainImage" };
     return source;

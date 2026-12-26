@@ -57,7 +57,7 @@ export function Note(props: NoteProps) {
   const tone = TONES[props.tone ?? "info"];
   return (
     <div role={props.role && NOTE_ROLES[props.role]} className={cx(styles.note, tone.look, props.className)}>
-      <Icon name={tone.icon} />
+      <Icon iconName={tone.icon} />
       <div className={styles.text}>
         {props.title && <p className={styles.title}>{props.title}</p>}
         {props.children}

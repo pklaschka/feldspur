@@ -27,7 +27,7 @@ let folder: string;
 let store: ProjectStore;
 beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), "feldspur-edits-"));
-  store = ProjectStore.create(join(folder, "t.feldspur"), { name: "Test" });
+  store = ProjectStore.create(join(folder, "t.feldspur"), { projectName: "Test" });
 });
 afterEach(() => {
   store.close();
@@ -144,7 +144,7 @@ describe("checking positions", () => {
     confirmPlacement(store, video.id, before.startPlainDateTimeMs!);
     addTimeEvidence(store, {
       sourceId: video.id,
-      kind: "manual",
+      evidenceKind: "manual",
       plainTimeString: "10:30",
       atMediaPosition: "",
       precision: "exact",
@@ -162,7 +162,7 @@ describe("checking positions", () => {
     // When: a time is entered as estimated, within five minutes
     addTimeEvidence(store, {
       sourceId: photo.id,
-      kind: "manual",
+      evidenceKind: "manual",
       plainTimeString: "11:05",
       atMediaPosition: "",
       precision: "near",
@@ -195,7 +195,7 @@ describe("changing the session date", () => {
     confirmPlacement(store, video.id, before.startPlainDateTimeMs!);
     addTimeEvidence(store, {
       sourceId: photo.id,
-      kind: "manual",
+      evidenceKind: "manual",
       plainTimeString: "10:40",
       atMediaPosition: "",
       precision: "approx",
@@ -245,7 +245,7 @@ describe("Times by hand", () => {
     // When: the photo without time gets an approximate time of day by hand
     addTimeEvidence(store, {
       sourceId: photo.id,
-      kind: "manual",
+      evidenceKind: "manual",
       plainTimeString: "10:40",
       atMediaPosition: "",
       precision: "approx",
@@ -262,7 +262,7 @@ describe("Times by hand", () => {
     // When: at 0:20 someone says “sixteen minutes and twenty seconds past ten” (the camera shows 10:19:07 there)
     addTimeEvidence(store, {
       sourceId: video.id,
-      kind: "spoken",
+      evidenceKind: "spoken",
       plainTimeString: "10:16:20",
       atMediaPosition: "0:20",
       precision: "exact",
@@ -306,7 +306,7 @@ describe("Times by hand", () => {
       precision: "exact" as const,
       note: "",
       atMediaPosition: "0:20",
-      kind: "manual" as const,
+      evidenceKind: "manual" as const,
     };
     addTimeEvidence(store, { ...timeEntry, sourceId: video.id });
     expect(
@@ -330,7 +330,7 @@ describe("Times by hand", () => {
       precision: "exact" as const,
       note: "",
       atMediaPosition: "",
-      kind: "manual" as const,
+      evidenceKind: "manual" as const,
     };
     // When: the sync is attempted on the reference device or on a source without a device clock, the app rejects it
     expect(() => addTimeEvidence(store, { ...timeEntry, sourceId: audio.id, syncDevice: true })).toThrow(
@@ -346,16 +346,16 @@ describe("Times by hand", () => {
     const timeEntry = { plainTimeString: "10:00", precision: "exact" as const, note: "" };
     // When: a photo is to get an announced time, a point beyond the end or 25 o'clock, the app rejects it
     expect(() =>
-      addTimeEvidence(store, { ...timeEntry, sourceId: photo.id, kind: "spoken", atMediaPosition: "" }),
+      addTimeEvidence(store, { ...timeEntry, sourceId: photo.id, evidenceKind: "spoken", atMediaPosition: "" }),
     ).toThrow("main/edits.spokenTimeNeedsSound");
     expect(() =>
-      addTimeEvidence(store, { ...timeEntry, sourceId: video.id, kind: "manual", atMediaPosition: "5:00" }),
+      addTimeEvidence(store, { ...timeEntry, sourceId: video.id, evidenceKind: "manual", atMediaPosition: "5:00" }),
     ).toThrow("main/edits.positionPastEnd");
     expect(() =>
       addTimeEvidence(store, {
         ...timeEntry,
         sourceId: video.id,
-        kind: "manual",
+        evidenceKind: "manual",
         atMediaPosition: "",
         plainTimeString: "25:00",
       }),
@@ -380,7 +380,7 @@ describe("Times by hand", () => {
     // Given: the photo has a rough time by hand with a note
     addTimeEvidence(store, {
       sourceId: photo.id,
-      kind: "manual",
+      evidenceKind: "manual",
       plainTimeString: "10:40",
       atMediaPosition: "",
       precision: "rough",
@@ -539,21 +539,21 @@ describe("volume", () => {
     const { session, audio, photo } = seed();
     // Given: the audio is set to automatic, a photo has no volume
     expect(getSourceView(session.id, audio.id).volume).toMatchObject({
-      setting: { mode: "auto", isCompressed: true },
+      volumeSetting: { volumeMode: "auto", isCompressed: true },
       appliedGainDb: 0,
       isVolumeLevelMeasured: false,
     });
     expect(getSourceView(session.id, photo.id).volume).toBeNull();
     // When: 55 dB is set by hand, at most 40 apply
-    setVolumeSetting(store, audio.id, { mode: "manual", manualGainDb: 55, isCompressed: false });
+    setVolumeSetting(store, audio.id, { volumeMode: "manual", manualGainDb: 55, isCompressed: false });
     expect(getSourceView(session.id, audio.id).volume).toMatchObject({
-      setting: { mode: "manual", manualGainDb: 40, isCompressed: false },
+      volumeSetting: { volumeMode: "manual", manualGainDb: 40, isCompressed: false },
       appliedGainDb: 40,
     });
     // When: a photo is to get a volume setting, the app rejects it
-    expect(() => setVolumeSetting(store, photo.id, { mode: "auto", manualGainDb: 0, isCompressed: true })).toThrow(
-      "main/edits.noSound",
-    );
+    expect(() =>
+      setVolumeSetting(store, photo.id, { volumeMode: "auto", manualGainDb: 0, isCompressed: true }),
+    ).toThrow("main/edits.noSound");
   });
 
   it("automatic: by the measured volume level, old analyses are recomputed", () => {
@@ -765,7 +765,7 @@ describe("Deciding a contradiction", () => {
       sourceIds: ids,
     });
     // When: the group is resolved at once, all three are resolved
-    decideMany(store, { sourceIds: ids, kind: "metadata", reason: "Kamera benennt beim Kopieren um" });
+    decideMany(store, { sourceIds: ids, evidenceKind: "metadata", reason: "Kamera benennt beim Kopieren um" });
     const after = getSessionView(store, session.id);
     expect(after.conflictGroups).toHaveLength(0);
     for (const id of ids) expect(getSourceView(session.id, id).conflict.state).toBe("decided");
@@ -793,7 +793,7 @@ describe("checking times of day", () => {
     expect(() => parsePlainTimeString(input)).toThrow(
       expect.objectContaining({
         code: "main/typed-times.plainTimeInvalid",
-        params: { given: input, format: "hh:mm[:ss]" },
+        errorParams: { given: input, format: "hh:mm[:ss]" },
       }),
     );
   });
@@ -804,13 +804,13 @@ describe("checking times of day", () => {
     expect(() => parsePlainTimeString("10:15:30", { seconds: false })).toThrow(
       expect.objectContaining({
         code: "main/typed-times.plainTimeInvalid",
-        params: { given: "10:15:30", format: "hh:mm" },
+        errorParams: { given: "10:15:30", format: "hh:mm" },
       }),
     );
     expect(() => parsePlainTimeString("99:99", { seconds: false })).toThrow(
       expect.objectContaining({
         code: "main/typed-times.plainTimeInvalid",
-        params: { given: "99:99", format: "hh:mm" },
+        errorParams: { given: "99:99", format: "hh:mm" },
       }),
     );
   });
@@ -977,7 +977,7 @@ describe("session past midnight (issue #152)", () => {
     // When: 00:03:10 is announced in the video, the same, without a conflict
     addTimeEvidence(store, {
       sourceId: video.id,
-      kind: "spoken",
+      evidenceKind: "spoken",
       plainTimeString: "00:03:10",
       atMediaPosition: "0:10",
       precision: "exact",
@@ -1009,7 +1009,7 @@ describe("what the view says about the clock of a position", () => {
     const { session, video } = seed();
     addTimeEvidence(store, {
       sourceId: video.id,
-      kind: "manual",
+      evidenceKind: "manual",
       plainTimeString: "10:30",
       atMediaPosition: "",
       precision: "exact",
@@ -1060,7 +1060,7 @@ describe("the offset the UI shows while a time is typed for an anchor", () => {
     if (ownPlainTimeString)
       addTimeEvidence(store, {
         sourceId: file.id,
-        kind: "manual",
+        evidenceKind: "manual",
         plainTimeString: ownPlainTimeString,
         atMediaPosition: "",
         precision: "exact",

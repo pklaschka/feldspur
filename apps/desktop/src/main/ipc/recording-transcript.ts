@@ -65,7 +65,7 @@ async function importRecordingTranscript(
   const { transcriptLines } = await readRecordingTranscriptFile(input.path);
   requireStillOpen(store);
   const { sessionId, ...importedCounts } = store.history.record(
-    RECORDING_TRANSCRIPT_IMPORT_STEP_LABEL[input.mode],
+    RECORDING_TRANSCRIPT_IMPORT_STEP_LABEL[input.importMode],
     () => importTranscriptLines(store, sourceId, transcriptLines, input),
   );
   return { sessionView: getSessionView(store, sessionId), ...importedCounts };

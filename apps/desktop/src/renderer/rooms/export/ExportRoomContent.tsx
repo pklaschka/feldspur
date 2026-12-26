@@ -71,7 +71,7 @@ function useExportBlockedReason(otherExportRun: ExportRun | null): string | unde
 function getOriginalsCheckedRow(exportRoomState: ExportRoomState) {
   if (exportRoomState.roomStateKind === "running") {
     const { originalsCheckCounts, exportProgress } = exportRoomState.exportRun;
-    if (!originalsCheckCounts && exportProgress?.step !== "originalsCheck") return undefined;
+    if (!originalsCheckCounts && exportProgress?.exportStep !== "originalsCheck") return undefined;
     return <OriginalsCheckedRow originalsCheckCounts={originalsCheckCounts} exportProgress={exportProgress} />;
   }
   const originalsCheckCounts =

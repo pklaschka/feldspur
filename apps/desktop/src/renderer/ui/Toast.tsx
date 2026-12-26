@@ -131,7 +131,7 @@ function ToastCard({ toast, onClose }: { toast: ToastEntry; onClose: () => void 
       onFocus={() => setHeld(true)}
       onBlur={() => setHeld(false)}
     >
-      <Icon name={TOAST_TONE_ICONS[tone]} />
+      <Icon iconName={TOAST_TONE_ICONS[tone]} />
       <span id={textId} className={styles.text}>
         {toast.lead && <strong className={styles.lead}>{toast.lead}</strong>}
         {toast.lead && toast.text ? " " : null}
@@ -161,7 +161,7 @@ function ToastCard({ toast, onClose }: { toast: ToastEntry; onClose: () => void 
         aria-describedby={textId}
         onClick={onClose}
       >
-        <Icon name="close" />
+        <Icon iconName="close" />
       </button>
     </div>
   );

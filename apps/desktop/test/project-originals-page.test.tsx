@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SessionView } from "../src/shared/api.ts";
-import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { AFTER_SEARCH, AT_RISK, SEARCHED, UNCHECKED } from "../src/renderer/gallery/project-originals.tsx";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { click, closeApps, openApp } from "./shell-app.tsx";
@@ -87,7 +87,7 @@ describe("checking and searching", () => {
   });
 
   it("searches only for the files of one folder from its row", async () => {
-    const searchProjectOriginals = vi.fn(async () => ({ originals: AFTER_SEARCH, result: SEARCHED }));
+    const searchProjectOriginals = vi.fn(async () => ({ originals: AFTER_SEARCH, originalsSearch: SEARCHED }));
     await openPage({ searchProjectOriginals });
     await click(getButton("Ordner suchen…"));
     expect(searchProjectOriginals).toHaveBeenCalledWith("/Volumes/Feld-SSD/Zoo/2026-09-14_Gehege");
@@ -132,7 +132,7 @@ describe("checking and searching", () => {
 });
 
 describe("a changed file", () => {
-  const sessionView: SessionView = VIEW;
+  const sessionView: SessionView = SESSION_VIEW;
 
   it("takes the changed file as the new version", async () => {
     const acceptOriginalVersion = vi.fn(async () => sessionView);

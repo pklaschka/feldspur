@@ -164,7 +164,7 @@ export function getOverlayHeader(sessionTranscript: SessionTranscript): OverlayH
     title: header.title,
     montageId: header.montageVideoId,
     montageModeLabel: header.montageModeLabel,
-    timeZone: sessionTranscript.input.session.timeZone,
+    timeZone: sessionTranscript.timelineInput.session.timeZone,
   };
 }
 
@@ -237,8 +237,8 @@ export interface MontageVideoOptions {
  */
 export interface MontagePosition {
   /** Segment from 1 and number of segments. */
-  part: number;
-  parts: number;
+  segmentNumber: number;
+  segmentCount: number;
   /** Date and time at the session's place at this position and at the end of the montage (`PlainDateTimeMs`). */
   plainDateTimeMs: PlainDateTimeMs;
   endPlainDateTimeMs: PlainDateTimeMs;
@@ -607,8 +607,8 @@ export async function renderMontage(
       const openPart = parts[unfinishedIndex];
       if (openPart)
         options.onPosition?.({
-          part: unfinishedIndex + 1,
-          parts: parts.length,
+          segmentNumber: unfinishedIndex + 1,
+          segmentCount: parts.length,
           plainDateTimeMs: getPlainDateTimeMsAt(openPart, doneFrames.get(unfinishedIndex) ?? 0),
           endPlainDateTimeMs: endPlainDateTimeMs,
         });

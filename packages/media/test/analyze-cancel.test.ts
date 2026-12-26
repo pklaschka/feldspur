@@ -126,7 +126,7 @@ describe.skipIf(!hasFFmpeg())("Cancelling analysis and level measurement", () =>
         sourceId: gone!.id,
         error: expect.objectContaining({
           code: "media/analyze.sourceUnreadable",
-          params: { fileName: gone!.fileName },
+          errorParams: { fileName: gone!.fileName },
         }),
       },
       { sourceId: skipped!.id, error: reason },

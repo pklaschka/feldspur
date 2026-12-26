@@ -16,7 +16,7 @@ import { STATES } from "./states.tsx";
 
 const searchParams = new URLSearchParams(location.search);
 const stateId = searchParams.get("state");
-const state = STATES.find((galleryState) => galleryState.id === stateId);
+const requestedGalleryState = STATES.find((galleryState) => galleryState.id === stateId);
 const requestedLocale = searchParams.get("lang") as Locale | null;
 setLocale(requestedLocale && LOCALES.includes(requestedLocale) ? requestedLocale : "de");
 
@@ -25,8 +25,8 @@ const PICTURE = new URL("./picture.svg", import.meta.url).href;
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    {state ? (
-      <MediaAddressProvider value={() => PICTURE}>{state.render()}</MediaAddressProvider>
+    {requestedGalleryState ? (
+      <MediaAddressProvider value={() => PICTURE}>{requestedGalleryState.render()}</MediaAddressProvider>
     ) : stateId ? (
       <main>
         <Placeholder title="Zustandsgalerie">Den Zustand „{stateId}“ gibt es nicht.</Placeholder>

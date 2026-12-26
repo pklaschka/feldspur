@@ -24,11 +24,11 @@ export type OpenTimeWorkKind = keyof typeof OPEN_TIME_WORK_KINDS;
 
 /** What decides whether something is open about the time of a file. */
 export interface OpenTimeWorkInput {
-  kind: SourceKind;
+  sourceKind: SourceKind;
   /** Set for a further image, which follows its main image. */
   mainImageId: string | null;
   /** Status of the file's place; “context” is deliberately without a time. */
-  status: PlacementStatus | "context";
+  placementStatus: PlacementStatus | "context";
   conflictState: ConflictState;
   /** Whether the place follows the clock of a device that is neither synced nor the reference. */
   followsUnsyncedClock: boolean;
@@ -41,10 +41,10 @@ export interface OpenTimeWorkInput {
  * @returns null if nothing is open.
  */
 export function findOpenTimeWorkKind(file: OpenTimeWorkInput): OpenTimeWorkKind | null {
-  if (file.kind === "diary" || file.mainImageId) return null;
+  if (file.sourceKind === "diary" || file.mainImageId) return null;
   if (file.conflictState === "open" || file.conflictState === "stale") return "conflict";
-  if (file.status === "unplaced") return "untimed";
-  if (file.status !== "check") return null;
+  if (file.placementStatus === "unplaced") return "untimed";
+  if (file.placementStatus !== "check") return null;
   return file.followsUnsyncedClock ? "waitsForClock" : "uncertain";
 }
 

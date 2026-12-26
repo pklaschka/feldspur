@@ -34,7 +34,7 @@ describe("plan of the next export", () => {
     const store = ProjectStore.open(":memory:");
     const sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14" }).id;
     const plannedExportFiles = planExportFiles(store, sessionId, {
-      settings: ProjectExportDefaults.parse(patch),
+      exportSettings: ProjectExportDefaults.parse(patch),
       lastExport: null,
       sessionExportFolder: null,
     });

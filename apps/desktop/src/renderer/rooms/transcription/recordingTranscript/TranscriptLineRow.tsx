@@ -180,7 +180,7 @@ function SetTranscriptLineTimeToPositionButton(props: {
       onKeyDown={(event) => event.repeat && event.preventDefault()}
       onClick={props.onSetTranscriptLineTimeToPosition}
     >
-      <Icon name="clock" />
+      <Icon iconName="clock" />
     </button>
   );
 }

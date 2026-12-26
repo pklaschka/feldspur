@@ -4,7 +4,7 @@
  * `timeline.tsx` and `timeline-anchors.tsx`.
  */
 import type { DeviceView, SessionView } from "../../shared/api.ts";
-import { VIEW } from "./fixtures.ts";
+import { SESSION_VIEW } from "./fixtures.ts";
 
 /** The phone with its clock twelve seconds ahead, as its suggestion says; every other device as it is. */
 const withSyncedPhone = (device: DeviceView): DeviceView =>
@@ -12,12 +12,12 @@ const withSyncedPhone = (device: DeviceView): DeviceView =>
 
 /** The session after the phone's suggestion was accepted: its clock is synced by a second anchor. */
 export const VIEW_WITH_ACCEPTED_PROPOSAL: SessionView = {
-  ...VIEW,
-  devices: VIEW.devices.map(withSyncedPhone),
-  allDevices: VIEW.allDevices.map(withSyncedPhone),
+  ...SESSION_VIEW,
+  devices: SESSION_VIEW.devices.map(withSyncedPhone),
+  allDevices: SESSION_VIEW.allDevices.map(withSyncedPhone),
   anchors: [
-    ...VIEW.anchors,
-    ...VIEW.proposals.map((proposal) => ({
+    ...SESSION_VIEW.anchors,
+    ...SESSION_VIEW.proposals.map((proposal) => ({
       id: proposal.anchorId,
       kind: "audio-correlation" as const,
       note: "",
@@ -31,7 +31,7 @@ export const VIEW_WITH_ACCEPTED_PROPOSAL: SessionView = {
     })),
   ],
   // Its clock goes twelve seconds ahead, so its files lie twelve seconds earlier than before.
-  sources: VIEW.sources.map((source) =>
+  sources: SESSION_VIEW.sources.map((source) =>
     source.deviceId === "phone" && source.startPlainDateTimeMs !== null && source.endPlainDateTimeMs !== null
       ? {
           ...source,
@@ -41,7 +41,7 @@ export const VIEW_WITH_ACCEPTED_PROPOSAL: SessionView = {
       : source,
   ),
   // The main process says where they lay before (`placementsBeforeChange`); the axis draws them there as outlines.
-  placementsBeforeChange: VIEW.sources.flatMap((source) =>
+  placementsBeforeChange: SESSION_VIEW.sources.flatMap((source) =>
     source.deviceId === "phone" && source.startPlainDateTimeMs !== null
       ? [{ sourceId: source.id, startPlainDateTimeMs: source.startPlainDateTimeMs }]
       : [],
@@ -116,7 +116,7 @@ export const VIEW_WITH_EVERY_CLOCK_SYNCED: SessionView = getViewWithCameraAnchor
     ...VIEW_WITH_ACCEPTED_PROPOSAL,
     // Its suggestion accepted, the phone's video lies where its clock says, no longer to be checked.
     sources: VIEW_WITH_ACCEPTED_PROPOSAL.sources.map((source) =>
-      source.deviceId === "phone" ? { ...source, status: "ok", conflict: VIEW.sources[0]!.conflict } : source,
+      source.deviceId === "phone" ? { ...source, status: "ok", conflict: SESSION_VIEW.sources[0]!.conflict } : source,
     ),
     placementsBeforeChange: [],
   },
@@ -138,7 +138,7 @@ export function getViewWithNothingToDecide(sessionView: SessionView): SessionVie
     ...sessionView,
     sources: sessionView.sources.map((source) => ({
       ...source,
-      ...(source.conflict.state === "open" && { conflict: VIEW.sources[0]!.conflict, status: "ok" as const }),
+      ...(source.conflict.state === "open" && { conflict: SESSION_VIEW.sources[0]!.conflict, status: "ok" as const }),
       ...(source.status === "unplaced" && { status: "context" as const, role: "context" as const }),
       ...(DECIDED_SOURCE_IDS.has(source.id) && {
         decision: {

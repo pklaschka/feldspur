@@ -180,7 +180,7 @@ describe("how far an export is", () => {
     { exportFileKind: "montageVideo", name: "Einsatz.mp4", state: montageVideo, sizeBytes: null },
   ];
   const HALF_RENDERED: ExportProgress = {
-    step: "montageVideo",
+    exportStep: "montageVideo",
     done: 50,
     total: 100,
     exportFiles: createFiles("active"),
@@ -216,7 +216,7 @@ describe("how far an export is", () => {
     learned.renderDurationMs = 200_000;
     const measuring: ExportProgress = {
       ...HALF_RENDERED,
-      step: "volumeLevelMeasurement",
+      exportStep: "volumeLevelMeasurement",
       done: 1,
       total: 3,
       exportFiles: null,

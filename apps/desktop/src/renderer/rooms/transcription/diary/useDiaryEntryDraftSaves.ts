@@ -90,7 +90,7 @@ export function useDiaryEntryDraftSaves(
     if (!(await saveNow())) return false;
     return saveQueue.run(async () => {
       const memory = memoryRef.current;
-      const isScanToConfirm = memory.draft.mode === "scan" && !memory.ownReply.isTranscribed;
+      const isScanToConfirm = memory.draft.diaryMode === "scan" && !memory.ownReply.isTranscribed;
       if (!isScanToConfirm || memory.isSavingStopped) return null;
       return callProject(() => platform.setDiaryEntryTranscribed(diaryEntryId, true));
     });

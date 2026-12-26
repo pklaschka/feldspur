@@ -17,7 +17,7 @@ import {
   getParagraphTexts,
 } from "./docx-text.ts";
 
-const STILL: Still = { data: Buffer.from("jpg"), width: 640, height: 400 };
+const STILL: Still = { jpegData: Buffer.from("jpg"), width: 640, height: 400 };
 const TIME_MARK_PATTERN = /#\d{2}:\d{2}:\d{2}-\d#/g;
 
 /** The names that Feldspur writes before a colon itself; the others are the speakers and labels of each test. */

@@ -136,7 +136,7 @@ function ChangeLogTable(props: { steps: readonly ChangeLogStep[]; sessions: read
       </thead>
       <tbody>
         {props.steps.map((step) => (
-          <ChangeLogStepRow key={step.step} step={step} sessions={props.sessions} />
+          <ChangeLogStepRow key={step.stepNumber} changeLogStep={step} sessions={props.sessions} />
         ))}
       </tbody>
     </Table>
@@ -203,23 +203,23 @@ function SessionNames(props: { sessionIds: readonly string[]; sessions: readonly
 }
 
 /** One step as a row of the table; the last cell opens to show what the step changed. */
-function ChangeLogStepRow(props: { step: ChangeLogStep; sessions: readonly ProjectSession[] }) {
+function ChangeLogStepRow(props: { changeLogStep: ChangeLogStep; sessions: readonly ProjectSession[] }) {
   const { i18n } = useLingui();
-  const { step } = props;
+  const { changeLogStep } = props;
   return (
     <tr>
       <th scope="row" className={styles.stepTime}>
-        <time dateTime={step.at}>{formatDateTime(step.at, i18n.locale, true)}</time>
+        <time dateTime={changeLogStep.at}>{formatDateTime(changeLogStep.at, i18n.locale, true)}</time>
       </th>
       <td className={styles.session}>
-        <SessionNames sessionIds={step.sessionIds} sessions={props.sessions} />
+        <SessionNames sessionIds={changeLogStep.sessionIds} sessions={props.sessions} />
       </td>
       {/* Steps without a label of their own (collecting, audio sync) are named after what they changed. */}
-      <td className={styles.stepLabel} data-derived={!step.label || undefined}>
-        {formatStepName(step, i18n)}
+      <td className={styles.stepLabel} data-derived={!changeLogStep.label || undefined}>
+        {formatStepName(changeLogStep, i18n)}
       </td>
       <td>
-        <ChangeLogStepChanges changes={step.changes} />
+        <ChangeLogStepChanges changes={changeLogStep.changes} />
       </td>
     </tr>
   );

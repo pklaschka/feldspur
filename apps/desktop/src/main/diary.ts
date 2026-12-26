@@ -22,19 +22,25 @@ import { findMarginNoteHost, releaseMarginNotes } from "./margin-notes.ts";
 import { getLabelledScanPageOf, getSessionViewBasis } from "./view-basis.ts";
 import { getSessionDiaryEntriesInReadingOrder } from "./view-diary.ts";
 import { parsePlainTimeStringNear, getSessionPlainDateTimeRange } from "./typed-times.ts";
-import { defineErrors, type ErrorsOf, input, missing, state } from "@feldspur/core/errors";
+import {
+  defineErrors,
+  type ErrorsOf,
+  defineInputError,
+  defineMissingError,
+  defineStateError,
+} from "@feldspur/core/errors";
 import { getLookbackDurationMs } from "./lookback.ts";
 
 const E = defineErrors("main/diary", {
-  diaryEntryFrameNeedsDiaryScan: state(),
-  diaryEntryFrameTooSmall: input(),
-  diaryScanOtherSession: state(),
-  diaryEntryFrameNotFound: missing(),
-  diaryPageNumber: input(),
-  lookback: input(),
-  marginNoteNeedsDiaryEntry: state(),
-  marginNoteHostInvalid: state(),
-  marginNoteHasNoTime: state(),
+  diaryEntryFrameNeedsDiaryScan: defineStateError(),
+  diaryEntryFrameTooSmall: defineInputError(),
+  diaryScanOtherSession: defineStateError(),
+  diaryEntryFrameNotFound: defineMissingError(),
+  diaryPageNumber: defineInputError(),
+  lookback: defineInputError(),
+  marginNoteNeedsDiaryEntry: defineStateError(),
+  marginNoteHostInvalid: defineStateError(),
+  marginNoteHasNoTime: defineStateError(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type DiaryErrors = ErrorsOf<typeof E>;
@@ -215,10 +221,10 @@ export function patchDiaryEntry(store: ProjectStore, diaryEntryId: Id, patch: Di
     next.lookbackMs = lookbackDurationMs;
   }
   if (patch.title !== undefined) next.title = patch.title.trim();
-  if (patch.mode !== undefined) next.mode = patch.mode;
+  if (patch.diaryMode !== undefined) next.mode = patch.diaryMode;
   if (patch.shortText !== undefined) next.shortText = patch.shortText;
   if (patch.fullText !== undefined) next.fullText = patch.fullText;
-  next.isTranscribed = isTranscribedAfterPatch(diaryEntry, patch);
+  next.isTranscribed = isTranscribedAfterPatch({ ...diaryEntry, diaryMode: diaryEntry.mode }, patch);
   store.updateDiaryEntry(diaryEntryId, next);
   return diaryEntry.sessionId;
 }

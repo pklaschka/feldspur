@@ -14,21 +14,21 @@ import { cancelFileCheckRun } from "./file-check-run.ts";
 import { refreshLastPlace, rememberProject } from "./recent.ts";
 import { AutoBackup } from "./backup.ts";
 import {
-  busy,
+  defineBusyError,
   defineErrors,
   type ErrorsOf,
-  outside,
-  state,
+  defineOutsideError,
+  defineStateError,
   toFeldspurError,
   toWire,
   type WireError,
 } from "@feldspur/core/errors";
 
 const E = defineErrors("main/state", {
-  noProject: state(),
-  projectSwitched: state(),
-  openDuringExport: busy(),
-  cannotOpen: outside<{ file: string } & ProjectFileProblemValues>(),
+  noProject: defineStateError(),
+  projectSwitched: defineStateError(),
+  openDuringExport: defineBusyError(),
+  cannotOpen: defineOutsideError<{ file: string } & ProjectFileProblemValues>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type StateErrors = ErrorsOf<typeof E>;
@@ -202,7 +202,7 @@ export function openStore(projectFilePath: string, options: { create: boolean; f
   // before a migration), the previous project remains usable.
   const openedStore = create
     ? ProjectStore.create(projectFilePath, {
-        name: basename(projectFilePath).replace(/\.feldspur$/, ""),
+        projectName: basename(projectFilePath).replace(/\.feldspur$/, ""),
         ...bindingOptions,
       })
     : openExistingStore(projectFilePath);

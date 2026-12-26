@@ -9,7 +9,7 @@
 import { toMilliseconds } from "@feldspur/core/time";
 import type { DiaryEntryView, SessionView, SourceView } from "../../shared/api.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
-import { SESSION_ID, VIEW } from "./fixtures.ts";
+import { SESSION_ID, SESSION_VIEW } from "./fixtures.ts";
 import { getSessionPlainDateTimeMs } from "./material-fixture.ts";
 import type { GalleryState } from "./states.tsx";
 import { TIMELINE_CLOCK_STATES } from "./timeline-clocks.tsx";
@@ -30,14 +30,14 @@ const PLAYBACK_TIME_FIELD_SELECTOR = 'main input[inputmode="numeric"]';
 const PLAYBACK_BUTTON_SELECTOR = 'main button[aria-keyshortcuts="Space"]';
 
 const VIEW_WITHOUT_POSITIONS: SessionView = {
-  ...VIEW,
-  sources: VIEW.sources.map((source) => ({ ...source, startPlainDateTimeMs: null, endPlainDateTimeMs: null })),
+  ...SESSION_VIEW,
+  sources: SESSION_VIEW.sources.map((source) => ({ ...source, startPlainDateTimeMs: null, endPlainDateTimeMs: null })),
   diaryEntries: [],
 };
 
 /** A session in which nothing has been collected yet: no file, no device, no diary (only its title and day). */
 const VIEW_WITHOUT_FILES: SessionView = {
-  ...VIEW,
+  ...SESSION_VIEW,
   analyzedCount: 0,
   recordingWithSoundCount: 0,
   sources: [],
@@ -86,8 +86,8 @@ const EPISODES = EPISODE_TIMES.map(([startHour, startMinute, endHour, endMinute]
  * gap.
  */
 const VIEW_WITH_EPISODES: SessionView = {
-  ...VIEW,
-  session: { ...VIEW.session, episodes: true },
+  ...SESSION_VIEW,
+  session: { ...SESSION_VIEW.session, episodes: true },
   episodes: EPISODES,
   gaps: EPISODES.slice(1).map((episode, previousEpisodeIndex) => {
     const startPlainDateTimeMs = EPISODES[previousEpisodeIndex]!.endPlainDateTimeMs;
@@ -126,7 +126,7 @@ const MANY_FILES_DURATION_MS = toMilliseconds({ hours: 8 });
 
 /** The files of one kind for the long day, one after the other from 08:00 on. */
 function createManySources(kind: keyof typeof MANY_FILES_BY_KIND): SourceView[] {
-  const templateSource = VIEW.sources.find((source) => source.kind === kind)!;
+  const templateSource = SESSION_VIEW.sources.find((source) => source.kind === kind)!;
   const { count, deviceId } = MANY_FILES_BY_KIND[kind];
   const stepDurationMs = MANY_FILES_DURATION_MS / count;
   return Array.from({ length: count }, (_, sourceIndex) => {
@@ -144,7 +144,7 @@ function createManySources(kind: keyof typeof MANY_FILES_BY_KIND): SourceView[] 
 
 /** A long day: 708 files, as the large test project holds them (for measuring and for “Harden”). */
 const VIEW_WITH_MANY_FILES: SessionView = {
-  ...VIEW,
+  ...SESSION_VIEW,
   sources: [...createManySources("video"), ...createManySources("photo"), ...createManySources("audio")],
 };
 

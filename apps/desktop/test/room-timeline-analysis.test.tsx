@@ -5,9 +5,9 @@
  */
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { defineErrors, outside, toWire } from "@feldspur/core/errors";
+import { defineErrors, defineOutsideError, toWire } from "@feldspur/core/errors";
 import type { AnalysisRun, SessionView } from "../src/shared/api.ts";
-import { ENVELOPES, PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { ENVELOPES, PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { resetRoomStores, type Platform } from "../src/renderer/platform/index.ts";
 import { click, closeApps, getToasts, openApp, settle } from "./shell-app.tsx";
 
@@ -16,11 +16,11 @@ const SEARCH = "Vorschläge aus den Tonspuren suchen";
 type AnalysisResult = Awaited<ReturnType<Platform["analyze"]>>;
 
 /** The session before any search: no suggestion, no audio track compared. */
-const BEFORE_SEARCH: SessionView = { ...VIEW, proposals: [] };
+const BEFORE_SEARCH: SessionView = { ...SESSION_VIEW, proposals: [] };
 /** The session after a search that matched nothing: every audio track is compared. */
 const WITHOUT_MATCH: SessionView = {
   ...BEFORE_SEARCH,
-  sources: VIEW.sources.map((source) => ({
+  sources: SESSION_VIEW.sources.map((source) => ({
     ...source,
     hasAudioAnalysis: source.kind === "audio" || source.kind === "video",
   })),
@@ -132,7 +132,7 @@ describe("searching the audio tracks for suggestions", () => {
     await click(app.getButton(SEARCH));
 
     // When: the search ends with the suggestion for the phone
-    await app.endSearch({ sessionView: VIEW, analyzed: 3, failed: null });
+    await app.endSearch({ sessionView: SESSION_VIEW, analyzed: 3, failed: null });
 
     // Then
     expect(getToasts()).toEqual(["Tonspuren verglichen: 1 Vorschlag."]);
@@ -147,14 +147,14 @@ describe("searching the audio tracks for suggestions", () => {
     const getEnvelopes = vi.fn(async () => ({
       [sourceId]: { rate: 4, loudnessValues: Uint8Array.from([10, 200, 40]) },
     }));
-    const app = await openSearchingApp({ getSession: vi.fn(async () => VIEW), getEnvelopes });
+    const app = await openSearchingApp({ getSession: vi.fn(async () => SESSION_VIEW), getEnvelopes });
     const getCanvas = () => app.getRoom().querySelector<HTMLCanvasElement>(`[data-item-id="${sourceId}"] canvas`);
     expect(getCanvas()?.width).toBe(3);
     await click(app.getButton(SEARCH));
 
     // When: the search analyses the track anew (a newer kind of analysis) and its envelope has five values now
     getEnvelopes.mockResolvedValue({ [sourceId]: { rate: 4, loudnessValues: Uint8Array.from([10, 200, 40, 90, 30]) } });
-    await app.endSearch({ sessionView: VIEW, analyzed: 1, failed: null });
+    await app.endSearch({ sessionView: SESSION_VIEW, analyzed: 1, failed: null });
 
     // Then
     expect(getEnvelopes).toHaveBeenCalledTimes(2);
@@ -198,13 +198,15 @@ describe("searching the audio tracks for suggestions", () => {
 
   it("names the audio tracks that could not be compared until the note is hidden", async () => {
     // Given: a search that could not read one of three audio tracks
-    const E = defineErrors("main/ipc/sync", { sourcesNotAnalyzed: outside<{ count: number; total: number }>() });
+    const E = defineErrors("main/ipc/sync", {
+      sourcesNotAnalyzed: defineOutsideError<{ count: number; total: number }>(),
+    });
     const failed = toWire(E.sourcesNotAnalyzed({ count: 1, total: 3 }, { errors: [new Error("unreadable")] }));
     const app = await openSearchingApp();
     await click(app.getButton(SEARCH));
 
     // When
-    await app.endSearch({ sessionView: VIEW, analyzed: 2, failed });
+    await app.endSearch({ sessionView: SESSION_VIEW, analyzed: 2, failed });
 
     // Then
     expect(app.getRoom().textContent).toContain("Eine von 3 Tonspuren");

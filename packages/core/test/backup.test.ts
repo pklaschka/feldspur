@@ -43,7 +43,7 @@ beforeEach(() => {
 afterEach(() => rmSync(folder, { recursive: true, force: true }));
 
 function createSeededStore(): ProjectStore {
-  const seededStore = ProjectStore.create(project, { name: "Feldforschung" });
+  const seededStore = ProjectStore.create(project, { projectName: "Feldforschung" });
   seededStore.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} });
   return seededStore;
 }

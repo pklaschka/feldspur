@@ -359,7 +359,7 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
     // Then: the error names it before anything changed
     await expect(failedExport).rejects.toMatchObject({
       code: "media/export.notEnoughSpace",
-      params: { missingBytes: expect.any(Number), forWhat: expect.stringMatching(/montageVideo|workFolder/) },
+      errorParams: { missingBytes: expect.any(Number), forWhat: expect.stringMatching(/montageVideo|workFolder/) },
     });
     expect(calls).toEqual([]);
     expect(readFolder(day.outFolder)).toEqual(folderBefore);
@@ -409,7 +409,7 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
     // When: exported with video, then the export refuses before writing anything
     await expect(exportDay(day)).rejects.toMatchObject({
       code: "media/export.originalInFolder",
-      params: { fileName: VIDEO_NAME },
+      errorParams: { fileName: VIDEO_NAME },
     });
     expect(readFolder(day.outFolder)).toEqual(folderBefore);
     // When: exported without video, then the original is not cleared away as a leftover either
@@ -436,7 +436,7 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
     // Then: it stays, and does not count as Feldspur's
     await expect(cancelledRun).rejects.toMatchObject({
       code: "media/export.foreignFileInFolder",
-      params: { fileName: "LIESMICH.html" },
+      errorParams: { fileName: "LIESMICH.html" },
     });
     expect(readFileSync(ownPath, "utf8")).toBe("my own");
     expect(findPartFiles(day.outFolder)).toEqual([]);
@@ -507,7 +507,7 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
     // Then: the error names the folder, and nothing is created
     await expect(exportDay({ ...day, outFolder })).rejects.toMatchObject({
       code: "media/export.exportFolderMissing",
-      params: { folder: join(day.folder, "Laufwerk", "Ausgabe") },
+      errorParams: { folder: join(day.folder, "Laufwerk", "Ausgabe") },
     });
     expect(existsSync(join(day.folder, "Laufwerk"))).toBe(false);
   });

@@ -18,7 +18,7 @@ import {
   ToastRegion,
 } from "../ui/index.ts";
 import { MagnifiedPicture } from "./MagnifiedPicture.tsx";
-import { Column, Row, Spacer, Stage, ToastPlace } from "./stage/index.ts";
+import { Column, StageRow, Spacer, Stage, ToastPlace } from "./stage/index.ts";
 import type { GalleryState } from "./states.tsx";
 
 // Developer page: the names are not in the catalog, so they are given as plain descriptors.
@@ -31,9 +31,9 @@ function FormDialog() {
   const [open, setOpen] = useState(true);
   return (
     <Stage title="Dialog: Formular">
-      <Row label="Opens on load; Esc, the cross or a click beside it close">
+      <StageRow label="Opens on load; Esc, the cross or a click beside it close">
         <Button onClick={() => setOpen(true)}>Neuer Einsatz …</Button>
-      </Row>
+      </StageRow>
       <Dialog
         open={open}
         onClose={() => setOpen(false)}
@@ -64,9 +64,9 @@ function QuestionDialog() {
   const [files, setFiles] = useState(false);
   return (
     <Stage title="Dialog: Rückfrage">
-      <Row label="A step that must be answered: only the buttons close, focus starts on the safe answer">
+      <StageRow label="A step that must be answered: only the buttons close, focus starts on the safe answer">
         <Button onClick={() => setOpen(true)}>Einsatz löschen …</Button>
-      </Row>
+      </StageRow>
       <Dialog
         open={open}
         onClose={() => setOpen(false)}
@@ -103,7 +103,7 @@ function Menus() {
   }, []);
   return (
     <Stage title="Menü">
-      <Row label="Opens on load; ↓ ↑ Home End and letters move, Esc and Tab close">
+      <StageRow label="Opens on load; ↓ ↑ Home End and letters move, Esc and Tab close">
         <span data-open-on-load>
           <MenuButton label="Projekt">
             <CommandMenuItem command={COMMANDS.undo} icon="undo" />
@@ -124,9 +124,9 @@ function Menus() {
             </MenuItem>
           </MenuButton>
         </span>
-      </Row>
+      </StageRow>
       <Spacer height={256} />
-      <Row label="Icon only, at the right edge: the list lines up with the end of the button">
+      <StageRow label="Icon only, at the right edge: the list lines up with the end of the button">
         <Column end>
           <MenuButton iconOnly label="Weitere Aktionen" align="end">
             <MenuItem icon="pen" onSelect={() => {}}>
@@ -135,7 +135,7 @@ function Menus() {
             <MenuItem onSelect={() => {}}>Aus dem Einsatz entfernen</MenuItem>
           </MenuButton>
         </Column>
-      </Row>
+      </StageRow>
     </Stage>
   );
 }
@@ -168,11 +168,11 @@ function Toasts() {
   }, []);
   return (
     <Stage title="Hinweis mit Rückgängig">
-      <Row label="After an action, at the upper edge, with an icon for what it tells (failed, done, hint); goes after a while unless pointer or focus rest on it">
+      <StageRow label="After an action, at the upper edge, with an icon for what it tells (failed, done, hint); goes after a while unless pointer or focus rest on it">
         <Button onClick={() => showToast({ text: "Notiz gelöscht.", action: { label: "Rückgängig", run: () => {} } })}>
           Notiz löschen
         </Button>
-      </Row>
+      </StageRow>
       <ToastPlace />
       <ToastRegion />
     </Stage>

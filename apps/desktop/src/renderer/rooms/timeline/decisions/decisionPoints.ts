@@ -66,7 +66,9 @@ function getSourcesByOpenTimeWorkKind(sessionView: SessionView): Record<OpenTime
   };
   for (const source of sessionView.sources) {
     const openTimeWorkKind = findOpenTimeWorkKind({
-      ...source,
+      sourceKind: source.kind,
+      mainImageId: source.mainImageId,
+      placementStatus: source.status,
       conflictState: source.conflict.state,
       followsUnsyncedClock: findUnsyncedDeviceOf(source, sessionView) !== null,
     });

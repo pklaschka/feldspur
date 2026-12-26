@@ -25,10 +25,10 @@ type SavingStatus = keyof typeof SAVING_STATUSES;
 
 /** The queue of changes to a session that `useSessionSaveQueue` holds, with the state of its last save. */
 export interface SessionSaveQueue {
-  status: SavingStatus;
+  savingStatus: SavingStatus;
   /** When the last save that arrived was sent (ms since 1970); 0 before the first. */
   savedAt: number;
-  /** Why the last save failed; `null` unless `status` is `failed`. */
+  /** Why the last save failed; `null` unless `savingStatus` is `failed`. */
   error: unknown;
   /**
    * Runs a change after all changes asked for before it.
@@ -47,8 +47,8 @@ export interface SessionSaveQueue {
  */
 export function useSessionSaveQueue(sessionId: string): SessionSaveQueue {
   const queryClient = useQueryClient();
-  const [state, setState] = useState<{ status: SavingStatus; savedAt: number; error: unknown }>({
-    status: "idle",
+  const [state, setState] = useState<{ savingStatus: SavingStatus; savedAt: number; error: unknown }>({
+    savingStatus: "idle",
     savedAt: 0,
     error: null,
   });
@@ -58,20 +58,20 @@ export function useSessionSaveQueue(sessionId: string): SessionSaveQueue {
       const sentAt = Date.now();
       try {
         const pendingSessionView = change();
-        setState((previous) => ({ ...previous, status: "saving", error: null }));
+        setState((previous) => ({ ...previous, savingStatus: "saving", error: null }));
         const sessionView = await pendingSessionView;
         if (sessionView === null) {
           // Nothing to save: the state before stands again, unless a failure was just retried into nothing.
-          setState((previous) => ({ ...previous, status: previous.savedAt > 0 ? "saved" : "idle" }));
+          setState((previous) => ({ ...previous, savingStatus: previous.savedAt > 0 ? "saved" : "idle" }));
           return true;
         }
         setSessionView(queryClient, sessionId, sessionView);
-        setState({ status: "saved", savedAt: sentAt, error: null });
+        setState({ savingStatus: "saved", savedAt: sentAt, error: null });
         return true;
       } catch (error) {
         // A name of its own: the React Compiler skips a function in which a callback uses the variable of a `catch`.
         const savingError = error;
-        setState((previous) => ({ ...previous, status: "failed", error: savingError }));
+        setState((previous) => ({ ...previous, savingStatus: "failed", error: savingError }));
         return false;
       }
     });

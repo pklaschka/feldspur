@@ -8,7 +8,7 @@ import { showAfterSteps, showApp } from "./acting.tsx";
 import { SESSION_ID } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
 
-const PART = "/project/originals";
+const ORIGINALS_PATH = "/project/originals";
 const SSD = "/Volumes/Feld-SSD/Zoo";
 
 /** Three folders: the first day's with one changed and two missing files, the second's in order, the diary's. */
@@ -105,19 +105,19 @@ export const PROJECT_ORIGINALS_STATES: readonly GalleryState[] = [
     design: "projekt-originale",
     group: "project",
     title: "“Projekt und Datensatz”: originals, one changed and two not found",
-    render: showApp(PART, { getProjectOriginals: async () => AT_RISK }),
+    render: showApp(ORIGINALS_PATH, { getProjectOriginals: async () => AT_RISK }),
   },
   {
     id: "project-originals-unchecked",
     group: "project",
     title: "“Projekt und Datensatz”: originals just after opening, only the sizes compared",
-    render: showApp(PART, { getProjectOriginals: async () => UNCHECKED }),
+    render: showApp(ORIGINALS_PATH, { getProjectOriginals: async () => UNCHECKED }),
   },
   {
     id: "project-originals-checking",
     group: "project",
     title: "“Projekt und Datensatz”: every original is read again, 12 of 27",
-    render: showApp(PART, {
+    render: showApp(ORIGINALS_PATH, {
       getProjectOriginals: async () => UNCHECKED,
       getFileCheckRun: async () => ({
         sessionId: null,
@@ -133,9 +133,9 @@ export const PROJECT_ORIGINALS_STATES: readonly GalleryState[] = [
     title: "“Projekt und Datensatz”: what a search in a new folder came to",
     render: showAfterSteps(
       [{ click: "main section header button:nth-of-type(2)" }],
-      showApp(PART, {
+      showApp(ORIGINALS_PATH, {
         getProjectOriginals: async () => AT_RISK,
-        searchProjectOriginals: async () => ({ originals: AFTER_SEARCH, result: SEARCHED }),
+        searchProjectOriginals: async () => ({ originals: AFTER_SEARCH, originalsSearch: SEARCHED }),
       }),
     ),
   },
@@ -143,13 +143,13 @@ export const PROJECT_ORIGINALS_STATES: readonly GalleryState[] = [
     id: "project-originals-in-order",
     group: "project",
     title: "“Projekt und Datensatz”: every original in order after a full check",
-    render: showApp(PART, { getProjectOriginals: async () => IN_ORDER }),
+    render: showApp(ORIGINALS_PATH, { getProjectOriginals: async () => IN_ORDER }),
   },
   {
     id: "project-originals-empty",
     group: "project",
     title: "“Projekt und Datensatz”: a project without originals",
-    render: showApp(PART, {
+    render: showApp(ORIGINALS_PATH, {
       getProjectOriginals: async () => ({ total: 0, folders: [], atRisk: [], checkedAt: null }),
     }),
   },

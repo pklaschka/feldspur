@@ -37,7 +37,7 @@ const createHistoryResult = (label: string | null, more: Partial<HistoryResult> 
   label,
   project,
   sessionView: null,
-  target: null,
+  historyTarget: null,
   ...more,
 });
 const getButton = (host: Element, name: string) =>
@@ -98,7 +98,7 @@ describe("undo and redo in the header", () => {
       undo: async () =>
         createHistoryResult("Notiz gelöscht", {
           sessionView,
-          target: { kind: "note", sourceId: "a1", atMediaMs: 61_000 },
+          historyTarget: { kind: "note", sourceId: "a1", atMediaMs: 61_000 },
         }),
     });
     await click(getButton(host, "Rückgängig"));
@@ -113,7 +113,7 @@ describe("undo and redo in the header", () => {
       undo: async () =>
         createHistoryResult("Tagebucheintrag geändert", {
           sessionView: { ...sessionView, diaryEntries: [{ ...DIARY_ENTRY_ON_IMAGE, id: "e1" }] },
-          target: { kind: "diaryEntry", diaryEntryId: "e1", sourceId: "a1" },
+          historyTarget: { kind: "diaryEntry", diaryEntryId: "e1", sourceId: "a1" },
         }),
     });
     await click(getButton(host, "Rückgängig"));
@@ -129,7 +129,7 @@ describe("undo and redo in the header", () => {
       undo: async () =>
         createHistoryResult("Scanseite gedreht", {
           sessionView: { ...DIARY_VIEW_WITH_DIARY_ENTRY_WITHOUT_SCAN, session: sessionView.session },
-          target: { kind: "scanPage", sourceId, scanPageIndex },
+          historyTarget: { kind: "scanPage", sourceId, scanPageIndex },
         }),
     });
     await click(getButton(host, "Rückgängig"));
@@ -142,7 +142,7 @@ describe("undo and redo in the header", () => {
     const { host } = await openShell("/session/s1/material", {
       getHistoryState: async () => createState("Notiz gelöscht"),
       undo: async () =>
-        createHistoryResult("Notiz gelöscht", { sessionView, target: { kind: "note", sourceId: "elsewhere" } }),
+        createHistoryResult("Notiz gelöscht", { sessionView, historyTarget: { kind: "note", sourceId: "elsewhere" } }),
     });
     await click(getButton(host, "Rückgängig"));
     expect(getToasts()).toEqual(["Rückgängig gemacht: Notiz gelöschtWiederholen"]);

@@ -50,7 +50,7 @@ export function Rail(props: { project: ProjectInfo; width: number; edge: ReactNo
         </div>
         <ProjectMenu project={props.project} />
         <Link to="/overview" className={styles.entry} aria-keyshortcuts={overview.ariaKeys}>
-          <Icon name="calendar" />
+          <Icon iconName="calendar" />
           {overview.label}
         </Link>
         <Caption as="h2" className={styles.caption}>
@@ -58,14 +58,14 @@ export function Rail(props: { project: ProjectInfo; width: number; edge: ReactNo
         </Caption>
         <SessionList sessions={props.project.sessions} />
         <button type="button" className={styles.entry} onClick={newSessionCommand.run}>
-          <Icon name="plus" />
+          <Icon iconName="plus" />
           {newSessionCommand.label}
         </button>
         <footer className={styles.footer}>
           <CollectingCard sessions={props.project.sessions} />
           <ExportRunCard sessions={props.project.sessions} />
           <Link to="/project" className={styles.entry}>
-            <Icon name="settings" />
+            <Icon iconName="settings" />
             <Trans comment="Entry at the foot of the bar: settings of the project and details of the dataset">
               Projekt und Datensatz
             </Trans>
@@ -136,7 +136,7 @@ function HandbookLink() {
         handbookCommand.run();
       }}
     >
-      <Icon name="help" />
+      <Icon iconName="help" />
       <Trans comment="Entry at the foot of the bar: opens the handbook (the user guide, a web page) in the browser">
         Handbuch
       </Trans>

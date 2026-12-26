@@ -206,7 +206,7 @@ export interface LastSessionExport {
 /** How far the running export of a session has come. */
 export interface ExportProgress {
   /** The running work step; the UI writes its name. What `done` and `total` count depends on it (`EXPORT_STEPS`). */
-  step: ExportStep;
+  exportStep: ExportStep;
   done: number;
   total: number;
   /** Files of this export with their state (issue #199); null while checking, before anything is written. */

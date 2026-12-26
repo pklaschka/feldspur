@@ -27,4 +27,4 @@ export const KIND_COUNT = {
 } as const satisfies Record<SourceKind, (fileCount: number) => MessageDescriptor>;
 
 /** The kinds of sources in the order a list of counts names them. */
-export const KINDS = Object.keys(KIND_COUNT) as SourceKind[];
+export const SOURCE_KINDS = Object.keys(KIND_COUNT) as SourceKind[];

@@ -27,7 +27,7 @@ export function FieldCalendarLegend() {
       <ul className={styles.legendKinds}>
         {CALENDAR_KINDS.map((kind) => (
           <li key={kind} className={styles.legendKind}>
-            <CalendarMarkSign kind={kind} isInLegend />
+            <CalendarMarkSign calendarMarkKind={kind} isInLegend />
             {i18n._(CALENDAR_KIND_TEXT[kind])}
           </li>
         ))}

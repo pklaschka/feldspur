@@ -6,7 +6,7 @@
 import type { RecordingTranscriptImportPreview } from "../../shared/api.ts";
 import type { Platform } from "../platform/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../rooms/transcription/index.ts";
-import { showAfterSteps, type Step } from "./acting.tsx";
+import { showAfterSteps, type GalleryStep } from "./acting.tsx";
 import { createFailure } from "./errors.tsx";
 import { SESSION_ID } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
@@ -29,10 +29,10 @@ const runImportCommand: Platform["onMenuCommand"] = (runCommand) => {
 };
 
 /** The dialog is there: a click on its heading changes nothing, but the state is only checked once it was found. */
-const WAIT_FOR_DIALOG: Step = { click: "dialog[open] h1" };
+const WAIT_FOR_DIALOG: GalleryStep = { click: "dialog[open] h1" };
 
 /** The room with the dialog open for a recording. */
-const showImportDialog = (sourceId: string, calls: Partial<Platform> = {}, steps: readonly Step[] = []) =>
+const showImportDialog = (sourceId: string, calls: Partial<Platform> = {}, steps: readonly GalleryStep[] = []) =>
   showAfterSteps(
     [WAIT_FOR_DIALOG, ...steps],
     showRoomWithPlayableRecordings(`${ROOM}?source=${sourceId}`, {

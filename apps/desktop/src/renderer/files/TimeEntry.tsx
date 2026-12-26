@@ -135,7 +135,7 @@ function TimeEntryForm(props: {
     if (plainTimeString === null || sessionChangeMutation.isPending) return;
     const manualTime = {
       sourceId: source.id,
-      kind: "manual",
+      evidenceKind: "manual",
       plainTimeString,
       atMediaPosition: "",
       precision,
@@ -208,7 +208,7 @@ function OriginAndPrecisionChoices(props: {
           label={originQuestion}
           value={props.timeOrigin}
           onChange={props.onTimeOriginChange}
-          options={Object.entries(TIME_ORIGINS).map(([timeOriginKey, { label: originLabel }]) => ({
+          choices={Object.entries(TIME_ORIGINS).map(([timeOriginKey, { label: originLabel }]) => ({
             value: timeOriginKey as TimeOrigin,
             label: i18n._(originLabel),
           }))}
@@ -221,7 +221,7 @@ function OriginAndPrecisionChoices(props: {
           label={precisionQuestion}
           value={props.precision}
           onChange={props.onPrecisionChange}
-          options={PRECISIONS.map((precision) => ({
+          choices={PRECISIONS.map((precision) => ({
             value: precision,
             label: formatPrecisionChoice(PRECISION_UNCERTAINTY_MS[precision], i18n),
           }))}

@@ -72,12 +72,12 @@ export function getExportWorkload(
         plannedFile.isChosen &&
         (rewriteAll || plannedFile.nextAction === "write"),
     );
-  const originalsBytes = countOriginalsBytes(sessionTranscript.input.sources);
+  const originalsBytes = countOriginalsBytes(sessionTranscript.timelineInput.sources);
   const montageFormat = getMontageFormat(settings);
   return {
     checkedBytes: originalsBytes,
     copiedBytes: isWritten("originals") ? originalsBytes : 0,
-    imageCount: [...sessionTranscript.entries, ...sessionTranscript.context].reduce(
+    imageCount: [...sessionTranscript.sessionTranscriptEntries, ...sessionTranscript.context].reduce(
       (imageSum, { images }) => imageSum + images.length,
       0,
     ),
@@ -136,24 +136,24 @@ export const getExportWeightMs = (exportWorkload: ExportWorkload): number =>
   );
 
 /** Steps that run before anything is written. */
-const isBeforeWriting = ({ step, exportFiles }: ExportProgress) =>
-  !exportFiles && (step === "originalsCheck" || step === "volumeLevelMeasurement");
+const isBeforeWriting = ({ exportStep, exportFiles }: ExportProgress) =>
+  !exportFiles && (exportStep === "originalsCheck" || exportStep === "volumeLevelMeasurement");
 
 /** The share of each part that is done, 0 to 1. */
 function getPartFractions(exportProgress: ExportProgress): Record<ExportPart, number> {
-  const { step, done, total, exportFiles } = exportProgress;
+  const { exportStep, done, total, exportFiles } = exportProgress;
   // A montage video whose segments all come from the cache is 0 of 0: nothing is left to render.
-  const stepFraction = total > 0 ? Math.min(1, done / total) : step === "montageVideo" ? 1 : 0;
-  const getFileFraction = (exportFileKind: "originals" | "montageVideo", ownStep: ExportProgress["step"]) => {
+  const stepFraction = total > 0 ? Math.min(1, done / total) : exportStep === "montageVideo" ? 1 : 0;
+  const getFileFraction = (exportFileKind: "originals" | "montageVideo", ownStep: ExportProgress["exportStep"]) => {
     const matchingExportFiles = exportFiles?.filter((exportFile) => exportFile.exportFileKind === exportFileKind) ?? [];
     if (matchingExportFiles.length > 0 && matchingExportFiles.every(isExportFileInFolder)) return 1;
-    return step === ownStep ? stepFraction : 0;
+    return exportStep === ownStep ? stepFraction : 0;
   };
   const otherFiles =
     exportFiles?.filter(({ exportFileKind }) => exportFileKind !== "originals" && exportFileKind !== "montageVideo") ??
     [];
   return {
-    originalsCheck: step === "originalsCheck" ? stepFraction : 1,
+    originalsCheck: exportStep === "originalsCheck" ? stepFraction : 1,
     originalsCopy: getFileFraction("originals", "originalsCopy"),
     montageVideo: getFileFraction("montageVideo", "montageVideo"),
     otherFiles: otherFiles.length ? otherFiles.filter(isExportFileInFolder).length / otherFiles.length : 0,
@@ -178,13 +178,13 @@ export interface ExportTimeProgress {
  */
 function getMontageVideoRemainingDurationMs(
   { montageVideo }: ExportWorkload,
-  { step, total }: ExportProgress,
+  { exportStep, total }: ExportProgress,
   montageFraction: number,
   elapsedDurationMs: number,
 ): number | null {
   if (!montageVideo || montageFraction === 1) return 0;
   // While it is rendered, the work that is left is known exactly: segments from the cache are not part of it.
-  const renderWorkMs = step === "montageVideo" ? total : montageVideo.renderWorkMs;
+  const renderWorkMs = exportStep === "montageVideo" ? total : montageVideo.renderWorkMs;
   const learnedDurationMs = estimateMontageRenderDurationMs(renderWorkMs, montageVideo.montageFormat);
   if (montageFraction < SPEED_KNOWN_AFTER_WORK_FRACTION)
     return learnedDurationMs === null ? null : learnedDurationMs * (1 - montageFraction);
@@ -205,8 +205,8 @@ export function getExportTimeProgress(
   exportProgress: ExportProgress,
   montageVideoElapsedDurationMs: number,
 ): ExportTimeProgress {
-  const { step, done, total } = exportProgress;
-  if (step === "finished") return { doneFraction: 1, remainingDurationMs: 0 };
+  const { exportStep, done, total } = exportProgress;
+  if (exportStep === "finished") return { doneFraction: 1, remainingDurationMs: 0 };
   const partDurationsMs = getPartDurationsMs(exportWorkload);
   const partFractions = getPartFractions(exportProgress);
   let totalDurationMs = 0;
@@ -223,7 +223,7 @@ export function getExportTimeProgress(
     montageVideoElapsedDurationMs,
   );
   // Measuring volume levels decodes whole recordings; nobody knows how long the rest of it takes.
-  const isMeasuring = step === "volumeLevelMeasurement" && done < total;
+  const isMeasuring = exportStep === "volumeLevelMeasurement" && done < total;
   if (montageVideoRemainingDurationMs === null || isMeasuring) return { doneFraction, remainingDurationMs: null };
   const getRemainingDurationMs = (part: ExportPart) => partDurationsMs[part] * (1 - partFractions[part]);
   return {

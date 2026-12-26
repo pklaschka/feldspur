@@ -49,7 +49,7 @@ function addSource(
 
 beforeEach(() => {
   // Given: two recorders at the same time, a photo, a PDF scan with an entry, and an entry without a scan
-  store = ProjectStore.create(":memory:", { name: "Zoo" });
+  store = ProjectStore.create(":memory:", { projectName: "Zoo" });
   sessionId = store.addSession({ title: "Zoo", date: "2026-09-14", episodes: true }).id;
   store.addDevice({ id: "d1", sessionId, label: "Rekorder 1", isReference: true, offsetBasis: "reference" });
   store.addDevice({ id: "d2", sessionId, label: "Rekorder 2" });

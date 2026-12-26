@@ -140,7 +140,7 @@ export interface ConflictGroupView {
 /** The volume of an audio or video source as the UI shows it: the setting, the measurement and what follows. */
 export interface VolumeView {
   /** What the person set; sent back as a whole when it changes (`setVolumeSetting`). */
-  setting: VolumeSetting;
+  volumeSetting: VolumeSetting;
   /** Measured volume level in dBFS; `null` for a silent source and while nothing is measured. */
   volumeLevelDb: number | null;
   /** Whether the audio analysis has measured the source at all. */
@@ -173,10 +173,10 @@ export interface DecideInput {
   reason: string;
 }
 
-/** The same decision for several files (`decideMany`): for each file its evidence of kind `kind` applies. */
+/** The same decision for several files (`decideMany`): for each file its evidence of kind `evidenceKind` applies. */
 export interface DecideManyInput {
   sourceIds: string[];
-  kind: EvidenceKind;
+  evidenceKind: EvidenceKind;
   reason: string;
 }
 
@@ -252,7 +252,7 @@ export type TimeOrigin = keyof typeof TIME_ORIGIN;
  */
 export interface TimeEvidenceInput {
   sourceId: string;
-  kind: Extract<EvidenceKind, "manual" | "spoken">;
+  evidenceKind: Extract<EvidenceKind, "manual" | "spoken">;
   /** "10:15" or "10:15:30" */
   plainTimeString: string;
   /** Point in the recording, "3:20"; empty = start. */

@@ -59,7 +59,7 @@ export function RecordingSection(props: { sessionView: SessionView; openSourceId
           search={{ source: recordingListItem.source.id }}
           isOpen={recordingListItem.source.id === props.openSourceId}
         >
-          <KindMark kind={recordingListItem.source.kind} />
+          <KindMark sourceKind={recordingListItem.source.kind} />
           <b className={styles.label} data-kind={recordingListItem.source.kind}>
             {recordingListItem.source.label}
           </b>
@@ -184,7 +184,7 @@ const STATE_MARK_LOOKS = {
 function StateMark(props: { look: keyof typeof STATE_MARK_LOOKS; text: string }) {
   return (
     <span className={cx(styles.stateMark, STATE_MARK_LOOKS[props.look])} title={props.text}>
-      {props.look === "openNote" && <Icon name="pen" />}
+      {props.look === "openNote" && <Icon iconName="pen" />}
       <span data-visually-hidden>{props.text}</span>
     </span>
   );

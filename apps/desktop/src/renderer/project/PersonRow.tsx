@@ -205,7 +205,7 @@ function PersonProblemText(props: { id: string; personProblem: PersonProblem }) 
   const { personProblem } = props;
   return (
     <p id={props.id} className={styles.personProblem} data-problem={personProblem}>
-      <Icon name="warning" />
+      <Icon iconName="warning" />
       <span>{i18n._(PERSON_PROBLEM_TEXT[personProblem])}</span>
     </p>
   );

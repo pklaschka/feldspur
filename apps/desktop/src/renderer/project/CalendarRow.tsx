@@ -165,7 +165,7 @@ function CalendarMarks(props: { session: OverviewSession; axis: Axis }): ReactNo
     return (
       <CalendarMarkSign
         key={markIndex}
-        kind={calendarMark.kind}
+        calendarMarkKind={calendarMark.kind}
         startAxisPercent={startAxisPercent}
         endAxisPercent={endAxisPercent}
       />

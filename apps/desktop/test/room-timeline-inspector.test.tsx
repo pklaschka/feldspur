@@ -6,7 +6,7 @@
 import { i18n } from "@lingui/core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SessionView, SourceView } from "../src/shared/api.ts";
-import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { VIEW_WITH_EVIDENCE, VIEW_WITH_LONG_RECORDING } from "../src/renderer/gallery/timeline-inspector.tsx";
 import { formatDurationWithUnit } from "../src/renderer/i18n/index.ts";
 import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
@@ -63,8 +63,8 @@ describe("what the sidebar says about a file", () => {
     const followUp: SourceView = { ...VIDEO, basisKind: "follows", continuesSourceId: "v1" };
 
     // Then: it hangs on that video; a recording with its own time hangs on none
-    expect(findBasisFile(followUp, VIEW.sources)?.id).toBe("v1");
-    expect(findBasisFile(VIDEO, VIEW.sources)).toBeNull();
+    expect(findBasisFile(followUp, SESSION_VIEW.sources)?.id).toBe("v1");
+    expect(findBasisFile(VIDEO, SESSION_VIEW.sources)).toBeNull();
   });
 });
 
@@ -118,9 +118,14 @@ describe("what the sidebar hands on", () => {
     const read = createTimeEvidenceInput(photo, 0, "10:35", "approx");
 
     // Then: the recording gets an announced time at the point; the photo a time by hand that moves no device clock
-    expect(spoken).toMatchObject({ sourceId: "v2", kind: "spoken", plainTimeString: "10:35:20", precision: "exact" });
+    expect(spoken).toMatchObject({
+      sourceId: "v2",
+      evidenceKind: "spoken",
+      plainTimeString: "10:35:20",
+      precision: "exact",
+    });
     expect(spoken.atMediaPosition).not.toBe("");
-    expect(read).toMatchObject({ kind: "manual", atMediaPosition: "", origin: "read", syncDevice: false });
+    expect(read).toMatchObject({ evidenceKind: "manual", atMediaPosition: "", origin: "read", syncDevice: false });
   });
 
   it("takes no time for a diary page or a further image of a page", () => {
@@ -131,11 +136,11 @@ describe("what the sidebar hands on", () => {
 
   it("changes one part of the volume setting and writes a gain with its sign", () => {
     // Given: the automatic setting
-    const setting = { mode: "auto", manualGainDb: 0, isCompressed: false } as const;
+    const setting = { volumeMode: "auto", manualGainDb: 0, isCompressed: false } as const;
 
     // Then: a change keeps the other parts; gains carry their sign
     expect(getVolumeSettingWith(setting, { isCompressed: true })).toEqual({
-      mode: "auto",
+      volumeMode: "auto",
       manualGainDb: 0,
       isCompressed: true,
     });
@@ -353,10 +358,10 @@ describe("the sidebar of the selected file", () => {
 
   it("offers no “Mitschreiben” for a photo", async () => {
     // Given: a photo of the session
-    const photo = VIEW.sources.find((source) => source.kind === "photo")!;
+    const photo = SESSION_VIEW.sources.find((source) => source.kind === "photo")!;
 
     // When: the address selects it
-    await openApp(`${ROOM}?source=${photo.id}`, PROJECT, { getSession: async () => VIEW });
+    await openApp(`${ROOM}?source=${photo.id}`, PROJECT, { getSession: async () => SESSION_VIEW });
 
     // Then: there is no “Mitschreiben”, and no line for the volume
     expect(getButton("Mitschreiben")).toBeUndefined();
@@ -386,7 +391,12 @@ describe("the sidebar of the selected file", () => {
 
     // Then: the room asks to add the announced time at that point, and the form is closed again
     expect(addTimeEvidence).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ sourceId: "v2", kind: "spoken", plainTimeString: "10:35:20", precision: "exact" }),
+      expect.objectContaining({
+        sourceId: "v2",
+        evidenceKind: "spoken",
+        plainTimeString: "10:35:20",
+        precision: "exact",
+      }),
     );
     expect(getInspector()!.querySelector("form")).toBeNull();
   });
@@ -406,7 +416,7 @@ describe("the sidebar of the selected file", () => {
 
     // Then: the room asks to store that, with the other parts as they were
     expect(setVolumeSetting).toHaveBeenCalledExactlyOnceWith("v2", {
-      mode: "manual",
+      volumeMode: "manual",
       manualGainDb: 0,
       isCompressed: false,
     });
@@ -487,7 +497,10 @@ describe("the sidebar of the selected file", () => {
         source.id === "v2"
           ? {
               ...source,
-              volume: { ...source.volume!, setting: { ...source.volume!.setting, mode: "manual" as const } },
+              volume: {
+                ...source.volume!,
+                volumeSetting: { ...source.volume!.volumeSetting, volumeMode: "manual" as const },
+              },
             }
           : source,
       ),
@@ -507,7 +520,7 @@ describe("the sidebar of the selected file", () => {
 
     // Then: the room asks to store the new gain, with the other parts as they were
     expect(setVolumeSetting).toHaveBeenCalledExactlyOnceWith("v2", {
-      mode: "manual",
+      volumeMode: "manual",
       manualGainDb: 0.5,
       isCompressed: false,
     });

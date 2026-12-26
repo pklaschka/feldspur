@@ -32,7 +32,7 @@ export function SavedMark(props: { savedAt: number; isShown: boolean; className?
     <span ref={savedMarkRef} className={cx(styles.savedMark, props.className)}>
       {props.isShown && (
         <>
-          <Icon name="check" />
+          <Icon iconName="check" />
           {t(SAVED)}
         </>
       )}

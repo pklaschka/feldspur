@@ -7,14 +7,14 @@
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createFailure } from "../src/renderer/gallery/errors.tsx";
-import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import type { ProjectInfo, SessionView } from "../src/shared/api.ts";
 import { click, closeApps, fire, getToasts, openApp, settle, type } from "./shell-app.tsx";
 
 const ROOM = `/session/${SESSION_ID}/material`;
-const PHONE = VIEW.allDevices.find((device) => device.id === "phone")!;
+const PHONE = SESSION_VIEW.allDevices.find((device) => device.id === "phone")!;
 
 beforeEach(() => setLocale("de"));
 afterEach(() => {
@@ -24,7 +24,11 @@ afterEach(() => {
 
 /** What the main process reports when the drive with the project file is gone while a device is renamed. */
 const createChangeNotSavedError = (path = PROJECT.path) =>
-  createFailure("core/db/save.changeNotSaved", "outside", { step: "Gerät umbenannt", path, failure: "unreachable" });
+  createFailure("core/db/save.changeNotSaved", "outside", {
+    stepLabel: "Gerät umbenannt",
+    path,
+    failure: "unreachable",
+  });
 
 const getBand = () => document.querySelector("[data-unsaved-changes-band]");
 /** What the band says, without the names of its buttons. */
@@ -53,7 +57,12 @@ async function renamePhone(newDeviceName: string) {
 }
 
 const openRoom = (renameDevice: (deviceId: string, label: string) => Promise<SessionView>, more = {}) =>
-  openApp(ROOM, PROJECT, { getSession: async () => VIEW, getResearchers: async () => [], renameDevice, ...more });
+  openApp(ROOM, PROJECT, {
+    getSession: async () => SESSION_VIEW,
+    getResearchers: async () => [],
+    renameDevice,
+    ...more,
+  });
 
 describe("the band „Nicht gespeichert“", () => {
   it("shows a change the project file did not take, with what to do, and no message besides", async () => {
@@ -78,7 +87,7 @@ describe("the band „Nicht gespeichert“", () => {
     const renameDevice = vi
       .fn<(deviceId: string, label: string) => Promise<SessionView>>()
       .mockRejectedValueOnce(createChangeNotSavedError())
-      .mockResolvedValue(VIEW);
+      .mockResolvedValue(SESSION_VIEW);
     await openRoom(renameDevice);
     await renamePhone("Pixel");
 
@@ -104,7 +113,7 @@ describe("the band „Nicht gespeichert“", () => {
       .fn<(deviceId: string, label: string) => Promise<SessionView>>()
       .mockRejectedValueOnce(createChangeNotSavedError())
       .mockRejectedValueOnce(createChangeNotSavedError())
-      .mockResolvedValue(VIEW);
+      .mockResolvedValue(SESSION_VIEW);
     await openRoom(renameDevice);
     await renamePhone("Pixel");
     await renamePhone("Handy B");

@@ -28,7 +28,7 @@ describe("friendlyWriteError", () => {
     expect(toFriendlyWriteError(error, folder)).toMatchObject({
       code: expected,
       kind: "outside",
-      params: values,
+      errorParams: values,
       cause: error,
     });
   });
@@ -51,7 +51,7 @@ describe("friendlyWriteError", () => {
     const friendly = toFriendlyWriteError(Object.assign(new Error(code), { code, syscall, path }));
     // Then: only the write-protected file is named as such
     expect(friendly).toMatchObject({ code: expected });
-    if (expected.endsWith("fileWriteProtected")) expect(friendly).toMatchObject({ params: { file: "Tag.docx" } });
+    if (expected.endsWith("fileWriteProtected")) expect(friendly).toMatchObject({ errorParams: { file: "Tag.docx" } });
   });
 
   it("names the file a part file would become, if that is what is write-protected", () => {
@@ -60,7 +60,7 @@ describe("friendlyWriteError", () => {
     const partPath = join(folder, "Tag.feldspur-teil.docx");
     writeFileSync(partPath, "");
     const error = Object.assign(new Error("EACCES"), { code: "EACCES", syscall: "open", path: partPath });
-    expect(toFriendlyWriteError(error)).toMatchObject({ params: { file: "Tag.docx" } });
+    expect(toFriendlyWriteError(error)).toMatchObject({ errorParams: { file: "Tag.docx" } });
   });
 
   it("leaves other errors unchanged", () => {
@@ -102,7 +102,7 @@ describe("ensureWritable", () => {
     chmodSync(filePath, 0o444);
     await expect(ensureWritable([filePath])).rejects.toMatchObject({
       code: "media/write-check.fileWriteProtected",
-      params: { file: "geschuetzt.docx" },
+      errorParams: { file: "geschuetzt.docx" },
     });
   });
 });

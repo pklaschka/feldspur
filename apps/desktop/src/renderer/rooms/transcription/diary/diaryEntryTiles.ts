@@ -46,7 +46,7 @@ export function getDiaryEntryTiles(
       diaryEntry.id === openDiaryEntry.id
         ? openTileState
         : diaryEntry.isTranscribed
-          ? diaryEntry.mode
+          ? diaryEntry.diaryMode
           : "untranscribed",
   }));
 }

@@ -156,7 +156,7 @@ function OffsetFields(props: OffsetFieldsProps) {
         })}
         value={props.direction}
         onChange={props.onDirectionChange}
-        options={[
+        choices={[
           { value: "ahead", label: t({ comment: "Choice: the clock runs ahead", message: "geht vor" }) },
           { value: "behind", label: t({ comment: "Choice: the clock runs behind", message: "geht nach" }) },
         ]}

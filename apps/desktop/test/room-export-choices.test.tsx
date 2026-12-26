@@ -17,7 +17,7 @@ import {
   SESSION_EXPORT_FOLDER,
   WRITTEN,
 } from "../src/renderer/gallery/export-fixture.ts";
-import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { createExportStandIns, resetRoomStores, type ExportStandInOptions } from "../src/renderer/platform/index.ts";
 import type { ExportRun, LastSessionExport, SessionExportOutcomeWithoutStartDefaults } from "../src/shared/api.ts";
@@ -42,7 +42,11 @@ async function openRoom(
   more: (stand: ReturnType<typeof createExportStandIns>) => Parameters<typeof openApp>[2] = () => ({}),
 ) {
   const stand = createExportStandIns(options);
-  await openApp(`/session/${SESSION_ID}/export`, PROJECT, { getSession: async () => VIEW, ...stand, ...more(stand) });
+  await openApp(`/session/${SESSION_ID}/export`, PROJECT, {
+    getSession: async () => SESSION_VIEW,
+    ...stand,
+    ...more(stand),
+  });
   await act(settle);
 }
 const getMainText = () => document.querySelector("main")!.textContent.replace(/\s/g, " ");
@@ -159,7 +163,7 @@ describe("what stays open to change", () => {
       ...CURRENT_EXPORT,
       staleReasons: isReadmeChosen
         ? []
-        : [{ staleReasonKind: "settingChanged", setting: "readme", before: true, now: false }],
+        : [{ staleReasonKind: "settingChanged", settingKey: "readme", before: true, now: false }],
     });
     await openRoom({ sessionExportOverview: CURRENT_OVERVIEW, sessionExportOutcome: WRITTEN }, (stand) => ({
       getSessionExportOverview: async () => {

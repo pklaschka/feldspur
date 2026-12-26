@@ -33,7 +33,7 @@ describe("Settings compared", () => {
     // Same settings: no difference; only without video: exactly this one
     expect(getSettingChanges(SETTINGS, SETTINGS)).toEqual([]);
     expect(getSettingChanges(SETTINGS, { ...SETTINGS, video: false })).toEqual([
-      { staleReasonKind: "settingChanged", setting: "video", before: true, now: false },
+      { staleReasonKind: "settingChanged", settingKey: "video", before: true, now: false },
     ]);
   });
 
@@ -42,15 +42,15 @@ describe("Settings compared", () => {
     const { deviceTracks: _d, ...older } = SETTINGS;
     // Then: it counts as “without”, compared with “with” and with “without”
     expect(getSettingChanges(older as ExportSettings, SETTINGS)).toEqual([
-      { staleReasonKind: "settingChanged", setting: "deviceTracks", before: false, now: true },
+      { staleReasonKind: "settingChanged", settingKey: "deviceTracks", before: false, now: true },
     ]);
     expect(getSettingChanges(older as ExportSettings, { ...SETTINGS, deviceTracks: false })).toEqual([]);
   });
 
   it("names a different resolution, frame rate or quality of the video with both values", () => {
     expect(getSettingChanges(SETTINGS, { ...SETTINGS, videoHeight: 360, videoFps: 10 })).toEqual([
-      { staleReasonKind: "settingChanged", setting: "videoHeight", before: 720, now: 360 },
-      { staleReasonKind: "settingChanged", setting: "videoFps", before: 25, now: 10 },
+      { staleReasonKind: "settingChanged", settingKey: "videoHeight", before: 720, now: 360 },
+      { staleReasonKind: "settingChanged", settingKey: "videoFps", before: 25, now: 10 },
     ]);
   });
 
@@ -58,13 +58,13 @@ describe("Settings compared", () => {
     const { videoHeight: _h, videoFps: _f, videoQuality: _q, ...older } = SETTINGS;
     expect(getSettingChanges(older as ExportSettings, SETTINGS)).toEqual([]);
     expect(getSettingChanges(older as ExportSettings, { ...SETTINGS, videoFps: 30 })).toEqual([
-      { staleReasonKind: "settingChanged", setting: "videoFps", before: 25, now: 30 },
+      { staleReasonKind: "settingChanged", settingKey: "videoFps", before: 25, now: 30 },
     ]);
   });
 
   it("names the device tracks only if a video is included then and now, since they are tracks of the video", () => {
     expect(getSettingChanges(SETTINGS, { ...SETTINGS, video: false, deviceTracks: false })).toEqual([
-      { staleReasonKind: "settingChanged", setting: "video", before: true, now: false },
+      { staleReasonKind: "settingChanged", settingKey: "video", before: true, now: false },
     ]);
   });
 
@@ -110,7 +110,7 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
     makePhoto(join(raw, "IMG_20260914_102000.jpg"), "0x2f6b3a");
     for (const fileName of ["Feldtag.docx", "Feldtag_Begleitprotokoll.csv"]) writeFileSync(join(out, fileName), "x");
     path = join(folder, "Projekt.feldspur");
-    store = ProjectStore.create(path, { name: "Test" });
+    store = ProjectStore.create(path, { projectName: "Test" });
     sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14" }).id;
     applyImport(store, sessionId, await scanPaths([raw]));
   });
@@ -175,7 +175,7 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
     const exportStatus = getStatus({ ...SETTINGS, video: false });
     // Then: it is outdated and the difference is named
     expect(exportStatus.staleReasons).toEqual([
-      { staleReasonKind: "settingChanged", setting: "video", before: true, now: false },
+      { staleReasonKind: "settingChanged", settingKey: "video", before: true, now: false },
     ]);
   });
 

@@ -30,7 +30,7 @@ export interface ContextItemTarget {
   /** ID of its element in the page, “ctx-2”. */
   elementId: string;
   /** Its place in the order, counted from 1; the page writes it “K 2”. */
-  number: number;
+  contextPosition: number;
   /** What it is, “Karte 2: Standplan”. */
   name: string;
 }
@@ -41,8 +41,8 @@ export const getContextItemTargetByKey = (
 ): Map<string, ContextItemTarget> =>
   new Map(
     contextItems.map(({ key, head }, contextItemIndex) => {
-      const number = contextItemIndex + 1;
-      return [key, { elementId: `ctx-${number}`, number, name: head.replace(/^Kontext · /, "") }];
+      const contextPosition = contextItemIndex + 1;
+      return [key, { elementId: `ctx-${contextPosition}`, contextPosition, name: head.replace(/^Kontext · /, "") }];
     }),
   );
 
@@ -60,7 +60,7 @@ interface ContextItemInput {
 /** One item of the column: number, name, details, images and text. */
 function formatContextItemHtml(input: ContextItemInput): string {
   const { contextItem, contextItemTarget, stills, mentionsMontageMs, app } = input;
-  const { elementId, number, name } = contextItemTarget;
+  const { elementId, contextPosition, name } = contextItemTarget;
   // The app says only what differs from the full text (`short-line.ts`).
   const body = app ? omitFullTextLabel(contextItem.body) : contextItem.body;
   const detailsHtml = contextItem.details
@@ -70,7 +70,7 @@ function formatContextItemHtml(input: ContextItemInput): string {
     { imageRefs: contextItem.images, stills, caption: `Kontext · ${name}`, isScanOnly: false },
     app?.imageRefsToLoad,
   );
-  return `<li class="context-item" id="${elementId}"><h3><span class="context-number">K ${number}</span> ${escapeHtml(name)}</h3>${detailsHtml}${imagesHtml}${body ? `<p class="body">${escapeHtml(body)}</p>` : ""}</li>`;
+  return `<li class="context-item" id="${elementId}"><h3><span class="context-number">K ${contextPosition}</span> ${escapeHtml(name)}</h3>${detailsHtml}${imagesHtml}${body ? `<p class="body">${escapeHtml(body)}</p>` : ""}</li>`;
 }
 
 /** What the column is built from. */
@@ -96,7 +96,7 @@ export function formatContextColumnHtml(input: ContextColumnInput): string {
         contextItem,
         contextItemTarget: contextItemTargetByKey.get(contextItem.key)!,
         stills: contextStills.get(contextItem) ?? [],
-        mentionsMontageMs: sessionTranscript.entries
+        mentionsMontageMs: sessionTranscript.sessionTranscriptEntries
           .filter((entry) => entry.contextRefs?.includes(contextItem.key))
           .map((entry) => entry.montageMs),
         app,

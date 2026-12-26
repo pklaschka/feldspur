@@ -10,10 +10,10 @@ import { getDeviceTally } from "./devices.ts";
  */
 export function DeviceTally(props: { sources: readonly SourceView[] }) {
   const { i18n } = useLingui();
-  const { kinds, durationMs } = getDeviceTally(props.sources);
+  const { sourceKindCounts, durationMs } = getDeviceTally(props.sources);
   return (
     <>
-      {kinds.map(({ kind, count }) => (
+      {sourceKindCounts.map(({ kind, count }) => (
         <span key={kind}>{i18n._(KIND_COUNT[kind](count))}</span>
       ))}
       {durationMs > 0 && <span>{formatDurationShort(durationMs, i18n.locale)}</span>}

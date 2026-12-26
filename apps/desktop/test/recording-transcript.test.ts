@@ -162,7 +162,7 @@ describe("splitting a line", () => {
   });
 
   it("keeps both halves of an imported line marked as not read", async () => {
-    await call(IPC.importRecordingTranscript, recordingId, { mode: "append", path: srtPath, speaker: "" });
+    await call(IPC.importRecordingTranscript, recordingId, { importMode: "append", path: srtPath, speaker: "" });
     const transcriptLineId = requireStore().listTranscriptLines(requireStore().getSource(recordingId).sessionId)[0]!.id;
     const split = { firstText: "Drei", secondText: "Meter.", secondAtMediaMs: 4_500 };
     const { sessionView } = await call(IPC.splitTranscriptLine, transcriptLineId, split);
@@ -262,14 +262,14 @@ describe("importing a transcript", () => {
     await addTranscriptLine(8_000, "I", "Wie breit?");
     writeFileSync(srtPath, "1\n00:05:00,000 --> 00:05:01,000\nZu spät.\n");
     await expect(
-      call(IPC.importRecordingTranscript, recordingId, { mode: "replace", path: srtPath, speaker: "" }),
+      call(IPC.importRecordingTranscript, recordingId, { importMode: "replace", path: srtPath, speaker: "" }),
     ).rejects.toMatchObject({ code: "main/recording-transcript.noTranscriptLinesInside" });
     expect(getStoredTranscriptLineRows()).toEqual([[8_000, "I", "Wie breit?", false]]);
     expect(requireStore().history.getState().undo).toBe("Zeile angelegt");
   });
 
   it("names a file that is gone or a folder", async () => {
-    const input = { mode: "append", speaker: "" } as const;
+    const input = { importMode: "append", speaker: "" } as const;
     await expectLoggedError("main/recording-transcript.fileUnreadable", () =>
       call(IPC.importRecordingTranscript, recordingId, { ...input, path: join(folder, "fehlt.srt") }),
     );
@@ -280,7 +280,7 @@ describe("importing a transcript", () => {
 
   it("keeps umlauts of a file that an older Windows program wrote", async () => {
     writeFileSync(srtPath, "1\r\n00:00:01,000 --> 00:00:02,000\r\nFrüh um fünf.\r\n", "latin1");
-    await call(IPC.importRecordingTranscript, recordingId, { mode: "append", path: srtPath, speaker: "" });
+    await call(IPC.importRecordingTranscript, recordingId, { importMode: "append", path: srtPath, speaker: "" });
     expect(getStoredTranscriptLineRows()).toEqual([[1_000, "", "Früh um fünf.", true]]);
   });
 
@@ -294,7 +294,7 @@ describe("importing a transcript", () => {
 
     // When: it replaces the line, and all lines are marked as read
     const { sessionView, transcriptLineCount } = await call(IPC.importRecordingTranscript, recordingId, {
-      mode: "replace",
+      importMode: "replace",
       path: tsvPath,
       speaker: "",
     });
@@ -316,7 +316,7 @@ describe("importing a transcript", () => {
 
     // When: the file is added to it with a speaker
     const imported = await call(IPC.importRecordingTranscript, recordingId, {
-      mode: "append",
+      importMode: "append",
       path: srtPath,
       speaker: " B1 ",
     });
@@ -336,7 +336,7 @@ describe("importing a transcript", () => {
     await addTranscriptLine(8_000, "I", "Wie breit?");
 
     // When: the file replaces it, without a speaker
-    await call(IPC.importRecordingTranscript, recordingId, { mode: "replace", path: srtPath, speaker: "" });
+    await call(IPC.importRecordingTranscript, recordingId, { importMode: "replace", path: srtPath, speaker: "" });
 
     // Then: only the lines of the file are left
     expect(getStoredTranscriptLineRows()).toEqual([
@@ -354,7 +354,7 @@ describe("the mark for unread imported lines", () => {
   /** Imports the file and returns the ids of its two lines. */
   const importTranscriptLineIds = async () => {
     const { sessionView } = await call(IPC.importRecordingTranscript, recordingId, {
-      mode: "append",
+      importMode: "append",
       path: srtPath,
       speaker: "",
     });

@@ -126,7 +126,7 @@ export function addRecording(
 
 /** An empty project in memory with the session of the designs. */
 export function createMarketStore(hasEpisodes: boolean): ProjectStore {
-  const store = ProjectStore.create(":memory:", { name: "Stadtteilmärkte" });
+  const store = ProjectStore.create(":memory:", { projectName: "Stadtteilmärkte" });
   store.addSession({
     id: SESSION_ID,
     title: "Wochenmarkt, zweiter Besuch",

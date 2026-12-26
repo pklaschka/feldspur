@@ -29,7 +29,7 @@ interface ReferenceChipProps {
   /** The short label of what the chip leads to (“K 2”, “T-02 · 2”). */
   label: string;
   /** What it is called, after the label (“Lageplan der Stände”, “notiert 10:56”). */
-  name: string;
+  subjectName: string;
   /** A control at the chip's end, such as the cross that removes a reference. */
   children?: ReactNode;
 }
@@ -39,7 +39,7 @@ interface ReferenceChipProps {
  * whole in the tooltip), and behind the link an optional control of its own.
  */
 export function ReferenceChip(props: ReferenceChipProps) {
-  const { label, name, children } = props;
+  const { label, subjectName, children } = props;
   return (
     <span className={styles.chip}>
       <SubjectLink
@@ -47,9 +47,9 @@ export function ReferenceChip(props: ReferenceChipProps) {
         params={{ sessionId: props.sessionId, room: "transcription" }}
         search={props.subjectSearch}
         className={styles.chipLink}
-        title={`${label} ${name}`}
+        title={`${label} ${subjectName}`}
       >
-        <b className={styles.chipLabel}>{label}</b> {name}
+        <b className={styles.chipLabel}>{label}</b> {subjectName}
       </SubjectLink>
       {children}
     </span>
@@ -94,7 +94,7 @@ export function MentionedBy(props: MentionedByProps) {
             sessionId={sessionId}
             subjectSearch={{ diaryEntry: mention.diaryEntryId }}
             label={mention.diaryEntryLabel}
-            name={t({
+            subjectName={t({
               comment:
                 "On a chip under “Erwähnt in”, after the diary entry's short label: when the entry was noted; {notedAtPlainTimeString}: a time like 10:56",
               message: `notiert ${notedAtPlainTimeString}`,

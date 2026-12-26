@@ -32,6 +32,6 @@ const MISMATCH_TEXT = {
  * @param mismatch What the check or search found (`FileCheck.mismatch`, `VerifyResult.reason`), or its kind with the
  *   system's code as an error carries them (`main/originals.notTheOriginal`).
  */
-export function getMismatchText(mismatch: Mismatch | { kind: Mismatch["kind"]; code: string }): MessageDescriptor {
-  return MISMATCH_TEXT[mismatch.kind]("code" in mismatch ? mismatch.code : "");
+export function getMismatchText(mismatch: Pick<Mismatch, "kind"> & { code?: string }): MessageDescriptor {
+  return MISMATCH_TEXT[mismatch.kind](mismatch.code ?? "");
 }

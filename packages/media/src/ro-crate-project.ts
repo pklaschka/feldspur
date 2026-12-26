@@ -74,14 +74,14 @@ function setProjectDatasetFields(
   if (keywords.length) root.keywords = keywords.join(", ");
   root.license = addLicenseNode(
     add,
-    dataset.license ? { name: dataset.license, url: findLicenseUrl(dataset.license) } : null,
+    dataset.license ? { licenseName: dataset.license, url: findLicenseUrl(dataset.license) } : null,
   );
   if (dataset.access) root.conditionsOfAccess = dataset.access;
   if (dataset.partOf)
     root.isPartOf = /^https?:\/\/\S+$/.test(dataset.partOf)
       ? toRef(dataset.partOf)
       : add({ "@id": "#gehoert-zu", "@type": "CreativeWork", name: dataset.partOf });
-  const dates = folder.sessions.map((session) => session.numbers.date).sort();
+  const dates = folder.sessions.map((session) => session.methodsNumbers.date).sort();
   if (dates.length) root.temporalCoverage = dates[0] === dates.at(-1) ? dates[0] : `${dates[0]}/${dates.at(-1)}`;
   const places = [...new Set(folder.sessions.map((session) => session.place).filter(Boolean))];
   // One node per place; similarly written places (“Markt Platz”, “Markt-Platz”) get their own identifiers.
@@ -104,7 +104,7 @@ function addSessionFolders(
 ): NodeRef[] {
   const { add, getPersonNodes } = crateGraph;
   return folder.sessions.map((session) => {
-    const numbers = session.numbers;
+    const numbers = session.methodsNumbers;
     const sessionFolderId = `${toCrateId(session.folder)}/`;
     const files = session.files
       .filter((file) => !file.startsWith("Originale/"))
@@ -126,8 +126,8 @@ function addSessionFolders(
       "@id": sessionFolderId,
       "@type": "Dataset",
       name: `${numbers.title} · ${formatGermanDate(numbers.date)}`,
-      description: `Ausgabe des Einsatzes, Montage-ID ${numbers.output.montageId} (${numbers.output.montageModeLabel})`,
-      identifier: addMontageIdNode(crateGraph, numbers.output.montageId),
+      description: `Ausgabe des Einsatzes, Montage-ID ${numbers.exportOutput.montageId} (${numbers.exportOutput.montageModeLabel})`,
+      identifier: addMontageIdNode(crateGraph, numbers.exportOutput.montageId),
       datePublished: session.exportedAt,
       temporalCoverage: numbers.date,
       ...(session.place ? { contentLocation: placeRef.get(session.place) } : {}),
@@ -150,7 +150,7 @@ function addSessionFolders(
  */
 export function createProjectRoCrateJson(folder: ProjectFolder, options: RoCrateOptions): string {
   const { creators, contributors } = getProjectPeople(folder);
-  const presentPersons = folder.sessions.flatMap((session) => session.numbers.presentPersons);
+  const presentPersons = folder.sessions.flatMap((session) => session.methodsNumbers.presentPersons);
   const crateGraph = createGraph([...creators, ...contributors, ...presentPersons]);
   const { graph, add } = crateGraph;
   const root: Node = { "@id": "./", "@type": "Dataset" };

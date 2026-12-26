@@ -45,7 +45,7 @@ function PhotoFrame({ source }: { source: SourceView }) {
       {source.previewable ? (
         <img className={styles.picture} src={getMediaAddress(source.id)} alt="" />
       ) : (
-        <NoPicture kind={source.kind} />
+        <NoPicture sourceKind={source.kind} />
       )}
       <Caption source={source} />
     </figure>
@@ -103,7 +103,7 @@ function RecordingFramePicker(props: FramePickerProps) {
         ) : (
           <>
             <audio {...playerProps} />
-            <NoPicture kind={source.kind} />
+            <NoPicture sourceKind={source.kind} />
           </>
         )}
         <Caption source={source} />
@@ -122,10 +122,10 @@ function RecordingFramePicker(props: FramePickerProps) {
 }
 
 /** The frame of a file that has no picture to show: the sign of its kind. */
-function NoPicture({ kind }: { kind: SourceView["kind"] }) {
+function NoPicture({ sourceKind }: { sourceKind: SourceView["kind"] }) {
   return (
     <span className={styles.noPicture}>
-      <Icon name={KIND_ICON[kind]} />
+      <Icon iconName={KIND_ICON[sourceKind]} />
     </span>
   );
 }

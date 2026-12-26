@@ -189,7 +189,7 @@ function stepRemembered(state: TranscriptionState, event: TranscriptionEvent): v
 }
 
 /** The next state of the room after an event. */
-export function step(state: TranscriptionState, event: TranscriptionEvent): void {
+export function applyTranscriptionEvent(state: TranscriptionState, event: TranscriptionEvent): void {
   switch (event.type) {
     case "toggleRecordingsWithoutTranscriptLinesOnly":
       state.isShowingRecordingsWithoutTranscriptLinesOnly = !state.isShowingRecordingsWithoutTranscriptLinesOnly;
@@ -242,7 +242,7 @@ export function step(state: TranscriptionState, event: TranscriptionEvent): void
 export const transcription = createRoomStore<TranscriptionState, TranscriptionEvent>(
   "transcription",
   START_STATE,
-  step,
+  applyTranscriptionEvent,
   ({ newTranscriptLineDraftBySourceId }) => ({ newTranscriptLineDraftBySourceId }),
 );
 // For as long as the window is open.

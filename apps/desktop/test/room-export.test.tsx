@@ -6,7 +6,7 @@
 import { i18n } from "@lingui/core";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { createExportStandIns, resetRoomStores, type ExportStandInOptions } from "../src/renderer/platform/index.ts";
 import { formatStaleReason } from "../src/renderer/rooms/export/staleReasonText.ts";
@@ -58,7 +58,7 @@ const EXPORT_RUN: ExportRun = {
   sessionId: SESSION_ID,
   isCancelling: false,
   exportProgress: {
-    step: "montageVideo",
+    exportStep: "montageVideo",
     done: 1,
     total: 4,
     exportFiles: [
@@ -246,7 +246,7 @@ describe("what a failed export offers", () => {
     code,
     origin: code.split(".")[0]!,
     kind: "outside" as const,
-    params,
+    errorParams: params,
     message: code,
   });
 
@@ -331,7 +331,7 @@ describe("“Seitdem geändert”", () => {
 
 describe("the room against the main process", () => {
   const openRoom = (options: ExportStandInOptions = {}, calls: Parameters<typeof openApp>[2] = {}) =>
-    openApp(ROOM, PROJECT, { getSession: async () => VIEW, ...createExportStandIns(options), ...calls });
+    openApp(ROOM, PROJECT, { getSession: async () => SESSION_VIEW, ...createExportStandIns(options), ...calls });
   const getButton = (text: string) =>
     [...document.querySelectorAll<HTMLButtonElement>("main button")].find((button) => button.textContent === text);
 
@@ -350,7 +350,7 @@ describe("the room against the main process", () => {
   it("saves a choice into the defaults at once, and takes the viewer along with the montage video", async () => {
     const stand = createExportStandIns();
     const setProjectExportDefaults = vi.fn(stand.setProjectExportDefaults);
-    await openApp(ROOM, PROJECT, { getSession: async () => VIEW, ...stand, setProjectExportDefaults });
+    await openApp(ROOM, PROJECT, { getSession: async () => SESSION_VIEW, ...stand, setProjectExportDefaults });
     const videoBox = [...document.querySelectorAll<HTMLInputElement>('main li input[type="checkbox"]')].find(
       (box) => box.closest("li")?.querySelector("strong")?.textContent === "Montagevideo",
     );
@@ -363,7 +363,7 @@ describe("the room against the main process", () => {
   it("starts the export with “Ausgeben”", async () => {
     const stand = createExportStandIns();
     const exportSession = vi.fn(stand.exportSession);
-    await openApp(ROOM, PROJECT, { getSession: async () => VIEW, ...stand, exportSession });
+    await openApp(ROOM, PROJECT, { getSession: async () => SESSION_VIEW, ...stand, exportSession });
     await click(getButton("Ausgeben"));
     await act(settle);
     expect(exportSession).toHaveBeenCalledWith(SESSION_ID, {});
@@ -401,8 +401,8 @@ describe("the room against the main process", () => {
   it("says that the time at the montage video is a place in the field day", async () => {
     // Given: the video is rendered up to 11:09 of the session
     const montagePosition = {
-      part: 230,
-      parts: 631,
+      segmentNumber: 230,
+      segmentCount: 631,
       plainDateTimeMs: Date.UTC(2026, 8, 14, 11, 9),
       endPlainDateTimeMs: Date.UTC(2026, 8, 14, 13, 45),
     };
@@ -432,7 +432,7 @@ describe("the room against the main process", () => {
     await openRoom({
       sessionExportOutcome: {
         outcomeKind: "failed",
-        error: { code: "media/somewhere.unknown", origin: "media", kind: "bug", params: {}, message: "" },
+        error: { code: "media/somewhere.unknown", origin: "media", kind: "bug", errorParams: {}, message: "" },
         exportFiles: [],
         targetExportFolder: "/Volumes/Feld/Ausgabe",
         missingBytes: null,
@@ -453,7 +453,7 @@ describe("the room against the main process", () => {
           code: "media/export.exportFolderMissing",
           origin: "media/export",
           kind: "missing",
-          params: { folder: "/Volumes/Feld/Ausgabe" },
+          errorParams: { folder: "/Volumes/Feld/Ausgabe" },
           message: "",
         },
         exportFiles: [],
@@ -493,7 +493,7 @@ describe("the room against the main process", () => {
             code: "media/export.notEnoughSpace",
             origin: "media/export",
             kind: "outside",
-            params: { missingBytes: 1.2e9, forWhat: "montageVideo" },
+            errorParams: { missingBytes: 1.2e9, forWhat: "montageVideo" },
             message: "",
           },
           exportFiles: [],
@@ -525,7 +525,7 @@ describe("the room against the main process", () => {
         code: "media/export.notEnoughSpace",
         origin: "media/export",
         kind: "outside",
-        params: { missingBytes: 1.2e9, forWhat: "workFolder" },
+        errorParams: { missingBytes: 1.2e9, forWhat: "workFolder" },
         message: "",
       },
       exportFiles: [],

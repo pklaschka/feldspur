@@ -220,7 +220,7 @@ export function MenuItem(props: MenuItemProps) {
     >
       {/* A fixed slot keeps the texts aligned whether or not an entry has an icon. */}
       <span className={styles.slot} aria-hidden="true">
-        {props.checked ? <Icon name="check" /> : !checkable && props.icon && <Icon name={props.icon} />}
+        {props.checked ? <Icon iconName="check" /> : !checkable && props.icon && <Icon iconName={props.icon} />}
       </span>
       <span className={styles.text}>{props.children}</span>
       {props.detail && <span className={styles.detail}>{props.detail}</span>}

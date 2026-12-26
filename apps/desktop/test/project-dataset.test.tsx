@@ -4,7 +4,7 @@
  * with ORCID iDs, the preview, and the part of a session's details that says what holds for that session only.
  */
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vite-plus/test";
-import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { DATASET, OVERVIEW } from "../src/renderer/gallery/overview-fixture.ts";
 import { RESEARCHERS } from "../src/renderer/gallery/researchers.tsx";
 import { setLocale } from "../src/renderer/i18n/index.ts";
@@ -224,7 +224,7 @@ describe("“Projekt und Datensatz”", () => {
 describe("dataset details of one session", () => {
   const ROOM = `/session/${SESSION_ID}/material`;
   const openPage = async (own: Dataset = {}, project: Dataset = DATASET) => {
-    const sessionView = { ...VIEW, session: { ...VIEW.session, dataset: own } };
+    const sessionView = { ...SESSION_VIEW, session: { ...SESSION_VIEW.session, dataset: own } };
     const updateSession = vi.fn(async (_id: string, patch: { dataset?: Dataset }) => ({
       project: PROJECT,
       sessionView: { ...sessionView, session: { ...sessionView.session, dataset: patch.dataset ?? own } },

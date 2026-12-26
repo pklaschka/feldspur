@@ -81,7 +81,7 @@ const sessionView = createSessionView("s2", {
         endPlainDateTimeMs: getPlainDateTimeMsAt(10, 30),
       },
       lookbackMinutes: null,
-      mode: "short",
+      diaryMode: "short",
       frames: [{ sourceId: "t1", diaryPageNumber: 1, diaryPageLabel: "1", x: 0, y: 0, width: 1, height: 1 }],
       role: "timeline",
       title: "",

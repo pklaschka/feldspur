@@ -15,10 +15,10 @@ function RunningCount(props: { exportProgress: ExportProgress | null }) {
   const { i18n, t } = useLingui();
   const { exportProgress } = props;
   if (!exportProgress) return null;
-  const { step, done, total, exportFiles } = exportProgress;
+  const { exportStep, done, total, exportFiles } = exportProgress;
   if (exportFiles === null) {
-    const stepName = t(EXPORT_STEP_TEXT[step]);
-    const countsBytes = step === "originalsCheck";
+    const stepName = t(EXPORT_STEP_TEXT[exportStep]);
+    const countsBytes = exportStep === "originalsCheck";
     const doneText = countsBytes ? formatBytes(done, i18n.locale) : String(done);
     const totalText = countsBytes ? formatBytes(total, i18n.locale) : String(total);
     return (

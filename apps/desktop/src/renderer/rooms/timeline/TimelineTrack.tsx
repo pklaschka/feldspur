@@ -78,7 +78,7 @@ export const TimelineTrack = memo(function TimelineTrack(props: TimelineTrackPro
         {track.timelineItems.map((timelineItem) => (
           <TimelineItemButton
             key={timelineItem.id}
-            item={timelineItem}
+            timelineItem={timelineItem}
             isSelected={timelineItem.id === props.selectedItemId}
             isTabStop={timelineItem.id === props.tabStopItemId}
             onSelect={props.onSelect}
@@ -113,7 +113,7 @@ function TimelineTrackHeader(props: { track: Track; scanPageCount: number; openS
   return (
     <div className={styles.trackHeader} {...{ [TRACK_HEADER_ATTRIBUTE]: true }}>
       <span className={styles.kindIcon} data-kind={kind}>
-        <Icon name={KIND_ICON[kind]} />
+        <Icon iconName={KIND_ICON[kind]} />
       </span>
       <div className={styles.headerText}>
         <h3 className={styles.deviceName}>

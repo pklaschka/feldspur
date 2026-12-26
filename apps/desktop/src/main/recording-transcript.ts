@@ -8,7 +8,14 @@
 import { readFile } from "node:fs/promises";
 import { basename } from "node:path";
 import type { ProjectStore, Source, TranscriptLine } from "@feldspur/core";
-import { createBugError, defineErrors, type ErrorsOf, input, outside, state } from "@feldspur/core/errors";
+import {
+  createBugError,
+  defineErrors,
+  type ErrorsOf,
+  defineInputError,
+  defineOutsideError,
+  defineStateError,
+} from "@feldspur/core/errors";
 import { toMilliseconds } from "@feldspur/core/time";
 import { decodeRecordingTranscriptFile, type ImportedTranscriptLine, parseRecordingTranscript } from "@feldspur/media";
 import type {
@@ -19,10 +26,10 @@ import type {
 } from "../shared/api.ts";
 
 const E = defineErrors("main/recording-transcript", {
-  notAv: state<{ label: string }>(),
-  splitOutsideTranscriptLine: input(),
-  fileUnreadable: outside<{ fileName: string }>(),
-  noTranscriptLinesInside: input<{ label: string }>(),
+  notAv: defineStateError<{ label: string }>(),
+  splitOutsideTranscriptLine: defineInputError(),
+  fileUnreadable: defineOutsideError<{ fileName: string }>(),
+  noTranscriptLinesInside: defineInputError<{ label: string }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type RecordingTranscriptErrors = ErrorsOf<typeof E>;
@@ -190,13 +197,13 @@ export function importTranscriptLines(
   store: ProjectStore,
   sourceId: string,
   transcriptLines: readonly ImportedTranscriptLine[],
-  options: { mode: RecordingTranscriptImportMode; speaker: string },
+  options: { importMode: RecordingTranscriptImportMode; speaker: string },
 ): { sessionId: string; transcriptLineCount: number; droppedTranscriptLineCount: number } {
   const recording = getRecording(store, sourceId);
   const transcriptLinesInside = getTranscriptLinesInsideRecording(recording, transcriptLines);
   if (!transcriptLinesInside.length) throw E.noTranscriptLinesInside({ label: recording.label });
   store.transaction(() => {
-    if (options.mode === "replace") store.deleteTranscriptLinesOfSource(sourceId);
+    if (options.importMode === "replace") store.deleteTranscriptLinesOfSource(sourceId);
     store.addTranscriptLines(
       transcriptLinesInside.map(({ atMediaMs, speaker, text }) => ({
         sourceId,

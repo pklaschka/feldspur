@@ -63,7 +63,7 @@ describe.skipIf(!hasFFmpeg())("A file of the last export whose stamp is off", ()
   const getRecord = () => day.store.getExportRecord(day.sessionId)!;
   const getStopAt = (fileName: string) => ({
     code: "media/export.changedFileInFolder",
-    params: { folderName: basename(day.outFolder), fileName },
+    errorParams: { folderName: basename(day.outFolder), fileName },
   });
 
   beforeAll(async () => {

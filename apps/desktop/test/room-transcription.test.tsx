@@ -189,7 +189,7 @@ describe("room “Transkription”: address and list", () => {
       // When Alt + arrow is pressed
       await pressAltArrow(key);
       // Then the item is moved to the position before or after
-      const contextKey = TRANSCRIPTION_VIEW.context.find((context) => context.position !== position)!.key;
+      const contextKey = TRANSCRIPTION_VIEW.context.find((context) => context.contextPosition !== position)!.key;
       expect(moveContext).toHaveBeenCalledExactlyOnceWith(contextKey, position);
     },
   );

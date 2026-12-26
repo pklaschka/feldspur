@@ -8,13 +8,13 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { Mismatch, FileCheckRun, OriginalsSearch, SessionView } from "../src/shared/api.ts";
 import { getMismatchText } from "../src/renderer/errors/index.ts";
-import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { i18n } from "../src/renderer/i18n/locale.ts";
 import { resetRoomStores, type Platform } from "../src/renderer/platform/index.ts";
 import { click, closeApps, openApp, settle, getToasts } from "./shell-app.tsx";
 
-const sessionView = VIEW;
+const sessionView = SESSION_VIEW;
 const ROOM = `/session/${SESSION_ID}/material`;
 const createViewWithFile = (id: string, file: SessionView["sources"][number]["file"]): SessionView => ({
   ...sessionView,
@@ -146,14 +146,14 @@ describe("originals in the room", () => {
 
   it("links what a search found and says why it passed over a file of the same name", async () => {
     // Given
-    const result: OriginalsSearch = {
+    const originalsSearch: OriginalsSearch = {
       relinked: [{ label: "V-04", path: "/Volumes/Neu/C0003.MP4" }],
       rejected: [{ label: "V-05", path: "/Volumes/Neu/Kopie/C0004.MP4", reason: { kind: "checksum" } }],
       stillMissing: ["V-05"],
       scannedCount: 40,
       truncated: false,
     };
-    const searchOriginals = vi.fn(async () => ({ sessionView: createViewWithFile("v4", "ok"), result }));
+    const searchOriginals = vi.fn(async () => ({ sessionView: createViewWithFile("v4", "ok"), originalsSearch }));
     const { room, button } = await openOriginalsApp(sessionView, { searchOriginals });
 
     // When
@@ -174,7 +174,7 @@ describe("originals in the room", () => {
       code: "main/originals.notTheOriginal",
       origin: "main/originals",
       kind: "state",
-      params: { label: "V-04", reason: "size", code: "" },
+      errorParams: { label: "V-04", reason: "size", code: "" },
     });
     const relinkOriginal = vi
       .fn<Platform["relinkOriginal"]>()

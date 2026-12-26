@@ -11,17 +11,17 @@ import { join } from "node:path";
 import type { Source } from "@feldspur/core";
 import type { ImageRef } from "./session-transcript.ts";
 import { runTool, STILL_TIMEOUT_MS } from "./process.ts";
-import { defineErrors, type ErrorsOf, outside } from "@feldspur/core/errors";
+import { defineErrors, type ErrorsOf, defineOutsideError } from "@feldspur/core/errors";
 
 const E = defineErrors("media/stills", {
-  stillUnreadable: outside<{ fileName: string }>(),
+  stillUnreadable: defineOutsideError<{ fileName: string }>(),
 });
 /** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
 export type StillsErrors = ErrorsOf<typeof E>;
 
 /** Finished still: JPEG data and size in pixels. */
 export interface Still {
-  data: Buffer;
+  jpegData: Buffer;
   width: number;
   height: number;
 }
@@ -56,8 +56,8 @@ export async function renderStill(
   source: Source,
   ref: ImageRef,
   outFolder: string,
-  /** `name`: file name without extension in `outFolder` (the export's working folder). */
-  options: { maxWidth?: number; name: string; abortSignal?: AbortSignal },
+  /** `stillName`: file name without extension in `outFolder` (the export's working folder). */
+  options: { maxWidth?: number; stillName: string; abortSignal?: AbortSignal },
 ): Promise<Still | null> {
   if (!canRenderStill(source)) return null;
   const maxW = options.maxWidth ?? 1000;
@@ -72,7 +72,7 @@ export async function renderStill(
   }
   // Never enlarge; even dimensions for later video use.
   filters.push(`scale='min(${maxW},iw)':-2`);
-  const out = join(outFolder, `${options.name}.jpg`);
+  const out = join(outFolder, `${options.stillName}.jpg`);
   await runTool(
     "ffmpeg",
     [
@@ -95,5 +95,5 @@ export async function renderStill(
   const data = await readFile(out);
   const size = getJpegSize(data);
   if (!size) throw E.stillUnreadable({ fileName: source.fileName });
-  return { data, ...size };
+  return { jpegData: data, ...size };
 }

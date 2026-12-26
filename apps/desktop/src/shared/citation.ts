@@ -5,10 +5,10 @@
  * The DOI for all versions and the details about the software are also in CITATION.cff; version and release date come
  * from the built app (the release workflow sets them, see scripts/release.ts).
  */
-import { defineErrors, type ErrorsOf, outside } from "@feldspur/core/errors";
+import { defineErrors, type ErrorsOf, defineOutsideError } from "@feldspur/core/errors";
 
 const E = defineErrors("shared/citation", {
-  zenodoShape: outside(),
+  zenodoShape: defineOutsideError(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type SharedCitationErrors = ErrorsOf<typeof E>;

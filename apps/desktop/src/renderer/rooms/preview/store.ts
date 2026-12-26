@@ -57,7 +57,7 @@ function getStoredMontageMode(): MontageMode {
 }
 
 /** The next state of the room after an event. */
-function stepPreview(state: PreviewState, event: PreviewEvent): PreviewState {
+function applyPreviewEvent(state: PreviewState, event: PreviewEvent): PreviewState {
   if (event.type === "rememberView") return { ...state, rememberedPreviewView: event.rememberedPreviewView };
   if (event.type === "rememberPlaybackSettings")
     return { ...state, viewerPlaybackSettings: event.viewerPlaybackSettings };
@@ -90,7 +90,7 @@ export const preview = createRoomStore<PreviewState, PreviewEvent>(
     viewerPlaybackSettings: null,
     isAwayEditing: false,
   },
-  stepPreview,
+  applyPreviewEvent,
   ({ montageMode, isShowingContext, viewerPlaybackSettings }) => ({
     montageMode,
     isShowingContext,

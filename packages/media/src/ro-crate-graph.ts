@@ -184,14 +184,14 @@ export function addCrateHead(add: (node: Node) => unknown, metadataFileName: str
  */
 export function addLicenseNode(
   add: (node: Node) => NodeRef,
-  license: { name: string; url: string | null } | null,
+  license: { licenseName: string; url: string | null } | null,
 ): NodeRef | typeof NO_LICENSE {
   if (!license) return NO_LICENSE;
   const description = findLicenseDescription(license.url);
   return add({
     "@id": license.url ?? "#lizenz",
     "@type": "CreativeWork",
-    name: license.name,
+    name: license.licenseName,
     ...(description ? { description } : {}),
   });
 }

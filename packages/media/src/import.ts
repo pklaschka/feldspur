@@ -34,14 +34,14 @@ import { computeFileSha256 } from "./hash.ts";
 import { log, logSince, logSize } from "./log.ts";
 import { countPDFPages } from "./pdf-pages.ts";
 import { probeMedia, readImageExif, type ImageExif, type MediaProbe } from "./probe.ts";
-import { defineErrors, type ErrorsOf, FeldspurError, outside } from "@feldspur/core/errors";
+import { defineErrors, type ErrorsOf, FeldspurError, defineOutsideError } from "@feldspur/core/errors";
 import { toMilliseconds, type PlainDateTimeRange } from "@feldspur/core/time";
 
 const E = defineErrors("media/import", {
-  fileUnreadable: outside<{ fileName: string }>(),
-  folderUnreadable: outside<{ folderName: string }>(),
+  fileUnreadable: defineOutsideError<{ fileName: string }>(),
+  folderUnreadable: defineOutsideError<{ folderName: string }>(),
   /** ffprobe could not read the audio or video file: damaged or copied only in part. */
-  fileDamaged: outside<{ fileName: string }>(),
+  fileDamaged: defineOutsideError<{ fileName: string }>(),
 });
 /** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
 export type ImportErrors = ErrorsOf<typeof E>;
@@ -115,7 +115,7 @@ export interface ScanProgress {
  * anyway; nothing extra is read for it.
  */
 export interface ScanTally {
-  kinds: Partial<Record<SourceKind, number>>;
+  fileCountByKind: Partial<Record<SourceKind, number>>;
   /** Distinct device guesses (`deviceKey`). */
   devices: number;
   /**
@@ -184,11 +184,11 @@ export function tallyCandidates(candidates: readonly ImportCandidate[], timeZone
       endPlainDateTimeMs = Math.max(endPlainDateTimeMs ?? -Infinity, candidateRange.endPlainDateTimeMs);
     }
   }
-  return { kinds, devices: devices.size, startPlainDateTimeMs, endPlainDateTimeMs, durationMs };
+  return { fileCountByKind: kinds, devices: devices.size, startPlainDateTimeMs, endPlainDateTimeMs, durationMs };
 }
 
 const EMPTY_TALLY: ScanTally = {
-  kinds: {},
+  fileCountByKind: {},
   devices: 0,
   startPlainDateTimeMs: null,
   endPlainDateTimeMs: null,

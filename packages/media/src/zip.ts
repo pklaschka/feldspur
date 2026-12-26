@@ -19,7 +19,7 @@ const METHOD_DEFLATED = 8;
 const MAX_READ_BYTES = 4 * 1024 ** 2;
 
 /** ZIP archive (Deflate). The same content yields the same archive byte for byte. */
-export function createZip(entries: { name: string; data: Buffer }[]): Buffer {
+export function createZip(entries: { entryName: string; content: Buffer }[]): Buffer {
   const locals: Buffer[] = [];
   const central: Buffer[] = [];
   let offset = 0;
@@ -27,9 +27,9 @@ export function createZip(entries: { name: string; data: Buffer }[]): Buffer {
   const time = 0;
   const date = (0 << 9) | (1 << 5) | 1;
   for (const entry of entries) {
-    const name = Buffer.from(entry.name, "utf8");
-    const packed = deflateRawSync(entry.data);
-    const crc = crc32(entry.data);
+    const name = Buffer.from(entry.entryName, "utf8");
+    const packed = deflateRawSync(entry.content);
+    const crc = crc32(entry.content);
     const local = Buffer.alloc(LOCAL_HEADER_BYTES);
     local.writeUInt32LE(LOCAL_HEADER_SIGNATURE, 0);
     local.writeUInt16LE(20, 4);
@@ -39,7 +39,7 @@ export function createZip(entries: { name: string; data: Buffer }[]): Buffer {
     local.writeUInt16LE(date, 12);
     local.writeUInt32LE(crc, 14);
     local.writeUInt32LE(packed.length, 18);
-    local.writeUInt32LE(entry.data.length, 22);
+    local.writeUInt32LE(entry.content.length, 22);
     local.writeUInt16LE(name.length, 26);
     local.writeUInt16LE(0, 28);
     locals.push(local, name, packed);
@@ -54,7 +54,7 @@ export function createZip(entries: { name: string; data: Buffer }[]): Buffer {
     folder.writeUInt16LE(date, 14);
     folder.writeUInt32LE(crc, 16);
     folder.writeUInt32LE(packed.length, 20);
-    folder.writeUInt32LE(entry.data.length, 24);
+    folder.writeUInt32LE(entry.content.length, 24);
     folder.writeUInt16LE(name.length, 28);
     folder.writeUInt32LE(offset, 42);
     central.push(folder, name);

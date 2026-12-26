@@ -6,23 +6,23 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SessionView } from "../src/shared/api.ts";
-import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
 import { connectToEars, getStereoPair } from "../src/renderer/rooms/timeline/stereoPair.ts";
-import { step, timeline, type TimelineState } from "../src/renderer/rooms/timeline/store.ts";
+import { applyTimelineEvent, timeline, type TimelineState } from "../src/renderer/rooms/timeline/store.ts";
 import { click, closeApps, fire, openApp, press, settleAfter } from "./shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
-const PROPOSAL = VIEW.proposals[0]!;
+const PROPOSAL = SESSION_VIEW.proposals[0]!;
 /** Ties the recorder's A-01 (6:10 in) to the start of the tripod camera's V-01. */
-const ANCHOR = VIEW.anchors[0]!;
+const ANCHOR = SESSION_VIEW.anchors[0]!;
 const toStereoPairPoints = (proposal: Pick<typeof PROPOSAL, "a" | "b">) => ({ left: proposal.a, right: proposal.b });
 
 describe("the two recordings of a suggestion", () => {
   it("start the same span before the moment the suggestion names", () => {
     // When: the moment lies at 22:20 of the reference and 0:20 of the phone's video
-    const pair = getStereoPair(toStereoPairPoints(PROPOSAL), VIEW)!;
+    const pair = getStereoPair(toStereoPairPoints(PROPOSAL), SESSION_VIEW)!;
 
     // Then: five seconds before it in both
     expect(pair.left).toMatchObject({ sourceId: "a1", label: "A-01", startMediaMs: 1_335_000 });
@@ -34,7 +34,7 @@ describe("the two recordings of a suggestion", () => {
     const proposal = { ...PROPOSAL, b: { ...PROPOSAL.b, atMediaMs: 2_000 } };
 
     // When
-    const pair = getStereoPair(toStereoPairPoints(proposal), VIEW)!;
+    const pair = getStereoPair(toStereoPairPoints(proposal), SESSION_VIEW)!;
 
     // Then
     expect(pair.right.startMediaMs).toBe(0);
@@ -43,7 +43,9 @@ describe("the two recordings of a suggestion", () => {
 
   it("are none when a file has left the session", () => {
     expect(
-      getStereoPair(toStereoPairPoints(PROPOSAL), { sources: VIEW.sources.filter((source) => source.id !== "v3") }),
+      getStereoPair(toStereoPairPoints(PROPOSAL), {
+        sources: SESSION_VIEW.sources.filter((source) => source.id !== "v3"),
+      }),
     ).toBeNull();
   });
 });
@@ -62,7 +64,7 @@ describe("what the room remembers about listening", () => {
     };
 
     // When
-    step(state, { type: "startFlow", flow: { kind: "proposalCheck", anchorId: "proposal-1" } });
+    applyTimelineEvent(state, { type: "startFlow", flow: { kind: "proposalCheck", anchorId: "proposal-1" } });
 
     // Then
     expect(state).toMatchObject({
@@ -71,7 +73,7 @@ describe("what the room remembers about listening", () => {
     });
 
     // When
-    step(state, { type: "endFlow" });
+    applyTimelineEvent(state, { type: "endFlow" });
 
     // Then
     expect(state.taskPanelFlow).toBeNull();
@@ -117,7 +119,7 @@ describe("the pane “Zur Kontrolle anhören”", () => {
   const getButton = (within: Element, text: string) =>
     [...within.querySelectorAll("button")].find((button) => button.textContent === text);
   const openListening = async (calls: Parameters<typeof openApp>[2] = {}) => {
-    const app = await openApp(ROOM, PROJECT, { getSession: async () => VIEW, ...calls });
+    const app = await openApp(ROOM, PROJECT, { getSession: async () => SESSION_VIEW, ...calls });
     await click(getButton(getClockRow("Handy Testperson A")!, "Anhören"));
     return app;
   };
@@ -140,7 +142,7 @@ describe("the pane “Zur Kontrolle anhören”", () => {
 
   it("opens from the row's menu as well, for a narrow table that shows only the main button", async () => {
     // Given
-    await openApp(ROOM, PROJECT, { getSession: async () => VIEW });
+    await openApp(ROOM, PROJECT, { getSession: async () => SESSION_VIEW });
     const menuItem = [...getClockRow("Handy Testperson A")!.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
       (candidate) => candidate.textContent === "Mit A-01 anhören",
     );
@@ -166,7 +168,7 @@ describe("the pane “Zur Kontrolle anhören”", () => {
     expect(leftPlayer.crossOrigin).toBe("anonymous");
     expect(rightPlayer.crossOrigin).toBe("anonymous");
     // And: the red line stands where the reference starts
-    const { startPlainDateTimeMs } = VIEW.sources.find((source) => source.id === "a1")!;
+    const { startPlainDateTimeMs } = SESSION_VIEW.sources.find((source) => source.id === "a1")!;
     expect(playback.get().positionPlainDateTimeMs).toBe(startPlainDateTimeMs! + 1_335_000);
   });
 
@@ -241,7 +243,7 @@ describe("the pane “Zur Kontrolle anhören”", () => {
   it("plays a recording without a picture as sound only", async () => {
     // Given: the suggestion lays the recorder's second file against the first
     const proposal = { ...PROPOSAL, b: { sourceId: "a2", atMediaMs: 20_000 } };
-    await openListening({ getSession: async () => ({ ...VIEW, proposals: [proposal] }) });
+    await openListening({ getSession: async () => ({ ...SESSION_VIEW, proposals: [proposal] }) });
 
     // Then
     expect(getRoom().querySelector("video")).toBeNull();
@@ -283,11 +285,14 @@ describe("the pane “Zur Kontrolle anhören”", () => {
   it("accepts the suggestion and goes back to the table, which says so", async () => {
     // Given
     const afterAccepting: SessionView = {
-      ...VIEW,
-      devices: VIEW.devices.map((device) =>
+      ...SESSION_VIEW,
+      devices: SESSION_VIEW.devices.map((device) =>
         device.id === "phone" ? { ...device, offsetMs: 12_000, offsetBasis: "anchor" } : device,
       ),
-      anchors: [...VIEW.anchors, { ...VIEW.anchors[0]!, id: PROPOSAL.anchorId, a: PROPOSAL.a, b: PROPOSAL.b }],
+      anchors: [
+        ...SESSION_VIEW.anchors,
+        { ...SESSION_VIEW.anchors[0]!, id: PROPOSAL.anchorId, a: PROPOSAL.a, b: PROPOSAL.b },
+      ],
       proposals: [],
     };
     const confirmAnchor = vi.fn(async () => afterAccepting);
@@ -309,7 +314,7 @@ describe("the pane “Zur Kontrolle anhören”", () => {
 
   it("discards the suggestion and goes back to the table", async () => {
     // Given
-    const removeAnchor = vi.fn(async () => ({ ...VIEW, proposals: [] }));
+    const removeAnchor = vi.fn(async () => ({ ...SESSION_VIEW, proposals: [] }));
     await openListening({ removeAnchor });
 
     // When
@@ -338,11 +343,11 @@ describe("the pane “Zur Kontrolle anhören”", () => {
   it("goes back to the table when the suggestion is undone, the row taking the focus, and stays there on redo", async () => {
     // Given: the suggestion came with the last step, which is undone and redone
     let serial = 0;
-    const withoutProposal = { ...VIEW, proposals: [] };
+    const withoutProposal = { ...SESSION_VIEW, proposals: [] };
     await openListening({
       getHistoryState: async () => ({ undo: "Analyse", redo: "Analyse", serial: ++serial }),
-      undo: async () => ({ label: "Analyse", project: PROJECT, sessionView: withoutProposal, target: null }),
-      redo: async () => ({ label: "Analyse", project: PROJECT, sessionView: VIEW, target: null }),
+      undo: async () => ({ label: "Analyse", project: PROJECT, sessionView: withoutProposal, historyTarget: null }),
+      redo: async () => ({ label: "Analyse", project: PROJECT, sessionView: SESSION_VIEW, historyTarget: null }),
     });
 
     // When
@@ -380,7 +385,7 @@ describe("listening to a set anchor", () => {
     [...getTaskPanel().querySelectorAll("button")].find((button) => button.textContent === text);
   const getMenuItem = (text: string) =>
     [...getRoom().querySelectorAll('[role="menuitem"]')].find((item) => item.textContent.includes(text));
-  const openAnchorCheck = async (sessionView: SessionView = VIEW) => {
+  const openAnchorCheck = async (sessionView: SessionView = SESSION_VIEW) => {
     const app = await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
     await click(getMenuItem("Mit A-01 anhören"));
     return app;
@@ -412,7 +417,7 @@ describe("listening to a set anchor", () => {
 
   it("puts the recording of the synced device in the right ear, whichever end of the anchor it is", async () => {
     // Given: the anchor names the camera's video first
-    const sessionView = { ...VIEW, anchors: [{ ...ANCHOR, a: ANCHOR.b, b: ANCHOR.a }] };
+    const sessionView = { ...SESSION_VIEW, anchors: [{ ...ANCHOR, a: ANCHOR.b, b: ANCHOR.a }] };
 
     // When
     await openAnchorCheck(sessionView);
@@ -438,8 +443,8 @@ describe("listening to a set anchor", () => {
 
   it("gives the focus back to the row of what was listened to last, not to an earlier anchor's row", async () => {
     // Given: the tripod camera's anchor was listened to, then the phone's suggestion
-    const removeAnchor = vi.fn(async () => ({ ...VIEW, proposals: [] }));
-    await openApp(ROOM, PROJECT, { getSession: async () => VIEW, removeAnchor });
+    const removeAnchor = vi.fn(async () => ({ ...SESSION_VIEW, proposals: [] }));
+    await openApp(ROOM, PROJECT, { getSession: async () => SESSION_VIEW, removeAnchor });
     await click(getMenuItem("Mit A-01 anhören"));
     await click(getButton("Fertig"));
     const phoneRow = [...getTaskPanel().querySelectorAll("tbody tr")].find((row) =>
@@ -468,7 +473,7 @@ describe("listening to a set anchor", () => {
 
   it("opens from the card of the anchor, which closes", async () => {
     // Given
-    await openApp(`${ROOM}?anchor=${ANCHOR.id}`, PROJECT, { getSession: async () => VIEW });
+    await openApp(`${ROOM}?anchor=${ANCHOR.id}`, PROJECT, { getSession: async () => SESSION_VIEW });
     const card = [...getRoom().querySelectorAll("dialog")].find((dialog) =>
       dialog.textContent.includes("Anker: A-01"),
     )!;
@@ -483,8 +488,8 @@ describe("listening to a set anchor", () => {
 
   it("is not offered for an anchor that does not tie two recordings", async () => {
     // Given: the photo camera's clock is set by an anchor between a recording and a photo
-    const photo = VIEW.sources.find((source) => source.deviceId === "camera")!;
-    const sessionView = { ...VIEW, anchors: [{ ...ANCHOR, b: { sourceId: photo.id, atMediaMs: 0 } }] };
+    const photo = SESSION_VIEW.sources.find((source) => source.deviceId === "camera")!;
+    const sessionView = { ...SESSION_VIEW, anchors: [{ ...ANCHOR, b: { sourceId: photo.id, atMediaMs: 0 } }] };
 
     // When
     await openApp(`${ROOM}?anchor=${ANCHOR.id}`, PROJECT, { getSession: async () => sessionView });
@@ -502,9 +507,14 @@ describe("listening to a set anchor", () => {
   it("goes back to the table when the anchor is undone meanwhile", async () => {
     // Given
     const app = await openApp(ROOM, PROJECT, {
-      getSession: async () => VIEW,
+      getSession: async () => SESSION_VIEW,
       getHistoryState: async () => ({ undo: "Anker", redo: null, serial: 1 }),
-      undo: async () => ({ label: "Anker", project: PROJECT, sessionView: { ...VIEW, anchors: [] }, target: null }),
+      undo: async () => ({
+        label: "Anker",
+        project: PROJECT,
+        sessionView: { ...SESSION_VIEW, anchors: [] },
+        historyTarget: null,
+      }),
     });
     await click(getMenuItem("Mit A-01 anhören"));
 

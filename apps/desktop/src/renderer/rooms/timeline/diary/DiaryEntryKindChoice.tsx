@@ -63,7 +63,7 @@ export function DiaryEntryKindChoice(props: DiaryEntryKindChoiceProps) {
           onChange={(kind) => {
             if (kind !== diaryEntry.kind) onChange((platform) => platform.setDiaryEntryKind(diaryEntry.id, kind));
           }}
-          options={(Object.keys(DIARY_ENTRY_KIND_LABELS) as DiaryEntryKind[]).map((kind) => ({
+          choices={(Object.keys(DIARY_ENTRY_KIND_LABELS) as DiaryEntryKind[]).map((kind) => ({
             value: kind,
             label: t(DIARY_ENTRY_KIND_LABELS[kind]),
             disabled: kind === "marginNote" && !canBeMarginNote,

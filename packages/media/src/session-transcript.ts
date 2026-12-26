@@ -157,6 +157,7 @@ export interface SessionTranscriptHeader {
 export interface SessionTranscriptContext {
   /** Key of the context item; diary entries refer to it through this (`contextRefs`). */
   key: string;
+  // generic: the context goes into the fingerprint of an export with its field names (`export-state.ts`).
   position: number;
   /**
    * Bold: “Kontext · Karte 2: Standplan”. The wording “Kontext · ” at the beginning is fixed: it goes into the montage ID.
@@ -179,12 +180,12 @@ export interface SessionTranscript {
   plan: MontagePlan;
   /** Episodes named (lines “Episode n”, intervals)? Otherwise only time of day, sources and idle gaps. */
   episodes: boolean;
-  entries: SessionTranscriptEntry[];
+  sessionTranscriptEntries: SessionTranscriptEntry[];
   /** Context items in their order, before the chronology (empty if there are none). */
   context: SessionTranscriptContext[];
   /** Basis for the montage (positions, sources). */
-  input: ResolveInput;
-  /** Computed timeline for `input`: position of each source, clock of each device. */
+  timelineInput: ResolveInput;
+  /** Computed timeline for `timelineInput`: position of each source, clock of each device. */
   resolvedTimeline: ResolveResult;
 }
 
@@ -247,7 +248,11 @@ export function createSessionTranscript(
   const resolvedTimeline = resolveTimeline(input);
   const analyses = store.listAudioAnalyses(sessionId);
   const loudEventsBySourceId = new Map(analyses.map((analysis) => [analysis.sourceId, analysis.loudInIdle]));
-  const { episodeResult, hasOnlyPauses } = getMontageEpisodes(store, sessionId, { input, resolvedTimeline, analyses });
+  const { episodeResult, hasOnlyPauses } = getMontageEpisodes(store, sessionId, {
+    timelineInput: input,
+    resolvedTimeline,
+    analyses,
+  });
   const photos = new Set(
     input.sources.filter((source) => source.kind === "photo" && !source.mainImageId).map((source) => source.id),
   );
@@ -289,24 +294,26 @@ export function createSessionTranscript(
   // Context: before the chronology, without time mark (issue #108).
   const scanPages = store.listScanPages(sessionId);
   const labelledItems = getLabelledContextItems(input, resolvedTimeline, persons, scanPages);
-  const context: SessionTranscriptContext[] = labelledItems.map((contextItem) => ({
-    key: contextItem.item.key,
-    position: contextItem.item.position,
-    head: `Kontext · ${contextItem.name}`,
-    details: formatContextHeadDetails(contextItem),
-    body: formatContextBody(contextItem),
-    images: contextItem.images,
+  const context: SessionTranscriptContext[] = labelledItems.map((labelledItem) => ({
+    key: labelledItem.contextItem.key,
+    position: labelledItem.contextItem.contextPosition,
+    head: `Kontext · ${labelledItem.name}`,
+    details: formatContextHeadDetails(labelledItem),
+    body: formatContextBody(labelledItem),
+    images: labelledItem.images,
   }));
 
   const basis: SessionTranscriptEntryBasis = {
-    input,
+    timelineInput: input,
     resolvedTimeline,
     plan,
     sourceById,
     getPersonName,
     getSourceLabel,
   };
-  const contextNameByKey = new Map(labelledItems.map((labelledItem) => [labelledItem.item.key, labelledItem.name]));
+  const contextNameByKey = new Map(
+    labelledItems.map((labelledItem) => [labelledItem.contextItem.key, labelledItem.name]),
+  );
   const drafts: SessionTranscriptEntryDraft[] = [
     ...createSegmentDrafts(basis, areEpisodesNamed, loudEventsBySourceId),
     ...createSourceDrafts(basis),
@@ -314,7 +321,7 @@ export function createSessionTranscript(
     ...createSyncSignalDrafts(basis),
     ...createTranscriptLineDrafts(basis, store.listTranscriptLines(sessionId)),
     {
-      entry: {
+      sessionTranscriptEntry: {
         montageMs: plan.durationMs,
         kind: "end",
         plainTimeString: "",
@@ -330,15 +337,15 @@ export function createSessionTranscript(
   const entries = drafts
     .toSorted(
       (
-        { entry: entryA, plainDateTimeMs: plainDateTimeMsA = 0 },
-        { entry: entryB, plainDateTimeMs: plainDateTimeMsB = 0 },
+        { sessionTranscriptEntry: entryA, plainDateTimeMs: plainDateTimeMsA = 0 },
+        { sessionTranscriptEntry: entryB, plainDateTimeMs: plainDateTimeMsB = 0 },
       ) =>
         entryA.montageMs - entryB.montageMs ||
         getSortRank(entryA) - getSortRank(entryB) ||
         plainDateTimeMsA - plainDateTimeMsB ||
         ORDER[entryA.kind] - ORDER[entryB.kind],
     )
-    .map(({ entry }) => entry);
+    .map(({ sessionTranscriptEntry }) => sessionTranscriptEntry);
 
   // Sources that carry context: context sources themselves and diary pages with context entries.
   const contextSources = new Set<Id>();
@@ -404,9 +411,9 @@ export function createSessionTranscript(
     },
     plan,
     episodes: areEpisodesNamed,
-    entries,
+    sessionTranscriptEntries: entries,
     context,
-    input,
+    timelineInput: input,
     resolvedTimeline,
   };
 }

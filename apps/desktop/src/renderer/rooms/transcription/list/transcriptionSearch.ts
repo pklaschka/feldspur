@@ -130,7 +130,7 @@ function getDiaryEntryCandidates(sessionView: SearchedSessionView): SearchCandid
         atMediaMs: null,
         speaker: "",
         text:
-          diaryEntry.mode === "short"
+          diaryEntry.diaryMode === "short"
             ? diaryEntry.shortText || diaryEntry.fullText
             : diaryEntry.fullText || diaryEntry.shortText,
         subjectSearch: { diaryEntry: diaryEntry.id },

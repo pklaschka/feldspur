@@ -23,7 +23,7 @@ const V2_START_PLAIN_DATE_TIME_MS = getSessionPlainDateTimeMs(10, 33) + 12_000;
 const V2_DURATION_MS = 1_144_000;
 
 const VOLUME: VolumeView = {
-  setting: { mode: "auto", manualGainDb: 0, isCompressed: false },
+  volumeSetting: { volumeMode: "auto", manualGainDb: 0, isCompressed: false },
   volumeLevelDb: -26,
   isVolumeLevelMeasured: true,
   appliedGainDb: 6,
@@ -334,7 +334,7 @@ describe("room “Transkription”: playback column", () => {
       await openRoom("source=v2", { setVolumeSetting }, VIEW_WITH_VOLUME);
       expect(getQuietPartsSwitch().checked).toBe(false);
       await click(getQuietPartsSwitch());
-      expect(setVolumeSetting).toHaveBeenCalledExactlyOnceWith("v2", { ...VOLUME.setting, isCompressed: true });
+      expect(setVolumeSetting).toHaveBeenCalledExactlyOnceWith("v2", { ...VOLUME.volumeSetting, isCompressed: true });
     });
 
     it("is greyed out for a recording without a volume setting", async () => {

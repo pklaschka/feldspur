@@ -45,8 +45,8 @@ const NARROW_TILE_COUNT_PER_ROW = 50;
 const TOOLTIP_TEXT_LENGTH = 80;
 
 /** The beginning of the text an entry stands with in the session transcript; empty for “Nur Scan”. */
-function getTextBeginning({ mode, shortText, fullText }: DiaryEntryView): string {
-  const text = mode === "scan" ? "" : mode === "short" ? shortText : fullText;
+function getTextBeginning({ diaryMode, shortText, fullText }: DiaryEntryView): string {
+  const text = diaryMode === "scan" ? "" : diaryMode === "short" ? shortText : fullText;
   return text.length > TOOLTIP_TEXT_LENGTH ? `${text.slice(0, TOOLTIP_TEXT_LENGTH).trimEnd()}…` : text;
 }
 

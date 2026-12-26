@@ -7,7 +7,7 @@
 import type { EvidenceKind } from "@feldspur/core";
 import { toMilliseconds } from "@feldspur/core/time";
 import type { DecisionView, DeviceView, EvidenceView, SessionView, SourceView } from "../../shared/api.ts";
-import { VIEW } from "./fixtures.ts";
+import { SESSION_VIEW } from "./fixtures.ts";
 import { createSourceView, getSessionPlainDateTimeMs } from "./material-fixture.ts";
 
 /** How far the metadata of V-03 lie behind its file name: the video's length, 7:28. */
@@ -16,13 +16,13 @@ const CONFLICT_DIFFERENCE_MS = toMilliseconds({ minutes: 7, seconds: 28 });
 /** A piece of evidence that names `startPlainDateTimeMs` as the file's start, compared with where the file lies. */
 function createComparedEvidence(
   source: SourceView,
-  given: { id: string; kind: EvidenceKind; startPlainDateTimeMs: number; chosen?: boolean },
+  given: { id: string; evidenceKind: EvidenceKind; startPlainDateTimeMs: number; chosen?: boolean },
 ): EvidenceView {
   const chosen = given.chosen ?? false;
   const differenceMs = given.startPlainDateTimeMs - source.startPlainDateTimeMs!;
   return {
     id: given.id,
-    kind: given.kind,
+    kind: given.evidenceKind,
     raw: "",
     chosen,
     enabled: true,
@@ -31,7 +31,7 @@ function createComparedEvidence(
     uncertaintyMs: toMilliseconds({ seconds: 1 }),
     compare: {
       evidenceId: given.id,
-      kind: given.kind,
+      kind: given.evidenceKind,
       startPlainDateTimeMs: given.startPlainDateTimeMs,
       uncertaintyMs: toMilliseconds({ seconds: 1 }),
       evidencePlainDateTimeMs: given.startPlainDateTimeMs,
@@ -50,13 +50,13 @@ function createComparedEvidence(
 const createFileNameAndMetadata = (source: SourceView): EvidenceView[] => [
   createComparedEvidence(source, {
     id: `ev-${source.id}-filename`,
-    kind: "filename",
+    evidenceKind: "filename",
     startPlainDateTimeMs: source.startPlainDateTimeMs!,
     chosen: true,
   }),
   createComparedEvidence(source, {
     id: `ev-${source.id}-metadata`,
-    kind: "metadata",
+    evidenceKind: "metadata",
     startPlainDateTimeMs: source.startPlainDateTimeMs! + (source.durationMs ?? CONFLICT_DIFFERENCE_MS),
   }),
 ];
@@ -83,10 +83,10 @@ const CONFIRMED_PHOTO_IDS = ["f1", "f2", "f3"];
  * three places confirmed earlier.
  */
 export const VIEW_TO_DECIDE: SessionView = {
-  ...VIEW,
-  devices: VIEW.devices.map(withPhoneReadingStart),
-  allDevices: VIEW.allDevices.map(withPhoneReadingStart),
-  sources: VIEW.sources.map((source) => {
+  ...SESSION_VIEW,
+  devices: SESSION_VIEW.devices.map(withPhoneReadingStart),
+  allDevices: SESSION_VIEW.allDevices.map(withPhoneReadingStart),
+  sources: SESSION_VIEW.sources.map((source) => {
     if (source.id === "v3")
       return {
         ...source,
@@ -156,7 +156,7 @@ export const VIEW_STALE: SessionView = {
             ...source.evidence,
             createComparedEvidence(source, {
               id: "ev-v3-spoken",
-              kind: "spoken",
+              evidenceKind: "spoken",
               startPlainDateTimeMs: source.startPlainDateTimeMs! + toMilliseconds({ minutes: 1, seconds: 35 }),
             }),
           ],
@@ -197,14 +197,14 @@ const GROUP_VIDEOS: SourceView[] = Array.from({ length: GROUP_SIZE }, (_, videoI
     evidence: [
       createComparedEvidence(video, {
         id: `ev-${video.id}-filename`,
-        kind: "filename",
+        evidenceKind: "filename",
         startPlainDateTimeMs,
         chosen: true,
       }),
       {
         ...createComparedEvidence(video, {
           id: `ev-${video.id}-metadata`,
-          kind: "metadata",
+          evidenceKind: "metadata",
           startPlainDateTimeMs: startPlainDateTimeMs + toMilliseconds({ hours: 1 }),
         }),
       },
@@ -233,8 +233,10 @@ export const VIEW_WITH_GROUP: SessionView = {
 
 /** The session with nothing left to decide: no contradiction, every file has a time, every clock is synced. */
 export const VIEW_NOTHING_TO_DECIDE: SessionView = {
-  ...VIEW,
-  sources: VIEW.sources
+  ...SESSION_VIEW,
+  sources: SESSION_VIEW.sources
     .filter((source) => source.status !== "unplaced")
-    .map((source) => (source.id === "v3" ? { ...source, status: "ok", conflict: VIEW.sources[0]!.conflict } : source)),
+    .map((source) =>
+      source.id === "v3" ? { ...source, status: "ok", conflict: SESSION_VIEW.sources[0]!.conflict } : source,
+    ),
 };

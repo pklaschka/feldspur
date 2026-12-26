@@ -42,7 +42,7 @@ describe.skipIf(!hasFFmpeg())("A copy of the project file saved right before the
     // Then
     await expect(exportDay(day, settings)).rejects.toMatchObject({
       code: "media/export.changedFileInFolder",
-      params: { folderName: basename(day.outFolder), fileName: PROJECT_COPY_NAME },
+      errorParams: { folderName: basename(day.outFolder), fileName: PROJECT_COPY_NAME },
     });
     expect(fileSystem.beforeRemoving).toBeNull();
     expect(readFileSync(copyPath, "utf8")).toBe("meine Arbeit");

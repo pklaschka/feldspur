@@ -45,7 +45,7 @@ function Tag({ tagText, onRemove }: { tagText: string; onRemove: () => void }) {
         aria-label={t({ comment: "Button on a tag; {tagText} is its text", message: `${tagText} entfernen` })}
         onClick={onRemove}
       >
-        <Icon name="close" />
+        <Icon iconName="close" />
       </button>
     </span>
   );

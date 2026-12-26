@@ -101,7 +101,7 @@ function PageImageDialog({ source, sessionView, onChange, ...dialogProps }: File
         </Trans>
       }
       legend={t({ comment: "Joining an image to a page: name of the group of choices", message: "Seite" })}
-      options={source ? getPages(source, sessionView).map(toFileChoice) : []}
+      choices={source ? getPages(source, sessionView).map(toFileChoice) : []}
       confirmLabel={<Trans comment="Button that makes the image a further image of the chosen page">Zuordnen</Trans>}
       missingChoiceText={<Trans>Wähl das Bild, zu dessen Seite dieses gehört.</Trans>}
       onChoose={(pageSourceId) => source && onChange((platform) => platform.setMainImage(source.id, pageSourceId))}
@@ -126,7 +126,7 @@ function PhotoStackDialog({ source, sessionView, onChange, ...dialogProps }: Fil
         </Trans>
       }
       legend={t({ comment: "Stacking a photo: name of the group of choices", message: "Foto" })}
-      options={source ? getPhotosToStackOnto(source, sessionView).map(toFileChoice) : []}
+      choices={source ? getPhotosToStackOnto(source, sessionView).map(toFileChoice) : []}
       confirmLabel={<Trans comment="Button that stacks the photo onto the chosen one">Stapeln</Trans>}
       missingChoiceText={<Trans>Wähl das Foto, auf das dieses gestapelt wird.</Trans>}
       onChoose={(mainImageId) => source && onChange((platform) => platform.setMainImage(source.id, mainImageId))}
@@ -152,7 +152,7 @@ function ContinuationDialog({ source, sessionView, onChange, ...dialogProps }: F
         </Trans>
       }
       legend={t({ comment: "Continuing a recording: name of the group of choices", message: "Aufnahme davor" })}
-      options={source ? getPredecessors(source, sessionView).map(toFileChoice) : []}
+      choices={source ? getPredecessors(source, sessionView).map(toFileChoice) : []}
       confirmLabel={
         <Trans comment="Button that marks the recording as the continuation of the chosen one">Fortsetzen</Trans>
       }

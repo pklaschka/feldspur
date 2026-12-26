@@ -5,15 +5,15 @@
  * Used by the IPC calls in `ipc/researchers.ts`; shown in `apps/desktop/src/renderer/project/Researchers.tsx`.
  */
 import type { ProjectStore, SourceKind } from "@feldspur/core";
-import { defineErrors, type ErrorsOf, input } from "@feldspur/core/errors";
+import { defineErrors, type ErrorsOf, defineInputError } from "@feldspur/core/errors";
 import { normalizeOrcid, isOrcidChecksumValid, parsePeople, getProjectDataset } from "@feldspur/media/dataset";
 import type { ResearcherInput, ResearcherView } from "../shared/api.ts";
 import { clipShort, getInitials, getPersonShort } from "@feldspur/core/person-short";
 import { findDominantKind } from "./view-devices.ts";
 
 const E = defineErrors("main/researchers", {
-  nameMissing: input(),
-  orcidInvalid: input<{ given: string }>(),
+  nameMissing: defineInputError(),
+  orcidInvalid: defineInputError<{ given: string }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type ResearchersErrors = ErrorsOf<typeof E>;

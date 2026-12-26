@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { Peaks } from "@feldspur/core/waveform";
 import type { AnchorView } from "../src/shared/api.ts";
-import { VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { formatDurationDigits } from "../src/renderer/i18n/index.ts";
 import {
   findAnchorRefinement,
@@ -23,11 +23,11 @@ import {
 import { showsUndoMessage } from "../src/renderer/shell/history.ts";
 
 /** Ties the recorder's A-01 (6:10 in) to the start of the tripod camera's V-01. */
-const ANCHOR = VIEW.anchors[0]!;
+const ANCHOR = SESSION_VIEW.anchors[0]!;
 const createAnchor = (more: Partial<AnchorView>): AnchorView => ({ ...ANCHOR, ...more });
 /** The anchor at a point well inside both files, so the device's waveform can move both ways. */
 const INNER_ANCHOR = createAnchor({ b: { sourceId: ANCHOR.b.sourceId, atMediaMs: 60_000 } });
-const INNER_REFINEMENT = findAnchorRefinement(INNER_ANCHOR, VIEW, 167_000)!;
+const INNER_REFINEMENT = findAnchorRefinement(INNER_ANCHOR, SESSION_VIEW, 167_000)!;
 const createPeaks = (fromMediaMs: number, levels: number[], bucketMs: number): Peaks => ({
   fromMediaMs,
   toMediaMs: fromMediaMs + levels.length * bucketMs,
@@ -40,14 +40,14 @@ const createPeaks = (fromMediaMs: number, levels: number[], bucketMs: number): P
 describe("an anchor as fine alignment sees it", () => {
   it("lets the recording of the anchored device move and the other stand still, whichever end it is", () => {
     // When
-    const refinement = findAnchorRefinement(ANCHOR, VIEW, null)!;
-    const turnedRound = findAnchorRefinement(createAnchor({ a: ANCHOR.b, b: ANCHOR.a }), VIEW, null)!;
+    const refinement = findAnchorRefinement(ANCHOR, SESSION_VIEW, null)!;
+    const turnedRound = findAnchorRefinement(createAnchor({ a: ANCHOR.b, b: ANCHOR.a }), SESSION_VIEW, null)!;
 
     // Then
     expect(refinement.device.id).toBe("tripod");
     expect(refinement.deviceClockPoint.source.id).toBe(ANCHOR.b.sourceId);
     expect(refinement.referencePoint).toEqual({
-      source: VIEW.sources.find((source) => source.id === ANCHOR.a.sourceId),
+      source: SESSION_VIEW.sources.find((source) => source.id === ANCHOR.a.sourceId),
       atMediaMs: ANCHOR.a.atMediaMs,
     });
     expect(refinement.deviceClockEndName).toBe("b");
@@ -57,11 +57,15 @@ describe("an anchor as fine alignment sees it", () => {
 
   it("finds nothing to align when a file is gone or is no recording", () => {
     // Given
-    const photo = VIEW.sources.find((source) => source.kind === "photo")!;
+    const photo = SESSION_VIEW.sources.find((source) => source.kind === "photo")!;
 
     // Then
-    expect(findAnchorRefinement(createAnchor({ b: { sourceId: "gone", atMediaMs: 0 } }), VIEW, null)).toBeNull();
-    expect(findAnchorRefinement(createAnchor({ b: { sourceId: photo.id, atMediaMs: 0 } }), VIEW, null)).toBeNull();
+    expect(
+      findAnchorRefinement(createAnchor({ b: { sourceId: "gone", atMediaMs: 0 } }), SESSION_VIEW, null),
+    ).toBeNull();
+    expect(
+      findAnchorRefinement(createAnchor({ b: { sourceId: photo.id, atMediaMs: 0 } }), SESSION_VIEW, null),
+    ).toBeNull();
   });
 
   it.each`
@@ -79,7 +83,11 @@ describe("an anchor as fine alignment sees it", () => {
   it("hands on the same two files in the same order, the device's point moved, exact to 20 ms", () => {
     // When
     const anchorInput = toRefinedAnchorInput(INNER_REFINEMENT, 347);
-    const turnedRound = findAnchorRefinement(createAnchor({ a: INNER_ANCHOR.b, b: INNER_ANCHOR.a }), VIEW, null)!;
+    const turnedRound = findAnchorRefinement(
+      createAnchor({ a: INNER_ANCHOR.b, b: INNER_ANCHOR.a }),
+      SESSION_VIEW,
+      null,
+    )!;
 
     // Then
     expect(anchorInput).toEqual({
@@ -112,7 +120,7 @@ describe("an anchor as fine alignment sees it", () => {
   it("lets both recordings sound from the same span before the moment, the moved one from its moved point", () => {
     // When
     const pair = getRefinementStereoPair(INNER_REFINEMENT, 300);
-    const atFileStart = getRefinementStereoPair(findAnchorRefinement(ANCHOR, VIEW, null)!, 300);
+    const atFileStart = getRefinementStereoPair(findAnchorRefinement(ANCHOR, SESSION_VIEW, null)!, 300);
 
     // Then
     expect(pair.left).toMatchObject({ sourceId: ANCHOR.a.sourceId, startMediaMs: 368_500 });

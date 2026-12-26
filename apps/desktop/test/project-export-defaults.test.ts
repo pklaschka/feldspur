@@ -58,7 +58,7 @@ describe("the project's defaults for the export", () => {
     // Given: a project on disk with a chosen folder, format and switch
     const folder = mkdtempSync(join(tmpdir(), "feldspur-export-defaults-project-"));
     const path = join(folder, "Projekt.feldspur");
-    const storeOnDisk = ProjectStore.create(path, { name: "Projekt" });
+    const storeOnDisk = ProjectStore.create(path, { projectName: "Projekt" });
     const chosen = { exportFolder: "/Ausgabe", videoHeight: 360, videoQuality: "small", originals: true } as const;
     const projectExportDefaults = setProjectExportDefaults(storeOnDisk, chosen);
     storeOnDisk.close();

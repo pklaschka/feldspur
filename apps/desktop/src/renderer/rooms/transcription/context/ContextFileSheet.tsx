@@ -51,7 +51,7 @@ export function ContextFileSheet({ sessionView, context }: ContextFileSheetProps
     <div className={styles.contextFileSheet}>
       <SheetBar
         label={getContextLabel(context)}
-        kind="other"
+        labelColorSourceKind="other"
         plainTimeString={null}
         title={t({ comment: "Bar above the sheet of a file kept as context: what is open", message: "Kontext" })}
         detail={

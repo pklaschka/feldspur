@@ -24,9 +24,9 @@ export function createFakeSessionTranscript(
       montageModeLabel: "Echtzeit",
       ...(context.length ? { contextCount: context.length } : {}),
     },
-    entries,
+    sessionTranscriptEntries: entries,
     context,
-    input: { session: { id: "session-1" } },
+    timelineInput: { session: { id: "session-1" } },
   } as unknown as SessionTranscript;
 }
 

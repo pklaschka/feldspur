@@ -20,11 +20,11 @@
 import { readFile } from "node:fs/promises";
 import { basename } from "node:path";
 import { isPDFName, type Id, type ProjectStore } from "@feldspur/core";
-import { defineErrors, type ErrorsOf, outside } from "@feldspur/core/errors";
+import { defineErrors, type ErrorsOf, defineOutsideError } from "@feldspur/core/errors";
 import { log } from "./log.ts";
 
 const E = defineErrors("media/pdf-pages", {
-  pdfUnreadable: outside<{ fileName: string }>(),
+  pdfUnreadable: defineOutsideError<{ fileName: string }>(),
 });
 /** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
 export type PDFPagesErrors = ErrorsOf<typeof E>;

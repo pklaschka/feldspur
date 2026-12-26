@@ -26,7 +26,7 @@ export interface Mp4AudioTrack {
   /** E.g. “mp4a.40.2” (AAC-LC). */
   codec: string;
   /** AudioSpecificConfig from esds, for AudioDecoder.configure({ description }). */
-  config: Uint8Array | null;
+  audioSpecificConfig: Uint8Array | null;
   /** In Hz. */
   sampleRate: number;
   channels: number;
@@ -309,7 +309,7 @@ export async function readMp4Audio(
       trackId,
       title,
       codec,
-      config,
+      audioSpecificConfig: config,
       sampleRate,
       channels,
       offsets,

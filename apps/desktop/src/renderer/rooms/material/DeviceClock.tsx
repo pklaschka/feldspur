@@ -163,7 +163,7 @@ function UTCChoice(props: { stampsAreUTC: boolean; onChange: (stampsAreUTC: bool
       })}
       value={props.stampsAreUTC ? "utc" : "local"}
       onChange={(chosenZoneMeaning) => props.onChange(chosenZoneMeaning === "utc")}
-      options={[
+      choices={[
         {
           value: "utc",
           label: t({
@@ -211,7 +211,7 @@ function StampMeaningChoice(props: {
       })}
       value={props.chosenStampMeaning}
       onChange={(chosenStampMeaning) => props.onChange(chosenStampMeaning as StampMeaning)}
-      options={[
+      choices={[
         {
           value: "auto",
           label: t({ comment: "What a recording's timestamp means: let Feldspur find out", message: "Automatisch" }),
