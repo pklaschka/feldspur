@@ -7,6 +7,7 @@ import { SECOND_DURATION_MS, toMilliseconds } from "@feldspur/core/time";
 import type { AppliedVolume } from "@feldspur/core/volume";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { createVolumeRouting, getAppliedVolumeOfSource, type VolumeRouting } from "../../platform/index.ts";
+import { isPlacementUncertain } from "../../session/index.ts";
 import type { StoredAnchorPoint } from "./anchorPoints.ts";
 
 /** One of the two recordings that sound together. */
@@ -17,6 +18,8 @@ export interface StereoPairSide {
   deviceLabel: string;
   /** Whether the file has a picture to show while it sounds. */
   isVideo: boolean;
+  /** Whether Feldspur only assumes where the file lies on the time axis (`isPlacementUncertain`). */
+  isPlacementUncertain: boolean;
   /** Where in the file listening starts, in ms from its start. */
   startMediaMs: number;
   /** Start of the file on the time axis; `null` while it has no position. */
@@ -102,6 +105,7 @@ export function getStereoPairSide(source: SourceView, startMediaMs: number): Ste
     label: source.label,
     deviceLabel: source.deviceLabel,
     isVideo: source.sourceKind === "video",
+    isPlacementUncertain: isPlacementUncertain(source),
     startMediaMs,
     startPlainDateTimeMs: source.startPlainDateTimeMs,
     appliedVolume: getAppliedVolumeOfSource(source),

@@ -139,6 +139,16 @@ describe("the pane “Zur Kontrolle anhören”", () => {
     expect(document.activeElement?.textContent).toBe("Vorschlag: Handy Testperson A geht 0:12 vor.");
   });
 
+  it("says on the picture that the place of the recording is uncertain, as long as the suggestion is not accepted", async () => {
+    // When
+    await openListening();
+
+    // Then: the name stands in one corner of the picture, “Lage unsicher” beside it
+    const picture = getRoom().querySelector("figure")!;
+    expect(picture.querySelector("figcaption")!.textContent).toBe("V-03 · Handy Testperson A");
+    expect(picture.querySelector("strong")!.textContent).toBe("Lage unsicher");
+  });
+
   it("opens from the row's menu as well, for a narrow table that shows only the main button", async () => {
     // Given
     await openApp(ROOM, PROJECT, { getSession: async () => SESSION_VIEW });
@@ -402,6 +412,8 @@ describe("listening to a set anchor", () => {
     expect(text).toContain("A-01 · Rekorderim linken Ohr");
     expect(text).toContain("V-01 · Kamera Stativim rechten Ohr");
     expect(document.activeElement?.textContent).toBe("Anker: A-01 = V-01");
+    // And: the picture says nothing about the place of a recording whose clock is synced
+    expect(getTaskPanel().querySelector("figure")!.textContent).toBe("V-01 · Kamera Stativ");
   });
 
   it("lets both recordings sound from the anchor's moment, as far back as both reach", async () => {

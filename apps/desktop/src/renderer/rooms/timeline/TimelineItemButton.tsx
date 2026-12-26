@@ -2,7 +2,8 @@ import { useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { memo } from "react";
 import { getTooltipProps, toCSSVars } from "../../ui/index.ts";
-import { formatPercent, isPlacementUncertain } from "../../session/index.ts";
+import { formatPercent, hasOpenConflict, isPlacementUncertain } from "../../session/index.ts";
+import { ConflictSign } from "./ConflictSign.tsx";
 import type { Envelope } from "./envelope.ts";
 import { EnvelopeCanvas } from "./EnvelopeCanvas.tsx";
 import type { TimelineItem } from "./tracks.ts";
@@ -38,82 +39,108 @@ export const ITEM_ID_ATTRIBUTE = "data-item-id";
  * of its kind with its short label, a photo as a diamond, a diary entry as a stretch that fades in towards the
  * moment it was noted. What Feldspur only assumes the place of is drawn dashed (hollow for a photo). A recording whose
  * sound is analysed shows its envelope behind the label. A file whose clock was just synced moves into its place once.
+ * A file whose time evidence contradicts itself and waits for a decision carries the round sign “≠” at its upper left
+ * corner (`ConflictSign`), and its name says so.
  * A click selects it, a double click opens it where one goes on working with it. In `memo`,
  * so that selecting one item does not draw the hundreds of others anew.
  */
 export const TimelineItemButton = memo(function TimelineItemButton(props: TimelineItemButtonProps) {
   const { timelineItem, previousStartAxisFraction } = props;
   const { accessibleName, visibleLabel } = useTimelineItemNames(timelineItem);
+  const hasConflictSign = timelineItem.kind !== "diaryEntry" && hasOpenConflict(timelineItem.source);
+  const isMovingIntoPlace = previousStartAxisFraction !== undefined;
+  const placeCSSVars = toCSSVars({
+    "start-axis-fraction": formatPercent(timelineItem.startAxisFraction),
+    "previous-start-axis-fraction": isMovingIntoPlace ? formatPercent(previousStartAxisFraction) : undefined,
+  });
   return (
-    <button
-      type="button"
-      className={styles.timelineItemButton}
-      data-shape={timelineItem.kind}
-      data-kind={timelineItem.kind === "diaryEntry" ? "diary" : timelineItem.source.sourceKind}
-      data-uncertain={(timelineItem.source && isPlacementUncertain(timelineItem.source)) || undefined}
-      aria-label={accessibleName}
-      data-moving-into-place={previousStartAxisFraction !== undefined || undefined}
-      aria-current={props.isSelected || undefined}
-      tabIndex={props.isTabStop ? 0 : -1}
-      style={toCSSVars({
-        "start-axis-fraction": formatPercent(timelineItem.startAxisFraction),
-        "length-axis-fraction":
-          timelineItem.kind === "moment" ? undefined : formatPercent(timelineItem.lengthAxisFraction),
-        "label-room-width":
-          timelineItem.kind === "diaryEntry" ? formatPercent(getLabelRoomItemFraction(timelineItem)) : undefined,
-        "previous-start-axis-fraction":
-          previousStartAxisFraction === undefined ? undefined : formatPercent(previousStartAxisFraction),
-      })}
-      onClick={() => props.onSelect(timelineItem)}
-      onDoubleClick={() => props.onOpen(timelineItem)}
-      {...getTooltipProps(props.hoverCardId, true)}
-      {...{ [ITEM_ID_ATTRIBUTE]: timelineItem.id, [SPACE_PLAYS_ATTRIBUTE]: true }}
-    >
-      {props.envelope && <EnvelopeCanvas envelope={props.envelope} />}
-      {visibleLabel && <span className={styles.label}>{visibleLabel}</span>}
-    </button>
+    <>
+      <button
+        type="button"
+        className={styles.timelineItemButton}
+        data-shape={timelineItem.kind}
+        data-kind={timelineItem.kind === "diaryEntry" ? "diary" : timelineItem.source.sourceKind}
+        data-uncertain={(timelineItem.source && isPlacementUncertain(timelineItem.source)) || undefined}
+        aria-label={accessibleName}
+        data-moving-into-place={isMovingIntoPlace || undefined}
+        aria-current={props.isSelected || undefined}
+        tabIndex={props.isTabStop ? 0 : -1}
+        style={{
+          ...placeCSSVars,
+          ...toCSSVars({
+            "length-axis-fraction":
+              timelineItem.kind === "moment" ? undefined : formatPercent(timelineItem.lengthAxisFraction),
+            "label-room-width":
+              timelineItem.kind === "diaryEntry" ? formatPercent(getLabelRoomItemFraction(timelineItem)) : undefined,
+          }),
+        }}
+        onClick={() => props.onSelect(timelineItem)}
+        onDoubleClick={() => props.onOpen(timelineItem)}
+        {...getTooltipProps(props.hoverCardId, true)}
+        {...{ [ITEM_ID_ATTRIBUTE]: timelineItem.id, [SPACE_PLAYS_ATTRIBUTE]: true }}
+      >
+        {props.envelope && <EnvelopeCanvas envelope={props.envelope} />}
+        {visibleLabel && <span className={styles.label}>{visibleLabel}</span>}
+      </button>
+      {hasConflictSign && (
+        // Beside the button, not in it: a photo's button is turned into a diamond, and the sign must stand upright.
+        <span
+          className={styles.conflictSignPlace}
+          data-shape={timelineItem.kind}
+          data-moving-into-place={isMovingIntoPlace || undefined}
+          style={placeCSSVars}
+        >
+          <ConflictSign />
+        </span>
+      )}
+    </>
   );
 });
 
 /** What is read out for an item and what is written on it: the file's label, or the diary entry's label. */
 function useTimelineItemNames(item: TimelineItem): { accessibleName: string; visibleLabel: string | null } {
   const { t } = useLingui();
-  let accessibleName: string;
-  let visibleLabel: string | null;
-  if (item.kind !== "diaryEntry") {
-    const { source } = item;
-    const startPlainTimeString = toPlainTimeString(source.startPlainDateTimeMs ?? 0);
-    const endPlainTimeString = toPlainTimeString(source.endPlainDateTimeMs ?? source.startPlainDateTimeMs ?? 0);
-    const fileLabel = source.label;
-    const fileName = source.fileName;
-    visibleLabel = fileLabel;
-    if (item.kind === "recording") {
-      accessibleName = t({
-        comment:
-          "Read out for a recording on the time axis; {fileLabel}: short label like V-01; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm:ss",
-        message: `${fileLabel}, ${fileName}, ${startPlainTimeString} bis ${endPlainTimeString}`,
-      });
-    } else {
-      visibleLabel = null;
-      accessibleName = t({
-        comment:
-          "Read out for a photo on the time axis; {fileLabel}: short label like F-01; {startPlainTimeString}: time, hh:mm:ss",
-        message: `${fileLabel}, ${fileName}, ${startPlainTimeString}`,
-      });
-    }
-  } else {
+  if (item.kind === "diaryEntry") {
     // An entry lies on the axis only with a noted-at time, so it is there.
     const notedAtPlainTimeString = item.diaryEntry.notedAtPlainTimeString ?? "";
     const diaryEntryLabel = item.diaryEntry.label;
-    visibleLabel = diaryEntryLabel;
-    // The name starts with what is written on the item, so that speech control finds it by what one reads.
-    accessibleName = t({
-      comment:
-        "Read out for a diary entry on the time axis; {diaryEntryLabel}: page label and entry number as written on it, like “T-02 · 2”; {notedAtPlainTimeString}: time, hh:mm",
-      message: `${diaryEntryLabel}, Tagebucheintrag, notiert um ${notedAtPlainTimeString}`,
-    });
+    return {
+      visibleLabel: diaryEntryLabel,
+      // The name starts with what is written on the item, so that speech control finds it by what one reads.
+      accessibleName: t({
+        comment:
+          "Read out for a diary entry on the time axis; {diaryEntryLabel}: page label and entry number as written on it, like “T-02 · 2”; {notedAtPlainTimeString}: time, hh:mm",
+        message: `${diaryEntryLabel}, Tagebucheintrag, notiert um ${notedAtPlainTimeString}`,
+      }),
+    };
   }
-  return { accessibleName, visibleLabel };
+  const { source } = item;
+  const startPlainTimeString = toPlainTimeString(source.startPlainDateTimeMs ?? 0);
+  const endPlainTimeString = toPlainTimeString(source.endPlainDateTimeMs ?? source.startPlainDateTimeMs ?? 0);
+  const fileLabel = source.label;
+  const fileName = source.fileName;
+  const fileItemName =
+    item.kind === "recording"
+      ? t({
+          comment:
+            "Read out for a recording on the time axis; {fileLabel}: short label like V-01; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm:ss",
+          message: `${fileLabel}, ${fileName}, ${startPlainTimeString} bis ${endPlainTimeString}`,
+        })
+      : t({
+          comment:
+            "Read out for a photo on the time axis; {fileLabel}: short label like F-01; {startPlainTimeString}: time, hh:mm:ss",
+          message: `${fileLabel}, ${fileName}, ${startPlainTimeString}`,
+        });
+  return {
+    visibleLabel: item.kind === "recording" ? fileLabel : null,
+    accessibleName: hasOpenConflict(source)
+      ? t({
+          comment:
+            "Read out for a file on the time axis that carries the sign “≠”: its pieces of time evidence contradict each other and wait for a decision; {fileItemName}: the file's name as read out otherwise, like “V-03, PXL_1024.mp4, 10:24:12 bis 10:31:40” (label, file name, times)",
+          message: `${fileItemName}, Widerspruch zwischen Zeitbelegen`,
+        })
+      : fileItemName,
+  };
 }
 
 /**

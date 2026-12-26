@@ -30,7 +30,10 @@ export function isTimelineWorkDone(sessionView: SessionView): boolean {
   );
 }
 
-/** Counts what the three tasks got done, for “3 Uhren abgeglichen, 6 Scanseiten eingeordnet, 5 Punkte entschieden.” */
+/**
+ * Counts what the three tasks got done, for “3 Uhren abgeglichen, 6 Scanseiten eingeordnet, 5 Punkte entschieden.”; a
+ * count of 0 is left out of that sentence (`TimelineDoneSummary`).
+ */
 export function getTimelineDoneCounts(sessionView: SessionView): TimelineDoneCounts {
   return {
     syncedClockCount: countSyncedDeviceClocks(sessionView),

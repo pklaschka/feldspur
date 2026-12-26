@@ -158,6 +158,33 @@
     }
   }
 
+  /*
+   * Where the sign “≠” of an open contradiction stands (`ConflictSign`): over the upper left corner of the file's bar,
+   * above the items and marks of the lane. A photo's diamond has it at its upper left.
+   */
+  .conflictSignPlace {
+    --start-axis-fraction: 0%;
+    --previous-start-axis-fraction: var(--start-axis-fraction);
+    /* How far the sign reaches out over the start of the bar. */
+    --sign-overhang-width: calc(1.5 * var(--grid));
+
+    position: absolute;
+    inset-block-start: var(--space-1);
+    inset-inline-start: var(--start-axis-fraction);
+    z-index: 2;
+    pointer-events: none;
+    translate: calc(-1 * var(--sign-overhang-width)) 0;
+
+    &[data-shape="moment"] {
+      translate: -100% 0;
+    }
+
+    /* Moves along with its file (`.timelineItemButton[data-moving-into-place]`). */
+    &[data-moving-into-place] {
+      animation: moveIntoPlace var(--motion-slow) var(--ease-out);
+    }
+  }
+
   .label {
     display: block;
     overflow: hidden;

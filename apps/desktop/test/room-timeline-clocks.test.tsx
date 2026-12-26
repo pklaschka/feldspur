@@ -367,9 +367,7 @@ describe("table of clocks", () => {
     const summary = [...taskPanel.querySelectorAll("header p")].find((paragraph) =>
       paragraph.textContent.startsWith("Die Zeitachse steht."),
     )!;
-    expect(summary.textContent).toBe(
-      "Die Zeitachse steht. 3 Uhren abgeglichen, 0 Scanseiten eingeordnet, 5 Punkte entschieden.",
-    );
+    expect(summary.textContent).toBe("Die Zeitachse steht. 3 Uhren abgeglichen, 5 Punkte entschieden.");
     expect(taskPanel.textContent).not.toContain("Vorschläge aus den Tonspuren suchen");
     expect(taskPanel.textContent).not.toContain("Zuerst die Uhren.");
     expect(document.activeElement).not.toBe(summary);

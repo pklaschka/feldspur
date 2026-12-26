@@ -311,10 +311,10 @@ msgstr "{count, plural, one {Die Datei liegt unsicher, weil die Uhr von {deviceN
 msgid "{dateTimeString} UTC"
 msgstr "{dateTimeString} UTC"
 
-#. Last part after “Die Zeitachse steht.”: how many decision points the researcher decided
+#. Part of the sentence after “Die Zeitachse steht.”, a list separated by commas, as in “3 Uhren abgeglichen, 5 Punkte entschieden”: how many decision points the researcher decided. No punctuation at the end.
 #: apps/desktop/src/renderer/rooms/timeline/TimelineDoneSummary.tsx
-msgid "{decidedDecisionPointCount, plural, one {# Punkt entschieden.} other {# Punkte entschieden.}}"
-msgstr "{decidedDecisionPointCount, plural, one {# Punkt entschieden.} other {# Punkte entschieden.}}"
+msgid "{decidedDecisionPointCount, plural, one {# Punkt entschieden} other {# Punkte entschieden}}"
+msgstr "{decidedDecisionPointCount, plural, one {# Punkt entschieden} other {# Punkte entschieden}}"
 
 #. Open work item in the list “Offen”: files whose place on the time axis is uncertain; {labelsText}: their short labels; <0>…</0> is bold
 #: apps/desktop/src/renderer/rooms/timeline/openWork.ts
@@ -423,10 +423,10 @@ msgstr "{diaryEntryLabel}, Tagebucheintrag, notiert um {notedAtPlainTimeString}"
 msgid "{doneCount, plural, one {Feldspur durchsucht den Ordner: # Datei angesehen.} other {Feldspur durchsucht den Ordner: # Dateien angesehen.}}"
 msgstr "{doneCount, plural, one {Feldspur durchsucht den Ordner: # Datei angesehen.} other {Feldspur durchsucht den Ordner: # Dateien angesehen.}}"
 
-#. After “Die Zeitachse steht. 3 Uhren abgeglichen,”: how many scan pages of the diary are sorted
+#. Part of the sentence after “Die Zeitachse steht.”, a list separated by commas, as in “3 Uhren abgeglichen, 6 Scanseiten eingeordnet”: how many scan pages of the diary are sorted. No punctuation at the end.
 #: apps/desktop/src/renderer/rooms/timeline/TimelineDoneSummary.tsx
-msgid "{doneScanPageCount, plural, one {# Scanseite eingeordnet,} other {# Scanseiten eingeordnet,}}"
-msgstr "{doneScanPageCount, plural, one {# Scanseite eingeordnet,} other {# Scanseiten eingeordnet,}}"
+msgid "{doneScanPageCount, plural, one {# Scanseite eingeordnet} other {# Scanseiten eingeordnet}}"
+msgstr "{doneScanPageCount, plural, one {# Scanseite eingeordnet} other {# Scanseiten eingeordnet}}"
 
 #. In a device's head while chosen files are dragged over it; {fileCountText}: their count with their kind in the language of the UI, e.g. “3 Fotos” or “3 Dateien”
 #: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
@@ -646,6 +646,11 @@ msgstr "{fileCount, plural, one {Für eine entscheiden} other {Für alle # entsc
 #: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
 msgid "{fileCountText} zeigen"
 msgstr "{fileCountText} zeigen"
+
+#. Read out for a file on the time axis that carries the sign “≠”: its pieces of time evidence contradict each other and wait for a decision; {fileItemName}: the file's name as read out otherwise, like “V-03, PXL_1024.mp4, 10:24:12 bis 10:31:40” (label, file name, times)
+#: apps/desktop/src/renderer/rooms/timeline/TimelineItemButton.tsx
+msgid "{fileItemName}, Widerspruch zwischen Zeitbelegen"
+msgstr "{fileItemName}, Widerspruch zwischen Zeitbelegen"
 
 #. Heading of a file's picture shown large: its short label like V-02 and its file name
 #: apps/desktop/src/renderer/rooms/timeline/FilePreview.tsx
@@ -1304,10 +1309,10 @@ msgstr "{stepName} ({stepCount}-mal)"
 msgid "{stepName}: {doneText} von {totalText}"
 msgstr "{stepName}: {doneText} von {totalText}"
 
-#. After “Die Zeitachse steht.”: how many clocks are synced; followed by the scan pages and the decisions
+#. First part of the sentence after “Die Zeitachse steht.”, a list separated by commas: how many clocks are synced. No punctuation at the end.
 #: apps/desktop/src/renderer/rooms/timeline/TimelineDoneSummary.tsx
-msgid "{syncedClockCount, plural, one {# Uhr abgeglichen,} other {# Uhren abgeglichen,}}"
-msgstr "{syncedClockCount, plural, one {# Uhr abgeglichen,} other {# Uhren abgeglichen,}}"
+msgid "{syncedClockCount, plural, one {# Uhr abgeglichen} other {# Uhren abgeglichen}}"
+msgstr "{syncedClockCount, plural, one {# Uhr abgeglichen} other {# Uhren abgeglichen}}"
 
 #. Button on a tag; {tagText} is its text
 #: apps/desktop/src/renderer/ui/TagInput.tsx
@@ -6644,7 +6649,9 @@ msgid "Lage prüfen"
 msgstr "Lage prüfen"
 
 #. Badge in the sidebar of a file on the time axis: Feldspur only assumes its place
+#. On the picture of a video in the pane “Zur Kontrolle anhören”: Feldspur only assumes where the recording lies on the time axis
 #: apps/desktop/src/renderer/rooms/timeline/FilePlacement.tsx
+#: apps/desktop/src/renderer/rooms/timeline/StereoPairCheck.tsx
 msgid "Lage unsicher"
 msgstr "Lage unsicher"
 

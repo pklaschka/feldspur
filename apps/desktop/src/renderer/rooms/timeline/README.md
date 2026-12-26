@@ -195,6 +195,14 @@ Die **Zeichenerklärung** ist ein `popover="auto"` unter ihrem Knopf (CSS-Anker 
 `TimelineToolbar.module.css`, damit sie auch am Knopf hängt, wenn das Hilfe-Menü sie öffnet). Beim Öffnen geht der Fokus auf
 das Blatt selbst, beim Schließen gibt der Browser ihn zurück. Der Befehl
 `TIMELINE_COMMANDS.showLegend` öffnet sie auch aus dem Hilfe-Menü; dort steht er nur, solange der Raum offen ist.
+Ihr Zeichen für „Widerspruch“ ist `ConflictSign` (rund, „≠“); dasselbe hängt auf der Achse an der oberen linken Ecke
+jeder Datei, deren Widerspruch zwischen Zeitbelegen offen ist (`hasOpenConflict` aus `session`: `open` oder `stale`).
+Es steht neben dem Knopf der Datei, nicht darin (der Knopf eines Fotos ist zur Raute gedreht), nimmt keine Klicks an
+und ist nur Bild: Der Name des Knopfs sagt „…, Widerspruch zwischen Zeitbelegen“.
+
+Die Achse rollt seitlich **ohne eigenen Rollbalken** (`scrollbar-width: none`, Stufe 8.5, Nr. 159): Der Rahmen auf der
+Tagesleiste ist der Rollbalken (`MinimapFrame`, `role="scrollbar"`, ← → Pos1 Ende). Umschalt + Rad, Trackpad, mittlere
+Maustaste und die Pfeiltasten auf den Dateien rollen wie zuvor.
 
 ## Arbeitsbereich und Uhren
 

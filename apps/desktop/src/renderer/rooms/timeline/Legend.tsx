@@ -3,6 +3,7 @@ import { useRef, type ReactNode } from "react";
 import { HELP_COMMANDS, useCommand, useCommandInfo } from "../../commands/index.ts";
 import { Icon, IconButton, LinkButton } from "../../ui/index.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
+import { ConflictSign } from "./ConflictSign.tsx";
 import styles from "./Legend.module.css";
 
 /**
@@ -115,7 +116,7 @@ function LegendEntries() {
         }
         legendTerm={t`Anker`}
       >{t`Derselbe Moment in zwei Quellen. Die Linie verbindet beide.`}</LegendEntry>
-      <LegendEntry sample={<i className={styles.conflictSample} />} legendTerm={t`Widerspruch`}>
+      <LegendEntry sample={<ConflictSign />} legendTerm={t`Widerspruch`}>
         {t`Zwei Zeitbelege nennen verschiedene Uhrzeiten. Steht unter „Zu entscheiden“.`}
       </LegendEntry>
       <LegendEntry sample={<i className={styles.playheadSample} />} legendTerm={t`Abspielmarke`}>

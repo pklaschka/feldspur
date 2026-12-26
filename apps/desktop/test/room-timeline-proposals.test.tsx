@@ -310,9 +310,7 @@ describe("suggestions in the table of clocks", () => {
 
     // Then: the summary stands where the search stood, and has the focus
     expect(getButton(getRoom(), "Vorschläge aus den Tonspuren suchen")).toBeUndefined();
-    expect(document.activeElement?.textContent).toBe(
-      "Die Zeitachse steht. 3 Uhren abgeglichen, 0 Scanseiten eingeordnet, 5 Punkte entschieden.",
-    );
+    expect(document.activeElement?.textContent).toBe("Die Zeitachse steht. 3 Uhren abgeglichen, 5 Punkte entschieden.");
   });
 });
 
