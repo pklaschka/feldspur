@@ -133,7 +133,7 @@ export function createSourceDrafts(basis: SessionTranscriptEntryBasis): SessionT
       {
         ...shared,
         kind: "start",
-        head: `${source.sourceKind === "video" ? "Video" : "Audio"} ${source.label} beginnt`,
+        head: `${source.sourceKind === "video" ? "Video" : "Ton"} ${source.label} beginnt`,
         body: `${fileAndPerson}${continuationText}. ${timeBasisText}`,
       },
       startPlainDateTimeMs,
