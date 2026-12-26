@@ -24,7 +24,7 @@ import {
   type SessionPatch,
 } from "../../shared/api.ts";
 import { getExportingSessionId } from "../export-run.ts";
-import { updateSessionDateFromMaterial } from "../material-date.ts";
+import { placeWithTypedTimes } from "../material-date.ts";
 import { createSession, updateSessionDetails } from "../session.ts";
 import { moveSourcesToSession, type SessionTarget } from "../session-move.ts";
 import { mergeDevices, removeDevice, setDevicePerson } from "../devices.ts";
@@ -152,9 +152,11 @@ async function importPaths(sessionId: string, paths: string[]): Promise<ImportRe
   requireStillOpen(store);
   if ("cancelled" in scanOutcome) return scanOutcome;
   const { plan, skipped, skippedPaths } = scanOutcome;
-  const importResult = applyImport(store, sessionId, plan);
-  linkFollowUps(store, sessionId);
-  updateSessionDateFromMaterial(store, sessionId);
+  const importResult = placeWithTypedTimes(store, sessionId, () => {
+    const appliedImport = applyImport(store, sessionId, plan);
+    linkFollowUps(store, sessionId);
+    return appliedImport;
+  });
   // Collecting moved originals again relinks them (same checksum = same file).
   const relinked = relinkDuplicates(
     store,
@@ -286,7 +288,7 @@ function registerSourceArrangementIpc(): void {
     (store, sourceId: string) => setPhotoStackMainImage(store, sourceId),
   );
   handleSessionChange(IPC.setSourceKind, "Bildart geändert", (store, sourceId: string, sourceKind: ImageKind) =>
-    setSourceKind(store, sourceId, sourceKind),
+    placeWithTypedTimes(store, store.getSource(sourceId).sessionId, () => setSourceKind(store, sourceId, sourceKind)),
   );
   handleSessionChange(
     IPC.setImageDescription,

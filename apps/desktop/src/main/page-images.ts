@@ -11,6 +11,7 @@ import type { Device, EvidenceKind, ProjectStore, Source } from "@feldspur/core"
 import { guessDevice, getEvidenceFromExif, getEvidenceFromFilename, type ImageExif } from "@feldspur/media";
 import { defineErrors, type ErrorsOf, defineInputError, defineStateError } from "@feldspur/core/errors";
 import { IMAGE_KINDS, type ImageKind } from "../shared/api.ts";
+import { placeWithTypedTimes } from "./material-date.ts";
 import { getSessionOfSources } from "./sources.ts";
 
 const E = defineErrors("main/page-images", {
@@ -203,11 +204,14 @@ export function setSourceKind(store: ProjectStore, sourceId: string, sourceKind:
  */
 export function setSourcesKind(store: ProjectStore, sourceIds: readonly string[], sourceKind: ImageKind): string {
   const sessionId = getSessionOfSources(store, sourceIds);
-  store.transaction(() => {
-    for (const id of sourceIds) {
-      if (!store.getSource(id).mainImageId) setSourceKind(store, id, sourceKind);
-    }
-  });
+  store.transaction(() =>
+    // A scan that becomes a photo can be the first recording with a place.
+    placeWithTypedTimes(store, sessionId, () => {
+      for (const id of sourceIds) {
+        if (!store.getSource(id).mainImageId) setSourceKind(store, id, sourceKind);
+      }
+    }),
+  );
   return sessionId;
 }
 
