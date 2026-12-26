@@ -490,14 +490,28 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
 - **Inline-Stile setzen nur CSS-Variablen** (`toCSSVars()` aus `ui`), das CSS hält Vorgabe und Benutzung; in
   `calc()` und Verwandten stehen nur Namen, keine Längen (`feldspur/named-lengths`). Gruppen von Feldern sind
   `<fieldset>` mit `<legend>`: erst das passende Element suchen, dann `role`. (#325, #326)
-- **Das Wichtigste steht oben.** Wer eine Datei öffnet, soll zuerst lesen, worum es darin geht, und danach die Teile.
-  Exportierte Funktionen stehen immer über nicht exportierten. Die erste ist die, um die es in der Datei geht: die wie
-  die Datei heißt, sonst die einzige, die auf allen anderen Exporten aufbaut. Ein Helfer steht unter der ersten
-  Funktion, die ihn benutzt. Das gilt auf oberster Ebene, für Komponenten, Hooks und `memo(…)` genauso. Prüft
-  `feldspur/function-order` im ganzen Code. Eine Pfeilfunktion in einer Konstante, die das Modul schon beim Laden
-  braucht, nimmt die Regel aus; andere Gründe stehen als `// order: <Grund>` darüber. Typen, Konstanten und Variablen
-  (`let`) prüft sie nicht: Was nur ein Helfer braucht, steht bei ihm. Stehen die Exporte nebeneinander
-  (`useProjectExport.ts`), entscheidet das Review, welcher der wichtigste ist. (#421, #429)
+- **Das Wichtigste steht oben.** Jedes Modul hat dieselbe Reihenfolge, im ganzen Code (`feldspur/module-order`):
+  1. Importe und Weiterexporte (`export … from`, `export { … }`).
+  2. Typen und Interfaces, exportierte zuerst; auch `declare …`.
+  3. Konstanten, alle, auch die nur ein Helfer braucht. Ein Typ, der aus einer Konstante entsteht
+     (`keyof typeof TABELLE`), steht direkt unter ihr. Darunter `let`.
+  4. Code, der beim Laden läuft: App-Start, Skripte, Testfälle, `export default <Wert>`. Was dabei von einem früheren
+     Schritt abhängt (`const project = await openProject()`), bleibt zwischen den Schritten.
+  5. Exportiertes. Zuerst das, worum es in der Datei geht: was wie die Datei heißt (`runSessionExport` in
+     `session-export.ts` zählt auch), sonst der einzige Export, der auf allen anderen aufbaut. Danach Komponenten, Hooks,
+     Klassen, übrige Funktionen.
+  6. Nicht Exportiertes in derselben Folge. Ein Helfer steht unter dem ersten seiner Gruppe, der ihn benutzt.
+
+  Was schon beim Laden gebraucht wird (eine Klasse, ein `let`, ein `memo(…)`), bleibt über dem, was es braucht. Stehen
+  die Exporte nebeneinander, entscheidet das Review, ob die Datei einen wichtigsten braucht oder zu teilen ist. Überschriften
+  über Abschnitten einer Datei (`// ── Helfer ──`) entfallen: Nach dem Sortieren stehen sie über etwas anderem.
+  Auf oberster Ebene steht eine Funktion als `function`, nicht als Pfeilfunktion in einer Konstante
+  (`feldspur/module-functions`), denn sie ist ab dem Laden da und darf unter dem stehen, was sie benutzt. In Funktionen und als
+  Rückruf bleiben Pfeilfunktionen, ebenso `memo(function Row() …)`.
+  Beides behebt `vp lint --fix`, in zwei Läufen (erst die Funktionen, dann die Reihenfolge), danach `vp fmt`; Kommentare
+  ziehen mit um. Von Hand bleibt eine Konstante mit Typ (`const onKey: Handler = …`): Parameter und Rückgabe ausschreiben. (#421,
+  #429, #433)
+
 - **Eine Komponente je Datei**, außer Teilen eines Ganzen, Spielarten eines Aussehens und den Komponenten einer
   Route; Einzelheiten in `apps/desktop/src/renderer/README.md`. Wer eine zweite eigenständige Komponente in eine Datei
   schreibt, zieht sie heraus. (#327)

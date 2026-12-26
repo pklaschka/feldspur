@@ -57,8 +57,12 @@ Die Regeln stehen in `scripts/lint/feldspur.mjs` und laufen mit `vp lint`. Jede 
   `Checkbox` und `RadioGroup`; `Field` und `FieldGroup`), und die Komponenten einer Route (Seite, Fehler, Warten).
   Der Kopf einer solchen Datei sagt, warum sie zusammen stehen. Teilen sich zwei eigenständige Komponenten Logik, wird
   sie eine dritte Datei (`NewSessionForm.tsx` für `NewSession` und `FirstSession`).
-- **Reihenfolge** (`feldspur/function-order`, gilt im ganzen Code): die Komponente oder der Hook, um den es in der Datei
-  geht, steht oben, Teile und Helfer darunter. Einzelheiten in `AGENTS.md`, „Das Wichtigste steht oben“.
+- **Reihenfolge** (`feldspur/module-order`, gilt im ganzen Code): Importe, Typen, Konstanten (ein Typ aus einer
+  Konstante direkt unter ihr), `let`, Code beim Laden, Exportiertes mit der Komponente oder dem Hook, um den es in der Datei
+  geht, zuerst, dann Teile und Helfer. In beiden Gruppen: Komponenten, Hooks, Klassen, übrige Funktionen. Einzelheiten in
+  `AGENTS.md`, „Das Wichtigste steht oben“.
+- **Funktionen als `function`** (`feldspur/module-functions`, gilt im ganzen Code): auf oberster Ebene keine
+  Pfeilfunktion in einer Konstante; als Rückruf und in Funktionen bleiben sie. `vp lint --fix` behebt beide Regeln.
 - **Text** (`feldspur/no-fixed-text`): jeder Text in einem Lingui-Makro, siehe `i18n/README.md`.
 - **Bibliotheken an ihrem Ort** (`feldspur/library-homes`): TanStack Hotkeys nur in `commands/binding.ts`, Zustand und
   Immer nur in `platform` und in den `store.ts` der Räume. So bleibt jede austauschbar, und kein Store bekommt
