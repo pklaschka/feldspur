@@ -89,7 +89,7 @@ const DESIGN_STATES: readonly GalleryState[] = [
     render: showExportRoom({
       sessionExportOverview: {
         montageId: "FS-53SQ-KK2P-MSXX",
-        plannedExportFiles: createPlannedExportFiles(["documentVariables", "companionLog", "montageVideo"]),
+        plannedExportFiles: createPlannedExportFiles(["companionLog", "montageVideo"]),
         montageVideoEstimate: { sizeBytes: 2.1e9, renderDurationMs: toMilliseconds({ minutes: 19 }) },
         nextExportDurationMs: toMilliseconds({ minutes: 1 }),
         lastExport: LAST_EXPORT_ONLY_TEXT,
