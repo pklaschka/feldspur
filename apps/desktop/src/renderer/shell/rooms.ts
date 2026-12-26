@@ -6,11 +6,13 @@ import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import type { ComponentType } from "react";
 import type { SessionView } from "../../shared/api.ts";
+import type { KeySheetPart, KeySheetRow } from "../commands/index.ts";
 import type { OpenWorkContext, OpenWorkGroup } from "../platform/index.ts";
 import { getMaterialOpenWorkGroups, MaterialRoom } from "../rooms/material/index.ts";
 import { getExportOpenWorkGroups, ExportRoom } from "../rooms/export/index.ts";
 import { PreviewRoom } from "../rooms/preview/index.ts";
 import {
+  TIMELINE_KEY_SHEET,
   TIMELINE_TASKS,
   getTimelineOpenWorkGroups,
   isTimelineWorkDone,
@@ -65,6 +67,12 @@ export interface RoomEntry {
    */
   keySheetHint?: { keys: MessageDescriptor; label: MessageDescriptor };
   /**
+   * How the room's commands stand on the sheet “Alle Tasten”: the rows that tell of several commands at once, and
+   * the parts of the room whose commands have a scope and a heading of their own (the tasks of “Zeitachse”). Without
+   * it every command of the room's scope has its own row, and those of other scopes are not listed.
+   */
+  keySheet?: { sharedKeyRows: readonly KeySheetRow[]; keySheetParts: readonly KeySheetPart[] };
+  /**
    * The room's page, below the session's header; it loads the session's view itself. What is open in the other rooms
    * it reads with `useSessionOpenWork` (`platform`).
    */
@@ -116,6 +124,7 @@ export const ROOMS = [
       }),
     } satisfies Record<TimelineTaskId, MessageDescriptor>,
     isWorkDone: isTimelineWorkDone,
+    keySheet: TIMELINE_KEY_SHEET,
     getOpenWorkGroups: getTimelineOpenWorkGroups,
     Component: TimelineRoom,
   },

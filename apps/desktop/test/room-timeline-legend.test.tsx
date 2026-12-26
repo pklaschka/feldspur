@@ -13,7 +13,7 @@ describe("legend of the time axis", () => {
   it("names the contradiction between two pieces of time evidence and where it is settled", async () => {
     await openApp(`/session/${SESSION_ID}/timeline`, PROJECT, { getSession: async () => SESSION_VIEW });
     const legendTerms = [...document.querySelectorAll<HTMLElement>("main dialog dt")];
-    const conflictTerm = legendTerms.find((legendTerm) => legendTerm.textContent === "≠Widerspruch");
+    const conflictTerm = legendTerms.find((legendTerm) => legendTerm.textContent === "Widerspruch");
     expect(conflictTerm?.nextElementSibling?.textContent).toBe(
       "Zwei Zeitbelege nennen verschiedene Uhrzeiten. Steht unter „Zu entscheiden“.",
     );

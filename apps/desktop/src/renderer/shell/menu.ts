@@ -226,9 +226,10 @@ function getTranscriptionEditEntries(toCommandEntry: MenuEntryMaker["toCommandEn
 }
 
 /**
- * The menu “Ansicht”: the overview and the rooms, the list “Offen”, the tasks of the time axis with the steps through
- * the points to decide, the scan page of the task “Tagebuch” (paging, zoom, turning, magnifier), playback, the
- * commands of the room “Vorschau”, the messages, and the size of the window's content.
+ * The menu “Ansicht”: the overview and the rooms, the list “Offen”, the tasks of the time axis with the keys of the
+ * task “Uhren” and the steps through the points to decide, the scan page of the task “Tagebuch” (paging, zoom,
+ * turning, magnifier), playback with the playhead and the zoom of the axis, the commands of the room “Vorschau”, the
+ * messages, and the size of the window's content.
  */
 function getViewEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEntry[] {
   return [
@@ -239,6 +240,9 @@ function getViewEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEn
     toCommandEntry(TIMELINE_COMMANDS.showClocksTask),
     toCommandEntry(TIMELINE_COMMANDS.showDiaryTask),
     toCommandEntry(TIMELINE_COMMANDS.showDecisionsTask),
+    toCommandEntry(TIMELINE_COMMANDS.acceptProposal),
+    toCommandEntry(TIMELINE_COMMANDS.checkProposal),
+    toCommandEntry(TIMELINE_COMMANDS.setAnchor),
     toCommandEntry(TIMELINE_COMMANDS.showNextDecisionPoint),
     toCommandEntry(TIMELINE_COMMANDS.showPreviousDecisionPoint),
     toCommandEntry(TIMELINE_COMMANDS.recordDecision),
@@ -252,6 +256,13 @@ function getViewEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEn
     toCommandEntry(TIMELINE_COMMANDS.toggleScanPageMagnifier),
     SEPARATOR,
     toCommandEntry(TIMELINE_COMMANDS.togglePlayback),
+    toCommandEntry(TIMELINE_COMMANDS.seekBack),
+    toCommandEntry(TIMELINE_COMMANDS.seekForward),
+    toCommandEntry(TIMELINE_COMMANDS.seekFarBack),
+    toCommandEntry(TIMELINE_COMMANDS.seekFarForward),
+    toCommandEntry(TIMELINE_COMMANDS.focusPlaybackTime),
+    toCommandEntry(TIMELINE_COMMANDS.zoomIn),
+    toCommandEntry(TIMELINE_COMMANDS.zoomOut),
     toCommandEntry(TIMELINE_COMMANDS.closeFileInspector),
     SEPARATOR,
     ...getTranscriptionViewEntries(toCommandEntry),

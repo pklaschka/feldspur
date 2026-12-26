@@ -183,7 +183,7 @@ export const STATES: readonly GalleryState[] = [
     id: "help-menu",
     design: "hilfe-menue",
     group: "shell",
-    title: "Help menu: handbook, all keys, language, citation",
+    title: "Help menu: handbook, all keys, checking an export, legend, citation",
     render: showAfterSteps([{ click: HELP_BUTTON_SELECTOR }], showApp(`/session/${SESSION_ID}/timeline`)),
   },
   {

@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, type KeyboardEvent } from "react";
+import { OWN_ARROW_KEYS_PROPS } from "../../commands/index.ts";
 import { formatPercent, getPlainDateTimeMsAtAxisFraction, formatMoment, type AxisRange } from "../../session/index.ts";
 import type { TimelineViewport } from "./timelineViewport.ts";
 import styles from "./MinimapFrame.module.css";
@@ -59,6 +60,7 @@ export function MinimapFrame(props: MinimapFrameProps) {
         message: "Sichtbarer Ausschnitt der Zeitachse",
       })}
       onKeyDown={onFrameKeyDown}
+      {...OWN_ARROW_KEYS_PROPS}
     />
   );
 }

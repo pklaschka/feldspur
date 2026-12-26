@@ -1631,6 +1631,31 @@ msgstr "1 … 9, 0"
 msgid "1 s"
 msgstr "1 s"
 
+#. Command in the room “Zeitachse”: moves the playhead one second on
+#: apps/desktop/src/renderer/rooms/timeline/commands.ts
+msgid "1 s vor"
+msgstr "1 s vor"
+
+#. Command in the room “Zeitachse”: moves the playhead one second back
+#: apps/desktop/src/renderer/rooms/timeline/commands.ts
+msgid "1 s zurück"
+msgstr "1 s zurück"
+
+#. Sheet “Alle Tasten”, room “Zeitachse”, after the keys ← and →: they move the playhead one second back or on, with Shift held ten seconds; “Umschalt” is the name of the Shift key
+#: apps/desktop/src/renderer/rooms/timeline/keySheet.ts
+msgid "1 s zurück, vor. Mit Umschalt 10 s"
+msgstr "1 s zurück, vor. Mit Umschalt 10 s"
+
+#. Command in the room “Zeitachse”: moves the playhead ten seconds on
+#: apps/desktop/src/renderer/rooms/timeline/commands.ts
+msgid "10 s vor"
+msgstr "10 s vor"
+
+#. Command in the room “Zeitachse”: moves the playhead ten seconds back
+#: apps/desktop/src/renderer/rooms/timeline/commands.ts
+msgid "10 s zurück"
+msgstr "10 s zurück"
+
 #. Next to the title “Zur Kontrolle anhören”: the red line is the playhead of the time axis
 #: apps/desktop/src/renderer/rooms/timeline/StereoPairCheck.tsx
 msgid "2 Aufnahmen an der roten Linie"
@@ -2342,8 +2367,10 @@ msgstr "Anker löschen"
 
 #. Button in the table of clocks: opens the flow that sets an anchor for this device by hand
 #. Button that sets the anchor from the two points shown
+#. Command in the task “Uhren” of the room “Zeitachse”: opens the flow that sets an anchor by hand for the first device in the table of clocks whose clock is not synced
 #. Link at an open work item in the list “Offen”: leads to the table of clocks
 #: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
+#: apps/desktop/src/renderer/rooms/timeline/commands.ts
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockActions.tsx
 #: apps/desktop/src/renderer/rooms/timeline/openWork.ts
 msgid "Anker setzen"
@@ -2556,6 +2583,11 @@ msgstr "Aufgabe „Uhren“"
 #: apps/desktop/src/renderer/rooms/timeline/commands.ts
 msgid "Aufgabe „Zu entscheiden“"
 msgstr "Aufgabe „Zu entscheiden“"
+
+#. Sheet “Alle Tasten”, room “Zeitachse”, after the keys 1, 2 and 3: each shows one of the room's three tasks, named as on their tabs
+#: apps/desktop/src/renderer/rooms/timeline/keySheet.ts
+msgid "Aufgabe: Uhren, Tagebuch, Zu entscheiden"
+msgstr "Aufgabe: Uhren, Tagebuch, Zu entscheiden"
 
 #. After “Danach:” below the photo subject sheet, behind a photo's short label like F-004; {takenAtPlainTimeString}: a time like 10:52
 #: apps/desktop/src/renderer/rooms/transcription/photo/PhotoSubjectFooter.tsx
@@ -3100,6 +3132,11 @@ msgstr "Bricht ab…"
 #: apps/desktop/src/renderer/rooms/export/status/RunningCard.tsx
 msgid "Bricht alle Einsätze ab."
 msgstr "Bricht alle Einsätze ab."
+
+#. Note on the sheet with all keyboard shortcuts; “Strg Enter” is the key combination Ctrl + Enter as printed on the keyboard
+#: apps/desktop/src/renderer/shell/KeySheet.tsx
+msgid "Buchstabentasten gelten, solange du nicht in einem Feld schreibst. <0>Strg Enter</0> heißt überall „festhalten und weiter“."
+msgstr "Buchstabentasten gelten, solange du nicht in einem Feld schreibst. <0>Strg Enter</0> heißt überall „festhalten und weiter“."
 
 #. Button: shows the file with the citation details below; “CITATION.cff” is its name
 #: apps/desktop/src/renderer/shell/CitationCopyButtons.tsx
@@ -4132,6 +4169,11 @@ msgstr "Diese Scanseite gibt es nicht."
 msgid "Diese Sicherung lässt sich nicht öffnen."
 msgstr "Diese Sicherung lässt sich nicht öffnen."
 
+#. Sheet “Alle Tasten”, after the key F1, which opens this very sheet
+#: apps/desktop/src/renderer/shell/commands.ts
+msgid "Diese Übersicht"
+msgstr "Diese Übersicht"
+
 #. Room “Vorschau”, after the heading “Hier kommt alles zusammen.”: the exported viewer (an HTML file for other people) shows this same view
 #: apps/desktop/src/renderer/rooms/preview/PreviewLead.tsx
 msgid "Dieselbe Ansicht bekommen andere später als Viewer."
@@ -4995,15 +5037,12 @@ msgstr "Es wurde noch nichts in den Ordner geschrieben. Am Projekt hat sich nich
 
 #. Label of the Escape key, as printed on the keyboard
 #. Name of a key as printed on the keyboard
+#. Name of a key as printed on the keyboard
 #: apps/desktop/src/renderer/commands/label.ts
+#: apps/desktop/src/renderer/shell/KeySheet.tsx
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Esc"
 msgstr "Esc"
-
-#. Foot of the sheet with all keyboard shortcuts; names of keys as printed on the keyboard
-#: apps/desktop/src/renderer/shell/KeySheet.tsx
-msgid "Esc schließt, was gerade offen ist. Tab und Umschalt+Tab gehen durch alle Bedienelemente."
-msgstr "Esc schließt, was gerade offen ist. Tab und Umschalt+Tab gehen durch alle Bedienelemente."
 
 #. How large the montage video becomes; {sizeText}: such as “0,6 GB”
 #: apps/desktop/src/renderer/project/ProjectExportDefaultsVideo.tsx
@@ -6165,7 +6204,7 @@ msgid "In diesem Projekt ist noch niemand eingetragen."
 msgstr "In diesem Projekt ist noch niemand eingetragen."
 
 #. Heading on the sheet with all keys: keys of the open room
-#: apps/desktop/src/renderer/shell/KeySheet.tsx
+#: apps/desktop/src/renderer/shell/help.ts
 msgid "In diesem Raum"
 msgstr "In diesem Raum"
 
@@ -7119,6 +7158,11 @@ msgstr "Nächster Eintrag"
 #: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionsTask.tsx
 msgid "Nächster Punkt"
 msgstr "Nächster Punkt"
+
+#. Sheet “Alle Tasten”, task “Zu entscheiden”, after the keys N and Shift N
+#: apps/desktop/src/renderer/rooms/timeline/keySheet.ts
+msgid "Nächster, voriger Punkt"
+msgstr "Nächster, voriger Punkt"
 
 #. Command and main button of the photo subject sheet in the room “Transkription”: stores the description and goes on to the next photo subject; a subject (= “Motiv”) is a single photo or a stack of photos that show the same
 #: apps/desktop/src/renderer/rooms/transcription/commands.ts
@@ -8462,6 +8506,11 @@ msgstr "Scan um 90° drehen"
 msgid "Scan vergrößern"
 msgstr "Scan vergrößern"
 
+#. Sheet “Alle Tasten”, task “Tagebuch”, after the keys +, − and 0: they show the scan page larger, smaller, or whole again
+#: apps/desktop/src/renderer/rooms/timeline/keySheet.ts
+msgid "Scan vergrößern, verkleinern, ganz zeigen"
+msgstr "Scan vergrößern, verkleinern, ganz zeigen"
+
 #. Command in the task “Tagebuch” and name of the button − above the scan: shows the scan page smaller
 #: apps/desktop/src/renderer/rooms/timeline/commands.ts
 msgid "Scan verkleinern"
@@ -8529,6 +8578,11 @@ msgstr "Schlagworte"
 #: apps/desktop/src/renderer/ui/Lightbox.tsx
 msgid "Schließen"
 msgstr "Schließen"
+
+#. Sheet “Alle Tasten”, after the key Esc: it closes the dialog, menu or sheet that is open
+#: apps/desktop/src/renderer/shell/KeySheet.tsx
+msgid "Schließt, was gerade offen ist."
+msgstr "Schließt, was gerade offen ist."
 
 #. Command in the room “Transkription”: plays the open recording one step faster (up to 2×)
 #. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
@@ -9052,6 +9106,11 @@ msgstr "Suchen in"
 msgid "SVG-Grafik"
 msgstr "SVG-Grafik"
 
+#. Foot of the sheet with all keyboard shortcuts; names of keys as printed on the keyboard
+#: apps/desktop/src/renderer/shell/KeySheet.tsx
+msgid "Tab und Umschalt Tab gehen durch alle Bedienelemente."
+msgstr "Tab und Umschalt Tab gehen durch alle Bedienelemente."
+
 #. Name of the format of a transcript file: a table with tabs (.tsv)
 #: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
 msgid "Tabelle"
@@ -9329,7 +9388,7 @@ msgid "Über Feldspur"
 msgstr "Über Feldspur"
 
 #. Heading on the sheet with all keys: keys that work everywhere in the app
-#: apps/desktop/src/renderer/shell/KeySheet.tsx
+#: apps/desktop/src/renderer/shell/help.ts
 msgid "Überall"
 msgstr "Überall"
 
@@ -9817,6 +9876,11 @@ msgstr "Vorige Scanseite"
 msgid "Vorige Zeile"
 msgstr "Vorige Zeile"
 
+#. Sheet “Alle Tasten”, task “Tagebuch”, after the keys Page Up and Page Down
+#: apps/desktop/src/renderer/rooms/timeline/keySheet.ts
+msgid "Vorige, nächste Scanseite"
+msgstr "Vorige, nächste Scanseite"
+
 #. Command and button of the diary transcription sheet in the room “Transkription”: stores the text and goes back to the diary entry before
 #: apps/desktop/src/renderer/rooms/transcription/commands.ts
 msgid "Voriger Eintrag"
@@ -9842,12 +9906,19 @@ msgstr "Vorschau"
 msgid "Vorschlag"
 msgstr "Vorschlag"
 
+#. Command in the task “Uhren” of the room “Zeitachse”: lets the two recordings of the first waiting suggestion in the table of clocks sound together, to check it by ear
+#: apps/desktop/src/renderer/rooms/timeline/commands.ts
+msgid "Vorschlag anhören"
+msgstr "Vorschlag anhören"
+
 #. Link at an open work item in the list “Offen”: leads to the suggestion
 #: apps/desktop/src/renderer/rooms/timeline/openWork.ts
 msgid "Vorschlag prüfen"
 msgstr "Vorschlag prüfen"
 
+#. Command in the task “Uhren” of the room “Zeitachse”: accepts the suggested offset of the first clock in the table of clocks whose suggestion waits
 #. Entry in a device's menu in the table of clocks: accepts the suggested offset of the clock as an anchor
+#: apps/desktop/src/renderer/rooms/timeline/commands.ts
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockMenu.tsx
 msgid "Vorschlag übernehmen"
 msgstr "Vorschlag übernehmen"
@@ -10442,14 +10513,23 @@ msgid "Zeitachse · Zu entscheiden"
 msgstr "Zeitachse · Zu entscheiden"
 
 #. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
+#. Command in the room “Zeitachse”: shows the time axis larger, so less time fits the width
 #. Name of the slider above the time axis that sets how closely one looks at it
 #: apps/desktop/src/renderer/rooms/preview/commands.ts
+#: apps/desktop/src/renderer/rooms/timeline/commands.ts
 #: apps/desktop/src/renderer/rooms/timeline/TimelineToolbar.tsx
 msgid "Zeitachse vergrößern"
 msgstr "Zeitachse vergrößern"
 
+#. Sheet “Alle Tasten”, room “Zeitachse”, after the keys + and −
+#: apps/desktop/src/renderer/rooms/timeline/keySheet.ts
+msgid "Zeitachse vergrößern, verkleinern"
+msgstr "Zeitachse vergrößern, verkleinern"
+
 #. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
+#. Command in the room “Zeitachse”: shows the time axis smaller, so more time fits the width
 #: apps/desktop/src/renderer/rooms/preview/commands.ts
+#: apps/desktop/src/renderer/rooms/timeline/commands.ts
 msgid "Zeitachse verkleinern"
 msgstr "Zeitachse verkleinern"
 
@@ -10643,9 +10723,16 @@ msgid "Zu dieser Rolle fehlt der Name."
 msgstr "Zu dieser Rolle fehlt der Name."
 
 #. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
+#. Command in the room “Zeitachse”: puts the focus into the field with the time of day under the playhead, where typing a time and Enter moves the playhead there
 #: apps/desktop/src/renderer/rooms/preview/commands.ts
+#: apps/desktop/src/renderer/rooms/timeline/commands.ts
 msgid "Zu einer Uhrzeit springen"
 msgstr "Zu einer Uhrzeit springen"
+
+#. Sheet “Alle Tasten”, room “Zeitachse”, after the key G: it leads to the field for a time of day, where digits and Enter move the playhead (1432 is 14:32)
+#: apps/desktop/src/renderer/rooms/timeline/keySheet.ts
+msgid "Zu einer Uhrzeit springen, etwa 1432, dann Enter"
+msgstr "Zu einer Uhrzeit springen, etwa 1432, dann Enter"
 
 #. Tab in the task panel of the room “Zeitachse”: one of its tasks
 #: apps/desktop/src/renderer/rooms/timeline/tasks.ts

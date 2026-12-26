@@ -4,7 +4,7 @@
  * once (`App.tsx`) and the layout test (`apps/desktop/test/commands-layouts.test.ts`) sees all of them.
  */
 import { msg } from "@lingui/core/macro";
-import { defineCommands, HELP_COMMANDS, type Command } from "../commands/index.ts";
+import { defineCommands, HELP_COMMANDS, type Command, type KeySheetRow } from "../commands/index.ts";
 import { PROJECT_COMMANDS, SESSION_COMMANDS } from "../project/index.ts";
 import { MATERIAL_COMMANDS } from "../rooms/material/index.ts";
 import { EXPORT_COMMANDS } from "../rooms/export/index.ts";
@@ -71,6 +71,22 @@ export const NAV_COMMANDS = defineCommands("app", {
     inInputs: true,
   },
 });
+
+/**
+ * How the commands that apply everywhere stand on the sheet “Alle Tasten”: the five rooms in one row (Mod 1 … Mod 5),
+ * undo and redo in one, and the sheet itself as “Diese Übersicht”.
+ */
+export const APP_KEY_SHEET_ROWS: readonly KeySheetRow[] = [
+  { commands: Object.values(ROOM_COMMANDS), isRange: true },
+  { commands: [EDIT_COMMANDS.undo, EDIT_COMMANDS.redo] },
+  {
+    commands: [HELP_COMMANDS.keys],
+    label: msg({
+      comment: "Sheet “Alle Tasten”, after the key F1, which opens this very sheet",
+      message: "Diese Übersicht",
+    }),
+  },
+];
 
 /** All registered commands of the app. When a module registers commands, its list is added here. */
 export const ALL_COMMANDS: readonly Command[] = [

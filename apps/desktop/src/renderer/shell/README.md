@@ -120,8 +120,12 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 - **Hilfe** ist überall dieselbe: drei Befehle (`HELP_COMMANDS`), die im Hilfe-Menü stehen und die `Help.tsx` anhängt, dazu
   „Prüfsummen einer Ausgabe prüfen…“ (`PROJECT_COMMANDS`). Das Hilfe-Menü gibt es nur mit offenem Projekt; der Befehl
   gilt über das Menü „Datei“ auch auf der Startseite, weil der geprüfte Ordner zu keinem Projekt gehören muss.
-  „Alle Tasten“ liest das Befehlsregister (`ALL_COMMANDS`), zuerst die Befehle des offenen Raums (Bereich
-  `rooms/<id>`), dann die für überall; was dort nicht angemeldet ist, steht nicht auf dem Blatt. Das Handbuch öffnet
+  „Alle Tasten“ liest das Befehlsregister (`ALL_COMMANDS`): im Raum zwei Spalten, links die Befehle des offenen Raums
+  (Bereich `rooms/<id>`) und darunter die seiner Teile mit eigener Überschrift (`RoomEntry.keySheet`, die Aufgaben
+  der Zeitachse), rechts die für überall (`APP_KEY_SHEET_ROWS` fasst Verwandtes in eine Zeile), der gelbe Hinweis zu
+  Buchstabentasten und im Fuß der Satz zu Tab; was nicht angemeldet ist, steht nicht auf dem Blatt, außer der Zeile
+  zu Esc und `keySheetHint`. Ein Test hält fest, dass jede Taste eines Raums genau einmal vorkommt. „Spickblatt
+  drucken“ kommt mit Stufe 10. Das Handbuch öffnet
   im Browser am Abschnitt des offenen Raums (`help.ts`). Hilfe, die zu einem Raum gehört (Zeichenerklärung, „Wie
   funktioniert das?“), bringt der Raum mit.
 

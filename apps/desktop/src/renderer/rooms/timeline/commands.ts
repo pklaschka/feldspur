@@ -2,18 +2,23 @@
  * Commands of the room “Zeitachse”. They are registered here and listed in `shell/commands.ts`; the room attaches what
  * they do while it is open.
  */
+import { toMilliseconds } from "@feldspur/core/time";
 import { msg } from "@lingui/core/macro";
 import { defineCommands } from "../../commands/index.ts";
 
+/** How far the arrow keys move the playhead, in ms. */
+export const SEEK_DURATION_MS = toMilliseconds({ seconds: 1 });
+/** How far the arrow keys move the playhead with Shift, in ms. */
+export const FAR_SEEK_DURATION_MS = toMilliseconds({ seconds: 10 });
+
 /**
- * Playing what lies under the playhead, the legend of the axis, deleting the anchor whose card is open, closing the
- * sidebar of the selected file, and going to one of the room's tasks (`1`, `2`, `3`, in the order of the tabs; as
- * positions, since digits lie behind Shift on some layouts). For the task “Tagebuch”: paging through the scan pages,
- * zooming the scan (as positions: the keys that carry `+`, `−` and `0` on a US keyboard), turning it, and removing the
- * frame whose flag has the focus (Backspace; Delete is the anchor's, and the flag takes it itself). For the task “Zu
- * entscheiden”: stepping through the decision points (`N`, Shift `N`) and storing a decision (`Mod+Enter`).
+ * What applies in the whole room: playing what lies under the playhead, moving the playhead by a second (← →, with
+ * Shift by ten) or to a time of day (`G`), zooming the axis (as positions: the keys that carry `+` and `−` on a US
+ * keyboard), the legend of the axis, deleting the anchor whose card is open, closing the sidebar of the selected
+ * file, and going to one of the room's tasks (`1`, `2`, `3`, in the order of the tabs; as positions, since digits lie
+ * behind Shift on some layouts).
  */
-export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
+const ROOM_COMMANDS = defineCommands("rooms/timeline", {
   togglePlayback: {
     label: msg({
       comment:
@@ -21,6 +26,57 @@ export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
       message: "Abspielen oder anhalten",
     }),
     keys: ["Space"],
+  },
+  seekBack: {
+    label: msg({
+      comment: "Command in the room “Zeitachse”: moves the playhead one second back",
+      message: "1 s zurück",
+    }),
+    keys: ["ArrowLeft"],
+  },
+  seekForward: {
+    label: msg({
+      comment: "Command in the room “Zeitachse”: moves the playhead one second on",
+      message: "1 s vor",
+    }),
+    keys: ["ArrowRight"],
+  },
+  seekFarBack: {
+    label: msg({
+      comment: "Command in the room “Zeitachse”: moves the playhead ten seconds back",
+      message: "10 s zurück",
+    }),
+    keys: ["Shift+ArrowLeft"],
+  },
+  seekFarForward: {
+    label: msg({
+      comment: "Command in the room “Zeitachse”: moves the playhead ten seconds on",
+      message: "10 s vor",
+    }),
+    keys: ["Shift+ArrowRight"],
+  },
+  focusPlaybackTime: {
+    label: msg({
+      comment:
+        "Command in the room “Zeitachse”: puts the focus into the field with the time of day under the playhead, where typing a time and Enter moves the playhead there",
+      message: "Zu einer Uhrzeit springen",
+    }),
+    // As a position: a bare letter is refused by `defineCommands`; on QWERTZ and QWERTY it is the same key.
+    keys: ["[KeyG]"],
+  },
+  zoomIn: {
+    label: msg({
+      comment: "Command in the room “Zeitachse”: shows the time axis larger, so less time fits the width",
+      message: "Zeitachse vergrößern",
+    }),
+    keys: ["[Equal]"],
+  },
+  zoomOut: {
+    label: msg({
+      comment: "Command in the room “Zeitachse”: shows the time axis smaller, so more time fits the width",
+      message: "Zeitachse verkleinern",
+    }),
+    keys: ["[Minus]"],
   },
   showLegend: {
     label: msg({
@@ -51,6 +107,48 @@ export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
   showDiaryTask: { label: msg`Aufgabe „Tagebuch“`, keys: ["[Digit2]"] },
   showDecisionsTask: { label: msg`Aufgabe „Zu entscheiden“`, keys: ["[Digit3]"] },
   // lingui-reset
+});
+
+/**
+ * For the task “Uhren”: accepting the suggestion of the first row of the table of clocks that waits (Enter),
+ * listening to it (`H`) and setting an anchor for the first clock without a sync (`A`); see `useDeviceClockCommands`.
+ */
+const CLOCKS_COMMANDS = defineCommands("rooms/timeline/clocks", {
+  acceptProposal: {
+    label: msg({
+      comment:
+        "Command in the task “Uhren” of the room “Zeitachse”: accepts the suggested offset of the first clock in the table of clocks whose suggestion waits",
+      message: "Vorschlag übernehmen",
+    }),
+    keys: ["Enter"],
+    // Held down, the key would accept the suggestion of row after row.
+    ignoresKeyRepeat: true,
+  },
+  checkProposal: {
+    label: msg({
+      comment:
+        "Command in the task “Uhren” of the room “Zeitachse”: lets the two recordings of the first waiting suggestion in the table of clocks sound together, to check it by ear",
+      message: "Vorschlag anhören",
+    }),
+    // As positions, like `[KeyG]`.
+    keys: ["[KeyH]"],
+  },
+  setAnchor: {
+    label: msg({
+      comment:
+        "Command in the task “Uhren” of the room “Zeitachse”: opens the flow that sets an anchor by hand for the first device in the table of clocks whose clock is not synced",
+      message: "Anker setzen",
+    }),
+    keys: ["[KeyA]"],
+  },
+});
+
+/**
+ * For the task “Tagebuch”: paging through the scan pages, zooming the scan (as positions: the keys that carry `+`,
+ * `−` and `0` on a US keyboard), turning it, and removing the frame whose flag has the focus (Backspace; Delete is
+ * the anchor's, and the flag takes it itself).
+ */
+const DIARY_COMMANDS = defineCommands("rooms/timeline/diary", {
   showPreviousScanPage: {
     label: msg({
       comment:
@@ -115,6 +213,13 @@ export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
     }),
     keys: ["Backspace"],
   },
+});
+
+/**
+ * For the task “Zu entscheiden”: stepping through the decision points (`N`, Shift `N`) and storing a decision
+ * (`Mod+Enter`).
+ */
+const DECISIONS_COMMANDS = defineCommands("rooms/timeline/decisions", {
   showNextDecisionPoint: {
     label: msg({
       comment:
@@ -145,3 +250,15 @@ export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
     ignoresKeyRepeat: true,
   },
 });
+
+/**
+ * All commands of the room. Those of a task are registered in a scope of their own (`rooms/timeline/<task>`): the
+ * sheet “Alle Tasten” lists them under the task's name, and `+` and `−` may zoom the scan in “Tagebuch” and the axis
+ * elsewhere, since the bar with the axis' zoom is not there while “Tagebuch” is open.
+ */
+export const TIMELINE_COMMANDS = {
+  ...ROOM_COMMANDS,
+  ...CLOCKS_COMMANDS,
+  ...DIARY_COMMANDS,
+  ...DECISIONS_COMMANDS,
+};

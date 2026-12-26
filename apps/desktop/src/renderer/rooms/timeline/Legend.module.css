@@ -175,6 +175,11 @@
     font-style: normal;
     font-weight: var(--weight-strong);
     line-height: 1;
+
+    /* The sign is part of the sample's picture, not of the entry's words. */
+    &::before {
+      content: "≠";
+    }
   }
 
   .playheadSample {
