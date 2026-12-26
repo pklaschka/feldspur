@@ -10,7 +10,7 @@ export { DatasetPart } from "./DatasetPage.tsx";
 export { ProjectExportDefaultsPart } from "./ProjectExportDefaultsPage.tsx";
 export { ProjectExportDialog } from "./ProjectExportDialog.tsx";
 export { ProjectExportOutcomeDialog } from "./ProjectExportOutcomeDialog.tsx";
-export { useIsExportRunning } from "./useProjectExport.ts";
+export { useIsExportRunning } from "./useIsExportRunning.ts";
 export { useProjectExportMessage } from "./useProjectExportMessage.ts";
 export { isProjectPart, ProjectSettings, type ProjectPart } from "./ProjectSettings.tsx";
 export { SessionActionsProvider, useSessionActions } from "./SessionActions.tsx";

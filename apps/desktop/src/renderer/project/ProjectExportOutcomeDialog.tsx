@@ -14,8 +14,10 @@ import { usePlatform } from "../platform/index.ts";
 import { Button, Dialog, Note } from "../ui/index.ts";
 import { ProjectExportOutcomeRow } from "./ProjectExportOutcomeRow.tsx";
 import { getProjectExportOutcomeTitle, isNotBegun } from "./projectExportTexts.ts";
-import { useIsExportRunning, useProjectExportOutcome, useStartProjectExportFunction } from "./useProjectExport.ts";
+import { useIsExportRunning } from "./useIsExportRunning.ts";
 import { useProjectExportDefaults } from "./useProjectExportDefaults.ts";
+import { useProjectExportOutcome } from "./useProjectExportOutcome.ts";
+import { useStartProjectExportFunction } from "./useStartProjectExportFunction.ts";
 import styles from "./ProjectExportOutcomeDialog.module.css";
 
 /**

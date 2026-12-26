@@ -15,8 +15,9 @@ import { Button, Dialog, Field } from "../ui/index.ts";
 import { ExportFolderControl } from "./ExportFolderControl.tsx";
 import { isSessionChoosable, ProjectExportSessionRow } from "./ProjectExportSessionRow.tsx";
 import { ProjectExportSummary } from "./ProjectExportSummary.tsx";
+import { useIsExportRunning } from "./useIsExportRunning.ts";
 import { useProjectExportDefaults } from "./useProjectExportDefaults.ts";
-import { useIsExportRunning, useStartProjectExportFunction } from "./useProjectExport.ts";
+import { useStartProjectExportFunction } from "./useStartProjectExportFunction.ts";
 import styles from "./ProjectExportDialog.module.css";
 
 /** What is wrong with the export folder on this computer; `null` where nothing is. */

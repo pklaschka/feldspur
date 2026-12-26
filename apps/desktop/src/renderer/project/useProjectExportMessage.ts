@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import type { ProjectExportOutcome } from "../../shared/api.ts";
 import { showToast } from "../ui/index.ts";
 import { getProjectExportOutcomeTitle } from "./projectExportTexts.ts";
-import { useProjectExportOutcome } from "./useProjectExport.ts";
+import { useProjectExportOutcome } from "./useProjectExportOutcome.ts";
 
 /**
  * Shows a message when an export of all sessions ends while another page than the overview is open, with “Ansehen”,
