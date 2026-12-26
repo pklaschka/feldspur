@@ -297,6 +297,57 @@ export const A = (p: { name: string; children: string; list: string[] }) => (
   </div>
 );
 `,
+      // The file is about `RowOrder`. Reported: the helper above the exports, the export above the main one and the helper
+      // above the one that uses it. Allowed: a constant the module needs while loading, with what that one uses, two
+      // functions that use each other, a function inside a function and a reason above.
+      "ui/RowOrder.tsx": `const toLabel = (word: string) => trim(word);
+const trim = (word: string) => word.trim();
+const LABELS = ["a"].map(toLabel);
+function getTitle() {
+  return LABELS[0];
+}
+// order: read together with the export below
+function getHint() {
+  return "";
+}
+/** Doc. */
+export const hasTitle = () => getTitle() !== getHint();
+/** Doc. */
+export function RowOrder() {
+  const getInner = () => countDown(1);
+  return getInner() + getFooter();
+}
+function getFooterWord() {
+  return "";
+}
+const getFooter = () => getFooterWord();
+const countDown = (count: number): number => (count > 0 ? countOn(count - 1) : 0);
+const countOn = (count: number): number => countDown(count);
+`,
+      // No export is named after the file. Reported: the export above the only one that builds on all others.
+      "ui/order-on-top.ts": `/** Doc. */
+export const getWidth = () => 1;
+/** Doc. */
+export const getArea = () => getWidth() * getWidth();
+`,
+      // Allowed: exports side by side, none of which builds on all others.
+      "ui/order-side-by-side.ts": `/** Doc. */
+export const getWidth = () => 1;
+/** Doc. */
+export const getArea = () => getWidth() * getWidth();
+/** Doc. */
+export const getTitle = () => "";
+`,
+      // Exported away from the declaration, and one inside \`memo\`. Reported: the helper above both.
+      "ui/order-apart.tsx": `import { memo } from "react";
+const getWord = () => "";
+const Row = memo(function Row() {
+  return getWord();
+});
+type RowType = typeof getWord;
+export { Row };
+export type { RowType };
+`,
       // The words of a control. Reported: a second span with text, a span without a class, one that is not directly in
       // the control. Allowed: the one span with a class, also behind a condition, and beside an element that fits.
       "ui/SemanticControl.tsx": `import styles from "./SemanticControl.module.css";
@@ -369,6 +420,7 @@ ${big}`,
       "generic-names",
       "retired-words",
       "semantic-elements",
+      "function-order",
     ];
     writeFileSync(
       join(folder, "lint.json"),
@@ -436,6 +488,10 @@ ${big}`,
     ${"effects.ts"}              | ${"effect-comment"}          | ${3}
     ${"generic.ts"}              | ${"generic-names"}           | ${5}
     ${"open-points.ts"}          | ${"retired-words"}           | ${5}
+    ${"RowOrder.tsx"}            | ${"function-order"}          | ${3}
+    ${"order-on-top.ts"}         | ${"function-order"}          | ${1}
+    ${"order-side-by-side.ts"}   | ${"function-order"}          | ${0}
+    ${"order-apart.tsx"}         | ${"function-order"}          | ${1}
     ${"Semantic.tsx"}            | ${"semantic-elements"}       | ${4}
     ${"SemanticControl.tsx"}     | ${"semantic-elements"}       | ${5}
     ${"SemanticSlots.tsx"}       | ${"semantic-elements"}       | ${1}

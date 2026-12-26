@@ -12,6 +12,7 @@
  */
 
 import { readFileSync } from "node:fs";
+import { findMisplacedFunctions } from "./function-order.mjs";
 
 const RENDERER = "/apps/desktop/src/renderer/";
 
@@ -66,16 +67,6 @@ export function moduleOf(path) {
   return { kind: parts[0], name: parts[0] };
 }
 
-/** Resolves a relative import against the file, without file system. */
-function resolve(file, source) {
-  const out = file.replaceAll("\\", "/").split("/").slice(0, -1);
-  for (const part of source.split("/")) {
-    if (part === "..") out.pop();
-    else if (part !== ".") out.push(part);
-  }
-  return out.join("/");
-}
-
 /** Checks an import; returns the message text, or null if it is fine. */
 export function boundaryProblem(file, source) {
   const from = moduleOf(file);
@@ -94,39 +85,6 @@ export function boundaryProblem(file, source) {
     return `\`${to.name}\` is imported past its door. A module shows only its index.ts to the outside, so its inside can be rebuilt freely. Instead import \`${to.name}/index.ts\` and export what is needed there.`;
   }
   return null;
-}
-
-/** Lines with content between two line numbers (1-based, inclusive): without empty lines and comments. */
-function countLines(sourceCode, from, to) {
-  const commentLines = new Set();
-  for (const comment of sourceCode.getAllComments()) {
-    for (let line = comment.loc.start.line; line <= comment.loc.end.line; line++) {
-      const text = sourceCode.lines[line - 1] ?? "";
-      const before = line === comment.loc.start.line ? text.slice(0, comment.loc.start.column) : "";
-      const after = line === comment.loc.end.line ? text.slice(comment.loc.end.column) : "";
-      // A comment among JSX children stands in braces (`{/* … */}`); the line is still only a comment.
-      if (["", "{"].includes(before.trim()) && ["", "}"].includes(after.trim())) commentLines.add(line);
-    }
-  }
-  let lineCount = 0;
-  for (let line = from; line <= to; line++)
-    if ((sourceCode.lines[line - 1] ?? "").trim() && !commentLines.has(line)) lineCount++;
-  return lineCount;
-}
-
-/** Justification after a marker (`long-file: …`); empty does not count. */
-function reason(comment, word) {
-  const reasonMatch = new RegExp(`${word}:\\s*(\\S.*)`).exec(comment.value);
-  return reasonMatch ? reasonMatch[1].trim() : null;
-}
-
-/** Whether `// <word>: <why>` stands above the node or above something that holds it, up to the statement. */
-function isExplainedAbove(sourceCode, node, word) {
-  for (let ancestor = node; ancestor && ancestor.type !== "Program"; ancestor = ancestor.parent) {
-    if (sourceCode.getCommentsBefore(ancestor).some((comment) => reason(comment, word))) return true;
-    if (/(?:Statement|Declaration)$/.test(ancestor.type) && !ancestor.parent?.type.startsWith("Export")) return false;
-  }
-  return false;
 }
 
 /**
@@ -163,6 +121,49 @@ export function retiredWordProblem(name) {
       return `\`${name}\` uses “${word}”, which was turned down. Now: ${replacement}. If the word means something else here, say so above it: \`// retired: <why>\` (AGENTS.md, “Entschiedene Wörter kommen nicht zurück”).`;
   }
   return null;
+}
+
+/** Resolves a relative import against the file, without file system. */
+function resolve(file, source) {
+  const out = file.replaceAll("\\", "/").split("/").slice(0, -1);
+  for (const part of source.split("/")) {
+    if (part === "..") out.pop();
+    else if (part !== ".") out.push(part);
+  }
+  return out.join("/");
+}
+
+/** Lines with content between two line numbers (1-based, inclusive): without empty lines and comments. */
+function countLines(sourceCode, from, to) {
+  const commentLines = new Set();
+  for (const comment of sourceCode.getAllComments()) {
+    for (let line = comment.loc.start.line; line <= comment.loc.end.line; line++) {
+      const text = sourceCode.lines[line - 1] ?? "";
+      const before = line === comment.loc.start.line ? text.slice(0, comment.loc.start.column) : "";
+      const after = line === comment.loc.end.line ? text.slice(comment.loc.end.column) : "";
+      // A comment among JSX children stands in braces (`{/* … */}`); the line is still only a comment.
+      if (["", "{"].includes(before.trim()) && ["", "}"].includes(after.trim())) commentLines.add(line);
+    }
+  }
+  let lineCount = 0;
+  for (let line = from; line <= to; line++)
+    if ((sourceCode.lines[line - 1] ?? "").trim() && !commentLines.has(line)) lineCount++;
+  return lineCount;
+}
+
+/** Whether `// <word>: <why>` stands above the node or above something that holds it, up to the statement. */
+function isExplainedAbove(sourceCode, node, word) {
+  for (let ancestor = node; ancestor && ancestor.type !== "Program"; ancestor = ancestor.parent) {
+    if (sourceCode.getCommentsBefore(ancestor).some((comment) => reason(comment, word))) return true;
+    if (/(?:Statement|Declaration)$/.test(ancestor.type) && !ancestor.parent?.type.startsWith("Export")) return false;
+  }
+  return false;
+}
+
+/** Justification after a marker (`long-file: …`); empty does not count. */
+function reason(comment, word) {
+  const reasonMatch = new RegExp(`${word}:\\s*(\\S.*)`).exec(comment.value);
+  return reasonMatch ? reasonMatch[1].trim() : null;
 }
 
 const inRenderer = (context) => context.filename.replaceAll("\\", "/").includes(RENDERER);
@@ -1055,6 +1056,20 @@ const rules = {
         TSMethodSignature: (node) => check(node.key),
         PropertyDefinition: (node) => check(node.key),
         MethodDefinition: (node) => check(node.key),
+      };
+    },
+  },
+
+  "function-order": {
+    meta: { type: "suggestion", schema: [] },
+    create(context) {
+      const sourceCode = context.sourceCode ?? context.getSourceCode();
+      return {
+        Program() {
+          const fileName = context.filename.replaceAll("\\", "/").split("/").at(-1).replace(/\..*$/, "");
+          for (const { statement, nameNode, message } of findMisplacedFunctions(sourceCode, fileName))
+            if (!isExplainedAbove(sourceCode, statement, "order")) context.report({ node: nameNode, message });
+        },
       };
     },
   },
