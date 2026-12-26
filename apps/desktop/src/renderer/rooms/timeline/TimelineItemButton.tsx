@@ -87,7 +87,7 @@ export const TimelineItemButton = memo(function TimelineItemButton(props: Timeli
         <span
           className={styles.conflictSignPlace}
           data-shape={timelineItem.kind}
-          data-moving-into-place={isMovingIntoPlace || undefined}
+          data-moving-with-file={isMovingIntoPlace || undefined}
           style={placeCSSVars}
         >
           <ConflictSign />

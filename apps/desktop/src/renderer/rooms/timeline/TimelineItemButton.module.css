@@ -180,7 +180,7 @@
     }
 
     /* Moves along with its file (`.timelineItemButton[data-moving-into-place]`). */
-    &[data-moving-into-place] {
+    &[data-moving-with-file] {
       animation: moveIntoPlace var(--motion-slow) var(--ease-out);
     }
   }
