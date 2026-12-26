@@ -1,0 +1,39 @@
+/* The buttons below the citation of Feldspur, and the file CITATION.cff they show (`CitationCopyButtons.tsx`). */
+@layer app {
+  .citationCopyButtons {
+    /* How much of the file shows at once; the rest scrolls. */
+    --file-max-height: 14rem;
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  /* Said beside the buttons after copying; red when copying failed. */
+  .copyOutcome {
+    font-size: var(--text-small);
+
+    &[data-failed] {
+      color: var(--bad);
+    }
+  }
+
+  .file {
+    max-block-size: var(--file-max-height);
+    overflow: auto;
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius-control);
+    padding: var(--space-3);
+    background-color: var(--panel-2);
+    font-size: var(--text-small);
+    white-space: pre-wrap;
+    user-select: text;
+  }
+}

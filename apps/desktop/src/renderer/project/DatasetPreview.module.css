@@ -1,6 +1,6 @@
 /*
- * How the dataset details will stand in the head of an output (`DatasetPreview.tsx`): a list of names and values,
- * the title in the reading face as in the output itself.
+ * How the dataset details will stand in the head of an export (`DatasetPreview.tsx`): a list of names and values,
+ * the title in the reading face as in the export itself.
  */
 @layer app {
   .emptyPreview {

@@ -9,7 +9,7 @@ import { ProjectStore, type ExportSettings } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { isNearDay } from "../src/field-calendar.ts";
 import { analyzeSession } from "../src/analyze.ts";
-import { exportFingerprint } from "../src/export-state.ts";
+import { getExportFingerprint } from "../src/export-state.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { getMethodsSummary } from "../src/methods-summary.ts";
 import { createSessionTranscript } from "../src/session-transcript.ts";
@@ -30,10 +30,11 @@ const SETTINGS: ExportSettings = {
   originals: false,
   videoHeight: 720,
   videoFps: 25,
+  videoQuality: "balanced",
 };
 
 describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
-  let dir: string;
+  let folder: string;
   let store: ProjectStore;
   let sessionId: string;
   const findSource = (fileName: string) => store.listSources(sessionId).find((source) => source.fileName === fileName)!;
@@ -43,8 +44,8 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
   // Given: an aligned market day with recorder, camera, two photos, a diary page with one entry
   // and a typed entry without scan
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-methods-"));
-    const raw = join(dir, "roh");
+    folder = mkdtempSync(join(tmpdir(), "feldspur-methods-"));
+    const raw = join(folder, "roh");
     makeSyncDay(raw);
     makeDiaryPage(join(raw, "Tagebuch_S01.jpg"), 1);
     makePhoto(join(raw, "IMG_20260914_101630.jpg"), "0x8a4fbf");
@@ -73,7 +74,7 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
   });
   afterAll(() => {
     store?.close();
-    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("counts as clock without alignment only devices with their own clock, not the diary", () => {
@@ -100,6 +101,20 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
 
   it("lists the diary in one row without device and also counts diary entries without scan", () => {
     expect(getRows("diary")).toEqual([expect.objectContaining({ device: "", files: 1, diaryEntries: 2 })]);
+  });
+
+  it("does not count a context text typed in the app as an entry of the diary", () => {
+    store.history.record("Kontext", () =>
+      store.addDiaryEntry({
+        sessionId,
+        notedAtPlainDateTimeMs: null,
+        role: "context",
+        mode: "full",
+        fullText: "Standplan",
+      }),
+    );
+    expect(getRows("diary")[0]!.diaryEntries).toBe(2);
+    store.history.undo();
   });
 
   it("names per row what the positions are based on", () => {
@@ -130,6 +145,20 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
     });
   });
 
+  it("names who was present in the field (= „Forschende im Feld“), with the initials where no short label is entered", () => {
+    expect(getSummary().presentPersons).toEqual([]);
+    // When: two of three researchers were present, one of them with a short label and an ORCID iD of her own
+    const mara = store.addPerson({ name: "Mara Beispiel", short: "Ma", orcid: "0000-0002-1825-0097" });
+    store.addPerson({ name: "Kim Abwesend" });
+    const jo = store.addPerson({ name: "Jo Muster" });
+    for (const person of [jo, mara]) store.setPersonPresent(sessionId, person.id, true);
+    // Then: they stand in the order of the project's researchers
+    expect(getSummary().presentPersons).toEqual([
+      { name: "Mara Beispiel", short: "Ma", orcid: "0000-0002-1825-0097" },
+      { name: "Jo Muster", short: "JM" },
+    ]);
+  });
+
   it("lists a diary page whose diary entries are all context as context without time of day", () => {
     // When: the entry on the page becomes context, then the page no longer counts as “noted time”
     const diaryEntry = store.listDiaryEntries(sessionId).find((candidate) => candidate.frames.length)!;
@@ -147,11 +176,11 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
     store.saveExportRecord({
       sessionId,
       exportedAt: "2026-09-15T08:00:00.000Z",
-      dir,
+      folder,
       files: [],
       durationMs: 1000,
       options: SETTINGS,
-      fingerprint: exportFingerprint(store, sessionId, SETTINGS),
+      fingerprint: getExportFingerprint(store, sessionId, SETTINGS),
     });
     expect(getSummary()).toMatchObject({ exported: "current", exportedAt: "2026-09-15T08:00:00.000Z" });
     // When: asked with different settings or the session changes, then no longer
@@ -165,11 +194,11 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
     store.saveExportRecord({
       sessionId,
       exportedAt: "2026-09-15T08:00:00.000Z",
-      dir: join(dir, "deleted"),
-      files: ["Feldtag_2026-09-14_Testmarkt.docx"],
+      folder: join(folder, "deleted"),
+      files: ["2026-09-14_Testmarkt.docx"],
       durationMs: 1000,
       options: SETTINGS,
-      fingerprint: exportFingerprint(store, sessionId, SETTINGS),
+      fingerprint: getExportFingerprint(store, sessionId, SETTINGS),
     });
     // Then: it counts as missing, not as current
     expect(getSummary().exported).toBe("missing");
@@ -177,14 +206,14 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
 });
 
 describe.skipIf(!hasFFmpeg())("Sources far from the session's date (#226)", () => {
-  let dir: string;
+  let folder: string;
   let store: ProjectStore;
 
   // Given: a recording from 14.09.2026 and a photo whose camera clock was reset to 2019
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-far-"));
-    makeSyncAudio(join(dir, "ZOOM0001.m4a"), { seconds: 4, creationTime: "2026-09-14T08:15:00.000000Z" });
-    makePhoto(join(dir, "Foto.jpg"), "0x8a4fbf", {
+    folder = mkdtempSync(join(tmpdir(), "feldspur-far-"));
+    makeSyncAudio(join(folder, "ZOOM0001.m4a"), { seconds: 4, creationTime: "2026-09-14T08:15:00.000000Z" });
+    makePhoto(join(folder, "Foto.jpg"), "0x8a4fbf", {
       make: "Testwerk",
       model: "TK-1",
       dateTimeOriginal: "2019:01:01 00:00:10",
@@ -193,7 +222,7 @@ describe.skipIf(!hasFFmpeg())("Sources far from the session's date (#226)", () =
   });
   afterAll(() => {
     store?.close();
-    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it.each`
@@ -202,7 +231,7 @@ describe.skipIf(!hasFFmpeg())("Sources far from the session's date (#226)", () =
     ${"date mistyped"}      | ${"2026-10-01"} | ${2} | ${0}
   `("$scenario: $far far away, marks in the field calendar: $marks", async ({ date, far, marks }) => {
     const sessionId = store.addSession({ title: `Weit weg ${date}`, date }).id;
-    applyImport(store, sessionId, await scanPaths([dir]));
+    applyImport(store, sessionId, await scanPaths([folder]));
     const summary = getMethodsSummary(store, sessionId, SETTINGS);
     // Then: the row counts what lies far away
     expect(summary.output.farFromDate).toBe(far);

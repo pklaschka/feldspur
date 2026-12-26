@@ -39,7 +39,7 @@ export function LookbackInput(props: LookbackInputProps) {
       <span className={styles.lookbackNote}>
         {lookbackStart ? (
           <Trans comment="After the number field “Bezieht sich auf” on the card of a diary entry: the number counts minutes before the noted time; {lookbackStart} is the time of day at which that stretch begins, such as “10:41”">
-            Min. davor, ab {lookbackStart}
+            Min. davor, ab <time dateTime={lookbackStart}>{lookbackStart}</time>
           </Trans>
         ) : (
           <Trans comment="After the number field “Bezieht sich auf” on the card of a diary entry without a noted time: the number counts minutes before the noted time">

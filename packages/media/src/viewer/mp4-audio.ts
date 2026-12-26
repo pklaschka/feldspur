@@ -1,14 +1,13 @@
 /**
  * Read audio tracks of an MP4 file: name, format and where each audio packet lies in the file. With this the viewer
- * plays
- * the device tracks individually (WebCodecs), because Chrome and Firefox only play the first audio track of a video.
+ * plays the device tracks individually (WebCodecs), because Chrome and Firefox only play the first audio track of a
+ * video.
  *
  * Runs in the browser (embedded in the viewer) and in Node (tests). Therefore entirely without imports and without
- * references
- * to the outside: the viewer embeds the function via Function#toString.
+ * references to the outside: the viewer embeds the function via Function#toString.
  *
- * Context: part of the viewer that is written next to the montage video in the “Ausgeben” (export) step. `viewerScript`
- * (`packages/media/src/viewer/html.ts`) embeds `readMp4Audio`; it is called in `grant`
+ * Context: part of the viewer that is written next to the montage video by the export. `getViewerScript`
+ * (`packages/media/src/viewer/html.ts`) embeds `readMp4Audio`; it is called in `grantTracks`
  * (`packages/media/src/viewer/runtime.ts`) as soon as someone grants access to the video for the “Erweiterte
  * Tonspurkontrolle” (advanced audio track control).
  * The app itself does not read media files with this, but with ffprobe.
@@ -24,7 +23,7 @@ export interface Mp4AudioTrack {
   trackId: number;
   /** Name of the track (handler_name), e.g. “Mischung aller Geräte” or “Audiorekorder ZOOM”. */
   title: string;
-  /** z. B. „mp4a.40.2“ (AAC-LC). */
+  /** E.g. “mp4a.40.2” (AAC-LC). */
   codec: string;
   /** AudioSpecificConfig from esds, for AudioDecoder.configure({ description }). */
   config: Uint8Array | null;
@@ -42,12 +41,14 @@ export interface Mp4AudioTrack {
   durations: Float64Array;
 }
 
-/** Result of `readMp4Audio`. The viewer compares duration and number of audio tracks with what it expects. */
+/** Result of `readMp4Audio`. The viewer compares comment, duration and number of audio tracks with what it expects. */
 export interface Mp4AudioInfo {
   /** Length of the movie in seconds (from mvhd). */
   durationSeconds: number;
   /** Total number of tracks (image and audio). */
   trackCount: number;
+  /** The comment of the file (`formatChapterFile` writes the montage ID into it); empty if it has none. */
+  comment: string;
   audio: Mp4AudioTrack[];
 }
 
@@ -131,6 +132,11 @@ export async function readMp4Audio(
     durationSeconds =
       (version === 1 ? readUint64(moovBytes, mvhdStart + 24) : readUint32(moovBytes, mvhdStart + 16)) / movieScale;
   }
+
+  // Comment: udta → meta (4 bytes version before its boxes) → ilst → ©cmt → data (8 bytes type and language, then text).
+  const meta = findBox(moovBytes, 0, moovBytes.length, ["udta", "meta"]);
+  const commentData = meta && findBox(moovBytes, meta[0] + 4, meta[1], ["ilst", "\u00a9cmt", "data"]);
+  const comment = commentData ? new TextDecoder().decode(moovBytes.subarray(commentData[0] + 8, commentData[1])) : "";
 
   const traks = topBoxes.filter((topBox) => topBox[0] === "trak");
   const audio: Mp4AudioTrack[] = [];
@@ -312,5 +318,5 @@ export async function readMp4Audio(
       durations,
     });
   }
-  return { durationSeconds, trackCount: traks.length, audio };
+  return { durationSeconds, trackCount: traks.length, comment, audio };
 }

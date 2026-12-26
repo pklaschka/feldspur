@@ -2,13 +2,14 @@
  * The note under the citation in “Feldspur zitieren” (`Citation.tsx`): which DOI the citation carries, and the lookup of
  * the DOI of this version on Zenodo with each of its outcomes.
  */
-import { useLingui } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import type { UseMutationResult } from "@tanstack/react-query";
 import type { CitationInfo, CitationLookup } from "../../shared/api.ts";
 import { ErrorNote, useErrorToast } from "../errors/index.ts";
 import { formatDate } from "../i18n/index.ts";
 import { usePlatform } from "../platform/index.ts";
 import { Button, Note } from "../ui/index.ts";
+import styles from "./CitationLookupNote.module.css";
 
 /** The lookup of this version's DOI on Zenodo. */
 export type LookupMutation = UseMutationResult<CitationLookup, Error, void>;
@@ -35,7 +36,7 @@ export function CitationLookupNote(props: { citationInfo: CitationInfo; lookupMu
   if (lookupMutation.data?.state === "missing") {
     return <VersionMissingNote versionNumber={citationInfo.version} onLookUpAgain={lookUpAgain} />;
   }
-  return <LookupOfferNote versionNumber={citationInfo.version} onLookUp={lookUpAgain} />;
+  return <LookupOffer versionNumber={citationInfo.version} onLookUp={lookUpAgain} />;
 }
 
 /** While Zenodo is asked: says so, with a button that cancels it. */
@@ -72,8 +73,11 @@ function VersionDoiNote(props: {
   const { versionNumber } = props;
   const { url, checkedAt } = props.versionDoi;
   // Stored as a moment in UTC; the day is the one on this computer's calendar at that moment.
-  const checkedPlainDate = Temporal.Instant.from(checkedAt).toZonedDateTimeISO(Temporal.Now.timeZoneId()).toPlainDate();
-  const checkedDayText = formatDate(checkedPlainDate.toString(), i18n.locale);
+  const checkedPlainDateString = Temporal.Instant.from(checkedAt)
+    .toZonedDateTimeISO(Temporal.Now.timeZoneId())
+    .toPlainDate()
+    .toString();
+  const checkedDayText = formatDate(checkedPlainDateString, i18n.locale);
   return (
     <Note
       tone="good"
@@ -91,10 +95,10 @@ function VersionDoiNote(props: {
         </Button>
       }
     >
-      {t({
-        comment: "{checkedDayText}: a calendar day, already formatted",
-        message: `Nachgeschlagen am ${checkedDayText}. Feldspur merkt sie sich und fragt Zenodo nicht noch einmal.`,
-      })}
+      <Trans comment="{checkedDayText}: a calendar day, already formatted">
+        Nachgeschlagen am <time dateTime={checkedPlainDateString}>{checkedDayText}</time>. Feldspur merkt sie sich und
+        fragt Zenodo nicht noch einmal.
+      </Trans>
     </Note>
   );
 }
@@ -149,25 +153,28 @@ function VersionMissingNote(props: { versionNumber: string; onLookUpAgain: () =>
 }
 
 /** Before any lookup: the citation carries the DOI for all versions, and the offer to look up the one of this version. */
-function LookupOfferNote(props: { versionNumber: string; onLookUp: () => void }) {
+function LookupOffer(props: { versionNumber: string; onLookUp: () => void }) {
   const { t } = useLingui();
   const { versionNumber } = props;
   return (
-    <Note
-      title={t`Im Zitat steht die DOI für alle Versionen.`}
-      actions={
-        <Button size="sm" data-action="lookup" onClick={props.onLookUp}>
-          {t({
-            comment: "Button: asks zenodo.org for the DOI of exactly this version of the app",
-            message: "DOI dieser Version nachschlagen",
-          })}
-        </Button>
-      }
-    >
-      {t({
-        comment: "Citation: offer to look up the DOI of this version; {versionNumber}: such as 0.6.0",
-        message: `Genauer ist die DOI von Version ${versionNumber}. Feldspur ruft dafür die Versionsliste von zenodo.org ab. Aus deinem Projekt wird nichts übertragen.`,
-      })}
-    </Note>
+    <div className={styles.citationLookupNote}>
+      <p>
+        {t({
+          comment: "Citation: offer to look up the DOI of this version; {versionNumber}: such as 0.6.0",
+          message: `Diese DOI gilt für alle Versionen. Die DOI genau der Version ${versionNumber} holt Feldspur auf Wunsch von Zenodo.`,
+        })}
+      </p>
+      <Button
+        size="sm"
+        data-action="lookup"
+        tooltip={t`Fragt einmal bei zenodo.org an. Sonst verbindet sich Feldspur mit nichts.`}
+        onClick={props.onLookUp}
+      >
+        {t({
+          comment: "Button: asks zenodo.org for the DOI of exactly this version of the app",
+          message: "Versions-DOI abrufen",
+        })}
+      </Button>
+    </div>
   );
 }

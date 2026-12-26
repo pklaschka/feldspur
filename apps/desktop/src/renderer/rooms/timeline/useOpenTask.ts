@@ -24,7 +24,7 @@ export function useOpenTask(): TimelineTaskId | null {
  */
 export function useShowClocksTaskFunction(): () => boolean {
   const navigate = useNavigate();
-  const { sessionId = "" } = useParams({ strict: false });
+  const sessionId = useParams({ strict: false }).sessionId ?? "";
   const isClocksTaskOpen = useOpenTask() === "clocks";
   return () => {
     if (isClocksTaskOpen) return false;

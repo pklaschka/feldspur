@@ -11,20 +11,26 @@ export const EXPORT_STEPS = {
   originalsCheck: true,
   /**
    * Measuring missing volume levels; counts sources. The app runs it before writing; `exportSession` runs it again
-   * before the montage video for what was still unreadable then, so the step can be reported twice.
+   * before writing for what was still unreadable then, so the step can be reported twice.
    */
   volumeLevelMeasurement: true,
-  /** Copies of the originals into `Originale/`; counts bytes copied. */
-  originalsCopy: true,
   /** Stills for the lines of the session transcript that show images; counts those lines. */
   stills: true,
-  /** The montage video; counts seconds of the montage. */
-  montageVideo: true,
-  /** The session transcript (.docx); 0 of 1. */
+  /** The session transcript (.docx), then document variables and companion log; 0 of 1. */
   sessionTranscript: true,
+  /**
+   * The montage video; counts the work of rendering it (`montage-render-work.ts`), without the segments taken from the
+   * cache. 0 of 0 if all of them are.
+   */
+  montageVideo: true,
   /** The viewer (.html) next to the montage video; 0 of 1. */
   viewer: true,
-  /** The checksum list (`manifest-sha256.txt`); counts files. */
+  /** Copies of the originals into `Originale/`; counts bytes copied. */
+  originalsCopy: true,
+  /**
+   * The checksum list (`manifest-sha256.txt`); counts files. Also before anything is written, while files of the last
+   * export whose stamp is off are read against the list in the folder (`findChangedFile` in `export-check.ts`).
+   */
   checksumList: true,
   /** Everything is written; 1 of 1. */
   finished: true,

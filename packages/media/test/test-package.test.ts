@@ -13,12 +13,12 @@ import { describe, expect, it } from "vite-plus/test";
 import { analyzeSession, getSessionEpisodes } from "../src/analyze.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
 
-const dir = process.env.FELDSPUR_TEST_PACKAGE;
+const folder = process.env.FELDSPUR_TEST_PACKAGE;
 
-describe.skipIf(!dir || !existsSync(dir))("Testpaket Markttag", () => {
+describe.skipIf(!folder || !existsSync(folder))("Testpaket Markttag", () => {
   it("places all sources as in the companion log", async () => {
     // Given: the test package is collected
-    const plan = await scanPaths([dir!]);
+    const plan = await scanPaths([folder!]);
     const store = ProjectStore.open(":memory:");
     const session = store.addSession({ title: "Testmarkt", date: "2026-09-14" });
     const { sources } = applyImport(store, session.id, plan);
@@ -85,7 +85,7 @@ describe.skipIf(!dir || !existsSync(dir))("Testpaket Markttag", () => {
     // Given: the test package is collected, the recorder is reference
     const store = ProjectStore.open(":memory:");
     const session = store.addSession({ title: "Testmarkt", date: "2026-09-14" });
-    const { sources } = applyImport(store, session.id, await scanPaths([dir!]));
+    const { sources } = applyImport(store, session.id, await scanPaths([folder!]));
     const findSource = (fileName: string) => sources.find((source) => source.fileName === fileName)!;
     store.setReferenceDevice(findSource("ZOOM0004.m4a").deviceId!);
 

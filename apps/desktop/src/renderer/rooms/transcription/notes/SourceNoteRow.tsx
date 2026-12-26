@@ -5,6 +5,7 @@ import { useErrorToast } from "../../../errors/index.ts";
 import { useSessionChangeMutation } from "../../../files/index.ts";
 import { announce, Checkbox } from "../../../ui/index.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
+import { RecordingPointTime } from "../RecordingPointTime.tsx";
 import { transcription } from "../store.ts";
 import { formatSourceNoteSpanEnds, type SourceNoteSpan } from "./sourceNoteSpan.ts";
 import styles from "./SourceNoteRow.module.css";
@@ -104,11 +105,14 @@ function SourceNoteContent({ sourceNote, source, player, takesFocus, onEdit }: S
 
 /** The span of a note as its row writes it: “10:47 – 10:52”, or “10:47” for a single point. */
 function SourceNoteSpanText(props: { source: SourceView; sourceNoteSpan: SourceNoteSpan }) {
-  const { from: fromText, to: toText } = formatSourceNoteSpanEnds(props.source, props.sourceNoteSpan);
-  if (toText === null) return fromText;
+  const { source } = props;
+  const { from: fromText, to: toText } = formatSourceNoteSpanEnds(source, props.sourceNoteSpan);
+  if (fromText === null) return null;
+  if (toText === null) return <RecordingPointTime source={source}>{fromText}</RecordingPointTime>;
   return (
     <Trans comment="Span of time of a work note in a recording, such as 10:47 – 10:52">
-      {fromText} – {toText}
+      <RecordingPointTime source={source}>{fromText}</RecordingPointTime> –{" "}
+      <RecordingPointTime source={source}>{toText}</RecordingPointTime>
     </Trans>
   );
 }

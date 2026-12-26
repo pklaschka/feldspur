@@ -16,10 +16,11 @@ import type { Id, Person, ProjectStore, SourceKind } from "@feldspur/core";
 import { getSessionSegments } from "@feldspur/core/montage";
 import { DatasetInfo } from "@feldspur/core/model";
 import { isPlainDateString, convertPlainDateTimeMsToEpochMs } from "@feldspur/core/time";
-import { DEFAULT_FORMAT, formatText, type MontageFormat } from "./layout.ts";
+import { formatText, type MontageFormat } from "./layout.ts";
+import { toPresentPerson, type PresentPerson } from "./present-persons.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
 
-/** File name of the LIESMICH in the export folder. */
+/** File name of the LIESMICH in the session's export folder. */
 export const README_NAME = "LIESMICH.html";
 /** Checksum list in the folder (issue #204). */
 export const MANIFEST_NAME = "manifest-sha256.txt";
@@ -57,12 +58,9 @@ export function getDatasetLines(dataset: DatasetInfo): [string, string][] {
   return DATASET_FIELDS.flatMap(({ key, label }) => {
     const value = clean[key];
     if (!value) return [];
-    const people = key === "creators" || key === "contributors";
-    const text = people
-      ? parsePeople(value)
-          .map((person) => (person.orcid ? `${person.name} (ORCID ${person.orcid})` : person.name))
-          .join("; ")
-      : value.replace(/\s*\n\s*/g, " ");
+    // Only contributors have roles: a tab in an older text of the creators is part of a name, as everywhere else.
+    const people = key === "contributors" ? parseContributors(value) : key === "creators" ? parsePeople(value) : null;
+    const text = people ? people.map(formatContributorWithAdditions).join("; ") : value.replace(/\s*\n\s*/g, " ");
     return [[key === "title" ? "Titel des Datensatzes" : label, text]];
   });
 }
@@ -103,6 +101,21 @@ export interface DatasetPerson {
   orcid?: string;
 }
 
+/**
+ * A contributor (= „Mitwirkende“): a person, optionally with the role in which they contributed. The role never is part
+ * of the name: the name identifies the person in the metadata, and only there does the role stand on its own.
+ */
+export interface DatasetContributor extends DatasetPerson {
+  /** The role in the researchers' own words, e.g. “Seminarleitung”; missing if none is entered. */
+  contributorRole?: string;
+}
+
+/**
+ * Stands between a contributor and their role in the stored text. No stored name holds a tab: `formatPeople` turns
+ * every whitespace into a space, and migration 32 of the project file did so for older files.
+ */
+const CONTRIBUTOR_ROLE_SEPARATOR = "\t";
+
 /** ORCID iD with or without address; an “ORCID” or “ORCID iD:” in front belongs to it and not to the name. */
 const ORCID_RE = /(?:\bORCID(?:\s+iD)?\s*:?\s*)?(?:https?:\/\/orcid\.org\/)?(\d{4}-\d{4}-\d{4}-\d{3}[\dX])/i;
 
@@ -132,6 +145,63 @@ export function formatPeople(people: readonly DatasetPerson[]): string {
     .map((person) => ({ name: person.name.replace(/\s+/g, " ").trim(), orcid: person.orcid }))
     .filter((person) => person.name)
     .map((person) => (person.orcid ? `${person.name}, ${person.orcid}` : person.name))
+    .join("\n");
+}
+
+/**
+ * Contributors one per line, each read like a person (`parsePeople`) and optionally followed by a tab and their role.
+ * Reads the text of the creators as well, which never has roles.
+ */
+export function parseContributors(text: string | undefined): DatasetContributor[] {
+  return (text ?? "").split(/\r?\n/).flatMap((line) => {
+    const [personText, ...roleTexts] = line.split(CONTRIBUTOR_ROLE_SEPARATOR);
+    const contributorRole = roleTexts.join(" ").trim();
+    return parsePeople(personText).map((person) => (contributorRole ? { ...person, contributorRole } : person));
+  });
+}
+
+/**
+ * Contributors back as text, the way `parseContributors` reads it: like `formatPeople`, a role after a tab. Without a
+ * role the text is the one `formatPeople` writes.
+ */
+export function formatContributors(contributors: readonly DatasetContributor[]): string {
+  return contributors
+    .flatMap((contributor) => {
+      const personText = formatPeople([contributor]);
+      const contributorRole = contributor.contributorRole?.replace(/\s+/g, " ").trim();
+      if (!personText) return [];
+      return [contributorRole ? personText + CONTRIBUTOR_ROLE_SEPARATOR + contributorRole : personText];
+    })
+    .join("\n");
+}
+
+/** A person with what is known besides the name in one pair of parentheses: “Jo Muster (Seminarleitung, ORCID …)”. */
+function formatContributorWithAdditions({ name, orcid, contributorRole }: DatasetContributor): string {
+  const additions = [contributorRole, orcid && `ORCID ${orcid}`].filter(Boolean);
+  return additions.length ? `${name} (${additions.join(", ")})` : name;
+}
+
+/**
+ * The entered details as pairs “field: text” for the LIESMICH, in the order of `DATASET_FIELDS` and with their line
+ * breaks: as entered, only the role of a contributor stands in parentheses after the name.
+ */
+export function getEnteredDatasetFields(dataset: DatasetInfo): [label: string, text: string][] {
+  const clean = cleanDataset(dataset);
+  return DATASET_FIELDS.flatMap(({ key, label }): [string, string][] => {
+    const text = clean[key];
+    if (!text) return [];
+    return [[label, key === "contributors" ? formatContributorsForReadme(text) : text]];
+  });
+}
+
+/** The stored text of the contributors for reading; lines without a role stay as entered. */
+function formatContributorsForReadme(contributorsText: string): string {
+  return contributorsText
+    .split(/\r?\n/)
+    .map((line) => {
+      if (!line.includes(CONTRIBUTOR_ROLE_SEPARATOR)) return line;
+      return parseContributors(line).map(formatContributorWithAdditions).join("");
+    })
     .join("\n");
 }
 
@@ -170,15 +240,47 @@ export function toKeywordList(text: string | undefined): string[] {
   ];
 }
 
-/** Known licences: short name (as typed) and their address. Case does not matter. */
-const LICENSES: [RegExp, string][] = [
-  [/^cc[\s-]*by[\s-]*4\.0$/i, "https://creativecommons.org/licenses/by/4.0/"],
-  [/^cc[\s-]*by[\s-]*sa[\s-]*4\.0$/i, "https://creativecommons.org/licenses/by-sa/4.0/"],
-  [/^cc[\s-]*by[\s-]*nc[\s-]*4\.0$/i, "https://creativecommons.org/licenses/by-nc/4.0/"],
-  [/^cc[\s-]*by[\s-]*nc[\s-]*sa[\s-]*4\.0$/i, "https://creativecommons.org/licenses/by-nc-sa/4.0/"],
-  [/^cc[\s-]*by[\s-]*nd[\s-]*4\.0$/i, "https://creativecommons.org/licenses/by-nd/4.0/"],
-  [/^cc[\s-]*by[\s-]*nc[\s-]*nd[\s-]*4\.0$/i, "https://creativecommons.org/licenses/by-nc-nd/4.0/"],
-  [/^cc0(?:[\s-]*1\.0)?$/i, "https://creativecommons.org/publicdomain/zero/1.0/"],
+/**
+ * Known licences: short name (as typed), address and full German name. Case does not matter. The names are those of the
+ * German licence texts (`<address>legalcode.de`, “Creative Commons … Public License”): since 4.0 it is “Share Alike”
+ * there, no longer “Weitergabe unter gleichen Bedingungen”. Compared with those texts on 25 December 2026.
+ */
+const LICENSES: { pattern: RegExp; url: string; fullName: string }[] = [
+  {
+    pattern: /^cc[\s-]*by[\s-]*4\.0$/i,
+    url: "https://creativecommons.org/licenses/by/4.0/",
+    fullName: "Creative Commons Namensnennung 4.0 International",
+  },
+  {
+    pattern: /^cc[\s-]*by[\s-]*sa[\s-]*4\.0$/i,
+    url: "https://creativecommons.org/licenses/by-sa/4.0/",
+    fullName: "Creative Commons Namensnennung – Share Alike 4.0 International",
+  },
+  {
+    pattern: /^cc[\s-]*by[\s-]*nc[\s-]*4\.0$/i,
+    url: "https://creativecommons.org/licenses/by-nc/4.0/",
+    fullName: "Creative Commons Namensnennung – Nicht kommerziell 4.0 International",
+  },
+  {
+    pattern: /^cc[\s-]*by[\s-]*nc[\s-]*sa[\s-]*4\.0$/i,
+    url: "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    fullName: "Creative Commons Namensnennung – Nicht kommerziell – Share Alike 4.0 International",
+  },
+  {
+    pattern: /^cc[\s-]*by[\s-]*nd[\s-]*4\.0$/i,
+    url: "https://creativecommons.org/licenses/by-nd/4.0/",
+    fullName: "Creative Commons Namensnennung – Keine Bearbeitungen 4.0 International",
+  },
+  {
+    pattern: /^cc[\s-]*by[\s-]*nc[\s-]*nd[\s-]*4\.0$/i,
+    url: "https://creativecommons.org/licenses/by-nc-nd/4.0/",
+    fullName: "Creative Commons Namensnennung – Nicht kommerziell – Keine Bearbeitungen 4.0 International",
+  },
+  {
+    pattern: /^cc0(?:[\s-]*1\.0)?$/i,
+    url: "https://creativecommons.org/publicdomain/zero/1.0/",
+    fullName: "Creative Commons CC0 1.0 Universell",
+  },
 ];
 
 /** Suggestions for the field “Lizenz” (licence) (without preselection). */
@@ -207,8 +309,12 @@ export const ACCESS_SUGGESTIONS = [
 export function findLicenseUrl(text: string | undefined): string | null {
   const trimmed = (text ?? "").trim();
   if (/^https?:\/\/\S+$/.test(trimmed)) return trimmed;
-  return LICENSES.find(([pattern]) => pattern.test(trimmed))?.[1] ?? null;
+  return LICENSES.find(({ pattern }) => pattern.test(trimmed))?.url ?? null;
 }
+
+/** What a known licence is called in full, by its address (`findLicenseUrl`); null for every other one. */
+export const findLicenseDescription = (licenseUrl: string | null): string | null =>
+  LICENSES.find(({ url }) => url === licenseUrl)?.fullName ?? null;
 
 /** What a file of the export is for, recognized by the end of its name. Order matters: specific before general. */
 const FILE_ROLE: [RegExp, string][] = [
@@ -219,7 +325,7 @@ const FILE_ROLE: [RegExp, string][] = [
   [/_Begleitprotokoll\.csv$/, "Begleitprotokoll: Herkunft, Prüfsumme und Zeitbeleg jeder Datei"],
   [
     /_Aenderungsprotokoll\.csv$/,
-    "Änderungsprotokoll: jede Änderung an diesem Einsatz mit Zeit und den Werten vorher und nachher",
+    "Änderungsprotokoll: jede Änderung an diesem Einsatz mit Zeit und den Werten vorher und nachher; ein technisches Protokoll mit den Feldnamen der Projektdatei",
   ],
   [/^manifest-sha256\.txt$/, "Prüfsummenliste: SHA-256 jeder anderen Datei im Ordner, prüfbar mit sha256sum -c"],
   [
@@ -231,14 +337,25 @@ const FILE_ROLE: [RegExp, string][] = [
     /^[^/]+\.feldspur$/,
     "Projektdatei: Arbeitsstand in Feldspur zum Zeitpunkt der Ausgabe; enthält Pfade des Rechners, auf dem sie entstand",
   ],
-  [/_Resolve\.fcpxml$/, "Schnittliste für DaVinci Resolve: dieselbe Montage ohne Einblendungen"],
-  [/\.docx$/, "Einsatztranskript: Mitschrift, Tagebuch und Fotos in zeitlicher Folge, mit Zeitmarken zum Video"],
+  [
+    /_Resolve\.fcpxml$/,
+    "Schnittliste für DaVinci Resolve: dieselbe Montage ohne Einblendungen; enthält Pfade des Rechners, auf dem sie entstand",
+  ],
+  [
+    /\.docx$/,
+    "Einsatztranskript: Mitschrift, Tagebuch und Fotos in zeitlicher Folge, als f4-Transkript mit Zeitmarken zum Montagevideo",
+  ],
 ];
 
-/** What the file `name` is for; empty if Feldspur does not know it. The video's entry names its format (issue #250). */
-export function getFileRole(name: string, format: MontageFormat = DEFAULT_FORMAT): string {
+/**
+ * What the file `name` is for; empty if Feldspur does not know it.
+ *
+ * @param format The format the montage video was exported in; its entry names it (issue #250). undefined: not known,
+ *   then the entry says nothing about it.
+ */
+export function getFileRole(name: string, format: MontageFormat | undefined): string {
   const text = FILE_ROLE.find(([pattern]) => pattern.test(name))?.[1] ?? "";
-  return name.endsWith(".mp4") ? `${text} (${formatText(format)})` : text;
+  return format && name.endsWith(".mp4") ? `${text} (${formatText(format)})` : text;
 }
 
 /** A source as LIESMICH and metadata name it: without a path on one's own computer. */
@@ -254,7 +371,10 @@ export interface DescribedSource {
   start: string | null;
   end: string | null;
   sizeBytes: number;
-  /** Path of the copy in the export folder (`Originale/…`, issue #208); null if the original was not copied along. */
+  /**
+   * Path of the copy in the session's export folder (`Originale/…`, issue #208); null if the original was not copied
+   * along.
+   */
   copy: string | null;
 }
 
@@ -275,7 +395,9 @@ export interface ExportDescription {
   /** Creators; without an entry the researchers on the devices. */
   creators: DatasetPerson[];
   creatorsEntered: boolean;
-  contributors: DatasetPerson[];
+  contributors: DatasetContributor[];
+  /** The people entered as present in the field (= „Forschende im Feld“); empty: nobody entered. */
+  presentPersons: PresentPerson[];
   description: string | null;
   keywords: string[];
   license: { name: string; url: string | null } | null;
@@ -306,6 +428,8 @@ export interface DescribeOptions {
   dataset?: DatasetInfo;
   /** People of the project, to assign devices to their researchers. */
   persons?: readonly Person[];
+  /** People entered as present in the field at the session (= „Forschende im Feld“, `getPresentPersons`). */
+  presentPersons?: readonly Person[];
   /** Files of the export in the folder, in the order they were written. */
   files: string[];
   format?: MontageFormat;
@@ -380,15 +504,13 @@ export function getExportDescription(
   // Without tail: the period is that of the session, not that of the video.
   const segments = getSessionSegments(sessionTranscript.plan);
   const creators = parsePeople(dataset.creators);
-  const entered: [string, string][] = DATASET_FIELDS.flatMap(({ key, label }) =>
-    dataset[key] ? [[label, dataset[key]]] : [],
-  );
   return {
     title: dataset.title ?? `${header.title} · ${formatGermanDate(header.date)}`,
     titleEntered: !!dataset.title,
     creators: creators.length ? creators : header.researchers.map((name) => ({ name })),
     creatorsEntered: creators.length > 0,
-    contributors: parsePeople(dataset.contributors),
+    contributors: parseContributors(dataset.contributors),
+    presentPersons: (options.presentPersons ?? []).map(toPresentPerson),
     description: dataset.description ?? null,
     keywords: toKeywordList(dataset.keywords),
     license: dataset.license ? { name: dataset.license, url: findLicenseUrl(dataset.license) } : null,
@@ -407,6 +529,6 @@ export function getExportDescription(
     devices: described,
     sources,
     files: options.files.map((name) => ({ name, role: getFileRole(name, options.format) })),
-    entered,
+    entered: getEnteredDatasetFields(dataset),
   };
 }

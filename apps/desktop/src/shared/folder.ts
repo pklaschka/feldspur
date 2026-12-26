@@ -1,8 +1,7 @@
 /**
- * Folder display for “Zuletzt geöffnet” (recent): the folder containing a project file, with the home folder as “~”.
- *
- * The main process (`apps/desktop/src/main/recent.ts`) computes it because only it knows the home folder; it is
- * displayed in `apps/desktop/src/renderer/Recent.tsx`.
+ * Folders as they are shown, with the home folder as “~”. `formatFolder` is for “Zuletzt geöffnet” (recent) and is
+ * computed by the main process (`apps/desktop/src/main/recent.ts`), which knows the home folder; `shortenHomeFolder` is
+ * for the export folder in the UI, which does not.
  */
 
 /**
@@ -19,3 +18,13 @@ export function formatFolder(path: string, home?: string) {
   const rest = folder.slice(base.length);
   return folder.startsWith(base) && (rest[0] === "/" || rest[0] === "\\") ? `~${rest}` : folder;
 }
+
+/** Where the home folders lie on macOS and Linux; `Shared` belongs to nobody. */
+const UNIX_HOME_FOLDER = /^\/(?:Users|home)\/(?!Shared(?:\/|$))[^/]+(?=\/|$)/;
+
+/**
+ * A folder for display with the home folder as “~”, for the UI, which does not know the home folder: recognised by
+ * where macOS and Linux put it (“~/Forschung/Ausgabe” instead of “/Users/name/Forschung/Ausgabe”). Any other path,
+ * also one on Windows, stays as it is. Only to be shown; the main process is always given the whole path.
+ */
+export const shortenHomeFolder = (path: string): string => path.replace(UNIX_HOME_FOLDER, "~");

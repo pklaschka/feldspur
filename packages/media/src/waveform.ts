@@ -56,7 +56,7 @@ export async function readPeaks(
   fromMediaMs: number,
   toMediaMs: number,
   buckets: number,
-  options: { signal?: AbortSignal; maxSampleRate?: number } = {},
+  options: { abortSignal?: AbortSignal; maxSampleRate?: number } = {},
 ): Promise<Peaks> {
   const from = Math.max(0, Math.round(fromMediaMs));
   const to = Math.max(from + 1, Math.round(toMediaMs));
@@ -93,7 +93,7 @@ export async function readPeaks(
       "-",
     ],
     {
-      signal: options.signal,
+      abortSignal: options.abortSignal,
       idleTimeoutMs: STALL_MS,
       onStdout: (chunk) => {
         // A sample is 4 bytes; ffmpeg's chunks do not end at this boundary. Keep the rest.

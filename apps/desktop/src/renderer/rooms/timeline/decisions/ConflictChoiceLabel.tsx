@@ -17,7 +17,7 @@ export function ConflictChoiceLabel({ choice }: { choice: ConflictChoice }) {
   return (
     <strong>
       <Trans comment="A choice in the sidebar of a contradiction; {kindName}: kind of time evidence like “Dateiname”; {timeText}: a time like 10:24:12">
-        {kindName}: Beginn {timeText}
+        {kindName}: Beginn <time dateTime={timeText}>{timeText}</time>
       </Trans>
     </strong>
   );

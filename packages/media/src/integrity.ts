@@ -10,7 +10,7 @@
  * Context: everything here is called by the main process (`apps/desktop/src/main/originals.ts`). The quick check
  * (`getQuickFileCheck`) provides the state for the view and the guard before the export, the full one (`checkSources`)
  * runs when researchers have the originals checked or searched (`apps/desktop/src/renderer/project/Originals.tsx`).
- * `findOriginals` and `verifyOriginal` serve relinking, `exportVerdict` decides what blocks an export.
+ * `findOriginals` and `verifyOriginal` serve relinking, `getExportVerdict` decides what blocks an export.
  */
 import { stat, readdir } from "node:fs/promises";
 import { statSync } from "node:fs";
@@ -165,7 +165,7 @@ export async function checkSources(
      */
     onBytes?: (done: number, total: number, fileName: string) => void;
     /** Aborts the check, also in the middle of a file (throws an AbortError). */
-    signal?: AbortSignal;
+    abortSignal?: AbortSignal;
   } = {},
 ): Promise<FileCheck[]> {
   const cache = options.cache ?? new HashCache();
@@ -173,7 +173,7 @@ export async function checkSources(
   const totalBytes = sources.reduce((byteSum, source) => byteSum + source.sizeBytes, 0);
   let before = 0;
   for (const [index, source] of sources.entries()) {
-    options.signal?.throwIfAborted();
+    options.abortSignal?.throwIfAborted();
     options.onProgress?.(index, sources.length, source.fileName);
     options.onBytes?.(before, totalBytes, source.fileName);
     const stats = await statLater(source.originalPath);
@@ -182,12 +182,12 @@ export async function checkSources(
     if (stats.ok && stats.stamp.size === source.sizeBytes) {
       try {
         hash = await cache.hash(stats.stamp, {
-          signal: options.signal,
+          abortSignal: options.abortSignal,
           onBytes:
             options.onBytes && ((bytesRead) => options.onBytes!(before + bytesRead, totalBytes, source.fileName)),
         });
       } catch (error) {
-        if (options.signal?.aborted) throw error;
+        if (options.abortSignal?.aborted) throw error;
         const bad = toErrorStat(error);
         log("check", `${source.label} ${source.originalPath}: ${logText(bad.mismatch)}`);
         out.push({ sourceId: source.id, state: bad.state, mismatch: bad.mismatch });
@@ -257,7 +257,7 @@ export interface FindOptions {
  * only what the checksum confirms is taken over. That way a renamed file is found too, and a file with the same name
  * but different content is never taken over.
  */
-export async function findOriginals(sources: Source[], dir: string, options: FindOptions = {}): Promise<FindResult> {
+export async function findOriginals(sources: Source[], folder: string, options: FindOptions = {}): Promise<FindResult> {
   const cache = options.cache ?? new HashCache();
   const maxFiles = options.maxFiles ?? 50_000;
   const maxDepth = options.maxDepth ?? 8;
@@ -269,17 +269,17 @@ export async function findOriginals(sources: Source[], dir: string, options: Fin
   let truncated = false;
 
   // 1st pass, without reading a file: collect candidates of the same size and files with the same name.
-  const walk = async (folder: string, depth: number): Promise<void> => {
+  const walk = async (searchedFolder: string, depth: number): Promise<void> => {
     if (truncated) return;
     let entries;
     try {
-      entries = await readdir(folder, { withFileTypes: true });
+      entries = await readdir(searchedFolder, { withFileTypes: true });
     } catch {
       return; // unreadable subfolder: keep searching
     }
     for (const entry of entries) {
       if (entry.name.startsWith(".")) continue; // hidden folders and files (.git, .Trash, ._x)
-      const entryPath = join(folder, entry.name);
+      const entryPath = join(searchedFolder, entry.name);
       if (entry.isDirectory()) {
         if (depth < maxDepth) await walk(entryPath, depth + 1);
         continue;
@@ -298,7 +298,7 @@ export async function findOriginals(sources: Source[], dir: string, options: Fin
       bySize.set(stats.stamp.size, [...(bySize.get(stats.stamp.size) ?? []), stats.stamp]);
     }
   };
-  await walk(dir, 0);
+  await walk(folder, 0);
   if (truncated) scanned = maxFiles;
 
   // 2nd pass: check the candidates per source by checksum. A found file only counts for one source
@@ -348,7 +348,7 @@ export async function findOriginals(sources: Source[], dir: string, options: Fin
 }
 
 /** Splits the check results for an export into blocks and warnings (see manual “Originaldateien”). */
-export function exportVerdict(
+export function getExportVerdict(
   sources: Source[],
   checks: FileCheck[],
   options: { video: boolean },

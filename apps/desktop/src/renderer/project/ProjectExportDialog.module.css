@@ -1,0 +1,28 @@
+/* The dialog “Alle Einsätze ausgeben” (`ProjectExportDialog.tsx`): its sessions and the folder. */
+@layer app {
+  .projectExportDialog {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .lead,
+  .exportFolderLabel,
+  .note {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .deletedFilesNote {
+    color: var(--warn);
+    font-weight: var(--weight-strong);
+  }
+
+  .exportFolderSection {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    border-block-start: var(--hairline) solid var(--line);
+    padding-block-start: var(--space-3);
+  }
+}

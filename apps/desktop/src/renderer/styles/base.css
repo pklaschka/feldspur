@@ -48,7 +48,8 @@ h3 {
   text-wrap: balance;
 }
 
-p {
+p,
+output {
   /* Running text without a single word in the last line. */
   text-wrap: pretty;
 }

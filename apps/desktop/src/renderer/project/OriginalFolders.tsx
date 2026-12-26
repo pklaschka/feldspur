@@ -55,9 +55,9 @@ export function OriginalFolders(props: {
       <tbody>
         {props.folders.map((folder) => (
           <OriginalFolderRow
-            key={folder.dir}
+            key={folder.path}
             folder={folder}
-            onSearch={() => props.onSearch(folder.dir)}
+            onSearch={() => props.onSearch(folder.path)}
             isBusy={props.isBusy}
           />
         ))}
@@ -76,7 +76,7 @@ function OriginalFolderRow(props: { folder: OriginalsFolder; onSearch: () => voi
       <th scope="row" className={styles.folderCell}>
         <span className={styles.folderLabel}>
           <Icon name="folder" />
-          <span className={styles.folderPath}>{folder.dir}</span>
+          <span className={styles.folderPath}>{folder.path}</span>
         </span>
       </th>
       <td>
@@ -131,7 +131,7 @@ function FolderSessions(props: { sessionIds: string[] }) {
 /** How the files of a folder stand: not found (with “Ordner suchen…”), changed, unchanged, or only the size known. */
 function FolderState(props: { folder: OriginalsFolder; onSearch: () => void; isBusy: boolean }) {
   const { t } = useLingui();
-  const { missingCount, changedCount, uncheckedCount, dir: folderPath } = props.folder;
+  const { missingCount, changedCount, uncheckedCount, path: folderPath } = props.folder;
   if (missingCount + changedCount > 0) {
     return (
       <span className={styles.folderState}>

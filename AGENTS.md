@@ -56,7 +56,7 @@ release. Add a tool name to select part of the graph. For example, run
   `transcript_lines.is_unread_import`). Sie stehen in `WORK_STATE_COLUMNS` (`history.ts`) und werden mit
   `History.saveWorkState` gespeichert: kein Schritt, kein Eintrag im Änderungsprotokoll, der Verlauf bleibt, und
   Rückgängig lässt sie, wie sie sind. Was jemand festgehalten hat oder was die Ausgabe ändert, gehört nicht dazu.
-- ffmpeg/ffprobe nur über `runTool` (`packages/media/src/process.ts`) starten und das `signal` immer durchreichen; eine
+- ffmpeg/ffprobe nur über `runTool` (`packages/media/src/process.ts`) starten und das `abortSignal` immer durchreichen; eine
   Lint-Regel sperrt `node:child_process` in `src`. Keine eigenen Promise-Hüllen um Prozesse und kein Effect
   (bewusst entschieden am 20.11.2026, Issue #134).
 - Zeiten: mit `Temporal` rechnen, nicht mit `Date` (`packages/core/src/time.ts` zeigt die Muster; Node 26, Electron 45).
@@ -201,7 +201,7 @@ Seitennavigation in „Projekt und Datensatz“ (Zuri, 13.12.2026).
 2. Nur Zwischenergebnis oder Ausgabestand? Dann in `CACHE_TABLES` (`packages/core/src/db/history.ts`): leert den
    Verlauf nicht und fehlt im Änderungsprotokoll.
 3. Sonst einen deutschen Namen für die CSV in `TABLE_LABEL` (`apps/desktop/src/shared/changelog.ts`, ein Test prüft
-   das) und den Namen der Oberfläche in `TABLE_TEXT` (`apps/desktop/src/renderer/project/changeLogTexts.ts`, der Typ
+   das) und den Namen der Oberfläche in `TABLE_TEXT` (`apps/desktop/src/renderer/i18n/changeLogTexts.ts`, der Typ
    verlangt ihn) und prüfen, ob `filterSessionSteps` (`apps/desktop/src/main/changelog.ts`) die Zeilen dem richtigen
    Einsatz zuordnet (`session_id` oder `source_id`).
 4. Gehört die Tabelle zu einem Einsatz: in die Löschliste von `deleteSession` (`packages/core/src/db/store.ts`).
@@ -221,7 +221,7 @@ Projektdatei):
 2. Ein Test in `packages/core/test/migrations.test.ts` öffnet eine Datei der vorigen Stufe und prüft jeden Wert unter
    dem neuen Namen (oder den neuen Wert), auch im Änderungsprotokoll.
 3. Namen, die die Oberfläche aus dem Protokoll liest (`FIELD_LABEL`, `getChangeLogValue` in
-   `apps/desktop/src/shared/changelog.ts`, `FIELD_TEXT` in `apps/desktop/src/renderer/project/changeLogTexts.ts`,
+   `apps/desktop/src/shared/changelog.ts`, `FIELD_TEXT` in `apps/desktop/src/renderer/i18n/changeLogTexts.ts`,
    `findHistoryTarget` in `apps/desktop/src/main/ipc/project.ts`), nachziehen.
 4. Geht das Feld in die Montage-ID ein, bleibt die ID gleich: den alten Namen (oder Wert) beim Bilden zurückübersetzen
    (`toFrameAsInMontageId`). Geht es in den Fingerabdruck der Ausgabe ein, `FINGERPRINT_VERSION` erhöhen.
@@ -236,9 +236,13 @@ Antwort prüft also `tsc`. Offenes Projekt, Fenster und laufende Arbeiten nur ü
 offen ist; schreibt die erwartete Arbeit selbst nach einem `await` ins Projekt, mit `await runWhileOpen(store, …)` auf sie
 warten.
 
-**Neue Ausgabe-Option:** nur in `ExportRequestOptions` (`apps/desktop/src/shared/api/output.ts`) ergänzen;
-`ExportChoices` und `ExportRequest` leiten sich davon ab. Danach `exportSettings` (`apps/desktop/src/main/export-settings.ts`) und, falls sie das
-Ergebnis ändert, den Fingerabdruck nachziehen.
+**Neue Ausgabe-Option:** in `ExportSettings` (`packages/core/src/model.ts`) mit Vorgabewert ergänzen;
+`ProjectExportDefaults` (die Vorgaben des Projekts) und die Schnittstelle zur Oberfläche leiten sich davon ab. Danach
+`getExportSettings` (`apps/desktop/src/main/export-settings.ts`), die Attrappe `PROJECT_EXPORT_DEFAULTS`
+(`renderer/platform/fakeExport.ts`) und, falls sie das Ergebnis ändert, den Fingerabdruck
+(`packages/media/src/export-state.ts`) nachziehen. Ändert sie Montagevideo, Dokumentvariablen oder Begleitprotokoll,
+gehört sie außerdem in deren Schlüssel (`packages/media/src/export-keep.ts`, mit einer Zeile in `export-keep.test.ts`):
+sonst bleibt eine veraltete Datei im Ordner liegen.
 
 ## Aus Reviews gelernt
 
@@ -287,6 +291,7 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   `data`, `items`): der Name nennt die Sache. Eine Konstante mit einem Selektor heißt `…_SELECTOR`, nicht wie das
   Element, das er findet. Ein Name muss an der Stelle verständlich sein, wo er benutzt wird, nicht nur
   neben seiner Erklärung: `getContextChoice(source, sessionView)` statt `contextOffer`, `newDeviceName` statt `name`,
+  `exportFileKind` oder `outcomeKind` statt `kind` (eine Art wovon?, #421),
   `submitTried` statt `checked`, `DifferenceSentence` statt `Difference` für eine Komponente, die immer einen ganzen
   Satz liefert (dann liest sich auch der Text drumherum). Eine Sammlung von Kennungen nennt, was die Eigenschaft hat,
   sonst klingt es, als hätten sie die Kennungen selbst: `uncertainPlacementSourceIds` statt `uncertainSourceIds`,
@@ -368,6 +373,11 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   bleiben, wie sie sind. Marken stehen wie die Marke (`runFFmpeg`). `Id` ist dagegen ein gekürztes Wort (identifier)
   und bleibt `sourceId`. Die Lint-Regel `feldspur/uppercase-abbreviations` meldet `Ui`, `Pdf`, `Utc` und `Js`. (#408,
   #413)
+- **Ein Ordner heißt in Namen `folder`.** `exportFolder`, `getBackupFolder`, `EXPORT_FOLDER`, nie `Dir`/`dir`/`DIR`;
+  heißt am selben Ort schon etwas anderes `folder`, sagt der Name, was der Ordner dort ist (`path`, `folderName`,
+  `rawFolder`). Das gilt auch für Spalten, IPC-Kanäle und Platzhalter in übersetzten Texten (`{folder}`). Namen aus
+  fremden Schnittstellen bleiben (`mkdirSync`, `outDir` von Vite). Die Lint-Regel `feldspur/folder-not-dir` meldet, was
+  der Code selbst so benennt. (#421)
 - **Kürzel, die ein anderes Wort sind, werden ausgeschrieben.** `thumbnail`, nicht `thumb` (ein `thumb` ist der Griff
   eines Schiebereglers); `normalize…` für das Angleichen von Text vor dem Vergleichen, nicht `fold…`. (#408)
 - **Wahrheitswerte sind kein Befehl.** Ein Schalter heißt nach dem Zustand (`isCompressed`), nicht nach dem Verb
@@ -381,7 +391,7 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   `deleteSessionDialog`), damit am Aufruf klar ist, dass ein Dialog gemeint ist; die Tabelle dieser Schlüssel heißt
   `…_DIALOG_KEYS`, nicht wie die Dialoge selbst. (#347, #364)
   Das gilt auch für Funktionen, die nur einen Wert liefern: der Name beginnt mit einem Verb. `get…` für alles,
-  was etwas liefert, ohne etwas zu ändern (`getProjectInfo()`, `getProjectFormat()`, `getResearchers()`), auch
+  was etwas liefert, ohne etwas zu ändern (`getProjectInfo()`, `getMontageFormat()`, `getResearchers()`), auch
   wenn es dafür liest, rechnet oder zusammensetzt; `find…` für eine Suche, die leer ausgehen kann
   (`findUnreachableSourcesForAnalysis()`); `format…` für Text für Menschen oder für das Stylesheet; `to…` nur für
   Umwandlungen in eine Form, die sich zurücklesen lässt oder einer Norm folgt (`toValidMontageFormat()`,
@@ -574,7 +584,10 @@ Tests werden im Review gelesen wie das Handbuch. Kein Gherkin, kein Cucumber und
   Forschende in irgendeinem Browser. Dort nur, was alle heutigen Browser können (Chrome, Edge, Firefox, Safari);
   Dateizugriff und WebCodecs vorher prüfen und ohne sie bei der Mischung bleiben. Das Skript (`runtime.ts`,
   `mp4-audio.ts`) wird per `Function#toString` eingebettet: keine Importe zur Laufzeit, keine Bezüge außerhalb der
-  Funktion, nichts nachladen, nichts speichern außer der Freigabe in IndexedDB.
+  Funktion, nichts nachladen, nichts speichern außer der Freigabe in IndexedDB. HTML-Datei und Vorschau teilen ein
+  Aussehen: `skeleton.css` (Schicht `skeleton`) ordnet an, `style/` (Schicht `design`) kleidet ein; die Tokens in
+  `viewer/tokens.css` sind aus `renderer/styles/tokens.css` übernommen und werden dort zuerst geändert. Die Datei
+  braucht mindestens Chrome und Edge 125, Firefox 128 oder Safari 18 (CSS-Verschachtelung, relative Farben, `round()`).
 - Farben nicht auf `light-dark()` umstellen: die Canvas-Zeichnungen lesen die Farbvariablen per `getComputedStyle`
   und bekämen dann den unaufgelösten Ausdruck statt einer Farbe.
 
@@ -625,6 +638,10 @@ Für die neue Oberfläche (#251) gelten drei Leitplanken.
   `tabIndex`), steht darüber `// eslint-disable-next-line jsx-a11y/<regel> -- <warum>` (unter JSX-Kindern in
   `{/* … */}`).
 - **Der React Compiler ist eingeschaltet** (`scripts/renderer-plugins.ts`): kein `useMemo`/`useCallback` von Hand.
+  Kann er eine Komponente oder einen Hook nicht übersetzen, bricht der Bau (und jeder Test, der die Datei einbindet) mit
+  seiner Meldung ab, statt sie still auszulassen (`panicThreshold`). Bekannter Fall: ein Vorgabewert im zerlegten Objekt.
+  Statt `const { data: run = null } = useQuery(…)` also `const run = useQuery(…).data ?? null`, statt `{ size = "md" }`
+  im Parameter `props.size ?? "md"` an der Stelle, die ihn braucht. (#421)
   Die Zeile einer langen Liste liest selbst aus dem Store und steht in `memo`; das ersetzt der Compiler nicht
   (Messung in `apps/desktop/src/renderer/README.md`).
 
@@ -637,6 +654,9 @@ Daraus folgt für den Code:
   neue bereit ist.
 - `useEffect` nur zum Abgleich mit etwas außerhalb von React (DOM, Medienelement, Abonnement). Abgeleitetes wird im
   Rendern berechnet, Reaktionen auf Handlungen gehören in den Handler.
+- Was das Aufräumen eines Effekts endgültig beendet (ein `AbortController`, eine Verbindung), legt der Effekt selbst neu
+  an. `vp run dev` führt jeden Effekt beim Einhängen zweimal aus (StrictMode), der fertige Bau nicht: Sonst geht etwas
+  nur beim Entwickeln nicht, wie die leeren Bilder der „Vorschau“ am 24.12.2026.
 - Refs werden nicht im Rendern gelesen oder geschrieben. `ref` ist eine gewöhnliche Eigenschaft, `forwardRef`
   entfällt; Kontext wird mit `use()` gelesen.
 - `useMemo`, `useCallback` und `memo` nicht vorsorglich, sondern nur mit gemessenem Grund.

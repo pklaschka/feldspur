@@ -100,6 +100,23 @@ type SecondsDigitsOptions = Pick<
   "minimumFractionDigits" | "maximumFractionDigits" | "signDisplay"
 >;
 
+/** From this size on an export is given in GB. */
+const SMALLEST_EXPORT_IN_GIGABYTES = 1e8;
+
+/**
+ * The estimated size of an export, which is mostly its montage video: in GB also below one (“0,6 GB” in German, “0.6
+ * GB” in English), so that sessions and quality levels compare at a glance; only small ones as `formatBytes` writes
+ * them.
+ *
+ * @param bytes Size in bytes.
+ * @param locale UI language (`i18n.locale`).
+ */
+export function formatExportSize(bytes: number, locale: string): string {
+  if (bytes < SMALLEST_EXPORT_IN_GIGABYTES) return formatBytes(bytes, locale);
+  const gigabyteFormat = { style: "unit", unit: "gigabyte", maximumFractionDigits: 1 } as const;
+  return new Intl.NumberFormat(toIntlLocale(locale), gigabyteFormat).format(bytes / 1e9);
+}
+
 /**
  * Formats a short duration as a number of seconds, as the language writes numbers: “0,1” or “+0,30” in German, “0.1”
  * or “+0.30” in English. Without the unit, which the sentence around it writes (“auf 0,1 s genau”), since `Intl`

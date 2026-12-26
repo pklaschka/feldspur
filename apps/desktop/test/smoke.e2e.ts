@@ -16,7 +16,7 @@ import { deflateSync } from "node:zlib";
 import { _electron as electron } from "playwright-core";
 import { step } from "./step.ts";
 
-const dir = mkdtempSync(join(tmpdir(), "feldspur-e2e-"));
+const folder = mkdtempSync(join(tmpdir(), "feldspur-e2e-"));
 
 /** CRC-32 of a PNG chunk (type and data), as the format asks for. */
 function getPngCrc(bytes: Buffer): number {
@@ -96,18 +96,18 @@ const PDF_SCAN_PAGE_COUNT = 12;
  * days.
  */
 function createPicturesToCollect(): string[] {
-  const materialDir = join(dir, "Material");
-  mkdirSync(materialDir);
+  const materialFolder = join(folder, "Material");
+  mkdirSync(materialFolder);
   const fileEpochSeconds =
     Temporal.PlainDateTime.from("2026-09-14T10:52").toZonedDateTime(Temporal.Now.timeZoneId()).epochMilliseconds / 1000;
   const pictures = ["Tagebuch_Seite_1.png", "IMG_20260914_104050.png", "Marktstand.png"].map((fileName, fileIndex) => {
-    const path = join(materialDir, fileName);
+    const path = join(materialFolder, fileName);
     // Different greys, so collecting does not take them for copies of one file.
     writeFileSync(path, createGreyPng(64, 90, 160 + fileIndex * 30));
     utimesSync(path, fileEpochSeconds, fileEpochSeconds);
     return path;
   });
-  const pdfPath = join(materialDir, PDF_SCAN_NAME);
+  const pdfPath = join(materialFolder, PDF_SCAN_NAME);
   writeFileSync(pdfPath, createBoxesPDF(PDF_SCAN_PAGE_COUNT));
   utimesSync(pdfPath, fileEpochSeconds, fileEpochSeconds);
   return [...pictures, pdfPath];
@@ -118,11 +118,11 @@ const PREVIEW_HEADING = "Hier kommt alles zusammen";
 const packaged = process.env.FELDSPUR_E2E_APP;
 const sandbox = process.env.CI || process.getuid?.() === 0 ? ["--no-sandbox"] : [];
 // The UI starts in German anyway; LANG keeps the main process German as well.
-const env = { ...process.env, FELDSPUR_USER_DATA: join(dir, "Benutzerordner"), LANG: "de_DE.UTF-8", LANGUAGE: "de" };
+const env = { ...process.env, FELDSPUR_USER_DATA: join(folder, "Benutzerordner"), LANG: "de_DE.UTF-8", LANGUAGE: "de" };
 const app = await electron.launch(
   packaged
-    ? { executablePath: packaged, args: [join(dir, "Test.feldspur"), ...sandbox], env }
-    : { args: [".", join(dir, "Test.feldspur"), ...sandbox], cwd: join(import.meta.dirname, ".."), env },
+    ? { executablePath: packaged, args: [join(folder, "Test.feldspur"), ...sandbox], env }
+    : { args: [".", join(folder, "Test.feldspur"), ...sandbox], cwd: join(import.meta.dirname, ".."), env },
 );
 let failed = false;
 let sessionId = "";
@@ -297,7 +297,7 @@ try {
     await form.getByRole("textbox", { name: "Person 1: ORCID iD" }).first().fill("0000 0002 1825 0097");
     await form.getByRole("textbox", { name: "Titel des Datensatzes" }).focus();
     await page.getByText("Testperson A (ORCID 0000-0002-1825-0097)", { exact: true }).waitFor();
-    // Then: undo takes the last step back (the iD; the name was saved when its field was left), the form shows it
+    // Then: undo takes the last step back (the ORCID iD; the name was saved when its field was left), the form shows it
     // (the button, because in a text field the key belongs to the field's own typing)
     await page.getByRole("banner").getByRole("button", { name: "Rückgängig" }).click();
     await page.getByText("Testperson A (ORCID 0000-0002-1825-0097)", { exact: true }).waitFor({ state: "detached" });
@@ -443,6 +443,6 @@ try {
   }
 } finally {
   await app.close();
-  rmSync(dir, { recursive: true, force: true });
+  rmSync(folder, { recursive: true, force: true });
 }
 process.exit(failed ? 1 : 0);

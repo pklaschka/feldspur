@@ -2,7 +2,7 @@
  * Session transcript (= “Einsatztranskript”): everything of a session in one order, with the position in the montage
  * video. From it the .docx for MAXQDA and the overlays in the video are created.
  *
- * Context: hub of the “Ausgeben” (export) step. `createSessionTranscript` reads the session from the project file, has
+ * Context: hub of the export. `createSessionTranscript` reads the session from the project file, has
  * `packages/core/src/resolve.ts` compute the position of all sources from the time evidence and `planMontage` (core)
  * plan the montage, and puts everything in one order. The result (`SessionTranscript`) is never stored, but rebuilt
  * whenever needed. Built on it: `export.ts` (all files of the export), `docx.ts`, `montage-video.ts` and
@@ -25,7 +25,7 @@ import {
   type ResolveResult,
   type Source,
 } from "@feldspur/core";
-import { getSessionEpisodes } from "./analyze.ts";
+import { getMontageEpisodes } from "./analyze.ts";
 import { formatContextBody, formatContextHeadDetails, getLabelledContextItems } from "./context.ts";
 import {
   createDiaryEntryDrafts,
@@ -79,7 +79,7 @@ export type SessionTranscriptEntryOrigin =
       endPlainDateTimeMs: PlainDateTimeMs;
     };
 
-/** A line of the chronology: in the document a paragraph with time mark. */
+/** A line of the chronology: in the document a paragraph (`docx.ts`). */
 export interface SessionTranscriptEntry {
   /** Position in the montage video, in ms from its start; the time mark is made from it. */
   montageMs: number;
@@ -95,6 +95,11 @@ export interface SessionTranscriptEntry {
   images: ImageRef[];
   /** Transcription: speaker, also at the front of body (“B1: …”). For the viewer, which highlights them. */
   speaker?: string;
+  /**
+   * Diary: device and person of the scan page, also in parentheses at the end of `head`. For the document, which writes
+   * them behind the text; missing if neither is known.
+   */
+  diaryDeviceAndPersonName?: string;
   /** Diary: keys of the context items the entry refers to (also at the end of body). */
   contextRefs?: string[];
   /**
@@ -154,7 +159,8 @@ export interface SessionTranscriptContext {
   key: string;
   position: number;
   /**
-   * Bold: “Kontext · Karte 2: Standplan”. The wording “Kontext · ” at the beginning is fixed (for searching in MAXQDA).
+   * Bold: “Kontext · Karte 2: Standplan”. The wording “Kontext · ” at the beginning is fixed: it goes into the montage ID.
+   * The document writes “Kontext: Karte 2: Standplan”, as the diary entries that refer to it do (`f4-transcript.ts`).
    */
   head: string;
   /** Grey after it: location, person, created, noted, mentioned at. */
@@ -164,7 +170,7 @@ export interface SessionTranscriptContext {
   images: ImageRef[];
 }
 
-/** The whole session transcript with everything the other outputs need from it. */
+/** The whole session transcript with everything the other files of the export need from it. */
 export interface SessionTranscript {
   header: SessionTranscriptHeader;
   /**
@@ -241,7 +247,7 @@ export function createSessionTranscript(
   const resolvedTimeline = resolveTimeline(input);
   const analyses = store.listAudioAnalyses(sessionId);
   const loudEventsBySourceId = new Map(analyses.map((analysis) => [analysis.sourceId, analysis.loudInIdle]));
-  const episodes = getSessionEpisodes(store, sessionId, { input, resolvedTimeline, analyses });
+  const { episodeResult, hasOnlyPauses } = getMontageEpisodes(store, sessionId, { input, resolvedTimeline, analyses });
   const photos = new Set(
     input.sources.filter((source) => source.kind === "photo" && !source.mainImageId).map((source) => source.id),
   );
@@ -255,16 +261,20 @@ export function createSessionTranscript(
   ].filter((plainDateTimeMs): plainDateTimeMs is number => plainDateTimeMs !== undefined);
   // Intervals contain photos and diary entries; diary pages show through their entries.
   const plan = planMontage(
-    episodes,
+    episodeResult,
     (kind, id) =>
       kind === "source"
         ? photos.has(id)
           ? resolvedTimeline.placements.get(id)?.startPlainDateTimeMs
           : undefined
         : resolvedTimeline.diary.get(id)?.notedAtPlainDateTimeMs,
-    { montageMode: options.montageMode, lastEventPlainDateTimeMs: events.length ? Math.max(...events) : undefined },
+    {
+      // Without a single episode there is nothing to cut by.
+      montageMode: hasOnlyPauses ? "realtime" : options.montageMode,
+      lastEventPlainDateTimeMs: events.length ? Math.max(...events) : undefined,
+    },
   );
-  const areEpisodesNamed = plan.montageMode === "episodes" || options.episodes === true;
+  const areEpisodesNamed = !hasOnlyPauses && (plan.montageMode === "episodes" || options.episodes === true);
 
   const sourceById = new Map(input.sources.map((source) => [source.id, source]));
   const devices = new Map(input.devices.map((device) => [device.id, device]));
@@ -401,7 +411,11 @@ export function createSessionTranscript(
   };
 }
 
-/** One line of the session transcript as text (without images), as it appears in the document. */
+/**
+ * One line of the session transcript as text (without images), its own time mark first. For the marks of the edit list,
+ * the montage ID and the fingerprint of an export. The document writes the same details in another order
+ * (`f4-transcript.ts`); this one stays as it is, or every montage ID already cited would change.
+ */
 export function formatEntryText(entry: SessionTranscriptEntry): string {
   const plainTimePrefix = entry.plainTimeString ? `Uhrzeit ${entry.plainTimeString} · ` : "";
   const head = entry.head ? `${entry.head}: ` : "";

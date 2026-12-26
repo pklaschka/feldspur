@@ -85,7 +85,7 @@ export function DiaryTask() {
 function DiaryTaskLead({ selectedDiaryEntryLabel }: { selectedDiaryEntryLabel: string | null }) {
   const navigate = useNavigate();
   const search: DiaryTaskSearch & { diaryEntry?: string } = useSearch({ strict: false });
-  const { sessionId = "" } = useParams({ strict: false });
+  const sessionId = useParams({ strict: false }).sessionId ?? "";
   if (!search.returnTo) {
     return (
       <TaskLead placement="inHeader">

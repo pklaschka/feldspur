@@ -10,9 +10,12 @@ import { Placeholder } from "../ui/index.ts";
 import { ERROR_STATES, createFailure } from "./errors.tsx";
 import { CITATION, PROJECT, SESSION_ID, VIEW } from "./fixtures.ts";
 import { MATERIAL_STATES } from "./material.tsx";
+import { MONTAGE_OVERLAY_STATES } from "./montage-overlay.tsx";
+import { EXPORT_GALLERY_STATES } from "./export-room.tsx";
 import { PREVIEW_ROOM_STATES } from "./preview-room.tsx";
 import { TIMELINE_STATES } from "./timeline.tsx";
 import { PROJECT_ORIGINALS_STATES } from "./project-originals.tsx";
+import { PROJECT_EXPORT_GALLERY_STATES } from "./project-export.tsx";
 import { RESEARCHER_STATES } from "./researchers.tsx";
 import { SESSION_STATES } from "./sessions.tsx";
 import { TRANSCRIPTION_ROOM_STATES } from "./transcription-room.tsx";
@@ -73,7 +76,7 @@ const ROOM_TITLES = {
   material: "Material",
   timeline: "Zeitachse",
   transcription: "Transkription",
-  output: "Ausgabe",
+  export: "Ausgabe",
 };
 
 /** The design screen of each room as it opens. */
@@ -81,7 +84,7 @@ const ROOM_DESIGNS: Record<keyof typeof ROOM_TITLES, string> = {
   material: "material",
   timeline: "zeitachse",
   transcription: "text-mitschreiben",
-  output: "ordner",
+  export: "ordner",
 };
 
 /** All states of the gallery in the order of the overview. */
@@ -218,6 +221,12 @@ export const STATES: readonly GalleryState[] = [
     render: showHelp("/overview", "> button:last-child"),
   },
   {
+    id: "cite-file",
+    group: "shell",
+    title: "Cite Feldspur: the file CITATION.cff",
+    render: showHelp("/overview", "> button:last-child", [{ click: "dialog[open] button[aria-expanded]" }]),
+  },
+  {
     id: "cite-found",
     group: "shell",
     title: "Cite Feldspur: DOI of this version looked up",
@@ -244,6 +253,7 @@ export const STATES: readonly GalleryState[] = [
   ...SESSION_STATES,
   ...RESEARCHER_STATES,
   ...PROJECT_ORIGINALS_STATES,
+  ...PROJECT_EXPORT_GALLERY_STATES,
   {
     id: "session-unknown",
     group: "shell",
@@ -279,6 +289,7 @@ export const STATES: readonly GalleryState[] = [
   })),
   ...MATERIAL_STATES,
   ...TIMELINE_STATES,
+  ...EXPORT_GALLERY_STATES,
   ...TRANSCRIPTION_ROOM_STATES,
   ...TRANSCRIPTION_LIST_STATES,
   ...TRANSCRIPTION_RECORDING_STATES,
@@ -289,4 +300,5 @@ export const STATES: readonly GalleryState[] = [
   ...TRANSCRIPTION_CONTEXT_STATES,
   ...TRANSCRIPTION_PHOTO_STATES,
   ...PREVIEW_ROOM_STATES,
+  ...MONTAGE_OVERLAY_STATES,
 ];

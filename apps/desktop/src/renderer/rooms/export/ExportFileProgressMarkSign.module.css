@@ -1,0 +1,38 @@
+/* The mark in front of a row of the list of files (`ExportFileProgressMarkSign.tsx`): tick, filled dot, ring or cross. */
+@layer app {
+  .exportFileProgressMarkSign {
+    /* Dot and ring, a little smaller than an icon so they weigh the same as tick and cross. */
+    --dot-size: 11px;
+    --ring-width: 1.5px;
+
+    display: grid;
+    place-items: center;
+    inline-size: var(--icon-size);
+    block-size: var(--icon-size);
+    border-radius: var(--radius-round);
+
+    &::before {
+      inline-size: var(--dot-size);
+      block-size: var(--dot-size);
+      border-radius: var(--radius-round);
+    }
+
+    &[data-mark="inFolder"] {
+      color: var(--good);
+    }
+
+    &[data-mark="failedToWrite"] {
+      color: var(--bad);
+    }
+
+    &[data-mark="beingWritten"]::before {
+      content: "";
+      background-color: var(--accent);
+    }
+
+    &[data-mark="notYetWritten"]::before {
+      content: "";
+      border: var(--ring-width) solid var(--muted);
+    }
+  }
+}

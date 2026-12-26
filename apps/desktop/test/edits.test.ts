@@ -23,15 +23,15 @@ import {
   getAnchorOffsetMsFromObservedTime,
 } from "../src/renderer/rooms/timeline/anchorPoints.ts";
 
-let dir: string;
+let folder: string;
 let store: ProjectStore;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "feldspur-edits-"));
-  store = ProjectStore.create(join(dir, "t.feldspur"), { name: "Test" });
+  folder = mkdtempSync(join(tmpdir(), "feldspur-edits-"));
+  store = ProjectStore.create(join(folder, "t.feldspur"), { name: "Test" });
 });
 afterEach(() => {
   store.close();
-  rmSync(dir, { recursive: true, force: true });
+  rmSync(folder, { recursive: true, force: true });
 });
 
 const fakeSha256 = (seedNumber: number) => seedNumber.toString(16).padStart(64, "0");

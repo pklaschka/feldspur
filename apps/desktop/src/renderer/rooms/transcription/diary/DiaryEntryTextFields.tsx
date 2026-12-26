@@ -3,7 +3,7 @@
  * tippst du ab?”, and the text of the chosen form.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import type { DiaryEntryView } from "../../../../shared/api.ts";
 import { Field, TextArea, TextInput } from "../../../ui/index.ts";
 import { TEXT_FIELD_BY_DIARY_MODE } from "./diaryEntryDraft.ts";
@@ -24,9 +24,9 @@ export interface DiaryEntryTextFieldsProps {
 function useFocusOnOpening(diaryEntry: DiaryEntryView) {
   const titleRef = useRef<HTMLInputElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
-  // Syncs the keyboard focus (the page, outside React) with the sheet that just opened: into the text, cursor at its
-  // end, so one types on where the text stops; into the title of a context text nobody has written yet.
-  useEffect(() => {
+  // Into the text, cursor at its end, so one types on where the text stops; into the title of a context text nobody has
+  // written yet.
+  const focusFieldToTypeIn = useEffectEvent(() => {
     const isNewContextText =
       isContextTextWithoutScan(diaryEntry) && diaryEntry.title === "" && diaryEntry.fullText === "";
     if (isNewContextText) return titleRef.current?.focus();
@@ -34,8 +34,10 @@ function useFocusOnOpening(diaryEntry: DiaryEntryView) {
     if (!text) return;
     text.focus();
     text.setSelectionRange(text.value.length, text.value.length);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the sheet opens: it is mounted anew for every entry
-  }, []);
+  });
+  // Syncs the keyboard focus (the page, outside React) with the sheet that just opened; only then, as it is mounted anew
+  // for every entry.
+  useEffect(() => focusFieldToTypeIn(), []);
   return { titleRef, textRef };
 }
 

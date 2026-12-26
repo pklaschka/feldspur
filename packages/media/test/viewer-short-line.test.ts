@@ -54,22 +54,22 @@ const createGapLine = (montageMs: number, head = "Zwischentafel"): SessionTransc
 
 describe("short lines of the app's preview", () => {
   it.each`
-    montageMs    | title                                        | position
-    ${0}         | ${"Vorlauf bis 10:02"}                       | ${"before the first episode"}
-    ${3_363_000} | ${"Ende Episode 1 · Zwischenzeit bis 11:40"} | ${"between two episodes"}
-    ${6_426_000} | ${"Ende Episode 2 · Nachlauf bis 12:32"}     | ${"after the last episode"}
+    montageMs    | title                                                 | position
+    ${0}         | ${"Vorlauf bis 10:02\u00a0Uhr"}                       | ${"before the first episode"}
+    ${3_363_000} | ${"Ende Episode 1 · Zwischenzeit bis 11:40\u00a0Uhr"} | ${"between two episodes"}
+    ${6_426_000} | ${"Ende Episode 2 · Nachlauf bis 12:32\u00a0Uhr"}     | ${"after the last episode"}
   `("a gap $position reads “$title”", ({ montageMs, title }) => {
     expect(getShortLine(SESSION_TRANSCRIPT, createGapLine(montageMs as number), new Map())).toEqual({
       shortLabel: null,
       title,
-      details: "Zwischentafel · 10:58:00–11:40:00 · 42:00 ohne Episode. A-01 lief weiter (Leerlauf)",
+      details: "Zwischentafel · 10:58:00–11:40:00\u00a0Uhr · 42:00 ohne Episode. A-01 lief weiter (Leerlauf)",
       body: "",
     });
   });
 
   it("a session without episodes says only until when the recording ran on idle", () => {
     expect(getShortLine(SESSION_TRANSCRIPT, createGapLine(3_363_000, "Leerlauf"), new Map())?.title).toBe(
-      "Leerlauf bis 11:40",
+      "Leerlauf bis 11:40\u00a0Uhr",
     );
   });
 
@@ -84,8 +84,8 @@ describe("short lines of the app's preview", () => {
       origin: { kind: "episode", episodeNumber: 1, plainDateTimeMs: at(10, 2), endPlainDateTimeMs: at(10, 58) },
     };
     expect(getShortLine(SESSION_TRANSCRIPT, episodeLine, new Map())).toMatchObject({
-      title: "10:02 – 10:58",
-      details: "10:02:00–10:58:00, Quellen: A-01, V-02",
+      title: "10:02 – 10:58\u00a0Uhr",
+      details: "10:02:00–10:58:00\u00a0Uhr, Quellen: A-01, V-02",
     });
   });
 

@@ -4,7 +4,7 @@
  */
 import { inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vite-plus/test";
-import { getDocumentVariables } from "../src/export.ts";
+import { getDocumentVariables } from "../src/document-variables.ts";
 import type { SessionTranscript } from "../src/session-transcript.ts";
 import { getColumnName, createXlsx } from "../src/xlsx.ts";
 
@@ -54,6 +54,13 @@ describe("Excel file", () => {
     expect(sheet).toContain('<row r="3"></row>');
   });
 
+  it("carries custom properties as Office expects them", () => {
+    const files = unzip(createXlsx([["Name"]], "Tabelle1", [{ name: "Feld & Spur", value: "<1>" }]));
+    expect(files["docProps/custom.xml"]).toContain('pid="2" name="Feld &amp; Spur"><vt:lpwstr>&lt;1&gt;</vt:lpwstr>');
+    expect(files["[Content_Types].xml"]).toContain('PartName="/docProps/custom.xml"');
+    expect(files["_rels/.rels"]).toContain('Target="docProps/custom.xml"');
+  });
+
   it("the same content yields the same file byte for byte", () => {
     expect(createXlsx([["Name"]]).equals(createXlsx([["Name"]]))).toBe(true);
   });
@@ -89,11 +96,11 @@ describe("Document variables for MAXQDA", () => {
   } as unknown as SessionTranscript;
 
   it("starts with document group and document name, then one column per variable", () => {
-    // When: the variables for the document “Feldtag_2026-09-14_Testmarkt” are formed
-    const [head, row] = getDocumentVariables(sessionTranscript, "Feldtag_2026-09-14_Testmarkt");
+    // When: the variables for the document “2026-09-14_Testmarkt” are formed
+    const [head, row] = getDocumentVariables(sessionTranscript, "2026-09-14_Testmarkt");
     // Then: first group and name, then the details; a duplicate name gets “(Einsatz)”, an empty one is dropped
     expect(head!.slice(0, 2)).toEqual(["Dokumentgruppe", "Dokumentname"]);
-    expect(row!.slice(0, 2)).toEqual(["", "Feldtag_2026-09-14_Testmarkt"]);
+    expect(row!.slice(0, 2)).toEqual(["", "2026-09-14_Testmarkt"]);
     const rowObject = Object.fromEntries(head!.map((columnName, index) => [columnName, row![index]]));
     expect(rowObject).toMatchObject({
       Einsatz: "Testmarkt",

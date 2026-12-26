@@ -4,7 +4,7 @@
  * analysed.
  */
 import type { Id, PlainDateTimeMs } from "@feldspur/core";
-import { getSessionEpisodes } from "@feldspur/media";
+import { getSessionEpisodes, isRecordingWithSound } from "@feldspur/media";
 import type { EpisodeView, GapView } from "../shared/api.ts";
 import type { SessionViewBasis } from "./view-basis.ts";
 
@@ -21,11 +21,15 @@ function getLoudSpotsPlainDateTimeMs(basis: SessionViewBasis): PlainDateTimeMs[]
 /**
  * The episodes and the gaps between them.
  *
- * @returns `episodes` null while the session shows no episodes or no audio track is analysed yet; `gaps` then empty.
+ * @returns `episodes` null while the session shows no episodes or no audio track is analysed yet, or there is
+ *   no recording; `gaps` then empty.
  */
 export function getEpisodeAndGapViews(basis: SessionViewBasis): { episodes: EpisodeView[] | null; gaps: GapView[] } {
   const { input, resolvedTimeline, analyses } = basis;
-  if (!input.session.episodes || !analyses.length) return { episodes: null, gaps: [] };
+  const recordings = input.sources.filter((source) => source.kind === "audio" || source.kind === "video");
+  // Videos without an audio track have nothing to analyse: if there are no others, the episodes are as they run.
+  const isAnalysisAwaited = !analyses.length && (recordings.length === 0 || recordings.some(isRecordingWithSound));
+  if (!input.session.episodes || isAnalysisAwaited) return { episodes: null, gaps: [] };
   const sessionEpisodes = getSessionEpisodes(basis.store, basis.sessionId, { input, resolvedTimeline, analyses });
   const getSourceLabel = (sourceId: Id) => basis.sourceById.get(sourceId)?.label ?? "?";
   const loudSpotsPlainDateTimeMs = getLoudSpotsPlainDateTimeMs(basis);

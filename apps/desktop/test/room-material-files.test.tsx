@@ -3,6 +3,7 @@
  * The menu of a file in the room “Material” (`apps/desktop/src/renderer/rooms/material/FileMenu.tsx`): which entries
  * a kind of file gets, the dialogs that ask for a device, a page or a recording, and the entries that act at once.
  */
+import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { PROJECT, SESSION_ID, VIEW, VIEW_WITH_PHOTO_STACK } from "../src/renderer/gallery/fixtures.ts";
 import { createFailure } from "../src/renderer/gallery/errors.tsx";
@@ -109,7 +110,7 @@ describe("diary entries of a file that act at once", () => {
     }));
     await openRoom({ removeSource });
     await choose("f14", "Aus dem Einsatz nehmen");
-    await settle();
+    await act(settle);
     expect(removeSource).toHaveBeenCalledWith("f14");
     expect(document.querySelector("main #file-f14")).toBeNull();
   });
@@ -151,7 +152,7 @@ describe("the dialogs of a file", () => {
     expect(getOpenDialog().querySelector('[role="alert"]')?.textContent).toContain("Wähl das Zielgerät");
     await click(getRadioButtons()[0]);
     await submit();
-    await settle();
+    await act(settle);
     // Then
     expect(moveSources).toHaveBeenCalledWith(["v2"], "recorder");
     expect(document.querySelector("dialog[open]")).toBeNull();
@@ -170,7 +171,7 @@ describe("the dialogs of a file", () => {
     // When: named
     await type(getOpenDialog().querySelector<HTMLInputElement>('input:not([type="radio"])')!, " GoPro ");
     await submit();
-    await settle();
+    await act(settle);
     // Then
     expect(moveSources).toHaveBeenCalledWith(["v2"], { newLabel: "GoPro" });
   });
@@ -182,7 +183,7 @@ describe("the dialogs of a file", () => {
     const page = getRadioButtons().find((radio) => radio.closest("label")?.textContent.startsWith("T-01"))!;
     await click(page);
     await submit();
-    await settle();
+    await act(settle);
     expect(setMainImage).toHaveBeenCalledWith("f14", "t1");
   });
 
@@ -193,7 +194,7 @@ describe("the dialogs of a file", () => {
     expect(getChoiceLabels().every((label) => label.startsWith("F-"))).toBe(true);
     await click(getRadioButtons()[0]);
     await submit();
-    await settle();
+    await act(settle);
     expect(setMainImage).toHaveBeenCalledWith("f14", "f1");
   });
 
@@ -220,7 +221,7 @@ describe("the dialogs of a file", () => {
     await click(getRadioButtons()[0]);
     // When
     await submit();
-    await settle();
+    await act(settle);
     // Then: the dialog stays open and names the reason
     expect(getOpenDialog().textContent).toContain("Auf F-014 sind 2 Tagebucheinträge umrahmt.");
   });
@@ -231,7 +232,7 @@ describe("the dialogs of a file", () => {
     await choose("v2", "Setzt eine Aufnahme fort");
     await click(getRadioButtons()[0]);
     await submit();
-    await settle();
+    await act(settle);
     expect(setFollows).toHaveBeenCalledWith("v2", getPredecessors(getSource("v2"), sessionView)[0]!.id);
     // When: opened again
     await choose("v2", "Setzt eine Aufnahme fort");

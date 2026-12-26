@@ -52,7 +52,7 @@ Beispiele: `main/ipc/sessions.filesSkipped`, `main/ipc/sync.sourcesNotAnalyzed`.
 2. Hat das Modul noch keine Anmeldung, seinen Typ (`export type …Errors = ErrorsOf<typeof E>`) in die Liste
    seines Pakets aufnehmen: `packages/core/src/error-codes.ts`, `packages/media/src/error-codes.ts` oder
    `apps/desktop/src/shared/error-codes.ts`.
-3. Den Text in `texts/` eintragen. TypeScript verlangt ihn; `apps/desktop/test/error-texts.test.ts` prüft, dass
+3. Den Text in `texts/` eintragen. TypeScript verlangt ihn; `apps/desktop/test/error-texts.test.tsx` prüft, dass
    keine Anmeldung in den Listen fehlt.
 4. `vp run i18n` zieht den Text in den Katalog.
 

@@ -84,6 +84,8 @@ export function PhotoSection(props: { sessionView: SessionView; openPhotoSubject
 function PhotoListRow(props: { sessionId: string; photoSubjectListItem: PhotoSubjectListItem; isOpen: boolean }) {
   const { isOpen } = props;
   const { photoSubject, photoCount } = props.photoSubjectListItem;
+  const takenAtPlainTimeString =
+    photoSubject.startPlainDateTimeMs === null ? null : toHourMinutePlainTimeString(photoSubject.startPlainDateTimeMs);
   const rowRef = useRef<HTMLAnchorElement>(null);
   // Syncs the scroll position of the list (the page, outside React) with the photo that opens: stepping through many
   // photos, its row stays in sight.
@@ -102,12 +104,12 @@ function PhotoListRow(props: { sessionId: string; photoSubjectListItem: PhotoSub
     >
       <b className={styles.label}>{photoSubject.label}</b>
       <span className={styles.takenAt}>
-        {photoSubject.startPlainDateTimeMs === null ? (
+        {takenAtPlainTimeString === null ? (
           <Trans comment="Row of a photo in the list of the room “Transkription”: the photo has no time">
             ohne Uhrzeit
           </Trans>
         ) : (
-          toHourMinutePlainTimeString(photoSubject.startPlainDateTimeMs)
+          <time dateTime={takenAtPlainTimeString}>{takenAtPlainTimeString}</time>
         )}
       </span>
       {photoCount > 1 && (

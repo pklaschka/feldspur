@@ -43,7 +43,7 @@ export interface OriginalAtRisk {
 /** A folder in which originals of the project lie, with how they stand. */
 export interface OriginalsFolder {
   /** The folder's path as stored at collecting (or at the last relinking). */
-  dir: string;
+  path: string;
   /** Ids of the sessions whose files lie here, in the order of the sessions. */
   sessionIds: string[];
   /** Files in the folder. */
@@ -69,12 +69,6 @@ export interface ProjectOriginals {
 }
 
 export type { FolderCheck, Mismatch } from "@feldspur/media";
-
-/** Progress of “Ordner prüfen…” (check folder) in bytes (`onFolderCheckProgress`, issue #208). */
-export interface FolderCheckProgress {
-  done: number;
-  total: number;
-}
 
 /**
  * A check or search of originals that runs. The main process holds it and says it in full whenever it changes

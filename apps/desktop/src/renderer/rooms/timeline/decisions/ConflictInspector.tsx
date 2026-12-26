@@ -174,25 +174,25 @@ function DecidedConflict({ decisionPoint, choices, sessionView }: DecisionPointB
   const basisKindName = decision?.basisId != null ? getEvidenceKindName(decision.basisKind, i18n) : null;
   const startText =
     source.startPlainDateTimeMs === null ? "" : toPlainTimeStringWithSeconds(source.startPlainDateTimeMs);
-  const decidedAtText = decision?.at == null ? null : formatDateTime(decision.at, i18n.locale);
+  const decidedAtText = decision?.at == null ? "" : formatDateTime(decision.at, i18n.locale);
   const reason = decision?.reason.trim() ?? "";
   return (
     <>
       <h2 className={styles.heading}>
         {basisKindName === null ? (
           <Trans comment="Heading in the sidebar of a decided decision point: the researcher confirmed where the file lies; {startText}: like 10:24:12">
-            Du hast die Lage bestätigt: Beginn {startText}.
+            Du hast die Lage bestätigt: Beginn <time dateTime={startText}>{startText}</time>.
           </Trans>
         ) : (
           <Trans comment="Heading in the sidebar of a decided decision point; {basisKindName}: kind of time evidence like “Dateiname”; {startText}: like 10:24:12">
-            {basisKindName} gilt: Beginn {startText}.
+            {basisKindName} gilt: Beginn <time dateTime={startText}>{startText}</time>.
           </Trans>
         )}
       </h2>
-      {decidedAtText !== null && (
+      {decision?.at != null && (
         <p className={styles.summary}>
           <Trans comment="Sidebar of a decided decision point; {decidedAtText}: day and time of the decision">
-            Entschieden am {decidedAtText}
+            Entschieden am <time dateTime={decision.at}>{decidedAtText}</time>
           </Trans>
         </p>
       )}

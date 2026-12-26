@@ -34,7 +34,8 @@ export function AddPersonArea(props: {
         })}
         researchers={props.researchers.filter((researcher) => !listedNames.has(researcher.name))}
         hasAnyResearcher={props.researchers.length > 0}
-        onChoose={(researcher) => props.onAdd({ name: researcher.name, orcid: researcher.orcid })}
+        // The remark on a researcher (“nur am 10.09. dabei”) is not taken for a role: it stays within the project.
+        onChoose={(researcher) => props.onAdd({ name: researcher.name, orcid: researcher.orcid, contributorRole: "" })}
         onOther={() => props.onAdd()}
       />
       {props.canTakeOverInheritedPeople && (

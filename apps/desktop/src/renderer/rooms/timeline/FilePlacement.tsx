@@ -71,7 +71,15 @@ export function FilePlacement({ source, sources }: { source: SourceView; sources
   return (
     <div className={styles.filePlacement}>
       <p className={styles.times}>
-        <strong>{endPlainTimeString ? `${startPlainTimeString} – ${endPlainTimeString}` : startPlainTimeString}</strong>
+        <strong>
+          <time dateTime={startPlainTimeString}>{startPlainTimeString}</time>
+          {endPlainTimeString && (
+            <>
+              {" – "}
+              <time dateTime={endPlainTimeString}>{endPlainTimeString}</time>
+            </>
+          )}
+        </strong>
         <CertaintyBadge isCertain={source.status === "ok"} uncertainty={uncertainty} />
       </p>
       {source.basisKind && (

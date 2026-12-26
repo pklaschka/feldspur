@@ -1,6 +1,7 @@
 /** The lines of the session transcript as HTML for the viewer's page (`html.ts`), one `<li>` per entry. */
 import type { Id } from "@feldspur/core";
 import { SECOND_DURATION_MS, toPlainTimeString } from "@feldspur/core/time";
+import { toLineTextWithClockWord, toTextWithClockWord } from "../clock-word.ts";
 import {
   type ImageRef,
   type SessionTranscript,
@@ -107,17 +108,22 @@ function formatEntryHtml(
   return `<li class="transcript-line kind-${entry.kind}" data-i="${sessionTranscriptEntryIndex}" data-m="${Math.round(entry.montageMs)}">${formatTimeButtonHtml(input.sessionTranscript, line)}${formatKindIconHtml(entry)}<div class="line-content">${contentHtml}</div>${pencilHtml}</li>`;
 }
 
+/** “10:16”, when a diary entry was noted, from its time text “10:16 (notiert, bezieht sich auf ca. 10:01–10:16)”. */
+const getNotedAtPlainTimeString = ({ plainTimeString }: SessionTranscriptEntry) => plainTimeString.slice(0, 5);
+
 /**
  * The time in the margin, a button that jumps there, in three notations: time of day, video time, time mark as in the
  * .docx. Which one is visible is chosen in the viewer under “Ansicht” (view) (CSS via `data-line-time`). The day stands
  * above the time of day where a new one begins.
  */
 function formatTimeButtonHtml({ plan }: SessionTranscript, { entry, dayText }: SessionTranscriptLine): string {
-  const plainTimeText =
+  const plainTimeText = toTextWithClockWord(
     entry.kind === "diary"
-      ? entry.plainTimeString.slice(0, 5)
+      ? getNotedAtPlainTimeString(entry)
       : (entry.plainTimeString.split("–")[0] ?? "") ||
-        toPlainTimeString(getPlainDateTimeMsAtMontage(plan, entry.montageMs));
+          toPlainTimeString(getPlainDateTimeMsAtMontage(plan, entry.montageMs)),
+    "screen",
+  );
   const moment = dayText ? `${dayText} ${plainTimeText}` : plainTimeText;
   const label = entry.kind === "end" ? "Zum Ende springen" : `Zu ${moment} springen`;
   const dayHtml = dayText ? `<span class="line-day">${dayText}</span>` : "";
@@ -144,14 +150,14 @@ function formatEpisodeContentHtml({ plan }: SessionTranscript, { entry, shortLin
     .join("");
   const rangeHtml = shortLine
     ? `<span class="body tabular-digits" title="${escapeHtml(shortLine.details)}">${escapeHtml(shortLine.title)}</span>${formatShortLineDetailsHtml(shortLine)}`
-    : `<span class="body tabular-digits">${escapeHtml(entry.body)}</span>`;
+    : `<span class="body tabular-digits">${escapeHtml(toLineTextWithClockWord(entry, "screen"))}</span>`;
   return `<h2>${escapeHtml(entry.head)}</h2>${rangeHtml}<span class="where" title="Episode ${episodeNumber} von ${episodeCount}">${stripsHtml}</span>`;
 }
 
 /** Everything beside the margin at a line that is no episode head: title, speaker, text, context and images. */
 function formatLineContentHtml(input: SessionTranscriptEntriesInput, line: SessionTranscriptLine): string {
   const { entry, shortLine } = line;
-  const lineText = shortLine ? shortLine.body : entry.body;
+  const lineText = shortLine ? shortLine.body : toLineTextWithClockWord(entry, "screen");
   const speakerPrefix = entry.kind === "line" && entry.speaker ? `${entry.speaker}: ` : "";
   const hasSpeaker = speakerPrefix !== "" && lineText.startsWith(speakerPrefix);
   const text = hasSpeaker ? lineText.slice(speakerPrefix.length) : lineText;
@@ -168,7 +174,7 @@ function formatLineContentHtml(input: SessionTranscriptEntriesInput, line: Sessi
       {
         imageRefs: entry.images,
         stills: input.stills.get(entry) ?? [],
-        caption: `${entry.head} · Uhrzeit ${entry.kind === "diary" ? entry.plainTimeString.slice(0, 5) : entry.plainTimeString}`,
+        caption: `${entry.head} · ${toTextWithClockWord(entry.kind === "diary" ? getNotedAtPlainTimeString(entry) : entry.plainTimeString, "screen")}`,
         isScanOnly: /: nur Scan$|^nur Scan/.test(entry.body),
       },
       input.app?.imageRefsToLoad,
@@ -205,10 +211,10 @@ function formatInlineTimeHtml({ entry, shortLine }: SessionTranscriptLine): stri
     const notedText = entry.plainTimeString.replace(/^\S+ \(/, "").replace(/\)$/, "");
     return notedText === entry.plainTimeString
       ? ""
-      : `<span class="inline-plain-time tabular-digits"> · ${escapeHtml(notedText)}</span>`;
+      : `<span class="inline-plain-time tabular-digits"> · ${escapeHtml(toTextWithClockWord(notedText, "screen"))}</span>`;
   }
   return entry.kind === "card" && entry.plainTimeString
-    ? `<span class="inline-plain-time tabular-digits"> · ${escapeHtml(entry.plainTimeString)} · </span>`
+    ? `<span class="inline-plain-time tabular-digits"> · ${escapeHtml(toTextWithClockWord(entry.plainTimeString, "screen"))} · </span>`
     : "";
 }
 

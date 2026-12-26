@@ -34,6 +34,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import Database from "better-sqlite3";
 import { MIGRATIONS } from "./migrations.ts";
 import { createBugError } from "../errors.ts";
+import { findSaveFailure } from "./save-failure.ts";
 
 /** Schema version this version writes (stored in the file as `PRAGMA user_version`). */
 export const SCHEMA_VERSION = MIGRATIONS.length;
@@ -72,7 +73,7 @@ const KIND_OF_NAME = new Map<string, BackupKind>(
 /** Language of new backup folders and file names; following the project language is issue #301. */
 const NAME_LANGUAGE: BackupLanguage = "de";
 
-/** A found backup, as the UI lists it (`apps/desktop/src/renderer/Backups.tsx`). */
+/** A found backup, as the UI lists it (`apps/desktop/src/renderer/project/Backups.tsx`). */
 export interface BackupInfo {
   path: string;
   fileName: string;
@@ -86,7 +87,7 @@ export interface BackupInfo {
 const getProjectBaseName = (projectPath: string) => basename(projectPath).replace(/\.feldspur$/i, "");
 
 /** Possible backup folders of a project, the one in `NAME_LANGUAGE` first. */
-function getBackupDirs(projectPath: string): string[] {
+function getBackupFolders(projectPath: string): string[] {
   const order: BackupLanguage[] = [NAME_LANGUAGE, NAME_LANGUAGE === "de" ? "en" : "de"];
   return order.map((language) =>
     join(dirname(projectPath), `${getProjectBaseName(projectPath)}-${FOLDER_NAMES[language]}`),
@@ -97,9 +98,9 @@ function getBackupDirs(projectPath: string): string[] {
  * Folder for a project's backups: next to the project file. An existing folder is kept in its language; otherwise it
  * is named in `NAME_LANGUAGE`.
  */
-export function getBackupDir(projectPath: string): string {
-  const dirs = getBackupDirs(projectPath);
-  return dirs.find((dir) => existsSync(dir)) ?? dirs[0]!;
+export function getBackupFolder(projectPath: string): string {
+  const folders = getBackupFolders(projectPath);
+  return folders.find((folder) => existsSync(folder)) ?? folders[0]!;
 }
 
 const pad = (value: number, width = 2) => String(value).padStart(width, "0");
@@ -135,9 +136,9 @@ export function getBackupFileName(
 const NAME = /^_(\d{4})-(\d\d)-(\d\d)_(\d\d)-(\d\d)-(\d\d)(?:-(\d+))?_([A-Za-z-]+)\.feldspur$/;
 
 /** Files in a folder as `[folder, name]`; none if it does not exist. */
-function getFilesIn(dir: string): [string, string][] {
+function getFilesIn(folder: string): [string, string][] {
   try {
-    return readdirSync(dir).map((name) => [dir, name]);
+    return readdirSync(folder).map((name) => [folder, name]);
   } catch {
     return [];
   }
@@ -147,13 +148,13 @@ function getFilesIn(dir: string): [string, string][] {
 export function getBackups(projectPath: string): BackupInfo[] {
   const prefix = `${getProjectBaseName(projectPath)}_`;
   const out: (BackupInfo & { seq: number })[] = [];
-  for (const [dir, fileName] of getBackupDirs(projectPath).flatMap(getFilesIn)) {
+  for (const [folder, fileName] of getBackupFolders(projectPath).flatMap(getFilesIn)) {
     if (!fileName.startsWith(prefix)) continue;
     const match = NAME.exec(fileName.slice(prefix.length - 1));
     const kind = match && KIND_OF_NAME.get(match[8]!);
     if (!match || !kind) continue;
     const [, year, month, day, hour, minute, second, sequence] = match;
-    const path = join(dir, fileName);
+    const path = join(folder, fileName);
     let size = 0;
     try {
       size = statSync(path).size;
@@ -209,12 +210,12 @@ export function getNextBackupPath(
   kind: BackupKind,
   at: Temporal.PlainDateTime = Temporal.Now.plainDateTimeISO(),
 ): string {
-  const dir = getBackupDir(projectPath);
+  const folder = getBackupFolder(projectPath);
   const name = getBackupFileName(projectPath, kind, at);
-  let path = join(dir, name);
+  let path = join(folder, name);
   const suffix = KIND_NAMES[NAME_LANGUAGE][kind];
   for (let copyNumber = 2; existsSync(path); copyNumber++)
-    path = join(dir, name.replace(`_${suffix}.`, `-${copyNumber}_${suffix}.`));
+    path = join(folder, name.replace(`_${suffix}.`, `-${copyNumber}_${suffix}.`));
   return path;
 }
 
@@ -261,6 +262,8 @@ export const PROJECT_FILE_PROBLEMS = {
   notFeldspur: "not Feldspur",
   /** Locked by another program. */
   locked: "locked",
+  /** The file or its folder may only be read, but opening writes (a file from an older version is updated). */
+  readOnly: "read-only",
   /** SQLite refuses for another reason. */
   cannotOpen: "cannot open",
 } as const satisfies Record<string, string>;
@@ -363,6 +366,7 @@ export function checkProjectFile(path: string, options: { nativeBinding?: string
     const code = (error as { code?: string }).code ?? "";
     if (code === "SQLITE_NOTADB" || code === "SQLITE_CORRUPT") return fail("damaged", code);
     if (code === "SQLITE_BUSY" || code === "SQLITE_LOCKED") return fail("locked", code);
+    if (findSaveFailure(error) === "readOnly") return fail("readOnly", code);
     return fail("cannotOpen", (error as Error).message);
   } finally {
     db?.close();

@@ -9,6 +9,7 @@
  * (`apps/desktop/src/main/ipc/sync.ts`), which calls `refineAlignment`. Reading happens directly from the original
  * files (`readPeaks`, `packages/media/src/waveform.ts`), not from the stored envelope.
  */
+import { roundToDecimals } from "@feldspur/core/round";
 import { toMilliseconds } from "@feldspur/core/time";
 import { readPeaks } from "./waveform.ts";
 
@@ -96,8 +97,8 @@ export function findBestLag(dbA: Float32Array, dbB: Float32Array, maxLag: number
   const score = Math.max(0, scores[bestIndex]!);
   return {
     lag: bestIndex - maxLag,
-    score: Math.round(score * 1000) / 1000,
-    distinctness: secondScore > 0 ? Math.round((score / secondScore) * 100) / 100 : 99,
+    score: roundToDecimals(score, 3),
+    distinctness: secondScore > 0 ? roundToDecimals(score / secondScore, 2) : 99,
   };
 }
 

@@ -1,5 +1,5 @@
 /**
- * Pre-check of the export folder (`packages/media/src/write-check.ts`) with a locked file. A file of its own,
+ * Pre-check of the session's export folder (`packages/media/src/write-check.ts`) with a locked file. A file of its own,
  * because the mock of `node:fs/promises` applies to all tests of a file.
  */
 import { describe, expect, it, vi } from "vite-plus/test";

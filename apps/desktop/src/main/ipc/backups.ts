@@ -9,7 +9,7 @@ import { dialog, shell } from "electron";
 import {
   checkProjectFile,
   copyProjectFile,
-  getBackupDir,
+  getBackupFolder,
   getBackups,
   getNextBackupPath,
   type ProjectFileProblemValues,
@@ -19,7 +19,7 @@ import { getNowIso } from "@feldspur/core/time";
 import { IPC, type BackupCopyRequest, type ProjectInfo } from "../../shared/api.ts";
 import { log } from "@feldspur/media";
 import { getBackupCopyPath } from "../backup.ts";
-import { isExportRunning } from "../export.ts";
+import { isExportRunning } from "../export-run.ts";
 import {
   autoBackup,
   getBindingOptions,
@@ -74,10 +74,10 @@ async function askForCopyPath(suggestedPath: string): Promise<string | null> {
  */
 async function askForOtherBackupCopy(): Promise<BackupCopyRequest | null> {
   const projectPath = getBackedUpProjectPath();
-  const backupDir = projectPath ? getBackupDir(projectPath) : undefined;
+  const backupFolder = projectPath ? getBackupFolder(projectPath) : undefined;
   const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
     title: getNativeText("openBackupCopy"),
-    defaultPath: backupDir && existsSync(backupDir) ? backupDir : (projectPath ?? undefined),
+    defaultPath: backupFolder && existsSync(backupFolder) ? backupFolder : (projectPath ?? undefined),
     properties: ["openFile"],
     filters: getProjectFilesFilter(),
   });
@@ -155,10 +155,10 @@ export function registerBackupsIpc(): void {
     return copyRequest ? switchProject(() => openBackupCopy(copyRequest)) : null;
   });
   handle(IPC.showBackupFolder, async () => {
-    const backupDir = getBackupDir(requireStore().path);
-    mkdirSync(backupDir, { recursive: true });
+    const backupFolder = getBackupFolder(requireStore().path);
+    mkdirSync(backupFolder, { recursive: true });
     // `openPath` does not throw: it answers with the system's message, empty when the folder opened.
-    const systemMessage = await shell.openPath(backupDir);
-    if (systemMessage) throw E.backupFolderNotShown({ path: backupDir }, { detail: systemMessage });
+    const systemMessage = await shell.openPath(backupFolder);
+    if (systemMessage) throw E.backupFolderNotShown({ path: backupFolder }, { detail: systemMessage });
   });
 }

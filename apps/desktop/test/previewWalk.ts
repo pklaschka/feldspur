@@ -1,8 +1,8 @@
 /**
- * What the walks through the room “Vorschau” in the built app share (`preview*.e2e.ts`): the
- * app with a project of its own, real little files made by ffmpeg, a way to prepare a session over the app's bridge
- * where the preparing is not what is walked through, and reading from the frame of the embedded viewer: the state of
- * the viewer, the originals it plays, and how loud the sound is that leaves for the loudspeakers.
+ * What the walks through the rooms “Vorschau” and “Ausgabe” in the built app share (`preview*.e2e.ts`,
+ * `export.e2e.ts`): the app with a project of its own, real little files made by ffmpeg, a way to prepare a session
+ * over the app's bridge where the preparing is not what is walked through, and reading from the frame of the embedded
+ * viewer: the state of the viewer, the originals it plays, and how loud the sound is that leaves for the loudspeakers.
  */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
@@ -17,9 +17,9 @@ const FIELD_TIME_ZONE = "Europe/Berlin";
 /** The day of the files: the day the session is created, so collecting asks nothing about other days. */
 export const TODAY = Temporal.Now.plainDateISO(FIELD_TIME_ZONE).toString();
 
-const dir = mkdtempSync(join(tmpdir(), "feldspur-e2e-preview-"));
-const materialDir = join(dir, "Material");
-mkdirSync(materialDir);
+const folder = mkdtempSync(join(tmpdir(), "feldspur-e2e-preview-"));
+const materialFolder = join(folder, "Material");
+mkdirSync(materialFolder);
 const sandbox = process.env.CI || process.getuid?.() === 0 ? ["--no-sandbox"] : [];
 
 /** Errors in the console of the app's page and of its frames, in every run of the app so far. */
@@ -39,9 +39,16 @@ export interface RunningApp {
  */
 export async function launch(chromiumSwitches: string[] = []): Promise<RunningApp> {
   const app = await electron.launch({
-    args: [...chromiumSwitches, ".", join(dir, "Test.feldspur"), ...sandbox],
+    args: [...chromiumSwitches, ".", join(folder, "Test.feldspur"), ...sandbox],
     cwd: join(import.meta.dirname, ".."),
-    env: { ...process.env, FELDSPUR_USER_DATA: join(dir, "Benutzerordner"), LANG: "de_DE.UTF-8", LANGUAGE: "de" },
+    // The app gives a new session the computer's day: with the files' time zone it is `TODAY` at every hour.
+    env: {
+      ...process.env,
+      TZ: FIELD_TIME_ZONE,
+      FELDSPUR_USER_DATA: join(folder, "Benutzerordner"),
+      LANG: "de_DE.UTF-8",
+      LANGUAGE: "de",
+    },
   });
   await app.context().addInitScript(listenBeforeLoudspeakers);
   const page = await app.firstWindow();
@@ -52,7 +59,7 @@ export async function launch(chromiumSwitches: string[] = []): Promise<RunningAp
 }
 
 /** Removes the walk's files; call it once, after the last run of the app has ended. */
-export const removeFiles = () => rmSync(dir, { recursive: true, force: true });
+export const removeFiles = () => rmSync(folder, { recursive: true, force: true });
 
 // ───── Files ─────
 
@@ -92,7 +99,7 @@ export interface GeneratedRecording {
  */
 export function createRecording(recording: GeneratedRecording): string {
   const { fileName, durationSeconds, toneHz, attenuationDb = 0 } = recording;
-  const path = join(materialDir, fileName);
+  const path = join(materialFolder, fileName);
   const isVideo = /\.mp4$/i.test(fileName);
   const startEpochSeconds = toEpochSeconds(
     `${recording.startPlainDateString ?? TODAY}T${recording.startPlainTimeString}`,
@@ -124,7 +131,7 @@ let pictureCount = 0;
  * (“10:00:30”) the file date says when it was taken.
  */
 export function createPicture(fileName: string, takenPlainTimeString?: string): string {
-  const path = join(materialDir, fileName);
+  const path = join(materialFolder, fileName);
   runFFmpeg([
     "-f",
     "lavfi",
@@ -143,7 +150,7 @@ export function createPicture(fileName: string, takenPlainTimeString?: string): 
 
 /** Makes a PDF with as many pages as there are texts, one large line of text on each: a scanned diary. */
 export function createPDF(fileName: string, scanPageTexts: string[]): string {
-  const path = join(materialDir, fileName);
+  const path = join(materialFolder, fileName);
   const kids = scanPageTexts.map((_, scanPageIndex) => `${4 + scanPageIndex * 2} 0 R`).join(" ");
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",

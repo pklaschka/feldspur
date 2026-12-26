@@ -6,23 +6,29 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { formatFileStamp, getBackupDir, getBackups, getComputerClockPlainDateTime, ProjectStore } from "@feldspur/core";
+import {
+  formatFileStamp,
+  getBackupFolder,
+  getBackups,
+  getComputerClockPlainDateTime,
+  ProjectStore,
+} from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { AUTO_BACKUP_INTERVAL_DURATION_MS, AutoBackup, getBackupCopyPath } from "../src/main/backup.ts";
 
-let dir: string;
+let folder: string;
 let store: ProjectStore;
 let now: number;
 let auto: AutoBackup;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "feldspur-auto-"));
-  store = ProjectStore.create(join(dir, "t.feldspur"), { name: "Test" });
+  folder = mkdtempSync(join(tmpdir(), "feldspur-auto-"));
+  store = ProjectStore.create(join(folder, "t.feldspur"), { name: "Test" });
   now = new Date(2026, 10, 18, 9, 0, 0).getTime();
   auto = new AutoBackup(() => now);
 });
 afterEach(() => {
   store.close();
-  rmSync(dir, { recursive: true, force: true });
+  rmSync(folder, { recursive: true, force: true });
 });
 
 const addSession = (title: string) => store.addSession({ title, date: "2026-09-14", place: "", extra: {} });
@@ -100,7 +106,7 @@ describe("Automatic backup", () => {
 
   it("reports a failed backup without disturbing the work", () => {
     // Given: the backup folder cannot be created
-    writeFileSync(getBackupDir(store.path), "not a folder");
+    writeFileSync(getBackupFolder(store.path), "not a folder");
     addSession("A");
     auto.attach(store, { fresh: false });
     // Then: the app reports the error, and work continues
@@ -117,13 +123,13 @@ describe("the list of backups", () => {
     const stamp = formatFileStamp(
       getComputerClockPlainDateTime(Temporal.Instant.from(backup!.createdAt).epochMilliseconds),
     );
-    writeFileSync(join(dir, `t (Stand ${stamp}).feldspur`), "");
+    writeFileSync(join(folder, `t (Stand ${stamp}).feldspur`), "");
     // When
     const listed = auto.getOverview()!.backups;
     // Then
-    expect(listed.map((entry) => entry.copyPath)).toEqual([join(dir, `t (Stand ${stamp}) 2.feldspur`)]);
-    expect(getBackupCopyPath(null, join(dir, "t-Sicherungen", `t_${stamp}_automatisch.feldspur`), 0)).toMatch(
-      new RegExp(`^${dir.replaceAll("\\", "\\\\")}[\\\\/]t \\(Stand [^)]+\\)\\.feldspur$`),
+    expect(listed.map((entry) => entry.copyPath)).toEqual([join(folder, `t (Stand ${stamp}) 2.feldspur`)]);
+    expect(getBackupCopyPath(null, join(folder, "t-Sicherungen", `t_${stamp}_automatisch.feldspur`), 0)).toMatch(
+      new RegExp(`^${folder.replaceAll("\\", "\\\\")}[\\\\/]t \\(Stand [^)]+\\)\\.feldspur$`),
     );
   });
 });

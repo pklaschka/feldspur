@@ -72,7 +72,7 @@ function getSummary(diaryEntry: DiaryEntryView, marginNoteTargetLabel: string | 
   if (!lookbackRange) {
     return (
       <Trans comment="After the label of a diary entry in the list of a scan page; {notedAt} is the time of day at which it was noted">
-        notiert {notedAt}
+        notiert <time dateTime={notedAt}>{notedAt}</time>
       </Trans>
     );
   }
@@ -80,7 +80,8 @@ function getSummary(diaryEntry: DiaryEntryView, marginNoteTargetLabel: string | 
   const lookbackEnd = toPlainTimeString(lookbackRange.endPlainDateTimeMs, { smallestUnit: "minute" });
   return (
     <Trans comment="After the label of a diary entry in the list of a scan page; {notedAt} is the time of day at which it was noted, {lookbackStart} and {lookbackEnd} the stretch of time it is about">
-      notiert {notedAt} · bezieht sich auf {lookbackStart} – {lookbackEnd}
+      notiert <time dateTime={notedAt}>{notedAt}</time> · bezieht sich auf{" "}
+      <time dateTime={lookbackStart}>{lookbackStart}</time> – <time dateTime={lookbackEnd}>{lookbackEnd}</time>
     </Trans>
   );
 }

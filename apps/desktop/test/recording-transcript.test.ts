@@ -18,17 +18,17 @@ import {
 } from "../src/shared/api.ts";
 import { fakeWebContents } from "./fake-webcontents.ts";
 
-const dir = mkdtempSync(join(tmpdir(), "feldspur-transcript-"));
+const folder = mkdtempSync(join(tmpdir(), "feldspur-transcript-"));
 const electron = vi.hoisted(() => ({
   handlers: new Map<string, (...args: unknown[]) => unknown>(),
   dialogResult: { canceled: true, filePaths: [] as string[] },
 }));
 vi.mock("electron", () => ({
   app: {
-    getPath: () => dir,
+    getPath: () => folder,
     getVersion: () => "0.0.0",
     isPackaged: false,
-    getAppPath: () => dir,
+    getAppPath: () => folder,
     addRecentDocument: () => {},
   },
   ipcMain: {
@@ -78,7 +78,7 @@ let photoId = "";
 let srtPath = "";
 beforeEach(() => {
   closeStore();
-  openStore(join(dir, `Projekt-${++projectCount}.feldspur`), { create: true });
+  openStore(join(folder, `Projekt-${++projectCount}.feldspur`), { create: true });
   const store = requireStore();
   const sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} }).id;
   const deviceId = store.addDevice({ sessionId, label: "Rekorder", isReference: true }).id;
@@ -91,14 +91,14 @@ beforeEach(() => {
     durationMs: 60_000,
   }).id;
   photoId = store.addSource({ ...base, kind: "photo", fileName: "F.jpg", sha256: "2".repeat(64), durationMs: null }).id;
-  srtPath = join(dir, "REC_whisper.srt");
+  srtPath = join(folder, "REC_whisper.srt");
   writeFileSync(srtPath, SRT);
   electron.dialogResult = { canceled: true, filePaths: [] };
 });
 
 afterAll(() => {
   closeStore();
-  rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
 /** Adds a line through the call, as the input row does; returns its id. */
@@ -271,10 +271,10 @@ describe("importing a transcript", () => {
   it("names a file that is gone or a folder", async () => {
     const input = { mode: "append", speaker: "" } as const;
     await expectLoggedError("main/recording-transcript.fileUnreadable", () =>
-      call(IPC.importRecordingTranscript, recordingId, { ...input, path: join(dir, "fehlt.srt") }),
+      call(IPC.importRecordingTranscript, recordingId, { ...input, path: join(folder, "fehlt.srt") }),
     );
     await expectLoggedError("main/recording-transcript.fileUnreadable", () =>
-      call(IPC.previewRecordingTranscriptImport, recordingId, dir),
+      call(IPC.previewRecordingTranscriptImport, recordingId, folder),
     );
   });
 
@@ -289,7 +289,7 @@ describe("importing a transcript", () => {
     await addTranscriptLine(8_000, "I", "Wie breit?");
     const rowCount = 33_000;
     const rows = Array.from({ length: rowCount }, (_, rowIndex) => `${rowIndex}\t${rowIndex + 1}\tJa.`);
-    const tsvPath = join(dir, "lang.tsv");
+    const tsvPath = join(folder, "lang.tsv");
     writeFileSync(tsvPath, rows.join("\n"));
 
     // When: it replaces the line, and all lines are marked as read

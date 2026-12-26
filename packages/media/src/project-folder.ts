@@ -1,21 +1,23 @@
 /**
  * Project folder (issue #209, stage 7 of the overall concept #202): “Alle Einsätze ausgeben…” (export all sessions) in
  * the overview writes the
- * chosen sessions into a shared folder, one subfolder per session, as the “Ausgeben” (export) step writes it.
+ * chosen sessions into a shared folder, one subfolder per session, as the export of a session writes it.
  * Above them lies a LIESMICH (readme) with the tables across all sessions, the field calendar and the list of folders
  * with their
  * montage IDs. That way the table in the paper and the folder in the archive count the same thing.
  *
  * Only the text of the LIESMICH is produced here, without file access. The main process writes and checks the sessions
  * (`apps/desktop/src/main/project-export.ts`); the metadata of the project folder is built by
- * `createProjectRoCrateJson` (`ro-crate.ts`) from the same data object (`ProjectFolder`).
+ * `createProjectRoCrateJson` (`ro-crate-project.ts`) from the same data object (`ProjectFolder`).
  *
  * The LIESMICH describes exactly the folders it names, as of their export. Citing still happens from the folder
  * of a session with its montage ID; the project folder carries none of its own.
  */
 import type { DatasetInfo } from "@feldspur/core/model";
-import { cleanDataset, DATASET_FIELDS, README_NAME, RO_CRATE_NAME } from "./dataset.ts";
+import { MONTAGE_MODES, type MontageMode } from "@feldspur/core/montage";
+import { cleanDataset, getEnteredDatasetFields, README_NAME, RO_CRATE_NAME } from "./dataset.ts";
 import { createFieldCalendarSvg, type CalendarMark } from "./field-calendar.ts";
+import type { MontageFormat } from "./layout.ts";
 import {
   formatGermanDate,
   getMaterialTable,
@@ -23,7 +25,9 @@ import {
   getOutputTable,
   type MethodsNumbers,
 } from "./methods-table.ts";
-import { README_CSS, formatTableHtml } from "./readme.ts";
+import { MONTAGE_MODE_EXPLANATIONS } from "./montage-mode-explanation.ts";
+import { formatPresentPersonNames } from "./present-persons.ts";
+import { F4_IMPORT_TEXT, README_CSS, formatTableHtml } from "./readme.ts";
 import { escapeHtml } from "./xml.ts";
 
 /** Marker in the head of a project folder's LIESMICH: by it Feldspur recognizes its folder again. */
@@ -42,6 +46,10 @@ export interface ProjectFolderSession {
   exportedAt: string;
   /** Files in the subfolder, relative to it. */
   files: string[];
+  /** Size and time of these files as the export left them (`getFileStampText`), by name; the metadata names the size. */
+  fileStamps: Readonly<Record<string, string>>;
+  /** Format the montage video was exported in. */
+  montageFormat: MontageFormat;
 }
 
 /** The shared description of a project folder: the one data object for LIESMICH and metadata. */
@@ -93,8 +101,12 @@ function formatExportTime(iso: string): string {
 /** Address of a file in the subfolder, for a link within the project folder. */
 const toFolderFileHref = (folder: string, file: string) => `${encodeURIComponent(folder)}/${encodeURIComponent(file)}`;
 
-/** The list of session folders as a table: session, folder, montage ID, time of export. */
+/**
+ * The list of session folders as a table: session, folder, who was present (only if someone is entered in any
+ * session), montage ID, time of export.
+ */
 function formatFolderTableHtml(sessions: readonly ProjectFolderSession[]): string {
+  const hasPresentPersons = sessions.some((session) => session.numbers.presentPersons.length > 0);
   const rows = sessions.map((session) => {
     const numbers = session.numbers;
     const name = session.files.includes(README_NAME)
@@ -103,6 +115,7 @@ function formatFolderTableHtml(sessions: readonly ProjectFolderSession[]): strin
     return (
       `<tr><td>${esc(formatGermanDate(numbers.date))} ${esc(numbers.title)}${session.place ? `<br><span class="sub">${esc(session.place)}</span>` : ""}</td>` +
       `<td>${name}</td>` +
+      (hasPresentPersons ? `<td>${esc(formatPresentPersonNames(numbers.presentPersons)) || "–"}</td>` : "") +
       `<td class="nw"><span class="id">${esc(numbers.output.montageId)}</span></td>` +
       `<td class="nw">${esc(formatExportTime(session.exportedAt))}</td></tr>`
     );
@@ -110,9 +123,18 @@ function formatFolderTableHtml(sessions: readonly ProjectFolderSession[]): strin
   return (
     `<p class="cap" id="ordner">Einsätze in diesem Ordner</p>` +
     `<div class="scroll"><table aria-labelledby="ordner">` +
-    `<thead><tr><th scope="col">Einsatz</th><th scope="col">Ordner</th><th scope="col">Montage-ID</th><th scope="col">Ausgegeben am</th></tr></thead>` +
+    `<thead><tr><th scope="col">Einsatz</th><th scope="col">Ordner</th>${hasPresentPersons ? '<th scope="col">Forschende im Feld</th>' : ""}<th scope="col">Montage-ID</th><th scope="col">Ausgegeben am</th></tr></thead>` +
     `<tbody>${rows.join("")}</tbody></table></div>`
   );
+}
+
+/** What the kinds of montage in the tables mean (“Echtzeit”, “Episoden”), one sentence for each that occurs. */
+function formatMontageModesText(numbers: readonly MethodsNumbers[]): string {
+  const usedLabels = new Set(numbers.map(({ output }) => output.montageModeLabel));
+  return (Object.keys(MONTAGE_MODES) as MontageMode[])
+    .filter((montageMode) => usedLabels.has(MONTAGE_MODES[montageMode]))
+    .map((montageMode) => ` „${MONTAGE_MODES[montageMode]}“ heißt: ${MONTAGE_MODE_EXPLANATIONS[montageMode]}.`)
+    .join("");
 }
 
 /** Note on the one copy of the project file next to the session folders; empty without a copy. */
@@ -126,8 +148,7 @@ function formatProjectFileHtml(folder: ProjectFolder): string {
  * metadata it is left out.
  */
 function formatDatasetHtml(folder: ProjectFolder): string {
-  const dataset = cleanDataset(folder.dataset);
-  const entered = DATASET_FIELDS.flatMap(({ key, label }) => (dataset[key] ? [[label, dataset[key]] as const] : []));
+  const entered = getEnteredDatasetFields(folder.dataset);
   if (!entered.length && !folder.roCrate) return "";
   const formatMultilineHtml = (text: string) => esc(text).replace(/\r?\n/g, "<br>");
   const list = entered.length
@@ -182,6 +203,7 @@ ${PROJECT_README_MARK} content="${sessions.length}">
 ${formatDatasetHtml(folder)}
 <h2>Was in diesem Ordner liegt</h2>
 <p>Je Einsatz ein Ordner. Jeder ist für sich vollständig: Er enthält das Einsatztranskript, das Begleitprotokoll und, je nach Auswahl, Montagevideo, Viewer und eine eigene LIESMICH.</p>
+<p>${F4_IMPORT_TEXT}</p>
 ${formatFolderTableHtml(sessions)}
 ${formatProjectFileHtml(folder)}${others}
 <h2>Feldkalender</h2>
@@ -190,7 +212,7 @@ ${formatProjectFileHtml(folder)}${others}
 ${calendar}</div>
 
 <h2>Wie die Teile zusammengehören</h2>
-<p>Jeder Einsatz hat eine eigene Zeitachse und eine eigene Montage-ID. Sie hält die Fassung dieses einen Einsatzes fest, also Zeitmarken und Wortlaut. Der Projektordner fasst die Einsätze nur zusammen und trägt keine eigene ID.</p>
+<p>Jeder Einsatz hat eine eigene Zeitachse und eine eigene Montage-ID. Sie hält die Fassung dieses einen Einsatzes fest, also Zeitmarken und Wortlaut. Dieser Ordner fasst die Einsätze nur zusammen und trägt keine eigene ID.${formatMontageModesText(numbers)}</p>
 <p>Zitiert wird deshalb aus dem Ordner eines Einsatzes: Einsatz, Datum, Uhrzeit, Zeitmarke und seine Montage-ID. Ob ein Einsatzordner noch unverändert ist, zeigt dort die Prüfsummenliste, falls sie mit ausgegeben wurde.</p>
 
 <h2>Für den Methodenteil</h2>

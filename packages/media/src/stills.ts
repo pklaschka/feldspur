@@ -2,7 +2,7 @@
  * Stills for session transcript and montage: photos scaled down, diary frames cut out.
  * Runs via ffmpeg, the originals stay untouched.
  *
- * Context: “Ausgeben” (export) step. Called by `getStill` in `packages/media/src/export.ts` for the images in the
+ * Context: export of a session. Called by `getStill` in `export-stills.ts` for the images in the
  * session transcript. For formats ffmpeg cannot handle (PDF), `getStill` asks the UI for an
  * image instead.
  */
@@ -55,9 +55,9 @@ export function getJpegSize(buffer: Buffer): { width: number; height: number } |
 export async function renderStill(
   source: Source,
   ref: ImageRef,
-  outDir: string,
-  /** `name`: file name without extension in `outDir` (the export's working folder). */
-  options: { maxWidth?: number; name: string; signal?: AbortSignal },
+  outFolder: string,
+  /** `name`: file name without extension in `outFolder` (the export's working folder). */
+  options: { maxWidth?: number; name: string; abortSignal?: AbortSignal },
 ): Promise<Still | null> {
   if (!canRenderStill(source)) return null;
   const maxW = options.maxWidth ?? 1000;
@@ -72,7 +72,7 @@ export async function renderStill(
   }
   // Never enlarge; even dimensions for later video use.
   filters.push(`scale='min(${maxW},iw)':-2`);
-  const out = join(outDir, `${options.name}.jpg`);
+  const out = join(outFolder, `${options.name}.jpg`);
   await runTool(
     "ffmpeg",
     [
@@ -90,7 +90,7 @@ export async function renderStill(
       "3",
       out,
     ],
-    { signal: options.signal, timeoutMs: STILL_TIMEOUT_MS },
+    { abortSignal: options.abortSignal, timeoutMs: STILL_TIMEOUT_MS },
   );
   const data = await readFile(out);
   const size = getJpegSize(data);

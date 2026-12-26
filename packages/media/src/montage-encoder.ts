@@ -2,7 +2,9 @@
  * Which H.264 encoder the montage video (`montage-video.ts`) is made with: the candidates per system, and the search
  * for the first one that works on this computer.
  */
+import { roundToMultiple } from "@feldspur/core/round";
 import { DEFAULT_FORMAT, type MontageFormat, getWidthFor } from "./layout.ts";
+import { type MontageQuality } from "@feldspur/core/montage";
 import { PROBE_TIMEOUT_MS, runTool } from "./process.ts";
 import { getPictureScale } from "./montage-size.ts";
 import { log } from "./log.ts";
@@ -14,11 +16,60 @@ import { log } from "./log.ts";
  */
 const MAX_VIDEO_KBPS = 8000;
 
+/** What a quality level asks of each encoder. */
+interface EncoderQuality {
+  /** libx264 `-crf`: lower is better. */
+  crf: string;
+  /** VideoToolbox `-q:v`: higher is better. */
+  videoToolboxQuality: string;
+  /** Media Foundation `-quality`: higher is better. */
+  mediaFoundationQuality: string;
+  /** Share of `MAX_VIDEO_KBPS` for encoders that need an upper limit. */
+  maxKbpsFactor: number;
+  /** OpenH264 `-qmin`: lower is better. */
+  openH264MinQuantizer: string;
+  /** MPEG-4 `-q:v`: lower is better. */
+  mpeg4Quantizer: string;
+}
+
+/**
+ * The quality levels of the montage video per encoder. The balanced one is measured for all of them on calm, medium and
+ * very busy images (issue #252). The other two are measured with libx264 and OpenH264; for VideoToolbox and Media
+ * Foundation they are starting values that nobody has compared on such a computer yet.
+ */
+const ENCODER_QUALITIES = {
+  small: {
+    crf: "28",
+    videoToolboxQuality: "45",
+    mediaFoundationQuality: "30",
+    maxKbpsFactor: 0.5,
+    openH264MinQuantizer: "30",
+    mpeg4Quantizer: "6",
+  },
+  balanced: {
+    crf: "23",
+    videoToolboxQuality: "55",
+    mediaFoundationQuality: "40",
+    maxKbpsFactor: 1,
+    openH264MinQuantizer: "26",
+    mpeg4Quantizer: "4",
+  },
+  high: {
+    crf: "19",
+    videoToolboxQuality: "65",
+    mediaFoundationQuality: "50",
+    maxKbpsFactor: 1.6,
+    openH264MinQuantizer: "22",
+    mpeg4Quantizer: "3",
+  },
+} as const satisfies Record<MontageQuality, EncoderQuality>;
+
 /**
  * Upper limit of the image bit rate in format `format`, rounded to 100 kbit/s; `MAX_VIDEO_KBPS` in the default format.
  */
 function getMaxVideoKbps(format: MontageFormat): number {
-  return Math.round((MAX_VIDEO_KBPS * getPictureScale(format)) / 100) * 100;
+  const { maxKbpsFactor } = ENCODER_QUALITIES[format.quality];
+  return roundToMultiple(MAX_VIDEO_KBPS * maxKbpsFactor * getPictureScale(format), 100);
 }
 
 /**
@@ -33,19 +84,20 @@ function getMaxVideoKbps(format: MontageFormat): number {
  * - OpenH264 (Linux): knows no fixed quality; `-qmin` keeps it from exhausting the bit rate on calm images, the bit
  *   rate caps busy images.
  *
- * The levels are aligned with libx264 at CRF 23 (measured on calm, medium and very busy images, see issue #252):
- * similar quality at similar size. The encoders' computing time does not change because of it.
+ * How much quality they aim for is the format's quality level (`ENCODER_QUALITIES`). The values of the balanced level
+ * are aligned with libx264 at CRF 23: similar quality at similar size.
  */
 function getEncoderCandidates(format: MontageFormat): (readonly [codec: string, ...args: string[]])[] {
   const max = `${getMaxVideoKbps(format)}k`;
+  const encoderQuality = ENCODER_QUALITIES[format.quality];
   return [
-    ["libx264", "-preset", "veryfast", "-crf", "23"],
-    ["h264_videotoolbox", "-q:v", "55"],
+    ["libx264", "-preset", "veryfast", "-crf", encoderQuality.crf],
+    ["h264_videotoolbox", "-q:v", encoderQuality.videoToolboxQuality],
     ["h264_videotoolbox", "-b:v", max],
-    ["h264_mf", "-rate_control", "quality", "-quality", "40"],
+    ["h264_mf", "-rate_control", "quality", "-quality", encoderQuality.mediaFoundationQuality],
     ["h264_mf", "-b:v", max],
-    ["libopenh264", "-b:v", max, "-qmin", "26"],
-    ["mpeg4", "-q:v", "4"],
+    ["libopenh264", "-b:v", max, "-qmin", encoderQuality.openH264MinQuantizer],
+    ["mpeg4", "-q:v", encoderQuality.mpeg4Quantizer],
   ];
 }
 
@@ -89,16 +141,19 @@ export async function pickEncoder(
   for (const enc of known) if (await works(enc, format)) return enc;
   // Nothing succeeds (e.g. an ffmpeg that does not run at all): stay with H.264 at a bit rate that every encoder
   // accepts, instead of falling back to MPEG-4. The segment then reports the actual error.
-  return known.find((enc) => enc.includes("-b:v")) ?? known.at(-1) ?? ["-c:v", "mpeg4", "-q:v", "4"];
+  return (
+    known.find((enc) => enc.includes("-b:v")) ??
+    known.at(-1) ?? ["-c:v", "mpeg4", "-q:v", ENCODER_QUALITIES[format.quality].mpeg4Quantizer]
+  );
 }
 
 const encoderCache = new Map<string, Promise<string[]>>();
 /**
  * Encoder arguments for the image in format `format`, determined once per program run and format: a hardware encoder
- * can reject one size that it accepts in another, and the upper bit rate limit depends on the format.
+ * can reject one size that it accepts in another, and the quality and the upper bit rate limit depend on the format.
  */
 export function findVideoEncoder(format: MontageFormat = DEFAULT_FORMAT): Promise<string[]> {
-  const key = `${format.height}p${format.fps}`;
+  const key = `${format.height}p${format.fps}-${format.quality}`;
   let got = encoderCache.get(key);
   if (!got) {
     got = runTool("ffmpeg", ["-hide_banner", "-encoders"], { timeoutMs: PROBE_TIMEOUT_MS })

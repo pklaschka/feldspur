@@ -54,15 +54,18 @@
   }
 
   .trackLane {
-    position: relative;
+    display: flex;
+    flex-direction: column;
   }
 
-  .pending {
-    align-content: center;
-    block-size: 100%;
-    padding-inline: var(--space-3);
-    color: var(--muted);
-    font-size: var(--text-label);
+  /*
+   * One line for the episodes; what is still to measure stands in a second one below. Gaps, episodes and marks are all
+   * placed by their fraction of this line, so nothing between it and them may be positioned (the list of episodes is not).
+   */
+  .episodes {
+    position: relative;
+    flex: none;
+    block-size: var(--row-height);
   }
 
   /* The time between two episodes: nothing was recorded here. */

@@ -63,7 +63,7 @@ export interface ButtonProps extends ComponentProps<"button"> {
 
 /** A button with text. `type="button"` unless stated otherwise, so it never submits a form by accident. */
 export function Button(props: ButtonProps) {
-  const { variant = "default", size = "md", icon, iconEnd, pressed, tooltip, className, children, ...rest } = props;
+  const { variant, size, icon, iconEnd, pressed, tooltip, className, children, ...rest } = props;
   const tooltipId = useId();
   return (
     <>
@@ -72,7 +72,7 @@ export function Button(props: ButtonProps) {
         aria-pressed={pressed}
         {...(tooltip ? getTooltipProps(tooltipId, true) : undefined)}
         {...rest}
-        className={cx(styles.button, VARIANTS[variant], SIZES[size], className)}
+        className={cx(styles.button, VARIANTS[variant ?? "default"], SIZES[size ?? "md"], className)}
       >
         {icon && <Icon name={icon} />}
         {children}
@@ -108,7 +108,7 @@ export interface IconButtonProps extends Omit<ComponentProps<"button">, "childre
 
 /** A square button with only an icon; its name appears as a tooltip. */
 export function IconButton(props: IconButtonProps) {
-  const { icon, label, keys, detail, variant = "ghost", size = "md", pressed, popup, className, ...rest } = props;
+  const { icon, label, keys, detail, variant, size, pressed, popup, className, ...rest } = props;
   const tooltipId = useId();
   return (
     <>
@@ -120,7 +120,7 @@ export function IconButton(props: IconButtonProps) {
         // The tooltip itself stays hidden from screen readers (it repeats the name); the detail is said here.
         {...(detail ? { "aria-description": detail } : undefined)}
         {...rest}
-        className={cx(styles.button, VARIANTS[variant], SIZES[size], styles.square, className)}
+        className={cx(styles.button, VARIANTS[variant ?? "ghost"], SIZES[size ?? "md"], styles.square, className)}
       >
         <Icon name={icon} />
       </button>

@@ -1,5 +1,5 @@
 /**
- * The field “Dabei waren” in a session's details: the researchers of the project who were present at the session, as
+ * The field “Forschende im Feld” in a session's details: the researchers of the project who were present at the session, as
  * chips with their short label (“TA · Testperson A”), and “Person hinzufügen”, a menu with the researchers not yet
  * noted. Every change is saved at once as one step of the history; the list belongs to the researchers
  * (`ResearcherView.presentSessionIds`), so “Forschende” and the session see the same.
@@ -12,7 +12,7 @@ import { useResearchers } from "./useResearchers.ts";
 import styles from "./PresentResearchers.module.css";
 
 /**
- * The field “Dabei waren” for one session: who of the project's researchers was present, each with a button that takes
+ * The field “Forschende im Feld” for one session: who of the project's researchers was present, each with a button that takes
  * them off, and the menu “Person hinzufügen” with the others. Reads and changes the researchers itself; every change
  * is one undo step.
  *
@@ -20,7 +20,8 @@ import styles from "./PresentResearchers.module.css";
  */
 export function PresentResearchers(props: { sessionId: string }) {
   const { t } = useLingui();
-  const { researchers = [], presenceMutation } = useResearchers();
+  const { researchers: readResearchers, presenceMutation } = useResearchers();
+  const researchers = readResearchers ?? [];
   const presentResearchers = researchers.filter((researcher) => researcher.presentSessionIds.includes(props.sessionId));
   const absentResearchers = researchers.filter((researcher) => !researcher.presentSessionIds.includes(props.sessionId));
   const setPresence = (researcherId: string, isPresent: boolean) =>
@@ -30,7 +31,7 @@ export function PresentResearchers(props: { sessionId: string }) {
       layout="row"
       label={t({
         comment: "Session details: label of the researchers who were present at the session",
-        message: "Dabei waren",
+        message: "Forschende im Feld",
       })}
     >
       <div className={styles.presentResearchers}>

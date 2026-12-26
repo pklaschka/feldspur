@@ -8,6 +8,7 @@
  */
 import { readFile } from "node:fs/promises";
 import exifr from "exifr";
+import type { Source } from "@feldspur/core";
 import { PROBE_TIMEOUT_MS, runTool } from "./process.ts";
 
 /** What ffprobe says about an audio or video file. */
@@ -48,12 +49,12 @@ export function parseFrameRate(text: string | undefined): { num: number; den: nu
 }
 
 /** Starts ffprobe for a file. Throws a `ToolError` if the file is not readable or not media. */
-export async function probeMedia(path: string, options: { signal?: AbortSignal } = {}): Promise<MediaProbe> {
+export async function probeMedia(path: string, options: { abortSignal?: AbortSignal } = {}): Promise<MediaProbe> {
   const stdout = await runTool(
     "ffprobe",
     ["-v", "error", "-print_format", "json", "-show_format", "-show_streams", path],
     {
-      signal: options.signal,
+      abortSignal: options.abortSignal,
       timeoutMs: PROBE_TIMEOUT_MS,
     },
   );
@@ -77,6 +78,15 @@ export async function probeMedia(path: string, options: { signal?: AbortSignal }
     ...(frameRate ? { frameRate } : {}),
     ...(video?.codec_name ? { videoCodec: video.codec_name } : {}),
   };
+}
+
+/**
+ * Whether a file is an audio or video recording whose sound can be measured. A video that ffprobe found to have no audio
+ * track when it was collected (`inspectFile`) is not: decoding its sound would only fail, each time anew.
+ */
+export function isRecordingWithSound({ kind: sourceKind, metadata }: Pick<Source, "kind" | "metadata">): boolean {
+  const mediaProbe = metadata.media as Partial<MediaProbe> | undefined;
+  return sourceKind === "audio" || (sourceKind === "video" && mediaProbe?.hasAudio !== false);
 }
 
 /** EXIF details of an image, unchanged as text; interpretation (time zone, time evidence) happens when collecting. */

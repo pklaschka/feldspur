@@ -105,7 +105,7 @@ function BackupCopyForm(props: {
     <>
       <h2 id={props.headingId} className={styles.heading}>
         <Trans comment="Backups: heading of the sheet that opens a backup as a copy; {backupDateTime}: date and time of the backup">
-          Sicherung vom {backupDateTime} öffnen
+          Sicherung vom <time dateTime={props.backup.createdAt}>{backupDateTime}</time> öffnen
         </Trans>
       </h2>
       <p className={styles.copyExplanation}>

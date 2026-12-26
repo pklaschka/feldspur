@@ -4,6 +4,7 @@
  * says where the moved files lay before (`SessionView.placementsBeforeChange`), so the message says what happened
  * and not what was expected. Pure functions; the catalog is passed in.
  */
+import { roundToMultiple } from "@feldspur/core/round";
 import type { I18n } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
@@ -93,8 +94,7 @@ function findMovedFiles(deviceId: string, sessionView: SessionView): MovedFiles 
 function formatMovedFilesSentence({ files, placementChangeDurationMs }: MovedFiles, i18n: I18n): string {
   // `formatDurationWithDaysAndUnit` writes whole seconds: a shift below half a second shows as “0:00” and is not worth
   // a sentence.
-  const roundedPlacementChangeDurationMs =
-    Math.round(Math.abs(placementChangeDurationMs) / SECOND_DURATION_MS) * SECOND_DURATION_MS;
+  const roundedPlacementChangeDurationMs = roundToMultiple(Math.abs(placementChangeDurationMs), SECOND_DURATION_MS);
   if (files.length === 0 || roundedPlacementChangeDurationMs === 0) return "";
   const kindCounts = KINDS.map((kind) => ({ kind, count: files.filter((source) => source.kind === kind).length }))
     .filter(({ count }) => count > 0)

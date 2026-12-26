@@ -12,22 +12,22 @@ import { applyImport, scanPaths } from "../src/import.ts";
 import { hasFFmpeg, makeSyncDay } from "./fixtures.ts";
 
 describe.skipIf(!hasFFmpeg())("Alignment and episodes on a generated field day", () => {
-  let dir: string;
+  let folder: string;
   let store: ProjectStore;
   let sessionId: string;
   const findSource = (fileName: string) => store.listSources(sessionId).find((source) => source.fileName === fileName)!;
 
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-sync-"));
-    makeSyncDay(dir);
+    folder = mkdtempSync(join(tmpdir(), "feldspur-sync-"));
+    makeSyncDay(folder);
     store = ProjectStore.open(":memory:");
     sessionId = store.addSession({ title: "Sync", date: "2026-09-14" }).id;
-    applyImport(store, sessionId, await scanPaths([dir]));
+    applyImport(store, sessionId, await scanPaths([folder]));
     store.setReferenceDevice(findSource("ZOOM0001.m4a").deviceId!);
   });
   afterAll(() => {
     store?.close();
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(folder, { recursive: true, force: true });
   });
 
   it("proposes the clap for both clips, with camera +2:47", async () => {
@@ -100,16 +100,16 @@ describe.skipIf(!hasFFmpeg())("Alignment and episodes on a generated field day",
 });
 
 describe.skipIf(!hasFFmpeg())("Alignment with a badly wrong clock", () => {
-  let dir: string;
+  let folder: string;
   let store: ProjectStore;
   let sessionId: string;
 
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-sync-long-"));
-    makeSyncDay(dir);
+    folder = mkdtempSync(join(tmpdir(), "feldspur-sync-long-"));
+    makeSyncDay(folder);
     store = ProjectStore.open(":memory:");
     sessionId = store.addSession({ title: "Sync", date: "2026-09-14" }).id;
-    const result = applyImport(store, sessionId, await scanPaths([dir]));
+    const result = applyImport(store, sessionId, await scanPaths([folder]));
     const findByName = (fileName: string) => result.sources.find((source) => source.fileName === fileName)!;
     store.setReferenceDevice(findByName("ZOOM0001.m4a").deviceId!);
     // The camera shows a day and five hours too much (date and time zone never set).
@@ -121,7 +121,7 @@ describe.skipIf(!hasFFmpeg())("Alignment with a badly wrong clock", () => {
   });
   afterAll(() => {
     store?.close();
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(folder, { recursive: true, force: true });
   });
 
   it("still finds claps and offset, even across days", async () => {

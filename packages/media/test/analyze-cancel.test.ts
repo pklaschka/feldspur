@@ -14,21 +14,21 @@ import { hasFFmpeg, makeSyncDay } from "./fixtures.ts";
 
 // Issue #135: audio analysis and level measurement can be cancelled.
 describe.skipIf(!hasFFmpeg())("Cancelling analysis and level measurement", () => {
-  let dir: string;
+  let folder: string;
   let store: ProjectStore;
   let sessionId: string;
 
   // Given: a session with the invented market day, not yet analysed
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-cancel-"));
-    makeSyncDay(dir);
+    folder = mkdtempSync(join(tmpdir(), "feldspur-cancel-"));
+    makeSyncDay(folder);
     store = ProjectStore.open(":memory:");
     sessionId = store.addSession({ title: "Abbruch", date: "2026-09-14" }).id;
-    applyImport(store, sessionId, await scanPaths([dir]));
+    applyImport(store, sessionId, await scanPaths([folder]));
   });
   afterAll(() => {
     store?.close();
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(folder, { recursive: true, force: true });
   });
 
   it("the level measurement reports a cancellation as a cancellation, not as an unknown level", async () => {
@@ -36,7 +36,7 @@ describe.skipIf(!hasFFmpeg())("Cancelling analysis and level measurement", () =>
     const controller = new AbortController();
     const levels = getSessionAppliedVolumes(store, sessionId, {
       measureMissing: true,
-      signal: controller.signal,
+      abortSignal: controller.signal,
       onProgress: (done, total) => {
         if (done === 0 && total > 0) queueMicrotask(() => controller.abort());
       },
@@ -49,7 +49,7 @@ describe.skipIf(!hasFFmpeg())("Cancelling analysis and level measurement", () =>
     // Given: a fresh session, nothing measured yet
     const fresh = ProjectStore.open(":memory:");
     const id = fresh.addSession({ title: "Pegel", date: "2026-09-14" }).id;
-    applyImport(fresh, id, await scanPaths([dir]));
+    applyImport(fresh, id, await scanPaths([folder]));
     const reports: { done: number; total: number; fileName: string }[] = [];
 
     // When
@@ -66,11 +66,28 @@ describe.skipIf(!hasFFmpeg())("Cancelling analysis and level measurement", () =>
     expect(reports.at(-1)!.fileName).toBe("");
   });
 
+  it("“Alle Dateien messen” leaves out a file whose volume is set by hand, unless the session forms episodes", async () => {
+    // Given: a session whose recordings are all set by hand
+    const fresh = ProjectStore.open(":memory:");
+    const id = fresh.addSession({ title: "Pegel", date: "2026-09-14" }).id;
+    applyImport(fresh, id, await scanPaths([folder]));
+    for (const source of fresh.listSources(id)) fresh.updateSource(source.id, { volumeMode: "off" });
+    // When, Then: no level is needed for the volume
+    expect((await measureMissingVolumeLevels(fresh, id)).total).toBe(0);
+    // When: episodes are cut where every recording is quiet
+    fresh.updateSession(id, { episodes: true });
+    const { total } = await measureMissingVolumeLevels(fresh, id);
+    // Then
+    expect(total).toBeGreaterThan(0);
+    expect(fresh.listAudioAnalyses(id)).toHaveLength(total);
+    fresh.close();
+  });
+
   it("the audio analysis stops in the middle of a file without reporting it as unreadable", async () => {
     // When: the analysis is cancelled as soon as the first file is running
     const controller = new AbortController();
     const analysis = analyzeSession(store, sessionId, {
-      signal: controller.signal,
+      abortSignal: controller.signal,
       // Cancel as soon as the first file is running.
       onProgress: (done, total) => {
         if (done === 0 && total > 0) queueMicrotask(() => controller.abort());
@@ -90,11 +107,11 @@ describe.skipIf(!hasFFmpeg())("Cancelling analysis and level measurement", () =>
     // Given: a fresh session; the original of one recording is missing, another is reported as unreachable
     const fresh = ProjectStore.open(":memory:");
     const id = fresh.addSession({ title: "Lücken", date: "2026-09-14" }).id;
-    applyImport(fresh, id, await scanPaths([dir]));
+    applyImport(fresh, id, await scanPaths([folder]));
     const [gone, skipped] = fresh
       .listSources(id)
       .filter((source) => source.kind === "audio" || source.kind === "video");
-    fresh.updateSource(gone!.id, { originalPath: join(dir, "does-not-exist.wav") });
+    fresh.updateSource(gone!.id, { originalPath: join(folder, "does-not-exist.wav") });
     const reason = new FeldspurError({
       code: "main/originals.originalUnreachable",
       origin: "main/originals",

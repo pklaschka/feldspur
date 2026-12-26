@@ -35,6 +35,8 @@ describe("playback in a component", () => {
   it("re-renders only when the selected value changes, not on every new position", async () => {
     let drawn = 0;
     function TestButton() {
+      // Counts how often it is drawn, which the React Compiler rightly refuses in a component.
+      "use no memo";
       drawn++;
       return <button>{usePlayback((state) => state.playing) ? "playing" : "stopped"}</button>;
     }

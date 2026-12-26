@@ -17,7 +17,7 @@ const getMain = () => document.querySelector("main")!;
 const getButton = (name: string) =>
   [...getMain().querySelectorAll("button")].find((button) => button.textContent.trim() === name);
 const getStatuses = () =>
-  [...getMain().querySelectorAll('[role="status"]')].map((status) => status.textContent).filter(Boolean);
+  [...getMain().querySelectorAll(':is(output, [role="status"])')].map((status) => status.textContent).filter(Boolean);
 const getParts = () =>
   [...getMain().querySelectorAll("nav a")].map(
     (link) => `${link.textContent}${link.getAttribute("aria-current") ? "*" : ""}`,
@@ -50,6 +50,7 @@ describe("the parts of “Projekt und Datensatz”", () => {
     expect(getParts()).toEqual([
       "Angaben zum Datensatz*",
       "Forschende",
+      "Vorgaben für die Ausgabe",
       "Sicherungen",
       "Änderungsprotokoll",
       "Originaldateien",
@@ -63,6 +64,7 @@ describe("the parts of “Projekt und Datensatz”", () => {
     expect(getParts()).toEqual([
       "Angaben zum Datensatz",
       "Forschende",
+      "Vorgaben für die Ausgabe",
       "Sicherungen*",
       "Änderungsprotokoll",
       "Originaldateien",

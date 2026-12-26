@@ -1,0 +1,185 @@
+/*
+ * The sheet of the session transcript and the bar at its top (design: `.eth`): heading, search, “läuft mit”, “Kontext”.
+ * Part of the viewer's look; `style.ts` says how the layers stand.
+ */
+@layer design {
+  :root {
+    /* Measures of the design that only this part knows. */
+    --bar-height: calc(11 * var(--grid));
+    --switch-track-width: 34px;
+    --switch-track-height: 20px;
+    --switch-thumb-gap: 2px;
+    --switch-thumb-size: calc(var(--switch-track-height) - 2 * var(--switch-thumb-gap));
+    --switch-gap: 6px;
+    --count-line-height: 17px;
+    --count-padding: 6px;
+    --band-height: calc(7 * var(--grid));
+  }
+
+  /* ───── Session transcript: the sheet at the right (design: `.eth`, `.tline`) ───── */
+  .sheet,
+  .context {
+    overflow: clip;
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius-surface);
+    background-color: var(--panel);
+    box-shadow: var(--shadow-sheet);
+
+    &::before {
+      display: none;
+    }
+  }
+
+  .bar,
+  .context-header {
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
+    min-block-size: var(--bar-height);
+    border-block-end: var(--hairline) solid var(--line);
+    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-5);
+
+    /* The heading is never cut: where the sheet is too narrow for one line, the controls go below it. */
+    & h2 {
+      flex: 1 0 auto;
+      font-weight: var(--weight-strong);
+      font-size: var(--text-title);
+      line-height: var(--leading-tight);
+      white-space: nowrap;
+    }
+
+    /* The heading takes the room between itself and the controls. */
+    & .grow {
+      display: none;
+    }
+  }
+
+  .bar .button.icon {
+    min-inline-size: var(--control-height-small);
+  }
+
+  /* Context open in a frame without room for the design's three widths (`columns.css`): neither head fits one line.
+     Each then breaks at one fixed place instead of wherever the last control falls: the heading stands alone above
+     the controls of the session transcript, and the note “ohne Uhrzeit” goes below the context's heading and “✕”. */
+  @media (1034px <= width < 1212px) {
+    .app[data-context="open"] {
+      & .bar h2 {
+        flex-basis: 100%;
+      }
+
+      & .context-note {
+        flex-basis: 100%;
+        order: 1;
+      }
+    }
+  }
+
+  /* A small window: the same break beside the picture, with the context open or not. */
+  @media (600px <= width < 1034px) {
+    .bar h2 {
+      flex-basis: 100%;
+    }
+  }
+
+  /* The open search has a row of its own below the other controls, which stay where they are: beside them the count of
+     the hits would leave room for a few letters only. */
+  .search,
+  #search-previous,
+  #search-next {
+    order: 1;
+  }
+
+  .search {
+    flex: 1 1 60%;
+    min-inline-size: 0;
+    max-inline-size: none;
+    border-color: var(--control-border);
+    border-radius: var(--radius-control);
+    background-color: var(--panel);
+
+    &:focus-within {
+      outline-offset: 0;
+      border-color: var(--accent);
+    }
+
+    & input {
+      block-size: calc(var(--control-height-small) - 2 * var(--hairline));
+      /* The ring stands around the whole field. */
+      outline: none;
+    }
+
+    & .count {
+      font-size: var(--text-small);
+    }
+  }
+
+  .switch {
+    gap: var(--switch-gap);
+    border-color: transparent;
+    padding: 0;
+
+    &:hover {
+      background: none;
+      color: var(--ink);
+    }
+
+    &[aria-checked="false"] {
+      color: var(--ink-2);
+    }
+
+    & .knob {
+      inline-size: var(--switch-track-width);
+      block-size: var(--switch-track-height);
+      background-color: var(--control-border);
+      transition: background-color var(--motion-fast) var(--ease-out);
+
+      &::after {
+        inset-block-start: var(--switch-thumb-gap);
+        inset-inline-start: var(--switch-thumb-gap);
+        inline-size: var(--switch-thumb-size);
+        block-size: var(--switch-thumb-size);
+        box-shadow: var(--shadow-hint);
+        transition: translate var(--motion-fast) var(--ease-out);
+      }
+    }
+
+    &[aria-checked="true"] .knob {
+      background-color: var(--accent);
+
+      &::after {
+        translate: calc(var(--switch-track-width) - var(--switch-thumb-size) - 2 * var(--switch-thumb-gap)) 0;
+        transform: none;
+      }
+    }
+  }
+
+  /* “Kontext 2”: the number in a pill; the “K” of the exported viewer is not in the design. */
+  #context-button {
+    gap: var(--space-1);
+
+    & .context-mark {
+      display: none;
+    }
+
+    & .tabular-digits {
+      margin-inline-start: var(--space-1);
+      border-radius: var(--radius-round);
+      padding: 0 var(--count-padding);
+      background-color: var(--sunken);
+      color: var(--ink);
+      font-weight: var(--weight-strong);
+      font-size: var(--text-label);
+      line-height: var(--count-line-height);
+    }
+  }
+
+  .scroll {
+    scroll-padding-block-start: calc(2 * var(--band-height));
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+  }
+
+  .filtered {
+    padding-inline: var(--space-5);
+    font-size: var(--text-small);
+  }
+}

@@ -5,7 +5,9 @@
 
 **Nach außen** (`index.ts`): `I18nRoot` (stellt den Katalog bereit), `setLocale`, `LOCALES`, `LOCALE_NAME`, `Locale`,
 `APP_NAME` für Namen, die nie übersetzt werden, `KIND_COUNT` und `KINDS` für die Zählwörter der Arten von Dateien
-(„5 Fotos“), die mehrere Module gleich schreiben (das Symbol je Art ist `KIND_ICON` in `platform`), und die Formate aus `format.ts`: `formatDate` für einen Kalendertag in der
+(„5 Fotos“), die mehrere Module gleich schreiben (das Symbol je Art ist `KIND_ICON` in `platform`), die Wörter
+des Änderungsprotokolls aus `changeLogTexts.ts` (`formatStepName`, `formatRowChange`, `formatFieldName`,
+`formatChangeLogValue`; „Projekt und Datensatz“ und „Ausgabe“ schreiben sie gleich) und die Formate aus `format.ts`: `formatDate` für einen Kalendertag in der
 Sprache der Oberfläche, `formatDurationDigits` für eine Dauer wie auf einer Uhr („19:04“, „1:19:04“) und
 `formatDurationWithUnit` für dieselbe Dauer mit ihrer Einheit in einem Satz („19:04 Min.“, ab einer Stunde „1:19:04
 Std.“; mit Tagen davor `formatDurationWithDaysAndUnit`). Eine Einheit hinter Ziffern schreibt nur diese Funktion.

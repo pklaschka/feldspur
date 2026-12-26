@@ -38,21 +38,26 @@ const NATIVE_TEXT = {
     comment: "Title of the system's save dialog that chooses where the copy of a backup goes",
     message: "Wiederhergestellte Kopie speichern unter",
   }),
-  chooseExportFolder: msg({
-    comment: "Title of the system's folder dialog that chooses where a session is exported to",
-    message: "Wohin ausgeben?",
+  chooseOneTimeExportFolder: msg({
+    comment:
+      "Title of the system's folder dialog for another folder than usual, into which the next export of a session goes this one time; nothing starts yet",
+    message: "Ordner für diese eine Ausgabe wählen",
   }),
-  chooseProjectFolder: msg({
-    comment: "Title of the system's folder dialog for an export that brings originals and project file along",
-    message: "Wohin soll der Projektordner?",
+  chooseProjectExportFolder: msg({
+    comment: "Title of the system's folder dialog for the folder all exports of the project go into",
+    message: "Ausgabeordner wählen",
   }),
   exportHere: msg({
     comment: "Button of the system's folder dialog: export into this folder",
     message: "Hier ausgeben",
   }),
+  useThisFolder: msg({
+    comment: "Button of the system's folder dialog: take this folder to export into; nothing starts yet",
+    message: "Diesen Ordner nehmen",
+  }),
   checkExportFolder: msg({
     comment: "Title of the system's folder dialog that checks an export folder",
-    message: "Ausgabeordner prüfen",
+    message: "Prüfsummen einer Ausgabe prüfen",
   }),
   checkThisFolder: msg({
     comment: "Button of the system's folder dialog: check this export folder",
@@ -90,7 +95,7 @@ const NATIVE_TEXT = {
   }),
   exportRunningDetail: msg({
     comment: "System message box when the window closes during an export: what closing does",
-    message: "Beim Schließen bricht sie ab; die halb geschriebenen Dateien bleiben unvollständig.",
+    message: "Beim Schließen bricht sie ab. Fertige Dateien bleiben im Ordner, halb geschriebene löscht Feldspur.",
   }),
   keepExporting: msg({
     comment: "Button of the system message box when the window closes during an export: keep the window open",

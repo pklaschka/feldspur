@@ -109,8 +109,13 @@ export type EmbeddedViewerToRoomMessage =
   | { type: "messageShown"; text: string }
   /** “Alle Tasten” at the end of the playback bar. */
   | { type: "keySheetRequested" }
-  /** Picture `imageRefIndex` (`SessionPreview.imageRefs`) comes into sight and is needed. */
-  | { type: "imageRefJPEGNeeded"; imageRefIndex: number };
+  /**
+   * Picture `imageRefIndex` (`SessionPreview.imageRefs`) comes into sight and is needed. `isOverdue`: it was asked for
+   * before and has not come for a long time; the room starts over and notes it in the work log.
+   */
+  | { type: "imageRefJPEGNeeded"; imageRefIndex: number; isOverdue: boolean }
+  /** The picture went out of sight before it came: whoever scrolls on does not wait for what was passed. */
+  | { type: "imageRefJPEGNoLongerNeeded"; imageRefIndex: number };
 
 /**
  * The origin a message to the other window (room or page) is addressed to. The packed app is loaded from a file,

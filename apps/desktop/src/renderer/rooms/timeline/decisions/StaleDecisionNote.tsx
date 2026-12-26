@@ -13,17 +13,17 @@ import styles from "./StaleDecisionNote.module.css";
 export function StaleDecisionNote({ source }: { source: SourceView }) {
   const { i18n } = useLingui();
   const decidedAt = source.decision?.at ?? null;
-  const decidedAtText = decidedAt === null ? null : formatDateTime(decidedAt, i18n.locale);
+  const decidedAtText = decidedAt === null ? "" : formatDateTime(decidedAt, i18n.locale);
   return (
     <Note tone="warn" className={styles.staleDecisionNote}>
       <p>
-        {decidedAtText === null ? (
+        {decidedAt === null ? (
           <Trans comment="Sidebar of a contradiction whose decision needs a second look">
             Seit deiner Entscheidung hat sich etwas geändert:
           </Trans>
         ) : (
           <Trans comment="Sidebar of a contradiction whose decision needs a second look; {decidedAtText}: day and time of the decision">
-            Seit deiner Entscheidung vom {decidedAtText} hat sich etwas geändert:
+            Seit deiner Entscheidung vom <time dateTime={decidedAt}>{decidedAtText}</time> hat sich etwas geändert:
           </Trans>
         )}
       </p>

@@ -151,7 +151,7 @@ function MissingFilesNote(props: { missingFiles: OriginalAtRisk[]; totalCount: n
       title={t({
         comment:
           "Page “Originaldateien”: {missingCount} originals not found out of {totalCount}; “findet nicht” rather than “fehlt”",
-        message: `${plural(totalCount, { one: `${missingCount} von # Originaldatei`, other: `${missingCount} von # Originaldateien` })} findet Feldspur nicht.`,
+        message: `${plural(totalCount, { one: "Die einzige Originaldatei", other: `${missingCount} von # Originaldateien` })} findet Feldspur nicht.`,
       })}
       actions={
         firstMissingFile && (

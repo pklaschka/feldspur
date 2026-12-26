@@ -1,6 +1,6 @@
 /*
- * One row of a list of people (`PersonRow.tsx`): the fields for name and ORCID iD side by side with the button that
- * removes the row, and below them what is wrong with the row.
+ * One row of a list of people (`PersonRow.tsx`): the fields for name, role and ORCID iD side by side with the button that
+ * removes the row, on two lines where it is narrow, and below them what is wrong with the row.
  */
 @layer app {
   .personRow {
@@ -8,14 +8,25 @@
   }
 
   .personFields {
+    /* What name and role need at least; where that does not fit beside the ORCID iD (the dialog “Einsatzdaten”), the
+       ORCID iD and the button move to a second line. */
+    --text-input-min-width: 7rem;
+
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-1) var(--space-2);
     min-inline-size: 0;
   }
 
   .personNameInput {
-    flex: 1;
+    flex: 1 1 var(--text-input-min-width);
+    min-inline-size: 0;
+  }
+
+  /* The role in which a contributor contributed: a word or two, so it takes less room than the name. */
+  .contributorRoleInput {
+    flex: 0.7 1 var(--text-input-min-width);
     min-inline-size: 0;
   }
 
@@ -45,7 +56,7 @@
     color: var(--bad);
     font-size: var(--text-small);
 
-    /* A check digit that does not fit is a hint, not an error: the iD is still taken over. */
+    /* A check digit that does not fit is a hint, not an error: the ORCID iD is still taken over. */
     &[data-problem="checksum"] {
       color: var(--warn);
     }

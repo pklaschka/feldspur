@@ -45,7 +45,7 @@ export const STALE_EXPORT: ExportStatus = {
   record: {
     sessionId: SESSION_ID,
     exportedAt: "2026-09-16T15:00:00.000Z",
-    dir: "/Volumes/Feld/Ausgabe",
+    folder: "/Volumes/Feld/Ausgabe",
     files: [],
     durationMs: 0,
     options: {
@@ -62,11 +62,18 @@ export const STALE_EXPORT: ExportStatus = {
       originals: false,
       videoHeight: 720,
       videoFps: 25,
+      videoQuality: "balanced",
     },
     fingerprint: { version: 1, content: "", originals: {} },
+    montageId: "",
+    tookDurationMs: null,
+    newestExportedStepNumber: 0,
+    reusableFileKeys: { montageVideo: null, documentVariables: null, companionLog: null },
+    fileStamps: {},
+    isIncomplete: false,
   },
-  differences: [{ kind: "content", text: "" }],
-  missingFiles: [],
+  staleReasons: [{ staleReasonKind: "contentChanged" }],
+  missingFileNames: [],
 };
 
 /**
@@ -117,7 +124,7 @@ export const TIMELINE_OPEN_WORK_STATES: GalleryState[] = [
     id: "timeline-nothing-open",
     design: "offen-leer",
     group: "rooms/timeline",
-    title: "The list “Offen” with nothing open: “Nichts offen.”, the way on to the output, and the notes",
+    title: "The list “Offen” with nothing open: “Nichts offen.”, the way on to the export, and the notes",
     render: showAfterSteps(
       [{ click: OPEN_WORK_BUTTON_SELECTOR }],
       showApp(ROOM, { getSession: async () => VIEW_WITH_NOTHING_OPEN }),

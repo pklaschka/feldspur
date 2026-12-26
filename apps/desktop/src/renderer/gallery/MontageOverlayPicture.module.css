@@ -1,0 +1,8 @@
+@layer app {
+  .montageOverlayPicture {
+    display: block;
+    max-width: 100%;
+    /* Dark in either scheme, as the video is where no picture runs. */
+    background: var(--picture-ground);
+  }
+}

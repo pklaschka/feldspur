@@ -3,6 +3,7 @@
  * The dialog “Uhrzeit eintragen” of the room “Material” (`apps/desktop/src/renderer/files/TimeEntry.tsx`):
  * where it opens from, what it shows about the file, and what it sends.
  */
+import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { TimeEvidenceInput } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
@@ -66,7 +67,7 @@ describe("the dialog for a time by hand", () => {
     await type(getField(), "1105");
     expect(getOpenDialog()!.textContent).toContain("± 5 Min.");
     await submit();
-    await settle();
+    await act(settle);
 
     // Then: one call with what the dialog said, and the dialog is gone
     expect(addTimeEvidence).toHaveBeenCalledWith({
@@ -102,7 +103,7 @@ describe("the dialog for a time by hand", () => {
     expect(getChosen()).toEqual(["Aus dem Tagebuch", "auf 15 Min."]);
     await type(getField(), "0930");
     await submit();
-    await settle();
+    await act(settle);
     expect(addTimeEvidence.mock.calls[0]![0]).toMatchObject({
       plainTimeString: "09:30",
       precision: "rough",
@@ -127,7 +128,7 @@ describe("the dialog for a time by hand", () => {
     await click(
       [...getOpenDialog()!.querySelectorAll("button")].find((button) => button.textContent.startsWith("Lieber")),
     );
-    await settle();
+    await act(settle);
     expect(setContext).toHaveBeenCalledTimes(1);
     expect(getOpenDialog()).toBeNull();
     await click(getRowLink("f14", 1));

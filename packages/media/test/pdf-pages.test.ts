@@ -11,20 +11,20 @@ import { applyImport, scanPaths } from "../src/import.ts";
 import { countMissingScanPages, countPDFPages, isPDFJSDrawingSetupWarning } from "../src/pdf-pages.ts";
 import { makePDF } from "./fixtures.ts";
 
-let dir: string;
+let folder: string;
 let store: ProjectStore;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "feldspur-pdf-pages-"));
-  store = ProjectStore.create(join(dir, "t.feldspur"), { name: "Test" });
+  folder = mkdtempSync(join(tmpdir(), "feldspur-pdf-pages-"));
+  store = ProjectStore.create(join(folder, "t.feldspur"), { name: "Test" });
 });
 afterEach(() => {
   store.close();
-  rmSync(dir, { recursive: true, force: true });
+  rmSync(folder, { recursive: true, force: true });
 });
 
 /** A PDF with the given number of pages, one line of invented text on each. */
 function createPDFScan(fileName: string, scanPageCount: number): string {
-  const path = join(dir, fileName);
+  const path = join(folder, fileName);
   makePDF(
     path,
     Array.from({ length: scanPageCount }, (_, scanPageIndex) => [`Seite ${scanPageIndex + 1}`]),
@@ -58,13 +58,13 @@ describe("Counting the scan pages of a PDF scan", () => {
   });
 
   it("names the file when it is missing or no PDF", async () => {
-    const notPDFPath = join(dir, "kaputt.pdf");
+    const notPDFPath = join(folder, "kaputt.pdf");
     writeFileSync(notPDFPath, "kein PDF");
     await expect(countPDFPages(notPDFPath)).rejects.toMatchObject({
       code: "media/pdf-pages.pdfUnreadable",
       params: { fileName: "kaputt.pdf" },
     });
-    await expect(countPDFPages(join(dir, "fehlt.pdf"))).rejects.toMatchObject({
+    await expect(countPDFPages(join(folder, "fehlt.pdf"))).rejects.toMatchObject({
       code: "media/pdf-pages.pdfUnreadable",
     });
   });
@@ -83,9 +83,9 @@ describe("Counting the scan pages of a PDF scan", () => {
 
   it("counts PDFs collected before once, and leaves out images and unreadable files", async () => {
     // Given: two PDFs, a broken PDF and an image, collected before pages were counted
-    const brokenPDFPath = join(dir, "kaputt.pdf");
+    const brokenPDFPath = join(folder, "kaputt.pdf");
     writeFileSync(brokenPDFPath, "kein PDF");
-    const imagePath = join(dir, "S03.jpg");
+    const imagePath = join(folder, "S03.jpg");
     const { sessionId, scans } = addSessionWithScans(
       createPDFScan("S01.pdf", 2),
       createPDFScan("S02.pdf", 5),

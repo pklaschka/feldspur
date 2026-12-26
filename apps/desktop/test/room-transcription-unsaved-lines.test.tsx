@@ -55,7 +55,7 @@ describe("room “Transkription”: typed text the project did not take", () => 
   beforeEach(() => standInForPlayersAndWebAudio());
   afterEach(async () => {
     closeApps();
-    await settle();
+    await act(settle);
     resetRoomStores();
     forgetTypedTranscriptText();
     vi.unstubAllGlobals();
@@ -83,6 +83,43 @@ describe("room “Transkription”: typed text the project did not take", () => 
     await pressKey({ key: "Escape" });
     expect(backend.updateTranscriptLine).toHaveBeenLastCalledWith("second", { text: "Nur hier getippt." });
     expect(getTranscriptLineText("second").textContent).toBe("Nur hier getippt.");
+  });
+
+  it("shows the typed text in a line that was left before its change is through", async () => {
+    // Given
+    const { backend, accept } = createWaitingBackend();
+    await openRecording("v2", backend);
+    await click(getTranscriptLineText("second"));
+    await type(getEditedTextField(), "Zweite Fassung.");
+    const shownTexts: (string | null | undefined)[] = [];
+    const noteShownText = () =>
+      shownTexts.push(document.querySelector('[data-transcript-line-text="second"]')?.textContent);
+    const rowObserver = new MutationObserver(noteShownText);
+    rowObserver.observe(document.body, { subtree: true, childList: true, characterData: true });
+    // When it is left and the answer is still out
+    await pressKey({ key: "Escape" });
+    // Then it reads as typed, also for screen readers
+    expect(getTranscriptLineText("second").textContent).toBe("Zweite Fassung.");
+    expect(getTranscriptLineText("second").closest("li")!.getAttribute("aria-label")).toContain("Zweite Fassung.");
+    // And the old text does not come back as the answer arrives
+    await settleAfter(accept);
+    noteShownText();
+    rowObserver.disconnect();
+    expect(new Set(shownTexts)).toEqual(new Set(["Zweite Fassung."]));
+  });
+
+  it("shows the project's text again in a closed line whose change was refused", async () => {
+    // Given a changed line, left for the next one, in which something is typed
+    const { backend, refuse } = createWaitingBackend();
+    await openRecording("v2", backend);
+    await click(getTranscriptLineText("second"));
+    await type(getEditedTextField(), "Erste Änderung.");
+    await pressKey({ key: "Enter" });
+    await type(getEditedTextField(), "Zweite Änderung.");
+    expect(getTranscriptLineText("second").textContent).toBe("Erste Änderung.");
+    // When, Then: the message leads to what was typed, the line does not claim it is stored
+    await settleAfter(() => refuse(createRefusal()));
+    expect(getTranscriptLineText("second").textContent).toBe("Das war kein Thema. Da standen wir.");
   });
 
   it("shows the typed text in a line taken up again before its change is through", async () => {
@@ -304,7 +341,7 @@ describe("room “Transkription”: typed text the project did not take", () => 
     await type(getNewTranscriptLineField(), "Angefangen");
     // When the project's page is opened and the recording again
     closeApps();
-    await settle();
+    await act(settle);
     resetRoomStores();
     await openRecording();
     // Then it is still there

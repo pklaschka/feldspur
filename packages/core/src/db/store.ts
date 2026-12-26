@@ -16,7 +16,7 @@
 import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import Database from "better-sqlite3";
-import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { drizzle, type BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import {
@@ -86,6 +86,31 @@ export interface OpenOptions {
 }
 
 /**
+ * Brings a project file just opened to the schema of this version, after a backup if `options` ask for one. A file from
+ * a newer version is refused; if anything fails, the file stays at its old state.
+ */
+function updateSchema(sqlite: Database.Database, path: string, options: OpenOptions): void {
+  sqlite.pragma("journal_mode = WAL");
+  sqlite.pragma("foreign_keys = ON");
+  const version = sqlite.pragma("user_version", { simple: true }) as number;
+  if (version > SCHEMA_VERSION) throw E.schemaTooNew({ found: version, supported: SCHEMA_VERSION });
+  if (options.backupBeforeMigration && version > 0 && version < SCHEMA_VERSION) {
+    try {
+      vacuumInto(sqlite, getNextBackupPath(path, "before-update"));
+    } catch (error) {
+      throw E.migrationBackupFailed({ reason: (error as Error).message }, { cause: error });
+    }
+    rotateBackups(path, "before-update");
+  }
+  // All missing stages in one transaction: if one fails, the file stays at its old state.
+  sqlite.transaction(() => {
+    for (let migrationVersion = version; migrationVersion < SCHEMA_VERSION; migrationVersion++)
+      sqlite.exec(MIGRATIONS[migrationVersion]!);
+    sqlite.pragma(`user_version = ${SCHEMA_VERSION}`);
+  })();
+}
+
+/**
  * An open project file. There is one instance per project; create via `ProjectStore.create` or `ProjectStore.open`,
  * `close()` at the end.
  */
@@ -117,29 +142,13 @@ export class ProjectStore {
   /** Open a project file and migrate it to the current state if needed. `:memory:` for tests. */
   static open(path: string, options: OpenOptions = {}): ProjectStore {
     const sqlite = new Database(path, options.nativeBinding ? { nativeBinding: options.nativeBinding } : {});
-    sqlite.pragma("journal_mode = WAL");
-    sqlite.pragma("foreign_keys = ON");
-    const version = sqlite.pragma("user_version", { simple: true }) as number;
-    if (version > SCHEMA_VERSION) {
+    try {
+      updateSchema(sqlite, path, options);
+    } catch (error) {
+      // Otherwise the file would stay open, and on Windows locked, with nobody holding it.
       sqlite.close();
-      throw E.schemaTooNew({ found: version, supported: SCHEMA_VERSION });
+      throw error;
     }
-    if (options.backupBeforeMigration && version > 0 && version < SCHEMA_VERSION) {
-      const dest = getNextBackupPath(path, "before-update");
-      try {
-        vacuumInto(sqlite, dest);
-      } catch (error) {
-        sqlite.close();
-        throw E.migrationBackupFailed({ reason: (error as Error).message }, { cause: error });
-      }
-      rotateBackups(path, "before-update");
-    }
-    // All missing stages in one transaction: if one fails, the file stays at its old state.
-    sqlite.transaction(() => {
-      for (let migrationVersion = version; migrationVersion < SCHEMA_VERSION; migrationVersion++)
-        sqlite.exec(MIGRATIONS[migrationVersion]!);
-      sqlite.pragma(`user_version = ${SCHEMA_VERSION}`);
-    })();
     const store = new ProjectStore(sqlite, path);
     if (store.getMeta("format") === undefined) store.setMeta("format", FILE_FORMAT);
     return store;
@@ -192,11 +201,12 @@ export class ProjectStore {
     return session;
   }
 
+  /** All sessions by date; those of the same day in the order they were created. */
   listSessions(): FieldSession[] {
     return this.db
       .select()
       .from(schema.sessions)
-      .orderBy(asc(schema.sessions.date))
+      .orderBy(asc(schema.sessions.date), sql`rowid`)
       .all()
       .map((row) => FieldSession.parse(row));
   }
@@ -286,7 +296,7 @@ export class ProjectStore {
   }
 
   /**
-   * Ids of the sessions at which each person was present (= „Dabei waren“), by person id; absent persons are missing.
+   * Ids of the sessions at which each person was present (= „Forschende im Feld“), by person id; absent persons are missing.
    */
   getPresentSessionIdsByPerson(): Map<Id, Id[]> {
     const presence = new Map<Id, Id[]>();
@@ -296,7 +306,7 @@ export class ProjectStore {
   }
 
   /**
-   * Notes that a person was present at a session (= „Dabei waren“), or takes that back.
+   * Notes that a person was present at a session (= „Forschende im Feld“), or takes that back.
    *
    * @param present `true` adds the person to the session, `false` removes them; either is a no-op if already so.
    */
@@ -651,13 +661,13 @@ export class ProjectStore {
 
   // ── Last export ──────────────────────────────────────────────────────────
 
-  /** Store the state of the last export (replaces this session's previous one). */
+  /** Store the state of an export (replaces this session's previous one in the same folder). */
   saveExportRecord(input: In<typeof ExportRecord>): ExportRecord {
     const exportRecord = ExportRecord.parse(input);
     this.db
       .insert(schema.exportRecords)
       .values(exportRecord)
-      .onConflictDoUpdate({ target: schema.exportRecords.sessionId, set: exportRecord })
+      .onConflictDoUpdate({ target: [schema.exportRecords.sessionId, schema.exportRecords.folder], set: exportRecord })
       .run();
     return exportRecord;
   }
@@ -666,12 +676,24 @@ export class ProjectStore {
     this.db.delete(schema.exportRecords).where(eq(schema.exportRecords.sessionId, sessionId)).run();
   }
 
-  /** null if the session was never exported or the stored state can no longer be read. */
+  /** The session's exports, one per folder, the newest first; without those whose state can no longer be read. */
+  listExportRecords(sessionId: Id): ExportRecord[] {
+    return this.db
+      .select()
+      .from(schema.exportRecords)
+      .where(eq(schema.exportRecords.sessionId, sessionId))
+      .orderBy(desc(schema.exportRecords.exportedAt), desc(sql`rowid`))
+      .all()
+      .flatMap((row) => ExportRecord.safeParse(row).data ?? []);
+  }
+
+  /**
+   * The session's last export, whichever folder it went into: the newest that is finished, otherwise the newest at all.
+   * Null if there is none that can be read.
+   */
   getExportRecord(sessionId: Id): ExportRecord | null {
-    const row = this.db.select().from(schema.exportRecords).where(eq(schema.exportRecords.sessionId, sessionId)).get();
-    if (!row) return null;
-    const parsed = ExportRecord.safeParse(row);
-    return parsed.success ? parsed.data : null;
+    const exportRecords = this.listExportRecords(sessionId);
+    return exportRecords.find((exportRecord) => !exportRecord.isIncomplete) ?? exportRecords[0] ?? null;
   }
 
   // ── Tagebuch ─────────────────────────────────────────────────────────────

@@ -37,7 +37,7 @@ export function useAnalysis(sessionId: string) {
   const client = useQueryClient();
   const { t } = useLingui();
   const showErrorToast = useErrorToast();
-  const { data: currentRun = null } = useQuery(getAnalysisRunQuery(platform));
+  const currentRun = useQuery(getAnalysisRunQuery(platform)).data ?? null;
   const { data: error } = useQuery(getAnalysisErrorQuery(sessionId));
   const analysisMutation = useMutation({
     mutationKey: ANALYSIS_MUTATION_KEY,

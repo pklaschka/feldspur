@@ -20,7 +20,8 @@ const getTaskPanel = () => getRoom().querySelector('section[aria-label="Arbeitsb
 const getTabs = () => [...getRoom().querySelectorAll<HTMLAnchorElement>('nav[aria-label="Aufgabe"] a')];
 const getTab = (name: string) => getTabs().find((tab) => tab.textContent.startsWith(name))!;
 const getTooltipOf = (tab: Element) => document.getElementById(tab.getAttribute("aria-describedby")!)!;
-const openRoom = (at: string) => openApp(at, PROJECT, { getSession: async () => VIEW });
+const openRoom = (at: string, options?: { isInStrictMode: boolean }) =>
+  openApp(at, PROJECT, { getSession: async () => VIEW }, options);
 
 describe("tasks of the time axis", () => {
   beforeEach(() => standInForPlayersAndWebAudio());
@@ -129,21 +130,28 @@ describe("tasks of the time axis", () => {
     expect(timeline.get().taskPanelFlow).toBeNull();
   });
 
-  it("leads to “Uhren” when listening to an anchor starts from another task", async () => {
-    // Given
-    const { history } = await openRoom(`${ROOM}/diary?anchor=${ANCHOR.id}`);
-    const card = [...getRoom().querySelectorAll("dialog")].find((dialog) =>
-      dialog.textContent.includes("Anker: A-01"),
-    )!;
+  it.each`
+    isInStrictMode | windowKind
+    ${false}       | ${"the built app"}
+    ${true}        | ${"`vp run dev`"}
+  `(
+    "leads to “Uhren” when listening to an anchor starts from another task, in $windowKind",
+    async ({ isInStrictMode }) => {
+      // Given
+      const { history } = await openRoom(`${ROOM}/diary?anchor=${ANCHOR.id}`, { isInStrictMode });
+      const card = [...getRoom().querySelectorAll("dialog")].find((dialog) =>
+        dialog.textContent.includes("Anker: A-01"),
+      )!;
 
-    // When
-    await click([...card.querySelectorAll("button")].find((button) => button.textContent === "Anhören"));
+      // When
+      await click([...card.querySelectorAll("button")].find((button) => button.textContent === "Anhören"));
 
-    // Then
-    expect(history.location.pathname).toBe(`${ROOM}/clocks`);
-    expect(timeline.get().taskPanelFlow).toEqual({ kind: "anchorCheck", anchorId: ANCHOR.id });
-    expect(getTaskPanel().textContent).toContain("Zur Kontrolle anhören");
-  });
+      // Then
+      expect(history.location.pathname).toBe(`${ROOM}/clocks`);
+      expect(timeline.get().taskPanelFlow).toEqual({ kind: "anchorCheck", anchorId: ANCHOR.id });
+      expect(getTaskPanel().textContent).toContain("Zur Kontrolle anhören");
+    },
+  );
 });
 
 describe("values after the ? of a task", () => {

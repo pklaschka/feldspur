@@ -7,11 +7,11 @@
  * the fields of the same name in `packages/core/src/model.ts`; here they are camelCase, in the file snake_case. Tables:
  * `sessions` = Einsätze, `sources` = Quellen, `devices` = Geräte, `time_evidence` = Zeitbelege, `sync_anchors` = Anker,
  * `diary_entries` = Tagebucheinträge, `transcript_lines` = Mitschrift, `source_notes` = working notes (Arbeitsnotizen),
- * `episode_edits` = episodes by hand, `session_persons` = who was present at a session (= „Dabei waren“),
+ * `episode_edits` = episodes by hand, `session_persons` = who was present at a session (= „Forschende im Feld“),
  * `scan_pages` = scan pages (= „Scanseiten“) of diary scans, `scan_page_counts` = PDF page counts (cache).
  */
 import { sql } from "drizzle-orm";
-import type { Decision, ExportFingerprint, ExportSettings } from "../model.ts";
+import type { Decision, ExportFingerprint, ExportSettings, ReusableFileKeys } from "../model.ts";
 import {
   blob,
   check,
@@ -60,7 +60,7 @@ export const persons = sqliteTable("persons", {
   orcid: text("orcid").notNull().default(""),
 });
 
-/** Who was present at a session (= „Dabei waren“): researchers of the project, chosen per session. */
+/** Who was present at a session (= „Forschende im Feld“): researchers of the project, chosen per session. */
 export const sessionPersons = sqliteTable(
   "session_persons",
   {
@@ -365,21 +365,35 @@ export const audioAnalysis = sqliteTable("audio_analysis", {
   analyzedAt: text("analyzed_at").notNull(),
 });
 
-/** Last export per session: where, which files, with which settings and with which fingerprint. */
-export const exportRecords = sqliteTable("export_records", {
-  sessionId: text("session_id")
-    .primaryKey()
-    .references(() => sessions.id, { onDelete: "cascade" }),
-  exportedAt: text("exported_at").notNull(),
-  dir: text("dir").notNull(),
-  files: json<string[]>("files")
-    .notNull()
-    .default(sql`'[]'`),
-  durationMs: integer("duration_ms").notNull(),
-  options: json<ExportSettings>("options")
-    .notNull()
-    .default(sql`'{}'`),
-  fingerprint: json<ExportFingerprint>("fingerprint")
-    .notNull()
-    .default(sql`'{}'`),
-});
+/** Last export per session and folder: which files, with which settings and with which fingerprint. */
+export const exportRecords = sqliteTable(
+  "export_records",
+  {
+    sessionId: text("session_id")
+      .notNull()
+      .references(() => sessions.id, { onDelete: "cascade" }),
+    exportedAt: text("exported_at").notNull(),
+    folder: text("folder").notNull(),
+    files: json<string[]>("files")
+      .notNull()
+      .default(sql`'[]'`),
+    durationMs: integer("duration_ms").notNull(),
+    options: json<ExportSettings>("options")
+      .notNull()
+      .default(sql`'{}'`),
+    fingerprint: json<ExportFingerprint>("fingerprint")
+      .notNull()
+      .default(sql`'{}'`),
+    montageId: text("montage_id").notNull().default(""),
+    tookDurationMs: integer("took_duration_ms"),
+    newestExportedStepNumber: integer("newest_exported_step_number"),
+    reusableFileKeys: json<ReusableFileKeys>("reusable_file_keys")
+      .notNull()
+      .default(sql`'{}'`),
+    fileStamps: json<Record<string, string>>("file_stamps")
+      .notNull()
+      .default(sql`'{}'`),
+    isIncomplete: bool("is_incomplete").notNull().default(false),
+  },
+  (table) => [primaryKey({ columns: [table.sessionId, table.folder] })],
+);

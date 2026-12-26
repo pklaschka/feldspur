@@ -1,4 +1,4 @@
-import { notifyManager, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import type { SessionView } from "../../../../shared/api.ts";
 import { useErrorToast } from "../../../errors/index.ts";
 import { useSessionChangeMutation } from "../../../files/index.ts";
@@ -24,17 +24,8 @@ export function useSourceNoteChange(sessionId: string) {
     sessionChangeMutation
       .mutateAsync(async (platform) => {
         const sessionView = await call(platform);
-        // The page hears of a new reply a moment later; `onStored` runs right behind it, and the next change after
-        // both.
-        await new Promise<void>((resolve) =>
-          notifyManager.batch(() => {
-            setSessionView(queryClient, sessionId, sessionView);
-            notifyManager.schedule(() => {
-              onStored(sessionView);
-              resolve();
-            });
-          }),
-        );
+        // The next change runs after both.
+        await setSessionView(queryClient, sessionId, sessionView, () => onStored(sessionView));
         return sessionView;
       })
       .catch(showErrorToast);

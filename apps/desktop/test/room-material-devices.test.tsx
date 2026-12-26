@@ -3,6 +3,7 @@
  * The menu of a device in the room “Material” (`apps/desktop/src/renderer/rooms/material/DeviceMenu.tsx`): renaming
  * in place, the dialogs for person, time zone and merging, and the entries that act at once.
  */
+import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { RESEARCHERS } from "../src/renderer/gallery/researchers.tsx";
@@ -101,7 +102,7 @@ describe("renaming a device", () => {
     expect(field.value).toBe(PHONE.label);
     await type(field, "Pixel");
     await pressKey(field, "Enter");
-    await settle();
+    await act(settle);
     // Then: the new name was sent and the field is gone
     expect(renameDevice).toHaveBeenCalledWith("phone", "Pixel");
     expect(getPhoneSheet().querySelector("h2 input")).toBeNull();
@@ -125,7 +126,7 @@ describe("renaming a device", () => {
     await choose("Umbenennen");
     await type(getPhoneSheet().querySelector<HTMLInputElement>("h2 input")!, "Pixel");
     await pressKey(getPhoneSheet().querySelector("h2 input")!, "Enter");
-    await settle();
+    await act(settle);
     // Then: the list does not jump back to that file
     expect(scrolled).toHaveBeenCalledTimes(1);
     scrolled.mockRestore();
@@ -153,7 +154,7 @@ describe("the dialogs of a device", () => {
     // When: Testperson B is chosen and sent
     await click(getRadioButtons()[1]);
     await submit();
-    await settle();
+    await act(settle);
     // Then
     expect(setDevicePerson).toHaveBeenCalledWith("phone", "p2");
     expect(document.querySelector("dialog[open]")).toBeNull();
@@ -165,7 +166,7 @@ describe("the dialogs of a device", () => {
     await choose("Person zuordnen");
     await click([...getOpenDialog().querySelectorAll('input[type="radio"]')].at(-1));
     await submit();
-    await settle();
+    await act(settle);
     expect(setDevicePerson).toHaveBeenCalledWith("phone", null);
   });
 
@@ -179,7 +180,7 @@ describe("the dialogs of a device", () => {
     // When: they are to be read as local time
     await click(getOpenDialog().querySelectorAll('input[type="radio"]')[1]);
     await submit();
-    await settle();
+    await act(settle);
     // Then: only that setting was sent
     expect(setDeviceUTC).toHaveBeenCalledWith("phone", false);
     expect(setDeviceTimeZone).not.toHaveBeenCalled();
@@ -210,7 +211,7 @@ describe("the dialogs of a device", () => {
     // When: “Immer den Anfang” is chosen and sent
     await click(group.querySelectorAll('input[type="radio"]')[1]);
     await submit();
-    await settle();
+    await act(settle);
     // Then
     expect(setDeviceStampMeaning).toHaveBeenCalledWith("phone", "start");
   });
@@ -228,7 +229,7 @@ describe("the dialogs of a device", () => {
     // When: the first other device is chosen
     await click(getOpenDialog().querySelector('input[type="radio"]'));
     await submit();
-    await settle();
+    await act(settle);
     // Then: the phone goes into the recorder
     expect(mergeDevices).toHaveBeenCalledWith("phone", "recorder");
   });
@@ -252,7 +253,7 @@ describe("a clock that stood on a wrong day", () => {
     await type(getDateField(), "2026-09-16");
     expect(getOpenDialog().textContent).toContain("Alle 6 Dateien des Geräts rücken um 2 Tage nach vorn.");
     await submit();
-    await settle();
+    await act(settle);
     expect(setDeviceDateShift).toHaveBeenCalledWith("phone", 2);
     expect(document.querySelector("dialog[open]")).toBeNull();
   });
@@ -281,7 +282,7 @@ describe("a clock that stood on a wrong day", () => {
       ),
     );
     await submit();
-    await settle();
+    await act(settle);
     // Then
     expect(setDeviceDateShift).toHaveBeenCalledWith("phone", 0);
   });
@@ -309,7 +310,7 @@ describe("diary entries that act at once", () => {
     }));
     await openRoom({ removeDevice });
     await choose("Gerät aus dem Einsatz nehmen");
-    await settle();
+    await act(settle);
     expect(removeDevice).toHaveBeenCalledWith("phone");
     expect(getPhoneSheet()).toBeUndefined();
   });
@@ -323,12 +324,12 @@ describe("diary entries that act at once", () => {
     }));
     await openRoom({ rereadDevice });
     await choose("Zeitbelege neu lesen");
-    await settle();
+    await act(settle);
     expect(getToasts().at(-1)).toContain("Die Zeitbelege stimmen schon mit den Dateien überein.");
     // When: two originals are missing
     rereadDevice.mockResolvedValueOnce({ sessionView, changed: 1, missing: ["V-03", "F-001"] });
     await choose("Zeitbelege neu lesen");
-    await settle();
+    await act(settle);
     // Then
     expect(getToasts().at(-1)).toContain("2 Originale nicht gefunden: V-03, F-001.");
   });

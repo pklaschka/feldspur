@@ -1,7 +1,6 @@
 /** The part of `FeldspurApi` (`bridge.ts`) for the room “Material”. */
 import type { WireError } from "@feldspur/core/errors";
 import type { StampMeaning, VolumeSetting } from "@feldspur/core";
-import type { FolderCheck } from "@feldspur/media";
 import type {
   DecideInput,
   DecideManyInput,
@@ -12,13 +11,7 @@ import type {
   VolumeLevelsMeasurement,
 } from "./material.ts";
 import type { AlignRefineInput, AlignResult, AnchorInput, AnalysisRun } from "./clocks.ts";
-import type {
-  FolderCheckProgress,
-  OriginalsCheck,
-  FileCheckRun,
-  OriginalsSearch,
-  ProjectOriginals,
-} from "./originals.ts";
+import type { OriginalsCheck, FileCheckRun, OriginalsSearch, ProjectOriginals } from "./originals.ts";
 import type { ImportResult, SessionMoved, SessionView } from "./session.ts";
 
 /** Room “Material”: collecting, devices, arranging sources, time evidence and sync, checking originals. */
@@ -191,22 +184,14 @@ export interface MaterialApi {
   checkProjectOriginals(): Promise<ProjectOriginals>;
   /**
    * Choose a folder and search it for the project's missing or changed originals; linked only with a matching
-   * checksum. With `dir`, only originals stored in that folder are searched for, and the dialog starts there.
+   * checksum. With `folder`, only originals stored in that folder are searched for, and the dialog starts there.
    * null = cancelled.
    */
-  searchProjectOriginals(dir?: string): Promise<{ originals: ProjectOriginals; result: OriginalsSearch } | null>;
+  searchProjectOriginals(folder?: string): Promise<{ originals: ProjectOriginals; result: OriginalsSearch } | null>;
   /** The check or search of originals that runs right now; `null` while none runs. */
   getFileCheckRun(): Promise<FileCheckRun | null>;
   /** The check or search of originals in full, whenever it changes; `null` once it is over. */
   onFileCheckRun(callback: (announcedRun: FileCheckRun | null) => void): () => void;
   /** Asks the running check over the whole project to stop; what was read so far counts. */
   cancelFileCheckRun(): Promise<void>;
-  /**
-   * “Ordner prüfen…” (check folder, issue #208): choose a folder (default `dir`) and check it against its
-   * manifest-sha256.txt. null when the dialog is cancelled or with `cancelFolderCheck`; throws with an understandable
-   * message if the list is missing.
-   */
-  checkFolder(dir?: string): Promise<FolderCheck | null>;
-  cancelFolderCheck(): Promise<void>;
-  onFolderCheckProgress(callback: (progress: FolderCheckProgress) => void): () => void;
 }

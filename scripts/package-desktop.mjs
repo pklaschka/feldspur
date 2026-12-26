@@ -31,7 +31,7 @@ const platform = process.env.npm_config_platform ?? process.platform;
 const arch = process.env.npm_config_arch ?? process.arch;
 const key = `${platform}-${arch}`;
 const exe = platform === "win32" ? ".exe" : "";
-const dirOnly = process.argv.includes("--dir");
+const isUnpackedOnly = process.argv.includes("--dir");
 
 const rootPkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 const version = process.env.FELDSPUR_VERSION || rootPkg.version;
@@ -47,9 +47,9 @@ const binding = requirePrerequisite(
   join(desktop, "native", key, "better_sqlite3.node"),
   "vp run @feldspur/desktop#native",
 );
-const ffmpegDir = join(desktop, "vendor", "ffmpeg", key);
+const ffmpegFolder = join(desktop, "vendor", "ffmpeg", key);
 for (const tool of ["ffmpeg", "ffprobe"])
-  requirePrerequisite(join(ffmpegDir, `${tool}${exe}`), "node scripts/fetch-ffmpeg.mjs");
+  requirePrerequisite(join(ffmpegFolder, `${tool}${exe}`), "node scripts/fetch-ffmpeg.mjs");
 
 const release = join(desktop, "release");
 const stage = join(release, "stage");
@@ -79,13 +79,14 @@ writeFileSync(
 mkdirSync(join(res, "native"), { recursive: true });
 cpSync(binding, join(res, "native", "better_sqlite3.node"));
 mkdirSync(join(res, "bin"), { recursive: true });
-for (const tool of ["ffmpeg", "ffprobe"]) cpSync(join(ffmpegDir, `${tool}${exe}`), join(res, "bin", `${tool}${exe}`));
+for (const tool of ["ffmpeg", "ffprobe"])
+  cpSync(join(ffmpegFolder, `${tool}${exe}`), join(res, "bin", `${tool}${exe}`));
 mkdirSync(join(res, "licenses"), { recursive: true });
 for (const [from, to] of [
   ["LICENSE.txt", "FFmpeg-LICENSE.txt"],
   ["BUILD.txt", "FFmpeg-BUILD.txt"],
 ]) {
-  if (existsSync(join(ffmpegDir, from))) cpSync(join(ffmpegDir, from), join(res, "licenses", to));
+  if (existsSync(join(ffmpegFolder, from))) cpSync(join(ffmpegFolder, from), join(res, "licenses", to));
 }
 cpSync(join(root, "packaging", "THIRD-PARTY.md"), join(res, "licenses", "THIRD-PARTY.md"));
 // Feldspur itself: EUPL-1.2, English and German language versions (both equally binding).
@@ -98,9 +99,9 @@ if (platform === "darwin") cpSync(join(root, "packaging", PROJECT_ICON_FILE), jo
 const association = { ext: "feldspur", name: "Feldspur-Projekt", description: "Feldspur-Projekt", role: "Editor" };
 
 const targets = {
-  darwin: Platform.MAC.createTarget(dirOnly ? "dir" : ["dmg", "zip"]),
-  win32: Platform.WINDOWS.createTarget(dirOnly ? "dir" : ["nsis"]),
-  linux: Platform.LINUX.createTarget(dirOnly ? "dir" : ["AppImage", "tar.gz"]),
+  darwin: Platform.MAC.createTarget(isUnpackedOnly ? "dir" : ["dmg", "zip"]),
+  win32: Platform.WINDOWS.createTarget(isUnpackedOnly ? "dir" : ["nsis"]),
+  linux: Platform.LINUX.createTarget(isUnpackedOnly ? "dir" : ["AppImage", "tar.gz"]),
 }[platform];
 if (!targets) throw new Error(`Unbekannte Plattform ${platform}`);
 

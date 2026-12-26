@@ -1,0 +1,231 @@
+/*
+ * The playback bar below the picture (design: `.ctl`): play, line steps, the time of day field, speed, volume, keys.
+ * Part of the viewer's look; `style.ts` says how the layers stand.
+ */
+@layer design {
+  :root {
+    /* Measures of the design that only this part knows. */
+    --play-width: 42px;
+    --step-width: 30px;
+    --time-field-height: 26px;
+    --slider-track-height: var(--grid);
+    --slider-thumb-size: 14px;
+    --slider-thumb-border-width: 1.5px;
+    --slider-width: 64px;
+    --slider-min-width: 36px;
+    --press-shift: 1px;
+  }
+
+  /* ───── Playback bar (design: `.ctl`) ───── */
+  .transport {
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
+    margin-block-start: var(--space-3);
+
+    & .button {
+      min-block-size: var(--control-height);
+    }
+  }
+
+  .play {
+    inline-size: var(--play-width);
+    block-size: var(--control-height);
+    margin: 0;
+    border-radius: var(--radius-control);
+    background-color: var(--accent);
+    color: var(--accent-ink);
+    box-shadow: none;
+    transition: filter var(--motion-fast) var(--ease-out);
+
+    & svg {
+      inline-size: var(--icon-size);
+      block-size: var(--icon-size);
+    }
+
+    &:hover {
+      filter: brightness(1.1);
+    }
+
+    &:active {
+      translate: 0 var(--press-shift);
+      box-shadow: none;
+      transform: none;
+    }
+  }
+
+  #previous-line,
+  #next-line {
+    min-inline-size: var(--step-width);
+  }
+
+  .current-position {
+    align-items: center;
+    gap: var(--space-5);
+    margin-inline: var(--space-1) auto;
+    /* The ring of the field must not be cut. */
+    overflow: visible;
+
+    & #current-video-position > .wide-only:first-child {
+      display: none;
+    }
+  }
+
+  /* The time of day in its field, and “Uhr” behind it. */
+  .current-plain-time-field {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-1);
+
+    & small {
+      display: inline;
+      color: var(--muted);
+      font-size: var(--text-small);
+    }
+  }
+
+  #current-plain-time {
+    box-sizing: border-box;
+    inline-size: calc(8ch + 2 * var(--space-2));
+    block-size: var(--time-field-height);
+    border: var(--hairline) solid light-dark(var(--line-2), var(--control-border));
+    border-radius: var(--radius-row);
+    padding: 0 var(--space-2);
+    background-color: var(--panel);
+    color: var(--ink);
+    font-weight: var(--weight-strong);
+    font-size: var(--text-body);
+    line-height: 1;
+    text-align: center;
+
+    &:hover {
+      border-color: var(--control-border);
+    }
+
+    &[aria-invalid="true"] {
+      border-style: dashed;
+      border-color: var(--bad);
+    }
+  }
+
+  #current-video-position {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  /* Design: window narrower than 1300 px. */
+  @media (width < 1084px) {
+    #current-video-position {
+      display: none;
+    }
+  }
+
+  /* With the context open the column is narrow in larger windows, too: the bar would fall into a second row. */
+  @container stage-column (width < 660px) {
+    #current-video-position {
+      display: none;
+    }
+  }
+
+  #rate {
+    gap: 0.3em;
+  }
+
+  /* Where the bar has too little room, the slider gets shorter before a control falls into a second row. */
+  .volume {
+    --mute-width: calc(var(--control-height) + var(--space-1));
+
+    flex: 1 1 calc(var(--mute-width) + var(--slider-min-width));
+    min-inline-size: 0;
+    max-inline-size: calc(var(--mute-width) + var(--slider-width));
+    gap: 0;
+    color: var(--ink-2);
+
+    & input {
+      --volume: 100%; /* Until the viewer's script says otherwise: the volume a montage starts with. */
+
+      appearance: none;
+      flex: 1 1 0;
+      min-inline-size: 0;
+      block-size: var(--slider-thumb-size);
+      margin: 0 var(--space-1) 0 0;
+      background: none;
+
+      &::-webkit-slider-runnable-track {
+        block-size: var(--slider-track-height);
+        border-radius: var(--radius-round);
+        /* The part up to the thumb is filled (design); the viewer's script says how far. */
+        background: linear-gradient(to right, var(--accent) var(--volume), var(--control-border) 0);
+      }
+
+      &::-webkit-slider-thumb {
+        appearance: none;
+        inline-size: var(--slider-thumb-size);
+        block-size: var(--slider-thumb-size);
+        margin-block-start: calc((var(--slider-track-height) - var(--slider-thumb-size)) / 2);
+        border: var(--slider-thumb-border-width) solid var(--ink-2);
+        border-radius: var(--radius-round);
+        background-color: var(--panel);
+      }
+
+      /* The same in Firefox, which has names of its own for the parts (only the exported file is opened there). */
+      &::-moz-range-track {
+        block-size: var(--slider-track-height);
+        border-radius: var(--radius-round);
+        background-color: var(--control-border);
+      }
+
+      &::-moz-range-progress {
+        block-size: var(--slider-track-height);
+        border-radius: var(--radius-round);
+        background-color: var(--accent);
+      }
+
+      &::-moz-range-thumb {
+        box-sizing: border-box;
+        inline-size: var(--slider-thumb-size);
+        block-size: var(--slider-thumb-size);
+        border: var(--slider-thumb-border-width) solid var(--ink-2);
+        border-radius: var(--radius-round);
+        background-color: var(--panel);
+      }
+    }
+  }
+
+  /* In a small window the bar has the full width (`columns.css`): room for all its controls. */
+  @media (600px <= width <= 860px) {
+    .volume,
+    #previous-line,
+    #next-line {
+      display: inline-flex;
+    }
+  }
+
+  /* A phone of 360 px takes the bar in one row with the controls closer together. */
+  @media (width < 600px) {
+    .transport {
+      column-gap: var(--space-1);
+    }
+  }
+
+  @media (width < 720px) {
+    #all-keys-button .button-text {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+
+  /* In the narrowest columns “Alle Tasten” shows its key alone, so the volume stays in every window. */
+  @container stage-column (width < 540px) {
+    #all-keys-button .button-text {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+}

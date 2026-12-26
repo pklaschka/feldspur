@@ -1,0 +1,9 @@
+/* The note in the row of the viewer while the montage video is not chosen (`ExportFilePurpose.tsx`). */
+@layer app {
+  .exportFilePurpose {
+    & > strong {
+      color: var(--warn);
+      font-weight: var(--weight-strong);
+    }
+  }
+}

@@ -9,7 +9,7 @@ import { showToast } from "../../../ui/index.ts";
 import { unopenedContextTexts } from "../context/unopenedContextTexts.ts";
 import { getContextLabel, getContextSubjectSearch } from "../subject.ts";
 import { useShowSubjectFunction } from "../useShowSubjectFunction.ts";
-import type { SerialSaving } from "./useSerialSaving.ts";
+import type { SessionSaveQueue } from "./useSessionSaveQueue.ts";
 
 /**
  * The changes to an entry's references, each through the sheet's queue of saves (a changed reference waits for the
@@ -18,7 +18,7 @@ import type { SerialSaving } from "./useSerialSaving.ts";
  * @returns `addRef` and `removeRef` for the key of a context item (`ContextView.key`), and `writeNewContext`: makes an
  *   empty context text, refers to it and, instead of leaving the entry, offers “Öffnen” in a toast.
  */
-export function useDiaryEntryRefChanges(sessionId: string, diaryEntry: DiaryEntryView, saving: SerialSaving) {
+export function useDiaryEntryRefChanges(sessionId: string, diaryEntry: DiaryEntryView, saveQueue: SessionSaveQueue) {
   const { t } = useLingui();
   const platform = usePlatform();
   const showSubject = useShowSubjectFunction(sessionId);
@@ -29,7 +29,7 @@ export function useDiaryEntryRefChanges(sessionId: string, diaryEntry: DiaryEntr
     return (sessionView?.diaryEntries.find((candidate) => candidate.id === diaryEntry.id) ?? diaryEntry).refs;
   };
   const changeRefs = (getChangedRefs: (refs: string[]) => string[]) =>
-    void saving.run(() => platform.setDiaryEntryRefs(diaryEntry.id, getChangedRefs(getLatestRefs())));
+    void saveQueue.run(() => platform.setDiaryEntryRefs(diaryEntry.id, getChangedRefs(getLatestRefs())));
   const showNewContextToast = (newContext: ContextView) => {
     const contextLabel = getContextLabel(newContext);
     showToast({
@@ -48,7 +48,7 @@ export function useDiaryEntryRefChanges(sessionId: string, diaryEntry: DiaryEntr
   const writeNewContext = async () => {
     // Two saves, so the new item is in the cache even if referring to it fails.
     let newContextKey: string | null = null;
-    await saving.run(async () => {
+    await saveQueue.run(async () => {
       const created = await platform.createContextText(sessionId, { title: "", text: "" });
       newContextKey = created.key;
       const newContext = created.sessionView.context.find((context) => context.key === created.key);
@@ -58,7 +58,7 @@ export function useDiaryEntryRefChanges(sessionId: string, diaryEntry: DiaryEntr
     });
     if (newContextKey === null) return;
     const contextKey: string = newContextKey;
-    await saving.run(async () => {
+    await saveQueue.run(async () => {
       const sessionViewWithRef = await platform.setDiaryEntryRefs(diaryEntry.id, [...getLatestRefs(), contextKey]);
       const newContext = sessionViewWithRef.context.find((context) => context.key === contextKey);
       if (newContext) showNewContextToast(newContext);

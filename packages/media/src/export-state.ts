@@ -9,38 +9,53 @@
  * The fingerprint is deliberately cautious: better “Veraltet” (outdated) once too often than showing an old export as
  * current.
  *
- * Context: “Ausgeben” (export) step and overview. `apps/desktop/src/main/export.ts` computes the fingerprint at the
- * start of an export (`exportFingerprint`), afterwards stores it in the export state (`ExportRecord`) and later
+ * Context: the room “Ausgabe” (export) and the overview. `apps/desktop/src/main/export.ts` computes the fingerprint at
+ * the start of an export (`getExportFingerprint`), afterwards stores it in the export state (`ExportRecord`) and later
  * compares with `compareExport`; `packages/media/src/methods-summary.ts` uses the same comparison for the overview.
  */
 import { createHash } from "node:crypto";
-import { existsSync, statSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
-import type { ExportFingerprint, ExportRecord, ExportSettings, Id, ProjectStore, Source } from "@feldspur/core";
-import { getBaseName, getDocumentVariables, formatProtocolCsv } from "./export.ts";
-import { getSessionDataset } from "./dataset.ts";
-import { formatText, toValidMontageFormat } from "./layout.ts";
 import {
-  createSessionTranscript,
-  formatEntryText,
-  getSessionTranscriptOptions,
-  type SessionTranscript,
-} from "./session-transcript.ts";
+  type ChangeStep,
+  type ExportFingerprint,
+  type ExportRecord,
+  ExportSettings,
+  type Id,
+  type ProjectStore,
+  type Source,
+} from "@feldspur/core";
+import { getFileStampText, MISSING_FILE_STAMP } from "./export-keep.ts";
+import { getBaseName } from "./export-names.ts";
+import { formatCompanionLogCsv } from "./companion-log.ts";
+import { getDocumentVariables } from "./document-variables.ts";
+import { getSessionDataset } from "./dataset.ts";
+import { createSessionTranscriptForExport } from "./export-settings.ts";
+import { formatEntryText, type SessionTranscript } from "./session-transcript.ts";
 
 /**
  * Method of the fingerprint. Increase when what goes into an export changes, or when field names that go into the hash
  * change. 3: fields renamed for v0.6.0 (`…PlainDateTimeMs`, `continuesSourceId`, frames with `width`/`height`, the
  * volume setting `volumeMode`/`volumeManualGainDb`/`isVolumeCompressed`); exports from before say “older version”
- * instead of “content changed”. The volume fields and the montage segments'
- * `startPlainDateTimeMs`/`endPlainDateTimeMs` joined 3 while it was unreleased: no published version wrote a 3 without
- * them. 4: the sources lost `firstPage`/`pageSpread` (migration 26); a diary scan's numbering now lives in its scan
- * pages and reaches an export only through the page labels in the entries' text, so the hashed sources differ from 3
- * even where nothing exported changed. The devices' `timestampsAreUTC` (before `timestampsAreUtc`, #413), the frames'
- * `scanPageIndex` (before `page`, migration 26), the images' `diaryEntryFrame` (before `region`, #413), the sources'
- * `mainImageId` (before `partOf`, migration 29), the header's `montageModeLabel` (before `modeLabel`) and the further photos of a stack
- * in the entries' images joined 4 while it was unreleased.
+ * instead of “content changed”. The volume fields and the montage segments' `startPlainDateTimeMs`/`endPlainDateTimeMs`
+ * joined 3 while it was unreleased: no published version wrote a 3 without them. 4: the sources lost
+ * `firstPage`/`pageSpread` (migration 26); a diary scan's numbering now lives in its scan pages and reaches an export
+ * only through the page labels in the entries' text, so the hashed sources differ from 3 even where nothing exported
+ * changed. The devices' `timestampsAreUTC` (before `timestampsAreUtc`, #413), the frames' `scanPageIndex` (before
+ * `page`, migration 26), the images' `diaryEntryFrame` (before `region`, #413), the sources' `mainImageId` (before
+ * `partOf`, migration 29), the header's `montageModeLabel` (before `modeLabel`), the further photos of a stack in the
+ * entries' images and the document name without “Feldtag_” in the document variables joined 4 while it was unreleased.
+ * 5: the session transcript is written as an f4 transcript (`f4-transcript.ts`). Same content, so the hash and the montage
+ * ID stay; the number alone says that a .docx from before has the old form.
+ * 6: in the .docx “Uhr” stands behind the times of day, and the images of a line stand before its time mark. Again only
+ * the form is new; the montage video, whose key does not contain this number, stays in the folder.
+ * 7: in the .docx no line reads as a false speaker in f4: the first time mark has a line of its own (“Beginn”), and the
+ * head of a line stands once more after a line break. Again only the form is new.
+ * 8: the metadata (RO-Crate) follows the recommendations of RO-Crate 1.2: address of Feldspur, montage ID as a node,
+ * size of every source, links from the dataset to recordings and export. Again only the form is new.
+ * 9: the companion log goes into the hash as it is written, with its open work, no longer in the form it had before 4.
  */
-export const FINGERPRINT_VERSION = 4;
+export const FINGERPRINT_VERSION = 9;
 
 /** JSON with Maps as sorted entries and without functions, so the same state yields the same text. */
 function toStableJson(value: unknown): string {
@@ -55,16 +70,6 @@ function toStableJson(value: unknown): string {
 
 const getSha256 = (text: string) => createHash("sha256").update(text).digest("hex");
 
-/** “size:mtime” of the file, or “missing”. Does not read the file. */
-export function getFileStampText(path: string): string {
-  try {
-    const stats = statSync(path);
-    return stats.isFile() ? `${stats.size}:${Math.round(stats.mtimeMs)}` : "missing";
-  } catch {
-    return "missing";
-  }
-}
-
 /**
  * The part of the fingerprint about the content: computed from the finished session transcript, not from individual
  * tables. If a new table of the project file determines what is exported, it must go in here (checklist in AGENTS.md).
@@ -75,9 +80,15 @@ function getContentHash(store: ProjectStore, sessionId: Id, sessionTranscript: S
     .map((analysis) => [analysis.sourceId, analysis.volumeLevelDb, analysis.version]);
   // Dataset details (issue #206) only if some are entered: that way the fingerprint otherwise stays as before.
   const dataset = getSessionDataset(store, sessionId);
+  // Who was present (= „Forschende im Feld“) stands in LIESMICH and metadata; only if someone is entered, as with the dataset.
+  const presentSessionIdsByPerson = store.getPresentSessionIdsByPerson();
+  const persons = store.listPersons();
+  const presentPersonIds = persons
+    .filter((person) => presentSessionIdsByPerson.get(person.id)?.includes(sessionId))
+    .map((person) => person.id);
   return getSha256(
     toStableJson({
-      base: getBaseName(sessionTranscript),
+      base: getBaseName(store, sessionTranscript),
       header: sessionTranscript.header,
       entries: sessionTranscript.entries.map((entry) => [
         entry.montageMs,
@@ -103,87 +114,112 @@ function getContentHash(store: ProjectStore, sessionId: Id, sessionTranscript: S
         ({ role: _r, contextOrder: _o, contextMade: _m, imageDescription: _d, ...rest }) => rest,
       ),
       devices: sessionTranscript.input.devices,
-      persons: store.listPersons(),
+      persons,
       levels,
-      // Companion log computed here without the applied volume; the measured volume levels go in via `levels`.
-      protocol: formatProtocolCsv(store, sessionTranscript),
-      variables: getDocumentVariables(sessionTranscript, getBaseName(sessionTranscript)),
+      // With the open work of every file, but without the applied volume and the state of the originals: the measured
+      // volume levels go in via `levels`, the originals via their stamps.
+      companionLog: formatCompanionLogCsv(store, sessionTranscript),
+      variables: getDocumentVariables(sessionTranscript, getBaseName(store, sessionTranscript)),
       ...(Object.keys(dataset).length ? { dataset } : {}),
+      ...(presentPersonIds.length ? { present: presentPersonIds } : {}),
     }),
   );
 }
 
-/** Fingerprint of the current state for the settings `settings`. */
-export function exportFingerprint(store: ProjectStore, sessionId: Id, settings: ExportSettings): ExportFingerprint {
-  const montageMode = settings.realtime ? "realtime" : "episodes";
-  const sessionTranscript = createSessionTranscript(
-    store,
-    sessionId,
-    getSessionTranscriptOptions(store, sessionId, montageMode),
-  );
+/**
+ * Fingerprint of the current state for the settings `settings`.
+ *
+ * @param sessionTranscript The session as an export with these settings tells it, if the caller has it already.
+ */
+export function getExportFingerprint(
+  store: ProjectStore,
+  sessionId: Id,
+  settings: ExportSettings,
+  sessionTranscript: SessionTranscript = createSessionTranscriptForExport(store, sessionId, settings),
+): ExportFingerprint {
   const originals: Record<string, string> = {};
   for (const source of sessionTranscript.input.sources) originals[source.id] = getFileStampText(source.originalPath);
   return { version: FINGERPRINT_VERSION, content: getContentHash(store, sessionId, sessionTranscript), originals };
 }
 
-/** Why an export no longer matches the project; empty = current. */
-export interface ExportDifference {
-  kind: "version" | "content" | "settings" | "originals-changed" | "originals-missing" | "sources";
-  text: string;
-  /** Short labels of affected sources (for originals). */
-  labels?: string[];
-}
+/**
+ * Why the last export no longer matches the session and the chosen settings, as keys and values; the UI writes the
+ * sentence. `compareExport` finds all but what the change log tells: `changeLogSteps`, `transcriptLinesChanged`,
+ * `deviceClockChanged` and `moreChangeLogSteps` take the place of `contentChanged` in the app, which knows which steps
+ * concern a session (`apps/desktop/src/main/stale-export-reasons.ts`).
+ */
+export type StaleExportReason =
+  /** Exported by a version of Feldspur that exported differently. */
+  | { staleReasonKind: "olderVersion" }
+  /** The last export was not finished (`ExportRecord.isIncomplete`). */
+  | { staleReasonKind: "incomplete" }
+  /** Steps of the change log since the export, grouped by name; `newestStep` stands for the group. */
+  | { staleReasonKind: "changeLogSteps"; newestStep: ChangeStep; stepCount: number }
+  /** Lines of the transcript of a recording, as they came out since the export, however many steps it took. */
+  | {
+      staleReasonKind: "transcriptLinesChanged";
+      /** Short label of the recording. */
+      sourceLabel: string;
+      addedLineCount: number;
+      changedLineCount: number;
+      removedLineCount: number;
+    }
+  /** The clock of a device was set by hand then and is now; positive offsets run ahead of the reference clock. */
+  | { staleReasonKind: "deviceClockChanged"; deviceLabel: string; beforeOffsetMs: number; nowOffsetMs: number }
+  /** Further steps beyond the groups listed. */
+  | { staleReasonKind: "moreChangeLogSteps"; stepCount: number }
+  /** The content differs, and no step of the change log explains it. */
+  | { staleReasonKind: "contentChanged" }
+  | ExportSettingChange
+  /** Originals that changed or went missing since, by short label. */
+  | { staleReasonKind: "originalsChanged" | "originalsMissing"; sourceLabels: string[] }
+  | { staleReasonKind: "sourcesAddedOrRemoved"; addedCount: number; removedCount: number };
+
+/** One setting that was different at the last export; a reason of `StaleExportReason`. */
+export type ExportSettingChange = {
+  [Setting in keyof ExportSettings]: {
+    staleReasonKind: "settingChanged";
+    setting: Setting;
+    before: ExportSettings[Setting];
+    now: ExportSettings[Setting];
+  };
+}[keyof ExportSettings];
 
 /** Result of `compareExport` for the display “Aktuell” (current) or “Veraltet” (outdated). */
 export interface ExportStatus {
   /** The last export as stored in the project file. */
   record: ExportRecord;
   /** Empty = the export still matches the project. */
-  differences: ExportDifference[];
+  staleReasons: StaleExportReason[];
   /** Files of the export that are no longer in the folder. */
-  missingFiles: string[];
+  missingFileNames: string[];
 }
 
-/** The switches among the settings (all except the video format). */
-type Switch = Exclude<keyof ExportSettings, "videoHeight" | "videoFps">;
+/** The settings that describe the montage video: they only count with a montage video then and now. */
+const VIDEO_DETAIL_SETTINGS: ReadonlySet<keyof ExportSettings> = new Set([
+  "videoHeight",
+  "videoFps",
+  "videoQuality",
+  "deviceTracks",
+]);
 
-/** Wording of each setting, switched on and off, for the sentence “damals …, jetzt …” (then …, now …). */
-const SETTING_TEXT: Record<Switch, [on: string, off: string]> = {
-  video: ["mit Montagevideo", "ohne Montagevideo"],
-  resolve: ["mit Schnittliste für Resolve", "ohne Schnittliste für Resolve"],
-  mixAudio: ["Ton aller Geräte gemischt", "nur Ton der Hauptquelle"],
-  deviceTracks: ["mit einer Tonspur je Gerät", "ohne Tonspuren je Gerät"],
-  viewer: ["mit Viewer", "ohne Viewer"],
-  realtime: ["in Echtzeit", "nach Episoden geschnitten"],
-  readme: ["mit LIESMICH", "ohne LIESMICH"],
-  changeLog: ["mit Änderungsprotokoll", "ohne Änderungsprotokoll"],
-  manifest: ["mit Prüfsummenliste", "ohne Prüfsummenliste"],
-  roCrate: ["mit Metadaten (RO-Crate)", "ohne Metadaten (RO-Crate)"],
-  originals: ["mit Originalen und Projektdatei", "ohne Originale und Projektdatei"],
-};
-
-/** The settings that differ, as “damals …, jetzt …” (then …, now …). */
-export function getSettingsDifferences(then: ExportSettings, now: ExportSettings): string[] {
-  const differences = (Object.keys(SETTING_TEXT) as Switch[])
-    // If a setting is missing in an older export, it counted as off.
-    .filter((setting) => !!then[setting] !== !!now[setting])
+/** The settings that differ between two exports, in the order of `ExportSettings`. */
+export function getSettingChanges(before: ExportSettings, now: ExportSettings): ExportSettingChange[] {
+  // Older exports did not know every setting; the model says what a missing one meant.
+  const completeBefore = ExportSettings.parse(before);
+  return (Object.keys(ExportSettings.shape) as (keyof ExportSettings)[])
+    .filter((setting) => completeBefore[setting] !== now[setting])
+    .filter((setting) => !VIDEO_DETAIL_SETTINGS.has(setting) || (completeBefore.video && now.video))
     .map(
       (setting) =>
-        `damals ${SETTING_TEXT[setting][then[setting] ? 0 : 1]}, jetzt ${SETTING_TEXT[setting][now[setting] ? 0 : 1]}`,
+        // The setting's name and its two values belong together; TypeScript cannot follow that through the variable.
+        ({
+          staleReasonKind: "settingChanged",
+          setting,
+          before: completeBefore[setting],
+          now: now[setting],
+        }) as ExportSettingChange,
     );
-  // The format only counts if a video is included then and now; otherwise the switch `video` already says it.
-  // Older exports did not know it: they were 1280 × 720 at 25 frames/s.
-  const getVideoFormat = (settings: ExportSettings) =>
-    toValidMontageFormat({ height: settings.videoHeight ?? 720, fps: settings.videoFps ?? 25 });
-  const videoFormatThen = getVideoFormat(then);
-  const videoFormatNow = getVideoFormat(now);
-  if (
-    then.video &&
-    now.video &&
-    (videoFormatThen.height !== videoFormatNow.height || videoFormatThen.fps !== videoFormatNow.fps)
-  )
-    differences.push(`damals ${formatText(videoFormatThen)}, jetzt ${formatText(videoFormatNow)}`);
-  return differences;
 }
 
 /**
@@ -194,26 +230,14 @@ export function compareExport(
   store: ProjectStore,
   exportRecord: ExportRecord,
   settings: ExportSettings,
-  now: ExportFingerprint = exportFingerprint(store, exportRecord.sessionId, settings),
+  now: ExportFingerprint = getExportFingerprint(store, exportRecord.sessionId, settings),
 ): ExportStatus {
-  const differences: ExportDifference[] = [];
+  const staleReasons: StaleExportReason[] = [];
+  if (exportRecord.isIncomplete) staleReasons.push({ staleReasonKind: "incomplete" });
   const then = exportRecord.fingerprint;
-  if (then.version !== now.version) {
-    differences.push({
-      kind: "version",
-      text: "Die Ausgabe stammt aus einer älteren Fassung von Feldspur, die anders ausgegeben hat.",
-    });
-  } else if (then.content !== now.content) {
-    differences.push({
-      kind: "content",
-      text: "Im Einsatz hat sich seitdem etwas geändert (Zeiten, Mitschrift, Tagebuch, Episoden oder Angaben).",
-    });
-  }
-  const settingsDiff = getSettingsDifferences(exportRecord.options, settings);
-  if (settingsDiff.length) {
-    const head = settingsDiff.length === 1 ? "Einstellung anders" : "Einstellungen anders";
-    differences.push({ kind: "settings", text: `${head}: ${settingsDiff.join("; ")}.` });
-  }
+  if (then.version !== now.version) staleReasons.push({ staleReasonKind: "olderVersion" });
+  else if (then.content !== now.content) staleReasons.push({ staleReasonKind: "contentChanged" });
+  staleReasons.push(...getSettingChanges(exportRecord.options, settings));
   // Originals: size and modification time per source, compared with the state at export.
   const sources = new Map<Id, Source>(store.listSources(exportRecord.sessionId).map((source) => [source.id, source]));
   const getSourceLabel = (id: Id) => sources.get(id)?.label ?? "?";
@@ -222,37 +246,17 @@ export function compareExport(
   for (const [id, stamp] of Object.entries(now.originals)) {
     const before = then.originals[id];
     if (before === undefined) continue; // new source: already part of the content
-    if (stamp === "missing" && before !== "missing") missing.push(id);
-    else if (stamp !== "missing" && stamp !== before) changed.push(id);
+    if (stamp === MISSING_FILE_STAMP && before !== MISSING_FILE_STAMP) missing.push(id);
+    else if (stamp !== MISSING_FILE_STAMP && stamp !== before) changed.push(id);
   }
-  if (changed.length) {
-    differences.push({
-      kind: "originals-changed",
-      text:
-        changed.length === 1
-          ? "Eine Originaldatei wurde seitdem verändert."
-          : `${changed.length} Originaldateien wurden seitdem verändert.`,
-      labels: changed.map(getSourceLabel),
-    });
-  }
-  if (missing.length) {
-    differences.push({
-      kind: "originals-missing",
-      text:
-        missing.length === 1
-          ? "Feldspur findet eine Originaldatei nicht mehr."
-          : `Feldspur findet ${missing.length} Originaldateien nicht mehr.`,
-      labels: missing.map(getSourceLabel),
-    });
-  }
-  const added = Object.keys(now.originals).filter((id) => !(id in then.originals)).length;
-  const removed = Object.keys(then.originals).filter((id) => !(id in now.originals)).length;
-  if (then.version === now.version && (added || removed)) {
-    const parts = [];
-    if (added) parts.push(`${added} ${added === 1 ? "Quelle" : "Quellen"} dazugekommen`);
-    if (removed) parts.push(`${removed} ${removed === 1 ? "Quelle" : "Quellen"} entfernt`);
-    differences.push({ kind: "sources", text: `Seitdem ${parts.join(", ")}.` });
-  }
-  const missingFiles = exportRecord.files.filter((file) => !existsSync(join(exportRecord.dir, file)));
-  return { record: exportRecord, differences, missingFiles };
+  if (changed.length)
+    staleReasons.push({ staleReasonKind: "originalsChanged", sourceLabels: changed.map(getSourceLabel) });
+  if (missing.length)
+    staleReasons.push({ staleReasonKind: "originalsMissing", sourceLabels: missing.map(getSourceLabel) });
+  const addedCount = Object.keys(now.originals).filter((id) => !(id in then.originals)).length;
+  const removedCount = Object.keys(then.originals).filter((id) => !(id in now.originals)).length;
+  if (then.version === now.version && (addedCount || removedCount))
+    staleReasons.push({ staleReasonKind: "sourcesAddedOrRemoved", addedCount, removedCount });
+  const missingFileNames = exportRecord.files.filter((file) => !existsSync(join(exportRecord.folder, file)));
+  return { record: exportRecord, staleReasons, missingFileNames };
 }

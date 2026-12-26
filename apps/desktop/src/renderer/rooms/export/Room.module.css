@@ -1,0 +1,69 @@
+/*
+ * The room “Ausgabe” (`Room.tsx`): the bar “Ausgabeordner” on top, below it the list of files and the status column
+ * side by side. The room scrolls as a whole; the status column stays in view.
+ */
+@layer app {
+  /* The room and its placeholder share the width of the status column, so nothing jumps once the room has loaded. */
+  .room,
+  .skeleton {
+    /* The status column: 26 % of the window, between the narrowest card that still reads and the widest that helps. */
+    --status-column-min-width: 340px;
+    --status-column-max-width: 480px;
+    --status-column-share: 26vw;
+    --status-column-width: clamp(
+      var(--status-column-min-width),
+      var(--status-column-share),
+      var(--status-column-max-width)
+    );
+  }
+
+  .room {
+    /* The list of files grows with the window up to here. */
+    --file-list-max-width: 1200px;
+
+    display: grid;
+    grid-template-columns: minmax(0, var(--file-list-max-width)) var(--status-column-width);
+    align-content: start;
+    gap: var(--space-4) var(--space-5);
+    block-size: 100%;
+    min-block-size: 0;
+    /* Texts out of sight (`[data-visually-hidden]`) scroll with the room; without this they make the window scroll. */
+    position: relative;
+    overflow-y: auto;
+    /* Less below: the finished export just fits into a window of 1280 × 800 without scrolling. */
+    padding: var(--space-4) var(--space-6) var(--space-3);
+
+    /* The bar spans both columns. */
+    & > header {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* The placeholder: the same columns, filled with muted surfaces. */
+  .skeleton {
+    --sheet-height: 60vh;
+    --card-height: 30vh;
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--status-column-width);
+    align-items: start;
+    gap: var(--space-5);
+    padding: var(--space-8) var(--space-6) var(--space-6);
+
+    /* The two surfaces, the list of files and the status card. */
+    &::before,
+    &::after {
+      content: "";
+      border-radius: var(--radius-surface);
+      background-color: var(--sunken);
+    }
+
+    &::before {
+      block-size: var(--sheet-height);
+    }
+
+    &::after {
+      block-size: var(--card-height);
+    }
+  }
+}

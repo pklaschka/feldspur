@@ -27,6 +27,7 @@ const PROJECT_FILE_PROBLEM_TEXT = {
   newerVersion: msg`Die Projektdatei stammt aus einer neueren Feldspur-Version.`,
   notFeldspur: msg`Das ist eine SQLite-Datei, aber kein Feldspur-Projekt.`,
   locked: msg`Die Projektdatei ist gerade von einem anderen Programm gesperrt.`,
+  readOnly: msg`Die Datei oder ihr Ordner ist schreibgeschützt. Heb den Schreibschutz auf und versuch es dann erneut.`,
   cannotOpen: msg`SQLite kann die Projektdatei nicht öffnen.`,
   // lingui-reset
 } as const satisfies Record<ProjectFileProblem, MessageDescriptor>;
@@ -160,7 +161,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   },
   "main/episodes.noRecordingAt": { title: msg`An dieser Stelle läuft keine Aufnahme.` },
 
-  "main/export.exportRunning": {
+  "main/export-run.exportRunning": {
     title: msg`Es läuft schon eine Ausgabe.`,
     hint: msg({
       comment: "“sie”: the running export from the preceding sentence",
@@ -275,12 +276,23 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
     hint: getMismatchText({ kind: reason, code }),
   }),
 
-  "main/project-export.foreignReadme": ({ dir: folderPath, name: fileName }) => ({
+  "main/export-folder-check-run.exportFolderCheckRunning": {
+    title: msg`Es wird schon ein Ausgabeordner geprüft.`,
+    hint: msg`Warte, bis die Prüfung fertig ist, oder brich sie ab.`,
+  },
+  "main/project-export.foreignReadme": ({ folder: folderPath, name: fileName }) => ({
     title: msg({
       comment: "{folderPath}: path of the folder; {fileName}: file name",
-      message: `In ${folderPath} liegt schon eine ${fileName}, die nicht von einem Projektordner stammt.`,
+      message: `In ${folderPath} liegt schon eine ${fileName}, die nicht von Feldspur stammt.`,
     }),
-    hint: msg`Bitte einen anderen Ordner wählen.`,
+    hint: msg`Wähle mit „Ausgabeordner ändern…“ einen anderen Ordner oder leg die Datei woandershin.`,
+  }),
+  "main/project-export.otherProjectInFolder": ({ folder: folderPath }) => ({
+    title: msg({
+      comment: "{folderPath}: path of the export folder",
+      message: `In ${folderPath} liegt schon die Ausgabe eines anderen Projekts.`,
+    }),
+    hint: msg`Wähle mit „Ausgabeordner ändern…“ einen eigenen Ordner für dieses Projekt. Sonst würde die gemeinsame LIESMICH des anderen ersetzt.`,
   }),
   "main/project-export.projectFileInFolder": {
     title: msg`Die Projektdatei liegt selbst in diesem Ordner und kann nicht durch ihre Kopie ersetzt werden.`,
@@ -288,7 +300,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   },
   "main/project-export.sessionChangedDuringExport": {
     title: msg`Seit der Ausgabe hat sich der Einsatz geändert.`,
-    hint: msg`Gib ihn noch einmal aus, damit der Projektordner seinen jetzigen Stand enthält.`,
+    hint: msg`Gib ihn noch einmal aus, damit der Ausgabeordner seinen jetzigen Stand enthält.`,
   },
 
   "main/researchers.nameMissing": { title: msg`Eine Person braucht einen Namen.` },

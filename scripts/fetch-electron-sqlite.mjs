@@ -16,12 +16,12 @@ import { fileURLToPath } from "node:url";
 
 const desktop = join(dirname(fileURLToPath(import.meta.url)), "..", "apps", "desktop");
 const require = createRequire(join(desktop, "package.json"));
-const sqliteDir = dirname(require.resolve("better-sqlite3/package.json"));
+const sqliteFolder = dirname(require.resolve("better-sqlite3/package.json"));
 
 const platform = process.env.npm_config_platform ?? process.platform;
 const arch = process.env.npm_config_arch ?? process.arch;
 
 const out = join(desktop, "native", `${platform}-${arch}`);
 mkdirSync(out, { recursive: true });
-cpSync(join(sqliteDir, "prebuilds", `${platform}-${arch}.node`), join(out, "better_sqlite3.node"));
+cpSync(join(sqliteFolder, "prebuilds", `${platform}-${arch}.node`), join(out, "better_sqlite3.node"));
 console.log(`better-sqlite3 (${platform}-${arch}) → ${out}`);

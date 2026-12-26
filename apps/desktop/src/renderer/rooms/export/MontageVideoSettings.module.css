@@ -1,0 +1,72 @@
+/*
+ * The settings of the montage video below its row (`MontageVideoSettings.tsx`): open as a row of choices that wraps,
+ * or folded to one line.
+ */
+@layer app {
+  .montageVideoSettings {
+    display: grid;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    font-size: var(--text-small);
+  }
+
+  /* The choices side by side, each with its caption above; they wrap line by line where the room is narrow. */
+  .openSettings {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-3) var(--space-5);
+  }
+
+  .settingGroup {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .caption {
+    /* A legend that floats takes a cell of the grid; otherwise the browser draws it into the fieldset's border. */
+    float: inline-start;
+    color: var(--muted);
+    font-size: var(--text-label);
+  }
+
+  /* A caption that explains its choice in a tooltip: dotted below, like an abbreviation. */
+  .hintButton {
+    text-decoration: underline dotted;
+    text-underline-offset: 0.2em;
+    cursor: help;
+  }
+
+  /* Beside the last choice, on the line of the buttons. */
+  .estimate {
+    align-self: flex-end;
+    padding-block-end: var(--space-1);
+    color: var(--ink-2);
+  }
+
+  .estimatedSize {
+    color: var(--ink);
+    font-weight: var(--weight-strong);
+  }
+
+  /* The sound takes a line of its own below the choices. */
+  .audio {
+    display: flex;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-4);
+    font-size: var(--text-small);
+  }
+
+  .appliesToAll {
+    color: var(--muted);
+  }
+}

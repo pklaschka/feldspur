@@ -19,9 +19,9 @@ export interface WindowRecoverySteps {
   mayLoadAgain: () => Promise<boolean>;
   /**
    * Asked when the page does not answer any more: whether to give it up; what was typed last is lost then. The question
-   * goes away with `signal`, when the page answers again; what is answered then no longer counts.
+   * goes away with `abortSignal`, when the page answers again; what is answered then no longer counts.
    */
-  mayGiveUpHanging: (signal: AbortSignal) => Promise<boolean>;
+  mayGiveUpHanging: (abortSignal: AbortSignal) => Promise<boolean>;
   /** Told once the page is there again. */
   onLoadedAnew: () => void;
   /** Runs when the person does not want to load the page once more. */

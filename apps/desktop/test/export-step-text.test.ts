@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
 /**
- * Names of the work steps of an export (`apps/desktop/src/renderer/rooms/output/exportStepText.ts`): the main process
+ * Names of the work steps of an export (`apps/desktop/src/renderer/rooms/export/exportStepText.ts`): the main process
  * reports a step as a key, and the UI names it in its language.
  */
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { EXPORT_STEPS } from "@feldspur/media";
-import { EXPORT_STEP_TEXT } from "../src/renderer/rooms/output/index.ts";
+import { EXPORT_STEP_TEXT } from "../src/renderer/rooms/export/index.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { i18n } from "../src/renderer/i18n/locale.ts";
 

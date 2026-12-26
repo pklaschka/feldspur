@@ -12,14 +12,14 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { IPC, type HistoryResult, type IpcReply, type SessionView } from "../src/shared/api.ts";
 import { fakeWebContents } from "./fake-webcontents.ts";
 
-const dir = mkdtempSync(join(tmpdir(), "feldspur-placements-"));
+const folder = mkdtempSync(join(tmpdir(), "feldspur-placements-"));
 const electron = vi.hoisted(() => ({ handlers: new Map<string, (...args: unknown[]) => unknown>() }));
 vi.mock("electron", () => ({
   app: {
-    getPath: () => dir,
+    getPath: () => folder,
     getVersion: () => "0.0.0",
     isPackaged: false,
-    getAppPath: () => dir,
+    getAppPath: () => folder,
     addRecentDocument: () => {},
   },
   ipcMain: {
@@ -57,7 +57,7 @@ let audioId = "";
 /** A session with a recorder as the reference clock and a camera whose clock is not synced, one file each. */
 beforeEach(() => {
   closeStore();
-  openStore(join(dir, `Projekt-${++projectCount}.feldspur`), { create: true });
+  openStore(join(folder, `Projekt-${++projectCount}.feldspur`), { create: true });
   const store = requireStore();
   sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} }).id;
   const recorder = store.addDevice({ sessionId, label: "Rekorder", isReference: true, offsetBasis: "reference" });
@@ -95,7 +95,7 @@ beforeEach(() => {
 });
 afterAll(() => {
   closeStore();
-  rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
 const setCameraOffset = (offsetMs: number) => call<SessionView>(IPC.setDeviceOffset, cameraId, offsetMs);

@@ -1,9 +1,32 @@
 /**
  * Texts for the errors from the media package (`packages/media`). Structure and rules: `../texts.ts`, `../README.md`.
  */
+import { i18n, type MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import type { MediaErrors } from "@feldspur/media/error-codes";
+import type { ExportSpaceNeed } from "../../../shared/api.ts";
+import { formatBytes } from "../../i18n/index.ts";
 import type { ErrorTexts } from "../types.ts";
+
+/** Which space is missing, per thing the export needs it for. */
+const NOT_ENOUGH_SPACE_TEXT = {
+  montageVideo: (missingSize) =>
+    msg({
+      comment: "The export stopped for lack of disk space; {missingSize}: how much is missing, e.g. “1,2 GB”",
+      message: `Im Ausgabeordner fehlen ${missingSize} Platz für das Montagevideo.`,
+    }),
+  originals: (missingSize) =>
+    msg({
+      comment: "The export stopped for lack of disk space; {missingSize}: how much is missing, e.g. “1,2 GB”",
+      message: `Im Ausgabeordner fehlen ${missingSize} Platz für die Kopien der Originale.`,
+    }),
+  workFolder: (missingSize) =>
+    msg({
+      comment:
+        "The export stopped for lack of disk space on the system's own drive, where it keeps audio tracks while it renders; {missingSize}: how much is missing, e.g. “1,2 GB”",
+      message: `Auf dem Systemlaufwerk fehlen ${missingSize} Platz, um das Montagevideo zu rechnen.`,
+    }),
+} as const satisfies Record<ExportSpaceNeed, (missingSize: string) => MessageDescriptor>;
 
 /** Text per code from `packages/media`. */
 export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
@@ -30,21 +53,58 @@ export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
     }),
   }),
   "media/export.onlyContext": {
-    title: msg`Nichts auszugeben: Keine Quelle liegt auf der Zeitachse.`,
+    title: msg`Nichts auszugeben: Dieser Einsatz hat nur Kontext, nichts auf der Zeitachse.`,
     hint: msg`Kontext allein ergibt kein Einsatztranskript.`,
   },
-  "media/export.nothingTimed": { title: msg`Nichts auszugeben: Keine Quelle hat eine Uhrzeit.` },
+  "media/export.nothingTimed": { title: msg`Nichts auszugeben: Kein Stück dieses Einsatzes hat eine Uhrzeit.` },
   "media/export.projectFileInFolder": {
     title: msg`Die Projektdatei liegt selbst in diesem Ordner und kann nicht durch ihre Kopie ersetzt werden.`,
     hint: msg`Wähle einen anderen Ordner oder gib ohne Originale und Projektdatei aus.`,
   },
-  "media/originals-copy.notEnoughSpace": ({ needed: neededSize, free: freeSize }) => ({
+  "media/export.originalInFolder": ({ fileName }) => ({
     title: msg({
-      comment: "{neededSize}, {freeSize}: sizes with unit, e.g. “12,4 GB”",
-      message: `Für die Originale fehlt Platz: Sie brauchen ${neededSize}, frei sind ${freeSize}.`,
+      comment: "{fileName}: name of a recording or image that belongs to the project",
+      message: `„${fileName}“ in diesem Ordner ist ein Original dieses Projekts und darf nicht überschrieben werden.`,
     }),
-    hint: msg`Wähle einen anderen Ordner oder gib ohne Originale aus.`,
+    hint: msg`Wähle einen anderen Ordner.`,
   }),
+  "media/export.foreignFileInFolder": ({ folderName, fileName }) => ({
+    title: msg({
+      comment:
+        "{folderName}: name of the folder of this session's export; {fileName}: name of a file the export would write there, but one that the person put there has it already",
+      message: `Im Ordner „${folderName}“ liegt schon eine Datei „${fileName}“, die nicht von Feldspur stammt.`,
+    }),
+    hint: msg`Feldspur überschreibt sie nicht. Benenne sie um oder leg sie woandershin und versuch es noch einmal.`,
+  }),
+  "media/export.changedFileInFolder": ({ folderName, fileName }) => ({
+    title: msg({
+      comment:
+        "{folderName}: name of the folder of this session's export; {fileName}: name of a file Feldspur wrote there at the last export and would now replace or remove, but someone edited it since",
+      message: `Die Datei „${fileName}“ im Ordner „${folderName}“ wurde seit der letzten Ausgabe geändert.`,
+    }),
+    hint: msg`Feldspur überschreibt sie nicht. Benenne sie um, leg sie woandershin oder lösch sie und versuch es noch einmal.`,
+  }),
+  "media/export.exportFolderMissing": ({ folder: folderPath }) => ({
+    title: msg({
+      comment: "{folderPath}: path of the export folder",
+      message: `Feldspur findet den Ausgabeordner ${folderPath} nicht.`,
+    }),
+    hint: msg`Vielleicht ist das Laufwerk nicht angeschlossen. Schließ es an oder wähle einen anderen Ordner.`,
+  }),
+  "media/export.sessionExportFolderGone": ({ folderName }) => ({
+    title: msg({
+      comment: "{folderName}: name of the folder of this session's export",
+      message: `Der Ordner „${folderName}“ ist während der Ausgabe verschwunden.`,
+    }),
+    hint: msg`Vielleicht wurde er umbenannt, verschoben oder gelöscht. Beim nächsten Versuch legt Feldspur ihn neu an.`,
+  }),
+  "media/export.notEnoughSpace": ({ missingBytes, forWhat }) => ({
+    title: NOT_ENOUGH_SPACE_TEXT[forWhat](formatBytes(missingBytes, i18n.locale)),
+  }),
+  "media/export.pathTooLong": {
+    title: msg`Der Pfad wird für Windows zu lang.`,
+    hint: msg`Wähle einen Ausgabeordner, der weiter oben liegt.`,
+  },
   "media/originals-copy.copyMismatch": ({ label: sourceLabel, fileName }) => ({
     title: msg({
       comment: "{sourceLabel}: short name of a recording or image as assigned by Feldspur",
@@ -116,11 +176,18 @@ export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
     hint: msg`Bitte dort schließen und erneut ausgeben.`,
   },
   "media/write-check.diskFull": { title: msg`Der Datenträger ist voll.` },
-  "media/write-check.noWriteAccess": ({ dir: folderPath }) => ({
+  "media/write-check.noWriteAccess": ({ folder: folderPath }) => ({
     title: msg({
       comment: "{folderPath}: path of the folder",
       message: `Keine Schreibrechte im Ordner „${folderPath}“.`,
     }),
+  }),
+  "media/write-check.fileWriteProtected": ({ file: fileName }) => ({
+    title: msg({
+      comment: "{fileName}: name of a file from an earlier export that the system does not let Feldspur change",
+      message: `„${fileName}“ ist schreibgeschützt und kann nicht ersetzt werden.`,
+    }),
+    hint: msg`Heb den Schreibschutz auf oder benenne die Datei um und versuch es noch einmal.`,
   }),
   "media/write-check.isFolder": ({ file: fileName }) => ({
     title: msg({ comment: "{fileName}: the name given", message: `„${fileName}“ ist ein Ordner, keine Datei.` }),

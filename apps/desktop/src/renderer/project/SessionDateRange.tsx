@@ -17,8 +17,10 @@ export function SessionDateRange(props: { sessions: ProjectInfo["sessions"] }) {
   const plainDateStrings = props.sessions.map((session) => session.date).toSorted();
   const sessionCount = plainDateStrings.length;
   if (sessionCount === 0) return null;
-  const firstDayText = formatDate(plainDateStrings[0]!, i18n.locale);
-  const lastDayText = formatDate(plainDateStrings.at(-1)!, i18n.locale);
+  const firstPlainDateString = plainDateStrings[0]!;
+  const lastPlainDateString = plainDateStrings.at(-1)!;
+  const firstDayText = formatDate(firstPlainDateString, i18n.locale);
+  const lastDayText = formatDate(lastPlainDateString, i18n.locale);
   return (
     <>
       <Plural
@@ -28,11 +30,12 @@ export function SessionDateRange(props: { sessions: ProjectInfo["sessions"] }) {
         other="# Einsätze"
       />
       {" · "}
-      {firstDayText === lastDayText ? (
-        firstDayText
+      {firstPlainDateString === lastPlainDateString ? (
+        <time dateTime={firstPlainDateString}>{firstDayText}</time>
       ) : (
         <Trans comment="Range of the project's sessions, first to last day: 07.09.2026 bis 19.09.2026">
-          {firstDayText} bis {lastDayText}
+          <time dateTime={firstPlainDateString}>{firstDayText}</time> bis{" "}
+          <time dateTime={lastPlainDateString}>{lastDayText}</time>
         </Trans>
       )}
     </>

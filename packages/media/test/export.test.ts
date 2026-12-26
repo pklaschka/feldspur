@@ -1,6 +1,6 @@
 /**
  * Export step from start to end (`packages/media/src/export.ts`): a field day generated with FFmpeg is
- * collected, aligned and exported; the files in the export folder are checked. The larger part runs only
+ * collected, aligned and exported; the files in the session's export folder are checked. The larger part runs only
  * if ffmpeg is available.
  */
 import { getDeviceTracks } from "../src/montage-shots.ts";
@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { toPlainTimeString, ProjectStore } from "@feldspur/core";
+import { ReusableFileKeys, toPlainTimeString, ProjectStore } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { analyzeSession } from "../src/analyze.ts";
 import { exportSession } from "../src/export.ts";
@@ -31,15 +31,15 @@ describe("Time marks", () => {
 });
 
 describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
-  let dir: string;
+  let folder: string;
   let store: ProjectStore;
   let sessionId: string;
   const findSource = (fileName: string) => store.listSources(sessionId).find((source) => source.fileName === fileName)!;
 
   // Given: an aligned market day with diary entry (10:12), photo, second video and a transcription line
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-export-"));
-    const rawFolder = join(dir, "roh");
+    folder = mkdtempSync(join(tmpdir(), "feldspur-export-"));
+    const rawFolder = join(folder, "roh");
     makeSyncDay(rawFolder);
     makeDiaryPage(join(rawFolder, "Tagebuch_S01.jpg"), 1);
     makePhoto(join(rawFolder, "IMG_20260914_101630.jpg"), "0x8a4fbf");
@@ -69,7 +69,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
   });
   afterAll(() => {
     store?.close();
-    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("orders card, episodes, transcription and photos by time of day", () => {
@@ -117,15 +117,15 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
 
   it("writes video, session transcript and companion log", { timeout: 180_000 }, async () => {
     // When: exported with device tracks
-    const out = join(dir, "export");
+    const out = join(folder, "export");
     const result = await exportSession(store, sessionId, out, { deviceTracks: true, format: SMALL });
     // Then: four files; image and audio the same length; mix and one audio track per device; .docx, variables and log
     // readable
     expect(result.files).toEqual([
-      "Feldtag_2026-09-14_Testmarkt.mp4",
-      "Feldtag_2026-09-14_Testmarkt.docx",
-      "Feldtag_2026-09-14_Testmarkt_Variablen.xlsx",
-      "Feldtag_2026-09-14_Testmarkt_Begleitprotokoll.csv",
+      "2026-09-14_Testmarkt.docx",
+      "2026-09-14_Testmarkt_Variablen.xlsx",
+      "2026-09-14_Testmarkt_Begleitprotokoll.csv",
+      "2026-09-14_Testmarkt.mp4",
     ]);
     const probe = JSON.parse(
       execFileSync("ffprobe", [
@@ -136,7 +136,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
         "-show_chapters",
         "-of",
         "json",
-        join(out, result.files[0]!),
+        join(out, result.files[3]!),
       ]).toString(),
     ) as { format: { duration: string }; streams: { codec_type: string; duration: string }[]; chapters: unknown[] };
     const probedDurationMs = Number(probe.format.duration) * 1000;
@@ -160,7 +160,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
         "stream=duration:stream_tags=title,handler_name:stream_disposition=default",
         "-of",
         "json",
-        join(out, result.files[0]!),
+        join(out, result.files[3]!),
       ]).toString(),
     ) as { streams: { duration: string; tags: { handler_name?: string }; disposition: { default: number } }[] };
     const devices = getDeviceTracks(createSessionTranscript(store, sessionId));
@@ -173,28 +173,31 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     expect(tracks.streams.map((stream) => stream.disposition.default)).toEqual([1, ...devices.map(() => 0)]);
     for (const stream of tracks.streams)
       expect(Math.abs(Number(stream.duration) * 1000 - videoDurationMs!)).toBeLessThan(80);
-    const docx = readFileSync(join(out, result.files[1]!));
+    const docx = readFileSync(join(out, result.files[0]!));
     expect(docx.subarray(0, 2).toString()).toBe("PK");
-    const variablesSheetXml = unzip(readFileSync(join(out, result.files[2]!)))["xl/worksheets/sheet1.xml"]!;
+    const variablesSheetXml = unzip(readFileSync(join(out, result.files[1]!)))["xl/worksheets/sheet1.xml"]!;
     expect(variablesSheetXml).toContain(">Dokumentname<");
-    expect(variablesSheetXml).toContain(">Feldtag_2026-09-14_Testmarkt<");
-    const csv = readFileSync(join(out, result.files[3]!), "utf8");
+    expect(variablesSheetXml).toContain(">2026-09-14_Testmarkt<");
+    const csv = readFileSync(join(out, result.files[2]!), "utf8");
     expect(csv.split("\r\n")[0]).toContain("Kurzzeichen;Art;Datei");
     expect(csv).toContain("ZOOM0001.m4a");
   });
 
   it("clears away video, viewer and edit list of an earlier export if they are missing this time (#227)", async () => {
     // Given: the folder contains video, viewer and edit list of an earlier export and a foreign file
-    const out = join(dir, "without-video");
+    const out = join(folder, "without-video");
     mkdirSync(out, { recursive: true });
     const earlierExportFiles = [
-      "Feldtag_2026-09-14_Testmarkt.mp4",
-      "Feldtag_2026-09-14_Testmarkt.html",
-      "Feldtag_2026-09-14_Testmarkt_Resolve.fcpxml",
+      "2026-09-14_Testmarkt.mp4",
+      "2026-09-14_Testmarkt.html",
+      "2026-09-14_Testmarkt_Resolve.fcpxml",
     ];
     for (const fileName of [...earlierExportFiles, "eigene-notiz.txt"]) writeFileSync(join(out, fileName), "alt");
     // When: exported without video and without edit list
-    const result = await exportSession(store, sessionId, out, { video: false, previousFiles: earlierExportFiles });
+    const result = await exportSession(store, sessionId, out, {
+      video: false,
+      previousExport: { files: earlierExportFiles, reusableFileKeys: ReusableFileKeys.parse({}), fileStamps: {} },
+    });
     // Then: only the new files and the foreign file are in the folder
     expect(readdirSync(out).sort()).toEqual([...result.files, "eigene-notiz.txt"].sort());
   });
@@ -224,7 +227,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
         store.addDiaryEntry({ sessionId, frames: [frame], ...texts, ...entry }),
       );
       const countImages = (xml: string) => xml.match(/<pic:pic\b/g)?.length ?? 0;
-      const out = join(dir, "formen");
+      const out = join(folder, "formen");
       const readDocx = (files: readonly string[]) =>
         unzip(
           readFileSync(
@@ -259,7 +262,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
   );
 
   it("reports the files in order, done only once they are in the folder (#199)", async () => {
-    const out = join(dir, "liste");
+    const out = join(folder, "liste");
     const seen: { name: string; state: string; there: boolean }[][] = [];
     // When: exported with montage video, LIESMICH and checksum list
     const result = await exportSession(store, sessionId, out, {
@@ -279,10 +282,10 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     }
   });
 
-  it("cancels with a signal aborted beforehand, without writing anything", async () => {
+  it("cancels with a abortSignal aborted beforehand, without writing anything", async () => {
     // When: exported with an already aborted signal
-    const out = join(dir, "abgebrochen");
-    await expect(exportSession(store, sessionId, out, { signal: AbortSignal.abort() })).rejects.toMatchObject({
+    const out = join(folder, "abgebrochen");
+    await expect(exportSession(store, sessionId, out, { abortSignal: AbortSignal.abort() })).rejects.toMatchObject({
       name: "AbortError",
     });
     // Then: cancellation, and the folder is not created at all
@@ -290,28 +293,32 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
   });
 
   it("terminates ffmpeg on cancellation and keeps finished segments", { timeout: 180_000 }, async () => {
-    const out = join(dir, "mittendrin");
-    const cacheDir = join(dir, "zwischenspeicher");
+    const out = join(folder, "mittendrin");
+    const cacheFolder = join(folder, "zwischenspeicher");
     const controller = new AbortController();
     const chunk = /^[0-9a-f]{40}\.mp4$/;
     // When: cancelled as soon as the first segment is done
     const cancelledExport = exportSession(store, sessionId, out, {
-      cacheDir,
-      signal: controller.signal,
+      cacheFolder,
+      abortSignal: controller.signal,
       // Cancel as soon as the first segment is done in the cache (the others are then still rendering).
       onProgress: (step) => {
         if (
           step === "montageVideo" &&
-          existsSync(cacheDir) &&
-          readdirSync(cacheDir).some((fileName) => chunk.test(fileName))
+          existsSync(cacheFolder) &&
+          readdirSync(cacheFolder).some((fileName) => chunk.test(fileName))
         )
           controller.abort();
       },
     });
-    // Then: cancellation, nothing in the export folder, finished segments stay in the cache
+    // Then: cancellation, the files finished before are whole, nothing of the video, finished segments in the cache
     await expect(cancelledExport).rejects.toMatchObject({ name: "AbortError" });
-    expect(readdirSync(out)).toEqual([]);
-    expect(readdirSync(cacheDir).filter((fileName) => chunk.test(fileName)).length).toBeGreaterThan(0);
+    expect(readdirSync(out).sort()).toEqual([
+      "2026-09-14_Testmarkt.docx",
+      "2026-09-14_Testmarkt_Begleitprotokoll.csv",
+      "2026-09-14_Testmarkt_Variablen.xlsx",
+    ]);
+    expect(readdirSync(cacheFolder).filter((fileName) => chunk.test(fileName)).length).toBeGreaterThan(0);
   });
 
   it("shows simultaneous videos side by side and mixes the audio of all devices", () => {
@@ -346,10 +353,10 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
 
   it("writes an edit list for DaVinci Resolve", async () => {
     // When: only the edit list for Resolve is exported by episodes
-    const out = join(dir, "resolve");
+    const out = join(folder, "resolve");
     const result = await exportSession(store, sessionId, out, { video: false, resolve: true, montageMode: "episodes" });
     // Then: gapless main track, transcription as markers, episodes as chapters, no stills
-    expect(result.files).toContain("Feldtag_2026-09-14_Testmarkt_Episoden.docx");
+    expect(result.files).toContain("2026-09-14_Testmarkt_Episoden.docx");
     const name = result.files.find((file) => file.endsWith(".fcpxml"))!;
     const xml = readFileSync(join(out, name), "utf8");
     if (process.env.FELDSPUR_FCPXML_KEEP) writeFileSync(process.env.FELDSPUR_FCPXML_KEEP, xml);
@@ -378,11 +385,11 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
   `(
     "edit list at $height p with $frames frames/s: sequence in the same format, times in these frames",
     async ({ height, frames, format }: { height: number; frames: number; format: string }) => {
-      const out = join(dir, `resolve-${height}`);
+      const out = join(folder, `resolve-${height}`);
       const result = await exportSession(store, sessionId, out, {
         video: false,
         resolve: true,
-        format: { height, fps: frames },
+        format: { height, fps: frames, quality: "balanced" },
       });
       const xml = readFileSync(
         join(

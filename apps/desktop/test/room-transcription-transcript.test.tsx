@@ -34,7 +34,7 @@ describe("room “Transkription”: the lines of a recording", () => {
   afterEach(async () => {
     closeApps();
     // Leaving stores the line in work; a refused change opens it again, which is waited for before all is forgotten.
-    await settle();
+    await act(settle);
     resetRoomStores();
     forgetTypedTranscriptText();
     if (!transcriptionSettings.get().isShowingExternalTranscriptItems)

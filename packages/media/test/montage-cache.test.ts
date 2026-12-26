@@ -17,11 +17,11 @@ afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 /** Cache of a session, last exported `days` days ago. */
 function createCacheEntry(name: string, days: number) {
-  const dir = join(root, name);
-  mkdirSync(dir);
-  writeFileSync(join(dir, "abschnitt.mp4"), "x");
+  const folder = join(root, name);
+  mkdirSync(folder);
+  writeFileSync(join(folder, "abschnitt.mp4"), "x");
   const modifiedAt = new Date(Date.now() - days * DAY);
-  utimesSync(dir, modifiedAt, modifiedAt);
+  utimesSync(folder, modifiedAt, modifiedAt);
 }
 
 describe("Montage cache", () => {

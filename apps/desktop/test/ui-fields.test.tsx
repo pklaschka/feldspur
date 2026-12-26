@@ -100,16 +100,16 @@ describe("Field with an error that appears", () => {
 });
 
 describe("Checkbox and radio group", () => {
-  it("a locked checkbox is on and cannot be changed", async () => {
-    const onChange = vi.fn();
+  it.each([true, false])("a locked checkbox stays as it is (checked: %s) and cannot be changed", async (checked) => {
     const host = await show(
-      <Checkbox checked={false} onChange={onChange} locked>
+      <Checkbox checked={checked} onChange={vi.fn()} locked>
         Einsatztranskript
       </Checkbox>,
     );
     const input = host.querySelector("input")!;
-    expect(input.checked).toBe(true);
+    expect(input.checked).toBe(checked);
     expect(input.disabled).toBe(true);
+    expect(input.dataset.locked).toBe("true");
   });
 
   it("a radio group is a fieldset named by its legend and reports the chosen value", async () => {

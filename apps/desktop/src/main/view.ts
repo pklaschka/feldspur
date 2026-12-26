@@ -13,9 +13,8 @@
  * (`view-notes.ts`). What they share is loaded once in `view-basis.ts`.
  */
 import type { Id, PlainDateTimeMs, ProjectStore } from "@feldspur/core";
-import { getProjectDataset } from "@feldspur/media";
+import { getProjectDataset, isRecordingWithSound } from "@feldspur/media";
 import type { SessionView } from "../shared/api.ts";
-import { getProjectFormat } from "./montage-format.ts";
 import { getAnchorViews, getProposalViews } from "./view-anchors.ts";
 import { getSessionViewBasis } from "./view-basis.ts";
 import { getDeviceViews, getDevicesWithClock, getConflictGroupViews } from "./view-devices.ts";
@@ -60,8 +59,7 @@ export function getSessionView(
     ...getEpisodeAndGapViews(basis),
     episodeEditCount: session.episodes ? store.listEpisodeEdits(sessionId).length : 0,
     analyzedCount: basis.analyses.length,
-    avCount: basis.input.sources.filter((source) => source.kind === "audio" || source.kind === "video").length,
-    montageFormat: getProjectFormat(store),
+    recordingWithSoundCount: basis.input.sources.filter(isRecordingWithSound).length,
     projectDataset: getProjectDataset(store),
   };
 }

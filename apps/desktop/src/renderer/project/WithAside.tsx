@@ -11,12 +11,14 @@ import styles from "./WithAside.module.css";
  * @param props.aside The box in the narrow column, usually a quiet `Sheet`. Without it the column is left out,
  *   together with its note.
  * @param props.note One sentence below the box, in small muted type.
+ * @param props.isMainNarrow The main sheet needs little room (a form without a table), so the narrow column stands
+ *   beside it already in a window of 1440 px.
  * @param props.children The main sheet.
  */
-export function WithAside(props: { aside: ReactNode; note: ReactNode; children: ReactNode }) {
+export function WithAside(props: { aside: ReactNode; note: ReactNode; isMainNarrow?: boolean; children: ReactNode }) {
   return (
     <div className={styles.withAside}>
-      <div className={styles.asideColumns}>
+      <div className={styles.asideColumns} data-main-narrow={props.isMainNarrow || undefined}>
         {props.children}
         {props.aside && (
           <aside className={styles.asideColumn}>

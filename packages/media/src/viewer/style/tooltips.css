@@ -1,0 +1,25 @@
+/*
+ * The tooltips of the page (`packages/media/src/viewer/tooltips.ts`), styled as those of the app
+ * (`ui/Tooltip.module.css`). The script places them, so nothing here says where they stand.
+ * Part of the viewer's look; `style.ts` says how the layers stand.
+ */
+@layer design {
+  .title-tooltip {
+    border-radius: var(--radius-control);
+    padding: var(--space-1) var(--space-2);
+    font-size: var(--text-small);
+    box-shadow: var(--shadow-floating);
+
+    & kbd {
+      border-color: color-mix(in oklab, var(--panel) 40%, transparent);
+      padding: 0 var(--space-1);
+      background-color: transparent;
+      color: inherit;
+    }
+
+    & .key-combination {
+      border: 0;
+      padding: 0;
+    }
+  }
+}

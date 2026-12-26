@@ -21,6 +21,7 @@ Mutation). Hier geht es um den Einsatz als Ganzes, wie er in der Zeit liegt. `se
 | `sounds.ts`                                                           | welche Aufnahmen an einem Zeitpunkt klingen, und ihr Gleichlauf mit der Abspielmarke (`syncSounds`)      |
 | `UnplayableRecordingStatus.tsx`                                       | der Satz „V-03 lässt sich nicht abspielen.“ mit der Folge                                                |
 | `useDraft.ts`                                                         | Entwurf eines Felds, das beim Verlassen speichert                                                        |
+| `useAfterLeaving.ts`                                                  | was geschieht, wenn ein Teil wirklich verlassen ist; im StrictMode nicht schon beim Öffnen               |
 | `scan/ScanPagePicture.tsx`                                            | das Bild einer Scanseite: Bild oder PDF-Seite; lädt es nicht, ein Satz und „Erneut laden“                |
 | `scan/ShownScanPagePicture.tsx`                                       | die Scanseite, wie sie gezeigt wird (gedreht); darauf liegen Rahmen oder ein Ausschnitt                  |
 | `scan/DiaryEntryFrameOutline.tsx`, `scan/DiaryEntryFrameOutlines.tsx` | die Rahmen der Einträge auf einer Scanseite, änderbar oder nur gezeigt                                   |

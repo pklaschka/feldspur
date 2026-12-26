@@ -44,7 +44,9 @@ const getSectionByHeading = (heading: string) =>
 const getButton = (name: string) =>
   [...document.querySelectorAll("main button")].find((button) => button.textContent === name);
 const getStatuses = () =>
-  [...document.querySelectorAll('main [role="status"]')].map((status) => status.textContent).filter(Boolean);
+  [...document.querySelectorAll('main :is(output, [role="status"])')]
+    .map((status) => status.textContent)
+    .filter(Boolean);
 
 describe("arithmetic of the field calendar", () => {
   it("groups the sessions by place, in the order of each place's first day, those without a place last", () => {
@@ -96,7 +98,7 @@ describe("field calendar", () => {
       ),
     ]);
     const links = [...getCalendarRows()[1]!.querySelectorAll("a")].map((link) => link.getAttribute("href"));
-    expect(links).toEqual(["/session/session-2", "/session/session-2/timeline/clocks", "/session/session-2/output"]);
+    expect(links).toEqual(["/session/session-2", "/session/session-2/timeline/clocks", "/session/session-2/export"]);
   });
 
   it("draws the marks of a day into its track", async () => {
@@ -155,6 +157,12 @@ describe("key figures", () => {
     expect(metrics.querySelectorAll("table")).toHaveLength(2);
     expect(metrics.textContent).toContain("FS-RBAV-DDHU-CP6G");
     expect(metrics.textContent).toContain("Zusammengeführt und ausgegeben mit Feldspur, Version 0.6.0");
+  });
+
+  it("says below the input table who was in the field (= „Forschende im Feld“)", async () => {
+    await openPage();
+    const metrics = getSectionByHeading("Kennwerte für den Methodenteil");
+    expect(metrics.textContent).toMatch(/Forschende im Feld: \d\d\.\d\d\.: TA, TB/);
   });
 
   it("counts only the sessions with a tick", async () => {

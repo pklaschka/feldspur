@@ -6,7 +6,7 @@
  * be transferable via IPC (JSON-like data only).
  */
 import type { MaterialApi } from "./bridge-material.ts";
-import type { OutputApi } from "./bridge-output.ts";
+import type { ExportApi } from "./bridge-export.ts";
 import type { ProjectApi, SessionApi } from "./bridge-project.ts";
 import type { TimelineApi, TranscriptionApi } from "./bridge-review.ts";
 
@@ -17,4 +17,4 @@ import type { TimelineApi, TranscriptionApi } from "./bridge-review.ts";
  * Calls that change data are one undo step each and mostly reply with the new `SessionView`. The `on…` methods register
  * a listener and return the function for unsubscribing.
  */
-export interface FeldspurApi extends ProjectApi, SessionApi, MaterialApi, TranscriptionApi, TimelineApi, OutputApi {}
+export interface FeldspurApi extends ProjectApi, SessionApi, MaterialApi, TranscriptionApi, TimelineApi, ExportApi {}

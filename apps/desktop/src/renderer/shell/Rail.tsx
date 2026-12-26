@@ -13,6 +13,7 @@ import { APP_NAME, formatDate } from "../i18n/index.ts";
 import { getCitationQuery, usePlatform } from "../platform/index.ts";
 import { SESSION_COMMANDS, SessionMenu } from "../project/index.ts";
 import { CollectingCard } from "../rooms/material/index.ts";
+import { ExportRunCard } from "../rooms/export/index.ts";
 import { useOpenTask } from "../rooms/timeline/index.ts";
 import { Caption, toCSSVars, Icon, LinkButton } from "../ui/index.ts";
 import { NAV_COMMANDS } from "./commands.ts";
@@ -62,6 +63,7 @@ export function Rail(props: { project: ProjectInfo; width: number; edge: ReactNo
         </button>
         <footer className={styles.footer}>
           <CollectingCard sessions={props.project.sessions} />
+          <ExportRunCard sessions={props.project.sessions} />
           <Link to="/project" className={styles.entry}>
             <Icon name="settings" />
             <Trans comment="Entry at the foot of the bar: settings of the project and details of the dataset">
@@ -103,7 +105,9 @@ function SessionList(props: { sessions: ProjectInfo["sessions"] }) {
             className={styles.entry}
           >
             <span className={styles.session}>
-              <span className={styles.date}>{formatDate(session.date, i18n.locale)}</span>
+              <time className={styles.date} dateTime={session.date}>
+                {formatDate(session.date, i18n.locale)}
+              </time>
               <span>{session.title}</span>
             </span>
           </Link>

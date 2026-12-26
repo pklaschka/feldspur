@@ -1,7 +1,7 @@
 /**
  * Kinds of time evidence in German words, for what the main process writes into the project file: the labels of
  * steps in the history (`ipc/sync.ts`) and the sentence stored with a decision on a conflict (`edits.ts`), which the
- * companion log of an export shows. Both stay German whatever language the UI speaks, like every output of Feldspur;
+ * companion log of an export shows. Both stay German whatever language the UI speaks, like every export of Feldspur;
  * the UI names the kinds itself.
  */
 import type { EvidenceKind } from "@feldspur/core";

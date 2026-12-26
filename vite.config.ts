@@ -56,7 +56,11 @@ export default defineConfig({
         // Names say what something is, single letters only where a convention makes them clear (AGENTS.md, “Namen
         // sagen, was etwas ist”).
         files: ["packages/**", "apps/**", "scripts/**", "handbuch/*.ts"],
-        rules: { "feldspur/no-single-letter-names": "error", "feldspur/uppercase-abbreviations": "error" },
+        rules: {
+          "feldspur/no-single-letter-names": "error",
+          "feldspur/uppercase-abbreviations": "error",
+          "feldspur/folder-not-dir": "error",
+        },
       },
       {
         // A number is not a discriminator: cases get names from a list of values (AGENTS.md, “Eine Zahl ist kein
@@ -185,5 +189,8 @@ export default defineConfig({
     testTimeout: 30_000,
     // Fixtures are generated and analysed with FFmpeg; on Windows runners that takes longer than 10 s.
     hookTimeout: 60_000,
+    // The viewer's look is imported as text (`packages/media/src/viewer/style.ts`, “?raw”); without this the test
+    // runner hands out every stylesheet empty. CSS Modules keep their class names as written.
+    css: { include: [/packages\/media\/src\/viewer\//] },
   },
 });

@@ -1,7 +1,7 @@
 /**
  * One session's row in the field calendar (`FieldCalendar.tsx`). From left to right: a tick that decides whether the
  * session counts in the key figures, the day with name and place, the track, and the counted facts with the state of
- * the output.
+ * the export.
  *
  * **The track** is a time line of one day. All rows share one axis (`Axis` from `calendar.ts`): a range of plain times
  * in ms since midnight of each session's own date, so 10:00 stands at the same place in every row even though the
@@ -34,7 +34,7 @@ import styles from "./CalendarRow.module.css";
 /**
  * One session's row in the field calendar of the overview: a tick that decides whether the session counts in the key
  * figures, its day and name (a link into the session), the track that shows what was recorded when on the shared
- * clock axis, and the counted facts with the state of the output. A click into the track opens the session's timeline
+ * clock axis, and the counted facts with the state of the export. A click into the track opens the session's timeline
  * at that time of day. Must stand in the list of `FieldCalendar`, whose columns it takes over.
  *
  * @param props See `CalendarRowProps`.
@@ -58,7 +58,7 @@ export function CalendarRow(props: CalendarRowProps) {
       <Link to="/session/$sessionId" params={{ sessionId: session.sessionId }} className={styles.session}>
         <span className={styles.title}>{session.title}</span>
         <span className={styles.day}>
-          {sessionDateText}
+          <time dateTime={session.date}>{sessionDateText}</time>
           {session.place && ` · ${session.place}`}
         </span>
       </Link>
