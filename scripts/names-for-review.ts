@@ -3,6 +3,8 @@
  *
  *   vpx scripts/names-for-review.ts <output folder> [base, default origin/main]
  *
+ * A name is new in a file that did not declare it before, unless it only moved there from another file.
+ *
  * Writes two files. `names.md` shows each new name at one place that uses it, without its definition or its comment:
  * whoever reads it writes down what they take the name to mean. `definitions.md` says where each name is defined, for
  * the comparison afterwards. The names of tests and of the gallery are left out.
@@ -23,12 +25,12 @@ export interface NameDeclaration {
 }
 
 /** The code of one file, with its path in the repository. */
-export interface SourceFile {
+export interface CodeFile {
   path: string;
   code: string;
 }
 
-/** A new name with the file that declares it and one place that uses it. */
+/** A name that is new in a file, with that file and one place that uses it. */
 export interface NameForReview extends NameDeclaration {
   path: string;
   /** Null if nothing outside the declaration uses the name. */
@@ -39,7 +41,7 @@ export interface NameForReview extends NameDeclaration {
 const EXCERPT_MARGIN_LINE_COUNT = 2;
 
 /** Finds the names a file gives: functions, constants and types at its top level, parameters, fields and methods. */
-export function getNameDeclarations({ path, code }: SourceFile): NameDeclaration[] {
+export function getNameDeclarations({ path, code }: CodeFile): NameDeclaration[] {
   const declarations = new Map<string, NameDeclaration>();
   const add = (node: types.Node | null | undefined, isField: boolean) => {
     if (!types.isIdentifier(node) || !node.loc) return;
@@ -54,8 +56,8 @@ export function getNameDeclarations({ path, code }: SourceFile): NameDeclaration
   });
   if (!syntaxTree) throw new Error(`${path} could not be parsed`);
   traverse(syntaxTree, {
-    Declaration(declarationPath) {
-      const { node, parentPath } = declarationPath;
+    Declaration(declarationNodePath) {
+      const { node, parentPath } = declarationNodePath;
       if (!parentPath?.isProgram() && !parentPath?.isExportNamedDeclaration()) return;
       if (types.isVariableDeclaration(node)) for (const declarator of node.declarations) add(declarator.id, false);
       else if ("id" in node) add(node.id as types.Node | null, false);
@@ -81,21 +83,25 @@ export function hideCommentsAndImports(code: string): string {
     .replace(/^(?:import|export)\s[^;=()]*?from\s+"[^"]+";/gm, blank);
 }
 
-/** Finds a place that uses the name, first in another file, and never the line that declares it. */
+/**
+ * Finds a place that uses the name, never a line that declares it: first in another file, or, if other changed files
+ * declare the same name for something of their own, first in the file itself.
+ */
 function findUsage(
   declaration: NameDeclaration & { path: string },
   codeLinesByPath: ReadonlyMap<string, readonly string[]>,
-  declarationLines: ReadonlySet<string>,
+  declarationKeys: ReadonlySet<string>,
+  isDeclaredElsewhere: boolean,
 ): NameForReview["usage"] {
   const { name, isField, path: declaringPath } = declaration;
   // `$` can be part of a name, and `\b` does not know it.
   const word = name.replaceAll("$", "\\$");
   const usagePattern = new RegExp(isField ? `(?:\\.|\\b)${word}\\b` : `(?<![.\\w$])${word}\\b(?!\\??:)`);
   const otherPaths = [...codeLinesByPath.keys()].filter((path) => path !== declaringPath);
-  for (const path of [...otherPaths, declaringPath]) {
+  for (const path of isDeclaredElsewhere ? [declaringPath, ...otherPaths] : [...otherPaths, declaringPath]) {
     const codeLines = codeLinesByPath.get(path) ?? [];
     const lineIndex = codeLines.findIndex(
-      (codeLine, index) => usagePattern.test(codeLine) && !declarationLines.has(`${path}:${index + 1}:${name}`),
+      (codeLine, index) => usagePattern.test(codeLine) && !declarationKeys.has(`${path}:${index + 1}:${name}`),
     );
     if (lineIndex < 0) continue;
     const excerpt = codeLines
@@ -107,34 +113,52 @@ function findUsage(
   return null;
 }
 
+const getDeclarationsWithPath = (files: readonly CodeFile[]) =>
+  files.flatMap((file) => getNameDeclarations(file).map((declaration) => ({ ...declaration, path: file.path })));
+
+/** The files that declare each name. */
+function getDeclaringPathsByName(
+  declarations: readonly { name: string; path: string }[],
+): ReadonlyMap<string, ReadonlySet<string>> {
+  const pathsByName = new Map<string, Set<string>>();
+  for (const { name, path } of declarations) pathsByName.set(name, (pathsByName.get(name) ?? new Set()).add(path));
+  return pathsByName;
+}
+
 /**
- * Compares the names of the changed files before and after, so a name that only moved to another file is not new.
+ * Finds the names that are new in a changed file: the file did not declare the name before, and more changed files
+ * declare it now than before. So a name that only moved to another file is not new, but a field renamed to a word that
+ * another file uses already is. A name is listed once for every file in which it is new.
  *
  * @param baseFiles the changed files as the base has them
  * @param changedFiles the changed files as they are now
  * @param allFiles every file in which a name may be used, the changed ones included
  */
 export function getNamesForReview(
-  baseFiles: readonly SourceFile[],
-  changedFiles: readonly SourceFile[],
-  allFiles: readonly SourceFile[],
+  baseFiles: readonly CodeFile[],
+  changedFiles: readonly CodeFile[],
+  allFiles: readonly CodeFile[],
 ): NameForReview[] {
-  const baseNames = new Set(baseFiles.flatMap(getNameDeclarations).map(({ name }) => name));
-  const declarations = changedFiles.flatMap((file) =>
-    getNameDeclarations(file).map((declaration) => ({ ...declaration, path: file.path })),
-  );
-  const declarationLines = new Set(declarations.map(({ path, lineNumber, name }) => `${path}:${lineNumber}:${name}`));
+  const baseDeclarations = getDeclarationsWithPath(baseFiles);
+  const declarations = getDeclarationsWithPath(changedFiles);
+  const basePathsByName = getDeclaringPathsByName(baseDeclarations);
+  const pathsByName = getDeclaringPathsByName(declarations);
+  const isNew = ({ name, path }: { name: string; path: string }) => {
+    const basePaths = basePathsByName.get(name) ?? new Set();
+    return !basePaths.has(path) && pathsByName.get(name)!.size > basePaths.size;
+  };
+  const declarationKeys = new Set(declarations.map(({ path, lineNumber, name }) => `${path}:${lineNumber}:${name}`));
   const codeLinesByPath = new Map(allFiles.map(({ path, code }) => [path, hideCommentsAndImports(code).split("\n")]));
   const newDeclarations = new Map(
-    declarations.filter(({ name }) => !baseNames.has(name)).map((declaration) => [declaration.name, declaration]),
+    declarations.filter(isNew).map((declaration) => [`${declaration.path}:${declaration.name}`, declaration]),
   );
   return [...newDeclarations.values()].map((declaration) => ({
     ...declaration,
-    usage: findUsage(declaration, codeLinesByPath, declarationLines),
+    usage: findUsage(declaration, codeLinesByPath, declarationKeys, pathsByName.get(declaration.name)!.size > 1),
   }));
 }
 
-const isReviewed = (path: string) =>
+const belongsInNameReview = (path: string) =>
   /\.tsx?$/.test(path) && !/\.d\.ts$|\.test\.tsx?$|(?:^|\/)(?:test|gallery)\//.test(path);
 
 function main([outputFolder, base = "origin/main"]: string[]): void {
@@ -146,8 +170,8 @@ function main([outputFolder, base = "origin/main"]: string[]): void {
   const getChangedPaths = (changeTypes: string) =>
     runGit("diff", "--name-only", "--no-renames", `--diff-filter=${changeTypes}`, mergeBase)
       .split("\n")
-      .filter(isReviewed);
-  const readFile = (path: string): SourceFile => ({ path, code: readFileSync(join(root, path), "utf8") });
+      .filter(belongsInNameReview);
+  const readFile = (path: string): CodeFile => ({ path, code: readFileSync(join(root, path), "utf8") });
 
   const deletedPaths = new Set(getChangedPaths("D"));
   const names = getNamesForReview(
@@ -155,7 +179,7 @@ function main([outputFolder, base = "origin/main"]: string[]): void {
     getChangedPaths("AM").map(readFile),
     runGit("ls-files", "--cached", "--others", "--exclude-standard", "--deduplicate")
       .split("\n")
-      .filter((path) => isReviewed(path) && !deletedPaths.has(path))
+      .filter((path) => belongsInNameReview(path) && !deletedPaths.has(path))
       .map(readFile),
   );
 

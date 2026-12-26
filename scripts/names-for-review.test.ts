@@ -44,6 +44,28 @@ describe("Names for the review", () => {
     expect(getNamesForReview([AUDIO_MIX_FILE], [movedFile], [movedFile])).toEqual([]);
   });
 
+  it("counts a field as new that was renamed to a word another file declares already", () => {
+    const zipFile = { path: "zip.ts", code: "export interface ZipEntry {\n  label: string;\n}\n" };
+    const deviceFile = {
+      path: "device.ts",
+      code: "export interface Device {\n  title: string;\n}\nconst show = (device: Device) => device.title;\n",
+    };
+    const renamedFile = { ...deviceFile, code: deviceFile.code.replaceAll("title", "label") };
+    const names = getNamesForReview([zipFile, deviceFile], [zipFile, renamedFile], [zipFile, renamedFile]);
+    expect(names.map(({ name, path, usage }) => [name, path, usage?.path])).toEqual([
+      ["label", "device.ts", "device.ts"],
+    ]);
+  });
+
+  it("lists a name once for every file in which it is new", () => {
+    const files = ["photo.ts", "video.ts"].map((path) => ({ path, code: "export const pageCount = 1;\n" }));
+    const names = getNamesForReview([], files, files);
+    expect(names.map(({ name, path }) => [name, path])).toEqual([
+      ["pageCount", "photo.ts"],
+      ["pageCount", "video.ts"],
+    ]);
+  });
+
   it("says when a name is used nowhere else", () => {
     const file = { path: "unused.ts", code: "export const pageCount = 1;\n" };
     expect(getNamesForReview([], [file], [file])[0]?.usage).toBeNull();
