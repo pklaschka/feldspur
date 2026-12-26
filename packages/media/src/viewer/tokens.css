@@ -126,6 +126,7 @@
   --weight-strong: 600;
   --leading-body: 1.5;
   --leading-tight: 1.25; /* headings */
+  --tracking-capitals: 0.06em; /* room between the letters of a small label in capitals */
   /* Shape: three roundings by what is rounded (DESIGN.md, “Shapes”), one grid step apart, and fully round for tags
      and dots. */
   --radius-row: var(--grid); /* rows of a list, marks inside a text */
