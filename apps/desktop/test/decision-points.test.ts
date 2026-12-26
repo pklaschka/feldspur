@@ -88,8 +88,8 @@ describe("decision points of “Zu entscheiden”", () => {
           key: "phone:metadata:filename",
           deviceId: "phone",
           deviceLabel: "Handy Testperson A",
-          usedKind: "metadata",
-          otherKind: "filename",
+          usedBasisKind: "metadata",
+          otherEvidenceKind: "filename",
           sourceIds: groupVideos.map((video) => video.id),
           differenceMs: 7_200_000,
           severity: "strong",
@@ -122,8 +122,8 @@ describe("decision points of “Zu entscheiden”", () => {
           key: "g",
           deviceId: "phone",
           deviceLabel: "Handy Testperson A",
-          usedKind: "metadata",
-          otherKind: "filename",
+          usedBasisKind: "metadata",
+          otherEvidenceKind: "filename",
           sourceIds: ["c1", "c2"],
           differenceMs: 7_200_000,
           severity: "strong",
@@ -138,14 +138,14 @@ describe("decision points of “Zu entscheiden”", () => {
   });
 
   it.each`
-    scenario                                 | given                                                                                                                                                                           | expected
-    ${"an uncertain place no clock settles"} | ${{ status: "check", placementClock: "reference" }}                                                                                                                             | ${["uncertain:x"]}
-    ${"a certain place"}                     | ${{ status: "ok" }}                                                                                                                                                             | ${[]}
-    ${"a scan of the diary without a time"}  | ${{ kind: "diary", status: "unplaced", startPlainDateTimeMs: null }}                                                                                                            | ${[]}
-    ${"a further image of a page"}           | ${{ status: "check", mainImageId: "t1" }}                                                                                                                                       | ${[]}
-    ${"a contradiction to check again"}      | ${{ status: "check", conflict: { state: "stale", severity: "clear", worstDifferenceMs: 90_000, count: 1, staleBecause: [] }, decision: createDecision("2026-09-15T10:00:00") }} | ${["conflict:x"]}
-    ${"a confirmed place"}                   | ${{ status: "ok", decision: createDecision("2026-09-15T10:00:00") }}                                                                                                            | ${["decided:x"]}
-    ${"a file kept as context"}              | ${{ status: "context", startPlainDateTimeMs: null }}                                                                                                                            | ${[]}
+    scenario                                 | given                                                                                                                                                                                    | expected
+    ${"an uncertain place no clock settles"} | ${{ placementStatus: "check", placementClock: "reference" }}                                                                                                                             | ${["uncertain:x"]}
+    ${"a certain place"}                     | ${{ placementStatus: "ok" }}                                                                                                                                                             | ${[]}
+    ${"a scan of the diary without a time"}  | ${{ sourceKind: "diary", placementStatus: "unplaced", startPlainDateTimeMs: null }}                                                                                                      | ${[]}
+    ${"a further image of a page"}           | ${{ placementStatus: "check", mainImageId: "t1" }}                                                                                                                                       | ${[]}
+    ${"a contradiction to check again"}      | ${{ placementStatus: "check", conflict: { state: "stale", severity: "clear", worstDifferenceMs: 90_000, count: 1, staleBecause: [] }, decision: createDecision("2026-09-15T10:00:00") }} | ${["conflict:x"]}
+    ${"a confirmed place"}                   | ${{ placementStatus: "ok", decision: createDecision("2026-09-15T10:00:00") }}                                                                                                            | ${["decided:x"]}
+    ${"a file kept as context"}              | ${{ placementStatus: "context", startPlainDateTimeMs: null }}                                                                                                                            | ${[]}
   `("$scenario gives $expected", ({ given, expected }) => {
     const source = createSourceView({
       id: "x",

@@ -203,7 +203,7 @@ export interface DiaryEntryView {
   /** Chronology or context (issue #108). */
   role: Role;
   /** „Mit Uhrzeit“, „Kontext“ or „Randnotiz“ (derived from `role` and `marginNoteOfDiaryEntryId`). */
-  kind: DiaryEntryKind;
+  diaryEntryKind: DiaryEntryKind;
   /** For a margin note: the entry with a time it belongs to; null otherwise. */
   marginNoteOfDiaryEntryId: string | null;
   /** The margin notes belonging to this entry, in reading order. */

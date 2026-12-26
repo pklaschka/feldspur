@@ -16,23 +16,23 @@ const SAVED: DiaryEntryDraft = { diaryEntryMode: "scan", shortText: "", fullText
 
 describe("the form a diary entry opens with", () => {
   it.each`
-    isTranscribed | diaryEntryMode | shortText | fullText  | shownMode
+    isTranscribed | diaryEntryMode | shortText | fullText  | shownDiaryEntryMode
     ${false}      | ${"scan"}      | ${""}     | ${""}     | ${"full"}
     ${true}       | ${"scan"}      | ${""}     | ${""}     | ${"scan"}
     ${false}      | ${"scan"}      | ${""}     | ${"Text"} | ${"scan"}
     ${false}      | ${"short"}     | ${""}     | ${""}     | ${"short"}
     ${true}       | ${"full"}      | ${""}     | ${"Text"} | ${"full"}
   `(
-    "typed up: $isTranscribed, saved as $diaryEntryMode with “$shortText”/“$fullText” opens as $shownMode",
+    "typed up: $isTranscribed, saved as $diaryEntryMode with “$shortText”/“$fullText” opens as $shownDiaryEntryMode",
     ({
-      shownMode,
+      shownDiaryEntryMode,
       ...fields
     }: {
-      shownMode: DiaryEntryMode;
+      shownDiaryEntryMode: DiaryEntryMode;
       isTranscribed: boolean;
       diaryEntryMode: DiaryEntryMode;
     }) => {
-      expect(getShownDiaryEntryMode({ ...DIARY_ENTRY_ON_IMAGE, ...fields })).toBe(shownMode);
+      expect(getShownDiaryEntryMode({ ...DIARY_ENTRY_ON_IMAGE, ...fields })).toBe(shownDiaryEntryMode);
     },
   );
 });
@@ -71,17 +71,17 @@ describe("the change that saves a draft", () => {
 
 describe("whether going on leaves an entry typed up", () => {
   it.each`
-    isTranscribed | mode       | fullText  | isTranscribedAfterwards
-    ${true}       | ${"full"}  | ${""}     | ${true}
-    ${true}       | ${"short"} | ${""}     | ${false}
-    ${false}      | ${"full"}  | ${""}     | ${false}
-    ${false}      | ${"full"}  | ${"   "}  | ${false}
-    ${false}      | ${"full"}  | ${"Text"} | ${true}
-    ${false}      | ${"short"} | ${"Text"} | ${false}
-    ${false}      | ${"scan"}  | ${""}     | ${true}
+    isTranscribed | diaryEntryMode | fullText  | isTranscribedAfterwards
+    ${true}       | ${"full"}      | ${""}     | ${true}
+    ${true}       | ${"short"}     | ${""}     | ${false}
+    ${false}      | ${"full"}      | ${""}     | ${false}
+    ${false}      | ${"full"}      | ${"   "}  | ${false}
+    ${false}      | ${"full"}      | ${"Text"} | ${true}
+    ${false}      | ${"short"}     | ${"Text"} | ${false}
+    ${false}      | ${"scan"}      | ${""}     | ${true}
   `(
-    "typed up before: $isTranscribed, $mode with full text “$fullText” gives $isTranscribedAfterwards",
-    ({ isTranscribed, mode: diaryEntryMode, fullText, isTranscribedAfterwards }) => {
+    "typed up before: $isTranscribed, $diaryEntryMode with full text “$fullText” gives $isTranscribedAfterwards",
+    ({ isTranscribed, diaryEntryMode, fullText, isTranscribedAfterwards }) => {
       expect(
         isTranscribedAfterSaving({ ...SAVED, diaryEntryMode, fullText }, { diaryEntryMode: "full", isTranscribed }),
       ).toBe(isTranscribedAfterwards);

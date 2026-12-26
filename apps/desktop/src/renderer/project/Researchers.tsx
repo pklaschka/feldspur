@@ -9,7 +9,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import type { ResearcherView } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
-import { KIND_ICON } from "../platform/index.ts";
+import { SOURCE_KIND_ICON } from "../platform/index.ts";
 import { Badge, Button, MenuButton, MenuItem, Sheet, Table } from "../ui/index.ts";
 import { ResearcherDialog } from "./ResearcherDialog.tsx";
 import { useResearchers } from "./useResearchers.ts";
@@ -196,7 +196,7 @@ function CarriedDevices(props: { devices: ResearcherView["devices"] }) {
         const sessionCount = sessions.length;
         return (
           <li key={`${sourceKind} ${deviceLabel}`}>
-            <Badge icon={KIND_ICON[sourceKind]}>
+            <Badge icon={SOURCE_KIND_ICON[sourceKind]}>
               {sessionCount === 1
                 ? deviceLabel
                 : t({

@@ -208,14 +208,14 @@ describe("points of an anchor set by hand", () => {
   });
 
   it.each`
-    file       | chosenObservedTimeSense | expectedKind | case
-    ${"photo"} | ${"heard"}              | ${"manual"}  | ${"a photo shows the time, whatever was chosen"}
-    ${"video"} | ${"seen"}               | ${"manual"}  | ${"a clock in the picture of a video"}
-    ${"video"} | ${"heard"}              | ${"spoken"}  | ${"a time said in a video"}
-    ${"audio"} | ${"seen"}               | ${"spoken"}  | ${"a sound recording says the time, whatever was chosen"}
+    file       | chosenObservedTimeSense | expectedEvidenceKind | case
+    ${"photo"} | ${"heard"}              | ${"manual"}          | ${"a photo shows the time, whatever was chosen"}
+    ${"video"} | ${"seen"}               | ${"manual"}          | ${"a clock in the picture of a video"}
+    ${"video"} | ${"heard"}              | ${"spoken"}          | ${"a time said in a video"}
+    ${"audio"} | ${"seen"}               | ${"spoken"}          | ${"a sound recording says the time, whatever was chosen"}
   `(
-    "hands the main process a time of kind $expectedKind for $case",
-    ({ file, chosenObservedTimeSense, expectedKind }) => {
+    "hands the main process a time of kind $expectedEvidenceKind for $case",
+    ({ file, chosenObservedTimeSense, expectedEvidenceKind }) => {
       // Given
       const source = { photo: PHOTO, video: TRIPOD_VIDEO, audio: RECORDER_AUDIO }[file as "photo" | "video" | "audio"];
       const atMediaMs = file === "photo" ? 0 : 12_500;
@@ -238,7 +238,7 @@ describe("points of an anchor set by hand", () => {
         note: "Turmuhr",
       };
       expect(timeEvidenceInput).toEqual(
-        expectedKind === "manual"
+        expectedEvidenceKind === "manual"
           ? { ...typedTime, evidenceKind: "manual", origin: "read", syncDevice: true }
           : { ...typedTime, evidenceKind: "spoken" },
       );

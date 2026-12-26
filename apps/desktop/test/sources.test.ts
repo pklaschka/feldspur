@@ -238,7 +238,7 @@ describe("Maintaining sources", () => {
     const { p1, p1b, a1, diaryA } = seed();
     // When: an image is attached to a page, it becomes a diary and goes into the same device
     setMainImage(store, p1b.id, p1.id);
-    expect(store.getSource(p1b.id)).toMatchObject({ mainImageId: p1.id, deviceId: diaryA.id, kind: "diary" });
+    expect(store.getSource(p1b.id)).toMatchObject({ mainImageId: p1.id, deviceId: diaryA.id, sourceKind: "diary" });
     // When: a page is to be attached to itself or audio to a page, the app rejects it
     expect(() => setMainImage(store, p1.id, p1b.id)).toThrow("main/page-images.mainImageOfSelf");
     expect(() => setMainImage(store, a1.id, p1.id)).toThrow("main/page-images.onlyImagesJoin");
@@ -310,7 +310,7 @@ describe("Maintaining sources", () => {
     expect(file.label).toBe("F-001");
     // When: it is attached to a diary page, it is called T-03 and the empty device is gone
     setMainImage(store, file.id, p1.id);
-    expect(store.getSource(file.id)).toMatchObject({ kind: "diary", label: "T-03" });
+    expect(store.getSource(file.id)).toMatchObject({ sourceKind: "diary", label: "T-03" });
     expect(store.listDevices(session.id).some((device) => device.id === photos.id)).toBe(false);
   });
 
@@ -390,15 +390,15 @@ describe("treating an image as a diary page or a photo", () => {
     const devices = store.listDevices(session.id);
     expect(devices).toHaveLength(1);
     expect(devices[0]).toMatchObject({ label: "Tagebuch", matchKey: "diary" });
-    expect(page).toMatchObject({ kind: "diary", label: "T-01", deviceId: devices[0]!.id });
-    expect(store.getSource(part.id)).toMatchObject({ kind: "diary", label: "T-02", deviceId: devices[0]!.id });
+    expect(page).toMatchObject({ sourceKind: "diary", label: "T-01", deviceId: devices[0]!.id });
+    expect(store.getSource(part.id)).toMatchObject({ sourceKind: "diary", label: "T-02", deviceId: devices[0]!.id });
     // When: only the additional image is to become a photo, the app rejects it
     expect(() => setSourceKind(store, part.id, "photo")).toThrow("main/page-images.kindFromMainImage");
 
     // When: undone, everything is as before, the phone is the reference clock again
     expect(store.history.undo()).toBe("Bildart geändert");
-    expect(store.getSource(photo.id)).toMatchObject({ kind: "photo", label: "F-001", deviceId: phone.id });
-    expect(store.getSource(part.id)).toMatchObject({ kind: "photo", deviceId: phone.id });
+    expect(store.getSource(photo.id)).toMatchObject({ sourceKind: "photo", label: "F-001", deviceId: phone.id });
+    expect(store.getSource(part.id)).toMatchObject({ sourceKind: "photo", deviceId: phone.id });
     expect(store.getDevice(phone.id).isReference).toBe(true);
   });
 
@@ -455,7 +455,7 @@ describe("treating an image as a diary page or a photo", () => {
     setSourceKind(store, photo.id, "photo");
     // Then: it is called F-001 again and is positioned by EXIF
     const back = store.getSource(photo.id);
-    expect(back).toMatchObject({ kind: "photo", label: "F-001" }); // F-001 is free again
+    expect(back).toMatchObject({ sourceKind: "photo", label: "F-001" }); // F-001 is free again
     // Then: like when collecting, it goes to the device named after the model from the EXIF data
     expect(store.getDevice(back.deviceId!)).toMatchObject({ matchKey: "model:fairphone fp5", label: "Fairphone FP5" });
     expect(getSourceView().startPlainDateTimeMs).toBe(Date.UTC(2026, 8, 14, 10, 12, 34));

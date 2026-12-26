@@ -43,13 +43,13 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
   });
 
   it.each`
-    file                  | kind
+    file                  | sourceKind
     ${"C0012.MP4"}        | ${"video"}
     ${"ZOOM0004.m4a"}     | ${"audio"}
     ${"Tagebuch_S01.jpg"} | ${"diary"}
     ${"IMG_0231.jpg"}     | ${"photo"}
-  `("$file is collected as $kind", ({ file, kind }) => {
-    expect(findByName(file).sourceKind).toBe(kind);
+  `("$file is collected as $sourceKind", ({ file, sourceKind }) => {
+    expect(findByName(file).sourceKind).toBe(sourceKind);
   });
 
   it("reads length and checksum", () => {
@@ -225,7 +225,7 @@ describe("Large folder: progress, cancellation, second attempt", () => {
     expect(readingProgress.at(-1)!.bytesTotal).toBe(FILES * 256 * 1024);
     // And: it counts what was found (issue #197); notes carry no time and no device of their own
     expect(readingProgress.at(-1)!.found).toEqual({
-      fileCountByKind: { note: FILES },
+      fileCountBySourceKind: { note: FILES },
       devices: 0,
       startPlainDateTimeMs: null,
       endPlainDateTimeMs: null,
@@ -408,7 +408,7 @@ describe("Summary when collecting (issue #197)", () => {
       createCandidate({ sourceKind: "diary", deviceKey: "diary" }),
     ]);
     expect(found).toEqual({
-      fileCountByKind: { video: 1, audio: 1, photo: 1, diary: 1 },
+      fileCountBySourceKind: { video: 1, audio: 1, photo: 1, diary: 1 },
       devices: 2,
       startPlainDateTimeMs: getPlainDateTimeMsAt("09:57"),
       endPlainDateTimeMs: getPlainDateTimeMsAt("13:42"),

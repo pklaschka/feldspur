@@ -50,8 +50,10 @@ export function findPlace(address: AddressInFrame, project: ProjectInfo): Place 
   if (segments[0] === "project") {
     // A place remembered before the parts had their own addresses.
     if (segments.length === 1) return { to: "/project/dataset" };
-    const [, part, ...restSegments] = segments;
-    return part !== undefined && isProjectPart(part) && restSegments.length === 0 ? { to: `/project/${part}` } : null;
+    const [, projectPart, ...restSegments] = segments;
+    return projectPart !== undefined && isProjectPart(projectPart) && restSegments.length === 0
+      ? { to: `/project/${projectPart}` }
+      : null;
   }
   const [firstSegment, sessionId, room, task, ...restSegments] = segments;
   if (firstSegment !== "session" || !sessionId || !room || restSegments.length > 0) return null;

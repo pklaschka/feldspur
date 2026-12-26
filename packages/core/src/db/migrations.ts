@@ -644,6 +644,8 @@ export const MIGRATIONS: readonly string[] = [
   ALTER TABLE diary_entries RENAME COLUMN mode TO diary_entry_mode;
   ALTER TABLE export_records RENAME COLUMN options TO export_settings;
   ALTER TABLE change_log RENAME COLUMN step TO step_number;
+  DROP INDEX change_log_step;
+  CREATE INDEX change_log_step_number ON change_log(step_number);
   UPDATE change_log
     SET before = json_set(json_remove(before, '$.kind'), '$.source_kind', json_extract(before, '$.kind'))
     WHERE table_name = 'sources' AND json_valid(before) AND json_type(before, '$.kind') IS NOT NULL;

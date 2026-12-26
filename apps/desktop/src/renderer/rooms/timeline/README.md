@@ -547,7 +547,7 @@ je Spur aus (`TrackPlacementPreview`), `useGetPlacementPreview` reicht es an die
 
 Die Datei, die die Adresse als ausgewählt nennt (`?source=`, `useInspectedFile`), bekommt rechts neben der Zeitachse
 ihre Seitenleiste (`FileInspector`): Kurzname und Dateiname, Gerät und Länge, ihr Bild (`FilePreview`), darunter die Handlungen
-(`FileActions`), dann „Lage“ (`FilePlacement`: von wann bis wann, wie sicher nach `SourceView.status`, und in einem Satz, warum sie
+(`FileActions`), dann „Lage“ (`FilePlacement`: von wann bis wann, wie sicher nach `SourceView.placementStatus`, und in einem Satz, warum sie
 dort liegt; eine Kontext-Datei sagt stattdessen, dass sie für den ganzen Tag gilt), „Zeitbelege“ (`EvidenceList` mit je einem `EvidenceListItem`: die Marke ist gefüllt, wo die Lage auf dem
 Beleg ruht; der Schalter nimmt den Beleg in die Rechnung oder heraus, `platform.setEvidenceEnabled`, rückgängig zu
 machen) mit dem Link für eine Uhrzeit (`SpokenTimeEntry`), und eingeklappt (`ui/Disclosure`) „Lautstärke im

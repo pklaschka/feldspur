@@ -11,7 +11,7 @@ import {
   getRecordingListItems,
   type RecordingListItem,
 } from "./transcriptionListItems.ts";
-import { KindMark } from "./KindMark.tsx";
+import { SourceKindMark } from "./SourceKindMark.tsx";
 import { ListRowLink } from "./ListRowLink.tsx";
 import { ListSectionHeader } from "./ListSectionHeader.tsx";
 import styles from "./RecordingSection.module.css";
@@ -59,7 +59,7 @@ export function RecordingSection(props: { sessionView: SessionView; openSourceId
           search={{ source: recordingListItem.source.id }}
           isOpen={recordingListItem.source.id === props.openSourceId}
         >
-          <KindMark sourceKind={recordingListItem.source.sourceKind} />
+          <SourceKindMark sourceKind={recordingListItem.source.sourceKind} />
           <b className={styles.label} data-kind={recordingListItem.source.sourceKind}>
             {recordingListItem.source.label}
           </b>

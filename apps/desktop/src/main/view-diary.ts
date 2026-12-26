@@ -128,7 +128,7 @@ function getDiaryEntryView(
     resolvedTimeline.context.find((contextItem) => contextItem.diaryEntryId === diaryEntry.id)?.contextPosition ?? null;
   return {
     role: diaryEntry.role,
-    kind: getDiaryEntryKind(diaryEntry),
+    diaryEntryKind: getDiaryEntryKind(diaryEntry),
     marginNoteOfDiaryEntryId: diaryEntry.marginNoteOfDiaryEntryId,
     marginNoteIds,
     isEndConfirmed: diaryEntry.isEndConfirmed,

@@ -43,7 +43,7 @@ Was eine Navigation außer der Adresse mitgeben kann, steht im `state` des Route
 | `transcriptionListItems.ts`, `contextPositions.ts`                   | reine Rechnung: Zeilen je Aufnahme und Scan, Filter „noch ohne Zeilen“, Zeilen der Fotos; Ziel beim Umordnen                                                 |
 | `RecordingSection.tsx`, `DiarySection.tsx`, `PhotoSection.tsx`       | Abschnitte „Aufnahmen“ (mit Umschalter „2 noch ohne Zeilen“), „Tagebuch“, „Fotos“ (eine Zeile „14 Motive, 3 beschrieben“, die je Motiv eine Zeile aufklappt) |
 | `ContextSection.tsx`, `useContextOrder.ts`, `useContextDrag.ts`      | „Kontext“: ordnen durch Ziehen am Griff, Alt + ↑/↓ auf der Zeile und „Nach Seite ordnen“; „Kontext schreiben, ohne Scan“                                     |
-| `ListRowLink.tsx`, `ListSectionHeader.tsx`, `KindMark.tsx`           | eine Zeile als Link (`aria-current` für die offene), Überschrift eines Abschnitts, Symbol der Art                                                            |
+| `ListRowLink.tsx`, `ListSectionHeader.tsx`, `SourceKindMark.tsx`     | eine Zeile als Link (`aria-current` für die offene), Überschrift eines Abschnitts, Symbol der Art                                                            |
 | `ListSearchField.tsx`, `transcriptionSearch.ts`, `SearchHitList.tsx` | „Im Transkript suchen“: Zeilen, Einträge, Kontext und Notizen; ein Treffer öffnet seine Stelle und hebt sie hervor                                           |
 
 ### Wiedergabe (`recording/`)

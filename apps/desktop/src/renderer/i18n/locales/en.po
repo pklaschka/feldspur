@@ -252,10 +252,10 @@ msgstr "Open {concurrentLabel} at the same moment"
 msgid "{contextCount, plural, one {, dazu # Kontextstück} other {, dazu # Kontextstücke}}"
 msgstr "{contextCount, plural, one {, plus # piece of context} other {, plus # pieces of context}}"
 
-#. Read out after a context item was moved in the list of the room “Transkription”; {contextLabel}: its short label before the move, like K 2, {contextName}: its title, {position}: its new place, {contextCount}: how many context items there are
+#. Read out after a context item was moved in the list of the room “Transkription”; {contextLabel}: its short label before the move, like K 2, {contextName}: its title, {contextPosition}: its new place, {contextCount}: how many context items there are
 #: apps/desktop/src/renderer/rooms/transcription/list/useContextOrder.ts
-msgid "{contextLabel} {contextName}, jetzt an Stelle {position} von {contextCount}"
-msgstr "{contextLabel} {contextName}, now at place {position} of {contextCount}"
+msgid "{contextLabel} {contextName}, jetzt an Stelle {contextPosition} von {contextCount}"
+msgstr "{contextLabel} {contextName}, now at place {contextPosition} of {contextCount}"
 
 #. Toast after “Neuen Kontext schreiben…” in the diary transcription sheet; {contextLabel}: the new context item's short label like K 3
 #: apps/desktop/src/renderer/rooms/transcription/diary/useDiaryEntryRefChanges.ts
@@ -483,6 +483,16 @@ msgstr "{durationDigits} h"
 #: apps/desktop/src/renderer/rooms/timeline/EpisodeMenu.tsx
 msgid "{episodeEditCount} von Hand"
 msgstr "{episodeEditCount} by hand"
+
+#. Sidebar of a contradiction to look at anew: a piece of evidence deviates differently than at the decision; {evidenceKindName}: like “Metadaten”; {currentText}, {decidedText}: like 7:28 Min.
+#: apps/desktop/src/renderer/rooms/timeline/decisions/StaleDecisionNote.tsx
+msgid "{evidenceKindName} weicht jetzt um {currentText} ab statt um {decidedText}."
+msgstr "{evidenceKindName} is now off by {currentText} instead of {decidedText}."
+
+#. A choice in the sidebar of a contradiction; {evidenceKindName}: kind of time evidence like “Dateiname”; {timeText}: a time like 10:24:12
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictChoiceLabel.tsx
+msgid "{evidenceKindName}: Beginn <0>{timeText}</0>"
+msgstr "{evidenceKindName}: starts at <0>{timeText}</0>"
 
 #. {existingFilePath}: the file that is already there; the user can choose another place for the copy
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -856,16 +866,6 @@ msgstr "Import {importedTranscriptLineCount, plural, one {# line} other {# lines
 msgid "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} übernommen."
 msgstr "{importedTranscriptLineCount, plural, one {# line} other {# lines}} imported."
 
-#. Sidebar of a contradiction to look at anew: a piece of evidence deviates differently than at the decision; {kindName}: like “Metadaten”; {currentText}, {decidedText}: like 7:28 Min.
-#: apps/desktop/src/renderer/rooms/timeline/decisions/StaleDecisionNote.tsx
-msgid "{kindName} weicht jetzt um {currentText} ab statt um {decidedText}."
-msgstr "{kindName} is now off by {currentText} instead of {decidedText}."
-
-#. A choice in the sidebar of a contradiction; {kindName}: kind of time evidence like “Dateiname”; {timeText}: a time like 10:24:12
-#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictChoiceLabel.tsx
-msgid "{kindName}: Beginn <0>{timeText}</0>"
-msgstr "{kindName}: starts at <0>{timeText}</0>"
-
 #. Tooltip of a control in the room “Vorschau”; {label}: what it does, such as “Zur vorigen Zeile”; {keys}: its key as printed on the keyboard, such as “↑” or “S”
 #: apps/desktop/src/renderer/rooms/preview/useViewerTooltips.ts
 msgid "{label} ({keys})"
@@ -1038,13 +1038,13 @@ msgstr "{originalCount, plural, one {Feldspur no longer finds one original file:
 
 #. Name of the “+1” after the time evidence a file's position rests on; #: how many more it has
 #: apps/desktop/src/renderer/rooms/material/OtherEvidence.tsx
-msgid "{otherKindCount, plural, one {# weiterer Zeitbeleg} other {# weitere Zeitbelege}}"
-msgstr "{otherKindCount, plural, one {# more piece of time evidence} other {# more pieces of time evidence}}"
+msgid "{otherBasisKindCount, plural, one {# weiterer Zeitbeleg} other {# weitere Zeitbelege}}"
+msgstr "{otherBasisKindCount, plural, one {# more piece of time evidence} other {# more pieces of time evidence}}"
 
-#. Row of a contradiction in the list of decision points, after the file's short label; {usedKindName}, {otherKindName}: kinds of time evidence like “Metadaten”
+#. Row of a contradiction in the list of decision points, after the file's short label; {usedEvidenceKindName}, {otherEvidenceKindName}: kinds of time evidence like “Metadaten”
 #: apps/desktop/src/renderer/rooms/timeline/decisions/rows/ConflictRow.tsx
-msgid "{otherKindName} und {usedKindName} nennen verschiedene Uhrzeiten"
-msgstr "{otherKindName} and {usedKindName} name different times"
+msgid "{otherEvidenceKindName} und {usedEvidenceKindName} nennen verschiedene Uhrzeiten"
+msgstr "{otherEvidenceKindName} and {usedEvidenceKindName} name different times"
 
 #. People of a dataset: button; {personLabel}: the person's name, or “Person 2” before one is typed
 #: apps/desktop/src/renderer/project/PersonRow.tsx
@@ -7143,10 +7143,10 @@ msgstr "Reload"
 msgid "Neu prüfen"
 msgstr "Check again"
 
-#. Sidebar of a contradiction to look at anew: a piece of evidence that is new since the decision; {kindName}: like “Metadaten”; {timeText}: like 10:31:40
+#. Sidebar of a contradiction to look at anew: a piece of evidence that is new since the decision; {evidenceKindName}: like “Metadaten”; {timeText}: like 10:31:40
 #: apps/desktop/src/renderer/rooms/timeline/decisions/StaleDecisionNote.tsx
-msgid "Neu: {kindName} nennt Beginn {timeText}."
-msgstr "New: {kindName} names {timeText} as the start."
+msgid "Neu: {evidenceKindName} nennt Beginn {timeText}."
+msgstr "New: {evidenceKindName} names {timeText} as the start."
 
 #. Button: takes the changed file as it is now as the original; can be undone
 #. Entry in a file's menu in the room “Material”
@@ -9664,10 +9664,10 @@ msgstr "Full screen on, off"
 msgid "Volltext"
 msgstr "Full text"
 
-#. Row of a group of similar contradictions in the list of decision points, after the count of files; {usedKindName}, {otherKindName}: kinds of time evidence like “Metadaten”
+#. Row of a group of similar contradictions in the list of decision points, after the count of files; {usedEvidenceKindName}, {otherEvidenceKindName}: kinds of time evidence like “Metadaten”
 #: apps/desktop/src/renderer/rooms/timeline/decisions/rows/ConflictRow.tsx
-msgid "von {deviceLabel}: {otherKindName} und {usedKindName} nennen verschiedene Uhrzeiten"
-msgstr "from {deviceLabel}: {otherKindName} and {usedKindName} name different times"
+msgid "von {deviceLabel}: {otherEvidenceKindName} und {usedEvidenceKindName} nennen verschiedene Uhrzeiten"
+msgstr "from {deviceLabel}: {otherEvidenceKindName} and {usedEvidenceKindName} name different times"
 
 #. Button at a work note: from when on the note applies; {fromText}: 10:47, or a point like 8:22
 #: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteRangeFields.tsx
@@ -10629,10 +10629,10 @@ msgstr "last: <0>{sessionDayText}</0> {sessionTitle} · {roomName}"
 msgid "zuletzt: Projekt und Datensatz"
 msgstr "last: Project and dataset"
 
-#. Recent projects: work last stopped in a part of “Projekt und Datensatz”; {partName}: such as “Sicherungen”
+#. Recent projects: work last stopped in a part of “Projekt und Datensatz”; {projectPartName}: such as “Sicherungen”
 #: apps/desktop/src/renderer/project/LastPlaceSentence.tsx
-msgid "zuletzt: Projekt und Datensatz · {partName}"
-msgstr "last: Project and dataset · {partName}"
+msgid "zuletzt: Projekt und Datensatz · {projectPartName}"
+msgstr "last: Project and dataset · {projectPartName}"
 
 #. Recent projects: work last stopped on the overview
 #: apps/desktop/src/renderer/project/LastPlaceSentence.tsx

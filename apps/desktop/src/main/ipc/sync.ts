@@ -36,7 +36,7 @@ import {
 } from "../state.ts";
 import { NOTIFYING_STEP, ROOM_ANNOUNCED_STEP } from "../../shared/steps.ts";
 import { handleSessionChange } from "./undoable.ts";
-import { formatKindHolds, getKindName } from "../evidence-kind-text.ts";
+import { formatEvidenceKindHolds, getEvidenceKindName } from "../evidence-kind-text.ts";
 import { defineBusyError, defineErrors, type ErrorsOf, defineOutsideError, toWire } from "@feldspur/core/errors";
 
 const E = defineErrors("main/ipc/sync", {
@@ -56,7 +56,7 @@ function getEvidenceLabel(
   const evidence = store.getEvidence(evidenceId);
   return {
     source: store.getSource(evidence.sourceId).label,
-    evidenceKindName: getKindName(evidence.evidenceKind),
+    evidenceKindName: getEvidenceKindName(evidence.evidenceKind),
     checked: evidence.evidenceKind === "checked",
   };
 }
@@ -174,7 +174,7 @@ function getConflictDecidedLabel(store: ProjectStore, decideInput: DecideInput):
   const source = store.getSource(decideInput.sourceId);
   const chosenEvidence = decideInput.evidenceId ? store.getEvidence(decideInput.evidenceId) : null;
   const holdsText = chosenEvidence
-    ? formatKindHolds(
+    ? formatEvidenceKindHolds(
         chosenEvidence.evidenceKind === "checked"
           ? (chosenEvidence.decision?.basisKind ?? "checked")
           : chosenEvidence.evidenceKind,
@@ -203,7 +203,7 @@ function registerPlacementIpc(): void {
     (store, decideManyInput: DecideManyInput) => {
       const firstSource = decideManyInput.sourceIds[0] ? store.getSource(decideManyInput.sourceIds[0]) : null;
       const ofDevice = firstSource?.deviceId ? ` von ${store.getDevice(firstSource.deviceId).label}` : "";
-      const holdsText = formatKindHolds(decideManyInput.evidenceKind);
+      const holdsText = formatEvidenceKindHolds(decideManyInput.evidenceKind);
       return `${NOTIFYING_STEP.conflictsDecided}: ${decideManyInput.sourceIds.length} Dateien${ofDevice}, ${holdsText}`;
     },
     (store, decideManyInput: DecideManyInput) => decideMany(store, decideManyInput),

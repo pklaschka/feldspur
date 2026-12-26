@@ -207,7 +207,7 @@ describe("tracks of the axis", () => {
     const diaryEntryWithoutScan = {
       ...sessionView.diaryEntries[0]!,
       id: "e9",
-      number: 3,
+      diaryEntryNumberInSession: 3,
       label: "T · 3",
       frames: [],
     };

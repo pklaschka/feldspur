@@ -49,7 +49,7 @@ export interface TranscriptionApi {
    */
   setDiaryEntryKind(
     diaryEntryId: string,
-    kind: DiaryEntryKind,
+    diaryEntryKind: DiaryEntryKind,
     marginNoteOfDiaryEntryId?: string,
   ): Promise<SessionView>;
   /** Answer the continuation question: true = „Nein, der Eintrag endet hier“, false = ask again. */
@@ -73,7 +73,7 @@ export interface TranscriptionApi {
   /** Title and “Entstanden” (created) of a context item. */
   setContextDetails(key: string, details: ContextDetails): Promise<SessionView>;
   /** Move a context item to position (1 … n). */
-  moveContext(key: string, position: number): Promise<SessionView>;
+  moveContext(key: string, contextPosition: number): Promise<SessionView>;
   /** Sort context once by location. */
   sortContextByPage(sessionId: string): Promise<SessionView>;
   /** A diary entry's references to context items (replaces all). */

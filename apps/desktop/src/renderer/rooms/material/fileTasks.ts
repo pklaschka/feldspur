@@ -80,8 +80,8 @@ export function getChosenSources(sessionView: SessionView, chosenSourceIds: read
  */
 export function getKindToSwitchAllTo(sources: readonly SourceView[]): ImageKind | null {
   const pageSources = sources.filter((source) => !source.mainImageId);
-  const firstKind = pageSources[0]?.sourceKind;
-  if (!firstKind || !Object.hasOwn(IMAGE_KIND_SWITCHES, firstKind)) return null;
-  if (!pageSources.every((source) => source.sourceKind === firstKind)) return null;
-  return IMAGE_KIND_SWITCHES[firstKind as ImageKind];
+  const firstSourceKind = pageSources[0]?.sourceKind;
+  if (!firstSourceKind || !Object.hasOwn(IMAGE_KIND_SWITCHES, firstSourceKind)) return null;
+  if (!pageSources.every((source) => source.sourceKind === firstSourceKind)) return null;
+  return IMAGE_KIND_SWITCHES[firstSourceKind as ImageKind];
 }

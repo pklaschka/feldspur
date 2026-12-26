@@ -25,7 +25,7 @@ import {
   defineMissingError,
   defineStateError,
 } from "@feldspur/core/errors";
-import { formatKindHolds, getKindName, getKindVerb } from "./evidence-kind-text.ts";
+import { formatEvidenceKindHolds, getEvidenceKindName, getEvidenceKindVerb } from "./evidence-kind-text.ts";
 
 const E = defineErrors("main/decisions", {
   diaryTimeFromNote: defineStateError(),
@@ -108,11 +108,11 @@ function formatDecisionSentence(
       (conflictingEvidenceIds.has(seenEvidence.id) || Math.abs(seenEvidence.differenceMs) > ROUNDING_TOLERANCE_MS),
   );
   return [
-    `Entschieden: ${formatKindHolds(basisKind)} (${toPlainTimeString(startPlainDateTimeMs)}).`,
+    `Entschieden: ${formatEvidenceKindHolds(basisKind)} (${toPlainTimeString(startPlainDateTimeMs)}).`,
     ...contradictingEvidence.map((seenEvidence) => {
-      const differs = getKindVerb(seenEvidence.evidenceKind, "weicht", "weichen");
+      const differs = getEvidenceKindVerb(seenEvidence.evidenceKind, "weicht", "weichen");
       const differenceText = formatDuration(seenEvidence.differenceMs, { sign: true });
-      return `${getKindName(seenEvidence.evidenceKind)} ${differs} ab (${differenceText}).`;
+      return `${getEvidenceKindName(seenEvidence.evidenceKind)} ${differs} ab (${differenceText}).`;
     }),
     reasonSentence,
   ]

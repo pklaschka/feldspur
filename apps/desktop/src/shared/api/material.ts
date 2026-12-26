@@ -128,8 +128,8 @@ export interface ConflictGroupView {
   deviceId: string;
   deviceLabel: string;
   /** Kind of the evidence used and of the contradicting evidence. */
-  usedKind: string;
-  otherKind: string;
+  usedBasisKind: string;
+  otherEvidenceKind: string;
   sourceIds: string[];
   /** Typical deviation (that of the first file). */
   differenceMs: number;

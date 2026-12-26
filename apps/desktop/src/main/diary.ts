@@ -292,17 +292,17 @@ function getMarginNoteHostId(store: ProjectStore, diaryEntry: DiaryEntry, hostId
 export function setDiaryEntryKind(
   store: ProjectStore,
   diaryEntryId: Id,
-  kind: DiaryEntryKind,
+  diaryEntryKind: DiaryEntryKind,
   marginNoteOfDiaryEntryId?: Id,
 ): Id {
   const diaryEntry = store.getDiaryEntry(diaryEntryId);
   store.transaction(() => {
-    if (kind === "context") {
+    if (diaryEntryKind === "context") {
       setDiaryEntryContext(store, diaryEntry, true);
       return;
     }
     setDiaryEntryContext(store, diaryEntry, false);
-    if (kind === "timed") {
+    if (diaryEntryKind === "timed") {
       store.updateDiaryEntry(diaryEntryId, { marginNoteOfDiaryEntryId: null });
       return;
     }

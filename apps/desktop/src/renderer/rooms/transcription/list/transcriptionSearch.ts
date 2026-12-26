@@ -121,7 +121,7 @@ function getSourceNoteCandidates(
  */
 function getDiaryEntryCandidates(sessionView: SearchedSessionView): SearchCandidate[] {
   return sessionView.diaryEntries
-    .filter((diaryEntry) => diaryEntry.kind !== "context")
+    .filter((diaryEntry) => diaryEntry.diaryEntryKind !== "context")
     .map((diaryEntry) => ({
       hit: {
         id: `diaryEntry:${diaryEntry.id}`,

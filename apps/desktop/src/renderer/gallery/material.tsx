@@ -47,7 +47,7 @@ const READING: Collecting["progress"] = {
   reused: 0,
   bytesReused: 0,
   found: {
-    fileCountByKind: { video: 1, photo: 2 },
+    fileCountBySourceKind: { video: 1, photo: 2 },
     devices: 1,
     startPlainDateTimeMs: null,
     endPlainDateTimeMs: null,

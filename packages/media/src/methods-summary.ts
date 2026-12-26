@@ -92,7 +92,7 @@ export interface MethodsSessionSummary {
   marks: CalendarMark[];
 }
 
-const KIND_ORDER: SourceKind[] = ["video", "audio", "photo", "diary", "note", "gps", "other"];
+const SOURCE_KIND_ORDER: SourceKind[] = ["video", "audio", "photo", "diary", "note", "gps", "other"];
 
 /** Numbers from a finished session transcript: what went into it and what the export yields from it. */
 export function getMethodsNumbers(
@@ -154,7 +154,8 @@ export function getMethodsNumbers(
   }
   const material = [...rows.values()].sort(
     (a, b) =>
-      KIND_ORDER.indexOf(a.sourceKind) - KIND_ORDER.indexOf(b.sourceKind) || a.device.localeCompare(b.device, "de"),
+      SOURCE_KIND_ORDER.indexOf(a.sourceKind) - SOURCE_KIND_ORDER.indexOf(b.sourceKind) ||
+      a.device.localeCompare(b.device, "de"),
   );
   for (const materialRow of material) materialRow.correctionsMs.sort((a, b) => a - b);
   return {

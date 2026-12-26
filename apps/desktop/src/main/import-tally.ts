@@ -13,14 +13,14 @@ const DEVICE_KINDS = new Set<SourceKind>(["video", "audio", "photo", "gps"]);
 
 /** Summary of the sources `ids` (only the newly added ones) from the sources of the view. */
 export function getScanTally(sources: readonly SourceView[], ids: ReadonlySet<string>): ScanTally {
-  const fileCountByKind: Partial<Record<SourceKind, number>> = {};
+  const fileCountBySourceKind: Partial<Record<SourceKind, number>> = {};
   const devices = new Set<string>();
   let startPlainDateTimeMs: number | null = null;
   let endPlainDateTimeMs: number | null = null;
   let durationMs = 0;
   for (const source of sources) {
     if (!ids.has(source.id)) continue;
-    fileCountByKind[source.sourceKind] = (fileCountByKind[source.sourceKind] ?? 0) + 1;
+    fileCountBySourceKind[source.sourceKind] = (fileCountBySourceKind[source.sourceKind] ?? 0) + 1;
     if (source.deviceId && DEVICE_KINDS.has(source.sourceKind)) devices.add(source.deviceId);
     if (source.sourceKind === "audio" || source.sourceKind === "video") durationMs += source.durationMs ?? 0;
     if (source.startPlainDateTimeMs === null) continue;
@@ -32,7 +32,7 @@ export function getScanTally(sources: readonly SourceView[], ids: ReadonlySet<st
     endPlainDateTimeMs =
       endPlainDateTimeMs === null ? sourceEndPlainDateTimeMs : Math.max(endPlainDateTimeMs, sourceEndPlainDateTimeMs);
   }
-  return { fileCountByKind, devices: devices.size, startPlainDateTimeMs, endPlainDateTimeMs, durationMs };
+  return { fileCountBySourceKind, devices: devices.size, startPlainDateTimeMs, endPlainDateTimeMs, durationMs };
 }
 
 /**

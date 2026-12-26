@@ -68,8 +68,8 @@ export const CHANGE_LOG: ChangeLogStep[] = [
           enabled: 1,
           decision: JSON.stringify({
             seen: [
-              { kind: "metadata", differenceMs: 0 },
-              { kind: "filename", differenceMs: -167_000 },
+              { evidenceKind: "metadata", differenceMs: 0 },
+              { evidenceKind: "filename", differenceMs: -167_000 },
             ],
             reason: "Pixel schreibt das Aufnahmeende.",
           }),

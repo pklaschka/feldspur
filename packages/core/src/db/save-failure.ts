@@ -7,7 +7,7 @@
  * `History.record` (`history.ts`) throws the error for every step whose write fails like that. Every other error of a
  * step (an input that does not fit, a row that is gone) stays as it is.
  *
- * Imports nothing that needs SQLite, so the UI can recognize the error (`findChangeNotSavedValues`). SQLite's errors are
+ * Imports nothing that needs SQLite, so the UI can recognize the error (`findSaveFailure`). SQLite's errors are
  * recognized by their result code, as `checkProjectFile` does (`backup.ts`).
  */
 import { defineErrors, FeldspurError, defineOutsideError, type ErrorsOf } from "../errors.ts";

@@ -246,9 +246,9 @@ function formatDiaryEntryText(diaryEntry: DiaryEntry): string {
       : diaryEntry.diaryEntryMode === "short"
         ? diaryEntry.shortText
         : "";
-  const contextModeLabel =
+  const diaryEntryModeLabel =
     diaryEntry.diaryEntryMode === "full" ? "Volltext" : diaryEntry.diaryEntryMode === "short" ? "Kurzform" : "nur Scan";
-  return text ? `${contextModeLabel}: ${text}` : contextModeLabel;
+  return text ? `${diaryEntryModeLabel}: ${text}` : diaryEntryModeLabel;
 }
 
 /** Margin notes (= „Randnotizen“) by the diary entry they belong to: they have no position of their own. */

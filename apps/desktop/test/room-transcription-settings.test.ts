@@ -15,7 +15,7 @@ describe("settings of the room “Transkription”", () => {
   it("start with 30 s, the recording's own tempo and other tracks shown", () => {
     expect(parseStoredSettings(null)).toEqual(DEFAULT_SETTINGS);
     expect(DEFAULT_SETTINGS).toEqual({
-      waveformSpanDurationMs: 30_000,
+      waveformWindowDurationMs: 30_000,
       playbackRate: 1,
       isShowingExternalTranscriptItems: true,
     });
@@ -24,11 +24,11 @@ describe("settings of the room “Transkription”", () => {
   it("read what was stored, and fall back per setting on what is damaged or no longer offered", () => {
     expect(
       parseStoredSettings(
-        '{"waveformSpanDurationMs":120000,"playbackRate":0.75,"isShowingExternalTranscriptItems":false}',
+        '{"waveformWindowDurationMs":120000,"playbackRate":0.75,"isShowingExternalTranscriptItems":false}',
       ),
-    ).toEqual({ waveformSpanDurationMs: 120_000, playbackRate: 0.75, isShowingExternalTranscriptItems: false });
+    ).toEqual({ waveformWindowDurationMs: 120_000, playbackRate: 0.75, isShowingExternalTranscriptItems: false });
     expect(
-      parseStoredSettings('{"waveformSpanDurationMs":7,"playbackRate":3,"isShowingExternalTranscriptItems":"no"}'),
+      parseStoredSettings('{"waveformWindowDurationMs":7,"playbackRate":3,"isShowingExternalTranscriptItems":"no"}'),
     ).toEqual(DEFAULT_SETTINGS);
     expect(parseStoredSettings("{broken")).toEqual(DEFAULT_SETTINGS);
     expect(parseStoredSettings("null")).toEqual(DEFAULT_SETTINGS);
@@ -42,7 +42,7 @@ describe("settings of the room “Transkription”", () => {
           waveformWindowDurationMs,
         }),
       ).toMatchObject({
-        waveformSpanDurationMs: waveformWindowDurationMs,
+        waveformWindowDurationMs,
       });
     for (const playbackRate of PLAYBACK_RATES)
       expect(

@@ -54,15 +54,15 @@ function holdMeasurement(): { promise: Promise<SessionView>; resolve: (sessionVi
 
 describe("the volume a recording sounds with in the app", () => {
   it.each`
-    setting                                                                          | volumeLevelDb | appliedVolume
+    volumeSetting                                                                    | volumeLevelDb | appliedVolume
     ${{ volumeMode: "auto", volumeManualGainDb: 0, isVolumeCompressed: false }}      | ${-26}        | ${{ gainDb: 6, isVolumeCompressed: false }}
     ${{ volumeMode: "auto", volumeManualGainDb: 0, isVolumeCompressed: true }}       | ${-26}        | ${{ gainDb: 6, isVolumeCompressed: true }}
     ${{ volumeMode: "manual", volumeManualGainDb: -4.5, isVolumeCompressed: false }} | ${-26}        | ${{ gainDb: -4.5, isVolumeCompressed: false }}
     ${{ volumeMode: "off", volumeManualGainDb: 12, isVolumeCompressed: true }}       | ${-26}        | ${null}
     ${{ volumeMode: "auto", volumeManualGainDb: 0, isVolumeCompressed: false }}      | ${null}       | ${null}
   `(
-    "is what the montage video applies: $setting at $volumeLevelDb dBFS gives $appliedVolume",
-    ({ setting: volumeSetting, volumeLevelDb, appliedVolume }) => {
+    "is what the montage video applies: $volumeSetting at $volumeLevelDb dBFS gives $appliedVolume",
+    ({ volumeSetting, volumeLevelDb, appliedVolume }) => {
       const volume = createVolumeView({ volumeSetting, volumeLevelDb });
       expect(getAppliedVolumeOfSource({ volume })).toEqual(appliedVolume);
     },

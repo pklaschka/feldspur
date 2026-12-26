@@ -20,9 +20,9 @@ import { getInvokerProps } from "../../ui/index.ts";
 export function OtherEvidence(props: { source: SourceView; linkedFileLabel: string }) {
   const { i18n } = useLingui();
   const tooltipId = useId();
-  const otherKinds = getOtherBasisKinds(props.source);
-  const otherKindCount = otherKinds.length;
-  if (otherKindCount === 0) return null;
+  const otherBasisKinds = getOtherBasisKinds(props.source);
+  const otherBasisKindCount = otherBasisKinds.length;
+  if (otherBasisKindCount === 0) return null;
   // The tooltip also opens on a press, so it can be read without a pointer that hovers (a toggletip).
   return (
     <>
@@ -32,20 +32,20 @@ export function OtherEvidence(props: { source: SourceView; linkedFileLabel: stri
         {...getTooltipProps(tooltipId, true)}
         {...getInvokerProps(tooltipId, "toggle-popover")}
       >
-        <span aria-hidden="true">+{otherKindCount}</span>
+        <span aria-hidden="true">+{otherBasisKindCount}</span>
         <span data-visually-hidden>
           <Plural
             comment="Name of the “+1” after the time evidence a file's position rests on; #: how many more it has"
-            value={otherKindCount}
+            value={otherBasisKindCount}
             one="# weiterer Zeitbeleg"
             other="# weitere Zeitbelege"
           />
         </span>
       </button>
       <Tooltip id={tooltipId} describes>
-        {otherKinds.map((basisKind) => (
+        {otherBasisKinds.map((basisKind) => (
           /* plain: one line of the tooltip, which is a `<span>` itself and so may hold neither list nor paragraphs */
-          <span key={basisKind} className={styles.otherKind}>
+          <span key={basisKind} className={styles.otherBasisKind}>
             {i18n._(BASIS_TEXT[basisKind](props.linkedFileLabel))}
           </span>
         ))}

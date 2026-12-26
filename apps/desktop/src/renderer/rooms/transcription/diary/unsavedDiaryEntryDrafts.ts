@@ -10,7 +10,7 @@ import { getSavedDiaryEntryDraft, isSameDiaryEntryDraft, type DiaryEntryDraft } 
 export interface UnsavedDiaryEntryDraft {
   draft: DiaryEntryDraft;
   /** The form was chosen by a click; “Nur Scan” then still counts as chosen. */
-  isModeChosen: boolean;
+  isDiaryEntryModeChosen: boolean;
   /** What the project held as the sheet was left: a draft made on another state of the entry is out of date. */
   savedDraft: DiaryEntryDraft;
 }

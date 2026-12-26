@@ -22,7 +22,7 @@ export interface MontagePreviewMedia {
   /** Short label and device, e.g. “V-01 Kamera Stativ”. */
   label: string;
   fileName: string;
-  kind: "audio" | "video";
+  sourceKind: "audio" | "video";
 }
 
 /** A shot of the montage (`MontageShot`) for the preview: period in which the same recordings run, or a card. */
@@ -54,7 +54,7 @@ const toMontagePreviewMedia = (mediaRef: MediaRef): MontagePreviewMedia => ({
   fromMediaMs: mediaRef.fromMediaMs,
   label: mediaRef.label,
   fileName: mediaRef.source.fileName,
-  kind: mediaRef.source.sourceKind === "video" ? "video" : "audio",
+  sourceKind: mediaRef.source.sourceKind === "video" ? "video" : "audio",
 });
 
 const toMontagePreviewShot = (shot: MontageShot, fps: number): MontagePreviewShot => ({

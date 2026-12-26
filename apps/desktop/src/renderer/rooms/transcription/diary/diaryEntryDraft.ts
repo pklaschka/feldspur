@@ -70,7 +70,7 @@ export const TEXT_FIELD_BY_DIARY_ENTRY_MODE = {
  * The change that brings the project to the draft.
  *
  * @param saved The fields as the project holds them.
- * @param isModeChosen The form was chosen by a click since the sheet opened: “Nur Scan” is then saved even where the
+ * @param isDiaryEntryModeChosen The form was chosen by a click since the sheet opened: “Nur Scan” is then saved even where the
  *   project already says so, because the choice is what makes the entry count as typed up.
  * @param isTranscribed Whether the entry counts as typed up in the project.
  * @returns The fields to send, or `null` when the project already holds the draft. A changed text always takes the
@@ -79,17 +79,17 @@ export const TEXT_FIELD_BY_DIARY_ENTRY_MODE = {
 export function getDiaryPatch(
   draft: DiaryEntryDraft,
   saved: DiaryEntryDraft,
-  isModeChosen: boolean,
+  isDiaryEntryModeChosen: boolean,
   isTranscribed: boolean,
 ): DiaryPatch | null {
   const patch: DiaryPatch = {};
   if (draft.shortText !== saved.shortText) patch.shortText = draft.shortText;
   if (draft.fullText !== saved.fullText) patch.fullText = draft.fullText;
   const hasTextChange = patch.shortText !== undefined || patch.fullText !== undefined;
-  const isChosenModeNew =
-    isModeChosen &&
+  const isChosenDiaryEntryModeNew =
+    isDiaryEntryModeChosen &&
     (draft.diaryEntryMode !== saved.diaryEntryMode || (draft.diaryEntryMode === "scan" && !isTranscribed));
-  if (hasTextChange || isChosenModeNew) patch.diaryEntryMode = draft.diaryEntryMode;
+  if (hasTextChange || isChosenDiaryEntryModeNew) patch.diaryEntryMode = draft.diaryEntryMode;
   if (draft.title !== saved.title) patch.title = draft.title;
   return Object.keys(patch).length > 0 ? patch : null;
 }

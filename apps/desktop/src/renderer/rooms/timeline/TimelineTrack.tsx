@@ -1,6 +1,6 @@
 import { Plural, Trans } from "@lingui/react/macro";
 import { memo } from "react";
-import { KIND_ICON } from "../../platform/index.ts";
+import { SOURCE_KIND_ICON } from "../../platform/index.ts";
 import { Badge, DeviceClockStatus, Icon } from "../../ui/index.ts";
 import { AnchorMark } from "./AnchorMark.tsx";
 import { TRACK_HEADER_ATTRIBUTE } from "./timelineViewport.ts";
@@ -112,8 +112,8 @@ function TimelineTrackHeader(props: { track: Track; scanPageCount: number; openS
   const sourceKind = device?.sourceKind ?? "other";
   return (
     <div className={styles.trackHeader} {...{ [TRACK_HEADER_ATTRIBUTE]: true }}>
-      <span className={styles.kindIcon} data-kind={sourceKind}>
-        <Icon name={KIND_ICON[sourceKind]} />
+      <span className={styles.sourceKindIcon} data-kind={sourceKind}>
+        <Icon name={SOURCE_KIND_ICON[sourceKind]} />
       </span>
       <div className={styles.headerText}>
         <h3 className={styles.deviceName}>

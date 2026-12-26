@@ -20,7 +20,7 @@ const DIARY_ENTRY_BASE = {
   shortText: "",
   fullText: "",
   role: "timeline",
-  kind: "timed",
+  diaryEntryKind: "timed",
   marginNoteOfDiaryEntryId: null,
   marginNoteIds: [],
   isEndConfirmed: false,
@@ -104,7 +104,7 @@ export const CONTEXT_DIARY_ENTRY_ON_SCAN_SPREAD: DiaryEntryView = {
   notedAtPlainTimeString: null,
   lookbackRange: null,
   role: "context",
-  kind: "context",
+  diaryEntryKind: "context",
   title: "Lageplan",
   contextPosition: 2,
   frames: [

@@ -22,7 +22,7 @@ export const WITH_REMARKS: ImportResult = {
   duplicates: 1,
   relinked: 0,
   found: {
-    fileCountByKind: { video: 1, photo: 5 },
+    fileCountBySourceKind: { video: 1, photo: 5 },
     devices: 1,
     startPlainDateTimeMs: 37_142_000,
     endPlainDateTimeMs: 37_900_000,

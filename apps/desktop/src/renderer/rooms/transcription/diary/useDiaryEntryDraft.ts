@@ -85,7 +85,7 @@ function useProjectChangeAdoption(
     memory.ownReply = project;
     memory.sent = getSavedDiaryEntryDraft(latestDiaryEntry);
     // A choice that was undone is not made again as the sheet is left.
-    memory.isModeChosen = false;
+    memory.isDiaryEntryModeChosen = false;
     clearTimeout(memory.pauseTimer);
     adoptDraft({ ...memory.sent, diaryEntryMode: getShownDiaryEntryMode(latestDiaryEntry) });
   });
@@ -114,7 +114,7 @@ export function useDiaryEntryDraft(sessionId: string, diaryEntry: DiaryEntryView
     draft,
     sent: getSavedDiaryEntryDraft(diaryEntry),
     ownReply: getSavedDiaryEntryState(diaryEntry),
-    isModeChosen: unsavedDraft?.isModeChosen ?? false,
+    isDiaryEntryModeChosen: unsavedDraft?.isDiaryEntryModeChosen ?? false,
     isSavingStopped: false,
     lastError: null,
     pauseTimer: undefined,
@@ -138,7 +138,7 @@ export function useDiaryEntryDraft(sessionId: string, diaryEntry: DiaryEntryView
       memoryRef.current.pauseTimer = setTimeout(() => void saveNow(), TYPING_PAUSE_DURATION_MS);
     },
     chooseDiaryEntryMode: (diaryEntryMode) => {
-      memoryRef.current.isModeChosen = true;
+      memoryRef.current.isDiaryEntryModeChosen = true;
       applyDraft({ ...memoryRef.current.draft, diaryEntryMode }, hasUnsavedChange);
       void saveNow();
     },

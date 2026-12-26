@@ -133,7 +133,7 @@ export const SESSION_VIEW: SessionView = {
       contextMade: "",
       refs: [],
       contextPosition: null,
-      kind: "timed",
+      diaryEntryKind: "timed",
       marginNoteOfDiaryEntryId: null,
       marginNoteIds: [],
       isEndConfirmed: false,

@@ -172,8 +172,8 @@ const api: FeldspurApi = {
   },
   createDiaryEntry: (sourceId, frame) => call(IPC.createDiaryEntry, sourceId, frame),
   createDiaryEntryWithoutScan: (sessionId) => call(IPC.createDiaryEntryWithoutScan, sessionId),
-  setDiaryEntryKind: (diaryEntryId, kind, marginNoteOfDiaryEntryId) =>
-    call(IPC.setDiaryEntryKind, diaryEntryId, kind, marginNoteOfDiaryEntryId),
+  setDiaryEntryKind: (diaryEntryId, diaryEntryKind, marginNoteOfDiaryEntryId) =>
+    call(IPC.setDiaryEntryKind, diaryEntryId, diaryEntryKind, marginNoteOfDiaryEntryId),
   confirmDiaryEntryEnd: (diaryEntryId, isEndConfirmed) => call(IPC.confirmDiaryEntryEnd, diaryEntryId, isEndConfirmed),
   addDiaryEntryFrame: (diaryEntryId, sourceId, frame) => call(IPC.addDiaryEntryFrame, diaryEntryId, sourceId, frame),
   removeDiaryEntryFrame: (diaryEntryId, index) => call(IPC.removeDiaryEntryFrame, diaryEntryId, index),
@@ -186,7 +186,7 @@ const api: FeldspurApi = {
     call(IPC.setDiaryEntryTranscribed, diaryEntryId, isTranscribed),
   setContext: (key, on) => call(IPC.setContext, key, on),
   setContextDetails: (key, details) => call(IPC.setContextDetails, key, details),
-  moveContext: (key, position) => call(IPC.moveContext, key, position),
+  moveContext: (key, contextPosition) => call(IPC.moveContext, key, contextPosition),
   sortContextByPage: (sessionId) => call(IPC.sortContextByPage, sessionId),
   setDiaryEntryRefs: (diaryEntryId, refs) => call(IPC.setDiaryEntryRefs, diaryEntryId, refs),
   createContextText: (sessionId, input) => call(IPC.createContextText, sessionId, input),

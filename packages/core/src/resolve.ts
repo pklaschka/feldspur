@@ -301,7 +301,7 @@ export function assessDeviation(
 }
 
 /** Kind of evidence as a word for the reason (`formatChoiceReason`). */
-const KIND_SENTENCE: Record<EvidenceKind, string> = {
+const EVIDENCE_KIND_SENTENCE: Record<EvidenceKind, string> = {
   metadata: "Metadaten",
   filename: "Dateiname",
   spoken: "angesagte Uhrzeit",
@@ -332,7 +332,7 @@ export function combineUncertainty(...parts: number[]): number {
 }
 
 /** Precedence of kinds for otherwise equally good evidence (smaller wins); last criterion in `pickBest`. */
-const KIND_RANK: Record<EvidenceKind, number> = {
+const EVIDENCE_KIND_RANK: Record<EvidenceKind, number> = {
   checked: 0,
   manual: 0,
   anchor: 1,
@@ -406,7 +406,7 @@ export function getEffectivePlainDateTimeMs(
 
 /**
  * The evidence of a file that says best what its device's clock showed: of its switched-on evidence from the device
- * clock the most precise, at equal precision by kind (`KIND_RANK`). Syncing a clock measures against it (anchors,
+ * clock the most precise, at equal precision by kind (`EVIDENCE_KIND_RANK`). Syncing a clock measures against it (anchors,
  * announced times, a time read off and entered by hand), and the view tells the UI what it says
  * (`getDeviceClockStartPlainDateTimeMs`), so that what the UI shows and what is stored come from the same evidence.
  *
@@ -416,7 +416,10 @@ export function getEffectivePlainDateTimeMs(
 export function findDeviceClockEvidence(evidence: readonly TimeEvidence[]): TimeEvidence | undefined {
   return evidence
     .filter((evidenceItem) => evidenceItem.enabled && evidenceItem.clock === "device")
-    .toSorted((a, b) => a.uncertaintyMs - b.uncertaintyMs || KIND_RANK[a.evidenceKind] - KIND_RANK[b.evidenceKind])[0];
+    .toSorted(
+      (a, b) =>
+        a.uncertaintyMs - b.uncertaintyMs || EVIDENCE_KIND_RANK[a.evidenceKind] - EVIDENCE_KIND_RANK[b.evidenceKind],
+    )[0];
 }
 
 /**
@@ -505,7 +508,7 @@ function followBasis(candidates: Candidate[]): Candidate[] {
 
 /**
  * Choose the evidence that applies: confirmed, then by hand, then trustworthy before unsynced, then the most precise,
- * finally by kind (`KIND_RANK`).
+ * finally by kind (`EVIDENCE_KIND_RANK`).
  */
 function pickBest(candidates: Candidate[]): Candidate | undefined {
   return candidates.toSorted((candidateA, candidateB) => {
@@ -516,7 +519,7 @@ function pickBest(candidates: Candidate[]): Candidate | undefined {
     if (candidateA.trusted !== candidateB.trusted) return candidateA.trusted ? -1 : 1;
     if (candidateA.uncertaintyMs !== candidateB.uncertaintyMs)
       return candidateA.uncertaintyMs - candidateB.uncertaintyMs;
-    return KIND_RANK[candidateA.evidence.evidenceKind] - KIND_RANK[candidateB.evidence.evidenceKind];
+    return EVIDENCE_KIND_RANK[candidateA.evidence.evidenceKind] - EVIDENCE_KIND_RANK[candidateB.evidence.evidenceKind];
   })[0];
 }
 
@@ -546,11 +549,11 @@ function formatChoiceReason(best: Candidate, candidates: Candidate[]): string {
   if (best.uncertaintyMs < next.uncertaintyMs) {
     const [bestPrecision, nextPrecision] = [formatPrecision(best.uncertaintyMs), formatPrecision(next.uncertaintyMs)];
     return bestPrecision === nextPrecision
-      ? `etwas genauer als ${KIND_SENTENCE[next.evidence.evidenceKind]}`
+      ? `etwas genauer als ${EVIDENCE_KIND_SENTENCE[next.evidence.evidenceKind]}`
       : `genaueste Angabe (${bestPrecision} statt ${nextPrecision})`;
   }
   if (best.evidence.evidenceKind !== next.evidence.evidenceKind)
-    return `bei gleicher Genauigkeit gehen ${KIND_SENTENCE[best.evidence.evidenceKind]} vor ${KIND_SENTENCE[next.evidence.evidenceKind]}`;
+    return `bei gleicher Genauigkeit gehen ${EVIDENCE_KIND_SENTENCE[best.evidence.evidenceKind]} vor ${EVIDENCE_KIND_SENTENCE[next.evidence.evidenceKind]}`;
   return "erste von gleich guten Angaben";
 }
 
@@ -827,7 +830,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
    * Whether a follow-up recording should rather begin at the end of the previous file than at its own announced time:
    * as with any two pieces of evidence (`pickBest`), the trustworthy one first (an announced time is true time; the
    * chain is trustworthy where the previous file is), then the more precise one; at equal precision the chain, as
-   * announced times come last in `KIND_RANK`.
+   * announced times come last in `EVIDENCE_KIND_RANK`.
    */
   const isChainBetterThanSpoken = (spoken: Placement, previous: Placement, previousId: Id) =>
     getTrustedPlacement(previousId) !== undefined && previous.uncertaintyMs <= spoken.uncertaintyMs;

@@ -85,7 +85,7 @@ const VIEW_WITH_MANY_REFS: SessionView = (() => {
     ...DIARY_TRANSCRIPTION_VIEW.context[0]!,
     key: `entry:e-extra-context-${index}`,
     diaryEntryId: `e-extra-context-${index}`,
-    position: index + 3,
+    contextPosition: index + 3,
     title: `Standliste ${2019 + index}`,
   }));
   const context = [

@@ -134,12 +134,12 @@ describe("what the sidebar hands on", () => {
     expect(acceptsTimeEvidence({ sourceKind: "photo", mainImageId: "t1" })).toBe(false);
   });
 
-  it("changes one part of the volume setting and writes a gain with its sign", () => {
-    // Given: the automatic setting
-    const setting = { volumeMode: "auto", volumeManualGainDb: 0, isVolumeCompressed: false } as const;
+  it("changes one part of the volume volumeSetting and writes a gain with its sign", () => {
+    // Given: the automatic volumeSetting
+    const volumeSetting = { volumeMode: "auto", volumeManualGainDb: 0, isVolumeCompressed: false } as const;
 
     // Then: a change keeps the other parts; gains carry their sign
-    expect(getVolumeSettingWith(setting, { isVolumeCompressed: true })).toEqual({
+    expect(getVolumeSettingWith(volumeSetting, { isVolumeCompressed: true })).toEqual({
       volumeMode: "auto",
       volumeManualGainDb: 0,
       isVolumeCompressed: true,
@@ -233,22 +233,27 @@ describe("the sidebar of the selected file", () => {
   });
 
   it.each`
-    status     | badge
-    ${"ok"}    | ${"sicher · ± 1\u00a0s"}
-    ${"check"} | ${"Lage unsicher · ± 1\u00a0s"}
-  `("rates a place with status $status as “$badge”, as the main process does", async ({ status, badge }) => {
-    // Given: the main process rates the second video's place
-    const sessionView: SessionView = {
-      ...VIEW_WITH_EVIDENCE,
-      sources: VIEW_WITH_EVIDENCE.sources.map((source) => (source.id === VIDEO.id ? { ...source, status } : source)),
-    };
+    placementStatus | badge
+    ${"ok"}         | ${"sicher · ± 1\u00a0s"}
+    ${"check"}      | ${"Lage unsicher · ± 1\u00a0s"}
+  `(
+    "rates a place with status $placementStatus as “$badge”, as the main process does",
+    async ({ placementStatus, badge }) => {
+      // Given: the main process rates the second video's place
+      const sessionView: SessionView = {
+        ...VIEW_WITH_EVIDENCE,
+        sources: VIEW_WITH_EVIDENCE.sources.map((source) =>
+          source.id === VIDEO.id ? { ...source, placementStatus } : source,
+        ),
+      };
 
-    // When
-    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession: async () => sessionView });
+      // When
+      await openApp(`${ROOM}?source=v2`, PROJECT, { getSession: async () => sessionView });
 
-    // Then
-    expect(getInspector()!.textContent).toContain(badge);
-  });
+      // Then
+      expect(getInspector()!.textContent).toContain(badge);
+    },
+  );
 
   it("says that a context file belongs to the whole day, and rates no place for it", async () => {
     // When: the address selects the diary kept as context

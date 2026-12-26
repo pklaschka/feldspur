@@ -27,7 +27,7 @@ export interface DiaryEntryKindChoiceProps {
 export function DiaryEntryKindChoice(props: DiaryEntryKindChoiceProps) {
   const { t } = useLingui();
   const { diaryEntry, marginNoteTargets, onChange } = props;
-  const canBeMarginNote = diaryEntry.kind === "marginNote" || marginNoteTargets.length > 0;
+  const canBeMarginNote = diaryEntry.diaryEntryKind === "marginNote" || marginNoteTargets.length > 0;
   const marginNoteTarget = marginNoteTargets.find((target) => target.id === diaryEntry.marginNoteOfDiaryEntryId);
   return (
     <>
@@ -40,7 +40,7 @@ export function DiaryEntryKindChoice(props: DiaryEntryKindChoiceProps) {
         }
         hint={
           <>
-            {getNoteForDiaryEntryKind(diaryEntry.kind, marginNoteTarget?.label)}
+            {getNoteForDiaryEntryKind(diaryEntry.diaryEntryKind, marginNoteTarget?.label)}
             {!canBeMarginNote && (
               <>
                 {" "}
@@ -59,9 +59,10 @@ export function DiaryEntryKindChoice(props: DiaryEntryKindChoiceProps) {
             comment: "Name of the switch on the card of a diary entry for screen readers: what kind of entry it is",
             message: "Art des Eintrags",
           })}
-          value={diaryEntry.kind}
+          value={diaryEntry.diaryEntryKind}
           onChange={(kind) => {
-            if (kind !== diaryEntry.kind) onChange((platform) => platform.setDiaryEntryKind(diaryEntry.id, kind));
+            if (kind !== diaryEntry.diaryEntryKind)
+              onChange((platform) => platform.setDiaryEntryKind(diaryEntry.id, kind));
           }}
           choices={(Object.keys(DIARY_ENTRY_KIND_LABELS) as DiaryEntryKind[]).map((kind) => ({
             value: kind,
@@ -70,7 +71,7 @@ export function DiaryEntryKindChoice(props: DiaryEntryKindChoiceProps) {
           }))}
         />
       </FieldGroup>
-      {diaryEntry.kind === "marginNote" && marginNoteTargets.length > 1 && (
+      {diaryEntry.diaryEntryKind === "marginNote" && marginNoteTargets.length > 1 && (
         <MarginNoteTargetField diaryEntry={diaryEntry} marginNoteTargets={marginNoteTargets} onChange={onChange} />
       )}
     </>
@@ -78,15 +79,18 @@ export function DiaryEntryKindChoice(props: DiaryEntryKindChoiceProps) {
 }
 
 /** The note below the switch “Art des Eintrags”: what the chosen kind of diary entry means. */
-function getNoteForDiaryEntryKind(kind: DiaryEntryKind, marginNoteTargetLabel: string | undefined): ReactNode {
-  if (kind === "timed") {
+function getNoteForDiaryEntryKind(
+  diaryEntryKind: DiaryEntryKind,
+  marginNoteTargetLabel: string | undefined,
+): ReactNode {
+  if (diaryEntryKind === "timed") {
     return (
       <Trans comment="Below the switch “Art des Eintrags” of a diary entry, for the kind “Mit Uhrzeit”">
         Steht zur Notierzeit auf der Zeitachse.
       </Trans>
     );
   }
-  if (kind === "context") {
+  if (diaryEntryKind === "context") {
     return (
       <Trans comment="Below the switch “Art des Eintrags” of a diary entry, for the kind “Kontext”">
         Steht für sich, ohne Uhrzeit.

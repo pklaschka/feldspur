@@ -77,12 +77,12 @@ function useCancelOnEscape(isDragging: boolean, cancelDrag: () => void): void {
 export function useContextDrag(
   rowsRef: RefObject<HTMLDivElement | null>,
   contextKeys: readonly string[],
-  onMove: (contextKey: string, position: number) => void,
+  onMove: (contextKey: string, contextPosition: number) => void,
 ) {
   const [contextDrag, setContextDrag] = useState<ContextDrag | null>(null);
   const [cancelDrag] = useState(() => () => setContextDrag(null));
   useCancelOnEscape(contextDrag !== null, cancelDrag);
-  const getDroppedPosition = (drag: ContextDrag, dropSlotIndex: number) =>
+  const getContextDropPosition = (drag: ContextDrag, dropSlotIndex: number) =>
     getDroppedContextPosition(contextKeys.indexOf(drag.contextKey), dropSlotIndex);
   const getHandleProps = (contextKey: string): ContextDragHandleProps => ({
     onPointerDown(event) {
@@ -95,16 +95,16 @@ export function useContextDrag(
     onPointerMove(event) {
       if (!contextDrag || event.pointerId !== contextDrag.pointerId || !rowsRef.current) return;
       const { dropSlotIndex, dropMarkerTop } = findDropSlot(rowsRef.current, event.clientY);
-      const changesOrder = getDroppedPosition(contextDrag, dropSlotIndex) !== null;
+      const changesOrder = getContextDropPosition(contextDrag, dropSlotIndex) !== null;
       setContextDrag({ ...contextDrag, dropMarkerTop: changesOrder ? dropMarkerTop : null });
     },
     onPointerUp(event) {
       if (!contextDrag || event.pointerId !== contextDrag.pointerId || !rowsRef.current) return;
       // From where the pointer was let go: a quick drag may end there without a move having been drawn before.
       const { dropSlotIndex } = findDropSlot(rowsRef.current, event.clientY);
-      const position = getDroppedPosition(contextDrag, dropSlotIndex);
+      const contextPosition = getContextDropPosition(contextDrag, dropSlotIndex);
       setContextDrag(null);
-      if (position !== null) onMove(contextDrag.contextKey, position);
+      if (contextPosition !== null) onMove(contextDrag.contextKey, contextPosition);
     },
     onPointerCancel: cancelDrag,
     onLostPointerCapture: cancelDrag,

@@ -212,8 +212,8 @@ function showViewer(
     segments,
     audio: ["Mischung", "Audiorekorder ZOOM", "Kamera Stativ"],
     lanes: [
-      { title: "Audiorekorder ZOOM", kind: "audio", ref: true, audio: 1, clips: [] },
-      { title: "Kamera Stativ", kind: "video", ref: false, audio: 2, clips: [] },
+      { title: "Audiorekorder ZOOM", sourceKind: "audio", ref: true, audio: 1, clips: [] },
+      { title: "Kamera Stativ", sourceKind: "video", ref: false, audio: 2, clips: [] },
     ],
     diaryEntryReferredRanges,
     sessionStartText,

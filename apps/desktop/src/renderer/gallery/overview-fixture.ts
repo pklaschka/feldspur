@@ -8,7 +8,7 @@ import type { DatasetInfo } from "@feldspur/core/model";
 import type { OverviewSession, ProjectOverview } from "../../shared/api.ts";
 import { CITATION, PROJECT } from "./fixtures.ts";
 
-type CalendarMarkTimes = [kind: CalendarMarkKind, from: [number, number], to?: [number, number]];
+type CalendarMarkTimes = [calendarMarkKind: CalendarMarkKind, from: [number, number], to?: [number, number]];
 
 /** Marks of one day from clock times (hours, minutes); a mark without an end is a point in time. */
 function createCalendarMarks(date: string, markTimes: readonly CalendarMarkTimes[]): CalendarMark[] {

@@ -105,10 +105,10 @@ describe("the picture in a file's sidebar", () => {
   });
 
   it.each`
-    kind       | sourceId
+    sourceKind | sourceId
     ${"video"} | ${VIDEO.id}
     ${"photo"} | ${PHOTO.id}
-  `("shows the $kind large behind “Groß ansehen”, closed again by the cross", async ({ sourceId }) => {
+  `("shows the $sourceKind large behind “Groß ansehen”, closed again by the cross", async ({ sourceId }) => {
     // Given
     await openSidebarOf(sourceId);
 

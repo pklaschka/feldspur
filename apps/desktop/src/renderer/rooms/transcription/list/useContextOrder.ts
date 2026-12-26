@@ -44,20 +44,20 @@ export function useContextOrder(
     movedRow?.querySelector<HTMLElement>(`[${LIST_ROW_ATTRIBUTE}]`)?.focus();
   }, [contextOrder]);
 
-  const moveContextTo = (contextKey: string, position: number, keepsFocus = false) => {
+  const moveContextTo = (contextKey: string, contextPosition: number, keepsFocus = false) => {
     const context = contextItems.find((candidate) => candidate.key === contextKey);
     if (!context) return;
     if (keepsFocus) contextKeyToFocus.current = contextKey;
     const contextLabel = getContextLabel(context);
     const contextName = getContextName(context);
     const contextCount = contextItems.length;
-    sessionChangeMutation.mutate((platform) => platform.moveContext(contextKey, position), {
+    sessionChangeMutation.mutate((platform) => platform.moveContext(contextKey, contextPosition), {
       onSuccess: () =>
         announce(
           t({
             comment:
-              "Read out after a context item was moved in the list of the room “Transkription”; {contextLabel}: its short label before the move, like K 2, {contextName}: its title, {position}: its new place, {contextCount}: how many context items there are",
-            message: `${contextLabel} ${contextName}, jetzt an Stelle ${position} von ${contextCount}`,
+              "Read out after a context item was moved in the list of the room “Transkription”; {contextLabel}: its short label before the move, like K 2, {contextName}: its title, {contextPosition}: its new place, {contextCount}: how many context items there are",
+            message: `${contextLabel} ${contextName}, jetzt an Stelle ${contextPosition} von ${contextCount}`,
           }),
         ),
       // Nothing moved: a later change of the order (undo, a drop) must not pull the focus to this row.
@@ -69,8 +69,9 @@ export function useContextOrder(
   const moveFocusedContext = (contextMoveDirection: ContextMoveDirection) => {
     const context = contextItems.find((candidate) => candidate.key === findFocusedContextKey());
     if (!context) return;
-    const position = findMovedContextPosition(context.contextPosition, contextMoveDirection, contextItems.length);
-    if (position !== null) moveContextTo(context.key, position, true);
+    const { contextPosition } = context;
+    const movedContextPosition = findMovedContextPosition(contextPosition, contextMoveDirection, contextItems.length);
+    if (movedContextPosition !== null) moveContextTo(context.key, movedContextPosition, true);
   };
   useCommand(TRANSCRIPTION_COMMANDS.moveContextUp, () => moveFocusedContext("up"), contextItems.length > 1);
   useCommand(TRANSCRIPTION_COMMANDS.moveContextDown, () => moveFocusedContext("down"), contextItems.length > 1);

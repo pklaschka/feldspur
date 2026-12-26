@@ -57,9 +57,9 @@ export function Originals() {
           <div className={styles.runStatus} role="status">
             {activeRun && <RunProgress activeRun={activeRun} onCancel={projectOriginals.cancelRun} />}
           </div>
-          {projectOriginals.searchResult && (
+          {projectOriginals.originalsSearchResult && (
             <OriginalsSearchNote
-              searchResult={projectOriginals.searchResult}
+              originalsSearchResult={projectOriginals.originalsSearchResult}
               onDismiss={projectOriginals.dismissSearchResult}
             />
           )}
@@ -193,10 +193,10 @@ function RunProgress(props: { activeRun: FileCheckRun; onCancel: () => void }) {
 }
 
 /** What the last search came to: linked again, passed over with the reason, stopped early. */
-function OriginalsSearchNote(props: { searchResult: OriginalsSearchResult; onDismiss: () => void }) {
-  const { relinked, rejected, truncated } = props.searchResult;
+function OriginalsSearchNote(props: { originalsSearchResult: OriginalsSearchResult; onDismiss: () => void }) {
+  const { relinked, rejected, truncated } = props.originalsSearchResult;
   const relinkedCount = relinked.length;
-  const scannedCount = props.searchResult.scannedCount;
+  const scannedCount = props.originalsSearchResult.scannedCount;
   const relinkedLabelsText = relinked.map((relinkedFile) => relinkedFile.label).join(", ");
   return (
     <Note

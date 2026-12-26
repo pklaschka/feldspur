@@ -13,7 +13,7 @@ import { DeviceName } from "./DeviceName.tsx";
 import { DeviceTally } from "./DeviceTally.tsx";
 import { FileRow } from "./FileRow.tsx";
 import { FoldLabel } from "./FoldLabel.tsx";
-import { getDeviceClockState, KIND_ICON } from "../../platform/index.ts";
+import { getDeviceClockState, SOURCE_KIND_ICON } from "../../platform/index.ts";
 import { material } from "./store.ts";
 import { useDropTarget } from "./useDropTarget.ts";
 import { useSessionChangeMutation } from "../../files/index.ts";
@@ -82,7 +82,7 @@ export function DeviceCard(props: DeviceCardProps) {
       className={styles.deviceCard}
       heading={
         <span className={styles.deviceName} data-kind={device?.sourceKind ?? "other"}>
-          <Icon name={KIND_ICON[device?.sourceKind ?? "other"]} />
+          <Icon name={SOURCE_KIND_ICON[device?.sourceKind ?? "other"]} />
           <DeviceName deviceLabel={deviceLabel} renaming={isRenaming} onDone={finishRenaming} />
         </span>
       }

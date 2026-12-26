@@ -12,12 +12,12 @@ import { toPlainTimeStringWithSeconds } from "./decisionPointText.ts";
  */
 export function ConflictChoiceLabel({ choice }: { choice: ConflictChoice }) {
   const { i18n } = useLingui();
-  const kindName = getEvidenceKindName(choice.evidenceKind, i18n);
+  const evidenceKindName = getEvidenceKindName(choice.evidenceKind, i18n);
   const timeText = toPlainTimeStringWithSeconds(choice.startPlainDateTimeMs);
   return (
     <strong>
-      <Trans comment="A choice in the sidebar of a contradiction; {kindName}: kind of time evidence like “Dateiname”; {timeText}: a time like 10:24:12">
-        {kindName}: Beginn <time dateTime={timeText}>{timeText}</time>
+      <Trans comment="A choice in the sidebar of a contradiction; {evidenceKindName}: kind of time evidence like “Dateiname”; {timeText}: a time like 10:24:12">
+        {evidenceKindName}: Beginn <time dateTime={timeText}>{timeText}</time>
       </Trans>
     </strong>
   );

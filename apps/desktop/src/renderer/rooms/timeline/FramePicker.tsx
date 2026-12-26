@@ -2,7 +2,7 @@ import type { SourceKind } from "@feldspur/core";
 import { useEffect, useState } from "react";
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import type { SourceView } from "../../../shared/api.ts";
-import { KIND_ICON, playback, useMediaAddress, usePlayback } from "../../platform/index.ts";
+import { SOURCE_KIND_ICON, playback, useMediaAddress, usePlayback } from "../../platform/index.ts";
 import { Icon } from "../../ui/index.ts";
 import { isRecording } from "./anchorPoints.ts";
 import { setPlayerTime } from "./stereoPair.ts";
@@ -126,7 +126,7 @@ function RecordingFramePicker(props: FramePickerProps) {
 function NoPicture({ sourceKind }: { sourceKind: SourceKind }) {
   return (
     <span className={styles.noPicture}>
-      <Icon name={KIND_ICON[sourceKind]} />
+      <Icon name={SOURCE_KIND_ICON[sourceKind]} />
     </span>
   );
 }

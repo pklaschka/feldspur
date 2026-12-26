@@ -1,7 +1,7 @@
 /**
  * What the room “Material” says about the session's originals above the devices: the note while some are not at their
  * place or changed (words from issue #194: first what is safe, then the next step), and how the last check or search
- * ended. Both rest on values from the main process (`file` per row, `OriginalsSearch`); the sentences are here.
+ * ended. Both rest on values from the main process (`file` per row, `OriginalsSearchResult`); the sentences are here.
  */
 import { plural } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";

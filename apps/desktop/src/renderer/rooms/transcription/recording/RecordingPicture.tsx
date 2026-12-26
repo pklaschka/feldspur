@@ -1,7 +1,7 @@
 import { SECOND_DURATION_MS, formatDuration, toPlainTimeString } from "@feldspur/core/time";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { SourceView } from "../../../../shared/api.ts";
-import { KIND_ICON, useMediaAddress } from "../../../platform/index.ts";
+import { SOURCE_KIND_ICON, useMediaAddress } from "../../../platform/index.ts";
 import { Icon, Progress } from "../../../ui/index.ts";
 import { keepTranscriptLineInWorkOnPress } from "../recordingTranscript/transcriptLineEdit.ts";
 import type { RecordingPlayer } from "./recordingPlayer.ts";
@@ -53,7 +53,7 @@ export function RecordingPicture({ source, player }: RecordingPictureProps) {
           <>
             {/* eslint-disable-next-line jsx-a11y/media-has-caption -- field recordings have no captions; the lines beside it are being written */}
             <audio key={source.id} {...mediaProps} />
-            <Icon name={KIND_ICON[source.sourceKind]} />
+            <Icon name={SOURCE_KIND_ICON[source.sourceKind]} />
           </>
         )}
         {isLoading && (

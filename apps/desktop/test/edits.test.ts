@@ -134,7 +134,7 @@ describe("checking positions", () => {
     expect(after.placementStatus).toBe("ok");
     expect(after.startPlainDateTimeMs).toBe(before.startPlainDateTimeMs);
     const checkedEvidence = after.evidence[0]!;
-    expect(checkedEvidence).toMatchObject({ kind: "checked", chosen: true, own: true });
+    expect(checkedEvidence).toMatchObject({ evidenceKind: "checked", chosen: true, own: true });
 
     // When: the confirmation is removed, it needs checking again
     removeEvidence(store, checkedEvidence.id);
@@ -254,7 +254,12 @@ describe("Times by hand", () => {
     // Then: it lies there, exact to the minute
     const result = getSourceView(session.id, photo.id);
     expect(toPlainTimeString(result.startPlainDateTimeMs!)).toBe("10:40:00");
-    expect(result.evidence[0]).toMatchObject({ kind: "manual", own: true, chosen: true, uncertaintyMs: 60_000 });
+    expect(result.evidence[0]).toMatchObject({
+      evidenceKind: "manual",
+      own: true,
+      chosen: true,
+      uncertaintyMs: 60_000,
+    });
   });
 
   it("an announced time of day in the video syncs the camera", () => {
@@ -760,8 +765,8 @@ describe("Deciding a contradiction", () => {
     const sessionView = getSessionView(store, session.id);
     expect(sessionView.conflictGroups).toHaveLength(1);
     expect(sessionView.conflictGroups[0]).toMatchObject({
-      usedKind: "metadata",
-      otherKind: "filename",
+      usedBasisKind: "metadata",
+      otherEvidenceKind: "filename",
       sourceIds: ids,
     });
     // When: the group is resolved at once, all three are resolved
@@ -1082,16 +1087,16 @@ describe("the offset the UI shows while a time is typed for an anchor", () => {
     Date.UTC(2026, 8, day, hours, minutes, seconds);
 
   it.each`
-    kind       | observedTimeSense | deviceClockPlainDateTimeMs              | ownPlainTimeString | observedPlainTimeString | case
+    sourceKind | observedTimeSense | deviceClockPlainDateTimeMs              | ownPlainTimeString | observedPlainTimeString | case
     ${"photo"} | ${"seen"}         | ${getPlainDateTimeMsOn(12, 10, 19, 44)} | ${""}              | ${"10:20:47"}           | ${"a clock two days behind"}
     ${"video"} | ${"seen"}         | ${getPlainDateTimeMsOn(12, 10, 19, 44)} | ${""}              | ${"10:20:47"}           | ${"a recording of a clock two days behind"}
     ${"photo"} | ${"seen"}         | ${getPlainDateTimeMsOn(14, 23, 50)}     | ${"00:10"}         | ${"23:55"}              | ${"a file placed after midnight by a time of its own"}
     ${"photo"} | ${"seen"}         | ${getPlainDateTimeMsOn(14, 11, 0)}      | ${"23:30"}         | ${"11:05"}              | ${"a file placed half a day away by a time of its own"}
   `(
     "is the one the view shows after setting, for $case",
-    ({ kind, observedTimeSense, deviceClockPlainDateTimeMs, ownPlainTimeString, observedPlainTimeString }) => {
+    ({ sourceKind, observedTimeSense, deviceClockPlainDateTimeMs, ownPlainTimeString, observedPlainTimeString }) => {
       // Given
-      const { session, camera, file } = seedCameraFile(kind, deviceClockPlainDateTimeMs, ownPlainTimeString);
+      const { session, camera, file } = seedCameraFile(sourceKind, deviceClockPlainDateTimeMs, ownPlainTimeString);
       const deviceClockPoint = { source: getSourceView(session.id, file.id), atMediaMs: 0 };
 
       // When: the UI works out the offset while the time is typed, then sets it
@@ -1116,12 +1121,12 @@ describe("the offset the UI shows while a time is typed for an anchor", () => {
   );
 
   it.each`
-    observedTimeSense | expectedKind | expectedDetail
-    ${"seen"}         | ${"manual"}  | ${"Von Hand bei 12.000, abgelesen"}
-    ${"heard"}        | ${"spoken"}  | ${"Angesagt bei 12.000"}
+    observedTimeSense | expectedEvidenceKind | expectedDetail
+    ${"seen"}         | ${"manual"}          | ${"Von Hand bei 12.000, abgelesen"}
+    ${"heard"}        | ${"spoken"}          | ${"Angesagt bei 12.000"}
   `(
-    "records a time $observedTimeSense in a video as $expectedKind",
-    ({ observedTimeSense, expectedKind, expectedDetail }) => {
+    "records a time $observedTimeSense in a video as $expectedEvidenceKind",
+    ({ observedTimeSense, expectedEvidenceKind, expectedDetail }) => {
       // Given
       const { session, file } = seedCameraFile("video", Date.UTC(2026, 8, 14, 10, 19, 44), "");
       const deviceClockPoint = { source: getSourceView(session.id, file.id), atMediaMs: 12_000 };
@@ -1136,7 +1141,7 @@ describe("the offset the UI shows while a time is typed for an anchor", () => {
       const evidence = store
         .listEvidence(session.id)
         .find((storedEvidence) => storedEvidence.sourceId === file.id && storedEvidence.evidenceKind !== "metadata")!;
-      expect(evidence).toMatchObject({ kind: expectedKind, atMediaMs: 12_000, detail: expectedDetail });
+      expect(evidence).toMatchObject({ evidenceKind: expectedEvidenceKind, atMediaMs: 12_000, detail: expectedDetail });
     },
   );
 });

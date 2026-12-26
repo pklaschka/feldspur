@@ -121,8 +121,8 @@ describe("a device's head", () => {
 
     // Then
     expect(tally.sourceKindCounts).toEqual([
-      { kind: "video", count: 1 },
-      { kind: "photo", count: 5 },
+      { sourceKind: "video", count: 1 },
+      { sourceKind: "photo", count: 5 },
     ]);
     expect(tally.durationMs).toBe(448_000);
   });
@@ -130,9 +130,9 @@ describe("a device's head", () => {
 
 describe("the further time evidence of a file", () => {
   const source = SESSION_VIEW.sources.find((candidate) => candidate.id === "v5")!;
-  const getEvidence = (kind: string, chosen = false, enabled = true) => ({
+  const getEvidence = (evidenceKind: string, chosen = false, enabled = true) => ({
     ...source.evidence[0]!,
-    kind,
+    evidenceKind,
     chosen,
     enabled,
   });

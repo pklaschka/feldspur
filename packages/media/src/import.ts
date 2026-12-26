@@ -115,7 +115,7 @@ export interface ScanProgress {
  * anyway; nothing extra is read for it.
  */
 export interface ScanTally {
-  fileCountByKind: Partial<Record<SourceKind, number>>;
+  fileCountBySourceKind: Partial<Record<SourceKind, number>>;
   /** Distinct device guesses (`deviceKey`). */
   devices: number;
   /**
@@ -169,13 +169,13 @@ export function tallyCandidates(candidates: readonly ImportCandidate[], timeZone
   const local = new Set(
     timeZone ? [...groups].filter(([, own]) => isLocalStampLikely(own, timeZone)).map(([key]) => key) : [],
   );
-  const fileCountByKind: Partial<Record<SourceKind, number>> = {};
+  const fileCountBySourceKind: Partial<Record<SourceKind, number>> = {};
   const devices = new Set<string>();
   let startPlainDateTimeMs: number | null = null;
   let endPlainDateTimeMs: number | null = null;
   let durationMs = 0;
   for (const candidate of refined) {
-    fileCountByKind[candidate.sourceKind] = (fileCountByKind[candidate.sourceKind] ?? 0) + 1;
+    fileCountBySourceKind[candidate.sourceKind] = (fileCountBySourceKind[candidate.sourceKind] ?? 0) + 1;
     if (DEVICE_KINDS.has(candidate.sourceKind)) devices.add(candidate.deviceKey);
     durationMs += candidate.durationMs ?? 0;
     const candidateRange = getCandidatePlainDateTimeRange(candidate, timeZone, local.has(candidate.deviceKey));
@@ -184,11 +184,11 @@ export function tallyCandidates(candidates: readonly ImportCandidate[], timeZone
       endPlainDateTimeMs = Math.max(endPlainDateTimeMs ?? -Infinity, candidateRange.endPlainDateTimeMs);
     }
   }
-  return { fileCountByKind, devices: devices.size, startPlainDateTimeMs, endPlainDateTimeMs, durationMs };
+  return { fileCountBySourceKind, devices: devices.size, startPlainDateTimeMs, endPlainDateTimeMs, durationMs };
 }
 
 const EMPTY_TALLY: ScanTally = {
-  fileCountByKind: {},
+  fileCountBySourceKind: {},
   devices: 0,
   startPlainDateTimeMs: null,
   endPlainDateTimeMs: null,
@@ -320,7 +320,7 @@ export async function findFiles(paths: string[]): Promise<string[]> {
 }
 
 /** Name of a guessed device if the metadata name no model. */
-const KIND_DEVICE: Partial<Record<SourceKind, string>> = {
+const SOURCE_KIND_DEVICE_LABEL: Partial<Record<SourceKind, string>> = {
   video: "Kamera",
   audio: "Audiorekorder",
   photo: "Fotos",
@@ -356,7 +356,7 @@ export function guessDevice(
   }
   const family = getFilenameFamily(fileName);
   const prefix = getFamilyPrefix(family);
-  const base = KIND_DEVICE[sourceKind] ?? "Gerät";
+  const base = SOURCE_KIND_DEVICE_LABEL[sourceKind] ?? "Gerät";
   return { key: `family:${family.toLowerCase()}`, label: prefix ? `${base} ${prefix}` : base };
 }
 

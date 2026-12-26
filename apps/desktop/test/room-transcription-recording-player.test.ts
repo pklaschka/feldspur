@@ -60,8 +60,8 @@ class StandInMedium extends EventTarget {
     this.dispatchEvent(new Event("loadedmetadata"));
   }
   /** The medium plays on by itself for a while. */
-  advance(recordingDurationMs: number): void {
-    this.currentTime += recordingDurationMs / 1000;
+  advance(durationMs: number): void {
+    this.currentTime += durationMs / 1000;
   }
 }
 

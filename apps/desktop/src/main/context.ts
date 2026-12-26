@@ -257,14 +257,14 @@ export function setContextDetails(store: ProjectStore, key: string, details: Con
   return getTargetSessionId(target);
 }
 
-/** Move a context item to position `position` (1 … n); the others move along. */
-export function moveContext(store: ProjectStore, key: string, position: number): Id {
+/** Move a context item to position `contextPosition` (1 … n); the others move along. */
+export function moveContext(store: ProjectStore, key: string, contextPosition: number): Id {
   const target = parseContextKey(store, key);
   const sessionId = getTargetSessionId(target);
   const keys = getContextItemsInOrder(store, sessionId).map((orderedItem) => orderedItem.key);
   const fromIndex = keys.indexOf(toCanonicalKey(target));
   if (fromIndex < 0) throw E.notContextNow();
-  const toIndex = Math.min(keys.length - 1, Math.max(0, Math.round(position) - 1));
+  const toIndex = Math.min(keys.length - 1, Math.max(0, Math.round(contextPosition) - 1));
   keys.splice(toIndex, 0, ...keys.splice(fromIndex, 1));
   store.transaction(() => saveContextOrder(store, keys));
   return sessionId;

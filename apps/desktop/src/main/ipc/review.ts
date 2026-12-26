@@ -183,9 +183,9 @@ function registerDiaryIpc(): void {
   );
   handleSessionChange(
     IPC.setDiaryEntryKind,
-    (_store, _diaryEntryId: string, kind: DiaryEntryKind) => DIARY_ENTRY_KIND_STEP_LABEL[kind],
-    (store, diaryEntryId: string, kind: DiaryEntryKind, marginNoteOfDiaryEntryId?: string) =>
-      setDiaryEntryKind(store, diaryEntryId, kind, marginNoteOfDiaryEntryId),
+    (_store, _diaryEntryId: string, diaryEntryKind: DiaryEntryKind) => DIARY_ENTRY_KIND_STEP_LABEL[diaryEntryKind],
+    (store, diaryEntryId: string, diaryEntryKind: DiaryEntryKind, marginNoteOfDiaryEntryId?: string) =>
+      setDiaryEntryKind(store, diaryEntryId, diaryEntryKind, marginNoteOfDiaryEntryId),
   );
   handleSessionChange(
     IPC.confirmDiaryEntryEnd,
@@ -270,9 +270,9 @@ function registerContextIpc(): void {
   );
   handleSessionChange(
     IPC.moveContext,
-    (store, key: string, position: number) =>
-      `Kontext umsortiert: ${getContextName(store, key)} von Stelle ${getContextPosition(store, key)} auf ${position}`,
-    (store, key: string, position: number) => moveContext(store, key, position),
+    (store, key: string, contextPosition: number) =>
+      `Kontext umsortiert: ${getContextName(store, key)} von Stelle ${getContextPosition(store, key)} auf ${contextPosition}`,
+    (store, key: string, contextPosition: number) => moveContext(store, key, contextPosition),
   );
   handleSessionChange(IPC.sortContextByPage, "Kontext nach Seite geordnet", (store, sessionId: string) =>
     sortContextByPage(store, sessionId),

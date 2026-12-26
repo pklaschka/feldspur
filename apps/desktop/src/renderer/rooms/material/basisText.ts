@@ -54,8 +54,8 @@ export function getBasisText(
 /** A kind of evidence the room has words for; the view types the kind of a piece of evidence only as text. */
 export type BasisKind = keyof typeof BASIS_TEXT;
 
-/** Whether `kind` is a kind of evidence the room has words for. */
-const isBasisKind = (kind: string): kind is BasisKind => Object.hasOwn(BASIS_TEXT, kind);
+/** Whether `basisKind` is a kind of evidence the room has words for. */
+const isBasisKind = (basisKind: string): basisKind is BasisKind => Object.hasOwn(BASIS_TEXT, basisKind);
 
 /**
  * The kinds of evidence a file has besides the one its position rests on, each once: that it continues another
@@ -68,6 +68,6 @@ export function getOtherBasisKinds(source: SourceView): BasisKind[] {
     .map((evidence) => evidence.evidenceKind)
     .filter(isBasisKind);
   const continuesOther = source.continuesSourceId !== null && source.basisKind !== "follows";
-  const kinds = continuesOther ? ["follows" as const, ...evidenceKinds] : evidenceKinds;
-  return [...new Set(kinds)].filter((kind) => kind !== source.basisKind);
+  const basisKinds = continuesOther ? ["follows" as const, ...evidenceKinds] : evidenceKinds;
+  return [...new Set(basisKinds)].filter((basisKind) => basisKind !== source.basisKind);
 }

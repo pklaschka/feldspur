@@ -5,7 +5,7 @@ import type { I18n } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import { toPlainTimeString, type PlainDateTimeMs } from "@feldspur/core/time";
 import type { SourceView } from "../../../../shared/api.ts";
-import { KIND_COUNT } from "../../../i18n/index.ts";
+import { SOURCE_KIND_COUNT } from "../../../i18n/index.ts";
 
 /**
  * A count of files in words: by their kind when all are of one (“9 Fotos”, “40 Videos”), else “12 Dateien”.
@@ -14,9 +14,9 @@ import { KIND_COUNT } from "../../../i18n/index.ts";
  */
 export function formatFileCount(sources: readonly Pick<SourceView, "sourceKind">[], i18n: I18n): string {
   const fileCount = sources.length;
-  const firstKind = sources[0]?.sourceKind;
-  if (firstKind !== undefined && sources.every((source) => source.sourceKind === firstKind))
-    return i18n._(KIND_COUNT[firstKind](fileCount));
+  const firstSourceKind = sources[0]?.sourceKind;
+  if (firstSourceKind !== undefined && sources.every((source) => source.sourceKind === firstSourceKind))
+    return i18n._(SOURCE_KIND_COUNT[firstSourceKind](fileCount));
   return i18n._(
     msg({
       comment:

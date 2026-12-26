@@ -29,7 +29,7 @@ import {
 const json = <T>(name: string) => text(name, { mode: "json" }).$type<T>();
 const bool = (name: string) => integer(name, { mode: "boolean" });
 
-/** Details about the project file itself as key and value, e.g. `name`, `format`, `created_at`. */
+/** Details about the project file itself as key and value, e.g. `project_name`, `format`, `created_at`. */
 export const projectMeta = sqliteTable("project_meta", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
@@ -345,7 +345,7 @@ export const changeLog = sqliteTable(
     before: text("before"),
     after: text("after"),
   },
-  (table) => [index("change_log_step").on(table.stepNumber)],
+  (table) => [index("change_log_step_number").on(table.stepNumber)],
 );
 
 /** Cached audio analysis per source (`AudioAnalysis`); can be recomputed at any time. */

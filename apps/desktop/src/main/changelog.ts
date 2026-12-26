@@ -246,11 +246,11 @@ export function getBackupChangeSummaries(history: History, backups: readonly Bac
   const getEpochMs = (iso: string) => Temporal.Instant.from(iso).epochMilliseconds;
   const steps = history
     .getLoggedStepTimes()
-    .map((stepTime) => ({ step: stepTime.stepNumber, epochMs: getEpochMs(stepTime.at) }));
+    .map((stepTime) => ({ stepNumber: stepTime.stepNumber, epochMs: getEpochMs(stepTime.at) }));
   /** The numbers of the steps that began at or before a moment, oldest first. */
   const getStepNumbersUntil = (iso: string) => {
     const untilEpochMs = getEpochMs(iso);
-    return steps.filter((step) => step.epochMs <= untilEpochMs).map((step) => step.step);
+    return steps.filter((step) => step.epochMs <= untilEpochMs).map((step) => step.stepNumber);
   };
   return backups.map((backup, index) => {
     const heldStepNumbers = getStepNumbersUntil(backup.createdAt);

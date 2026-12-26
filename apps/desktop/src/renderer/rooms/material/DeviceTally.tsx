@@ -1,7 +1,7 @@
 /** What a device holds, in the head of its sheet (`DeviceCard.tsx`). */
 import { useLingui } from "@lingui/react/macro";
 import type { SourceView } from "../../../shared/api.ts";
-import { formatDurationShort, KIND_COUNT } from "../../i18n/index.ts";
+import { formatDurationShort, SOURCE_KIND_COUNT } from "../../i18n/index.ts";
 import { getDeviceTally } from "./devices.ts";
 
 /**
@@ -15,7 +15,7 @@ export function DeviceTally(props: { sources: readonly SourceView[] }) {
     <>
       {sourceKindCounts.map(({ sourceKind, count }) => (
         // plain: one of several facts in a line; the CSS sets a dot between them
-        <span key={sourceKind}>{i18n._(KIND_COUNT[sourceKind](count))}</span>
+        <span key={sourceKind}>{i18n._(SOURCE_KIND_COUNT[sourceKind](count))}</span>
       ))}
       {durationMs > 0 && (
         // plain: one of several facts in a line; the CSS sets a dot between them

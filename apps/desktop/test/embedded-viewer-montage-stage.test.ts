@@ -13,11 +13,11 @@ import { formatRecordingTag, MontageStage } from "../src/renderer/rooms/preview/
 const createMontagePreviewMedia = (
   sourceId: string,
   label: string,
-  kind: MontagePreviewMedia["kind"],
+  kind: MontagePreviewMedia["sourceKind"],
 ): MontagePreviewMedia => ({
   sourceId,
   label,
-  kind,
+  sourceKind: kind,
   fileName: `${sourceId}.${kind === "video" ? "MP4" : "WAV"}`,
   fromMediaMs: 0,
 });

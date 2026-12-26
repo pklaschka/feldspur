@@ -88,7 +88,7 @@ const sessionView = createSessionView("s2", {
       contextMade: "",
       refs: [],
       contextPosition: null,
-      kind: "timed",
+      diaryEntryKind: "timed",
       marginNoteOfDiaryEntryId: null,
       marginNoteIds: [],
       isEndConfirmed: false,

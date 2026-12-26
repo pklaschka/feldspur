@@ -656,7 +656,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   // moves into a track, that one counts, until the pointer comes to a track again.
   let hoveredLaneIndex = -1;
   const lanes = viewerData.lanes.map((lane, laneIndex) => {
-    const row = createElement("div", `timeline-row lane kind-${lane.kind}`);
+    const row = createElement("div", `timeline-row lane kind-${lane.sourceKind}`);
     row.dataset.lane = String(laneIndex);
     row.addEventListener("pointerenter", () => (hoveredLaneIndex = laneIndex));
     row.addEventListener("focusin", () => (hoveredLaneIndex = -1));
@@ -666,7 +666,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     const labelCell = createElement("div", "timeline-label");
     labelCell.insertAdjacentHTML(
       "beforeend",
-      `<span class="kind-badge"><svg class="svg-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="${lane.kind === "video" ? VIDEO_ICON_PATH : AUDIO_ICON_PATH}"/></svg></span>`,
+      `<span class="kind-badge"><svg class="svg-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="${lane.sourceKind === "video" ? VIDEO_ICON_PATH : AUDIO_ICON_PATH}"/></svg></span>`,
     );
     const name = createElement("span", "name", lane.title);
     name.title = lane.title + (lane.ref ? " (Referenzuhr)" : "");

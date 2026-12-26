@@ -10,15 +10,15 @@ import {
 
 describe("moving a context item in the list of the room “Transkription”", () => {
   it.each`
-    position | contextMoveDirection | contextCount | movedPosition
-    ${2}     | ${"up"}              | ${2}         | ${1}
-    ${1}     | ${"down"}            | ${2}         | ${2}
-    ${1}     | ${"up"}              | ${2}         | ${null}
-    ${2}     | ${"down"}            | ${2}         | ${null}
+    contextPosition | contextMoveDirection | contextCount | movedContextPosition
+    ${2}            | ${"up"}              | ${2}         | ${1}
+    ${1}            | ${"down"}            | ${2}         | ${2}
+    ${1}            | ${"up"}              | ${2}         | ${null}
+    ${2}            | ${"down"}            | ${2}         | ${null}
   `(
-    "moves position $position $contextMoveDirection to $movedPosition",
-    ({ position, contextMoveDirection, contextCount, movedPosition }) => {
-      expect(findMovedContextPosition(position, contextMoveDirection, contextCount)).toBe(movedPosition);
+    "moves position $contextPosition $contextMoveDirection to $movedContextPosition",
+    ({ contextPosition, contextMoveDirection, contextCount, movedContextPosition }) => {
+      expect(findMovedContextPosition(contextPosition, contextMoveDirection, contextCount)).toBe(movedContextPosition);
     },
   );
 

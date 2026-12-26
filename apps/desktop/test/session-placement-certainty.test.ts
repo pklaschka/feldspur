@@ -12,11 +12,11 @@ const PHOTO = { id: "photo", label: "F-01", sourceKind: "photo", fileName: "IMG_
 
 describe("the placement of a file", () => {
   it.each`
-    status        | isUncertain
-    ${"check"}    | ${true}
-    ${"ok"}       | ${false}
-    ${"unplaced"} | ${false}
-  `("with the status “$status” is uncertain: $isUncertain", ({ status: placementStatus, isUncertain }) => {
+    placementStatus | isUncertain
+    ${"check"}      | ${true}
+    ${"ok"}         | ${false}
+    ${"unplaced"}   | ${false}
+  `("with the status “$placementStatus” is uncertain: $isUncertain", ({ placementStatus, isUncertain }) => {
     expect(isPlacementUncertain(createSourceView({ ...PHOTO, placementStatus }))).toBe(isUncertain);
   });
 });

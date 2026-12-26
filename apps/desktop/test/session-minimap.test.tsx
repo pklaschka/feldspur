@@ -51,7 +51,9 @@ describe("marks of the strip with the whole session", () => {
       { id: "scan", sourceKind: "diary", startPlainDateTimeMs: at(3), endPlainDateTimeMs: null },
       { id: "untimed", sourceKind: "photo", startPlainDateTimeMs: null, endPlainDateTimeMs: null },
     ]);
-    expect(bars).toEqual([{ id: "sound", kind: "audio", startPlainDateTimeMs: at(0), endPlainDateTimeMs: at(5) }]);
+    expect(bars).toEqual([
+      { id: "sound", sourceKind: "audio", startPlainDateTimeMs: at(0), endPlainDateTimeMs: at(5) },
+    ]);
     expect(dots.map((dot) => dot.id)).toEqual(["photo", "empty"]);
   });
 });

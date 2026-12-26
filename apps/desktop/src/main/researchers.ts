@@ -9,7 +9,7 @@ import { defineErrors, type ErrorsOf, defineInputError } from "@feldspur/core/er
 import { normalizeOrcid, isOrcidChecksumValid, parsePeople, getProjectDataset } from "@feldspur/media/dataset";
 import type { ResearcherInput, ResearcherView } from "../shared/api.ts";
 import { clipShort, getInitials, getPersonShort } from "@feldspur/core/person-short";
-import { findDominantKind } from "./view-devices.ts";
+import { findDominantSourceKind } from "./view-devices.ts";
 
 const E = defineErrors("main/researchers", {
   nameMissing: defineInputError(),
@@ -49,7 +49,7 @@ function getCarriedDevices(store: ProjectStore): CarriedDevice[] {
     return store.listDevices(session.id).map((device) => ({
       personId: device.personId,
       label: device.label,
-      sourceKind: findDominantKind(
+      sourceKind: findDominantSourceKind(
         sources.filter((source) => source.deviceId === device.id).map((source) => source.sourceKind),
       ),
       sessionTitle: session.title,

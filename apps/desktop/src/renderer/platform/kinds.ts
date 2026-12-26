@@ -8,7 +8,7 @@ import type { SourceKind } from "@feldspur/core";
  * The icon that stands for a kind of source, for a file or for a device that mostly holds this kind. The values are
  * names of `Icon` in `ui`; `platform` does not know `ui`, so the type is checked where an icon is drawn.
  */
-export const KIND_ICON = {
+export const SOURCE_KIND_ICON = {
   video: "video",
   audio: "mic",
   photo: "camera",

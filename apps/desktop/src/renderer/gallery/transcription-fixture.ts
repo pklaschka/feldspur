@@ -129,6 +129,6 @@ export const TRANSCRIPTION_VIEW: SessionView = {
 /** The same session before any context item exists. */
 export const TRANSCRIPTION_VIEW_WITHOUT_CONTEXT: SessionView = {
   ...TRANSCRIPTION_VIEW,
-  diaryEntries: TRANSCRIPTION_VIEW.diaryEntries.filter((diaryEntry) => diaryEntry.kind !== "context"),
+  diaryEntries: TRANSCRIPTION_VIEW.diaryEntries.filter((diaryEntry) => diaryEntry.diaryEntryKind !== "context"),
   context: [],
 };

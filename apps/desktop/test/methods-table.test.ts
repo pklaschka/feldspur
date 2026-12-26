@@ -83,7 +83,7 @@ describe("Cell “Zeitbeleg” (time evidence)", () => {
     ${"several clock corrections"}   | ${{ basis: { metadata: 3 }, correctionsMs: [70_000, -167_000] }} | ${"Metadaten; Uhr korrigiert (−2:47 bis +1:10)"}
     ${"sources without time of day"} | ${{ basis: { metadata: 4, none: 1 } }}                           | ${"Metadaten (4), ohne Uhrzeit (1)"}
     ${"context"}                     | ${{ basis: { context: 2 } }}                                     | ${"Kontext, ohne Uhrzeit"}
-    ${"diary with entries only"}     | ${{ kind: "diary", files: 0, diaryEntries: 3 }}                  | ${"notierte Uhrzeit"}
+    ${"diary with entries only"}     | ${{ sourceKind: "diary", files: 0, diaryEntries: 3 }}            | ${"notierte Uhrzeit"}
   `("$scenario: $text", ({ line, text }) => {
     expect(formatBasisText(createRow(line))).toBe(text);
   });

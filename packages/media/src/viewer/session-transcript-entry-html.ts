@@ -268,7 +268,7 @@ function formatShortLineHeadHtml(shortLine: ShortLine, kind: SessionTranscriptEn
   const { shortLabel } = shortLine;
   const formatLabelHtml = (attribute = "") =>
     shortLabel
-      ? `<span class="source source-${shortLabel.kind}"${attribute}>${escapeHtml(shortLabel.text)}</span>`
+      ? `<span class="source source-${shortLabel.sourceKind}"${attribute}>${escapeHtml(shortLabel.text)}</span>`
       : "";
   if (kind === "line") return `${formatLabelHtml(titleAttribute)} `;
   const label = formatLabelHtml();

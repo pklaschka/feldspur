@@ -349,7 +349,7 @@ export type DiaryEntryMode = z.infer<typeof DiaryEntryMode>;
 
 /**
  * How much text a context item brings (`ContextView`, `LabelledContextItem`): the same three forms as a diary entry.
- * Photos count as “scan”, note files as “full”.
+ * A source with text counts as “full”, one without as “scan”.
  */
 export type ContextMode = DiaryEntryMode;
 

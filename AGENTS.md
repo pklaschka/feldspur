@@ -384,7 +384,7 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   der Code selbst so benennt. (#421)
 - **Kürzel, die ein anderes Wort sind, werden ausgeschrieben.** `thumbnail`, nicht `thumb` (ein `thumb` ist der Griff
   eines Schiebereglers); `normalize…` für das Angleichen von Text vor dem Vergleichen, nicht `fold…`. (#408)
-- **Wahrheitswerte sind kein Befehl.** Ein Schalter heißt nach dem Zustand (`isCompressed`), nicht nach dem Verb
+- **Wahrheitswerte sind kein Befehl.** Ein Schalter heißt nach dem Zustand (`isVolumeCompressed`), nicht nach dem Verb
   (`compress`); die Spalte in der Datenbank heißt wie das Feld (`is_volume_compressed`). (#408)
 - **Was über die Brücke geht, beginnt mit einem Verb**, auch wenn es nur liefert: `getResearchers()`, `getBackups()`,
   `getWaveformPeaks()`, nicht `researchers()`. Der IPC-Schlüssel heißt wie die Funktion. (#408)

@@ -111,7 +111,7 @@ describe("short lines of the app's preview", () => {
     expect(getShortLine(SESSION_TRANSCRIPT, diaryLine, new Map())).toBeNull();
     expect(getShortLine(SESSION_TRANSCRIPT, diaryLine, new Map([["diary-entry-1", "T-01 · 1"]]))?.shortLabel).toEqual({
       text: "T-01 · 1",
-      kind: "diary",
+      sourceKind: "diary",
     });
   });
 });

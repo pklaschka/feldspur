@@ -70,14 +70,14 @@ export function DiaryEntryCard(props: DiaryEntryCardProps) {
         isSaved={changeMutation.isSuccess}
         onDelete={props.onDelete}
       />
-      {diaryEntry.kind === "timed" && (
+      {diaryEntry.diaryEntryKind === "timed" && (
         <DiaryEntryTimeFields
           diaryEntry={diaryEntry}
           defaultLookbackMinutes={props.defaultLookbackMinutes}
           onChange={changeMutation.mutateAsync}
         />
       )}
-      {diaryEntry.kind === "context" && (
+      {diaryEntry.diaryEntryKind === "context" && (
         <DiaryEntryTitleField diaryEntry={diaryEntry} onChange={changeMutation.mutateAsync} />
       )}
       <DiaryEntryKindChoice

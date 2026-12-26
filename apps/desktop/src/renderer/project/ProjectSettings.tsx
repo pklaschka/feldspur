@@ -15,7 +15,7 @@ import styles from "./ProjectSettings.module.css";
  * The parts of the page in the order of their navigation, each with its name. The keys are the last segment of the
  * part's address; the router has one route per key, and a key without one fails the type check of the entry's link.
  */
-const PART_LABEL = {
+const PROJECT_PART_LABEL = {
   /** The details that describe the dataset; the part that `/project` itself leads to. */
   dataset: msg({ comment: "Part of “Projekt und Datensatz”", message: "Angaben zum Datensatz" }),
   /** Who was in the field and which devices they carried. */
@@ -30,20 +30,20 @@ const PART_LABEL = {
   originals: msg({ comment: "Part of “Projekt und Datensatz”", message: "Originaldateien" }),
 } as const satisfies Record<string, MessageDescriptor>;
 
-/** A part of the page: the keys of `PART_LABEL`. */
-export type ProjectPart = keyof typeof PART_LABEL;
+/** A part of the page: the keys of `PROJECT_PART_LABEL`. */
+export type ProjectPart = keyof typeof PROJECT_PART_LABEL;
 
 /** The parts in the order of their navigation. */
-const PROJECT_PARTS = Object.keys(PART_LABEL) as ProjectPart[];
+const PROJECT_PARTS = Object.keys(PROJECT_PART_LABEL) as ProjectPart[];
 
 /** Whether a segment of an address names a part of the page (such as `log` in `/project/log`). */
 export function isProjectPart(segment: string): segment is ProjectPart {
-  return Object.hasOwn(PART_LABEL, segment);
+  return Object.hasOwn(PROJECT_PART_LABEL, segment);
 }
 
 /** The name of a part of the page, such as “Sicherungen”, untranslated; `undefined` for a key that names no part. */
-export function findProjectPartLabel(part: string): MessageDescriptor | undefined {
-  return isProjectPart(part) ? PART_LABEL[part] : undefined;
+export function findProjectPartLabel(projectPart: string): MessageDescriptor | undefined {
+  return isProjectPart(projectPart) ? PROJECT_PART_LABEL[projectPart] : undefined;
 }
 
 /**
@@ -59,9 +59,9 @@ export function ProjectSettings() {
         aria-label={t({ comment: "Name of the navigation between the parts of the page", message: "Teile der Seite" })}
         className={styles.partNavigation}
       >
-        {PROJECT_PARTS.map((partId) => (
-          <Link key={partId} to={`/project/${partId}` as const} className={styles.partLink}>
-            {i18n._(PART_LABEL[partId])}
+        {PROJECT_PARTS.map((projectPart) => (
+          <Link key={projectPart} to={`/project/${projectPart}` as const} className={styles.partLink}>
+            {i18n._(PROJECT_PART_LABEL[projectPart])}
           </Link>
         ))}
       </nav>

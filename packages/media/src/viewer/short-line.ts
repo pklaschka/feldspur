@@ -18,7 +18,7 @@ type ShortLabelKind = Extract<Source["sourceKind"], "audio" | "video" | "photo" 
 /** A line of the session transcript in its short form. */
 export interface ShortLine {
   /** The short label at the front, with what it names; `null`: the line has none (episode, gap). */
-  shortLabel: { text: string; kind: ShortLabelKind } | null;
+  shortLabel: { text: string; sourceKind: ShortLabelKind } | null;
   /** What stands behind the label in a few words, “Foto IMG_0230.jpg”; empty at a transcript line. */
   title: string;
   /** What the short form leaves out, in the wording of the session transcript; empty: nothing is left out. */
@@ -103,7 +103,7 @@ export function getShortLine(
     const diaryEntryLabel = diaryEntryLabelById.get(origin.id);
     return diaryEntryLabel
       ? {
-          shortLabel: { text: diaryEntryLabel, kind: "diary" },
+          shortLabel: { text: diaryEntryLabel, sourceKind: "diary" },
           title: getDiaryTimesText(entry.plainTimeString),
           details: entry.head,
           body: omitFullTextLabel(lineText),
@@ -116,7 +116,7 @@ export function getShortLine(
       : undefined;
   if (!source || (source.sourceKind !== "audio" && source.sourceKind !== "video" && source.sourceKind !== "photo"))
     return null;
-  const shortLabel = { text: source.label, kind: source.sourceKind };
+  const shortLabel = { text: source.label, sourceKind: source.sourceKind };
   if (entry.kind === "line") {
     const deviceLabel = sessionTranscript.timelineInput.devices.find((device) => device.id === source.deviceId)?.label;
     return {

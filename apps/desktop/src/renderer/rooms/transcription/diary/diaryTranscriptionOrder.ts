@@ -26,7 +26,7 @@ const DIARY_TRANSCRIPTION_GROUPS = {
 type DiaryTranscriptionGroup = keyof typeof DIARY_TRANSCRIPTION_GROUPS;
 
 /** Whether an entry is a context item (it stands in the session transcript without a time). */
-export const isContextDiaryEntry = (diaryEntry: DiaryEntryView) => diaryEntry.kind === "context";
+export const isContextDiaryEntry = (diaryEntry: DiaryEntryView) => diaryEntry.diaryEntryKind === "context";
 
 /** Whether an entry is a context item that is only a text, without a scan (“Kontext schreiben, ohne Scan”). */
 export const isContextTextWithoutScan = (diaryEntry: DiaryEntryView) =>

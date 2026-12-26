@@ -17,7 +17,7 @@ import { getPersonShort } from "@feldspur/core/person-short";
 import { getPersonNameOfDevice, type SessionViewBasis } from "./view-basis.ts";
 
 /** The kinds of sources in the order in which one of them stands for a whole device. */
-const KIND_RANK = ["video", "audio", "photo", "diary", "gps", "note", "other"] as const;
+const SOURCE_KIND_RANK = ["video", "audio", "photo", "diary", "gps", "note", "other"] as const;
 
 /**
  * The kind that stands for a device, for its icon and colour: the first of video, audio, photo, diary … that one of
@@ -25,8 +25,8 @@ const KIND_RANK = ["video", "audio", "photo", "diary", "gps", "note", "other"] a
  *
  * @param kinds The kinds of the device's sources; `other` for a device without sources.
  */
-export function findDominantKind(kinds: readonly SourceKind[]): SourceKind {
-  return KIND_RANK.find((sourceKind) => kinds.includes(sourceKind)) ?? "other";
+export function findDominantSourceKind(kinds: readonly SourceKind[]): SourceKind {
+  return SOURCE_KIND_RANK.find((sourceKind) => kinds.includes(sourceKind)) ?? "other";
 }
 
 /**
@@ -54,7 +54,7 @@ function getDeviceView(basis: SessionViewBasis, device: Device): DeviceView {
   return {
     id: device.id,
     label: device.label,
-    sourceKind: findDominantKind(ownSources.map((source) => source.sourceKind)),
+    sourceKind: findDominantSourceKind(ownSources.map((source) => source.sourceKind)),
     personId: device.personId,
     personName: getPersonNameOfDevice(basis, device),
     personShort: person ? getPersonShort(person) : "",
@@ -99,7 +99,7 @@ export function getDevicesWithClock(basis: SessionViewBasis, deviceViews: readon
 interface ConflictCase {
   sourceId: Id;
   deviceId: Id;
-  usedKind: PlacementBasis["kind"];
+  usedBasisKind: PlacementBasis["kind"];
   strongestContradiction: EvidenceComparison;
 }
 
@@ -110,7 +110,9 @@ function findConflictCase(sourceId: Id, deviceId: Id | null, placement: Placemen
   const strongestContradiction = placement.comparison
     .filter((comparison) => comparison.enabled && comparison.verdict === "conflict")
     .sort((a, b) => Math.abs(b.differenceMs) - Math.abs(a.differenceMs))[0];
-  return strongestContradiction ? { sourceId, deviceId, usedKind: placement.basis.kind, strongestContradiction } : null;
+  return strongestContradiction
+    ? { sourceId, deviceId, usedBasisKind: placement.basis.kind, strongestContradiction }
+    : null;
 }
 
 /**
@@ -122,7 +124,7 @@ function isSameConflict(first: ConflictCase, other: ConflictCase): boolean {
   const otherContradiction = other.strongestContradiction;
   if (
     first.deviceId !== other.deviceId ||
-    first.usedKind !== other.usedKind ||
+    first.usedBasisKind !== other.usedBasisKind ||
     firstContradiction.evidenceKind !== otherContradiction.evidenceKind
   )
     return false;
@@ -138,11 +140,11 @@ function getConflictGroupView(basis: SessionViewBasis, cases: readonly ConflictC
   const firstCase = cases[0]!;
   const firstContradiction = firstCase.strongestContradiction;
   return {
-    key: `${firstCase.deviceId}:${firstCase.usedKind}:${firstContradiction.evidenceKind}:${firstCase.sourceId}`,
+    key: `${firstCase.deviceId}:${firstCase.usedBasisKind}:${firstContradiction.evidenceKind}:${firstCase.sourceId}`,
     deviceId: firstCase.deviceId,
     deviceLabel: basis.deviceById.get(firstCase.deviceId)?.label ?? "",
-    usedKind: firstCase.usedKind,
-    otherKind: firstContradiction.evidenceKind,
+    usedBasisKind: firstCase.usedBasisKind,
+    otherEvidenceKind: firstContradiction.evidenceKind,
     sourceIds: cases.map((conflictCase) => conflictCase.sourceId),
     differenceMs: firstContradiction.differenceMs,
     severity: cases.some((conflictCase) => conflictCase.strongestContradiction.severity === "strong")

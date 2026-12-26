@@ -63,7 +63,12 @@ export interface LabelledContextItem {
 /** Time of day without seconds (“13:05”). */
 const formatHoursAndMinutes = (plainDateTimeMs: PlainDateTimeMs) => toPlainTimeString(plainDateTimeMs).slice(0, 5);
 
-const KIND_WORD: Partial<Record<SourceKind, string>> = { photo: "Foto", note: "Notiz", gps: "GPS", other: "Datei" };
+const SOURCE_KIND_WORD: Partial<Record<SourceKind, string>> = {
+  photo: "Foto",
+  note: "Notiz",
+  gps: "GPS",
+  other: "Datei",
+};
 
 /** All context items of a session, prepared, in export order. */
 export function getLabelledContextItems(
@@ -89,7 +94,7 @@ export function getLabelledContextItems(
     if (item.sourceId) {
       const source = sourceById.get(item.sourceId)!;
       const text = source.sourceKind === "note" ? (getNoteText(source) ?? "") : source.imageDescription;
-      const word = KIND_WORD[source.sourceKind] ?? "Datei";
+      const word = SOURCE_KIND_WORD[source.sourceKind] ?? "Datei";
       const find = `${word} ${source.label}, ${source.fileName}`;
       const furtherImages = input.sources.filter((inputSource) => inputSource.mainImageId === source.id);
       return {

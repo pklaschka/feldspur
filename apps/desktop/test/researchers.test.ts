@@ -83,8 +83,8 @@ describe("the list of researchers", () => {
     seed();
     const [researcherA, researcherB] = getResearchers(store);
     expect(researcherA!.devices).toEqual([
-      { label: "Handy", kind: "video", sessions: ["Markt", "Hafen"] },
-      { label: "Rekorder", kind: "other", sessions: ["Markt"] },
+      { label: "Handy", sourceKind: "video", sessions: ["Markt", "Hafen"] },
+      { label: "Rekorder", sourceKind: "other", sessions: ["Markt"] },
     ]);
     expect(researcherB).toMatchObject({ name: "Testperson B", short: "TB", note: "nur am 10.09. dabei", devices: [] });
   });

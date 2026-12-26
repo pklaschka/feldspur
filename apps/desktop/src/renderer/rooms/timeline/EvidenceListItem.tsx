@@ -22,7 +22,7 @@ export interface EvidenceListItemProps {
  */
 export function EvidenceListItem({ evidence, onEnabledChange }: EvidenceListItemProps) {
   const { i18n } = useLingui();
-  const kindName = getEvidenceKindName(evidence.evidenceKind, i18n);
+  const evidenceKindName = getEvidenceKindName(evidence.evidenceKind, i18n);
   const uncertainty = formatUncertainty(evidence.uncertaintyMs, i18n);
   return (
     <li className={styles.evidenceListItem}>
@@ -34,7 +34,7 @@ export function EvidenceListItem({ evidence, onEnabledChange }: EvidenceListItem
           disabled={evidence.derived}
           onChange={(isEnabled) => onEnabledChange(evidence.id, isEnabled)}
         >
-          <strong>{kindName}</strong>
+          <strong>{evidenceKindName}</strong>
         </Switch>
         <EvidenceSentence evidence={evidence} />
       </div>

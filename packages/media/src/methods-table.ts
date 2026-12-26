@@ -32,7 +32,7 @@ export interface MethodsTable {
   footnotes: string[];
 }
 
-const KIND_TEXT: Record<SourceKind, string> = {
+const SOURCE_KIND_TEXT: Record<SourceKind, string> = {
   video: "Video",
   audio: "Audio",
   photo: "Fotos",
@@ -41,7 +41,7 @@ const KIND_TEXT: Record<SourceKind, string> = {
   gps: "GPS",
   other: "Sonstiges",
 };
-const KIND_ORDER = Object.keys(KIND_TEXT) as SourceKind[];
+const SOURCE_KIND_ORDER = Object.keys(SOURCE_KIND_TEXT) as SourceKind[];
 
 /** Time evidence in the order in which it appears in the cell; words as in the manual (“Zeitbeleg”). */
 const BASIS_TEXT: [MethodsBasis, string][] = [
@@ -84,19 +84,22 @@ export function formatGermanDate(plainDateString: string): string {
 const count = (amount: number, one: string, many: string) => `${amount} ${amount === 1 ? one : many}`;
 
 /**
- * Combine rows from several sessions: per kind and device, with `byKind` only per kind. Devices are created per
+ * Combine rows from several sessions: per kind and device, with `bySourceKind` only per kind. Devices are created per
  * session; whether two days had the same device cannot be said, so the device is then dropped.
  */
-export function combineMaterial(sessions: MethodsNumbers[], options: { byKind?: boolean } = {}): MethodsMaterialRow[] {
+export function combineMaterial(
+  sessions: MethodsNumbers[],
+  options: { bySourceKind?: boolean } = {},
+): MethodsMaterialRow[] {
   const rows = new Map<string, MethodsMaterialRow>();
   for (const session of sessions) {
     for (const row of session.material) {
-      const key = options.byKind ? row.sourceKind : `${row.sourceKind}\n${row.device}`;
+      const key = options.bySourceKind ? row.sourceKind : `${row.sourceKind}\n${row.device}`;
       const sum = rows.get(key);
       if (!sum) {
         rows.set(key, {
           ...row,
-          device: options.byKind ? "" : row.device,
+          device: options.bySourceKind ? "" : row.device,
           basis: { ...row.basis },
           correctionsMs: [...row.correctionsMs],
         });
@@ -113,7 +116,8 @@ export function combineMaterial(sessions: MethodsNumbers[], options: { byKind?: 
   }
   return [...rows.values()].sort(
     (a, b) =>
-      KIND_ORDER.indexOf(a.sourceKind) - KIND_ORDER.indexOf(b.sourceKind) || a.device.localeCompare(b.device, "de"),
+      SOURCE_KIND_ORDER.indexOf(a.sourceKind) - SOURCE_KIND_ORDER.indexOf(b.sourceKind) ||
+      a.device.localeCompare(b.device, "de"),
   );
 }
 
@@ -189,8 +193,8 @@ export function getMaterialTable(sessions: MethodsNumbers[]): MethodsTable {
   return {
     caption: `Eingang: Aufzeichnungen aus ${formatSessionsDateRange(sessions)}`,
     head: ["Eingang", ...(several ? [] : ["Gerät"]), "Anzahl", "Dauer (h:mm:ss)", "Zeitbeleg"],
-    rows: combineMaterial(sessions, { byKind: several }).map((row) => [
-      KIND_TEXT[row.sourceKind],
+    rows: combineMaterial(sessions, { bySourceKind: several }).map((row) => [
+      SOURCE_KIND_TEXT[row.sourceKind],
       ...(several ? [] : [row.device || "–"]),
       countText(row),
       row.sourceKind === "audio" || row.sourceKind === "video" ? formatHms(row.durationMs) : "–",

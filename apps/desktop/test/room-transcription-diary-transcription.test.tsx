@@ -35,7 +35,7 @@ const getSheet = () => document.querySelector("main nav ~ section")!;
 const getTextField = () => getSheet().querySelector<HTMLTextAreaElement>("textarea");
 const findButton = (text: string, within: Element = getSheet()) =>
   [...within.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent.startsWith(text));
-const findModeButton = (text: string) =>
+const findDiaryEntryModeButton = (text: string) =>
   [...getSheet().querySelectorAll<HTMLElement>('[role="radio"], input[type="radio"]')].find(
     (choice) => (choice.closest("label") ?? choice).textContent === text,
   )!;
@@ -121,7 +121,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
   it("keeps both texts when the form is switched, and saves the form at once", async () => {
     const { patchDiaryEntry } = await openSheet();
     // When “Kurzform” is chosen and a short text typed
-    await click(findModeButton("Kurzform"));
+    await click(findDiaryEntryModeButton("Kurzform"));
     expect(patchDiaryEntry).toHaveBeenLastCalledWith(
       OPEN_DIARY_ENTRY_ID,
       expect.objectContaining({ diaryEntryMode: "short" }),
@@ -131,12 +131,12 @@ describe("room “Transkription”: typing up a diary entry", () => {
     await type(getTextField()!, "Kurz gesagt");
     await leave(getTextField()!);
     // Then switching back shows the full text again, and the short one is still there
-    await click(findModeButton("Volltext"));
+    await click(findDiaryEntryModeButton("Volltext"));
     expect(getTextField()!.value).toBe(OPEN_DIARY_ENTRY_FULL_TEXT);
-    await click(findModeButton("Kurzform"));
+    await click(findDiaryEntryModeButton("Kurzform"));
     expect(getTextField()!.value).toBe("Kurz gesagt");
     // And “Nur Scan” has no field
-    await click(findModeButton("Nur Scan"));
+    await click(findDiaryEntryModeButton("Nur Scan"));
     expect(getTextField()).toBeNull();
     expect(getSheet().textContent).toContain("Kein Text. Der Scan steht für sich.");
   });
@@ -195,7 +195,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
 
   it("counts “Nur Scan” as typed up once it is chosen on purpose", async () => {
     const { patchDiaryEntry } = await openSheet(WAITING_DIARY_ENTRY_ID);
-    await click(findModeButton("Nur Scan"));
+    await click(findDiaryEntryModeButton("Nur Scan"));
     expect(patchDiaryEntry).toHaveBeenCalledExactlyOnceWith(WAITING_DIARY_ENTRY_ID, { diaryEntryMode: "scan" });
     expect(await patchDiaryEntry.mock.results[0]!.value).toMatchObject({
       diaryEntries: expect.arrayContaining([
