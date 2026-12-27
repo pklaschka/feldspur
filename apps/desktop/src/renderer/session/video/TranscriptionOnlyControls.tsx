@@ -1,6 +1,6 @@
 /**
  * The two controls of a video shown large that only the room “Transkription” can set: the tempo and whose sound is
- * heard. Where another room shows the video large they stand in the same place, resting, and say where they are set.
+ * heard. Where another room shows the video large they stand in the same place, resting, and say that only that room offers them.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId } from "react";
@@ -12,7 +12,7 @@ const OWN_PLAYBACK_RATE = 1;
 
 /**
  * “Tempo 1,0×”, resting: the button keeps its place after “+ 5 s” and takes the focus, but opens nothing
- * (`aria-disabled`); its tooltip says that the tempo is set in the room “Transkription”.
+ * (`aria-disabled`); its tooltip says that only the room “Transkription” offers another tempo.
  */
 export function RestingPlaybackRate({ className }: { className?: string }) {
   const { i18n } = useLingui();
@@ -26,8 +26,8 @@ export function RestingPlaybackRate({ className }: { className?: string }) {
         </Trans>
       </Button>
       <Tooltip id={tooltipId} describes>
-        <Trans comment="Tooltip of the resting button “Tempo 1,0×” below a video shown large outside the room “Transkription”">
-          Das Tempo stellst du in der Transkription ein.
+        <Trans comment="Tooltip of the resting button “Tempo 1,0×” below a video shown large outside the room “Transkription”: playing slower or faster is a function of that room alone, not a setting made there for all rooms">
+          Ein anderes Tempo gibt es nur im Raum „Transkription“.
         </Trans>
       </Tooltip>
     </>
@@ -36,7 +36,7 @@ export function RestingPlaybackRate({ className }: { className?: string }) {
 
 /**
  * “Ton hören von dieser Aufnahme”, resting: label and button stand where the room “Transkription” has its choice;
- * the button takes the focus but opens nothing (`aria-disabled`), and its tooltip says where the sound is chosen.
+ * the button takes the focus but opens nothing (`aria-disabled`), and its tooltip says that only the room “Transkription” plays another recording's sound.
  */
 export function RestingAudioSourceChoice() {
   const labelId = useId();
@@ -62,8 +62,8 @@ export function RestingAudioSourceChoice() {
         </Trans>
       </Button>
       <Tooltip id={tooltipId} describes>
-        <Trans comment="Tooltip of the resting choice “Ton hören von” below a video shown large outside the room “Transkription”">
-          Den Ton wählst du in der Transkription.
+        <Trans comment="Tooltip of the resting choice “Ton hören von dieser Aufnahme” below a video shown large outside the room “Transkription”: hearing another recording's sound with the picture is a function of that room alone, not a setting made there for all rooms">
+          Den Ton einer anderen Aufnahme hörst du nur im Raum „Transkription“.
         </Trans>
       </Tooltip>
     </div>

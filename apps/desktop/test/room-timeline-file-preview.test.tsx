@@ -480,7 +480,7 @@ describe("the picture in a file's sidebar", () => {
     expect(getMarkText()).toBe(getPointText(1000));
   });
 
-  it("keeps “Tempo” and “Ton hören von” below a video shown large, resting, and says where they are set", async () => {
+  it("keeps “Tempo” and “Ton hören von” below a video shown large, resting, and says that only the room “Transkription” offers them", async () => {
     // Given
     await openSidebarOf(VIDEO.id);
     await click(getEnlargeButton());
@@ -491,13 +491,13 @@ describe("the picture in a file's sidebar", () => {
     expect(tempoButton.disabled).toBe(false);
     expect(tempoButton.getAttribute("aria-disabled")).toBe("true");
     expect(document.getElementById(tempoButton.getAttribute("aria-describedby")!)!.textContent).toBe(
-      "Das Tempo stellst du in der Transkription ein.",
+      "Ein anderes Tempo gibt es nur im Raum „Transkription“.",
     );
     const audioSourceButton = findButton(lightbox, "dieser Aufnahme")!;
     expect(audioSourceButton.parentElement!.textContent).toContain("Ton hören von");
     expect(audioSourceButton.getAttribute("aria-disabled")).toBe("true");
     expect(document.getElementById(audioSourceButton.getAttribute("aria-describedby")!)!.textContent).toBe(
-      "Den Ton wählst du in der Transkription.",
+      "Den Ton einer anderen Aufnahme hörst du nur im Raum „Transkription“.",
     );
 
     // When: pressed

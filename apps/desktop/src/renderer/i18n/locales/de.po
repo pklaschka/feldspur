@@ -3664,11 +3664,6 @@ msgstr "Das Tagebuch ist abgetippt."
 msgid "Das Tagebuch ist eingeordnet."
 msgstr "Das Tagebuch ist eingeordnet."
 
-#. Tooltip of the resting button “Tempo 1,0×” below a video shown large outside the room “Transkription”
-#: apps/desktop/src/renderer/session/video/TranscriptionOnlyControls.tsx
-msgid "Das Tempo stellst du in der Transkription ein."
-msgstr "Das Tempo stellst du in der Transkription ein."
-
 #: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
 msgid "Das Zitat oben stimmt trotzdem: Es nennt die Version und die DOI für alle Versionen."
 msgstr "Das Zitat oben stimmt trotzdem: Es nennt die Version und die DOI für alle Versionen."
@@ -3867,10 +3862,10 @@ msgstr "Dem Muster „{fileNamePattern}“ fehlt {missingPlaceholder}."
 msgid "Den Ordner kannst du so weitergeben – er ist selbsterklärend."
 msgstr "Den Ordner kannst du so weitergeben – er ist selbsterklärend."
 
-#. Tooltip of the resting choice “Ton hören von” below a video shown large outside the room “Transkription”
+#. Tooltip of the resting choice “Ton hören von dieser Aufnahme” below a video shown large outside the room “Transkription”: hearing another recording's sound with the picture is a function of that room alone, not a setting made there for all rooms
 #: apps/desktop/src/renderer/session/video/TranscriptionOnlyControls.tsx
-msgid "Den Ton wählst du in der Transkription."
-msgstr "Den Ton wählst du in der Transkription."
+msgid "Den Ton einer anderen Aufnahme hörst du nur im Raum „Transkription“."
+msgstr "Den Ton einer anderen Aufnahme hörst du nur im Raum „Transkription“."
 
 #. Below the result of fine alignment; {anchorPlainTimeString}: time of day, hh:mm:ss; {moveSeconds}: seconds with two decimals
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
@@ -4765,6 +4760,11 @@ msgstr "Ein Bild vor"
 
 #. Name of a button below a recording that moves it one small step
 #: apps/desktop/src/renderer/rooms/timeline/MediaScrubber.tsx
+#. Tooltip of the resting button “Tempo 1,0×” below a video shown large outside the room “Transkription”: playing slower or faster is a function of that room alone, not a setting made there for all rooms
+#: apps/desktop/src/renderer/session/video/TranscriptionOnlyControls.tsx
+msgid "Ein anderes Tempo gibt es nur im Raum „Transkription“."
+msgstr "Ein anderes Tempo gibt es nur im Raum „Transkription“."
+
 msgid "Ein Bild zurück"
 msgstr "Ein Bild zurück"
 
