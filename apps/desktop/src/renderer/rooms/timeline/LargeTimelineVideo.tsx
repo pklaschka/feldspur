@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { PLAYBACK_KEY_SKIP_DURATION_MS } from "../../../shared/playback-keys.ts";
 import { useCommand } from "../../commands/index.ts";
-import { playback, useMediaAddress } from "../../platform/index.ts";
+import { playback, useUnreadMediaAddress } from "../../platform/index.ts";
 import {
   clampToRange,
   LargeVideoLightbox,
@@ -92,21 +92,22 @@ export function LargeTimelineVideo(props: LargeTimelineVideoProps) {
 
 /**
  * The silent large picture of the video, at the frame under the playhead and running along while the axis plays. Once
- * the playhead is past the recording it shows the last frame, where the mark in the strip stands.
+ * the playhead is past the recording it shows the last frame, where the mark in the strip stands. Every time it is
+ * mounted it reads the file anew.
  */
 function VideoAtPlayhead(props: {
   source: SourceView;
   recordingRange: RecordingRange | null;
   onMediumStateChange: (mediumState: LargeVideoMediumState) => void;
 }) {
-  const getMediaAddress = useMediaAddress();
+  const mediaAddress = useUnreadMediaAddress(props.source.id);
   const video = useRef<HTMLVideoElement>(null);
   useVideoAtPlayhead(video, props.recordingRange, "lastFrame");
   return (
     // eslint-disable-next-line jsx-a11y/media-has-caption -- field recordings have no captions
     <video
       ref={video}
-      src={getMediaAddress(props.source.id)}
+      src={mediaAddress}
       preload="metadata"
       muted
       playsInline

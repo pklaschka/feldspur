@@ -355,7 +355,7 @@ function useOriginalStatesReadAnew(sessionId: string, isShownLarge: boolean, isU
   // Syncs the cached view of the session (read from the main process, outside React) with the disk: asked for again
   // once when the video is shown large, and each time it fails.
   useEffect(() => {
-    if (isShownLarge && isUnplayable) invalidateSessionView(queryClient, sessionId);
+    if (isShownLarge) invalidateSessionView(queryClient, sessionId);
   }, [queryClient, sessionId, isShownLarge, isUnplayable]);
   return () => invalidateSessionView(queryClient, sessionId);
 }

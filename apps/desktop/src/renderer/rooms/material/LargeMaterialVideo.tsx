@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { PLAYBACK_KEY_SKIP_DURATION_MS } from "../../../shared/playback-keys.ts";
 import { useCommand } from "../../commands/index.ts";
-import { useMediaAddress } from "../../platform/index.ts";
+import { useUnreadMediaAddress } from "../../platform/index.ts";
 import {
   createVideoElementPlayback,
   LargeVideoLightbox,
@@ -78,7 +78,7 @@ export function LargeMaterialVideo({ source, sessionView, onClose, onSearchOrigi
   );
 }
 
-/** The picture of the video, which plays with its own sound. */
+/** The picture of the video, which plays with its own sound. Every time it is mounted it reads the file anew. */
 function VideoPlayingByItself(props: {
   source: SourceView;
   videoPlayback: VideoElementPlayback;
@@ -87,7 +87,7 @@ function VideoPlayingByItself(props: {
   onUnplayable: () => void;
 }) {
   const { source, videoPlayback } = props;
-  const getMediaAddress = useMediaAddress();
+  const mediaAddress = useUnreadMediaAddress(source.id);
   const video = useRef<HTMLVideoElement>(null);
   // Syncs the playback, which lives outside React, with the video element: it plays the one that is mounted, and lets
   // go of it (paused) when “Erneut laden” mounts another or the large view closes.
@@ -96,7 +96,7 @@ function VideoPlayingByItself(props: {
     // eslint-disable-next-line jsx-a11y/media-has-caption, jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- field recordings have no captions; the click is a shortcut for the pointer, the keyboard has “Abspielen” below it and the space bar
     <video
       ref={video}
-      src={getMediaAddress(source.id)}
+      src={mediaAddress}
       preload="metadata"
       playsInline
       onLoadedMetadata={(event) => props.onLoaded(getDurationMs(event.currentTarget, source))}

@@ -15,7 +15,7 @@ import { MEDIA_SCHEME } from "../shared/api.ts";
 import type { NativeTextKey } from "../shared/native-texts.ts";
 import { abortExport, isExportRunning, waitForExportRunEnd } from "./export-run.ts";
 import { getMontageCacheRoot } from "./export-folder.ts";
-import { createFileResponse } from "./media-response.ts";
+import { createFileResponse, createUnreadableOriginalResponse } from "./media-response.ts";
 import { resolveToolPaths } from "./tools.ts";
 import { AUTO_BACKUP_CHECK_INTERVAL_DURATION_MS } from "./backup.ts";
 import { registerIpc } from "./ipc/index.ts";
@@ -284,11 +284,11 @@ function registerMediaProtocol(): void {
       const url = new URL(request.url);
       const id = decodeURIComponent(url.pathname.replace(/^\//, ""));
       const store = getCurrentStore();
-      if (url.host !== "source" || !store) return new Response("Nicht gefunden", { status: 404 });
+      if (url.host !== "source" || !store) return createUnreadableOriginalResponse();
       const source = store.getSource(id);
       return createFileResponse(source.originalPath, source.fileName, request.headers.get("range"));
     } catch {
-      return new Response("Nicht gefunden", { status: 404 });
+      return createUnreadableOriginalResponse();
     }
   });
 }

@@ -6,7 +6,12 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vite-plus/test";
-import { createFileResponse, guessMediaType, parseRange } from "../src/main/media-response.ts";
+import {
+  createFileResponse,
+  createUnreadableOriginalResponse,
+  guessMediaType,
+  parseRange,
+} from "../src/main/media-response.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "feldspur-media-"));
 const file = join(folder, "x.m4a");
@@ -26,6 +31,12 @@ describe("Serving originals", () => {
 
   it("does not serve unknown types (415)", () => {
     expect(createFileResponse(file, "notizen.txt", null).status).toBe(415);
+  });
+
+  it("fails the request for an original that is not there, without a text the browser could take for the file", () => {
+    const unreadableResponse = createUnreadableOriginalResponse();
+    expect(unreadableResponse.type).toBe("error");
+    expect(unreadableResponse.body).toBeNull();
   });
 
   it.each`

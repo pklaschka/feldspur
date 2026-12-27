@@ -54,6 +54,16 @@ export function createFileResponse(path: string, fileName: string, rangeHeader: 
   return new Response(body, { status: range ? 206 : 200, headers });
 }
 
+/**
+ * Answer to a request for an original that is not there or cannot be read: the request fails like one without a
+ * network. Not a 404: under a scheme of its own Chromium does not look at the status when it loads audio or video. It
+ * takes the text of the answer for the content of the file and keeps it for the address, so the file would stay
+ * unplayable for minutes after it has come back, until the app is started again.
+ */
+export function createUnreadableOriginalResponse(): Response {
+  return Response.error();
+}
+
 /** MIME type if the file may be served; otherwise null. */
 export function guessMediaType(fileName: string): string | null {
   const extension = /\.([a-z0-9]+)$/i.exec(fileName)?.[1]?.toLowerCase();

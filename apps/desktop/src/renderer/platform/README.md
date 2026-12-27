@@ -87,7 +87,9 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
   Akzente und Groß- und Kleinschreibung) und Treffer markieren.
 - `playback`, `usePlayback()`, `onPosition()`: die Wiedergabe (Position, läuft oder steht), außerhalb von React.
 - `useMediaAddress()`, `MediaAddressProvider`: die Adresse eines Originals für `<img>`, `<audio>`, `<video>`; die
-  Zustandsgalerie setzt dort ein Ersatzbild ein.
+  Zustandsgalerie setzt dort ein Ersatzbild ein. `useUnreadMediaAddress()` gibt je Einhängen eine eigene Adresse
+  derselben Datei: Chromium merkt sich minutenlang, was es unter einer Adresse von einem Video gelesen hat, und spielt es
+  weiter, auch wenn die Datei weg ist. Unter der neuen Adresse liest es von der Platte.
 - `usePDFPagePainter()`, `PDFPagePainterProvider`: zeichnet eine Seite eines PDF-Scans auf ein Canvas
   (`PaintPDFPage`). In der App macht das pdf.js aus dem Original (`pdfPages.tsx`, erst beim ersten PDF nachgeladen,
   Worker als `?url`); Zustandsgalerie und Tests setzen dort ein Ersatzbild ein.

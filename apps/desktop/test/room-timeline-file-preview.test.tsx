@@ -537,6 +537,7 @@ describe("the picture in a file's sidebar", () => {
     await openSidebarOf(VIDEO.id);
     await click(getEnlargeButton());
     const lightbox = getOpenLightbox();
+    const failedMediaAddress = lightbox.querySelector("video")!.src;
     await settleAfter(() => lightbox.querySelector("video")!.dispatchEvent(new Event("error")));
     const trouble = lightbox.querySelector('[role="alert"]')!;
     const troubleText = trouble.textContent;
@@ -545,8 +546,8 @@ describe("the picture in a file's sidebar", () => {
     // When: “Erneut laden”
     await click(retryButton);
 
-    // Then: the file is loaded behind the sentence, which stands there as before
-    expect(lightbox.querySelector("video")).not.toBeNull();
+    // Then: the file is read under another address, behind the sentence, which stands there as before
+    expect(lightbox.querySelector("video")!.src).not.toBe(failedMediaAddress);
     expect(lightbox.querySelector('[role="alert"]')).toBe(trouble);
     expect(trouble.textContent).toBe(troubleText);
     expect(lightbox.querySelector('[role="slider"]')).toBeNull();
