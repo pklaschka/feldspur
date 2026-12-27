@@ -533,35 +533,43 @@ describe("the picture in a file's sidebar", () => {
     expect(playback.get().playing).toBe(true);
   });
 
-  it("pages through the pages of a PDF scan by the small pictures of the strip", async () => {
+  it("pages through the scan pages of a PDF scan by the small pictures of the strip, each named as “Scanseite”", async () => {
     // Given: a PDF scan with several pages, shown large
     await openApp(`${ROOM}?source=${PDF_SCAN_ID}`, PROJECT, { getSession: async () => DIARY_VIEW });
     await click(getEnlargeButton());
     const lightbox = getOpenLightbox();
-    const pageCount = DIARY_VIEW.scanPages.filter((scanPage) => scanPage.sourceId === PDF_SCAN_ID).length;
+    const pdfScanPages = DIARY_VIEW.scanPages.filter((scanPage) => scanPage.sourceId === PDF_SCAN_ID);
+    // The raw page of the scan and, where the notebook's page number is known, that as well.
+    const getPositionText = (numberInScan: number) => {
+      const { diaryPageLabel } = pdfScanPages[numberInScan - 1]!;
+      const scanPagePosition = `Scanseite ${numberInScan} von ${pdfScanPages.length}`;
+      return diaryPageLabel === null ? scanPagePosition : `${scanPagePosition} · S. ${diaryPageLabel}`;
+    };
+    expect(pdfScanPages.some((scanPage) => scanPage.diaryPageLabel !== null)).toBe(true);
 
     // Then: it opens on the first page, which the strip marks
-    expect(lightbox.querySelector("output")!.textContent).toBe(`Seite 1 von ${pageCount}`);
-    expect(lightbox.querySelector("nav")!.getAttribute("aria-label")).toBe("Seiten");
+    expect(lightbox.querySelector("output")!.textContent).toBe(getPositionText(1));
+    expect(lightbox.querySelector("nav")!.getAttribute("aria-label")).toBe("Scanseiten");
     expect(lightbox.querySelector('nav button[aria-current="true"]')!.getAttribute("aria-label")).toBe(
-      `Seite 1 von ${pageCount}`,
+      getPositionText(1),
     );
-    expect(lightbox.querySelector('button[aria-label="Vorige Seite"]')!.getAttribute("aria-disabled")).toBe("true");
+    expect(lightbox.querySelector('button[aria-label="Vorige Scanseite"]')!.getAttribute("aria-disabled")).toBe("true");
 
     // When: the small picture of the second page
-    await click(lightbox.querySelector(`nav button[aria-label="Seite 2 von ${pageCount}"]`));
+    await click(lightbox.querySelector(`nav button[aria-label="${getPositionText(2)}"]`));
 
     // Then
-    expect(lightbox.querySelector("output")!.textContent).toBe(`Seite 2 von ${pageCount}`);
+    expect(lightbox.querySelector("output")!.textContent).toBe(getPositionText(2));
     expect(lightbox.querySelector('nav button[aria-current="true"]')!.getAttribute("aria-label")).toBe(
-      `Seite 2 von ${pageCount}`,
+      getPositionText(2),
     );
 
     // When: ›
-    await click(lightbox.querySelector('button[aria-label="Nächste Seite"]'));
+    await click(lightbox.querySelector('button[aria-label="Nächste Scanseite"]'));
 
     // Then
-    expect(lightbox.querySelector("output")!.textContent).toBe(`Seite 3 von ${pageCount}`);
+    expect(lightbox.querySelector("output")!.textContent).toBe(getPositionText(3));
+    expect(lightbox.textContent).not.toMatch(/(?<!Scan)Seite \d+ von/);
   });
 
   it("says why a picture whose original is missing cannot be shown, and leads to where originals are looked for", async () => {

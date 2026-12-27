@@ -7,8 +7,8 @@ import type { ScanPageView, SessionView, SourceView } from "../../../shared/api.
 /** One picture to show large: an image file, or a page of a PDF scan. */
 export interface LargePicture {
   source: SourceView;
-  /** Which page of the file it is, and how the project shows it turned. */
-  scanPage: Pick<ScanPageView, "scanPageIndex" | "rotationDegrees" | "isScanSpread">;
+  /** Which page of the file it is, how the project shows it turned, and how the page is called in the notebook. */
+  scanPage: Pick<ScanPageView, "scanPageIndex" | "rotationDegrees" | "isScanSpread" | "diaryPageLabel">;
 }
 
 /** The only page of an image the session lists no scan page for (a photo, a further image of a diary page). */
@@ -16,6 +16,7 @@ const UNTURNED_SINGLE_SCAN_PAGE = {
   scanPageIndex: 0,
   rotationDegrees: 0,
   isScanSpread: false,
+  diaryPageLabel: null,
 } as const satisfies LargePicture["scanPage"];
 
 /** The ways from one large picture to another; the value is what the step adds to its place in the order. */
@@ -55,8 +56,8 @@ export function getLargePictures(
 }
 
 /**
- * Whether the pictures are the pages of one PDF scan and nothing else: then they are counted as pages (“Seite 17 von
- * 40”), otherwise as pictures (“Bild 2 von 3”).
+ * Whether the pictures are the pages of one PDF scan and nothing else: then they are counted as scan pages (“Scanseite 17
+ * von 40”), otherwise as pictures (“Bild 2 von 3”).
  */
 export function arePagesOfOnePDF(largePictures: readonly LargePicture[]): boolean {
   const firstSource = largePictures[0]?.source;

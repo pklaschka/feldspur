@@ -12,6 +12,7 @@ import {
   type LargePictureStep,
 } from "./largePictures.ts";
 import { ScanPagePicture } from "./ScanPagePicture.tsx";
+import { getScanPagePositionMessage, SCAN_PAGE_STEP_LABELS, SCAN_PAGE_STRIP_NAME } from "./scanPageTexts.ts";
 import styles from "./PictureStrip.module.css";
 
 /** Properties of `PictureStrip`. */
@@ -20,10 +21,21 @@ export interface PictureStripProps {
   largePictures: readonly LargePicture[];
   /** Which of them is shown large, from 0. */
   shownPictureIndex: number;
-  /** Whether they are the pages of one PDF: then they are counted as pages, and each small picture has its number. */
+  /** Whether they are the pages of one PDF: then they are counted as scan pages, and each small picture has its number. */
   arePagesOfOnePDF: boolean;
   /** Asks for another picture, by its place in `largePictures`. */
   onShowPicture: (pictureIndex: number) => void;
+}
+
+/** Which of the pictures that belong together one is, and how it is counted. */
+interface PicturePositionProps {
+  /** Its place among the pictures, from 1. */
+  pictureNumber: number;
+  pictureCount: number;
+  /** Whether the pictures are the pages of one PDF scan: then it is a scan page (“Scanseite”), else a picture. */
+  arePagesOfOnePDF: boolean;
+  /** Of a scan page: how it is called in the notebook; `null` while not counted, and for a picture. */
+  diaryPageLabel: string | null;
 }
 
 /** The key of each step, as the button's tooltip shows it. */
@@ -40,7 +52,7 @@ const THUMBNAIL_PDF_RESOLUTION_WIDTH_PX = 120;
  * window the strip is cut at its edges and keeps the shown picture in view.
  */
 export function PictureStrip(props: PictureStripProps) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const { largePictures, shownPictureIndex, arePagesOfOnePDF, onShowPicture } = props;
   const pictureCount = largePictures.length;
   const stripRange = getPictureStripRange(shownPictureIndex, pictureCount);
@@ -56,7 +68,7 @@ export function PictureStrip(props: PictureStripProps) {
       data-pages={arePagesOfOnePDF || undefined}
       aria-label={
         arePagesOfOnePDF
-          ? t({ comment: "Name of the strip of small pictures below a PDF page shown large", message: "Seiten" })
+          ? i18n._(SCAN_PAGE_STRIP_NAME)
           : t({ comment: "Name of the strip of small pictures below a picture shown large", message: "Bilder" })
       }
     >
@@ -100,10 +112,11 @@ export function PictureStrip(props: PictureStripProps) {
 }
 
 /**
- * “Bild 2 von 3” or “Seite 17 von 40” beside the strip: which of the pictures is shown large. A live region, so a
- * screen reader hears where it is after paging.
+ * “Bild 2 von 3” or “Scanseite 17 von 40 · S. 12” beside the strip: which of the pictures is shown large; of a PDF
+ * scan the raw page of the scan and, where known, its page number in the notebook. A live region, so a screen reader
+ * hears where it is after paging.
  */
-export function PicturePosition(props: { pictureNumber: number; pictureCount: number; arePagesOfOnePDF: boolean }) {
+export function PicturePosition(props: PicturePositionProps) {
   return (
     <output className={styles.picturePosition}>
       <PicturePositionText {...props} />
@@ -116,18 +129,18 @@ export function PicturePosition(props: { pictureNumber: number; pictureCount: nu
  * keeps the focus.
  */
 function PictureStepButton(props: PictureStripProps & { pictureStep: LargePictureStep }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const { pictureStep, shownPictureIndex, arePagesOfOnePDF } = props;
   const targetPictureIndex = shownPictureIndex + LARGE_PICTURE_STEPS[pictureStep];
   const labels = {
     previous: arePagesOfOnePDF
-      ? t({ comment: "Button below a PDF page shown large: the page before it", message: "Vorige Seite" })
+      ? i18n._(SCAN_PAGE_STEP_LABELS.previous)
       : t({
           comment: "Button below a picture shown large: the picture before it, of the same diary page or photo stack",
           message: "Voriges Bild",
         }),
     next: arePagesOfOnePDF
-      ? t({ comment: "Button below a PDF page shown large: the page after it", message: "Nächste Seite" })
+      ? i18n._(SCAN_PAGE_STEP_LABELS.next)
       : t({
           comment: "Button below a picture shown large: the picture after it, of the same diary page or photo stack",
           message: "Nächstes Bild",
@@ -146,7 +159,10 @@ function PictureStepButton(props: PictureStripProps & { pictureStep: LargePictur
   );
 }
 
-/** One small picture of the strip as a button named by its place (“Bild 2 von 3”); the shown one is `aria-current`. */
+/**
+ * One small picture of the strip as a button named by its place (“Bild 2 von 3”, “Scanseite 17 von 40 · S. 12”); the
+ * shown one is `aria-current`.
+ */
 function PictureThumbnailButton(props: {
   largePicture: LargePicture;
   pictureNumber: number;
@@ -155,7 +171,7 @@ function PictureThumbnailButton(props: {
   arePagesOfOnePDF: boolean;
   onShow: () => void;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const { largePicture, pictureNumber, pictureCount } = props;
   return (
     <button
@@ -163,10 +179,13 @@ function PictureThumbnailButton(props: {
       className={styles.thumbnail}
       aria-label={
         props.arePagesOfOnePDF
-          ? t({
-              comment: "Name of a small picture in the strip below a PDF page shown large: shows that page large",
-              message: `Seite ${pictureNumber} von ${pictureCount}`,
-            })
+          ? i18n._(
+              getScanPagePositionMessage({
+                numberInScan: pictureNumber,
+                scanPageCount: pictureCount,
+                diaryPageLabel: largePicture.scanPage.diaryPageLabel,
+              }),
+            )
           : t({
               comment: "Name of a small picture in the strip below a picture shown large: shows that picture large",
               message: `Bild ${pictureNumber} von ${pictureCount}`,
@@ -193,12 +212,17 @@ function PictureThumbnailButton(props: {
 }
 
 /** The words of `PicturePosition`. */
-function PicturePositionText(props: { pictureNumber: number; pictureCount: number; arePagesOfOnePDF: boolean }) {
+function PicturePositionText(props: PicturePositionProps) {
+  const { i18n } = useLingui();
   const { pictureNumber, pictureCount } = props;
   return props.arePagesOfOnePDF ? (
-    <Trans comment="Beside the strip of small pictures below a PDF page shown large: which of the PDF's pages is shown">
-      Seite {pictureNumber} von {pictureCount}
-    </Trans>
+    i18n._(
+      getScanPagePositionMessage({
+        numberInScan: pictureNumber,
+        scanPageCount: pictureCount,
+        diaryPageLabel: props.diaryPageLabel,
+      }),
+    )
   ) : (
     <Trans comment="Beside the strip of small pictures below a picture shown large: which of the pictures of the same diary page or photo stack is shown">
       Bild {pictureNumber} von {pictureCount}

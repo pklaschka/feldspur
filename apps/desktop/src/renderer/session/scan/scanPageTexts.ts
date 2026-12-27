@@ -1,0 +1,53 @@
+/**
+ * The words for the pages of a PDF scan shown large (`PictureStrip`, `FilePictureLightbox`): the one place where the
+ * large view calls them “Scanseite” (the raw page of the scan, which need not be the page number of the notebook).
+ * The word is the glossary's; should it change, it changes here.
+ */
+import { msg } from "@lingui/core/macro";
+import type { MessageDescriptor } from "@lingui/core";
+import type { LargePictureStep } from "./largePictures.ts";
+
+/** Name of the strip of small pictures below a PDF page shown large. */
+export const SCAN_PAGE_STRIP_NAME = msg({
+  comment: "Name of the strip of small pictures below a page of a PDF scan shown large",
+  message: "Scanseiten",
+});
+
+/** Names of ‹ and › below a PDF page shown large. */
+export const SCAN_PAGE_STEP_LABELS = {
+  previous: msg({
+    comment: "Button below a page of a PDF scan shown large: the scan page before it",
+    message: "Vorige Scanseite",
+  }),
+  next: msg({
+    comment: "Button below a page of a PDF scan shown large: the scan page after it",
+    message: "Nächste Scanseite",
+  }),
+} as const satisfies Record<LargePictureStep, MessageDescriptor>;
+
+/**
+ * Which page of a PDF scan is meant, as “Scanseite 17 von 40”, or “Scanseite 17 von 40 · S. 12” where the page's
+ * number in the notebook is known: beside the strip for the page shown large, and as the name of each small picture.
+ *
+ * @param scanPagePlace.numberInScan Which page of the scan, from 1.
+ * @param scanPagePlace.diaryPageLabel How the page is called in the notebook (“12”, “8–9”); `null` while not counted.
+ */
+export function getScanPagePositionMessage(scanPagePlace: {
+  numberInScan: number;
+  scanPageCount: number;
+  diaryPageLabel: string | null;
+}): MessageDescriptor {
+  const { numberInScan, scanPageCount, diaryPageLabel } = scanPagePlace;
+  if (diaryPageLabel === null) {
+    return msg({
+      comment:
+        "Which scan page (page of a PDF scan) is meant, beside or in the strip of small pictures below the page shown large; the page has no label in the notebook yet",
+      message: `Scanseite ${numberInScan} von ${scanPageCount}`,
+    });
+  }
+  return msg({
+    comment:
+      "Which scan page (page of a PDF scan) is meant, beside or in the strip of small pictures below the page shown large, and after the dot how the page is called in the notebook (“S.” = “Seite”, e.g. “S. 2–3”)",
+    message: `Scanseite ${numberInScan} von ${scanPageCount} · S. ${diaryPageLabel}`,
+  });
+}

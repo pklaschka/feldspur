@@ -7498,15 +7498,12 @@ msgstr "Nachgeschlagen am <0>{checkedDayText}</0>. Feldspur merkt sie sich und f
 msgid "Nächste Episode"
 msgstr "Nächste Episode"
 
+#. Button below a page of a PDF scan shown large: the scan page after it
 #. Command in the task “Tagebuch” and name of the button › above the scan: shows the scan page after this one
 #: apps/desktop/src/renderer/rooms/timeline/commands.ts
+#: apps/desktop/src/renderer/session/scan/scanPageTexts.ts
 msgid "Nächste Scanseite"
 msgstr "Nächste Scanseite"
-
-#. Button below a PDF page shown large: the page after it
-#: apps/desktop/src/renderer/session/scan/PictureStrip.tsx
-msgid "Nächste Seite"
-msgstr "Nächste Seite"
 
 #. Command in the room “Transkription”: takes the transcript line after the one being edited up for editing; after the last one the focus goes back to the row for new lines
 #: apps/desktop/src/renderer/rooms/transcription/commands.ts
@@ -8950,12 +8947,16 @@ msgid "Scanseite {numberInScan}"
 msgstr "Scanseite {numberInScan}"
 
 #. Above a diary scan: which scan page (image or PDF page) of the scan is shown; the page has no label in the notebook yet
+#. Which scan page (page of a PDF scan) is meant, beside or in the strip of small pictures below the page shown large; the page has no label in the notebook yet
 #: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageToolbar.tsx
+#: apps/desktop/src/renderer/session/scan/scanPageTexts.ts
 msgid "Scanseite {numberInScan} von {scanPageCount}"
 msgstr "Scanseite {numberInScan} von {scanPageCount}"
 
 #. Above a diary scan: which scan page (image or PDF page) of the scan is shown, and after the dot how the page is called in the notebook (“S.” = “Seite”, e.g. “S. 2–3”)
+#. Which scan page (page of a PDF scan) is meant, beside or in the strip of small pictures below the page shown large, and after the dot how the page is called in the notebook (“S.” = “Seite”, e.g. “S. 2–3”)
 #: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageToolbar.tsx
+#: apps/desktop/src/renderer/session/scan/scanPageTexts.ts
 msgid "Scanseite {numberInScan} von {scanPageCount} · S. {diaryPageLabel}"
 msgstr "Scanseite {numberInScan} von {scanPageCount} · S. {diaryPageLabel}"
 
@@ -8965,9 +8966,11 @@ msgid "Scanseite {scanPageNumber} von {scanPageCount} · der Eintrag ist umrahmt
 msgstr "Scanseite {scanPageNumber} von {scanPageCount} · der Eintrag ist umrahmt"
 
 #. Name of the list at the left of the task “Tagebuch”: all scanned pages of the field diary
+#. Name of the strip of small pictures below a page of a PDF scan shown large
 #. Room “Ausgabe”, “Seitdem geändert”: name of a part of the session, in the plural, in front of counts in brackets like “(2 neu, 1 geändert)”
 #: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
 #: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageList.tsx
+#: apps/desktop/src/renderer/session/scan/scanPageTexts.ts
 msgid "Scanseiten"
 msgstr "Scanseiten"
 
@@ -9101,12 +9104,6 @@ msgstr "Seitdem geändert"
 msgid "Seite"
 msgstr "Seite"
 
-#. Beside the strip of small pictures below a PDF page shown large: which of the PDF's pages is shown
-#. Name of a small picture in the strip below a PDF page shown large: shows that page large
-#: apps/desktop/src/renderer/session/scan/PictureStrip.tsx
-msgid "Seite {pictureNumber} von {pictureCount}"
-msgstr "Seite {pictureNumber} von {pictureCount}"
-
 #. Entry in a file's menu in the room “Material”
 #: apps/desktop/src/renderer/rooms/material/FileMenu.tsx
 msgid "Seite als Kontext führen"
@@ -9123,11 +9120,6 @@ msgstr "Seite im Tagebuch"
 #: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingTable.tsx
 msgid "Seite im Tagebuch für Scanseite {scanPageNumber}"
 msgstr "Seite im Tagebuch für Scanseite {scanPageNumber}"
-
-#. Name of the strip of small pictures below a PDF page shown large
-#: apps/desktop/src/renderer/session/scan/PictureStrip.tsx
-msgid "Seiten"
-msgstr "Seiten"
 
 #. Command in the room “Zeitachse” and button in the sidebar of the selected file: closes the sidebar, which unselects the file
 #: apps/desktop/src/renderer/rooms/timeline/commands.ts
@@ -10345,15 +10337,12 @@ msgstr "Vorgaben für die Ausgabe"
 msgid "Vorige Episode"
 msgstr "Vorige Episode"
 
+#. Button below a page of a PDF scan shown large: the scan page before it
 #. Command in the task “Tagebuch” and name of the button ‹ above the scan: shows the scan page before this one
 #: apps/desktop/src/renderer/rooms/timeline/commands.ts
+#: apps/desktop/src/renderer/session/scan/scanPageTexts.ts
 msgid "Vorige Scanseite"
 msgstr "Vorige Scanseite"
-
-#. Button below a PDF page shown large: the page before it
-#: apps/desktop/src/renderer/session/scan/PictureStrip.tsx
-msgid "Vorige Seite"
-msgstr "Vorige Seite"
 
 #. Command in the room “Transkription”: takes the transcript line before the one being edited up for editing
 #: apps/desktop/src/renderer/rooms/transcription/commands.ts

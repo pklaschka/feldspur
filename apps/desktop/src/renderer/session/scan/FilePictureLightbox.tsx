@@ -53,8 +53,8 @@ const PAGING_KEY_HINTS: readonly LightboxKeyHint[] = [
 /**
  * The lightbox with the picture of a file, under the magnifier (“Lupe”, key L). When the file belongs to a diary page
  * with several images, to a photo stack or is a PDF scan with several pages, the strip of small pictures below it
- * leads to each of them, ‹ and › (or the keys ← →) to the one before and after, and “Bild 2 von 3” or “Seite 17 von
- * 40” beside the strip says where one is. It opens on the file itself. Left of the strip stands what the photo shows in
+ * leads to each of them, ‹ and › (or the keys ← →) to the one before and after, and “Bild 2 von 3” or “Scanseite 17
+ * von 40 · S. 12” beside the strip says where one is (the raw page of the scan and, where known, the notebook's). It opens on the file itself. Left of the strip stands what the photo shows in
  * words, if that was written down, the same at every photo of a stack (the description is the stack's); right of it the keys. The footer is as high for a single picture as for a stack, so
  * the picture and the keys stay where they are from file to file. A picture that cannot be shown says so on the stage,
  * with “Erneut laden” and, when its original is missing, why and “Originale suchen…”.
@@ -144,6 +144,7 @@ function PictureFooter(props: {
             pictureNumber={shownPictureIndex + 1}
             pictureCount={largePictures.length}
             arePagesOfOnePDF={props.arePagesOfOnePDF}
+            diaryPageLabel={largePictures[shownPictureIndex]?.scanPage.diaryPageLabel ?? null}
           />
         )}
         <LightboxKeyHints keyHints={hasSeveralPictures ? PAGING_KEY_HINTS : undefined} />
