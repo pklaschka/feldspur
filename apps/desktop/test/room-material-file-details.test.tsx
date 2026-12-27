@@ -13,7 +13,7 @@ import { getFileFormatName } from "../src/renderer/files/index.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { material } from "../src/renderer/rooms/material/store.ts";
-import { click, closeApps, openApp } from "./shell-app.tsx";
+import { click, closeApps, openApp, press, settleAfter } from "./shell-app.tsx";
 
 const ROOM = `/session/${SESSION_ID}/material`;
 
@@ -38,6 +38,23 @@ describe("the ways to the details of a file", () => {
       [...getFileRow("v2").querySelectorAll('[role="menuitem"]')].find((entry) => entry.textContent === "Details…"),
     );
     expect(getOpenDialog().querySelector("h1")!.textContent).toBe("Details zu V-02");
+  });
+
+  it("keep the key F from the room: the chosen file is not shown large over them", async () => {
+    // Given: a chosen video, which F would show large, and its details
+    await openRoom();
+    await click(getFileRow("v2").querySelector("td:nth-of-type(3)"));
+    await openDetails("v2");
+    // When
+    await press({ key: "f", code: "KeyF" });
+    // Then
+    expect([...document.querySelectorAll("dialog[open] h1")].map((heading) => heading.textContent)).toEqual([
+      "Details zu V-02",
+    ]);
+    // When: they are closed, then F applies
+    await settleAfter(() => document.querySelector<HTMLDialogElement>("dialog[open]")!.close());
+    await press({ key: "f", code: "KeyF" });
+    expect(getOpenDialog().querySelector("h1")!.textContent).toContain("C0002.MP4");
   });
 
   it("still chooses the file with a click elsewhere in its row", async () => {

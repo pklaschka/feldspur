@@ -214,17 +214,23 @@ describe("all keys", () => {
   });
 
   it.each`
-    roomId             | rowName                      | rowKeys
-    ${"timeline"}      | ${"Abspielen oder anhalten"} | ${[["Leertaste"], ["F4"]]}
-    ${"timeline"}      | ${"5 s zurück"}              | ${[["F8"], ["F3"]]}
-    ${"timeline"}      | ${"5 s vor"}                 | ${[["F9"], ["F5"]]}
-    ${"transcription"} | ${"Abspielen, Anhalten"}     | ${[["F4"]]}
-    ${"transcription"} | ${"Zeile fertig"}            | ${[["Esc"]]}
-    ${"transcription"} | ${"5 s zurück"}              | ${[["F8"], ["F3"]]}
-    ${"transcription"} | ${"5 s vor"}                 | ${[["F9"], ["F5"]]}
-    ${"preview"}       | ${"Abspielen oder anhalten"} | ${[["Leertaste"], ["F4"]]}
-    ${"preview"}       | ${"5 Sekunden zurück"}       | ${[["←"], ["F8"], ["F3"]]}
-    ${"preview"}       | ${"5 Sekunden vor"}          | ${[["→"], ["F9"], ["F5"]]}
+    roomId             | rowName                                                 | rowKeys
+    ${"timeline"}      | ${"Abspielen oder anhalten"}                            | ${[["Leertaste"], ["F4"]]}
+    ${"timeline"}      | ${"5 s zurück"}                                         | ${[["F8"], ["F3"]]}
+    ${"timeline"}      | ${"5 s vor"}                                            | ${[["F9"], ["F5"]]}
+    ${"timeline"}      | ${"Ausgewählte Datei groß ansehen (Foto, Scan, Video)"} | ${[["F"]]}
+    ${"material"}      | ${"Gewählte Datei groß ansehen"}                        | ${[["F"]]}
+    ${"material"}      | ${"Großes Video abspielen, anhalten"}                   | ${[["F4"]]}
+    ${"material"}      | ${"Großes Video 5 s zurück"}                            | ${[["F8"], ["F3"]]}
+    ${"material"}      | ${"Großes Video 5 s vor"}                               | ${[["F9"], ["F5"]]}
+    ${"transcription"} | ${"Foto, Scan oder Kontextbild groß ansehen"}           | ${[["F"]]}
+    ${"transcription"} | ${"Abspielen, Anhalten"}                                | ${[["F4"]]}
+    ${"transcription"} | ${"Zeile fertig"}                                       | ${[["Esc"]]}
+    ${"transcription"} | ${"5 s zurück"}                                         | ${[["F8"], ["F3"]]}
+    ${"transcription"} | ${"5 s vor"}                                            | ${[["F9"], ["F5"]]}
+    ${"preview"}       | ${"Abspielen oder anhalten"}                            | ${[["Leertaste"], ["F4"]]}
+    ${"preview"}       | ${"5 Sekunden zurück"}                                  | ${[["←"], ["F8"], ["F3"]]}
+    ${"preview"}       | ${"5 Sekunden vor"}                                     | ${[["→"], ["F9"], ["F5"]]}
   `("names $rowKeys for “$rowName” in the room $roomId", async ({ roomId, rowName, rowKeys }) => {
     await openApp(`/session/s1/${roomId}`, PROJECT);
     await press({ key: "F1", code: "F1" });

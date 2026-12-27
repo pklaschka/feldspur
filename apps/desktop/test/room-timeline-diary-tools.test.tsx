@@ -352,6 +352,27 @@ describe("task “Tagebuch”: around the scan", () => {
     expect(getButton("Lupe")!.getAttribute("aria-pressed")).toBe("false");
   });
 
+  it("leaves Esc to a file shown large over it: that one closes, the magnifier on the page stays", async () => {
+    // Given: the magnifier is on, and F shows the file of the sidebar large
+    await openDiaryTask(`${SCAN_SPREAD}&source=${PDF_SCAN_ID}`);
+    await press({ key: "l", code: "KeyL" });
+    await press({ key: "f", code: "KeyF" });
+    const lightbox = document.querySelector<HTMLDialogElement>("dialog[open]")!;
+    const escapeKeydown = new KeyboardEvent("keydown", {
+      key: "Escape",
+      code: "Escape",
+      bubbles: true,
+      cancelable: true,
+    });
+
+    // When
+    await fire(lightbox.querySelector("h1")!, escapeKeydown);
+
+    // Then: the key goes on to the browser, which closes the dialog by it
+    expect(escapeKeydown.defaultPrevented).toBe(false);
+    expect(getButton("Lupe")!.getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("says where someone came from typing up, and leads back to the diary entry there", async () => {
     // Given
     const { history } = await openDiaryTask(
