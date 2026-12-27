@@ -77,10 +77,20 @@ export function LargeMaterialVideo({ source, sessionView, onClose, onSearchOrigi
         src={getMediaAddress(source.id)}
         preload="metadata"
         playsInline
-        onLoadedMetadata={(event) => setLoadedDurationMs(event.currentTarget.duration * SECOND_DURATION_MS)}
+        onLoadedMetadata={(event) => setLoadedDurationMs(getDurationMs(event.currentTarget, source))}
         onError={() => setIsUnplayable(true)}
         onClick={videoPlayback.togglePlayback}
       />
     </LargeVideoLightbox>
   );
+}
+
+/**
+ * The length of a loaded video in whole ms: what the file itself reports, or, where it reports none (a stream without
+ * an end), what the project noted when it collected the file.
+ */
+function getDurationMs(videoElement: HTMLVideoElement, source: Pick<SourceView, "durationMs">): number {
+  return Number.isFinite(videoElement.duration)
+    ? Math.round(videoElement.duration * SECOND_DURATION_MS)
+    : (source.durationMs ?? 0);
 }

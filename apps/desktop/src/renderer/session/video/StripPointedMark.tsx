@@ -92,7 +92,8 @@ export function usePointedPoint(playback: LargeVideoPlayback, recordingDurationM
       if (box.width === 0) return;
       const recordingFraction = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
       setPointerPoint({
-        mediaMs: recordingFraction * recordingDurationMs,
+        // In whole ms, as every point in a file is counted.
+        mediaMs: Math.round(recordingFraction * recordingDurationMs),
         strokeReachMs: (STROKE_REACH_PX / box.width) * recordingDurationMs,
       });
     },

@@ -457,7 +457,7 @@ describe("the picture in a file's sidebar", () => {
     await movePointerTo(strokeClientX + 2);
     // Then
     expect(getMarkText()).toBe(
-      `${getPointText(410_000 + (2 / 1000) * recordingDurationMs)}\nB2: Drei Meter. Wegen der Feuerwehrzufahrt, ja.`,
+      `${getPointText(Math.round(410_000 + (2 / 1000) * recordingDurationMs))}\nB2: Drei Meter. Wegen der Feuerwehrzufahrt, ja.`,
     );
 
     // When: ten pixels beside the stroke

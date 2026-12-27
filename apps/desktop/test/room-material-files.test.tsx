@@ -189,6 +189,20 @@ describe("the menu of a file", () => {
     vi.unstubAllGlobals();
   });
 
+  it("takes the length the project noted for a video whose file reports none", async () => {
+    // Given: a file without a length of its own, as a stream has
+    vi.spyOn(HTMLMediaElement.prototype, "duration", "get").mockReturnValue(Number.POSITIVE_INFINITY);
+    await openRoom();
+    await choose("v2", "Groß ansehen");
+    const lightbox = getOpenDialog();
+
+    // When
+    await act(async () => void lightbox.querySelector("video")!.dispatchEvent(new Event("loadedmetadata")));
+    // Then
+    expect(lightbox.textContent).toMatch(/Stelle 0:00 von \d+:\d\d/);
+    vi.restoreAllMocks();
+  });
+
   it("says that a video shown large cannot be played, with “Erneut laden”", async () => {
     // Given
     await openRoom();
