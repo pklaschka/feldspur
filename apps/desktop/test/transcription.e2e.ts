@@ -213,6 +213,27 @@ try {
     await page.keyboard.press("F9");
     const endSeconds = await readPositionSeconds();
     if (Math.abs(endSeconds - startSeconds - 5) > 0.1) throw new Error(`From ${startSeconds} s to ${endSeconds} s`);
+    // When: F9 and F4 in the open menu “Tempo” and in the open choice “Ton hören von”, then nothing moves or plays, and
+    // Esc closes only the list
+    const isListOpen = (isOpen: boolean) =>
+      page.waitForFunction(
+        (expected) => (document.activeElement?.closest("[role='menu'], option") != null) === expected,
+        isOpen,
+      );
+    for (const listControl of [lightbox.getByRole("button", { name: /^Tempo/ }), lightbox.locator("select")]) {
+      await listControl.focus();
+      await page.keyboard.press("Space");
+      await isListOpen(true);
+      await page.keyboard.press("F9");
+      await page.keyboard.press("F4");
+      await isPaused();
+      const listSeconds = await readPositionSeconds();
+      if (Math.abs(listSeconds - endSeconds) > 0.1) throw new Error(`Moved from ${endSeconds} s to ${listSeconds} s`);
+      await page.keyboard.press("Escape");
+      await isListOpen(false);
+      await lightbox.waitFor();
+    }
+    await lightbox.locator("h1").focus();
     // When: Esc while it plays, then it closes and plays on
     await page.keyboard.press("F4");
     await isPlaying();
