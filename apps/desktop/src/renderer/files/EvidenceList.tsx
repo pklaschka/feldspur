@@ -1,13 +1,13 @@
 import { Trans } from "@lingui/react/macro";
-import type { SourceView } from "../../../shared/api.ts";
-import { useErrorToast } from "../../errors/index.ts";
+import type { SourceView } from "../../shared/api.ts";
+import { useErrorToast } from "../errors/index.ts";
 import { EvidenceListItem } from "./EvidenceListItem.tsx";
-import { getEvidenceInListOrder } from "./fileInspector.ts";
+import { getEvidenceInListOrder } from "./placementEvidence.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./EvidenceList.module.css";
 
 /**
- * “Zeitbelege” in the sidebar of a file: everything that names a time for it, the one its place rests on first.
+ * “Zeitbelege” of a file, in the sidebar of the time axis and in the room “Material” (“Details zu …”): everything that names a time for it, the one its place rests on first.
  * Each line has a switch that takes the evidence in or out of the reckoning; the place follows at once, and the
  * step can be undone. A file without evidence says so; a diary page, which has none (its place follows from its
  * entries), says where its place comes from.
@@ -19,11 +19,11 @@ export function EvidenceList({ source, sessionId }: { source: SourceView; sessio
     return (
       <p className={styles.empty}>
         {source.sourceKind === "diary" ? (
-          <Trans comment="Sidebar of a diary page on the time axis, under “Zeitbelege”: a page has no evidence of its own">
+          <Trans comment="Details of a diary page (sidebar on the time axis, dialog in “Material”), under “Zeitbelege”: a page has no evidence of its own">
             Eine Tagebuchseite liegt nach den Uhrzeiten ihrer Einträge.
           </Trans>
         ) : (
-          <Trans comment="Sidebar of a file on the time axis, under “Zeitbelege”: nothing names a time for the file">
+          <Trans comment="Details of a file (sidebar on the time axis, dialog in “Material”), under “Zeitbelege”: nothing names a time for the file">
             Für diese Datei nennt nichts eine Uhrzeit.
           </Trans>
         )}

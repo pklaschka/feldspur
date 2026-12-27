@@ -11,3 +11,17 @@ export const DEVICE_MENU_SELECTOR = 'main section:nth-of-type(3) header button[a
 export function getDeviceEntrySelector(position: number) {
   return `main section:nth-of-type(3) header [role="menu"] [role="menuitem"]:nth-of-type(${position})`;
 }
+
+/** The menu of a file by its id in the fixture. */
+export function getFileMenuSelector(id: string) {
+  return `main #file-${id} button[aria-haspopup="menu"]`;
+}
+/** An entry of a file's menu by position. */
+export function getFileEntrySelector(id: string, position: number) {
+  return `main #file-${id} [role="menu"] [role="menuitem"]:nth-of-type(${position})`;
+}
+
+/** The short label in a file's row, which opens the file's details. */
+export function getFileDetailsSelector(id: string) {
+  return `main #file-${id} th button`;
+}

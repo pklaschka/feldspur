@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Badge } from "../../../../ui/index.ts";
-import { getEvidenceKindName } from "../../evidenceKindText.ts";
+import { getEvidenceKindName } from "../../../../files/index.ts";
 import type { RowProps } from "./DecisionPointRow.tsx";
 import { DecisionPointSubject } from "./DecisionPointSubject.tsx";
 import { DecisionReason } from "./DecisionReason.tsx";

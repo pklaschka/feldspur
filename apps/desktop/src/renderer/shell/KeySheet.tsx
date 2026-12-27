@@ -161,12 +161,13 @@ function CommandKeyRow({ keySheetRow }: { keySheetRow: KeySheetRow }) {
     <KeyRow
       keys={shownCommands.map((command, commandIndex) => (
         <Fragment key={command.id}>
+          {commandIndex > 0 && " "}
           {isKeySeries && commandIndex > 0 && (
             <span className={styles.keySeriesEllipsis} aria-hidden="true">
               …
             </span>
           )}
-          <CommandKeys command={command} />
+          <CommandKeys command={command} isFollowed={!isKeySeries && commandIndex < shownCommands.length - 1} />
         </Fragment>
       ))}
       label={
@@ -178,10 +179,35 @@ function CommandKeyRow({ keySheetRow }: { keySheetRow: KeySheetRow }) {
   );
 }
 
-/** Every key of one command, as printed on this keyboard. */
-function CommandKeys({ command }: { command: Command }) {
+/**
+ * Every key of one command, as printed on this keyboard, with “oder” between them, so they do not look like keys to
+ * be pressed together. “oder” stays with the key after it when the keys take two lines.
+ *
+ * @param props.isFollowed Whether the keys of another command follow in the row: a comma then sets them apart, as in
+ *   the words of the row (“Rückgängig, Wiederholen”).
+ */
+function CommandKeys({ command, isFollowed }: { command: Command; isFollowed: boolean }) {
   const keyLabels = useKeyLabels(command);
-  return keyLabels.map((keyParts) => <Kbd key={keyParts.join(" ")} keys={keyParts} />);
+  return (
+    <span className={styles.commandKeys}>
+      {keyLabels.map((keyParts, keyIndex) => (
+        <Fragment key={keyParts.join(" ")}>
+          {/* The spaces do not show between flex items; they part the words for screen readers and when copied. */}
+          {keyIndex > 0 && " "}
+          {/* plain: only holds “oder”, the key and the comma together on a line; the keys are `<kbd>` */}
+          <span className={styles.alternativeKey}>
+            {keyIndex > 0 && (
+              <>
+                <Trans comment="Sheet “Alle Tasten”, between two keys that do the same: “F8 oder F3”">oder</Trans>{" "}
+              </>
+            )}
+            <Kbd keys={keyParts} />
+            {isFollowed && keyIndex === keyLabels.length - 1 && ","}
+          </span>
+        </Fragment>
+      ))}
+    </span>
+  );
 }
 
 /** One row of the sheet: keys (or words in their place), then what they do. */

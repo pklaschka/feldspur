@@ -8,8 +8,9 @@ Sie dient dreimal:
 
 - **Entwickeln ohne echtes Projekt.** `vp dev` in `apps/desktop`, dann `http://localhost:5173/gallery.html`.
 - **Prüfen.** `vp run gallery` baut die Galerie, öffnet jeden Zustand in Electron (dieselbe Chromium-Fassung wie
-  die App), hell und dunkel, deutsch und englisch, und lässt axe darüber laufen (WCAG 2.2 A und AA). Dazu misst er zwei Dinge
-  am Layout (`findLayoutProblems`): den freien Platz für den Rollbalken und den Einzug in Menüs ohne Zeichen. Ein Befund
+  die App), hell und dunkel, deutsch und englisch, und lässt axe darüber laufen (WCAG 2.2 A und AA). Dazu misst er drei Dinge
+  am Layout (`findLayoutProblems`): den freien Platz für den Rollbalken, den Einzug in Menüs ohne Zeichen und ob
+  in einer Tabellenzelle ein einzelnes Zeichen auf der letzten Zeile steht. Ein Befund
   bricht den Lauf; die CI führt ihn aus. Mit `FELDSPUR_GALLERY_SHOTS=<Ordner>` legt der Lauf von jedem Zustand ein
   Bild ab, als Bildvergleich gegen den Entwurf. Der Lauf prüft in bis zu vier Fenstern nebeneinander (eins je Kern,
   `FELDSPUR_GALLERY_WINDOWS=<Zahl>` stellt es ein). `FELDSPUR_GALLERY_ONLY=material-,project-` prüft nur die

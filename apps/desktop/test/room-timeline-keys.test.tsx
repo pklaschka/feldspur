@@ -172,6 +172,38 @@ describe("keys for the playhead", () => {
     expect(playback.get().positionPlainDateTimeMs).toBe(getSessionPlainDateTimeMs(11, 3));
   });
 
+  it.each`
+    typedDigits
+    ${null}
+    ${"1103"}
+  `(
+    "Esc leaves the field for the time and drops what was not confirmed (typed: $typedDigits), and the keys apply at once",
+    async ({ typedDigits }) => {
+      // Given: the sidebar of a file is open, and G led into the field
+      standInForPlayersAndWebAudio();
+      const { history } = await openApp(`${ROOM}?source=a1`, PROJECT, { getSession: async () => SESSION_VIEW });
+      await settleAfter(() => playback.seek(getSessionPlainDateTimeMs(11, 0, 30)));
+      await press({ key: "g", code: "KeyG" });
+      if (typedDigits) await type(getTimeField(), typedDigits);
+
+      // When
+      await pressInTimeField({ key: "Escape" });
+
+      // Then: the time of the playhead stands there again, the focus lies beside it, and the sidebar is still open
+      expect(getTimeField().value).toBe("11:00:30");
+      expect(playback.get().positionPlainDateTimeMs).toBe(getSessionPlainDateTimeMs(11, 0, 30));
+      expect(document.activeElement!.textContent).toMatch(/^Abspielen/);
+      expect(history.location.search).toContain("source=a1");
+
+      // When, Then: arrow, function key and Space work from there
+      await pressOnFocus({ key: "ArrowRight", code: "ArrowRight" });
+      await pressOnFocus({ key: "F9", code: "F9" });
+      expect(playback.get().positionPlainDateTimeMs).toBe(getSessionPlainDateTimeMs(11, 0, 36));
+      await pressOnFocus({ key: " ", code: "Space" });
+      expect(playback.get().playing).toBe(true);
+    },
+  );
+
   it("G works from the zoom's slider, but stays with another text field", async () => {
     // Given
     await openApp(ROOM, PROJECT, { getSession: async () => SESSION_VIEW });
@@ -289,6 +321,10 @@ async function pressInTimeField(init: KeyboardEventInit) {
   const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init });
   await fire(getTimeField(), event);
   return event;
+}
+
+function pressOnFocus(init: KeyboardEventInit) {
+  return fire(document.activeElement!, new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }));
 }
 
 function getTimeField() {

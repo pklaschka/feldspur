@@ -9,7 +9,7 @@
 
     position: absolute;
     inset-block: 0;
-    inset-inline-start: var(--axis-fraction);
+    inset-inline-start: --axis-place(var(--axis-fraction));
     z-index: 1;
     inline-size: var(--playhead-width);
     background-color: var(--accent);

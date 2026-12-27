@@ -5,6 +5,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useEffectEvent, useState } from "react";
 import type { DiaryEntryView } from "../../../../shared/api.ts";
+import { isEscapeTaken } from "../../../commands/index.ts";
 import { announce } from "../../../ui/index.ts";
 import type { DiaryPlace } from "./scanPages.ts";
 
@@ -18,15 +19,14 @@ export interface ExtraFrame {
   stopExtraFrame: () => void;
 }
 
-/** Whatever lies on top of the page and takes Esc for itself (as in `commands/useEscapeCommand.ts`). */
-const OPEN_OVERLAY_SELECTOR = 'dialog[open], :popover-open:not([popover="manual"])';
 /** Fields keep Esc for themselves: there it puts back what was saved. */
 const TEXT_FIELD_SELECTOR = "input, textarea, select, [contenteditable]";
 
 /**
  * Holds which entry gets the next frame drawn on the scan page shown. It holds only for the scan page where it was
  * switched on and while the entry still has a frame there: paging on, deleting the entry or undoing its frame ends it
- * by itself. Esc ends it, unless something lies on top or a field has the focus.
+ * by itself. Esc ends it, unless something lies on top, the magnifier is on (Esc ends that first) or a field
+ * has the focus.
  *
  * Esc is not a command here: in the room “Zeitachse” Esc already is `closeFileInspector`, and one key may serve only
  * one command of a scope (`defineCommands`). Like a drag on the axis (`useEdgeMove`), this is a short state of the
@@ -48,7 +48,7 @@ export function useExtraFrame(place: DiaryPlace, diaryEntries: readonly DiaryEnt
   const stopExtraFrame = () => setExtraFrameRequest(null);
   // Stops drawing the further frame on Esc, unless something open or a text field takes the key.
   const onEscape = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key !== "Escape" || document.querySelector(OPEN_OVERLAY_SELECTOR)) return;
+    if (event.key !== "Escape" || isEscapeTaken()) return;
     if (event.target instanceof Element && event.target.closest(TEXT_FIELD_SELECTOR)) return;
     // Only this: the sidebar of a file, which also hears Esc, stays open.
     event.stopPropagation();

@@ -1,5 +1,5 @@
 /*
- * “Lage” in the sidebar of a file (`FilePlacement.tsx`): the times with the badge, below them the reason.
+ * Where a file lies (`FilePlacement.tsx`): the times with the badge, below them the reason.
  */
 @layer app {
   .filePlacement {

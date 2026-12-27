@@ -2,7 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { SourceView } from "../../../../shared/api.ts";
 import { formatDateTime, formatDurationWithUnit } from "../../../i18n/index.ts";
 import { NoValue, Note } from "../../../ui/index.ts";
-import { getEvidenceKindName } from "../evidenceKindText.ts";
+import { getEvidenceKindName } from "../../../files/index.ts";
 import { toPlainTimeStringWithSeconds } from "./decisionPointText.ts";
 import styles from "./StaleDecisionNote.module.css";
 

@@ -132,7 +132,7 @@ function AnchorRefinementFlowHeader(props: { anchorRefinement: AnchorRefinement;
  * A move by hand keeps the waveform inside its recording; a match that comes back after the waveform was moved by hand
  * in the meantime is dropped, as it was looked for elsewhere.
  *
- * @returns `refinementOffsetMs`: the move, in whole ms; `automaticAlignment`: what was last found, forgotten with the
+ * @returns `refinementOffsetMs`: the move, in ms and fractions of them; `automaticAlignment`: what was last found, forgotten with the
  *   next move by hand; `moveWaveform`: a move by hand; `alignMutation`, `alignAutomatically`: “Automatisch ausrichten”,
  *   which does nothing while it is already looking.
  */
@@ -145,7 +145,8 @@ function useRefinementOffset(
   const { referencePoint, deviceClockPoint } = anchorRefinement;
   const [refinementOffsetMs, setRefinementOffsetMs] = useState(0);
   const [automaticAlignment, setAutomaticAlignment] = useState<AutomaticAlignmentResult>(null);
-  const refinedDeviceClockMediaMs = getRefinedDeviceClockMediaMs(anchorRefinement, refinementOffsetMs);
+  // Whole ms, as the main process compares the recordings on a grid of them.
+  const refinedDeviceClockMediaMs = Math.round(getRefinedDeviceClockMediaMs(anchorRefinement, refinementOffsetMs));
   const moveWaveform = (nextRefinementOffsetMs: number) => {
     const clampedRefinementOffsetMs = clampRefinementOffsetMs(anchorRefinement, nextRefinementOffsetMs);
     if (clampedRefinementOffsetMs === refinementOffsetMs) return;

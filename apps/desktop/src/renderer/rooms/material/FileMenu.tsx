@@ -27,7 +27,7 @@ interface FileMenuItemsProps {
 }
 
 /**
- * The button “⋯” at the end of a file's row with its menu: show its picture large, enter a time of day by hand, put
+ * The button “⋯” at the end of a file's row with its menu: show its picture large, see its details, enter a time of day by hand, put
  * the file under another device, join an image to a page or detach it, treat an image as diary page or photo, mark a
  * recording as the continuation of another, keep the file as context or bring it back, choose the file of an original
  * that is not at its place, and take it out of the session. Which entries appear depends on the kind of file. Entries
@@ -68,6 +68,7 @@ export function FileMenu(props: { source: SourceView; sessionView: SessionView; 
       {acceptsTimeEvidence(source) && (
         <MenuItem onSelect={() => itemsProps.onOpenDialog("timeEntryDialog")}>{t`Uhrzeit eintragen…`}</MenuItem>
       )}
+      <MenuItem onSelect={() => itemsProps.onOpenDialog("fileDetailsDialog")}>{t`Details…`}</MenuItem>
       {!source.mainImageId && (
         <MenuItem onSelect={() => itemsProps.onOpenDialog("deviceMoveDialog")}>{t`Anderes Gerät…`}</MenuItem>
       )}

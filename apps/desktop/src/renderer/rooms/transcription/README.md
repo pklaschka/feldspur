@@ -21,6 +21,11 @@ gesuchten Worte sind hervorgehoben, wo sie gefunden wurden, und dorthin wird ger
 Notiz), sind sie ein `<mark>` (`SearchedText`); in einem Textfeld (Bildbeschreibung, Tagebuch, Kontext) sind sie
 markiert, und das Feld ist kurz getönt (`useSearchedTextSelection`). Beides bleibt, bis man die nächste
 Taste drückt oder irgendwo hinklickt (`useSearchMarkEnd`), statt nach einer Zeit zu verblassen, die man verpassen kann.
+Ein Tagebucheintrag hat zwei Texte, und die Suche findet Worte in beiden. Steht der Treffer in der Form, die gerade nicht
+gewählt ist (auch bei „Nur Scan“), sagt das ein Hinweis über dem Textfeld und zeigt die Stelle; sein Knopf („Volltext
+wählen“) wählt die Form und markiert das Wort (`SearchHitInOtherFormNote`, `useSearchHitInOtherForm`). Von selbst wechselt
+das Blatt die Form nicht, denn sie bestimmt, was im Einsatztranskript steht. Der Hinweis bleibt, bis man tippt oder eine
+Form wählt.
 
 ## Aufbau
 
@@ -93,7 +98,7 @@ einer Lücke springen ← und → der Tagesleiste zur nächsten Aufnahme in der 
 | `DiaryTranscriptionSheet.tsx`, `SheetBar.tsx`, `DiaryTranscriptionBar.tsx`                                                                | das Blatt eines Eintrags: links der Scan, rechts der Text; darüber, welcher Eintrag offen ist, und „Ganze Scanseite zeigen“                        |
 | `scan/`                                                                                                                                   | linke Hälfte: der Ausschnitt des Rahmens (`DiaryEntryFrameCrop.tsx`) oder die ganze Scanseite (`WholeScanPage.tsx`), Bildunterschrift, Großansicht |
 | `DiaryEntryTileStrip.tsx`, `diaryEntryTiles.ts`                                                                                           | je Eintrag des Scans eine Kachel, gefüllt nach Volltext, Kurzform, Nur Scan; ein Klick speichert und öffnet; die Legende zählt zugleich            |
-| `DiaryEntryTextFields.tsx`, `DiaryEntryModeChoice.tsx`                                                                                    | rechte Hälfte: Titel eines Kontexts, „Wie viel tippst du ab?“, Text                                                                                |
+| `DiaryEntryTextFields.tsx`, `DiaryEntryModeChoice.tsx`                                                                                    | rechte Hälfte: Titel eines Kontexts, „Wie viel tippst du ab?“, Hinweis auf einen Treffer in der anderen Form (`SearchHitInOtherFormNote`), Text    |
 | `DiaryEntryRefs.tsx`, `useDiaryEntryRefChanges.ts`, `ReferenceLine.tsx`, `SubjectLink.tsx`                                                | „Verweist auf“ mit Menü, „Erwähnt in“; Links zu anderen Gegenständen                                                                               |
 | `DiaryTranscriptionFooter.tsx`, `DiaryTranscriptionTally.tsx`, `diaryTranscriptionTally.ts`                                               | „Danach:“, „Das Tagebuch ist abgetippt.“ mit Zählung, Weg zur Zeitachse                                                                            |
 | `DiaryTranscriptionStepButtons.tsx`, `useDiaryTranscriptionSteps.ts`, `diaryTranscriptionOrder.ts`                                        | „Voriger“ und „Nächster Eintrag“, „Fertig“; die Reihenfolge als reine Rechnung                                                                     |

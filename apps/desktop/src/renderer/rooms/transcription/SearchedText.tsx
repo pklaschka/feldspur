@@ -30,8 +30,7 @@ export function useIsPlaceHighlighted(place: TranscriptionHighlight): boolean {
 }
 
 /**
- * Selects the first place in a field where the searched words stand, brings it into view and focuses the field. Call
- * it after whatever else puts the text cursor into the field as it opens.
+ * Does `selectSearchedText` to a field when a search hit is opened that lies in it. Call it after whatever else puts the text cursor into the field as it opens.
  *
  * @param searchedText What was searched for (`useSearchedText`); `null` leaves the field as it is.
  */
@@ -41,14 +40,20 @@ export function useSearchedTextSelection(
 ): void {
   // Syncs the selection of the field (the page, outside React) with the search hit that was opened.
   useEffect(() => {
-    const field = fieldRef.current;
-    if (!field || searchedText === null) return;
-    const foundRange = findFirstHighlightedRange(field.value, searchedText);
-    if (!foundRange) return;
-    field.setSelectionRange(foundRange.startIndex, foundRange.endIndex);
-    field.focus({ preventScroll: true });
-    scrollToFieldSelection(field);
+    if (fieldRef.current && searchedText !== null) selectSearchedText(fieldRef.current, searchedText);
   }, [fieldRef, searchedText]);
+}
+
+/**
+ * Selects the first place in a field where the searched words stand, brings it into view and focuses the field. A field
+ * without them stays as it is.
+ */
+export function selectSearchedText(field: HTMLInputElement | HTMLTextAreaElement, searchedText: string): void {
+  const foundRange = findFirstHighlightedRange(field.value, searchedText);
+  if (!foundRange) return;
+  field.setSelectionRange(foundRange.startIndex, foundRange.endIndex);
+  field.focus({ preventScroll: true });
+  scrollToFieldSelection(field);
 }
 
 /** One text per place, to compare two of them. */

@@ -1,0 +1,29 @@
+/* How the original of a file stands (`OriginalState.tsx`), in a cell of the files' table and in the file's details. */
+@layer app {
+  /* A block of its own: as an inline box it would sit on the text's baseline and make its row taller than the rest. */
+  .originalState {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--ink-2);
+
+    & > svg {
+      color: var(--good);
+    }
+  }
+
+  /* A badge and, beside it, the way to choose the file. In a narrow table only the badge stays; the file's menu has the
+     same entry. */
+  .relinkableState {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    white-space: nowrap;
+
+    @container device-card (inline-size < 64rem) {
+      & > button {
+        display: none;
+      }
+    }
+  }
+}

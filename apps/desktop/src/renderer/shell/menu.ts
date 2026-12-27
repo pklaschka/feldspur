@@ -254,6 +254,7 @@ function getViewEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEn
     toCommandEntry(TIMELINE_COMMANDS.resetScanPageZoom),
     toCommandEntry(TIMELINE_COMMANDS.rotateScanPage),
     toCommandEntry(TIMELINE_COMMANDS.toggleScanPageMagnifier),
+    toCommandEntry(TIMELINE_COMMANDS.leaveScanPageMagnifier),
     SEPARATOR,
     toCommandEntry(TIMELINE_COMMANDS.togglePlayback),
     toCommandEntry(TIMELINE_COMMANDS.skipBack),

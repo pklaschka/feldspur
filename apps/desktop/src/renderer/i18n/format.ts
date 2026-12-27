@@ -81,6 +81,17 @@ export function formatDay(plainDateString: string, locale: string): string {
 }
 
 /**
+ * The month of a calendar day for a narrow place: “Sept.”, with its year “Sept. 2026”.
+ *
+ * @param locale UI language (`i18n.locale`).
+ */
+export function formatMonth(plainDate: Temporal.PlainDate, locale: string, { hasYear }: { hasYear: boolean }): string {
+  const monthAndYear = plainDate.toLocaleString(toIntlLocale(locale), { month: "short", year: "numeric" });
+  // Taken from the text with the year: German writes “Juli” there, but “Jul” for a month asked for alone.
+  return hasYear ? monthAndYear : monthAndYear.replace(` ${plainDate.year}`, "");
+}
+
+/**
  * A moment for display, in the computer's own time: “29.11.2026, 18:40” in German.
  *
  * @param iso ISO text. With a zone (“…Z”) it is an instant and shown in local time; without one it already is local.

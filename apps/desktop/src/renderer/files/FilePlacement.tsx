@@ -2,18 +2,18 @@ import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
-import type { SourceView } from "../../../shared/api.ts";
-import { formatUncertainty } from "../../i18n/index.ts";
-import { Badge } from "../../ui/index.ts";
-import { findBasisFile } from "./fileInspector.ts";
+import type { SourceView } from "../../shared/api.ts";
+import { formatUncertainty } from "../i18n/index.ts";
+import { Badge } from "../ui/index.ts";
+import { findBasisFile } from "./placementEvidence.ts";
 import styles from "./FilePlacement.module.css";
 
 /**
- * Why a file lies where it lies, one sentence per kind of what its place rests on. `other` is the short label of the
- * file it hangs on (“follows”, “part”); the other kinds do not use it.
+ * Why a file lies where it lies, one sentence per kind of what its place rests on. `linkedFileLabel` is the short label
+ * of the file it hangs on (`follows`, `mainImage`); the other kinds do not use it.
  */
 const PLACEMENT_REASON_TEXT = {
-  // lingui-set comment="Sidebar of a file on the time axis, below its time: why the file lies there"
+  // lingui-set comment="Details of a file (sidebar on the time axis, dialog in “Material”), below its time: why the file lies there"
   metadata: () => msg`Die Uhrzeit steht in den Metadaten der Datei.`,
   filename: () => msg`Die Uhrzeit steht im Dateinamen.`,
   spoken: () => msg`Die Uhrzeit wurde in der Aufnahme angesagt oder gezeigt.`,
@@ -25,13 +25,13 @@ const PLACEMENT_REASON_TEXT = {
   follows: (linkedFileLabel) =>
     msg({
       comment:
-        "Sidebar of a file on the time axis: why the file lies there; {linkedFileLabel}: short label of the recording it continues, like V-01",
+        "Details of a file (sidebar on the time axis, dialog in “Material”): why the file lies there; {linkedFileLabel}: short label of the recording it continues, like V-01",
       message: `Die Aufnahme schließt an ${linkedFileLabel} an und übernimmt deren Uhrzeit.`,
     }),
   mainImage: (linkedFileLabel) =>
     msg({
       comment:
-        "Sidebar of a file on the time axis: why the file lies there; {linkedFileLabel}: short label of the image of the same page, or of the photo that shows the same",
+        "Details of a file (sidebar on the time axis, dialog in “Material”): why the file lies there; {linkedFileLabel}: short label of the image of the same page, or of the photo that shows the same",
       message: `Das Bild zeigt dasselbe wie ${linkedFileLabel} und liegt mit ihm.`,
     }),
 } as const satisfies Record<
@@ -40,7 +40,7 @@ const PLACEMENT_REASON_TEXT = {
 >;
 
 /**
- * “Lage” in the sidebar of a file: from when to when it lies on the time axis (a photo: when), how sure that is
+ * Where a file lies, in the sidebar of the time axis and in the room “Material” (“Details zu …”): from when to when it lies on the time axis (a photo: when), how sure that is
  * with its ± uncertainty (as the main process rates the place, `SourceView.placementStatus`), and in one sentence why it lies
  * there. A file without a time says so; a context file says that it belongs to the whole day instead.
  *
@@ -51,7 +51,7 @@ export function FilePlacement({ source, sources }: { source: SourceView; sources
   if (source.placementStatus === "context") {
     return (
       <p className={styles.reason}>
-        <Trans comment="Sidebar of a file on the time axis, under “Lage”: the file is context (= „Kontext“), kept without a time on purpose">
+        <Trans comment="Details of a file (sidebar on the time axis, dialog in “Material”), under “Lage”: the file is context (= „Kontext“), kept without a time on purpose">
           Kontext: Die Datei gilt für den ganzen Tag und steht ohne Uhrzeit vor der Zeitachse.
         </Trans>
       </p>
@@ -60,7 +60,7 @@ export function FilePlacement({ source, sources }: { source: SourceView; sources
   if (source.startPlainDateTimeMs === null) {
     return (
       <p className={styles.reason}>
-        <Trans comment="Sidebar of a file on the time axis, under “Lage”: the file has no time yet">
+        <Trans comment="Details of a file (sidebar on the time axis, dialog in “Material”), under “Lage”: the file has no time yet">
           Noch ohne Uhrzeit. Die Datei liegt deshalb nicht auf der Zeitachse.
         </Trans>
       </p>
@@ -98,9 +98,9 @@ function CertaintyBadge({ isCertain, uncertainty }: { isCertain: boolean; uncert
     return (
       <Badge tone="good">
         {uncertainty === null ? (
-          <Trans comment="Badge in the sidebar of a file on the time axis: its place is certain">sicher</Trans>
+          <Trans comment="Badge in the details of a file: its place is certain">sicher</Trans>
         ) : (
-          <Trans comment="Badge in the sidebar of a file on the time axis: its place is certain; {uncertainty}: like “1 s”">
+          <Trans comment="Badge in the details of a file: its place is certain; {uncertainty}: like “1 s”">
             sicher · ± {uncertainty}
           </Trans>
         )}
@@ -110,11 +110,9 @@ function CertaintyBadge({ isCertain, uncertainty }: { isCertain: boolean; uncert
   return (
     <Badge tone="warn">
       {uncertainty === null ? (
-        <Trans comment="Badge in the sidebar of a file on the time axis: Feldspur only assumes its place">
-          Lage unsicher
-        </Trans>
+        <Trans comment="Badge in the details of a file: Feldspur only assumes its place">Lage unsicher</Trans>
       ) : (
-        <Trans comment="Badge in the sidebar of a file on the time axis: Feldspur only assumes its place; {uncertainty}: like “5 Min.”">
+        <Trans comment="Badge in the details of a file: Feldspur only assumes its place; {uncertainty}: like “5 Min.”">
           Lage unsicher · ± {uncertainty}
         </Trans>
       )}

@@ -64,6 +64,8 @@
    */
   .episodes {
     position: relative;
+    /* Of a long axis only a part is laid out; what lies outside it must not widen it. */
+    overflow-x: clip;
     flex: none;
     block-size: var(--row-height);
   }
@@ -75,8 +77,8 @@
 
     position: absolute;
     inset-block: var(--space-2);
-    inset-inline-start: var(--start-axis-fraction);
-    inline-size: var(--length-axis-fraction);
+    inset-inline-start: --axis-place(var(--start-axis-fraction));
+    inline-size: --axis-stretch(var(--start-axis-fraction), var(--length-axis-fraction));
     border-radius: var(--radius-row);
     background-color: var(--sunken);
   }
@@ -86,7 +88,7 @@
 
     position: absolute;
     inset-block: var(--space-2);
-    inset-inline-start: var(--axis-fraction);
+    inset-inline-start: --axis-place(var(--axis-fraction));
     inline-size: var(--loud-mark-width);
     border-radius: var(--hairline);
     background-color: var(--warn);

@@ -1,6 +1,7 @@
 /*
- * The time axis (`Timeline.tsx`): a sheet whose content scrolls sideways. `--axis-width` is the zoom; the controller
- * (`timelineViewport.ts`) writes it to the scrolling element, and everything on the tracks is placed in fractions of it.
+ * The time axis (`Timeline.tsx`): a sheet whose content scrolls sideways. `--laid-out-width` is the zoom; the controller
+ * (`timelineViewport.ts`) writes it to the scrolling element, and everything on the tracks is placed in fractions of the
+ * axis (`--axis-place()`).
  */
 @layer app {
   .timeline {
@@ -11,19 +12,20 @@
   }
 
   /*
-   * Two columns for everything on the sheet: the headers, then the axis in the width of the zoom. The element that
-   * scrolls is itself the grid, so that `--axis-width` is read in one place only (see `@property` below).
+   * Two columns for everything on the sheet: the headers, then the axis, or the part of it that is laid out,
+   * in the width of the zoom. The element that
+   * scrolls is itself the grid, so that `--laid-out-width` is read in one place only (see `@property` below).
    */
   .scroller {
     /* The column “Gerät und Uhr” with the headers of the tracks, in front of the track lanes. */
     --header-width: calc(58 * var(--grid));
     /* Until the controller has measured: the track lanes fill what the headers leave. */
-    --axis-width: 1fr;
+    --laid-out-width: 1fr;
 
     display: grid;
     /* Ruler, episode track (empty without episodes), tracks. */
     grid-template-rows: auto auto auto;
-    grid-template-columns: var(--header-width) var(--axis-width);
+    grid-template-columns: var(--header-width) var(--laid-out-width);
     /*
      * Scrolls sideways without a scrollbar of its own, as in the design: the frame on the minimap above is the
      * scrollbar (`MinimapFrame`, also by keyboard). Shift and the wheel, a trackpad, the middle mouse button and the
@@ -61,11 +63,19 @@
     inset-inline-start: 0;
     z-index: 2;
     align-items: center;
+    justify-content: space-between;
     border-inline-end: var(--hairline) solid var(--line);
     padding-inline: var(--space-3);
     background-color: var(--panel);
+  }
+
+  .rulerHeading {
     font-size: inherit;
     font-weight: var(--weight-normal);
+  }
+
+  .firstDayInSight {
+    white-space: nowrap;
   }
 
   .timesInSight {
@@ -84,7 +94,7 @@
 
     position: absolute;
     inset-block: 0;
-    inset-inline-start: var(--axis-fraction);
+    inset-inline-start: --axis-place(var(--axis-fraction));
     align-content: center;
     padding-inline-start: var(--space-1);
     font-variant-numeric: tabular-nums;
@@ -93,6 +103,7 @@
   /* The lines of the times, drawn once over all tracks and below what lies on them: the whole second column. */
   .gridLines {
     position: relative;
+    overflow-x: clip;
     grid-row: 1 / -1;
     grid-column: 2;
     pointer-events: none;
@@ -101,6 +112,8 @@
   /* What lies over the tracks without being part of them (the playhead): the second column again, above the items. */
   .playheadLayer {
     position: relative;
+    /* Of a long axis only a part is laid out; what lies outside it must not widen it. */
+    overflow-x: clip;
     z-index: 1;
     grid-row: 1 / -1;
     grid-column: 2;
@@ -112,7 +125,7 @@
 
     position: absolute;
     inset-block: 0;
-    inset-inline-start: var(--axis-fraction);
+    inset-inline-start: --axis-place(var(--axis-fraction));
     border-inline-start: var(--hairline) solid var(--line);
   }
 
@@ -128,7 +141,7 @@
    * of every item on the tracks anew at each step (measured with 708 files: 38 ms per step, 6 ms without inheriting).
    * So only the element it is set on reads it.
    */
-  @property --axis-width {
+  @property --laid-out-width {
     syntax: "*";
     inherits: false;
   }

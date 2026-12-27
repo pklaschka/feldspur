@@ -13,7 +13,7 @@
  *   FELDSPUR_DESIGN_COMPARE=<folder> …             stores, for every state with `design`, its design screen
  *                                                  (docs/redesign/entwurf) and the state side by side, German, light
  *
- * Beside axe, each view is measured for two things of its layout (`findLayoutProblems`).
+ * Beside axe, each view is measured for three things of its layout (`findLayoutProblems`).
  *
  * What axe does not see (canvas, things only visible after an interaction) is listed in
  * `src/renderer/gallery/README.md`.
@@ -303,8 +303,9 @@ async function check(page: Page, base: string, view: View): Promise<void> {
 
 /**
  * What neither axe nor a test without layout can see: whether the main area keeps room for its scrollbar also while its
- * content is short, so that filtering a list moves nothing sideways, and whether the entries of a menu without any
- * icon start at its edge.
+ * content is short, so that filtering a list moves nothing sideways, whether the entries of a menu without any
+ * icon start at its edge, and whether a single character stands alone on the last line of a table's cell, which a
+ * little more width for its column would spare (“Uferbegehung Tag / 1”).
  *
  * @returns The problems found, one sentence each.
  */
@@ -324,6 +325,23 @@ async function findLayoutProblems(page: Page): Promise<string[]> {
       const insetPx = textRange.getBoundingClientRect().left - firstEntry.getBoundingClientRect().left;
       if (insetPx > maxMenuTextInsetPx)
         problems.push(`the menu has no icon, but its texts start ${Math.round(insetPx)} px in`);
+    }
+    for (const cell of document.querySelectorAll("main table :is(th, td)")) {
+      const texts = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      let lastText = null;
+      for (let text = texts.nextNode(); text; text = texts.nextNode()) if (text.nodeValue?.trim()) lastText = text;
+      const lastTextLength = lastText?.nodeValue?.trimEnd().length ?? 0;
+      if (!lastText || lastTextLength < 3) continue;
+      const getCharacterTopPx = (characterIndex: number) => {
+        const characterRange = document.createRange();
+        characterRange.setStart(lastText, characterIndex);
+        characterRange.setEnd(lastText, characterIndex + 1);
+        return characterRange.getBoundingClientRect().top;
+      };
+      const isLastCharacterAlone =
+        /\s/.test(lastText.nodeValue![lastTextLength - 2]!) &&
+        getCharacterTopPx(lastTextLength - 1) > getCharacterTopPx(lastTextLength - 3);
+      if (isLastCharacterAlone) problems.push(`a single character stands on the last line of “${cell.textContent}”`);
     }
     return problems;
   }, MAX_MENU_TEXT_INSET_PX);

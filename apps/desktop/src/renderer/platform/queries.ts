@@ -7,6 +7,7 @@
  * so only what really changed re-renders.
  */
 import type { MontageMode } from "@feldspur/core/montage";
+import { toMilliseconds } from "@feldspur/core/time";
 import { infiniteQueryOptions, MutationCache, notifyManager, QueryClient, queryOptions } from "@tanstack/react-query";
 import type { ProjectInfo, ProjectOriginals, ResearcherView, SessionView } from "../../shared/api.ts";
 import type { Platform } from "./platform.ts";
@@ -32,6 +33,9 @@ const LOG_PAGE = 50;
  * (`export.ts`).
  */
 const EXPORT_COMPARISON = "exportComparison";
+
+/** How long the peaks of a part that is no longer shown are kept, for coming back to it without decoding again. */
+const UNUSED_PEAKS_KEPT_DURATION_MS = toMilliseconds({ minutes: 5 });
 
 /** One cache per window (and per test). */
 export function createQueryClient(): QueryClient {
@@ -299,6 +303,7 @@ export function getSessionPreviewQuery(platform: Platform, sessionId: string, mo
 
 /**
  * The waveform peaks of a part of a recording, for drawing its waveform. Never stale: a file's sound does not change.
+ * But dropped some minutes after they were last shown: whoever moves through a long recording asks for hundreds.
  *
  * @param fromMediaMs, toMediaMs The part, in ms from the start of the file.
  * @param bucketCount Into how many peaks the part is divided.
@@ -312,6 +317,7 @@ export function getWaveformPeaksQuery(
     queryKey: ["waveformPeaks", sourceId, fromMediaMs, toMediaMs, bucketCount],
     queryFn: () => platform.getWaveformPeaks(sourceId, fromMediaMs, toMediaMs, bucketCount),
     staleTime: Infinity,
+    gcTime: UNUSED_PEAKS_KEPT_DURATION_MS,
   });
 }
 

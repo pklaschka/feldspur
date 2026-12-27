@@ -32,8 +32,8 @@
 
     position: absolute;
     inset-block: var(--item-inset);
-    inset-inline-start: var(--start-axis-fraction);
-    inline-size: var(--length-axis-fraction);
+    inset-inline-start: --axis-place(var(--start-axis-fraction));
+    inline-size: --axis-stretch(var(--start-axis-fraction), var(--length-axis-fraction));
     min-inline-size: calc(2 * var(--hairline));
     /* The label asks how wide the bar is (`.label`). */
     container-type: inline-size;
@@ -109,6 +109,20 @@
     }
   }
 
+  /*
+   * A recording shorter than a pixel, on an axis over months zoomed out, is nothing but its two borders: they are drawn
+   * in the full colour of its kind then, so the thin mark can be found.
+   */
+  .timelineItemButton[data-shape="recording"]::after {
+    @container (inline-size < 1px) {
+      position: absolute;
+      inset: calc(-1 * var(--uncertain-line-width));
+      background-color: var(--kind-color);
+      content: "";
+      pointer-events: none;
+    }
+  }
+
   /* A file at one moment: a diamond whose middle sits on the moment. */
   .timelineItemButton[data-shape="moment"] {
     inset-block: 0;
@@ -170,7 +184,7 @@
 
     position: absolute;
     inset-block-start: var(--space-1);
-    inset-inline-start: var(--start-axis-fraction);
+    inset-inline-start: --axis-place(var(--start-axis-fraction));
     z-index: 2;
     pointer-events: none;
     translate: calc(-1 * var(--sign-overhang-width)) 0;
@@ -201,7 +215,7 @@
 
   @keyframes moveIntoPlace {
     from {
-      inset-inline-start: var(--previous-start-axis-fraction);
+      inset-inline-start: --axis-place(var(--previous-start-axis-fraction));
     }
   }
 }

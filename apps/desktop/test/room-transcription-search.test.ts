@@ -55,6 +55,26 @@ describe("search of the room “Transkription”", () => {
     expect(hits.every((hit) => hit.speaker === "B1")).toBe(true);
   });
 
+  it.each(["short", "full"] as const)(
+    "shows of a diary entry the text the word stands in, also with the other form chosen (%s)",
+    (diaryEntryMode) => {
+      // Given: an entry whose two forms share no word
+      const texts = { shortText: "Regen am Tor", fullText: "Die Händlerin packt ein" };
+      const diaryEntries = TRANSCRIPTION_VIEW.diaryEntries.map((diaryEntry) =>
+        diaryEntry.id === "e1" ? { ...diaryEntry, ...texts, diaryEntryMode } : diaryEntry,
+      );
+      // When
+      const [shortHit, fullHit] = ["regen", "händlerin"].map((searchedText) =>
+        searchTranscription({ ...TRANSCRIPTION_VIEW, diaryEntries }, searchedText).hits.find(
+          (hit) => hit.label === "T-01 · 1",
+        ),
+      );
+      // Then
+      expect(shortHit!.text).toBe(texts.shortText);
+      expect(fullHit!.text).toBe(texts.fullText);
+    },
+  );
+
   it("finds diary entries, context items and notes, those without a time last", () => {
     // Given a typed-up entry, the context item “Zwischenstand” and a note on V-02
     // When each is searched for

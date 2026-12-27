@@ -174,6 +174,7 @@ export function createSourceView(
     // correction.
     deviceClockStartPlainDateTimeMs: timed ? given.startPlainDateTimeMs! - correctionMs : null,
     durationMs: null,
+    pictureSize: given.sourceKind === "video" ? { widthPx: 3840, heightPx: 2160 } : null,
     sizeBytes: 48_000_000,
     sha256: "0".repeat(64),
     originalPath: `/Volumes/Feld/2026-09-14/${given.fileName}`,

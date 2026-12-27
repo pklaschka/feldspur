@@ -1,5 +1,5 @@
 /**
- * The names of the kinds of time evidence, as the sidebar of a file and the task “Zu entscheiden” write them.
+ * The names of the kinds of time evidence, as the details of a file and the task “Zu entscheiden” write them.
  */
 import type { I18n, MessageDescriptor } from "@lingui/core";
 import type { EvidenceKind } from "@feldspur/core";
@@ -7,7 +7,7 @@ import { msg } from "@lingui/core/macro";
 
 /** The kinds of time evidence by their names, one for each kind `packages/core` knows. */
 const EVIDENCE_KIND_TEXT = {
-  // lingui-set comment="Room “Zeitachse”, sidebar of a file and list of decision points: name of a kind of time evidence"
+  // lingui-set comment="Details of a file (sidebar on the time axis, dialog in “Material”) and list of decision points: name of a kind of time evidence"
   metadata: msg`Metadaten`,
   filename: msg`Dateiname`,
   spoken: msg`Angesagte Uhrzeit`,

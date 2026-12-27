@@ -29,7 +29,7 @@ const FILTER_TONE: Partial<Record<FilterId, FilterChipTone>> = {
   originalChanged: "warn",
 };
 
-/** The filters that show one kind of file, each with the kind whose icon and colour its chip carries. */
+/** The filters that show one kind of file, each with the kind whose icon and colours its chip carries. */
 const FILTER_SOURCE_KIND = {
   video: "video",
   audio: "audio",
@@ -44,7 +44,7 @@ type KindFilterId = keyof typeof FILTER_SOURCE_KIND;
 /**
  * The filters above the list of files in the room “Material”, as a row of chips (design: `material`): all files, one
  * kind of file, files without a time of day, and files whose original is not at its place, each with its count
- * (“Fotos 14”). A kind of file carries its icon in its colour, as at the device below; “ohne Uhrzeit” and the filters for
+ * (“Fotos 14”). A kind of file carries its icon and a soft ground in its colour, as at the device below; “ohne Uhrzeit” and the filters for
  * originals are tinted like the badges in the rows they find. Only filters that have a file are offered. Choosing one
  * narrows every device's table; the choice is kept in the room's store until the session switches. The row takes the room the buttons beside it leave and wraps
  * its chips where that is narrow.

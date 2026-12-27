@@ -32,7 +32,7 @@ export function formatDayOfMoment(plainDateTimeMs: number, contentRange: AxisRan
 }
 
 /** Whether a stretch of time begins on one day and ends on another, and both days are known. */
-function isAcrossDays({ startPlainDateTimeMs, endPlainDateTimeMs, isDayOpen }: AxisRange) {
+export function isAcrossDays({ startPlainDateTimeMs, endPlainDateTimeMs, isDayOpen }: AxisRange) {
   return !isDayOpen && toPlainDateString(startPlainDateTimeMs) !== toPlainDateString(endPlainDateTimeMs);
 }
 

@@ -1,0 +1,12 @@
+/* The note above the text about a search hit in the form not chosen (`SearchHitInOtherFormNote.tsx`). */
+@layer app {
+  .searchHitInOtherFormNote {
+    /* Any text may stand in the excerpt, also a word longer than the line. */
+    overflow-wrap: anywhere;
+  }
+
+  /* The words around the hit, with the button below them. */
+  .excerpt {
+    margin-block: 0 var(--space-2);
+  }
+}

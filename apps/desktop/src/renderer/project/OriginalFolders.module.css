@@ -27,6 +27,22 @@
     }
   }
 
+  /*
+   * Room for a session's day and name on two lines. The table gives room by how long the content of a column could get,
+   * and beside a long path that left the name one letter short. The heading holds the width for its column, since the
+   * cells are blocks in a narrow place and would keep it there too.
+   */
+  .sessionColumnHeading {
+    --session-column-width: 13rem;
+
+    min-inline-size: var(--session-column-width);
+  }
+
+  /* Lines of about the same length, so no single letter or number stands alone on the last one. */
+  .folderSessions {
+    text-wrap: balance;
+  }
+
   .fileCount {
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -41,11 +57,13 @@
 
   .sizeOnlyState {
     color: var(--muted);
+    white-space: nowrap;
   }
 
   /* Inline, so the word keeps the row's baseline; the mark sits centred in front of it. */
   .unchangedState {
     color: var(--muted);
+    white-space: nowrap;
 
     & > svg {
       display: inline-block;

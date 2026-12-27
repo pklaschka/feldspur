@@ -99,7 +99,7 @@ function getSearchCandidates(sessionView: SearchedSessionView, searchedWords: re
   return [
     ...getTranscriptLineCandidates(sessionView, labelBySourceId),
     ...getSourceNoteCandidates(sessionView, labelBySourceId),
-    ...getDiaryEntryCandidates(sessionView),
+    ...getDiaryEntryCandidates(sessionView, searchedWords),
     ...getPhotoCandidates(sessionView),
     ...getContextCandidates(sessionView, searchedWords),
   ];
@@ -157,9 +157,12 @@ function getSourceNoteCandidates(
 
 /**
  * The diary entries, found by short form and full text; shown is the text of the form chosen for the entry, the other
- * one where that is empty. A context item with an entry is found as context (with its title), not here a second time.
+ * one where that is empty or alone holds what was searched for. A context item with an entry is found as context (with its title), not here a second time.
  */
-function getDiaryEntryCandidates(sessionView: SearchedSessionView): SearchCandidate[] {
+function getDiaryEntryCandidates(
+  sessionView: SearchedSessionView,
+  searchedWords: readonly string[],
+): SearchCandidate[] {
   return sessionView.diaryEntries
     .filter((diaryEntry) => diaryEntry.diaryEntryKind !== "context")
     .map((diaryEntry) => ({
@@ -169,15 +172,25 @@ function getDiaryEntryCandidates(sessionView: SearchedSessionView): SearchCandid
         plainDateTimeMs: diaryEntry.lookbackRange?.endPlainDateTimeMs ?? null,
         atMediaMs: null,
         speaker: "",
-        text:
-          diaryEntry.diaryEntryMode === "short"
-            ? diaryEntry.shortText || diaryEntry.fullText
-            : diaryEntry.fullText || diaryEntry.shortText,
+        text: getFoundEntryText(diaryEntry, searchedWords),
         subjectSearch: { diaryEntry: diaryEntry.id },
         foundIn: { kind: "diaryEntry", diaryEntryId: diaryEntry.id },
       },
       searchedText: `${diaryEntry.shortText} ${diaryEntry.fullText}`,
     }));
+}
+
+/** The text of an entry to show as a hit: the chosen form, or the other one if only that holds a word searched for. */
+function getFoundEntryText(
+  { diaryEntryMode, shortText, fullText }: SearchedSessionView["diaryEntries"][number],
+  searchedWords: readonly string[],
+): string {
+  const [chosenText, otherText] = diaryEntryMode === "short" ? [shortText, fullText] : [fullText, shortText];
+  const holdsSearchedWord = (text: string) => {
+    const normalizedText = normalizeForComparing(text);
+    return searchedWords.some((searchedWord) => normalizedText.includes(searchedWord));
+  };
+  return holdsSearchedWord(chosenText) || !holdsSearchedWord(otherText) ? chosenText || otherText : otherText;
 }
 
 /** The photo subjects, found by what the description says of them. */

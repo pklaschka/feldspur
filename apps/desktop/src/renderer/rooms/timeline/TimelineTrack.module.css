@@ -98,6 +98,9 @@
 
   .trackLane {
     position: relative;
+    /* Of a long axis only a part is laid out; what lies outside it must not widen it. Up and down nothing is clipped:
+       the line of an anchor leads up out of the lane. */
+    overflow-x: clip;
     /* Its own stacking context: the hit areas of short items (`TimelineItemButton.module.css`) lie in it beneath every
        bar, above the lane's ground. */
     isolation: isolate;

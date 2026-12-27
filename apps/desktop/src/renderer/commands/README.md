@@ -75,7 +75,8 @@ eigenem Bereich und eigener Überschrift (`KeySheetSectionInput`, die Aufgaben d
 ohne Angabe bekommt jeder Befehl seines Bereichs eine eigene Zeile.
 
 Angezeigt wird, was auf der Tastatur der Person steht (`formatKeyLabel`): Namen wie „Strg“ in der Sprache der
-Oberfläche, das Zeichen aus dem Layout des Systems.
+Oberfläche, das Zeichen aus dem Layout des Systems. Zwischen Tasten, die dasselbe tun, steht „oder“ („F8 oder F3“), zwischen den Tasten
+verschiedener Befehle einer Zeile ein Komma, damit sie nicht wie eine Kombination aussehen.
 
 ## Wo Tasten nicht gelten
 
@@ -141,6 +142,9 @@ Tooltip zählt nicht: Ihn hat niemand geöffnet, er steht nach jedem Klick auf �
 ihn und löst den Befehl aus.
 Ein Feld, das Esc selbst als „Abbrechen“ versteht (Abweichung in der Uhrentabelle, „Uhrzeit eintragen“), fängt die
 Taste vorher ab (`stopPropagation`), so dass kein Befehl sie hört.
+Ein Zustand, der über der Seite liegt und den man von überall verlassen will (die Lupe über dem Scan), hängt seinen
+Befehl mit `goesFirst` an: Er bekommt Esc vor allen anderen Befehlen und vor den Feldern, aber nach dem, was oben liegt.
+Wer Esc ohne Befehl hört („Weiteren Rahmen ziehen“), fragt vorher `isEscapeTaken()`.
 
 ## Dateien
 

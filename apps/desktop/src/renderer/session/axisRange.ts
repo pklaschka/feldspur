@@ -19,6 +19,12 @@ export interface AxisRange {
 
 /** Room before the first and after the last file, so nothing sticks to the edge. */
 const RANGE_MARGIN_DURATION_MS = toMilliseconds({ minutes: 2 });
+/**
+ * An axis longer than this gets a share of its length as room instead: drawn as a whole, two minutes of it are less than
+ * a pixel, and what lies at its two ends would be cut off.
+ */
+const LONG_RANGE_DURATION_MS = toMilliseconds({ days: 2 });
+const LONG_RANGE_MARGIN_FRACTION = 0.01;
 /** The axis starts and ends on a multiple of this, so the ruler begins with a round time. */
 const RANGE_STEP_DURATION_MS = toMilliseconds({ minutes: 5 });
 
@@ -73,14 +79,18 @@ export function getContentRange(
 
 /** The stretch of time an axis spans for a content range: with a little room on both sides, rounded to five minutes. */
 export function getAxisRangeAround(contentRange: AxisRange): AxisRange {
+  const contentDurationMs = getAxisDurationMs(contentRange);
+  const marginDurationMs =
+    contentDurationMs > LONG_RANGE_DURATION_MS
+      ? contentDurationMs * LONG_RANGE_MARGIN_FRACTION
+      : RANGE_MARGIN_DURATION_MS;
   return {
     ...contentRange,
     startPlainDateTimeMs:
-      Math.floor((contentRange.startPlainDateTimeMs - RANGE_MARGIN_DURATION_MS) / RANGE_STEP_DURATION_MS) *
+      Math.floor((contentRange.startPlainDateTimeMs - marginDurationMs) / RANGE_STEP_DURATION_MS) *
       RANGE_STEP_DURATION_MS,
     endPlainDateTimeMs:
-      Math.ceil((contentRange.endPlainDateTimeMs + RANGE_MARGIN_DURATION_MS) / RANGE_STEP_DURATION_MS) *
-      RANGE_STEP_DURATION_MS,
+      Math.ceil((contentRange.endPlainDateTimeMs + marginDurationMs) / RANGE_STEP_DURATION_MS) * RANGE_STEP_DURATION_MS,
   };
 }
 

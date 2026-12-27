@@ -136,9 +136,14 @@ const VIEW_WITH_MANY_FILES: SessionView = {
  */
 const LATER_DAY_OFFSETS_DAYS = [1, 180, 730, 1095] as const;
 
-/** A session whose files lie on days far apart, the last one three years after the first (for measuring too). */
+/**
+ * A session whose files lie on days far apart, the last one three years after the first (for measuring too). Without an
+ * anchor: with the whole axis in sight, all of the first day lies at one place, and the mark of an anchor would lie over
+ * the one file Tab reaches, which axe takes for a target too small. That lasts until one zooms in.
+ */
 const VIEW_OVER_YEARS: SessionView = {
   ...SESSION_VIEW,
+  anchors: [],
   sources: [...SESSION_VIEW.sources, ...LATER_DAY_OFFSETS_DAYS.map(createRecordingOnLaterDay)],
 };
 
@@ -271,9 +276,24 @@ export const TIMELINE_STATES: GalleryState[] = [
   {
     id: "timeline-over-years",
     group: "rooms/timeline",
-    title: "Time axis of a session whose files lie on days over three years, zoomed in",
+    title: "Time axis of a session whose files lie on days over three years, as it opens: all of it, with its months",
+    render: showApp(ROOM, { getSession: async () => VIEW_OVER_YEARS }),
+  },
+  {
+    id: "timeline-over-years-days",
+    group: "rooms/timeline",
+    title: "Time axis over three years, zoomed in to its days in the middle",
     render: showAfterSteps(
-      [{ type: "60", into: ZOOM_SLIDER_SELECTOR }],
+      [{ type: "40", into: ZOOM_SLIDER_SELECTOR }],
+      showApp(ROOM, { getSession: async () => VIEW_OVER_YEARS }),
+    ),
+  },
+  {
+    id: "timeline-over-years-closest",
+    group: "rooms/timeline",
+    title: "Time axis over three years at the closest zoom, at its last file",
+    render: showAfterSteps(
+      [{ type: "100", into: ZOOM_SLIDER_SELECTOR }, { focus: `[data-item-id="${getLaterDayId(1095)}"]` }],
       showApp(ROOM, { getSession: async () => VIEW_OVER_YEARS }),
     ),
   },
@@ -284,11 +304,16 @@ function createRecordingOnLaterDay(dayOffsetDays: number): SourceView {
   const recording = SESSION_VIEW.sources.find((source) => source.sourceKind === "audio")!;
   return {
     ...recording,
-    id: `later-day-${dayOffsetDays}`,
+    id: getLaterDayId(dayOffsetDays),
     label: `A-${dayOffsetDays}`,
     startPlainDateTimeMs: addDays(recording.startPlainDateTimeMs!, dayOffsetDays),
     endPlainDateTimeMs: addDays(recording.endPlainDateTimeMs!, dayOffsetDays),
   };
+}
+
+/** The id of the recording that lies this many days after the session's own. */
+function getLaterDayId(dayOffsetDays: number) {
+  return `later-day-${dayOffsetDays}`;
 }
 
 /** The files of one kind for the long day, one after the other from 08:00 on. */

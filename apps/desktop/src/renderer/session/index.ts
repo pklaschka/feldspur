@@ -17,7 +17,7 @@ export {
 export { LightboxFileTitle } from "./LightboxFileTitle.tsx";
 export { Minimap } from "./Minimap.tsx";
 export type { MinimapSeekDirection } from "./SeekableMinimapLine.tsx";
-export { formatMoment } from "./moment.ts";
+export { formatMoment, isAcrossDays } from "./moment.ts";
 export { getMinimapMarks } from "./minimapMarks.ts";
 export { findMediaMsAtPlayhead, getPlainDateTimeMsAtMediaMs } from "./placement.ts";
 export { findUnsyncedDeviceOf, hasOpenConflict, isPlacementUncertain } from "./placementCertainty.ts";

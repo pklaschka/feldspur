@@ -1,6 +1,6 @@
 /**
  * Videos without an audio track in the session view (`apps/desktop/src/main/view.ts`): they do not count as not
- * measured, so the note at the episodes goes away. Checked against the main process without UI or FFmpeg.
+ * measured, so the note at the episodes goes away. Also the size of a video's picture, from the same notes of ffprobe. Checked against the main process without UI or FFmpeg.
  */
 import { createHash } from "node:crypto";
 import { ProjectStore } from "@feldspur/core";
@@ -17,6 +17,19 @@ beforeEach(() => {
   store.updateSession(sessionId, { episodes: true });
 });
 afterEach(() => store.close());
+
+describe("the size of a video's picture", () => {
+  it("comes from what ffprobe said when the video was collected, and is unknown without that", () => {
+    addVideo("Ton", true);
+    const [unmeasuredVideo] = getSessionView(store, sessionId).sources;
+    expect(unmeasuredVideo!.pictureSize).toBeNull();
+    // When: ffprobe named width and height
+    store.updateSource(unmeasuredVideo!.id, { metadata: { media: { hasAudio: true, width: 1920, height: 1080 } } });
+    // Then
+    const [measuredVideo] = getSessionView(store, sessionId).sources;
+    expect(measuredVideo!.pictureSize).toEqual({ widthPx: 1920, heightPx: 1080 });
+  });
+});
 
 describe("videos without an audio track", () => {
   it("leave nothing to measure when there are no other recordings: the episodes are there", () => {

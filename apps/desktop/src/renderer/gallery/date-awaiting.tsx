@@ -7,6 +7,7 @@ import type { Platform } from "../platform/index.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
 import { PROJECT, SESSION_ID, SESSION_VIEW } from "./fixtures.ts";
 import { OVERVIEW } from "./overview-fixture.ts";
+import { getFileDetailsSelector } from "./material-selectors.ts";
 import type { GalleryState } from "./states.tsx";
 
 const ROOM = `/session/${SESSION_ID}/material`;
@@ -31,6 +32,22 @@ export const DATE_AWAITING_STATES: readonly GalleryState[] = [
         { click: "main #file-f14 td span > button:first-of-type" },
         { type: "1105", into: "dialog[open] form input[type=text]" },
       ],
+      showApp(
+        ROOM,
+        getAwaitingDateCalls({
+          sources: SESSION_VIEW.sources,
+          allDevices: SESSION_VIEW.allDevices,
+          devices: SESSION_VIEW.devices,
+        }),
+      ),
+    ),
+  },
+  {
+    id: "material-file-details-date-awaiting",
+    group: "rooms/material",
+    title: "The details of a file while nobody knows the session's day: its time stands there, the date is open",
+    render: showAfterSteps(
+      [{ click: getFileDetailsSelector("v2") }],
       showApp(
         ROOM,
         getAwaitingDateCalls({

@@ -18,7 +18,7 @@
     /* How far the frame of a drop stands off the device. */
     --frame-gap: var(--grid);
 
-    container-type: inline-size;
+    container: device-card / inline-size;
   }
 
   /*

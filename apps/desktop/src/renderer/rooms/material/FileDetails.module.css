@@ -1,0 +1,61 @@
+/*
+ * The dialog with the details of a file (`FileDetails.tsx`): groups of facts below one another, in each the names in
+ * one column and the values beside them.
+ */
+@layer app {
+  .fileDetails {
+    /* The names of the facts, wide enough for the longest on two lines. */
+    --fact-name-width: 9rem;
+
+    --content-gap: var(--space-4);
+  }
+
+  .factGroup {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+
+    /* Without buttons the dialog ends with its content. */
+    &:last-child {
+      padding-block-end: var(--space-2);
+    }
+
+    /* Apart from the group above by a line. */
+    & + & {
+      border-block-start: var(--hairline) solid var(--line);
+      padding-block-start: var(--space-4);
+    }
+  }
+
+  .facts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .fact {
+    display: grid;
+    grid-template-columns: var(--fact-name-width) minmax(0, 1fr);
+    align-items: baseline;
+    gap: var(--space-3);
+
+    & > dt {
+      color: var(--muted);
+      font-size: var(--text-small);
+    }
+
+    & > dd {
+      overflow-wrap: anywhere;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .openDate {
+    color: var(--ink-2);
+  }
+
+  .timeEntryLink {
+    min-block-size: var(--target);
+    font-size: var(--text-small);
+  }
+}

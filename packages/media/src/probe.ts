@@ -102,6 +102,19 @@ export function isRecordingWithSound({ sourceKind, metadata }: Pick<Source, "sou
   return sourceKind === "audio" || (sourceKind === "video" && mediaProbe?.hasAudio !== false);
 }
 
+/**
+ * Width and height of a video's picture, as ffprobe named them when the file was collected.
+ *
+ * @returns null for a file without such a note: a sound recording, an image, a video ffprobe could not read.
+ */
+export function getVideoPictureSize({ metadata }: Pick<Source, "metadata">): {
+  widthPx: number;
+  heightPx: number;
+} | null {
+  const mediaProbe = metadata.media as Partial<MediaProbe> | undefined;
+  return mediaProbe?.width && mediaProbe.height ? { widthPx: mediaProbe.width, heightPx: mediaProbe.height } : null;
+}
+
 /** EXIF of an image; null if the file is not readable or contains none of the wanted details. */
 export async function readImageExif(path: string): Promise<ImageExif | null> {
   let raw: Record<string, unknown> | undefined;

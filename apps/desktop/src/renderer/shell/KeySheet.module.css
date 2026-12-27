@@ -47,6 +47,20 @@
     }
   }
 
+  /* The keys of one command: they go to a new line together before they part. */
+  .commandKeys {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1);
+  }
+
+  /* One key or combination with the “oder” before it and the comma after it, which never stand alone on a line. */
+  .alternativeKey {
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
   /* Stands between the first and the last key of a series, quieter than both. */
   .keySeriesEllipsis {
     color: var(--muted);

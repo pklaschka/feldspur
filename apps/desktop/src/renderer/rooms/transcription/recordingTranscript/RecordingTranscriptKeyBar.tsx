@@ -45,7 +45,7 @@ export function RecordingTranscriptKeyBar(props: {
               })}
             </li>
             <li>
-              <CommandKey command={TRANSCRIPTION_COMMANDS.skipBack} />{" "}
+              <CommandKey command={TRANSCRIPTION_COMMANDS.skipBack} />,{" "}
               <CommandKey command={TRANSCRIPTION_COMMANDS.skipForward} />{" "}
               {t({
                 comment:

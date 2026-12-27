@@ -72,6 +72,11 @@ export interface SourceView {
    */
   deviceClockStartPlainDateTimeMs: number | null;
   durationMs: number | null;
+  /**
+   * Width and height of a video's picture as the file stores it, so without the turn a phone held upright adds; null
+   * where they are not known, also for every photo and scan (collecting does not read them there).
+   */
+  pictureSize: PictureSize | null;
   sizeBytes: number;
   sha256: string;
   originalPath: string;
@@ -104,6 +109,12 @@ export interface SourceView {
   decision: DecisionView | null;
   /** Volume: setting, measurement and applied gain (audio/video only). */
   volume: VolumeView | null;
+}
+
+/** Width and height of a picture. */
+export interface PictureSize {
+  widthPx: number;
+  heightPx: number;
 }
 
 /** A deliberate decision or confirmation of the position, as shown in the sidebar. */

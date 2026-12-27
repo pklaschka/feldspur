@@ -14,9 +14,9 @@
     display: flex;
     position: absolute;
     inset-block: var(--space-2);
-    inset-inline-start: var(--start-axis-fraction);
+    inset-inline-start: --axis-place(var(--start-axis-fraction));
     align-items: center;
-    inline-size: var(--length-axis-fraction);
+    inline-size: --axis-stretch(var(--start-axis-fraction), var(--length-axis-fraction));
     /* However far zoomed out: both grips stay there to take. */
     min-inline-size: calc(2 * var(--grip-width) + 3 * var(--grip-inset));
     overflow: hidden;
