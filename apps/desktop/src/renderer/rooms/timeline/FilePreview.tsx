@@ -1,6 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
+import { useCommand } from "../../commands/index.ts";
 import { useMediaAddress } from "../../platform/index.ts";
 import { EnlargeButton, Icon } from "../../ui/index.ts";
 import { FilePictureLightbox, hasLargePicture, ScanPagePicture } from "../../session/index.ts";
@@ -34,7 +35,7 @@ const PDF_SCAN_RESOLUTION_WIDTH_PX = 900;
  * The picture of a file in its sidebar (`FileInspector`): a photo or scan itself, a video at the frame under the
  * playhead, running along while the axis plays (silent; the sound comes from the axis), a sign for sound and anything
  * else. A PDF scan of the diary shows its first scan page, drawn by pdf.js as in the task “Tagebuch”. A photo, scan or
- * video has “Groß ansehen” in its corner, which shows it large: a photo or a scan (image or PDF) in the
+ * video has “Groß ansehen” in its corner (key F), which shows it large: a photo or a scan (image or PDF) in the
  * `FilePictureLightbox` with “Lupe” (key L), a video in `LargeTimelineVideo`, in step with the playhead too, with its
  * strip of the time axis and the buttons that play and skip. The keys that play and move the axis (Space, F4, F8 and
  * F9, for a video also the arrows) apply there too. The picture itself is hidden from screen readers: the heading names
@@ -46,6 +47,7 @@ export function FilePreview(props: { source: SourceView; sessionView: SessionVie
   const navigate = useNavigate();
   const searchOriginals = () => void navigate({ to: "/project/originals" });
   const kind = getFileMediaKind(source);
+  useCommand(TIMELINE_COMMANDS.showFileLarge, () => setIsLarge(true), kind !== null);
   return (
     <div className={styles.filePreview}>
       <div className={styles.picture} aria-hidden="true">
@@ -57,7 +59,7 @@ export function FilePreview(props: { source: SourceView; sessionView: SessionVie
       </div>
       {kind !== null && (
         <>
-          <EnlargeButton className={styles.enlargeButton} onClick={() => setIsLarge(true)} />
+          <EnlargeButton className={styles.enlargeButton} command={TIMELINE_COMMANDS.showFileLarge} />
           {kind === "picture" ? (
             <FilePictureLightbox
               open={isLarge}

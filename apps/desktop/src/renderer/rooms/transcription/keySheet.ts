@@ -4,9 +4,20 @@
  */
 import { msg } from "@lingui/core/macro";
 import type { RoomKeySheetInput } from "../../commands/index.ts";
+import { TRANSCRIPTION_COMMANDS } from "./commands.ts";
 
 /** What the room “Transkription” says about its commands for the sheet “Alle Tasten”. */
 export const TRANSCRIPTION_KEY_SHEET: RoomKeySheetInput = {
+  sharedKeySheetRows: [
+    {
+      commands: [TRANSCRIPTION_COMMANDS.showPictureLarge],
+      label: msg({
+        comment:
+          "Sheet “Alle Tasten”, room “Transkription”, after the key F: it shows the picture of the open sheet large (a photo, a scan of the diary, an image kept as context); not a video, beside which letters are typed into the new line",
+        message: "Foto, Scan oder Kontextbild groß ansehen",
+      }),
+    },
+  ],
   sectionInputs: [
     {
       scope: "rooms/transcription/lineEdit",

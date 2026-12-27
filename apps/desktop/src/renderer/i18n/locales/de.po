@@ -3061,6 +3061,11 @@ msgstr "Ausgegeben am <0>{exportedAtText}</0> Uhr nach {folder}. Feldspur änder
 msgid "Ausgewählte Datei"
 msgstr "Ausgewählte Datei"
 
+#. Sheet “Alle Tasten”, room “Zeitachse”, after the key F: it shows the picture or video of the selected file large, as “Groß ansehen” in its sidebar does
+#: apps/desktop/src/renderer/rooms/timeline/keySheet.ts
+msgid "Ausgewählte Datei groß ansehen (Foto, Scan, Video)"
+msgstr "Ausgewählte Datei groß ansehen (Foto, Scan, Video)"
+
 #. Room “Ausgabe”: a quality level of the montage video inside a line of settings, lower case in German
 #: apps/desktop/src/renderer/rooms/export/exportTexts.ts
 msgid "ausgewogen"
@@ -5723,6 +5728,11 @@ msgstr "Foto {photoNumber} von {photoCount}"
 msgid "Foto 1 von {photoCount}, oberstes"
 msgstr "Foto 1 von {photoCount}, oberstes"
 
+#. Sheet “Alle Tasten”, room “Transkription”, after the key F: it shows the picture of the open sheet large (a photo, a scan of the diary, an image kept as context); not a video, beside which letters are typed into the new line
+#: apps/desktop/src/renderer/rooms/transcription/keySheet.ts
+msgid "Foto, Scan oder Kontextbild groß ansehen"
+msgstr "Foto, Scan oder Kontextbild groß ansehen"
+
 #. Field calendar, legend: a kind of material
 #. Filter above the list of a session's files; a count follows the word
 #. Heading in the list of the room “Transkription”
@@ -6112,8 +6122,12 @@ msgid "gilt hier nicht"
 msgstr "gilt hier nicht"
 
 #. Button in the corner of a picture or video (a photo, a scan, a recording): shows it large
+#. Command and button in the sidebar of a file in the room “Zeitachse”: shows the picture or video of the selected file large
+#. Command and button on the picture of a sheet in the room “Transkription” (a photo, a scan of the diary, an image kept as context): shows it large
 #. Entry in a file's menu in the room “Material”
 #: apps/desktop/src/renderer/rooms/material/FileMenu.tsx
+#: apps/desktop/src/renderer/rooms/timeline/commands.ts
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
 #: apps/desktop/src/renderer/ui/EnlargeButton.tsx
 msgid "Groß ansehen"
 msgstr "Groß ansehen"

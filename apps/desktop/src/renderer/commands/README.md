@@ -132,6 +132,11 @@ const COMMANDS_IN_LARGE_VIDEO = [
   zeigt F4, F8 und F9 auf den Knöpfen. Eine offene Auswahl (`<select>`) ist für die Bindung kein Popover; dort hält der
   Dialog die Tasten selbst zurück.
 
+- Geöffnet wird die Großansicht mit F, wo der Raum dafür einen Befehl hat: in der Zeitachse `showFileLarge` (die
+  ausgewählte Datei), in der Transkription `showPictureLarge` (Foto, Tagebuch-Scan, Kontextbild). Die Taste ist eine
+  Position (`[KeyF]`) und gilt nicht in Textfeldern. Neben einer Aufnahme der Transkription gibt es sie nicht: dort wird
+  getippt („Einfach lostippen“). In der Vorschau ist F das Vollbild, im Material gibt es keine Taste.
+
 ## Esc
 
 Esc gehört zuerst dem, was oben liegt (Dialog, Menü, Popover): Ein Druck schließt eine Sache. Ein Befehl

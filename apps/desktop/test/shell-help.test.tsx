@@ -179,6 +179,7 @@ describe("all keys", () => {
       "5 s zurück",
       "5 s vor",
       "Zu einer Uhrzeit springen, etwa 1432, dann Enter. Nicht in der Aufgabe „Tagebuch“.",
+      "Ausgewählte Datei groß ansehen (Foto, Scan, Video)",
       "Zeitachse vergrößern, verkleinern. In der Aufgabe „Tagebuch“ den Scan.",
       "Anker löschen",
       "Seitenleiste schließen",

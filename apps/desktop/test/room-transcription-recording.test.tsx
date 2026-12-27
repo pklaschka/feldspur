@@ -210,6 +210,16 @@ describe("room “Transkription”: playback column", () => {
       expect(Math.round(getLargeVideo()!.currentTime * 1000)).toBe(502_000);
     });
 
+    it("leaves the key F to typing beside a recording: it does not show the video large", async () => {
+      // Given: a video open; letters typed outside a field go to the row for a new line
+      await openRoom("source=v2&at=502000");
+      expect(getEnlargeButton()!.hasAttribute("aria-keyshortcuts")).toBe(false);
+      // When
+      await press({ key: "f", code: "KeyF" });
+      // Then
+      expect(getLargeVideo()).toBeNull();
+    });
+
     it("plays and pauses from the lightbox, by its button and by the space bar, both pictures together", async () => {
       // Given the video of V-02 shown large
       await openRoom("source=v2&at=502000");

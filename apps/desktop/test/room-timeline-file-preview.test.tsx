@@ -10,7 +10,7 @@ import { PROJECT, SESSION_ID, VIEW_WITH_PHOTO_STACK } from "../src/renderer/gall
 import { DIARY_VIEW, PDF_SCAN_ID } from "../src/renderer/gallery/timeline-diary-fixture.ts";
 import { VIEW_WITH_EVIDENCE } from "../src/renderer/gallery/timeline-inspector.tsx";
 import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
-import { click, closeApps, openApp, settleAfter } from "./shell-app.tsx";
+import { click, closeApps, openApp, press, settleAfter } from "./shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
 // happy-dom cannot run pdf.js: a stand-in opens every PDF as one page of 600 × 800 points and draws nothing.
@@ -813,6 +813,40 @@ describe("the picture in a file's sidebar", () => {
     expect(lightbox.querySelector("nav")).toBeNull();
     expect(lightbox.querySelector("output")).toBeNull();
     expect(lightbox.textContent).not.toContain("Blättern");
+  });
+
+  it("shows the selected file large with the key F, but not while a text field has the focus", async () => {
+    // Given: a photo selected; its button names the key
+    await openSidebarOf(PHOTO.id);
+    expect(getEnlargeButton()!.getAttribute("aria-keyshortcuts")).toBe("F");
+
+    // When: F is typed in a text field
+    const field = document.createElement("input");
+    document.querySelector("main")!.append(field);
+    field.focus();
+    await settleAfter(() =>
+      field.dispatchEvent(new KeyboardEvent("keydown", { key: "f", code: "KeyF", bubbles: true, cancelable: true })),
+    );
+    // Then
+    expect(getOpenLightbox()).toBeUndefined();
+    field.remove();
+
+    // When: F outside one
+    await press({ key: "f", code: "KeyF" });
+    // Then
+    expect(getOpenLightbox().querySelector("h1")!.textContent).toContain(PHOTO.label);
+  });
+
+  it("shows a selected video large with the key F", async () => {
+    await openSidebarOf(VIDEO.id);
+    await press({ key: "f", code: "KeyF" });
+    expect(getOpenLightbox().querySelector('[role="slider"]')).not.toBeNull();
+  });
+
+  it("has no key F for a sound recording, which has no large view", async () => {
+    await openSidebarOf("a1");
+    await press({ key: "f", code: "KeyF" });
+    expect(getOpenLightbox()).toBeUndefined();
   });
 
   it("offers no “Groß ansehen” for a sound recording", async () => {

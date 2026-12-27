@@ -264,6 +264,29 @@ describe("room “Transkription”: stacking photos that show the same", () => {
     expect(lightbox.textContent).toContain("BeschreibungZwei Kinder am Gehege");
   });
 
+  it("shows the photo large with the key F, but types an f into the description", async () => {
+    // Given: a photo's sheet; the button names the key
+    await openRoom(`source=${DESCRIBED_PHOTO_ID}`);
+    const enlargeButton = getSheet().querySelector('button[aria-label="Groß ansehen"]')!;
+    expect(enlargeButton.getAttribute("aria-keyshortcuts")).toBe("F");
+
+    // When: F in the field of the description
+    getField().focus();
+    await settleAfter(() =>
+      getField().dispatchEvent(
+        new KeyboardEvent("keydown", { key: "f", code: "KeyF", bubbles: true, cancelable: true }),
+      ),
+    );
+    // Then
+    expect(document.querySelector("dialog[open]")).toBeNull();
+
+    // When: F outside a field
+    getField().blur();
+    await press({ key: "f", code: "KeyF" });
+    // Then
+    expect(document.querySelector("dialog[open] h1")!.textContent).toContain("F-0");
+  });
+
   it("keeps the large view open when the original turns out to be missing, and leads to where originals are looked for", async () => {
     // Given: a photo shown large; its folder has been renamed since the session was read
     let isFolderGone = false;
