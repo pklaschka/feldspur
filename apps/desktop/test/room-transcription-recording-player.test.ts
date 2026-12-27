@@ -191,6 +191,41 @@ describe("player of the open recording", () => {
       expect(reports).toHaveBeenCalledTimes(reportCount);
     });
 
+    it("plays on when it is paused and started again before the medium has reported the pause", async () => {
+      // Given a medium as in the browser: it reports a pause late, and gives up a start that was paused with an error
+      const { player, medium } = createReadyPlayer({ positionMediaMs: 60_000 });
+      let giveUpFirstStart: (reason: DOMException) => void = () => {};
+      medium.play.mockImplementationOnce(() => {
+        medium.paused = false;
+        return new Promise((_resolve, reject) => (giveUpFirstStart = reject));
+      });
+      medium.pause.mockImplementationOnce(() => {
+        medium.paused = true;
+      });
+      player.togglePlayback();
+      // When it is paused and started again, and only then the medium reports both
+      player.togglePlayback();
+      player.togglePlayback();
+      medium.dispatchEvent(new Event("pause"));
+      giveUpFirstStart(new DOMException("interrupted by a call to pause()", "AbortError"));
+      await Promise.resolve();
+      // Then it plays
+      expect(player.getSnapshot().isPlaying).toBe(true);
+      expect(medium.paused).toBe(false);
+      // And a pause from outside still counts
+      medium.pause();
+      expect(player.getSnapshot().isPlaying).toBe(false);
+    });
+
+    it("stays paused when the medium refuses to play", async () => {
+      const { player, medium } = createReadyPlayer();
+      medium.play.mockRejectedValueOnce(new DOMException("no supported source", "NotSupportedError"));
+      player.play();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(player.getSnapshot().isPlaying).toBe(false);
+    });
+
     it("goes one second back when it resumes with “Abspielen, Anhalten”", () => {
       const { player, medium } = createReadyPlayer({ positionMediaMs: 60_000 });
       player.togglePlayback();

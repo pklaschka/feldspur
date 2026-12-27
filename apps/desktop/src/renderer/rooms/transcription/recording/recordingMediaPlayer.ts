@@ -96,9 +96,11 @@ export class RecordingMediaPlayer implements RecordingPlayer {
     if (this.#positionMediaMs >= this.#getRecordingDurationMs())
       this.#moveTo(this.#getRecordingDurationMs() - RESUME_BACK_DURATION_MS);
     this.#isPlaying = true;
-    // A medium that refuses to play (the file went away meanwhile) leaves the playback paused.
-    void mediaElement.play().catch(() => {
-      if (this.#mediaElement === mediaElement) this.pause();
+    // A medium that refuses to play (the file went away meanwhile) leaves the playback paused. Paused before it had
+    // begun and played again at once, the first start is given up late and says nothing about the second.
+    void mediaElement.play().catch((error: unknown) => {
+      const isEarlierStart = isAbortError(error) && !mediaElement.paused;
+      if (this.#mediaElement === mediaElement && !isEarlierStart) this.pause();
     });
     cancelAnimationFrame(this.#animationFrameId);
     this.#animationFrameId = requestAnimationFrame(this.#followMedium);
@@ -280,9 +282,16 @@ export class RecordingMediaPlayer implements RecordingPlayer {
     const { signal } = this.#mediaListening;
     mediaElement.addEventListener("loadedmetadata", () => this.#takeUpMedium(mediaElement), { signal });
     mediaElement.addEventListener("error", this.#giveUpMedium, { signal });
-    // Paused from outside (a media key, the system): the player follows. Its own pause has cleared `#isPlaying`.
-    mediaElement.addEventListener("pause", this.pause, { signal });
+    mediaElement.addEventListener("pause", () => this.#followPauseOf(mediaElement), { signal });
     mediaElement.addEventListener("ended", this.#standAtEnd, { signal });
+  }
+
+  /**
+   * Paused from outside (a media key, the system): the player follows. The medium reports a pause a moment late; if it
+   * plays again by then (F4 pressed twice in quick succession), the report is about the pause before and counts no more.
+   */
+  #followPauseOf(mediaElement: HTMLMediaElement): void {
+    if (mediaElement.paused) this.pause();
   }
 
   /** The medium is ready: it goes to the point kept for it, with the tempo chosen. */
@@ -316,4 +325,9 @@ export class RecordingMediaPlayer implements RecordingPlayer {
     this.#mediaElement = null;
     this.#mediaStatus = "loading";
   }
+}
+
+/** Whether a start was given up because the medium was paused or loaded anew, not because it cannot play. */
+function isAbortError(error: unknown): boolean {
+  return error instanceof DOMException && error.name === "AbortError";
 }

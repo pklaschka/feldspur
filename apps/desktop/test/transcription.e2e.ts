@@ -238,6 +238,19 @@ try {
       await page.keyboard.press(key);
       await isPaused();
     }
+    // When: it plays and F4 is pressed twice at once, then it plays on: the late report of the pause stops nothing
+    await page.keyboard.press("F4");
+    await isPlaying();
+    await page.keyboard.press("F4");
+    await page.keyboard.press("F4");
+    const restartSeconds = await readPositionSeconds();
+    await page.waitForFunction(
+      (seconds) => document.querySelector<HTMLVideoElement>("main video")!.currentTime > seconds + 0.5,
+      restartSeconds,
+      { timeout: 5000 },
+    );
+    await page.keyboard.press("F4");
+    await isPaused();
     // When: F8, then F9, then the picture stands five seconds later
     await page.keyboard.press("F8");
     const startSeconds = await readPositionSeconds();
