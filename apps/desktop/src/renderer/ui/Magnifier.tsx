@@ -17,6 +17,12 @@ export interface MagnifierProps {
    * focus), else the spot worked on. `null` hides the lens until the pointer comes.
    */
   restingPoint: MagnifierPoint | null;
+  /**
+   * Whether the lens stays where the pointer left the picture (at the picture's edge) instead of going back to
+   * `restingPoint`: for a picture looked at as a whole, where no spot is worked on that the lens could return to.
+   * `restingPoint` then only says where the lens stands before the pointer has come.
+   */
+  staysWherePointerLeft?: boolean;
   /** How the picture is turned in its place, in degrees clockwise as CSS turns it: 0, 90, 180 or 270. */
   rotationDegrees?: number;
   /** How many times larger the lens shows; 2 by default. */
@@ -39,15 +45,18 @@ const DEGREE_RADIANS = Math.PI / 180;
  * A round lens that shows the spot of a picture under the pointer twice as large (`magnification`). Put it as the last
  * child of the element that covers the shown picture exactly (positioned, the lens lies over it): it follows the
  * pointer over that element by itself, without drawing React anew. While the pointer is elsewhere, it stands at
- * `restingPoint`, which the caller sets to the spot the keyboard is at; with `null` it hides. Nothing in it can be
+ * `restingPoint`, which the caller sets to the spot the keyboard is at; with `null` it hides. With
+ * `staysWherePointerLeft` it stays at the edge the pointer left the picture by instead. Nothing in it can be
  * clicked; the pointer goes through it to the picture. Only for the eye: screen readers have the picture itself.
  * Mount it only while it is switched on.
  */
 export function Magnifier(props: MagnifierProps) {
-  const { getMagnifiedElement, restingPoint } = props;
+  const { getMagnifiedElement, restingPoint, staysWherePointerLeft } = props;
   const rotationDegrees = props.rotationDegrees ?? 0;
   const magnification = props.magnification ?? 2;
   const lens = useRef<HTMLCanvasElement>(null);
+  // Where the pointer was last over the picture, kept while the lens is drawn anew for another picture or turn.
+  const lastPointerPoint = useRef<MagnifierPoint | null>(null);
   const restingX = restingPoint?.x ?? null;
   const restingY = restingPoint?.y ?? null;
   // Syncs the lens with the pointer over the shown area: it follows the pointer, rests at `restingPoint` without it,
@@ -85,14 +94,14 @@ export function Magnifier(props: MagnifierProps) {
       drawLens(lensCanvas, shownArea, element, point, rotationDegrees, magnification);
     };
     const restingAt = restingX === null || restingY === null ? null : { x: restingX, y: restingY };
-    const onPointerMove = (event: PointerEvent) => {
-      const bounds = shownArea.getBoundingClientRect();
-      if (bounds.width === 0 || bounds.height === 0) return;
-      showAt({ x: (event.clientX - bounds.left) / bounds.width, y: (event.clientY - bounds.top) / bounds.height });
+    // Over the picture the lens follows the pointer; once the pointer has left, it stays at that edge or rests.
+    const followPointer = (event: PointerEvent) => {
+      lastPointerPoint.current = getPointerPoint(shownArea, event) ?? lastPointerPoint.current;
+      const staysAtPointer = event.type === "pointermove" || staysWherePointerLeft;
+      showAt((staysAtPointer ? lastPointerPoint.current : null) ?? restingAt);
     };
-    const onPointerLeave = () => showAt(restingAt);
-    shownArea.addEventListener("pointermove", onPointerMove);
-    shownArea.addEventListener("pointerleave", onPointerLeave);
+    shownArea.addEventListener("pointermove", followPointer);
+    shownArea.addEventListener("pointerleave", followPointer);
     // Another picture in the place of the one before is shown at the same point, a PDF page as soon as it is drawn;
     // where the picture goes (it could not be loaded), the lens goes with it. The lens's own size is no change of the
     // picture.
@@ -100,14 +109,14 @@ export function Magnifier(props: MagnifierProps) {
       if (mutations.some((mutation) => mutation.target !== lensCanvas)) showAt(shownPoint);
     });
     pictureObserver.observe(shownArea, { childList: true, subtree: true, attributeFilter: ["width", "height"] });
-    showAt(restingAt);
+    showAt((staysWherePointerLeft ? lastPointerPoint.current : null) ?? restingAt);
     return () => {
       pictureObserver.disconnect();
-      shownArea.removeEventListener("pointermove", onPointerMove);
-      shownArea.removeEventListener("pointerleave", onPointerLeave);
+      shownArea.removeEventListener("pointermove", followPointer);
+      shownArea.removeEventListener("pointerleave", followPointer);
       loadingPicture?.removeEventListener("load", onPictureLoad);
     };
-  }, [getMagnifiedElement, restingX, restingY, rotationDegrees, magnification]);
+  }, [getMagnifiedElement, restingX, restingY, staysWherePointerLeft, rotationDegrees, magnification]);
   return <canvas ref={lens} className={styles.magnifier} aria-hidden="true" hidden />;
 }
 
@@ -142,6 +151,26 @@ function drawLens(
   context.translate(shownWidth / 2, shownHeight / 2);
   context.rotate(rotationDegrees * DEGREE_RADIANS);
   context.drawImage(element, -fileWidth / 2, -fileHeight / 2, fileWidth, fileHeight);
+}
+
+/**
+ * Where the pointer is on the shown area, kept within it: a pointer that has just left is outside by a little, and the
+ * lens then stays at the edge.
+ *
+ * @returns `null` while the area has no size.
+ */
+function getPointerPoint(shownArea: Element, event: PointerEvent): MagnifierPoint | null {
+  const bounds = shownArea.getBoundingClientRect();
+  if (bounds.width === 0 || bounds.height === 0) return null;
+  return {
+    x: clampToPicture((event.clientX - bounds.left) / bounds.width),
+    y: clampToPicture((event.clientY - bounds.top) / bounds.height),
+  };
+}
+
+/** A fraction of the picture's width or height, kept within the picture (0 … 1). */
+function clampToPicture(pictureFraction: number): number {
+  return Math.min(1, Math.max(0, pictureFraction));
 }
 
 /** The size of what the magnified element holds, as drawn into its place. */
