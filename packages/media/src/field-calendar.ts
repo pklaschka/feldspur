@@ -32,6 +32,8 @@ export interface CalendarMark {
 export interface CalendarDay {
   /** Date of the session as “YYYY-MM-DD”. */
   date: string;
+  /** The date is not known yet: the row names no day. */
+  isDateAwaitingMaterial: boolean;
   title: string;
   place: string;
   marks: CalendarMark[];
@@ -245,7 +247,7 @@ export function createFieldCalendarSvg(days: CalendarDay[]): string {
     // Title at the top, date and place below (as in the app); both shortened so nothing reaches into the tracks.
     out.push(
       `<text x="16" y="${rowTop + 15}" fill="#26241f" font-weight="600">${esc(fit(day.title, MAX_CHARS))}</text>`,
-      `<text x="16" y="${rowTop + 30}" fill="#5b5d53">${esc(fit(day.place ? `${formatGermanDate(day.date)} · ${day.place}` : formatGermanDate(day.date), MAX_CHARS))}</text>`,
+      `<text x="16" y="${rowTop + 30}" fill="#5b5d53">${esc(fit(formatDayAndPlace(day), MAX_CHARS))}</text>`,
     );
     for (const calendarMark of day.marks) {
       const lane = CALENDAR_MARK_KINDS.indexOf(calendarMark.calendarMarkKind);
@@ -281,4 +283,9 @@ export function createFieldCalendarSvg(days: CalendarDay[]): string {
 /** Shorten text to a number of characters; SVG does not wrap and knows no font width. */
 function fit(text: string, max: number) {
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
+}
+
+/** The second line of a row, “14.09.2026 · Marktplatz”; a date not known yet and a place not entered are left out. */
+function formatDayAndPlace({ date, isDateAwaitingMaterial, place }: CalendarDay): string {
+  return [isDateAwaitingMaterial ? "" : formatGermanDate(date), place].filter(Boolean).join(" · ");
 }

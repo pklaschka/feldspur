@@ -12,9 +12,11 @@
  * out, and “Nur Spur 6 hören” is Shift and that key (`bindKeys`).
  *
  * `G`, `J`, `L` and `?` do here what they do in the exported HTML file (`ACTION_OF_KEY` in
- * `packages/media/src/viewer/runtime.ts`), so the keys learnt in one hold in the other.
+ * `packages/media/src/viewer/runtime.ts`), so the keys learnt in one hold in the other. F4, F3 and F5 are the app's alone:
+ * in a browser F3 and F5 are find and reload.
  */
 import { msg } from "@lingui/core/macro";
+import { PLAYBACK_KEYS } from "../../../shared/playback-keys.ts";
 import { defineCommands, type Command } from "../../commands/index.ts";
 import type { EmbeddedViewerActionName } from "./embeddedViewer/messages.ts";
 
@@ -26,11 +28,24 @@ import type { EmbeddedViewerActionName } from "./embeddedViewer/messages.ts";
  */
 export const PREVIEW_COMMANDS = defineCommands("rooms/preview", {
   // lingui-set comment="Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer"
-  togglePlayback: { label: msg`Abspielen oder anhalten`, keys: ["Space"], ignoresKeyRepeat: true },
+  togglePlayback: {
+    label: msg`Abspielen oder anhalten`,
+    keys: ["Space", ...PLAYBACK_KEYS.togglePlayback],
+    inInputs: PLAYBACK_KEYS.togglePlayback,
+    ignoresKeyRepeat: true,
+  },
   showPreviousLine: { label: msg`Zur vorigen Zeile`, keys: ["ArrowUp"] },
   showNextLine: { label: msg`Zur nächsten Zeile`, keys: ["ArrowDown"] },
-  skipBack: { label: msg`5 Sekunden zurück`, keys: ["ArrowLeft", "F8"] },
-  skipForward: { label: msg`5 Sekunden vor`, keys: ["ArrowRight", "F9"] },
+  skipBack: {
+    label: msg`5 Sekunden zurück`,
+    keys: ["ArrowLeft", ...PLAYBACK_KEYS.skipBack],
+    inInputs: PLAYBACK_KEYS.skipBack,
+  },
+  skipForward: {
+    label: msg`5 Sekunden vor`,
+    keys: ["ArrowRight", ...PLAYBACK_KEYS.skipForward],
+    inInputs: PLAYBACK_KEYS.skipForward,
+  },
   skipFarBack: { label: msg`30 Sekunden zurück`, keys: ["[KeyJ]"] },
   skipFarForward: { label: msg`30 Sekunden vor`, keys: ["[KeyL]"] },
   slowDown: { label: msg`Langsamer`, keys: ["F7"] },

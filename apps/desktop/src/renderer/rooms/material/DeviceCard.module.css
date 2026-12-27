@@ -101,31 +101,35 @@
   }
 
   /*
-   * The device's files. While chosen files are dragged and none is this device's, they fold away to nothing and come
-   * back when the drag ends; `interpolate-size` lets the height run between `auto` and 0 (Modern Web Guidance,
-   * “animate-to-intrinsic-sizes”). With reduced motion the time is 0 (`tokens.css`).
+   * The device's files. While chosen files are dragged and none is this device's, all but the first fold away and come
+   * back when the drag ends; `interpolate-size` lets the height run between `auto` and `--folded-height`, the lower edge
+   * of the last row in view, which the script measures (Modern Web Guidance, “animate-to-intrinsic-sizes”). With
+   * reduced motion the time is 0 (`tokens.css`).
    */
   .deviceFiles {
+    --folded-height: auto; /* until the script has measured */
+
     overflow: clip;
     interpolate-size: allow-keywords;
-    transition:
-      block-size var(--motion-slow) var(--ease-in-out),
-      visibility var(--motion-slow);
+    transition: block-size var(--motion-slow) var(--ease-in-out);
 
-    /* Hidden once folded, so the clipped rows are nowhere, also not for a tool that measures the page. */
     &[data-folded-while-dragging] {
-      block-size: 0;
-      visibility: hidden;
+      block-size: var(--folded-height);
+
+      /* Hidden once folded, so what is clipped is nowhere, also not for a tool that measures the page. */
+      & :is(tr[data-folded-away], .foldLine) {
+        visibility: hidden;
+        transition: visibility var(--motion-slow);
+      }
     }
   }
 
-  /* The line that stands in for the folded files, in the file names' column like the line that unfolds photos. */
-  .foldedFilesLine {
+  /* The line that counts the folded files, in the file names' column like the line that unfolds photos. */
+  .filesOutOfViewLine {
     overflow: clip;
-    border-block-start: var(--hairline) solid var(--line);
     padding: var(--space-2) var(--space-4);
     padding-inline-start: calc(var(--label-width) + var(--space-3));
-    color: var(--accent);
+    color: var(--muted);
     font-size: var(--text-small);
     interpolate-size: allow-keywords;
     transition: block-size var(--motion-slow) var(--ease-in-out);

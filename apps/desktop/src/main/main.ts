@@ -34,6 +34,7 @@ import {
 import { openProjectFromOutside, setProjectSaving } from "./project-switch.ts";
 import { closeWhenSystemSessionEnds, saveBeforeClosing } from "./window-closing.ts";
 import { recoverWindow } from "./window-recovery.ts";
+import { getStartWindowSizes, keepMinimumSizeWithinDisplay } from "./window-size.ts";
 
 /** The texts of a question before the window closes or another project opens. */
 type LeavingQuestionTexts = Record<"stayButton" | "leaveButton" | "message" | "detail", NativeTextKey>;
@@ -140,10 +141,7 @@ app.on("will-quit", (event) => {
  */
 function createWindow(): void {
   const window = new BrowserWindow({
-    width: 1280,
-    height: 800,
-    minWidth: 900,
-    minHeight: 560,
+    ...getStartWindowSizes(),
     title: "Feldspur",
     icon: findAppIcon(),
     backgroundColor: "#f6f8f7",
@@ -155,6 +153,7 @@ function createWindow(): void {
     },
   });
   setWindow(window);
+  keepMinimumSizeWithinDisplay(window);
   window.maximize();
   const saveBeforeLeaving = saveBeforeClosing(window, {
     // Closing during an export: ask first, because closing cancels it.

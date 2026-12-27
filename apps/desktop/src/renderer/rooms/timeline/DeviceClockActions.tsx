@@ -14,7 +14,7 @@ export interface DeviceClockActionsProps {
   device: DeviceView;
   sessionView: SessionView;
   deviceClockState: DeviceClockState;
-  /** The suggestion that counts for the device; `null`: none waits. */
+  /** The suggestion that counts for the device, also beside an estimated offset; `null`: none waits. */
   proposal: ProposalView | null;
   /** Makes a change to the device's clock; the caller reports what fails. */
   onChange: (call: (platform: Platform) => Promise<SessionView>) => void;
@@ -39,9 +39,7 @@ export function DeviceClockActions(props: DeviceClockActionsProps) {
   const anchor = findDeviceAnchor(sessionView, device.id);
   return (
     <span className={styles.deviceClockActions}>
-      {deviceClockState.kind === "proposed" && proposal && (
-        <ProposalButtons proposal={proposal} onAccept={() => onAcceptProposal(proposal)} />
-      )}
+      {proposal && <ProposalButtons proposal={proposal} onAccept={() => onAcceptProposal(proposal)} />}
       {deviceClockState.kind === "unsynced" && (
         <Button
           size="sm"
@@ -73,7 +71,7 @@ export function DeviceClockActions(props: DeviceClockActionsProps) {
       <DeviceClockMenu
         device={device}
         deviceClockState={deviceClockState}
-        proposal={deviceClockState.kind === "proposed" ? proposal : null}
+        proposal={proposal}
         anchor={anchor}
         referenceRecordingLabel={
           (anchor && findAnchorRefinement(anchor, sessionView, null)?.referencePoint.source.label) ?? null

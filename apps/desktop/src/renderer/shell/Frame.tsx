@@ -98,8 +98,15 @@ export function Frame(props: { project: ProjectInfo; children: ReactNode }) {
  *
  * @param props.header The page's header (`SessionHead` or `PageHead`); it carries the page's `h1`.
  * @param props.label Name of the main area for screen readers, such as the open room.
+ * @param props.doesContentFillHeight The content is exactly as high as the main area and scrolls in areas of its own.
+ *   Otherwise the main area scrolls and always keeps room for its scrollbar, so the content never jumps sideways.
  */
-export function AppPage(props: { header: ReactNode; label: string; children: ReactNode }) {
+export function AppPage(props: {
+  header: ReactNode;
+  label: string;
+  doesContentFillHeight?: boolean;
+  children: ReactNode;
+}) {
   const mainAreaRef = useRef<HTMLElement>(null);
   const pathname = useLocation({ select: (location) => location.pathname });
   const unsavedChanges = use(UnsavedChangesContext);
@@ -114,7 +121,14 @@ export function AppPage(props: { header: ReactNode; label: string; children: Rea
       {unsavedChanges && (
         <UnsavedChangesBand unsavedChanges={unsavedChanges} onClosed={() => mainAreaRef.current?.focus()} />
       )}
-      <main ref={mainAreaRef} id={MAIN_AREA_ID} tabIndex={-1} aria-label={props.label} className={styles.mainArea}>
+      <main
+        ref={mainAreaRef}
+        id={MAIN_AREA_ID}
+        tabIndex={-1}
+        aria-label={props.label}
+        className={styles.mainArea}
+        data-content-fills-height={props.doesContentFillHeight || undefined}
+      >
         {props.children}
       </main>
     </>

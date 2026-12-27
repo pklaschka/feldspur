@@ -487,7 +487,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     getElement("hidden-count").hidden = getElement("filtered").hidden = !uncheckedBoxes.length;
     getElement("hidden-count").textContent = `−${hiddenCount}`;
     getElement("filtered-text").textContent =
-      hiddenCount === 1 ? "1 Zeile ist ausgeblendet." : `${hiddenCount} Zeilen sind ausgeblendet.`;
+      hiddenCount === 1 ? "Eine Zeile ist ausgeblendet." : `${hiddenCount} Zeilen sind ausgeblendet.`;
   }
   getElement("show-all").addEventListener("click", () => {
     getElement("chips")
@@ -837,8 +837,9 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       const line = createElement("i");
       line.style.left = `${tickX}px`;
       const plainDateTimeMs = getPlainDateTimeMsAt(time);
-      // Midnight names the day that begins, and stands out: it is not one more time of day.
-      const isMidnight = viewerData.realtime && plainDateTimeMs % DAY_MS === 0;
+      // Midnight names the day that begins, and stands out: it is not one more time of day. Without a date nobody knows
+      // the day yet.
+      const isMidnight = viewerData.realtime && viewerData.date !== "" && plainDateTimeMs % DAY_MS === 0;
       const plainTimeText = isMidnight ? formatDay(plainDateTimeMs) : toPlainTimeString(plainDateTimeMs, step < 60);
       const labelText = viewerData.realtime ? plainTimeText : formatVideoTime(time);
       const labelElement = createElement("span", "tabular-digits", labelText);
@@ -1554,7 +1555,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   getElement("copy").addEventListener("click", async () => {
     // With a plain space before “Uhr”: the text goes into other documents, where one that does not break is not found
     // by a search for “10:41:07 Uhr”.
-    const citation = `${viewerData.title} ${viewerData.date} · ${toPlainTimeStringAt(state.time)} Uhr · ${formatTimeMark(state.time)} · ${viewerData.montageId}`;
+    const sessionName = [viewerData.title, viewerData.date].filter(Boolean).join(" ");
+    const citation = `${sessionName} · ${toPlainTimeStringAt(state.time)} Uhr · ${formatTimeMark(state.time)} · ${viewerData.montageId}`;
     try {
       history.replaceState(null, "", `#t=${Math.floor(state.time)}`);
     } catch {

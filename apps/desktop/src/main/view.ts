@@ -12,7 +12,8 @@
  * diary and context (`view-diary.ts`), scan pages (`view-scan-pages.ts`), transcript and work notes
  * (`view-notes.ts`). What they share is loaded once in `view-basis.ts`.
  */
-import type { Id, PlainDateTimeMs, ProjectStore } from "@feldspur/core";
+import { getPlacedFiles, type Id, type PlainDateTimeMs, type ProjectStore } from "@feldspur/core";
+import { isDateAwaitingMaterial } from "@feldspur/core/time";
 import { getProjectDataset, isRecordingWithSound } from "@feldspur/media";
 import type { SessionView } from "../shared/api.ts";
 import { getAnchorViews, getProposalViews } from "./view-anchors.ts";
@@ -38,11 +39,12 @@ export function getSessionView(
 ): SessionView {
   const basis = getSessionViewBasis(store, sessionId);
   const { session } = basis.timelineInput;
+  const placedFiles = getPlacedFiles(basis.timelineInput.sources, basis.resolvedTimeline);
   const sources = getSourceViews(basis);
   const allDevices = getDeviceViews(basis);
   const diaryEntries = getDiaryEntryViews(basis);
   return {
-    session,
+    session: { ...session, isDateAwaitingMaterial: isDateAwaitingMaterial(session, placedFiles) },
     transcriptLines: getTranscriptLineViews(basis),
     sourceNotes: getSourceNoteViews(basis),
     sources,

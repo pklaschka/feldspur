@@ -50,6 +50,11 @@ const FIELD_TEXT = {
   plain_date_time_ms: msg`Zeit (Geräteuhr)`,
   epoch_ms: msg`Zeit (UTC)`,
   at_media_ms: msg`Stelle in der Datei`,
+  is_day_open: msg({
+    comment:
+      "Field in the change log: only the time of day of a time was typed, before anyone knew the day of the session",
+    message: "Tag offen",
+  }),
   uncertainty_ms: msg`Genauigkeit`,
   detail: msg`Angabe`,
   raw: msg`Rohwert`,

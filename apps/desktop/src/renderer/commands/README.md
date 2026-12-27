@@ -46,6 +46,14 @@ gemeint ist:
 `unshownKeys` sind weitere Tasten eines Befehls, die gelten, aber nirgends genannt werden: `=` vergrößert wie `+`, weil
 auf US-Tastaturen beide auf derselben Taste liegen.
 
+**Abspielen und Springen** liegt in jedem Raum auf denselben Funktionstasten (`PLAYBACK_KEYS` in
+`src/shared/playback-keys.ts`): F4 spielt ab und hält an, F8 und F9 springen 5 s zurück und vor. F3 und F5 tun dasselbe
+wie F8 und F9, für alle, die das Programm f4 gewohnt sind; sie stehen nur im Blatt „Alle Tasten“. Wer in einem Raum etwas
+abspielt, nimmt diese Listen in `keys` und dahinter nichts Eigenes für dieselben Tasten. Esc spielt nirgends ab. Wo gerade
+nichts abzuspielen ist, tun die Tasten nichts, auch nicht im Browser (`keepPlaybackKeyFromBrowser`): F4 klappte sonst eine
+Auswahlliste oder den Kalender eines Datumsfelds auf. Mit Umschalt, Strg oder Alt gehören sie nicht dazu (Alt F4 schließt
+das Fenster). Die ausgegebene HTML-Datei belegt F3, F4 und F5 nicht, weil F3 und F5 dort dem Browser gehören.
+
 `defineCommands` lehnt beim Laden ab, was dagegen verstößt oder im selben Bereich doppelt belegt ist. Zwei Räume
 gelten nie zugleich und dürfen dieselbe Taste belegen (Esc in „Material“ und „Zeitachse“); die Bindung lässt das zu
 (`conflictBehavior: "allow"` in `binding.ts`), und es läuft nur der Befehl, dessen Handlung gerade hinterlegt ist. Der Test
@@ -72,10 +80,10 @@ Oberfläche, das Zeichen aus dem Layout des Systems.
 ## Wo Tasten nicht gelten
 
 Eine Taste gehört zuerst dem Bedienelement, in dem der Fokus steht: Getipptes und Enter dem Textfeld (außer bei
-Befehlen mit `inInputs`), Leertaste und Enter dem Knopf, die Pfeiltasten dem Menü, der Liste oder den Reitern (das
+Befehlen mit `inInputs`; als Liste gilt es nur für die genannten Tasten, etwa F4, aber nicht die Leertaste), Leertaste und Enter dem Knopf, die Pfeiltasten dem Menü, der Liste oder den Reitern (das
 erledigt TanStack Hotkeys mit `ignoreInputs`). Solange ein Dialog offen ist oder ein Menü den Fokus hat, warten die
 Tasten aller Befehle ganz (`binding.ts`): die Seite dahinter ist nicht erreichbar. Knöpfe und das Anwendungsmenü
-rufen den Befehl weiter direkt.
+rufen den Befehl weiter direkt. Die Ausnahme sind die Befehle, die ein Dialog selbst nennt (nächster Abschnitt).
 
 Hinter einem offenen Popover (Zeichenerklärung, Liste „Offen“) warten die Befehle der Räume, nicht die für überall. Ein
 Befehl, der gerade zu einem Popover gehört (Entf an der Karte eines Ankers), setzt `appliesOverPopover`. Ein
@@ -92,13 +100,40 @@ Eine gehaltene Taste wiederholt einen Befehl, wie der Browser es tut. Ein Befehl
 („Festhalten und weiter“, Strg Enter in „Zu entscheiden“), setzt `ignoresKeyRepeat`: Er läuft je Druck einmal, bis alle
 seine Tasten losgelassen sind.
 
+## Tasten in einem Dialog (Großansicht)
+
+Ein Dialog, der zeigt, was der Raum abspielt, nennt die Befehle, deren Tasten in ihm weiter gelten. Mehr ist nicht nötig:
+kein eigener `onKeyDown`, keine zweite Handlung. Was der Befehl tut, bleibt dort angehängt, wo es ist (`useCommand` im
+Raum); ist nichts angehängt, tut die Taste nichts.
+
+```tsx
+const COMMANDS_IN_LARGE_VIDEO = [
+  TRANSCRIPTION_COMMANDS.togglePlayback,
+  TRANSCRIPTION_COMMANDS.skipBack,
+  TRANSCRIPTION_COMMANDS.skipForward,
+];
+
+<Lightbox commandsInLightbox={COMMANDS_IN_LARGE_VIDEO} …>          // der Baustein aus `ui`
+<dialog {...getDialogCommandsProps(COMMANDS_IN_LARGE_VIDEO)} …>    // jeder andere <dialog>
+```
+
+- Es gelten alle Tasten der genannten Befehle, dazu ihre `keysInDialog`: Tasten, die es nur im Dialog gibt. So spielt die
+  Leertaste im großen Video der Transkription, obwohl der Raum mit ihr tippt. In der Zeitachse ist sie ohnehin eine Taste
+  von `togglePlayback`.
+- Ein Knopf mit dem Fokus behält Leertaste und Enter, ein Textfeld das Getippte, wie auf der Seite.
+- Blättert der Dialog selbst mit ← und →, nennt er die Befehle nicht, die auf den Pfeilen liegen (in der Zeitachse
+  `skipBack`, `skipForward` und `skipFar…`; die 5 s der F-Tasten sind dort `skipFiveSecondsBack` und
+  `skipFiveSecondsForward`).
+- Liegt ein weiterer Dialog darüber, gilt nur, was alle offenen Dialoge nennen. Hinter einem offenen Menü oder Popover im
+  Dialog warten die Tasten wie auf der Seite.
+- Knöpfe im Dialog, die einen dieser Befehle auslösen, sind `CommandButton`: Taste im Tooltip und `aria-keyshortcuts`
+  kommen dann von selbst.
+
 ## Esc
 
 Esc gehört zuerst dem, was oben liegt (Dialog, Menü, Popover): Ein Druck schließt eine Sache. Ein Befehl
 auf Esc („Auswahl aufheben“ im Material, „Seitenleiste schließen“ in der Zeitachse) hängt seine Handlung deshalb
 mit `useEscapeCommand` statt `useCommand` an: Er läuft nur, wenn beim Herunterdrücken der Taste nichts offen war.
-Bedeutet Esc zeitweise etwas anderes, während der Knopf des Befehls weiter gilt (Zeile in Arbeit: Esc ist „fertig“,
-„Abspielen“ spielt), sagt das der letzte Parameter `isKeyTaken`.
 Ein `popover="hint"`, das mehr ist als ein Tooltip (die größere Vorschau eines Fotos), trägt `OWN_ESCAPE_PROPS`: Esc
 schließt erst die Vorschau.
 Ein `popover="manual"` zählt nicht, denn Esc schließt ihn nicht (der Platz der Meldungen, `ToastRegion`). Auch ein
@@ -111,8 +146,10 @@ Taste vorher ab (`stopPropagation`), so dass kein Befehl sie hört.
 
 - `define.ts`: Anmeldung, Regeln für Tasten, Überschneidungen
 - `help.ts`: die Befehle der Hilfe, die jedes Modul auslösen darf
+- `session-details.ts`: der Befehl „Einsatzdaten…“, den auch ein Raum auslösen darf (Ausgabe, wenn das Datum fehlt)
 - `sheet.ts`: was ein Modul für das Blatt „Alle Tasten“ angibt (gemeinsame Zeilen, Teile mit Überschrift)
 - `overlays.ts`: was offen liegt und Esc für sich nimmt; der Tooltip weicht
+- `dialogCommands.ts`: Befehle, deren Tasten in einem offenen Dialog gelten, und welche Dialoge offen sind
 - `active.ts`: welche Befehle gerade gelten, ausführen
 - `binding.ts`: Bindung ans Fenster und Beschriftung; die einzige Datei mit TanStack Hotkeys (feste Fassung,
   Vorabversion, hier austauschbar)

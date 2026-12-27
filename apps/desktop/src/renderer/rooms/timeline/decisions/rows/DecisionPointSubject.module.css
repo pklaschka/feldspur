@@ -16,6 +16,13 @@
     white-space: nowrap;
     cursor: pointer;
 
+    @container (inline-size < 44rem) {
+      --min-width: 12rem;
+
+      flex-basis: var(--min-width);
+      white-space: normal;
+    }
+
     &:focus-visible {
       outline: var(--focus-width) solid var(--accent);
       outline-offset: var(--focus-offset);

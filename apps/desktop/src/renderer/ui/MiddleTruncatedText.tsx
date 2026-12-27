@@ -7,6 +7,7 @@
  */
 import { useLayoutEffect, useRef, useState } from "react";
 import { cx } from "./cx.ts";
+import { getCutTextTooltipProps } from "./SharedTooltip.tsx";
 import { ELLIPSIS, truncateMiddle } from "./truncateMiddle.ts";
 import styles from "./MiddleTruncatedText.module.css";
 
@@ -15,10 +16,10 @@ export interface MiddleTruncatedTextProps {
   /** The whole text. */
   text: string;
   /**
-   * Whether the browser's own tooltip shows the whole text to the pointer; on by default. Off where the control around
-   * it carries a `Tooltip`, or two would appear.
+   * Whether the keyboard reaches the text itself while it is cut, to see it whole in the tooltip. For a text outside
+   * every control; inside a link or button, the focus of that control shows the tooltip.
    */
-  offersNativeTooltip?: boolean;
+  isReachableByKeyboard?: boolean;
   className?: string;
 }
 
@@ -26,8 +27,8 @@ export interface MiddleTruncatedTextProps {
  * A text on one line, cut in its middle with “…” where its place is too narrow; its start and its last characters
  * (with the file extension, if it has one) stay readable. It takes the width it is given: in a flex row give it
  * `min-inline-size: 0` through `className`, or it keeps the width of its text. The whole text is its content for
- * screen readers and stands in the browser's own tooltip for the pointer; where the keyboard needs it too, the control
- * around it carries a `Tooltip`, and `offersNativeTooltip` is off.
+ * screen readers, once; while it is cut, the shared tooltip shows it whole (`SharedTooltip`) to the pointer and to the
+ * keyboard at the control around it, or at the text itself (`isReachableByKeyboard`).
  */
 export function MiddleTruncatedText(props: MiddleTruncatedTextProps) {
   const { place, wholeText, ellipsis, seenText } = useSeenText(props.text);
@@ -36,7 +37,9 @@ export function MiddleTruncatedText(props: MiddleTruncatedTextProps) {
     <span
       ref={place}
       className={cx(styles.middleTruncatedText, props.className)}
-      title={(props.offersNativeTooltip ?? true) ? props.text : undefined}
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- what is cut must be readable with the keyboard too (WCAG 1.4.13); a text that fits is no stop
+      tabIndex={props.isReachableByKeyboard && seenText !== props.text ? 0 : undefined}
+      {...getCutTextTooltipProps(props.text)}
     >
       {/* plain: the same text, measured and read out */}
       <span ref={wholeText} className={styles.wholeText}>

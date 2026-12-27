@@ -11,11 +11,11 @@
  * be transferable via IPC (JSON-like data only).
  */
 import type { WireError } from "@feldspur/core/errors";
-import type { ChangeStep, DatasetInfo, FieldSession } from "@feldspur/core";
+import type { ChangeStep, DatasetInfo } from "@feldspur/core";
 import type { ImportWarning, ScanTally } from "@feldspur/media";
 import type { ConflictGroupView, SourceView } from "./material.ts";
 import type { AnchorView, DeviceView, ProposalView } from "./clocks.ts";
-import type { ProjectInfo } from "./project.ts";
+import type { ProjectInfo, ProjectSession } from "./project.ts";
 import type { EpisodeView, GapView } from "./timeline.ts";
 import type { ContextView, DiaryEntryView, ScanPageView, SourceNoteView, TranscriptLineView } from "./transcription.ts";
 
@@ -30,7 +30,7 @@ export interface PlacementBeforeChangeView {
  * (`getSessionView`, `apps/desktop/src/main/view.ts`); the UI replaces its state with it.
  */
 export interface SessionView {
-  session: FieldSession;
+  session: ProjectSession;
   /** All sources, sorted by position on the timeline (without time last). */
   sources: SourceView[];
   /** All devices, including those without a clock of their own (diary). */
@@ -162,6 +162,14 @@ export interface ChangeLogRequest {
   query?: string;
 }
 
+/** What reading could not find out about one file that was taken over. */
+export interface CollectWarning {
+  /** The file in the session, so that the UI can tell whether the finding still stands. */
+  sourceId: string;
+  fileName: string;
+  kind: ImportWarning;
+}
+
 /** Collecting cancelled: nothing was taken over. */
 interface ImportCancelled {
   cancelled: { read: number; total: number };
@@ -178,7 +186,7 @@ interface ImportOutcome {
   /** Newly added sources per kind, with devices and time span according to device time (issue #197). */
   found: ScanTally;
   /** What reading could not find out about files that were taken over, one entry per file and finding. */
-  warnings: { fileName: string; kind: ImportWarning }[];
+  warnings: CollectWarning[];
   /**
    * Unreadable files and folders, skipped: an aggregate error (`main/ipc/sessions.filesSkipped`) with one individual
    * error per entry; null if everything was readable. Travels as part of the reply, not as a thrown error: the UI turns

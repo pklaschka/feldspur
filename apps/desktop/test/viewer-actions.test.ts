@@ -271,7 +271,7 @@ describe("Viewer: buttons « » and the timeline", () => {
 
   it.each`
     lineSecondsList | sentence
-    ${[60]}         | ${"1 Zeile ist ausgeblendet."}
+    ${[60]}         | ${"Eine Zeile ist ausgeblendet."}
     ${[60, 120]}    | ${"2 Zeilen sind ausgeblendet."}
   `(
     "says “$sentence” when their kind is hidden",
@@ -1243,6 +1243,7 @@ function showViewer(
   const segments = SEGMENTS_BY_CUT[cut];
   const [sessionStartText, sessionEndText] = formatSessionEdges(
     segments.map(({ c0, c1 }) => ({ startPlainDateTimeMs: c0, endPlainDateTimeMs: c1 })),
+    { isDateAwaitingMaterial: false },
   );
   const viewerData: ViewerData = {
     v: 2,

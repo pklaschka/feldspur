@@ -34,7 +34,7 @@ export const STALE_EXPORT_STATES: readonly GalleryState[] = [
   {
     id: "export-stale-session-changes",
     group: "rooms/export",
-    title: "Ausgabe: outdated, a clock set by anchors and other parts of the session changed",
+    title: "Ausgabe: outdated, a clock set by anchors, the volume of files and other parts of the session changed",
     render: showExportRoom({
       sessionExportOverview: {
         montageId: "FS-53SQ-NM6H-MSXX",
@@ -55,6 +55,7 @@ export const STALE_EXPORT_STATES: readonly GalleryState[] = [
               beforeOffsetMs: toMilliseconds({ seconds: 4 }),
               nowOffsetMs: null,
             },
+            { staleReasonKind: "fileDetailChanged", fileDetail: "volume", sourceLabels: ["A-01", "V-02"] },
             {
               staleReasonKind: "sessionPartChanged",
               sessionPart: "timeEvidence",

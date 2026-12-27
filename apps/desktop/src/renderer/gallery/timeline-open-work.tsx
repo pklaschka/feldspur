@@ -100,6 +100,21 @@ export const VIEW_WITH_TIMELINE_DONE: SessionView = getViewWithNothingToDecide(
   }),
 );
 
+/** The session with every clock synced, while the diary's scan pages and two decisions still wait. */
+const VIEW_WITH_CLOCKS_DONE: SessionView = {
+  ...VIEW_WITH_EVERY_CLOCK_SYNCED,
+  sources: VIEW_WITH_TIMELINE_DONE.sources.map(
+    (source) =>
+      VIEW_WITH_EVERY_CLOCK_SYNCED.sources.find(({ id, sourceKind }) => id === source.id && sourceKind !== "diary") ??
+      source,
+  ),
+  diaryEntries: DIARY_VIEW.diaryEntries,
+  scanPages: DIARY_VIEW.scanPages,
+};
+
+/** The session with its diary done and nothing left to decide, while two clocks still wait. */
+const VIEW_WITH_CLOCKS_OPEN: SessionView = getViewWithNothingToDecide(getViewWithEveryScanPageDone(DIARY_VIEW));
+
 /** The same session with nothing open at all: the originals found again, the export never made. */
 export const VIEW_WITH_NOTHING_OPEN: SessionView = {
   ...VIEW_WITH_TIMELINE_DONE,
@@ -135,10 +150,28 @@ export const TIMELINE_OPEN_WORK_STATES: GalleryState[] = [
     design: "zeitachse-fertig",
     group: "rooms/timeline",
     title:
-      "All three tasks done: the head of the task panel says “Die Zeitachse steht.” with what each task got done, and “Weiter zur Transkription” is the main button",
+      "All three tasks done: the task says “Die Zeitachse steht.” with what each task got done, and “Weiter zur Transkription” is the main button",
     render: showApp(ROOM, {
       getSession: async () => VIEW_WITH_TIMELINE_DONE,
       getExportStatus: async () => STALE_EXPORT,
     }),
+  },
+  {
+    id: "timeline-clocks-done",
+    group: "rooms/timeline",
+    title: "Task “Uhren” with every clock synced: it says so and links to the diary and the decisions that still wait",
+    render: showApp(ROOM, { getSession: async () => VIEW_WITH_CLOCKS_DONE }),
+  },
+  {
+    id: "timeline-diary-done",
+    group: "rooms/timeline",
+    title: "Task “Tagebuch” with every scan page sorted, while two clocks still wait",
+    render: showApp(`/session/${SESSION_ID}/timeline/diary`, { getSession: async () => VIEW_WITH_CLOCKS_OPEN }),
+  },
+  {
+    id: "timeline-decisions-done",
+    group: "rooms/timeline",
+    title: "Task “Zu entscheiden” with nothing left to decide, while two clocks still wait",
+    render: showApp(`/session/${SESSION_ID}/timeline/decisions`, { getSession: async () => VIEW_WITH_CLOCKS_OPEN }),
   },
 ];

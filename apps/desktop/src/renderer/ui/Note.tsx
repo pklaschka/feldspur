@@ -57,7 +57,10 @@ export function Note(props: NoteProps) {
   const tone = TONES[props.tone ?? "info"];
   return (
     <div role={props.role && NOTE_ROLES[props.role]} className={cx(styles.note, tone.look, props.className)}>
-      <Icon name={tone.icon} />
+      {/* plain: a line high like the text beside it, so the icon stands in the middle of the first line */}
+      <span className={styles.icon}>
+        <Icon name={tone.icon} />
+      </span>
       <div className={styles.text}>
         {props.title && <p className={styles.title}>{props.title}</p>}
         {props.children}

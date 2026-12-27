@@ -726,4 +726,10 @@ export const MIGRATIONS: readonly string[] = [
   UPDATE change_log SET after = json_set(after, '$.key', 'project_name')
     WHERE table_name = 'project_meta' AND json_valid(after) AND json_extract(after, '$.key') = 'name';
   `,
+  // 37: a time of day typed while nobody knew the session's day yet is marked as such (`TimeEvidence.isDayOpen`,
+  // `packages/core/src/model.ts`), so it no longer passes for the day in the field. Times from before start with 0: they
+  // already gave their session its date, and no date is taken away.
+  `
+  ALTER TABLE time_evidence ADD COLUMN is_day_open INTEGER NOT NULL DEFAULT 0;
+  `,
 ];

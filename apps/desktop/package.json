@@ -7,7 +7,7 @@
   "main": "out/main/main.cjs",
   "scripts": {
     "build": "vp build && vp pack",
-    "start": "electron .",
+    "start": "node ../../scripts/start-desktop.mjs",
     "native": "node ../../scripts/fetch-electron-sqlite.mjs",
     "e2e": "vp run build && vpx test/run-e2e.ts",
     "gallery": "vp build -c vite.gallery.config.ts && vpx test/gallery.a11y.ts"

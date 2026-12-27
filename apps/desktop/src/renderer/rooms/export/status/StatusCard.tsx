@@ -110,15 +110,15 @@ export function StatusCardActions(props: { children: ReactNode }) {
 /**
  * The last of the actions of a card about an export that failed, was held or was cancelled: closes the card without
  * exporting anything, and the room shows the last export of the session again. It says “Abbrechen” on a card that
- * failed or was held, and “Schließen” on that of a cancelled export, where nothing is left to cancel. It stands in the
- * place of a cross at the card's corner (Zuri, 26.12.2026).
+ * failed or was held, and “Verstanden” on that of a cancelled export: there nothing is left to cancel, and nothing
+ * opened that could be closed. It stands in the place of a cross at the card's corner (Zuri, 26.12.2026).
  */
 export function DismissOutcomeButton(props: { isExportCancelled?: boolean; onDismiss: () => void }) {
   return (
     <Button onClick={props.onDismiss}>
       {props.isExportCancelled ? (
-        <Trans comment="Room “Ausgabe”, last button of the card of an export that was cancelled: closes the card, nothing is exported">
-          Schließen
+        <Trans comment="Room “Ausgabe”, last button of the card “Ausgabe abgebrochen.”: the person has read it; the card goes, nothing is exported. Not “Schließen” (= close), since nothing was opened">
+          Verstanden
         </Trans>
       ) : (
         <Trans comment="Room “Ausgabe”, last button of the card of an export that failed or waits for a decision: closes the card, nothing is exported">

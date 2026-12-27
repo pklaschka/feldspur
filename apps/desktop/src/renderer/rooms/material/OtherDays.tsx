@@ -38,7 +38,7 @@ export function OtherDays(props: {
             value={fileCount}
             one={
               <Trans>
-                # der neuen Dateien stammt vom <time dateTime={otherDay.plainDateString}>{dayText}</time>.
+                Eine der neuen Dateien stammt vom <time dateTime={otherDay.plainDateString}>{dayText}</time>.
               </Trans>
             }
             other={

@@ -169,7 +169,7 @@ function RecentProjectRow(props: {
 }
 
 /**
- * When a recent project was last opened: the time of day if that was today (“heute, 14:02”), otherwise the day; that
+ * When a recent project was last opened: the time of day if that was today (“heute, 14:02 Uhr”), otherwise the day; that
  * its file is gone instead, when it is.
  */
 function OpenedWhen(props: { openedAt: string; isMissing: boolean }) {
@@ -181,7 +181,7 @@ function OpenedWhen(props: { openedAt: string; isMissing: boolean }) {
   const openedText = openedTimeOrDay.text;
   return openedTimeOrDay.isToday ? (
     <Trans comment="Recent projects: opened today at {openedText} (time of day, hh:mm)">
-      heute, <time dateTime={props.openedAt}>{openedText}</time>
+      heute, <time dateTime={props.openedAt}>{openedText}</time> Uhr
     </Trans>
   ) : (
     <time dateTime={props.openedAt}>{openedText}</time>

@@ -6,9 +6,9 @@ import { formatPercent } from "../../session/index.ts";
 import {
   WAVEFORM_PICTURE_OVERSCAN_FACTOR,
   getPictureMediaRange,
-  getWaveformShape,
   type getWaveformPictureSize,
 } from "./anchorRefinement.ts";
+import { fillNarrowDips, getWaveformShape } from "./waveformShape.ts";
 import styles from "./WaveformPicture.module.css";
 
 /** Properties of `WaveformPicture`. */
@@ -19,27 +19,27 @@ export interface WaveformPictureProps {
   /** How much time the area shows from edge to edge. */
   visibleDurationMs: number;
   scale: WaveformScale;
-  /**
-   * Whether this is the waveform that is dragged: it is filled in the lower half and traced as a line in the upper
-   * one, in the colour of what is moved. The waveform that stands still is filled above and traced below.
-   */
+  /** Whether this is the waveform that is dragged: it is drawn as an outline, the one that stands still as a surface. */
   isMoved: boolean;
   /** How many pixels the picture has (`getWaveformPictureSize`). */
   pictureSize: ReturnType<typeof getWaveformPictureSize>;
 }
 
-/** How opaque the filled half of a waveform is: the lines of the moment and of the other waveform stay readable on it. */
-const FILL_OPACITY = 0.5;
-/** Width of the line that traces a waveform in the other waveform's half, in CSS pixels. */
+/** How opaque the filled waveform is: the line of the moment and the outline of the other one stay readable on it. */
+const FILL_OPACITY = 0.55;
+/** Width of the outline of the dragged waveform, in CSS pixels. */
 const OUTLINE_WIDTH_CSS_PX = 1.5;
+/** Dips narrower than this are filled (`fillNarrowDips`), in CSS pixels: about what a hand can set the outline to. */
+const FILLED_DIP_WIDTH_CSS_PX = 7;
 /** The waveform's loudest column ends this far from the edge of the area, in CSS pixels. */
 const EDGE_MARGIN_CSS_PX = 4;
 
 /**
  * One of the two waveforms of fine alignment, laid over the other in the same area: the sound of a recording around a
- * point, the point in the middle. Each waveform is filled in its own half (the one that stands still above the middle,
- * the dragged one below) and traced as a line in the other's half, so every peak is seen twice against the other
- * waveform, and the two are told apart by their place and not by colour alone. The peaks are decoded from the file for
+ * point, the point in the middle. Both stand on the same middle line and swing the same way, up and down alike: the
+ * one that stands still is a filled surface, the dragged one an outline without a filling. So lying right can be seen,
+ * the outline then runs along the edge of the surface, and the two are told apart by their form and not by colour
+ * alone. The peaks are decoded from the file for
  * just this part, a column per device pixel. The picture is drawn once over five times the visible stretch and
  * shifted by the style sheet as the point moves, so dragging draws nothing anew; only a move by a whole view fetches
  * the next part. Fills what it lies in, which must be positioned. Not said to screen readers; the captions and the
@@ -88,12 +88,11 @@ export function WaveformPicture(props: WaveformPictureProps) {
 
 /**
  * Paints a waveform onto its canvas, in the colour the style sheet gives the canvas as its text colour (a canvas
- * cannot read a CSS variable by itself): filled from the middle into its own half, and traced as a line in the other
- * half.
+ * cannot read a CSS variable by itself), mirrored at the middle: as a surface, or as an outline.
  *
  * @param props.waveformShape How high the waveform stands in each pixel column of the canvas, 0 … 1
  *   (`getWaveformShape`).
- * @param props.isMoved The dragged waveform is filled downwards, the one that stands still upwards.
+ * @param props.isMoved The dragged waveform is the outline, the one that stands still the surface.
  */
 function paintWaveformShape(
   canvasElement: HTMLCanvasElement,
@@ -102,22 +101,29 @@ function paintWaveformShape(
 ): void {
   const widthPx = canvasElement.width;
   // Canvas pixels per CSS pixel, from the element as it is laid out; 1 where it is not.
-  const pixelRatio = canvasElement.clientHeight > 0 ? heightPx / canvasElement.clientHeight : 1;
+  const verticalPixelRatio = canvasElement.clientHeight > 0 ? heightPx / canvasElement.clientHeight : 1;
+  const horizontalPixelRatio = canvasElement.clientWidth > 0 ? widthPx / canvasElement.clientWidth : 1;
   const middlePx = heightPx / 2;
-  const fullHeightPx = middlePx - EDGE_MARGIN_CSS_PX * pixelRatio;
-  const fillDirection = isMoved ? 1 : -1;
+  const fullHeightPx = middlePx - EDGE_MARGIN_CSS_PX * verticalPixelRatio;
+  const envelope = fillNarrowDips(waveformShape, FILLED_DIP_WIDTH_CSS_PX * horizontalPixelRatio);
   renderingContext.clearRect(0, 0, widthPx, heightPx);
   renderingContext.fillStyle = renderingContext.strokeStyle = getComputedStyle(canvasElement).color;
-  renderingContext.globalAlpha = FILL_OPACITY;
-  waveformShape.forEach((level, column) => {
-    if (level > 0) renderingContext.fillRect(column, middlePx, 1, fillDirection * level * fullHeightPx);
-  });
+  if (!isMoved) {
+    renderingContext.globalAlpha = FILL_OPACITY;
+    envelope.forEach((level, column) => {
+      const levelPx = level * fullHeightPx;
+      if (level > 0) renderingContext.fillRect(column, middlePx - levelPx, 1, 2 * levelPx);
+    });
+    return;
+  }
   renderingContext.globalAlpha = 1;
-  renderingContext.lineWidth = OUTLINE_WIDTH_CSS_PX * pixelRatio;
+  renderingContext.lineWidth = OUTLINE_WIDTH_CSS_PX * verticalPixelRatio;
   renderingContext.lineJoin = "round";
-  renderingContext.beginPath();
-  waveformShape.forEach((level, column) => {
-    renderingContext.lineTo(column + 0.5, middlePx - fillDirection * level * fullHeightPx);
-  });
-  renderingContext.stroke();
+  for (const swingDirection of [-1, 1]) {
+    renderingContext.beginPath();
+    envelope.forEach((level, column) => {
+      renderingContext.lineTo(column + 0.5, middlePx + swingDirection * level * fullHeightPx);
+    });
+    renderingContext.stroke();
+  }
 }

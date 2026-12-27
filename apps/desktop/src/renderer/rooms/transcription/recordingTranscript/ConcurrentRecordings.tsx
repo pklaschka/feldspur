@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import type { SessionView, SourceView } from "../../../../shared/api.ts";
-import { LinkButton } from "../../../ui/index.ts";
+import { getSharedTooltipProps, LinkButton } from "../../../ui/index.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { useRecordingPlayerValue } from "../recording/useRecordingPlayerValue.ts";
 import { transcription } from "../store.ts";
@@ -60,7 +60,7 @@ export function ConcurrentRecordings(props: {
             key={concurrentSource.id}
             className={styles.label}
             data-kind={concurrentSource.sourceKind}
-            title={name}
+            {...getSharedTooltipProps(name)}
             aria-label={name}
             onClick={() => openAtSameMoment(concurrentSource)}
           >

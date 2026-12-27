@@ -328,7 +328,9 @@ function insertSessionView(client: QueryClient, sessionId: string, sessionView: 
   invalidateSessionPreview(client, sessionId);
   const project = client.getQueryData<ProjectInfo | null>(PROJECT_KEY);
   const listedSession = project?.sessions.find((session) => session.id === sessionView.session.id);
-  if (!project || !listedSession || listedSession.date === sessionView.session.date) return;
+  if (!project || !listedSession) return;
+  const { date, isDateAwaitingMaterial } = sessionView.session;
+  if (listedSession.date === date && listedSession.isDateAwaitingMaterial === isDateAwaitingMaterial) return;
   setProject(client, {
     ...project,
     // In the order of their dates, as the main process lists them.

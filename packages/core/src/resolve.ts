@@ -44,6 +44,7 @@ import {
   convertPlainDateTimeMsToEpochMs,
   toMilliseconds,
   convertEpochMsToPlainDateTimeMs,
+  type PlacedFileWithDay,
   type PlainDateTimeMs,
 } from "./time.ts";
 
@@ -149,6 +150,11 @@ export interface ConflictSummary {
 export interface Placement {
   sourceId: Id;
   startPlainDateTimeMs: PlainDateTimeMs;
+  /**
+   * Only the time of day is known: the place rests on evidence whose day is open (`TimeEvidence.isDayOpen`), and the
+   * session's date was not set by hand. Such a file does not say what day the session was.
+   */
+  isDayOpen: boolean;
   /** Equal to `startPlainDateTimeMs` for photos; end of the lookback for diary pages. */
   endPlainDateTimeMs: PlainDateTimeMs;
   /** ± uncertainty of the position. */
@@ -296,6 +302,7 @@ const ROUNDING_EXTRA_MS = toMilliseconds({ seconds: 5 });
 const ROUNDING_MAX_MS = toMilliseconds({ minutes: 1 });
 /** From this offset on a contradiction is “strong” (like the episode boundary for silence). */
 export const STRONG_CONFLICT_MS = toMilliseconds({ minutes: 5 });
+const DAY_DURATION_MS = toMilliseconds({ days: 1 });
 const QUARTER_HOUR_MS = toMilliseconds({ minutes: 15 });
 /** Uncertainty of a time read to the minute (half a minute either way): “nur Minute”. */
 const MINUTE_ONLY_MS = toMilliseconds({ seconds: 30 });
@@ -414,6 +421,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
       placements.set(source.id, {
         sourceId: source.id,
         startPlainDateTimeMs: best.startPlainDateTimeMs,
+        isDayOpen: best.evidence.isDayOpen && session.isDateFollowingMaterial,
         endPlainDateTimeMs: best.startPlainDateTimeMs + (source.durationMs ?? 0),
         uncertaintyMs: best.uncertaintyMs,
         basis: {
@@ -449,10 +457,16 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
         const own = placements.get(source.id);
         if (own && (own.basis.kind === "manual" || own.basis.kind === "checked")) continue;
         if (own?.basis.kind === "spoken" && !isChainBetterThanSpoken(own, previous, prevSrc.id)) continue;
-        if (own?.basis.kind === "follows" && own.startPlainDateTimeMs === previous.endPlainDateTimeMs) continue;
+        if (
+          own?.basis.kind === "follows" &&
+          own.startPlainDateTimeMs === previous.endPlainDateTimeMs &&
+          own.isDayOpen === previous.isDayOpen
+        )
+          continue;
         placements.set(source.id, {
           sourceId: source.id,
           startPlainDateTimeMs: previous.endPlainDateTimeMs,
+          isDayOpen: previous.isDayOpen,
           endPlainDateTimeMs: previous.endPlainDateTimeMs + (source.durationMs ?? 0),
           uncertaintyMs: previous.uncertaintyMs,
           basis: { kind: "follows", detail: `Folgeaufnahme von ${prevSrc.label}` },
@@ -509,7 +523,11 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
       getDeviceClockStartPlainDateTimeMs(deviceClockEvidence, device, session.timeZone) + spoken.atMediaMs;
     clocks.set(clock.deviceId, {
       deviceId: clock.deviceId,
-      offsetMs: deviceShows - spoken.plainDateTimeMs,
+      offsetMs: getClockOffsetMs(
+        deviceShows,
+        spoken.plainDateTimeMs,
+        spoken.isDayOpen && session.isDateFollowingMaterial,
+      ),
       uncertaintyMs: combineUncertainty(spoken.uncertaintyMs, deviceClockEvidence.uncertaintyMs),
       basis: "spoken",
       viaEvidenceId: deviceClockEvidence.id,
@@ -604,7 +622,10 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
         // If the known side itself depends on the other device's clock, the anchor measures nothing new.
         const circular = !!otherSrc.deviceId && from.has(otherSrc.deviceId);
         const overManual = clock?.basis === "manual" && !!deviceClockEvidence && !knownOnManual && !circular;
-        const refines = viaSpokenClock || overManual;
+        // An announced time is as rough as a typed offset, also where the recording itself lies by a confirmation and
+        // not by its clock: the anchor still measures the clock, for all other recordings of the device.
+        const overSpoken = clock?.basis === "spoken" && !!deviceClockEvidence && !circular;
+        const refines = viaSpokenClock || overManual || overSpoken;
         // If the other recording is placed via the evidence this very anchor derived, that is not a contradiction:
         // the evidence moves along with the known side below (#228, photo without its own time).
         const ownDerived =
@@ -627,7 +648,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
           setClock(
             {
               deviceId: clock.deviceId,
-              offsetMs: deviceShows - moment,
+              offsetMs: getClockOffsetMs(deviceShows, moment, knownPlacement.isDayOpen),
               uncertaintyMs: combineUncertainty(unc, deviceClockEvidence.uncertaintyMs),
               basis: "anchor",
               viaAnchorId: anchor.id,
@@ -644,8 +665,14 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
           const existing = derived.find((derivedEvidence) => derivedEvidence.id === id);
           derivedFrom.set(id, from);
           if (existing) {
-            if (existing.plainDateTimeMs === moment && existing.uncertaintyMs === unc) continue;
+            if (
+              existing.plainDateTimeMs === moment &&
+              existing.uncertaintyMs === unc &&
+              existing.isDayOpen === knownPlacement.isDayOpen
+            )
+              continue;
             existing.plainDateTimeMs = moment;
+            existing.isDayOpen = knownPlacement.isDayOpen;
             existing.uncertaintyMs = unc;
             changed = true;
             continue;
@@ -657,6 +684,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
             clock: "reference",
             atMediaMs: other.atMediaMs,
             plainDateTimeMs: moment,
+            isDayOpen: knownPlacement.isDayOpen,
             epochMs: null,
             uncertaintyMs: unc,
             detail: `${getAnchorLabel(anchor.kind)} mit ${sourceById.get(known.sourceId)?.label ?? "?"}`,
@@ -729,6 +757,26 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
     derivedEvidence: derived,
     anchorConflicts,
   };
+}
+
+/**
+ * The files with their places, as the questions about the session's day ask for them (`isDateAwaitingMaterial`,
+ * `getPlainDateTimeRangeNearPoint`, `time.ts`).
+ */
+export function getPlacedFiles(
+  sources: readonly Source[],
+  { placements }: Pick<ResolveResult, "placements">,
+): (PlacedFileWithDay & { sourceId: Id })[] {
+  return sources.map(({ id, sourceKind }) => {
+    const placement = placements.get(id);
+    return {
+      sourceId: id,
+      sourceKind,
+      startPlainDateTimeMs: placement?.startPlainDateTimeMs ?? null,
+      endPlainDateTimeMs: placement?.endPlainDateTimeMs ?? null,
+      isDayOpen: placement?.isDayOpen ?? false,
+    };
+  });
 }
 
 /** Limit up to which an offset still counts as rounding. */
@@ -822,6 +870,21 @@ export function findDeviceClockEvidence(evidence: readonly TimeEvidence[]): Time
       (a, b) =>
         a.uncertaintyMs - b.uncertaintyMs || EVIDENCE_KIND_RANK[a.evidenceKind] - EVIDENCE_KIND_RANK[b.evidenceKind],
     )[0];
+}
+
+/**
+ * By how much a device's clock is ahead: what it showed at a point, less the time that applied there.
+ *
+ * @param isDayOpen Only the time of day that applied is known (`Placement.isDayOpen`). Then the clock is taken to show
+ *   the right day, or its offset would carry the days since into every file of the device.
+ */
+export function getClockOffsetMs(
+  shownPlainDateTimeMs: PlainDateTimeMs,
+  appliedPlainDateTimeMs: PlainDateTimeMs,
+  isDayOpen: boolean,
+): number {
+  const offsetMs = shownPlainDateTimeMs - appliedPlainDateTimeMs;
+  return isDayOpen ? offsetMs - Math.round(offsetMs / DAY_DURATION_MS) * DAY_DURATION_MS : offsetMs;
 }
 
 /**
@@ -1153,6 +1216,8 @@ function placeDiaryPages(
       startPlainDateTimeMs: Math.min(
         ...placed.map((diaryEntryPlacement) => diaryEntryPlacement.notedAtPlainDateTimeMs),
       ),
+      // Diary pages never say what day the session was (`RECORDINGS_RANGE_SOURCE_KINDS`, `time.ts`).
+      isDayOpen: false,
       endPlainDateTimeMs: Math.max(...placed.map((diaryEntryPlacement) => diaryEntryPlacement.notedAtPlainDateTimeMs)),
       uncertaintyMs: toMilliseconds({ minutes: 1 }),
       clock: "reference",

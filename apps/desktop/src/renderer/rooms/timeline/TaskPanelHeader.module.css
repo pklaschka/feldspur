@@ -21,9 +21,8 @@
   .end {
     display: flex;
     /*
-     * As narrow as the longest word of the help link at least: where the line gets tight (1280 px with the sidebar,
-     * task “Zu entscheiden”), the link breaks into two lines as in the design instead of the group going below. It
-     * takes the free space before the tools (which grow by 1) until the link stands on one line again.
+     * The help link stays on one line. Where the line gets tight, the group takes the free space before the tools
+     * (which grow by 1), and then goes below them as a whole.
      */
     flex: 100 0 min-content;
     max-inline-size: max-content;
@@ -32,8 +31,6 @@
     gap: var(--space-3);
     margin-inline-start: auto;
 
-    /* Right after “Die Zeitachse steht.”, as in the design (`zeitachse-fertig`). */
-    [data-timeline-done] + &,
     [data-listening] > & {
       flex: none;
       margin-inline-start: 0;
@@ -53,6 +50,7 @@
     anchor-name: --task-panel-help-link;
     /* Not underlined, as in the design (`link small how`): it stands in the head line, not in running text. */
     text-decoration: none;
+    white-space: nowrap;
 
     &:hover {
       text-decoration: underline;

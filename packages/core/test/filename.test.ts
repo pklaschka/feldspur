@@ -3,8 +3,8 @@
  * custom patterns per device. Part of collecting.
  */
 import { describe, expect, it } from "vite-plus/test";
-import { compileFilenamePattern, parseTimeFromFilename } from "../src/filename.ts";
-import { formatPlainDateTimeMs } from "../src/time.ts";
+import { compileFilenamePattern, parseTimeFromFilename, parseYearlessTimeFromFilename } from "../src/filename.ts";
+import { formatPlainDateTimeMs, toPlainDateTimeMs } from "../src/time.ts";
 
 describe("time of day from file names", () => {
   it.each`
@@ -40,6 +40,32 @@ describe("time of day from file names", () => {
     ${"IMG_20261340_256199.jpg"}  | ${"Monat 13, Stunde 25"}
   `("$file yields no time of day ($reason)", ({ file }) => {
     expect(parseAt(file)).toBeNull();
+  });
+
+  it.each`
+    file                              | metadata                 | clock
+    ${"21. Sept. um 11-42.m4a"}       | ${"2026-09-21T09:43:54"} | ${"2026-09-21T11:42:30"}
+    ${"Aufnahme 2. März um 9.07.m4a"} | ${"2026-03-02T09:08:00"} | ${"2026-03-02T09:07:30"}
+    ${"21 Sep at 11-42.m4a"}          | ${"2026-09-21T11:43:54"} | ${"2026-09-21T11:42:30"}
+    ${"Sep 21 at 5-42 PM.m4a"}        | ${"2026-09-21T17:43:54"} | ${"2026-09-21T17:42:30"}
+    ${"31. Dez. um 23-59.m4a"}        | ${"2027-01-01T00:01:00"} | ${"2026-12-31T23:59:30"}
+  `("$file with metadata of $metadata yields $clock ± 30 s", ({ file, metadata, clock }) => {
+    const parsed = parseYearlessTimeFromFilename(file, toPlainDateTimeMs(Temporal.PlainDateTime.from(metadata)));
+    expect(parsed && formatPlainDateTimeMs(parsed.plainDateTimeMs)).toBe(clock);
+    expect(parsed?.uncertaintyMs).toBe(30_000);
+  });
+
+  it.each`
+    file                          | reason
+    ${"21. Sept. um 11-42.m4a"}   | ${"the metadata lie days away, so the year would be a guess"}
+    ${"20. Markt um 11-42.m4a"}   | ${"no month"}
+    ${"20. Sept. um 25-42.m4a"}   | ${"no such hour"}
+    ${"20. Sept. um 11-4245.m4a"} | ${"more digits than a time has"}
+    ${"20. Sept..m4a"}            | ${"no time of day"}
+  `("$file yields no time without a year ($reason)", ({ file }) => {
+    expect(
+      parseYearlessTimeFromFilename(file, toPlainDateTimeMs(Temporal.PlainDateTime.from("2026-09-24T11:43:54"))),
+    ).toBeNull();
   });
 
   it("a custom pattern on the device takes precedence", () => {

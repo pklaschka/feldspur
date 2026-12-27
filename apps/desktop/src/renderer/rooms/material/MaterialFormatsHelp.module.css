@@ -1,0 +1,11 @@
+/* The formats in the sheet behind “Welche Formate gehen?” (`MaterialFormatsHelp.tsx`). */
+@layer app {
+  .materialFormatsHelp {
+    padding-inline-start: var(--space-4);
+    list-style: disc;
+  }
+
+  .formatsSentence {
+    margin-block-start: var(--space-2);
+  }
+}

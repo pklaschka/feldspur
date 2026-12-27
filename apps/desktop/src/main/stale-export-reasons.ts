@@ -1,11 +1,18 @@
 /**
  * What changed in a session since its last export, for the lines below “Seitdem geändert” in the room “Ausgabe”. Every
  * line says what came of the changes, however many steps it took, and none names a step: the lines of a recording's
- * transcript, a device clock set by hand, the anchors that set a device clock, and the rows of every other part of the
- * session (`CHANGED_SESSION_PART_TABLE`). Read-only.
+ * transcript, a device clock set by hand, the anchors that set a device clock, a detail of files like their volume, and
+ * the rows of every other part of the session (`CHANGED_SESSION_PART_TABLE`). Working notes at files are left out: no
+ * export holds them. Read-only.
  */
 import type { ChangeEntry, ExportRecord, ProjectStore } from "@feldspur/core";
-import { CHANGED_SESSION_PART_TABLE, type ChangedSessionPart, type StaleExportReason } from "@feldspur/media";
+import {
+  CHANGED_FILE_DETAIL_COLUMNS,
+  CHANGED_SESSION_PART_TABLE,
+  type ChangedFileDetail,
+  type ChangedSessionPart,
+  type StaleExportReason,
+} from "@feldspur/media";
 import type { ChangeLogStep } from "../shared/api.ts";
 import { getSessionStepsAfter } from "./changelog.ts";
 
@@ -17,6 +24,8 @@ type ChangeSubject =
   | { subjectKind: "manualDeviceClock"; deviceId: string; deviceLabel: string }
   /** The anchors that set the clock of a device. */
   | { subjectKind: "deviceClockAnchors"; deviceId: string; deviceLabel: string }
+  /** One detail of the files, whichever of them it changed for. */
+  | { subjectKind: "fileDetail"; fileDetail: ChangedFileDetail }
   /** Every other part of the session, whichever of its rows changed. */
   | { subjectKind: "sessionPart"; sessionPart: ChangedSessionPart }
   /** What no part of a session stands for. */
@@ -58,7 +67,10 @@ interface SessionLabelLookups {
   syncedDeviceLabelById: ReadonlyMap<string, string>;
 }
 
-/** This many groups of changes are named; the steps of the rest are only counted. */
+/**
+ * This many groups of changes are named; the steps of the rest are only counted. A single group beyond them is named as
+ * well: its line takes no more room than the count.
+ */
 const NAMED_GROUP_COUNT = 4;
 
 /** The columns of a device that hold how far its clock is off, as set by hand. */
@@ -71,6 +83,16 @@ const CLOCK_OFFSET_COLUMNS: ReadonlySet<string> = new Set([
 /** The column that says whether an imported transcript line was read yet: work state, not part of the transcript. */
 const READ_COLUMN = "is_unread_import";
 
+/** The detail of a file by the column that holds it. */
+const FILE_DETAIL_BY_COLUMN: ReadonlyMap<string, ChangedFileDetail> = new Map(
+  Object.entries(CHANGED_FILE_DETAIL_COLUMNS).flatMap(([fileDetail, columns]) =>
+    columns.map((column) => [column, fileDetail as ChangedFileDetail] as const),
+  ),
+);
+
+/** The working notes at files: they are in no export, so a change to them makes none outdated. */
+const WORKING_NOTE_TABLE = "source_notes";
+
 /** The part of a session by the table that holds it. */
 const SESSION_PART_BY_TABLE: ReadonlyMap<string, ChangedSessionPart> = new Map(
   Object.entries(CHANGED_SESSION_PART_TABLE).map(([sessionPart, table]) => [table, sessionPart as ChangedSessionPart]),
@@ -78,7 +100,7 @@ const SESSION_PART_BY_TABLE: ReadonlyMap<string, ChangedSessionPart> = new Map(
 
 /**
  * What changed in a session since its last export: the groups with the most steps, newest first, and how many further
- * steps there are.
+ * steps there are (`NAMED_GROUP_COUNT`).
  *
  * @returns Empty if no step explains the change, for example because a person was renamed for the whole project.
  */
@@ -92,8 +114,9 @@ export function getChangeLogReasons(
     getSessionLabelLookups(store, sessionId),
     getSessionStepsAfter(store, sessionId, newestExportedStepNumber),
   );
+  const namedGroupCount = changeGroups.length === NAMED_GROUP_COUNT + 1 ? changeGroups.length : NAMED_GROUP_COUNT;
   const namedGroups = new Set(
-    changeGroups.toSorted((a, b) => b.steps.length - a.steps.length).slice(0, NAMED_GROUP_COUNT),
+    changeGroups.toSorted((a, b) => b.steps.length - a.steps.length).slice(0, namedGroupCount),
   );
   const namedSteps = new Set([...namedGroups].flatMap((group) => group.steps));
   const unnamedSteps = new Set(changeGroups.flatMap((group) => group.steps).filter((step) => !namedSteps.has(step)));
@@ -109,7 +132,7 @@ export function getChangeLogReasons(
  */
 function getChangeGroups(sessionLabelLookups: SessionLabelLookups, steps: readonly ChangeLogStep[]): ChangeGroup[] {
   const changeGroups = groupByChangeSubject(sessionLabelLookups, steps).flatMap((subjectChanges): ChangeGroup[] => {
-    const staleReason = getStaleReason(subjectChanges);
+    const staleReason = getStaleReason(subjectChanges, sessionLabelLookups);
     return staleReason ? [{ steps: [...subjectChanges.steps], staleReason }] : [];
   });
   const getNewestStepNumber = (group: ChangeGroup) => group.steps[0]?.stepNumber ?? 0;
@@ -156,6 +179,8 @@ function getChangeSubjectKey(changeSubject: ChangeSubject): string {
     case "manualDeviceClock":
     case "deviceClockAnchors":
       return `${changeSubject.subjectKind} ${changeSubject.deviceId}`;
+    case "fileDetail":
+      return `${changeSubject.subjectKind} ${changeSubject.fileDetail}`;
     case "sessionPart":
       return `${changeSubject.subjectKind} ${changeSubject.sessionPart}`;
     case "unnamed":
@@ -178,7 +203,8 @@ function getSessionLabelLookups(store: ProjectStore, sessionId: string): Session
 
 /**
  * What a changed row says something about, each a line below “Seitdem geändert”. Empty for a row that came or went with
- * its file, which “Dateien dazugekommen” tells; only the transcript of a new file has a line of its own.
+ * its file, which “Dateien dazugekommen” tells; only the transcript of a new file has a line of its own. Empty for a
+ * working note, too.
  *
  * @param addedOrRemovedSourceIds The files that are new or gone since the export.
  */
@@ -188,10 +214,12 @@ function getChangeSubjects(
   addedOrRemovedSourceIds: ReadonlySet<string>,
 ): ChangeSubject[] {
   const { table, rowKey } = rowChange;
+  if (table === WORKING_NOTE_TABLE) return [];
   const sourceId = table === "sources" ? rowKey : getSourceId(rowChange);
   if (table === "transcript_lines") return getTranscriptSubjects(sourceId, sessionLabelLookups);
   if (sourceId !== null && addedOrRemovedSourceIds.has(sourceId)) return [];
   if (table === "devices") return getDeviceSubjects(rowChange, sessionLabelLookups);
+  if (table === "sources") return getFileSubjects(rowChange, sessionLabelLookups);
   if (table === "sync_anchors") {
     const anchorSubjects = getAnchorSubjects(rowChange, sessionLabelLookups);
     if (anchorSubjects.length) return anchorSubjects;
@@ -205,6 +233,18 @@ function getTranscriptSubjects(sourceId: string | null, { sourceLabelById }: Ses
   if (sourceId === null) return [];
   const sourceLabel = sourceLabelById.get(sourceId);
   return sourceLabel === undefined ? [] : [{ subjectKind: "transcript", sourceId, sourceLabel }];
+}
+
+/** The details of a file that changed; the files as such where none of them has a name, or the file left the session. */
+function getFileSubjects(fileChange: RowChange, { sourceLabelById }: SessionLabelLookups): ChangeSubject[] {
+  const fileDetails = new Set(
+    getChangedColumns(fileChange).flatMap((column) => FILE_DETAIL_BY_COLUMN.get(column) ?? []),
+  );
+  // Another kind of file mostly comes with another device (`setSourceKind`): that is one change, not two.
+  if (fileDetails.has("sourceKind")) fileDetails.delete("device");
+  if (!fileDetails.size || !sourceLabelById.has(fileChange.rowKey))
+    return [{ subjectKind: "sessionPart", sessionPart: "files" }];
+  return [...fileDetails].map((fileDetail) => ({ subjectKind: "fileDetail", fileDetail }));
 }
 
 /**
@@ -241,7 +281,10 @@ function getAnchorSubjects(
 }
 
 /** The line for what was changed about one subject, as it came out; null: in the end nothing differs. */
-function getStaleReason({ changeSubject, netRowChanges }: SubjectChanges): StaleExportReason | null {
+function getStaleReason(
+  { changeSubject, netRowChanges }: SubjectChanges,
+  { sourceLabelById }: SessionLabelLookups,
+): StaleExportReason | null {
   if (changeSubject.subjectKind === "manualDeviceClock")
     return getManualDeviceClockReason(changeSubject.deviceLabel, netRowChanges[0]);
   const netRowChangeCounts = countNetRowChanges(netRowChanges);
@@ -264,6 +307,15 @@ function getStaleReason({ changeSubject, netRowChanges }: SubjectChanges): Stale
         changedAnchorCount: changedRowCount,
         removedAnchorCount: removedRowCount,
       };
+    case "fileDetail": {
+      const changedSourceIds = new Set(netRowChanges.map(({ rowKey }) => rowKey));
+      return {
+        staleReasonKind: "fileDetailChanged",
+        fileDetail: changeSubject.fileDetail,
+        // In the order of the session, not of the changes.
+        sourceLabels: [...sourceLabelById].flatMap(([id, label]) => (changedSourceIds.has(id) ? [label] : [])),
+      };
+    }
     case "sessionPart":
       return {
         staleReasonKind: "sessionPartChanged",

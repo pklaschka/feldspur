@@ -20,7 +20,7 @@ const electron = vi.hoisted(() => ({ handlers: new Map<string, (...args: unknown
 /** What the window heard about the running search, in order. */
 const announcedRuns: (AnalysisRun | null)[] = [];
 
-const FINISHED = { analyzed: 2, total: 2, failed: [], proposals: [] };
+const FINISHED = { analyzed: 2, total: 2, failed: [], proposals: [], obstacle: null };
 
 let projectCount = 0;
 let sessionId = "";

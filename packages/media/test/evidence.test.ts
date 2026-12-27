@@ -72,6 +72,22 @@ describe("Source kind and device family", () => {
     expect(getFilenameFamily("/a/C0012.MP4")).toBe("C####.mp4");
     expect(getFilenameFamily("ZOOM0004.m4a")).toBe("ZOOM####.m4a");
   });
+
+  it.each`
+    copyName                   | originalName
+    ${"C0012 2.MP4"}           | ${"C0012.MP4"}
+    ${"C0012 (1).MP4"}         | ${"C0012.MP4"}
+    ${"C0012 Kopie.MP4"}       | ${"C0012.MP4"}
+    ${"C0012 Kopie 2.MP4"}     | ${"C0012.MP4"}
+    ${"C0012 copy.MP4"}        | ${"C0012.MP4"}
+    ${"C0012 - Kopie (2).MP4"} | ${"C0012.MP4"}
+  `("$copyName belongs to the device of $originalName", ({ copyName, originalName }) => {
+    expect(getFilenameFamily(copyName)).toBe(getFilenameFamily(originalName));
+  });
+
+  it("keeps a number that is part of the name", () => {
+    expect(getFilenameFamily("Interview 2.m4a")).toBe("Interview #.m4a");
+  });
 });
 
 function probe(tags: Record<string, string>): MediaProbe {

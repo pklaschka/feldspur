@@ -43,6 +43,12 @@ export interface PlacedFile {
   endPlainDateTimeMs: PlainDateTimeMs | null;
 }
 
+/** A file with its place, and whether that place says the day too (`Placement.isDayOpen`, `resolve.ts`). */
+export interface PlacedFileWithDay extends PlacedFile {
+  /** The place rests on a time of day typed before the session's day was known. */
+  isDayOpen: boolean;
+}
+
 const PLAIN_DATE_TIME_PATTERN = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:[.,](\d{1,3}))?)?$/;
 
 const MS_PER = { day: 86_400_000, hour: 3_600_000, minute: 60_000, second: 1000 };
@@ -152,6 +158,32 @@ export function getRecordingsPlainDateTimeRange(placedFiles: Iterable<PlacedFile
     endPlainDateTimeMs = Math.max(endPlainDateTimeMs, placedFile.endPlainDateTimeMs ?? placedFile.startPlainDateTimeMs);
   }
   return startPlainDateTimeMs <= endPlainDateTimeMs ? { startPlainDateTimeMs, endPlainDateTimeMs } : null;
+}
+
+/**
+ * Whether a session's date still waits for its material: it follows the material, and none of the recordings says what
+ * day it was. A recording that lies only by a time of day someone typed does not: “10:15” names no day. `FieldSession.date` then holds only the day the session was created on. Typed times are counted from it
+ * until the date is known, but nobody may take it for the day in the field: whoever shows, prints or names something
+ * by the date asks this first.
+ *
+ * @param placedFiles The session's files with their places.
+ */
+export function isDateAwaitingMaterial(
+  session: { isDateFollowingMaterial: boolean },
+  placedFiles: Iterable<PlacedFileWithDay>,
+): boolean {
+  return session.isDateFollowingMaterial && getDatedRecordingsPlainDateTimeRange(placedFiles) === null;
+}
+
+/**
+ * The time range of those recordings whose place says the day too: what a session's date is read from.
+ *
+ * @returns `null` as long as no recording says what day it was.
+ */
+export function getDatedRecordingsPlainDateTimeRange(
+  placedFiles: Iterable<PlacedFileWithDay>,
+): PlainDateTimeRange | null {
+  return getRecordingsPlainDateTimeRange([...placedFiles].filter((placedFile) => !placedFile.isDayOpen));
 }
 
 /**

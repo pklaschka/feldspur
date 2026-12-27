@@ -4,10 +4,13 @@
  * buttons in a `<fieldset>` (Modern Web Guidance, “forms”): one tab stop, arrow keys change the choice. Unlike
  * `Segmented`, the chips stand apart and wrap onto further lines, so the row may hold as many choices as the list has
  * kinds (one per session). A chip that stands for a state rather than a kind may carry a tone (design: “ohne Uhrzeit”
- * and “Original fehlt” above the files of a session).
+ * and “Original fehlt” above the files of a session); one that stands for a kind of file its icon in the colour of
+ * that kind.
  */
+import type { SourceKind } from "@feldspur/core";
 import { useId } from "react";
 import { cx } from "./cx.ts";
+import { Icon, type IconName } from "./Icon.tsx";
 import styles from "./FilterChips.module.css";
 
 /** Properties of `FilterChips`. */
@@ -30,6 +33,10 @@ interface FilterChip<T extends string> {
    * it: the tone only repeats it, and the chosen chip is dark like every other.
    */
   tone?: FilterChipTone;
+  /** Before the label, for a filter that shows one kind of thing. */
+  icon?: IconName;
+  /** Colours the icon like the kind of source it stands for, wherever the UI shows that kind. */
+  sourceKind?: SourceKind;
 }
 
 /** The tones a chip can have, each with its class in `FilterChips.module.css`, set beside `.chip`. */
@@ -50,7 +57,11 @@ export function FilterChips<T extends string>(props: FilterChipsProps<T>) {
     <fieldset className={cx(styles.filterChips, props.className)}>
       <legend data-visually-hidden>{props.label}</legend>
       {props.chips.map((chip) => (
-        <label key={chip.value} className={cx(styles.chip, chip.tone && TONES[chip.tone])}>
+        <label
+          key={chip.value}
+          className={cx(styles.chip, chip.tone && TONES[chip.tone])}
+          data-source-kind={chip.sourceKind}
+        >
           <input
             type="radio"
             data-visually-hidden
@@ -58,6 +69,7 @@ export function FilterChips<T extends string>(props: FilterChipsProps<T>) {
             checked={chip.value === props.value}
             onChange={() => props.onChange(chip.value)}
           />
+          {chip.icon && <Icon name={chip.icon} />}
           <span className={styles.label} data-text={chip.label}>
             {chip.label}
           </span>

@@ -178,6 +178,7 @@ export function createProjectSession(id: string, title: string, date: string): P
     extra: {},
     episodes: false,
     isDateFollowingMaterial: false,
+    isDateAwaitingMaterial: false,
     dataset: {},
   };
 }

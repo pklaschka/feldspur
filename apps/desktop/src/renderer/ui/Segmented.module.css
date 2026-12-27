@@ -18,7 +18,8 @@
        choice and that one looked wider than the others (Zuri, 20.12.2026). `data-fill` spreads the choices instead. */
     inline-size: fit-content;
     max-inline-size: 100%;
-    block-size: var(--control-height);
+    /* Higher where the frame is too narrow for its words: they break inside their segment, nothing runs out of it. */
+    min-block-size: var(--control-height);
     /* On the dark ground the lighter line would vanish: there the border of controls carries the outline. */
     border: var(--hairline) solid light-dark(var(--line-2), var(--control-border));
     border-radius: var(--radius-control);
@@ -26,7 +27,7 @@
     font-size: var(--text-small);
 
     &.small {
-      block-size: var(--control-height-small);
+      min-block-size: var(--control-height-small);
     }
 
     /* The full width, all choices equally wide. */
@@ -37,6 +38,8 @@
 
       & > .segment {
         flex: 1;
+        /* Equal widths would break a longer choice while there is still room beside a short one. */
+        white-space: nowrap;
       }
     }
   }
@@ -49,7 +52,7 @@
     padding-inline: var(--space-3);
     /* The line to the neighbour is a shadow, not a border: the ring of the chosen segment can then lie over it. */
     box-shadow: calc(-1 * var(--hairline)) 0 0 var(--line-2);
-    white-space: nowrap;
+    text-align: center;
     transition-property: background-color, color;
     transition-duration: var(--motion-fast);
     transition-timing-function: var(--ease-out);

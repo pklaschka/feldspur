@@ -219,6 +219,15 @@ export const MATERIAL_STATES: readonly GalleryState[] = [
     render: showApp(ROOM, { getSession: async () => NO_FILES }),
   },
   {
+    id: "material-empty-formats",
+    group: "rooms/material",
+    title: "Material: nothing collected yet, with the sheet behind “Welche Formate gehen?”",
+    render: showAfterSteps(
+      [{ click: "main [command=toggle-popover]" }],
+      showApp(ROOM, { getSession: async () => NO_FILES }),
+    ),
+  },
+  {
     id: "material-collecting-search",
     group: "rooms/material",
     title: "Material: collecting into an empty session, still searching for files",

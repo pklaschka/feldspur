@@ -26,6 +26,8 @@ const SMALLEST_EXPORT_IN_GIGABYTES = 1e8;
 /** How many short labels a list names before it stops with “…”: a row of the list “Offen” stays one line. */
 const MAX_NAMED_LABELS = 3;
 
+const NO_BREAK_SPACE = "\u00a0";
+
 /** The units `formatDurationShort` names, largest first. */
 const SHORT_DURATION_UNITS = ["hours", "minutes", "seconds"] as const;
 
@@ -234,7 +236,7 @@ export function formatDurationWithDaysAndUnit(durationMs: number, i18n: I18n): s
 /**
  * Formats a duration with short unit names, for summaries: “3 Std. 4 Min.” in German, “3 hr 4 min” in English, with a
  * space and no comma between the units (design, room “Ausgabe”; Zuri, 26.12.2026). Rounded to whole minutes; a duration
- * under one minute is given in seconds.
+ * under one minute is given in seconds. Its spaces do not break, so that number and unit never stand on two lines.
  *
  * @param durationMs The duration in milliseconds.
  * @param locale The UI language (`i18n.locale`).
@@ -250,7 +252,8 @@ export function formatDurationShort(durationMs: number, locale: string): string 
   const unitTexts = SHORT_DURATION_UNITS.filter((unit) => duration[unit] !== 0).map((unit) =>
     durationFormat.format({ [unit]: duration[unit] }),
   );
-  return unitTexts.length ? unitTexts.join(" ") : durationFormat.format(duration);
+  const durationText = unitTexts.length ? unitTexts.join(" ") : durationFormat.format(duration);
+  return durationText.replaceAll(" ", NO_BREAK_SPACE);
 }
 
 /**

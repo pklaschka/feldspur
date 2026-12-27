@@ -10,6 +10,7 @@ export const NOTHING_TO_EXPORT_TEXT = {
   nothingTimed: msg`nichts hat eine Uhrzeit`,
   onlyContext: msg`nur Kontext, nichts auf der Zeitachse`,
   onlyPauses: msg`nichts gehört mehr zu einer Episode`,
+  dateMissing: msg`noch kein Datum`,
   // lingui-reset
 } as const satisfies Record<NothingToExportReason, MessageDescriptor>;
 

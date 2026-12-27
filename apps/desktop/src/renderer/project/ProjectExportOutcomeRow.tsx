@@ -61,7 +61,11 @@ export function ProjectExportOutcomeRow(props: {
       <Icon name={OUTCOME_ICON[outcome.outcomeKind]} />
       <p className={styles.sentence}>
         <strong>
-          <time dateTime={session.plainDateString}>{formatDay(session.plainDateString, i18n.locale)}</time>{" "}
+          {session.plainDateString !== null && (
+            <>
+              <time dateTime={session.plainDateString}>{formatDay(session.plainDateString, i18n.locale)}</time>{" "}
+            </>
+          )}
           {session.title}
         </strong>{" "}
         <span className={styles.outcome}>
@@ -94,7 +98,7 @@ function OutcomeText(props: { session: SessionInProjectExportOutcome }) {
         <Plural
           comment="Result of exporting all sessions: the check of the originals stopped this one before writing"
           value={affectedCount}
-          one="hält an: # Original fehlt oder ist geändert"
+          one="hält an: ein Original fehlt oder ist geändert"
           other="hält an: # Originale fehlen oder sind geändert"
         />{" "}
         <SessionLink sessionId={sessionId} />

@@ -30,8 +30,17 @@ export interface CommandInput {
    * so that on a US keyboard the key that carries both works without Shift.
    */
   unshownKeys?: readonly string[];
-  /** Also applies while typing in a text field. If not set, text input takes precedence. */
-  inInputs?: boolean;
+  /**
+   * Further keys that run the command only within a dialog that names it (`getDialogCommandsProps`), and not while a
+   * button there has the focus: Space for the video shown large, where the room itself types with Space. No label names
+   * them.
+   */
+  keysInDialog?: readonly string[];
+  /**
+   * Also applies while typing in a text field: `true` with all its keys, or only with the keys listed (F4 plays there,
+   * Space of the same command is typed). If not set, text input takes precedence.
+   */
+  inInputs?: boolean | readonly string[];
   /**
    * Runs once per press: a key held down does not repeat it until all its keys were let go. For commands that store
    * something and move on (“Festhalten und weiter”), where a held key would settle point after point, and for switches
@@ -160,6 +169,12 @@ export function getBoundKeysOn(command: CommandInput, platform: KeyPlatform): re
   return [...getKeysOn(command, platform), ...(command.unshownKeys ?? [])];
 }
 
+/** Whether a key of the command also applies while typing in a text field (`CommandInput.inInputs`). */
+export function isKeyInInputs(command: CommandInput, key: string): boolean {
+  const { inInputs = false } = command;
+  return typeof inInputs === "boolean" ? inInputs : inInputs.includes(key);
+}
+
 /**
  * Whether commands of two scopes can apply at the same time: the scopes are the same, one of them is `app`, or one is a
  * part of the other (`rooms/timeline/diary` of `rooms/timeline`). Two rooms are never open at once, and neither are two
@@ -206,7 +221,12 @@ export function findConflicts(
 
 /** All keys of a command across all systems, also those named nowhere. */
 function getAllKeys(command: CommandInput): string[] {
-  return [...command.keys, ...Object.values(command.extraKeys ?? {}).flat(), ...(command.unshownKeys ?? [])];
+  return [
+    ...command.keys,
+    ...Object.values(command.extraKeys ?? {}).flat(),
+    ...(command.unshownKeys ?? []),
+    ...(command.keysInDialog ?? []),
+  ];
 }
 
 /** Modifier keys in a fixed order so that `Shift+Mod+Z` and `Mod+Shift+Z` are recognised as equal. */

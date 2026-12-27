@@ -7,7 +7,7 @@
  * with `onCommit`; an entry that is no time stays as typed and is marked invalid, and nothing is committed.
  */
 import { useLingui } from "@lingui/react/macro";
-import { useLayoutEffect, useRef, type RefObject } from "react";
+import { useLayoutEffect, useRef, type KeyboardEvent, type RefObject } from "react";
 import {
   getPlainTimeStringLength,
   maskPlainTimeString,
@@ -28,6 +28,8 @@ export interface PlainTimeInputProps {
    * returns the promise of a save, a failed one lets the same time be committed again; the caller shows the error.
    */
   onCommit?: (value: string) => void | Promise<unknown>;
+  /** Hears a key before the field does; where it prevents the default, the field leaves the key alone. */
+  onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
   /** The field's element, for a caller that puts the focus into it. */
   ref?: RefObject<HTMLInputElement | null>;
   /** Seconds allowed (“hh:mm:ss”). */
@@ -43,7 +45,7 @@ export interface PlainTimeInputProps {
 /** A field for a time of day with a mask. */
 export function PlainTimeInput(props: PlainTimeInputProps) {
   const { t } = useLingui();
-  const { value, onChange, onCommit, seconds, className, ref, ...rest } = props;
+  const { value, onChange, onCommit, onKeyDown, seconds, className, ref, ...rest } = props;
   const options = { seconds: seconds ?? false };
   const valid = normalizePlainTimeString(value, options) !== null;
   const field = useFieldAttributes({ "aria-invalid": !valid || undefined });
@@ -87,6 +89,8 @@ export function PlainTimeInput(props: PlainTimeInputProps) {
         onChange(masked.value);
       }}
       onKeyDown={(event) => {
+        onKeyDown?.(event);
+        if (event.defaultPrevented) return;
         // Enter of an input method (IME) only confirms its suggestion.
         if (event.key === "Enter" && !event.nativeEvent.isComposing) {
           // Enter completes and reports the time like leaving the field does, but focus stays: a field that let go of

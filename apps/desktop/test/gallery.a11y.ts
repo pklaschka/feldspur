@@ -13,6 +13,8 @@
  *   FELDSPUR_DESIGN_COMPARE=<folder> …             stores, for every state with `design`, its design screen
  *                                                  (docs/redesign/entwurf) and the state side by side, German, light
  *
+ * Beside axe, each view is measured for two things of its layout (`findLayoutProblems`).
+ *
  * What axe does not see (canvas, things only visible after an interaction) is listed in
  * `src/renderer/gallery/README.md`.
  */
@@ -53,6 +55,9 @@ const findings: string[] = [];
 
 /** How long a step of a state may wait for its element before the state counts as not reached. */
 const STEP_TIMEOUT_MS = 5000;
+
+/** How far in the text of an entry may start in a menu without icons: the padding of the entry, with some leeway. */
+const MAX_MENU_TEXT_INSET_PX = 12;
 
 /** How long the embedded viewer may take to show the preview before the state counts as not reached. */
 const EMBEDDED_VIEWER_TIMEOUT_MS = 10_000;
@@ -287,12 +292,41 @@ async function check(page: Page, base: string, view: View): Promise<void> {
     });
     return result.violations;
   });
+  for (const problem of await findLayoutProblems(page)) findings.push(`${name}: ${problem}`);
   for (const violation of violations) {
     for (const node of violation.nodes)
       findings.push(`${name}: ${violation.id} (${violation.help}) an ${node.target.join(" ")}`);
   }
   if (shots) await page.screenshot({ path: join(shots, `${name}.png`) });
   runs++;
+}
+
+/**
+ * What neither axe nor a test without layout can see: whether the main area keeps room for its scrollbar also while its
+ * content is short, so that filtering a list moves nothing sideways, and whether the entries of a menu without any
+ * icon start at its edge.
+ *
+ * @returns The problems found, one sentence each.
+ */
+async function findLayoutProblems(page: Page): Promise<string[]> {
+  return page.evaluate((maxMenuTextInsetPx) => {
+    const problems: string[] = [];
+    const mainArea = document.querySelector<HTMLElement>("main:not([data-content-fills-height])[tabindex]");
+    if (mainArea && mainArea.clientWidth === mainArea.offsetWidth)
+      problems.push("the main area keeps no room for its scrollbar");
+    for (const menu of document.querySelectorAll(':popover-open > [role="menu"]')) {
+      if (menu.querySelector('svg, [role="menuitemcheckbox"], [role="menuitemradio"]')) continue;
+      const [firstEntry] = menu.querySelectorAll('[role="menuitem"]');
+      const text = firstEntry && document.createTreeWalker(firstEntry, NodeFilter.SHOW_TEXT).nextNode();
+      if (!firstEntry || !text) continue;
+      const textRange = document.createRange();
+      textRange.selectNode(text);
+      const insetPx = textRange.getBoundingClientRect().left - firstEntry.getBoundingClientRect().left;
+      if (insetPx > maxMenuTextInsetPx)
+        problems.push(`the menu has no icon, but its texts start ${Math.round(insetPx)} px in`);
+    }
+    return problems;
+  }, MAX_MENU_TEXT_INSET_PX);
 }
 
 /**

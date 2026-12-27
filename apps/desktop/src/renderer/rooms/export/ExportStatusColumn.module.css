@@ -1,8 +1,19 @@
 /* The right column of the room “Ausgabe” (`ExportStatusColumn.tsx`): the status card and the links below it. */
 @layer app {
   .exportStatusColumn {
+    /* As high as it is right now; set by the component. */
+    --column-height: 0px;
+    --room-height: 100%;
+    --flush-top: 0px;
+    /* How far a column higher than the room reaches out below it, as a negative length. */
+    --overhang: calc(var(--room-height) - var(--column-height));
+
+    /*
+     * Stays in view while the list of files scrolls. A column higher than the room scrolls along until its end is in
+     * view and rests there: pinned to the top, its last buttons would stay out of sight until the end of the list.
+     */
     position: sticky;
-    inset-block-start: 0;
+    inset-block-start: min(var(--flush-top), var(--overhang));
     display: grid;
     align-self: start;
     gap: var(--space-3);

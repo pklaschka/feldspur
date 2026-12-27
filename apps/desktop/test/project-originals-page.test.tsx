@@ -31,7 +31,12 @@ describe("the folders and the originals at risk", () => {
         "10 von 12",
         "2 fehlen1 verändertOrdner suchen…",
       ],
-      ["/Volumes/Feld-SSD/Zoo/2026-09-15_Gehege", "15.09. Zoo, zweiter Tag", "9", "unverändert"],
+      [
+        "/Volumes/Feld-SSD/Zoo/Forschungsprojekt Zoobesuche/Rohmaterial/Kamera auf dem Stativ/2026-09-15_Gehege",
+        "15.09. Zoo, zweiter Tag",
+        "9",
+        "unverändert",
+      ],
       ["~/Forschung/Zoo/Tagebuch", "alle Einsätze", "6", "unverändert"],
     ]);
     expect(getMain().textContent).toContain("Zuletzt vollständig geprüft:");
@@ -47,7 +52,7 @@ describe("the folders and the originals at risk", () => {
   it("names the changed file and counts the missing ones against all", async () => {
     await openPage();
     const text = getMain().textContent;
-    expect(text).toContain("1 Originaldatei hat sich seit dem Einsammeln verändert.");
+    expect(text).toContain("Eine Originaldatei hat sich seit dem Einsammeln verändert.");
     expect(text).toContain("V-02 · C0002.MP4: Prüfsumme weicht ab.");
     expect(text).toContain("2 von 27 Originaldateien findet Feldspur nicht.");
     expect(text).toContain("Beide gehören zum Einsatz „Zoo, erster Tag“.");
@@ -82,9 +87,9 @@ describe("checking and searching", () => {
     await openPage({ searchProjectOriginals });
     await click(getButton("Ordner suchen…"));
     expect(searchProjectOriginals).toHaveBeenCalledWith("/Volumes/Feld-SSD/Zoo/2026-09-14_Gehege");
-    expect(getMain().textContent).toContain("1 Original wieder verknüpft: V-04.");
+    expect(getMain().textContent).toContain("Ein Original wieder verknüpft: V-04.");
     expect(getMain().textContent).toContain("Es ist eine andere Datei.");
-    expect(getMain().textContent).toContain("1 von 27 Originaldateien findet Feldspur nicht.");
+    expect(getMain().textContent).toContain("Eine von 27 Originaldateien findet Feldspur nicht.");
     await click(getButton("Ausblenden"));
     expect(getMain().textContent).not.toContain("wieder verknüpft");
   });

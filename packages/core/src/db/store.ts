@@ -526,6 +526,11 @@ export class ProjectStore {
     this.db.update(schema.evidence).set({ enabled }).where(eq(schema.evidence.id, id)).run();
   }
 
+  /** Say whether the day of a piece of time evidence is still open (`TimeEvidence.isDayOpen`). */
+  setEvidenceDayOpen(id: Id, isDayOpen: boolean): void {
+    this.db.update(schema.evidence).set({ isDayOpen }).where(eq(schema.evidence.id, id)).run();
+  }
+
   /** Shift the time of day of a piece of time evidence (e.g. when the session date is corrected). */
   updateEvidenceTime(id: Id, plainDateTimeMs: PlainDateTimeMs): void {
     this.db.update(schema.evidence).set({ plainDateTimeMs }).where(eq(schema.evidence.id, id)).run();

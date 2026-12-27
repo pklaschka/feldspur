@@ -19,6 +19,7 @@ import { app } from "electron";
 import type { DiaryEntry, ProjectStore, Source } from "@feldspur/core";
 import type { LastPlace, PlaceInProject, RecentProject } from "../shared/api.ts";
 import { formatFolder } from "../shared/folder.ts";
+import { toProjectSession } from "./material-date.ts";
 import { getNowIso } from "@feldspur/core/time";
 
 /** An entry as the file keeps it; folder and whether the file is there are found on reading. */
@@ -111,7 +112,7 @@ function getLastPlace(store: ProjectStore, place: PlaceInProject): LastPlace | n
     room,
     ...(typeof place.task === "string" && { task: place.task }),
     sessionTitle: session.title,
-    sessionPlainDateString: session.date,
+    sessionPlainDateString: toProjectSession(store, session).isDateAwaitingMaterial ? null : session.date,
     ...(diaryEntry ? { diaryEntryId: diaryEntry.id } : source && { sourceId: source.id }),
     ...(labelledSource && { sourceLabel: labelledSource.label }),
   };
@@ -172,9 +173,8 @@ function isLastPlace(value: unknown): value is LastPlace {
   const placeFields = value as Record<string, unknown>;
   return (
     value.kind === "session" &&
-    ["sessionId", "room", "sessionTitle", "sessionPlainDateString"].every(
-      (key) => typeof placeFields[key] === "string",
-    ) &&
+    ["sessionId", "room", "sessionTitle"].every((key) => typeof placeFields[key] === "string") &&
+    (placeFields.sessionPlainDateString === null || typeof placeFields.sessionPlainDateString === "string") &&
     ["task", "sourceId", "diaryEntryId", "sourceLabel"].every(
       (key) => placeFields[key] === undefined || typeof placeFields[key] === "string",
     )

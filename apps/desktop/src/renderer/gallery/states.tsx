@@ -18,6 +18,7 @@ import { PROJECT_ORIGINALS_STATES } from "./project-originals.tsx";
 import { PROJECT_NARROW_WINDOW_STATES } from "./project-narrow-window.tsx";
 import { PROJECT_EXPORT_GALLERY_STATES } from "./project-export.tsx";
 import { RESEARCHER_STATES } from "./researchers.tsx";
+import { DATE_AWAITING_STATES } from "./date-awaiting.tsx";
 import { SESSION_STATES } from "./sessions.tsx";
 import { TRANSCRIPTION_ROOM_STATES } from "./transcription-room.tsx";
 import { TRANSCRIPTION_LIST_STATES } from "./transcription-list.tsx";
@@ -237,6 +238,7 @@ export const STATES: readonly GalleryState[] = [
   },
   ...UNSAVED_CHANGES_STATES,
   ...SESSION_STATES,
+  ...DATE_AWAITING_STATES,
   ...RESEARCHER_STATES,
   ...PROJECT_ORIGINALS_STATES,
   ...PROJECT_NARROW_WINDOW_STATES,

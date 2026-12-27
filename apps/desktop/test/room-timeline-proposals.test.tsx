@@ -288,7 +288,7 @@ describe("suggestions in the table of clocks", () => {
     expect(document.activeElement?.textContent).toBe("Vorschläge aus den Tonspuren suchen");
   });
 
-  it("says “Die Zeitachse steht.” once the last clocks are synced, and gives it the focus of the vanished search", async () => {
+  it("says “Die Zeitachse steht.” once the last clocks are synced, and leaves the search in its place with the focus", async () => {
     // Given: clear suggestions for the phone and for the camera's photo F-009, the last two clocks to sync
     const forCamera = createProposal({
       anchorId: "proposal-camera",
@@ -308,9 +308,9 @@ describe("suggestions in the table of clocks", () => {
     // When
     await click(button);
 
-    // Then: the summary stands where the search stood, and has the focus
-    expect(getButton(getRoom(), "Vorschläge aus den Tonspuren suchen")).toBeUndefined();
-    expect(document.activeElement?.textContent).toBe("Die Zeitachse steht. 3 Uhren abgeglichen, 5 Punkte entschieden.");
+    // Then
+    expect(document.activeElement).toBe(getButton(getRoom(), "Vorschläge aus den Tonspuren suchen"));
+    expect(getRoom().textContent).toContain("Die Zeitachse steht. 3 Uhren abgeglichen, 5 Punkte entschieden.");
   });
 });
 

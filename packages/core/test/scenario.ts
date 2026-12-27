@@ -118,6 +118,7 @@ export function createTestMarket() {
     clock: evidenceKind === "manual" || evidenceKind === "spoken" ? "reference" : "device",
     atMediaMs: 0,
     plainDateTimeMs,
+    isDayOpen: false,
     epochMs: null,
     uncertaintyMs: unc,
     detail: evidenceKind,

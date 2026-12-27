@@ -260,6 +260,8 @@ function getViewEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEn
     toCommandEntry(TIMELINE_COMMANDS.skipForward),
     toCommandEntry(TIMELINE_COMMANDS.skipFarBack),
     toCommandEntry(TIMELINE_COMMANDS.skipFarForward),
+    toCommandEntry(TIMELINE_COMMANDS.skipFiveSecondsBack),
+    toCommandEntry(TIMELINE_COMMANDS.skipFiveSecondsForward),
     toCommandEntry(TIMELINE_COMMANDS.focusPlaybackTime),
     toCommandEntry(TIMELINE_COMMANDS.zoomIn),
     toCommandEntry(TIMELINE_COMMANDS.zoomOut),

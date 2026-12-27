@@ -45,6 +45,20 @@ export function hasFruitlessAnalysis(device: DeviceView, sessionView: SessionVie
 }
 
 /**
+ * The first device a suggestion waits for: one whose clock has no offset goes before one that only has an estimate
+ * (typed, or from an announced time), which the suggestion would replace.
+ *
+ * @param devices The devices in the order of the table's rows.
+ */
+export function findDeviceWithWaitingProposal(
+  devices: readonly DeviceView[],
+  sessionView: Pick<SessionView, "proposals">,
+): DeviceView | null {
+  const waitingDevices = devices.filter((device) => findDeviceProposal(device, sessionView) !== null);
+  return waitingDevices.find((device) => device.offsetMs === null) ?? waitingDevices[0] ?? null;
+}
+
+/**
  * The device to look at now in the table of clocks: the first whose clock was synced a moment ago, as long as it is
  * still synced (not after undo), else the first whose suggestion waits for a decision, else the first for which the
  * search found nothing and an anchor is the way on. The reference clock comes first, as in the table, the others
@@ -58,9 +72,7 @@ export function findCurrentDeviceId(sessionView: SessionView, justSyncedDeviceId
   const isStillSynced = (device: DeviceView) => justSyncedDeviceIds.includes(device.id) && device.offsetMs !== null;
   const justSyncedDevice = devices.find(isStillSynced);
   if (justSyncedDevice) return justSyncedDevice.id;
-  const isWaiting = (device: DeviceView) =>
-    !device.isReference && device.offsetMs === null && findDeviceProposal(device, sessionView) !== null;
-  const waitingDevice = devices.find(isWaiting);
+  const waitingDevice = findDeviceWithWaitingProposal(devices, sessionView);
   if (waitingDevice) return waitingDevice.id;
   const isLeftWithoutProposal = (device: DeviceView) =>
     !device.isReference && device.offsetMs === null && hasFruitlessAnalysis(device, sessionView);

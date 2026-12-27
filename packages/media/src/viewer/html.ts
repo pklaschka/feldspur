@@ -29,7 +29,7 @@ import { formatSheetHtml } from "./sheet-html.ts";
 import { formatStageHtml, formatViewerHeadHtml } from "./stage-html.ts";
 import { VIEWER_CSS, STANDALONE_VIEWER_TOKENS_CSS } from "./style.ts";
 import { attachTooltips } from "./tooltips.ts";
-import { formatDisplayDate, getViewerData } from "./viewer-data.ts";
+import { formatDisplayDate, formatSessionDay, getViewerData } from "./viewer-data.ts";
 import type { ViewerOptions } from "./viewer-options.ts";
 
 /**
@@ -182,8 +182,9 @@ function getFacts(
 /** What stands above the first line, one sentence each: day and facts. */
 function getMeta({ header }: SessionTranscript, facts: readonly [string, string][], isApp: boolean): string[] {
   const { place, contextCount } = header;
+  const dayAndPlace = [formatSessionDay(header), place].filter(Boolean).join(", ");
   return [
-    `Feldtag: ${formatDisplayDate(header.date)}${place ? `, ${place}` : ""}`,
+    dayAndPlace && `Feldtag: ${dayAndPlace}`,
     ...facts.map(([label, value]) => `${label}: ${value}`),
     contextCount
       ? `Kontext: ${contextCount} ${contextCount === 1 ? "Stück" : "Stücke"} ohne Zeitmarke, unter „Kontext“.`

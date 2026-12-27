@@ -3,11 +3,12 @@ import type { WaveformScale } from "@feldspur/core/waveform";
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
 import { OWN_ARROW_KEYS_PROPS } from "../../commands/index.ts";
 import { formatSecondsDigits } from "../../i18n/index.ts";
-import { Icon, toCSSVars } from "../../ui/index.ts";
+import { getSharedTooltipProps, Icon, toCSSVars } from "../../ui/index.ts";
 import { formatPercent, Playhead, type AxisRange } from "../../session/index.ts";
 import {
   getRefinedDeviceClockMediaMs,
   getRefinementOffsetLimits,
+  getStretchesOutsideRecording,
   getWaveformPictureSize,
   type AnchorRefinement,
 } from "./anchorRefinement.ts";
@@ -22,8 +23,15 @@ export interface AnchorRefinementWaveformsProps {
   refinementOffsetMs: number;
   visibleDurationMs: number;
   scale: WaveformScale;
-  /** Moves the lower waveform to a new offset. */
+  /** Moves the outline to a new offset. */
   onMove: (refinementOffsetMs: number) => void;
+}
+
+/** What the hatches and the caption of a waveform need: its point under the line, and how much time is visible. */
+interface WaveformPlaceProps {
+  anchorPoint: AnchorPoint;
+  visibleDurationMs: number;
+  isMoved: boolean;
 }
 
 /** An arrow key moves the waveform by this fraction of what is visible; with Shift ten times as far. */
@@ -31,17 +39,22 @@ const KEY_STEP_VISIBLE_DURATION_FRACTION = 1 / 500;
 
 /**
  * The two waveforms of fine alignment laid over each other in one area, with the line of the moment through its
- * middle: the recording that stands still is filled above the middle, the device's below it, and each is traced as a
- * line in the other's half (`WaveformPicture`), so their peaks are compared directly. The area is a slider that moves
- * the device's waveform (drag it, or ← and →; Shift goes ten times as far). A caption in each half names its
- * recording; a small mark in the lower half stays where the waveform lay before; while “Anhören” sounds, the
- * playhead runs across both.
+ * middle: the recording that stands still is a filled surface, the device's an outline over it (`WaveformPicture`), so
+ * the outline runs along the edge of the surface once both lie right. The area is a slider that moves the outline
+ * (drag it, or ← and →; Shift goes ten times as far). A caption in the upper corner names the recording that stands
+ * still, one in the lower corner the dragged one; where a recording has not begun yet or is over, its half is hatched
+ * and its caption says so. A small mark in the lower half stays where the outline lay before; while “Anhören” sounds,
+ * the playhead runs across both.
  */
 export function AnchorRefinementWaveforms(props: AnchorRefinementWaveformsProps) {
   const { anchorRefinement, refinementOffsetMs, visibleDurationMs, scale, onMove } = props;
   const { referencePoint, deviceClockPoint } = anchorRefinement;
   const sliderProps = useSliderProps(anchorRefinement, refinementOffsetMs);
   const waveformDrag = useWaveformDragHandlers(refinementOffsetMs, visibleDurationMs, onMove);
+  const refinedDeviceClockPoint: AnchorPoint = {
+    source: deviceClockPoint.source,
+    atMediaMs: getRefinedDeviceClockMediaMs(anchorRefinement, refinementOffsetMs),
+  };
   // The pictures wait for the size of the area: each has a column per device pixel of it.
   const [areaSize, setAreaSize] = useState<DevicePixelSize | null>(null);
   const observeAreaSize = (waveformArea: HTMLDivElement) =>
@@ -56,6 +69,8 @@ export function AnchorRefinementWaveforms(props: AnchorRefinementWaveformsProps)
       {/* An element with the role, not `<input type="range">`: the waveform itself is what is dragged, and the input
           would draw a track and a thumb of its own. */}
       <div {...waveformDrag} {...sliderProps} ref={observeAreaSize} className={styles.waveformArea}>
+        <OutsideRecordingHatches anchorPoint={referencePoint} visibleDurationMs={visibleDurationMs} isMoved={false} />
+        <OutsideRecordingHatches anchorPoint={refinedDeviceClockPoint} visibleDurationMs={visibleDurationMs} isMoved />
         {areaSize !== null && (
           <>
             <WaveformPicture
@@ -68,7 +83,7 @@ export function AnchorRefinementWaveforms(props: AnchorRefinementWaveformsProps)
             />
             <WaveformPicture
               sourceId={deviceClockPoint.source.id}
-              pointMediaMs={getRefinedDeviceClockMediaMs(anchorRefinement, refinementOffsetMs)}
+              pointMediaMs={refinedDeviceClockPoint.atMediaMs}
               visibleDurationMs={visibleDurationMs}
               scale={scale}
               isMoved
@@ -82,17 +97,44 @@ export function AnchorRefinementWaveforms(props: AnchorRefinementWaveformsProps)
         <ListenPlayhead referencePoint={referencePoint} visibleDurationMs={visibleDurationMs} />
       </div>
       {/* Beside the slider, not in it: what lies inside a slider is not read out. */}
-      <WaveformCaption anchorPoint={referencePoint} isMoved={false} />
-      <WaveformCaption anchorPoint={deviceClockPoint} isMoved />
+      <WaveformCaption anchorPoint={referencePoint} visibleDurationMs={visibleDurationMs} isMoved={false} />
+      <WaveformCaption anchorPoint={refinedDeviceClockPoint} visibleDurationMs={visibleDurationMs} isMoved />
     </div>
   );
 }
 
+/** Hatches a waveform's half of the area where the view reaches beyond its recording. The caption says it in words. */
+function OutsideRecordingHatches({ anchorPoint, visibleDurationMs, isMoved }: WaveformPlaceProps) {
+  const { beforeStartAreaFraction, afterEndAreaFraction } = getStretchesOutsideRecording(
+    anchorPoint.atMediaMs,
+    visibleDurationMs,
+    anchorPoint.source.durationMs,
+  );
+  return (
+    <>
+      <span
+        className={styles.outsideRecording}
+        data-moved={isMoved || undefined}
+        style={toCSSVars({ "outside-area-fraction": formatPercent(beforeStartAreaFraction) })}
+        hidden={beforeStartAreaFraction === 0}
+      />
+      <span
+        className={styles.outsideRecording}
+        data-moved={isMoved || undefined}
+        data-after-end
+        style={toCSSVars({ "outside-area-fraction": formatPercent(afterEndAreaFraction) })}
+        hidden={afterEndAreaFraction === 0}
+      />
+    </>
+  );
+}
+
 /**
- * What stands in the corner of a waveform's half: a patch in the waveform's colour, its recording (in the colour of
- * its kind, as on the time axis), the device, and whether the waveform stands still or is dragged.
+ * What stands in the corner of a waveform's half: a patch drawn like the waveform (filled or an outline), its recording
+ * (in the colour of its kind, as on the time axis), the device, whether the waveform stands still or is dragged, and
+ * where the view reaches beyond the recording.
  */
-function WaveformCaption({ anchorPoint, isMoved }: { anchorPoint: AnchorPoint; isMoved: boolean }) {
+function WaveformCaption({ anchorPoint, visibleDurationMs, isMoved }: WaveformPlaceProps) {
   const deviceLabel = anchorPoint.source.deviceLabel;
   return (
     <p className={styles.caption} data-moved={isMoved || undefined}>
@@ -101,17 +143,49 @@ function WaveformCaption({ anchorPoint, isMoved }: { anchorPoint: AnchorPoint; i
         {anchorPoint.source.label}
       </strong>
       {isMoved ? (
-        <Trans comment="On the lower waveform of fine alignment, after the short label of the recording; {deviceLabel}: name of its device">
+        <Trans comment="On the dragged waveform of fine alignment, after the short label of the recording; {deviceLabel}: name of its device">
           {deviceLabel} · ziehen
         </Trans>
       ) : (
-        <Trans comment="On the upper waveform of fine alignment, after the short label of the recording; {deviceLabel}: name of its device">
+        <Trans comment="On the waveform of fine alignment that stands still, after the short label of the recording; {deviceLabel}: name of its device">
           {deviceLabel} · bleibt stehen
         </Trans>
-      )}
+      )}{" "}
+      <OutsideRecordingNote anchorPoint={anchorPoint} visibleDurationMs={visibleDurationMs} />
       {isMoved && <Icon name="grip" />}
     </p>
   );
+}
+
+/** Says in the caption that nothing was recorded where the half of the waveform is hatched; nothing while it is not. */
+function OutsideRecordingNote({ anchorPoint, visibleDurationMs }: Omit<WaveformPlaceProps, "isMoved">) {
+  const { beforeStartAreaFraction, afterEndAreaFraction } = getStretchesOutsideRecording(
+    anchorPoint.atMediaMs,
+    visibleDurationMs,
+    anchorPoint.source.durationMs,
+  );
+  if (beforeStartAreaFraction > 0 && afterEndAreaFraction > 0) {
+    return (
+      <Trans comment="On a waveform of fine alignment, after “A-01 Recorder · stays put”: the view shows time before the recording starts and after it ends">
+        · davor und danach keine Aufnahme
+      </Trans>
+    );
+  }
+  if (beforeStartAreaFraction > 0) {
+    return (
+      <Trans comment="On a waveform of fine alignment, after “A-01 Recorder · stays put”: the hatched part of the view lies before the recording starts">
+        · Aufnahme beginnt erst hier
+      </Trans>
+    );
+  }
+  if (afterEndAreaFraction > 0) {
+    return (
+      <Trans comment="On a waveform of fine alignment, after “A-01 Recorder · stays put”: the hatched part of the view lies after the recording ends">
+        · Aufnahme endet hier
+      </Trans>
+    );
+  }
+  return null;
 }
 
 /**
@@ -131,7 +205,7 @@ function ListenPlayhead(props: { referencePoint: AnchorPoint; visibleDurationMs:
 }
 
 /**
- * Where the lower waveform lay before it was moved: a small mark in its half that moves with the waveform. Gone while
+ * Where the outline lay before it was moved: a small mark in the lower half that moves with the waveform. Gone while
  * nothing moved.
  */
 function PreviousAlignmentMark(props: { refinementOffsetMs: number; visibleDurationMs: number }) {
@@ -139,24 +213,24 @@ function PreviousAlignmentMark(props: { refinementOffsetMs: number; visibleDurat
   if (props.refinementOffsetMs === 0) return null;
   const areaFraction = 0.5 - props.refinementOffsetMs / props.visibleDurationMs;
   if (areaFraction < 0 || areaFraction > 1) return null;
-  const title = t({
+  const markName = t({
     comment:
-      "Tooltip and name of the small mark on the lower waveform of fine alignment that shows where the waveform lay before",
+      "Tooltip and name of the small mark on the dragged waveform of fine alignment that shows where the waveform lay before",
     message: "Lage vor dem Feinabgleich",
   });
   return (
     <span
       className={styles.previousAlignmentMark}
       role="img"
-      aria-label={title}
+      aria-label={markName}
       style={toCSSVars({ "mark-area-fraction": formatPercent(areaFraction) })}
-      title={title}
+      {...getSharedTooltipProps(markName)}
     />
   );
 }
 
 /**
- * What makes the area the slider that moves the lower waveform: its role, its name and what it says of its value. The value is how far the
+ * What makes the area the slider that moves the dragged waveform: its role, its name and what it says of its value. The value is how far the
  * waveform moved to the right, so → raises it, as on any slider; the waveform's move to the right is a move of the
  * point under the line to the left (`refinementOffsetMs` falls).
  *
@@ -179,7 +253,7 @@ function useSliderProps(anchorRefinement: AnchorRefinement, refinementOffsetMs: 
     "aria-orientation": "horizontal",
     "aria-label": t({
       comment:
-        "Name of the lower waveform of fine alignment, a slider; {deviceClockLabel}: short label of the recording",
+        "Name of the dragged waveform of fine alignment, a slider; {deviceClockLabel}: short label of the recording",
       message: `Welle von ${deviceClockLabel} verschieben`,
     }),
     "aria-valuenow": rightwardMoveDurationMs,
@@ -188,14 +262,14 @@ function useSliderProps(anchorRefinement: AnchorRefinement, refinementOffsetMs: 
     "aria-valuemax": -minRefinementOffsetMs,
     "aria-valuetext": t({
       comment:
-        "Value of the slider that moves the lower waveform of fine alignment; {moveSeconds}: seconds the waveform is moved, with two decimals, + to the right, − to the left",
+        "Value of the slider that moves the dragged waveform of fine alignment; {moveSeconds}: seconds the waveform is moved, with two decimals, + to the right, − to the left",
       message: `${moveSeconds} s`,
     }),
   } as const;
 }
 
 /**
- * Dragging the lower waveform and moving it with the arrow keys. Dragging to the right brings an earlier point of the
+ * Dragging the outline and moving it with the arrow keys. Dragging to the right brings an earlier point of the
  * recording under the middle line, so the offset falls; the keys move the waveform the way their arrows point.
  *
  * @returns The handlers for the element of the area.

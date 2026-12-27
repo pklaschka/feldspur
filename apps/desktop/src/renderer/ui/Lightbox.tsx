@@ -6,6 +6,7 @@
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { getDialogCommandsProps, type Command } from "../commands/index.ts";
 import { toCSSVars } from "./cssVars.ts";
 import { Button, IconButton } from "./Button.tsx";
 import { Kbd } from "./Kbd.tsx";
@@ -34,9 +35,11 @@ export interface LightboxProps {
   /** Controls for what is shown, in the heading before “Lupe” and the cross: such as the button that plays a video. */
   controls?: ReactNode;
   /**
-   * Keys pressed anywhere within the lightbox. The commands' keys wait while it is open (`commands/binding.ts`), so a
-   * caller whose content has a key of its own, such as Space for a video, takes it up here.
+   * Commands of the room whose keys apply although the lightbox is open: those that play the video shown and move in it.
+   * All other commands' keys wait (`getDialogCommandsProps`).
    */
+  commandsInLightbox?: readonly Command[];
+  /** Keys pressed anywhere within the lightbox, for a key of its content that is no command: ← and → between pictures. */
   onKeyDown?: (event: KeyboardEvent<HTMLDialogElement>) => void;
   /** The picture or video, which fills the room below the heading and keeps its proportions. */
   children: ReactNode;
@@ -63,8 +66,8 @@ const MAGNIFIED_PICTURE_SELECTOR = 'img, canvas[role="img"]';
  * large as the window allows. Esc, a click beside it and the cross close it; the focus then goes back to the control
  * that opened it. The focus starts at the heading, and returns there if the control that has it goes (“Erneut laden” in
  * the place of a picture). With `isMagnifiable`, “Lupe” in the heading (or the key L) lays a lens over the picture;
- * without a pointer it stands in the middle. What a video needs (a button that plays, a key for it) the caller gives as
- * `controls` and `onKeyDown`.
+ * without a pointer it stands in the middle. What a video needs (a button that plays, the keys for it) the caller gives as
+ * `controls` and `commandsInLightbox`.
  */
 export function Lightbox(props: LightboxProps) {
   const { open, onClose, isMagnifiable } = props;
@@ -78,17 +81,12 @@ export function Lightbox(props: LightboxProps) {
     event.preventDefault();
     setMagnifierOn(!isMagnifierOn);
   };
-  // Syncs the dialog element with the prop `open`: shows it as a modal or closes it.
-  useEffect(() => {
-    const element = lightbox.current;
-    if (!element) return;
-    if (open && !element.open) element.showModal();
-    else if (!open && element.open) element.close();
-  }, [open]);
+  useShownAsModal(open, lightbox);
   useFocusKeptInLightbox(open, lightbox, heading);
   return (
     <dialog
       ref={lightbox}
+      {...getDialogCommandsProps(props.commandsInLightbox ?? [])}
       closedby="any"
       aria-labelledby={titleId}
       className={styles.lightbox}
@@ -201,6 +199,17 @@ function MagnifierButton(props: { isMagnifierOn: boolean; onToggle: () => void }
       </Trans>
     </Button>
   );
+}
+
+/** Shows the lightbox above the page while `open`, and closes it otherwise. */
+function useShownAsModal(open: boolean, lightbox: RefObject<HTMLDialogElement | null>): void {
+  // Syncs the dialog element with the prop `open`: shows it as a modal or closes it.
+  useEffect(() => {
+    const element = lightbox.current;
+    if (!element) return;
+    if (open && !element.open) element.showModal();
+    else if (!open && element.open) element.close();
+  }, [open, lightbox]);
 }
 
 /**

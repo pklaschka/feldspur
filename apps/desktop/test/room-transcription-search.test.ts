@@ -40,8 +40,7 @@ describe("search of the room “Transkription”", () => {
     expect(hitCount).toBeGreaterThan(0);
     const firstHit = hits[0]!;
     const transcriptLine = TRANSCRIPTION_VIEW.transcriptLines.find(
-      (candidate) =>
-        firstHit.highlight?.kind === "transcriptLine" && candidate.id === firstHit.highlight.transcriptLineId,
+      (candidate) => firstHit.foundIn.kind === "transcriptLine" && candidate.id === firstHit.foundIn.transcriptLineId,
     )!;
     expect(firstHit).toMatchObject({
       subjectSearch: { source: transcriptLine.sourceId, at: transcriptLine.atMediaMs },
@@ -72,7 +71,7 @@ describe("search of the room “Transkription”", () => {
     expect(noteHits[0]).toMatchObject({
       label: "V-02",
       subjectSearch: { source: "v2", at: 60_000 },
-      highlight: { kind: "sourceNote", sourceNoteId: "n1" },
+      foundIn: { kind: "sourceNote", sourceNoteId: "n1" },
     });
   });
 

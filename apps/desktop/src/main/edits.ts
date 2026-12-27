@@ -11,16 +11,19 @@ import { roundToDecimals } from "@feldspur/core/round";
 import {
   combineUncertainty,
   findDeviceClockEvidence,
+  getClockOffsetMs,
   getDeviceClockStartPlainDateTimeMs,
   VOLUME_MANUAL_RANGE_DB,
   type Id,
   type ProjectStore,
+  type TimeEvidence,
   type VolumeSetting,
 } from "@feldspur/core";
-import { getPlacedFiles, parseMediaPosition, parsePlainTimeStringNear } from "./typed-times.ts";
+import { changeWithDateFromMaterial, toProjectSession } from "./material-date.ts";
+import { getSessionPlacedFiles, parseMediaPosition, parsePlainTimeStringNear } from "./typed-times.ts";
 import { dropChecks } from "./decisions.ts";
 import { PRECISION_UNCERTAINTY_MS, type TimeEvidenceInput, type TimeOrigin } from "../shared/api.ts";
-import { getPlainDateTimeRangeNearPoint, type PlainDateTimeMs } from "@feldspur/core/time";
+import { getPlainDateTimeRangeNearPoint } from "@feldspur/core/time";
 import { defineErrors, type ErrorsOf, defineInputError, defineStateError } from "@feldspur/core/errors";
 
 const E = defineErrors("main/edits", {
@@ -54,7 +57,7 @@ export function addTimeEvidence(store: ProjectStore, input: TimeEvidenceInput): 
     throw E.spokenTimeNeedsSound();
   }
   // Reference for the day: the point in the source by its current position, otherwise the session's recordings.
-  const placedFiles = getPlacedFiles(store, session.id);
+  const placedFiles = getSessionPlacedFiles(store, session.id);
   const sourceStartPlainDateTimeMs =
     placedFiles.find((placedFile) => placedFile.sourceId === source.id)?.startPlainDateTimeMs ?? null;
   const nearPlainDateTimeRange = getPlainDateTimeRangeNearPoint(
@@ -62,10 +65,12 @@ export function addTimeEvidence(store: ProjectStore, input: TimeEvidenceInput): 
     placedFiles,
   );
   const plainDateTimeMs = parsePlainTimeStringNear(session.date, input.plainTimeString, nearPlainDateTimeRange);
+  // A time of day names no day: while nobody knows the session's, that stays said (`material-date.ts`).
+  const isDayOpen = toProjectSession(store, session).isDateAwaitingMaterial;
   const whereInMedia = atMediaMs ? ` bei ${input.atMediaPosition.trim()}` : "";
   const uncertaintyMs = PRECISION_UNCERTAINTY_MS[input.precision];
   if (input.syncDevice && input.evidenceKind === "manual")
-    syncDeviceClock(store, source.id, atMediaMs, plainDateTimeMs, uncertaintyMs);
+    syncDeviceClock(store, source.id, atMediaMs, { plainDateTimeMs, isDayOpen, uncertaintyMs });
   // A new time replaces an earlier confirmation: what was confirmed was the old position.
   if (input.evidenceKind === "manual") dropChecks(store, source.sessionId, source.id);
   store.addEvidence({
@@ -74,6 +79,7 @@ export function addTimeEvidence(store: ProjectStore, input: TimeEvidenceInput): 
     clock: "reference",
     atMediaMs,
     plainDateTimeMs,
+    isDayOpen,
     uncertaintyMs,
     detail: formatTimeEvidenceDetail(input, whereInMedia),
     raw: input.plainTimeString.trim(),
@@ -92,9 +98,10 @@ export function removeEvidence(store: ProjectStore, evidenceId: Id): Id {
 
 /** Switch time evidence on or off: switched-off evidence does not count for the position but stays visible. */
 export function toggleEvidence(store: ProjectStore, evidenceId: Id, enabled: boolean): Id {
-  const evidence = store.getEvidence(evidenceId);
-  store.setEvidenceEnabled(evidenceId, enabled);
-  return store.getSource(evidence.sourceId).sessionId;
+  const { sessionId } = store.getSource(store.getEvidence(evidenceId).sourceId);
+  // Switched on again, a file's own time can be the first to say what day it was.
+  changeWithDateFromMaterial(store, sessionId, () => store.setEvidenceEnabled(evidenceId, enabled));
+  return sessionId;
 }
 
 /** Set the volume setting of an audio or video source. */
@@ -119,8 +126,7 @@ function syncDeviceClock(
   store: ProjectStore,
   sourceId: Id,
   atMediaMs: number,
-  plainDateTimeMs: PlainDateTimeMs,
-  uncertaintyMs: number,
+  { plainDateTimeMs, isDayOpen, uncertaintyMs }: Pick<TimeEvidence, "plainDateTimeMs" | "isDayOpen" | "uncertaintyMs">,
 ): void {
   const source = store.getSource(sourceId);
   const device = source.deviceId ? store.getDevice(source.deviceId) : undefined;
@@ -135,7 +141,7 @@ function syncDeviceClock(
     getDeviceClockStartPlainDateTimeMs(deviceClockEvidence, device, timeZone) + atMediaMs;
   store.updateDevice(device.id, {
     offsetBasis: "manual",
-    clockOffsetMs: Math.round(deviceClockPlainDateTimeMs - plainDateTimeMs),
+    clockOffsetMs: Math.round(getClockOffsetMs(deviceClockPlainDateTimeMs, plainDateTimeMs, isDayOpen)),
     clockOffsetUncertaintyMs: combineUncertainty(uncertaintyMs, deviceClockEvidence.uncertaintyMs),
   });
 }

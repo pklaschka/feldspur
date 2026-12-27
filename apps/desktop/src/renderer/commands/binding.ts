@@ -14,8 +14,10 @@ import {
   type RegisterableHotkey,
 } from "@tanstack/hotkeys";
 import { isActive, runCommand } from "./active.ts";
-import { getBoundKeysOn, isSignCharacter, type Command, type KeyPlatform } from "./define.ts";
-import { hideTooltipOnEscape, isOverlayOpen } from "./overlays.ts";
+import { isPlaybackKeyEvent } from "../../shared/playback-keys.ts";
+import { getBoundKeysOn, isKeyInInputs, isSignCharacter, type Command, type KeyPlatform } from "./define.ts";
+import { getOpenDialogs, hasDialogCommand } from "./dialogCommands.ts";
+import { hideTooltipOnEscape, isPopoverOpen } from "./overlays.ts";
 
 /** Labels of the system layout (key by position to character), `null` while not loaded. */
 export type LayoutMap = ReadonlyMap<string, string> | null;
@@ -49,48 +51,71 @@ export function getCurrentPlatform(): KeyPlatform {
 /**
  * Binds all command keys to the window and returns the function for unbinding. Every registered command is bound, even
  * if it does not currently apply: then the binding does not fire and the key stays with the browser. Nor does it fire
- * while a dialog is open or a menu has the focus, for a command of a room while a popover is open, while the focused
- * element has a use for the key itself (`isKeyHeldByFocus`), or where a digit key types something else that counts
+ * while a dialog is open that does not name the command (`getDialogCommandsProps`) or a menu has the focus, for a
+ * command of a room while a popover is open, while the focused element has a use for the key itself
+ * (`isKeyHeldByFocus`), or where a digit key types something else that counts
  * (`isDigitKeyOverriddenByTypedCharacter`). Registration in `define.ts` rules out overlaps.
+ *
+ * The keys that play and skip (`PLAYBACK_KEYS`) never go on to the browser, even where nothing can be played.
  */
 export function bindKeys(commands: readonly Command[], platform: KeyPlatform = getCurrentPlatform()): () => void {
-  let isOverlayOpenAtKeyDown = false;
+  let isPopoverOpenAtKeyDown = false;
+  let dialogsAtKeyDown: readonly HTMLDialogElement[] = [];
   let typedCharacter = "";
-  // Asked once per press and not once per bound key, because the question walks the whole page (`isDialogOpen`).
+  // Asked once per press and not once per bound key, because the question walks the whole page (`isPopoverOpen`).
   const readOverlayOnKeyDown = (event: KeyboardEvent) => {
     hideTooltipOnEscape(event);
-    isOverlayOpenAtKeyDown = isOverlayOpen();
+    isPopoverOpenAtKeyDown = isPopoverOpen();
+    dialogsAtKeyDown = getOpenDialogs();
     typedCharacter = event.key;
   };
   const isHeldByPopover = (command: Command) =>
-    isOverlayOpenAtKeyDown && command.scope !== "app" && !command.appliesOverPopover;
+    isPopoverOpenAtKeyDown && command.scope !== "app" && !command.appliesOverPopover;
+  // Also those open as the key went down: a dialog may close on that key before the command hears it.
+  const isHeldByDialog = (command: Command) =>
+    [...dialogsAtKeyDown, ...getOpenDialogs()].some((dialog) => !hasDialogCommand(dialog, command));
+  const canKeyRun = (command: Command, key: string) =>
+    isActive(command) &&
+    !isMenuFocused() &&
+    !isHeldByDialog(command) &&
+    !isHeldByPopover(command) &&
+    !isKeyHeldByFocus(key) &&
+    !isDigitKeyOverriddenByTypedCharacter(key, typedCharacter);
   // First, so it runs before the library's own listener on the window.
   window.addEventListener("keydown", readOverlayOnKeyDown, { capture: true });
+  // On the window, so it comes after the commands, which the library binds to the document.
+  window.addEventListener("keydown", keepPlaybackKeyFromBrowser);
   const manager = getHotkeyManager();
-  const handles = commands.flatMap((command) =>
-    getBoundKeysOn(command, platform).map((key) =>
-      manager.register(key as RegisterableHotkey, () => void runCommand(command), {
-        platform,
-        enabled: () =>
-          isActive(command) &&
-          !isKeyHeldByOverlay() &&
-          !isHeldByPopover(command) &&
-          !isKeyHeldByFocus(key) &&
-          !isDigitKeyOverriddenByTypedCharacter(key, typedCharacter),
+  const registerKey = (command: Command, key: string, options: { enabled: () => boolean; ignoreInputs: boolean }) =>
+    manager.register(key as RegisterableHotkey, () => void runCommand(command), {
+      platform,
+      ...options,
+      // A held key fires once until it is let go (`CommandInput.ignoresKeyRepeat`).
+      requireReset: command.ignoresKeyRepeat === true,
+      // One key may serve commands of two scopes that never apply at once (Esc in “Material” and in “Zeitachse”);
+      // `findConflicts` in `define.ts` rules out overlaps that nobody meant, and `enabled` lets only the active one
+      // run.
+      conflictBehavior: "allow",
+    });
+  const handles = commands.flatMap((command) => [
+    ...getBoundKeysOn(command, platform).map((key) =>
+      registerKey(command, key, {
+        enabled: () => canKeyRun(command, key),
         // Not the library's "auto": that lets every key with Ctrl or Cmd through, and Ctrl+Z in a text field would
         // then undo a step of the project instead of the typing.
-        ignoreInputs: !command.inInputs,
-        // A held key fires once until it is let go (`CommandInput.ignoresKeyRepeat`).
-        requireReset: command.ignoresKeyRepeat === true,
-        // One key may serve commands of two scopes that never apply at once (Esc in “Material” and in “Zeitachse”);
-        // `findConflicts` in `define.ts` rules out overlaps that nobody meant, and `enabled` lets only the active one
-        // run.
-        conflictBehavior: "allow",
+        ignoreInputs: !isKeyInInputs(command, key),
       }),
     ),
-  );
+    ...(command.keysInDialog ?? []).map((key) =>
+      registerKey(command, key, {
+        enabled: () => dialogsAtKeyDown.length > 0 && canKeyRun(command, key),
+        ignoreInputs: true,
+      }),
+    ),
+  ]);
   return () => {
     window.removeEventListener("keydown", readOverlayOnKeyDown, { capture: true });
+    window.removeEventListener("keydown", keepPlaybackKeyFromBrowser);
     for (const handle of handles) handle.unregister();
   };
 }
@@ -128,12 +153,19 @@ export function getAriaKeys(key: string, platform: KeyPlatform, layout: LayoutMa
 }
 
 /**
- * Whether a dialog is open or a menu has the focus, so the commands' keys wait. Keys within text fields, on buttons
- * and in the navigation of menus the library leaves to the control already (`ignoreInputs`); Esc has
- * `useEscapeCommand`.
+ * Whether a menu has the focus, so the commands' keys wait. Keys within text fields, on buttons and in the navigation of
+ * menus the library leaves to the control already (`ignoreInputs`); Esc has `useEscapeCommand`.
  */
-function isKeyHeldByOverlay(): boolean {
-  return isDialogOpen() || document.activeElement?.closest(MENU_SELECTOR) != null;
+function isMenuFocused(): boolean {
+  return document.activeElement?.closest(MENU_SELECTOR) != null;
+}
+
+/**
+ * Keeps the keys that play and skip from the browser where no command took them: F4 would open the list of a `<select>`
+ * or the calendar of a date field in a room without anything to play, and play in the next.
+ */
+function keepPlaybackKeyFromBrowser(event: KeyboardEvent): void {
+  if (isPlaybackKeyEvent(event)) event.preventDefault();
 }
 
 /**
@@ -158,15 +190,4 @@ function isDigitKeyOverriddenByTypedCharacter(key: string, typedCharacter: strin
   if (!DIGIT_KEY_PATTERN.test(key)) return false;
   const isWithShift = key.startsWith("Shift+");
   return isWithShift ? !DIGIT_CHARACTER_PATTERN.test(typedCharacter) : isSignCharacter(typedCharacter);
-}
-
-/**
- * Whether a dialog is open: it makes the page behind it unreachable, so the page's commands wait. Asked through the
- * list of dialogs the browser keeps, not through a selector: one key press asks once per bound key, and a selector
- * walks the whole page each time. With thousands of rows on it (a long transcript) that took longer than a frame per
- * typed character.
- */
-function isDialogOpen(): boolean {
-  for (const dialog of document.getElementsByTagName("dialog")) if (dialog.open) return true;
-  return false;
 }

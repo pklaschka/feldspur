@@ -339,6 +339,17 @@ describe("“Seitdem geändert”", () => {
   });
 
   it.each`
+    fileDetail            | sourceLabels        | text
+    ${"volume"}           | ${["A-01"]}         | ${"Lautstärke von A-01"}
+    ${"imageDescription"} | ${["F-01", "F-02"]} | ${"Bildbeschreibung von F-01 und F-02"}
+    ${"sourceKind"}       | ${["F-01"]}         | ${"Art von F-01"}
+    ${"device"}           | ${["A-01"]}         | ${"Gerät von A-01"}
+    ${"context"}          | ${["F-01"]}         | ${"Kontext bei F-01"}
+  `("names the $fileDetail of files that changed: $text", ({ fileDetail, sourceLabels, text }) => {
+    expect(getText({ staleReasonKind: "fileDetailChanged", fileDetail, sourceLabels })).toBe(text);
+  });
+
+  it.each`
     sessionPart             | addedRowCount | changedRowCount | removedRowCount | text
     ${"timeEvidence"}       | ${2}          | ${1}            | ${0}            | ${"Zeitbelege (2 neu, 1 geändert)"}
     ${"diaryEntries"}       | ${0}          | ${3}            | ${1}            | ${"Tagebucheinträge (3 geändert, 1 gelöscht)"}

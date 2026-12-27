@@ -66,9 +66,7 @@ export function FileInspector({ source, sessionView, onClose, onRemoved }: FileI
         <strong className={styles.label} data-kind={source.sourceKind}>
           {source.label}
         </strong>
-        <h2 className={styles.fileName} title={source.fileName}>
-          {source.fileName}
-        </h2>
+        <h2 className={styles.fileName}>{source.fileName}</h2>
         <CommandIconButton command={TIMELINE_COMMANDS.closeFileInspector} icon="close" variant="ghost" size="sm" />
       </div>
       <FileSummary deviceLabel={deviceLabel} durationMs={source.durationMs} />

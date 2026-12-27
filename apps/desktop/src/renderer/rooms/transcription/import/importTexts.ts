@@ -104,7 +104,7 @@ export function getImportUndoMessageText(
             msg({
               comment:
                 "Second sentence of the message after importing a transcript file; {droppedTranscriptLineCount}: lines of the file that were not imported",
-              message: `${plural(droppedTranscriptLineCount, { one: "# lag hinter dem Ende der Aufnahme und fehlt.", other: "# lagen hinter dem Ende der Aufnahme und fehlen." })}`,
+              message: `${plural(droppedTranscriptLineCount, { one: "Eine lag hinter dem Ende der Aufnahme und fehlt.", other: "# lagen hinter dem Ende der Aufnahme und fehlen." })}`,
             }),
           ),
   };
@@ -119,9 +119,9 @@ function formatImportedSentence(
 ): string {
   /* lingui-set comment="Message after importing a transcript file; {importedTranscriptLineCount}: lines that were imported, {existingTranscriptLineCount}: lines the recording had before" */
   if (existingTranscriptLineCount === 0)
-    return i18n._(msg`${plural(importedTranscriptLineCount, { one: "# Zeile", other: "# Zeilen" })} übernommen.`);
+    return i18n._(msg`${plural(importedTranscriptLineCount, { one: "Eine Zeile", other: "# Zeilen" })} übernommen.`);
   if (mode === "replace")
-    return i18n._(msg`${plural(existingTranscriptLineCount, { one: "# Zeile", other: "# Zeilen" })} ersetzt.`);
-  return i18n._(msg`${plural(importedTranscriptLineCount, { one: "# Zeile", other: "# Zeilen" })} eingeordnet.`);
+    return i18n._(msg`${plural(existingTranscriptLineCount, { one: "Eine Zeile", other: "# Zeilen" })} ersetzt.`);
+  return i18n._(msg`${plural(importedTranscriptLineCount, { one: "Eine Zeile", other: "# Zeilen" })} eingeordnet.`);
   /* lingui-reset */
 }

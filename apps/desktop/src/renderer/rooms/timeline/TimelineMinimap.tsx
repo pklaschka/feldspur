@@ -33,8 +33,7 @@ export function TimelineMinimap(props: TimelineMinimapProps) {
   };
   return (
     <Minimap
-      fromPlainDateTimeMs={props.contentRange.startPlainDateTimeMs}
-      toPlainDateTimeMs={props.contentRange.endPlainDateTimeMs}
+      contentRange={props.contentRange}
       bars={bars}
       dots={dots}
       episodes={props.episodes}

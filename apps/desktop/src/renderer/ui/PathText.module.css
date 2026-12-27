@@ -1,0 +1,14 @@
+/* A path that breaks behind its separators (`PathText.tsx`). */
+@layer ui {
+  .pathText {
+    /* A path, to find the folder or file by hand. */
+    user-select: text;
+  }
+
+  /* A box of its own goes to the next line as a whole; a name longer than the line breaks anywhere. */
+  .pathPart {
+    display: inline-block;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+}

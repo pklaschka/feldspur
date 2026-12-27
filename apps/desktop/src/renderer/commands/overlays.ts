@@ -7,9 +7,10 @@
  * Whatever lies on top of the page and takes Esc for itself: an open dialog, menu or popover. Two do not count: a
  * `popover="manual"` does not close on Esc (the place of the messages, `ToastRegion`, is one), and a tooltip
  * (`popover="hint"`) came by itself because the pointer rests on a control. After a click on “Abspielen” its tooltip is
- * always open, and Esc must pause all the same.
+ * always open, and the keys must work all the same.
  */
-const OPEN_OVERLAY_SELECTOR = 'dialog[open], :popover-open:not([popover="manual"], [popover="hint"])';
+const OPEN_POPOVER_SELECTOR = ':popover-open:not([popover="manual"], [popover="hint"])';
+const OPEN_OVERLAY_SELECTOR = `dialog[open], ${OPEN_POPOVER_SELECTOR}`;
 
 /**
  * Attributes for a `popover="hint"` that Esc closes before a command of the page hears it: more than a tooltip, such as
@@ -36,7 +37,12 @@ export function isEscapeHeldByOverlay() {
   return isOverlayOpen() || document.querySelector(OPEN_WITH_OWN_ESCAPE_SELECTOR) !== null;
 }
 
-/** Whether a dialog, menu or popover lies on the page that someone opened; the keys of the room wait behind it. */
+/** Whether a dialog, menu or popover lies on the page that someone opened. */
 export function isOverlayOpen() {
   return document.querySelector(OPEN_OVERLAY_SELECTOR) !== null;
+}
+
+/** Whether a menu or popover is open that someone opened, on the page or in a dialog; the room's keys wait behind it. */
+export function isPopoverOpen() {
+  return document.querySelector(OPEN_POPOVER_SELECTOR) !== null;
 }

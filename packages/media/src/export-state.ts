@@ -72,6 +72,8 @@ export type StaleExportReason =
       changedAnchorCount: number;
       removedAnchorCount: number;
     }
+  /** One and the same detail of files is set differently than at the export; the files by short label. */
+  | { staleReasonKind: "fileDetailChanged"; fileDetail: ChangedFileDetail; sourceLabels: string[] }
   /** Rows of another part of the session, as they came out since the export. */
   | {
       staleReasonKind: "sessionPartChanged";
@@ -112,7 +114,8 @@ export interface ExportStatus {
 /**
  * The parts of a session whose changes since the last export are counted by rows (`sessionPartChanged`), each with the
  * table of the project file that holds it. Transcript lines and the clocks of the devices are not among them: they are
- * said with what came of them (`transcriptLinesChanged`, `deviceClockChanged`, `deviceClockAnchorsChanged`).
+ * said with what came of them (`transcriptLinesChanged`, `deviceClockChanged`, `deviceClockAnchorsChanged`). Nor are the
+ * working notes at files (`source_notes`): no export holds them.
  */
 export const CHANGED_SESSION_PART_TABLE = {
   /** Name and settings of the project, the fields of the dataset. */
@@ -125,8 +128,8 @@ export const CHANGED_SESSION_PART_TABLE = {
   researchersInField: "session_persons",
   /** The devices: name, time zone, how their time stamps read, which one is the reference clock. */
   devices: "devices",
-  /** What is entered for a file: its kind, its device, volume, whether it is context. Files that came or went are told
-   * by `sourcesAddedOrRemoved`. */
+  /** What of a file has no name of its own in `CHANGED_FILE_DETAIL_COLUMNS`, for example its place in a series of
+   * photos. Files that came or went are told by `sourcesAddedOrRemoved`. */
   files: "sources",
   /** Times entered or decided for a file (= „Zeitbelege“). */
   timeEvidence: "time_evidence",
@@ -135,14 +138,31 @@ export const CHANGED_SESSION_PART_TABLE = {
   diaryEntries: "diary_entries",
   /** What is entered for the scan pages of a diary scan: label, double page, no entry, turn. */
   scanPages: "scan_pages",
-  /** Working notes at files. */
-  notes: "source_notes",
   /** Episode boundaries moved by hand. */
   episodes: "episode_edits",
 } as const satisfies Record<string, string>;
 
 /** A part of a session that “Seitdem geändert” counts by rows: a key of `CHANGED_SESSION_PART_TABLE`. */
 export type ChangedSessionPart = keyof typeof CHANGED_SESSION_PART_TABLE;
+
+/**
+ * The details of a file that are named when they changed since the last export (`fileDetailChanged`), each with the
+ * columns of `sources` that hold it.
+ */
+export const CHANGED_FILE_DETAIL_COLUMNS = {
+  /** How loud the recording is in the montage. */
+  volume: ["volume_mode", "volume_manual_gain_db", "is_volume_compressed"],
+  imageDescription: ["image_description"],
+  /** Photo, diary page, note … */
+  sourceKind: ["source_kind"],
+  /** The device it was made with. */
+  device: ["device_id"],
+  /** Whether it is context, and the place and the date of making it has as context. */
+  context: ["role", "context_order", "context_made"],
+} as const satisfies Record<string, readonly string[]>;
+
+/** A detail of a file that “Seitdem geändert” names: a key of `CHANGED_FILE_DETAIL_COLUMNS`. */
+export type ChangedFileDetail = keyof typeof CHANGED_FILE_DETAIL_COLUMNS;
 
 /**
  * Method of the fingerprint. Increase when what goes into an export changes, or when field names that go into the hash
@@ -171,8 +191,11 @@ export type ChangedSessionPart = keyof typeof CHANGED_SESSION_PART_TABLE;
  * companion log and the viewer, as in the UI and the table for the methods section. The transcript's text is part of
  * the montage ID, so the third part of the ID is new for every session with a sound recording (accepted before the
  * first release, Zuri, 26.12.2026).
+ * 12: a recording that begins before the montage or after its end (idle time there makes the montage no longer) stands in
+ * the session transcript and says that the montage leaves it out; so do its transcript lines and claps. The third part
+ * of the montage ID is new for these sessions, all others keep theirs.
  */
-export const FINGERPRINT_VERSION = 11;
+export const FINGERPRINT_VERSION = 12;
 
 /** The settings that describe the montage video: they only count with a montage video then and now. */
 const VIDEO_DETAIL_SETTINGS: ReadonlySet<keyof ExportSettings> = new Set([
@@ -273,10 +296,13 @@ function getContentHash(store: ProjectStore, sessionId: Id, sessionTranscript: S
   const presentPersonIds = persons
     .filter((person) => presentSessionIdsByPerson.get(person.id)?.includes(sessionId))
     .map((person) => person.id);
+  // Whether the date is still to come stays out: a session without one is never exported, so it is the same for every
+  // export.
+  const { isDateAwaitingMaterial: _isDateAwaitingMaterial, ...header } = sessionTranscript.header;
   return getSha256(
     toStableJson({
       base: getBaseName(store, sessionTranscript),
-      header: sessionTranscript.header,
+      header,
       entries: sessionTranscript.entries.map((entry) => [
         entry.montageMs,
         entry.kind,
@@ -287,13 +313,12 @@ function getContentHash(store: ProjectStore, sessionId: Id, sessionTranscript: S
       ...(sessionTranscript.context.length ? { context: sessionTranscript.context } : {}),
       segments: sessionTranscript.plan.segments,
       durationMs: sessionTranscript.plan.durationMs,
-      // Without the clock a position follows (`Placement.clock`): it says nothing about what is exported, and leaving
-      // it out keeps the fingerprint of exports from before the field.
+      // Without the clock a position follows (`Placement.clock`) and whether its day is open (`Placement.isDayOpen`):
+      // both say nothing about what is exported, and leaving them out keeps the fingerprint of exports from before.
       placements: new Map(
-        [...sessionTranscript.resolvedTimeline.placements].map(([sourceId, { clock: _clock, ...placement }]) => [
-          sourceId,
-          placement,
-        ]),
+        [...sessionTranscript.resolvedTimeline.placements].map(
+          ([sourceId, { clock: _clock, isDayOpen: _isDayOpen, ...placement }]) => [sourceId, placement],
+        ),
       ),
       // Without the sources' context fields (issue #108) and image description: they change the fingerprint only via
       // `context` and `entries`.

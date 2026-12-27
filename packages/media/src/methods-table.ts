@@ -17,7 +17,7 @@ import { escapeHtml } from "./xml.ts";
 /** What the tables need from a session (without the export state). */
 export type MethodsNumbers = Pick<
   MethodsSessionSummary,
-  "title" | "date" | "material" | "expectedExportOutput" | "presentPersons"
+  "title" | "date" | "isDateAwaitingMaterial" | "material" | "expectedExportOutput" | "presentPersons"
 >;
 
 /** A finished table as text: heading, header row, rows, lines below it. Markdown, HTML and text are made from it. */
@@ -148,9 +148,9 @@ export function getMaterialTable(sessions: MethodsNumbers[]): MethodsTable {
   };
 }
 
-/** Sessions from which something can be exported (at least one source with a time of day). */
+/** Sessions from which something can be exported: at least one source with a time of day, and a date that is known. */
 export function filterSessionsWithExport<T extends MethodsNumbers>(sessions: T[]): T[] {
-  return sessions.filter((session) => session.expectedExportOutput.durationMs > 0);
+  return sessions.filter((session) => session.expectedExportOutput.durationMs > 0 && !session.isDateAwaitingMaterial);
 }
 
 /** Output: per session the session transcript and, if it is exported too, the montage video. */
@@ -252,14 +252,19 @@ function count(amount: number, one: string, many: string) {
   return `${amount} ${amount === 1 ? one : many}`;
 }
 
-/** “einem Einsatz (14.09.2026)” or “4 Einsätzen (14.09.2026 bis 17.09.2026)”. */
+/** “einem Einsatz (14.09.2026)” or “4 Einsätzen (14.09.2026 bis 17.09.2026)”; days not known yet are left out. */
 function formatSessionsDateRange(sessions: MethodsNumbers[]): string {
-  const dates = sessions.map((session) => session.date).sort();
+  if (sessions.length === 0) return "keinem Einsatz";
+  const sessionCountText = sessions.length === 1 ? "einem Einsatz" : `${sessions.length} Einsätzen`;
+  const dates = sessions
+    .filter((session) => !session.isDateAwaitingMaterial)
+    .map((session) => session.date)
+    .sort();
   const first = dates[0];
   const last = dates.at(-1);
-  if (!first || !last) return "keinem Einsatz";
+  if (!first || !last) return sessionCountText;
   const days = first === last ? formatGermanDate(first) : `${formatGermanDate(first)} bis ${formatGermanDate(last)}`;
-  return sessions.length === 1 ? `einem Einsatz (${days})` : `${sessions.length} Einsätzen (${days})`;
+  return `${sessionCountText} (${days})`;
 }
 
 /**
@@ -276,6 +281,7 @@ function getPresentPersonsFootnotes(sessions: MethodsNumbers[]): string[] {
   const allPresentPersons = sessions.flatMap((session) => session.presentPersons);
   const isInOneYear = new Set(sessions.map((session) => session.date.slice(0, 4))).size === 1;
   const formatSessionLabel = (session: MethodsNumbers) => {
+    if (session.isDateAwaitingMaterial) return session.title;
     const day = formatGermanDate(session.date);
     const isOnlySessionOfDay = sessions.filter((other) => other.date === session.date).length === 1;
     // The caption of the table names the year already.

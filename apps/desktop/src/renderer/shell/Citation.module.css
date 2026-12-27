@@ -17,6 +17,7 @@
     user-select: text;
 
     & > mark {
+      box-shadow: none;
       background-color: transparent;
       color: inherit;
     }

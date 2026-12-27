@@ -28,6 +28,23 @@ Vorgaben, entscheidet die App (`apps/desktop/src/main/session-export.ts`).
 6. **Merken** (`export-folder.ts`, `export-folder-inventory.ts`): Was gerade im Ordner liegt, geht nach jeder Datei
    an die App und in die Projektdatei. Auch nach Abbruch oder Absturz weiß die nächste Ausgabe, was da ist.
 
+## Aufnahmen, die nicht im Montagevideo sind
+
+Die Montage nach Episoden reicht von der ersten bis zur letzten Episode oder dem ersten bis letzten Ereignis. Leerlauf
+davor und danach macht sie nicht länger. Eine Aufnahme, die ganz dort liegt oder dort beginnt, bleibt trotzdem Teil des
+Einsatzes (`recording-in-montage.ts`): Sie steht mit ihrer eigenen Uhrzeit am Anfang oder Ende des Einsatztranskripts,
+mit dem Grund, warum sie nicht zu hören ist, ebenso ihre Transkriptzeilen. Das Begleitprotokoll verweist darauf.
+
+## Wie Feldspur Uhrzeit und Gerät einer Datei errät
+
+- **Dateiname** (`filename.ts` in `@feldspur/core`): Datum und Uhrzeit. Fehlt das Jahr („21. Sept. um 11-42“), kommt es
+  aus den Metadaten derselben Datei, und nur, wenn beide höchstens einen Tag auseinander liegen. Sonst sagt der Name
+  nichts.
+- **Anfang oder Ende** (`clip-times.ts`): Das Datum in den Metadaten gilt als Aufnahmebeginn, bis der Dateiname oder
+  Überschneidungen zeigen, dass das Gerät es beim Abschließen der Datei schreibt.
+- **Gerät** (`guessDevice` in `import.ts`): das Modell aus den Metadaten, sonst die Familie des Dateinamens (Ziffern
+  zählen als gleich, die Endung zählt mit). Der Zusatz einer Kopie („C0012 2.MP4“, „C0012 Kopie.MP4“) zählt nicht.
+
 ## Was eine Ausgabe anfassen darf
 
 Im Ordner liegen vielleicht auch Dateien der Forschenden. Diese Regeln binden jede Änderung am Schreiben:

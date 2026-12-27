@@ -94,10 +94,13 @@ function CorrectDayForm(props: {
   const { device, clockPlainDateString } = props;
   const { session } = props.sessionView;
   const sessionChangeMutation = useSessionChangeMutation(session.id);
-  // A clock that was corrected before starts on the day it was moved to, an untouched one on the session's day.
+  // A clock that was corrected before starts on the day it was moved to, an untouched one on the session's day; while
+  // that is not known yet, on the day the clock itself shows.
   const initialPlainDateString = device.dateShiftDays
     ? Temporal.PlainDate.from(clockPlainDateString).add({ days: device.dateShiftDays }).toString()
-    : session.date;
+    : session.isDateAwaitingMaterial
+      ? clockPlainDateString
+      : session.date;
   const [correctPlainDateString, setCorrectPlainDateString] = useState(initialPlainDateString);
   const correctionDays = countDaysBetween(clockPlainDateString, correctPlainDateString);
   const submitForm = (event: FormEvent) => {
@@ -174,11 +177,11 @@ function useCorrectionText(correctionDays: number, fileCount: number): string {
     ? t({
         comment:
           "Wrong date of a device's clock; {fileCount}: files of the device; {dayCount}: days they move to a later day",
-        message: `${plural(fileCount, { one: "# Datei des Geräts rückt", other: "Alle # Dateien des Geräts rücken" })} um ${plural(dayCount, { one: "einen Tag", other: "# Tage" })} nach vorn.`,
+        message: `${plural(fileCount, { one: "Eine Datei des Geräts rückt", other: "Alle # Dateien des Geräts rücken" })} um ${plural(dayCount, { one: "einen Tag", other: "# Tage" })} nach vorn.`,
       })
     : t({
         comment:
           "Wrong date of a device's clock; {fileCount}: files of the device; {dayCount}: days they move to an earlier day",
-        message: `${plural(fileCount, { one: "# Datei des Geräts rückt", other: "Alle # Dateien des Geräts rücken" })} um ${plural(dayCount, { one: "einen Tag", other: "# Tage" })} zurück.`,
+        message: `${plural(fileCount, { one: "Eine Datei des Geräts rückt", other: "Alle # Dateien des Geräts rücken" })} um ${plural(dayCount, { one: "einen Tag", other: "# Tage" })} zurück.`,
       });
 }

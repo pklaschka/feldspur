@@ -31,7 +31,7 @@ export function BackupChangeSummarySentence(props: { changeSummary: BackupChange
   return t({
     comment: "Backups: the newest change a backup holds ({stepLabel}, as the change log names it) and how many more",
     message: plural(moreCount, {
-      one: `${stepLabel} und # weitere Änderung`,
+      one: `${stepLabel} und eine weitere Änderung`,
       other: `${stepLabel} und # weitere Änderungen`,
     }),
   });

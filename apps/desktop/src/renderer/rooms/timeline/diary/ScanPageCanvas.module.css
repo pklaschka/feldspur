@@ -18,8 +18,9 @@
 
     display: grid;
     flex: 1;
-    /* `safe`: a page larger than the stage starts at its top left instead of being cut off there. */
-    place-items: safe center;
+    /* Right below the toolbar, in the middle of the width. `safe`: a page larger than the stage starts at its left edge
+       instead of being cut off there. */
+    place-items: start safe center;
     min-inline-size: 0;
     overflow: auto;
     container-type: size;

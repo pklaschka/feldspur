@@ -185,6 +185,10 @@ kommen Menükürzel nicht als Taste, sondern als gewählter Menüeintrag an; `ge
 dafür in den Rahmen hinein. Die Ziffern `1` bis `9` und `0` sind zehn Befehle, stehen im Tastenblatt aber als eine
 Zeile (`keySheet.hint` in `shell/rooms.ts`, `isOneOfKeySeries` an den Befehlen).
 
+F4 (Abspielen, neben der Leertaste) sowie F8, F9, F3 und F5 (5 Sekunden zurück und vor, neben ← und →) gelten auch beim
+Tippen im Suchfeld und solange im Rahmen ein Bild groß oder ein Dialog offen ist. F3, F4 und F5 gibt es nur im Raum, nicht
+in der ausgegebenen HTML-Datei: Im Browser sucht F3 weiter, und F5 lädt neu.
+
 `G` (zu einer Uhrzeit springen), `J` und `L` (30 Sekunden zurück und vor) und `?` (Tastenliste) tun im Raum dasselbe wie
 in der ausgegebenen HTML-Datei (`ACTION_OF_KEY` in `packages/media/src/viewer/runtime.ts`): `?` öffnet hier das Blatt
 „Alle Tasten“ der App wie F1, denn die Tastenliste des Viewers gibt es im Raum nicht. `+`, `-` und `?` sind als Zeichen

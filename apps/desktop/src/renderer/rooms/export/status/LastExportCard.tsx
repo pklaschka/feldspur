@@ -38,6 +38,7 @@ export function LastExportCard(props: {
 }) {
   const { i18n } = useLingui();
   const { lastExport, sessionExportOverview } = props;
+  const exportedAtText = formatDateTime(lastExport.exportedAt, i18n.locale);
   return (
     <StatusCard
       className={styles.lastExportCard}
@@ -52,7 +53,9 @@ export function LastExportCard(props: {
       }
     >
       <StatusCardNote>
-        <time dateTime={lastExport.exportedAt}>{formatDateTime(lastExport.exportedAt, i18n.locale)}</time>
+        <Trans comment="Room “Ausgabe”, on its own or before further figures: when the last export was made; {exportedAtText}: date and time of day">
+          <time dateTime={lastExport.exportedAt}>{exportedAtText}</time> Uhr
+        </Trans>
       </StatusCardNote>
       <StatusCardSection
         caption={
@@ -229,7 +232,7 @@ function NextExportScopeSentence(props: {
       <Plural
         comment="Room “Ausgabe”, below the montage ID when only text changed; #, {fileCount}: how many files are written of how many; {estimatedDuration}: like “1 Minute”"
         value={writtenFileCount}
-        one={`# von ${fileCount} Dateien wird neu geschrieben, das Montagevideo bleibt liegen. Dauert etwa ${estimatedDuration}.`}
+        one={`Eine von ${fileCount} Dateien wird neu geschrieben, das Montagevideo bleibt liegen. Dauert etwa ${estimatedDuration}.`}
         other={`# von ${fileCount} Dateien werden neu geschrieben, das Montagevideo bleibt liegen. Dauert etwa ${estimatedDuration}.`}
       />
     );
@@ -238,7 +241,7 @@ function NextExportScopeSentence(props: {
     <Plural
       comment="Room “Ausgabe”, below the montage ID of a stale export; #, {fileCount}: how many files are written of how many"
       value={writtenFileCount}
-      one={`# von ${fileCount} Dateien wird neu geschrieben.`}
+      one={`Eine von ${fileCount} Dateien wird neu geschrieben.`}
       other={`# von ${fileCount} Dateien werden neu geschrieben.`}
     />
   );

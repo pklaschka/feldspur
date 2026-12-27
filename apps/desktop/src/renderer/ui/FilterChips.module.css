@@ -20,7 +20,12 @@
     --chip-ground-color: var(--sunken);
     --chip-text-color: var(--ink-2);
     --chip-hover-ground-color: var(--line);
+    /* The icon of a kind; its colour never tints the ground, which belongs to the tones. */
+    --kind-color: currentcolor;
 
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
     border-radius: var(--radius-round);
     padding-inline: var(--space-3);
     background-color: var(--chip-ground-color);
@@ -46,12 +51,38 @@
       --chip-hover-ground-color: color-mix(in oklab, var(--bad-soft), var(--bad) 18%);
     }
 
+    & > svg {
+      color: var(--kind-color);
+    }
+
+    &[data-source-kind="video"] {
+      --kind-color: var(--kind-video);
+    }
+
+    &[data-source-kind="audio"] {
+      --kind-color: var(--kind-audio);
+    }
+
+    &[data-source-kind="photo"] {
+      --kind-color: var(--kind-photo);
+    }
+
+    &[data-source-kind="diary"] {
+      --kind-color: var(--kind-diary);
+    }
+
+    &[data-source-kind="other"] {
+      --kind-color: var(--kind-other);
+    }
+
     &:hover:not(:has(:checked)) {
       background-color: var(--chip-hover-ground-color);
       color: var(--ink);
     }
 
     &:has(:checked) {
+      --kind-color: currentcolor;
+
       background-color: var(--ink);
       color: var(--panel);
       font-weight: var(--weight-strong);

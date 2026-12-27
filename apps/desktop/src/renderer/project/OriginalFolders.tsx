@@ -6,8 +6,7 @@
 import { Fragment } from "react";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { OriginalsFolder } from "../../shared/api.ts";
-import { formatDay } from "../i18n/index.ts";
-import { Badge, Icon, LinkButton, Table } from "../ui/index.ts";
+import { Badge, Icon, LinkButton, PathText, SessionDate, SessionDateAndTitle, Table } from "../ui/index.ts";
 import { useProject } from "./useProject.ts";
 import styles from "./OriginalFolders.module.css";
 
@@ -28,6 +27,7 @@ export function OriginalFolders(props: {
   return (
     <Table
       className={styles.originalFolders}
+      stacksWhereNarrow
       captionHidden
       caption={t({
         comment: "Page “Originaldateien”: name of the table of folders for screen readers",
@@ -68,21 +68,32 @@ export function OriginalFolders(props: {
 
 /** One folder as a row; the path is the row's header. */
 function OriginalFolderRow(props: { folder: OriginalsFolder; onSearch: () => void; isBusy: boolean }) {
+  const { t } = useLingui();
   const { folder } = props;
   const foundCount = folder.fileCount - folder.missingCount;
   const { fileCount } = folder;
   return (
     <tr>
-      <th scope="row" className={styles.folderCell}>
+      <th scope="row" data-stacked="line" className={styles.folderCell}>
         <span className={styles.folderLabel}>
           <Icon name="folder" />
-          <code className={styles.folderPath}>{folder.path}</code>
+          <code>
+            <PathText path={folder.path} />
+          </code>
         </span>
       </th>
       <td>
         <FolderSessions sessionIds={folder.sessionIds} />
       </td>
-      <td data-align="end" className={styles.fileCount}>
+      <td
+        data-align="end"
+        className={styles.fileCount}
+        data-column-label={t({
+          comment:
+            "Table of folders with originals: in front of the count of files where the list is narrow and has no column heads",
+          message: "Dateien",
+        })}
+      >
         {folder.missingCount > 0 ? (
           <Trans comment="Table of folders with originals: {foundCount} of {fileCount} files are found">
             {foundCount} von {fileCount}
@@ -100,7 +111,6 @@ function OriginalFolderRow(props: { folder: OriginalsFolder; onSearch: () => voi
 
 /** The sessions whose files lie in a folder: one with its day and title, all of them, or the days. */
 function FolderSessions(props: { sessionIds: string[] }) {
-  const { i18n } = useLingui();
   const { project } = useProject();
   const allSessions = project?.sessions ?? [];
   const folderSessions = allSessions.filter((session) => props.sessionIds.includes(session.id));
@@ -109,21 +119,13 @@ function FolderSessions(props: { sessionIds: string[] }) {
       <Trans comment="Table of folders with originals: the folder holds files of every session">alle Einsätze</Trans>
     );
   }
-  const formatDayElement = (plainDateString: string) => (
-    <time dateTime={plainDateString}>{formatDay(plainDateString, i18n.locale)}</time>
-  );
   const onlySession = folderSessions.length === 1 ? folderSessions[0] : undefined;
-  if (onlySession) {
-    return (
-      <>
-        {formatDayElement(onlySession.date)} {onlySession.title}
-      </>
-    );
-  }
+  if (onlySession) return <SessionDateAndTitle session={onlySession} />;
   return folderSessions.map((session, sessionIndex) => (
     <Fragment key={session.id}>
       {sessionIndex > 0 && ", "}
-      {formatDayElement(session.date)}
+      {/* Without a day only the name tells which session it is. */}
+      {session.isDateAwaitingMaterial ? session.title : <SessionDate session={session} dayFormat="short" />}
     </Fragment>
   ));
 }

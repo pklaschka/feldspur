@@ -6,7 +6,7 @@
  * tasks “Tagebuch” and “Zu entscheiden” in the task panel. The
  * states of the table of clocks, of anchors and of the sidebar live in their own files and are listed here.
  */
-import { toMilliseconds } from "@feldspur/core/time";
+import { addDays, toMilliseconds } from "@feldspur/core/time";
 import type { DiaryEntryView, SessionView, SourceView } from "../../shared/api.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
 import { SESSION_ID, SESSION_VIEW } from "./fixtures.ts";
@@ -128,6 +128,18 @@ const MANY_FILES_DURATION_MS = toMilliseconds({ hours: 8 });
 const VIEW_WITH_MANY_FILES: SessionView = {
   ...SESSION_VIEW,
   sources: [...createManySources("video"), ...createManySources("photo"), ...createManySources("audio")],
+};
+
+/**
+ * How many days after the session's own the recorder of `VIEW_OVER_YEARS` was used again. A clock that was never set, or
+ * one folder for several stays, brings such days into one session.
+ */
+const LATER_DAY_OFFSETS_DAYS = [1, 180, 730, 1095] as const;
+
+/** A session whose files lie on days far apart, the last one three years after the first (for measuring too). */
+const VIEW_OVER_YEARS: SessionView = {
+  ...SESSION_VIEW,
+  sources: [...SESSION_VIEW.sources, ...LATER_DAY_OFFSETS_DAYS.map(createRecordingOnLaterDay)],
 };
 
 /** The states of the room “Zeitachse”. */
@@ -256,7 +268,28 @@ export const TIMELINE_STATES: GalleryState[] = [
     title: "Time axis of a long day with 708 files",
     render: showApp(ROOM, { getSession: async () => VIEW_WITH_MANY_FILES }),
   },
+  {
+    id: "timeline-over-years",
+    group: "rooms/timeline",
+    title: "Time axis of a session whose files lie on days over three years, zoomed in",
+    render: showAfterSteps(
+      [{ type: "60", into: ZOOM_SLIDER_SELECTOR }],
+      showApp(ROOM, { getSession: async () => VIEW_OVER_YEARS }),
+    ),
+  },
 ];
+
+/** The session's sound recording once more, `dayOffsetDays` days later at the same time of day. */
+function createRecordingOnLaterDay(dayOffsetDays: number): SourceView {
+  const recording = SESSION_VIEW.sources.find((source) => source.sourceKind === "audio")!;
+  return {
+    ...recording,
+    id: `later-day-${dayOffsetDays}`,
+    label: `A-${dayOffsetDays}`,
+    startPlainDateTimeMs: addDays(recording.startPlainDateTimeMs!, dayOffsetDays),
+    endPlainDateTimeMs: addDays(recording.endPlainDateTimeMs!, dayOffsetDays),
+  };
+}
 
 /** The files of one kind for the long day, one after the other from 08:00 on. */
 function createManySources(kind: keyof typeof MANY_FILES_BY_KIND): SourceView[] {

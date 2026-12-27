@@ -4,6 +4,7 @@
  */
 import { useState, type KeyboardEvent } from "react";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
+import type { Command } from "../../commands/index.ts";
 import { hasModifierKey, Lightbox } from "../../ui/index.ts";
 import { LightboxFileTitle } from "../LightboxFileTitle.tsx";
 import { getLargePictures, LARGE_PICTURE_STEPS, type LargePictureStep } from "./largePictures.ts";
@@ -17,6 +18,8 @@ export interface FilePictureLightboxProps {
   /** The file whose picture is shown first; `undefined` while none is named (then nothing is shown). */
   source: SourceView | undefined;
   sessionView: SessionView;
+  /** Commands of the room whose keys apply while the picture is shown (`LightboxProps.commandsInLightbox`). */
+  commandsInLightbox?: readonly Command[];
 }
 
 /** Which picture each arrow key asks for. */
@@ -65,6 +68,7 @@ export function FilePictureLightbox(props: FilePictureLightboxProps) {
         )
       }
       onKeyDown={showPictureOnArrowKeyDown}
+      commandsInLightbox={props.commandsInLightbox}
     >
       {shownPicture && (
         <LargeScanPage

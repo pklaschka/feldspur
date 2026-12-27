@@ -111,7 +111,7 @@ function showCheckedToast(folderCheck: FolderCheck, i18n: I18n, onShow: () => vo
       ? msg({
           comment: "Message after an export folder was checked while another page was open; #: number of files",
           message: plural(deviatingFileCount, {
-            one: "Ordner geprüft: # Datei weicht ab.",
+            one: "Ordner geprüft: Eine Datei weicht ab.",
             other: "Ordner geprüft: # Dateien weichen ab.",
           }),
         })

@@ -1,19 +1,27 @@
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useRef, useState } from "react";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
-import { runCommand } from "../../commands/index.ts";
 import { useMediaAddress } from "../../platform/index.ts";
 import { EnlargeButton, Icon, Lightbox } from "../../ui/index.ts";
-import {
-  FilePictureLightbox,
-  hasLargePicture,
-  isPlaybackSpaceKeyDown,
-  LightboxFileTitle,
-  ScanPagePicture,
-} from "../../session/index.ts";
+import { FilePictureLightbox, hasLargePicture, LightboxFileTitle, ScanPagePicture } from "../../session/index.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
 import { PlaybackButton } from "./PlaybackButton.tsx";
 import { useVideoAtPlayhead } from "./useVideoAtPlayhead.ts";
 import styles from "./FilePreview.module.css";
+
+/** The room's commands whose keys apply while a photo or scan is shown large; ← and → page there. */
+const COMMANDS_IN_LARGE_PICTURE = [
+  TIMELINE_COMMANDS.togglePlayback,
+  TIMELINE_COMMANDS.skipFiveSecondsBack,
+  TIMELINE_COMMANDS.skipFiveSecondsForward,
+];
+/** The room's commands whose keys apply while a video is shown large. */
+const COMMANDS_IN_LARGE_VIDEO = [
+  ...COMMANDS_IN_LARGE_PICTURE,
+  TIMELINE_COMMANDS.skipBack,
+  TIMELINE_COMMANDS.skipForward,
+  TIMELINE_COMMANDS.skipFarBack,
+  TIMELINE_COMMANDS.skipFarForward,
+];
 
 /** How a file's picture is shown in its sidebar; `null` for a file without one (sound, a document). */
 const FILE_MEDIA_KINDS = {
@@ -34,8 +42,8 @@ const PDF_SCAN_RESOLUTION_WIDTH_PX = 900;
  * playhead, running along while the axis plays (silent; the sound comes from the axis), a sign for sound and anything
  * else. A PDF scan of the diary shows its first scan page, drawn by pdf.js as in the task “Tagebuch”. A photo, scan or
  * video has “Groß ansehen” in its corner, which shows it large: a photo or a scan (image or PDF) in the
- * `FilePictureLightbox` with “Lupe” (key L), a video in step with the playhead too, with “Abspielen” in the heading and
- * the space bar playing and stopping as on the axis. The picture itself is hidden from screen readers: the heading
+ * `FilePictureLightbox` with “Lupe” (key L), a video in step with the playhead too, with “Abspielen” in the heading. The
+ * keys that play and move the axis (Space, F4, F8 and F9, for a video also the arrows) apply there too. The picture itself is hidden from screen readers: the heading
  * names the file.
  */
 export function FilePreview(props: { source: SourceView; sessionView: SessionView }) {
@@ -60,13 +68,14 @@ export function FilePreview(props: { source: SourceView; sessionView: SessionVie
               onClose={() => setIsLarge(false)}
               source={source}
               sessionView={props.sessionView}
+              commandsInLightbox={COMMANDS_IN_LARGE_PICTURE}
             />
           ) : (
             <Lightbox
               open={isLarge}
               onClose={() => setIsLarge(false)}
               controls={<PlaybackButton />}
-              onKeyDown={togglePlaybackOnSpaceKeyDownInLightbox}
+              commandsInLightbox={COMMANDS_IN_LARGE_VIDEO}
               title={<LightboxFileTitle source={source} />}
             >
               <FileMedia source={source} fileMediaKind="video" />
@@ -107,16 +116,6 @@ function FileMedia({ source, fileMediaKind }: { source: SourceView; fileMediaKin
   }
   // Without `autoplay` and `controls`: the playhead leads, the video follows (`useVideoAtPlayhead`).
   return <video ref={video} src={mediaAddress} preload="metadata" muted playsInline />;
-}
-
-/**
- * The keydown handler of the lightbox of a video: Space starts or stops playing, as on the axis (Zuri, 21.12.2026). On
- * “Abspielen” the room has played already (`togglePlaybackOnSpaceKeyDown`, which prevents the default).
- */
-function togglePlaybackOnSpaceKeyDownInLightbox(event: KeyboardEvent<HTMLDialogElement>): void {
-  if (!isPlaybackSpaceKeyDown(event)) return;
-  event.preventDefault();
-  runCommand(TIMELINE_COMMANDS.togglePlayback);
 }
 
 /** How the picture of a file is shown in its sidebar; `null` when it has none. */

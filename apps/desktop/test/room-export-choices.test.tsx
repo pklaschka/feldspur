@@ -245,7 +245,7 @@ describe("another export folder", () => {
   it.each`
     outcomeKind    | sessionExportOutcome | heading                                     | mainButton                                | lastButton
     ${"failed"}    | ${NO_SPACE}          | ${"Die Ausgabe ist nicht fertig geworden."} | ${"Einmalig in anderen Ordner ausgeben…"} | ${"Abbrechen"}
-    ${"cancelled"} | ${CANCELLED}         | ${"Ausgabe abgebrochen."}                   | ${"Erneut ausgeben"}                      | ${"Schließen"}
+    ${"cancelled"} | ${CANCELLED}         | ${"Ausgabe abgebrochen."}                   | ${"Erneut ausgeben"}                      | ${"Verstanden"}
     ${"held"}      | ${HELD}              | ${"Die Ausgabe hält an."}                   | ${null}                                   | ${"Abbrechen"}
   `(
     "closes the card of a $outcomeKind export with “$lastButton”, the last of its buttons, not with a cross",
@@ -440,6 +440,29 @@ describe("“Prüfsummen einer Ausgabe prüfen…”", () => {
     await openRoom(options, () => ({ checkExportFolder }));
     await click(getButton("Prüfsummen einer Ausgabe prüfen…"));
     expect(checkExportFolder).toHaveBeenCalledOnce();
+  });
+});
+
+describe("a session whose date still waits for the material", () => {
+  it("cannot be exported, says why, and names no folder after a day nobody knows", async () => {
+    // Given: typed times of day, but no file that says which day it was
+    await openRoom({
+      sessionExportOverview: {
+        exportability: "dateMissing",
+        sessionExportFolder: { parentFolder: EXPORT_FOLDER, folderName: null },
+      },
+    });
+    // Then
+    expect(getMainText()).toContain(
+      "Feldspur weiß noch nicht, von welchem Tag dieser Einsatz ist: Keine Datei nennt ein Datum, und eine eingetippte Uhrzeit sagt nur, wie spät es war.",
+    );
+    expect(getMainText()).toContain("Der Ordnername folgt mit dem Datum.");
+    expect(getButton("Ausgeben")).toBeUndefined();
+
+    // When: the button of the card is pressed
+    await click(getButton("Einsatzdaten…"));
+    // Then: the dialog opens in which the date can be typed
+    expect(document.querySelector('dialog[open] input[type="date"]')).not.toBeNull();
   });
 });
 

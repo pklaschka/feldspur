@@ -4,7 +4,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Field, TextArea } from "../../../ui/index.ts";
-import { transcription } from "../store.ts";
+import { useIsPlaceHighlighted, useSearchedText, useSearchedTextSelection } from "../SearchedText.tsx";
 import { DiaryTranscriptionSaveStatus } from "../diary/DiaryTranscriptionSaveStatus.tsx";
 import { PreviousPhotoSubjectOffers, type PreviousPhotoSubjectOffersProps } from "./PreviousPhotoSubjectOffers.tsx";
 import type { ImageDescriptionDraftHandle } from "./useImageDescriptionDraft.ts";
@@ -18,10 +18,10 @@ export interface ImageDescriptionFieldProps {
   /** Opening the sheet puts the cursor at the end of the text. */
   isFocusedOnOpening?: boolean;
   /**
-   * The photo subject this description belongs to: when a jump leads to its description (a search hit), the field is
-   * pointed out for a moment. Left out where no jump leads (an image kept as context).
+   * The image this description belongs to (for a stack the photo on top): when a search hit leads to it, the field is
+   * pointed out for a moment and the word found is selected.
    */
-  photoSubjectId?: string;
+  imageSourceId: string;
   /** The project already holds a description: “Gespeichert” shows before the first own save. */
   hasSavedDescription: boolean;
   /** What the photo before offers, below the field: left out where there is none, `null` for the first photo. */
@@ -35,12 +35,11 @@ export interface ImageDescriptionFieldProps {
  */
 export function ImageDescriptionField(props: ImageDescriptionFieldProps) {
   const { t } = useLingui();
-  const { draftHandle, photoSubjectId, previousPhotoSubjectOffers } = props;
+  const { draftHandle, imageSourceId, previousPhotoSubjectOffers } = props;
   const textRef = useRef<HTMLTextAreaElement>(null);
   const isFocusedOnOpening = props.isFocusedOnOpening ?? false;
-  const isHighlighted = transcription.useValue(
-    ({ highlight }) => highlight?.kind === "imageDescription" && highlight.photoSubjectId === photoSubjectId,
-  );
+  const place = { kind: "imageDescription", imageSourceId } as const;
+  const isHighlighted = useIsPlaceHighlighted(place);
   // Syncs the keyboard focus (the page, outside React) with the sheet that just opened: into the text, cursor at its
   // end, so one looks at the picture and types.
   useEffect(() => {
@@ -49,6 +48,7 @@ export function ImageDescriptionField(props: ImageDescriptionFieldProps) {
     text.focus();
     text.setSelectionRange(text.value.length, text.value.length);
   }, [isFocusedOnOpening]);
+  useSearchedTextSelection(textRef, useSearchedText(place));
   const takeOverDescription = () => {
     if (previousPhotoSubjectOffers)
       draftHandle.changeText(previousPhotoSubjectOffers.previousPhotoSubject.imageDescription);

@@ -117,7 +117,7 @@ function LoudSpotMark(props: { axisFraction: number; plainDateTimeMs: number; on
       aria-label={t({
         comment:
           "Name of a mark in the row “Episoden” at a loud spot between two episodes; a click makes a short episode there; {loudPlainTimeString}: time, hh:mm:ss",
-        message: `Laute Stelle um ${loudPlainTimeString}: Mini-Episode anlegen`,
+        message: `Laute Stelle um ${loudPlainTimeString} Uhr: Mini-Episode anlegen`,
       })}
       onClick={(event) => {
         event.stopPropagation();

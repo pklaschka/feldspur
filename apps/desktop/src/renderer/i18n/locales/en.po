@@ -13,6 +13,21 @@ msgstr ""
 msgid ", Uhr korrigiert"
 msgstr ", clock corrected"
 
+#. On a waveform of fine alignment, after “A-01 Recorder · stays put”: the hatched part of the view lies before the recording starts
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaveforms.tsx
+msgid "· Aufnahme beginnt erst hier"
+msgstr "· recording starts only here"
+
+#. On a waveform of fine alignment, after “A-01 Recorder · stays put”: the hatched part of the view lies after the recording ends
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaveforms.tsx
+msgid "· Aufnahme endet hier"
+msgstr "· recording ends here"
+
+#. On a waveform of fine alignment, after “A-01 Recorder · stays put”: the view shows time before the recording starts and after it ends
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaveforms.tsx
+msgid "· davor und danach keine Aufnahme"
+msgstr "· no recording before or after"
+
 #. After the label “Begründung” in the sidebar of a contradiction: the field may stay empty, its text goes into the accompanying log
 #: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionReasonLabel.tsx
 msgid "· freiwillig, steht im Begleitprotokoll"
@@ -112,15 +127,15 @@ msgstr "{addedCount, plural, one {# file added} other {# files added}}"
 msgid "{addedLineCount, plural, one {# Zeile neu} other {# Zeilen neu}}"
 msgstr "{addedLineCount, plural, one {# new line} other {# new lines}}"
 
-#. Room “Ausgabe”, “Seitdem geändert”: how many things of a part of the session, inside brackets after its name like “Zeitbelege” or “Notizen”
+#. Room “Ausgabe”, “Seitdem geändert”: how many things of a part of the session, inside brackets after its name like “Zeitbelege” or “Geräte”
 #: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
 msgid "{addedRowCount} neu"
 msgstr "{addedRowCount} new"
 
 #. Result of exporting all sessions: the check of the originals stopped this one before writing
 #: apps/desktop/src/renderer/project/ProjectExportOutcomeRow.tsx
-msgid "{affectedCount, plural, one {hält an: # Original fehlt oder ist geändert} other {hält an: # Originale fehlen oder sind geändert}}"
-msgstr "{affectedCount, plural, one {on hold: # original is missing or changed} other {on hold: # originals are missing or changed}}"
+msgid "{affectedCount, plural, one {hält an: ein Original fehlt oder ist geändert} other {hält an: # Originale fehlen oder sind geändert}}"
+msgstr "{affectedCount, plural, one {on hold: one original is missing or changed} other {on hold: # originals are missing or changed}}"
 
 #. How many anchors tie a device's recordings to other recordings
 #: apps/desktop/src/renderer/ui/DeviceClockStatus.tsx
@@ -159,40 +174,40 @@ msgstr "{changedAnchorCount, plural, one {# anchor changed} other {# anchors cha
 
 #. Room “Ausgabe”, row “Originale geprüft”, continues “21 Dateien unverändert”; #: number of original files
 #: apps/desktop/src/renderer/rooms/export/OriginalsCheckedRow.tsx
-msgid "{changedCount, plural, one {, # geändert und steht so im Begleitprotokoll} other {, # geändert und stehen so im Begleitprotokoll}}"
-msgstr "{changedCount, plural, one {, # changed and noted as such in the provenance log} other {, # changed and noted as such in the provenance log}}"
-
-#. Page “Originaldateien”: originals that are no longer the files that were collected
-#: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
-msgid "{changedCount, plural, one {# Originaldatei hat sich seit dem Einsammeln verändert.} other {# Originaldateien haben sich seit dem Einsammeln verändert.}}"
-msgstr "{changedCount, plural, one {# original file has changed since it was collected.} other {# original files have changed since they were collected.}}"
-
-#. Note in the room “Material”: originals that are no longer the files that were collected
-#: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
-msgid "{changedCount, plural, one {# Originaldatei ist verändert.} other {# Originaldateien sind verändert.}}"
-msgstr "{changedCount, plural, one {# original file has changed.} other {# original files have changed.}}"
+msgid "{changedCount, plural, one {, eine geändert und steht so im Begleitprotokoll} other {, # geändert und stehen so im Begleitprotokoll}}"
+msgstr "{changedCount, plural, one {, one changed and noted as such in the provenance log} other {, # changed and noted as such in the provenance log}}"
 
 #. Table of folders: files that changed
 #: apps/desktop/src/renderer/project/OriginalFolders.tsx
 msgid "{changedCount, plural, one {# verändert} other {# verändert}}"
 msgstr "{changedCount, plural, one {# changed} other {# changed}}"
 
+#. Page “Originaldateien”: originals that are no longer the files that were collected
+#: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
+msgid "{changedCount, plural, one {Eine Originaldatei hat sich seit dem Einsammeln verändert.} other {# Originaldateien haben sich seit dem Einsammeln verändert.}}"
+msgstr "{changedCount, plural, one {One original file has changed since it was collected.} other {# original files have changed since they were collected.}}"
+
+#. Note in the room “Material”: originals that are no longer the files that were collected
+#: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
+msgid "{changedCount, plural, one {Eine Originaldatei ist verändert.} other {# Originaldateien sind verändert.}}"
+msgstr "{changedCount, plural, one {One original file has changed.} other {# original files have changed.}}"
+
 #. Note about changed originals, after the first sentence that counts them
 #: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
 msgid "{changedCount, plural, one {Sie ist nicht mehr die Datei vom Einsammeln. Eine unveränderte Kopie lässt sich neu verknüpfen.} other {Sie sind nicht mehr die Dateien vom Einsammeln. Unveränderte Kopien lassen sich neu verknüpfen.}}"
 msgstr "{changedCount, plural, one {It is no longer the file that was collected. An unchanged copy can be linked again.} other {They are no longer the files that were collected. Unchanged copies can be linked again.}}"
 
-#. Dialog “Ordner geprüft”: files differ from the checksum list; all three are counts of files
+#. Dialog “Ordner geprüft”: files differ from the checksum list; all three are counts of files, no sentence, so no full stop
 #: apps/desktop/src/renderer/rooms/export/FolderCheckDialog.tsx
-msgid "{changedCount} geändert, {missingCount, plural, one {# fehlt} other {# fehlen}}, {okCount} unverändert."
-msgstr "{changedCount} changed, {missingCount, plural, other {# missing}}, {okCount} unchanged."
+msgid "{changedCount} geändert, {missingCount, plural, one {# fehlt} other {# fehlen}}, {okCount} unverändert"
+msgstr "{changedCount} changed, {missingCount, plural, one {# missing} other {# missing}}, {okCount} unchanged"
 
 #. Room “Ausgabe”, “Seitdem geändert”: lines of a transcript that changed, inside brackets
 #: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
 msgid "{changedLineCount, plural, one {# Zeile geändert} other {# Zeilen geändert}}"
 msgstr "{changedLineCount, plural, one {# line changed} other {# lines changed}}"
 
-#. Room “Ausgabe”, “Seitdem geändert”: how many things of a part of the session, inside brackets after its name like “Zeitbelege” or “Notizen”
+#. Room “Ausgabe”, “Seitdem geändert”: how many things of a part of the session, inside brackets after its name like “Zeitbelege” or “Geräte”
 #: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
 msgid "{changedRowCount} geändert"
 msgstr "{changedRowCount} changed"
@@ -259,8 +274,8 @@ msgstr "Open {concurrentLabel} at the same moment"
 
 #. Last part of the tally below the diary transcription sheet, only with context items: how many there are
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionTally.tsx
-msgid "{contextCount, plural, one {, dazu # Kontextstück} other {, dazu # Kontextstücke}}"
-msgstr "{contextCount, plural, one {, plus # piece of context} other {, plus # pieces of context}}"
+msgid "{contextCount, plural, one {, dazu ein Kontextstück} other {, dazu # Kontextstücke}}"
+msgstr "{contextCount, plural, one {, plus one piece of context} other {, plus # pieces of context}}"
 
 #. Read out after a context item was moved in the list of the room “Transkription”; {contextLabel}: its short label before the move, like K 2, {contextName}: its title, {contextPosition}: its new place, {contextCount}: how many context items there are
 #: apps/desktop/src/renderer/rooms/transcription/list/useContextOrder.ts
@@ -277,25 +292,10 @@ msgstr "{contextLabel} is created and referred to."
 msgid "{contextLabel} löschen?"
 msgstr "Delete {contextLabel}?"
 
-#. Badge in the room “Vorschau”: this many recordings (sound or video) have a place on the time axis that Feldspur only assumes
-#: apps/desktop/src/renderer/rooms/preview/UncertainPlacementNote.tsx
-msgid "{count, plural, one {# Aufnahme liegt noch unsicher} other {# Aufnahmen liegen noch unsicher}}"
-msgstr "{count, plural, one {# recording still has an uncertain placement} other {# recordings still have an uncertain placement}}"
-
-#. Badge in the room “Vorschau”: this many files of several kinds have a place on the time axis that Feldspur only assumes
-#: apps/desktop/src/renderer/rooms/preview/UncertainPlacementNote.tsx
-msgid "{count, plural, one {# Datei liegt noch unsicher} other {# Dateien liegen noch unsicher}}"
-msgstr "{count, plural, one {# file still has an uncertain placement} other {# files still have an uncertain placement}}"
-
 #. How many diary entries a scan page (or the group of entries without a scan) holds; {count} is that number
 #: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageList.tsx
 msgid "{count, plural, one {# Eintrag} other {# Einträge}}"
 msgstr "{count, plural, one {# entry} other {# entries}}"
-
-#. Badge in the room “Vorschau”: this many photos have a place on the time axis that Feldspur only assumes
-#: apps/desktop/src/renderer/rooms/preview/UncertainPlacementNote.tsx
-msgid "{count, plural, one {# Foto liegt noch unsicher} other {# Fotos liegen noch unsicher}}"
-msgstr "{count, plural, one {# photo still has an uncertain placement} other {# photos still have an uncertain placement}}"
 
 #. Tooltip of “Uhr abgleichen” in the room “Vorschau”; {deviceCount}: number of devices whose clock is not synced, always more than one
 #: apps/desktop/src/renderer/rooms/preview/UnsyncedClockReason.tsx
@@ -327,15 +327,30 @@ msgstr "{count, plural, one {The file's placement is uncertain because {deviceCo
 msgid "{count, plural, one {Die Datei liegt unsicher, weil die Uhr von {deviceName} nicht abgeglichen ist} other {Die Dateien liegen unsicher, weil die Uhr von {deviceName} nicht abgeglichen ist}}"
 msgstr "{count, plural, one {The file's placement is uncertain because the clock of {deviceName} is not synced} other {The files' placement is uncertain because the clock of {deviceName} is not synced}}"
 
+#. Badge in the room “Vorschau”: this many photos have a place on the time axis that Feldspur only assumes
+#: apps/desktop/src/renderer/rooms/preview/UncertainPlacementNote.tsx
+msgid "{count, plural, one {Ein Foto liegt noch unsicher} other {# Fotos liegen noch unsicher}}"
+msgstr "{count, plural, one {One photo still has an uncertain placement} other {# photos still have an uncertain placement}}"
+
+#. Badge in the room “Vorschau”: this many recordings (sound or video) have a place on the time axis that Feldspur only assumes
+#: apps/desktop/src/renderer/rooms/preview/UncertainPlacementNote.tsx
+msgid "{count, plural, one {Eine Aufnahme liegt noch unsicher} other {# Aufnahmen liegen noch unsicher}}"
+msgstr "{count, plural, one {One recording still has an uncertain placement} other {# recordings still have an uncertain placement}}"
+
+#. Badge in the room “Vorschau”: this many files of several kinds have a place on the time axis that Feldspur only assumes
+#: apps/desktop/src/renderer/rooms/preview/UncertainPlacementNote.tsx
+msgid "{count, plural, one {Eine Datei liegt noch unsicher} other {# Dateien liegen noch unsicher}}"
+msgstr "{count, plural, one {One file still has an uncertain placement} other {# files still have an uncertain placement}}"
+
 #. Change log: a moment in UTC, like 2026-09-14 08:40:50
 #: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "{dateTimeString} UTC"
 msgstr "{dateTimeString} UTC"
 
 #. Part of the sentence after “Die Zeitachse steht.”, a list separated by commas, as in “3 Uhren abgeglichen, 5 Punkte entschieden”: how many decision points the researcher decided. No punctuation at the end.
-#: apps/desktop/src/renderer/rooms/timeline/TimelineDoneSummary.tsx
-msgid "{decidedDecisionPointCount, plural, one {# Punkt entschieden} other {# Punkte entschieden}}"
-msgstr "{decidedDecisionPointCount, plural, one {# point decided} other {# points decided}}"
+#: apps/desktop/src/renderer/rooms/timeline/TaskProgressLead.tsx
+msgid "{decidedDecisionPointCount, plural, one {ein Punkt entschieden} other {# Punkte entschieden}}"
+msgstr "{decidedDecisionPointCount, plural, one {one point decided} other {# points decided}}"
 
 #. Open work item in the list “Offen”: files whose place on the time axis is uncertain; {labelsText}: their short labels; <0>…</0> is bold
 #: apps/desktop/src/renderer/rooms/timeline/openWork.ts
@@ -354,8 +369,8 @@ msgstr "{decisionPointCount, plural, one {<0># conflict</0>, {labelsText}} other
 
 #. Message after an export folder was checked while another page was open; #: number of files
 #: apps/desktop/src/renderer/rooms/export/useExportFolderCheck.ts
-msgid "{deviatingFileCount, plural, one {Ordner geprüft: # Datei weicht ab.} other {Ordner geprüft: # Dateien weichen ab.}}"
-msgstr "{deviatingFileCount, plural, one {Folder checked: # file differs.} other {Folder checked: # files differ.}}"
+msgid "{deviatingFileCount, plural, one {Ordner geprüft: Eine Datei weicht ab.} other {Ordner geprüft: # Dateien weichen ab.}}"
+msgstr "{deviatingFileCount, plural, one {Folder checked: one file differs.} other {Folder checked: # files differ.}}"
 
 #. Under a file's name in its sidebar: its device and its length; {durationText}: length with its unit like 19:04 Min.
 #: apps/desktop/src/renderer/rooms/timeline/FileInspector.tsx
@@ -367,12 +382,12 @@ msgstr "{deviceLabel} · {durationText}"
 msgid "{deviceLabel} · {sessionCount, plural, one {# Einsatz} other {# Einsätze}}"
 msgstr "{deviceLabel} · {sessionCount, plural, one {# field session} other {# field sessions}}"
 
-#. On the upper waveform of fine alignment, after the short label of the recording; {deviceLabel}: name of its device
+#. On the waveform of fine alignment that stands still, after the short label of the recording; {deviceLabel}: name of its device
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaveforms.tsx
 msgid "{deviceLabel} · bleibt stehen"
 msgstr "{deviceLabel} · stays put"
 
-#. On the lower waveform of fine alignment, after the short label of the recording; {deviceLabel}: name of its device
+#. On the dragged waveform of fine alignment, after the short label of the recording; {deviceLabel}: name of its device
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaveforms.tsx
 msgid "{deviceLabel} · ziehen"
 msgstr "{deviceLabel} · drag"
@@ -411,18 +426,18 @@ msgstr "{deviceName} · no readable time of day in the file"
 
 #. Entering a time by hand, below the file name; {deviceName}: name of the device, {currentTime}: time of day
 #: apps/desktop/src/renderer/files/TimeEntrySubject.tsx
-msgid "{deviceName} · liegt bisher bei <0>{currentTime}</0>"
+msgid "{deviceName} · liegt bisher bei <0>{currentTime}</0> Uhr"
 msgstr "{deviceName} · at <0>{currentTime}</0> so far"
-
-#. First part of the tally below the diary transcription sheet once the diary is typed up; followed by “, 7 mit Text, 2 als Scan”
-#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionTally.tsx
-msgid "{diaryEntryCount, plural, one {# Eintrag steht im Einsatztranskript} other {# Einträge stehen im Einsatztranskript}}"
-msgstr "{diaryEntryCount, plural, one {# entry is in the session transcript} other {# entries are in the session transcript}}"
 
 #. In the head of the diary's track: how many of its entries lie on the time axis
 #: apps/desktop/src/renderer/rooms/timeline/TimelineTrack.tsx
 msgid "{diaryEntryCount, plural, one {# Eintrag} other {# Einträge}}"
 msgstr "{diaryEntryCount, plural, one {# entry} other {# entries}}"
+
+#. First part of the tally below the diary transcription sheet once the diary is typed up; followed by “, 7 mit Text, 2 als Scan”
+#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionTally.tsx
+msgid "{diaryEntryCount, plural, one {Ein Eintrag steht im Einsatztranskript} other {# Einträge stehen im Einsatztranskript}}"
+msgstr "{diaryEntryCount, plural, one {One entry is in the session transcript} other {# entries are in the session transcript}}"
 
 #. Heading of a diary scan shown large from the diary transcription sheet: the entry's short label like T-02 · 2 and the scan's file name
 #: apps/desktop/src/renderer/rooms/transcription/diary/scan/DiaryEntryScan.tsx
@@ -436,18 +451,18 @@ msgstr "Type up {diaryEntryLabel}"
 
 #. Read out for a diary entry on the time axis; {diaryEntryLabel}: page label and entry number as written on it, like “T-02 · 2”; {notedAtPlainTimeString}: time, hh:mm
 #: apps/desktop/src/renderer/rooms/timeline/TimelineItemButton.tsx
-msgid "{diaryEntryLabel}, Tagebucheintrag, notiert um {notedAtPlainTimeString}"
+msgid "{diaryEntryLabel}, Tagebucheintrag, notiert um {notedAtPlainTimeString} Uhr"
 msgstr "{diaryEntryLabel}, diary entry, noted at {notedAtPlainTimeString}"
 
 #. While searching a folder for originals, first step; the count of files looked at grows
 #: apps/desktop/src/renderer/ui/FileCheckRunHeadline.tsx
-msgid "{doneCount, plural, one {Feldspur durchsucht den Ordner: # Datei angesehen.} other {Feldspur durchsucht den Ordner: # Dateien angesehen.}}"
-msgstr "{doneCount, plural, one {Feldspur is searching the folder: # file looked at.} other {Feldspur is searching the folder: # files looked at.}}"
+msgid "{doneCount, plural, one {Feldspur durchsucht den Ordner: eine Datei angesehen.} other {Feldspur durchsucht den Ordner: # Dateien angesehen.}}"
+msgstr "{doneCount, plural, one {Feldspur is searching the folder: one file looked at.} other {Feldspur is searching the folder: # files looked at.}}"
 
 #. Part of the sentence after “Die Zeitachse steht.”, a list separated by commas, as in “3 Uhren abgeglichen, 6 Scanseiten eingeordnet”: how many scan pages of the diary are sorted. No punctuation at the end.
-#: apps/desktop/src/renderer/rooms/timeline/TimelineDoneSummary.tsx
-msgid "{doneScanPageCount, plural, one {# Scanseite eingeordnet} other {# Scanseiten eingeordnet}}"
-msgstr "{doneScanPageCount, plural, one {# scan page sorted} other {# scan pages sorted}}"
+#: apps/desktop/src/renderer/rooms/timeline/TaskProgressLead.tsx
+msgid "{doneScanPageCount, plural, one {eine Scanseite eingeordnet} other {# Scanseiten eingeordnet}}"
+msgstr "{doneScanPageCount, plural, one {one scan page sorted} other {# scan pages sorted}}"
 
 #. In a device's head while chosen files are dragged over it; {fileCountText}: their count with their kind in the language of the UI, e.g. “3 Fotos” or “3 Dateien”
 #: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
@@ -456,13 +471,13 @@ msgstr "{draggedCount, plural, one {Letting go puts the file under this device. 
 
 #. Second sentence of the message after importing a transcript file; {droppedTranscriptLineCount}: lines of the file that were not imported
 #: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
-msgid "{droppedTranscriptLineCount, plural, one {# lag hinter dem Ende der Aufnahme und fehlt.} other {# lagen hinter dem Ende der Aufnahme und fehlen.}}"
-msgstr "{droppedTranscriptLineCount, plural, one {# was after the end of the recording and is missing.} other {# were after the end of the recording and are missing.}}"
+msgid "{droppedTranscriptLineCount, plural, one {Eine lag hinter dem Ende der Aufnahme und fehlt.} other {# lagen hinter dem Ende der Aufnahme und fehlen.}}"
+msgstr "{droppedTranscriptLineCount, plural, one {One was after the end of the recording and is missing.} other {# were after the end of the recording and are missing.}}"
 
 #. Import dialog, warning; {droppedTranscriptLineCount}: lines of the file that begin after the recording's end, {recordingLength}: its length like 19:04
 #: apps/desktop/src/renderer/rooms/transcription/import/RecordingTranscriptImportForm.tsx
-msgid "{droppedTranscriptLineCount, plural, one {# Zeile liegt hinter dem Ende der Aufnahme ({recordingLength}) und wird ausgelassen.} other {# Zeilen liegen hinter dem Ende der Aufnahme ({recordingLength}) und werden ausgelassen.}} Passt die Datei zu dieser Aufnahme?"
-msgstr "{droppedTranscriptLineCount, plural, one {# line is after the end of the recording ({recordingLength}) and is left out.} other {# lines are after the end of the recording ({recordingLength}) and are left out.}} Does the file belong to this recording?"
+msgid "{droppedTranscriptLineCount, plural, one {Eine Zeile liegt hinter dem Ende der Aufnahme ({recordingLength}) und wird ausgelassen.} other {# Zeilen liegen hinter dem Ende der Aufnahme ({recordingLength}) und werden ausgelassen.}} Passt die Datei zu dieser Aufnahme?"
+msgstr "{droppedTranscriptLineCount, plural, one {One line is after the end of the recording ({recordingLength}) and is left out.} other {# lines are after the end of the recording ({recordingLength}) and are left out.}} Does the file belong to this recording?"
 
 #. Import dialog, why nothing can be imported; {droppedTranscriptLineCount}: lines of the file, {recordingLength}: length of the recording like 19:04
 #: apps/desktop/src/renderer/rooms/transcription/import/UnusableFileMessage.tsx
@@ -471,8 +486,8 @@ msgstr "{droppedTranscriptLineCount, plural, one {Its only line is} other {All #
 
 #. Message after collecting: files that are in the session already and were not added again
 #: apps/desktop/src/renderer/rooms/material/collectText.ts
-msgid "{duplicateCount, plural, one {# Datei war schon da.} other {# Dateien waren schon da.}}"
-msgstr "{duplicateCount, plural, one {# file was already there.} other {# files were already there.}}"
+msgid "{duplicateCount, plural, one {Eine Datei war schon da.} other {# Dateien waren schon da.}}"
+msgstr "{duplicateCount, plural, one {One file was already there.} other {# files were already there.}}"
 
 #. A duration below an hour with its unit; {durationDigits}: minutes and seconds like 19:04
 #: apps/desktop/src/renderer/i18n/format.ts
@@ -511,13 +526,13 @@ msgstr "Replace {existingTranscriptLineCount, plural, one {# line} other {# line
 
 #. Message after importing a transcript file; {importedTranscriptLineCount}: lines that were imported, {existingTranscriptLineCount}: lines the recording had before
 #: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
-msgid "{existingTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} ersetzt."
-msgstr "{existingTranscriptLineCount, plural, one {# line} other {# lines}} replaced."
+msgid "{existingTranscriptLineCount, plural, one {Eine Zeile} other {# Zeilen}} ersetzt."
+msgstr "{existingTranscriptLineCount, plural, one {One line} other {# lines}} replaced."
 
 #. Question before an import replaces the lines of a recording; {existingTranscriptLineCount}: lines it has now, {recordingLabel}: its short label like V-02
 #: apps/desktop/src/renderer/rooms/transcription/import/ReplaceTranscriptLinesDialog.tsx
-msgid "{existingTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} von {recordingLabel} ersetzen?"
-msgstr "Replace {existingTranscriptLineCount, plural, one {# line} other {# lines}} of {recordingLabel}?"
+msgid "{existingTranscriptLineCount, plural, one {Eine Zeile} other {# Zeilen}} von {recordingLabel} ersetzen?"
+msgstr "Replace {existingTranscriptLineCount, plural, one {one line} other {# lines}} of {recordingLabel}?"
 
 #. Import dialog, choice: the lines of the file take the place of those the recording has; {existingTranscriptLineCount}: how many it has
 #: apps/desktop/src/renderer/rooms/transcription/import/RecordingTranscriptImportForm.tsx
@@ -559,47 +574,12 @@ msgstr "{fileCount, plural, one {{fileList} now lies {placementChangeDuration} e
 msgid "{fileCount, plural, one {{fileList} liegt jetzt {placementChangeDuration} später.} other {{fileList} liegen jetzt {placementChangeDuration} später.}}"
 msgstr "{fileCount, plural, one {{fileList} now lies {placementChangeDuration} later.} other {{fileList} now lie {placementChangeDuration} later.}}"
 
-#. Wrong date of a device's clock; {fileCount}: files of the device; {dayCount}: days they move to a later day
-#: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
-msgid "{fileCount, plural, one {# Datei des Geräts rückt} other {Alle # Dateien des Geräts rücken}} um {dayCount, plural, one {einen Tag} other {# Tage}} nach vorn."
-msgstr "{fileCount, plural, one {The device's # file moves} other {All # files of the device move}} {dayCount, plural, one {one day} other {# days}} later."
-
-#. Wrong date of a device's clock; {fileCount}: files of the device; {dayCount}: days they move to an earlier day
-#: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
-msgid "{fileCount, plural, one {# Datei des Geräts rückt} other {Alle # Dateien des Geräts rücken}} um {dayCount, plural, one {einen Tag} other {# Tage}} zurück."
-msgstr "{fileCount, plural, one {The device's # file moves} other {All # files of the device move}} {dayCount, plural, one {one day} other {# days}} earlier."
-
-#. Moving several files: sentence below the heading; #: how many
-#: apps/desktop/src/renderer/rooms/material/FileMove.tsx
-msgid "{fileCount, plural, one {# Datei gehört danach zum gewählten Gerät und bekommt dessen Uhr.} other {# Dateien gehören danach zum gewählten Gerät und bekommen dessen Uhr.}}"
-msgstr "{fileCount, plural, one {# file will then belong to the chosen device and get its clock.} other {# files will then belong to the chosen device and get its clock.}}"
-
-#. Below the result in “Anker setzen”: the device's files move earlier; {placementChangeDuration}: with its unit, like 0:12 Min.
-#: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
-msgid "{fileCount, plural, one {# Datei rückt {placementChangeDuration} früher.} other {# Dateien rücken {placementChangeDuration} früher.}}"
-msgstr "{fileCount, plural, one {# file moves {placementChangeDuration} earlier.} other {# files move {placementChangeDuration} earlier.}}"
-
-#. Below the result in “Anker setzen”: the device's files move later; {placementChangeDuration}: with its unit, like 0:12 Min.
-#: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
-msgid "{fileCount, plural, one {# Datei rückt {placementChangeDuration} später.} other {# Dateien rücken {placementChangeDuration} später.}}"
-msgstr "{fileCount, plural, one {# file moves {placementChangeDuration} later.} other {# files move {placementChangeDuration} later.}}"
-
-#. Moving files into another session: sentence below the heading; #: how many files
-#: apps/desktop/src/renderer/rooms/material/SessionMove.tsx
-msgid "{fileCount, plural, one {# Datei zieht mit Zeitbelegen, Mitschrift und Notizen um und bekommt dort ein neues Kurzzeichen.} other {# Dateien ziehen mit Zeitbelegen, Mitschrift und Notizen um und bekommen dort neue Kurzzeichen.}}"
-msgstr "{fileCount, plural, one {# file moves with its time evidence, transcript and notes and gets a new label there.} other {# files move with their time evidence, transcripts and notes and get new labels there.}}"
-
 #. A count of files of mixed kinds, such as what a drag carries, what a folded device holds or what a decision is about; stands inside other sentences
 #. Room “Ausgabe”, card “Der Ordner steht.”: number of files of the last export
 #: apps/desktop/src/renderer/i18n/kinds.ts
 #: apps/desktop/src/renderer/rooms/export/status/FinishedCard.tsx
 msgid "{fileCount, plural, one {# Datei} other {# Dateien}}"
 msgstr "{fileCount, plural, one {# file} other {# files}}"
-
-#. Note after collecting; #: how many files; {dayText}: a calendar day other than the session's
-#: apps/desktop/src/renderer/rooms/material/OtherDays.tsx
-msgid "{fileCount, plural, one {# der neuen Dateien stammt vom <0>{dayText}</0>.} other {# der neuen Dateien stammen vom <1>{dayText}</1>.}}"
-msgstr "{fileCount, plural, one {# of the new files is from <0>{dayText}</0>.} other {# of the new files are from <1>{dayText}</1>.}}"
 
 #. A count of files of one kind, one item of a list of such counts (“2 Videos, 5 Fotos”)
 #: apps/desktop/src/renderer/i18n/kinds.ts
@@ -646,15 +626,50 @@ msgstr "{fileCount, plural, one {That is why the file will be rewritten.} other 
 msgid "{fileCount, plural, one {Die Uhr dieses Geräts ging richtig. {fileCountText} gilt dann als sicher.} other {Die Uhr dieses Geräts ging richtig. {fileCountText} gelten dann als sicher.}}"
 msgstr "{fileCount, plural, one {This device's clock was right. {fileCountText} then counts as certain.} other {This device's clock was right. {fileCountText} then count as certain.}}"
 
+#. Wrong date of a device's clock; {fileCount}: files of the device; {dayCount}: days they move to a later day
+#: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
+msgid "{fileCount, plural, one {Eine Datei des Geräts rückt} other {Alle # Dateien des Geräts rücken}} um {dayCount, plural, one {einen Tag} other {# Tage}} nach vorn."
+msgstr "{fileCount, plural, one {The device's one file moves} other {All # files of the device move}} {dayCount, plural, one {one day} other {# days}} later."
+
+#. Wrong date of a device's clock; {fileCount}: files of the device; {dayCount}: days they move to an earlier day
+#: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
+msgid "{fileCount, plural, one {Eine Datei des Geräts rückt} other {Alle # Dateien des Geräts rücken}} um {dayCount, plural, one {einen Tag} other {# Tage}} zurück."
+msgstr "{fileCount, plural, one {The device's one file moves} other {All # files of the device move}} {dayCount, plural, one {one day} other {# days}} earlier."
+
+#. Moving several files: sentence below the heading; #: how many
+#: apps/desktop/src/renderer/rooms/material/FileMove.tsx
+msgid "{fileCount, plural, one {Eine Datei gehört danach zum gewählten Gerät und bekommt dessen Uhr.} other {# Dateien gehören danach zum gewählten Gerät und bekommen dessen Uhr.}}"
+msgstr "{fileCount, plural, one {One file will then belong to the chosen device and get its clock.} other {# files will then belong to the chosen device and get its clock.}}"
+
+#. Below the result in “Anker setzen”: the device's files move earlier; {placementChangeDuration}: with its unit, like 0:12 Min.
+#: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
+msgid "{fileCount, plural, one {Eine Datei rückt {placementChangeDuration} früher.} other {# Dateien rücken {placementChangeDuration} früher.}}"
+msgstr "{fileCount, plural, one {One file moves {placementChangeDuration} earlier.} other {# files move {placementChangeDuration} earlier.}}"
+
+#. Below the result in “Anker setzen”: the device's files move later; {placementChangeDuration}: with its unit, like 0:12 Min.
+#: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
+msgid "{fileCount, plural, one {Eine Datei rückt {placementChangeDuration} später.} other {# Dateien rücken {placementChangeDuration} später.}}"
+msgstr "{fileCount, plural, one {One file moves {placementChangeDuration} later.} other {# files move {placementChangeDuration} later.}}"
+
+#. Moving files into another session: sentence below the heading; #: how many files
+#: apps/desktop/src/renderer/rooms/material/SessionMove.tsx
+msgid "{fileCount, plural, one {Eine Datei zieht mit Zeitbelegen, Mitschrift und Notizen um und bekommt dort ein neues Kurzzeichen.} other {# Dateien ziehen mit Zeitbelegen, Mitschrift und Notizen um und bekommen dort neue Kurzzeichen.}}"
+msgstr "{fileCount, plural, one {One file moves with its time evidence, transcript and notes and gets a new label there.} other {# files move with their time evidence, transcripts and notes and get new labels there.}}"
+
+#. Note after collecting; #: how many files; {dayText}: a calendar day other than the session's
+#: apps/desktop/src/renderer/rooms/material/OtherDays.tsx
+msgid "{fileCount, plural, one {Eine der neuen Dateien stammt vom <0>{dayText}</0>.} other {# der neuen Dateien stammen vom <1>{dayText}</1>.}}"
+msgstr "{fileCount, plural, one {One of the new files is from <0>{dayText}</0>.} other {# of the new files are from <1>{dayText}</1>.}}"
+
 #. While collecting, second step: every file is read (kind, length, time of day, checksum)
 #: apps/desktop/src/renderer/rooms/material/Collecting.tsx
-msgid "{fileCount, plural, one {Feldspur sammelt # Datei ein.} other {Feldspur sammelt # Dateien ein.}}"
-msgstr "{fileCount, plural, one {Feldspur is collecting # file.} other {Feldspur is collecting # files.}}"
+msgid "{fileCount, plural, one {Feldspur sammelt eine Datei ein.} other {Feldspur sammelt # Dateien ein.}}"
+msgstr "{fileCount, plural, one {Feldspur is collecting one file.} other {Feldspur is collecting # files.}}"
 
 #. While collecting, first step: files are being searched for in the chosen folders; the count grows
 #: apps/desktop/src/renderer/rooms/material/Collecting.tsx
-msgid "{fileCount, plural, one {Feldspur sucht Dateien: # gefunden.} other {Feldspur sucht Dateien: # gefunden.}}"
-msgstr "{fileCount, plural, one {Feldspur is looking for files: # found.} other {Feldspur is looking for files: # found.}}"
+msgid "{fileCount, plural, one {Feldspur sucht Dateien: eine gefunden.} other {Feldspur sucht Dateien: # gefunden.}}"
+msgstr "{fileCount, plural, one {Feldspur is looking for files: one found.} other {Feldspur is looking for files: # found.}}"
 
 #. Link at an open work item in the list “Offen”: leads to a group of similar contradictions, decided for all alike
 #. Link at the end of the row of a group of similar contradictions: opens the sidebar that decides all of them alike
@@ -662,11 +677,6 @@ msgstr "{fileCount, plural, one {Feldspur is looking for files: # found.} other 
 #: apps/desktop/src/renderer/rooms/timeline/openWork.ts
 msgid "{fileCount, plural, one {Für eine entscheiden} other {Für alle # entscheiden}}"
 msgstr "{fileCount, plural, one {Decide for one} other {Decide for all #}}"
-
-#. Stands in for a device's files while they are folded away during a drag; {fileCountText}: their count with their kind in the language of the UI, e.g. “4 Videos” or “6 Dateien”
-#: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
-msgid "{fileCountText} zeigen"
-msgstr "Show {fileCountText}"
 
 #. Read out for a file on the time axis that carries the sign “≠”: its pieces of time evidence contradict each other and wait for a decision; {fileItemName}: the file's name as read out otherwise, like “V-03, PXL_1024.mp4, 10:24:12 bis 10:31:40” (label, file name, times)
 #: apps/desktop/src/renderer/rooms/timeline/TimelineItemButton.tsx
@@ -714,11 +724,14 @@ msgid "{fileLabel}, {fileName}, {startPlainTimeString} bis {endPlainTimeString}"
 msgstr "{fileLabel}, {fileName}, {startPlainTimeString} to {endPlainTimeString}"
 
 #. After a search: a file of the same name that was not taken; {fileLabel}: short label, {filePath}: the file's path
-#. After a search: a file of the same name that was not taken; {fileLabel}: short label, {filePath}: the file's path
-#: apps/desktop/src/renderer/project/Originals.tsx
 #: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
 msgid "{fileLabel}: <0>{filePath}</0> nicht übernommen."
 msgstr "{fileLabel}: <0>{filePath}</0> not taken over."
+
+#. After a search: a file of the same name that was not taken; {fileLabel}: short label, <1/>: the file's path
+#: apps/desktop/src/renderer/project/Originals.tsx
+msgid "{fileLabel}: <0><1/></0> nicht übernommen."
+msgstr "{fileLabel}: <0><1/></0> not taken over."
 
 #. Name of the button “Neue Fassung übernehmen” for screen readers; {fileLabel}: the file's short label. Keep the button's text in it
 #: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
@@ -861,11 +874,6 @@ msgstr "{hitCount, plural, one {# hit.} other {# hits.}}"
 msgid "{hitCount, plural, one {# Treffer} other {# Treffer}}"
 msgstr "{hitCount, plural, one {# hit} other {# hits}}"
 
-#. Message after importing a transcript file; {importedTranscriptLineCount}: lines that were imported, {existingTranscriptLineCount}: lines the recording had before
-#: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
-msgid "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} eingeordnet."
-msgstr "{importedTranscriptLineCount, plural, one {# line} other {# lines}} put in between."
-
 #. Main button of the import dialog when the lines join those the recording has, in the order of time; {importedTranscriptLineCount}: lines in the file
 #: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
 msgid "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} einordnen"
@@ -878,8 +886,13 @@ msgstr "Import {importedTranscriptLineCount, plural, one {# line} other {# lines
 
 #. Message after importing a transcript file; {importedTranscriptLineCount}: lines that were imported, {existingTranscriptLineCount}: lines the recording had before
 #: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
-msgid "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} übernommen."
-msgstr "{importedTranscriptLineCount, plural, one {# line} other {# lines}} imported."
+msgid "{importedTranscriptLineCount, plural, one {Eine Zeile} other {# Zeilen}} eingeordnet."
+msgstr "{importedTranscriptLineCount, plural, one {One line} other {# lines}} put in between."
+
+#. Message after importing a transcript file; {importedTranscriptLineCount}: lines that were imported, {existingTranscriptLineCount}: lines the recording had before
+#: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
+msgid "{importedTranscriptLineCount, plural, one {Eine Zeile} other {# Zeilen}} übernommen."
+msgstr "{importedTranscriptLineCount, plural, one {One line} other {# lines}} imported."
 
 #. Tooltip of a control in the room “Vorschau”; {label}: what it does, such as “Zur vorigen Zeile”; {keys}: its key as printed on the keyboard, such as “↑” or “S”
 #: apps/desktop/src/renderer/rooms/preview/useViewerTooltips.ts
@@ -908,8 +921,8 @@ msgstr "{listedCount, plural, one {Folder checked: the one file is unchanged.} o
 
 #. On the card of an anchor found from claps: how many claps in the two recordings agree on the same moment
 #: apps/desktop/src/renderer/rooms/timeline/anchorNote.ts
-msgid "{matchingClapCount, plural, one {# Klatscher passt zusammen} other {# Klatscher passen zusammen}}"
-msgstr "{matchingClapCount, plural, one {# clap matches} other {# claps match}}"
+msgid "{matchingClapCount, plural, one {Ein Klatscher passt zusammen} other {# Klatscher passen zusammen}}"
+msgstr "{matchingClapCount, plural, one {One clap matches} other {# claps match}}"
 
 #. Room “Ausgabe”: an estimated duration in whole minutes, inside a sentence like “Dauert etwa {…}”
 #: apps/desktop/src/renderer/rooms/export/exportTexts.ts
@@ -918,28 +931,28 @@ msgstr "{minuteCount, plural, one {# minute} other {# minutes}}"
 
 #. Room “Ausgabe”, row “Originale geprüft”, continues “21 Dateien unverändert”; #: number of original files
 #: apps/desktop/src/renderer/rooms/export/OriginalsCheckedRow.tsx
-msgid "{missingCount, plural, one {, # fehlt und steht so im Begleitprotokoll} other {, # fehlen und stehen so im Begleitprotokoll}}"
-msgstr "{missingCount, plural, one {, # missing and noted as such in the provenance log} other {, # missing and noted as such in the provenance log}}"
+msgid "{missingCount, plural, one {, eine fehlt und steht so im Begleitprotokoll} other {, # fehlen und stehen so im Begleitprotokoll}}"
+msgstr "{missingCount, plural, one {, one missing and noted as such in the provenance log} other {, # missing and noted as such in the provenance log}}"
 
 #. Table of folders: files Feldspur does not find
 #: apps/desktop/src/renderer/project/OriginalFolders.tsx
 msgid "{missingCount, plural, one {# fehlt} other {# fehlen}}"
 msgstr "{missingCount, plural, one {# missing} other {# missing}}"
 
-#. Message after re-reading time evidence; {missingCount}: how many original files were not found, {missingLabelsText}: their short names
-#: apps/desktop/src/renderer/rooms/material/DeviceMenu.tsx
-msgid "{missingCount, plural, one {# Original} other {# Originale}} nicht gefunden: {missingLabelsText}. Ihre Zeitbelege bleiben, wie sie sind."
-msgstr "{missingCount, plural, one {# original} other {# originals}} not found: {missingLabelsText}. Their time evidence stays as it is."
-
 #. Open work item in the list “Offen”: originals Feldspur does not find; {labelsText}: their short labels like V-04 und V-05; <0>…</0> is bold
 #: apps/desktop/src/renderer/rooms/material/openWork.ts
-msgid "{missingCount, plural, one {<0>#</0> Originaldatei fehlt, {labelsText}} other {<0>#</0> Originaldateien fehlen, {labelsText}}}"
-msgstr "{missingCount, plural, one {<0>#</0> original file missing, {labelsText}} other {<0>#</0> original files missing, {labelsText}}}"
+msgid "{missingCount, plural, one {<0>Eine</0> Originaldatei fehlt, {labelsText}} other {<0>#</0> Originaldateien fehlen, {labelsText}}}"
+msgstr "{missingCount, plural, one {<0>One</0> original file is missing, {labelsText}} other {<0>#</0> original files are missing, {labelsText}}}"
+
+#. Message after re-reading time evidence; {missingCount}: how many original files were not found, {missingLabelsText}: their short names
+#: apps/desktop/src/renderer/rooms/material/DeviceMenu.tsx
+msgid "{missingCount, plural, one {Ein Original} other {# Originale}} nicht gefunden: {missingLabelsText}. Ihre Zeitbelege bleiben, wie sie sind."
+msgstr "{missingCount, plural, one {One original} other {# originals}} not found: {missingLabelsText}. Their time evidence stays as it is."
 
 #. Note in the room “Material”: originals not at their place; “findet nicht” rather than “fehlt”, usually only the disk is not attached
 #: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
-msgid "{missingCount, plural, one {Feldspur findet # Originaldatei nicht.} other {Feldspur findet # Originaldateien nicht.}}"
-msgstr "{missingCount, plural, one {Feldspur cannot find # original file.} other {Feldspur cannot find # original files.}}"
+msgid "{missingCount, plural, one {Feldspur findet eine Originaldatei nicht.} other {Feldspur findet # Originaldateien nicht.}}"
+msgstr "{missingCount, plural, one {Feldspur cannot find one original file.} other {Feldspur cannot find # original files.}}"
 
 #. Page “Originaldateien”: the session the files not found belong to; {sessionsText}: its title in quotes
 #: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
@@ -983,13 +996,18 @@ msgstr "{montageDuration}, uncut, as long as the field session"
 
 #. Backups: the newest change a backup holds ({stepLabel}, as the change log names it) and how many more
 #: apps/desktop/src/renderer/project/BackupChangeSummarySentence.tsx
-msgid "{moreCount, plural, one {{stepLabel} und # weitere Änderung} other {{stepLabel} und # weitere Änderungen}}"
-msgstr "{moreCount, plural, one {{stepLabel} and # more change} other {{stepLabel} and # more changes}}"
+msgid "{moreCount, plural, one {{stepLabel} und eine weitere Änderung} other {{stepLabel} und # weitere Änderungen}}"
+msgstr "{moreCount, plural, one {{stepLabel} and one more change} other {{stepLabel} and # more changes}}"
 
-#. Value of the slider that moves the lower waveform of fine alignment; {moveSeconds}: seconds the waveform is moved, with two decimals, + to the right, − to the left
+#. Value of the slider that moves the dragged waveform of fine alignment; {moveSeconds}: seconds the waveform is moved, with two decimals, + to the right, − to the left
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaveforms.tsx
 msgid "{moveSeconds} s"
 msgstr "{moveSeconds} s"
+
+#. Below the supported formats: files that are collected and exported but cannot be looked at in the app; {notShownFormatsText}: file types, as “AVI, HEIC und TIFF”
+#: apps/desktop/src/renderer/rooms/material/MaterialFormatsHelp.tsx
+msgid "{notShownFormatsText} sammelt Feldspur auch ein, kann sie aber nicht zeigen oder abspielen."
+msgstr "Feldspur also collects {notShownFormatsText}, but cannot show or play them."
 
 #. Room “Ausgabe”, “Seitdem geändert”, inside brackets after “Uhr von Kamera Stativ”: how far the clock is off now and was at the last export; {nowOffset}: like “2:47 vor”; {beforeOffset}: like “2:45” or “0:10 nach”
 #: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
@@ -1003,18 +1021,18 @@ msgstr "{olderCount, plural, one {Show # older backup} other {Show # older backu
 
 #. Tooltip of the tab “Tagebuch” in the task panel, before its key: the second of three tasks and how many scan pages of the diary are not yet sorted
 #: apps/desktop/src/renderer/rooms/timeline/tasks.ts
-msgid "{openCount, plural, =0 {Dann: Jede Scanseite ist eingeordnet} one {Dann: # Scanseite noch nicht eingeordnet} other {Dann: # Scanseiten noch nicht eingeordnet}}"
-msgstr "{openCount, plural, =0 {Then: every scan page is sorted} one {Then: # scan page not yet sorted} other {Then: # scan pages not yet sorted}}"
+msgid "{openCount, plural, =0 {Dann: Jede Scanseite ist eingeordnet} one {Dann: eine Scanseite noch nicht eingeordnet} other {Dann: # Scanseiten noch nicht eingeordnet}}"
+msgstr "{openCount, plural, =0 {Then: every scan page is sorted} one {Then: one scan page not yet sorted} other {Then: # scan pages not yet sorted}}"
 
 #. Tooltip of the tab “Uhren” in the task panel, before its key: the first of three tasks and how many clocks still wait for a sync
 #: apps/desktop/src/renderer/rooms/timeline/tasks.ts
-msgid "{openCount, plural, =0 {Zuerst: Jede Uhr ist abgeglichen} one {Zuerst: # Uhr noch nicht abgeglichen} other {Zuerst: # Uhren noch nicht abgeglichen}}"
-msgstr "{openCount, plural, =0 {First: every clock is synced} one {First: # clock not yet synced} other {First: # clocks not yet synced}}"
+msgid "{openCount, plural, =0 {Zuerst: Jede Uhr ist abgeglichen} one {Zuerst: eine Uhr noch nicht abgeglichen} other {Zuerst: # Uhren noch nicht abgeglichen}}"
+msgstr "{openCount, plural, =0 {First: every clock is synced} one {First: one clock not yet synced} other {First: # clocks not yet synced}}"
 
 #. Tooltip of the tab “Zu entscheiden” in the task panel, before its key: the last of three tasks and how many points wait for the researcher's decision
 #: apps/desktop/src/renderer/rooms/timeline/tasks.ts
-msgid "{openCount, plural, =0 {Zuletzt: Nichts, das nur du entscheiden kannst} one {Zuletzt: # Punkt, den nur du entscheiden kannst} other {Zuletzt: # Punkte, die nur du entscheiden kannst}}"
-msgstr "{openCount, plural, =0 {Last: nothing only you can decide} one {Last: # point only you can decide} other {Last: # points only you can decide}}"
+msgid "{openCount, plural, =0 {Zuletzt: Nichts, das nur du entscheiden kannst} one {Zuletzt: ein Punkt, den nur du entscheiden kannst} other {Zuletzt: # Punkte, die nur du entscheiden kannst}}"
+msgstr "{openCount, plural, =0 {Last: nothing only you can decide} one {Last: one point only you can decide} other {Last: # points only you can decide}}"
 
 #. Button in the header of a session: how many things are still to be done; opens the list “Offen”
 #: apps/desktop/src/renderer/shell/OpenWorkButton.tsx
@@ -1025,6 +1043,21 @@ msgstr "{openCount, plural, one {# open} other {# open}}"
 #: apps/desktop/src/renderer/shell/OpenWorkSheet.tsx
 msgid "{openCount, plural, one {# Punkt offen} other {# Punkte offen}}"
 msgstr "{openCount, plural, one {# point open} other {# points open}}"
+
+#. Link to the task “Zu entscheiden” within “Offen sind noch …”: how many points only the researcher can decide are left
+#: apps/desktop/src/renderer/rooms/timeline/TaskProgressLead.tsx
+msgid "{openCount, plural, one {ein Punkt zu entscheiden} other {# Punkte zu entscheiden}}"
+msgstr "{openCount, plural, one {one point to decide} other {# points to decide}}"
+
+#. Link to the task “Tagebuch” within “Offen sind noch …”: how many scan pages of the diary are not yet sorted
+#: apps/desktop/src/renderer/rooms/timeline/TaskProgressLead.tsx
+msgid "{openCount, plural, one {eine Scanseite im Tagebuch} other {# Scanseiten im Tagebuch}}"
+msgstr "{openCount, plural, one {one scan page in the diary} other {# scan pages in the diary}}"
+
+#. Link to the task “Uhren” within “Offen sind noch …”: how many clocks still wait for a sync
+#: apps/desktop/src/renderer/rooms/timeline/TaskProgressLead.tsx
+msgid "{openCount, plural, one {eine Uhr} other {# Uhren}}"
+msgstr "{openCount, plural, one {one clock} other {# clocks}}"
 
 #. Tooltip of the mark behind a recording's state in the list of the room “Transkription”; {openNoteCount}: how many work notes on the file are not ticked off
 #: apps/desktop/src/renderer/rooms/transcription/list/RecordingSection.tsx
@@ -1108,13 +1141,13 @@ msgstr "{positionText} of {durationText}"
 
 #. Toast after the audio tracks were compared; {proposalCount}: suggestions that wait in the table
 #: apps/desktop/src/renderer/rooms/timeline/useAnalysis.ts
-msgid "{proposalCount, plural, =0 {Tonspuren verglichen: kein Vorschlag.} one {Tonspuren verglichen: # Vorschlag.} other {Tonspuren verglichen: # Vorschläge.}}"
-msgstr "{proposalCount, plural, =0 {Audio tracks compared: no suggestion.} one {Audio tracks compared: # suggestion.} other {Audio tracks compared: # suggestions.}}"
+msgid "{proposalCount, plural, =0 {Tonspuren verglichen: kein Vorschlag.} one {Tonspuren verglichen: ein Vorschlag.} other {Tonspuren verglichen: # Vorschläge.}}"
+msgstr "{proposalCount, plural, =0 {Audio tracks compared: no suggestion.} one {Audio tracks compared: one suggestion.} other {Audio tracks compared: # suggestions.}}"
 
 #. Note after a cancelled collecting run; #, {totalCount}: counts of files, how many were read of how many
 #: apps/desktop/src/renderer/rooms/material/Collected.tsx
-msgid "{readCount, plural, one {# von {totalCount} Dateien war gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch einmal.} other {# von {totalCount} Dateien waren gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch einmal.}}"
-msgstr "{readCount, plural, one {# of {totalCount} files had been read. On the next attempt Feldspur will not read it again.} other {# of {totalCount} files had been read. On the next attempt Feldspur will not read them again.}}"
+msgid "{readCount, plural, one {Eine von {totalCount} Dateien war gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch einmal.} other {# von {totalCount} Dateien waren gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch einmal.}}"
+msgstr "{readCount, plural, one {One of {totalCount} files had been read. On the next attempt Feldspur will not read it again.} other {# of {totalCount} files had been read. On the next attempt Feldspur will not read them again.}}"
 
 #. While collecting; {readCount}, {fileCount}: counts of files; {readSize}, {totalSize}: sizes such as “1,2 GB”
 #: apps/desktop/src/renderer/rooms/material/Collecting.tsx
@@ -1133,13 +1166,23 @@ msgstr "{readSize} of {wholeSize}"
 
 #. For screen readers, in the row “Aufnahmen, zum Vergleich” above the diary's track: the lines of the recordings are not read out
 #: apps/desktop/src/renderer/rooms/timeline/CollapsedTimelineTrack.tsx
-msgid "{recordingCount, plural, =0 {Keine Aufnahme auf der Achse.} one {# Aufnahme liegt auf der Achse, nur zum Vergleich gezeigt.} other {# Aufnahmen liegen auf der Achse, nur zum Vergleich gezeigt.}}"
-msgstr "{recordingCount, plural, =0 {No recording on the axis.} one {# recording lies on the axis, shown only for comparison.} other {# recordings lie on the axis, shown only for comparison.}}"
+msgid "{recordingCount, plural, =0 {Keine Aufnahme auf der Achse.} one {Eine Aufnahme liegt auf der Achse, nur zum Vergleich gezeigt.} other {# Aufnahmen liegen auf der Achse, nur zum Vergleich gezeigt.}}"
+msgstr "{recordingCount, plural, =0 {No recording on the axis.} one {One recording lies on the axis, shown only for comparison.} other {# recordings lie on the axis, shown only for comparison.}}"
+
+#. Message after searching the audio tracks: nothing was compared, because the recordings of the reference clock have no time of day; {recordingLabels}: their short labels, like A-01
+#: apps/desktop/src/renderer/rooms/timeline/searchObstacleMessage.ts
+msgid "{recordingCount, plural, one {{recordingLabels} hat noch keine Uhrzeit. Trag eine ungefähre ein, dann kann Feldspur vergleichen.} other {{recordingLabels} haben noch keine Uhrzeit. Trag ungefähre ein, dann kann Feldspur vergleichen.}}"
+msgstr "{recordingCount, plural, one {{recordingLabels} has no time of day yet. Enter an approximate one, then Feldspur can compare.} other {{recordingLabels} have no time of day yet. Enter approximate ones, then Feldspur can compare.}}"
+
+#. Message after searching the audio tracks: nothing was compared, because what is left lies at a time the researcher typed; {recordingLabels}: short labels of those recordings, like V-02
+#: apps/desktop/src/renderer/rooms/timeline/searchObstacleMessage.ts
+msgid "{recordingCount, plural, one {Nichts zu vergleichen: {recordingLabels} liegt nach deiner Uhrzeit. Genauer geht es mit einem Anker von Hand.} other {Nichts zu vergleichen: {recordingLabels} liegen nach deinen Uhrzeiten. Genauer geht es mit Ankern von Hand.}}"
+msgstr "{recordingCount, plural, one {Nothing to compare: {recordingLabels} is placed by the time you entered. For more precision, set an anchor by hand.} other {Nothing to compare: {recordingLabels} are placed by the times you entered. For more precision, set anchors by hand.}}"
 
 #. Import dialog, label in front of the choice between putting lines in between and replacing them; {recordingLabel}: short label of the recording like V-02
 #: apps/desktop/src/renderer/rooms/transcription/import/RecordingTranscriptImportForm.tsx
-msgid "{recordingLabel} hat schon {existingTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}}"
-msgstr "{recordingLabel} already has {existingTranscriptLineCount, plural, one {# line} other {# lines}}"
+msgid "{recordingLabel} hat schon {existingTranscriptLineCount, plural, one {eine Zeile} other {# Zeilen}}"
+msgstr "{recordingLabel} already has {existingTranscriptLineCount, plural, one {one line} other {# lines}}"
 
 #. Where two recordings sound together, when a file cannot be played; {recordingLabel}: short name of the recording, such as V-03. A second sentence follows.
 #: apps/desktop/src/renderer/session/UnplayableRecordingStatus.tsx
@@ -1148,15 +1191,15 @@ msgstr "{recordingLabel} cannot be played."
 
 #. Message after collecting: files whose original was missing and has now been found again
 #: apps/desktop/src/renderer/rooms/material/collectText.ts
-msgid "{relinkedCount, plural, one {# fehlendes Original ist wieder da.} other {# fehlende Originale sind wieder da.}}"
-msgstr "{relinkedCount, plural, one {# missing original is back.} other {# missing originals are back.}}"
+msgid "{relinkedCount, plural, one {Ein fehlendes Original ist wieder da.} other {# fehlende Originale sind wieder da.}}"
+msgstr "{relinkedCount, plural, one {One missing original is back.} other {# missing originals are back.}}"
 
 #. After a search for originals; {relinkedLabelsText}: the short labels of the files linked again, e.g. “V-04, V-05”
 #. After a search for originals; {relinkedLabelsText}: the short labels of the files linked again, e.g. “V-04, V-05”
 #: apps/desktop/src/renderer/project/Originals.tsx
 #: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
-msgid "{relinkedCount, plural, one {# Original wieder verknüpft: {relinkedLabelsText}.} other {# Originale wieder verknüpft: {relinkedLabelsText}.}}"
-msgstr "{relinkedCount, plural, one {# original linked again: {relinkedLabelsText}.} other {# originals linked again: {relinkedLabelsText}.}}"
+msgid "{relinkedCount, plural, one {Ein Original wieder verknüpft: {relinkedLabelsText}.} other {# Originale wieder verknüpft: {relinkedLabelsText}.}}"
+msgstr "{relinkedCount, plural, one {One original linked again: {relinkedLabelsText}.} other {# originals linked again: {relinkedLabelsText}.}}"
 
 #. Room “Ausgabe”, “Seitdem geändert”: anchors of a device clock that were deleted, inside brackets
 #: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
@@ -1173,12 +1216,12 @@ msgstr "{removedCount, plural, one {# file removed} other {# files removed}}"
 msgid "{removedLineCount, plural, one {# Zeile gelöscht} other {# Zeilen gelöscht}}"
 msgstr "{removedLineCount, plural, one {# line deleted} other {# lines deleted}}"
 
-#. Room “Ausgabe”, “Seitdem geändert”: how many things of a part of the session, inside brackets after its name like “Zeitbelege” or “Notizen”
+#. Room “Ausgabe”, “Seitdem geändert”: how many things of a part of the session, inside brackets after its name like “Zeitbelege” or “Geräte”
 #: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
 msgid "{removedRowCount} entfernt"
 msgstr "{removedRowCount} removed"
 
-#. Room “Ausgabe”, “Seitdem geändert”: how many things of a part of the session, inside brackets after its name like “Zeitbelege” or “Notizen”
+#. Room “Ausgabe”, “Seitdem geändert”: how many things of a part of the session, inside brackets after its name like “Zeitbelege” or “Geräte”
 #: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
 msgid "{removedRowCount} gelöscht"
 msgstr "{removedRowCount} deleted"
@@ -1200,8 +1243,8 @@ msgstr "{researcherShortLabel} · {researcherName}"
 
 #. While collecting: files that an earlier, cancelled attempt had read already
 #: apps/desktop/src/renderer/rooms/material/Collecting.tsx
-msgid "{reusedCount, plural, one {# schon beim letzten Versuch gelesen} other {# schon beim letzten Versuch gelesen}}"
-msgstr "{reusedCount, plural, one {# already read on the last attempt} other {# already read on the last attempt}}"
+msgid "{reusedCount, plural, one {eine schon beim letzten Versuch gelesen} other {# schon beim letzten Versuch gelesen}}"
+msgstr "{reusedCount, plural, one {one already read on the last attempt} other {# already read on the last attempt}}"
 
 #. Green band: which changes are saved now; {stepLabel}: name of the only change as the history names it, in German
 #: apps/desktop/src/renderer/shell/useUnsavedChanges.ts
@@ -1255,7 +1298,7 @@ msgstr "{sessionLabel}: Nothing on the timeline yet, open timeline"
 msgid "{sessionLabel}: Zeitachse an der angeklickten Uhrzeit öffnen"
 msgstr "{sessionLabel}: open the timeline at the clicked time"
 
-#. Room “Ausgabe”, “Seitdem geändert”: a part of the session changed; {sessionPartName}: like “Zeitbelege” or “Notizen”; {rowCountText}: like “2 neu, 1 geändert”
+#. Room “Ausgabe”, “Seitdem geändert”: a part of the session changed; {sessionPartName}: like “Zeitbelege” or “Geräte”; {rowCountText}: like “2 neu, 1 geändert”
 #: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
 msgid "{sessionPartName} ({rowCountText})"
 msgstr "{sessionPartName} ({rowCountText})"
@@ -1342,8 +1385,8 @@ msgstr "{sourceLabel}: This file is not the original."
 
 #. Room “Ausgabe”, “Seitdem geändert”: last line when there are more changes than listed
 #: apps/desktop/src/renderer/rooms/export/staleReasonText.ts
-msgid "{stepCount, plural, one {und # weitere Änderung} other {und # weitere Änderungen}}"
-msgstr "{stepCount, plural, one {and # more change} other {and # more changes}}"
+msgid "{stepCount, plural, one {und eine weitere Änderung} other {und # weitere Änderungen}}"
+msgstr "{stepCount, plural, one {and one more change} other {and # more changes}}"
 
 #. Room “Ausgabe”, card “Ausgabe läuft”, before files are written; {stepName}: like “Originale prüfen”; {doneText}, {totalText}: sizes or counts
 #: apps/desktop/src/renderer/rooms/export/status/RunningCard.tsx
@@ -1351,9 +1394,9 @@ msgid "{stepName}: {doneText} von {totalText}"
 msgstr "{stepName}: {doneText} of {totalText}"
 
 #. First part of the sentence after “Die Zeitachse steht.”, a list separated by commas: how many clocks are synced. No punctuation at the end.
-#: apps/desktop/src/renderer/rooms/timeline/TimelineDoneSummary.tsx
-msgid "{syncedClockCount, plural, one {# Uhr abgeglichen} other {# Uhren abgeglichen}}"
-msgstr "{syncedClockCount, plural, one {# clock synced} other {# clocks synced}}"
+#: apps/desktop/src/renderer/rooms/timeline/TaskProgressLead.tsx
+msgid "{syncedClockCount, plural, one {eine Uhr abgeglichen} other {# Uhren abgeglichen}}"
+msgstr "{syncedClockCount, plural, one {one clock synced} other {# clocks synced}}"
 
 #. Button on a tag; {tagText} is its text
 #: apps/desktop/src/renderer/ui/TagInput.tsx
@@ -1362,8 +1405,8 @@ msgstr "Remove {tagText}"
 
 #. Room “Ausgabe”: open work items of the time axis before exporting; #: their number
 #: apps/desktop/src/renderer/rooms/export/status/TimelineOpenWorkNote.tsx
-msgid "{timelineOpenWorkCount, plural, one {# Punkt auf der Zeitachse ist noch offen. Das Einsatztranskript zeigt ihn so, wie er gerade liegt.} other {# Punkte auf der Zeitachse sind noch offen. Das Einsatztranskript zeigt sie so, wie sie gerade liegen.}}"
-msgstr "{timelineOpenWorkCount, plural, one {# point on the timeline is still open. The session transcript shows it as it stands right now.} other {# points on the timeline are still open. The session transcript shows them as they stand right now.}}"
+msgid "{timelineOpenWorkCount, plural, one {Ein Punkt auf der Zeitachse ist noch offen. Das Einsatztranskript zeigt ihn so, wie er gerade liegt.} other {# Punkte auf der Zeitachse sind noch offen. Das Einsatztranskript zeigt sie so, wie sie gerade liegen.}}"
+msgstr "{timelineOpenWorkCount, plural, one {One point on the timeline is still open. The session transcript shows it as it stands right now.} other {# points on the timeline are still open. The session transcript shows them as they stand right now.}}"
 
 #. After “Danach:” below the diary transcription sheet, behind a context item's short label like K 2; {title}: its title
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionFooter.tsx
@@ -1382,8 +1425,8 @@ msgstr "{toolName} cannot be started."
 
 #. Page “Originaldateien”: {missingCount} originals not found out of {totalCount}; “findet nicht” rather than “fehlt”
 #: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
-msgid "{totalCount, plural, one {Die einzige Originaldatei} other {{missingCount} von # Originaldateien}} findet Feldspur nicht."
-msgstr "{totalCount, plural, one {Feldspur cannot find the only original file.} other {Feldspur cannot find {missingCount} of # original files.}}"
+msgid "{totalCount, plural, one {Die einzige Originaldatei} other {{missingCount, plural, one {Eine von {totalCount} Originaldateien} other {# von {totalCount} Originaldateien}}}} findet Feldspur nicht."
+msgstr "{totalCount, plural, one {Feldspur cannot find the only original file.} other {{missingCount, plural, one {Feldspur cannot find one of {totalCount} original files.} other {Feldspur cannot find # of {totalCount} original files.}}}}"
 
 #. State of a diary scan in the list of the room “Transkription”; {transcribedDiaryEntryCount} of its {diaryEntryCount} entries are typed up
 #: apps/desktop/src/renderer/rooms/transcription/list/DiarySection.tsx
@@ -1432,18 +1475,18 @@ msgstr "{unsavedCount, plural, =1 {The change “{stepLabel}” was not saved.} 
 
 #. Field calendar, badge of a session: how many device clocks are not synced yet
 #: apps/desktop/src/renderer/project/CalendarSessionFacts.tsx
-msgid "{unsyncedCount, plural, one {# Uhr ohne Abgleich} other {# Uhren ohne Abgleich}}"
-msgstr "{unsyncedCount, plural, one {# clock not synced} other {# clocks not synced}}"
+msgid "{unsyncedCount, plural, one {eine Uhr ohne Abgleich} other {# Uhren ohne Abgleich}}"
+msgstr "{unsyncedCount, plural, one {one clock not synced} other {# clocks not synced}}"
 
 #. Sentence after the tally below the diary transcription sheet, only if there are entries without a time of day: these do not appear in the session transcript; begins with a space
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionTally.tsx
-msgid "{untimedCount, plural, one { # Eintrag ohne Uhrzeit fehlt dort.} other { # Einträge ohne Uhrzeit fehlen dort.}}"
-msgstr "{untimedCount, plural, one { # entry without a time is missing there.} other { # entries without a time are missing there.}}"
+msgid "{untimedCount, plural, one { Ein Eintrag ohne Uhrzeit fehlt dort.} other { # Einträge ohne Uhrzeit fehlen dort.}}"
+msgstr "{untimedCount, plural, one { One entry without a time is missing there.} other { # entries without a time are missing there.}}"
 
 #. Import dialog, warning; {untimedTranscriptLineCount}: lines of the transcript file whose time is missing or damaged
 #: apps/desktop/src/renderer/rooms/transcription/import/RecordingTranscriptImportForm.tsx
-msgid "{untimedTranscriptLineCount, plural, one {# Zeile der Datei hat keine lesbare Zeit und wird ausgelassen.} other {# Zeilen der Datei haben keine lesbare Zeit und werden ausgelassen.}}"
-msgstr "{untimedTranscriptLineCount, plural, one {# line of the file has no readable time and is left out.} other {# lines of the file have no readable time and are left out.}}"
+msgid "{untimedTranscriptLineCount, plural, one {Eine Zeile der Datei hat keine lesbare Zeit und wird ausgelassen.} other {# Zeilen der Datei haben keine lesbare Zeit und werden ausgelassen.}}"
+msgstr "{untimedTranscriptLineCount, plural, one {One line of the file has no readable time and is left out.} other {# lines of the file have no readable time and are left out.}}"
 
 #. Room “Ausgabe”, line of video settings; {videoFps}: frames per second like 25
 #: apps/desktop/src/renderer/rooms/export/exportTexts.ts
@@ -1454,6 +1497,11 @@ msgstr "{videoFps} frames per second"
 #: apps/desktop/src/renderer/rooms/material/Collected.tsx
 msgid "{warnedFileCount, plural, one {Bei einer Datei fehlt noch etwas.} other {Bei # Dateien fehlt noch etwas.}}"
 msgstr "{warnedFileCount, plural, one {Something is still missing for one file.} other {Something is still missing for # files.}}"
+
+#. Note after collecting, above a list of files that are complete but in a format the app cannot show
+#: apps/desktop/src/renderer/rooms/material/Collected.tsx
+msgid "{warnedFileCount, plural, one {Hinweis zu einer Datei.} other {Hinweis zu # Dateien.}}"
+msgstr "{warnedFileCount, plural, one {Note on one file.} other {Note on # files.}}"
 
 #. Choice “Ausschnitt” above the waveform in the room “Transkription”: how much time the waveform shows, in minutes
 #: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPane.tsx
@@ -1477,23 +1525,23 @@ msgstr "{withTextCount} with text, {scanOnlyCount} as scan"
 
 #. Room “Ausgabe”, card of a failed export; #, {fileCount}: how many files were written of how many
 #: apps/desktop/src/renderer/rooms/export/status/FailedCard.tsx
-msgid "{writtenFileCount, plural, one {# von {fileCount} Dateien liegt schon im Ordner. Am Projekt hat sich nichts geändert.} other {# von {fileCount} Dateien liegen schon im Ordner. Am Projekt hat sich nichts geändert.}}"
-msgstr "{writtenFileCount, plural, one {# of {fileCount} files is already in the folder. Nothing has changed in the project.} other {# of {fileCount} files are already in the folder. Nothing has changed in the project.}}"
+msgid "{writtenFileCount, plural, one {Eine von {fileCount} Dateien liegt schon im Ordner. Am Projekt hat sich nichts geändert.} other {# von {fileCount} Dateien liegen schon im Ordner. Am Projekt hat sich nichts geändert.}}"
+msgstr "{writtenFileCount, plural, one {One of {fileCount} files is already in the folder. Nothing has changed in the project.} other {# of {fileCount} files are already in the folder. Nothing has changed in the project.}}"
 
 #. Room “Ausgabe”, card of a cancelled export; #, {fileCount}: how many files were written of how many
 #: apps/desktop/src/renderer/rooms/export/status/CancelledCard.tsx
-msgid "{writtenFileCount, plural, one {# von {fileCount} Dateien liegt schon im Ordner.} other {# von {fileCount} Dateien liegen schon im Ordner.}}"
-msgstr "{writtenFileCount, plural, one {# of {fileCount} files is already in the folder.} other {# of {fileCount} files are already in the folder.}}"
+msgid "{writtenFileCount, plural, one {Eine von {fileCount} Dateien liegt schon im Ordner.} other {# von {fileCount} Dateien liegen schon im Ordner.}}"
+msgstr "{writtenFileCount, plural, one {One of {fileCount} files is already in the folder.} other {# of {fileCount} files are already in the folder.}}"
 
 #. Room “Ausgabe”, below the montage ID when only text changed; #, {fileCount}: how many files are written of how many; {estimatedDuration}: like “1 Minute”
 #: apps/desktop/src/renderer/rooms/export/status/LastExportCard.tsx
-msgid "{writtenFileCount, plural, one {# von {fileCount} Dateien wird neu geschrieben, das Montagevideo bleibt liegen. Dauert etwa {estimatedDuration}.} other {# von {fileCount} Dateien werden neu geschrieben, das Montagevideo bleibt liegen. Dauert etwa {estimatedDuration}.}}"
-msgstr "{writtenFileCount, plural, one {# of {fileCount} files will be rewritten, the montage video stays. Takes about {estimatedDuration}.} other {# of {fileCount} files will be rewritten, the montage video stays. Takes about {estimatedDuration}.}}"
+msgid "{writtenFileCount, plural, one {Eine von {fileCount} Dateien wird neu geschrieben, das Montagevideo bleibt liegen. Dauert etwa {estimatedDuration}.} other {# von {fileCount} Dateien werden neu geschrieben, das Montagevideo bleibt liegen. Dauert etwa {estimatedDuration}.}}"
+msgstr "{writtenFileCount, plural, one {One of {fileCount} files will be rewritten, the montage video stays. Takes about {estimatedDuration}.} other {# of {fileCount} files will be rewritten, the montage video stays. Takes about {estimatedDuration}.}}"
 
 #. Room “Ausgabe”, below the montage ID of a stale export; #, {fileCount}: how many files are written of how many
 #: apps/desktop/src/renderer/rooms/export/status/LastExportCard.tsx
-msgid "{writtenFileCount, plural, one {# von {fileCount} Dateien wird neu geschrieben.} other {# von {fileCount} Dateien werden neu geschrieben.}}"
-msgstr "{writtenFileCount, plural, one {# of {fileCount} files will be rewritten.} other {# of {fileCount} files will be rewritten.}}"
+msgid "{writtenFileCount, plural, one {Eine von {fileCount} Dateien wird neu geschrieben.} other {# von {fileCount} Dateien werden neu geschrieben.}}"
+msgstr "{writtenFileCount, plural, one {One of {fileCount} files will be rewritten.} other {# of {fileCount} files will be rewritten.}}"
 
 #. Mark below the scan in the diary transcription sheet: this diary entry goes on in another frame; {followingDiaryPageLabel}: the page of the notebook it goes on at, like 4
 #: apps/desktop/src/renderer/rooms/transcription/diary/scan/DiaryEntryScanCaption.tsx
@@ -1560,6 +1608,13 @@ msgstr "<0>{deviceName}</0>: suggestion {clockOffsetDigits} behind"
 msgid "<0>{deviceName}</0>: Vorschlag {clockOffsetDigits} vor"
 msgstr "<0>{deviceName}</0>: suggestion {clockOffsetDigits} ahead"
 
+#. Room “Ausgabe”, on its own or before further figures: when the last export was made; {exportedAtText}: date and time of day
+#. Room “Ausgabe”, on its own or before further figures: when the last export was made; {exportedAtText}: date and time of day
+#: apps/desktop/src/renderer/rooms/export/status/FinishedCard.tsx
+#: apps/desktop/src/renderer/rooms/export/status/LastExportCard.tsx
+msgid "<0>{exportedAtText}</0> Uhr"
+msgstr "<0>{exportedAtText}</0>"
+
 #. Page “Originaldateien”, a changed file, followed by sentences on it; {fileLabel}: short label, {fileName}: the file's name
 #: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
 msgid "<0>{fileLabel} · {fileName}</0>:"
@@ -1607,20 +1662,40 @@ msgstr "<0>1 conflict</0>, {fileCountText} from {deviceLabel}"
 msgid "<0>B1:</0> vorweg tippen setzt, wer spricht"
 msgstr "typing <0>B1:</0> in front sets who speaks"
 
-#. In the head of the task panel, after the tabs: what the task “Tagebuch” is about. The first sentence is set bold.
+#. Below the head of the task panel: what the task “Tagebuch” is about. The first sentence is set bold.
 #: apps/desktop/src/renderer/rooms/timeline/diary/DiaryTask.tsx
 msgid "<0>Dann das Tagebuch.</0> Rahmen und Uhrzeit je Eintrag. Abgetippt wird später."
 msgstr "<0>Then the diary.</0> A frame and a time for each entry. Typing up comes later."
 
-#. In the head of the task “Tagebuch” after coming from typing up a diary entry in the room “Transkription”; {selectedDiaryEntryLabel}: the entry's short label, such as T-02 · 2. The first sentence is set bold.
+#. In the task “Uhren” in place of the table of clocks, while the session has no file and so no device with a clock. The first sentence is set bold.
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockTask.tsx
+msgid "<0>Dieser Einsatz hat noch kein Gerät mit Uhr.</0> Sobald im Material Dateien liegen, steht hier je Gerät eine Zeile."
+msgstr "<0>This session has no device with a clock yet.</0> Once there are files in “Material”, each device has a row here."
+
+#. Below the head of the task “Tagebuch” after coming from typing up a diary entry in the room “Transkription”; {selectedDiaryEntryLabel}: the entry's short label, such as T-02 · 2. The first sentence is set bold.
 #: apps/desktop/src/renderer/rooms/timeline/diary/DiaryTask.tsx
 msgid "<0>Du kommst vom Abtippen.</0> Rück den Rahmen von {selectedDiaryEntryLabel} zurecht, dein Text bleibt."
 msgstr "<0>You come from typing up.</0> Adjust the frame of {selectedDiaryEntryLabel}; your text stays."
 
-#. In the head of the task “Tagebuch” after coming from typing up a diary entry in the room “Transkription”. The first sentence is set bold.
+#. Below the head of the task “Tagebuch” after coming from typing up a diary entry in the room “Transkription”. The first sentence is set bold.
 #: apps/desktop/src/renderer/rooms/timeline/diary/DiaryTask.tsx
 msgid "<0>Du kommst vom Abtippen.</0> Rück den Rahmen zurecht, dein Text bleibt."
 msgstr "<0>You come from typing up.</0> Adjust the frame; your text stays."
+
+#. Supported formats of collected files: what they hold in bold, then the file types; scans are those of the field diary
+#: apps/desktop/src/renderer/rooms/material/MaterialFormatsHelp.tsx
+msgid "<0>Fotos und Scans:</0> {imageFormatsText}"
+msgstr "<0>Photos and scans:</0> {imageFormatsText}"
+
+#. Supported formats of collected files: what they hold in bold, then the file types; tracks recorded by a GPS device
+#: apps/desktop/src/renderer/rooms/material/MaterialFormatsHelp.tsx
+msgid "<0>GPS-Spuren:</0> {gpsFormatsText}"
+msgstr "<0>GPS tracks:</0> {gpsFormatsText}"
+
+#. Supported format of a transcript file: file type in bold, then where it comes from
+#: apps/desktop/src/renderer/rooms/transcription/import/RecordingTranscriptFormatsHelp.tsx
+msgid "<0>JSON</0> aus Whisper"
+msgstr "<0>JSON</0> from Whisper"
 
 #. In the table of clocks next to “kein Vorschlag”. The first sentence is set stronger.
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockBasis.tsx
@@ -1631,6 +1706,31 @@ msgstr "<0>No sound in common with another recording.</0> For now the recordings
 #: apps/desktop/src/renderer/rooms/material/NewDeviceZone.tsx
 msgid "<0>Neues Gerät:</0> hier loslassen, wenn die Dateien von einem Gerät stammen, das noch nicht in der Liste steht"
 msgstr "<0>New device:</0> drop here if the files come from a device that is not in the list yet"
+
+#. Supported formats of collected files: what they hold in bold, then the file types
+#: apps/desktop/src/renderer/rooms/material/MaterialFormatsHelp.tsx
+msgid "<0>Notizen:</0> {noteFormatsText}"
+msgstr "<0>Notes:</0> {noteFormatsText}"
+
+#. Supported format of a transcript file: file types in bold, then what they are
+#: apps/desktop/src/renderer/rooms/transcription/import/RecordingTranscriptFormatsHelp.tsx
+msgid "<0>SRT und VTT</0>, also Untertitel"
+msgstr "<0>SRT and VTT</0>, that is, subtitles"
+
+#. Supported formats of collected files: what they hold in bold, then the file types
+#: apps/desktop/src/renderer/rooms/material/MaterialFormatsHelp.tsx
+msgid "<0>Ton:</0> {audioFormatsText}"
+msgstr "<0>Sound:</0> {audioFormatsText}"
+
+#. Supported format of a transcript file: file type in bold, then its columns
+#: apps/desktop/src/renderer/rooms/transcription/import/RecordingTranscriptFormatsHelp.tsx
+msgid "<0>TSV</0> mit den Spalten Start, Ende und Text"
+msgstr "<0>TSV</0> with the columns Start, End and Text"
+
+#. Supported formats of collected files: what they hold in bold, then the file types; {videoCodecsText}: kinds of video inside them, as “H.264, HEVC oder AV1”
+#: apps/desktop/src/renderer/rooms/material/MaterialFormatsHelp.tsx
+msgid "<0>Video:</0> {videoFormatsText} (mit {videoCodecsText})"
+msgstr "<0>Video:</0> {videoFormatsText} (with {videoCodecsText})"
 
 #. Sidebar of a contradiction: the probable cause
 #: apps/desktop/src/renderer/rooms/timeline/decisions/LikelyCauseNote.tsx
@@ -1738,11 +1838,15 @@ msgid "5 s"
 msgstr "5 s"
 
 #. Command in the room “Transkription”: moves the playback of the open recording five seconds on
+#. Command in the room “Zeitachse”: moves the playhead five seconds on
+#: apps/desktop/src/renderer/rooms/timeline/commands.ts
 #: apps/desktop/src/renderer/rooms/transcription/commands.ts
 msgid "5 s vor"
 msgstr "5 s forward"
 
 #. Command in the room “Transkription”: moves the playback of the open recording five seconds back
+#. Command in the room “Zeitachse”: moves the playhead five seconds back
+#: apps/desktop/src/renderer/rooms/timeline/commands.ts
 #: apps/desktop/src/renderer/rooms/transcription/commands.ts
 msgid "5 s zurück"
 msgstr "5 s back"
@@ -1875,7 +1979,7 @@ msgid "Abspielen oder anhalten"
 msgstr "Play or pause"
 
 #. Command in the room “Transkription” and line of the key bar below the transcript: starts playing the open recording, or pauses it
-#. Key bar below the transcript, behind the key Esc: what it does while transcribing
+#. Key bar below the transcript, behind the key F4: what it does while transcribing
 #: apps/desktop/src/renderer/rooms/transcription/commands.ts
 #: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/RecordingTranscriptKeyBar.tsx
 msgid "Abspielen, Anhalten"
@@ -2115,6 +2219,11 @@ msgstr "Select All"
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Alles da? Dann die Uhren abgleichen"
 msgstr "Everything here? Then sync the clocks"
+
+#. First sentence below the head of the task “Zu entscheiden” once nothing is left to decide, while another task is still open; “Offen sind noch …” follows
+#: apps/desktop/src/renderer/rooms/timeline/TaskProgressLead.tsx
+msgid "Alles ist entschieden."
+msgstr "Everything is decided."
 
 #. Screen reader: answer to the key that jumps to the messages
 #: apps/desktop/src/renderer/shell/Messages.tsx
@@ -2562,6 +2671,11 @@ msgstr "Kind"
 msgid "Art des Eintrags"
 msgstr "Entry kind"
 
+#. Room “Ausgabe”, “Seitdem geändert”: a detail of one or more files that was changed since the last export; {sourceLabelList}: their short labels like “A-01 und V-02”
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
+msgid "Art von {sourceLabelList}"
+msgstr "Kind of {sourceLabelList}"
+
 #. {sourceLabel}: short name of an image as assigned by Feldspur, on which diary entries are framed
 #. {sourceLabel}: short name of an image as assigned by Feldspur, on which diary entries are framed
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -2777,7 +2891,7 @@ msgstr "from the material"
 
 #. Session details, below the date: the date is the day of the earliest recording; {firstPlainTimeString}: its time of day, hh:mm
 #: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
-msgid "Aus dem Material gelesen: erste Datei um <0>{firstPlainTimeString}</0>."
+msgid "Aus dem Material gelesen: erste Datei um <0>{firstPlainTimeString}</0> Uhr."
 msgstr "Read from the material: first file at <0>{firstPlainTimeString}</0>."
 
 #. Button beside the tiles of a stack of photos: the photo shown becomes a subject of its own again
@@ -2917,7 +3031,7 @@ msgstr "You can export anyway"
 
 #. Room “Ausgabe”, note on an export in another folder; {exportedAtText}: date and time; {folder}: path of the folder
 #: apps/desktop/src/renderer/rooms/export/status/ExportElsewhereNote.tsx
-msgid "Ausgegeben am <0>{exportedAtText}</0> nach {folder}. Feldspur ändert dort nichts."
+msgid "Ausgegeben am <0>{exportedAtText}</0> Uhr nach {folder}. Feldspur ändert dort nichts."
 msgstr "Exported on <0>{exportedAtText}</0> to {folder}. Feldspur changes nothing there."
 
 #. Name of the sidebar that shows the file selected on the time axis
@@ -2974,7 +3088,7 @@ msgstr "automatic"
 msgid "Automatisch"
 msgstr "Automatically"
 
-#. Button in fine alignment: lets Feldspur move the lower waveform onto the nearest match
+#. Button in fine alignment: lets Feldspur move the dragged waveform onto the nearest match
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
 msgid "Automatisch ausrichten"
 msgstr "Align automatically"
@@ -3128,6 +3242,11 @@ msgstr "Page Up"
 msgid "Bildbeschreibung"
 msgstr "Image description"
 
+#. Room “Ausgabe”, “Seitdem geändert”: a detail of one or more files that was changed since the last export; {sourceLabelList}: their short labels like “A-01 und V-02”
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
+msgid "Bildbeschreibung von {sourceLabelList}"
+msgstr "Image description of {sourceLabelList}"
+
 #. Montage video: label of the frame rate
 #. Room “Ausgabe”, video settings: caption of a choice
 #. Room “Ausgabe”, “Seitdem geändert”: name of a setting of the export that changed
@@ -3259,7 +3378,7 @@ msgstr "Then five rooms lead through the field session"
 
 #. Entering a time by hand: files of the same device around this one; {beforeLabel}, {afterLabel}: short labels, {beforeTime}, {afterTime}: times of day
 #: apps/desktop/src/renderer/files/TimeEntrySubject.tsx
-msgid "Danach liegt {afterLabel} um <0>{afterTime}</0>, davor nichts von diesem Gerät."
+msgid "Danach liegt {afterLabel} um <0>{afterTime}</0> Uhr, davor nichts von diesem Gerät."
 msgstr "After it comes {afterLabel} at <0>{afterTime}</0>; nothing from this device before it."
 
 #. Label below the diary transcription sheet, before the next two diary entries or context items in the order of typing up
@@ -3319,6 +3438,11 @@ msgstr "The image shows the same as {linkedFileLabel} and lies with it."
 msgid "Das Datum ist nicht vollständig. Trag Tag, Monat und Jahr ein oder lass das Feld leer."
 msgstr "The date is not complete. Enter day, month and year, or leave the field empty."
 
+#. Entering a time by hand, beside the time field: nobody knows yet what day the session was; a time of day does not say it
+#: apps/desktop/src/renderer/files/TimeEntry.tsx
+msgid "Das Datum ist noch offen."
+msgstr "The date is still open."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Das Datum liegt zu weit vom Datum der Geräteuhr entfernt."
 msgstr "The date is too far from the date of the device's clock."
@@ -3358,7 +3482,7 @@ msgstr "The window was reloaded or closed during the export."
 
 #. Entering a time by hand: what follows for a photo; {plainTimeString}: time of day, {uncertainty}: e.g. “5 Min.”
 #: apps/desktop/src/renderer/files/TimeEntry.tsx
-msgid "Das Foto liegt dann bei <0><1>{plainTimeString}</1></0> auf der Zeitachse, als „von Hand, ± {uncertainty}“. So steht es auch im Begleitprotokoll."
+msgid "Das Foto liegt dann bei <0><1>{plainTimeString}</1> Uhr</0> auf der Zeitachse, als „von Hand, ± {uncertainty}“. So steht es auch im Begleitprotokoll."
 msgstr "The photo will then sit at <0><1>{plainTimeString}</1></0> on the timeline, as “by hand, ± {uncertainty}”. The accompanying log says the same."
 
 #. In “Anker setzen” above the time the device's clock showed when a photo was taken
@@ -3466,6 +3590,11 @@ msgstr "The piece is not context at the moment."
 msgid "Das Tagebuch ist abgetippt."
 msgstr "The diary is typed up."
 
+#. First sentence below the head of the task “Tagebuch” once every scan page is sorted, while another task is still open; “Offen sind noch …” follows
+#: apps/desktop/src/renderer/rooms/timeline/TaskProgressLead.tsx
+msgid "Das Tagebuch ist eingeordnet."
+msgstr "The diary is sorted."
+
 #: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
 msgid "Das Zitat oben stimmt trotzdem: Es nennt die Version und die DOI für alle Versionen."
 msgstr "The citation above is still correct: it names the version and the DOI for all versions."
@@ -3501,6 +3630,7 @@ msgstr "Choose file…"
 
 #. Room “Ausgabe”, “Seitdem geändert”: name of a part of the session, in the plural, in front of counts in brackets like “(2 neu, 1 geändert)”
 #. Table of folders with originals: column with the count of files
+#. Table of folders with originals: in front of the count of files where the list is narrow and has no column heads
 #: apps/desktop/src/renderer/project/OriginalFolders.tsx
 #: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
 msgid "Dateien"
@@ -3568,7 +3698,9 @@ msgid "Datum"
 msgstr "Date"
 
 #. Change log: name of a changed field, in front of its value before and after
+#. In place of a session's date, in the bar, the header and lists: no date was typed, and none of the collected files has said yet what day it was
 #: apps/desktop/src/renderer/i18n/changeLogTexts.ts
+#: apps/desktop/src/renderer/ui/SessionDate.tsx
 msgid "Datum aus dem Material"
 msgstr "Date from the material"
 
@@ -3609,12 +3741,12 @@ msgstr "Takes about {estimatedDuration}, mostly because of the montage video. Yo
 
 #. Entering a time by hand: files of the same device around this one; {beforeLabel}, {afterLabel}: short labels, {beforeTime}, {afterTime}: times of day
 #: apps/desktop/src/renderer/files/TimeEntrySubject.tsx
-msgid "Davor liegt {beforeLabel} um <0>{beforeTime}</0>, danach {afterLabel} um <1>{afterTime}</1>."
+msgid "Davor liegt {beforeLabel} um <0>{beforeTime}</0> Uhr, danach {afterLabel} um <1>{afterTime}</1> Uhr."
 msgstr "Before it comes {beforeLabel} at <0>{beforeTime}</0>, after it {afterLabel} at <1>{afterTime}</1>."
 
 #. Entering a time by hand: files of the same device around this one; {beforeLabel}, {afterLabel}: short labels, {beforeTime}, {afterTime}: times of day
 #: apps/desktop/src/renderer/files/TimeEntrySubject.tsx
-msgid "Davor liegt {beforeLabel} um <0>{beforeTime}</0>, danach nichts mehr von diesem Gerät."
+msgid "Davor liegt {beforeLabel} um <0>{beforeTime}</0> Uhr, danach nichts mehr von diesem Gerät."
 msgstr "Before it comes {beforeLabel} at <0>{beforeTime}</0>; nothing more from this device after it."
 
 #. Import dialog, choice: the lines of the file join those the recording has, by time
@@ -3659,7 +3791,7 @@ msgstr "You can pass the folder on as it is – it explains itself."
 
 #. Below the result of fine alignment; {anchorPlainTimeString}: time of day, hh:mm:ss; {moveSeconds}: seconds with two decimals
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
-msgid "Der Anker bei <0>{anchorPlainTimeString}</0> sitzt dann auf zwei Hundertstelsekunden genau. Vorher lagen die Wellen {moveSeconds} s auseinander."
+msgid "Der Anker bei <0>{anchorPlainTimeString}</0> Uhr sitzt dann auf zwei Hundertstelsekunden genau. Vorher lagen die Wellen {moveSeconds} s auseinander."
 msgstr "The anchor at <0>{anchorPlainTimeString}</0> will then be exact to two hundredths of a second. Before, the waves were {moveSeconds} s apart."
 
 #. Result of exporting all sessions, after another export folder was chosen; {shownExportFolder}: its path
@@ -3723,6 +3855,11 @@ msgstr "The folder is ready."
 #: apps/desktop/src/renderer/rooms/export/status/FinishedCard.tsx
 msgid "Der Ordner: {folder}. Die nächste Ausgabe geht wieder in den Ausgabeordner oben."
 msgstr "The folder: {folder}. The next export goes to the export folder above again."
+
+#. Room “Ausgabe”, bar at the top, behind the export folder: the session's subfolder has no name yet, because the name begins with the date and that is not known yet
+#: apps/desktop/src/renderer/rooms/export/ExportFolderBar.tsx
+msgid "Der Ordnername folgt mit dem Datum."
+msgstr "The folder name follows with the date."
 
 #. Under the volume setting “automatisch” while the recording's volume level is not measured yet
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
@@ -3802,17 +3939,17 @@ msgstr "The same moment with a known time"
 
 #. On the card of an anchor: when its moment is, how the anchor was found and how exactly; {plainTimeString}: time of day, hh:mm:ss, set bold; {anchorPrecision}: a short length with its unit, like 0,1 s
 #: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
-msgid "Derselbe Moment um <0><1>{plainTimeString}</1></0>, am Klatschen erkannt, auf {anchorPrecision} genau."
+msgid "Derselbe Moment um <0><1>{plainTimeString}</1> Uhr</0>, am Klatschen erkannt, auf {anchorPrecision} genau."
 msgstr "The same moment at <0><1>{plainTimeString}</1></0>, recognized by a clap, to within {anchorPrecision}."
 
 #. On the card of an anchor: when its moment is, how the anchor was found and how exactly; {plainTimeString}: time of day, hh:mm:ss, set bold; {anchorPrecision}: a short length with its unit, like 0,1 s
 #: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
-msgid "Derselbe Moment um <0><1>{plainTimeString}</1></0>, über die Tonspur gefunden, auf {anchorPrecision} genau."
+msgid "Derselbe Moment um <0><1>{plainTimeString}</1> Uhr</0>, über die Tonspur gefunden, auf {anchorPrecision} genau."
 msgstr "The same moment at <0><1>{plainTimeString}</1></0>, found through the audio track, to within {anchorPrecision}."
 
 #. On the card of an anchor: when its moment is, how the anchor was found and how exactly; {plainTimeString}: time of day, hh:mm:ss, set bold; {anchorPrecision}: a short length with its unit, like 0,1 s
 #: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
-msgid "Derselbe Moment um <0><1>{plainTimeString}</1></0>, von Hand gezeigt, auf {anchorPrecision} genau."
+msgid "Derselbe Moment um <0><1>{plainTimeString}</1> Uhr</0>, von Hand gezeigt, auf {anchorPrecision} genau."
 msgstr "The same moment at <0><1>{plainTimeString}</1></0>, shown by hand, to within {anchorPrecision}."
 
 #. {manifestFileName}: file name
@@ -3899,7 +4036,7 @@ msgstr "The file “{fileName}” in the folder “{folderName}” has been chan
 
 #. Entering a time by hand: what follows for a recording or other file; {plainTimeString}: time of day, {uncertainty}: e.g. “5 Min.”
 #: apps/desktop/src/renderer/files/TimeEntry.tsx
-msgid "Die Datei beginnt dann um <0><1>{plainTimeString}</1></0> auf der Zeitachse, als „von Hand, ± {uncertainty}“. So steht es auch im Begleitprotokoll."
+msgid "Die Datei beginnt dann um <0><1>{plainTimeString}</1> Uhr</0> auf der Zeitachse, als „von Hand, ± {uncertainty}“. So steht es auch im Begleitprotokoll."
 msgstr "The file will then start at <0><1>{plainTimeString}</1></0> on the timeline, as “by hand, ± {uncertainty}”. The accompanying log says the same."
 
 #. {backupFailureReason}: finished sentence or system message, not translated; keep unchanged
@@ -4133,7 +4270,7 @@ msgstr "The pages of {fileName} could not be counted."
 msgid "Die Seiten von {sourceLabel} sind noch nicht gezählt."
 msgstr "The pages of {sourceLabel} have not been counted yet."
 
-#. Result of fine alignment, said as the lower waveform is moved
+#. Result of fine alignment, said as the dragged waveform is moved
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
 msgid "Die Stelle liegt außerhalb der Aufnahme."
 msgstr "The point lies outside the recording."
@@ -4166,6 +4303,11 @@ msgstr "The audio tracks of this field session are already being analyzed."
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockActions.tsx
 msgid "Die Uhr dieses Geräts ging richtig. Seine Dateien gelten dann als sicher."
 msgstr "This device's clock was right. Its files then count as certain."
+
+#. First sentence below the head of the task “Uhren” once every clock is synced, while another task is still open; “Offen sind noch …” follows
+#: apps/desktop/src/renderer/rooms/timeline/TaskProgressLead.tsx
+msgid "Die Uhren sind abgeglichen."
+msgstr "The clocks are synced."
 
 #. In the form for a time said in a recording, while the playhead does not lie on the recording
 #: apps/desktop/src/renderer/rooms/timeline/SpokenTimeEntry.tsx
@@ -4217,7 +4359,7 @@ msgstr "The preview is being built."
 msgid "Die Vorschau zeigt noch den vorigen Stand, sie lässt sich gerade nicht neu aufbauen."
 msgstr "The preview still shows the previous state; it cannot be rebuilt right now."
 
-#. Result of fine alignment, said as the lower waveform is moved
+#. Result of fine alignment, said as the dragged waveform is moved
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
 msgid "Die Wellen decken sich."
 msgstr "The waves coincide."
@@ -4236,8 +4378,8 @@ msgstr "You can still read and change the lines."
 msgid "Die Zeit kommt von der Hauptseite."
 msgstr "The time comes from the main page."
 
-#. In the head of the task panel once all three tasks of the room “Zeitachse” are done
-#: apps/desktop/src/renderer/rooms/timeline/TimelineDoneSummary.tsx
+#. Below the head of the task panel once all three tasks of the room “Zeitachse” are done; what each got done follows
+#: apps/desktop/src/renderer/rooms/timeline/TaskProgressLead.tsx
 msgid "Die Zeitachse steht."
 msgstr "The timeline is in place."
 
@@ -4343,11 +4485,6 @@ msgstr "This field session does not form episodes."
 msgid "Dieser Einsatz bildet keine Episoden. Einschalten kannst du sie auf der Zeitachse."
 msgstr "This field session does not form episodes. You can turn them on on the timeline."
 
-#. In the task “Uhren” in place of the table of clocks, while the session has no file and so no device with a clock
-#: apps/desktop/src/renderer/rooms/timeline/DeviceClockTable.tsx
-msgid "Dieser Einsatz hat noch kein Gerät mit Uhr. Sobald im Material Dateien liegen, steht hier je Gerät eine Zeile."
-msgstr "This field session has no device with a clock yet. Once files are in “Material”, each device gets a row here."
-
 #. In the task “Tagebuch” of a session that has no diary scan and no diary entry yet
 #: apps/desktop/src/renderer/rooms/timeline/diary/DiaryTask.tsx
 msgid "Dieser Einsatz hat noch keinen Scan eines Tagebuchs. Sammle die Scans im Material ein, oder leg oben einen Eintrag ohne Scan an."
@@ -4421,7 +4558,7 @@ msgstr "No recording is running there."
 
 #. Room “Ausgabe”, card about an export into another folder this one time: an earlier export of the session lies there; {exportedAtText}: date and time
 #: apps/desktop/src/renderer/rooms/export/status/OneTimeExportCard.tsx
-msgid "Dort liegt schon deine Ausgabe vom <0>{exportedAtText}</0>. Feldspur bringt sie auf den jetzigen Stand."
+msgid "Dort liegt schon deine Ausgabe vom <0>{exportedAtText}</0> Uhr. Feldspur bringt sie auf den jetzigen Stand."
 msgstr "Your export from <0>{exportedAtText}</0> is already there. Feldspur brings it up to date."
 
 #: apps/desktop/src/renderer/errors/texts/core.ts
@@ -4761,7 +4898,7 @@ msgid "Einsatzdaten (geändert)"
 msgstr "Field session details (changed)"
 
 #. Command, button and menu entry: opens the dialog with a session's date, place and time zone
-#: apps/desktop/src/renderer/project/commands.ts
+#: apps/desktop/src/renderer/commands/session-details.ts
 msgid "Einsatzdaten…"
 msgstr "Field session details…"
 
@@ -4953,7 +5090,7 @@ msgstr "Decided"
 
 #. Sidebar of a decided decision point; {decidedAtText}: day and time of the decision
 #: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictInspector.tsx
-msgid "Entschieden am <0>{decidedAtText}</0>"
+msgid "Entschieden am <0>{decidedAtText}</0> Uhr"
 msgstr "Decided on <0>{decidedAtText}</0>"
 
 #. Label of a field of a context item in its sheet: when or how the thing came about, in free words
@@ -5090,9 +5227,10 @@ msgstr "Replace"
 msgid "ersetzt die Angabe von Hand"
 msgstr "replaces the offset entered by hand"
 
+#. While collecting: what “Abbrechen” means. It takes nothing over; the files on the disk are not touched
 #: apps/desktop/src/renderer/rooms/material/Collecting.tsx
-msgid "Erst wenn alles gelesen ist, kommt es in den Einsatz, auf einmal. Abbrechen hinterlässt nichts."
-msgstr "Only once everything is read does it enter the field session, all at once. Cancelling leaves nothing behind."
+msgid "Erst wenn alles gelesen ist, kommt es in den Einsatz, auf einmal. Brichst du ab, übernimmt Feldspur nichts. Die Dateien bleiben, wo sie sind."
+msgstr "Only when everything has been read does it go into the session, all at once. If you cancel, Feldspur adds nothing. The files stay where they are."
 
 #. Search: below a list that was cut off; {shownCount} hits are listed, {hitCount} were found
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
@@ -5259,8 +5397,8 @@ msgstr "Feldspur is not allowed to read the file."
 
 #. Note in the room “Material”: some originals are not at their place, others changed
 #: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
-msgid "Feldspur findet {missingCount, plural, one {# Originaldatei} other {# Originaldateien}} nicht, {changedCount, plural, one {# ist verändert} other {# sind verändert}}."
-msgstr "Feldspur cannot find {missingCount, plural, one {# original file} other {# original files}}, {changedCount, plural, one {# has changed} other {# have changed}}."
+msgid "Feldspur findet {missingCount, plural, one {eine Originaldatei} other {# Originaldateien}} nicht, {changedCount, plural, one {eine ist verändert} other {# sind verändert}}."
+msgstr "Feldspur cannot find {missingCount, plural, one {one original file} other {# original files}}, {changedCount, plural, one {one has changed} other {# have changed}}."
 
 #. {folderPath}: path of the export folder
 #: apps/desktop/src/renderer/errors/texts/media.ts
@@ -5373,6 +5511,11 @@ msgstr "Feldspur is comparing checksums."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Feldspur versucht es später noch einmal. Bis dahin hilft eine Sicherung von Hand."
 msgstr "Feldspur will try again later. Until then, a manual backup helps."
+
+#. Room “Ausgabe”, card of a session with nothing to export: nobody typed its date, and no file says what day it was, only typed times of day; the button “Einsatzdaten…” follows
+#: apps/desktop/src/renderer/rooms/export/status/NothingToExportCard.tsx
+msgid "Feldspur weiß noch nicht, von welchem Tag dieser Einsatz ist: Keine Datei nennt ein Datum, und eine eingetippte Uhrzeit sagt nur, wie spät es war. Trag das Datum in den Einsatzdaten ein."
+msgstr "Feldspur does not know yet which day this session is from: no file states a date, and a typed time only says what time it was. Enter the date in the session details."
 
 #: apps/desktop/src/renderer/project/Metrics.tsx
 msgid "Feldspur zählt und misst den jetzigen Stand im Projekt, es bewertet nicht."
@@ -5785,6 +5928,11 @@ msgstr "Device says <0>{observedPlainTimeString}</0>, it runs {clockOffsetDigits
 msgid "Gerät und Uhr"
 msgstr "Device and clock"
 
+#. Room “Ausgabe”, “Seitdem geändert”: a detail of one or more files that was changed since the last export; {sourceLabelList}: their short labels like “A-01 und V-02”
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
+msgid "Gerät von {sourceLabelList}"
+msgstr "Device of {sourceLabelList}"
+
 #. Room “Ausgabe”, “Seitdem geändert”: name of a part of the session, in the plural, in front of counts in brackets like “(2 neu, 1 geändert)”
 #: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
 msgid "Geräte"
@@ -5996,7 +6144,7 @@ msgstr "origin, checksum and time evidence of every file"
 
 #. Recent projects: opened today at {openedText} (time of day, hh:mm)
 #: apps/desktop/src/renderer/project/Recent.tsx
-msgid "heute, <0>{openedText}</0>"
+msgid "heute, <0>{openedText}</0> Uhr"
 msgstr "today, <0>{openedText}</0>"
 
 #. Placeholder of a time field: hours, minutes
@@ -6462,7 +6610,7 @@ msgstr "no entry with a time"
 msgid "kein Gerät zugeordnet"
 msgstr "no device assigned"
 
-#. Result of fine alignment, said as the lower waveform is moved
+#. Result of fine alignment, said as the dragged waveform is moved
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
 msgid "Kein passender Ausschlag in der Nähe."
 msgstr "No matching peak nearby."
@@ -6601,6 +6749,11 @@ msgstr "Context alone makes no session transcript."
 #: apps/desktop/src/renderer/rooms/preview/commands.ts
 msgid "Kontext ausblenden"
 msgstr "Hide context"
+
+#. Room “Ausgabe”, “Seitdem geändert”: a detail of one or more files that was changed since the last export; {sourceLabelList}: their short labels like “A-01 und V-02”
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
+msgid "Kontext bei {sourceLabelList}"
+msgstr "Context for {sourceLabelList}"
 
 #. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
 #: apps/desktop/src/renderer/rooms/preview/commands.ts
@@ -6766,7 +6919,7 @@ msgstr "Position uncertain · ± {uncertainty}"
 msgid "Lage von dir bestätigt"
 msgstr "Placement confirmed by you"
 
-#. Tooltip and name of the small mark on the lower waveform of fine alignment that shows where the waveform lay before
+#. Tooltip and name of the small mark on the dragged waveform of fine alignment that shows where the waveform lay before
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaveforms.tsx
 msgid "Lage vor dem Feinabgleich"
 msgstr "Position before fine alignment"
@@ -6815,7 +6968,7 @@ msgstr "Loud spot"
 
 #. Name of a mark in the row “Episoden” at a loud spot between two episodes; a click makes a short episode there; {loudPlainTimeString}: time, hh:mm:ss
 #: apps/desktop/src/renderer/rooms/timeline/EpisodeTrack.tsx
-msgid "Laute Stelle um {loudPlainTimeString}: Mini-Episode anlegen"
+msgid "Laute Stelle um {loudPlainTimeString} Uhr: Mini-Episode anlegen"
 msgstr "Loud spot at {loudPlainTimeString}: create mini episode"
 
 #. Name of the choice of how a recording's volume is set (automatic, by hand, unchanged)
@@ -6827,6 +6980,11 @@ msgstr "Level the volume"
 #: apps/desktop/src/renderer/rooms/timeline/FileInspector.tsx
 msgid "Lautstärke im Montagevideo"
 msgstr "Volume in the montage video"
+
+#. Room “Ausgabe”, “Seitdem geändert”: a detail of one or more files that was changed since the last export; {sourceLabelList}: their short labels like “A-01 und V-02”
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
+msgid "Lautstärke von {sourceLabelList}"
+msgstr "Volume of {sourceLabelList}"
 
 #. Read out by screen readers in place of a dash, in the change log: the field holds no value
 #: apps/desktop/src/renderer/project/ChangeLogStepChanges.tsx
@@ -7468,7 +7626,7 @@ msgstr "Not all field sessions were finished"
 msgid "Nicht alles Getippte ist gespeichert."
 msgstr "Not everything you typed is saved."
 
-#. Result of fine alignment, said as the lower waveform is moved
+#. Result of fine alignment, said as the dragged waveform is moved
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
 msgid "Nicht eindeutig. Hör zur Kontrolle hinein."
 msgstr "Not clear. Listen to check."
@@ -7584,6 +7742,31 @@ msgstr "Nothing open."
 msgid "nichts zu schreiben"
 msgstr "nothing to write"
 
+#. Message after searching the audio tracks: nothing was compared, because the device with the reference clock has no recording with sound; {deviceLabel}: its name
+#: apps/desktop/src/renderer/rooms/timeline/searchObstacleMessage.ts
+msgid "Nichts zu vergleichen: {deviceLabel} ist die Referenzuhr und hat keine Aufnahme mit Ton. Nimm ein Gerät mit Ton als Referenzuhr, oder setz Anker von Hand."
+msgstr "Nothing to compare: {deviceLabel} is the reference clock and has no recording with sound. Take a device with sound as the reference clock, or set anchors by hand."
+
+#. Message after searching the audio tracks: nothing was compared, because every clock is synced by an anchor; what to do to search again
+#: apps/desktop/src/renderer/rooms/timeline/searchObstacleMessage.ts
+msgid "Nichts zu vergleichen: Jede Uhr mit Ton hat schon einen Anker. Lösch einen Anker, um seine Uhr neu zu suchen."
+msgstr "Nothing to compare: every clock with sound already has an anchor. Delete an anchor to search for its clock again."
+
+#. Message after searching the audio tracks: no recording has a sound track that can be read
+#: apps/desktop/src/renderer/rooms/timeline/searchObstacleMessage.ts
+msgid "Nichts zu vergleichen: Keine Aufnahme hat eine lesbare Tonspur. Setz Anker von Hand."
+msgstr "Nothing to compare: no recording has a readable audio track. Set anchors by hand."
+
+#. Message after searching the audio tracks: nothing was compared, because no device is the reference clock. “Als Referenzuhr nehmen” is the entry in the menu of a device's row
+#: apps/desktop/src/renderer/rooms/timeline/searchObstacleMessage.ts
+msgid "Nichts zu vergleichen: Keine Uhr ist die Referenzuhr. Wähl im Menü eines Geräts „Als Referenzuhr nehmen“."
+msgstr "Nothing to compare: no clock is the reference clock. Choose “Use as reference clock” in the menu of a device."
+
+#. Message after searching the audio tracks: all recordings with sound come from one device, so there is nothing to compare them with
+#: apps/desktop/src/renderer/rooms/timeline/searchObstacleMessage.ts
+msgid "Nichts zu vergleichen: Nur ein Gerät hat Aufnahmen mit Ton. Setz für andere Uhren Anker von Hand."
+msgstr "Nothing to compare: only one device has recordings with sound. Set anchors by hand for other clocks."
+
 #. Person of a device: the choice that names nobody
 #: apps/desktop/src/renderer/rooms/material/DevicePerson.tsx
 msgid "Niemand"
@@ -7597,6 +7780,11 @@ msgstr "nobody entered"
 #: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
 msgid "Nimmt den Einsatz aus dem Projekt. Die Originaldateien bleiben, wo sie sind."
 msgstr "Removes the field session from the project. The original files stay where they are."
+
+#. Below the first files of a device while its others are folded away during a drag; {fileCountText}: their count with their kind in the language of the UI, e.g. “4 Videos” or “6 Dateien”
+#: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
+msgid "noch {fileCountText}"
+msgstr "{fileCountText} more"
 
 #. Link beside the error after saving a typed-up diary text failed: tries to save again
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionSaveStatus.tsx
@@ -7622,6 +7810,11 @@ msgstr "No recording has a synced clock yet. Use “Time can be seen or heard”
 #: apps/desktop/src/renderer/rooms/export/ExportFolderBar.tsx
 msgid "Noch kein Ausgabeordner gewählt."
 msgstr "No export folder chosen yet."
+
+#. Dialogs that export all sessions, after a session's name: why it has nothing to export
+#: apps/desktop/src/renderer/project/projectExportTexts.ts
+msgid "noch kein Datum"
+msgstr "no date yet"
 
 #. Heading on the overview of a project without sessions
 #: apps/desktop/src/renderer/project/FirstSession.tsx
@@ -7725,10 +7918,10 @@ msgstr "nothing yet"
 msgid "Noch nichts auf der Zeitachse"
 msgstr "Nothing on the timeline yet"
 
-#. Result of fine alignment, said as the lower waveform is moved
+#. Result of fine alignment, said as the dragged waveform is moved
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
-msgid "Noch nichts verschoben. Zieh die untere Welle oder lass sie automatisch ausrichten."
-msgstr "Nothing moved yet. Drag the lower wave or have it aligned automatically."
+msgid "Noch nichts verschoben. Zieh die Umrisslinie oder lass sie automatisch ausrichten."
+msgstr "Nothing moved yet. Drag the outline or have it aligned automatically."
 
 #. Heading in the room “Vorschau” of a session that holds no files yet
 #: apps/desktop/src/renderer/rooms/preview/PreviewMessage.tsx
@@ -7829,11 +8022,6 @@ msgstr "Add a note on the file"
 #: apps/desktop/src/renderer/rooms/transcription/notes/NewSourceNote.tsx
 msgid "Notiz, auf Wunsch mit Zeitspanne"
 msgstr "Note, with a time span if you like"
-
-#. Room “Ausgabe”, “Seitdem geändert”: name of a part of the session, in the plural, in front of counts in brackets like “(2 neu, 1 geändert)”
-#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
-msgid "Notizen"
-msgstr "Notes"
 
 #. Below the work notes on a recording
 #: apps/desktop/src/renderer/rooms/transcription/notes/SourceNotes.tsx
@@ -7960,6 +8148,21 @@ msgstr "Sound of the main source only"
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
 msgid "Nutzung"
 msgstr "Use"
+
+#. Below the head of the task panel once the task shown is done: the one thing another task still has open. The tag is a link such as “eine Scanseite im Tagebuch”, “eine Uhr” or “ein Punkt zu entscheiden”.
+#: apps/desktop/src/renderer/rooms/timeline/TaskProgressLead.tsx
+msgid "Offen ist noch <0/>."
+msgstr "Still open: <0/>."
+
+#. Below the head of the task panel once the task shown is done: what the two other tasks still have open. Each tag is a link such as “15 Scanseiten im Tagebuch”, “2 Uhren” or “2 Punkte zu entscheiden”.
+#: apps/desktop/src/renderer/rooms/timeline/TaskProgressLead.tsx
+msgid "Offen sind noch <0/> und <1/>."
+msgstr "Still open: <0/> and <1/>."
+
+#. Below the head of the task panel once the task shown is done: what one other task still has open. The tag is a link such as “15 Scanseiten im Tagebuch”, “2 Uhren” or “2 Punkte zu entscheiden”.
+#: apps/desktop/src/renderer/rooms/timeline/TaskProgressLead.tsx
+msgid "Offen sind noch <0/>."
+msgstr "Still open: <0/>."
 
 #. Room “Ausgabe”: link that opens the list “Offen” in the header
 #: apps/desktop/src/renderer/rooms/export/status/TimelineOpenWorkNote.tsx
@@ -8098,6 +8301,7 @@ msgstr "Without a time, the entry is missing from the session transcript."
 
 #. Researcher: label of the field for the ORCID iD
 #. Researchers: column with the ORCID iD
+#. Researchers: in front of a person's ORCID iD where the list is narrow and has no column heads
 #: apps/desktop/src/renderer/project/ResearcherDialog.tsx
 #: apps/desktop/src/renderer/project/Researchers.tsx
 msgid "ORCID iD"
@@ -8710,8 +8914,8 @@ msgstr "Scan pages"
 
 #. Tooltip of “Automatisch ausrichten” in fine alignment
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
-msgid "Schiebt die untere Welle auf den nächsten passenden Ausschlag"
-msgstr "Moves the lower wave onto the nearest matching peak"
+msgid "Schiebt die Umrisslinie auf den nächsten passenden Ausschlag"
+msgstr "Moves the outline onto the nearest matching peak"
 
 #. Dataset details: label of the keywords
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
@@ -8723,10 +8927,10 @@ msgstr "Keywords"
 #. Button with a cross in the corner of a dialog
 #. Button with a cross in the corner of a picture shown large
 #. Dialog “Ordner geprüft”: closes the dialog
+#. Name of the button that closes a small sheet with an explanation, such as the supported file formats
 #. Name of the button that closes the card of an anchor
 #. Name of the button that closes the legend of the time axis
 #. Name of the button that closes the short explanation of a task of the time axis
-#. Room “Ausgabe”, last button of the card of an export that was cancelled: closes the card, nothing is exported
 #. Room “Ausgabe”: closes the card about a finished export into another folder
 #: apps/desktop/src/renderer/project/ProjectExportOutcomeDialog.tsx
 #: apps/desktop/src/renderer/rooms/export/FolderCheckDialog.tsx
@@ -8736,6 +8940,7 @@ msgstr "Keywords"
 #: apps/desktop/src/renderer/rooms/timeline/TaskHelp.tsx
 #: apps/desktop/src/renderer/shell/ProjectMenu.tsx
 #: apps/desktop/src/renderer/ui/Dialog.tsx
+#: apps/desktop/src/renderer/ui/ExplanationPopover.tsx
 #: apps/desktop/src/renderer/ui/Lightbox.tsx
 msgid "Schließen"
 msgstr "Close"
@@ -8813,7 +9018,7 @@ msgstr "Something has changed since your decision:"
 
 #. Sidebar of a contradiction whose decision needs a second look; {decidedAtText}: day and time of the decision
 #: apps/desktop/src/renderer/rooms/timeline/decisions/StaleDecisionNote.tsx
-msgid "Seit deiner Entscheidung vom <0>{decidedAtText}</0> hat sich etwas geändert:"
+msgid "Seit deiner Entscheidung vom <0>{decidedAtText}</0> Uhr hat sich etwas geändert:"
 msgstr "Something has changed since your decision of <0>{decidedAtText}</0>:"
 
 #. Below the folders of originals, before the first full check since Feldspur started
@@ -8918,12 +9123,12 @@ msgstr "Open a backup as a copy…"
 
 #. Backups: name of the button of one row; {backupDateTime}: date and time of the backup. Must contain the button's visible text “Als Kopie öffnen” as it is translated
 #: apps/desktop/src/renderer/project/BackupCopy.tsx
-msgid "Sicherung vom {backupDateTime} als Kopie öffnen"
+msgid "Sicherung vom {backupDateTime} Uhr als Kopie öffnen"
 msgstr "Open as copy: backup of {backupDateTime}"
 
 #. Backups: heading of the sheet that opens a backup as a copy; {backupDateTime}: date and time of the backup
 #: apps/desktop/src/renderer/project/BackupCopy.tsx
-msgid "Sicherung vom <0>{backupDateTime}</0> öffnen"
+msgid "Sicherung vom <0>{backupDateTime}</0> Uhr öffnen"
 msgstr "Open backup of <0>{backupDateTime}</0>"
 
 #. Heading of the list of backups of a project
@@ -9044,6 +9249,11 @@ msgstr "How it appears in this field session's export"
 msgid "So viele Minuten vor der notierten Uhrzeit beginnt, worauf sich ein Eintrag bezieht."
 msgstr "What an entry refers to begins this many minutes before the noted time."
 
+#. Link in the sheet with the supported formats: opens the handbook in the browser where it says how to convert a file into a format the app can show
+#: apps/desktop/src/renderer/rooms/material/MaterialFormatsHelp.tsx
+msgid "So wandelst du sie um (Handbuch)"
+msgstr "How to convert them (handbook)"
+
 #. Wrong date of a device's clock: the chosen day is the one the clock shows
 #: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
 msgid "So zeigt es die Geräteuhr, nichts wird verschoben."
@@ -9093,8 +9303,8 @@ msgstr "Saving…"
 
 #. Below the heading “Zu dieser Aufnahme steht noch nichts.”: how transcribing works. “B1:” is an example of a speaker label, keep it as it is
 #: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/EmptyRecordingTranscriptMessage.tsx
-msgid "Spiel sie ab und schreib unten mit. Enter legt die Zeile an. Ihre Zeitmarke liegt kurz vor der Stelle, an der du zu tippen beginnst; die gestrichelte Linie in der Wellenform zeigt sie. Esc hält die Wiedergabe an und startet sie wieder. Wer spricht, tippst du vorweg: B1: und dann den Satz. Ein Doppelpunkt allein steht für niemanden, etwa bei einem Geräusch."
-msgstr "Play it and write along below. Enter creates the line. Its time mark lies just before the point where you begin to type; the dashed line in the waveform shows it. Esc pauses the playback and starts it again. Type who speaks in front: B1: and then the sentence. A colon alone stands for nobody, for a noise say."
+msgid "Spiel sie ab und schreib unten mit. Enter legt die Zeile an. Ihre Zeitmarke liegt kurz vor der Stelle, an der du zu tippen beginnst; die gestrichelte Linie in der Wellenform zeigt sie. F4 hält die Wiedergabe an und startet sie wieder. Wer spricht, tippst du vorweg: B1: und dann den Satz. Ein Doppelpunkt allein steht für niemanden, etwa bei einem Geräusch."
+msgstr "Play it and write along below. Enter creates the line. Its time mark lies just before the point where you begin to type; the dashed line in the waveform shows it. F4 pauses the playback and starts it again. Type who speaks in front: B1: and then the sentence. A colon alone stands for nobody, for a noise say."
 
 #. Read out when a speaker label typed in front of a new transcript line (“B1: ”) moved into the speaker field; {speaker}: the label
 #: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/useNewTranscriptLineTyping.ts
@@ -9117,10 +9327,6 @@ msgstr "jumps to the spot"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "SQLite kann die Projektdatei nicht öffnen."
 msgstr "SQLite cannot open the project file."
-
-#: apps/desktop/src/renderer/rooms/transcription/import/RecordingTranscriptFormatsHelp.tsx
-msgid "SRT und VTT (Untertitel), JSON aus Whisper, TSV mit Start, Ende, Text. Zeiten zählen ab dem Anfang der Aufnahme."
-msgstr "SRT and VTT (subtitles), JSON from Whisper, TSV with start, end, text. Times count from the start of the recording."
 
 #. Change log: a decided conflict; {seenEvidence}: the time evidence weighed, like “Metadaten +0:04 · angesagt ±0”
 #: apps/desktop/src/renderer/i18n/changeLogTexts.ts
@@ -9278,6 +9484,11 @@ msgstr "Tab"
 #: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
 msgid "Tabelle"
 msgstr "Table"
+
+#. Field in the change log: only the time of day of a time was typed, before anyone knew the day of the session
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
+msgid "Tag offen"
+msgstr "Day open"
 
 #. Field calendar, legend: a kind of material
 #. Filter above the list of a session's files; a count follows the word
@@ -9808,6 +10019,13 @@ msgstr "A file with this name already exists."
 msgid "Unter dieser Adresse liegt kein Einsatz und kein Raum. Im Projekt fehlt deshalb nichts."
 msgstr "No field session and no room lives at this address. Nothing is missing from your project."
 
+#. Heading of the small sheet behind “Welche Formate gehen?” in the import dialog; the list of file formats follows
+#. Heading of the small sheet behind “Welche Formate gehen?”; the list of file formats follows
+#: apps/desktop/src/renderer/rooms/material/MaterialFormatsHelp.tsx
+#: apps/desktop/src/renderer/rooms/transcription/import/RecordingTranscriptFormatsHelp.tsx
+msgid "Unterstützte Formate"
+msgstr "Supported formats"
+
 #. Column “Original” of the files' table: how the original file stands
 #. Sidebar of a recording, “Lautstärke im Montagevideo”: how its volume is set
 #. Table of folders: every file is the one that was collected
@@ -9873,6 +10091,8 @@ msgid "Versions-DOI abrufen"
 msgstr "Fetch version DOI"
 
 #. Button on a hint that is shown once: the person has read it, it never shows again
+#. Room “Ausgabe”, last button of the card “Ausgabe abgebrochen.”: the person has read it; the card goes, nothing is exported. Not “Schließen” (= close), since nothing was opened
+#: apps/desktop/src/renderer/rooms/export/status/StatusCard.tsx
 #: apps/desktop/src/renderer/ui/OneTimeHint.tsx
 msgid "Verstanden"
 msgstr "Got it"
@@ -10350,11 +10570,9 @@ msgstr "Further picture of the page · the entry is framed"
 msgid "weiteres Bild zu {linkedFileLabel}"
 msgstr "further image of {linkedFileLabel}"
 
-#. Link in the import dialog: unfolds which formats of transcript files can be imported
-#. Link: opens the handbook's list of file formats in the browser
-#. Link: opens the handbook's list of file formats in the browser
-#: apps/desktop/src/renderer/rooms/material/Collected.tsx
-#: apps/desktop/src/renderer/rooms/material/Empty.tsx
+#. Link in the import dialog: opens a small sheet with the formats of transcript files that can be imported
+#. Link in the room “Material”: opens a small sheet with the formats of files that can be collected
+#: apps/desktop/src/renderer/rooms/material/MaterialFormatsHelp.tsx
 #: apps/desktop/src/renderer/rooms/transcription/import/RecordingTranscriptFormatsHelp.tsx
 msgid "Welche Formate gehen?"
 msgstr "Which formats work?"
@@ -10364,7 +10582,7 @@ msgstr "Which formats work?"
 msgid "Welche Uhrzeit gilt?"
 msgstr "Which time applies?"
 
-#. Name of the lower waveform of fine alignment, a slider; {deviceClockLabel}: short label of the recording
+#. Name of the dragged waveform of fine alignment, a slider; {deviceClockLabel}: short label of the recording
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaveforms.tsx
 msgid "Welle von {deviceClockLabel} verschieben"
 msgstr "Move the wave of {deviceClockLabel}"
@@ -10509,10 +10727,10 @@ msgstr "Redo"
 msgid "Wiederholt: {stepLabel}"
 msgstr "Redone: {stepLabel}"
 
-#. Session details, below the date: the date will follow the collected files once one of them has a time
+#. Session details, below the date: the date will follow the collected files once one of them says what day it was; a typed time of day does not
 #: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
-msgid "Wird aus dem Material gelesen, sobald eine Datei eine Uhrzeit hat."
-msgstr "Is read from the material as soon as a file has a time."
+msgid "Wird aus dem Material gelesen, sobald eine Datei ein Datum hat."
+msgstr "Is read from the material as soon as a file has a date."
 
 #. Room “Ausgabe”, list of files, right column: what the next export does with the file
 #: apps/desktop/src/renderer/rooms/export/ExportFileList.tsx
@@ -10612,7 +10830,7 @@ msgstr "shows it in the preview"
 msgid "Zeigt, was zur selben Zeit in anderen Aufnahmen und im Tagebuch steht."
 msgstr "Shows what other recordings and the diary hold at the same time."
 
-#. Title of a small stroke in the waveform of the room “Transkription”: a transcript line stands at this point
+#. Tooltip of a small stroke in the waveform of the room “Transkription”: a transcript line stands at this point
 #: apps/desktop/src/renderer/rooms/transcription/recording/RecordingWaveform.tsx
 msgid "Zeile"
 msgstr "Line"
@@ -10746,6 +10964,11 @@ msgstr "Re-read time evidence"
 msgid "Zeiten und Mitschrift bleiben, wie sie sind."
 msgstr "Times and transcript stay as they are."
 
+#. Below the supported formats of a transcript file: what the times in the file count from
+#: apps/desktop/src/renderer/rooms/transcription/import/RecordingTranscriptFormatsHelp.tsx
+msgid "Zeiten zählen ab dem Anfang der Aufnahme."
+msgstr "Times count from the start of the recording."
+
 #. Read out after “Zeit hierher” set the time mark of a transcript line; {transcriptLineTime}: the new time, such as 10:40:31
 #: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/useSetTranscriptLineTimeToPositionFunction.ts
 msgid "Zeitmarke {transcriptLineTime}"
@@ -10832,8 +11055,8 @@ msgstr "Drag the slider or play until the picture matches."
 
 #. Next to the title “Feinabgleich: …”: what to do
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementFlow.tsx
-msgid "Zieh die untere Welle, bis beide Wellen übereinanderliegen. Mit ← und → geht es in kleinen Schritten."
-msgstr "Drag the lower wave until both waves lie on top of each other. ← and → move it in small steps."
+msgid "Zieh die Umrisslinie auf den Rand der grauen Welle. Mit ← und → geht es in kleinen Schritten."
+msgstr "Drag the outline onto the edge of the grey wave. ← and → move it in small steps."
 
 #. Tooltip of the handle at a context item in the list of the room “Transkription”, also read out for its row
 #: apps/desktop/src/renderer/rooms/transcription/list/ContextSection.tsx
@@ -10946,7 +11169,7 @@ msgstr "Access"
 
 #. Backups: {lastBackupDateTime}: date and time of the last automatic backup
 #: apps/desktop/src/renderer/project/Backups.tsx
-msgid "Zuletzt automatisch gesichert: <0>{lastBackupDateTime}</0>"
+msgid "Zuletzt automatisch gesichert: <0>{lastBackupDateTime}</0> Uhr"
 msgstr "Last automatic backup: <0>{lastBackupDateTime}</0>"
 
 #. Heading above the list of recently opened projects
@@ -10956,8 +11179,18 @@ msgstr "Recently opened"
 
 #. Below the folders of originals; {checkedAtText}: date and time of the last full check
 #: apps/desktop/src/renderer/project/Originals.tsx
-msgid "Zuletzt vollständig geprüft: <0>{checkedAtText}</0>"
+msgid "Zuletzt vollständig geprüft: <0>{checkedAtText}</0> Uhr"
 msgstr "Last fully checked: <0>{checkedAtText}</0>"
+
+#. Recent projects: work last stopped in a session whose date is not known yet
+#: apps/desktop/src/renderer/project/LastPlaceSentence.tsx
+msgid "zuletzt: {sessionTitle}"
+msgstr "last: {sessionTitle}"
+
+#. Recent projects: work last stopped in a session whose date is not known yet; {roomName}: the room, such as “Zeitachse”
+#: apps/desktop/src/renderer/project/LastPlaceSentence.tsx
+msgid "zuletzt: {sessionTitle} · {roomName}"
+msgstr "last: {sessionTitle} · {roomName}"
 
 #. Recent projects: work last stopped in a session; {sessionDayText}: its day like 14.09.
 #: apps/desktop/src/renderer/project/LastPlaceSentence.tsx

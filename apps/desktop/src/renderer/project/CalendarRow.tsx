@@ -24,8 +24,7 @@ import { Link } from "@tanstack/react-router";
 import { getFromDayStartMs } from "@feldspur/media/field-calendar";
 import type { MouseEvent, ReactNode } from "react";
 import type { OverviewSession } from "../../shared/api.ts";
-import { formatDate } from "../i18n/index.ts";
-import { Checkbox, toCSSVars } from "../ui/index.ts";
+import { Checkbox, formatSessionDate, SessionDate, toCSSVars } from "../ui/index.ts";
 import { CalendarMarkSign } from "./CalendarMarkSign.tsx";
 import { getPlainDateTimeMsAt, getAxisPercent, type Axis } from "./calendar.ts";
 import { CalendarSessionFacts } from "./CalendarSessionFacts.tsx";
@@ -61,8 +60,7 @@ interface CalendarRowProps {
 export function CalendarRow(props: CalendarRowProps) {
   const { i18n, t } = useLingui();
   const { session, isChosen } = props;
-  const sessionDateText = formatDate(session.date, i18n.locale);
-  const sessionLabel = `${sessionDateText} ${session.title}`;
+  const sessionLabel = `${formatSessionDate(session, i18n)} ${session.title}`;
   return (
     <li className={styles.calendarRow}>
       <Checkbox checked={isChosen} onChange={props.onChosenChange}>
@@ -77,7 +75,7 @@ export function CalendarRow(props: CalendarRowProps) {
       <Link to="/session/$sessionId" params={{ sessionId: session.sessionId }} className={styles.session}>
         <strong className={styles.title}>{session.title}</strong>
         <small className={styles.day}>
-          <time dateTime={session.date}>{sessionDateText}</time>
+          <SessionDate session={session} />
           {session.place && ` · ${session.place}`}
         </small>
       </Link>

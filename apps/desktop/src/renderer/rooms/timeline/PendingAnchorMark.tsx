@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { Icon, toCSSVars } from "../../ui/index.ts";
+import { getSharedTooltipProps, Icon, toCSSVars } from "../../ui/index.ts";
 import { formatPercent } from "../../session/index.ts";
 import type { AnchorPointKind } from "./anchorPoints.ts";
 import styles from "./PendingAnchorMark.module.css";
@@ -28,14 +28,13 @@ export function PendingAnchorMark({ axisFraction, anchorPointKind }: PendingAnch
           message: "Stelle 2",
         });
   return (
-    // An image with a name, not a control: the point is moved in the task panel. `title` shows the name on hover;
-    // the ui tooltip needs a control to hang on.
+    // An image with a name, not a control: the point is moved in the task panel.
     <span
       role="img"
       aria-label={label}
       className={styles.pendingAnchorMark}
       style={toCSSVars({ "axis-fraction": formatPercent(axisFraction) })}
-      title={label}
+      {...getSharedTooltipProps(label)}
     >
       <Icon name="anchor" />
     </span>

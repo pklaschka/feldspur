@@ -52,7 +52,7 @@ export function showOriginalNotes(
 /** “3 Originale liegen nicht an ihrem Platz. Ihr Bild und Ton fehlen in der Vorschau.” */
 function formatMissingOriginals(missingCount: number) {
   return missingCount === 1
-    ? "1 Original liegt nicht an seinem Platz. Sein Bild und Ton fehlen in der Vorschau."
+    ? "Ein Original liegt nicht an seinem Platz. Sein Bild und Ton fehlen in der Vorschau."
     : `${missingCount} Originale liegen nicht an ihrem Platz. Ihr Bild und Ton fehlen in der Vorschau.`;
 }
 

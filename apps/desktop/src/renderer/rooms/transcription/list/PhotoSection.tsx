@@ -3,7 +3,7 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useId, useRef } from "react";
 import type { SessionView } from "../../../../shared/api.ts";
 import { toHourMinutePlainTimeString } from "../../../session/index.ts";
-import { Icon } from "../../../ui/index.ts";
+import { getSharedTooltipProps, Icon } from "../../../ui/index.ts";
 import { hasImageDescription } from "../photo/photoSubjectOrder.ts";
 import { transcription } from "../store.ts";
 import { SourceKindMark } from "./SourceKindMark.tsx";
@@ -98,7 +98,8 @@ function PhotoListRow(props: { sessionId: string; photoSubjectListItem: PhotoSub
       search={{ source: photoSubject.id }}
       isOpen={isOpen}
       className={styles.photoRow}
-      title={photoSubject.fileName}
+      aria-description={photoSubject.fileName}
+      {...getSharedTooltipProps(photoSubject.fileName)}
     >
       <b className={styles.label}>{photoSubject.label}</b>
       <span className={styles.takenAt}>

@@ -29,8 +29,8 @@
     scrollbar-width: thin;
 
     /*
-     * In a window under some 1200 px the list goes on giving way, down to what a row can do with in the smallest window
-     * the app allows (900 px wide, the room then 684 px).
+     * In a window under some 1200 px the list goes on giving way, down to what a row can do with where the room has
+     * 684 px: the smallest window the app allows, zoomed in to some 140 %.
      */
     @container transcription-body (inline-size < 1000px) {
       --list-width-in-smallest-window: 194px;

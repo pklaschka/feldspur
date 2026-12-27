@@ -12,6 +12,7 @@ import { formatMontageCut } from "./exportTexts.ts";
 import {
   formatDeviceClockAnchorsChange,
   formatDeviceClockChange,
+  formatFileDetailChange,
   formatSessionPartChange,
   formatTranscriptLinesChange,
   joinCountTexts,
@@ -57,12 +58,13 @@ const REASON_TEXT = {
   transcriptLinesChanged: formatTranscriptLinesChange,
   deviceClockChanged: formatDeviceClockChange,
   deviceClockAnchorsChanged: formatDeviceClockAnchorsChange,
+  fileDetailChanged: formatFileDetailChange,
   sessionPartChanged: formatSessionPartChange,
   moreChangeLogSteps: ({ stepCount }, i18n) =>
     i18n._(
       msg({
         comment: "Room “Ausgabe”, “Seitdem geändert”: last line when there are more changes than listed",
-        message: plural(stepCount, { one: "und # weitere Änderung", other: "und # weitere Änderungen" }),
+        message: plural(stepCount, { one: "und eine weitere Änderung", other: "und # weitere Änderungen" }),
       }),
     ),
   contentChanged: (_reason, i18n) =>

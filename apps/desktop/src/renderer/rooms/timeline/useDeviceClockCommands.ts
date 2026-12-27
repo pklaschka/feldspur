@@ -2,6 +2,7 @@ import type { DeviceView, ProposalView, SessionView } from "../../../shared/api.
 import { useCommand } from "../../commands/index.ts";
 import { findDeviceProposal } from "../../platform/index.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
+import { findDeviceWithWaitingProposal } from "./proposals.ts";
 import { timeline } from "./store.ts";
 
 /**
@@ -19,14 +20,11 @@ export function useDeviceClockCommands(
   sessionView: SessionView,
   onAcceptProposal: (deviceId: string, proposal: ProposalView) => void,
 ): void {
-  const unsyncedDevicesWithProposal = devices
-    .filter((device) => !device.isReference && device.offsetMs === null)
-    .map((device) => ({ device, proposal: findDeviceProposal(device, sessionView) }));
-  const deviceToAccept = unsyncedDevicesWithProposal.find(({ proposal }) => proposal !== null)?.device;
-  const firstWaitingProposal = deviceToAccept ? findDeviceProposal(deviceToAccept, sessionView) : null;
-  const deviceToAnchor = (
-    unsyncedDevicesWithProposal.find(({ proposal }) => proposal === null) ?? unsyncedDevicesWithProposal[0]
-  )?.device;
+  const deviceToAccept = findDeviceWithWaitingProposal(devices, sessionView);
+  const firstWaitingProposal = deviceToAccept && findDeviceProposal(deviceToAccept, sessionView);
+  const unsyncedDevices = devices.filter((device) => !device.isReference && device.offsetMs === null);
+  const deviceToAnchor =
+    unsyncedDevices.find((device) => findDeviceProposal(device, sessionView) === null) ?? unsyncedDevices[0];
   useCommand(
     TIMELINE_COMMANDS.acceptProposal,
     () => deviceToAccept && firstWaitingProposal && onAcceptProposal(deviceToAccept.id, firstWaitingProposal),

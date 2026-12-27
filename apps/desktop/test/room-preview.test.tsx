@@ -34,7 +34,7 @@ import type {
 import { getPlainDateTimeMsAtMontageMs } from "../src/renderer/rooms/preview/montagePosition.ts";
 import { preview } from "../src/renderer/rooms/preview/store.ts";
 import type { SessionPreview, SessionView } from "../src/shared/api.ts";
-import { click, closeApps, createSessionView, openApp, press, settle } from "./shell-app.tsx";
+import { click, closeApps, createSessionView, fire, openApp, press, settle } from "./shell-app.tsx";
 
 /** What the room finds where the frame's window would be: it notes the messages and how often it was reloaded. */
 interface FrameStandIn {
@@ -70,7 +70,7 @@ describe("room “Vorschau”: the lead", () => {
     {
       files: "one photo",
       sources: [{ id: "f1", label: "F-01", sourceKind: "photo", fileName: "1.jpg" }],
-      badge: "1 Foto liegt noch unsicher",
+      badge: "Ein Foto liegt noch unsicher",
     },
     {
       files: "two recordings",
@@ -565,6 +565,29 @@ describe("room “Vorschau”: the embedded viewer", () => {
       { type: "seek", positionSeconds: 44 * 60 + 7, sessionTranscriptEntryIndex: null },
       { type: "seek", positionSeconds: 44 * 60 + 7, sessionTranscriptEntryIndex: null },
     ]);
+  });
+
+  it.each`
+    key     | action
+    ${"F4"} | ${"togglePlayback"}
+    ${"F8"} | ${"skipBack"}
+    ${"F3"} | ${"skipBack"}
+    ${"F9"} | ${"skipForward"}
+    ${"F5"} | ${"skipForward"}
+  `("asks the frame for $action on $key, also while the focus is in a field of the app", async ({ key, action }) => {
+    // Given
+    const { frameStandIn } = await openRoomWithFrame();
+    await sayFromFrame(frameStandIn, { type: "viewChanged", viewerViewState: createViewerViewState(0) });
+    const sentMessageCount = getSentMessages(frameStandIn).length;
+    const field = document.body.appendChild(document.createElement("input"));
+    field.focus();
+    // When
+    await fire(field, new KeyboardEvent("keydown", { key, code: key, bubbles: true, cancelable: true }));
+    // And Space is typed there
+    await fire(field, new KeyboardEvent("keydown", { key: " ", code: "Space", bubbles: true, cancelable: true }));
+    // Then
+    expect(getSentMessages(frameStandIn).slice(sentMessageCount)).toEqual([{ type: "runAction", action }]);
+    field.remove();
   });
 
   it("lets a held key play or pause only once", async () => {

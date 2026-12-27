@@ -146,7 +146,7 @@ try {
       "the check has found the missing original",
     );
     frame = await openPreview(page);
-    await frame.getByText("1 Original liegt nicht an seinem Platz.").waitFor();
+    await frame.getByText("Ein Original liegt nicht an seinem Platz.").waitFor();
     // When: “Im Material zeigen”
     await frame.getByRole("button", { name: "Im Material zeigen" }).click();
     await page.waitForURL(/\/material/);

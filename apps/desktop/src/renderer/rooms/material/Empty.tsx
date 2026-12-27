@@ -3,16 +3,14 @@
  */
 import { Trans } from "@lingui/react/macro";
 import { useNavigate } from "@tanstack/react-router";
-import { getHandbookSectionUrl } from "../../../shared/handbook.ts";
 import { useCommandInfo } from "../../commands/index.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { useDiaryEntryCreateMutation } from "../../files/index.ts";
 import { APP_NAME } from "../../i18n/index.ts";
-import { usePlatform } from "../../platform/index.ts";
 import { Button, LinkButton } from "../../ui/index.ts";
 import { MATERIAL_COMMANDS } from "./commands.ts";
-import { FORMATS_HANDBOOK_ANCHOR } from "./collectText.ts";
 import styles from "./Empty.module.css";
+import { MaterialFormatsHelp } from "./MaterialFormatsHelp.tsx";
 
 /**
  * The room “Material” of a session without files: an invitation to drop everything the day in the field produced, with
@@ -60,12 +58,11 @@ export function Empty({ sessionId }: { sessionId: string }) {
 }
 
 /**
- * Below the invitation: the link to the handbook's list of formats, and for a diary that was not scanned the link
+ * Below the invitation: the link to the supported formats (`MaterialFormatsHelp`), and for a diary that was not scanned the link
  * “Eintrag ohne Scan anlegen”, which creates a diary entry in the session and opens it in the task “Tagebuch” of the
  * time axis, where its time and text are noted.
  */
 function LinksBelowInvitation({ sessionId }: { sessionId: string }) {
-  const platform = usePlatform();
   const showErrorToast = useErrorToast();
   const navigate = useNavigate();
   const createDiaryEntryMutation = useDiaryEntryCreateMutation(sessionId);
@@ -80,12 +77,9 @@ function LinksBelowInvitation({ sessionId }: { sessionId: string }) {
       onError: showErrorToast,
     });
   return (
-    <p className={styles.handbookLink}>
-      <LinkButton
-        onClick={() => platform.openCitationLink(getHandbookSectionUrl(FORMATS_HANDBOOK_ANCHOR)).catch(showErrorToast)}
-      >
-        <Trans comment="Link: opens the handbook's list of file formats in the browser">Welche Formate gehen?</Trans>
-      </LinkButton>{" "}
+    // plain: a line of links; a paragraph may not hold the sheet of `MaterialFormatsHelp`, a `<dialog>`
+    <div className={styles.linksBelowInvitation}>
+      <MaterialFormatsHelp />{" "}
       <span aria-hidden="true" className={styles.linkSeparator}>
         ·
       </span>{" "}
@@ -97,6 +91,6 @@ function LinksBelowInvitation({ sessionId }: { sessionId: string }) {
           Eintrag ohne Scan anlegen
         </Trans>
       </LinkButton>
-    </p>
+    </div>
   );
 }

@@ -8,6 +8,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { restoreFromWire } from "@feldspur/core/errors";
 import {
+  findDeviceProposal,
   getAnalysisErrorQuery,
   getAnalysisRunQuery,
   invalidateEnvelopes,
@@ -17,6 +18,7 @@ import {
 } from "../../platform/index.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { showToast } from "../../ui/index.ts";
+import { getSearchObstacleMessage } from "./searchObstacleMessage.ts";
 
 /** Names the mutation in the cache, so that a second start can see the first before any report has come back. */
 const ANALYSIS_MUTATION_KEY = ["rooms/timeline", "analysis"] as const;
@@ -35,7 +37,7 @@ const ANALYSIS_MUTATION_KEY = ["rooms/timeline", "analysis"] as const;
 export function useAnalysis(sessionId: string) {
   const platform = usePlatform();
   const client = useQueryClient();
-  const { t } = useLingui();
+  const { i18n, t } = useLingui();
   const showErrorToast = useErrorToast();
   const currentRun = useQuery(getAnalysisRunQuery(platform)).data ?? null;
   const { data: error } = useQuery(getAnalysisErrorQuery(sessionId));
@@ -57,13 +59,21 @@ export function useAnalysis(sessionId: string) {
         return;
       }
       setAnalysisError(client, analyzedSessionId, result.failed ? restoreFromWire(result.failed) : null);
-      const proposalCount = result.sessionView.proposals.length;
+      if (result.obstacle) {
+        const text = i18n._(getSearchObstacleMessage(result.obstacle, result.sessionView, i18n.locale));
+        showToast({ tone: "info", text });
+        return;
+      }
+      // One suggestion per clock counts, as in the table; the search finds one per recording.
+      const proposalCount = result.sessionView.devices.filter(
+        (device) => findDeviceProposal(device, result.sessionView) !== null,
+      ).length;
       showToast({
         text: t({
           comment: "Toast after the audio tracks were compared; {proposalCount}: suggestions that wait in the table",
           message: plural(proposalCount, {
             0: "Tonspuren verglichen: kein Vorschlag.",
-            one: "Tonspuren verglichen: # Vorschlag.",
+            one: "Tonspuren verglichen: ein Vorschlag.",
             other: "Tonspuren verglichen: # Vorschläge.",
           }),
         }),

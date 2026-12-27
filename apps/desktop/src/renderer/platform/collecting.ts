@@ -10,8 +10,7 @@
  */
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { WireError } from "@feldspur/core/errors";
-import type { ImportWarning } from "@feldspur/media";
-import type { Collecting, OtherDay } from "../../shared/api.ts";
+import type { Collecting, CollectWarning, OtherDay } from "../../shared/api.ts";
 import type { Platform } from "./platform.ts";
 import { SESSION_KEY } from "./queries.ts";
 
@@ -23,7 +22,8 @@ export type Collected =
    */
   | {
       kind: "done";
-      warnings: { fileName: string; kind: ImportWarning }[];
+      /** As reading found them; the room shows those that still stand. */
+      warnings: CollectWarning[];
       skipped: WireError | null;
       /** Paths of the skipped files and folders, to try them again. */
       skippedPaths: string[];

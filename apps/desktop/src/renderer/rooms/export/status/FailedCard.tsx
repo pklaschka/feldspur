@@ -123,7 +123,7 @@ function WrittenFilesNote(props: { failedOutcome: FailedOutcome }) {
         <Plural
           comment="Room “Ausgabe”, card of a failed export; #, {fileCount}: how many files were written of how many"
           value={writtenFileCount}
-          one={`# von ${fileCount} Dateien liegt schon im Ordner. Am Projekt hat sich nichts geändert.`}
+          one={`Eine von ${fileCount} Dateien liegt schon im Ordner. Am Projekt hat sich nichts geändert.`}
           other={`# von ${fileCount} Dateien liegen schon im Ordner. Am Projekt hat sich nichts geändert.`}
         />
       )}

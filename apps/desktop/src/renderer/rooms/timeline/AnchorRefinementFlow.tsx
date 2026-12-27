@@ -39,7 +39,7 @@ const SMALLEST_SEARCH_DURATION_MS = toMilliseconds({ milliseconds: 250 });
 
 /**
  * Fine alignment in the task panel (“Feinabgleich”): the two recordings of an anchor as waveforms over each other, the
- * moment under a line in the middle. The upper waveform (the recording whose time is known) stands still, the lower one
+ * moment under a line in the middle. The filled waveform (the recording whose time is known) stands still, the outline
  * (the device's) is dragged, or moved with ← and →, until the peaks coincide; “Automatisch ausrichten” lets the main
  * process find the nearest match, “Anhören” plays a short stretch around the moment, one recording in each ear. The
  * last column says what the move comes to; “Übernehmen” replaces the anchor with the refined one, which the message
@@ -119,7 +119,7 @@ function AnchorRefinementFlowHeader(props: { anchorRefinement: AnchorRefinement;
       }
       hint={
         <Trans comment="Next to the title “Feinabgleich: …”: what to do">
-          Zieh die untere Welle, bis beide Wellen übereinanderliegen. Mit ← und → geht es in kleinen Schritten.
+          Zieh die Umrisslinie auf den Rand der grauen Welle. Mit ← und → geht es in kleinen Schritten.
         </Trans>
       }
     />
@@ -127,7 +127,7 @@ function AnchorRefinementFlowHeader(props: { anchorRefinement: AnchorRefinement;
 }
 
 /**
- * How far the lower waveform is moved, by hand or by “Automatisch ausrichten”, which asks the main process for the
+ * How far the outline is moved, by hand or by “Automatisch ausrichten”, which asks the main process for the
  * nearest match around where the waveform lies, at least a quarter of a second and at most half the view to each side.
  * A move by hand keeps the waveform inside its recording; a match that comes back after the waveform was moved by hand
  * in the meantime is dropped, as it was looked for elsewhere.

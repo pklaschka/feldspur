@@ -497,7 +497,7 @@ describe("“Anker setzen” in the task panel", () => {
     expect([...taskPanel.querySelectorAll("label")].map((label) => label.textContent)).not.toContain("Zu sehen");
     expect(getButton(taskPanel, "Anker setzen")!.getAttribute("aria-disabled")).toBe("true");
     expect([...taskPanel.querySelectorAll('[role="radiogroup"] label')].map((label) => label.textContent)).toEqual(
-      expect.arrayContaining(["auf 1\u00a0s", "auf 1 Min.", "auf 5 Min."]),
+      expect.arrayContaining(["auf 1\u00a0s", "auf 1\u00a0Min.", "auf 5\u00a0Min."]),
     );
     expect(getObservedTimeField().labels![0]!.textContent).toBe("Uhrzeit an dieser Stelle");
     // And: the question asks how exactly the time is known, as where a time is typed in the sidebar
@@ -590,7 +590,7 @@ describe("“Anker setzen” in the task panel", () => {
       "Such die Stelle, an der eine Uhrzeit zu sehen ist oder angesagt wird.",
     );
     expect(getTaskPanel().querySelector('[role="status"]')!.textContent).toBe(
-      "Handy Testperson A geht 0:12 vor.1 Datei rückt 0:12 Min. früher.",
+      "Handy Testperson A geht 0:12 vor.Eine Datei rückt 0:12 Min. früher.",
     );
 
     // When

@@ -66,22 +66,27 @@ export function withPlayableRecordings(render: () => ReactNode): () => ReactNode
 }
 
 /**
- * Waveform peaks in place of a real sound track: quiet, uneven noise with one loud moment at a point of the file, the
- * same for every file, so two waveforms have something to lay over each other.
+ * Waveform peaks in place of a real sound track: a clap in quiet hiss with words after it, the same sound for every
+ * file, so two waveforms have something to lay over each other.
  *
- * @param loudMomentMediaMs Where the loud moment lies, in ms from the start of the file.
+ * @param soundInFile.loudMomentMediaMs Where the clap lies, in ms from the start of the file.
+ * @param soundInFile.loudness How loud the file recorded it all, 0 … 1: a recorder that is turned down stays far below
+ *   a camera.
  */
 export function createPeaksWithLoudMoment(
   fromMediaMs: number,
   toMediaMs: number,
   bucketCount: number,
-  loudMomentMediaMs: number,
+  { loudMomentMediaMs, loudness }: { loudMomentMediaMs: number; loudness: number },
 ): Peaks {
   const bucketMs = (toMediaMs - fromMediaMs) / bucketCount;
   const max = Float32Array.from({ length: bucketCount }, (_, bucket) => {
-    const distanceMs = Math.abs(fromMediaMs + bucket * bucketMs - loudMomentMediaMs);
-    const noise = 0.004 + ((Math.round((fromMediaMs + bucket * bucketMs) / bucketMs) * 37) % 7) / 900;
-    return distanceMs < 40 ? 0.9 : distanceMs < 160 ? 0.12 - distanceMs / 2000 : noise;
+    const sinceClapMs = fromMediaMs + bucket * bucketMs - loudMomentMediaMs;
+    const hiss = 0.002 + ((bucket * 37) % 7) / 4000;
+    const clap = sinceClapMs < 0 ? 0 : 0.9 * Math.exp(-sinceClapMs / 45);
+    // Words: swellings of uneven length and height, with pauses between them.
+    const words = 0.06 * Math.max(0, Math.sin(sinceClapMs / 38) * Math.sin(sinceClapMs / 131 + 1));
+    return loudness * Math.max(hiss, clap, words);
   });
   return { fromMediaMs, toMediaMs, bucketMs, max, min: max.map((level) => -level), rms: max.map((level) => level / 2) };
 }

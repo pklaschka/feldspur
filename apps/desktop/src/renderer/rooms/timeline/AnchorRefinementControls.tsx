@@ -42,11 +42,11 @@ export function AnchorRefinementControls(props: AnchorRefinementControlsProps) {
         aria-disabled={props.isAligning || undefined}
         tooltip={t({
           comment: "Tooltip of “Automatisch ausrichten” in fine alignment",
-          message: "Schiebt die untere Welle auf den nächsten passenden Ausschlag",
+          message: "Schiebt die Umrisslinie auf den nächsten passenden Ausschlag",
         })}
         onClick={props.onAlignAutomatically}
       >
-        <Trans comment="Button in fine alignment: lets Feldspur move the lower waveform onto the nearest match">
+        <Trans comment="Button in fine alignment: lets Feldspur move the dragged waveform onto the nearest match">
           Automatisch ausrichten
         </Trans>
       </Button>

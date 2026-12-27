@@ -104,11 +104,13 @@ describe("menus built from the commands", () => {
   });
 
   it.each`
-    platform   | commandId                          | accelerator
-    ${"linux"} | ${"rooms/timeline.togglePlayback"} | ${"Space"}
-    ${"mac"}   | ${"rooms/timeline.togglePlayback"} | ${undefined}
-    ${"mac"}   | ${"rooms/timeline.removeAnchor"}   | ${undefined}
-    ${"mac"}   | ${"app.undo"}                      | ${"CmdOrCtrl+Z"}
+    platform   | commandId                               | accelerator
+    ${"linux"} | ${"rooms/timeline.togglePlayback"}      | ${"Space"}
+    ${"mac"}   | ${"rooms/timeline.togglePlayback"}      | ${undefined}
+    ${"linux"} | ${"rooms/transcription.togglePlayback"} | ${"F4"}
+    ${"mac"}   | ${"rooms/transcription.togglePlayback"} | ${undefined}
+    ${"mac"}   | ${"rooms/timeline.removeAnchor"}        | ${undefined}
+    ${"mac"}   | ${"app.undo"}                           | ${"CmdOrCtrl+Z"}
   `(
     "on $platform shows $accelerator for $commandId, so the Mac's menu takes no key typed into a field",
     ({ platform, commandId, accelerator }) => {

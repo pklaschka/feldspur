@@ -17,7 +17,7 @@ export function TimelineOpenWorkNote() {
       <Plural
         comment="Room “Ausgabe”: open work items of the time axis before exporting; #: their number"
         value={timelineOpenWorkCount}
-        one="# Punkt auf der Zeitachse ist noch offen. Das Einsatztranskript zeigt ihn so, wie er gerade liegt."
+        one="Ein Punkt auf der Zeitachse ist noch offen. Das Einsatztranskript zeigt ihn so, wie er gerade liegt."
         other="# Punkte auf der Zeitachse sind noch offen. Das Einsatztranskript zeigt sie so, wie sie gerade liegen."
       />{" "}
       <LinkButton onClick={showOpenWork}>

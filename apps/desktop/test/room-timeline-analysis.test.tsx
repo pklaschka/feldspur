@@ -78,10 +78,10 @@ describe("searching the audio tracks for suggestions", () => {
     await click(app.getButton(SEARCH));
 
     // When: the search ends with the suggestion for the phone
-    await app.endSearch({ sessionView: SESSION_VIEW, analyzed: 3, failed: null });
+    await app.endSearch({ sessionView: SESSION_VIEW, analyzed: 3, failed: null, obstacle: null });
 
     // Then
-    expect(getToasts()).toEqual(["Tonspuren verglichen: 1 Vorschlag."]);
+    expect(getToasts()).toEqual(["Tonspuren verglichen: ein Vorschlag."]);
     expect(app.getRoom().textContent).toContain("Vorschlag: 0:12 vor");
     expect(app.getButton(SEARCH)).toBeDefined();
     expect(app.getProgressBar()).toBeNull();
@@ -100,7 +100,7 @@ describe("searching the audio tracks for suggestions", () => {
 
     // When: the search analyses the track anew (a newer kind of analysis) and its envelope has five values now
     getEnvelopes.mockResolvedValue({ [sourceId]: { rate: 4, loudnessValues: Uint8Array.from([10, 200, 40, 90, 30]) } });
-    await app.endSearch({ sessionView: SESSION_VIEW, analyzed: 1, failed: null });
+    await app.endSearch({ sessionView: SESSION_VIEW, analyzed: 1, failed: null, obstacle: null });
 
     // Then
     expect(getEnvelopes).toHaveBeenCalledTimes(2);
@@ -114,12 +114,32 @@ describe("searching the audio tracks for suggestions", () => {
     await click(app.getButton(SEARCH));
 
     // When
-    await app.endSearch({ sessionView: WITHOUT_MATCH, analyzed: 3, failed: null });
+    await app.endSearch({ sessionView: WITHOUT_MATCH, analyzed: 3, failed: null, obstacle: null });
 
     // Then
     expect(getToasts()).toEqual(["Tonspuren verglichen: kein Vorschlag."]);
     expect(app.getRoom().textContent).toContain("Kein gemeinsamer Ton mit einer anderen Aufnahme.");
   });
+
+  it.each`
+    obstacle                                           | message
+    ${{ kind: "referenceUntimed", sourceIds: ["a1"] }} | ${"A-01 hat noch keine Uhrzeit. Trag eine ungefähre ein, dann kann Feldspur vergleichen."}
+    ${{ kind: "everyClockAnchored" }}                  | ${"Nichts zu vergleichen: Jede Uhr mit Ton hat schon einen Anker. Lösch einen Anker, um seine Uhr neu zu suchen."}
+    ${{ kind: "oneDeviceWithSound" }}                  | ${"Nichts zu vergleichen: Nur ein Gerät hat Aufnahmen mit Ton. Setz für andere Uhren Anker von Hand."}
+  `(
+    "says why nothing was compared and what helps, not that the audio tracks were compared ($obstacle.kind)",
+    async ({ obstacle, message }) => {
+      // Given
+      const app = await openSearchingApp();
+      await click(app.getButton(SEARCH));
+
+      // When: the search ends without having compared two recordings
+      await app.endSearch({ sessionView: BEFORE_SEARCH, analyzed: 0, failed: null, obstacle });
+
+      // Then
+      expect(getToasts()).toEqual([message]);
+    },
+  );
 
   it("asks the main process to stop and keeps what was compared", async () => {
     // Given
@@ -135,7 +155,7 @@ describe("searching the audio tracks for suggestions", () => {
     expect(app.getRoom().textContent).toContain("Feldspur bricht ab.");
 
     // When: the main process has stopped
-    await app.endSearch({ sessionView: BEFORE_SEARCH, analyzed: 0, failed: null, cancelled: true });
+    await app.endSearch({ sessionView: BEFORE_SEARCH, analyzed: 0, failed: null, obstacle: null, cancelled: true });
 
     // Then
     expect(getToasts()).toEqual(["Suche abgebrochen. Was schon verglichen ist, bleibt."]);
@@ -152,7 +172,7 @@ describe("searching the audio tracks for suggestions", () => {
     await click(app.getButton(SEARCH));
 
     // When
-    await app.endSearch({ sessionView: SESSION_VIEW, analyzed: 2, failed });
+    await app.endSearch({ sessionView: SESSION_VIEW, analyzed: 2, failed, obstacle: null });
 
     // Then
     expect(app.getRoom().textContent).toContain("Eine von 3 Tonspuren");
@@ -239,7 +259,7 @@ describe("searching the audio tracks for suggestions", () => {
     // When: “Abbrechen”, and the main process stops
     await click(app.getButton("Abbrechen"));
     expect(document.activeElement).toBe(app.getButton("Abbrechen"));
-    await app.endSearch({ sessionView: BEFORE_SEARCH, analyzed: 0, failed: null, cancelled: true });
+    await app.endSearch({ sessionView: BEFORE_SEARCH, analyzed: 0, failed: null, obstacle: null, cancelled: true });
 
     // Then
     expect(app.getSearchStatus()).toBe(searchStatus);

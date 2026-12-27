@@ -13,16 +13,5 @@
       font-family: var(--font-reading);
       font-size: var(--text-body);
     }
-
-    /* In the head line it shares the row with tabs and tools and is cut short rather than pushing them away. */
-    &.inHeader {
-      flex: 0 1 auto;
-      min-inline-size: 0;
-      overflow: hidden;
-      border-block-start: none;
-      padding: 0;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
   }
 }

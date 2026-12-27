@@ -14,12 +14,13 @@ import {
   getPictureMediaRange,
   getRefinedAnchorOffsetMs,
   getRefinementStereoPair,
+  getStretchesOutsideRecording,
   getWaveformPictureSize,
   VISIBLE_DURATIONS_MS,
-  getWaveformShape,
   isRefinedPointInFile,
   toRefinedAnchorInput,
 } from "../src/renderer/rooms/timeline/anchorRefinement.ts";
+import { fillNarrowDips, getWaveformShape } from "../src/renderer/rooms/timeline/waveformShape.ts";
 import { showsUndoMessage } from "../src/renderer/shell/history.ts";
 
 /** Ties the recorder's A-01 (6:10 in) to the start of the tripod camera's V-01. */
@@ -173,11 +174,11 @@ describe("the picture of a waveform", () => {
     const [linearSpeechHeight, linearClapHeight] = getWaveformShape(peaks, pictureMediaRange, 2, "linear");
     const [logSpeechHeight, logClapHeight] = getWaveformShape(peaks, pictureMediaRange, 2, "log");
 
-    // Then: linear, the speech nearly vanishes; logarithmic (−40 dB of −60), a third of the clap
+    // Then: linear, the speech nearly vanishes; logarithmic (−40 dB of −50), a fifth of the clap
     expect(linearClapHeight).toBe(1);
     expect(logClapHeight).toBe(1);
     expect(linearSpeechHeight).toBeCloseTo(0.01);
-    expect(logSpeechHeight).toBeCloseTo(1 / 3);
+    expect(logSpeechHeight).toBeCloseTo(0.2);
   });
 
   it("stays empty while the peaks load, and for silence", () => {
@@ -185,6 +186,62 @@ describe("the picture of a waveform", () => {
     expect([...getWaveformShape(null, pictureMediaRange, 2, "log")]).toEqual([0, 0]);
     expect([...getWaveformShape(createPeaks(0, [0, 0], 2_000), pictureMediaRange, 2, "log")]).toEqual([0, 0]);
   });
+
+  it("raises a quiet recording to the full height by itself, but leaves near silence low", () => {
+    // Given: a loud camera, a recorder that took the same sound at a twentieth, and one that hears only its own hiss
+    const pictureMediaRange = { startMediaMs: 0, pictureDurationMs: 2_000 };
+    const loudPeaks = createPeaks(0, [0.1, 1], 1_000);
+    const quietPeaks = createPeaks(0, [0.005, 0.05], 1_000);
+    const hissPeaks = createPeaks(0, [0.0002, 0.0003], 1_000);
+
+    // When
+    const getShape = (peaks: Peaks) => getWaveformShape(peaks, pictureMediaRange, 2, "log");
+
+    // Then: the same sound has the same shape, however loud it was recorded
+    expect(getShape(quietPeaks)[0]).toBeCloseTo(getShape(loudPeaks)[0]!);
+    expect(getShape(quietPeaks)[1]).toBeCloseTo(1);
+    expect(getShape(hissPeaks)[1]).toBeLessThan(0.25);
+  });
+
+  it("is not pressed down by a bang that cannot come into view", () => {
+    // Given: five views, a bang in the first, quiet speech in the others
+    const peaks = createPeaks(0, [1, 0.05, 0.05, 0.05, 0.05], 1_000);
+
+    // When
+    const [bangHeight, , speechHeight] = getWaveformShape(
+      peaks,
+      { startMediaMs: 0, pictureDurationMs: 5_000 },
+      5,
+      "linear",
+    );
+
+    // Then
+    expect(speechHeight).toBe(1);
+    expect(bangHeight).toBe(1);
+  });
+
+  it("fills the dips between two swings and leaves the edges and the wide gaps where they are", () => {
+    const shape = Float32Array.from([0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0]);
+    expect([...fillNarrowDips(shape, 3)]).toEqual([0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0]);
+    expect([...fillNarrowDips(shape, 1)]).toEqual([...shape]);
+  });
+
+  it.each`
+    pointMediaMs | durationMs | beforeStartAreaFraction | afterEndAreaFraction
+    ${0}         | ${60_000}  | ${0.5}                  | ${0}
+    ${300}       | ${60_000}  | ${0.2}                  | ${0}
+    ${30_000}    | ${60_000}  | ${0}                    | ${0}
+    ${60_000}    | ${60_000}  | ${0}                    | ${0.5}
+    ${60_000}    | ${null}    | ${0}                    | ${0}
+    ${100}       | ${200}     | ${0.4}                  | ${0.4}
+  `(
+    "shows $beforeStartAreaFraction of a second before and $afterEndAreaFraction after a file of $durationMs ms at $pointMediaMs ms",
+    ({ pointMediaMs, durationMs, beforeStartAreaFraction, afterEndAreaFraction }) => {
+      const outside = getStretchesOutsideRecording(pointMediaMs, VISIBLE_DURATIONS_MS.oneSecond, durationMs);
+      expect(outside.beforeStartAreaFraction).toBeCloseTo(beforeStartAreaFraction);
+      expect(outside.afterEndAreaFraction).toBeCloseTo(afterEndAreaFraction);
+    },
+  );
 
   it.each`
     durationMs  | locale  | digits

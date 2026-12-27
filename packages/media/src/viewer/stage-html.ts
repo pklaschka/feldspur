@@ -6,7 +6,7 @@ import { CLOCK_WORD_ON_SCREEN } from "../clock-word.ts";
 import type { SessionTranscript } from "../session-transcript.ts";
 import APP_ICON_SVG from "./app-icon.svg?raw";
 import { ICON, escapeHtml, formatKeyTooltipAttributes, formatSvg } from "./html-parts.ts";
-import { formatDisplayDate, formatSessionEdges } from "./viewer-data.ts";
+import { formatSessionDay, formatSessionEdges } from "./viewer-data.ts";
 import type { ViewerOptions } from "./viewer-options.ts";
 
 /** Which device tracks are heard (filled by the script), with the way back to all of them. */
@@ -44,7 +44,7 @@ ${formatFactsHtml(facts)}
  * in the app the head of the window says the same, so the skeleton there has none.
  */
 export function formatViewerHeadHtml({ header }: SessionTranscript): string {
-  const subtitle = [formatDisplayDate(header.date), header.place].filter(Boolean).join(" · ");
+  const subtitle = [formatSessionDay(header), header.place].filter(Boolean).join(" · ");
   return `<header class="title">
   ${APP_ICON_SVG}
   <h1>${escapeHtml(header.title)}</h1>
@@ -102,13 +102,13 @@ ${formatLanesHeaderHtml(isApp)}
 }
 
 /** The timeline's first row: the zoom buttons, the time range of the session and the ruler. */
-function formatTimelineRulerHtml({ plan }: SessionTranscript, isApp: boolean): string {
-  return `      <div class="timeline-row ruler"><div class="timeline-label"><div class="zoom" role="group" aria-label="Ausschnitt der Zeitleiste"><button class="button small line" id="zoom-out" type="button" data-viewer-action="zoomOut" ${isApp ? 'aria-label="Zeitachse verkleinern" title="Zeitachse verkleinern"' : `aria-label="Zeitleiste verkleinern" ${formatKeyTooltipAttributes("Verkleinern (−, Mausrad über der Zeitleiste; Umschalt+Mausrad verschiebt)", "Verkleinern ", ["−"], " oder Mausrad über der Zeitleiste; ", ["Umschalt"], " + Mausrad verschiebt")}`}>${formatSvg("M3.5 8h9")}</button><button class="button small line" id="zoom-in" type="button" data-viewer-action="zoomIn" ${isApp ? 'aria-label="Zeitachse vergrößern" title="Zeitachse vergrößern"' : `aria-label="Zeitleiste vergrößern" ${formatKeyTooltipAttributes("Vergrößern (+, Mausrad über der Zeitleiste; Umschalt+Mausrad verschiebt)", "Vergrößern ", ["+"], " oder Mausrad über der Zeitleiste; ", ["Umschalt"], " + Mausrad verschiebt")}`}>${formatSvg("M3.5 8h9M8 3.5v9")}</button><button class="button small" id="zoom-all" type="button" title="Ganzen Einsatz zeigen">Alles<span class="zoom-level tabular-digits" id="zoom-level"></span></button><span class="session-range tabular-digits" id="session-range" title="Anfang und Ende des Einsatzes">${formatSessionRange(plan)}</span></div></div><div class="timeline-track" id="ruler" title="Ziehen verschiebt den Ausschnitt"></div></div>`;
+function formatTimelineRulerHtml(sessionTranscript: SessionTranscript, isApp: boolean): string {
+  return `      <div class="timeline-row ruler"><div class="timeline-label"><div class="zoom" role="group" aria-label="Ausschnitt der Zeitleiste"><button class="button small line" id="zoom-out" type="button" data-viewer-action="zoomOut" ${isApp ? 'aria-label="Zeitachse verkleinern" title="Zeitachse verkleinern"' : `aria-label="Zeitleiste verkleinern" ${formatKeyTooltipAttributes("Verkleinern (−, Mausrad über der Zeitleiste; Umschalt+Mausrad verschiebt)", "Verkleinern ", ["−"], " oder Mausrad über der Zeitleiste; ", ["Umschalt"], " + Mausrad verschiebt")}`}>${formatSvg("M3.5 8h9")}</button><button class="button small line" id="zoom-in" type="button" data-viewer-action="zoomIn" ${isApp ? 'aria-label="Zeitachse vergrößern" title="Zeitachse vergrößern"' : `aria-label="Zeitleiste vergrößern" ${formatKeyTooltipAttributes("Vergrößern (+, Mausrad über der Zeitleiste; Umschalt+Mausrad verschiebt)", "Vergrößern ", ["+"], " oder Mausrad über der Zeitleiste; ", ["Umschalt"], " + Mausrad verschiebt")}`}>${formatSvg("M3.5 8h9M8 3.5v9")}</button><button class="button small" id="zoom-all" type="button" title="Ganzen Einsatz zeigen">Alles<span class="zoom-level tabular-digits" id="zoom-level"></span></button><span class="session-range tabular-digits" id="session-range" title="Anfang und Ende des Einsatzes">${formatSessionRange(sessionTranscript)}</span></div></div><div class="timeline-track" id="ruler" title="Ziehen verschiebt den Ausschnitt"></div></div>`;
 }
 
 /** “09:57 – 13:42 Uhr”: start and end of the montage as time of day; empty while nothing lies on the time axis. */
-function formatSessionRange({ segments }: SessionTranscript["plan"]): string {
-  const [startText, endText] = formatSessionEdges(segments);
+function formatSessionRange({ plan, header }: SessionTranscript): string {
+  const [startText, endText] = formatSessionEdges(plan.segments, header);
   return startText && `${startText} – ${endText}${CLOCK_WORD_ON_SCREEN}`;
 }
 

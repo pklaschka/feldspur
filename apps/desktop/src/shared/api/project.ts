@@ -97,18 +97,25 @@ export type LastPlace =
   | Exclude<PlaceInProject, { kind: "session" }>
   | (Extract<PlaceInProject, { kind: "session" }> & {
       sessionTitle: string;
-      sessionPlainDateString: string;
+      /** The session's day; `null` while it still waits for the material (`ProjectSession.isDateAwaitingMaterial`). */
+      sessionPlainDateString: string | null;
       sourceLabel?: string;
     });
 
 /** One session of the open project, as the bar, the header and the dialogs about a session show it. */
-export type ProjectSession = FieldSession;
+export interface ProjectSession extends FieldSession {
+  /**
+   * The date follows the material, and no recording has a place yet: `date` is only the day the session was created on.
+   * The UI never shows it then but says where the date will come from (`SessionDate`, `renderer/ui`).
+   */
+  isDateAwaitingMaterial: boolean;
+}
 
-/** The open project: the file and its sessions (`FieldSession`), from which the UI builds the tabs. */
+/** The open project: the file and its sessions (`ProjectSession`), from which the UI builds the tabs. */
 export interface ProjectInfo {
   path: string;
   name: string;
-  sessions: FieldSession[];
+  sessions: ProjectSession[];
 }
 
 /**

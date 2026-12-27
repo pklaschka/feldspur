@@ -1,5 +1,6 @@
 /*
- * The list of scan pages at the left of the task “Tagebuch” (`ScanPageList.tsx`).
+ * The list of scan pages at the left of the task “Tagebuch” (`ScanPageList.tsx`); in a narrow panel one row above the
+ * scan, which scrolls sideways (`DiaryTask.module.css`, the same width).
  */
 @layer app {
   .scanPageList {
@@ -12,12 +13,31 @@
     border-end-start-radius: var(--radius-surface);
     padding: var(--space-3) var(--space-2);
     background-color: var(--panel-2);
+
+    @container (inline-size < 56rem) {
+      flex-direction: row;
+      grid-column: 1 / -1;
+      gap: var(--space-3);
+      overflow: auto hidden;
+      border-block-end: var(--hairline) solid var(--line);
+      border-inline-end: 0;
+      border-end-start-radius: 0;
+      padding-block: var(--space-2);
+    }
   }
 
   .group {
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
+
+    @container (inline-size < 56rem) {
+      /* Wide enough for the heading “Ohne Scan” above a single page. */
+      --min-width: 5rem;
+
+      flex: none;
+      min-inline-size: var(--min-width);
+    }
   }
 
   /* “T-02 Heft_Markt.pdf”: one line, cut short. */
@@ -29,6 +49,11 @@
     font-weight: var(--weight-normal);
     text-overflow: ellipsis;
     white-space: nowrap;
+
+    @container (inline-size < 56rem) {
+      /* As wide as the group's pages, however long the name is. */
+      contain: inline-size;
+    }
   }
 
   .scanLabel {
@@ -41,6 +66,14 @@
     flex-direction: column;
     gap: var(--space-1);
     list-style: none;
+
+    @container (inline-size < 56rem) {
+      flex-direction: row;
+
+      & > li {
+        flex: none;
+      }
+    }
   }
 
   .item {
@@ -107,6 +140,10 @@
     display: flex;
     flex-direction: column;
     min-inline-size: 0;
+
+    @container (inline-size < 56rem) {
+      white-space: nowrap;
+    }
   }
 
   .status {

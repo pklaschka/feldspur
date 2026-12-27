@@ -122,7 +122,7 @@ export function SeekableMinimapLine(props: SeekableMinimapLineProps) {
  * @returns The ref for the slider.
  */
 function useSliderValueFollowingPosition(
-  { startPlainDateTimeMs, endPlainDateTimeMs }: AxisRange,
+  { startPlainDateTimeMs, endPlainDateTimeMs, isDayOpen }: AxisRange,
   positionPlainDateTimeMs: number | null | undefined,
 ) {
   const { i18n, t } = useLingui();
@@ -131,7 +131,7 @@ function useSliderValueFollowingPosition(
   // shared playback, which lives outside React.
   useEffect(() => {
     let lastValueText: string | null = null;
-    const contentRange = { startPlainDateTimeMs, endPlainDateTimeMs };
+    const contentRange = { startPlainDateTimeMs, endPlainDateTimeMs, isDayOpen };
     const writeValue = (plainDateTimeMs: number | null) => {
       const slider = sliderRef.current;
       if (!slider) return;
@@ -153,7 +153,7 @@ function useSliderValueFollowingPosition(
     if (positionPlainDateTimeMs !== undefined) return writeValue(positionPlainDateTimeMs);
     writeValue(playback.get().positionPlainDateTimeMs);
     return onPosition(writeValue);
-  }, [startPlainDateTimeMs, endPlainDateTimeMs, positionPlainDateTimeMs, i18n, t]);
+  }, [startPlainDateTimeMs, endPlainDateTimeMs, isDayOpen, positionPlainDateTimeMs, i18n, t]);
   return sliderRef;
 }
 

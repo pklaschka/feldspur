@@ -149,6 +149,8 @@
   --head-line: calc(11 * var(--grid)); /* the line with the title of a page or a session, at the top of the frame */
   --measure: 68ch; /* longest line of explaining text */
   --page-width: 90rem; /* widest the content of a page grows in a wide window; beyond it, it stays centred */
+  /* What a page leaves free at its end edge; the main area takes the room of its scrollbar off it (`Frame.module.css`). */
+  --page-end-padding: var(--space-6);
   --underline-offset: 2px; /* how far below the letters a link's underline stands */
   --target: calc(6 * var(--grid)); /* smallest area a pointer must hit to reach a control (WCAG 2.5.8) */
   --icon-size: calc(4 * var(--grid)); /* an icon next to text, and the marks drawn like one */

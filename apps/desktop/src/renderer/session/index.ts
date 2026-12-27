@@ -21,7 +21,6 @@ export { formatMoment } from "./moment.ts";
 export { getMinimapMarks } from "./minimapMarks.ts";
 export { findMediaMsAtPlayhead, getPlainDateTimeMsAtMediaMs } from "./placement.ts";
 export { findUnsyncedDeviceOf, hasOpenConflict, isPlacementUncertain } from "./placementCertainty.ts";
-export { isPlaybackSpaceKeyDown } from "./playbackSpaceKey.ts";
 export { Playhead } from "./Playhead.tsx";
 export { getPlayableRecordings, stopSounds, syncSounds, type PlayableRecording } from "./sounds.ts";
 export { keepSilentVideoInStep } from "./silentVideo.ts";

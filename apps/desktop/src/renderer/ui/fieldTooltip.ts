@@ -4,6 +4,7 @@
  * itself is the same `popover="hint"`, anchored to the element that showed it; Esc and a press elsewhere close it as
  * the browser does for every hint.
  */
+import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import { useEffect, useRef, type FocusEvent, type PointerEvent } from "react";
 
 /** The handlers `useFieldTooltipHandlers` gives, to spread on the element the tooltip belongs to. */
@@ -16,9 +17,10 @@ export interface FieldTooltipHandlers {
   onInput: () => void;
 }
 
-/** The tokens that say how long the pointer rests before a tooltip appears and how long after it left it goes. */
-const INTEREST_DELAY_TOKEN = "--delay-interest";
-const LEAVE_DELAY_TOKEN = "--delay-leave";
+/** The token that says how long the pointer rests before a tooltip appears. */
+export const INTEREST_DELAY_TOKEN = "--delay-interest";
+/** The token that says how long after the pointer left a tooltip goes. */
+export const LEAVE_DELAY_TOKEN = "--delay-leave";
 
 /**
  * Gives the handlers that show a `Tooltip` at a field or a piece of text: `<TextInput {...fieldTooltipHandlers} />`
@@ -50,7 +52,7 @@ export function useFieldTooltipHandlers(tooltipId: string): FieldTooltipHandlers
       const field = event.currentTarget;
       clearTimeout(delayTimer.current);
       delayTimer.current = setTimeout(
-        () => showTooltip(tooltipId, field),
+        () => showTooltipAt(document.getElementById(tooltipId), field),
         getTooltipDelayMs(field, INTEREST_DELAY_TOKEN),
       );
     },
@@ -65,7 +67,7 @@ export function useFieldTooltipHandlers(tooltipId: string): FieldTooltipHandlers
       hideTooltip();
     },
     onFocus: (event) => {
-      if (!isPointerPressed.current) showTooltip(tooltipId, event.currentTarget);
+      if (!isPointerPressed.current) showTooltipAt(document.getElementById(tooltipId), event.currentTarget);
       isPointerPressed.current = false;
     },
     onBlur: () => {
@@ -77,11 +79,10 @@ export function useFieldTooltipHandlers(tooltipId: string): FieldTooltipHandlers
 }
 
 /** Opens the tooltip at the element, which becomes its anchor. Does nothing where it is open or cannot be opened. */
-function showTooltip(tooltipId: string, field: HTMLElement): void {
-  const tooltip = document.getElementById(tooltipId);
+export function showTooltipAt(tooltip: HTMLElement | null, anchorElement: HTMLElement): void {
   // An element that has left the page meanwhile, or a DOM without popovers (the tests' one).
-  if (!tooltip?.showPopover || !field.isConnected || tooltip.matches(":popover-open")) return;
-  tooltip.showPopover({ source: field });
+  if (!tooltip?.showPopover || !anchorElement.isConnected || tooltip.matches(":popover-open")) return;
+  tooltip.showPopover({ source: anchorElement });
 }
 
 /**
@@ -89,9 +90,10 @@ function showTooltip(tooltipId: string, field: HTMLElement): void {
  *
  * @returns The delay in ms; 0 where the token is not set.
  */
-function getTooltipDelayMs(element: HTMLElement, delayTokenName: string): number {
+export function getTooltipDelayMs(element: HTMLElement, delayTokenName: string): number {
   const delay = getComputedStyle(element).getPropertyValue(delayTokenName).trim();
   const delayNumber = Number.parseFloat(delay);
   if (!Number.isFinite(delayNumber)) return 0;
-  return delay.endsWith("ms") ? delayNumber : Temporal.Duration.from({ seconds: delayNumber }).total("milliseconds");
+  // The built stylesheet writes “500ms” as “.5s”, a fraction `Temporal.Duration` does not take.
+  return delay.endsWith("ms") ? delayNumber : delayNumber * SECOND_DURATION_MS;
 }

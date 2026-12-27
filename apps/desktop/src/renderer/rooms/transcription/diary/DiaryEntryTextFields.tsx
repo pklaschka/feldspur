@@ -6,6 +6,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useEffectEvent, useRef } from "react";
 import type { DiaryEntryView } from "../../../../shared/api.ts";
 import { Field, TextArea, TextInput } from "../../../ui/index.ts";
+import { useIsPlaceHighlighted, useSearchedText, useSearchedTextSelection } from "../SearchedText.tsx";
 import { TEXT_FIELD_BY_DIARY_ENTRY_MODE } from "./diaryEntryDraft.ts";
 import { DiaryEntryModeChoice } from "./DiaryEntryModeChoice.tsx";
 import { isContextDiaryEntry, isContextTextWithoutScan } from "./diaryTranscriptionOrder.ts";
@@ -35,6 +36,12 @@ export function DiaryEntryTextFields(props: DiaryEntryTextFieldsProps) {
   const isTextOnly = isContextTextWithoutScan(diaryEntry);
   const textField = TEXT_FIELD_BY_DIARY_ENTRY_MODE[isTextOnly ? "full" : draft.diaryEntryMode];
   const { titleRef, textRef } = useFocusOnOpening(diaryEntry);
+  const place = { kind: "diaryEntry", diaryEntryId: diaryEntry.id } as const;
+  const isHighlighted = useIsPlaceHighlighted(place);
+  const searchedText = useSearchedText(place);
+  // The text last: with the word in both, it is the text that keeps the focus.
+  useSearchedTextSelection(titleRef, searchedText);
+  useSearchedTextSelection(textRef, searchedText);
   const textLabel = isContext
     ? t({ comment: "Name of the text field of a context item in its sheet, read out only", message: "Text" })
     : t({
@@ -73,6 +80,7 @@ export function DiaryEntryTextFields(props: DiaryEntryTextFieldsProps) {
           ref={textRef}
           className={styles.text}
           aria-label={textLabel}
+          data-highlighted={isHighlighted || undefined}
           value={draft[textField]}
           onChange={(event) => draftHandle.changeText(textField, event.target.value)}
           onBlur={() => void draftHandle.saveNow()}

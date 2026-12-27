@@ -79,6 +79,10 @@ gemeinsamer Rahmen, `OriginalsFinding.tsx` eine Gruppe von Originalen in `HeldCa
 „Erneut ausgeben“, `TimelineOpenWorkNote.tsx` der Satz zu offenen Punkten der Zeitachse, `DeletedFilesNote.tsx` der zu
 Dateien, die die nächste Ausgabe löscht.
 
+Die Karte bleibt beim Rollen neben der Auswahl stehen, solange sie in den Raum passt. Ist sie höher, rollt sie so weit
+mit, bis ihr unteres Ende zu sehen ist (`ExportStatusColumn.tsx`). Der letzte Knopf der Karte „Ausgabe abgebrochen.“
+heißt „Verstanden“: Sie ist eine Nachricht, kein Fenster, das sich schließt.
+
 **Die Restzeit** steht in `RunningCard` in der Zeile mit der Zahl der fertigen Dateien. Sie kommt fertig aus dem
 Hauptprozess: `export-workload.ts` schätzt nach der Rechenarbeit der Abschnitte (eine Minute ohne laufendes Video kostet
 nur einen Bruchteil), `remaining-duration.ts` lässt die gezeigte Zeit herunterzählen, statt mit jeder Schätzung zu

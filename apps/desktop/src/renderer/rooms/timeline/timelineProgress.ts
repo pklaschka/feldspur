@@ -7,6 +7,7 @@ import type { SessionView } from "../../../shared/api.ts";
 import { countDecidedDecisionPoints, countOpenDecisionPoints } from "./decisions/decisionPoints.ts";
 import { countSyncedDeviceClocks, isEveryDeviceClockSynced } from "./deviceClockProgress.ts";
 import { countOpenScanPages } from "./diary/diaryProgress.ts";
+import type { TimelineTaskId } from "./tasks.ts";
 
 /** What “Die Zeitachse steht.” counts after it: what each of the three tasks got done. */
 export interface TimelineDoneCounts {
@@ -31,8 +32,24 @@ export function isTimelineWorkDone(sessionView: SessionView): boolean {
 }
 
 /**
+ * Whether a task has nothing open and had something to do, so it can say that it is done. A session without a diary has
+ * no diary put in its places, and one where nothing was ever to decide has nothing decided.
+ */
+export function isTaskDone(taskId: TimelineTaskId, sessionView: SessionView): boolean {
+  const { doneScanPageCount, decidedDecisionPointCount } = getTimelineDoneCounts(sessionView);
+  switch (taskId) {
+    case "clocks":
+      return isEveryDeviceClockSynced(sessionView);
+    case "diary":
+      return doneScanPageCount > 0 && countOpenScanPages(sessionView) === 0;
+    case "decisions":
+      return decidedDecisionPointCount > 0 && countOpenDecisionPoints(sessionView) === 0;
+  }
+}
+
+/**
  * Counts what the three tasks got done, for “3 Uhren abgeglichen, 6 Scanseiten eingeordnet, 5 Punkte entschieden.”; a
- * count of 0 is left out of that sentence (`TimelineDoneSummary`).
+ * count of 0 is left out of that sentence (`TaskProgressLead`).
  */
 export function getTimelineDoneCounts(sessionView: SessionView): TimelineDoneCounts {
   return {

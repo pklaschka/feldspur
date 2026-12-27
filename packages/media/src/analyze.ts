@@ -28,7 +28,7 @@ import {
 } from "@feldspur/core";
 import { computeEnvelope, detectIdle, packEnvelope, unpackEnvelope, type Envelope, type IdleOptions } from "./audio.ts";
 import { isRecordingWithSound } from "./probe.ts";
-import { proposeAnchors, type AnchorProposal } from "./sync.ts";
+import { searchAnchors, type AnchorProposal, type AnchorSearchObstacle } from "./sync.ts";
 import { getNowIso } from "@feldspur/core/time";
 import { defineErrors, type ErrorsOf, type FeldspurError, defineOutsideError } from "@feldspur/core/errors";
 
@@ -51,6 +51,8 @@ export interface AnalyzeResult {
    */
   failed: { sourceId: Id; error: FeldspurError }[];
   proposals: AnchorProposal[];
+  /** Why no two recordings were compared; `null` once at least two were. */
+  obstacle: AnchorSearchObstacle | null;
 }
 
 /** The episodes a montage is planned from (`getMontageEpisodes`). */
@@ -118,7 +120,7 @@ export async function analyzeSession(
 
   const input = store.loadResolveInput(sessionId);
   const resolvedTimeline = resolveTimeline(input);
-  const proposals = proposeAnchors({ ...input, resolvedTimeline, envelopes });
+  const { proposals, obstacle } = searchAnchors({ ...input, resolvedTimeline, envelopes });
   store.replaceProposedAnchors(
     sessionId,
     proposals.map((proposal) => ({
@@ -138,7 +140,7 @@ export async function analyzeSession(
       matchingClapCount: proposal.method === "clap" ? proposal.votes : null,
     })),
   );
-  return { analyzed, total: sources.length, failed, proposals };
+  return { analyzed, total: sources.length, failed, proposals, obstacle };
 }
 
 /**

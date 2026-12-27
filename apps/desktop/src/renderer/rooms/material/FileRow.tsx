@@ -11,7 +11,7 @@ import { flushSync } from "react-dom";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { formatDurationDigits } from "../../i18n/index.ts";
 import { hasOpenConflict } from "../../session/index.ts";
-import { Badge, Checkbox, Icon, LinkButton, NoValue, type BadgeTone } from "../../ui/index.ts";
+import { Badge, Checkbox, Icon, LinkButton, NoValue, getCutTextTooltipProps, type BadgeTone } from "../../ui/index.ts";
 import { getPlacementBasisText } from "./placementBasisText.ts";
 import { endChosenDrag, startChosenDrag } from "./drag.ts";
 import { FileMenu } from "./FileMenu.tsx";
@@ -40,6 +40,8 @@ export interface FileRowProps {
   sessionView: SessionView;
   /** The file is among the chosen ones. */
   isChosen: boolean;
+  /** The row is one of those that fold away while files of other devices are dragged (`DeviceCard`). */
+  isFoldedAway: boolean;
   /**
    * The file was clicked to be chosen, or no longer (its box or anywhere else in the row); `extendRange` (Shift) asks
    * for everything from the file chosen last up to this one.
@@ -83,6 +85,7 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
       className={styles.fileRow}
       aria-current={props.isCurrent ? "true" : undefined}
       data-chosen={props.isChosen || undefined}
+      data-folded-away={props.isFoldedAway || undefined}
       // Every row can be dragged onto another device: a chosen one takes all chosen files with it, any other goes
       // alone.
       draggable
@@ -169,7 +172,7 @@ function FileNameCell(props: { source: SourceView; onToggleChosen: (extendRange:
   const { source } = props;
   if (!canShowPicturePreview(source)) {
     return (
-      <td className={styles.fileName} title={source.fileName}>
+      <td className={styles.fileName} {...getCutTextTooltipProps(source.fileName)}>
         {source.fileName}
       </td>
     );

@@ -7,6 +7,7 @@ import type { ContextView, SessionView } from "../../../../shared/api.ts";
 import { useLingui } from "@lingui/react/macro";
 import type { TranscriptionSubjectSearch } from "../subject.ts";
 import { SubjectLink } from "./SubjectLink.tsx";
+import { getCutTextTooltipProps } from "../../../ui/index.ts";
 import styles from "./ReferenceLine.module.css";
 
 /** Properties of `MentionedBy`. */
@@ -54,7 +55,7 @@ export function ReferenceChip(props: ReferenceChipProps) {
         params={{ sessionId: props.sessionId, room: "transcription" }}
         search={props.subjectSearch}
         className={styles.chipLink}
-        title={`${label} ${subjectName}`}
+        {...getCutTextTooltipProps(`${label} ${subjectName}`)}
       >
         <b className={styles.chipLabel}>{label}</b> {subjectName}
       </SubjectLink>

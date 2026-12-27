@@ -16,9 +16,8 @@ export function countSyncedDeviceClocks(sessionView: Pick<SessionView, "devices"
 }
 
 /**
- * Whether the room's work is done: the session has devices with a clock, and every clock is synced. Then the room
- * says “Die Zeitachse steht.”, and the way on to the next room is the main button of the header (design
- * `zeitachse-fertig`). A session without a device with a clock has nothing on the axis yet, so nothing is done.
+ * Whether the task “Uhren” is done: the session has devices with a clock, and every clock is synced. A session without
+ * a device with a clock has nothing on the axis yet, so nothing is done.
  */
 export function isEveryDeviceClockSynced(sessionView: Pick<SessionView, "devices">): boolean {
   return sessionView.devices.length > 0 && countOpenDeviceClocks(sessionView) === 0;

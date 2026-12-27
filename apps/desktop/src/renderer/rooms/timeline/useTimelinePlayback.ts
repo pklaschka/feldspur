@@ -1,4 +1,5 @@
 import type { SessionView } from "../../../shared/api.ts";
+import { PLAYBACK_KEY_SKIP_DURATION_MS } from "../../../shared/playback-keys.ts";
 import { useCommand } from "../../commands/index.ts";
 import { playback } from "../../platform/index.ts";
 import { clampToRange, getPlayableRecordings, type AxisRange } from "../../session/index.ts";
@@ -8,8 +9,8 @@ import { usePlayer } from "./usePlayer.ts";
 
 /**
  * The playback of the room “Zeitachse”: the axis plays its recordings through the shared playback (`usePlayer`), and
- * the command `togglePlayback` (“Abspielen”, Space) starts and pauses it while there is something to hear. The arrow
- * keys move the playhead by a second, with Shift by ten, within what the session holds; not while a flow of the task
+ * the command `togglePlayback` (“Abspielen”, Space or F4) starts and pauses it while there is something to hear. The
+ * arrow keys move the playhead by a second, with Shift by ten, F8 and F9 by five, within what the session holds; not while a flow of the task
  * panel has players of its own.
  *
  * @param contentRange From when to when the session's content reaches; `null` while nothing has a position, and then
@@ -39,4 +40,6 @@ export function useTimelinePlayback(sessionView: SessionView, contentRange: Axis
   useCommand(TIMELINE_COMMANDS.skipForward, () => skipBy(SKIP_DURATION_MS), canSkip);
   useCommand(TIMELINE_COMMANDS.skipFarBack, () => skipBy(-FAR_SKIP_DURATION_MS), canSkip);
   useCommand(TIMELINE_COMMANDS.skipFarForward, () => skipBy(FAR_SKIP_DURATION_MS), canSkip);
+  useCommand(TIMELINE_COMMANDS.skipFiveSecondsBack, () => skipBy(-PLAYBACK_KEY_SKIP_DURATION_MS), canSkip);
+  useCommand(TIMELINE_COMMANDS.skipFiveSecondsForward, () => skipBy(PLAYBACK_KEY_SKIP_DURATION_MS), canSkip);
 }

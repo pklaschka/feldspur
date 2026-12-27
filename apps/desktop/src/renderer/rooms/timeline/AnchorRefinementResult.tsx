@@ -10,7 +10,7 @@ export type AutomaticAlignmentResult = AlignResult | "none" | null;
 
 /** Properties of `AnchorRefinementResult`. */
 export interface AnchorRefinementResultProps {
-  /** How far the lower waveform is moved from where the anchor had it. */
+  /** How far the dragged waveform is moved from where the anchor had it. */
   refinementOffsetMs: number;
   /** What “Automatisch ausrichten” found for the place the waveform lies at now; `null` after a move by hand. */
   automaticAlignment: AutomaticAlignmentResult;
@@ -80,7 +80,7 @@ function OutcomeSentences(props: AnchorRefinementResultProps) {
   if (props.isOutsideFile) {
     return (
       <p className={styles.sentence}>
-        <Trans comment="Result of fine alignment, said as the lower waveform is moved">
+        <Trans comment="Result of fine alignment, said as the dragged waveform is moved">
           Die Stelle liegt außerhalb der Aufnahme.
         </Trans>
       </p>
@@ -89,7 +89,7 @@ function OutcomeSentences(props: AnchorRefinementResultProps) {
   if (automaticAlignment === "none") {
     return (
       <p className={styles.sentence}>
-        <Trans comment="Result of fine alignment, said as the lower waveform is moved">
+        <Trans comment="Result of fine alignment, said as the dragged waveform is moved">
           Kein passender Ausschlag in der Nähe.
         </Trans>
       </p>
@@ -98,8 +98,8 @@ function OutcomeSentences(props: AnchorRefinementResultProps) {
   if (refinementOffsetMs === 0 && automaticAlignment === null) {
     return (
       <p className={styles.consequence}>
-        <Trans comment="Result of fine alignment, said as the lower waveform is moved">
-          Noch nichts verschoben. Zieh die untere Welle oder lass sie automatisch ausrichten.
+        <Trans comment="Result of fine alignment, said as the dragged waveform is moved">
+          Noch nichts verschoben. Zieh die Umrisslinie oder lass sie automatisch ausrichten.
         </Trans>
       </p>
     );
@@ -112,16 +112,18 @@ function OutcomeSentences(props: AnchorRefinementResultProps) {
             Um {moveSeconds} s verschoben.
           </Trans>
         ) : automaticAlignment.distinctness >= CLEAR_DISTINCTNESS ? (
-          <Trans comment="Result of fine alignment, said as the lower waveform is moved">Die Wellen decken sich.</Trans>
+          <Trans comment="Result of fine alignment, said as the dragged waveform is moved">
+            Die Wellen decken sich.
+          </Trans>
         ) : (
-          <Trans comment="Result of fine alignment, said as the lower waveform is moved">
+          <Trans comment="Result of fine alignment, said as the dragged waveform is moved">
             Nicht eindeutig. Hör zur Kontrolle hinein.
           </Trans>
         )}
       </p>
       <p className={styles.consequence}>
         <Trans comment="Below the result of fine alignment; {anchorPlainTimeString}: time of day, hh:mm:ss; {moveSeconds}: seconds with two decimals">
-          Der Anker bei <time dateTime={anchorPlainTimeString}>{anchorPlainTimeString}</time> sitzt dann auf zwei
+          Der Anker bei <time dateTime={anchorPlainTimeString}>{anchorPlainTimeString}</time> Uhr sitzt dann auf zwei
           Hundertstelsekunden genau. Vorher lagen die Wellen {moveSeconds} s auseinander.
         </Trans>
       </p>

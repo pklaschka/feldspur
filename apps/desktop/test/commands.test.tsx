@@ -13,8 +13,10 @@ import {
   defineCommands,
   findConflicts,
   formatKeyLabel,
+  getDialogCommandsProps,
   findKeyProblem,
   runCommand,
+  type Command,
 } from "../src/renderer/commands/index.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 
@@ -240,7 +242,7 @@ describe("keys of a room", () => {
     const popover = document.createElement("div");
     const querySelector = document.querySelector.bind(document);
     vi.spyOn(document, "querySelector").mockImplementation((selector: string) =>
-      selector.startsWith("dialog[open], :popover-open") ? popover : querySelector(selector),
+      selector.startsWith(":popover-open:not") ? popover : querySelector(selector),
     );
     // When
     for (const key of ["Enter", "ArrowLeft", "Delete", "F1"]) pressOn(document.body, key);
@@ -251,6 +253,112 @@ describe("keys of a room", () => {
   function pressOn(target: Element, key: string) {
     target.dispatchEvent(new KeyboardEvent("keydown", { key, code: key, bubbles: true, cancelable: true }));
   }
+});
+
+describe("keys within a dialog that names commands", () => {
+  const { play, skip, search } = defineCommands("rooms/large", {
+    play: { label: msg`Abspielen`, keys: ["F4"], keysInDialog: ["Space"], inInputs: true },
+    skip: { label: msg`Springen`, keys: ["F9"], inInputs: true },
+    search: { label: msg`Suchen`, keys: ["Mod+F"], inInputs: true },
+  });
+  let runIds: string[];
+  let undo: (() => void)[];
+
+  beforeEach(() => {
+    runIds = [];
+    const commands = [play, skip, search];
+    undo = [
+      bindKeys(commands, "linux"),
+      ...commands.map((command) => attachHandler(command, () => runIds.push(command.id))),
+    ];
+  });
+  afterEach(() => {
+    undo.forEach((stop) => stop());
+    document.body.replaceChildren();
+  });
+
+  it("run the named commands, and no others", () => {
+    const { heading } = openDialog([play, skip]);
+    pressOn(heading, { key: "F4" });
+    pressOn(heading, { key: "F9" });
+    pressOn(heading, { key: "f", code: "KeyF", ctrlKey: true });
+    expect(runIds).toEqual([play.id, skip.id]);
+  });
+
+  it("run the keys meant for dialogs only there, and leave them to a button and to typing", () => {
+    // Given, When: Space on the page without a dialog
+    pressOn(document.body, { key: " ", code: "Space" });
+    // Then
+    expect(runIds).toEqual([]);
+    // Given, When: a button and a field in the dialog
+    const { dialog, heading } = openDialog([play]);
+    for (const tagName of ["button", "input"]) {
+      const control = dialog.appendChild(document.createElement(tagName));
+      control.focus();
+      pressOn(control, { key: " ", code: "Space" });
+    }
+    // Then
+    expect(runIds).toEqual([]);
+    // When: on the heading
+    heading.focus();
+    pressOn(heading, { key: " ", code: "Space" });
+    // Then
+    expect(runIds).toEqual([play.id]);
+  });
+
+  it("wait while a further dialog that does not name them lies above", () => {
+    openDialog([play]);
+    const { heading } = openDialog([]);
+    pressOn(heading, { key: "F4" });
+    pressOn(heading, { key: " ", code: "Space" });
+    expect(runIds).toEqual([]);
+  });
+
+  function openDialog(commands: readonly Command[]) {
+    const dialog = document.createElement("dialog");
+    for (const [attribute, value] of Object.entries(getDialogCommandsProps(commands))) {
+      dialog.setAttribute(attribute, value);
+    }
+    dialog.innerHTML = "<h1 tabindex='-1'>Groß</h1>";
+    dialog.open = true;
+    document.body.append(dialog);
+    const heading = dialog.querySelector("h1")!;
+    heading.focus();
+    return { dialog, heading };
+  }
+
+  function pressOn(target: Element, init: KeyboardEventInit) {
+    target.dispatchEvent(new KeyboardEvent("keydown", { code: init.key, ...init, bubbles: true, cancelable: true }));
+  }
+});
+
+describe("the keys that play and skip, where nothing can be played", () => {
+  it.each`
+    key     | modifiers            | isKeptFromBrowser
+    ${"F3"} | ${{}}                | ${true}
+    ${"F4"} | ${{}}                | ${true}
+    ${"F5"} | ${{}}                | ${true}
+    ${"F8"} | ${{}}                | ${true}
+    ${"F9"} | ${{}}                | ${true}
+    ${"F4"} | ${{ altKey: true }}  | ${false}
+    ${"F5"} | ${{ ctrlKey: true }} | ${false}
+    ${"F6"} | ${{}}                | ${false}
+  `(
+    "$key with $modifiers on a list: kept from the browser $isKeptFromBrowser",
+    ({ key, modifiers, isKeptFromBrowser }) => {
+      // Given: a list, which the browser opens on F4
+      const unbind = bindKeys([], "windows");
+      const select = document.body.appendChild(document.createElement("select"));
+      select.focus();
+      const event = new KeyboardEvent("keydown", { key, code: key, ...modifiers, bubbles: true, cancelable: true });
+      // When
+      select.dispatchEvent(event);
+      // Then
+      expect(event.defaultPrevented).toBe(isKeptFromBrowser);
+      select.remove();
+      unbind();
+    },
+  );
 });
 
 describe("Labels", () => {

@@ -121,6 +121,21 @@ describe("who was in the field (= „Forschende im Feld“), below the input", (
   });
 });
 
+describe("a session whose date is not known yet", () => {
+  const awaitingSession = createSession(1, { isDateAwaitingMaterial: true });
+
+  it("is counted in the caption without a day", () => {
+    expect(getMaterialTable([awaitingSession]).caption).toBe("Eingang: Aufzeichnungen aus einem Einsatz");
+    expect(getMaterialTable([awaitingSession, createSession(2)]).caption).toBe(
+      "Eingang: Aufzeichnungen aus 2 Einsätzen (15.09.2026)",
+    );
+  });
+
+  it("is left out of the output, because it cannot be exported", () => {
+    expect(getOutputTable([awaitingSession]).rows).toEqual([]);
+  });
+});
+
 describe("output per session", () => {
   it("lists session transcript and montage video; the full montage ID is given with the session transcript", () => {
     expect(getOutputTable([createSession(2), createSession(1)]).rows).toEqual([
@@ -236,6 +251,7 @@ function createSession(dayNumber: number, patch: Partial<MethodsSessionSummary> 
     sessionId: `s${dayNumber}`,
     title: `Testmarkt ${dayNumber}`,
     date: `2026-09-1${3 + dayNumber}`,
+    isDateAwaitingMaterial: false,
     sources: 19,
     unsynced: 0,
     presentPersons: [],

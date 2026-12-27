@@ -150,7 +150,7 @@ describe("room “Transkription”: dragging a context item by its handle", () =
     HTMLElement.prototype.setPointerCapture ??= () => {};
   }
 
-  const getHandle = (row: HTMLElement) => row.querySelector<HTMLElement>("[title]")!;
+  const getHandle = (row: HTMLElement) => row.querySelector<HTMLElement>("span[data-tooltip]")!;
   const firePointer = (handle: HTMLElement, type: string, clientY: number) =>
     fire(handle, new PointerEvent(type, { bubbles: true, button: 0, pointerId: 1, clientY }));
 

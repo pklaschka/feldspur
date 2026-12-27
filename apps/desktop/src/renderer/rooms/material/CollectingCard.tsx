@@ -1,8 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import type { ProjectInfo } from "../../../shared/api.ts";
-import { formatDate } from "../../i18n/index.ts";
-import { Progress } from "../../ui/index.ts";
+import { Progress, SessionDateAndTitle } from "../../ui/index.ts";
 import { getReadingFraction, useCollect } from "./collect.ts";
 import styles from "./CollectingCard.module.css";
 
@@ -14,7 +13,7 @@ import styles from "./CollectingCard.module.css";
  * @param props.sessions The project's sessions, for the name of the one being collected into.
  */
 export function CollectingCard(props: { sessions: ProjectInfo["sessions"] }) {
-  const { i18n, t } = useLingui();
+  const { t } = useLingui();
   const { collectingRun } = useCollect();
   if (!collectingRun) return null;
   const session = props.sessions.find((projectSession) => projectSession.id === collectingRun.sessionId);
@@ -35,7 +34,7 @@ export function CollectingCard(props: { sessions: ProjectInfo["sessions"] }) {
         {session && (
           // plain: one line of the card, which is a link as a whole; this only cuts a long name off
           <span className={styles.session}>
-            <time dateTime={session.date}>{formatDate(session.date, i18n.locale)}</time> {session.title}
+            <SessionDateAndTitle session={session} dayFormat="full" />
           </span>
         )}
         {progress?.phase === "reading" && (

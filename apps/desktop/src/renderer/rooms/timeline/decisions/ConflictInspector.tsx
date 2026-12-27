@@ -72,9 +72,7 @@ export function ConflictInspector({ decisionPoint, sessionView, onClose }: Confl
         <strong className={styles.label} data-kind={source.sourceKind}>
           {source.label}
         </strong>
-        <code className={styles.fileName} title={source.fileName}>
-          {source.fileName}
-        </code>
+        <code className={styles.fileName}>{source.fileName}</code>
         <CommandIconButton command={TIMELINE_COMMANDS.closeFileInspector} icon="close" variant="ghost" size="sm" />
       </div>
       {decisionPoint.kind === "decided" ? (
@@ -145,7 +143,7 @@ function DecidedConflict({ decisionPoint, choices, sessionView }: DecisionPointB
       {decision?.at != null && (
         <p className={styles.summary}>
           <Trans comment="Sidebar of a decided decision point; {decidedAtText}: day and time of the decision">
-            Entschieden am <time dateTime={decision.at}>{decidedAtText}</time>
+            Entschieden am <time dateTime={decision.at}>{decidedAtText}</time> Uhr
           </Trans>
         </p>
       )}

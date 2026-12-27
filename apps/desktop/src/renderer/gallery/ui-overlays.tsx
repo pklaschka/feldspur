@@ -2,14 +2,18 @@
  * States of what lies above the page: dialog, menu and the short message
  * with “Rückgängig” (undo). Each is shown open, as the check and the screenshots need it. Sample texts are made up.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { defineCommands, useCommand } from "../commands/index.ts";
 import {
   Button,
   Checkbox,
   CommandMenuItem,
   Dialog,
+  ExplanationPopover,
   Field,
+  getInvokerProps,
+  getSharedTooltipProps,
+  LinkButton,
   MenuButton,
   MenuItem,
   MenuSeparator,
@@ -37,9 +41,57 @@ export const UI_OVERLAYS: readonly GalleryState[] = [
     render: () => <QuestionDialog />,
   },
   { id: "ui-menu", group: "ui", title: "Menu: commands, options, icon only", render: () => <Menus /> },
+  {
+    id: "ui-explanation-popover",
+    group: "ui",
+    title: "Explanation at its link",
+    render: () => <Explanation />,
+  },
+  {
+    id: "ui-shared-tooltip",
+    group: "ui",
+    title: "Shared tooltip at a mark",
+    render: () => <MarkWithSharedTooltip />,
+  },
   { id: "ui-toast", group: "ui", title: "Message with undo", render: () => <Toasts /> },
   { id: "ui-magnifier", group: "ui", title: "Magnifier over a photo", render: () => <MagnifiedPicture /> },
 ];
+
+const EXPLANATION_ID = "gallery-explanation";
+
+function Explanation() {
+  const linkRef = useRef<HTMLButtonElement>(null);
+  // Syncs the sheet of the platform with the state: it is shown open.
+  useEffect(() => document.getElementById(EXPLANATION_ID)?.showPopover({ source: linkRef.current! }), []);
+  return (
+    <Stage title="Erklärung am Link">
+      <Spacer height={96} />
+      <StageRow label="Opens on load; Esc, the cross, the link or a click beside it close">
+        <LinkButton ref={linkRef} {...getInvokerProps(EXPLANATION_ID, "toggle-popover")}>
+          Welche Formate gehen?
+        </LinkButton>
+        <ExplanationPopover id={EXPLANATION_ID} heading="Unterstützte Formate">
+          <p>SRT, VTT, JSON und TSV</p>
+        </ExplanationPopover>
+      </StageRow>
+    </Stage>
+  );
+}
+
+function MarkWithSharedTooltip() {
+  const markRef = useRef<HTMLButtonElement>(null);
+  // Syncs the focus of the browser with the state: the tooltip shows as it does for the keyboard.
+  useEffect(() => markRef.current?.focus({ focusVisible: true }), []);
+  return (
+    <Stage title="Gemeinsamer Tooltip">
+      <StageRow label="Shown for the keyboard; the pointer shows it after a moment">
+        <LinkButton ref={markRef} {...getSharedTooltipProps("Heft_Seite_12_Ausschnitt.jpg")}>
+          Seite 12
+        </LinkButton>
+      </StageRow>
+    </Stage>
+  );
+}
 
 function FormDialog() {
   const [open, setOpen] = useState(true);

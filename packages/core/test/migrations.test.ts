@@ -9,10 +9,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { ProjectStore, SCHEMA_VERSION } from "../src/index.ts";
+import { getPlacedFiles, ProjectStore, resolveTimeline, SCHEMA_VERSION } from "../src/index.ts";
 import { MIGRATIONS } from "../src/db/migrations.ts";
 import { getScanAndDiaryPageLabel, getLabelledScan, getLabelledScanPages } from "../src/diary-page-labels.ts";
-import { createPlainDateTimeMs } from "../src/time.ts";
+import { createPlainDateTimeMs, isDateAwaitingMaterial } from "../src/time.ts";
 
 /**
  * Fingerprints of the migrations that are already part of published versions. Project files live in research archives
@@ -1008,6 +1008,32 @@ describe("migrations of the project file", () => {
       { id: "p1", mode: "exclude" },
     ]);
     expect(store.history.getNewestLoggedStepNumber()).toBeGreaterThanOrEqual(6);
+    store.close();
+  });
+
+  it("leave the times typed before stage 37 with a known day, so no session loses its date", () => {
+    // Given: a project file from stage 36, whose session follows its material and lies by a typed time only
+    const db = new Database(file);
+    for (const migration of MIGRATIONS.slice(0, 36)) db.exec(migration);
+    db.pragma("user_version = 36");
+    db.exec(`
+      INSERT INTO sessions (id, title, date, time_zone, diary_lookback_ms, is_date_following_material)
+        VALUES ('s1', 'Wochenmarkt', '2026-09-14', 'Europe/Berlin', 600000, 1);
+      INSERT INTO sources (id, session_id, label, source_kind, original_path, file_name, size_bytes, sha256, imported_at)
+        VALUES ('q1', 's1', 'A-01', 'audio', '/roh/1.wav', '1.wav', 1, '${"1".repeat(64)}', '2026-09-14T12:00:00.000Z');
+      INSERT INTO time_evidence (id, source_id, evidence_kind, clock, plain_date_time_ms, uncertainty_ms, detail)
+        VALUES ('e1', 'q1', 'manual', 'reference', ${Date.UTC(2026, 8, 14, 10, 15)}, 1000, 'Von Hand');
+    `);
+    db.close();
+
+    // When
+    const store = ProjectStore.open(file);
+
+    // Then
+    expect(store.getEvidence("e1").isDayOpen).toBe(false);
+    const timelineInput = store.loadResolveInput("s1");
+    const placedFiles = getPlacedFiles(timelineInput.sources, resolveTimeline(timelineInput));
+    expect(isDateAwaitingMaterial(timelineInput.session, placedFiles)).toBe(false);
     store.close();
   });
 

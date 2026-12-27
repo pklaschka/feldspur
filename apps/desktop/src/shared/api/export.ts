@@ -20,6 +20,7 @@ import type { OriginalsCheck } from "./originals.ts";
 
 export type { ProjectExportDefaults, ExportSettings } from "@feldspur/core";
 export type {
+  ChangedFileDetail,
   ChangedSessionPart,
   StaleExportReason,
   ExportFileKind,
@@ -76,9 +77,9 @@ export interface SessionExportOverview {
   oneTimeExportFolder: string | null;
   /**
    * The folder the next export writes: the export folder and the session's subfolder in it; null while no export folder
-   * is chosen.
+   * is chosen. `folderName` is null while the session's date waits for its material: the name begins with it.
    */
-  sessionExportFolder: { parentFolder: string; folderName: string } | null;
+  sessionExportFolder: { parentFolder: string; folderName: string | null } | null;
   exportFolderReadiness: ExportFolderReadiness;
   /** Montage ID of the state as it is now, all three blocks. */
   montageId: string;
@@ -263,8 +264,8 @@ export type ProjectExportSessionOutcome =
 export interface SessionInProjectExportOutcome {
   sessionId: string;
   title: string;
-  /** Calendar day, "2026-09-14". */
-  plainDateString: string;
+  /** Calendar day, "2026-09-14"; `null` while it waits for the material (`ProjectSession.isDateAwaitingMaterial`). */
+  plainDateString: string | null;
   outcome: ProjectExportSessionOutcome;
 }
 
@@ -304,8 +305,8 @@ export interface ProjectExportRequest {
 export interface SessionInProjectExportOverview {
   sessionId: string;
   title: string;
-  /** Calendar day, "2026-09-14". */
-  plainDateString: string;
+  /** Calendar day, "2026-09-14"; `null` while it waits for the material (`ProjectSession.isDateAwaitingMaterial`). */
+  plainDateString: string | null;
   exportState: ProjectExportState;
   /** For `empty`: why; otherwise null. */
   nothingToExportReason: NothingToExportReason | null;
@@ -358,6 +359,11 @@ const SESSION_EXPORTABILITIES = {
    * by hand. (Recordings in which Feldspur hears nothing form one episode.)
    */
   onlyPauses: true,
+  /**
+   * Only diary entries have a time: the date follows the material, and no recording says what day it was
+   * (`ProjectSession.isDateAwaitingMaterial`). Folder, documents and metadata would carry an invented day.
+   */
+  dateMissing: true,
 } as const satisfies Record<string, true>;
 /** Whether a session has something to export: a key of `SESSION_EXPORTABILITIES`. */
 export type SessionExportability = keyof typeof SESSION_EXPORTABILITIES;
@@ -369,6 +375,7 @@ const NOTHING_TO_EXPORT_REASONS = {
   nothingTimed: SESSION_EXPORTABILITIES.nothingTimed,
   onlyContext: SESSION_EXPORTABILITIES.onlyContext,
   onlyPauses: SESSION_EXPORTABILITIES.onlyPauses,
+  dateMissing: SESSION_EXPORTABILITIES.dateMissing,
 } as const satisfies Record<string, true>;
 /** Why a session has nothing to export: a key of `NOTHING_TO_EXPORT_REASONS`. */
 export type NothingToExportReason = keyof typeof NOTHING_TO_EXPORT_REASONS;

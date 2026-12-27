@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { I18nRoot } from "../../i18n/index.ts";
+import { SharedTooltip } from "../../ui/index.ts";
 import styles from "./Lone.module.css";
 
 /**
@@ -13,6 +14,7 @@ export function Lone(props: { children: ReactNode }) {
         <h1 data-visually-hidden>Meldung</h1>
         {props.children}
       </main>
+      <SharedTooltip />
     </I18nRoot>
   );
 }

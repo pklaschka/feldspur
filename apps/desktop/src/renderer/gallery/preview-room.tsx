@@ -5,19 +5,20 @@
  * real ones of `preview-fixture.ts`; the page in the frame is the viewer itself. Listed by `states.tsx`.
  */
 import type { ReactNode } from "react";
-import type { SessionView, SourceView } from "../../shared/api.ts";
+import type { SessionView } from "../../shared/api.ts";
 import { MediaAddressProvider, PDFPagePainterProvider, type Platform } from "../platform/index.ts";
 import { PREVIEW_COMMANDS } from "../rooms/preview/index.ts";
 import { showApp } from "./acting.tsx";
 import { createFailure } from "./errors.tsx";
 import { SESSION_ID } from "./fixtures.ts";
-import { createSourceView, getSessionPlainDateTimeMs } from "./material-fixture.ts";
+import { getSessionPlainDateTimeMs } from "./material-fixture.ts";
 import { createManyLinesSessionPreview } from "./preview-many-lines.ts";
 import {
   ONE_DEVICE_SESSION_PREVIEW,
   PARALLEL_VIDEOS_SESSION_PREVIEW,
   SESSION_PREVIEW,
   SESSION_PREVIEW_STAND_INS,
+  SILENT_RECORDING_SESSION_PREVIEW,
   UNDATED_SESSION_PREVIEW,
 } from "./preview-fixture.ts";
 import {
@@ -26,6 +27,13 @@ import {
   PREVIEW_VIEW_WITH_MISSING_ORIGINALS,
   PREVIEW_VIEW_WITHOUT_EPISODES,
 } from "./preview-view-fixture.ts";
+import {
+  getViewWithUncertain,
+  RECORDING_TO_DECIDE,
+  UNCERTAIN_AUDIO,
+  UNCERTAIN_PHOTO,
+  UNCERTAIN_VIDEO,
+} from "./preview-uncertain-fixture.ts";
 import type { GalleryState } from "./states.tsx";
 // A `data:` address, as the frame's media elements are loaded with CORS and a file of the gallery has no origin.
 import STILL_VIDEO_ADDRESS from "./recording-still.webm?inline";
@@ -59,32 +67,6 @@ const LOOK_DURATION_MS = 20;
 
 /** The frames in which the column was opened: the app may subscribe anew meanwhile, and a second run would close it. */
 const framesWithContextOpened = new WeakSet<HTMLIFrameElement>();
-
-const UNCERTAIN_PHOTO = createUncertainSource({
-  id: "f1",
-  label: "F-001",
-  sourceKind: "photo",
-  fileName: "IMG_0221.jpg",
-});
-const UNCERTAIN_VIDEO = createUncertainSource({ id: "v1", label: "V-01", sourceKind: "video", fileName: "C0001.MP4" });
-const UNCERTAIN_AUDIO = createUncertainSource({
-  id: "a1",
-  label: "A-01",
-  sourceKind: "audio",
-  fileName: "ZOOM0001.WAV",
-});
-/** A recording to decide on whose time is reference time already: no clock to sync, the time axis decides. */
-const RECORDING_TO_DECIDE = createSourceView({
-  id: "a1",
-  label: "A-01",
-  sourceKind: "audio",
-  fileName: "ZOOM0001.WAV",
-  deviceId: "recorder",
-  deviceLabel: "Rekorder",
-  startPlainDateTimeMs: getSessionPlainDateTimeMs(10, 2),
-  placementClock: "reference",
-  placementStatus: "check",
-});
 
 /** The preview with very many lines, made when the state is first shown. */
 let manyLinesSessionPreview: Promise<typeof SESSION_PREVIEW> | null = null;
@@ -191,6 +173,14 @@ export const PREVIEW_ROOM_STATES: GalleryState[] = [
     title: "One recorder, nothing uncertain, no context, no episodes: the switch is locked",
     render: showPreviewRoom(PREVIEW_VIEW_WITHOUT_EPISODES, {
       getSessionPreview: async () => ONE_DEVICE_SESSION_PREVIEW,
+    }),
+  },
+  {
+    id: "preview-silent-recording",
+    group: "rooms/preview",
+    title: "The first recording is silent: in the session transcript with the reason, not in the montage",
+    render: showPreviewRoom(PREVIEW_VIEW_ALL_CERTAIN, {
+      getSessionPreview: async () => SILENT_RECORDING_SESSION_PREVIEW,
     }),
   },
   {
@@ -338,26 +328,4 @@ async function paintDiaryPagePicture(
   canvas.width = widthPx;
   canvas.height = Math.round((widthPx * picture.naturalHeight) / picture.naturalWidth);
   canvas.getContext("2d")?.drawImage(picture, 0, 0, canvas.width, canvas.height);
-}
-
-/** A file whose place follows the unsynced clock of “Fotos Marktstand”, so it lies uncertain. */
-function createUncertainSource(given: Pick<SourceView, "id" | "label" | "sourceKind" | "fileName">) {
-  return createSourceView({
-    ...given,
-    deviceId: "camera",
-    deviceLabel: "Fotos Marktstand",
-    startPlainDateTimeMs: getSessionPlainDateTimeMs(10, 30),
-    placementStatus: "check",
-  });
-}
-
-/** The session of the designs with only these files uncertain; the others keep their certain place. */
-function getViewWithUncertain(uncertainSources: SourceView[]): SessionView {
-  return {
-    ...PREVIEW_VIEW_ALL_CERTAIN,
-    sources: [
-      ...uncertainSources,
-      ...PREVIEW_VIEW_ALL_CERTAIN.sources.filter((source) => !uncertainSources.some(({ id }) => id === source.id)),
-    ],
-  };
 }

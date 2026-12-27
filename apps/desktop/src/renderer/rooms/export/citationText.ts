@@ -8,8 +8,8 @@ import { toPlainTimeString, type PlainDateTimeMs } from "@feldspur/core/time";
 export interface CitationParts {
   /** The creators as entered in the details of the dataset: one per line, optionally followed by an ORCID. */
   creators: string | undefined;
-  /** Calendar day of the session, "2026-09-14". */
-  sessionPlainDateString: string;
+  /** Calendar day of the session, "2026-09-14"; `null` while it is not known yet: the citation names no year. */
+  sessionPlainDateString: string | null;
   sessionTitle: string;
   montageId: string;
   /** The cited moment, as date and time at the session's place; `null`: the citation names none. */
@@ -36,8 +36,8 @@ const ORCID_PATTERN = /[\s,;]*(?:https?:\/\/orcid\.org\/)?\d{4}-\d{4}-\d{4}-\d{3
  */
 export function formatMomentCitation(parts: CitationParts): string {
   const creatorNames = getCreatorNames(parts.creators).join("; ");
-  const year = parts.sessionPlainDateString.slice(0, 4);
-  const lead = creatorNames ? `${creatorNames} (${year}): ${parts.sessionTitle}` : `${parts.sessionTitle} (${year})`;
+  const yearText = parts.sessionPlainDateString === null ? "" : ` (${parts.sessionPlainDateString.slice(0, 4)})`;
+  const lead = creatorNames ? `${creatorNames}${yearText}: ${parts.sessionTitle}` : `${parts.sessionTitle}${yearText}`;
   const closedLead = /[.!?]$/.test(lead) ? lead : `${lead}.`;
   const momentText = parts.plainDateTimeMs === null ? "" : `, ${toPlainTimeString(parts.plainDateTimeMs)}`;
   return `${closedLead} Einsatztranskript, ${parts.montageId}${momentText}.`;

@@ -42,7 +42,7 @@ function useFormatTallySentence(): (sessionView: TalliedSessionView) => string {
       comment:
         "First part of the tally below the diary transcription sheet once the diary is typed up; followed by “, 7 mit Text, 2 als Scan”",
       message: plural(diaryEntryCount, {
-        one: "# Eintrag steht im Einsatztranskript",
+        one: "Ein Eintrag steht im Einsatztranskript",
         other: "# Einträge stehen im Einsatztranskript",
       }),
     });
@@ -56,7 +56,7 @@ function useFormatTallySentence(): (sessionView: TalliedSessionView) => string {
         ? t({
             comment:
               "Last part of the tally below the diary transcription sheet, only with context items: how many there are",
-            message: plural(contextCount, { one: ", dazu # Kontextstück", other: ", dazu # Kontextstücke" }),
+            message: plural(contextCount, { one: ", dazu ein Kontextstück", other: ", dazu # Kontextstücke" }),
           })
         : "";
     const untimedText =
@@ -65,7 +65,7 @@ function useFormatTallySentence(): (sessionView: TalliedSessionView) => string {
             comment:
               "Sentence after the tally below the diary transcription sheet, only if there are entries without a time of day: these do not appear in the session transcript; begins with a space",
             message: plural(untimedCount, {
-              one: " # Eintrag ohne Uhrzeit fehlt dort.",
+              one: " Ein Eintrag ohne Uhrzeit fehlt dort.",
               other: " # Einträge ohne Uhrzeit fehlen dort.",
             }),
           })

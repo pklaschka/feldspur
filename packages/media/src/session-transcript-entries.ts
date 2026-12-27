@@ -22,6 +22,7 @@ import {
 import { toPlainTimeString, type PlainDateTimeMs } from "@feldspur/core/time";
 import type { LoudEvent } from "./audio.ts";
 import { formatImageDescription, formatPhotoStack, toImageRef } from "./image-description.ts";
+import { findMontageOmission, formatMontageOmission, getClampedMontageMs } from "./recording-in-montage.ts";
 import type { ImageRef, SessionTranscriptEntry } from "./session-transcript.ts";
 
 /** What every kind of entry is made from. */
@@ -34,6 +35,8 @@ export interface SessionTranscriptEntryBasis {
   getPersonName: (source: Source) => string;
   /** Short label of a source, “A-01”. */
   getSourceLabel: (id: Id) => string;
+  /** The recordings of which a part was taken out of the episodes by hand. */
+  partlyCutSourceIds: ReadonlySet<Id>;
 }
 
 /** An entry before sorting, with the time of day that decides at the same position in the video (issue #153). */
@@ -90,7 +93,7 @@ export function createSegmentDrafts(
 
 /** Where audio and video recordings begin, and the photos. */
 export function createSourceDrafts(basis: SessionTranscriptEntryBasis): SessionTranscriptEntryDraft[] {
-  const { timelineInput, resolvedTimeline, plan, getPersonName, getSourceLabel } = basis;
+  const { timelineInput, resolvedTimeline, plan, getPersonName, getSourceLabel, partlyCutSourceIds } = basis;
   const { drafts, push } = createDraftList();
   for (const source of timelineInput.sources) {
     const placement = resolvedTimeline.placements.get(source.id);
@@ -102,7 +105,9 @@ export function createSourceDrafts(basis: SessionTranscriptEntryBasis): SessionT
     )
       continue;
     const { startPlainDateTimeMs } = placement;
-    const montageMs = plan.toMontageMs(startPlainDateTimeMs, isPhoto ? source.id : undefined);
+    const montageMs = isPhoto
+      ? plan.toMontageMs(startPlainDateTimeMs, source.id)
+      : getClampedMontageMs(plan, startPlainDateTimeMs);
     if (montageMs === null) continue;
     const fileAndPerson = formatFileAndPerson(source, getPersonName);
     const timeBasisText = `Zeit: ${placement.basis.detail}`;
@@ -129,12 +134,16 @@ export function createSourceDrafts(basis: SessionTranscriptEntryBasis): SessionT
       continue;
     }
     const continuationText = source.continuesSourceId ? `, setzt ${getSourceLabel(source.continuesSourceId)} fort` : "";
+    const montageOmission = findMontageOmission(plan, placement);
+    const montageOmissionText =
+      montageOmission && formatMontageOmission(montageOmission, partlyCutSourceIds.has(source.id));
     push(
       {
         ...shared,
         kind: "start",
         head: `${source.sourceKind === "video" ? "Video" : "Ton"} ${source.label} beginnt`,
-        body: `${fileAndPerson}${continuationText}. ${timeBasisText}`,
+        body: `${fileAndPerson}${continuationText}. ${timeBasisText}${montageOmissionText ? `. ${montageOmissionText}` : ""}`,
+        ...(montageOmissionText ? { montageOmissionText } : {}),
       },
       startPlainDateTimeMs,
     );
@@ -206,7 +215,7 @@ export function createSyncSignalDrafts(basis: SessionTranscriptEntryBasis): Sess
     const clapPlacement = resolvedTimeline.placements.get(anchor.a.sourceId);
     if (!clapPlacement) continue;
     const clapPlainDateTimeMs = clapPlacement.startPlainDateTimeMs + anchor.a.atMediaMs;
-    const montageMs = plan.toMontageMs(clapPlainDateTimeMs);
+    const montageMs = getClampedMontageMs(plan, clapPlainDateTimeMs);
     if (montageMs === null) continue;
     push(
       {
@@ -240,7 +249,7 @@ export function createTranscriptLineDrafts(
     const transcriptLinePlacement = resolvedTimeline.placements.get(line.sourceId);
     if (!transcriptLinePlacement) continue;
     const transcriptLinePlainDateTimeMs = transcriptLinePlacement.startPlainDateTimeMs + line.atMediaMs;
-    const montageMs = plan.toMontageMs(transcriptLinePlainDateTimeMs);
+    const montageMs = getClampedMontageMs(plan, transcriptLinePlainDateTimeMs);
     if (montageMs === null) continue;
     const speaker = line.speaker ? `${line.speaker}: ` : "";
     push(
