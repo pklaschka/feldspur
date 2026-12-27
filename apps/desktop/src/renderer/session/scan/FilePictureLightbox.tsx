@@ -1,6 +1,6 @@
 /**
- * The picture of a file shown large (“Groß ansehen”), the same in the rooms “Zeitachse” and “Material”: a photo, an
- * image scan or a PDF scan, with the further pictures of the same diary page or photo stack to page through.
+ * The picture of a file shown large (“Groß ansehen”), the same in the rooms “Zeitachse”, “Transkription” and
+ * “Material”: a photo, an image scan or a PDF scan, with the further pictures of the same diary page or photo stack to page through.
  */
 import { Trans } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";

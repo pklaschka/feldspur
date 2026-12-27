@@ -41,8 +41,12 @@ export function createVideoElementPlayback(): VideoElementPlayback {
   };
   const seek = (positionMediaMs: number) => {
     if (!attachedElement) return;
-    const durationSeconds = Number.isFinite(attachedElement.duration) ? attachedElement.duration : 0;
-    attachedElement.currentTime = Math.min(durationSeconds, Math.max(0, positionMediaMs / SECOND_DURATION_MS));
+    const { duration: durationSeconds } = attachedElement;
+    const positionSeconds = Math.max(0, positionMediaMs / SECOND_DURATION_MS);
+    // A file that reports no length (a stream without an end) has no end to keep to; the browser goes as far as it can.
+    attachedElement.currentTime = Number.isFinite(durationSeconds)
+      ? Math.min(durationSeconds, positionSeconds)
+      : positionSeconds;
     report();
   };
   return {

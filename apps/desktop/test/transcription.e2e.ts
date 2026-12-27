@@ -321,6 +321,51 @@ try {
   });
 
   await step(
+    "The mark above the strip of the large video goes where it stands, and leaves Esc to the video",
+    async () => {
+      const lightbox = page.locator("dialog[open]");
+      const strip = lightbox.getByRole("slider");
+      const mark = lightbox.locator("[popover][data-side='above']");
+      const waitForMark = (isOpen: boolean) =>
+        page.waitForFunction(
+          (expected) =>
+            document.querySelector("dialog[open] [popover][data-side='above']")!.matches(":popover-open") === expected,
+          isOpen,
+        );
+      // Given: the pointer on the strip, at 7/10 of its width
+      await playback.getByRole("button", { name: "Groß ansehen" }).click();
+      await lightbox.waitFor();
+      const stripBox = (await strip.boundingBox())!;
+      const pointerX = stripBox.x + 0.7 * stripBox.width;
+      const pointerY = stripBox.y + stripBox.height / 2;
+      await page.mouse.move(pointerX, pointerY);
+      await waitForMark(true);
+      const markBox = (await mark.boundingBox())!;
+      if (markBox.y + markBox.height > stripBox.y)
+        throw new Error(`The mark covers the strip: ${JSON.stringify(markBox)}`);
+      // When: the pointer leaves the strip, then the mark fades out in its place
+      await page.mouse.move(pointerX, stripBox.y - 200);
+      await waitForMark(false);
+      const fadingMarkBox = await mark.boundingBox();
+      if (fadingMarkBox && Math.abs(fadingMarkBox.x - markBox.x) > 1)
+        throw new Error(`The mark jumped from ${markBox.x} to ${fadingMarkBox.x} px`);
+      // When: Esc while the mark is shown, for the pointer and for the keyboard, then one press closes the video
+      await page.mouse.move(pointerX, pointerY);
+      await waitForMark(true);
+      await page.keyboard.press("Escape");
+      await lightbox.waitFor({ state: "hidden" });
+      await page.mouse.move(0, 0);
+      await playback.getByRole("button", { name: "Groß ansehen" }).press("Enter");
+      await lightbox.waitFor();
+      await page.keyboard.press("Tab");
+      await strip.focus();
+      await waitForMark(true);
+      await page.keyboard.press("Escape");
+      await lightbox.waitFor({ state: "hidden" });
+    },
+  );
+
+  await step(
     "Pressing and dragging in the waveform moves the picture, also on the strip with the whole file",
     async () => {
       const readPositionSeconds = () => page.evaluate(() => document.querySelector("video")!.currentTime);

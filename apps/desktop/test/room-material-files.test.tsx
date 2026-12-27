@@ -200,6 +200,11 @@ describe("the menu of a file", () => {
     await act(async () => void lightbox.querySelector("video")!.dispatchEvent(new Event("loadedmetadata")));
     // Then
     expect(lightbox.textContent).toMatch(/Stelle 0:00 von \d+:\d\d/);
+
+    // When: “+ 5 s”
+    await click([...lightbox.querySelectorAll("button")].find((button) => button.textContent.includes("+ 5 s")));
+    // Then: it goes on instead of back to the start
+    expect(lightbox.querySelector("video")!.currentTime).toBe(5);
     vi.restoreAllMocks();
   });
 

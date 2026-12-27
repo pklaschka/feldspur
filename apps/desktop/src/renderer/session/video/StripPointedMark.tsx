@@ -32,26 +32,31 @@ const KEYBOARD_STROKE_REACH_MS = toMilliseconds({ seconds: 1 }) / 2;
  * The mark above the strip at the point the pointer is over: the time of day there and the point in the file
  * (“10:41:34 Uhr · Stelle 4:26”; without a place on the time axis the point alone), and on the stroke of a transcript
  * line below it how the line begins (“IV: Und wie lange …”). It is the app's `Tooltip`, shown at once and moving with
- * the pointer. Only for the eye: the slider's value says the same to a screen reader.
+ * the pointer. While it fades out it keeps its place and its words. Only for the eye: the slider's value says the same
+ * to a screen reader.
+ *
+ * @param props.pointedPoint The point it names, or named last; `null` as long as none has been pointed at.
  */
 export function StripPointedMark(props: {
   pointedPoint: PointedPoint | null;
+  /** Whether the point is pointed at now: the mark is shown, else it goes. */
+  isPointing: boolean;
   startPlainDateTimeMs: number | null;
   recordingDurationMs: number;
   transcriptLines: readonly StripTranscriptLine[];
 }) {
-  const { pointedPoint, recordingDurationMs } = props;
+  const { pointedPoint, isPointing, recordingDurationMs } = props;
   const tooltipId = useId();
   const anchor = useRef<HTMLElement>(null);
   const tooltip = useRef<HTMLSpanElement>(null);
-  const isPointing = pointedPoint !== null;
   // Syncs the tooltip, a popover of the browser, with whether a point is pointed at: open at its anchor, or closed.
   useEffect(() => {
     const tooltipElement = tooltip.current;
     if (isPointing && anchor.current) showTooltipAt(tooltipElement, anchor.current);
     else if (tooltipElement?.matches(":popover-open")) tooltipElement.hidePopover();
   }, [isPointing]);
-  const pointedFraction = isPointing && recordingDurationMs > 0 ? pointedPoint.mediaMs / recordingDurationMs : 0;
+  const pointedFraction =
+    pointedPoint !== null && recordingDurationMs > 0 ? pointedPoint.mediaMs / recordingDurationMs : 0;
   return (
     <>
       <i
@@ -60,8 +65,8 @@ export function StripPointedMark(props: {
         style={toCSSVars({ "pointed-fraction": formatPercent(pointedFraction) })}
         aria-hidden="true"
       />
-      <Tooltip ref={tooltip} id={tooltipId} side="above">
-        {isPointing && <PointedPointText {...props} pointedPoint={pointedPoint} />}
+      <Tooltip ref={tooltip} id={tooltipId} side="above" leavesEscapeToDialog>
+        {pointedPoint !== null && <PointedPointText {...props} pointedPoint={pointedPoint} />}
       </Tooltip>
     </>
   );
@@ -69,28 +74,39 @@ export function StripPointedMark(props: {
 
 /**
  * Which point of the strip is pointed at: the one under the pointer while it is over the strip, and for the keyboard
- * the one the playback stands at while the strip has the focus.
+ * the one the playback stands at while the strip has the focus or is moved by its keys.
  *
- * @returns The point, `followPointer` for the strip's pointer moves, and the further handlers to spread on the strip.
+ * @returns The point (the last one, once `isPointing` is over), `followPointer` for the strip's pointer moves,
+ *   `pointAtPlayhead` for its keys, and the further handlers to spread on the strip.
  */
 export function usePointedPoint(playback: LargeVideoPlayback, recordingDurationMs: number) {
   const [pointerPoint, setPointerPoint] = useState<PointedPoint | null>(null);
-  const [isFocusedByKeyboard, setIsFocusedByKeyboard] = useState(false);
+  const [isPointingAtPlayhead, setIsPointingAtPlayhead] = useState(false);
+  const [isPointing, setIsPointing] = useState(false);
   const positionSeconds = useLargeVideoPositionSeconds(playback);
   const playheadPoint: PointedPoint = {
     mediaMs: positionSeconds * SECOND_DURATION_MS,
     strokeReachMs: KEYBOARD_STROKE_REACH_MS,
   };
-  const endPointing = () => {
-    setPointerPoint(null);
-    setIsFocusedByKeyboard(false);
+  const pointAtPlayhead = () => {
+    setIsPointingAtPlayhead(true);
+    setIsPointing(true);
+  };
+  // With the keyboard on the strip the mark stands at the playhead, otherwise it goes.
+  const pointByFocus = (event: FocusEvent<HTMLDivElement> | PointerEvent<HTMLDivElement>) => {
+    if (event.currentTarget.matches(":focus-visible")) pointAtPlayhead();
+    else setIsPointing(false);
   };
   return {
-    pointedPoint: pointerPoint ?? (isFocusedByKeyboard ? playheadPoint : null),
+    pointedPoint: isPointingAtPlayhead ? playheadPoint : pointerPoint,
+    isPointing,
+    pointAtPlayhead,
     followPointer: (event: PointerEvent<HTMLDivElement>) => {
       const box = event.currentTarget.getBoundingClientRect();
       if (box.width === 0) return;
       const recordingFraction = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
+      setIsPointingAtPlayhead(false);
+      setIsPointing(true);
       setPointerPoint({
         // In whole ms, as every point in a file is counted.
         mediaMs: Math.round(recordingFraction * recordingDurationMs),
@@ -99,10 +115,9 @@ export function usePointedPoint(playback: LargeVideoPlayback, recordingDurationM
     },
     /** To spread on the strip: where the pointing begins for the keyboard, and where it ends. */
     handlers: {
-      onFocus: (event: FocusEvent<HTMLDivElement>) =>
-        setIsFocusedByKeyboard(event.currentTarget.matches(":focus-visible")),
-      onPointerLeave: endPointing,
-      onBlur: endPointing,
+      onFocus: pointByFocus,
+      onPointerLeave: pointByFocus,
+      onBlur: () => setIsPointing(false),
     },
   };
 }

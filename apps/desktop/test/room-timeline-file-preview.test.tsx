@@ -467,11 +467,17 @@ describe("the picture in a file's sidebar", () => {
     expect(strip.hasAttribute("title")).toBe(false);
 
     // When: the pointer leaves the strip
+    const lastMarkText = getMarkText();
     await settleAfter(() =>
       strip.dispatchEvent(new MouseEvent("pointerout", { bubbles: true, relatedTarget: document.body })),
     );
-    // Then
-    expect(getMarkText()).toBe("");
+    // Then: while the mark fades out it keeps its words
+    expect(getMarkText()).toBe(lastMarkText);
+
+    // When: → on the strip
+    await settleAfter(() => strip.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })));
+    // Then: the mark stands at the playhead
+    expect(getMarkText()).toBe(getPointText(1000));
   });
 
   it("keeps “Tempo” and “Ton hören von” below a video shown large, resting, and says where they are set", async () => {

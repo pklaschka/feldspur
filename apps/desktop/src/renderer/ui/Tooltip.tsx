@@ -21,6 +21,11 @@ export function Tooltip({
   describes?: boolean;
   /** Above its anchor instead of below, where what lies below must stay in sight (the mark over a strip). */
   side?: "above";
+  /**
+   * Esc passes it by and goes to the dialog below at once: for a tooltip a script opens in a dialog (the mark over a
+   * strip). The browser would otherwise spend the first Esc on it. Whoever opens it closes it as well.
+   */
+  leavesEscapeToDialog?: boolean;
   /** Left out where a script fills the tooltip (`SharedTooltip`). */
   children?: ReactNode;
   ref?: Ref<HTMLSpanElement>;
@@ -29,7 +34,7 @@ export function Tooltip({
     <span
       ref={ref}
       id={props.id}
-      popover="hint"
+      popover={props.leavesEscapeToDialog ? "manual" : "hint"}
       role={props.describes ? "tooltip" : undefined}
       aria-hidden={props.describes ? undefined : true}
       data-side={props.side}

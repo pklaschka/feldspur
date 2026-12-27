@@ -91,6 +91,7 @@ export function RecordingStrip(props: RecordingStripProps) {
     if (targetMediaMs === null) return;
     event.preventDefault();
     playback.seek(targetMediaMs);
+    pointing.pointAtPlayhead();
   };
   const valueText = useStripValueText(positionSeconds, startPlainDateTimeMs, recordingDurationMs);
   return (
@@ -125,6 +126,7 @@ export function RecordingStrip(props: RecordingStripProps) {
       </div>
       <StripPointedMark
         pointedPoint={pointing.pointedPoint}
+        isPointing={pointing.isPointing}
         startPlainDateTimeMs={startPlainDateTimeMs}
         recordingDurationMs={recordingDurationMs}
         transcriptLines={transcriptLines}

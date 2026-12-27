@@ -5,19 +5,32 @@ import { CommandIconButton, IconButton } from "./Button.tsx";
 import { cx } from "./cx.ts";
 import styles from "./EnlargeButton.module.css";
 
-/** Properties of `EnlargeButton`. */
-export interface EnlargeButtonProps {
-  /** Shows the picture or video large, in a `Lightbox`. Not needed with `command`, which does it. */
-  onClick?: () => void;
-  /**
-   * The room's command that shows it large, where it has a key (F): the button runs it, takes its name and names the
-   * key in its tooltip. The caller attaches what it does (`useCommand`).
-   */
-  command?: Command;
+/** Properties of `EnlargeButton`: how it looks, and one of two ways to say what it does. */
+export type EnlargeButtonProps = EnlargeButtonPlace & (EnlargeButtonWithCommand | EnlargeButtonWithHandler);
+
+/** Where the button stands. */
+interface EnlargeButtonPlace {
   /** For a place that keeps the focus where it is while the button is pressed. */
   onMouseDown?: MouseEventHandler<HTMLButtonElement>;
   /** Another corner, or a button that always shows, where a place needs it. */
   className?: string;
+}
+
+/** The button of a place where showing large has a key (F). */
+interface EnlargeButtonWithCommand {
+  /**
+   * The room's command that shows it large: the button runs it, takes its name and names the key in its tooltip. The
+   * caller attaches what it does (`useCommand`).
+   */
+  command: Command;
+  onClick?: undefined;
+}
+
+/** The button of a place where showing large has no key. */
+interface EnlargeButtonWithHandler {
+  command?: undefined;
+  /** Shows the picture or video large, in a `Lightbox`. */
+  onClick: () => void;
 }
 
 /**
