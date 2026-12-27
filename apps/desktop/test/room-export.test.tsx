@@ -341,9 +341,9 @@ describe("“Seitdem geändert”", () => {
   it.each`
     sessionPart             | addedRowCount | changedRowCount | removedRowCount | text
     ${"timeEvidence"}       | ${2}          | ${1}            | ${0}            | ${"Zeitbelege (2 neu, 1 geändert)"}
-    ${"diaryEntries"}       | ${0}          | ${3}            | ${1}            | ${"Tagebucheinträge (3 geändert, 1 entfernt)"}
+    ${"diaryEntries"}       | ${0}          | ${3}            | ${1}            | ${"Tagebucheinträge (3 geändert, 1 gelöscht)"}
     ${"researchersInField"} | ${1}          | ${0}            | ${0}            | ${"Forschende im Feld (1 neu)"}
-    ${"files"}              | ${0}          | ${2}            | ${0}            | ${"Dateien (2 geändert)"}
+    ${"files"}              | ${0}          | ${2}            | ${1}            | ${"Dateien (2 geändert, 1 entfernt)"}
     ${"sessionDetails"}     | ${0}          | ${1}            | ${0}            | ${"Einsatzdaten (geändert)"}
     ${"episodes"}           | ${3}          | ${0}            | ${0}            | ${"Episoden (von Hand angepasst)"}
   `("says of $sessionPart what came of the changes, never the name of a step: $text", ({ text, ...partChange }) => {

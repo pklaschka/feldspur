@@ -16,7 +16,7 @@ import {
 } from "../../../ui/index.ts";
 import { transcription, transcriptionSettings } from "../store.ts";
 import { isRecordingOrder, RECORDING_ORDERS, type RecordingOrder } from "../transcriptionSettings.ts";
-import { getKeys } from "../tableKeys.ts";
+import { getTableKeys } from "../tableKeys.ts";
 import {
   countRecordingsWithoutTranscriptLines,
   filterRecordingListItems,
@@ -132,7 +132,7 @@ function RecordingOrderChoice(props: { recordingOrder: RecordingOrder }) {
             transcriptionSettings.send({ type: "setRecordingOrder", recordingOrder: chosenRecordingOrder });
         }}
       >
-        {getKeys(RECORDING_ORDERS).map((offeredRecordingOrder) => (
+        {getTableKeys(RECORDING_ORDERS).map((offeredRecordingOrder) => (
           <option key={offeredRecordingOrder} value={offeredRecordingOrder}>
             {t(RECORDING_ORDER_TEXT[offeredRecordingOrder])}
           </option>

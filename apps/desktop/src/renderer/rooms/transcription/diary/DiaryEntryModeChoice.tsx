@@ -7,7 +7,7 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import type { DiaryEntryMode } from "../../../../shared/api.ts";
 import { Segmented } from "../../../ui/index.ts";
-import { getKeys } from "../tableKeys.ts";
+import { getTableKeys } from "../tableKeys.ts";
 import styles from "./DiaryEntryModeChoice.module.css";
 
 /** What the choice shows for one form. */
@@ -105,7 +105,7 @@ export function DiaryEntryModeChoice(props: {
         size="sm"
         value={props.diaryEntryMode}
         onChange={props.onChoose}
-        choices={getKeys(DIARY_ENTRY_MODE_TEXTS).map((diaryEntryMode) => ({
+        choices={getTableKeys(DIARY_ENTRY_MODE_TEXTS).map((diaryEntryMode) => ({
           value: diaryEntryMode,
           label: t(DIARY_ENTRY_MODE_TEXTS[diaryEntryMode].label),
         }))}

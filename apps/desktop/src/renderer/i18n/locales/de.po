@@ -673,7 +673,7 @@ msgid "{fileItemName}, Widerspruch zwischen Zeitbelegen"
 msgstr "{fileItemName}, Widerspruch zwischen Zeitbelegen"
 
 #. Heading of a file's picture or video shown large: its short label like V-02 and its file name
-#: apps/desktop/src/renderer/session/LargeFileTitle.tsx
+#: apps/desktop/src/renderer/session/LightboxFileTitle.tsx
 msgid "{fileLabel} · {fileName}"
 msgstr "{fileLabel} · {fileName}"
 
@@ -1176,6 +1176,11 @@ msgstr "{removedLineCount, plural, one {# Zeile gelöscht} other {# Zeilen gelö
 #: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
 msgid "{removedRowCount} entfernt"
 msgstr "{removedRowCount} entfernt"
+
+#. Room “Ausgabe”, “Seitdem geändert”: how many things of a part of the session, inside brackets after its name like “Zeitbelege” or “Notizen”
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
+msgid "{removedRowCount} gelöscht"
+msgstr "{removedRowCount} gelöscht"
 
 #. Screen reader: {removedTag} is the tag just removed
 #: apps/desktop/src/renderer/ui/TagInput.tsx

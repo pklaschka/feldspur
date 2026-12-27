@@ -2,7 +2,7 @@ import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { getTooltipProps, Tooltip } from "../../../ui/index.ts";
-import { getKeys } from "../tableKeys.ts";
+import { getTableKeys } from "../tableKeys.ts";
 
 /**
  * The tooltips of the controls every transcript line carries, each with its text and whether it says more than its
@@ -49,7 +49,7 @@ type TranscriptLineTooltipName = keyof typeof TRANSCRIPT_LINE_TOOLTIPS;
  */
 export function TranscriptLineTooltips(props: { tooltipIdPrefix: string }) {
   const { t } = useLingui();
-  return getKeys(TRANSCRIPT_LINE_TOOLTIPS).map((tooltipName) => (
+  return getTableKeys(TRANSCRIPT_LINE_TOOLTIPS).map((tooltipName) => (
     <Tooltip
       key={tooltipName}
       id={getTranscriptLineTooltipId(props.tooltipIdPrefix, tooltipName)}

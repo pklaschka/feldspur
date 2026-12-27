@@ -14,7 +14,7 @@ export {
   toHourMinutePlainTimeString,
   type AxisRange,
 } from "./axisRange.ts";
-export { LargeFileTitle } from "./LargeFileTitle.tsx";
+export { LightboxFileTitle } from "./LightboxFileTitle.tsx";
 export { Minimap } from "./Minimap.tsx";
 export type { MinimapSeekDirection } from "./SeekableMinimapLine.tsx";
 export { formatMoment } from "./moment.ts";

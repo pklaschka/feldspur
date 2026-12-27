@@ -9,7 +9,8 @@ für `mock.html?s=…`. Weicht die App künftig an einer weiteren Stelle bewusst
 
 **Große Ansicht für Bilder und Videos (382):** Dafür gibt es keinen Bildschirm in der Attrappe. Es gilt die große Ansicht
 der Zeitachse („Groß ansehen“): eingepasst ins Fenster, vergrößern mit der Lupe (Taste L), ‹ und › durch alle Bilder einer
-Seite, eines Stapels oder eines PDF. Im Raum „Material“ steht sie im Menü der Datei.
+Seite, eines Stapels oder eines PDF. Im Raum „Material“ steht sie im Menü jedes Fotos und jedes Scans, bei Videos nicht;
+ein Video zeigen die Zeitachse und die Transkription groß.
 
 ## Start und Übersicht
 
@@ -509,13 +510,17 @@ Diese Punkte folgen dem Entwurf bis auf das Genannte.
 - **81 · Hinweis der Auswahlleiste.** Er steht rechts in derselben Zeile, nicht in einer zweiten. Eine zweite Zeile verschöbe die Liste.
 - **83 · Geräte beim Ziehen.** Jedes Gerät ohne gezogene Datei klappt ein, auch ein kleines, damit beim Überfahren nichts springt.
 - **36, 75 · Hinweise.** Sie tragen ein Warnzeichen, damit der Ton nicht nur an der Farbe hängt.
+- **195 · Reihenfolge der Aufnahmen.** Der Entwurf sortiert nach Kürzel und bietet keine Wahl. Die App hat über der Liste die Wahl „Reihenfolge“ mit „nach Zeit“ (Vorgabe) und „nach Kürzel“.
 - **332 · Größen.** Dateigrößen stehen als „kB“ mit kleinem k, das ist die richtige Einheit.
 - **333 · „Seitdem geändert“ bei Uhren über Anker.** Die App nennt, wie viele Anker neu oder gelöscht sind, nicht den Versatz vorher und nachher.
+- **338, 357 · Knopf zum Schließen auf den Karten der Ausgabe.** Der Entwurf zeichnet auf der Fehlerkarte keinen. In der App ist „Abbrechen“ der letzte Knopf der Fehler- und der Haltekarte. Auf der Karte „Ausgabe abgebrochen.“ heißt er „Schließen“.
+- **354 · Satz unter „Der Ordner steht.“** Statt „Der Ordner erklärt sich selbst. Du kannst ihn so weitergeben.“ steht dort „Den Ordner kannst du so weitergeben – er ist selbsterklärend. Für eine andere Ausgabe ändere links die Auswahl.“
 
 ## Offen für die Politur (Stufe 9)
 
 Diese Stellen dürfen sich in Stufe 9 noch ändern, frei vom Entwurf.
 
+- **197 · Lücke in gekürzten Namen.** Entwurf: „PXL_…2412“, ohne Lücke. App: Hinter „…“ bleibt bis zu eine Zeichenbreite leer („PX… 2412“), das sieht wie ein Leerzeichen im Namen aus. Kurze Namen wie „ZOOM0002“ gewinnen durch die Kürzung nichts.
 - **1 · „Beispielprojekt öffnen“ fehlt auf dem Start.** Entwurf: Start bietet „Beispielprojekt öffnen“ an. App: Fehlt. Grund: Ein Beispielprojekt gibt es noch nicht (Issue #279).
 - **3 · Start und Verlauf nennen den Scan.** Entwurf: nicht gezeichnet. App: „Transkription von T-02“: genannt wird der Scan, nicht der Eintrag.
 - **8 · „Beispielprojekt öffnen“ fehlt auf leerem Start.** Entwurf: Leerer Start bietet „Beispielprojekt öffnen“ an. App: Fehlt. Grund: Ein Beispielprojekt gibt es noch nicht (Issue #279).

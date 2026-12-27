@@ -90,15 +90,15 @@ export type KeyPlatform = keyof typeof KEY_JOINER;
 
 const MODIFIERS = new Set(["Mod", "Shift", "Alt"]);
 /** Named keys that are directly reachable at the same place on every layout. */
-const NAMED_KEYS =
+const NAMED_KEY_PATTERN =
   /^(Enter|Escape|Space|Tab|Backspace|Delete|Home|End|PageUp|PageDown|Arrow(Up|Down|Left|Right)|F([1-9]|1[0-2]))$/;
 /**
  * Signs that may be given as a character, without a modifier: every layout types them, on the main keys or with Shift,
  * and the number pad types `+` and `-` too. As positions they would sit on whatever the layout has there (`´` and `ß`
  * on a German keyboard; `?` is Shift and `ß` there, Shift and `/` on a US one).
  */
-const SIGN_CHARACTER = /^[+=?-]$/;
-const PHYSICAL_KEY = /^\[(Key[A-Z]|Digit[0-9]|Comma|Period|Semicolon|Quote|Slash|Minus|Equal|Backquote)\]$/;
+const SIGN_CHARACTER_PATTERN = /^[+=?-]$/;
+const PHYSICAL_KEY_PATTERN = /^\[(Key[A-Z]|Digit[0-9]|Comma|Period|Semicolon|Quote|Slash|Minus|Equal|Backquote)\]$/;
 
 /**
  * Checks a key against the rules for keyboard layouts and returns the reason if it does not work. As characters only
@@ -113,7 +113,7 @@ export function findKeyProblem(binding: string): string | null {
   const unknown = parts.find((part) => !MODIFIERS.has(part));
   if (unknown) return `“${unknown}” is not an allowed modifier key (Mod, Shift, Alt)`;
   if (new Set(parts).size !== parts.length) return "a modifier key appears twice";
-  if (/^[A-Z]$/.test(key) || NAMED_KEYS.test(key) || PHYSICAL_KEY.test(key)) {
+  if (/^[A-Z]$/.test(key) || NAMED_KEY_PATTERN.test(key) || PHYSICAL_KEY_PATTERN.test(key)) {
     const bare = parts.every((part) => part === "Shift");
     if (bare && /^[A-Z]$/.test(key)) return "a letter without Mod or Alt would trigger while typing";
     return null;
@@ -147,7 +147,7 @@ export function defineCommands<const T extends Record<string, CommandInput>>(
 
 /** Whether a character is one of the signs `+`, `-`, `=` and `?`, which commands take as a character. */
 export function isSignCharacter(character: string): boolean {
-  return SIGN_CHARACTER.test(character);
+  return SIGN_CHARACTER_PATTERN.test(character);
 }
 
 /** The keys of a command on one system that button, menu and key sheet name, the one shown on a button first. */

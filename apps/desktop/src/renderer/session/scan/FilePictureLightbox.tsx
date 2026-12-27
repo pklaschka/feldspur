@@ -5,7 +5,7 @@
 import { useState, type KeyboardEvent } from "react";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { hasModifierKey, Lightbox } from "../../ui/index.ts";
-import { LargeFileTitle } from "../LargeFileTitle.tsx";
+import { LightboxFileTitle } from "../LightboxFileTitle.tsx";
 import { getLargePictures, LARGE_PICTURE_STEPS, type LargePictureStep } from "./largePictures.ts";
 import { LargeScanPage } from "./LargeScanPage.tsx";
 import { PicturePager } from "./PicturePager.tsx";
@@ -54,7 +54,7 @@ export function FilePictureLightbox(props: FilePictureLightboxProps) {
       }}
       isMagnifiable
       rotationDegrees={shownPicture?.scanPage.rotationDegrees}
-      title={shownPicture && <LargeFileTitle source={shownPicture.source} />}
+      title={shownPicture && <LightboxFileTitle source={shownPicture.source} />}
       controls={
         largePictures.length > 1 && (
           <PicturePager

@@ -33,11 +33,11 @@ export const OWN_ARROW_KEYS_PROPS = { "data-own-arrow-keys": true } as const;
 
 const OWN_ARROW_KEYS_SELECTOR = "[data-own-arrow-keys]";
 /** An arrow key alone or with Shift; with Mod or Alt it is no key a control moves by. */
-const BARE_ARROW_KEY = /^(Shift\+)?Arrow/;
+const BARE_ARROW_KEY_PATTERN = /^(Shift\+)?Arrow/;
 /** A digit key by its position, alone or with Shift. */
-const DIGIT_KEY = /^(Shift\+)?\[Digit[0-9]\]$/;
+const DIGIT_KEY_PATTERN = /^(Shift\+)?\[Digit[0-9]\]$/;
 /** A digit as a key types it. */
-const DIGIT_CHARACTER = /^[0-9]$/;
+const DIGIT_CHARACTER_PATTERN = /^[0-9]$/;
 /** Where the focus lies when nothing of the page has it: `<main>` takes it when a page opens or is clicked. */
 const PAGE_SELECTOR = "html, body, main";
 
@@ -144,7 +144,7 @@ function isKeyHeldByOverlay(): boolean {
 function isKeyHeldByFocus(key: string): boolean {
   const focusedElement = document.activeElement;
   if (key === "Enter") return focusedElement !== null && !focusedElement.matches(PAGE_SELECTOR);
-  return BARE_ARROW_KEY.test(key) && focusedElement?.closest(OWN_ARROW_KEYS_SELECTOR) != null;
+  return BARE_ARROW_KEY_PATTERN.test(key) && focusedElement?.closest(OWN_ARROW_KEYS_SELECTOR) != null;
 }
 
 /**
@@ -155,9 +155,9 @@ function isKeyHeldByFocus(key: string): boolean {
  * digit.
  */
 function isDigitKeyOverriddenByTypedCharacter(key: string, typedCharacter: string): boolean {
-  if (!DIGIT_KEY.test(key)) return false;
+  if (!DIGIT_KEY_PATTERN.test(key)) return false;
   const isWithShift = key.startsWith("Shift+");
-  return isWithShift ? !DIGIT_CHARACTER.test(typedCharacter) : isSignCharacter(typedCharacter);
+  return isWithShift ? !DIGIT_CHARACTER_PATTERN.test(typedCharacter) : isSignCharacter(typedCharacter);
 }
 
 /**

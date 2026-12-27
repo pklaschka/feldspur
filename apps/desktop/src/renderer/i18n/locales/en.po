@@ -674,7 +674,7 @@ msgid "{fileItemName}, Widerspruch zwischen Zeitbelegen"
 msgstr "{fileItemName}, conflict between pieces of time evidence"
 
 #. Heading of a file's picture or video shown large: its short label like V-02 and its file name
-#: apps/desktop/src/renderer/session/LargeFileTitle.tsx
+#: apps/desktop/src/renderer/session/LightboxFileTitle.tsx
 msgid "{fileLabel} · {fileName}"
 msgstr "{fileLabel} · {fileName}"
 
@@ -1177,6 +1177,11 @@ msgstr "{removedLineCount, plural, one {# line deleted} other {# lines deleted}}
 #: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
 msgid "{removedRowCount} entfernt"
 msgstr "{removedRowCount} removed"
+
+#. Room “Ausgabe”, “Seitdem geändert”: how many things of a part of the session, inside brackets after its name like “Zeitbelege” or “Notizen”
+#: apps/desktop/src/renderer/rooms/export/sessionChangeText.ts
+msgid "{removedRowCount} gelöscht"
+msgstr "{removedRowCount} deleted"
 
 #. Screen reader: {removedTag} is the tag just removed
 #: apps/desktop/src/renderer/ui/TagInput.tsx
@@ -7253,7 +7258,7 @@ msgstr "Cut by episodes, leave out the gaps"
 #. Choice of the order of the recordings in the list of the room “Transkription”, after the label “Reihenfolge”: by the short label of each recording, like A-01, V-02
 #: apps/desktop/src/renderer/rooms/transcription/list/RecordingSection.tsx
 msgid "nach Kürzel"
-msgstr "by label"
+msgstr "by short label"
 
 #. Button beside the tiles of a stack of photos: the photo shown becomes the one on top, which stands for the stack
 #: apps/desktop/src/renderer/rooms/transcription/photo/PhotoStackActions.tsx

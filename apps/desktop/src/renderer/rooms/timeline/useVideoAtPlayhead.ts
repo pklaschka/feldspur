@@ -46,8 +46,10 @@ function followPlayhead(video: HTMLVideoElement, range: RecordingRange | null, i
       range !== null &&
       positionPlainDateTimeMs >= range.startPlainDateTimeMs &&
       positionPlainDateTimeMs < range.endPlainDateTimeMs;
-    const targetSeconds = isInside ? (positionPlainDateTimeMs - range.startPlainDateTimeMs) / SECOND_DURATION_MS : 0;
-    keepSilentVideoInStep(video, { targetSeconds, isPlaying: isInside && isPlaying });
+    const positionMediaSeconds = isInside
+      ? (positionPlainDateTimeMs - range.startPlainDateTimeMs) / SECOND_DURATION_MS
+      : 0;
+    keepSilentVideoInStep(video, { positionMediaSeconds, isPlaying: isInside && isPlaying });
   };
   follow(playback.get().positionPlainDateTimeMs);
   const stopFollowing = onPosition(follow);

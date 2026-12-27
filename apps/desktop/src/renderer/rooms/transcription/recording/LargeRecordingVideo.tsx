@@ -3,7 +3,7 @@ import { Trans } from "@lingui/react/macro";
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import type { SourceView } from "../../../../shared/api.ts";
 import { useMediaAddress } from "../../../platform/index.ts";
-import { isPlaybackSpaceKeyDown, keepSilentVideoInStep, LargeFileTitle } from "../../../session/index.ts";
+import { isPlaybackSpaceKeyDown, keepSilentVideoInStep, LightboxFileTitle } from "../../../session/index.ts";
 import { Button, Lightbox } from "../../../ui/index.ts";
 import type { RecordingPlayer } from "./recordingPlayer.ts";
 import { useRecordingPlayerValue } from "./useRecordingPlayerValue.ts";
@@ -40,7 +40,7 @@ export function LargeRecordingVideo({ open, onClose, source, player }: LargeReco
       // Only while it is open: closed, the heading is still in the page, and its button would follow the player unseen.
       controls={open ? <LargeVideoPlaybackButton player={player} /> : undefined}
       onKeyDown={togglePlaybackOnSpaceKeyDown}
-      title={<LargeFileTitle source={source} />}
+      title={<LightboxFileTitle source={source} />}
     >
       <VideoFollowingPlayer source={source} player={player} />
     </Lightbox>
@@ -81,7 +81,7 @@ function VideoFollowingPlayer({ source, player }: Pick<LargeRecordingVideoProps,
     const followPlayer = () => {
       const { positionMediaMs, isPlaying, playbackRate } = player.getSnapshot();
       if (element.playbackRate !== playbackRate) element.playbackRate = playbackRate;
-      keepSilentVideoInStep(element, { targetSeconds: positionMediaMs / SECOND_DURATION_MS, isPlaying });
+      keepSilentVideoInStep(element, { positionMediaSeconds: positionMediaMs / SECOND_DURATION_MS, isPlaying });
     };
     followPlayer();
     const stopFollowing = player.subscribe(followPlayer);

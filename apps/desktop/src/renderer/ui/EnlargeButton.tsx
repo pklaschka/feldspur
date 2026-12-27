@@ -1,4 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
+import type { MouseEventHandler } from "react";
 import { IconButton } from "./Button.tsx";
 import { cx } from "./cx.ts";
 import styles from "./EnlargeButton.module.css";
@@ -7,6 +8,8 @@ import styles from "./EnlargeButton.module.css";
 export interface EnlargeButtonProps {
   /** Shows the picture or video large, in a `Lightbox`. */
   onClick: () => void;
+  /** For a place that keeps the focus where it is while the button is pressed. */
+  onMouseDown?: MouseEventHandler<HTMLButtonElement>;
   /** Another corner, or a button that always shows, where a place needs it. */
   className?: string;
 }
@@ -28,6 +31,7 @@ export function EnlargeButton(props: EnlargeButtonProps) {
         message: "Groß ansehen",
       })}
       aria-haspopup="dialog"
+      onMouseDown={props.onMouseDown}
       onClick={props.onClick}
     />
   );

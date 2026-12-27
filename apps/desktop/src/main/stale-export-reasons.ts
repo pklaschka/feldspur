@@ -243,7 +243,7 @@ function getAnchorSubjects(
 /** The line for what was changed about one subject, as it came out; null: in the end nothing differs. */
 function getStaleReason({ changeSubject, netRowChanges }: SubjectChanges): StaleExportReason | null {
   if (changeSubject.subjectKind === "manualDeviceClock")
-    return getClockReason(changeSubject.deviceLabel, netRowChanges[0]);
+    return getManualDeviceClockReason(changeSubject.deviceLabel, netRowChanges[0]);
   const netRowChangeCounts = countNetRowChanges(netRowChanges);
   const { addedRowCount, changedRowCount, removedRowCount } = netRowChangeCounts;
   if (addedRowCount + changedRowCount + removedRowCount === 0) return null;
@@ -280,7 +280,10 @@ function getStaleReason({ changeSubject, netRowChanges }: SubjectChanges): Stale
  *
  * @param deviceChange The row of the device before and after; `undefined`: nothing of it differs in the end.
  */
-function getClockReason(deviceLabel: string, deviceChange: RowChange | undefined): StaleExportReason | null {
+function getManualDeviceClockReason(
+  deviceLabel: string,
+  deviceChange: RowChange | undefined,
+): StaleExportReason | null {
   const beforeOffsetMs = getManualOffsetMs(deviceChange?.before ?? null);
   const nowOffsetMs = getManualOffsetMs(deviceChange?.after ?? null);
   if (beforeOffsetMs === nowOffsetMs) return null;

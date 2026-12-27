@@ -85,7 +85,7 @@ export function useTranscriptLineDraft(
     if (transcriptLine.isUnreadImport)
       void changeTranscriptLines((platform) => platform.markTranscriptLinesRead([transcriptLine.id])).catch(() => {});
   });
-  // Stores what changed so far and leaves the line as it is: in work, and an imported one unread.
+  // Stores what changed so far and leaves the line in work; an unchanged imported one stays unread.
   const saveChangesSoFar = useEffectEvent(() => {
     const patch = findPatch();
     if (patch) storePatch(patch);

@@ -52,6 +52,12 @@ const COUNTED_SESSION_PART_NAME = {
   }),
 } as const satisfies Record<Exclude<ChangedSessionPart, keyof typeof UNCOUNTED_SESSION_PART_TEXT>, MessageDescriptor>;
 
+/**
+ * The parts of a session whose things are deleted (“Notiz löschen”). The others are taken out of the session with a file
+ * or a person and go on existing elsewhere: “entfernt”.
+ */
+const DELETABLE_SESSION_PARTS: ReadonlySet<ChangedSessionPart> = new Set(["diaryEntries", "notes", "anchors"]);
+
 /** “Transkript von V-02 (12 Zeilen neu, 1 Zeile geändert)”: what became of the lines of a recording's transcript. */
 export function formatTranscriptLinesChange(
   { sourceLabel, ...lineCounts }: StaleReasonOfKind<"transcriptLinesChanged">,
@@ -107,7 +113,7 @@ export function formatSessionPartChange(
 ): string {
   if (isUncountedSessionPart(sessionPart)) return i18n._(UNCOUNTED_SESSION_PART_TEXT[sessionPart]);
   const sessionPartName = i18n._(COUNTED_SESSION_PART_NAME[sessionPart]);
-  const rowCountText = formatRowCounts(rowCounts, i18n);
+  const rowCountText = formatRowCounts(sessionPart, rowCounts, i18n);
   return i18n._(
     msg({
       comment:
@@ -184,8 +190,9 @@ function formatAnchorCounts(
   return joinCountTexts(countTexts, i18n);
 }
 
-/** How many rows of a part of the session are new, changed and gone: “2 neu, 1 geändert, 1 entfernt”. */
+/** How many rows of a part of the session are new, changed and gone: “2 neu, 1 geändert, 1 gelöscht”. */
 function formatRowCounts(
+  sessionPart: ChangedSessionPart,
   rowCounts: Pick<StaleReasonOfKind<"sessionPartChanged">, "addedRowCount" | "changedRowCount" | "removedRowCount">,
   i18n: I18n,
 ): string {
@@ -194,7 +201,8 @@ function formatRowCounts(
   const countTexts = [
     addedRowCount > 0 && msg`${addedRowCount} neu`,
     changedRowCount > 0 && msg`${changedRowCount} geändert`,
-    removedRowCount > 0 && msg`${removedRowCount} entfernt`,
+    removedRowCount > 0 &&
+      (DELETABLE_SESSION_PARTS.has(sessionPart) ? msg`${removedRowCount} gelöscht` : msg`${removedRowCount} entfernt`),
   ];
   // lingui-reset
   return joinCountTexts(countTexts, i18n);

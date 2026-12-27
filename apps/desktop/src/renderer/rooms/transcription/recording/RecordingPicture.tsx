@@ -64,7 +64,9 @@ export function RecordingPicture({ source, player }: RecordingPictureProps) {
             <Icon name={SOURCE_KIND_ICON[source.sourceKind]} />
           </>
         )}
-        {canShowLarge && <EnlargeButton onClick={() => setIsLarge(true)} />}
+        {canShowLarge && (
+          <EnlargeButton onMouseDown={keepTranscriptLineInWorkOnPress} onClick={() => setIsLarge(true)} />
+        )}
         {isLoading && (
           <Progress
             className={styles.loading}

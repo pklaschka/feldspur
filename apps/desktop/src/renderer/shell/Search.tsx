@@ -14,7 +14,7 @@ import { msg } from "@lingui/core/macro";
 import { useDeferredValue, useId, useState, type KeyboardEvent } from "react";
 import type { ProjectInfo } from "../../shared/api.ts";
 import { getSessionViewQuery, usePlatform } from "../platform/index.ts";
-import { announce, Dialog, Icon, Kbd, Segmented } from "../ui/index.ts";
+import { announce, Dialog, hasModifierKey, Icon, Kbd, Segmented } from "../ui/index.ts";
 import { indexSession, searchSessions, toJumpTargetSearch, toPreviewSearch, type SearchWords } from "./search.ts";
 import { HitList, getListedHits, getOptionId, SearchStatus, type ListedHit } from "./SearchResults.tsx";
 import { getRoomPlace, getRoomPlaceAddress } from "./jumpTarget.ts";
@@ -326,8 +326,7 @@ function useSearchWords(): SearchWords {
  * dialog, so the keyboard is never held in it.
  */
 function isSearchScopeKey(event: KeyboardEvent) {
-  const hasModifier = event.shiftKey || event.ctrlKey || event.metaKey || event.altKey;
-  return event.key === "Tab" && !hasModifier && !event.nativeEvent.isComposing;
+  return event.key === "Tab" && !hasModifierKey(event) && !event.nativeEvent.isComposing;
 }
 
 /**

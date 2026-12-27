@@ -7,7 +7,7 @@ import {
   FilePictureLightbox,
   hasLargePicture,
   isPlaybackSpaceKeyDown,
-  LargeFileTitle,
+  LightboxFileTitle,
   ScanPagePicture,
 } from "../../session/index.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
@@ -67,7 +67,7 @@ export function FilePreview(props: { source: SourceView; sessionView: SessionVie
               onClose={() => setIsLarge(false)}
               controls={<PlaybackButton />}
               onKeyDown={togglePlaybackOnSpaceKeyDownInLightbox}
-              title={<LargeFileTitle source={source} />}
+              title={<LightboxFileTitle source={source} />}
             >
               <FileMedia source={source} fileMediaKind="video" />
             </Lightbox>

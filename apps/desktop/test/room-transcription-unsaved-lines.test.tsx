@@ -303,15 +303,19 @@ describe("room “Transkription”: typed text the project did not take", () => 
     expect(backend.updateTranscriptLine).toHaveBeenLastCalledWith("second", { text: "Und weitergetippt." });
   });
 
-  it("stores the line in work as the video is shown large and keeps it in work, with the focus back in its text", async () => {
+  it.each`
+    way                              | showLarge
+    ${"a double click on the video"} | ${() => fire(getVideo(), new MouseEvent("dblclick", { bubbles: true }))}
+    ${"“Groß ansehen”"}              | ${() => press(getEnlargeButton())}
+  `("stores the line in work as $way shows the video large, and keeps it in work", async ({ showLarge }) => {
     // Given a changed line in work
     const backend = createTranscriptLineBackend();
     await openRecording("v2", backend);
     await click(getTranscriptLineText("second"));
     await type(getEditedTextField(), "Getippt, dann das Video groß.");
     getEditedTextField().focus();
-    // When a double click shows the video large
-    await fire(document.querySelector("main video")!, new MouseEvent("dblclick", { bubbles: true }));
+    // When the video is shown large
+    await showLarge();
     const lightbox = document.querySelector<HTMLDialogElement>("dialog[open]")!;
     // happy-dom opens a dialog without moving the focus into it.
     await settleAfter(() => lightbox.querySelector("h1")!.focus());
@@ -381,6 +385,19 @@ function getRecordingLink(sourceId: string) {
 }
 function getToast() {
   return document.querySelector("[data-tone]");
+}
+function getVideo() {
+  return document.querySelector("main video")!;
+}
+function getEnlargeButton() {
+  return document.querySelector<HTMLButtonElement>('main button[aria-label="Groß ansehen"]')!;
+}
+/** Presses a button like a pointer does: the focus goes to it, unless its `mousedown` was prevented. */
+async function press(button: HTMLButtonElement) {
+  const mouseDown = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+  await fire(button, mouseDown);
+  if (!mouseDown.defaultPrevented) await settleAfter(() => button.focus());
+  await click(button);
 }
 function getButtonOfPage(name: string) {
   return [...document.querySelectorAll("button")].find((button) => button.textContent === name);

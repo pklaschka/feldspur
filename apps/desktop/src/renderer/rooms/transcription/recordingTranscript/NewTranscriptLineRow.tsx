@@ -84,7 +84,7 @@ export function NewTranscriptLineRow(props: NewTranscriptLineRowProps) {
 
 /**
  * The time the new line will get, in front of its fields. What it means stands in a tooltip while the pointer rests
- * on it, and is the description of the time for screen readers.
+ * on it; the time takes no focus, so the keyboard does not bring the tooltip up.
  */
 function NewTranscriptLineTime(props: { source: SourceView; transcriptLineTime: string }) {
   const { t } = useLingui();
