@@ -41,6 +41,12 @@ export type GalleryStep =
  */
 const NARROW_WINDOW_SIZE = { width: 1024, height: 576 } as const;
 
+/**
+ * The place of a picture under the magnifier while that is switched on, for a step that moves the pointer over it:
+ * the element whose last child is the lens, a canvas only for the eye.
+ */
+export const MAGNIFIED_AREA_SELECTOR = ':has(> canvas[aria-hidden="true"]:last-child)';
+
 /** What the main process answers in every state unless the state says otherwise. */
 const REPLIES: Partial<Platform> = {
   ...createExportStandIns(),

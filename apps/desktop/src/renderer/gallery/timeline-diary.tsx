@@ -7,7 +7,7 @@
 import type { ReactNode } from "react";
 import type { SessionView } from "../../shared/api.ts";
 import { MediaAddressProvider, PDFPagePainterProvider } from "../platform/index.ts";
-import { showAfterSteps, showApp, showInNarrowWindow } from "./acting.tsx";
+import { MAGNIFIED_AREA_SELECTOR, showAfterSteps, showApp, showInNarrowWindow } from "./acting.tsx";
 import { SESSION_ID } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
 import {
@@ -40,6 +40,9 @@ const PAGE_NUMBERING_LINK_SELECTOR = 'main button[aria-haspopup="dialog"]:not([c
 
 /** The button “Lupe” above the scan: the one toggle button with a key (the flags of the frames are toggles too). */
 const MAGNIFIER_BUTTON_SELECTOR = "main button[aria-pressed][aria-keyshortcuts]";
+
+/** Where the pointer stands on the scan page under the magnifier, as a fraction of the page's width. */
+const POINTED_PAGE_FRACTION = 0.7;
 
 /** The link “Weiteren Rahmen ziehen” on the card of the selected entry: the one toggle button in the card. */
 const EXTRA_FRAME_LINK_SELECTOR = "main article button[aria-pressed]";
@@ -86,9 +89,13 @@ export const TIMELINE_DIARY_STATES: GalleryState[] = [
     id: "timeline-diary-magnifier",
     design: "zeitachse-tagebuch-lupe",
     group: "rooms/timeline",
-    title: "Task “Tagebuch”: the magnifier switched on, resting on the selected entry's frame until the pointer comes",
+    title:
+      "Task “Tagebuch”: the magnifier switched on, the lens under the pointer (none while the pointer is not over the page)",
     render: showAfterSteps(
-      [{ click: MAGNIFIER_BUTTON_SELECTOR }],
+      [
+        { click: MAGNIFIER_BUTTON_SELECTOR },
+        { pointAt: `main ${MAGNIFIED_AREA_SELECTOR}`, inlineFraction: POINTED_PAGE_FRACTION },
+      ],
       showDiaryTask(`${SCAN_SPREAD}&diaryEntry=${DIARY_ENTRY_REACHING_EDGE.id}`),
     ),
   },

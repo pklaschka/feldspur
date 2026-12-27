@@ -6,7 +6,7 @@
 import type { ReactNode } from "react";
 import type { SessionView, SourceView } from "../../shared/api.ts";
 import { MediaAddressProvider } from "../platform/index.ts";
-import { showAfterSteps, showApp } from "./acting.tsx";
+import { MAGNIFIED_AREA_SELECTOR, showAfterSteps, showApp } from "./acting.tsx";
 import { SESSION_ID } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
 import { DIARY_VIEW, PDF_SCAN_ID } from "./timeline-diary-fixture.ts";
@@ -53,6 +53,9 @@ const VIEW_WITH_LONG_NAMES: SessionView = getViewWithChangedSource("v2", {
 /** Where the first transcript line of the video stands in its strip, as a fraction of the recording. */
 const POINTED_LINE_FRACTION = getFirstTranscriptLineFraction("v2");
 
+/** Where the pointer stands on a photo under the magnifier, as a fraction of the photo's width. */
+const POINTED_PICTURE_FRACTION = 0.62;
+
 /** “Groß ansehen” in the sidebar: the button before the dialog it opens (named without the UI's words). */
 const ENLARGE_BUTTON_SELECTOR = "main aside button:has(~ dialog)";
 
@@ -93,10 +96,15 @@ export const TIMELINE_FILE_LIGHTBOX_STATES: GalleryState[] = [
   {
     id: "timeline-file-lightbox-magnifier",
     group: "rooms/timeline",
-    title: "A photo shown large behind “Groß ansehen” with “Lupe” switched on: the lens rests in the middle",
+    title:
+      "A photo shown large behind “Groß ansehen” with “Lupe” switched on: the lens under the pointer (none while the pointer is not over the picture)",
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
-        [{ click: ENLARGE_BUTTON_SELECTOR }, { click: "dialog[open] button[aria-pressed]" }],
+        [
+          { click: ENLARGE_BUTTON_SELECTOR },
+          { click: "dialog[open] button[aria-pressed]" },
+          { pointAt: `dialog[open] ${MAGNIFIED_AREA_SELECTOR}`, inlineFraction: POINTED_PICTURE_FRACTION },
+        ],
         showApp(`${ROOM}?source=f9`, { getSession: async () => VIEW_WITH_EVIDENCE }),
       ),
     ),

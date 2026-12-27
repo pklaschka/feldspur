@@ -57,9 +57,11 @@ Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehl
 | Ansagestelle                | `announce`                                                         | Sagt Screenreadern, was sich geändert hat, ohne den Fokus zu bewegen                                                                                                                                                                                      |
 
 `Magnifier` liegt als letztes Kind in dem Element, das das gezeigte Bild genau bedeckt (positioniert), und folgt dem
-Zeiger darüber selbst, ohne React neu zu zeichnen. Ohne Zeiger steht die Linse an `restingPoint` (die Stelle der
-Tastatur), mit `null` ist sie verborgen; mit `staysWherePointerLeft` bleibt sie am
-Rand stehen, wo der Zeiger das Bild verlassen hat. Sie kopiert aus dem Element, das `getMagnifiedElement` liefert (`<img>`,
+Zeiger darüber selbst, ohne React neu zu zeichnen. Sie erscheint sofort dort, wo der Zeiger beim Einschalten schon
+steht (`lastPointerClientPoint.ts` führt seine Lage ab dem Laden mit), verschwindet, wenn er das Bild verlässt, und kommt
+beim Wiedereintritt an der neuen Stelle zurück. Ohne Zeiger über dem Bild gibt es keine Linse, außer die Tastatur steht
+an einer Stelle des Bildes (`keyboardPoint`, etwa ein Rahmen, dessen Fähnchen den Tastaturfokus zeigt): Dann steht sie
+dort, bis der Zeiger über das Bild fährt. Wer zuletzt bewegt wurde, Zeiger oder Tastatur, hat die Linse. Sie kopiert aus dem Element, das `getMagnifiedElement` liefert (`<img>`,
 `<canvas>`, `<video>`), auch gedreht (`rotationDegrees`). Genutzt in der Aufgabe „Tagebuch“ und in der `Lightbox`
 (Fotos und Bild-Scans, „Groß ansehen“ in der Seitenleiste einer Datei).
 

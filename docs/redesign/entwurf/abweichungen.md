@@ -244,7 +244,7 @@ ein Video zeigen die Zeitachse und die Transkription groß.
 
 ### Tagebuch, Lupe (`zeitachse-tagebuch-lupe`)
 
-- **163 · Lupe ohne Zeiger auf dem gewählten Rahmen.** Entwurf: Die Linse steht am Zeiger, im Bild weiter oben auf der rechten Seite. App: Mit Zeiger wie im Entwurf. Ohne Zeiger steht die Linse auf dem Rahmen mit Fokus oder auf dem gewählten Eintrag.
+- **163 · Lupe ohne Zeiger nur am Rahmen mit Tastaturfokus.** Entwurf: Die Linse steht am Zeiger, im Bild weiter oben auf der rechten Seite. App: Mit Zeiger über dem Bild wie im Entwurf, schon beim Einschalten. Steht der Zeiger nicht über dem Bild, gibt es keine Linse (Zuri, 27.12.2026, dritte Testrunde; vorher stand sie dann auf dem gewählten Eintrag). Einzige Ausnahme: Steht die Tastatur auf dem Fähnchen eines Rahmens (sichtbarer Fokus), steht die Linse auf diesem Rahmen, bis der Zeiger über das Bild fährt. Dasselbe gilt in der großen Ansicht, die keine solche Stelle der Tastatur hat.
 - **Lupe mit Taste im Knopf und Esc (Zuri, 27.12.2026, ohne Nummer).** Entwurf: Die Taste L steht im Tooltip, Esc ist nicht gezeichnet. App: L steht im Knopf „Lupe“. Esc schaltet die Lupe aus, bevor es ein Feld zurücksetzt oder etwas schließt; nur ein offener Dialog, ein Menü oder ein Blatt geht vor.
 
 ### Tagebuch, zurück zur Transkription (`zeitachse-tagebuch-zurueck`)

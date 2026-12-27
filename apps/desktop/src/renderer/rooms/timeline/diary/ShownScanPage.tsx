@@ -33,7 +33,8 @@ const FINE_RESOLUTION_ZOOM_FACTOR = 1.6;
 
 /**
  * A scan page turned clockwise by its `rotationDegrees`, as large as its parent, with the frames of its entries
- * (`DiaryEntryFrameOutlines`), the magnifier while it is on, and the frame being drawn (`DrawnDiaryEntryFrame`). The
+ * (`DiaryEntryFrameOutlines`), the magnifier while it is on (under the pointer, or on the frame whose flag the keyboard
+ * is at), and the frame being drawn (`DrawnDiaryEntryFrame`). The
  * pointer draws, selects, moves and resizes frames on it (`useScanPagePointerHandlers`); Backspace removes the frame
  * whose flag has the focus (`useFocusedDiaryEntryFrame`).
  */
@@ -43,7 +44,7 @@ export function ShownScanPage(props: ShownScanPageProps) {
   const frames = getDiaryEntryFramesOnScanPage(props.diaryEntries, scanPage);
   const saveMovedDiaryEntryFrame = useSaveMovedDiaryEntryFrameFunction(frames, rotationDegrees, onMoveDiaryEntryFrame);
   const editing = useDiaryEntryFrameEditing(saveMovedDiaryEntryFrame);
-  const { focusedFrame, focusHandlers, removeDiaryEntryFrame } = useFocusedDiaryEntryFrame(
+  const { keyboardFocusedFrame, focusHandlers, removeDiaryEntryFrame } = useFocusedDiaryEntryFrame(
     frames,
     stageRef,
     onRemoveDiaryEntryFrame,
@@ -56,8 +57,8 @@ export function ShownScanPage(props: ShownScanPageProps) {
     onDrawDiaryEntryFrame: props.onDrawDiaryEntryFrame,
   });
   const shownScanPage = useRef<HTMLDivElement>(null);
-  const magnifiedFrame = focusedFrame ?? frames.find((frame) => frame.diaryEntry.id === props.selectedDiaryEntryId);
-  const magnifiedBox = magnifiedFrame && getShownDiaryEntryFrameBox(magnifiedFrame.frame, rotationDegrees);
+  const keyboardFocusedBox =
+    keyboardFocusedFrame && getShownDiaryEntryFrameBox(keyboardFocusedFrame.frame, rotationDegrees);
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- drawing a frame needs the pointer on the picture itself; everything it does is also offered by the keyboard on the frames' flags (`DiaryEntryFrameOutline`)
     <div ref={shownScanPage} className={styles.shownScanPage} {...pointerHandlers} {...focusHandlers}>
@@ -78,7 +79,7 @@ export function ShownScanPage(props: ShownScanPageProps) {
         {props.isMagnifierOn && (
           <Magnifier
             getMagnifiedElement={() => findDrawnPicture(shownScanPage.current)}
-            restingPoint={magnifiedBox ? getCenter(magnifiedBox) : null}
+            keyboardPoint={keyboardFocusedBox ? getCenter(keyboardFocusedBox) : null}
             rotationDegrees={rotationDegrees}
           />
         )}
@@ -88,7 +89,7 @@ export function ShownScanPage(props: ShownScanPageProps) {
   );
 }
 
-/** The middle of a frame, where the magnifier rests while the pointer is elsewhere. */
+/** The middle of a frame, where the magnifier stands while the keyboard is on the frame's flag. */
 function getCenter(box: DiaryEntryFrameBox) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }

@@ -13,8 +13,14 @@ import { interact, mount } from "./ui-render.tsx";
 const IMAGE_SCAN = { id: "t1", sourceKind: "diary", isPDF: false, fileName: "seite-1.jpg" } as const;
 const PDF_SCAN = { id: "t2", sourceKind: "diary", isPDF: true, fileName: "heft.pdf" } as const;
 
+/** The picture's place in the window, for the magnifier: happy-dom knows no layout. */
+const PICTURE_BOUNDS = { left: 100, top: 50, width: 400, height: 200 };
+
 let unmount = () => {};
-afterEach(() => unmount());
+afterEach(() => {
+  unmount();
+  vi.restoreAllMocks();
+});
 
 describe("a scan page that cannot be shown", () => {
   it("says so in the place of an image, and shows the image again after “Erneut laden”", async () => {
@@ -81,9 +87,12 @@ describe("a picture shown large", () => {
   });
 
   it("takes the magnifier away while the picture cannot be shown, and lays it over the picture again", async () => {
-    // Given: a picture under the magnifier
+    // Given: a picture under the magnifier, the pointer standing over it
     const { lightbox } = await mountLargePicture();
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(PICTURE_BOUNDS as DOMRect);
+    vi.spyOn(document, "elementFromPoint").mockImplementation(() => lightbox.querySelector("img"));
     await interact(() => pressMagnifierKey(lightbox));
+    await interact(() => movePointerOverPicture(lightbox));
     expect(getLens().hidden).toBe(false);
 
     // When: it cannot be loaded
@@ -95,7 +104,7 @@ describe("a picture shown large", () => {
     // When: it is loaded once more
     await interact(() => getRetryButton(lightbox).click());
 
-    // Then
+    // Then: under the pointer again, which has not moved
     expect(getLens().hidden).toBe(false);
   });
 
@@ -127,6 +136,11 @@ async function mountLargePicture() {
 
 function pressMagnifierKey(lightbox: HTMLDialogElement): void {
   lightbox.querySelector("h1")!.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyL", key: "l", bubbles: true }));
+}
+
+function movePointerOverPicture(lightbox: HTMLDialogElement): void {
+  const pointerMove = new MouseEvent("pointermove", { clientX: 300, clientY: 150, bubbles: true });
+  lightbox.querySelector("img")!.dispatchEvent(pointerMove);
 }
 
 /** The lens of the magnifier: the canvas without a name. */

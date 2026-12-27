@@ -14,8 +14,9 @@ import { TIMELINE_COMMANDS } from "../commands.ts";
  * @param frames The frames on the scan page (`getDiaryEntryFramesOnScanPage`).
  * @param stageRef The scrolling area around the page: it takes the focus of a removed frame's flag.
  * @param onRemoveDiaryEntryFrame Removes a frame of an entry.
- * @returns `focusedFrame` (`undefined` while no flag has the focus), `focusHandlers` for the page, which catch the focus
- *   of the flags on it, and `removeDiaryEntryFrame`, the function that removes a frame.
+ * @returns `focusedFrame` (`undefined` while no flag has the focus), `keyboardFocusedFrame` (the same frame, but only
+ *   while its flag shows the focus as the keyboard's: reached by Tab, not by a click), `focusHandlers` for the page,
+ *   which catch the focus of the flags on it, and `removeDiaryEntryFrame`, the function that removes a frame.
  */
 export function useFocusedDiaryEntryFrame(
   frames: readonly DiaryEntryFrameOnScanPage[],
@@ -23,6 +24,7 @@ export function useFocusedDiaryEntryFrame(
   onRemoveDiaryEntryFrame: (diaryEntryId: string, frameIndex: number) => void,
 ) {
   const [focusedFrameKey, setFocusedFrameKey] = useState<string | null>(null);
+  const [isFocusFromKeyboard, setFocusFromKeyboard] = useState(false);
   const focusedFrame = findDiaryEntryFrameByKey(frames, focusedFrameKey);
   const removeDiaryEntryFrame = (frame: DiaryEntryFrameOnScanPage) => {
     // The flag goes with its frame: the scrolling area takes the focus, so it does not fall to the start of the page.
@@ -35,9 +37,13 @@ export function useFocusedDiaryEntryFrame(
     focusedFrame !== undefined,
   );
   const focusHandlers = {
-    onFocus: (event: FocusEvent<HTMLElement>) =>
-      setFocusedFrameKey(event.target.getAttribute(DIARY_ENTRY_FRAME_KEY_ATTRIBUTE)),
+    onFocus: (event: FocusEvent<HTMLElement>) => {
+      setFocusedFrameKey(event.target.getAttribute(DIARY_ENTRY_FRAME_KEY_ATTRIBUTE));
+      // As the browser judges it at this moment: a flag that was clicked has the focus too, but does not show it.
+      setFocusFromKeyboard(event.target.matches(":focus-visible"));
+    },
     onBlur: () => setFocusedFrameKey(null),
   };
-  return { focusedFrame, focusHandlers, removeDiaryEntryFrame };
+  const keyboardFocusedFrame = isFocusFromKeyboard ? focusedFrame : undefined;
+  return { focusedFrame, keyboardFocusedFrame, focusHandlers, removeDiaryEntryFrame };
 }

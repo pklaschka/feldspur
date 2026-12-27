@@ -73,8 +73,6 @@ const MAGNIFIER_KEY_CODE = "KeyL";
 const MAGNIFIER_KEY_LABEL = "L";
 /** The key that ends the magnifier first and closes the lightbox after that. */
 const ESCAPE_KEY = "Escape";
-/** Where the lens stands until the pointer comes over the picture: its middle, so the keyboard alone sees it too. */
-const PICTURE_MIDDLE = { x: 0.5, y: 0.5 };
 
 /**
  * The picture the magnifier copies from: a photo or image scan, or a PDF page drawn into a canvas, which has a name.
@@ -87,9 +85,8 @@ const MAGNIFIED_PICTURE_SELECTOR = 'img, canvas[role="img"]';
  * sign, heading and facts of the file and the cross, below it the content as large as the room allows, then `footer`.
  * Esc and the cross close it; the focus then goes back to the control that opened it. The focus starts at the heading,
  * and returns there if the control that has it goes (“Erneut laden” in the place of a picture). With `isMagnifiable`,
- * “Lupe” in the top line (or the key L) lays a lens over the picture; until the pointer comes it stands in the middle,
- * and it stays where the pointer left the picture. While
- * the lens is on, Esc ends the lens first, and only the next Esc closes. While the picture cannot be shown
+ * “Lupe” in the top line (or the key L) lays a lens over the picture where the pointer stands; while the pointer is
+ * not over the picture there is no lens. While the magnifier is on, Esc ends the lens first, and only the next Esc closes. While the picture cannot be shown
  * (`isMagnifierResting`), “Lupe” stays in its place and rests. What a video needs (buttons that play and
  * seek, the keys for them) the caller gives as `footer` and `commandsInLightbox`.
  */
@@ -244,12 +241,7 @@ function MagnifiedArea(props: { isMagnifierOn: boolean; rotationDegrees: number;
     >
       {props.children}
       {props.isMagnifierOn && (
-        <Magnifier
-          getMagnifiedElement={getMagnifiedPicture}
-          restingPoint={PICTURE_MIDDLE}
-          staysWherePointerLeft
-          rotationDegrees={props.rotationDegrees}
-        />
+        <Magnifier getMagnifiedElement={getMagnifiedPicture} rotationDegrees={props.rotationDegrees} />
       )}
     </div>
   );
