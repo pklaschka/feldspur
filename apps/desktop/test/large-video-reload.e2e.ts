@@ -120,6 +120,26 @@ try {
       await assertRetryPlays();
       await page.keyboard.press("Escape");
     });
+
+  await step("The page's ground, which shows at the edge while the window is resized, is the stage's", async () => {
+    const getGroundColors = () =>
+      page.evaluate(() => ({
+        page: getComputedStyle(document.documentElement).backgroundColor,
+        stage: getComputedStyle(document.querySelector("dialog[data-picture-stage]")!).backgroundColor,
+      }));
+    await SHOW_VIDEO_LARGE_BY_ROOM.Transkription(page);
+    await assertLargeVideoPlays();
+    for (const colorScheme of ["dark", "light"] as const) {
+      await page.emulateMedia({ colorScheme });
+      const groundColors = await getGroundColors();
+      if (groundColors.page !== groundColors.stage)
+        throw new Error(`Grounds (${colorScheme}): ${JSON.stringify(groundColors)}`);
+    }
+    await page.keyboard.press("Escape");
+    await getLargeView().waitFor({ state: "detached" });
+    // `html` has no ground of its own otherwise; that of `body` counts.
+    if ((await getGroundColors()).page !== "rgba(0, 0, 0, 0)") throw new Error("The dark ground stays after closing");
+  });
   console.log("Großes Video nach dem Umbenennen ok");
 } catch (error) {
   failed = true;
