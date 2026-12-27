@@ -43,7 +43,7 @@ export function RestingAudioSourceChoice() {
   const buttonId = useId();
   const tooltipId = useId();
   return (
-    <div className={styles.restingAudioSourceChoice}>
+    <div className={styles.transcriptionOnlyControls}>
       <label id={labelId} htmlFor={buttonId}>
         <Trans comment="Label of the resting choice below a video shown large outside the room “Transkription”: whose sound runs with the picture; the choice follows, always “dieser Aufnahme”">
           Ton hören von

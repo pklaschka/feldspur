@@ -56,7 +56,7 @@ export function StripPointedMark(props: {
     <>
       <i
         ref={anchor}
-        className={styles.pointedPoint}
+        className={styles.stripPointedMark}
         style={toCSSVars({ "pointed-fraction": formatPercent(pointedFraction) })}
         aria-hidden="true"
       />

@@ -1,6 +1,6 @@
 /* “Ton hören von”, resting (`TranscriptionOnlyControls.tsx`): label and button in a row, as the choice of the room “Transkription”. */
 @layer app {
-  .restingAudioSourceChoice {
+  .transcriptionOnlyControls {
     display: flex;
     align-items: center;
     gap: var(--space-2);
