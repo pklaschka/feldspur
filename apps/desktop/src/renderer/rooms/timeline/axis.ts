@@ -14,28 +14,30 @@ export interface ZoomRange {
   closestPxPerMinute: number;
 }
 
-/** The blocks of times the ruler draws, counted from the epoch of `PlainDateTimeMs`. */
-export interface TickBlocks {
-  firstBlockIndex: number;
-  lastBlockIndex: number;
+/** A part of the axis, as fractions of it. */
+export interface AxisPart {
+  startAxisFraction: number;
+  lengthAxisFraction: number;
 }
 
-/** Closest zoom: this many pixels for a minute, unless the axis would get too wide (`MAX_AXIS_WIDTH_PX`). */
+/** Closest zoom: this many pixels for a minute, however long the axis is. */
 export const MAX_PX_PER_MINUTE = 240;
-/**
- * The axis gets at most this wide. Chromium lays out nothing beyond 33.5 million pixels (2^31 / 64), and what lies
- * further right piles up there; an axis over months or years reaches that long before the closest zoom.
- */
-export const MAX_AXIS_WIDTH_PX = 30_000_000;
-/** Farthest zoom there is, even for a session of several days. */
-const MIN_PX_PER_MINUTE = 0.2;
-/** Two times on the ruler stand at least this far apart, so their labels never touch. */
-const TICK_MIN_DISTANCE_PX = 64;
-/** The distances between two times on the ruler, in minutes, from close to far. */
-const TICK_STEPS_MINUTES = [1, 2, 5, 10, 15, 30, 60, 120, 240] as const;
 
-/** So many times of the ruler are drawn together (`getDrawnTickBlocks`): at least the width of a usual window. */
-const TICKS_PER_BLOCK = 20;
+/** The whole axis, as a part of itself. */
+export const WHOLE_AXIS_PART: AxisPart = { startAxisFraction: 0, lengthAxisFraction: 1 };
+
+/**
+ * The track lanes are laid out at most this wide. Chromium lays out nothing beyond 33.5 million pixels of the screen
+ * (2^31 / 64), on a screen with two of them to the CSS pixel half as many CSS pixels: what lies further right piles up
+ * there, and the ruler, the lines and the headers go missing. This leaves room for what lies outside the part (up to
+ * five times its width, `styles/functions.css`) on a screen with three. Almost six days reach the width at the closest
+ * zoom; a longer axis is then laid out in part (`getLaidOutPart`).
+ */
+export const MAX_LAID_OUT_WIDTH_PX = 2_000_000;
+/** A part laid out anew is this wide: far enough to scroll and zoom for a while before the next one. */
+const NEW_LAID_OUT_WIDTH_PX = 1_000_000;
+/** The next part is laid out before what is in sight comes this close to the end of the present one. */
+const LAID_OUT_MARGIN_PX = 20_000;
 
 /** What a wheel that counts in lines means by one line. */
 const WHEEL_LINE_PX = 16;
@@ -54,20 +56,14 @@ export function getAxisWidthPx(axisRange: AxisRange, pxPerMinute: number) {
  * @param visibleWidthPx Width of the part of the tracks one sees, without their heads.
  */
 export function getFitPxPerMinute(axisRange: AxisRange, visibleWidthPx: number) {
-  return Math.max(MIN_PX_PER_MINUTE, visibleWidthPx / (getAxisDurationMs(axisRange) / MINUTE_DURATION_MS));
+  // Not measured yet, the width is 0; as a pixel, the zoom stays a number one can take the logarithm of.
+  return Math.max(1, visibleWidthPx) / (getAxisDurationMs(axisRange) / MINUTE_DURATION_MS);
 }
 
-/**
- * The farthest and the closest zoom of an axis: from “everything fits” to `MAX_PX_PER_MINUTE`, or to the zoom at which
- * a very long axis reaches `MAX_AXIS_WIDTH_PX`.
- */
+/** The farthest and the closest zoom of an axis: from “everything fits” to `MAX_PX_PER_MINUTE`. */
 export function getZoomRange(axisRange: AxisRange, visibleWidthPx: number): ZoomRange {
   const fitPxPerMinute = getFitPxPerMinute(axisRange, visibleWidthPx);
-  const widestPxPerMinute = MAX_AXIS_WIDTH_PX / (getAxisDurationMs(axisRange) / MINUTE_DURATION_MS);
-  return {
-    fitPxPerMinute,
-    closestPxPerMinute: Math.max(fitPxPerMinute, Math.min(MAX_PX_PER_MINUTE, widestPxPerMinute)),
-  };
+  return { fitPxPerMinute, closestPxPerMinute: Math.max(fitPxPerMinute, MAX_PX_PER_MINUTE) };
 }
 
 /** A zoom kept between the farthest and the closest one. */
@@ -76,15 +72,55 @@ export function clampPxPerMinute(pxPerMinute: number, zoomRange: ZoomRange) {
 }
 
 /**
- * How far the tracks must be scrolled so that a moment stands at a place on screen, for instance under the pointer
- * while zooming.
+ * Where the visible part starts so that a moment stands at a place on screen, for instance under the pointer while
+ * zooming. It never reaches past either end of the axis.
  *
  * @param axisFraction Where the moment lies on the axis (`getAxisFraction`).
  * @param atPx Where it shall stand, counted from the left edge of the visible part of the tracks.
- * @returns The scroll position in pixels, never negative; the browser caps it at the far end by itself.
  */
-export function getScrollLeftPx(axisFraction: number, atPx: number, axisWidthPx: number) {
-  return Math.max(0, axisFraction * axisWidthPx - atPx);
+export function getViewportStartAxisFraction(
+  axisFraction: number,
+  atPx: number,
+  axisWidthPx: number,
+  visibleWidthPx: number,
+) {
+  if (axisWidthPx === 0) return 0;
+  const lastStartAxisFraction = Math.max(0, 1 - visibleWidthPx / axisWidthPx);
+  return Math.min(lastStartAxisFraction, Math.max(0, axisFraction - atPx / axisWidthPx));
+}
+
+/**
+ * Which part of the axis the track lanes lay out: the whole axis as long as it is no wider than
+ * `MAX_LAID_OUT_WIDTH_PX`, else a stretch of it around what is in sight. The present part stays while it fits the zoom
+ * and reaches far enough past both sides, so that scrolling and zooming seldom lay out another.
+ *
+ * @param visiblePart What of the axis is in sight.
+ */
+export function getLaidOutPart(presentPart: AxisPart, visiblePart: AxisPart, axisWidthPx: number): AxisPart {
+  if (axisWidthPx <= MAX_LAID_OUT_WIDTH_PX) return WHOLE_AXIS_PART;
+  const marginAxisFraction = LAID_OUT_MARGIN_PX / axisWidthPx;
+  const visibleEndAxisFraction = getPartEndAxisFraction(visiblePart);
+  const reachesFarEnough =
+    presentPart.startAxisFraction <= Math.max(0, visiblePart.startAxisFraction - marginAxisFraction) &&
+    getPartEndAxisFraction(presentPart) >= Math.min(1, visibleEndAxisFraction + marginAxisFraction);
+  if (reachesFarEnough && presentPart.lengthAxisFraction * axisWidthPx <= MAX_LAID_OUT_WIDTH_PX) return presentPart;
+  const lengthAxisFraction = NEW_LAID_OUT_WIDTH_PX / axisWidthPx;
+  const visibleMiddleAxisFraction = visiblePart.startAxisFraction + visiblePart.lengthAxisFraction / 2;
+  const startAxisFraction = Math.min(
+    1 - lengthAxisFraction,
+    Math.max(0, visibleMiddleAxisFraction - lengthAxisFraction / 2),
+  );
+  return { startAxisFraction, lengthAxisFraction };
+}
+
+/** How far the laid out part must be scrolled so that a fraction of the axis stands at the left edge. */
+export function getScrollLeftPx(axisFraction: number, laidOutPart: AxisPart, axisWidthPx: number) {
+  return (axisFraction - laidOutPart.startAxisFraction) * axisWidthPx;
+}
+
+/** The fraction of the axis at the left edge of the scrolled part; the reverse of `getScrollLeftPx`. */
+export function getAxisFractionAtScrollLeft(scrollLeftPx: number, laidOutPart: AxisPart, axisWidthPx: number) {
+  return laidOutPart.startAxisFraction + (axisWidthPx === 0 ? 0 : scrollLeftPx / axisWidthPx);
 }
 
 /**
@@ -116,42 +152,6 @@ export function getPxPerMinuteAtSliderFraction(
 export function getWheelZoomFactor(deltaY: number, deltaMode: number, isPinch: boolean, pagePx: number): number {
   const unitPx = deltaMode === 1 ? WHEEL_LINE_PX : deltaMode === 2 ? pagePx : 1;
   return Math.exp(-deltaY * unitPx * (isPinch ? PINCH_GAIN : WHEEL_GAIN));
-}
-
-/** The distance between two times on the ruler at a zoom: the smallest round step whose labels do not touch. */
-export function getTickStepDurationMs(pxPerMinute: number): number {
-  const minutes =
-    TICK_STEPS_MINUTES.find((step) => step * pxPerMinute >= TICK_MIN_DISTANCE_PX) ?? TICK_STEPS_MINUTES.at(-1)!;
-  return minutes * MINUTE_DURATION_MS;
-}
-
-/**
- * Which times the ruler draws: those in sight and some on both sides, however long the axis is. An axis over years has
- * hundreds of thousands of times, and drawing them all made every step of the zoom take up to seconds. Cut into blocks
- * of time, so that scrolling draws anew only when it reaches the next block.
- *
- * @param visibleRange From when to when the axis is in sight.
- * @returns The first and last block drawn; `getTickBlockRange` says from when to when they reach.
- */
-export function getDrawnTickBlocks(visibleRange: AxisRange, tickStepDurationMs: number): TickBlocks {
-  const blockDurationMs = tickStepDurationMs * TICKS_PER_BLOCK;
-  return {
-    firstBlockIndex: Math.floor(visibleRange.startPlainDateTimeMs / blockDurationMs) - 1,
-    lastBlockIndex: Math.floor(visibleRange.endPlainDateTimeMs / blockDurationMs) + 1,
-  };
-}
-
-/** The part of the axis the blocks of times cover. */
-export function getTickBlockRange(
-  axisRange: AxisRange,
-  { firstBlockIndex, lastBlockIndex }: TickBlocks,
-  tickStepDurationMs: number,
-): AxisRange {
-  const blockDurationMs = tickStepDurationMs * TICKS_PER_BLOCK;
-  return {
-    startPlainDateTimeMs: Math.max(axisRange.startPlainDateTimeMs, firstBlockIndex * blockDurationMs),
-    endPlainDateTimeMs: Math.min(axisRange.endPlainDateTimeMs, (lastBlockIndex + 1) * blockDurationMs),
-  };
 }
 
 /**
@@ -186,4 +186,11 @@ export function findPlainTimeInAxisRange(
     addDays(onFirstDayPlainDateTimeMs, 1),
   ];
   return candidates.find(isOnAxis) ?? null;
+}
+
+/** Where a part of the axis ends. */
+function getPartEndAxisFraction({ startAxisFraction, lengthAxisFraction }: AxisPart) {
+  // Kept to 1: a part that reaches the end of the axis must not miss it by a rounding error.
+  const endAxisFraction = startAxisFraction + lengthAxisFraction;
+  return Math.abs(endAxisFraction - 1) < Number.EPSILON * 2 ? 1 : endAxisFraction;
 }

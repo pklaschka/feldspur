@@ -2,7 +2,7 @@
  * The label of a choice in the sidebar of a contradiction (`ConflictChoiceRadioGroup`).
  */
 import { Trans, useLingui } from "@lingui/react/macro";
-import { getEvidenceKindName } from "../evidenceKindText.ts";
+import { getEvidenceKindName } from "../../../files/index.ts";
 import type { ConflictChoice } from "./conflictChoices.ts";
 import { toPlainTimeStringWithSeconds } from "./decisionPointText.ts";
 

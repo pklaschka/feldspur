@@ -204,6 +204,18 @@ try {
       return value.slice(selectionStart, selectionEnd);
     });
     if (selectedDiaryText !== "Aufbau") throw new Error(`Selected in the diary entry: “${selectedDiaryText}”`);
+    // And a hit in the form that is not chosen stands in a note, whose button chooses the form and selects the word
+    await getSheet(page).getByText("Nur Scan", { exact: true }).click();
+    await diaryEntryField.waitFor({ state: "detached" });
+    await openFirstSearchHit(page, "Aufbau");
+    await getSheet(page).locator("mark", { hasText: "Aufbau" }).waitFor();
+    await getSheet(page).getByRole("button", { name: "Volltext wählen" }).click();
+    await diaryEntryField.and(page.locator(":focus")).waitFor();
+    const isWordSelected = await diaryEntryField.evaluate((element) => {
+      const { value, selectionStart, selectionEnd } = element as HTMLTextAreaElement;
+      return value.slice(selectionStart, selectionEnd) === "Aufbau";
+    });
+    if (!isWordSelected) throw new Error("The word is not selected after “Volltext wählen”");
     // And a hit in a note marks the word there, until the next key
     await openFirstSearchHit(page, "filtern");
     const mark = notes.locator("mark", { hasText: "filtern" });

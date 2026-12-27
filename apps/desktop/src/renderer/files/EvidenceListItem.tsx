@@ -1,10 +1,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
-import type { EvidenceView } from "../../../shared/api.ts";
-import { formatDurationDigitsWithDays, formatUncertainty } from "../../i18n/index.ts";
-import { Badge, NoValue, Switch } from "../../ui/index.ts";
+import type { EvidenceView } from "../../shared/api.ts";
+import { formatDurationDigitsWithDays, formatUncertainty } from "../i18n/index.ts";
+import { Badge, NoValue, Switch } from "../ui/index.ts";
 import { getEvidenceKindName } from "./evidenceKindText.ts";
-import { getEvidenceTimes } from "./fileInspector.ts";
+import { getEvidenceTimes } from "./placementEvidence.ts";
 import styles from "./EvidenceListItem.module.css";
 
 /** Properties of `EvidenceListItem`. */
@@ -15,7 +15,7 @@ export interface EvidenceListItemProps {
 }
 
 /**
- * One piece of time evidence in the sidebar of a file: a switch with the kind's name that takes it in or out of the
+ * One piece of a file's time evidence: a switch with the kind's name that takes it in or out of the
  * reckoning, what it states, and at the end whether it counts: a badge “gilt” with how exact it is on the one the
  * file's place rests on. Evidence derived from an anchor cannot be switched off here: the anchor is deleted on
  * the axis.

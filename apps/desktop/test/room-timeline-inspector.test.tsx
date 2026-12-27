@@ -9,14 +9,12 @@ import type { SessionView, SourceView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, SESSION_VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { VIEW_WITH_EVIDENCE, VIEW_WITH_LONG_RECORDING } from "../src/renderer/gallery/timeline-inspector.tsx";
 import { formatDurationWithUnit } from "../src/renderer/i18n/index.ts";
+import { findBasisFile, getEvidenceInListOrder, getEvidenceTimes } from "../src/renderer/files/placementEvidence.ts";
 import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
 import {
   acceptsTimeEvidence,
-  findBasisFile,
   formatGainDb,
   getVolumeSettingWith,
-  getEvidenceInListOrder,
-  getEvidenceTimes,
   createTimeEvidenceInput,
 } from "../src/renderer/rooms/timeline/fileInspector.ts";
 import { getTranscriptionOpenTarget } from "../src/renderer/rooms/timeline/open.ts";

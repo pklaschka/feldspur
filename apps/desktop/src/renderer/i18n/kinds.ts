@@ -1,5 +1,5 @@
 /**
- * The words for the kinds of sources, with their count. Several modules list files per kind (the room “Material”,
+ * The words for the kinds of sources, for one file and with their count. Several modules list files per kind (the room “Material”,
  * the message after a clock was synced on the timeline), and rooms do not know each other, so the words live here.
  * The icons of the kinds are `SOURCE_KIND_ICON` in `platform`.
  */
@@ -25,6 +25,19 @@ export const SOURCE_KIND_COUNT = {
   other: (fileCount) => msg`${plural(fileCount, { one: "# weitere Datei", other: "# weitere Dateien" })}`,
   // lingui-reset
 } as const satisfies Record<SourceKind, (fileCount: number) => MessageDescriptor>;
+
+/** What one file of each kind is called, for a place that names the kind of a single file; shown with `i18n._(…)`. */
+export const SOURCE_KIND_NAME = {
+  // lingui-set comment="What kind of file one file of a session is, in the list of its details"
+  video: msg`Video`,
+  audio: msg`Tonaufnahme`,
+  photo: msg`Foto`,
+  diary: msg`Tagebuchscan`,
+  note: msg`Notiz`,
+  gps: msg`GPS-Spur`,
+  other: msg`Andere Datei`,
+  // lingui-reset
+} as const satisfies Record<SourceKind, MessageDescriptor>;
 
 /** The kinds of sources in the order a list of counts names them. */
 export const SOURCE_KINDS = Object.keys(SOURCE_KIND_COUNT) as SourceKind[];

@@ -14,8 +14,8 @@
    * made every column jump (Zuri's test, 20.12.2026). “Änderung” takes what the others leave.
    */
   .stepTable {
-    --time-column-width: 10rem;
-    --session-column-width: 9rem;
+    --time-column-width: 9rem;
+    --session-column-width: 11rem;
     --step-label-column-width: 12rem;
 
     & table {
@@ -59,6 +59,8 @@
   .session {
     color: var(--ink-2);
     font-size: var(--text-small);
+    /* No single letter or number of a session's name alone on the last line. */
+    text-wrap: balance;
   }
 
   /* What was done, set bold as in the design. */

@@ -1,20 +1,24 @@
 import { useSyncExternalStore } from "react";
-import { getPlainDateTimeMsAtAxisFraction, getTickPlainDateTimeMsList, type AxisRange } from "../../session/index.ts";
-import { getDrawnTickBlocks, getTickBlockRange, type TickBlocks } from "./axis.ts";
+import type { PlainDateTimeMs } from "@feldspur/core/time";
+import { getPlainDateTimeMsAtAxisFraction, type AxisRange } from "../../session/index.ts";
+import { getDrawnTickBlocks, getRulerTicks, getTickBlockRange, type TickBlocks, type TickStep } from "./ruler.ts";
 import type { TimelineViewport } from "./timelineViewport.ts";
 
-/** Until the viewport is measured, no time is drawn. */
+/** Until the viewport is measured, no tick is drawn. */
 const NO_TICKS: TickBlocks = { firstBlockIndex: 0, lastBlockIndex: 0 };
 
 /**
- * The times the ruler draws: those in sight and some beside them, so their number does not grow with the length of the
- * axis. Of zooming and scrolling, React hears only when the step between two times or the drawn blocks change; the rest
+ * The ticks the ruler draws: those in sight and some beside them, so their number does not grow with the length of the
+ * axis. Of zooming and scrolling, React hears only when the step between two ticks or the drawn blocks change; the rest
  * is one CSS variable on the scrolling element.
  *
- * @returns The times as `PlainDateTimeMs`.
+ * @returns The ticks and the step between them; without a step until the viewport is measured.
  */
-export function useDrawnTicks(axisRange: AxisRange, viewport: TimelineViewport): number[] {
-  const tickStepDurationMs = useSyncExternalStore(viewport.subscribe, () => viewport.getSnapshot().tickStepDurationMs);
+export function useDrawnTicks(
+  axisRange: AxisRange,
+  viewport: TimelineViewport,
+): { ticks: PlainDateTimeMs[]; tickStep: TickStep | null } {
+  const tickStep = useSyncExternalStore(viewport.subscribe, () => viewport.getSnapshot().tickStep);
   const firstBlockIndex = useSyncExternalStore(
     viewport.subscribe,
     () => getTickBlocksInSight(axisRange, viewport).firstBlockIndex,
@@ -23,14 +27,14 @@ export function useDrawnTicks(axisRange: AxisRange, viewport: TimelineViewport):
     viewport.subscribe,
     () => getTickBlocksInSight(axisRange, viewport).lastBlockIndex,
   );
-  if (tickStepDurationMs === 0) return [];
-  const drawnRange = getTickBlockRange(axisRange, { firstBlockIndex, lastBlockIndex }, tickStepDurationMs);
-  return getTickPlainDateTimeMsList(drawnRange, tickStepDurationMs);
+  if (!tickStep) return { ticks: [], tickStep };
+  const drawnRange = getTickBlockRange(axisRange, { firstBlockIndex, lastBlockIndex }, tickStep);
+  return { ticks: getRulerTicks(drawnRange, tickStep), tickStep };
 }
 
 function getTickBlocksInSight(axisRange: AxisRange, viewport: TimelineViewport): TickBlocks {
-  const { tickStepDurationMs, viewportStartAxisFraction, viewportLengthAxisFraction } = viewport.getSnapshot();
-  if (tickStepDurationMs === 0) return NO_TICKS;
+  const { tickStep, viewportStartAxisFraction, viewportLengthAxisFraction } = viewport.getSnapshot();
+  if (!tickStep) return NO_TICKS;
   const visibleRange = {
     startPlainDateTimeMs: getPlainDateTimeMsAtAxisFraction(axisRange, viewportStartAxisFraction),
     endPlainDateTimeMs: getPlainDateTimeMsAtAxisFraction(
@@ -38,5 +42,5 @@ function getTickBlocksInSight(axisRange: AxisRange, viewport: TimelineViewport):
       viewportStartAxisFraction + viewportLengthAxisFraction,
     ),
   };
-  return getDrawnTickBlocks(visibleRange, tickStepDurationMs);
+  return getDrawnTickBlocks(visibleRange, tickStep);
 }

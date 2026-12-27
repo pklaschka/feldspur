@@ -11,7 +11,7 @@
     display: grid;
     position: absolute;
     inset-block: 0;
-    inset-inline-start: var(--axis-fraction);
+    inset-inline-start: --axis-place(var(--axis-fraction));
     z-index: 1;
     place-items: center;
     inline-size: var(--anchor-mark-size);

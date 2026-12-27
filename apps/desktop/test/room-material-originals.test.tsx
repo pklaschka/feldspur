@@ -157,8 +157,7 @@ describe("originals in the room", () => {
       .mockRejectedValueOnce(notTheOriginal)
       .mockResolvedValueOnce(createViewWithFile("v4", "ok"));
     const { room } = await openOriginalsApp(sessionView, { relinkOriginal });
-    const choose = () =>
-      room().querySelector<HTMLButtonElement>('#file-v4 button[aria-label="Originaldatei für V-04 wählen…"]');
+    const choose = () => room().querySelector<HTMLButtonElement>('#file-v4 button[aria-label="V-04: Datei wählen…"]');
 
     // When: the chosen file is another one
     await click(choose());

@@ -44,7 +44,7 @@ export interface ScanPageWorkspaceProps {
   onOpenPageNumbering?: (link: HTMLElement) => void;
   /** Whether the magnifier is on: a lens over the scan follows the pointer, or the frame with the focus. */
   isMagnifierOn: boolean;
-  /** Switches the magnifier on and off (button “Lupe”, key L). */
+  /** Switches the magnifier on and off (button “Lupe”, key L; Esc switches it off). */
   onToggleMagnifier: () => void;
 }
 

@@ -21,7 +21,19 @@ import { resetRoomStores, type Platform } from "../src/renderer/platform/index.t
 import { TYPING_PAUSE_DURATION_MS } from "../src/renderer/rooms/transcription/diary/useDiaryEntryDraft.ts";
 import { transcription } from "../src/renderer/rooms/transcription/store.ts";
 import type { SessionView } from "../src/shared/api.ts";
-import { click, closeApps, closeToasts, fire, getToasts, leave, openApp, press, settle, type } from "./shell-app.tsx";
+import {
+  click,
+  closeApps,
+  closeToasts,
+  fire,
+  getToasts,
+  leave,
+  openApp,
+  press,
+  settle,
+  settleAfter,
+  type,
+} from "./shell-app.tsx";
 
 const ROOM = `/session/${SESSION_ID}/transcription`;
 
@@ -113,6 +125,59 @@ describe("room “Transkription”: typing up a diary entry", () => {
     await click(findDiaryEntryModeButton("Nur Scan"));
     expect(getTextField()).toBeNull();
     expect(getSheet().textContent).toContain("Kein Text. Der Scan steht für sich.");
+  });
+
+  it.each`
+    chosenForm    | shownText
+    ${"Kurzform"} | ${"Kurz: Standplan"}
+    ${"Nur Scan"} | ${null}
+  `(
+    "shows a search hit in the full text while “$chosenForm” is chosen, and selects the word once the form is chosen",
+    async ({ chosenForm, shownText }) => {
+      // Given: the search finds a word of the full text, but the entry stands with another form
+      const { history, patchDiaryEntry } = await openSheet(
+        OPEN_DIARY_ENTRY_ID,
+        getViewWithChangedDiaryEntries(DIARY_TRANSCRIPTION_VIEW, {
+          [OPEN_DIARY_ENTRY_ID]: {
+            diaryEntryMode: chosenForm === "Kurzform" ? "short" : "scan",
+            shortText: "Kurz: Standplan",
+            isTranscribed: true,
+          },
+        }),
+      );
+
+      // When: the hit is opened, and with the next key its marks end
+      await settleAfter(() => history.push(history.location.href, createDiarySearchHitState("feuerwehr brunnen")));
+      await press({ key: "Shift" });
+
+      // Then: the word stands in a note, and nothing is changed by itself
+      const getMarks = () => [...getSheet().querySelectorAll("mark")].map((mark) => mark.textContent);
+      expect(getSheet().textContent).toContain("Der Treffer steht im Volltext:");
+      expect(getMarks()).toEqual(["Brunnen"]);
+      expect(getTextField()?.value ?? null).toBe(shownText);
+      expect(patchDiaryEntry).not.toHaveBeenCalled();
+
+      // When
+      await click(findButton("Volltext wählen"));
+
+      // Then
+      expect(document.activeElement).toBe(getTextField());
+      expect(getSelectedText()).toBe("Brunnen");
+      expect(getMarks()).toEqual([]);
+      expect(patchDiaryEntry).toHaveBeenCalledExactlyOnceWith(OPEN_DIARY_ENTRY_ID, { diaryEntryMode: "full" });
+    },
+  );
+
+  it("selects one search hit after the other in an entry that is open", async () => {
+    const { history } = await openSheet();
+    for (const searchedText of ["standplan", "brunnen", "brunnen"]) {
+      // When
+      await press({ key: "Enter" });
+      await settleAfter(() => history.push(history.location.href, createDiarySearchHitState(searchedText)));
+      // Then
+      expect(getSelectedText().toLowerCase()).toBe(searchedText);
+      getTextField()!.setSelectionRange(0, 0);
+    }
   });
 
   it("opens an entry nobody touched with “Volltext” and leaves it open when it is passed", async () => {
@@ -412,19 +477,16 @@ describe("room “Transkription”: typing up a diary entry", () => {
   });
 });
 
-function getTextField() {
-  return getSheet().querySelector<HTMLTextAreaElement>("textarea");
+function findButton(text: string, within: Element = getSheet()) {
+  return [...within.querySelectorAll<HTMLButtonElement>("button")].find((button) =>
+    button.textContent.startsWith(text),
+  );
 }
 
 function getSheet() {
   return document.querySelector("main nav ~ section")!;
 }
 
-function findButton(text: string, within: Element = getSheet()) {
-  return [...within.querySelectorAll<HTMLButtonElement>("button")].find((button) =>
-    button.textContent.startsWith(text),
-  );
-}
 function findDiaryEntryModeButton(text: string) {
   return [...getSheet().querySelectorAll<HTMLElement>('[role="radio"], input[type="radio"]')].find(
     (choice) => (choice.closest("label") ?? choice).textContent === text,
@@ -464,6 +526,20 @@ async function openSheet(
     ...calls,
   });
   return { ...app, ...watched };
+}
+
+/** What the search over everything gives the navigation to a word it found in the open entry. */
+function createDiarySearchHitState(searchedText: string) {
+  return { searchMark: { foundIn: { kind: "diaryEntry", diaryEntryId: OPEN_DIARY_ENTRY_ID }, searchedText } } as const;
+}
+
+function getSelectedText() {
+  const { value, selectionStart, selectionEnd } = getTextField()!;
+  return value.slice(selectionStart, selectionEnd);
+}
+
+function getTextField() {
+  return getSheet().querySelector<HTMLTextAreaElement>("textarea");
 }
 
 /** Waits until the pause after typing has passed and the save has answered. */

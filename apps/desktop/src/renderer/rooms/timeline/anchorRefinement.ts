@@ -4,13 +4,10 @@
  * waveforms show, how far the device's clock is off after the move, and how the refined anchor is handed to the main
  * process.
  */
-import { roundToMultiple } from "@feldspur/core/round";
 import { toMilliseconds } from "@feldspur/core/time";
-import { MAX_PEAK_BUCKETS } from "@feldspur/core/waveform";
 import type { AnchorInput, AnchorView, DeviceView, SessionView } from "../../../shared/api.ts";
 import { findAnchoredDevice } from "../../platform/index.ts";
 import type { AnchorEndName } from "./anchors.ts";
-import type { DevicePixelSize } from "./devicePixelSize.ts";
 import { isRecording, toMediaPosition, type AnchorPoint } from "./anchorPoints.ts";
 import { getStereoPairSide, type StereoPair } from "./stereoPair.ts";
 
@@ -40,27 +37,6 @@ export const VISIBLE_DURATIONS_MS = {
 
 /** A choice of “Ausschnitt”: the keys of `VISIBLE_DURATIONS_MS`. */
 export type VisibleDuration = keyof typeof VISIBLE_DURATIONS_MS;
-
-/**
- * A waveform is drawn over five times what is visible, two parts to each side of it, so that moving the waveform shifts
- * a finished picture instead of drawing a new one.
- */
-export const WAVEFORM_PICTURE_OVERSCAN_FACTOR = 5;
-
-/**
- * The visible part of a picture is this many pixel columns wide while the size of the area is not known (before it is
- * laid out, and in tests without layout).
- */
-const UNMEASURED_VISIBLE_COLUMN_COUNT = 600;
-
-/** A picture is this many pixels high while the size of the area is not known. */
-const UNMEASURED_PICTURE_HEIGHT_PX = 160;
-
-/**
- * The visible part of a picture grows in steps of this many pixel columns, so resizing the window by a little does not
- * fetch every waveform anew.
- */
-const VISIBLE_COLUMN_COUNT_STEP = 256;
 
 /** How exactly a finely aligned anchor hits the moment: the “two hundredths of a second” the result names. */
 const REFINED_UNCERTAINTY_MS = toMilliseconds({ milliseconds: 20 });
@@ -104,45 +80,11 @@ export function findAnchorRefinement(
 }
 
 /**
- * How many pixels the picture of a waveform has, so that it is as sharp as the screen: a column for every device pixel
- * of the area (rounded up to the next `VISIBLE_COLUMN_COUNT_STEP`), times `WAVEFORM_PICTURE_OVERSCAN_FACTOR`, and the
- * area's height.
- *
- * @param areaSize The size of the area the waveforms lie in, in device pixels; `null` or zeros while it is not known.
- * @returns `columnCount`: the picture's width, at most `MAX_PEAK_BUCKETS`, since each column asks for a peak of its
- *   own; `heightPx`: its height.
- */
-export function getWaveformPictureSize(areaSize: DevicePixelSize | null) {
-  const visibleColumnCount =
-    areaSize && areaSize.widthPx > 0
-      ? Math.ceil(areaSize.widthPx / VISIBLE_COLUMN_COUNT_STEP) * VISIBLE_COLUMN_COUNT_STEP
-      : UNMEASURED_VISIBLE_COLUMN_COUNT;
-  return {
-    columnCount: Math.min(MAX_PEAK_BUCKETS, visibleColumnCount * WAVEFORM_PICTURE_OVERSCAN_FACTOR),
-    heightPx: areaSize && areaSize.heightPx > 0 ? Math.round(areaSize.heightPx) : UNMEASURED_PICTURE_HEIGHT_PX,
-  };
-}
-
-/**
  * How far the device's clock is off once its waveform is moved: a later point of its recording at the same true moment
  * means its clock is that much further ahead.
  */
 export function getRefinedAnchorOffsetMs(previousAnchorOffsetMs: number, refinementOffsetMs: number): number {
   return previousAnchorOffsetMs + refinementOffsetMs;
-}
-
-/**
- * The part of a file the picture of a waveform covers: `WAVEFORM_PICTURE_OVERSCAN_FACTOR` times what is visible, around
- * a centre that jumps in steps of what is visible. So the picture is fetched anew only when the waveform was moved a
- * whole view further.
- *
- * @param pointMediaMs The point of the file under the middle line.
- * @returns Start and length of that part, in ms from the start of the file; the start may lie before the file.
- */
-export function getPictureMediaRange(pointMediaMs: number, visibleDurationMs: number) {
-  const centerMediaMs = roundToMultiple(pointMediaMs, visibleDurationMs);
-  const pictureDurationMs = WAVEFORM_PICTURE_OVERSCAN_FACTOR * visibleDurationMs;
-  return { startMediaMs: centerMediaMs - pictureDurationMs / 2, pictureDurationMs };
 }
 
 /**
@@ -193,11 +135,19 @@ export function getRefinementOffsetLimits(refinement: AnchorRefinement) {
   };
 }
 
-/** A move of the waveform kept inside its recording (`getRefinementOffsetLimits`), in whole ms. */
+/**
+ * A move of the waveform kept inside its recording (`getRefinementOffsetLimits`). Not rounded: at the closest view a
+ * millisecond is several pixels wide, and the waveform would jump instead of following the hand.
+ */
 export function clampRefinementOffsetMs(refinement: AnchorRefinement, refinementOffsetMs: number): number {
   const { minRefinementOffsetMs, maxRefinementOffsetMs } = getRefinementOffsetLimits(refinement);
-  const atLeastMinimum = Math.max(minRefinementOffsetMs, Math.round(refinementOffsetMs));
+  const atLeastMinimum = Math.max(minRefinementOffsetMs, refinementOffsetMs);
   return maxRefinementOffsetMs === null ? atLeastMinimum : Math.min(maxRefinementOffsetMs, atLeastMinimum);
+}
+
+/** Whether a move changes the anchor, which is stored in whole ms (`toRefinedAnchorInput`). */
+export function changesAnchor(refinementOffsetMs: number): boolean {
+  return Math.round(Math.abs(refinementOffsetMs)) > 0;
 }
 
 /**

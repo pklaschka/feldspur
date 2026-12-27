@@ -39,7 +39,7 @@ export function OriginalFolders(props: {
           <th>
             <Trans comment="Table of folders with originals: column with the folder's path">Ordner</Trans>
           </th>
-          <th>
+          <th className={styles.sessionColumnHeading}>
             <Trans comment="Table of folders with originals: column with the sessions whose files lie there">
               Einsatz
             </Trans>
@@ -82,7 +82,7 @@ function OriginalFolderRow(props: { folder: OriginalsFolder; onSearch: () => voi
           </code>
         </span>
       </th>
-      <td>
+      <td className={styles.folderSessions}>
         <FolderSessions sessionIds={folder.sessionIds} />
       </td>
       <td

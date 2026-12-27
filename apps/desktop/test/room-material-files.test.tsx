@@ -57,6 +57,7 @@ describe("the menu of a file", () => {
     expect(getMenuEntryTexts("f14")).toEqual([
       "Groß ansehen",
       "Uhrzeit eintragen…",
+      "Details…",
       "Anderes Gerät…",
       "Auf ein anderes Foto stapeln…",
       "Als weiteres Bild zu einer Seite…",
@@ -238,6 +239,7 @@ describe("the menu of a file", () => {
     expect(getMenuEntryTexts("v5")).toEqual([
       "Groß ansehen",
       "Uhrzeit eintragen…",
+      "Details…",
       "Anderes Gerät…",
       "Nicht mehr Fortsetzung von V-04",
       "Originaldatei wählen…",
@@ -249,7 +251,7 @@ describe("the menu of a file", () => {
   it("offers a further image of a page only to leave its page or the session", async () => {
     await openRoom();
     await click(getFileRow("t1b").querySelector('button[aria-haspopup="menu"]'));
-    expect(getMenuEntryTexts("t1b")).toEqual(["Von Seite T-01 lösen", "Aus dem Einsatz nehmen"]);
+    expect(getMenuEntryTexts("t1b")).toEqual(["Details…", "Von Seite T-01 lösen", "Aus dem Einsatz nehmen"]);
   });
 });
 

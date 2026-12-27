@@ -93,7 +93,7 @@ describe("fine alignment in the task panel", () => {
     expect(getSlider().getAttribute("aria-valuenow")).toBe("-10");
   });
 
-  it("shows a fifth of a second at its closest, where a key step is a single millisecond", async () => {
+  it("shows a fifth of a second at its closest, where a key step is less than a millisecond", async () => {
     // Given
     const alignRefine = vi.fn(async () => null);
     await openRefinement({ alignRefine });
@@ -103,10 +103,23 @@ describe("fine alignment in the task panel", () => {
       (candidate) => candidate.textContent === "0,2 s",
     )!;
     await click(closestLabel.querySelector("input")!);
-    await pressOnSlider("ArrowLeft");
+    await pressOnSlider("ArrowLeft", true);
 
     // Then
-    expect(getSlider().getAttribute("aria-valuenow")).toBe("-1");
+    expect(getSlider().getAttribute("aria-valuenow")).toBe("-4");
+
+    // When: back, and further by less than the whole millisecond an anchor is stored in
+    await pressOnSlider("ArrowRight", true);
+    await pressOnSlider("ArrowLeft");
+
+    // Then: nothing to accept, and the sentence says so too
+    expect(getOutcome()).toContain("Noch nichts verschoben.");
+    expect(getButton("Übernehmen")!.getAttribute("aria-disabled")).toBe("true");
+    expect(getTaskPanel().querySelector('[aria-label="Lage vor dem Feinabgleich"]')).toBeNull();
+
+    // When
+    await pressOnSlider("ArrowRight");
+    await pressOnSlider("ArrowLeft", true);
 
     // When: the search looks around the waveform, never closer than a quarter of a second
     await click(getButton("Automatisch ausrichten"));
@@ -115,16 +128,51 @@ describe("fine alignment in the task panel", () => {
     expect(alignRefine).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ searchDurationMs: 250 }));
   });
 
-  it("asks for the peaks of five views around each point, a peak for every column of the picture", async () => {
+  it("asks for the peaks of two views to each side of each point, four for every pixel column", async () => {
     // Given
     const getPeaks = vi.fn(getWaveformPeaks);
 
-    // When: 5 s are visible; without layout a picture is 3000 columns wide
+    // When: 5 s are visible; without layout the area counts as 600 pixels wide
     await openRefinement({ getWaveformPeaks: getPeaks });
 
     // Then: the recording that stands still around 6:10, the device's around 1:00
-    expect(getPeaks).toHaveBeenCalledWith(ANCHOR.a.sourceId, 357_500, 382_500, 3000);
-    expect(getPeaks).toHaveBeenCalledWith(ANCHOR.b.sourceId, 47_500, 72_500, 3000);
+    const getAskedStarts = (sourceId: string) =>
+      getPeaks.mock.calls
+        .filter(([askedSourceId]) => askedSourceId === sourceId)
+        .map(([, fromMediaMs]) => fromMediaMs)
+        .slice(-4)
+        .toSorted((a, b) => a - b);
+    expect(getAskedStarts(ANCHOR.a.sourceId)).toEqual([360_000, 365_000, 370_000, 375_000]);
+    expect(getAskedStarts(ANCHOR.b.sourceId)).toEqual([50_000, 55_000, 60_000, 65_000]);
+    expect(getPeaks).toHaveBeenCalledWith(ANCHOR.a.sourceId, 370_000, 375_000, 3072);
+  });
+
+  it("loads what is out of sight only once both waveforms are there", async () => {
+    // Given: peaks that do not come
+    const getPeaks = vi.fn(() => new Promise<Peaks>(() => {}));
+
+    // When
+    await openRefinement({ getWaveformPeaks: getPeaks });
+
+    // Then: of each view only the two tiles in sight are asked for, in both recordings
+    const askedRanges = getPeaks.mock.calls as unknown as [string, number, number][];
+    const askedInFiveSeconds = askedRanges.filter(([, fromMediaMs, toMediaMs]) => toMediaMs - fromMediaMs === 5_000);
+    expect(askedInFiveSeconds.map(([, fromMediaMs]) => fromMediaMs)).toEqual([365_000, 370_000, 55_000, 60_000]);
+  });
+
+  it("marks the times of the recording that stands still under the waveforms", async () => {
+    // When
+    await openRefinement();
+
+    // Then: five seconds are visible, the anchor's moment in the middle
+    const timeMarks = getSlider().parentElement!.nextElementSibling!;
+    expect([...timeMarks.children].map((mark) => mark.textContent)).toEqual([
+      "6:08,0",
+      "6:09,0",
+      "6:10,0",
+      "6:11,0",
+      "6:12,0",
+    ]);
   });
 
   it("lays both waveforms into the area that is dragged and names each beside it", async () => {
@@ -394,19 +442,42 @@ describe("fine alignment in the task panel", () => {
     expect(getTaskPanel().textContent).toContain("geht 2:46,7 vor");
   });
 
-  it("does not draw the waveforms anew while the dragged one moves within its drawn part", async () => {
-    // Given
-    const getContext = vi.spyOn(HTMLCanvasElement.prototype, "getContext");
-    await openRefinement();
+  it("moves the outline by a fraction of a pixel, leaves the surface in place and loads nothing anew", async () => {
+    // Given: a move of 10 ms with → at five seconds on 600 pixels is 1.2 pixels
+    const surfaceColumnsPx: number[] = [];
+    const outlineColumnsPx: number[] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
+      () =>
+        ({
+          clearRect: () => {},
+          beginPath: () => {},
+          stroke: () => {},
+          fillRect: (columnPx: number) => surfaceColumnsPx.push(columnPx),
+          lineTo: (columnPx: number) => outlineColumnsPx.push(columnPx),
+        }) as unknown as CanvasRenderingContext2D,
+    );
+    const getPeaks = vi.fn(async (_sourceId: string, fromMediaMs: number) =>
+      createPeaks(
+        fromMediaMs,
+        Array.from({ length: 5000 }, () => 0.5),
+        1,
+      ),
+    );
+    await openRefinement({ getWaveformPeaks: getPeaks });
     await settleAfter(() => {});
-    const drawingsBeforeMove = getContext.mock.calls.length;
+    const getFraction = (columnPx: number) => columnPx - Math.floor(columnPx);
+    expect(getFraction(outlineColumnsPx.at(-1)!)).toBeCloseTo(0.5);
+    const paintedSurfaceCount = surfaceColumnsPx.length;
+    const askedCount = getPeaks.mock.calls.length;
 
     // When
-    await pressOnSlider("ArrowLeft", true);
+    await pressOnSlider("ArrowRight");
 
-    // Then
-    expect(drawingsBeforeMove).toBeGreaterThan(0);
-    expect(getContext).toHaveBeenCalledTimes(drawingsBeforeMove);
+    // Then: the middles of the columns lie 0.2 pixels further
+    expect(getFraction(outlineColumnsPx.at(-1)!)).toBeCloseTo(0.7);
+    expect(paintedSurfaceCount).toBeGreaterThan(0);
+    expect(surfaceColumnsPx).toHaveLength(paintedSurfaceCount);
+    expect(getPeaks).toHaveBeenCalledTimes(askedCount);
   });
 
   it("stops what the time axis played as it opens, so nothing sounds by itself", async () => {

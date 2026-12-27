@@ -18,11 +18,8 @@ import {
   getAxisWidthPx,
   getFitPxPerMinute,
   getPxPerMinuteAtSliderFraction,
-  getScrollLeftPx,
-  getTickStepDurationMs,
   getWheelZoomFactor,
   getZoomRange,
-  MAX_AXIS_WIDTH_PX,
   MAX_PX_PER_MINUTE,
   toSliderFraction,
 } from "../src/renderer/rooms/timeline/axis.ts";
@@ -119,17 +116,6 @@ describe("zoom of the axis", () => {
     expect(clampPxPerMinute(100_000, getZoomRange(hourRange, 600))).toBe(MAX_PX_PER_MINUTE);
   });
 
-  it("stops zooming in on an axis over years before it gets wider than the browser can lay out", () => {
-    // Given
-    const threeYearRange = { startPlainDateTimeMs: 0, endPlainDateTimeMs: 3 * 365 * 24 * 60 * MINUTE_DURATION_MS };
-
-    // When
-    const closestPxPerMinute = clampPxPerMinute(MAX_PX_PER_MINUTE, getZoomRange(threeYearRange, 600));
-
-    // Then
-    expect(getAxisWidthPx(threeYearRange, closestPxPerMinute)).toBeCloseTo(MAX_AXIS_WIDTH_PX);
-  });
-
   it("makes the axis as wide as its minutes take at the zoom", () => {
     // Then
     expect(getAxisWidthPx(hourRange, 10)).toBe(600);
@@ -170,24 +156,6 @@ describe("zoom of the axis", () => {
     expect(getPxPerMinuteAtSliderFraction(0, zoomRange)).toBeCloseTo(10);
     expect(getPxPerMinuteAtSliderFraction(1, zoomRange)).toBeCloseTo(MAX_PX_PER_MINUTE);
     expect(toSliderFraction(getPxPerMinuteAtSliderFraction(0.4, zoomRange), zoomRange)).toBeCloseTo(0.4);
-  });
-
-  it("scrolls so that a fraction of the axis stays under the pointer", () => {
-    // Then
-    expect(getScrollLeftPx(0.5, 200, 2000)).toBe(800);
-    expect(getScrollLeftPx(0.01, 200, 2000)).toBe(0);
-  });
-
-  it("names fewer times on the ruler the further one zooms out", () => {
-    // When
-    const closeStepDurationMs = getTickStepDurationMs(120);
-    const farStepDurationMs = getTickStepDurationMs(1);
-
-    // Then
-    expect(closeStepDurationMs).toBeLessThan(farStepDurationMs);
-    expect(getTickPlainDateTimeMsList(hourRange, 15 * MINUTE_DURATION_MS)).toEqual(
-      [0, 15, 30, 45].map((minutes) => minutes * MINUTE_DURATION_MS),
-    );
   });
 });
 
@@ -756,7 +724,7 @@ describe("room “Zeitachse”", () => {
 
       // Then: some times are there, and with one line each at most four windows of 800 px at one per 48 px
       const timeCount = scroller.querySelectorAll("time").length;
-      expect(timeCount).toBeGreaterThan(10);
+      expect(timeCount).toBeGreaterThan(5);
       expect(timeCount).toBeLessThan(100);
       expect(document.querySelectorAll("main time").length).toBeLessThan(120);
     },

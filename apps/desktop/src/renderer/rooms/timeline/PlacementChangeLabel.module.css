@@ -12,7 +12,7 @@
 
     position: absolute;
     inset-block: 0;
-    inset-inline-start: var(--axis-fraction);
+    inset-inline-start: --axis-place(var(--axis-fraction));
     z-index: 1;
     block-size: var(--pill-height);
     margin-block: auto;

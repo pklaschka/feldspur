@@ -14,9 +14,9 @@
 
     position: absolute;
     inset-block-end: 50%;
-    inset-inline-start: var(--start-axis-fraction);
+    inset-inline-start: --axis-place(var(--start-axis-fraction));
     /* An SVG without width draws nothing; one pixel keeps the upright line. */
-    inline-size: max(var(--length-axis-fraction), var(--upright-box-width));
+    inline-size: max(--axis-stretch(var(--start-axis-fraction), var(--length-axis-fraction)), var(--upright-box-width));
     block-size: calc(var(--track-count) * (100% + var(--hairline)));
     overflow: visible;
     pointer-events: none;

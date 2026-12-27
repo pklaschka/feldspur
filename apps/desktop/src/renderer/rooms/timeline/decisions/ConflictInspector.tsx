@@ -12,7 +12,7 @@ import { ErrorNote } from "../../../errors/index.ts";
 import { formatDateTime } from "../../../i18n/index.ts";
 import { announce, Badge, Button, CommandIconButton } from "../../../ui/index.ts";
 import { TIMELINE_COMMANDS } from "../commands.ts";
-import { getEvidenceKindName } from "../evidenceKindText.ts";
+import { getEvidenceKindName } from "../../../files/index.ts";
 import { useSessionChangeMutation } from "../useSessionChangeMutation.ts";
 import { getConflictChoices, type ConflictChoice } from "./conflictChoices.ts";
 import type { InspectedDecisionPoint } from "./decisionPoints.ts";

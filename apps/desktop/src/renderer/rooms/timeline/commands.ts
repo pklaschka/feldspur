@@ -242,6 +242,14 @@ const DIARY_COMMANDS = defineCommands("rooms/timeline/diary", {
     // As a position: a bare letter is refused by `defineCommands`; on QWERTZ and QWERTY it is the same key.
     keys: ["[KeyL]"],
   },
+  leaveScanPageMagnifier: {
+    label: msg({
+      comment:
+        "Command in the task “Tagebuch”, on the key Esc while the magnifier is on: switches the round lens over the scan off, before Esc does anything else",
+      message: "Lupe ausschalten",
+    }),
+    keys: ["Escape"],
+  },
   removeDiaryEntryFrame: {
     label: msg({
       comment:

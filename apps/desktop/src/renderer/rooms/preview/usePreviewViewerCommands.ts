@@ -43,6 +43,6 @@ export function usePreviewViewerCommands(
   useEscapeCommand(
     PREVIEW_COMMANDS.hideContext,
     () => sendToEmbeddedViewer({ type: "showContext", isShowing: false }),
-    isShowingPreview && isShowingContext,
+    { enabled: isShowingPreview && isShowingContext },
   );
 }

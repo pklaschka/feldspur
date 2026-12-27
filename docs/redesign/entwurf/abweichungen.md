@@ -50,6 +50,7 @@ ein Video zeigen die Zeitachse und die Transkription groß.
 ### Alle Tasten (`tasten`)
 
 - **33 · „Einfach lostippen“ im Tastenblatt.** Entwurf: nicht gezeichnet. App: Zeile ohne Taste am Ende der Tasten des Raums.
+- **„oder“ und Komma zwischen Tasten (Zuri, 27.12.2026, ohne Nummer).** Entwurf: Tasten stehen ohne Wort nebeneinander. App: „F8 oder F3“ bei Tasten, die dasselbe tun, „Strg Z, Strg Umschalt Z“ bei verschiedenen Befehlen einer Zeile. Grund: Nebeneinander sahen sie aus wie eine Kombination.
 
 ### Zeichenerklärung (`zeichenerklaerung`)
 
@@ -115,7 +116,8 @@ ein Video zeigen die Zeitachse und die Transkription groß.
 - **74 · Bild mit Einträgen nicht als weiteres Bild.** Entwurf: nicht gezeichnet. App: Ein Bild mit umrahmten Einträgen lässt sich nicht als weiteres Bild an eine Seite hängen.
 - **76 · Dritter Knopf „Ordner einsammeln…“.** Entwurf: Werkzeugleiste mit „Originale prüfen“ und „+ Dateien wählen…“. App: Drei Knöpfe: „Originale prüfen“, „Ordner einsammeln…“, „Dateien einsammeln…“.
 
-- **Filter nach Art mit Zeichen in der Farbe der Art** (Testrunde vom 27.12.2026). Entwurf: Nur „ohne Uhrzeit“ und „Original fehlt“ sind farbig, „Video“, „Ton“, „Fotos“ und „Tagebuch“ grau ohne Zeichen. App: Vor dem Wort steht das Zeichen der Art in ihrer Farbe, wie auf den Karten der Geräte. Der Grund bleibt grau, damit die Zustände weiter auffallen.
+- **Filter nach Art mit Zeichen in der Farbe der Art** (Testrunde vom 27.12.2026). Entwurf: Nur „ohne Uhrzeit“ und „Original fehlt“ sind farbig, „Video“, „Ton“, „Fotos“ und „Tagebuch“ grau ohne Zeichen. App: Vor dem Wort steht das Zeichen der Art in ihrer Farbe, und der Grund ist sanft in dieser Farbe getönt (`--kind-…-soft`), wie auf den Karten der Geräte und auf der Achse. „Anderes“ bleibt grau. Damit „ohne Uhrzeit“ und „Original fehlt“ weiter auffallen, ist nur bei ihnen auch die Schrift farbig; der gewählte Filter ist wie bisher dunkel.
+- **Details einer Datei** (Testrunde vom 27.12.2026). Ergänzung ohne Entwurf. App: Das Kurzzeichen in der Zeile und „Details…“ im Menü „⋯“ öffnen einen Dialog mit Name, Art, Gerät, Länge, Auflösung, Datum und Uhrzeit samt Zeitbelegen, Verknüpfungen und Original. „Lage“ und „Zeitbelege“ sind dieselben Bausteine wie in der Seitenleiste der Datei auf der Zeitachse (`zeitachse-datei`).
 
 ### Material, leer (`leer`)
 
@@ -147,7 +149,7 @@ ein Video zeigen die Zeitachse und die Transkription groß.
 - **98 · Zeile „Episoden“ ohne Episoden.** Entwurf: nicht gezeichnet. App: „Für die Episoden misst Feldspur zuerst alle Tonspuren.“ mit „Alle Dateien messen“ und Fortschritt; in der Vorschau ein Verweis dorthin.
 - **99 · Zweite Zeile unter den Episoden.** Entwurf: nicht gezeichnet. App: „6 von 7 Aufnahmen sind noch nicht gemessen. Die Episoden können sich noch ändern.“ mit „Alle Dateien messen“.
 - **410 · Satz der Aufgabe immer unter dem Kopf.** Entwurf: Bei „Tagebuch“ und bei „Die Zeitachse steht.“ steht der Satz im Kopf neben den Reitern, bei „Uhren“ und „Zu entscheiden“ darunter. App: Immer darunter, in jedem Zustand; die Knöpfe bleiben im Kopf, auch die Suche nach Vorschlägen. Ist nur diese Aufgabe getan, sagt der Satz das und führt zu dem, was offen ist. Grund: Der Kopf sprang von Zustand zu Zustand.
-- **411 · Achse über Monate und Jahre.** Entwurf: nicht gezeichnet. App: Der nächste Zoom endet früher als bei einem Tag, die Tagesleiste nennt höchstens acht Tage, mit Jahr. Eine getippte Uhrzeit meint den Tag der Abspielmarke. Grund: Der Browser legt breitere Flächen nicht aus.
+- **411 · Achse über Monate und Jahre.** Entwurf: nicht gezeichnet. App: Ganz herausgezoomt passt die ganze Achse ins Bild, das Lineal nennt dann Jahre, Monate, Wochen oder Tage; ganz nah auch halbe Minuten. Bei mehreren Tagen steht hinter „Gerät und Uhr“ der Tag am linken Rand („ab 14.09.2026“), und an Mitternacht der Tag statt „00:00“. Die Tagesleiste nennt höchstens acht Tage, mit Jahr. Eine getippte Uhrzeit meint den Tag der Abspielmarke. Aufnahmen, die kürzer als ein Pixel sind, bleiben als Strich in voller Farbe zu sehen. Grund: Sonst fehlt auf langen Achsen das Datum.
 - **395 · Abspielmarke erst nach dem ersten Abspielen.** Entwurf: Die rote Abspielmarke steht von Anfang an auf der Achse, und das Feld daneben zeigt ihre Uhrzeit. App: Bis zum ersten Abspielen oder Springen gibt es keine Marke, und das Feld zeigt „hh:mm:ss“.
 
 ### Wiedergabe (`zeitachse-wiedergabe`)
@@ -214,6 +216,7 @@ ein Video zeigen die Zeitachse und die Transkription groß.
 - **138 · Wellen in der Farbe ihrer Rolle.** Entwurf: Wellen in der Farbe ihrer Art. App: Die stehende Welle ist grau, die gezogene terrakotta; die Art steht nur noch am Etikett. Die Linie des Ankerpunkts ist in Tintenfarbe.
 - **412 · Feinabgleich: Wo eine Aufnahme beginnt oder endet.** Entwurf: nicht gezeichnet. App: Der Teil des Ausschnitts ohne Aufnahme ist schraffiert, die Beschriftung sagt „Aufnahme beginnt erst hier“ bzw. „Aufnahme endet hier“. Grund: Eine leere Hälfte sah aus wie fehlender Ton.
 - **139 · Vierte Ausschnitt-Stufe „0,2 s“.** Entwurf: Kleinste Stufe 1 s. App: Zusätzliche Stufe „0,2 s“. Grund: 1 s ist zu groß.
+- **415 · Zeitmarken unter den Wellen im Feinabgleich.** Entwurf: nicht gezeichnet. App: Unter der Fläche stehen Striche mit der Stelle in der stehenden Aufnahme („6:10,0“), im Abstand passend zum Ausschnitt. Grund: Wie in der alten Oberfläche; ohne sie ist nicht zu sehen, wie viel Zeit man vor sich hat.
 - **140 · Abspielstelle beim Anhören im Feinabgleich.** Entwurf: nicht gezeichnet. App: Laufende Linie über beiden Wellen. Grund: Beim Anhören fehlte die Abspielstelle.
 
 ### Tagebuch (`zeitachse-tagebuch`)
@@ -242,6 +245,7 @@ ein Video zeigen die Zeitachse und die Transkription groß.
 ### Tagebuch, Lupe (`zeitachse-tagebuch-lupe`)
 
 - **163 · Lupe ohne Zeiger auf dem gewählten Rahmen.** Entwurf: Die Linse steht am Zeiger, im Bild weiter oben auf der rechten Seite. App: Mit Zeiger wie im Entwurf. Ohne Zeiger steht die Linse auf dem Rahmen mit Fokus oder auf dem gewählten Eintrag.
+- **Lupe mit Taste im Knopf und Esc (Zuri, 27.12.2026, ohne Nummer).** Entwurf: Die Taste L steht im Tooltip, Esc ist nicht gezeichnet. App: L steht im Knopf „Lupe“. Esc schaltet die Lupe aus, bevor es ein Feld zurücksetzt oder etwas schließt; nur ein offener Dialog, ein Menü oder ein Blatt geht vor.
 
 ### Tagebuch, zurück zur Transkription (`zeitachse-tagebuch-zurueck`)
 
@@ -364,6 +368,7 @@ ein Video zeigen die Zeitachse und die Transkription groß.
 - **271 · „Weiteres Bild der Seite“.** Entwurf: nicht gezeichnet. App: Einträge auf einem weiteren Bild stehen bei ihrem Scan mit „Weiteres Bild der Seite · der Eintrag ist umrahmt“.
 - **272 · Großansicht zeigt gedrehte Scanseite.** Entwurf: nicht gezeichnet. App: Die Großansicht zeigt die Scanseite so gedreht wie die App sonst.
 - **273 · Ziehen am Griff im Kontext.** Entwurf: nicht gezeichnet. App: Ziehen setzt nach der Stelle, an der losgelassen wird.
+- **Suchtreffer in der anderen Form (Zuri, 27.12.2026, ohne Nummer).** Entwurf: nicht gezeichnet. App: Steht das gesuchte Wort im Volltext, während „Kurzform“ oder „Nur Scan“ gewählt ist (oder umgekehrt), zeigt ein Hinweis über dem Textfeld die Stelle; „Volltext wählen“ wechselt und markiert das Wort. Grund: Die Form bestimmt, was im Einsatztranskript steht, und wechselt deshalb nicht von selbst.
 - **274 · Vorgabe der Form neuer Einträge.** Entwurf: nicht gezeichnet. App: Frisch umrahmte Einträge stehen auf „Nur Scan“ statt „Kurzform“, Einträge ohne Scan auf „Volltext“.
 - **275 · Satz unter „Volltext“.** Entwurf: „… im Einsatztranskript.“ App: „Der ganze Text steht im Einsatztranskript, dazu der Scan-Ausschnitt.“; Einträge ohne Scan behalten den Satz.
 - **276 · Kachelstreifen über dem Abtippblatt.** Entwurf: Kein Kachelstreifen. App: Je Eintrag des Scans eine Kachel, gefüllt nach Form; Klick speichert und öffnet, ← → wandern.

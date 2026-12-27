@@ -8,9 +8,14 @@ import type { AnchorView, SessionView } from "../../../shared/api.ts";
  * not come back by itself with “Wiederholen”.
  *
  * @param cardRef The card's element, a `popover`.
+ * @param revealMark Brings a mark into the part of the axis the browser can scroll to; keep it stable.
  * @returns `anchor`: the anchor to show, or `null`; `closeAnchor`: closes the card.
  */
-export function useOpenAnchor(sessionView: Pick<SessionView, "anchors">, cardRef: RefObject<HTMLElement | null>) {
+export function useOpenAnchor(
+  sessionView: Pick<SessionView, "anchors">,
+  cardRef: RefObject<HTMLElement | null>,
+  revealMark: (markElement: Element) => void,
+) {
   const { openAnchorId, closeAnchor } = useOpenAnchorId();
   const anchor: AnchorView | null = sessionView.anchors.find((candidate) => candidate.id === openAnchorId) ?? null;
   const hasAnchor = anchor !== null;
@@ -24,10 +29,13 @@ export function useOpenAnchor(sessionView: Pick<SessionView, "anchors">, cardRef
     // ends the lower one, which comes last: the card hangs there (`AnchorMark.module.css`).
     const openMarkSelector = `[commandfor="${CSS.escape(cardElement.id)}"][aria-expanded="true"]`;
     const openMark = [...document.querySelectorAll(openMarkSelector)].at(-1);
-    if (hasAnchor) openMark?.scrollIntoView({ block: "nearest", inline: "center" });
+    if (hasAnchor && openMark) {
+      revealMark(openMark);
+      openMark.scrollIntoView({ block: "nearest", inline: "center" });
+    }
     if (hasAnchor && !isShown) cardElement.showPopover();
     if (!hasAnchor && isShown) cardElement.hidePopover();
-  }, [cardRef, hasAnchor]);
+  }, [cardRef, hasAnchor, revealMark]);
   const isGone = openAnchorId !== null && !hasAnchor;
   // Runs when the anchor goes, not when `closeAnchor` is made anew: an effect event reads the latest one.
   const closeGoneAnchor = useEffectEvent(closeAnchor);

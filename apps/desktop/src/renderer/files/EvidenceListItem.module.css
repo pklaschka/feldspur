@@ -1,5 +1,5 @@
 /*
- * One piece of time evidence in the sidebar of a file (`EvidenceListItem.tsx`): switch and text, standing.
+ * One piece of a file's time evidence (`EvidenceListItem.tsx`): switch and text, standing.
  */
 @layer app {
   .evidenceListItem {

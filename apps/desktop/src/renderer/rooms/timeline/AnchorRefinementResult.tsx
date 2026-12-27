@@ -2,7 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { AlignResult } from "../../../shared/api.ts";
 import { formatDurationDigits, formatSecondsDigits } from "../../i18n/index.ts";
 import { Button } from "../../ui/index.ts";
-import { CLEAR_DISTINCTNESS } from "./anchorRefinement.ts";
+import { changesAnchor, CLEAR_DISTINCTNESS } from "./anchorRefinement.ts";
 import styles from "./AnchorRefinementResult.module.css";
 
 /** What “Automatisch ausrichten” last came back with: a match, `"none"` for no match, `null` before it was asked. */
@@ -33,7 +33,7 @@ export interface AnchorRefinementResultProps {
  */
 export function AnchorRefinementResult(props: AnchorRefinementResultProps) {
   const { refinementOffsetMs, isOutsideFile, isPending } = props;
-  const canAccept = refinementOffsetMs !== 0 && !isOutsideFile && !isPending;
+  const canAccept = changesAnchor(refinementOffsetMs) && !isOutsideFile && !isPending;
   return (
     <section className={styles.anchorRefinementResult}>
       {/* A live region with the role, not `<output>`: the outcome is one or two paragraphs, and `<output>` holds only a
@@ -95,7 +95,7 @@ function OutcomeSentences(props: AnchorRefinementResultProps) {
       </p>
     );
   }
-  if (refinementOffsetMs === 0 && automaticAlignment === null) {
+  if (!changesAnchor(refinementOffsetMs) && automaticAlignment === null) {
     return (
       <p className={styles.consequence}>
         <Trans comment="Result of fine alignment, said as the dragged waveform is moved">

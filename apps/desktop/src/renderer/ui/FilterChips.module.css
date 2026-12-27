@@ -20,7 +20,7 @@
     --chip-ground-color: var(--sunken);
     --chip-text-color: var(--ink-2);
     --chip-hover-ground-color: var(--line);
-    /* The icon of a kind; its colour never tints the ground, which belongs to the tones. */
+    /* The icon of a kind. */
     --kind-color: currentcolor;
 
     display: inline-flex;
@@ -55,22 +55,32 @@
       color: var(--kind-color);
     }
 
+    /* A kind of file: its soft ground and its icon, as on the cards of the devices; the label stays in the ink of text. */
     &[data-source-kind="video"] {
       --kind-color: var(--kind-video);
+      --chip-ground-color: var(--kind-video-soft);
+      --chip-hover-ground-color: color-mix(in oklab, var(--kind-video-soft), var(--kind-video) 18%);
     }
 
     &[data-source-kind="audio"] {
       --kind-color: var(--kind-audio);
+      --chip-ground-color: var(--kind-audio-soft);
+      --chip-hover-ground-color: color-mix(in oklab, var(--kind-audio-soft), var(--kind-audio) 18%);
     }
 
     &[data-source-kind="photo"] {
       --kind-color: var(--kind-photo);
+      --chip-ground-color: var(--kind-photo-soft);
+      --chip-hover-ground-color: color-mix(in oklab, var(--kind-photo-soft), var(--kind-photo) 18%);
     }
 
     &[data-source-kind="diary"] {
       --kind-color: var(--kind-diary);
+      --chip-ground-color: var(--kind-diary-soft);
+      --chip-hover-ground-color: color-mix(in oklab, var(--kind-diary-soft), var(--kind-diary) 18%);
     }
 
+    /* Files of no known kind have no colour of their own to put on the ground. */
     &[data-source-kind="other"] {
       --kind-color: var(--kind-other);
     }

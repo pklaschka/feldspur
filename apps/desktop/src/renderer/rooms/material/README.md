@@ -16,6 +16,8 @@ aller Befehle in `shell`) und `CollectingCard`, die Karte „Einsammeln läuft�
 | `DevicePerson.tsx`, `DeviceClock.tsx`, `DeviceMerge.tsx`                     | die Dialoge des Menüs: Person, Zeitzone/UTC/Lesart, zusammenlegen                                              |
 | `DeviceDate.tsx`                                                             | Dialog „Datum der Geräteuhr war falsch“: alle Dateien des Geräts um ganze Tage                                 |
 | `FileRow.tsx`                                                                | eine Datei: Kurzzeichen, Länge, Lage, Zeitbeleg, Zustand des Originals                                         |
+| `FileDetails.tsx`, `fileLinks.ts`                                            | Dialog „Details“ einer Datei; womit sie verknüpft ist (Fortsetzung, Stapel, weitere Bilder)                    |
+| `OriginalState.tsx`, `ConflictBadge.tsx`                                     | Zustand des Originals samt „Datei wählen…“; Marke des Widerspruchs. Beide in Zeile und Details                 |
 | `FileNameWithPicturePreview.tsx`                                             | Dateiname eines Fotos oder Bildscans mit größerer Vorschau beim Überfahren und Fokus                           |
 | `collect.ts`, `collectText.ts`                                               | Einsammeln starten, verfolgen, abbrechen (`useCollect`); die Sätze dazu                                        |
 | `DropZone.tsx`, `Empty.tsx`, `MaterialFormatsHelp.tsx`, `materialFormats.ts` | der ganze Raum nimmt abgelegte Dateien; Einladung im leeren Einsatz; „Welche Formate gehen?“ als kleines Blatt |
@@ -30,7 +32,7 @@ aller Befehle in `shell`) und `CollectingCard`, die Karte „Einsammeln läuft�
 | `store.ts`                                                                   | was nicht zum Projekt gehört: gewählter Filter, aufgeklappte Geräte                                            |
 
 **Zustände** (Galerie, Gruppe `rooms/material`): Liste, gefiltert, Fotos aufgeklappt, Datei aus der Adresse markiert,
-leer, Einsammeln (sucht, liest), eingesammelt mit Hinweisen, eingesammelt mit Dateien eines anderen Tages,
+Details einer Datei (Aufnahme, ohne Uhrzeit, Tagebuchseite, Zeitbelege, kleinstes Fenster, Datum noch offen), leer, Einsammeln (sucht, liest), eingesammelt mit Hinweisen, eingesammelt mit Dateien eines anderen Tages,
 abgebrochen; Vorschau eines Fotos am Dateinamen; Auswahl, Ziehen (Beginn, über einem Gerät); Menü eines Geräts,
 Umbenennen, Person zuordnen (mit und ohne Forschende), Zeitzone und Lesart der Zeitstempel, falsches Datum,
 Zusammenlegen; Menü einer Datei (Foto, Aufnahme), Foto groß, anderes Gerät, Seite wählen, Fortsetzung wählen, in anderen
@@ -72,8 +74,11 @@ Einsatz legen; Originale fehlen und verändert, Prüfen läuft, alle da, Ergebni
   läuft bis zu der gemessenen der sichtbaren Zeilen (`--folded-height`, `DeviceCard.module.css`).
 - Der Hinweis nach dem Einsammeln nennt nur Dateien, denen jetzt noch etwas fehlt (`getOpenWarnings` in
   `collectText.ts`): Bekommt die letzte ihre Uhrzeit oder wird Kontext, verschwindet er von selbst.
-- Die Filter nach Art tragen Zeichen und Farbe der Art, wie die Karten der Geräte darunter; die Filter nach einem
-  Zustand sind ganz getönt.
+- Die Filter nach Art tragen das Zeichen der Art und einen sanften Grund in ihrer Farbe, wie die Karten der Geräte
+  darunter; bei den Filtern nach einem Zustand ist auch die Schrift farbig.
+- Zu den Details einer Datei führen zwei Wege: ihr Kurzzeichen (ein Knopf, der die Datei nicht auswählt) und „Details…“
+  im Menü. Ein Klick in die übrige Zeile wählt weiterhin aus. Was nicht bekannt ist, bekommt keine Zeile; nur Datum
+  und Uhrzeit stehen immer da, auch wenn sie fehlen, samt „Uhrzeit eintragen…“.
 - Der Dateiname eines Fotos oder Bildscans zeigt das Bild größer, solange der Zeiger darauf ruht oder die Tastatur auf
   dem Auswahlkästchen der Zeile steht (`interestfor` und `popover="hint"` wie `Tooltip`). Esc schließt erst die Vorschau (`OWN_ESCAPE_PROPS`), das
   nächste hebt die Auswahl auf. Geladen wird das Bild erst, wenn die Vorschau aufgeht; fehlt das Original, gibt es

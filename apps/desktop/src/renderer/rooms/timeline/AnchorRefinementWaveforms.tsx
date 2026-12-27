@@ -6,13 +6,14 @@ import { formatSecondsDigits } from "../../i18n/index.ts";
 import { getSharedTooltipProps, Icon, toCSSVars } from "../../ui/index.ts";
 import { formatPercent, Playhead, type AxisRange } from "../../session/index.ts";
 import {
+  changesAnchor,
   getRefinedDeviceClockMediaMs,
   getRefinementOffsetLimits,
   getStretchesOutsideRecording,
-  getWaveformPictureSize,
   type AnchorRefinement,
 } from "./anchorRefinement.ts";
 import type { AnchorPoint } from "./anchorPoints.ts";
+import { AnchorRefinementTicks } from "./AnchorRefinementTicks.tsx";
 import { observeDevicePixelSize, type DevicePixelSize } from "./devicePixelSize.ts";
 import { WaveformPicture } from "./WaveformPicture.tsx";
 import styles from "./AnchorRefinementWaveforms.module.css";
@@ -34,8 +35,17 @@ interface WaveformPlaceProps {
   isMoved: boolean;
 }
 
-/** An arrow key moves the waveform by this fraction of what is visible; with Shift ten times as far. */
+/**
+ * The size of the area while it is not laid out (in tests without layout): the pictures are drawn all the same, on as
+ * many pixels as a small task panel has.
+ */
+const UNMEASURED_AREA_SIZE: DevicePixelSize = { widthPx: 600, heightPx: 160, pixelRatio: 1 };
+
+/** An arrow key moves the waveform by this fraction of what is visible: about two pixels. */
 const KEY_STEP_VISIBLE_DURATION_FRACTION = 1 / 500;
+
+/** With Shift an arrow key goes this many times as far. */
+const FAR_KEY_STEP_FACTOR = 10;
 
 /**
  * The two waveforms of fine alignment laid over each other in one area, with the line of the moment through its
@@ -44,7 +54,7 @@ const KEY_STEP_VISIBLE_DURATION_FRACTION = 1 / 500;
  * (drag it, or ← and →; Shift goes ten times as far). A caption in the upper corner names the recording that stands
  * still, one in the lower corner the dragged one; where a recording has not begun yet or is over, its half is hatched
  * and its caption says so. A small mark in the lower half stays where the outline lay before; while “Anhören” sounds,
- * the playhead runs across both.
+ * the playhead runs across both. Time marks below the area say how much time it shows (`AnchorRefinementTicks`).
  */
 export function AnchorRefinementWaveforms(props: AnchorRefinementWaveformsProps) {
   const { anchorRefinement, refinementOffsetMs, visibleDurationMs, scale, onMove } = props;
@@ -55,51 +65,55 @@ export function AnchorRefinementWaveforms(props: AnchorRefinementWaveformsProps)
     source: deviceClockPoint.source,
     atMediaMs: getRefinedDeviceClockMediaMs(anchorRefinement, refinementOffsetMs),
   };
-  // The pictures wait for the size of the area: each has a column per device pixel of it.
-  const [areaSize, setAreaSize] = useState<DevicePixelSize | null>(null);
-  const observeAreaSize = (waveformArea: HTMLDivElement) =>
-    observeDevicePixelSize(waveformArea, (size) =>
-      setAreaSize((knownSize) =>
-        knownSize?.widthPx === size.widthPx && knownSize.heightPx === size.heightPx ? knownSize : size,
-      ),
-    );
-  const pictureSize = getWaveformPictureSize(areaSize);
+  const [areaSize, observeAreaSize] = useAreaSize();
+  const pictureSize = areaSize !== null && areaSize.widthPx > 0 ? areaSize : UNMEASURED_AREA_SIZE;
   return (
-    <div className={styles.anchorRefinementWaveforms}>
-      {/* An element with the role, not `<input type="range">`: the waveform itself is what is dragged, and the input
-          would draw a track and a thumb of its own. */}
-      <div {...waveformDrag} {...sliderProps} ref={observeAreaSize} className={styles.waveformArea}>
-        <OutsideRecordingHatches anchorPoint={referencePoint} visibleDurationMs={visibleDurationMs} isMoved={false} />
-        <OutsideRecordingHatches anchorPoint={refinedDeviceClockPoint} visibleDurationMs={visibleDurationMs} isMoved />
-        {areaSize !== null && (
-          <>
-            <WaveformPicture
-              sourceId={referencePoint.source.id}
-              pointMediaMs={referencePoint.atMediaMs}
-              visibleDurationMs={visibleDurationMs}
-              scale={scale}
-              isMoved={false}
-              pictureSize={pictureSize}
-            />
-            <WaveformPicture
-              sourceId={deviceClockPoint.source.id}
-              pointMediaMs={refinedDeviceClockPoint.atMediaMs}
-              visibleDurationMs={visibleDurationMs}
-              scale={scale}
-              isMoved
-              pictureSize={pictureSize}
-            />
-          </>
-        )}
-        <span className={styles.middleLine} />
-        <PreviousAlignmentMark refinementOffsetMs={refinementOffsetMs} visibleDurationMs={visibleDurationMs} />
-        <span className={styles.momentLine} />
-        <ListenPlayhead referencePoint={referencePoint} visibleDurationMs={visibleDurationMs} />
+    <>
+      <div className={styles.anchorRefinementWaveforms}>
+        {/* An element with the role, not `<input type="range">`: the waveform itself is what is dragged, and the input
+            would draw a track and a thumb of its own. */}
+        <div {...waveformDrag} {...sliderProps} ref={observeAreaSize} className={styles.waveformArea}>
+          <OutsideRecordingHatches anchorPoint={referencePoint} visibleDurationMs={visibleDurationMs} isMoved={false} />
+          <OutsideRecordingHatches
+            anchorPoint={refinedDeviceClockPoint}
+            visibleDurationMs={visibleDurationMs}
+            isMoved
+          />
+          {areaSize !== null && (
+            <>
+              <WaveformPicture
+                anchorPoint={referencePoint}
+                pointOffsetMs={0}
+                visibleDurationMs={visibleDurationMs}
+                scale={scale}
+                isMoved={false}
+                areaSize={pictureSize}
+              />
+              <WaveformPicture
+                anchorPoint={deviceClockPoint}
+                pointOffsetMs={refinementOffsetMs}
+                visibleDurationMs={visibleDurationMs}
+                scale={scale}
+                isMoved
+                areaSize={pictureSize}
+              />
+            </>
+          )}
+          <span className={styles.middleLine} />
+          <PreviousAlignmentMark refinementOffsetMs={refinementOffsetMs} visibleDurationMs={visibleDurationMs} />
+          <span className={styles.momentLine} />
+          <ListenPlayhead referencePoint={referencePoint} visibleDurationMs={visibleDurationMs} />
+        </div>
+        {/* Beside the slider, not in it: what lies inside a slider is not read out. */}
+        <WaveformCaption anchorPoint={referencePoint} visibleDurationMs={visibleDurationMs} isMoved={false} />
+        <WaveformCaption anchorPoint={refinedDeviceClockPoint} visibleDurationMs={visibleDurationMs} isMoved />
       </div>
-      {/* Beside the slider, not in it: what lies inside a slider is not read out. */}
-      <WaveformCaption anchorPoint={referencePoint} visibleDurationMs={visibleDurationMs} isMoved={false} />
-      <WaveformCaption anchorPoint={refinedDeviceClockPoint} visibleDurationMs={visibleDurationMs} isMoved />
-    </div>
+      <AnchorRefinementTicks
+        referencePoint={referencePoint}
+        visibleDurationMs={visibleDurationMs}
+        areaWidthPx={pictureSize.widthPx / pictureSize.pixelRatio}
+      />
+    </>
   );
 }
 
@@ -210,7 +224,7 @@ function ListenPlayhead(props: { referencePoint: AnchorPoint; visibleDurationMs:
  */
 function PreviousAlignmentMark(props: { refinementOffsetMs: number; visibleDurationMs: number }) {
   const { t } = useLingui();
-  if (props.refinementOffsetMs === 0) return null;
+  if (!changesAnchor(props.refinementOffsetMs)) return null;
   const areaFraction = 0.5 - props.refinementOffsetMs / props.visibleDurationMs;
   if (areaFraction < 0 || areaFraction > 1) return null;
   const markName = t({
@@ -230,6 +244,26 @@ function PreviousAlignmentMark(props: { refinementOffsetMs: number; visibleDurat
 }
 
 /**
+ * The size of the area, which the pictures wait for: each has exactly its device pixels.
+ *
+ * @returns The size, `null` until it is known, and the ref callback for the area's element.
+ */
+function useAreaSize() {
+  const [areaSize, setAreaSize] = useState<DevicePixelSize | null>(null);
+  const observeAreaSize = (waveformArea: HTMLDivElement) =>
+    observeDevicePixelSize(waveformArea, (size) =>
+      setAreaSize((knownSize) =>
+        knownSize?.widthPx === size.widthPx &&
+        knownSize.heightPx === size.heightPx &&
+        knownSize.pixelRatio === size.pixelRatio
+          ? knownSize
+          : size,
+      ),
+    );
+  return [areaSize, observeAreaSize] as const;
+}
+
+/**
  * What makes the area the slider that moves the dragged waveform: its role, its name and what it says of its value. The value is how far the
  * waveform moved to the right, so → raises it, as on any slider; the waveform's move to the right is a move of the
  * point under the line to the left (`refinementOffsetMs` falls).
@@ -240,7 +274,8 @@ function PreviousAlignmentMark(props: { refinementOffsetMs: number; visibleDurat
 function useSliderProps(anchorRefinement: AnchorRefinement, refinementOffsetMs: number) {
   const { t, i18n } = useLingui();
   const deviceClockLabel = anchorRefinement.deviceClockPoint.source.label;
-  const rightwardMoveDurationMs = -refinementOffsetMs;
+  // Whole ms: what a screen reader could be told of the fractions helps nobody.
+  const rightwardMoveDurationMs = Math.round(-refinementOffsetMs);
   const { minRefinementOffsetMs, maxRefinementOffsetMs } = getRefinementOffsetLimits(anchorRefinement);
   const moveSeconds = formatSecondsDigits(rightwardMoveDurationMs, i18n.locale, {
     minimumFractionDigits: 2,
@@ -302,7 +337,7 @@ function useWaveformDragHandlers(
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       event.preventDefault();
       const stepDurationMs =
-        Math.max(1, visibleDurationMs * KEY_STEP_VISIBLE_DURATION_FRACTION) * (event.shiftKey ? 10 : 1);
+        visibleDurationMs * KEY_STEP_VISIBLE_DURATION_FRACTION * (event.shiftKey ? FAR_KEY_STEP_FACTOR : 1);
       onMove(refinementOffsetMs + (event.key === "ArrowLeft" ? stepDurationMs : -stepDurationMs));
     },
   };

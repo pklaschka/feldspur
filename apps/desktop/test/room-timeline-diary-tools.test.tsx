@@ -16,7 +16,7 @@ import {
 import { getViewWithEveryScanPageDone } from "../src/renderer/gallery/timeline-views.ts";
 import { playback, resetRoomStores, type Platform } from "../src/renderer/platform/index.ts";
 import type { SessionView } from "../src/shared/api.ts";
-import { click, closeApps, openApp, press, type } from "./shell-app.tsx";
+import { click, closeApps, fire, openApp, press, settleAfter, type } from "./shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
 const DIARY_TASK = `/session/${SESSION_ID}/timeline/diary`;
@@ -272,7 +272,8 @@ describe("task “Tagebuch”: around the scan", () => {
     await openDiaryTask(`${SCAN_SPREAD}&diaryEntry=${DIARY_ENTRY_REACHING_EDGE.id}`);
     const getLens = () => getTaskPanel().querySelector('canvas[aria-hidden="true"]');
     expect(getLens()).toBeNull();
-    // And: the button says what the magnifier does, as in the design's tooltip
+    // And: the button shows its key and says what the magnifier does, as in the design's tooltip
+    expect(getButton("Lupe")!.querySelector("kbd")!.textContent).toBe("L");
     expect(getButton("Lupe")!.getAttribute("aria-description")).toBe(
       "Zeigt die Stelle unter dem Zeiger doppelt so groß",
     );
@@ -290,6 +291,65 @@ describe("task “Tagebuch”: around the scan", () => {
     // Then
     expect(getButton("Lupe")!.getAttribute("aria-pressed")).toBe("false");
     expect(getLens()).toBeNull();
+  });
+
+  it("Esc switches the magnifier off before anything else: before a field, a further frame and the sidebar of a file", async () => {
+    // Given: a file's sidebar, “Weiteren Rahmen ziehen” and the magnifier are open, and a title is half typed
+    const { history } = await openDiaryTask(
+      `${SCAN_SPREAD}&diaryEntry=${DIARY_ENTRY_REACHING_EDGE.id}&source=${PDF_SCAN_ID}`,
+    );
+    const isMagnifierOn = () => getButton("Lupe")!.getAttribute("aria-pressed") === "true";
+    const isDrawingExtraFrame = () => getButton("Weiteren Rahmen ziehen")!.getAttribute("aria-pressed") === "true";
+    await click(getButton("Weiteren Rahmen ziehen"));
+    await press({ key: "l", code: "KeyL" });
+    const notedAtField = getTaskPanel().querySelector<HTMLInputElement>('input[inputmode="numeric"]')!;
+    const savedNotedAt = notedAtField.value;
+    notedAtField.focus();
+    await type(notedAtField, "0815");
+    const pressEscape = (target: EventTarget) =>
+      fire(target, new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }));
+
+    // When, Then: the first press ends the magnifier and nothing else
+    await pressEscape(notedAtField);
+    expect(isMagnifierOn()).toBe(false);
+    expect(notedAtField.value).toBe("08:15");
+    expect(isDrawingExtraFrame()).toBe(true);
+    expect(history.location.search).toContain("source=");
+
+    // When, Then: the second one belongs to the field
+    await pressEscape(notedAtField);
+    expect(notedAtField.value).toBe(savedNotedAt);
+    expect(isDrawingExtraFrame()).toBe(true);
+
+    // When, Then: outside the field the third ends the further frame, the fourth closes the sidebar
+    await settleAfter(() => notedAtField.blur());
+    await pressEscape(document.body);
+    expect(isDrawingExtraFrame()).toBe(false);
+    expect(history.location.search).toContain("source=");
+    await pressEscape(document.body);
+    expect(history.location.search).not.toContain("source=");
+  });
+
+  it("Esc closes a sheet that lies over the scan before the magnifier", async () => {
+    // Given: the magnifier is on, and something lies on top
+    await openDiaryTask(SCAN_SPREAD);
+    await press({ key: "l", code: "KeyL" });
+    const dialog = document.createElement("dialog");
+    dialog.setAttribute("open", "");
+    document.body.append(dialog);
+
+    // When
+    await press({ key: "Escape" });
+
+    // Then
+    expect(getButton("Lupe")!.getAttribute("aria-pressed")).toBe("true");
+
+    // When: it is gone
+    dialog.remove();
+    await press({ key: "Escape" });
+
+    // Then
+    expect(getButton("Lupe")!.getAttribute("aria-pressed")).toBe("false");
   });
 
   it("says where someone came from typing up, and leads back to the diary entry there", async () => {
@@ -331,9 +391,15 @@ function getTimeline() {
 function getTaskPanel() {
   return document.querySelector('main section[aria-label="Arbeitsbereich"]')!;
 }
+/** A button by its name; a key shown on it does not count. */
 function getButton(name: string) {
   return [...document.querySelectorAll("main button")].find(
-    (button) => button.getAttribute("aria-label") === name || button.textContent === name,
+    (button) =>
+      button.getAttribute("aria-label") === name ||
+      [...button.childNodes]
+        .filter(({ nodeName }) => nodeName !== "KBD")
+        .map(({ textContent }) => textContent)
+        .join("") === name,
   );
 }
 /** “Abspielen” at the start of the bar above the tracks; its name ends with the key. */

@@ -9,7 +9,13 @@ import { showAfterSteps, showApp } from "./acting.tsx";
 import { SESSION_ID, SESSION_VIEW, VIEW_WITH_PHOTO_STACK } from "./fixtures.ts";
 import { CHOSEN_STATES } from "./material-chosen.tsx";
 import { DEVICE_STATES } from "./material-devices.tsx";
-import { MATERIAL_ROOM_PATH as ROOM, UNFOLD_SELECTOR } from "./material-selectors.ts";
+import { FILE_DETAILS_STATES } from "./material-file-details.tsx";
+import {
+  getFileEntrySelector,
+  getFileMenuSelector,
+  MATERIAL_ROOM_PATH as ROOM,
+  UNFOLD_SELECTOR,
+} from "./material-selectors.ts";
 import { ORIGINALS_STATES } from "./material-originals.tsx";
 import { WITH_OTHER_DAY, WITH_REMARKS } from "./material-results.ts";
 import type { GalleryState } from "./states.tsx";
@@ -99,7 +105,7 @@ const FILE_STATES: readonly GalleryState[] = [
     group: "rooms/material",
     title: "Material: choosing the page an image belongs to",
     render: showAfterSteps(
-      [{ click: getFileMenuSelector("f14") }, { click: getFileEntrySelector("f14", 5) }],
+      [{ click: getFileMenuSelector("f14") }, { click: getFileEntrySelector("f14", 6) }],
       showApp(ROOM),
     ),
   },
@@ -108,7 +114,7 @@ const FILE_STATES: readonly GalleryState[] = [
     group: "rooms/material",
     title: "Material: choosing the photo another one is stacked onto",
     render: showAfterSteps(
-      [{ click: getFileMenuSelector("f14") }, { click: getFileEntrySelector("f14", 4) }],
+      [{ click: getFileMenuSelector("f14") }, { click: getFileEntrySelector("f14", 5) }],
       showApp(ROOM),
     ),
   },
@@ -214,6 +220,7 @@ export const MATERIAL_STATES: readonly GalleryState[] = [
   },
   ...DEVICE_STATES,
   ...FILE_STATES,
+  ...FILE_DETAILS_STATES,
   ...ORIGINALS_STATES,
   ...CHOSEN_STATES,
   {
@@ -290,12 +297,4 @@ function getCollectedCalls(result: ImportResult): Partial<Platform> {
     pickFiles: async () => ["/Volumes/Feld"],
     importPaths: async () => result,
   };
-}
-
-/** The menu of a file by its id in the fixture, and one of its entries by position. */
-function getFileMenuSelector(id: string) {
-  return `main #file-${id} button[aria-haspopup="menu"]`;
-}
-function getFileEntrySelector(id: string, position: number) {
-  return `main #file-${id} [role="menu"] [role="menuitem"]:nth-of-type(${position})`;
 }

@@ -25,6 +25,8 @@ export type GalleryStep =
   | { click: string }
   | { type: string; into: string }
   | { leave: string }
+  /** Puts the focus on something the keyboard reaches, which may lie out of sight. */
+  | { focus: string }
   | { dragStart: string }
   /** Needs a `dragStart` before it: the drag carries what that start put into it. */
   | { dragOver: string }
@@ -100,6 +102,7 @@ export function showAfterSteps(steps: readonly GalleryStep[], render: () => Reac
         markWaitingStep();
         if ("click" in step) return target.click();
         if ("leave" in step) return void target.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+        if ("focus" in step) return target.focus();
         if ("dragStart" in step) {
           draggedData = new DataTransfer();
           return void target.dispatchEvent(new DragEvent("dragstart", { bubbles: true, dataTransfer: draggedData }));
@@ -149,6 +152,7 @@ export function showInNarrowWindow(render: () => ReactNode): () => ReactNode {
 function getStepSelector(step: GalleryStep) {
   if ("click" in step) return step.click;
   if ("leave" in step) return step.leave;
+  if ("focus" in step) return step.focus;
   if ("dragStart" in step) return step.dragStart;
   if ("dragOver" in step) return step.dragOver;
   if ("pointAt" in step) return step.pointAt;

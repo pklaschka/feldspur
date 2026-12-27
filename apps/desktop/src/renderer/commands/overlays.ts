@@ -2,6 +2,7 @@
  * What lies on top of the page as Esc is pressed. Esc belongs to it before a command of the page hears it; only a
  * tooltip gives way, since no one opened it.
  */
+import type { Command } from "./define.ts";
 
 /**
  * Whatever lies on top of the page and takes Esc for itself: an open dialog, menu or popover. Two do not count: a
@@ -18,6 +19,9 @@ const OPEN_OVERLAY_SELECTOR = `dialog[open], ${OPEN_POPOVER_SELECTOR}`;
  */
 export const OWN_ESCAPE_PROPS = { "data-own-escape": true } as const;
 
+/** Commands that take Esc before every other one while they are enabled (`holdEscapeFor`). */
+const firstEscapeCommands = new Set<Command>();
+
 const OPEN_WITH_OWN_ESCAPE_SELECTOR = "[data-own-escape]:popover-open";
 /** The tooltip shown right now. */
 const OPEN_TOOLTIP_SELECTOR = '[popover="hint"]:popover-open:not([data-own-escape])';
@@ -30,6 +34,23 @@ const OPEN_TOOLTIP_SELECTOR = '[popover="hint"]:popover-open:not([data-own-escap
 export function hideTooltipOnEscape(event: KeyboardEvent): void {
   if (event.key !== "Escape" || isEscapeHeldByOverlay()) return;
   document.querySelector<HTMLElement>(OPEN_TOOLTIP_SELECTOR)?.hidePopover();
+}
+
+/**
+ * Lets a command have Esc before every other command and before the fields of the page (`useEscapeCommand` with
+ * `goesFirst`), until the function returned is called.
+ */
+export function holdEscapeFor(command: Command): () => void {
+  firstEscapeCommands.add(command);
+  return () => firstEscapeCommands.delete(command);
+}
+
+/**
+ * Whether Esc belongs to something other than an ordinary command or state of the page: to what lies on top, or to a
+ * command that goes first. For whoever listens to Esc without a command; a command asks through `useEscapeCommand`.
+ */
+export function isEscapeTaken(): boolean {
+  return isEscapeHeldByOverlay() || firstEscapeCommands.size > 0;
 }
 
 /** Whether something is open that Esc closes before a command of the page hears it. */

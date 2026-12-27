@@ -35,11 +35,12 @@ export function TimelineToolbar({ viewport, axisRange, session }: TimelineToolba
   const { t } = useLingui();
   const showErrorToast = useErrorToast();
   const legendId = useId();
+  const playbackButtonRef = useRef<HTMLButtonElement>(null);
   const episodesSwitchMutation = useEpisodesSwitchMutation(session.id);
   return (
     <div className={styles.timelineToolbar}>
-      <PlaybackButton />
-      <PlaybackTimeField axisRange={axisRange} />
+      <PlaybackButton ref={playbackButtonRef} />
+      <PlaybackTimeField axisRange={axisRange} onLeave={() => playbackButtonRef.current?.focus()} />
       <Switch
         checked={session.episodes}
         onChange={(hasEpisodes) =>

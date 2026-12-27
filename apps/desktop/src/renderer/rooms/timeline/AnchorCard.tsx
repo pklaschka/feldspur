@@ -24,6 +24,8 @@ export interface AnchorCardProps {
   sessionView: SessionView;
   /** Called after the anchor was deleted, whose marks held the focus before the card took it. */
   onDeleted: () => void;
+  /** Brings a mark of the anchor into the part of the axis the browser can scroll to; keep it stable. */
+  revealMark: (markElement: Element) => void;
 }
 
 /**
@@ -34,10 +36,10 @@ export interface AnchorCardProps {
  * (`?anchor=`), so the menu of a device's clock can lead here as well; Esc, its close button and a click elsewhere
  * close it and take the anchor out of the address. An anchor that is gone (deleted, undone elsewhere) closes it too.
  */
-export function AnchorCard({ id, sessionView, onDeleted }: AnchorCardProps) {
+export function AnchorCard({ id, sessionView, onDeleted, revealMark }: AnchorCardProps) {
   const card = useRef<HTMLDialogElement>(null);
   const showErrorToast = useErrorToast();
-  const { anchor, closeAnchor } = useOpenAnchor(sessionView, card);
+  const { anchor, closeAnchor } = useOpenAnchor(sessionView, card, revealMark);
   const hasAnchor = anchor !== null;
   const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
   useCommand(

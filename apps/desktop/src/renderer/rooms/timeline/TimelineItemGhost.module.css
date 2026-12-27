@@ -13,8 +13,8 @@
 
     position: absolute;
     inset-block: var(--item-inset);
-    inset-inline-start: var(--start-axis-fraction);
-    inline-size: var(--length-axis-fraction);
+    inset-inline-start: --axis-place(var(--start-axis-fraction));
+    inline-size: --axis-stretch(var(--start-axis-fraction), var(--length-axis-fraction));
     min-inline-size: var(--grid);
     border: var(--ghost-line-width) dashed var(--ghost-color);
     border-radius: var(--radius-row);

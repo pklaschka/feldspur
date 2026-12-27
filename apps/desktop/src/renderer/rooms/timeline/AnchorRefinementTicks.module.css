@@ -1,0 +1,40 @@
+/*
+ * The time marks under the waveforms of fine alignment (`AnchorRefinementTicks.tsx`): a strip as wide as the area of
+ * the waveforms, a short stroke at each mark and its time below it.
+ */
+@layer app {
+  .anchorRefinementTicks {
+    --stroke-height: var(--grid);
+
+    position: relative;
+
+    /* Lies under the inside of the area above, not under its frame. */
+    margin-inline: var(--hairline);
+    padding-block-start: var(--stroke-height);
+    block-size: calc(var(--stroke-height) + 1lh);
+    color: var(--muted);
+    font-size: var(--text-label);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+  }
+
+  .tick {
+    --tick-area-fraction: 0%;
+
+    position: absolute;
+    inset-inline-start: var(--tick-area-fraction);
+    translate: -50% 0;
+    white-space: nowrap;
+
+    /* The stroke stands above the time, in its middle: exactly at the mark. */
+    &::before {
+      position: absolute;
+      inset-block-end: 100%;
+      inset-inline-start: calc(50% - var(--hairline) / 2);
+      inline-size: var(--hairline);
+      block-size: var(--stroke-height);
+      background-color: currentcolor;
+      content: "";
+    }
+  }
+}

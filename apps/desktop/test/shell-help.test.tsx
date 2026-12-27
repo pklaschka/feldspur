@@ -86,12 +86,18 @@ describe("all keys", () => {
   const getRowKeys = (name: string) => {
     const row = getRows().find((keyRow) => keyRow.querySelector("dd")?.textContent === name);
     // One box per key, the keys pressed together inside one combination
-    return [...(row?.querySelectorAll("dt > kbd") ?? [])].map((combination) =>
-      combination.children.length > 0
-        ? [...combination.children].map((key) => key.textContent)
-        : [combination.textContent],
-    );
+    return [...(row?.querySelectorAll("dt kbd") ?? [])]
+      .filter((key) => !key.parentElement!.closest("kbd"))
+      .map((combination) =>
+        combination.children.length > 0
+          ? [...combination.children].map((key) => key.textContent)
+          : [combination.textContent],
+      );
   };
+  const getRowKeysText = (name: string) =>
+    getRows()
+      .find((keyRow) => keyRow.querySelector("dd")?.textContent === name)
+      ?.querySelector("dt")?.textContent;
   const getSectionNames = () =>
     [...(openDialog()?.querySelectorAll("section") ?? [])].map((section) => section.getAttribute("aria-label"));
   const getSection = (name: string) => openDialog()?.querySelector(`section[aria-label="${name}"]`);
@@ -136,6 +142,15 @@ describe("all keys", () => {
       ["Strg", "5"],
     ]);
     expect(getRowKeys("Schließt, was gerade offen ist.")).toEqual([["Esc"]]);
+  });
+
+  it("says “oder” between keys that do the same, and parts the keys of different commands with a comma", async () => {
+    await openApp("/session/s1/timeline", PROJECT);
+    await press({ key: "F1", code: "F1" });
+    expect(getRowKeysText("5 s zurück")).toBe("F8 oder F3");
+    expect(getRowKeysText("Abspielen oder anhalten")).toBe("Leertaste oder F4");
+    expect(getRowKeysText("Rückgängig, Wiederholen")).toBe("StrgZ, StrgUmschaltZ oder StrgY");
+    expect(getRowKeysText("Aufgabe: Uhren, Tagebuch, Zu entscheiden")).toBe("1, 2, 3");
   });
 
   it("says when letter keys apply and how Tab moves, and offers nothing to print yet", async () => {
@@ -190,6 +205,7 @@ describe("all keys", () => {
       "Vorige, nächste Scanseite",
       "Scan vergrößern, verkleinern, ganz zeigen",
       "Lupe",
+      "Lupe ausschalten",
       "Rahmen löschen",
     ]);
     expect(getRowNames(getSection("Zu entscheiden"))).toEqual(["Nächster, voriger Punkt", "Festhalten und weiter"]);

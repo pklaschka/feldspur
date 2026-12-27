@@ -33,7 +33,7 @@ interface FileMenuItemsProps {
 }
 
 /**
- * The button “⋯” at the end of a file's row with its menu: show its picture or video large, enter a time of day by hand, put
+ * The button “⋯” at the end of a file's row with its menu: show its picture or video large, enter a time of day by hand, see its details, put
  * the file under another device, join an image to a page or detach it, treat an image as diary page or photo, mark a
  * recording as the continuation of another, keep the file as context or bring it back, choose the file of an original
  * that is not at its place, and take it out of the session. Which entries appear depends on the kind of file. Entries
@@ -53,7 +53,6 @@ export function FileMenu(props: { source: SourceView; sessionView: SessionView; 
     onOpenDialog: (kind) => material.send({ type: "openFileDialog", dialog: { kind, sourceIds: [source.id] } }),
   };
   const fileLabel = source.label;
-  const largeViewDialogKind = getLargeViewDialogKind(source);
   return (
     <MenuButton
       iconOnly
@@ -65,16 +64,12 @@ export function FileMenu(props: { source: SourceView; sessionView: SessionView; 
         message: `Mehr zu ${fileLabel}`,
       })}
     >
+      <LargeViewMenuItem {...itemsProps} />
       {/* lingui-set comment="Entry in a file's menu in the room “Material”" */}
-      {largeViewDialogKind && (
-        <MenuItem
-          disabled={!canReadOriginal(source)}
-          onSelect={() => itemsProps.onOpenDialog(largeViewDialogKind)}
-        >{t`Groß ansehen`}</MenuItem>
-      )}
       {acceptsTimeEvidence(source) && (
         <MenuItem onSelect={() => itemsProps.onOpenDialog("timeEntryDialog")}>{t`Uhrzeit eintragen…`}</MenuItem>
       )}
+      <MenuItem onSelect={() => itemsProps.onOpenDialog("fileDetailsDialog")}>{t`Details…`}</MenuItem>
       {!source.mainImageId && (
         <MenuItem onSelect={() => itemsProps.onOpenDialog("deviceMoveDialog")}>{t`Anderes Gerät…`}</MenuItem>
       )}
@@ -105,6 +100,18 @@ export function FileMenu(props: { source: SourceView; sessionView: SessionView; 
       >{t`Aus dem Einsatz nehmen`}</MenuItem>
       {/* lingui-reset */}
     </MenuButton>
+  );
+}
+
+/** The entry that shows the file large, for a picture or video; it rests while the original cannot be read. */
+function LargeViewMenuItem({ source, onOpenDialog }: FileMenuItemsProps) {
+  const { t } = useLingui();
+  const largeViewDialogKind = getLargeViewDialogKind(source);
+  if (!largeViewDialogKind) return null;
+  return (
+    <MenuItem disabled={!canReadOriginal(source)} onSelect={() => onOpenDialog(largeViewDialogKind)}>
+      {t({ comment: "Entry in a file's menu in the room “Material”", message: "Groß ansehen" })}
+    </MenuItem>
   );
 }
 

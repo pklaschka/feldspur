@@ -82,6 +82,14 @@ try {
     await page.keyboard.press("Tab");
   });
 
+  await step("Esc switches the magnifier off, also after a click into a field", async () => {
+    await page.getByRole("button", { name: /^Lupe/ }).click();
+    await page.getByRole("button", { name: /^Lupe/, pressed: true }).waitFor();
+    await page.getByRole("textbox", { name: "Notiert um" }).click();
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: /^Lupe/, pressed: false }).waitFor();
+  });
+
   await step("F4 plays and pauses the time axis, and F9 skips five seconds", async () => {
     // Given: the task “Uhren”, where the time under the playhead stands above the axis
     await page
@@ -100,6 +108,20 @@ try {
     // Then
     const skippedSeconds = (await readPlayheadTime()).since(pausedTime).total("seconds");
     if (skippedSeconds !== 5) throw new Error(`F9 skipped ${skippedSeconds} s`);
+    // When: G leads into the field, digits are typed, and Esc leaves it
+    const skippedTime = await readPlayheadTime();
+    await page.keyboard.press("g");
+    await timeField.and(page.locator(":focus")).waitFor();
+    await page.keyboard.type("0101");
+    await page.keyboard.press("Escape");
+    // Then: the time typed is dropped, and the arrow key and Space work at once
+    await page.keyboard.press("ArrowLeft");
+    const movedSeconds = (await readPlayheadTime()).since(skippedTime).total("seconds");
+    if (movedSeconds !== -1) throw new Error(`After Esc in the time field ← moved by ${movedSeconds} s`);
+    await page.keyboard.press("Space");
+    await page.getByRole("button", { name: /^Anhalten/ }).waitFor();
+    await page.keyboard.press("Space");
+    await page.getByRole("button", { name: /^Abspielen/ }).waitFor();
   });
 
   const list = page.getByRole("navigation", { name: "Aufnahmen, Tagebuch und Kontext" });

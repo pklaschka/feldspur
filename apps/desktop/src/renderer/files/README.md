@@ -16,15 +16,22 @@ und `platform` einbinden; Räume, `shell` und die Galerie binden es über `index
 - `TimeEntry`: der Dialog „Uhrzeit eintragen“ (Entwurf `uhrzeit-eintragen`): Uhrzeit, Herkunft, Genauigkeit, die Folge
   als Satz, „Lieber als Kontext führen“. Offen, solange `source` gesetzt ist.
 - `getContextChoice`, `acceptsTimeEvidence`, `getTimedNeighbours`, `isRecording`: reine Fragen an eine Datei.
+- `FilePlacement`: der Abschnitt „Lage“ einer Datei: von wann bis wann, wie sicher, und in einem Satz, warum.
+- `EvidenceList`: die Zeitbelege einer Datei mit Marken. `getEvidenceKindName`: der Name einer Art von Zeitbeleg.
+- `getFileFormatName`: das Format einer Datei als Wort, aus der Endung ihres Namens.
 - `useSessionChangeMutation`: eine Mutation für Aufrufe, deren Antwort die neue Ansicht des Einsatzes ist.
 - `useDiaryEntryCreateMutation`: dasselbe für das Anlegen eines Tagebucheintrags; die Antwort nennt auch den neuen
   Eintrag. In der Zeitachse beim Ziehen eines Rahmens, im leeren Material für „Eintrag ohne Scan anlegen“.
 
-| Datei                                   | Aufgabe                                                            |
-| --------------------------------------- | ------------------------------------------------------------------ |
-| `TimeEntry.tsx`, `TimeEntrySubject.tsx` | der Dialog und sein Kopf mit Bild, Name und den Nachbarn der Datei |
-| `fileTasks.ts`                          | Kontext ja oder nein, Uhrzeit von Hand ja oder nein, Nachbarn      |
-| `useDiaryEntryCreateMutation.ts`        | legt einen Tagebucheintrag an (mit Rahmen oder ohne Scan)          |
-| `useSessionChangeMutation.ts`           | die Mutation; die Antwort geht direkt in den Zwischenspeicher      |
+| Datei                                         | Aufgabe                                                                  |
+| --------------------------------------------- | ------------------------------------------------------------------------ |
+| `TimeEntry.tsx`, `TimeEntrySubject.tsx`       | der Dialog und sein Kopf mit Bild, Name und den Nachbarn der Datei       |
+| `fileTasks.ts`                                | Kontext ja oder nein, Uhrzeit von Hand ja oder nein, Nachbarn            |
+| `FilePlacement.tsx`                           | „Lage“, in der Seitenleiste der Zeitachse und in den Details im Material |
+| `EvidenceList.tsx`, `EvidenceListItem.tsx`    | die Zeitbelege als Liste, an denselben Stellen                           |
+| `placementEvidence.ts`, `evidenceKindText.ts` | welcher Beleg die Datei legt, Reihenfolge, Uhrzeiten; Wörter der Arten   |
+| `fileName.ts`                                 | Fragen an den Dateinamen, darunter das Format                            |
+| `useDiaryEntryCreateMutation.ts`              | legt einen Tagebucheintrag an (mit Rahmen oder ohne Scan)                |
+| `useSessionChangeMutation.ts`                 | die Mutation; die Antwort geht direkt in den Zwischenspeicher            |
 
 **Regel:** Hierher kommt nur, was wirklich zwei Räume benutzen. Was ein Raum allein braucht, bleibt im Raum.

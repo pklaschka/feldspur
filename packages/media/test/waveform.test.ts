@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { mergePeaks, getPeakLevel } from "@feldspur/core";
-import { FINE_MAX_PEAK_SAMPLE_RATE, getPeakSampleRate, readPeaks } from "../src/waveform.ts";
+import { getDrawnPeakSampleRate, getPeakSampleRate, readPeaks } from "../src/waveform.ts";
 import { hasFFmpeg } from "./fixtures.ts";
 
 describe("Waveform scale", () => {
@@ -50,12 +50,13 @@ describe("Waveform scale", () => {
     expect(getPeakSampleRate(8 * 3600_000, 1000)).toBe(500);
   });
 
-  it("decodes a picture of a second at the rate of the recording only when asked to", () => {
-    // One second on 9000 columns (fine alignment at its closest) would want 288 kHz
-    expect(getPeakSampleRate(1_000, 9000)).toBe(16_000);
-    expect(getPeakSampleRate(1_000, 9000, FINE_MAX_PEAK_SAMPLE_RATE)).toBe(48_000);
-    // A long section stays coarse whatever is allowed.
-    expect(getPeakSampleRate(120_000, 4000, FINE_MAX_PEAK_SAMPLE_RATE)).toBe(4000);
+  it("decodes what is drawn at the rate of the recording, up to a minute", () => {
+    // Half a minute on 8192 columns would be decoded at 8738 Hz for comparing, without the high tones of a click.
+    expect(getPeakSampleRate(30_000, 8192)).toBe(8739);
+    expect(getDrawnPeakSampleRate(30_000, 8192)).toBe(48_000);
+    expect(getDrawnPeakSampleRate(200, 100)).toBe(48_000);
+    // A long section stays coarse.
+    expect(getDrawnPeakSampleRate(120_000, 4000)).toBe(4000);
   });
 });
 
@@ -78,6 +79,21 @@ describe.skipIf(!hasFFmpeg())("Waveform peaks from a file", () => {
     ]);
   });
   afterAll(() => rmSync(folder, { recursive: true, force: true }));
+
+  it("keeps the height of a click of 2 ms in half a minute when the peaks are drawn", async () => {
+    // Given: silence with two milliseconds of a high tone, as the click of a pen
+    const clickPath = join(folder, "klick.wav");
+    const click = "aevalsrc=0.8*sin(2*PI*6000*t)*between(t\\,12\\,12.002):s=48000:d=30";
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", click, clickPath]);
+
+    // When
+    const peaks = await readPeaks(clickPath, 0, 30_000, 6144, { sampleRate: getDrawnPeakSampleRate(30_000, 6144) });
+    const comparedPeaks = await readPeaks(clickPath, 0, 30_000, 6144);
+
+    // Then: at the rate for comparing the click is nearly gone
+    expect(Math.max(...peaks.max)).toBeGreaterThan(0.75);
+    expect(Math.max(...comparedPeaks.max)).toBeLessThan(0.2);
+  });
 
   it("finds the tone in the right bucket", async () => {
     // When: 5 s are read in 50 buckets (tone from 2 to 3 s)
