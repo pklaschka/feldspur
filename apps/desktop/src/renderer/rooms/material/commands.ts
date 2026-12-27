@@ -3,11 +3,13 @@
  * they do while it is open.
  */
 import { msg } from "@lingui/core/macro";
+import { PLAYBACK_KEYS } from "../../../shared/playback-keys.ts";
 import { defineCommands } from "../../commands/index.ts";
 
 /**
- * Collecting (the system's dialog for files, and the one for folders), clearing the selection, and the originals:
- * checking all of them again, searching a folder for those that are not at their place.
+ * Collecting (the system's dialog for files, and the one for folders), clearing the selection, the originals
+ * (checking all of them again, searching a folder for those that are not at their place), and the playback of a video
+ * shown large (“Groß ansehen” in its menu), which apply only while one is shown.
  */
 export const MATERIAL_COMMANDS = defineCommands("rooms/material", {
   collectFiles: {
@@ -41,6 +43,36 @@ export const MATERIAL_COMMANDS = defineCommands("rooms/material", {
       message: "Originale suchen…",
     }),
     keys: [],
+  },
+  toggleLargeVideoPlayback: {
+    label: msg({
+      comment:
+        "Command in the room “Material” and entry of the sheet “Alle Tasten”: starts playing the video shown large (“Groß ansehen”), or pauses it",
+      message: "Großes Video abspielen, anhalten",
+    }),
+    keys: PLAYBACK_KEYS.togglePlayback,
+    // The command applies in the large video only, where nothing is typed: Space plays there as in every player.
+    keysInDialog: ["Space"],
+    inInputs: true,
+    ignoresKeyRepeat: true,
+  },
+  skipLargeVideoBack: {
+    label: msg({
+      comment:
+        "Command in the room “Material” and entry of the sheet “Alle Tasten”: moves the video shown large five seconds back",
+      message: "Großes Video 5 s zurück",
+    }),
+    keys: PLAYBACK_KEYS.skipBack,
+    inInputs: true,
+  },
+  skipLargeVideoForward: {
+    label: msg({
+      comment:
+        "Command in the room “Material” and entry of the sheet “Alle Tasten”: moves the video shown large five seconds on",
+      message: "Großes Video 5 s vor",
+    }),
+    keys: PLAYBACK_KEYS.skipForward,
+    inInputs: true,
   },
   chooseNone: {
     label: msg({

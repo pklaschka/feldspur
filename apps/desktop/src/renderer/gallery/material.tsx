@@ -14,6 +14,7 @@ import { ORIGINALS_STATES } from "./material-originals.tsx";
 import { WITH_OTHER_DAY, WITH_REMARKS } from "./material-results.ts";
 import type { GalleryState } from "./states.tsx";
 import { withScanPictures } from "./timeline-diary.tsx";
+import { withPlayableRecordings } from "./timeline-media.tsx";
 
 /** “Dateien einsammeln…” in the empty room. */
 const COLLECT_SELECTOR = "[data-dropzone] button";
@@ -86,7 +87,7 @@ const FILE_STATES: readonly GalleryState[] = [
     render: showAfterSteps(
       [
         { click: getFileMenuSelector("v2") },
-        { click: getFileEntrySelector("v2", 2) },
+        { click: getFileEntrySelector("v2", 3) },
         { click: "dialog[open] fieldset label:last-of-type input" },
         { click: SEND },
       ],
@@ -130,11 +131,21 @@ const FILE_STATES: readonly GalleryState[] = [
     ),
   },
   {
+    id: "material-file-large-video",
+    group: "rooms/material",
+    title:
+      "Material: a video shown large (“Groß ansehen” in its menu) with its own playback: strip, “Abspielen”, “− 5 s”, “+ 5 s”; “Tempo” and “Ton hören von” rest",
+    render: showAfterSteps(
+      [{ click: getFileMenuSelector("v2") }, { click: getFileEntrySelector("v2", 1) }],
+      withPlayableRecordings(showApp(ROOM)),
+    ),
+  },
+  {
     id: "material-file-follows",
     group: "rooms/material",
     title: "Material: choosing the recording another continues, sent without a choice",
     render: showAfterSteps(
-      [{ click: getFileMenuSelector("v2") }, { click: getFileEntrySelector("v2", 3) }, { click: SEND }],
+      [{ click: getFileMenuSelector("v2") }, { click: getFileEntrySelector("v2", 4) }, { click: SEND }],
       showApp(ROOM),
     ),
   },
@@ -169,7 +180,7 @@ const FILE_STATES: readonly GalleryState[] = [
     group: "rooms/material",
     title: "Material: entering a time of day for a recording, sent without a time",
     render: showAfterSteps(
-      [{ click: getFileMenuSelector("v2") }, { click: getFileEntrySelector("v2", 1) }, { click: SEND }],
+      [{ click: getFileMenuSelector("v2") }, { click: getFileEntrySelector("v2", 2) }, { click: SEND }],
       showApp(ROOM),
     ),
   },

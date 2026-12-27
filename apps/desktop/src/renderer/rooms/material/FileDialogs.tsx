@@ -10,8 +10,9 @@ import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { ChoiceDialog } from "./ChoiceDialog.tsx";
 import { FileMove } from "./FileMove.tsx";
 import { getPages, getPhotosToStackOnto, getPredecessors } from "./fileTasks.ts";
+import { LargeMaterialVideo } from "./LargeMaterialVideo.tsx";
 import { SessionMove } from "./SessionMove.tsx";
-import { material } from "./store.ts";
+import { material, type FileDialogRequest } from "./store.ts";
 
 import { FilePictureLightbox } from "../../session/index.ts";
 import { TimeEntry, useSessionChangeMutation } from "../../files/index.ts";
@@ -35,14 +36,13 @@ interface FileChoiceDialogProps {
 /**
  * The dialogs a file's menu opens (`FileMenu`), for the file the room's store names: “Anderes Gerät”, “In anderen
  * Einsatz legen”, “Uhrzeit eintragen”, “Als weiteres Bild zu einer Seite”, “Auf ein anderes Foto stapeln”, “Setzt
- * eine Aufnahme fort” and “Groß ansehen”. Place it once in the room. Each dialog acts as one undo step and closes; an
+ * eine Aufnahme fort” and “Groß ansehen” (a picture, or a video with its playback). Place it once in the room. Each dialog acts as one undo step and closes; an
  * error stays inside it.
  */
 export function FileDialogs(props: { sessionView: SessionView }) {
   const { sessionView } = props;
   const shownDialog = material.useValue((state) => state.shownFileDialog);
   const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
-  const navigate = useNavigate();
   // A file that is gone (undo in another window, a removed device) closes its dialog by not being found.
   const sources = sessionView.sources.filter((candidate) => shownDialog?.sourceIds.includes(candidate.id));
   const source = sources[0];
@@ -77,19 +77,47 @@ export function FileDialogs(props: { sessionView: SessionView }) {
         sessionView={sessionView}
         onClose={closeDialog}
       />
+      <LargeFileView dialogKind={dialogKind} source={source} sessionView={sessionView} onClose={closeDialog} />
+      <PageImageDialog {...choiceDialogProps} open={dialogKind === "pageImageDialog"} />
+      <PhotoStackDialog {...choiceDialogProps} open={dialogKind === "photoStackDialog"} />
+      <ContinuationDialog {...choiceDialogProps} open={dialogKind === "continuationDialog"} />
+    </>
+  );
+}
+
+/**
+ * “Groß ansehen”: the picture of the file in the `FilePictureLightbox`, or a video with its playback
+ * (`LargeMaterialVideo`). Both lead from a missing original to the page “Originaldateien”.
+ */
+function LargeFileView(props: {
+  dialogKind: FileDialogRequest["kind"] | undefined;
+  source: SourceView | undefined;
+  sessionView: SessionView;
+  onClose: () => void;
+}) {
+  const { dialogKind, source, sessionView, onClose } = props;
+  const navigate = useNavigate();
+  const searchOriginals = () => {
+    onClose();
+    void navigate({ to: "/project/originals" });
+  };
+  return (
+    <>
       <FilePictureLightbox
         open={dialogKind === "largePictureDialog"}
         source={dialogKind === "largePictureDialog" ? source : undefined}
         sessionView={sessionView}
-        onClose={closeDialog}
-        onSearchOriginals={() => {
-          closeDialog();
-          void navigate({ to: "/project/originals" });
-        }}
+        onClose={onClose}
+        onSearchOriginals={searchOriginals}
       />
-      <PageImageDialog {...choiceDialogProps} open={dialogKind === "pageImageDialog"} />
-      <PhotoStackDialog {...choiceDialogProps} open={dialogKind === "photoStackDialog"} />
-      <ContinuationDialog {...choiceDialogProps} open={dialogKind === "continuationDialog"} />
+      {dialogKind === "largeVideoDialog" && source && (
+        <LargeMaterialVideo
+          source={source}
+          sessionView={sessionView}
+          onClose={onClose}
+          onSearchOriginals={searchOriginals}
+        />
+      )}
     </>
   );
 }

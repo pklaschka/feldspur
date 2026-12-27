@@ -27,7 +27,7 @@ interface FileMenuItemsProps {
 }
 
 /**
- * The button “⋯” at the end of a file's row with its menu: show its picture large, enter a time of day by hand, put
+ * The button “⋯” at the end of a file's row with its menu: show its picture or video large, enter a time of day by hand, put
  * the file under another device, join an image to a page or detach it, treat an image as diary page or photo, mark a
  * recording as the continuation of another, keep the file as context or bring it back, choose the file of an original
  * that is not at its place, and take it out of the session. Which entries appear depends on the kind of file. Entries
@@ -47,6 +47,7 @@ export function FileMenu(props: { source: SourceView; sessionView: SessionView; 
     onOpenDialog: (kind) => material.send({ type: "openFileDialog", dialog: { kind, sourceIds: [source.id] } }),
   };
   const fileLabel = source.label;
+  const largeViewDialogKind = getLargeViewDialogKind(source);
   return (
     <MenuButton
       iconOnly
@@ -59,10 +60,10 @@ export function FileMenu(props: { source: SourceView; sessionView: SessionView; 
       })}
     >
       {/* lingui-set comment="Entry in a file's menu in the room “Material”" */}
-      {hasLargePicture(source) && (
+      {largeViewDialogKind && (
         <MenuItem
           disabled={!canReadOriginal(source)}
-          onSelect={() => itemsProps.onOpenDialog("largePictureDialog")}
+          onSelect={() => itemsProps.onOpenDialog(largeViewDialogKind)}
         >{t`Groß ansehen`}</MenuItem>
       )}
       {acceptsTimeEvidence(source) && (
@@ -191,4 +192,14 @@ function ContextMenuItem({ source, sessionView, onChange }: FileMenuItemsProps) 
         : t({ comment: "Entry in a file's menu in the room “Material”", message: "Als Kontext führen" })}
     </MenuItem>
   );
+}
+
+/**
+ * Which dialog shows a file large (“Groß ansehen”): that of its picture, or that of a video with its playback.
+ *
+ * @returns `null` for a file with neither, such as a sound recording.
+ */
+function getLargeViewDialogKind(source: SourceView): FileDialogRequest["kind"] | null {
+  if (hasLargePicture(source)) return "largePictureDialog";
+  return source.sourceKind === "video" ? "largeVideoDialog" : null;
 }

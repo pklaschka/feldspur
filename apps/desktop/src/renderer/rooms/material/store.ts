@@ -70,6 +70,8 @@ const FILE_DIALOG_KEYS = {
   continuationDialog: "continuationDialog",
   /** The file's picture shown large. */
   largePictureDialog: "largePictureDialog",
+  /** A video shown large, with its playback. */
+  largeVideoDialog: "largeVideoDialog",
   /** Entering a time of day by hand. */
   timeEntryDialog: "timeEntryDialog",
   /** Moving the file into another session, or a new one. */

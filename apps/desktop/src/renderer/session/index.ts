@@ -18,6 +18,7 @@ export { getEnvelopeShape, type Envelope } from "./envelope.ts";
 export { FileLightbox, type LightboxFile } from "./FileLightbox.tsx";
 export { LargeVideoLightbox } from "./video/LargeVideoLightbox.tsx";
 export type { LargeVideoPlayback } from "./video/largeVideoPlayback.ts";
+export { createVideoElementPlayback } from "./video/videoElementPlayback.ts";
 export { Minimap } from "./Minimap.tsx";
 export type { MinimapSeekDirection } from "./SeekableMinimapLine.tsx";
 export { formatMoment } from "./moment.ts";

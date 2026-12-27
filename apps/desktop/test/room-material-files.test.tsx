@@ -13,6 +13,7 @@ import { getContextChoice } from "../src/renderer/files/index.ts";
 import { getPages, getPredecessors } from "../src/renderer/rooms/material/fileTasks.ts";
 import { material } from "../src/renderer/rooms/material/store.ts";
 import { click, closeApps, openApp, settle, type } from "./shell-app.tsx";
+import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
 const sessionView = SESSION_VIEW;
 const ROOM = `/session/${SESSION_ID}/material`;
@@ -132,10 +133,91 @@ describe("the menu of a file", () => {
     expect(enlargeEntry.matches(':disabled, [aria-disabled="true"]')).toBe(true);
   });
 
+  it("shows a video large with its own playback: play, skip, the strip, and tempo and sound resting", async () => {
+    // Given: a video shown large from its menu; the file reports a length of 100 s
+    standInForPlayersAndWebAudio();
+    vi.spyOn(HTMLMediaElement.prototype, "duration", "get").mockReturnValue(100);
+    await openRoom();
+    await choose("v2", "Groß ansehen");
+    const lightbox = getOpenDialog();
+    const video = lightbox.querySelector("video")!;
+    const findButton = (text: string) =>
+      [...lightbox.querySelectorAll("button")].find((button) => button.textContent.includes(text))!;
+    const pressKey = (key: string) =>
+      act(async () => {
+        const keydown = new KeyboardEvent("keydown", { key, code: key, bubbles: true, cancelable: true });
+        lightbox.querySelector("h1")!.dispatchEvent(keydown);
+        await settle();
+      });
+    expect(lightbox.querySelector("h1")!.textContent).toContain("V-02");
+    expect(video.muted).toBe(false);
+
+    // Then: until the file is loaded, the buttons rest
+    expect(findButton("Abspielen").disabled).toBe(true);
+
+    // When: loaded, and “Abspielen”
+    await act(async () => void video.dispatchEvent(new Event("loadedmetadata")));
+    await click(findButton("Abspielen"));
+    // Then
+    expect(video.paused).toBe(false);
+    expect(findButton("Anhalten")).toBeDefined();
+    expect(lightbox.textContent).toContain("Stelle 0:00 von 1:40");
+
+    // When: F4 pauses, F9 and “+ 5 s” go on, F8 goes back
+    await pressKey("F4");
+    expect(video.paused).toBe(true);
+    await pressKey("F9");
+    await click(findButton("+ 5 s"));
+    expect(video.currentTime).toBe(10);
+    await pressKey("F8");
+    expect(video.currentTime).toBe(5);
+    await pressKey("F8");
+    await pressKey("F8");
+    expect(video.currentTime).toBe(0);
+
+    // When: the strip is pressed in its middle
+    const strip = lightbox.querySelector<HTMLElement>('[role="slider"]')!;
+    vi.spyOn(strip, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 1000, 40));
+    await act(async () => void strip.dispatchEvent(new MouseEvent("pointerdown", { clientX: 500, bubbles: true })));
+    // Then
+    expect(video.currentTime).toBe(50);
+
+    // Then: tempo and sound stand there, resting
+    expect(findButton("Tempo 1,0×").getAttribute("aria-disabled")).toBe("true");
+    expect(findButton("dieser Aufnahme").getAttribute("aria-disabled")).toBe("true");
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("says that a video shown large cannot be played, with “Erneut laden”", async () => {
+    // Given
+    await openRoom();
+    await choose("v2", "Groß ansehen");
+    const lightbox = getOpenDialog();
+
+    // When
+    await act(async () => void lightbox.querySelector("video")!.dispatchEvent(new Event("error")));
+    // Then
+    expect(lightbox.querySelector('[role="alert"]')!.textContent).toContain("V-02 lässt sich nicht abspielen.");
+    expect(lightbox.querySelector('[role="slider"]')).toBeNull();
+
+    // When
+    await click([...lightbox.querySelectorAll("button")].find((button) => button.textContent === "Erneut laden"));
+    // Then: the picture is there again
+    expect(lightbox.querySelector("video")).not.toBeNull();
+  });
+
+  it("offers a sound recording no “Groß ansehen”", async () => {
+    await openRoom();
+    await click(getFileRow("a1").querySelector('button[aria-haspopup="menu"]'));
+    expect(getMenuEntryTexts("a1")).not.toContain("Groß ansehen");
+  });
+
   it("offers a recording that continues another to stop doing so, no context, and its missing original", async () => {
     await openRoom();
     await click(getFileRow("v5").querySelector('button[aria-haspopup="menu"]'));
     expect(getMenuEntryTexts("v5")).toEqual([
+      "Groß ansehen",
       "Uhrzeit eintragen…",
       "Anderes Gerät…",
       "Nicht mehr Fortsetzung von V-04",

@@ -133,7 +133,8 @@ describe("the dialog for a time by hand", () => {
   it("opens from the menu of a recording, which cannot become context", async () => {
     await openRoom();
     await click(getFileRow("v2").querySelector('button[aria-haspopup="menu"]'));
-    await click(getFileRow("v2").querySelector('[role="menuitem"]'));
+    // The second entry: a video has “Groß ansehen” before it.
+    await click(getFileRow("v2").querySelectorAll('[role="menuitem"]')[1]);
     expect(getOpenDialog()!.textContent).toContain("Uhrzeit für V-02 eintragen");
     expect(getOpenDialog()!.textContent).toContain("liegt bisher bei 10:33:12");
     expect(getOpenDialog()!.textContent).not.toContain("Lieber als Kontext führen");
