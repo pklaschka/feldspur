@@ -5,7 +5,7 @@
  * (`ui/Lightbox`).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { PROJECT, SESSION_ID } from "../src/renderer/gallery/fixtures.ts";
+import { PROJECT, SESSION_ID, VIEW_WITH_PHOTO_STACK } from "../src/renderer/gallery/fixtures.ts";
 import { DIARY_VIEW, PDF_SCAN_ID } from "../src/renderer/gallery/timeline-diary-fixture.ts";
 import { VIEW_WITH_EVIDENCE } from "../src/renderer/gallery/timeline-inspector.tsx";
 import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
@@ -586,11 +586,11 @@ describe("the picture in a file's sidebar", () => {
     // When: the picture cannot be loaded
     await settleAfter(() => lightbox.querySelector("img")!.dispatchEvent(new Event("error")));
 
-    // Then: the stage says so, without “Lupe”
+    // Then: the stage says so, and “Lupe” keeps its place but rests
     const trouble = lightbox.querySelector('[role="alert"]')!;
     expect(trouble.textContent).toContain(`${PHOTO.fileName} lässt sich nicht anzeigen.`);
     expect(trouble.textContent).toContain("Feldspur findet das Original nicht.");
-    expect(getMagnifierButton(lightbox)).toBeNull();
+    expect(getMagnifierButton(lightbox)!.getAttribute("aria-disabled")).toBe("true");
     expect(findButton(lightbox, "Erneut laden")).toBeDefined();
 
     // When
@@ -598,6 +598,91 @@ describe("the picture in a file's sidebar", () => {
 
     // Then
     expect(history.location.pathname).toBe("/project/originals");
+  });
+
+  it("looks at the originals again when a picture fails, and then leads to where a vanished folder is looked for", async () => {
+    // Given: the session was read while the photo's folder was still there; it has been renamed since
+    let isFolderGone = false;
+    const getSessionView = () => ({
+      ...VIEW_WITH_EVIDENCE,
+      sources: VIEW_WITH_EVIDENCE.sources.map((source) =>
+        source.id === PHOTO.id && isFolderGone ? { ...source, file: "missing" as const } : source,
+      ),
+    });
+    const { history } = await openApp(`${ROOM}?source=${PHOTO.id}`, PROJECT, {
+      getSession: async () => getSessionView(),
+    });
+    await click(getEnlargeButton());
+    const lightbox = getOpenLightbox();
+    isFolderGone = true;
+
+    // When: the picture cannot be loaded
+    await settleAfter(() => lightbox.querySelector("img")!.dispatchEvent(new Event("error")));
+
+    // Then: the project has looked again, and the stage offers both ways on
+    expect(lightbox.querySelector('[role="alert"]')!.textContent).toContain("Feldspur findet das Original nicht.");
+    expect(findButton(lightbox, "Erneut laden")).toBeDefined();
+
+    // When
+    await click(findButton(lightbox, "Originale suchen…"));
+
+    // Then
+    expect(history.location.pathname).toBe("/project/originals");
+  });
+
+  it("keeps the top line and the stage calm while paging through a stack whose originals are gone", async () => {
+    // Given: a stack of two photos, the first shown large, whose folder has been renamed since the session was read
+    let isFolderGone = false;
+    const getSessionView = () => ({
+      ...VIEW_WITH_PHOTO_STACK,
+      sources: VIEW_WITH_PHOTO_STACK.sources.map((source) => ({
+        ...source,
+        previewable: true,
+        file: isFolderGone && source.sourceKind === "photo" ? ("missing" as const) : source.file,
+      })),
+    });
+    await openApp(`${ROOM}?source=f2`, PROJECT, { getSession: async () => getSessionView() });
+    await click(getEnlargeButton());
+    const lightbox = getOpenLightbox();
+    isFolderGone = true;
+    const failShownPicture = () => settleAfter(() => lightbox.querySelector("img")!.dispatchEvent(new Event("error")));
+    await failShownPicture();
+    expect(getMagnifierButton(lightbox)!.getAttribute("aria-disabled")).toBe("true");
+
+    // When: › to the second photo, which is still to load
+    await click(lightbox.querySelector('button[aria-label="Nächstes Bild"]'));
+
+    // Then: “Lupe” rests from the start instead of coming and going, and the page shows no sheet of its own
+    expect(lightbox.querySelector("h1")!.textContent).toMatch(/^F-003/);
+    expect(getMagnifierButton(lightbox)!.getAttribute("aria-disabled")).toBe("true");
+    expect(lightbox.querySelector("[data-groundless]")).not.toBeNull();
+    expect(lightbox.querySelector('[role="alert"]')).toBeNull();
+
+    // When: it fails as well, and ‹ leads back to the first
+    await failShownPicture();
+    await click(lightbox.querySelector('button[aria-label="Voriges Bild"]'));
+
+    // Then: the first says at once that it cannot be shown, without being loaded again
+    expect(lightbox.querySelector("h1")!.textContent).toMatch(/^F-002/);
+    expect([...lightbox.querySelectorAll("img")].filter((image) => !image.closest("nav"))).toEqual([]);
+    expect(lightbox.querySelector('[role="alert"]')!.textContent).toContain("lässt sich nicht anzeigen.");
+    expect(findButton(lightbox, "Originale suchen…")).toBeDefined();
+  });
+
+  it("keeps “Lupe” in the top line while paging between pictures that can be shown", async () => {
+    // Given
+    const sources = VIEW_WITH_PHOTO_STACK.sources.map((source) => ({ ...source, previewable: true }));
+    await openApp(`${ROOM}?source=f2`, PROJECT, { getSession: async () => ({ ...VIEW_WITH_PHOTO_STACK, sources }) });
+    await click(getEnlargeButton());
+    const lightbox = getOpenLightbox();
+    const magnifierButton = getMagnifierButton(lightbox)!;
+
+    // When
+    await click(lightbox.querySelector('button[aria-label="Nächstes Bild"]'));
+
+    // Then: the same button, not resting
+    expect(getMagnifierButton(lightbox)).toBe(magnifierButton);
+    expect(magnifierButton.hasAttribute("aria-disabled")).toBe(false);
   });
 
   it("offers no way to the originals for a picture that cannot be shown though its original is there", async () => {

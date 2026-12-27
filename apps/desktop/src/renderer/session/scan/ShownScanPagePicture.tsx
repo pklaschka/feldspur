@@ -21,6 +21,11 @@ export interface ShownScanPagePictureProps {
   resolutionWidthPx?: number;
   /** The picture cannot be shown, or is tried once more (`ScanPagePictureProps.onFailureChange`). */
   onFailureChange?: (isFailed: boolean) => void;
+  /**
+   * Whether the page has no ground of its own while its picture is not there yet: on the dark stage of the large view,
+   * where a light sheet would flash up between two pictures.
+   */
+  isGroundless?: boolean;
   /** What lies on the page in percent of it, such as the frames of the entries. */
   children?: ReactNode;
 }
@@ -44,6 +49,7 @@ export function ShownScanPagePicture(props: ShownScanPagePictureProps) {
     <div
       className={styles.shownScanPagePicture}
       data-turned-sideways={isTurnedSideways(rotationDegrees) || undefined}
+      data-groundless={props.isGroundless || undefined}
       style={toCSSVars({
         "shown-aspect-ratio": String(props.shownAspectRatio),
         "scan-page-rotation-angle": `${rotationDegrees}deg`,

@@ -79,6 +79,7 @@ export {
   setResearchers,
   setSessionView,
   invalidateOtherSessionViews,
+  invalidateSessionView,
   removeSessionQueries,
 } from "./queries.ts";
 export { findFirstHighlightedRange, getHighlightedParts, normalizeForComparing, splitNormalizedWords } from "./text.ts";

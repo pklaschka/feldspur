@@ -35,6 +35,12 @@ export interface LightboxProps {
    */
   isMagnifiable?: boolean;
   /**
+   * Whether “Lupe” rests for the moment, because the picture cannot be shown: the button stays in its place, greyed
+   * (`aria-disabled`), so the top line keeps its layout from picture to picture, and no lens is laid over the stage.
+   * A lens that was on comes back with the next picture that can be shown.
+   */
+  isMagnifierResting?: boolean;
+  /**
    * How far the caller has turned the picture in `children`, in degrees clockwise: 0 (default), 90, 180 or 270. The
    * lightbox gives it room in the proportions of the turned picture, and the lens shows it turned as well.
    */
@@ -83,7 +89,8 @@ const MAGNIFIED_PICTURE_SELECTOR = 'img, canvas[role="img"]';
  * and returns there if the control that has it goes (“Erneut laden” in the place of a picture). With `isMagnifiable`,
  * “Lupe” in the top line (or the key L) lays a lens over the picture; until the pointer comes it stands in the middle,
  * and it stays where the pointer left the picture. While
- * the lens is on, Esc ends the lens first, and only the next Esc closes. What a video needs (buttons that play and
+ * the lens is on, Esc ends the lens first, and only the next Esc closes. While the picture cannot be shown
+ * (`isMagnifierResting`), “Lupe” stays in its place and rests. What a video needs (buttons that play and
  * seek, the keys for them) the caller gives as `footer` and `commandsInLightbox`.
  */
 export function Lightbox(props: LightboxProps) {
@@ -91,9 +98,8 @@ export function Lightbox(props: LightboxProps) {
   const lightbox = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
-  const { isMagnifierOn, isMagnifierShown, setMagnifierOn, driveMagnifierOnKeyDown } = useLightboxMagnifier(
-    isMagnifiable === true,
-  );
+  const canMagnify = isMagnifiable === true && props.isMagnifierResting !== true;
+  const { isMagnifierOn, isMagnifierShown, setMagnifierOn, driveMagnifierOnKeyDown } = useLightboxMagnifier(canMagnify);
   useShownAsModal(open, lightbox);
   useFocusKeptInLightbox(open, lightbox, heading);
   return (
@@ -133,14 +139,15 @@ export function Lightbox(props: LightboxProps) {
         </div>
         <LightboxTools
           isMagnifiable={isMagnifiable === true}
-          isMagnifierOn={isMagnifierOn}
+          isMagnifierResting={!canMagnify}
+          isMagnifierOn={isMagnifierShown}
           onToggleMagnifier={() => setMagnifierOn(!isMagnifierOn)}
           onRequestClose={() => lightbox.current?.requestClose()}
         />
       </header>
       {open && (
         <div className={styles.content}>
-          <LightboxPicture {...props} isMagnifierOn={isMagnifierOn} />
+          <LightboxPicture {...props} isMagnifiable={canMagnify} isMagnifierOn={isMagnifierOn} />
         </div>
       )}
       {open && props.footer !== undefined && (
@@ -164,9 +171,10 @@ function LightboxPicture(
   );
 }
 
-/** The end of the top line: “Lupe” for a picture, and the cross. */
+/** The end of the top line: “Lupe” for a picture (resting while the picture cannot be shown), and the cross. */
 function LightboxTools(props: {
   isMagnifiable: boolean;
+  isMagnifierResting: boolean;
   isMagnifierOn: boolean;
   onToggleMagnifier: () => void;
   onRequestClose: () => void;
@@ -175,7 +183,11 @@ function LightboxTools(props: {
   return (
     <div className={styles.tools}>
       {props.isMagnifiable && (
-        <MagnifierButton isMagnifierOn={props.isMagnifierOn} onToggle={props.onToggleMagnifier} />
+        <MagnifierButton
+          isMagnifierOn={props.isMagnifierOn}
+          isResting={props.isMagnifierResting}
+          onToggle={props.onToggleMagnifier}
+        />
       )}
       <IconButton
         icon="close"
@@ -243,10 +255,19 @@ function MagnifiedArea(props: { isMagnifierOn: boolean; rotationDegrees: number;
   );
 }
 
-/** “Lupe” in the top line of the lightbox, pressed while the magnifier is on; it names its key L on itself. */
-function MagnifierButton(props: { isMagnifierOn: boolean; onToggle: () => void }) {
+/**
+ * “Lupe” in the top line of the lightbox, pressed while the magnifier is on; it names its key L on itself. While it
+ * rests it keeps its place and the focus (`aria-disabled`) and does nothing.
+ */
+function MagnifierButton(props: { isMagnifierOn: boolean; isResting: boolean; onToggle: () => void }) {
   return (
-    <Button icon="zoom" pressed={props.isMagnifierOn} aria-keyshortcuts={MAGNIFIER_KEY_LABEL} onClick={props.onToggle}>
+    <Button
+      icon="zoom"
+      pressed={props.isMagnifierOn}
+      aria-disabled={props.isResting || undefined}
+      aria-keyshortcuts={MAGNIFIER_KEY_LABEL}
+      onClick={props.isResting ? undefined : props.onToggle}
+    >
       <Trans comment="Button above a picture shown large: switches a magnifier on that shows the spot under the pointer twice as large">
         Lupe
       </Trans>
@@ -268,13 +289,14 @@ function useShownAsModal(open: boolean, lightbox: RefObject<HTMLDialogElement | 
 
 /**
  * Whether the magnifier is on, and the keys that drive it: L turns it on and off, Esc ends it. The lens is shown only
- * over a picture (`isMagnifiable`).
+ * over a picture that can be magnified at the moment (`canMagnify`); switched on, it waits through a picture that
+ * cannot.
  */
-function useLightboxMagnifier(isMagnifiable: boolean) {
+function useLightboxMagnifier(canMagnify: boolean) {
   const [isMagnifierOn, setMagnifierOn] = useState(false);
-  const isMagnifierShown = isMagnifiable && isMagnifierOn;
+  const isMagnifierShown = canMagnify && isMagnifierOn;
   const driveMagnifierOnKeyDown = (event: KeyboardEvent<HTMLDialogElement>) => {
-    if (isMagnifiable && !hasModifierKey(event) && event.code === MAGNIFIER_KEY_CODE) {
+    if (canMagnify && !hasModifierKey(event) && event.code === MAGNIFIER_KEY_CODE) {
       event.preventDefault();
       // Held down, it switches once.
       if (!event.repeat) setMagnifierOn(!isMagnifierOn);

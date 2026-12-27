@@ -3,9 +3,11 @@
  * image scan or a PDF scan, with the further pictures of the same diary page or photo stack to page through.
  */
 import { Trans } from "@lingui/react/macro";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState, type KeyboardEvent } from "react";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import type { Command } from "../../commands/index.ts";
+import { invalidateSessionView } from "../../platform/index.ts";
 import { Button, hasModifierKey, LightboxKeyHints, LightboxTrouble, type LightboxKeyHint } from "../../ui/index.ts";
 import { FileLightbox } from "../FileLightbox.tsx";
 import {
@@ -36,6 +38,9 @@ export interface FilePictureLightboxProps {
   onSearchOriginals?: () => void;
 }
 
+/** The pictures that could not be shown while none has failed. */
+const NO_FAILED_PICTURE_KEYS: ReadonlySet<string> = new Set();
+
 /** Which picture each arrow key asks for. */
 const PICTURE_STEP_BY_KEY: Partial<Record<string, LargePictureStep>> = { ArrowLeft: "previous", ArrowRight: "next" };
 /** The arrow keys in the line of keys, where there are several pictures. */
@@ -56,21 +61,22 @@ const PAGING_KEY_HINTS: readonly LightboxKeyHint[] = [
  * leads to each of them, ‹ and › (or the keys ← →) to the one before and after, and “Bild 2 von 3” or “Scanseite 17
  * von 40 · S. 12” beside the strip says where one is (the raw page of the scan and, where known, the notebook's). It opens on the file itself. Left of the strip stands what the photo shows in
  * words, if that was written down, the same at every photo of a stack (the description is the stack's); right of it the keys. The footer is as high for a single picture as for a stack, so
- * the picture and the keys stay where they are from file to file. A picture that cannot be shown says so on the stage,
- * with “Erneut laden” and, when its original is missing, why and “Originale suchen…”.
+ * the picture and the keys stay where they are from file to file. While a picture loads, the stage stays dark and the
+ * top line as it is. A picture that cannot be shown says so on the stage, with “Erneut laden” and, when its original is
+ * missing, why and “Originale suchen…”; “Lupe” rests meanwhile.
  */
 export function FilePictureLightbox(props: FilePictureLightboxProps) {
   const { source, sessionView, onClose } = props;
   // Which picture was chosen in the strip; `null` until then: the file it was opened for.
   const [chosenPictureIndex, setChosenPictureIndex] = useState<number | null>(null);
-  // The picture that could not be shown, by its key; `null` while the shown one can or is tried once more.
-  const [failedPictureKey, setFailedPictureKey] = useState<string | null>(null);
+  const failedPictures = useFailedLargePictures(sessionView.session.id);
   const largePictures = source ? getLargePictures(sessionView, source) : [];
   const openedPictureIndex = largePictures.findIndex((largePicture) => largePicture.source.id === source?.id);
   const shownPictureIndex = chosenPictureIndex ?? openedPictureIndex;
   const shownPicture = largePictures[shownPictureIndex];
   const shownPictureKey = shownPicture && getLargePictureKey(shownPicture);
-  const isShownPictureFailed = shownPictureKey !== undefined && failedPictureKey === shownPictureKey;
+  const isShownPictureFailed = shownPictureKey !== undefined && failedPictures.keys.has(shownPictureKey);
+  const isShownOriginalMissing = shownPicture?.source.file === "missing";
   const countsPages = arePagesOfOnePDF(largePictures);
   const showPicture = (pictureIndex: number) => {
     if (largePictures[pictureIndex]) setChosenPictureIndex(pictureIndex);
@@ -86,11 +92,14 @@ export function FilePictureLightbox(props: FilePictureLightboxProps) {
       open={props.open && shownPicture !== undefined}
       onClose={() => {
         setChosenPictureIndex(null);
-        setFailedPictureKey(null);
+        failedPictures.forgetAll();
         onClose();
       }}
       source={shownPicture?.source}
-      isMagnifiable={!isShownPictureFailed}
+      isMagnifiable
+      // Also for a picture whose original the project knows to be missing: it fails in a moment, and “Lupe” would
+      // flicker on and off while paging through a stack without its originals.
+      isMagnifierResting={isShownPictureFailed || isShownOriginalMissing}
       rotationDegrees={shownPicture?.scanPage.rotationDegrees}
       onKeyDown={showPictureOnArrowKeyDown}
       commandsInLightbox={props.commandsInLightbox}
@@ -103,22 +112,44 @@ export function FilePictureLightbox(props: FilePictureLightboxProps) {
         />
       }
     >
-      {shownPicture && isShownPictureFailed && (
-        <PictureTrouble
-          source={shownPicture.source}
-          onRetry={() => setFailedPictureKey(null)}
+      {shownPicture && (
+        <PictureOnStage
+          key={shownPictureKey}
+          largePicture={shownPicture}
+          isFailed={isShownPictureFailed}
+          onFailed={() => failedPictures.markFailed(shownPictureKey!)}
+          onRetry={() => failedPictures.retry(shownPictureKey!)}
+          // Shown although the project took its original for missing (the drive is back): the project looks again.
+          onShown={isShownOriginalMissing ? failedPictures.refreshOriginalStates : undefined}
           onSearchOriginals={props.onSearchOriginals}
         />
       )}
-      {shownPicture && !isShownPictureFailed && (
-        <LargeScanPage
-          key={shownPictureKey}
-          scan={shownPicture.source}
-          scanPage={shownPicture.scanPage}
-          onFailureChange={(isFailed) => setFailedPictureKey(isFailed && shownPictureKey ? shownPictureKey : null)}
-        />
-      )}
     </FileLightbox>
+  );
+}
+
+/**
+ * What stands on the stage: the picture, or in its place that it cannot be shown (`PictureTrouble`).
+ */
+function PictureOnStage(props: {
+  largePicture: LargePicture;
+  isFailed: boolean;
+  onFailed: () => void;
+  onRetry: () => void;
+  onShown: (() => void) | undefined;
+  onSearchOriginals: (() => void) | undefined;
+}) {
+  const { source, scanPage } = props.largePicture;
+  if (props.isFailed) {
+    return <PictureTrouble source={source} onRetry={props.onRetry} onSearchOriginals={props.onSearchOriginals} />;
+  }
+  return (
+    <LargeScanPage
+      scan={source}
+      scanPage={scanPage}
+      onFailureChange={(isFailed) => isFailed && props.onFailed()}
+      onShown={props.onShown}
+    />
   );
 }
 
@@ -216,6 +247,35 @@ function PictureTrouble(props: {
       ) : undefined}
     </LightboxTrouble>
   );
+}
+
+/**
+ * Which of the large pictures could not be shown, by their keys, while the lightbox is open: a picture that failed is
+ * not loaded again by paging back to it (the stage would flicker), only by “Erneut laden”. A failure makes the project
+ * look at its originals again (`invalidateSessionView`): whether they are at their place is known from when the session
+ * was last read, and a folder renamed since then shows only now. With the fresh state the stage says why, and offers
+ * “Originale suchen…”.
+ */
+function useFailedLargePictures(sessionId: string) {
+  const queryClient = useQueryClient();
+  const [failedPictureKeys, setFailedPictureKeys] = useState(NO_FAILED_PICTURE_KEYS);
+  const refreshOriginalStates = () => invalidateSessionView(queryClient, sessionId);
+  return {
+    keys: failedPictureKeys,
+    refreshOriginalStates,
+    markFailed: (pictureKey: string) => {
+      setFailedPictureKeys((failedBefore) => new Set(failedBefore).add(pictureKey));
+      refreshOriginalStates();
+    },
+    /** Tries the picture once more, with the project's state of the originals read anew. */
+    retry: (pictureKey: string) => {
+      setFailedPictureKeys(
+        (failedBefore) => new Set([...failedBefore].filter((failedKey) => failedKey !== pictureKey)),
+      );
+      refreshOriginalStates();
+    },
+    forgetAll: () => setFailedPictureKeys(NO_FAILED_PICTURE_KEYS),
+  };
 }
 
 /** What tells one large picture from every other: its file and its page. */

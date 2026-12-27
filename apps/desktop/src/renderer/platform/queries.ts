@@ -241,6 +241,16 @@ export function setSessionView(
 }
 
 /**
+ * Marks the cached view of a session as out of date, so it is asked for again at once where it is shown. For what
+ * changes outside the app and so without a step of its own: whether the originals are at their place (a drive
+ * unplugged, a folder renamed), noticed when a picture or video does not load. Only the view: the notes under the
+ * same key live in the cache alone.
+ */
+export function invalidateSessionView(client: QueryClient, sessionId: string): void {
+  void client.invalidateQueries({ queryKey: getSessionViewKey(sessionId), exact: true });
+}
+
+/**
  * Forgets everything the cache holds for a deleted session: its view, its envelopes, and the notes that live only in
  * the cache (how collecting and the check of the originals ended, why the analysis failed). The broad prefix is meant
  * here, unlike for invalidating (`invalidateOtherSessionViews`): nothing under it outlives the session, and undo
