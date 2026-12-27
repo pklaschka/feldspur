@@ -116,11 +116,14 @@ export function Lightbox(props: LightboxProps) {
     >
       <header className={styles.header}>
         {props.sign}
-        {/* Where the focus starts: not the cross, whose tooltip would then stand open. */}
-        <h1 ref={heading} id={titleId} tabIndex={-1} autoFocus className={styles.title}>
-          {props.title}
-        </h1>
-        {props.facts !== undefined && <p className={styles.facts}>{props.facts}</p>}
+        {/* plain: heading and facts as one line of text, so the smaller facts stand on the heading's baseline */}
+        <div className={styles.nameLine}>
+          {/* Where the focus starts: not the cross, whose tooltip would then stand open. */}
+          <h1 ref={heading} id={titleId} tabIndex={-1} autoFocus className={styles.title}>
+            {props.title}
+          </h1>
+          {props.facts !== undefined && <p className={styles.facts}>{props.facts}</p>}
+        </div>
         <LightboxTools
           isMagnifiable={isMagnifiable === true}
           isMagnifierOn={isMagnifierOn}

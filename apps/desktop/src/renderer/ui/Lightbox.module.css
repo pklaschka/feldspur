@@ -43,6 +43,15 @@
     padding-inline: var(--stage-inline-padding) var(--space-4);
   }
 
+  /* Heading and facts share a baseline, whatever their sizes; the line as a whole sits in the header's middle. */
+  .nameLine {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: baseline;
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+
   .title {
     flex: 0 1 auto;
     min-inline-size: 0;
