@@ -217,6 +217,64 @@
   }
 }
 
+/*
+ * The stage of the large view (“Groß ansehen”, `ui/Lightbox`, marked with `data-picture-stage`): the picture ground
+ * fills the window in either scheme, so everything on it takes neutrals and full colours made for a dark ground. The
+ * building blocks of `ui` (buttons, keys, menus, tooltips) then look there as they do in the dark window, without a
+ * second set of rules. The neutrals are a ladder above the picture ground of the light scheme; the full colours are
+ * the light ones of the dark scheme. The soft grounds are computed again, because a variable is worked out where it is
+ * declared.
+ */
+[data-picture-stage] {
+  --ink: oklch(94.7% 0.02 var(--hue-paper));
+  --ink-2: oklch(86% 0.024 var(--hue-paper));
+  --muted: oklch(74% 0.027 var(--hue-paper));
+  --control-border: oklch(56% 0.02 var(--hue-paper));
+  --line-2: oklch(47% 0.018 var(--hue-paper));
+  --line: oklch(37% 0.014 var(--hue-paper));
+  --panel-2: oklch(35.5% 0.014 var(--hue-paper));
+  --panel: oklch(31% 0.012 var(--hue-paper));
+  --sunken: oklch(31% 0.012 var(--hue-paper));
+  --accent: #e48f63;
+  --accent-ink: #26140a;
+  --kind-video: #91b2da;
+  --kind-audio: #a0c584;
+  --kind-photo: #d5a0cb;
+  --kind-diary: #dcaa72;
+  --kind-other: oklch(74% 0.027 var(--hue-paper));
+  --good: #a0c584;
+  --warn: #e8b95e;
+  --bad: #f08d87;
+  --soft-lightness: 33%;
+  --soft-chroma: 0.045;
+  --soft-turn: 2;
+  --accent-soft: oklch(from var(--accent) var(--soft-lightness) var(--soft-chroma) calc(h + var(--soft-turn)));
+  --good-soft: oklch(from var(--good) var(--soft-lightness) var(--soft-chroma) calc(h + var(--soft-turn)));
+  --warn-soft: oklch(from var(--warn) var(--soft-lightness) var(--soft-chroma) calc(h + var(--soft-turn)));
+  --bad-soft: oklch(from var(--bad) var(--soft-lightness) var(--soft-chroma) calc(h + var(--soft-turn)));
+  --kind-video-soft: oklch(from var(--kind-video) var(--soft-lightness) var(--soft-chroma) calc(h + var(--soft-turn)));
+  --kind-audio-soft: oklch(from var(--kind-audio) var(--soft-lightness) var(--soft-chroma) calc(h + var(--soft-turn)));
+  --kind-photo-soft: oklch(from var(--kind-photo) var(--soft-lightness) var(--soft-chroma) calc(h + var(--soft-turn)));
+  --kind-diary-soft: oklch(from var(--kind-diary) var(--soft-lightness) var(--soft-chroma) calc(h + var(--soft-turn)));
+  --shadow: 0 0 0;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  /* The picture ground is darker than the sheets there, so what is raised on it starts lower. */
+  [data-picture-stage] {
+    --ink: oklch(93.3% 0.018 var(--hue-paper));
+    --ink-2: oklch(83% 0.025 var(--hue-paper));
+    --muted: oklch(69.1% 0.027 var(--hue-paper));
+    --control-border: oklch(47% 0.02 var(--hue-paper));
+    --line-2: oklch(38.7% 0.018 var(--hue-paper));
+    --line: oklch(28% 0.012 var(--hue-paper));
+    --panel-2: oklch(24.5% 0.009 var(--hue-paper));
+    --panel: oklch(21% 0.007 var(--hue-paper));
+    --sunken: oklch(21% 0.007 var(--hue-paper));
+    --kind-other: oklch(69.1% 0.027 var(--hue-paper));
+  }
+}
+
 /* Less motion when the system asks for it: in this one place for all building blocks. Nothing slides or fades any
    more, states change at once; what a movement meant to say is then said by the word next to it. */
 @media (prefers-reduced-motion: reduce) {

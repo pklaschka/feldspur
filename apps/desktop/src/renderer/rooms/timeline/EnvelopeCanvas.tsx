@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { usePaintedCanvas } from "../../ui/index.ts";
-import { getEnvelopeShape, type Envelope } from "./envelope.ts";
+import { getEnvelopeShape, type Envelope } from "../../session/index.ts";
 import styles from "./EnvelopeCanvas.module.css";
 
 /** The canvas is drawn at most this many pixels wide; the browser stretches it to the length of the recording. */

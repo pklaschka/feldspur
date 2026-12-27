@@ -5,6 +5,7 @@
  * file's menu. A list of several hundred files would otherwise carry three dialogs per row.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
+import { useNavigate } from "@tanstack/react-router";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { ChoiceDialog } from "./ChoiceDialog.tsx";
 import { FileMove } from "./FileMove.tsx";
@@ -41,6 +42,7 @@ export function FileDialogs(props: { sessionView: SessionView }) {
   const { sessionView } = props;
   const shownDialog = material.useValue((state) => state.shownFileDialog);
   const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
+  const navigate = useNavigate();
   // A file that is gone (undo in another window, a removed device) closes its dialog by not being found.
   const sources = sessionView.sources.filter((candidate) => shownDialog?.sourceIds.includes(candidate.id));
   const source = sources[0];
@@ -80,6 +82,10 @@ export function FileDialogs(props: { sessionView: SessionView }) {
         source={dialogKind === "largePictureDialog" ? source : undefined}
         sessionView={sessionView}
         onClose={closeDialog}
+        onSearchOriginals={() => {
+          closeDialog();
+          void navigate({ to: "/project/originals" });
+        }}
       />
       <PageImageDialog {...choiceDialogProps} open={dialogKind === "pageImageDialog"} />
       <PhotoStackDialog {...choiceDialogProps} open={dialogKind === "photoStackDialog"} />

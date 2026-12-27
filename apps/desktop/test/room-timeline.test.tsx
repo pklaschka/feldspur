@@ -30,7 +30,7 @@ import {
   EDGE_STEP_DURATION_MS,
   findEdgeStepDurationMs,
 } from "../src/renderer/rooms/timeline/episodes.ts";
-import { getEnvelopeShape } from "../src/renderer/rooms/timeline/envelope.ts";
+import { getEnvelopeShape } from "../src/renderer/session/envelope.ts";
 import { getOpenTarget } from "../src/renderer/rooms/timeline/open.ts";
 import { TIMELINE_COMMANDS } from "../src/renderer/rooms/timeline/commands.ts";
 import { applyTimelineEvent, type TimelineState } from "../src/renderer/rooms/timeline/store.ts";

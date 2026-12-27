@@ -158,10 +158,10 @@ ein Video zeigen die Zeitachse und die Transkription groß.
 - **108 · Menü „⋯“ der Datei mit zwei Einträgen.** Entwurf: „⋯“ nennt Umbenennen, anderes Gerät, als Tagebuchseite führen, entfernen. App: Nur „Im Material zeigen“ und „Aus dem Einsatz nehmen“. Grund: Das Übrige erledigt das Menü im Material.
 - **109 · „Uhrzeit eintragen…“ als Formular an der Stelle.** Entwurf: Link ohne aufgeklappten Zustand. App: Formular an der Stelle des Links. Grund: Der Entwurf zeigt nur den Link.
 - **110 · Zeitbelege als Schalter statt Auswahl.** Entwurf: Zeitbelege als Auswahl (Optionsfelder): einer gilt. App: Schalter je Beleg mit „gilt ± …“ / „–“ / „aus“.
-- **111 · „Groß ansehen“ mit Lightbox und Lupe.** Entwurf: Kein solcher Knopf. App: Knopf unten rechts am Bild (Foto, Scan auch PDF, Video); Lightbox mit Titel, Kreuz und „Lupe“ (L).
+- **111 · „Groß ansehen“ mit Lightbox und Lupe.** Entwurf: Kein solcher Knopf. App: Knopf unten rechts am Bild (Foto, Scan auch PDF, Video); Lightbox nach dem Entwurf „Großansicht“: dunkle Bühne, Kopfzeile der Datei, „Lupe“ (L), Leiste kleiner Bilder; Esc beendet zuerst die Lupe.
 - **112 · Video läuft in der Seitenleiste stumm mit.** Entwurf: Standbild. App: Das Video läuft stumm mit, solange abgespielt wird und die Abspielmarke auf ihm liegt.
 - **113 · PDF-Scan in der Seitenleiste.** Entwurf: nicht gezeichnet. App: Zeigt die erste Scanseite über pdf.js mit „Groß ansehen“ und „Lupe“; andere PDFs zeigen das Datei-Zeichen.
-- **114 · Video in „Groß ansehen“ mit Abspielknopf.** Entwurf: nicht gezeichnet. App: Kopf der Lightbox zeigt bei Video „Abspielen“/„Anhalten“, Leertaste spielt und hält an. Grund: Im offenen Dialog ließ sich das Video nicht anhalten.
+- **114 · Video in „Groß ansehen“ mit Abspielknopf.** Entwurf: nicht gezeichnet. App: Unter dem Video stehen der Streifen der Aufnahme und „Abspielen“/„Anhalten“ (Leertaste), „− 5 s“ (F8), „+ 5 s“ (F9); auf der Zeitachse ohne „Tempo“, weil die Achse keines hat. Grund: Im offenen Dialog ließ sich das Video nicht anhalten.
 
 ### Menü der Uhr (`zeitachse-uhr-menue`)
 

@@ -4,7 +4,7 @@ import { SOURCE_KIND_ICON } from "../../platform/index.ts";
 import { Badge, DeviceClockStatus, Icon } from "../../ui/index.ts";
 import { AnchorMark } from "./AnchorMark.tsx";
 import { TRACK_HEADER_ATTRIBUTE } from "./timelineViewport.ts";
-import type { Envelope } from "./envelope.ts";
+import type { Envelope } from "../../session/index.ts";
 import { TimelineItemButton } from "./TimelineItemButton.tsx";
 import type { TimelineItem, Track } from "./tracks.ts";
 import { PendingAnchorMark } from "./PendingAnchorMark.tsx";

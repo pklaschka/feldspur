@@ -29,6 +29,9 @@ export const LARGE_PICTURE_STEPS = {
 /** A way from one large picture to another (`LARGE_PICTURE_STEPS`). */
 export type LargePictureStep = keyof typeof LARGE_PICTURE_STEPS;
 
+/** How many small pictures the strip below a large picture holds at most on each side of the shown one. */
+const STRIP_NEIGHBOUR_COUNT = 5;
+
 /**
  * The pictures that belong together with a file, in the order they are paged through: the image of the diary page (or
  * the photo on top of a stack) first, then its further images; of a PDF scan each page.
@@ -49,6 +52,36 @@ export function getLargePictures(
       scanPage,
     }));
   });
+}
+
+/**
+ * Whether the pictures are the pages of one PDF scan and nothing else: then they are counted as pages (“Seite 17 von
+ * 40”), otherwise as pictures (“Bild 2 von 3”).
+ */
+export function arePagesOfOnePDF(largePictures: readonly LargePicture[]): boolean {
+  const firstSource = largePictures[0]?.source;
+  return (
+    firstSource !== undefined &&
+    firstSource.isPDF &&
+    largePictures.every((largePicture) => largePicture.source.id === firstSource.id)
+  );
+}
+
+/**
+ * Which of the pictures the strip of small pictures holds: up to five on each side of the shown one. At either end of
+ * the pictures the strip keeps its length where it can, so it does not shrink while paging.
+ *
+ * @param shownPictureIndex Which picture is shown large, from 0.
+ * @returns The first and the last picture in the strip, by their place among the pictures, from 0.
+ */
+export function getPictureStripRange(
+  shownPictureIndex: number,
+  pictureCount: number,
+): { firstPictureIndex: number; lastPictureIndex: number } {
+  const stripLength = Math.min(pictureCount, 2 * STRIP_NEIGHBOUR_COUNT + 1);
+  const latestFirstPictureIndex = pictureCount - stripLength;
+  const firstPictureIndex = Math.min(Math.max(0, shownPictureIndex - STRIP_NEIGHBOUR_COUNT), latestFirstPictureIndex);
+  return { firstPictureIndex, lastPictureIndex: firstPictureIndex + stripLength - 1 };
 }
 
 /** Whether a file has a picture to show large: a photo, an image scan, or a PDF scan of the diary. */

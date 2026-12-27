@@ -1,7 +1,7 @@
 import { SECOND_DURATION_MS, formatDuration, toPlainTimeString } from "@feldspur/core/time";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
-import type { SourceView } from "../../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../../shared/api.ts";
 import { SOURCE_KIND_ICON, useMediaAddress } from "../../../platform/index.ts";
 import { EnlargeButton, Icon, Progress } from "../../../ui/index.ts";
 import { keepTranscriptLineInWorkOnPress } from "../recordingTranscript/transcriptLineEdit.ts";
@@ -12,6 +12,8 @@ import styles from "./RecordingPicture.module.css";
 
 /** Properties of `RecordingPicture`. */
 export interface RecordingPictureProps {
+  /** The session of the open recording; the large view draws its lines and its sound from it. */
+  sessionView: SessionView;
   /** The open recording. */
   source: SourceView;
   /** Its player; the picture hands it the media element. */
@@ -27,7 +29,7 @@ export interface RecordingPictureProps {
  * the one media element the player plays; the element must be in the page for anything to sound, so this stands
  * wherever a recording that has its original is open.
  */
-export function RecordingPicture({ source, player }: RecordingPictureProps) {
+export function RecordingPicture({ sessionView, source, player }: RecordingPictureProps) {
   const { t } = useLingui();
   const getMediaAddress = useMediaAddress();
   const isLoading = useRecordingPlayerValue(player, (snapshot) => snapshot.status === "loading");
@@ -82,7 +84,13 @@ export function RecordingPicture({ source, player }: RecordingPictureProps) {
       </figcaption>
       {/* Beside the picture, not in it: a click in the lightbox is none on the small picture. */}
       {canShowLarge && (
-        <LargeRecordingVideo open={isLarge} onClose={() => setIsLarge(false)} source={source} player={player} />
+        <LargeRecordingVideo
+          open={isLarge}
+          onClose={() => setIsLarge(false)}
+          sessionView={sessionView}
+          source={source}
+          player={player}
+        />
       )}
     </figure>
   );
@@ -92,7 +100,7 @@ export function RecordingPicture({ source, player }: RecordingPictureProps) {
  * Where the playback stands, in words: the time of day, large, and the point in the file, or the point alone, large,
  * for a recording without a place on the time axis. Draws itself anew once a second at most.
  */
-function PositionText({ source, player }: RecordingPictureProps) {
+function PositionText({ source, player }: Pick<RecordingPictureProps, "source" | "player">) {
   const positionSeconds = useRecordingPlayerValue(player, (snapshot) =>
     Math.floor(snapshot.positionMediaMs / SECOND_DURATION_MS),
   );

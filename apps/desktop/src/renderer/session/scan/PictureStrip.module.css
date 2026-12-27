@@ -1,0 +1,138 @@
+/*
+ * The strip of small pictures below a picture shown large (`PictureStrip.tsx`): ‹, the small pictures, ›, the buttons
+ * level with the middle of the pictures.
+ */
+@layer app {
+  .pictureStrip {
+    /* A photo in the strip, and the page of a PDF, which stands upright. */
+    --thumbnail-width: calc(16 * var(--grid));
+    --thumbnail-height: calc(12 * var(--grid));
+    /* Room around the small pictures for the ring of the shown one and of the focus. */
+    --ring-room: var(--space-1);
+    /* How far the strip fades out where more pictures follow. */
+    --fade-width: calc(12 * var(--grid));
+
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    min-inline-size: 0;
+    max-inline-size: 100%;
+
+    &[data-pages] {
+      --thumbnail-width: calc(10 * var(--grid));
+      --thumbnail-height: calc(14 * var(--grid));
+    }
+  }
+
+  /* The sign `chevron` points down; turned, it is ‹ and ›. Level with the middle of the small pictures. */
+  .stepButton {
+    margin-block-start: calc(var(--ring-room) + (var(--thumbnail-height) - var(--control-height)) / 2);
+
+    &[data-step="previous"] {
+      rotate: 90deg;
+    }
+
+    &[data-step="next"] {
+      rotate: -90deg;
+    }
+  }
+
+  .thumbnails {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: flex-start;
+    gap: var(--space-3);
+    min-inline-size: 0;
+    padding: var(--ring-room);
+    overflow: hidden;
+
+    &[data-more-before] {
+      mask-image: linear-gradient(to right, transparent, var(--ink) var(--fade-width));
+    }
+
+    &[data-more-after] {
+      mask-image: linear-gradient(to left, transparent, var(--ink) var(--fade-width));
+    }
+
+    &[data-more-before][data-more-after] {
+      mask-image: linear-gradient(
+        to right,
+        transparent,
+        var(--ink) var(--fade-width),
+        var(--ink) calc(100% - var(--fade-width)),
+        transparent
+      );
+    }
+  }
+
+  .thumbnailItem {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .thumbnail {
+    display: block;
+    inline-size: var(--thumbnail-width);
+    block-size: var(--thumbnail-height);
+    overflow: hidden;
+    border-radius: var(--radius-row);
+    outline: var(--hairline) solid var(--control-border);
+    background-color: var(--panel);
+    opacity: 0.72;
+    transition: opacity var(--motion-fast) var(--ease-out);
+
+    &:hover {
+      opacity: 1;
+    }
+
+    &[aria-current="true"] {
+      outline: var(--focus-width) solid var(--accent);
+      outline-offset: var(--focus-offset);
+      opacity: 1;
+    }
+
+    /* The shown picture already wears the accent: the focus on a small picture is a ring in the ink. */
+    &:focus-visible {
+      outline: var(--focus-width) solid var(--ink);
+      outline-offset: var(--focus-offset);
+      opacity: 1;
+    }
+  }
+
+  .thumbnailPicture {
+    /* Set by the component: how far the project shows the picture turned. */
+    --thumbnail-rotation-angle: 0deg;
+
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    rotate: var(--thumbnail-rotation-angle);
+    pointer-events: none;
+
+    & img,
+    & canvas {
+      object-fit: cover;
+    }
+  }
+
+  .pageNumber {
+    color: var(--muted);
+    font-size: var(--text-label);
+    font-variant-numeric: tabular-nums;
+
+    &[data-shown] {
+      color: var(--ink);
+      font-weight: var(--weight-strong);
+    }
+  }
+
+  .picturePosition {
+    flex: none;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}

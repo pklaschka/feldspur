@@ -29,7 +29,7 @@ Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehl
 | Navigation als Reihe        | `SegmentedNav`, `SegmentedLink`                              | Wie `Segmented`, aber Links zu Adressen (Aufgaben der Zeitachse), markiert per `aria-current`                                                         |
 | Zeichen                     | `Icon`                                                       | Linienzeichen neben einem Wort, nie allein                                                                                                            |
 | Dialog                      | `Dialog`                                                     | Frage oder Formular, das unterbricht und eine Antwort will                                                                                            |
-| Groß ansehen                | `Lightbox`                                                   | Ein Bild oder Video fast fensterfüllend auf dunklem Grund, mit Titel und Kreuz                                                                        |
+| Groß ansehen                | `Lightbox`                                                   | Ein Bild oder Video fensterfüllend auf dunklem Grund, mit Kopfzeile, Kreuz und Fuß                                                                    |
 | Knopf „Groß ansehen“        | `EnlargeButton`                                              | Öffnet die `Lightbox`: in der oberen rechten Ecke eines Bilds, sichtbar mit dem Zeiger über dem Bild oder mit dem Fokus                               |
 | Menü                        | `MenuButton`, `MenuItem`, `CommandMenuItem`, `MenuSeparator` | Knopf mit einer kurzen Liste von Handlungen                                                                                                           |
 | Hinweis mit Rückgängig      | `showToast`, `ToastRegion`                                   | Kurze Meldung nach einer Handlung, oben über der Seite                                                                                                |
@@ -116,8 +116,12 @@ Alle drei liegen in der obersten Ebene des Browsers und brauchen keinen `z-index
   Fokus, damit die Tastatur ihn rollen kann (axe `scrollable-region-focusable`).
 - **`Dialog` mit `bare`** ist für einen Dialog, der ein einziges Bedienelement ist (die Suche): keine sichtbare
   Überschrift, kein Kreuz, kein Innenabstand, oben im Fenster. `title` benennt ihn weiterhin.
-- **`Lightbox`** ist ein modaler `<dialog>` (`closedby="any"`: Esc und Klick daneben schließen) für ein Bild oder
-  Video in groß („Groß ansehen“, Zeichen `enlarge`). Wer ihn benutzt, hält `open` und `onClose` wie beim `Dialog`; der
+- **`Lightbox`** ist ein modaler `<dialog>` (`closedby="any"`), der das Fenster füllt, für ein Bild oder
+  Video in groß („Groß ansehen“, Zeichen `enlarge`). Der Grund ist in beiden Farbschemata dunkel: `data-picture-stage`
+  setzt die Farbtoken für alles darin um (`styles/tokens.css`), sodass Knöpfe, Tasten und Menüs ohne eigenes CSS
+  passen. Oben steht die Kopfzeile (`sign`, `title`, `facts`, rechts „Lupe“ und das Kreuz), unten der `footer` des
+  Aufrufers; `LightboxKeyHints` ist die Zeile der Tasten darin, `LightboxTrouble` der Satz an der Stelle eines Bilds,
+  das sich nicht zeigen lässt. Solange die Lupe an ist, beendet Esc zuerst die Lupe und schließt erst beim zweiten Mal. Wer ihn benutzt, hält `open` und `onClose` wie beim `Dialog`; der
   Inhalt (`children`) wird nur gezeichnet, solange er offen ist. Mit `isMagnifiable` (ein einzelnes `<img>`
   oder `<canvas role="img">` als Inhalt) steht im Kopf „Lupe“ (Taste L): Die Lightbox zieht das Bild dann auf die größte Fläche in seinen
   Proportionen und legt den `Magnifier` darüber; ohne Zeiger steht die Linse in der Mitte. Die Taste hört die

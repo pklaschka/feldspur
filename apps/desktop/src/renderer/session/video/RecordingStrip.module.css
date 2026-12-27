@@ -1,0 +1,138 @@
+/*
+ * The strip of a recording below a video shown large (`RecordingStrip.tsx`): times above, the bar in the colour of
+ * the recording's kind, the flag at `--position-fraction` (written by the component as the playback moves).
+ */
+@layer app {
+  .recordingStrip {
+    --kind-color: var(--kind-other);
+    --kind-ground-color: var(--sunken);
+    /* The line of times above the bar, and the bar. */
+    --ticks-height: calc(4.5 * var(--grid));
+    --bar-height: calc(7 * var(--grid));
+    /* The flag: its line, the pennant at its top, the grip below the bar. */
+    --flag-line-width: 2px;
+    --pennant-width: calc(4 * var(--grid));
+    --pennant-height: calc(3 * var(--grid));
+    --pennant-notch-depth: var(--grid);
+    --grip-size: calc(3 * var(--grid));
+    /* How far the flag reaches above the times, and its grip below the bar. */
+    --flag-rise: var(--grid);
+    --grip-drop: calc(var(--grip-size) / 2);
+    /* The strokes of the transcript lines stand on the lower edge of the bar. */
+    --marks-height: calc(2 * var(--grid));
+
+    display: grid;
+    gap: var(--space-1);
+
+    &[data-kind="video"] {
+      --kind-color: var(--kind-video);
+      --kind-ground-color: var(--kind-video-soft);
+    }
+
+    &[data-kind="audio"] {
+      --kind-color: var(--kind-audio);
+      --kind-ground-color: var(--kind-audio-soft);
+    }
+  }
+
+  .slider {
+    --position-fraction: 0%;
+
+    position: relative;
+    padding-block-end: var(--grip-drop);
+    border-radius: var(--radius-row);
+    cursor: pointer;
+    touch-action: none;
+  }
+
+  .ticks {
+    position: relative;
+    block-size: var(--ticks-height);
+    overflow: hidden;
+    color: var(--muted);
+    font-size: var(--text-label);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .tick {
+    /* Set by the component: where the time stands, in percent of the recording. */
+    --tick-fraction: 0%;
+
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: var(--tick-fraction);
+    border-inline-start: var(--hairline) solid var(--control-border);
+    padding-inline-start: var(--space-1);
+  }
+
+  .bar {
+    position: relative;
+    block-size: var(--bar-height);
+    overflow: hidden;
+    border: var(--hairline) solid color-mix(in oklab, var(--kind-color) 38%, transparent);
+    border-radius: var(--radius-row);
+    background-color: var(--kind-ground-color);
+  }
+
+  .waveform {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    color: var(--kind-color);
+    opacity: 0.62;
+    pointer-events: none;
+  }
+
+  .transcriptLineMarks {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline: 0;
+    inline-size: 100%;
+    block-size: var(--marks-height);
+    color: var(--ink);
+    opacity: 0.85;
+    pointer-events: none;
+  }
+
+  /* The flag of the app icon: a line through times and bar, the pennant at its top, the grip below the bar. */
+  .flag {
+    position: absolute;
+    inset-block: calc(-1 * var(--flag-rise)) 0;
+    inset-inline-start: var(--position-fraction);
+    inline-size: var(--flag-line-width);
+    border-radius: var(--radius-row);
+    background-color: var(--accent);
+    pointer-events: none;
+    translate: -50% 0;
+  }
+
+  .pennant {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 100%;
+    inline-size: var(--pennant-width);
+    block-size: var(--pennant-height);
+    background-color: var(--accent);
+    clip-path: polygon(0 0, 100% 0, calc(100% - var(--pennant-notch-depth)) 50%, 100% 100%, 0 100%);
+  }
+
+  .grip {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-start: 50%;
+    inline-size: var(--grip-size);
+    block-size: var(--grip-size);
+    border-radius: var(--radius-round);
+    background-color: var(--accent);
+    translate: -50% 0;
+  }
+
+  .legend {
+    justify-self: end;
+    color: var(--muted);
+    font-size: var(--text-label);
+  }
+}

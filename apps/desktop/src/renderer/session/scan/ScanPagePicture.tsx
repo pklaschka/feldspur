@@ -25,6 +25,11 @@ export interface ScanPagePictureProps {
   rotationDegrees?: number;
   /** Offers “Erneut laden” with the sentence that the picture cannot be shown; on by default. */
   offersRetry?: boolean;
+  /**
+   * Whether a picture that cannot be shown says so in its place; on by default. Off, its place stays empty: for a
+   * small picture inside a button, where the caller says it (`onFailureChange`) or the large picture beside it does.
+   */
+  saysFailure?: boolean;
 }
 
 /** Properties of the picture itself: those of `ScanPagePicture`, and what it calls when it cannot be shown. */
@@ -41,6 +46,7 @@ export function ScanPagePicture(props: ScanPagePictureProps) {
   const [failedPictureKey, setFailedPictureKey] = useState<string | null>(null);
   const pictureKey = `${scan.id}#${scanPageIndex}`;
   if (failedPictureKey === pictureKey) {
+    if (props.saysFailure === false) return null;
     return (
       <PictureFailure
         scan={scan}

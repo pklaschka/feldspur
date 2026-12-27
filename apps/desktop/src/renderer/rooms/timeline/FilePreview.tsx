@@ -1,17 +1,10 @@
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { useRef, useState } from "react";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
-import { runCommand } from "../../commands/index.ts";
 import { useMediaAddress } from "../../platform/index.ts";
-import { EnlargeButton, Icon, Lightbox } from "../../ui/index.ts";
-import {
-  FilePictureLightbox,
-  hasLargePicture,
-  isPlaybackSpaceKeyDown,
-  LightboxFileTitle,
-  ScanPagePicture,
-} from "../../session/index.ts";
-import { TIMELINE_COMMANDS } from "./commands.ts";
-import { PlaybackButton } from "./PlaybackButton.tsx";
+import { EnlargeButton, Icon } from "../../ui/index.ts";
+import { FilePictureLightbox, hasLargePicture, ScanPagePicture } from "../../session/index.ts";
+import { LargeTimelineVideo } from "./LargeTimelineVideo.tsx";
 import { useVideoAtPlayhead } from "./useVideoAtPlayhead.ts";
 import styles from "./FilePreview.module.css";
 
@@ -34,13 +27,15 @@ const PDF_SCAN_RESOLUTION_WIDTH_PX = 900;
  * playhead, running along while the axis plays (silent; the sound comes from the axis), a sign for sound and anything
  * else. A PDF scan of the diary shows its first scan page, drawn by pdf.js as in the task “Tagebuch”. A photo, scan or
  * video has “Groß ansehen” in its corner, which shows it large: a photo or a scan (image or PDF) in the
- * `FilePictureLightbox` with “Lupe” (key L), a video in step with the playhead too, with “Abspielen” in the heading and
- * the space bar playing and stopping as on the axis. The picture itself is hidden from screen readers: the heading
- * names the file.
+ * `FilePictureLightbox` with “Lupe” (key L), a video in `LargeTimelineVideo`, in step with the playhead too, with its
+ * strip of the time axis and the buttons that play and skip. The picture itself is hidden from screen readers: the
+ * heading names the file.
  */
 export function FilePreview(props: { source: SourceView; sessionView: SessionView }) {
   const { source } = props;
   const [isLarge, setIsLarge] = useState(false);
+  const navigate = useNavigate();
+  const searchOriginals = () => void navigate({ to: "/project/originals" });
   const kind = getFileMediaKind(source);
   return (
     <div className={styles.filePreview}>
@@ -60,17 +55,16 @@ export function FilePreview(props: { source: SourceView; sessionView: SessionVie
               onClose={() => setIsLarge(false)}
               source={source}
               sessionView={props.sessionView}
+              onSearchOriginals={searchOriginals}
             />
           ) : (
-            <Lightbox
+            <LargeTimelineVideo
               open={isLarge}
               onClose={() => setIsLarge(false)}
-              controls={<PlaybackButton />}
-              onKeyDown={togglePlaybackOnSpaceKeyDownInLightbox}
-              title={<LightboxFileTitle source={source} />}
-            >
-              <FileMedia source={source} fileMediaKind="video" />
-            </Lightbox>
+              source={source}
+              sessionView={props.sessionView}
+              onSearchOriginals={searchOriginals}
+            />
           )}
         </>
       )}
@@ -107,16 +101,6 @@ function FileMedia({ source, fileMediaKind }: { source: SourceView; fileMediaKin
   }
   // Without `autoplay` and `controls`: the playhead leads, the video follows (`useVideoAtPlayhead`).
   return <video ref={video} src={mediaAddress} preload="metadata" muted playsInline />;
-}
-
-/**
- * The keydown handler of the lightbox of a video: Space starts or stops playing, as on the axis (Zuri, 21.12.2026). On
- * “Abspielen” the room has played already (`togglePlaybackOnSpaceKeyDown`, which prevents the default).
- */
-function togglePlaybackOnSpaceKeyDownInLightbox(event: KeyboardEvent<HTMLDialogElement>): void {
-  if (!isPlaybackSpaceKeyDown(event)) return;
-  event.preventDefault();
-  runCommand(TIMELINE_COMMANDS.togglePlayback);
 }
 
 /** How the picture of a file is shown in its sidebar; `null` when it has none. */

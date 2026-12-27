@@ -7,6 +7,8 @@ export interface LargeScanPageProps {
   /** The scan, or a photo, which is a single upright page. */
   scan: ScanPagePictureProps["scan"];
   scanPage: Pick<ScanPageView, "scanPageIndex" | "rotationDegrees" | "isScanSpread">;
+  /** The picture cannot be shown, or is tried once more (`ScanPagePictureProps.onFailureChange`). */
+  onFailureChange?: (isFailed: boolean) => void;
 }
 
 /** How many device pixels wide a PDF page is drawn when shown large. */

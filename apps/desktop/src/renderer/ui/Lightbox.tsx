@@ -1,14 +1,17 @@
 /**
- * Lightbox (= „Groß ansehen“): one picture or video as large as the window allows, above everything else. Built on the
- * platform like `Dialog` (Modern Web Guidance, “dialog”): a native `<dialog>` opened with `showModal()`, so the page
- * behind is inert, Esc closes it and the focus goes back to where it was. What it shows comes as `children`: a picture
- * the lightbox can lay its magnifier over (`isMagnifiable`), or a video the caller keeps in step with the playhead.
+ * Lightbox (= „Groß ansehen“): one picture or video as large as the window allows, on the dark picture ground that
+ * fills the window in either colour scheme (`data-picture-stage`, `styles/tokens.css`). Built on the platform like
+ * `Dialog` (Modern Web Guidance, “dialog”): a native `<dialog>` opened with `showModal()`, so the page behind is inert,
+ * Esc closes it and the focus goes back to where it was. What it shows comes as `children`: a picture the lightbox can
+ * lay its magnifier over (`isMagnifiable`), or a video the caller keeps in step with its playback. What belongs below
+ * it (the strip of small pictures, the controls of a video, the line of keys) comes as `footer`.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { toCSSVars } from "./cssVars.ts";
 import { Button, IconButton } from "./Button.tsx";
 import { Kbd } from "./Kbd.tsx";
+import { LightboxMagnifierContext } from "./lightboxMagnifier.ts";
 import { hasModifierKey } from "./modifierKey.ts";
 import { Magnifier } from "./Magnifier.tsx";
 import styles from "./Lightbox.module.css";
@@ -17,10 +20,14 @@ import styles from "./Lightbox.module.css";
 export interface LightboxProps {
   /** Whether it is shown. The caller holds this and sets it to false in `onClose`. */
   open: boolean;
-  /** Called when it was left: Esc, a click beside the picture, the cross. */
+  /** Called when it was left: Esc or the cross. */
   onClose: () => void;
+  /** A sign in front of the heading that says what kind of file is shown; only for the eye. */
+  sign?: ReactNode;
   /** What is shown, such as the file's short label and name; the heading and the name for screen readers. */
   title: ReactNode;
+  /** Where and when the file is from, in one quiet line after the heading; cut off at its end where room is short. */
+  facts?: ReactNode;
   /**
    * Whether “Lupe” (key L) is offered: a lens that shows the spot under the pointer twice as large (`Magnifier`). Only
    * for a single `<img>` or `<canvas role="img">` (a drawn PDF page) in `children`, which it magnifies.
@@ -31,14 +38,18 @@ export interface LightboxProps {
    * lightbox gives it room in the proportions of the turned picture, and the lens shows it turned as well.
    */
   rotationDegrees?: number;
-  /** Controls for what is shown, in the heading before “Lupe” and the cross: such as the button that plays a video. */
-  controls?: ReactNode;
+  /**
+   * What stands below the picture or video: the strip of small pictures, the controls of a video. It ends with
+   * `LightboxKeyHints`, which names the keys and knows what Esc does at the moment.
+   */
+  footer?: ReactNode;
   /**
    * Keys pressed anywhere within the lightbox. The commands' keys wait while it is open (`commands/binding.ts`), so a
-   * caller whose content has a key of its own, such as Space for a video, takes it up here.
+   * caller whose content has a key of its own, such as Space for a video, takes it up here. An Esc that ended the
+   * magnifier arrives with its default prevented.
    */
   onKeyDown?: (event: KeyboardEvent<HTMLDialogElement>) => void;
-  /** The picture or video, which fills the room below the heading and keeps its proportions. */
+  /** The picture or video, which fills the room between heading and footer and keeps its proportions. */
   children: ReactNode;
 }
 
@@ -47,8 +58,10 @@ export interface LightboxProps {
  * the lightbox the commands' keys wait (an open dialog holds them, `commands/binding.ts`), so it listens itself.
  */
 const MAGNIFIER_KEY_CODE = "KeyL";
-/** The key as printed, for the tooltip of “Lupe”. */
+/** The key as printed, on the button “Lupe”. */
 const MAGNIFIER_KEY_LABEL = "L";
+/** The key that ends the magnifier first and closes the lightbox after that. */
+const ESCAPE_KEY = "Escape";
 /** Where the lens stands while the pointer is not over the picture: its middle, so the keyboard alone sees it too. */
 const PICTURE_MIDDLE = { x: 0.5, y: 0.5 };
 
@@ -59,32 +72,23 @@ const PICTURE_MIDDLE = { x: 0.5, y: 0.5 };
 const MAGNIFIED_PICTURE_SELECTOR = 'img, canvas[role="img"]';
 
 /**
- * A picture or video shown large above the page (“Groß ansehen”): a heading with the cross, below it the content as
- * large as the window allows. Esc, a click beside it and the cross close it; the focus then goes back to the control
- * that opened it. The focus starts at the heading, and returns there if the control that has it goes (“Erneut laden” in
- * the place of a picture). With `isMagnifiable`, “Lupe” in the heading (or the key L) lays a lens over the picture;
- * without a pointer it stands in the middle. What a video needs (a button that plays, a key for it) the caller gives as
- * `controls` and `onKeyDown`.
+ * A picture or video shown large (“Groß ansehen”) on the dark picture ground, which fills the window: a top line with
+ * sign, heading and facts of the file and the cross, below it the content as large as the room allows, then `footer`.
+ * Esc and the cross close it; the focus then goes back to the control that opened it. The focus starts at the heading,
+ * and returns there if the control that has it goes (“Erneut laden” in the place of a picture). With `isMagnifiable`,
+ * “Lupe” in the top line (or the key L) lays a lens over the picture; without a pointer it stands in the middle. While
+ * the lens is on, Esc ends the lens first, and only the next Esc closes. What a video needs (buttons that play and
+ * seek, keys for them) the caller gives as `footer` and `onKeyDown`.
  */
 export function Lightbox(props: LightboxProps) {
   const { open, onClose, isMagnifiable } = props;
-  const { t } = useLingui();
   const lightbox = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
-  const [isMagnifierOn, setMagnifierOn] = useState(false);
-  const toggleMagnifierByKey = (event: KeyboardEvent<HTMLDialogElement>) => {
-    if (!isMagnifiable || hasModifierKey(event) || event.code !== MAGNIFIER_KEY_CODE) return;
-    event.preventDefault();
-    setMagnifierOn(!isMagnifierOn);
-  };
-  // Syncs the dialog element with the prop `open`: shows it as a modal or closes it.
-  useEffect(() => {
-    const element = lightbox.current;
-    if (!element) return;
-    if (open && !element.open) element.showModal();
-    else if (!open && element.open) element.close();
-  }, [open]);
+  const { isMagnifierOn, isMagnifierShown, setMagnifierOn, driveMagnifierOnKeyDown } = useLightboxMagnifier(
+    isMagnifiable === true,
+  );
+  useDialogShownWhileOpen(open, lightbox);
   useFocusKeptInLightbox(open, lightbox, heading);
   return (
     <dialog
@@ -92,41 +96,84 @@ export function Lightbox(props: LightboxProps) {
       closedby="any"
       aria-labelledby={titleId}
       className={styles.lightbox}
-      // Also fires when the caller closes it; only a lightbox left by the person is reported.
-      onClose={() => open && onClose()}
+      data-picture-stage
+      // A close request that did not come from the key (the system's gesture for “back”) ends the lens first as well.
+      onCancel={(event) => {
+        if (!isMagnifierShown) return;
+        event.preventDefault();
+        setMagnifierOn(false);
+      }}
+      // Also fires when the caller closes it; only a lightbox left by the person is reported. The next picture opens
+      // without the lens.
+      onClose={() => {
+        setMagnifierOn(false);
+        if (open) onClose();
+      }}
       onKeyDown={(event) => {
-        toggleMagnifierByKey(event);
+        driveMagnifierOnKeyDown(event);
         props.onKeyDown?.(event);
       }}
     >
-      <div className={styles.header}>
+      <header className={styles.header}>
+        {props.sign}
         {/* Where the focus starts: not the cross, whose tooltip would then stand open. */}
         <h1 ref={heading} id={titleId} tabIndex={-1} autoFocus className={styles.title}>
           {props.title}
         </h1>
-        {props.controls}
-        {isMagnifiable && (
-          <MagnifierButton isMagnifierOn={isMagnifierOn} onToggle={() => setMagnifierOn(!isMagnifierOn)} />
-        )}
-        <IconButton
-          icon="close"
-          size="sm"
-          label={t({ comment: "Button with a cross in the corner of a picture shown large", message: "Schließen" })}
-          onClick={() => lightbox.current?.requestClose()}
+        {props.facts !== undefined && <p className={styles.facts}>{props.facts}</p>}
+        <LightboxTools
+          isMagnifiable={isMagnifiable === true}
+          isMagnifierOn={isMagnifierOn}
+          onToggleMagnifier={() => setMagnifierOn(!isMagnifierOn)}
+          onRequestClose={() => lightbox.current?.requestClose()}
         />
-      </div>
+      </header>
       {open && (
         <div className={styles.content}>
-          {isMagnifiable ? (
-            <MagnifiedArea isMagnifierOn={isMagnifierOn} rotationDegrees={props.rotationDegrees ?? 0}>
-              {props.children}
-            </MagnifiedArea>
-          ) : (
-            props.children
-          )}
+          <LightboxPicture {...props} isMagnifierOn={isMagnifierOn} />
         </div>
       )}
+      {open && props.footer !== undefined && (
+        <LightboxMagnifierContext value={isMagnifierShown}>
+          <footer className={styles.footer}>{props.footer}</footer>
+        </LightboxMagnifierContext>
+      )}
     </dialog>
+  );
+}
+
+/** What the lightbox shows: a picture under the magnifier (`isMagnifiable`), or the content as it is. */
+function LightboxPicture(
+  props: Pick<LightboxProps, "isMagnifiable" | "rotationDegrees" | "children"> & { isMagnifierOn: boolean },
+) {
+  if (!props.isMagnifiable) return props.children;
+  return (
+    <MagnifiedArea isMagnifierOn={props.isMagnifierOn} rotationDegrees={props.rotationDegrees ?? 0}>
+      {props.children}
+    </MagnifiedArea>
+  );
+}
+
+/** The end of the top line: “Lupe” for a picture, and the cross. */
+function LightboxTools(props: {
+  isMagnifiable: boolean;
+  isMagnifierOn: boolean;
+  onToggleMagnifier: () => void;
+  onRequestClose: () => void;
+}) {
+  const { t } = useLingui();
+  return (
+    <div className={styles.tools}>
+      {props.isMagnifiable && (
+        <MagnifierButton isMagnifierOn={props.isMagnifierOn} onToggle={props.onToggleMagnifier} />
+      )}
+      <IconButton
+        icon="close"
+        variant="ghost"
+        label={t({ comment: "Button with a cross in the corner of a picture shown large", message: "Schließen" })}
+        onClick={props.onRequestClose}
+      />
+    </div>
   );
 }
 
@@ -185,22 +232,48 @@ function MagnifiedArea(props: { isMagnifierOn: boolean; rotationDegrees: number;
   );
 }
 
-/** “Lupe” in the heading of the lightbox, pressed while the magnifier is on; its tooltip shows the key. */
+/** “Lupe” in the top line of the lightbox, pressed while the magnifier is on; it names its key L on itself. */
 function MagnifierButton(props: { isMagnifierOn: boolean; onToggle: () => void }) {
   return (
-    <Button
-      size="sm"
-      icon="zoom"
-      pressed={props.isMagnifierOn}
-      aria-keyshortcuts={MAGNIFIER_KEY_LABEL}
-      onClick={props.onToggle}
-      tooltip={<Kbd keys={[MAGNIFIER_KEY_LABEL]} />}
-    >
+    <Button icon="zoom" pressed={props.isMagnifierOn} aria-keyshortcuts={MAGNIFIER_KEY_LABEL} onClick={props.onToggle}>
       <Trans comment="Button above a picture shown large: switches a magnifier on that shows the spot under the pointer twice as large">
         Lupe
       </Trans>
+      <Kbd keys={[MAGNIFIER_KEY_LABEL]} />
     </Button>
   );
+}
+
+/**
+ * Whether the magnifier is on, and the keys that drive it: L turns it on and off, Esc ends it. The lens is shown only
+ * over a picture (`isMagnifiable`).
+ */
+function useLightboxMagnifier(isMagnifiable: boolean) {
+  const [isMagnifierOn, setMagnifierOn] = useState(false);
+  const isMagnifierShown = isMagnifiable && isMagnifierOn;
+  const driveMagnifierOnKeyDown = (event: KeyboardEvent<HTMLDialogElement>) => {
+    if (isMagnifiable && !hasModifierKey(event) && event.code === MAGNIFIER_KEY_CODE) {
+      event.preventDefault();
+      setMagnifierOn(!isMagnifierOn);
+      return;
+    }
+    // A prevented keydown of Esc is no close request for the browser, so the lightbox stays open.
+    if (!isMagnifierShown || event.key !== ESCAPE_KEY || event.defaultPrevented) return;
+    event.preventDefault();
+    setMagnifierOn(false);
+  };
+  return { isMagnifierOn, isMagnifierShown, setMagnifierOn, driveMagnifierOnKeyDown };
+}
+
+/** Shows the dialog element as a modal while `open` is set, and closes it when it no longer is. */
+function useDialogShownWhileOpen(open: boolean, lightbox: RefObject<HTMLDialogElement | null>) {
+  // Syncs the dialog element with the prop `open`: shows it as a modal or closes it.
+  useEffect(() => {
+    const element = lightbox.current;
+    if (!element) return;
+    if (open && !element.open) element.showModal();
+    else if (!open && element.open) element.close();
+  }, [open, lightbox]);
 }
 
 /**

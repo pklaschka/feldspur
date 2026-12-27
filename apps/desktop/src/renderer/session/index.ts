@@ -14,14 +14,16 @@ export {
   toHourMinutePlainTimeString,
   type AxisRange,
 } from "./axisRange.ts";
-export { LightboxFileTitle } from "./LightboxFileTitle.tsx";
+export { getEnvelopeShape, type Envelope } from "./envelope.ts";
+export { FileLightbox, type LightboxFile } from "./FileLightbox.tsx";
+export { LargeVideoLightbox } from "./video/LargeVideoLightbox.tsx";
+export type { LargeVideoPlayback } from "./video/largeVideoPlayback.ts";
 export { Minimap } from "./Minimap.tsx";
 export type { MinimapSeekDirection } from "./SeekableMinimapLine.tsx";
 export { formatMoment } from "./moment.ts";
 export { getMinimapMarks } from "./minimapMarks.ts";
 export { findMediaMsAtPlayhead, getPlainDateTimeMsAtMediaMs } from "./placement.ts";
 export { findUnsyncedDeviceOf, hasOpenConflict, isPlacementUncertain } from "./placementCertainty.ts";
-export { isPlaybackSpaceKeyDown } from "./playbackSpaceKey.ts";
 export { Playhead } from "./Playhead.tsx";
 export { getPlayableRecordings, stopSounds, syncSounds, type PlayableRecording } from "./sounds.ts";
 export { keepSilentVideoInStep } from "./silentVideo.ts";

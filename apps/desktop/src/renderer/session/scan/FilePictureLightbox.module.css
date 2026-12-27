@@ -1,0 +1,55 @@
+/*
+ * The footer of a picture shown large (`FilePictureLightbox.tsx`): the description at the left, the strip of small
+ * pictures in the middle of the window, where one is and the keys at the right. Always the same height, with or
+ * without a strip.
+ */
+@layer app {
+  .filePictureLightbox {
+    flex: 1;
+    min-inline-size: 0;
+    /* The small picture of a PDF page with its ring and its number below, and three lines of a description. */
+    --footer-height: calc(26 * var(--grid));
+    /* As wide as a short description reads well. */
+    --description-measure: 44ch;
+
+    display: grid;
+    /* The keys are never cut; the description gives way first, then the strip is cut at its edges. */
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+    align-items: center;
+    gap: var(--space-4);
+    block-size: var(--footer-height);
+  }
+
+  .description {
+    display: -webkit-box;
+    max-inline-size: var(--description-measure);
+    overflow: hidden;
+    color: var(--ink-2);
+    font-family: var(--font-reading);
+    font-size: var(--text-title);
+    line-height: 1.4;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+
+  .descriptionLabel {
+    display: block;
+    color: var(--muted);
+    font-family: var(--font-ui);
+    font-size: var(--text-label);
+  }
+
+  /* Where one is stands next to the strip, the keys at the window's edge. */
+  .footerEnd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-5);
+
+    /* A single picture has no position: the keys stay at the edge. */
+    & > :only-child {
+      margin-inline-start: auto;
+    }
+  }
+}

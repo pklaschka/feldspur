@@ -103,6 +103,7 @@ function EnlargeableDiaryEntryScan(
     <EnlargeablePicture
       className={styles.scanPicture}
       isFillingWidth={props.isShowingWholeScanPage}
+      source={scan}
       title={
         <Trans comment="Heading of a diary scan shown large from the diary transcription sheet: the entry's short label like T-02 · 2 and the scan's file name">
           {diaryEntryLabel} · {fileName}

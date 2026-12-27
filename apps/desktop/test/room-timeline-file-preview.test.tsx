@@ -131,7 +131,8 @@ describe("the picture in a file's sidebar", () => {
     await openSidebarOf(PHOTO.id);
     await click(getEnlargeButton());
     const lightbox = [...document.querySelectorAll("dialog")].find((dialog) => dialog.open)!;
-    const magnifierButton = [...lightbox.querySelectorAll("button")].find((button) => button.textContent === "Lupe")!;
+    const magnifierButton = getMagnifierButton(lightbox)!;
+    expect(magnifierButton.textContent).toBe("LupeL");
 
     // When
     await click(magnifierButton);
@@ -159,7 +160,7 @@ describe("the picture in a file's sidebar", () => {
 
     // Then
     const videoLightbox = [...document.querySelectorAll("dialog")].find((dialog) => dialog.open)!;
-    expect([...videoLightbox.querySelectorAll("button")].some((button) => button.textContent === "Lupe")).toBe(false);
+    expect(getMagnifierButton(videoLightbox)).toBeNull();
   });
 
   it("plays and stops with the space bar and with “Abspielen” while a video is shown large", async () => {
@@ -177,7 +178,7 @@ describe("the picture in a file's sidebar", () => {
     await pressSpaceOn(lightbox.querySelector("h1")!);
     expect(playback.get().playing).toBe(false);
 
-    // When: the button in the heading of the lightbox
+    // When: the main button below the video
     const getPlaybackButton = () =>
       [...lightbox.querySelectorAll("button")].find((button) => /Abspielen|Anhalten/.test(button.textContent))!;
     await click(getPlaybackButton());
@@ -185,9 +186,11 @@ describe("the picture in a file's sidebar", () => {
     expect(playback.get().playing).toBe(true);
     expect(getPlaybackButton().textContent).toContain("Anhalten");
 
-    // When: Space on that button stops once (the room plays there, the lightbox does not play again)
+    // When: Space on that button: the lightbox leaves it to the button, which the browser presses itself
     await pressSpaceOn(getPlaybackButton());
-    // Then
+    // Then: the lightbox has not stopped it a second time
+    expect(playback.get().playing).toBe(true);
+    await click(getPlaybackButton());
     expect(playback.get().playing).toBe(false);
 
     // When: Space on the cross
@@ -211,7 +214,229 @@ describe("the picture in a file's sidebar", () => {
     // Then: shown large, with “Lupe”
     const lightbox = [...document.querySelectorAll("dialog")].find((dialog) => dialog.open)!;
     expect(lightbox.querySelector('canvas[role="img"]')).not.toBeNull();
-    expect([...lightbox.querySelectorAll("button")].some((button) => button.textContent === "Lupe")).toBe(true);
+    expect(getMagnifierButton(lightbox)).not.toBeNull();
+  });
+
+  it("ends the magnifier with the first Esc, and leaves the second one to close the lightbox", async () => {
+    // Given: a photo shown large under the magnifier
+    await openSidebarOf(PHOTO.id);
+    await click(getEnlargeButton());
+    const lightbox = getOpenLightbox();
+    await click(getMagnifierButton(lightbox));
+    expect(lightbox.textContent).toContain("Lupe beenden");
+    const pressEscape = async () => {
+      const keydown = new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true });
+      await settleAfter(() => lightbox.querySelector("h1")!.dispatchEvent(keydown));
+      return keydown;
+    };
+
+    // When: Esc
+    const firstKeydown = await pressEscape();
+
+    // Then: the magnifier is off, and the key is taken, so the browser does not close the lightbox
+    expect(firstKeydown.defaultPrevented).toBe(true);
+    expect(getMagnifierButton(lightbox)!.getAttribute("aria-pressed")).toBe("false");
+    expect(lightbox.open).toBe(true);
+    expect(lightbox.textContent).not.toContain("Lupe beenden");
+
+    // When: Esc once more
+    const secondKeydown = await pressEscape();
+
+    // Then: the key is left to the browser, which closes the dialog
+    expect(secondKeydown.defaultPrevented).toBe(false);
+  });
+
+  it("ends the magnifier first when the lightbox is asked to close in another way than by the key", async () => {
+    // Given
+    await openSidebarOf(PHOTO.id);
+    await click(getEnlargeButton());
+    const lightbox = getOpenLightbox();
+    await click(getMagnifierButton(lightbox));
+
+    // When
+    const cancel = new Event("cancel", { cancelable: true });
+    await settleAfter(() => lightbox.dispatchEvent(cancel));
+
+    // Then
+    expect(cancel.defaultPrevented).toBe(true);
+    expect(getMagnifierButton(lightbox)!.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("goes five seconds back and on with F8 and F9 and with their buttons while a video is shown large", async () => {
+    // Given: a video shown large, the playhead 90 s into it
+    await openSidebarOf(VIDEO.id);
+    await settleAfter(() => playback.seek(VIDEO.startPlainDateTimeMs! + 90_000));
+    await click(getEnlargeButton());
+    const lightbox = getOpenLightbox();
+    const getPositionMediaMs = () => playback.get().positionPlainDateTimeMs! - VIDEO.startPlainDateTimeMs!;
+    const pressKey = (key: string) =>
+      settleAfter(() =>
+        lightbox.querySelector("h1")!.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true })),
+      );
+
+    // When / Then
+    await pressKey("F9");
+    expect(getPositionMediaMs()).toBe(95_000);
+    await pressKey("F8");
+    await pressKey("F8");
+    expect(getPositionMediaMs()).toBe(85_000);
+    await click(findButton(lightbox, "+ 5 s"));
+    expect(getPositionMediaMs()).toBe(90_000);
+    await click(findButton(lightbox, "− 5 s"));
+    expect(getPositionMediaMs()).toBe(85_000);
+  });
+
+  it("stays inside the recording when F8 is pressed at its start", async () => {
+    // Given
+    await openSidebarOf(VIDEO.id);
+    await settleAfter(() => playback.seek(VIDEO.startPlainDateTimeMs! + 2000));
+    await click(getEnlargeButton());
+    const lightbox = getOpenLightbox();
+
+    // When
+    await settleAfter(() =>
+      lightbox.querySelector("h1")!.dispatchEvent(new KeyboardEvent("keydown", { key: "F8", bubbles: true })),
+    );
+
+    // Then
+    expect(playback.get().positionPlainDateTimeMs).toBe(VIDEO.startPlainDateTimeMs);
+  });
+
+  it("moves the playhead to where the strip of a video shown large is pressed, dragged, or stepped by key", async () => {
+    // Given: a video shown large; its strip is 1000 px wide
+    await openSidebarOf(VIDEO.id);
+    await click(getEnlargeButton());
+    const strip = getOpenLightbox().querySelector<HTMLElement>('[role="slider"]')!;
+    vi.spyOn(strip, "getBoundingClientRect").mockReturnValue(new DOMRect(100, 0, 1000, 40));
+    const recordingDurationMs = VIDEO.endPlainDateTimeMs! - VIDEO.startPlainDateTimeMs!;
+    const getPositionMediaMs = () => playback.get().positionPlainDateTimeMs! - VIDEO.startPlainDateTimeMs!;
+    const firePointer = (eventType: string, clientX: number) =>
+      settleAfter(() => strip.dispatchEvent(new MouseEvent(eventType, { clientX, button: 0, bubbles: true })));
+
+    // When: pressed a quarter into the strip
+    await firePointer("pointerdown", 350);
+    // Then
+    expect(getPositionMediaMs()).toBeCloseTo(recordingDurationMs / 4, 0);
+    expect(strip.getAttribute("aria-label")).toBe("Stelle in der Aufnahme");
+    expect(strip.getAttribute("aria-valuetext")).toMatch(/^\d\d:\d\d:\d\d Uhr, Stelle [\d:]+ von [\d:]+$/);
+
+    // When: dragged past the end, then released and moved back without a press
+    await firePointer("pointermove", 5000);
+    expect(getPositionMediaMs()).toBe(recordingDurationMs);
+    await firePointer("pointerup", 5000);
+    await firePointer("pointermove", 350);
+    // Then: a move without a press does nothing
+    expect(getPositionMediaMs()).toBe(recordingDurationMs);
+
+    // When: the keys of the slider
+    const pressKey = (key: string, shiftKey = false) =>
+      settleAfter(() => strip.dispatchEvent(new KeyboardEvent("keydown", { key, shiftKey, bubbles: true })));
+    await pressKey("Home");
+    expect(getPositionMediaMs()).toBe(0);
+    await pressKey("ArrowRight");
+    expect(getPositionMediaMs()).toBe(1000);
+    await pressKey("ArrowRight", true);
+    expect(getPositionMediaMs()).toBe(6000);
+    await pressKey("ArrowLeft");
+    expect(getPositionMediaMs()).toBe(5000);
+    await pressKey("End");
+    expect(getPositionMediaMs()).toBe(recordingDurationMs);
+  });
+
+  it("says in the place of the picture that a video cannot be played, without strip and buttons", async () => {
+    // Given: a video shown large
+    await openSidebarOf(VIDEO.id);
+    await click(getEnlargeButton());
+    const lightbox = getOpenLightbox();
+
+    // When: the browser cannot play it
+    await settleAfter(() => lightbox.querySelector("video")!.dispatchEvent(new Event("error")));
+
+    // Then
+    expect(lightbox.querySelector('[role="alert"]')!.textContent).toContain(
+      `${VIDEO.label} lässt sich nicht abspielen.`,
+    );
+    expect(lightbox.querySelector("video")).toBeNull();
+    expect(lightbox.querySelector('[role="slider"]')).toBeNull();
+    expect(findButton(lightbox, "Abspielen")).toBeUndefined();
+  });
+
+  it("pages through the pages of a PDF scan by the small pictures of the strip", async () => {
+    // Given: a PDF scan with several pages, shown large
+    await openApp(`${ROOM}?source=${PDF_SCAN_ID}`, PROJECT, { getSession: async () => DIARY_VIEW });
+    await click(getEnlargeButton());
+    const lightbox = getOpenLightbox();
+    const pageCount = DIARY_VIEW.scanPages.filter((scanPage) => scanPage.sourceId === PDF_SCAN_ID).length;
+
+    // Then: it opens on the first page, which the strip marks
+    expect(lightbox.querySelector("output")!.textContent).toBe(`Seite 1 von ${pageCount}`);
+    expect(lightbox.querySelector("nav")!.getAttribute("aria-label")).toBe("Seiten");
+    expect(lightbox.querySelector('nav button[aria-current="true"]')!.getAttribute("aria-label")).toBe(
+      `Seite 1 von ${pageCount}`,
+    );
+    expect(lightbox.querySelector('button[aria-label="Vorige Seite"]')!.getAttribute("aria-disabled")).toBe("true");
+
+    // When: the small picture of the second page
+    await click(lightbox.querySelector(`nav button[aria-label="Seite 2 von ${pageCount}"]`));
+
+    // Then
+    expect(lightbox.querySelector("output")!.textContent).toBe(`Seite 2 von ${pageCount}`);
+    expect(lightbox.querySelector('nav button[aria-current="true"]')!.getAttribute("aria-label")).toBe(
+      `Seite 2 von ${pageCount}`,
+    );
+
+    // When: ›
+    await click(lightbox.querySelector('button[aria-label="Nächste Seite"]'));
+
+    // Then
+    expect(lightbox.querySelector("output")!.textContent).toBe(`Seite 3 von ${pageCount}`);
+  });
+
+  it("says why a picture whose original is missing cannot be shown, and leads to where originals are looked for", async () => {
+    // Given: a photo whose original is not at its place, shown large
+    const sources = VIEW_WITH_EVIDENCE.sources.map((source) =>
+      source.id === PHOTO.id ? { ...source, file: "missing" as const } : source,
+    );
+    const { history } = await openApp(`${ROOM}?source=${PHOTO.id}`, PROJECT, {
+      getSession: async () => ({ ...VIEW_WITH_EVIDENCE, sources }),
+    });
+    await click(getEnlargeButton());
+    const lightbox = getOpenLightbox();
+
+    // When: the picture cannot be loaded
+    await settleAfter(() => lightbox.querySelector("img")!.dispatchEvent(new Event("error")));
+
+    // Then: the stage says so, without “Lupe”
+    const trouble = lightbox.querySelector('[role="alert"]')!;
+    expect(trouble.textContent).toContain(`${PHOTO.fileName} lässt sich nicht anzeigen.`);
+    expect(trouble.textContent).toContain("Feldspur findet das Original nicht.");
+    expect(getMagnifierButton(lightbox)).toBeNull();
+    expect(findButton(lightbox, "Erneut laden")).toBeDefined();
+
+    // When
+    await click(findButton(lightbox, "Originale suchen…"));
+
+    // Then
+    expect(history.location.pathname).toBe("/project/originals");
+  });
+
+  it("offers no way to the originals for a picture that cannot be shown though its original is there", async () => {
+    await openSidebarOf(PHOTO.id);
+    await click(getEnlargeButton());
+    const lightbox = getOpenLightbox();
+    await settleAfter(() => lightbox.querySelector("img")!.dispatchEvent(new Event("error")));
+    expect(lightbox.querySelector('[role="alert"]')!.textContent).not.toContain("Feldspur findet das Original nicht.");
+    expect(findButton(lightbox, "Originale suchen…")).toBeUndefined();
+    expect(findButton(lightbox, "Erneut laden")).toBeDefined();
+  });
+
+  it("shows a single picture large without strip and count", async () => {
+    await openSidebarOf(PHOTO.id);
+    await click(getEnlargeButton());
+    const lightbox = getOpenLightbox();
+    expect(lightbox.querySelector("nav")).toBeNull();
+    expect(lightbox.querySelector("output")).toBeNull();
+    expect(lightbox.textContent).not.toContain("Blättern");
   });
 
   it("offers no “Groß ansehen” for a sound recording", async () => {
@@ -230,4 +455,17 @@ function getSidebar() {
 
 function openSidebarOf(sourceId: string) {
   return openApp(`${ROOM}?source=${sourceId}`, PROJECT, { getSession: async () => VIEW_WITH_EVIDENCE });
+}
+
+function getOpenLightbox() {
+  return [...document.querySelectorAll("dialog")].find((dialog) => dialog.open)!;
+}
+
+/** “Lupe” in the top line of a picture shown large; `null` where there is none (a video). */
+function getMagnifierButton(lightbox: HTMLElement) {
+  return lightbox.querySelector<HTMLButtonElement>("header button[aria-pressed]");
+}
+
+function findButton(lightbox: HTMLElement, text: string) {
+  return [...lightbox.querySelectorAll("button")].find((button) => button.textContent.includes(text));
 }

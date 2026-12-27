@@ -64,7 +64,7 @@ export function RecordingPane({ sessionView, source, player }: RecordingPaneProp
         </MissingOriginalNote>
       ) : (
         <>
-          <RecordingPicture source={source} player={player} />
+          <RecordingPicture sessionView={sessionView} source={source} player={player} />
           <UnplayableRecordingStatus
             unplayableRecording={status === "unplayable" ? source : null}
             consequenceSentence={

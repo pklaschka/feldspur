@@ -1,0 +1,210 @@
+/**
+ * The strip of small pictures below a picture shown large (`FilePictureLightbox`): where one is among the pictures
+ * that belong together, and a click to each.
+ */
+import { Trans, useLingui } from "@lingui/react/macro";
+import { useEffect, useRef } from "react";
+import { IconButton, toCSSVars } from "../../ui/index.ts";
+import {
+  getPictureStripRange,
+  LARGE_PICTURE_STEPS,
+  type LargePicture,
+  type LargePictureStep,
+} from "./largePictures.ts";
+import { ScanPagePicture } from "./ScanPagePicture.tsx";
+import styles from "./PictureStrip.module.css";
+
+/** Properties of `PictureStrip`. */
+export interface PictureStripProps {
+  /** The pictures that belong together, in the order they are paged through; more than one. */
+  largePictures: readonly LargePicture[];
+  /** Which of them is shown large, from 0. */
+  shownPictureIndex: number;
+  /** Whether they are the pages of one PDF: then they are counted as pages, and each small picture has its number. */
+  arePagesOfOnePDF: boolean;
+  /** Asks for another picture, by its place in `largePictures`. */
+  onShowPicture: (pictureIndex: number) => void;
+}
+
+/** The key of each step, as the button's tooltip shows it. */
+const STEP_KEY_LABELS = { previous: "←", next: "→" } as const satisfies Record<LargePictureStep, string>;
+
+/** How many device pixels wide the small picture of a PDF page is drawn. */
+const THUMBNAIL_PDF_RESOLUTION_WIDTH_PX = 120;
+
+/**
+ * ‹, the small pictures, ›: the photos of a stack, the images of a diary page or the pages of a PDF scan, the one
+ * shown large framed in the accent colour. A click on a small picture shows it large, ‹ and › (or the keys ← →, which
+ * the lightbox hears) the one before and after; at either end the button rests with `aria-disabled`, so it keeps the
+ * focus. Of many pictures only those around the shown one are in the strip, fading out where more follow. In a narrow
+ * window the strip is cut at its edges and keeps the shown picture in view.
+ */
+export function PictureStrip(props: PictureStripProps) {
+  const { t } = useLingui();
+  const { largePictures, shownPictureIndex, arePagesOfOnePDF, onShowPicture } = props;
+  const pictureCount = largePictures.length;
+  const stripRange = getPictureStripRange(shownPictureIndex, pictureCount);
+  const shownThumbnail = useRef<HTMLLIElement>(null);
+  // Syncs the scroll position of the strip with the picture shown: its small picture is brought into view, which
+  // matters where the window is too narrow for the whole strip.
+  useEffect(() => {
+    shownThumbnail.current?.scrollIntoView?.({ block: "nearest", inline: "center" });
+  }, [shownPictureIndex]);
+  return (
+    <nav
+      className={styles.pictureStrip}
+      data-pages={arePagesOfOnePDF || undefined}
+      aria-label={
+        arePagesOfOnePDF
+          ? t({ comment: "Name of the strip of small pictures below a PDF page shown large", message: "Seiten" })
+          : t({ comment: "Name of the strip of small pictures below a picture shown large", message: "Bilder" })
+      }
+    >
+      <PictureStepButton {...props} pictureStep="previous" />
+      <ol
+        className={styles.thumbnails}
+        data-more-before={stripRange.firstPictureIndex > 0 || undefined}
+        data-more-after={stripRange.lastPictureIndex < pictureCount - 1 || undefined}
+      >
+        {largePictures
+          .slice(stripRange.firstPictureIndex, stripRange.lastPictureIndex + 1)
+          .map((largePicture, offsetInStrip) => {
+            const pictureIndex = stripRange.firstPictureIndex + offsetInStrip;
+            const isShown = pictureIndex === shownPictureIndex;
+            return (
+              <li
+                key={`${largePicture.source.id}#${largePicture.scanPage.scanPageIndex}`}
+                ref={isShown ? shownThumbnail : undefined}
+                className={styles.thumbnailItem}
+              >
+                <PictureThumbnailButton
+                  largePicture={largePicture}
+                  pictureNumber={pictureIndex + 1}
+                  pictureCount={pictureCount}
+                  isShown={isShown}
+                  arePagesOfOnePDF={arePagesOfOnePDF}
+                  onShow={() => onShowPicture(pictureIndex)}
+                />
+                {arePagesOfOnePDF && (
+                  <small className={styles.pageNumber} data-shown={isShown || undefined} aria-hidden="true">
+                    {pictureIndex + 1}
+                  </small>
+                )}
+              </li>
+            );
+          })}
+      </ol>
+      <PictureStepButton {...props} pictureStep="next" />
+    </nav>
+  );
+}
+
+/**
+ * “Bild 2 von 3” or “Seite 17 von 40” beside the strip: which of the pictures is shown large. A live region, so a
+ * screen reader hears where it is after paging.
+ */
+export function PicturePosition(props: { pictureNumber: number; pictureCount: number; arePagesOfOnePDF: boolean }) {
+  return (
+    <output className={styles.picturePosition}>
+      <PicturePositionText {...props} />
+    </output>
+  );
+}
+
+/**
+ * ‹ or ›: the picture before or after the shown one. At the end it leads past, it rests with `aria-disabled` and so
+ * keeps the focus.
+ */
+function PictureStepButton(props: PictureStripProps & { pictureStep: LargePictureStep }) {
+  const { t } = useLingui();
+  const { pictureStep, shownPictureIndex, arePagesOfOnePDF } = props;
+  const targetPictureIndex = shownPictureIndex + LARGE_PICTURE_STEPS[pictureStep];
+  const labels = {
+    previous: arePagesOfOnePDF
+      ? t({ comment: "Button below a PDF page shown large: the page before it", message: "Vorige Seite" })
+      : t({
+          comment: "Button below a picture shown large: the picture before it, of the same diary page or photo stack",
+          message: "Voriges Bild",
+        }),
+    next: arePagesOfOnePDF
+      ? t({ comment: "Button below a PDF page shown large: the page after it", message: "Nächste Seite" })
+      : t({
+          comment: "Button below a picture shown large: the picture after it, of the same diary page or photo stack",
+          message: "Nächstes Bild",
+        }),
+  } satisfies Record<LargePictureStep, string>;
+  return (
+    <IconButton
+      icon="chevron"
+      className={styles.stepButton}
+      data-step={pictureStep}
+      label={labels[pictureStep]}
+      keys={[STEP_KEY_LABELS[pictureStep]]}
+      aria-disabled={props.largePictures[targetPictureIndex] === undefined || undefined}
+      onClick={() => props.onShowPicture(targetPictureIndex)}
+    />
+  );
+}
+
+/** One small picture of the strip as a button named by its place (“Bild 2 von 3”); the shown one is `aria-current`. */
+function PictureThumbnailButton(props: {
+  largePicture: LargePicture;
+  pictureNumber: number;
+  pictureCount: number;
+  isShown: boolean;
+  arePagesOfOnePDF: boolean;
+  onShow: () => void;
+}) {
+  const { t } = useLingui();
+  const { largePicture, pictureNumber, pictureCount } = props;
+  return (
+    <button
+      type="button"
+      className={styles.thumbnail}
+      aria-label={
+        props.arePagesOfOnePDF
+          ? t({
+              comment: "Name of a small picture in the strip below a PDF page shown large: shows that page large",
+              message: `Seite ${pictureNumber} von ${pictureCount}`,
+            })
+          : t({
+              comment: "Name of a small picture in the strip below a picture shown large: shows that picture large",
+              message: `Bild ${pictureNumber} von ${pictureCount}`,
+            })
+      }
+      aria-current={props.isShown || undefined}
+      onClick={props.onShow}
+    >
+      <span
+        className={styles.thumbnailPicture}
+        style={toCSSVars({ "thumbnail-rotation-angle": `${largePicture.scanPage.rotationDegrees}deg` })}
+      >
+        <ScanPagePicture
+          scan={largePicture.source}
+          scanPageIndex={largePicture.scanPage.scanPageIndex}
+          resolutionWidthPx={THUMBNAIL_PDF_RESOLUTION_WIDTH_PX}
+          onMeasured={ignoreMeasuredAspectRatio}
+          offersRetry={false}
+          saysFailure={false}
+        />
+      </span>
+    </button>
+  );
+}
+
+/** The words of `PicturePosition`. */
+function PicturePositionText(props: { pictureNumber: number; pictureCount: number; arePagesOfOnePDF: boolean }) {
+  const { pictureNumber, pictureCount } = props;
+  return props.arePagesOfOnePDF ? (
+    <Trans comment="Beside the strip of small pictures below a PDF page shown large: which of the PDF's pages is shown">
+      Seite {pictureNumber} von {pictureCount}
+    </Trans>
+  ) : (
+    <Trans comment="Beside the strip of small pictures below a picture shown large: which of the pictures of the same diary page or photo stack is shown">
+      Bild {pictureNumber} von {pictureCount}
+    </Trans>
+  );
+}
+
+/** A small picture fills its box whatever its proportions are (`object-fit`). */
+function ignoreMeasuredAspectRatio() {}

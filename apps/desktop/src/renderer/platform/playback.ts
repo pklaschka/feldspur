@@ -35,6 +35,8 @@ export const playback = {
   /** Forgets position and running state, for instance when switching sessions. */
   reset: () => store.setState(START),
   get: (): PlaybackState => store.getState(),
+  /** Reports every change of position or running state, without React; returns the function for unsubscribing. */
+  subscribe: (listener: () => void): (() => void) => store.subscribe(listener),
 };
 
 /** Reads from the playback; the component re-renders only when the selected value changes. */

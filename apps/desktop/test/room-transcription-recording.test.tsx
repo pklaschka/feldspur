@@ -177,7 +177,7 @@ describe("room “Transkription”: playback column", () => {
       // When
       await open();
       // Then the lightbox names the file and shows a silent picture at the same point
-      expect(getLightbox()!.querySelector("h1")!.textContent).toBe("V-02 · C0002.MP4");
+      expect(getLightbox()!.querySelector("h1")!.textContent).toBe("V-02 C0002.MP4");
       expect(getLargeVideo()!.muted).toBe(true);
       expect(Math.round(getLargeVideo()!.currentTime * 1000)).toBe(502_000);
     });
@@ -186,7 +186,7 @@ describe("room “Transkription”: playback column", () => {
       // Given the video of V-02 shown large
       await openRoom("source=v2&at=502000");
       await click(getEnlargeButton());
-      // When “Abspielen” in the heading is clicked
+      // When “Abspielen” below the video is clicked
       await click(getLightboxButton("Abspielen"));
       // Then the room's player plays, and the large picture runs along
       expect(players.isPlaying(getMedium())).toBe(true);
@@ -197,6 +197,46 @@ describe("room “Transkription”: playback column", () => {
       expect(players.isPlaying(getMedium())).toBe(false);
       expect(players.isPlaying(getLargeVideo()!)).toBe(false);
       expect(getLightboxButton("Abspielen")).toBeDefined();
+    });
+
+    it("goes five seconds back and on with F8 and F9 in the lightbox, where the commands' keys wait", async () => {
+      // Given the video of V-02 shown large at 8:22
+      await openRoom("source=v2&at=502000");
+      await click(getEnlargeButton());
+      const pressKey = (key: string) =>
+        fire(getLightbox()!.querySelector("h1")!, new KeyboardEvent("keydown", { key, bubbles: true }));
+      // When / Then
+      await pressKey("F9");
+      expect(getPositionMediaMs()).toBe(507_000);
+      await pressKey("F8");
+      await pressKey("F8");
+      expect(getPositionMediaMs()).toBe(497_000);
+      await click(getLightboxButton("+ 5 s"));
+      expect(getPositionMediaMs()).toBe(502_000);
+    });
+
+    it("has the tempo, the choice of sound and the strokes of the transcript lines below the large video", async () => {
+      // Given the video of V-02 shown large
+      await openRoom("source=v2&at=502000");
+      await click(getEnlargeButton());
+      const lightbox = getLightbox()!;
+      // Then
+      expect(lightbox.querySelector('[role="slider"]')!.getAttribute("aria-label")).toBe("Stelle in der Aufnahme");
+      expect(lightbox.querySelector("select")).not.toBeNull();
+      expect(lightbox.textContent).toContain("Stelle 8:22 von 19:04");
+      expect(lightbox.textContent).toContain("Striche im Balken: Zeilen im Transkript");
+    });
+
+    it("seeks the room's playback where the strip of the large video is pressed", async () => {
+      // Given the video of V-02 shown large, its strip 1000 px wide
+      await openRoom("source=v2&at=502000");
+      await click(getEnlargeButton());
+      const strip = getLightbox()!.querySelector<HTMLElement>('[role="slider"]')!;
+      vi.spyOn(strip, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 1000, 40));
+      // When pressed in its middle
+      await fire(strip, new MouseEvent("pointerdown", { clientX: 500, button: 0, bubbles: true }));
+      // Then the playback stands in the middle of the 19:04
+      expect(getPositionMediaMs()).toBe(572_000);
     });
 
     it("is not offered for a sound recording", async () => {

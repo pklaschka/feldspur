@@ -1,0 +1,43 @@
+/* What stands on the stage of the lightbox when the picture or video cannot be shown (`LightboxTrouble.tsx`). */
+@layer ui {
+  .lightboxTrouble {
+    --sign-size: calc(7 * var(--grid));
+    /* As wide as a short paragraph reads well. */
+    --explanation-measure: 52ch;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    max-inline-size: 100%;
+    padding-inline: var(--space-4);
+    text-align: center;
+  }
+
+  .sign {
+    inline-size: var(--sign-size);
+    block-size: var(--sign-size);
+    color: var(--bad);
+  }
+
+  .heading {
+    color: var(--ink);
+    font-family: var(--font-reading);
+    font-size: var(--text-dialog-title);
+    font-weight: var(--weight-strong);
+    overflow-wrap: anywhere;
+  }
+
+  .explanation {
+    max-inline-size: var(--explanation-measure);
+    color: var(--ink-2);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
+    margin-block-start: var(--space-1);
+  }
+}

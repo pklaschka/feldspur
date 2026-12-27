@@ -5,9 +5,13 @@
  * buttons lying on it keep their own click.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { createSourceView } from "../src/renderer/gallery/material-fixture.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { EnlargeablePicture } from "../src/renderer/rooms/transcription/EnlargeablePicture.tsx";
 import { interact, mount } from "./ui-render.tsx";
+
+/** The file the picture is of. */
+const SCAN = createSourceView({ id: "scan", label: "T-01", sourceKind: "diary", fileName: "Heft.jpg" });
 
 let mounted: Awaited<ReturnType<typeof mount>> | undefined;
 
@@ -40,7 +44,7 @@ describe("a picture that can be shown large", () => {
 /** Shows a picture with a button on it, as a scan page with “Erneut laden”. */
 async function showPicture(onReload: () => void) {
   mounted = await mount(
-    <EnlargeablePicture title="T-01" largePicture={<img alt="groß" />}>
+    <EnlargeablePicture source={SCAN} title="T-01" largePicture={<img alt="groß" />}>
       <img alt="klein" />
       <button type="button" onClick={onReload}>
         Erneut laden

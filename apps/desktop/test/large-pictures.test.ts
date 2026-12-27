@@ -5,7 +5,11 @@
 import { describe, expect, it } from "vite-plus/test";
 import { VIEW_WITH_PHOTO_STACK } from "../src/renderer/gallery/fixtures.ts";
 import { DIARY_VIEW, PDF_SCAN_ID } from "../src/renderer/gallery/timeline-diary-fixture.ts";
-import { getLargePictures } from "../src/renderer/session/scan/largePictures.ts";
+import {
+  arePagesOfOnePDF,
+  getLargePictures,
+  getPictureStripRange,
+} from "../src/renderer/session/scan/largePictures.ts";
 import type { SessionView } from "../src/shared/api.ts";
 
 describe("the pictures shown large one after the other", () => {
@@ -29,6 +33,37 @@ describe("the pictures shown large one after the other", () => {
   it("are none for a recording", () => {
     expect(getPictureKeys(VIEW_WITH_PHOTO_STACK, "v1")).toEqual([]);
   });
+});
+
+describe("how the pictures shown large are counted", () => {
+  it("is as pages for the pages of one PDF scan, as pictures for everything else", () => {
+    const getPictures = (sessionView: SessionView, sourceId: string) =>
+      getLargePictures(
+        sessionView,
+        sessionView.sources.find((candidate) => candidate.id === sourceId)!,
+      );
+    expect(arePagesOfOnePDF(getPictures(DIARY_VIEW, PDF_SCAN_ID))).toBe(true);
+    expect(arePagesOfOnePDF(getPictures(VIEW_WITH_PHOTO_STACK, "f2"))).toBe(false);
+    expect(arePagesOfOnePDF([])).toBe(false);
+  });
+});
+
+describe("the pictures in the strip of small pictures", () => {
+  it.each`
+    shownPictureIndex | pictureCount | firstPictureIndex | lastPictureIndex
+    ${0}              | ${1}         | ${0}              | ${0}
+    ${1}              | ${3}         | ${0}              | ${2}
+    ${10}             | ${11}        | ${0}              | ${10}
+    ${16}             | ${40}        | ${11}             | ${21}
+    ${0}              | ${40}        | ${0}              | ${10}
+    ${2}              | ${40}        | ${0}              | ${10}
+    ${39}             | ${40}        | ${29}             | ${39}
+  `(
+    "are $firstPictureIndex to $lastPictureIndex for picture $shownPictureIndex of $pictureCount",
+    ({ shownPictureIndex, pictureCount, firstPictureIndex, lastPictureIndex }) => {
+      expect(getPictureStripRange(shownPictureIndex, pictureCount)).toEqual({ firstPictureIndex, lastPictureIndex });
+    },
+  );
 });
 
 /** The pictures of a file as “file#page”. */
